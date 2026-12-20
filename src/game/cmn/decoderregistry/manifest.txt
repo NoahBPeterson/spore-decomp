@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/decoderregistry.cpp  ?FUN_01133fc0@@YGPAXPBUDecoderInfo_01133fc0@@HHPAVSystem@core@audio@rw@@@Z  01133fc0  /O2 /MD /Gy /TP /Isrc/game/include

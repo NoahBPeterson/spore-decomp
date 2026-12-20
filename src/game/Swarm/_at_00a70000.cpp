@@ -6,6 +6,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
@@ -697,36 +698,22 @@ float __stdcall cMapInfo_One(void*)
 namespace EA { namespace Swarm {
 void cMapInfo::MapToCell(float rx, float ry, int* px, int* py, float* fx, float* fy)
 {
-    float u = (rx - mMinX) * mScaleX;
-    float v = (ry - mMinY) * mScaleY;
-
-    int cx = (int)u;
-    if (u < (float)cx)
-        cx -= 1;
-    *px = cx;
-
-    int cy = (int)v;
-    if (v < (float)cy)
-        cy -= 1;
-    *py = cy;
-
-    *fx = u - (float)cx;
-    *fy = v - (float)cy;
-
+    rx = (rx - mMinX) * mScaleX;
+    ry = (ry - mMinY) * mScaleY;
+    *px = SseFloorToInt(rx);
+    *py = SseFloorToInt(ry);
+    *fx = rx - (float)*px;
+    *fy = ry - (float)*py;
     if (mbWrap3c) {
-        int m = m20 - 1;
-        *px = cx % m;
+        *px %= (int)m20 - 1;
         if (*px < 0)
-            *px += m;
-        int n = m24 - 1;
-        *py = cy % n;
+            *px += (int)m20 - 1;
+        *py %= (int)m24 - 1;
         if (*py < 0)
-            *py += n;
+            *py += (int)m24 - 1;
     } else {
-        int m = m20 - 1;
-        *px = cx - (cx >= m);
-        int n = m24 - 1;
-        *py = cy - (cy >= n);
+        *px -= *px >= (int)m20 - 1;
+        *py -= *py >= (int)m24 - 1;
     }
 }
 }}  // namespace EA::Swarm
@@ -1220,15 +1207,9 @@ float cMapInfo_s00a7_5dd0::SampleBitOriented(const float* p)
     float u, v;
     ClassifyOrientation(p, &cls, &u, &v);
 
-    int stride = (int)m20;
-    float xf = (float)stride * u;
-    int ix = (int)xf;
-    if (xf < (float)ix)
-        ix -= 1;
-    float yf = (float)stride * v;
-    int iy = (int)yf;
-    if (yf < (float)iy)
-        iy -= 1;
+    const int ix = SseFloorToInt((float)(int)m20 * u);
+    const int iy = SseFloorToInt((float)(int)m20 * v);
+    const int stride = (int)m20;
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int idx = (stride * cls + iy) * m44 + (ix >> 3);
@@ -1256,15 +1237,9 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
     float u, v;
     ClassifyOrientation(p, &cls, &u, &v);
 
-    int stride = (int)m20;
-    float xf = (float)stride * u;
-    int ix = (int)xf;
-    if (xf < (float)ix)
-        ix -= 1;
-    float yf = (float)stride * v;
-    int iy = (int)yf;
-    if (yf < (float)iy)
-        iy -= 1;
+    const int ix = SseFloorToInt((float)(int)m20 * u);
+    const int iy = SseFloorToInt((float)(int)m20 * v);
+    const int stride = (int)m20;
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int idx = (stride * cls + iy) * stride + ix;

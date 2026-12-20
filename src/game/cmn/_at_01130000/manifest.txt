@@ -17,3 +17,7 @@
 ../src/game/cmn/_at_01130000.cpp  ?FUN_011332c0@@YAXXZ  011332c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?SNDSTRMI_parsedata@@YAHPAHIIPAXP6AD0H@ZHPAI@Z  01132ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?Mp3Player_parseHeader@core@audio@rw@@YAHPAEPAX@Z  01130c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?FUN_01133470@@YAHIPAH@Z  01133470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Decode2@PktCursor2@@QAEHHH@Z  0113fb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Decode3@PktCursor@@QAEHHH@Z  0113fa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?SNDSTRMI_queue@@YAHIHHHH@Z  01132e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

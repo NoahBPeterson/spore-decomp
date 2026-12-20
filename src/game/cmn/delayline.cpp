@@ -390,51 +390,61 @@ bool DelayLine::Init(s32 channels, s32 maxDelaySamples, s32 readLength)
 
 // @ 0x0114d840
 namespace rw { namespace audio { namespace core {
+struct DelayLineLink_0114d840 : DelayLine {
+    void CalcChannelPointers(ChannelPointers* pOut, s32 channel, s32 offset) const;   // 0x0114d9f0
+    f32* WrapCursor(const ChannelPointers* pPtrs, s32 backOffset) const;              // 0x0114da40
+    bool Init(s32 channels, s32 maxDelaySamples, s32 readLength);                     // 0x0114d7b0
+};
 bool DelayLine::Resize(s32 maxDelaySamples)
 {
     if (!mpBuffer)
-        return Init(miChannelCount, maxDelaySamples, miReadLength);
+        return ((DelayLineLink_0114d840*)this)->Init(miChannelCount, maxDelaySamples, miReadLength);
 
     bool ok = true;
     const s32 newCapacity = ((maxDelaySamples + 0x20) & ~31) + miGuardSamples;
 
+    const u32 size = (u32)miChannelCount * (u32)newCapacity * 4;
+    do {
     if (miCapacity < newCapacity) {
-        f32* pNew = (f32*)((rw::audio::core::System*)g_pSystem)->Alloc(4u * (u32)miChannelCount * (u32)newCapacity,
+        f32* pNew = (f32*)((rw::audio::core::System*)g_pSystem)->Alloc(size,
                                            "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
-        if (!pNew)
-            return false;
+        if (pNew) {
 
-        f32* pChannelDst = pNew;
         for (s32 channel = 0; channel < miChannelCount; ++channel) {
             ChannelPointers old;
-            CalcChannelPointers(&old, channel, 0);
+            ((DelayLineLink_0114d840*)this)->CalcChannelPointers(&old, channel, 0);
+            f32* const pChannelDst = pNew + channel * newCapacity;
 
+            const f32* pSrc = ((DelayLineLink_0114d840*)this)->WrapCursor(&old, miCleanCursor);
             const s32 clean = miCleanCursor;
-            const f32* pSrc = WrapCursor(&old, clean);
             f32* const pBody = pChannelDst + (newCapacity - miGuardSamples);
             f32* const pBodyStart = pBody - clean;
 
-            s32 first = clean;
             const s32 tail = (s32)(old.mpLoopEnd - pSrc);
-            if (clean >= tail)
-                first = tail;
+            const s32 first = (clean < tail) ? clean : tail;
 
-            memcpy(pBodyStart, pSrc, (size_t)(4 * first));
-            memcpy(pBodyStart + first, old.mpStart, (size_t)(4 * (miCleanCursor - first)));
+            const s32 bytes = 4 * first;
+            memcpy(pBodyStart, pSrc, (size_t)bytes);
+            memcpy((char*)pBodyStart + bytes, old.mpStart, (size_t)(4 * (miCleanCursor - first)));
             memcpy(pChannelDst, pBody, (size_t)(4 * miGuardSamples));
 
-            pChannelDst += newCapacity;
         }
 
         if (mpBuffer)
             ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
 
-        miWritePhase = miGuardSamples;
         mpBuffer = pNew;
         miCapacity = newCapacity;
+        miWritePhase = miGuardSamples;
+            miMaxDelaySamples = maxDelaySamples;
+        } else {
+            ok = false;
+            break;
+        }
+    } else {
+        miMaxDelaySamples = maxDelaySamples;
     }
-
-    miMaxDelaySamples = maxDelaySamples;
+    } while (0);
     return ok;
 }
 }}}  // namespace rw::audio::core

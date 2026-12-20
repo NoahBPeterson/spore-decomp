@@ -357,12 +357,35 @@ void cString::set_source_string(wchar_t const* src, bool alloc)
 }
 }  // namespace SP
 
+struct WideString_006b53a0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    struct CtorDoNotInitialize {};
+    WideString_006b53a0(CtorDoNotInitialize, unsigned int n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    WideString_006b53a0(const WideString_006b53a0& x);
+    ~WideString_006b53a0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void AllocateSelf(unsigned int n);   // 0x00429760
+    void push_back(wchar_t c);       // 0x004f6510
+    WideString_006b53a0& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
+};
 // @ 0x006b53a0
-void* __cdecl FUN_006b53a0(void* out, wchar_t ch, const void* other)
+WideString_006b53a0 __cdecl FUN_006b53a0(wchar_t c, const WideString_006b53a0& b)
 {
-    // eastl basic_string<wchar_t>::operator+ helper; PARTIAL.
-    g_opaqueGlobalB = ch + (int)(size_t)other;
-    return out;
+    WideString_006b53a0 result(WideString_006b53a0::CtorDoNotInitialize(), 1 + b.size());
+    result.push_back(c);
+    result.append(b.mpBegin, b.mpEnd);
+    return result;
 }
 
 // @ 0x006b5430

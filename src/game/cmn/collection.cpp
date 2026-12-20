@@ -39,37 +39,47 @@ struct Collection
 };
 // ---- items of slice s01133a80 end
 
-// @ 0x01133ad0
-bool Collection::FUN_01133ad0(int add)
+// the list operations the collection is made of (inlined in retail)
+namespace rw { namespace audio { namespace core {
+inline void ListQueue::PushTail(ListNode* node)
 {
-	Collection* c = this;
-	int count = c->mCapacity + add;
-	CollBlock* blk = (CollBlock*)((rw::audio::core::System*)g_sys)->Alloc(
-		count * 0xc + 8, "rw::audio::core::Collection: NodeBlock", 0x10, 0);
-	if (blk == 0)
-		return true;
-	blk->count = count;
-	blk->pnext = 0;
-	if (c->mBlockHead == 0)
-		c->mBlockHead = blk;
+	node->pnext = 0;
+	if (phead == 0)
+		phead = node;
 	else
-		c->mBlockTail->pnext = blk;
-	c->mBlockCount++;
-	c->mBlockTail = blk;
-
-	CollNode* n = (CollNode*)((char*)blk + 8);
-	for (int i = 0; i < count; i++)
-	{
-		n->data = 0;
-		n->pnext = c->mFreeHead;
-		n->pprev = 0;
-		if (c->mFreeHead != 0)
-			c->mFreeHead->pprev = n;
-		c->mFreeHead = n;
-		n++;
+		ptail->pnext = node;
+	entries++;
+	ptail = node;
+}
+inline void ListDStack::Push(ListDNode* node)
+{
+	node->pnext = phead;
+	node->pprev = 0;
+	if (phead != 0)
+		phead->pprev = node;
+	phead = node;
+}
+inline Collection::ItemNode* Collection::NodeBlockHeader::GetNodeArray() { return (ItemNode*)(this + 1); }
+} } }
+// @ 0x01133ad0
+bool rw::audio::core::Collection::AddCapacity(int count)
+{
+	bool failed = true;
+	const int capacity = mCapacity + count;
+	NodeBlockHeader* const block = (NodeBlockHeader*)((rw::audio::core::System*)g_sys)->Alloc(
+		capacity * sizeof(ItemNode) + sizeof(NodeBlockHeader), "rw::audio::core::Collection: NodeBlock", 0x10, 0);
+	if (block != 0) {
+		block->size = capacity;
+		mNodeBlocks.PushTail(&block->node);
+		ItemNode* nodes = block->GetNodeArray();
+		for (int i = 0; i < capacity; i++) {
+			nodes[i].pHandle = 0;
+			mFree.Push(&nodes[i].node);
+		}
+		mCapacity += capacity;
+		failed = false;
 	}
-	c->mCapacity += count;
-	return false;
+	return failed;
 }
 
 // @ 0x01133bd0

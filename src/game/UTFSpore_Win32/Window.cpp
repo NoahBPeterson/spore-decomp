@@ -918,10 +918,84 @@ int WindowListMarshaller_Read(void* self, void* src, void* dst)
   return 0;
 }
 
+struct Area_009608c0 {
+    float mLeft, mTop, mRight, mBottom;
+    Area_009608c0(const Area_009608c0& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+};
+struct AreaFilter_009608c0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void AdjustArea(const Area_009608c0& parentArea, Area_009608c0& area);   // +0x18
+};
+struct WindowProc_009608c0 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual AreaFilter_009608c0* Cast(unsigned int type);   // +0x0c
+};
+struct AreaFilterRef_009608c0 {
+    AreaFilter_009608c0* mpObject;
+    AreaFilterRef_009608c0(AreaFilter_009608c0* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~AreaFilterRef_009608c0() { if (mpObject) mpObject->Release(); }
+};
+struct ProcNode_009608c0 {
+    ProcNode_009608c0* mpNext;
+    ProcNode_009608c0* mpPrev;
+    WindowProc_009608c0* mpProc;            // +0x08
+};
+struct WindowView_009608c0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual const Area_009608c0& GetArea();   // +0x38
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void SetArea(const Area_009608c0& area);   // +0x60
+    char mPad04[0x30];
+    WindowLayout* mpParent;          // +0x34
+    char mPad38[0x28];
+    ProcNode_009608c0 mProcs;               // +0x60
+    void SetPhysicalArea(const Area_009608c0& area);
+};
 // @ 0x009608c0
-void EA::UTFWin::Window::SetPhysicalArea(EA::RectT<float> const& area)
+void WindowView_009608c0::SetPhysicalArea(const Area_009608c0& area)
 {
-  (void)area;
+    Area_009608c0 adjusted = area;
+    if (mpParent) {
+        const Area_009608c0 parentArea = ((WindowView_009608c0*)((char*)mpParent + 4))->GetArea();
+        ProcNode_009608c0* node = (ProcNode_009608c0*)&mProcs;
+        ProcNode_009608c0* const end = mProcs.mpNext;
+        while (node != end) {
+            WindowProc_009608c0* const proc = node->mpPrev->mpProc;
+            if (proc) {
+                AreaFilter_009608c0* const filter = proc->Cast(0xcf3df10b);
+                if (filter) {
+                    filter->AddRef();
+                    filter->AdjustArea(parentArea, adjusted);
+                    filter->Release();
+                }
+            }
+            node = node->mpPrev;
+        }
+    }
+    SetArea(adjusted);
 }
 
 // @ 0x009609b0
@@ -943,10 +1017,42 @@ void WindowLayout::UpdateAncestorFlags()
   }
 }
 
+struct ChildNode_00960b40 {
+    ChildNode_00960b40* mpNext;
+    ChildNode_00960b40* mpPrev;
+};
 // @ 0x00960b40
-#pragma optimize("", off)
 void WindowLayout::UpdateChildClipFlags()
 {
+    const bool hidden = (mStateBits0 & 4) || (!(mStateBits0 & 1) && !(mFlags & 1));
+    ChildNode_00960b40* const end = (ChildNode_00960b40*)&mChildList;
+    ChildNode_00960b40* node = end->mpNext;
+    if (hidden) {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (!(child->mStateBits0 & 4)) {
+                child->mStateBits0 = (child->mStateBits0 & 0xef) | 4;
+                ChildNode_00960b40* const draw = (ChildNode_00960b40*)((char*)child + 0x10);
+                if (*(const int*)((char*)child + 0x14)) {
+                    ChildNode_00960b40* const prev = draw->mpPrev;
+                    ChildNode_00960b40* const next = draw->mpNext;
+                    prev->mpNext = next;
+                    next->mpPrev = prev;
+                    draw->mpNext = 0;
+                    draw->mpPrev = 0;
+                }
+                child->UpdateChildClipFlags();
+            }
+        }
+    } else {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (child->mStateBits0 & 4) {
+                child->mStateBits0 &= ~4;
+                child->UpdateChildClipFlags();
+            }
+        }
+    }
 }
 #pragma optimize("", on)
 

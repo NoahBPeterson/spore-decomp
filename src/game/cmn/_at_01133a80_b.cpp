@@ -18,7 +18,7 @@ public:
 
 // @ 0x01133a80  
 
-// @ 0x01133ad0  
+// @ 0x01133ad0  (source in src/game/cmn/collection.cpp)
 
 // @ 0x01133b60  get first used node
 
@@ -100,7 +100,7 @@ extern "C" void* __cdecl FUN_01133f80_01133f80(System* sys) throw(...)
 	return 0;
 }
 
-// @ 0x01133fc0  rw::audio::core::DecoderRegistry::DecoderFactory
+// @ 0x01133fc0  (source in src/game/cmn/decoderregistry.cpp) rw::audio::core::DecoderRegistry::DecoderFactory
 void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4);
 
 // @ 0x011341c0  

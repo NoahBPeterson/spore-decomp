@@ -1170,25 +1170,19 @@ void Ctx::FUN_0113b750(int idx, float a, float b)
 void Ctx::FUN_0113b810()
 {
     const float K = 0.017453292f;
-    float a, b;
-    if (B(this, 0xec) == 0) {
-        a = g_015bcd9c * K;
-        b = g_015bcda0;
+    if (B(this, 0xec)) {
+        F(this, 0x6c) = F(this, 0x64) * K;
+        F(this, 0x70) = F(this, 0x68) * K;
     } else {
-        a = F(this, 0x64) * K;
-        b = F(this, 0x68);
+        F(this, 0x6c) = g_015bcd9c * K;
+        F(this, 0x70) = g_015bcda0 * K;
     }
-    F(this, 0x6c) = a;
-    F(this, 0x70) = b * K;
-    F(this, 0x74) = cos(a) * 2.0f;
+    F(this, 0x74) = cos(F(this, 0x6c)) * 2.0f;
     F(this, 0x78) = cos(3.1415927f - F(this, 0x70)) * 2.0f;
-
-    float a2 = F(this, 0x6c);
-    float b2 = F(this, 0x70);
-    FUN_0113b750(0, NegF(a2), a2);
-    FUN_0113b750(1, a2, b2);
-    FUN_0113b750(2, b2, NegF(b2));
-    FUN_0113b750(3, NegF(b2), NegF(a2));
+    FUN_0113b750(0, -F(this, 0x6c), F(this, 0x6c));
+    FUN_0113b750(1, F(this, 0x6c), F(this, 0x70));
+    FUN_0113b750(2, F(this, 0x70), -F(this, 0x70));
+    FUN_0113b750(3, -F(this, 0x70), -F(this, 0x6c));
 }
 
 // @ 0x0113b910
@@ -1340,25 +1334,15 @@ int Dac_CmdA(int arg)
     for (int i = 0; i < 4; i++) {
         if (v == (float)tbl[i]) { found = i; break; }
     }
-    unsigned char b = 0;
-    if (found < 4) {
-        do {
-            if (b) break;
-            unsigned cnt = g_16e633c;
-            int j = 0;
-            if ((int)cnt > 0) {
-                int key = tbl[found];
-                do {
-                    if (key == g_16e6308[j]) {
-                        *(float*)((char*)self + 0x28) = (float)key;
-                        b = 1;
-                        break;
-                    }
-                    j++;
-                } while (j < (int)cnt);
+    bool set = false;
+    for (; found < 4 && !set; found++) {
+        for (int j = 0; j < g_16e633c; j++) {
+            if (tbl[found] == g_16e6308[j]) {
+                *(float*)((char*)self + 0x28) = (float)tbl[found];
+                set = true;
+                break;
             }
-            found++;
-        } while (found < 4);
+        }
     }
     float f = *(float*)((char*)self + 0x28);
     int idx = SseRoundToInt(f);

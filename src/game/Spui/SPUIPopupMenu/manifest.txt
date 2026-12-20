@@ -29,3 +29,4 @@
 ../src/game/Spui/SPUIPopupMenu.cpp  ?GetItemIndexFromChar@PopupMenu_s81b990@@QAEH_W@Z  0081bbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?OnKeyDown@PopupMenu_s81b990@@QAE_NHHH@Z  0081be20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPopupMenu.cpp  ?CreateChildren@PopupMenu_s81b990@@QAEXXZ  0081c030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPopupMenu.cpp  ?GetVisibleIndex@PopupMenu_s81b990@@QAEH_N@Z  0081b990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1418,10 +1418,42 @@ void __fastcall LayerManager_Init_partial(void* self, void* a)
     (void)self; (void)a;
 }
 
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+struct CountedObject_0080f730 {
+    virtual ~CountedObject_0080f730();
+    virtual void AddRef();           // +0x04
+    virtual void Release();          // +0x08
+};
+struct NewLayeredObject_0080f730 : LayeredObject {
+    NewLayeredObject_0080f730();   // 0x0080e850
+};
+struct LayeredRef_0080f730 {
+    LayeredObject* mpObject;
+    LayeredRef_0080f730(LayeredObject* object) : mpObject(object) { if (mpObject) ((CountedObject_0080f730*)mpObject)->AddRef(); }
+    LayeredRef_0080f730(const LayeredRef_0080f730& x) : mpObject(x.mpObject) { if (mpObject) ((CountedObject_0080f730*)mpObject)->AddRef(); }
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+    ~LayeredRef_0080f730() { if (mpObject) ((CountedObject_0080f730*)mpObject)->Release(); }
+};
+struct LayeredRefVector_0080f730 {
+    LayeredRef_0080f730* mpBegin;
+    LayeredRef_0080f730* mpEnd;
+    LayeredRef_0080f730* mpCapacity;
+    __declspec(noalias) void DoInsertValue(LayeredRef_0080f730* position, const LayeredRef_0080f730& value);   // 0x0080ee90
+    void push_back(const LayeredRef_0080f730& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) LayeredRef_0080f730(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
 // @ 0x0080f730
 cSPUILayeredObject* cSPUILayerManager::CreateObject()
 {
-    return 0;
+    LayeredObject* const object = new ("UI/cSPUILayeredObject", 0, 0, 0, 0) NewLayeredObject_0080f730;
+    LayeredRef_0080f730 ref(object);
+    ((LayeredRefVector_0080f730*)&mObjects)->push_back(ref);
+    return (cSPUILayeredObject*)object;
 }
 
 // @ 0x0080f7c0

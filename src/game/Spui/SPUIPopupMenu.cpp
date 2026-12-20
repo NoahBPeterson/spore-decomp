@@ -1063,7 +1063,8 @@ int PopupMenu_s81b990::GetVisibleIndex(bool up) {
       idx = mScroll - iv;
     }
     if (mUpForce && !mUpUnneeded && !idx) {
-      return mUpUnneeded = true;
+      idx = 1;
+      mUpUnneeded = true;
     }
   } else {
     float top = mItemH + win.b;
