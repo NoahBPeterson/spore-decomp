@@ -54,3 +54,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??1cSwatch3DView_s005f_6b40@SP@@QAE@XZ  005f6b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnRolloverEnd2@cSPPaletteSwatch_s005f_6ae0@SP@@QAEXXZ  005f6ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?GetThumbnailCameraID@SP@@YAIII@Z  005f36d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnMouseUp@cSPOLDPaletteItemUIDragAndBuy_s005f_4310@SP@@QAEXXZ  005f4b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

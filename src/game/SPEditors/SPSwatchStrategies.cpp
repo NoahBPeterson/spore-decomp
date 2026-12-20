@@ -4869,40 +4869,79 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
 }
 }  // namespace SP
 
-// @ 0x005f4b80
 namespace SP {
+struct DragCounted_005f4b80 {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct DragRef_005f4b80 {
+  DragCounted_005f4b80* mpObject;
+  DragRef_005f4b80() : mpObject(0) {}
+  ~DragRef_005f4b80()
+  {
+    if (mpObject)
+      mpObject->Release();
+  }
+  DragRef_005f4b80& operator=(DragCounted_005f4b80* object)
+  {
+    if (object != mpObject) {
+      DragCounted_005f4b80* const old = mpObject;
+      if (object)
+        object->AddRef();
+      mpObject = object;
+      if (old)
+        old->Release();
+    }
+    return *this;
+  }
+};
+struct DragBase_005f4b80 {
+  virtual void Slot00();
+  int mnField04;
+};
+struct DragItem_005f4b80 : DragBase_005f4b80, DragCounted_005f4b80 {};
+struct MessageInterface_005f4b80 {
+  virtual void Slot00();
+};
+struct MessageCounted_005f4b80 {
+  virtual void Slot00();
+  int mnRefCount;             // +0x08
+  MessageCounted_005f4b80() : mnRefCount(0) {}
+};
+struct DragMessage_005f4b80 : MessageInterface_005f4b80, MessageCounted_005f4b80 {
+  unsigned int mnMessageId;   // +0x0c
+  unsigned int mnField10;
+  Key_s005f_4310 mModelKey;   // +0x14
+  DragRef_005f4b80 mpItem;           // +0x20
+  DragRef_005f4b80 mpField24;
+  DragMessage_005f4b80() {}
+};
+template <typename T>
+inline void* CastToWindow_005f4b80(T* object) { return object ? object->CastInterface(0xee3f516e) : 0; }
+inline void ReleaseInput_005f4b80()
+{
+  cInputManager_s005f_4310* const input = InputManager_s005f_4310();
+  input->Dispose(false);
+}
+// @ 0x005f4b80
 void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseUp()
 {
-  if (IsCapturedBySelf())
-    InputManager_s005f_4310()->Dispose(0);
-
-  cSPPaletteDragMessage msg;
-  msg.mUnk0 = 0x13f7e34;
-  msg.mUnk4 = 0x13f7e30;
-  msg.mUnk8 = 0;
-  msg.mUnkC = mUnk190;
-  msg.mUnk10 = 0;
-  msg.mModelKey = mModelKey;
-  msg.mpRef = 0;
-  msg.mpUnk24 = 0;
-  if (mPaletteItem != 0) {
-    cSPPaletteItemRef* ref = &mPaletteItem->mRef;
-    if (ref != 0) {
-      ref->AddRef();
-      msg.mpRef = ref;
-    }
-  }
-  SP::MessageServer()->MessageSend(mUnk190, &msg, 0);
+  cInputManager_s005f_4310* const input = InputManager_s005f_4310();
+  if (((cInputManager_s006c_1100*)input)->IsCapturing() &&
+      CastToWindow_005f4b80(this) == ((cInputManager_s006c_10e0*)input)->GetCaptured())
+    ReleaseInput_005f4b80();
+  DragMessage_005f4b80 message;
+  message.mnMessageId = mUnk190;
+  message.mModelKey = mModelKey;
+  message.mnField10 = 0;
+  message.mpItem = (DragItem_005f4b80*)mPaletteItem.mpObject;
+  SP::MessageServer()->MessageSend(message.mnMessageId, &message, 0);
+  IWindow_s005f_4310* const window = mModelWindow;
   mWantToRenderModel = false;
-  RectT_s005f_4310 area = mModelWindow->GetRealArea();
-  Point2D_s005f_4310 center = mModelWindow->GlobalToLocal(
-      Point2D_s005f_4310((area.right - area.left) * 0.5f, (area.bottom - area.top) * 0.5f));
-  mActualViewportCenter = center;
-  mTargetViewportCenter = center;
-  if (msg.mpUnk24 != 0)
-    msg.mpUnk24->Release();
-  if (msg.mpRef != 0)
-    msg.mpRef->Release();
+  const RectT_s005f_4310 area = window->GetRealArea();
+  const Point2D_s005f_4310 center =
+      window->GlobalToLocal(Point2D_s005f_4310((area.right - area.left) * 0.5f, (area.bottom - area.top) * 0.5f));
+  mTargetViewportCenter = mActualViewportCenter = center;
 }
 }  // namespace SP
 
