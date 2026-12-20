@@ -2,6 +2,7 @@
 // Moved from match/slices/s00a52080, s00a52840, s00a52ff0, s00a53f90 and s00a550e0.
 #include "types.h"
 #include <math.h>
+#include <string.h>
 
 // ---- acoustics/control/group externals (slice s00a52080) ----
 // Stand-in name: the real EA::Audio::Eapd::t_symbol in EapdClass.h has a
@@ -34,6 +35,65 @@ extern void* spGroupClass;         // 0x1675520
 extern ::t_symbol_s52080 gFloatSymbol;   // 0x16758c4
 extern ::t_symbol_s52080 gEmptySymbol;   // 0x167589c
 extern int gOutletCount;                 // 0x167545c
+extern float gF521c;                     // 0x1485378
+extern void* spControlClass;             // 0x1675518
+
+// ---- audio setup + mtof (slice s00a510e0) and canvas floatatom (s00a50150) ----
+namespace EA { namespace Audio { namespace Eapd {
+void  __cdecl outlet_float(void* out, float f);   // 0xa49570
+double __cdecl mtof(float f);                     // 0xa52020
+bool  a_play_setup();                             // a_play_setup
+bool  a_group_setup();                            // a_group_setup
+bool  a_control_setup();                          // 0xa528e0
+void  FUN_00a50600(int, int, void*, void*, int, void*); // 0xa50600
+
+static inline float expf_(float x) { return (float)exp((double)x); }
+
+// @ 0x00a50990
+void canvas_floatatom(void* a1, void* a2, void* a3, void* a4, void* a5)
+{
+    FUN_00a50600((int)a1, 1, a2, a3, (int)a4, a5);
+}
+
+// @ 0x00a52000
+bool audio_objects_init()
+{
+    bool ok = true;
+    ok &= a_play_setup();
+    ok &= a_group_setup();
+    ok &= a_control_setup();
+    return ok;
+}
+
+// @ 0x00a52020
+double mtof(float f)
+{
+    if (f <= -1500)
+        return 0;
+    else if (f > 1499) {
+        double r = mtof(1499);
+        return r;
+    }
+    else
+        return expf_(0.0577622650f * f) * 8.17579891564f;
+}
+}}}
+
+// outlet-list walk shared by the acoustics perform bodies (slice s00a52080).
+struct PdOutletNode_s52080 { PdOutletNode_s52080* mpNext; void* mpOutlet; };
+struct PdOutletList_s52080 { char mPad00[8]; PdOutletNode_s52080* mpHead; };
+struct PdPerformObject_s52080 { char mPad00[0xc]; PdOutletList_s52080* mpOutlets; };
+
+static __forceinline void OutletWalkAt(void* obj, float f)
+{
+    PdOutletList_s52080* list = ((PdPerformObject_s52080*)obj)->mpOutlets;
+    ++::gOutletCount;
+    if (::gOutletCount < 0x3e8) {
+        for (PdOutletNode_s52080* n = list->mpHead; n; n = n->mpNext)
+            EA::Audio::Eapd::outlet_float(n->mpOutlet, f);
+    }
+    --::gOutletCount;
+}
 
 // @ 0x00a52080
 void* __cdecl FUN_00a52080()
@@ -42,6 +102,15 @@ void* __cdecl FUN_00a52080()
   if (p)
     EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
+}
+
+// @ 0x00a520b0
+void __cdecl FUN_00a520b0(void* obj, float a)
+{
+  if (-1500.0f >= a) a = 0.0f;
+  else a = (float)((a > 1499.0f) ? EA::Audio::Eapd::mtof(1499.0f)
+                                  : ((float)exp((double)(a * 0.0577622652f)) * 8.17579937f));
+  OutletWalkAt(obj, a);
 }
 
 // @ 0x00a52170
@@ -53,6 +122,15 @@ void* __cdecl FUN_00a52170()
   return p;
 }
 
+// @ 0x00a521a0
+void __cdecl FUN_00a521a0(void* obj, float a)
+{
+  float r = a;
+  if (gF521c < r) r = (float)log((double)(r * 0.122312203f)) * 17.3123398f;
+  else r = -1500.0f;
+  OutletWalkAt(obj, r);
+}
+
 // @ 0x00a52230
 void* __cdecl FUN_00a52230()
 {
@@ -60,6 +138,18 @@ void* __cdecl FUN_00a52230()
   if (p)
     EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
+}
+
+// @ 0x00a52260
+void __cdecl FUN_00a52260(void* obj, float a)
+{
+  float r;
+  if (0.0f >= a) r = 0.0f;
+  else {
+    a = (float)log((double)a) * 8.68588924f + 100.0f;
+    r = (0.0f > a) ? 0.0f : a;
+  }
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a522f0
@@ -71,6 +161,18 @@ void* __cdecl FUN_00a522f0()
   return p;
 }
 
+// @ 0x00a52320
+void __cdecl FUN_00a52320(void* obj, float a)
+{
+  float r;
+  if (0.0f >= a) r = 0.0f;
+  else {
+    a = (float)log((double)a) * 4.34294462f + 100.0f;
+    r = (0.0f > a) ? 0.0f : a;
+  }
+  OutletWalkAt(obj, r);
+}
+
 // @ 0x00a523b0
 void* __cdecl FUN_00a523b0()
 {
@@ -80,6 +182,18 @@ void* __cdecl FUN_00a523b0()
   return p;
 }
 
+// @ 0x00a523e0
+void __cdecl FUN_00a523e0(void* obj, float a)
+{
+  float r = a;
+  if (0.0f >= r) r = 0.0f;
+  else {
+    if (r > 870.0f) r = 870.0f;
+    r = (float)exp((double)((r - 100.0f) * 0.23025851f));
+  }
+  OutletWalkAt(obj, r);
+}
+
 // @ 0x00a52490
 void* __cdecl FUN_00a52490()
 {
@@ -87,6 +201,18 @@ void* __cdecl FUN_00a52490()
   if (p)
     EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
+}
+
+// @ 0x00a524c0
+void __cdecl FUN_00a524c0(void* obj, float a)
+{
+  float r = a;
+  if (0.0f >= r) r = 0.0f;
+  else {
+    if (r > 485.0f) r = 485.0f;
+    r = (float)exp((double)((r - 100.0f) * 0.115129255f));
+  }
+  OutletWalkAt(obj, r);
 }
 
 // @ 0x00a52780
@@ -110,6 +236,20 @@ void __cdecl FUN_00a527b0(char* obj, int sym, int a)
               ->Add(*(int*)(obj + 0x28), *(int*)(obj + 0x2c), obj + 0x30);
     obj[0x34] = (char)r;
   }
+}
+
+// @ 0x00a527f0
+void* __cdecl FUN_00a527f0(::t_symbol_s52080 symbol)
+{
+  char* control = (char*)EA::Audio::Eapd::pd_new(spControlClass);
+  *(char*)(control + 0x34) = 0;
+  *(const char**)(control + 0x28) = symbol.s_name;
+  *(int*)(control + 0x2c) = symbol.s_thing;
+  if (*(const char**)(control + 0x28) != gEmptySymbol.s_name) {
+    VoiceManager* manager = (VoiceManager*)EA::Audio::Eapd::GetVoiceManager();
+    *(char*)(control + 0x34) = (char)manager->Add((int)*(const char**)(control + 0x28), *(int*)(control + 0x2c), control + 0x30);
+  }
+  return control;
 }
 
 // ---- lifted control "anything" method (slice s00a52840) ----
@@ -222,6 +362,556 @@ void* __thiscall GroupHelp::Init(int b)
   v14 = (int)"EAPd/Group";
   return this;
 }
+
+// ---- tail-call thunks ----
+extern void RW_0xa531b0();   // 0xa531b0 (FixedPool::~FixedPool)
+void FUN_00a538e0();         // 0xa538e0 (ParamTable::~ParamTable)
+
+// @ 0x00a53350
+void FUN_00a53350() { RW_0xa531b0(); }
+
+// @ 0x00a53b10
+void FUN_00a53b10() { FUN_00a538e0(); }
+
+// ---- fracplay: fixed pool, voice list, parameter map (slice s00a52ff0) ----
+namespace port_00a52ff0 {
+
+#define NOINLINE __declspec(noinline)
+
+struct InitAllocator;
+
+extern void* g_allocVftable[];        // 0x01454fac
+extern void* g_paramIterVftable[];    // 0x01454fdc
+extern "C" void* g_eapdAlloc;
+void outlet_bang(void* outlet);
+
+class Allocator { public:
+    virtual ~Allocator() {}
+    virtual void  v04();
+    virtual void* v08(uint32_t n);
+    virtual void  v0c(void* p);
+    void* mpCoreAllocator;
+    void* mpNamePtr;
+};
+
+class FixedPool { public:
+    Allocator mInitAllocator;
+    Allocator mOverflowAllocator;
+    uint32_t  mnNodeSize;
+    void*     mpPoolBegin;
+    void*     mpPoolEnd;
+    void*     mpHead;
+    uint32_t  mnCurrentSize;
+    uint32_t  mnPeakSize;
+    ~FixedPool();
+    bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2);
+    void* Alloc();
+};
+
+class FixedHashtableAllocator : public FixedPool { public:
+    uint32_t  mnBucketCount;
+    void*     mpBucketBuffer;
+    ~FixedHashtableAllocator();
+    bool InitBuckets(unsigned count, InitAllocator* a1, InitAllocator* a2);
+};
+
+struct ListLink {
+    ListLink* mpNext;
+    ListLink* mpPrev;
+};
+struct VoiceNode : ListLink {
+    unsigned  mValue;
+};
+struct VoiceList {
+    ListLink  mNode;
+    FixedPool mPool;
+    ~VoiceList();
+    void Clear();
+    void PopFront();
+    void PushBack(ListLink* anchor, const unsigned* value2);
+};
+
+struct Symbol { public:
+    unsigned    mHash;
+    const char* mpName;
+};
+struct AtomValue {
+    unsigned a_type;
+    union {
+        float       a_float;
+        const char* a_sym;
+    };
+    const char* a_sym2;
+};
+struct ParamPair {
+    Symbol   first;
+    unsigned a_type;
+    union {
+        float          a_float;
+        const char*    a_sym;
+    };
+    const char* a_sym2;
+};
+struct ParamNode {
+    ParamPair   mValue;
+    ParamNode*  mpNext;
+};
+struct BucketTag {};
+
+struct ParamTable {
+    void*        mpVftable;
+    ParamNode**  mpBucketArray;
+    unsigned     mnBucketCount;
+    unsigned     mnElementCount;
+    unsigned     pad10[3];
+    FixedHashtableAllocator mAllocator;
+    ~ParamTable();
+    bool Init(unsigned count, InitAllocator* a1, InitAllocator* a2);
+    void FreeBuckets(ParamNode** buckets, unsigned n);
+    ParamNode* AllocNode(const ParamPair* v);
+    void Bucket(void** out, const Symbol* key, BucketTag t);
+    unsigned Find(Symbol* key, ParamPair* out);
+    ParamPair* LocateOrInsert(const Symbol* key);
+    struct DoInsertTrueType {};
+    void HashFind(void* out, const void* key);
+    void HashInsert(void* outPair, const void* v, DoInsertTrueType t);
+};
+
+struct ParamIter {
+    void*        mpVftable;
+    ParamNode*   mpNode;
+    ParamNode**  mpBucket;
+    ParamNode*   mpLast;
+    ParamNode**  mpBucketEnd;
+    ParamTable*  mpTable;
+    ParamIter(ParamTable* t);
+    bool Next(Symbol* out, AtomValue* value);
+};
+
+typedef void* VoiceManager;
+
+class Play { public:
+    VoiceList   mVoices;
+    ParamTable  mParameters;
+    unsigned    mnBusyVoices;
+    unsigned    mnMaxVoices;
+    unsigned    mnMaxParameters;
+    void*       mVoiceManager;
+    void*       mInstance;
+    Symbol      mName;
+    bool        mbSteal;
+    bool        mbUpdatePlaying;
+    bool        mbPaused;
+    int         mnStepRule;
+    unsigned    mnLastGroupID;
+    void*       mpObject;
+    ~Play();
+    bool Init(InitAllocator* allocator, unsigned maxVoices, unsigned maxParams);
+    void UpdatePlaying();
+    void SetPlaying();
+    void SetPaused(bool b);
+    void StartVoice(void* a1, void* a2, float t);
+    void ParamEvent(Symbol key, ParamPair* atom);
+    bool GetParam(unsigned key, AtomValue* out);
+};
+
+struct t_play {
+    unsigned  object[0x28 / 4];
+    Play      play;
+    void*     pUpdateCallback;
+    void*     pDoneOutlet;
+    bool      bIsDynamic;
+};
+
+struct InitAllocator {
+    void* vftable;
+    void* field4;
+    void* name;
+};
+
+struct BucketIter_a53730 {
+    ParamNode*  mpNode;
+    ParamNode** mpBucket;
+    BucketIter_a53730(ParamNode* n, ParamNode** b) : mpNode(n), mpBucket(b) {}
+    BucketIter_a53730(ParamNode** b) : mpNode(*b), mpBucket(b) {}
+};
+struct ParamTable_a53730 : ParamTable {
+    NOINLINE BucketIter_a53730 Bucket_a53730(const Symbol* key, BucketTag h, BucketTag eq);
+};
+static ParamNode* DoFindNode_a53730(ParamNode* pNode, unsigned hash)
+{
+    for (; pNode; pNode = pNode->mpNext) {
+        if (pNode->mValue.first.mHash == hash)
+            return pNode;
+    }
+    return 0;
+}
+
+struct VoiceListCtor {
+    VoiceListCtor(FixedPool* src);
+    ~VoiceListCtor();
+};
+struct NamedPool_a53c90 : FixedPool {
+    NamedPool_a53c90(void* name)
+    {
+        *(void**)&mInitAllocator = g_allocVftable;
+        mInitAllocator.mpCoreAllocator = 0;
+        mInitAllocator.mpNamePtr = name;
+        *(void**)&mOverflowAllocator = g_allocVftable;
+        mOverflowAllocator.mpCoreAllocator = 0;
+        mOverflowAllocator.mpNamePtr = name;
+        mnNodeSize = 0;
+        mpPoolBegin = 0;
+        mpPoolEnd = 0;
+        mpHead = 0;
+        mnCurrentSize = 0;
+        mnPeakSize = 0;
+    }
+    FixedPool* Self() { return this; }
+};
+struct VoiceListByName : VoiceListCtor {
+    VoiceListByName(void* name);
+};
+
+// @ 0xa53450
+NOINLINE void VoiceList::Clear()
+{
+    VoiceNode* node = (VoiceNode*)mNode.mpNext;
+    while (node != (VoiceNode*)&mNode) {
+        VoiceNode* cur = node;
+        node = (VoiceNode*)node->mpNext;
+        --mPool.mnCurrentSize;
+        if ((void*)cur >= mPool.mpPoolBegin && (void*)cur < mPool.mpPoolEnd) {
+            *(void**)cur = mPool.mpHead;
+            mPool.mpHead = cur;
+        } else {
+            mPool.mOverflowAllocator.v0c(cur);
+        }
+    }
+}
+
+// @ 0xa53490
+NOINLINE void ParamTable::FreeBuckets(ParamNode** buckets, unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        ParamNode* node = buckets[i];
+        while (node != 0) {
+            ParamNode* cur = node;
+            node = cur->mpNext;
+            if (cur != (ParamNode*)mAllocator.mpBucketBuffer) {
+                --mAllocator.mnCurrentSize;
+                if ((void*)cur >= mAllocator.mpPoolBegin && (void*)cur < mAllocator.mpPoolEnd) {
+                    *(void**)cur = mAllocator.mpHead;
+                    mAllocator.mpHead = cur;
+                } else {
+                    mAllocator.mOverflowAllocator.v0c(cur);
+                }
+            }
+        }
+        buckets[i] = 0;
+    }
+}
+
+// @ 0xa53500
+void Play::SetPaused(bool b)
+{
+    if (mbPaused != b) {
+        mbPaused = b;
+        VoiceNode* n = (VoiceNode*)mVoices.mNode.mpNext;
+        while (n != (VoiceNode*)&mVoices.mNode) {
+            unsigned v = n->mValue;
+            if (((bool (__thiscall*)(VoiceManager, unsigned))(*(void***)mVoiceManager)[8])((VoiceManager)mVoiceManager, v))
+                ((void (__thiscall*)(VoiceManager, unsigned, bool))(*(void***)mVoiceManager)[4])((VoiceManager)mVoiceManager, v, b);
+            n = (VoiceNode*)n->mpNext;
+        }
+    }
+}
+
+// @ 0xa53560
+NOINLINE void artists_play_setpausedf(t_play* x, float f)
+{
+    x->play.SetPaused(f != 0.0f);
+}
+
+// @ 0xa535a0
+NOINLINE void VoiceList::PopFront()
+{
+    VoiceNode* cur = (VoiceNode*)mNode.mpNext;
+    cur->mpPrev->mpNext = cur->mpNext;
+    cur->mpNext->mpPrev = cur->mpPrev;
+    --mPool.mnCurrentSize;
+    if ((void*)cur >= mPool.mpPoolBegin && (void*)cur < mPool.mpPoolEnd) {
+        *(void**)cur = mPool.mpHead;
+        mPool.mpHead = cur;
+    } else {
+        mPool.mOverflowAllocator.v0c(cur);
+    }
+}
+
+// @ 0xa535e0
+NOINLINE ParamNode* ParamTable::AllocNode(const ParamPair* v)
+{
+    ParamNode* node = (ParamNode*)mAllocator.mpHead;
+    if (node != 0) {
+        mAllocator.mpHead = *(ParamNode**)node;
+    } else {
+        node = (ParamNode*)mAllocator.mOverflowAllocator.v08(mAllocator.mnNodeSize);
+    }
+    if (node != 0) {
+        ++mAllocator.mnCurrentSize;
+        if (mAllocator.mnCurrentSize > mAllocator.mnPeakSize)
+            mAllocator.mnPeakSize = mAllocator.mnCurrentSize;
+        node->mValue = *v;
+    }
+    node->mpNext = 0;
+    return node;
+}
+
+// @ 0xa53640
+NOINLINE ParamIter::ParamIter(ParamTable* t)
+{    mpVftable = g_paramIterVftable;
+    ParamNode** p = t->mpBucketArray;
+    mpNode = *p;
+    mpBucket = p;
+    if (mpNode == 0) {
+        mpBucket = p + 1;
+        while (*mpBucket == 0) {
+            mpBucket += 1;
+        }
+        mpNode = *mpBucket;
+    }
+    ParamNode** end = t->mpBucketArray + t->mnBucketCount;
+    mpLast = *end;
+    mpBucketEnd = end;
+    mpTable = t;}
+
+// @ 0xa536a0
+NOINLINE bool ParamIter::Next(Symbol* out, AtomValue* value)
+{
+    bool r = false;
+    if (mpNode != mpLast) {
+        *out = mpNode->mValue.first;
+        const AtomValue* src = (const AtomValue*)&mpNode->mValue.a_type;
+        switch (src->a_type) {
+        case 1:
+            value->a_type = 0;
+            value->a_float = src->a_float;
+            r = true;
+            break;
+        case 2:
+            value->a_type = 1;
+            value->a_sym = src->a_sym;
+            value->a_sym2 = src->a_sym2;
+            r = true;
+            break;
+        default:
+            r = false;
+            break;
+        }
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0) {
+            mpBucket = mpBucket + 1;
+            mpNode = *mpBucket;
+        }
+    }
+    return r;
+}
+
+// @ 0xa53730
+NOINLINE BucketIter_a53730 ParamTable_a53730::Bucket_a53730(const Symbol* key, BucketTag h, BucketTag eq)
+{
+    (void)h;
+    (void)eq;
+    unsigned hash = key->mHash;
+    unsigned n = mnBucketCount;
+    unsigned idx = hash % n;
+    ParamNode* const pNode = DoFindNode_a53730(mpBucketArray[idx], hash);
+    return pNode ? BucketIter_a53730(pNode, mpBucketArray + idx) : BucketIter_a53730(mpBucketArray + n);
+}
+
+// @ 0xa537e0
+NOINLINE void Play::UpdatePlaying()
+{
+    VoiceNode* node = (VoiceNode*)mVoices.mNode.mpNext;
+    while (node != (VoiceNode*)&mVoices.mNode) {
+        unsigned v = node->mValue;
+        if (((bool (__thiscall*)(VoiceManager, unsigned))(*(void***)mVoiceManager)[8])((VoiceManager)mVoiceManager, v))
+            ((void (__thiscall*)(VoiceManager, unsigned))(*(void***)mVoiceManager)[3])((VoiceManager)mVoiceManager, v);
+        node = (VoiceNode*)node->mpNext;
+        VoiceNode* cur = (VoiceNode*)node->mpPrev;
+        cur->mpPrev->mpNext = cur->mpNext;
+        cur->mpNext->mpPrev = cur->mpPrev;
+        --mVoices.mPool.mnCurrentSize;
+        if ((void*)cur >= mVoices.mPool.mpPoolBegin && (void*)cur < mVoices.mPool.mpPoolEnd) {
+            *(void**)cur = mVoices.mPool.mpHead;
+            mVoices.mPool.mpHead = cur;
+        } else {
+            mVoices.mPool.mOverflowAllocator.v0c(cur);
+        }
+    }
+    mnBusyVoices = 0;
+}
+
+// @ 0xa53860
+NOINLINE void Play::SetPlaying()
+{
+    VoiceNode* node = (VoiceNode*)mVoices.mNode.mpNext;
+    while (node != (VoiceNode*)&mVoices.mNode) {
+        bool playing = ((bool (__thiscall*)(VoiceManager, unsigned))(*(void***)mVoiceManager)[8])
+                           ((VoiceManager)mVoiceManager, node->mValue);
+        node = (VoiceNode*)node->mpNext;
+        if (!playing) {
+            VoiceNode* cur = (VoiceNode*)node->mpPrev;
+            cur->mpPrev->mpNext = cur->mpNext;
+            cur->mpNext->mpPrev = cur->mpPrev;
+            --mVoices.mPool.mnCurrentSize;
+            if ((void*)cur >= mVoices.mPool.mpPoolBegin && (void*)cur < mVoices.mPool.mpPoolEnd) {
+                *(void**)cur = mVoices.mPool.mpHead;
+                mVoices.mPool.mpHead = cur;
+            } else {
+                mVoices.mPool.mOverflowAllocator.v0c(cur);
+            }
+            --mnBusyVoices;
+        }
+    }
+}
+
+// @ 0xa538d0
+NOINLINE void artists_play_updateplaying(t_play* x)
+{
+    x->play.UpdatePlaying();
+}
+
+// @ 0xa53970
+NOINLINE VoiceListCtor::VoiceListCtor(FixedPool* src)
+{
+    VoiceList* dst = (VoiceList*)this;
+    memset(&dst->mNode, 0, sizeof(dst->mNode));
+    *(void**)&dst->mPool.mInitAllocator = g_allocVftable;
+    dst->mPool.mInitAllocator.mpCoreAllocator = src->mInitAllocator.mpCoreAllocator;
+    dst->mPool.mInitAllocator.mpNamePtr = src->mInitAllocator.mpNamePtr;
+    *(void**)&dst->mPool.mOverflowAllocator = g_allocVftable;
+    dst->mPool.mOverflowAllocator.mpCoreAllocator = src->mOverflowAllocator.mpCoreAllocator;
+    dst->mPool.mOverflowAllocator.mpNamePtr = src->mOverflowAllocator.mpNamePtr;
+    dst->mPool.mnNodeSize = src->mnNodeSize;
+    dst->mPool.mpPoolBegin = src->mpPoolBegin;
+    dst->mPool.mpPoolEnd = src->mpPoolEnd;
+    dst->mPool.mpHead = src->mpHead;
+    dst->mPool.mnCurrentSize = src->mnCurrentSize;
+    dst->mPool.mnPeakSize = src->mnPeakSize;
+    dst->mNode.mpNext = &dst->mNode;
+    dst->mNode.mpPrev = &dst->mNode;
+}
+
+// @ 0xa539d0
+NOINLINE int artists_play_step(void* self)
+{    int r = 0;
+    if (self != 0) {
+        t_play* x = *(t_play**)((char*)self + 0xc);
+        if (x != 0) {
+            Play* p = &x->play;
+            p->SetPlaying();
+            if (p->mnBusyVoices <= 0) {
+                x->pUpdateCallback = 0;
+                outlet_bang(x->pDoneOutlet);
+                r = 0;
+            } else {
+                r = 1;
+            }
+        }
+    }
+    return r;}
+
+// @ 0xa53a20
+NOINLINE void VoiceList::PushBack(ListLink* anchor, const unsigned* value2)
+{
+    VoiceNode* node = (VoiceNode*)mPool.mpHead;
+    if (node != 0) {
+        mPool.mpHead = node->mpNext;
+    } else {
+        node = (VoiceNode*)mPool.mOverflowAllocator.v08(mPool.mnNodeSize);
+    }
+    if (node != 0) {
+        ++mPool.mnCurrentSize;
+        if (mPool.mnCurrentSize > mPool.mnPeakSize)
+            mPool.mnPeakSize = mPool.mnCurrentSize;
+    }
+    if (&node->mValue != 0)
+        node->mValue = *value2;
+    node->mpNext = anchor;
+    node->mpPrev = anchor->mpPrev;
+    anchor->mpPrev->mpNext = node;
+    anchor->mpPrev = node;
+}
+
+// @ 0xa53a80
+NOINLINE bool Play::GetParam(unsigned key, AtomValue* out)
+{
+    ParamTable_a53730* table = *(ParamTable_a53730**)((char*)this + 0x14);
+    unsigned keyCopy = key;
+    BucketTag eq;
+    BucketIter_a53730 found = table->Bucket_a53730((const Symbol*)&keyCopy, BucketTag(), eq);
+    ParamNode* node = found.mpNode;
+    bool bFound = (ParamNode*)table->mpBucketArray[table->mnBucketCount] != node;
+    if (bFound) {
+        const AtomValue* v = (const AtomValue*)&node->mValue.a_type;
+        switch (v->a_type) {
+        case 1:
+            out->a_type = 0;
+            out->a_float = v->a_float;
+            return true;
+        case 2:
+            out->a_type = 1;
+            out->a_sym = v->a_sym;
+            out->a_sym2 = v->a_sym2;
+            return true;
+        default:
+            return false;
+        }
+    }
+    return bFound;
+}
+
+// @ 0xa53b90
+NOINLINE bool Play::Init(InitAllocator* allocator, unsigned maxVoices, unsigned maxParams)
+{
+    InitAllocator rec;
+    rec.vftable = g_allocVftable;
+    rec.field4 = 0;
+    rec.name = g_eapdAlloc;
+    bool ok = mVoices.mPool.Init(0xc, maxVoices, allocator, &rec);
+    ok &= mParameters.Init(maxParams, allocator, &rec);
+    mnMaxVoices = maxVoices;
+    mnMaxParameters = maxParams;
+    return ok;
+}
+
+// @ 0xa53c20
+NOINLINE ParamPair* ParamTable::LocateOrInsert(const Symbol* key)
+{
+    struct HashIter { ParamNode* mpNode; ParamNode** mpBucket; };
+    struct HashPair { HashIter first; bool second; };
+    HashPair it;
+    HashFind(&it, key);
+    if (it.first.mpNode == (ParamNode*)mpBucketArray[mnBucketCount]) {
+        ParamPair tmp;
+        tmp.a_type = 0;
+        tmp.a_sym = 0;
+        tmp.a_sym2 = 0;
+        tmp.first = *key;
+        HashInsert(&it, &tmp, ParamTable::DoInsertTrueType());
+    }
+    return (ParamPair*)((char*)it.first.mpNode + 8);
+}
+
+// @ 0xa53c90
+NOINLINE VoiceListByName::VoiceListByName(void* name)
+    : VoiceListCtor(NamedPool_a53c90(name).Self())
+{
+}
+
+#undef NOINLINE
+}  // namespace port_00a52ff0
 
 // ---- ValueSet::SetValue (slice s00a52ff0) ----
 namespace port_00a53e60 {
@@ -498,6 +1188,63 @@ void min_float(FAtom* x, float f)
 }
 }  // namespace port_00a53f90
 
+// ---- float inlet object factories (slices s00a54f60 / s00a55090) ----
+struct t_class_s54f60;
+struct t_symbol_s54f60 { int a; int b; };
+struct t_object_s54f60 {
+    char pad[0x28];
+    float mValue;       // +0x28
+    float mInlet;       // +0x2c
+};
+extern "C" t_class_s54f60* g_16755a8;      // 0x016755a8
+extern "C" t_class_s54f60* g_16755b0;      // 0x016755b0
+extern "C" t_symbol_s54f60 g_16758c4;      // 0x016758c4 gFloatSymbol
+extern "C" t_object_s54f60* __cdecl FUN_00a49390(t_class_s54f60* c);       // 0x00a49390
+extern "C" void* __cdecl FUN_00a49d30(t_object_s54f60* x, t_symbol_s54f60 s); // 0x00a49d30
+extern "C" void* __cdecl FUN_00a49a00(t_object_s54f60* x, float* f);        // 0x00a49a00
+
+// @ 0x00a54f60
+extern "C" t_object_s54f60* __cdecl FUN_00a54f60(float f)
+{
+    t_object_s54f60* x = FUN_00a49390(g_16755a8);
+    if (x) {
+        FUN_00a49d30(x, g_16758c4);
+        float* pf = &x->mInlet;
+        FUN_00a49a00(x, pf);
+        x->mValue = 0.0f;
+        *pf = f;
+    }
+    return x;
+}
+
+// @ 0x00a55090
+extern "C" t_object_s54f60* __cdecl FUN_00a55090(float f)
+{
+    t_object_s54f60* x = FUN_00a49390(g_16755b0);
+    if (x) {
+        FUN_00a49d30(x, g_16758c4);
+        float* pf = &x->mInlet;
+        FUN_00a49a00(x, pf);
+        x->mValue = 0.0f;
+        *pf = f;
+    }
+    return x;
+}
+
+// ---- scalar-node factories and EA::Audio::Eapd math constructors ----
+extern void* spSinClass;    // 0x16755d4
+extern void* spCosClass;    // 0x16755a4
+extern void* spTanClass;    // 0x16755cc
+extern void* spAtanClass;   // 0x167559c
+extern void* spAtan2Class;  // 0x1675588
+extern void* spSqrtClass;   // 0x16755e0
+extern void* spLogClass;    // 0x16755c4
+extern void* spExpClass;    // 0x16755ac
+extern void* spAbsClass;    // 0x167557c
+extern void* spClipClass;   // 0x1675578
+extern float g_1440738;     // 0x1440738 log-float clamp
+extern float g_145504c;     // 0x145504c exp-float clamp
+
 // ---- float outlet scalar-node family (slice s00a550e0) ----
 namespace port_00a550e0 {
 struct tOutNode {
@@ -511,6 +1258,12 @@ struct tOutNode {
 };
 struct Outlet { Outlet* mpNext; int mIndex; };
 void outlet_float(void* o, float f);          // 0x00a49570
+
+// x87 fsin/fcos come from the double-precision intrinsics (MSVC 2008 emits fsin/fcos).
+extern "C" double __cdecl sin(double);
+extern "C" double __cdecl cos(double);
+#pragma intrinsic(sin)
+#pragma intrinsic(cos)
 
 static __forceinline void nodeBroadcast(tOutNode* n, float f)
 {
@@ -533,4 +1286,545 @@ void __cdecl setEq(tOutNode* n, float v)
     n->mValue = v;
     nodeBroadcast(n, (float)(v == rhs));
 }
+
+// @ 0x00a55220
+void __cdecl getNe(tOutNode* n)   { nodeBroadcast(n, (float)(n->mValue != n->mOperand)); }
+
+// @ 0x00a55290
+void __cdecl setNe(tOutNode* n, float v)
+{
+    float rhs = n->mOperand;
+    n->mValue = v;
+    nodeBroadcast(n, (float)(v != rhs));
+}
+
+// @ 0x00a55360
+void __cdecl getGt(tOutNode* n)
+{
+    nodeBroadcast(n, (float)(n->mValue > n->mOperand));
+}
+
+// @ 0x00a553d0
+void __cdecl setGt(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int r = (v > n->mOperand) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a554a0
+void __cdecl getGe(tOutNode* n)
+{
+    int r = (n->mOperand > n->mValue) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a55510
+void __cdecl setGe(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int r = (n->mOperand > v) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a555e0
+void __cdecl getLt(tOutNode* n)
+{
+    int r = (n->mValue >= n->mOperand) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a55650
+void __cdecl setLt(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int r = (v >= n->mOperand) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a55720
+void __cdecl getLe(tOutNode* n)
+{
+    int r = (n->mOperand >= n->mValue) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a55790
+void __cdecl setLe(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int r = (n->mOperand >= v) ? 1 : 0;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a55860
+void __cdecl getBitAnd(tOutNode* n)
+{
+    nodeBroadcast(n, (float)((int)n->mOperand & (int)n->mValue));
+}
+
+// @ 0x00a558d0
+void __cdecl setBitAnd(tOutNode* n, float v)
+{
+    n->mValue = v;
+    nodeBroadcast(n, (float)((int)n->mOperand & (int)v));
+}
+
+// @ 0x00a55990
+void __cdecl getDiv(tOutNode* n)
+{
+    int a = (int)n->mValue;
+    nodeBroadcast(n, (float)((a != 0) && ((int)n->mOperand != 0)));
+}
+
+// @ 0x00a55a10
+void __cdecl setDiv(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int a = (int)v;
+    nodeBroadcast(n, (float)((a != 0) && ((int)n->mOperand != 0)));
+}
+
+// @ 0x00a55ae0
+void __cdecl getBitOr(tOutNode* n)
+{
+    nodeBroadcast(n, (float)((int)n->mOperand | (int)n->mValue));
+}
+
+// @ 0x00a55b50
+void __cdecl setBitOr(tOutNode* n, float v)
+{
+    n->mValue = v;
+    nodeBroadcast(n, (float)((int)n->mOperand | (int)v));
+}
+
+// @ 0x00a55c10
+void __cdecl getAndL(tOutNode* n)
+{
+    int a = (int)n->mValue;
+    nodeBroadcast(n, (float)((a != 0) || ((int)n->mOperand != 0)));
+}
+
+// @ 0x00a55c80
+void __cdecl setAndL(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int a = (int)v;
+    nodeBroadcast(n, (float)((a != 0) || ((int)n->mOperand != 0)));
+}
+
+// @ 0x00a55d50
+void __cdecl getShl(tOutNode* n)
+{
+    nodeBroadcast(n, (float)((int)n->mValue << (int)n->mOperand));
+}
+
+// @ 0x00a55dc0
+void __cdecl setShl(tOutNode* n, float v)
+{
+    n->mValue = v;
+    nodeBroadcast(n, (float)((int)v << ((int)n->mOperand)));
+}
+
+// @ 0x00a55e80
+void __cdecl getShr(tOutNode* n)
+{
+    nodeBroadcast(n, (float)((int)n->mValue >> (int)n->mOperand));
+}
+
+// @ 0x00a55ef0
+void __cdecl setShr(tOutNode* n, float v)
+{
+    n->mValue = v;
+    nodeBroadcast(n, (float)((int)v >> ((int)n->mOperand)));
+}
+
+// @ 0x00a55fb0
+void __cdecl getMod(tOutNode* n)
+{
+    int d = (int)n->mOperand;
+    int a = (int)n->mValue;
+    int m = d ? d : 1;
+    nodeBroadcast(n, (float)(a % m));
+}
+
+// @ 0x00a56030
+void __cdecl setMod(tOutNode* n, float v)
+{
+    n->mValue = v;
+    int d = (int)n->mOperand;
+    int a = (int)v;
+    int m = d ? d : 1;
+    nodeBroadcast(n, (float)(a % m));
+}
+
+// @ 0x00a56100
+void __cdecl getFmod(tOutNode* n)
+{
+    int d = (int)n->mOperand;
+    if (d < 0)
+        d = -d;
+    else if (d == 0)
+        d = 1;
+    int r = (int)n->mValue % d;
+    if (r < 0)
+        r += d;
+    nodeBroadcast(n, (float)r);
+}
+
+// @ 0x00a56180
+void __cdecl setFmod(tOutNode* n, float v)
+{
+    n->mValue = v;
+    getFmod(n);
+}
+
+// @ 0x00a561f0
+void __cdecl getIntDiv(tOutNode* n)
+{
+    int d = (int)n->mOperand;
+    int num = (int)n->mValue;
+    if (d < 0)
+        d = -d;
+    else if (d == 0)
+        d = 1;
+    if (num < 0)
+        num += (1 - d);
+    int q = num / d;
+    nodeBroadcast(n, (float)q);
+}
+
+// @ 0x00a56270
+void __cdecl setIntDiv(tOutNode* n, float v)
+{
+    n->mValue = v;
+    getIntDiv(n);
+}
+
+// @ 0x00a56290
+int __cdecl spSinClassFactory()
+{
+    int r = (int)::EA::Audio::Eapd::pd_new((void*)spSinClass);
+    if (r)
+        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+    return r;
+}
+
+// @ 0x00a562c0
+void __cdecl spSinPerform(tOutNode* n, float f)
+{
+    float r = (float)sin((double)f);
+    nodeBroadcast(n, r);
+}
+
+// @ 0x00a56320
+int __cdecl spCosClassFactory()
+{
+    int r = (int)::EA::Audio::Eapd::pd_new((void*)spCosClass);
+    if (r)
+        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+    return r;
+}
+
+// @ 0x00a56350
+void __cdecl spCosPerform(tOutNode* n, float f)
+{
+    float r = (float)cos((double)f);
+    nodeBroadcast(n, r);
+}
+
+// @ 0x00a563b0
+int __cdecl spTanClassFactory()
+{
+    int r = (int)::EA::Audio::Eapd::pd_new((void*)spTanClass);
+    if (r)
+        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+    return r;
+}
+
+// @ 0x00a563e0
+void __cdecl spTanPerform(tOutNode* n, float f)
+{
+    float c = (float)cos((double)f);
+    float r;
+    if (c == 0.0f)
+        r = 0.0f;
+    else
+        r = (float)sin((double)f) / c;
+    nodeBroadcast(n, r);
+}
 }  // namespace port_00a550e0
+
+// ---- EA::Audio::Eapd math objects (slice s00a56460 and its float bodies) ----
+namespace EA { namespace Audio { namespace Eapd {
+void* atan_new();                    // 0xa56460
+void* atan2_new();                   // 0xa564f0
+void  atan2_float(void* x, float f); // 0xa56540
+void* sqrt_new();                    // 0xa565d0
+void* log_new();                     // 0xa56670
+void* exp_new();                     // 0xa56720
+void* abs_new();                     // 0xa567e0
+void* clip_new(float f1, float f2);  // 0xa56870
+}}}
+
+struct t_outconnect_s56460 { t_outconnect_s56460* oc_next; void* oc_to; };
+struct t_outlet_s56460 { char pad[8]; t_outconnect_s56460* o_connections; };
+struct t_object_s56460 { char pad[0xc]; t_outlet_s56460* mpOutlet; };
+
+static __forceinline void outlet_cnt_s56460(t_outlet_s56460* lst, float v)
+{
+    if (++::gOutletCount < 1000) {
+        t_outconnect_s56460* oc;
+        for (oc = lst->o_connections; oc; oc = oc->oc_next)
+            ::EA::Audio::Eapd::outlet_float((void*)oc->oc_to, v);
+    }
+    ::gOutletCount--;
+}
+
+// @ 0x00a56460
+void* EA::Audio::Eapd::atan_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spAtanClass);
+    if (x) {
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a56490
+extern "C" void __cdecl FUN_00a56490(t_object_s56460* x, float f)
+{
+    f = (float)atan((double)f);
+    t_outlet_s56460* o = x->mpOutlet;
+    if (++::gOutletCount < 1000) {
+        for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+    }
+    --::gOutletCount;
+}
+
+// @ 0x00a564f0
+void* EA::Audio::Eapd::atan2_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spAtan2Class);
+    if (x) {
+        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x28));
+        *(float*)((char*)x + 0x28) = 0.0f;
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a56540
+void EA::Audio::Eapd::atan2_float(void* x, float f)
+{
+    float r;
+    if (f == 0.0f && *(float*)((char*)x + 0x28) == 0.0f)
+        r = 0.0f;
+    else
+        r = (float)atan2((double)f, (double)*(float*)((char*)x + 0x28));
+    outlet_cnt_s56460(*(t_outlet_s56460**)((char*)x + 0xc), r);
+}
+
+// @ 0x00a565d0
+void* EA::Audio::Eapd::sqrt_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spSqrtClass);
+    if (x) {
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a56600
+extern "C" void __cdecl FUN_00a56600(t_object_s56460* x, float f)
+{
+    f = f > 0.0f ? (float)sqrt((double)f) : 0.0f;
+    t_outlet_s56460* o = x->mpOutlet;
+    if (++::gOutletCount < 1000) {
+        for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+    }
+    --::gOutletCount;
+}
+
+// @ 0x00a56670
+void* EA::Audio::Eapd::log_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spLogClass);
+    if (x) {
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a566a0
+extern "C" void __cdecl FUN_00a566a0(t_object_s56460* x, float f)
+{
+    f = f > ::gF521c ? (float)log((double)f) : g_1440738;
+    t_outlet_s56460* o = x->mpOutlet;
+    if (++::gOutletCount < 1000) {
+        for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+    }
+    --::gOutletCount;
+}
+
+// @ 0x00a56720
+void* EA::Audio::Eapd::exp_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spExpClass);
+    if (x) {
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a56750
+extern "C" void __cdecl FUN_00a56750(t_object_s56460* x, float f)
+{
+    if (f > g_145504c) {
+        f = g_145504c;
+    }
+    f = (float)exp((double)f);
+    t_outlet_s56460* o = x->mpOutlet;
+    if (++::gOutletCount < 1000) {
+        for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+    }
+    --::gOutletCount;
+}
+
+// @ 0x00a567e0
+void* EA::Audio::Eapd::abs_new()
+{
+    void* x = EA::Audio::Eapd::pd_new(spAbsClass);
+    if (x) {
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+    }
+    return x;
+}
+
+// @ 0x00a56810
+extern "C" void __cdecl FUN_00a56810(t_object_s56460* x, float f)
+{
+    f = (float)fabs((double)f);
+    t_outlet_s56460* o = x->mpOutlet;
+    if (++::gOutletCount < 1000) {
+        for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+    }
+    --::gOutletCount;
+}
+
+// @ 0x00a56870
+void* EA::Audio::Eapd::clip_new(float f1, float f2)
+{
+    void* x = EA::Audio::Eapd::pd_new(spClipClass);
+    if (x) {
+        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x28));
+        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x2c));
+        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        *(float*)((char*)x + 0x28) = f1;
+        *(float*)((char*)x + 0x2c) = f2;
+    }
+    return x;
+}
+
+// ---- random objects (slice s00a5e0f0) ----
+extern void* spRandomClass;       // 0x16756c0
+extern void* spFloatRandomClass;  // 0x16756c4
+
+namespace EA { namespace Audio { namespace Eapd {
+
+struct RandomLinearCongruential_s00a5ec90 {
+    unsigned mnSeed;                            // +0
+    unsigned RandomUint32Uniform();             // 0x009360b0
+    unsigned RandomUint32UniformN(unsigned n);  // 0x00a68fb0
+    void     SetSeed(unsigned seed);            // 0x00936090
+};
+extern RandomLinearCongruential_s00a5ec90 sSystemRandom;   // 0x16756fc
+
+struct RandomSeedReceiver_s00a5ecc0 {
+    unsigned prefix[11];                        // 0x2c bytes
+    RandomLinearCongruential_s00a5ec90 rng;     // +0x2c
+};
+
+// @ 0x00a5ec90
+unsigned random_uniform(unsigned n)
+{
+    return sSystemRandom.RandomUint32UniformN(n);
+}
+
+// @ 0x00a5ecb0
+void random_seed(unsigned seed)
+{
+    sSystemRandom.SetSeed(seed);
+}
+
+// @ 0x00a5ecc0
+void random_seed_method(char* x, unsigned seed)
+{
+    ((RandomSeedReceiver_s00a5ecc0*)x)->rng.SetSeed(seed);
+}
+
+// @ 0x00a5ece0
+void* random_new(float f)
+{
+    char* x = (char*)pd_new(spRandomClass);
+    if (x) {
+        *(float*)(x + 0x28) = f;
+        ((RandomLinearCongruential_s00a5ec90*)(x + 0x2c))->SetSeed(sSystemRandom.RandomUint32Uniform());
+        ::FUN_00a49a00((t_object_s54f60*)x, (float*)(x + 0x28));
+        outlet_new(x, gFloatSymbol);
+    }
+    return x;
+}
+
+}}}  // namespace EA::Audio::Eapd
+
+// ---- timing objects (slice s00a5f070) ----
+extern void* __cdecl FUN_00a5f300(char* x);                                    // metro_tick, 0xa5f300
+extern void* __cdecl FUN_00a49080(void* pd, void* fn);                         // clock_new, 0xa49080
+extern bool  __cdecl FUN_00a491d0(void* c);                                    // clock_ispaused, 0xa491d0
+extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);  // gensym, 0xa675f0
+extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);  // inlet_new, 0xa49740
+extern void* spMetroClass;                                                     // 0x16757f4
+
+// @ 0x00a5f470
+void* metro_new(float f)
+{
+    char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
+    if (x) {
+        *(int*)(x + 0x30) = 0;
+        *(void**)(x + 0x28) = FUN_00a49080(x, (void*)FUN_00a5f300);
+        ::t_symbol_s52080 sym;
+        ::t_symbol_s52080* s = FUN_00a675f0(&sym, "bang");
+        EA::Audio::Eapd::outlet_new(x, *s);
+        ::t_symbol_s52080 sym2;
+        ::t_symbol_s52080* s2 = FUN_00a675f0(&sym2, "ft1");
+        ::t_symbol_s52080* s3 = FUN_00a675f0(&sym, "float");
+        FUN_00a49740(x, x, *s3, *s2);
+        float t = f;
+        if (1.0f > f)
+            t = 1.0f;
+        if (!FUN_00a491d0(*(void**)(x + 0x28)))
+            *(float*)(x + 0x2c) = t;
+    }
+    return x;
+}
+
+// ---- timer start (slice s00a5fbf0) ----
+extern "C" double __cdecl FUN_00a49210();   // 0x00a49210
+struct TimedItem_s00a5fbf0 {
+    char   pad[0x28];
+    double mTime;      // +0x28
+    char   mHasTime;   // +0x30
+};
+
+// @ 0x00a5fbf0
+extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
+{
+    if (!p->mHasTime)
+        p->mTime = FUN_00a49210();
+}
