@@ -2,3 +2,4 @@
 00ac08f0 875 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast incomplete: difftest FAIL (5/15 execution); nearest-point scan loop shape/register pressure not reproduced, size 729 vs 515 flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00ac98e0  855  approximate; locomotion tuning loader (~20 property reads + global stores); difftest FAIL (esp) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00ac9df0  205  approximate; serialize map/set of 0x6c-stride nodes via cVarListSerializer; difftest UNSUPPORTED (0/400 valid) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+00ac7120  1102  approximate; cPathBuffer::buildMesh (1369-byte trail/ribbon mesh builder); point-vector walk + vertex emission recovered, but the per-point SSE corner ordering, the [esp+0xc] vertex-pointer alias and the exact viewer/path arithmetic (0x7c40f0 call sequence) are not; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest FAIL (fault at 0x7c40f5)
