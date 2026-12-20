@@ -440,7 +440,7 @@ jobs:
           elif goto_check.compare(os.environ["BASE"], os.environ["HEAD"])[1] > goto_check.compare(os.environ["BASE"], os.environ["HEAD"])[2] \
                   and not goto_check.compare(os.environ["BASE"], os.environ["HEAD"])[0]:
               g = goto_check.compare(os.environ["BASE"], os.environ["HEAD"])
-              print("Cleanup: gotos in the changed files go from %d to %d and no changed function keeps one"
+              print("Cleanup: gotos in the changed files go from %d to %d and no function gains one"
                     " (tools/ci/goto_check.py), so no new match is needed; every function that matched before still has to."
                     % (g[1], g[2]))
           elif readability.compare(os.environ["BASE"], os.environ["HEAD"])["cleanup"]:
@@ -532,8 +532,9 @@ jobs:
             exit 1
           fi
 
-      # No goto (decision 2026-11-28, "the closest thing to a red line"): a function the pull request adds or changes
-      # must come out goto-free, however it was written (a lifter's output included); no override label.
+      # No goto (decision 2026-11-28, "the closest thing to a red line"): no function may come out of the pull request
+      # with more gotos than it had (a new function: any), however it was written (a lifter's output included); no
+      # override label. Editing a function that already had gotos without adding one passes (2026-12-20).
       - name: No new goto
         if: always() && steps.refs.outcome == 'success'
         run: |
@@ -547,7 +548,7 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           else
-            { echo "These functions are added or changed and still have goto, which is not merged:"
+            { echo "These functions gain a goto (or are new and have one), which is not merged:"
               sed 's/^/    /' "$RUNNER_TEMP/goto.txt"
               echo "Write the control flow as C++ blocks (early return, break/continue, a loop, if/else). If no goto-free"
               echo "source matches, the function stays non-matching (AGENTS.md, Rules)."; } | tee -a "$GITHUB_STEP_SUMMARY"

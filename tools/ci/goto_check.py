@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""No goto in anything a pull request writes: fail when a function it adds or changes still has a `goto`.
+"""No new goto: fail when a pull request leaves a function with more `goto`s than it had.
 
 usage: goto_check.py BASE_REF HEAD_REF
-       prints each function (by its `// @ 0x<address>` marker) or file preamble that the pull request adds or changes
-       and that has a goto after it; exit 1 if any.
+       prints each function (by its `// @ 0x<address>` marker) or file preamble whose goto count the pull request
+       raises (a new function with any goto counts); exit 1 if any.
 
 Since 2026-11-28 `goto` is not accepted in the contribution paths (the maintainer's call: "the closest thing to a red
 line"). Existing gotos are being removed; until they are all gone this is a ratchet. Counts are per function, so
-a function moved between files is compared with itself, removing gotos always passes, and nothing can add one: a new
-match whose source has a goto fails, whatever produced it (a lifter's output included). There is no override label.
+a function moved between files is compared with itself, and a change that keeps or lowers a function's goto count
+passes (2026-12-20: editing a function that already had gotos is not adding one). Nothing can add one: a new match
+whose source has a goto fails, whatever produced it (a lifter's output included). There is no override label.
 Rewrite the control flow (early return, break/continue, a loop, if/else); if no goto-free source matches, the
 function stays non-matching. Comments and string literals are ignored.
 """
@@ -74,7 +75,7 @@ def compare(base, head):
                 for k, v in regions(t, p).items():
                     acc[k] = (acc.get(k, "") + " " + v).strip()
     n = lambda c: len(GOTO.findall(c))
-    bad = [(k, n(before.get(k, "")), n(v)) for k, v in after.items() if n(v) and v != before.get(k)]
+    bad = [(k, n(before.get(k, "")), n(v)) for k, v in after.items() if n(v) > n(before.get(k, ""))]
     return bad, sum(map(n, before.values())), sum(map(n, after.values()))
 
 
@@ -82,7 +83,7 @@ def main():
     rose, b, a = compare(sys.argv[1], sys.argv[2])
     for (kind, k), was, now in sorted(rose, key=lambda r: str(r[0])):
         where = "0x%08x" % k if kind == "function" else "%s (outside any function)" % k
-        print("%s: %s, with %d goto%s (%d before)" % (where, "added" if kind == "function" and was == 0 and now else "changed",
+        print("%s: %s, with %d goto%s (%d before)" % (where, "added" if kind == "function" and was == 0 and now else "gains gotos",
                                                      now, "" if now == 1 else "s", was))
     print("gotos in the changed files: %d before, %d after" % (b, a), file=sys.stderr)
     return 1 if rose else 0

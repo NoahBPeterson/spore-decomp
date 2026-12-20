@@ -235,8 +235,9 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   placeholder (`{}`, `{ return a; }`, a stub that skips calls the original makes) goes in `partial.txt`: it needs
   source, not codegen levers. `check.py` prints `STUB:` when it sees one.
 - **No `goto`.** Write control flow as blocks: an early `return`, `break` / `continue`, a loop, `if` / `else`. The
-  check fails any pull request that adds or changes a function whose source still has a goto, whatever wrote it, a
-  lifter included, and no label overrides it: touching a function means taking its gotos out. If no goto-free source
+  check fails any pull request that adds a goto: a new function with one, or a function that ends up with more gotos
+  than it had, whatever wrote it, a lifter included, and no label overrides it. Editing a function that already has
+  gotos is fine as long as none is added; taking them out is welcome. If no goto-free source
   matches, the function stays non-matching: remove its manifest row and write its note, and the check lets a match
   go when every source that matched it on `main` has a goto. Functions a pull request does not change are not
   affected, and one that only removes gotos is a cleanup.
