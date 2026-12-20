@@ -25,6 +25,7 @@ extern void* vtStarAux[];        // 0x0147397c
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
 #include "SP/cGameTimeManager.h"
+#include "SP/cSPEditorVerbIcon.h"
 using SP::cGameData;
 struct V3_;
 struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -156,7 +157,7 @@ struct StarPart {
 struct StarMgrPart {             // argument-less star manager entry point
   void FUN_00ba92e0(u32 id);
 };
-StarMgrPart* __cdecl StarManager();                           // 0x00b3d2a0
+inline StarMgrPart* StarManager() { return (StarMgrPart*)SP::StarManager(); }  // 0x00b3d2a0
 struct cBuilding {
   double GetValue();             // 0x00b7e0a0
 };
@@ -200,7 +201,6 @@ struct cSim {
   u8      mPad_10[0x4f4];
   u8      mBuffer_504[1];        // 0x504 pointer passed to FUN_00bb9b90
   PtrVec* GetNouns();            // 0x00bba790
-  s32     FUN_00bb9ae0();        // 0x00bb9ae0
   void    FUN_00bb9ad0(s32 a);   // 0x00bb9ad0
   void    FUN_00bb9b00(s32 a, s32 b);  // 0x00bb9b00
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
@@ -274,7 +274,6 @@ struct cStar {
   void       Destroy();          // 0x00c8be70
 };
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
-void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450
 template <class T> const T& MaxRef(const T& a, const T& b) { return a < b ? b : a; }
 inline float* FloatMap::Insert(const u32& key)
 {
@@ -312,15 +311,12 @@ struct Sub48 {
     void sub_bb9ad0(int v);   // 0x00bb9ad0
     void sub_a16a90(void* p); // 0x00a16a90
 };
-struct Font {
-    void SetUserData(void* p); // 0x00fd9450
-};
 struct Obj48_s00c8_aa60 {
     char pad_00[0x34];
     int  mField34;           // +0x34
     int  mField38;           // +0x38
     char pad_3c[4];
-    Font* mpFont;            // +0x40
+    EA::Text::Font* mpFont;  // +0x40
     char pad_44[4];
     Sub48* mp48;             // +0x48
     int   mField4c;          // +0x4c
@@ -338,7 +334,7 @@ struct Obj48 {
     int  mField34;           // +0x34
     int  mField38;           // +0x38
     char pad_3c[4];
-    Font* mpFont;            // +0x40
+    EA::Text::Font* mpFont;  // +0x40
     char pad_44[4];
     Sub48* mp48;             // +0x48
     int   mField4c;          // +0x4c
@@ -597,7 +593,7 @@ void cGameData_s00c8_aa60::RemoveOwner()
 // @ 0x00c8b7d0
 void Obj48::sub_b7d0()
 {
-    if (mpFont) mpFont->SetUserData(this);
+    if (mpFont) mpFont->EA::Text::Font::SetUserData(this);
 }
 
 // @ 0x00c8b7e0
@@ -731,7 +727,7 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 {
   if (((cBioElemSort_s00bb_9c30*)sim)->FUN_00bb9c30())
     return;
-  s32 mode = sim->FUN_00bb9ae0();
+  s32 mode = ((SP::cSPEditorVerbIcon*)sim)->GetState();
   if (mode == 0 || mode == 5)
     return;
 
@@ -785,8 +781,8 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
     case 1:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
       if (*((u32*)((cPlanetModel_s00b8_d190*)noun)->FUN_00b8e090()) == 0) {
-        void* manager = FUN_00b3d450(0x876201aa);
-        void* world = ((void* (__thiscall*)(void*))0x00ac10a0)(manager);
+        void* manager = SP::AnimalSpeciesManager();
+        void* world = ((void* (__thiscall*)(void*, u32))0x00ac10a0)(manager, 0x876201aa);
         if (world)
           ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));
       }

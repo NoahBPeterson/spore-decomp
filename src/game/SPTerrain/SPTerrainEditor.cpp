@@ -6,6 +6,9 @@
 extern "C" char g_148f598[];
 
 #include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "SP/MathHelpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
@@ -324,19 +327,6 @@ virtual void v11();
 };
 }
 namespace TE {
-struct IMessageServer {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-    virtual void Post(uint32_t id, int a, int b);                 // +0x14
-};
-}
-namespace TE {
-IMessageServer* MessageServer();                                  // 0x0067DCC0
-}
-namespace TE {
 struct U32Vector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -417,7 +407,7 @@ extern GateList g_gateList;               // 0x015B0E48
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
-struct Matrix3 { float m[9]; Matrix3* Assign(const Matrix3* src); };   // 0x0041cb40
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;   // Assign: 0x0041cb40
 struct cTransform {                       // EA::Swarm::cTransform, 0x38
     uint16 mFlags;
     uint16 mModificationCount;
@@ -665,8 +655,8 @@ inline void* operator new(size_t, void* p) { return p; }
 
 // ---- items of slice s00f4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3Tmp;  // value returned by the out-of-line Vector3 operators
-struct Vector3_s00f4_c300 {
-    float x, y, z;
+struct Vector3_s00f4_c300 : rw::math::fpu::Vector3Template<float, 0> {
+    Vector3_s00f4_c300(int) {}
     Vector3_s00f4_c300();                       // 0x00572590 (empty ctor, returns this)
     Vector3_s00f4_c300(const Vector3_s00f4_c300& o);       // 0x004098a0
     Vector3_s00f4_c300(const Vec3Tmp& o);       // 0x004098a0 (same body)
@@ -698,8 +688,6 @@ struct cTransform_s00f4_c300 {                  // EA::Swarm::cTransform, 0x38
     cTransform_s00f4_c300& operator=(const cTransform_s00f4_c300& o);  // 0x00537dc0
 };
 extern "C" float VectorLength(const Vector3_s00f4_c300& v);                        // 0x0040ae50 (_VectorLength)
-float Dot3(const Vector3_s00f4_c300& v);                                           // 0x004885d0
-Vector3_s00f4_c300 normalized_safe(const Vector3_s00f4_c300& v);                              // 0x00449c20
 Vector3_s00f4_c300 Normalize(const Vector3_s00f4_c300& v);                                    // 0x00436ce0
 Vec3Tmp operator-(const Vector3_s00f4_c300& a, const Vector3_s00f4_c300& b);                  // 0x0041db10
 Vec3Tmp RotateVector(const Vector3_s00f4_c300& v, const Quaternion& q);            // 0x0059aed0
@@ -999,7 +987,6 @@ struct Viewer_s00f6_6f80 {
     int  SetRaster(void* raster, bool b);        // 0x007c4be0
     char Update();                               // 0x007c4fd0
     void EndDraw();                              // 0x007c3c10
-    void SetClearColor(const void* c);           // 0x007c3c20
     void Clear(unsigned flags);                  // 0x007c3c50
 };
 struct DepthCtx { float Read(); };                                  // 0x00fd9400
@@ -1128,7 +1115,6 @@ extern u8          g_16c9858[];  // 0x016c9858
 extern u32         g_16c9898;
 void* __cdecl AllocTerrainDraw(void* a, void* b, void* c);                      // 0x00f672f0
 void  __stdcall SetTerrainToggle(int v);                                        // 0x00f959f0
-void  __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);               // 0x00571db0
 typedef void (__thiscall *tfn1)(void*, void*);
 typedef void (__thiscall *tfnf)(void*, float);
 void  Matrix3_Assign();                                                         // 0x0041cb40
@@ -1338,7 +1324,7 @@ void cTerrainBrushEffect::SetTransform(void* p, const cTransform* t)
     tmp.mTranslation.y = t->mTranslation.y;
     tmp.mTranslation.z = t->mTranslation.z;
     tmp.mScale = t->mScale;
-    tmp.mRotation.Assign(&t->mRotation);
+    tmp.mRotation.Assign(t->mRotation);
     tmp.PreTransformBy((const cTransform*)p);
     mPreviousTransform = mTransform;
     mPreviousSize = mSize;
@@ -1475,7 +1461,8 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
     uint32 nImprints = RoundToInt(accumTime2 * mDesc->mImprintsPerSecond);
 
     Vector3_s00f4_c300 oldUp5(mPreviousTransform.GetOffset());
-    Vector3_s00f4_c300 curNormal7 = normalized_safe(mTransform.GetOffset());
+    Vector3_s00f4_c300 curNormal7(0);
+    SP::normalized_safe(&curNormal7, &mTransform.GetOffset());
     if (VectorLength(oldUp5) > 0.0001f)
         oldUp5 = Normalize(oldUp5);
     else
@@ -1489,7 +1476,7 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
     rotPrev = MatrixToQuaternion(mat2);
     mat2 = mTransform.GetRotation();
     newRotation = MatrixToQuaternion(mat2);
-    if (Dot3(oldUp5) < 1.5258789e-05f || Dot3(curNormal7) < 1.5258789e-05f)
+    if (SP::Dot3(oldUp5) < 1.5258789e-05f || SP::Dot3(curNormal7) < 1.5258789e-05f)
         dirRotation = kQuaternionIdentity;
     else
         dirRotation = QuaternionFromDirections(oldUp5, curNormal7);
@@ -2008,11 +1995,11 @@ void TerrainFace::ClearSprites()
     if (*(void**)(p + 0x74) != 0)
         ((cTerrainSphere_s00fa_3860*)*(void**)(p + 0x74))->FUN_00fa3b30();
 
-    struct RGBA { float r, g, b, a; } col;
-    col.r = g_c_148f6a8;
-    col.g = g_c_148f6a4;
-    col.b = 0.0f;
-    col.a = 0.0f;
+    cSPColorRGBA col;
+    col.x = g_c_148f6a8;
+    col.y = g_c_148f6a4;
+    col.z = 0.0f;
+    col.w = 0.0f;
 
     int* raster = (int*)(p + 0x38);
     float* sprite = (float*)(p + 0x88);
@@ -2024,7 +2011,7 @@ void TerrainFace::ClearSprites()
         sprite[1] = one;
         ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->SetRaster(raster, true);
         if (((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->Update()) {
-            ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->SetClearColor(&col);
+            ((SP::cViewer*)*(void**)(p + 0x1c))->SetClearColor(col);
             ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->Clear(7);
             ((Viewer_s00f6_6f80*)*(void**)(p + 0x1c))->EndDraw();
         }
@@ -3101,7 +3088,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
         u32 f = mnIdArrayCount;
         u32 g = mnPriority;
         mpServer = 0;
-        RemoveHandler(h, (u32)d, (u32)e, f, g);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)d, e, f, g);
     }
     mpVtbl = (void*)0x013eb394;
     mpVtblHandler = (void*)0x013eb938;
@@ -3703,7 +3690,7 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             mpSphere->GetHeightMap()->SetRange(&range);
         }
         mpSphere->GetHeightMap()->mpData->mVersion++;
-        MessageServer()->Post(0x44448ed, 0, 0);
+        SP::MessageServer()->MessageSend(0x44448ed, 0, 0);
     }
     return true;
 }

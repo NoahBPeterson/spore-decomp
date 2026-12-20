@@ -13,6 +13,9 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cCameraManager.h"
 #include "SP/cString.h"
+#include "SP/GameMode.h"
+#include "SP/GlobalProperty.h"
+#include "SP/Accessor.h"
 #include "EA/Variant.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
@@ -22,6 +25,7 @@
 #include "rw/math/vpu/Vector4.h"
 using rw::math::vpu::Vector4;
 #include "EA/LimitStopwatch.h"
+#include "EA/Stopwatch.h"
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
@@ -245,13 +249,6 @@ extern const float gkSettleTime;                             // 0x01486374  (0.8
 extern const float gkHoldTime;                               // 0x01481ca8  (0.2f)
 typedef unsigned char uchar;
 extern uchar gPendingUpgrade;                                // 0x015a5a84
-struct TimedPropertyPart {
-    char mPad000[0x18];
-
-    float GetElapsedTimeFloat();                             // 0x005ff1a0
-    void  SetBoolProperty();                                 // 0x0093a2e0
-    void  Restart();                                         // 0x00571e80
-};
 const int kEqualConstraint = 0;
 struct Constraint {
     int mKey;                                                // +0x00
@@ -323,14 +320,14 @@ struct EditorValidity {
     float mField498;                                         // +0x498
     uchar mCancelled;                                        // +0x49c
     char mPad49d[0x4f0 - 0x49d];
-    TimedPropertyPart mPart4f0;                              // +0x4f0
+    EA::Stopwatch mPart4f0;                              // +0x4f0
     uchar mField508;                                         // +0x508
     char mPad509[0x510 - 0x509];
-    TimedPropertyPart mPart510;                              // +0x510
+    EA::Stopwatch mPart510;                              // +0x510
     uchar mField528;                                         // +0x528
     char mPad529[0x530 - 0x529];
-    TimedPropertyPart mPart530;                              // +0x530
-    TimedPropertyPart mPart548;                              // +0x548
+    EA::Stopwatch mPart530;                              // +0x530
+    EA::Stopwatch mPart548;                              // +0x548
 
     bool UpdateA();                                          // 0x00e36cd0
     bool UpdateB();                                          // 0x00e36d30
@@ -361,7 +358,6 @@ extern "C" void*  __cdecl SP_GetCurrentGameMode();                              
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
 extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
-extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
 namespace SPUIHelpers { void   __cdecl AnchorTooltipToWindow(void* a, void* b, char c); }                   // 0x00808b20
@@ -409,7 +405,6 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
     uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
 };
-struct AnimatorS { void Update(); };                        // 0x007f63b0
 struct RenderCtx {
     void* Begin2D(void* mode);                              // 0x0095bc10
     void  End2D();                                          // 0x0095bb20
@@ -468,7 +463,7 @@ struct cSPUITimeline_s00e4_5760 {
     uint8_t       mb36c;                    // +0x36c
     uint8_t       mb36d;                    // +0x36d
     uint8_t       pad36e[0xe6];             // +0x36e
-    AnimatorS*    mpAnimator;               // +0x454
+    cSPUIAnimator* mpAnimator;              // +0x454
     uint8_t       pad458[0x30];             // +0x458
     uint8_t       mb488;                    // +0x488
 
@@ -572,12 +567,6 @@ struct CString {
     int   Load(u32 a, u32 b, int c);                     // 0x6b54b0
     u16*  c_str();                                     // 0x6b55c0
 };
-struct WString {
-    u16* mpBegin;                                        // +0x00
-    u16* mpEnd;                                          // +0x04
-    u16* mpCap;                                          // +0x08
-    void Assign(const u16* begin, const u16* end);       // 0x423650
-};
 void* __cdecl SP_PropertyManager();                                          // 0x67de30
 char  __cdecl SP_VectorReserve(void* pm, u32 key, void* out, void* out2);    // 0x6a0ae0
 void* __cdecl SP_GlobalGet();                                                // 0xb3d410 (returns *(void**)0x167eb28)
@@ -605,6 +594,12 @@ struct TimelineWin {
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
 extern "C" unsigned short g_1667bae;        // 0x1667bae
+struct WString {
+    u16* mpBegin;
+    u16* mpEnd;
+    u16* mpCap;
+    void Assign(const u16* first, const u16* last);  // 0x00423650
+};
 struct ObjA8;
 struct IPropList;
 struct Timeline;
@@ -1274,8 +1269,6 @@ struct PtrVec_s00e4_8bb0 {  // 0xe25bd0
 struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
 void* __cdecl VecInsert(void* dst, const void* src, u32_s00e4_8bb0 n);      // 0x11e0744
 void* __cdecl memmove_(void* d, const void* s, u32_s00e4_8bb0 n);
-void* __cdecl PropertyManager_s00e4_8bb0();                                 // 0x67de30
-void* __cdecl MessageServer();                                   // 0x67dcc0
 void* __cdecl GetGlobal();                                       // 0xb3d410
 void* __fastcall LayoutCtor(void* p);                             // 0x810000
 void  __cdecl FillKey(void* a, int b, void* out);                // 0xe39420
@@ -1285,11 +1278,6 @@ bool  __cdecl GetPropertyAsText(void* p, u32_s00e4_8bb0 id, void* out);     // 0
 extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x) throw(...); // 0x8822e0
 void  __cdecl ReloadCB(void* a, void* b);                        // 0xe48da0
 extern "C" u32_s00e4_8bb0 g_015a5b30_s00e4_8bb0;
-struct Prop_s00e4_8bb0 {
-    float* GetFloat();                                           // 0x41ea70
-    u32_s00e4_8bb0*   GetUInt();                                            // 0x41ea00
-    int*   GetInt();                                             // 0x41e990
-};
 struct CString_s00e4_8bb0 {
     u32_s00e4_8bb0 d[5];
     void ctor();                                                 // 0x6b5060
@@ -1507,7 +1495,6 @@ virtual void w6();
     virtual cImage* GetImage(Key12 key, int flags);     // +0x1c
 };
 cResourceManager* __cdecl FUN_0067dd60();               // 0x0067dd60
-int __cdecl GetCurrentGameMode();                       // 0x00b5b800
 struct cImageRef {
     cImage* p;
     void Set(cImage* img);                              // 0x00576650
@@ -1925,7 +1912,7 @@ void EditorValidity::Tick()
     switch (mState) {
     case 1:
         if (gkHalf < mPart4f0.GetElapsedTimeFloat()) {
-            mPart4f0.SetBoolProperty();
+            mPart4f0.Stop();
             StartFadeOut();
             mState = 2;
         }
@@ -1933,7 +1920,7 @@ void EditorValidity::Tick()
 
     case 2:
         if (gkHalf < mPart530.GetElapsedTimeFloat()) {
-            mPart530.SetBoolProperty();
+            mPart530.Stop();
             mPart548.Restart();
             mState = 3;
         }
@@ -1941,7 +1928,7 @@ void EditorValidity::Tick()
 
     case 3:
         if (gkSettleTime < mPart548.GetElapsedTimeFloat()) {
-            mPart548.SetBoolProperty();
+            mPart548.Stop();
             ShowValidity();
             mState = 4;
         }
@@ -1949,7 +1936,7 @@ void EditorValidity::Tick()
 
     case 4:
         if (gkHalf < mPart530.GetElapsedTimeFloat()) {
-            mPart530.SetBoolProperty();
+            mPart530.Stop();
             mField508 = 1;
             mState = 5;
         }
@@ -2026,7 +2013,7 @@ void EditorValidity::Tick()
 
     case 12:
         if (gkHalf < mPart510.GetElapsedTimeFloat()) {
-            mPart510.SetBoolProperty();
+            mPart510.Stop();
             mField528 = 1;
             mState = 0;
         }
@@ -3705,7 +3692,7 @@ void C::Setup()
 // @ 0x00e48eb0
 void C::Load(int a, int b, int c, int d)
 {
-    void* pm = PropertyManager_s00e4_8bb0();
+    void* pm = SP::PropertyManager();
     void* old = mpProps;
     if (old) {
         mpProps = 0;
@@ -3776,7 +3763,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
                 FillKey(*(void**)((char*)ch + 0xa8), 0x10, &kk);
 
                 void* props = 0;
-                void* pm = PropertyManager_s00e4_8bb0();
+                void* pm = SP::PropertyManager();
                 if (props) { props = 0; CALL0(props, 1); }
                 CALLG3(pm, 11, kk.a, kk.c, &props);
 
@@ -3785,7 +3772,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
                     void* pr = 0;
                     if (CALLG2(props, 9, 0x1ef3be2, &pr) &&
                         *(short*)((char*)pr + 0x12) == 9) {
-                        kind = *((Prop_s00e4_8bb0*)pr)->GetInt();
+                        kind = *((EA::Variant*)pr)->GetInt();
                     }
                 }
 
@@ -3837,7 +3824,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
 // @ 0x00e492d0
 void C::Close()
 {
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     CALL3(ms, 11, this, 0xf62def, 0xffffd8f1);
 
     void* p = *(void**)((char*)this + 0x90);
@@ -3907,7 +3894,7 @@ void C::RefreshBig(int p2, int p3, int p4)
     SetImageOnWin(*(void**)((char*)this + 0x2c), img, -1);
 
     void* props = 0;
-    void* pm = PropertyManager_s00e4_8bb0();
+    void* pm = SP::PropertyManager();
     if (props) { props = 0; CALL0(props, 1); }
     CALLG3(pm, 11, p2, p4, &props);
 
@@ -3925,7 +3912,7 @@ void C::RefreshBig(int p2, int p3, int p4)
             void* pr = 0;
             if (CALLG2(props, 9, 0x2166464, &pr) &&
                 *(short*)((char*)pr + 0x12) == 9) {
-                n = *((Prop_s00e4_8bb0*)pr)->GetInt();
+                n = *((EA::Variant*)pr)->GetInt();
             }
             wchar_t buf[0x30];
             *(short*)buf = 0;
@@ -3970,7 +3957,7 @@ void C::RefreshBig(int p2, int p3, int p4)
 void C::LoadParams()
 {
     void* props = 0;
-    void* pm = PropertyManager_s00e4_8bb0();
+    void* pm = SP::PropertyManager();
     ((PtrSlot*)&props)->Release();
     char ok = CALLG2(pm, 12, 0x5c770db7, &props);
     if (ok) {
@@ -3978,22 +3965,22 @@ void C::LoadParams()
             void* pr;
             if (CALLG2(props, 9, 0x332d8d35, &pr) &&
                 *(short*)((char*)pr + 0x12) == 0xd) {
-                *(float*)((char*)this + 0x94) = *((Prop_s00e4_8bb0*)pr)->GetFloat();
+                *(float*)((char*)this + 0x94) = *((EA::Variant*)pr)->GetFloat();
             }
             if (props) {
                 if (CALLG2(props, 9, (int)0xe451b420, &pr) &&
                     *(short*)((char*)pr + 0x12) == 0xd) {
-                    *(float*)((char*)this + 0x98) = *((Prop_s00e4_8bb0*)pr)->GetFloat();
+                    *(float*)((char*)this + 0x98) = *((EA::Variant*)pr)->GetFloat();
                 }
                 if (props) {
                     if (CALLG2(props, 9, (int)0xdc26347c, &pr) &&
                         *(short*)((char*)pr + 0x12) == 0xd) {
-                        *(float*)((char*)this + 0x9c) = *((Prop_s00e4_8bb0*)pr)->GetFloat();
+                        *(float*)((char*)this + 0x9c) = *((EA::Variant*)pr)->GetFloat();
                     }
                     if (props) {
                         if (CALLG2(props, 9, 0x925d9d2, &pr) &&
                             *(short*)((char*)pr + 0x12) == 0xa) {
-                            *(u32_s00e4_8bb0*)((char*)this + 0xa0) = *((Prop_s00e4_8bb0*)pr)->GetUInt();
+                            *(u32_s00e4_8bb0*)((char*)this + 0xa0) = *((EA::Variant*)pr)->GetUint32();
                         }
                     }
                 }
@@ -4087,7 +4074,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
 {
     mMission.Set(mission);
     mbNoMission = (mMission.mp == 0);
-    bool inSpace = (GetCurrentGameMode() == 0x1654c00);
+    bool inSpace = (SP::GetCurrentGameMode() == 0x1654c00);
     if (mLayout.mp == 0) {
         cSPUILayout_s00e4_9a40* layout = (cSPUILayout_s00e4_9a40*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
         layout = layout != 0 ? layout->Construct() : 0;
@@ -4247,7 +4234,7 @@ void cMissionPanel::Update(float dt)
             }
             key = *mpTarget;
             key.b = 0x2f7d0004;
-            key.c = (GetCurrentGameMode() != 0x1654c00) ? 0x02231c8b : 0xb1b0f42e;
+            key.c = (SP::GetCurrentGameMode() != 0x1654c00) ? 0x02231c8b : 0xb1b0f42e;
             mImage.Set(FUN_0067dd60()->GetImage(key, 0));
             if (mImage.p != 0) mState = 1;
             else               mSub.FUN_00e49db0();
@@ -4353,7 +4340,7 @@ void cMissionPanel::Update(float dt)
                 cModelPanel* panel = FUN_00e19cf0(model);
                 if (panel != 0) {
                     panel->Notify();
-                    if (GetCurrentGameMode() == 0x1654c01)
+                    if (SP::GetCurrentGameMode() == 0x1654c01)
                         g_169e230->SetActive(0);
                 }
             }

@@ -44,7 +44,20 @@ extern float g_f1569648;   // 0x01569648
 #include "SP/cObstacleManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/SPEditorManipulationUtilities.h"
+#include "SP/MathHelpers.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cCollidable.h"
+#include "SP/cObjectPool.h"
+#include "cSPTransform.h"
+#include "SP/MissionMgr.h"
+#include "SP/cSPCreatureBase.h"
+#include "EA/UTFWin/CustomWinProc.h"
+#include "SPEditors/SPUIAssetGridHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+template<class T> inline T As(const void* p);
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
@@ -70,7 +83,7 @@ struct cSPTransform_s00b4_0a20
 	float mScale;
 	float mRotation[9];
 	cSPTransform_s00b4_0a20();                          // 0x00409930
-	void BackTransformPoint(Vec3* p);        // 0x004ff6d0
+	void BackTransformPoint(Vec3* p) { As<cSPTransform*>(this)->BackTransformPoint(*As<cSPVector3*>(p)); }   // 0x004ff6d0
 	void TransformVector(Vec3* v);           // 0x0049d640
 };
 struct Hull
@@ -97,7 +110,7 @@ class Geom
 {
 public:
 	void GetCenter(Vec3* out);                    // 0x00b3d9c0
-	float GetRadius();                            // 0x00b3d630
+	float GetRadius() { return As<SP::cCollidable*>(this)->GetRadius(); }   // 0x00b3d630
 	Hull* GetHull();                              // 0x00b3d6a0
 	void GetTransform(cSPTransform_s00b4_0a20* out);         // 0x00b3f6c0
 	void GetBoundingBox(BoundingBox* out);        // 0x00b3f420
@@ -158,7 +171,7 @@ virtual void v10();
 virtual void v11();
 	virtual bool GetPropertyList(uint32 key, IPropertyList** out);   // +0x30
 };
-IPropertyManager* PropertyManager();   // 0x0067de30
+IPropertyManager* PropertyManager() { return As<IPropertyManager*>(SP::PropertyManager()); }   // 0x0067de30
 struct PropListPtr                    // AutoRefCount<IPropertyList>
 {
 	IPropertyList* mp;
@@ -201,26 +214,23 @@ struct Vector3 {
     Vector3() {}
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 };
-struct Matrix3 {
-    float m[3][3];
+struct Matrix3 : public rw::math::fpu::Matrix33Template<float, 0> {
     Matrix3() {}
-    __declspec(noinline) Matrix3(const Matrix3& o);   // 0x0041cb40
-    __declspec(noinline) Matrix3& operator=(const Matrix3& o);
     Matrix3& SetIdentity();
 };
 extern Matrix3 g_identity;
 Matrix3& Matrix3::SetIdentity()
 {
-    m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f;
-    m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f;
-    m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f;
+    xAxis.x = 1.0f; xAxis.y = 0.0f; xAxis.z = 0.0f;
+    yAxis.x = 0.0f; yAxis.y = 1.0f; yAxis.z = 0.0f;
+    zAxis.x = 0.0f; zAxis.y = 0.0f; zAxis.z = 1.0f;
     return *this;
 }
 __forceinline Vector3 operator*(const Vector3& v, const Matrix3& m)
 {
-    return Vector3(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-                   v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-                   v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
+    return Vector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                   v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                   v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
 }
 __forceinline Vector3 operator*(float s, const Vector3& v)
 {
@@ -260,7 +270,7 @@ __declspec(noinline) cSPTransform_s00b4_1900::cSPTransform_s00b4_1900()
     mModificationCount = 0;
     mTranslation = kZero;
     mScale = 1.0f;
-    mRotation = g_identity;
+    mRotation.Assign(g_identity);
 }
 struct BoundingBox_s00b4_1900 {
     Vector3 lower, upper;
@@ -275,7 +285,7 @@ public:
     Vector3 mLocalPointB;          // +0x128
 
     void GetCenter(Vector3* out);                 // 0x00b3d9c0
-    float GetRadius();                            // 0x00b3d630
+    float GetRadius() { return As<SP::cCollidable*>(this)->GetRadius(); }   // 0x00b3d630
     void AddToBoundingBox(BoundingBox_s00b4_1900* box);      // 0x00b3f420
     void GetTransform(cSPTransform_s00b4_1900* out);         // 0x00b3f6c0
 
@@ -592,7 +602,7 @@ cPlanet* __cdecl GetActivePlanet();                     // 0x01021260
 extern "C" cTerraformTuning* __cdecl GetTerraformTuning();         // 0x01049a10
 cTerraformHeight* __cdecl GetTerraformHeightObj();      // 0x00b3d350
 cEffectsManager* __cdecl GetEffectsManager();           // 0x0067ddd0
-void* __cdecl AsPPTypeParam(void* pOut);                // 0x00a16f40
+struct AutoRefCount { void* mp; AutoRefCount* AsPPTypeParam(); };   // 0x00a16f40
 void __fastcall XformMsgCtor(XformMsg* self);           // 0x00434040
 void __cdecl Matrix3FromQuaternion(Matrix3* out, const void* pQuat);   // 0x0059c190
 // ---- items of slice s00b41900 end
@@ -634,7 +644,7 @@ public:
     Vector3_s00b4_2760 mAxes[3];           // +0xf8: box axes (rows)
 
     void GetCenter(Vector3_s00b4_2760* out);                   // 0x00b3d9c0
-    float GetRadius();                              // 0x00b3d630
+    float GetRadius() { return As<SP::cCollidable*>(this)->GetRadius(); }   // 0x00b3d630
     void AddToBoundingBox(BoundingBox_s00b4_2760* box);        // 0x00b3f420
 
     int GetSupportFeature(const Vector3_s00b4_2760& dir, Vector3_s00b4_2760* out, CollisionShape_s00b4_2760* other);
@@ -646,19 +656,18 @@ extern "C" char* g_167eb70;                 // 0x0167eb70  World70*
 extern "C" float g_167eb8c;                 // 0x0167eb8c contact normal.x
 extern "C" float g_167eb90;                 // 0x0167eb90 contact normal.y
 extern "C" float g_167eb94;                 // 0x0167eb94 contact normal.z
-extern "C" char  g_167ec08;                 // 0x0167ec08 Matrix3 source
+extern "C" rw::math::fpu::Matrix33Template<float, 0> g_167ec08;   // 0x0167ec08 Matrix3 source
 extern "C" void  FUN_00b3f3a0(void*, void*);                        // 0x00b3f3a0
 extern "C" void  FUN_004fc990(void*, void*, void*);                // 0x004fc990
 extern "C" float FUN_00b3dcd0();                                   // 0x00b3dcd0
 extern "C" void* FUN_00477820(void*, void*, float);                // 0x00477820
 extern "C" void  FUN_00b3d9c0(void*, void*);                       // 0x00b3d9c0
 extern "C" void  FUN_00b42370(void*, void*, void*);                // 0x00b42370
-extern "C" float FUN_00b3d630(void*);                              // 0x00b3d630
+extern "C" inline float FUN_00b3d630(void* o) { return As<SP::cCollidable*>(o)->GetRadius(); }   // 0x00b3d630
 extern "C" float FUN_00698b30(void*, void*, void*);                // 0x00698b30
 extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
-extern "C" void  FUN_0041cb40(void*, void*);                       // 0x0041cb40 Matrix3::Assign
 extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
 extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
 struct Iter { void* node; void* bucket; };
@@ -672,7 +681,7 @@ struct X {
 
 // ---- items of slice s00b45170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIface2c;
-extern "C" cIface2c* FUN_0067dcc0();
+extern "C" inline cIface2c* FUN_0067dcc0() { return As<cIface2c*>(SP::MessageServer()); }
 void __cdecl FUN_00b4d720();
 extern "C" void     FUN_00b5a390();
 extern "C" void     FUN_00b54340(SP::cSpatialObject* pObject, const cSPVector3* pImpulse, bool bFlag);
@@ -887,7 +896,7 @@ extern int  g_nAimFlag;                // 0x0167ecd0
 void __cdecl FUN_00b43710(u32 key);                          // 0x00b43710
 void __cdecl UnregisterCell(void* pObj, int pRec);  // 0x00b530e0
 #pragma intrinsic(_ReadWriteBarrier)
-struct Vec3f { float x, y, z; };
+struct Vec3f { float x, y, z; operator const RwVector3&() const { return *As<const RwVector3*>(this); } };
 struct Vec4f { float x, y, z, w; };
 extern Vec3f g_ZeroVec;                 // 0x0167eb8c
 class cPlanetModel {
@@ -959,7 +968,6 @@ virtual void v31();
 };
 cPlanetModel* PlanetModel();                      // 0x00b3d350
 Vec3f* Normalize(Vec3f* out, Vec3f* in);          // 0x00436ce0 (cdecl)
-float Dot3(Vec3f* v);                             // 0x004885d0 (v . v)
 extern "C" float VectorLength(Vec3f* v);          // 0x0040ae50
 extern "C" Vec4f* FUN_007dcb00(Vec4f* out, Vec4f* w, Vec4f* q); // 0x007dcb00 (cdecl)
 Vec4f* QuatNormalize(Vec4f* out, Vec4f* q);       // 0x00799320 (cdecl)
@@ -983,8 +991,8 @@ public:
     cMoverTarget* obj;                            // +0x40
 };
 struct cMoverIterator {
-    int   GetPriority();          // 0x00e31100 UTCWin::IWinProc::GetPriority
-    void* Next(int* pKey);        // 0x00b72230
+    int   GetPriority() { return As<EA::UTFWin::CustomWinProc*>(this)->CustomWinProc::GetPriority(); }   // 0x00e31100 UTCWin::IWinProc::GetPriority
+    void* Next(int* pKey) { return As<cObjectPool*>(this)->Next(pKey); }   // 0x00b72230
 };
 struct cMoverRegistry {
     char           mPad00[0x3c];
@@ -1059,9 +1067,7 @@ struct cRange {
     unsigned char mF14;           // +0x14
     int* Find(int* pValue);       // 0x00b47570
 };
-class cRandomLCG {
-public:
-    unsigned RandomUint32Uniform(unsigned n);   // 0x00a68fb0
+class cRandomLCG : public EA::Random::RandomLinearCongruential {
 };
 extern "C" void FUN_010216a0(int* pA, int* pB);   // 0x010216a0
 class cAimObject {
@@ -1636,7 +1642,6 @@ extern "C" void* FUN_00d20610();   // 0xd20610  cLocomotiveObject::GetVelocity (
 extern "C" void* FUN_00436ce0(void*, void*);                  // 0x436ce0  Vector3_Normalize
 extern "C" void  FUN_00699800(void*, void*, float, void*, void*); // 0x699800 SegmentPhysics
 float* normalized_safe(float* out, const float* v);  // 0x449c20  SP::normalized_safe
-namespace SP { int   GonzagoPhysics(); }   // 0xb3d310
 extern "C" int   FUN_00c0c2f0();   // 0xc0c2f0  fastcall(this) -> this+0xeac
 extern "C" int*  FUN_00b41a40();   // 0xb41a40  (thiscall, 2 args)
 extern "C" int   FUN_00c03520();   // 0xc03520  (thiscall, 1 arg, ret 4)
@@ -1704,7 +1709,7 @@ virtual void s45();
     virtual C* GetComponent(uint32_t id);       // slot 46  (+0xb8)
     virtual void s47();
 
-    int  FUN_00c0c2f0();                        // 0x00c0c2f0 (this->[0xeac])
+    int  FUN_00c0c2f0() { return As<SP::cSPCreatureBase*>(this)->GetSimulationLOD(); }   // 0x00c0c2f0 (this->[0xeac])
     bool Flag388();                             // 0x00c0c0e0  ?Flag388@C@@QAE_NXZ
 
     char     pad04[0xb58 - 0x04];
@@ -1758,7 +1763,7 @@ struct Impulse { float x, y, z; int mode; };
 struct Planet {
     bool IsLoaded();                    // 0xb7ec40
     float GetRadiusAt(const cSPVector3* p);   // 0xb7ef70
-    float GetWaterHeight();             // 0xb7e390
+    float GetWaterHeight() { return As<SP::cPlanetModel*>(this)->GetWaterHeight(); }   // 0xb7e390
     float FUN_00b7e490();               // 0xb7e490
     cSPVector3* FUN_00b7e3b0(cSPVector3* out, const cSPVector3* p);  // 0xb7e3b0
 };
@@ -1957,7 +1962,8 @@ struct PairFloatVec {
     }
     float& FindOrInsert(const int& key);  // 0x00b4b880
 };
-struct Matrix33 { float m[9]; void Assign(const void* src); }; // 0x41cb40
+struct Matrix33 : public rw::math::fpu::Matrix33Template<float, 0> { }; // 0x41cb40
+struct Matrix33Pad : public rw::math::fpu::Matrix33Template<float, 0> { float mPad[3]; };
 struct Box26 { cSPVector3 lo; cSPVector3 hi; };
 struct SphLocal { short s0, s1; float x, y, z, r; };
 struct ContactLocals {
@@ -1968,7 +1974,7 @@ struct ContactLocals {
 };
 struct ContactObj {
     void  FUN_00b3d9c0(void* out); // 0xb3d9c0
-    float FUN_00b3d630();          // 0xb3d630
+    float FUN_00b3d630() { return As<SP::cCollidable*>(this)->GetRadius(); }   // 0xb3d630
     void  FUN_00b3f420(void* box); // 0xb3f420
     int   FUN_00b3f6c0(void* sph); // 0xb3f6c0
 };
@@ -1981,7 +1987,7 @@ struct EventNode {
 };
 struct EventMgr {
     char pad00[0x1c];
-    int GetPriority();              // 0xe31100
+    int GetPriority() { return As<EA::UTFWin::CustomWinProc*>(this)->CustomWinProc::GetPriority(); }   // 0xe31100
     EventNode* Find(int* key);      // 0xb72230
     void Remove(void* node);        // 0xb72260
 };
@@ -1994,7 +2000,6 @@ struct WorldB4 {
     int fieldB8;       // +0xb8
 };
 extern u8    g_167ecc4;             // 0x167ecc4
-extern float g_167ec08_s00b4_a720;             // matrix source
 extern void* g_167eb70_s00b4_a720;             // world pointer cell
 // ---- items of slice s00b4a720 end
 
@@ -2010,9 +2015,9 @@ extern float __cdecl  FUN_00b3dcd0(void* o);
 struct ContactBody_b4bc20 { float GetInvMass(); };   // 0x00b3dcd0 (thiscall view)
 template <class T> inline const T& Min_b4bc20(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char  __cdecl  FUN_00b3dd40(void* o);
-extern char  __cdecl  FUN_00b3d5f0(void* o);
+inline char __cdecl FUN_00b3d5f0(void* o) { return As<SP::cCollidable*>(o)->GetIsEnabled(); }
 extern void* __fastcall FUN_00b72160(void* ht);
-extern void* __fastcall FUN_00b721d0(void* ht, int edx, void* key);
+inline void* __fastcall FUN_00b721d0(void* ht, int, void* key) { return As<cObjectPool*>(ht)->Get(As<uint32_t>(key)); }
 extern void* __fastcall FUN_00b72210(void* ht, int edx, void* val);
 extern void* __fastcall FUN_00b47570(void* ht, int edx, void* out);
 extern uint* __fastcall FUN_00564a10(void* map, int edx, void* key);  // vector_map::operator[]
@@ -2185,6 +2190,50 @@ void* __cdecl BuildSurfaceOrientation2_s00b45ca0(void* pDst, void* pA, void* pB)
 void  __cdecl ApplyPlanetCorrection_s00b45ca0(void* pOut, void* pPhysics); // 0x00b444c0
 extern float g_fVecC_s00b45ca0, g_fVecD_s00b45ca0, g_fVecE_s00b45ca0;   // 0x0167eb8c/90/94
 extern float g_fSmall54_s00b45ca0;    // 0x01461154
+
+// adapters to the real helpers (stand-in names keep the original call sites byte-identical)
+struct Planet_s00b4_ed50;
+template<class T> inline T As(const void* p) { return (T)p; }
+inline cSPVector3* CSP(void* p) { return As<cSPVector3*>(p); }
+inline const cSPVector3* CSP(const void* p) { return As<const cSPVector3*>(p); }
+inline RwVector3* RWV(void* p) { return As<RwVector3*>(p); }
+inline const RwVector3* RWV(const void* p) { return As<const RwVector3*>(p); }
+inline Vec3f* Normalize(Vec3f* out, Vec3f* in) {
+    return As<Vec3f*>(::Vector3_Normalize(CSP(out), CSP(in)));
+}
+inline void* __cdecl Vector3Normalize_s00b45ca0(void* pOut, const void* pIn) {
+    return ::Vector3_Normalize(CSP(pOut), CSP(pIn));
+}
+extern "C" inline void* __cdecl FUN_00436ce0(void* a, void* b) {
+    return ::Vector3_Normalize(CSP(a), CSP(b));
+}
+inline void NormalizedSafe_00449c20(Vec3* out, const Vec3* in) {
+    SP::normalized_safe(RWV(out), RWV(in));
+}
+inline Vec3* __cdecl NormalizedSafe(Vec3* out, const Vec3* in) {
+    return As<Vec3*>(SP::normalized_safe(RWV(out), RWV(in)));
+}
+inline float* normalized_safe(float* out, const float* v) {
+    return As<float*>(SP::normalized_safe(RWV(out), RWV(v)));
+}
+inline char F_64f350(void* p, uint32_t id, int flag) {
+    return ParseHelper(As<SP::cPropertyList*>(p), id, flag != 0);
+}
+inline char __cdecl FUN_0064f350(void* p, uint id, int flag) {
+    return ParseHelper(As<SP::cPropertyList*>(p), id, flag != 0);
+}
+inline float GetPropertyFloat(PropHolder* p, int key, float def) {
+    return SP::GetPropertyFloat(As<const SP::cPropertyList*>(p), key, def);
+}
+inline float __cdecl SP_GetPropertyFloat(void* set, unsigned int key, float def) {
+    return SP::GetPropertyFloat(As<const SP::cPropertyList*>(set), key, def);
+}
+inline cPlanetModel* PlanetModel() { return As<cPlanetModel*>(SP::PlanetModel()); }
+inline cPlanetModel_s00b4_8110* __cdecl PlanetModel_s00b4_8110() { return As<cPlanetModel_s00b4_8110*>(SP::PlanetModel()); }
+extern "C" inline void* __cdecl FUN_00b3d350() { return SP::PlanetModel(); }
+inline Planet* GetPlanetModel() { return As<Planet*>(SP::PlanetModel()); }
+inline void* __cdecl PlanetModel_s00b45ca0() { return SP::PlanetModel(); }
+inline Planet_s00b4_ed50* __cdecl GetPlanetModel_s00b4_ed50() { return As<Planet_s00b4_ed50*>(SP::PlanetModel()); }
 class cPlanetModel_s00b45ca0 {
 public:
     float FUN_00b7e490();                                 // 0x00b7e490
@@ -2261,7 +2310,6 @@ cSPCreatureBase* __cdecl GetAnimalFromStimulus(cStimulusContext*); // 0xd99980
 float __cdecl FUN_00b7e490();              // 0xb7e490
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector(); // 0xcd7d10
-u32   __cdecl AudioSystem();                          // 0x0067cb00 SP::AudioSystem
 void  __cdecl Simulator_OnEvent(void* info);          // 0x00f31220 Simulator_OnEvent
 void  __cdecl FUN_00b4d470(char* dst, char* src);     // 0x00b4d470 repack into a dense record
 void  __cdecl FUN_00b4dee0(char* self, u8 flag, float* out); // 0x00b4dee0 capsule/sphere contact
@@ -2714,21 +2762,19 @@ extern void  __fastcall FUN_00b48920(void* self);
 extern void  __cdecl FUN_00b4c0e0(float dt);
 extern void  __cdecl FUN_00b4b4a0();
 extern void  __cdecl FUN_00b48ea0(float dt);
-extern void* __fastcall FUN_00e31100(void* self);       // UTFWin::IWinProc::GetPriority
+inline int __fastcall FUN_00e31100(void* self) { return As<EA::UTFWin::CustomWinProc*>(self)->CustomWinProc::GetPriority(); }   // UTFWin::IWinProc::GetPriority
 extern void  __cdecl FUN_00b3dbb0(void* e);
 extern void  __stdcall FUN_00b4b590(void* p);
 extern void  __cdecl FUN_00b41020();
 extern void  __cdecl FUN_00b4fd80(void* obj);
-extern void* __fastcall FUN_0067de30();                 // SP::PropertyManager
-extern void* __fastcall FUN_00b3d300();                 // SP::NounManager
 extern void* __fastcall FUN_00d20610(void* self);       // SP::cLocomotiveObject::GetVelocity
 extern int   __cdecl FUN_00ac9310(void* a, void* b, char flag);
 extern void  __fastcall FUN_00b515e0(void* self);
-extern int   __cdecl FUN_00c0c2f0(void* t);
+inline int   __cdecl FUN_00c0c2f0(void* t) { return As<SP::cSPCreatureBase*>(t)->GetSimulationLOD(); }
 extern void  __cdecl FUN_00b48f20(void* a, float f);
 extern void  __fastcall FUN_004535d0(void* self);
 extern void  __cdecl FUN_00b4d8c0();
-extern void  __fastcall FUN_00b720e0(void* self);
+inline void __fastcall FUN_00b720e0(void* self) { As<cObjectPool*>(self)->Destroy(); }
 void  __cdecl FUN_00bbb100();
 struct cObj45170; void  __cdecl FUN_00b45170(void* p);
 extern void  __fastcall FUN_00b5b9a0(void* self);
@@ -2759,9 +2805,9 @@ struct Recv {
     void  FUN_00b41390(void* obj);                        //  0x00b41390
     void  FUN_00b470b0(void* p);                          //  0x00b470b0
     void  FUN_00b45ca0(float dt);                         //  0x00b45ca0
-    void* FUN_00b72230(void* it);                         //  0x00b72230
+    void* FUN_00b72230(void* it) { return As<cObjectPool*>(this)->Next(As<int*>(it)); }   //  0x00b72230
     void* FUN_00b815a0(void* out, void* in);              //  0x00b815a0  SP::cPlanetModel::DirectionToSurfacePosition
-    void* FUN_00b6ff20(void* a, void* b);                 //  0x00b6ff20
+    void* FUN_00b6ff20(void* a, void* b) { return As<HashUIntARC*>(this)->Lookup(As<unsigned*>(a)); }   //  0x00b6ff20
 };
 extern void  __stdcall FUN_00b4a720(void* obj, uint param, uchar b30, int flag);
 extern void* __fastcall FUN_00c41ec0_s00b4_c270(void* self);   // 0xc41ec0  __fastcall(this) -> this+0x1f4
@@ -3422,8 +3468,9 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
         !(pAttack != 0 && pAttack->mFlagF90 == 0) &&
         GetTerraformHeightObj()->GetTerraformHeight(pPos, true) > g_lavaScale) {
         cEffectsManager* pManager = GetEffectsManager();
-        void* pEffect = 0;
-        uint32_t* pArg = (uint32_t*)AsPPTypeParam(&pEffect);
+        AutoRefCount effect;
+        effect.mp = 0;
+        uint32_t* pArg = (uint32_t*)effect.AsPPTypeParam();
         if (pManager->Use(0x7484a8e4, 0, pArg)) {
             XformMsg msg;
             XformMsgCtor(&msg);
@@ -3433,7 +3480,7 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
             msg.mHeader.mModCount++;
             msg.mScale = self->GetScale();
             msg.mHeader.mModCount++;
-            cEffectHost* pTarget = (cEffectHost*)pEffect;
+            cEffectHost* pTarget = (cEffectHost*)effect.mp;
             pTarget->ReceiveMessage(&msg);
             pTarget->Apply(0);
         }
@@ -3760,7 +3807,7 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
     float g68[3], g5c[3];              // local_68, local_5c  (two query points)
     float box[6];                      // local_50..local_3c  (min/max working box)
     float sph[6];                      // local_38..local_28  (centre + radius)
-    float mtx[12];                     // local_24  (Matrix33Template)
+    Matrix33Pad mtx;                   // local_24  (Matrix33Template)
 
     FUN_00b42370(pShapeA, g68, g5c);
     float f2 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
@@ -3776,7 +3823,7 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
     sph[4] = g_167eb94;
     sph[5] = 1.0f;
 
-    FUN_0041cb40(mtx, &g_167ec08);
+    mtx.Assign(g_167ec08);
     int flags = FUN_00b3f6c0(sph);
 
     if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
@@ -4574,7 +4621,7 @@ void cSurfaceMover::Update(float dt)
                 float px = p->x * scale, py = p->y * scale, pz = p->z * scale;
                 float step = ((-n1.z * pz + -n1.y * py) + -n1.x * px) * dt;
                 float step2 = step * step;
-                if (Dot3(pv) < step2) {
+                if (SP::Dot3(*pv) < step2) {
                     pv->x = g_ZeroVec.x;
                     vel.y = g_ZeroVec.y;
                     vel.z = g_ZeroVec.z;
@@ -5659,7 +5706,7 @@ void FUN_00b493e0(void* param_1)
       return;
     }
 
-    int x = SP::GonzagoPhysics();
+    SP::cGonzagoPhysics* x = SP::GonzagoPhysics();
     if (*(int*)((char*)x + 0x20) == 0) {
       // 0xb49569 : idle-animation driven target
       if (((*(unsigned int*)((char*)p3 + 0xb58) >> 8) & 1) == 0
@@ -6134,7 +6181,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     L.sph.y = g_167eb90;
     L.sph.z = g_167eb94;
     L.sph.r = g_1485720;
-    L.mtx.Assign(&g_167ec08_s00b4_a720);
+    L.mtx.Assign(g_167ec08);
 
     u32 flags = (u32)((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
     if (*(char*)((char*)a + 0x34) == 0 || *(char*)((char*)b + 0x34) == 0)
@@ -6749,7 +6796,7 @@ void __cdecl FUN_00b4c730(void* obj)
     else
         h = 0;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                           (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8);
     void* sub = (char*)h + 0xc0;
@@ -6775,7 +6822,7 @@ void __cdecl FUN_00b4c7c0(void* obj)
     else
         h = 0;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                           (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8);
     void* sub = (char*)h + 0xc0;
@@ -6799,7 +6846,7 @@ void __cdecl FUN_00b4c850(void* obj, void* arg2)
     if (vel[0] == g_167eb8c && vel[1] == g_167eb90 && vel[2] == g_167eb94)
         return;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
                                           (void*)0x00ad48b0, (void*)0x00b1e500, (void*)0x018ebadc);
 
@@ -7105,7 +7152,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
             uint val = *(uint*)(data + 0x18);
             if (key == 0x2a8cb47) {
                 void* ref = 0;
-                void* pmgr = FUN_0067de30();
+                void* pmgr = SP::PropertyManager();
                 if (((FnC3P)VFN(pmgr, 0x2c))(pmgr, 0, val, 0x2a8cb47, &ref) != 0)
                     ((Sim_s00b4_c270*)self)->ce30(ref);
                 if (ref != 0) {
@@ -7165,13 +7212,13 @@ void Sim_s00b4_c270::d140()
 {
     if (mReentry != 0) return;
 
-    void* pmgr = FUN_0067de30();
+    void* pmgr = SP::PropertyManager();
 
     void* ref = 0;
     void* vec[3];
     vec[0] = 0; vec[1] = 0; vec[2] = 0;
 
-    void* pm2 = FUN_0067de30();
+    void* pm2 = SP::PropertyManager();
     ((VObjPM*)pm2)->v48(0x2a8cb47, vec);                     // fills vec[0]/vec[1]
 
     for (uint* it = (uint*)vec[0], *last = (uint*)vec[1]; it != last; ++it) {
@@ -7833,7 +7880,7 @@ void __cdecl FUN_00b4e820(char* a1, char a2, char a3, float* a4)
             info.pGameDataA = a1;
             Simulator_OnEvent(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t;
             if (a1 != 0) {
                 t = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
@@ -7871,7 +7918,7 @@ void __cdecl FUN_00b4e980(char* a1, u32 a2, u32 a3, char a4, char a5, float* a6)
             info.pGameDataA = a1;
             g_eventHandler(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t;
             if (a1 != 0) {
                 t = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
@@ -7929,7 +7976,7 @@ void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
             info.pGameDataB = a2;
             g_eventHandler(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t1;
             if (a1 != 0) {
                 t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);

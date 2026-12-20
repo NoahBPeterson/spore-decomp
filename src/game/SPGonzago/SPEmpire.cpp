@@ -11,6 +11,9 @@
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "SP/cSPIdentity.h"
+#include "SP/SPIdentityColors.h"
+#include "SP/cSpeciesProfile.h"
+#include "eastl/string.h"
 #include <string.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/ResourceMan/Key.h"
@@ -20,6 +23,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "cSPUILayout.h"
 using SP::cSPTimer;
 struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -82,7 +86,6 @@ void NoOp();  // 0x00c2e4e0
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
 namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
-namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
 namespace Simulator { class ISerializerWriteStream; }
@@ -177,8 +180,6 @@ struct cSPBackgroundSimManager {  // defined in SPGonzago/SPSpaceBackgroundSim.c
 struct cSlotPool_s0102_f0d0 {  // defined in SPGonzago/_at_01020000.cpp
     bool Take(Triple*);  // 0x0102f660
 };
-struct cSPColorRGB;
-cSPColorRGB* AdjustColor(cSPColorRGB*, float, float, float, float, float);  // 0x00b6e4b0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
@@ -397,7 +398,6 @@ extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 extern "C" void* __cdecl FUN_01021240(void) throw(...);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
-void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
 namespace SP { bool  __cdecl HasColony(void* a, void* b, void* c); }         // 0x00c70150
 namespace SP { void  __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id); }         // 0x00c737a0  cPlanet_LoadModuleData
 extern "C" void* __cdecl FUN_00c8c2a0(void* a) throw(...);                           // 0x00c8c2a0
@@ -594,9 +594,6 @@ virtual void v10();
     virtual void slot14(int a, int b, int c);         // vtable[0x14]
     virtual void slot18(int a, int b, int c, int d);  // vtable[0x18]
 };
-struct RandomLCG {
-    float RandomDoubleUniform();              // 0x009360d0  (this in ecx, returns float in st0)
-};
 struct cEmpire_s00c3_49e0 {
     u8   pad00[0x50];
     u32  mFlags;                              // +0x50
@@ -763,7 +760,6 @@ extern char  g_13eb8fc[];  // 0x013eb8fc  L"unknown"
 extern char  g_146b768[];  // 0x0146b768
 extern char  g_146b764[];  // 0x0146b764
 extern char  g_146b748[];  // 0x0146b748
-void* __cdecl FUN_00b6f0c0(u32 id);                            // 0x00b6f0c0  cSPColorRGB::ColorFromID
 bool  __cdecl FUN_005bf0e0(void* key, void** out);             // 0x005bf0e0  GetEditorPropertyList
 bool  __cdecl FUN_004232c0(void* a, void* b);                  // 0x004232c0  Vector3Equal
 void  __cdecl FUN_00b2af00(void* a, void* b);                  // 0x00b2af00  swap
@@ -885,11 +881,9 @@ struct MC_s00c3_2980 {
     void  f_00b638b0();                         // 0x00b638b0  ~cGonzagoTimer
     void  f_00b6edf0();                         // 0x00b6edf0  ~cSPIdentity
 };
-void   __cdecl FUN_00b6f140(float r, float g, float b);             // 0x00b6f140
 void*  __cdecl FUN_00e5c780(void* self, void* key);                 // 0x00e5c780  rbtree::find
 void   __cdecl FUN_005c3d90(void* str, const wchar_t* s);           // 0x005c3d90  eastl::wstring::append
 void   __cdecl FUN_00423650(void* str, const wchar_t* f, const wchar_t* l); // 0x00423650 assign
-void   __cdecl FUN_004da330(void* species, void* out);              // 0x004da330  GetUiName
 
 void __cdecl promote_heap_stars(P* first, int top, int pos, P value, DistanceToHome home); // 0x00c32160
 struct ListNode_s00c3_2980 { ListNode_s00c3_2980* mpNext; ListNode_s00c3_2980* mpPrev; u32 mValue; };
@@ -2191,7 +2185,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
 {
     u32 id = mIdentity.mIDColorID;
     if (id - 0x53dbcf3 <= 0xb) {
-        float* c = (float*)FUN_00b6f0c0(id);
+        float* c = (float*)&SP::cSPIdentity::GetIDColor(id);
         cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
         return r;
     }
@@ -2281,7 +2275,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         u32 newID = (u32)bestIdx + 0x53dbcf3;
         if ((u32)bestIdx >= 0xc) newID = 0x53dbcf3;
         mIdentity.mIDColorID = newID;
-        float* c = (float*)FUN_00b6f0c0(newID);
+        float* c = (float*)&SP::cSPIdentity::GetIDColor(newID);
         cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
         return r;
     }
@@ -2294,7 +2288,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         }
         float* src = (float*)((char*)spec + 0x4ec);
         float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
-        FUN_00b6f140(res[0], res[1], res[2]);
+        SetBaseColor(*(cSPColorRGB*)res);
         MarkNearestColors();
         mIdentity.mColor.r = res[0];
         mIdentity.mColor.g = res[1];
@@ -2302,12 +2296,12 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         mIdentity.mIDColorID = 0x53dbcf1;
     }
     if (mIdentity.mColor.r == g_168de78 && mIdentity.mColor.g == g_168de7c && mIdentity.mColor.b == g_168de80) {
-        float* c = (float*)FUN_00b6f0c0(mIdentity.mIDColorID);
+        float* c = (float*)&SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
         mIdentity.mColor.r = c[0];
         mIdentity.mColor.g = c[1];
         mIdentity.mColor.b = c[2];
     }
-    float* c = (float*)FUN_00b6f0c0(mIdentity.mIDColorID);
+    float* c = (float*)&SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
     cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
     return r;
 }
@@ -2382,7 +2376,7 @@ void SP::cEmpire_s00c3_2980::RefreshName_33580()
     nameBuf[0] = (wchar_t*)g_1667bac;
     nameBuf[1] = (wchar_t*)g_1667bac;
     nameBuf[2] = (wchar_t*)(g_1667bac + 2);
-    ((Fn_v_pp)FUN_004da330)(spec, nameBuf);
+    ((SP::cSpeciesProfile*)spec)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
     ((cColorSet*)&mIdentity)->LoadNames((wstr*)nameBuf);
     int key = 2;
     void* out;
@@ -2411,7 +2405,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
         nameBuf[0] = (wchar_t*)g;
         nameBuf[1] = (wchar_t*)g;
         nameBuf[2] = (wchar_t*)(g_1667bac + 2);
-        ((Fn_v_pp)FUN_004da330)(speciesp, nameBuf);
+        ((SP::cSpeciesProfile*)speciesp)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
         ((::cStarManager*)SP::StarManager())->FindStarItem((int)(nameBuf));
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
@@ -2436,7 +2430,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
         nameBuf[0] = (wchar_t*)g;
         nameBuf[1] = (wchar_t*)g;
         nameBuf[2] = (wchar_t*)(g_1667bac + 2);
-        ((Fn_v_pp)FUN_004da330)(speciesp, nameBuf);
+        ((SP::cSpeciesProfile*)speciesp)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)nameBuf);
         ((cColorSet*)&mIdentity)->LoadNames((wstr*)nameBuf);
         RBNode* found = mIdentity.mIDNameMap.find(2);
         const wchar_t* s = (const wchar_t*)found->mpValue;
@@ -2679,7 +2673,7 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
         void* planet = ((void**)planets->mBegin)[i];
         if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5) {
             SP::SetPoliticalIDForPlanetRecord(planet, mPoliticalID);
-            if (mPoliticalID == (uint32_t)(uintptr_t)FUN_01021090_s00c3_3ab0()) {
+            if (mPoliticalID == (uint32_t)(uintptr_t)SP::GetPlayerEmpireID()) {
                 ((MC*)g_16dda8c)->f_01022150(planet);
             }
         }
@@ -3229,7 +3223,7 @@ void cEmpire_s00c3_49e0::PickRandomPersonality()
             && *(u16*)((char*)out + 0x12) == 0xd)
             v = ((EA::Variant*)out)->GetFloat()[0];
 
-        float r = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
+        float r = ((EA::Random::RandomLinearCongruential*)0x1601760)->RandomDoubleUniform();
         if (v > r || gDebugAlwaysPick != 0)
             this->mFlags |= 4;
         else

@@ -21,6 +21,8 @@ extern "C" char g_147ffc8[];
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cString.h"
 #include "SP/cRelationshipManager.h"
@@ -283,7 +285,7 @@ public:
     uint8_t mPad12[2];                 // 0x12
     float mOffsetX;                    // 0x14
     float mOffsetY;                    // 0x18
-    AutoRefCount<cSPUILayout_s00e1_4a30> mLayout;         // 0x1c
+    AutoRefCount<cSPUILayout> mLayout;         // 0x1c
     uint32_t mPad20;                   // 0x20
     AutoRefCount<IWindow> mpMainWin;           // 0x24
     cSPUIAnimator_s00e1_4a30* mpAnimator;                 // 0x28
@@ -434,7 +436,7 @@ bool IsJournalOpen();
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float  SPUI_GetElapsedSeconds();                 // 0x00805080
 extern "C" bool   FUN_007f6340(void *animator);             // 0x007f6340 cSPUIAnimator::Empty
-extern "C" void   FUN_007f63b0(void *animator);             // 0x007f63b0 cSPUIAnimator::Update
+// 0x007f63b0 cSPUIAnimator::Update (declared in cSPUIAnimator.h)
 extern "C" bool   FUN_00c44c90(void *mission);              // 0x00c44c90
 extern "C" bool   FUN_00e15060(void *card, char b);         // 0x00e15060 cUICard::Init
 extern "C" void   FUN_00e25bd0(void *vec, void *first, void *last); // 0x00e25bd0 vector::erase
@@ -449,11 +451,11 @@ extern "C" void   FUN_00e49360(void *o, void *v);            // 0x00e49360
 extern "C" void   FUN_00e49a40(void *o, void *v);            // 0x00e49a40
 extern "C" void  *FUN_006c0200(void *o);                     // 0x006c0200
 extern "C" void   FUN_006782c0(void *first, void *last, void *dst); // 0x006782c0 copy
-extern "C" bool   FUN_00c44c80(void *mission);               // 0x00c44c80 cSPMission::IsActive
+// 0x00c44c80 SP::cSPMission::IsActive (declared in SP/cSPMission.h)
 extern "C" void  *FUN_00febc70(void *mgr);                   // 0x00febc70
 extern "C" void  *FUN_00fedd50(void *mgr);                   // 0x00fedd50 GetMissionList
-extern "C" void  *SpaceGameGet() throw(...);                         // 0x01002bd0
-extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGameDataOwner2
+extern "C" SP::cGameNounManager* SpaceGameGet() throw(...);                         // 0x01002bd0
+// 0x00bfc5f0 SP::cGameNounManager::GetPlayerTribe (declared in SP/cGameNounManager.h)
 extern "C" void  *FUN_00575ea0(void *o);                     // 0x00575ea0 GetDefaultIconDrawable
 extern "C" bool   FUN_00e15cd0(void *panel, void *mission);  // 0x00e15cd0 HasMissionCard
 extern "C" void   FUN_00e15c70(void *panel, void *mission);  // 0x00e15c70 CollapseOtherMissionCards
@@ -469,7 +471,7 @@ struct cUIMissionCard {
     u8   m_collapsed;       // +0x10
     u8   m_animated;        // +0x11
     u8   m_pad12[0x16];
-    void *m_animator;       // +0x28
+    cSPUIAnimator* m_animator;       // +0x28
     u8   m_pad2c[0x70];
     void *m_mission;        // +0x9c
 
@@ -586,7 +588,10 @@ struct cUIMissionCardList {
     u8     m_pad30[0xc];
     void  *m_field3c;       // +0x3c
     void  *m_handler40;     // +0x40
-    u32    m_h44, m_h48, m_h4c, m_h50; // +0x44..+0x50
+    EA::Messaging::IHandler* m_h44;
+    const u32* m_h48;
+    u32    m_h4c;
+    int    m_h50; // +0x44..+0x50
     void  *m_field54;       // +0x54
 
     void ReleaseAll();                   // 0x00e180d0
@@ -837,7 +842,7 @@ public:
     uint32_t mnButtonId;            // +0x08c
 };
 void* __cdecl FUN_00e1a1a0();                       // 0x00e1a1a0
-void* __cdecl FUN_00b3d400();                       // 0x00b3d400
+// 0x00b3d400 SP::Timeline (declared in SP/GonzagoSystems.h)
 bool __cdecl FUN_00fec960(cSPMission_s00e1_d020* pMission);    // 0x00fec960
 void __cdecl FUN_00febe00(cSPMission_s00e1_d020* pMission);    // 0x00febe00
 void __cdecl FUN_00e18200(void* pMission, int32_t nA, int32_t nB, int32_t nC);  // 0x00e18200
@@ -2421,7 +2426,7 @@ class GameNounMgr_s00e1_6800 {
 public:
     cSPBadgeManager_s00e1_6800* SetGameDataOwner2();         // 0x00bfc5f0
 };
-void* __cdecl FUN_00b3d400();                                 // 0x00b3d400
+// 0x00b3d400 SP::Timeline (declared in SP/GonzagoSystems.h)
 class cUIMissionCardPanel_s00e1_6800 {
 public:
     cSPUILayout_s00e1_5c00* GetPanelLayout();    // 0x00e14c70
@@ -2975,13 +2980,12 @@ extern const uint32_t g_missionButtonVtbl40[];
 // ---- items of slice s00e19f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 #pragma intrinsic(wcscmp)
-void* __fastcall FUN_00c451e0(void* record);   // 0xc451e0 owner empire of record
 void* __fastcall FUN_005c65e0(void* empire);   // 0x5c65e0 -> &empire->mName (+0x3c)
 struct KeyObject_s00e19f60 {
     virtual void* GetSlot0();
     virtual void* GetSlot1();
     virtual void* GetSlot2();
-    virtual void* GetRecord(u32 key);          // vtable + 0xc
+    virtual SP::cSPMission* GetRecord(u32 key);          // vtable + 0xc
 };
 struct Empire_s00e19f60 {
     u8  mUnknown000[0x84];
@@ -3869,7 +3873,7 @@ void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
     };
     struct CardView_00e14c10 {
         uint8_t mPad00[0x1c];
-        cSPUILayout_s00e1_4a30* mpLayout;
+        ::cSPUILayout* mpLayout;
         uint32_t mPad20;
         IWindowObj* mpMainWin;
     };
@@ -3877,7 +3881,7 @@ void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
     for (int i = 0; i < count; ++i) {
         CardView_00e14c10* pCard = (CardView_00e14c10*)mpCardsBegin[i].mpObject;
         if (pCard != nullptr) {
-            cSPUILayout_s00e1_4a30* pLayout = pCard->mpLayout;
+            ::cSPUILayout* pLayout = pCard->mpLayout;
             if (pLayout != nullptr) {
                 pLayout->SetVisibility(bVisible);
                 IWindowObj* pMain = pCard->mpMainWin;
@@ -3983,8 +3987,8 @@ void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef v
 // @ 0x00e15060
 bool cUICard::Init(bool bVisible)
 {
-    cSPUILayout_s00e1_4a30* pOldLayout = mLayout.mpObject;
-    cSPUILayout_s00e1_4a30* pNewLayout = new ("Simulator", 0, 0, 0, 0) cSPUILayout_s00e1_4a30();
+    cSPUILayout* pOldLayout = mLayout.mpObject;
+    cSPUILayout* pNewLayout = new ("Simulator", 0, 0, 0, 0) cSPUILayout();
     if (pNewLayout != pOldLayout) {
         if (pNewLayout != nullptr)
             pNewLayout->AddRef();
@@ -4270,16 +4274,16 @@ struct cBackdropRef_s00e1_5910 {
     }
 };
 struct cHandlerReg_s00e1_5910 {
-    void* mpServer;
-    uint32_t mOwner;
-    uint32_t mId;
+    EA::Messaging::Server* mpServer;
+    EA::Messaging::IHandler* mOwner;
+    const uint32_t* mId;
     uint32_t mCount;
-    uint32_t mExtra;
+    int mExtra;
     ~cHandlerReg_s00e1_5910() {
         if (mpServer) {
-            void* s = mpServer;
+            EA::Messaging::Server* s = mpServer;
             mpServer = 0;
-            FUN_00571db0((u32)s, mOwner, mId, mCount, mExtra);
+            ::EA::Messaging::RemoveHandler(s, mOwner, mId, mCount, mExtra);
         }
     }
 };
@@ -4614,7 +4618,7 @@ void cUIBadgeCard::InitBadgeCard(uint32_t badgeId, bool flag)
         wIcon->SetSize(rb.x2 - (r.x2 - r.x1), r.y1);
         wIcon->v5c(0xffffff00);
 
-        FUN_00806a60_s00e1_6800(wIcon, ((cUIMissionCardPanel_s00e1_6800*)FUN_00b3d400())->GetPanelLayout(),
+        FUN_00806a60_s00e1_6800(wIcon, ((cUIMissionCardPanel_s00e1_6800*)SP::Timeline())->GetPanelLayout(),
                       0x678d000, -1);
     }
 
@@ -5038,7 +5042,7 @@ void cUIMissionCard::Update()
     if (m_animator != 0) {
         if (!((bool (__thiscall *)(void *))FUN_007f6340)(m_animator)) {
             m_animated = 1;
-            ((void (__thiscall *)(void *))FUN_007f63b0)(m_animator);
+            m_animator->Update();
         }
     }
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -5305,9 +5309,9 @@ void cUIMissionCardList::RemoveHandlerAndRelease()
 {
     ReleaseAll();
     if (m_handler40 != 0) {
-        u32 h = (u32)m_handler40;
+        EA::Messaging::Server* h = (EA::Messaging::Server*)m_handler40;
         m_handler40 = 0;
-        FUN_00571db0(h, m_h44, m_h48, m_h4c, m_h50);
+        ::EA::Messaging::RemoveHandler(h, m_h44, m_h48, m_h4c, m_h50);
     }
 }
 
@@ -5316,16 +5320,16 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
 {
     cUIMissionCardPanel_s00e1_7c10 *self = static_cast<cUIMissionCardPanel_s00e1_7c10 *>(this);
     if (msg == 0x38cf2fd) {
-        void *p = *(void **)((u8 *)arg + 8);
+        SP::cSPMission* p = *(SP::cSPMission**)((u8 *)arg + 8);
         if (p == 0) {
             return 0;
         }
-        void *mission = *(void **)((u8 *)p + 0x17c);
+        SP::cSPMission* mission = *(SP::cSPMission**)((u8 *)p + 0x17c);
         if (mission == 0) {
             mission = p;
         }
         if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
-            if (((bool (__thiscall *)(void *))FUN_00c44c80)(mission)) {
+            if (mission->IsActive()) {
                 if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0)
                     || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
                     self->UpdateCardDetails(mission);
@@ -5396,7 +5400,7 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
         }
     }
     void *o = ((void *(__thiscall *)(void *))FUN_00575ea0)(
-        ((void *(__thiscall *)(void *))FUN_00bfc5f0)(SpaceGameGet()));
+        SpaceGameGet()->GetPlayerTribe());
     if (o != 0) {
         AddMissionCard((u32)o);
     }
@@ -5502,11 +5506,11 @@ bool __stdcall CompareWString(void* pa, void* pb)
     KeyObject_s00e19f60* a = (KeyObject_s00e19f60*)pa;
     KeyObject_s00e19f60* b = (KeyObject_s00e19f60*)pb;
 
-    void* recA = a ? a->GetRecord(0x2aa5ada) : 0;
-    void* recB = b ? b->GetRecord(0x2aa5ada) : 0;
+    SP::cSPMission* recA = a ? a->GetRecord(0x2aa5ada) : 0;
+    SP::cSPMission* recB = b ? b->GetRecord(0x2aa5ada) : 0;
 
-    Empire_s00e19f60* ea = (Empire_s00e19f60*)FUN_00c451e0(recA);
-    Empire_s00e19f60* eb = (Empire_s00e19f60*)FUN_00c451e0(recB);
+    Empire_s00e19f60* ea = (Empire_s00e19f60*)recA->GetOwnerEmpire();
+    Empire_s00e19f60* eb = (Empire_s00e19f60*)recB->GetOwnerEmpire();
 
     if (!ea)
         return false;
@@ -7051,7 +7055,7 @@ bool cUIMissionsHandler::DoMessage(void* pMessage, int32_t nParam)
         void* pMission = FUN_00e1a1a0();
         if (pMission == nullptr)
             return true;
-        cUIMissionCardPanel_s00e1_d020* pPanel = (cUIMissionCardPanel_s00e1_d020*)FUN_00b3d400();
+        cUIMissionCardPanel_s00e1_d020* pPanel = (cUIMissionCardPanel_s00e1_d020*)SP::Timeline();
         if (pPanel == nullptr)
             return true;
 

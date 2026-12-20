@@ -61,6 +61,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/GonzagoAccessor.h"
 using SP::cCommunity;
 #include "nSPBehaviorTree/Stimuli.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -422,7 +423,7 @@ struct cVehicle : cVehicleBase {
     void*    mD04;                                                 // +0xd04
 
     const Vector3& GetPosition();                                  // 0x00c9e880 -> +0xb80
-    bool CanOccupyTerrain(const Vector3* pos);                     // 0x00c9e960
+    bool CanOccupyTerrain(int data);                               // 0x00c9e960
     Info* FUN_00ca71d0();                                          // 0x00ca71d0
     void FUN_00caa900();                                           // 0x00caa900
     void FUN_00ca03a0(void* p);                                    // 0x00ca03a0
@@ -448,7 +449,6 @@ struct cRefObj {
 struct cNounManager {
     void* GetEmpire(uint32_t id);                                  // 0x00b25f40
 };
-cNounManager* __cdecl NounManager();                               // 0x00b3d300
 struct cRelationshipManager {
     bool FUN_00ae2e20(uint32_t a, uint32_t b);                     // 0x00ae2e20
 };
@@ -471,7 +471,6 @@ void __cdecl operator delete(void*);                               // 0x00f47380
 extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, float y, float z) throw(...);   // 0x00571f80
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
 extern "C" void* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
-int  __cdecl FUN_008e7f80(void* self);                             // 0x008e7f80 (GetDamageState)
 int  __cdecl PlayIdleAnim(void* creature, int a, int b);           // 0x00bc96a0
 void* __cdecl FUN_00c420d0(void* loco);                            // 0x00c420d0
 struct ClosestVehicleFlags { bool value; };
@@ -492,7 +491,6 @@ struct cRefBase {
     virtual void Release();
 };
 bool IsValidFireTarget(cGameData* mine, cGameData* theirs);        // 0x00dc4e20
-bool FUN_00bfcc40(void* self, uint32_t id);                        // 0x00bfcc40
 bool FUN_00c0c0e0(void* self);                                     // 0x00c0c0e0
 bool FUN_00bd3550(void* self, void* vehicle);                      // 0x00bd3550
 extern "C" bool ContainsInt(void* a, void* b) throw(...);                               // 0x00bda6a0
@@ -666,9 +664,6 @@ struct Brain {
   uint8_t  mPad04[0x0c];      // +0x04
   int      mMode10;           // +0x10
 };
-struct NounManagerObj {
-  void RemoveNoun(uint32_t noun);       // 0x00b225d0
-};
 extern "C" void FUN_00ca71d0();         // Brain* GetBrain(this)
 struct BehaviorObj {
   uint8_t   mPad00[0x10];     // +0x000
@@ -746,10 +741,8 @@ void   AttemptRepark(BehaviorObj* self);                // 0x00dc9430
 void   FUN_00dc4ed0(float* a, float* b, BehaviorObj* self, void* obj); // 0x00dc4ed0
 void   FUN_00ca97a0(float* pos, float a, float b);      // 0x00ca97a0
 void   FUN_00c9fb40(float x, float y, float z, float a, float b); // 0x00c9fb40
-float  FUN_00bfc400();                                  // 0x00bfc400
 int    __fastcall GetDamageState(void* combatant);      // SP::cCombatant
 char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
-NounManagerObj* NounManager(uint32_t noun);             // 0x00b3d300
 void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc440
 uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
@@ -823,8 +816,6 @@ public:
 // ---- items of slice s00dcc830 end
 
 // ---- items of slice s00dce4d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d290(void);
-extern "C" void* __cdecl FUN_00b3d300(void);                                    // SP::NounManager
 extern "C" void  __cdecl FUN_00dc8d10(void*, int, void**);
 extern "C" void  __cdecl FUN_00ae6e70(void*, void*);
 extern "C" void  __cdecl FUN_00dcd590(void*);
@@ -1298,7 +1289,7 @@ struct cSrc5 {                     // param_2: object pointer at +0, uint at +0x
 struct cSub5 {                     // sub-object at +0x64 (size 0x14)
   uint8_t pad[0x14];
 };
-struct cMgr5 {                     // returned by FUN_00b3d290 (cdecl, no args)
+struct cMgr5 {                     // returned by SP::GamePathManager (cdecl, no args)
   uint32_t Get();                  // 0x00ac15e0 thiscall, returns eax
 };
 struct cEffect5 {                  // EA::Swarm::cIVisualEffect (AutoRefCount target at +0x94)
@@ -1706,7 +1697,6 @@ class RandomLinearCongruential_s00dc_a100 { public:
 }
 extern EA::Random::RandomLinearCongruential_s00dc_a100 sMathRandom;           // 0x01601760
 cScoreTable g_ScoreTable;                                   // 0x0169c254
-extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
 extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
 extern "C" cStrategy*         __cdecl CivModeStrategy() throw(...);               // 0x00cf74c0
@@ -1754,7 +1744,6 @@ struct cGameData_s00dc_d720 {
     PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13)
     virtual void SetAttackTarget(cGameData_s00dc_d720* target);               // +0x50
     float GetRange();                                              // 0x00bfc400
-    bool FUN_00bfc600();                                           // 0x00bfc600
 };
 struct cEntityBase {
     virtual void AddRef();
@@ -2134,9 +2123,9 @@ struct Formation {
     Formation();                 // 0x00afbaf0
     ~Formation();                // 0x00afbde0
     void AddEntity(cLocomotive_s00dc_f2e0* p);      // 0x00afed00
-    void RemoveEntity(cLocomotive_s00dc_f2e0* p);   // 0x00afedf0
 };
 }
+void __fastcall RemoveEntity(void* self, void* edx, void* key);   // 0x00afedf0
 namespace SP {
 struct FormationVec {
     Formation* mpBegin;
@@ -3515,7 +3504,6 @@ void Obj_s57a0::Cdc65b0()
 enum { kVt74_s00dc6530 = 0x74 / 4, kVt3C_s00dc6530 = 0x3c / 4 };
 typedef void* (__thiscall *VfnPP_s00dc6530)(void*, void*);
 typedef void  (__thiscall *VfnI1_s00dc6530)(void*, int);
-void* FUN_00b3d240();                                 // 0x00b3d240 (AudioSystem singleton)
 
 struct AnimCreat_s00dc6530 {
     Vtbl* mpVtbl;
@@ -3536,7 +3524,7 @@ void Obj_s00dc6530::Cdc6530()
 {
     if (mpAnim9c)
     {
-        Obj_s00dc6530* mgr = (Obj_s00dc6530*)FUN_00b3d240();
+        Obj_s00dc6530* mgr = (Obj_s00dc6530*)SP::GameViewManager();
         AnimCreat_s00dc6530* h = (AnimCreat_s00dc6530*)((VfnP)mgr->mpVtbl->mSlots[kVt74_s00dc6530])(mgr);
         ((VfnPP_s00dc6530)h->mpVtbl->mSlots[kVt3C_s00dc6530])(h, mpAnim9c);
 
@@ -3590,7 +3578,7 @@ NOINLINE bool IsOpportunityTarget(cVehicle* self, void* target, void* cmp, bool 
     if (!h)
         return false;
     uint32_t owner = self->mGameData.GetOwnerID();
-    bool inv = FUN_00bfcc40(target, owner);
+    bool inv = ((SP::cCombatant*)target)->IsHostileTo(owner);
     void* e2 = ((cInteractable*)target)->CastType(0x137e8e0);
     void* best = h;
     if (e2) {
@@ -3673,7 +3661,7 @@ void RemoveVehicles()
 {
     while (g_sVehiclesToRemoveBegin != g_sVehiclesToRemoveEnd) {
         void* n = *(void**)(g_sVehiclesToRemoveEnd - 4);
-        ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)n);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n);
         g_sVehiclesToRemoveEnd = g_sVehiclesToRemoveEnd - 4;
         void* p = *(void**)g_sVehiclesToRemoveEnd;
         if (p)
@@ -3980,7 +3968,7 @@ bool Node7390(cVehicle* self)
     cSpatialObject* tgt = ((cSpatialObject*)((::CStub*)self)->GetChaseTarget());
     if (tgt)
         c = tgt->IsType(0x13f94d4);
-    if (!c || FUN_008e7f80(c) == 2) {
+    if (!c || ((SP::cCombatant*)c)->GetDamageState() == 2) {
         uint32_t owner = self->mGameData.GetOwnerID();
         void* list = 0;
         FUN_00c420d0(&list);
@@ -4032,7 +4020,7 @@ void Node7510(cVehicle* self, int, int, int, int, cRefObj** pp)
 void __fastcall Node7540(RemoveList* self)
 {    while (self->mpBegin != self->mpEnd) {
         void* n = self->mpEnd[-1];
-        ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)n);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n);
         self->mpEnd = self->mpEnd - 1;
         cRefBase* p = (cRefBase*)*self->mpEnd;
         if (p)
@@ -4062,7 +4050,7 @@ extern "C" void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* c
             sp.x = *(float*)(slot + 0xc);
             sp.y = *(float*)(slot + 0x10);
             sp.z = *(float*)(slot + 0x14);
-            if (!((cVehicle*)veh)->CanOccupyTerrain(&sp)) {
+            if (!((cVehicle*)veh)->CanOccupyTerrain((int)&sp)) {
                 FUN_00afa070((cActionCircleSlot*)slot, 1);
             } else {
                 float d = (px - sp.x) * (px - sp.x) + (py - sp.y) * (py - sp.y) + (pz - sp.z) * (pz - sp.z);
@@ -4364,7 +4352,7 @@ cVehicleTicker_s00dc_77d0::cVehicleTicker_s00dc_77d0()
 void cConvertCityOrder5::FUN_00dc7dd0(cSrc5* src)
 {
   ((RefOps*)&mSub64)->AssignA((RefOps*)src);
-  cMgr5* mgr = (cMgr5*)FUN_00b3d290();
+  cMgr5* mgr = (cMgr5*)SP::GamePathManager();
   mGen90 = mgr->Get();
 }
 
@@ -4372,7 +4360,7 @@ void cConvertCityOrder5::FUN_00dc7dd0(cSrc5* src)
 void cConvertCityOrder5::Init(cSrc5* src)
 {
   ((RefOps*)&mSub64)->AssignA((RefOps*)src);
-  cMgr5* mgr = (cMgr5*)FUN_00b3d290();
+  cMgr5* mgr = (cMgr5*)SP::GamePathManager();
   mGen90 = mgr->Get();
 
   void* obj = src->mpObj;
@@ -4665,11 +4653,7 @@ struct Vec3_s00dc9430 {
     Vec3_s00dc9430 operator-(const Vec3_s00dc9430& o) const { return Vec3_s00dc9430(x - o.x, y - o.y, z - o.z); }
     float Length() const { return sqrtf(z * z + y * y + x * x); }
 };
-struct cSPTimer_s00dc9430 {
-    bool IsRunning();               // 0x00feba90
-    uint64_t GetElapsedTime();      // 0x00bc3190
-    void Stop();                    // 0x00bc3110
-    void Restart();                 // 0x00bc3130
+struct cSPTimer_s00dc9430 : SP::cSPTimer {
 };
 struct cContext_s00dc9430 {
     uint8_t mPad_000[0x20];
@@ -4929,7 +4913,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                         FUN_00b26930()->Fae37c0(2, city->mSpatial.GetPosition());
 
                     cCivNoun* civNoun2 = ((cCivNoun*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(gd->GetNounID()));
-                    RelationshipManager()->Fd00d60(((cCivilization_s00dc_a100*)((::cCity_s00bd_9bf0*)city)->GetCivilization()), civNoun2, 1);
+                    ((cRelationshipManager_s00dc_a100*)SP::RelationshipManager())->Fd00d60(((cCivilization_s00dc_a100*)((::cCity_s00bd_9bf0*)city)->GetCivilization()), civNoun2, 1);
                     float score = g_ScoreTable.Fceee30(city, civNoun2);
 
                     if ((bA && bC) || (bB && (double)score > ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform()) || bSame) {
@@ -5043,7 +5027,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
                         if (cost > ((SP::cCivilization_s00be_eb70*)civNoun)->GetMoney())
                             return Fail(self, "(39b) BC: not enough money");
                         ((SP::cCivilization_s00be_eb70*)civNoun)->SpendMoney(cost);
-                        (void)RelationshipManager()->RecordEvent(comm->Vf4c(), civNoun->Vf4c(), 0x526e4fb, 1.0f);
+                        (void)SP::RelationshipManager()->RecordEvent(comm->Vf4c(), civNoun->Vf4c(), (SP::eRelationshipEvents)0x526e4fb, 1.0f);
 
                         cPathArcBuilder* builder = ((cGameNounManager_s00dc_a100*)SP::NounManager())->Fbfe7a0();
                         builder->SetCiv(civNoun->Vf4c());
@@ -5194,7 +5178,7 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
     }
   }
 
-  float reach = FUN_00bfc400();
+  float reach = ((SP::cCombatant*)self->mpObj508)->GetWeaponRange();
   if (dist < reach) {
     ctx->mPosX = tx;
     ctx->mPosY = ty;
@@ -5280,7 +5264,7 @@ void BehaviorObj::RemoveNouns()
   int count = (int)(mpNounsEnd - mpNouns);
   for (int i = 0; i < count; ++i) {
     uint32_t noun = mpNouns[i];
-    ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)noun);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)noun);
   }}
 
 // @ 0x00dcc300
@@ -5343,7 +5327,7 @@ __declspec(noinline) void* FUN_00dcc440(BehaviorObj* self, int specialty, void* 
     return 0;
 
   int handle = CallV(self->mpObj508, 0x10);
-  NounManagerObj* nm = NounManager((uint32_t)handle);
+  void* nm = SP::NounManager();
   if (nm == 0)
     return 0;
 
@@ -5615,7 +5599,6 @@ bool __cdecl FUN_00dcd050(BehaviorObj* self, int, int, int, int, Out_s00dcd050* 
 }  // namespace SP
 
 // @ 0x00dcd180
-extern "C" void* FUN_00b25f40();                 // NounManager query, thiscall, no args
 namespace SP {
 bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
 {
@@ -5624,8 +5607,7 @@ bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
 
     void* sub = &self->mpObj508;
     void* v = ((void* (__thiscall*)(void*))VF(sub, 0x10))(sub);
-    void* nm = ((void* (__stdcall*)(void*))FUN_00b3d300)(v);
-    void* r = ((void* (__thiscall*)(void*))FUN_00b25f40)(nm);
+    void* r = (void*)((SP::cGameNounManager*)((void* (__stdcall*)(void))SP::NounManager)())->GetCivilizationById((unsigned int)v);
     if (r) {
         void* city = ((void* (__cdecl*)(BehaviorObj*, int, void*))FUN_00dcc440)(self, -1, 0);
         if (city) {
@@ -5722,7 +5704,6 @@ struct il2c_vc4_s00dcd720 {
 };
 
 struct C_00b21340_s00dcd720 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00b25f40_s00dcd720 { int FUN_00b25f40(unsigned int); };
 extern "C" int __cdecl FUN_00b3d300_s00dcd720(...);
 extern "C" int __cdecl FUN_00b3d350_s00dcd720(...);
 struct C_00b81470_s00dcd720 { float FUN_00b81470(unsigned int, unsigned int); };
@@ -5807,7 +5788,7 @@ extern "C" int __cdecl FUN_00dcd720(float a4, int a8)
     t1020 = (int)(t1017);
     t1023 = (int)(t1001);
     t1024 = (int)(t1020 + (int)4);
-    t1032 = (int)((C_00b25f40_s00dcd720*)((int)FUN_00b3d300_s00dcd720()))->FUN_00b25f40((unsigned int)(((il2c_vc1_s00dcd720*)(t1023))->s19()));
+    t1032 = (int)((SP::cGameNounManager*)((int)FUN_00b3d300_s00dcd720()))->GetCivilizationById((unsigned int)(((il2c_vc1_s00dcd720*)(t1023))->s19()));
     il2c_f1 = 0;
     if (t1032 != (int)0) {
         t1035 = (int)(*(int*)((char*)(t1024)));
@@ -5878,7 +5859,7 @@ extern "C" int __cdecl FUN_00dcd720(float a4, int a8)
                             t33 = (float)((C_00bfdea0_s00dcd720*)(t1090))->FUN_00bfdea0();
                             *(float*)&(a4) = (float)(((float)(a4) / (((t33 * t33) * (float)(4.0f)) + (float)(1.0f))));
                             if (t1057 != (int)(-1)) {
-                                t1098 = (int)((C_00b25f40_s00dcd720*)((int)FUN_00b3d300_s00dcd720()))->FUN_00b25f40((unsigned int)(t1057));
+                                t1098 = (int)((SP::cGameNounManager*)((int)FUN_00b3d300_s00dcd720()))->GetCivilizationById((unsigned int)(t1057));
                                 if (t1098 != (int)0) {
                                     t1101 = (float)((float)(a4));
                                     t1102 = (float)(t1101 * (float)(4.0f));
@@ -5960,7 +5941,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                     }
                     if (cntB > 0) {
                         cEntity* e = FUN_00dc4ca0(((cSpatialObject_s00dc_d720*)((::CStub*)self)->GetChaseTarget()));
-                        if (e && e->mf290 <= 1 && !e->FUN_00bfc600())
+                        if (e && e->mf290 <= 1 && !((SP::cCombatant*)((char*)e + 0x120))->IsStunned())
                             return true;
                     }
                     if (!(cntA < 1 && city->FUN_00bd7e20())) {
@@ -6058,7 +6039,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                     }
                     cSpatialObject_s00dc_d720* ts = ((cSpatialObject_s00dc_d720*)((::CStub*)self)->GetChaseTarget());
                     cEntity* te = ts ? (cEntity*)ts->IsType(0x1a55e4d) : 0;
-                    if (!te || te->mf290 > 1 || te->FUN_00bfc600()) {
+                    if (!te || te->mf290 > 1 || ((SP::cCombatant*)((char*)te + 0x120))->IsStunned()) {
                         if (self->mLoco.FUN_00c42210(90.0f) && tgt->mf1d8 == 2 && tgt->mf1dc != self->GetOwnerID()) {
                             cCulturalTarget_s00dc_d720* nt = city->FUN_00bd8d70(self);
                             if (!nt) {
@@ -6101,7 +6082,7 @@ void TObj::FUN_00dce970(void* param_2)
     char* d = (char*)this;
     char* s = (char*)param_2;
     ((RefOps*)(d + 0x64))->AssignA((RefOps*)((RefOps*)param_2));
-    cMgr5* t = (cMgr5*)FUN_00b3d290();
+    cMgr5* t = (cMgr5*)SP::GamePathManager();
     *(uint32_t*)(d + 0x90) = t->Get();
     void* src = *(void**)(s + 0);
     void* nv;
@@ -6176,7 +6157,7 @@ void TObj::FUN_00dceca0()
 {
     char* d = (char*)this;
     ((::cSpatialVec*)(d + 0x38))->erase((cGameObject**)(*(void**)(d + 0x38)), (cGameObject**)(*(void**)(d + 0x3c)));
-    TObj* nm = (TObj*)FUN_00b3d300();
+    TObj* nm = (TObj*)SP::NounManager();
     char* vec = (char*)nm->F_b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                    (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, &DAT_018eb45e);
     void** begin = *(void***)(vec + 4);
@@ -6300,7 +6281,7 @@ void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
         if (current != best) {
             if (current != -1) {
                 cLocomotive_s00dc_f2e0* pLoco = pVehicle ? &pVehicle->mLoco : 0;
-                mFormations.mpBegin[current].RemoveEntity(pLoco);
+                RemoveEntity(&mFormations.mpBegin[current], 0, pLoco);
                 mFormations.mpBegin[current].mCircle.RemoveAgent(pVehicle);
             }
             if (best != -1) {
