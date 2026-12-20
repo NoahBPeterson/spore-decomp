@@ -737,31 +737,6 @@ struct CSubList {
     U32  mInt10;    // +0x10
 };
 
-// @ 0x00c77020
-CSubList** __cdecl FUN_00c77020(CSubList** ppOut, CSubList* pSrcBegin, CSubList* pSrcEnd, CSubList* pDst, CSubList* pEnd)
-{
-    *ppOut = pDst;
-    for (; pSrcBegin != pSrcEnd; ++pSrcBegin) {
-        CSubList* pItem = *ppOut;
-        if (pItem != 0) {
-            U32 nCount = (U32)(pSrcBegin->mpEnd - pSrcBegin->mpBegin);
-            U32* pNew;
-            if (nCount != 0)
-                pNew = (U32*)operator_new(nCount * 4, g_szSimulator, 0, 0, g_szAllocator, 0xd1);
-            else
-                pNew = 0;
-            pItem->mpBegin = pNew;
-            pItem->mpEnd = pNew;
-            pItem->mpCap = pNew + nCount;
-            U32* pNewEnd;
-            FUN_00bdaa40(&pNewEnd, pSrcBegin->mpBegin, pSrcBegin->mpEnd, pNew, pSrcBegin);
-            pItem->mpEnd = pNewEnd;
-        }
-        *ppOut += 1;
-    }
-    return ppOut;
-}
-
 // @ 0x00c77160
 CElemTimer* __cdecl FUN_00c77160(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst)
 {
@@ -906,3 +881,58 @@ void __cdecl uninitialized_fill_n(ItemVector* first, unsigned n, const ItemVecto
         new ((void*)current) ItemVector(value);
 }
 }  // namespace port_00c770d0
+
+// ---------------------------------------------------------------------------
+// 0x00c77020: the same code as 0x00c77020, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c77020 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+inline void* operator new(unsigned, void* p) { return p; }
+struct Item;
+typedef Item* ItemPtr;
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+    GenericIterator& operator++() { ++mIterator; return *this; }
+    bool operator!=(const GenericIterator& x) const { return mIterator != x.mIterator; }
+    T operator->() const { return mIterator; }
+};
+struct Tag { Tag() {} };
+GenericIterator<ItemPtr*> __cdecl uninitialized_copy_impl(GenericIterator<const ItemPtr*> first, GenericIterator<const ItemPtr*> last, GenericIterator<ItemPtr*> result, Tag); // 0x00829110
+static inline ItemPtr* uninitialized_copy(ItemPtr* first, ItemPtr* last, ItemPtr* result)
+{
+    const GenericIterator<ItemPtr*> i(uninitialized_copy_impl(GenericIterator<const ItemPtr*>(first), GenericIterator<const ItemPtr*>(last), GenericIterator<ItemPtr*>(result), Tag()));
+    return i.mIterator;
+}
+struct ItemVectorBase {
+    ItemPtr* mpBegin;
+    ItemPtr* mpEnd;
+    ItemPtr* mpCapacity;
+    int      mnAllocator[2];
+    ItemVectorBase(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static ItemPtr* DoAllocate(unsigned n) { return n ? (ItemPtr*)Allocate(n * sizeof(ItemPtr), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0; }
+};
+// eastl::vector
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x) : ItemVectorBase(x.size()) { mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin); }
+};
+
+
+// @ 0x00c77020
+GenericIterator<ItemVector*> __cdecl uninitialized_copy_impl(GenericIterator<const ItemVector*> first, GenericIterator<const ItemVector*> last, GenericIterator<ItemVector*> dest, Tag)
+{
+    GenericIterator<ItemVector*> currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)currentDest.operator->()) ItemVector(*first.operator->());
+    return currentDest;
+}
+}  // namespace port_00c77020
