@@ -277,7 +277,7 @@ struct RcSlot {                                                 // a released ef
     virtual void Release4();                                    // vtable +0x04
 virtual void _v2();
 virtual void _v3();
-    virtual char IsActive();                                    // vtable +0x10
+    virtual int IsActive();                                     // vtable +0x10
 virtual void _v5();
 virtual void _v6();
 virtual void _v7();
@@ -312,7 +312,7 @@ virtual void _v7();
 virtual void _v8();
 virtual void _v9();
 virtual void _v10();
-    virtual char AddSlot(unsigned id, int zero, void** slot);   // vtable +0x2c
+    virtual int AddSlot(int id, int zero, int slot);             // vtable +0x2c
 };
 struct RcTimer {                                                // SP::cGonzagoTimer
     void Dtor();                                                // 0x00B638B0
@@ -661,29 +661,64 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
     return false;
 }
 
-// 0x00bfcc80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bfcc80/s00bfcc80_lifted.cpp
-void* __fastcall FUN_00bfcc80(cCombatant* self, int, unsigned param_2)
+extern "C" int __cdecl FUN_0067ddd0(...);                                    // 0x0067ddd0
+
+// @ 0x00bfcc80
+extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
 {
-    unsigned i = 0;
-    void** slot = self->mSlotsBc;
-    while (*slot != 0 && ((RcSlot*)*slot)->IsActive()) {
-        ++i;
-        ++slot;
-        if (i > 2)
-            return 0;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1016;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t6;
+    int t7;
+    int found;
+    t1003 = (int)((int)(self));
+    t1005 = (int)((int)0);
+    t1006 = (int)(t1003 + (int)188);
+    found = 0;
+    do {
+        t1008 = (int)(*(int*)((char*)(t1006)));
+        if (t1008 == (int)0 || (t1011 = (int)((RcSlot*)(t1008))->IsActive(), (unsigned char)(t1011) == (unsigned char)0)) {
+            found = 1;
+            break;
+        }
+        t1005 = (int)(t1005 + (int)1);
+        t1006 = (int)(t1006 + (int)4);
+    } while ((unsigned int)(t1005) < (unsigned int)3);
+    if (found != 0) {
+        if ((unsigned int)(t1005) < (unsigned int)3) {
+            t1018 = (int)FUN_0067ddd0();
+            t1021 = (int)(*(int*)((char*)(t1003) + (t1005)*4 + 188));
+            t6 = (int)(t1005 << (int)2);
+            t7 = (int)(t1003 + t6);
+            t1022 = (int)(t7 + (int)188);
+            t1023 = (int)(t1018);
+            if (t1021 != (int)0) {
+                *(int*)((char*)(t1022)) = (int)((int)0);
+                ((RcSlot*)(t1021))->Release4();
+            }
+            t1029 = (int)((int)(a4));
+            t1032 = (int)(t1023);
+            t1033 = (int)((RcEffectMgr*)(t1032))->AddSlot((int)(t1029), (int)((int)0), (int)(t1022));
+            if ((unsigned char)(t1033) != (unsigned char)0) {
+                t1036 = (int)(*(int*)((char*)(t1022)));
+                return (int)(t1036);
+            }
+        }
     }
-    if (i > 2)
-        return 0;
-    RcEffectMgr* mgr = (RcEffectMgr*)SP::EffectsManager();
-    void** cur = self->mSlotsBc + i;
-    RcSlot* old = (RcSlot*)*cur;
-    if (old != 0) {
-        *cur = 0;
-        old->Release4();
-    }
-    if (mgr->AddSlot(param_2, 0, cur) == 0)
-        return 0;
-    return *cur;
+    t1016 = (int)((int)0);
+    return (int)(t1016);
 }
 
 // @ 0x00bfcd00

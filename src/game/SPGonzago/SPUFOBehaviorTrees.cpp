@@ -397,6 +397,64 @@ enum {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern const Vec3  g_originThread;                            // 0x0169f444 (x/y/z)
+extern "C" char g_13eecd8[];                                  // 0x013eecd8 (20.0f)
+extern "C" char g_14853e0[];                                  // 0x014853e0 (4.0f)
+extern "C" char g_13f0e84[];                                  // 0x013f0e84
+struct UFOAbduction_s00dc1570 {
+    int  __thiscall FUN_00bc96a0(int, int);                   // 0x00bc96a0 Play
+    int  __thiscall FUN_00d516d0(int);                        // 0x00d516d0 GetNumCreaturesToAbduct
+};
+
+// @ 0x00dc1570
+bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, float p7)
+{
+    char* s = (char*)p1;
+    if (*p6 != 0)
+    {
+        int iVar4 = (*(int(__thiscall*)(int))(*(void***)(*p6))[8 / 4])(*p6);
+        if (*(char*)(iVar4 + 0x75) != 0)
+        {
+            int piVar5 = (*(int(__thiscall*)(int))(*(void***)(*p6))[0xc / 4])(*p6);
+            if (!(*(bool(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5))
+            {
+                cSPDramaManager* drama = DramaManagerInstance();
+                void* tuning = ((SP::cSPDramaManager_s00d4_bc60*)drama)->GetActiveEventTuning(2);
+                float fVar2 = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, *(float*)g_13eecd8);
+                piVar5 = (*(int(__thiscall*)(int))(*(void***)(*p6))[8 / 4])(*p6);
+                float fVar1 = *(float*)(p6 + 1);
+                *(float*)(p6 + 1) = fVar1 - p7;
+                if (fVar1 - p7 < 0.0f)
+                {
+                    *(float*)(p6 + 1) = *(float*)g_14853e0;
+                    int pf = (*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
+                    ((SP::cSpatialObject_s00dc_2720*)s)->SetTargetPosition(*(const Vec3*)pf);
+                    *(uint8_t*)(s + 0x624) = 1;
+                    float* pfv = (float*)(*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
+                    ((UFO*)s)->func3daa0((float)sqrt((double)(pfv[0] * pfv[0] + pfv[1] * pfv[1] + pfv[2] * pfv[2])) + fVar2);
+                }
+                float* pf7 = (float*)(*(int(__thiscall*)(int))(*(void***)(s + 0x34))[0x2c / 4])((int)(s + 0x34));
+                float* pf8 = (float*)(*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
+                float d2 = pf7[2] - pf8[2];
+                float d0 = pf7[0] - pf8[0];
+                float d1 = pf7[1] - pf8[1];
+                float dd = d2 * d2 + d0 * d0 + d1 * d1;
+                if (dd <= fVar2 * fVar2 + *(float*)g_13f0e84)
+                {
+                    (*(void(__thiscall*)(void*, int))(*(void***)(s + 0x508))[0x50 / 4])(s + 0x508, *p6);
+                }
+                return 1;
+            }
+        }
+    }
+    int iVar4b = ((UFOAbduction_s00dc1570*)(*(int*)(s + 0x6c8) + 8))->FUN_00bc96a0(2, 0);
+    if (iVar4b != 0)
+    {
+        cSPDramaManager* drama = DramaManagerInstance();
+        int n = drama->GetState();
+        ((UFOAbduction_s00dc1570*)drama)->FUN_00d516d0(n - 1);
+    }
+    return 0;
+}
 
 // @ 0x00dc2720
 namespace SP {

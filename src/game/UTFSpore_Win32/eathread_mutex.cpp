@@ -359,6 +359,29 @@ RWMutex::~RWMutex()
 }
 }}  // namespace EA::Thread
 
+// @ 0x00922330
+namespace EA { namespace Thread {
+struct ThreadName_s00922330 {
+    unsigned char mFlag;   // +0x00
+    char          mName[0x10];  // +0x01
+    char* Set(unsigned char flag, const char* pName);  // 0x00921e00
+};
+bool RWMutex::Init(const RWMutexParameters* pParameters)
+{
+    if (pParameters) {
+        ThreadName_s00922330 tn;
+        tn.Set(pParameters->mbIntraProcess, 0);
+        mRWMutexData.mMutex.Init((const MutexParameters*)&tn);
+        ThreadName_s00922330 tn2;
+        tn2.Set(pParameters->mbIntraProcess, 0);
+        mRWMutexData.mReadCondition.Init((const ConditionParameters*)&tn2);
+        mRWMutexData.mWriteCondition.Init((const ConditionParameters*)&tn2);
+        return true;
+    }
+    return false;
+}
+}}  // namespace EA::Thread
+
 // @ 0x009223a0
 namespace EA { namespace Thread {
 int RWMutex::Lock(LockType lockType, unsigned const& timeout)

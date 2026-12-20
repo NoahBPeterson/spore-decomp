@@ -759,12 +759,116 @@ bool SP::cStringCommandGenerator::Shutdown()
     return true;
 }
 
+// ============================================================================
+// @ 0x00689750  SP::cStringCommandGenerator::ExecuteCommand
+// ============================================================================
+struct RefObj {
+    virtual void r0(); virtual void Release(); virtual void r2();
+    virtual void r3(); virtual void r4(); virtual void r5();
+    virtual void r6(); virtual void r7(); virtual void r8();
+};
+struct StringCmdGenExec {
+    void* vtbl;
+    int ExecuteCommand(unsigned a, unsigned b);
+};
+struct RefHolder {
+    RefObj* p;
+    RefHolder() : p(0) {}
+    ~RefHolder() { if (p) p->Release(); }
+};
+
+// @ 0x00689750
+int StringCmdGenExec::ExecuteCommand(unsigned a, unsigned b)
+{
+    RefHolder local;
+    RefObj* s = (RefObj*)gpCommandServer;
+    if (s != 0 &&
+        ((bool(__thiscall*)(void*, unsigned, unsigned*, RefHolder*))
+            (*(void***)this)[0x24 / 4])(this, a, &a, &local)) {
+        return ((int(__thiscall*)(void*, unsigned, RefObj*, unsigned))
+            (*(void***)s)[0x54 / 4])(s, a, local.p, b);
+    }
+    return 2;
+}
+
 // @ 0x00689810
 EditorResDerived::~EditorResDerived()
 {
     if (m24 != 0)
         ((void(__thiscall*)(void*))(*(void***)m24)[1])(m24);
 }
+
+// ============================================================================
+// Dispatcher reconstruction: byte-exact ctor/dtor from command_dispatcher.cpp.
+// ============================================================================
+namespace DispatcherReconstruction {
+struct ParameterSet;
+
+struct Unknown32 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~Unknown32() {}
+};
+struct DispatcherInterface : Unknown32 {
+    virtual void* AsInterface(unsigned id);
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual int ExecuteCommand(unsigned id, ParameterSet* in, ParameterSet* out);
+};
+struct RefCount {
+    virtual ~RefCount() {}
+    int count;
+    RefCount() : count(0) {}
+};
+struct MessageInterface : Unknown32 {
+    virtual void* AsInterface(unsigned id) = 0;
+    virtual void* GetInputParameters() = 0;
+    virtual void* GetOutputParameters() = 0;
+};
+struct MessageBasic2 {
+    union { void* input; unsigned __int64 data0; };
+    union { void* output; unsigned __int64 data1; };
+    unsigned int id;
+    MessageBasic2() : id(0) {}
+};
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct MessageRef {
+    RefObject* p;
+    MessageRef() : p(0) { if (p) p->AddRef(); }
+    ~MessageRef() { if (p) p->Release(); }
+};
+struct DispatcherMessage : MessageInterface, MessageBasic2 {
+    MessageRef inputParameters;
+    MessageRef outputParameters;
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 1; }
+    virtual void* AsInterface(unsigned id);
+    virtual void* GetInputParameters() { return inputParameters.p; }
+    virtual void* GetOutputParameters() { return outputParameters.p; }
+    __declspec(noinline) ~DispatcherMessage();
+};
+DispatcherMessage::~DispatcherMessage() {}
+
+struct Dispatcher : DispatcherInterface, RefCount {
+    DispatcherMessage message;
+    MessageRef input;
+    MessageRef output;
+    MessageRef generator;
+    virtual int AddRef();
+    virtual int Release();
+    virtual void* AsInterface(unsigned id);
+    Dispatcher();
+    ~Dispatcher();
+    virtual int ExecuteCommand(unsigned id, ParameterSet* in, ParameterSet* out);
+};
+
+// @ 0x00689880
+Dispatcher::~Dispatcher() {}
+}  // namespace DispatcherReconstruction
 
 // @ 0x00689920
 bool DispShutdown::Shutdown()
@@ -808,6 +912,143 @@ bool DispTeardown::Teardown()
     p = *(void**)((char*)this + 0x3c);
     ((void(__thiscall*)(void*, int))(*(void***)p)[0x14 / 4])(p, 0);
     return true;
+}
+
+// ============================================================================
+// @ 0x006899d0  cMessageCommandDispatcher::ExecuteCommand
+// ============================================================================
+extern const int kDefaultInt32Value;   // 0x015d1160
+struct Property_s6899d0 {
+    void*    mpData;
+    uint32   pad04[3];
+    uint16   mnFlags;
+    uint16   mnType;
+    void* GetValuePtr()
+    {
+        if (mnFlags & 0x30)
+            return mpData;
+        else if (mnType != 0)
+            return this;
+        return 0;
+    }
+    int* GetValueInt32()
+    {
+        if (mnType == 9 || mnType == 0x10)
+            return (int*)GetValuePtr();
+        return (int*)&kDefaultInt32Value;
+    }
+};
+
+struct ParamSetObj_s6899d0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Reset(int a);
+    virtual void v18();
+    virtual Property_s6899d0* GetParameter(unsigned id);
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void Unknown2c(int a);
+};
+struct ArcRef_s6899d0 {
+    ParamSetObj_s6899d0* p;
+    ArcRef_s6899d0() : p(0) {}
+    ~ArcRef_s6899d0() { if (p) p->Release(); }
+};
+struct MsgServer_s6899d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void Post(unsigned id, void* msg, int a);
+};
+MsgServer_s6899d0* MsgGetServer();
+
+struct IDispBase_s6899d0 {
+    ~IDispBase_s6899d0() {}
+    virtual void i0(); virtual void i1(); virtual void i2(); virtual void i3();
+    virtual void i4(); virtual void i5(); virtual void i6();
+    virtual int ExecuteCommand(unsigned id, ParamSetObj_s6899d0* in, ParamSetObj_s6899d0* out);
+};
+struct GmeRC_s6899d0 {
+    virtual ~GmeRC_s6899d0() {}
+    virtual int AddRef();
+    virtual int Release();
+    int mRefCount;
+    GmeRC_s6899d0() : mRefCount(0) {}
+};
+struct Slot0c_s6899d0 { int x; Slot0c_s6899d0() {} ~Slot0c_s6899d0() {} };
+struct EditorResBase_s6899d0 {
+    virtual ~EditorResBase_s6899d0() {}
+    virtual void er1();
+};
+struct EditorResDerived_s6899d0 : EditorResBase_s6899d0 {
+    uint32 pad04;
+    void*  mIn;
+    uint32 pad0c;
+    void*  mOut;
+    uint32 pad14;
+    uint32 mId;
+    uint32 pad1c;
+    void* m20;
+    void* m24;
+    EditorResDerived_s6899d0() : mId(0), m20(0), m24(0) {}
+    __declspec(noinline) ~EditorResDerived_s6899d0();
+};
+EditorResDerived_s6899d0::~EditorResDerived_s6899d0()
+{
+    if (m24 != 0)
+        ((void(__thiscall*)(void*))(*(void***)m24)[1])(m24);
+    if (m20 != 0)
+        ((void(__thiscall*)(void*))(*(void***)m20)[1])(m20);
+}
+struct CMessageCommandDispatcher_s6899d0 : IDispBase_s6899d0, GmeRC_s6899d0 {
+    Slot0c_s6899d0           mUnk0c;
+    EditorResDerived_s6899d0 mMessage;
+    ArcRef_s6899d0           mpIn;
+    ArcRef_s6899d0           mpOut;
+    ArcRef_s6899d0           mpGen;
+    ~CMessageCommandDispatcher_s6899d0();
+    int ExecuteCommand(unsigned id, ParamSetObj_s6899d0* in, ParamSetObj_s6899d0* out);
+};
+
+// @ 0x006899d0
+int CMessageCommandDispatcher_s6899d0::ExecuteCommand(unsigned id, ParamSetObj_s6899d0* in, ParamSetObj_s6899d0* out)
+{
+    int result = 2;
+    MsgServer_s6899d0* srv = MsgGetServer();
+    if (srv != 0) {
+        if (in == 0) {
+            mpIn.p->Reset(0);
+            in = mpIn.p;
+        }
+        if (out == 0) {
+            mpOut.p->Reset(0);
+            out = mpOut.p;
+        }
+        mMessage.mId = id;
+        mMessage.mIn = in;
+        ParamSetObj_s6899d0* old = (ParamSetObj_s6899d0*)mMessage.m20;
+        if (in != old) {
+            if (in)
+                in->AddRef();
+            mMessage.m20 = in;
+            if (old)
+                old->Release();
+        }
+        mMessage.mOut = out;
+        old = (ParamSetObj_s6899d0*)mMessage.m24;
+        if (out != old) {
+            if (out)
+                out->AddRef();
+            mMessage.m24 = out;
+            if (old)
+                old->Release();
+        }
+        srv->Post(id, &mMessage, 0);
+        Property_s6899d0* p = out->GetParameter(0x2b999d2b);
+        if (p)
+            return *p->GetValueInt32();
+        out->Unknown2c(0);
+        result = 0;
+    }
+    return result;
 }
 
 // @ 0x00689b00
@@ -879,6 +1120,31 @@ void ParamSet::AppendParameter(uint32 v)
     ((void(__thiscall*)(void*, uint32, uint32))(*(void***)this)[0x20 / 4])(this, id, v);
 }
 
+// ============================================================================
+// @ 0x00689c80  SP::cCommandParameterSet::SetStatusParameterValue
+// ============================================================================
+struct VariantStub_s689c80 {
+    uint32 mData[4];
+    unsigned short mFlags;
+    unsigned short mTypeId;
+    VariantStub_s689c80(const int& x) : mFlags(0), mTypeId(0) { *this = x; }
+    ~VariantStub_s689c80() { if (mFlags & 4) Destruct(0); }
+    void Destruct(int);
+    VariantStub_s689c80& operator=(const int& v);
+};
+struct ParamSetStatus_s689c80 {
+    void* vtbl;
+    void SetStatusParameterValue(int id);
+};
+
+// @ 0x00689c80
+void ParamSetStatus_s689c80::SetStatusParameterValue(int id)
+{
+    VariantStub_s689c80 v(id);
+    ((void(__thiscall*)(void*, unsigned, VariantStub_s689c80*))(*(void***)this)[0x20 / 4])
+        (this, 0x2b999d2b, &v);
+}
+
 // @ 0x00689d00
 unsigned int SP::cCommandParameterSet::GetFirstParameterID() const
 {
@@ -886,6 +1152,11 @@ unsigned int SP::cCommandParameterSet::GetFirstParameterID() const
         return *(uint32*)(*(char**)((char*)this + 0x14) + 0x10);
     return 0xffffffff;
 }
+
+namespace DispatcherReconstruction {
+// @ 0x00689d40
+Dispatcher::Dispatcher() {}
+}  // namespace DispatcherReconstruction
 
 // @ 0x00689dc0
 bool ParamWalker::Walk(char* node, uint32 flags, void* sink)

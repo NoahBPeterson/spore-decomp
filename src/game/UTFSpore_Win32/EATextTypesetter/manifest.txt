@@ -29,3 +29,27 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValues@VecGlyph_g8@ns008997f0_g8@@QAEXPAUGlyphLayoutInfo_g8@2@IABU32@@Z  00899c90  /O2 /MT /GS- /GR- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValueN@Vec16@ns008997f0@@QAEXPAUE16@2@IPBU32@@Z  00899e10  /O2 /MT /GS- /GR- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?BeginLine@Typesetter_0089c5d0@@QAEX_N@Z  0089c5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?FUN_00897d60@LineLayoutBase_s00897d60@ns00897d60@@QAEXXZ  00897d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00897f90@24  00897f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?get@S898390@ns00898390@@QAEMH@Z  00898390  /O2 /MD /Gy /EHsc /TP /arch:IA32 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??0Report_s00898ce0@ns00898ce0@@QAE@XZ  00898ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?swap@WString_s00898e60@ns00898e60@@QAEXAAU12@@Z  00898e60  /O2 /MD /Gy /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoCreateNode@RBTree_s00898f30@ns00898f30@@QAEPAURBNode_s00898f30@2@PBURBValue_s00898f30@2@@Z  00898f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?assign@AnalysisInfoVector_s00898fc0@ns00898fc0@@QAEAAU12@ABU12@@Z  00898fc0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4cRecordVector8_s00899110@ns00899110@@QAEAAU01@ABU01@@Z  00899110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValue@LineRangeVector_s008992d0@@QAEXPAULineRange_s008992d0@@ABU2@@Z  008992d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValue@TypesetterItemVector_s00899590@@QAEXPAUTypesetterItem_s00899590@@ABU2@@Z  00899590  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?set_capacity@WString_s008997f0_g8@ns008997f0_g8_moved@@QAEXI@Z  008997f0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValues@VecAnalysis_g8_moved@ns008997f0_g8_moved@@QAEXPAUAnalysisInfo_s008997f0_g8@2@IABU32@@Z  00899900  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?InsertRange@VecGlyph_g8_moved@ns008997f0_g8_moved@@QAEXPAUGlyphLayoutInfo_s008997f0_g8@2@PBU32@1UAINotTrivial_g8_moved@2@@Z  0089a370  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoCopySubtree@RBTree_s0089a6b0@ns008997f0_g8_moved@@QAEPAURBNode_s0089a6b0@2@PAU32@0@Z  0089a6b0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValueN@Vec8_s008997f0@ns008997f0_moved@@QAEXPAUT8_s008997f0@2@IPBU32@@Z  00899ae0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?InsertRange@Vec12_s008997f0@ns008997f0_moved@@QAEXPAUAnalysisInfo_s008997f0@2@PBU32@1UFalseTag_s008997f0@2@@Z  00899fb0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?InsertRange@Vec8Range_s008997f0@ns008997f0_moved@@QAEXPAUT8_s008997f0@2@PBU32@1UFalseTag_s008997f0@2@@Z  0089a1b0  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValue@Tree@port_0089a7d0_moved@@QAE?AUResult@2@ABUValue@2@H@Z  0089a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertFromIterator@TextVector@port_0089ac80_moved@@QAEXPAFPBF1H@Z  0089ac80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?assign@Vec16@ns0089ae20@@QAEXPAURec16@2@0H@Z  0089ae20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Clear@Obj0089b080@ns0089b080@@QAEXXZ  0089b080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089b300@8  0089b300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4RunVec@ns0089d2b0@@QAEAAU01@ABU01@@Z  0089d2b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AssignFrom@Obj_0089d300@@QAEPAU1@PBU1@@Z  0089d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

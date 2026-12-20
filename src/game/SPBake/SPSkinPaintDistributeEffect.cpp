@@ -890,6 +890,92 @@ cRetailCreatureBlock* GetElement(cRetailSkinObject* owner, uint32_t index)
     }
 }
 
+struct FixedVectorBase_s00533410 {
+    uint32_t mStorage[0x44 / 4 + 3];
+    FixedVectorBase_s00533410();                                            // 0x0041cfe0
+};
+struct WeightMapCtor_s00533410 : FixedVectorBase_s00533410 {
+    uint8_t mValueCompare;
+    WeightMapCtor_s00533410();
+};
+
+// @ 0x00533410
+WeightMapCtor_s00533410::WeightMapCtor_s00533410() { ScratchSlots<4>(); }
+
+struct WeightPair_s00533430 {
+    cRetailCreatureBlock* first;
+    float second;
+    WeightPair_s00533430(cRetailCreatureBlock* const& a, const float& b) : first(a), second(b) {}
+};
+struct WeightPairCmp_s00533430 {
+    bool operator()(const WeightPair_s00533430& a, const WeightPair_s00533430& b) const { return a.first < b.first; }
+    bool operator()(cRetailCreatureBlock* const& a, const WeightPair_s00533430& b) const { return a < b.first; }
+};
+WeightPair_s00533430* LowerBound_s00533430(WeightPair_s00533430* first, WeightPair_s00533430* last, cRetailCreatureBlock* const& value, WeightPairCmp_s00533430 compare); // 0x005701b0
+struct WeightMapIndex_s00533430 {
+    WeightPair_s00533430* mpBegin;
+    WeightPair_s00533430* mpEnd;
+    WeightPair_s00533430* mpCapacity;
+    uint32_t mAlloc[3];
+    WeightPair_s00533430 mFixed[8];
+    WeightPairCmp_s00533430 mValueCompare;
+    WeightPair_s00533430* begin() { return mpBegin; }
+    WeightPair_s00533430* end() { return mpEnd; }
+    WeightPair_s00533430* insert(WeightPair_s00533430* position, const WeightPair_s00533430& value);   // 0x005335b0
+    float& operator[](cRetailCreatureBlock* const& key);
+};
+
+// @ 0x00533430
+float& WeightMapIndex_s00533430::operator[](cRetailCreatureBlock* const& key)
+{
+    WeightPair_s00533430* itLB = LowerBound_s00533430(this->begin(), this->end(), key, mValueCompare);
+    uint32_t unused;
+    if ((itLB == this->end()) || mValueCompare(key, *itLB)) {
+        itLB = insert(itLB, WeightPair_s00533430(key, float()));
+    }
+    return itLB->second;
+}
+
+struct CIter_s005334d0 {
+    void* mp;
+    CIter_s005334d0(void* p) : mp(p) {}
+    CIter_s005334d0(const CIter_s005334d0& x) : mp(x.mp) {}
+};
+CIter_s005334d0 FillImpl_s005334d0(void* first, void* last, void* value);   // 0x004c6ae0
+inline CIter_s005334d0 FillWrap_s005334d0(void* first, void* last, void* value) { void* f = first; return FillImpl_s005334d0(f, last, value); }
+
+// @ 0x005334d0
+void Fill_s005334d0(void* first, void* last, void* value)
+{
+    uint32_t mem;
+    void* block = first;
+    FillWrap_s005334d0(block, last, value);
+}
+
+typedef EA::AutoRefCount<cIVisualEffect> EffectRef_s00533500;
+EffectRef_s00533500* CopyEffects_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result); // 0x0042f530
+inline void DoDestroyValues_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last)
+{
+    for (; first < last; ++first)
+        first->~AutoRefCount();
+}
+inline EffectRef_s00533500* Copy_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result)
+{
+    const bool t38 = false, n12 = false, n21 = false;
+    ScratchSlots<2>();
+    return CopyEffects_s00533500(first, last, result);
+}
+
+// @ 0x00533500
+cIVisualEffect** VectorAutoRef::erase(cIVisualEffect** first, cIVisualEffect** last)
+{
+    cIVisualEffect** position = (cIVisualEffect**)Copy_s00533500(
+        (EffectRef_s00533500*)last, (EffectRef_s00533500*)mpEnd, (EffectRef_s00533500*)first);
+    DoDestroyValues_s00533500((EffectRef_s00533500*)position, (EffectRef_s00533500*)mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+
 // @ 0x00533680
 template void eastl::sort(WeightPair*, WeightPair*, WeightCompare);
 

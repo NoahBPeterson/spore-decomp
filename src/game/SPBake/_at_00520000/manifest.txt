@@ -20,6 +20,9 @@
 ../src/game/SPBake/_at_00520000.cpp  ?resize@PairVec@@QAEXIABUPairIF@@@Z  0052ae30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?UninitCopy18@@YAPAXPAX00@Z  00527b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?UninitCopy1c@@YAPAXPAX00@Z  00527a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?FUN_00527c70@D_00527c70@@QAEHH@Z  00527c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?FUN_0052a3e0@@YAXH@Z  0052a3e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?FUN_0052a3f0@@YAXH@Z  0052a3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?DoInsertValue@VectorElem38@@QAEXPAUElem38_s0052_66f0@@ABU2@@Z  005267c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0Elem40_s0052_7a70@@QAE@ABU0@@Z  00528610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Normalize@BoneWeightList@@QAEXM@Z  0052b170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

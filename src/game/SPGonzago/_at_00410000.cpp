@@ -312,26 +312,89 @@ RefVector::~RefVector()
     tail();
 }
 
-// 0x0041ebe0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0041ebe0/s0041ebe0.cpp
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)(unsigned int)p); }
+
+// @ 0x0041ebe0
 RefVector& RefVector::operator=(const RefVector& x)
 {
-    if (&x != this) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(mpCap - mpBegin)) {
-            Ref* pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-            pad9();
-            destructRefs(mpBegin, mpEnd);
-            freeRefs(mpBegin, mpCap - mpBegin);
-            mpBegin = pNewData;
-            mpCap = mpBegin + n;
-        } else if (n > (unsigned)(mpEnd - mpBegin)) {
-            copyW(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            UninitCopyRefs(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int dead_0_15[12];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l85_c;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int dead_3_d[4];
+    char dead_2_16;
+    char dead_1_32;
+    unsigned char v_l86;
+    char dead_5_22;
+    unsigned char v_l170_23;
+    unsigned char v_l169;
+    int dead_4_10[13];
+    int v_l116;
+    char dead_6;
+    int v_l204_19;
+    int dead_7[7];
+    int v_l228_30;
+    int dead_8_40[3];
+    int v_l212;
+    int v_l208;
+    int v_l232;
+    if ((int)&x != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)&x + 4) - (int)*(int*)(char*)(int)&x) >> 2);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+            v_l12_40 = (int)DoAllocateAndCopy((unsigned int)v_l8, (Ref*)(int)*(int*)(char*)(int)&x, (Ref*)(int)*(int*)((char*)(int)&x + 4));
+            v_l72_k = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l68_t = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l68_t < (unsigned int)v_l72_k; v_l68_t = v_l68_t + 4) {
+                if ((int)*(int*)(char*)v_l68_t != 0) {
+                    ((ThreadedObject*)(int)*(int*)(char*)v_l68_t)->Release();
+                }
+                il2c_d_FUN_00f47380(v_l68_t, 0);
+            }
+            v_l84 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
+            v_l80_c = (int)(int)*(int*)(char*)(int)this;
+            if (v_l80_c != 0) {
+                if ((int)*(int*)((char*)v_l80_c - 4) != 0) {
+                    v_l76_q = v_l80_c;
+                    operator delete[]((void*)v_l76_q);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
         } else {
-            Ref* pNewEnd = copyW3(x.mpBegin, x.mpEnd, mpBegin);
-            destructRefs(pNewEnd, mpEnd);
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
+                v_l116 = (int)(int)*(int*)(char*)(int)this;
+                v_l112_d = (int)(int)((int)*(int*)(char*)(int)&x + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
+                v_l108_14 = (int)(int)*(int*)(char*)(int)&x;
+                v_l86 = (unsigned char)0;
+                v_l85_c = (unsigned char)0;
+                CopyIntrusivePtrs((Ref*)v_l108_14, (Ref*)v_l112_d, (Ref*)v_l116);
+                UninitCopyRefs((Ref*)(int)((int)*(int*)(char*)(int)&x + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2)), (Ref*)(int)*(int*)((char*)(int)&x + 4), (Ref*)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l212 = (int)(int)*(int*)(char*)(int)this;
+                v_l208 = (int)(int)*(int*)((char*)(int)&x + 4);
+                v_l204_19 = (int)(int)*(int*)(char*)(int)&x;
+                v_l170_23 = (unsigned char)0;
+                v_l169 = (unsigned char)0;
+                v_l16_i = (int)(int)CopyIntrusivePtrs((Ref*)v_l204_19, (Ref*)v_l208, (Ref*)v_l212);
+                v_l232 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l228_30 = v_l16_i;
+                for (; (unsigned int)v_l228_30 < (unsigned int)v_l232; v_l228_30 = v_l228_30 + 4) {
+                    if ((int)*(int*)(char*)v_l228_30 != 0) {
+                        ((ThreadedObject*)(int)*(int*)(char*)v_l228_30)->Release();
+                    }
+                    il2c_d_FUN_00f47380(v_l228_30, 0);
+                }
+            }
         }
-        mpEnd = mpBegin + n;
+        *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
     }
     return *this;
 }

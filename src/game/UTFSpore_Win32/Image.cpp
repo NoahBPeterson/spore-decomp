@@ -97,6 +97,9 @@ unsigned g_imageTableGuard_166b188 = 0;
 ImageTable* g_imageTablePtr_166b130 = 0;
 extern "C" void __cdecl ImageTableAtExit();  // 0x013c1110 the table's atexit destructor
 
+// @ 0x00957840
+const char* __stdcall FUN_00957840(int) { return "Image"; }
+
 // @ 0x00957b00
 void* __cdecl GetGlobalImageTable()
 {

@@ -11,3 +11,7 @@
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?ApplyEffect@cSPSkinPaintDistributeEffect@@UAEXMMPAUcComponentStats@Swarm@EA@@@Z  00531510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  _BarycentricCoords  00532fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Stop@cSPSkinPaintDistributeEffect@@QAEXW4tTransitionType@cIVisualEffect@Swarm@EA@@@Z  005313e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??0WeightMapCtor_s00533410@@QAE@XZ  00533410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ??AWeightMapIndex_s00533430@@QAEAAMABQAUcRetailCreatureBlock@@@Z  00533430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?Fill_s005334d0@@YAXPAX00@Z  005334d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeEffect.cpp  ?erase@VectorAutoRef@@QAEPAPAVcIVisualEffect@Swarm@EA@@PAPAV234@0@Z  00533500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
