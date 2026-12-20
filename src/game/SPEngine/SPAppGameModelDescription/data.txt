@@ -1,1 +1,13 @@
 01636ef4 gDefaultModelCenter
+0153d648 g_cmdName
+0153d64c g_cmdSize
+0153d650 g_cmdColor
+0153d654 g_cmdAlpha
+0153d658 g_cmdAnimate
+0153d65c g_cmdWorld
+0153d660 g_cmdPersist
+0153d664 g_cmdGroups
+0153d668 g_cmdOptions
+0153d66c g_cmdPickLevel
+0153d670 g_cmdSplitter
+0153d674 g_cmdSplit

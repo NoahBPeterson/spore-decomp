@@ -10,11 +10,13 @@
 #include "EA/COM/IUnknown32.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Accessor.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const char kEditorAllocName[] = "Editor";                                 // 0x013eb430
 float kBudgetColor[3];                                         // 0x015d2998
 extern "C" int   FUN_00458b80(int id) throw(...);                  // 0x00458b80
+extern "C" int   g_0150c498;                                    // 0x0150c498 (blink/flash period)
 static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
@@ -185,6 +187,70 @@ virtual void v10();
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 unsigned int ColorRGBAToU32(const float* c);  // 0x004580c0 (stays in the slice: not this object's)
 
+// ---- items of slice s00457840 begin (byte-exact, lifted machine shape) ----
+extern "C" unsigned char g_013eb394[];                 // 0x013eb394
+extern "C" unsigned char g_013eb938[];                 // 0x013eb938
+extern "C" unsigned char g_013ec458[];                 // 0x013ec458
+extern "C" unsigned char g_013ec564[];                 // 0x013ec564
+extern "C" unsigned char g_013ec574[];                 // 0x013ec574
+extern "C" unsigned char g_013ec584[];                 // 0x013ec584
+struct il2c_vc0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc1 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct C_00425990 { void FUN_00425990(); };
+struct C_00453540 { void FUN_00453540(); };
+struct C_004b5440 { void FUN_004b5440(); };
+#pragma pack(push, 1)
+struct Fr0_00457840 {
+    int v_l60;
+    int v_l56;
+    int dead0[3];
+    int v_l40;
+    int v_l36;
+    int dead1[2];
+    int v_l24;
+    int dead2[3];
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_00457840 { void FUN_00457840(); };
+// ---- items of slice s00457840 end
+
+// @ 0x00457840
+void D_00457840::FUN_00457840()
+{
+    Fr0_00457840 fb;
+    *(int*)(char*)(int)this = (int)g_013ec584;
+    *(int*)((char*)(int)this + 4) = (int)g_013ec574;
+    *(int*)((char*)(int)this + 8) = (int)g_013ec564;
+    fb.v_l24 = (int)this + 88;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+    }
+    ((C_00425990*)fb.v_l24)->FUN_00425990();
+    ((C_004b5440*)((int)this + 68))->FUN_004b5440();
+    fb.v_l36 = (int)this + 64;
+    if ((int)*(int*)(char*)fb.v_l36 != 0) {
+        ((il2c_vc0*)(int)*(int*)(char*)fb.v_l36)->s1();
+    }
+    fb.v_l40 = (int)this + 60;
+    if ((int)*(int*)(char*)fb.v_l40 != 0) {
+        ((il2c_vc1*)(int)(int)*(int*)(char*)fb.v_l40)->s1();
+    }
+    fb.v_l56 = (int)this + 56;
+    if ((int)*(int*)(char*)fb.v_l56 != 0) {
+        ((C_00453540*)(int)*(int*)(char*)fb.v_l56)->FUN_00453540();
+    }
+    fb.v_l60 = (int)this + 52;
+    if ((int)*(int*)(char*)fb.v_l60 != 0) {
+        ((il2c_vc2*)(int)(int)*(int*)(char*)fb.v_l60)->s2();
+    }
+    *(int*)((char*)(int)this + 8) = (int)g_013ec458;
+    *(int*)((char*)(int)this + 4) = (int)g_013eb938;
+    *(int*)(char*)(int)this = (int)g_013eb394;
+    return;
+}
+
 // @ 0x00457950
 void * SP::cSPEditorBudget::AsInterface(EA::COM::InterfaceId id)
 {
@@ -336,6 +402,128 @@ void SP::cSPEditorBudget::Shutdown()
     ((::MessageServer*)SP::MessageServer())->Send(this, 0x522f9ce, 0xffffd8f1);
     ((::MessageServer*)SP::MessageServer())->Send(this, 0x522f9cd, 0xffffd8f1);
     ((::MessageServer*)SP::MessageServer())->Send(this, 0x3150c27, 0xffffd8f1);
+}
+
+// ---- items of slice s004582b0 begin (stand-ins named with this object's address) ----
+unsigned int ColorRGBToU32(const float* c);   // 0x00458a40 (defined below)
+// Out-of-line vector helpers of the original (0x0041db10 / 0x0041dca0 / 0x0041ddb0).
+struct V3_s004582b0 { float x, y, z; V3_s004582b0() {} V3_s004582b0(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
+V3_s004582b0 operator-(const V3_s004582b0& a, const V3_s004582b0& b);   // 0x0041db10
+V3_s004582b0 operator*(const V3_s004582b0& a, const float& s);          // 0x0041dca0
+V3_s004582b0& Vector3_Add(V3_s004582b0& a, const V3_s004582b0& b);      // 0x0041ddb0
+
+struct IWin_s004582b0 {
+    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
+    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
+    virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
+    virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
+    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
+    virtual void p20(); virtual void p21(); virtual void p22();
+    virtual void SetFillColor(unsigned int c);                 // +0x5c
+    virtual void p24(); virtual void p25(); virtual void p26(); virtual void p27();
+    virtual void p28(); virtual void p29(); virtual void p30(); virtual void p31();
+    virtual void SetCaption(const wchar_t* text);              // +0x80
+};
+struct WinRef_s004582b0 {
+    IWin_s004582b0* mp;
+    operator IWin_s004582b0*() const { return mp; }
+    IWin_s004582b0* operator->() const { return mp; }
+};
+struct WinVec_s004582b0 {
+    WinRef_s004582b0* mpBegin;
+    WinRef_s004582b0& operator[](int i) { return mpBegin[i]; }
+};
+struct IntVec_s004582b0 {
+    int* mpBegin;
+    int& operator[](int i) { return mpBegin[i]; }
+};
+template <class T> inline const T& MaxT(const T& a, const T& b) { return a < b ? b : a; }
+
+struct Budget_s004582b0 {
+    char pad0[0x10];
+    float mMoneyPerSecond;          // +0x10
+    wchar_t mCurrencyChar;          // +0x14
+    int mActualWealth;              // +0x18
+    V3_s004582b0 mTargetColor;      // +0x1c
+    V3_s004582b0 mActualColor;      // +0x28
+    char pad1[0x44 - 0x34];
+    WinVec_s004582b0 mWindows;      // +0x44
+    char pad2[0x58 - 0x48];
+    IntVec_s004582b0 mWealths;      // +0x58
+    char pad3[0x6c - 0x5c];
+    int mFlashTime;                 // +0x6c
+    bool mFlashing;                 // +0x70
+    bool mFlashActive;              // +0x71
+
+    void Update(unsigned int dt);
+};
+// ---- items of slice s004582b0 end
+
+// @ 0x004582b0
+void Budget_s004582b0::Update(unsigned int dt) {
+    for (int i = 4; i > 0; --i) {
+        mWealths[i] = mWealths[i - 1];
+    }
+    if (mWealths[0] < mActualWealth) {
+        int stepUp = MaxT((int)((float)dt / 1000.0f * mMoneyPerSecond), 1);
+        mWealths[0] = (int)SseMin((float)(mWealths[0] + stepUp), (float)mActualWealth);
+        mTargetColor = V3_s004582b0(0.4f, 1.0f, 0.4f);
+        mActualColor = mTargetColor;
+    } else if (mWealths[0] > mActualWealth) {
+        int stepDown = MaxT((int)((float)dt / 1000.0f * mMoneyPerSecond), 1);
+        mWealths[0] = (int)SseMax((float)(mWealths[0] - stepDown), (float)mActualWealth);
+        mTargetColor = V3_s004582b0(1.0f, 0.4f, 0.4f);
+        mActualColor = mTargetColor;
+    } else {
+        mTargetColor.x = kBudgetColor[0];
+        mTargetColor.y = kBudgetColor[1];
+        mTargetColor.z = kBudgetColor[2];
+    }
+    float blend = SseSaturate((float)dt * 0.0015f, 1.0f);
+    Vector3_Add(mActualColor, (mTargetColor - mActualColor) * blend);
+    mWindows[0]->SetFillColor(ColorRGBToU32(&mActualColor.x));
+    for (int j = 0; j < 5; ++j) {
+        if (mWindows[j]) {
+            wchar_t cur[2];
+            cur[0] = mCurrencyChar;
+            cur[1] = 0;
+            wchar_t text[40];
+            SetMoneyString_008822e0((double)mWealths[j], text, 40, L"%-F%-p", cur);
+            mWindows[j]->SetCaption(text);
+        }
+    }
+    if (mFlashing && !mFlashActive && mActualWealth == mWealths[0]) {
+        mFlashTime = 0;
+        mFlashActive = true;
+    }
+    if (mFlashActive) {
+        float fade;
+        if (mFlashTime < g_0150c498 / 2)
+            fade = (float)(g_0150c498 / 2 - mFlashTime) / (float)(g_0150c498 / 2);
+        else
+            fade = (float)(mFlashTime - g_0150c498 / 2) / (float)(g_0150c498 / 2);
+        float col[4];
+        col[0] = kBudgetColor[0]; col[1] = kBudgetColor[1]; col[2] = kBudgetColor[2]; col[3] = fade;
+        mWindows[0]->SetFillColor(ColorRGBAToU32(col));
+        mFlashTime += dt;
+        if (mFlashTime > g_0150c498) {
+            if (!mFlashing || mActualWealth != mWealths[0]) {
+                mWindows[0]->SetFillColor(ColorRGBToU32(kBudgetColor));
+                mFlashActive = false;
+            } else {
+                mFlashTime = mFlashTime % g_0150c498;
+            }
+        }
+    }
+}
+
+// @ 0x00458a40
+unsigned int ColorRGBToU32(const float* c)
+{
+    unsigned int ri = SseSaturate255ToByteInPlace(c[0]);
+    unsigned int gi = SseSaturate255ToByteInPlace(c[1]);
+    unsigned int bi = SseSaturate255ToByteInPlace(c[2]);
+    return (ri << 0x10) | (gi << 8) | bi | 0xff000000u;
 }
 
 // @ 0x00458b50

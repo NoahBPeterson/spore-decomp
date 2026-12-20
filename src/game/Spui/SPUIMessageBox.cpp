@@ -7,6 +7,8 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_1418dc4[];
 extern "C" char g_1418dd4[];
+extern "C" unsigned char g_01510d08[];  // 0x00816b90 result sentinel
+extern "C" unsigned char g_01511161[];  // 0x00816b90 result sentinel
 
 #include "SP/Accessor.h"
 #include "game/types.h"
@@ -98,13 +100,13 @@ struct Prop {                                   // Property
 struct PropList {                               // PropertyList
   virtual void p0();
   virtual void Release();                       // +0x04
-virtual void p2();
-virtual void p3();
-virtual void p4();
-virtual void p5();
-virtual void p6();
-virtual void p7();
-virtual void p8();
+ virtual void p2();
+ virtual void p3();
+ virtual void p4();
+ virtual void p5();
+ virtual void p6();
+ virtual void p7();
+ virtual void p8();
   virtual bool GetProperty(u32 id, Prop*& out); // +0x24
 };
 struct PropListRef {                            // AutoRefCount<PropertyList>
@@ -117,32 +119,32 @@ struct PropListRef {                            // AutoRefCount<PropertyList>
   }
 };
 struct PropMgr {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-virtual void m5();
-virtual void m6();
-virtual void m7();
-virtual void m8();
-virtual void m9();
+ virtual void m0();
+ virtual void m1();
+ virtual void m2();
+ virtual void m3();
+ virtual void m4();
+ virtual void m5();
+ virtual void m6();
+ virtual void m7();
+ virtual void m8();
+ virtual void m9();
   virtual void m10();
   virtual bool GetPropertyList(u32 instanceID, u32 groupID, PropList** out);  // +0x2c
 };
 struct ConfigMgr {
-virtual void c0();
-virtual void c1();
-virtual void c2();
-virtual void c3();
-virtual void c4();
-virtual void c5();
-virtual void c6();
-virtual void c7();
-virtual void c8();
-virtual void c9();
-virtual void c10();
-virtual void c11();
+ virtual void c0();
+ virtual void c1();
+ virtual void c2();
+ virtual void c3();
+ virtual void c4();
+ virtual void c5();
+ virtual void c6();
+ virtual void c7();
+ virtual void c8();
+ virtual void c9();
+ virtual void c10();
+ virtual void c11();
   virtual int GetOption(u32 id);                // +0x30
 };
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
@@ -231,6 +233,22 @@ struct CalloutMessageBox {
 };
 // ---- items of slice s00815dd0 end
 
+// ---- items of slice s00816b90 begin (stand-ins used by sub816b90)
+struct il2c_vc0_s00816b90 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int  s7();
+};
+struct C_005ff1c0_s00816b90 { int FUN_005ff1c0(); };
+struct C_008105b0_s00816b90 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00816990_s00816b90 { int FUN_00816990(); };
+// ---- items of slice s00816b90 end
+
 // @ 0x00816990
 bool CalloutMessageBox::sub816990()
 {
@@ -266,6 +284,106 @@ void CalloutMessageBox::sub816b20(int id, int owner)
         }
     }
     ((SP::cString*)&str)->~cString();
+}
+
+// @ 0x00816b90
+bool CalloutMessageBox::sub816b90(int a4, void* a8)
+{
+    char* self = (char*)this;
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1014;
+    bool t1019;
+    int t1021;
+    int t1007;
+    int t1024;
+    int t1027;
+    bool t1031;
+    unsigned char t17;
+    int t1004;
+    int t1033;
+    int t1036;
+    bool t1041;
+    int t1043;
+    bool t1047;
+    t1002 = (int)((int)(a8));
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    t1006 = (int)((int)(self));
+    switch ((unsigned int)(t1003)) {
+      case 678582774:
+        t1008 = (int)(*(int*)((char*)(t1002)));
+        t1011 = (int)((il2c_vc0_s00816b90*)(t1008))->s7();
+        if ((unsigned int)(t1011) < (unsigned int)84966167 || !((unsigned int)(t1011) <= (unsigned int)84966170 || t1011 == (int)(-15))) {
+            t1014 = (int)(t1006);
+            *(int*)((char*)(t1006) + 48) = (int)((int)g_01510d08);
+            ((C_00816990_s00816b90*)(t1014))->FUN_00816990();
+            t1019 = true;
+            return (bool)(t1019);
+          case 12:
+            if ((int)*(int*)((char*)(t1006) + 52) != (int)0) {
+                t1021 = (int)(t1006 + (int)56);
+                t1007 = (int)((C_005ff1c0_s00816b90*)(t1021))->FUN_005ff1c0();
+                if ((unsigned char)(t1007) != (unsigned char)0) {
+                    t1024 = (int)(t1006 + (int)12);
+                    t1007 = (int)((C_008105b0_s00816b90*)(t1024))->FUN_008105b0((unsigned int)((int)103911032), (unsigned int)((int)1));
+                    if ((int)(a4) == t1007) {
+                        t1027 = (int)(t1006);
+                        *(int*)((char*)(t1006) + 48) = (int)((int)g_01511161);
+                        t1007 = (int)((C_00816990_s00816b90*)(t1027))->FUN_00816990();
+                    }
+                }
+            }
+          default:
+            t1031 = false;
+            return (bool)(t1031);
+          case 1:
+            t17 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1002) + 20) & (unsigned char)71);
+            if (t17 != (unsigned char)0) {
+                t1047 = true;
+                return (bool)(t1047);
+            }
+            if ((int)*(int*)((char*)(t1002) + 16) == (int)13) {
+                do {
+                    if ((unsigned char)*(unsigned char*)((char*)(t1006) + 44) != (unsigned char)0) {
+                        *(int*)((char*)(t1006) + 48) = (int)((int)(-15));
+                    } else {
+                        t1004 = (int)(*(int*)((char*)(t1006) + 36));
+                        if (t1004 == (int)(-1)) {
+                            break;
+                        }
+                        t1033 = (int)(t1004 + (int)84966167);
+                        *(int*)((char*)(t1006) + 48) = (int)(t1033);
+                    }
+                    t1004 = (int)((C_00816990_s00816b90*)((int)(self)))->FUN_00816990();
+                } while (0);
+            }
+            if ((int)*(int*)((char*)(t1002) + 16) != (int)27) {
+                t1047 = true;
+                return (bool)(t1047);
+            }
+            if ((unsigned char)*(unsigned char*)((char*)(t1006) + 44) != (unsigned char)0) {
+                t1036 = (int)(t1006);
+                *(int*)((char*)(t1006) + 48) = (int)((int)(-15));
+                ((C_00816990_s00816b90*)(t1036))->FUN_00816990();
+                t1041 = true;
+                return (bool)(t1041);
+            }
+            t1004 = (int)(*(int*)((char*)(t1006) + 40));
+            if (t1004 == (int)(-1)) {
+                t1047 = true;
+                return (bool)(t1047);
+            }
+            t1011 = (int)(t1004 + (int)84966167);
+        }
+        t1043 = (int)(t1006);
+        *(int*)((char*)(t1006) + 48) = (int)(t1011);
+        t1004 = (int)((C_00816990_s00816b90*)(t1043))->FUN_00816990();
+        t1047 = true;
+        return (bool)(t1047);
+    }
 }
 
 // @ 0x00816ca0

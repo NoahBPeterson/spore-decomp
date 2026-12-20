@@ -35,3 +35,6 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?Assign@SimVector58@@QAEPAU1@PAU1@@Z  00a87b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ??0Sim_00a853b0@@QAE@PAX@Z  00a853b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Tick@Sim@@QAEXMPAX0@Z  00a858c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?SetParams@cDistributeSimulator@@QAE_NHPAMH@Z  00a86050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Apply@SimOps@@QAEXPAX0@Z  00a870b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a87fb0  00a87fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1,9 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPAppVolumeDescription.cpp  _FUN_007ee630  007ee630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Assign@SixFloats@@QAEPAU1@PBU1@@Z  007ee6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Execute@cVolumeEffectCommand@@UAEXPAX@Z  007ef080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ??_GcVolumeEffectCommand@@UAEPAXI@Z  007ef220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ??0cVolumeDescription@SP@@QAE@ABU01@@Z  007ee9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Register@VolumeRegistrar@@QAEXD@Z  007eec80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Alpha@VolumeCmd@@QAEXPAVcArguments_s007e_e060@ArgScript@EA@@@Z  007ee700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?Color@VolumeCmd@@QAEXPAVcArguments_s007e_e060@ArgScript@EA@@@Z  007ee730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  ?SliceSpacing@VolumeCmd@@QAEXPAVcArguments_s007e_e060@ArgScript@EA@@@Z  007ee780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  @FUN_007ee7b0@12  007ee7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?CopyFields@cVolumeDescription@SP@@QAEPAU12@ABU12@@Z  007ee7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?RegisterVolumeCommands@@YAXPAX0@Z  007ef120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

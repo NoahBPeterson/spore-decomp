@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+004582b0  1490  cSPEditorBudget::Update: complete; /Od frame is 0x84 bytes smaller (three inline-callee holes between the window temps not reproduced), so slots shift
+00458a40  230  ColorRGBToU32: /Od stack-temp scheduling of the saturate block differs (original spills each channel then packs byte locals); value sequence reproduced with an asm saturate helper. flag

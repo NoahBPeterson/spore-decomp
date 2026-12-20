@@ -292,6 +292,43 @@ void cSPEditorHandle::Destroy()
     this->vptr = &g_vtblA;
 }
 
+// ---- support for the byte-exact 0x0047d870 lift: /Od keeps these three pointer
+// temporaries in a packed stack frame (the dead ints are the frame's padding).
+#pragma pack(push, 1)
+struct Fr0_s0047d870 {
+    int v_l32;
+    int v_l28;
+    int dead0[2];
+    int v_l16;
+    int dead1[2];
+};
+#pragma pack(pop)
+struct D_s0047d870 { void FUN_0047d870(); };
+
+// @ 0x0047d870
+void D_s0047d870::FUN_0047d870()
+{
+    Fr0_s0047d870 fb;
+    *(int*)(char*)(int)this = (int)&g_vtblD;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtblE;
+    ((cSPEditorHandle*)(int)this)->Shutdown();
+    fb.v_l16 = (int)this + 24;
+    if ((int)*(int*)(char*)fb.v_l16 != 0) {
+        ((Counted*)(int)*(int*)(char*)fb.v_l16)->Release();
+    }
+    fb.v_l28 = (int)this + 20;
+    if ((int)*(int*)(char*)fb.v_l28 != 0) {
+        ((Counted*)(int)*(int*)(char*)fb.v_l28)->Release();
+    }
+    fb.v_l32 = (int)this + 12;
+    if ((int)*(int*)(char*)fb.v_l32 != 0) {
+        ((cPropertyList*)(int)*(int*)(char*)fb.v_l32)->Release();
+    }
+    *(int*)((char*)(int)this + 4) = (int)&g_vtblC;
+    *(int*)(char*)(int)this = (int)&g_vtblA;
+    return;
+}
+
 // @ 0x0047d950
 void cSPEditorHandle::LoadProps()
 {

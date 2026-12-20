@@ -4640,8 +4640,20 @@ void BlendQ::All(const BlendQ* a, float t, const BlendQ* b)
 }
 
 // Animation curve helpers (slice s009dc760).  The find/eval members are defined in
-// other translation units; their names have no address claim, so targets.py leaves
+// this translation unit; their names have no address claim, so targets.py leaves
 // the calls alone.
+extern float g_f3;               // 0x013eb95c  3.0f
+extern float g_f2p32;            // 0x013f4fd0  4294967296.0f  (negative int -> float fixup)
+extern float g_fEps;             // 0x01447c88  1e-6f
+extern float g_fAlmost1;         // 0x01447ccc  ~1.0f
+extern void* g_vtbl_c0;          // 0x01447cc0  (3-component curve key, stride 0x44)
+extern void* g_vtbl_c4;          // 0x01447cc4  (curve key, stride 0x58)
+extern void* g_vtbl_c8;          // 0x01447cc8  (curve key, stride 0x1c)
+struct Curve3c44 {
+    void __thiscall Find(float t, int* out);                     // 0x009dc860
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dc930
+    void* __thiscall Sample(void* out, float t);                 // 0x009dcc50
+};
 struct Curve1c58 {
     void __thiscall Find(float t, int* out);                     // 0x009dcc90
     void __thiscall Eval(void* out, float t, int* range);        // 0x009dcd60
@@ -4679,12 +4691,358 @@ void __thiscall Curve760::CopyInto(char* dst) {
     }
 }
 
+// Shared upper-bound search (slice s009dc760).  The key of entry k lives at +4
+// and is an integer time converted to float; writes {lo,hi} through the out pointer.
+static __inline float KeyF(const char* p) {
+    return (float)*(const int*)p;
+}
+
+namespace {
+
+template <int S>
+struct CurveKeys {
+    static void __forceinline Find(void* self, float t, int* out);
+};
+
+template <int S>
+void __forceinline CurveKeys<S>::Find(void* self, float t, int* out) {
+    int* o = (int*)self;
+    const char* base = (const char*)o[0];
+    int n = (int)((o[1] - (int)base) / S);
+    int i = 0;
+    if (n >= 4) {
+        const char* p = base + S + 4;
+        do {
+            if (KeyF(p - S) > t) break;
+            if (KeyF(p) > t) { i += 1; break; }
+            if (KeyF(p + S) > t) { i += 2; break; }
+            if (KeyF(p + 2 * S) > t) { i += 3; break; }
+            i += 4;
+            p += 4 * S;
+        } while (i < n - 3);
+    }
+    if (i < n) {
+        const char* p = base + 4 + i * S;
+        do {
+            if (KeyF(p) > t) break;
+            ++i;
+            p += S;
+        } while (i < n);
+    }
+    if (i == n) {
+        int k = n - 1;
+        out[1] = k;
+        out[0] = k;
+        return;
+    }
+    out[1] = i;
+    out[0] = i == 0 ? 0 : i - 1;
+}
+
+} // namespace
+
+// @ 0x009dc860
+void __thiscall Curve3c44::Find(float t, int* out) {
+    CurveKeys<0x44>::Find(this, t, out);
+}
+
+// @ 0x009dc930
+void __thiscall Curve3c44::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x44);
+
+    *(int*)(rec + 4)   = (int)t;
+    *(float*)(rec + 8)  = 0.0f;
+    *(float*)(rec + 0xc) = 0.0f;
+    *(float*)(rec + 0x10) = 0.0f;
+    rec[0x1c] = 0; rec[0x1d] = 0; *(u16*)(rec + 0x1e) = 0;
+    *(float*)(rec + 0x14) = 0.0f;
+    *(float*)(rec + 0x18) = 0.0f;
+    *(float*)(rec + 0x24) = 0.0f;
+    *(float*)(rec + 0x28) = 0.0f;
+    rec[0x2c] = 0; rec[0x2d] = 0; *(u16*)(rec + 0x2e) = 0;
+    *(float*)(rec + 0x34) = 0.0f;
+    *(float*)(rec + 0x38) = 0.0f;
+    rec[0x3c] = 0; rec[0x3d] = 0; *(u16*)(rec + 0x3e) = 0;
+    *(void**)(rec + 0) = &g_vtbl_c0;
+
+    const char* base = (const char*)o[0];
+    int i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x44;
+    const char* kHi = base + j * 0x44;
+    if (i == j) {
+        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
+        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
+        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x44;
+    const char* kNext = base + j * 0x44;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
+    float wh1 = (u - u2 * g_2) + u3;
+    float wh2 = (u3 - u2);
+    float wh3 = (u2 * g_f3 - u3 * g_2);
+
+    for (int c = 0; c < 3; ++c) {
+        const float* v  = (const float*)(kLo + 8 + c * 4);
+        const float* vn = (const float*)(kHi + 8 + c * 4);
+
+        int tPrev = *(const int*)(kPrev + 4);
+        int gapA = (tLo < tPrev) ? 100 : tLo;
+        float dtA = (float)(gapA - tPrev);
+        if (gapA - tPrev < 0) dtA += g_f2p32;
+        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+        float mA;
+        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
+        if (modeA == 0) {
+            mA = (*v - *(const float*)(kNext + 8 + c * 4)) / ((float)dA + dtA) * (float)dA;
+        } else if (modeA == 1) {
+            mA = *v - *(const float*)(kPrev + 8 + c * 4);
+        } else if (modeA == 3) {
+            mA = *(const float*)(kLo + 0x18);
+        } else {
+            mA = 0.0f;
+        }
+
+        int gapB = (tHi < tLo) ? 100 : tHi;
+        float dtB = (float)(gapB - tLo);
+        if (gapB - tLo < 0) dtB += g_f2p32;
+        int dT = *(const int*)(kNext + 4);
+        int dB = (tHi <= dT) ? dT - tHi : dT;
+        float mB;
+        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+        if (modeB == 0) {
+            mB = ((*(const float*)(kNext + 8 + c * 4) - *(const float*)(kPrev + 8 + c * 4))
+                  / ((float)dB + dtB)) * dtB;
+        } else if (modeB == 1) {
+            mB = *v - *(const float*)(kPrev + 8 + c * 4);
+        } else if (modeB == 3) {
+            mB = dtB * *(const float*)(kHi + 0xc);
+        } else {
+            mB = 0.0f;
+        }
+
+        *(float*)(rec + 8 + c * 4) = *(const float*)(kPrev + 8 + c * 4) * wh0
+                                   + mB * wh2 + mA * wh1 + *v * wh3;
+    }
+}
+
+// @ 0x009dcc50
+void* __thiscall Curve3c44::Sample(void* out, float t) {
+    int key[2];
+    ((Curve3c44*)this)->Find(t, key);
+    ((Curve3c44*)this)->Eval(out, t, key);
+    return out;
+}
+
+// @ 0x009dcc90
+void __thiscall Curve1c58::Find(float t, int* out) {
+    CurveKeys<0x58>::Find(this, t, out);
+}
+
+// @ 0x009dcd60
+void __thiscall Curve1c58::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x58);
+    int   i;
+
+    *(int*)(rec + 4)   = (int)t;
+    *(float*)(rec + 8)  = g_fEps;
+    *(float*)(rec + 0xc) = g_fEps;
+    *(float*)(rec + 0x10) = g_fEps;
+    *(void**)(rec + 0)  = &g_vtbl_c4;
+    *(float*)(rec + 0x14) = g_fAlmost1;
+    *(float*)(rec + 0x18) = 0.0f;
+    *(float*)(rec + 0x1c) = 0.0f;
+    *(float*)(rec + 0x28) = 0.0f;
+    rec[0x20] = 0; rec[0x21] = 0; *(u16*)(rec + 0x22) = 0;
+    *(float*)(rec + 0x2c) = 0.0f;
+    rec[0x30] = 0; rec[0x31] = 0; *(u16*)(rec + 0x32) = 0;
+    *(float*)(rec + 0x38) = 0.0f;
+    *(float*)(rec + 0x3c) = 0.0f;
+    rec[0x40] = 0; rec[0x41] = 0; *(u16*)(rec + 0x42) = 0;
+    *(float*)(rec + 0x48) = 0.0f;
+    *(float*)(rec + 0x4c) = 0.0f;
+    rec[0x50] = 0; rec[0x51] = 0; *(u16*)(rec + 0x52) = 0;
+
+    const char* base = (const char*)o[0];
+    i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x58;
+    const char* kHi = base + j * 0x58;
+    if (i == j) {
+        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
+        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
+        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
+        *(float*)(rec + 0x14) = *(const float*)(kLo + 0x14);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x58;
+    const char* kNext = base + j * 0x58;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;   // 1 - 3u^2 + 2u^3
+    float wh1 = (u - u2 * g_2) + u3;             // u - 2u^2 + u^3
+    float wh2 = (u3 - u2);                        // u^3 - u^2
+    float wh3 = (u2 * g_f3 - u3 * g_2);          // 3u^2 - 2u^3
+
+    for (int c = 0; c < 4; ++c) {
+        const float* v = (const float*)(kLo + 8 + c * 4);
+        const float* vn = (const float*)(kHi + 8 + c * 4);
+        const float* vp = (const float*)(kPrev + 8 + c * 4);
+        const float* vx = (const float*)(kNext + 8 + c * 4);
+
+        int tPrev = *(const int*)(kPrev + 4);
+        int gapA  = (tLo < tPrev) ? 100 : tLo;
+        float dtA = (float)(gapA - tPrev);
+        if (gapA - tPrev < 0) dtA += g_f2p32;
+        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+        float mA;
+        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
+        if (modeA == 0) {
+            mA = (*v - *vx) / ((float)dA + dtA) * (float)dA;
+        } else if (modeA == 1) {
+            mA = *v - *vp;
+        } else if (modeA == 3) {
+            mA = *(const float*)(kLo + 0x18);
+        } else {
+            mA = 0.0f;
+        }
+
+        int tHi2 = tHi;
+        int gapB = (tHi2 < tLo) ? 100 : tHi2;
+        float dtB = (float)(gapB - tLo);
+        if (gapB - tLo < 0) dtB += g_f2p32;
+        int dB = (tHi2 <= *(const int*)(kNext + 4)) ? *(const int*)(kNext + 4) - tHi2 : *(const int*)(kNext + 4);
+        float mB;
+        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+        if (modeB == 0) {
+            mB = ((*vn - *vp) / ((float)dB + dtB)) * dtB;
+        } else if (modeB == 1) {
+            mB = *v - *vp;
+        } else if (modeB == 3) {
+            mB = dtB * *(const float*)(kHi + 0xc);
+        } else {
+            mB = 0.0f;
+        }
+
+        *(float*)(rec + 8 + c * 4) = *v * wh0 + mB * wh2 + mA * wh1 + *vn * wh3;
+    }
+}
+
 // @ 0x009dd0c0
 void* __thiscall Curve1c58::Sample(void* out, float t) {
     int key[2];
     ((Curve1c58*)this)->Find(t, key);
     ((Curve1c58*)this)->Eval(out, t, key);
     return out;
+}
+
+// @ 0x009dd100
+void __thiscall Curve1c1c::Find(float t, int* out) {
+    CurveKeys<0x1c>::Find(this, t, out);
+}
+
+// @ 0x009dd1d0
+void __thiscall Curve1c1c::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x1c);
+
+    *(int*)(rec + 4)   = (int)t;
+    *(void**)(rec + 0)  = &g_vtbl_c8;
+    *(float*)(rec + 8)  = g_half;
+    rec[0x14] = 0; rec[0x15] = 0;
+    *(float*)(rec + 0xc) = 0.0f;
+    *(float*)(rec + 0x10) = 0.0f;
+    *(u16*)(rec + 0x16) = 0;
+
+    const char* base = (const char*)o[0];
+    int i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x1c;
+    const char* kHi = base + j * 0x1c;
+    if (i == j) {
+        *(float*)(rec + 8) = *(const float*)(kLo + 8);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x1c;
+    const char* kNext = base + j * 0x1c;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
+    float wh1 = (u - u2 * g_2) + u3;
+    float wh2 = (u3 - u2);
+    float wh3 = (u2 * g_f3 - u3 * g_2);
+
+    const float* v  = (const float*)(kLo + 8);
+
+    int tPrev = *(const int*)(kPrev + 4);
+    int gapA = (tLo < tPrev) ? 100 : tLo;
+    float dtA = (float)(gapA - tPrev);
+    if (gapA - tPrev < 0) dtA += g_f2p32;
+    int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+    float mA;
+    u8 modeA = (u8)(*(const u8*)(kLo + 0x15) & 3);
+    if (modeA == 0) {
+        mA = (*v - *(const float*)(kNext + 8)) / ((float)dA + dtA) * (float)dA;
+    } else if (modeA == 1) {
+        mA = *v - *(const float*)(kPrev + 8);
+    } else if (modeA == 3) {
+        mA = *(const float*)(kLo + 0x10);
+    } else {
+        mA = 0.0f;
+    }
+
+    int gapB = (tHi < tLo) ? 100 : tHi;
+    float dtB = (float)(gapB - tLo);
+    if (gapB - tLo < 0) dtB += g_f2p32;
+    int dT = *(const int*)(kNext + 4);
+    int dB = (tHi <= dT) ? dT - tHi : dT;
+    float mB;
+    u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+    if (modeB == 0) {
+        mB = ((*(const float*)(kNext + 8) - *(const float*)(kPrev + 8))
+              / ((float)dB + dtB)) * dtB;
+    } else if (modeB == 1) {
+        mB = *v - *(const float*)(kPrev + 8);
+    } else if (modeB == 3) {
+        mB = dtB * *(const float*)(kHi + 0xc);
+    } else {
+        mB = 0.0f;
+    }
+
+    *(float*)(rec + 8) = *(const float*)(kPrev + 8) * wh0
+                       + mB * wh2 + mA * wh1 + *v * wh3;
 }
 
 // @ 0x009dd440

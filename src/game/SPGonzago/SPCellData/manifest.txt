@@ -44,3 +44,26 @@
 ../src/game/SPGonzago/SPCellData.cpp  ?E315_InitEffectMapTable@@YAXXZ  0137b890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?CellFactory_GetSupportedTypes@@YGHPAII@Z  00e4cfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_01374720@@YAXXZ  01374720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4cec0@@YGPBDH@Z  00e4cec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?ImportAdvectMap@SP@@YA_NPBDH@Z  00e4d920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_EAT_DATA@SP@@YAXXZ  01375ae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_LOCALIZED_STRING@SP@@YAXXZ  01375cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_CELL@SP@@YAXXZ  01375e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_0137bb60@@YAXXZ  0137bb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_CELL_GLOBALS@SP@@YAXXZ  0137bcc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_016ad640@@  0137d7e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_ATTACHMENT_STRUCTURE@SP@@YAXXZ  0137d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_016ad4dc@@  0137d990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_ATTACHMENT_EFFECT@SP@@YAXXZ  0137d9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_016ad534@@  0137dc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_ATTACHMENT_MODEL@SP@@YAXXZ  0137dc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_16b0aac@@YAXXZ  0137de20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_ATTACHMENT_CREATURE@SP@@YAXXZ  0137de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_16ad508@@YAXXZ  0137df70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EFIELDS_DT_ATTACHMENT_RANDOM_CREATURE@SP@@YAXXZ  0137dfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_desc_016b0d54@@  0137e0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Eg_fields_16b1530@@YAXXZ  0137e100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EcSPAttachment_desc@@  0137e1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__EcSPAttachment_fields@@YAXXZ  0137e1f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_desc@@YAXXZ  0137e310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_fields@@YAXXZ  0137e350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

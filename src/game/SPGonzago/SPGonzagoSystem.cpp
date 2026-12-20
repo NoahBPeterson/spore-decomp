@@ -12,6 +12,9 @@ void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x
 void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+extern unsigned int g_016870c4;
+extern unsigned int g_016870c8;
 
 // ---- items of slice s00422950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec12 {
@@ -203,6 +206,11 @@ Variant_s0042_7fd0* __thiscall Variant_s0042_7fd0::SetFloat(const float* v)
     }
     return this;
 }
+
+// @ 0x0131ea50
+void FUN_0131ea50() { g_016870c4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0131ea70
+void FUN_0131ea70() { g_016870c8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0131ea90
 void E649()
