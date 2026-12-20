@@ -7,3 +7,27 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9ca0@@YIXHHPAM@Z  00fb9ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9e70@@YINHM@Z  00fb9e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9f40@@YIXH@Z  00fb9f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?CopyElems28Guard@s00fb0100@@YA?AU?$GenIter_00fb05e0@UVertex28@s00fb0100@@@1@U?$GenIter_00fb05e0@$$CBUVertex28@s00fb0100@@@1@0U21@@Z  00fb05e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?FillElems28@s00fb0100@@YAXPAUVertex28@1@IPBU21@@Z  00fb0650  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?TraverseSubdivided@cTerrainSphereQuad_s00fb0100@s00fb0100@@QAEXHPAM@Z  00fb0d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?QuadPos@cTerrainSphereQuad_s00fb1c10@SP@s00fb1c10@@QAEXPAMHH@Z  00fb2290  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ??4Rec30@SP@s00fb1c10@@QAEAAU012@ABU012@@Z  00fb29f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?Fill200@s00fb2ac0@@YAXPAUE200@1@IPBU21@@Z  00fb2ca0  /O2 /MD /Gy /EHsc /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  ?CopyB200@s00fb2ac0@@YAPAUE200@1@PAU21@000@Z  00fb2e70  /O2 /MD /Gy /EHsc /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  ?erase@Vec200@s00fb2ac0@@QAEPAUE200@2@PAU32@0@Z  00fb3240  /O2 /MD /Gy /EHsc /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  ?insert@Vec28@s00fb2ac0@@QAEXPAUE28@2@IPBU32@@Z  00fb3430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?remove@Mgr@s00fb2ac0@@QAEXH@Z  00fb3660  /O2 /MD /Gy /EHsc /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  ?reserve@Vec48@s00fb2ac0@@QAEXI@Z  00fb37d0  /O2 /MD /Gy /EHsc /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  @FUN_00fb3e20@4  00fb3e20  /O2 /MD /Gy /TP /arch:SSE /GS-
+../src/game/SPTerrain/_at_00fb0000.cpp  @FUN_00fb4340@4  00fb4340  /O2 /MD /Gy /TP /arch:SSE /GS-
+../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb4c10@SphQuad@s00fb43b0@@QAEXI@Z  00fb4c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb5090@s00fb43b0@@YIXPAH@Z  00fb5090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPTerrain/_at_00fb0000.cpp  ?RebuildVertices@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEXXZ  00fb6630  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ?DispatchA@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEHHPAUDispatchStats@2@H@Z  00fb66d0  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ?DispatchC@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEHHPAUDispatchStats@2@H@Z  00fb6cd0  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ?DispatchD@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEHHPAUDispatchStats@2@H@Z  00fb6e00  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ??4PolyVector@s00fb6630@@QAEAAU01@ABU01@@Z  00fb71c0  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ?AddPolysInRect@s00fb6630@@YAXABUPolyVector@1@MMMMAAU21@@Z  00fb73d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/_at_00fb0000.cpp  ?SetPolysInRect@s00fb6630@@YAXABUPolyVector@1@MMMMAAU21@@Z  00fb7530  /O2 /MD /Gy /TP /arch:SSE
+../src/game/SPTerrain/_at_00fb0000.cpp  ?AddRibbonGeometryToChildren@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEXABUPolyVector@2@@Z  00fb7640  /O2 /MD /Gy /TP
+../src/game/SPTerrain/_at_00fb0000.cpp  ?QuadFree@s00fb7720@@YIXPAH@Z  00fb7720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
