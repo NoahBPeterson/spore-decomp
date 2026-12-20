@@ -2155,6 +2155,7 @@ struct pair_s0056_34e0 {
     template<typename U, typename W>
     pair_s0056_34e0(const pair_s0056_34e0<U, W>& p) : first(p.first), second(p.second) {}
 };
+template<typename T1, typename T2> inline pair_s0056_34e0<T1, T2> make_pair_s0056_34e0(T1 a, T2 b) { return pair_s0056_34e0<T1, T2>(a, b); }
 }
 namespace eastl {
 template<typename T, typename A = allocator_s0056_34e0>
@@ -2202,6 +2203,16 @@ vector_s0056_34e0<T, A>::~vector_s0056_34e0() {
         p->~T();
     if (mpBegin)
         mAllocator.deallocate(mpBegin, (mpCapacity - mpBegin) * sizeof(T));
+}
+}
+namespace eastl {
+template<typename T, typename A>
+typename vector_s0056_34e0<T, A>::iterator vector_s0056_34e0<T, A>::erase(iterator position) {
+    if ((position + 1) < mpEnd)
+        copy_n3(position + 1, mpEnd, position);
+    --mpEnd;
+    mpEnd->~T();
+    return position;
 }
 }
 namespace eastl {
@@ -2402,6 +2413,15 @@ public:
     pair_s0056_34e0<iterator, bool> DoInsertValue(const value_type& value, true_type);
     pair_s0056_34e0<iterator, bool> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
 };
+}
+namespace eastl {
+template<typename K, typename V, typename A, typename ExtractKey, typename Equal, typename H1, typename H2, typename H>
+typename hashtable_s0056_34e0<K, V, A, ExtractKey, Equal, H1, H2, H>::iterator hashtable_s0056_34e0<K, V, A, ExtractKey, Equal, H1, H2, H>::begin() {
+    iterator i(mpBucketArray);
+    if (!i.mpNode)
+        i.increment_bucket();
+    return i;
+}
 }
 namespace eastl {
 template<typename K, typename T>
@@ -2781,12 +2801,45 @@ struct cQueryHost {
 };
 }
 // @ 0x00564350
+// @ 0x005643e0
+// @ 0x00564470
 template class eastl::vector_s0056_34e0<SP::FunctionalMatch::DeclareParam_s0056_34e0, eastl::sp_vector_allocator_s0056_34e0>;
 // @ 0x005640f0
 template class eastl::hash_map_s0056_34e0<uint32_t, uint32_t>;
+// @ 0x00564140
 template eastl::hash_map_s0056_34e0<uint32_t, uint32_t>::base_type::iterator eastl::hash_map_s0056_34e0<uint32_t, uint32_t>::base_type::begin();
+// @ 0x005644e0
 template class eastl::vector_s0056_34e0<WeightedID, eastl::sp_vector_allocator_s0056_34e0>;
+// @ 0x00564580
 template class eastl::vector_s0056_34e0<eastl::pair_s0056_34e0<uint32_t, float>, eastl::sp_vector_allocator_s0056_34e0>;
+// @ 0x005645f0
+template float& eastl::vector_map_s0056_34e0<uint32_t, float>::operator[](const uint32_t&);
+// @ 0x00563e10
+namespace SP {
+void cSPObjectTemplateDB_s0056_34e0::SaveGroupRecords() {
+    eastl::hash_map_s0056_34e0<uint32_t, uint32_t> recordMap;
+    ScratchSlots<2>();
+    eastl::map_s0056_34e0<uint32_t, AutoRefCount<Traits::cIClassifier_s0056_34e0> >::const_iterator iterC = mClassifierTable.begin();
+    eastl::map_s0056_34e0<uint32_t, AutoRefCount<Traits::cIClassifier_s0056_34e0> >::const_iterator iterAEnd = mClassifierTable.end();
+    for (; iterC != iterAEnd; ++iterC) {
+        Traits::cIClassifier_s0056_34e0* cls = (*iterC).second;
+        recordMap.insert(eastl::make_pair_s0056_34e0(cls->GetID(), cls->GetGroup()));
+    }
+    eastl::map_s0056_34e0<uint32_t, AutoRefCount<FunctionalMatch::cISummarizer_s0056_34e0> >::const_iterator iterS = mSummarizerTable.begin();
+    eastl::map_s0056_34e0<uint32_t, AutoRefCount<FunctionalMatch::cISummarizer_s0056_34e0> >::const_iterator itSummarizerEnd = mSummarizerTable.end();
+    for (; iterS != itSummarizerEnd; ++iterS) {
+        FunctionalMatch::cISummarizer_s0056_34e0* summarizer = (*iterS).second;
+        recordMap.insert(eastl::make_pair_s0056_34e0(summarizer->GetID(), summarizer->GetGroup()));
+    }
+    ScratchSlots<4>();
+    eastl::hash_map_s0056_34e0<uint32_t, uint32_t>::iterator itRec = recordMap.begin();
+    eastl::hash_map_s0056_34e0<uint32_t, uint32_t>::iterator itPEnd = recordMap.end();
+    for (; itRec != itPEnd; ++itRec)
+        WritePillRecord(itRec->first, itRec->second);
+    ((DatabasePackedFile_s0056_34e0*)GetSaveArea(0x11ac19c))->Commit();
+    ScratchSlots<3>();
+}
+}
 namespace SP {
 void GetBlockIDs(cEditorResource_s0056_34e0* pResource, eastl::basic_vector_s0056_34e0<uint32_t>& blockIDs);
 }
@@ -4461,7 +4514,6 @@ namespace SP {
 struct EcxStub9a {
     int FUN_00560c30(void* pKey);
     bool FUN_00560d20(void* other);
-    void* FUN_00561090_();
     void FUN_005611b0();
     bool FUN_005609a0(void* pKey, char flag);
     bool FUN_00560d60(void* job);
@@ -5210,13 +5262,34 @@ bool cParameterResourceFactory::CreateResource(IPFRecord* pRecord, ResourceObjec
 }
 }  // namespace SP
 
-// 0x00559050: not byte-exact; the byte-exact version is the lifted one in match/slices/s00559050/s00559050_lifted.cpp
-namespace Editor { namespace W1G2_58 {
-void* c559050::Dtor(uint32_t)
+extern "C" char g_013eb938[]; // vtbl_Editor::cEditorResource
+extern "C" char g_013ebcdc[]; // vtbl_Editor::cPropertyList
+struct C_005156b0_s00559050 { void FUN_005156b0(); };
+extern "C" void __cdecl FUN_00f47380(void*); // operator delete
+#pragma pack(push, 1)
+struct Fr0_00559050 {
+    int v_l24;
+    int dead0[3];
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_00559050 { int FUN_00559050(int a4); };
+// @ 0x00559050
+int D_00559050::FUN_00559050(int a4)
 {
-    return 0;
+    Fr0_00559050 fb;
+    fb.v_l24 = (int)this + 24;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 12) {
+    }
+    ((C_005156b0_s00559050*)fb.v_l24)->FUN_005156b0();
+    *(int*)(char*)(int)this = (int)g_013ebcdc;
+    *(int*)(char*)(int)this = (int)g_013eb938;
+    if ((a4 & 1) != 0) {
+        FUN_00f47380((void*)this);
+    }
+    return (int)this;
 }
-}}  // namespace Editor::W1G2_58
 
 // @ 0x005590c0
 namespace Editor { namespace W1G2_58 {
@@ -5272,9 +5345,134 @@ int SP::cSPObjectTemplateDB::AddRef()
     return EA::RefCountTemplate<int>::AddRef();
 }
 
-// 0x00559590: not byte-exact; the byte-exact version is the lifted one in match/slices/s00559590/s00559590.cpp
-SP::cSPObjectTemplateDB::~cSPObjectTemplateDB()
+struct il2c_vc0_s00559590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc1_s00559590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" char g_013ef094[];
+extern "C" char g_013f446c[];
+extern "C" char g_013f4470[];
+extern "C" char g_013f4480[];
+extern "C" char g_013f44b8[];
+extern "C" char g_015e3f00[];
+struct C_00426c70_s00559590 { void FUN_00426c70(); };
+struct C_004e8a30_s00559590 { void FUN_004e8a30(unsigned int); };
+struct C_00548400_s00559590 { void FUN_00548400(); };
+struct C_00553fb0_s00559590 { void FUN_00553fb0(); };
+struct C_00564470_s00559590 { void FUN_00564470(); };
+struct C_00564580_s00559590 { void FUN_00564580(); };
+struct C_005646b0_s00559590 { void FUN_005646b0(); };
+struct C_00566ad0_s00559590 { void FUN_00566ad0(unsigned int); };
+struct C_00566ce0_s00559590 { void FUN_00566ce0(unsigned int); };
+struct C_00566da0_s00559590 { void FUN_00566da0(unsigned int, unsigned int); };
+struct C_00567070_s00559590 { void FUN_00567070(); };
+struct C_00690120_s00559590 { void FUN_00690120(); };
+#pragma pack(push, 1)
+struct Fr0_00559590 {
+    int dead0[2];
+    int v_l84;
+    int v_l80;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00559590 { void FUN_00559590(); };
+// @ 0x00559590
+void D_00559590::FUN_00559590()
 {
+    Fr0_00559590 fb;
+    *(int*)(char*)(int)this = (int)g_013f44b8;
+    *(int*)((char*)(int)this + 4) = (int)g_013f4480;
+    *(int*)((char*)(int)this + 8) = (int)g_013f4470;
+    *(int*)((char*)(int)this + 12) = (int)g_013f446c;
+    *(int*)g_015e3f00 = 0;
+    fb.v_l8 = (int)this + 620;
+    if ((int)*(int*)(char*)fb.v_l8 != 0) {
+        ((il2c_vc0_s00559590*)(int)(int)*(int*)(char*)fb.v_l8)->s2();
+    }
+    fb.v_l12 = (int)this + 600;
+    ((C_00566da0_s00559590*)fb.v_l12)->FUN_00566da0((unsigned int)(int)*(int*)(char*)fb.v_l12, (unsigned int)(int)*(int*)((char*)fb.v_l12 + 4));
+    ((C_00567070_s00559590*)fb.v_l12)->FUN_00567070();
+    ((C_00564580_s00559590*)((int)this + 576))->FUN_00564580();
+    ((C_00553fb0_s00559590*)((int)this + 552))->FUN_00553fb0();
+    fb.v_l16 = (int)this + 548;
+    if ((int)*(int*)(char*)fb.v_l16 != 0) {
+        ((il2c_vc1_s00559590*)(int)*(int*)(char*)fb.v_l16)->s2();
+    }
+    fb.v_l20 = (int)this + 520;
+    ((C_00566ce0_s00559590*)fb.v_l20)->FUN_00566ce0((unsigned int)(int)*(int*)((char*)fb.v_l20 + 12));
+    fb.v_l24 = (int)this + 492;
+    ((C_00566ce0_s00559590*)fb.v_l24)->FUN_00566ce0((unsigned int)(int)*(int*)((char*)fb.v_l24 + 12));
+    ((C_00564580_s00559590*)((int)this + 468))->FUN_00564580();
+    fb.v_l28 = (int)this + 372;
+    ((C_00564580_s00559590*)(fb.v_l28 + 56))->FUN_00564580();
+    ((C_00564470_s00559590*)(fb.v_l28 + 28))->FUN_00564470();
+    ((C_00564470_s00559590*)fb.v_l28)->FUN_00564470();
+    ((C_00553fb0_s00559590*)((int)this + 348))->FUN_00553fb0();
+    ((C_00553fb0_s00559590*)((int)this + 324))->FUN_00553fb0();
+    ((C_00553fb0_s00559590*)((int)this + 300))->FUN_00553fb0();
+    fb.v_l32 = (int)this + 272;
+    ((C_00566ad0_s00559590*)fb.v_l32)->FUN_00566ad0((unsigned int)(int)*(int*)((char*)fb.v_l32 + 12));
+    fb.v_l36 = (int)this + 244;
+    ((C_00566ad0_s00559590*)fb.v_l36)->FUN_00566ad0((unsigned int)(int)*(int*)((char*)fb.v_l36 + 12));
+    ((C_00564580_s00559590*)((int)this + 220))->FUN_00564580();
+    ((C_00564580_s00559590*)((int)this + 196))->FUN_00564580();
+    fb.v_l44 = (int)this + 172;
+    fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l44;
+    for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l40 = fb.v_l40 + 8) {
+    }
+    ((C_00426c70_s00559590*)fb.v_l44)->FUN_00426c70();
+    fb.v_l52 = (int)this + 148;
+    fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l52;
+    for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l48 = fb.v_l48 + 4) {
+    }
+    ((C_00548400_s00559590*)fb.v_l52)->FUN_00548400();
+    fb.v_l60 = (int)this + 124;
+    fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l60;
+    for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l60 + 4); fb.v_l56 = fb.v_l56 + 4) {
+    }
+    ((C_00548400_s00559590*)fb.v_l60)->FUN_00548400();
+    fb.v_l68 = (int)this + 100;
+    fb.v_l64 = (int)(int)*(int*)(char*)fb.v_l68;
+    for (; (unsigned int)fb.v_l64 < (unsigned int)*(int*)((char*)fb.v_l68 + 4); fb.v_l64 = fb.v_l64 + 4) {
+    }
+    ((C_00548400_s00559590*)fb.v_l68)->FUN_00548400();
+    fb.v_l72 = (int)this + 72;
+    ((C_004e8a30_s00559590*)fb.v_l72)->FUN_004e8a30((unsigned int)(int)*(int*)((char*)fb.v_l72 + 12));
+    fb.v_l76 = (int)this + 68;
+    if ((int)*(int*)(char*)fb.v_l76 != 0) {
+        ((C_00690120_s00559590*)(int)*(int*)(char*)fb.v_l76)->FUN_00690120();
+    }
+    fb.v_l84 = (int)this + 40;
+    fb.v_l80 = (int)(int)*(int*)(char*)fb.v_l84;
+    for (; (unsigned int)fb.v_l80 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l80 = fb.v_l80 + 4) {
+    }
+    ((C_00548400_s00559590*)fb.v_l84)->FUN_00548400();
+    ((C_005646b0_s00559590*)((int)this + 20))->FUN_005646b0();
+    *(int*)((char*)(int)this + 12) = (int)g_013ef094;
+    *(int*)((char*)(int)this + 8) = (int)g_013eb938;
+    *(int*)((char*)(int)this + 4) = (int)g_013eb938;
+    *(int*)(char*)(int)this = (int)g_013eb938;
+    return;
 }
 
 // @ 0x005598b0
@@ -5936,6 +6134,59 @@ bool FUN_0055ce80(void* pStream, WeightedIDVec* pOut) {
     return ok;
 }
 }
+struct RKey_s55cff0 { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID;
+                      RKey_s55cff0() : mInstanceID(0), mTypeID(0), mGroupID(0) {} };
+struct Entry12_s55cff0 { uint32_t mValue; uint32_t mType; uint32_t mKey; };
+typedef bool (__thiscall *GetAt58Fn_s55cff0)(void* self, void* key);
+namespace SP { uint32_t EditorEntityToResourceType(uint32_t modelType, int a); }
+// @ 0x0055cff0
+namespace SP {
+bool cSPObjectTemplateDB_s0055_ce80::FUN_0055cff0(void* pKey)
+{
+    bool result = true;
+    RKey_s55cff0 local;
+    local = *(RKey_s55cff0*)pKey;
+    local.mTypeID = SP::EditorEntityToResourceType((*(RKey_s55cff0*)pKey).mGroupID >> 16 & 0xff, 1);
+    SmallVec<Entry12_s55cff0> list;
+    int index = FUN_00560c30(&local);
+    char* asset = (char*)(index * 0x50 + *(int*)((char*)this + 0x14));
+    if (FUN_0055cd90(pKey, &list, asset + 0x10)) {
+        RKey_s55cff0 key2 = local;
+        key2.mTypeID = 0x1a99b06b;
+        void* mgr = EA::ResourceMan::GetManager();
+        bool found = ((GetAt58Fn_s55cff0)(*(void***)mgr)[0x58 / 4])(mgr, &local);
+        if (!found) {
+            mgr = EA::ResourceMan::GetManager();
+            ((GetAt58Fn_s55cff0)(*(void***)mgr)[0x58 / 4])(mgr, &key2);
+        }
+        if (FUN_0055d230(index, &list)) {
+            FUN_00561850(index);
+            unsigned val = 0;
+            void* itEnd = *(void**)((char*)this + 0xe0);
+            void* itpair[2];
+            ((DBSub*)((char*)this + 0xdc))->Find(itpair, &local.mTypeID);
+            void* it = (itpair[0] != itpair[1]) ? itpair[0] : itEnd;
+            void* realEnd = *(void**)((char*)this + 0xe0);
+            if (it != realEnd)
+                val = *(unsigned*)((char*)it + 4);
+            ((DBSub*)((char*)this + 0x174))->AddVal(1, asset + 0x10, val);
+        } else {
+            result = false;
+        }
+    } else {
+        result = false;
+    }
+    if (!result) {
+        char tmp[12];
+        ((DBSub*)((char*)this + 0x28))->AddKey1(tmp, &index);
+    }
+    bool resultCopy = result;
+    for (Entry12_s55cff0* p = list.begin(); p < list.end(); ++p) {
+    }
+    ((DBSub*)&list)->Destroy();
+    return resultCopy;
+}
+}
 // @ 0x0055d230
 namespace SP {
 char cSPObjectTemplateDB_s0055_ce80::FUN_0055d230(int index, void* pList)
@@ -6536,6 +6787,354 @@ bool rb::Owner::Rebuild(bool bForce, bool bSkipQuery) {
         GetArea(0x11ac19c)->Flush();
     }
     return false;
+}
+
+extern "C" char g_013f4af0[];
+struct C_00568740_s0055eae0 { void FUN_00568740(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_0055eae0 {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l9;
+    int dead3[1];
+};
+#pragma pack(pop)
+
+struct D_0055eae0 { int FUN_0055eae0(int a4, int a8); };
+// @ 0x0055eae0
+int D_0055eae0::FUN_0055eae0(int a4, int a8)
+{
+    Fr0_0055eae0 fb;
+    *(int*)(char*)(int)this = (int)g_013eb394;
+    *(int*)(char*)(int)this = (int)g_013f4af0;
+    fb.v_l16 = (int)this + 4;
+    *(int*)(char*)fb.v_l16 = 0;
+    *(int*)((char*)fb.v_l16 + 4) = 0;
+    *(int*)((char*)fb.v_l16 + 8) = 0;
+    ((C_00568740_s0055eae0*)fb.v_l16)->FUN_00568740((unsigned int)a4, (unsigned int)(a4 + (a8 << 2)), (unsigned int)(int)fb.v_l9);
+    fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 8);
+    fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
+    FUN_0050f0d0((void*)fb.v_l24, (void*)fb.v_l20);
+    return (int)this;
+}
+
+namespace rr_55f7a0 {
+struct ResObj_55f7a0 { virtual int AddRef(); virtual int Release(); };
+template<typename T> struct IPtr_55f7a0 {
+    T* mpObject;
+    IPtr_55f7a0() : mpObject(0) {}
+    ~IPtr_55f7a0() { if (mpObject) mpObject->Release(); }
+    T** operator&() { if (mpObject) { T* const p = mpObject; mpObject = 0; p->Release(); } return &mpObject; }
+};
+struct Key12 { int a, b, c; };
+struct It {
+    void* mpNode;
+    It(void* node);                                     // 0x00566c50
+    Key12& operator*() const;                           // 0x00564f50
+};
+inline It Begin(void* self) { return It(*(void**)((char*)self + 0x50)); }
+inline bool PendingEmpty(void* self) { return *(unsigned*)((char*)self + 0x5c) == 0; }
+struct IMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual bool GetResource(const Key12& key, ResObj_55f7a0** ppRes, ResObj_55f7a0** ppAux,
+                             int a, int b, int c, int d, int e);   // +0x10
+};
+struct Job {
+    void AddWeakDependency(int type);                   // 0x006913c0
+    bool RestoreContinuation(void* p);                  // 0x00564f90
+};
+struct NodeT { int Type(); };                            // 0x00fc7e50
+void* FUN_00564ea0(void*);
+inline void AddDependency(Job* job, ResObj_55f7a0* p)
+{
+    void* node = FUN_00564ea0(p);
+    if (node)
+        job->AddWeakDependency(((NodeT*)node)->Type());
+}
+struct LookupDB_55f7a0 { void OnIndexComplete(); };      // 0x00563e10
+}
+// ---- support for 0x0055ec70 (index-rebuild driver) ----
+union LargeInteger_s55ec70 { struct { uint32_t LowPart; int32_t HighPart; } u; int64_t QuadPart; };
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter_s55ec70(LargeInteger_s55ec70* p);
+namespace idx_55ec70 {
+struct input_iterator_tag {};
+struct true_type {};
+template<typename Container> struct insert_iterator {
+    Container* container; typename Container::iterator it;
+    insert_iterator(Container& x, typename Container::iterator i) : container(&x), it(i) {}
+    insert_iterator& operator=(const typename Container::value_type& value);   // 0x00565a80
+    insert_iterator& operator*() { return *this; }
+    insert_iterator& operator++(int) { return *this; }
+};
+template<typename Container> inline insert_iterator<Container> inserter(Container& x, typename Container::iterator i) { return insert_iterator<Container>(x, i); }
+template<typename In, typename Out> inline Out copy(In first, In last, Out result, input_iterator_tag) { for (; first != last; ++first) *result++ = *first; return result; }
+struct NodeBase_s55ec70 { NodeBase_s55ec70* mpNodeRight; NodeBase_s55ec70* mpNodeLeft; NodeBase_s55ec70* mpNodeParent; uint32_t mColor; };
+template<typename V> struct rbtree_iterator_s55ec70 {
+    NodeBase_s55ec70* mpNode;
+    rbtree_iterator_s55ec70() : mpNode(0) {}
+    rbtree_iterator_s55ec70(const NodeBase_s55ec70* pNode);         // 0x00566c50
+    rbtree_iterator_s55ec70(const rbtree_iterator_s55ec70& x) : mpNode(x.mpNode) {}
+    V& operator*() const;                                          // 0x00564f50
+    rbtree_iterator_s55ec70& operator++();                         // 0x00422c50
+    bool operator!=(const rbtree_iterator_s55ec70& x) const { return mpNode != x.mpNode; }
+};
+struct PairIB { rbtree_iterator_s55ec70<ResourceKey> mIter; bool mbInserted; PairIB() {} };
+struct KeySet {
+    typedef rbtree_iterator_s55ec70<ResourceKey> iterator;
+    typedef NodeBase_s55ec70 node_type;
+    uint32_t mCompare; NodeBase_s55ec70 mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    iterator begin() { return iterator(mAnchor.mpNodeLeft); }
+    bool empty() const { return mnSize == 0; }
+    uint32_t size() const { return mnSize; }
+    void DoNuke(node_type* pNode);                                 // 0x004e8a30
+    void reset();                                                  // 0x004b5a20
+    void clear() { DoNuke((node_type*)mAnchor.mpNodeParent); reset(); }
+    void DoInsertValue(PairIB* out, const ResourceKey& value, true_type); // 0x004290c0
+    void insert(PairIB* out, const ResourceKey& value) { DoInsertValue(out, value, true_type()); }
+    uint32_t erase(const ResourceKey& key);                        // 0x005648c0
+    iterator erase(iterator position);                             // 0x00566510
+};
+struct ParamMap {
+    typedef NodeBase_s55ec70 node_type;
+    uint32_t mCompare; NodeBase_s55ec70 mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    void DoNuke(node_type* pNode);                                 // 0x00566ad0
+    void reset();                                                  // 0x004b5a20
+    void clear() { DoNuke((node_type*)mAnchor.mpNodeParent); reset(); }
+};
+struct IDMap {
+    typedef rbtree_iterator_s55ec70<const uint32_t> key_iterator;
+    uint32_t mCompare; NodeBase_s55ec70 mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    key_iterator key_begin() { return key_iterator(mAnchor.mpNodeLeft); }
+    key_iterator key_end() { return key_iterator(&mAnchor); }
+};
+struct GroupIDList { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator; uint32_t mCompare; ~GroupIDList(); };
+struct IResourceFilter_s55ec70 { virtual void v0(); virtual bool IsValid(const ResourceKey& key); };
+struct GroupFilter : public IResourceFilter_s55ec70 {
+    GroupIDList mGroupIDs;
+    GroupFilter(const uint32_t* pGroupIDs, uint32_t count);          // 0x0055eae0
+    virtual bool IsValid(const ResourceKey& key);
+};
+struct TypeFilter : public IResourceFilter_s55ec70 { uint32_t mTypeID; TypeFilter(uint32_t t) : mTypeID(t) {} virtual bool IsValid(const ResourceKey& key); };
+struct KeyList : public eastl::KeyVectorBase<ResourceKey> {
+    KeyList(const eastl::allocator_s0055_ce80& a = eastl::allocator_s0055_ce80()); // 0x00540470
+    ~KeyList();
+    ResourceKey* begin() { return this->mpBegin; }
+    ResourceKey* end() { return this->mpEnd; }
+};
+struct IKeyLister {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d();
+    virtual int GetResourceKeyList(eastl::KeyVectorBase<ResourceKey>& keys, IResourceFilter_s55ec70* pFilter, void* pDBs);
+};
+extern IKeyLister* gSaveDatabase;                                  // 0x015e3f00
+struct cJob_s55ec70 { uint32_t pad00[0x18/4]; int mnState; void Release(); void SetOwner(void* o); void Start(); };
+struct cJobManager_s55ec70 { virtual void v00(); virtual bool CreateJob(cJob_s55ec70** ppJob); };
+cJobManager_s55ec70* JobManager();                                 // 0x0068f4d0
+struct LimitStopwatch_s55ec70 {
+    EA::Stopwatch mBase; uint64_t mnEndTime;
+    LimitStopwatch_s55ec70(int units, bool start);                 // 0x0093a560
+    void SetTimeLimit(uint32_t limit, bool start);                 // 0x0093a480
+    bool IsTimeUp();
+};
+}
+namespace eastl { void sort_55ec70(ResourceKey* first, ResourceKey* last); } // 0x004f6b70
+namespace SP { uint32_t EditorEntityToResourceType_s55ec70(uint32_t modelType, int a); }
+namespace SP {
+struct cSPObjectTemplateDBIndex_s55ec70 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual bool IndexAsset(const ResourceKey& key);
+    uint32_t pad04[(0x14-0x04)/4];
+    struct AssetList_s55ec70 { void clear(); void reserve(uint32_t); } mAssetList;
+    uint32_t pad28[(0x40-0x28)/4];
+    bool mbIndexComplete;
+    IntrusivePtr<idx_55ec70::cJob_s55ec70> mpIndexJob;
+    idx_55ec70::KeySet mPendingKeys;
+    uint32_t pad64[(0xf4-0x64)/4];
+    idx_55ec70::ParamMap mIntParameters;
+    idx_55ec70::ParamMap mFloatParameters;
+    uint32_t pad12c[(0x1ec-0x12c)/4];
+    idx_55ec70::IDMap mClassifierTable;
+    idx_55ec70::IDMap mSummarizerTable;
+    uint32_t pad224;
+    eastl::vector_set_s0055_ce80<uint32_t> mIndexGroupIDs;
+    bool GroupsChanged();                                          // 0x0055dfe0
+    bool IsKeyIncluded(const ResourceKey& key);                    // 0x0055cff0
+    void OnIndexComplete();                                        // 0x00563e10
+    bool RebuildIndex(bool bForce, bool bAddMissing);
+};
+inline uint32_t ModelTypeFromGroupID_s55ec70(uint32_t g) { return (g >> 16) & 0xff; }
+}
+// @ 0x0055ec70
+bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMissing)
+{
+    bool result = true;
+    idx_55ec70::LimitStopwatch_s55ec70 stopwatch(5, false);
+    stopwatch.SetTimeLimit(5, true);
+
+    if (GroupsChanged() || bForce) {
+        idx_55ec70::copy(mClassifierTable.key_begin(), mClassifierTable.key_end(),
+                  idx_55ec70::inserter(mIndexGroupIDs, mIndexGroupIDs.begin()), idx_55ec70::input_iterator_tag());
+        idx_55ec70::copy(mSummarizerTable.key_begin(), mSummarizerTable.key_end(),
+                  idx_55ec70::inserter(mIndexGroupIDs, mIndexGroupIDs.begin()), idx_55ec70::input_iterator_tag());
+    }
+    mPendingKeys.clear();
+
+    if (!mIndexGroupIDs.empty() && !bAddMissing) {
+        idx_55ec70::KeyList keys;
+        idx_55ec70::GroupFilter filter(mIndexGroupIDs.begin(), mIndexGroupIDs.size());
+        ((idx_55ec70::IKeyLister*)EA::ResourceMan::GetManager())->GetResourceKeyList(keys, &filter, 0);
+        eastl::sort_55ec70(keys.begin(), keys.end());
+        ResourceKey lastKey;
+        lastKey.mInstanceID = 0;
+        lastKey.mTypeID = 0;
+        lastKey.mGroupID = 0;
+        for (ResourceKey* it = keys.begin(), *itEnd = keys.end(); it != itEnd; ++it) {
+            if (it->mGroupID == 0)
+                continue;
+            if (it->mGroupID == lastKey.mGroupID && it->mInstanceID == lastKey.mInstanceID)
+                continue;
+            lastKey = *it;
+            lastKey.mTypeID = SP::EditorEntityToResourceType_s55ec70(ModelTypeFromGroupID_s55ec70(it->mGroupID), 1);
+            idx_55ec70::PairIB pair;
+            mPendingKeys.insert(&pair, lastKey);
+        }
+    }
+
+    mAssetList.clear();
+    mIntParameters.clear();
+    mFloatParameters.clear();
+
+    eastl::key_vector<ResourceKey> savedKeys;
+    idx_55ec70::TypeFilter typeFilter(0x2d5c9af);
+    if (idx_55ec70::gSaveDatabase && idx_55ec70::gSaveDatabase->GetResourceKeyList(savedKeys, &typeFilter, 0)) {
+        uint32_t pendingCount = mPendingKeys.size();
+        uint32_t savedCount = savedKeys.size();
+        uint32_t reserveCount = (savedCount < pendingCount) ? pendingCount : savedCount;
+        reserveCount = (reserveCount >> 3) + reserveCount;
+        mAssetList.reserve(reserveCount);
+        for (ResourceKey* it = savedKeys.begin(), *itEnd = savedKeys.end(); it != itEnd; ++it) {
+            const ResourceKey& savedKey = *it;
+            ResourceKey key;
+            key.mInstanceID = 0;
+            key.mTypeID = 0;
+            key.mGroupID = 0;
+            key = savedKey;
+            key.mTypeID = SP::EditorEntityToResourceType_s55ec70(ModelTypeFromGroupID_s55ec70(savedKey.mGroupID), 1);
+            bool bIncluded = true;
+            if (mIndexGroupIDs.find_s0055_ce80(key.mTypeID) == mIndexGroupIDs.end()) {
+                mPendingKeys.erase(key);
+                bIncluded = IsKeyIncluded(savedKey);
+            } else if (bAddMissing) {
+                idx_55ec70::PairIB pair2;
+                mPendingKeys.insert(&pair2, key);
+            }
+            result = result && bIncluded;
+        }
+    }
+
+    while (!mPendingKeys.empty()) {
+        if (!bForce && stopwatch.IsTimeUp())
+            break;
+        const ResourceKey& key = *mPendingKeys.begin();
+        result = IndexAsset(key) && result;
+        mPendingKeys.erase(mPendingKeys.begin());
+    }
+
+    if (!mPendingKeys.empty()) {
+        idx_55ec70::cJobManager_s55ec70* pJobManager = idx_55ec70::JobManager();
+        if (!pJobManager->CreateJob(&mpIndexJob))
+            return false;
+        mpIndexJob.mpObject->mnState = 1;
+        mpIndexJob.mpObject->SetOwner(this);
+        mpIndexJob.mpObject->Start();
+        return false;
+    }
+
+    if (!mIndexGroupIDs.empty()) {
+        mIndexGroupIDs.clear();
+        OnIndexComplete();
+    }
+    mbIndexComplete = true;
+    return result;
+}
+
+// @ 0x0055f7a0
+bool SP::EcxStub70::FUN_0055f7a0(void* job) {
+    if (rr_55f7a0::PendingEmpty(this)) {
+        ((rr_55f7a0::LookupDB_55f7a0*)this)->OnIndexComplete();
+        *(unsigned char*)((char*)this + 0x40) = 1;
+    } else {
+        const rr_55f7a0::Key12& c = *rr_55f7a0::Begin(this);
+        rr_55f7a0::IPtr_55f7a0<rr_55f7a0::ResObj_55f7a0> b;
+        rr_55f7a0::IPtr_55f7a0<rr_55f7a0::ResObj_55f7a0> a;
+        ((rr_55f7a0::IMgr*)EA::ResourceMan::GetManager())->GetResource(c, &b, &a, 0, 0, 0, 0, 0);
+        rr_55f7a0::AddDependency((rr_55f7a0::Job*)job, b.mpObject);
+        return ((rr_55f7a0::Job*)job)->RestoreContinuation(this);
+    }
+    return 1;
+}
+
+namespace rg_55f8e0 {
+struct Key12 { int a, b, c; };
+struct NodeBase_55f8e0 { NodeBase_55f8e0* mpNodeRight; NodeBase_55f8e0* mpNodeLeft; NodeBase_55f8e0* mpNodeParent; char mColor; };
+struct Node_55f8e0 : NodeBase_55f8e0 { int mValue[3]; };
+struct Job_55f8e0 { bool RemoveContinuation(void* db); };  // 0x00564fb0
+inline bool PendingEmpty(void* self) { return *(unsigned*)((char*)self + 0x5c) == 0; }
+struct It {
+    void* mpNode;
+    It(void* node);                                     // 0x00566c50
+    Key12& operator*() const;                           // 0x00564f50
+    It& operator++();                                   // 0x00422c50
+};
+inline It Begin(void* self) { return It(*(void**)((char*)self + 0x50)); }
+void RBTreeErase(void* node, void* anchor);              // 0x00921880
+struct KeySet {
+    int   mCompare;
+    void* mpNodeRight;
+    void* mpNodeLeft;
+    void* mpNodeParent;
+    int   mColor;
+    unsigned mnSize;
+    static void Deallocate(void* p, unsigned) { eastl::EASTL_allocator_deallocate(p); }
+    void DoFreeNode(Node_55f8e0* pNode) { Deallocate(pNode, sizeof(Node_55f8e0)); }
+    It DoErase(It position)
+    {
+        const It iErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(iErase.mpNode, &mpNodeRight);
+        Node_55f8e0* pNode = static_cast<Node_55f8e0*>((NodeBase_55f8e0*)iErase.mpNode);
+        DoFreeNode(pNode);
+        return position;
+    }
+    It erase(It position) { return DoErase(position); }
+};
+struct LookupDB_55f8e0 { void OnIndexComplete(); };      // 0x00563e10
+}
+// @ 0x0055f8e0
+bool SP::EcxStub70::FUN_0055f8e0(void* job) {
+    if (!rg_55f8e0::PendingEmpty(this)) {
+        const rg_55f8e0::Key12& key = *rg_55f8e0::Begin(this);
+        ((void (__thiscall *)(void*, const rg_55f8e0::Key12&))(*(void***)this)[0x70 / 4])(this, key);
+        ((rg_55f8e0::KeySet*)((char*)this + 0x48))->erase(rg_55f8e0::Begin(this));
+        return ((rg_55f8e0::Job_55f8e0*)job)->RemoveContinuation(this);
+    } else {
+        ((rg_55f8e0::LookupDB_55f8e0*)this)->OnIndexComplete();
+        *(unsigned char*)((char*)this + 0x40) = 1;
+    }
+    return 1;
 }
 
 // @ 0x0055f9e0
@@ -7140,6 +7739,7 @@ bool EcxStub9a::FUN_00560d60(void* job)
 }
 }  // namespace SP
 
+struct D_00561090 { int FUN_00561090(); };  // 0x00561090, defined below
 // @ 0x00560f20
 namespace SP {
 void FUN_00560f20(void* pKey, void* pList, char flag)
@@ -7157,7 +7757,7 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
     void* res = 0;
     void* mem = OPERATOR_NEW_OTDB(0x34, "OTDB", 0, 0, 0, 0);
     if (mem != 0) {
-        res = ((EcxStub9a*)mem)->FUN_00561090_();
+        res = (void*)(((D_00561090*)mem)->FUN_00561090());
     }
     if (res != 0) {
         ((EditorRes54*)res)->v0();
@@ -7180,28 +7780,47 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
 }
 }  // namespace SP
 
-// 0x00561090: not byte-exact; the byte-exact version is the lifted one in match/slices/s00561090/s00561090.cpp
-namespace SP {
-void* EcxStub9a::FUN_00561090_()
+extern "C" char g_013f1ab0[];
+extern "C" char g_013f4af8[];
+extern "C" char g_013f4afc[];
+extern "C" char g_013f4b00[];
+extern "C" char g_0140b5a0[];
+#pragma pack(push, 1)
+struct Fr0_00561090 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int dead0[1];
+};
+#pragma pack(pop)
+
+// @ 0x00561090
+int D_00561090::FUN_00561090()
 {
-    void* this_ = this;
-    *(void**)this_ = (void*)0x13eb938;
-    *(void**)this_ = (void*)0x13f1ab0;
-    *(void**)((char*)this_ + 4) = (void*)0x140b5a0;
-    *(void**)((char*)this_ + 8) = (void*)0x13ef094;
-    *(void**)((char*)this_ + 0xc) = 0;
-    *(void**)this_ = (void*)0x13f4b00;
-    *(void**)((char*)this_ + 4) = (void*)0x13f4afc;
-    *(void**)((char*)this_ + 8) = (void*)0x13f4af8;
-    *(void**)((char*)this_ + 0x10) = 0;
-    *(void**)((char*)this_ + 0x14) = 0;
-    *(void**)((char*)this_ + 0x18) = 0;
-    *(void**)((char*)this_ + 0x1c) = 0;
-    *(void**)((char*)this_ + 0x20) = 0;
-    *(void**)((char*)this_ + 0x24) = 0;
-    return this_;
+    Fr0_00561090 fb;
+    *(int*)(char*)(int)this = (int)g_013eb938;
+    *(int*)(char*)(int)this = (int)g_013f1ab0;
+    fb.v_l12 = (int)this + 4;
+    *(int*)(char*)fb.v_l12 = (int)g_0140b5a0;
+    fb.v_l20 = (int)this + 8;
+    *(int*)(char*)fb.v_l20 = (int)g_013ef094;
+    fb.v_l16 = fb.v_l20 + 4;
+    _InterlockedExchange((long volatile*)(fb.v_l16), (long)(0));
+    *(int*)(char*)(int)this = (int)g_013f4b00;
+    *(int*)((char*)(int)this + 4) = (int)g_013f4afc;
+    *(int*)((char*)(int)this + 8) = (int)g_013f4af8;
+    fb.v_l24 = (int)this + 16;
+    *(int*)(char*)fb.v_l24 = 0;
+    *(int*)((char*)fb.v_l24 + 4) = 0;
+    *(int*)((char*)fb.v_l24 + 8) = 0;
+    fb.v_l28 = (int)this + 28;
+    *(int*)(char*)fb.v_l28 = 0;
+    *(int*)((char*)fb.v_l28 + 4) = 0;
+    *(int*)((char*)fb.v_l28 + 8) = 0;
+    return (int)this;
 }
-}  // namespace SP
 
 struct il2c_vc0_s00561220 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -7732,17 +8351,31 @@ void cSPObjectTemplateDB_s0056_1970::ClearExcludedParameter()
 }
 }  // namespace SP
 
-// 0x00562b80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00562b80/s00562b80.cpp
-namespace SP {
-void CandidateDBStub::AssignCandidates(void* out, void* pRange)
+struct C_004769b0_s00562b80 { void FUN_004769b0(unsigned int, unsigned int); };
+struct C_00562510_s00562b80 { int FUN_00562510(unsigned int, unsigned int); };
+struct C_00565500_s00562b80 { void FUN_00565500(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00562b80 {
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead0[4];
+};
+#pragma pack(pop)
+
+struct D_00562b80 { void FUN_00562b80(int a4, int a8); };
+// @ 0x00562b80
+void D_00562b80::FUN_00562b80(int a4, int a8)
 {
-    U32Vec* list = (U32Vec*)((char*)this + 0x12c);
-    list->erase(list->mpBegin, list->mpEnd);
-    int* r = (int*)pRange;
-    FUN_00565500(list, (void*)*r, (r[1] - *r) / 0x24);
-    FUN_00562510(list, out);
+    Fr0_00562b80 fb;
+    fb.v_l24 = (int)this + 300;
+    ((C_004769b0_s00562b80*)fb.v_l24)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l24, (unsigned int)(int)*(int*)((char*)fb.v_l24 + 4));
+    fb.v_l28 = (int)(int)((int)(int)((int)*(int*)((char*)a8 + 4) - (int)*(int*)(char*)a8) / 36);
+    fb.v_l32 = (int)(int)*(int*)(char*)a8;
+    ((C_00565500_s00562b80*)(int)this)->FUN_00565500((unsigned int)((int)this + 300), (unsigned int)fb.v_l32, (unsigned int)fb.v_l28);
+    ((C_00562510_s00562b80*)(int)this)->FUN_00562510((unsigned int)((int)this + 300), (unsigned int)a4);
+    return;
 }
-}  // namespace SP
 
 namespace SP {
 struct ConstraintArg_s0056_2c00 { char mBytes[0x24]; };               // a FunctionalMatch::Constraint passed by value
@@ -8274,6 +8907,10 @@ OTDB::OTDB() {
 }
 }
 
+// @ 0x005646b0
+template eastl::vector_s0056_46b0<Record50>::~vector_s0056_46b0()
+;
+
 // @ 0x00564720
 namespace eastl {
 template<class T, class A> void vector_s0056_46b0<T,A>::reserve(size_type n)
@@ -8295,6 +8932,19 @@ template<class T, class A> void vector_s0056_46b0<T,A>::reserve(size_type n)
 // @ 0x00564820
 template void eastl::vector_s0056_46b0<Record50>::push_back()
 ;
+
+// @ 0x005648c0
+// Retail's erase(key) here calls 0x00422b00 (a different find, KeyTree::Find), not this tree's own find.
+template<> UIntTree::size_type UIntTree::erase(const uint32_t& key)
+{
+    const iterator it(FUN_00422b00(key));
+    if(it != end())
+    {
+        erase(it);
+        return 1;
+    }
+    return 0;
+}
 
 // @ 0x00564960
 template eastl::pair_s0056_46b0<eastl::vector_set_s0056_46b0<uint32_t>::iterator, bool> eastl::vector_set_s0056_46b0<uint32_t>::insert(const uint32_t&)

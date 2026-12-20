@@ -12,6 +12,7 @@ void glyph_AddPoint(GlyphClass*, int, int, unsigned char);  // 0x008b0320
 struct GlyphClass;
 void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
 int util_FixMul(int, int);  // 0x008d1590
+int util_FixDiv(int, int);  // 0x008d16d0
 struct GlyphClass;
 struct GlyphClass;
 
@@ -25,6 +26,8 @@ struct tsiMemObject;
 struct T1Class;
 struct T1CharStrings;
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" {
 int __cdecl strcmp(const char*, const char*);
 #pragma intrinsic(strcmp)
@@ -463,6 +466,92 @@ extern "C" void FlipContourDirection(GlyphClass* d)
     }
 }
 
+// @ 0x008b6a20
+static int16 ATOI_s008b6a20(const uint8* p)
+{
+    uint16 v = 0;
+    uint8 c;
+    for (;;) {
+        c = *p;
+        if (c >= '0' && c <= '9')
+            break;
+        if (c == '-')
+            break;
+        ++p;
+    }
+    if (c == '-')
+        ++p;
+    uint8 d = *p;
+    while (d >= '0' && d <= '9') {
+        v = (uint16)(v * 10 + d - '0');
+        d = *++p;
+    }
+    int r;
+    if (c == '-')
+        r = -(int16)v;
+    else
+        r = (int16)v;
+    return r;
+}
+
+// @ 0x008b6a70
+static __declspec(noinline) int ATOFixed_s008b6a70(const uint8* p, int exponent)
+{
+    int ipart = 0;
+    uint8 c;
+    for (;;) {
+        c = *p;
+        if (c >= '0' && c <= '9')
+            break;
+        if (c == '-')
+            break;
+        if (c == '.')
+            break;
+        ++p;
+    }
+    if (c == '-')
+        ++p;
+    uint8 d = *p;
+    while (d >= '0' && d <= '9') {
+        ipart = (d - '0') + ipart * 10;
+        d = *++p;
+    }
+    int result = ipart << 16;
+    if (*p == '.') {
+        int frac = 0;
+        int scale = 1;
+        uint8 f = p[1];
+        ++p;
+        while (f >= '0' && f <= '9') {
+            if (scale < 100000000) {
+                scale *= 10;
+                frac = (f - '0') + frac * 10;
+            }
+            f = p[1];
+            ++p;
+        }
+        int e;
+        if (*p == 'E' || *p == 'e')
+            e = ATOI(p + 1);
+        else
+            e = 0;
+        e += exponent;
+        for (; e > 0; --e)
+            frac *= 10;
+        if (e < 0) {
+            e = -e;
+            do {
+                scale *= 10;
+                --e;
+            } while (e != 0);
+        }
+        result += util_FixDiv(frac, scale);
+    }
+    if (c == '-')
+        result = -result;
+    return result;
+}
+
 // @ 0x008b6bb0
 static int DecryptData(uint8* data, int len)
 {
@@ -590,6 +679,78 @@ static int TransformData(T1Class* ctx, uint8* base, int length, int which)
         ctx->len = DecryptData(base + skip, length - skip) + ctx->off;
     }
     return 0;
+}
+
+struct PSNameEntry_s008b6f90 {
+    int16 code0;            // +0x00
+    int16 code2;            // +0x02
+    int16 code4;            // +0x04
+    char  mReserved06[6];   // +0x06
+    const char* mpszName;   // +0x0c
+};
+extern "C" PSNameEntry_s008b6f90 g_psNameTable[];    // 0x014338c8
+
+// @ 0x008b6f90
+__declspec(noinline) uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b)
+{
+    uint16 r = 0xffff;
+    *code = (int16)r;
+    for (uint32 i = 0; i < 0x120; ++i) {
+        if (strcmp(g_psNameTable[i].mpszName, reinterpret_cast<const char*>(name)) == 0) {
+            const PSNameEntry_s008b6f90* e = &g_psNameTable[i];
+            *code = e->code2;
+            *a = e->code4;
+            *b = (int16)i;
+            return e->code0;
+        }
+    }
+    return 0xffff;
+}
+
+// A "T1 blob" for the encoding-vector helpers: text cursor at +0x2c.
+struct T1Blob {
+    tsiMemObject* mem;          // +0x00
+    int   f04;                  // +0x04
+    uint8* base;                // +0x08
+    int   limit;                // +0x0c
+    int   off;                  // +0x10
+    uint8  mReserved14[0x2c - 0x14];
+    char* str;                  // +0x2c
+};
+
+static uint16 PSNameToCodeFromEncodingVector(T1Blob* t, const char* name, uint16* out)
+{
+    char* p = t->str;
+    int count = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
+    char* ro = tsi_T1Find(reinterpret_cast<T1Class*>(t), "readonly", (int)(p - reinterpret_cast<char*>(t->base)), t->limit);
+    int limit = (int)(ro - reinterpret_cast<char*>(t->base));
+    int len = (int)strlen(name);
+    int i;
+    for (i = 0; i < count; i++) {
+        p = tsi_T1Find(reinterpret_cast<T1Class*>(t), "dup ", (int)(p - reinterpret_cast<char*>(t->base)), limit);
+        if (p == 0 || p >= ro)
+            break;
+        uint16 code = (uint16)ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
+        while (*p != '/')
+            ++p;
+        ++p;
+        int n = 0;
+        while (static_cast<uint8>(p[n]) >= '!')
+            ++n;
+        if (n == len && strncmp(p, name, len) == 0) {
+            *out = (uint16)i;
+            return code;
+        }
+    }
+    return 0xffff;
+}
+
+// @ 0x008b7030
+extern "C" uint16 T1CodeOfName(T1Blob* t, const char* name)
+{
+    uint16 glyph = 0;
+    uint16 code = PSNameToCodeFromEncodingVector(t, name, &glyph);
+    return code != 0xffff ? glyph : code;
 }
 
 // @ 0x008b71a0
@@ -1074,6 +1235,66 @@ extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code)
     return ret;
 }
 
+extern "C" void* New_GlyphClass(tsiMemObject*, int, int, int, int);   // 0x008b0480
+
+// @ 0x008b8230
+__declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6)
+{
+    int16 numGlyphs = t->numGlyphs;
+    GlyphClass* g = static_cast<GlyphClass*>(New_GlyphClass(t->mem, 0, 0, 0, 0));
+    t->glyph = g;
+    g->f34 = 3;
+    t->sp = 0;
+    if (idx < static_cast<uint16>(numGlyphs)) {
+        uint8* cs = reinterpret_cast<uint8*>(t->charStringOffsets[idx]);
+        if (cs != 0) {
+            int16 n = backwardsATOI(cs - 5);
+            int16 cb = t->charBase;
+            int len = static_cast<int>(n) - static_cast<int>(cb);
+            t->curX = 0;
+            t->curY = 0;
+            t->inFlex = 0;
+            if (p5 == 0) {
+                p5 = 0;
+                p6 = 0;
+            }
+            Type1BuildChar(t, cs + cb, len, 0, reinterpret_cast<T1Outline*>(p5), p6);
+            glyph_CloseContour(t->glyph);
+        }
+    }
+    g = t->glyph;
+    int16* yPts = g->yPts;
+    int16* xPts = g->xPts;
+    int c = g->contour;
+    yPts[c] = 0;
+    xPts[c] = 0;
+    yPts[c + 1] = static_cast<int16>(t->wy);
+    xPts[c + 1] = static_cast<int16>(t->wx);
+    *outX = static_cast<int16>(t->wx);
+    int x0 = xPts[c];
+    int x1 = xPts[c + 1];
+    int mid = (x0 + x1) >> 1;
+    int maxY = static_cast<uint16>(yPts[0]);
+    int i = 1;
+    if (c > 1) {
+        do {
+            int16 v = yPts[i];
+            if (static_cast<int16>(maxY) < v)
+                maxY = static_cast<uint16>(v);
+            ++i;
+        } while (i < c);
+    }
+    int16 em = static_cast<int16>(t->mReserved1e0[0]);
+    yPts[c + 2] = static_cast<int16>(maxY + em / 10);
+    xPts[c + 2] = static_cast<int16>(mid);
+    yPts[c + 3] = static_cast<int16>(yPts[c + 2] - em);
+    xPts[c + 3] = static_cast<int16>(mid);
+    *outW = em;
+    t->glyph = 0;
+    FlipContourDirection(g);
+    return g;
+}
+
 // @ 0x008b83d0
 extern "C" int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* out)
 {
@@ -1283,6 +1504,141 @@ extern "C" char* GetT1NameProperty(T1Class* t, int unused, int16 kind)
     return out;
 }
 
+// @ 0x008b8890
+__declspec(noinline) void BuildMetricsEtc(T1Class* t)
+{
+    int bbox[4];
+    int16 s;
+    int v;
+    char* p;
+
+    t->mReservedD0 = 0;
+    t->numMasters = tsi_T1GetFixedArray(t, "/WeightVector", 0x10, t->weights);
+    *reinterpret_cast<int*>(reinterpret_cast<char*>(t) + 0x14c) = tsi_T1GetArray(t, "/BlueValues", 0xe, t->blueValues);
+
+    s = 1;
+    p = tsi_T1Find(t, "/BlueFuzz ", 0, t->limit);
+    if (p != 0)
+        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+    t->mReserved150[0] = s;
+
+    v = 0xb35;
+    p = tsi_T1Find(t, "/BlueScale ", 0, t->limit);
+    if (p != 0)
+        v = ATOFixed(reinterpret_cast<const uint8*>(p), 0);
+    t->mReserved150[2] = v;
+
+    s = 7;
+    p = tsi_T1Find(t, "/BlueShift ", 0, t->limit);
+    if (p != 0)
+        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+    t->mReserved150[1] = s;
+
+    t->mReserved18c = tsi_T1GetArray(t, "/StemSnapH", 0xc, t->stemSnapH);
+    t->mReserved1c0[0] = tsi_T1GetArray(t, "/StemSnapV", 0xc, t->stemSnapV);
+
+    s = 0;
+    p = tsi_T1Find(t, "/StdHW ", 0, t->limit);
+    if (p != 0)
+        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+    t->mReserved1c0[1] = s;
+
+    s = 0;
+    p = tsi_T1Find(t, "/StdVW ", 0, t->limit);
+    if (p != 0)
+        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+    t->mReserved1c0[2] = s;
+
+    v = 0x3e8;
+    p = tsi_T1Find(t, "/em ", 0, t->limit);
+    if (p != 0)
+        v = ATOI(reinterpret_cast<const uint8*>(p));
+    t->mReserved1e0[0] = v;
+    t->mReserved1e0[1] = 0;
+
+    v = 0x7fff;
+    p = tsi_T1Find(t, "/ascent ", 0, t->limit);
+    if (p != 0)
+        v = ATOI(reinterpret_cast<const uint8*>(p));
+    t->mReserved1e0[2] = v;
+
+    v = -0x7fff;
+    p = tsi_T1Find(t, "/descent ", 0, t->limit);
+    if (p != 0)
+        v = ATOI(reinterpret_cast<const uint8*>(p));
+    t->mReserved1e0[3] = -v;
+
+    v = 0;
+    p = tsi_T1Find(t, "/UnderlinePosition ", 0, t->limit);
+    if (p != 0)
+        v = ATOI(reinterpret_cast<const uint8*>(p));
+    t->mReserved1e0[7] = v;
+
+    v = 0;
+    p = tsi_T1Find(t, "/UnderlineThickness ", 0, t->limit);
+    if (p != 0)
+        v = ATOI(reinterpret_cast<const uint8*>(p));
+    t->mReserved1e0[8] = v;
+
+    GetT1FontMatrix(t);
+
+    v = 0;
+    p = tsi_T1Find(t, "/ItalicAngle ", 0, t->limit);
+    if (p != 0)
+        v = ATOFixed(reinterpret_cast<const uint8*>(p), 0);
+    t->mReserved1e0[6] = v;
+
+    v = 0;
+    p = tsi_T1Find(t, "/isFixedPitch ", 0, t->limit);
+    if (p != 0)
+        v = (*p == 't');
+    t->field214 = v;
+
+    if (t->mReserved1e0[2] == 0x7fff || t->mReserved1e0[3] == 0x7fff) {
+        if (tsi_T1GetArray_2(t, "/FontBBox", 4, bbox) == 4) {
+            if (t->mReserved1e0[2] == 0x7fff)
+                t->mReserved1e0[2] = bbox[3];
+            if (t->mReserved1e0[3] == 0x7fff)
+                t->mReserved1e0[3] = bbox[1];
+        }
+    }
+
+    if (t->mReserved1e0[2] == 0x7fff) {
+        int16 code = static_cast<int16>(tsi_T1CodeToGlyphIndex(t, 0x66));
+        if (code != 0) {
+            int16 gx, gw;
+            void* g = tsi_T1GetGlyphByIndex(t, static_cast<uint16>(code), &gx, &gw, 0, -1);
+            if (g != 0) {
+                t->mReserved1e0[2] = GetGlyphYMax(static_cast<GlyphClass*>(g));
+                Delete_GlyphClass(static_cast<GlyphClass*>(g));
+            }
+        }
+    }
+
+    if (t->mReserved1e0[3] == 0x7fff) {
+        int16 code = static_cast<int16>(tsi_T1CodeToGlyphIndex(t, 0x67));
+        if (code != 0) {
+            int16 gx, gw;
+            void* g = tsi_T1GetGlyphByIndex(t, static_cast<uint16>(code), &gx, &gw, 0, -1);
+            if (g != 0) {
+                t->mReserved1e0[3] = GetGlyphYMin(static_cast<GlyphClass*>(g));
+                Delete_GlyphClass(static_cast<GlyphClass*>(g));
+            }
+        }
+    }
+
+    t->mReserved1e0[5] = t->mReserved1e0[0];
+    t->mReserved1e0[1] = 0x20;
+    if (t->mReserved1e0[2] == 0x7fff)
+        t->mReserved1e0[2] = 0x2ee;
+    if (t->mReserved1e0[3] == 0x7fff)
+        t->mReserved1e0[3] = 0xffffff06;
+    v = t->mReserved1e0[0] - t->mReserved1e0[2] + t->mReserved1e0[3];
+    t->mReserved1e0[4] = v;
+    if (v < 0)
+        t->mReserved1e0[4] = 0;
+}
+
 // @ 0x008b8c80
 extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
 {
@@ -1325,26 +1681,22 @@ extern "C" void BuildSubrs(T1Class* t)
     }
 }
 
-static char* GetNthNameFromEncodingVector(T1Class* ctx, int n);     // 0x008b7130
+static char* GetNthNameFromEncodingVector(T1Blob* ctx, int n);     // 0x008b7130
 
-static char* GetNthNameFromEncodingVector(T1Class* ctx, int n)
+// @ 0x008b7130
+static char* GetNthNameFromEncodingVector(T1Blob* ctx, int n)
 {
-    char* p = (char*)ctx->encoding;
-    int count = (int16)ATOI((const uint8*)p);
-    int i = 0;
-    if (count > 0) {
-        do {
-            char* q = tsi_T1Find(ctx, "dup ", (int)(p - (char*)ctx->base), ctx->limit);
-            if (q == 0)
-                return 0;
-            while (*q != '/')
-                ++q;
-            ++q;
-            if (i == n)
-                return q;
-            p = q;
-            ++i;
-        } while (i < count);
+    char* p = ctx->str;
+    int count = ATOI_s008b6a20((const uint8*)p);
+    for (int i = 0; i < count; ++i) {
+        p = tsi_T1Find(reinterpret_cast<T1Class*>(ctx), "dup ", (int)(p - (char*)ctx->base), ctx->limit);
+        if (p == 0)
+            return 0;
+        while (*p != '/')
+            ++p;
+        ++p;
+        if (i == n)
+            return p;
     }
     return 0;
 }
@@ -1359,7 +1711,7 @@ extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int code)
     const uint8* candidate = 0;
     if (*t->encoding >= '0' && *t->encoding <= '9') {
         if ((int)(uint16)code < (int)(int16)ATOI(t->encoding)) {
-            candidate = (const uint8*)GetNthNameFromEncodingVector(t, (uint16)code);
+            candidate = (const uint8*)GetNthNameFromEncodingVector((T1Blob*)t, (uint16)code);
             if (candidate != 0) {
                 len = 0;
                 if (candidate[0] >= 0x21) {
@@ -1457,8 +1809,10 @@ void ParseT1CharStrings(T1Class* t)
         }
 
         uint8 nameBuf[64];
-        for (int i = 0; i < nameLen; ++i)
+        for (int i = 0; i < nameLen; ++i) {
             nameBuf[i] = name[i];
+            _ReadWriteBarrier();
+        }
         nameBuf[nameLen] = 0;
 
         uint8* num = q;
@@ -2113,4 +2467,1186 @@ extern "C" int tsi_CFFNameMatches(CFFClass* t, const char* name, uint16 sid)
         tsi_DeAllocMem(t->mem, text);
     }
     return same;
+}
+
+// ---- T2K / Font Fusion CFF structures (2008 dev-PDB layouts) -------------------------------
+typedef int (*PF_READ_TO_RAM_s008bb550)(void* id, uint8* dest, uint32 offset, int32 n);
+
+struct InputStream_s008bb550 {
+    uint8* ptr;                  // +0x000
+    PF_READ_TO_RAM_s008bb550 fn; // +0x004
+    void*  arg;                  // +0x008
+    uint8  byte;                 // +0x00c
+    uint8  cache[512];           // +0x00d
+    int32  bytesLeft;            // +0x210
+    uint32 cacheCount;           // +0x214
+    uint32 cachePos;             // +0x218
+    uint32 pos;                  // +0x21c
+    uint32 maxPos;               // +0x220
+    uint32 posZero;              // +0x224
+    char   ctorType;             // +0x228
+    tsiMemObject* mem;           // +0x22c
+    uint32 bitBufferIn;          // +0x230
+    uint32 bitCountIn;           // +0x234
+    uint8  decrypted;            // +0x238
+};
+
+struct CFFIndexClass_s008bb550 {
+    tsiMemObject* mem;           // +0x00
+    uint32  base;                // +0x04
+    uint8   offSize;             // +0x08
+    uint32* offsets;             // +0x0c
+    uint16  count;               // +0x10
+};
+
+struct TopDictInfo_s008bb550 {
+    uint16 version, Notice, FullName, FamilyName, Weight; // +0x00..+0x08
+    int32  UniqueId;             // +0x0c
+    int32  bbox[4];              // +0x10..+0x1c
+    uint32 isFixedPitch;         // +0x20
+    int32  italicAngle;          // +0x24
+    int32  UnderlinePosition;    // +0x28
+    int32  UnderlineThickness;   // +0x2c
+    uint8  CharstringType;       // +0x30
+    int32  charset;              // +0x34
+    int32  Encoding;             // +0x38
+    int32  Charstrings;          // +0x3c
+    int32  PrivateDictSize;      // +0x40
+    int32  PrivateDictOffset;    // +0x44
+    int32  numAxes;              // +0x48
+    int32  numMasters;           // +0x4c
+    int32  lenBuildCharArray;    // +0x50
+    int32* buildCharArray;       // +0x54
+    int32  defaultWeight[16];    // +0x58
+    uint16 NDV, CDV;             // +0x98,+0x9a
+    int32  reg_WeightVector[16];        // +0x9c
+    int32  reg_NormalizedDesignVector[16]; // +0xdc
+    int32  reg_UserDesignVector[16];    // +0x11c
+    int32  m00, m01, m10, m11;   // +0x15c
+    uint8  isCIDKeyed;           // +0x16c
+};
+
+struct PrivateDictInfo_s008bb550 {
+    int32 Subr;                  // +0x00
+    int32 SubrOffset;            // +0x04
+    int32 defaultWidthX;         // +0x08
+    int32 nominalWidthX;         // +0x0c
+};
+
+struct sidCode_s008bb550 {
+    uint16 sid;                  // +0x00
+    uint16 glyphIndex;           // +0x02
+};
+
+struct GlyphClass_s008bb550 {
+    tsiMemObject* mem;           // +0x00
+    int16  contourCountMax;      // +0x04
+    int32  pointCountMax;        // +0x08
+    int32  colorPlaneCount;      // +0x0c
+    int32  colorPlaneCountMax;   // +0x10
+    int16  ctrBuffer[16];        // +0x14
+    int16  curveType;            // +0x34
+    int16  contourCount;         // +0x36
+    int16  pointCount;           // +0x38
+    int16* sp;                   // +0x3c
+    int16* ep;                   // +0x40
+    int16* oox;                  // +0x44
+    int16* ooy;                  // +0x48
+    uint8* onCurve;              // +0x4c
+    int32* x;                    // +0x50
+    int32* y;                    // +0x54
+    int16* componentData;        // +0x58
+    int32  componentSize;        // +0x5c
+    int32  componentSizeMax;     // +0x60
+    uint8* hintFragment;         // +0x64
+    int32  hintLength;           // +0x68
+    int16  xmin;                 // +0x6c
+    int16  ymin;                 // +0x6e
+    int16  xmax;                 // +0x70
+    int16  ymax;                 // +0x72
+    char   dropOutControl;       // +0x74
+    uint16 myGlyphIndex;         // +0x76
+};
+
+struct CFFClass_s008bb550 {
+    tsiMemObject* mem;           // +0x000
+    InputStream_s008bb550* in;   // +0x004
+    uint32  cffOffset;           // +0x008
+    int32   NumCharStrings;      // +0x00c
+    uint16  charCodeToSID[256];  // +0x010
+    sidCode_s008bb550* T2_CMAPTable;    // +0x210
+    void*   T2_StringsHash;      // +0x214
+    void*   T2_SIDToCharCodeHash;// +0x218
+    int32   upem;                // +0x21c
+    int32   maxPointCount;       // +0x220
+    int32   ascent;              // +0x224
+    int32   descent;             // +0x228
+    int32   lineGap;             // +0x22c
+    int32   advanceWidthMax;     // +0x230
+    int32   italicAngle;         // +0x234
+    int32   fontNum;             // +0x238
+    int32   gStackValues[64];    // +0x23c
+    int32   gNumStackValues;     // +0x33c
+    GlyphClass_s008bb550* glyph; // +0x340
+    int32   x;                   // +0x344
+    int32   y;                   // +0x348
+    int32   awy;                 // +0x34c
+    int32   awx;                 // +0x350
+    int32   lsbx;                // +0x354
+    int32   lsby;                // +0x358
+    int32   numStemHints;        // +0x35c
+    int32   pointAdded;          // +0x360
+    int32   widthDone;           // +0x364
+    int32   stkClrOpCalled;      // +0x368
+    uint16  seed;                // +0x36c
+    uint8   major, minor, hdrSize, offSize; // +0x36e..+0x371
+    CFFIndexClass_s008bb550* name;      // +0x374
+    CFFIndexClass_s008bb550* topDict;   // +0x378
+    TopDictInfo_s008bb550 topDictData;  // +0x37c
+    CFFIndexClass_s008bb550* string;    // +0x4ec
+    CFFIndexClass_s008bb550* gSubr;     // +0x4f0
+    int32   gSubrBias;           // +0x4f4
+    CFFIndexClass_s008bb550* CharStrings; // +0x4f8
+    PrivateDictInfo_s008bb550 privateDictData; // +0x4fc
+    CFFIndexClass_s008bb550* lSubr;     // +0x50c
+    int32   lSubrBias;           // +0x510
+    uint32  isFixedPitch;        // +0x514
+    uint16  firstCharCode;       // +0x518
+    uint16  lastCharCode;        // +0x51a
+    int32   glyphExists;         // +0x51c
+};
+
+extern "C" GlyphClass_s008bb550* New_EmptyGlyph(tsiMemObject*, int, int, int, int); // 0x008b0480
+
+// @ 0x008bdb70
+extern "C" void tsi_DeleteCFFClass(CFFClass_s008bb550* t)
+{
+    CFFIndexClass_s008bb550* p;
+    if (t == 0)
+        return;
+    p = t->name;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    tsi_DeAllocMem(t->mem, t->topDictData.buildCharArray);
+    p = t->topDict;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    p = t->string;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    p = t->gSubr;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    p = t->CharStrings;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    p = t->lSubr;
+    if (p != 0) {
+        tsi_DeAllocMem(p->mem, p->offsets);
+        tsi_DeAllocMem(p->mem, p);
+    }
+    Delete_hashClass(static_cast<TsiHashClass*>(t->T2_StringsHash));
+    Delete_hashClass(static_cast<TsiHashClass*>(t->T2_SIDToCharCodeHash));
+    tsi_DeAllocMem(t->mem, t->T2_CMAPTable);
+    tsi_DeAllocMem(t->mem, t);
+}
+
+extern "C" void Type2BuildChar(CFFClass_s008bb550*, InputStream_s008bb550*, int32, int32); // 0x008bb550
+
+// @ 0x008bdca0
+__declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb550* t, uint16 glyphIndex,
+                                   uint16* outAwx, uint16* outSomething)
+{
+    int numCharStrings = t->CharStrings->count;
+    GlyphClass_s008bb550* glyph = New_EmptyGlyph(t->mem, 0, 0, 0, 0);
+    t->glyph = glyph;
+    glyph->curveType = 3;
+    t->gNumStackValues = 0;
+    if (glyphIndex < (uint16)numCharStrings) {
+        int16 mn;
+        int16* oox;
+        int32 i, len;
+        uint32 off;
+        t->awx = t->privateDictData.defaultWidthX;
+        t->awy = 0;
+        t->lsbx = 0;
+        t->lsby = 0;
+        t->x = 0;
+        t->y = 0;
+        t->numStemHints = 0;
+        t->pointAdded = 0;
+        t->widthDone = 0;
+        t->stkClrOpCalled = 0;
+        off = t->CharStrings->offsets[glyphIndex];
+        len = t->CharStrings->offsets[glyphIndex + 1] - off;
+        Seek_InputStream(t->in, t->CharStrings->base + off);
+        Type2BuildChar(t, t->in, len, 0);
+        glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
+        oox = t->glyph->oox;
+        mn = oox[0];
+        for (i = 1; i < t->glyph->pointCount; i++)
+            if (oox[i] < mn)
+                mn = oox[i];
+        t->lsbx = mn;
+    }
+    {
+        GlyphClass_s008bb550* g = t->glyph;
+        uint16 upem = (uint16)t->upem;
+        uint16 maxy;
+        int16 midx;
+        int32 i;
+        g->ooy[g->pointCount] = 0;
+        g->oox[g->pointCount] = 0;
+        g->ooy[g->pointCount + 1] = (int16)t->awy;
+        g->oox[g->pointCount + 1] = (int16)t->awx;
+        *outAwx = (uint16)t->awx;
+        midx = (int16)((g->oox[g->pointCount] + g->oox[g->pointCount + 1]) >> 1);
+        maxy = (uint16)g->ooy[0];
+        for (i = 1; i < g->pointCount; i++)
+            if (g->ooy[i] > (int16)maxy)
+                maxy = g->ooy[i];
+        g->ooy[g->pointCount + 2] = (int16)(maxy + upem / 10);
+        g->oox[g->pointCount + 2] = midx;
+        g->ooy[g->pointCount + 3] = (int16)(g->ooy[g->pointCount + 2] - upem);
+        g->oox[g->pointCount + 3] = midx;
+        *outSomething = upem;
+        t->glyph = 0;
+        FlipContourDirection(reinterpret_cast<GlyphClass*>(g));
+        return g;
+    }
+}
+
+// @ 0x008bdec0
+static __declspec(noinline) void ShellSortT2Cmap(sidCode_s008bb550* base, long num)
+{
+    long m, i, j;
+    for (m = num / 2; m > 0; m /= 2) {
+        if (m >= num)
+            continue;
+        for (i = m; i < num; i++) {
+            for (j = i - m; j >= 0; j -= m) {
+                uint16 a, b;
+                if (base[j].sid <= base[j + m].sid)
+                    break;
+                a = base[j].sid;
+                b = base[j].glyphIndex;
+                base[j].sid = base[j + m].sid;
+                base[j].glyphIndex = base[j + m].glyphIndex;
+                base[j + m].sid = a;
+                base[j + m].glyphIndex = b;
+            }
+        }
+    }
+}
+
+// @ 0x008bdf80
+static __declspec(noinline) uint8 T2_FindSID(CFFClass_s008bb550* t, uint16 key, uint16* out)
+{
+    int32 lo = 0;
+    int32 hi = t->NumCharStrings - 1;
+    while (hi >= lo) {
+        int32 mid = (lo + hi) / 2;
+        uint16 sid = t->T2_CMAPTable[mid].sid;
+        int16 c;
+        if (key == sid) c = 0;
+        else if (key < sid) c = -1;
+        else c = 1;
+        if (c < 0) {
+            hi = mid - 1;
+        } else {
+            lo = mid + 1;
+            if (c == 0) {
+                *out = t->T2_CMAPTable[mid].glyphIndex;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+// @ 0x008bdfe0
+__declspec(noinline) uint16 T2_CharCodeToGlyphIndex(CFFClass_s008bb550* t, uint16 code)
+{
+    uint16 out = 0;
+    t->glyphExists = 1;
+    if (t->topDictData.isCIDKeyed == 0) {
+        if (code >= 0x100) {
+            t->glyphExists = 0;
+            return 0;
+        }
+        if (t->charCodeToSID[code] == 0)
+            return 0;
+        if (T2_FindSID(t, t->charCodeToSID[code], &out) != 0)
+            return out;
+    } else {
+        if (code == 0)
+            return 0;
+        if (T2_FindSID(t, code, &out) != 0)
+            return out;
+    }
+    t->glyphExists = 0;
+    return 0;
+}
+
+static __declspec(noinline) int16 GlyphMaxY_s008be080(GlyphClass_s008bb550* g)
+{
+    int16* ooy = g->ooy;
+    int32 n = g->pointCount;
+    int16 mx = ooy[0];
+    int32 i;
+    for (i = 1; i < n; i++)
+        if (ooy[i] > mx) mx = ooy[i];
+    return mx;
+}
+
+static __declspec(noinline) int16 GlyphMinY_s008be080(GlyphClass_s008bb550* g)
+{
+    int16* ooy = g->ooy;
+    int32 n = g->pointCount;
+    int16 mn = ooy[0];
+    int32 i;
+    for (i = 1; i < n; i++)
+        if (ooy[i] < mn) mn = ooy[i];
+    return mn;
+}
+
+// @ 0x008be080
+static __declspec(noinline) void BuildT2MetricsEtc(CFFClass_s008bb550* t)
+{
+    uint16 g1, g2;
+    uint16 awx, tmp;
+    int32 scale;
+    t->NumCharStrings = t->CharStrings->count;
+    t->upem = util_FixDiv(0x3e80000, t->topDictData.m00) >> 16;
+    scale = t->topDictData.m00;
+    t->topDictData.m00 = util_FixDiv(scale, scale);
+    t->topDictData.m01 = util_FixDiv(t->topDictData.m01, scale);
+    t->topDictData.m10 = util_FixDiv(t->topDictData.m10, scale);
+    t->topDictData.m11 = util_FixDiv(t->topDictData.m11, scale);
+    t->maxPointCount = 0;
+    t->ascent = 0x7fff;
+    t->descent = 0x7fff;
+    t->italicAngle = t->topDictData.italicAngle;
+    g1 = T2_CharCodeToGlyphIndex(t, 0x66);
+    g2 = T2_CharCodeToGlyphIndex(t, 0x67);
+    if (t->ascent == 0x7fff && g1 != 0) {
+        GlyphClass_s008bb550* g = tsi_T2GetGlyphByIndex(t, g1, &awx, &tmp);
+        if (g != 0) {
+            t->ascent = GlyphMaxY_s008be080(g);
+            Delete_GlyphClass(reinterpret_cast<GlyphClass*>(g));
+        }
+    }
+    if (t->descent == 0x7fff && g2 != 0) {
+        GlyphClass_s008bb550* g = tsi_T2GetGlyphByIndex(t, g2, &awx, &tmp);
+        if (g != 0) {
+            t->descent = GlyphMinY_s008be080(g);
+            Delete_GlyphClass(reinterpret_cast<GlyphClass*>(g));
+        }
+    }
+    t->advanceWidthMax = t->upem;
+    t->maxPointCount = 0x20;
+    if (t->ascent == 0x7fff) t->ascent = 0x2ee;
+    if (t->descent == 0x7fff) t->descent = 0xffffff06;
+    t->lineGap = t->upem - t->ascent + t->descent;
+    if (t->lineGap < 0) t->lineGap = 0;
+}
+
+// @ 0x008be220
+uint16 FF_GetAW_CFFClass(CFFClass_s008bb550* t, uint16 glyphIndex)
+{
+    uint16 awx = 0;
+    uint16 tmp;
+    GlyphClass_s008bb550* g = tsi_T2GetGlyphByIndex(t, glyphIndex, reinterpret_cast<uint16*>(&t), &tmp);
+    if (g != 0) {
+        awx = (uint16)(uint32)t;
+        Delete_GlyphClass(reinterpret_cast<GlyphClass*>(g));
+    }
+    return awx;
+}
+
+extern "C" int32 tsi_NewCFFIndexClass_s008beca0(tsiMemObject*, InputStream_s008bb550*); // 0x008bad10
+extern "C" void tsi_ParseCFFTopDict_s008beca0(InputStream_s008bb550*, CFFIndexClass_s008bb550*, TopDictInfo_s008bb550*, int); // 0x008bb0d0
+extern "C" void tsi_ParsePrivateDictData_s008beca0(CFFClass_s008bb550*);  // 0x008baf10
+extern "C" void BuildT2CMAP(CFFClass_s008bb550*);                          // 0x008be260
+extern "C" void FUN_008bdab0();                                            // 0x008bdab0
+extern "C" const char* g_cffStdSIDStrings[391];                            // 0x01434ac8
+
+static __forceinline uint8 T2KReadByte_s008beca0(InputStream_s008bb550* s)
+{
+    if (s->ptr == 0) {
+        uint32 pos = s->pos;
+        s->pos = pos + 1;
+        if (s->fn(s->arg, &s->byte, (int32)pos, 1) < 0) {
+            tsi_Error(s->mem, 0x2728);
+            return 0;
+        }
+        return s->byte;
+    }
+    if (s->fn == 0)
+        return s->ptr[s->pos++];
+    if ((uint32)(s->pos - s->cachePos + 1) > s->cacheCount)
+        PrimeT2KInputStream(s);
+    return s->ptr[s->pos++ - s->cachePos];
+}
+
+static int32 CFFIndexBias_s008beca0(uint16 count)
+{
+    if (count < 0x4d8)
+        return 0x6b;
+    return (count < 0x846c) ? 0x46b : 0x8000;
+}
+
+// @ 0x008beca0
+static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObject* mem, int fontNum,
+                                            int flag, uint32 pos)
+{
+    CFFClass_s008bb550* t;
+    int major;
+    int i;
+    void* buf;
+    int32 len, save;
+    CFFIndexClass_s008bb550* ix;
+
+    Seek_InputStream(in, (int)pos);
+    major = T2KReadByte_s008beca0(in);
+    if (major != 1)
+        tsi_Error(mem, 0x2726);
+
+    t = static_cast<CFFClass_s008bb550*>(tsi_AllocMem(mem, 0x520));
+    t->mem = mem;
+    t->major = (uint8)major;
+    t->minor = T2KReadByte_s008beca0(in);
+    t->hdrSize = T2KReadByte_s008beca0(in);
+    t->offSize = T2KReadByte_s008beca0(in);
+    t->fontNum = fontNum;
+    t->cffOffset = pos;
+    Seek_InputStream(in, (int)(pos + t->hdrSize));
+    t->in = in;
+
+    t->name = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    t->topDict = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    t->string = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    t->gSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    t->gSubrBias = CFFIndexBias_s008beca0(t->gSubr->count);
+
+    t->firstCharCode = 0;
+    t->isFixedPitch = 0;
+    t->lastCharCode = 0xffff;
+    tsi_ParseCFFTopDict_s008beca0(in, t->topDict, &t->topDictData, fontNum);
+
+    Seek_InputStream(in, (int)(t->topDictData.Charstrings + t->cffOffset));
+    t->CharStrings = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+    tsi_ParsePrivateDictData_s008beca0(t);
+
+    t->lSubr = 0;
+    t->lSubrBias = 0;
+    if (t->privateDictData.Subr != 0) {
+        Seek_InputStream(in, (int)t->privateDictData.SubrOffset);
+        t->lSubr = reinterpret_cast<CFFIndexClass_s008bb550*>(tsi_NewCFFIndexClass_s008beca0(mem, in));
+        t->lSubrBias = CFFIndexBias_s008beca0(t->lSubr->count);
+    }
+
+    BuildT2CMAP(t);
+    BuildT2MetricsEtc(t);
+
+    t->T2_StringsHash = 0;
+    t->T2_SIDToCharCodeHash = 0;
+    if (flag == 0) {
+        t->T2_StringsHash = New_hashClass((int)mem, (int)(t->CharStrings->count + 0x187),
+                                          (int)FUN_008bdab0, (int)t);
+        for (i = 0; i < 0x187; i++)
+            put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), (uint32)i,
+                          (uint16)i, (uint16)(uint32)g_cffStdSIDStrings[i]);
+
+        Seek_InputStream(in, (int)t->topDictData.charset);
+        for (i = 0; i < (int)t->CharStrings->count; i++) {
+            ix = t->string;
+            if (i >= 0 && i < (int)ix->count) {
+                save = Tell_InputStream(in);
+                Seek_InputStream(in, (int)(ix->offsets[i] + ix->base));
+                len = (int32)(ix->offsets[i + 1] - ix->offsets[i]);
+                buf = tsi_AllocMem(ix->mem, (uint32)(len + 2));
+                PeekInt16(in, buf, (int)len);
+                reinterpret_cast<uint8*>(buf)[len] = 0;
+                reinterpret_cast<uint8*>(buf)[len + 1] = 0;
+                Seek_InputStream(in, (int)save);
+                if (buf != 0) {
+                    put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash),
+                                  (uint32)(i + 0x187), (uint16)(i + 0x187), (uint16)(uint32)buf);
+                    tsi_DeAllocMem(t->mem, buf);
+                }
+            }
+        }
+
+        t->T2_SIDToCharCodeHash = New_hashClass((int)mem, 0x100, 0, (int)t);
+        for (i = 0; i < 0x100; i++)
+            put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_SIDToCharCodeHash),
+                          t->charCodeToSID[i], (uint16)i, 0);
+
+        t->upem = util_FixDiv(0x3e80000, (int)t->topDictData.m00) >> 16;
+        t->maxPointCount = 0x20;
+        t->NumCharStrings = t->CharStrings->count;
+    }
+    if (flag == 0x7fffffff)
+        ShellSortT2Cmap(0, 0);
+    return t;
+}
+
+// @ 0x008bf270
+extern "C" void FUN_008bf270(tsiMemObject* mem, InputStream_s008bb550* in, int fontNum, uint32 pos)
+{
+    _tsi_NewCFFClass(in, mem, fontNum, 1, pos);
+}
+
+// @ 0x008bf290
+extern "C" void FUN_008bf290(tsiMemObject* mem, InputStream_s008bb550* in, int fontNum)
+{
+    _tsi_NewCFFClass(in, mem, fontNum, 0, 0);
+}
+
+// ---- CFF Type 2 charstring interpreter -------------------------------------------------------
+static __forceinline int ReadByteSlow_s008bb550(InputStream_s008bb550* in)
+{
+    if (in->fn(in->arg, &in->byte, (int32)in->pos++, 1) < 0) {
+        tsi_Error(in->mem, 0x2728);
+        return 0;
+    }
+    return in->byte;
+}
+
+#define RB(s) ((uint8)((s)->ptr != 0 ? ((s)->fn != 0 ? \
+    ((((s)->pos - (s)->cachePos + 1 > (s)->cacheCount) ? PrimeT2KInputStream(s) : (void)0), \
+     (int)(s)->ptr[(s)->pos++ - (s)->cachePos]) : (int)(s)->ptr[(s)->pos++]) : (int)ReadByteSlow_s008bb550(s)))
+#define T2CW(cond)                                                                  \
+    if (t->widthDone == 0 && (cond)) {                                              \
+        t->widthDone = 1;                                                           \
+        if (t->privateDictData.nominalWidthX != 0) {                                \
+            t->awx = (int16)(t->gStackValues[0] >> 16) + t->privateDictData.nominalWidthX; \
+            i = 1;                                                                  \
+        }                                                                           \
+    }
+#define ABSX(x) ((x) < 0 ? -(x) : (x))
+
+// @ 0x008bb550
+void Type2BuildChar(CFFClass_s008bb550* t, InputStream_s008bb550* in, int32 byteCount, int32 recursionLevel)
+{
+    int32 v, i, j, n, num, r, rv, sv;
+    int32 dx1, dy1, dx2, dy2, dx3, dy3, dx4, dy4, dx5, dy5, dx6, dy6, dx, dy, adx, ady;
+    int32 k, m, count, regbank, N, J, length, numMasters, numBlends;
+    int32 tmp, a, g, sum, w;
+    CFFIndexClass_s008bb550* index;
+    uint32 savePos;
+    int32 x, y;
+    int32* stack;
+    uint32 limit;
+    limit = (uint32)(Tell_InputStream(in) + byteCount);
+    stack = t->gStackValues;
+    x = t->x;
+    y = t->y;
+    n = t->gNumStackValues;
+    while ((uint32)Tell_InputStream(in) < limit) {
+        v = RB(in);
+        if (v < 32) {
+            switch (v) {
+            case 1: case 3:
+                i = 0;
+                T2CW(n & 1);
+                t->numStemHints += (n - i) / 2;
+                t->stkClrOpCalled = 1;
+                n = 0;
+                break;
+            case 4:
+                i = 0;
+                T2CW(n > 1);
+                y += stack[i];
+                t->stkClrOpCalled = 1;
+                n = 0;
+                if (t->pointAdded) glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
+                break;
+            case 5:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i < n;) {
+                    x += stack[i++];
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 6:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i < n;) {
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    if (i >= n) break;
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 7:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i < n;) {
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    if (i >= n) break;
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 8:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i < n;) {
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 10: case 29:
+            {
+                CFFIndexClass_s008bb550* index;
+                n--;
+                m = (int16)(stack[n] >> 16);
+                if (v == 10) {
+                    m += t->lSubrBias;
+                    index = t->lSubr;
+                } else {
+                    m += t->gSubrBias;
+                    index = t->gSubr;
+                }
+                if (index != 0 && m >= 0 && m < index->count) {
+                    uint32 savePos = (uint32)Tell_InputStream(in);
+                    Seek_InputStream(t->in, (int)(index->base + index->offsets[m]));
+                    length = index->offsets[m + 1] - index->offsets[m];
+                    if (length > 0 && recursionLevel < 10) {
+                        t->x = x;
+                        t->y = y;
+                        t->gNumStackValues = n;
+                        Type2BuildChar(t, in, length, recursionLevel + 1);
+                        n = t->gNumStackValues;
+                        x = t->x;
+                        y = t->y;
+                    }
+                    Seek_InputStream(t->in, (int)savePos);
+                }
+                break;
+            }
+            case 11:
+                t->x = x;
+                t->y = y;
+                t->gNumStackValues = n;
+                return;
+            case 12:
+                v = RB(in);
+                switch (v) {
+                case 0: n = 0; break;
+                case 3:
+                    n -= 2;
+                    stack[n] = (stack[n] != 0 && stack[n + 1] != 0) ? 0x10000 : 0;
+                    n++;
+                    break;
+                case 4:
+                    n -= 2;
+                    stack[n] = (stack[n] != 0 || stack[n + 1] != 0) ? 0x10000 : 0;
+                    n++;
+                    break;
+                case 5:
+                    n -= 1;
+                    stack[n] = stack[n] != 0 ? 0 : 0x10000;
+                    n++;
+                    break;
+                case 8:
+                {
+                    int32 regbank, count, k;
+                    n -= 4;
+                    J = (int16)(stack[n + 1] >> 16);
+                    j = (int16)(stack[n + 2] >> 16);
+                    count = (int16)(stack[n + 3] >> 16);
+                    regbank = (int16)(stack[n] >> 16);
+                    switch (regbank) {
+                    case 0:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.reg_WeightVector[J + k] = t->topDictData.buildCharArray[j + k];
+                        break;
+                    case 1:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.reg_NormalizedDesignVector[J + k] = t->topDictData.buildCharArray[j + k];
+                        break;
+                    case 2:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.reg_UserDesignVector[J + k] = t->topDictData.buildCharArray[j + k];
+                        break;
+                    }
+                    break;
+                }
+                case 9:
+                    n -= 1;
+                    v = stack[n];
+                    if (v < 0) stack[n] = -v;
+                    n++;
+                    break;
+                case 10:
+                    n -= 2;
+                    stack[n] += stack[n + 1];
+                    n++;
+                    break;
+                case 11:
+                    n -= 2;
+                    stack[n] -= stack[n + 1];
+                    n++;
+                    break;
+                case 12:
+                    n -= 2;
+                    stack[n] = util_FixDiv(stack[n], stack[n + 1]);
+                    n++;
+                    break;
+                case 13:
+                {
+                    int32 regbank, count, k;
+                    n -= 3;
+                    N = (int16)(stack[n + 1] >> 16);
+                    count = (int16)(stack[n + 2] >> 16);
+                    regbank = (int16)(stack[n] >> 16);
+                    switch (regbank) {
+                    case 0:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.buildCharArray[N + k] = t->topDictData.reg_WeightVector[k];
+                        break;
+                    case 1:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.buildCharArray[N + k] = t->topDictData.reg_NormalizedDesignVector[k];
+                        break;
+                    case 2:
+                        for (k = 0; k < count; k++)
+                            t->topDictData.buildCharArray[N + k] = t->topDictData.reg_UserDesignVector[k];
+                        break;
+                    }
+                    break;
+                }
+                case 14:
+                    n -= 1;
+                    stack[n] = -stack[n];
+                    n++;
+                    break;
+                case 15:
+                    n -= 2;
+                    stack[n] = stack[n] == stack[n + 1] ? 0x10000 : 0;
+                    n++;
+                    break;
+                case 18:
+                    n--;
+                    break;
+                case 20:
+                    n -= 2;
+                    t->topDictData.buildCharArray[(int16)(stack[n + 1] >> 16)] = stack[n];
+                    break;
+                case 21:
+                    n -= 1;
+                    stack[n] = t->topDictData.buildCharArray[(int16)(stack[n] >> 16)];
+                    n++;
+                    break;
+                case 22:
+                    n -= 4;
+                    stack[n] = stack[n + 2] <= stack[n + 3] ? stack[n] : stack[n + 1];
+                    n++;
+                    break;
+                case 23:
+                    rv = util_FixMul(stack[2], stack[3]);
+                    rv ^= util_FixMul(stack[0], stack[1]);
+                    rv ^= ~(n << 10) ^ stack[4];
+                    t->seed = (uint16)(t->seed * 58653 + 13849);
+                    rv = ((t->seed ^ rv) & 0xffff) + 1;
+                    stack[n++] = rv;
+                    break;
+                case 24:
+                    n -= 2;
+                    stack[n] = util_FixMul(stack[n], stack[n + 1]);
+                    n++;
+                    break;
+                case 26:
+                {
+                    int32 a, g, k;
+                    n -= 1;
+                    k = 0;
+                    a = stack[n];
+                    r = a;
+                    do {
+                        g = r;
+                        r = (util_FixDiv(a, g) + 1 + g) >> 1;
+                        if (g == r) break;
+                    } while (k++ < 10);
+                    stack[n] = r;
+                    n++;
+                    break;
+                }
+                case 27:
+                    n -= 1;
+                    stack[n + 1] = stack[n];
+                    n += 2;
+                    break;
+                case 28:
+                {
+                    int32 sv;
+                    n -= 2;
+                    sv = stack[n];
+                    stack[n] = stack[n + 1];
+                    stack[n + 1] = sv;
+                    n += 2;
+                    break;
+                }
+                case 29:
+                    i = (int16)(stack[n - 1] >> 16);
+                    if (i < 0) i = 0;
+                    else if (i > n - 2) i = n - 2;
+                    stack[n - 1] = stack[n - 2 - i];
+                    break;
+                case 30:
+                {
+                    int32 N, J, k, m;
+                    int32 tv;
+                    n -= 2;
+                    N = (int16)(stack[n] >> 16);
+                    if (N < 0) N = 0;
+                    J = (int16)(stack[n + 1] >> 16);
+                    if (J >= 0) {
+                        for (m = 0; m < J; m++) {
+                            tv = stack[n - 1];
+                            for (k = 1; k < N; k++) stack[n - k] = stack[n - k - 1];
+                            stack[n - N] = tv;
+                        }
+                    } else {
+                        J = -J;
+                        for (m = 0; m < J; m++) {
+                            tv = stack[n - N];
+                            for (k = N - 1; k > 0; k--) stack[n - k - 1] = stack[n - k];
+                            stack[n - 1] = tv;
+                        }
+                    }
+                    break;
+                }
+                case 34:
+                    n -= 7;
+                    glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                    dx1 = stack[n]; dy1 = 0;
+                    dx2 = stack[n + 1]; dy2 = stack[n + 2];
+                    dx3 = stack[n + 3]; dx4 = stack[n + 4];
+                    dx5 = stack[n + 5]; dx6 = stack[n + 6];
+                    x += dx1;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx2; y += dy2;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx3;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    x += dx4;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx5; y -= dy2;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx6;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    t->pointAdded = 1;
+                    break;
+                case 35:
+                    n -= 13;
+                    glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                    dx1 = stack[n]; dy1 = stack[n + 1];
+                    dx2 = stack[n + 2]; dy2 = stack[n + 3];
+                    dx3 = stack[n + 4]; dy3 = stack[n + 5];
+                    dx4 = stack[n + 6]; dy4 = stack[n + 7];
+                    dx5 = stack[n + 8]; dy5 = stack[n + 9];
+                    dx6 = stack[n + 10]; dy6 = stack[n + 11];
+                    x += dx1; y += dy1;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx2; y += dy2;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx3; y += dy3;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    x += dx4; y += dy4;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx5; y += dy5;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx6; y += dy6;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    t->pointAdded = 1;
+                    break;
+                case 36:
+                    n -= 9;
+                    glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                    dx1 = stack[n]; dy1 = stack[n + 1];
+                    dx2 = stack[n + 2]; dy2 = stack[n + 3];
+                    dx3 = stack[n + 4]; dx4 = stack[n + 5];
+                    dx5 = stack[n + 6]; dy5 = stack[n + 7];
+                    dx6 = stack[n + 8];
+                    x += dx1; y += dy1;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx2; y += dy2;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx3;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    x += dx4;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx5; y += dy5;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx6; y -= dy1 + dy2 + dy5;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    t->pointAdded = 1;
+                    break;
+                case 37:
+                    n -= 11;
+                    glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                    dx1 = stack[n]; dy1 = stack[n + 1];
+                    dx2 = stack[n + 2]; dy2 = stack[n + 3];
+                    dx3 = stack[n + 4]; dy3 = stack[n + 5];
+                    dx4 = stack[n + 6]; dy4 = stack[n + 7];
+                    dx5 = stack[n + 8]; dy5 = stack[n + 9];
+                    dx = dx1 + dx2 + dx3 + dx4 + dx5;
+                    dy = dy1 + dy2 + dy3 + dy4 + dy5;
+                    adx = dx;
+                    ady = dy;
+                    adx = ABSX(adx);
+                    ady = ABSX(ady);
+                    if (adx > ady) {
+                        dx6 = stack[n + 10];
+                        dy6 = -dy;
+                    } else {
+                        dx6 = -dx;
+                        dy6 = stack[n + 10];
+                    }
+                    x += dx1; y += dy1;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx2; y += dy2;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx3; y += dy3;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    x += dx4; y += dy4;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx5; y += dy5;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += dx6; y += dy6;
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    t->pointAdded = 1;
+                    break;
+                default: break;
+                }
+                break;
+            case 14:
+                t->x = x;
+                t->y = y;
+                t->gNumStackValues = n;
+                i = 0;
+                T2CW(n > 0);
+                t->stkClrOpCalled = 1;
+                n = 0;
+                break;
+            case 16:
+            {
+                int32 numMasters = t->topDictData.numMasters;
+                int32 numBlends, k;
+                n--;
+                numBlends = (int16)(stack[n] >> 16);
+                n -= numBlends * numMasters;
+                for (k = 0; k < numBlends; k++) {
+                    int32 sum = stack[n + k];
+                    for (j = 1; j < numMasters; j++) {
+                        int32 w = t->topDictData.defaultWeight[j];
+                        sum += util_FixMul(w, stack[n + k + j * numMasters]);
+                    }
+                    stack[n + k] = sum;
+                }
+                n += numBlends;
+                break;
+            }
+            case 18: case 23:
+                i = 0;
+                T2CW(n & 1);
+                t->numStemHints += (n - i) / 2;
+                t->stkClrOpCalled = 1;
+                n = 0;
+                break;
+            case 19: case 20:
+                i = 0;
+                if (t->stkClrOpCalled == 0 && t->widthDone == 0 && n > 0) {
+                    t->widthDone = 1;
+                    if (t->privateDictData.nominalWidthX != 0) {
+                        t->awx = (int16)(t->gStackValues[0] >> 16) + t->privateDictData.nominalWidthX;
+                        i = 1;
+                    }
+                }
+                for (; i < n; i += 2) t->numStemHints++;
+                k = (t->numStemHints + 7) >> 3;
+                while (k > 0) {
+                    k--;
+                    Seek_InputStream(in, (int)(in->pos + 1));
+                }
+                t->stkClrOpCalled = 1;
+                n = 0;
+                break;
+            case 21:
+                i = 0;
+                T2CW(n > 2);
+                x += stack[i];
+                y += stack[i + 1];
+                t->stkClrOpCalled = 1;
+                n = 0;
+                if (t->pointAdded) glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
+                break;
+            case 22:
+                i = 0;
+                T2CW(n > 1);
+                x += stack[i];
+                t->stkClrOpCalled = 1;
+                n = 0;
+                if (t->pointAdded) glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
+                break;
+            case 24:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i + 6 <= n;) {
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                x += stack[i++]; y += stack[i++];
+                glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                n = 0;
+                t->pointAdded = 1;
+                break;
+            case 25:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i + 6 < n;) {
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                x += stack[i++]; y += stack[i++];
+                glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                x += stack[i++]; y += stack[i++];
+                glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                x += stack[i++]; y += stack[i++];
+                glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 26:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                i = 0;
+                if (n & 1) x += stack[i++];
+                for (; i + 4 <= n;) {
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 27:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                i = 0;
+                if (n & 1) y += stack[i++];
+                for (; i + 4 <= n;) {
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 28:
+                sv = RB(in);
+                sv <<= 8;
+                sv |= RB(in);
+                if (n < 64) stack[n++] = sv << 16;
+                break;
+            case 30:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i + 4 <= n;) {
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++];
+                    if (i + 1 == n) y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    if (i + 4 > n) break;
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    y += stack[i++];
+                    if (i + 1 == n) x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            case 31:
+                glyph_StartLine(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16);
+                for (i = 0; i + 4 <= n;) {
+                    x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    y += stack[i++];
+                    if (i + 1 == n) x += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                    if (i + 4 > n) break;
+                    y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++]; y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 0);
+                    x += stack[i++];
+                    if (i + 1 == n) y += stack[i++];
+                    glyph_AddPoint(reinterpret_cast<GlyphClass*>(t->glyph), x >> 16, y >> 16, 1);
+                }
+                t->pointAdded = 1;
+                n = 0;
+                break;
+            default: break;
+            }
+        } else {
+            if (v <= 246) {
+                num = (v - 139) << 16;
+            } else if (v <= 250) {
+                num = ((v - 247) * 256 + RB(in) + 108) << 16;
+            } else if (v <= 254) {
+                num = (-(v - 251) * 256 - RB(in) - 108) << 16;
+            } else {
+                num = RB(in);
+                num <<= 8;
+                num |= RB(in);
+                num <<= 8;
+                num |= RB(in);
+                num <<= 8;
+                num |= RB(in);
+            }
+            if (n < 64) stack[n++] = num;
+        }
+    }
+    t->x = x;
+    t->y = y;
+    t->gNumStackValues = n;
 }

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00f50000.cpp  ?Destroy@cContainer@s00f4fe50@@QAEXXZ  00f50040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
