@@ -2,3 +2,4 @@
 ../src/game/UTFSpore_Win32/_at_00943f60_b.cpp  ?AddRequestParameterStr@UTFHTTPRequest@Internet@EA@@QAE_NABU?$basic_string@D@eastl@23@0@Z  00944a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00943f60_b.cpp  ?RemoveHeaderEntry@HTTPHeaders@Internet@EA@@QAE_NHH@Z  00944ac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00943f60_b.cpp  ?push_back@String_00944250@Internet@EA@@QAEXD@Z  00944250  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00943f60_b.cpp  ?AddRequestParameter@UTFHTTPRequest@Internet@EA@@QAE_NPBD0@Z  00944660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
