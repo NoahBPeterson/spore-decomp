@@ -42,6 +42,12 @@ char gBrushVarListTable[0xec];
 #include "SP/cVehicleData.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPEditors/EditorHelpers.h"
+#include "SP/SpeciesTuningStandIns.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "Spui/SPUIHelpers.h"
+#include "EA/Locale/EALocale.h"
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0, real 4-arg overload
 void RefreshNumbers_72b0();  // 0x00fe72b0
 bool c8b520(int);  // 0x00c8b520
 
@@ -157,16 +163,13 @@ void tBadgeVec::push_back(const tBadgeRef& r)
 
 // ---- items of slice s00fe68a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uintptr_t;
-void*  __cdecl FUN_01021300(void);                               // 0x01021300
+void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
+extern "C" void* __stdcall FUN_00401090(void*, void*);
 void*  __cdecl FUN_010666a0(void);                               // 0x010666a0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { EA::Messaging::Server* __cdecl MessageServer(); }  // 0x0067dcc0
-void*  __cdecl FUN_00b3d380(void);                               // 0x00b3d380
 void*  __cdecl FUN_00fd9c60(void);                               // 0x00fd9c60
-void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
-float  __cdecl FUN_004d12a0(void* a);                            // 0x004d12a0
 void*  __cdecl FUN_00c028b0(void* a, int b);                     // 0x00c028b0
-void   __cdecl FUN_00881ea0(double v, void* buf, int a, int b);  // 0x00881ea0
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550
@@ -192,7 +195,6 @@ struct MC {
     void  f_0093a560(int a, int b);      // 0x0093a560  Stopwatch ctor
     void  f_0093a1a0(int units);         // 0x0093a1a0  Stopwatch::SetUnits
     void  f_00b32250(unsigned id);       // 0x00b32250  DecPauseGate
-    void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
     void* f_00c8b360(void* a, void* b);  // 0x00c8b360  StarManager::Query
 };
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -293,8 +295,6 @@ extern "C" unsigned int DAT_016c7aa4;   // 0x16c7aa4  Simulator singleton
 namespace SP { void* GetCommGraphicsManager(void); }                                              // 0xb3d490
 void* FUN_010212a0(void);                                              // 0x10212a0
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
-namespace SP { void* GameModeManager(); }                                                 // 0xb3d320 (0-arg getter)
-void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
 
 void* SP_App(void);                                                    // 0x67dd10
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
@@ -304,8 +304,6 @@ int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0
 int   FUN_00410370(void* list, unsigned key, unsigned* out);           // 0x410370 TryGetUIntProperty
 void  FUN_00eb96a0(void* out, const void* src, const wchar_t* in);     // 0xeb96a0
 void  FUN_00881ae0(int value, int sign, wchar_t* buf, unsigned n);     // 0x881ae0 Locale::SetNumberString
-void  FUN_00807c70(void* a, void* b, int c, int d);                    // 0x807c70
-void  FUN_00806de0(void* w, void* text, int a, int b);                  // 0x806de0 SetTooltipText
 void* EA_COM_interface_cast(void* p);                                  // 0xfe7290 interface_cast
 struct Fns {
     void  f1067f60(int x);                       // 0x1067f60
@@ -334,7 +332,6 @@ struct Fns {
     void  g93a2e0();                             // 0x93a2e0 SetBoolProperty
     long long g93a3a0();                         // 0x93a3a0 GetElapsedTimeTicks
 };
-struct Layout  { void* FindWindowByID(unsigned int id, int flag); };   // 0x8105b0
 struct GlobUI  { void* FindWindowByID(unsigned int id); };             // 0xe012b0
 struct IWinL {
 virtual void  a00();
@@ -533,9 +530,6 @@ struct SpVectorV3 {
     char* mpCap;                         // +0x08
 };
 struct TriggerMgr { char pad00[0x2c]; int mode; };   // mode at +0x2c
-struct GameNounMgr {
-    void* __thiscall GetPlayerTribe();               // 0x00bfc5f0
-};
 struct TribeState {
     unsigned int __thiscall GetStage();              // 0x00fe42a0
 };
@@ -557,7 +551,6 @@ struct VtableHolder {
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b8de30();
-extern "C" void* __stdcall FUN_00401090(void*, void*);
 #pragma warning(disable : 4100)
 typedef unsigned char u8;
 struct cReqElem;
@@ -601,23 +594,7 @@ namespace SP {
 struct Vec3 { float x, y, z; };
 }
 namespace SP {
-class cGameNounManager_s00fe_ff80;
-}
-namespace SP {
-cGameNounManager_s00fe_ff80* NounManager();                              // 0x00b3d300
-}
-namespace SP {
-class cTerrainSphere_s00fe_ff80 {
-public:
-    char mPad00[0x1108];
-    int32_t mSphereType;      // +0x1108
-};
-}
-namespace SP {
-class cGameNounManager_s00fe_ff80 {
-public:
-    cTerrainSphere_s00fe_ff80* GetCurrentTerrainSphere();    // 0x00f67d90
-};
+class cGameNounManager_s00fe_ff80;                               // stand-in name kept for GatherSpawnCandidates' symbol
 }
 namespace SP {
 class cRefTarget {
@@ -711,9 +688,6 @@ namespace SP {
 extern Vec3 gCityCentrePosition;                              // 0x016daccc
 }
 namespace SP {
-void* PlanetModel();                                          // 0x00b3d350
-}
-namespace SP {
 void* GetSpawnTuning();                                       // 0x00b3d480
 }
 namespace SP {
@@ -737,9 +711,6 @@ void RegisterCitizen(cCitizen* pCitizen);                      // 0x00acd2d0
 }
 namespace SP {
 void BindCitizenHome(cCitizen* pCitizen, uint32_t nBehaviorId);  // 0x00c1d430
-}
-namespace SP {
-cBehaviorManager* BehaviorManager();                           // 0x00b3d260
 }
 namespace SP {
 void operator delete[](void* pBlock);                          // 0x00f47380
@@ -780,7 +751,7 @@ bool FUN_00fe3b30(cGalaxyPlanet* pPlanet)
             return true;
         return false;
     case 1: {
-        int32_t nSystem = ((cStarContext*)FUN_01021230())->mnSystemId;
+        int32_t nSystem = ((cStarContext*)(uintptr_t)SP::GetActiveStarID())->mnSystemId;
         if (nSystem == pPlanet->GetSystemId())
             return true;
         return false;
@@ -792,7 +763,7 @@ bool FUN_00fe3b30(cGalaxyPlanet* pPlanet)
 // @ 0x00fe3b90
 bool FUN_00fe3b90(tBadgeVec* pBadges)
 {
-    tU32Tree* pTree = StarManager()->GetBadgeTree();
+    tU32Tree* pTree = ((tStarManager*)SP::StarManager())->GetBadgeTree();
     for (tPairNode* p = pTree->begin(); p != pTree->end(); p = (tPairNode*)RBTreeIncrement(&p->mBase)) {
         cBadgeEntry* pEntry = FUN_00c30c60(p->mValue);
         if (pEntry != 0) {
@@ -894,7 +865,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
             break;
         }
         }
-        ((MC*)FUN_00b3d380())->f_00b32250(0x7e9e4b7u);
+        ((MC*)SP::GameTimeManager())->f_00b32250(0x7e9e4b7u);
 
         mbFieldB8 = 0;
         uint32_t owner = (uint32_t)(uintptr_t)this - 4;
@@ -911,7 +882,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
 // @ 0x00fe72b0
 void __cdecl RefreshNumbers_72b0()
 {
-    void* p = FUN_01021300();
+    void* p = SP::GetPlayerEmpire();
     void* q = ((MC*)p)->f_00c30f90();
 
     Key key;
@@ -922,19 +893,19 @@ void __cdecl RefreshNumbers_72b0()
     void* prof = ((MC*)FUN_00401090(&key))->f_004df550();
     void* layout = *(void**)((char*)FUN_010666a0() + 0x258);
 
-    float sum = FUN_004d12a0(FUN_00c028b0(prof, 1)) + *(float*)((char*)prof + 0x56c);
+    float sum = GetSkinLevelValue((int)FUN_00c028b0(prof, 1)) + *(float*)((char*)prof + 0x56c);
     int n = SseCeilToInt(sum);
 
     {
-        void* w = ((MC*)layout)->f_008105b0(0x797ec68u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x797ec68u, 1);
         wchar_t buf[0x40];
-        FUN_00881ea0((double)n, buf, 0x40, 0);
+        EA::Locale::SetNumberString((double)n, buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
     {
-        void* w = ((MC*)layout)->f_008105b0(0x7fdbb88u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x7fdbb88u, 1);
         wchar_t buf[0x40];
-        FUN_00881ea0((double)*(float*)((char*)prof + 0x66c), buf, 0x40, 0);
+        EA::Locale::SetNumberString((double)*(float*)((char*)prof + 0x66c), buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
 }
@@ -944,7 +915,7 @@ void __cdecl RefreshNumbers_73c0()
 {
     char buf[0x80];
 
-    void* p = FUN_01021300();
+    void* p = SP::GetPlayerEmpire();
     void* q = ((MC*)p)->f_00c30f90();
 
     Key key;
@@ -959,13 +930,13 @@ void __cdecl RefreshNumbers_73c0()
     void* layout = *(void**)((char*)colLayout + 0x258);
 
     {
-        void* w = ((MC*)layout)->f_008105b0(0x7edc860u, 1);
-        FUN_00881ea0((double)f1, buf, 0x40, 0);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x7edc860u, 1);
+        EA::Locale::SetNumberString((double)f1, (wchar_t*)buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
     {
-        void* w = ((MC*)layout)->f_008105b0(0x7d0ede8u, 1);
-        FUN_00881ea0((double)*(float*)((char*)prof + 0x640), buf, 0x40, 0);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x7d0ede8u, 1);
+        EA::Locale::SetNumberString((double)*(float*)((char*)prof + 0x640), (wchar_t*)buf, 0x40, 0);
         ((void(__thiscall*)(void*, void*))VF(w, 0x80))(w, buf);
     }
 }
@@ -973,7 +944,7 @@ void __cdecl RefreshNumbers_73c0()
 // @ 0x00fe74a0
 void __cdecl RefreshPips_74a0()
 {
-    void* p = FUN_01021300();
+    void* p = SP::GetPlayerEmpire();
     void* q = ((MC*)p)->f_00c30f90();
 
     Key key;
@@ -990,19 +961,19 @@ void __cdecl RefreshPips_74a0()
 
     typedef void (__thiscall* Fn)(void*, int, unsigned char);
     {
-        void* w = ((MC*)layout)->f_008105b0(0x797f4f3u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x797f4f3u, 1);
         ((Fn)VF(w, 0x7c))(w, 1, (unsigned char)(n > 0));
     }
     {
-        void* w = ((MC*)layout)->f_008105b0(0x797f4f2u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x797f4f2u, 1);
         ((Fn)VF(w, 0x7c))(w, 1, (unsigned char)(n > 1));
     }
     {
-        void* w = ((MC*)layout)->f_008105b0(0x797f4f1u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x797f4f1u, 1);
         ((Fn)VF(w, 0x7c))(w, 1, (unsigned char)(n > 2));
     }
     {
-        void* w = ((MC*)layout)->f_008105b0(0x797f4f0u, 1);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x797f4f0u, 1);
         ((Fn)VF(w, 0x7c))(w, 1, (unsigned char)(n > 3));
     }
 }
@@ -1073,7 +1044,7 @@ void* cSimOwner::Destroy(int flags)
 void CBr::f76d0(int p)
 {
     void* o = FUN_010666a0();
-    Layout* lay = (Layout*)*(void**)((char*)o + 0x258);
+    cSPUILayout* lay = (cSPUILayout*)*(void**)((char*)o + 0x258);
     IWinL* w0 = (IWinL*)lay->FindWindowByID(0x7550880, 1);
     if (w0 == 0)
         return;
@@ -1099,7 +1070,7 @@ void CBr::f76d0(int p)
     if (w2 != 0)
         w2->a7c(1, 1);
 
-    unsigned* empire = (unsigned*)((Fns*)FUN_01021300())->c30f90();
+    unsigned* empire = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
 
     IWinL* wA = (IWinL*)lay->FindWindowByID(0x7cf6498, 1);
     if (wA != 0) {
@@ -1138,8 +1109,8 @@ void CBr::f76d0(int p)
     FUN_00eb96a0(cstr, &DAT_01488848, buf);
     FUN_00881ae0(count, count >> 31, buf, 0x20);
     ((Fns*)cstr)->g6ec1c0(buf);
-    FUN_00806de0(wTool, *(void**)cstr, -1, 1);
-    FUN_00807c70(wTool, lay, 0x7d10de0 + (int)out1, 0xffffffff);
+    SetTooltipText((UIWindowInterface*)wTool, (const wchar_t*)*(void**)cstr, (void*)-1, 1);
+    SetWindowIconFromLayout((UIWindowInterface*)wTool, (cSPUILayout*)lay, 0x7d10de0 + (int)out1, 0xffffffff);
 
     IWinL* wC = (IWinL*)lay->FindWindowByID(0x7cf8048, 1);
     if (wC != 0) {
@@ -1161,7 +1132,7 @@ void CBr::f76d0(int p)
 
     IWinL* wD = (IWinL*)lay->FindWindowByID(0x7cc9018, 1);
     if (wD != 0) {
-        unsigned* emp = (unsigned*)((Fns*)FUN_01021300())->c30f90();
+        unsigned* emp = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
         unsigned v[3];
         v[0] = emp[0];
         v[1] = emp[1];
@@ -1201,7 +1172,7 @@ void* CBr::f7b80()
         obj = 0;
     }
 
-    unsigned* e = (unsigned*)((Fns*)FUN_01021300())->c30f90();
+    unsigned* e = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
     unsigned* od = (unsigned*)obj;
     od[4] = e[0];
     od[5] = e[1];
@@ -1227,7 +1198,7 @@ void* CBr::f7b80()
     *(unsigned char*)((char*)obj + 0x3c) = 1;
     *(unsigned char*)((char*)obj + 0x6d) = 1;
 
-    void* ts = ((Fns*)FUN_00b3d300())->f67d90();
+    void* ts = ((Fns*)SP::NounManager())->f67d90();
     if (ts != 0) {
         SimpleVec* v = (SimpleVec*)((char*)obj + 0x70);
         vecPush(v, *(unsigned*)((char*)ts + 0x10fc));
@@ -1248,7 +1219,7 @@ void* CBr::f7b80()
 void CBr::f7d70()
 {
     void* o = FUN_010666a0();
-    Layout* lay = (Layout*)*(void**)((char*)o + 0x258);
+    cSPUILayout* lay = (cSPUILayout*)*(void**)((char*)o + 0x258);
     IWinL* w = (IWinL*)lay->FindWindowByID(0x755f180, 1);
     if (w != 0)
         w->a7c(1, 0);
@@ -1263,7 +1234,7 @@ void CBr::f7d70()
         if (x != 0)
             x->a28(4, 0);
     }
-    ((Fns*)FUN_00b3d380())->b32250(0x7e9e4b7);
+    ((Fns*)SP::GameTimeManager())->b32250(0x7e9e4b7);
 }
 
 // @ 0x00fe7e10
@@ -1285,7 +1256,7 @@ char CBr::f7e60(unsigned p2, void** msg)
 {
     (void)p2;
     void* o = FUN_010666a0();
-    Layout* lay = (Layout*)*(void**)((char*)o + 0x258);
+    cSPUILayout* lay = (cSPUILayout*)*(void**)((char*)o + 0x258);
     unsigned m2 = (unsigned)msg[2];
 
     if (m2 == 0x287259f6u) {
@@ -1317,7 +1288,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             IWinL* w3 = (IWinL*)lay->FindWindowByID(0x7da1928, 1);
             if (w3 != 0)
                 ((Fns*)self30)->f120c0(w3);
-            unsigned* emp = (unsigned*)((Fns*)FUN_01021300())->c30f90();
+            unsigned* emp = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
             unsigned v[3];
             v[0] = emp[0];
             v[1] = emp[1];
@@ -1333,7 +1304,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             void* x = ((Fns*)planet)->b8d9b0();
             if (x == 0)
                 break;
-            ((Fns*)FUN_00b3d380())->b32220(0x7e9e4b7);
+            ((Fns*)SP::GameTimeManager())->b32220(0x7e9e4b7);
             unsigned ctx[3];
             ctx[0] = (unsigned)x;
             ctx[1] = 0x366a930du;
@@ -1346,7 +1317,7 @@ char CBr::f7e60(unsigned p2, void** msg)
                 break;
             fbc = 0;
             ((MsgSrv*)SP::MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
-            ((Fns*)FUN_00b3d380())->b32250(0x7e9e4b7);
+            ((Fns*)SP::GameTimeManager())->b32250(0x7e9e4b7);
             break;
         }
         case 0x5e4f770:
@@ -1373,7 +1344,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             break;
         case 0x75dd108: {
             f76d0(2);
-            void* s = FUN_01021300();
+            void* s = SP::GetPlayerEmpire();
             AedV* g = (AedV*)FUN_00aed4d0();
             unsigned l1, l2;
             g->a28(0x55125425u, *(unsigned*)((char*)s + 0x58), &l1, &l2);
@@ -1606,7 +1577,7 @@ bool GrowthState::ShouldGrow()
         result = true;
         void* game = SP_SpaceGameGet();
         if (game != 0) {
-            void* tribe = ((GameNounMgr*)game)->GetPlayerTribe();
+            void* tribe = ((SP::cGameNounManager*)game)->GetPlayerTribe();
             result = ((TribeState*)tribe)->GetStage() < 2u;
             if (!result) {
                 b48 = 0;
@@ -1714,8 +1685,8 @@ void FUN_00fefec0(void** vec)
 namespace SP {
 void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, uint32_t nToolId, uint32_t nBehaviorId, cRefVector* pTargets)
 {
-    PlanetModel();
-    cGameNounManager_s00fe_ff80* pNouns = NounManager();
+    SP::PlanetModel();
+    cGameNounManager_s00fe_ff80* pNouns = (cGameNounManager_s00fe_ff80*)SP::NounManager();
     void* pTuning = GetSpawnTuning();
     int32_t nSpawned = 0;
 
@@ -1770,7 +1741,7 @@ void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, ui
                 pCitizen->mFieldB62 = 1;
                 BindCitizenHome(pCitizen, nBehaviorId);
                 ++nSpawned;
-                BehaviorManager()->RegisterBehavior(pCitizen->GetBehavior(0x11c0ba3));
+                ((cBehaviorManager*)SP::BehaviorManager())->RegisterBehavior(pCitizen->GetBehavior(0x11c0ba3));
                 cCitizenMind* pMind = (cCitizenMind*)pCitizen->GetBehavior(0x116dd1b);
                 if (pMind != 0) {
                     pMind->mField71 = 0;

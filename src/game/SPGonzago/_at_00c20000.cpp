@@ -205,10 +205,6 @@ public:
 };
 class cCreatureBase {
 public:
-    void FUN_00c1fe80();                        // 0x00c1fe80
-    void FUN_00c1c8e0();                        // 0x00c1c8e0
-    i32  FUN_00c0c2f0();                        // 0x00c0c2f0
-    void* FUN_00c41ec0();                       // 0x00c41ec0
     void funcC4h();                             // 0x00c27b70
     void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
 
@@ -253,7 +249,6 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
-cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 class cTribe {
 public:
     void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
@@ -1178,7 +1173,7 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
     if (bUseModel != 0) {
-        PlanetModel()->FUN_00b7e430(p5, 1);
+        ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e430(p5, 1);
 
         f32 dx = p5[0] - p1[0];
         f32 dy = p5[1] - p1[1];
@@ -1220,7 +1215,7 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, fl
     }
 
     Vec3 local;
-    PlanetModel()->FUN_00b816f0(&local, p5);
+    ((cPlanetModel*)SP::PlanetModel())->FUN_00b816f0(&local, p5);
     p6[0] = local.x;
     p6[1] = local.y;
     p6[2] = local.z;
@@ -1289,7 +1284,7 @@ extern "C" u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
 
     void* pClass = ((cDispatchObject*)self)->Call(0x20);
     if (pClass == (void*)&DAT_018eb45e) {
-        if (self->FUN_00c0c2f0() != 2)
+        if (((SP::cSPCreatureBase*)self)->GetSimulationLOD() != 2)
             return bResult;
 
         cCreatureBase* pCitizen = (cCreatureBase*)FUN_00ac80d0(self, (void*)&DAT_018eb45e);

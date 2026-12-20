@@ -9,6 +9,7 @@ extern "C" char g_1465d54[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "write_container.h"
 #include "SP/GameMode.h"
+#include "EA/Variant.h"
 #include "SP/cSPTimer.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -42,6 +43,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/GonzagoAccessor.h"
 #include "SP/cPlanet.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -303,7 +305,7 @@ public:
     int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
 };
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
-int GetCurrentGameMode();                                 // 0x00b5b800
+// SP::GetCurrentGameMode() is declared in SP/GameMode.h
 int FUN_00c9fee0(void* e);                                // 0x00c9fee0
 int   FUN_00c75420(void* sphere);                                 // 0x00c75420
 int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
@@ -343,7 +345,7 @@ struct StarTree
     StarNode** find(StarNode** out, const int& key); // 0x00e39fb0
     bool ContainsMap(int key);             // 0x00bf2c80
 };
-void* __fastcall FUN_041ea70(void* propObj);                 // 0x0041ea70  SP::GetPropertyAsValue
+// EA::Variant::GetFloat() is declared in EA/Variant.h
 void* __cdecl FUN_0102f810();                               // 0x0102f810
 void* __fastcall cGameNounManager_GetCivilizationList(void* self);       // 0x00b25ca0
 void* __fastcall cTerrainEditor_GetCurrentTerrainSphere(void* self);     // 0x00f67d90
@@ -354,7 +356,7 @@ int   __fastcall FUN_00b6e340(void* self, int edx, void* stream);        // 0x00
 void* __fastcall cVarListSerializer_ctor(void* self, int edx, void* host, void* attrs, int id); // 0x00692f90
 int   __fastcall cVarListSerializer_Serialize(void* self, int edx, void* stream); // 0x00693e10
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
-int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
+// SP::GetCurrentGameMode() is declared in SP/GameMode.h
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
 int   __fastcall cSPSpaceEconomyTuning_GetVehicleCost(void* self);       // 0x0102fbb0
 int   __fastcall FUN_00bf0f40(void* self);                               // 0x00bf0f40
@@ -803,7 +805,7 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
-extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
+// SP::PlanetModel() is declared in SP/GonzagoSystems.h
 namespace SP { void* __cdecl GetCommManager(void); }                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
 extern "C" void FUN_006a46a0();   // 0x006a46a0 VecC::InitValue
@@ -1099,9 +1101,9 @@ typedef int32_t  i32;
 #define PB(p, off) (*(u8_s00bf_6cb0*)((char*)(p) + (off)))
 #define PF(p, off) (*(float*)((char*)(p) + (off)))
 #define PS(p, off) ((char*)(p) + (off))
-void* FUN_00b3d2c0(u32 a);                  // 0x00b3d2c0  SP::RelationshipManager
-void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
-void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
+// SP::RelationshipManager() is declared in SP/GonzagoAccessor.h
+// SP::PlanetModel() is declared in SP/GonzagoSystems.h
+// SP::ToolManager() is declared in SP/GonzagoSystems.h
 int GetPlayerEmpireOrMinus1();  // 0x00b1f9d0  GetPlayerEmpireOrMinus1
 void* FUN_01021260_s00bf_6cb0();                       // 0x1021260   SP::cSPLivingUniverse::GetActivePlanet
 struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
@@ -1304,7 +1306,7 @@ __forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
 {
     int type = RadiusTableValue(2, index);
     Key* pKey = mReg.FUN_00bf9700(type);
-    bool inSpace = GetCurrentGameMode() == 0x1654c05;
+    bool inSpace = SP::GetCurrentGameMode() == 0x1654c05;
     city->FUN_00bddda0(2, index, *pKey, inSpace);
     mBudget = mBudget - cost;
 }
@@ -1511,7 +1513,7 @@ struct RelMgr_s00bf_bbf0 {
 struct StrategyMgr {
     int Apply(Civ_s00bf_bbf0* civ, int tableEntry, unsigned key, Vec3* pos, Color4* color, int zero, int pid);   // 0xcf90a0, ret 0x1c
 };
-extern unsigned GetCurrentGameMode_s00bf_bbf0();          // 0xb5b800
+// SP::GetCurrentGameMode() is declared in SP/GameMode.h
 extern NounMgr_s00bf_bbf0* NounManager_s00bf_bbf0();                 // 0xb3d300
 extern RelMgr_s00bf_bbf0* RelationshipManager_s00bf_bbf0();          // 0xb3d2c0
 extern StrategyMgr* GetStrategyMgr();          // 0xcf74c0 (returns a singleton)
@@ -1577,7 +1579,7 @@ extern char g_169c253;                                           // 0x169c253
 extern void* g_1570a60;                                          // 0x1570a60
 void* __cdecl Alloc(unsigned size, void* allocator, int a, int b, const char* tag, unsigned n); // 0xf473a0 EAAllocate
 void  __cdecl Free(void* p);                                    // 0xf47380 operator delete
-void* __cdecl GetFloatProp(unsigned* prop);                     // 0x41ea70
+// EA::Variant::GetFloat() is declared in EA/Variant.h
 void* __cdecl RandomUint32Uniform(void* rng, int n);            // 0xa68fb0
 void* __cdecl FUN_00bfd610();                                    // 0xbfd610
 void* __cdecl FUN_00bfd3e0(void*);                               // 0xbfd3e0
@@ -1892,7 +1894,7 @@ struct il2c_vc2_s00bf0330 {
 };
 extern "C" unsigned char g_017f243b[];
 struct C_00aeb760_s00bf0330 { int FUN_00aeb760(unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d4a0(...);
+// SP::GetCommManager() is declared in SP/GonzagoSystems.h
 struct C_00bd92d0_s00bf0330 { int FUN_00bd92d0(unsigned int); };
 struct C_00ce6950_s00bf0330 { int FUN_00ce6950(unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_01021260(...);
@@ -1923,7 +1925,7 @@ extern "C" void __fastcall FUN_00bf0330(char* self, int edx_unused, int a4)
     if ((unsigned char)(t1008) != (unsigned char)0) {
         if ((unsigned int)*(int*)((char*)(t1006) + 1076) > (unsigned int)4) {
             if ((int)*(int*)((char*)(t1006) + 1080) == (int)0) {
-                t1013 = (int)FUN_00b3d4a0();
+                t1013 = (int)SP::GetCommManager();
                 t1016 = (int)(t1001);
                 t1017 = (int)(t1013);
                 *(int*)((char*)(t1006) + 1076) = (int)((int)0);
@@ -2357,7 +2359,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
             if ((*(int(__fastcall**)(void*, int, void**))((char*)*(int*)prop + 0x24))(prop, tbl, &prop))
             {
                 if (*(unsigned short*)((char*)prop + 0x12) == 0xd)
-                    value = *(float*)FUN_041ea70(prop);
+                    value = *((const EA::Variant*)prop)->GetFloat();
             }
         }
     }
@@ -2365,7 +2367,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
     if (prop != 0)
         (*(void(__fastcall**)(void*))((char*)*(int*)prop + 4))(prop);
 
-    if (CivPoliticalID((void*)this) != SP_GetPlayerEmpireID() || SP_GetCurrentGameMode() != 0x1654c05)
+    if (CivPoliticalID((void*)this) != SP_GetPlayerEmpireID() || SP::GetCurrentGameMode() != 0x1654c05)
         return value;
 
     int cost = cSPSpaceEconomyTuning_GetVehicleCost(FUN_0102f810());
@@ -3567,7 +3569,7 @@ struct il2c_vc1_s00bf49e0 {
 extern "C" unsigned char g_0137e8e0[];
 extern "C" unsigned char g_01654c05[];
 struct C_00b18e40_s00bf49e0 { int FUN_00b18e40(); };
-extern "C" int __cdecl FUN_00b5b800(...);
+// SP::GetCurrentGameMode() is declared in SP/GameMode.h
 struct C_00bf3b50_s00bf49e0 { int FUN_00bf3b50(unsigned int); };
 struct C_00bf45f0_s00bf49e0 { int FUN_00bf45f0(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_01002bd0(...);
@@ -3597,7 +3599,7 @@ extern "C" void __fastcall FUN_00bf49e0_lift(char* self, int edx_unused, int a4)
         t1012 = (int)(t1011);
         if (t1012 != (int)0) {
             *(unsigned char*)&(a4) = (unsigned char)((int)0);
-            t1015 = (int)FUN_00b5b800();
+            t1015 = (int)SP::GetCurrentGameMode();
             if (t1015 == (int)g_01654c05) {
                 t1018 = (int)FUN_01002bd0();
                 t1019 = (int)(t1018);
@@ -4005,7 +4007,7 @@ void FeedbackSink::AddPair(void* obj)
 }
 
 // types and callees for the byte-exact 0x00bf5720 (slice s00bf51d0)
-void* __cdecl FUN_00b3d300();                 // 0x00b3d300 NounManager
+// SP::NounManager() is declared in SP/GonzagoSystems.h
 void  FUN_00b21340();                         // 0x00b21340 GetGameDataVector
 extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
@@ -4018,7 +4020,7 @@ struct PlanetChecker_s00bf5720 { bool CheckPlanet(void* obj); };
 // @ 0x00bf5720
 bool PlanetChecker_s00bf5720::CheckPlanet(void* obj)
 {
-    void* mgr = FUN_00b3d300();
+    void* mgr = ::SP::NounManager();
     void* vec = ((void* (__thiscall*)(void*, void*, void*, void*, void*, void*))
                  FUN_00b21340)(mgr, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                (void*)FUN_00acdff0, (void*)FUN_00b1e500,
@@ -4141,7 +4143,7 @@ void CityThing::UpdateDistances()
         }
     }
 
-    void* model = FUN_00b3d350();
+    void* model = ::SP::PlanetModel();
     void* mgr = SP::NounManager();
     void** civVec = (void**)((void* (__thiscall*)(void*))FUN_00b25ca0)(mgr);
 
@@ -4680,7 +4682,8 @@ void AI::FUN_00bf6ee0()
       ((void(__thiscall*)(void*))(*(void***)old)[2])(old);   // slot 2 (+8)
     }
     u32 id = PU((void*)0x1469430, off);
-    void* mgr = FUN_00b3d390(&id, slot);
+    (void)id;
+    void* mgr = ::SP::ToolManager();
     ((ThToolMgr*)mgr)->FUN_0104e340(slot);
     PB(*slot, 0x150) = 1;
   }
@@ -4735,19 +4738,19 @@ u8 AI::FUN_00bf70b0(u32 param_2)
 {
     int iv;
     {
-        void* nm = FUN_00b3d300();
+        void* nm = ::SP::NounManager();
         iv = (int)((ThNounMgr*)nm)->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
                                              (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
     }
     void** cur = *(void***)(iv + 4);
     void** end = *(void***)(iv + 8);
-    int cont = ((ThPlan_s00bf70b0*)FUN_00b3d350())->GetContinent(param_2);
+    int cont = ((ThPlan_s00bf70b0*)::SP::PlanetModel())->GetContinent(param_2);
     while (cur != end) {
         void* c = *cur;
         void* noun = ((Community*)c)->GetNoun();
         if (noun != this) {
             u32 uVar5 = ((int(__thiscall*)(void*))(*(void***)PS(c, 0x34))[0x2c / 4])(PS(c, 0x34));
-            if (((ThPlan_s00bf70b0*)FUN_00b3d350())->GetContinent(uVar5) == cont) return 1;
+            if (((ThPlan_s00bf70b0*)::SP::PlanetModel())->GetContinent(uVar5) == cont) return 1;
         }
         ++cur;
     }
@@ -4851,12 +4854,12 @@ void AI::FUN_00bf7390()
           if (PI(sp, 0x10) != 7) {
             void* sub = PS(veh, 0x34);
             u32 u = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-            void* pm = FUN_00b3d350(u);
+            void* pm = ::SP::PlanetModel();
             if (FUN_00b7e3e0(pm, u) == 0) {
               u32 u2 = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-              void* pm2 = FUN_00b3d350(u2);
+              void* pm2 = ::SP::PlanetModel();
               int cont = FUN_00b88590(pm2, u2);
-              void* pm3 = FUN_00b3d350(0);
+              void* pm3 = ::SP::PlanetModel();
               if (PB((void*)((char*)0 + cont + PI(pm3, 0x64)), 0) != 0) {
                 u32 u3 = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
                 if (FUN_00bf5720(u3) == 0) {
@@ -4891,14 +4894,14 @@ u32 AI::FUN_00bf74a0()
   void* nm2 = SP::NounManager();
   int emp = GetPlayerEmpireOrMinus1();
   u32 id = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp);
-  void* rm = FUN_00b3d2c0(id);
+  void* rm = ::SP::RelationshipManager();
   u8_s00bf_6cb0 r = (u8_s00bf_6cb0)FUN_00ae2e20(rm, id);
   if (r != 0) return (u32)r;
   {
     void* nm3 = SP::NounManager();
     int emp2 = GetPlayerEmpireOrMinus1();
     u32 id2 = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp2);
-    void* rm2 = FUN_00b3d2c0(id2);
+    void* rm2 = ::SP::RelationshipManager();
     int k = FUN_00d00a70(rm2, id2);
     if (k == 4) return 4;
   }
@@ -5070,7 +5073,7 @@ extern "C" void __fastcall FUN_00bf8710(char* self, int edx_unused)
     t1006 = (int)((int)g_01601760);
     t1007 = (int)((C_00a68fb0_s00bf8710*)(t1006))->FUN_00a68fb0((unsigned int)((int)10));
     if (t1007 == (int)0) {
-        t1010 = (int)FUN_00b3d300();
+        t1010 = (int)::SP::NounManager();
         t1013 = (int)(t1010);
         t1014 = (int)((C_00b21340_s00bf8710*)(t1013))->FUN_00b21340((unsigned int)((int)&FUN_00cd7d10), (unsigned int)((int)&FUN_00d3d420), (unsigned int)((int)&FUN_00bf6e00), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)31775406));
         t96 = (int)(t1014 + (int)4);
@@ -5416,7 +5419,7 @@ struct ConstraintVector_s00bf9300 {
 struct Property_s00bf9300 {
     char pad0[0x12];
     uint16_t mnType;             // +0x12
-    float* GetFloat();           // 0x0041ea70
+    // EA::Variant::GetFloat() is declared in EA/Variant.h
 };
 struct PropertyList_s00bf9300 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -5479,7 +5482,7 @@ void CivHelper_s00bf9300::BuildConstraints(int key)
     if (pList != 0 &&
         pList->GetProperty(0x6087cb6, pProperty) &&
         pProperty->mnType == 0xd) {
-        float* value = pProperty->GetFloat();
+        float* value = ((const EA::Variant*)pProperty)->GetFloat();
         if (value != 0)
             radius = *value;
     }
@@ -5817,7 +5820,7 @@ void Civ_s00bf9820::FUN_00bf9820()
                             if (SpaceTelemetry_Add(bestCity->GetVehicleSpecialty()) > 0)
                             {
                                 Bits3_s00bf9300* bits = mHelper.FUN_00bf9700(FUN_00c9e6d0(bestCity->GetVehicleSpecialty(), flag));
-                                bool special = GetCurrentGameMode() == 0x1654c05;
+                                bool special = SP::GetCurrentGameMode() == 0x1654c05;
                                 bestCity->FUN_00bddda0(bestCity->GetVehicleSpecialty(), flag, *bits, special);
                                 SpendMoney(price);
                             }
@@ -6157,7 +6160,7 @@ void Civ_s00bf_b020::SubTick1()
 // @ 0x00bfbbf0
 void Civ_s00bf_bbf0::Update()
 {
-    if (GetCurrentGameMode_s00bf_bbf0() == 0x1654c05)
+    if (SP::GetCurrentGameMode() == 0x1654c05)
         SubTick1();
     SubTick2();
     SubTick3();
@@ -6165,7 +6168,7 @@ void Civ_s00bf_bbf0::Update()
 
     if (this == NounManager_s00bf_bbf0()->GetPlayerCivilization()) {
         // The player's own civ: sometimes buy a vehicle for the first city.
-        if (GetCurrentGameMode_s00bf_bbf0() != 0x1654c05 && sMathRandom_s00bf_bbf0.RandomUint32Uniform(10) == 0) {
+        if (SP::GetCurrentGameMode() != 0x1654c05 && sMathRandom_s00bf_bbf0.RandomUint32Uniform(10) == 0) {
             if (NounManager_s00bf_bbf0()->GetCurrentTerrainSphere()->GetKind() <= 0
                 && ((int)mVehiclesEnd - (int)mVehiclesBegin & ~3) == 0
                 && GetMoney() < 1000.0f
@@ -6175,7 +6178,7 @@ void Civ_s00bf_bbf0::Update()
                     int spec = Lookup_c9e6d0(city->GetVehicleSpecialty(), 0);
                     Triple* color = mCultureSet.LookupColor(spec);
                     city->SetupVehicle(city->GetVehicleSpecialty(), 0, *color,
-                                       GetCurrentGameMode_s00bf_bbf0() == 0x1654c05);
+                                       SP::GetCurrentGameMode() == 0x1654c05);
                 }
             }
         }
@@ -6217,7 +6220,7 @@ void Civ_s00bf_bbf0::Update()
         Step7390();
         Step1170();
 
-        if (GetCurrentGameMode_s00bf_bbf0() == 0x1654c04) {
+        if (SP::GetCurrentGameMode() == 0x1654c04) {
             Step08b0();
             if (!mIsNeutral) {
                 int playerEmpire = NounManager_s00bf_bbf0()->GetPlayerEmpireOrMinus1();
@@ -6740,8 +6743,8 @@ void cCommunity_s00bf_d9f0::SetupScenery()
   ScenerySpatial* sub = (ScenerySpatial*)((char*)this + 0x34);
   if (*sub->GetModel() != 0) return;
   sub->SetScale(1.0f);
-  int cont = ((SceneryPlanetModel*)FUN_00b3d350())->GetContinent(sub->GetPosition());
-  if (*(unsigned char*)(cont + *(int*)((char*)FUN_00b3d350() + 0x64)))
+  int cont = ((SceneryPlanetModel*)::SP::PlanetModel())->GetContinent(sub->GetPosition());
+  if (*(unsigned char*)(cont + *(int*)((char*)::SP::PlanetModel() + 0x64)))
     sub->SetModelKey(SceneryKey(0x4728435, (unsigned int)g_00b1b104, 0));
   else
     sub->SetModelKey(SceneryKey(0xa6b33a2f, (unsigned int)g_00b1b104, 0));
@@ -6886,9 +6889,9 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
   p[1] = pos[1];
   p[2] = pos[2];
   {
-    void* pm = FUN_00b3d350();
+    void* pm = ::SP::PlanetModel();
     if (((C_THISCALL*)pm)->FUN_00b7e3e0(p)) {
-      void* r = ((C_THISCALL*)FUN_00b3d350())->FUN_00b81630(p, 0);
+      void* r = ((C_THISCALL*)::SP::PlanetModel())->FUN_00b81630(p, 0);
       p[0] = ((float*)r)[0];
       p[1] = ((float*)r)[1];
       p[2] = ((float*)r)[2];
@@ -6931,14 +6934,14 @@ void cCommunity_s00bf_d9f0::InitScenery()
       float* r = 0;
       if (((unsigned char(__thiscall*)(void*, int, float**))(((void**)*(void**)pl2)[0x24 / 4]))(pl2, 0x51cae57, &r)) {
         if (*(short*)((char*)r + 0x12) == 0xd) {
-          r = (float*)GetFloatProp((unsigned*)r);
+          r = ((const EA::Variant*)r)->GetFloat();
           v[0] = *r;
         }
       }
     }
   }
   {
-    void* pm = FUN_00b3d350();
+    void* pm = ::SP::PlanetModel();
     char* sub = s + 0x34;
     float* a = (float*)((void*(__thiscall*)(void*))(((void**)*(void**)sub)[0x2c / 4]))(sub);
     int b = ((int(__thiscall*)(void*))(((void**)*(void**)sub)[0x30 / 4]))(sub);

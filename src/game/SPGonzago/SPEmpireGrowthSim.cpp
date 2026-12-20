@@ -9,6 +9,7 @@ extern "C" char g_1494474[];
 extern "C" char g_1494498[];
 
 #include "SP/Accessor.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
@@ -231,7 +232,6 @@ public:
     RuleVector mRuleSet[3];           // +0x98 (0x990 bytes)
 };
 int GetUniverseContext();                         // 0x01021080
-void* GetPlayerEmpire();                          // 0x01021300
 void FUN_00d04080(void* rp);                       // 0x00d04080
 void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
@@ -778,7 +778,6 @@ public:
 };
 
 cEffectsManager* EffectsManager();                     // 0x0067ddd0
-void* GetCurrentGameMode();                            // 0x00b5b800
 float DistanceSquared(const Vector3_s00fe9580& a, const Vector3_s00fe9580& b);   // 0x010434c0
 
 class cStarRecord;
@@ -918,7 +917,6 @@ cUFOSimulator* GetUFOSimulator();           // 0x00ffbe50
 
 namespace cSPLivingUniverse {
 int GetUniverseContext();                   // 0x01021080
-uint32_t GetPlayerEmpireID();               // 0x01021090
 cStarRecord* GetCurrentStar();              // 0x01021240
 cEmpire* GetPlayerEmpire();                 // 0x01021300
 }
@@ -1044,14 +1042,14 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
     }
 
     if (bestStar && bestStar->GetEmpireID() != (uint32_t)-1 &&
-        bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID()) {
+        bestStar->GetEmpireID() != SP::GetPlayerEmpireID()) {
         cEmpire* owner = StarManager()->GetEmpireByID(bestStar->GetEmpireID());
         if (owner && owner->IsAggressive())
             return;
     }
 
     if (bestRule == kRuleTerraform) {
-        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() != 2 &&
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() != 2 &&
             bestStar == cSPLivingUniverse::GetCurrentStar())
             return;
         if (bestStar->GetEmpireID() != empire->mEmpireID)
@@ -1083,7 +1081,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
                 }
             }
         }
-        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() == 2) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() == 2) {
             float radius = GetUFOSimulator()->GetVisibleRadius();
             if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
                 radius * radius) {
@@ -1097,9 +1095,9 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             }
         }
     } else if (bestRule == kRuleRaid) {
-        if (GetCurrentGameMode() != &sGameModeSpace)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return;
-        if (bestStar->GetEmpireID() == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+        if (bestStar->GetEmpireID() == SP::GetPlayerEmpireID() && IsPlayerProtected())
             return;
         if (bestStar->GetTechLevel() != 5)
             return;
@@ -1111,14 +1109,14 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             if (planet->GetPlanetTechLevel() == 5 && !IsPlanetOwnedByEmpire(planet, empire->mEmpireID)) {
                 if (planet) {
                     cSPMission* mission = GetMissionManager()->CreateMissionFromID(
-                        bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID() ? 0xbbae6b99 : 0x77184bae,
+                        bestStar->GetEmpireID() != SP::GetPlayerEmpireID() ? 0xbbae6b99 : 0x77184bae,
                         planet, StarManager()->GetEmpireByID(bestStar->GetEmpireID()), 0);
                     cSPRaidEvent* raid;
                     if (mission && (raid = (cSPRaidEvent*)mission->Cast(0x3960c0a)) != 0) {
                         raid->SetAttackerEmpire(empire);
                         raid->SetTargetPlanet(planet);
                         raid->SetBomberCount(raid->GenerateBomberCount());
-                        if (bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID())
+                        if (bestStar->GetEmpireID() != SP::GetPlayerEmpireID())
                             raid->mbShowMessage = false;
                         raid->Accept();
                     }
@@ -1136,7 +1134,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             }
         }
     } else if (bestRule == kRuleColonize) {
-        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() != 2 &&
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() != 2 &&
             bestStar == cSPLivingUniverse::GetCurrentStar())
             return;
         if (bestStar->GetTechLevel() == 5)
@@ -1165,7 +1163,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             SetPlanetTechLevelData(planet, 5);
             planet->SetGenerated(true);
         }
-        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() == 2) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() == 2) {
             float radius = GetUFOSimulator()->GetVisibleRadius();
             if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
                 radius * radius) {
@@ -1180,13 +1178,13 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
         }
     } else if (bestRule == kRuleAlliance) {
         uint32_t starEmpireID = bestStar->GetEmpireID();
-        if (GetCurrentGameMode() != &sGameModeSpace)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return;
-        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+        if (starEmpireID == SP::GetPlayerEmpireID() && IsPlayerProtected())
             return;
         if (bestStar->GetTechLevel() != 5)
             return;
-        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID()) {
+        if (starEmpireID == SP::GetPlayerEmpireID()) {
             cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
             cEmpire* playerEmpire = StarManager()->GetEmpireByID(starEmpireID);
             if (RelationshipManager()->IsAllied(empireID, starEmpireID))
@@ -1222,13 +1220,13 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
         }
     } else if (bestRule == kRuleWar) {
         uint32_t starEmpireID = bestStar->GetEmpireID();
-        if (GetCurrentGameMode() != &sGameModeSpace)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return;
-        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+        if (starEmpireID == SP::GetPlayerEmpireID() && IsPlayerProtected())
             return;
         if (bestStar->GetTechLevel() != 5)
             return;
-        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID()) {
+        if (starEmpireID == SP::GetPlayerEmpireID()) {
             cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
             cEmpire* playerEmpire = StarManager()->GetEmpireByID(starEmpireID);
             if (RelationshipManager()->IsAtWar(empireID, starEmpireID))
@@ -1429,7 +1427,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
             StarRecord* record = recs.b[i];
             int avatar = ((int)((SP::cGameNounManager*)record)->GetAvatar());
             void* empire = ((void*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar));
-            void* playerEmpire = GetPlayerEmpire();
+            void* playerEmpire = SP::GetPlayerEmpire();
             if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
                 (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&
                 ((*(uint32_t*)((char*)empire + 0x50) >> 6) & 1) == 0) {

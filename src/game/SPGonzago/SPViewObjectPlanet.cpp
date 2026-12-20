@@ -7,6 +7,10 @@
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "SP/SPEditorManipulationUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cModelInstance;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
@@ -139,28 +143,7 @@ virtual void v09();
     virtual unsigned Lookup(unsigned hash, const char* name);      // +0x28
 };
 cModelManager* ModelManager();                                     // 0x0067dd80
-struct cPropertyList
-{
-    virtual void v00();
-    virtual int  Release();                                        // +0x04
-};
-struct cPropertyManager
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual bool GetPropertyList(unsigned id, unsigned key, cPropertyList** out);  // +0x2c
-};
-cPropertyManager* PropertyManager();                               // 0x0067de30
-extern "C" bool GetPropertyAsVector3(const cPropertyList*, unsigned, Vector3*) throw(...);  // 0x006a1110
+extern "C" bool GetPropertyAsVector3(const SP::cPropertyList*, unsigned, Vector3*) throw(...);  // 0x006a1110
 struct cEffectFactory
 {
     virtual void v00();
@@ -401,7 +384,7 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
     virtual void v10();
-    virtual const Vector3* GetPosition();                                         // +0x2c
+    virtual const cSPVector3* GetPosition();                                      // +0x2c
     virtual const float*   GetOrientation();                                      // +0x30
     char            mPad[0xd4 - 4];
     char            mSub;                                                         // +0xd4
@@ -419,7 +402,6 @@ virtual void v9();
 extern "C" int   __cdecl FUN_01034680(cCreature_s00e9_7bf0* c) throw(...);                          // 0x01034680 (name guessed)
 void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
 extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m) throw(...);        // 0x0073a850 (name guessed)
-void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
 extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest) throw(...);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
 cEffectsManager* __cdecl GetEffectsManager();                         // 0x0067ddd0
@@ -497,7 +479,7 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
     if (entry)
     {
         void* basis = entry->mpRef->mpBasis->mpBasis;
-        Vector3 dir;
+        cSPVector3 dir;
         Vector3_Normalize(&dir, creature->GetPosition());
         cLookTransform xf;
         Vector3 up;
@@ -726,8 +708,8 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
     v4.y = *(float*)0x1488874;
     v4.z = 0.0f;
 
-    cPropertyList*    props = 0;
-    cPropertyManager* pm    = PropertyManager();                            // 0x0067de30
+    SP::cPropertyList*    props = 0;
+    SP::cIPropertyManager* pm    = SP::PropertyManager();                    // 0x0067de30
     if (pm->GetPropertyList(0x12e95823, 0x243ad2b, &props))                 // vtbl + 0x2c
     {
         GetPropertyAsVector3(props, 0x60321d8, &v1);                        // 0x006a1110

@@ -116,6 +116,10 @@ struct PropHandle {
     unsigned short type;                            // +0x12
     int* GetInt();                                  // 0x0041E990 __thiscall
 };
+int* PropHandle::GetInt()
+{
+    return ((const ::EA::Variant*)this)->GetInt();
+}
 struct PropList {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -539,6 +543,12 @@ struct Matrix3 {
     Vector3_s007b_55f0 row0, row1, row2;
     Matrix3& Assign(const Matrix3& m);          // 0041cb40
 };
+Matrix3& Matrix3::Assign(const Matrix3& m)
+{
+    ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(
+        *(const ::rw::math::fpu::Matrix33Template<float, 0>*)&m);
+    return *this;
+}
 struct XForm {                      // transform block: flags, change counter, position, scale, basis
     unsigned short flags;           // +0
     unsigned short rev;             // +2
@@ -930,6 +940,7 @@ GfxB*      __cdecl Gfx_67ddb0();
 void*      __cdecl Gfx_67dda0();
 App*       __cdecl SP_App();                 // 0x67dd10
 MsgSrv*    __cdecl SP_MessageServer();       // 0x67dcc0
+
 Mgr67dd50* __cdecl Mgr_67dd50();
 void __cdecl shader(int id, const void* data, int on);   // 0x777ae0
 struct AtomicInt32 {
@@ -1106,6 +1117,12 @@ struct FitMatrix3 {
     FitVec3 row0, row1, row2;
     FitMatrix3& Assign(const FitMatrix3& m);          // 0x41cb40
 };
+FitMatrix3& FitMatrix3::Assign(const FitMatrix3& m)
+{
+    ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(
+        *(const ::rw::math::fpu::Matrix33Template<float, 0>*)&m);
+    return *this;
+}
 struct FitXForm {                                     // flags, change counter, position, scale, basis
     unsigned short flags;                             // +0
     unsigned short rev;                               // +2
@@ -1243,6 +1260,11 @@ struct IRenderMessageServer {
     virtual void PostMessage(uint32_t id, ThumbMessage* msg, int zero);  // +0x14
 };
 IRenderMessageServer* MessageServer(); // 0x0067dcc0
+
+IRenderMessageServer* MessageServer()
+{
+    return (IRenderMessageServer*)::SP::MessageServer();
+}
 struct RenderProperty {
     uint32_t data[4];
     uint8_t flags;                  // +0x10
@@ -1257,6 +1279,10 @@ struct RenderPropertyList {
     bool GetBoolProperty(uint32_t id);                                   // 0x006a25a0
     void SetBoolProperty(uint32_t id, bool value);                       // 0x006a17e0
 };
+int RenderPropertyList::GetIntProperty(uint32_t id)
+{
+    return ((const ::SP::cDirectPropertyList*)this)->GetIntProperty(id);
+}
 extern RenderPropertyList* g_sAppPropertiesRender; // 0x015fd918
 static __forceinline const float* GetVector3Value(RenderProperty* p)
 {
@@ -1861,9 +1887,15 @@ struct cFilterChainJob_s007b_ced0 : cChainBaseA, cChainBaseB {
         mInitialized = 0;
         m24 = 0; m28 = 0; m2c = 0; m30 = 0;
     }
-    void AddFilter(cJobPostFilter_s007b_ced0* pFilter);       // 0x007b9750
+    void AddFilter(cJobPostFilter_s007b_ced0* pFilter)       // 0x007b9750
+    {
+        ((::cFilterChainJob*)this)->AddFilter((::IRel*)pFilter);
+    }
     void DrawLayer(int a0, int layer, DrawCtx* ctx, int a3);   // 0x007b49f0
-    void Shutdown();                               // 0x007b96d0
+    void Shutdown()                                // 0x007b96d0
+    {
+        ((::cFilterChainJob*)this)->Shutdown();
+    }
 };
 struct cTextureInstance {                          // refcount at +8, non-virtual
     void* mRaster;                                 // +0x00
@@ -1880,13 +1912,19 @@ struct cTextureInstance {                          // refcount at +8, non-virtua
     }
 };
 struct cViewer_s007b_ced0 {
-    void FUN_007c3ba0();                           // 0x007c3ba0
+    void FUN_007c3ba0()                            // 0x007c3ba0
+    {
+        ((::SP::cViewer*)this)->Shutdown();
+    }
     void FUN_007c4000();                           // 0x007c4000
     void Copy(const cViewer_s007b_ced0* src, int a, int b);   // 0x007c50b0 (SP::cViewer::Copy)
     void SetClearColor(const Vec4_s007b_ced0& c);            // 0x007c3c20
     void Flush(int mode);                          // 0x007c3c50
     void SetRaster(const RectID* r, int a);        // 0x007c4be0
-    void GetViewWindow(float* a, float* b);        // 0x007c40c0
+    void GetViewWindow(float* a, float* b)        // 0x007c40c0
+    {
+        ((::SP::cViewer*)this)->GetViewWindow(a, b);
+    }
     void SetViewWindow(float a, float b);          // 0x007c4b00
     void SetViewOffset(float a, float b);          // 0x007c4ad0
     void SetViewportRect(int x, int y, int w, int h);   // 0x007c5310
@@ -2459,7 +2497,10 @@ public:
 
     bool Shutdown();                                                       // 0x7bde20
     void SetupThumbnailRTTs(unsigned a, int b);                            // 0x7b26a0
-    void InitPostProcessEffect(unsigned a, cThumbEffect* e, int one, bool noAA, Vec3_s007b_de20 v);  // 0x7ba350
+    void InitPostProcessEffect(unsigned a, cThumbEffect* e, int one, bool noAA, Vec3_s007b_de20 v)  // 0x7ba350
+    {
+        ((::SP::cThumbnailManager*)this)->InitPostProcessEffect(a, (::SP::cThumbnailManager::cFilterChainJob*)e, one != 0, noAA, ::cSPVector2(v.x, v.y), v.z);
+    }
     void CapturePaletteThumbnail(cCaptureCtx* ctx, cPaletteRequest* req);  // 0x7be430
     void CapturePaletteImageThumbnail(cCaptureCtx* ctx, cPaletteImageRequest* req);  // 0x7bea00
     void FUN_007b9e80();                                                   // 0x7b9e80
@@ -2820,6 +2861,7 @@ struct DoneMsg_s007b_edb0 {
     char pad2[4];
     void* mJob;                                                // +0x18
 };
+struct Vec2f { float x, y; Vec2f(float a, float b) : x(a), y(b) {} };
 struct cThumbnailManager_s007b_edb0 {
     char pad0[0x14];
     RectID_s007b_edb0 mThumbRectID;                                       // +0x14
@@ -2842,7 +2884,10 @@ struct cThumbnailManager_s007b_edb0 {
     void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
     void SetupThumbnailRTTs(int a, char b);                    // 0x007b26a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
-                               struct Vec2f v, float f);       // 0x007ba350
+                               Vec2f v, float f)              // 0x007ba350
+    {
+        ((::SP::cThumbnailManager*)this)->InitPostProcessEffect(type, (::SP::cThumbnailManager::cFilterChainJob*)chain, enable, alt, ::cSPVector2(v.x, v.y), f);
+    }
 };
 struct RefLike {
     virtual int AddRef();                                      // +0x00
@@ -2869,7 +2914,6 @@ struct SetterBlock {
 
     void Set(void* a1, int a2, int a3, int a4, Pair* a5, Pair* a6, int a7, char a8);
 };
-struct Vec2f { float x, y; Vec2f(float a, float b) : x(a), y(b) {} };
 struct Vec4f { float x, y, z, w; Vec4f(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} };
 struct ScreenDims { int width, height; };
 struct cPropertyList_s007b_edb0 {
@@ -3276,6 +3320,11 @@ struct IPropManager {
 };
 IPropManager* PropertyManager();                               // 0x0067DE30
 void* AllocGraphics(size_t size, const char* name, int a, int b, int c, int d); // 0x00F473A0
+
+IPropManager* PropertyManager()
+{
+    return (IPropManager*)::SP::PropertyManager();
+}
 struct IModel;
 struct IModelWorld {
     virtual void slot_00(); virtual void slot_01(); virtual void slot_02();
@@ -3306,7 +3355,10 @@ struct cFilterChainJob {
     bool mbActive;                                             // +0x20
     char reserved21[7];
     int mFilterIndex;                                          // +0x28
-    void AddFilter(cJobPostFilter* filter);                    // 0x007B9750
+    void AddFilter(cJobPostFilter* filter)                     // 0x007B9750
+    {
+        ((::cFilterChainJob*)this)->AddFilter((::IRel*)filter);
+    }
     void Start() { if (!mbActive) { mbActive = true; mFilterIndex = 0; } }
 };
 struct cMessageBase {
@@ -3475,6 +3527,11 @@ struct ContentValidationSummarizer : EditorResBase, RefCountVBase {
 // ---- items of slice s007c1c10 begin
 namespace SPL {
 struct Mat3 { float m[9]; void Assign(const void* src); };      // 0x0041CB40 (thiscall, ret 4)
+void Mat3::Assign(const void* src)
+{
+    ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(
+        *(const ::rw::math::fpu::Matrix33Template<float, 0>*)src);
+}
 extern const float kMat3Src[9];                                  // 0x01635788
 extern const float kTransPos[3];                                 // 0x01635648
 extern const float kOne;                                         // 0x01485720
@@ -3516,6 +3573,11 @@ struct IApp {
     virtual IScene* GetScene();                                 // +0x50
 };
 IApp* App();                                                    // 0x0067DD10
+
+IApp* App()
+{
+    return (IApp*)::SP::App();
+}
 struct IRenderTargetManager {
     virtual void slot_00(); virtual void slot_01(); virtual void slot_02(); virtual void slot_03();
     virtual void slot_04(); virtual void slot_05(); virtual void slot_06(); virtual void slot_07();
@@ -3611,7 +3673,10 @@ struct cSplatFilterChainJob : cSplatLayer, RefCountVTemplateInt {
         reserved30 = 0;
     }
     void Start() { if (!mbActive) { mbActive = true; mFilterIndex = 0; } }
-    void AddFilter(cSplatJobPostFilter* filter);                // 0x007B9750
+    void AddFilter(cSplatJobPostFilter* filter)                 // 0x007B9750
+    {
+        ((::cFilterChainJob*)this)->AddFilter((::IRel*)filter);
+    }
 };
 struct ChainPtr {
     cSplatFilterChainJob* mpObject;
@@ -4002,9 +4067,17 @@ virtual void m07();
 }
 namespace SPL {
 IModelManager* ModelManager();          // 0x0067DD80
+IModelManager* ModelManager()
+{
+    return (IModelManager*)::SP::ModelManager();
+}
 }
 namespace SPL {
-IMessageServer_s007c_13f0* MessageServer_s007c_13f0();        // 0x0067DCC0
+typedef IMessageServer_s007c_13f0* MsgServerPtr;
+MsgServerPtr MessageServer_s007c_13f0()        // 0x0067DCC0
+{
+    return (MsgServerPtr)::SP::MessageServer();
+}
 }
 namespace SPL {
 void* GetRTTManager();                  // 0x0067DDA0
@@ -5656,6 +5729,11 @@ void cJobPostFilter::Init(bool b)
     m_flag = true;
 }
 
+void SP::cThumbnailManager::cJobPostFilter::Init(bool b)
+{
+    ((::cJobPostFilter*)this)->Init(b);
+}
+
 // @ 0x007b9510
 void cJobPostFilter::Init(int a, const int* p, const int* q, bool b)
 {
@@ -5677,6 +5755,11 @@ void cJobPostFilter::Init(int a, const int* p, const int* q, bool b)
     for (int i = 0; i < 16; i++) z[i] = 0;
     m_b81 = b;
     m_flag = true;
+}
+
+void SP::cThumbnailManager::cJobPostFilter::Init(unsigned int a, SP::cRenderTargetRectID const& src, SP::cRenderTargetRectID const& dst, bool b)
+{
+    ((::cJobPostFilter*)this)->Init(a, &src.mPageID, &dst.mPageID, b);
 }
 
 // @ 0x007b9620
@@ -5722,6 +5805,11 @@ void cFilterChainJob::Shutdown()
     mInitialized = false;
 }
 
+void SP::cThumbnailManager::cFilterChainJob::Shutdown()
+{
+    ((::cFilterChainJob*)this)->Shutdown();
+}
+
 // @ 0x007b9750
 int cFilterChainJob::AddFilter(IRel* p)
 {
@@ -5730,6 +5818,11 @@ int cFilterChainJob::AddFilter(IRel* p)
         mFilters.push_back(tmp);
     }
     return (int)mFilters.size() - 1;
+}
+
+unsigned int SP::cThumbnailManager::cFilterChainJob::AddFilter(SP::cThumbnailManager::cJobPostFilter* filter)
+{
+    return ((::cFilterChainJob*)this)->AddFilter((::IRel*)filter);
 }
 
 // @ 0x007b97d0
@@ -6106,7 +6199,10 @@ struct cFilterChainJob_s007b_b670 : cChainBaseA, cChainBaseB {
         mInitialized = 0;
         m24 = 0; m28 = 0; m2c = 0; mCallback.mpObject = 0;
     }
-    void AddFilter(cJobPostFilter* pFilter);         // 0x007b9750
+    void AddFilter(cJobPostFilter* pFilter)          // 0x007b9750
+    {
+        ((::cFilterChainJob*)this)->AddFilter((::IRel*)pFilter);
+    }
 };
 struct ChainPtr {
     cFilterChainJob_s007b_b670* mpObject;

@@ -493,6 +493,7 @@ struct KeyVec {
         else GrowAndAppend(e, v);
     }
 };
+extern "C" void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct BitVec {
     struct FixedAlloc {
         uint pad6c; uint* pool; uint pad74;
@@ -500,9 +501,8 @@ struct BitVec {
     };
     uint* b; uint* e; uint* cap;
     FixedAlloc a;
-    uint buf[32];
-    BitVec() : a(buf) { e = a.pool; b = e; cap = buf + 32; }
-    ~BitVec() { if (b && b != a.pool) operator delete[](b); }
+    explicit BitVec(uint* pool) : a(pool) {}
+    ~BitVec() { if (b && b != a.pool) EASTL_allocator_deallocate(b); }
     void Erase(uint* first, uint* last) {
         Memmove(first, last, (uint)(e - last) * 4);
         e -= (last - first);
@@ -516,6 +516,10 @@ struct BitVec {
             Erase(b + n, e);
         }
     }
+};
+struct FixedBitVec : BitVec {
+    uint buf[32];
+    explicit FixedBitVec(uint n) : BitVec(buf) { e = a.pool; b = e; cap = buf + 32; ResizeFalse(n); }
 };
 IMaterialMgr* __cdecl MaterialManager();                        // 0x0067dd70
 bool __cdecl WriteUint32(Stream* s, const uint* p, uint n, int endian);   // 0x0093aa70
@@ -1510,6 +1514,11 @@ C68370::~C68370()
 // @ 0x007689a0
 bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 {
+    struct LockH {
+        static __forceinline void* Go(VBuf* v, uint count) {
+            return v->Lock(1, v->desc->GetStride() * v->base, v->desc->GetStride() * count);
+        }
+    };
     s->Write(&kModelHeader, 4);
     {
         // Collect the resource keys referenced by the sub-objects and the extra object.
@@ -1529,19 +1538,17 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
             ::MaterialManager()->CollectKeys(1, &id, &keys, 0);
         }
 
-        uint nk = (uint)(keys.e - keys.b);
-        WriteUint32(s, &nk, 1, 0);
+        {
+            uint nk = (uint)(keys.e - keys.b);
+            WriteUint32(s, &nk, 1, 0);
+        }
         uint cnt = (uint)(keys.e - keys.b);
         Key* k = keys.b;
         for (uint i = 0; i < cnt; ++i) {
-            uint v = k[i].a;
-            if (WriteUint32(s, &v, 1, 0)) {
-                v = k[i].c;
-                if (WriteUint32(s, &v, 1, 0)) {
-                    v = k[i].b;
-                    WriteUint32(s, &v, 1, 0);
-                }
-            }
+            bool ok;
+            { uint a = k[i].a; ok = WriteUint32(s, &a, 1, 0); }
+            if (ok) { uint c = k[i].c; ok = WriteUint32(s, &c, 1, 0); }
+            if (ok) { uint b = k[i].b; WriteUint32(s, &b, 1, 0); }
             k = keys.b;
         }
     }
@@ -1594,29 +1601,34 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
         PutU32(s, idx);
         uint nv = vb->numVertices;
         s->Write(&nv, 4);
-        void* data;
-        VBuf* lvb;
-        void* p = vb->Lock(1, vb->Bytes(vb->base), vb->Bytes(vb->numVertices));
-        if (p) { data = p; lvb = vb; }
-        uint size = lvb->desc->stride * nv;
+        struct { void* data; VBuf* vb; } lk;
+        void* p = LockH::Go(vb, vb->numVertices);
+        if (p) { lk.data = p; lk.vb = vb; }
+        uint size;
+        {
+            VDesc* ld = lk.vb->desc;
+            uint st = ld->stride;
+            size = st * nv;
+        }
         s->Write(&size, 4);
-        s->Write(data, size);
+        s->Write(lk.data, size);
         vb->Unlock();
     }
 
     // Mesh entries: which index/vertex buffer each uses.
     for (uint i = 0; i < nmesh; ++i) {
+        uint vbIndex;
         MeshEntry* e = m->meshes.b[i];
         VBuf* evb = e->vb;
         IBuf* eib = e->ib;
         int ii = IndexOf(m->ibs.b, m->ibs.e, eib);
         PutU32(s, ii);
         int vi = IndexOf(m->vbs.b, m->vbs.e, evb);
-        PutU32(s, vi);
+        vbIndex = vi;
+        s->Write(&vbIndex, 4);
     }
 
-    BitVec flags;
-    flags.ResizeFalse(nmesh);
+    FixedBitVec flags(nmesh);
     ::MaterialManager()->FlagMaterials(nmesh, m->mats.b, flags.b);
     s->Write(flags.b, nmesh * 4);
     ::MaterialManager()->WriteMaterials(nmesh, flags.b, s, m->ctx);

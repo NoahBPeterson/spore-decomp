@@ -43,6 +43,7 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
 #include "SP/DirtyState.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SlotMessage.h"
@@ -244,15 +245,15 @@ class cSPTimer {
 public:
     uint32_t mPad00[4];
 };
+class cFeedbackEvent;
 class cSPUIEventLog {
 public:
     void RemoveAllEventsOfSameType(int type);
     int PostFeedbackEvent(int type, uint32_t feedbackId, int a, int b, int c, int d);
-    int GetEventInstanceID(int type, int data);
+    cFeedbackEvent* GetEventInstanceID(uint32_t typeID, uint32_t data3);  // 0x00dd5d80
     bool ModifyData(unsigned int, unsigned int);
 };
-cSPUIEventLog* EventLog(int type, ...);
-cSPUIEventLog* EventLog(); // 0x00b3d3e0
+namespace SP { class cSPUIEventLog; cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
 void KillSetiEffects();
 void PlayUiSound(const char* pSound);
 class cPlanetSpecies {
@@ -473,7 +474,7 @@ extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
 extern void*  FUN_0067cab0(int a);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
-namespace SP { void*  ObstacleManager(void); }                     // 0xb3d3c0
+namespace SP { class cObstacleManager; cObstacleManager* ObstacleManager(void); }  // 0xb3d3c0
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -1302,9 +1303,19 @@ extern "C" void* __cdecl FUN_00ae6760(void* pObject) throw(...);                
 extern "C" void* __cdecl FUN_00b67720(void* pObject) throw(...);                        // 0x00b67720
 extern "C" void* __cdecl FUN_00b67740(void* pObject) throw(...);                        // 0x00b67740
 extern "C" void* __cdecl FUN_00bd8460(void* pObject) throw(...);                        // 0x00bd8460
-void* __cdecl FUN_00b3d390();                                     // 0x00b3d390
+namespace SP { class cSPToolManager; cSPToolManager* ToolManager(); }  // 0x00b3d390
+void* __stdcall FUN_00b3d390(int v);
 extern "C" void* __cdecl FUN_01030e60(void* pObject) throw(...);                        // 0x01030e60
-cBehaviorManager* __cdecl BehaviorManager();                      // 0x00b3d260
+namespace SP {
+class cGameBehaviorManager {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(void*);
+};
+cGameBehaviorManager* BehaviorManager();
+}
 namespace SP { void* __cdecl PlantSpeciesManager(); }                                     // 0x00b3d420
 namespace SP { void* __cdecl AnimalSpeciesManager(); }                                     // 0x00b3d450
 void** __fastcall ReleaseRefMember(void** self);
@@ -1391,7 +1402,7 @@ class cEffectFactory;
 cGameNounManager_s0105_b960* NounManager_s0105_b960();                                     // 0x00b3d300
 cSpaceGame* SpaceGameGet_s0105_b960();                                          // 0x01002bd0
 cPlanetModel_s0105_b960* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
-uint32_t GetPlayerEmpireID();                                         // 0x01021090
+namespace SP { unsigned int GetPlayerEmpireID(); }                        // 0x01021090
 inline void* operator new(size_t n, const char* name, int flags, int debugFlags, int file, int line)
 {
     return operator new[](n, name, flags, debugFlags, (char const*)file, line);
@@ -1930,7 +1941,6 @@ bool __fastcall FUN_00b7e3e0(void* self);
 Vec3* __fastcall FUN_00b81630(void* self, Vec3* pOut);
 void* __fastcall FUN_00b894a0(void* self, Vec3* pOut);
 bool __fastcall FUN_00bd9c00(void* self, Vec3* pOut);
-void* __stdcall FUN_00b3d390(int v);
 int __fastcall FUN_0104c4f0(void* node);
 void __fastcall FUN_00bfc470(void* self, int a);
 extern "C" void __fastcall Fn_00b71fb0(void* a, int b) throw(...);
@@ -2781,9 +2791,9 @@ int cSPToolStrategy::SetErrorEvent(int nEventType, bool bPost)
     int nResult = 0;
     if (bPost && mEventType != nEventType) {
         mEventType = nEventType;
-        cSPUIEventLog* pLog = EventLog(nEventType);
+        cSPUIEventLog* pLog = (cSPUIEventLog*)SP::EventLog();
         pLog->RemoveAllEventsOfSameType(nEventType);
-        pLog = EventLog(nEventType, 0x131a9f54, 0, 0, 1, 0);
+        pLog = (cSPUIEventLog*)SP::EventLog();
         nResult = pLog->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
         PlayUiSound("Ui_spg_target_error");
         KillSetiEffects();
@@ -3069,17 +3079,17 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
     if (pData == 0)
         return;
 
-    int nEventId = EventLog()->GetEventInstanceID(0x6e000a7a, pData);
+    int nEventId = (int)((cSPUIEventLog*)SP::EventLog())->GetEventInstanceID(0x6e000a7a, pData);
     if (nEventId != 0) {
-        ((cSPUIEventLog_s00dd_6a70*)EventLog())->RestartTimer(nEventId);
+        ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RestartTimer(nEventId);
         return;
     }
 
-    nEventId = EventLog()->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
-    EventLog()->ModifyData(nEventId, *(volatile int*)&pData);
+    nEventId = ((cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
+    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
+    ((cSPUIEventLog*)SP::EventLog())->ModifyData(nEventId, *(volatile int*)&pData);
     if (pCallback != 0)
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
+        ((::cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
 }
 
 // @ 0x01053240
@@ -4932,7 +4942,7 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                         t1053 = (float)((float)(3.402823466e38f));
                         v_l84 = (float)(t1053);
                         v_l80 = (int)(t1007);
-                        t1054 = (int)FUN_00b3d300_s01058950();
+                        t1054 = (int)SP::NounManager();
                         t1057 = (int)(t1054);
                         t1058 = (int)((C_00ace2c0_s01058950*)(t1057))->FUN_00ace2c0();
                         t1061 = (int)(*(int*)((char*)(t1058) + 4));
@@ -5138,7 +5148,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
 
     if (pTool->GetStrategyKey().mInstance == 0xdcf656ba || pTool->GetStrategyKey().mInstance == 0xd9e70264) {
         ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s0105_93e0())->GetPlayerTribe())->FUN_00fe5430(0x17, 1);
-        MessageServer_s0105_93e0()->MessageSend(0xf46092db, 0, 0);
+        SP::MessageServer()->MessageSend(0xf46092db, 0, 0);
     }
 
     if (GetUniverseContext_s0105_93e0() != 0)
@@ -5147,7 +5157,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     ToolHitMessage_s0105_93e0 msg;
     EA::ResourceMan::Key toolID = pTool->GetToolID();
     msg.mData[0].mpData = &toolID;
-    MessageServer_s0105_93e0()->MessageSend(0x56690bb, &msg, 0);
+    SP::MessageServer()->MessageSend(0x56690bb, &msg, 0);
 
     cPlanetPainter* pPainter = PlanetPainter();
     cTerraformingManager* pTerraforming;
@@ -5196,9 +5206,9 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
                     float delta = pTool->GetRelationshipDelta();
                     float reaction = 0.0f;
                     if (delta > 0.0f)
-                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e56a, delta);
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e56a, delta);
                     if (delta < 0.0f)
-                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
                     DoCommunityReaction(pCity, reaction, pCity->mLocation.GetPosition());
                 }
             }
@@ -5209,7 +5219,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         }
 
         if (pTool->GetGalacticRelationshipDelta() != 0.0f && pTool->GetGalacticRelationshipRadius() > 0.0f) {
-            uint32_t playerEmpire = GetPlayerEmpireID();
+            uint32_t playerEmpire = SP::GetPlayerEmpireID();
             ((::Obj_s0088_5c90*)StarManager())->m_885c90();
             float delta = pTool->GetGalacticRelationshipDelta();
             float radius = pTool->GetGalacticRelationshipRadius();
@@ -5248,7 +5258,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         cPlanetRecord_s0105_93e0* pRecord = GetActivePlanetRecord();
         if (pRecord) {
             uint32_t ownerID = ((uint32_t)((SP::cGameNounManager*)((::cBioElemSort*)pRecord)->SortBanners())->GetAvatar());
-            if (ownerID != (uint32_t)-1 && ownerID != GetPlayerEmpireID()) {
+            if (ownerID != (uint32_t)-1 && ownerID != SP::GetPlayerEmpireID()) {
                 cTradeRouteManager* pTradeRoutes = StarManager()->GetTradeInfo();
                 if (pTradeRoutes->IsTradeRouteBetween(pRecord->FUN_00b8d8f0(), ownerID))
                     pTradeRoutes->ResetPlayerProgressOnTradeRoute(pRecord->FUN_00b8d8f0(), ownerID, 100.0f);
@@ -5261,7 +5271,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         CreateCommEvent(0x16f8fdb4,
                         StarManager()->GetEmpireByID(((uint32_t)((SP::cGameNounManager*)GetPlayerEmpire_s0105_93e0())->GetAvatar())),
                         EA::ResourceMan::Key(), EA::ResourceMan::Key(), homeStarID, 0, keyC, keyD);
-        ChangeStarEmpireOwnership(GetPlayerEmpire_s0105_93e0(), GetPlayerEmpireID());
+        ChangeStarEmpireOwnership(GetPlayerEmpire_s0105_93e0(), SP::GetPlayerEmpireID());
     } else if (pTool->GetToolID() == kToolCallForBackup) {
         PosseList* pPosse = ((PosseList*)((::cEmpire_s0108_db30*)GetUFOSimulator_s0105_93e0())->GetShipList());
         uint32_t count = 0;
@@ -5269,7 +5279,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
             ++count;
         if (count == ((cTerrainSphere_s0105_93e0*)((SP::cTerrainEditor*)NounManager2())->GetCurrentTerrainSphere())->mnMaxPosseSize)
             ((cDepthCounter*)((cTerrainSphere_s0105_93e0*)((SP::cTerrainEditor*)NounManager2())->GetCurrentTerrainSphere()))->Increment(1);
-        cPosseMember* pMember = GetUFOSimulator_s0105_93e0()->AddPosseMember(GetPlayerEmpireID(), 1);
+        cPosseMember* pMember = GetUFOSimulator_s0105_93e0()->AddPosseMember(SP::GetPlayerEmpireID(), 1);
         pMember->SetTargetPosition(position);
         ((UFO*)pMember)->func3daa0((float)sqrt(position.x * position.x + (position.y * position.y + position.z * position.z)));
         ((::UFO*)pMember)->func3dae0((float*)&(position));
@@ -5404,7 +5414,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         pInteraction->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
                         pTool->mInteractionRef.operator=(pInteraction->v20());
 
-                        NounManager_s0105_a110();
+                        SP::NounManager();
                         void* pNoun = FUN_00ace2c0();
                         void* pFound = FUN_00ac9dd0(pNoun, position);
                         if (pFound) {
@@ -5488,7 +5498,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 if (pUFO && pUFO->field714 == 0) {
                     cArtifactSub* pSub = &pCreature->mSub5e8;
                     if (pSub->GetID() != 0x114242e6) {
-                        BehaviorManager()->v38(pSub);
+                        SP::BehaviorManager()->v38(pSub);
                         void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
                         pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
                         pTool->mInteractionRef.operator=(pSub->v20());
@@ -5522,7 +5532,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     void* pProp = ReleaseRefMember(&ref.mpText);
                     ResourceKey key2;
                     void* pKey2 = pArtifact->FUN_00ad2620(&key2);
-                    void* pMgr = FUN_00b3d390();
+                    void* pMgr = SP::ToolManager();
                     if (((cToolManager*)pMgr)->CreateToolFromToolID(pProp))
                         bResult = 1;
                     ReleaseRefMember(&ref.mpText);
@@ -5568,7 +5578,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
 
             if (bPickUp) {
                 cArtifactSub* pSub = &pArtifact->mSub5d0;
-                BehaviorManager()->v38(pSub);
+                SP::BehaviorManager()->v38(pSub);
                 pArtifact->field224 = 4;
                 void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
                 pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
@@ -5847,7 +5857,7 @@ bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vec
                 cr->sub.Slot18(f, -1, 0, RandomDirection3_s0105b350(&dir), 0);
                 Empire* e = PlanetModel_s0105_aa50()->F00c71e30();
                 if (e && e != (Empire*)GetPlayerEmpire_s0105_93e0()) {
-                    ((RelationshipMgr_s0105b350*)SP::RelationshipManager())->RecordEvent(e->f84, (int)GetPlayerEmpireID(),
+                    ((RelationshipMgr_s0105b350*)SP::RelationshipManager())->RecordEvent(e->f84, (int)SP::GetPlayerEmpireID(),
                                                        0x526e531, g_relEventAmount_s0105b350);
                 }
             }
@@ -5904,7 +5914,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vector3* pos, int
     if (!obj) return false;
     obj->Slot0();
     obj->sub.SetPosition(pos);
-    NounManager_s0105_aa50();
+    SP::NounManager();
     GameDataVec* vec = NounManager_s0105_aa50()->GetGameDataVector(0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, (void*)0x18c43e8);
     GDElem** it = (GDElem**)vec->mBegin;
     GDElem** end = (GDElem**)vec->mEnd;
@@ -5949,7 +5959,7 @@ bool cSPCityMarkerStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const
 {
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         UpdateSpaceGrid(position, g_radius100);
-        SimSingleton::Get()->AddMarker((void*)&FUN_01058c90, (int)GetPlayerEmpireID(), &position,
+        SimSingleton::Get()->AddMarker((void*)&FUN_01058c90, (int)SP::GetPlayerEmpireID(), &position,
                                        0, 0xfd701f6f, 0, 0, 0);
         return true;
     }

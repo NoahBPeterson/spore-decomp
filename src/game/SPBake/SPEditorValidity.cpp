@@ -30,6 +30,7 @@ using eastl::sp_vector_allocator;
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cEditorResource;
 struct T12;
@@ -240,7 +241,6 @@ extern DeclareParam g_15dacc8;
 extern DeclareParam g_15dabcc;
 
 // ---- items of slice s004ea310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* PropertyManager();                 // 0x0067de30
 namespace eastl {
  class sp_vector_allocator; 
 }
@@ -304,7 +304,6 @@ virtual void v10();
     virtual void v12();                                 // +0x30
     virtual void StoreProperties(void* list, int instance, uint32_t group); // +0x34
 };
-void* PropertyManager_s004e_a310();                 // 0x0067de30
 struct Variant {
     uint32_t mData[4];
     unsigned short mnFlags;
@@ -485,7 +484,6 @@ struct KeyMap {                            // eastl::map<uint32_t, vector<Resour
 struct cDirectPropertyList;
 template <int N> inline void ScratchSlots_s004e_be20() { uint32_t s[N]; }
 namespace SP {
-cPropManager* PropertyManager();                                                       // 0x0067de30
 }
 namespace SP {
 }
@@ -1440,6 +1438,38 @@ struct InsertResult {
 struct less_uint {
     bool operator()(const uint32_t& a, const uint32_t& b) const { return a < b; }
 };
+struct Mapped0 { uint32_t words[4]; };
+namespace PaintEastl {
+template <typename T> struct UseFirst {};
+template <typename V> struct TreeNode {
+    union {
+        eastl::rbtree_node_base mBase;
+        struct {
+            TreeNode* mpRight;
+            TreeNode* mpLeft;
+            TreeNode* mpParent;
+            char mColor;
+        };
+    };
+    V mValue;
+    operator eastl::rbtree_node_base*() { return &mBase; }
+};
+template <typename Value> struct RbTreeIterator {
+    TreeNode<Value>* mpNode;
+};
+template <typename K, typename V, typename C, typename E> class RbTree {
+public:
+    typedef TreeNode<V> node_type;
+    typedef RbTreeIterator<V> iterator;
+    typedef K key_type;
+    C mCompare;
+    node_type mAnchor;
+    uint32_t mnSize;
+    sp_vector_allocator mAllocator;
+    iterator lower_bound(const K& key);              // 0x004b5e90
+};
+typedef RbTree<uint32_t, eastl::pair<const uint32_t, Mapped0>, eastl::less<uint32_t>, UseFirst<eastl::pair<const uint32_t, Mapped0> > > UIntTree0;
+}
 struct UIntMap {
     less_uint mCompare;
     rbtree_node_base mAnchor;
@@ -1455,6 +1485,28 @@ struct UIntMap {
     InsertResult insert_unique(const value_type& value) { return DoInsertValue(value, true_type()); }
     Elem16Vector& operator[](const uint32_t& key);
 };
+MapIterator UIntMap::lower_bound(const uint32_t& key)
+{
+    return MapIterator(*((PaintEastl::UIntTree0*)this)->lower_bound(key).mpNode);
+}
+template <typename K, typename V, typename C, typename E>
+typename PaintEastl::RbTree<K, V, C, E>::iterator
+PaintEastl::RbTree<K, V, C, E>::lower_bound(const K& key)
+{
+    node_type* pCurrent = mAnchor.mpParent;
+    node_type* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!mCompare(pCurrent->mValue.first, key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpLeft;
+        } else {
+            pCurrent = pCurrent->mpRight;
+        }
+    }
+    iterator it;
+    it.mpNode = pRangeEnd;
+    return it;
+}
 struct PriorityEntry {
     uint32_t mType;
     uint32_t mField4;
@@ -1923,7 +1975,7 @@ void FUN_004e9ca0(Vec* out)
     {
     PropHolderG4e holder;
     modelType = SP::Editor::GetConfigFromModelType((int)0xdfad9f51);
-    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, ((HolderOps*)&holder)->ResetAddr());
+    ((PropMgr*)SP::PropertyManager())->GetResource(modelType, g_15daa00, ((HolderOps*)&holder)->ResetAddr());
     if (holder.mp) {
         DeclareParam key;
         key.key = 0;
@@ -2064,7 +2116,7 @@ void AddSpecialPaints(int id, VSet* out, int flag)
     SpecialListHolder list(0);
     if (flag == 0)
         flag = SP::Editor::GetConfigFromModelType(id);
-    ((PropMgr*)PropertyManager())->GetResource(flag, g_15daa00, ((IRef**)((OwnPtrV1*)&list)->Reset()));
+    ((PropMgr*)SP::PropertyManager())->GetResource(flag, g_15daa00, ((IRef**)((OwnPtrV1*)&list)->Reset()));
     if (list.mp) {
         IRef* l = list.mp;
         if (l) {
@@ -2142,7 +2194,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
     v22 = SP::Editor::GetConfigFromModelType(id);
     if (param4 != 0)
         v22 = param4;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(v22, gEditorConfigGroup, H::Clr(v14));
+    ((PaletteMgr*)SP::PropertyManager())->GetConfig(v22, gEditorConfigGroup, H::Clr(v14));
     if (v14) {
         p20 = 0;
         v1 = 0;
@@ -2194,7 +2246,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     int other = SP::Editor::GetConfigFromModelType(modelType);
     if (param3 != 0)
         other = param3;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, gEditorConfigGroup, (int*)&src);
+    ((PaletteMgr*)SP::PropertyManager())->GetConfig(other, gEditorConfigGroup, (int*)&src);
     ResourceKey t15;
     if (src.mpObject)
         SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)src.mpObject, 0xf5cbe065, (EA::ResourceMan::Key*)&t15);
@@ -2213,8 +2265,8 @@ void FUN_004ea920(int modelType, int instance, int param3)
     uint32_t result = MakeFlags(t15.instance, 0x7b, 0x6b);
     uint32_t n8 = MakeFlags(buf.instance, 0x7b, 0x6b);
     int p19 = instance;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->StoreProperties(v39.mpObject, p19, result);
-    ((PaletteMgr*)PropertyManager_s004e_a310())->StoreProperties(p29.mpObject, p19, n8);
+    ((PaletteMgr*)SP::PropertyManager())->StoreProperties(v39.mpObject, p19, result);
+    ((PaletteMgr*)SP::PropertyManager())->StoreProperties(p29.mpObject, p19, n8);
     GetResourceMgr()->Write(v39.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
     GetResourceMgr()->Write(p29.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
 }
@@ -2254,7 +2306,6 @@ struct IResMgr_s004eb270 {                                     // slot 0x38 = Ge
     virtual void s0c(); virtual void s0d();
     virtual uint32_t GetRecordKeyList(KeyVec_s004eb270& dst, void* filter, void* pDbs);
 };
-IResMgr_s004eb270* FUN_0067dcd0();                             // GetManager, cdecl
 
 struct Property_s004eb270 {
     void* mpData; uint32_t pad4; int mnItemCount; uint32_t padc; unsigned short mnFlags; unsigned short mnType;
@@ -2282,7 +2333,6 @@ struct IPropMgr_s004eb270 {                                    // slot 0x2c = Ge
     virtual void s08(); virtual void s09(); virtual void s0a();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, void** pDst);
 };
-IPropMgr_s004eb270* FUN_0067de30();                            // PropertyManager, cdecl
 struct PtrVec_s004eb270 { int* At(int i); };                   // 0x007db620
 PtrVec_s004eb270* FUN_0067dea0();                              // global table, cdecl
 
@@ -2321,13 +2371,13 @@ void ReadKeysFromFile(uint32_t id, KeyVector& dst)
 
     KeyVec_s004eb270 v33((Alloc()));
     StandardFileFilter_s004eb270 n40(0xffffffff, len, 0xb1b104, 0xffffffff);
-    FUN_0067dcd0()->GetRecordKeyList(v33, &n40, 0);
+    ((IResMgr_s004eb270*)SP::ResourceManager())->GetRecordKeyList(v33, &n40, 0);
 
     for (uint32_t i = 0; i < (uint32_t)(v33.mpEnd - v33.mpBegin); ++i) {
         PropListPtr_s004eb270 pl;
         pl.mp = 0;
         DeclareParam* k = &v33.mpBegin[i];
-        FUN_0067de30()->GetPropertyList(k->key, k->b, pl.AsPPVoidParam());
+        ((IPropMgr_s004eb270*)SP::PropertyManager())->GetPropertyList(k->key, k->b, pl.AsPPVoidParam());
         if (pl.mp) {
             const uint32_t kKeysA = 0x53878d0;
             const uint32_t kKeysB = 0x769eeee;
@@ -2427,7 +2477,7 @@ void InitializeValidityData()
     if (!sInitialized) {
         const uint32_t validityID = 0xcc271289;
         PropertyListPtr pValidityList(0);
-        PropertyManager()->GetGlobalPropertyList(validityID, pValidityList.Out());
+        ((cPropManager*)SP::PropertyManager())->GetGlobalPropertyList(validityID, pValidityList.Out());
         ScratchSlots_s004e_be20<11>();
         if (pValidityList.mpObject) {
             // Property IDs. The single-letter names are neutral on purpose: at /Od cl orders a
@@ -2552,7 +2602,7 @@ void InitializeValidityData()
         for (int typeIdx = 0, numModelTypes = 27; typeIdx < numModelTypes; typeIdx++) {
             uint32_t configID = SP::Editor::GetConfigFromModelType(kEditorModelTypes[typeIdx]);
             PropertyListPtr pEditorConfig;
-            if (PropertyManager()->GetPropertyList(configID, gEditorConfigGroup, pEditorConfig.ResetInline())) {
+            if (((cPropManager*)SP::PropertyManager())->GetPropertyList(configID, gEditorConfigGroup, pEditorConfig.ResetInline())) {
                 EA::ResourceMan::Key legalPartsKey;
                 if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pEditorConfig.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                     ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -2567,7 +2617,7 @@ void InitializeValidityData()
 
         uint32_t cfgID = 0xe46c381e;
         PropertyListPtr pList;
-        if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
+        if (((cPropManager*)SP::PropertyManager())->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
             if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -2578,7 +2628,7 @@ void InitializeValidityData()
             ScratchSlots_s004e_be20<17>();
         }
         cfgID = 0xef18a560;
-        if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
+        if (((cPropManager*)SP::PropertyManager())->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
             if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
@@ -3629,7 +3679,7 @@ extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
                 FUN_004f2d40(&vec->mBegin[i], props, &bb1, 0);
                 bb1.Scale(g_13f108c);
                 bb2.Scale(g_13f108c);
-                if (bb2.Intersects(bb1)) {
+                if (((cSPBoundingBox&)bb2).Intersects((cSPBoundingBox const&)bb1)) {
                     if (flags)
                         flags->set(19, true);
                     return false;
@@ -3686,7 +3736,7 @@ extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
                 FUN_004f2d40(&vec->mBegin[i], props, &bb1, childBlock);
                 bb1.Scale(g_13f108c);
                 bb2.Scale(g_13f108c);
-                if (!bb2.Intersects(bb1)) {
+                if (!((cSPBoundingBox&)bb2).Intersects((cSPBoundingBox const&)bb1)) {
                     if (flags)
                         flags->set(13, true);
                     return false;

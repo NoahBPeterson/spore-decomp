@@ -256,22 +256,22 @@ struct WString_s0084_af40 {
 
     WString_s0084_af40() {}                                                 // trivial
     WString_s0084_af40(wchar_t c);                                          // 0x0084aa60
-    __forceinline WString_s0084_af40(const wchar_t* p, unsigned n)
+    __forceinline WString_s0084_af40(const wchar_t* p, const wchar_t* pLast)
     {
-        unsigned nAlloc = n + 1;
+        unsigned nAlloc = (pLast - p) + 1;
+        unsigned n = pLast - p;
         if (nAlloc > 1) {
             mpBegin = (wchar_t*)operator new[](nAlloc * 2, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
-            mpEnd = mpBegin + n;
             mpCapacity = mpBegin + nAlloc;
-            memcpy(mpBegin, p, n * 2);
-            *mpEnd = 0;
         } else {
-            mpBegin = (wchar_t*)0x01667bac;
-            mpEnd = (wchar_t*)0x01667bac;
-            mpCapacity = (wchar_t*)0x01667bae;
+            mpBegin = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
         }
+        memcpy(mpBegin, p, n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
     }
     WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650 (OPEN: no emitted definition)
     WString_s0084_af40& operator=(const WString_s0084_af40& o)
@@ -890,41 +890,43 @@ void* __fastcall IMEServerWin32Ctor(void* pThis)
 // @ 0x0084b390
 void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMsg, unsigned nFlags, unsigned lParam)
 {
+    (void)nFlags;
     (void)uMsg;
-    (void)lParam;
 
     void* hIMC = ImmGetContext_s0084_af40(hWnd);
     if (hIMC != 0) {
         for (unsigned i = 0; i < 0x20; ++i) {
-            if ((nFlags & (1u << i)) == 0)
+            if ((lParam & (1u << i)) == 0)
                 continue;
 
             unsigned nSize = ImmGetCandidateListW(hIMC, i, 0, 0);
-            if (nSize == 0)
+            if (nSize <= 0)
                 continue;
 
             CANDIDATELIST* pList = (CANDIDATELIST*)operator new[](nSize, "EAApp/IME/pCandidateListData", 0, 0, 0, 0);
             memset(pList, 0, nSize);
             ImmGetCandidateListW(hIMC, i, pList, nSize);
 
-            unsigned nSelection = pList->dwSelection;
-            if (nSelection < pList->dwPageStart ||
-                pList->dwCount + pList->dwPageStart <= nSelection) {
-                if (pList->dwCount == 0)
-                    pList->dwPageStart = 0;
+            if (pList->dwSelection < pList->dwPageStart ||
+                pList->dwSelection >= pList->dwCount + pList->dwPageStart) {
+                if (pList->dwCount != 0)
+                    pList->dwPageStart = (pList->dwSelection / pList->dwCount) * pList->dwCount;
                 else
-                    pList->dwPageStart = (nSelection / pList->dwCount) * pList->dwCount;
+                    pList->dwPageStart = 0;
             }
 
             if (pList->dwStyle == 2 && pList->dwCount == 1) {
                 ((IMECompositionStringDataEx_s0084_af40*)&mCandidateData.mCandidates)->ResizeCandidates(1);
 
                 WString_s0084_af40 string((wchar_t)pList->dwOffset[0]);
-                mCandidateData.mCandidates.mpBegin[0] = string;
+                WString_s0084_af40* pDst = mCandidateData.mCandidates.mpBegin;
+                wchar_t* pBeg = string.mpBegin;
+                if (&string != pDst)
+                    pDst->assign(pBeg, string.mpEnd);
 
-                int nSpare = (int)((char*)string.mpCapacity - (char*)string.mpBegin) & 0xfffffffe;
-                if (nSpare > 2 && string.mpBegin != 0)
-                    operator delete[](string.mpBegin);
+                int nSpare = (int)((char*)string.mpCapacity - (char*)pBeg) & 0xfffffffe;
+                if (nSpare > 2 && pBeg != 0)
+                    operator delete[](pBeg);
             } else {
                 ((IMECompositionStringDataEx_s0084_af40*)&mCandidateData.mCandidates)->ResizeCandidates(pList->dwCount);
 
@@ -934,8 +936,11 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
                     while (*pEnd != 0)
                         ++pEnd;
 
-                    WString_s0084_af40 string(pSrc, (unsigned)(pEnd - pSrc));
-                    mCandidateData.mCandidates.mpBegin[j] = string;
+                    unsigned len = pEnd - pSrc;
+                    WString_s0084_af40 string(pSrc, pSrc + len);
+                    WString_s0084_af40* pDst = &mCandidateData.mCandidates.mpBegin[j];
+                    if (&string != pDst)
+                        pDst->assign(string.mpBegin, string.mpEnd);
 
                     int nSpare = (int)((char*)string.mpCapacity - (char*)string.mpBegin) & 0xfffffffe;
                     if (nSpare > 2 && string.mpBegin != 0)

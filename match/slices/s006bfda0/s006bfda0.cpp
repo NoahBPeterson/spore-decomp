@@ -595,40 +595,38 @@ bool PFRecordRead::ReadAt(void* dst, u32 off, u32 n)
 // ---------------------------------------------------------------------------
 void PFRecordRead::LoadOnDemand()
 {
-    if (stream.mStreamFlags == 0)
+    if (*(volatile u8*)&stream.mStreamFlags == 0)
         return;
-    if (stream.mStreamFlags == 3)
+    if (*(volatile u8*)&stream.mStreamFlags == 3)
         return;
-    ICoreAllocator* alloc = *(ICoreAllocator**)((char*)mpParent + 0x10);
-    void* buf = ((void*(__thiscall*)(void*, u32, const char*, int))
-        (*(void***)alloc)[8 / 4])(alloc, stream.mnSize, "Resource/RecordData", 0);
-    if (stream.mnCompressionType == 0) {
-        if (buf == 0) {
-            stream.mStreamFlags = 0;
-            return;
+    if (stream.mnCompressionType != 0) {
+        void* alloc = *(void**)((char*)mpParent + 0x10);
+        void* buf = ((void*(__thiscall*)(void*, u32, const char*, int))
+            (*(void***)alloc)[8 / 4])(alloc, stream.mnSize, "Resource/RecordData", 0);
+        if (buf != 0) {
+            if (mpParent->DecompressRecord(stream.mnCompressionType, stream.mnChunkOffsetLo,
+                                           stream.mnChunkOffsetHi, stream.mnCompressedSize,
+                                           stream.mnSizeDecompressed, (u32)buf)) {
+                stream.mStreamMemory.SetData(buf, stream.mnSize, 1, 1,
+                                             *(void**)((char*)mpParent + 0x10));
+            } else {
+                void* a = *(void**)((char*)mpParent + 0x10);
+                ((void(__thiscall*)(void*, void*, int))(*(void***)a)[0x0c / 4])(a, buf, 0);
+            }
         }
-        if (!mpParent->ReadFileSpan((u32)buf, stream.mnChunkOffsetLo,
-                                    stream.mnChunkOffsetHi, stream.mnSize)) {
-            stream.mStreamFlags = 0;
-            return;
-        }
-        stream.mStreamMemory.SetData(buf, stream.mnSize, 1, 1, alloc);
-        stream.mStreamFlags |= 2;
     } else {
-        if (buf == 0) {
-            stream.mStreamFlags |= 2;
+        void* alloc = *(void**)((char*)mpParent + 0x10);
+        void* buf = ((void*(__thiscall*)(void*, u32, const char*, int))
+            (*(void***)alloc)[8 / 4])(alloc, stream.mnSize, "Resource/RecordData", 0);
+        if (buf == 0 || !mpParent->ReadFileSpan((u32)buf, stream.mnChunkOffsetLo,
+                                                stream.mnChunkOffsetHi, stream.mnSize)) {
+            stream.mStreamFlags = 0;
             return;
         }
-        if (!mpParent->DecompressRecord(stream.mnCompressionType, stream.mnChunkOffsetLo,
-                                        stream.mnChunkOffsetHi, stream.mnCompressedSize,
-                                        stream.mnSizeDecompressed, (u32)buf)) {
-            ((void(__thiscall*)(void*, void*, int))(*(void***)alloc)[0x0c / 4])(alloc, buf, 0);
-            stream.mStreamFlags |= 2;
-            return;
-        }
-        stream.mStreamMemory.SetData(buf, stream.mnSize, 1, 1, alloc);
-        stream.mStreamFlags |= 2;
+        stream.mStreamMemory.SetData(buf, stream.mnSize, 1, 1, *(void**)((char*)mpParent + 0x10));
     }
+    _ReadWriteBarrier();
+    *(volatile u8*)&stream.mStreamFlags |= 2;
 }
 
 // ---------------------------------------------------------------------------

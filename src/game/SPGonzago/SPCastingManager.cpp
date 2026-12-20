@@ -120,10 +120,9 @@ struct SpriteGrid : ResourceList, RefIface {
 // ---- items of slice s00448fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;                                          // 0x01485378
 Vector3f* sub_453880(Vector3f* tmp, const Vector3f* v, float* s);
-struct Vector3 {
-    float x, y, z;
+struct Vector3 : Vector3f {
     Vector3() {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3(const Vector3& v) : Vector3f(v) {}
     float& operator[](int i) { return (&x)[i]; }
 };
 struct V3x : Vector3 {                          // Vector3 whose copy ctor is out of line (0x004098a0)
@@ -142,7 +141,6 @@ struct cSPMatrix3_s0044_8fa0 : Matrix3 {                   // ctors are out of l
 Vector3 operator-(const Vector3& v);                               // 0x00422020
 Vector3& operator*=(Vector3& a, const float& s);                   // 0x0041dba0
 Vector3 Normalize(const Vector3& v);                               // 0x00436ce0
-Vector3 normalized_safe(const Vector3& v);                         // 0x00449c20 (value-returning view)
 Vector3 Cross(const Vector3& a, const Vector3& b);                 // 0x00454c00
 cSPMatrix3_s0044_8fa0 MakeOrientation(const Vector3& fwd, const Vector3& up);    // 0x004a89e0
 extern const Vector3 kAxis15d23f0, kAxis15d2478, kAxis15d23a8;
@@ -733,8 +731,9 @@ cSPMatrix3_s0044_8fa0 cSPEditorBlock::A494b0(Vector3 dir)
                 r1 *= -1.0f;
             }
             r1[1] = kZero;
-            r1 = normalized_safe(r1);
-            Vector3 r2 = normalized_safe(Vector3(Cross(r0, r1)));
+            SP::normalized_safe(&r1, &r1);
+            Vector3 r2 = Cross(r0, r1);
+            SP::normalized_safe(&r2, &r2);
             if (r2[0] * r2[0] + r2[1] * r2[1] + r2[2] * r2[2] < 0.9f) {
                 Matrix3 base(mMat60);
                 r1 = base[1];

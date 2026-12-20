@@ -35,6 +35,7 @@ using SP::cString;
 #include "SP/cCombatant.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+#include "EA/DateTime/DateTime.h"
 #include "eastl/string.h"
 #include <math.h>
 #include <stdlib.h>
@@ -44,6 +45,12 @@ using SP::cString;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SP/cCivData.h"
+#include "SP/cPollinator.h"
+#include "Spui/SPUIHelpers.h"
+#include "SPEditors/EditorHelpers.h"
+#include "SP/EditorAccessors.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cGameTimeManager.h"
 using SP::cGameTimeManager;
@@ -246,8 +253,6 @@ extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
 extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern "C" Key g_15ad898;                         // 0x015ad898 layout key
 extern "C" Key g_15ad8c0;                         // 0x015ad8c0 path key
-extern "C" InputManager* FUN_00b3d250();
-extern "C" DevMgr* FUN_00b3d230();
 extern "C" Loc* FUN_0067de40();
 extern "C" CursorTable* FUN_0067cab0();
 extern "C" MsgServer* FUN_00883860();
@@ -271,8 +276,6 @@ struct KeyForwarder {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" Key g_15ad898;                         // 0x015ad898 layout key
 extern "C" Key g_15ad8c0;                         // 0x015ad8c0 path key
-extern "C" InputManager* FUN_00b3d250();
-extern "C" DevMgr* FUN_00b3d230();
 extern "C" Loc* FUN_0067de40();
 extern "C" CursorTable* FUN_0067cab0();
 extern "C" MsgServer* FUN_00883860();
@@ -401,7 +404,6 @@ void SPUIHelpers_BeginModal(void* win, int a, int b);                           
 void SPUIHelpers_EndModal(WinObj* win, int a, int b);                              // 0x809c50
 unsigned char f_00807cb0(void* win, void* a, int b);                               // 0x807cb0
 void SPUIHelpers_AnchorWindowToWindow(void* a, void* b, int c, int d);             // 0x807340
-char f_00eed9c0(void* a, void* b);                                                 // 0xeed9c0
 extern "C" void FUN_00ed1350(void* win, int a);                                                 // 0xed1350
 void GetPropertyAsKey(void* item, unsigned key, void* out);                        // 0x6a1250
 void* GetEditorUI();                                                               // 0x401020
@@ -575,8 +577,6 @@ extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on 
 extern "C" void  FUN_00e0a4c0(void*, void*, void*); // 0x00e0a4c0 (self, arg)
 extern "C" void* __fastcall eastl_vector_dtor(void*);  // 0x005c7f10  vector<...>::~vector (thiscall)
 void __cdecl FUN_00eadb10(void** p, int n);   // 0x00eadb10
-extern "C" char  FUN_00eed9c0(void*, void*); // 0x00eed9c0
-extern "C" void  FUN_00eeda20(void*, void*); // 0x00eeda20
 extern "C" void* FUN_0067cb30();             // 0x0067cb30
 extern "C" void  FUN_00610cb0(void*, void*, void*); // 0x00610cb0  PostTxn0x18
 extern "C" void  FUN_00f12a60(void*);        // 0x00f12a60
@@ -904,12 +904,10 @@ struct cSPCreatureBase {
 
     void OnPathCompleted();                                 // 0x00f15890
 };
-IWindowManager* __cdecl WindowManager();                                 // 0x0067caa0
 int*   __cdecl EA_Hash_FNV1_String8();                                   // 0x0041e990
 int    __cdecl FUN_00eec540(int key);                                    // 0x00eec540
 int    __cdecl FUN_00eec570();                                           // 0x00eec570
 float  __cdecl FUN_00eec5b0();                                           // 0x00eec5b0
-bool   __cdecl FUN_00552450(void* owner, void** out);                    // 0x00552450
 void*  __cdecl FUN_005507a0(void* handle);                               // 0x005507a0
 namespace UI {
 __declspec(noinline) bool __cdecl cScenarioPlayProgressBar_IsReady();
@@ -963,7 +961,6 @@ cString_s00f1_5890* __cdecl FormatString(cString_s00f1_5890* out, const wchar_t*
 
 // ---- items of slice s00f16580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void operator_delete_array(void* p);       // 0x00f47380 (operator delete[])
-inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
 class allocator_s00f1_6580 { public: allocator_s00f1_6580() {} };
 }
@@ -1154,9 +1151,6 @@ public:
     virtual void PostMSG(uint32_t messageID, void* pMessage, void* pListener);   // +0x14
 };
 }
-namespace App {
-IMessageManager* MessageServer();                                   // SP::MessageServer 0x0067dcc0
-}
 namespace SP {
 namespace Achievements {
 class Controller
@@ -1170,13 +1164,7 @@ namespace SP {
 Achievements::Controller* AchievementsController();                // 0x00675250
 }
 namespace SP {
-class cPollinator_s00f1_6580
-{ public:
-    void UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, EA::Variant_s00f1_6580* v);                 // 0x0060d920
-    void UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key, uint32_t a, uint32_t b);       // 0x0060e600
-};
-}
-namespace SP {
+class cPollinator_s00f1_6580;
 cPollinator_s00f1_6580* GetPollinator();                                       // 0x0067cb30
 }
 namespace Simulator {
@@ -1474,7 +1462,6 @@ struct IServer {
 	PV2 PV
 	virtual void AddHandler(IHandler_s00f1_70c0* h, uint32_t id);       // +0x24
 };
-IServer* MessageServer_s00f1_70c0();                                    // 0x0067dcc0
 namespace EA {
 namespace Messaging {
 void RemoveHandler(IServer* server, IHandler_s00f1_70c0* h, uint32_t id, int prio, int flags);   // 0x00571db0
@@ -1513,11 +1500,6 @@ struct Updater {
 	int ResetSlots();                                        // 0x00ae8ea0 (CommHost::ResetSlots)
 };
 extern "C" Updater* GetUiCtl();                                       // 0x00b3d490
-struct GameTimeManager {
-    int GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
-	void DecPauseGate(uint32_t gate);                        // 0x00b32250
-};
-GameTimeManager* GameTimeManager();                          // 0x00b3d380
 struct IWinContent { virtual void v0(); };
 struct WinOwnerBase { virtual void v0(); };
 struct WinOwner : WinOwnerBase, IWinContent {                // IWinContent lives at +0x04
@@ -1529,7 +1511,6 @@ struct IWindowManager_s00f1_70c0 {
 	PV8 PV8 PV2                                              // +0x08..+0x48
 	virtual void ContentSet(int a, IWin_s00f1_70c0* w);                 // +0x4c
 };
-IWindowManager_s00f1_70c0* WindowManager_s00f1_70c0();                             // 0x0067caa0
 void SPUIHelpersEndModal(IWin_s00f1_70c0* win, int a, int b);           // 0x00809c50
 struct IGlobalSlots {
 	virtual void v0();                                       // +0x00
@@ -1545,7 +1526,6 @@ IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
 bool  FUN_00f0e250(void* win);                               // 0x00f0e250 (window visibility test)
 extern "C" void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetVisible wrapper)
 extern "C" void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
-bool  FUN_00806a60(void* win, void* layout, int a, int b);   // 0x00806a60
 void* FUN_00eec570_s00f1_70c0();                                        // 0x00eec570
 extern "C" void* __cdecl FUN_00f14120(void* out, const wchar_t* fmt, ...);  // 0x00f14120
 struct cString_s00f1_70c0 {
@@ -2031,7 +2011,6 @@ namespace UI {
 extern "C" void __cdecl sub_571db0(IServer_s00f1_7f70* server, IHandler_s00f1_7f70* handler, uint msg, int prio, int flags);
 }
 namespace UI {
-extern "C" void __cdecl sub_572020(void* p, int n);
 }
 namespace UI {
 extern "C" int  __stdcall sub_b320d0(unsigned int id);
@@ -2331,9 +2310,6 @@ struct G74 {
     bool  Cmp2(void* a, void* b);             // 0x00f3b3b0 thiscall 2
     bool  Find(int a, int b, int c, void* d, void* e);  // 0x00f420d0 thiscall 5
 };
-struct Combatant {
-    int GetDamageState();                     // 0x008e7f80 thiscall 0
-};
 struct Creature {
     int   Count();                            // 0x00c0f780 thiscall 0
     void* At(int i);                          // 0x00c0f8a0 thiscall 1
@@ -2344,9 +2320,6 @@ struct CreatureBase {
     int  Count2();                            // 0x00c0f4f0
     void* At(int i);                          // 0x00c0f8a0
     void* GetTargetAsCreature();              // 0x00c0ee70
-};
-struct NounManager_s00f1_bcf0 {
-    void* GetAvatar();                        // 0x00b1fdb0 thiscall 0
 };
 struct cSPEditorVerbTray {
     uint8_t mPad00[0x54];
@@ -2634,13 +2607,6 @@ struct ScenarioTimings {                  // 0x015ad948
     uint32_t outroEffectDelayMs, outroPauseDelayMs, outroPostDelayMs;
 };
 ScenarioTimings gScenarioTimings = { 3000.0f, 200, 200, 2000 };
-struct Stopwatch_s00f1_faa0 {
-    uint64_t start;
-    uint64_t elapsed;
-    int mode;
-    uint64_t GetElapsedTime();   // 0x0093a5e0
-    void Stop();                 // 0x0093a2e0
-};
 struct AssetBrowserT { char pad[0x1c]; char flag1c; };
 struct IVisualEffect {
     virtual void v0();
@@ -2744,11 +2710,6 @@ struct Avatar {
 struct NounMgr {
     Avatar* GetAvatar();   // 0x00b1fdb0
 };
-extern "C" AssetBrowserT* FUN_00401030();
-// SP::GameTimeManager() and SP::NounManager() are declared in SP/Accessor.h
-extern "C" TriggerMgr* FUN_00b3d4d0();
-extern "C" EffectsManagerT* FUN_0067ddd0();
-extern "C" ModelManagerT* FUN_0067dd80();
 extern RandomLCG g_Random;                       // 0x01601760
 struct TrigEntry { uint32_t id; uint32_t pad[3]; };   // 16-byte list entries
 extern TrigEntry* g_016c82d0; extern TrigEntry* g_016c82d4;
@@ -2759,7 +2720,7 @@ struct Ctl {
     char pad0[0x78 - 0x0]; char f78;
     char pad1[0x90 - 0x79]; int state;
     int f94;
-    Stopwatch_s00f1_faa0 sw;            // +0x98
+    EA::Stopwatch sw;                   // +0x98
     int fb0;
     char fb4;
     char padb5[7];
@@ -2798,8 +2759,7 @@ extern uint32_t g_15ada6c;   // 0x015ada6c
 
 struct BBox { Vec3 mMin; Vec3 mMax; };
 struct Avatar_s00f1_9e70;
-struct IClassId { int* FUN_006c0200();                       // 0x006c0200
-                  void FUN_00c8ad30(uint32_t id, int a); };   // 0x00c8ad30
+struct IClassId { void FUN_00c8ad30(uint32_t id, int a); };   // 0x00c8ad30
 struct ISpatial
 {
     PV8 PV2 PV                                        // 0x00..0x28
@@ -2838,12 +2798,6 @@ struct Avatar_s00f1_9e70
     int Next(int idx);                                // 0x00c0f810
     void SetSprinting(int b);                         // 0x00c1ad10
 };
-cGameNounManager* __cdecl NounManager();              // 0x00b3d300
-struct cGameTimeManager_s00f1_9e70
-{
-    void IncPauseGate(uint32_t gate);                 // 0x00b32220
-};
-cGameTimeManager_s00f1_9e70* __cdecl GameTimeManager_s00f1_9e70();          // 0x00b3d380
 struct ICreatureAnim
 {
     void PlayAnimation(int id, int a, int b);         // 0x00c12190
@@ -3191,8 +3145,6 @@ struct cCreatureBase
     void* GetPosseMember(int i);         // 0x00c0f8a0
     bool IsCaptain();                    // 0x00c0c0e0
 };
-struct cGameNounManager_s00f1_c690 { cCreatureBase* GetAvatar(); };   // 0x00b1fdb0
-cGameNounManager_s00f1_c690* NounManager_s00f1_c690();                           // 0x00b3d300
 struct IModelManager
 {
 virtual void v00();
@@ -3207,7 +3159,6 @@ virtual void v20();
 virtual void v24();
     virtual uint GetGroupIndex(uint id, int flags);          // +0x28
 };
-IModelManager* ModelManager();                             // 0x0067dd80
 struct IRenderer { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
 virtual void v10();
 virtual void v14();
@@ -3236,7 +3187,6 @@ virtual void v44();
 virtual void v48();
 virtual void v4c();
               virtual IRenderer* GetRenderer(); };                                  // +0x50
-IApp* App_s00f1_c690();                                               // 0x0067dd10
 struct cCameraController
 {
     void SetMinDistance(float f);        // 0x00d25ca0
@@ -3247,8 +3197,6 @@ struct cAchievementsController { void Trigger(uint id, int count); };   // 0x006
 cAchievementsController* AchievementsController_s00f1_c690();        // 0x00675250
 struct cGameModeManager { void SetActiveModeByID(uint id); };           // 0x00b1e410
 cGameModeManager* GameModeManager();                      // 0x00b3d320
-struct cGameTimeManager_s00f1_c690 { void Resume(uint gateID); };                  // 0x00b32250
-cGameTimeManager_s00f1_c690* GameTimeManager_s00f1_c690();                      // 0x00b3d380
 struct cScenarioCinematicState { char pad[0x3c4]; int mResult; };
 cScenarioCinematicState* GetCinematicState();             // 0x00b3d4d0
 enum { kGameSpace = 0x01654c05, kScenarioMode = 0x01654c10 };
@@ -3514,14 +3462,6 @@ struct cScreen
     void setX();                                    // 0x00ad7e90
 };
 struct cTriggerMgr_s00f1_ef90  { void PostTrigger(int, int, int, int, int); };
-struct cGameNounManager_s00f1_ef90
-{
-    void* GetAvatar();                              // 0x00b1fdb0
-};
-struct cRandomLCG
-{
-    unsigned RandomUint32Uniform(unsigned);         // 0x00a68fb0
-};
 struct WString_s00f1_ef90
 {
     void assign(const wchar_t*, const wchar_t*);   // 0x00423650
@@ -3534,8 +3474,6 @@ struct PtrVec_s00f1_ef90
     void  Destroy();                    // 0x00ae6970
 };
 void  FUN_00f1ad00(int);                        // 0x00f1ad00
-void* FUN_00572020_s00f1_ef90(void*, int);                 // 0x00572020
-void* FUN_00eed8c0(void*);                      // 0x00eed8c0
 void  FUN_00657240(void*, void*, void*);        // 0x00657240
 void  FUN_006572b0(void*);                      // 0x006572b0
 void  FUN_00dd1c50(unsigned, void*);            // 0x00dd1c50
@@ -3568,11 +3506,11 @@ void cCreatureModeInputStrategy::FUN_00f11c30()
 // @ 0x00f11ca0
 void cCreatureModeInputStrategy::FUN_00f11ca0()
 {
-    InputManager* im = FUN_00b3d250();
+    InputManager* im = (InputManager*)SP::GameInputManager();
     mActive = 1;
     void* sub = this ? (void*)&mpVt3c : 0;
 
-    DevMgr* dm = FUN_00b3d230();
+    DevMgr* dm = (DevMgr*)SP::GonzagoSystem();
     dm->AddSub(sub, 1);
 
     im->SetTriggerConfig(g_148bfc8, 0, 1);
@@ -3650,7 +3588,7 @@ void cCreatureModeInputStrategy::FUN_00f11f90()
         FUN_00571db0(server, (void*)tl->m10c, tl->m110, tl->m114, tl->m118);
     }
 
-    InputManager* im = FUN_00b3d250();
+    InputManager* im = (InputManager*)SP::GameInputManager();
     Obj a;
     Obj b;
     memset(&a.l, 0, 16);
@@ -3664,7 +3602,7 @@ void cCreatureModeInputStrategy::FUN_00f11f90()
     ((B1*)&a)->FUN_00b1b830((void*)a.l.n);
 
     void* sub = this ? (void*)((char*)this + 0x3c) : 0;
-    FUN_00b3d230()->RemoveSub(sub);
+    ((DevMgr*)SP::GonzagoSystem())->RemoveSub(sub);
     ((ActB*)((char*)this + 0x54))->a = 0;
 }
 
@@ -3946,7 +3884,7 @@ void Host::FUN_00f12970()
     }
     SPUIHelpers_BeginModal(((WinObj*)((cSPUILayout*)this->mLayout)->FindWindowByID(0x7ece6d8, true)), 0, 0);
     struct { int a; int b; int c; } s = {-1, 0x7fffffff, 0x7fffffff};
-    if (f_00eed9c0(&mPalette, &s) && s.c != 0x7fffffff) {
+    if (f00eed9c0((int)&mPalette, (int)&s) && s.c != 0x7fffffff) {
         if (s.c < 0) {
             WinObj* p = ((WinObj*)((cSPUILayout*)this->mLayout)->FindWindowByID(0x7ce91d8, true));
             if (p) {
@@ -4193,7 +4131,7 @@ bool Host::FUN_00f12fc0(void* unused, void* msg)
                 pl->ShowRolloverB(*(void**)(i1 + 0x28));
             pl->v20();
             pl->SetActive();
-            SPUIHelpers_AnchorWindowToWindow(*(void**)(i1 + 0x1c), pl->GetRootWindow(), 0x41, 0);
+            SPUIHelpers_AnchorWindowToWindow(*(void**)(i1 + 0x1c), ((cSPUIPropertyLayout*)pl)->GetRootWindow(), 0x41, 0);
         } else if (t == (unsigned)(-0x5d1af66d)) {
             EObj* o = src->GetByType(0x7f1fe63);
             EObj* p = o ? ((EObj*)((char*)o - 0xc)) : 0;
@@ -4220,7 +4158,7 @@ bool Host::FUN_00f12fc0(void* unused, void* msg)
             f10 = rect[2] - rect[0];
             float out[2];
             ((EObj*)(*(void**)((char*)p + 0x1c)))->vc0(out, f10 * 0.5f, (rect[3] - rect[1]) * 0.5f);
-            pl->SetPositionAndOffset(out[0], out[1], out[0] * 0.5f, 0.0f);
+            ((cSPUIPropertyLayout*)pl)->SetPositionAndOffset(out[0], out[1], out[0] * 0.5f, 0.0f);
             pl->SetMode(2);
             if (ev)
                 ((EvObj*)ev)->Release8();
@@ -4309,10 +4247,10 @@ int RewardUI::FUN_00f133d0(uint32_t, int* msg)
         srv[0] = 0xffffffffu;
         srv[1] = 0x7fffffffu;
         srv[2] = 0x7fffffffu;
-        FUN_00eed9c0(self + 0x10, srv);
+        f00eed9c0((int)(self + 0x10), (int)srv);
         if (srv[2] == 0x7fffffffu)
             srv[2] = 0;
-        FUN_00eeda20(self + 0x10, srv);
+        f00eeda20(self + 0x10, (int*)srv);
         FUN_00f12a60(self);
         return 1;
     }
@@ -4332,9 +4270,9 @@ int RewardUI::FUN_00f133d0(uint32_t, int* msg)
         srv[0] = 0xffffffffu;
         srv[1] = 0x7fffffffu;
         srv[2] = 0x7fffffffu;
-        FUN_00eed9c0(self + 0x10, srv);
+        f00eed9c0((int)(self + 0x10), (int)srv);
         srv[2] = (kind == 0x5107b1a) ? 1u : 0xffffffffu;
-        FUN_00eeda20(self + 0x10, srv);
+        f00eeda20(self + 0x10, (int*)srv);
         FUN_00f12a60(self);
         return 1;
     }
@@ -4343,10 +4281,10 @@ int RewardUI::FUN_00f133d0(uint32_t, int* msg)
         srv[0] = 0xffffffffu;
         srv[1] = 0x7fffffffu;
         srv[2] = 0x7fffffffu;
-        FUN_00eed9c0(self + 0x10, srv);
+        f00eed9c0((int)(self + 0x10), (int)srv);
         if (srv[2] == 0x7fffffffu)
             srv[2] = 0;
-        FUN_00eeda20(self + 0x10, srv);
+        f00eeda20(self + 0x10, (int*)srv);
         FUN_00f12a60(self);
         return 1;
     }
@@ -4354,7 +4292,6 @@ int RewardUI::FUN_00f133d0(uint32_t, int* msg)
 }
 
 extern "C" void __cdecl FUN_00b5f950();                  // 0x00b5f950 AutoRefCount<IWinText>::operator=
-extern "C" void __cdecl FUN_005508a0();                  // 0x005508a0 Meta: the local machine's id
 static void ReleaseRef_f135b0(void* p)
 {
     if (p)
@@ -4397,7 +4334,7 @@ bool cSPUIProgress::FUN_00f135b0(int bFlag)
 
     void** am2 = (void**)FUN_00607a60();
     int64_t myId = ((int64_t (__thiscall*)(void*))(*(void***)am2)[0x40 / 4])(am2);
-    if (((int64_t (__thiscall*)(void*))FUN_005508a0)(pMeta) == myId) {
+    if (((SP::Pollen::PollinatorAssetMetadata*)pMeta)->GetAuthorServerID() == myId) {
         ReleaseRef_f135b0(pHolder);
         ReleaseRef_f135b0(pMeta);
         return false;
@@ -4409,7 +4346,7 @@ bool cSPUIProgress::FUN_00f135b0(int bFlag)
         srv[0] = 0xffffffffu;
         srv[1] = 0x7fffffffu;
         srv[2] = 0x7fffffffu;
-        bool bFound = FUN_00eed9c0(*(char**)(*(char**)(g_pMagic + 0x74) + 0x10) + 8, srv) != 0;
+        bool bFound = f00eed9c0((int)(*(char**)(*(char**)(g_pMagic + 0x74) + 0x10) + 8), (int)srv) != 0;
         bResult = !(bFound && srv[2] != 0x7fffffffu);
     }
     ReleaseRef_f135b0(pHolder);
@@ -5211,7 +5148,7 @@ void cSPCreatureBase::OnPathCompleted()
 
     if (mWndDc.mpObject)
         mWndDc.mpObject->SetVisible(1, 1);
-    IWindowManager* wm = WindowManager();
+    IWindowManager* wm = (IWindowManager*)SP::WindowManager();
     wm->ShowWindow(0, mWndDc.mpObject);
 
     if (mWndDc.mpObject) {
@@ -5282,7 +5219,7 @@ void cSPCreatureBase::OnPathCompleted()
     void* pair[2] = {0, 0};
     int  v0 = 0, v1 = 0;
     void* mgr = *(void**)((char*)gSporeApp + 0x74);
-    if (FUN_00552450(*(void**)((char*)mgr + 0x10), pair)) {
+    if (SP::Pollen::GetAssetMetadata(*(*(const EA::ResourceMan::Key**)((char*)mgr + 0x10)), (SP::Pollen::PollinatorAssetMetadata**)pair)) {
         void* p = FUN_005507a0(pair[0]);
         v0 = *(int*)p;
         v1 = ((int*)p)[1];
@@ -5455,7 +5392,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
 
     if (oldLevel != 10 && level == 10) {
         SP::AchievementsController()->AwardAchievement(0x8b16db09);
-        App::MessageServer()->PostMSG(0x7ca274b, 0, 0);
+        ((App::IMessageManager*)SP::MessageServer())->PostMSG(0x7ca274b, 0, 0);
     }
 
     eastl::fixed_vector_int64_32 stats;
@@ -5497,14 +5434,14 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
 
     const EA::ResourceMan::Key* key = g_ScenarioManager->mpData->GetKey();
     SaveEditorPropertyList(key, mpPlayerProps, 0, 0);
-    SP::GetPollinator()->UpdatePropertyInt(0xd9d7edf2, key, (uint32_t)stats.data(), stats.size());
+    ((SP::cPollinator*)SP::GetPollinator())->UpdatePropertyInt(0xd9d7edf2, key, (const uint64_t*)stats.data(), stats.size());
 
     eastl::string16_s00f1_6580 name;
     GetAdventureName(key, &name);
     {
         EA::Variant_s00f1_6580 v;
         v.Set(0x13, 9, &name, 0x10, 1);
-        SP::GetPollinator()->UpdateProperty2(0xa31b4d50, key, &v);
+        ((SP::cPollinator*)SP::GetPollinator())->UpdateProperty2(0xa31b4d50, key, (EA::Variant*)&v);
     }
 
     Simulator::cCollectableItems* items2 =
@@ -5512,7 +5449,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
                                 : eastl::intrusive_ptr<Simulator::cCollectableItems>()).get();
     eastl::list_s00f1_6580<int64_t>& unlocked = items2->GetUnlockedItems();
     stats.assign(unlocked.begin(), unlocked.end());
-    SP::GetPollinator()->UpdatePropertyInt(0x0fdb0e00, key, (uint32_t)stats.data(), stats.size());
+    ((SP::cPollinator*)SP::GetPollinator())->UpdatePropertyInt(0x0fdb0e00, key, (const uint64_t*)stats.data(), stats.size());
 }
 
 // @ 0x00f16fd0
@@ -5666,7 +5603,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 		{
 			LayoutObj* layout = mpLayout;
 			int arg = mCountD0 + 0x7d10de0;
-			FUN_00806a60(((IWin_s00f1_70c0*)((cSPUILayout*)layout)->FindWindowByID(0x7c55300, 1)), layout, arg, -1);
+			SetWindowImageFromLayout((UIWindowInterface*)((IWin_s00f1_70c0*)((cSPUILayout*)layout)->FindWindowByID(0x7c55300, 1)), (cSPUILayout*)layout, arg, -1);
 			*(uint32_t*)(*(char**)((char*)g_16c7aa4 + 0x7c) + 0x20) = mCountD0;
 			cString_s00f1_70c0 a;
 			a.ctor(0x623d2fc0, 0x7ceb16a, 0);
@@ -5747,7 +5684,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 			return true;
 		IWin_s00f1_70c0* w = (void*)data[0] == (void*)mpWinA ? (IWin_s00f1_70c0*)mpWinB : (IWin_s00f1_70c0*)mpWinA;
 		FUN_00e12f80(w, 1);
-		WindowManager_s00f1_70c0()->ContentSet(0, w);
+		((IWindowManager_s00f1_70c0*)SP::WindowManager())->ContentSet(0, w);
 	}
 	mState = 0;
 	return true;
@@ -5756,7 +5693,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 // @ 0x00f17870
 void cSPUIProgress::StartNextAnimation()
 {
-	IServer* server = MessageServer_s00f1_70c0();
+	IServer* server = (IServer*)SP::MessageServer();
 	int finishing = mpWindow->mMode == 5 ? 1 : 0;
 	server->Send(0x7e36045, finishing, 0);
 
@@ -5800,7 +5737,7 @@ void cSPUIProgress::StartNextAnimation()
 	mpSubA->FUN_00f16fd0();
 	mPair28.mList.Reset();
 	GetUiCtl()->ResetSlots();
-	GameTimeManager()->DecPauseGate(0x4bf38a7);
+	SP::GameTimeManager()->DecPauseGate(0x4bf38a7);
 
 	if (mpEffect) {
 		mpEffect->Stop(0);
@@ -5811,7 +5748,7 @@ void cSPUIProgress::StartNextAnimation()
 		}
 	}
 
-	WinOwner* owner = (WinOwner*)WindowManager_s00f1_70c0()->GetActiveContent();
+	WinOwner* owner = (WinOwner*)((IWindowManager_s00f1_70c0*)SP::WindowManager())->GetActiveContent();
 	owner->Set(false);
 
 	win = ((IWin_s00f1_70c0*)((cSPUILayout*)mpLayout)->FindWindowByID(0xffffffff, 1));
@@ -5823,7 +5760,7 @@ void cSPUIProgress::StartNextAnimation()
 		if (msg)
 			msg = msg->Construct();
 		msg->m_payload = mpScenario;
-		MessageServer_s00f1_70c0()->Send(0x70b18c7, (int)msg, 0);
+		((IServer*)SP::MessageServer())->Send(0x70b18c7, (int)msg, 0);
 	}
 }
 
@@ -5967,7 +5904,7 @@ bool cSimScreen::Init(IUiEffect* effect, const EA::ResourceMan::Key_s00f1_70c0& 
 
 	FUN_00f12eb0();
 
-	IServer* server = MessageServer_s00f1_70c0();
+	IServer* server = (IServer*)SP::MessageServer();
 	mpServer = server;
 	mpHandler = (IHandler_s00f1_70c0*)this;
 	mMsg[0] = 0x15ad8e4;
@@ -6179,7 +6116,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
     if (mPending != 0)
         return;
     mStopwatch.Stop();
-    struct GameTimeManager* timeManager = ::GameTimeManager();
+    SP::cGameTimeManager* timeManager = SP::GameTimeManager();
     if (timeManager->GetPauseGateCount(0x04bf38a7u) > 0)
         timeManager->DecPauseGate(0x04bf38a7u);
     FUN_00efcae0();
@@ -6210,7 +6147,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Release()
     void* p = mpSoundHandle;
     if (!p)
         return;
-    sub_572020(p, 0);
+    PostSoundMessage((uint32_t)p, 0);
     mpSoundHandle = 0;
     mSoundKey = 0;
 }
@@ -6719,12 +6656,12 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
                     cScenarioPlayModeGoal* goal = mCurrentGoalsBegin + n;
                     if (goal->mGoal.mType == 9 && !goal->mIsCompleted)
                     {
-                        int* a = ((IClassId*)classRef)->FUN_006c0200();
+                        int* a = (int*)((SP::cCivData*)classRef)->GetColorID();
                         if (a)
                         {
                             if (goal->mGoal.mTargetID == *a)
                             {
-                                int* b = ((IClassId*)target)->FUN_006c0200();
+                                int* b = (int*)((SP::cCivData*)target)->GetColorID();
                                 if (b)
                                 {
                                     if (goal->field_2c == *b)
@@ -6760,12 +6697,12 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
     void* ref = 0;
     if (obj)
         ref = obj->QueryClassId(0x17f243b);
-    int* a = ((IClassId*)ref)->FUN_006c0200();
+    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
     if (!a)
         return false;
     int id1 = *a;
 
-    int* b = ((IClassId*)target)->FUN_006c0200();
+    int* b = (int*)((SP::cCivData*)target)->GetColorID();
     if (!b)
         return false;
     int id2 = *b;
@@ -6843,7 +6780,7 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a640(int idx)
     void* ref = 0;
     if (obj)
         ref = obj->QueryClassId(0x17f243b);
-    int* a = ((IClassId*)ref)->FUN_006c0200();
+    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
     if (!a)
         return true;
     int id = *a;
@@ -6911,7 +6848,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
         if (comp)
         {
             target->FUN_00b18530();
-            int id = *((IClassId*)target)->FUN_006c0200();
+            int id = *(int*)((SP::cCivData*)target)->GetColorID();
 
             bool matched = false;
             cScenarioPlayModeGoal* g = mCurrentGoalsBegin;
@@ -6942,7 +6879,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
 // @ 0x00f1a890
 void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a890()
 {
-    int* vec = (int*)NounManager()->GetItemID();
+    int* vec = (int*)((cGameNounManager*)SP::NounManager())->GetItemID();
     int count = (vec[1] - vec[0]) >> 2;
     for (int i = 0; i < count; ++i)
     {
@@ -6965,7 +6902,7 @@ void __cdecl FUN_00f1a910()
     if (avatar)
         ((ICreatureAnim*)((char*)avatar + 0x5a8))->FUN_00bfc470(1);
 
-    void* vecP = NounManager()->GetItemID();
+    void* vecP = ((cGameNounManager*)SP::NounManager())->GetItemID();
     int* vec = (int*)vecP;
     int count = (vec[1] - vec[0]) >> 2;
     for (int i = 0; i < count; ++i)
@@ -6989,14 +6926,14 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a970(int b)
         local[4] = 0x7fffffff;
         if (*(int*)dt)
         {
-            FUN_00eed9c0(dt, &local[2]);
-            ((IDateTime*)&local[0])->Set(1);
+            f00eed9c0((int)dt, (int)&local[2]);
+            ((EA::DateTime::DateTime*)&local[0])->Set(EA::DateTime::kTimeFrameUTC);
             int v = 0;
             if (local[3] != 0x7fffffff)
                 v = local[3];
             local[3] = v + 1;
             local[2] = local[0];
-            FUN_00eeda20(dt, &local[2]);
+            f00eeda20(dt, &local[2]);
             ((IObjTemplateDB*)ObjectTemplateDB_0067cb40())->FUN_58(dt, 1);
         }
     }
@@ -7044,7 +6981,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
     {
     case 4:
         {
-            cGameTimeManager_s00f1_9e70* timeManager = GameTimeManager_s00f1_9e70();
+            SP::cGameTimeManager* timeManager = SP::GameTimeManager();
             timeManager->IncPauseGate(0x4bf38a7);
             FUN_00809db0(&g_15ada6c, &g_15ada60);
         }
@@ -7743,7 +7680,7 @@ int cSPEditorVerbTray::FindPair(int a, int b, char c, int* out1, int* out2)
             if (!o1)
                 continue;
             void* q1 = ((FnPI)(*(void***)o1)[0xc / 4])(o1, 0x13f94d4);
-            if (q1 && ((Combatant*)q1)->GetDamageState() == 2 && f1)
+            if (q1 && ((SP::cCombatant*)q1)->GetDamageState() == 2 && f1)
                 continue;
             void* r1 = ((FnPI)(*(void***)o1)[0xc / 4])(o1, 0x1186577);
             if (!r1)
@@ -7753,7 +7690,7 @@ int cSPEditorVerbTray::FindPair(int a, int b, char c, int* out1, int* out2)
                 if (o1 == o2 || !o2)
                     continue;
                 void* q2 = ((FnPI)(*(void***)o2)[0xc / 4])(o2, 0x13f94d4);
-                if (q2 && ((Combatant*)q2)->GetDamageState() == 2 && f2)
+                if (q2 && ((SP::cCombatant*)q2)->GetDamageState() == 2 && f2)
                     continue;
                 void* r2 = ((FnPI)(*(void***)o2)[0xc / 4])(o2, 0x1186577);
                 if (!r2)
@@ -7801,7 +7738,7 @@ void cSPEditorVerbTray::Toggle()
         arg = 0;
     Sub1ae10(mFieldC8, arg, 0);
 
-    void* avatar = ((NounManager_s00f1_bcf0*)SP::NounManager())->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     void* cr;
     if (avatar != 0)
         cr = ((FnPI)(*(void***)avatar)[0xc / 4])(avatar, 0xce9f6639);
@@ -7928,12 +7865,12 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             break;
         if (mCurrentPlayModeState == 1)
         {
-            cCreatureBase* avatar = NounManager_s00f1_c690()->GetAvatar();
+            cCreatureBase* avatar = (cCreatureBase*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
             if (avatar)
             {
                 avatar->mpModel->mAlpha = 1.0f;
                 avatar->mFlags &= ~0x800;
-                IModelManager* mm = ModelManager();
+                IModelManager* mm = (IModelManager*)SP::ModelManager();
                 cModelData* model = avatar->mpModel;
                 uint idx = mm->GetGroupIndex(0x06669387, 0);
                 if (idx < 0x40)
@@ -7960,7 +7897,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 mCurrentPlayModeState = 3;
                 StartAdventure();
             }
-            cCameraController* camera = GetCameraController(App_s00f1_c690()->GetRenderer()->GetView());
+            cCameraController* camera = GetCameraController(((IApp*)SP::App())->GetRenderer()->GetView());
             if (camera)
             {
                 camera->SetMinDistance(12.0f);
@@ -7984,7 +7921,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
     {
         cCombatant* victim = msg->mpVictim;
         cCombatant* attacker = msg->mpAttacker;
-        if (victim->GetDamageState() != 2)
+        if (((SP::cCombatant*)victim)->GetDamageState() != 2)
             break;
         uint castID = victim->GetCastInfo()->mClassID;
         if (castID != 0xffffffff)
@@ -8121,11 +8058,11 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
 
     case 0x078eab55:   // start the captain fade-in
     {
-        cCreatureBase* avatar = NounManager_s00f1_c690()->GetAvatar();
+        cCreatureBase* avatar = (cCreatureBase*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
         if (avatar)
         {
             avatar->mpModel->mAlpha = 0.0f;
-            IModelManager* mm = ModelManager();
+            IModelManager* mm = (IModelManager*)SP::ModelManager();
             cModelData* model = avatar->mpModel;
             uint idx = mm->GetGroupIndex(0x06669387, 0);
             if (idx < 0x40)
@@ -8165,7 +8102,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
 
     case 0x07b509fe:   // hide the avatar and its posse
     {
-        cCreatureBase* avatar = NounManager_s00f1_c690()->GetAvatar();
+        cCreatureBase* avatar = (cCreatureBase*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
         if (avatar == 0)
             break;
         avatar->Hide();
@@ -8269,7 +8206,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0xc2edd1e8:   // end-of-act cinematic finished
-        GameTimeManager_s00f1_c690()->Resume(0x04bf38a7);
+        SP::GameTimeManager()->DecPauseGate(0x04bf38a7);
         if (msg->mValue == 0x05107b1a)
         {
             if (mCurrentActIndex == (int)sScenarioMode_s00f1_c690->mpData->GetActCount() - 1 &&
@@ -8428,7 +8365,7 @@ Bar::~Bar()
 // @ 0x00f1e620
 void Bar::Init()
 {
-    ((Stopwatch*)sw98)->SetUnits(4);
+    ((EA::Stopwatch*)sw98)->SetUnits(4);
     ReadConfig();
     ffd = 0;
     void* m = SP::MessageServer();
@@ -8772,7 +8709,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
         if (mpSoundHandle != 0 &&
             (res == 0 || *(int*)((char*)res + 0x80) != mSoundKey))
         {
-            FUN_00572020_s00f1_ef90(mpSoundHandle, 0);
+            PostSoundMessage((uint32_t)mpSoundHandle, 0);
             mpSoundHandle = 0;
             mSoundKey = 0;
         }
@@ -8816,7 +8753,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
 {
     FUN_00f1e020();
     mbVerbTrayReady = 0;
-    mpMissionData = FUN_00eed8c0((char*)*(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x74) + 0x10) + 8);
+    mpMissionData = (void*)f00eed8c0((const EA::ResourceMan::Key*)((char*)*(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x74) + 0x10) + 8));
     if (mState != 2)
         return;
     mState = 0;
@@ -8831,7 +8768,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
         void** vt = (void**)(*(char**)b + 0x34);
         void* r = ((cScenarioPlayProgressBar_s00f1_ef90*)((char*)p + 0x7c))->FUN_00f26360(0);
         ((void (__thiscall*)(void*, void*))*vt)(b, r);
-        void* avatar = ((cGameNounManager_s00f1_ef90*)SP::NounManager())->GetAvatar();
+        void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
         if (avatar != 0)
         {
             *(int*)((char*)avatar + 0xb58) |= 0x800;
@@ -8872,7 +8809,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
             }
         }
         ((cScreen*)GetTriggerMgr(1))->setX();
-        unsigned idx = ((cRandomLCG*)&DAT_01601760)->RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
+        unsigned idx = ((EA::Random::RandomLinearCongruential*)&DAT_01601760)->RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
         ((cTriggerMgr_s00f1_ef90*)GetTriggerMgr(*(int*)(DAT_016c82bc + idx * 16)))->PostTrigger(1, 0, 0, 0, 1);
         mState = 1;
     }
@@ -8999,7 +8936,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                                 flag = true;
                             break;
                         }
-                        void* avatar = ((cGameNounManager_s00f1_ef90*)SP::NounManager())->GetAvatar();
+                        void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
                         void* av;
                         if (avatar != 0)
                             av = (*(void* (__thiscall**)(void*, uint8_t*))(*(char**)avatar + 0xc))(avatar, (uint8_t*)0x01186577);
@@ -9129,7 +9066,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
 // @ 0x00f1faa0
 void Ctl::Update(uint32_t dt)
 {
-    char on = FUN_00401030()->flag1c;
+    char on = ((AssetBrowserT*)SP::AssetBrowser())->flag1c;
     if (on) {
         if (!fb4) {
             cGameTimeManager* g = SP::GameTimeManager();
@@ -9155,7 +9092,7 @@ void Ctl::Update(uint32_t dt)
                 }
                 av->comp->f80 = 1.0f;
                 av->flags &= 0xfffff7ff;
-                ModelManagerT* mm = FUN_0067dd80();
+                ModelManagerT* mm = (ModelManagerT*)SP::ModelManager();
                 AvatarComp* comp = av->comp;
                 uint32_t idx = mm->GetIndex(0x6669387, 0);
                 if (idx < 0x40) {
@@ -9182,7 +9119,7 @@ void Ctl::Update(uint32_t dt)
     case 4:
         break;
     case 3: {
-        int st = FUN_00b3d4d0()->state;
+        int st = ((TriggerMgr*)SP::TribeRelationshipManager())->state;
         if (st != 1 && st != 2 && !fb4) {
             fc0 += dt;
             if (fbc > 0) {
@@ -9215,7 +9152,7 @@ void Ctl::Update(uint32_t dt)
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
                 if (c) c->SetVisible(0);
-                EffectsManagerT* em = FUN_0067ddd0();
+                EffectsManagerT* em = (EffectsManagerT*)SP::EffectsManager();
                 if (em->GetEffect(0x63ef90d9, 0, eff.AsPPTypeParam()))
                     eff.p->v2(1);
             }
@@ -9231,15 +9168,15 @@ void Ctl::Update(uint32_t dt)
                     if (o) { eff.p = 0; o->Release(); }
                 }
                 sw.Stop();
-                FUN_00b3d4d0()->FUN_00ad7e90(1);
-                uint32_t i = g_Random.RandomUint32Uniform(g_016c82d4 - g_016c82d0);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00ad7e90(1);
+                uint32_t i = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomUint32Uniform(g_016c82d4 - g_016c82d0);
                 uint32_t id = g_016c82d0[i].id;
-                FUN_00b3d4d0()->PostTrigger(id, 1, 0, 0, 0, 1);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->PostTrigger(id, 1, 0, 0, 0, 1);
                 TrigData d;
                 d.a = 0x7be2d40;
                 d.b = 0;
                 d.c = 0x21851ebe;
-                FUN_00b3d4d0()->FUN_00adde90(0x498b0990, &d, 0);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00adde90(0x498b0990, &d, 0);
                 f94 = 1;
             }
         }
@@ -9252,7 +9189,7 @@ void Ctl::Update(uint32_t dt)
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
                 if (c) c->SetVisible(0);
-                EffectsManagerT* em = FUN_0067ddd0();
+                EffectsManagerT* em = (EffectsManagerT*)SP::EffectsManager();
                 if (em->GetEffect(0x63ef90d9, 0, eff.AsPPTypeParam()))
                     eff.p->v2(1);
             }
@@ -9268,21 +9205,21 @@ void Ctl::Update(uint32_t dt)
                     if (o) { eff.p = 0; o->Release(); }
                 }
                 sw.Stop();
-                FUN_00b3d4d0()->FUN_00ad7e90(1);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00ad7e90(1);
                 uint32_t id;
                 if (fb0 == 0) {
-                    uint32_t i = g_Random.RandomUint32Uniform(g_016c82fc - g_016c82f8);
+                    uint32_t i = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomUint32Uniform(g_016c82fc - g_016c82f8);
                     id = g_016c82f8[i].id;
                 } else {
-                    uint32_t i = g_Random.RandomUint32Uniform(g_016c82e8 - g_016c82e4);
+                    uint32_t i = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomUint32Uniform(g_016c82e8 - g_016c82e4);
                     id = g_016c82e4[i].id;
                 }
-                FUN_00b3d4d0()->PostTrigger(id, 1, 0, 0, 0, 1);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->PostTrigger(id, 1, 0, 0, 0, 1);
                 TrigData d;
                 d.a = 0x7be2d41;
                 d.b = 0;
                 d.c = 0x21851ebe;
-                FUN_00b3d4d0()->FUN_00adde90(0xa93873, &d, 0);
+                ((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00adde90(0xa93873, &d, 0);
                 f94 = 1;
             }
         }

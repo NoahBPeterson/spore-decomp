@@ -12,6 +12,8 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include "SP/cString.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
@@ -498,7 +500,7 @@ struct StrTable {
 #define PV(n) virtual void _pv##n();
 
 void  operator delete(void* p); // 0x00f47380
-inline void* operator new(size_t, void* p) throw() { return p; }
+// placement operator new(size_t, void*) comes from <new>, included via SP/Pollen/PollinatorAssetDirectory.h
 namespace EA {
 namespace ResourceMan {
 struct Key_s005f_a8d0 {
@@ -540,9 +542,9 @@ class basic_string_s005f_a8d0 {
   typedef T* iterator;
   typedef size_t size_type;
   T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  allocator_s005f_a8d0 mAllocator;
+   T* mpEnd;
+   T* mpCapacity;
+   allocator_s005f_a8d0 mAllocator;
 
   basic_string_s005f_a8d0() { AllocateSelf(); }
   basic_string_s005f_a8d0(const basic_string_s005f_a8d0& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
@@ -1429,10 +1431,7 @@ struct PathBuilder {                     // thiscall(0) at 0x00414e10
 };
 }
 namespace UpdateThumb {
-struct WideString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
+struct WideString : cWString {
     void AllocateSelf() {
         wchar_t* e = eastl::GetEmptyStringW();
         mpBegin = e; mpEnd = e; mpCapacity = e + 1;
@@ -1441,7 +1440,7 @@ struct WideString {
         if ((((uintptr_t)mpCapacity - (uintptr_t)mpBegin) & ~(uintptr_t)1) > 2 && mpBegin)
             operator delete(mpBegin);
     }
-    void RangeInitialize(const wchar_t* src);   // 0x00579a90, ret 4
+    // RangeInitialize is inherited from cWString (0x00579a90)
 };
 }
 namespace UpdateThumb {
@@ -1787,13 +1786,12 @@ struct ResObjS {
 };
 }
 namespace IN {
-struct AssetMeta {
-  virtual void AddRef(); virtual void Release();
-  char pad[0xd8 - 4];
+struct AssetMeta : SP::Pollen::PollinatorAssetMetadata {
   AssetMeta();
   void SetMetadata(Key_s005f_c330* k, uint64_t id, uint64_t t, const wchar_t* name, uint64_t aid, const wchar_t* aname,
                    const wchar_t* desc, const wchar_t* tags, const char* authors, bool b);  // 0x551620
-  void SetParentAssetID(uint64_t id);   // 0x551b60
+  // The stand-in spelling forwards to the real PollinatorAssetMetadata method (0x551b60).
+  void SetParentAssetID(uint64_t id) { SP::Pollen::PollinatorAssetMetadata::SetParentAssetID(id); }
   void SetFlag(bool b);                 // 0x550990
   void AddTrait(uint32_t t);            // 0x550b00
 };
@@ -1846,10 +1844,23 @@ struct IMsgServer {
 };
 }
 namespace IN {
-struct AssetDirectory {
-  bool GetLocalKey(uint64_t id, Key_s005f_c330* out);          // 0x54e460
+struct AssetDirectory : SP::Pollen::PollinatorAssetDirectory {
   void RemoveMapping(uint64_t id, int b);           // 0x54ed50
-  void AddMapping(uint64_t id, Key_s005f_c330* k);             // 0x54e250
+  // The stand-in spellings forward to the real PollinatorAssetDirectory methods (0x54e460 / 0x54e250).
+  bool GetLocalKey(uint64_t id, Key_s005f_c330* out) {
+    EA::ResourceMan::Key realKey;
+    const bool found = SP::Pollen::PollinatorAssetDirectory::GetLocalKey(id, &realKey);
+    if (out) {
+      out->instanceID = realKey.mInstance;
+      out->typeID = realKey.mType;
+      out->groupID = realKey.mGroup;
+    }
+    return found;
+  }
+  void AddMapping(uint64_t id, Key_s005f_c330* k) {
+    EA::ResourceMan::Key realKey(k->instanceID, k->typeID, k->groupID);
+    SP::Pollen::PollinatorAssetDirectory::AddMapping(id, realKey);
+  }
 };
 }
 namespace IN {

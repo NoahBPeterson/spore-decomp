@@ -17,6 +17,9 @@
 #include "SP/cSPPaletteSubCategoryUI.h"
 #include "SP/cSPSwatch.h"
 #include "SP/cSPEditorVerbIconTray.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
@@ -29,6 +32,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/tSPEditorPaint.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cTribePlanner.h"
@@ -86,6 +90,8 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 void KillSeti(int);  // 0x004a88d0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cString;
+typedef struct { void Update(int deltaTime); } cSPEditorColorPicker;  // 0x005a6db0, global class in SPEditorColorPicker.cpp
+typedef struct { void Update(unsigned int deltaMs); } cSPPaletteSubCategoryUI;  // 0x005c98a0, global class in _at_005c0000.cpp
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
@@ -146,6 +152,8 @@ class IWindow_s005c_1d70 {
 }
 }
 using EA::UTFWin::IWindow_s005c_1d70;
+static inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
 namespace eastl {
 template <typename T>
 class sp_vector {
@@ -271,10 +279,7 @@ class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<in
 };
 }
 namespace SP {
-class cSPUILayout {
- public:
-  IWindow_s005c_1d70* FindWindowByID(uint32_t id, bool recursive);
-};
+using ::cSPUILayout;
 }
 namespace SP {
 class cSPEditorColorPicker_s005c_1d70 { public: void Update(int deltaTime); /* FUN_005a6db0 */ };
@@ -324,15 +329,15 @@ class cSPPaletteCategoryUI_s005c_1d70 {
   char pad1c[4];
   IWindow_s005c_1d70* mWinEPUIHolder;                     // +0x20
   char pad24[0x30 - 0x24];
-  cSPEditorColorPicker_s005c_1d70* mColorPicker1;         // +0x30
-  cSPEditorColorPicker_s005c_1d70* mColorPicker2;         // +0x34
+  ::cSPEditorColorPicker* mColorPicker1;         // +0x30
+  ::cSPEditorColorPicker* mColorPicker2;         // +0x34
   char pad38[0x68 - 0x38];
   cSPSwatch_s005c_1d70* mPreviewSwatch;                   // +0x68
   cSPPaletteCategory_s005c_1d70* mData;                   // +0x6c
   cSPEditorPageControls_s005c_1d70* mPageControls;        // +0x70
   eastl::sp_vector<IWinButton*> mPackButtons;  // +0x74
   eastl::sp_vector<PageUIEntry> mPageUIs;      // +0x88
-  cSPPaletteSubCategoryUI_s005c_1d70* mSubCategoryUI;     // +0x9c
+  ::cSPPaletteSubCategoryUI* mSubCategoryUI;     // +0x9c
   int mCurrentPageIndex;                       // +0xa0
   int mFilterSetId;                            // +0xa4
   int mExpansionPackChunkIndex;                // +0xa8
@@ -447,13 +452,6 @@ class sp_ref_vector_s005c_2d30 : public sp_vector<EA::AutoRefCount<T> > {
   void clear() { erase(this->mpBegin, this->mpEnd); }
 };
 }
-struct Property {
-  char pad[0x12];
-  unsigned short mType;  // +0x12
-  bool* GetBool();       // 0x0041e920
-  uint32_t* GetUInt();   // 0x0041ea00
-  float* GetFloat();     // 0x0041ea70
-};
 namespace SP {
 class cString_s005c_2d30 {
  public:
@@ -462,25 +460,6 @@ class cString_s005c_2d30 {
   const wchar_t* c_str();  // 0x006b55c0
   char pad[0x14];
 };
-}
-namespace SP {
-class cPropertyList_s005c_2d30 {
- public:
-  virtual int AddRef();
-  virtual int Release();
-  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-  virtual bool GetProperty(uint32_t id, Property*& result);  // +0x24
-};
-}
-namespace SP {
-class IPropertyManager {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s005c_2d30*& result);  // +0x2c
-};
-}
-namespace SP {
-IPropertyManager* PropertyManager();
 }
 namespace SP {
 class cSPPalettePage_s005c_2d30 {
@@ -553,19 +532,19 @@ struct tSPEditorPaint_s005c_2d30 {
 };
 }
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(cPropertyList* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
-extern "C" bool FUN_006a0a70(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors) throw(...);      // 0x006a0a70
+extern "C" bool FUN_006a0a70(cPropertyList* list, uint32_t id, int* count, cSPColorRGB** colors) throw(...);      // 0x006a0a70
 }
 namespace SP {
 uint32_t kPaintPropertyGroup = 0x406a0200;  // 0x01515094
 }
 namespace SP {
-inline bool GetPropFloat(cPropertyList_s005c_2d30* list, uint32_t id, float& value) {
-  Property* prop;
-  if (list && list->GetProperty(id, prop) && prop->mType == 13) {
-    value = *((EA::Variant*)prop)->GetFloat();
+inline bool GetPropFloat(cPropertyList* list, uint32_t id, float& value) {
+  EA::Variant const* prop;
+  if (list && list->GetProperty(id, &prop) && prop->mTypeId == 13) {
+    value = *prop->GetFloat();
     return true;
   }
   return false;
@@ -745,18 +724,6 @@ extern "C" char vtbl_UI_BehaviorMessage[];   // program-order vptr of the messag
 extern "C" char vtbl_SlotMessage[];    // final MessageBasicRC5 vptr 0x013eb844
 }
 }
-namespace EA {
-namespace Messaging {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual bool MessageSend(uint32_t id, IMessageRC_s005c_2d30* msg, void* handler);  // +0x14
-};
-}
-}
-namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
-}
 namespace SP {
 struct PageUIEntry_s005c_2d30 {
   EA::AutoRefPtr<cSPPalettePageUI_s005c_2d30> mpPageUI;  // +0x0
@@ -892,12 +859,11 @@ struct TipString {
   }
   void append(const wchar_t* s);  // lib_eatext basic_string::append (0x5c3d90)
 };
-struct cSPUILayout_s005c_4500 {
+struct cSPUILayout_s005c_4500 {  // stack-only stand-in; keeps the pre-existing dtor reference
   char pad[0x18];
   cSPUILayout_s005c_4500();  // 0x810000
   ~cSPUILayout_s005c_4500();  // 0x811fe0
   bool Init(const uint32_t* key, int a, uint32_t b);  // 0x8120d0
-  void SetParentWin(void* win, int a, uint32_t b);  // 0x8121b0
   void Shutdown(int a);  // 0x811ad0
 };
 struct PackInfo_s005c_4500 {
@@ -939,11 +905,6 @@ extern AppPropsHolder* g_AppProps;  // 0x15fd918
 struct SwatchHelper {
   void Release(void* swatch);  // 0x5f0a60
 };
-namespace EA {
-namespace Messaging {
-void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x571db0
-}
-}
 namespace SP {
 struct PaintLikeVec {
   void** mpBegin;
@@ -1031,11 +992,11 @@ namespace SP {
 class cSPPaletteCategoryUI_s005c_4500 {
  public:
   char pad0[0x10];
-  cSPUILayout_s005c_4500* mLayout;  // +0x10
-  cSPUILayout_s005c_4500* mExpansionPackLayout;  // +0x14
+  cSPUILayout* mLayout;  // +0x10
+  cSPUILayout* mExpansionPackLayout;  // +0x14
   void* mWinCategory;  // +0x18
   void* mWinPageButtons;  // +0x1c
-  void* mWinEPUIHolder;  // +0x20
+  EA::UTFWin::IWindow* mWinEPUIHolder;  // +0x20
   void* pad24;
   void* mWinPalettePage;  // +0x28
   void* pad2c;
@@ -1054,11 +1015,11 @@ class cSPPaletteCategoryUI_s005c_4500 {
   char pada4[0xac - 0xa4];
   uint32_t mCurrentPackId;  // +0xac
   int mExpansionPacksPerPage;  // +0xb0
-  uint32_t mMsgIds;  // +0xb4
-  uint32_t mMsgCount;  // +0xb8
-  uint32_t mMsgPriority;  // +0xbc
+  EA::Messaging::Server* mMsgIds;  // +0xb4
+  EA::Messaging::IHandler* mMsgCount;  // +0xb8
+  const uint32_t* mMsgPriority;  // +0xbc
   uint32_t mMsgC0;  // +0xc0
-  uint32_t mMsgC4;  // +0xc4
+  int mMsgC4;  // +0xc4
   char padc8[0xe8 - 0xc8];
   void** mPaintLikeBegin;  // +0xe8
   void** mPaintLikeEnd;  // +0xec
@@ -1082,8 +1043,8 @@ namespace SP {
 PackMgr* __cdecl GetPackManager();  // FUN_0067dea0
 }
 namespace SP {
-static inline void AssignLayout(cSPUILayout_s005c_4500** field, cSPUILayout_s005c_4500* nv) {
-  cSPUILayout_s005c_4500* old = *field;
+static inline void AssignLayout(cSPUILayout** field, cSPUILayout* nv) {
+  cSPUILayout* old = *field;
   if (nv != old) {
     if (nv) vc0(nv, 4);
     *field = nv;
@@ -1289,17 +1250,6 @@ struct IMessageServer_s005c_53c0 {
 };
 }
 namespace SP {
-struct cSPUILayout_s005c_53c0 {
-  virtual void v0();
-  virtual int AddRef();
-  virtual int Release();
-  char pad4[0x14];
-  cSPUILayout_s005c_53c0();                                                       // 0x00810000
-  bool Init(Key* key, int a, uint32_t b);                              // 0x008120d0
-  void SetParentWin(IWindow* parent, int a, uint32_t b);               // 0x008121b0
-};
-}
-namespace SP {
 struct cSPEditorPageControls_s005c_53c0 {
   virtual int AddRef();
   virtual int Release();
@@ -1432,7 +1382,7 @@ namespace SP {
 class cSPPaletteCategoryUI_s005c_53c0 {
  public:
   char pad0[0x10];
-  ARC<cSPUILayout_s005c_53c0> mLayout;                // +0x10
+  ARC<cSPUILayout> mLayout;                // +0x10
   char pad14[4];
   ARC<IWindow> mWinCategory;               // +0x18
   ARC<IWindow> mWinPageButtons;            // +0x1c
@@ -1460,7 +1410,7 @@ class cSPPaletteCategoryUI_s005c_53c0 {
   char padc8[0x20];
   PLTVec mPaintLike;                       // +0xe8
 
-  void Init(cSPPaletteCategory_s005c_53c0* data, IWindow* parent, uint32_t arg3);   // 0x005c53c0
+  void Init(cSPPaletteCategory_s005c_53c0* data, EA::UTFWin::IWindow* parent, uint32_t arg3);   // 0x005c53c0
   void SetData(cSPPaletteCategory_s005c_53c0* data, uint32_t arg3);                 // 0x005c51e0
   void GetWindowsWithMatchingID(IWindow* root, uint32_t id, WinVec* out);  // 0x005c4210
   void SetVisibleChunk(int chunk);                                       // 0x005c2590
@@ -1492,31 +1442,16 @@ class AutoRefPtr_s005c_3cb0 {
 }
 namespace EA {
 namespace Messaging {
-class Server_s005c_3cb0;
-}
-}
-namespace EA {
-namespace Messaging {
-class IHandler_s005c_3cb0;
-}
-}
-namespace EA {
-namespace Messaging {
-void RemoveHandler(Server_s005c_3cb0* server, IHandler_s005c_3cb0* handler, const uint32_t* ids, uint32_t count, int priority);  // 0x00571db0 (cdecl)
-}
-}
-namespace EA {
-namespace Messaging {
 struct AutoHandler_s005c_3cb0 {
-  Server_s005c_3cb0* mpServer;
-  IHandler_s005c_3cb0* mpHandler;
+  Server* mpServer;
+  IHandler* mpHandler;
   const uint32_t* mpIdArray;
   uint32_t mnIdArrayCount;
   int mnPriority;
   AutoHandler_s005c_3cb0() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
   ~AutoHandler_s005c_3cb0() {
     if (mpServer) {
-      Server_s005c_3cb0* const pServer = mpServer;
+      Server* const pServer = mpServer;
       mpServer = 0;
       RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
@@ -1831,7 +1766,7 @@ void cSPPaletteCategoryUI_s005c_1d70::SetVisibleChunk(int chunkIndex)
 {
   mExpansionPackChunkIndex = chunkIndex;
   int numChunks = (int)((mPackButtons.size() + mExpansionPacksPerPage - 1) / mExpansionPacksPerPage);
-  IWindow_s005c_1d70* window = mLayout->FindWindowByID(0x5d1ad44, true);
+  EA::UTFWin::IWindow* window = mLayout->FindWindowByID(0x5d1ad44, true);
   if (window)
     window->SetFlag(1, chunkIndex > 0);
   window = mLayout->FindWindowByID(0x5d1ad3f, true);
@@ -1851,9 +1786,9 @@ namespace SP {
 void cSPPaletteCategoryUI_s005c_1d70::SetButtonPositions()
 {
   if (mWinEPUIHolder && mPackButtons.mpBegin != mPackButtons.mpEnd) {
-    IWindow_s005c_1d70* area = mLayout->FindWindowByID(0x5d1ad4a, true);
-    float areaWidth = area->GetArea().Width();
-    float areaHeight = area->GetArea().Height() - 8.0f;
+    EA::UTFWin::IWindow* area = mLayout->FindWindowByID(0x5d1ad4a, true);
+    float areaWidth = RectWidth(area->GetPhysicalArea());
+    float areaHeight = RectHeight(area->GetPhysicalArea()) - 8.0f;
     float buttonWidth = mPackButtons[0]->ToWindow()->GetRealArea().Width();
     float buttonHeight = mPackButtons[0]->ToWindow()->GetRealArea().Height();
     if (buttonHeight > areaHeight) {
@@ -1872,7 +1807,7 @@ void cSPPaletteCategoryUI_s005c_1d70::SetButtonPositions()
     if (count > mExpansionPacksPerPage)
       count = mExpansionPacksPerPage;
     float spacing = (areaWidth - (float)mExpansionPacksPerPage * buttonWidth) / (float)(mExpansionPacksPerPage + 1);
-    float top = (area->GetArea().Height() - buttonHeight) * 0.5f;
+    float top = (RectHeight(area->GetPhysicalArea()) - buttonHeight) * 0.5f;
     int numButtons = (int)mPackButtons.size();
     for (int i = 0; i < numButtons; i++) {
       IWindow_s005c_1d70* window = mPackButtons[i]->ToWindow();
@@ -2189,8 +2124,8 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
 {
   float alpha1 = 1.0f;
   float alpha2 = 1.0f;
-  EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-  if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
+  EA::AutoRefCount<cPropertyList> list;
+  if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsPPTypeParam()) && list) {
     GetPropFloat(list, 0x25e49bb, alpha1);
     GetPropFloat(list, 0x265fb07, alpha2);
   }
@@ -2300,8 +2235,8 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
         for (int j = 0; j < numItems; j++) {
           if (page->GetItem(j) == item) {
             mSelectedItemID = item->mItemID;
-            EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-            if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
+            EA::AutoRefCount<cPropertyList> list;
+            if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsPPTypeParam())) {
               if (item->mItemType == 0xbd110a25) {
                 cSPColorRGB color1, color2;
                 GetPropertyAsColorRGB(list, 0x921a7b98, &color1);
@@ -2613,9 +2548,9 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
     vc1(mWinPalettePage, 0x6c, (int)&r);
   }
   vc2(mWinEPUIHolder, 0x7c, 1, 1);
-  AssignLayout(&mExpansionPackLayout, new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_4500());
-  uint32_t layoutKey[3] = {0x9ec201c3, 0x510a95b, 0x40464100};
-  if (mExpansionPackLayout->Init(layoutKey, 1, 0x5b598fa)) {
+  AssignLayout(&mExpansionPackLayout, new ("Editor", 0, 0, 0, 0) cSPUILayout());
+  EA::ResourceMan::Key layoutKey(0x9ec201c3, 0x510a95b, 0x40464100);
+  if (mExpansionPackLayout->Init(layoutKey, true, 0x5b598fa)) {
     mExpansionPackLayout->SetParentWin(mWinEPUIHolder, 1, 0x5b598fa);
     void* w = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d29758, 1);
     if (w) ::SetWindowAreaToParent_00806bf0(w);
@@ -2655,7 +2590,7 @@ namespace SP {
 void cSPPaletteCategoryUI_s005c_4500::Shutdown()
 {
   if (mMsgIds) {
-    uint32_t ids = mMsgIds;
+    EA::Messaging::Server* ids = mMsgIds;
     mMsgIds = 0;
     EA::Messaging::RemoveHandler(ids, mMsgCount, mMsgPriority, mMsgC0, mMsgC4);
   }
@@ -2823,15 +2758,12 @@ void cSPPaletteCategoryUI_s005c_4500::SetCategory(cSPPaletteCategory_s005c_4500*
 
 // @ 0x005c53c0
 namespace SP {
-void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, IWindow* parent, uint32_t arg3)
+void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, EA::UTFWin::IWindow* parent, uint32_t arg3)
 {
-  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_53c0();
-  Key layoutKey;
-  layoutKey.mInstance = data->mRegionFilter;
-  layoutKey.mType = 0x510a95b;
-  layoutKey.mGroup = 0x40464100;
-  if (mLayout.mp->Init(&layoutKey, 1, 0x5b598fa)) {
-    mLayout.mp->SetParentWin(parent, 1, 0x5b598fa);
+  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
+  EA::ResourceMan::Key layoutKey(data->mRegionFilter, 0x510a95b, 0x40464100);
+  if (mLayout.mp->Init(layoutKey, true, 0x5b598fa)) {
+    mLayout.mp->SetParentWin(parent, true, 0x5b598fa);
     IWindow* root = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0xffffffff, 1));
     if (root)
       ::SetWindowAreaToParent_00806bf0(root);

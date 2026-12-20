@@ -7,6 +7,9 @@ extern "C" void FUN_00f24a90();
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cCivData.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "EA/UTFWin/CustomWinProc.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -31,10 +34,6 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
 namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
-namespace SP {
-struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
-    unsigned int GetColorID() const;  // 0x006c0200
-}; }
 struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetStimulusTarget(V3_ const&);  // 0x00c41d60
 };
@@ -260,10 +259,7 @@ struct UIEntry {                        // entry in the global win-proc list
     float    elapsed;                   // +0x0c
     void   (*callback)(UIEntry*);       // +0x10
 };
-struct WinProcMgr {
-    int      GetPriority();                     // 0x00e31100
-};
-extern WinProcMgr* g_WinProcMgr;                // 0x016c831c
+extern EA::UTFWin::CustomWinProc* g_WinProcMgr;                // 0x016c831c
 struct ScenarioSub {
     char pad000[0xb8];
     int  fB8;                                   // +0xb8
@@ -279,7 +275,7 @@ void __cdecl FUN_00f196f0(void* obj);                            // 0x00f196f0
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern UIRoot* g_UIRoot;                         // 0x016c7aa4
-extern WinProcMgr* g_WinProcMgr;                // 0x016c831c
+extern EA::UTFWin::CustomWinProc* g_WinProcMgr;                // 0x016c831c
 
 // ---- items of slice s00f20a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*       g_pSimCtor;       // 0x016c831c
@@ -909,10 +905,6 @@ struct LayoutGlobal {        // 0x38-byte Simulator layout singleton
   LayoutTree collections;    // +0x1c
 };
 #define gLayoutManager (*(LayoutGlobal**)&DAT_016c8318)   /* 0x016c8318 */
-struct AssetDir {                                       // SP::Pollen::cAssetDirectory
-  bool GetLocalKey(void* a1, void* a2, void* pKey);     // 0x0054e460
-  bool IsPending(void* a1, void* a2);                   // 0x0054e740
-};
 struct UintArray {                                      // 3-dword key array
   unsigned m00;                                         // +0x00
   int      m04;                                         // +0x04
@@ -921,7 +913,7 @@ struct UintArray {                                      // 3-dword key array
 };
 struct AssetManager {
   unsigned  mPad00[0x16];                               // +0x00
-  AssetDir* mpDirectory;                                // +0x58
+  SP::Pollen::PollinatorAssetDirectory* mpDirectory;                                // +0x58
 };
 struct AssetThing {                                     // object returned by 0x005f7930
   unsigned mPad00[0x11];                                // +0x00
@@ -1291,7 +1283,7 @@ bool __cdecl FUN_00f20350(IVObj* obj, float interval, void (*cb)(UIEntry*))
 // @ 0x00f203c0
 bool __cdecl FUN_00f203c0(IVObj* obj, float interval, void (*cb)(UIEntry*))
 {
-    uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
+    uint32_t prio = (uint32_t)g_WinProcMgr->EA::UTFWin::CustomWinProc::GetPriority();
     UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         if (e->obj == obj && e->callback == cb) {
@@ -1307,7 +1299,7 @@ bool __cdecl FUN_00f203c0(IVObj* obj, float interval, void (*cb)(UIEntry*))
 // @ 0x00f20440
 void __cdecl FUN_00f20440()
 {
-    uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
+    uint32_t prio = (uint32_t)g_WinProcMgr->EA::UTFWin::CustomWinProc::GetPriority();
     UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         e->callback(e);
@@ -1325,7 +1317,7 @@ void __cdecl FUN_00f20440()
 // @ 0x00f204c0
 void __cdecl FUN_00f204c0(float dt)
 {
-    uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
+    uint32_t prio = (uint32_t)g_WinProcMgr->EA::UTFWin::CustomWinProc::GetPriority();
     UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         float t = e->elapsed + dt;
@@ -1882,7 +1874,6 @@ struct HeldObj_s00f21850 {
     char FUN_00f27670();                              // 0x00f27670
     void FUN_00f25110(void* pOut, char* pFlag);       // 0x00f25110
 };
-struct CivData_s00f21850 { unsigned int GetColorID(); };  // 0x006c0200
 extern "C" int EA_RefCountRelease(char const*, unsigned int, int);   // 0x0096? string-id helper
 extern "C" int SPIDFromName(char const*);                            // 0x006a4a20
 extern "C" int SPIDFromName2(char const*, unsigned int);
@@ -1894,10 +1885,7 @@ extern "C" unsigned int DAT_016c832c, DAT_016c8330;
 extern "C" unsigned int DAT_016c83b8, DAT_016c83d4;
 struct Vec3_f21d { float x, y, z; };
 struct Quat_f21d { float x, y, z, w; };
-struct Mat3_f21d {
-    float m[9];
-    Mat3_f21d& Assign(Mat3_f21d const& other);  // 0x0041cb40
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Mat3_f21d;
 extern "C" Mat3_f21d& QuaternionToMatrix_f21d(Mat3_f21d& out, Quat_f21d const& q);  // 0x004a9b40
 struct TransformData_f21d {
     unsigned short flags;
@@ -2153,7 +2141,7 @@ unsigned int FUN_00f21e60(int* param_1)
     }
     void* civ = ((void*(__thiscall*)(void*, int, unsigned int))VFN(param_1, 4))(param_1, 0,
         *(unsigned int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8));
-    uVar6 = ((CivData_s00f21850*)civ)->GetColorID();
+    uVar6 = ((SP::cCivData*)civ)->GetColorID();
     uVar6 = (unsigned int)FUN_00eede20((EA::ResourceMan::Key const*)puVar5b,
         (rw::math::fpu::Vector3Template<float, 0> const*)0,
         (Quaternion const*)&uStack_1c,
@@ -2170,7 +2158,7 @@ unsigned int FUN_00f22070(int* param_1)
     HeldObj_s00f21850* hobj = (HeldObj_s00f21850*)((SimObj74_s00f21850*)(*(unsigned int*)(DAT_016c7aa4 + 0x74)))->FUN_00f3e8a0((unsigned int)param_1[0xb]);
     unsigned int f0 = (unsigned int)hobj;
     void* civ = ((void*(__thiscall*)(void*))VFN(param_1, 4))(param_1);
-    int iVar5 = (int)((CivData_s00f21850*)civ)->GetColorID();
+    int iVar5 = (int)((SP::cCivData*)civ)->GetColorID();
     unsigned int held = 0;
     unsigned int outVec[3];
     hobj->FUN_00f25110(outVec, (char*)&held + 3);
@@ -3725,13 +3713,14 @@ char Obj::fn257f0(void* serializer)
 // @ 0x00f25930
 bool fn25930(void* a1, void* a2, Vec3i* out)
 {
-  int key[3];
-  key[0] = 0; key[1] = 0; key[2] = 0;
+  EA::ResourceMan::Key key;
+  key.mInstance = 0; key.mType = 0; key.mGroup = 0;
+  uint64_t id = *(uint64_t*)&a1;
   AssetManager* mgr = (AssetManager*)Pollinator_0067cb30();
-  AssetDir* dir = mgr->mpDirectory;
-  if (dir->GetLocalKey(a1, a2, key)) {
-    if (!dir->IsPending(a1, a2)) {
-      if (out) { out->x = key[0]; out->y = key[1]; out->z = key[2]; }
+  SP::Pollen::PollinatorAssetDirectory* dir = mgr->mpDirectory;
+  if (dir->GetLocalKey(id, &key)) {
+    if (!dir->IsPending(id)) {
+      if (out) { out->x = key.mInstance; out->y = key.mType; out->z = key.mGroup; }
       return true;
     }
   }
@@ -3938,5 +3927,5 @@ extern "C" void fn26ca0(void* a, void* b) throw(...)
 float kCtlHalf = 0.5f;  // 0x01471064
 extern "C" float DAT_01485378 = 0.0f;  // 0x01485378
 TreeHeader* g_pEventLog = 0;  // 0x016c8318
-WinProcMgr* g_WinProcMgr = 0;  // 0x016c831c
+EA::UTFWin::CustomWinProc* g_WinProcMgr = 0;  // 0x016c831c
 extern "C" unsigned int DAT_016c8328 = 0;  // 0x016c8328

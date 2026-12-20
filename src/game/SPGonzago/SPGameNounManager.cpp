@@ -44,10 +44,19 @@ extern "C" char g_145ef78[];
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/Accessor.h"
+#include "SP/SlotMessage.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/cBaseCOMFactory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
+static SP::cGameNounManager& AsGameNounManager(void* p) { return *(SP::cGameNounManager*)p; }
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cStarManager; }
@@ -95,7 +104,7 @@ virtual void   s02();
 virtual void s03();
     virtual IFat*  s04();                                    // window face: scene
     virtual void   s05();
-    virtual void*  s06();                                    // reader: underlying stream
+    virtual EA::IO::IStream* s06();                          // reader: underlying stream
     virtual void   s07();
     virtual IFat*  s08();                                    // reader: stream owner
     virtual void   s09(void* pHandler, uint32_t id);         // message server: add handler
@@ -167,7 +176,6 @@ virtual void r07();
     virtual void  r09();
     virtual void  r10(uint32_t key, void** ppOut, int flags);
 };
-void  ReadInt32(void* pStream, int* pValues, int nCount, int flags);          // 0x0093a780
 class WindowSerializable : public RCObj {
 };
 class WindowFace : public IFat {
@@ -315,10 +323,8 @@ struct RBTreeHeader {
     uint    mnSize;    // +0x0c
     void** Find(void** out, const void* key);  // 0x00e5c780, returns `out`
 };
-struct cVarListSerializer_s00b1_fd50 {
-    char data[0xa14];
+struct cVarListSerializer_s00b1_fd50 : SP::cVarListSerializer {
     cVarListSerializer_s00b1_fd50(void* obj, void* info, unsigned sig);  // 0x00692f90
-    void Serialize(void* ser);                                 // 0x00692900
 };
 struct ISerializer {
 virtual void s0();
@@ -338,6 +344,7 @@ virtual void s20();
 virtual void s24();
 virtual void s28();
     virtual void SerializeObj(cGameData* o);  // +0x2c
+    operator SP::cIObjectDatabaseOStream&() const { return *(SP::cIObjectDatabaseOStream*)this; }
 };
 struct GameDataBig {
     char     pad00[0x58];
@@ -466,8 +473,6 @@ extern void* vtbl_cVehicleGroupOrder[];    // 0x0145ee58
 extern void* vtbl_cVehicleGroupOrder_1[];  // 0x0145ee44
 extern const float kFloat1, kFloat2;
 extern bool __cdecl GetBoolProperty(void* p, unsigned id, bool* out);   // 0x00407190
-extern bool __cdecl GetPropertyAsUint32(void* p, unsigned id, unsigned* out);   // 0x004af210
-extern bool __cdecl GetFloatProperty(void* p, unsigned id, float* out);   // 0x0040cf10
 extern const float kFloat1;
 extern char g_Logger[];              // 0x01568584
 extern void __cdecl LogError(void* logger, const char* fmt, ...);   // 0x00b21060
@@ -475,7 +480,6 @@ extern void* vtbl_PaintSystemA[];   // 0x0145ef10
 extern void* vtbl_PaintSystemB[];   // 0x0145eec0
 extern void* vtbl_PaintSystemC[];   // 0x0145eeb8
 extern void* vtbl_PaintSystem[];   // 0x013eb394
-extern void __cdecl RemoveHandler(int h, int a, int b, int c, int d);   // 0x00571db0
 extern void* vtbl_UIMessageBase[];   // 0x013eb90c
 extern void* vtbl_UIMessage[];   // 0x013eb844
 struct IRefCount {
@@ -493,7 +497,7 @@ template <class T> struct ARC {
     ARC& operator=(T* np) { T* old = p; if (old != np) { if (np) np->AddRef(); p = np; if (old) old->Release(); } return *this; }
 };
 struct RBNode_s00b2_1e60 { RBNode_s00b2_1e60* right; RBNode_s00b2_1e60* left; RBNode_s00b2_1e60* parent; char color; };
-struct IFile;
+typedef EA::IO::IStream IFile;
 struct IStream {
 virtual void v0();
 virtual void v1();
@@ -516,7 +520,6 @@ virtual void v6();
     virtual void v9();
     virtual void ReadObject(unsigned id, IRefCount** out, int flag);
 };
-extern int __cdecl ReadInt32(IFile* f, void* dst, int count, int endian);   // 0x0093a780
 struct ClsKV {
     int key; IRefCount* val;
     ClsKV(unsigned k, IRefCount* v) : key(k), val(v) { if (val) val->AddRef(); }
@@ -651,6 +654,7 @@ struct cGameNounManager {
     void __thiscall PostRemove(cNoun* n);         // 0xb20d30
     void __thiscall PostRemove2(cNoun* n);        // 0xb201a0
     cNoun* __thiscall CreateNoun(unsigned id);    // 0xb20c60
+    cNoun* CreateNounReal(unsigned id) { return (cNoun*)AsGameNounManager(this).CreateNoun((EA::COM::ClassId)id); }
     void __thiscall RemoveNoun(cNoun* n);
     void __thiscall RemoveHerd(cNoun* herd);
     void __thiscall RemoveNounsOfType(int type);
@@ -665,7 +669,7 @@ struct RawVec {
     void __thiscall DoInsertValue(cNoun** pos, cNoun** v);   // 0x00b96600
     ~RawVec() { if (begin && ((int*)begin)[-1]) operator_delete__(begin); }
 };
-struct IProps;
+struct IProps : SP::cPropertyList {};
 struct NounDesc { unsigned id; int pad[2]; IProps* props; };
 struct cNounData {                    // result of Cast(0x1186577)
 virtual void v0();
@@ -692,8 +696,6 @@ virtual void v13();
     float f8c;                        // +0x8c
 };
 extern bool __cdecl GetBoolProperty(IProps* p, unsigned id, bool* out);   // 0x00407190
-extern bool __cdecl GetPropertyAsUint32(IProps* p, unsigned id, unsigned* out);   // 0x004af210
-extern bool __cdecl GetFloatProperty(IProps* p, unsigned id, float* out);   // 0x0040cf10
 struct SPVecARC { void** begin; void** end; void** cap; void __thiscall erase(void** f, void** l); void __thiscall DoInsertValue(void** pos, void** v); };
 struct VecHolder { int pad; SPVecARC vec; };
 #define V4(n) virtual void n##a(); virtual void n##b(); virtual void n##c(); virtual void n##d();
@@ -843,9 +845,7 @@ virtual void s42();
 };
 struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data at +0x70
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
-struct UIMessage {
-    void __thiscall Destruct();   // 0x00421cf0
-    void** vptr; int rc; int d0; int padc; void* d1; char pad14[0x1c]; int id; char pad34[4]; int flags;
+struct UIMessage : SlotMessage {
 };
 struct MsgServer {
 virtual void s0();
@@ -853,7 +853,7 @@ virtual void s1();
 virtual void s2();
 virtual void s3();
 virtual void s4();
-    virtual void Post(unsigned type, UIMessage* m, int flag);   // 5 (+0x14)
+    virtual void Post(unsigned type, SlotMessage* m, int flag);   // 5 (+0x14)
 };
 extern MsgServer* __cdecl GetMessageServer();   // 0x0067dcc0
 struct cGNM2 {
@@ -1287,8 +1287,6 @@ void     __cdecl FUN_00b215a0();                                    // 0x00b215a
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
 int32_t  __cdecl ClassifyA(void* pObject);                          // 0x00b1fe40
 void     __cdecl rbtree_node_dtor(void* pNode);                     // 0x00d0c930
-void     __cdecl EA_Messaging_RemoveHandler(uint32_t nHandler, uint32_t nA, uint32_t nB,
-                                            uint32_t nC, uint32_t nD);  // 0x0571db0
 class cRefObj {
 public:
     virtual void* v00();                        // +0x00 AddRef
@@ -1484,11 +1482,11 @@ public:
     uint32_t   mPad000[7];                      // +0x000 .. +0x01b
     cBucketMap mBucket1c;                       // +0x01c the class-set buckets
     uint32_t   mPad02c[4];                      // +0x02c .. +0x03b
-    uint32_t   mn03c;                           // +0x03c message handler
-    uint32_t   mn040;                           // +0x040
-    uint32_t   mn044;                           // +0x044
-    uint32_t   mn048;                           // +0x048
-    uint32_t   mn04c;                           // +0x04c
+    EA::Messaging::Server* mn03c;               // +0x03c message handler
+    EA::Messaging::IHandler* mn040;             // +0x040
+    const unsigned* mn044;                      // +0x044
+    unsigned mn048;                             // +0x048
+    int mn04c;                                  // +0x04c
     cAutoRef   mRef050;                         // +0x050
     cAutoRef   mRef054;                         // +0x054 the avatar's herd
     cRefVector mPosse058;                       // +0x058
@@ -1523,6 +1521,7 @@ public:
     cNoun_s00b2_30b0*    CreateDebugNoun(void* pPosition, cNoun_s00b2_30b0* pOwner);          // 0x00b20e40
     void*     FUN_00b21000(void* pA, void* pB);             // 0x00b21000
     void      ClearPosseMembers();                          // 0x00b234c0
+    void      ClearPosseMembersReal() { AsGameNounManager(this).ClearPosseMembers(); }
     void      ValidateClassSets();                          // 0x00b222a0
     void      Flush();                                      // 0x00b206d0
 
@@ -1947,12 +1946,6 @@ virtual void v2d();
         mFlagsB58 &= ~0x100u;
     }
 };
-class cEmpire {
-public:
-    uint32_t mPad00[0x84 / 4];                                   // +0x00
-    uint32_t mCivilizationID;                                    // +0x84
-};
-cEmpire* GetPlayerEmpire();                                      // 0x01021300
 class cRefCounted {
 public:
     virtual void AddRef();                                       // +0x00
@@ -2053,6 +2046,7 @@ public:
     void BuildClassSets(SetMap* pSetA, SetMap* pSetB);           // 0x00b211e0 (thiscall, ret 8)
     void Flush();                                                // 0x00b206d0
     void ClearPosseMembers();                                    // 0x00b234c0
+    void ClearPosseMembersReal() { AsGameNounManager(this).ClearPosseMembers(); }
     cGameData_s00b2_5c30* FindNounByEmpireID(uint32_t civID);               // 0x00b25f40
     class cCivilization* GetPlayerCivilization();                // 0x00b25fb0
     class cCity* GetPlayerCityAtPosition(const Vector3* volatile position); // 0x00b262c0
@@ -2075,6 +2069,7 @@ class cRegNode {
 public:
     cRegNode* Construct(void* pArg);                             // 0x00692f60
     bool IsRegistered();                                         // 0x00ab30c0
+    bool IsRegisteredReal() { return ((SP::cBaseCOMFactory*)this)->IsRegistered(); }
     void Build();                                                // 0x00692850
     uint32_t mVtbl;                                              // +0x00
 };
@@ -2091,7 +2086,7 @@ inline void InitClassRegistry(cRegNode* pNode, uint32_t maskBit, uint32_t vtable
         pNode->mVtbl = vtable;
         FUN_011e07ef(pDestructor);
     }
-    if (!pNode->IsRegistered())
+    if (!pNode->IsRegisteredReal())
         pNode->Build();
 }
 class cMessagingListener {
@@ -2145,7 +2140,10 @@ class cGroundEditorSource {
 public:
     cGroundEditor* GetEditor();                                  // 0x00b3d2b0
 };
-namespace SP { cGroundEditorSource* BundleManager(); }                             // 0x00b3d2b0
+namespace SP {
+class cBundleManager : public cGroundEditorSource {
+};
+}
 class cModeOwner {
 public:
 virtual void v00();
@@ -2161,11 +2159,6 @@ public:
 // ---- items of slice s00b25c30 end
 
 // ---- items for 0x00628340 (cCreatureCameraDepends::OnKeyDown_SendMessage) ----
-struct IMessageServer_628340 {
-    virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3(); virtual void pv4();
-    virtual void PostMessage(unsigned id, void* pMsg, int c);   // +0x14
-};
-IMessageServer_628340* __cdecl MessageServer_628340();
 
 struct BehaviorMessageData_628340 {   // non-polymorphic base, laid out after the vptr
     int mnRefCount;      // +4
@@ -2214,7 +2207,7 @@ __forceinline void SendKeyMessage_628340(int key, int down)
         msg->mId = 0x3d7253e;
         break;
     }
-    MessageServer_628340()->PostMessage(msg->mId, msg, 0);
+    SP::MessageServer()->MessageSend(msg->mId, msg, 0);
     msg->Release();
 }
 
@@ -2289,7 +2282,7 @@ void* New_cMissionHappinessEvent()
 void InitStateOwner::Load(IReader* pReader)
 {
     int nCount;
-    ReadInt32(pReader->r08()->s06(), &nCount, 1, 0);
+    EA::IO::ReadInt32(pReader->r08()->s06(), &nCount, 1, 0);
     for (int i = 0; i < nCount; ++i) {
         ListEntry* pEntry = 0;
         pReader->r10(0x017f243b, (void**)&pEntry, 0);
@@ -2456,7 +2449,7 @@ void __thiscall GameDataBig::Write(ISerializer* ser)
     }
 
     cVarListSerializer_s00b1_fd50 ser2((char*)this - 4, &gSigInfo, 0x1a80d26);
-    ser2.Serialize(ser);
+    ser2.Serialize(*ser);
 }
 
 // @ 0x00b203e0
@@ -3103,14 +3096,14 @@ void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* pArg)
     m->anchor.color = 0;
     m->size = 0;
 
-    uint count = 0;
+    int count = 0;
     IFile* f0 = ser->GetStream()->GetFile();
-    ReadInt32(f0, &count, 1, 0);
+    EA::IO::ReadInt32(f0, &count, 1, 0);
     for (uint i = 0; i < count; i++) {
         IRefCount* obj = 0;
-        uint key = 0;
+        int key = 0;
         IFile* f1 = ser->GetStream()->GetFile();
-        ReadInt32(f1, &key, 1, 0);
+        EA::IO::ReadInt32(f1, &key, 1, 0);
         ser->Pop();
         if (obj) { IRefCount* t = obj; obj = 0; t->Release(); }
         ser->ReadObject(0x17f243b, &obj, 0);
@@ -3287,10 +3280,10 @@ void __fastcall PaintSystem_DtorBody(void* self)
     At<PS_Vec>(self, 0x5c)->Dtor();
     At<PS_PtrMember>(self, 0x58)->Destroy();
     At<PS_PtrMember>(self, 0x54)->Destroy();
-    int h = Fld<int>(self, 0x40);
+    EA::Messaging::Server* h = Fld<EA::Messaging::Server*>(self, 0x40);
     if (h) {
         Fld<int>(self, 0x40) = 0;
-        RemoveHandler(h, Fld<int>(self, 0x44), Fld<int>(self, 0x48), Fld<int>(self, 0x4c), Fld<int>(self, 0x50));
+        EA::Messaging::RemoveHandler(h, Fld<EA::Messaging::IHandler*>(self, 0x44), Fld<const unsigned*>(self, 0x48), Fld<unsigned>(self, 0x4c), Fld<int>(self, 0x50));
     }
     At<PS_HashMember>(self, 0x20)->Destroy();
     At<PS_Gonzago>(self, 4)->Dtor();
@@ -3414,13 +3407,13 @@ void SP::cGameNounManager::OnIdle()
         if (dead->value) dead->value->Release();
         operator_delete__(dead);
         UIMessage msg;
-        msg.id = 0;
-        msg.rc = 0;
+        msg.body[0x0a] = 0;
+        msg.refCount = 0;
         msg.vptr = vtbl_UIMessageBase;
         msg.vptr = vtbl_UIMessage;
-        msg.flags = 0;
-        msg.d0 = 3;
-        msg.d1 = obj;
+        msg.body[0x0c] = 0;
+        msg.body[0] = 3;
+        msg.body[2] = (uint32_t)obj;
         GetMessageServer()->Post(0x1a0219e, &msg, 0);
         msg.Destruct();
         node = next;
@@ -3456,7 +3449,7 @@ void __thiscall cGameNounManager::Cleanup()
 // @ 0x00b22cc0
 cNoun* __thiscall cGameNounManager::CreateAndInit(NounDesc* d, void* a2, void* a3, void* a4)
 {
-    cNoun* n = CreateNoun(d->id);
+    cNoun* n = CreateNounReal(d->id);
     if (n) {
         cNounData* x = (cNounData*)n->Cast(0x1186577);
         if (x) {
@@ -3467,8 +3460,8 @@ cNoun* __thiscall cGameNounManager::CreateAndInit(NounDesc* d, void* a2, void* a
                 unsigned u = 0;
                 float f = kFloat1;
                 if (GetBoolProperty(d->props, 0x3d08e15, &b)) x->b71 = b;
-                if (GetPropertyAsUint32(d->props, 0x93336c12, &u)) x->f58 = u;
-                if (GetFloatProperty(d->props, 0x4a0ca460, &f)) x->f8c = f;
+                if (SP::GetPropertyAsUint32(d->props, 0x93336c12, &u)) x->f58 = u;
+                if (SP::GetFloatProperty(d->props, 0x4a0ca460, f)) x->f8c = f;
             }
         }
         if (!n->Init(d, a2, a3)) {
@@ -3765,13 +3758,13 @@ void cGNMPart::FUN_00b237d0()
 
     if (mn03c != 0)
     {
-        uint32_t nHandler = mn03c;
+        EA::Messaging::Server* nHandler = mn03c;
         mn03c = 0;
-        EA_Messaging_RemoveHandler(nHandler, mn040, mn044, mn048, mn04c);
+        EA::Messaging::RemoveHandler(nHandler, mn040, mn044, mn048, mn04c);
     }
     mRef050 = (cNoun_s00b2_30b0*)0;
     mRef054 = (cNoun_s00b2_30b0*)0;
-    pManager->ClearPosseMembers();
+    pManager->ClearPosseMembersReal();
     mRef06c = (cNoun_s00b2_30b0*)0;
 
     cNoun_s00b2_30b0* pOld = mRef070.mpObject;
@@ -3859,7 +3852,7 @@ extern "C" unsigned char g_01654c02[];
 struct C_00b20c60_b23940 { int FUN_00b20c60(unsigned int); };
 struct C_00b20e40_b23940 { int FUN_00b20e40(unsigned int, unsigned int); };
 struct C_00b23510_b23940 { void FUN_00b23510(); };
-extern "C" int __cdecl FUN_00b5b800(...);
+
 struct C_00c6ace0_b23940 { void FUN_00c6ace0(unsigned int); };
 
 // @ 0x00b23940
@@ -3945,7 +3938,7 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
                 }
             }
         }
-        t1061 = (int)FUN_00b5b800();
+        t1061 = (int)SP::GetCurrentGameMode();
         if (t1061 == (int)g_01654c01 || t1061 == (int)g_01654c02) {
             t1064 = (int)(t1011);
             ((C_00c6ace0_b23940*)(t1064))->FUN_00c6ace0((unsigned int)((int)0));
@@ -4560,9 +4553,9 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
 cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3* volatile position)
 {
     cCivilization* pCiv;
-    cEmpire* pEmpire = GetPlayerEmpire();
+    SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire != 0)
-        pCiv = (cCivilization*)FindNounByEmpireID(pEmpire->mCivilizationID);
+        pCiv = (cCivilization*)FindNounByEmpireID(pEmpire->mPoliticalID);
     else {
         const Vector3* fallback = position;
         pCiv = (cCivilization*)fallback;
@@ -4619,7 +4612,7 @@ void cGameNounManager_s00b2_5c30::FUN_00b26600()
     mPlanetaryContextPoliticalMap.mTree.clear();
     mAvatar.Reset();
     mAvatarHerd.Reset();
-    ClearPosseMembers();
+    ClearPosseMembersReal();
     mPlayerTribe.Reset();
     mpPlayer.Reset();
     Flush();

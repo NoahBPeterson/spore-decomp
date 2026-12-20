@@ -279,7 +279,12 @@ public:
 };
 
 // Job / Compress / Preload types
-struct IRc { virtual int AddRef(); virtual int Release(); };
+inline int ReleaseViaJob(void* p) { return ((SP::cJob*)p)->Release(); }
+int SP::cTexturePreload::Release() { return ReleaseViaJob(this); }
+int EA::COM::IUnknown32::Release() { return ReleaseViaJob(this); }
+int EA::COM::IRefCount::Release() { return ReleaseViaJob(this); }
+
+struct IRc { virtual int AddRef(); virtual int Release() { return ReleaseViaJob(this); } };
 struct ICom { virtual int Query(); virtual int AddRef(); virtual int Release(); };
 struct AtomicLong {
     volatile long v;
@@ -287,7 +292,7 @@ struct AtomicLong {
 };
 struct RcTpl {
     virtual int AddRef();
-    virtual int Release();
+    virtual int Release() { return ReleaseViaJob(this); }
     AtomicLong mRefCount;
 };
 
@@ -306,8 +311,9 @@ struct CJob {
     void Attach(void* d);                                       // @ 0x0068f9b0
     void GetStatus() const;                                     // @ 0x006909b0
     void Wait();                                                // @ 0x006926b0
-    bool Continuation(void* cb, void* data);                    // @ 0x0068f9f0
 };
+
+inline SP::cJob* RealJob(CJob* job) { return (SP::cJob*)job; }
 
 struct AutoJob {
     CJob* p;
@@ -347,8 +353,8 @@ struct AutoVec {
     AutoVec() { b = 0; e = 0; c = 0; }
     ~AutoVec();                                                 // @ 0x00a23920
 };
-struct B0 { virtual int AddRef(); virtual int Release(); virtual int Query(); };
-struct B1 { virtual int AddRef(); virtual int Release(); };
+struct B0 { virtual int AddRef(); virtual int Release() { return ReleaseViaJob(this); } virtual int Query(); };
+struct B1 { virtual int AddRef(); virtual int Release() { return ReleaseViaJob(this); } };
 struct B1Ref : B1 {
     volatile long mRef;
     B1Ref() { _InterlockedExchange(&mRef, 0); }
@@ -452,7 +458,6 @@ struct RefIt {
     bool operator!=(const RefIt& o) const { return p != o.p; }
 };
 
-struct VecReserve { void Reserve(int n); };
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
@@ -463,7 +468,6 @@ struct T20 {
 struct UVec {
     unsigned* b; unsigned* e; unsigned* c;
     void DoInsertValue(unsigned* pos, const unsigned& v);       // @ 0x004558a0
-    void reserve(int n);
     void push_val(unsigned v) {
         unsigned* p = e;
         if (p < c) { e = p + 1; if (p) *p = v; }
@@ -512,7 +516,7 @@ struct MipVec {
 struct MipChain : MipVec, IRc, RcTpl {
     uint32_t mPad[2];
     virtual int AddRef();
-    virtual int Release();
+    virtual int Release() { return ReleaseViaJob(this); }
 };
 struct DxtData : IRc, RcTpl {
     RcPtr<MipChain> chain;                                      // +0x0c
@@ -521,7 +525,7 @@ struct DxtData : IRc, RcTpl {
     char mFlag;                                                 // +0x18
     DxtData() { chain.p = 0; mHandler.p = 0; }
     virtual int AddRef();
-    virtual int Release();
+    virtual int Release() { return ReleaseViaJob(this); }
 };
 struct VecDst {                                                 // a vector of reference-counted pointers
     void** mpBegin;
@@ -541,7 +545,7 @@ struct TexData : TexVec, IRc, RcTpl {
     TexData() { mOwner = 0; mSize[0] = 0; mSize[1] = 0; mSize[2] = 0; }
     bool Upload(int flag);                                      // @ 0x007af720
     virtual int AddRef();
-    virtual int Release();
+    virtual int Release() { return ReleaseViaJob(this); }
 };
 
 struct W1e70 {
@@ -1690,7 +1694,7 @@ bool cRowJobData::StepDown(CJob* job)
         return true;
     }
     job->mSlot = slot;
-    return job->Continuation((void*)&FinishRowJobCallback, this);
+    return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&FinishRowJobCallback, this);
 }
 
 // @ 0x007afb70
@@ -1779,7 +1783,7 @@ bool DxtJobData::RunJob(CJob* job)
         work += mSource.p->mWidth >> 2;
     }
     job->mSlot = row;
-    return job->Continuation((void*)&CompressDXTCallback, this);
+    return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&CompressDXTCallback, this);
 }
 
 // @ 0x007aff00
@@ -1856,7 +1860,7 @@ bool cRowJobData::StepUp(CJob* job)
             t = p[0] * f + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
             t = p[1] * f + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
             t = p[2] * f + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
-            return job->Continuation((void*)&FinishRowJobCallback, this);
+            return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&FinishRowJobCallback, this);
         }
         void* oldCln = job->mpCleanup;
         void* oldRet = job->mpReturn;
@@ -1871,7 +1875,7 @@ bool cRowJobData::StepUp(CJob* job)
         return true;
     }
     job->mSlot = slot;
-    return job->Continuation((void*)&StepMipmapCallback, this);
+    return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&StepMipmapCallback, this);
 }
 
 // Material/vector vtables and the reference-release helper used by the lifted destructor.
@@ -2007,8 +2011,8 @@ extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** o
 SP::cTexturePreload::cTexturePreload(int n)
 {
     if (n >= 0) {
-        ((VecReserve*)&mComplete)->Reserve(n);
-        ((VecReserve*)&mInProgress)->Reserve(n);
+        ((EastlVector<RefPtr<SP::cTextureInstance> >*)&mComplete)->reserve(n);
+        ((EastlVector<RefPtr<SP::cTextureInstance> >*)&mInProgress)->reserve(n);
     }
 }
 
@@ -2191,7 +2195,7 @@ void C20::AddNode(int a, int b)
     MemMove(fb, fe, (char*)f->e - (char*)fe);
     f->e -= (fe - fb);
     Reserve(16);
-    f->reserve(16);
+    ((EastlVector<RefPtr<SP::cTextureInstance> >*)f)->reserve(16);
     T20 t;
     t.a = 0; t.b = 0; t.c = a; t.d = b; t.e = -1; t.f = -1; t.g = -1; t.h = 0;
     push_back(t);

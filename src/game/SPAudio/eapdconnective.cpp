@@ -32,8 +32,8 @@ namespace Audio {
 namespace Eapd {
 
 typedef unsigned char byte;
-typedef void (*t_method)();
-typedef void* (*t_newmethod)();
+typedef void* t_method;
+typedef void* t_newmethod;
 
 struct t_class;
 struct t_object;
@@ -244,26 +244,25 @@ t_class* spVcommonClass = 0;     // 0x01675680
 
 // ---- External Eapd runtime API ----
 t_symbol* __cdecl gensym(t_symbol* buf, const char* name);                                  // 0x00a675f0
-t_class*  __cdecl class_new(t_symbol name, t_newmethod newfn, t_method freefn,
+t_class*  __cdecl class_new(t_symbol name, void* newfn, void* freefn,
                             int size, int flags, int a1);                                   // 0x00a48e50
-t_class*  __cdecl class_new(t_symbol name, t_newmethod newfn, t_method freefn,
+t_class*  __cdecl class_new(t_symbol name, void* newfn, void* freefn,
                             int size, int flags, int a1, int a2);                           // 0x00a48ea0
-t_class*  __cdecl class_new(t_symbol name, t_newmethod newfn, t_method freefn,
+t_class*  __cdecl class_new(t_symbol name, void* newfn, void* freefn,
                             int size, int flags, int a1, int a2, int a3);                   // 0x00a48f00
-byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1);                  // 0x00a48db0
-byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1, int a2);          // 0x00a48e00
+bool      __cdecl class_addcreator(void* fn, t_symbol name, int a1);                  // 0x00a48db0
+bool      __cdecl class_addcreator(void* fn, t_symbol name, int a1, int a2);          // 0x00a48e00
 extern "C" byte      __cdecl FUN_00a47f10(t_class* c, t_method fn) throw(...);                                   // 0x00a47f10
 extern "C" byte      __cdecl FUN_00a47f30(t_class* c, t_method fn) throw(...);                                // 0x00a47f30
 extern "C" byte      __cdecl FUN_00a47f50(t_class* c, t_method fn) throw(...);                                 // 0x00a47f50
 extern "C" byte      __cdecl FUN_00a47f70(t_class* c, t_method fn) throw(...);                                   // 0x00a47f70
 extern "C" byte      __cdecl FUN_00a47f90(t_class* c, t_method fn) throw(...);                               // 0x00a47f90
-byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1);          // 0x00a48a30
-byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1, int a2);  // 0x00a48a80
+bool      __cdecl class_addmethod(t_class* c, void* fn, t_symbol name, int a1);          // 0x00a48a30
+bool      __cdecl class_addmethod(t_class* c, void* fn, t_symbol name, int a1, int a2);  // 0x00a48a80
 
 extern "C" void*     __cdecl pd_new(t_class* cls) throw(...);                                                     // 0x00a49390
 extern "C" void*     __cdecl getbytes(int n, const char* tag) throw(...);                                         // 0x00a49610
-void*     __cdecl pd_findbyclass(t_symbol key, t_class* cls);                               // 0x00a671f0
-void*     __cdecl pd_findbyclass(uint32_t a, const char* b, t_class* cls);                  // 0x00a671f0
+t_class** __cdecl pd_findbyclass(t_symbol key, t_class* cls);                               // 0x00a671f0
 extern "C" void      __cdecl sys_vgui_00a671b0(void* obj, uint32_t a, const char* b) throw(...);                           // 0x00a671b0
 
 t_outlet* __cdecl outlet_new(void* obj, t_symbol sym);                                      // 0x00a49d30
@@ -1920,7 +1919,7 @@ byte change_setup()
 namespace EA { namespace Audio { namespace Eapd {
 float* value_get(t_symbol key)
 {
-    t_vcommon* p = static_cast<t_vcommon*>(pd_findbyclass(key, spVcommonClass));
+    t_vcommon* p = (t_vcommon*)pd_findbyclass(key, spVcommonClass);
     if (p == 0) {
         p = static_cast<t_vcommon*>(pd_new(spVcommonClass));
         p->value = 0.0f;
@@ -1975,7 +1974,8 @@ void value_free(t_value* self)
 {
     uint32_t a = self->key.mHash;
     const char* b = self->key.mpName;
-    t_vcommon* p = static_cast<t_vcommon*>(pd_findbyclass(a, b, spVcommonClass));
+    t_symbol keySym = { a, b };
+    t_vcommon* p = (t_vcommon*)pd_findbyclass(keySym, spVcommonClass);
     if (p != 0) {
         if (--p->refs == 0) {
             sys_vgui_00a671b0(p, a, b);

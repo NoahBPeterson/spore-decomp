@@ -12,6 +12,8 @@ extern "C" char g_1567e48[];
 #include "game/types.h"
 #include "SP/cVehicle.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cSPIdentity.h"
+#include "SP/cCombatant.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
 #include <math.h>
@@ -275,9 +277,6 @@ struct SpatialBase {                        // cSpatialObject
     bool  Read(void* s);                    // 0x00c88b00
     void* AsInterface(uint32_t id);         // 0x00c884f0
 };
-struct NounMgr {                            // cGameNounManager
-    void* CreateNoun(void* id);             // 0x00b20c60
-};
 struct PlanetModelT {                       // cPlanetModel
     void Project(Vector3* out, const Vector3* in);   // 0x00b81630
 };
@@ -334,7 +333,6 @@ extern "C" void* __cdecl FUN_00ae5c30(void* self);                              
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_00c71e30(void);
 extern "C" char  __cdecl cEmpireIsPlayerCurrentStar(void) throw(...);
-extern "C" void  __cdecl FUN_00b3d430(int);        // SP::TerraformingManager
 extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
 extern "C" void* __cdecl FUN_00bebd00(void* v);
 extern "C" void* __cdecl FUN_00bd81f0(void);
@@ -491,9 +489,6 @@ struct PropManager {
 };
 }
 namespace SP {
-struct Combatant { int GetDamageState(); };          // 0x008e7f80  ([this+0x34])
-}
-namespace SP {
 struct CityWalls {
     void*    vtbl_a;             // 0x000  (0x014690b0)
     void*    vtbl_b;             // 0x004  (0x0146909c)
@@ -630,7 +625,6 @@ struct Civilization { uint32_t pad[0x31]; Raw3 mColor; };   // +0xc4
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
 };
-cPlanetModel* PlanetModel_s00be_e450();            // 0x00b3d350 (cdecl)
 struct cCityWalls_s00be_e450;
 struct Spatial {
 virtual void v00();
@@ -765,7 +759,7 @@ struct cPlanetModel_s00be_eb70 {
     cSPVector3 DirectionToSurfacePosition(const cSPVector3& dir);   // 0x00b815a0
     cSPVector3 FUN_00b81630(const cSPVector3& pos);                  // 0x00b81630
 };
-extern "C" uint32_t GetClassId(int a, int b) throw(...);  // 0x00bebc90 (cdecl)
+unsigned int __cdecl GetClassId(int a, int b);  // 0x00bebc90 (cdecl)
 struct Rec4 {
     cSPVector3 p[8];
 };
@@ -941,7 +935,6 @@ static const char g_13f09b4[] = "Simulator";                         // 0x13f09b
 static const char g_145f924[] = "Simulator/SimSingleton";                         // 0x145f924 "Simulator/SimSingleton"
 typedef unsigned char u8;
 void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
-int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
@@ -1221,7 +1214,7 @@ void cCityWalls::UpdateGatePosition(int idx)
 {
     uint8_t* self = (uint8_t*)this;
     if (field_10c == 0) {
-        void* n = ((NounMgr*)SP::NounManager())->CreateNoun((void*)0x018c88e4);
+        void* n = SP::NounManager()->CreateNoun((EA::COM::ClassId)0x018c88e4);
         void* old = *(void**)(self + 0x10c);
         if (n != old) {
             if (n) ((IObj*)n)->AddRef();
@@ -1440,7 +1433,7 @@ void S::FUN_00becd70(char param_2)
   cVar3 = 0;
   if (iVar5 != 0 && !bVar2) {
     unsigned uVar7 = 0;
-    FUN_00b3d430(0);
+    SP::TerraformingManager();
     if (FUN_00bbe5c0(uVar7) == 0) cVar3 = 1;
   }
   {
@@ -1755,7 +1748,7 @@ void CityWalls::FUN_00bede60(int style)
         for (void** it = list.mpBegin; it != list.mpEnd; ++it) {
             void* item = *it;
             if (item) ((void(__thiscall*)(void*))(*(void***)item)[0])(item);
-            if (((Combatant*)((char*)item + 0x588))->GetDamageState() == 2)
+            if (((SP::cCombatant*)((char*)item + 0x588))->GetDamageState() == 2)
                 ((void(__thiscall*)(void*, void*))(*(void***)((char*)item + 0x34))[0x94 / 4])(
                     (char*)item + 0x34, &field_150);
             else
@@ -1996,7 +1989,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         void* unused;
         int r = v2c(mOuterRadius, unused, 0x10000000, 0);
-        PlanetModel_s00be_e450()->FUN_00b83c40(r);
+        ((cPlanetModel*)SP::PlanetModel())->FUN_00b83c40(r);
     ((City*)mpCity)->Fn6f90();
     }
     }
@@ -2186,7 +2179,7 @@ void CStub::FUN_00befc40(CivObject* src)
         ((cListenerBase*)nm)->FUN_00b23560((cInteractable*)this);
 
     m40 = src->m234;
-    int* cr = (int*)FUN_00b6f0c0(src->m234);
+    int* cr = (int*)&SP::cSPIdentity::GetIDColor(src->m234);
     mc4 = *(float*)(cr + 0);
     mc8 = *(float*)(cr + 1);
     mcc = *(float*)(cr + 2);

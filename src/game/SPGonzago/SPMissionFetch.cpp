@@ -9,6 +9,8 @@
 #include "SP/cDataSerializationInfo.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyManager.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cString.h"
@@ -16,6 +18,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -41,10 +44,6 @@ struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
 class Key;
 struct cKey3;
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetRecordType();  // 0x00b8dab0
 };
@@ -182,8 +181,7 @@ struct cPlayerInventory {
     u8           mPad0000[0x718];
     cVec3Vector  mItems718;        // 0x718
 };
-struct cSPSimulatorSpaceGame {
-};
+struct cSPSimulatorSpaceGame : SP::cSPSimulatorSpaceGame { };
 cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();    // 0x00ffbe50
 Vector3* __cdecl FindInventoryItem(Vector3* out, cVec3Vector* list,
                                  cVec3Vector* inventory);  // 0x00c4bdc0
@@ -304,18 +302,6 @@ public:
     virtual cItemList* FindItems(uint32_t nId);      // +0x28
     virtual void _v2c();
 };
-class cPropertyValue {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3)
-    uint32_t mnPad04;              // +0x04
-    int32_t mnValue;               // +0x08
-};
-class cPropertyManager {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8) VSLOT(9) VSLOT(10)
-    virtual void GetProperty(uint32_t nKey, uint32_t nId, cPropertyValue** ppValue); // +0x2c
-};
 class cInventoryItem {
 public:
     VSLOT(0) VSLOT(1)
@@ -331,6 +317,7 @@ public:
     VSLOT(29) VSLOT(30)
     virtual void AddItem(cInventoryItem* pItem, int32_t nCount, int32_t nFlags); // +0x80
 };
+struct cSPPlayerInventory : cInventory { };
 class cCommManager_s00c5_3180 {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
@@ -371,10 +358,6 @@ public:
     cPlanetEco* mpEco;         // +0x13c
     cSpeciesProfile* GetRandomAnimalSpecies();   // 0x00c70c10
     cSpeciesProfile* GetRandomPlantSpecies();    // 0x00c70c90
-};
-class cSpaceGame {
-public:
-    cInventory* GetPlayerInventory();            // 0x00a1ad60
 };
 class cSPMission {
 public:
@@ -445,14 +428,12 @@ public:
     bool IsPlanet();       // 0x00bb9d40
 };
 const Key* EmptyKey();                                     // 0x016907d4 (three dwords)
-cPropertyManager* PropertyManager();                       // 0x0067de30
-cSpeciesManager* PlantSpeciesManager(const Key* pKey);     // 0x00b3d420
 cSpeciesManager* AnimalSpeciesManager(const Key* pKey);    // 0x00b3d450
 cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
 cInventoryItem* MakeInventoryItemFromKey(const Key* pKey); // 0x00ac0cb0
 extern "C" cInventoryItem* CreateMultiDeliveryObject(Key* pKey) throw(...);            // 0x00c878d0
 void AddCommodityToInventory(const Key* pKey, int32_t nCount); // 0x00b3d3d0
-extern "C" cSpaceGame* SpaceGameGet() throw(...);                                // 0x01002bd0
+extern "C" SP::cSPSimulatorSpaceGame* SpaceGameGet() throw(...);                  // 0x01002bd0
 cCommManager_s00c5_3180* CommManager();                               // 0x00b3d4a0
 void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
@@ -662,14 +643,13 @@ struct FetchMission {
     // cSPMission base helpers
     bool InitBase();                         // 0x00c4ad50 cSPMission::Init
     void* GetTargetPlanet();                 // 0x00970b30
-    uint32_t ReadTargetAnimalSpeciesType(Key_s00c5_4110* out); // 0x00c45b60
     void* PickPlanet(PickParams* p);         // 0x00c47e20
 };
 extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);      // 0x004eb930
 struct SpeciesMgr { };   // 0x004df550 (editor) / 0x00b90410 (plant)
 extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
-void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
+void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
 typedef void (__thiscall *VFn0)(void* pThis);
 typedef bool (__thiscall *VFnB)(void* pThis);
@@ -1073,7 +1053,7 @@ bool FindPlayerItem(cVec3Vector* list, Vector3* out)
 {
     if (list->mpBegin != list->mpEnd) {
         cSPSimulatorSpaceGame* sim = GetUFOSimulator();
-        cPlayerInventory* inventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
+        cPlayerInventory* inventory = ((cPlayerInventory*)sim->GetPlayerInventory());
         Vector3 local;
         Vector3* item = FindInventoryItem(&local, list, &inventory->mItems718);
         *out = *item;
@@ -1128,7 +1108,7 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
         break;
     case 1:
         if (!IsSatisfied()) {
-            cInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
+            void* pInventory = SpaceGameGet()->GetPlayerInventory();
             void* pObject = GetPlayerProperty(pInventory);
             if (pObject == 0
                 || !(CompareDeclareParam(*(void**)(*(uint8_t**)pObject + 0x18), 0)
@@ -1170,7 +1150,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
 
     switch (mTypeOfFetch) {
     case 0x6d5c48c: {
-        cSpeciesManager* pManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
+        void* pManager = ::SP::PlantSpeciesManager();
         cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
         if (pProfile == 0)
             break;
@@ -1198,7 +1178,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         if (mFetchPlantSpeciesKey.mInstance != EmptyKey()->mInstance
             || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
             || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            cSpeciesManager* pPlantManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
+            void* pPlantManager = ::SP::PlantSpeciesManager();
             cSpeciesProfile* pPlant = ((cSpeciesProfile*)((S*)pPlantManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
             if (pPlant != 0) {
                 cInventoryItem* pItem = pPlant->MakeInventoryItem(ReleaseRefMember(0));
@@ -1226,7 +1206,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
             if (pSample->mIsAnimal) {
                 pItem = MakeInventoryItemFromKey(&pSample->mSpeciesKey);
             } else {
-                cSpeciesManager* pManager = PlantSpeciesManager(&pSample->mSpeciesKey);
+                void* pManager = ::SP::PlantSpeciesManager();
                 cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&pSample->mSpeciesKey));
                 if (pProfile != 0)
                     pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
@@ -1302,9 +1282,9 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
     switch (mTypeOfFetch) {
     case 0xbfb44ccc: {
         cString text;
-        cPropertyValue* pValue = 0;
-        PropertyManager()->GetProperty(mFetchCommodityKey.mInstance, 0x34d97fa, &pValue);
-        SP::GetPropertyAsText((SP::cPropertyList const*)pValue, 0x3068d95d, &text);
+        SP::cPropertyList* pValue = 0;
+        SP::PropertyManager()->GetPropertyList(mFetchCommodityKey.mInstance, 0x34d97fa, &pValue);
+        SP::GetPropertyAsText(pValue, 0x3068d95d, &text);
         WString temp(text.c_str());
         *pOut = temp;
         temp.~WString();
@@ -1313,9 +1293,9 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
     }
     case 0x19ec2c8b: {
         cString text;
-        cPropertyValue* pValue = 0;
-        PropertyManager()->GetProperty(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pValue);
-        SP::GetPropertyAsText((SP::cPropertyList const*)pValue, 0x3068d95d, &text);
+        SP::cPropertyList* pValue = 0;
+        SP::PropertyManager()->GetPropertyList(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pValue);
+        SP::GetPropertyAsText(pValue, 0x3068d95d, &text);
         WString temp(text.c_str());
         if (pOut != &temp)
             ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(temp.mpBegin, temp.mpEnd);
@@ -1332,7 +1312,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         if (mFetchPlantSpeciesKey.mInstance != EmptyKey()->mInstance
             || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
             || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            cSpeciesManager* pManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
+            void* pManager = ::SP::PlantSpeciesManager();
             cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
             if (pProfile != 0) {
                 WString temp(pProfile->GetName());
@@ -1342,7 +1322,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         } else if (mFetchAnimalSpeciesKey.mInstance != EmptyKey()->mInstance
                    || mFetchAnimalSpeciesKey.mType != EmptyKey()->mType
                    || mFetchAnimalSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            cSpeciesManager* pManager = PlantSpeciesManager(&mFetchAnimalSpeciesKey);
+            void* pManager = ::SP::PlantSpeciesManager();
             cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchAnimalSpeciesKey));
             if (pProfile != 0) {
                 WString temp(pProfile->GetName());
@@ -1485,7 +1465,7 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
         uint32_t nPlants = (uint32_t)(pPlanet->mpPlantKeysEnd - pPlanet->mpPlantKeysBegin);
         for (uint32_t i = 0; i < nPlants; ++i) {
             Key key = pPlanet->mpPlantKeysBegin[i];
-            cSpeciesManager* pManager = PlantSpeciesManager(&key);
+            void* pManager = ::SP::PlantSpeciesManager();
             cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&key));
             if (pProfile != 0)
                 pProfile->GetName();
@@ -1645,7 +1625,7 @@ bool FetchMission::Init()
         if (rec)
             ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
         if (mSubtype == 0xbb448992) {
-            uint32_t sp = ReadTargetAnimalSpeciesType(&mKeyB);
+            uint32_t sp = ((SP::cSPMission*)this)->ReadTargetAnimalSpeciesType();
             ((SP::cSPMission*)this)->GetAnimalSpeciesFromType(sp, (*(EA::ResourceMan::Key*)(&mKeyB)));
         }
         if (GetTargetPlanet() == 0) {

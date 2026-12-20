@@ -20,11 +20,15 @@ extern "C" char g_146ad60[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cCombatant.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/UTFWin/CustomWinProc.h"
 #include "SP/cGameData.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSpeciesArchetype.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/cSPIdentity.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -229,14 +233,8 @@ namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pValue, uint32_t nCount, int nSomething);  // 0x0093aa70
 }
 }
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, int* pValue, uint32_t nCount, int nSomething);               // 0x0093a780
-}
-}
 float GetSkinLevelValue(int level);  // 0x004d12a0
 int*    FUN_00c9cec0(int nId);                            // 0x00c9cec0
-char    FUN_006a08b0(void* pGlobal, uint32_t nHash, int* pCount, void** ppArray);  // 0x006a08b0
 void    FUN_00ba5df0(void* pKey, void* pLocal);           // 0x00ba5df0
 void* __fastcall FUN_00cee330(void* pListOwner);          // 0x00cee330  first list entry
 float __fastcall FUN_00cee380(void* pListOwner);          // 0x00cee380  sum of entries
@@ -408,7 +406,6 @@ public:
     float   mf0x38;              // +0x38
     uint8_t mPad3c[0x40 - 0x3c]; // +0x3c
 
-    float GetHealthRatio();              // 0x00bfc490
     void  PartialRepair(float fAmount);  // 0x00bfd1a0
     void  SetHealth(float fValue);       // 0x00f924e0
     int   FUN_00c22010();                // 0x00c22010
@@ -576,7 +573,6 @@ public:
     Vec3* GetActiveToolColor();
     void* GetToolById(int nToolId);
     void* GetActiveTool();
-    char FUN_00c0b770();
     float FUN_00c0c1c0(char c);
     void SetToolTarget(float fX, float fY, float fZ);
     void SetCasted(bool bCasted);
@@ -760,8 +756,7 @@ extern "C" void* __cdecl TribeModeStrategy() throw(...);                        
 u32   __cdecl FUN_009b2340(void* a1, u32 a2, u32 a3, void* a4, u32 a5, u32 a6); // 0x009b2340
 struct cCreatureBase_s00c2_3f80;
 void __cdecl FUN_00c24110(cCreatureBase_s00c2_3f80* param_1);   // 0x00c24110
-// cdecl: ForwardWalkTree(float, double, then six values); the caller pops 0x24 bytes
-void FUN_00d995f0(f32 a1, f64 a2, u32 a3, void* a4, void* a5, u32 a6, u32 a7, u32 a8);   // 0x00d995f0
+void ForwardWalkTree(f32 a1, f64 a2, void* a3, void* a4, void* a5, void* a6, void* a7, void* a8);   // 0x00d995f0
 struct COps
 {
     void* FUN_00c00650();                            // 0x00c00650 (GetMember)
@@ -1025,7 +1020,6 @@ u32 DAT_0169ef30 = 0;                    // 0x0169ef30
 u32 DAT_0169f028 = 0;                    // 0x0169f028
 class cConstObj {
 public:
-    f32 FUN_00bfc490();                     // 0x00bfc490
 };
 extern "C" cConstObj g_1581208;                  // 0x01581208
 class cSPCreatureCitizen_s00c2_5a50 {
@@ -1477,7 +1471,6 @@ struct Creature {
     u8    FUN_00c04710();
     void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
-OrderMgr* FUN_00b3d4e0();
 Mgr310* __stdcall FUN_00b3d310(void* o);
 // ---- items of slice s00da7780 end
 
@@ -1849,7 +1842,7 @@ float cInteractionAgent::GetBundleCapacity(uint32_t nToolType)
     cSPCreatureBase* pOwner = (cSPCreatureBase*)this;
     uint32_t nHash = 0;
     int nCount = 0;
-    void* pArray = 0;
+    float* pArray = 0;
 
     switch (nToolType) {
     case 1: fResult = g_15812D4; nHash = 0x48888fad; break;
@@ -1865,9 +1858,9 @@ float cInteractionAgent::GetBundleCapacity(uint32_t nToolType)
 
     int nIdx = pOwner->mpSpeciesProfile->mn0634 - 1;
     if (pOwner->mpSpeciesProfile->mn0634 != 0) {
-        if (FUN_006a08b0(g_158128C, nHash, &nCount, &pArray) != 0 &&
+        if (SP::GetPropertyAsFloatArray((SP::cPropertyList*)g_158128C, nHash, &nCount, &pArray) != 0 &&
             nIdx < nCount)
-            fResult += ((float*)pArray)[nIdx];
+            fResult += pArray[nIdx];
     }
     return fResult;
 }
@@ -1962,7 +1955,7 @@ void cSPCreatureBase::FUN_00c22930Read(SP::cIObjectDatabaseIStream& stream)
     cOutStream* pOuter = (cOutStream*)&stream;
     cSerTarget* pTarget = (cSerTarget*)pOuter->GetSerializationTarget();
     int nTag;
-    void* pS = pTarget->GetStream();
+    EA::IO::IStream* pS = (EA::IO::IStream*)pTarget->GetStream();
     EA::IO::ReadInt32(pS, &nTag, 1, 0);
     this->FUN_00c14aa0(&stream);
     SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_tbl_15721f0, 0x1a80d26);
@@ -2026,7 +2019,7 @@ void cSPCreatureBase::FUN_00c22ae0()
     if (g_1687A14 > fBbc) {
         /* fall through to body */
     } else {
-        float fRatio = this->GetHealthRatio() * g_13EC4D0;
+        float fRatio = ((SP::cCombatant*)this)->GetHealthPointPercent() * g_13EC4D0;
         if (g_1687A14 <= fRatio)
             return;
     }
@@ -2149,7 +2142,7 @@ void cSPCreatureBase::FUN_00c22ee0(void* pObj)
 // @ 0x00c22f60
 void cInteractionAgent::FUN_00c22f60(void* pArg)
 {
-    FUN_010829f0(pArg);
+    ((EA::UTFWin::CustomWinProc*)this)->EA::UTFWin::CustomWinProc::OnAdd((EA::UTFWin::IWindow*)pArg);
     // The owning creature is this base subobject minus sizeof(cGameData).
     cSPCreatureBase* pOwner = (cSPCreatureBase*)((char*)this - sizeof(cGameData));
     cInteractionAgent* pAgent = (cInteractionAgent*)((char*)pOwner + sizeof(cGameData));
@@ -2605,7 +2598,7 @@ float cCreatureBase::CalculateScale(int nUnused)
         return fScale;
 
     fScale = gSpeciesScaleContext.GetCreatorScaleModifier((cSpeciesProfile_s00c2_2fc0*)mpToolTableObj) * fScale;
-    if (FUN_00c0b770()) {
+    if (((SP::cSPCreatureBase*)this)->IsAdult()) {
         if (((SP::cSPCreatureCitizen*)this)->IsLeader())
             fScale = gLeaderScaleBonus * fScale;
         else
@@ -2935,7 +2928,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
 {
     if (!mpField1014)
         return 0;
-    f32 t = (f32)(MOPS((u8*)this + 0x5a8)->FUN_00bfc490() * (f64)kFloat100);
+    f32 t = (f32)(((SP::cCombatant*)((u8*)this + 0x5a8))->GetHealthPointPercent() * (f64)kFloat100);
     f32* cmp;
     if (t <= mNoAttackTimer)
         cmp = &mNoAttackTimer;
@@ -2966,7 +2959,7 @@ bool cCreatureBase_s00c2_3f80::FUN_00c24560()
 {
     if (mpField1014 && mpFieldb4c && *(u32*)mpFieldb4c)
     {
-        if (!MOPS(this)->FUN_00c0b770())
+        if (!((SP::cSPCreatureBase*)this)->IsAdult())
             return true;
         void* a = ((cAgentOrderManager*)MOPS(mpFieldb4c))->FirstPending();
         void* b = (void*)((void* (__thiscall*)(void*))VT((u8*)this + 0x58)[0x20 / 4])((u8*)this + 0x58);
@@ -3046,7 +3039,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
         }
         else
         {
-            u32 v = (u32)FUN_00b6f0c0(*(u32*)((u8*)tribe + 0x234));
+            u32 v = (u32)&SP::cSPIdentity::GetIDColor(*(u32*)((u8*)tribe + 0x234));
             ((void (__thiscall*)(void*, u32))VT(this)[0xe4 / 4])(this, v);
         }
         void* strat = TribeModeStrategy();
@@ -3099,7 +3092,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
     f32 saved = fdt;
     ((void (__thiscall*)(void*, f32))VT(this)[0x70 / 4])(this, fdt);
     f32 fvar;
-    if (MOPS(this)->FUN_00c0c130())
+    if (((SP::cSPCreatureBase*)this)->IsStealthed())
         fvar = 0.0f;
     else
         fvar = MOPS(this)->FUN_00c0c070();
@@ -3120,8 +3113,8 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
         u32 v = (u32)((Stimuli*)MOPS((u8*)mpFieldb4c + 8))->UpdateStimuli(saved);
         ((SP::cGameTimeManager*)MOPS(SP::GameTimeManager()))->GetTimeAtStartOfFrame();
         void* pw = (u8*)mpFieldb4c;
-        FUN_00d995f0(saved, 0.0, *(u32*)pw, this, (void*)((u8*)pw + 0x1d0),
-                                 *(u32*)((u8*)pw + 0x5e8), flags, v);
+        ForwardWalkTree(saved, 0.0, (void*)*(u32*)pw, this, (void*)((u8*)pw + 0x1d0),
+                        (void*)*(u32*)((u8*)pw + 0x5e8), (void*)flags, (void*)v);
         if (!mFieldb5e)
         {
             if (((CCM_s00c0_ddb0*)MOPS(this))->e420())
@@ -3206,7 +3199,7 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
         void* r = FUN_00c9cec0(mField102c);
         return *(void**)((u8*)r + 0x24);
     }
-    if (MOPS(this)->FUN_00c232d0())
+    if (((SP::cSPCreatureCitizen*)this)->IsLeader())
     {
         if (i - 1 < 6)
         {
@@ -3234,7 +3227,7 @@ f64 cCreatureBase_s00c2_3f80::FUN_00c24df0()
 {
     f32 scale = DAT_01485720;
     cCreatureBase_s00c2_3f80* self = (cCreatureBase_s00c2_3f80*)((u8*)this - 0x5a8);
-    if (!MOPS(self)->FUN_00c0b770())
+    if (!((SP::cSPCreatureBase*)self)->IsAdult())
         scale = kOffStateFactor;
     if (mFielda6c != 0)
     {
@@ -3701,7 +3694,7 @@ bool cSPCreatureCitizen_s00c2_5a50::IsWaitingForTool(i32_s00c2_5a50 nTool)
 void SP::cSPCreatureCitizen::SetToolOnAnimEvent(SP::eTribeToolType nTool)
 {
     SP::eTribeToolType tool = nTool;
-    if (!HasSpecializedTool(tool))
+    if (!((::cSPCreatureCitizen*)this)->HasSpecializedTool(tool))
         tool = SP::kTribeToolNone;
     eToolEffect eff = GetToolEffect(tool);
     if (mCurrentToolEffect != eff) {
@@ -3908,7 +3901,7 @@ void cCreatureCitizen::CreateLocomotionStrategy()
 }
 
 // @ 0x00c26c80
-void SP::cSPCreatureCitizen::RebuildCitizenOrderListDefault()
+__declspec(noinline) void SP::cSPCreatureCitizen::RebuildCitizenOrderListDefault()
 {
     RebuildCitizenOrderList(-1);
 }
@@ -4057,7 +4050,7 @@ void cCreatureCitizen::UpdateFrame(void* pTransform, int32_t nMode, int32_t nFla
                 ((cCity_s00bd_91e0*)mpOwnerCity)->GetCivilizationData();
         }
         else {
-            FUN_00b6f0c0(mpListBegin);
+            SP::cSPIdentity::GetIDColor((u32)mpListBegin);
         }
     }
     ((CCB_s00c0_ce80*)this)->d950(nHidden == 0);
@@ -4371,7 +4364,7 @@ void FUN_00da7dc0(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 bool FUN_00da7e20(Creature* p, Creature* q)
 {
     Creature* a = p->FUN_00bc9b10();
-    if (((cTribe*)((SP::cSPCreatureCitizen*)q)->GetTribe()) == ((cTribe*)((SP::cSPCreatureCitizen*)a)->GetTribe()) && q->FUN_00c0ee60() == a->FUN_00c0ee60())
+    if (((cTribe*)((SP::cSPCreatureCitizen*)q)->GetTribe()) == ((cTribe*)((SP::cSPCreatureCitizen*)a)->GetTribe()) && ((SP::cSPCreatureBase*)q)->GetTargetObject() == ((SP::cSPCreatureBase*)a)->GetTargetObject())
         return 1;
     return 0;
 }
@@ -4386,7 +4379,7 @@ bool FUN_00da7fc0(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
     }
     ((SP::cSPCreatureCitizen*)p)->GetTribe();
     if (s->mField08 != -1) {
-        OrderMgr* m = FUN_00b3d4e0();
+        void* m = SP::CinematicManager();
         if (((Reg*)m)->findValue(s->mField08) != 0) {
             s->mT00 -= dt;
             if (s->mT00 < 0.0f)
@@ -4408,7 +4401,7 @@ void FUN_00da8050(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
             if (s->mByte04 != 0)
                 ((SP::cSPTimer*)&t->mTimer270)->Restart();
         }
-        FUN_00b3d4e0()->FUN_00bc5040(s->mField08);
+        ((OrderMgr*)SP::CinematicManager())->FUN_00bc5040(s->mField08);
         if (mode == 1 && ((TriggerMgr*)SP::TribeRelationshipManager())->mField2c == 2)
             ((Sim*)SP::TribeRelationshipManager())->goExit();
     }
@@ -4433,7 +4426,7 @@ void FUN_00da8120(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 {
     if (s->mField10 != -1) {
         p->SetCurrentToolEffect(0, s->mField10);
-        p->RebuildCitizenOrderListDefault();
+        ((SP::cSPCreatureCitizen*)p)->RebuildCitizenOrderListDefault();
     }
 }
 
@@ -4448,7 +4441,7 @@ bool GrowUp(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i32_s00
 // @ 0x00da8190
 f32 FUN_00da8190(Creature* p)
 {
-    i32_s00da_7780 a = (i32_s00da_7780)p->FUN_00c22a70();
+    i32_s00da_7780 a = (i32_s00da_7780)((SP::cSPCreatureCitizen*)p)->GetCurrentToolEffect();
     i32_s00da_7780 b = (i32_s00da_7780)p->FUN_00c26120();
     if (a != b)
         return 1.0f;

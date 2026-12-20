@@ -48,6 +48,8 @@ extern "C" char g_14683d0[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cCombatant.h"
+#include "SP/MathHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -105,7 +107,6 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
 extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
-extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 static const float gEffectSize = 6.0f;    // 0x0147b9f0
@@ -316,10 +317,9 @@ struct cBuildingEntertainment : cBuilding {
 struct cBuildingScenario : cBuilding {
     cBuildingScenario();
 };
-struct cVec3f  { float x, y, z; };
+typedef Vector3 cVec3f;
 struct cQuat4f { float x, y, z, w; };
 struct cMat33f { float m[9]; };
-extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
 extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
@@ -329,7 +329,6 @@ extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
 extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
-extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
@@ -496,7 +495,6 @@ struct cFlattenOuter {
 // ---- items of slice s00bd1820 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
 extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
 extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
                                const cQuat4f* pB, float fT) throw(...);              // 0x005b26f0
@@ -969,7 +967,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
         return;
     if (Fn_00bfc600(&pObj->mCombatant, 0) != 0)
         return;
-    if (GetDamageState(&pObj->mCombatant, 0) == 2)
+    if (((SP::cCombatant*)&pObj->mCombatant)->GetDamageState() == 2)
         return;
 
     cVec3f vForward;
@@ -993,7 +991,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
         vDelta.x = vTarget.x - vPos.x;
         vDelta.y = vTarget.y - vPos.y;
         vDelta.z = vTarget.z - vPos.z;
-        cVec3f* pNorm = normalized_safe(&mFacing, &vDelta);
+        cVec3f* pNorm = SP::normalized_safe(&mFacing, &vDelta);
         mFacing = *pNorm;
         mMode = 1;
     }
@@ -1008,7 +1006,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             mMode = 0;
 
             cVec3f vPositionDir;
-            normalized_safe(&vPositionDir, &vPos);
+            SP::normalized_safe(&vPositionDir, &vPos);
 
             cVec3f vMuzzleOut;
             cVec3f* pMuzzle = pObj->mpWeapon->mpVtbl->GetMuzzle(pObj->mpWeapon, 0, &vMuzzleOut);
@@ -1018,7 +1016,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             vToMuzzle.z = vPos.z - pMuzzle->z;
 
             cVec3f vToMuzzleDir;
-            cVec3f* pToMuzzle = normalized_safe(&vToMuzzleDir, &vToMuzzle);
+            cVec3f* pToMuzzle = SP::normalized_safe(&vToMuzzleDir, &vToMuzzle);
 
             float fAlong = vPositionDir.x * pToMuzzle->x +
                            vPositionDir.y * pToMuzzle->y +
@@ -1027,7 +1025,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             vTangent.x = pToMuzzle->x - vPositionDir.x * fAlong;
             vTangent.y = pToMuzzle->y - vPositionDir.y * fAlong;
             vTangent.z = pToMuzzle->z - vPositionDir.z * fAlong;
-            cVec3f vTangentDir = *normalized_safe(&vTangent, &vTangent);
+            cVec3f vTangentDir = *SP::normalized_safe(&vTangent, &vTangent);
 
             float fRoll = 0.0f;
             if ((mCounter & 1) == 0)
@@ -1056,7 +1054,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
                     vOffset.y = vPositionDir.y * 0.6666667f + vRotated.y;
                     vOffset.z = vPositionDir.z * 0.6666667f + vRotated.z;
                 }
-                vRotated = *normalized_safe(&vOffset, &vOffset);
+                vRotated = *SP::normalized_safe(&vOffset, &vOffset);
             }
 
             mFacing = vRotated;
@@ -1065,7 +1063,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
 
     {
         cVec3f vUp;
-        normalized_safe(&vUp, &vPos);
+        SP::normalized_safe(&vUp, &vPos);
         cQuat4f qFacing;
         QuaternionFromFacingAndUp(&qFacing, &mFacing, &vUp);
 

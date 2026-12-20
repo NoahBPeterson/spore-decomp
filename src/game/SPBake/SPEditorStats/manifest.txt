@@ -16,3 +16,4 @@
 ../src/game/SPBake/SPEditorStats.cpp  ?FindOrInsert@RBTree@@QAEHPBH@Z  004e88a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?InsertUnique@RBTree@@QAE?AURBIt_4e8a80@@U2@PBUKey5@@H@Z  004e8a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?InsertUniqueKeyV@RBTree@@QAE?AURBInsRet_4e8a80@@PBUKey5@@URBTag_4e8a80@@@Z  004e8da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?Collect6720@@YAXPAUVerbOwner@@PAUIconVec@@@Z  004e6720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

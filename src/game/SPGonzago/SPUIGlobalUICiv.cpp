@@ -36,7 +36,6 @@ struct ISortKey {
 // ---- items of slice s00ba9810 end
 
 // ---- items of slice s00baa930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl DoNukeSubtree(void* node);                 // 0x009a9600
 #pragma warning(disable: 4100)
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -93,7 +92,6 @@ extern "C" void* __cdecl FUN_006abf00() throw(...);                             
 void  __cdecl FUN_00dd6740(void* a, void* b, u32 c);                // 0x00dd6740
 void  __cdecl FUN_00579bd0(void* a, void* b, u32 c);                // 0x00579bd0
 extern "C" void* __cdecl Shuffle4(void* a, void* b, void* c) throw(...);              // 0x00b96130
-void* __cdecl FUN_009360d0();                                       // 0x009360d0
 void  __cdecl FUN_00bb9b00(int a, int b);                           // 0x00bb9b00
 class cSPUILayoutManager_s00ba_a930 {
 public:
@@ -144,6 +142,9 @@ struct SerReaderVT {
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorAccessors.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "SP/cTerrainEditor.h"
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP {
@@ -174,7 +175,7 @@ struct IRenderMode;
 class cCivilization {  // defined in SPGonzago/SPCivilization.cpp
 public:
     int FUN_00bf0f40();  // 0x00bf0f40
-    bool SuperweaponOnCooldown(int);  // 0x00bf1790
+    int SuperweaponOnCooldown(int);  // 0x00bf1790
     float GetSuperweaponCooldown(int);  // 0x00bf17f0
     public: bool CanUseSuperweapon(int);  // 0x00bf8a00
 };
@@ -223,10 +224,10 @@ struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { };       // 0xb90410
 struct Random { }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
-static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential*)&g_mathRandom)->RandomUint32Uniform(max); }
-SP::cSPEditorSpeciesManager_s004d_f2d0* FUN_00401090();  // 0x401090
+static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential&)g_mathRandom).RandomUint32Uniform(max); }
 struct Obj10a0 { char pad[0x504]; Key mKey; };          // key at +0x504
 struct Obj3d450 { Obj10a0* FUN_00ac10a0(); };           // 0xac10a0 (this = b3d450 result)
+void* __cdecl FUN_009360d0();                                       // 0x009360d0
 Obj3d450* FUN_00b3d450(uint32_t k);                     // 0xb3d450
 static inline uint32_t DrawIndex(Key* begin, Key* end)
 {
@@ -265,7 +266,7 @@ virtual void v28();
     virtual bool Lookup(uint32_t a, uint32_t b, RefCount** out);       // slot 0x2c
     virtual void LookupRefs(uint32_t a, uint32_t b, KeyVec_s00ba_c830* out);      // slot (used by bad080)
 };
-PropMgr* PropertyManager();                             // 0x67de30
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }     // 0x0067de30
 struct Obj080 { virtual Key* GetKey(); };               // vtable +0x18 -> Key*
 struct RBTree { char pad[4]; void* mHead; void* mRoot; };// +0x04 header, +0x08 root
 RBTree* FUN_006b42e0();                                 // 0x6b42e0
@@ -409,7 +410,6 @@ public:
     uint8_t mPad00[0x40];       // +0x000
     IGameObject* mpOwner;       // +0x040
 };
-SP::cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 extern "C" IGameObject* __cdecl AppModeSpace() throw(...);                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
 float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
@@ -417,7 +417,6 @@ float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
 float __cdecl cPlanet_GetOrbitRadius(void* pPlanet, int32_t nIndex,
                                      int32_t nOne);                     // 0x00c84c60
 void __cdecl SetVisible(void* pObject, int32_t nOne);                   // 0x00c70f90
-uint32_t __cdecl RandomUint32Uniform(uint32_t nRange);                  // 0x00a68fb0
 void* __cdecl AddRefObject(void* pObject);                              // 0x00801920
 void* __cdecl FUN_006b42e0(void* pObject);                              // 0x006b42e0
 uint32_t __cdecl FUN_00b8d8f0(void);                                    // 0x00b8d8f0
@@ -608,10 +607,9 @@ struct cSPUIGlobalUI_s00e0_43c0 {
 };
 void __cdecl SPUIHelpers_SetTooltipText(void* window, const wchar_t* text, int a, int b);             // 0x00806de0
 void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                                // 0x00810000
-void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);             // 0x00571db0
+void* __cdecl MessageServer();                                                       // 0x0067dcc0
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                               // 0x00f473a0
-void* __cdecl MessageServer();                                                       // 0x0067dcc0
 int   __cdecl GameTime();                                                            // 0x011e0810
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
 int   __cdecl ProgressLookup(int value);                                             // 0x00b6f0c0
@@ -648,9 +646,9 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     u8                    mPad6C[4];           // +0x6c
     void*                 mvpField70;          // +0x70 vptr of the message-handler sub-object
     void*                 mpField74;           // +0x74 message handler holder
-    void*                 mpField78;           // +0x78 (handler identity: this)
-    void*                 mpField7C;           // +0x7c (handler id table)
-    int                   mField80;            // +0x80
+    EA::Messaging::IHandler* mpField78;        // +0x78 (handler identity: this)
+    const unsigned int*   mpField7C;           // +0x7c (handler id table)
+    unsigned int          mField80;            // +0x80
     int                   mField84;            // +0x84
     u8                    mbField88;           // +0x88 minimap toggle byte
     u8                    mPad89[3];           // +0x89
@@ -1324,7 +1322,7 @@ void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
         (void)n;
     }
     FUN_00c35310((char*)p + 0x68);
-    DoNukeSubtree(*(void**)((char*)p + 0x74));
+    ((WorldMapStorage&)*p).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)p + 0x74));
     if (ctx != 0) {
         (*(void(__thiscall*)(void*))((void**)*(void**)ctx)[4 / 4])(ctx);
     }
@@ -1334,10 +1332,10 @@ void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
 void cSPUILayoutManager_s00ba_a930::ShuffleEvents()
 {
     u8* p = (u8*)this;
-    Shuffle4(*(void**)((char*)p + 0x104), *(void**)((char*)p + 0x108), (void*)0x1601760);
+    Shuffle4(*(void**)((char*)p + 0x104), *(void**)((char*)p + 0x108), &g_mathRandom);
     int n = (int)(*(int*)((char*)p + 0x108) - *(int*)((char*)p + 0x104)) >> 2;
     for (int i = 0; i < n; i++) {
-        u32 r = (u32)(size_t)FUN_009360d0();
+        u32 r = (u32)FUN_009360d0();
         u32 idx = r % (u32)n;
         u32 tmp = *(u32*)(*(int*)((char*)p + 0x104) + i * 4);
         *(u32*)(*(int*)((char*)p + 0x104) + i * 4) = *(u32*)(*(int*)((char*)p + 0x104) + idx * 4);
@@ -1438,7 +1436,7 @@ cClassInfo& cClassInfo::operator=(const cClassInfo& other)
 extern "C" void FUN_00bab080(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
-    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    ((WorldMapStorage&)*t).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)t + 0xc));
     u32 anchor = (u32)((char*)t + 4);
     *(u32*)((char*)t + 4)  = anchor;
     *(u32*)((char*)t + 8)  = anchor;
@@ -1474,7 +1472,7 @@ extern "C" void FUN_00bab080(SerializerVT* ser, void* tree) throw(...)
 extern "C" void FUN_00bab200(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
-    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    ((WorldMapStorage&)*t).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)t + 0xc));
     u32 anchor = (u32)((char*)t + 4);
     *(u32*)((char*)t + 4)  = anchor;
     *(u32*)((char*)t + 8)  = anchor;
@@ -1520,7 +1518,7 @@ template bool WriteVector<List<TypedValue<String16Type> > >(Writer*, const char*
 extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
-    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    ((WorldMapStorage&)*t).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)t + 0xc));
     u32 anchor = (u32)((char*)t + 4);
     *(u32*)((char*)t + 4)  = anchor;
     *(u32*)((char*)t + 8)  = anchor;
@@ -2245,7 +2243,7 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount
 void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, int p5, KeyVec_s00ba_c830* out)
 {
     out->clear();
-    SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = FUN_00401090();
+    SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
 
     int bound;
     if (p3 < p2) { bound = p4 + p3 * 2; p2 = (bound / 2 - p3) * p5 + p3; }
@@ -2304,7 +2302,7 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
 // @ 0x00bad080
 void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 {
-    PropMgr* pm = PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     RefCount* local = 0;
     if (local) { RefCount* t = local; local = 0; t->Release(); }
 
@@ -2384,7 +2382,7 @@ void Self440::FUN_00bad440(Obj440* pItem, Cfg440* pConfig)
     if (!pConfig || pConfig->m20.mBegin == pConfig->m20.mEnd) {
         Key base = *FUN_00b8d8e0();
         Key tmp = base;
-        PropMgr* pm = PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         RefCount* ref = 0;
         bool ok = pm->Lookup(base.mInstance, base.mGroup, &ref);
         if (!ok) {
@@ -2516,7 +2514,7 @@ void cStarManager::Shutdown()
     };
     ((Vec*)&mppAgents)->Erase(mppAgents, mppAgentsEnd);
 
-    NounManager()->RemoveAllClassNouns((EA::COM::ClassId)0x18eb9d2);
+    SP::NounManager()->RemoveAllClassNouns((EA::COM::ClassId)0x18eb9d2);
     gCheatStarCount = 0;
 }
 
@@ -2541,7 +2539,7 @@ void cStarManager::LoadFromObject(void* pObject)
     SP::cSpeciesProfile_s004d_f2d0* pConfig = *(SP::cSpeciesProfile_s004d_f2d0**)((uint8_t*)pObject + 0x48);
     if (pConfig != nullptr) {
         FUN_00bb9b90(&pConfig->mSpeciesKey);
-        FUN_00401090()->SetAvatarProfile(pConfig);
+        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->SetAvatarProfile(pConfig);
     }
 
     FUN_00bb9ad0(*(int32_t*)((uint8_t*)pObject + 0xa4));
@@ -2615,7 +2613,7 @@ void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, flo
         if (fLength < fOuter) {
             mbVisible = true;
             if (mOffset.x > 0.0f)
-                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+                mOffset.x = (float)Rnd(3) * gRandomScale;
             else
                 mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
         } else if (fLength > fInner) {
@@ -2623,13 +2621,13 @@ void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, flo
             if (mOffset.x > 0.0f)
                 mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
             else
-                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+                mOffset.x = (float)Rnd(3) * gRandomScale;
         } else if (mnState != 2) {
             return;
         } else {
             mbVisible = gRealOne;
             if (mOffset.x > 0.0f)
-                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+                mOffset.x = (float)Rnd(3) * gRandomScale;
             else if (mOffset.x < 0.0f)
                 mOffset.x = 0.0f;
             else
@@ -3000,8 +2998,8 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
     // Register the async message holder and its three handlers.
     void* holder = MessageServer();
     mpField74 = holder;
-    mpField78 = this;
-    mpField7C = (void*)0x15a4884;
+    mpField78 = (EA::Messaging::IHandler*)this;
+    mpField7C = (const unsigned int*)0x15a4884;
     mField80 = 3;
     mField84 = 0;
     if (holder != 0 && this != 0) {
@@ -3083,8 +3081,8 @@ cSPUIGlobalUICiv_s00e0_43c0* cSPUIGlobalUICiv_s00e0_43c0::Destroy()
     mvpField68 = (void*)0x147f384;
     mvpField70 = (void*)0x147f368;
 
-    void* anchor = (char*)this + 0xdc;
-    ((void (__thiscall*)(void*, void*))0x009a9600)(anchor, *(void**)((char*)anchor + 0xc));
+    char* anchor = (char*)this + 0xdc;
+    ((WorldMapStorage&)*anchor).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)anchor + 0xc));
 
     if (mpFieldC4 != 0)
         mpFieldC4->Release();
@@ -3100,7 +3098,7 @@ cSPUIGlobalUICiv_s00e0_43c0* cSPUIGlobalUICiv_s00e0_43c0::Destroy()
     if (mpField74 != 0) {
         void* handler = mpField74;
         mpField74 = 0;
-        RemoveHandler(handler, mpField78, mpField7C, (void*)mField80, (void*)mField84);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler, mpField78, mpField7C, mField80, mField84);
     }
 
     mvpField70 = (void*)0x13eb938;
@@ -3162,7 +3160,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
     if (mpField74 != 0) {
         void* handler = mpField74;
         mpField74 = 0;
-        RemoveHandler(handler, mpField78, mpField7C, (void*)mField80, (void*)mField84);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler, mpField78, mpField7C, mField80, mField84);
     }
 
     void* w0 = ((::GlobalUI*)this)->FindWindowByID((void*)(-1));
@@ -3178,8 +3176,8 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
             WSetText108(w, (const char*)this + 0x70);
     }
 
-    void* anchor = (char*)this + 0xdc;
-    ((void (__thiscall*)(void*, void*))0x009a9600)(anchor, *(void**)((char*)anchor + 0xc));
+    char* anchor = (char*)this + 0xdc;
+    ((WorldMapStorage&)*anchor).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)anchor + 0xc));
     *(void**)((char*)anchor + 8) = (char*)anchor + 4;
     *(void**)((char*)anchor + 0xc) = 0;
     *(u8*)((char*)anchor + 0x10) = 0;
@@ -3625,7 +3623,8 @@ void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnStat
     if (pNext)
         pNext->SetVisible(1, !bVisible);
     if (nKind != -1) {
-        if (((cCivilization*)pPlayer)->SuperweaponOnCooldown(nKind)) {
+        unsigned char bCooldown = ((cCivilization*)pPlayer)->SuperweaponOnCooldown(nKind);
+        if (bCooldown) {
             pWindow->Invalidate();
             mbCooldownShown[nIndex] = 1;
         } else if (mbCooldownShown[nIndex]) {

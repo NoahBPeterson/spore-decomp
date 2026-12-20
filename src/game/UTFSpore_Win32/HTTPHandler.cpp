@@ -849,21 +849,33 @@ unsigned JobMap::erase(const unsigned& key)
 // @ 0x008fdd10
 bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
 {
-    if (!CheckInit())
-        return false;
+    struct RelObj {
+        virtual ~RelObj() {}
+        int rc;
+        __forceinline void Rel()
+        {
+            long r = _InterlockedDecrement((volatile long*)&rc);
+            if (r == 0) {
+                _InterlockedExchange((volatile long*)&rc, 1);
+                delete this;
+            }
+        }
+    };
+    if (CheckInit()) {
     UnkRef stream;      // released after url is freed, on every return path
     NStrE url;
     url.sprintf("%ls", req->mUrl);
     if (cache == 0) {
         MemStream* ms = new("XHTML/Resource/HTTPHandler/MemoryStream", 0, 0, 0, 0)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
-        ms->AddRef();
+        if (ms)
+            ms->AddRef();
         ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
         ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, 2.0f);
         ms->Open(0, 0);
-        if (ms != (MemStream*)stream.p) {
-            ms->AddRef();
+        if ((IUnk*)ms != stream.p) {
             IUnk* old = stream.p;
+            ms->AddRef();
             stream.p = (IUnk*)ms;
             if (old)
                 old->Release();
@@ -873,9 +885,10 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         if (bForce)
             ((EA::Internet::INetFileCache_s0094_8de0*)cache)->RemoveCachedData(url.b);
         if (cache->Exists(url.b)) {
-            IStreamLike* cached = 0;
             const char* mime = 0;
-            if (((EA::Internet::INetFileCache_s0094_8de0*)cache)->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
+            IStreamLike* cached = 0;
+            EA::Internet::INetFileCache_s0094_8de0* c = (EA::Internet::INetFileCache_s0094_8de0*)cache;
+            if (c->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
                 ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
                 ((ResourceProvider*)mpProvider)->FinishRequest(req, 2);
@@ -888,8 +901,9 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             old->Release();
         }
         if (!cache->CreateNewCachedDataStream(&stream.p)) {
-            if (req->mpListener)
-                req->mpListener->Report(0x2420001, req->mUrl, -1, -1, L"Failed to create cache file.\n");
+            ReqListener* lis = req->mpListener;
+            if (lis)
+                lis->Report(0x2420001, req->mUrl, -1, -1, L"Failed to create cache file.\n");
             ((ResourceProvider*)mpProvider)->FinishRequest(req, 3);
             return false;
         }
@@ -897,15 +911,20 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
     RetailHTTPRequest* hreq = 0;
     if (EA::Internet::CreateHTTPGetRequest(url.b, stream.p, &hreq)) {
         HeaderSet* h = &hreq->hdrs;
-        if (accept.b != accept.e)
-            h->SetHeader(8, &accept);
-        if (charset.b != charset.e)
-            h->SetHeader(9, &charset);
-        if (enc.b != enc.e)
-            h->SetHeader(0xa, &enc);
-        if (lang.b != lang.e)
-            h->SetHeader(0xb, &lang);
-        cJob* job = new("XHTML/Resource/HTTPHandler/cJob", 0, 0, 0, 0) cJob(req->mKey);
+        EStr16b* pa = &accept;
+        if (pa->b != pa->e)
+            h->SetHeader(8, pa);
+        EStr16b* pc = &charset;
+        if (pc->b != pc->e)
+            h->SetHeader(9, pc);
+        EStr16b* pe = &enc;
+        if (pe->b != pe->e)
+            h->SetHeader(0xa, pe);
+        EStr16b* pl = &lang;
+        if (pl->b != pl->e)
+            h->SetHeader(0xb, pl);
+        unsigned k0;
+        cJob* job = new("XHTML/Resource/HTTPHandler/cJob", 0, 0, 0, 0) cJob(k0 = req->mKey);
         ((IUnk*)job)->AddRef();
         int handle = ((HTTPClientImpl*)client.v())->AddNewJob(hreq, job, 0, 0);
         if (handle != 0) {
@@ -915,12 +934,10 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             return true;
         }
         ((AutoRefAtomic*)&hreq)->~AutoRefAtomic();
-    } else if (hreq) {
-        RCAtomic* p = (RCAtomic*)hreq;
-        if (_InterlockedDecrement((volatile long*)&p->rc) == 0) {
-            _InterlockedExchange((volatile long*)&p->rc, 1);
-            ((IUnk*)p)->d0(1);
-        }
+    } else {
+        if (hreq)
+            ((RelObj*)hreq)->Rel();
+    }
     }
     return false;
 }

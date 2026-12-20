@@ -23,6 +23,7 @@ extern "C" char g_1675ff0[];
 using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/SerializeHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -50,7 +51,6 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s007cf310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void WriteUint16(void*, const uint16_t&, int, int);   // 0x0093a9d0
 void WriteUint32(void*, const uint32_t&, int, int);   // 0x0093aa70
 void WriteFloat32(void*, const float&, int, int);     // 0x0093aa70
 void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<)
@@ -419,7 +419,6 @@ void      DestroyElementRange(cElement* first, cElement* last);                 
 void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
 int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
 void*     RandomLCG_Swarm();                                                        // returns &sRandom
-double    RandomDoubleUniform(void* rng);                                           // 0x009360d0
 struct cSPMatrix3_s007d_67e0 { float m[9]; };
 struct cSPTransform_s007d_67e0 {                    // size 0x38
     unsigned short mFlags;               // +0x00
@@ -949,7 +948,7 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 {
     {
         uint16_t flags = xform->mFlags;
-        WriteUint16(s, flags, 1, 0);
+        EA::IO::WriteUint16(s, &flags, 1, 0);
     }
     {
         float scale = xform->mScale;
@@ -1588,14 +1587,14 @@ void cSwarmThis::Sub_7d6c10(int arg)
                 float* p = (float*)((char*)params->mV30 + off);
                 float lo = p[0];
                 float hi = p[1];
-                double r = RandomDoubleUniform(RandomLCG_Swarm());
+                double r = g_sRandom.RandomDoubleUniform();
                 float v = (float)(r * (double)(hi - lo) + (double)lo);
                 if (v >= hi) v = hi;
                 else if (v < lo) v = lo;
                 if (v <= 0.0f) out[i + 1] = 0.0f;
                 else out[i + 1] = 1.0f / v;
                 float c = *(float*)((char*)params->mV30 + off + 0x1c);
-                double r2 = RandomDoubleUniform(RandomLCG_Swarm());
+                double r2 = g_sRandom.RandomDoubleUniform();
                 float upper = c + 1.0f;
                 float lower = 1.0f - c;
                 float v2 = (float)(r2 * (double)(upper - lower) + (double)lower);

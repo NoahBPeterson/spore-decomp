@@ -23,6 +23,10 @@ extern "C" char g_146dfc8[];
 #include "SP/cSPTimer.h"
 #include "SP/cSimPlanetLowLOD.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPEditorVerbIcon.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cTribe.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -283,13 +287,11 @@ struct cStarManager {
     cGameData* GetBannerByID(uint32_t nID);                 // 0x00ba6d80
     void* GetEmpireByID();                                  // 0x00ba9370
 };
-cStarManager*          __stdcall StarManager(uint32_t nID);             // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pObject);            // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pOut, int32_t nKind);   // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b3d2a0
-void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
 void   __fastcall FUN_00baf790(cStarManager* pThis);                    // 0x00baf790
-void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
+typedef void* (__stdcall *ImpostorFn)(void*);
+typedef void* (__stdcall *EmpireFn)(void*);
+typedef cStarManager* (__stdcall *StarMgrKindFn)(void*, int32_t);
+typedef cStarManager* (__stdcall *StarMgrPtrFn)(void*, void*);
 extern "C" void   __fastcall FUN_00b7d580(void* pThis) throw(...);                            // 0x00b7d580
 // ---- items of slice s00c4a850 end
 
@@ -331,7 +333,7 @@ public:
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
 extern "C" void* __cdecl GetController_00675250() throw(...);
-extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void  __cdecl FUN_00676e90(void* a, int key, int n);
 typedef unsigned int u32;
@@ -394,17 +396,7 @@ class cCreatureBase {
     int   GetDamageState();                                  // 0x008e7f80
     void* GetHerd();                                         // 0x00c04590
 };
-struct cVoidPtrVector {
-    void** mpBegin;                                          // +0x00
-    void** mpEnd;                                            // +0x04
-};
-class cNounManager {
-  public:
-    void*           FUN_00f67d90();                          // 0x00f67d90
-    cVoidPtrVector* FUN_00ace2f0();                          // 0x00ace2f0
-};
 struct cSpaceGame {
-    cTribe* GetPlayerTribe();                                // 0x00bfc5f0
     void    FUN_01005d80(int a, int b);                      // 0x01005d80
 };
 struct cNounObj {                                            // object returned by NounManager::FUN_00f67d90
@@ -491,7 +483,6 @@ struct cMissionKeys {
 // ---- items of slice s00c4cb90 end
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_01021300();
 extern "C" void* __cdecl FUN_010212a0();
 extern "C" int   __fastcall FUN_00b8de30(int a);
 extern "C" void* __cdecl FUN_00ffbe50();
@@ -513,7 +504,6 @@ struct FnCe6950 {
 extern "C" float __stdcall FUN_00c44d00(int a, int b);   // 0x00c44d00, ret 8, no this
 extern "C" int   __fastcall FUN_00bb9ae0x(int p);
 extern "C" int   __fastcall FUN_00801920(int p);
-extern "C" int   __fastcall FUN_00b1fdb0(int p);
 extern "C" int   __fastcall FUN_00b8dab0x(int p);
 extern "C" char  __fastcall FUN_00fefe90x(int a, int b, int c);
 extern "C" void* __fastcall FUN_00b3d430x(int p);
@@ -636,7 +626,8 @@ void AddPoint_s00c4_4940(Point3_s00c4_4940 p)
 // @ 0x00c4b220
 void* cSPMissionAdventureBase::PickAdventureAsset()
 {
-    StarManager(&mpData1f4, 0)->PickRandomAsset();
+    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
+    starMgrKind(&mpData1f4, 0)->PickRandomAsset();
     return mpData1f4;
 }
 
@@ -644,13 +635,17 @@ void* cSPMissionAdventureBase::PickAdventureAsset()
 bool cSPMissionAdventureBase::RerollAdventureAsset()
 {
     void* pOld = mpData1f4;
-    bool bResult = StarManager(&mpData1f4, 0)->PickRandomAsset();
+    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
+    bool bResult = starMgrKind(&mpData1f4, 0)->PickRandomAsset();
     if (mpData1f4 != pOld) {
         cPlanet* pPlanet = ((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet());
         void* pPlanetData = pPlanet->mpData13C;
-        void* pAssetRef = FUN_01021300(mpData1f4);
-        FUN_00baf790(StarManager(pPlanetData, pAssetRef));
-        FUN_00b7d580(FUN_00b3d360(pPlanet));
+        const EmpireFn empireFn = (EmpireFn)&SP::GetPlayerEmpire;
+        void* pAssetRef = empireFn(mpData1f4);
+        const StarMgrPtrFn starMgrPtr = (StarMgrPtrFn)&SP::StarManager;
+        FUN_00baf790(starMgrPtr(pPlanetData, pAssetRef));
+        const ImpostorFn impostorFn = (ImpostorFn)&SP::PlanetImpostorManager;
+        FUN_00b7d580(impostorFn(pPlanet));
     }
     return bResult;
 }
@@ -740,8 +735,8 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     case 0xda05d5c1u: ev = 0xb7cb9f7a; break;
     case 0xf9f35d90u: ev = 0x2b35f523; break;
     }
-    ((cPropertyObject_s00c7_5cc0*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
-    ((SP::cSPBadgeManager*)((cSpaceGame*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1e, 1);
+    ((cPropertyObject_s00c7_5cc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75cc0(0x2db6dad3, ev);
+    ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1e, 1);
     ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x4a559e78, 1);
     ((cSpaceGame*)SpaceGameGet())->FUN_01005d80(0, 1);
     ((::cB3d3d0Obj_s0103_dcc0*)SP::SpaceTrading())->FUN_0103dcc0();
@@ -780,7 +775,7 @@ void cSPMissionBiosphere::BeginHerbivorePhase()
 // @ 0x00c4db90
 void cSPMissionBiosphere::GetPropertyInstance(void* key, int* out)
 {
-    FUN_006a12a0(mpPropList_180, 0xf924ed01, key);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mpPropList_180, 0xf924ed01, (unsigned int*)key);
     cPropertyList_s00c4_cb90* prop = mpPropList_180;
     if (!prop)
         return;
@@ -873,7 +868,7 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
         int a0 = *(int*)((char*)arg + 0x20);
         int a1 = *(int*)((char*)arg + 0x28);
         if (*(int*)((char*)arg + 8) == 0) {
-            int ctx = (int)FUN_01021300();
+            int ctx = (int)SP::GetPlayerEmpire();
             int found = ((FnCe6950*)ctx)->f();
             if (a1 != found)
                 action = kAddThenCompare;
@@ -948,9 +943,7 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
 }
 
 struct cNoun_s00c4_e280 {
-    int FUN_00bb9ae0();                                    // 0x00bb9ae0 (thiscall)
     int FUN_00801920();                                    // 0x00801920 (thiscall)
-    int FUN_00b1fdb0();                                    // 0x00b1fdb0 (thiscall)
 };
 struct cPlanetRec_s00c4_e280 {
     cNoun_s00c4_e280* FUN_00b8de30();                      // 0x00b8de30 (thiscall)
@@ -959,7 +952,6 @@ struct cPlanetRec_s00c4_e280 {
 struct cTerraformMgr_s00c4_e280 {
     char FUN_00bbe5c0(cPlanetRec_s00c4_e280* planet);      // 0x00bbe5c0 (thiscall)
 };
-cTerraformMgr_s00c4_e280* FUN_00b3d430();                  // 0x00b3d430 SP::TerraformingManager (no arguments)
 extern "C" char __cdecl FUN_00fefe90(cPlanetRec_s00c4_e280* planet, int* a, int* b);   // 0x00fefe90
 struct cToolScore_s00c4_e280 {
     char pad000[0x130];
@@ -975,7 +967,8 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
     if (0.0f >= r)
         return r;
     cNoun_s00c4_e280* noun = planet->FUN_00b8de30();
-    if ((noun->FUN_00bb9ae0() != 1 && noun->FUN_00801920() != 0) || noun->FUN_00b1fdb0() != -1)
+    if ((((SP::cSPEditorVerbIcon*)noun)->GetState() != 1 && noun->FUN_00801920() != 0) ||
+        ((SP::cGameNounManager*)noun)->GetAvatar() != (SP::cSPCreatureAnimal*)-1)
         return gNegOneF;
     int kind = planet->FUN_00b8dab0();
     if (kind != 1)
@@ -985,7 +978,7 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
         if (!FUN_00fefe90(planet, &a, &b))
             return gNegOneF;
     }
-    char c = FUN_00b3d430()->FUN_00bbe5c0(planet);
+    char c = ((cTerraformMgr_s00c4_e280*)SP::TerraformingManager())->FUN_00bbe5c0(planet);
     if (mbInvert1f4 != 0)
         return c ? DAT_01485720 : gNegOneF;
     return !c ? DAT_01485720 : gNegOneF;
@@ -1123,12 +1116,12 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
         if (((SP::cMission*)ecx_this)->mField78 == 0x398aca5eu) {
             void* v[3];
             v[0] = 0; v[1] = 0; v[2] = 0;
-            ((FnC344f0*)FUN_01021300())->f(v, 0);
+            ((FnC344f0*)SP::GetPlayerEmpire())->f(v, 0);
             int cnt = (int)((char*)v[1] - (char*)v[0]) / 4;
             ok = cnt > 1;
             ((FnAe6970*)v)->f();
         } else {
-            void* player = FUN_01021300();
+            void* player = SP::GetPlayerEmpire();
             ok = ((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 0) != 0;
         }
         if (!ok)
@@ -1140,7 +1133,7 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
     } else if (owner != 1) {
         return 3;
     } else {
-        void* player = FUN_01021300();
+        void* player = SP::GetPlayerEmpire();
         if (!((FnC70b20*)((SP::cSPMission*)self)->GetTargetPlanet())->f(player, 1))
             return 3;
     }

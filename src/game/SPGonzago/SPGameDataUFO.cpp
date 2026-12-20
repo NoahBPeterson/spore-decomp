@@ -53,6 +53,12 @@ using EA::Messaging::IHandler;
 #include "SP/cPlayerViews.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPSpaceToolData.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/MathHelpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 struct RefObj3;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { class cTerrainSphere; }
@@ -779,11 +785,10 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
 // ---- items of slice s00c3bfe0 end
 
 // ---- items of slice s00c3cd60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00c3_cd60 {
-    float x, y, z;
+struct Vector3_s00c3_cd60 : cSPVector3 {
     Vector3_s00c3_cd60() {}
-    Vector3_s00c3_cd60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00c3_cd60(const Vector3_s00c3_cd60& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s00c3_cd60(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vector3_s00c3_cd60(const Vector3_s00c3_cd60& o) { x = o.x; y = o.y; z = o.z; }
     Vector3_s00c3_cd60 operator*(float f) const { return Vector3_s00c3_cd60(x * f, y * f, z * f); }
     Vector3_s00c3_cd60 operator+(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x + o.x, y + o.y, z + o.z); }
     Vector3_s00c3_cd60 operator-(const Vector3_s00c3_cd60& o) const { return Vector3_s00c3_cd60(x - o.x, y - o.y, z - o.z); }
@@ -793,7 +798,6 @@ struct Vector3_s00c3_cd60 {
     float SquaredLength() const { return x * x + y * y + z * z; }
 };
 struct Matrix3 { float m[9]; };
-Vector3_s00c3_cd60 Vector3_Normalize(const Vector3_s00c3_cd60& v);                 // 0x436ce0
 Matrix3 Quaternion_ToMatrix(const Quaternion& q);            // 0x4a9b40
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
@@ -833,13 +837,22 @@ class cIVisualEffect_s00c3_cd60 { public:
 };
 }
 }
+// 0xa16f40 is AutoRefCount::AsPPTypeParam (SPAudioMixMode.cpp): the smart pointer hands out its object slot.
+struct AutoRefCount {
+    EA::Swarm::cIVisualEffect_s00c3_cd60* mp;
+    AutoRefCount() : mp(0) {}
+    ~AutoRefCount() { if (mp) mp->Release(); }
+    AutoRefCount* AsPPTypeParam();                 // 0xa16f40
+    EA::Swarm::cIVisualEffect_s00c3_cd60* operator->() const { return mp; }
+    operator bool() const { return mp != 0; }
+};
 namespace EA {
 namespace Swarm {
 struct IEffectsManager {
     virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
     virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
     virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0;
-    virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, cIVisualEffect_s00c3_cd60** dst) = 0;   // 0x2c
+    virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, ::AutoRefCount* dst) = 0;   // 0x2c
 };
 }
 }
@@ -994,8 +1007,8 @@ namespace SP {
 class cStarManager_s00c3_cd60 { public: cEmpire_s00c3_cd60* GetEmpireByID(int id); };    // 0xba9370
 }
 namespace SP {
-class cRelationshipManager_s00c3_cd60 { public:
-    float RecordEvent(int politicalID1, int politicalID2, uint32_t eventType, float scale);   // 0xd06240
+class cGameViewManager { public:
+    int  GetAccessFlags();                                  // 0xff0420
 };
 }
 namespace SP {
@@ -1014,11 +1027,6 @@ namespace SP {
 struct cAchievementsController {
     void Trigger(uint32_t id, int a, int b);                // 0x676ed0
     void AutoTest(uint32_t id, int a);                      // 0x676e90
-};
-}
-namespace SP {
-class cGameViewManager { public:
-    int  GetAccessFlags();                                  // 0xff0420
 };
 }
 namespace SP {
@@ -1072,9 +1080,6 @@ namespace SP {
 extern "C" cSpaceCombatTuning* GetSpaceCombatTuning() throw(...);   // 0x01029940
 }
 namespace SP {
-}
-namespace SP {
-cRelationshipManager_s00c3_cd60* RelationshipManager();                // 0xb3d2c0
 }
 namespace SP {
 cSPUIEventLog* EventLog();                                  // 0xb3d3e0
@@ -1257,7 +1262,6 @@ struct IRefObject_s00c3_a180 {
     virtual int  AddRef();                 // +0x04
     virtual int  Release();                // +0x08
 };
-int   __cdecl GetPropertyAsFloatArray(void* pList, int id, int* pCount, float** pArray); // 0x006a08b0
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase); // 0x006a0ae0 (vector reserve)
 struct Fn0104e340 {
     char __thiscall f(void* pEntry, IRefObject_s00c3_a180** ppSlot);   // 0x0104e340 (ret 8)
@@ -1285,7 +1289,7 @@ virtual void v044();
 virtual void v048();
 };
 struct cUFOKinestheticsTuning_s00c3_a180 : public IHandler_s00c3_a180 {
-    void* mpPropList;                        // +0x04
+    const SP::cPropertyList* mpPropList;     // +0x04
     U8 mf008[0x1e4 - 0x08];                  // +0x08 .. +0x1e3 (opaque tuning scalars)
 
     void  ReadProps();                       // 0x00c38d00
@@ -1386,7 +1390,6 @@ struct FnC382E0 { void  __thiscall f(); };           // 0x00c382e0
 struct Fn1005C60{ float __thiscall f(int); };        // 0x01005c60 GetWarpScale (this=SpaceGame)
 struct FnB18420 { int   __thiscall f(void*); };      // 0x00b18420 cGameData::WriteAsText (ret 4)
 struct FnC0AF90 { int   __thiscall f(void*); };      // 0x00c0af90 cLocomotiveObject::GetFieldValues
-int __cdecl FUN_6a08b0(void* pList, int id, int* pCount, float** pArray);  // 0x006a08b0
 struct RefHolder_s00c3_ae70 {
     IRefObject_s00c3_ae70* mpObject;                                       // +0
     RefHolder_s00c3_ae70() : mpObject(0) {}
@@ -1423,7 +1426,7 @@ struct IHandler_s00c3_ae70 {
     virtual void v048();
 };
 struct cUFOKinestheticsTuning_s00c3_ae70 : public IHandler_s00c3_ae70 {
-    void* mpPropList;                        // +0x04
+    const SP::cPropertyList* mpPropList;     // +0x04
     float mHitTerrainDamage;                 // +0x08
     float mMinAltitude;                      // +0x0C
     float mMaxAltitude;                      // +0x10
@@ -1947,7 +1950,6 @@ extern const float kMsToSeconds;                        // 0x013f9428 (0.001f)
 extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
 extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
 #define VPAD(n) virtual void vpad##n()
-cSPVector3 normalized_safe(const cSPVector3& v);              // 0x00449c20 (cdecl, hidden sret)
 struct cSpatialPart {                                   // sub-object at +0x34
 VPAD(0);
 VPAD(1);
@@ -2037,7 +2039,6 @@ struct cSPGameDataUFO_s0105_c8d0 {                                 // the UFO's 
     int mWarpState;                                     // +0x76c
     uint8_t pad770[0x7f4 - 0x770];
     float mWarpSpeed;                                   // +0x7f4
-    bool CanWarp();                                     // 0x00c37040
 };
 struct cPlanetModel_s0105_c8d0 {
     float FUN_b7e4d0();                                 // 0x00b7e4d0
@@ -2109,8 +2110,7 @@ struct cSPPlayerInventory {
     uint32_t pad00[0x76c / 4];
     int mWarpMode;                                      // +0x76c
 };
-struct cSPSimulatorSpaceGame_s0105_c8d0 {
-    cSPPlayerInventory* GetPlayerInventory();           // 0x00a1ad60
+struct cSPSimulatorSpaceGame_s0105_c8d0 : SP::cSPSimulatorSpaceGame {
     float GetMaxTravelDistance();                       // 0x00ffbfc0
 };
 cSPSimulatorSpaceGame_s0105_c8d0* GetUFOSimulator_s0105_c8d0();               // 0x00ffbe50
@@ -2175,7 +2175,8 @@ u8 __fastcall Write(Ufo* self, void* dummy, void* stream)
   void* sink = writer->GetSink();
   WriteUint32(sink, &ver, 1, 0);
   bool ok = reinterpret_cast<CGameData*>(self)->Write(stream)
-      && self->combat.Write(stream) && self->loco.Write(stream);
+      && ((SP::cCombatant*)&self->combat)->SP::cCombatant::Write(*(SP::cIObjectDatabaseOStream*)stream)
+      && self->loco.Write(stream);
   g_168df70 = SerializedObjectID(self->p7b0);
   g_168df6c = SerializedObjectID(self->p764);
   SP::cVarListSerializer ser(self, &gUFOSerializerList,
@@ -3100,7 +3101,7 @@ float cUFOKinestheticsTuning_s00c3_a180::GetGalaxyWarpTime(int warpMode, float u
     (void)unused;
     float* pArray = 0;
     int    count  = 0;
-    GetPropertyAsFloatArray(this->mpPropList, kPropGalaxyWarpTime, &count, &pArray);
+    SP::GetPropertyAsFloatArray(this->mpPropList, kPropGalaxyWarpTime, &count, &pArray);
 
     switch (warpMode)
     {
@@ -3162,7 +3163,6 @@ struct cEmpireRef;
 struct cStarManager { cEmpireRef* __thiscall GetEmpireByID(unsigned int id); };
 cStarManager* __cdecl StarManager();
 void* __cdecl GetSpaceCombatTuning();
-int   __cdecl GetPropertyAsFloatArray(void*, int, int*, float**);
 struct cSPToolManager { void __thiscall UseToolStop(void* pTool); };
 cSPToolManager* __cdecl ToolManager();
 struct cGameNounManager_s00c3a180 { void __thiscall RemoveNoun(void* pNoun); };
@@ -3594,7 +3594,7 @@ float cUFOKinestheticsTuning_s00c3_ae70::GetGalaxyWarpMultiplier(int index, int 
 
     int count = 0;
     float* array = 0;
-    FUN_6a08b0(mpPropList, 0x5c80689, &count, &array);
+    SP::GetPropertyAsFloatArray(mpPropList, 0x5c80689, &count, &array);
     int i = index - 1;
     if (i < count)
         return array[i] * factor;
@@ -4095,9 +4095,10 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         Vector3_s00c3_cd60 impulse = direction * damage;
         float lengthSq = impulse.SquaredLength();
         if (lengthSq > 1.5258789e-05f) {
-            Vector3_s00c3_cd60 up = Vector3_Normalize(GetPosition());
+            Vector3_s00c3_cd60 up;
+            Vector3_Normalize(&up, &GetPosition());
             impulse -= up * up.Dot(impulse) * 0.9f;
-            impulse = Vector3_Normalize(impulse);
+            Vector3_Normalize(&impulse, &impulse);
             if (mbAtDestination)
                 mbRotateTowardsDestination = false;
             float scale1 = gpUFOTuning->mImpulseScale;
@@ -4151,7 +4152,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         if (mUFOType == 0) {
             SpaceGameGet()->f5180(10);
             GetController_00675250()->Trigger(0xd456d958, 0x10, 1);
-            if (!((cHud_s00a9_8020*)GameViewManager())->IsActive() && !GameViewManager()->GetAccessFlags())
+            if (!((cHud_s00a9_8020*)GameViewManager())->IsActive() && !((EA::ResourceMan::DatabasePackedFile*)GameViewManager())->EA::ResourceMan::DatabasePackedFile::GetAccessFlags())
                 StartPlayerDeathSequence();
             ResourceKey key1(0, 0, 0);
             ResourceKey key2(0, 0, 0);
@@ -4180,10 +4181,10 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     }
                     int politicalID = GetPoliticalID();
                     if (politicalID != -1 && politicalID != SP::GetPlayerEmpireID()) {
-                        RelationshipManager()->RecordEvent(GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e542, 1.0f);
+                        SP::RelationshipManager()->RecordEvent(GetPoliticalID(), SP::GetPlayerEmpireID(), SP::kRESpaceDestroyAllyUFO, 1.0f);
                         EventLog()->PostFeedbackEvent(0x86862dec, 0x131a9f54, 0, 0, 1, 0);
                     }
-                    EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
+                    AutoRefCount effect;
                     if (((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {
                         Transform transform;
                         transform.SetOffset(GetPosition());
@@ -4197,7 +4198,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 if (GetPoliticalID() != -1 && attackerPoliticalID != -1) {
                     cMission* mission = FUN_00b67700(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
-                        RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, 0x591f833, 1.0f);
+                        SP::RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, SP::kRESpaceDestroyUFO, 1.0f);
                     cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
                     if (empire) {
                         ResourceKey key1(0, 0, 0);
@@ -4208,7 +4209,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 }
             }
 
-            EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
+            AutoRefCount effect;
             if (mUFOType == 4)
                 ((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3d6f82d, 0, effect.AsPPTypeParam());
             else
@@ -4684,8 +4685,10 @@ void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3*
         cSPVector3 tg(o->mTarget.x - pos.x, o->mTarget.y - pos.y, o->mTarget.z - pos.z);
         float tl = sqrtf(tg.y * tg.y + tg.z * tg.z + tg.x * tg.x);
         if (!(tl < kRetargetDist)) {
-            cSPVector3 dir = normalized_safe(tg);
-            const cSPVector3& aim = normalized_safe(*a2);
+            cSPVector3 dir;
+            SP::normalized_safe(&dir, &tg);
+            cSPVector3 aim;
+            SP::normalized_safe(&aim, a2);
             if (!((aim.y * dir.y + aim.z * dir.z) + dir.x * aim.x < kDirDot))
                 reaim = false;
         }
@@ -4745,7 +4748,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* 
 
     if (!cfg->mbGalaxyWarpEnabled) {
         if (ufo->mWarpState == 0) {
-            ufo->mWarpState = ufo->CanWarp() ? 3 : 1;
+            ufo->mWarpState = CanWarp((Ufo*)ufo, 0) ? 3 : 1;
             return;
         }
         if (ufo->mMode == 0 && ufo->mWarpSpeed <= 0.0f)
@@ -4768,7 +4771,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* 
 
     if (ufo->mWarpState == 0) {
         ufo->mWarpState = 1;
-        if (ufo->CanWarp()) {
+        if (CanWarp((Ufo*)ufo, 0)) {
             ufo->mWarpDaemon.StartWarp();
             float dist = Distance(ufo->mPos, *dest);
             float plump = cfg->mGalaxyMaxPlumpDistance;
@@ -4794,7 +4797,8 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const cSPVector3* 
             cSPVector3 axisTmp;
             const cSPVector3* axis = RotateByQuat(&axisTmp, &g_warpAxisKey, &ufo->mMaterial);
             cSPVector3 toDest(dest->x - ufo->mPos.x, dest->y - ufo->mPos.y, dest->z - ufo->mPos.z);
-            cSPVector3 dir = normalized_safe(toDest);
+            cSPVector3 dir;
+            SP::normalized_safe(&dir, &toDest);
             if (kWarpFacingThreshold < dir.x * axis->x + dir.y * axis->y + dir.z * axis->z) {
                 ufo->mWarpState = 3;
                 float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(3, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;

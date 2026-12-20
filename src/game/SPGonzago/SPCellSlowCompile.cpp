@@ -9,9 +9,23 @@
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
 #include "SP/GonzagoSystems.h"
 #include "Spui/cUIHints.h"
 #include "SP/cTerrainEditor.h"
+#include "EA/Variant.h"
+#include "eastl/string.h"
+// 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
+// specialization.  Emit it here as a COMDAT copy too so this file's call links.
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>&
+eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+{
+    const unsigned n = (unsigned)(last - first);
+    for (unsigned i = 0; i < n; ++i)
+        mpBegin[i] = first[i];
+    mpEnd = mpBegin + n;
+    return *this;
+}
 namespace EA { namespace ResourceMan { class Key; } }
 struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
     unsigned int GetSummary();  // 0x005508c0
@@ -33,8 +47,9 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 namespace SP {
-struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
+struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp and SPEditors/SPAppModeEditorBase.cpp
     bool UnlockItem(unsigned __int64, int);  // 0x00596da0
+    void ClearNewFlags();  // 0x005942e0
 }; }
 struct HashInsertResult;
 namespace EA { namespace Swarm { class cIVisualEffect; } }
@@ -62,10 +77,8 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (tagged allocator)
 extern char gFieldL_01654c01;             // 0x01654c01
 extern "C" int*  GetSystemAT() throw(...);                        // 0x00a206f0
-int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
 namespace SP { int*  CreateEffectsRenderer() throw(...); }                     // 0x006eea10
 int*  FUN_00401010();                     // 0x00401010
-int*  FUN_00401090(void* p);              // 0x00401090
 void  SetAvatarSpecies(int* p);           // 0x004df310
 int   FUN_00b3d320(void* p);              // 0x00b3d320
 void  __fastcall FUN_00b1e410(int x);     // 0x00b1e410
@@ -214,9 +227,6 @@ cSettingsSection* __cdecl SporeGuideSettings();         // 0x00401040
 namespace SP {
 }
 namespace SP {
-void* __cdecl FUN_00b3d4f0();                           // 0x00b3d4f0
-}
-namespace SP {
 struct cController {
 virtual void c00();
 virtual void c04();
@@ -291,12 +301,10 @@ extern "C" void* __cdecl StatusDisplay() throw(...);                            
 extern "C" void* __cdecl IDGenerator_0067de60() throw(...);                                     // 0x0067de60
 extern "C" void* __cdecl GetController_00675250() throw(...);                                     // 0x00675250
 u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
-i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00 (retail: Property::GetUInt, ecx = the property; proved-equivalent row keeps this spelling)
 u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
 void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 extern "C" void  __cdecl FUN_006b4b60(void* a, void* b) throw(...);                     // 0x006b4b60
-void* __cdecl FUN_00401090();                                     // 0x00401090
 extern "C" void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f) throw(...); // 0x008ddb00
 extern "C" u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e) throw(...); // 0x008ddb90
 i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
@@ -326,8 +334,6 @@ struct COps
     void  FUN_00596d70(i32 a, i32 b);                  // 0x00596d70
     u8    FUN_00595110(void* a, i32 b);                // 0x00595110
     void  FUN_00596da0(i32 a, i32 b, i32 c);           // 0x00596da0
-    void  FUN_005942e0();                              // 0x005942e0
-    void  FUN_00423650(const u16* first, const u16* last);// 0x00423650
     void  FUN_00475ab0(u32 n);                         // 0x00475ab0
     void  FUN_00551240(void* a, const void* name, const void* summary,
                        u32 b, u32 c, u32 d);           // 0x00551240 (thiscall, ret 24)
@@ -556,14 +562,14 @@ extern "C" bool FUN_00e82900(int a, int b) throw(...)
 // @ 0x00e82920
 extern "C" int* FUN_00e82920(int* param_1) throw(...)
 {
-    int* ed = (int*)SP::NounManager();
-    int iVar3 = GetCurrentTerrainSphere(ed);
+    SP::cTerrainEditor* ed = (SP::cTerrainEditor*)SP::NounManager();
+    int iVar3 = (int)ed->GetCurrentTerrainSphere();
     if (iVar3 == 0) {
         param_1[0] = 0; param_1[1] = 0; param_1[2] = 0;
         return param_1;
     }
-    ed = (int*)SP::NounManager();
-    iVar3 = GetCurrentTerrainSphere(ed);
+    ed = (SP::cTerrainEditor*)SP::NounManager();
+    iVar3 = (int)ed->GetCurrentTerrainSphere();
     param_1[0] = *(int*)(iVar3 + 0x68c);
     param_1[1] = *(int*)(iVar3 + 0x690);
     param_1[2] = *(int*)(iVar3 + 0x694);
@@ -573,13 +579,13 @@ extern "C" int* FUN_00e82920(int* param_1) throw(...)
 // @ 0x00e82970
 int FUN_00e82970()
 {
-    int* ed = (int*)SP::NounManager();
-    int iVar2 = GetCurrentTerrainSphere(ed);
+    SP::cTerrainEditor* ed = (SP::cTerrainEditor*)SP::NounManager();
+    int iVar2 = (int)ed->GetCurrentTerrainSphere();
     if (iVar2 == 0)
         return 1;
-    ed = (int*)SP::NounManager();
+    ed = (SP::cTerrainEditor*)SP::NounManager();
     extern int __fastcall TerrainActive(int); // 0x00c75420
-    return TerrainActive(GetCurrentTerrainSphere(ed));
+    return TerrainActive((int)ed->GetCurrentTerrainSphere());
 }
 
 // @ 0x00e829a0
@@ -742,7 +748,7 @@ void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 namespace SP {
 void __cdecl FUN_00e82de0(uint32_t a, uint32_t b)
 {
-    cController* pController = (cController*)FUN_00b3d4f0();
+    cController* pController = (cController*)SP::VignetteManager();
     pController->SetFloatProperty(a, b);
 }
 }  // namespace SP
@@ -863,7 +869,8 @@ extern "C" void __cdecl FUN_00e833f0(uint32_t a, uint32_t b, uint32_t c) throw(.
 
 // @ 0x00e83430
 namespace SP {
-struct cStarManager {
+class cStarManager {
+public:
     uint8_t pad000[0x220];
     void*   mpVerbManager;                              // +0x220
 };
@@ -1069,7 +1076,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
                     MOPS(ed->mpCollectables)->FUN_00596da0((i32)b, (i32)(b >> 32), 0);
                 p += 2;
             } while ((u32)p < 0x148610c);
-            MOPS(ed->mpCollectables)->FUN_005942e0();
+            ((SP::cCollectableItems*)ed->mpCollectables)->ClearNewFlags();
         }
         void* blk = 0;
         MOPS(obj)->FUN_004ba150(&blk);
@@ -1085,7 +1092,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
         ((void (__thiscall*)(void*, void*, u32))VT(dbg)[0x6c / 4])(dbg, blk, 1);
         void* sa = FUN_006b1f90(0x11ac199, 0, &key2);
         FUN_006b4b60(blk, sa);
-        void* spm = FUN_00401090();
+        SP::cSPEditorSpeciesManager* spm = SP::GetSpeciesManagerInstance();
         ((SP::cSPEditorSpeciesManager_s004d_f2d0*)MOPS(spm))->SetAvatarSpecies((*(EA::ResourceMan::Key const*)(&local_40)));
         Release(blk);
     }
@@ -1322,7 +1329,7 @@ i32 FUN_00e84490(u32 param_1, u32 param_2)
         i32 result =
             (((u8 (__thiscall*)(void*, u32, void**))VT(local_8)[0x24 / 4])(local_8, param_2, &local_4) &&
              *(u16*)((u8*)local_4 + 0x12) == 10)
-                ? *FUN_0041ea00()
+                ? *((EA::Variant*)local_4)->GetUint32()
                 : (i32)(size_t)local_4;
         Release(local_8);
         return result;
@@ -1350,11 +1357,11 @@ u32 FUN_00e84510(u32* param_1)
             void* meta = obj
                 ? ((void* (__thiscall*)(void*, u32))VT(obj)[0x0c / 4])(obj, 0x30bdee3)
                 : 0;
-            const u16* nm = (const u16*)((void*)((::EditorObject*)MOPS(meta))->GetField78());
-            const u16* e = nm;
+            const wchar_t* nm = (const wchar_t*)((void*)((::EditorObject*)MOPS(meta))->GetField78());
+            const wchar_t* e = nm;
             while (*e)
                 ++e;
-            MOPS(obj)->FUN_00423650(nm, e);
+            ((eastl::string16*)obj)->assign(nm, e);
             Release(obj);
             return 1;
         }

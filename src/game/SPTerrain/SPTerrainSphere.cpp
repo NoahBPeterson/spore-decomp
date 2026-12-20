@@ -5907,13 +5907,19 @@ void __fastcall FUN_00f98890(TerrainSphere* self, void* dummy, int unused, Vec3*
 // @ 0x00f988f0
 void __fastcall FUN_00f988f0(TerrainSphere* self, void* dummy, int id)
 {
-    void** p = self->mDecalBegin;
-    for (int i = 0; i < (int)((char*)self->mDecalEnd - (char*)self->mDecalBegin) >> 2; ++i, ++p) {
-        void* e = *p;
-        if (e != 0 && *(int*)e == id) {
-            ((RemoveDecalFn)(*(void***)self)[0xc0 / 4])(self, i);
-            return;
-        }
+    int i = 0;
+    if (0 < (int)((char*)self->mDecalEnd - (char*)self->mDecalBegin) >> 2) {
+        void** p = *(void** volatile*)&self->mDecalBegin;
+        do {
+            if (*p != 0) {
+                _ReadWriteBarrier();
+                if (*(int*)*p == id) {
+                    ((RemoveDecalFn)(*(void***)self)[0xc0 / 4])(self, i);
+                    return;
+                }
+            }
+            ++i; ++p;
+        } while (i < (int)((char*)self->mDecalEnd - (char*)self->mDecalBegin) >> 2);
     }
 }
 

@@ -1,13 +1,5 @@
 // addresses retail relocates here, named so the build relocates them too
-int Info_AddOffset(void* p);  // 0x00692ca0
-extern "C" void FUN_00692fb0();
-extern "C" void FUN_00693150();
-extern "C" void FUN_00695080();
-extern "C" void FUN_00ac8050();
 extern "C" void ReadKey_00ae3430() throw(...);
-extern "C" void FUN_00ae3450();
-extern "C" void FUN_00ae5720();
-extern "C" void FUN_00bd1780();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c87090();
 extern "C" void FUN_00c87630();
@@ -43,6 +35,9 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+#include "SP/LoadSaveHelp.h"
+#include "EA/IO/StreamAdapter.h"
+#include "Simulator/Serialization.h"
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
@@ -170,11 +165,6 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 namespace EA {
 namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);
-}
-}
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);
 }
 }
 namespace EA {
@@ -1119,8 +1109,8 @@ extern "C" void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventor
 // @ 0x00c879a0
 bool cSpaceInventoryItem::Read(void* pStream)
 {
-    uint32_t version = 0;
-    VObj174* pIo = ((VObj174*)pStream)->v020()->v018();
+    int32_t version = 0;
+    EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);
     cSpaceInventoryItem* pItem = static_cast<cSpaceInventoryItem*>(static_cast<cItemSerializable*>(this));
     cVarListSerializer serializer(pItem, &kItemSerializerList, 0x1a80d26);
@@ -1355,8 +1345,8 @@ bool cSpaceInventory_s00c8_7be0::Read(void* pStream)
     cSpaceInventoryItem_s00c8_7be0** pBegin = pVec->mpBegin;
     cSpaceInventoryItem_s00c8_7be0** pEnd = pVec->mpEnd;
     pVec->Erase(pBegin, pEnd);
-    uint32_t version;
-    VObj174_s00c8_7be0* pIo = ((VObj174_s00c8_7be0*)pStream)->v020()->v018();
+    int32_t version;
+    EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174_s00c8_7be0*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);
     bool ok = cGameData_s00c8_7be0::Read(pStream);
     cVarListSerializer_s00c8_7be0 serializer(this, &kSpaceInventorySerializerList, 0x1a80d26);
@@ -1402,11 +1392,11 @@ void FUN_01353800(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)ReadKey_00ae3430;
-    d.mFn28 = (void*)FUN_00ae3450;
-    d.mFn2C = (void*)FUN_00693150;
-    d.mFn30 = (void*)FUN_00695080;
+    d.mFn28 = (void*)Simulator::WriteKey;
+    d.mFn2C = (void*)ParseColorRGB;
+    d.mFn30 = (void*)FormatColorRGB;
     d.mFn34 = (void*)U_01353800_0_34;
-    d.mFn38 = (void*)FUN_00ae5720;
+    d.mFn38 = (void*)Simulator::ToXmlResourceKey;
     d.mType = 0x5c;
     gPropItemID = d;
 
@@ -1472,11 +1462,11 @@ void FUN_01353800(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c87630;
-    d.mFn28 = (void*)FUN_00bd1780;
+    d.mFn28 = (void*)Simulator::WriteObjectId_lookup;
     d.mFn2C = (void*)FUN_00c2e4e0;
-    d.mFn30 = (void*)FUN_00692fb0;
+    d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00c87090;
-    d.mFn38 = (void*)FUN_00ac8050;
+    d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
     d.mType = 0x2c;
     gPropCargoSlot = d;
 

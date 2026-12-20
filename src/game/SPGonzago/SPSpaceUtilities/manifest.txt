@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  _FUN_010434e0  010434e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01043500@@YA_NIH@Z  01043500  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01043770@@YAXPAVcTargetObject@@PAU?$AutoRefCount@VIEffect@@@@@Z  01043770  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceUtilities.cpp  _FUN_01043a50  01043a50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

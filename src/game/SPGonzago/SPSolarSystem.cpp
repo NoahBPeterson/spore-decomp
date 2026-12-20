@@ -3,9 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-extern "C" void FUN_00ac8050();
 extern "C" void FUN_00aca730();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00b6f860();
@@ -44,6 +41,12 @@ extern "C" char g_1579e2c[];
 #include "SP/cTribe.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cISerializableObject.h"
+#include "Simulator/Serialization.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cViewer.h"
+#include "SP/PropertyHelpers.h"
+#include "EA/Variant.h"
 #include <math.h>
 #include "SP/cString.h"
 #include <wctype.h>
@@ -352,16 +355,6 @@ struct GameDataPtrVector {
     }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
-struct cGameNounManager {
-    tGameDataVector* GetGameDataVector(void (*create)(), void (*f2)(), void (*filter)(), void (*f4)(),
-                                       uint32_t typeID);   // 0x00b21340
-    void RemoveNoun(cGameData* noun);                       // 0x00b225d0
-    cGameData* CreateNoun(uint32_t typeID);                 // 0x00b20c60
-    void RemoveNounsOfType(uint32_t typeID);                // 0x00b22650
-    void FUN_00b25ee0();                                    // 0x00b25ee0
-    cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
-};
-cGameNounManager* NounManager();                            // 0x00b3d300
 namespace EA {
 namespace COM {
 struct IUnknown32_s00c8_30f0 {
@@ -421,7 +414,7 @@ virtual void v24();
     virtual void QueryObject(uint32_t instanceID, uint32_t groupID,
                              EA::COM::IUnknown32_s00c8_30f0** result);                       // +0x2c
 };
-cPropertyList* PropertyManager();                                         // 0x0067de30
+inline cPropertyList* PropertyManager() { return (cPropertyList*)SP::PropertyManager(); } // 0x0067de30
 bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResourceKey& value);  // 0x006a1250
 struct StreamSub {
     virtual void v00();
@@ -490,13 +483,8 @@ struct cStarEffectHost {
 // ---- items of slice s00c84d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_00bd6410(void* memory, int kind);                            // 0x00bd6410
 extern void __cdecl FUN_00aea5d0(void* dst, void* src);                               // 0x00aea5d0
-extern float __cdecl GetStarRotationRate(void* star);                                 // 0x00c842a0
-extern float __cdecl GetStarRadius(void* star);                                       // 0x00c84120
-extern float __cdecl GetStarMass(void* star);
 extern float __cdecl FUN_00c84c60(int starType, int index);                    // 0x00c84c60
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
-extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
-extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
 extern void  __cdecl FUN_00c72770(float f);                     // 0x00c72770
 extern void  __cdecl FUN_00c719d0(int mode);                    // 0x00c719d0
 extern void* __cdecl FUN_00c71530();                            // 0x00c71530
@@ -504,7 +492,6 @@ extern void  __cdecl FUN_00bc30b0(void* v);                     // 0x00bc30b0
 extern float __cdecl FUN_00bc2b60(void* v);                     // 0x00bc2b60
 extern void  __cdecl FUN_00bc28c0(float f);                     // 0x00bc28c0
 namespace SP { void  __cdecl UpdatePlanetLighting(); }                            // 0x01021740
-extern void* __cdecl FUN_0041ea70(void* prop);                  // 0x0041ea70 (Property::GetFloat)
 extern void* __cdecl FUN_00fe8450();                            // 0x00fe8450
 extern int*  g_p01694c68;                                       // 0x01694c68
 extern int   g_mode_01654c01;                                   // 0x01654c01
@@ -535,18 +522,14 @@ extern WString* __cdecl PathJoin(WString* out, WString* name, const wchar_t* tex
 struct WString;
 struct cGameData_s00c8_4d60 {                          // star-system description shared by the solar system
     uint8_t  pad00[0x34];                   // +0x00 .. +0x33
-    void*    mpStarA;                       // +0x34
-    void*    mpStarB;                       // +0x38
+    int      mpStarA;                       // +0x34
+    int      mpStarB;                       // +0x38
     bool  IsBinary();                       // 0x00c8b7e0
     WString* GetName();                     // 0x00c8b540
 };
 struct cAvatar {
     uint8_t pad00[0xc0];                    // +0x00 .. +0xbf
     Vector3 mPosC0;                         // +0xc0
-};
-struct cProperty {
-    uint8_t  pad00[0x12];                   // +0x00 .. +0x11
-    uint16_t mType12;                       // +0x12
 };
 struct cCelestialBody_s00c8_4d60;
 struct IBodyComponent {                     // component found by type key on a body
@@ -632,7 +615,7 @@ extern void  __cdecl FUN_00c84950(cPlanet_s00c8_4d60* planet);             // 0x
 extern bool  __cdecl FUN_00c83e40(cPlanet_s00c8_4d60* planet);             // 0x00c83e40
 struct IConfig {                            // settings object behind 0x01694c68
     PAD8 PAD1
-    virtual bool GetProperty(const void* key, void** out);   // vtable +0x24
+    virtual bool GetProperty(const void* key, EA::Variant** out);   // vtable +0x24
 };
 // ---- items of slice s00c84d60 end
 
@@ -644,11 +627,12 @@ extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94
 extern const float kOne;                                           // 0x01485720
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric* p);                          // 0x00692ca0
+void ClearBuffer(eastl::string8& dest, void* pData);                          // 0x00692fb0
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00c8_5a30 { public:
-    uint32_t mnSeed;
-    uint32_t RandomUint32Uniform(uint32_t nLimit);               // 0x00a68fb0
+class RandomLinearCongruential_s00c8_5a30 : public RandomLinearCongruential { public:
     double   RandomDoubleUniform();                              // 0x009360d0
 };
 }
@@ -657,10 +641,7 @@ extern EA::Random::RandomLinearCongruential_s00c8_5a30 gRandom;            // 0x
 struct Vec3c { float x, y, z; };
 extern Vec3c kAxisX;                                       // 0x01579d4c (1,0,0)
 extern Vec3c kAxisZ;                                       // 0x01579d58 (0,0,1)
-struct Property {
-    char     pad[0x12];
-    unsigned short type;                                         // +0x12 (0xd = float)
-    float*   GetFloat();                                         // 0x0041ea70
+struct Property : EA::Variant {
 };
 struct PropertyList {
 virtual void v0();
@@ -676,7 +657,6 @@ virtual void v8();
 };
 
 bool  __cdecl IsGasType(int t);                                  // 0x00c8b450
-float __cdecl GetStarTemperature(int t);                         // 0x00c84310
 __forceinline float CachedStarValue(int t)
 {
     float* p = &gStarCache[t];
@@ -692,7 +672,7 @@ __forceinline float CachedStarValue(int t)
             case 4: case 5: case 6: {
                 Property* pr;
                 PropertyList* pl = gStarProperties[t];
-                if (pl && pl->GetProperty(0x383cd6f, &pr) && pr->type == 0xd)
+                if (pl && pl->GetProperty(0x383cd6f, &pr) && pr->mTypeId == 0xd)
                     v = *pr->GetFloat();
                 break;
             }
@@ -939,7 +919,7 @@ virtual void v28();
 };
 PropertyManager_s00c8_5a30* __cdecl SP_PropertyManager();   // 0x0067de30
 struct cSPMatrix3_s00c8_5a30 { void Assign(const void* pSource); };          // 0x0041cb40
-class cViewer_s00c8_5a30
+class cViewer_s00c8_5a30 : public SP::cViewer
 {
 public:
 virtual void v00();
@@ -950,9 +930,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
 virtual void v1c();
-    void GetCameraLocationInfo(Vector3* pos, void*, void*, void*);   // 0x007c3d30
 };
-void* __cdecl SP_App();                                            // 0x0067dd10
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
 void* __cdecl SP_LivingUniverse_Context();                         // 0x01021080
 void* __cdecl FUN_01021260();                                      // 0x01021260
@@ -1160,11 +1138,7 @@ public:
     void SetPlanetVisibility(int vis);  // 0x00c719d0
 };
 bool PlanetIsMarkedForRemoval(cPlanet_s00c8_6aa0* pPlanet);  // 0x00c83e40
-struct cProperty_s00c8_6aa0 {
-    char      pad00[0x12];
-    uint16_t  mType;            // 0x12
-    uint32_t* GetUInt();        // 0x0041ea00
-    float*    GetFloat();       // 0x0041ea70
+struct cProperty_s00c8_6aa0 : EA::Variant {
 };
 VObj174*     SP_PropertyManager_s00c8_6aa0();                       // 0x0067de30
 class cSolarSystem_s00c8_6aa0 {
@@ -1201,8 +1175,7 @@ struct PropertyList_s00c8_41a0 {
     virtual void v8();
     virtual bool GetProperty(unsigned int id, Property** out); // slot +0x24
 };
-PropertyList_s00c8_41a0** gStarProperties_s00c8_41a0 = 0; // 0x01694c54
-bool GetFloatProperty(PropertyList_s00c8_41a0* list, unsigned int id, float* out);
+SP::cPropertyList** gStarProperties_s00c8_41a0 = 0; // 0x01694c54
 // ---- items of slice s00c841a0 end
 
 // ---- items of slice s00c842a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1248,7 +1221,6 @@ struct Brush {
 // ---- items of slice s00c84420 end
 
 // ---- items of slice s00c84950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl FUN_0067dd10();                // 0x0067dd10 (universe view provider)
 extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
                                   bool bGalaxyView);            // 0x01034630 (on-screen size)
 extern float gBodyColorR;                                       // 0x01694c94
@@ -1545,9 +1517,9 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (!body->mHitSphere.mpObject) {
-                cGameNounManager* nouns = NounManager();
-                cGameData* noun = nouns->CreateNoun(0x32f9778);
-                cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
+                SP::cGameNounManager* nouns = SP::NounManager();
+                SP::cGameData* noun = nouns->CreateNoun((EA::COM::ClassId)0x32f9778);
+                cHitSphere* sphere = noun ? (cHitSphere*)noun->AsInterface((EA::COM::InterfaceId)0x32f9777) : 0;
                 body->mHitSphere = sphere;
                 body->mHitSphere->SetTransform(&body->mPosition, body->mHitSphereSize);
                 body->mHitSphere->SetRange(0.0f, g_147346c);
@@ -1558,7 +1530,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (body->mHitSphere.mpObject) {
-                NounManager()->RemoveNoun((cGameData*)body->mHitSphere.mpObject);
+                SP::NounManager()->RemoveNoun((SP::cGameData*)body->mHitSphere.mpObject);
                 body->mHitSphere = 0;
             }
         }
@@ -1601,7 +1573,7 @@ float __cdecl GetStarTuning(int type)
     case 4:
     case 5:
     case 6:
-        GetFloatProperty(gStarProperties_s00c8_41a0[type], 0x383cd7c, &result);
+        SP::GetFloatProperty(gStarProperties_s00c8_41a0[type], 0x383cd7c, result);
         break;
     case 7:
         return GetStarTuning(5) * 2.0f;
@@ -1628,7 +1600,7 @@ float __cdecl GetStarRotationRate(int type)
     case 5:
     case 6: {
         PropertyList_s00c8_42a0* pl = gStarProperties_s00c8_42a0[type];
-        if (pl && pl->GetProperty(0x383cd8d, (Property**)&type) && ((Property*)type)->type == 0xd) {
+        if (pl && pl->GetProperty(0x383cd8d, (Property**)&type) && ((Property*)type)->mTypeId == 0xd) {
             float* p = ((Property*)type)->GetFloat();
             result = *p * gScale;
         }
@@ -1646,7 +1618,7 @@ float __cdecl GetStarTemperature(unsigned cls)
     case 4:
     case 5:
     case 6:
-        GetFloatProperty((PropertyList_s00c8_41a0*)gStarProperties[cls], 0x38bb621, &t);
+        SP::GetFloatProperty((SP::cPropertyList*)gStarProperties[cls], 0x38bb621, t);
         break;
     case 7:
         return GetStarTemperature(5) * 2.0f;
@@ -1708,7 +1680,7 @@ void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
     // otherwise the planet the player is currently on.
     Vector3 target;
     if (SP::cSPLivingUniverse_s00c8_4950::GetUniverseContext() == 1) {
-        ICameraPoint* view = ((IUniverseView*)FUN_0067dd10())->GetCamera();
+        ICameraPoint* view = ((IUniverseView*)SP::App())->GetCamera();
         ICameraPoint* focus = view->GetFocus();
         focus->GetWorldOrigin(&target, 0, 0, 0);
     } else {
@@ -1914,10 +1886,10 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
     if (ctx == 1) {
         float scale = 10.0f;
         if (g_p01694c68) {
-            void* prop = 0;
+            EA::Variant* prop = 0;
             if (((IConfig*)g_p01694c68)->GetProperty((const void*)0x54fc890, &prop) &&
-                ((cProperty*)prop)->mType12 == 0xd)
-                scale = *(float*)FUN_0041ea70(prop);
+                prop->mTypeId == 0xd)
+                scale = *prop->GetFloat();
         }
         step = scale * dt;
     }
@@ -1927,8 +1899,8 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
 
     Vector3 target;
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        void* mgr = FUN_00b3d300();
-        void* avatar = mgr ? FUN_00b1fdb0(mgr) : 0;
+        SP::cGameNounManager* mgr = SP::NounManager();
+        void* avatar = mgr ? mgr->GetAvatar() : 0;
         if (avatar) {
             const Vector3& p = ((cAvatar*)avatar)->mPosC0;
             target = p;
@@ -2121,8 +2093,8 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
     secondary->mRotationAc = GetStarRotationRate(mpGameData->mpStarB);
     secondary->mRadiusC8 = GetStarRadius(mpGameData->mpStarB);
 
-    float massA = GetStarMass(mpGameData->mpStarA);
-    float massB = GetStarMass(mpGameData->mpStarB);
+    float massA = GetStarTuning(mpGameData->mpStarA);
+    float massB = GetStarTuning(mpGameData->mpStarB);
     float radiusA = GetStarRadius(mpGameData->mpStarA);
     float radiusB = GetStarRadius(mpGameData->mpStarB);
     float distance = ((radiusA + radiusB) * 1.5f) / ((massB / massA) + 1.0f);
@@ -2262,13 +2234,13 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
 
             float bright = kOne;
             if (pBody->mType == 0) {
-                Vector3 cameraPos;
+                cSPVector3 cameraPos;
                 if (SP_LivingUniverse_Context() == (void*)1) {
-                    void* pApp = SP_App();
+                    void* pApp = SP::App();
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {
-                    Vector3* pPos = (Vector3*)FUN_01021260();
+                    cSPVector3* pPos = (cSPVector3*)FUN_01021260();
                     cameraPos = *pPos;
                 }
                 float dx = cameraPos.x - pBody->mPosition.x;
@@ -2430,7 +2402,7 @@ void cSolarSystem_s00c8_6aa0::ActivateGraphics(bool activate)
             pPropertyManager->v02c(0x272ddeda, 0x2ae0c7e, &pPropList);
             if (pPropList) {
                 cProperty_s00c8_6aa0* pProp = 0;
-                if (pPropList->v024(0x379762b, &pProp) && pProp->mType == 0xd)
+                if (pPropList->v024(0x379762b, &pProp) && pProp->mTypeId == 0xd)
                     fValue = *pProp->GetFloat();
             }
             cPlanet_s00c8_6aa0* pActivePlanet = GetActivePlanet();
@@ -2599,7 +2571,7 @@ void FUN_013526b0(void)
     d.mFn2C = (void*)FUN_00c2e4e0;
     d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
-    d.mFn38 = (void*)FUN_00ac8050;
+    d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
     d.mType = 0x38;
     *(PropDesc*)g_1579df0 = d;
 
@@ -2613,7 +2585,7 @@ void FUN_013526b0(void)
     d.mFn2C = (void*)FUN_00c2e4e0;
     d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
-    d.mFn38 = (void*)FUN_00ac8050;
+    d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
     d.mType = 0x3c;
     *(PropDesc*)g_1579e2c = d;
 }

@@ -32,6 +32,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/EditorPropertyListTypes.h"
 #include "SP/SPEditorManipulationUtilities.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/MathHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma intrinsic(sqrt)
 
@@ -98,7 +100,7 @@ struct cSweepResult {
     } mHead;
     u32          mHitKind;         // +0x20
     u32          mHitSlot;         // +0x24
-    Vector3         mHitCenter;       // +0x28
+    cSPVector3      mHitCenter;       // +0x28
     Vector3         mHitNormal;       // +0x34
     u8           mbFlag;           // +0x40
     u8           mPad41[3];
@@ -122,17 +124,11 @@ struct cSweepResult {
 // ---- items of slice s00af1910 end
 
 // ---- items of slice s00af1a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float* normalized_safe(float* out, const float* v);                    // 0x449c20
 extern char   FUN_004232c0(const float* a, const float* b);                   // 0x4232c0 Vector3Equal
-extern void   FUN_00436ce0(float* out, const float* v);                       // 0x436ce0 Vector3_Normalize
 extern float* FUN_00699800(float* out, const float* a, float r,
                            const float* b, const float* c);                   // 0x699800
 extern float       DAT_0167ae24, DAT_0167ae28, DAT_0167ae2c;
 extern const float DAT_0167ae78, DAT_0167ae7c, DAT_0167ae80;
-struct cSPVector3_s00af_1a90;
-struct cSPBoundingBox_s00af_1a90 {
-    void GetCorners(cSPVector3_s00af_1a90* out) const;                                  // 0x00466320
-};
 #define PROC_SAMPLE(px, py, pz)                                                  \
     {                                                                            \
         float _x = (px), _y = (py), _z = (pz);                                   \
@@ -248,7 +244,6 @@ struct cSPTransform_s00af_4da0 {
     f32   scale;       // 0x80
     Mat33 basis;       // 0x84
     void* __thiscall Assign(const void* src);       // 0x00537dc0 cSPTransform::operator=
-    void  __thiscall BackTransformPoint(f32* p);    // 0x004ff6d0
 };
 struct Orientation { u32 w[8]; };
 struct SPShape {
@@ -282,12 +277,7 @@ struct SPBox {
 // ---- items of slice s00af4da0 end
 
 // ---- items of slice s00af5b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s00af_5b40 {
-    void BackTransformPoint(Vector3* p);  // 0x004ff6d0 (thiscall, ret 4)
-    void TransformPoint(Vector3* p);      // 0x0044d4f0 (thiscall, ret 4)
-};
 bool Vector3_NotEqual(const Vector3* a, const Vector3* b);                    // 0x0041dd30 (cdecl)
-Vector3* normalized_safe(Vector3* out, const Vector3* v);                        // 0x00449c20 (cdecl)
 float SegmentDistance(const Vector3* p, const Vector3* a, const Vector3* b);     // 0x00698b30 (cdecl, float in st0)
 void ClosestOnSegment(Vector3* out, const Vector3* p, const Vector3* a, const Vector3* b);  // 0x00698e00 (cdecl)
 bool PointInsidePolygon(const Vector3* verts, int count, const Vector3* p);  // 0x0069a050 (cdecl)
@@ -300,8 +290,7 @@ struct Shape {
     float radius;            // +0x54
     Vector3 boxMin;             // +0x58
     Vector3 boxMax;             // +0x64
-    cSPTransform_s00af_5b40 xform;      // +0x70 (0x38 bytes)
-    uint32_t padX[(0xa8 - 0x70 - 1) / 4];
+    cSPTransform xform;                 // +0x70 (0x38 bytes)
     Vector3 pathRef;            // +0xa8
     int vertCount;           // +0xb4
     Vector3* verts;             // +0xb8
@@ -311,14 +300,6 @@ struct Shape {
     Vector3 outerPt;            // +0xe4
 };
 static inline float Sq(float v) { return v * v; }
-struct cSPMatrix3_s00af_5b40 {
-    float m[9];                                        // +0x00
-    cSPMatrix3_s00af_5b40& operator=(const cSPMatrix3_s00af_5b40& other) {
-        Assign(other);
-        return *this;
-    }
-    void Assign(const cSPMatrix3_s00af_5b40& other);              // 0x0041cb40
-};
 struct ShapeCopy {
     uint32_t m_head[8];                                // +0x00
     uint32_t m_field20;                                // +0x20
@@ -348,7 +329,7 @@ struct ShapeCopy {
     float m_field78;                                   // +0x78
     float m_field7c;                                   // +0x7c
     float m_field80;                                   // +0x80
-    cSPMatrix3_s00af_5b40 m_matrix84;                             // +0x84
+    cSPMatrix3 m_matrix84;                                        // +0x84
     float m_fielda8;                                   // +0xa8
     float m_fieldac;                                   // +0xac
     float m_fieldb0;                                   // +0xb0
@@ -426,12 +407,6 @@ struct Hit_s00af_6bf0 {
     void CopyBase(const Hit_s00af_6bf0* src);  // 0x00af1910 (copies bytes 0..0xef)
     void CopyAll(const Hit_s00af_6bf0* src);   // 0x00af3e00 (CopyBase + w/pos)
 };
-namespace SP {
-void* PlanetModel();                                  // 0x00b3d350 returns the global model
-}
-namespace SP {
-float* normalized_safe(float* out, const float* v);   // 0x00449c20
-}
 extern Vector3 gInvalidVec;                              // 0x0167ae24 sentinel vector
 typedef float (*CastFn_s00af_6bf0)(void* ctx, const float* origin, const float* dir, float maxDist, Hit_s00af_6bf0* hit);
 char ProbeHit(Hit_s00af_6bf0* hit, const float* a, const float* b, bool flag, char* outFlag, float p3);  // 0x00af5b40
@@ -465,7 +440,6 @@ struct Transform {
     void SetScale(float scale) { mScale = scale; mChangeCount++; }
     void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= 4; mChangeCount++; }
 };
-Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
 bool GetBoolProperty(IProps* props, uint32_t id, bool* out);  // 0x00407190 (cdecl)
 void  operator delete[](void* p);                            // 0x00F47380
@@ -508,9 +482,8 @@ struct cSpatialObject {
     cOwnerObj* mpOwner;     // +0x70
     uint8_t   pad74[0x88 - 0x74];
     int       mType;        // +0x88
-
-    Transform* GetTransform();   // 0x00b73e70
 };
+void* __fastcall GetTransform(int self);   // 0x00b73e70
 struct ObjectList {
     cSpatialObject** mpBegin;
     cSpatialObject** mpEnd;
@@ -714,6 +687,7 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
 {
     char  cVar2;
     float *pfVar3, *pfVar8;
+    cSPVector3* pfVar3v;
     int   iVar1, iVar4, iVar5, iVar6, iVar7;
     float fVar9, fVar10, fVar11, fVar12, fVar13, fVar14, fVar15, fVar16,
           fVar17, fVar18, fVar19, fVar20, fVar21;
@@ -723,13 +697,14 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
     float local_e0, local_dc, local_d8, local_d4, local_d0, local_cc, local_c8;
     int   local_c4;
     float local_c0, local_bc, local_b4, local_b0, local_ac;
-    float local_a8[3], local_9c[3], local_90[3], local_84[3], local_78[3], local_6c[3];
+    Vector3 local_a8, local_9c, local_6c;
+    float local_90[3], local_84[3], local_78[3];
     // The two case-0 normalized_safe inputs are 3-float vectors.  They must be a real
     // contiguous array: passing &local_108 of three separate scalar locals lets the
     // compiler place the y/z stores in unrelated stack slots, so the callee reads
     // garbage for y/z (and the result differs from the original for some inputs).
-    float local_v[3];
-    float local_va[3];
+    Vector3 local_v;
+    cSPVector3 local_va;
 
     switch (hit->mHitSlot) {
     case 0: {
@@ -737,15 +712,16 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
         local_v[1] = hit->mHitCenter.y - pos[1];
         local_v[2] = hit->mHitCenter.z - pos[2];
         pfVar3 = &hit->mHitCenter.x;
-        pfVar8 = normalized_safe(local_6c, local_v);
+        pfVar3v = &hit->mHitCenter;
+        pfVar8 = (float*)SP::normalized_safe(&local_6c, &local_v);
         local_fc = pfVar8[0];
         local_f8 = pfVar8[1];
         local_f4 = pfVar8[2];
-        pfVar8 = normalized_safe(local_a8, pfVar3);
+        pfVar8 = (float*)SP::normalized_safe(&local_a8, pfVar3v);
         local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * side;
         local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * side;
         local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * side;
-        pfVar8 = FUN_00699800(local_84, pfVar3, hit->mRadius, pos, local_v);
+        pfVar8 = FUN_00699800(local_84, pfVar3, hit->mRadius, pos, (const float*)&local_v);
         outPt[0] = pfVar8[0];
         outPt[1] = pfVar8[1];
         outPt[2] = pfVar8[2];
@@ -779,7 +755,7 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
             local_v[0] = fVar19 - pfVar3[0];
             local_v[1] = local_d4 - hit->mHitCenter.y;
             local_v[2] = local_c0 - hit->mHitCenter.z;
-            pfVar3 = normalized_safe(local_9c, local_v);
+            pfVar3 = (float*)SP::normalized_safe(&local_9c, &local_v);
             fVar13 = pfVar3[1];
             fVar16 = pfVar3[2];
             outPt[0] = pfVar3[0] * margin + fVar19;
@@ -791,7 +767,8 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
     }
     case 1: {
         pfVar3 = &hit->mHitCenter.x;
-        FUN_00436ce0(local_va, pfVar3);
+        pfVar3v = &hit->mHitCenter;
+        Vector3_Normalize(&local_va, pfVar3v);
         local_e0 = local_va[0];
         local_dc = local_va[1];
         local_d8 = local_va[2];
@@ -811,7 +788,7 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
         local_104 = local_104 - local_dc * fVar19;
         local_100 = local_100 - local_d8 * fVar19;
         float m[24];
-        ((const cSPBoundingBox_s00af_1a90*)&hit->mBoxMax)->GetCorners((cSPVector3_s00af_1a90*)m);
+        ((const cSPBoundingBox*)&hit->mBoxMax)->GetCorners((cSPVector3*)m);
         local_fc = local_108;
         local_f8 = local_104;
         local_f4 = local_100;
@@ -1622,7 +1599,7 @@ extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0
 }
 
 // @ 0x00af5400
-extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da0* p3, const Vec3_s00af_4da0* p4, const Vec3_s00af_4da0* p5, const Vec3_s00af_4da0* p6, f32* p7, f32 p8, cSPTransform_s00af_4da0* xform, const Vec3_s00af_4da0* p10, f32 p11, const Vec3_s00af_4da0* poly, int npoly, f32 p14, int p15, const Orientation* p16)
+extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da0* p3, const Vec3_s00af_4da0* p4, const Vec3_s00af_4da0* p5, const Vec3_s00af_4da0* p6, f32* p7, f32 p8, cSPTransform* xform, const Vec3_s00af_4da0* p10, f32 p11, const Vec3_s00af_4da0* poly, int npoly, f32 p14, int p15, const Orientation* p16)
 {
     f32 l70, l6c, l68, l64, l60, l5c, l58, l54, l50, l4c, l48, l44, l40, l3c, l38, l34, l30;
     f32 outB;
@@ -1654,8 +1631,8 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
     l50 = l68;
     l4c = l64;
     l48 = l60;
-    xform->BackTransformPoint(&l50);
-    xform->BackTransformPoint(&l5c);
+    xform->BackTransformPoint(*(cSPVector3*)&l50);
+    xform->BackTransformPoint(*(cSPVector3*)&l5c);
     l64 = l5c - l50;
     l68 = l58 - l4c;
     l70 = l68 * l68 + l64 * l64;
@@ -1757,7 +1734,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
     l5c = p5->x;
     l58 = p5->y;
     l54 = p5->z;
-    xform->BackTransformPoint(&l5c);
+    xform->BackTransformPoint(*(cSPVector3*)&l5c);
     l54 = 0.0f;
     l44 = poly->x;
     l40 = poly->y;
@@ -1795,7 +1772,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
 }
 
 // @ 0x00af5b40
-bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, float margin)
+bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
 {
     bool result = false;
     switch (s->type) {
@@ -1812,7 +1789,7 @@ bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, 
                 d.x = p->x - s->center.x;
                 d.y = p->y - s->center.y;
                 d.z = p->z - s->center.z;
-                normalized_safe(&n, &d);
+                SP::normalized_safe(&n, &d);
                 float k = s->radius + margin;
                 p->x = s->center.x + n.x * k;
                 p->y = s->center.y + n.y * k;
@@ -1823,7 +1800,7 @@ bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, 
                 d.x = q->x - s->center.x;
                 d.y = q->y - s->center.y;
                 d.z = q->z - s->center.z;
-                normalized_safe(&n, &d);
+                SP::normalized_safe(&n, &d);
                 float k = s->radius + margin;
                 p->x = s->center.x + n.x * k;
                 p->y = s->center.y + n.y * k;
@@ -1834,8 +1811,8 @@ bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, 
         return result;
     }
     case 1: {
-        Vector3 t = *p;
-        s->xform.BackTransformPoint(&t);
+        cSPVector3 t = *p;
+        s->xform.BackTransformPoint(t);
         if (p->x < s->boxMin.x) return false;
         if (s->boxMax.x < p->x) return false;
         if (p->y < s->boxMin.y) return false;
@@ -1847,14 +1824,14 @@ bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, 
         return result;
     }
     case 2: {
-        Vector3 w = *p;
+        cSPVector3 w = *p;
         float r = s->extraRadius + s->radius;
         float dx = s->center.x - w.x;
         float dz = s->center.z - w.z;
         float dy = s->center.y - w.y;
         if ((dx * dx + dz * dz) + dy * dy > r * r)
             return false;
-        s->xform.BackTransformPoint(&w);
+        s->xform.BackTransformPoint(w);
         w.z = 0.0f;
         float best = FLT_MAX;
         int bestIdx = 0;
@@ -1888,12 +1865,12 @@ bool ProbeShape(Shape* s, const Vector3* q, Vector3* p, bool push, char* moved, 
                 dir.y = c.y - w.y;
                 dir.z = c.z - w.z;
             }
-            dir = *normalized_safe(&nrm, &dir);
+            dir = *SP::normalized_safe(&nrm, &dir);
             float k = s->radius + margin;
             p->x = dir.x * k + c.x;
             p->y = dir.y * k + c.y;
             p->z = dir.z * k + c.z;
-            s->xform.TransformPoint(p);
+            s->xform.TransformPoint(*p);
             *moved = 1;
         }
         return result;
@@ -1949,7 +1926,7 @@ ShapeCopy& ShapeCopy::operator=(const ShapeCopy& other)
     dst->m_field78 = src->m_field78;
     dst->m_field7c = src->m_field7c;
     dst->m_field80 = src->m_field80;
-    dst->m_matrix84 = src->m_matrix84;
+    dst->m_matrix84.Assign(src->m_matrix84);
     dst->m_fielda8 = src->m_fielda8;
     dst->m_fieldac = src->m_fieldac;
     dst->m_fieldb0 = src->m_fieldb0;
@@ -2220,9 +2197,8 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                      initDir[2] != gInvalidVec.z) && n == 0) {
                     float adj;
                     if (0 < cntNeg) {
-                        Vector3 v, nd;
+                        Vector3 v, nd, tmp;
                         float l, il;
-                        float tmp[3];
                         v.z = negHits[0].pos.z - pos.z;
                         v.y = negHits[0].pos.y - pos.y;
                         v.x = negHits[0].pos.x - pos.x;
@@ -2234,15 +2210,14 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                         if (IsInvalid(negHits[0].normal)) {
                             adj = -(((initDir[2] * nd.z + initDir[1] * nd.y) + initDir[0] * nd.x) * l);
                         } else {
-                            float* nn = SP::normalized_safe(tmp, &negHits[0].normal.x);
+                            float* nn = (float*)SP::normalized_safe(&tmp, &negHits[0].normal);
                             adj = ((nn[2] * nd.z + nn[1] * nd.y) + nn[0] * nd.x) * (l + 1.0f);
                         }
                         bestNeg = adj + bestNeg;
                     }
                     if (0 < cntPos) {
-                        Vector3 v, nd;
+                        Vector3 v, nd, tmp;
                         float l, il;
-                        float tmp[3];
                         v.z = posHits[0].pos.z - pos.z;
                         v.y = posHits[0].pos.y - pos.y;
                         v.x = posHits[0].pos.x - pos.x;
@@ -2254,7 +2229,7 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                         if (IsInvalid(posHits[0].normal)) {
                             adj = -(((initDir[2] * nd.z + initDir[1] * nd.y) + initDir[0] * nd.x) * l);
                         } else {
-                            float* nn = SP::normalized_safe(tmp, &posHits[0].normal.x);
+                            float* nn = (float*)SP::normalized_safe(&tmp, &posHits[0].normal);
                             adj = ((nn[2] * nd.z + nn[1] * nd.y) + nn[0] * nd.x) * (l + 1.0f);
                         }
                         bestPos = adj + bestPos;
@@ -2487,10 +2462,10 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
                 *dist = d;
                 result->Copy(&hit);
             } else {
-                Transform xf(*obj->GetTransform());
+                Transform xf(*(Transform*)GetTransform((int)obj));
                 xf.SetScale(1.0f);
                 Vector3 tmp;
-                Vector3* n = normalized_safe(&tmp, &obj->mCenter);
+                Vector3* n = SP::normalized_safe(&tmp, &obj->mCenter);
                 Vector3 center;
                 center.y = n->y * originLen;
                 center.x = n->x * originLen;

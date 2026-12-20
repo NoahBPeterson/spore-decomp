@@ -42,6 +42,10 @@ extern "C" char g_16ac2c8[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/Accessor.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Locale/EALocale.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -80,7 +84,6 @@ extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int) throw(...);  // 
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 struct UIWindowInterface;
 extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
-namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
@@ -517,17 +520,8 @@ namespace SPUIHelpers {
 namespace UI {
     char __cdecl SetWindowImage(IWindow* pWindow, const void* pImage, int32_t nFlags);   // 0x008068d0
 }
-namespace EA {
-namespace Locale {
-    void __cdecl SetNumberString(double fValue, char* pBuffer, int32_t nBufferSize, const wchar_t* pFormat);   // 0x00881ea0
-}
-}
-namespace SP {
-    cWindowManager* __cdecl WindowManager();                // 0x0067caa0
-}
-cMessageServer* __cdecl MessageServer_s00e2_1880();                   // 0x0067dcc0
 uint32_t        __cdecl GetModifierState();                // 0x008d2db0
-bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pValue);   // 0x00805150
+bool            __cdecl Contains(UIWindowInterface* pContainer, UIWindowInterface* pValue);   // 0x00805150
 extern "C" float*          __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* pOut, IWindow* pWindow, char bArg) throw(...);   // 0x00808d20
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
@@ -692,7 +686,6 @@ struct CopyImplC { };                 // modeled thiscall target (FUN_006237d0, 
 struct Vec2bC { };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { };  // modeled thiscall target (FUN_00e21cf0)
-void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 extern "C" void*  __cdecl GetSystemAT(void) throw(...);                 // 0x00a206f0 EA::Audio::GetSystemAT
 void   __cdecl SPUIFrameCallbackA(void);                 // 0x00e21700
@@ -733,7 +726,6 @@ virtual void v4();
 virtual void v5();
   virtual void MessageSend(uint32_t id, void* msg, int a, int b);   // +0x18
 };
-MsgServer* MessageServer();                                 // 0x0067dcc0
 struct Vtbl { void (*slot[128])(); };
 typedef void (__thiscall* FnVoidI)(void*, int);
 typedef int  (__thiscall* FnInt0)(void*);
@@ -763,7 +755,6 @@ typedef void     (__thiscall* FnVoid0)(void*);
 typedef void     (__thiscall* FnVoidII)(void*, int, int);
 typedef uint32_t (__thiscall* FnU32_0)(void*);
 struct WindowMgr { Vtbl* mpVtable;  /* +0x00 */ };
-WindowMgr* WindowManager_s00e2_4700();                                // 0x0067caa0
 struct cSPUIPosse_s00e2_4700 {
   Vtbl*    mpVtable;                                        // +0x00
   uint8_t  mPad004[0x4c];                                   // +0x04 .. +0x4f
@@ -853,7 +844,6 @@ void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
 EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* FUN_00e23ee0(void*, void*, void*, int); // 0x00e23ee0  lower_bound on cControlValue map
-double FUN_009360d0();                        // 0x009360d0  random double (thiscall)
 double   g_randMul;              // 0x01480fe8  = 29.0
 double   g_randMax;              // 0x0140ba0  = 30.0
 char     g_randRng;              // 0x01601760  RandomLinearCongruential object
@@ -890,10 +880,8 @@ typedef signed int         i32;
 static inline void AddRefI(void* p)  { ((void (__thiscall*)(void*))VT(p)[0])(p); }
 static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p); }
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
-void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 extern "C" void* __cdecl TribeModeStrategy() throw(...);                              // 0x00cd40b0
-void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
 extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn) throw(...);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
 struct COps
@@ -1527,7 +1515,7 @@ void cSPUIPosse::SetPosseMemberCount(float fCount)
         IWindow* pNumber = (IWindow*)pWindow->Cast(0xeeee8218);
         if (pNumber) {
             char aBuffer[0x40];
-            EA::Locale::SetNumberString((double)fCount, aBuffer, 0x20, L"%-F%-p");
+            EA::Locale::SetNumberString((double)fCount, (wchar_t*)aBuffer, 0x20, L"%-F%-p");
             pNumber->v080(aBuffer);
         }
     }
@@ -1824,8 +1812,8 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundCollectInitialMetrics()
 // 0x00e22370: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e22370/s00e22370.cpp
 char cSPUIPosseItem_s00e2_1880::Shutdown()
 {
-    if (mpField13c && MessageServer_s00e2_1880())
-        MessageServer_s00e2_1880()->PostMessage(&mHandler, 0x3e41916, -0x270f);
+    if (mpField13c && SP::MessageServer())
+        ((cMessageServer*)SP::MessageServer())->PostMessage(&mHandler, 0x3e41916, -0x270f);
     if (mpField9c) {
         IWindow* pWindow = mpField9c;
         mpField9c = 0;
@@ -1854,8 +1842,8 @@ bool cSPUIPosseItem_s00e2_1880::OnMouseUp(IWindow* pWindow, uint32_t a, uint32_t
     mFieldA2 = 0;
     mFieldA3 = 0;
     if (mpField13c == pWindow) {
-        if (pWindow == SP::WindowManager()->v054(true))
-            SP::WindowManager()->v058(true, false);
+        if (pWindow == ((cWindowManager*)SP::WindowManager())->v054(true))
+            ((cWindowManager*)SP::WindowManager())->v058(true, false);
     }
     return false;
 }
@@ -1871,7 +1859,7 @@ bool cSPUIPosseItem_s00e2_1880::OnMouseMove(IWindow* pWindow, float fX, float fY
         float aLocal[2];
         aLocal[0] = pScreen[0];
         aLocal[1] = pScreen[1];
-        cHitWindow* pWindowHit = (cHitWindow*)SP::WindowManager()->v044(aLocal);
+        cHitWindow* pWindowHit = (cHitWindow*)((cWindowManager*)SP::WindowManager())->v044(aLocal);
         if (pWindowHit) {
             if (pWindowHit->GetTypeID() == 0x3d98299) {
                 cHitWindow* pNamed = pWindowHit->GetNamedWindow(0x3e43b66);
@@ -1902,25 +1890,25 @@ bool cSPUIPosseItem_s00e2_1880::OnFocusChange(uint32_t nArg1, int32_t nReason, I
         mFieldA1 = (pWindow == mpField13c);
     switch (mField94) {
     case 1:
-        if (!Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow))
+        if (!Contains((UIWindowInterface*)mpField13c, (UIWindowInterface*)pWindow))
             return false;
         if (mFieldA2 || bCtrl)
             return false;
         v0b8(3);
         return false;
     case 3:
-        if (!Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow))
+        if (!Contains((UIWindowInterface*)mpField13c, (UIWindowInterface*)pWindow))
             v0b8(1);
         return false;
     case 2:
-        if (Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow)) {
+        if (Contains((UIWindowInterface*)mpField13c, (UIWindowInterface*)pWindow)) {
             if (mFieldA2 || bCtrl)
                 return false;
             v0b8(4);
         }
         return false;
     case 4:
-        if (!Contains((const uint32_t*)mpField13c, (const uint32_t*)pWindow))
+        if (!Contains((UIWindowInterface*)mpField13c, (UIWindowInterface*)pWindow))
             v0b8(2);
         return false;
     }
@@ -2674,7 +2662,7 @@ void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -2695,7 +2683,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -3101,7 +3089,7 @@ void cSPUIPosseItem_s00e2_4700::FUN_00e24700(int state)
       if (state == 3 || state == 4)
         flags |= 2;
       msg->mData[2] = flags;
-      MessageServer()->MessageSend(msg->mId, msg, 0, 0);
+      ((MsgServer*)SP::MessageServer())->MessageSend(msg->mId, msg, 0, 0);
       msg->Release();
     }
   }
@@ -3111,11 +3099,11 @@ void cSPUIPosseItem_s00e2_4700::FUN_00e24700(int state)
 void cSPUIPosseItem_s00e2_4700::FUN_00e247f0(int param_2, MsgIn* param_3)
 {
   if (param_3->mField08 == 0x287259f6 && param_3->mField0c == 0x4acfcaf) {
-    MessageServer()->MessageSend(0x4e54d0c, 0, 0, 0);
+    ((MsgServer*)SP::MessageServer())->MessageSend(0x4e54d0c, 0, 0, 0);
     Msg40* msg = new ("UI", 0, 0, 0, 0) Msg40(0x14051500);
     msg->mData[0] = (uint32_t)mField50;
     msg->SetIRefCount(4, (uint32_t)mField50);
-    MessageServer()->MessageSend(0x14051500, msg, 0, 0);
+    ((MsgServer*)SP::MessageServer())->MessageSend(0x14051500, msg, 0, 0);
   }
   FUN_00950ef0(param_2, param_3);
 }
@@ -3128,7 +3116,7 @@ char cSPUIPosse_s00e2_4700::FUN_00e248b0(int param_2, float param_3, float param
   mField144 = param_5;
   if (param_5 == 1000) {
     if (mField13c == param_2) {
-      WindowMgr* wm = WindowManager_s00e2_4700();
+      WindowMgr* wm = (WindowMgr*)SP::WindowManager();
       ((FnVoidII)wm->mpVtable->slot[0x58 / 4])(wm, 1, param_2);
     }
     mFieldA2 = 1;
@@ -3165,7 +3153,7 @@ char cSPUIPosse_s00e2_4700::FUN_00e248b0(int param_2, float param_3, float param
       msg->AddRef();
     uint32_t v = ((FnU32_0)mpVtable->slot[0xc4 / 4])(this);
     msg->SetIRefCount(0, v);
-    MessageServer()->MessageSend(msg->mId, msg, 0, 0);
+    ((MsgServer*)SP::MessageServer())->MessageSend(msg->mId, msg, 0, 0);
     msg->Release();
   }
   return 0;
@@ -3377,7 +3365,7 @@ char __stdcall FUN_00e251c0(void* p2, void* p3, void* p4, void* p5, void* p6)
   Msg40* msg = new ("UI", 0, 0, 0, 0) Msg40(0x337f07d8);
   if (msg)
     msg->AddRef();
-  MessageServer()->MessageSend(msg->mId, msg, 0, 0);
+  ((MsgServer*)SP::MessageServer())->MessageSend(msg->mId, msg, 0, 0);
   msg->Release();
   return 1;
 }
@@ -4300,7 +4288,7 @@ uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t id, float value, boo
     cv->setDistress = setDistress ? 1 : 0;
 
     if (cv->updateTick == 0) {
-        double r  = ((double(__thiscall*)(void*)) FUN_009360d0)(&g_randRng);
+        double r  = ((EA::Random::RandomLinearCongruential*)&g_randRng)->RandomDoubleUniform();
         double t  = r * g_randMul + 1.0;
         double mx = g_randMax;
         if (mx <= t)
@@ -4537,9 +4525,9 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     u32 v = ((u32 (__thiscall*)(void*, u32))VT(this)[0xc / 4])(this, 0xee3f516e);
     ((void (__thiscall*)(void*, u32, u32))VT(p)[0xb8 / 4])(p, 0x3e43b66, v);
 
-    if (FUN_0067dcc0() != 0)
+    if (SP::MessageServer() != 0)
     {
-        void* server = FUN_0067dcc0();
+        void* server = SP::MessageServer();
         ((void (__thiscall*)(void*, void*, u32))VT(server)[0x20 / 4])(server, &mRefs, 0x3e41916);
     }
 
@@ -4605,7 +4593,7 @@ u8 cSPUIPosse_s00e2_7310::OnCtrlActivated(void* ctrl, u32 a2, u32 id, u32 a4)
     {
         Msg40* obj = new (g_13f6b3c, 0, 0, 0, 0) Msg40(0x61ed580);
         obj->mData[0] = (uint32_t)this;
-        ((PosseMsgServer*)FUN_0067dcc0())->Post(0x61ed580, obj, 0, 0);
+        ((PosseMsgServer*)SP::MessageServer())->Post(0x61ed580, obj, 0, 0);
     }
     else
         toggle_select_all();
@@ -4662,9 +4650,9 @@ u8 cSPUIPosseItemTribeBaby::init(cSPUIPosse_s00e2_7310* posse)
         ((void (__thiscall*)(void*, void*))VT(w)[0x104 / 4])(w, this);
 
         void* sys = GetSystemAT();
-        void* r = sys != 0 ? ((void* (__thiscall*)(void*))VT(sys)[0x20 / 4])(sys) : 0;
+        u32 r = sys != 0 ? ((u32 (__thiscall*)(void*))VT(sys)[0x20 / 4])(sys) : 0;
 
-        FUN_00435ed0(*(u32*)g_16ac2c8, r);
+        RecordEvent2(*(u32*)g_16ac2c8, r);
         mBlinkerStart = SPUIHelpers::GetElapsedSeconds();
         return 1;
     }

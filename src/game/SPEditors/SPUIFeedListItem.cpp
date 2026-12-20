@@ -18,6 +18,11 @@
 #include "SP/cTelemetry.h"
 #include "SP/SlotMessage.h"
 #include "EA/Variant.h"
+#include "Spui/F4.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+// Retail inlines this trivial constructor; it only forwards to Set (0x0092e3d0).
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
 struct ObjT1;
 struct Obj5467_s0054_67e0 {  // defined in SPBake/SmallFunctions.cpp
     int F5467e0();  // 0x005467e0
@@ -165,9 +170,6 @@ struct WidB : B0, B1 {
   int mC; int m10; bool b14; bool b15;
   WidB(int p);
 };
-struct Asset { char pad[0x18]; void* m18; };
-Asset* AssetBrowser();
-void GetFloatProperty(void* obj, uint32_t key, float* out);
 void SPUIHelpers_SetWindowImage(void* w, void* img, int a);
 struct CW {
   char pad[0x78];
@@ -242,8 +244,7 @@ class cSPUILayout_s0066_6cb0 { public:
     void* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
 struct P40Obj  { }; // 0x006455b0
-struct Sub54   { unsigned char FUN_0054eac0(int v); };     // 0x0054eac0
-extern "C" void* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30 (SP::Telemetry in the PDB names; its +0x58 member is the Sub54 object)
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30 (SP::Telemetry in the PDB names; its +0x58 member is the PollinatorAssetDirectory object)
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -431,10 +432,6 @@ struct Constraint {
     Constraint& InitRange(uint32_t tagv, int rc, int lov, int hiv);  // 0x005589c0
     void Destroy();                                                  // 0x006066f0
 };
-struct DateTime {
-    int64_t mValue;
-    void Set(int mode);          // 0x0092e3d0
-};
 struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
@@ -514,14 +511,17 @@ struct IWin {
 struct cSPUILayout_s0066_9430 {
 };
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
+struct Asset { char pad[0x18]; void* m18; };
+// The old stand-in names are kept as inline aliases: call sites keep their original shape (so the
+// byte-exact codegen is unchanged) while the link references the real functions from the headers.
+static __forceinline Asset* AssetBrowser() { return (Asset*)SP::AssetBrowser(); }
 cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
-void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
+static __forceinline void __cdecl GetFloatProperty(void* props, unsigned id, float* out) { SP::GetFloatProperty((const SP::cPropertyList*)props, id, *out); }
 extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern "C" const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
 extern NumberHolder* gNumberHolder;                  // 0x015ee298
-inline void* operator new(unsigned, void* p) { return p; }
 struct AutoWin {                                     // EA::AutoRefCount<IWindow>
     IWin* mp;
     AutoWin() : mp(0) {}
@@ -632,7 +632,6 @@ struct NarrowStr {
 };
 struct Obj5467 {
 };
-void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
 void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
@@ -684,7 +683,7 @@ struct FeedItemInit {
   char pad174[4];
   unsigned typeKey;         // +0x178
   unsigned propId;          // +0x17c
-  void* propList;           // +0x180
+  SP::cPropertyList* propList;  // +0x180
   char pad184[4];
   unsigned u188;            // +0x188
   void* GetAssetList(void* vec);            // 0x00668d90 (ret 4)
@@ -1039,7 +1038,7 @@ void FeedItem::FUN_006673a0(bool sel)
     if (mFeedType == 0xb) {
         void* ms = Pollinator_0067cb30();
         void* sub = *(void**)((char*)ms + 0x58);
-        unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
+        unsigned char bl = ((SP::Pollen::PollinatorAssetDirectory*)sub)->GetAuthorFlag(mOTDBFeedID);
         EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
         if (w6)
             w6->SetFlag(1, (mIsSelected && !bl) ? true : false);
@@ -1418,10 +1417,6 @@ bool FeedItem::FUN_00667c80(void* a1, void* msg)
 }
 
 // helpers for 0x00668000 (SetName)
-struct WStr_s0066_8000 {
-    wchar_t* mpBegin;
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-};
 struct ICaption_s0066_8000 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -1440,7 +1435,7 @@ void FeedItem::FUN_00668000(const wchar_t* s)
     if (s && !FUN_0087da10(s, (char*)this + 0x18)) {
         const wchar_t* p = s;
         while (*p) ++p;
-        WStr_s0066_8000* str = (WStr_s0066_8000*)((char*)this + 0x18);
+        eastl::basic_string<wchar_t, eastl::allocator>* str = &mFeedName;
         str->assign(s, s + (p - s));
         if (ICaption_s0066_8000* q = *(ICaption_s0066_8000**)((char*)this + 0xa4))
             q->SetCaption(str->mpBegin);
@@ -1593,12 +1588,11 @@ struct ImageWin_s0066_8550 {
 };
 struct TailObj_s0066_8550 { void Tick(); };              // 0x008297b0 (thiscall)
 struct Animator_s0066_8550;
-struct AssetBrowserG_s0066_8550 { char pad[0x14]; Animator_s0066_8550* mAnim; void* mProps; };
-AssetBrowserG_s0066_8550* __cdecl SP_AssetBrowserG_s0066_8550();  // 0x00401030
 void  __cdecl GetWindowArea(Vec4_s0066_8550* out, void* win);   // 0x00805ef0
 float __cdecl GetWindowAlpha(void* win);                        // 0x00805040
 float __cdecl GetElapsedSeconds();                              // 0x00805080
-void  __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q);  // 0x00808230
+void  __cdecl SetWindowRotation(UIWindowInterface* win, const F4* q);  // 0x00808230 (Spui/SPUIHelpers.h)
+static __forceinline void __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q) { SetWindowRotation((UIWindowInterface*)win, (const F4*)q); }
 unsigned __cdecl ColorRGBAToU32(const Vec4_s0066_8550* c);      // 0x004580c0
 Vec4_s0066_8550* __cdecl GetPropertyColor_8550(Vec4_s0066_8550* out, void* props, unsigned key, Vec4_s0066_8550 def);  // 0x00666b20
 float __cdecl GetPropertyFloat_8550(void* props, unsigned key, float def);  // 0x004e1c70
@@ -1689,11 +1683,11 @@ void FeedItem::FUN_00668550(unsigned dt)
     if (ImageWin_s0066_8550* img = *(ImageWin_s0066_8550**)(self + 0xac)) {
         img->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0xe4)));
         if (!*(bool*)(self + 0x84) && *(bool*)(self + 0x141) && *(bool*)(self + 0x142) &&
-            SP_AssetBrowserG_s0066_8550() && SP_AssetBrowserG_s0066_8550()->mProps) {
+            SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
             Vec4_s0066_8550 pulse;
             Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
-            GetPropertyColor_8550(&pulse, SP_AssetBrowserG_s0066_8550()->mProps, 0x94ab9c0f, white);
-            float speed = GetPropertyFloat_8550(SP_AssetBrowserG_s0066_8550()->mProps, 0x7cb53b5, 1.0f);
+            GetPropertyColor_8550(&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, white);
+            float speed = GetPropertyFloat_8550(((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x7cb53b5, 1.0f);
             Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
             float k = ((float)sin(GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
             Vec4_s0066_8550 res;
@@ -1829,9 +1823,8 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xbadc8636: {
-            DateTime dt;
-            dt.Set(1);
-            uint64_t t = (uint64_t)dt.mValue + 0xfffffff140f326f0ULL;
+            EA::DateTime::DateTime dt(EA::DateTime::kTimeFrameUTC);
+            uint64_t t = (uint64_t)dt.mnSeconds + 0xfffffff140f326f0ULL;
             int n = (int)(uint32_t)FUN_011e0970(t, 3600);
 
             void** db = (void**)ObjectTemplateDB_0067cb40();
@@ -2048,7 +2041,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
             s->mColorD4 = *GetColorProperty(&buf, Props(), k1, a);
             s->mColorF4 = *GetColorProperty(&buf, Props(), k2, b);
         }
-        static __forceinline void* Props2() { cAssetBrowser* b = (cAssetBrowser*)SP::AssetBrowser(); void* p = b->mpProps; return p; }
+        static __forceinline void* Props2() { Asset* a = AssetBrowser(); void* p = a->m18; return p; }
         static __forceinline void Count(NumberHolder* __restrict n, int c) { n->mCount = c; }
     };
     float pad;
@@ -2207,9 +2200,8 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
             if (queryType == 0xc84ea7b6) {
                 if (hit) ++mNumFeedItems;
             } else if (!hit) {
-                DateTime now;
-                now.Set(1);
-                uint64_t t = (uint64_t)now.mValue + 0xfffffff140f326f0ULL;
+                EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
+                uint64_t t = (uint64_t)now.mnSeconds + 0xfffffff140f326f0ULL;
                 int hours = (int)(uint32_t)FUN_011e0970(t, 3600);
                 Constraint recent;
                 recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
@@ -2297,7 +2289,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     propList = 0;
     ((void(__thiscall*)(void*))VTS(old, 4))(old);
   }
-  ((void(__thiscall*)(void*, unsigned, unsigned, void**))VTS(pm, 0x2c))(pm, propId, 0x4e5892eb, &propList);
+  ((void(__thiscall*)(void*, unsigned, unsigned, SP::cPropertyList**))VTS(pm, 0x2c))(pm, propId, 0x4e5892eb, &propList);
   if (propList != 0) {
     void* cm = SP::ConfigManager();
     int cfg = ((int(__thiscall*)(void*, unsigned))VTS(cm, 0x30))(cm, 0x5de7b4a);
@@ -2388,7 +2380,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c4, (unsigned int*)&u128);
         break;
       case 0x48a6f111:
-        GetPropertyAsUint32(propList, 0x71d9ed4, &u148);
+        SP::GetPropertyAsUint32(propList, 0x71d9ed4, &u148);
         break;
       default:
         break;

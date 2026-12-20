@@ -502,15 +502,17 @@ RawFixed* RawFixed::SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len)
 {
     wchar_t* begin = (wchar_t*)mBegin;
     uint32_t size = (uint32_t)((wchar_t*)mEnd - begin);
-    uint32_t avail = size - pos;
-    uint32_t n = (avail < len) ? avail : len;
-    wchar_t* d = (wchar_t*)dst;
-    dst->mBuffer = (uint8_t*)(d + 10);
-    dst->mCapacity = (uint8_t*)(d + 10 + 0x100);
-    dst->mEnd = (uint8_t*)(d + 10);
-    dst->mBegin = (uint8_t*)(d + 10);
-    d[10] = 0;
-    ((WideFixedBuf*)dst)->append(begin + pos, begin + pos + n);
+    uint32_t n = min_alt(len, size - pos);
+    const wchar_t* last = begin + pos + n;
+    const wchar_t* first = begin + pos;
+    __assume(last >= first);
+    wchar_t* buf = (wchar_t*)dst + 10;
+    dst->mBuffer = (uint8_t*)buf;
+    *(uint8_t* volatile*)&dst->mCapacity = (uint8_t*)(buf + 0x100);
+    *(uint8_t* volatile*)&dst->mEnd = (uint8_t*)buf;
+    dst->mBegin = (uint8_t*)buf;
+    *buf = 0;
+    ((WideFixedBuf*)dst)->append(first, last);
     return dst;
 }
 

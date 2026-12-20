@@ -55,6 +55,14 @@ using SP::cSPGameDataUFO;
 #include "SP/SlotMessage.h"
 using SP::cCivilization;
 #include "SP/cSPMissionManager.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cSPMissionManager;
 using SP::cTerrainSphere;
@@ -386,7 +394,6 @@ struct CStarManager {
 struct CTerraforming {
     char __thiscall IsEnabled();                          // 0x00bbe5c0
 };
-void* __cdecl FUN_01021230();                     // 0x01021230
 void* __stdcall FUN_00b3d2a0(void* which);        // 0x00b3d2a0  SP::StarManager
 void* __stdcall FUN_00b3d430(void* which);        // 0x00b3d430  SP::TerraformingManager
 char  __cdecl FUN_00c6fe50(void* p);              // 0x00c6fe50
@@ -433,9 +440,9 @@ struct cCitySummary_s00ff_9100;
 cPlanetModel*          __cdecl FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 cGameNounManager*      __cdecl FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 cTerraformingManager*  __cdecl FUN_00b3d430();   // 0x00b3d430 SP::TerraformingManager
-cTriggerMgr*           __cdecl FUN_00b3d4d0();   // 0x00b3d4d0 SP::GetTriggerMgr
-cMessageServer*        __cdecl FUN_0067dcc0();   // 0x0067dcc0 MessageServer
-cEffectsManager*       __cdecl FUN_0067ddd0();   // 0x0067ddd0 EffectsManagerPtr
+static inline cTriggerMgr* FUN_00b3d4d0() { return (cTriggerMgr*)SP::TribeRelationshipManager(); }
+static inline EA::Messaging::Server* FUN_0067dcc0() { return SP::MessageServer(); }
+
 cSPSimulatorSpaceGame* __cdecl FUN_00ffbe50();   // 0x00ffbe50 SP::GetUFOSimulator
 void*                  __cdecl FUN_010212a0();   // 0x010212a0 active planet record
 void*                  __cdecl FUN_01021370();   // 0x01021370 player home planet
@@ -1038,7 +1045,7 @@ struct cGameNounManager_s00ff_a2c0 {
 };
 }
 namespace SP {
-struct AudioSystem {
+struct AudioSys {
     PV8 PV4 PV2
     virtual void Slot38(int);                                       // +0x38
     virtual void Slot3c(int, float);                                // +0x3c
@@ -1056,29 +1063,9 @@ struct BehaviorManager_s00ff_a2c0 {
 };
 }
 namespace SP {
-struct BehaviorManager {
-    PV8 PV4
-    virtual void Slot30();                                          // +0x30
-    PV4
-    virtual void Slot44();                                          // +0x44
-};
-}
-namespace SP {
 struct CheatManager {
     PV4 PV2 PV
     virtual void Slot1c(uint32_t);                                  // +0x1c
-};
-}
-namespace SP {
-struct MessageServer_s00ff_a2c0 {
-    PV4 PV
-    virtual void Slot14(int, int, int);                             // +0x14
-};
-}
-namespace SP {
-struct MessageServer {
-    PV4 PV
-    virtual void Slot14(int, int, int);                             // +0x14
 };
 }
 namespace SP {
@@ -1234,34 +1221,34 @@ namespace SP {
 extern EA::Random::RandomLinearCongruential sMathRandom; // 0x01601760
 }
 namespace SP {
-cGameNounManager_s00ff_a2c0* NounManager();          // 0x00b3d300
+static inline cGameNounManager_s00ff_a2c0* GetNounMgrA2() { return (cGameNounManager_s00ff_a2c0*)NounManager(); }
 }
 namespace SP {
-GameTimeManager* GameTimeManager300();    // 0x00b3d380
+struct GameTimeManager* GameTimeManager300();    // 0x00b3d380
 }
 namespace SP {
-cStarManager_s00ff_a2c0* StarManager();              // 0x00b3d2a0
+static inline cStarManager_s00ff_a2c0* GetStarMgrA2() { return (cStarManager_s00ff_a2c0*)StarManager(); }
 }
 namespace SP {
-PlanetModelObj* PlanetModel();            // 0x00b3d350
+static inline PlanetModelObj* GetPlanetModelObj() { return (PlanetModelObj*)PlanetModel(); }
 }
 namespace SP {
-SimTicker* SimTicker_();                  // 0x00b3d330
+struct SimTicker* SimTicker_();                  // 0x00b3d330
 }
 namespace SP {
-BehaviorManager_s00ff_a2c0* BehaviorManager_();      // 0x00b3d260
+static inline BehaviorManager_s00ff_a2c0* BehaviorManager_() { return (BehaviorManager_s00ff_a2c0*)SP::BehaviorManager(); }
 }
 namespace SP {
-CheatManager* CheatManager_();            // 0x0067de20
+struct CheatManager* CheatManager_();            // 0x0067de20
 }
 namespace SP {
-MessageServer_s00ff_a2c0* MessageServer_();          // 0x0067dcc0
+static inline EA::Messaging::Server* MessageServer_() { return SP::MessageServer(); }
 }
 namespace SP {
-EffectsManager* EffectsManagerPtr_s00ff_a2c0();      // 0x0067ddd0
+struct EffectsManager* EffectsManagerPtr_s00ff_a2c0();      // 0x0067ddd0
 }
 namespace SP {
-extern "C" AudioSystem* GetSystemAT() throw(...);               // 0x00a206f0
+extern "C" AudioSys* GetSystemAT() throw(...);               // 0x00a206f0
 }
 namespace SP {
 TerrainSphere* GetActiveTerrainSphere();  // 0x00f48aa0
@@ -1283,7 +1270,7 @@ namespace SP {
 cGameNounManager_s00ff_a2c0* FUN_01021240();         // 0x01021240
 }
 namespace SP {
-NounIter* FUN_00b3d480();                 // 0x00b3d480
+static inline NounIter* FUN_00b3d480() { return (NounIter*)SP::CastingManager(); }
 }
 namespace SP {
 cSPGameDataUFO_s00ff_a2c0* CreateUFO(int, void*, int);   // 0x0102acb0
@@ -1325,7 +1312,7 @@ extern "C" void* FUN_00b26930(int, int, void*, int, int, int, int, int) throw(..
 namespace SP {
 }
 namespace SP {
-RelMgr* FUN_00b3d2c0(int, int);           // 0x00b3d2c0
+static inline RelMgr* FUN_00b3d2c0(int, int) { return (RelMgr*)SP::RelationshipManager(); }
 }
 namespace SP {
 struct ListNode { ListNode* mNext; uint32_t m04; RefObj_s00ff_a2c0* m08; };
@@ -1532,7 +1519,7 @@ class cRelationshipManager {
 public:
     void RecordEvent(uint32_t nKey, void* pFrom, void* pTo, float fValue);   // 0x00d06240
 };
-cRelationshipManager* __cdecl RelationshipManager();    // 0x00b3d2c0
+static inline SP::cRelationshipManager* RelationshipManager() { return SP::RelationshipManager(); }
 class cSPMissionManager_s00ff_b180 {
 public:
 };
@@ -1625,7 +1612,7 @@ public:
     virtual void v4c();             // +0x4c
     virtual void v50(void* pListener);  // +0x50
 };
-tMessageServer* __cdecl MessageServer_s00ff_b180();            // 0x0067dcc0
+static inline EA::Messaging::Server* MessageServer_s00ff_b180() { return SP::MessageServer(); }
 namespace EA {
 namespace Messaging {
  tMessageServer* __cdecl GetServer();   // 0x00883860
@@ -2198,7 +2185,7 @@ virtual void _v34();
 cGameNounManager_s00ff_6a50* NounManager_s00ff_6a50();                             // 0x00b3d300
 cStarManager* StarManager_s00ff_6a50();                                 // 0x00b3d2a0
 cPlanetModel_s00ff_6a50* PlanetModel_s00ff_6a50();                                 // 0x00b3d350
-IMessageServer* MessageServer();                             // 0x0067dcc0
+static inline EA::Messaging::Server* MessageServer() { return SP::MessageServer(); }
 IBehaviorManager* BehaviorManager();                         // 0x00b3d260
 cPlanet* GetActivePlanet_s00ff_6a50();                                  // 0x01021260
 const EA::ResourceMan::Key* GetColorKey(int colorID);                 // 0x00b6f0c0
@@ -2247,11 +2234,13 @@ public:
 };
 // ---- items of slice s00ff6a50 end
 
+static inline cEffectsManager* FUN_0067ddd0() { return (cEffectsManager*)SP::EffectsManager(); }
+
 // @ 0x00ff5930
 int __cdecl FUN_00ff5930(void* planetRecord)
 {
     SP::cGameNounManager* nounMgr = (SP::cGameNounManager*)((CB8de30*)planetRecord)->GetNounManager();
-    if (((CC8b560*)FUN_01021230())->IsSomething() == 0) {
+    if (((CC8b560*)SP::GetActiveStarID())->IsSomething() == 0) {
         if (((SimCivObject_c7_s00b8_dab0*)planetRecord)->GetRecordType() == 5) {
             if (nounMgr->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
                 void* starMgr = FUN_00b3d2a0(nounMgr->GetAvatar());
@@ -2695,7 +2684,7 @@ void __cdecl FUN_00ff63e0()
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it)
         FUN_01043c60(mgr, it);
     mgr->mFlags2c &= 0xfffff7ff;
-    FUN_0067dcc0()->v18(0x490d429, 0, 0, 0);
+    FUN_0067dcc0()->MessagePost(0x490d429, 0, 0, 0);
     ((SimSelf*)FUN_00b3d430())->FUN_00bbf2b0(0);
 }
 
@@ -3023,7 +3012,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             ((ILaneObject*)((ILaneObject*)city))->UpdateZone(0);
             cSimMessage* msg = new ("Simulator", 0, 0, 0, 0) cSimMessage();
             msg->mpData0 = city;
-            MessageServer()->PostMessage(0x56e50f1, msg, 0, 0);
+            MessageServer()->MessagePost(0x56e50f1, (EA::Messaging::IMessageRC*)msg, 0, 0);
         }
     }
 
@@ -3037,7 +3026,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
             msg->mpData0 = civilization->GetCities()->mpBegin[0];
             msg->mpData1 = vd;
             msg->mpData2 = civ;
-            MessageServer()->PostMessage(0x5416d55, msg, 0, 0);
+            MessageServer()->MessagePost(0x5416d55, (EA::Messaging::IMessageRC*)msg, 0, 0);
         } else {
             cVehicle* vehicle = object_cast<cVehicle>(nounManager->CreateNoun(0x18c6de8), 0x137e8e0);
             if (vehicle)
@@ -3431,7 +3420,7 @@ extern "C" void FUN_00ff8560(int param_1, float* param_2, unsigned param_3) thro
     if (prop) {
         FUN_00c74a30(prop);
         FUN_00c74860(prop);
-        FUN_00f924e0(prop, 0.0f);
+        ((SP::cCombatant*)prop)->SetHealthPoints(0.0f);
     }
     void* q = 0;
     SP_QuaternionFromDirections(&q, param_2, 0);
@@ -3670,9 +3659,6 @@ struct cSpeciesProfile_s00ff_9100 {
     uint8_t mPad_000[0x504];                    // +0x000
     u32     mKey[3];                            // +0x504
 };
-struct cSpeciesManager_s00ff_9100 {
-};
-cSpeciesManager_s00ff_9100* __cdecl FUN_00401090();   // 0x00401090
 struct cStarRecord_s00ff_9100 {
 };
 struct cPlanetRecordObj {
@@ -3687,14 +3673,11 @@ struct cCitySummary_s00ff_9100 {
     cCitySummary_s00ff_9100* FUN_00ff3360(cCivilization* pCivilization);   // 0x00ff3360 (construct)
     int  FUN_00ff0420();                        // 0x00ff0420 (GetAccessFlags)
 };
-struct cEmpire_s00ff_9100 {
-};
-cEmpire_s00ff_9100* __cdecl FUN_01021300();     // 0x01021300
 
 // @ 0x00ff9100
 void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
 {
-    cSpeciesManager_s00ff_9100* pSpecies = FUN_00401090();
+    SP::cSPEditorSpeciesManager* pSpecies = SP::GetSpeciesManagerInstance();
     if (pSpecies == 0)
         return 0;
 
@@ -3754,12 +3737,12 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
         }
     }
 
-    cEmpire_s00ff_9100* pEmpire = FUN_01021300();
+    SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire)
         ((cEmpire_s00c3_49e0*)pEmpire)->FUN_00c34e70((Obj_s00c3_49e0*)(FUN_01021260()->mpRecord));
     if (bEmpty)
-        FUN_0067dcc0()->v14(0x4446533, 0, 0);
-    FUN_0067dcc0()->v14(0x43f2583, 0, 0);
+        FUN_0067dcc0()->MessageSend(0x4446533, 0, 0);
+    FUN_0067dcc0()->MessageSend(0x43f2583, 0, 0);
     ((cSelf_fe0160_s00c6_ffa0*)pActive)->FUN_00c6ffa0();
     FUN_00ffbe50()->mbFlag18 = 0;
     return pCity;
@@ -4082,7 +4065,7 @@ struct IMessageManager_s00ff9800 {
     PV4_s00ff9800 PV2_s00ff9800
     virtual bool PostMSG(uint32_t id, void* data, void* p2, void* p3);        // +0x18
 };
-IMessageManager_s00ff9800* MessageServer_s00ff9800();                        // 0x0067dcc0
+static inline EA::Messaging::Server* MessageServer_s00ff9800() { return SP::MessageServer(); }
 struct cEffectRegistry_s00ff9800 { void RefreshEffects(); };                 // 0x01041bc0
 cEffectRegistry_s00ff9800* EffectRegistry_s00ff9800();                       // 0x010408b0
 struct cPlanetHelper68_s00ff9800 {
@@ -4279,7 +4262,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
         cIdentity_s00ff9800& identity = owner->mIdentity;
         if (identity.mIDNameMap.find(0) == identity.mIDNameMap.end()) {
             string16 name;
-            species->GetUiName(name);
+            ((SP::cSpeciesProfile*)species)->GetUiName((eastl::basic_string<wchar_t, eastl::allocator>&)name);
             identity.SetName(name);
         }
     }
@@ -4371,8 +4354,8 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
         ++it;
     }
 
-    if (gRandom_s00ff9800.RandomDoubleUniform() < 0.02f && rec->mSavedKeys.mpBegin != rec->mSavedKeys.mpEnd) {
-        uint32_t index = gRandom_s00ff9800.RandomUint32Uniform(rec->mSavedKeys.size());
+    if (((EA::Random::RandomLinearCongruential*)&gRandom_s00ff9800)->RandomDoubleUniform() < 0.02f && rec->mSavedKeys.mpBegin != rec->mSavedKeys.mpEnd) {
+        uint32_t index = ((EA::Random::RandomLinearCongruential*)&gRandom_s00ff9800)->RandomUint32Uniform(rec->mSavedKeys.size());
         Vector3 pos;
         PlanetModel_s00ff9800()->GetRandomPosition(&pos);
         if (pos != kZeroVector)
@@ -4419,7 +4402,7 @@ void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
     SimTicker_s00ff9800()->SetSingleton(cSimSingleton_s00ff9800::Get());
     new ("App/cCommandTerraform", 0, 0, 0, 0) cCommandTerraform_s00ff9800();
     CheatManager_s00ff9800();
-    MessageServer_s00ff9800()->PostMSG(0x490d429, 0, 0, 0);
+    MessageServer_s00ff9800()->MessagePost(0x490d429, 0, 0, 0);
     if (planet->GetTechLevel() == 4)
         PlanetModel_s00ff9800()->AddResourceNodes();
 
@@ -4481,7 +4464,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         this->m1c->SetFlag(1);
         if (this->m1c) { RefObj_s00ff_a2c0* q = this->m1c; this->m1c = 0; q->Release(); }
     }
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     if (nm) {
         ((VO_s00ac_c140*)FUN_00b3d480())->FUN_00acc390();
         FUN_00b3d480()->FUN_00ad0bd0();
@@ -4511,7 +4494,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         }
         SimSingleton* sim = (SimSingleton*)gSim_1699ab8;
         ((BehaviorObj*)sim)->RemoveNouns();
-        SimTicker* st = SimTicker_();
+        struct SimTicker* st = SimTicker_();
         if (gSim_1699ab8 == 0) {
             SimSingleton* s2 = (SimSingleton*)operator new[](0x58, gStr_SimSingleton, 0, 0, 0, 0);
             gSim_1699ab8 = s2 ? (void*)s2->ctor() : 0;
@@ -4520,14 +4503,14 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         if (this->m10 != 1) {
             this->m10 = 1;
             uint32_t u = EA::Hash::FNV1_String8(gStr_spgspg, 0x811c9dc5, 1);
-            AudioSystem* as = GetSystemAT();
+            AudioSys* as = GetSystemAT();
             if (as) {
                 as->Slot38(0x3cdd1a9);
                 as->Slot40(0x34753a7, u);
                 as->Slot3c(0x34753aa, (float)this->m10);
                 as->Slot58();
             }
-            MessageServer_()->Slot14(0x4c703a5, 0, 0);
+            MessageServer_()->MessageSend(0x4c703a5, 0, 0);
         }
         if (this->m28) { RefObj_s00ff_a2c0* q = this->m28; this->m28 = 0; q->FX(); }
         if (this->m30) { RefObj_s00ff_a2c0* q = this->m30; this->m30 = 0; q->Release(); }
@@ -4548,7 +4531,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
 namespace SP {
 void FUN_00ffa690()
 {
-    GameTimeManager* gt = GameTimeManager300();
+    struct GameTimeManager* gt = GameTimeManager300();
     uint64_t v = ((SP::cGameTimeManager*)gt)->GetTimeAtStartOfFrame();
     uint32_t u = (uint32_t)(v / 1000);
 
@@ -4561,7 +4544,7 @@ void FUN_00ffa690()
             break;
         }
     }
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     struct Vec_00ffa690 {
         Entity** mpBegin;
         Entity** mpEnd;
@@ -4575,7 +4558,7 @@ void FUN_00ffa690()
     for (int i = 0; i < cnt; i++) {
         Entity* e = vec[i];
         if (e->m658 == 7 && (uint32_t)e->m640 < u && (u - (uint32_t)e->m640) > 0x12c) {
-            ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)e);
+            ((SP::cGameNounManager*)GetNounMgrA2())->RemoveNoun((SP::cGameData*)e);
             return;
         }
     }
@@ -4587,7 +4570,7 @@ namespace SP {
 void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
 {
     void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
-    cEmpire_s00ff_a2c0* empire = ((cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID((int)avatar));
+    cEmpire_s00ff_a2c0* empire = ((cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)GetStarMgrA2())->GetEmpireByID((int)avatar));
     if (!empire) return;
 
     int key = empire->GetUFOKey();
@@ -4599,7 +4582,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
 
     Entity* best = 0;
     float bestD = 0.0f;
-    GdVector* gv = NounManager()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
+    GdVector* gv = GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
     if (gv->m04 != gv->m08) {
         for (void** pp = (void**)gv->m04; pp != (void**)gv->m08; pp++) {
             Entity* e = (Entity*)*pp;
@@ -4647,13 +4630,13 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
             FUN_0102ba30(*p);
         }
     }
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
     bool four = (((char*)gv->m08 - (char*)gv->m04) & 0xfffffffc) == 4;
     int home = ((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet();
     if (pr == (PlanetRecord*)home && four) {
         RwVector3 v;
-        PlanetModel()->GetRandomSurfacePoint(&v);
+        GetPlanetModelObj()->GetRandomSurfacePoint(&v);
         void* rr = FUN_00b26930((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
         ((AeObj*)rr)->FUN_00ae49d0((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
     }
@@ -4667,7 +4650,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
 namespace SP {
 void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffaa90(int param)
 {
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
     int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
     TempC tmp;
@@ -4688,7 +4671,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffaa90(int param)
 namespace SP {
 void FUN_00ffab60()
 {
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     GdVector* gv = nm->GetGameDataVector((void*)&gFn_00cd7d10, (void*)&gFn_00d3d420, (void*)&gFn_00acdff0, (void*)&gFn_00b1e500, (void*)0x18c43e8);
     void*** range = &gv->m04;
     int cnt = (int)(range[1] - range[0]);
@@ -4720,13 +4703,13 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
     bool bVar2 = false, bVar3 = false, bVar4 = false, bVar5 = false;
 
     Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-    GdVector* gv = NounManager()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00ad48b0, gFn_00b1e500, (void*)0x18ebadc);
+    GdVector* gv = GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00ad48b0, gFn_00b1e500, (void*)0x18ebadc);
     int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
     for (int i = 0; i < cnt; i++) {
         Entity* e = ((Entity**)gv->m04)[i];
         int iVar16 = e->m714;
         int iVar13 = e->Slot4C();
-        cEmpire_s00ff_a2c0* empire = ((cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(iVar13));
+        cEmpire_s00ff_a2c0* empire = ((cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)GetStarMgrA2())->GetEmpireByID(iVar13));
         if (e->Slot2C()) continue;
         if (e->FUN_00c372b0()) continue;
         if (e->m508.FUN_008e7f80() == 2) continue;
@@ -4743,7 +4726,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
     }
 
     int iVar12 = 0;
-    GdVector* gv2 = NounManager()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
+    GdVector* gv2 = GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
     int cnt2 = (int)(((char*)gv2->m08 - (char*)gv2->m04) >> 2);
     if (((::VPlanet*)planet)->FUN_00c70e00() == 5 && iVar7 != iVar8) {
         for (int i = 0; i < cnt2; i++) {
@@ -4763,7 +4746,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
     if (inv && ((Inventory_s00c3_8500*)inv)->FUN_00c38500()) local_24 = 1;
     if (this->m10 != local_24) {
         uint32_t u = EA::Hash::FNV1_String8(gStr_spgspg, 0x811c9dc5, 1);
-        AudioSystem* as = GetSystemAT();
+        AudioSys* as = GetSystemAT();
         if (as) {
             as->Slot38(0x3cdd1a9);
             as->Slot40(0x34753a7, u);
@@ -4789,7 +4772,7 @@ void __stdcall FUN_00ffaf20(int param_1)
     if ((int)avatar == pid) {
         if (!FUN_0102adf0((Obj4c*)(GetActivePlanet()))) bVar2 = true;
     }
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
     int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
     for (int i = 0; i < cnt; i++) {
@@ -4816,7 +4799,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffb030()
         this->m1dc->SetFlag(0);
         if (this->m1dc) { RefObjI* q = this->m1dc; this->m1dc = 0; q->Release(); }
     }
-    cGameNounManager_s00ff_a2c0* nm = NounManager();
+    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
     GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00ae7060, gFn_00ae7080, gFn_00b1e520, (void*)0x142db2a);
     Entity** pp = (Entity**)gv->m04;
     Entity** end = (Entity**)gv->m08;
@@ -4831,10 +4814,10 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffb030()
         if (((int*)k)[0] == (int)gKey_016db5c4 && ((int*)k)[1] == (int)gKey_016db5c8 && ((int*)k)[2] == (int)gKey_016db5cc)
             e->m10 = 1;
     }
-    ((cGameNounManager_s00b2_5c30*)NounManager())->FUN_00b25fe0();
-    PlanetModel()->FUN_00b87bb0();
+    ((cGameNounManager_s00b2_5c30*)GetNounMgrA2())->FUN_00b25fe0();
+    GetPlanetModelObj()->FUN_00b87bb0();
     GetActiveTerrainSphere()->SlotAC();
-    EffectsManager* em = EffectsManagerPtr_s00ff_a2c0();
+    struct EffectsManager* em = EffectsManagerPtr_s00ff_a2c0();
     if (this->m1dc) { RefObjI* q = this->m1dc; this->m1dc = 0; q->Release(); }
     if (em->Slot2C(0x556ed9bc, 0, &this->m1dc))
         this->m1dc->Slot2(0);
@@ -4877,7 +4860,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::FUN_00ffb180()
         } while (pCur != pEnd);
     }
 
-    MessageServer_s00ff_b180()->v18(0x04f4d25e, 0, 0, 0);
+    MessageServer_s00ff_b180()->MessagePost(0x04f4d25e, 0, 0, 0);
     mb1e0 = false;
     if (mp1dc != 0)
     {
@@ -5149,8 +5132,8 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
             {
                 if (pCity->v4c() != SP::GetPlayerEmpireID())
                 {
-                    RelationshipManager()->RecordEvent(0x0526e5cf, (void*)SP::GetPlayerEmpireID(),
-                                                       (void*)(uint32_t)pCity->v4c(), 1.0f);
+                    RelationshipManager()->RecordEvent(0x0526e5cf, SP::GetPlayerEmpireID(),
+                                                       (SP::eRelationshipEvents)(uint32_t)pCity->v4c(), 1.0f);
                 }
             }
             if (pCity->mf220 > g_kRealZero)

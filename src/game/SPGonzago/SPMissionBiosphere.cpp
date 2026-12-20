@@ -20,6 +20,7 @@ extern "C" char g_1667bae[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cSPMissionBase.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cCombatant.h"
 #include "SP/cHerd.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSimPlanetLowLOD.h"
@@ -98,6 +99,7 @@ int GetTerraformableLevel(void*);  // 0x00c4b8f0
 void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
+enum eBiospherePhase { kPhaseNone = 0, kPhaseHerbivore = 1, kPhaseComplete = 2 };
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ResourceKey {
@@ -284,8 +286,6 @@ struct cTerraformingManager_s00c4_a850 {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel();                                // 0x00bbce40
 };
-cTerraformingManager_s00c4_a850*  __stdcall TerraformingManager();                 // 0x00b3d430
-cTerraformingManager_s00c4_a850*  __stdcall TerraformingManager(void* pPlanet);    // 0x00b3d430
 ResourceKey kUndefinedTerraformKey;                  // 0x0168f5f4
 ResourceKey kDeliveryTargetKey;                      // 0x0168f784
 static bool IsUndefinedKey(const ResourceKey& rKey)
@@ -333,7 +333,6 @@ public:
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
-extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
 extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
@@ -413,7 +412,10 @@ struct IMissionParam : VPad<23, IEmpty> {
 };
 struct cSPTimer {                                            // 0x20 bytes
     u8        pad00[0x20];
-    long long GetElapsedTime();                              // 0x00bc3190
+    long long GetElapsedTime()   // 0x00bc3190
+    {
+        return ((SP::cSPTimer*)this)->GetElapsedTime();
+    }
     void      FUN_00b63890();                                // 0x00b63890 (constructor)
     void      FUN_00b638b0();                                // 0x00b638b0 (destructor)
 };
@@ -439,7 +441,6 @@ class cCreatureBase {
     bool        mbFlag_b62;                                  // +0xb62
 
     void* FUN_00c17350(int eff, int one);                    // 0x00c17350
-    int   GetDamageState();                                  // 0x008e7f80
 };
 struct cHerd {
     u8              pad00[0x40];
@@ -504,7 +505,10 @@ class cSPMission_s00c4_cb90 : public IMission6 {
     u8             pad174[0x180 - 0x174];                    // +0x174
     cPropertyList_s00c4_cb90* mpPropList_180;                           // +0x180
 
-    cPlanet_s00c4_cb90* GetTargetPlanet();                              // 0x00970b30
+    cPlanet_s00c4_cb90* GetTargetPlanet()   // 0x00970b30
+    {
+        return (cPlanet_s00c4_cb90*)((SP::cSPMission*)this)->GetTargetPlanet();
+    }
     int      Update(int delta);                              // 0x00c478b0
     void     UpdateEventLog(int a, int b);                    // 0x00c4c4b0
     void     TriggerUIUpdate();                              // 0x00c47d80
@@ -562,7 +566,7 @@ struct cBiosphereHandler_s00c4_cb90 {
 int32_t __cdecl GetTerraformableLevel(void* pPlanet)
 {
     int32_t nResult = 0;
-    cTerraformingManager_s00c4_a850* pManager = TerraformingManager();
+    cTerraformingManager_s00c4_a850* pManager = (cTerraformingManager_s00c4_a850*)SP::TerraformingManager();
     
     for (int32_t nLevel = 3; nLevel > 0; --nLevel) {
         ResourceKey keyA; ResourceKey keyB; ResourceKey keyC;
@@ -706,11 +710,11 @@ int __fastcall FUN_00c4c090(cSPMissionBiosphere_s00c4_cb90* this_, int unused)
 {
     cPlanetEco* pEco = this_->GetTargetPlanet()->mpEco_13c;
     switch (this_->mState_1f0) {
-    case 1: {
+    case kPhaseHerbivore: {
         void* pProp = this_->mpPropList_180;
         return SseCeilToInt(FUN_00c4bf10(pProp, pEco) * g_13ec5b4);
     }
-    case 0: {
+    case kPhaseNone: {
         void* pProp = this_->mpPropList_180;
         return SseCeilToInt(FUN_00c4bea0(pProp, pEco) * g_13ec5b4);
     }
@@ -1073,7 +1077,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
     }
 
     switch (mState_1f0) {
-    case 2:
+    case kPhaseComplete:
         UpdateEventLog(3, 0x90b73292);
         {
             cTribe* tribe = ((cTribe*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe());
@@ -1083,7 +1087,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
         ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
         return 5;
 
-    case 0:
+    case kPhaseNone:
         if (((::VPlanet*)GetTargetPlanet())->FUN_00c70d10(&mUnk170_170)) {
             if (mCount_20c - mCount_210 > 0) {
                 long long elapsed = mTimer_218.GetElapsedTime();
@@ -1117,7 +1121,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
         }
         return FailCurrentPhase();
 
-    case 1:
+    case kPhaseHerbivore:
         if (GetTargetPlanet() != FUN_01021260())
             ((cSimPlanetLowLOD*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem())->FUN_00c830f0(delta);
         {
@@ -1128,7 +1132,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                 IPlantSpecies* plant = (IPlantSpecies*)GetTargetPlanet()->GetRandomPlantSpecies();
                 if (plant) {
                     void* a = plant->FUN_v18();
-                    cTerraformingManager* tm = (cTerraformingManager*)FUN_00b3d430();
+                    cTerraformingManager* tm = (cTerraformingManager*)SP::TerraformingManager();
                     tm->FUN_00bbc540(a, GetTargetPlanet());
                     tm->FUN_00bbf2b0(GetTargetPlanet());
                     ((::SimSelf*)tm)->FUN_00bbe740((PlanetRecord*)(GetTargetPlanet()));
@@ -1172,7 +1176,7 @@ void cBiosphereHandler_s00c4_cb90::DispatchMessage(u32 msg, void* arg)
             }
         } else if (msg == 0x1622184u) {
             if (self->GetTargetPlanet() == FUN_01021260()) {
-                cCreatureBase* a1 = (cCreatureBase*)*(void**)((char*)arg + 8);
+                SP::cCombatant* a1 = (SP::cCombatant*)*(void**)((char*)arg + 8);
                 void* a2 = *(void**)((char*)arg + 0x10);
                 if (a1->GetDamageState() == 2) {
                     if (!a2 || !(*(char (__thiscall**)(void*, u32))((char*)*(void**)a2 + 0x5c))(a2, 0xd0036e08u))
