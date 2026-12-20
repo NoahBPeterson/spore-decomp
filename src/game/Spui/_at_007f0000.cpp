@@ -48,7 +48,6 @@ struct FlagObj {
     unsigned mFlags;        // +0x10
     char pad1[0x24];        // +0x14 .. +0x37
     void* mpOwner;          // +0x38
-    void SetFlag(unsigned mask, bool on);   // @ 0x007fd200
 };
 struct SerBuffer {
     void* type;      // +0
@@ -373,47 +372,103 @@ extern "C" void RefCountAdd(void* p) throw(...)
         VCallV(p, 0x9c);
 }
 
-// 0x007fd200: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fd200/s007fd200.cpp
-void FlagObj::SetFlag(unsigned mask, bool on)
+// ---- items of slice s007fd200 begin (byte-exact, lifted) ----
+struct il2c_vc0_s007fd200 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc1_s007fd200 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual int s21();
+};
+extern "C" int __cdecl FUN_007fcff0(...);
+extern "C" int __cdecl FUN_007fd140(...);
+struct D_007fd200 { void FUN_007fd200(int a4, int a8); };
+// ---- items of slice s007fd200 end
+
+// @ 0x007fd200
+void D_007fd200::FUN_007fd200(int a4, int a8)
 {
-    unsigned old = mFlags;
-    unsigned nv = old & ~mask;
-    if (on)
-        nv |= mask;
-    if (old == nv)
-        return;
-    mFlags = nv;
-    void* p;
-    if (mpOwner == 0)
-        p = 0;
-    else
-        p = VCallR(mpOwner, 0x1c);
-    if (p != 0 && ((old ^ nv) & 1) != 0 && VCallB(mpOwner, 0x54)) {
-        if ((mFlags & 1) == 0)
-            RefCountRelease(p);
-        else
-            RefCountAdd(p);
+    int v_l8;
+    int v_l16;
+    int v_l12;
+    v_l8 = (int)(int)*(int*)((char*)(int)this + 16);
+    v_l12 = (int)(int)(~a4 & (int)*(int*)((char*)(int)this + 16));
+    if ((int)(unsigned char)a8 != 0) {
+        v_l12 = v_l12 | a4;
     }
+    if (v_l8 == v_l12) {
+    } else {
+        *(int*)((char*)(int)this + 16) = v_l12;
+        v_l16 = (int)(int)((int)*(int*)((char*)(int)this + 56) != 0 ? (int)(int)((il2c_vc0_s007fd200*)(int)*(int*)((char*)(int)this + 56))->s7() : 0);
+        if (v_l16 != 0) {
+            if (((v_l8 ^ v_l12) & 1) != 0) {
+                if ((int)(unsigned char)(int)((il2c_vc1_s007fd200*)(int)(int)*(int*)((char*)(int)this + 56))->s21() != 0) {
+                    if ((int)((int)*(int*)((char*)(int)this + 16) & 1) != 0) {
+                        FUN_007fd140((unsigned int)v_l16);
+                    } else {
+                        FUN_007fcff0((unsigned int)v_l16);
+                    }
+                }
+            }
+        }
+    }
+    return;
 }
 
-// 0x007fd390: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fd390/s007fd390.cpp
-bool WriteSerItem(SerBuffer* p, C53* self, SerItem14* item, void* alloc)
+// ---- items of slice s007fd390 begin (byte-exact, lifted) ----
+struct il2c_vc0_s007fd390 {
+    virtual int s0(int, int);
+};
+extern "C" unsigned char g_01415b14[];
+struct C_007f53c0 { int FUN_007f53c0(unsigned int); };
+// ---- items of slice s007fd390 end
+
+// @ 0x007fd390
+extern "C" bool __cdecl FUN_007fd390(int a4, int a8, int a12, int a16)
 {
-    void* begin = self->M(item);
-    void* dst = (void*)((void*(__thiscall*)(void*, int, int))VCallR(alloc, 0))(alloc, item->count << 2, 4);
-    if (dst == 0)
-        return false;
-    p->base = dst;
-    p->count = item->count;
-    p->type = g_ser_type_7fd430;
-    void* s = begin;
-    void* d = dst;
-    for (unsigned i = 0; i < item->count; ++i) {
-        *(void**)d = *(void**)s;
-        s = (char*)s + 4;
-        d = (char*)d + 4;
+    int v_l8;
+    int v_l16;
+    int v_l12;
+    v_l12 = (int)((C_007f53c0*)a8)->FUN_007f53c0((unsigned int)a12);
+    v_l8 = (int)((il2c_vc0_s007fd390*)a16)->s0((int)(int)((int)*(int*)((char*)a12 + 20) << 2), 4);
+    if (v_l8 != 0) {
+        *(int*)((char*)a4 + 4) = v_l8;
+        *(int*)((char*)a4 + 8) = (int)(int)*(int*)((char*)a12 + 20);
+        *(int*)(char*)a4 = (int)g_01415b14;
+        v_l16 = 0;
+        for (; (unsigned int)v_l16 < (unsigned int)*(int*)((char*)a12 + 20); v_l16 = v_l16 + 1, v_l12 = v_l12 + 4, v_l8 = v_l8 + 4) {
+            *(int*)(char*)v_l8 = (int)(int)*(int*)(char*)v_l12;
+        }
+        return (unsigned char)1;
     }
-    return true;
+        return (unsigned char)0;
 }
 
 // @ 0x007fd430

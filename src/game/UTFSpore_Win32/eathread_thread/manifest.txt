@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/eathread_thread.cpp  ?SetName@Thread@1EA@@QAEXPBD@Z  00922b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

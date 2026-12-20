@@ -31,6 +31,24 @@
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?UpperBound@Style@XHTML@EA@@YAPBUSymbolEntry@123@PBU4123@0PBQB_W@Z  008f3530  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?LowerBound@Style@XHTML@EA@@YAPBUSymbolEntry@123@PBU4123@0PBQB_W@Z  008f3580  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?MatchCharPush@CSSTokenReader@Style@XHTML@EA@@QAEDH@Z  008f39e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseFontVariant@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f47e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBackgroundAttachment@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f4930  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseListStyleImage@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f49e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseListStylePosition@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f4aa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseDirection@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f4fc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseTextOverflow@Parser3@s008f43f0@@QAE_NPAPAUProperty3@2@@Z  008f5080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseStretch@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f6620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseColor@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f69a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBackgroundColor@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f6a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseWordSpacing@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f6eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseLetterSpacing@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f6f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseVerticalAlign@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f7130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseTextIndent@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f72e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseLineHeight@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f7380  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseMarginEdge@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@H@Z  008f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseMargin@Parser2@s008f6620@@QAEXPAVPropertyList2@2@@Z  008f7500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParsePaddingEdge@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@H@Z  008f7610  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /vmg /vmv
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParsePadding@Parser7690@s008f7690@@QAEXPAUPropertyList3b@2@@Z  008f7690  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBackgroundImage@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f4890  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?MatchSymbolBackgroundRepeat@CSSParser@Style@XHTML@EA@@QAE_NPBUSymbolEntry@234@PAM@Z  008f53e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParsePropertyValue@CSSParser@Style@XHTML@EA@@QAE_NHPAVPropertyList@234@@Z  008f85e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

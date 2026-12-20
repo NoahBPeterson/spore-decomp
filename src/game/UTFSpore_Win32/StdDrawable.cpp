@@ -191,6 +191,9 @@ EA::UTFWin::Image* StdDrawable::GetImageForState(unsigned state)
     return mpImage[0];
 }
 
+// @ 0x00987ad0
+const char* __stdcall FUN_00987ad0(int) { return "StdDrawable"; }
+
 // @ 0x00987b10
 StdDrawable::~StdDrawable()
 {

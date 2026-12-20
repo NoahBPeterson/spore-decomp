@@ -2892,6 +2892,142 @@ void __cdecl FUN_01052880_s01052880(int a4, int a8)
     return;
 }
 
+// ---- lifted byte-exact sources from match/slices 010528e0 .. 01052ef0 ----
+
+// @ 0x010528e0
+const char* __stdcall FUN_010528e0(int) { return "cToolStrategy"; }
+
+// @ 0x01052910
+const char* __stdcall FUN_01052910(int) { return "cAbductToolStrategy"; }
+
+// @ 0x01052940
+const char* __stdcall FUN_01052940(int) { return "cScanToolStrategy"; }
+
+// @ 0x01052970
+const char* __stdcall FUN_01052970(int) { return "cDropCargoToolStrategy"; }
+
+// @ 0x010529a0
+const char* __stdcall FUN_010529a0(int) { return "cPlaceColonyToolStrategy"; }
+
+// @ 0x010529d0
+const char* __stdcall FUN_010529d0(int) { return "cRepairToolStrategy"; }
+
+// @ 0x01052a00
+const char* __stdcall FUN_01052a00(int) { return "cEnergyRepairToolStrategy"; }
+
+// @ 0x01052a30
+const char* __stdcall FUN_01052a30(int) { return "cGetOutOfUFOToolStrategy"; }
+
+// @ 0x01052a60
+const char* __stdcall FUN_01052a60(int) { return "cDefaultProjectileWeapon"; }
+
+// @ 0x01052a90
+const char* __stdcall FUN_01052a90(int) { return "cTurretDefenseMissileWeapon"; }
+
+// @ 0x01052ac0
+const char* __stdcall FUN_01052ac0(int) { return "cTurretFlakWeapon"; }
+
+// @ 0x01052af0
+const char* __stdcall FUN_01052af0(int) { return "cDragInputProjectileToolStrategy"; }
+
+// @ 0x01052b20
+const char* __stdcall FUN_01052b20(int) { return "cDeepSpaceProjectileToolStrategy"; }
+
+// @ 0x01052b50
+const char* __stdcall FUN_01052b50(int) { return "cDefaultBeamTool"; }
+
+// @ 0x01052b80
+const char* __stdcall FUN_01052b80(int) { return "cDefaultAoETool"; }
+
+// @ 0x01052bb0
+const char* __stdcall FUN_01052bb0(int) { return "cRepairAOEToolStrategy"; }
+
+// @ 0x01052be0
+const char* __stdcall FUN_01052be0(int) { return "cArtilleryWeaponStrategy"; }
+
+// @ 0x01052c10
+const char* __stdcall FUN_01052c10(int) { return "cPlaceObjectToolStrategy"; }
+
+// @ 0x01052c40
+const char* __stdcall FUN_01052c40(int) { return "cMindEraseToolStrategy"; }
+
+// @ 0x01052c70
+const char* __stdcall FUN_01052c70(int) { return "cGlobalMindEraseToolStrategy"; }
+
+// @ 0x01052ca0
+const char* __stdcall FUN_01052ca0(int) { return "cCropCirclesToolStrategy"; }
+
+// @ 0x01052cd0
+const char* __stdcall FUN_01052cd0(int) { return "cGenesisDeviceToolStrategy"; }
+
+// @ 0x01052d40
+const char* __stdcall FUN_01052d40(int) { return "cSpaceInventoryItem"; }
+
+// @ 0x01052db0
+const char* __stdcall FUN_01052db0(int) { return "cAnimalCargoInfo"; }
+
+// @ 0x01052e20
+const char* __stdcall FUN_01052e20(int) { return "cPlantCargoInfo"; }
+
+// @ 0x01052e90
+const char* __stdcall FUN_01052e90(int) { return "cSpaceToolData"; }
+
+// @ 0x01052ec0
+const char* __stdcall FUN_01052ec0(int) { return "cRallyCallToolStrategy"; }
+
+// @ 0x01052ef0
+const char* __stdcall FUN_01052ef0(int) { return "cToggleToolStrategy"; }
+
+// ---- lifted byte-exact source from match/slices/s01052f00/s01052f00.cpp ----
+struct il2c_vc0_s01052f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual int s16(int, int, int);
+};
+struct C_00a1ad60_s01052f00 { int FUN_00a1ad60(); };
+extern "C" int __cdecl FUN_00b3d240(...);
+extern "C" int __cdecl FUN_00ffbe50(...);
+
+// @ 0x01052f00
+extern "C" int __stdcall FUN_01052f00(int a4)
+{
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1015;
+    int v_l12[3];
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    t1004 = (int)FUN_00ffbe50();
+    t1005 = (int)(t1004);
+    t1008 = (int)((C_00a1ad60_s01052f00*)(t1005))->FUN_00a1ad60();
+    if (t1008 != (int)0) {
+        t1009 = (int)(t1008 + (int)1288);
+    } else {
+        t1009 = (int)((int)0);
+    }
+    t1012 = (int)FUN_00b3d240();
+    t1015 = (int)((int)&v_l12);
+    t1016 = (int)(t1012);
+    t1019 = (int)((il2c_vc0_s01052f00*)(t1016))->s16((int)(t1015), (int)((int)0), (int)(t1009));
+    t1020 = (int)(*(int*)((char*)(t1019)));
+    t1021 = (int)((int)(a4));
+    *(int*)((char*)(t1021)) = (int)(t1020);
+    t1022 = (int)(*(int*)((char*)(t1019) + 4));
+    *(int*)((char*)(t1021) + 4) = (int)(t1022);
+    t1023 = (int)(*(int*)((char*)(t1019) + 8));
+    *(int*)((char*)(t1021) + 8) = (int)(t1023);
+    return (int)(t1023);
+}
+
 // 0x01052f00: not byte-exact; the byte-exact version is the lifted one in match/slices/s01052f00/s01052f00.cpp
 Vec3* cSPToolStrategy::GetMouseWorldPosition(Vec3* pOut)
 {
@@ -3118,6 +3254,34 @@ void cSPToolStrategy::UpdatePassive()
 {
     if (mpActiveObject != nullptr && !mpActiveObject->IsAlive())
         ((TextView*)NounManager())->GetLineCount(this, mpActiveObject);
+}
+
+// ---- lifted byte-exact source from match/slices/s01053bb0/s01053bb0.cpp ----
+struct il2c_vc0_s01053bb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct C_0104fa90_s01053bb0 { int FUN_0104fa90(); };
+
+// @ 0x01053bb0
+extern "C" void __stdcall FUN_01053bb0(int a4, int a8)
+{
+    int t1001;
+    int t1002;
+    int t1007;
+    int t1010;
+    int t1011;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 320));
+    if (t1002 != (int)0) {
+        t1007 = (int)((il2c_vc0_s01053bb0*)(t1002))->s4();
+        if ((unsigned char)(t1007) == (unsigned char)0) {
+            t1010 = (int)FUN_00b3d390((unsigned int)(t1001));
+            t1011 = (int)(t1010);
+            t1007 = (int)((C_0104fa90_s01053bb0*)(t1011))->FUN_0104fa90();
+        }
+    }
+    return;
 }
 
 // @ 0x01053be0

@@ -165,6 +165,86 @@ extern ff_free_t    g_ff_free;
 extern ff_realloc_t g_ff_realloc;
 // ---- items of slice s008a7400 end
 
+// ---- items of slice s008a3ab0 begin
+struct C_008a38d0 { int FUN_008a38d0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_008a39c0 { int FUN_008a39c0(unsigned int, unsigned int, unsigned int, unsigned int); };
+// ---- items of slice s008a3ab0 end
+
+// @ 0x008a3ab0
+extern "C" void __fastcall FUN_008a3ab0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int v_l64[16];
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    t1002 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    t1006 = (int)((int)(self));
+    if ((unsigned int)(t1004) < (unsigned int)(t1002)) {
+        do {
+            t1008 = (int)((int)&a4);
+            t1009 = (int)((int)&v_l64);
+            t1010 = (int)(t1006);
+            t1013 = (int)((C_008a39c0*)(t1010))->FUN_008a39c0((unsigned int)(t1004), (unsigned int)(t1002), (unsigned int)(t1009), (unsigned int)(t1008));
+            t1014 = (int)((int)(a4));
+            t1015 = (int)(t1013);
+            t1016 = (int)((int)&v_l64);
+            t1017 = (int)(t1006);
+            ((C_008a38d0*)(t1017))->FUN_008a38d0((unsigned int)(t1004), (unsigned int)(t1015), (unsigned int)(t1016), (unsigned int)(t1014));
+            t1004 = (int)(t1004 + t1015);
+        } while ((unsigned int)(t1004) < (unsigned int)(t1002));
+    }
+    return;
+}
+
+// ---- items of slice s008a48b0 begin
+struct C_008a4710 { int FUN_008a4710(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_008a47f0 { int FUN_008a47f0(unsigned int, unsigned int, unsigned int, unsigned int); };
+// ---- items of slice s008a48b0 end
+
+// @ 0x008a48b0
+extern "C" void __fastcall FUN_008a48b0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int v_l64[16];
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    t1002 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    t1006 = (int)((int)(self));
+    if ((unsigned int)(t1004) < (unsigned int)(t1002)) {
+        do {
+            t1008 = (int)((int)&a4);
+            t1009 = (int)((int)&v_l64);
+            t1010 = (int)(t1006);
+            t1013 = (int)((C_008a47f0*)(t1010))->FUN_008a47f0((unsigned int)(t1004), (unsigned int)(t1002), (unsigned int)(t1009), (unsigned int)(t1008));
+            t1014 = (int)((int)(a4));
+            t1015 = (int)(t1013);
+            t1016 = (int)((int)&v_l64);
+            t1017 = (int)(t1006);
+            ((C_008a4710*)(t1017))->FUN_008a4710((unsigned int)(t1004), (unsigned int)(t1015), (unsigned int)(t1016), (unsigned int)(t1014));
+            t1004 = (int)(t1004 + t1015);
+        } while ((unsigned int)(t1004) < (unsigned int)(t1002));
+    }
+    return;
+}
+
 // @ 0x008a4900
 unsigned __fastcall FUN_008a4900(const float* rgb)
 {
@@ -240,6 +320,33 @@ void AxisFit::Select(int count, ColorRows const* rows)
             m_error = error;
         }
     }
+}
+
+// @ 0x008a5840
+extern "C" int __fastcall FUN_008a5840(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    unsigned char t1008;
+    t1001 = (int)((int)(a8));
+    t1003 = (int)((int)(a4));
+    t1004 = (int)((int)0);
+    t1006 = (int)((int)(self) + (int)260);
+    do {
+        t1007 = (int)(*(int*)((char*)(t1006)));
+        if (t1007 == (int)(-1)) {
+            *(unsigned char*)((char*)(t1004) + t1001) = (unsigned char)((int)3);
+        } else {
+            t1008 = (unsigned char)(*(unsigned char*)((char*)(t1007) + t1003));
+            *(unsigned char*)((char*)(t1004) + t1001) = (unsigned char)(t1008);
+        }
+        t1004 = (int)(t1004 + (int)1);
+        t1006 = (int)(t1006 + (int)4);
+    } while (t1004 < (int)16);
+    return (int)(t1004);
 }
 
 // @ 0x008a5880
@@ -345,6 +452,102 @@ float ColorFit::Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end)
     *start = a;
     *end = b;
     return error;
+}
+
+// ---- items of slice s008a7400 (stand-ins) begin
+struct colorFitGlyph_t {
+    int  numPix;        // +0x000 pixel count
+    char pad004[0x100];
+    int  pixClass[16];  // +0x104 per-output-pixel entry into the class table, -1 = none
+};
+struct ColorFit_s008a7400 {          // size 0x2b4 used
+    char pad000[4];
+    colorFitGlyph_t* glyph;          // +0x004
+    char pad008[0x190];
+    float fitWidth[16];              // +0x198 reference width of every search class
+    char pad1d8[0xc];
+    float weightA[16];               // +0x1e4 first  colour weight of the class
+    float weightB[16];               // +0x224 second colour weight of the class
+    char pad264[0xc];
+    float bestWidth;                 // +0x270 smallest distance found so far
+    int   order[16];                 // +0x274 class-table scratch (sorted order)
+    float Fit(float* a, float* b);   // 0x008a6430
+    void  FitGlyph(void* target);
+};
+// ---- items of slice s008a7400 (stand-ins) end
+
+// @ 0x008a7400
+void ColorFit_s008a7400::FitGlyph(void* target)
+{
+    int n = glyph->numPix;
+    float bestA[3] = { 0.0f, 0.0f, 0.0f };
+    float bestB[3] = { 0.0f, 0.0f, 0.0f };
+    float curA[3];
+    float curB[3];
+    unsigned char bestClass[16];
+    unsigned char classBuf[16];
+    float best = bestWidth;
+
+    if (n > 0) {
+        memset(classBuf, 0, n);
+        for (int k = 0; k < n; k++) {
+            weightA[k] = fitWidth[k];
+            weightB[k] = 0.0f;
+        }
+    }
+    if (n < 0)
+        return;
+    for (int i = n; i >= 0; i--) {
+        if (i < n) {
+            memset(&classBuf[i], 2, n - i);
+            for (int k = i; k < n; k++) {
+                weightA[k] = fitWidth[k] * 0.6666667f;
+                weightB[k] = fitWidth[k] * 0.33333334f;
+            }
+        }
+        for (int j = n; j >= i; j--) {
+            if (j < n) {
+                memset(&classBuf[j], 3, n - j);
+                for (int k = j; k < n; k++) {
+                    weightA[k] = fitWidth[k] * 0.33333334f;
+                    weightB[k] = fitWidth[k] * 0.6666667f;
+                }
+            }
+            for (int k = n; k >= j; k--) {
+                if (k < n) {
+                    weightB[k] = fitWidth[k];
+                    classBuf[k] = 1;
+                    weightA[k] = 0.0f;
+                }
+                float dist = Fit(curA, curB);
+                if (dist < best) {
+                    bestA[0] = curA[0];
+                    bestA[1] = curA[1];
+                    bestA[2] = curA[2];
+                    bestB[0] = curB[0];
+                    bestB[1] = curB[1];
+                    bestB[2] = curB[2];
+                    for (int t = 0; t < 16; t++)
+                        bestClass[t] = classBuf[t];
+                    best = dist;
+                }
+            }
+        }
+    }
+    if (best < bestWidth) {
+        for (int i = 0; i < n; i++)
+            classBuf[order[i]] = bestClass[i];
+        for (int i = 0; i < 16; i++) {
+            int idx = glyph->pixClass[i];
+            if (idx == -1)
+                bestClass[i] = 3;
+            else
+                bestClass[i] = classBuf[idx];
+        }
+        FUN_008a5880(reinterpret_cast<Vec3_s008a_5700 const*>(bestA),
+                     reinterpret_cast<Vec3_s008a_5700 const*>(bestB), bestClass, target);
+        bestWidth = best;
+    }
 }
 
 // @ 0x008a76e0

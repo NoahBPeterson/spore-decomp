@@ -175,6 +175,69 @@ struct Obj84D0 {
 };
 // ---- items of slice s00d084d0 end
 
+// ---- items of slice s00cffd50 begin (0x00d00460, 0x00d004c0)
+extern char g_vtbl_01478c10[];                      // 0x01478c10
+extern char g_vtbl_01478c08[];                      // 0x01478c08
+extern char g_vtbl_01478cc4[];                      // 0x01478cc4
+extern char g_vtbl_01478ca0[];                      // 0x01478ca0
+extern char g_vtbl_01478c90[];                      // 0x01478c90
+extern void* g_169d3cc;                             // 0x0169d3cc
+void __cdecl op_delete(void* p);
+void __fastcall base_ctor_00b70820(void* p);        // 0x00b70820
+void __fastcall gonzago_dtor(void* p);
+class cStarRecordVector {
+public:
+    void* mpBegin;                    // +0x00
+    void* mpEnd;                      // +0x04
+    void* mpCap;                      // +0x08
+    ~cStarRecordVector();
+    void* erase(void* first, void* last);
+};
+class cGonzagoMissionSubsystem {
+public:
+    void* mVtbl0;                     // +0x00
+    void* mVtbl1;                     // +0x04
+    unsigned char mPad0[0x14];        // +0x08
+    cStarRecordVector mVec;           // +0x1c
+    cGonzagoMissionSubsystem* Destroy(unsigned char flags);
+};
+class cMissionManagerFactory {
+public:
+    void* mVtbl0;                     // +0x00
+    void* mVtbl1;                     // +0x04
+    void* mVtbl2;                     // +0x08
+    void* mVtbl3;                     // +0x0c
+    void* mVtbl4;                     // +0x10
+    cMissionManagerFactory* Construct();
+    cMissionManagerFactory* Destroy(unsigned char flags);
+};
+// ---- items of slice s00cffd50 end
+
+// @ 0x00d00460
+cGonzagoMissionSubsystem* cGonzagoMissionSubsystem::Destroy(unsigned char flags)
+{
+    cStarRecordVector* v = &mVec;
+    mVtbl0 = g_vtbl_01478c10;
+    mVtbl1 = g_vtbl_01478c08;
+    v->erase(v->mpBegin, v->mpEnd);
+    v->~cStarRecordVector();
+    gonzago_dtor(this);
+    if (flags & 1)
+        op_delete(this);
+    return this;
+}
+
+// @ 0x00d004c0
+cMissionManagerFactory* cMissionManagerFactory::Construct()
+{
+    base_ctor_00b70820(this);
+    mVtbl0 = g_vtbl_01478cc4;
+    mVtbl2 = g_vtbl_01478ca0;
+    mVtbl4 = g_vtbl_01478c90;
+    g_169d3cc = this;
+    return this;
+}
+
 // @ 0x00d06d80
 namespace SP {
 struct Fn692f90 { void* __thiscall call(void* a, void* b, void* c); };  // 0x00692f90
@@ -230,13 +293,213 @@ cCountedSlot* __thiscall cCountedSlot::FUN_00d06eb0(cRefCounted* p)
 }
 }  // namespace SP
 
-// 0x00d06f00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d06f00/s00d06f00.cpp
-namespace SP {
-void __fastcall FUN_00d06f00(void* this_, int unused)
+// ---- items of slice s00d06f00 begin (0x00d06f00, lifted byte-exact)
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc1 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc2 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc3 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc4 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc5 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual int  s32(int);
+};
+
+extern "C" unsigned char g_013f01bc[];    // 0x013f01bc
+struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_009399c0(...);
+struct C_00bd9bf0 { int FUN_00bd9bf0(); };
+struct C_00bf01f0 { int FUN_00bf01f0(unsigned int, unsigned int); };
+
+// @ 0x00d06f00
+extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
 {
-    (void)this_;
+    int t1004;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1025;
+    int v_l68;
+    int t1026;
+    int t1029;
+    int t1030;
+    int v_l64[16];
+    int t1036;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1045;
+    int t1046;
+    int t1052;
+    int t1053;
+    int t1057;
+    int t1058;
+    int t1061;
+    int t1062;
+    int t1068;
+    int t1069;
+    int t1073;
+    int t1074;
+    int t1077;
+    int t1078;
+    int t1084;
+    int t1085;
+    int t1089;
+    int t1090;
+    int t1093;
+    int t1094;
+    int t1095;
+    int t1101;
+    int t1102;
+    int t1106;
+    int t1107;
+    int t1110;
+    int t1111;
+    int t1112;
+    int t1118;
+    int t1119;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 8));
+    t1007 = (int)((C_00bd9bf0*)(t1005))->FUN_00bd9bf0();
+    t1010 = (int)(t1007);
+    t1011 = (int)(t1010);
+    t1012 = (int)((C_00bf01f0*)(t1011))->FUN_00bf01f0((unsigned int)((int)0), (unsigned int)((int)0));
+    t1015 = (int)(t1010);
+    t1016 = (int)(t1012);
+    t1017 = (int)((C_00bf01f0*)(t1015))->FUN_00bf01f0((unsigned int)((int)1), (unsigned int)((int)0));
+    t1020 = (int)(t1010);
+    t1021 = (int)(t1017);
+    t1022 = (int)((C_00bf01f0*)(t1020))->FUN_00bf01f0((unsigned int)((int)2), (unsigned int)((int)0));
+    t1025 = (int)(*(int*)((char*)(t1004) + 4));
+    v_l68 = (int)(t1022);
+    t1026 = (int)((C_008105b0*)(t1025))->FUN_008105b0((unsigned int)((int)103114497), (unsigned int)((int)1));
+    t1029 = (int)(t1026);
+    if (t1029 != (int)0) {
+        t1030 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1030), (unsigned int)((int)g_013f01bc), (unsigned int)(t1016));
+        t1036 = (int)((int)&v_l64);
+        t1037 = (int)(t1029);
+        ((il2c_vc0*)(t1037))->s32((int)(t1036));
+    }
+    t1041 = (int)(*(int*)((char*)(t1004) + 4));
+    t1042 = (int)((C_008105b0*)(t1041))->FUN_008105b0((unsigned int)((int)103114498), (unsigned int)((int)1));
+    t1045 = (int)(t1042);
+    if (t1045 != (int)0) {
+        t1046 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1046), (unsigned int)((int)g_013f01bc), (unsigned int)(t1016));
+        t1052 = (int)((int)&v_l64);
+        t1053 = (int)(t1045);
+        ((il2c_vc1*)(t1053))->s32((int)(t1052));
+    }
+    t1057 = (int)(*(int*)((char*)(t1004) + 4));
+    t1058 = (int)((C_008105b0*)(t1057))->FUN_008105b0((unsigned int)((int)103114501), (unsigned int)((int)1));
+    t1061 = (int)(t1058);
+    if (t1061 != (int)0) {
+        t1062 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1062), (unsigned int)((int)g_013f01bc), (unsigned int)(t1021));
+        t1068 = (int)((int)&v_l64);
+        t1069 = (int)(t1061);
+        ((il2c_vc2*)(t1069))->s32((int)(t1068));
+    }
+    t1073 = (int)(*(int*)((char*)(t1004) + 4));
+    t1074 = (int)((C_008105b0*)(t1073))->FUN_008105b0((unsigned int)((int)103114502), (unsigned int)((int)1));
+    t1077 = (int)(t1074);
+    if (t1077 != (int)0) {
+        t1078 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1078), (unsigned int)((int)g_013f01bc), (unsigned int)(t1021));
+        t1084 = (int)((int)&v_l64);
+        t1085 = (int)(t1077);
+        ((il2c_vc3*)(t1085))->s32((int)(t1084));
+    }
+    t1089 = (int)(*(int*)((char*)(t1004) + 4));
+    t1090 = (int)((C_008105b0*)(t1089))->FUN_008105b0((unsigned int)((int)103114499), (unsigned int)((int)1));
+    t1093 = (int)(t1090);
+    if (t1093 != (int)0) {
+        t1094 = (int)(v_l68);
+        t1095 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1095), (unsigned int)((int)g_013f01bc), (unsigned int)(t1094));
+        t1101 = (int)((int)&v_l64);
+        t1102 = (int)(t1093);
+        ((il2c_vc4*)(t1102))->s32((int)(t1101));
+    }
+    t1106 = (int)(*(int*)((char*)(t1004) + 4));
+    t1107 = (int)((C_008105b0*)(t1106))->FUN_008105b0((unsigned int)((int)103114500), (unsigned int)((int)1));
+    t1110 = (int)(t1107);
+    if (t1110 != (int)0) {
+        t1111 = (int)(v_l68);
+        t1112 = (int)((int)&v_l64);
+        FUN_009399c0((unsigned int)(t1112), (unsigned int)((int)g_013f01bc), (unsigned int)(t1111));
+        t1118 = (int)((int)&v_l64);
+        t1119 = (int)(t1110);
+        t1107 = (int)((il2c_vc5*)(t1119))->s32((int)(t1118));
+    }
+    return;
 }
-}  // namespace SP
+// ---- items of slice s00d06f00 end
 
 // @ 0x00d070b0
 namespace SP {

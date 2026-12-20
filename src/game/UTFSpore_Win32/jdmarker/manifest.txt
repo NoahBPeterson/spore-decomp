@@ -1,2 +1,11 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_00854ed0@@YAPAXPAUCommonInfo@@@Z  00854ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?get_dac@@YAHPAUjpeg_decompress_struct@@@Z  0085bb90  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?get_dht@@YAHPAUjpeg_decompress_struct@@@Z  0085bd10  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?get_dqt@@YAHPAUjpeg_decompress_struct@@@Z  0085bff0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?get_dri@@YAHPAUjpeg_decompress_struct@@@Z  0085c230  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?skip_variable@@YAHPAUjpeg_decompress_struct@@@Z  0085c330  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?next_marker@@YAHPAUjpeg_decompress_struct@@@Z  0085c3e0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?first_marker@@YAHPAUjpeg_decompress_struct@@@Z  0085c500  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?read_markers@@YAHPAUjpeg_decompress_struct@@@Z  0085c5b0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_resync_to_restart@@YAHPAUjpeg_decompress_struct@@H@Z  0085c9f0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include

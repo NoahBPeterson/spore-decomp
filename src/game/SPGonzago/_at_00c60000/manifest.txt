@@ -66,11 +66,13 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cNanoDrone@@QAE@XZ  00c69150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?F1e0@COrn@@QAEHH@Z  00c691e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??1cNanoDrone@@QAE@XZ  00c69290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  @FUN_00c69420@12  00c69420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ResetTree@cSimObject_s00c69420@@QAEXXZ  00c69540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RefreshTree@cSimObject_s00c69420@@QAEXXZ  00c69600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  @FUN_00c69760@16  00c69760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Teardown@Owner_s00c6_97a0@@QAEXXZ  00c697a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Activate@cGameData_s00c6_9300@@QAEDH@Z  00c697e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Create@cDroneFactory_s00c69880@@QAEPAUcDroneView_s00c69880@@PAX@Z  00c69880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f3d0@@YIPAXPAX0@Z  00c6f3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f470@@YIEPAX0PAVcIObjectDatabaseOStream@SP@@@Z  00c6f470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f500@@YIEPAX0PAVcIObjectDatabaseIStream@SP@@@Z  00c6f500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

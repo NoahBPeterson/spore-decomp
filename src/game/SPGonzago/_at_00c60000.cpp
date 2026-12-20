@@ -3029,6 +3029,38 @@ void cArrowMorphHandle::UpdateOrientation()
     SUB()->SetOrientation(&q);
 }
 
+// @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z
+void cArrowMorphHandle::Refresh(cTargetObject* target)
+{
+    cFlagsBlock* fb = MF(cFlagsBlock*, 0xd0);
+    if (fb) {
+        if (!target) {
+            fb->mFlags &= ~1u;
+            return;
+        }
+        fb->mFlags |= 1;
+    }
+    if (!target)
+        return;
+    Vec3_ pos = *target->GetPosition();
+    bool moved = !(MF(float, 0x11c) == pos.x && MF(float, 0x120) == pos.y && MF(float, 0x124) == pos.z);
+    MF(unsigned short, 0x118) |= 4;
+    MF(unsigned short, 0x11a)++;
+    MF(float, 0x11c) = pos.x;
+    MF(float, 0x120) = pos.y;
+    MF(float, 0x124) = pos.z;
+    Mat3_ tmp;
+    Mat3_ m = QuaternionToMatrix(tmp, *target->GetOrientation());
+    bool rotated = NotEqual((char*)this + 0x12c, &m) != 0;
+    *(Mat3_*)((char*)this + 0x12c) = m;
+    MF(unsigned short, 0x118) |= 2;
+    MF(unsigned short, 0x11a)++;
+    if (moved || rotated)
+        UpdatePosition();
+    if (rotated)
+        UpdateOrientation();
+}
+
 // ---- items of slice s00c650d0 (quaternion-rotated plane test) begin
 struct Plane_s00c650d0 { float nx, ny, nz, d; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
@@ -4527,6 +4559,190 @@ cNanoDrone::~cNanoDrone()
     }
 }
 
+// ---- items of slice s00c69420 (behaviour-tree Read/Write) begin
+#define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
+extern "C" char g_1577820[];    // 0x01577820 serializer table
+extern "C" char g_146a6f4[];    // 0x0146a6f4 "Simulator/cBehaviorTreeData"
+bool __cdecl EA_IO_WriteUint32(void* io, const void* p, u32 count, int flags);   // 0x0093aa70
+bool __cdecl StreamWrite(void* io, const void* p, int n);                        // 0x0093a9a0
+extern "C" void __cdecl FUN_0093a780(...);                                       // 0x0093a780
+extern "C" void __cdecl FUN_0093ac80(...);                                       // 0x0093ac80
+extern "C" void __cdecl FUN_00f47380(...);                                       // 0x00f47380
+extern "C" int  __cdecl FUN_00f473a0(...);                                       // 0x00f473a0
+struct cGameData_s00c69300 {
+    char __thiscall Write(void* s);                                              // 0x00b18590
+};
+struct cSpatialObject_s00c69300 {
+    char __thiscall Write(void* s);                                              // 0x00c88a90
+};
+struct cCombatantW_s00c69300 {
+    char __thiscall Write(void* s);                                              // 0x00bfc4a0
+};
+struct cVarListSerializer_s00c69300 {
+    u32 mData[0xa14 / 4];
+    void __thiscall Construct(void* obj, void* data, int id);                    // 0x00692f90
+    char __thiscall Serialize(void* s);                                          // 0x00692900
+    char __thiscall Deserialize(void* s);                                        // 0x00693e10
+};
+struct cVarListEditorW_s00c69300 {
+    void __thiscall Write(void* s);                                              // 0x00bc9a80
+};
+struct cSimObject2_s00c69300 {
+    char pad0[0x1d0];
+    cVarListEditorW_s00c69300* mpTree;                                           // +0x1d0
+    char WriteWithTree(void* s);                                                 // 0x00c69300
+};
+// Lifted shape of the ReadWithTree body; the vtable-query helpers carry no addresses.
+struct il2c_vc0_s00c69420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c69420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct il2c_vc2_s00c69420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c69420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct C_00692f90_s00c69420 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+struct C_00693e10_s00c69420 { void FUN_00693e10(unsigned int); };
+struct C_00b18600_s00c69420 { int FUN_00b18600(unsigned int); };
+struct C_00bc9ac0_s00c69420 { void FUN_00bc9ac0(unsigned int); };
+struct C_00bcae90_s00c69420 { void FUN_00bcae90(); };
+struct C_00bcb2a0_s00c69420 { int FUN_00bcb2a0(); };
+struct C_00bfc540_s00c69420 { int FUN_00bfc540(unsigned int); };
+struct C_00c88b00_s00c69420 { int FUN_00c88b00(unsigned int); };
+
+// @ 0x00c69300
+char cSimObject2_s00c69300::WriteWithTree(void* s)
+{
+    void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
+    u32 ver;
+    void* (__thiscall* f6)(void*) = (void*(__thiscall*)(void*))VF(x, 6);
+    ver = 0x6ef0ec9;
+    void* w = f6(x);
+    EA_IO_WriteUint32(w, &ver, 1, 0);
+    bool ok = ((cGameData_s00c69300*)this)->Write(s) != 0 &&
+              ((cSpatialObject_s00c69300*)((char*)this + 0x34))->Write(s) != 0 &&
+              ((cCombatantW_s00c69300*)((char*)this + 0x108))->Write(s) != 0;
+    cVarListSerializer_s00c69300 vl;
+    vl.Construct(this, g_1577820, 0x1a80d26);
+    bool res = ok && vl.Serialize(s) != 0;
+    char flag;
+    void* (__thiscall* f8)(void*) = (void*(__thiscall*)(void*))VF(s, 8);
+    if (mpTree) {
+        void* x2 = f8(s);
+        void* w2 = ((void*(__thiscall*)(void*))VF(x2, 6))(x2);
+        flag = 1;
+        StreamWrite(w2, &flag, 1);
+        mpTree->Write(s);
+    } else {
+        void* x2 = f8(s);
+        void* w2 = ((void*(__thiscall*)(void*))VF(x2, 6))(x2);
+        flag = 0;
+        StreamWrite(w2, &flag, 1);
+    }
+    return res;
+}
+
+// @ 0x00c69420
+extern "C" bool __fastcall FUN_00c69420(char* self, int edx_unused, int a4)
+{
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1015;
+    int t1018;
+    int v_l2584;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1030;
+    int t1031;
+    unsigned char t1034;
+    int t1035;
+    int v_l2580[645];
+    int t1039;
+    int t1045;
+    unsigned char v_l2585;
+    int t1046;
+    int t1050;
+    int t1051;
+    int t1059;
+    int t1060;
+    int t1067;
+    int t1070;
+    int t1071;
+    int t1074;
+    bool t1080;
+    t1007 = (int)((int)(self));
+    t1008 = (int)((int)(a4));
+    t1009 = (int)((il2c_vc0_s00c69420*)(t1008))->s8();
+    t1013 = (int)(t1009);
+    t1015 = (int)((il2c_vc1_s00c69420*)(t1013))->s6();
+    t1018 = (int)((int)&v_l2584);
+    FUN_0093a780((unsigned int)(t1015), (unsigned int)(t1018), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1022 = (int)(t1007);
+    t1023 = (int)((C_00b18600_s00c69420*)(t1022))->FUN_00b18600((unsigned int)((int)(a4)));
+    do {
+        if ((unsigned char)(t1023) != (unsigned char)0) {
+            t1026 = (int)(t1007 + (int)52);
+            t1027 = (int)((C_00c88b00_s00c69420*)(t1026))->FUN_00c88b00((unsigned int)((int)(a4)));
+            if ((unsigned char)(t1027) != (unsigned char)0) {
+                t1030 = (int)(t1007 + (int)264);
+                t1031 = (int)((C_00bfc540_s00c69420*)(t1030))->FUN_00bfc540((unsigned int)((int)(a4)));
+                if ((unsigned char)(t1031) != (unsigned char)0) {
+                    t1034 = (unsigned char)((int)1);
+                    break;
+                }
+            }
+        }
+        t1034 = (unsigned char)((int)0);
+    } while (0);
+    t1035 = (int)((int)&v_l2580);
+    ((C_00692f90_s00c69420*)(t1035))->FUN_00692f90((unsigned int)(t1007), (unsigned int)((int)g_1577820), (unsigned int)((int)27790630));
+    if (t1034 != (unsigned char)0) {
+        t1039 = (int)((int)&v_l2580);
+        ((C_00693e10_s00c69420*)(t1039))->FUN_00693e10((unsigned int)((int)(a4)));
+    }
+    t1045 = (int)((int)(a4));
+    v_l2585 = (unsigned char)((int)0);
+    t1046 = (int)((il2c_vc2_s00c69420*)(t1045))->s8();
+    t1050 = (int)((int)&v_l2585);
+    t1051 = (int)(t1046);
+    FUN_0093ac80((unsigned int)((int)((il2c_vc3_s00c69420*)(t1051))->s6()), (unsigned int)(t1050));
+    if (v_l2585 != (unsigned char)0) {
+        t1059 = (int)(*(int*)((char*)(t1007) + 464));
+        if (t1059 != (int)0) {
+            t1060 = (int)(t1059);
+            ((C_00bcae90_s00c69420*)(t1060))->FUN_00bcae90();
+            FUN_00f47380((unsigned int)(t1059));
+        }
+        t1067 = (int)FUN_00f473a0((unsigned int)((int)1648), (unsigned int)((int)g_146a6f4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1067 != (int)0) {
+            t1070 = (int)(t1067);
+            t1071 = (int)((C_00bcb2a0_s00c69420*)(t1070))->FUN_00bcb2a0();
+        } else {
+            t1071 = (int)((int)0);
+        }
+        t1074 = (int)(t1071);
+        *(int*)((char*)(t1007) + 464) = (int)(t1071);
+        ((C_00bc9ac0_s00c69420*)(t1074))->FUN_00bc9ac0((unsigned int)((int)(a4)));
+    }
+    t1080 = true;
+    return (bool)(t1080);
+}
+// ---- items of slice s00c69420 (behaviour-tree Read/Write) end
+
 // ---- items of slice s00c69420 (behaviour-tree refresh/reset) begin
 typedef unsigned int u32_s00c69420;
 extern "C" char g_1693e34[];    // 0x01693e34 one-time init flag
@@ -4655,6 +4871,68 @@ char cGameData_s00c6_9300::Activate(int param)
         Refresh();
     return ok;
 }
+
+// ---- items of slice s00c69420 (nano drone view factory) begin
+extern "C" char g_147189c[];     // 0x0147189c "Simulator/cNanoDroneView"
+extern "C" char g_1471868[];     // 0x01471868 vtbl_Simulator::cNanoDrone
+struct cSpatialObjectView_s00c69880 { void __thiscall Construct(); };  // 0x00e92af0
+void* __cdecl SP_GonzagoModelWorld();                                  // 0x00b3d520
+struct cDroneModel_s00c69880 {
+    char pad[0x40];
+    int  mRefs;                                                        // +0x40
+    char pad44[0x90 - 0x44];
+    char* mpData;                                                      // +0x90
+};
+struct cDroneView_s00c69880 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08();
+    virtual void SetOwner(void* owner);                                // +0x24
+    virtual void Init(void* owner, void* world, void* data, void* extra); // +0x28
+};
+struct cDroneFactory_s00c69880 {
+    char pad[0x18];
+    char mExtra[4];                                                    // +0x18
+    cDroneView_s00c69880* Create(void* owner);                         // 0x00c69880
+};
+
+// @ 0x00c69880
+cDroneView_s00c69880* cDroneFactory_s00c69880::Create(void* owner)
+{
+    void* mem = EAAllocate(0x34, g_147189c, 0, 0, 0, 0);
+    cDroneView_s00c69880* v;
+    if (mem) {
+        ((cSpatialObjectView_s00c69880*)mem)->Construct();
+        *(void**)mem = g_1471868;
+        v = (cDroneView_s00c69880*)mem;
+    } else {
+        v = 0;
+    }
+    v->SetOwner(owner);
+    if (owner) {
+        void* o = ((void*(__thiscall*)(void*, int))VF(owner, 3))(owner, 0x6ef0ec9);
+        if (o) {
+            char* sub = (char*)o + 0x34;
+            if (!((int(__thiscall*)(void*))VF(sub, 0xac / 4))(sub)) {
+                void* world = SP_GonzagoModelWorld();
+                cDroneModel_s00c69880* r = (cDroneModel_s00c69880*)((void*(__thiscall*)(void*, int, int, int))VF(world, 3))(world, (int)0x83a34042, 0, 0);
+                if (r)
+                    r->mRefs++;
+                ((void(__thiscall*)(void*, void*, void*))VF(sub, 0xa8 / 4))(sub, r, world);
+                v->Init(owner, world, r->mpData + 8, mExtra);
+                if (r->mRefs > 1) {
+                    r->mRefs--;
+                } else {
+                    void* ro = *(void**)r;
+                    ((void(__thiscall*)(void*, void*, unsigned char))VF(ro, 0x170 / 4))(ro, r, (unsigned char)((*(u32*)((char*)r + 4) >> 31) & 1));
+                }
+            } else {
+                v->SetOwner(owner);
+            }
+        }
+    }
+    return v;
+}
+// ---- items of slice s00c69420 (nano drone view factory) end
 
 // @ 0x00c6ee40
 void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)

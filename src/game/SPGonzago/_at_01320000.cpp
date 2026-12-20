@@ -42,6 +42,15 @@ struct cRbtree_0132ff90 {
 extern cRbtree_0132ff90 g_0168caf0[3];
 extern void __cdecl FUN_013c33a0();
 
+unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);
+extern u32 g_0168cac4;
+extern u32 g_0168cac8;
+
+// @ 0x0132ff40
+void FUN_0132ff40() { g_0168cac4 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0132ff60
+void FUN_0132ff60() { g_0168cac8 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+
 // @ 0x0132ff90
 void __cdecl InitRbtreeSentinels()
 {

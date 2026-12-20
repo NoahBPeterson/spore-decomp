@@ -22,6 +22,8 @@
 #include "SP/cMWModel.h"
 #include <stddef.h>
 #include <string.h>
+#include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -373,6 +375,7 @@ extern "C" void*        __cdecl FUN_0059aed0(void* pOut, const void* pV, const v
 extern "C" void*        __cdecl QuaternionFromFacingAndUp_0069b600(void* pOut, const void* pFacing, const void* pUp) throw(...); // 0x0069b600
 extern const float kRealOne;         // 0x01485720 1.0f
 extern const float kRealZero;        // 0x01485378 0.0f
+extern const float kFallbackDist;    // 0x01488874 0.1f
 extern const float kDirEps;          // 0x014950e4
 extern const float kNormEps;         // 0x013ec4b8
 extern const float kFive;            // 0x01486110
@@ -495,7 +498,7 @@ public:
     void*   mpD8;             // +0xd8
     void*   mpDc;             // +0xdc
 
-    float __thiscall FUN_00ffd220(int nId);
+    float __thiscall FUN_00ffd220(int nId);  // 0x00ffd220
     void  __thiscall FUN_00ffd280();  // 0x00ffd280 (cSPSimulatorPlayerUFO::FUN_00ffd280)
     void  __thiscall InitForPlanet();  // 0x00ffd390 (cSPSimulatorPlayerUFO::InitForPlanet)
     void  __thiscall FUN_00ffd710(int nUid, void* pObj);  // 0x00ffd710 (cSPSimulatorPlayerUFO::FUN_00ffd710)
@@ -1440,6 +1443,9 @@ bool cSPSimulatorPlayerUFO::Write(cOutStream* pStream)
     return serializer.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(pStream));
 }
 
+// @ 0x00ffbf50
+const char* __stdcall FUN_00ffbf50(int) { return "P"; }
+
 // @ 0x00ffbf60
 void cSPSimPlanetHighLOD::Init()
 {
@@ -1913,6 +1919,27 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
             sr->f18 = val;
         } while (off < 4000);
     }
+}
+
+// @ 0x00ffd220
+float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd220(int nId)
+{
+    void** pIt = (void**)mpHitSphereBegin;
+    while (pIt != (void**)mpHitSphereEnd) {
+        char* pEntry = (char*)*pIt;
+        if (*(void**)(pEntry + 0x64) == 0) { ++pIt; continue; }
+        _ReadWriteBarrier();
+        void* pObj = *(void**)(pEntry + 0x64);
+        if (pObj != 0) {
+            int nFound = ((int(__thiscall*)(void*, uint32_t))VFN(pObj, 0x0c))(pObj, 0x3e4353b);
+            if (nFound != 0) {
+                if (nFound == nId)
+                    return *(float*)(pEntry + 0x18);
+            }
+        }
+        ++pIt;
+    }
+    return kFallbackDist;
 }
 
 // @ 0x00ffd280
@@ -2558,6 +2585,348 @@ void SP::cSPSimulatorPlayerUFO_s00ff_e130::SetPlanetDestinationFromOffset( f32 x
     this->FUN_00ffc030();
 }
 
+// ---- helpers for 0x00ffe860 (SP::cSPSimulatorPlayerUFO::UpdateUfoKeys) ----
+#define PVCAT2_s00ffe860(a, b) a##b
+#define PVCAT_s00ffe860(a, b) PVCAT2_s00ffe860(a, b)
+#define PV_s00ffe860 virtual void PVCAT_s00ffe860(pv_, __COUNTER__)();
+#define PV2_s00ffe860 PV_s00ffe860 PV_s00ffe860
+#define PV4_s00ffe860 PV2_s00ffe860 PV2_s00ffe860
+#define PV8_s00ffe860 PV4_s00ffe860 PV4_s00ffe860
+
+template <typename T> inline const T& Min_s00ffe860(const T& a, const T& b) { return (b < a) ? b : a; }
+inline float Lerp_s00ffe860(float a, float b, float t) { return (b - a) * t + a; }
+
+struct Vector3_s00ffe860 { float x, y, z; };
+
+struct cGameTimeManager_s00ffe860 {
+    uint32_t pad00[0x48 / 4];
+    uint8_t mFlags;                                           // +0x48 (bit 0: paused)
+};
+cGameTimeManager_s00ffe860* GameTimeManager_s00ffe860();      // 0x00b3d380
+bool IsGamePausedOverride_s00ffe860();                        // 0x00805180
+
+struct cMenuState_s00ffe860 { bool IsActive(); };              // 0x00a98020
+cMenuState_s00ffe860* MenuState_s00ffe860();                   // 0x01015df0
+
+struct cCommunityEditor_s00ffe860 { bool IsOpen(); };          // 0x00d09660
+template <typename T> struct AutoRefCount_s00ffe860 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator bool() const { return mpObject != 0; }
+};
+struct cSPSimulatorSpaceGame_s00ffe860 {
+    uint32_t pad00[0x20 / 4];
+    AutoRefCount_s00ffe860<cCommunityEditor_s00ffe860> mpCommunityEditor;  // +0x20
+    void ChangeCameraByOffset(float dx, float dy);            // 0x01003c60
+};
+cSPSimulatorSpaceGame_s00ffe860* SpaceGameGet_s00ffe860();     // 0x01002bd0
+
+struct cTradeScreen_s00ffe860 { bool IsOpen(); };              // 0x00e393b0
+cTradeScreen_s00ffe860* TradeScreen_s00ffe860();               // 0x00b3d410
+
+struct cAssetBrowser_s00ffe860 { uint32_t pad00[0x1c / 4]; bool mbActive; };  // +0x1c
+cAssetBrowser_s00ffe860* AssetBrowser_s00ffe860();             // 0x00401030
+
+struct cCommManager_s00ffe860 { bool IsCommScreenActive(); };  // 0x00ae9390
+cCommManager_s00ffe860* CommManager_s00ffe860();               // 0x00b3d4a0
+
+struct cSpaceUI_s00ffe860 { bool IsModalOpen(int which); };    // 0x00e18c70
+cSpaceUI_s00ffe860* SpaceUI_s00ffe860();                       // 0x00b3d3f0
+
+struct cTutorialManager_s00ffe860 { bool IsBlockingInput(); }; // 0x00ac80f0
+cTutorialManager_s00ffe860* TutorialManager_s00ffe860();       // 0x00b3d4d0
+
+struct cSPLivingUniverse_s00ffe860 { static int GetUniverseContext(); }; // 0x01021080
+
+struct IGameInputManager_s00ffe860 {
+    PV4_s00ffe860 PV2_s00ffe860
+    virtual bool IsTriggered(uint32_t trigger);               // +0x18
+};
+IGameInputManager_s00ffe860* GameInputManager_s00ffe860();     // 0x00b3d250
+
+struct cICameraController_s00ffe860;
+struct ICameraManager_s00ffe860 {
+    PV8_s00ffe860 PV4_s00ffe860 PV2_s00ffe860
+    virtual cICameraController_s00ffe860* GetActiveCameraController(); // +0x38
+};
+struct IApp_s00ffe860 {
+    PV8_s00ffe860 PV8_s00ffe860 PV4_s00ffe860
+    virtual ICameraManager_s00ffe860* GetCameraManager();      // +0x50
+};
+IApp_s00ffe860* App_s00ffe860();                               // 0x0067dd10
+
+struct cSPSpacePlanetCameraController_s00ffe860 {
+    void SetZoomVelocity(float v);                            // 0x010171e0
+    float GetZoom();                                          // 0x01017220
+    bool IsFollowing();                                       // 0x01017260
+    void SetFollowing(bool b);                                // 0x01017270
+    void Rotate(float angle);                                 // 0x010171b0
+};
+struct cSPCameraControllerSolarSystem_s00ffe860;
+struct cDefaultCameraController_s00ffe860 {
+    PV8_s00ffe860 PV4_s00ffe860 PV2_s00ffe860 PV_s00ffe860
+    virtual void Zoom(int dir, float x, float y, int z);      // +0x3c
+    PV8_s00ffe860 PV_s00ffe860
+    virtual void SetZoomedIn(bool b);                         // +0x64
+};
+cSPSpacePlanetCameraController_s00ffe860* interface_cast_PlanetCam_s00ffe860(cICameraController_s00ffe860* p); // 0x00c37590
+cSPCameraControllerSolarSystem_s00ffe860* interface_cast_SolarCam_s00ffe860(cICameraController_s00ffe860* p); // 0x00c375b0
+cDefaultCameraController_s00ffe860* interface_cast_DefaultCam_s00ffe860(cICameraController_s00ffe860* p);     // 0x00fe7290
+
+struct cPlanetControl_s00ffe860 { bool CanControl(); };       // 0x00c37170
+struct cPlanetInteractor_s00ffe860 { uint32_t pad00[0x40 / 4]; cPlanetControl_s00ffe860* mpActive; };
+extern cPlanetInteractor_s00ffe860* g_PlanetInteractor_s00ffe860;  // 0x016dba14
+
+struct cTerrainSphere_s00ffe860 { void PlayMusic(uint32_t id); }; // 0x00c77bf0
+struct cNounManager_s00ffe860 { cTerrainSphere_s00ffe860* GetCurrentTerrainSphere(); }; // 0x00f67d90
+cNounManager_s00ffe860* NounManager_s00ffe860();               // 0x00b3d300
+
+struct cPlanetModel_s00ffe860 { float GetMinAltitude(); };     // 0x00b7e4d0
+cPlanetModel_s00ffe860* PlanetModel_s00ffe860();               // 0x00b3d350
+
+struct cUFOTuning_s00ffe860 {
+    float GetMinSpeed();                                      // 0x00c37400
+    float GetMaxSpeed();                                      // 0x00c37410
+    float GetMinAccel();                                      // 0x00c37420
+};
+cUFOTuning_s00ffe860* UFOTuning_s00ffe860();                   // 0x00c37360
+
+struct cSpatialObject_s00ffe860 {
+    PV8_s00ffe860 PV2_s00ffe860 PV_s00ffe860
+    virtual Vector3_s00ffe860* GetPosition();                  // +0x2c
+};
+struct cSPPlayerUFOBase_s00ffe860 {
+    virtual void v00_s00ffe860();
+    uint32_t pad04[(0x34 - 4) / 4];
+};
+struct cSPPlayerUFO_s00ffe860 : cSPPlayerUFOBase_s00ffe860, cSpatialObject_s00ffe860 { // cSpatialObject at +0x34
+    uint32_t pad38[(0x604 - 0x38) / 4];
+    float mEdgeSpin;                                          // +0x604
+    float GetAltitude();                                      // 0x00c37120
+};
+
+struct cPropertyList_s00ffe860;
+bool GetFloatProperty_s00ffe860(cPropertyList_s00ffe860* list, uint32_t id, float& out); // 0x0040cf10
+
+namespace SP {
+class cSPSimulatorPlayerUFO_s00ffe860 { public:
+    uint32_t pad00[0x14 / 4];
+    bool mUIButton_ZoomIn;                                    // +0x14
+    bool mUIButton_ZoomOut;                                   // +0x15
+    bool mUIButton_Left;                                      // +0x16
+    bool mUIButton_Right;                                     // +0x17
+    uint32_t pad18[(0x40 - 0x18) / 4];
+    cSPPlayerUFO_s00ffe860* mpPlayerUFO;                      // +0x40
+    uint32_t pad44[3];
+    float mKeyboardVelocity;                                  // +0x50
+    bool mVelocityTriggerDown;                                // +0x54
+    bool mCameraRotate;                                       // +0x55
+    bool mKeyboardJoystick;                                   // +0x56
+    bool mAtFarZoom;                                          // +0x57
+    uint32_t pad58[(0xa4 - 0x58) / 4];
+    cPropertyList_s00ffe860* mpCameraPropList;                // +0xa4
+
+    void SetPlanetDestination_rw(Vector3_s00ffe860* pos, int a, int b, int c, int d); // 0x00ffc350
+    void SetPlanetDestinationFromOffset_rw(float x, float y, bool a, bool b, bool c, bool d, bool e); // 0x00ffe570
+    void UpdateUfoKeys(uint32_t deltaMS);
+};
+
+// @ 0x00ffe860
+void cSPSimulatorPlayerUFO_s00ffe860::UpdateUfoKeys(uint32_t deltaMS)
+{
+    if (!(GameTimeManager_s00ffe860()->mFlags & 1) && !IsGamePausedOverride_s00ffe860())
+        return;
+    if (MenuState_s00ffe860()->IsActive())
+        return;
+    if (SpaceGameGet_s00ffe860()->mpCommunityEditor && SpaceGameGet_s00ffe860()->mpCommunityEditor->IsOpen())
+        return;
+    if (TradeScreen_s00ffe860()->IsOpen())
+        return;
+    if (AssetBrowser_s00ffe860()->mbActive)
+        return;
+    if (CommManager_s00ffe860()->IsCommScreenActive())
+        return;
+    if (SpaceUI_s00ffe860()->IsModalOpen(0))
+        return;
+    if (SpaceUI_s00ffe860()->IsModalOpen(0))
+        return;
+    if (TutorialManager_s00ffe860()->IsBlockingInput())
+        return;
+
+    bool onPlanet = cSPLivingUniverse_s00ffe860::GetUniverseContext() == 0;
+    cSPSpacePlanetCameraController_s00ffe860* planetCam;
+    do {
+        if (onPlanet) {
+            planetCam = interface_cast_PlanetCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController());
+            if (planetCam)
+                break;
+            return;
+        }
+        planetCam = 0;
+        if (!interface_cast_SolarCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController()))
+            return;
+    } while (false);
+    cPlanetControl_s00ffe860* pControl = g_PlanetInteractor_s00ffe860->mpActive;
+    if (pControl && !pControl->CanControl())
+        return;
+
+    float dt = (float)deltaMS;
+    float dtSec = dt * 0.001f;
+
+    if (GameInputManager_s00ffe860()->IsTriggered(9)) {
+        if (onPlanet) {
+            planetCam->SetZoomVelocity(0.5f);
+        } else {
+            cDefaultCameraController_s00ffe860* cam = interface_cast_DefaultCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController());
+            if (cam)
+                cam->Zoom(1, 0.0f, 0.0f, 0);
+            NounManager_s00ffe860()->GetCurrentTerrainSphere()->PlayMusic(0x5638438);
+        }
+    }
+    if (GameInputManager_s00ffe860()->IsTriggered(0x10)) {
+        if (onPlanet) {
+            planetCam->SetZoomVelocity(-0.5f);
+        } else {
+            cDefaultCameraController_s00ffe860* cam = interface_cast_DefaultCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController());
+            if (cam)
+                cam->Zoom(-1, 0.0f, 0.0f, 0);
+            NounManager_s00ffe860()->GetCurrentTerrainSphere()->PlayMusic(0x5638439);
+        }
+    }
+
+    if (mUIButton_ZoomIn || GameInputManager_s00ffe860()->IsTriggered(0x11111111)) {
+        if (mKeyboardJoystick) {
+            cDefaultCameraController_s00ffe860* cam = interface_cast_DefaultCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController());
+            if (cam) {
+                cam->SetZoomedIn(false);
+                mKeyboardJoystick = false;
+            }
+            if (!onPlanet)
+                NounManager_s00ffe860()->GetCurrentTerrainSphere()->PlayMusic(0x5638438);
+        }
+    } else if (mUIButton_ZoomOut || GameInputManager_s00ffe860()->IsTriggered(0x22222222)) {
+        if (mKeyboardJoystick) {
+            cDefaultCameraController_s00ffe860* cam = interface_cast_DefaultCam_s00ffe860(App_s00ffe860()->GetCameraManager()->GetActiveCameraController());
+            if (cam) {
+                cam->SetZoomedIn(true);
+                mKeyboardJoystick = false;
+            }
+            if (!onPlanet)
+                NounManager_s00ffe860()->GetCurrentTerrainSphere()->PlayMusic(0x5638439);
+        }
+    } else {
+        mKeyboardJoystick = true;
+    }
+
+    if (onPlanet) {
+        if (!mCameraRotate && GameInputManager_s00ffe860()->IsTriggered(3))
+            mpPlayerUFO->mEdgeSpin += 1.0f;
+        if (!mCameraRotate && GameInputManager_s00ffe860()->IsTriggered(4))
+            mpPlayerUFO->mEdgeSpin -= 1.0f;
+        if (mUIButton_Left || GameInputManager_s00ffe860()->IsTriggered(0x11))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(dt * -0.3f, 0.0f);
+        if (mUIButton_Right || GameInputManager_s00ffe860()->IsTriggered(0x12))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(dt * 0.3f, 0.0f);
+    } else {
+        if (mUIButton_Left || GameInputManager_s00ffe860()->IsTriggered(3) || GameInputManager_s00ffe860()->IsTriggered(0x11))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(dt * -0.3f, 0.0f);
+        if (mUIButton_Right || GameInputManager_s00ffe860()->IsTriggered(4) || GameInputManager_s00ffe860()->IsTriggered(0x12))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(dt * 0.3f, 0.0f);
+        if (GameInputManager_s00ffe860()->IsTriggered(7) || GameInputManager_s00ffe860()->IsTriggered(1))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(0.0f, dt * -0.3f);
+        if (GameInputManager_s00ffe860()->IsTriggered(8) || GameInputManager_s00ffe860()->IsTriggered(2))
+            SpaceGameGet_s00ffe860()->ChangeCameraByOffset(0.0f, dt * 0.3f);
+    }
+
+    mUIButton_Left = false;
+    mUIButton_Right = false;
+    mUIButton_ZoomIn = false;
+    mUIButton_ZoomOut = false;
+
+    if (!onPlanet)
+        return;
+
+    float t;
+    {
+        float minAltitude = PlanetModel_s00ffe860()->GetMinAltitude();
+        cSPPlayerUFO_s00ffe860* ufo = mpPlayerUFO;
+        float altitude = ufo->GetAltitude() - minAltitude;
+        t = 1.0f - SseClamp(altitude / (planetCam->GetZoom() - minAltitude), 0.0f, 1.0f);
+    }
+
+    int dx = 0;
+    int dy = 0;
+    bool vertical = false;
+    bool up = false;
+    bool moved = false;
+    if (GameInputManager_s00ffe860()->IsTriggered(1)) {
+        moved = true;
+        dy = -1;
+        vertical = true;
+    }
+    if (GameInputManager_s00ffe860()->IsTriggered(2)) {
+        moved = true;
+        dy = 1;
+        vertical = true;
+        up = true;
+    }
+    if (GameInputManager_s00ffe860()->IsTriggered(5) || (GameInputManager_s00ffe860()->IsTriggered(3) && mCameraRotate)) {
+        moved = true;
+        dx = -1;
+        vertical = false;
+    }
+    if (GameInputManager_s00ffe860()->IsTriggered(6) || (GameInputManager_s00ffe860()->IsTriggered(4) && mCameraRotate)) {
+        moved = true;
+        dx = 1;
+        vertical = false;
+    }
+
+    if ((mVelocityTriggerDown || fabsf(mpPlayerUFO->mEdgeSpin) > 1.5258789e-05f) && !moved) {
+        SetPlanetDestination_rw(mpPlayerUFO->GetPosition(), 1, 0, 1, 0);
+    } else if (dx == 0 && dy == 0) {
+        mKeyboardVelocity = 0.0f;
+    } else {
+        float minSpeed = UFOTuning_s00ffe860()->GetMinSpeed();
+        float maxSpeed = UFOTuning_s00ffe860()->GetMaxSpeed();
+        float minAccel = UFOTuning_s00ffe860()->GetMinAccel();
+        float speed = Lerp_s00ffe860(minSpeed, maxSpeed, t);
+        float accel = (UFOTuning_s00ffe860()->GetMaxSpeed() - minAccel) * t;
+        mKeyboardVelocity += (accel + minAccel) * dtSec;
+        if (mKeyboardVelocity > speed)
+            mKeyboardVelocity = speed;
+        float scale = Min_s00ffe860(1.0f, mKeyboardVelocity * dtSec);
+        bool following;
+        if (planetCam->IsFollowing() && !mCameraRotate) {
+            following = true;
+        } else {
+            following = false;
+            mpPlayerUFO->mEdgeSpin = 0.0f;
+            if (!GameInputManager_s00ffe860()->IsTriggered(0xcccccccc))
+                planetCam->SetFollowing(true);
+        }
+        SetPlanetDestinationFromOffset_rw((float)dx * scale, (float)dy * scale, true, vertical, false, following, up);
+    }
+    mVelocityTriggerDown = moved;
+
+    if (GameInputManager_s00ffe860()->IsTriggered(7)) {
+        float minRot = 1.0f;
+        GetFloatProperty_s00ffe860(mpCameraPropList, 0x195a064, minRot);
+        float maxRot = 1.0f;
+        GetFloatProperty_s00ffe860(mpCameraPropList, 0x195a067, maxRot);
+        float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
+        planetCam->Rotate(-(rotSpeed * dtSec));
+    }
+    if (GameInputManager_s00ffe860()->IsTriggered(8)) {
+        float minRot = 1.0f;
+        GetFloatProperty_s00ffe860(mpCameraPropList, 0x195a064, minRot);
+        float maxRot = 1.0f;
+        GetFloatProperty_s00ffe860(mpCameraPropList, 0x195a067, maxRot);
+        float rotSpeed = Lerp_s00ffe860(minRot, maxRot, t) * 0.05235988f;
+        planetCam->Rotate(rotSpeed * dtSec);
+    }
+}
+} // namespace SP
+
 // helpers for 0x00fff440 (eastl __adjust_heap over ref-counted elements)
 struct RefObj_s00fff440 {
     virtual void AddRef();              // +0x00
@@ -2597,6 +2966,36 @@ static inline bool LessAt_s00fff440(const Vector3_s00fff440& pos, RefObj_s00fff4
 }
 void PushHeap_s00fff440(AutoRef_s00fff440* base, int top, int hole, AutoRef_s00fff440 value, Vector3_s00fff440 pos); // 0x00ffd2e0
 
+// @ 0x00fff2a0
+void SortInsertion(AutoRef_s00fff440* first, AutoRef_s00fff440* last, Vector3_s00fff440 pos)
+{
+    if (first != last) {
+        for (AutoRef_s00fff440* i = first + 1; i != last; ++i) {
+            AutoRef_s00fff440 value = *i;
+            AutoRef_s00fff440* j = i;
+            while (j != first && LessAt_s00fff440(pos, value.mpObject, j[-1].mpObject)) {
+                *j = j[-1];
+                --j;
+            }
+            *j = value;
+        }
+    }
+}
+
+// @ 0x00fff370
+void SortInsertionUnguarded(AutoRef_s00fff440* first, AutoRef_s00fff440* last, Vector3_s00fff440 pos)
+{
+    for (AutoRef_s00fff440* i = first; i != last; ++i) {
+        AutoRef_s00fff440* j = i;
+        AutoRef_s00fff440 value = *i;
+        while (LessAt_s00fff440(pos, value.mpObject, j[-1].mpObject)) {
+            *j = j[-1];
+            --j;
+        }
+        *j = value;
+    }
+}
+
 // @ 0x00fff440
 void AdjustHeap(AutoRef_s00fff440* first, int top, int len, int hole, AutoRef_s00fff440 value, Vector3_s00fff440 pos)
 {
@@ -2613,6 +3012,50 @@ void AdjustHeap(AutoRef_s00fff440* first, int top, int len, int hole, AutoRef_s0
         hole = child - 1;
     }
     PushHeap_s00fff440(first, top, hole, value, pos);
+}
+
+// helpers for 0x00fff5f0 (cSPSimulatorPlayerUFO::HandleMessage)
+struct cUFOHealth_s00fff5f0 {
+    char  pad000[0x534];
+    float mMaxHealth;                   // +0x534
+    char  pad538[0x540 - 0x538];
+    float mHealth;                      // +0x540
+    char  pad544[0x7f4 - 0x544];
+    float mCurEnergy;                   // +0x7f4
+    float mMaxEnergy;                   // +0x7f8
+};
+
+struct cUFOBody_s00fff5f0 {
+    float CalculateMaxHealth();         // 0x00ffd8e0
+    float CalculateMaxEnergy();         // 0x00ffda80
+};
+
+struct cSPSimulatorPlayerUFOHandler_s00fff5f0 {
+    char  pad00[0x30];
+    cUFOHealth_s00fff5f0* mpHealth;     // +0x30
+    bool  HandleMessage(int msg, int ctx);
+};
+
+// @ 0x00fff5f0
+bool cSPSimulatorPlayerUFOHandler_s00fff5f0::HandleMessage(int msg, int ctx)
+{
+    (void)ctx;
+    if (msg == 0x57f3749) {
+        cUFOHealth_s00fff5f0* pH = mpHealth;
+        float oldHealth = pH->mMaxHealth;
+        pH->mMaxHealth =
+            ((cUFOBody_s00fff5f0*)((char*)this - 0x10))->CalculateMaxHealth();
+        if (mpHealth->mMaxHealth != oldHealth)
+            mpHealth->mHealth = mpHealth->mMaxHealth;
+
+        pH = mpHealth;
+        float oldEnergy = pH->mMaxEnergy;
+        pH->mMaxEnergy =
+            ((cUFOBody_s00fff5f0*)((char*)this - 0x10))->CalculateMaxEnergy();
+        if (mpHealth->mMaxEnergy != oldEnergy)
+            mpHealth->mCurEnergy = mpHealth->mMaxEnergy;
+    }
+    return false;
 }
 
 // helpers for 0x00fff6a0 (cSPSimulatorPlayerUFO::OnStarMoveDone)
@@ -3384,6 +3827,7 @@ struct CReg_s01001700 {
     void  FUN_01001700(u32_s01001700 key, u8_s01001700 flag);
     void  FUN_010019a0();
     void* FUN_01001b60();
+    void  FUN_01001cd0(u32_s01001700 a, float b);
 };
 struct Entry_s01001700 {
     u8_s01001700 mGap00[0x68c];
@@ -3587,6 +4031,82 @@ void* CReg_s01001700::FUN_01001b60()
         }
     }
     return res;
+}
+
+// @ 0x01001cd0
+void CReg_s01001700::FUN_01001cd0(u32_s01001700 arg1, float arg2)
+{
+    u32_s01001700 mode = FUN_01021080_s01001700();
+    FUN_01021260();
+    void* mgr = SELF_s01001700(FUN_01002bd0_s01001700())->FUN_00a1ad60();
+    void* tgt = SELF_s01001700(mgr)->FUN_00ff3f00();
+
+    if (tgt && !SELF_s01001700(tgt)->FUN_0104cce0())
+    {
+        void* q = FUN_0067dd10_s01001700();
+        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x1c);
+        u8_s01001700 blobA[0x40];
+        u8_s01001700 blobB[0x40];
+        SELF_s01001700(s)->FUN_007c4900(blobA, blobB);
+        if (!tgt) { /* keep */ }
+
+        u32_s01001700 ap = (u32_s01001700)(size_t)(mp40 ? (u8_s01001700*)mp40 + 0x508 : 0);
+        if (!FUN_00cb6960_s01001700(0, 0, 0, (void*)(size_t)ap, 0, 0, 0, 0)) {
+            if (mpD0) {
+                void* e = mpD0;
+                mpD0 = 0;
+                VRet0_s01001700(e, 0x64);
+            }
+        }
+    }
+
+    if (mpD0) {
+        void* e = mpD0;
+        mpD0 = 0;
+        VRet0_s01001700(e, 0x64);
+    }
+
+    mWcc += arg1;
+    if (mWcc > SELF_s01001700(FUN_0102f810_s01001700())->FUN_0102fbf0()) {
+        float s = SELF_s01001700(FUN_0102f810_s01001700())->FUN_0102fc60();
+        float k = *(float*)((u8_s01001700*)mp40 + 0x7f8) * g_013eb960;
+        SELF_s01001700(mp40)->FUN_00c389f0(
+            (float)((double)arg1 - (double)(u32_s01001700)((*(u32_s01001700*)&arg2) & 0x7fffffff)) * s * k);
+    }
+
+    if (mode == 0) {
+        void* q = FUN_0067dd10_s01001700();
+        void* s = VRet0_s01001700(VRet0_s01001700(q, 0x50), 0x38);
+        if (s && VRet1_s01001700(s, 0xc, (void*)0x303154cd))
+            FUN_00b3d380_s01001700();
+    } else if (mode == 1) {
+        if (*(u8_s01001700*)((u8_s01001700*)mp40 + 0x74c))
+            FUN_01021260();
+    }
+
+    {
+        void* e = mpD0;
+        if (e) {
+            void* q = VRet1_s01001700(e, 0x5c, (void*)0xce9f6639);
+            int bad = 1;
+            if (q) {
+                u8_s01001700 b0 = *(u8_s01001700*)((u8_s01001700*)q + 0xb5e);
+                u8_s01001700 b1 = *(u8_s01001700*)((u8_s01001700*)q + 0x130);
+                u8_s01001700 b2 = *(u8_s01001700*)((u8_s01001700*)q + 0xf90);
+                bad = (b0 != 0) || (b1 == 0) || (b2 == 0);
+            }
+            if (bad) {
+                void* ec = mpD0;
+                if (ec) {
+                    mpD0 = 0;
+                    VRet0_s01001700(ec, 0x64);
+                }
+            }
+        }
+    }
+
+    SELF_s01001700(this)->FUN_01000eb0();
+    SELF_s01001700(this)->FUN_01000dc0();
 }
 #pragma warning(pop)
 

@@ -1783,6 +1783,120 @@ cSolarSystem::cSolarSystem()
 }
 }  // namespace Simulator
 
+// ---- items of slice s00c84be0 begin (stand-ins sized to retail; the live Simulator::cSolarSystem
+//      stand-in above has a different star/model slot order, so Destroy keeps its own layout)
+extern "C" char g_13eb938[];
+extern "C" char g_13ec458[];
+extern "C" char g_1473478[];
+extern "C" char g_147349c[];
+void __cdecl FreeVectorMemory(void* p);   // 0x00f47380
+
+namespace Simulator {
+struct RefCountedObject_s00c84be0 {
+    virtual void v0();
+    virtual void Release();
+};
+struct PlanetVector_s00c84be0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void Destroy(); // 0x00ad92d0
+};
+struct CelestialVector_s00c84be0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void Destroy(); // 0x00ae6970
+};
+struct ModelVector_s00c84be0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void DoDestroyValues(void** first, void** last); // 0x005f3680
+};
+struct cSolarSystem_s00c84be0 {
+    void* mpVtable0;
+    unsigned int mRefCount;
+    void* mpVtable1;
+    void* mpOwnerStar;
+
+    PlanetVector_s00c84be0 mPlanets;           // +0x10
+    unsigned int mPad1C;
+    unsigned int mPad20;
+
+    CelestialVector_s00c84be0 mCelestialBodies; // +0x24
+    unsigned int mPad30;
+    unsigned int mPad34;
+
+    RefCountedObject_s00c84be0* mpStar1;       // +0x38
+    RefCountedObject_s00c84be0* mpStar2;       // +0x3c
+
+    ModelVector_s00c84be0 mModels;             // +0x40
+
+    void Destroy();
+};
+} // namespace Simulator
+// ---- items of slice s00c84be0 end
+
+// @ 0x00c84be0
+void Simulator::cSolarSystem_s00c84be0::Destroy()
+{
+    ModelVector_s00c84be0& models = mModels;
+
+    _ReadWriteBarrier();
+
+    mpVtable0 = (void*)g_147349c;
+    mpVtable1 = (void*)g_1473478;
+
+    _ReadWriteBarrier();
+
+    models.DoDestroyValues(models.mpBegin, models.mpEnd);
+
+    void** begin = models.mpBegin;
+
+    if (begin && *((int*)begin - 1) != 0) {
+        FreeVectorMemory(begin);
+    }
+
+    if (mpStar2) {
+        mpStar2->Release();
+    }
+
+    if (mpStar1) {
+        mpStar1->Release();
+    }
+
+    mCelestialBodies.Destroy();
+    mPlanets.Destroy();
+
+    mpVtable1 = (void*)g_13eb938;
+    mpVtable0 = (void*)g_13ec458;
+}
+
+// @ 0x00c84c60
+float __cdecl FUN_00c84c60(int type, int zone)
+{
+    if (gStarCache[type] < 0.0f)
+        gStarCache[type] = IsGasType(type) ? StarSpanRadius(type) : GetStarRadius(type);
+
+    float boundary = GetStarTemperature(type);
+    switch (zone) {
+    case 0:
+        boundary = 15.0f;
+        break;
+    case 1:
+        boundary = boundary * 85.0f;
+        break;
+    case 2:
+        boundary = boundary * 195.0f;
+        break;
+    default:
+        boundary = 0.0f;
+        break;
+    }
+    return gStarCache[type] + boundary;
+}
+
 // @ 0x00c84d40
 float cSolarSystem_s00c8_5a30::FUN_00c84d40(int index)
 {

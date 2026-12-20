@@ -493,8 +493,63 @@ void cWeatherManager::UpdateProperties()
 extern "C" float gWeatherFloat_s015b1714;                          // 0x015b1714 (2.0f)
 
 inline int RoundToInt_s00fc_3e30(float f) { return SseRoundToInt(f); }
+inline int TruncToInt_s00fc_3e30(float f) { return SseTruncToInt(f); }
 
 struct ColorRGB_s00fc_3e30 { float r, g, b; };
+struct Vec3_s00fc_3e30 { float x, y, z; };
+struct Vector4_s00fc_3e30 { float x, y, z, w; };
+struct MapUV_s00fc_3e30 { int x, y, face; };
+
+namespace SP {
+struct cTerrainEditor_s00fc_3e30 { void GetCurrentTerrainSphere(); };   // 0x00f67d90 (dead in 0x00fc4ae0)
+cTerrainEditor_s00fc_3e30* TerrainEditor_s00fc_3e30();                 // 0x00f48a70
+}
+
+// cTerrainMap<T>: vtable, refcount, face size, mod count, then the texel vector.
+struct cTerrainMapBase_s00fc_3e30 {
+    void*    mpVtable;                                               // +0x00
+    int      mRefCount;                                              // +0x04
+    int      mFaceSize;                                              // +0x08
+    uint32_t mModCount;                                              // +0x0c
+};
+template <class T> struct cTerrainMap_s00fc_3e30 : cTerrainMapBase_s00fc_3e30 {
+    T* mpData;                                                       // +0x10
+    __forceinline const T& GetCubeValue(const MapUV_s00fc_3e30& uv) const
+    {
+        return mpData[(mFaceSize * uv.face + uv.y) * mFaceSize + uv.x];
+    }
+};
+
+// Direction -> cube face + integer texel coordinates, clamped at the face edge.
+template <class T>
+static __forceinline MapUV_s00fc_3e30 DirToMapUV_s00fc_3e30(const Vec3_s00fc_3e30& dir,
+                                                            const cTerrainMap_s00fc_3e30<T>* map)
+{
+    Vec3_s00fc_3e30 v;
+    v.x = dir.x;
+    v.y = dir.y;
+    v.z = dir.z;
+    float ax = fabsf(v.x), ay = fabsf(v.y), az = fabsf(v.z);
+    int size = map->mFaceSize;
+    float half = (float)size * 0.5f;
+    MapUV_s00fc_3e30 r;
+    if (az >= ax && az >= ay) {
+        r.x = TruncToInt_s00fc_3e30((v.x / v.z + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.y / az + 1.0f) * half);
+        r.face = (v.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r.x = TruncToInt_s00fc_3e30((v.z / v.y + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.x / ay + 1.0f) * half);
+        r.face = (v.y >= 0.0f) ? 4 : 5;
+    } else {
+        r.x = TruncToInt_s00fc_3e30((v.y / v.x + 1.0f) * half);
+        r.y = TruncToInt_s00fc_3e30((v.z / ax + 1.0f) * half);
+        r.face = (v.x >= 0.0f) ? 2 : 3;
+    }
+    if (r.x == size) r.x--;
+    if (r.y == size) r.y--;
+    return r;
+}
 
 struct cEffect_s00fc_3e30;
 struct AutoRefCount_s00fc_3e30 {
@@ -558,8 +613,19 @@ struct cControlMaps_s00fc_3e30 {
 };
 
 struct cWeatherManager_s00fc_3e30 {
+    void GetCloudColor(ColorRGB_s00fc_3e30* out, float phase);            // 0x00fc3e30
     void UpdateTerraformState();          // 0x00fc3f30
     void RebuildControlMaps(void* arg);   // 0x00fc42a0
+    float GetTerrainFloat(const Vec3_s00fc_3e30& dir);                    // 0x00fc4380
+    void GetTerrainColor(Vector4_s00fc_3e30& out, const Vec3_s00fc_3e30& dir); // 0x00fc4540
+    float GetTerrainMagnitude(const Vec3_s00fc_3e30& dir);                // 0x00fc4730
+    void GetTerrainVector(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir);  // 0x00fc4900
+    void GetTerrainVectorDead(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir); // 0x00fc4ae0
+
+    template <class T> __forceinline cTerrainMap_s00fc_3e30<T>* GetTerrainMap()
+    {
+        return (cTerrainMap_s00fc_3e30<T>*)mpTerrainMap;
+    }
 
     uint32_t pad00[3];                    // +0x00
     void*    mpField0C;                   // +0x0c
@@ -624,6 +690,38 @@ struct cWeatherManager_s00fc_3e30 {
     uint8_t  pad16E[0x2e];                // +0x16e .. +0x19b
     int      mMaxNumStorms;               // +0x19c
 };
+
+// @ 0x00fc3e30
+void cWeatherManager_s00fc_3e30::GetCloudColor(ColorRGB_s00fc_3e30* out, float phase)
+{
+    if (phase < 0.1f) {
+        out->r = mIceCloudColor.r;
+        out->g = mIceCloudColor.g;
+        out->b = mIceCloudColor.b;
+        return;
+    }
+    if (phase < 0.29f) {
+        out->r = mColdCloudColor.r;
+        out->g = mColdCloudColor.g;
+        out->b = mColdCloudColor.b;
+        return;
+    }
+    if (phase < 0.65f) {
+        out->r = mWarmCloudColor.r;
+        out->g = mWarmCloudColor.g;
+        out->b = mWarmCloudColor.b;
+        return;
+    }
+    if (phase < 0.95f) {
+        out->r = mHotCloudColor.r;
+        out->g = mHotCloudColor.g;
+        out->b = mHotCloudColor.b;
+        return;
+    }
+    out->r = mLavaCloudColor.r;
+    out->g = mLavaCloudColor.g;
+    out->b = mLavaCloudColor.b;
+}
 
 // @ 0x00fc3f30
 void cWeatherManager_s00fc_3e30::UpdateTerraformState()
@@ -725,8 +823,67 @@ void cWeatherManager_s00fc_3e30::RebuildControlMaps(void* arg)
     mControlMapsInited = 1;
 }
 
+// @ 0x00fc4380
+float cWeatherManager_s00fc_3e30::GetTerrainFloat(const Vec3_s00fc_3e30& dir)
+{
+    MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<float>());
+    return GetTerrainMap<float>()->GetCubeValue(uv);
+}
+
+// @ 0x00fc4540
+void cWeatherManager_s00fc_3e30::GetTerrainColor(Vector4_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+{
+    MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<float>());
+    float value = GetTerrainMap<float>()->GetCubeValue(uv);
+    out.x = value;
+    out.y = value;
+    out.z = value;
+    out.w = 1.0f;
+}
+
+// @ 0x00fc4730
+float cWeatherManager_s00fc_3e30::GetTerrainMagnitude(const Vec3_s00fc_3e30& dir)
+{
+    MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
+    const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
+    float x = texel.x, y = texel.y, z = texel.z;
+    return sqrtf(y * y + (z * z + x * x));
+}
+
+// @ 0x00fc4900
+void cWeatherManager_s00fc_3e30::GetTerrainVector(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+{
+    MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
+    const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
+    Vector4_s00fc_3e30 t;
+    t.x = texel.x;
+    t.y = texel.y;
+    t.z = texel.z;
+    t.w = 1.0f;
+    out.x = t.x;
+    out.y = t.y;
+    out.z = t.z;
+}
+
+// @ 0x00fc4ae0
+void cWeatherManager_s00fc_3e30::GetTerrainVectorDead(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+{
+    SP::TerrainEditor_s00fc_3e30()->GetCurrentTerrainSphere();
+    MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
+    const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
+    Vector4_s00fc_3e30 t;
+    t.x = texel.x;
+    t.y = texel.y;
+    t.z = texel.z;
+    t.w = 1.0f;
+    out.x = t.x;
+    out.y = t.y;
+    out.z = t.z;
+}
+
 // ---- stand-ins migrated from slice s00fc4cd0 (0x00fc5480) ----
 struct Vec3_s00fc_4cd0 { float x, y, z; };
+struct Vector4_s00fc_4cd0 { float x, y, z, w; };
 struct MapUV_s00fc_4cd0 { int x, y, face; };
 
 struct cTerrainMapBase_s00fc_4cd0 {
@@ -783,6 +940,98 @@ struct cWeatherSim_s00fc_4cd0 {
     uint8_t  pad109[3];
     float    m10C, m110, m114, m118, m11C, m120, m124, m128, m12C, m130, m134, m138, m13C;
 };
+
+// Any polymorphic object stored by pointer in the manager: only its vtable shape matters here.
+class cRefObj_s00fc_4cd0 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+};
+
+// EA RefCountTemplate: virtual scalar-deleting destructor at vtable +0x00, refcount at +0x04.
+class cRefCount_s00fc_4cd0 {
+public:
+    virtual ~cRefCount_s00fc_4cd0();
+    int mRefCount;                                                       // +0x04
+    int Release()
+    {
+        int count = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (count)
+            return count;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
+
+// An 0x18-byte manager member torn down by an out-of-line routine (0x004b5440).
+struct cObj170_s00fc_4cd0 {
+    uint32_t pad[6];
+    void Clear();                                                        // 0x004b5440
+};
+
+class cWeatherManager_s00fc_4cd0 {
+public:
+    void GetTerrainVector4(Vector4_s00fc_4cd0& out, const Vec3_s00fc_4cd0& dir); // 0x00fc4cd0
+    void Reset();                                                        // 0x00fc57b0
+
+    template <class T> __forceinline cTerrainMap_s00fc_4cd0<T>* GetTerrainMap()
+    {
+        return (cTerrainMap_s00fc_4cd0<T>*)mpTerrainMap;
+    }
+
+    void*    mpVtbl0;                                                    // +0x00
+    uint32_t mRefCount04;                                                // +0x04
+    void*    mpVtbl8;                                                    // +0x08
+    cRefObj_s00fc_4cd0* mp0C;                                            // +0x0c
+    cRefObj_s00fc_4cd0* mp10;                                            // +0x10
+    cRefObj_s00fc_4cd0* mp14;                                            // +0x14
+    cRefObj_s00fc_4cd0* mp18;                                            // +0x18
+    cRefObj_s00fc_4cd0* mp1C;                                            // +0x1c
+    cRefObj_s00fc_4cd0* mp20;                                            // +0x20
+    cRefObj_s00fc_4cd0* mp24;                                            // +0x24
+    cRefObj_s00fc_4cd0* mp28;                                            // +0x28
+    cRefObj_s00fc_4cd0* mp2C;                                            // +0x2c
+    cRefObj_s00fc_4cd0* mp30;                                            // +0x30
+    cRefObj_s00fc_4cd0* mpTerrainMap;                                     // +0x34
+    uint32_t pad38[31];                                                  // +0x38 .. +0xb3
+    cRefObj_s00fc_4cd0* mpB4;                                            // +0xb4
+    uint32_t padB8[3];                                                   // +0xb8 .. +0xc3
+    cRefObj_s00fc_4cd0* mpC4;                                            // +0xc4
+    uint32_t padC8[3];                                                   // +0xc8 .. +0xd3
+    cRefObj_s00fc_4cd0* mpD4;                                            // +0xd4
+    cRefObj_s00fc_4cd0* mpD8;                                            // +0xd8
+    uint32_t padDC[0x22];                                                // +0xdc .. +0x163
+    cRefCount_s00fc_4cd0* mp164;                                         // +0x164
+    uint32_t pad168[2];                                                  // +0x168 .. +0x16f
+    cObj170_s00fc_4cd0 m170;                                             // +0x170
+    cRefObj_s00fc_4cd0* mp188;                                           // +0x188
+};
+
+// vtable sentinels (address in comment)
+extern void* g_vftblCWeatherA_1491604;                                  // 0x01491604
+extern void* g_vftblCWeatherB_14915f4;                                  // 0x014915f4
+extern void* g_vftblGmeRefCount_13ef094;                                // 0x013ef094
+extern void* g_vftblIMsgHandler_13eb394;                                // 0x013eb394
+
+// @ 0x00fc4cd0
+void cWeatherManager_s00fc_4cd0::GetTerrainVector4(Vector4_s00fc_4cd0& out, const Vec3_s00fc_4cd0& dir)
+{
+    MapUV_s00fc_4cd0 uv = DirToMapUV_s00fc_4cd0(dir, GetTerrainMap<Vec3_s00fc_4cd0>());
+    const Vec3_s00fc_4cd0& texel = GetTerrainMap<Vec3_s00fc_4cd0>()->GetCubeValue(uv);
+    Vector4_s00fc_4cd0 t;
+    t.x = texel.x;
+    t.y = texel.y;
+    t.z = texel.z;
+    t.w = 1.0f;
+    out.x = t.x;
+    out.y = t.y;
+    out.z = t.z;
+    out.w = t.w;
+}
 
 // @ 0x00fc5480
 bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint32_t param3,
@@ -848,6 +1097,51 @@ bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint
         map->SetCell(uv, value);
     }
     return true;
+}
+
+// @ 0x00fc57b0
+void cWeatherManager_s00fc_4cd0::Reset()
+{
+    *(void* volatile*)&mpVtbl0 = (void*)&g_vftblCWeatherA_1491604;
+    *(void* volatile*)&mpVtbl8 = (void*)&g_vftblCWeatherB_14915f4;
+    _ReadWriteBarrier();
+    if (mp188)
+        mp188->vf04();
+    m170.Clear();
+    if (mp164)
+        mp164->Release();
+    if (mpD8)
+        mpD8->vf0c();
+    if (mpD4)
+        mpD4->vf04();
+    if (mpC4)
+        mpC4->vf04();
+    if (mpB4)
+        mpB4->vf04();
+    if (mpTerrainMap)
+        mpTerrainMap->vf04();
+    if (mp30)
+        mp30->vf04();
+    if (mp2C)
+        mp2C->vf04();
+    if (mp28)
+        mp28->vf04();
+    if (mp24)
+        mp24->vf04();
+    if (mp20)
+        mp20->vf04();
+    if (mp1C)
+        mp1C->vf04();
+    if (mp18)
+        mp18->vf04();
+    if (mp14)
+        mp14->vf04();
+    if (mp10)
+        mp10->vf04();
+    if (mp0C)
+        mp0C->vf04();
+    *(void* volatile*)&mpVtbl0 = (void*)&g_vftblGmeRefCount_13ef094;
+    *(void* volatile*)&mpVtbl8 = (void*)&g_vftblIMsgHandler_13eb394;
 }
 
 // ---- stand-ins migrated from slice s00fc5900/weather.cpp (0x00fc5900) ----
