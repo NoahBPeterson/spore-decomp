@@ -70,3 +70,10 @@
 0108dbb0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dd40 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dfe0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
+01082130  4  migrate: byte-exact in match/slices/s01082130/s01082130.cpp (flags /O2 /MD /Gy /EHsc /TP, no /vc71), not yet in src/game: cl knows setMulInverse preserves ecx because it is defined in this file, so the second call reuses ecx (mov eax,ecx) where retail reloads lea eax,[esp+0x10]; frame 0x3c vs 0x38; placing the definition before setMul/setMulInverse did not change it
+01087050 0 havok-equivalent; equiv UNSUPPORTED: 0/1200 inputs valid (original also takes extents in ESI, a custom register, so the emulated write faults); ECX receiver fixed
+010869e0 0 havok-equivalent
+01082210  0  other: not byte-exact in match/slices/s010813d0/s010813d0.cpp either: 207 bytes against retail's 241
+010878b0 472 havok-equivalent; equiv WEAK (185 valid, 92% cov, no mismatch)
+010880e0 157 havok-equivalent; equiv PASS (400 valid, 100% cov); proved equivalent in match/slices/s010878b0 (proof not moved); also see match/slices/s010880e0: schedule: cl hoists the -500/500/1.0 constant loads to the top, retail interleaves them with the stores in source order
+010840e0  2296  complete (Havok 3.1 hkWorld::hkWorld: members, op queue, version warning, solver + 6 deactivation classes, broad phase + listeners, dispatcher/filter/collision input, contact-mgr factories, 9-way simulation switch, critical sections, quality info, islands, fixed rigid body, border, maintenance mgr; 67/67 calls in original order, all pushed sizes/memory classes/ids identical; 3168 vs 3088 B); prebuilt-Havok toolset (calls _ftol2, keeps x87 temps unspilled), flags /O2 /MD /Gy /TP /GS- /fp:fast
