@@ -2195,9 +2195,7 @@ Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
 {
     if (mbBundleHidden == 0) {
         Vec3* pPosition = mSpatial_8c.GetPosition();
-        pOut->mX = pPosition->mX;
-        pOut->mY = pPosition->mY;
-        pOut->mZ = pPosition->mZ;
+        *pOut = *pPosition;
         float fOffsetY = mfToolTargetY;
         float fOffsetZ = mfToolTargetZ;
         pOut->mX = pOut->mX + mfToolTargetX;
@@ -2211,15 +2209,13 @@ Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
     cCreatureView_s00c2_3110* pCreature = (cCreatureView_s00c2_3110*)((uint8_t*)this - 0x34);
     cCreatureView_s00c2_3110::cSlot* pSlot = pCreature->FUN_00c0fa10(nCombatant, 0);
     if (pSlot != nullptr) {
-        Vec3 orientation[2];
+        float orientation[4];
         ((CreatureBase*)pCreature)->GetBodyPartPositionAndOrientation((Vector3Ops*)pOut, (Quaternion*)orientation, pSlot->mCombatant, true);
         return pOut;
     }
 
     Vec3* pPosition = mSpatial_8c.GetPosition();
-    pOut->mX = pPosition->mX;
-    pOut->mY = pPosition->mY;
-    pOut->mZ = pPosition->mZ;
+    *pOut = *pPosition;
     return pOut;
 }
 

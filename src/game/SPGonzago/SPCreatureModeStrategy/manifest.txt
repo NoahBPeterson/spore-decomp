@@ -93,3 +93,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RegisterCreatureModeModule@@YA_NXZ  00d3a7f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d40930@@YAXXZ  00d40930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?HandleMessage@cCreatureModeStrategy@SP@s00d42ea0@@UAE_NIPAX@Z  00d42ea0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCreatureDisplayMode@@YAXHD@Z  00d2e4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

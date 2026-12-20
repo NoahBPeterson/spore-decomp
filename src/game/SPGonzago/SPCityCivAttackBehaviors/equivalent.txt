@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?ClearAllTargets@SP@@YAXPAUSlotVector@1@@Z  00d54c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

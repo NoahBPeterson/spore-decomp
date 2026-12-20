@@ -4077,6 +4077,18 @@ char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
     return result;
 }
 
+struct Cursor24Iterator {
+    MapNode* node;
+    Cursor24Iterator(MapNode* n) : node(n) {}
+    Cursor24Iterator(const Cursor24Iterator& it) : node(it.node) {}
+};
+struct Cursor24Filter {
+    int a, b, c;
+    Cursor24Filter(int x, int y, int z) : a(x), b(y), c(z) {}
+    Cursor24Filter(const Cursor24Filter& f) : a(f.a), b(f.b), c(f.c) {}
+};
+void __cdecl FUN_00ba53b0(void**, Cursor24Iterator, Cursor24Iterator, Cursor24Filter);
+
 // @ 0x00ba54f0
 char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
 {
@@ -4088,8 +4100,8 @@ char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
     MapNode** buckets = t->buckets;
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void* res;
-        FUN_00ba53b0_impl((int**)&res, (int*)head->next, (int*)head, a, b, c);
+        void*& res = (void*&)key;
+        FUN_00ba53b0(&res, Cursor24Iterator((MapNode*)head->next), Cursor24Iterator(head), Cursor24Filter(a, b, c));
         if (res != head)
             result = (char*)res + 8;
     }

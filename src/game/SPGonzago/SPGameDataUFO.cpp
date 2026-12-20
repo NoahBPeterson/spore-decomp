@@ -2444,13 +2444,13 @@ extern "C" float __cdecl FUN_00c375d0(float* pos) throw(...)
 {
   float radius = ((PlanetModelC*)SP::PlanetModel())->GetRadiusAt(pos);
   float water = ((SP::cPlanetModel*)SP::PlanetModel())->GetWaterHeight();
-  float base = (water > radius) ? water : radius;
+  float base = *((water > radius) ? &water : &radius);
   float h = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude();
   cUFOKinestheticsTuning* pg = gUFOKinestheticsTuning;
-  float t = (sqrtf(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - (pg->mMinAltitude + base)) /
+  float t = (sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]) - (pg->mMinAltitude + base)) /
             ((pg->mMaxAltitude + h) - (pg->mMinAltitude + base));
   float r = (1.0f - t) * base + t * h;
-  return (r > base) ? r : base;
+  return *((r > base) ? &r : &base);
 }
 
 // @ 0x00c376b0
