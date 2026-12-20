@@ -244,54 +244,6 @@ void Vec4::insert(int* position, const int* value)
     mpCapacity = buf + need;
 }
 
-// @ 0x00715ec0  insert range [first,last)
-void Vec4::insert_range(int* position, const int* first, const int* last, int)
-{
-    if (first == last)
-        return;
-
-    int count = (int)(last - first);
-    int spare = (int)(mpCapacity - mpEnd);
-    if (count <= spare) {
-        int tail = (int)(mpEnd - position);
-        if (count < tail) {
-            // Move the last `count` elements to the very end, then slide the
-            // remaining tail right and drop [first,last) into the hole.
-            int* moved = mpEnd - count;
-            mem_copy(mpEnd, moved, (unsigned)(count * 4));
-            mpEnd += count;
-            int* dst = mpEnd - count - (int)((char*)moved - (char*)position);
-            mem_move(dst, position, (unsigned)((char*)moved - (char*)position));
-            mem_copy(position, first, (unsigned)((char*)last - (char*)first));
-            return;
-        }
-        // Tail is shorter than the inserted range: duplicate the tail, copy the
-        // new elements in, then memmove the original tail into place.
-        int* out = mpEnd + count;
-        int* dst = out - count;
-        mem_copy(dst, position, (unsigned)((char*)mpEnd - (char*)position));
-        mpEnd += count;
-        mem_copy(dst + count, first, (unsigned)((char*)last - (char*)first));
-        mem_move(mpEnd - count - count, first + count, (unsigned)(count * 4));
-        return;
-    }
-
-    // Grow: allocate a buffer large enough and copy the three segments.
-    int old = (int)(mpEnd - mpBegin);
-    unsigned cap = old ? (unsigned)old * 2 : 1;
-    unsigned need = (unsigned)old + (unsigned)count;
-    if (need < cap)
-        need = cap;
-    int* buf = need ? (int*)ea_new(need * 4) : 0;
-    int* p = (int*)mem_copy(buf, mpBegin, (unsigned)((char*)position - (char*)mpBegin));
-    int* q = (int*)mem_copy(p, first, (unsigned)((char*)last - (char*)first));
-    q = (int*)mem_copy(q, position, (unsigned)((char*)mpEnd - (char*)position));
-    ea_del(mpBegin);
-    mpEnd = q;
-    mpBegin = buf;
-    mpCapacity = buf + need;
-}
-
 // ---- vector<48-byte> (Matrix34) ----
 void* __cdecl uninit_copy48(const void* first, const void* last, void* dst);
 void  __cdecl fill48(void* dst, unsigned n, const void* value, void* arg);
@@ -704,3 +656,82 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00715470
+
+// ---------------------------------------------------------------------------
+// 0x00715ec0: the same code as 0x009c1b70, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+namespace port_00715ec0 {
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013eb8a4
+namespace port_009c1b70 {
+struct Object;
+typedef Object* Item;
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline Item* CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd)
+{
+    return (Item*)memmove(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct ForwardTag {};
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int mnAllocator;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(Item* p) { if (p && ((unsigned*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag tag);
+};
+
+// @ 0x00715ec0
+void ItemVector::DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            }
+            else {
+                const Item* middle = first;
+                middle += nExtra;
+                UninitializedCopy(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}
+}  // namespace port_00715ec0
