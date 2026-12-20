@@ -526,3 +526,52 @@ EA::Sockets::Manager::~Manager()
             mnLastError = WSAGetLastError();
     }
 }
+
+// The development build's vtable of EA::Sockets::Manager reserves virtual slots for the five
+// functions below.  Retail implements those bodies as the non-virtual global Manager::* methods
+// above; the two classes have the same layout, so the slots forward to the very same body.
+static Manager* nsManager(EA::Sockets::Manager* p)
+{
+    union { EA::Sockets::Manager* ns; Manager* g; } u;
+    u.ns = p;
+    return u.g;
+}
+
+bool EA::Sockets::Manager::CancelManualDialup()
+{
+    return nsManager(this)->CancelManualDialup();
+}
+
+EA::Sockets::Socket* EA::Sockets::Manager::CreateSocket(SocketType type)
+{
+    int t = type;
+    void* p = nsManager(this)->CreateSocket(t);
+    union { void* v; Socket* s; } u;
+    u.v = p;
+    return u.s;
+}
+
+bool EA::Sockets::Manager::GetManualDialupNameAndPassword(char const* name, char* user, char* pass, unsigned len)
+{
+    union { char* g; char const* n; } u;
+    u.n = name;
+    return nsManager(this)->GetManualDialupNameAndPassword(u.g, user, pass, len);
+}
+
+bool EA::Sockets::Manager::DoManualDialup(void (__cdecl *cb)(DialupMessageType, Manager*, bool),
+    char const* entry, char const* user, char const* pass, unsigned len)
+{
+    union { DialupCallback g; void (__cdecl *n)(DialupMessageType, Manager*, bool); } ucb;
+    ucb.n = cb;
+    union { char* g; char const* n; } ue, uu, up;
+    ue.n = entry;
+    uu.n = user;
+    up.n = pass;
+    return nsManager(this)->DoManualDialup(ucb.g, ue.g, uu.g, up.g, len);
+}
+
+bool EA::Sockets::Manager::SetManualDialupResult(bool r)
+{
+    int v = r;
+    return nsManager(this)->SetManualDialupResult(v);
+}

@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/Pollen/cServerResponse.h"
 #include "SP/Pollen/cAssetDirectory.h"
+#include "SP/EditorBaseHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
@@ -91,10 +92,10 @@ inline size_type CharStrlen(const wchar_t* s) {
 void* MemCopy(void* d, const void* s, size_type n);   // 0x011e0744 (memcpy thunk)
 template <typename T> inline const T& emin(const T& a, const T& b) { return (b < a) ? b : a; }
 struct string16 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int mAllocator;
+    union {
+        cWString mString;
+        struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator; };
+    };
     string16() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     string16(const string16& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
@@ -113,7 +114,7 @@ struct string16 {
         }
     }
     size_type find_first_not_of(const wchar_t* p, size_type pos) const;   // 0x00579af0
-    void RangeInitialize(const wchar_t* p);              // 0x00579a90 (string(const wchar_t*))
+    void RangeInitialize(const wchar_t* p) { mString.RangeInitialize(p); }  // 0x00579a90 (string(const wchar_t*))
     static int Compare(const wchar_t* a, const wchar_t* b, size_type n) {
         for (; n > 0; ++a, ++b, --n)
             if (*a != *b) return (*a < *b) ? -1 : 1;
@@ -312,10 +313,10 @@ extern "C" void XML_SetElementHandler(XML_Parser_s0061_4f20 p, void (*start)(voi
 void (*end)(void*, const wchar_t*));                                          // 0x00903300
 extern "C" void XML_SetCharacterDataHandler(XML_Parser_s0061_4f20 p, void (*h)(void*, const wchar_t*, int));                    // 0x00903320
 struct string16_s0061_4f20 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int mAllocator;
+    union {
+        cWString mString;
+        struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator; };
+    };
     enum { npos = (size_type)-1 };
     string16_s0061_4f20() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     string16_s0061_4f20(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
@@ -335,7 +336,7 @@ struct string16_s0061_4f20 {
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
-    void RangeInitialize(const wchar_t* p);                       // 0x00579a90 (string(const wchar_t*))
+    void RangeInitialize(const wchar_t* p) { mString.RangeInitialize(p); }  // 0x00579a90 (string(const wchar_t*))
     size_type find_first_not_of(const wchar_t* p, size_type pos) const;   // 0x00579af0
     __forceinline size_type find_last_not_of(const wchar_t* p, size_type position, size_type n) const {
         const wchar_t* const pBegin = mpBegin;
@@ -513,15 +514,25 @@ public:
     virtual int AddRef();
     virtual int Release();
     virtual unsigned int GetType() const;
-    virtual int GetAccessFlags() const;  // 0x006148c0 (SP::Pollen::cServerResponse::GetAccessFlags)
+    virtual int GetAccessFlags() const { return mbOpen ? 2 : 0; }  // 0x006148c0
     virtual int GetState() const;  // 0x006148d0 (SP::Pollen::cServerResponse::GetState)
     virtual bool Close();  // 0x00614880 (SP::Pollen::cServerResponse::Close)
     virtual size_type GetSize() const;
     virtual bool SetSize(size_type size);
-    virtual off_type GetPosition(int positionType = 0) const;  // 0x00614900 (SP::Pollen::cServerResponse::GetPosition)
-    virtual bool SetPosition(off_type position, int positionType = 0);   // 0x006154c0
+    virtual off_type GetPosition(int positionType = 0) const {  // 0x00614900
+        if (positionType == 0) return mnBytesRead;
+        if (positionType == 1) return 0;
+        return -1;
+    }
+    virtual bool SetPosition(off_type position, int positionType = 0) {   // 0x006154c0
+        if (positionType == 0) {
+            if (position == mnBytesRead) return true;
+            if (position == 0 && Close() && Open()) return true;
+        }
+        return false;
+    }
     virtual size_type GetAvailable() const;
-    virtual size_type Read(void* pData, size_type nSize);                // 0x00615430
+    virtual size_type Read(void* pData, size_type nSize) { return (size_type)-1; }  // 0x00615430
     virtual bool Flush();
     virtual bool Write(const void* pData, size_type nSize);  // 0x00614840 (SP::Pollen::cServerResponse::Write)
 

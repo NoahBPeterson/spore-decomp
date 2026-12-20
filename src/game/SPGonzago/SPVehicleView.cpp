@@ -31,6 +31,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
 #include "cSPTransform.h"
 #include "SP/cGameTimeManager.h"
@@ -795,22 +796,13 @@ namespace SP {
 class cPlanetModel_s00e9_56f0 { public: char _pad[0xf0]; bool mbIsRetro; };
 }
 namespace SP {
-cPlanetModel_s00e9_56f0* PlanetModel();                           // 0x00B3D350
-}
-namespace SP {
 class cNounManager {
 public:
     tGameDataList* GetVehicleList();                   // 0x00AE73B0
 };
 }
 namespace SP {
-cNounManager* NounManager();                           // 0x00B3D300
-}
-namespace SP {
 class InputHost { public: void GetAnglesB(float* a, float* b, float* c); };   // 0x00B0F240
-}
-namespace SP {
-InputHost* GetInputHost();                             // 0x00B3D280
 }
 namespace SP {
 struct Property {
@@ -1438,8 +1430,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     // zoom-out scale override
     float angleA = 0.0f, angleB = 0.0f, zoom = 0.0f;
-    if (GetInputHost())
-        GetInputHost()->GetAnglesB(&angleA, &angleB, &zoom);
+    if (SP::ActiveGameCamera())
+        ((SP::InputHost*)SP::ActiveGameCamera())->GetAnglesB(&angleA, &angleB, &zoom);
     if (zoom > gScaleOverrideThreshold) {
         PropertyListPtr propList;
         cPropertyManager_s00e9_56f0* propManager = (cPropertyManager_s00e9_56f0*)SP::PropertyManager();
@@ -1484,7 +1476,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     int locomotion = vehicle->mLocomotion;
     bool bobbing = (vehicle->mFlags & 0x1000) == 0x1000;
-    if (locomotion == kVehicleWater && !PlanetModel()->mbIsRetro && bobbing) {
+    if (locomotion == kVehicleWater && !((SP::cPlanetModel_s00e9_56f0*)PlanetModel())->mbIsRetro && bobbing) {
         float roll, amplitude;
         if (SP::GetCurrentGameMode() == 0x1654c10) {
             roll = gWobbleAmplitude * 0.002f;
@@ -1496,7 +1488,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
         uint64_t half = t / 2;
         float angle = WobbleAngle(half + half / 4);
-        float s = (float)sin(angle);
+        float s = sin(angle);
         ((MatX*)&transform)->Rotate((float)(cos(angle) * roll));
         roll = s * roll;
         ((cSPTransform*)&transform)->PreRotateY(roll * 0.5f);
@@ -1517,8 +1509,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
         uint64_t half = t / 2;
         float angle = WobbleAngle(half + half / 4);
-        float s = (float)sin(angle);
-        float c = (float)cos(angle);
+        float s = sin(angle);
+        float c = cos(angle);
         float k = SP::GetCurrentGameMode() == 0x1654c10 ? 0.02f : 1.0f;
         Vector3 v1 = { kWobbleAxisSin.x * s * k, kWobbleAxisSin.y * s * k, kWobbleAxisSin.z * s * k };
         transform.PreTranslate(v1);
@@ -1631,13 +1623,13 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             break;
         case 24: {
             ((Simulator::cSpatialObject*)mpObject)->CreateAndStartEffect((void*)(0xc6adcb63), 0, (void*)(0x41a447a));
-            tGameDataList* vehicles = NounManager()->GetVehicleList();
+            tGameDataList* vehicles = ((SP::cNounManager*)NounManager())->GetVehicleList();
             int count = (int)(vehicles->mpEnd - vehicles->mpBegin);
             for (int i = 0; i < count; i++) {
                 cGameData_s00e9_56f0* other = vehicles->mpBegin[i];
                 cGameData_s00e9_56f0::tOwnerInfo* info = other->GetOwnerInfo();
                 if (info->mKind == 1 && info->mpOwner == vehicle) {
-                    char* city = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(other->GetPoliticalID()));
+                    char* city = ((char*)NounManager()->GetCivilizationById(other->GetPoliticalID()));
                     if (city)
                         ((Effects*)mpObject)->F30(0x41a447a, (int*)((const Vector3*)(city + 0xc4)));
                 }

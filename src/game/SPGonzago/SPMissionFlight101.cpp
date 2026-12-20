@@ -5,7 +5,11 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cHerd.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPMission.h"
+#include "SP/GonzagoSystems.h"
 #include <intrin.h>
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {
@@ -38,10 +42,6 @@ struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void PostLoad();  // 0x00c466d0
     void OnReject();  // 0x00c468b0
 };
-namespace SP {
-struct cSPMission {  // defined in SPGonzago/SPMission.cpp
-    unsigned int ReadTargetPlanetType() const;  // 0x00c45b40
-}; }
 struct cMissionMultiStep_dtor {  // defined in SPGonzago/SPMissionMultiStep.cpp
     void Destroy();  // 0x00c5a7d0
 };
@@ -192,7 +192,7 @@ public:
     void* Destroy(char bDelete);
     cSubMission* GetEradicateSubMission();
     cSubMission* GetHerdSubMission();
-    void* GetTargetPlanet();
+    void* GetTargetPlanet();             // 0x00970b30 (base SP::cSPMission)
     void* UpdateBase(void* pParam);
     void BaseCtor();
     void Shutdown();
@@ -332,15 +332,9 @@ struct Flight101VTable {
     bool (__thiscall* SetupHerds)(cSPMissionFlight101* self);
 };
 namespace Flight101Native {
-struct Inventory {
-};
-struct SpaceGame {
-    Inventory* GetPlayerInventory();             // 0x00a1ad60
-};
-struct MissionManager {
+struct SpaceGame : SP::cSPSimulatorSpaceGame {
 };
 SpaceGame* SpaceGameGet();                       // 0x01002bd0
-MissionManager* GetMissionManager();             // 0x00feb9f0
 }
 // ---- items of slice s00c54f90 end
 
@@ -401,36 +395,36 @@ void cSPMissionFlight101::SetupEradicateObjects()
 void cSPMissionFlight101::Fulfill()
 {
     ((cMissionMultiStep*)this)->FUN_00c59dc0();
-    Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
+    cSPPlayerInventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr)
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
-    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c55920
 void cSPMissionFlight101::OnReject()
 {
     ((cMissionMultiStep*)this)->FUN_00c59e20();
-    ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
-    Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
+    ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
+    cSPPlayerInventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c55970
 void cSPMissionFlight101::OnAccept()
 {
     ((cSPMission_s00c4_5860*)this)->OnReject();
-    ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
-    Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
+    ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
+    cSPPlayerInventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)SP::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c559e0
@@ -664,7 +658,7 @@ void* cSPMissionFlight101::Destroy(char bDelete)
 // @ 0x00c56000
 void cSPMissionFlight101::CollectMissionHerds()
 {
-    NounManager();
+    SP::NounManager();
     cHerd** pEnd = mHerds.mpEnd;
     for (cHerd** pEntry = mHerds.mpBegin; pEntry != pEnd; ++pEntry) {
         cHerd* pHerd = *pEntry;

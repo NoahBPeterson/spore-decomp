@@ -15,6 +15,8 @@
 #include "EA/IO/IStream.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/MessageBasicRC.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/EditorBaseHelpers.h"
 
 extern const wchar_t g_TelemetryDatName[] = L"telemetry.dat";           // 0x0141428c  L"telemetry.dat"
 extern const wchar_t g_TelemetrySessionFmt[] = L"%u-";        // 0x014142a8  session format
@@ -36,12 +38,6 @@ inline void* AppAlloc(size_t n) { return operator new[](n, "App", 0, 0, EASTL_AL
 namespace EA {
 namespace Messaging {
 Server* GetServer();  // 0x00883860
-}
-namespace IO {
-bool WriteUint32(IStream* stream, const void* p, int count, int flags);  // 0x0093aa70
-bool WriteUint64(IStream* stream, const void* p, int count, int flags);  // 0x0093ab10
-void ReadInt32(IStream* stream, void* dst, int count, int flags);
-void ReadTriple(IStream* stream, void* dst, int count, int flags);        // 0x0093A800
 }
 }
 
@@ -737,12 +733,12 @@ eastl::list<SP::cTelemetryItem, eastl::allocator> const* SP::cTelemetry::GetItem
 // @ 0x007eb140
 bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
 {
-  int magic = 0x45a9b42;
+  uint32_t magic = 0x45a9b42;
   EA::IO::WriteUint32(DbGetStream(&writer), &magic, 1, 0);
 
   for (uint32_t key = 7; key <= 0xc; ++key) {
     const eastl::list<SP::cTelemetryItem, eastl::allocator>* pList = GetItems(key);
-    int n = 0;
+    uint32_t n = 0;
     if (pList != 0) {
       for (const eastl::ListNodeBase* p = pList->mNode.mpNext; p != &pList->mNode; p = p->mpNext)
         ++n;
@@ -752,14 +748,15 @@ bool SP::cTelemetry::Write(SP::cIObjectDatabaseOStream& writer) const
       continue;
     for (const eastl::ListNodeBase* p = pList->mNode.mpNext; p != &pList->mNode; p = p->mpNext) {
       const eastl::ListNode<SP::cTelemetryItem>* itemNode = (const eastl::ListNode<SP::cTelemetryItem>*)p;
-      int count = (int)(itemNode->mValue.mData.mpEnd - itemNode->mValue.mData.mpBegin);
+      uint32_t count = (uint32_t)(itemNode->mValue.mData.mpEnd - itemNode->mValue.mData.mpBegin);
       EA::IO::WriteUint32(DbGetStream(&writer), &itemNode->mValue.mType, 1, 0);
-      EA::IO::WriteUint64(DbGetStream(&writer), &itemNode->mValue.mSystemTime, 1, 0);
+      uint64_t sysTime = itemNode->mValue.mSystemTime.mnSeconds;
+      EA::IO::WriteUint64(DbGetStream(&writer), &sysTime, 1, 0);
       EA::IO::WriteUint32(DbGetStream(&writer), &count, 1, 0);
       DbWriteBytes(&writer, itemNode->mValue.mData.mpBegin, count << 2);
     }
   }
-  int64_t session = mSession;
+  uint64_t session = mSession;
   EA::IO::WriteUint64(DbGetStream(&writer), &session, 1, 0);
   return true;
 }
@@ -868,18 +865,18 @@ void SP::IntVecBase::DoInsertValues(int* position, uint32_t n, const int& value)
 
 // The dump path: eastl::string16(const wchar_t*), whose constructor and destructor eastl/string.h (hand-maintained)
 // does not give a body. Retail builds it in place (RangeInitialize) and frees it after the stream is destroyed.
-struct TelemetryDumpPath : eastl::string16 {
+struct TelemetryDumpPath {
+  union { cWString w; eastl::string16 s; };
   explicit TelemetryDumpPath(const wchar_t* p) {
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    RangeInitialize(p);
+    w.mpBegin = 0;
+    w.mpEnd = 0;
+    w.mpCapacity = 0;
+    w.RangeInitialize(p);
   }
   ~TelemetryDumpPath() {
-    if (mpCapacity - mpBegin > 1 && mpBegin)
-      SP::TelemetryFreeThrow(mpBegin);
+    if (w.mpCapacity - w.mpBegin > 1 && w.mpBegin)
+      SP::TelemetryFreeThrow(w.mpBegin);
   }
-  void RangeInitialize(const wchar_t* p);  // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize
 };
 
 // @ 0x007eb600
@@ -887,9 +884,9 @@ void SP::cTelemetry::FileDump()
 {
   if (!mbFileDump) return;
   TelemetryDumpPath path(GetBasePath());
-  WstrFormat(&path, g_TelemetrySessionFmt, mSession);
-  WstrFormat(&path, g_TelemetryDatName);
-  EA::IO::FileStream fs(path.mpBegin);
+  WstrFormat(&path.s, g_TelemetrySessionFmt, mSession);
+  WstrFormat(&path.s, g_TelemetryDatName);
+  EA::IO::FileStream fs(path.w.mpBegin);
   if (fs.Open(3, 4, 1, 0)) {
     fs.SetPosition(0, EA::IO::kPositionTypeEnd);
     EA::IO::MemoryStream* pStream = mpStream.mpObject;
@@ -1023,14 +1020,14 @@ void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
     if (pFound != pBuckets[stats->mnBucketCount]) {
       TelemetryItemList* pList = &pFound->mList;
       for (TelemetryItemListNode* p = pList->mpNext; p != (TelemetryItemListNode*)pList; p = p->mpNext) {
-        int64_t t = p->mValue.mSystemTime.mnSeconds;
+        uint64_t t = p->mValue.mSystemTime.mnSeconds;
         EA::IO::WriteUint64(stream, &t, 1, 0);
         uint32_t key = k;
         EA::IO::WriteUint32(stream, &key, 1, 0);
         uint32_t type = p->mValue.mType;
         EA::IO::WriteUint32(stream, &type, 1, 0);
         uint32_t nCount = (uint32_t)(p->mValue.mData.mpEnd - p->mValue.mData.mpBegin);
-        EA::IO::WriteUint32(stream, p->mValue.mData.mpBegin, nCount, 0);
+        EA::IO::WriteUint32(stream, &p->mValue.mData.mpBegin[0].mUint, nCount, 0);
       }
     }
     if (k == 0xffffffff) {
@@ -1187,11 +1184,13 @@ static __forceinline void ResizeTData(TDataVec& v, uint32_t n) {
 
 static inline void RdInt32(void* r, void* dst) {
   EA::IO::IStream* s = DbGetStream(r);
-  EA::IO::ReadInt32(s, dst, 1, 0);
+  union { void* p; int32_t* i; } u; u.p = dst;
+  EA::IO::ReadInt32(s, u.i, 1, 0);
 }
 static inline void RdTriple(void* r, void* dst) {
   EA::IO::IStream* s = DbGetStream(r);
-  EA::IO::ReadTriple(s, dst, 1, 0);
+  union { void* p; uint64_t* i; } u; u.p = dst;
+  EA::IO::ReadUint64(s, u.i, 1, 0);
 }
 
 // @ 0x007ec220

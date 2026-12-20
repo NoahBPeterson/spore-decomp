@@ -14,6 +14,9 @@ extern "C" char g_140116c[];
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Variant.h"
+#include "SPEditors/SPUIAssetGridHelpers.h"
+#include "Spui/SPUIHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void EA_IO_WriteUint32(void* w, void* p, int n, int a); // 0x0093aa70
@@ -75,9 +78,6 @@ unsigned char __cdecl FUN_00678050(void* win, void* ctx);   // 0x00678050 visito
 void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
 void  FUN_006a0840();   // 0x006a0840  cdecl GetPropertyAsUint32Array(props,key,out1,out2)
 extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
-char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
-void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
-void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  stdcall KillSetiEffects(key,at)
 extern "C" void* GetSystemAT() throw(...);   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
 void* FUN_00816cb0();   // 0x00816cb0  thiscall CalloutMessageBox ctor(self,parent)
@@ -121,13 +121,6 @@ struct Str16 {
     unsigned short  mInlineBuf[0x20];  // +0x14 .. +0x54
     void Assign(const unsigned short* first, const unsigned short* last); // 0x00672750
     void Assign(const unsigned short* s);                                 // 0x00678ff0
-};
-struct PropVal {
-    void*         mpData;    // +0x00 (inline value, or pointer when referenced)
-    unsigned int  mPad04[3]; // +0x04 .. +0x0f
-    unsigned char mFlags;    // +0x10
-    unsigned char mPad11;    // +0x11
-    short         mType;     // +0x12
 };
 struct Elem {
     unsigned char mFlag;     // +0x00
@@ -208,7 +201,6 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 extern "C" void* __cdecl GetManager();        // FUN_00957f30
 extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
-extern "C" void __cdecl EndModal(void*, int, int);     // 0x00809c50 SPUIHelpers::EndModal
 static inline void** VT(void* p) { return *(void***)p; }
 struct HM590;
 struct Elem134 {
@@ -867,7 +859,6 @@ struct AchVariant {
     unsigned data; unsigned pad[3];
     unsigned short flags; unsigned short typeId;
     void SetInt(const unsigned* v);  // 0x00427fd0
-    void Destruct(int a);            // 0x0093db80
 };
 struct AchSerObj {
     virtual void AddRef();
@@ -950,7 +941,7 @@ char SP::cAchievementsController::AwardAchievement(unsigned id)
                 var.SetInt(&id);
                 v->FUN_0061FDB0(0x1edc82b0, &var);
                 if (var.flags & 4)
-                    var.Destruct(0);
+                    ((EA::Variant*)&var)->Destruct(false);
             }
             FUN_006754D0();
             return ok;
@@ -1033,9 +1024,9 @@ void __fastcall FUN_006792f0(char* p)
 // @ 0x00679630
 char Container::ModifyBool(Elem* elem)
 {
-    IRefObj* pProp = 0;
+    SP::cPropertyList* pProp = 0;
     void* pm = SP::PropertyManager();
-    if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
+    if (pProp) { SP::cPropertyList* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     void* m = GetManager();
     void* mgr = ((TCp0)VS(m, 4))(m);
@@ -1045,9 +1036,9 @@ char Container::ModifyBool(Elem* elem)
     if (pProp) {
         unsigned v = 0;
         {
-            PropVal* out;
-            if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out) && out->mType == 10)
-                v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
+            EA::Variant* out;
+            if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out) && out->mTypeId == 10)
+                v = *out->GetUint32();
         }
         if (v) {
             void* t = ((TCp2i)VS(mgr, 0xf0))(mgr, (int)v, 1);
@@ -1074,7 +1065,7 @@ char Container::ModifyBool(Elem* elem)
                 if (pProp) ((TC0)VS(pProp, 4))(pProp);
                 return 0;
             }
-            char c = ((char (__cdecl*)(void*, unsigned, int))FUN_0064f350)(pProp, 0x6280c2fu, 0);
+            char c = ParseHelper(pProp, 0x6280c2fu, false);
             ctx.mpObj = (void*)v;
             ctx.mpOut = 0;
             void* visitor = c ? (void*)FUN_00678000 : (void*)FUN_00678050;
@@ -1095,9 +1086,9 @@ char Container::ModifyBool(Elem* elem)
     if (pProp != 0) {
         unsigned v = 0;
         {
-            PropVal* out;
-            if (((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out) && out->mType == 10)
-                v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
+            EA::Variant* out;
+            if (((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out) && out->mTypeId == 10)
+                v = *out->GetUint32();
         }
         if (v != 0) {
             IRefObj** pSlot = &elem->mpRef1;
@@ -1166,9 +1157,9 @@ char Container::ModifyBool(Elem* elem)
     }
     {
         {
-            PropVal* pv;
-            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64beceeu, (void**)&pv) && pv->mType == 1) {
-                void* q = (pv->mFlags & 0x30) ? pv->mpData : (void*)pv;
+            EA::Variant* pv;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64beceeu, (void**)&pv) && pv->mTypeId == 1) {
+                void* q = (pv->mFlags & 0x30) ? pv->mPointer.mpData : (void*)pv;
                 elem->mByte12c = *(unsigned char*)q;
             } else {
                 elem->mByte12c = 1;
@@ -1177,9 +1168,9 @@ char Container::ModifyBool(Elem* elem)
         void* t3;
         unsigned x = 0;
         {
-            PropVal* p3;
-            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x652468fu, (void**)&p3) && p3->mType == 10) {
-                void* q = (p3->mFlags & 0x30) ? p3->mpData : (void*)p3;
+            EA::Variant* p3;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x652468fu, (void**)&p3) && p3->mTypeId == 10) {
+                void* q = (p3->mFlags & 0x30) ? p3->mPointer.mpData : (void*)p3;
                 x = *(unsigned*)q;
             }
         }
@@ -1328,7 +1319,7 @@ char Container::Process(Elem* elem)
     IMgr* mgr = (IMgr*)GetManager();
     IRefObj* w3 = mElem.mpRef3;
     if (mgr->IsModal(w3))
-        EndModal(mElem.mpRef3, 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)mElem.mpRef3, 0, false);
     IRefObj* o10 = elem->mpObj10;
     if (o10) o10->AddRef();
     mByte1a1 = 0;
@@ -1438,9 +1429,9 @@ void __fastcall FUN_0067a120(char* p)
 char Container::Update(Elem* elem)
 {
     char modify = ModifyBool(elem);
-    IRefObj* pProp = 0;
+    SP::cPropertyList* pProp = 0;
     void* pm = SP::PropertyManager();
-    if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
+    if (pProp) { SP::cPropertyList* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     void* boxmem = operator new[](0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);
     void* box = boxmem ? ((TCp_p)FUN_00816cb0)(boxmem, (char*)this + 0x170) : 0;
@@ -1461,17 +1452,17 @@ char Container::Update(Elem* elem)
             (void*)elem->mpRef0, (void*)0x15112d6, (void*)0x15112d2, -1.0f, -1.0f);
         float f1;
         {
-            PropVal* out;
-            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x678b195u, (void**)&out) && out->mType == 0xd)
-                f1 = *(float*)((TCp0)FUN_0041ea70)(out);
+            EA::Variant* out;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x678b195u, (void**)&out) && out->mTypeId == 0xd)
+                f1 = *out->GetFloat();
             else
                 f1 = 0.5f;
         }
         float f2;
         {
-            PropVal* out;
-            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8efu, (void**)&out) && out->mType == 0xd)
-                f2 = *(float*)((TCp0)FUN_0041ea70)(out);
+            EA::Variant* out;
+            if (pProp && ((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8efu, (void**)&out) && out->mTypeId == 0xd)
+                f2 = *out->GetFloat();
             else
                 f2 = 0.5f;
         }
@@ -1593,7 +1584,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
                     return false;
                 if (!modal || hit == cur)
                     return false;
-                EndModal(cur, 0, 0);
+                SPUIHelpers::EndModal((EA::UTFWin::IWindow*)cur, 0, false);
             } else {
                 if (hit != cur)
                     return false;

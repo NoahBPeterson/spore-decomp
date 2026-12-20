@@ -12,6 +12,11 @@
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinManager.h"
 #include "SP/cViewer.h"
+#include "SP/cSPEditorAnimatedEventInfo.h"
+#include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "SP/cIApp.h"
+#include "EA/Messaging/Server.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
@@ -163,11 +168,11 @@ class EditorVector {
   EditorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~EditorVector() {
     if (mpBegin)
-      mAllocator.deallocate(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
+      mAllocator.deallocate(mpBegin, uint32_t(mpCapacity - mpBegin));
   }
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
-  int size() const { return static_cast<int>(mpEnd - mpBegin); }
+  int size() const { return int(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
   EditorVector& operator=(const EditorVector& x);  // 0x0050d4e0 (float)
   T* erase(T* first, T* last);
@@ -184,18 +189,17 @@ class EditorPtrVector {
   EditorPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~EditorPtrVector() {
     if (mpBegin)
-      mAllocator.deallocate(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
+      mAllocator.deallocate(mpBegin, uint32_t(mpCapacity - mpBegin));
   }
   T* erase(T* first, T* last) {
-    size_t bytes = static_cast<size_t>(static_cast<const char*>(static_cast<const void*>(mpEnd)) -
-                                       static_cast<const char*>(static_cast<const void*>(last)));
+    size_t bytes = static_cast<size_t>((const char*)mpEnd - (const char*)last);
     memmove(first, last, bytes);
     mpEnd -= (last - first);
     return first;
   }
   void clear() { erase(mpBegin, mpEnd); }
   int size() const { return static_cast<int>(mpEnd - mpBegin); }
-  unsigned int usize() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
+  unsigned int usize() const { return unsigned(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
 };
 
@@ -242,26 +246,12 @@ class EditorUnknownBase {
 
 namespace SP {
 
-class EditorViewer {
- public:
-};
-
 class EditorApp {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-  virtual EditorViewer* GetViewer();  // +0x58
+  virtual cViewer* GetViewer();  // +0x58 (one slot past cIApp::MainViewer)
 };
-
-EditorApp* App();  // 0x0067dd10
-
-class cMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void PostMessage(uint32_t id, int a, int b);  // +0x14
-};
-
-cMessageServer* MessageServer();  // 0x0067dcc0
 
 class EditorBlock;
 
@@ -271,7 +261,9 @@ class cEditorStateObject {
   void SetBlock(uint32_t id, EditorBlock* block);   // 0x0045b080
 };
 
-cEditorStateObject* GetEditorStateObject();  // 0x00401050
+// The real SP::EditorEffects() accessor returns cSPEditorEffects (forward-declared in
+// SP/EditorAccessors.h). Complete it here so the editor-state methods below keep their names.
+class cSPEditorEffects : public cEditorStateObject {};
 
 class RefCountedBase {
  public:
@@ -384,9 +376,16 @@ class EditorAnimatedEventInfo {
   virtual void v0();
   virtual void AddRef();
   virtual void Release();
-  void MessagePost(uint32_t id, EditorBlock* block, EditorModel* model, int a, int b, float c, int d, int e, float f);  // 0x0059d840
   uint8_t mBody[0x30 - 4];
 };
+
+// The retail object is SP::cSPEditorAnimatedEventInfo; reach its real MessagePost
+// (0x0059d840) while keeping the retail-layout facade used for construction.
+inline void PostAnimatedEvent(EditorAnimatedEventInfo* info, EditorBlock* block, EditorModel* model,
+                              SP::cSPEditorAnimatedEventInfo::eAnimatedEvent event) {
+  ((SP::cSPEditorAnimatedEventInfo*)info)->MessagePost(event, (SP::cSPEditorBlock*)block,
+                                                       (SP::cSPEditorModel*)model, 0, 0, 0.0f, 0, -1, 1.0f);
+}
 
 class cISPEditorBadnessCalculator {
  public:
@@ -707,6 +706,14 @@ __declspec(noinline) TElem::TElem(const TElem& src)
 {
     FUN_009ce790((char*)this, 0, (int)&src);
 }
+// TElem::Init is the retail-layout spelling of RetailDynamicsFoot::InitFoot (0x009cddf0).
+// Give it a definition that forwards to the same real function, so the byte-exact
+// TOwner::AddElem call keeps its original shape and the object names the real routine.
+__declspec(noinline) void TElem::Init(void* a, GaitVector3 p, GaitVector4 q)
+{
+    ((RetailDynamicsFoot*)this)->InitFoot((RetailCreatureInstance*)a,
+        p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+}
 }  // namespace nSPCreatureAnim
 
 inline float ExtentSrc::GetMaxExtentInline() const
@@ -737,7 +744,7 @@ bool cSPEditorManipulationLimb::OnMouseUp(int button, float x, float y, int modi
 {
   EditorAutoRef<EditorBlock> block(mBlock);
   EditorVec3 origin, direction;
-  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&(origin), (cSPVector3*)&(direction));
+  ((EditorApp*)App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&(origin), (cSPVector3*)&(direction));
   EditorBlock* rootBlock = mLimbStructure->GetRootBlock();
   EditorBlock* eventBlock = mLimbStructure->GetEndBlock();
   if (!eventBlock)
@@ -746,14 +753,17 @@ bool cSPEditorManipulationLimb::OnMouseUp(int button, float x, float y, int modi
     if (mOriginalParent) {
       if (mBlock->mpParent) {
         EditorAutoRef<EditorAnimatedEventInfo> info(new ("Editor", 0, 0, 0, 0) EditorAnimatedEventInfo());
-        info->MessagePost(0xda95baa5, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel, 0, 0, 0.0f, 0, -1, 1.0f);
+        PostAnimatedEvent(info, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel,
+                          SP::cSPEditorAnimatedEventInfo::kEventBlockMoved);
       } else {
         EditorAutoRef<EditorAnimatedEventInfo> info(new ("Editor", 0, 0, 0, 0) EditorAnimatedEventInfo());
-        info->MessagePost(0x0428e920, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel, 0, 0, 0.0f, 0, -1, 1.0f);
+        PostAnimatedEvent(info, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel,
+                          SP::cSPEditorAnimatedEventInfo::kEventBlockRemoved);
       }
     } else if (mBlock->mpParent) {
       EditorAutoRef<EditorAnimatedEventInfo> info(new ("Editor", 0, 0, 0, 0) EditorAnimatedEventInfo());
-      info->MessagePost(0x8e04ce1a, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel, 0, 0, 0.0f, 0, -1, 1.0f);
+      PostAnimatedEvent(info, eventBlock, eventBlock == 0 ? 0 : eventBlock->mEditorModel,
+                        SP::cSPEditorAnimatedEventInfo::kEventBlockAdded);
     }
   }
   mLimbStructure->Rebuild();
@@ -928,7 +938,7 @@ void cSPEditorManipulationLimb::RecalculateLimbMissPlane()
   if (mLimbMissPlanePosition.z > maxHeight)
     mLimbMissPlanePosition.z = maxHeight;
   EditorVec3 cameraPosition, cameraDirection;
-  ((SP::cViewer*)App()->GetViewer())->GetCameraLocationInfo((cSPVector3*)&(cameraPosition), (cSPVector3*)&(cameraDirection), 0, 0);
+  ((EditorApp*)App())->GetViewer()->GetCameraLocationInfo((cSPVector3*)&(cameraPosition), (cSPVector3*)&(cameraDirection), 0, 0);
   EditorVec3 toCamera = -cameraDirection;
   const float& upZ = kSPEditorUpAxis.z;
   float t = fabsf(kSPEditorUpAxis.x * cameraDirection.x + kSPEditorUpAxis.y * cameraDirection.y + upZ * cameraDirection.z);
@@ -1042,7 +1052,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
   mOldY = mY;
 
   EditorVec3 origin, direction;
-  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&(origin), (cSPVector3*)&(direction));
+  ((EditorApp*)App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&(origin), (cSPVector3*)&(direction));
   float minOffset = model->GetSize() * 0.05f;
 
   // Dragging a whole limb across the symmetry plane: flip the ray to the block's side.
@@ -1385,7 +1395,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
           SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
           RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
           mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
-          MessageServer()->PostMessage(0x52f180, 0x12, 0);
+          MessageServer()->MessageSend(0x52f180, (void*)0x12, 0);
         }
       } else {
         if (mBlock->mFlags.test(12)) {
@@ -1408,9 +1418,9 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
             mManipType = EditorUtils::GetFirstFootBlock(block) ? 4 : 5;
           if (mManipType != 5 && mManipType != 4)
             PlaceBlock(mBlock, 0, 1.0f, 0);
-          GetEditorStateObject()->SetBool(0x3f1bf5d, false);
+          EditorEffects()->SetBool(0x3f1bf5d, false);
         } else {
-          GetEditorStateObject()->SetBool(0x3f1bf5d, true);
+          EditorEffects()->SetBool(0x3f1bf5d, true);
         }
       }
 
@@ -1486,7 +1496,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       FinishUpdate();
       bool stacking = !placed;
       UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), stacking, mSkin, 0, 0, 1, 1);
-      GetEditorStateObject()->SetBlock(0x3f1bf5d, mBlock);
+      EditorEffects()->SetBlock(0x3f1bf5d, mBlock);
       mIsStacking = stacking;
       return;
     }

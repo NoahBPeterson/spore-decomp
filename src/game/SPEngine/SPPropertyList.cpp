@@ -8,8 +8,11 @@
 #include "SP/cResourceBase.h"
 #include "SP/cPollinator.h"
 #include "SP/Pollen/cAssetDirectory.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/Variant.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/allocator.h"
@@ -59,14 +62,10 @@ extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...);                   
 
 namespace EA {
 namespace IO {
-bool ReadInt32(IStream* stream, void* pData, unsigned int count, int flags);  // 0x0093a780
 bool ReadUint64(IStream* stream, uint64_t* pData, uint32_t count, int flags); // 0x0093a800
 bool WriteUint32(IStream* stream, const void* pData, unsigned int count, int flags); // 0x0093aa70
 bool WriteUint64(IStream* stream, const uint64_t* pData, uint32_t count, int flags); // 0x0093ab10
 }  // namespace IO
-namespace Messaging {
-void RemoveHandler(void* server, void* handler, void* msgId, void* arg3, void* arg4); // 0x00571db0
-}  // namespace Messaging
 }  // namespace EA
 
 EA::Variant& __fastcall VariantAssignCopy(EA::Variant* self, int reserved,
@@ -102,7 +101,6 @@ struct VariantTemp {
   unsigned int mData[4];
   unsigned short mFlags;
   unsigned short mTypeId;
-  void Destruct(bool);  // 0x0093db80
 };
 
 extern "C" const bool kDefaultBoolValue;  // 0x015d115d
@@ -162,11 +160,10 @@ struct Variant_s0061_3240 {
   uint16_t mFlags;
   uint16_t mTypeId;
   Variant_s0061_3240& Assign(const Variant_s0061_3240& x);                    // 0x00542b80
-  void Destruct(int);                                                         // 0x0093db80
   Variant_s0061_3240() : mFlags(0), mTypeId(0) {}
   Variant_s0061_3240(const Variant_s0061_3240& x) : mFlags(0), mTypeId(0) { Assign(x); }
   ~Variant_s0061_3240() {
-    if (mFlags & 4) Destruct(0);
+    if (mFlags & 4) ((EA::Variant*)this)->Destruct(0);
   }
 };
 }  // namespace EA
@@ -492,16 +489,16 @@ struct IStreamProvider {
 };
 
 struct MsgHandle {
-  void* mpServer;
-  void* mpHandler;
-  void* mpMessageId;
-  void* mArg3;
-  void* mArg4;
+  EA::Messaging::Server* mpServer;
+  EA::Messaging::IHandler* mpHandler;
+  const unsigned int* mpMessageId;
+  unsigned int mArg3;
+  int mArg4;
   MsgHandle() : mpServer(0), mpHandler(0), mpMessageId(0), mArg3(0), mArg4(0) {}
   ~MsgHandle() { Reset(); }
   void Reset() {
     if (mpServer) {
-      void* const pServer = mpServer;
+      EA::Messaging::Server* const pServer = mpServer;
       mpServer = 0;
       EA::Messaging::RemoveHandler(pServer, mpHandler, mpMessageId, mArg3, mArg4);
     }
@@ -598,9 +595,20 @@ struct IResourceManager {
   virtual int FindCache();
   virtual bool CacheResource(IRefCounted* res, bool flag);
 };
-IResourceManager* GetManager();                                               // 0x0067dcd0
+union ResourceManagerHandle {
+  EA::ResourceMan::Manager* mReal;
+  IResourceManager* mDev;
+};
+static inline IResourceManager* AsDevManager(EA::ResourceMan::Manager* p) {
+  ResourceManagerHandle h;
+  h.mReal = p;
+  return h.mDev;
+}
 
-bool __fastcall AssetDirectoryHasAsset(SP::Pollen::cAssetDirectory* dir, int unused, u64 id); // 0x0054e740
+union AssetDirectoryHandle {
+  SP::Pollen::cAssetDirectory* mDev;
+  SP::Pollen::PollinatorAssetDirectory* mRetail;
+};
 
 struct cPollenAssetData {
   char mData[0x130 - 0x20];
@@ -703,17 +711,20 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     if (!asset) return;
     asset->AddRef();
   } else {
+    AssetDirectoryHandle dir;
+    dir.mDev = Pollinator_0067cb30()->mpAsssetDirectory;
     EA::ResourceMan::Key localKey;
-    if (!Pollinator_0067cb30()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
-    if (!AssetDirectoryHasAsset(Pollinator_0067cb30()->mpAsssetDirectory, 0, id)) {
-      if (!GetManager()->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
+    if (!dir.mRetail->GetLocalKey(id, &localKey)) return;
+    dir.mDev = Pollinator_0067cb30()->mpAsssetDirectory;
+    if (!dir.mRetail->IsPending(id)) {
+      if (!AsDevManager(SP::ResourceManager())->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;
     key.mInstance = localKey.mInstance;
     key.mType = 0xfd60f0c1;
     key.mGroup = localKey.mGroup;
     RefPtr<IRefCounted> res;
-    IResourceManager* mgr = GetManager();
+    IResourceManager* mgr = AsDevManager(SP::ResourceManager());
     res = 0;
     if (mgr->GetLoadedResource(&key, &res)) {
       if (res.p)
@@ -732,8 +743,8 @@ void cAssetCache::AddAsset(u64 id, const void* data)
   if (asset) {
     asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
     void* area = SP_GetSaveArea(0x11ac19d);
-    GetManager()->WriteResource(asset, 0, area, 0, 0);
-    GetManager()->CacheResource(asset, true);
+    AsDevManager(SP::ResourceManager())->WriteResource(asset, 0, area, 0, 0);
+    AsDevManager(SP::ResourceManager())->CacheResource(asset, true);
     asset->Release();
   }
 }
@@ -952,7 +963,7 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
   if (!reader.mbOk) return false;
   pBag->mMap.mVec.reserve((size_t)count);
   for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-    uint32_t key = 0;
+    int32_t key = 0;
     EA::Variant v;
     v.mInt32 = 0;
     v.mTypeId = 9;
@@ -1553,7 +1564,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   ((eastl::pvector*)&mPropertyMap)->resize(want);
   for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
     if (!bResult) break;
-    bResult = EA::IO::ReadInt32(stream, &it->first, 1, 0);
+    bResult = EA::IO::ReadInt32(stream, (int*)&it->first, 1, 0);
     if (bResult) bResult = ReadVariant(stream, &it->second, 0) != 0;
   }
   return bResult;

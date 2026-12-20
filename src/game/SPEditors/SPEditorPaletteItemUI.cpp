@@ -7,6 +7,8 @@
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "EA/Messaging/Server.h"
+#include "SP/Accessor.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Variant.h"
 #include "SP/cISPPaletteItemUI.h"
@@ -175,6 +177,11 @@ class IWindowManager {
 };
 }
 }
+namespace SP {
+inline EA::UTFWin::IWindowManager* WindowManagerUI() {
+  return (EA::UTFWin::IWindowManager*)SP::WindowManager();
+}
+}
 namespace EA {
 namespace Messaging {
 class IHandler_s005c_6340 {
@@ -205,6 +212,13 @@ class IMessageServer {
 };
 }
 }
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+inline bool EA::Messaging::IHandler::HandleMessage(unsigned int, void*) { return false; }
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
+inline EA::Messaging::IHandlerRC::~IHandlerRC() {}
+inline int EA::Messaging::IHandlerRC::AddRef() { return 0; }
+inline int EA::Messaging::IHandlerRC::Release() { return 0; }
 using EA::AutoRefCount_s005c_6340;
 using EA::UTFWin::IWindow_s005c_6340;
 using EA::UTFWin::IWinProc_s005c_6340;
@@ -226,12 +240,6 @@ class sp_vector {
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
 };  // namespace eastl
-}
-namespace SP {
-EA::Messaging::IMessageServer* MessageServer();                                     // 0x0067dcc0
-}
-namespace SP {
-EA::UTFWin::IWindowManager* WindowManager();                                        // 0x0067caa0
 }
 namespace SP {
 }
@@ -390,7 +398,7 @@ class cPaletteItemMessage : public IMessageBase, public IMessageBase2 {
 };
 }
 namespace SP {
-class cSPPaletteItemUISelectable_s005c_6340 : public cSPPaletteItemUI_s005c_6340, public EA::Messaging::IHandlerRC_s005c_6340 {
+class cSPPaletteItemUISelectable_s005c_6340 : public cSPPaletteItemUI_s005c_6340, public EA::Messaging::IHandlerRC {
  public:
   cSPPaletteItemUISelectable_s005c_6340();
   virtual void Init(cSPPaletteItem_s005c_6340* item, IWindow_s005c_6340* window, int a, int b, uint32_t selectionGroup);  // 0x005c6f80 (SP::cSPPaletteItemUISelectable::Init)
@@ -823,7 +831,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
   switch (message.mEventType) {
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mWinRoot.mpObject, WindowManager()->GetCapture(1))) {
+        if (!IsDescendant(mWinRoot.mpObject, WindowManagerUI()->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }
@@ -917,7 +925,7 @@ void cSPPaletteItemRollover_s005c_6340::OnRollover()
                                                               0x14880158, 0, true));
     layout->SetItem(mpItem, mpPalette, content, true);
     ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
-    RectT_s005c_6340 screen = WindowManager()->GetMainWindow()->GetRealArea();
+    RectT_s005c_6340 screen = WindowManagerUI()->GetMainWindow()->GetRealArea();
     RectT_s005c_6340 area = mpWindow->GetArea();
     ((::cSPUIPropertyLayout*)layout)->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
                                  (screen.right - screen.left) * 0.05f, (screen.bottom - screen.top) * 0.0f);
@@ -943,7 +951,7 @@ bool cSPPaletteItemRollover_s005c_6340::DoMessage(IWindow_s005c_6340* window, co
       break;
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mpWindow.mpObject, WindowManager()->GetCapture(1))) {
+        if (!IsDescendant(mpWindow.mpObject, WindowManagerUI()->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }

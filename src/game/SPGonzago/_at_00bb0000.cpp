@@ -16,12 +16,10 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GameNounManagerHelpers.h"
 struct Vec3;
-namespace SP { class cSPPaletteItem; }
-namespace SP {
-struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
-}; }
 struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int m_885c90();  // 0x00885c90
 };
@@ -106,7 +104,6 @@ public:
     // ---- reused __thiscall callees (addresses in comments) -------------------
     void* F_4df550(void*);              // 0x4df550  GetProfile(const Key&)
     void* F_c745d0(int, void*);         // 0xc745d0
-    void* F_8414c0();                   // 0x8414c0
     void  F_c80680(int, void*);         // 0xc80680
     void  F_b2a750(unsigned);           // 0xb2a750 (SgHandler750::FUN_00b2a750, thiscall, ret 4)
     void  F_bbc870(void* out, int a, void* b, int c);   // 0xbbc870
@@ -208,17 +205,14 @@ public:
 // ---- items of slice s00bbe5f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* kEastlAllocFile;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
-extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
 extern "C" void* FUN_01049a10();                       // TerraformTuning getter
-extern "C" void* TerraformingManager();                // 0x00b3d430
 namespace SP { int CalculateTerraformLevel(uint32_t a, uint32_t b); }
 extern "C" int FUN_00c70e00(void* p);
 extern "C" void FUN_00c308e0(void* self, void* arg);
 extern "C" void FUN_00c73520(void* self, void** out);
 extern "C" void FUN_00bbd1f0(void* a, int b, int c, void* d, void* e, void* f);
 extern "C" void FUN_00bbcb90(int a, void* b);
-extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
 extern "C" float DAT_01485720;          // 0x01485720
 extern "C" float g_kTwoThirds2 = 2.0f;   // 0x01470f1c
@@ -271,7 +265,6 @@ struct ViewTerrMgr { }; // 0x00bbe5f0 self call
 struct RefObj { virtual void addRef(); virtual void release(); };
 struct RefObj2 { virtual void addRef(); virtual void release(); };
 struct ViewSpecies {
-    void* FUN_00b3d420();     // 0x00b3d420
     void* FUN_00b90410();     // 0x00b90410
 };
 extern "C" int FUN_00bbcda0(int a, PlanetRecord* r);
@@ -540,7 +533,7 @@ void TObj::FUN_00bbcb10(void* key, void* planet)
             planet = FUN_01021260();
         }
         ((TObj*)planet)->F_c745d0(0, key);
-        TObj* x = (TObj*)((TObj*)planet)->F_8414c0();
+        TObj* x = (TObj*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
         if (x != 0) {
             x->F_c80680(0, key);
         }
@@ -1528,7 +1521,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
         record = GetActivePlanet();
     if (((PlanetRec_bbe740*)record)->FUN_00c70e00() != 5 || SP::GetCurrentGameMode() != 0x1654c05)
         return 0;
-    Empire_bbe740* emp = (Empire_bbe740*)GetPlayerEmpire();
+    Empire_bbe740* emp = (Empire_bbe740*)SP::GetPlayerEmpire();
     emp->FUN_00c308e0(P13C_bbe740(record));
     if (record != GetActivePlanet() || GetUniverseContext() != 0) {
         CityVec_bbe740 cities;
@@ -1538,7 +1531,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
             int have = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings() +
                        ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
             uint32_t key = P13C_bbe740(record);
-            int mx = ((SimSelf*)TerraformingManager())->FUN_00bbe5f0((PlanetRecord*)key);
+            int mx = ((SimSelf*)SP::TerraformingManager())->FUN_00bbe5f0((PlanetRecord*)key);
             if (mx < have) {
                 ((ViewCity*)city)->ClampBuildings(mx, (void*)P13C_bbe740(record));
                 total += have - mx;
@@ -1756,7 +1749,7 @@ int SimSelf::FUN_00bbecc0(int* buildingId, PlanetRecord* record, int param_2, ui
         int* e = (int*)(record->p_bc + off);
         if (buildingId[0] == e[0] && buildingId[1] == e[1] && buildingId[2] == e[2])
             return 1;
-        void* s1 = ((ViewSpecies*)e)->FUN_00b3d420();
+        void* s1 = SP::PlantSpeciesManager();
         (void)s1;
         ((ViewSpecies*)e)->FUN_00b90410();
         if (((S*)e)->FUN_00b8f860() == param_2)
@@ -1815,7 +1808,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     }
 
     int off = 0, a = 0, b = 0, n = 0;
-    FUN_00401090((void*)0);
+    SP::GetSpeciesManagerInstance();
     int count = (int)(record->p_d4 - record->p_d0) / 0xc;
     int i = 0;
     for (; i < count; ++i, off += 0xc) {

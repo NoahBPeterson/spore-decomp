@@ -29,14 +29,14 @@ extern const float kNodeRatioThreshold;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cCombatant.h"
+#include "SP/cSPUIFeedListItem.h"
 using SP::cViewer;
+struct cSPUIEventLog {  // defined in SPGonzago/_at_00dd85c0.cpp
+    void SetVisibility(bool visible);  // 0x00dd8da0
+};
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCivilization();  // 0x00bd9bf0
 };
-namespace SP {
-struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetWebpageID() const;  // 0x00cf74f0
-}; }
 struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void* FindWindowByID(void*);  // 0x00e012b0
 };
@@ -291,7 +291,6 @@ void* __fastcall FUN_00b10260(void* self, void* edx);                           
 void  __fastcall FUN_00b146a0(void* self, void* edx, void* pos, int a, int b);                       // 0x00b146a0
 void  __fastcall FUN_00e05930(void* self, void* edx, int a);                            // 0x00e05930
 void* __fastcall FUN_00cf8d70(void* self, void* edx, void* a);                          // 0x00cf8d70 SetCameraTrackObject
-int   __fastcall FUN_00e23250(void* self, void* edx);                                      // 0x00e23250 item count (static)
 void  __fastcall FUN_00ca3350(void* self, void* edx, int a);                            // 0x00ca3350
 void  __fastcall FUN_00c9e870(void* self, void* edx, u32 a);                            // 0x00c9e870
 struct Vec4 { float x, y, z, w; };
@@ -378,9 +377,7 @@ struct EffectDesc {
 // ---- items of slice s00ce90c0 end
 
 // ---- items of slice s00cea090 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __fastcall FUN_00cf74f0(void* self, void* edx);                                 // 0x00cf74f0 GetState
 void* __cdecl FUN_00bda200(void*, int, int*);                      // 0x00bda200
-void  __cdecl FUN_00dd8da0(void* self, u8 v);        // 0x00dd8da0 SP::cSPUIEventLog::SetVisibility
 void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
 // Window id looked up in the global civ UI by FindGlobalCivUIWindow (the window's role is unknown).
 enum { kCivWindowId = 0x5e66e88 };
@@ -557,7 +554,6 @@ struct IVertexSink {
     virtual void Unlock();                                                 // slot 2
 };
 struct GameState { uint8_t pad[0x2c]; int m_mode; };
-GameState* FUN_00b3d4d0();                                  // 0x00b3d4d0
 ITerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
 const Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up);   // 0x0069b440
 extern Vector3 g_vecDefault;       // 0x0169ba50
@@ -696,7 +692,10 @@ public:
     cNounPtrVector mVector;                     // +0x04
 };
 class cGameNounManager_s00ce_c6d0;
-cGameNounManager_s00ce_c6d0* __cdecl NounManager();                                         // 0x00b3d300
+cGameNounManager_s00ce_c6d0* __cdecl NounManager()             // 0x00b3d300
+{
+    return (cGameNounManager_s00ce_c6d0*)SP::NounManager();
+}
 class cGameNounManager_s00ce_c6d0 {
 public:
     cGameDataVector* GetGameDataVector(const void* pFilter1, const void* pFilter2,
@@ -1119,12 +1118,9 @@ extern const float g_ElemX;        // 0x0169ba50
 extern const float g_ElemY;        // 0x0169ba54
 extern const float g_ElemZ;        // 0x0169ba58
 static const float g_ElemScale = 1.0f;    // 0x01485720
-struct Basis {
-    Vector3 m0;
-    Vector3 m1;
-    Vector3 m2;
-    Basis(const Basis& other) throw();
-    Basis& operator=(const Basis& other) throw();
+struct Basis : rw::math::fpu::Matrix33Template<float, 0> {
+    Basis(const Basis& other) throw() { Assign(other); }
+    rw::math::fpu::Matrix33Template<float, 0>& operator=(const Basis& other) throw() { return Assign(other); }
 };
 extern "C" const Basis g_DefaultBasis; // 0x0169c054
 struct Elem {
@@ -1399,7 +1395,7 @@ void Simulator::cCityDisplayStrategy::SetVisibility(u8 visible)
         it++;
         n--;
     } while (n != 0);
-    ((void(__thiscall*)(void*, u8))FUN_00dd8da0)(SP::EventLog(), visible);
+    ((cSPUIEventLog*)SP::EventLog())->SetVisibility(*(bool*)&visible);
     char* pp = (char*)SP::Timeline();
     if (pp != 0) {
         ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)SP::Timeline(), visible);
@@ -1921,7 +1917,7 @@ int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
         do {
             cSPUIPosse* p = *posses;
             if (p != 0) {
-                if (p == key && p->ItemCount() != FUN_00e23250(p, 0)) {
+                if (p == key && p->ItemCount() != p->GetAudioCount()) {
                     ((CIcon*)p)->RefreshAlt();
                 } else {
                     ((CIcon*)p)->Refresh();
@@ -2148,7 +2144,7 @@ void Simulator::cCityDisplayStrategy::Init()
 // @ 0x00cea1a0
 void Simulator::cCityDisplayStrategy::Update()
 {
-    char* st = (char*)FUN_00cf74f0(CivModeStrategy(), 0);
+    char* st = (char*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID();
     int idx = *(int*)(st + 0x140);
     if (idx == -1) return;
 
@@ -2703,7 +2699,7 @@ Elem* ElemVector::push_back()
 // @ 0x00ceb710
 void cBillboardRenderer::Render(IVertexSink* sink)
 {
-    GameState* gs = FUN_00b3d4d0();
+    GameState* gs = (GameState*)SP::TribeRelationshipManager();
     if (gs->m_mode == 1 || gs->m_mode == 2)
         return;
 

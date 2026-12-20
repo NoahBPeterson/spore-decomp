@@ -16,7 +16,11 @@
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/AutoRefCount.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/PropertyHelpers.h"
 using EA::AutoRefCount;
+typedef EA::Variant Variant_t;
 int FUN_00921340(unsigned int);  // 0x00921340
 using EA::Random::RandomLinearCongruential;
 
@@ -41,36 +45,23 @@ virtual void vf8();
     virtual bool GetProperty(uint32_t id, Property** out);                          // slot 9 (0x24)
     virtual void vf10();
 };
-struct Property {
-    char pad0[0x12];
-    uint16_t mType;                                                                 // +0x12
-    int*   GetInt();                                                                // 0x0041e990
-    float* GetFloat();                                                              // 0x0041ea70
-};
-struct IPropertyManager {
-virtual void vf0();
-virtual void vf1();
-virtual void vf2();
-virtual void vf3();
-virtual void vf4();
-virtual void vf5();
-virtual void vf6();
-virtual void vf7();
-virtual void vf8();
-virtual void vf9();
-virtual void vf10();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s0059_8340** out);  // slot 11
-};
-IPropertyManager* PropertyManager();                                                        // 0x0067de30
 bool GetPropertyAsUint32Array(cPropertyList_s0059_8340* list, uint32_t id, int* count, uint32_t** out);  // 0x006a0840
-void GetPropertyAsKeyInstance(cPropertyList_s0059_8340* list, uint32_t id, void* out);                    // 0x006a12a0
-struct PropListPtr {
-    cPropertyList_s0059_8340* mpObject;
+namespace SP {
+    bool GetPropertyAsKeyInstance(const SP::cPropertyList* list, uint32_t id, unsigned int* out);  // 0x006a12a0
+}
+namespace SP {
+inline bool GetPropertyAsInt32ArrayU(const cPropertyList* list, uint32_t id, int* count, unsigned** values) {
+    return GetPropertyAsInt32Array(list, id, count, (int**)values);
+}
+}
+union PropListPtr {
+    SP::cPropertyList* mpObject;
+    cPropertyList_s0059_8340* mpLegacy;
     PropListPtr() : mpObject(0) {}
     ~PropListPtr() { if (mpObject) mpObject->Release(); }
-    cPropertyList_s0059_8340** operator&() {
+    SP::cPropertyList** operator&() {
         if (mpObject) {
-            cPropertyList_s0059_8340* p = mpObject;
+            SP::cPropertyList* p = mpObject;
             mpObject = 0;
             p->Release();
         }
@@ -410,57 +401,17 @@ namespace SP {
 
 }
 namespace SP {
-class Property_s0059_9040 {
-public:
-    char pad0[0x12];
-    short mType;                                                            // +0x12
-    float* GetFloat();                                                      // 0x0041ea70
-    unsigned* GetUInt();                                                    // 0x0041ea00
-};
+
 }
 namespace SP {
-class cPropertyList_s0059_9040 {
-public:
-    virtual void AddRef();                                                  // +0x00
-    virtual void Release();                                                 // +0x04
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-    virtual bool GetProperty(unsigned id, Property_s0059_9040** out);                  // +0x24
-};
+
+
 }
-namespace SP {
-class cPropertyManager_s0059_9040 {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual bool GetPropertyList(unsigned instanceID, unsigned groupID,
-                                 ::EA::AutoRefCount<cPropertyList_s0059_9040>& out);    // +0x2c
-};
-}
-namespace SP {
-cPropertyManager_s0059_9040* PropertyManager_s0059_9040();                                        // 0x0067de30
-}
+
 namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(void* list, unsigned id, void* out);  // 0x006a1250 (SP::GetPropertyAsKey, C linkage)
 }
-namespace SP {
-bool GetPropertyAsIntArray(cPropertyList_s0059_9040* list, unsigned id, unsigned* count,
-                           unsigned** values);                              // 0x006a07d0
-}
+
 namespace SP {
 class cSPPalette_s0059_9040 {
 public:
@@ -1825,7 +1776,7 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
     int count = 0;
     uint32_t* arr = 0;
     if (PropertyManager()->GetPropertyList(instanceID, gEditorUnlockGroup, &list)) {
-        if (GetPropertyAsUint32Array(list.mpObject, 0x57e9439, &count, &arr)) {
+        if (GetPropertyAsUint32Array(list.mpLegacy, 0x57e9439, &count, &arr)) {
             if (count % 2 == 0) {
                 Empty e1, e2;
                 CatMap map(e1, e2);
@@ -2088,23 +2039,23 @@ bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, in
     const volatile int* vp2 = (const volatile int*)&p2;
     PropListPtr list;
     int ival = 0;
-    float fval;
-    struct { uint32_t lookupId; Property* prop; } lp;
-    IPropertyManager* pm = PropertyManager();
+    union { float fval; unsigned int fvalAsUint; };
+    struct { uint32_t lookupId; Variant_t const* prop; } lp;
+    SP::cIPropertyManager* pm = SP::PropertyManager();
     if (pm->GetPropertyList((uint32_t)*vp0, (uint32_t)*vp2, &list)) {
         uint64_t k = (uint32_t)p0 | ((uint64_t)(uint32_t)p2 << 32);
         ItemID key = *(ItemID*)&k;
         lp.lookupId = 0;
         fval = 0.0f;
-        if ((void*)&fval == (void*)&p2) GetPropertyAsKeyInstance(0, 0, &fval);
+        if ((void*)&fval == (void*)&p2) GetPropertyAsKeyInstance(0, 0, &fvalAsUint);
 
         if (list.mpObject) {
-            if (list.mpObject->GetProperty(0x3a289ac, &lp.prop) && lp.prop->mType == 9) {
+            if (list.mpObject->GetProperty(0x3a289ac, &lp.prop) && lp.prop->mTypeId == 9) {
                 if ((uint32_t)lp.prop & 0x100) ival = *lp.prop->GetInt();
                 else ival = *lp.prop->GetInt();
             }
         }
-        if (list.mpObject && list.mpObject->GetProperty(0x3a289c3, &lp.prop) && lp.prop->mType == 0xd)
+        if (list.mpObject && list.mpObject->GetProperty(0x3a289c3, &lp.prop) && lp.prop->mTypeId == 0xd)
             fval = *lp.prop->GetFloat();
         GetPropertyAsKeyInstance(list.mpObject, 0xd3bcdc94, &lp.lookupId);
 
@@ -2123,37 +2074,37 @@ bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, in
 // @ 0x00599040
 bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
 {
-    ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> props;
-    if (a != 0 && b != 0 && SP::PropertyManager_s0059_9040()->GetPropertyList(b, a, props = 0)) {
+    ::EA::AutoRefCount<SP::cPropertyList> props;
+    if (a != 0 && b != 0 && SP::PropertyManager()->GetPropertyList(b, a, props.AsPPTypeParam())) {
         int count = 0;
         unsigned* values = 0;
         {
-            if (SP::GetPropertyAsIntArray(props, 0x33265801, (unsigned*)&count, &values)) {
+            if (SP::GetPropertyAsInt32ArrayU(props, 0x33265801, &count, &values)) {
                 mStatusVector.Resize((unsigned)count);
                 for (int i = 0; i < count; ++i)
                     mStatusVector.mpBegin[i] = values[i];
             }
-            SP::Property_s0059_9040* prop;
-            if (props && props->GetProperty(0x86236d5f, &prop) && prop->mType == 0xd)
+            Variant_t const* prop;
+            if (props && props->GetProperty(0x86236d5f, &prop) && prop->mTypeId == 0xd)
                 mField6d78 = *prop->GetFloat();
-            if (props && props->GetProperty(0xfa56f65c, &prop) && prop->mType == 0xd)
+            if (props && props->GetProperty(0xfa56f65c, &prop) && prop->mTypeId == 0xd)
                 mField6d7c = *prop->GetFloat();
         }
         unsigned paletteType = 0;
         unsigned paletteId = 0;
         unsigned paletteFilter = 0;
         {
-            SP::Property_s0059_9040* prop;
-            if (props && props->GetProperty(0x52d669e8, &prop) && prop->mType == 0xa)
-                paletteType = *prop->GetUInt();
-            if (props && props->GetProperty(0x23a13b31, &prop) && prop->mType == 0xa)
-                paletteId = *prop->GetUInt();
-            if (props && props->GetProperty(0xad7cdb56, &prop) && prop->mType == 0xa)
-                paletteFilter = *prop->GetUInt();
+            Variant_t const* prop;
+            if (props && props->GetProperty(0x52d669e8, &prop) && prop->mTypeId == 0xa)
+                paletteType = *prop->GetUint32();
+            if (props && props->GetProperty(0x23a13b31, &prop) && prop->mTypeId == 0xa)
+                paletteId = *prop->GetUint32();
+            if (props && props->GetProperty(0xad7cdb56, &prop) && prop->mTypeId == 0xa)
+                paletteFilter = *prop->GetUint32();
         }
         if (paletteType != 0 && paletteId != 0) {
-            ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> paletteProps;
-            if (SP::PropertyManager_s0059_9040()->GetPropertyList(paletteType, gEditorUnlockGroup, paletteProps = 0)) {
+            ::EA::AutoRefCount<SP::cPropertyList> paletteProps;
+            if (SP::PropertyManager()->GetPropertyList(paletteType, gEditorUnlockGroup, paletteProps.AsPPTypeParam())) {
                 SP::ResourceKey key;
                 key.instanceID = 0;
                 key.typeID = 0;

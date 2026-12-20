@@ -42,6 +42,9 @@ struct cCityMusicLoadSave_s00ea_28f0 {  // defined in SPGonzago/SPAudioCityMusic
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
     void SetSoundProperty(bool);  // 0x00ea3040
 };
+// The retail callers pass their already-0/1 visibility flag straight through as a bool
+// argument; reusing the dword's storage avoids the uint->bool normalization codegen.
+union BoolUInt { unsigned int u; bool b; };
 struct PlayerMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void AddNote(unsigned int*);  // 0x00eaf510
 };
@@ -115,11 +118,6 @@ struct cWindowPulse {
     IWnd*   mpWindow;                             // +0x0c
     float   mValue;                               // +0x10
 };
-struct cSPUILayout_s00e9_fca0 {
-    char  IsVisible();                            // 0x00810070
-    void  SetVisibility(uint v);                  // 0x00810590
-    void* FindWindowByID(uint id, int a);         // 0x008105b0 (2-arg form)
-};
 struct cPlayerCityMusic {
     uint8_t  pad00[0x114];
     int32_t* mpIds;                               // +0x114
@@ -135,7 +133,7 @@ struct cCityMusicLoadSave;
 struct cCityMusicEditor {
     uint8_t               pad00[0xd8];
     cPlayerCityMusic*     mpMusic;                // +0xd8
-    cSPUILayout_s00e9_fca0*          mpLayout;               // +0xdc
+    cSPUILayout*          mpLayout;               // +0xdc
     cCityMusicNoteEditor* mpNoteEditor;           // +0xe0
     cWindowPulse**        mpPulsesBegin;          // +0xe4
     cWindowPulse**        mpPulsesEnd;            // +0xe8
@@ -160,13 +158,11 @@ struct Thiscall {
     void  FUN_00e9faa0(void* s);                 // 0x00e9faa0
     void  FUN_00e9fbc0();                        // 0x00e9fbc0
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
-    void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
     void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
     void  ResetUndoBuffer();                     // 0x00eb10d0
     void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
     void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
     void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
-    void  SetSoundProperty(int v);               // 0x00ea3040
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
@@ -530,7 +526,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
             ((IRefCount*)old)->Release();
     }
     ((cPlayerCityMusic_s00eb_0ea0*)(void*)self->mpMusic)->ResetUndoBuffer();
-    ((Thiscall*)(void*)self->mpNoteEditor)->SetMusicNote(music);
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->SetMusic((SP::Audio::cCityMusicNoteEditor::cPlayerCityMusic*)music);
     ((Thiscall*)(void*)self->mpLoadSave)->SetMusicLoad(music);
 }
 
@@ -539,9 +535,9 @@ void cCityMusicEditor_s00ea_0910::SetVisibility(int b)
 {
     cCityMusicEditor* self = (cCityMusicEditor*)this;
     uint param_2 = (uint)b;
-    if (self->mpLayout->IsVisible() == (char)param_2)
+    if ((char)self->mpLayout->IsVisible() == (char)param_2)
         return;
-    ((Thiscall*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
+    self->mpNoteEditor->SetSoundProperty(((BoolUInt&)param_2).b);
     SetGlobalProperty(0x1d3d023a, (float)(uint)(unsigned char)param_2);
     if ((char)param_2 != 0) {
         unsigned off = 0;
@@ -588,7 +584,7 @@ void cCityMusicEditor_s00ea_0910::SetVisibility(int b)
             off += 4;
         } while (off < 0x18);
     }
-    self->mpLayout->SetVisibility(param_2);
+    self->mpLayout->SetVisibility(((BoolUInt&)param_2).b);
 }
 
 // Alias used by SPCommunityEditor.cpp for the same editor method.

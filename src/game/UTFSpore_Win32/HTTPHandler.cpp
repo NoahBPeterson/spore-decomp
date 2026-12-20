@@ -209,7 +209,7 @@ struct HttpHandler : IProtocolHandler, IMsgHandler {
     int m1cc;           // +0x1cc
     uint8_t mb1d0;      // +0x1d0
     float mf1d4;        // +0x1d4
-    void* cache;        // +0x1d8
+    EA::Internet::INetFileCache* cache;     // +0x1d8
     RCObj* auth;        // +0x1dc
     void* m1e0;         // +0x1e0
     int m1e4, m1e8;
@@ -232,7 +232,6 @@ inline void StrFree(EStr16& s)
     if (s.c - s.b > 1 && s.b)
         operator delete[](s.b);
 }
-void __fastcall CacheRelease(void* p);
 extern const float kDefLMRatio;     // 0x013ec480
 // ---- items of slice s008fc670 end
 
@@ -445,11 +444,11 @@ struct JobMsg {
 struct HClientV2 {
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4();
     virtual void c5();
-    void SetNotificationTarget(void (__cdecl* cb)(unsigned, unsigned, int, void*), int a);     // 0x942150
 };
 struct HClient2 {
     unsigned raw[0x168 / 4];
     HClientV2* v() { return (HClientV2*)this; }
+    EA::Internet::HTTPClient* hc() { return (EA::Internet::HTTPClient*)this; }
 };
 struct EStr16b { char* b; char* e; char* c; int al; };
 struct RCAtomic { void* vt; int rc; };
@@ -464,6 +463,11 @@ struct MsgServer2 {
 };
 MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
+void __cdecl HandlerMsgCb(void*, EA::Internet::HTTPClient*, unsigned id, EA::Internet::HTTPClient::Job* job, EA::Internet::HTTPClient::JobUpdate*)
+{
+    void (__cdecl * orig)(unsigned, unsigned, int, void*) = HandlerMsgCb;
+    orig(0, 0, id, job);
+}
 struct ReqProvider {
 };
 struct AuthSvc {
@@ -488,7 +492,11 @@ struct HttpRequestObj {
     char pad[0x2f4];
     HeaderSet hdrs;                                 // +0x2f4
 };
-bool __cdecl CreateHTTPGetRequest(const char* url, IUnk* stream, HttpRequestObj** out);     // 0x944450
+struct RetailHTTPRequest : HttpRequestObj {
+};
+namespace EA { namespace Internet {
+bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, RetailHTTPRequest** out);  // 0x944450
+} }
 struct HttpHandler2 {
     void* vt0;                  // +0
     int rc;                     // +4
@@ -643,7 +651,7 @@ HttpHandler::~HttpHandler()
         operator delete[](m1e0);
     RelNA(auth);
     if (cache)
-        CacheRelease(cache);
+        cache->Release();
     StrFree(lang);
     StrFree(enc);
     StrFree(charset);
@@ -786,8 +794,8 @@ bool HttpHandler2::CheckInit()
     if (!inited) {
         ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
         client.v()->c4();
-        client.v()->SetNotificationTarget(HandlerMsgCb, 0);
-        ((EA::Internet::HTTPClient*)client.v())->SetUserAgent(ua.b);
+        client.hc()->SetNotificationTarget(HandlerMsgCb, 0);
+        client.hc()->SetUserAgent(ua.b);
         MsgServer2* srv = GetServer2();
         if (srv) {
             srv->Register(&vt1, 0x338cd0e);
@@ -886,8 +894,8 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             return false;
         }
     }
-    HttpRequestObj* hreq = 0;
-    if (CreateHTTPGetRequest(url.b, stream.p, &hreq)) {
+    RetailHTTPRequest* hreq = 0;
+    if (EA::Internet::CreateHTTPGetRequest(url.b, stream.p, &hreq)) {
         HeaderSet* h = &hreq->hdrs;
         if (accept.b != accept.e)
             h->SetHeader(8, &accept);
@@ -899,7 +907,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             h->SetHeader(0xb, &lang);
         cJob* job = new("XHTML/Resource/HTTPHandler/cJob", 0, 0, 0, 0) cJob(req->mKey);
         ((IUnk*)job)->AddRef();
-        int handle = ((HTTPClientImpl*)client.v())->AddNewJob((RetailHTTPRequest*)hreq, job, 0, 0);
+        int handle = ((HTTPClientImpl*)client.v())->AddNewJob(hreq, job, 0, 0);
         if (handle != 0) {
             unsigned key = req->mKey;
             jobs[key] = handle;

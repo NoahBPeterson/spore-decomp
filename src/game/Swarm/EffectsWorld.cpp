@@ -72,10 +72,6 @@ float gDescFC = 0.0f;                                                           
 extern Matrix33Template<float, 0> gDescM33;                                     // 0x1676bd8
 extern RandomLinearCongruential g_sRandom;                                      // 0x016778dc
 
-struct Matrix33Ops : public Matrix33Template<float, 0> {
-    void Assign(const Matrix33Template<float, 0>* src);                         // 0x41cb40
-};
-
 struct Matrix44Ops : public Matrix44Template<float, 0> {
     void Ctor(const Matrix44Template<float, 0>* src);                           // 0x45dca0
 };
@@ -143,10 +139,6 @@ struct cEffectParamsOps : public cEffectParams {
 struct cComponentRecOps : public cVisualEffect::cComponentRec {
     cComponentRecOps* Init();                                                   // 0x00a70910
     void CopyConstruct(const cVisualEffect::cComponentRec& src);                // 0x00a70cc0
-};
-
-struct RandomLinearCongruentialOps : public RandomLinearCongruential {
-    __declspec(noalias) unsigned int RandomUint32Uniform(unsigned int n); // 0x00a68fb0
 };
 
 struct cGlobalParamsOps : public cGlobalParams {
@@ -567,7 +559,7 @@ cGlobalParams::cGlobalParams(const cGlobalParams& src)
     mMaxEffects = src.mMaxEffects;
     mMaxDistributeSamples = src.mMaxDistributeSamples;
     static_cast<Matrix44Ops&>(mProjectionMatrix).Ctor(&src.mProjectionMatrix);
-    static_cast<Matrix33Ops&>(mCameraOrientation).Assign(&src.mCameraOrientation);
+    mCameraOrientation.Assign(src.mCameraOrientation);
     mCameraTranslation.x = src.mCameraTranslation.x;
     mCameraTranslation.y = src.mCameraTranslation.y;
     mCameraTranslation.z = src.mCameraTranslation.z;
@@ -713,7 +705,7 @@ cComponentRecOps* cComponentRecOps::Init()
     mLocalXform.mTranslation.y = gDescF8;
     mLocalXform.mTranslation.z = gDescFC;
     mLocalXform.mScale = 1.0f;
-    static_cast<Matrix33Ops&>(mLocalXform.mRotation).Assign(&gDescM33);
+    mLocalXform.mRotation.Assign(gDescM33);
     mComponent.mpObject = 0;
     memset(mFlags, 0, sizeof(mFlags));
     mStateDescIndices.mpBegin = 0;
@@ -829,7 +821,7 @@ inline EA::Swarm::cTransform::cTransform(const EA::Swarm::cTransform& src)
     mTranslation.y = src.mTranslation.y;
     mTranslation.z = src.mTranslation.z;
     mScale = src.mScale;
-    static_cast<Matrix33Ops&>(mRotation).Assign(&src.mRotation);
+    mRotation.Assign(src.mRotation);
 }
 
 // @ 0x00a70cc0
@@ -1361,7 +1353,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                     if (def->mSelectionGroup > 0) {
                         unsigned int acc;
                         if (def->mSelectionGroup != prevThresh) {
-                            randThresh = static_cast<RandomLinearCongruentialOps&>(g_sRandom).RandomUint32Uniform(0x10000);
+                            randThresh = g_sRandom.RandomUint32Uniform(0x10000);
                             acc = 0;
                         } else {
                             acc = probAcc;

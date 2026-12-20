@@ -27,6 +27,9 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
 #include "cSPUILayeredObject.h"
+#include "SP/Accessor.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "eastl/string.h"
 using EA::UTFWinExtras::cXHTMLFrameSet;
 namespace EA { namespace UTFWin { class IWindow; } }
 struct RefObj;
@@ -403,15 +406,12 @@ struct ResourceKey {
 class cSPUILayout_s0061_fbd0 {
  public:
   cSPUILayout_s0061_fbd0();           // 0x00810000
-  virtual ~cSPUILayout_s0061_fbd0();
+  virtual __declspec(noinline) ~cSPUILayout_s0061_fbd0();
   bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
   uint32_t pad[5];
 };
 namespace SPUIHelpers {
 bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, int a, bool b);  // 0x008099a0
-}
-namespace SPUIHelpers {
-void EndModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, uint32_t id, bool b);  // 0x00809c50
 }
 namespace SPUIHelpers {
 bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IModalWindowCallback_s0061_fbd0* pCallback, bool b);
@@ -423,7 +423,9 @@ namespace SPUIHelpers {
 extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IWindow_s0061_fbd0* pAnchor, uint32_t flags, int a) throw(...);  // 0x00807340
 }
 namespace SP {
-EA::IMessageServer* MessageServer();          // 0x0067dcc0
+inline EA::IMessageServer* StandInMessageServer() {  // 0x0067dcc0
+  return (EA::IMessageServer*)::SP::MessageServer();
+}
 }
 namespace SP {
 namespace Pollen {
@@ -813,6 +815,25 @@ struct Attr {                 // sizeof 0x20
 };
 // ---- items of slice s008e4310 end
 
+__declspec(noinline) cSPUILayout_s0061_fbd0::~cSPUILayout_s0061_fbd0()
+{
+  ((LayoutHelper&)*this).DestroyLayout();
+}
+
+template <>
+eastl::basic_string<wchar_t, eastl::allocator>&
+eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd)
+{
+  mpEnd = mpBegin;
+  while (pBegin != pEnd) {
+    *mpEnd = *pBegin;
+    ++mpEnd;
+    ++pBegin;
+  }
+  *mpEnd = 0;
+  return *this;
+}
+
 // @ 0x00620020
 namespace SP { namespace Pollen {
 void cCancelConfirmationDialog::ShowModal(IModalWindowCallback_s0061_fbd0* pCallback)
@@ -833,7 +854,7 @@ void cRegistrationDialog_s0061_fbd0::Show(bool b)
   if (b)
     SPUIHelpers::BeginModal(w2, 0, true);
   else
-    SPUIHelpers::EndModal(w2, 0, false);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w2, 0, false);
 }
 }}  // namespace SP::Pollen
 
@@ -902,8 +923,8 @@ intrusive_list_base_s0061_fbd0::~intrusive_list_base_s0061_fbd0()
 namespace SP { namespace Pollen {
 bool cCancelConfirmationDialog::Init()
 {
-  ResourceKey key = ResourceKey::Make(0x6b5d940, 0x510a95b, 0x40464100);
-  if (!mLayout.Init(key, 1, 0x5b598f7)) return false;
+  EA::ResourceMan::Key key(0x6b5d940, 0x510a95b, 0x40464100);
+  if (!((cSPUILayout&)mLayout).Init(key, 1, 0x5b598f7)) return false;
   IWindow_s0061_fbd0* wOk = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xfffffff1, true));
   if (wOk) {
     SPUIHelpers::AutoSizeWindowForText_00806e40(wOk, true, false);
@@ -930,10 +951,10 @@ bool cCancelConfirmationDialog::Init()
 namespace SP { namespace Pollen {
 void cRegistrationDialog_s0061_fbd0::End()
 {
-  Messaging::IHandler_s0061_fbd0* h1 = static_cast<Messaging::IHandler_s0061_fbd0*>(this);
-  MessageServer()->RemoveListener(h1, 0x44db12e, -9999);
-  Messaging::IHandler_s0061_fbd0* h2 = static_cast<Messaging::IHandler_s0061_fbd0*>(this);
-  MessageServer()->RemoveListener(h2, 0x238de9c, -9999);
+  Messaging::IHandler_s0061_fbd0* h1 = this;
+  StandInMessageServer()->RemoveListener(h1, 0x44db12e, -9999);
+  Messaging::IHandler_s0061_fbd0* h2 = this;
+  StandInMessageServer()->RemoveListener(h2, 0x238de9c, -9999);
   if (mpXHTMLFrameSet.mpObject) {
     ((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->Reset();
     if (mpXHTMLFrameSet.mpObject) {
@@ -949,9 +970,9 @@ void cRegistrationDialog_s0061_fbd0::End()
       set896(false);
     }
     w->RemoveWinProc(this);
-    SPUIHelpers::EndModal(w, 0, true);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w, 0, true);
   }
-  MessageServer()->PostMSG(0x5dd52c7, 0, 0);
+  StandInMessageServer()->PostMSG(0x5dd52c7, 0, 0);
   ((cSPUILayout*)&mLayout)->Shutdown(true);
 }
 }}  // namespace SP::Pollen
@@ -992,7 +1013,7 @@ bool cCancelConfirmationDialog::HandleUIMessage(IWindow_s0061_fbd0* pWindow, con
       if (msg.mpSource->GetControlID() == 0xfffffff2) auth->FinishLogin(true);
       IWindow_s0061_fbd0* w2 = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x65cf488, true));
       if (w2) {
-        SPUIHelpers::EndModal(w2, msg.mpSource->GetControlID(), true);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w2, msg.mpSource->GetControlID(), true);
         w2->RemoveWinProc(this);
       }
       ((cSPUILayout*)&mLayout)->Shutdown(true);
@@ -1014,7 +1035,7 @@ void cRegistrationDialog_s0061_fbd0::ConfirmLogin()
     set8a0(0);
     set896(false);
   }
-  MessageServer()->PostMSG(0x5b98f52, 0, 0);
+  StandInMessageServer()->PostMSG(0x5b98f52, 0, 0);
   End();
 }
 }}  // namespace SP::Pollen
@@ -1066,13 +1087,13 @@ cRegistrationDialog_s0061_fbd0::~cRegistrationDialog_s0061_fbd0()
 namespace SP { namespace Pollen {
 bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
 {
-  Messaging::IHandler_s0061_fbd0* h1 = static_cast<Messaging::IHandler_s0061_fbd0*>(this);
-  MessageServer()->RegisterHandler(h1, 0x44db12e);
-  Messaging::IHandler_s0061_fbd0* h2 = static_cast<Messaging::IHandler_s0061_fbd0*>(this);
-  MessageServer()->RegisterHandler(h2, 0x238de9c);
+  Messaging::IHandler_s0061_fbd0* h1 = this;
+  StandInMessageServer()->RegisterHandler(h1, 0x44db12e);
+  Messaging::IHandler_s0061_fbd0* h2 = this;
+  StandInMessageServer()->RegisterHandler(h2, 0x238de9c);
   {
-    ResourceKey key = ResourceKey::Make(0x34a6339e, 0x510a95b, 0x40464100);
-    if (!mLayout.Init(key, 0, 0x5b598f7)) return false;
+    EA::ResourceMan::Key key(0x34a6339e, 0x510a95b, 0x40464100);
+    if (!((cSPUILayout&)mLayout).Init(key, 0, 0x5b598f7)) return false;
   }
   mbFlag65 = bEnterPressed;
   IWindow_s0061_fbd0* w = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true));
@@ -1081,7 +1102,7 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
   mpXHTMLFrameSet = new ("Pollinator", 0, 0, 0, 0) cXHTMLFrameSet_s0061_fbd0((void*)FUN_00623f40);
   ((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->Attach((WindowOps*)w, 0x451a4c0)) {
-    MessageServer()->PostMSG(0x5bd6378, 0, 0);
+    StandInMessageServer()->PostMSG(0x5bd6378, 0, 0);
     SPUIHelpers::BeginModal(w, 0, true);
     if (gpUIRoot->mpState->mbModalCursor) {
       set8a0((uint32_t)w);
@@ -1114,7 +1135,7 @@ void cRegistrationDialog_s0061_fbd0::FormParamCallback(const wchar_t* name, cons
 {
   if (name) {
     if (_wcsicmp(name, gParamUserName) == 0) {
-      self->mUserName.assign(value);
+      ((eastl::basic_string<wchar_t>&)self->mUserName).assign(value, value + eastl::CharStrlen(value));
     } else if (_wcsicmp(name, gParamScreenName) == 0) {
       self->mScreenName = value;
     } else if (_wcsicmp(name, gParamPassword) == 0) {

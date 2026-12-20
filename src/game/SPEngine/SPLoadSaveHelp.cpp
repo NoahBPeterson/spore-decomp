@@ -10,6 +10,8 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/EAString.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/Variant.h"
 #include "EA/Thread/Mutex.h"
@@ -53,8 +55,6 @@ __declspec(noinline) long long ParseInt64Str(const char*, int, int);          //
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
 __declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
-void EA_IO_ReadUint64(void*, void*, void*, void*);                            // 0x0093a800
-void EA_IO_WriteUint64(void*, const void*, void*, void*);                     // 0x0093ab10
 
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
@@ -130,19 +130,28 @@ struct CString {
   char* cap;
 };
 
+struct cWString {
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+  cWString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(s); }
+  ~cWString() {
+    if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
+      delete[] (char*)mpBegin;
+  }
+  void RangeInitialize(const wchar_t* s);                                     // 0x00579a90
+};
+
 struct Str16 {
   char* begin;
   char* end;
   char* cap;
   void* mAlloc;
-  void RangeInitialize(int n);
   Str16(const Str16& src);
 };
 
 Str16::Str16(const Str16& src) {
   begin = 0; end = 0; cap = 0;
   int n = (int)(src.end - src.begin);
-  RangeInitialize(n + 1);
+  ((cWString*)this)->RangeInitialize(0);
   Str_DoInsertValue(begin, src.begin, n);
   end = begin + n;
   *end = 0;
@@ -252,8 +261,7 @@ struct FieldVec {
   void push_back(const FieldEntry& e);                                        // 0x006956f0
 };
 
-struct WStrTmp {
-  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; eastl::allocator mAllocator;
+struct WStrTmp : eastl::string16 {
   WStrTmp() {}
   ~WStrTmp() {
     if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
@@ -264,7 +272,12 @@ struct WStrTmp {
 struct CharString : CharStringBuf {
   CharString& sprintf(const char* fmt, ...);                                  // 0x00472fe0
 };
-WStrTmp ConvertToString16(const CharStringBuf& s);                            // 0x0093c6d0
+static __forceinline WStrTmp ConvertToString16(const eastl::string8& s)      // EA::ConvertToString16 0x0093c6d0
+{
+    WStrTmp out;
+    EA::ConvertToString16(&out, s);
+    return out;
+}
 struct WStrTmpVec { void push_back(const WStrTmp& s); };                      // 0x00553f10
 struct SubA { void Reserve(int n); };                                         // 0x006b58c0
 struct SubB { void Reserve(int n); };                                         // 0x006953b0
@@ -312,15 +325,6 @@ struct WStr {
   }
 };
 
-struct cWString {
-  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-  cWString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(s); }
-  ~cWString() {
-    if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
-      delete[] (char*)mpBegin;
-  }
-  void RangeInitialize(const wchar_t* s);                                     // 0x00579a90
-};
 WStr WStrConcat(const cWString& a, const WStr& b);                            // 0x00688f00
 
 struct ProfileNode;
@@ -382,8 +386,8 @@ extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
 { EA::IO::ReadInt32((EA::IO::IStream*)a, (int*)b, 1, (int)c); }
 
 // @ 0x00692760
-extern "C" void IO_Fwd_B(void* a, void* b, void* c) throw(...)
-{ EA_IO_ReadUint64(a, b, (void*)1, c); }
+extern "C" void IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
+{ EA::IO::ReadUint64(a, b, 1, c); }
 
 // @ 0x00692780
 extern "C" void IO_WriteValue(void* a, int value) throw(...)
@@ -398,8 +402,8 @@ extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(
 { EA_IO_WriteUint32(a, &b, 1, (int)c); }
 
 // @ 0x006927e0
-extern "C" void IO_Fwd_C(void* a, void* b, void* c, void* d) throw(...)
-{ EA_IO_WriteUint64(a, &b, (void*)1, d); }
+extern "C" void IO_Fwd_C(EA::IO::IStream* a, void* b, void* c, int d) throw(...)
+{ EA::IO::WriteUint64(a, (const unsigned __int64*)&b, 1, d); }
 
 static inline bool SerializerValid_00692880(const SP::cDataSerializerGeneric* p) { return p->mpReadFunc != 0 && p->mpWriteFunc != 0; }
 static inline void FillInfo_00692880(SP::cDataSerializerGeneric* p, SP::cDataSerializationInfo* info)
@@ -1238,7 +1242,7 @@ struct WString_00694c80 {
     WString_00694c80& operator=(const WString_00694c80& o)
     {
         if (&o != this)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd);
+            ((eastl::string16*)this)->assign(o.mpBegin, o.mpEnd);
         return *this;
     }
     ~WString_00694c80()
@@ -1247,10 +1251,15 @@ struct WString_00694c80 {
             operator delete[](mpBegin);
     }
 };
-WString_00694c80 __cdecl ConvertToString16_00694c80(const WString_00694c80* src);  // 0x0093c6d0
+static __forceinline WString_00694c80 Convert16(const eastl::string8& s)
+{
+    WString_00694c80 out;
+    EA::ConvertToString16((eastl::string16*)&out, s);
+    return out;
+}
 void __cdecl F_01397890_12_2(const char* src, void* dst)
 {
-    *((WString_00694c80*)dst) = ConvertToString16_00694c80((const WString_00694c80*)src);
+    *((WString_00694c80*)dst) = Convert16(*(const eastl::string8*)src);
 }
 
 // @ 0x00694d00

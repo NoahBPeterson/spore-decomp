@@ -10,6 +10,8 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cGameTimeManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const float kFloatMax = 3.402823466e+38f;      // 0x0147bd98  FLT_MAX
@@ -84,6 +86,7 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
 };
 struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     int GetToolEffect(unsigned int);  // 0x00c235e0
+    bool HasSpecializedTool(int);     // 0x00c236e0
 };
 namespace SP {
 struct cEditorGameObject {  // defined in SPGonzago/SPTribeGameBehaviorParty.cpp
@@ -311,7 +314,7 @@ class cInteractionAgent_s00d7_1f80 {
 public:
     virtual void v00();                                   // +0x00
     virtual void v04();                                   // +0x04
-    virtual cSPCreatureCitizen_s00d7_1f80* FindCreature(int key);    // +0x08
+    virtual ::SP::cSPCreatureCitizen* FindCreature(int key);    // +0x08
 };
 }
 namespace SP {
@@ -400,25 +403,17 @@ struct AgentObj {
     virtual void v04();
     virtual void* __thiscall Cast(int typeID);   // +0x08
 };
-struct TimeMgr {
-    i64 __thiscall Time();                              // 0x00b316c0
-};
-void* GameTimeManager();                                                // 0x00b3d380
 struct FishInfoMap {
     u32 mData[7];
     int* __thiscall FindOrAdd(void** key);              // 0x00d73bc0
 };
 struct Eng {
-    char  __thiscall HasSpecializedTool(int tool);                          // 0x00c236e0
-    char  __thiscall IsLeader();                                            // 0x00c232d0
-    char  __thiscall SetToolOnAnimEvent(int tool);                          // 0x00c263e0
     char  __thiscall AnimationFinished(int handle);                         // 0x00c123f0
     char  __thiscall AnimationFinished2(int handle);                        // 0x00c12400
     // 0x00c14940 / 0x00c149c0 are C-linkage fastcall functions (FUN_00c14940 / FUN_00c149c0).
     char  __thiscall WaitForAnimEventOrEnd(int ev, int* out, int minId, int handle, int b);  // 0x00c14ef0
     void  __thiscall SetCurrentToolEffect(int effect, int blend);           // 0x00c24f40
     void  __thiscall SetToolFacing(float x, float y, float z);              // 0x00c227f0
-    int   __thiscall ToolIndex();                                           // 0x00c22a70
     // 0x00c0b780 is the C-linkage fastcall FUN_00c0b780.
     char  __thiscall DoSpotCheck(int a, int b);                             // 0x00c25480
     // 0x00c0bc00 is the C-linkage fastcall FUN_00c0bc00.
@@ -925,11 +920,11 @@ bool SP::cTribeGameBehaviorFish::CanJoin(SP::cInteractionAgent_s00d7_1f80* agent
 {
     if (agent == 0)
         return false;
-    SP::cSPCreatureCitizen_s00d7_1f80* creature = agent->FindCreature(0x4f176642);
+    ::SP::cSPCreatureCitizen* creature = agent->FindCreature(0x4f176642);
     if (creature == 0)
         return false;
     void* tribe = this->mpTribe;
-    if (creature->GetTribe() != (SP::cTribe_s00d7_1f80*)tribe && this->mpTribe != 0)
+    if (creature->GetTribe() != (SP::cTribe*)tribe && this->mpTribe != 0)
         return false;
     if (this->mTargetIndex == 0x3fffffff)
         return true;
@@ -1177,7 +1172,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
     if (it.IsDone())
         return 1;
 
-    i64 timeNow = ((TimeMgr*)GameTimeManager())->Time();
+    i64 timeNow = SP::GameTimeManager()->GetTimeAtStartOfFrame();
     I32(self, 0xa8) = (int)timeNow;
     I32(self, 0xac) = (int)(timeNow >> 32);
 
@@ -1189,6 +1184,8 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
         if (pAgentRaw) {
             void* pcVar4 = ((AgentObj*)pAgentRaw)->Cast(0x4f176642);
             if (pcVar4) {
+                ::SP::cSPCreatureCitizen* citizen = (::SP::cSPCreatureCitizen*)pcVar4;
+                ::cSPCreatureCitizen* toolCitizen = (::cSPCreatureCitizen*)pcVar4;
                 float  pfS = 0.0f;
                 float* pfStack_118 = 0;
                 float  fStack_114 = 0.0f;
@@ -1206,7 +1203,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 
                 pfStack_118 = (float*)((char*)pcVar4 + 0x58);
                 pRec = ((FishInfoMap*)(self + 0x74))->FindOrAdd((void**)&pfStack_118);
-                pfStack_118 = (float*)(void*)((SP::cSPCreatureCitizen*)CITIZEN)->GetTribe();
+                pfStack_118 = (float*)(void*)citizen->GetTribe();
                 VC0(void, pfStack_118, 0xac);
 
                 // per-record idle/tool timers
@@ -1220,12 +1217,12 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     I64(pRec, 0x10) = timeNow;
                 }
 
-                uVar6 = CITIZEN->HasSpecializedTool(8) ? 1u : 0u;
-                if (CITIZEN->HasSpecializedTool(8))
+                uVar6 = toolCitizen->HasSpecializedTool(8) ? 1u : 0u;
+                if (toolCitizen->HasSpecializedTool(8))
                     fStack_114 = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0xfceeb952u, 2.0f);
                 else
                     fStack_114 = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0xe4dd8a7cu, 1.0f);
-                bias = CITIZEN->IsLeader() ? 0x20 : 0;
+                bias = citizen->IsLeader() ? 0x20 : 0;
 
                 switch (pRec[0]) {
                 case 0: {
@@ -1240,7 +1237,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                             else         { B8(pRec, 0x29) = 1; pRec[0] = 1; }
                         }
                     } else {
-                        CITIZEN->SetToolOnAnimEvent(8);
+                        citizen->SetToolOnAnimEvent(SP::kTribeToolFish);
                     }
                     break; }
 
@@ -1327,7 +1324,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     int spot = HotSpotGetClosest(iv, 40.0f);
                     pRec[2] = spot; pRec[7] = 0; pRec[4] = 0; pRec[5] = 0;
                     if (spot != -1) {
-                        int gpkey = CITIZEN->HasSpecializedTool(8)
+                        int gpkey = toolCitizen->HasSpecializedTool(8)
                                         ? (int)0x5f956f3cu : (int)0x1c079d85u;
                         pRec[7] = (int)SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, gpkey, 0.07f);
                     }
@@ -1335,9 +1332,9 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break; }
 
                 case 6: {
-                    if (CITIZEN->HasSpecializedTool(8)) {
-                        int eff = ((cSPCreatureCitizen*)CITIZEN)->GetToolEffect(8);
-                        if (CITIZEN->ToolIndex() != eff)
+                    if (toolCitizen->HasSpecializedTool(8)) {
+                        int eff = toolCitizen->GetToolEffect(8);
+                        if (citizen->GetCurrentToolEffect() != eff)
                             ((cSPCreatureBase_s00c1_2310*)CITIZEN)->InterruptAnimation(0x2c39200, ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage(), 0);
                     }
                     pRec[0] = 7;
@@ -1347,7 +1344,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (((cSPCreatureBase*)CITIZEN)->PutAwayToolExceptFor(8) == 0)
                         pRec[0] = (B8(pRec, 0x29) != 0 ? 7 : 0) + 1;
                     else
-                        CITIZEN->SetToolOnAnimEvent(8);
+                        citizen->SetToolOnAnimEvent(SP::kTribeToolFish);
                     break; }
 
                 case 8: {
@@ -1393,7 +1390,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     u32 rnd = ((EA::Random::RandomLinearCongruential*)&cRandomGlobal)->RandomUint32Uniform(3);
                     int h = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     ((CreatureBase*)CITIZEN)->PlayAnimation((int)rnd + 0x2c39220 + bias, 1, h);
-                    int ti = CITIZEN->ToolIndex();
+                    int ti = citizen->GetCurrentToolEffect();
                     int h2 = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     int id = (ti == 4) ? 0x2c39225 : (bias + 0x2c39224);
                     pRec[9] = ((CreatureBase*)CITIZEN)->PlayAnimation(id, 0, h2);
@@ -1420,7 +1417,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         }
                     }
                     B8(self, 0x99) = 1;
-                    if (CITIZEN->HasSpecializedTool(8) == 0) {
+                    if (toolCitizen->HasSpecializedTool(8) == 0) {
                         CITIZEN->SetCurrentToolEffect(0, -1);
                         pRec[0] = 0xd;
                     } else {

@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "SP/cSPPlayModeSubModeDance.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "eastl/string.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
@@ -50,10 +55,6 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
     bool GetCreaturePosition(unsigned int, cSPVector3_s0059_c4c0&);  // 0x0059d110
 }; }
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    void SetSeed(unsigned int);  // 0x00936090
-}; } }
 namespace nSPCreatureAnim {
 struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
     nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
@@ -114,7 +115,6 @@ struct IAnimator {   // cSPPlayModeAnimation (vtable at +0)
     PV2 PV
     virtual float PlayAnim(unsigned creatureId, unsigned animId, int a, int b, int c);   // +0x0c
     void ResetCurAnimWindow();    // 0x62e7a0
-    void UpdatePageCount();       // 0x62e600
 };
 }
 namespace SP {
@@ -166,10 +166,9 @@ struct cSPPlayModeUI_s0062_7d50 {
 namespace SP {
 namespace EA {
 namespace Random {
-class RandomLinearCongruential {
+class RandomLinearCongruential {  // stand-in type kept so the global keeps its mangled symbol
 public:
     unsigned mnSeed;
-    unsigned RandomUint32Uniform(unsigned n);
 };
 }
 }
@@ -275,7 +274,7 @@ extern const V3 gUpAxis;      // 0x15f6ee8
 namespace EA {
 namespace Audio {
 struct ISystem_s0062_8d50 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void* Notify(); };
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual unsigned int Notify(); };
 }
 }
 namespace EA {
@@ -283,7 +282,7 @@ namespace Audio {
 extern "C" ISystem_s0062_8d50* GetSystemAT() throw(...);
 }
 }
-void KillSetiEffects(uint32_t id, void* sys);   // SP::cSPUISpace::KillSetiEffects (cdecl)
+
 struct Animator {
   virtual void v0(); virtual void v1(); virtual void v2();
   virtual float Play(uint32_t creature, uint32_t anim, int a, int b, int c);  // +0x0c
@@ -328,11 +327,7 @@ struct CreatureStruct {
   float f4c;          // +0x4c
   float f50;          // +0x50
 };
-struct RandomLinearCongruential_s0062_8d50 {
-  uint32_t seed;
-  uint32_t RandomUint32Uniform(uint32_t n);
-};
-struct DanceSub { bool IsDancingAnim(uint32_t anim, int flag); };
+struct DanceSub { bool IsDancingAnim(uint32_t anim, int flag); };  // header declares SP::cSPPlayModeSubModeDance, definer is global
 struct ActionSub { };
 struct BabyVec {
   Baby* mpBegin;
@@ -416,11 +411,6 @@ bool Fn_0059ab70(V3* v);
 float Fn_0069b760(const V3& a, const V3& b, const float* c);
 float Fn_009b3c10(float a, float b);
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }
-namespace __equiv_ann1 {
-struct DanceSub {
-    void IsDancingAnim();   // 0x0063b570 (equiv t2)
-};
-}
 // ---- items of slice s00628d50 end
 
 // ---- items of slice s00629c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -539,6 +529,7 @@ struct cSPPlayModeAnimation {
   cSPPlayModeAnimation();
   ~cSPPlayModeAnimation();
     void LoadAllAnimInfo();  // 0x0062f1e0
+    void UpdatePageCount();  // 0x0062e600 (cSPPlayModeAnimation::UpdatePageCount)
 };
 struct HkWorldObject { void removeReference(); };
 struct Bp { void FUN_01083110(char* result, void* entity); };   // 0x01083110 (hkWorld::removeEntity)
@@ -716,7 +707,14 @@ struct FxObj {
   void FUN_0045b150();
   void FUN_0045ae10(int v);
 };
-FxObj* __stdcall FUN_00401050(uint32_t id);
+// Retail pushes the effect id before the accessor call; the accessor itself takes no argument. Keep
+// that argument (and its stdcall cleanup) at the call site while routing through SP::EditorEffects().
+// noinline keeps the pushed argument at each caller (an inlined copy would drop the unused id).
+__declspec(noinline) FxObj* __stdcall FUN_00401050(uint32_t id) {
+  (void)id;
+  return (FxObj*)SP::EditorEffects();
+}
+
 struct ILightingWorld {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
   virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
@@ -821,7 +819,7 @@ unsigned cSPPlayMode_s0062_7d50::GetRandomEnvironmentReactionAnim()
 {
     unsigned anim;
     do {
-        switch (sMathRandomA.RandomUint32Uniform(6)) {
+        switch (((::EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomUint32Uniform(6)) {
         case 0:
             anim = 0x431df93;
             break;
@@ -886,7 +884,7 @@ float cSPPlayMode_s0062_7d50::SetMomCelebrationAnim(bool* pOut)
     *pOut = false;
     unsigned anim = 0x4335859;
     if (mLevel > 1) {
-        if (sMathRandomA.RandomUint32Uniform(100) < 40) {
+        if (((::EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomUint32Uniform(100) < 40) {
             anim = 0x4346928;
             *pOut = true;
         }
@@ -952,7 +950,7 @@ namespace SP {
 void cSPPlayMode::ResetExpansionAnimWindow()
 {
     mAnimation.ResetCurAnimWindow();
-    mAnimation.UpdatePageCount();
+    ((::cSPPlayModeAnimation*)&mAnimation)->UpdatePageCount();
 }
 }  // namespace SP
 
@@ -1065,8 +1063,8 @@ bool cSPPlayMode::HandleButton(int id)
   bool result = false;
   if (((cSPPlayModeBGMgr_s0062_f6e0*)&mButtons)->HandleButton(id)) {
   EA::Audio::ISystem_s0062_8d50* sys = EA::Audio::GetSystemAT();
-  void* r0 = sys ? sys->Notify() : 0;
-  KillSetiEffects(0xa03e74b2, r0);
+  unsigned int r0 = sys ? sys->Notify() : 0;
+  RecordEvent2(0xa03e74b2, r0);
   Flagged* f = mEditor->flagged;
   if (f) {
     if (((cSPPlayModeBGMgr*)&mButtons)->FUN_0062f6c0()) f->flags |= 1; else f->flags &= ~1u;
@@ -1235,15 +1233,16 @@ bool cSPPlayMode::SwitchToCrouchAnim()
 {
   bool result = false;
   if (mNumBabies != 0) {
-    RandomLinearCongruential_s0062_8d50 rng;
-    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffff);
-    if (rng.RandomUint32Uniform(100) > 0x46) {
+    unsigned int rngSeed;
+    ::EA::Random::RandomLinearCongruential* rng = (::EA::Random::RandomLinearCongruential*)&rngSeed;
+    rng->SetSeed(0xffffffff);
+    if (rng->RandomUint32Uniform(100) > 0x46) {
       uint32_t baby;
       if (mNumBabies == 1) {
         baby = FUN_006291d0(0);
       } else {
         do {
-          uint32_t r = rng.RandomUint32Uniform(mNumBabies);
+          uint32_t r = rng->RandomUint32Uniform(mNumBabies);
           BabyVec& v = mEditor->babies;
           uint32_t n = v.size();
           Baby* b = v.mpBegin;
@@ -1831,16 +1830,15 @@ extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
 extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
-extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format
-struct WStrL {                            // eastl::wstring16 local (begin, end, capacity)
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  void init() { mpBegin = gEmptyWStr_01667bac; mpEnd = gEmptyWStr_01667bac; mpCapacity = gEmptyWStr_01667bac + 1; }
-  void destroy() { if (((mpCapacity - mpBegin) > 1) && mpBegin) operator delete[](mpBegin); }
-};
-struct WStrM { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator; };
-extern "C" WStrL* __cdecl FUN_0093c5a0(WStrL* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
+static inline void InitWStr(eastl::string16& s) {
+  s.mpBegin = gEmptyWStr_01667bac;
+  s.mpEnd = gEmptyWStr_01667bac;
+  s.mpCapacity = gEmptyWStr_01667bac + 1;
+}
+static inline void DestroyWStr(eastl::string16& s) {
+  if (((s.mpCapacity - s.mpBegin) > 1) && s.mpBegin) operator delete[](s.mpBegin);
+}
+extern "C" eastl::string16* __cdecl FUN_0093c5a0(eastl::string16* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
 namespace SP {
 struct cDirectPropertyList_s006a_22a0 {
 };
@@ -1889,9 +1887,9 @@ struct cSPPlayModeMsgHandler_s0062_b5c0 {
   char pad2[0x3701 - 0x36c8];
   bool mFlag3701;                                   // +0x3701
   char pad3[2];
-  WStrM mMoviePrefixStr;                            // +0x3704
+  eastl::string16 mMoviePrefixStr;                  // +0x3704
   char pad4[0x4744 - 0x3714];
-  WStrM mGifNameStr;                                // +0x4744
+  eastl::string16 mGifNameStr;                      // +0x4744
 
   bool HandleMessage(unsigned messageID, void* pMessage);   // 0x0062b5c0 (cSPPlayMode::HandleMessage)
 };
@@ -1912,19 +1910,19 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
     return true;
   }
   if (messageID == 0x5b053b5) {
-    WStrL mayaPath;
-    WStrL mayaName;
-    mayaPath.init();
-    mayaName.init();
-    FUN_0041e050(&mayaPath, kFmt_013f5c04, msg->mpFirst->mpWide);
-    FUN_0041e050(&mayaName, kFmt_013f5c04, msg->mpSecond->mpWide);
+    eastl::string16 mayaPath;
+    eastl::string16 mayaName;
+    InitWStr(mayaPath);
+    InitWStr(mayaName);
+    mayaPath.sprintf(kFmt_013f5c04, msg->mpFirst->mpWide);
+    mayaName.sprintf(kFmt_013f5c04, msg->mpSecond->mpWide);
     translator->mayaExportPath = mayaPath.mpBegin;
     translator->mayaExportName = mayaName.mpBegin;
     Key3 key = { 0x213abb63, 0xb1b104, 0x490f6945 };
     FUN_00809db0(0, &key);
     ((SP::cSPPlayModeUI*)mpUI)->SetEnabled(0x5b02188, true);
-    mayaName.destroy();
-    mayaPath.destroy();
+    DestroyWStr(mayaName);
+    DestroyWStr(mayaPath);
     return false;
   }
   if (messageID == 0x3eaed50) {
@@ -1935,11 +1933,11 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   }
   if (messageID != 0x58b8059) return false;
 
-  WStrL gifName;
-  gifName.init();
-  WStrL converted;
-  FUN_0041e050(&gifName, kFmt_013f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
-  converted.destroy();
+  eastl::string16 gifName;
+  InitWStr(gifName);
+  eastl::string16 converted;
+  gifName.sprintf(kFmt_013f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
+  DestroyWStr(converted);
   if (((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6)) {
     EA::IO::FilePath_s0093_0180 path;
     path.SetPath(gifName.mpBegin);
@@ -1948,10 +1946,10 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
     SP::cString_s006b_47a0 suffixText;
     prefixText.Load(0x19f76d11, 0x5ca8d97, (int)kStr_013fe144);
     suffixText.Load(0x19f76d11, 0x5ca8d9a, (int)kStr_013fe144);
-    FUN_0041e050(&mGifNameStr, L" %s%s%s", prefixText.GetText(), suffixText.GetText(), EA::IO::FUN_00930bf0(path.mBuf));
+    mGifNameStr.sprintf(L" %s%s%s", prefixText.GetText(), suffixText.GetText(), EA::IO::FUN_00930bf0(path.mBuf));
     translator->gifName = mGifNameStr.mpBegin;
     movieText.Load(0x19f76d11, 0x61b68c1, (int)kStr_013fe144);
-    FUN_0041e050(&mMoviePrefixStr, kFmt_013fe12c, movieText.GetText());
+    mMoviePrefixStr.sprintf(kFmt_013fe12c, movieText.GetText());
     translator->movieNamePrefix = mMoviePrefixStr.mpBegin;
   } else {
     translator->gifName = gifName.mpBegin;
@@ -1964,7 +1962,7 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableRecordMovieButton(true);
   mpUI->FUN_00635350(1, 1);
   mFlag3701 = false;
-  gifName.destroy();
+  DestroyWStr(gifName);
   return false;
 }
 

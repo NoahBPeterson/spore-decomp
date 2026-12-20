@@ -1,10 +1,12 @@
 // src/game/SPAudio/SPAudioMixModeManager.cpp -- Mix mode manager (SPAudio/SPAudioMixModeManager.obj)
 
 #include "game/types.h"
+#include "SP/Accessor.h"
 #include "SP/Audio/cMixMode.h"
 #include "SP/Audio/cMixModeManager.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Thread/Mutex.h"
@@ -30,14 +32,6 @@ using EA::ResourceMan::Key;
 
 void operator delete[](void* pBlock);
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-
-namespace EA {
-namespace Messaging {
-void RemoveHandler(uint32_t nHandlerId, uint32_t nOwner, uint32_t nFlags,
-                   uint32_t nExtra, uint32_t nReserved); // 0x00571db0
-void RemoveHandlerPtr(void* server, void* handler, void* ids, void* count, void* priority); // 0x00571db0
-} // namespace Messaging
-} // namespace EA
 
 namespace SP {
 extern char g_vtblBackgroundLoading[]; // 0x013effb8 (Anim::BackgroundLoading vtable)
@@ -119,11 +113,11 @@ public:
 
     StrategyHashMap mStrategies;
     KeyCountHashMap mCounts;
-    uint32_t mHandlerId;
-    uint32_t mHandlerOwner;
-    uint32_t mHandlerFlags;
+    EA::Messaging::Server* mHandlerId;
+    EA::Messaging::IHandler* mHandlerOwner;
+    const uint32_t* mHandlerFlags;
     uint32_t mHandlerExtra;
-    uint32_t mHandlerReserved;
+    int mHandlerReserved;
     uint32_t mField60;
     uint32_t mField64;
     bool     mbFlag68;
@@ -180,8 +174,6 @@ extern cGameState* gGameState;           // 0x016c7aa4
 extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
 } // namespace Audio
-
-Audio::cAudioSystem* AudioSystem(); // 0x0067cb00
 
 namespace Audio {
 
@@ -279,7 +271,6 @@ struct IResourceManager {
     virtual bool RegisterFactory(bool add, void* factory, uint32_t arg);        // +0x44
 };
 
-IResourceManager* GetManager();     // 0x0067dcd0
 extern "C" SystemAT*         GetSystemAT() throw(...);    // 0x00a206f0
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
@@ -484,12 +475,12 @@ void cMixModeManagerImpl::Shutdown()
     mSounds.mnElementCount = 0;
 
     if (mAutoHandler.mpServer != 0) {
-        void* server = mAutoHandler.mpServer;
+        EA::Messaging::Server* server = mAutoHandler.mpServer;
         mAutoHandler.mpServer = 0;
-        EA::Messaging::RemoveHandlerPtr(server, mAutoHandler.mpHandler,
-                                        (void*)mAutoHandler.mpIdArray,
-                                        (void*)(size_t)mAutoHandler.mnIdArrayCount,
-                                        (void*)(size_t)mAutoHandler.mnPriority);
+        EA::Messaging::RemoveHandler(server, mAutoHandler.mpHandler,
+                                     mAutoHandler.mpIdArray,
+                                     mAutoHandler.mnIdArrayCount,
+                                     mAutoHandler.mnPriority);
     }
 }
 }} // namespace SP::Audio
@@ -542,7 +533,7 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
                 StopMode(mCurrentContext, false);
         }
         StartMode(0x3ed3bf9);
-        AudioSystem()->SetPause(0.0f);
+        ((cAudioSystem*)SP::AudioSystem())->SetPause(0.0f);
         return true;
     }
     case 0x248975f:
@@ -766,7 +757,7 @@ namespace SP {
 void cSummaryHandler::Destroy()
 {
     if (mHandlerId != 0) {
-        uint32_t nHandlerId = mHandlerId;
+        EA::Messaging::Server* nHandlerId = mHandlerId;
         mHandlerId = 0;
         EA::Messaging::RemoveHandler(nHandlerId, mHandlerOwner, mHandlerFlags,
                                      mHandlerExtra, mHandlerReserved);
@@ -888,12 +879,12 @@ bool cMixModeManagerImpl::Init()
         factory->Construct();
         factory->mpVtbl = (void*)g_014880b0;
     }
-    GetManager()->RegisterFactory(true, factory, 0);
+    ((IResourceManager*)SP::ResourceManager())->RegisterFactory(true, factory, 0);
 
     KeyVector keys;
     MixModeFilterRaw filter;
     filter.mpVtbl = (void*)g_014880a8;
-    GetManager()->GetRecordKeyList(&keys.mpBegin, (IKeyFilter*)&filter, 0);
+    ((IResourceManager*)SP::ResourceManager())->GetRecordKeyList(&keys.mpBegin, (IKeyFilter*)&filter, 0);
     SystemAT* audio = GetSystemAT();
     ModeMap& modes = mModes;
     Key* last = keys.mpEnd;
