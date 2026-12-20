@@ -71,6 +71,7 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeVec3@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEPAMPAMPBM@Z  00a76b30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?SampleBitOriented@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEMPBM@Z  00a76a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?SampleByteOriented@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEMPBM@Z  00a76c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?MapToCell@cMapInfo@Swarm@EA@@QAEXMMPAH0PAM1@Z  00a75020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ZeroStub@@YGMMMM@Z  00a7ca40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?SubtractEdges@@YAXHPBM0PAM@Z  00a7cb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?DistanceFromPlaneSurface@PlaneSurface@@QAEMPBMHH@Z  00a7cf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
