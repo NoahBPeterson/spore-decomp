@@ -35,3 +35,5 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?CreateCanvas@InstanceManager@Eapd@Audio@EA@@QAEIUPgSymbol@234@0@Z  00a655f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ??0InstanceManagerInit_00a66780@Eapd@Audio@EA@@QAE@PAX0@Z  00a66780  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z  00a66300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Rehash16@PatchHashTable@Eapd@Audio@EA@@QAEXI@Z  00a658b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Rehash20@InstanceHashTable@Eapd@Audio@EA@@QAEXI@Z  00a659e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

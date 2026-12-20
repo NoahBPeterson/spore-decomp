@@ -153,6 +153,8 @@ extern int gVtB;   // 0x013ec458 (equiv t2)
 extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
+extern int gVtF;   // 0x013eb394 (equiv t3)
+extern int gVtG;   // 0x013eb938 (equiv t3)
 extern "C" int   GetSetting4();                          // 0x00401040
 namespace SP { cSPUIAssetBrowser* SporeGuide(); }        // 0x00401040
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                         // 0x009512c0 (UI heap)
@@ -579,6 +581,35 @@ void* cSPUIFeedList::Ctor()
     *(void**)(p + 0x5c) = 0; *(void**)(p + 0x60) = 0; *(void**)(p + 0x64) = 0;
     *(void**)(p + 0x68) = 0;
     return p;
+}
+
+struct FeedEntryVec_s005c9c30 { void FUN_005c9c30(); };   // 0x005c9c30 vector destructor
+// @ 0x006630e0
+void cSPUIFeedList::Dtor()
+{
+    char* p = (char*)this;
+    *(void**)(p + 0) = &gVtC;
+    *(void**)(p + 4) = &gVtD;
+    *(void**)(p + 8) = &gVtE;
+    _ReadWriteBarrier();
+    void* a = *(void**)(p + 0x68);
+    if (a) (*(FnP)Vslot(a, 4))(a);
+    void* h = *(void**)(p + 0x54);
+    if (h) { void* cfg = *(void**)(p + 0x64); *(void**)(p + 0x54) = 0;
+             EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)*(void**)(p + 0x58), (unsigned int const*)*(void**)(p + 0x5c), (unsigned int)*(void**)(p + 0x60), (int)cfg); }
+    a = *(void**)(p + 0x50); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x4c); if (a) (*(FnP)Vslot(a, 0xc))(a);
+    // vector dtor at 0x38
+    ((FeedEntryVec_s005c9c30*)(p + 0x38))->FUN_005c9c30();
+    a = *(void**)(p + 0x34); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x30); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x2c); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x28); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x24); if (a) (*(FnP)Vslot(a, 4))(a);
+    a = *(void**)(p + 0x20); if (a) (*(FnP)Vslot(a, 8))(a);
+    *(void**)(p + 8) = &gVtB;
+    *(void**)(p + 4) = &gVtF;
+    *(void**)(p + 0) = &gVtG;
 }
 
 // @ 0x006631c0

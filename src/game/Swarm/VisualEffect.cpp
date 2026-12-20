@@ -888,6 +888,177 @@ void VisualEffectRetail::ApplyParams()
     }
 }
 
+// Byte-exact lift of ApplyParams (0x00a828a0): stand-ins renamed with the _s<addr> suffix.
+struct il2c_vc0_s00a828a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7(int, int, int);
+};
+struct il2c_vc1_s00a828a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc2_s00a828a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+struct C_00a82500_s00a828a0 { int FUN_00a82500(unsigned int); };
+
+// @ 0x00a828a0
+extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
+{
+    int t1002;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    unsigned char t4;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t6;
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    unsigned char t15;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t17;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1045;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1050;
+    unsigned char t29;
+    int t1051;
+    int t1052;
+    int t1053;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 380) != (int)0) {
+        t1006 = (int)((int)0);
+        do {
+            t1008 = (int)(*(int*)((char*)(t1002) + 380));
+            if ((unsigned short)*(unsigned short*)((char*)(t1008) + (t1006)*4 + 2) > (unsigned short)0) {
+                t1009 = (int)(*(int*)((char*)(t1002) + 324));
+                if (t1009 != (int)*(int*)((char*)(t1002) + 328)) {
+                    do {
+                        t1010 = (int)(*(int*)((char*)(t1009) + 68));
+                        t1011 = (int)((unsigned int)(t1010) >> (int)5);
+                        t4 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
+                        if (t4 == (unsigned char)0) {
+                            t1012 = (int)(*(int*)((char*)(t1002) + 380));
+                            t1013 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4 + 2));
+                            t1014 = (int)(*(int*)((char*)(t1009) + 56));
+                            t1017 = (int)(*(unsigned short*)((char*)(t1012) + (t1006)*4));
+                            t1018 = (int)(*(int*)((char*)(t1012) + 100));
+                            t6 = (int)(t1017 << (int)2);
+                            t1019 = (int)(t1018 + t6);
+                            ((il2c_vc0_s00a828a0*)(t1014))->s7((int)(t1006), (int)(t1019), (int)(t1013));
+                        }
+                        t1009 = (int)(t1009 + (int)92);
+                    } while (t1009 != (int)*(int*)((char*)(t1002) + 328));
+                }
+            }
+            t1006 = (int)(t1006 + (int)1);
+        } while (t1006 < (int)25);
+        t1023 = (int)((int)0);
+        do {
+            t1024 = (int)(*(int*)((char*)(t1002) + 380));
+            if ((unsigned short)*(unsigned short*)((char*)(t1024) + (t1023)*4 + 122) > (unsigned short)0) {
+                t1025 = (int)(*(int*)((char*)(t1002) + 324));
+                if (t1025 != (int)*(int*)((char*)(t1002) + 328)) {
+                    do {
+                        t1026 = (int)(*(int*)((char*)(t1025) + 68));
+                        t1027 = (int)((unsigned int)(t1026) >> (int)5);
+                        t15 = (unsigned char)((unsigned char)(t1027) & (unsigned char)1);
+                        if (t15 == (unsigned char)0) {
+                            t1028 = (int)(*(int*)((char*)(t1002) + 380));
+                            t1029 = (int)(*(unsigned short*)((char*)(t1028) + (t1023)*4 + 122));
+                            t1030 = (int)(*(int*)((char*)(t1025) + 56));
+                            t1033 = (int)(*(unsigned short*)((char*)(t1028) + (t1023)*4 + 120));
+                            t1034 = (int)(*(int*)((char*)(t1028) + 160));
+                            t17 = (int)(t1033 << (int)2);
+                            t1035 = (int)(t1034 + t17);
+                            t1024 = (int)((il2c_vc1_s00a828a0*)(t1030))->s8((int)(t1023), (int)(t1035), (int)(t1029));
+                        }
+                        t1025 = (int)(t1025 + (int)92);
+                    } while (t1025 != (int)*(int*)((char*)(t1002) + 328));
+                }
+                if (t1023 == (int)3) {
+                    t1038 = (int)(*(int*)((char*)(t1002) + 380));
+                    t1039 = (int)(*(unsigned short*)((char*)(t1038) + 132));
+                    t1040 = (int)(*(int*)((char*)(t1038) + 160));
+                    t1041 = (int)(*(int*)((char*)(t1040) + (t1039)*4));
+                    t1042 = (int)(t1002);
+                    t1024 = (int)((C_00a82500_s00a828a0*)(t1042))->FUN_00a82500((unsigned int)(t1041));
+                }
+            }
+            t1023 = (int)(t1023 + (int)1);
+        } while (t1023 < (int)10);
+        t1045 = (int)((int)0);
+        t1046 = (int)((int)180);
+        do {
+            t1047 = (int)(*(int*)((char*)(t1002) + 380));
+            if ((int)*(int*)((char*)(t1046) + t1047) != (int)0) {
+                t1048 = (int)(*(int*)((char*)(t1002) + 324));
+                if (t1048 != (int)*(int*)((char*)(t1002) + 328)) {
+                    do {
+                        t1049 = (int)(*(int*)((char*)(t1048) + 68));
+                        t1050 = (int)((unsigned int)(t1049) >> (int)5);
+                        t29 = (unsigned char)((unsigned char)(t1050) & (unsigned char)1);
+                        if (t29 == (unsigned char)0) {
+                            t1051 = (int)(*(int*)((char*)(t1002) + 380));
+                            t1052 = (int)(*(int*)((char*)(t1048) + 56));
+                            t1053 = (int)(*(int*)((char*)(t1046) + t1051));
+                            t1024 = (int)((il2c_vc2_s00a828a0*)(t1052))->s9((int)(t1045), (int)(t1053));
+                        }
+                        t1048 = (int)(t1048 + (int)92);
+                    } while (t1048 != (int)*(int*)((char*)(t1002) + 328));
+                }
+            }
+            t1046 = (int)(t1046 + (int)4);
+            t1045 = (int)(t1045 + (int)1);
+        } while (t1046 < (int)216);
+    }
+    return;
+}
+
 // @ 0x00a82a10
 void VisualEffectRetail::ApplyCursorControl(const float* ray)
 {
@@ -988,6 +1159,568 @@ bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
     }
     return false;
 }
+
+// Migrated from match/slices/s00a82d90/s00a82d90.cpp. Stand-in types carry the _s<addr> suffix
+// and live in a private namespace so none of them redefines a header class.
+namespace mig_a82d90 {
+
+struct Vector3_s00a82d90 {
+    float x, y, z;
+    Vector3_s00a82d90() {}
+    Vector3_s00a82d90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s00a82d90(const Vector3_s00a82d90& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s00a82d90& operator+=(const Vector3_s00a82d90& v) {
+        x += v.x;
+        y += v.y;
+        z += v.z;
+        return *this;
+    }
+};
+typedef Vector3_s00a82d90 Vector3;
+static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
+static inline Vector3 operator-(const Vector3& a, const Vector3& b) {
+    return Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+struct Matrix3_s00a82d90 {
+    Vector3 row[3];
+    Matrix3_s00a82d90() {}
+    Matrix3_s00a82d90(const Matrix3_s00a82d90& m);  // 0x0041cb40
+};
+typedef Matrix3_s00a82d90 Matrix3;
+
+struct Vector4_s00a82d90 { Vector3 v3; float w; };
+typedef Vector4_s00a82d90 Vector4;
+struct Matrix4_s00a82d90 { Vector4 row[4]; };
+typedef Matrix4_s00a82d90 Matrix4;
+
+extern const Vector3 kSwarmVector3Zero;      // 0x01677a2c
+extern const Matrix3 kSwarmMatrix3Identity;  // 0x01677ad8
+
+Vector3 Normalize(const Vector3& v);        // 0x006e6df0 (cdecl, sret)
+float SmoothStepClamp(float x, float lo, float hi);  // 0x00a81de0
+float FastAtan2(float y, float x);          // 0x00a78d90
+
+static inline Vector3 Cross(const Vector3& a, const Vector3& b) {
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline Vector3 Rotate(const Vector3& v, const Matrix3& m) {
+    return Vector3(v.x * m.row[0].x + v.y * m.row[1].x + v.z * m.row[2].x,
+                   v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y,
+                   v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z);
+}
+static __forceinline float Clamp(float v, float lo, float hi) { return SseClamp(v, lo, hi); }
+
+template <int N> struct bitset_s00a82d90 {
+    uint32_t mWord;
+    bool test(int i) const { return ((mWord >> i) & 1) != 0; }
+    void set(int i) { mWord |= 1u << i; }
+    void reset(int i) { mWord &= ~(1u << i); }
+};
+
+struct cTransform_s00a82d90 {
+    enum { kScale = 1, kRotation = 2, kOffset = 4 };
+    uint16_t mFlags;
+    uint16_t mModCount;
+    Vector3 mOffset;
+    float mScale;
+    Matrix3 mRotation;
+
+    cTransform_s00a82d90()
+        : mFlags(0), mModCount(0), mOffset(kSwarmVector3Zero), mScale(1.0f),
+          mRotation(kSwarmMatrix3Identity) {}
+    cTransform_s00a82d90(const cTransform_s00a82d90& t)
+        : mFlags(t.mFlags), mModCount(t.mModCount), mOffset(t.mOffset), mScale(t.mScale),
+          mRotation(t.mRotation) {}
+    cTransform_s00a82d90& operator=(const cTransform_s00a82d90& t);  // 0x00537dc0
+    void PreTransformBy(const cTransform_s00a82d90& t);              // 0x00537f40
+    void Apply(Vector3& v) const;                                    // 0x007cdee0
+    void RotateZ(float angle);                                       // 0x007d1ac0
+    void Reset();                                                    // 0x00832dc0
+    void FixPoint(const Vector3& p);                                 // 0x00a72bf0
+
+    void SetScale(float s) { mScale = s; ++mModCount; }
+    void Scale(float s) { mScale = mScale * s; mFlags |= kScale; ++mModCount; }
+    void Translate(const Vector3& v) { mOffset += v; mFlags |= kOffset; ++mModCount; }
+    void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= kRotation; ++mModCount; }
+    void ClearRotation() { mRotation = kSwarmMatrix3Identity; mFlags &= ~kRotation; ++mModCount; }
+    void ApplyInline(Vector3& v) const {
+        if (mFlags & kRotation)
+            v = Rotate(v, mRotation);
+        float s = mScale;
+        v.y *= s;
+        v.z *= s;
+        v.x *= s;
+        v += mOffset;
+    }
+    void ApplyRotation(Vector3& v) const {
+        if (mFlags & kRotation)
+            v = Rotate(v, mRotation);
+    }
+    void FixPointInline(const Vector3& p) {
+        float a = p.x * mScale;
+        float b = p.y * mScale;
+        float c = p.z * mScale;
+        float rx = mRotation.row[0].x * a;
+        rx += mRotation.row[2].x * c;
+        rx += mRotation.row[1].x * b;
+        float ry = mRotation.row[0].y * a;
+        ry += mRotation.row[2].y * c;
+        ry += mRotation.row[1].y * b;
+        float rz = mRotation.row[0].z * a;
+        rz += mRotation.row[2].z * c;
+        rz += mRotation.row[1].z * b;
+        mOffset.x += p.x - rx;
+        mOffset.y += p.y - ry;
+        mOffset.z += p.z - rz;
+        mFlags |= kOffset;
+        ++mModCount;
+    }
+};
+typedef cTransform_s00a82d90 cTransform;
+
+struct XformMsg_s00a82d90 : cTransform_s00a82d90 {
+    XformMsg_s00a82d90();  // 0x00434040
+};
+
+cTransform operator*(const cTransform& a, const cTransform& b);  // 0x007d5590
+
+struct cVisualEffectDescription_s00a82d90 {
+    enum {
+        kFlagViewRelative = 0, kFlagCameraFacing = 1, kFlagRigidAlways = 6, kFlagIgnoreScale = 9,
+        kFlagIgnoreOrientation = 10, kFlagOrientationZPole = 11, kFlagDetach = 14,
+        kFlagScreenSizeRange = 15, kFlagNoSmoothStepClamp = 16
+    };
+    bitset_s00a82d90<22> mFlags;
+    uint32_t mComponentAppFlagsMask;
+    uint32_t mNotifyMessageID;
+    float mScreenSizeRange[2];
+};
+typedef cVisualEffectDescription_s00a82d90 cVisualEffectDescription;
+
+struct cGlobalParams_s00a82d90 {
+    uint32_t pad0[7];
+    Matrix4 mProjectionMatrix;
+    Matrix3 mCameraOrientation;
+    Vector3 mCameraTranslation;
+};
+typedef cGlobalParams_s00a82d90 cGlobalParams;
+
+struct IComponent_s00a82d90 {
+    virtual void Initialize(void*, void*, void*) = 0;
+    virtual void Dispose() = 0;
+    virtual void Start(int) = 0;
+    virtual int Stop(int) = 0;
+    virtual int IsRunning() = 0;
+    virtual void ApplyEffect(float, float, void*) = 0;
+    virtual void SetTransforms(const cTransform&, const cTransform&) = 0;
+};
+typedef IComponent_s00a82d90 IComponent;
+
+struct cComponentRec_s00a82d90 {
+    cTransform mLocalXform;
+    IComponent* mComponent;
+    uint32_t mDescRecIndex;
+    float mTimeScale;
+    bitset_s00a82d90<8> mFlags;
+    uint32_t mStateDescIndices[5];
+};
+typedef cComponentRec_s00a82d90 cComponentRec;
+
+class cVisualEffect_s00a82d90 {
+  public:
+    enum { kFlagTransformsDirty = 2, kFlagHasBeenPositioned = 7, kFlagIsRunning = 9 };
+    enum { kRecFlagRigidSource = 6 };
+    void UpdateTransforms();
+
+    uint32_t pad0[10];
+    cVisualEffectDescription* mpDescription;
+    bitset_s00a82d90<13> mFlags;
+    Vector3 mWorldPosition;
+    Vector3 mWorldUp;
+    int mCurrentLOD;
+    float mCurrentLODLerp;
+    float mCurrentRange[2];
+    float mLODDistanceScale;
+    uint32_t mNotifyMessageID;
+    uint32_t mNotifyMessageUserData;
+    cTransform mRigidTransform;
+    cTransform mSourceTransform;
+    cTransform mCmptRigidTransform;
+    cTransform mCmptSourceTransform;
+    cComponentRec* mComponentRecsBegin;
+    cComponentRec* mComponentRecsEnd;
+    uint32_t mComponentRecsRest[3];
+    void* mRigidBone;
+    uint32_t mRigidBoneModCount;
+    void* mSourceBone;
+    uint32_t mSourceBoneModCount;
+    float mLODSizeScale[2];
+    float mSizeScaleLOD;
+    void* mWorld;
+    cGlobalParams* mGlobalParams;
+};
+
+// @ 0x00a82d90
+void cVisualEffect_s00a82d90::UpdateTransforms() {
+    mFlags.reset(kFlagTransformsDirty);
+    cVisualEffectDescription* desc = mpDescription;
+    if (desc == 0)
+        return;
+    if (mFlags.test(kFlagHasBeenPositioned) && mFlags.test(kFlagIsRunning) &&
+        desc->mFlags.test(cVisualEffectDescription::kFlagDetach))
+        return;
+
+    if (desc->mFlags.test(cVisualEffectDescription::kFlagIgnoreScale)) {
+        mSourceTransform.SetScale(1.0f);
+        mRigidTransform.SetScale(1.0f);
+    }
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagIgnoreOrientation)) {
+        mSourceTransform.ClearRotation();
+        mRigidTransform.ClearRotation();
+    }
+
+    mCmptSourceTransform = mSourceTransform;
+    mCmptRigidTransform = mRigidTransform;
+
+    if (mSizeScaleLOD >= 0.0f) {
+        Vector3 pivot(mCmptSourceTransform.mOffset);
+        mCmptRigidTransform.Scale(mSizeScaleLOD);
+        mCmptRigidTransform.Translate(pivot - pivot * mSizeScaleLOD);
+    }
+
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange)) {
+        Vector3 pos(mCmptSourceTransform.mOffset);
+        mCmptRigidTransform.Apply(pos);
+        const Matrix4& proj = mGlobalParams->mProjectionMatrix;
+        float x0 = proj.row[0].v3.x, x1 = proj.row[0].v3.y, x2 = proj.row[0].v3.z;
+        float y0 = proj.row[1].v3.x, y1 = proj.row[1].v3.y, y2 = proj.row[1].v3.z;
+        float w = proj.row[0].w * pos.x;
+        w += proj.row[2].w * pos.z;
+        w += proj.row[1].w * pos.y;
+        w += proj.row[3].w;
+        if (w > 0.0f) {
+            float ys = y2 * y2 + y1 * y1;
+            ys += y0 * y0;
+            float xs = x2 * x2 + x0 * x0;
+            xs += x1 * x1;
+            float size = sqrtf(ys + xs) / w * 10.0f;
+            cVisualEffectDescription* d = mpDescription;
+            float clamped;
+            if (d->mFlags.test(cVisualEffectDescription::kFlagNoSmoothStepClamp))
+                clamped = Clamp(size, d->mScreenSizeRange[0], d->mScreenSizeRange[1]);
+            else
+                clamped = SmoothStepClamp(size, d->mScreenSizeRange[0], d->mScreenSizeRange[1]);
+            if (clamped != size) {
+                XformMsg_s00a82d90 t;
+                t.SetScale(clamped / size);
+                t.FixPoint(mCmptSourceTransform.mOffset);
+                mCmptRigidTransform.PreTransformBy(t);
+            }
+        }
+    }
+
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagOrientationZPole)) {
+        Matrix3 m(kSwarmMatrix3Identity);
+        float x = mCmptSourceTransform.mRotation.row[0].x;
+        float y = mCmptSourceTransform.mRotation.row[0].y;
+        float len = sqrtf(x * x + y * y);
+        if (len > 0.0f) {
+            float inv = 1.0f / len;
+            m.row[0].x = inv * x;
+            m.row[0].y = inv * y;
+            m.row[1].x = -m.row[0].y;
+            m.row[1].y = m.row[0].x;
+        }
+        mCmptSourceTransform.SetRotation(m);
+    }
+
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagRigidAlways)) {
+        mCmptRigidTransform = mCmptSourceTransform * mCmptRigidTransform;
+        mCmptSourceTransform.Reset();
+    }
+
+    if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagViewRelative)) {
+        cTransform t;
+        Vector3 pos(mCmptSourceTransform.mOffset);
+        mCmptRigidTransform.Apply(pos);
+        const cGlobalParams* gp = mGlobalParams;
+        if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagCameraFacing)) {
+            Vector3 up(gp->mCameraOrientation.row[2]);
+            Vector3 dir(gp->mCameraTranslation.x - pos.x, gp->mCameraTranslation.y - pos.y,
+                        gp->mCameraTranslation.z - pos.z);
+            Vector3 f = Normalize(dir);
+            Vector3 r = Cross(up, f);
+            Matrix3 m;
+            m.row[0] = f;
+            float len = sqrtf(r.x * r.x + r.y * r.y + r.z * r.z);
+            if (len > 0.0f) {
+                float inv = 1.0f / len;
+                r.x = r.x * inv;
+                r.y = r.y * inv;
+                r.z = r.z * inv;
+                up = Cross(f, r);
+            } else {
+                r = Vector3(1.0f, 0.0f, 0.0f);
+                up = Vector3(0.0f, 1.0f, 0.0f);
+            }
+            m.row[1] = r;
+            m.row[2] = up;
+            t.SetRotation(m);
+        } else {
+            t.RotateZ(FastAtan2(gp->mCameraOrientation.row[1].y, gp->mCameraOrientation.row[1].x));
+        }
+        t.FixPointInline(pos);
+        mCmptRigidTransform = mCmptRigidTransform * t;
+    }
+
+    for (cComponentRec* rec = mComponentRecsBegin, *end = mComponentRecsEnd; rec != end; ++rec) {
+        IComponent* comp = rec->mComponent;
+        if (rec->mFlags.test(kRecFlagRigidSource)) {
+            cTransform rigid(mCmptRigidTransform);
+            rigid.PreTransformBy(mCmptSourceTransform);
+            comp->SetTransforms(rec->mLocalXform, rigid);
+        } else {
+            cTransform source(mCmptSourceTransform);
+            source.PreTransformBy(rec->mLocalXform);
+            comp->SetTransforms(source, mCmptRigidTransform);
+        }
+    }
+
+    mWorldPosition = mSourceTransform.mOffset;
+    mRigidTransform.ApplyInline(mWorldPosition);
+    mWorldUp = mSourceTransform.mRotation.row[2];
+    mRigidTransform.ApplyRotation(mWorldUp);
+
+    mFlags.set(kFlagHasBeenPositioned);
+}
+
+}  // namespace mig_a82d90
+
+// Migrated from match/slices/s00a82d90/s00a82d90_effect.cpp. Stand-in types carry the _s<addr> suffix
+// and live in a private namespace so none of them redefines a header class.
+namespace mig_a83bd0 {
+
+template <class T> struct RefCountTemplate_s00a83bd0 {
+    virtual void Destroy();
+    T mRefCount;
+};
+
+extern const float g_1485720;  // 0x01485720 1.0f
+extern const float g_1485378;  // 0x01485378 0.0f
+
+struct Vector3_s00a83bd0 { float x, y, z; };
+typedef Vector3_s00a83bd0 Vector3;
+struct Matrix3_s00a83bd0 { Vector3 row[3]; };
+typedef Matrix3_s00a83bd0 Matrix3;
+
+struct cTransform_s00a83bd0 {
+    enum { kScale = 1, kRotation = 2, kOffset = 4 };
+    uint16_t mFlags;
+    uint16_t mModCount;
+    Vector3 mOffset;
+    float mScale;
+    Matrix3 mRotation;
+    cTransform_s00a83bd0& operator=(const cTransform_s00a83bd0& t);  // 0x00537dc0
+};
+typedef cTransform_s00a83bd0 cTransform;
+
+template <int N> struct bitset_s00a83bd0 {
+    uint32_t mWord;
+    bool test(int i) const { return ((mWord >> i) & 1) != 0; }
+    void set(int i) { mWord |= 1u << i; }
+    void reset(int i) { mWord &= ~(1u << i); }
+};
+
+struct cComponentStats_s00a83bd0 {
+    int mPad0;
+    int mNumApplies;
+    int mNumComponents;
+    int mNumRunning;
+};
+typedef cComponentStats_s00a83bd0 cComponentStats;
+
+struct cGlobalParams_s00a83bd0 {
+    uint32_t mProjection[23];
+    Matrix3 mCameraOrientation;
+    Vector3 mCameraTranslation;
+};
+typedef cGlobalParams_s00a83bd0 cGlobalParams;
+
+struct cVisualEffectDescription_s00a83bd0 {
+    enum {
+        kFlagViewRelative = 0, kFlagCameraFacing = 1, kFlagInCameraSpace = 2,
+        kFlagInCameraSpaceRigid = 3, kFlagScreenSizeRange = 15
+    };
+    bitset_s00a83bd0<22> mFlags;
+    uint32_t mComponentAppFlagsMask;
+    uint32_t mNotifyMessageID;
+    float mScreenSizeRange[2];
+};
+typedef cVisualEffectDescription_s00a83bd0 cVisualEffectDescription;
+
+struct cIBone_s00a83bd0 {
+    virtual bool GetTransform(uint32_t* pModCount, cTransform* pTransform);
+};
+typedef cIBone_s00a83bd0 cIBone;
+
+struct cIComponent_s00a83bd0 {
+    virtual void Init(void*, void*, void*) = 0;
+    virtual void Shutdown() = 0;
+    virtual void Start(int) = 0;
+    virtual void Stop(int) = 0;
+    virtual bool IsRunning() = 0;
+    virtual void ApplyEffect(float, float, cComponentStats*) = 0;
+    virtual void SetTransforms(const cTransform&, const cTransform&) = 0;
+};
+typedef cIComponent_s00a83bd0 cIComponent;
+
+struct cComponentBase_s00a83bd0 : cIComponent_s00a83bd0, RefCountTemplate_s00a83bd0<int> {};
+typedef cComponentBase_s00a83bd0 cComponentBase;
+
+struct cComponentRec_s00a83bd0 {
+    enum { kFlagBlendOverride = 7, kFlagBlendZero = 8 };
+    cTransform mLocalXform;
+    cIComponent* mComponent;
+    uint32_t mDescRecIndex;
+    float mTimeScale;
+    uint32_t mFlags;
+    uint32_t mStateDescIndices[5];
+};
+typedef cComponentRec_s00a83bd0 cComponentRec;
+
+struct cIVisualEffect_s00a83bd0 { virtual int AddRef(); };
+typedef cIVisualEffect_s00a83bd0 cIVisualEffect;
+
+class cVisualEffect_s00a83bd0 : public cIVisualEffect_s00a83bd0, public cComponentBase_s00a83bd0 {
+  public:
+    enum {
+        kFlagHidden = 1, kFlagTransformsDirty = 2, kFlagNeedsPriming = 8,
+        kFlagTimestepPreroll = 12
+    };
+    virtual void ApplyEffect(float timeScale, float dt, cComponentStats* stats);
+    virtual void SetTransforms(const cTransform& source, const cTransform& rigid);
+    void PrerollEffect(float dt, cComponentStats* stats);
+    void UpdateTransforms();
+
+    int mRefCount;
+    uint32_t mName[4];
+    float mSimTime;
+    cVisualEffectDescription* mDesc;
+    bitset_s00a83bd0<13> mFlags;
+    Vector3 mWorldPosition;
+    Vector3 mWorldUp;
+    int mCurrentLOD;
+    float mCurrentLODLerp;
+    float mCurrentRange[2];
+    float mLODDistanceScale;
+    uint32_t mNotifyMessageID;
+    uint32_t mNotifyMessageUserData;
+    cTransform mRigidTransform;
+    cTransform mSourceTransform;
+    cTransform mCmptRigidTransform;
+    cTransform mCmptSourceTransform;
+    cComponentRec* mComponentRecsBegin;
+    cComponentRec* mComponentRecsEnd;
+    uint32_t mComponentRecsRest[3];
+    cIBone* mRigidBone;
+    uint32_t mRigidBoneModCount;
+    cIBone* mSourceBone;
+    uint32_t mSourceBoneModCount;
+    float mLODSizeScale[2];
+    float mSizeScaleLOD;
+    void* mWorld;
+    cGlobalParams* mGlobalParams;
+    void* mParams;
+    uint32_t mSeed;
+};
+
+// @ 0x00a83940
+void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentStats* stats) {
+    if (mDesc == 0)
+        return;
+
+    bool dirty = true;
+    stats->mNumApplies++;
+
+    if (mFlags.test(kFlagTimestepPreroll)) {
+        PrerollEffect(dt, stats);
+        mFlags.reset(kFlagTimestepPreroll);
+    }
+    mFlags.reset(kFlagNeedsPriming);
+
+    if (!mFlags.test(kFlagHidden)) {
+        const bool bRelevant =
+            mDesc->mFlags.test(cVisualEffectDescription::kFlagViewRelative) ||
+            mDesc->mFlags.test(cVisualEffectDescription::kFlagCameraFacing) ||
+            mDesc->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange);
+        if (!mFlags.test(kFlagTransformsDirty) && !bRelevant)
+            dirty = false;
+
+        if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpaceRigid)) {
+            mRigidTransform.mModCount++;
+            mRigidTransform.mScale = g_1485720;
+            mRigidTransform.mRotation = mGlobalParams->mCameraOrientation;
+            mRigidTransform.mFlags |= cTransform::kRotation;
+            mRigidTransform.mModCount++;
+            mRigidTransform.mOffset = mGlobalParams->mCameraTranslation;
+            mRigidTransform.mFlags |= cTransform::kOffset;
+            mRigidTransform.mModCount++;
+            dirty = true;
+        }
+        if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpace)) {
+            mSourceTransform.mModCount++;
+            mSourceTransform.mScale = g_1485720;
+            mSourceTransform.mRotation = mGlobalParams->mCameraOrientation;
+            mSourceTransform.mFlags |= cTransform::kRotation;
+            mSourceTransform.mModCount++;
+            mSourceTransform.mOffset = mGlobalParams->mCameraTranslation;
+            mSourceTransform.mFlags |= cTransform::kOffset;
+            mSourceTransform.mModCount++;
+            dirty = true;
+        }
+
+        if (mRigidBone != 0 &&
+            mRigidBone->GetTransform(&mRigidBoneModCount, &mRigidTransform))
+            dirty = true;
+        if (mSourceBone != 0 &&
+            mSourceBone->GetTransform(&mSourceBoneModCount, &mSourceTransform))
+            dirty = true;
+
+        float lo = mLODSizeScale[0];
+        if (lo >= g_1485378) {
+            float old = mSizeScaleLOD;
+            mSizeScaleLOD = (mLODSizeScale[1] - lo) * dt + lo;
+            if (dirty || mSizeScaleLOD != old)
+                UpdateTransforms();
+        } else if (dirty) {
+            UpdateTransforms();
+        }
+    }
+
+    cComponentRec* end = mComponentRecsEnd;
+    for (cComponentRec* rec = mComponentRecsBegin; rec != end; ++rec) {
+        stats->mNumComponents++;
+        if (!rec->mComponent->IsRunning())
+            continue;
+        stats->mNumRunning++;
+        float blend;
+        if (rec->mFlags & (1u << cComponentRec::kFlagBlendOverride))
+            blend = (rec->mFlags & (1u << cComponentRec::kFlagBlendZero)) ? 0.0f : 1.0f;
+        else
+            blend = mCurrentLODLerp;
+        rec->mComponent->ApplyEffect(rec->mTimeScale * timeScale, blend, stats);
+    }
+}
+
+// @ 0x00a83bd0
+void cVisualEffect_s00a83bd0::SetTransforms(const cTransform& source, const cTransform& rigid) {
+    mSourceTransform = source;
+    mRigidTransform = rigid;
+    UpdateTransforms();
+}
+
+}  // namespace mig_a83bd0
 
 // @ 0x00a83c00
 VisualEffectStorage* VisualEffectStorage::Construct()

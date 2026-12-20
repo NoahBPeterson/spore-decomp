@@ -15,6 +15,9 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float g_const_zero = 0.0f;   // 0x015d4578 (equiv t3)
 extern float g_const_one;
+extern "C" unsigned char g_015d4578[];   // 0x015d4578 zero Vector3
+extern "C" unsigned char g_015d457c[];   // 0x015d457c
+extern "C" unsigned char g_015d4580[];   // 0x015d4580
 extern void* vtbl_13ef1c0[];   // cSPEditorHandle vtable (0x013ef1c0)
 extern void* vtbl_13ef1ac[];   // its refcount vtable (0x013ef1ac)
 
@@ -151,18 +154,19 @@ struct cSPEditorBlock_s0047_f520 {
 };
 struct BallConnectorIface { void* QueryInterface(u32 id); };
 
-// 0x0047e600: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047e600/s0047e600.cpp
+// @ 0x0047e600
 void* cSPEditorHandle::GetPosition(void* out)
 {
     if (this->mBlock) {
-        ((float*)out)[0] = this->mBlock->mPosX;
-        ((float*)out)[1] = this->mBlock->mPosY;
-        ((float*)out)[2] = this->mBlock->mPosZ;
-    } else {
-        ((float*)out)[0] = g_const_zero;
-        ((float*)out)[1] = g_const_zero;
-        ((float*)out)[2] = g_const_zero;
+        char* pos = (char*)this->mBlock + 0x48;
+        *(float*)out = *(float*)pos;
+        *(float*)((char*)out + 4) = *(float*)(pos + 4);
+        *(float*)((char*)out + 8) = *(float*)(pos + 8);
+        return out;
     }
+    *(float*)out = *(float*)g_015d4578;
+    *(float*)((char*)out + 4) = *(float*)g_015d457c;
+    *(float*)((char*)out + 8) = *(float*)g_015d4580;
     return out;
 }
 

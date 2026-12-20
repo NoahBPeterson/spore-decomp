@@ -311,6 +311,17 @@ struct RBNode {
     unsigned char mColor;   // +0xc
     char mAlign0[3];
 };
+struct Tag_s0069eb60 {};
+struct Iter_s0069eb60 { RBNode* n; Iter_s0069eb60() {} Iter_s0069eb60(RBNode* p) : n(p) {} Iter_s0069eb60(const Iter_s0069eb60& o) : n(o.n) {} };
+struct IterBool_s0069eb60 { RBNode* it; bool ok; };
+struct AR_s0069eb60 {   // AutoRefCount of a serializable (AddRef = vslot 0, Release = vslot 1)
+    void* p;
+    AR_s0069eb60() : p(0) {}
+    AR_s0069eb60(const AR_s0069eb60& o) : p(o.p) { if (p) ((void(__thiscall*)(void*))(*(void***)p)[0])(p); }
+    ~AR_s0069eb60() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p); }
+    AR_s0069eb60& operator=(void* v);   // 0x00b5f950
+};
+struct IDPair_s0069eb60 { unsigned first; AR_s0069eb60 second; IDPair_s0069eb60(unsigned k, const AR_s0069eb60& a) : first(k), second(a) {} };
 struct P550; struct P_ecc0;
 struct Tree {
     void* mCompare;         // +0
@@ -327,6 +338,9 @@ struct Tree {
     RBNode* CopyB(RBNode* pNode, RBNode* pParent);
     void Nuke(RBNode* pNode);
     void Clear();
+    Iter_s0069eb60* InsertHint_s0069eb60(Iter_s0069eb60* out, Iter_s0069eb60 pos, IDPair_s0069eb60* v, Tag_s0069eb60 t); // 0x0069e8f0
+    inline Iter_s0069eb60 insert_s0069eb60(Iter_s0069eb60 pos, IDPair_s0069eb60* v);
+    void* IndexID(const unsigned* key);   // 0x0069eb60
 };
 struct P550 { int key; void* obj; };
 struct P_ecc0 { int a; int b; int c; char rest[0x28]; };
@@ -641,22 +655,60 @@ struct SerializeCond {
 bool C2a::f(int, int)
 { flag = 0; return false; }
 
-// 0x0069d210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0069d210/s0069d210.cpp
-char C3::read(int size)
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual int s13(int, int);
+};
+struct il2c_vc1 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual int s13(int, int);
+};
+
+// @ 0x0069d210
+extern "C" bool __fastcall FUN_0069d210(char* self, int edx_unused, int a4)
 {
-    char buffer[1024];
-    int remaining = size;
-    unsigned blocks = (unsigned)size >> 10;
-    if (size >= 0x400) {
-        remaining = size - ((int)blocks << 10);
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1013;
+    int t1016;
+    int v_l1024[256];
+    int t1017;
+    int t1025;
+    bool t1028;
+    t1000 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    t1005 = (int)(t1000);
+    if (t1000 >= (int)1024) {
+        t1007 = (int)(t1000);
+        t1008 = (int)((unsigned int)(t1007) >> (int)10);
+        t1009 = (int)(t1008);
+        t1010 = (int)(t1009 << (int)10);
+        t1011 = (int)(t1000 - t1010);
+        t1013 = (int)(t1004 + (int)8);
+        t1005 = (int)(t1011);
         do {
-            ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x34 / 4])(stream, buffer, 0x400);
-        } while (--blocks);
+            t1016 = (int)((int)&v_l1024);
+            t1017 = (int)(t1013);
+            t1000 = (int)((il2c_vc0*)(t1017))->s13((int)(t1016), (int)((int)1024));
+            t1008 = (int)(t1008 - (int)1);
+        } while (t1008 != (int)0);
     }
-    if (remaining > 0) {
-        ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x34 / 4])(stream, buffer, remaining);
+    if (t1005 > (int)0) {
+        t1025 = (int)((int)&v_l1024);
+        t1000 = (int)((il2c_vc1*)((t1004 + (int)(8))))->s13((int)(t1025), (int)(t1005));
     }
-    return flag;
+    t1028 = *(bool*)((char*)(t1004) + 12);
+    return t1028;
 }
 
 // @ 0x0069d280
@@ -1130,6 +1182,123 @@ bool S_e260::bind(Held* p, int a, char b)
     return flag = slot.p != 0;
 }
 
+// ---- items moved from slice s0069e3a0: cObjDB stream/key members begin
+typedef void (__thiscall *VFn0)(void*);
+extern "C" void* operator_new6(unsigned size, const char* name, int, int, int, int);
+extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
+struct ReleaseGuard {
+    void* p;
+    ReleaseGuard(void* q) : p(q) { if (q) ((VFn0)(*(void***)q)[4 / 4])(q); }
+    ~ReleaseGuard() { ((VFn0)(*(void***)p)[8 / 4])(p); }
+};
+struct IStreamSub_0069e3a0 {
+    virtual void AddRef(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual bool Open(void* db, int a);            // +0x10
+};
+struct IStreamObj_0069e3a0 {
+    VP vt0;                 // +0
+    int mRefCount;          // +4
+    VP vt8;                 // +8
+    unsigned char mb0c;     // +0xc
+    char pad0d[3];
+    void* p10;
+    void* p14;
+    void* p18;
+    IStreamObj_0069e3a0()
+    {
+        mRefCount = 0;
+        *(VP volatile*)&vt8 = g_vtbl_1408550;
+        vt0 = g_vtbl_14085dc;
+        vt8 = g_vtbl_1408598;
+        mb0c = 1;
+        p10 = 0;
+        p14 = 0;
+        p18 = 0;
+    }
+};
+struct OStreamSub_0069e470 {
+    virtual void AddRef(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual bool Open(void* db, int a, int b);     // +0x10
+};
+struct OStreamObj_0069e470 {
+    VP vt0;                 // +0
+    int mRefCount;          // +4
+    VP vt8;                 // +8
+    void* p0c;
+    void* p10;
+    unsigned char mb14;     // +0x14
+    char pad15[3];
+    OStreamObj_0069e470()
+    {
+        mRefCount = 0;
+        *(VP volatile*)&vt8 = g_vtbl_14085f0;
+        vt0 = g_vtbl_1408668;
+        vt8 = g_vtbl_140862c;
+        p0c = 0;
+        p10 = 0;
+        mb14 = 1;
+    }
+};
+struct ResKey { int a, b, c; };
+// eastl::find defined in this TU (noinline) so cl keeps the vector bounds in registers in HasKey
+__declspec(noinline) ResKey* FindKey_s0069e5d0(ResKey* first, ResKey* last, const ResKey* key)  // 0x00ac0d80
+{
+    for (; first != last; ++first)
+        if (first->a == key->a && first->b == key->b && first->c == key->c)
+            break;
+    return first;
+}
+struct KeyVec {
+    ResKey* b; ResKey* e; ResKey* c; void* a0; void* a1;
+    KeyVec() : b(0), e(0), c(0) {}
+    ~KeyVec() { if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b); }
+};
+struct cObjDB {
+    char pad0[0x18];
+    void** mpDatabase;      // +0x18
+    bool OpenIStream(int a, void** out);
+    bool OpenOStream(int a, void** out, int b);
+    bool HasKey(const ResKey* key);
+};
+
+// @ 0x0069e3a0
+bool cObjDB::OpenIStream(int a, void** out)
+{
+    *out = 0;
+    IStreamObj_0069e3a0* p = new (operator_new6(0x1c, "App", 0, 0, 0, 0)) IStreamObj_0069e3a0;
+    ReleaseGuard g(p);
+    IStreamSub_0069e3a0* sub = (IStreamSub_0069e3a0*)&p->vt8;
+    if (sub->Open(this, a)) {
+        *out = sub;
+        sub->AddRef();
+    }
+    return *out != 0;
+}
+
+// @ 0x0069e470
+bool cObjDB::OpenOStream(int a, void** out, int b)
+{
+    *out = 0;
+    OStreamObj_0069e470* p = new (operator_new6(0x18, "App", 0, 0, 0, 0)) OStreamObj_0069e470;
+    ReleaseGuard g(p);
+    OStreamSub_0069e470* sub = (OStreamSub_0069e470*)&p->vt8;
+    if (sub->Open(this, a, b)) {
+        *out = sub;
+        sub->AddRef();
+    }
+    return *out != 0;
+}
+
+// @ 0x0069e5d0
+bool cObjDB::HasKey(const ResKey* key)
+{
+    KeyVec v;
+    void* db = mpDatabase;
+    ((void(__thiscall*)(void*, KeyVec*, int))(*(void***)db)[0x30 / 4])(db, &v, 0);
+    return FindKey_s0069e5d0(v.b, v.e, key) != v.e;
+}
+// ---- items moved from slice s0069e3a0: cObjDB stream/key members end
+
 struct ObjectDatabasePairCopy {
     int key;
     void* obj;
@@ -1172,6 +1341,32 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
         pPrev = pNodeNew;
     }
     return pNew;
+}
+
+inline Iter_s0069eb60 Tree::insert_s0069eb60(Iter_s0069eb60 pos, IDPair_s0069eb60* v) { Iter_s0069eb60 r; InsertHint_s0069eb60(&r, pos, v, Tag_s0069eb60()); return r; }
+
+// @ 0x0069eb60
+void* Tree::IndexID(const unsigned* key)
+{
+    RBNode* lb = (RBNode*)&mpNodeLeft;
+    RBNode* cur = mpNodeParent;
+    while (cur) {
+        if (*(unsigned*)((char*)cur + 0x10) >= *key) {
+            lb = cur;
+            cur = cur->mpNodeRight;
+        } else {
+            cur = cur->mpNodeLeft;
+        }
+    }
+    if (lb == (RBNode*)&mpNodeLeft || *key < *(unsigned*)((char*)lb + 0x10)) {
+        AR_s0069eb60 tmp;
+        IDPair_s0069eb60 v(*key, tmp);
+        Iter_s0069eb60 r = insert_s0069eb60(Iter_s0069eb60(lb), &v);
+        __assume(v.second.p == 0);
+        __assume(tmp.p == 0);
+        lb = r.n;
+    }
+    return (char*)lb + 0x14;
 }
 
 // @ 0x0069e9e0
@@ -1310,6 +1505,177 @@ struct DatabaseReference {
     virtual void AddRef();
     virtual void Release();
 };
+
+// ---- items moved from slice s0069e3a0: LoadClassObjects begin
+#define VTOF_0069f1d0(o) (*(void***)(o))
+template <class R> static inline R VCall0_0069f1d0(void* o, int s) { return ((R(__thiscall*)(void*))VTOF_0069f1d0(o)[s])(o); }
+template <class R, class A> static inline R VCall1_0069f1d0(void* o, int s, A a) { return ((R(__thiscall*)(void*, A))VTOF_0069f1d0(o)[s])(o, a); }
+template <class R, class A, class B> static inline R VCall2_0069f1d0(void* o, int s, A a, B b) { return ((R(__thiscall*)(void*, A, B))VTOF_0069f1d0(o)[s])(o, a, b); }
+#define VC0(R, o, s)             VCall0_0069f1d0<R>(o, s)
+#define VC1(R, A, o, s, a)       VCall1_0069f1d0<R, A>(o, s, a)
+#define VC2(R, A, B, o, s, a, b) VCall2_0069f1d0<R, A, B>(o, s, a, b)
+
+extern "C" void FUN_0093a780(void* io, void* p, int n, int f);
+
+struct SRef_0069f1d0 {   // intrusive ref: AddRef = vslot 0, Release = vslot 1
+    void* p;
+    SRef_0069f1d0() : p(0) {}
+    ~SRef_0069f1d0() { if (p) VC0(void, p, 1); }
+    void reset() { if (p) { void* o = p; p = 0; VC0(void, o, 1); } }
+};
+struct Key3_0069f1d0 { unsigned a, b, c; };
+struct RBNode_0069f1d0 { RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3]; };
+struct IDMap_0069f1d0 {      // eastl::map<uint, cIDInfo>, 0x1c bytes
+    void* pad;
+    RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3];
+    unsigned size; int p18;
+    IDMap_0069f1d0() { l = (RBNode_0069f1d0*)&l; r = (RBNode_0069f1d0*)&l; par = 0; col = 0; size = 0; }
+    IDMap_0069f1d0(const IDMap_0069f1d0& o);   // 0x0069e880
+    ~IDMap_0069f1d0() { NukeSubtree(par); }
+    void NukeSubtree(RBNode_0069f1d0* root);  // 0x00d0c930
+};
+struct ClassInfo_0069f1d0 { unsigned read, inst; IDMap_0069f1d0 map; };
+struct ClassPair_0069f1d0 {  // pair<const uint, cClassInfo>
+    unsigned first; unsigned read, inst; IDMap_0069f1d0 map;
+    ClassPair_0069f1d0(unsigned k, const ClassInfo_0069f1d0& c) : first(k), read(c.read), inst(c.inst), map(c.map) {}
+};
+struct IterBool_0069f1d0 { void* it; bool ok; };
+struct Tree_0069f1d0 {
+    void* pad;
+    RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3];
+    unsigned size; int p18;
+    void* InsertClass_0069f1d0(IterBool_0069f1d0* out, ClassPair_0069f1d0* v, void* t); // 0x0069eea0
+};
+struct CS8_0069f1d0 {
+    char pad0[0x24];
+    Tree_0069f1d0 t2;               // +0x24 (real +0x2c) mClassIDMap
+    int mMode;                      // +0x40
+    unsigned char loaded;           // +0x44 (real +0x4c)
+    char pad1[3];
+    void* db;                       // +0x48 (real +0x50) cObjectDatabase
+    bool LoadClassObjects(void* progress);
+};
+struct LoadSerializer_0069f1d0 {
+    bool g(void* io, unsigned maxLen, unsigned* outCRC);       // 0x0069ec20
+    bool f(void** out, unsigned instanceID, unsigned classID); // 0x0069e9e0
+};
+static inline void ReadI32_0069f1d0(void* stream, void* dst)
+{
+    FUN_0093a780(VC0(void*, VC0(void*, stream, 8), 6), dst, 1, 0);
+}
+
+// @ 0x0069f1d0
+bool CS8_0069f1d0::LoadClassObjects(void* progress)
+{
+    bool ok = false;
+    if (!loaded) {
+        SRef_0069f1d0 s1;
+        Key3_0069f1d0 k1 = { 0x0179d304u, 0x0179d310u, 0 };
+        if (VC2(char, Key3_0069f1d0*, void**, db, 6, &k1, &s1.p)) {
+            VC1(void, void*, s1.p, 16, progress);
+            ok = true;
+            int version, count, third;
+            ReadI32_0069f1d0(s1.p, &version);
+            ReadI32_0069f1d0(s1.p, &count);
+            ReadI32_0069f1d0(s1.p, &third);
+            if (version == 1) {
+                while (count) {
+                    --count;
+                    unsigned classID;
+                    ReadI32_0069f1d0(s1.p, &classID);
+                    ClassInfo_0069f1d0 ci;
+                    ClassPair_0069f1d0 v(classID, ci);
+                    IterBool_0069f1d0 r;
+                    t2.InsertClass_0069f1d0(&r, &v, 0);
+                    ReadI32_0069f1d0(s1.p, (char*)r.it + 0x14);
+                    *(unsigned*)((char*)r.it + 0x18) = 0;
+                }
+            } else {
+                ok = false;
+            }
+            if (!VC0(char, s1.p, 7))
+                ok = false;
+            if (!VC1(char, void*, db, 7, s1.p)) {
+                ok = false;
+            } else if (ok) {
+                SRef_0069f1d0 s2;
+                unsigned idx = 0;
+                RBNode_0069f1d0* it = t2.r;
+                RBNode_0069f1d0* end = (RBNode_0069f1d0*)&t2.l;
+                Key3_0069f1d0 k2 = { 0x0179d304u, 0x0179d310u, 0 };
+                float total = (float)t2.size;
+                if (it != end) {
+                    do {
+                        unsigned classID = *(unsigned*)((char*)it + 0x10);
+                        k2.b = classID;
+                        void* d = db;
+                        s2.reset();
+                        if (VC2(char, Key3_0069f1d0*, void**, d, 6, &k2, &s2.p)) {
+                            VC1(void, void*, s2.p, 16, progress);
+                            void* x2 = VC0(void*, s2.p, 8);
+                            unsigned cnt = *(unsigned*)((char*)it + 0x14);
+                            if (cnt >= kMaxCRCDataLength) {
+                                ok = false;
+                            } else if (cnt != 0) {
+                                do {
+                                    --cnt;
+                                    int posA = VC1(int, int, VC0(void*, x2, 6), 9, 0);
+                                    unsigned recLen;
+                                    ReadI32_0069f1d0(s2.p, &recLen);
+                                    if (recLen > (unsigned)(VC0(int, VC0(void*, x2, 6), 7) + posA)) {
+                                        ok = false;
+                                        break;
+                                    }
+                                    unsigned expectedCRC;
+                                    ReadI32_0069f1d0(s2.p, &expectedCRC);
+                                    unsigned tmp = recLen - 8;
+                                    const unsigned* m = &kMaxCRCDataLength;
+                                    if (tmp <= kMaxCRCDataLength)
+                                        m = &tmp;
+                                    unsigned lim = *m;
+                                    tmp = 0;
+                                    LoadSerializer_0069f1d0* ser = (LoadSerializer_0069f1d0*)((char*)this - 8);
+                                    bool good = ser->g(x2, lim, &tmp);
+                                    if (good) {
+                                        ok = (expectedCRC == tmp);
+                                        good = ok;
+                                    }
+                                    if (!good) {
+                                        VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
+                                        ok = false;
+                                        break;
+                                    }
+                                    unsigned instanceID;
+                                    ReadI32_0069f1d0(s2.p, &instanceID);
+                                    SRef_0069f1d0 obj;
+                                    LoadSerializer_0069f1d0* real = (LoadSerializer_0069f1d0*)((char*)this - 8);
+                                    if (real->f(&obj.p, instanceID, classID)) {
+                                        VC1(void, void*, obj.p, 5, s2.p);
+                                        int pos = VC1(int, int, VC0(void*, x2, 6), 9, 0);
+                                        if (pos != (int)(recLen + posA))
+                                            VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
+                                    } else {
+                                        VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
+                                    }
+                                } while (cnt != 0);
+                            }
+                            if (!VC1(char, void*, db, 7, s2.p))
+                                ok = false;
+                            if (((int*)it)[6] != ((int*)it)[5])
+                                ok = false;
+                        }
+                        VC1(void, float, db, 14, (float)idx * 100.0f / total);
+                        it = (RBNode_0069f1d0*)RBTreeIncrement((RBNode*)it);
+                        ++idx;
+                    } while (it != end);
+                }
+            }
+        }
+        loaded = 1;
+    }
+    return ok;
+}
+// ---- items moved from slice s0069e3a0: LoadClassObjects end
 
 // @ 0x0069f160
 void CComSer::reset()

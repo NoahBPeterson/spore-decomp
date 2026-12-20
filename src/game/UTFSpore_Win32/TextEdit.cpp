@@ -1071,6 +1071,9 @@ EA::UTFWinControls::Paragraph* __cdecl EA::UTFWinControls::ParagraphCopyBackward
     return destEnd;
 }
 
+// @ 0x00989830
+const char* __stdcall FUN_00989830(int) { return "WinTextEdit"; }
+
 static inline void SetRectLTRB(EA::RectT<float>& dst, float l, float t, float r, float b);
 // @ 0x00989870
 void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
@@ -1336,6 +1339,44 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
         EA::UTFWinControls::IWinScrollbar* sb = s->scrollbar;
         AsWindowIface()->GetManager()->SendMsg(sb->AsIWindow(), sb->AsIWindow(), &rec, false);
     }
+}
+
+// @ 0x0098a270
+extern "C" int __fastcall FUN_0098a270(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int t1001 = *(int*)(self + 1296);
+    int t1002 = t1001 - *(int*)(self + 1292);
+    int t1003 = a4;
+    int t1004 = t1002 >> 2;
+    if ((unsigned)t1003 >= (unsigned)t1004) {
+        int t1005 = *(int*)(self + 1312);
+        int t1006 = a8;
+        int t1007 = a12;
+        *(int*)t1006 = t1005;
+        *(int*)t1007 = 0;
+        return t1007;
+    }
+    int t1008 = *(int*)(self + 1292);
+    int t1009 = *(int*)(t1008 + t1003 * 4);
+    int t1011 = a8;
+    *(int*)t1011 = t1009;
+    int t1012 = *(int*)(self + 1296);
+    int t1013 = t1012 - *(int*)(self + 1292);
+    int t1014 = t1013 >> 2;
+    int t1015 = t1014 - 1;
+    if ((unsigned)t1003 >= (unsigned)t1015) {
+        int t1017 = *(int*)(self + 1312);
+        int t1018 = a12;
+        int t1019 = t1017 - t1009;
+        *(int*)t1018 = t1019;
+        return t1009;
+    }
+    int t1020 = *(int*)(self + 1292);
+    int t1021 = *(int*)(t1020 + t1003 * 4 + 4);
+    int t1022 = t1021 - t1009;
+    int t1023 = a12;
+    *(int*)t1023 = t1022;
+    return t1023;
 }
 
 // 0x0098a270: not byte-exact; the byte-exact version is the lifted one in match/slices/s0098a270/s0098a270.cpp
@@ -2037,6 +2078,37 @@ void EA::UTFWinControls::ParagraphVector::reserve(unsigned n)
         mpEnd = mem + (mpEnd - old);
         mpCap = mem + n;
     }
+}
+
+// @ 0x0098bb60
+extern "C" int __fastcall FUN_0098bb60(char* self, int edx_unused, int a4)
+{
+    int t1000 = a4;
+    int t1003 = (int)self;
+    int& t1003_r = t1003;
+    int t1004 = *(int*)((char*)t1003_r + 20);
+    int t1006 = *(int*)t1000;
+    if (t1004 == *(int*)((char*)t1003_r)) {
+        int t1007 = (int)t1003_r;
+        ((eastl::DequePtrBase*)t1007)->DoReallocPtrArray(1, eastl::DequePtrBase::kSideFront);
+    }
+    int t1012 = (int)operator new[](
+        0x100, "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int t1014 = *(int*)((char*)t1003_r + 20);
+    *(int*)((char*)t1014 - 4) = t1012;
+    int t1015 = *(int*)((char*)t1003_r + 20);
+    int t1016 = t1015 - 4;
+    *(int*)((char*)t1003_r + 20) = t1016;
+    int t1017 = *(int*)t1016;
+    *(int*)((char*)t1003_r + 12) = t1017;
+    int t1018 = t1017 + 256;
+    *(int*)((char*)t1003_r + 16) = t1018;
+    int t1019 = t1018 - 4;
+    *(int*)((char*)t1003_r + 8) = t1019;
+    if (t1019 != 0)
+        *(int*)t1019 = t1006;
+    return t1019;
 }
 
 // 0x0098bb60: not byte-exact; the byte-exact version is the lifted one in match/slices/s0098bb60/s0098bb60.cpp

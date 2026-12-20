@@ -6,3 +6,11 @@
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?SetupArabicGsubLookup@Text@EA@@YAXAAUFeatureLookupArray@12@PBUOTF_s008a_2a00@12@@Z  008a2a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?PlaceGeneralGlyphCluster@Typesetter_s008a_2a00@Text@EA@@QAEXII@Z  008a2d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?ShapeArabic@Typesetter_s008a_2a00@Text@EA@@QAEXII@Z  008a2b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?DestroyInlineBuffers@SP@@YAPAUCInlineBuffer@1@PAU21@00@Z  008a1b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?CopyFeatureLookupsBackward@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ??0FeatureLookup@Text@EA@@QAE@ABU012@@Z  008a24c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?UninitializedCopyLookups@Text@EA@@YAPAULookupIterator@12@PAU312@UConstLookupIterator@12@1PAUFeatureLookup@12@@Z  008a2500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?UninitializedFillLookups@Text@EA@@YAXPAUFeatureLookup@12@IPBU312@@Z  008a2600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?UninitializedMoveLookups@Text@EA@@YAPAUFeatureLookup@12@PBU312@0PAU312@@Z  008a2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?erase@FeatureLookupVector@Text@EA@@QAEPAUFeatureLookup@23@PAU423@0@Z  008a26d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextShapeArabic.cpp  ?insert@FeatureLookupVector@Text@EA@@QAEXPAUFeatureLookup@23@IABU423@@Z  008a2720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

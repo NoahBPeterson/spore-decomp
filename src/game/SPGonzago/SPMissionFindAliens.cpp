@@ -297,29 +297,91 @@ void cMissionFindAliens::ReturnForRewards()
     ((SP::cSPMission_s00c4_6ab0*)m)->FUN_00c471c0();
 }
 
-// 0x00c55540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c55540/s00c55540.cpp
-char cMissionFindAliens::Init()
-{
-    if (!BaseMissionInit(this))
-        return 0;
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
 
-    cKey key;
-    void* pProperties = mpProperties;
-    if (pProperties != nullptr) {
-        if (((cDispatchObject*)pProperties)->CallChar1(0x24, 0xf924ebff, &key) != 0 &&
-            key.mnType == 9) {
-            mnFindAliensState = (int32_t)(intptr_t)GetPropertyAsKeyArray();
+struct C_0041e920 { int FUN_0041e920(); };
+struct C_0041e990 { int FUN_0041e990(); };
+struct C_00c4a0c0 { int FUN_00c4a0c0(); };
+struct C_00c4ad50 { int FUN_00c4ad50(); };
+
+// @ 0x00c55540
+extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
+{
+    int t1002;
+    int t1005;
+    int t1008;
+    int t1011;
+    int v_l4;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1030;
+    unsigned char t1031;
+    int t1032;
+    bool t1036;
+    t1002 = (int)((int)(self));
+    t1005 = (int)((C_00c4ad50*)((int)(self)))->FUN_00c4ad50();
+    if ((unsigned char)(t1005) == (unsigned char)0) {
+        return 0;
+    }
+    t1008 = (int)(*(int*)((char*)(t1002) + 384));
+    if (t1008 != (int)0) {
+        t1011 = (int)((int)&v_l4);
+        t1014 = (int)((il2c_vc0*)(t1008))->s9((int)((int)(-115020801)), (int)(t1011));
+        if ((unsigned char)(t1014) != (unsigned char)0) {
+            t1015 = (int)(v_l4);
+            if ((unsigned short)*(unsigned short*)((char*)(t1015) + 18) == (unsigned short)9) {
+                t1018 = (int)((C_0041e990*)(t1015))->FUN_0041e990();
+                t1019 = (int)(*(int*)((char*)(t1018)));
+                *(int*)((char*)(t1002) + 500) = (int)(t1019);
+            }
         }
     }
-    pProperties = mpProperties;
-    if (pProperties != nullptr) {
-        if (((cDispatchObject*)pProperties)->CallChar1(0x24, 0xf924ec00, &key) != 0 &&
-            key.mnType == 1) {
-            mnNumAliensFound = *(uint8_t*)(intptr_t)GetPropertyAsKeyArray();
+    t1020 = (int)(*(int*)((char*)(t1002) + 384));
+    if (t1020 != (int)0) {
+        t1023 = (int)((int)&v_l4);
+        t1026 = (int)((il2c_vc1*)(t1020))->s9((int)((int)(-115020800)), (int)(t1023));
+        if ((unsigned char)(t1026) != (unsigned char)0) {
+            t1027 = (int)(v_l4);
+            if ((unsigned short)*(unsigned short*)((char*)(t1027) + 18) == (unsigned short)1) {
+                t1030 = (int)((C_0041e920*)(t1027))->FUN_0041e920();
+                t1031 = (unsigned char)(*(unsigned char*)((char*)(t1030)));
+                *(unsigned char*)((char*)(t1002) + 508) = (unsigned char)(t1031);
+            }
         }
     }
-    SetMissionFlag(this, 1);
-    return 1;
+    t1032 = (int)(t1002);
+    ((C_00c4a0c0*)(t1032))->FUN_00c4a0c0();
+    t1036 = true;
+    return (bool)(t1036);
 }
 
 // @ 0x00c555d0

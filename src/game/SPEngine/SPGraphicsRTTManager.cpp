@@ -32,6 +32,8 @@ using rw::graphics::Raster;
 extern "C" char vtbl_IHandlerRC[];                    // 0x013eb384
 extern "C" char vtbl_PaintSystem[];                   // 0x013eb394
 extern "C" char vtbl_cContentValidationSummarizer[];  // 0x013ec458
+extern "C" char g_140e2d0[];                          // 0x0140e2d0 "RTTDump"
+extern "C" char g_140e2d8[];                          // 0x0140e2d8 "RTT"
 extern "C" char g_140e374[];
 extern "C" char g_140e384[];
 extern "C" char g_140e398[];
@@ -49,6 +51,9 @@ static const char* const kAllocH =
 
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void  operator delete(void*, void*) {}
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
+{ return operator new[](size, pName, flags, debugFlags, file, line); }
+inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 
 namespace EA {
 namespace ArgScript {
@@ -64,6 +69,7 @@ namespace rw {
 namespace graphics {
 struct RasterMethods {
     uint32_t D3D9GetMipLevelSize(unsigned char level);  // 0x011f0000
+    void FillSpriteTexture(int a, unsigned size, int z);  // 0x011f0440
 };
 }
 }
@@ -305,9 +311,9 @@ struct RectClearHolder {
     virtual void Release();                             // +0x08
 };
 
-struct cRTTManager {
-    void* mVtbl;                  // +0x00
-    char mField04[0xc];           // +0x04
+struct RTTBase0_s0076f210 { virtual void b0(); };                     // +0x00 vptr
+struct RTTListener_s0076f210 { virtual void l0(); char mField08[8]; }; // +0x04 vptr, mField08 +0x08
+struct cRTTManager : RTTBase0_s0076f210, RTTListener_s0076f210 {
     bool mInitialized;            // +0x10
     int32_t mDefaultResolution;   // +0x14
     PageVec mTexturePages;        // +0x18
@@ -318,11 +324,13 @@ struct cRTTManager {
     bool GetRect(int i, int sub, int* out);                                  // 0x0076dc00
     bool GetRectSizes(int i, int sub, int* a, int* b, int* c, int* d);       // 0x0076dc70
     bool GetAB(int i, int reserved, int* a, int* b);                         // 0x0076dcf0
+    bool FillSprite(int i, int a, int b);                                    // 0x0076dd60
     bool FindPage(int a, int b, int c, int* out);                            // 0x0076ddb0
     void CaptureJob(int* out);                                               // 0x0076dee0
     bool GetScaledRect(int i, int sub, float* a, float* b);                  // 0x0076e040
     bool AllocateNewPage(int pageId, int w, int h, int depth, void* page);   // 0x0076e110
     bool RTTCheatInit();                                                     // 0x0076f050
+    bool Shutdown();                                                         // 0x0076f210
     void RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, int a7, int a8);  // 0x0076f280
 };
 
@@ -371,6 +379,7 @@ struct SnapshotWrap {
     E28Vec mJobs;                 // +0x88
 
     void Teardown(int a, int b, int c, int d);                              // 0x0076d970
+    void CreateViewer(int32_t* rect);                                       // 0x0076d8e0
     void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
 };
 
@@ -419,7 +428,7 @@ struct MsgSrv {
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void AddListener(void* listener, int tag);  // +0x20
     virtual void v9(); virtual void v10();
-    virtual void Send(void* base, int id, int val);  // +0x2c
+    virtual void Send(RTTListener_s0076f210* base, int id, int val);  // +0x2c
 };
 
 struct RTTPageHolder {
@@ -465,6 +474,16 @@ int __cdecl RasterFormatSize(int width, int height, int format)
         break;
     }
     return mult * width * height;
+}
+
+// @ 0x0076d8e0
+void SnapshotWrap::CreateViewer(int32_t* rect)
+{
+    SP::cViewer* v = new("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mSystem = v;
+    v->Init(false);
+    mRenderTargetRect.mPageID = rect[0];
+    mRenderTargetRect.mAllocID = rect[1];
 }
 
 // @ 0x0076d970
@@ -594,6 +613,17 @@ bool cRTTManager::GetAB(int i, int, int* a, int* b)
         }
     }
     return false;
+}
+
+// @ 0x0076dd60
+bool cRTTManager::FillSprite(int i, int a, int b)
+{
+    RTTTexRef* t = (RTTTexRef*)mTexturePages.mBegin[i].mTexture;
+    if (!(t->mFlags & 1))
+        GetRTTResolver()->Resolve(t);
+    Raster* r = t->mRaster;
+    ((rw::graphics::RasterMethods*)r)->FillSpriteTexture(b, ((rw::graphics::RasterMethods*)r)->D3D9GetMipLevelSize(0), 0);
+    return true;
 }
 
 // @ 0x0076ddb0
@@ -1096,8 +1126,28 @@ bool cRTTManager::RTTCheatInit()
     }
     MsgSrv* srv = (MsgSrv*)SP::MessageServer();
     if (srv)
-        srv->AddListener(mField04, 0x3d037f1);
+        srv->AddListener(this, 0x3d037f1);
     return true;
+}
+
+// @ 0x0076f210
+bool cRTTManager::Shutdown()
+{
+    if (mInitialized) {
+        PageVec* pages = &mTexturePages;
+        mInitialized = false;
+        pages->erase(pages->mBegin, pages->mEnd);
+        Cheat* cheat = (Cheat*)SP::CheatManager();
+        if (cheat) {
+            cheat->RemoveProperty(g_140e2d8);
+            cheat->RemoveProperty(g_140e2d0);
+        }
+        MsgSrv* srv = (MsgSrv*)SP::MessageServer();
+        if (srv)
+            srv->Send(this, 0x3d037f1, 0xffffd8f1);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0076f280
