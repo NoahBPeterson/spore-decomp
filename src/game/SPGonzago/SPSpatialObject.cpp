@@ -14,9 +14,6 @@ extern "C" char g_1473758[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/Accessor.h"
-#include "SP/GonzagoSystems.h"
-#include "Spui/SPUIHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
@@ -125,17 +122,16 @@ extern "C" Quaternion    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vector3 g_vec1695304;   // 0x01695304
+namespace SP { void*         ObstacleManager(void); }                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quaternion* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; };  // 0x0041cb40
 struct BBoxShim { Vector3 mn; Vector3 mx; };  // 0x00409dd0
 struct cPropertyF {
 };
-struct Counted_s0047_8930;
-struct RefPtr {
-    Counted_s0047_8930* mpObject;
-    RefPtr& operator=(Counted_s0047_8930* p);                     // 0x00478db0
-};
+void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
+struct AutoRef { void Assign(int a); };                         // 0x00478db0 (thiscall ret 4)
+void*         App();                                            // 0x0067dd10
 struct IUnk {
     virtual void AddRef();
     virtual void Release();
@@ -262,7 +258,9 @@ static inline Vector3 Rotate(const Matrix33* m, const Vector3& v) {
     r.z = m->xAxis.z * v.x + m->yAxis.z * v.y + m->zAxis.z * v.z;
     return r;
 }
+void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 void  __fastcall FUN_00478db0(void* self, int, void* src);            // 0x478db0 ref assign
+void* __cdecl    FUN_00b3d240();                                      // 0xb3d240 simulator
 char  __fastcall FUN_00b33e10(void* self, int, u32 key);              // 0xb33e10
 void* __cdecl    FUN_00401010();                                      // 0x401010 noun manager
 void* __cdecl    FUN_0059c190(void* dst, void* src);                  // 0x59c190 matrix copy
@@ -429,7 +427,7 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
 // @ 0x00c88e30
 bool cSO::funcE30()
 {
-    void* app = SP::App();
+    void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vector3 camLoc;
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
@@ -669,7 +667,7 @@ void cSO::LocalToWorldTransform(Transform* out)
 void cSO::SetModel(int a1, void* b)
 {
     ((void(__thiscall*)(cSO*))VT(0xa4))(this);
-    ((RefPtr*)&mp9c)->operator=((Counted_s0047_8930*)a1);
+    ((AutoRef*)&mp9c)->Assign(a1);
     void* old = mpA0;
     if (b != old) {
         if (b != 0)
@@ -767,7 +765,7 @@ bool cSO::func7Ch(char a4, float* out)
         ctr.z = (box.mx.z + box.mn.z) * 0.5f;
     }
 
-    void* app = SP::App();
+    void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vector3 v;
     ((cViewerShim*)viewer)->ProjectToScreen(&v, &ctr);
@@ -781,10 +779,10 @@ bool cSO::func7Ch(char a4, float* out)
         return false;
     if (funcE30())
         return false;
-    WindowAreaVec4 area;
-    SPUIHelpers_GetMainWindowArea(&area);
-    out[0] = ((v.x + 1.0f) * area.z) * 0.5f;
-    out[1] = ((1.0f - v.y) * area.w) * 0.5f;
+    float area[4];
+    SPUIHelpers_GetMainWindowArea(area);
+    out[0] = ((v.x + 1.0f) * area[2]) * 0.5f;
+    out[1] = ((1.0f - v.y) * area[3]) * 0.5f;
     return true;
 }
 
@@ -952,7 +950,7 @@ cSPBoundingBox_s00c8_9d60* __fastcall GetWorldExtents(Spatial* s, int, cSPBoundi
     xf.mPos[2] = DAT_01695250;
     xf.mPos[3] = DAT_01485720;
     xf.mPos[4] = DAT_01485720;
-    xf.mMatrix.Assign(*(const Matrix33*)&g_mat16952ac);
+    FUN_0041cb40(&xf.mMatrix, 0, (const void*)0x016952ac);
 
     FUN_00c897e0(s, 0, &xf);       // local -> world
     FUN_00409dd0(box, 0, &xf);     // transform the box
@@ -978,7 +976,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
             desc.mPad06 = 0;
             if (((char (__thiscall*)(Spatial*))vfn(s, 0x58))(s)) desc.mKind = 2;
 
-            SimFlags* sim = (SimFlags*)SP::GameViewManager();
+            SimFlags* sim = (SimFlags*)FUN_00b3d240();
             bool wantFlag = false;
             if (sim->mFlag10c != 0 &&
                 FUN_00b33e10(sim, 0, s->mNameSize_94) != 0) {
@@ -992,7 +990,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
                 model, wantFlag ? 0x20u : 0u, s->mNameCap_98, s->mNameData_90);
             FUN_00478db0(&holder, 0, holder.mpObject);
             if (holder.mpObject != 0 && wantFlag &&
-                ((SimFlags*)SP::GameViewManager())->mFlag10d != 0)
+                ((SimFlags*)FUN_00b3d240())->mFlag10d != 0)
                 holder.mFlags |= 0x2000;
         } else {
             // Unknown key: let the model build its own reference.
