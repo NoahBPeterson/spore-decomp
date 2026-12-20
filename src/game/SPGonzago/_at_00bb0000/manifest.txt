@@ -1,4 +1,50 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb6700@cStarManager@n00bb5d80@@QAEXPAUcStarRecord@2@H@Z  00bb6700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?Shutdown@StarSystem@n00bb6a30@@QAEXXZ  00bb7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?ActivateAllPlanets@StarSystem@n00bb6a30@@QAEXXZ  00bb7620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?InitEffects@StarSystem@n00bb6a30@@QAEXXZ  00bb7820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrInsertEntry@cGalaxyGameEntryUIStateMachine@SP@n00bb7940@@QAEPAVCGalaxyEntry@23@PBVKey@ResourceMan@EA@3@@Z  00bb8010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?Write@cStarRecord@n00bb9950@@QAE_NPAX@Z  00bb9a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?SetFlags@cStarRecord@n00bb9950@@QAEXI_N@Z  00bb9b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?SetNoMonolith@cStarRecord@n00bb9950@@QAEXXZ  00bb9b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?SetFlagA@cPlanetRecord_s00bb9950@n00bb9950@@QAEXXZ  00bb9b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarRecord_IsOwnedByPlayer@n00bb9950@@YA_NXZ  00bb9b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasRare@cStarRecord@n00bb9950@@QAEHXZ  00bb9c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasPlanetObjectFlag_10@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasPlanetObjectFlag_09Tech2@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?EnsureName@cStarRecord@n00bb9950@@QAEPAUString16@2@XZ  00bb9de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarRecord_GetTerrainScript@n00bb9950@@YAII@Z  00bb9e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasMonolith@cStarRecord@n00bb9950@@QAEHXZ  00bb9fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?NeedsBioProtect@cPlanetRecord_s00bb9950@n00bb9950@@QAEHXZ  00bba100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?Dtor@cStarRecord@n00bb9950@@QAEXXZ  00bba220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?SetName@cStarRecord@n00bb9950@@QAEXPBUString16@2@@Z  00bba4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetCitizenSpecies@cStarRecord@n00bb9950@@QAEPAXXZ  00bba500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?Read@cStarRecord@n00bb9950@@QAE_NPAX@Z  00bba570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasActivePlanets@cStarRecord@n00bb9950@@QAE_N_N@Z  00bba870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasUndiscoveredPlanets@cStarRecord@n00bb9950@@QAE_NXZ  00bba8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?HasVisitableObject@cStarRecord@n00bb9950@@QAE_NXZ  00bba900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetStarSystemPurchaseValue@cStarRecord@n00bb9950@@QAEHXZ  00bba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetPlanetRecord@cStarRecord@n00bb9950@@QAEPAXH@Z  00bbaa60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?LoadModels@ModelSet@port_00bba640@n00bb9950@@QAEXXZ  00bba640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?SetStarterWorldID@StarRecordState@n00bbaa80@@QAEXI_N@Z  00bbac80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarSortCmp@n00bbaa80@@YAHPBX0@Z  00bbace0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridRow2@n00bbaa80@@YAXPAI@Z  00bbad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridRow3@n00bbaa80@@YAXPAI@Z  00bbad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSlotCmp0@n00bbaa80@@YA_NPAXIPAH1@Z  00bbafa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSlotCmp1@n00bbaa80@@YA_NPAXIPAH1@Z  00bbb000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridResetFields@n00bbaa80@@YAXPAI@Z  00bbb0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridCount@n00bbaa80@@YAHPAI@Z  00bbb110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftDownEq1@n00bbaa80@@YAXPAIHHD@Z  00bbb600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftUpEq0@n00bbaa80@@YAXPAIHHD@Z  00bbb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridFreePass@@YAXPBHHHD@Z  00bbbc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridCreatePass@@YAXPBHHHD@Z  00bbbcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  _FUN_00bbc210  00bbc210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridAllocRecord2@@YAXPAHHPBM1@Z  00bbc300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridRowThunk@@YAXPAHHPBM1@Z  00bbc320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?TerraAccum1@@YGXPAXM@Z  00bbc340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?ZeroField@TerraObj@@QAEXPAUPlanetRecord@@M@Z  00bbc370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?TerraAccum2@@YGXPAXM@Z  00bbc3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?TerraFlushDbg@@YAXXZ  00bbc400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?RecordMinSelect@@YAPAPAXPAPAX0URecordKeyLess@@@Z  00bbc700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?RecordInsertionSort@@YAXPAPAX0P6A_NPAX1@Z@Z  00bbc760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?TerraVectorCount@@YIHPAX@Z  00bbc840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

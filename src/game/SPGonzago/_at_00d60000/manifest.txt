@@ -15,3 +15,10 @@
 ../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d652f0@@YAXPAUIRef@@@Z  00d652f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  ?IsType@BehaviorTypeQuery@@QAE_NXZ  00d65850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  @FUN_00d652a0@12  00d652a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?EnterIdle@port_00d65150@@YAXPAUCreature_00d65150@1@@Z  00d65150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d6ca30@@YAMXZ  00d6ca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6cc00  00d6cc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6dc40  00d6dc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d6dd30@@YA_NPAUcCreature_s00d6dd30@@@Z  00d6dd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6f7d0  00d6f7d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?UpdateApproach@port_00d65870@@YA_NAAUApproachInfo@1@AAUCreature@1@@Z  00d65870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
