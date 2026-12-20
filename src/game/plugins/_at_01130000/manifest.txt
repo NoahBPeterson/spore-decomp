@@ -43,6 +43,7 @@
 ../src/game/plugins/_at_01130000.cpp  _Plugin_SizeA  0113e670  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Plugin_InitC@@YA_NPAX@Z  0113e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Dac_CmdA@@YAHH@Z  0113e110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113b810@Ctx@@QAEXXZ  0113b810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c060@@YA_NPAE@Z  0113c060  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c120@@YAIPAE@Z  0113c120  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113c360@@YAHPAE@Z  0113c360  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
