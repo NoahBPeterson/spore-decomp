@@ -15,6 +15,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <intrin.h>
 #include <stddef.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
 #include "cSPVector3.h"
@@ -376,7 +377,7 @@ struct MeshBuilder {
     void addMasked(u8 mask, u32 value);         // 0x716c70
     void uniqueAdd(int key);                    // 0x716ad0
     void pushColor(const Vector4& c, int index);   // 0x7167c0
-    void addColors(int index, int n, const Vector4* c); // 0x7169a0
+    void addColors(int n, const Vector4* c, int index); // 0x7169a0
     void addDiff120(int elemIdx);               // (unused)
     void addDiff134_lo(int slot, int n, const Vec3* pts); // 0x716fc0
     void addDiff134_hi(int slot, int n, const Vec3* pts); // 0x7170e0
@@ -2031,13 +2032,17 @@ extern "C" int __fastcall FUN_00716930(char* self, int edx_unused, int a4, int a
 }
 
 // @ 0x007169a0
-void MeshBuilder::addColors(int index, int n, const Vector4* c)
+void MeshBuilder::addColors(int n, const Vector4* c, int index)
 {
     EAVec<u32>& v = v80[index].v;
     v.reserve((int)(v.mpEnd - v.mpBegin) + n);
-    for (int i = 0; i < n; ++i) {
-        u32 packed = PackColor(c[i]);
-        v.push_back(packed);
+    for (int i = 0; i < n; ++i, ++c) {
+        BGRA col;
+        col.b = SseSaturate255ToByteInPlace(c->z);
+        col.g = SseSaturate255ToByteInPlace(c->y);
+        col.r = SseSaturate255ToByteInPlace(c->x);
+        col.a = SseSaturate255ToByteInPlace(c->w);
+        v.push_back(*(u32*)&col);
     }
 }
 
