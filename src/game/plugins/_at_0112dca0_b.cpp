@@ -222,7 +222,7 @@ void __fastcall RegisterBuiltInDecoders(DecoderRegistry* self);
 // @ 0x0112df80 -- StreamPool::GetInstance: find the pool with the given guid.
 StreamPool* StreamPool_GetInstance(u32 guid);
 
-// @ 0x0112dfa0 
+// @ 0x0112dfa0  (source in src/game/plugins/sndplayer1.cpp) StreamPool::AcquireStream.
 
 void __stdcall StreamPool_ReleaseStream(StreamDesc* desc);
 
