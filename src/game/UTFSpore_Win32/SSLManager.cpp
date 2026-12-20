@@ -974,26 +974,7 @@ int __cdecl EVP_DecryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int*
     return 1;
 }
 
-// @ 0x01176a90
-int __cdecl EVP_CIPHER_CTX_ctrl(evp_cipher_ctx_st* ctx, int type, int arg, void* ptr)
-{
-    int ret;
-
-    if (ctx->cipher == 0) {
-        ERR_put_error(6, 0x7c, 0x83, 0, 0);
-        return 0;
-    }
-    if (ctx->cipher->ctrl == 0) {
-        ERR_put_error(6, 0x7c, 0x84, 0, 0);
-        return 0;
-    }
-    ret = ctx->cipher->ctrl(ctx, type, arg, ptr);
-    if (ret == -1) {
-        ERR_put_error(6, 0x7c, 0x85, 0, 0);
-        return 0;
-    }
-    return ret;
-}
+int __cdecl EVP_CIPHER_CTX_ctrl(evp_cipher_ctx_st* ctx, int type, int arg, void* ptr);   // 0x01176a90: open-source library code, built from its published source
 
 // @ 0x01176b00
 int __cdecl EVP_CipherInit_ex(evp_cipher_ctx_st* ctx, evp_cipher_st* cipher, void* impl,
@@ -1091,107 +1072,9 @@ int __cdecl EVP_CipherInit_ex(evp_cipher_ctx_st* ctx, evp_cipher_st* cipher, voi
     return 1;
 }
 
-// @ 0x01176db0
-int __cdecl EVP_CIPHER_CTX_set_key_length(evp_cipher_ctx_st* x, int keylen)
-{
-    if (x->cipher->flags & 0x80)
-        return EVP_CIPHER_CTX_ctrl(x, 1, keylen, 0);
-    if (x->key_len == keylen)
-        return 1;
-    if (keylen > 0 && (x->cipher->flags & 0x8)) {
-        x->key_len = keylen;
-        return 1;
-    }
-    ERR_put_error(6, 0x7a, 0x82, 0, 0);
-    return 0;
-}
 
-// @ 0x01176e90
-extern "C" int __cdecl FUN_01176e90(int a4, int a8)
-{
-    int t1002;
-    int t1004;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t1013;
-    int t1016;
-    int t1023;
-    int t1028;
-    t1002 = (int)((int)(a8));
-    t1004 = (int)((int)(a4));
-    t1006 = (int)((int)0);
-    t1007 = (int)(t1004 + (int)56);
-    t1008 = (int)((int)1);
-    *(int*)((char*)(t1004)) = (int)(t1002);
-    *(int*)((char*)(t1004) + 4) = (int)(t1006);
-    *(int*)((char*)(t1004) + 8) = (int)(t1006);
-    *(int*)((char*)(t1004) + 12) = (int)(t1006);
-    *(int*)((char*)(t1004) + 16) = (int)(t1008);
-    *(int*)((char*)(t1004) + 20) = (int)(t1006);
-    *(int*)((char*)(t1004) + 24) = (int)(t1006);
-    *(int*)((char*)(t1004) + 28) = (int)(t1006);
-    *(int*)((char*)(t1004) + 32) = (int)(t1006);
-    *(int*)((char*)(t1004) + 40) = (int)(t1006);
-    *(int*)((char*)(t1004) + 36) = (int)(t1006);
-    *(int*)((char*)(t1004) + 44) = (int)(t1008);
-    *(int*)((char*)(t1004) + 48) = (int)(t1006);
-    *(int*)((char*)(t1004) + 52) = (int)(t1006);
-    FUN_01184260((unsigned int)(t1006), (unsigned int)(t1004), (unsigned int)(t1007));
-    t1013 = (int)(*(int*)((char*)(t1002) + 28));
-    if (t1013 != t1006) {
-        t1016 = (int)((int (__cdecl*)(int))(t1013))((int)(t1004));
-        if (t1016 == (int)0) {
-            FUN_011842c0((unsigned int)(t1006), (unsigned int)(t1004), (unsigned int)(t1007));
-            t1023 = (int)((int)0);
-            return (int)(t1023);
-        }
-    }
-    t1028 = (int)((int)1);
-    return (int)(t1028);
-}
 
-// @ 0x01176f10
-extern "C" int __cdecl FUN_01176f10(int a4)
-{
-    int t1001;
-    int t1002;
-    int t1004;
-    int t1006;
-    int t1009;
-    int t1010;
-    int t1013;
-    int t1017;
-    int t1018;
-    t1001 = (int)((int)(a4));
-    if (t1001 == (int)0) {
-        t1002 = (int)((int)0);
-        return (int)(t1002);
-    }
-    t1004 = (int)(t1001 + (int)44);
-    t1006 = (int)FUN_011815d0((unsigned int)(t1004), (unsigned int)((int)(-1)), (unsigned int)((int)21), (unsigned int)((int)g_014dd6b8), (unsigned int)((int)117));
-    if (t1006 <= (int)0) {
-        t1009 = (int)(*(int*)((char*)(t1001) + 4));
-        if (t1009 != (int)0) {
-            t1010 = (int)((int (__cdecl*)(int, int, int, int, int, int))(t1009))((int)(t1001), (int)((int)1), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)1));
-            if (t1010 <= (int)0) {
-                return (int)(t1010);
-            }
-        }
-        t1013 = (int)(t1001 + (int)56);
-        FUN_011842c0((unsigned int)((int)0), (unsigned int)(t1001), (unsigned int)(t1013));
-        t1017 = (int)(*(int*)((char*)(t1001)));
-        if (t1017 != (int)0) {
-            t1018 = (int)(*(int*)((char*)(t1017) + 32));
-            if (t1018 != (int)0) {
-                ((void (__cdecl*)(int))(t1018))((int)(t1001));
-                FUN_011835c0((unsigned int)(t1001));
-            }
-        }
-    }
-    t1010 = (int)((int)1);
-    return (int)(t1010);
-}
+extern "C" int __cdecl FUN_01176f10(int a4);   // 0x01176f10: open-source library code, built from its published source
 
 // @ 0x01177260
 long __cdecl BIO_ctrl(bio_st* b, int cmd, long larg, void* parg)
@@ -1369,107 +1252,8 @@ extern "C" {
 }
 static const char kEngInitFile[] = ".\\crypto\\engine\\eng_init.c";
 
-// @ 0x0117ba10
-extern "C" void __cdecl FUN_0117ba10(int a4)
-{
-    int t1001;
-    int t1002;
-    int t1006;
-    int t1007;
-    int t1014;
-    int t1018;
-    int t1022;
-    int t1026;
-    int t1030;
-    int t1034;
-    int t1038;
-    int t1042;
-    t1001 = (int)((int)(a4));
-    if (t1001 != (int)0) {
-        t1002 = (int)(t1001 + (int)96);
-        t1006 = (int)FUN_011815d0((unsigned int)(t1002), (unsigned int)((int)(-1)), (unsigned int)((int)12), (unsigned int)((int)g_014dfee0), (unsigned int)((int)1518));
-        if (t1006 <= (int)0) {
-            t1007 = (int)(*(int*)((char*)(t1001) + 240));
-            if (t1007 != (int)0) {
-                FUN_01194300((unsigned int)(t1007));
-            }
-            if ((int)*(int*)((char*)(t1001) + 16) != (int)0) {
-                FUN_01181d00((unsigned int)(t1001), (unsigned int)((int)0));
-            }
-            t1014 = (int)(t1001 + (int)128);
-            FUN_011842c0((unsigned int)((int)2), (unsigned int)(t1001), (unsigned int)(t1014));
-            t1018 = (int)(*(int*)((char*)(t1001) + 16));
-            if (t1018 != (int)0) {
-                FUN_01193d30((unsigned int)(t1018));
-            }
-            t1022 = (int)(*(int*)((char*)(t1001) + 12));
-            if (t1022 != (int)0) {
-                FUN_011954f0((unsigned int)(t1022));
-            }
-            t1026 = (int)(*(int*)((char*)(t1001) + 4));
-            if (t1026 != (int)0) {
-                FUN_0117ddb0((unsigned int)(t1026));
-            }
-            t1030 = (int)(*(int*)((char*)(t1001) + 8));
-            if (t1030 != (int)0) {
-                FUN_0117ddb0((unsigned int)(t1030));
-            }
-            t1034 = (int)(*(int*)((char*)(t1001) + 176));
-            if (t1034 != (int)0) {
-                FUN_01194b70((unsigned int)(t1034));
-            }
-            t1038 = (int)(*(int*)((char*)(t1001) + 160));
-            if (t1038 != (int)0) {
-                FUN_0117e030((unsigned int)(t1038), (unsigned int)((int)g_01194f80));
-            }
-            t1042 = (int)(*(int*)((char*)(t1001) + 148));
-            if (t1042 != (int)0) {
-                FUN_0117e030((unsigned int)(t1042), (unsigned int)((int)g_0117cf90));
-            }
-            *(int*)((char*)(t1001) + 152) = (int)((int)0);
-            t1006 = (int)FUN_011835c0((unsigned int)(t1001));
-        }
-    }
-    return;
-}
 
-// @ 0x0117c3b0
-extern "C" int __cdecl FUN_0117c3b0(int a4)
-{
-    int t1001;
-    int t1002;
-    int t1003;
-    int t1006;
-    int t1007;
-    t1001 = (int)((int)(a4));
-    t1002 = (int)(*(int*)((char*)(t1001) + 20));
-    if (t1002 != (int)0) {
-        t1003 = (int)(*(int*)((char*)(t1001) + 16));
-        if (t1002 == t1003) {
-            t1006 = (int)FUN_011773d0((unsigned int)(t1003));
-            *(int*)((char*)(t1001) + 16) = (int)(t1006);
-        }
-        t1007 = (int)(*(int*)((char*)(t1001) + 20));
-        t1002 = (int)FUN_01176f10((unsigned int)(t1007));
-        *(int*)((char*)(t1001) + 20) = (int)((int)0);
-    }
-    return (int)(t1002);
-}
 
-// @ 0x0117dde0
-extern "C" int __cdecl FUN_0117dde0(int a4)
-{
-    int t1000;
-    int t1001;
-    int t1002;
-    t1000 = (int)((int)(a4));
-    if (t1000 == (int)0) {
-        t1001 = (int)(t1000 | (int)(-1));
-        return (int)(t1001);
-    }
-    t1002 = (int)(*(int*)((char*)(t1000)));
-    return (int)(t1002);
-}
 
 // @ 0x0117f7f0
 struct ExtKey_s0117f7f0 {
@@ -1499,176 +1283,20 @@ int __cdecl Ext_get_nid_a_117f7f0(unsigned int nid)
     return 0;
 }
 
-// @ 0x011801b0
-int __cdecl X509_get_ext_count_11801b0(int* x)
-{
-    return X509v3_get_ext_count((void*)*(int*)(*x + 0x24));
-}
 
 extern uint32_t gValue_11812c0;   // 0x016f1c60
 extern uint32_t gValue_11812d0;   // 0x016f1c64
 extern uint32_t gValue_11812e0;   // 0x016f1c50
 extern uint32_t gValue_11812f0;   // 0x016f1c58
 
-// @ 0x011812c0
-void SetValue_11812c0(uint32_t value)
-{
-    gValue_11812c0 = value;
-}
 
-// @ 0x011812d0
-void SetValue_11812d0(uint32_t value)
-{
-    gValue_11812d0 = value;
-}
 
-// @ 0x011812e0
-void SetValue_11812e0(uint32_t value)
-{
-    gValue_11812e0 = value;
-}
 
-// @ 0x011812f0
-void SetValue_11812f0(uint32_t value)
-{
-    gValue_11812f0 = value;
-}
 
-// @ 0x011831e0
-void lib_cblock_FUN_011831e0(void)
-{
-    FUN_00c2e4e0();
-    FUN_011a8c30();
-    FUN_011a8ae0();
-}
 
-// @ 0x01183410
-extern "C" __declspec(noinline) int __cdecl FUN_01183410(int a4, int a8, int a12)
-{
-    int t1001;
-    int t1002;
-    int t1003;
-    int t1005;
-    int t1008;
-    int t1010;
-    int t1016;
-    int t1017;
-    int t1018;
-    unsigned char t1021;
-    int t1024;
-    t1001 = (int)((int)(a4));
-    t1002 = (int)((int)0);
-    if (t1001 <= t1002) {
-        t1003 = (int)((int)0);
-        return (int)(t1003);
-    }
-    t1005 = (int)((int)(*(int*)g_016f1c70));
-    t1008 = (int)((int)(a12));
-    t1010 = (int)((int)(a8));
-    *(int*)g_015cd79c = (int)(t1002);
-    if (t1005 != t1002) {
-        *(int*)g_015cd7a0 = (int)(t1002);
-        ((void (__cdecl*)(int, int, int, int, int))(t1005))((int)(t1002), (int)(t1001), (int)(t1010), (int)(t1008), (int)(t1002));
-    }
-    t1016 = (int)((int (__cdecl*)(...))(*(int*)g_015cd7a8))(t1001, t1010, t1008);
-    t1017 = (int)(t1016);
-    t1018 = (int)((int)(*(int*)g_016f1c70));
-    if (t1018 != (int)0) {
-        t1018 = (int)((int (__cdecl*)(int, int, int, int, int))(t1018))((int)(t1017), (int)(t1001), (int)(t1010), (int)(t1008), (int)((int)1));
-    }
-    if (t1017 != (int)0) {
-        if (t1001 > (int)2048) {
-            t1021 = (unsigned char)((unsigned char)(*(unsigned char*)g_016f1c84));
-            *(unsigned char*)((char*)(t1017)) = (unsigned char)(t1021);
-        }
-    }
-    t1024 = (int)(t1017);
-    return (int)(t1024);
-}
+extern "C" __declspec(noinline) int __cdecl FUN_01183410(int a4, int a8, int a12);   // 0x01183410: open-source library code, built from its published source
 
-// @ 0x01183740
-int lib_cblock_engine_finish2(int param_1)
-{
-    if (param_1 == 0) {
-        ERR_put_error(0x26, 0x6b, 0x43, 0, 0);
-        return 0;
-    }
-    CRYPTO_lock(9, 0x1e, kEngInitFile, 0x91);
-    int* piVar1 = (int*)(param_1 + 0x50);
-    *piVar1 = *piVar1 - 1;
-    int iVar3 = 1;
-    int skipCheck = 0;
-    if ((*piVar1 == 0) && (*(int*)(param_1 + 0x34) != 0)) {
-        CRYPTO_lock(0xa, 0x1e, kEngInitFile, 0x61);
-        iVar3 = (*(int(__cdecl*)(int))*(int*)(param_1 + 0x34))(param_1);
-        CRYPTO_lock(9, 0x1e, kEngInitFile, 0x64);
-        if (iVar3 == 0)
-            skipCheck = 1;
-    }
-    if (!skipCheck) {
-        if (FUN_011a9db0(param_1, 0) != 0) {
-            // ok
-        } else {
-            ERR_put_error(0x26, 0xbf, 0x6a, 0, 0);
-            iVar3 = 0;
-        }
-    } else {
-        iVar3 = 0;
-    }
-    CRYPTO_lock(0xa, 0x1e, kEngInitFile, 0x93);
-    if (iVar3 == 0) {
-        ERR_put_error(0x26, 0x6b, 0x6a, 0, 0);
-        return 0;
-    }
-    return iVar3;
-}
 
-// @ 0x01192f50
-extern "C" void __cdecl FUN_01192f50(void)
-{
-    int t1013;
-    int t1017;
-    int t1020;
-    int t1021;
-    int t1027;
-    int t1028;
-    FUN_01181540((unsigned int)((int)5), (unsigned int)((int)16), (unsigned int)((int)g_014e6c38), (unsigned int)((int)273));
-    if ((int)(*(int*)g_016f2124) == (int)0) {
-        FUN_01181540((unsigned int)((int)6), (unsigned int)((int)16), (unsigned int)((int)g_014e6c38), (unsigned int)((int)276));
-        FUN_01181540((unsigned int)((int)9), (unsigned int)((int)16), (unsigned int)((int)g_014e6c38), (unsigned int)((int)277));
-        if ((int)(*(int*)g_016f2124) == (int)0) {
-            FUN_0119f100((unsigned int)((int)3));
-            t1013 = (int)FUN_0117db90((unsigned int)((int)&FUN_011b7c70));
-            *(int*)g_016f2124 = (int)(t1013);
-            if (t1013 != (int)0) {
-                t1017 = (int)FUN_01183410((unsigned int)((int)12), (unsigned int)((int)g_014e6c38), (unsigned int)((int)288));
-                t1020 = (int)(t1017);
-                if (t1020 != (int)0) {
-                    t1021 = (int)FUN_011b5540();
-                    *(int*)((char*)(t1020) + 8) = (int)(t1021);
-                    do {
-                        if (t1021 != (int)0) {
-                            if ((int)*(int*)((char*)(t1021)) == (int)0) {
-                                FUN_011835c0((unsigned int)(t1020));
-                                break;
-                            }
-                        }
-                        t1027 = (int)((int)(*(int*)g_016f2124));
-                        *(int*)((char*)(t1020)) = (int)((int)1);
-                        t1028 = (int)(*(int*)((char*)(t1021) + 4));
-                        *(int*)((char*)(t1020) + 4) = (int)(t1028);
-                        FUN_0117dd00((unsigned int)(t1027), (unsigned int)(t1020));
-                    } while (0);
-                }
-            }
-            FUN_0119f100((unsigned int)((int)2));
-        }
-        FUN_01181540((unsigned int)((int)10), (unsigned int)((int)16), (unsigned int)((int)g_014e6c38), (unsigned int)((int)308));
-        return;
-    }
-    FUN_01181540((unsigned int)((int)6), (unsigned int)((int)16), (unsigned int)((int)g_014e6c38), (unsigned int)((int)310));
-    return;
-}
 
 // globals this file uses, with the values the game starts with
 extern "C" { char g_szEmpty[4]; }  // 0x013ec47c

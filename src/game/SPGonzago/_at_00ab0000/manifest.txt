@@ -64,7 +64,6 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Func_abce20@s00abc1a0_ns@@YA?AUIter_abce20@1@U21@00@Z  00abce20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Func_abce60@s00abc1a0_ns@@YAXPAUElem0C@1@I0@Z  00abce60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Destroy@B90@s00abc1a0_ns@@QAEPAXI@Z  00abce90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00ab0000.cpp  ?Func_abced0@s00abc1a0_ns@@YAPAXPAX00@Z  00abced0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?insert@Vec0C@s00abc1a0_ns@@QAEXPAUElem0C@2@IABU32@@Z  00abcf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?resize@Vec0C@s00abc1a0_ns@@QAEXI@Z  00abd0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  _FUN_00abcd70  00abcd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

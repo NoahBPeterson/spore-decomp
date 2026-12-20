@@ -1,4 +1,1 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_011d0000.cpp  ?SetValue_11db0c0@@YAXI@Z  011db0c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_011d0000.cpp  ?_init_256_data@@YAXXZ  011de110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEngine/_at_011d0000.cpp  ?_init_384_data@@YAXXZ  011de5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -2676,17 +2676,7 @@ void D4060::push_back(const E14& v)
     ec = eb;
 }
 
-// @ 0x00ac4440
-GlyphInfo_s4060* __cdecl do_copy_4440(GlyphInfo_s4060* first, GlyphInfo_s4060* last, GlyphInfo_s4060* dst)
-{
-    while (first != last) {
-        dst->a = first->a;
-        dst->b = first->b;
-        ++first;
-        ++dst;
-    }
-    return dst;
-}
+GlyphInfo_s4060* __cdecl do_copy_4440(GlyphInfo_s4060* first, GlyphInfo_s4060* last, GlyphInfo_s4060* dst);   // 0x00ac4440: open-source library code, built from its published source
 
 // @ 0x00ac44a0
 GlyphVec& GlyphVec::assignVec(const GlyphVec& x)

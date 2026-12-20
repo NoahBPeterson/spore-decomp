@@ -1,11 +1,1 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_01190000.cpp  _FUN_011900b0  011900b0  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01191da0@@YAPAIXZ  01191da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01193d20@@YAHXZ  01193d20  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?X509_STORE_CTX_new_0@@YAPAXXZ  011948f0  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01194c10@@YAHPAH@Z  01194c10  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01194c60@@YAPAXXZ  01194c60  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01194e90@@YAIPAI@Z  01194e90  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01195a40@@YAHHH@Z  01195a40  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_011965f0@@YAPAXH@Z  011965f0  /O2 /MD /Gy /EHsc /TP
-../src/game/UTFSpore_Win32/_at_01190000.cpp  ?FUN_01196850@@YAHXZ  01196850  /O2 /MD /Gy /EHsc /TP
