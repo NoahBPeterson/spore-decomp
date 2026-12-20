@@ -139,7 +139,6 @@ void __fastcall FUN_00aa85c0(char* self)
     *(int*)(self + 0x1c) = 0;
     *(int*)(self + 0x24) = 0;
 }
-// @ 0x00aa86a0
 // ---------------------------------------------------------------------------
 struct SwarmObj
 {
@@ -642,3 +641,115 @@ void cSwarmEmitter::Update(void* p, void* arg)
                  m_100, 0);
 }
 }  // namespace port_00aa88c0
+
+// ---------------------------------------------------------------------------
+// 0x00aa86a0: the same code as 0x00aa86a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00aa86a0 {
+struct Vec3 {
+    float x, y, z;
+};
+struct KeyDesc;
+struct Vector2_s004d_f2d0 {
+    float lo, hi;
+};
+namespace SP {
+    float RandomInRange(const Vector2_s004d_f2d0& r);   // 0x004df2d0
+}
+class cRWState {
+public:
+    void Init(const KeyDesc*, const Vec3*, bool);       // 0x00a79430
+};
+extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);
+struct SwarmInfo {
+    char pad00[8];
+    unsigned int mFlags;        // +0x08
+    char pad0c[0x10];
+    Vector2_s004d_f2d0 mAlpha;  // +0x1c
+    Vector2_s004d_f2d0 mBeta;   // +0x24
+    int mRotation[0x15];        // +0x2c
+    unsigned short mEmitCount;  // +0x80
+    char pad82[0xba];
+    Vec3 mOrigin;               // +0x13c
+    char pad148[0xb8];
+    char mKey[4];               // +0x200
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct SwarmIds { int a, b, c; };
+struct SwarmEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void StartGroup(int id, bool hard);     // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void StartSound(int id, bool hard);     // +0x38
+};
+struct SwarmSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual SwarmEffects* Effects();                // +0x20
+};
+struct SwarmEmitterView {
+    char pad00[0xc];
+    bool mActive, mStopping, mHard;   // +0x0c
+    char pad0f[0xd];
+    SwarmInfo* mpInfo;                // +0x1c
+    char pad20[4];
+    SwarmSystem* mpSystem;            // +0x24
+    char pad28[8];
+    double mAge;                      // +0x30
+    bool mLoop;                       // +0x38
+    double mTime;                     // +0x40
+    int mCycle;                       // +0x48
+    char pad4c[0xc];
+    float mCarry;                     // +0x58
+    Vec3 mOrigin;                     // +0x5c
+    cRWState mState;                  // +0x68
+    char pad69[0x2b];
+    float mAlpha;                     // +0x94
+    char pad98[0x2c];
+    SwarmIds mIds;                    // +0xc4
+    char padD0[0x60];
+    SwarmIds mCurrentIds;             // +0x130
+    char pad13c[0xec];
+    int mSound, mGroup;               // +0x228
+};
+struct cSwarmEmitter {
+    void Reset(int arg);
+};
+
+// @ 0x00aa86a0
+void cSwarmEmitter::Reset(int arg)
+{
+    SwarmEmitterView* f = (SwarmEmitterView*)this;
+    if (arg != 0 && f->mpInfo->mEmitCount > 0 && !f->mpInfo->Has(2) && !f->mpInfo->Has(0x1c))
+        return;
+    if (!f->mActive || f->mStopping) {
+        f->mStopping = false;
+        f->mActive = true;
+    }
+    f->mTime = 0.0;
+    f->mAge = 0.0;
+    f->mCurrentIds = f->mIds;
+    f->mCycle = 0;
+    f->mCarry = 0.0f;
+    f->mOrigin = f->mpInfo->mOrigin;
+    if (f->mpInfo->Has(0x13)) {
+        const unsigned int flags = f->mpInfo->mFlags; Vec3 v;
+        FUN_007cdbe0(&v, f->mpInfo->mRotation);
+        f->mState.Init((const KeyDesc*)f->mpInfo->mKey, &v, (flags >> 0x14) & 1);
+    }
+
+    if (f->mpInfo->mAlpha.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mAlpha);
+    else if (f->mpInfo->mBeta.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mBeta);
+    else
+        f->mAlpha = 0.0f;
+
+    f->mLoop = arg != 0;
+    if (f->mGroup >= 0)
+        f->mpSystem->Effects()->StartGroup(f->mGroup, f->mHard);
+    else if (f->mSound >= 0)
+        f->mpSystem->Effects()->StartSound(f->mSound, f->mHard);
+}
+}  // namespace port_00aa86a0
