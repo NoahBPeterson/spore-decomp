@@ -281,8 +281,58 @@ struct TokenReader_s00895770 {
     int         mCurrentLine;
     MatchString_s00895770 mMatchText;
 
+    template<class Predicate>
+    bool Match(const MatchExpression_s00895770& test);
     void MatchWhile(const MatchExpression_s00895770& test);
 };
+
+// The EALexer predicate templates the style reader instantiates Match<> with.  They are
+// empty, copy-free predicates (like the retail EAText/internal/EALexer.h originals).
+template <int Value> struct Character_s00895630 {
+    static bool match(int ch) { return ch == Value; }
+};
+template <int A, int B> struct Character2_s00895630 {
+    static bool match(int ch) { return ch == A || ch == B; }
+};
+template <typename First, typename Second> struct Alternative_s00895630 {
+    static bool match(int ch) { return First::match(ch) || Second::match(ch); }
+};
+
+typedef Alternative_s00895630<
+            Alternative_s00895630<
+                Alternative_s00895630<
+                    Alternative_s00895630< Range_s00895770<97, 122>, Range_s00895770<65, 90> >,
+                    Character_s00895630<95> >,
+                Range_s00895770<48, 57> >,
+            Character_s00895630<45> > IdentExpr_s00895630;
+typedef Character2_s00895630<45, 43>   SignExpr_s00895630;
+typedef Character2_s00895630<120, 88>  HexPrefixExpr_s00895630;
+typedef Alternative_s00895630<
+            Alternative_s00895630< Range_s00895770<97, 102>, Range_s00895770<65, 70> >,
+            Range_s00895770<48, 57> >   HexDigitExpr_s00895630;
+
+// Mirrors EALexer TokenReader<char,CharStream<char> >::Match(const MatchExpression<Predicate>&).
+template<class Predicate>
+bool TokenReader_s00895770::Match(const MatchExpression_s00895770& /*test*/)
+{
+    if (mScanPos < mScanEnd && Predicate::match(*mScanPos)) {
+        mMatchText.push_back(*mScanPos);
+        ++mScanPos;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00895630  identifier-continuation expression
+template bool TokenReader_s00895770::Match<IdentExpr_s00895630>(const MatchExpression_s00895770&);
+// @ 0x00895680  sign expression ('-' or '+')
+template bool TokenReader_s00895770::Match<SignExpr_s00895630>(const MatchExpression_s00895770&);
+// @ 0x008956c0  digit expression ('0'..'9')
+template bool TokenReader_s00895770::Match<Range_s00895770<48, 57> >(const MatchExpression_s00895770&);
+// @ 0x008956f0  hex prefix expression ('x' or 'X')
+template bool TokenReader_s00895770::Match<HexPrefixExpr_s00895630>(const MatchExpression_s00895770&);
+// @ 0x00895730  hex digit expression
+template bool TokenReader_s00895770::Match<HexDigitExpr_s00895630>(const MatchExpression_s00895770&);
 
 // @ 0x00895770
 void TokenReader_s00895770::MatchWhile(const MatchExpression_s00895770& test)
@@ -604,6 +654,70 @@ bool TextStyleReader_s00895630::MatchSymbol(const char* symbol)
             Advance();
             return true;
         }
+    }
+    return false;
+}
+
+// @ 0x00895cc0  EA::Text::TextStyleReader::SkipCommand
+struct TextStyleReaderCommandState_s00895630
+{
+    int mState[4];
+    TextStyleReaderCommandState_s00895630() {}
+};
+
+bool TextStyleReader_s00895630::SkipCommand()
+{
+    static TextStyleReaderCommandState_s00895630 sCommandState;
+
+    if (mToken != TokenSemicolon)
+    {
+        TextStyleReaderSkipCommand(sCommandState.mState);
+
+        if (StreamMore() && StreamCurrent() == ';')
+            StreamAdvance();
+    }
+
+    return Advance();
+}
+
+// @ 0x00895d00  EA::Text::TextStyleReader::MatchToken
+bool TextStyleReader_s00895630::MatchToken(TextStyleToken_s00895630 token)
+{
+    if (mToken == (int32_t)token)
+    {
+        SwapTextStrings(mTokenValue, mMatchText);
+        Advance();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00895d90  EA::Text::TextStyleReader::MatchFloat
+bool TextStyleReader_s00895630::MatchFloat(float* pValue)
+{
+    if (mToken == TokenFloat || mToken == TokenInteger)
+    {
+        *pValue = (float)strtod(mMatchText.mpBegin, 0);
+        Advance();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00895dd0  EA::Text::TextStyleReader::MatchInteger
+bool TextStyleReader_s00895630::MatchInteger(uint32_t* pValue)
+{
+    if (mToken == TokenInteger)
+    {
+        *pValue = strtoul(mMatchText.mpBegin, 0, 10);
+        Advance();
+        return true;
+    }
+    if (mToken == TokenHexInteger)
+    {
+        *pValue = strtoul(mMatchText.mpBegin, 0, 16);
+        Advance();
+        return true;
     }
     return false;
 }

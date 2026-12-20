@@ -69,3 +69,14 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_SortRect3R@Swarm@EA@@YAXPAMPBM1@Z  00a75480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?GetRect@MapInfo@@QAEXPAM@Z  00a76fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeVec3@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEPAMPAMPBM@Z  00a76b30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?ZeroStub@@YGMMMM@Z  00a7ca40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?SubtractEdges@@YAXHPBM0PAM@Z  00a7cb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?DistanceFromPlaneSurface@PlaneSurface@@QAEMPBMHH@Z  00a7cf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?RandomSpawnSeed@@YGXPAXPAM0@Z  00a7d1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?BuildOrthonormalFrame@@YG_NPBUVector3_s00a7d210@@PAU1@1MMPBM@Z  00a7d210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?Assign@SurfaceSpec_s00a7d540@@QAEPAU1@ABU1@@Z  00a7d540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?SwapAssign@SurfaceSpec_s00a7d540@@QAEPAU1@ABU1@@Z  00a7d580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElements@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?CopyRefElementsBackward@@YAPAURefElement_s00a7d5e0@@PBU1@0PAU1@@Z  00a7d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  @FUN_00a7f2e0@16  00a7f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fd60@@YAXPAXPAI@Z  00a7fd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

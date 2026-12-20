@@ -241,6 +241,7 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
+void RBTreeErase(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeAnchor);   // 0x00921880
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_87a0 {
@@ -325,6 +326,19 @@ void map_s005d_87a0<K, T>::DoNukeSubtree(node_type* pNode)
     }
 }
 }
+// @ 0x005d9110
+namespace eastl {
+template <class K, class T>
+typename map_s005d_87a0<K, T>::iterator map_s005d_87a0<K, T>::erase(iterator position)
+{
+    const iterator iErase(position);
+    --mnSize;
+    ++position;
+    RBTreeErase(iErase.mpNode, &mAnchor);
+    DoFreeNode(iErase.mpNode);
+    return position;
+}
+}
 namespace eastl {
 template <class K, class T>
 T& map_s005d_87a0<K, T>::operator[](const key_type& key)
@@ -406,15 +420,28 @@ public:
 };
 }
 namespace eastl {
+// @ 0x005d9110 map<AutoRefCount<cSPEditorBlock>, ComponentList>::erase
+// @ 0x005d9170 map<AutoRefCount<cSPEditorBlock>, ComponentList>::DoNukeSubtree
+// @ 0x005d9370 pair<const AutoRefCount<cSPEditorBlock>, ComponentList>::pair(const K&, const V&)
+// @ 0x005d9560 pair<const AutoRefCount<cSPEditorBlock>, ComponentList>::pair(const pair&)
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cSPEditorBlock_s005d_87a0>, SP::ComponentList>;
 }
 namespace eastl {
+// @ 0x005d8d80 map<AutoRefCount<cMWModel>, ComponentList>::DoFreeNode
+// @ 0x005d91d0 map<AutoRefCount<cMWModel>, ComponentList>::DoNukeSubtree
+// @ 0x005d93d0 pair<const AutoRefCount<cMWModel>, ComponentList>::pair(const K&, const V&)
+// @ 0x005d95c0 pair<const AutoRefCount<cMWModel>, ComponentList>::pair(const pair&)
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, SP::ComponentList>;
 }
 namespace eastl {
+// @ 0x005d9250 map<AutoRefCount<IWindow>, ComponentList>::DoNukeSubtree
+// @ 0x005d9430 pair<const AutoRefCount<IWindow>, ComponentList>::pair(const K&, const V&)
+// @ 0x005d9620 pair<const AutoRefCount<IWindow>, ComponentList>::pair(const pair&)
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s005d_87a0>, SP::ComponentList>;
 }
 namespace eastl {
+// @ 0x005d92b0 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::DoNukeSubtree
+// @ 0x005d9800 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::operator[]
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0> >;
 }
 namespace eastl {
@@ -427,6 +454,7 @@ namespace eastl {
 template struct pair_s005d_87a0<const EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s005d_87a0>, SP::ComponentList>;
 }
 namespace eastl {
+// @ 0x005d9680 pair<float* const, ComponentList>::pair(const pair&)
 template struct pair_s005d_87a0<float* const, SP::ComponentList>;
 }
 namespace eastl {
@@ -1121,6 +1149,8 @@ bool __stdcall SP::cSPEditorTactilityManager::UpdateComponent(SP::cSPEditorTacti
 SP::cSPEditorTactilityManager::cSPEditorTactilityManager()
 {
 }
+
+// @ 0x005d9770 scalar deleting destructor (emitted with the class vtable)
 
 // @ 0x005dae60
 namespace eastl {

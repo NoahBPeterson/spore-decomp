@@ -207,9 +207,12 @@ struct uninitialized_move_impl {
 };
 }
 namespace eastl {
+// @ 0x004d10b0
+// @ 0x004d1130
 template struct uninitialized_move_impl<false, FixedVecEntry*, FixedVecEntry*>;
 }
 namespace eastl {
+// @ 0x004d11a0
 template KeyVec4Entry* uninitialized_move_impl<false, KeyVec4Entry*, KeyVec4Entry*>::do_move_start(KeyVec4Entry*, KeyVec4Entry*, KeyVec4Entry*);
 }
 namespace eastl {
@@ -1645,6 +1648,8 @@ namespace eastl {
 template class hashtable_s004e_01d0<uint32_t, PartLayout, hash_s004e_01d0<uint32_t>, fixed_hashtable_allocator>;
 }
 namespace eastl {
+// @ 0x004e0400
+// @ 0x004e0700
 template class hash_map_s004e_01d0<uint32_t, PartLayout, hash_s004e_01d0<uint32_t>, fixed_hashtable_allocator>;
 }
 namespace eastl {

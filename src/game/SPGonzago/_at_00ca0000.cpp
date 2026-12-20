@@ -3,6 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
+
+// ---- items of slice s00cab210 begin (stand-in types renamed with the _s00cab210 suffix)
+namespace EA { namespace IO { struct IStream; } }
+extern "C" bool __cdecl FUN_0093a780(EA::IO::IStream* stream, void* value, int count, int endian);   // 0x0093a780
+extern "C" char g_157ca50[];
 
 // unnamed retail callees and globals (address in the comment)
 extern float kPI;                   // 0x0157D2E8
@@ -78,6 +84,70 @@ struct cFlyingLocomotion_s00caf650 {
     void ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, const Vector3& dir, float dt);  // 0x00CAF650
 };
 // ---- items of slice s00caf650 end
+
+// ---- items of slice s00cab210 begin (stand-in types renamed with the _s00cab210 suffix)
+namespace Simulator {
+
+struct IRecord_s00cab210 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+                           virtual EA::IO::IStream* GetStream(); };   // +0x18
+struct ISerializerReadStream_s00cab210 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();            // +0x1c
+    virtual IRecord_s00cab210* GetRecord();    // +0x20
+};
+
+struct cRefObj16_s00cab210 { virtual void v0(); virtual void AddRef(); virtual void Release(); };   // +4, +8
+
+struct tSlot16_s00cab210 {
+    cRefObj16_s00cab210* mpObj;
+    uint32_t   m4;
+    uint32_t   m8;
+    uint8_t    mc;
+    tSlot16_s00cab210() : mpObj(0) {}
+    tSlot16_s00cab210(const tSlot16_s00cab210& o) : mpObj(o.mpObj) { if (mpObj) mpObj->AddRef(); m4 = o.m4; m8 = o.m8; mc = o.mc; }
+    ~tSlot16_s00cab210() { if (mpObj) mpObj->Release(); }
+};
+
+struct cSlotVector16_s00cab210 {
+    tSlot16_s00cab210* mpBegin;
+    tSlot16_s00cab210* mpEnd;
+    tSlot16_s00cab210* mpCapacity;
+    tSlot16_s00cab210* Erase(tSlot16_s00cab210* pFirst, tSlot16_s00cab210* pLast);    // 0x00ca9cc0
+    void     reserve(unsigned n);                       // 0x00ca7710
+    void     InsertRealloc(tSlot16_s00cab210* pos, const tSlot16_s00cab210* v);   // 0x00ca9d20
+};
+
+struct cVarListSerializer_s00cab210 {
+    char data[0xa14];
+    cVarListSerializer_s00cab210(const void* pObject, const void* pList, unsigned signature);   // 0x00692f90
+    bool Serialize(ISerializerReadStream_s00cab210* s);                                         // 0x00693e10
+};
+
+// @ 0x00cab210
+bool Read_00cab210(ISerializerReadStream_s00cab210* pStream, void* pData)
+{
+    cSlotVector16_s00cab210* v = (cSlotVector16_s00cab210*)pData;
+    v->Erase(v->mpBegin, v->mpEnd);
+    unsigned count = 0;
+    EA::IO::IStream* stream = pStream->GetRecord()->GetStream();
+    FUN_0093a780(stream, &count, 1, 0);
+    v->reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        tSlot16_s00cab210 slot;
+        cVarListSerializer_s00cab210 ser(&slot, g_157ca50, 0x1a80d26);
+        ser.Serialize(pStream);
+        if (v->mpEnd < v->mpCapacity) {
+            tSlot16_s00cab210* p = v->mpEnd++;
+            if (p) new (p) tSlot16_s00cab210(slot);
+        } else {
+            v->InsertRealloc(v->mpEnd, &slot);
+        }
+    }
+    return pStream->Close();
+}
+
+}  // namespace Simulator
+// ---- items of slice s00cab210 end
 
 // @ 0x00cadf50
 extern "C" Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt) throw(...)

@@ -1,4 +1,7 @@
 # va  diff-bytes  reason
+00f55e80 739 migrate: cCloudForceCommand::Execute copied from slice s00f559e0; the slice's goto common is rewritten as if/else. schedule: operand order of the y and z additions differs from retail. Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00f56cc0 1244 migrate: cCloudEffectCommand copy constructor copied from slice s00f56950 (all 0x268 bytes, six deep vector copies and six sub-object AssignFrom calls); difftest UNSUPPORTED (cannot present a fully-formed source object). Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00f57300 195 migrate: cCloudDelayCommand::Execute copied from slice s00f56950. schedule: the kill call uses lea edx where retail uses eax, and the tail loads [ecx] before opt[0]. Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007ed090 132 EA::Swarm::cSphereSurface::ParseExtraOptions - string/sprintf args differ flags: /O2 /MD /Gy /EHsc /TP /GS-
 00a6ebd0 75 complete; MapFindC - same strlen idiom plus the explicit-index arm. difftest UNSUPPORTED (0/400 inputs valid) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 00a6ec40 244 complete; LookupRes - the resource-map probe and the vector<Vector3>::resize block are inlined differently (the PDB attributes this address range to the resize template). difftest FAIL (20 valid, 63.7% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

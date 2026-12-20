@@ -10,8 +10,8 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?vcopyGaitCBack@@YAPAUGaitBndRec@@PBU1@0PAU1@@Z  009dc3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?DestroyGaitPathRange@@YGXPAUGaitPath@@0@Z  009de770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?DestroyGaitPathRangeAdvance@@YAPAUGaitPath@@PAU1@00@Z  009de7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cGaitKeyBlockCommand@?A0x2397c83e@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009de8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cStepLengthKeyBlockCommand@?A0x2397c83e@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009df360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cGaitKeyBlockCommand@?A0x79f8c9c1@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009de8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?OnRegister@cStepLengthKeyBlockCommand@?A0x79f8c9c1@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@45@@Z  009df360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?reserve@?$GaitVec@UGaitPosKey@@@@QAEXH@Z  009df400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?reserve@?$GaitVec@UGaitBndKey@@@@QAEXH@Z  009df570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??1GaitKeyData@@QAE@XZ  009dfc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

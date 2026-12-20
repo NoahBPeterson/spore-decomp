@@ -14,6 +14,10 @@
 #include "cSPQuaternion.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/AllocAligned.h"
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IWindow.h"
+#include "SP/cGameData.h"
+#include "SP/cMWModel.h"
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cIModelWorld; }
@@ -208,6 +212,30 @@ char cGameTerrainCursorView::GetFlag()
     char cFlags = (uint8_t)mpObject->mFlagByte;
     cFlags &= 1;
     return cFlags;
+}
+
+// The SP view classes of the terrain cursor, used by the byte-exact constructor below.
+namespace SP {
+class cSpatialObjectView_s00e8d770 {
+public:
+    cSpatialObjectView_s00e8d770();                        // 0x00e92af0
+    virtual void HandleSimulationUpdate(unsigned int, unsigned int);
+    uint8_t mPad04[0x30];                                   // 0x04..0x33, sizeof = 0x34
+};
+class cGameTerrainCursorView : public cSpatialObjectView_s00e8d770 {
+public:
+    cGameTerrainCursorView();                               // 0x00e8d770
+    virtual ~cGameTerrainCursorView();
+    virtual void HandleSimulationUpdate(unsigned int, unsigned int);
+    EA::AutoRefCount<cGameData> mpCursor;                  // 0x34
+    EA::AutoRefCount<cMWModel> mpModel;                    // 0x38
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow;        // 0x3c
+};
+}
+
+// @ 0x00e8d770
+SP::cGameTerrainCursorView::cGameTerrainCursorView()
+{
 }
 
 // @ 0x00e8d790

@@ -592,12 +592,36 @@ void ElemVec::DoDestroyValues(Elem* first, Elem* last)
     ((LocalAutoRef*)&first->mpObject)->Destroy();
   }}
 
-// 0x00828450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00828450/s00828450.cpp
+// @ 0x00828450
+extern "C" int __fastcall FUN_00828450(char* self, int edx_unused, int a4)
+{
+    char* t1002;
+    int t1003;
+    char* t1005;
+    void* t1006;
+    char* t1012;
+    char* t1014;
+    t1002 = (char*)a4;
+    t1003 = *(int*)t1002;
+    t1005 = self;
+    *(int*)t1005 = t1003;
+    t1006 = *(void**)(t1002 + 4);
+    *(void**)(t1005 + 4) = t1006;
+    if (t1006 != 0) {
+        ((IRefThing*)t1006)->AddRef();
+    }
+    t1012 = t1005 + 8;
+    *(unsigned short*)(t1012 + 16) = 0;
+    t1014 = t1002 + 8;
+    *(unsigned short*)(t1012 + 18) = 0;
+    ((Variant*)t1012)->operator=(*(const Variant*)t1014);
+    *(int*)(t1005 + 28) = *(int*)(t1002 + 28);
+    return (int)t1005;
+}
+
 Elem::Elem(const Elem& o)
-: first(o.first), mpObject(o.mpObject) {
+: first(o.first), mpObject(o.mpObject), mVariant(o.mVariant), mLast(o.mLast) {
   if (mpObject) ((IRefThing*)mpObject)->AddRef();
-  mVariant = o.mVariant;
-  mLast = o.mLast;
 }
 
 // @ 0x008284a0

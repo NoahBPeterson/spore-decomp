@@ -120,6 +120,13 @@ void TripleFloat::Set(float a, float b, float c)
     mfC = c;
 }
 
+namespace EA { namespace Text {
+struct MirrorEntry { unsigned short from, to; };
+extern MirrorEntry* gMirrorTable;
+extern int gMirrorTableLast;
+
+}}  // namespace EA::Text
+
 // @ 0x0089e5e0
 namespace EA { namespace Text {
 CharCategory GetCharCategory(Char nChar)

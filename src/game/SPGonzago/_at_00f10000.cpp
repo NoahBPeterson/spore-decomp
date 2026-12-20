@@ -180,6 +180,7 @@ struct cCreatureModeInputStrategy {
     bool   FUN_00f11b10(u32 msg, u32 arg);
     bool   HandleMessage(u32 msg, u32 arg);       // 0x00d35190
     void   FUN_00d342d0();                        // 0x00d342d0
+    void   FUN_00d32fb0(int arg);                 // 0x00d32fb0
     void   SetInputPriorityStrategy(int s);       // 0x00d33ec0
 };
 class cSPUILayout_s00f1_14a0 : public CObj { public:
@@ -3486,6 +3487,634 @@ void* __stdcall GetTriggerMgr(int);             // 0x00b3d4d0
 int   FUN_00f3b2f0(int, void*, void*);          // 0x00f3b2f0
 // ---- items of slice s00f1ef90 end
 
+// ---- items of slice s00f0f8f0 begin (local stubs in a private namespace)
+#define CAT2(a, b) a##b
+#define CAT(a, b) CAT2(a, b)
+#define P1 virtual void CAT(pad_, __COUNTER__)();
+#define P2 P1 P1
+#define P4 P2 P2
+#define P8 P4 P4
+#define P16 P8 P8
+#define P32 P16 P16
+void* EAAlloc(int size, int align, const char* name, void* allocator);   // 0x009512d0
+void* GetEAAllocator();                                                  // 0x009512c0
+void* AllocSim(size_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+inline void* operator new(size_t size, int align, const char* name)
+{
+    return EAAlloc((int)size, align, name, GetEAAllocator());
+}
+inline void* operator new(size_t size, const char* name, int a, int b, int c, int d)
+{
+    return AllocSim(size, name, a, b, c, d);
+}
+inline void operator delete(void*, int, const char*) {}
+inline void operator delete(void*, const char*, int, int, int, int) {}
+namespace s00f0f8f0 {
+struct IWinProc_s00f0f8f0 { virtual void wp0(); };
+struct IMessageListener { virtual void ml0(); };
+struct HudBase { virtual void hb0(); char padHb[0x34]; };
+struct Avatar;
+struct Window_s00f0f8f0 {
+    P16 P8 P4 P2 P1
+    virtual void SetState(int which, bool value);
+    P32 P1
+    virtual void AddWinProc(IWinProc_s00f0f8f0* pProc);
+};
+struct Layout {
+    Window_s00f0f8f0* FindWindowByID(uint32_t id, int flag);
+};
+struct GlobalUI {
+    GlobalUI();
+    char body[0x68 - 4];
+    P2
+    virtual void Load(const void* pData);
+    Window_s00f0f8f0* FindWindowByID(uint32_t id);
+    Layout* GetLayout();
+};
+struct RefObj {
+    virtual int AddRef();
+    virtual int Release();
+};
+template<typename T> inline void AssignRef(T*& slot, T* p)
+{
+    T* old = slot;
+    if (p != old) {
+        if (p) p->AddRef();
+        slot = p;
+        if (old) old->Release();
+    }
+}
+struct cString_s00f0f8f0 {
+    char pad[0x14];
+    cString_s00f0f8f0(uint32_t tableID, uint32_t instanceID, int flags);
+    ~cString_s00f0f8f0();
+    const wchar_t* GetText();
+};
+struct Posse : RefObj {
+    Posse();
+    char body[0x20c - 4];
+    P16 P8 P4 P2
+    virtual bool Create(const wchar_t* name, uint32_t id);
+    P2 P1
+    virtual void SetRange(float a, float b, int c, int d);
+    P8 P1
+    virtual void SetText(const wchar_t* text);
+    P1
+    virtual void SetFlag(int v);
+};
+struct Item;
+struct ItemInfo { char pad[0x192]; bool bFlag; };
+struct Item {
+    ItemInfo* GetInfo();
+};
+struct ItemVec { Item** mpBegin; Item** mpEnd; };
+struct NounManager {
+    ItemVec* GetItemID();
+    Avatar* GetAvatar();
+};
+struct AvatarFlags { bool Get(); };
+struct Avatar { char pad[0x5a8]; AvatarFlags flags; };
+struct Rainbow : RefObj {
+    Rainbow();
+    char body[0x200 - 4];
+    void Init();
+    void Setup(int v);
+};
+struct ProgressBar : RefObj {
+    ProgressBar();
+    char body[0x68 - 4];
+    void SetWindow(Window_s00f0f8f0* pWindow);
+};
+struct TimerBar { void Init(); };
+struct IVisualEffect : RefObj {};
+struct EffectsManager {
+    P8 P2 P1
+    virtual void Create(uint32_t id, int flags, IVisualEffect** ppOut);
+};
+struct MessageServer_s00f0f8f0 {
+    P8
+    virtual void AddListener(IMessageListener* pListener, uint32_t msgID);
+};
+struct CardUI : RefObj {
+    CardUI();
+    char body[0xf8 - 4];
+    void Setup(int v);
+    Window_s00f0f8f0* FindWindowByID(uint32_t id);
+    void Refresh();
+};
+struct RewardUI : RefObj {
+    RewardUI();
+    char body[0xf8 - 4];
+    void Start();
+};
+struct Cursor {
+    void Reset(int a, int b);
+    int mf0, mf4, mf8, mfC;
+};
+struct Range {
+    void Set(int a, int b);
+    int mf0, mf4, mf8, mfC;
+};
+struct HudHost {
+    char pad[0xd0];
+    int mValueD0;
+    int pad2;
+    struct Panel* mpPanelD8;
+};
+struct Panel { void Show(Layout* pLayout); };
+extern "C" NounManager* FUN_00b3d300();
+extern "C" MessageServer_s00f0f8f0* FUN_0067dcc0();
+extern "C" EffectsManager* FUN_0067ddd0();
+extern "C" void VerbTray_RegisterButtons(IWinProc_s00f0f8f0* pProc);
+extern "C" Cursor g_016c8050;
+extern "C" const unsigned char g_015ad6c0[];
+extern "C" const uint32_t g_0148bdd4[7];
+extern "C" const uint32_t g_0148bd98[8];
+extern "C" const float g_01486ebc;
+class CreatureHud : public HudBase, public IWinProc_s00f0f8f0, public IMessageListener {
+public:
+    void Init(bool bParam);
+    void AddRestrictedItem(Item* pItem);
+    void Func_f0e380(bool b);
+    void Func_f0fbc0();
+    char pad40[0x5c - 0x40];
+    GlobalUI* mpGlobalUI;
+    Posse* mpPosse;
+    Rainbow* mpRainbow;
+    ProgressBar* mpProgressBar;
+    char pad6c[0xb0 - 0x6c];
+    TimerBar mTimerBar;
+    char padb4[0x12c - 0xb4];
+    RewardUI* mpRewardUI;
+    char pad130[0x140 - 0x130];
+    IVisualEffect* mpEffect140;
+    IVisualEffect* mpEffect144;
+    CardUI* mpCard;
+    Range mRange14c;
+};
+
+// @ 0x00f10030
+void CreatureHud::Init(bool bParam)
+{
+    mpPosse = new(4, "UI/Posse") Posse();
+    if (!mpPosse->Create(L"PosseBar", 0x40464100)) {
+        mpPosse = 0;
+    } else {
+        cString_s00f0f8f0 text(0xefdb68ec, 0x760b242, 0);
+        mpPosse->SetText(text.GetText());
+        mpPosse->SetRange(0.0f, g_01486ebc, 0, 0);
+        mpPosse->SetFlag(0);
+        ItemVec* pItems = FUN_00b3d300()->GetItemID();
+        Item** it = pItems->mpBegin;
+        Item** itEnd = pItems->mpEnd;
+        for (; it != itEnd; ++it) {
+            Item* pItem = *it;
+            if (!pItem->GetInfo() || !pItem->GetInfo()->bFlag)
+                AddRestrictedItem(pItem);
+        }
+    }
+    mpGlobalUI = new("Simulator", 0, 0, 0, 0) GlobalUI();
+    mpGlobalUI->Load(g_015ad6c0);
+    for (uint32_t i = 0; i < 7; ++i) {
+        Window_s00f0f8f0* w = mpGlobalUI->FindWindowByID(g_0148bdd4[i]);
+        if (w) w->AddWinProc((IWinProc_s00f0f8f0*)this);
+    }
+    Window_s00f0f8f0* w;
+    w = mpGlobalUI->FindWindowByID(0x7104132);
+    if (w) w->AddWinProc((IWinProc_s00f0f8f0*)this);
+    w = mpGlobalUI->FindWindowByID(0x7104130);
+    if (w) w->AddWinProc((IWinProc_s00f0f8f0*)this);
+    IWinProc_s00f0f8f0* pWinProc = (IWinProc_s00f0f8f0*)this;
+    VerbTray_RegisterButtons(pWinProc);
+    IMessageListener* pListener = (IMessageListener*)this;
+    FUN_0067dcc0()->AddListener(pListener, 0x14051500);
+    g_016c8050.Reset(g_016c8050.mf4, g_016c8050.mf8);
+    g_016c8050.mfC = 0;
+    Func_f0e380(bParam);
+
+    AssignRef(mpRainbow, new(4, "cUISocialRainbow") Rainbow());
+    mpRainbow->Init();
+    mpRainbow->Setup(0);
+
+    AssignRef(mpProgressBar, new("UI/cScenarioPlayProgressBar", 0, 0, 0, 0) ProgressBar());
+    ProgressBar* pBar = mpProgressBar;
+    pBar->SetWindow(mpGlobalUI->GetLayout()->FindWindowByID(0x760c730, 1));
+    mTimerBar.Init();
+    w = mpGlobalUI->FindWindowByID(0x7e1aea8);
+    if (w) w->SetState(1, 0);
+
+    EffectsManager* pEffects = FUN_0067ddd0();
+    if (mpEffect140) {
+        IVisualEffect* pOld = mpEffect140;
+        mpEffect140 = 0;
+        pOld->Release();
+    }
+    pEffects->Create(0x36099acf, 0, &mpEffect140);
+    pEffects = FUN_0067ddd0();
+    if (mpEffect144) {
+        IVisualEffect* pOld = mpEffect144;
+        mpEffect144 = 0;
+        pOld->Release();
+    }
+    pEffects->Create(0xaaa2ac3c, 0, &mpEffect144);
+
+    Range* pRange = &mRange14c;
+    pRange->Set(pRange->mf4, pRange->mf8);
+    pRange->mfC = 0;
+
+    AssignRef(mpCard, new("UI", 0, 0, 0, 0) CardUI());
+    mpCard->Setup(0);
+    for (uint32_t i = 0; i < 8; ++i) {
+        Window_s00f0f8f0* c = mpCard->FindWindowByID(g_0148bd98[i]);
+        if (c) c->AddWinProc(pWinProc);
+    }
+    bParam = ((HudHost*)g_16c7aa4)->mValueD0 == 0;
+    Window_s00f0f8f0* c = mpCard->FindWindowByID(0x72830b2);
+    if (c) {
+        c->SetState(1, bParam);
+        if (bParam && ((HudHost*)g_16c7aa4)->mValueD0 == 0)
+            mpCard->Refresh();
+    }
+    w = mpGlobalUI->FindWindowByID(0x7e1f090);
+    if (w) w->SetState(2, bParam);
+    w = mpGlobalUI->FindWindowByID(0x7e85fd3);
+    if (w) w->SetState(1, !bParam);
+    Func_f0fbc0();
+    w = mpGlobalUI->FindWindowByID(0x74b5ee0);
+    if (w) w->SetState(1, bParam);
+    if (bParam) {
+        Panel* pPanel = ((HudHost*)g_16c7aa4)->mpPanelD8;
+        pPanel->Show(mpGlobalUI->GetLayout());
+    }
+
+    AssignRef(mpRewardUI, new("Simulator/cScenarioRewardUI", 0, 0, 0, 0) RewardUI());
+    mpRewardUI->Start();
+
+    Avatar* pAvatar = FUN_00b3d300()->GetAvatar();
+    if (pAvatar) {
+        bParam = pAvatar->flags.Get();
+        w = mpGlobalUI->FindWindowByID(0xb698347a);
+        if (w) w->SetState(1, bParam);
+        w = mpGlobalUI->FindWindowByID(0x18ac46e);
+        if (w) w->SetState(1, !bParam);
+        w = mpGlobalUI->FindWindowByID(0x7d8ee20);
+        if (w) w->SetState(1, !bParam);
+        w = mpGlobalUI->FindWindowByID(0x4d039a8);
+        if (w) w->SetState(1, !bParam);
+        w = mpGlobalUI->FindWindowByID(0x685a85e);
+        if (w) w->SetState(2, !bParam);
+    }
+}
+} // namespace s00f0f8f0
+// ---- items of slice s00f0f8f0 end
+
+// ---- addendum to slice s00f114a0 (types used by the minimap/timer functions) ----
+struct Vec2_s00f1_14a0 { float x, y; };
+struct UIGlobal_s00f1_14a0 { IWin* FindWindowByID(u32 id); };
+struct string16_s00f1_14a0 {
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* capacity;
+    ~string16_s00f1_14a0()
+    {
+        if ((((u32)capacity - (u32)begin) & 0xfffffffeu) > 2 && begin)
+            ::operator delete(begin);
+    }
+};
+struct cIconInfo_s00f1_14a0 {
+    u32    mType;
+    float  mX, mY, mZ;
+    u32    mFlags;
+    CObj*  mpObject;
+    float  mTimeout;
+    u32    mAnimState;
+    u32    mImageID;
+};
+class cSPUIMinimapWin_s00f1_14a0 { public:
+    void RemoveAllIcons();
+    void FUN_00e0ad00(int);
+    bool AddIcon(u32 id, const cIconInfo_s00f1_14a0* info, int parent, bool flag);
+    void FUN_00e0e1a0();
+};
+struct IconRef_s00f1_14a0 { u32 a, b; };
+struct IconMap_s00f1_14a0 {
+    u32    f0;
+    void*  f4;
+    void*  f8;
+    void*  fC;
+    u8     f10;
+    u32    f14;
+    void   FUN_009a9600(void* node);
+    IconRef_s00f1_14a0* FUN_00f0fe60(u32* key);
+};
+struct MissionEntry_s00f1_14a0 {
+    u32 flags;
+    u32 key;
+    char pad[0x238 - 8];
+};
+struct MissionDef_s00f1_14a0 {
+    u32  f0;
+    u32  id;
+    u32  id2;
+    char pad0c[4];
+    u8   active;
+    char pad11[0x62 - 0x11];
+};
+struct DefList_s00f1_14a0 {
+    char pad[0x84];
+    MissionDef_s00f1_14a0* begin;
+    MissionDef_s00f1_14a0* end;
+};
+struct PlayerEntry_s00f1_14a0 {
+    char pad0[0x150];
+    float pos[3];
+    char pad1[0x2c10 - 0x15c];
+    MissionEntry_s00f1_14a0* mBegin;
+    MissionEntry_s00f1_14a0* mEnd;
+    char pad2[0x2c24 - 0x2c18];
+    u32  mSize;
+};
+struct Mgr_s00f1_14a0 {
+    char pad0[0x10];
+    PlayerEntry_s00f1_14a0* mpPlayer;
+    void* FUN_00f3d780(int* key);
+    void* FUN_00f3e900(void* obj);
+    DefList_s00f1_14a0* FUN_00f3be60(u32 idx);
+};
+struct PlayBar_s00f1_14a0 {
+    char pad0[0xb8];
+    u32  mIndex;
+    u32  mTimeMs;
+    bool IsActive();
+    void GetTimerText(string16_s00f1_14a0* out);
+    float GetProgressF();
+};
+struct Root_s00f1_14a0 {
+    char pad0[0x74];
+    Mgr_s00f1_14a0* mpMgr;
+    PlayBar_s00f1_14a0* mpBar;
+    char pad7c[0xd0 - 0x7c];
+    int mD0;
+};
+struct TimerBar_s00f1_14a0 { char pad[0x7c]; void SetValue(float v); };
+struct LevelProgress_s00f1_14a0 { void FUN_00f17f70(u32 arg); };
+struct cScenarioTimerHud_s00f1_14a0 {
+    char pad00[0x5c];
+    UIGlobal_s00f1_14a0* mpUI;
+    char pad60[0xb0 - 0x60];
+    TimerBar_s00f1_14a0 mTimerBar;
+    LevelProgress_s00f1_14a0* mpProgress;
+    void FUN_00f118e0(u32 arg);
+    void FUN_00f0f330(float t);
+    void FUN_00f10bd0(u32 a, u32 b);
+};
+struct GameTime_s00f1_14a0 { char pad[0x48]; u8 f48; };
+extern "C" void FUN_00f10bd0(u32 a, u32 b);
+extern "C" void FUN_00f0f330(float t);
+extern "C" float g_13eb1bc;
+extern "C" float g_13f9428;
+extern "C" float g_1473c70;
+extern "C" float g_148bdf0;
+extern "C" float g_13eeda0;
+extern "C" u32 g_148bce8[];
+extern "C" wchar_t g_1667bac[];
+extern "C" wchar_t g_1667bae[];
+extern "C" GameTime_s00f1_14a0* FUN_00b3d380();
+extern "C" InputManager* FUN_00b3d250();
+extern "C" void* FUN_0067de30();
+extern "C" void FUN_00efcae0();
+extern "C" void FUN_00b6dbd0(float);
+extern "C" void __fastcall FUN_00d37970(void*);
+extern "C" void FUN_00d49190();
+extern "C" int FUN_00eece20(int* key);
+struct MinimapOwner {
+    char pad0[0x2e0];
+    cSPUIMinimapWin_s00f1_14a0* mpMinimap;
+    char pad2e4[8];
+    IconMap_s00f1_14a0 mIcons;
+    void FUN_00f114a0();
+};
+// ---- addendum end
+
+// @ 0x00f114a0
+void MinimapOwner::FUN_00f114a0()
+{
+    if (!mpMinimap)
+        return;
+    mpMinimap->RemoveAllIcons();
+    mpMinimap->FUN_00e0ad00(4);
+    mIcons.FUN_009a9600(mIcons.fC);
+    mIcons.fC = 0;
+    mIcons.f10 = 0;
+    mIcons.f14 = 0;
+    mIcons.f4 = &mIcons.f4;
+    mIcons.f8 = &mIcons.f4;
+    Root_s00f1_14a0* g = (Root_s00f1_14a0*)g_16c7aa4;
+    PlayBar_s00f1_14a0* bar = g->mpBar;
+    Mgr_s00f1_14a0* mgr = g->mpMgr;
+    PlayerEntry_s00f1_14a0* pl = mgr->mpPlayer;
+    cIconInfo_s00f1_14a0 info;
+    info.mType = 0;
+    info.mX = 0.0f;
+    info.mY = 0.0f;
+    info.mZ = g_13eb1bc;
+    info.mFlags = 0x28;
+    info.mpObject = 0;
+    info.mTimeout = 0.0f;
+    info.mAnimState = 0;
+    info.mImageID = 0;
+    info.mX = pl->pos[0];
+    info.mY = pl->pos[1];
+    info.mZ = pl->pos[2];
+    info.mImageID = 0x7f20c30;
+    mpMinimap->AddIcon(0x79965de, &info, 0, 0);
+    u32 iconId = 0x17e00000;
+    MissionEntry_s00f1_14a0* it = (pl->mSize < 0x3fffffff) ? pl->mBegin + pl->mSize : pl->mEnd;
+    MissionEntry_s00f1_14a0* end = pl->mEnd;
+    if (it != end) {
+        do {
+            MissionEntry_s00f1_14a0* cur = it;
+            void* obj = mgr->FUN_00f3d780((int*)((char*)cur + 4));
+            if (obj) {
+                void* def = mgr->FUN_00f3e900(obj);
+                if (def && *(u8*)(bar->mIndex * 0x4e0 + *(int*)((char*)def + 0x70))) {
+                    void* q = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(obj, 0x1186577);
+                    if (q) {
+                        DefList_s00f1_14a0* dl = mgr->FUN_00f3be60(bar->mIndex);
+                        MissionDef_s00f1_14a0* md = dl->begin;
+                        MissionDef_s00f1_14a0* mde = dl->end;
+                        int count = 0;
+                        while (md != mde) {
+                            if (md->id == 0xfffffffe)
+                                break;
+                            if (!md->active)
+                                break;
+                            if (*(u32*)((char*)obj + 0x1c) == md->id ||
+                                *(u32*)((char*)obj + 0x1c) == md->id2) {
+                                cIconInfo_s00f1_14a0 i2;
+                                i2.mType = 0;
+                                i2.mX = 0.0f;
+                                i2.mY = 0.0f;
+                                i2.mZ = g_13eb1bc;
+                                i2.mFlags = 0x80;
+                                i2.mpObject = 0;
+                                i2.mTimeout = 0.0f;
+                                i2.mAnimState = 0;
+                                i2.mImageID = g_148bce8[md->f0];
+                                float* pp =
+                                    (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
+                                i2.mX = pp[0];
+                                i2.mY = pp[1];
+                                i2.mZ = pp[2];
+                                mpMinimap->AddIcon(iconId, &i2, 0, 0);
+                                IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
+                                iconId += 100;
+                                e->a = *(u32*)((char*)obj + 0x24);
+                                e->b = count;
+                                if (i2.mpObject)
+                                    i2.mpObject->Release();
+                            }
+                            count++;
+                            md = (MissionDef_s00f1_14a0*)((char*)md + 0x62);
+                        }
+                        cIconInfo_s00f1_14a0 i3;
+                        i3.mType = 0;
+                        i3.mX = 0.0f;
+                        i3.mY = 0.0f;
+                        i3.mZ = g_13eb1bc;
+                        i3.mFlags = 0x80000;
+                        i3.mpObject = 0;
+                        i3.mTimeout = 0.0f;
+                        i3.mAnimState = 0;
+                        i3.mImageID = 0;
+                        int h = FUN_00eece20((int*)def);
+                        bool build = false;
+                        if (h == (int)0xe34e8a60) {
+                            void* q2 = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(
+                                obj, 0xd0036e08);
+                            if (q2 && !((*(u32*)((char*)q2 + 0xb58) >> 9) & 1)) {
+                                i3.mFlags = 0x40;
+                                build = true;
+                            }
+                        } else if (h == 0x5b3d1d0d) {
+                            i3.mFlags = 0x100;
+                            build = true;
+                        } else {
+                            build = i3.mFlags != 0x80000;
+                        }
+                        if (build) {
+                            float* pp =
+                                (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
+                            i3.mX = pp[0];
+                            i3.mY = pp[1];
+                            i3.mZ = pp[2];
+                            mpMinimap->AddIcon(iconId, &i3, 0, 0);
+                            IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
+                            iconId += 100;
+                            e->a = *(u32*)((char*)obj + 0x24);
+                            e->b = 0xffffffff;
+                        }
+                        if (i3.mpObject)
+                            i3.mpObject->Release();
+                    }
+                }
+            }
+            for (;;) {
+                if ((it->flags >> 30) & 1)
+                    break;
+                it = (MissionEntry_s00f1_14a0*)((char*)it + 0x238);
+                if (!((it->flags >> 31) & 1))
+                    break;
+            }
+        } while (it != end);
+    }
+    mpMinimap->FUN_00e0ad00(4);
+    mpMinimap->FUN_00e0e1a0();
+}
+
+// @ 0x00f118e0
+void cScenarioTimerHud_s00f1_14a0::FUN_00f118e0(u32 arg)
+{
+    GameTime_s00f1_14a0* gt = FUN_00b3d380();
+    u32 mask = ~(u32)((gt->f48 & 1) != 0);
+    FUN_00f10bd0(0, arg & mask);
+    float t = (float)arg * g_13f9428;
+    FUN_00f0f330(t);
+    FUN_00b6dbd0(t);
+    IWin* w = mpUI->FindWindowByID(0x7e1aea8);
+    bool active = ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)g_16c7aa4)->mpBar)->IsActive();
+    if (w)
+        w->SetVisible(1, active);
+    if (active) {
+        string16_s00f1_14a0 s;
+        s.begin = g_1667bac;
+        s.end = g_1667bac;
+        s.capacity = g_1667bae;
+        ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)g_16c7aa4)->mpBar)->GetTimerText(&s);
+        if (w)
+            w->SetText(s.begin);
+        float p = ((PlayBar_s00f1_14a0*)((Root_s00f1_14a0*)g_16c7aa4)->mpBar)->GetProgressF();
+        bool b = g_1473c70 > p;
+        if (w)
+            w->SetVisible(2, b);
+        float* r = w->GetRect();
+        Vec2 v;
+        v.x = 0.0f;
+        v.y = r[3] - r[1];
+        void* out;
+        void* res = w->FUN_c0(v, &out);
+        mTimerBar.SetValue(*(float*)((char*)res + 4));
+    } else {
+        mTimerBar.SetValue(((Root_s00f1_14a0*)g_16c7aa4)->mD0 == 0 ? g_148bdf0 : g_13eeda0);
+    }
+    if (mpProgress)
+        mpProgress->FUN_00f17f70(arg);
+}
+
+// @ 0x00f11ac0
+void cCreatureModeInputStrategy::FUN_00f11ac0(int arg)
+{
+    if (FUN_00b3d250() && mActive)
+        FUN_00d342d0();
+    FUN_00d32fb0(arg);
+}
+
+// @ 0x00f11b10
+bool cCreatureModeInputStrategy::FUN_00f11b10(u32 msg, u32 arg)
+{
+    bool r = HandleMessage(msg, arg);
+    if (msg == 0x13cdf6fa)
+        FUN_00d49190();
+    return r;
+}
+
+// @ 0x00f11b40
+void __stdcall FUN_00f11b40(u32 value)
+{
+    void* pm = FUN_0067de30();
+    typedef void (__thiscall *SetFn)(void*, u32, u32, u32);
+    SetFn fn = *(SetFn*)((char*)*(void**)pm + 0x2c);
+    fn(pm, 0x2980610e, 0x408a0100, value);
+}
+
+// @ 0x00f11b60
+void* cCreatureModeInputStrategy::FUN_00f11b60()
+{
+    FUN_00d37970(this);
+    u32 z = (u32)((char*)this - (char*)this);
+    mpVt = g_148be68;
+    mpVt3c = g_148be50;
+    mpVt44 = g_148be34;
+    mpVt48 = g_148be24;
+    mpVt4c = g_148be14;
+    m108 = (void*)z;
+    m10c = z;
+    m110 = (void*)z;
+    m114 = z;
+    m118 = z;
+    return this;
+}
+
 // @ 0x00f11c30
 void cCreatureModeInputStrategy::FUN_00f11c30()
 {
@@ -3665,6 +4294,9 @@ void cScenarioUnlockItemUI::Shutdown()
         item->Release();
     }
 }
+
+// @ 0x00f122d0
+const char* __stdcall FUN_00f122d0(int) { return "cScenarioUnlockItemUI"; }
 
 // @ 0x00f122e0
 IWin* __stdcall FUN_00f122e0(u32, u32)
@@ -4643,30 +5275,44 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
     return 1;
 }
 
-// 0x00f14060: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f14060/s00f14060.cpp
-extern "C" void FUN_00f14060(uint32_t* node, uint32_t* end, uint32_t* out)
+// @ 0x00f14060
+extern "C" uint32_t* __cdecl FUN_00f14060(uint32_t* node, uint32_t* end, uint32_t* out)
 {
-    if (node == end)
-        return;
-    do {
-        *out = node[2];
-        out[1] = node[3];
-        out += 2;
-        node = (uint32_t*)node[0];
-    } while (node != end);
+    int t1000 = (int)node;
+    int t1001 = (int)end;
+    int t1002 = (int)out;
+    if (t1000 != t1001) {
+        int t1004, t1005;
+        do {
+            t1004 = (int)(*(int*)((char*)(t1000) + 8));
+            *(int*)((char*)(t1002)) = (int)(t1004);
+            t1005 = (int)(*(int*)((char*)(t1000) + 12));
+            *(int*)((char*)(t1002) + 4) = (int)(t1005);
+            t1000 = (int)(*(int*)((char*)(t1000)));
+            t1002 = (int)(t1002 + (int)8);
+        } while (t1000 != t1001);
+    }
+    return (uint32_t*)t1002;
 }
 
-// 0x00f14090: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f14090/s00f14090.cpp
-extern "C" void FUN_00f14090(uint32_t start, uint32_t* end, uint32_t* out)
+// @ 0x00f14090
+extern "C" uint32_t* __cdecl FUN_00f14090(uint32_t start, uint32_t* end, uint32_t* out)
 {
-    if ((uint32_t*)start == end)
-        return;
-    do {
-        start = *(uint32_t*)(start + 4);
-        out[-2] = *(uint32_t*)(start + 8);
-        out[-1] = *(uint32_t*)(start + 0xc);
-        out -= 2;
-    } while ((uint32_t*)start != end);
+    int t1000 = (int)end;
+    int t1001 = (int)start;
+    int t1002 = (int)out;
+    if (t1000 != t1001) {
+        int t1004, t1005;
+        do {
+            t1000 = (int)(*(int*)((char*)(t1000) + 4));
+            t1004 = (int)(*(int*)((char*)(t1000) + 8));
+            t1002 = (int)(t1002 - (int)8);
+            *(int*)((char*)(t1002)) = (int)(t1004);
+            t1005 = (int)(*(int*)((char*)(t1000) + 12));
+            *(int*)((char*)(t1002) + 4) = (int)(t1005);
+        } while (t1000 != t1001);
+    }
+    return (uint32_t*)t1002;
 }
 
 // @ 0x00f140c0
@@ -6348,6 +6994,104 @@ bool __cdecl cScenarioPlayProgressBar_IsReady()
 }
 }  // namespace UI
 
+// ---- items of slices s00f19660 / s00f196f0 begin ----
+struct ChildRecord_s00f1_9660 { char pad[0x1c]; unsigned int mId; };
+struct Child_s00f1_9660 {
+    P32 P8 P4 P2
+    virtual ChildRecord_s00f1_9660* QueryInterface(unsigned int id);        // +0xb8
+};
+struct cAvatar_s00f1_9660 { int Count(); Child_s00f1_9660* At(int index); };
+struct cScenarioPlayProgressBar_s00f1_9660 {
+    Child_s00f1_9660* EachChild(unsigned int id, unsigned int* pCount);     // 0x00f19660
+};
+
+// @ 0x00f19660
+Child_s00f1_9660* __thiscall cScenarioPlayProgressBar_s00f1_9660::EachChild(unsigned int id, unsigned int* pCount)
+{
+    if (pCount)
+        *pCount = 0;
+    Child_s00f1_9660* found = 0;
+    cAvatar_s00f1_9660* avatar =
+        (cAvatar_s00f1_9660*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    int n = avatar->Count();
+    for (int i = 0; i < n; i++) {
+        Child_s00f1_9660* child = avatar->At(i);
+        if (child && child->QueryInterface(0x17f243b)->mId == id) {
+            if (pCount)
+                ++*pCount;
+            found = child;
+        }
+    }
+    return found;
+}
+
+struct GoalSlot_s00f1_96f0 {
+    char pad[0x2];
+    char mActive;                                           // +0x02
+    char pad2[0x48c - 0x3];
+    float mGoal;                                            // +0x48c
+    char pad3[0x4e0 - 0x490];
+};
+struct GameDefinition_s00f1_96f0 {
+    char pad[0x70];
+    GoalSlot_s00f1_96f0* mpSlots;                           // +0x70
+    bool fn25720();                                         // 0x00f25720
+};
+struct Linked_s00f1_96f0 { char pad[0x14]; struct Notifier_s00f1_96f0* mpNotifier; };
+struct Notifier_s00f1_96f0 { virtual void v00(); virtual void Notify(int a, int b); };
+struct cGameData_s00f1_96f0 { GameDefinition_s00f1_96f0* GetDefinition(); };
+struct Creature_s00f1_96f0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual cGameData_s00f1_96f0* GetData();                // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void PlayEffect(float scale, int a, int b, const void* data, int c);
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual float GetMaxHealth();                           // +0x58
+    char pad[0x34];
+    float mHealthScale;                                     // +0x38
+    void SetHealthPoints(float hp);                         // 0x00f924e0
+    void SetDamageState(int state);                         // 0x00bfc460
+    int  GetFileCount();                                    // 0x008e7f80
+};
+struct ProgressContext_s00f1_96f0 { char pad[0xb8]; int mSlotIndex; };
+struct GameGlobals_s00f1_96f0 { char pad[0x78]; ProgressContext_s00f1_96f0* mpContext; };
+extern const float g_1485378;                               // 0x01485378
+extern const float g_1470f1c;                               // 0x01470f1c
+extern "C" char g_16c830c[];                                // 0x016c830c
+
+// @ 0x00f196f0
+void __cdecl FUN_00f196f0(Creature_s00f1_96f0* obj)
+{
+    GameDefinition_s00f1_96f0* def = obj->GetData()->GetDefinition();
+    if (!def)
+        return;
+    int index = ((GameGlobals_s00f1_96f0*)g_16c7aa4)->mpContext->mSlotIndex;
+    if (index > 0) {
+        float prev = def->mpSlots[index - 1].mGoal;
+        float cur = def->mpSlots[index].mGoal;
+        if (prev != cur && prev != g_1485378) {
+            float scaled = obj->mHealthScale / prev * cur;
+            obj->SetHealthPoints((float)SseCeilToInt(scaled));
+        }
+    } else if (!def->mpSlots[index].mActive) {
+        obj->SetHealthPoints(obj->GetMaxHealth());
+        obj->SetDamageState(0);
+    }
+    if (def->mpSlots[index].mActive) {
+        if (obj->GetFileCount() != 2) {
+            obj->SetHealthPoints(1.0f);
+            obj->PlayEffect(g_1470f1c, -1, 2, g_16c830c, 0);
+            if (index == 0 && def->fn25720()) {
+                if (((Linked_s00f1_96f0*)obj->GetData())->mpNotifier != 0)
+                    ((Linked_s00f1_96f0*)obj->GetData())->mpNotifier->Notify(index, index);
+            }
+        }
+    }
+}
+// ---- items of slices s00f19660 / s00f196f0 end ----
+
 // @ 0x00f198f0
 namespace UI {
 void cScenarioPlayProgressBar_s00f1_8eb0::Apply(bool a, bool flag)
@@ -6366,6 +7110,189 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Apply(bool a, bool flag)
         card->resizeToContent(0, 0);
 }
 }  // namespace UI
+
+// ---- items of slices s00f19840 / s00f19940 begin ----
+namespace SP {
+struct cDefTable { unsigned Lookup(unsigned id); };            // 0x00f3e8a0
+}
+struct Definition_s00f1_9840 { char pad[0x70]; char* mpSlots; };
+struct GameGlobals_s00f1_9840 { char pad[0x74]; SP::cDefTable* mpDefs; };
+struct cScenarioPlayProgressBar_s00f1_9840 {
+    char pad[0xb8];
+    int mSlotIndex;
+    int ByIndex(unsigned int key);                              // 0x00f19840
+};
+
+// @ 0x00f19840
+int __thiscall cScenarioPlayProgressBar_s00f1_9840::ByIndex(unsigned int key)
+{
+    Definition_s00f1_9840* def = (Definition_s00f1_9840*)((GameGlobals_s00f1_9840*)g_16c7aa4)->mpDefs->Lookup(key);
+    if (!def)
+        return -1;
+    int result = key + 0x100;
+    int kind = *(int*)(def->mpSlots + mSlotIndex * 0x4e0 + 0x4a8);
+    switch (kind) {
+    case 2: result = 1; break;
+    case 3: result = 2; break;
+    case 4: result = 3; break;
+    case 5: result = 4; break;
+    }
+    return result;
+}
+
+struct Vec3_s00f1_9940 { float x, y, z; };
+struct EffectPlayer_s00f1_9940 {
+    P16 P4 P2 P1
+    virtual void PlayAt(unsigned int effect, const Vec3_s00f1_9940* pos, const Vec3_s00f1_9940* dir,
+                        int a, int b, float scale);             // +0x5c
+};
+extern "C" EffectPlayer_s00f1_9940* __cdecl FUN_00b3d240();    // 0x00b3d240
+struct ProgressEntry_s00f1_9940 {
+    char mDone;
+    char pad1[0x23];
+    int  mKind;
+    char pad28[0x0c];
+    char mHasEffect;
+};
+struct cMissionCard_s00f1_9940 {
+    char pad[0x10];
+    char mHasCreature;
+    void SetHidden(bool hidden);
+    void InitForCreature(bool a, int b);
+    void ResizeToContent(bool a, int b);
+};
+struct cMissionUI_s00f1_9940 {
+    char pad[0x148];
+    cMissionCard_s00f1_9940* mpCard;
+    void Update();
+};
+struct GameGlobals_s00f1_9940 {
+    char pad[0x6c];
+    cMissionUI_s00f1_9940* mpMissionUI;
+    char pad70[0xd0 - 0x70];
+    int  mGameMode;
+};
+namespace Achievements {
+struct Controller { void AutoTest(unsigned int id, int value); };
+}
+Achievements::Controller* __cdecl AchievementsController();     // 0x00675250
+struct cScenarioPlayProgressBar_s00f1_9940 {
+    char pad[0x28];
+    int  mDoneCount;
+    char pad2c[0xec - 0x2c];
+    char mSuppressed;
+    void Setup(ProgressEntry_s00f1_9940* entry, Vec3_s00f1_9940 posA, float scaleA,
+               Vec3_s00f1_9940 posB, float scaleB);            // 0x00f19940
+};
+
+// @ 0x00f19940
+void __thiscall cScenarioPlayProgressBar_s00f1_9940::Setup(ProgressEntry_s00f1_9940* entry, Vec3_s00f1_9940 posA,
+                                                           float scaleA, Vec3_s00f1_9940 posB, float scaleB)
+{
+    if (!entry->mDone)
+        mDoneCount++;
+    entry->mDone = 1;
+    if (mSuppressed)
+        return;
+    if (entry->mHasEffect) {
+        FUN_00b3d240()->PlayAt(0x71d8ae2, &posA, (const Vec3_s00f1_9940*)&gOriginPos, -1, -1, scaleA);
+        if (!(posB.x == gOriginPos.x && posB.y == gOriginPos.y && posB.z == gOriginPos.z))
+            FUN_00b3d240()->PlayAt(0x71d8ae2, &posB, (const Vec3_s00f1_9940*)&gOriginPos, -1, -1, scaleB);
+    }
+    cMissionCard_s00f1_9940* card = ((GameGlobals_s00f1_9940*)g_16c7aa4)->mpMissionUI->mpCard;
+    if (card) {
+        card->SetHidden(false);
+        if (card->mHasCreature)
+            card->InitForCreature(false, 0);
+        else
+            card->ResizeToContent(false, 0);
+    }
+    ((GameGlobals_s00f1_9940*)g_16c7aa4)->mpMissionUI->Update();
+    if (((GameGlobals_s00f1_9940*)g_16c7aa4)->mGameMode == 2) {
+        int kind = entry->mKind;
+        if (kind == 7)
+            AchievementsController()->AutoTest(0x78191fc1, 1);
+        else if (kind == 4)
+            AchievementsController()->AutoTest(0x495f48dd, 1);
+        else if (kind == 0xb)
+            AchievementsController()->AutoTest(0xfcace0d7, 1);
+        else if (kind == 9)
+            AchievementsController()->AutoTest(0xfe59d503, 1);
+    }
+}
+// ---- items of slices s00f19840 / s00f19940 end ----
+
+// ---- items of slice s00f19ac0 begin ----
+struct Mover_s00f1_9ac0 {
+    virtual void S00(); virtual void S04(); virtual void S08(); virtual void S0c();
+    virtual void S10(); virtual void S14(); virtual void S18(); virtual void S1c();
+    virtual void S20(); virtual void S24(); virtual void S28();
+    virtual void Refresh();                                 // +0x2c
+    virtual void S30(); virtual void S34(); virtual void S38(); virtual void S3c();
+    virtual void S40(); virtual void S44(); virtual void S48(); virtual void S4c();
+    virtual void S50(); virtual void S54(); virtual void S58(); virtual void S5c();
+    virtual void S60(); virtual void S64(); virtual void S68(); virtual void S6c();
+    virtual void S70();
+    virtual float GetRadius();                              // +0x74
+};
+struct cAvatar_s00f1_9ac0 { char pad[0xc0]; Mover_s00f1_9ac0 mLoco; };
+struct ProgressEntry_s00f1_9ac0 {
+    char mActive;
+    char pad1[3];
+    int  mRefCount;
+    char pad8[0x28];
+    int  mLimit;
+};
+struct cMissionCard_s00f1_9ac0 {
+    char pad[0x10];
+    char mHasCreature;
+    void SetHidden(bool hidden);
+    void InitForCreature(bool a, int b);
+    void ResizeToContent(bool a, int b);
+};
+struct cMissionUI_s00f1_9ac0 {
+    char pad[0x148];
+    cMissionCard_s00f1_9ac0* mpCard;
+    void Update();
+};
+struct GameGlobals_s00f1_9ac0 { char pad[0x6c]; cMissionUI_s00f1_9ac0* mpMissionUI; };
+struct cScenarioPlayProgressBar_s00f1_9ac0 {
+    char pad[0x28];
+    int  mActiveCount;
+    char pad2c[0x64];
+    int  mPlayState;
+    void Remove(ProgressEntry_s00f1_9ac0* entry, Mover_s00f1_9ac0* who);
+};
+
+// @ 0x00f19ac0
+void __thiscall cScenarioPlayProgressBar_s00f1_9ac0::Remove(ProgressEntry_s00f1_9ac0* entry, Mover_s00f1_9ac0* who)
+{
+    if (mPlayState != 3)
+        return;
+    if (!who) {
+        cAvatar_s00f1_9ac0* avatar =
+            (cAvatar_s00f1_9ac0*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+        who = avatar ? &avatar->mLoco : 0;
+    }
+    who->Refresh();
+    who->GetRadius();
+    entry->mRefCount -= 1;
+    if (entry->mLimit > entry->mRefCount) {
+        if (entry->mActive)
+            mActiveCount -= 1;
+        entry->mActive = 0;
+    }
+    cMissionCard_s00f1_9ac0* card = ((GameGlobals_s00f1_9ac0*)g_16c7aa4)->mpMissionUI->mpCard;
+    if (card) {
+        card->SetHidden(false);
+        if (card->mHasCreature)
+            card->InitForCreature(false, 0);
+        else
+            card->ResizeToContent(false, 0);
+    }
+    ((GameGlobals_s00f1_9ac0*)g_16c7aa4)->mpMissionUI->Update();
+}
+// ---- items of slice s00f19ac0 end ----
 
 // @ 0x00f19b80
 namespace UI {
@@ -6469,6 +7396,120 @@ bool __cdecl cScenarioPlayProgressBar_Pred(void* a)
     return ok;
 }
 }  // namespace UI
+
+// ---- items of slices s00f19d10 / s00f19e00 begin ----
+struct ProgressEntry_s00f1_9d10 {
+    char pad0[4];
+    int  mDone;
+    char pad8[0x28];
+    int  mTotal;
+    char pad34[0x1ac - 0x34];
+};
+struct cDefTable_s00f1_9d10 { int GetCount(); };            // 0x00f3be30
+struct GameGlobals_s00f1_9d10 { char pad[0x74]; cDefTable_s00f1_9d10* mpDefs; };
+extern const float g_1485720;                               // 0x01485720 (1.0f)
+template <class T> inline const T& Smaller(const T& a, const T& b) { return (a < b) ? a : b; }
+template <class T> inline const T& Larger(const T& a, const T& b) { return (a < b) ? b : a; }
+struct cScenarioPlayProgressBar_s00f1_9d10 {
+    char pad[0x64];
+    ProgressEntry_s00f1_9d10* mpEntriesBegin;
+    ProgressEntry_s00f1_9d10* mpEntriesEnd;
+    char pad6c[0x24];
+    int  mPlayState;
+    char pad94[0x24];
+    int  mSlotIndex;
+    float ScanFrac();
+};
+
+// @ 0x00f19d10
+float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanFrac()
+{
+    float sum = 0.0f;
+    int n = (int)(mpEntriesEnd - mpEntriesBegin);
+    if (n == 0 && mPlayState == 5) {
+        sum = g_1485720;
+    } else {
+        for (int i = 0; i < n; ++i) {
+            int done = mpEntriesBegin[i].mDone;
+            int total = mpEntriesBegin[i].mTotal;
+            if (total > 0) {
+                float a = (float)done / (float)total;
+                float one = g_1485720;
+                sum += Smaller(a, one);
+            }
+        }
+    }
+    const int& num = Larger(1, n);
+    double base = mSlotIndex;
+    float q = (float)num;
+    float frac = (float)(base + sum / q);
+    return frac / (float)((GameGlobals_s00f1_9d10*)g_16c7aa4)->mpDefs->GetCount();
+}
+
+// ---- items of slice s00f19e00 ----
+extern "C" void __cdecl FUN_018eb45e(...);
+struct il2c_vc0_s00f1_9e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
+};
+struct il2c_vc1_s00f1_9e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8();
+};
+struct il2c_vc2_s00f1_9e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8();
+};
+struct il2c_vc3_s00f1_9e00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
+};
+extern "C" unsigned char g_017f243b[];
+struct C_00b1fdb0 { int FUN_00b1fdb0(); };
+extern "C" int __cdecl FUN_00b3d300(...);
+
+// @ 0x00f19e00
+extern "C" bool __cdecl FUN_00f19e00(int a4)
+{
+    int t1000;
+    int t1001;
+    int t1007;
+    int t1010;
+    int t1015;
+    int t1020;
+    int t1024;
+    int t1027;
+    bool t1030;
+    bool t1032;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000) + 100));
+    if (t1001 != (int)0) {
+        t1000 = (int)((il2c_vc0_s00f1_9e00*)(t1001))->s3((int)((int)g_017f243b));
+        t1007 = (int)(t1000);
+        if (t1007 != (int)0) {
+            t1010 = (int)(t1007);
+            t1000 = (int)((il2c_vc1_s00f1_9e00*)(t1010))->s8();
+            if (t1000 != (int)48704686) {
+                t1015 = (int)(t1007);
+                t1000 = (int)((il2c_vc2_s00f1_9e00*)(t1015))->s8();
+                if (t1000 == (int)&FUN_018eb45e) {
+                    t1020 = (int)(t1007);
+                    ((il2c_vc3_s00f1_9e00*)(t1020))->s3((int)((int)(-805081592)));
+                    t1024 = (int)FUN_00b3d300();
+                    t1027 = (int)(t1024);
+                    t1000 = (int)((C_00b1fdb0*)(t1027))->FUN_00b1fdb0();
+                    if (t1007 == t1000) {
+                        t1032 = false;
+                        return (bool)(t1032);
+                    }
+                }
+                t1030 = true;
+                return (bool)(t1030);
+            }
+        }
+    }
+    t1032 = false;
+    return (bool)(t1032);
+}
+// ---- items of slices s00f19d10 / s00f19e00 end ----
 
 // @ 0x00f19e70
 void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)

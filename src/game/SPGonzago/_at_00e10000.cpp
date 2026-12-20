@@ -1486,6 +1486,49 @@ bool cPanel::FUN_00e19850(int mode)
     return ok;
 }
 
+// ---- items of slice s00e19bb0 begin
+struct PanelLayout_s00e19bb0 {
+    bool IsVisible();   // 0x00810070
+    int* GetKey();      // 0x0098f5a0
+    bool HasKey(int key) { return key == *GetKey(); }
+};
+struct PanelOuter_s00e19bb0 {
+    char pad[0x30];
+    PanelLayout_s00e19bb0* mpLayout;   // +0x30 (the message sub-object's +0x10)
+    void FUN_00e19010();              // 0x00e19010
+    void FUN_00e19780();              // 0x00e19780
+    bool FUN_00e19850(int v);         // 0x00e19850
+    void FUN_00e18dd0(void*, int);    // 0x00e18dd0
+    __forceinline void Refresh(int value) {
+        bool shown = mpLayout && mpLayout->IsVisible();
+        if (shown)
+            FUN_00e19010();
+        FUN_00e19780();
+        FUN_00e19850(value);
+        if (shown)
+            FUN_00e18dd0(0, 0);
+    }
+};
+struct PanelMsgArg_s00e19bb0 { char pad[0x10]; u32 mType; int pad14; int mKey; };
+struct PanelMsgSub_s00e19bb0 {
+    char pad[0xc];
+    int mValue;                      // +0xc
+    PanelLayout_s00e19bb0* mpLayout; // +0x10
+    bool OnMessage(u32 msg, PanelMsgArg_s00e19bb0* arg);
+};
+// @ 0x00e19bb0
+bool PanelMsgSub_s00e19bb0::OnMessage(u32 msg, PanelMsgArg_s00e19bb0* arg)
+{
+    bool handled = false;
+    if (msg == 0x65ff54a && mpLayout && arg->mType == 0x40464100
+        && mpLayout->HasKey(arg->mKey)) {
+        ((PanelOuter_s00e19bb0*)((char*)this - 0x20))->Refresh(mValue);
+        handled = true;
+    }
+    return handled;
+}
+// ---- items of slice s00e19bb0 end
+
 // @ 0x00e19c40
 void cPanel::FUN_00e19c40(int a, int b)
 {
@@ -1493,6 +1536,47 @@ void cPanel::FUN_00e19c40(int a, int b)
     ((cGonzagoSubsystem*)g)->PostGameModeTransition(a, b);
     ((cPanel*)((char*)this - 4))->FUN_00e19850(b);
 }
+
+// ---- items of slice s00e1da50 begin
+struct MissionPanelFull_s00e1da50 {
+    char pad[0x90];
+    void Refresh();     // 0x00e1d020
+    void SetTracked();  // 0x00e1bbc0
+};
+struct MissionMsgBase_s00e1da50 {
+    char OnMessage(u32 msg, void* arg);  // 0x00e18600
+};
+struct MissionMsgSub_s00e1da50 : MissionMsgBase_s00e1da50 {
+    char pad[0x84 - 1];
+    int mTracked;  // +0x84
+    char OnMessage(u32 msg, void* arg);
+};
+struct MsgArg_s00e1da50 { int pad[2]; int mValue; };
+static inline MissionPanelFull_s00e1da50* Outer_s00e1da50(MissionMsgSub_s00e1da50* p)
+{
+    return (MissionPanelFull_s00e1da50*)((char*)p - 0xc);
+}
+
+// @ 0x00e1da50
+char MissionMsgSub_s00e1da50::OnMessage(u32 msg, void* arg)
+{
+    bool r = false;
+    switch (msg) {
+    case 0x38cf2fe:
+        r = true;
+        // fallthrough
+    case 0x38cf2fd:
+    case 0x38cf2ff:
+        Outer_s00e1da50(this)->Refresh();
+        return r;
+    case 0x51cf9f0:
+        mTracked = ((MsgArg_s00e1da50*)arg)->mValue - 0x6146391;
+        Outer_s00e1da50(this)->SetTracked();
+        return true;
+    }
+    return MissionMsgBase_s00e1da50::OnMessage(msg, arg);
+}
+// ---- items of slice s00e1da50 end
 
 // @ 0x00e1dae0
 void cTradeUI::Activate()

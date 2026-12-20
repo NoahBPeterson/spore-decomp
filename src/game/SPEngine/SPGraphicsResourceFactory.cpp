@@ -1875,6 +1875,35 @@ int __cdecl FUN_763df0(void* a, void* b)
     return FUN_011f06c0(a, b);
 }
 
+// @ 0x00763e50
+struct V3f_s00763e50 {
+    float x, y, z;
+    V3f_s00763e50& operator=(const V3f_s00763e50& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+#pragma pack(push, 1)
+struct Flags3_s00763e50 {
+    uint8_t b0; uint16_t w1; uint8_t b3;
+    Flags3_s00763e50& operator=(const Flags3_s00763e50& o) { b0 = o.b0; w1 = o.w1; b3 = o.b3; return *this; }
+};
+#pragma pack(pop)
+struct __declspec(align(16)) ObjState_s00763e50 {
+    V3f_s00763e50 a;                                  // +0
+    __declspec(align(16)) __m128 v10;                 // +0x10
+    V3f_s00763e50 b, c;                               // +0x20, +0x2c
+    Flags3_s00763e50 fl;                              // +0x38
+    V3f_s00763e50 d;                                  // +0x3c
+    __declspec(align(16)) __m128 v50;                 // +0x50
+    __m128 v60, v70, v80;
+    V3f_s00763e50 e;                                  // +0x90
+    ObjState_s00763e50& Assign(const ObjState_s00763e50& o);
+};
+ObjState_s00763e50& ObjState_s00763e50::Assign(const ObjState_s00763e50& o)
+{
+    a = o.a; v10 = o.v10; b = o.b; c = o.c; fl = o.fl; d = o.d;
+    v50 = o.v50; v60 = o.v60; v70 = o.v70; v80 = o.v80; e = o.e;
+    return *this;
+}
+
 struct SizeAlign_00763fd0 {
     unsigned int mnSize;
     unsigned int mnAlign;
@@ -2049,6 +2078,29 @@ void AsyncLoader::Wrap6a0(int)
     Stm* stream = p28;
     _ReadWriteBarrier();
     factory->Load(p2c, stream, resource);
+}
+
+// @ 0x007646c0
+struct C_00763770_s007646c0 { int FUN_00763770(unsigned int, unsigned int, unsigned int); };
+extern "C" void __fastcall FUN_007646c0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1009;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 20));
+    t1004 = (int)(*(int*)((char*)(t1002) + 40));
+    t1005 = (int)(*(int*)((char*)(t1002) + 12));
+    t1006 = (int)(t1002 + (int)44);
+    t1009 = (int)((C_00763770_s007646c0*)(t1005))->FUN_00763770(
+        (unsigned int)(t1006), (unsigned int)(t1004), (unsigned int)(t1003));
+    if ((unsigned char)(t1009) != (unsigned char)0) {
+        *(unsigned char*)((char*)(t1002) + 820) = (unsigned char)((int)1);
+    }
+    return;
 }
 
 // @ 0x00764760
@@ -2372,6 +2424,36 @@ bool AsyncReqRaster::Start(JobRef* out)
 GraphicsResourceFactoryCtor::GraphicsResourceFactoryCtor()
 : mPrestreamMemoryBufferLock(new ("Graphics", 0, 0, 0, 0) LocalJobLock()) {}
 
+// @ 0x00765580
+extern void* g_0140e09c;   // 0x0140e09c, cGraphicsResourceFactory primary vtable
+extern void* g_013effb8;   // 0x013effb8, base vtable
+struct RefCountedBase_s00765580 { virtual void dtor(int); };
+struct AutoRcT_s00765580 { RefCountedBase_s00765580* p; };  // +8, released by ~D765580
+struct RcDel_s00765580 { virtual ~RcDel_s00765580(); };
+static inline void ReleaseRc_s00765580(RefCountedBase_s00765580* q)
+{
+    volatile long* rc = (volatile long*)((char*)q + 4);
+    long n = _InterlockedDecrement(rc);
+    if (n == 0) {
+        _InterlockedExchange(rc, 1);
+        delete (RcDel_s00765580*)q;
+    }
+}
+struct __declspec(novtable) FactoryBase_s00765580 {
+    virtual void Slot0();
+    int f4;
+    ~FactoryBase_s00765580() { *(void**)this = &g_013effb8; }
+};
+struct D765580_s00765580 : FactoryBase_s00765580 {
+    AutoRcT_s00765580 m8;
+    ~D765580_s00765580();
+};
+D765580_s00765580::~D765580_s00765580()
+{
+    if (m8.p)
+        ReleaseRc_s00765580(m8.p);
+}
+
 // @ 0x007655f0
 bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 {
@@ -2640,6 +2722,30 @@ ResourceArena_00766140::~ResourceArena_00766140()
 // @ 0x00766220
 RasterResourceImpl::RasterResourceImpl()
 : a18(0) {}
+
+// @ 0x00766250
+struct RasterX_s00766250 { void Destroy(); };                 // 0x011eff60
+struct RObjPool_s00766250 { void Free(void* p); };            // 0x009276c0
+extern RObjPool_s00766250* g_pool_016c8b44;                   // 0x016c8b44
+struct BaseE_s00766250 {
+    virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
+    virtual void e4(); virtual void e5(); virtual void e6(); virtual void e7();
+    virtual void e8(); virtual void e9(); virtual void eA(); virtual void eB();
+    virtual ~BaseE_s00766250() {}
+    int mRef;                 // +0x4
+    int k8, kc, k10, k14;     // +0x8..+0x14
+};
+struct ResE_s00766250 : BaseE_s00766250 {
+    RasterX_s00766250* a18;   // +0x18, the raster
+    ~ResE_s00766250();
+};
+ResE_s00766250::~ResE_s00766250()
+{
+    if (a18) {
+        a18->Destroy();
+        g_pool_016c8b44->Free(a18);
+    }
+}
 
 // @ 0x007662d0
 void VBig::_insert(char* position, uint32_t n, char* value)

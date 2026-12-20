@@ -650,6 +650,24 @@ class Vec1c {
     Elem1c* mpCapacity;  // +0x08
 
     void DoInsertValue28(Elem1c*, const Elem1c&);  // 0x00b89830
+
+    // Trivial accessors: spelling the container through these (instead of the raw
+    // members) is what picks the original's register assignment.
+    int32_t Count() const { return (int32_t)(mpEnd - mpBegin); }
+    Elem1c& At(int32_t i) { return mpBegin[i]; }
+    Elem1c* End() const { return mpEnd; }
+    void SetEnd(Elem1c* p) { mpEnd = p; }
+    Elem1c* Capacity() const { return mpCapacity; }
+    Elem1c& Back() { return mpEnd[-1]; }
+};
+class cMap_s00b8d190 {
+  public:
+     char   _pad00[0xd4];
+     Vec1c  mElems;     // +0xd4
+     char   _pad0e[0x0a];
+     bool   mChanged;   // +0xea
+
+     void FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v);
 };
 class SPVectorI {
  public:
@@ -4603,6 +4621,53 @@ bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fD
     return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
 }
 
+// @ 0x00b8d190
+void cMap_s00b8d190::FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v)
+{
+    // The key is an unordered pair: order it in place (the parameters double as
+    // the two key slots the search below reads).
+    if (b < a) {
+        uint32_t const t = a;
+        a = b;
+        b = t;
+    }
+
+    // The index is live before the count: the original orders the two locals this
+    // way, which is what gives the loop its ebp/esi/edi/edx register assignment.
+    int32_t i = 0;
+    int32_t const n = mElems.Count();
+    for (; i < n; ++i) {
+        if (mElems.At(i).mA == a && mElems.At(i).mB == b) {
+            mElems.At(i).mVec = v;
+            mChanged = true;
+            return;
+        }
+    }
+
+    // Re-binding the container here keeps its address in the register the count
+    // already computed, so the append below addresses the members off that base
+    // (a disp8) instead of re-deriving them from the object pointer (a disp32).
+    Vec1c& elems = mElems;
+    Elem1c* e = elems.End();
+    if (e < elems.Capacity()) {
+        elems.SetEnd(e + 1);
+        if (e) {
+            e->mVec.mpBegin = 0;
+            e->mVec.mpEnd = 0;
+            e->mVec.mpCapacity = 0;
+        }
+    } else {
+        Elem1c value;
+        elems.DoInsertValue28(e, value);
+        value.mVec.Free();
+    }
+
+    mElems.Back().mA = a;
+    mElems.Back().mB = b;
+    mElems.Back().mVec = v;
+    mChanged = true;
+}
+
 // @ 0x00b8d2a0
 bool cPlanetModel_s00b8_d190::HandleMessage(uint32_t id, void* msg)
 {
@@ -4634,6 +4699,67 @@ void cPlanetModel_s00b8_d190::FUN_00b8d2f0()
         FUN_00b8c0f0();
     }
     mFieldEC = -1;
+}
+
+// ---- helpers for 0x00b8d320 (slice s00b8d320) ----
+struct cLayer_s00b8_d320 {
+    void StopAudio();                      // 0x00b80e40
+    virtual void v00();
+    virtual void Release();                // +0x04
+};
+struct cBase_s00b8_d320 {
+    void Shutdown();                       // 0x00b8c0f0
+};
+struct ByteVec_s00b8_d320 {
+    char* mpBegin; char* mpEnd; char* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
+    void resize(unsigned int n);           // 0x00b87c70
+    ByteVec_s00b8_d320* CopyCtor(const ByteVec_s00b8_d320* src); // 0x00b85fb0
+    void swap(ByteVec_s00b8_d320* other);  // 0x00b86980
+    ~ByteVec_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct Elem18_s00b8_d320 { char b[0x18]; };
+struct Vec18_s00b8_d320 {
+    Elem18_s00b8_d320* mpBegin; Elem18_s00b8_d320* mpEnd; Elem18_s00b8_d320* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
+    void Resize(unsigned int n);           // 0x00b85f30
+    Vec18_s00b8_d320* CopyCtor(const Vec18_s00b8_d320* src);     // 0x00b84b10
+    void swap(Vec18_s00b8_d320* other);    // 0x00b85ea0
+    ~Vec18_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct cPlanetModelSub_s00b8_d320 {
+    char pad0[0x48];
+    void* mpBuf48;          // +0x48
+    char pad1[0x78 - 0x4c];
+    void* mpBuf78;          // +0x78
+    Vec18_s00b8_d320 mVerts;           // +0x7c
+    ByteVec_s00b8_d320 mBytes;         // +0x90
+    cLayer_s00b8_d320* mpLayer;        // +0xa4
+    void Shutdown2();
+};
+static inline void ResizeTo0(ByteVec_s00b8_d320& v) { v.resize(0); }
+static inline void ResizeTo0(Vec18_s00b8_d320& v) { v.Resize(0); }
+template <class V> static __forceinline void ClearAndShrink(V& v)
+{
+    if (v.mpEnd - v.mpBegin != 0)
+        ResizeTo0(v);
+    V tmp;
+    tmp.CopyCtor(&v);
+    v.swap(&tmp);
+}
+// @ 0x00b8d320 ?Shutdown2@cPlanetModelSub@@QAEXXZ
+void cPlanetModelSub_s00b8_d320::Shutdown2()
+{
+    ((cBase_s00b8_d320*)((char*)this - 4))->Shutdown();
+    mpLayer->StopAudio();
+    mpLayer->Release();
+    mpLayer = 0;
+    FUN_00f47380(mpBuf48);
+    FUN_00f47380(mpBuf78);
+    mpBuf48 = 0;
+    mpBuf78 = 0;
+    ClearAndShrink(mBytes);
+    ClearAndShrink(mVerts);
 }
 
 // @ 0x00b7f190

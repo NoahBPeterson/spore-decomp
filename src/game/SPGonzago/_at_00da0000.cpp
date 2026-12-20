@@ -17,6 +17,7 @@ extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
 extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
+extern "C" float g_1485720;                         // 0x01485720 = 1.0f
 #include <new>
 #include <math.h>
 #include "SP/cCombatant.h"
@@ -653,6 +654,7 @@ struct cSub558 {
     u8 mData[0x10];
     void FUN_00cc7f90(u32 a);
 };
+struct Chieftain_s00da6820;
 struct cTribe_s00da_7780 {
     void* vptr;                            // +0x00
     u8  pad_004[0x268];
@@ -660,6 +662,7 @@ struct cTribe_s00da_7780 {
     cSPTimer mTimer270;                    // +0x270
     u8  pad_290[0x2c8];
     cSub558 mSub558;                       // +0x558
+    Chieftain_s00da6820* GetChieftain();   // 0x00c8fd30
     void FindSpot(u32 a, u32 b);  // 0x00c98750 (cTribe::FindSpot)
     void FUN_00c950f0(Creature* p);
     void V_9c(Creature* p, u32 a) { (*(void (__thiscall**)(void*, Creature*, u32))(*(char**)this + 0x9c))(this, p, a); }
@@ -1021,6 +1024,32 @@ float __cdecl FUN_00da67c0(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
     return 0.0f;
 }
 
+// ---- items of slice s00da6820 begin
+struct OrderQueue_s00da6820 {
+    void* Play(unsigned int lo, unsigned int hi);                 // 0x00bc96a0
+};
+struct StimOwner_s00da6820 {
+    char mPad[8];
+    OrderQueue_s00da6820 mQueue;                                  // +0x08
+};
+struct Chieftain_s00da6820 {
+    char mPad[0xb4c];
+    StimOwner_s00da6820* mpStim;                                  // +0xb4c
+};
+// ---- items of slice s00da6820 end
+
+// @ 0x00da6820
+float __cdecl FUN_00da6820(Creature* pCreature, int, int, unsigned int flags)
+{
+    bool on = false;
+    if (flags & 2) {
+        Chieftain_s00da6820* pChief = pCreature->GetTribe()->GetChieftain();
+        if (pChief && pChief->mpStim->mQueue.Play(0, 0x80))
+            on = true;
+    }
+    return on ? g_1485720 : 0.0f;
+}
+
 // @ 0x00da6880
 float __cdecl FUN_00da6880(cSPCreatureCitizen_s00da_6880* c, u32 a, u32 b, u8 flags, behavior_stimuli_s00da_6880* stim, u8* out)
 {
@@ -1326,6 +1355,257 @@ float10 f00da8fe0(void)
         x = lo;
     }
     return (float10)x * (float10)g_half;
+}
+
+// ---- items of slice s00da9950 begin
+struct C_00af0bd0_s00da9950 { int FUN_00af0bd0(unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00af13b0(...);
+struct C_00c22f50_s00da9950 { int FUN_00c22f50(); };
+struct C_00cee380_s00da9950 { double FUN_00cee380(); };
+struct C_00d997e0_s00da9950 { int FUN_00d997e0(); };
+extern "C" float __cdecl FUN_00da82f0(...);
+// ---- items of slice s00da9950 end
+
+// @ 0x00da9950
+extern "C" float __cdecl FUN_00da9950(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    float v_l4;
+    int t1006;
+    double t5;
+    double t8;
+    int t1018;
+    int t1015;
+    int t1026;
+    float t18;
+    v_l4 = (float)(((float)((float)0)));
+    if (((unsigned char)((unsigned char)(a16) & (unsigned char)1)) == (unsigned char)0) {
+        t5 = (double)((C_00cee380_s00da9950*)(((int)(((int)(((int)((C_00c22f50_s00da9950*)(((int)((int)(a4)))))->FUN_00c22f50()))) + (int)524))))->FUN_00cee380();
+        if (!(t5 > (double)0)) {
+            t8 = (double)((C_00cee380_s00da9950*)(((int)((int)(a4) + (int)52))))->FUN_00cee380();
+            if (!(t8 > (double)0)) {
+                return (float)((float)0);
+            }
+        }
+        t1015 = (int)((C_00af0bd0_s00da9950*)((int)FUN_00af13b0()))->FUN_00af0bd0((unsigned int)((int)(a4)), (unsigned int)((int)1), (unsigned int)(((int)((int)&v_l4))));
+        if ((unsigned char)(t1015) != (unsigned char)0) {
+            t1026 = (int)((C_00c22f50_s00da9950*)(((int)((int)(a4)))))->FUN_00c22f50();
+            t18 = (float)FUN_00da82f0((unsigned int)(t1026), (unsigned int)((int)73478159));
+            if (v_l4 > t18) {
+                if ((int)(a20) != (int)0) {
+                    t1015 = (int)((C_00d997e0_s00da9950*)(((int)((int)(a20)))))->FUN_00d997e0();
+                }
+                *(int*)((char*)((int)(a20)) + 24) = (int)((int)1);
+                *(unsigned char*)((char*)((int)(a24))) = (unsigned char)((int)1);
+                return (float)((float)1);
+            }
+        }
+    }
+    return (float)((float)0);
+}
+
+// ---- items of slice s00daccf0 begin
+struct Scale_s00daccf0 { char mPad[0x80]; float mValue; };   // +0x80
+struct ObjMgr_s00daccf0 {
+    void Mode0A(void* pObj);                                 // 0x00b453a0
+};
+extern "C" ObjMgr_s00daccf0* __cdecl FUN_00b3d310();
+struct Creature_s00daccf0 {
+    char mPad[0xc0];
+    char mObj[1];                                            // +0xc0
+    char mPad2[0xb54 - 0xc1];
+    Scale_s00daccf0* mpScale;                                // +0xb54
+    char mPad3[0xb5e - 0xb58];
+    char mFlag;                                              // +0xb5e
+    void UpdateLocomotion(int force);                        // 0x00c14750
+};
+// ---- items of slice s00daccf0 end
+
+// @ 0x00daccf0
+void __cdecl FUN_00daccf0(Creature_s00daccf0* pCreature)
+{
+    struct PadBase { char pad[0xc0]; };
+    struct ObjBase { char mObj[1]; };
+    struct Deriv : PadBase, ObjBase {};
+
+    if (pCreature->mFlag == 0)
+        pCreature->UpdateLocomotion(1);
+    if (pCreature->mpScale)
+        pCreature->mpScale->mValue = g_1485720;
+    if (FUN_00b3d310())
+        FUN_00b3d310()->Mode0A(static_cast<ObjBase*>(reinterpret_cast<Deriv*>(pCreature))->mObj);
+}
+
+// ---- items of slice s00dadbc0 begin
+struct Vec3_s00dadbc0 { float x, y, z; };
+struct Locomotion_s00dadbc0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00dadbc0* GetPosition();             // slot 0xb (+0x2c)
+};
+struct OrderQueue_s00dadbc0 {
+    void* Play(unsigned int lo, unsigned int hi);            // 0x00bc96a0
+};
+struct StimOwner_s00dadbc0 {
+    char mPad[8];
+    OrderQueue_s00dadbc0 mQueue;
+};
+struct Creature_s00dadbc0 {
+    char mPad[0xc0];
+    Locomotion_s00dadbc0* mpLoco;                            // +0xc0
+    char mPad2[0xb4c - 0xc4];
+    StimOwner_s00dadbc0* mpStim;                             // +0xb4c
+    void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00dadbc0* pPos, const Vec3_s00dadbc0* pFacing, float speed, float arg);  // 0x00c1c5c0
+};
+extern "C" float g_1470f1c;                                 // 0x01470f1c = 2.0f
+extern "C" float g_13ec4b8;                                 // 0x013ec4b8 = kVectorEpsilon
+// ---- items of slice s00dadbc0 end
+
+// @ 0x00dadbc0
+bool __cdecl FUN_00dadbc0(Creature_s00dadbc0* pCreature)
+{
+    void* pRecord = pCreature->mpStim->mQueue.Play(0, 0x2000);
+    if (pRecord) {
+    Creature_s00dadbc0* pTarget = (Creature_s00dadbc0*)FUN_00d999d0(pRecord);
+    if (pTarget) {
+    Locomotion_s00dadbc0* pLoco = (Locomotion_s00dadbc0*)&pCreature->mpLoco;
+    const Vec3_s00dadbc0* pPos = pLoco->GetPosition();
+    const Vec3_s00dadbc0* pTargetPos = ((Locomotion_s00dadbc0*)&pTarget->mpLoco)->GetPosition();
+    Vec3_s00dadbc0 d;
+    d.x = pTargetPos->x - pPos->x;
+    d.y = pTargetPos->y - pPos->y;
+    d.z = pTargetPos->z - pPos->z;
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    float inv = 1.0f / (float)sqrt(s + g_13ec4b8);
+    Vec3_s00dadbc0 dir;
+    dir.x = inv * d.x;
+    dir.y = inv * d.y;
+    dir.z = inv * d.z;
+    pCreature->MoveToPointAndFacingAtSpeed(2, pLoco->GetPosition(), &dir, 1.0f, g_1470f1c);
+    return true;
+    }
+    }
+    return false;
+}
+
+// ---- items of slice s00dafb60 begin
+extern "C" void __cdecl FUN_0116d858(...);
+struct il2c_vc0_s00dafb60 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00dafb60 {
+    virtual void s0();
+};
+struct il2c_vc2_s00dafb60 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3_s00dafb60 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual int s22();
+};
+struct il2c_vc4_s00dafb60 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+// ---- items of slice s00dafb60 end
+
+// @ 0x00dafb60
+extern "C" bool __cdecl FUN_00dafb60(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
+{
+    int t1003;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1021;
+    int t1025;
+    int t1030;
+    int t1033;
+    int t1037;
+    int t1040;
+    int t1041;
+    int t1042;
+    bool t1043;
+    bool t1045;
+    if ((int)(a24) != (int)0) {
+        *(int*)((char*)((int)(a24))) = (int)((int)0);
+    }
+    t1003 = (int)(*(int*)((char*)((int)(a28)) + 8));
+    if (t1003 != (int)0) {
+        t1008 = (int)((il2c_vc0_s00dafb60*)(t1003))->s3((int)((int)&FUN_0116d858));
+        t1011 = (int)(t1008);
+    } else {
+        t1011 = (int)((int)0);
+    }
+    t1012 = (int)(*(int*)((char*)((int)(a24))));
+    if (t1011 != t1012) {
+        if (t1011 != (int)0) {
+            t1015 = (int)(t1011);
+            ((il2c_vc1_s00dafb60*)(t1015))->s0();
+        }
+        *(int*)((char*)((int)(a24))) = (int)(t1011);
+        if (t1012 != (int)0) {
+            t1021 = (int)(t1012);
+            ((il2c_vc2_s00dafb60*)(t1021))->s1();
+        }
+    }
+    t1025 = (int)(*(int*)((char*)((int)(a24))));
+    *(int*)((char*)((int)(a24)) + 24) = (int)((int)(-1));
+    if (t1025 != (int)0) {
+        *(int*)((char*)((int)(a24)) + 20) = (int)((int)0);
+        *(int*)((char*)((int)(a24)) + 28) = (int)((int)0);
+        t1030 = (int)((il2c_vc3_s00dafb60*)(t1025))->s22();
+        *(int*)((char*)((int)(a24)) + 16) = (int)(t1030);
+        t1033 = (int)(*(int*)((char*)((int)(a24))));
+        t1037 = (int)((il2c_vc4_s00dafb60*)((t1033 + (int)(52))))->s11();
+        t1040 = (int)(*(int*)((char*)(t1037)));
+        *(int*)((char*)((int)(a24)) + 4) = (int)(t1040);
+        t1041 = (int)(*(int*)((char*)(t1037) + 4));
+        *(int*)((char*)((int)(a24)) + 8) = (int)(t1041);
+        t1042 = (int)(*(int*)((char*)(t1037) + 8));
+        *(int*)((char*)((int)(a24)) + 12) = (int)(t1042);
+        t1043 = true;
+        return (bool)(t1043);
+    }
+    t1045 = false;
+    return (bool)(t1045);
 }
 
 // globals this file uses, with the values the game starts with

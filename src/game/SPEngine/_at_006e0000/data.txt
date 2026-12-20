@@ -1,2 +1,8 @@
 0170a6b4 gVertexBufferListHead
 0170a798 gIndexBufferListHead
+016f6590 g_activeColor
+016f89c4 g_colorIsWhite
+016f9528 g_softStateDirty
+016f96a8 g_globalColorBits
+016f9530 g_samplerDirty
+016f9fc8 g_samplerState

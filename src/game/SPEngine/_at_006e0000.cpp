@@ -34,6 +34,32 @@ struct IndexBufferCheat : cCommandBase {
 void* operator new(unsigned n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
+// Graphics global state (slice s006e6100). TODO(rewrite): use the real GlobalState class header.
+extern uint32_t g_activeColor[4];         // 0x016f6590
+extern int g_colorIsWhite;                // 0x016f89c4
+extern int g_softStateDirty;              // 0x016f9528
+extern uint32_t g_globalColorBits[4];     // 0x016f96a8
+extern unsigned int g_samplerDirty[64];   // 0x016f9530
+extern unsigned int g_samplerState[1024]; // 0x016f9fc8
+
+// Stand-ins for the shader message and object helpers (slices s006e6100 / s006e6b00).
+// TODO(rewrite): replace with the real header classes once their layouts are known.
+extern "C" void* FUN_0067dd50();          // 0x0067dd50
+typedef void(__thiscall* VirtualFn2_s006e6810)(void*, int, int);
+struct Manager_s006e6810 { void* vtbl; };
+struct ShaderHost_s006e6810 {
+    uint32_t mFields[0x100];              // 0x400-byte object
+    char HandleMessage2(int msg, int extra); // 0x006e6810
+};
+extern "C" void __cdecl FUN_006ddeb0(int a, int b, int c, int d, int e, int f); // 0x006ddeb0
+struct Obj6e6b_s006e6b00 {
+    char pad0[0x160];
+    int m160;
+    char pad164[0x368 - 0x164];
+    int m368;
+    void Set(int a, int b, int c, int d, int e);
+};
+
 // @ 0x006e0f90
 void VisitCharts()
 {
@@ -100,4 +126,56 @@ void CreateBufferCheats()
     SP::CheatManager();
     new ("Graphics/IndexBufferCheat", 0, 0, 0, 0) IndexBufferCheat;
     SP::CheatManager();
+}
+
+// @ 0x006e6500
+void SetActiveColor(const float* c)
+{
+    g_activeColor[0] = ((const uint32_t*)c)[0];
+    g_activeColor[1] = ((const uint32_t*)c)[1];
+    g_activeColor[2] = ((const uint32_t*)c)[2];
+    g_activeColor[3] = ((const uint32_t*)c)[3];
+    if (1.0f == c[0] && 1.0f == c[1] && 1.0f == c[2] && 1.0f == c[3]) {
+        g_colorIsWhite = 1;
+    } else {
+        g_colorIsWhite = 0;
+    }
+}
+
+// @ 0x006e6570
+void SetGlobalColor(const float* c)
+{
+    g_softStateDirty |= 0x10;
+    g_globalColorBits[0] = *(const uint32_t*)&c[0];
+    g_globalColorBits[1] = *(const uint32_t*)&c[1];
+    g_globalColorBits[2] = *(const uint32_t*)&c[2];
+    g_globalColorBits[3] = *(const uint32_t*)&c[3];
+}
+
+// @ 0x006e65a0
+void SetSamplerState(int index, int sampler, unsigned int value)
+{
+    g_samplerDirty[index] |= 1u << (sampler - 1);
+    g_samplerState[sampler + index * 14] = value;
+}
+
+// @ 0x006e6810
+char ShaderHost_s006e6810::HandleMessage2(int msg, int)
+{
+    if (msg == 0x6694879) {
+        if (*(char*)((char*)this + 0x354) != 0) {
+            Manager_s006e6810* m = (Manager_s006e6810*)FUN_0067dd50();
+            VirtualFn2_s006e6810 fn = (VirtualFn2_s006e6810)((void**)m->vtbl)[0x60 / 4];
+            fn(m, 0x16, 2);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// @ 0x006e6b00
+void Obj6e6b_s006e6b00::Set(int a, int b, int c, int d, int e)
+{
+    FUN_006ddeb0(a, b, c, d, e, m368);
+    m160 = a;
 }

@@ -3007,6 +3007,32 @@ void FUN_00779710(unsigned reg, unsigned p2, int isVS)
         SETPS(g_pDevice, reg, v, 1);
 }
 
+// ---- items of slice s00779790 ----
+struct Texture_s0077_9790 { char pad[0xc]; unsigned short mWidth, mHeight; };
+struct TexInfo_s0077_9790 { float w, h, invW, invH; };
+extern "C" Texture_s0077_9790* g_16f5c58[8];   // 0x16f5c58: textures bound to the sampler slots
+
+// @ 0x00779790
+void __cdecl FUN_00779790(unsigned startRegister, unsigned count, int bVertex)
+{
+    TexInfo_s0077_9790 info[8];
+    for (unsigned i = 0; i < count; ++i) {
+        Texture_s0077_9790* t = g_16f5c58[i];
+        if (t) {
+            info[i].w = (float)t->mWidth;
+            info[i].h = (float)t->mHeight;
+            info[i].invW = DAT_01485720 / info[i].w;
+            info[i].invH = DAT_01485720 / info[i].h;
+        } else {
+            info[i] = *(TexInfo_s0077_9790*)gFallbackShaderVec4;
+        }
+    }
+    if (bVertex)
+        SETVS(g_pDevice, startRegister, &info[0].w, count);
+    else
+        SETPS(g_pDevice, startRegister, &info[0].w, count);
+}
+
 // @ 0x007799f0
 void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, int isVS)
 {
@@ -3198,6 +3224,14 @@ void __cdecl FUN_0077a160(unsigned reg, unsigned count, int isVS)
         }
     }
     UploadTransposed(v, reg, count, isVS);
+}
+
+// @ 0x0077af70
+void __cdecl FUN_0077af70(unsigned reg, unsigned count, int isVS)
+{
+    float n[16];
+    Inverse44(g_M, n);
+    UploadTransposed(n, reg, count, isVS);
 }
 
 // @ 0x0077bc10
@@ -3763,6 +3797,55 @@ void* Inline40_77e2c0::Ctor(void* a, char* b) {
   this->cap = inl + 0x40;
   ((Vec4_77d800*)this)->Assign((char*)a, b, b);
   return this;
+}
+
+// ---- items of slice s0077e320 ----
+struct ConstBlock_s0077_e320 {
+    char mPad0;
+    unsigned char mCount;     // +0x01 number of vectors in mData
+    char mPad2[0x2e];
+    float mData[4];           // +0x30
+};
+struct DefaultConsts_s0077_e320 {
+    float* mpData;
+    DefaultConsts_s0077_e320(int n, const void* pInit); // 0x0077e260
+    ~DefaultConsts_s0077_e320();                        // 0x013bfda0 (the atexit stub)
+};
+template <class T> inline const T& Min_s0077_e320(const T& a, const T& b) { return (b < a) ? b : a; }
+
+// @ 0x0077e320
+void __cdecl FUN_0077e320(unsigned start, int count, int bVertex)
+{
+    ConstBlock_s0077_e320* blk = (ConstBlock_s0077_e320*)g_179560;   // 0x16f6e0c
+    int have = 0;
+    if (blk) {
+        have = blk->mCount;
+        _ReadWriteBarrier();
+        if (count <= have) {
+            if (bVertex)
+                SETVS(g_pDevice, start, blk->mData, count);
+            else
+                SETPS(g_pDevice, start, blk->mData, count);
+            return;
+        }
+        if (bVertex)
+            SETVS(g_pDevice, start, blk->mData, blk->mCount);
+        else
+            SETPS(g_pDevice, start, blk->mData, blk->mCount);
+        start += blk->mCount;
+    }
+    static DefaultConsts_s0077_e320 sDefaults(16, gFallbackShaderVec4);
+    int remaining = count - have;
+    while (remaining > 0) {
+        int sixteen = 16;
+        int chunk = Min_s0077_e320(remaining, sixteen);
+        if (bVertex)
+            SETVS(g_pDevice, start, sDefaults.mpData, chunk);
+        else
+            SETPS(g_pDevice, start, sDefaults.mpData, chunk);
+        remaining -= chunk;
+        start += chunk;
+    }
 }
 
 // @ 0x0077e4a0  (560 bytes) set up the normalization shader constants and apply them.
