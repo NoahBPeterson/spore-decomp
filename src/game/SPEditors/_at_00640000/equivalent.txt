@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEditors/_at_00640000.cpp  ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z  0064c400  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

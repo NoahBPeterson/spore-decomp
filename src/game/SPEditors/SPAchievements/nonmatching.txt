@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0067a6e0 166 HintManager::HandleHintMessage complete; branch layout (End block out of line, redundant cur!=win test) and ebx/esi/edi allocation differ [equiv: WEAK 22% coverage]
 006766e0 0 other: moved from match/slices/s00676660/s00676660.cpp
 00676710 186 Controller::AwardAchievement: complete; register allocation (id kept in ebx, return value spilled) and extra it==it+1 check differ
 00676ed0 0 other: moved from match/slices/s00676660/s00676660.cpp

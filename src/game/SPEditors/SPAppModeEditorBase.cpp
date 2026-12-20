@@ -9367,16 +9367,29 @@ void SP::cAppModeEditorBase_s0057_44b0::SwitchToPlayModeCamera()
 // @ 0x00574b40
 int SP::cAppModeEditorBase_s0057_44b0::ScoreCreatureForZCorp()
 {
+    struct H {
+        static __forceinline void F2(SP::cSPEditorBlock_s0057_44b0* b, uint32_t id, float& value, float defaultValue)
+        {
+            cPropertyList_s0057_44b0* list = b->mpPropList;
+            value = defaultValue;
+            Property* prop;
+            if (list && list->GetProperty(id, prop) && prop->mnType == 0xd)
+                value = *prop->GetValueFloat();
+        }
+    };
     int count = mEditorSaveModel->GetBlockCount();
     float minScore = 100.0f;
     float scale = SP::GetPropertyFloat(mCurrentConfigProperties, 0x542ed1b, 1.0f);
     BoundingBox_s0057_44b0 box;
     mEditorSaveModel->GetBoundingBox(&box, 0);
     float dx = box.upper.x - box.lower.x;
+    _ReadWriteBarrier();
     float dy = box.upper.y - box.lower.y;
     float dz = box.upper.z - box.lower.z;
-    float size = (dx < dy) ? dy : dx;
-    if (size < dz)
+    float size = dx;
+    if (dy > dx)
+        size = dy;
+    if (dz > size)
         size = dz;
     float sizeScale = 2.0f / size;
     float scaledSize = sizeScale / scale;
@@ -9388,8 +9401,8 @@ int SP::cAppModeEditorBase_s0057_44b0::ScoreCreatureForZCorp()
             ((SP::cSPEditorBlock_s0043_e3f0*)mEditorSaveModel->GetBlock(i))->F_43f250();
             score = mEditorSaveModel->GetBlock(i)->GetPartScaleFactor() * scaledSize;
         } else {
-            float divisor = SP::GetPropertyValueFloat(mEditorSaveModel->GetBlock(i)->mpPropList, 0xfba614, 1.0f);
-            score = mEditorSaveModel->GetBlock(i)->mCost / divisor * sizeScale;
+            H::F2(mEditorSaveModel->GetBlock(i), 0xfba614, score, 1.0f);
+            score = mEditorSaveModel->GetBlock(i)->mCost / score * sizeScale;
         }
         if (score < minScore)
             minScore = score;

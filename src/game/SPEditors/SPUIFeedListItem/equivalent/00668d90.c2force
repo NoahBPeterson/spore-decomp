@@ -1,0 +1,4 @@
+# 0x00668d90: c2's choices that make cl 15.00 build retail's bytes from SPUIFeedListItem.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?GetAssetList@FeedItem@@QAEXPAUVec@@@Z 4 5 < 4 < 3
+order ?GetAssetList@FeedItem@@QAEXPAUVec@@@Z 21 5 < 4 < 3

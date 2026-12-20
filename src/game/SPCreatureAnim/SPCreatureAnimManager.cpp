@@ -7234,7 +7234,7 @@ bool Mgr::WriteAnimListFile(IStream* file)
 // @ 0x00a08540
 bool __stdcall FUN_00a08540(IStream* s)
 {
-    uint64 ts = 0;
+    uint64 ts;
     GetTickCount100ns((unsigned int*)&ts);
 
     struct { uint32_t lo; uint32_t magic; uint32_t hi; } k;
@@ -7251,63 +7251,73 @@ bool __stdcall FUN_00a08540(IStream* s)
 
     IStream* r = (IStream*)h->s6();
 
-    uint32_t magic = 0x70637470;
-    WriteU32(r, &magic, 1, 0);
-    uint32_t ver = 4;
-    WriteU32(r, &ver, 1, 0);
-    uint32_t f = *(uint32_t*)&g_f1550b84;
-    WriteU32(r, &f, 1, 0);
+    struct W {
+        static __forceinline void u32(IStream* st, uint32_t val) {
+            WriteU32(st, &val, 1, 0);
+        }
+        static __forceinline void f32(IStream* st, float val) {
+            WriteU32(st, &val, 1, 0);
+        }
+    };
 
+    W::u32(r, 0x70637470);
+    W::u32(r, 4);
+    W::f32(r, g_f1550b84);
+
+    uint32_t n0 = (uint32_t)((g_p070->p4 - g_p070->p0) / 0x14);
+    W::u32(r, n0);
     Vec14* v = g_p070;
-    uint32_t n0 = (uint32_t)((v->p4 - v->p0) / 0x14);
-    WriteU32(r, &n0, 1, 0);
     for (uint32_t i = 0; i < n0; ++i) {
+        int len = (int)(((Elem14*)v->p0)[i].strEnd - ((Elem14*)v->p0)[i].str);
         Elem14* e = (Elem14*)(v->p0 + i * 0x14);
-        EA::IO::WriteCString((EA::IO::IStream*)r, (char const*)e->str, (int)(e->strEnd - e->str), 0);
-        uint32_t x = e->f10;
-        WriteU32(r, &x, 1, 0);
+        EA::IO::WriteCString((EA::IO::IStream*)r, (char const*)e->str, len, 0);
+        W::u32(r, ((Elem14*)v->p0)[i].f10);
     }
 
+    W::u32(r, g_p074->count);
     MapHead* m1 = g_p074;
-    uint32_t c1 = m1->count;
-    WriteU32(r, &c1, 1, 0);
-    for (uint8_t* nd = m1->root; nd != m1->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
+    for (uint8_t* nd = m1->root; nd != (uint8_t*)&m1->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
         Node3* v1 = (Node3*)nd;
-        WriteU32(r, &v1->a10, 1, 0);
-        WriteU32(r, &v1->a14, 1, 0);
-        WriteU32(r, &v1->a18, 1, 0);
+        W::u32(r, v1->a10);
+        W::u32(r, v1->a14);
+        W::u32(r, v1->a18);
     }
 
+    W::u32(r, g_p080->count);
     MapHead* m2 = g_p080;
-    uint32_t c2 = m2->count;
-    WriteU32(r, &c2, 1, 0);
-    for (uint8_t* nd = m2->root; nd != m2->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
+    for (uint8_t* nd = m2->root; nd != (uint8_t*)&m2->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
         NodeVec* nv = (NodeVec*)nd;
-        WriteU32(r, &nv->key, 1, 0);
-        int cnt = (int)((nv->vecEnd - nv->vecBegin) >> 2);
-        WriteU32(r, &cnt, 1, 0);
-        for (int i = 0; i < cnt; ++i) {
-            uint32_t x = nv->vecBegin[i];
-            WriteU32(r, &x, 1, 0);
+        W::u32(r, nv->key);
+        uint32_t cnt = (uint32_t)(nv->vecEnd - nv->vecBegin);
+        W::u32(r, cnt);
+        for (uint32_t i = 0; i < cnt; ++i) {
+            W::u32(r, nv->vecBegin[i]);
         }
     }
 
+    struct Vec16Local {
+        Elem16* begin;
+        Elem16* end;
+    };
+    struct NodeVec16Local {
+        uint32_t pad00[4];
+        uint32_t key;
+        Vec16Local* vec;
+    };
+
+    W::u32(r, g_p078->count);
     MapHead* m3 = g_p078;
-    uint32_t c3 = m3->count;
-    WriteU32(r, &c3, 1, 0);
-    for (uint8_t* nd = m3->root; nd != m3->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
-        NodeVec16* nv = (NodeVec16*)nd;
-        WriteU32(r, &nv->key, 1, 0);
-        int cnt = (int)((nv->vecEnd - nv->vecBegin) >> 4);
-        WriteU32(r, &cnt, 1, 0);
-        for (int i = 0; i < cnt; ++i) {
-            Elem16* e = nv->vecBegin + i;
-            WriteU32(r, &e->a0, 1, 0);
-            uint32_t f4 = *(uint32_t*)&e->f4;
-            WriteU32(r, &f4, 1, 0);
-            uint32_t f8 = *(uint32_t*)&e->f8;
-            WriteU32(r, &f8, 1, 0);
-            WriteU32(r, &e->aC, 1, 0);
+    for (uint8_t* nd = m3->root; nd != (uint8_t*)&m3->end; nd = (uint8_t*)RBTreeIncrement(nd)) {
+        NodeVec16Local* nv = (NodeVec16Local*)nd;
+        W::u32(r, nv->key);
+        Vec16Local* vec = nv->vec;
+        uint32_t cnt = (uint32_t)(vec->end - vec->begin);
+        W::u32(r, cnt);
+        for (uint32_t i = 0; i < cnt; ++i) {
+            W::u32(r, vec->begin[i].a0);
+            W::f32(r, vec->begin[i].f4);
+            W::f32(r, vec->begin[i].f8);
+            W::u32(r, vec->begin[i].aC);
         }
     }
 

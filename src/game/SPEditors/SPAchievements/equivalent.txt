@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/SPAchievements.cpp  ?handle@HM6e0@@QAE_NPAUHintWin@@PAUHMsg@@@Z  0067a6e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

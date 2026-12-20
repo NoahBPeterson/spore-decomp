@@ -503,6 +503,8 @@ struct GaitEntryVec {
   void realloc_insert(GaitKeyEntry* pos, const GaitKeyEntry& value);   // 0x009e47c0
   void destroyRange(GaitKeyEntry* first, GaitKeyEntry* last);          // 0x009e0b90
   void Construct(unsigned n, const GaitKeyEntry* v);                   // 0x009e4630
+  struct EA2 { EA2() {} };
+  void Construct(unsigned n, const EA2& v = EA2());                    // 0x009e4630
 };
 
 // Sorted speed->GaitKeyData table (0x18, at GaitStaticTable + 0x18)
@@ -570,7 +572,10 @@ struct GaitStaticTable {
   void AddElem(const StepLengthKey& e);             // 0x009e1610
   void ResetDefault();                              // 0x009e4aa0
   void BuildFromSource(const GaitParserHolder* src);  // 0x009e4c00
+  bool ReadFromText(char* data, int size);          // 0x009e4e30
+  void LoadSteps(const BinaryGaitHeader* s);        // 0x009e1760
   void Load(const BinaryGaitHeader* s);             // 0x009e5070
+  void* DeletingDtor(unsigned flags);               // 0x009a95e0
   int ItemCount();                                  // 0x009dd6a0
   int TotalItems();                                 // 0x009dc6a0
   void WriteStepLengthBinary(char* dst);            // 0x009dc760 (ret 4)
@@ -3395,8 +3400,21 @@ void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& valu
 }  // namespace
 
 // ---- moved from match/slices/s009e5070/s009e5070.cpp ------------------------------------
-namespace {
-struct Src_s9e5070 { char pad[0x10]; int n10; unsigned count; };
+namespace s009e_59b0 {
+struct ByteVec_s9e59b0 {
+    char* b; char* e; char* cap; int alloc[2];
+    struct EA { EA() {} };
+    ByteVec_s9e59b0(unsigned n, const EA& a = EA()); // 0x005e9f50
+    ~ByteVec_s9e59b0() {
+        if (b && ((int*)b)[-1] != 0)
+            operator delete[](b);
+    }
+};
+struct Src_s9e5070 {
+    virtual void Seek(int offset, int origin);
+    virtual int Tell();
+    virtual int Read(void* dst, int n);
+};
 struct SrcBuf_s9e5070 { unsigned size; char data[1]; };
 struct Gcmdst_s9e5070 { unsigned count; uint32 pad[0x0b]; };
 int StreamRead(Src_s9e5070* s, void* dst, int n);
@@ -3408,44 +3426,61 @@ void Gcmdst_ReadFromText(Gcmdst_s9e5070* g, void* buf, int n);
 void Gcmdst_ctor(Gcmdst_s9e5070* g);
 
 // @ 0x009e59b0
-void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream, int tag)
+void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
 {
-    unsigned char hdr[12];
-    StreamRead(stream, hdr, 12);
-    if (tag == 0x54494147) {
-        if (*(int*)hdr == 0xb) {
-            SrcBuf_s9e5070* buf = (SrcBuf_s9e5070*)EAAllocate(0x24, "Anim/bingr", 0, 0, 0, 0);
-            Gcmdst_s9e5070* g = (Gcmdst_s9e5070*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-            if (g)
-                Gcmdst_ctor(g);
-            StreamReset(stream, 0, 0);
-            if (StreamRead(stream, buf, (int)(size_t)buf) != 0xc) {
-                if (g)
-                    Gcmdst_dtor_1(g);
-                operator delete[](buf);
-                return 0;
+    uint32 hdr[3];
+    GaitStaticTable* g = 0;
+    stream->Read(hdr, 12);
+    if (hdr[0] != 0x54494147) {
+        if (hdr[0] == 0x73726576 || hdr[0] == 0x76657273) {
+            stream->Seek(0, 2);
+            int n = stream->Tell();
+            ByteVec_s9e59b0 buf(n);
+            stream->Seek(0, 0);
+            char* const data = buf.b;
+            stream->Read(data, n);
+            GaitStaticTable* p = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+            if (p) {
+                p->count = 0;
+                _ReadWriteBarrier();
+                p->v.mpBegin = 0;
+                p->v.mpCapacity = 0;
+                p->v.mpEnd = 0;
+                p->arr.count = 0;
+                p->arr.v.Construct(0);
+                p->ResetDefault();
+            } else {
+                p = 0;
             }
-            GaitRecordReadFromText(buf);
-            return g;
+            p->ReadFromText(data, n);
+            if (data && ((int*)data)[-1] != 0)
+                operator delete[](data);
+            buf.b = 0;
+            return p;
         }
-    } else if (tag == 0x73726576 || tag == 0x76657273) {
-        StreamReset(stream, 0, 2);
-        int n = StreamReadCount(stream);
-        SrcBuf_s9e5070* buf = (SrcBuf_s9e5070*)EAAllocate(n, (const char*)0, 0, 0, 0, 0);
-        StreamReset(stream, 0, 0);
-        StreamRead(stream, buf, n);
-        Gcmdst_s9e5070* g = (Gcmdst_s9e5070*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-        if (g)
-            Gcmdst_ctor(g);
-        if (g)
-            Gcmdst_ReadFromText(g, buf, n);
-        if (buf && ((int*)buf)[-1])
-            operator delete[](buf);
-        return g;
+    } else if (hdr[2] == 0xb) {
+        void* buf = EAAllocate(hdr[1], "Anim/bingr", 0, 0, 0, 0);
+        GaitStaticTable* p = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+        if (p)
+            g = new (p) GaitStaticTable();
+        else
+            g = 0;
+        stream->Seek(0, 0);
+        if (stream->Read(buf, hdr[1]) != (int)hdr[1]) {
+            if (g)
+                g->DeletingDtor(1);
+            g = 0;
+        } else {
+            g->LoadSteps((const BinaryGaitHeader*)buf);
+            g->Load((const BinaryGaitHeader*)buf);
+        }
+        operator delete[](buf);
     }
-    return 0;
+    return g;
 }
+}  // namespace s009e_59b0
 
+namespace {
 struct GaitSource_s9e5070 { unsigned Count(); };
 struct GaitOwner_s9e5070 { void* BuildGaits(void* g); };
 uint32 HashName(const char* s, uint32 basis, int one);  // 0x00932e80

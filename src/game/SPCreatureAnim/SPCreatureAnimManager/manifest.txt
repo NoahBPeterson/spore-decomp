@@ -152,3 +152,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09740@@YA_NPAXPAPAUJob_s00a0_8b00@@@Z  00a09740  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a04630@@YAXPAUcAnimatingCreature_s00a0_3da0@@EE@Z  00a04630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateQuery@anim_qb@@QAEXIM@Z  00a01cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a08540@@YG_NPAUIStream@@@Z  00a08540  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

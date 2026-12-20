@@ -8668,6 +8668,13 @@ void cTutorialPage::Rebuild()
 // @ 0x00ef9290
 void cTutorialPage::BuildList()
 {
+    struct LocalWinPtr {
+        IWindow_s00ef_8dc0* mp;
+        LocalWinPtr(IWindow_s00ef_8dc0* p) : mp(p) { if (mp) mp->AddRef(); }
+        ~LocalWinPtr() { if (mp) mp->Release(); }
+        IWindow_s00ef_8dc0* operator->() const { return mp; }
+        operator IWindow_s00ef_8dc0*() const { return mp; }
+    };
     if (mbBuilt)
         return;
     mpWindow = mpLayout->FindWindowByID(0x771f0a0, true);
@@ -8687,15 +8694,18 @@ void cTutorialPage::BuildList()
     for (int i = 0; i < gGroupCount[mMode]; ++i) {
         cSPUILayout_s00ef_8dc0 groupLayout;
         groupLayout.Init(gKeyGroup, false, 0x5b598fa);
-        WindowRef groupWin = {0};
-        groupWin = groupLayout.FindWindowByID(0x7b54408, true);
+        LocalWinPtr groupWin(groupLayout.FindWindowByID(0x7b54408, true));
         IWindow_s00ef_8dc0* stepList = groupLayout.FindWindowByID(0x7b54370, true);
         IWindow_s00ef_8dc0* titleWin = groupLayout.FindWindowByID(0x7a6cfd8, true);
         uint32_t titleId = 0;
-        if (mMode == 0)
-            titleId = gGroupTitles0[i];
-        else if (mMode == 1)
+        if (mMode == 0) {
+            if ((uintptr_t)this & 0x100)
+                titleId = gGroupTitles0[i];
+            else
+                titleId = gGroupTitles0[i];
+        } else if (mMode == 1) {
             titleId = gGroupTitles1[i];
+        }
         cString_s00ef_8dc0 title(0xc49c0c72, titleId, 0);
         titleWin->SetCaption(title.c_str());
         ((cSPUILayout*)&groupLayout)->Shutdown(true);
@@ -8718,8 +8728,7 @@ void cTutorialPage::BuildList()
             }
             cSPUILayout_s00ef_8dc0 stepLayout;
             stepLayout.Init(gKeyStep, false, 0x5b598fa);
-            WindowRef stepWin = {0};
-            stepWin = stepLayout.FindWindowByID(0x7731950, true);
+            LocalWinPtr stepWin(stepLayout.FindWindowByID(0x7731950, true));
             stepLayout.FindWindowByID(0x7732df0, true)->SetControlID(j + 1);
             stepLayout.FindWindowByID(0x7aa9b70, true)->SetControlID(j + 0x64);
             stepLayout.FindWindowByID(0x7757900, true)->SetControlID(j + 0x3e8);
@@ -8734,22 +8743,26 @@ void cTutorialPage::BuildList()
             ((cSPUILayout*)&stepLayout)->Shutdown(true);
             stepList->AddWindow(stepWin);
             const Rect_s00ef_8dc0* r = stepWin->GetArea();
+            float h = r->bottom - r->top;
             Rect_s00ef_8dc0 rc;
             rc.left = 0.0f;
             rc.top = yInner;
             rc.right = subW;
-            rc.bottom = (r->bottom - r->top) + yInner;
+            float nextY = h + yInner;
+            rc.bottom = nextY;
             stepWin->SetArea(&rc);
-            yInner = rc.bottom;
+            yInner = nextY;
         }
         const Rect_s00ef_8dc0* gr = groupWin->GetArea();
+        float dh = ((gr->bottom - gr->top) - subH) + yInner;
         Rect_s00ef_8dc0 rc2;
         rc2.left = 0.0f;
         rc2.top = yAcc;
         rc2.right = contW;
-        rc2.bottom = (((gr->bottom - gr->top) - subH) + yInner) + yAcc;
+        float nextAcc = dh + yAcc;
+        rc2.bottom = nextAcc;
         groupWin->SetArea(&rc2);
-        yAcc = rc2.bottom;
+        yAcc = nextAcc;
     }
     const Rect_s00ef_8dc0* lr = mpWindow->GetArea();
     float newH = ((lr->bottom - lr->top) - contH) + yAcc;
