@@ -167,18 +167,6 @@ struct VecResizeB {
     void resize(uint32_t n);
 };
 
-// @ 0x007110F0
-void VecResizeB::resize(uint32_t n)
-{
-    if (n > (uint32_t)size()) {
-        typedef int32_t value_type;
-        value_type value = 0;
-        VecB_Insert(this, 0, mpEnd, n - (uint32_t)size(), &value);
-    } else {
-        VecB_Shrink(this, 0, (char*)mpBegin + n * 4, mpEnd);
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // vector range insertion (position, n, value)
 // ---------------------------------------------------------------------------------------------
@@ -929,3 +917,71 @@ void RefVector::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 }  // namespace port_00711070
+
+// ---------------------------------------------------------------------------
+// 0x007110f0: the same code as 0x00711070, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007110f0 {
+namespace port_00711070 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ObjectRef& operator=(const ObjectRef& x);
+    ~ObjectRef()
+    {
+        Object* const p = mpObject;
+        if (p)
+            p->Release();
+    }
+};
+ObjectRef* __cdecl UninitializedCopy(ObjectRef* pFirst, ObjectRef* pLast, ObjectRef* pDest);
+void __cdecl UninitializedFillN(ObjectRef* pFirst, unsigned n, const ObjectRef& value);
+void __cdecl MoveUpAndFill(ObjectRef* pFirst, ObjectRef* pLast, unsigned n, const ObjectRef& value);
+// eastl::vector<ObjectRef>
+struct RefVector {
+    ObjectRef* mpBegin;
+    ObjectRef* mpEnd;
+    ObjectRef* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Grow(ObjectRef* position, unsigned n, const ObjectRef* pValue);
+    // The body is here, as in the original template: cl then knows that the insert leaves the value alone.
+    __declspec(noinline) void DoInsertValues(ObjectRef* position, unsigned n, const ObjectRef& value)       // 0x0070fd50
+    {
+        const ObjectRef temp(value);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            if (n < nExtra) {
+                MoveUpAndFill(position, mpEnd, n, temp);
+                mpEnd += n;
+            }
+            else {
+                UninitializedFillN(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, mpEnd, mpEnd);
+                mpEnd += nExtra;
+            }
+        }
+        else {
+            Grow(position, n, &temp);
+        }
+    }
+    ObjectRef* erase(ObjectRef* first, ObjectRef* last);            // 0x0070fab0
+    void insert(ObjectRef* position, unsigned n, const ObjectRef& value) { DoInsertValues(position, n, value); }
+    void resize(unsigned n);
+};
+
+// @ 0x007110f0
+void RefVector::resize(unsigned n)
+{
+    if (n > size())
+        insert(mpEnd, n - size(), ObjectRef());
+    else
+        erase(mpBegin + n, mpEnd);
+}
+}
+}  // namespace port_007110f0
