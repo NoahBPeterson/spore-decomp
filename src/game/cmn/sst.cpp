@@ -351,39 +351,77 @@ void SndStream_releaseCallback(int p)
     s->stream->ReleaseChunk(*reinterpret_cast<void**>(p - 8));
 }
 
+struct Line_011323a0 {
+    Line_011323a0* mpNext;
+    Line_011323a0* mpPrevious;
+    int mnField08;
+    unsigned int mnId;               // +0x0c
+    volatile int mnFrameRate;        // +0x10
+    volatile int mnPlayed;           // +0x14
+    volatile int mnLength;           // +0x18
+    volatile int mnRemaining;        // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+    unsigned char mnByteSwapped;     // +0x25
+};
+struct Header_011323a0 {
+    int mData[5];
+    void* mpChannels[12];            // +0x14
+    int mMarkers[4];                 // +0x44
+    int mMarkerData[4];              // +0x54
+};
+struct Stream_011323a0 {
+    int mnField00;
+    Stream* mpStream;                // +0x04
+    volatile int mnVoice;            // +0x08
+    int mnStream;                    // +0x0c
+    int mnField10;
+    volatile unsigned char mnState;  // +0x14
+    volatile bool mbExternal;        // +0x15
+    bool mbFixedPan;                 // +0x16
+    unsigned char mnField17;
+    int mnFormat;                    // +0x18
+    int mnNextFormat;                // +0x1c
+    Header_011323a0 mHeader;                // +0x20
+    Header_011323a0 mNextHeader;            // +0x84
+    char mPade8[0x2c];
+    Line_011323a0* mpFirstLine;             // +0x114
+    Line_011323a0* mpLastLine;              // +0x118
+    int mnLines;                     // +0x11c
+    int mFreeLines[2];               // +0x120
+    int mnField128;
+    Line_011323a0* mpLine;         // +0x12c
+};
+extern Stream_011323a0* gStreams_011323a0[];       // 0x016e61e0
 // @ 0x011323a0
-void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self)
+void SndStream_releaseLine(int, unsigned samples, SndStreamState* state)
 {
-    (void)unused;
-    SndLineNode* node = self->lineQueue.head;
-    int iter = 1;
-    for (;;) {
-        unsigned v3 = b;
-        unsigned v5 = 0;
-        if (static_cast<unsigned>(node->remaining) < b) {
-            v5 = b - node->remaining;
-            v3 = b - v5;
+    Line_011323a0* line = ((Stream_011323a0*)state)->mpFirstLine;
+    unsigned left = 0;
+    int lines = 1;
+    do {
+        if (samples > (unsigned)line->mnRemaining) {
+            left = samples - line->mnRemaining;
+            samples -= left;
         }
-        b = v5;
-        node->played += v3;
-        node->remaining -= v3;
-        if (static_cast<unsigned>(node->length) <= static_cast<unsigned>(node->played)) {
-            SndStreamState* st = g_streamStates[node->lineId & 0xff];
-            int v = SNDI_getLineIndex(node->lineId);
-            FUN_01141230(&st->lineQueue, v);
-            FUN_011411a0(st->freeLinePool, v);
-            if (reinterpret_cast<int>(st->currentLine) == v)
-                st->currentLine = 0;
+        line->mnPlayed += samples;
+        line->mnRemaining -= samples;
+        if ((unsigned)line->mnPlayed >= (unsigned)line->mnLength) {
+            Stream_011323a0* const owner = gStreams_011323a0[line->mnId & 0xff];
+            const int index = SNDI_getLineIndex(line->mnId);
+            FUN_01141230((SndLineQueue*)&owner->mpFirstLine, index);
+            FUN_011411a0(owner->mFreeLines, index);
+            if (owner->mpLine == (Line_011323a0*)index)
+                owner->mpLine = 0;
         }
-        if (b == 0)
+        if (left == 0)
             return;
-        node = self->lineQueue.head;
-        ++iter;
-        if (iter > 200) {
-            SndStream_removeLine(node->lineId);
-            return;
-        }
-    }
+        samples = left;
+        line = ((Stream_011323a0*)state)->mpFirstLine;
+        left = 0;
+        ++lines;
+    } while (lines <= 200);
+    SndStream_removeLine(line->mnId);
 }
 
 struct Line_01132450 {
