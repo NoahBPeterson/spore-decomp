@@ -1355,437 +1355,6 @@ __declspec(naked) void FUN_00a9b780()
     }
 }
 
-// @ 0x00a9b8d0  (329 bytes)
-__declspec(naked) void FUN_00a9b8d0()
-{
-    __asm {
-        _emit 0x51
-        // push ecx
-        _emit 0x8B
-        _emit 0x51
-        _emit 0x0C
-        // mov edx, dword ptr [ecx + 0xc]
-        _emit 0x8B
-        _emit 0x82
-        _emit 0x84
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov eax, dword ptr [edx + 0x84]
-        _emit 0x55
-        // push ebp
-        _emit 0x56
-        // push esi
-        _emit 0x8B
-        _emit 0x74
-        _emit 0x24
-        _emit 0x10
-        // mov esi, dword ptr [esp + 0x10]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x5E
-        _emit 0x28
-        // movss xmm3, dword ptr [esi + 0x28]
-        _emit 0x57
-        // push edi
-        _emit 0x3B
-        _emit 0x82
-        _emit 0x88
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // cmp eax, dword ptr [edx + 0x88]
-        _emit 0x0F
-        _emit 0x84
-        _emit 0x8D
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // je 0xa9b97f
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x46
-        _emit 0x08
-        // movss xmm0, dword ptr [esi + 8]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x5E
-        _emit 0x46
-        _emit 0x0C
-        // divss xmm0, dword ptr [esi + 0xc]
-        _emit 0x8B
-        _emit 0xF8
-        // mov edi, eax
-        _emit 0x8B
-        _emit 0x82
-        _emit 0x88
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov eax, dword ptr [edx + 0x88]
-        _emit 0x2B
-        _emit 0xC7
-        // sub eax, edi
-        _emit 0xC1
-        _emit 0xF8
-        _emit 0x02
-        // sar eax, 2
-        _emit 0x83
-        _emit 0xE8
-        _emit 0x01
-        // sub eax, 1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x44
-        _emit 0x24
-        _emit 0x14
-        // movss dword ptr [esp + 0x14], xmm0
-        _emit 0x75
-        _emit 0x06
-        // jne 0xa9b91a
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x07
-        // movss xmm0, dword ptr [edi]
-        _emit 0xEB
-        _emit 0x5E
-        // jmp 0xa9b978
-        _emit 0x89
-        _emit 0x44
-        _emit 0x24
-        _emit 0x0C
-        // mov dword ptr [esp + 0xc], eax
-        _emit 0xDB
-        _emit 0x44
-        _emit 0x24
-        _emit 0x0C
-        // fild dword ptr [esp + 0xc]
-        _emit 0x85
-        _emit 0xC0
-        // test eax, eax
-        _emit 0x7D
-        _emit 0x06
-        // jge 0xa9b92c
-        _emit 0xD8
-        _emit 0x05
-        _emit 0xD0
-        _emit 0x4F
-        _emit 0x3F
-        _emit 0x01
-        // fadd dword ptr [0x13f4fd0]
-        _emit 0xD8
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x14
-        // fmul dword ptr [esp + 0x14]
-        _emit 0xD9
-        _emit 0x5C
-        _emit 0x24
-        _emit 0x14
-        // fstp dword ptr [esp + 0x14]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x2C
-        _emit 0x44
-        _emit 0x24
-        _emit 0x14
-        // cvttss2si eax, dword ptr [esp + 0x14]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x54
-        _emit 0x24
-        _emit 0x14
-        // movss xmm2, dword ptr [esp + 0x14]
-        _emit 0x8B
-        _emit 0x92
-        _emit 0x84
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov edx, dword ptr [edx + 0x84]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x2A
-        _emit 0xC0
-        // cvtsi2ss xmm0, eax
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x5C
-        _emit 0xD0
-        // subss xmm2, xmm0
-        _emit 0x0F
-        _emit 0x2F
-        _emit 0x15
-        _emit 0x78
-        _emit 0x53
-        _emit 0x48
-        _emit 0x01
-        // comiss xmm2, dword ptr [0x1485378]
-        _emit 0x76
-        _emit 0x1C
-        // jbe 0xa9b973
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x0C
-        _emit 0x82
-        // movss xmm1, dword ptr [edx + eax*4]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x44
-        _emit 0x82
-        _emit 0x04
-        // movss xmm0, dword ptr [edx + eax*4 + 4]
-        _emit 0x8D
-        _emit 0x04
-        _emit 0x82
-        // lea eax, [edx + eax*4]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x5C
-        _emit 0xC1
-        // subss xmm0, xmm1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xC2
-        // mulss xmm0, xmm2
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xC1
-        // addss xmm0, xmm1
-        _emit 0xEB
-        _emit 0x05
-        // jmp 0xa9b978
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x04
-        _emit 0x82
-        // movss xmm0, dword ptr [edx + eax*4]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xC3
-        // mulss xmm0, xmm3
-        _emit 0x0F
-        _emit 0x28
-        _emit 0xD8
-        // movaps xmm3, xmm0
-        _emit 0x8B
-        _emit 0x41
-        _emit 0x0C
-        // mov eax, dword ptr [ecx + 0xc]
-        _emit 0x8B
-        _emit 0x50
-        _emit 0x0C
-        // mov edx, dword ptr [eax + 0xc]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x41
-        _emit 0x78
-        // movss xmm0, dword ptr [ecx + 0x78]
-        _emit 0xC1
-        _emit 0xEA
-        _emit 0x02
-        // shr edx, 2
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xC3
-        // mulss xmm0, xmm3
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x44
-        _emit 0x24
-        _emit 0x14
-        // movss dword ptr [esp + 0x14], xmm0
-        _emit 0xF6
-        _emit 0xC2
-        _emit 0x01
-        // test dl, 1
-        _emit 0x74
-        _emit 0x08
-        // je 0xa9b9a4
-        _emit 0x8D
-        _emit 0xAE
-        _emit 0x80
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // lea ebp, [esi + 0x80]
-        _emit 0xEB
-        _emit 0x02
-        // jmp 0xa9b9a6
-        _emit 0x33
-        _emit 0xED
-        // xor ebp, ebp
-        _emit 0x8B
-        _emit 0x91
-        _emit 0xFC
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov edx, dword ptr [ecx + 0x1fc]
-        _emit 0x85
-        _emit 0xD2
-        // test edx, edx
-        _emit 0x74
-        _emit 0x11
-        // je 0xa9b9c1
-        _emit 0x8B
-        _emit 0x86
-        _emit 0x90
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov eax, dword ptr [esi + 0x90]
-        _emit 0x0F
-        _emit 0xAF
-        _emit 0xC2
-        // imul eax, edx
-        _emit 0x03
-        _emit 0x81
-        _emit 0xE8
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // add eax, dword ptr [ecx + 0x1e8]
-        _emit 0xEB
-        _emit 0x02
-        // jmp 0xa9b9c3
-        _emit 0x33
-        _emit 0xC0
-        // xor eax, eax
-        _emit 0x8B
-        _emit 0x51
-        _emit 0x1C
-        // mov edx, dword ptr [ecx + 0x1c]
-        _emit 0xD9
-        _emit 0x44
-        _emit 0x24
-        _emit 0x14
-        // fld dword ptr [esp + 0x14]
-        _emit 0x80
-        _emit 0x79
-        _emit 0x22
-        _emit 0x00
-        // cmp byte ptr [ecx + 0x22], 0
-        _emit 0x52
-        // push edx
-        _emit 0x8B
-        _emit 0xB9
-        _emit 0xD4
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // mov edi, dword ptr [ecx + 0x1d4]
-        _emit 0x8D
-        _emit 0x51
-        _emit 0x68
-        // lea edx, [ecx + 0x68]
-        _emit 0x52
-        // push edx
-        _emit 0x8D
-        _emit 0x91
-        _emit 0x50
-        _emit 0x02
-        _emit 0x00
-        _emit 0x00
-        // lea edx, [ecx + 0x250]
-        _emit 0x52
-        // push edx
-        _emit 0x0F
-        _emit 0x94
-        _emit 0xC2
-        // sete dl
-        _emit 0x0F
-        _emit 0xB6
-        _emit 0xD2
-        // movzx edx, dl
-        _emit 0x52
-        // push edx
-        _emit 0x55
-        // push ebp
-        _emit 0x8D
-        _emit 0x56
-        _emit 0x1C
-        // lea edx, [esi + 0x1c]
-        _emit 0x52
-        // push edx
-        _emit 0x8B
-        _emit 0x54
-        _emit 0x24
-        _emit 0x30
-        // mov edx, dword ptr [esp + 0x30]
-        _emit 0x83
-        _emit 0xC6
-        _emit 0x10
-        // add esi, 0x10
-        _emit 0x56
-        // push esi
-        _emit 0x52
-        // push edx
-        _emit 0x8B
-        _emit 0x51
-        _emit 0x14
-        // mov edx, dword ptr [ecx + 0x14]
-        _emit 0x51
-        // push ecx
-        _emit 0xD9
-        _emit 0x1C
-        _emit 0x24
-        // fstp dword ptr [esp]
-        _emit 0x50
-        // push eax
-        _emit 0x57
-        // push edi
-        _emit 0x8D
-        _emit 0x81
-        _emit 0xBC
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // lea eax, [ecx + 0x1bc]
-        _emit 0x50
-        // push eax
-        _emit 0x8B
-        _emit 0x41
-        _emit 0x10
-        // mov eax, dword ptr [ecx + 0x10]
-        _emit 0x52
-        // push edx
-        _emit 0x50
-        // push eax
-        call FUN_00a7f8d0
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x38
-        // add esp, 0x38
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x5D
-        // pop ebp
-        _emit 0x59
-        // pop ecx
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-    }
-}
-
 // @ 0x00a9ba20  (349 bytes)
 // A gathered key row: two 32-bit values and a kind tag.
 struct Key {
@@ -2609,3 +2178,96 @@ void Group_s00a9_b480::SetEnabled(bool enabled)
     for (unsigned i = 0; i < (unsigned)(mpItemsEnd - mpItemsBegin); ++i)
         mpItemsBegin[i]->SetHidden(!enabled);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a9b8d0: the same code as 0x00a9b8d0, for the type used here.
+// ---------------------------------------------------------------------------
+#include "sse_helpers.h"
+namespace port_00a9b8d0 {
+typedef unsigned char byte;
+extern "C" void __cdecl FUN_00a7f8d0(void* a1, void* a2, void* a3, void* a4, void* a5, float a6,
+                                     void* a7, void* a8, void* a9, void* a10, bool a11,
+                                     void* a12, void* a13, int a14);
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+struct cSwarmParams {
+    char  mPad000[8];
+    float mTime;                 // 0x08
+    float mDuration;             // 0x0c
+    char  mPad010[0x28 - 0x10];
+    float mScale;                // 0x28
+    char  mPad02c[0x90 - 0x2c];
+    int   mnIndex;               // 0x90
+};
+struct FloatValue {
+    float v;
+    FloatValue() {}
+    FloatValue(float a) { v = a; }
+};
+struct FloatCurve {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmInfo {
+    char       mPad000[0xc];
+    unsigned   mFlags;           // 0x0c
+    char       mPad010[0x84 - 0x10];
+    FloatCurve mCurve;           // 0x84
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+static __forceinline float SampleFloatCurve(const FloatCurve& curve, FloatValue t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
+static __forceinline void* LoadPointer(void* const& member) { return member ? member : 0; }
+struct cSwarmTrail {
+    void*  m_vtbl;
+    char   m_pad04[0x0c - 0x04];
+    cSwarmInfo* m_info;                // 0x0c
+    void*  m_10;                       // 0x10
+    void*  m_14;                       // 0x14
+    char   m_pad18[0x1c - 0x18];
+    int    m_1c;                       // 0x1c
+    char   m_pad20[0x22 - 0x20];
+    byte   m_22;                       // 0x22
+    char   m_pad23[0x68 - 0x23];
+    char   m_68[0x10];                 // 0x68
+    float  m_78;                       // 0x78
+    char   m_pad7c[0x1bc - 0x7c];
+    char   m_1bc[0x18];                // 0x1bc
+    void*  m_1d4;                      // 0x1d4
+    char   m_pad1d8[0x1e8 - 0x1d8];
+    char*  m_1e8;                      // 0x1e8
+    char   m_pad1ec[0x1fc - 0x1ec];
+    int    m_1fc;                      // 0x1fc
+    char   m_pad200[0x250 - 0x200];
+    char   m_250[4];                   // 0x250
+    void Update(void* p, void* arg);
+};
+
+// @ 0x00a9b8d0
+void cSwarmTrail::Update(void* p, void* arg)
+{
+    const cSwarmInfo* info = m_info;
+    cSwarmParams* q = (cSwarmParams*)p;
+    float v = q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleFloatCurve(info->mCurve, FloatValue(q->mTime / q->mDuration));
+    const float strength = m_78 * v;
+    void* const pAttach = m_info->Has(2) ? (char*)p + 0x80 : 0;
+    void* const pElement = m_1fc ? m_1e8 + q->mnIndex * m_1fc : 0;
+    FUN_00a7f8d0(m_10, m_14, m_1bc, LoadPointer(m_1d4), pElement, strength, arg,
+                 (char*)p + 0x10, (char*)p + 0x1c, pAttach, m_22 == 0,
+                 m_250, m_68, LoadValue(m_1c));
+}
+}  // namespace port_00a9b8d0
