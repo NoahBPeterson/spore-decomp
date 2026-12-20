@@ -8,6 +8,7 @@
 #include "cSPUIAnimator.h"
 #include "cISPUIBehaviorTimeFunction.h"
 #include "Spui/SPUIAnimation.h"
+#include "Spui/SPUIHelpers.h"
 #include "cSPUIAnimationSequence.h"
 #include "cSPUIBehaviorTimeFunction.h"
 #include "cSPUIObjectAnimation.h"
@@ -89,6 +90,11 @@ class IWindowMethods : public EA::COM::IUnknown32 {
   virtual void SetPhysicalArea(EA::RectT<float> const&);    // slot 27 (+0x6c)
   virtual void SetPhysicalPosition(float, float);           // slot 28 (+0x70)
   virtual void SetPhysicalSize(float, float);               // slot 29 (+0x74)
+
+  // The window helpers in SPUIHelpers.cpp take UIWindowInterface*.  This view and that
+  // interface share the same vtable prefix, so reinterpret the pointer once here rather
+  // than casting at every call site.
+  UIWindowInterface* AsUIWindow() const { return (UIWindowInterface*)this; }
 };
 
 // Concrete time function helpers inheriting cISPUIBehaviorTimeFunction (headers omit subclasses).
@@ -118,10 +124,6 @@ extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);               
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
 extern "C" float __cdecl AttrF18(IWindowMethods* win) throw(...);                   // 0x00805230
-Vector4f* __cdecl SPUIHelpers_GetWindowRotation(IWindowMethods* win);             // 0x00805260
-void __cdecl SPUIHelpers_SetWindowOffset(IWindowMethods* win, float x, float y);  // 0x008082f0
-void __cdecl SPUIHelpers_SetWindowScale(IWindowMethods* win, float sx, float sy); // 0x00808190
-void __cdecl SPUIHelpers_SetWindowRotation(IWindowMethods* win, float* rot);      // 0x00808230
 uint32_t __cdecl ColorLerp(uint32_t c1, uint32_t c2, float t);                    // 0x007f5eb0
 
 template <class T>
@@ -476,9 +478,9 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
     AnimationTimerStorage* out, float duration, float freq, float amp,
     int damping, int phase, float preDelay, float postDelay)
 {
-    int t1003 = (int)out;
-    *(int*)t1003 = (int)&g_cAnimationTimerVtable;
-    *(int*)(t1003 + 4) = 0;
+    int outTimer = (int)out;
+    *(int*)outTimer = (int)&g_cAnimationTimerVtable;
+    *(int*)(outTimer + 4) = 0;
     void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x50u, 4u, (const char*)g_01415404, (EA::Allocator::ICoreAllocator*)alloc);
     int t1010 = (int)mem;
@@ -491,11 +493,11 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
     } else {
         t1016 = 0;
     }
-    int t1017 = *(int*)(t1003 + 4);
+    int t1017 = *(int*)(outTimer + 4);
     if (t1016 != t1017) {
         if (t1016 != 0)
             ((EA::COM::IRefCount*)t1016)->AddRef();
-        *(int*)(t1003 + 4) = t1016;
+        *(int*)(outTimer + 4) = t1016;
         if (t1017 != 0)
             ((EA::COM::IRefCount*)t1017)->Release();
     }
@@ -649,7 +651,7 @@ bool WindowTargetOffsetUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         float t = timer->GetCurrentValue();
         float y = (anim->mData.mTargetPos.y - anim->mData.mFromPos.y) * t + anim->mData.mFromPos.y;
         float x = (anim->mData.mTargetPos.x - anim->mData.mFromPos.x) * t + anim->mData.mFromPos.x;
-        SPUIHelpers_SetWindowOffset(anim->mData.mpWin, x, y);
+        SetWindowOffset(anim->mData.mpWin->AsUIWindow(), x, y);
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -685,7 +687,7 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
         float t = timer->GetCurrentValue();
         float sy = (anim->mData.mTargetScaleY - anim->mData.mFromScaleY) * t + anim->mData.mFromScaleY;
         float sx = (anim->mData.mTargetScaleX - anim->mData.mFromScaleX) * t + anim->mData.mFromScaleX;
-        SPUIHelpers_SetWindowScale(anim->mData.mpWin, sx, sy);
+        SetWindowScaleXY(anim->mData.mpWin->AsUIWindow(), sx, sy);
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -1092,7 +1094,7 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        Vector4f* rot = SPUIHelpers_GetWindowRotation(win);
+        F4* rot = AttrP1c(win->AsUIWindow());
         anim->mData.mCurrentAngle = rot->w;
         return anim->mData.mpWin != 0;
     }
@@ -1100,12 +1102,12 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
         cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
-        float rot[4];
-        rot[0] = anim->mData.mTargetRotation.x;
-        rot[1] = anim->mData.mTargetRotation.y;
-        rot[2] = anim->mData.mTargetRotation.z;
-        rot[3] = anim->mData.mTargetRotation.w * t + anim->mData.mCurrentAngle;
-        SPUIHelpers_SetWindowRotation(anim->mData.mpWin, rot);
+        F4 rot;
+        rot.x = anim->mData.mTargetRotation.x;
+        rot.y = anim->mData.mTargetRotation.y;
+        rot.z = anim->mData.mTargetRotation.z;
+        rot.w = anim->mData.mTargetRotation.w * t + anim->mData.mCurrentAngle;
+        SetWindowRotation(anim->mData.mpWin->AsUIWindow(), &rot);
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {

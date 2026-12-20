@@ -1981,9 +1981,9 @@ void EffectVecDtor_s00c8_95f0::Destroy() {
 }
 
 // @ 0x00c8b5a0
-struct M_00c8b5a0_00bb9ae0 { void FUN_00bb9ae0(); };
-struct C_00c8b5a0 { char pad[72]; M_00c8b5a0_00bb9ae0* p; void FUN_00c8b5a0(); };
-void C_00c8b5a0::FUN_00c8b5a0() { p->FUN_00bb9ae0(); }
+#include "SP/cSPEditorVerbIcon.h"
+struct C_00c8b5a0 { char pad[72]; SP::cSPEditorVerbIcon* p; void FUN_00c8b5a0(); };
+void C_00c8b5a0::FUN_00c8b5a0() { p->GetState(); }
 
 // @ 0x00c8b5b0
 struct M_00c8b5b0_00b1fdb0 { };
@@ -2318,9 +2318,9 @@ void PageVec_s00f1_2ac0::Clear() {
 }
 
 // @ 0x00f19010
-void __cdecl FUN_00f19010_ext(void*, unsigned, unsigned, unsigned, unsigned);
-struct C_00f19010 { unsigned pad[31]; void* p; unsigned a, b, c, d; void FUN_00f19010(); };
-void C_00f19010::FUN_00f19010() { void* q = p; if (q) { p = 0; FUN_00f19010_ext(q, a, b, c, d); } }
+#include "EA/Messaging/HandlerHelpers.h"
+struct C_00f19010 { unsigned pad[31]; EA::Messaging::Server* p; EA::Messaging::IHandler* a; unsigned int const* b; unsigned c; int d; void FUN_00f19010(); };
+void C_00f19010::FUN_00f19010() { EA::Messaging::Server* q = p; if (q) { p = 0; EA::Messaging::RemoveHandler(q, a, b, c, d); } }
 
 // @ 0x00f19170
 #pragma pack(push, 1)

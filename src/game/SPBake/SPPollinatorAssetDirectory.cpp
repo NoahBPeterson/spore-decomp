@@ -7,6 +7,7 @@
 #include "EA/DateTime/DateTime.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/PositionType.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -53,11 +54,8 @@ inline bool SP::cDirectPropertyList::BoolProp(unsigned int index) const { return
 namespace EA {
 namespace IO {
 enum Endian { kEndianBig = 0 };
-bool ReadInt32(IStream* stream, uint32_t* value, uint32_t count, int endian);   // 0x0093a780
-bool ReadUInt64(IStream* stream, uint64_t* value, uint32_t count, int endian);  // 0x0093a800
-bool ReadInt64(IStream* stream, int64_t* value, uint32_t count, int endian);    // 0x0093a800
-bool WriteUint32(IStream* stream, const void* data, int count, int endian);     // 0x0093aa70
-bool WriteUint64(IStream* stream, const void* data, int count, int endian);     // 0x0093ab10
+union U32I32 { uint32_t u; int32_t i; };
+union U64I64 { uint64_t u; int64_t i; };
 inline bool WriteUint32(IStream* stream, uint32_t value) { return WriteUint32(stream, &value, 1, kEndianBig); }
 inline bool WriteUint64(IStream* stream, uint64_t value) { return WriteUint64(stream, &value, 1, kEndianBig); }
 }  // namespace IO
@@ -521,82 +519,82 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
     ScopedRefCount<PollinatorAssetMetadata> pMeta(object_cast<PollinatorAssetMetadata>(resource));
     IStream* pStream = record->GetStream();
 
-    uint32_t nVersion;
-    bool result = ReadInt32(pStream, &nVersion, 1, kEndianBig) && (nVersion >= 7 || nVersion <= 13);
+    U32I32 nVersion;
+    bool result = ReadInt32(pStream, &nVersion.i, 1, kEndianBig) && (nVersion.u >= 7 || nVersion.u <= 13);
     if (!result)
         return false;
 
-    result = result && ReadUInt64(pStream, &pMeta->mnAssetID, 1, kEndianBig);
+    result = result && ReadUint64(pStream, &pMeta->mnAssetID, 1, kEndianBig);
     if (!result)
         return false;
 
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mType, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mGroup, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mInstance, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mType, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mGroup, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mInstance, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mLocalKey.mType).i, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mLocalKey.mGroup).i, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mLocalKey.mInstance).i, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mParentKey.mType).i, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mParentKey.mGroup).i, 1, kEndianBig);
+    result = result && ReadInt32(pStream, &((U32I32&)pMeta->mParentKey.mInstance).i, 1, kEndianBig);
 
-    if (nVersion >= 10)
-        result = result && ReadUInt64(pStream, &pMeta->mnParentAssetID, 1, kEndianBig);
-    if (nVersion >= 12)
-        result = result && ReadUInt64(pStream, &pMeta->mnOriginalParentAssetID, 1, kEndianBig);
-    result = result && ReadInt64(pStream, &pMeta->mnTimeStamp, 1, kEndianBig);
+    if (nVersion.u >= 10)
+        result = result && ReadUint64(pStream, &pMeta->mnParentAssetID, 1, kEndianBig);
+    if (nVersion.u >= 12)
+        result = result && ReadUint64(pStream, &pMeta->mnOriginalParentAssetID, 1, kEndianBig);
+    result = result && ReadUint64(pStream, &((U64I64&)pMeta->mnTimeStamp).u, 1, kEndianBig);
 
-    if (nVersion >= 9) {
-        if (AppProperties()->BoolProp(kAppPropLegacyTimeDownloaded) && nVersion == 10) {
-            uint32_t high;
-            result = result && ReadInt32(pStream, &high, 1, kEndianBig);
-            if (result && high != 0 && high != 0xffffffff) {
-                uint32_t low;
-                result = result && ReadInt32(pStream, &low, 1, kEndianBig);
-                pMeta->mLastModified = (uint64_t)high;
+    if (nVersion.u >= 9) {
+        if (AppProperties()->BoolProp(kAppPropLegacyTimeDownloaded) && nVersion.u == 10) {
+            U32I32 high;
+            result = result && ReadInt32(pStream, &high.i, 1, kEndianBig);
+            if (result && high.u != 0 && high.u != 0xffffffff) {
+                U32I32 low;
+                result = result && ReadInt32(pStream, &low.i, 1, kEndianBig);
+                pMeta->mLastModified = (uint64_t)high.u;
                 pMeta->mLastModified <<= 32;
-                pMeta->mLastModified |= (uint64_t)low;
+                pMeta->mLastModified |= (uint64_t)low.u;
             } else {
                 pMeta->mLastModified = pMeta->mnTimeStamp;
                 if (result)
                     result = pStream->SetPosition(-4, kPositionTypeCurrent);
             }
         } else {
-            result = result && ReadInt64(pStream, &pMeta->mLastModified, 1, kEndianBig);
+            result = result && ReadUint64(pStream, &((U64I64&)pMeta->mLastModified).u, 1, kEndianBig);
         }
     } else {
         pMeta->mLastModified = pMeta->mnTimeStamp;
     }
 
-    uint32_t isLocalized;
-    uint32_t strLen;
-    result = result && ReadInt32(pStream, &isLocalized, 1, kEndianBig);
+    U32I32 isLocalized;
+    U32I32 strLen;
+    result = result && ReadInt32(pStream, &isLocalized.i, 1, kEndianBig);
 
-    if (isLocalized == 0) {
-        result = result && ReadInt64(pStream, &pMeta->mnServerAuthorID, 1, kEndianBig);
+    if (isLocalized.u == 0) {
+        result = result && ReadUint64(pStream, &((U64I64&)pMeta->mnServerAuthorID).u, 1, kEndianBig);
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
-        result = result && strLen < 0x100;
-        pMeta->mAuthorStr.resize(strLen, 0);
-        result = result && pStream->Read(&pMeta->mAuthorStr[0], strLen * 2);
+        result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
+        result = result && strLen.u < 0x100;
+        pMeta->mAuthorStr.resize(strLen.u, 0);
+        result = result && pStream->Read(&pMeta->mAuthorStr[0], strLen.u * 2);
         pMeta->mnLocalAuthorID = -1;
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
-        result = result && strLen < 0x100;
-        pMeta->mNameStr.resize(strLen, 0);
-        result = result && pStream->Read(&pMeta->mNameStr[0], strLen * 2);
+        result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
+        result = result && strLen.u < 0x100;
+        pMeta->mNameStr.resize(strLen.u, 0);
+        result = result && pStream->Read(&pMeta->mNameStr[0], strLen.u * 2);
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
-        result = result && strLen < 0x1000;
-        pMeta->mSummaryStr.resize(strLen, 0);
-        if (strLen != 0)
-            result = result && pStream->Read(&pMeta->mSummaryStr[0], strLen * 2);
+        result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
+        result = result && strLen.u < 0x1000;
+        pMeta->mSummaryStr.resize(strLen.u, 0);
+        if (strLen.u != 0)
+            result = result && pStream->Read(&pMeta->mSummaryStr[0], strLen.u * 2);
     } else {
-        uint32_t nTableId, authorId, nNameID, descriptionId;
-        result = result && ReadInt32(pStream, &nTableId, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &authorId, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &nNameID, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &descriptionId, 1, kEndianBig);
+        U32I32 nTableId, authorId, nNameID, descriptionId;
+        result = result && ReadInt32(pStream, &nTableId.i, 1, kEndianBig);
+        result = result && ReadInt32(pStream, &authorId.i, 1, kEndianBig);
+        result = result && ReadInt32(pStream, &nNameID.i, 1, kEndianBig);
+        result = result && ReadInt32(pStream, &descriptionId.i, 1, kEndianBig);
 
         SP::cString lAuthor;
-        result = authorId != 0xffffffff && lAuthor.Load(nTableId, authorId, L"Error Author");
+        result = authorId.u != 0xffffffff && lAuthor.Load(nTableId.u, authorId.u, L"Error Author");
         if (result) {
             pMeta->mnLocalAuthorID = 1;
             pMeta->mAuthorStr = lAuthor.c_str();
@@ -607,15 +605,15 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
         }
 
         SP::cString lName;
-        result = nNameID != 0xffffffff && lName.Load(nTableId, nNameID, L"Error Name");
+        result = nNameID.u != 0xffffffff && lName.Load(nTableId.u, nNameID.u, L"Error Name");
         if (result)
             pMeta->mNameStr = lName.c_str();
         else
             return false;
 
-        if (descriptionId != 0xffffffff) {
+        if (descriptionId.u != 0xffffffff) {
             SP::cString description;
-            result = description.Load(nTableId, descriptionId, L"");
+            result = description.Load(nTableId.u, descriptionId.u, L"");
             if (result)
                 pMeta->mSummaryStr = description.c_str();
             else
@@ -623,61 +621,61 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
         }
     }
 
-    if (nVersion >= 1) {
-        if (nVersion >= 2) {
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+    if (nVersion.u >= 1) {
+        if (nVersion.u >= 2) {
+            result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
             if (!result)
                 return false;
-            pMeta->mFeedURITable.resize(strLen);
+            pMeta->mFeedURITable.resize(strLen.u);
             ScratchSlots<7>();
             for (PollenString8* it = pMeta->mFeedURITable.begin(), *itEnd = pMeta->mFeedURITable.end();
                  result && it != itEnd; ++it) {
                 PollenString8& feedUri = *it;
-                result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+                result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
                 if (result) {
-                    feedUri.resize(strLen, 0);
-                    if (strLen != 0)
-                        result = result && pStream->Read(feedUri.data(), strLen);
+                    feedUri.resize(strLen.u, 0);
+                    if (strLen.u != 0)
+                        result = result && pStream->Read(feedUri.data(), strLen.u);
                 }
             }
         } else {
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+            result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
             if (result) {
                 pMeta->mFeedURITable.resize(1);
                 ScratchSlots<7>();
                 PollenString8& feedUri = pMeta->mFeedURITable.front();
-                feedUri.resize(strLen, 0);
-                result = result && pStream->Read(feedUri.data(), strLen);
+                feedUri.resize(strLen.u, 0);
+                result = result && pStream->Read(feedUri.data(), strLen.u);
             }
         }
     }
 
-    isLocalized = 0;
-    if (nVersion >= 13)
-        result = result && ReadInt32(pStream, &isLocalized, 1, kEndianBig);
+    isLocalized.u = 0;
+    if (nVersion.u >= 13)
+        result = result && ReadInt32(pStream, &isLocalized.i, 1, kEndianBig);
 
-    if (isLocalized == 0) {
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+    if (isLocalized.u == 0) {
+        result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
         if (!result)
             return false;
-        pMeta->mTagList.resize(strLen);
+        pMeta->mTagList.resize(strLen.u);
         ScratchSlots<7>();
         for (PollenString16* it = pMeta->mTagList.begin(), *itEnd = pMeta->mTagList.end();
              result && it != itEnd; ++it) {
             PollenString16& tag = *it;
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
-            if (result && strLen != 0) {
-                tag.resize(strLen, 0);
-                result = result && pStream->Read(&tag[0], strLen * 2);
+            result = result && ReadInt32(pStream, &strLen.i, 1, kEndianBig);
+            if (result && strLen.u != 0) {
+                tag.resize(strLen.u, 0);
+                result = result && pStream->Read(&tag[0], strLen.u * 2);
             }
         }
     } else {
-        uint32_t tagTableID, tagInstanceId;
-        result = result && ReadInt32(pStream, &tagTableID, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &tagInstanceId, 1, kEndianBig);
-        if (tagInstanceId != 0xffffffff) {
+        U32I32 tagTableID, tagInstanceId;
+        result = result && ReadInt32(pStream, &tagTableID.i, 1, kEndianBig);
+        result = result && ReadInt32(pStream, &tagInstanceId.i, 1, kEndianBig);
+        if (tagInstanceId.u != 0xffffffff) {
             SP::cString tags;
-            result = tags.Load(tagTableID, tagInstanceId, L"");
+            result = tags.Load(tagTableID.u, tagInstanceId.u, L"");
             if (result) {
                 ScratchSlots<5>();
                 pMeta->mTagList.clear();
@@ -688,17 +686,17 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
         }
     }
 
-    if (result && nVersion >= 8) {
-        uint32_t shareable;
-        result = result && ReadInt32(pStream, &shareable, 1, kEndianBig);
-        pMeta->mbIsShareable = shareable != 0;
+    if (result && nVersion.u >= 8) {
+        U32I32 shareable;
+        result = result && ReadInt32(pStream, &shareable.i, 1, kEndianBig);
+        pMeta->mbIsShareable = shareable.u != 0;
 
-        uint32_t nTraitCount;
-        result = result && ReadInt32(pStream, &nTraitCount, 1, kEndianBig);
-        for (uint32_t i = 0; result && i < nTraitCount; ++i) {
-            uint32_t trait;
-            result = result && ReadInt32(pStream, &trait, 1, kEndianBig);
-            pMeta->mConsequenceTraits.insert(trait);
+        U32I32 nTraitCount;
+        result = result && ReadInt32(pStream, &nTraitCount.i, 1, kEndianBig);
+        for (uint32_t i = 0; result && i < nTraitCount.u; ++i) {
+            U32I32 trait;
+            result = result && ReadInt32(pStream, &trait.i, 1, kEndianBig);
+            pMeta->mConsequenceTraits.insert(trait.u);
             ScratchSlots<9>();
         }
     } else {
@@ -734,7 +732,7 @@ PollinatorAssetDirectory::PollinatorAssetDirectory()
 }}  // namespace SP::Pollen
 
 // 0x0054def0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0054def0/s0054def0.cpp
-SP::Pollen::cAssetDirectory::~cAssetDirectory()
+SP::Pollen::PollinatorAssetDirectory::~PollinatorAssetDirectory()
 {
 }
 
@@ -1449,7 +1447,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromEntry(
 {
     bool result = false;
     ScratchSlots<1>();
-    if (entry != 0 && ParseSporeAssetIDInternal(entry->mID.c_str())) {
+    if (entry != 0 && ((cAssetMetadata&)*this).ParseSporeAssetIDInternal(entry->mID.c_str())) {
         mLocalKey = localKey;
         mParentKey = Key();
         mnParentAssetID = entry->mnParentAssetID;
@@ -1508,7 +1506,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
 
     IAuthManager* authMgr = AuthManager();
     const PollenString8& screenName = authMgr->GetScreenName();
-    mAuthorStr.Format(gMetadataAuthorFormat, screenName.c_str());
+    ((eastl::string16&)mAuthorStr).sprintf(gMetadataAuthorFormat, screenName.c_str());
     mnServerAuthorID = authMgr->GetUserEAId();
     mnLocalAuthorID = -1;
     mbIsShareable = true;
@@ -1516,12 +1514,12 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     uint32_t nameLen = PollenString16::CharStrlen(name);
     if (nameLen > 0xff)
         nameLen = 0x100;
-    mNameStr.assign(name, nameLen);
+    ((eastl::string16&)mNameStr).assign(name, name + nameLen);
 
     uint32_t summaryLen = PollenString16::CharStrlen(summary);
     if (summaryLen > 0xfff)
         summaryLen = 0x1000;
-    mSummaryStr.assign(summary, summaryLen);
+    ((eastl::string16&)mSummaryStr).assign(summary, summary + summaryLen);
 
     mParentKey = parentKey;
     mnParentAssetID = static_cast<uint64_t>(-1);
@@ -1579,7 +1577,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataExplicit(
     uint32_t authorLen = PollenString16::CharStrlen(authorName);
     if (authorLen > 0xff)
         authorLen = 0x100;
-    mAuthorStr.assign(authorName, authorLen);
+    ((eastl::string16&)mAuthorStr).assign(authorName, authorName + authorLen);
 
     mnServerAuthorID = authorId;
     mnLocalAuthorID = -1;
@@ -1588,12 +1586,12 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataExplicit(
     uint32_t nameLen = PollenString16::CharStrlen(name);
     if (nameLen > 0xff)
         nameLen = 0x100;
-    mNameStr.assign(name, nameLen);
+    ((eastl::string16&)mNameStr).assign(name, name + nameLen);
 
     uint32_t summaryLen = PollenString16::CharStrlen(summary);
     if (summaryLen > 0xfff)
         summaryLen = 0x1000;
-    mSummaryStr.assign(summary, summaryLen);
+    ((eastl::string16&)mSummaryStr).assign(summary, summary + summaryLen);
 
     ParseTagString(tags);
     if (feedURI != 0) {
@@ -1629,7 +1627,7 @@ void SP::Pollen::PollinatorAssetMetadata::SetID(uint64_t id)
     mnAssetID = id;
     IAuthManager* am = AuthManager();
     const PollenString8& p = am->GetScreenName();
-    mAuthorStr.Format(gMetadataAuthorFormat, p.c_str());
+    ((eastl::string16&)mAuthorStr).sprintf(gMetadataAuthorFormat, p.c_str());
     mnServerAuthorID = am->GetUserEAId();
 }
 

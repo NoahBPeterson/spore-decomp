@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "SP/cString.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSpeciesProfile.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern int   g_attackRequestPlanetCount;
@@ -42,7 +45,7 @@ struct cStringVector {
     cString* mpEnd;                   // +0x04
     cString* mpCapacity;              // +0x08
     void*    mAllocator;              // +0x0c
-    int size() const { return (int)(mpEnd - mpBegin); }
+    int size() const { return mpEnd - mpBegin; }
     cString& at(int i) { return mpBegin[i]; }
 };
 struct cStarRecord;
@@ -214,7 +217,7 @@ struct cStringVector_s0104_9040
 		if (mpBegin && ((int*)mpBegin)[-1] != 0)
 			operator delete(mpBegin);
 	}
-	int Size() const { return (int)(mpEnd - mpBegin); }
+	int Size() const { return mpEnd - mpBegin; }
 	void Index(uint32_t count);                                 // 0x00e2ca70
 };
 struct cKey3
@@ -233,7 +236,6 @@ struct cStarManager
 {
 	void* GetEmpireByID(int id);                                // 0x00ba9370
 };
-cStarManager* StarManager();                                    // 0x00b3d2a0
 struct cCivData_s0104_9040
 {
 	WString* GetCities();                                       // 0x005c65e0 (returns &this->mCities)
@@ -306,8 +308,8 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 		{
 			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
 			{
-				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)StarManager()->GetEmpireByID(
-				                    (int)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager()->GetAvatar());
+				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((cStarManager*)SP::StarManager())->GetEmpireByID(
+				                    (int)((SP::cGameNounManager*)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager())->GetAvatar());
 				if (civ)
 					*out = *civ->GetCities();
 			}
@@ -316,7 +318,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 				cSpeciesProfile_s0104_9040* profile =
 				    ((cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
 				if (profile)
-					profile->GetUiName(out);
+					((SP::cSpeciesProfile*)profile)->GetUiName(*(eastl::string16*)out);
 			}
 		}
 	}
@@ -660,7 +662,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0xff78ba8fu: {                       // attack-request cost for the target planet
         void* planet = AttackPlanetAt(g_targetPlanetIndex);
         (void)planet;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
+        void* tuning = GetSpaceRelationshipTuning();
         int cost = cSPSpaceEconomyTuning_CalcAttackRequestCost((cSPSpaceEconomyTuning*)tuning, (int)planet);
         mBadgeCount = cost;
         out->assign(cellText(&mMoneyFormatString));
@@ -670,7 +672,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x8dee7e1du: case 0x8dee7e1fu: {      // trade-capture offer price
         int idx = (h == 0x8dee7e1au) ? 3 : (h == 0x8dee7e1bu) ? 4
                 : (h == 0x8dee7e1cu) ? 1 : (h == 0x8dee7e1du) ? 2 : 0;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
+        void* tuning = GetSpaceRelationshipTuning();
         outInt(out, cSPSpaceEconomyTuning_GetTradeCaptureOfferPrice(
                         (cSPSpaceEconomyTuning*)tuning, idx));
         return true;
@@ -679,7 +681,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0xc7bc7866u: case 0xc7bc7867u: {      // peace-offer price
         int idx = (h == 0xc7bc7862u) ? 0 : (h == 0xc7bc7861u) ? 1 : (h == 0xc7bc7860u) ? 2
                 : (h == 0xc7bc7867u) ? 3 : 4;
-        void* tuning = (void*)GetSpaceRelationshipTuning();
+        void* tuning = GetSpaceRelationshipTuning();
         outInt(out, cSPSpaceEconomyTuning_GetPeaceOfferPrice(
                         (cSPSpaceEconomyTuning*)tuning, idx, mpEmpire));
         return true;
@@ -701,7 +703,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (g_attackRequestPlanetCount <= idx)
             return true;
         void* planet = AttackPlanetAt(idx);
-        void* avatar = GetAvatar(GetPlayerTribe(SpaceGameGet(0)));
+        void* avatar = ((SP::cGameNounManager*)GetPlayerTribe(SpaceGameGet(0)))->GetAvatar();
         void* civ = GetAvatarCiv(avatar);
         out->assign((const wchar_t*)GetEmpireCities(civ));
         return true;

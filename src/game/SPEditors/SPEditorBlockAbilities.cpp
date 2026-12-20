@@ -19,6 +19,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include <string.h>
 #include "EA/Variant.h"
 #include "SP/cSPEditorBlockAbilities.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "eastl/string.h"
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
@@ -203,16 +205,9 @@ public:
 };
 }
 namespace eastl {
-struct allocator_s0059_e360__b {};
-}
-namespace eastl {
 template <typename T>
-class basic_string_s0059_e360__b {
+class basic_string_s0059_e360__b : public basic_string<T> {
 public:
-    T*        mpBegin;      // +0x0
-    T*        mpEnd;        // +0x4
-    T*        mpCapacity;   // +0x8
-    allocator_s0059_e360__b mAllocator;   // +0xc
     basic_string_s0059_e360__b(const basic_string_s0059_e360__b& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(x.mpBegin, x.mpEnd);
@@ -221,10 +216,9 @@ public:
     basic_string_s0059_e360__b& operator=(const basic_string_s0059_e360__b& x)
     {
         if (&x != this)
-            assign(x.mpBegin, x.mpEnd);
+            this->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    basic_string_s0059_e360__b& assign(const T* pBegin, const T* pEnd);   // 0x00423650
     void AllocateSelf(size_t n);                              // 0x00429760
     void DeallocateSelf()
     {
@@ -244,6 +238,29 @@ public:
         return pDestination + (pSourceEnd - pSource);
     }
 };
+}
+// The wchar_t assign specialization is the retail function at 0x00423650.  Its home is
+// SPCinematicManager.cpp; define it here too so this file's call has a local definition.
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>&
+eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+{
+    const uint32_t n = uint32_t(last - first);
+    const uint32_t cap = uint32_t(mpCapacity - mpBegin);
+    if (n + 1 <= cap) {
+        memcpy(mpBegin, first, n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    } else {
+        wchar_t* const p = new wchar_t[n + 1];
+        memcpy(p, first, n * 2);
+        p[n] = 0;
+        if (mpBegin && cap > 1)
+            operator delete[](mpBegin);
+        mpBegin = p;
+        mpEnd = p + n;
+        mpCapacity = p + n + 1;
+    }
+    return *this;
 }
 namespace eastl {
 struct sp_vector_allocator_s0059_e360__b {
@@ -388,7 +405,7 @@ class cSPUILayout_s0059_f510 { public:
     char pad[0x18];
     cSPUILayout_s0059_f510();                          // 0x00810000
     cSPUILayout_s0059_f510(const cSPUILayout_s0059_f510& x);      // 0x00810020
-    ~cSPUILayout_s0059_f510();                         // 0x00811fe0
+    ~cSPUILayout_s0059_f510() { ((LayoutHelper*)this)->DestroyLayout(); }   // 0x00811fe0
     cSPUILayout_s0059_f510& operator=(const cSPUILayout_s0059_f510& x);  // 0x00810050
 };
 struct UILayoutVector {
@@ -737,18 +754,13 @@ namespace SP {
 }
 namespace SP {
 }
-struct string16 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
+struct string16 : eastl::basic_string<wchar_t> {
     string16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     ~string16() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             operator delete[](mpBegin);
     }
     const wchar_t* c_str() const { return mpBegin; }
-    string16& sprintf(const wchar_t* fmt, ...);                          // 0x0041e050
 };
 namespace SP {
 struct cSPEditorVerbIconData_s005a_0510 {
@@ -1103,9 +1115,8 @@ char SetDrawableImage(IWindow_s005a_1920* w, Image* img, int index);            
 namespace SPUIHelpers {
 char SetImageIcon(IWindow_s005a_1920* w, Image* img, int index);                           // 0x00806aa0
 }
-namespace SPUIHelpers {
-void SetTooltipText(IWindow_s005a_1920* w, const wchar_t* text, int a, bool b);            // 0x00806de0
-}
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);      // 0x00806de0
+typedef void (*tSetTooltipText)(IWindow_s005a_1920*, const wchar_t*, int, bool);
 namespace SP {
 class cSPEditorBlockAbilities_s005a_1920 { public:
     void* vptr;
@@ -1254,8 +1265,8 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
 // @ 0x0059f900
 void cSPEditorBlockAbilities_s0059_f510::ShutdownLayouts()
 {
-    UILayoutVector* v = &mLayouts;
-    int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) / 0x18);
+    eastl::vector_s0059_e360__b<SP::cSPUILayout>* v = (eastl::vector_s0059_e360__b<SP::cSPUILayout>*)&mLayouts;
+    int n = (int)(v->mpEnd - v->mpBegin);
     if (n > 0) {
         int offset = 0;
         int left = n;
@@ -1273,13 +1284,14 @@ static inline const cSPUILayout_s0059_f510& Fenced(const cSPUILayout_s0059_f510&
 // @ 0x0059f950
 void UILayoutVector::resize(uint32_t newSize)
 {
-    if (newSize > (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0x18)) {
+    if (newSize > (uint32_t)(mpEnd - mpBegin)) {
         // the default-constructed temporary lives in the caller's frame and is destroyed
         // right after the insert
-        insert(mpEnd, newSize - (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0x18), Fenced(cSPUILayout_s0059_f510()));
+        insert(mpEnd, newSize - (uint32_t)(mpEnd - mpBegin), Fenced(cSPUILayout_s0059_f510()));
         return;
     }
-    erase(mpBegin + newSize, mpEnd);
+    eastl::vector_s0059_e360__b<SP::cSPUILayout>* self = (eastl::vector_s0059_e360__b<SP::cSPUILayout>*)this;
+    self->erase(self->mpBegin + newSize, self->mpEnd);
 }
 
 // @ 0x0059f9e0
@@ -1734,7 +1746,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
                 SPUIHelpers::SetDrawableImage(iconWin, img, 0);
             }
             string16 tip = abilities[i].GetName(false);
-            SPUIHelpers::SetTooltipText(iconWin, tip.c_str(), -1, true);
+            ((tSetTooltipText)SetTooltipText)(iconWin, tip.c_str(), -1, true);
         }
 
         IWindow_s005a_1920* levelWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&lines[i])->FindWindowByID(0x4c01bca, true));

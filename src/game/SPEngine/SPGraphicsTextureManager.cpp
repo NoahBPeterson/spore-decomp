@@ -16,6 +16,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+#include "EA/Variant.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cTextureAsyncInfo.h"
 #include "SP/cTextureAsyncQueueEntry.h"
 #include "SP/cTextureInstanceInternal.h"
@@ -116,9 +118,6 @@ extern "C" void  OpenTextureSurface(void*, int, int, void*);                    
 extern "C" void  CloseTextureSurface(void*, void*);                                         // 0x011ef880
 extern "C" void  RehashTextureTable(void*, int);                                            // 0x007a99d0
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
-struct VariantRaw {
-    int* GetInt();   // 0x0041e990
-};
 extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 // SPAppModeEditorBase.cpp defines these two types; declare them identically so the
 // operator= call resolves to the same C++ symbol (0x00576650).
@@ -473,8 +472,7 @@ public:
     int     mField70;     // +0x70
 };
 
-struct TexMgrJob { int Release(); }; // 0x00690120
-struct TexMgrJobRef { TexMgrJob* mp; ~TexMgrJobRef() { if (mp) mp->Release(); } };
+struct TexMgrJobRef { cJob* mp; ~TexMgrJobRef() { if (mp) mp->Release(); } };
 struct ITexMgrJob { virtual void Slot0(); virtual void Release(); };
 struct TexMgrIfaceRef { ITexMgrJob* mp; ~TexMgrIfaceRef() { if (mp) { mp->Release(); _ReadWriteBarrier(); } } };
 
@@ -581,15 +579,6 @@ struct AsyncDeque {
 };
 
 struct Vec128Ctor { Vec128Ctor(); ~Vec128Ctor(); int mData[2]; };
-
-struct AppPropsView {
-    int  __thiscall GetIntProperty(int id);
-    char __thiscall Query(void** pOut, int id);
-};
-
-struct PropObject {
-    int* __thiscall GetInt(); // 0x0041e990
-};
 
 struct TiRefCount {
     volatile long mRefCount;
@@ -1094,7 +1083,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             int out;
             if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &out)
                 && *(short*)((char*)out + 0x12) == 9)
-                self->mCurrentMipLodSetting = *((VariantRaw*)(size_t)out)->GetInt();
+                self->mCurrentMipLodSetting = *((EA::Variant*)(size_t)out)->GetInt();
         }
         self->mLoadQueue.mpManager = self;
 
@@ -1145,16 +1134,14 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
     return false;
 }
 
-// retail thiscall members, declared here with their addresses
-struct JobReleaser { int Release(); };                              // 0x00690120
-struct JobDependencyOwner { void AddWeakDependency(void* dep); };   // 0x006913c0
+// retail thiscall member declared here with its address
 struct JobRefSlot { void Assign(void** pJob); };                    // 0x00630540
 
 struct LocalJobRef {
-    JobReleaser* mp;
+    cJob* mp;
     LocalJobRef() : mp(0) {}
     ~LocalJobRef() { if (mp) mp->Release(); }
-    LocalJobRef& operator=(JobReleaser* q) { if (mp) { JobReleaser* old = mp; mp = q; old->Release(); } return *this; }
+    LocalJobRef& operator=(cJob* q) { if (mp) { cJob* old = mp; mp = q; old->Release(); } return *this; }
 };
 
 // @ 0x007aa0d0
@@ -1165,7 +1152,7 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
     if (inst->mFlags & 1) return true;
     cJob* dep = inst->mLoadCompleteJob.get();
     if (dep) {
-        ((JobDependencyOwner*)mgr)->AddWeakDependency(dep);
+        ((cJob*)mgr)->AddWeakDependency(dep);
         return true;
     }
     LocalJobRef job;
@@ -1179,7 +1166,7 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
         if (!(inst->mFlags & 1)) {
             cJob* d = inst->mLoadCompleteJob.get();
             if (!d) return false;
-            ((JobDependencyOwner*)mgr)->AddWeakDependency(d);
+            ((cJob*)mgr)->AddWeakDependency(d);
         }
         return true;
     }
@@ -1365,8 +1352,7 @@ Empty16::Empty16()
 
 struct IRefObj { virtual void AddRef(); virtual void Release(); };
 struct VtMember { IRefObj* p; ~VtMember() { if (p) p->Release(); } };
-struct JobRefTarget { int ReleaseRef(); }; // 0x00690120
-struct JobRefMember { void* p; ~JobRefMember() { if (p) ((JobRefTarget*)p)->ReleaseRef(); } };
+struct JobRefMember { void* p; ~JobRefMember() { if (p) ((cJob*)p)->Release(); } };
 struct AtomObj { char pad[0x10]; volatile long rc; };
 struct AtomMember {
     AtomObj* p;
@@ -1966,7 +1952,7 @@ void TextureManagerImpl::Update()
     ScopedMutex_007abc90 lock(&mMutex);
 
     {
-        int reqFrames = ((AppPropsView*)g_AppProperties)->GetIntProperty(0x0101de7d);
+        int reqFrames = ((SP::cDirectPropertyList*)g_AppProperties)->GetIntProperty(0x0101de7d);
         if (reqFrames > 0)
             mNumCacheFrames = reqFrames;
     }
@@ -1976,7 +1962,7 @@ void TextureManagerImpl::Update()
         void* pProp;
         if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &pProp)
             && *(short*)((char*)pProp + 0x12) == 9)
-            mCurrentMipLodSetting = *((PropObject*)pProp)->GetInt();
+            mCurrentMipLodSetting = *((EA::Variant*)pProp)->GetInt();
     }
     bool bChanged = (nLodBefore != mCurrentMipLodSetting);
 

@@ -11,7 +11,15 @@
 #include <stdio.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 using EA::UTFWin::IWindow;
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cIAppSystem; }
+namespace SP { EA::Messaging::Server* MessageServer(); }       // 0x0067dcc0
+namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }      // 0x0067caa0
+namespace SP { cIAppSystem* AppSystem(); }                     // 0x0067dd00
 namespace SP { class cSPSwatchManager; }
 namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP {
@@ -21,11 +29,6 @@ struct cSpaceInventory {  // defined in SPEditors/_at_00599040.cpp
 }; }
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
-namespace SP {
-namespace Pollen {
-struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    __int64 GetAuthorServerID();  // 0x005508a0
-}; } }
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -65,7 +68,6 @@ struct cSPUILayout_s0066_afd0 {
     virtual void s1();
     virtual int  Release();
 };
-void* __cdecl SP_AssetBrowser();                   // 0x00401030
 struct Prop { };                // 0x0041ea70
 extern float gF13eb960;   // 0x013eb960
 extern float gF13ef580;   // 0x013ef580
@@ -79,8 +81,6 @@ struct ColourCfg {
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
-void* __cdecl SP_AppSystem();                        // 0x0067dd00
-void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
     virtual int  Release();
@@ -122,12 +122,6 @@ int      __cdecl KeyGetAxis(ResKey* key, uint32_t axis);                  // 0x0
 void     __cdecl KeyResetAxis(ResKey* key, uint32_t axis);                // 0x005562A0
 void     __cdecl KeySetValue(ResKey* key, uint32_t value);                // 0x00555F70
 uint32_t __cdecl KeyCombine(int a, int b, int c, int d);                  // 0x00556440
-struct MsgServer
-{
-	virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
-	virtual void Send(uint32_t id, void* data, int z);   // +0x14
-};
-MsgServer* __cdecl GetMessageServer();                    // 0x0067DCC0
 struct WinMgrObj
 {
 	virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();
@@ -135,12 +129,6 @@ struct WinMgrObj
 	virtual void pC();
 	virtual void Apply34(void* v);                        // +0x34
 };
-struct WinMgr
-{
-	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-	virtual void Apply10(void* v);                        // +0x10
-};
-WinMgr* __cdecl GetWindowManager();                       // 0x0067CAA0 (SP::WindowManager)
 struct Singleton67de40
 {
 	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -340,11 +328,6 @@ struct cPlayableAsset {
 };
 }
 namespace SP {
-struct cAssetMetadata {
-    uint64_t GetAssetKey();                                 // 0x005508a0
-};
-}
-namespace SP {
 struct IAuthManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -463,7 +446,7 @@ struct cSPCardStats {
     virtual int Release();
     virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c();
-    virtual void Load(cSPUILayout* layout, cAssetMetadata* metadata);   // 0x20
+    virtual void Load(cSPUILayout* layout, Pollen::PollinatorAssetMetadata* metadata);   // 0x20
     cSPCardStats();                                         // 006700D0
     uint32_t pad04[(0xd0 - 4) / 4];
 };
@@ -757,7 +740,7 @@ struct cSPUILargeAssetView_s0066_daf0 {
     AutoRefCount<IWindow_s0066_daf0> mWinAssetVerbs;                   // +0x6C
     AutoRefCount<cSPUIAssetVerbs_s0066_daf0> mAssetVerbs;              // +0x70
     AutoRefCount<IAssetData> mAssetData;                    // +0x74
-    cAssetMetadata* mpMetadata;                             // +0x78
+    Pollen::PollinatorAssetMetadata* mpMetadata;             // +0x78
     AutoRefCount<cSPSwatch_s0066_daf0> mSwatch;                        // +0x7C
     AutoRefCount<cCardRollover> mRollover;                  // +0x80
     AutoRefCount<cSPCardInventory> mInventory;              // +0x84
@@ -802,7 +785,7 @@ void* __fastcall FUN_0066bd40(void* self)
 // @ 0x0066bd80
 void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
 {
-    void* b = SP_AssetBrowser();
+    void* b = SP::AssetBrowser();
     if (b) {
         void* pi = *(void**)((char*)b + 0x18);
         if (pi) {
@@ -897,7 +880,7 @@ void __fastcall FUN_0066c370(void* self)
 {
     if (*(uint8_t*)((char*)self + 0xac)) {
         *(uint8_t*)((char*)self + 0xac) = 0;
-        void* app = SP_AppSystem();
+        void* app = SP::AppSystem();
         ((FnVoidI)VT(app)[16])(app, 0);
     }
     *(uint8_t*)((char*)self + 0x9e) = 0;
@@ -927,12 +910,13 @@ void __fastcall FUN_0066c370(void* self)
     if (p) { *(void**)((char*)self + 0x7c) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
     p = *(void**)((char*)self + 0xb0);
     if (p) {
-        void* a = *(void**)((char*)self + 0xb4);
-        void* b = *(void**)((char*)self + 0xb8);
-        void* c = *(void**)((char*)self + 0xbc);
-        void* d = *(void**)((char*)self + 0xc0);
+        EA::Messaging::Server* server = (EA::Messaging::Server*)p;
+        EA::Messaging::IHandler* a = *(EA::Messaging::IHandler**)((char*)self + 0xb4);
+        unsigned int const* b = *(unsigned int const**)((char*)self + 0xb8);
+        unsigned int c = *(unsigned int*)((char*)self + 0xbc);
+        int d = *(int*)((char*)self + 0xc0);
         *(void**)((char*)self + 0xb0) = 0;
-        FUN_00571db0(p, a, b, c, d);
+        EA::Messaging::RemoveHandler(server, a, b, c, d);
     }
     p = *(void**)((char*)self + 0x14);
     if (p) ((FnVoidI)VT(p)[0x1e])(p, 0x1002);
@@ -1038,7 +1022,7 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
         if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, false);
         if (online) {
             if (view->mWinDownloaded) view->mWinDownloaded->SetFlag(1, true);
-            GetMessageServer()->Send(0x53dd093, 0, 0);
+            SP::MessageServer()->MessageSend(0x53dd093, 0, 0);
         } else {
             if (view->mWinShare) view->mWinShare->SetFlag(1, true);
             FUN_00809db0(0, kShareMessageText);
@@ -1048,8 +1032,8 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
     case 0x7a43c598: {
         const ResKey* key = (const ResKey*)pData;
         ResKey copy = { key->instance, key->type, key->group };
-        GetMessageServer()->Send(0x14ac4938, 0, 0);
-        GetMessageServer()->Send(0xcadf3aca, &copy, 0);
+        SP::MessageServer()->MessageSend(0x14ac4938, 0, 0);
+        SP::MessageServer()->MessageSend(0xcadf3aca, &copy, 0);
         break;
     }
     default:
@@ -1167,13 +1151,13 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		SP::IWindow_s0066_daf0* src = (SP::IWindow_s0066_daf0*)msg->field04;
 		if (view->mWinDescription && src == view->mWinDescription->GetParent())
 		{
-			((WinMgr4*)GetWindowManager())->SendMsg(view->mWinDescription->GetParent(), view->mWinDescription, msg, 0);
+			((WinMgr4*)SP::WindowManager())->SendMsg(view->mWinDescription->GetParent(), view->mWinDescription, msg, 0);
 		}
 		if (!view->mWinTags)
 			break;
 		if (src != view->mWinTags->GetParent())
 			break;
-		((WinMgr4*)GetWindowManager())->SendMsg(view->mWinTags->GetParent(), view->mWinTags, msg, 0);
+		((WinMgr4*)SP::WindowManager())->SendMsg(view->mWinTags->GetParent(), view->mWinTags, msg, 0);
 		return false;
 	}
 	case 2:
@@ -1321,7 +1305,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			if (!mp78)
 				return false;
 			__int64 k = ((SP::Pollen::PollinatorAssetMetadata*)mp78)->GetAuthorServerID();
-			GetMessageServer()->Send(0x6299932, &k, 0);
+			SP::MessageServer()->MessageSend(0x6299932, &k, 0);
 			return true;
 		}
 		case 0x06135298:
@@ -1355,7 +1339,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			return false;
 		}
 		case 0x74174c59:
-			GetMessageServer()->Send(0x14ac4938, 0, 0);
+			SP::MessageServer()->MessageSend(0x14ac4938, 0, 0);
 			return true;
 		}
 		break;
@@ -1426,7 +1410,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                 unsigned count = list->size();
                 for (unsigned i = 0; i < count; ++i) {
                     cDownloadEntry* entry = &list->mpBegin[i];
-                    if (entry->mState == 2 && entry->mAssetKey == mpMetadata->GetAssetKey()) {
+                    if (entry->mState == 2 && entry->mAssetKey == mpMetadata->GetAuthorServerID()) {
                         downloaded = true;
                         break;
                     }
@@ -1436,8 +1420,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             if (mWinDownloaded)
                 mWinDownloaded->SetFlag(1, downloaded);
             mWinShare->SetFlag(1, mpMetadata != 0 && !downloaded &&
-                                  mpMetadata->GetAssetKey() != AuthManager()->GetUserID() &&
-                                  mpMetadata->GetAssetKey() != 0xfffffffffffffffeULL);
+                                  mpMetadata->GetAuthorServerID() != AuthManager()->GetUserID() &&
+                                  mpMetadata->GetAuthorServerID() != 0xfffffffffffffffeULL);
         } else if (mWinShare) {
             mWinShare->SetFlag(1, false);
         }
@@ -1697,7 +1681,7 @@ void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageI
     if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, true);
     if (view->mWinShare) view->mWinShare->SetFlag(1, false);
     if (view->mpMetadata) {
-        Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAssetKey());
+        Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAuthorServerID());
         Pollinator_0067cb30()->SubscribeToFeed(feed.mpBegin);
     }
 }

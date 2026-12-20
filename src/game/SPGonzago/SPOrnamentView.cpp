@@ -15,6 +15,8 @@ extern "C" char g_13f6b3c[];
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/MissionMgr.h"
+#include "SP/cViewer.h"
 #include <float.h>
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
@@ -22,6 +24,7 @@ extern "C" char g_13f6b3c[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/cSpatialObjectView.h"
 struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
     void Accumulate(Modifier const&);  // 0x0040ccb0
 };
@@ -338,9 +341,7 @@ struct cMineralView : cSpatialObjectView {
     void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
 extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id) throw(...);                                           // 0xd37cb0
-IRefCounted* __cdecl GetToolByKey(uint32_t key);                                  // 0xb6fa60
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
-void __cdecl GetCameraLocation(void* a, float* pOut);                             // 0x7c3d30
 extern "C" uint32_t gNestModelName;          // 0x015a88a8
 // ---- items of slice s00e8e0d0 end
 
@@ -749,7 +750,7 @@ void __thiscall cMineralView::OnMouseDown(void* a, void* b)
 
     const Vector3& highlightPos = pTarget->mSelection.GetPosition();
     float camPos[4];
-    GetCameraLocation(Viewer(), camPos);
+    ((SP::cViewer*)Viewer())->GetCameraLocationInfo((cSPVector3*)camPos, 0, 0, 0);
 
     const float dx = camPos[0] - highlightPos.x;
     const float dy = camPos[1] - highlightPos.y;
@@ -780,9 +781,11 @@ void __thiscall cMineralView::UpdateMiningTooltip(void* a)
 
     const int level = pObject->mLevel;
     bool canMine = false;
-    if ((pObject->mFlags & 0x100) == 0 && GetCreatureMissionManager(0) != 0 && level == 4) {
-        IRefCounted* const pToolA = GetToolByKey(0x4ad11866);
-        IRefCounted* const pToolB = GetToolByKey(0x8d61d137);
+    void* mgrRaw = 0;
+    if ((pObject->mFlags & 0x100) == 0 && (mgrRaw = GetCreatureMissionManager(0)) != 0 && level == 4) {
+        MissionMgr* const pMgr = (MissionMgr*)mgrRaw;
+        IRefLite* const pToolA = pMgr->GetMissionByID(0x4ad11866);
+        IRefLite* const pToolB = pMgr->GetMissionByID(0x8d61d137);
         if (pToolA || pToolB)
             canMine = true;
     }
@@ -874,11 +877,11 @@ struct ITotemElemOwner_e8f1 {
 // @ 0x00e8f1f0
 void cTotemPoleView_s00e8_f0b0::SetIsInWorld(bool b)
 {
-    cSpatialObjectView_s00e8_f0b0::SetIsInWorld(b);
+    ((Simulator::cSpatialObjectView*)this)->SetIsInWorld(b);
     void* obj = mpObject;
     if (obj == 0)
         return;
-    void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
+    void* sub = VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
     if (sub == 0)
         return;
     cSpatialObjectSub* vec = (cSpatialObjectSub*)sub;
@@ -898,11 +901,11 @@ void cTotemPoleView_s00e8_f0b0::SetIsInWorld(bool b)
 // @ 0x00e8f260
 u8 cTotemPoleView_s00e8_f0b0::GetIsInWorld()
 {
-    u8 r = cSpatialObjectView_s00e8_f0b0::GetIsInWorld();
+    u8 r = ((Simulator::cSpatialObjectView*)this)->GetIsInWorld();
     if (r == 0) {
         void* obj = mpObject;
         if (obj != 0) {
-            void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
+            void* sub = VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
             if (sub != 0) {
                 cSpatialObjectSub* vec = (cSpatialObjectSub*)sub;
                 cSubVectorElem** begin = (cSubVectorElem**)vec->mpVectorBegin;
@@ -928,7 +931,7 @@ void cTotemPoleView_s00e8_f0b0::SetIsVisible(bool b)
     void* obj = mpObject;
     if (obj == 0)
         return;
-    void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
+    void* sub = VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
     if (sub == 0)
         return;
     cSpatialObjectSub* vec = (cSpatialObjectSub*)sub;
@@ -950,11 +953,11 @@ void cTotemPoleView_s00e8_f0b0::SetIsVisible(bool b)
 // @ 0x00e8f330
 u8 cTotemPoleView_s00e8_f0b0::GetIsVisible()
 {
-    u8 r = cSpatialObjectView_s00e8_f0b0::GetIsVisible();
+    u8 r = ((Simulator::cSpatialObjectView*)this)->GetIsVisible();
     if (r == 0) {
         void* obj = mpObject;
         if (obj != 0) {
-            void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
+            void* sub = VC1(void*, obj, 0xb8, u32, kKeyTotemPoleView);
             if (sub != 0) {
                 cSpatialObjectSub* vec = (cSpatialObjectSub*)sub;
                 cSubVectorElem** begin = (cSubVectorElem**)vec->mpVectorBegin;
@@ -979,7 +982,7 @@ void cMineralView_s00e8_f0b0::Update(void* a, void* b)
     void* obj = mpObject;
     if (obj == 0)
         return;
-    void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyAnimalTrapView);
+    void* sub = VC1(void*, obj, 0xb8, u32, kKeyAnimalTrapView);
     if (sub == 0)
         return;
     ModelKey key = { 0, 0, 0 };
@@ -1030,7 +1033,7 @@ void cTribeFoodMatView::Update(void* a, void* b)
     void* obj = mpObject;
     void* sub;
     if (obj != 0)
-        sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyTribeFoodMatView);
+        sub = VC1(void*, obj, 0xb8, u32, kKeyTribeFoodMatView);
     else
         sub = 0;
     cSpatialObjectFlag* flagObj = (cSpatialObjectFlag*)sub;
@@ -1084,7 +1087,7 @@ bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
     {
         out->mName = 0xc5c2d389;
         out->mKind = 0xf37c24e6;
-        void* h = (void*)VC0(void*, obj, 0x30);
+        void* h = VC0(void*, obj, 0x30);
         void* r = (void*)FUN_00ac8730(h);
         if (r == 0)
             return true;
@@ -1188,7 +1191,7 @@ void cInteractableObjectView::Update(void* a, void* b)
     void* obj = mpObject;
     if (obj == 0)
         return;
-    void* sub = (void*)VC1(void*, obj, 0xb8, u32, kKeyInteractable);
+    void* sub = VC1(void*, obj, 0xb8, u32, kKeyInteractable);
     if (sub == 0)
         return;
     u8 v = (u8)VC0(u8, sub, 0x64);

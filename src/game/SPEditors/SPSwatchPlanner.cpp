@@ -7,6 +7,8 @@
 #include "EA/Messaging/IHandler.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Messaging/Server.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
 #include "SP/cCollectableItems.h"
 #include "SP/cICameraManager.h"
 #include "SP/cISPCreatureAnimWorld.h"
@@ -20,6 +22,8 @@
 #include "SP/cSPSwatch.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
@@ -201,25 +205,6 @@ class IHandler_s005f_07e0 {
 };
 }
 }
-namespace EA {
-namespace Messaging {
-class Server_s005f_07e0 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005f_07e0* handler);  // +0x14 0x008853b0
-  PV(6) PV(7) PV(8)
-  virtual void AddHandler(IHandler_s005f_07e0* handler, uint32_t messageID);  // +0x24
-  PV(10)
-  virtual void RemoveHandler(IHandler_s005f_07e0* handler, uint32_t messageID, int priority);  // +0x2c 0x00883aa0
-};
-}
-}
-namespace EA {
-namespace Messaging {
-void RemoveHandler(Server_s005f_07e0* server, IHandler_s005f_07e0* handler, const uint32_t* ids, uint32_t count,
-                   int priority);  // 0x00571db0
-}
-}
 using EA::AutoRefCount_s005f_07e0;
 using EA::ResourceMan::Key_s005f_07e0;
 using EA::UTFWin::IWindow_s005f_07e0;
@@ -240,9 +225,6 @@ class cPropertyList_s005f_07e0 {
   virtual int AddRef();
   virtual int Release();
 };
-}
-namespace SP {
-EA::Messaging::Server_s005f_07e0* MessageServer();                                        // 0x0067dcc0
 }
 namespace SP {
 class cSPPaletteItem_s005f_07e0 : public EA::RefCountVTemplate_s005f_07e0<int>, public EA::COM::IUnknown32_s005f_07e0 {
@@ -613,12 +595,12 @@ class cSPSwatchPlanner : public cSPPaletteItemUI_s005f_07e0, public EA::Messagin
   IWindow_s005f_07e0* GetImageWindow();
   void SetImage(const Key_s005f_07e0& key);
 
-  AutoRefCount_s005f_07e0<cSPUILayout_s005f_07e0> mLayout;       // +0x24
+  AutoRefCount_s005f_07e0<::cSPUILayout> mLayout;       // +0x24
   AutoRefCount_s005f_07e0<cSPSwatch_s005f_07e0> mSwatch;         // +0x28
-  AutoRefCount_s005f_07e0<IWinProc_s005f_07e0> mLargeNewTooltip; // +0x2c
-  AutoRefCount_s005f_07e0<IWinProc_s005f_07e0> mNewTooltip;      // +0x30
-  AutoRefCount_s005f_07e0<IWinProc_s005f_07e0> mEditTooltip;     // +0x34
-  AutoRefCount_s005f_07e0<IWinProc_s005f_07e0> mLoadTooltip;     // +0x38
+  AutoRefCount_s005f_07e0<EA::UTFWin::IWinProc> mLargeNewTooltip; // +0x2c
+  AutoRefCount_s005f_07e0<EA::UTFWin::IWinProc> mNewTooltip;      // +0x30
+  AutoRefCount_s005f_07e0<EA::UTFWin::IWinProc> mEditTooltip;     // +0x34
+  AutoRefCount_s005f_07e0<EA::UTFWin::IWinProc> mLoadTooltip;     // +0x38
   uint32_t mModelType;                     // +0x3c
   uint32_t mCost;                          // +0x40
   bool mIsLocked;                          // +0x44
@@ -753,9 +735,6 @@ class IPropertyManager {
 };
 }
 namespace SW {
-IPropertyManager* PropertyManager();  // 0x0067de30
-}
-namespace SW {
 class IWindowManager {
  public:
   PV_s005f_16d0(0) PV_s005f_16d0(1) PV_s005f_16d0(2) PV_s005f_16d0(3) PV_s005f_16d0(4) PV_s005f_16d0(5) PV_s005f_16d0(6) PV_s005f_16d0(7) PV_s005f_16d0(8) PV_s005f_16d0(9) PV_s005f_16d0(10) PV_s005f_16d0(11) PV_s005f_16d0(12) PV_s005f_16d0(13) PV_s005f_16d0(14) PV_s005f_16d0(15)
@@ -771,18 +750,6 @@ class IHandler {
  public:
   virtual bool HandleMessage(uint32_t messageID, void* message);
 };
-}
-namespace SW {
-class IMessageServer {
- public:
-  PV_s005f_16d0(0) PV_s005f_16d0(1) PV_s005f_16d0(2) PV_s005f_16d0(3) PV_s005f_16d0(4)
-  virtual void PostMSG(uint32_t messageID, void* data, void* source);  // +0x14
-  PV_s005f_16d0(6) PV_s005f_16d0(7) PV_s005f_16d0(8)
-  virtual void AddHandler(IHandler* handler, uint32_t messageID);      // +0x24
-};
-}
-namespace SW {
-IMessageServer* MessageServer();  // 0x0067dcc0
 }
 namespace SW {
 class cSPUITooltipWinProc : public IWinProc {
@@ -911,7 +878,7 @@ namespace SW {
 namespace SW {
 }
 namespace SW {
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);                              // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(EA::UTFWin::IWindow* w) throw(...);                              // 0x00806bf0
 }
 namespace SW {
 }
@@ -967,7 +934,7 @@ class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
   void SetImage(const Key* key);   // 0x005f1500
   void SetModelHelper();
   void SetModel(cPropertyList*& out);
-  ARC<cSPUILayout> mLayout;     // +0x24
+  ARC<::cSPUILayout> mLayout;     // +0x24
   ARC<cSPPaletteSwatch> mSwatch;  // +0x28
   ARCText mLargeNewTooltip;     // +0x2c
   ARCText mNewTooltip;          // +0x30
@@ -1009,28 +976,28 @@ namespace SP {
 void cSPSwatchPlanner::Shutdown()
 {
   mReadyForMessages = false;
-  MessageServer()->RemoveHandler(this, 0x3150c27, -9999);
-  MessageServer()->RemoveHandler(this, 0x4a344e9, -9999);
+  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)(EA::Messaging::IHandler_s005f_07e0*)this, 0x3150c27, -9999);
+  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)(EA::Messaging::IHandler_s005f_07e0*)this, 0x4a344e9, -9999);
   if (mInfo)
     mInfo = 0;
   if (mLargeNewTooltip) {
-    if (IWindow_s005f_07e0* window = mLayout->FindWindowByID(0x4a1cb71, true))
-      window->RemoveWinProc(mLargeNewTooltip);
+    if (EA::UTFWin::IWindow* window = mLayout->FindWindowByID(0x4a1cb71, true))
+      window->RemoveProc(mLargeNewTooltip);
     mLargeNewTooltip = 0;
   }
   if (mNewTooltip) {
-    if (IWindow_s005f_07e0* window = mLayout->FindWindowByID(0x4a1cb6b, true))
-      window->RemoveWinProc(mNewTooltip);
+    if (EA::UTFWin::IWindow* window = mLayout->FindWindowByID(0x4a1cb6b, true))
+      window->RemoveProc(mNewTooltip);
     mNewTooltip = 0;
   }
   if (mEditTooltip) {
-    if (IWindow_s005f_07e0* window = mLayout->FindWindowByID(0x4a1cb6c, true))
-      window->RemoveWinProc(mEditTooltip);
+    if (EA::UTFWin::IWindow* window = mLayout->FindWindowByID(0x4a1cb6c, true))
+      window->RemoveProc(mEditTooltip);
     mEditTooltip = 0;
   }
   if (mLoadTooltip) {
-    if (IWindow_s005f_07e0* window = mLayout->FindWindowByID(0x4a1cb6d, true))
-      window->RemoveWinProc(mLoadTooltip);
+    if (EA::UTFWin::IWindow* window = mLayout->FindWindowByID(0x4a1cb6d, true))
+      window->RemoveProc(mLoadTooltip);
     mLoadTooltip = 0;
   }
   if (mSwatch) {
@@ -1050,7 +1017,7 @@ void cSPSwatchPlanner::Shutdown()
 namespace SP {
 void cSPSwatchPlanner::UpdateCost()
 {
-  if (IWindow_s005f_07e0* costWindow = mLayout->FindWindowByID(0x64c0c9b, true)) {
+  if (EA::UTFWin::IWindow* costWindow = mLayout->FindWindowByID(0x64c0c9b, true)) {
     if (mInfo->mEconomy && !mInfo->mEconomy->CanAfford(0, mCost))
       costWindow->SetShadeColor(0xffff0000);
     else
@@ -1063,10 +1030,10 @@ void cSPSwatchPlanner::UpdateCost()
 namespace SP {
 void cSPSwatchPlanner::UpdateButtonStatus()
 {
-  IWindow_s005f_07e0* newButton = mLayout->FindWindowByID(0x4a1cb6b, true);
-  IWindow_s005f_07e0* editButton = mLayout->FindWindowByID(0x4a1cb6c, true);
-  IWindow_s005f_07e0* loadButton = mLayout->FindWindowByID(0x4a1cb6d, true);
-  IWindow_s005f_07e0* costWindow = mLayout->FindWindowByID(0x6443438, true);
+  EA::UTFWin::IWindow* newButton = mLayout->FindWindowByID(0x4a1cb6b, true);
+  EA::UTFWin::IWindow* editButton = mLayout->FindWindowByID(0x4a1cb6c, true);
+  EA::UTFWin::IWindow* loadButton = mLayout->FindWindowByID(0x4a1cb6d, true);
+  EA::UTFWin::IWindow* costWindow = mLayout->FindWindowByID(0x6443438, true);
   if (newButton && editButton && loadButton && costWindow) {
     if (mIsEditable && !mIsLocked) {
       if (mImageKey.mInstance == 0) {
@@ -1172,13 +1139,13 @@ bool cSPSwatchPlanner::CanDrag()
 namespace SP {
 IWindow_s005f_07e0* cSPSwatchPlanner::GetImageWindow()
 {
-  IWindow_s005f_07e0* window = mLayout->FindWindowByID(0x4a1cb6e, true);
+  IWindow_s005f_07e0* window = (IWindow_s005f_07e0*)mLayout->FindWindowByID(0x4a1cb6e, true);
   if (window && (window->GetFlags() & 1))
     return window;
-  window = mLayout->FindWindowByID(0x4a1cb71, true);
+  window = (IWindow_s005f_07e0*)mLayout->FindWindowByID(0x4a1cb71, true);
   if (window && (window->GetFlags() & 1))
     return window;
-  return mLayout->FindWindowByID(0x4a1cb70, true);
+  return (IWindow_s005f_07e0*)mLayout->FindWindowByID(0x4a1cb70, true);
 }
 }  // namespace SP
 
@@ -1188,8 +1155,8 @@ void cSPSwatchPlanner::SetImage(const Key_s005f_07e0& key)
 {
   mImageKey = key;
   UpdateButtonStatus();
-  IWindow_s005f_07e0* imageWindow = mLayout->FindWindowByID(0x4a1cb6e, true);
-  IWindow_s005f_07e0* defaultWindow = mLayout->FindWindowByID(0x4a1cb71, true);
+  EA::UTFWin::IWindow* imageWindow = mLayout->FindWindowByID(0x4a1cb6e, true);
+  EA::UTFWin::IWindow* defaultWindow = mLayout->FindWindowByID(0x4a1cb71, true);
   if (mIsLocked) {
     if (imageWindow)
       imageWindow->SetFlag(1, false);
@@ -1275,7 +1242,7 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
           msg.mID = 0x133b269e;
           msg.mKey = item->mKey;
           msg.mRefA = item;
-          MessageServer()->PostMSG(msg.mID, &msg, 0);
+          SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }
         case 0x6443438: {
@@ -1284,7 +1251,7 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
           msg.mID = 0xb2e18705;
           msg.mKey = item->mKey;
           msg.mRefA = item;
-          MessageServer()->PostMSG(msg.mID, &msg, 0);
+          SP::MessageServer()->MessageSend(msg.mID, &msg, 0);
           return true;
         }
         case 0x4a1cb6b:
@@ -1293,7 +1260,7 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
           m.mData = mModelType;
           m.mFlag = 0;
           m.mID = 0x4a314e6;
-          MessageServer()->PostMSG(m.mID, &m, 0);
+          SP::MessageServer()->MessageSend(m.mID, &m, 0);
           return true;
         }
         case 0x4a1cb6c: {
@@ -1301,7 +1268,7 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
           m.mData = mModelType;
           m.mFlag = 1;
           m.mID = 0x4a314e6;
-          MessageServer()->PostMSG(m.mID, &m, 0);
+          SP::MessageServer()->MessageSend(m.mID, &m, 0);
           return true;
         }
       }
@@ -1327,21 +1294,21 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
   if (!parent) return;
   mModelChosen = palInfo->m10 ? info->Check(palInfo->m10) : false;
   mInfo = palInfo;
-  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
-  Key layoutKey;
+  mLayout = new ("Editor", 0, 0, 0, 0) ::cSPUILayout();
+  EA::ResourceMan::Key layoutKey;
   layoutKey.mInstance = 0x4f087663;
   layoutKey.mType = 0x510a95b;
   layoutKey.mGroup = 0x40464100;
-  mLayout->Init(&layoutKey, true, 0x5b598fa);
-  mLayout->SetParentWin(parent, true, 0x5b598fa);
-  IWindow* const root = mLayout->FindWindowByID(0x4a1cb70, true);
+  mLayout->Init(layoutKey, true, 0x5b598fa);
+  mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
+  EA::UTFWin::IWindow* const root = mLayout->FindWindowByID(0x4a1cb70, true);
   SetWindowAreaToParent_00806bf0(root);
-  cSPPaletteItemUI::Init((cSPPaletteItem*)info, root, a, palInfo);
+  cSPPaletteItemUI::Init((cSPPaletteItem*)info, (IWindow*)root, a, palInfo);
   const Key* const modelKey = &info->mModelKey;
   SetImage(&info->mImageKey);
-  IPropertyManager* const pm = PropertyManager();
-  if (pm->GetPropertyList(modelKey->mInstance, modelKey->mGroup, mPropList.AsOutParam())) {
-    IWindow* const imageWin = mLayout->FindWindowByID(0x4a1cb6f, true);
+  SP::cIPropertyManager* const pm = SP::PropertyManager();
+  if (pm->GetPropertyList(modelKey->mInstance, modelKey->mGroup, &mPropList.AsOutParam())) {
+    EA::UTFWin::IWindow* const imageWin = mLayout->FindWindowByID(0x4a1cb6f, true);
     Key k;
     k.mInstance = 0;
     k.mType = 0;
@@ -1352,8 +1319,8 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     }
     if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, propId, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)imageWin, (const EA::ResourceMan::Key*)&k, 0);
     const bool chosen = mModelChosen;
-    IWindow* const lockWin = mLayout->FindWindowByID(0x641a080, true);
-    IWindow* const costWin = mLayout->FindWindowByID(0x642bea8, true);
+    EA::UTFWin::IWindow* const lockWin = mLayout->FindWindowByID(0x641a080, true);
+    EA::UTFWin::IWindow* const costWin = mLayout->FindWindowByID(0x642bea8, true);
     if (lockWin) {
       lockWin->SetFlag(1, !chosen);
       if (SP::GetPropertyAsKey_006a1250(mPropList.mpObject, 0x133c3cab, (EA::ResourceMan::Key*)&k)) SetWindowImage_00807bb0((::UIWindowInterface*)lockWin, (const EA::ResourceMan::Key*)&k, 0);
@@ -1373,23 +1340,23 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     if (mPropList.mpObject && mPropList->GetProperty(0x2166464, &prop) && prop->mTypeId == 9)
       mLockedLevel = *prop->GetInt();
     const bool showLocked = !mModelChosen && mLockedLevel > 0;
-    IWindow* const lvlWin = mLayout->FindWindowByID(0x642c9be, true);
+    EA::UTFWin::IWindow* const lvlWin = mLayout->FindWindowByID(0x642c9be, true);
     if (lvlWin) lvlWin->SetFlag(1, showLocked);
     if (showLocked) {
-      IWindow* const priceWin = mLayout->FindWindowByID(0x642bd0b, true);
+      EA::UTFWin::IWindow* const priceWin = mLayout->FindWindowByID(0x642bd0b, true);
       if (priceWin) {
         wchar_t sym[2];
         sym[0] = palInfo->mSymbol;
         sym[1] = 0;
         wchar_t buf[0x20];
         SetMoneyString_008822e0((double)mLockedLevel, buf, 0x20, L"%-F%-p", sym);
-        priceWin->SetCaption(buf);
+        priceWin->SetText(buf);
       }
     }
     mLayout->FindWindowByID(0x4a1cb71, true);
-    IWindow* const w1 = mLayout->FindWindowByID(0x4a1cb6b, true);
-    IWindow* const w2 = mLayout->FindWindowByID(0x4a1cb6c, true);
-    IWindow* const w3 = mLayout->FindWindowByID(0x4a1cb6d, true);
+    EA::UTFWin::IWindow* const w1 = mLayout->FindWindowByID(0x4a1cb6b, true);
+    EA::UTFWin::IWindow* const w2 = mLayout->FindWindowByID(0x4a1cb6c, true);
+    EA::UTFWin::IWindow* const w3 = mLayout->FindWindowByID(0x4a1cb6d, true);
     SP::cString text;
     if (w1) {
       if (SP::GetPropertyAsText(mPropList.mpObject, 0x5a9e402d, &text)) {
@@ -1400,7 +1367,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
           tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
         }
         mNewTooltip = tip;
-        w1->AddWinProc(mNewTooltip.mpObject);
+        w1->AddProc((EA::UTFWin::IWinProc*)mNewTooltip.mpObject);
       }
     }
     if (w2) {
@@ -1412,7 +1379,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
           tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
         }
         mEditTooltip = tip;
-        w2->AddWinProc(mEditTooltip.mpObject);
+        w2->AddProc((EA::UTFWin::IWinProc*)mEditTooltip.mpObject);
       }
     }
     if (w3) {
@@ -1424,13 +1391,13 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
           tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.c_str(), &off.x, 0, kTipFmt, 0);
         }
         mLoadTooltip = tip;
-        w3->AddWinProc(mLoadTooltip.mpObject);
+        w3->AddProc((EA::UTFWin::IWinProc*)mLoadTooltip.mpObject);
       }
     }
-    IWindow* const swatchWin = mLayout->FindWindowByID(0x4a1cb6e, true);
+    EA::UTFWin::IWindow* const swatchWin = mLayout->FindWindowByID(0x4a1cb6e, true);
     cSPPaletteSwatch* const swatch = new ("Editor", 0, 0, 0, 0) cSPPaletteSwatch();
     mSwatch = swatch;
-    swatch->Init(&info->mModelKey, swatchWin, a, 0xb2e18705, info, palInfo, true);
+    swatch->Init(&info->mModelKey, (IWindow*)swatchWin, a, 0xb2e18705, info, palInfo, true);
     ((SP::cSPPaletteSwatch_s005f_4310*)swatch)->SetShowCost(mShowCost);
     swatch->SetShowCostV(mShowCost);
     ((cSPPaletteSwatch_s005f_2290*)swatch)->FUN_005f2290(0);
@@ -1450,7 +1417,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
       mSwatch->SetModelKey(&mModelKey);
       mHasModelKey = true;
     }
-    IWindow* const kindWin = mLayout->FindWindowByID(0x6443438, true);
+    EA::UTFWin::IWindow* const kindWin = mLayout->FindWindowByID(0x6443438, true);
     if (kindWin) {
       bool v;
       if (mModelChosen) v = false;
@@ -1459,8 +1426,8 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     }
   }
   ((SP::cSPSwatchPlanner*)this)->UpdateCost();
-  MessageServer()->AddHandler(this, 0x4a344e9);
-  MessageServer()->AddHandler(this, 0x3150c27);
+  SP::MessageServer()->AddHandler((EA::Messaging::IHandler*)(IHandler*)this, 0x4a344e9);
+  SP::MessageServer()->AddHandler((EA::Messaging::IHandler*)(IHandler*)this, 0x3150c27);
   mReadyForMessages = true;
 }
 }  // namespace SW

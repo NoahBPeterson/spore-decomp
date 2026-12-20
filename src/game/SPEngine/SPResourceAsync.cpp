@@ -8,6 +8,7 @@
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
 
@@ -24,12 +25,6 @@ extern void* vtbl_13fa72c;
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
 
 // ---- items of slice s006ad5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Job {
-    void f();   // 0x690120
-};
-struct AsyncJobStatus {
-    SP::tJobStatus GetStatus() const; // 0x0068f970; reads status under the job-manager lock
-};
 void operator delete[](void*);              // 0x00f47380
 extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
 struct Releasable { virtual void s0(); virtual void Release(); };
@@ -67,18 +62,14 @@ extern void* vtbl_14094b4;
 extern void* vtbl_14094b0;
 extern void* vtbl_13fa72c;
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
-struct Job0   { void GetStatus(); };        // 0x690120
-struct Job2   { void Add(); };              // FUN_0068f950
 // ---- items of slice s006ad5c0 end
 
 // ---- items of slice s006ae940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_14094d0;
 extern void* vtbl_14094cc;
 struct XRBTree { void DoNukeSubtree(void* n); };
-struct Mutex2 {                    // EA::Thread::Mutex
-    void dtor();               // 0x922130
+struct Mutex2 : EA::Thread::Mutex {   // Lock is the stand-in; Unlock is the real EA::Thread::Mutex::Unlock
     void Lock(void* name);     // 0x9221b0
-    void Unlock();             // 0x922270
 };
 // the 0x006aebd0 object: two bases (vtables 0x13eb938 / 0x13ef094 restored on exit), the mutex at +0x10 and the
 // tree at +0x40, nuked from its root at +0x4c
@@ -130,7 +121,7 @@ static inline bool KeyLess3(unsigned a0, unsigned a1, unsigned a2,
     if (a2 != b2) return a2 < b2;
     return a1 < b1;
 }
-extern "C" void  F_6aec50(void);                                   // 0x6aec50 continuation
+extern "C" bool  F_6aec50(SP::cJob&, void*);                       // 0x6aec50 continuation
 RBNode* RBTreeIncrement(RBNode*);                                  // 0x921580 eastl::RBTreeIncrement
 extern "C" void  F_9216a0(void*, void*, void*, int);               // 0x9216a0 RBTreeInsert
 extern void*     __fastcall F_6ae660(void* self, int, void*);      // 0x6ae660 allocate node
@@ -141,7 +132,6 @@ extern void*     __fastcall F_8dc5e0(void* self, int);             // 0x8dc5e0 P
 extern void*     __fastcall F_93bca0(void* self, int, void*, void*); // 0x93bca0 ctor
 extern void*     __fastcall F_93c270(void* self, int, void*, void*, const char*); // 0x93c270 ctor
 extern void      __fastcall F_93bb40(void* self, int, int, float); // 0x93bb40 SetOption
-extern bool      __fastcall F_68f9f0(void* self, int, void*, void*); // 0x68f9f0 Continuation
 extern void*     __fastcall F_c7f560(void* self, int, void*, void*); // 0xc7f560 lower_bound
 extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 Resource::Async ctor
 // ---- items of slice s006ae940 end
@@ -176,9 +166,9 @@ unsigned char __fastcall FUN_006ae0f0(void** self)
 // @ 0x006ae110
 void __fastcall FUN_006ae110(void** p)
 {
-    Job* q = (Job*)*p;
+    SP::cJob* q = (SP::cJob*)*p;
     if (q)
-        q->f();
+        q->Release();
 }
 
 struct Base_6ae210_0 { virtual void v0(); ~Base_6ae210_0() {} };
@@ -215,7 +205,7 @@ Holder_6ae190::~Holder_6ae190()
 
 struct Node_6ae210 : Base_6ae210_0, Base_6ae210_1 {
     void* m8;
-    Job0* mpJob;
+    SP::cJob* mpJob;
     ~Node_6ae210();
 };
 
@@ -223,13 +213,13 @@ struct Node_6ae210 : Base_6ae210_0, Base_6ae210_1 {
 Node_6ae210::~Node_6ae210()
 {
     if (mpJob)
-        mpJob->GetStatus();
+        mpJob->Release();
 }
 
 // @ 0x006ae280
 bool SP::cAsyncResourceRequest::IsComplete()
 {
-    AsyncJobStatus* job;
+    SP::cJob* job;
     memcpy(&job, mFutureResource, sizeof(job));
     if (job) {
         switch (job->GetStatus()) {
@@ -335,8 +325,8 @@ struct AsyncRefCount_6ae510 {
     ~AsyncRefCount_6ae510() { (void)this; }
 };
 struct AsyncJobRef_6ae510 {
-    Job2* mpJob;
-    AsyncJobRef_6ae510(const AsyncJobRef_6ae510& o) : mpJob(o.mpJob) { if (mpJob) mpJob->Add(); }
+    SP::cJob* mpJob;
+    AsyncJobRef_6ae510(const AsyncJobRef_6ae510& o) : mpJob(o.mpJob) { if (mpJob) mpJob->AddRef(); }
 };
 struct AsyncReqView_6ae510 : AsyncReqBase_6ae510, AsyncRefCount_6ae510 {
     AsyncJobRef_6ae510 mJob;                 // +0x0c
@@ -522,7 +512,7 @@ CtorResMgr::CtorResMgr()
 
 // 006aee60  build the memory stream for a finished async request
 // @ 0x006aee60
-char __fastcall FUN_006aee60(void* self, int, void* job)
+char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
 {
     void* local = 0;                                  // AutoRef<> the shared buffer object
     void* data  = *(void**)((char*)self + 0x10);
@@ -572,7 +562,7 @@ char __fastcall FUN_006aee60(void* self, int, void* job)
         F_93bb40(stream, 0, 4, 1.0f);
     }
     *(int*)((char*)job + 0x18) = 1;                   // cJob::mThreadAffinity
-    char r = F_68f9f0(job, 0, (void*)&F_6aec50, self) ? 1 : 0;
+    char r = job->Continuation(F_6aec50, self) ? 1 : 0;
     if (local) {
         volatile long* rc = (volatile long*)((char*)local + 8);
         long n = _InterlockedExchangeAdd(rc, -1);

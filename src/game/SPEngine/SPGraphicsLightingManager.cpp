@@ -35,6 +35,10 @@
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -717,16 +721,9 @@ struct IEffectsManager {
     PV(30) PV(31) PV(32) PV(33) PV(34)
     virtual IEffect* GetEffect(uint32_t id, int arg);           // +0x8c
 };
-struct IMessageServer {
-    PV(0) PV(1) PV(2) PV(3) PV(4)
-    virtual void Post(uint32_t id, int a, int b);               // +0x14
-};
-namespace SP {
-IEffectsManager* EffectsManager();                              // 0x0067ddd0
-}
-namespace SP {
-IMessageServer* MessageServer();                                // 0x0067dcc0
-}
+// SP::EffectsManager() (SP/Accessor.h) returns EA::Swarm::cIEffectsManager*.  View it through this
+// file's effect interface, which has the same layout, so the vtable slot at +0x8c is unchanged.
+inline IEffectsManager* AsEffectsManager(EA::Swarm::cIEffectsManager* p) { return (IEffectsManager*)p; }
 struct Vec3 {
     float x, y, z;
     Vec3(float a, float b, float c) { x = a; y = b; z = c; }
@@ -1074,20 +1071,7 @@ inline SseVec4 operator*(float s, const SseVec4& a) { return SseVec4(_mm_mul_ps(
 
 namespace EA {
 namespace ResourceMan {
-class IResource {
-public:
-    virtual int AddRef();
-    virtual int Release();
-};
-class IResourceManager {
-public:
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual bool GetResource(const Key& key, IResource** ppResource, int arg_8, void* pDBPF,
-                             void* pFactory, const Key* pCacheName);  // 0x0c
-};
-IResourceManager* GetManager();  // 0x0067DCD0
+typedef EA::ResourceMan::Resource IResource;
 }  // namespace ResourceMan
 }  // namespace EA
 
@@ -1300,7 +1284,6 @@ void operator delete(void* p, unsigned align, int a, const char* name, int b, in
 void operator delete(void* p) throw();                                                               // 0x00f47380
 void __cdecl   InitAtmBuffer(void* p, int zero, int n);          // 0x011e073e
 void* __cdecl  ConfigRangeOp1(void*, void*, void*);              // 0x00708ec0
-void* __cdecl   MessageServer(void);                             // 0x0067dcc0
 struct HM { void Assign(const void*); };                          // 0x0041cb40
 struct HD3D { void Op(int); };                                    // 0x00705db0
 struct H63c { void Free(); };                                     // 0x0070a070
@@ -1578,7 +1561,6 @@ typedef char LWOffset_mLocalLightGrid[offsetof(cRetailLightingWorld, mLocalLight
 typedef char LWOffset_mLocalLightCells[offsetof(cRetailLightingWorld, mLocalLightCells) == 0x63c ? 1 : -1];
 
 // ---- items of slice s0070de90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl PropertyManager(void);        // 0x0067de30
 typedef SP::cRetailLightingConfig LConfig;
 struct LConfigVec_s0070_de90 {
     LConfig* mpBegin; LConfig* mpEnd; LConfig* mpCap;
@@ -1624,7 +1606,6 @@ struct LConfig {
     ~LConfig();   // 0x00f47380 (equiv t3)
 };
 }
-void* __cdecl MessageServer_s0070_de90(void);          // 0x0067dcc0
 struct WorldNode {
     WorldNode* mpNext;      // +0x00  tree linkage
     void* mpParent;         // +0x04
@@ -3487,7 +3468,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
 
     cfg = mCfg;
     if (cfg && mEnabled && (cfg->mEffectA > 0.0f || cfg->mEffectB > 0.0f)) {
-        IEffect* effect = SP::EffectsManager()->GetEffect(0x16f280b, 0);
+        IEffect* effect = AsEffectsManager(SP::EffectsManager())->GetEffect(0x16f280b, 0);
         IEffect* old = mEffect;
         if (effect != old) {
             if (effect)
@@ -3528,7 +3509,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
         }
     }
     if (mEnvFlag)
-        SP::MessageServer()->Post(0x2495f34, 0, 0);
+        SP::MessageServer()->MessageSend(0x2495f34, 0, 0);
 }
 
 // @ 0x00709c40
@@ -3760,7 +3741,7 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
             IEffect* effect = 0;
             int effectValue = 0;
             if (cfg->mEffectA > 0.0f || cfg->mEffectB > 0.0f) {
-                effect = SP::EffectsManager()->GetEffect(0x16f280b, 0);
+                effect = AsEffectsManager(SP::EffectsManager())->GetEffect(0x16f280b, 0);
                 if (effect)
                     effectValue = effect->GetValue();
             }
@@ -3824,7 +3805,7 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
 
         cfg = mCfg;
         if (cfg->mEffectA > 0.0f || cfg->mEffectB > 0.0f) {
-            IEffect* effect = SP::EffectsManager()->GetEffect(0x16f280b, 0);
+            IEffect* effect = AsEffectsManager(SP::EffectsManager())->GetEffect(0x16f280b, 0);
             if (mEffect.mp != effect) {
                 IEffect* old = mEffect.mp;
                 if (effect != old) {
@@ -4032,8 +4013,8 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         EA::ResourceMan::Key key = srcKey;
         key.mType = 0x3e421ed;
         RefPtr<EA::ResourceMan::IResource> res;
-        if (EA::ResourceMan::GetManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
-            EA::ResourceMan::GetManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
+            SP::ResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
             SP::FindSHCoeffsFromHemiEnvMap(res.get(), mNumSHCoeffs, coeffs);
             AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784c9);
         }
@@ -4045,8 +4026,8 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         RefPtr<EA::ResourceMan::IResource> res;
         EA::ResourceMan::Key key = srcKey;
         key.mType = 0x3e421ef;
-        if (EA::ResourceMan::GetManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
-            EA::ResourceMan::GetManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(srcKey, res.AsPPTypeParam(), 0, 0, 0, &key) ||
+            SP::ResourceManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
             SP::FindSHCoeffsFromHDRCubeMap(res.get(), mNumSHBands, coeffs);
             for (int j = 0; j < mNumSHCoeffs; ++j)
                 coeffs[j] *= 256.0f;
@@ -4537,7 +4518,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
         NotifyLightAdded(info);
     if (!mLightingCacheEnabled) {
         mLightingCacheEnabled = true;
-        SP::MessageServer()->Post(0x2495f34, 0, 0);
+        SP::MessageServer()->MessageSend(0x2495f34, 0, 0);
     }
     return id;
 }
@@ -4566,7 +4547,7 @@ cLightingWorld_s0070_ced0* cLightingManager::MakeWorld(int owner, int a3, void* 
 bool SP::cLightingManager::Shutdown()
 {
     unsigned char* p = (unsigned char*)this;
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     if (ms != 0)
     {
         void* handler = (this != 0) ? (p + 4) : 0;
@@ -4643,7 +4624,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
         if (found == 0)
         {
             HandleMsgPropHold prop;
-            void* pm = PropertyManager();
+            void* pm = SP::PropertyManager();
             prop.Release();
             if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(state, key, (PropValue**)&prop.mpProp))
             {
@@ -4711,7 +4692,7 @@ struct ReloadPropHold {
 void LightingMgr::Reload()
 {
     PropSpan span;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     ((PropertyList_s0070_de90*)pm)->EnumKeys(gLightingConfigGroupId, (void*)&span);
     ReloadPropHold prop;
     mConfigs.Resize((unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2));
@@ -4728,7 +4709,7 @@ void LightingMgr::Reload()
 char MsgRegOwner::MsgRegister()
 {    void* self = this;
     ((LightingMgr*)self)->Reload();
-    void* ms = MessageServer_s0070_de90();
+    void* ms = SP::MessageServer();
     if (ms != 0)
     {
         void* handler = (self != 0) ? ((char*)self + 4) : 0;

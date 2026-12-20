@@ -16,7 +16,9 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include "SP/cSPUIFeedFilter.h"
 #include "SP/cSPEditorVerbIconTray.h"
 #include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "cSPUIAnimator.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include <new>
@@ -343,7 +345,6 @@ struct PropRef {
     }
     ~PropRef() { if (p) p->Release(); }
 };
-IPropManager* __cdecl SP_PropertyManager_s0065_f970();                                      // 0x0067de30
 extern "C" FilterButton* __cdecl GetElem0066a800(int index) throw(...);                                // 0x0066a800
 bool  __cdecl GetArrayProperty(IProp* prop, uint32_t key, int* pCount, uint32_t** pItems);   // 0x006a0ae0
 struct cSPUIFeedFilter_s0065_f970 {
@@ -718,17 +719,6 @@ virtual void s64();
 virtual void      SetReloadCallback(void*);
 virtual void AttachProc(void*);
 };
-class cSPUILayout_s0066_1d10 { public:
-virtual void s0();
-virtual void s1();
-virtual int Release();
-    void Shutdown(bool);                                   // 0x00811ad0
-    IWindow_s0066_1d10* FindWindowByID(uint32_t, bool);               // 0x008105b0
-    void Init(const uint32_t* area, int a, uint32_t key);  // 0x008120d0
-    void SetReloadCallback(void* fn, void* self);          // 0x00810090
-    cSPUILayout_s0066_1d10* Construct();                              // 0x00810000
-    char pad[0x18 - 4];
-};
 struct AudioAT {
 virtual void a0();
 virtual void a1();
@@ -738,21 +728,11 @@ virtual void a4();
 virtual void a5();
 virtual void a6();
 virtual void a7();
-    virtual void* Slot20();                                // +0x20
-};
-struct IMessageServer {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-    virtual void PostMessage(uint32_t id, uint32_t a, uint32_t b);   // +0x14
+    virtual uint32_t Slot20();                             // +0x20
 };
 extern "C" void  __cdecl cSPUIFeedFilter_ReloadCallback(FeedFilterB* self, void* layout, char b) throw(...); // 0x0065faa0
 void  __cdecl FUN_00661900(unsigned int a, Vec34* b);                                    // 0x00661900
-IMessageServer* __cdecl SP_MessageServer();                                              // 0x0067dcc0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
-void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);                                 // 0x00435ed0
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct Obj50 { virtual int AddRef(); virtual int Release(); void SetActive(bool); };  // 0x006673a0
 struct Obj34 { char pad[0x20]; void* m20; };
@@ -778,7 +758,7 @@ struct FeedList {
     int       m14;                 // +0x14
     int       m18;                 // +0x18
     float     m1c;                 // +0x1c
-    cSPUILayout_s0066_1d10* mLayout20;        // +0x20
+    cSPUILayout* mLayout20;                   // +0x20
     IWindow_s0066_1d10*  m24;                 // +0x24
     IWindow_s0066_1d10*  m28;                 // +0x28
     char      pad2c[8];
@@ -789,7 +769,7 @@ struct FeedList {
     Obj50*    m50;                 // +0x50
     void*     m54;                 // +0x54
     uint32_t  m58, m5c, m60;       // +0x58
-    union { uint32_t m64; cSPUILayout_s0066_1d10* mLayout64; };  // +0x64
+    union { uint32_t m64; cSPUILayout* mLayout64; };              // +0x64
     IWindow_s0066_1d10*  m68;                 // +0x68
     IWindow_s0066_1d10*  m6c;                 // +0x6c
     IWindow_s0066_1d10*  m70;                 // +0x70
@@ -897,20 +877,12 @@ virtual void v63();
 virtual void v64();
     virtual void AddProc(void* p);               // 65 +0x104
 };
-struct CFLayout {
-virtual void s0();
-virtual void s1();
-virtual int Release();
-    CFLayout* Construct();                               // 0x00810000
-    void Init(const CFKey* k, int a, uint32_t key);      // 0x008120d0
-    char pad[0x14];
-};
 struct CFWinRef {
     CFWin* p;
     void Assign(CFWin* w);   // 0x00b5f950
 };
 struct CFLayoutRef {
-    CFLayout* p;
+    cSPUILayout* p;
     void Assign(const CFLayoutRef* r);   // 0x005766e0
 };
 struct CFTooltipRef {
@@ -943,7 +915,6 @@ struct CFHash {
     void** find(void* out, const CFKey* key);       // 0x00833840
     CFLayoutRef* Index(const CFKey* k);             // 0x00660c10
 };
-CFPropMgr* __cdecl CF_PropertyManager();                                            // 0x0067de30
 bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
 bool      __cdecl CF_GetPropArray(CFPlist* pl, uint32_t id, int* count, CFKey** arr);    // 0x006a0ae0
 extern "C" void      __cdecl GetPropertyAsKey_006a1250(CFPlist* pl, uint32_t id, CFKey* out) throw(...);        // 0x006a1250
@@ -1208,7 +1179,7 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
     PropRef prop;
     uint32_t* items;
     FilterSet fs;
-    IPropManager* pm = SP_PropertyManager_s0065_f970();
+    IPropManager* pm = (IPropManager*)SP::PropertyManager();
     pm->GetProperty(param, 0xcc489c6f, &prop);
     if (!prop.p) return;
     if (mSelectedID == param) {
@@ -2049,7 +2020,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
     }
     md8 = depth;
     CFPlist* props = 0;
-    CFPropMgr* pm = CF_PropertyManager();
+    CFPropMgr* pm = (CFPropMgr*)SP::PropertyManager();
     if (props) { CFPlist* t = props; props = 0; t->Release(); }
     pm->GetPropertyList(key, 0xcc489c6f, &props);
     if (props) {
@@ -2074,7 +2045,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                 CFWinRef w; w.p = 0;
                 CFWinRef bw; bw.p = 0;
                 if (k.a == 0 || k.a == (uint32_t)-1) {
-                    w.Assign(((CFWin*)((cSPUILayout*)mLayout64)->FindWindowByID(winId, true)));
+                    w.Assign(((CFWin*)mLayout64->FindWindowByID(winId, true)));
                     bw.Assign(FUN_005c2570(&w));
                 } else {
                     if (k.c == 0 || k.c == (uint32_t)-1) k.c = 0x40464100;
@@ -2086,15 +2057,19 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     if (*(void**)(it) != buckets[nb]) {
                         layout.Assign((CFLayoutRef*)((char*)*(void**)it + 0xc));
                     } else {
-                        CFLayout* nl = (CFLayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-                        if (nl) nl = nl->Construct();
+                        cSPUILayout* nl = (cSPUILayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+                        if (nl) new (nl) cSPUILayout();
                         ((P_00572620*)&layout)->assign((O_00572620*)nl);
-                        layout.p->Init(&k, 1, 0x5b598fa);
-                        ((cSPUILayout*)layout.p)->SetParentWin((EA::UTFWin::IWindow*)((CFWin*)m6c), 1, 0x5b598fa);
-                        ((cSPUILayout*)layout.p)->SetVisibility(0);
+                        Key keyArg;
+                        keyArg.mInstance = k.a;
+                        keyArg.mType = k.b;
+                        keyArg.mGroup = k.c;
+                        layout.p->Init(keyArg, true, 0x5b598fa);
+                        layout.p->SetParentWin((EA::UTFWin::IWindow*)((CFWin*)m6c), true, 0x5b598fa);
+                        layout.p->SetVisibility(false);
                         h->Index(&k)->Assign(&layout);
                     }
-                    w.Assign(((CFWin*)((cSPUILayout*)layout.p)->FindWindowByID(winId, true)));
+                    w.Assign(((CFWin*)layout.p->FindWindowByID(winId, true)));
                     bw.Assign(FUN_005c2570(&w));
                 }
                 if (w.p && bw.p) {
@@ -2226,21 +2201,21 @@ void FeedList::Init(int* param2, void* param3)
     }
     m14 = (int)param3;
     m18 = (int)param3;
-    cSPUILayout_s0066_1d10* nl = (cSPUILayout_s0066_1d10*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-    if (nl) nl = nl->Construct();
-    cSPUILayout_s0066_1d10* old = mLayout64;
+    cSPUILayout* nl = (cSPUILayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+    if (nl) new (nl) cSPUILayout();
+    cSPUILayout* old = mLayout64;
     if (nl != old) {
-        if (nl) nl->s1();
+        if (nl) nl->AddRef();
         mLayout64 = nl;
         if (old) old->Release();
     }
-    uint32_t area[3];
-    area[0] = 0xab75403;
-    area[1] = 0x510a95b;
-    area[2] = *(uint32_t*)0x1526fb4;
-    mLayout64->Init(area, 1, 0x5b598fa);
-    ((cSPUILayout*)mLayout64)->SetParentWin((EA::UTFWin::IWindow*)m68, 1, 0x5b598fa);
-    mLayout64->SetReloadCallback((void*)0x65faa0, this);
+    Key area;
+    area.mInstance = 0xab75403;
+    area.mType = 0x510a95b;
+    area.mGroup = *(uint32_t*)0x1526fb4;
+    mLayout64->Init(area, true, 0x5b598fa);
+    mLayout64->SetParentWin((EA::UTFWin::IWindow*)m68, true, 0x5b598fa);
+    mLayout64->SetReloadCallback((void (__cdecl *)(void*, cSPUILayout*, bool))cSPUIFeedFilter_ReloadCallback, this);
     cSPUIFeedFilter_ReloadCallback((FeedFilterB*)this, mLayout64, 1);
     if (m74) {
         float* a = m74->GetArea();
@@ -2277,7 +2252,7 @@ void FeedList::FUN_00662750(int param2, int param3, char param4)
         FUN_00660b90();
     }
     FUN_00662540();
-    SP_MessageServer()->PostMessage(0xd43aca3c, 0, 0);
+    SP::MessageServer()->MessageSend(0xd43aca3c, 0, 0);
 }
 
 // SPEditors/SPUIAssetGrid.cpp spells this function's class/name/parameters differently; provide that spelling too.
@@ -2292,10 +2267,10 @@ bool FeedList::FUN_006627d0(void* a, int* msg)
     (void)a;
     if (*(int*)((char*)msg + 8) != 0x287259f6) return false;
     void* at = GetSystemAT();
-    void* r = at ? ((AudioAT*)at)->Slot20() : 0;
-    SP_KillSetiEffects(0x43ae5220, r);
+    uint32_t r = at ? ((AudioAT*)at)->Slot20() : 0;
+    RecordEvent2(0x43ae5220, r);
     m18 = *(int*)((char*)msg + 0xc);
     FUN_00662540();
-    SP_MessageServer()->PostMessage(0xd43aca3c, 0, 0);
+    SP::MessageServer()->MessageSend(0xd43aca3c, 0, 0);
     return true;
 }

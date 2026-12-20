@@ -6,6 +6,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPUILayeredObject.h"
+#include "SP/cGameNounManager.h"
+#include "SP/EastlStandIns.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[];     // 0x013ec468
@@ -298,8 +302,6 @@ struct Sphere {
     char pad[0x10e8];
     Target* p;
 };
-struct NounMgr {
-};
 struct Holder { char pad[0x10]; Target* ref; };
 struct TestWin {
     char pad00[0x10];
@@ -331,7 +333,7 @@ struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
 };
 struct GlobalInfo { char pad[0x5c]; Dispatcher* disp; };
-GlobalInfo* GetGlobalInfo();                        // 0x00b3d3f0
+static inline GlobalInfo* GetGlobalInfo() { return (GlobalInfo*)SP::MissionUI(); }   // 0x00b3d3f0
 struct SpecHeader {
     uint32 key;
     uint32 a;
@@ -522,7 +524,6 @@ void TestWin::Refresh()
     group->Release();
 }
 extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0 (decl above)
-Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
 uint32 __cdecl MakeCommunityEditorID(uint32 a);    // 0x00bda3b0
@@ -646,7 +647,7 @@ extern "C" char* __stdcall GetCommandLineA();
 extern "C" unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
-float DAT_016ac214[9];                            // rotation
+rw::math::fpu::Matrix33Template<float, 0> DAT_016ac214;   // rotation
 extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
 float gFramesPerRevolution;
 extern const float kTwoPi = 6.2831855f;
@@ -659,18 +660,13 @@ extern "C" void* __cdecl Canvas_0067cad0() throw(...);        // 0x0067cad0 cSPB
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
-void  __cdecl FUN_0080ea50(void*);   // 0x0080ea50 RemoveAllModels
-void  __cdecl FUN_0080d790(void*, int, int);    // 0x0080d790
 void  __cdecl FUN_004099b0(float);   // 0x004099b0 EA::Swarm::cTransform::PreRotateY
 void  __cdecl FUN_00537dc0(void*, const void*);    // 0x00537dc0 cSPTransformOps::Assign
-void  __cdecl FUN_0041cb40(void*, const void*);    // 0x0041cb40 Matrix3::Assign (member, ecx = dst)
 extern "C" char g_1453948[];     // 0x01453948 vtbl_Swarm::MapDescription
 static inline void RefPtr_Assign(void* slot, void* p) { ((void(__thiscall*)(void*, void*))FUN_00478db0)(slot, p); }
-static inline void Matrix3_Assign(void* dst, const void* src) { ((void*(__thiscall*)(void*, const void*))FUN_0041cb40)(dst, src); }
 static inline void Transform_Assign(void* dst, const void* src) { ((void*(__thiscall*)(void*, const void*))FUN_00537dc0)(dst, src); }
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
 void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
-void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
 extern "C" void  __cdecl FUN_0077d1d0(void*) throw(...);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 void* __cdecl FUN_004558a0(void*, void*, int); // 0x004558a0 VectorInsertU32
 void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
@@ -720,12 +716,7 @@ struct cSPTransform_s00e2_0860 {
   float mTy;          // +0x08
   float mTz;          // +0x0c
   float mScale;       // +0x10
-  float mRot[9];      // +0x14
-};
-struct LayeredLocal {
-  void** vtbl;        // +0x00
-  u32    field04;     // +0x04
-  u8     data08[0x40 - 0x08];
+  rw::math::fpu::Matrix33Template<float, 0> mRot;   // +0x14
 };
 struct LayeredPair {
   void* p0;           // +0x00
@@ -733,9 +724,9 @@ struct LayeredPair {
   void* p8;           // +0x08
 };
 struct LayeredTriple {
-  LayeredLocal* p0;   // +0x00
-  LayeredLocal* p1;   // +0x04
-  LayeredLocal* p2;   // +0x08
+  cSPUILayeredObject* p0;   // +0x00
+  cSPUILayeredObject* p1;   // +0x04
+  cSPUILayeredObject* p2;   // +0x08
 };
 static void BuildBaseTransform(cSPTransform_s00e2_0860* t) {
   t->mFlags = 0;
@@ -744,7 +735,7 @@ static void BuildBaseTransform(cSPTransform_s00e2_0860* t) {
   t->mTy = DAT_016ac20c;
   t->mTz = DAT_016ac210;
   t->mScale = 1.0f;
-  Matrix3_Assign(t->mRot, DAT_016ac214);   // Matrix3::Assign
+  t->mRot.Assign(DAT_016ac214);   // Matrix3::Assign
 }
 struct cInstallItem {
   float  f00;        // +0x00
@@ -777,7 +768,7 @@ struct cInstaller {
 static void FormatInstallItem(cInstallItem* it) {
   wchar_t id[4];
   *(u32*)id = it->mContentId;
-  FUN_004e0850(&id, L"<InstallItem ContentId=\"%s\"/>", it->mContentId, 0, 0, 0);
+  ((SP::string*)id)->sprintf("<InstallItem ContentId=\"%s\"/>", it->mContentId, 0, 0, 0);
   WStr_Append(id, id);
 }
 struct BehaviorMessage {
@@ -1105,9 +1096,9 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     if (msg == 0x1e8c9e0) {
         if (f34 == 0 && id == 0x6722bd6) {
             uint32 tribe = *(uint32*)((char*)p + 8);
-            GetPlayerTribe((NounMgr*)SP::NounManager());
-            if (tribe == (uint32)(uintptr_t)GetPlayerTribe((NounMgr*)SP::NounManager())) {
-                GetPlayerTribe((NounMgr*)SP::NounManager());
+            SP::NounManager()->GetPlayerTribe();
+            if (tribe == (uint32)(uintptr_t)SP::NounManager()->GetPlayerTribe()) {
+                SP::NounManager()->GetPlayerTribe();
                 const char* name = IsHerbivoreTribe() ? "PaletteIDTribeHerbivore"
                                                       : "PaletteIDTribeCarnivore";
                 uint32 a = SPIDFromName(name, 0x41, 0);
@@ -1510,7 +1501,7 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   xf.mTy = DAT_016ac20c;
   xf.mTz = DAT_016ac210;
   xf.mScale = 1.0f;
-  Matrix3_Assign(xf.mRot, DAT_016ac214);           // Matrix3::Assign
+  xf.mRot.Assign(DAT_016ac214);                    // Matrix3::Assign
 
   float n[3];
   n[0] = x * inv;
@@ -1573,18 +1564,18 @@ void __cdecl FUN_00e210b0(void* effect)
 }
 
 // @ 0x00e21260
-void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, LayeredLocal* newLocal)
+void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, cSPUILayeredObject* newLocal)
 
 {
   LayeredPair* a = (LayeredPair*)aRaw;
   LayeredPair* b = (LayeredPair*)bRaw;
-  LayeredLocal* old = self->p2;
+  cSPUILayeredObject* old = self->p2;
   if (newLocal != old) {
     if (newLocal)
-      ((void(__thiscall*)(LayeredLocal*))(*(void***)newLocal)[4 / 4])(newLocal);  // AddRef
+      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)newLocal)[4 / 4])(newLocal);  // AddRef
     self->p2 = newLocal;
     if (old)
-      ((void(__thiscall*)(LayeredLocal*))(*(void***)old)[8 / 4])(old);            // Release
+      ((void(__thiscall*)(cSPUILayeredObject*))(*(void***)old)[8 / 4])(old);            // Release
   }
 
   cSPTransform_s00e2_0860 xform;
@@ -1593,12 +1584,12 @@ void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, L
     Transform_Assign(&xform, (char*)self->p0 + 8);
 
   if (newLocal) {
-    ((void(__thiscall*)(void*))FUN_0080ea50)(newLocal);                      // RemoveAllModels
+    newLocal->RemoveAllModels();
     RefPtr_Assign(self, ((void*(__thiscall*)(void*, void*, void*, int))FUN_0080fac0)(newLocal, a->p0, a->p8, 0));
     RefPtr_Assign(&self->p1, ((void*(__thiscall*)(void*, void*, void*, int))FUN_0080fac0)(newLocal, b->p0, b->p8, 0));
-    ((void(__thiscall*)(void*, int, int))FUN_0080d790)(newLocal, 1, 1);
-    self->p0->field04 |= 1;
-    self->p1->field04 |= 1;
+    newLocal->SetViewerAutoUpdate(true, true);
+    self->p0->mRefCount |= 1;
+    self->p1->mRefCount |= 1;
     Transform_Assign((char*)self->p0 + 8, &xform);
     Transform_Assign((char*)self->p1 + 8, &xform);
     FUN_00e210b0(self->p0);

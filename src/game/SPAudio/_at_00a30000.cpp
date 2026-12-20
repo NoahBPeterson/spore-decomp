@@ -22,6 +22,9 @@ extern "C" char g_1453948[];
 #include "EA/Audio/System.h"
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "EA/IO/StreamAdapter.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
@@ -170,8 +173,7 @@ struct U32Vec {
 };
 namespace EA {
 namespace Audio {
-class Command_s00a3_3ee0 { public:
-    uint32_t* EnumParameter(uint32_t* pOffset, uint32_t* pType, void* pUnused, int flags);   // 0x00a0f880
+class Command_s00a3_3ee0 : public EA::Audio::Command {
 };
 }
 }
@@ -272,15 +274,6 @@ typedef unsigned int uint32;
 #define CAT(a, b) CAT2(a, b)
 #define V  virtual void CAT(pad_, __COUNTER__)();
 #define V4 V V V V
-namespace SP {
-struct IMessageServer {
-    V4 V4 V V V
-    virtual void Post(void* pPayload, uint32 nKey, int nParam); // slot 11 +0x2c
-};
-}
-namespace SP {
-IMessageServer* MessageServer();                                // 0x0067dcc0
-}
 struct cListener_s00a3_af80 {
     uint32 mPad0[2];    // +0x00 (EA::RefCountTemplate<int> then EA::Messaging::IHandler)
     bool Shutdown();    // 0x00a3bb60
@@ -339,13 +332,6 @@ struct AudioSystem {
     virtual int GetMode();                         // slot 14 (+0x38)
 };
 class IHandler_s00a3_bc70;
-struct MessageServer_s00a3_bc70 {
-    virtual void pad0() {} virtual void pad1() {} virtual void pad2() {} virtual void pad3() {}
-    virtual void pad4() {}
-    virtual void Post(uint32_t id, const void* msg, int flag);   // slot 5 (+0x14)
-    virtual void pad6() {} virtual void pad7() {} virtual void pad8() {}
-    virtual void AddHandler(IHandler_s00a3_bc70* pHandler, uint32_t id);    // slot 9 (+0x24)
-};
 struct CamObj2 {
     virtual void p0() {} virtual void p1() {} virtual void p2() {} virtual void p3() {} virtual void p4() {}
     virtual void p5() {} virtual void p6() {} virtual void p7() {} virtual void p8() {} virtual void p9() {}
@@ -373,9 +359,6 @@ struct App {
     virtual void p15() {} virtual void p16() {} virtual void p17() {} virtual void p18() {} virtual void p19() {}
     virtual CamObj1* GetCamera();                  // slot 20 (+0x50)
 };
-App* GetApp();                                     // 0x0067dd10
-MessageServer_s00a3_bc70* GetMessageServer();                 // 0x0067dcc0
-AudioSystem* GetAudioSystem();                     // 0x0067cb00
 class cRefCountBase {
 public:
     virtual void Release();
@@ -433,7 +416,7 @@ struct IWriter;
 }
 namespace EA {
 namespace IO {
-struct IReader;
+struct IReader : public EA::IO::IStream {};
 }
 }
 namespace EA {
@@ -441,19 +424,33 @@ namespace IO {
 void WriteUint32(IWriter* pWriter, const void* pValue, int32_t nCount, int32_t nFlags);   // 0x0093aa70
 }
 }
-namespace EA {
-namespace IO {
-void ReadInt32(IReader* pReader, void* pValue, int32_t nCount, int32_t nFlags);           // 0x0093a780
-}
-}
 struct cMapDescription {
     void*    mpVt00;                               // +0x00
     uint32_t m04;                                  // +0x04
-    uint32_t m08;                                  // +0x08
-    float    m0c;                                  // +0x0c
-    float    m10;                                  // +0x10
+    int32_t  m08;                                  // +0x08
+    union { float m0c; int32_t m0cAsInt; };        // +0x0c
+    union { float m10; int32_t m10AsInt; };        // +0x10
 };
 // ---- items of slice s00a3bc70 end
+
+static inline EA::Messaging::IHandler* ListenerHandler(cListener_s00a3_af80* p)
+{
+    union { void* raw; EA::Messaging::IHandler* handler; } u;
+    u.raw = p ? (char*)p + 8 : 0;
+    return u.handler;
+}
+static inline App* AsApp(SP::cIApp* p)
+{
+    union { SP::cIApp* real; App* stand; } u;
+    u.real = p;
+    return u.stand;
+}
+static inline AudioSystem* AsAudioSystem(SP::Audio::cISystem* p)
+{
+    union { SP::Audio::cISystem* real; AudioSystem* stand; } u;
+    u.real = p;
+    return u.stand;
+}
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kMapGain = 1.0f;                      // 0x01485720 (default gain written by the AudioMapDescription ctor)
@@ -520,8 +517,7 @@ bool __cdecl eastl_string_equals(const void* str, const void* chars);   // 0x005
 struct EObj;   // entry object destroyed by Mixer::Release (defined below)
 namespace EA {
 namespace ArgScript {
-class cArguments_s00a3_cbb0 { public:
-    int* MainArguments(int* outCount, int mn, int mx);   // 0x00838020
+class cArguments_s00a3_cbb0 : public cArguments {
 };
 }
 }
@@ -844,8 +840,10 @@ bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
     if (cmd) {
         mOffset = 0;
         uint32_t type;
-        void* unused;
-        uint32_t* p = cmd->EnumParameter(&mOffset, &type, &unused, 0);
+        uint32_t unused;
+        union { void const* from; uint32_t* to; } param;
+        param.from = cmd->EnumParameter(mOffset, &type, &unused, 0);
+        uint32_t* p = param.to;
         if (p && type == 0x40fdfd9) {
             mpCommand = cmd;
             mValue = *p;
@@ -934,16 +932,16 @@ SP::Audio::cEmitterSndPlayer::cEmitterSndPlayer()
 // @ 0x00a3bb60
 bool cListener_s00a3_af80::Shutdown()
 {
-    SP::IMessageServer* pServer = SP::MessageServer();
+    EA::Messaging::Server* pServer = SP::MessageServer();
     if (pServer) {
-        pServer->Post(this ? (char*)this + 8 : 0, 0x2b0c259u, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x22d1adcu, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x248975fu, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x2489766u, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x248976au, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x52d9babu, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x539a4ceu, -9999);
-        pServer->Post(this ? (char*)this + 8 : 0, 0x539a4cfu, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x2b0c259u, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x22d1adcu, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x248975fu, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x2489766u, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x248976au, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x52d9babu, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x539a4ceu, -9999);
+        pServer->RemoveHandler(ListenerHandler(this), 0x539a4cfu, -9999);
     }
     return true;
 }
@@ -951,7 +949,7 @@ bool cListener_s00a3_af80::Shutdown()
 // @ 0x00a3bc70
 void cListener::Update(cViewer* viewer)
 {
-    App* app = GetApp();
+    App* app = AsApp(SP::App());
     if (!app)
         return;
     V3 camPos(kZeroVec_166eae0);
@@ -987,7 +985,7 @@ void cListener::Update(cViewer* viewer)
                 boom = true;
                 break;
             case 0x1654c05:
-                boom = GetAudioSystem()->GetMode() == 1;
+                boom = AsAudioSystem(SP::AudioSystem())->GetMode() == 1;
                 break;
             }
             if (Vector3_NotEqual(&camPos, &mAnchorPos)) {
@@ -1043,14 +1041,14 @@ void cListener::Update(cViewer* viewer)
         }
     }
     if (changed) {
-        MessageServer_s00a3_bc70* ms = GetMessageServer();
+        EA::Messaging::Server* ms = SP::MessageServer();
         if (ms) {
             struct { V3 pos; M33 mat; } msg;
             msg.pos = p;
             msg.mat = conv;
-            ms->Post(0x20c089c, &msg, 0);
+            ms->MessageSend(0x20c089c, &msg, 0);
         }
-        AudioListenerSet* ls = GetAudioSystem()->GetListenerSet();
+        AudioListenerSet* ls = AsAudioSystem(SP::AudioSystem())->GetListenerSet();
         ls->SetListener(0, &p, &conv);
         ls->SetListener(1, &camPos, &conv);
     }
@@ -1090,9 +1088,9 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
         pDesc = 0;
     }
     EA::IO::ReadInt32(pReader, &pDesc->m08, 1, 0);
-    EA::IO::ReadInt32(pReader, &pDesc->m0c, 1, 0);
+    EA::IO::ReadInt32(pReader, &pDesc->m0cAsInt, 1, 0);
     if (nVersion > 1)
-        EA::IO::ReadInt32(pReader, &pDesc->m10, 1, 0);
+        EA::IO::ReadInt32(pReader, &pDesc->m10AsInt, 1, 0);
     return pDesc;
 }
 
@@ -1133,7 +1131,7 @@ struct MapRef_00a3cbb0 {
 void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
 {
     int count;
-    const char* const* const values = (const char* const*)args->MainArguments(&count, 1, 3);
+    char const* const* const values = args->MainArguments(&count, 1, 3);
     if (values) {
         MapRef_00a3cbb0 description(new ("Swarm") MapDescription_00a3cbb0());
         description->SetName(values[0]);

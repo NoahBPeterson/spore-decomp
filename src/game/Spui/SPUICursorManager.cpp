@@ -22,6 +22,17 @@
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+// uint32_t storage keeps the wchar_t array out of ReadResourceImpl's frame, so MSVC
+// /GS does not add a cookie to the proved-equivalent function (0x00801d80).
+struct TempFileStream {
+  uint32_t mWords[sizeof(EA::IO::FileStream) / sizeof(uint32_t)];
+  TempFileStream(const wchar_t* path);                                 // 0x00931e10 (ret 4)
+  ~TempFileStream();                                                   // 0x00931e70
+  bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
+};
+
 struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
     int* Init(unsigned int, void*);  // 0x00686430
 };
@@ -44,7 +55,9 @@ __declspec(dllimport) void* __stdcall LoadImageW(void* hinst, const wchar_t* nam
 float sCursorAttachmentOffsetX = 32.0f;  // 0x015435bc
 float sCursorAttachmentOffsetY = 32.0f;  // 0x015435c0
 
-struct ICursorAppSystem {
+namespace SP {
+class cIAppSystem {
+ public:
   virtual void slot00();
   virtual void slot01();
   virtual void slot02();
@@ -63,6 +76,7 @@ struct ICursorAppSystem {
   virtual void slot15();
   virtual void ShowSystemCursor(int show);  // +0x40 (slot 16)
 };
+}
 
 struct ICursorCanvas {
   virtual void slot00();
@@ -166,34 +180,21 @@ struct ICursorProc {
   virtual int Release();  // +0x08 (slot 2)
 };
 
-struct CursorVariant : EA::Variant {
-  float* GetFloat() const;  // 0x0041ea70
-};
-
-struct IPropertyListView {
-  virtual int AddRef();
-  virtual int Release();  // +0x04
-  virtual void slot02();
-  virtual void slot03();
-  virtual void slot04();
-  virtual void slot05();
-  virtual void slot06();
-  virtual void slot07();
-  virtual void slot08();
-  virtual bool GetProperty(uint32_t propId, const CursorVariant** outProp);  // +0x24 (slot 9)
+struct CursorLayoutManager {
+  ICursorWindow* GetWorldMainWindow();  // 0x00810620 (ret 4)
 };
 
 struct PropertyListRef {
-  IPropertyListView* mpObject;
+  SP::cPropertyList* mpObject;
   PropertyListRef() : mpObject(0) {}
   ~PropertyListRef() {
     if (mpObject) {
       mpObject->Release();
     }
   }
-  IPropertyListView** AsOutParam() {
+  SP::cPropertyList** AsOutParam() {
     if (mpObject) {
-      IPropertyListView* prev = mpObject;
+      SP::cPropertyList* prev = mpObject;
       mpObject = 0;
       prev->Release();
     }
@@ -201,35 +202,8 @@ struct PropertyListRef {
   }
 };
 
-struct IPropertyManagerView {
-  virtual void slot00();
-  virtual void slot01();
-  virtual void slot02();
-  virtual void slot03();
-  virtual void slot04();
-  virtual void slot05();
-  virtual void slot06();
-  virtual void slot07();
-  virtual void slot08();
-  virtual uint8_t GetPropertyById(int propId, EA::Variant* outProp, int flags);     // +0x24 (slot 9)
-  virtual void slot10();
-  virtual void slot11();
-  virtual bool GetPropertyList(uint32_t id, IPropertyListView** outList);           // +0x30 (slot 12)
-};
-
 struct CursorResource : EA::ResourceMan::Resource {
   void* mhCursor;  // +0x14
-};
-
-// Non-array-of-wchar_t wrapper over EA::IO::FileStream so MSVC /GS does not inject
-// a security cookie into the proved-equivalent ReadResourceImpl (0x00801d80).
-struct TempFileStream {
-  uint32_t mWords[sizeof(EA::IO::FileStream) / sizeof(uint32_t)];
-  TempFileStream(const wchar_t* path);                                 // 0x00931e10 (ret 4)
-  ~TempFileStream();                                                   // 0x00931e70
-  bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
-  bool Write(const void* data, unsigned n);                            // 0x00931d30 (ret 8)
-  bool Close();                                                        // 0x00931a70
 };
 
 struct IResourceManagerView {
@@ -264,10 +238,6 @@ struct IResourceManagerView {
   virtual void slot28();
   virtual void slot29();
   virtual void ResolveKey(EA::ResourceMan::Key* outKey, const wchar_t* name, uint32_t typeId, uint32_t groupId);  // +0x78 (slot 30)
-};
-
-struct CursorLayoutManager {
-  ICursorWindow* GetWorldMainWindow();  // 0x00810620 (ret 4)
 };
 
 struct CursorWindowAlloc {
@@ -321,7 +291,6 @@ struct CursorByteBuffer {
 
 // External callees and vtables (retail addresses in comments)
 extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
-ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
@@ -362,7 +331,7 @@ void cSPUICursorManager::Show()
 {
   if (++mHideCount == 1) {
     Refresh();
-    SP_AppSystem()->ShowSystemCursor(1);
+    SP::AppSystem()->ShowSystemCursor(1);
   }
 }
 
@@ -371,7 +340,7 @@ void cSPUICursorManager::Hide()
 {
   if (mHideCount > 0) {
     if (--mHideCount == 0) {
-      SP_AppSystem()->ShowSystemCursor(0);
+      SP::AppSystem()->ShowSystemCursor(0);
       Refresh();
     }
   }
@@ -527,9 +496,9 @@ void cSPUICursorManager::SetCustomCursorEnabled(bool enabled)
 void LoadAttachmentOffsets()
 {
   PropertyListRef propList;
-  IPropertyManagerView* pm = (IPropertyManagerView*)SP::PropertyManager();
+  SP::cIPropertyManager* pm = SP::PropertyManager();
   if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
-    const CursorVariant* prop;
+    const EA::Variant* prop;
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
       sCursorAttachmentOffsetX = *prop->GetFloat();
     }
@@ -639,6 +608,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
     wchar_t* pathBuf = reinterpret_cast<wchar_t*>(pathStorage);
     CreateTempFile(pathBuf, 0, 0, 0);
     TempFileStream fs(pathBuf);
+    EA::IO::FileStream* realFs = reinterpret_cast<EA::IO::FileStream*>(&fs);
     if (fs.Open(2, 6, 1, 0)) {
       EA::IO::IStream* stream = record->GetStream();
       unsigned size = stream->GetSize();
@@ -647,8 +617,8 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       ((VecBuf*)&vec)->Init(size, &tag);
       int* data = vec.mpBegin;
       stream->Read(data, size);
-      fs.Write(data, size);
-      fs.Close();
+      realFs->EA::IO::FileStream::Write(data, size);
+      realFs->EA::IO::FileStream::Close();
       result = LoadCursorFile(pathBuf, resource);
       EA::IO::File::Remove(pathBuf);
       if (data && data[-1])

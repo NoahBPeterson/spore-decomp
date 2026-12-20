@@ -26,6 +26,8 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "SP/cSPUIChoiceDialog.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+#include "EA/UTFWin/IWindow.h"
+#include "Spui/SPUIHelpers.h"
 #include "SP/cString.h"
 #include <string.h>
 #include <intrin.h>
@@ -78,25 +80,44 @@ class IWinProc_s005f_e1d0;
 }
 namespace EA {
 namespace UTFWin {
-class IWindow_s005f_e1d0 {
+class IWindow_s005f_e1d0 : public IWindow {
  public:
-  PV(0) PV(1) PV(2)
-  virtual void* Cast(uint32_t typeID);              // +0x0c
-  virtual IWindow_s005f_e1d0* GetParent();                     // +0x10
-  PV(5) PV(6)
-  virtual uint32_t GetControlID();                  // +0x1c
-  PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-  virtual void* GetArea();                          // +0x38
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
-  virtual void SetFlag(uint32_t flag, bool value);  // +0x7c
-  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV10(4)
-  PV(50) PV(51) PV(52) PV(53)
-  virtual void AddWindow(IWindow_s005f_e1d0* pWindow);         // +0xd8
-  PV(55) PV(56) PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
-  virtual void AddWinProc(IWinProc_s005f_e1d0* pWinProc);      // +0x104
-  virtual void RemoveWinProc(IWinProc_s005f_e1d0* pWinProc);   // +0x108
+  void* Cast(uint32_t typeID) { return AsInterface(static_cast<EA::COM::InterfaceId>(typeID)); }
+  void AddWinProc(IWinProc_s005f_e1d0* pWinProc) { AddProc((IWinProc*)pWinProc); }
+  void RemoveWinProc(IWinProc_s005f_e1d0* pWinProc) { RemoveProc((IWinProc*)pWinProc); }
 };
 }
+}
+typedef cSPUILayout_s005f_e1d0 ModalLayout;
+typedef EA::AutoRefCount_s005f_e1d0<ModalLayout> LayoutRef;
+typedef EA::UTFWin::IWindow_s005f_e1d0 ModalWindow;
+union LayoutPtr {
+  ModalLayout* standin;
+  cSPUILayout* real;
+};
+union WindowPtr {
+  ModalWindow* standin;
+  EA::UTFWin::IWindow* real;
+};
+static inline void LayoutShutdown(LayoutRef& p, bool b)
+{
+  LayoutPtr u; u.standin = p; u.real->Shutdown(b);
+}
+static inline ModalWindow* LayoutFindWindow(LayoutRef& p, unsigned int id, bool recursive)
+{
+  LayoutPtr u; u.standin = p;
+  WindowPtr w; w.real = u.real->FindWindowByID(id, recursive);
+  return w.standin;
+}
+static inline bool LayoutInit(LayoutRef& p, const EA::ResourceMan::Key& key, bool visible, unsigned int parentID)
+{
+  LayoutPtr u; u.standin = p; return u.real->Init(key, visible, parentID);
+}
+static inline bool LayoutSetParentWin(LayoutRef& p, ModalWindow* parent, bool b, unsigned int id)
+{
+  LayoutPtr u; u.standin = p;
+  WindowPtr w; w.standin = parent;
+  return u.real->SetParentWin(w.real, b, id);
 }
 namespace EA {
 namespace UTFWin {
@@ -136,9 +157,6 @@ namespace SPUIHelpers {
 void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
 }
 namespace SPUIHelpers {
-void EndModal(IWindow_s005f_e1d0* window, uint32_t result, int a);                               // 0x00809c50
-}
-namespace SPUIHelpers {
 extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id) throw(...);                           // 0x008061c0
 }
 namespace SPUIHelpers {
@@ -157,15 +175,12 @@ namespace eastl {
 extern wchar_t gEmptyString16[2];
 }
 namespace eastl {
-class allocator_s005f_e1d0 { public:};
-}
-namespace eastl {
 class string16_s005f_e1d0 {
  public:
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
-  allocator_s005f_e1d0 mAllocator;
+  char mAllocator;
   string16_s005f_e1d0() {
     mpBegin = gEmptyString16;
     mpEnd = mpBegin;
@@ -473,12 +488,12 @@ cSPUIChoiceDialog::cSPUIChoiceDialog(void* pModalCallback)
 void cSPUIChoiceDialog::Close()
 {
   if (mpLayout) {
-    IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true);
+    IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true);
     if (window && ((EA::UTFWin::IWindowManager*)SP::WindowManager())->IsModal(window)) {
       window->SetFlag(1, false);
       SPUIHelpers::EndModal(window, 0, 0);
     }
-    mpLayout->Shutdown(true);
+    LayoutShutdown(mpLayout, true);
     mpLayout.Reset();
   }
   mbActive = false;
@@ -491,34 +506,34 @@ void cSPUIChoiceDialog::Show()
   mbCancelled = false;
   mFirstChoice = -1;
   mSecondChoice = -1;
-  if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b5e4e, true)) {
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b5e4e, true)) {
     if (EA::UTFWin::IButton* button = (EA::UTFWin::IButton*)window->Cast(0x8ed27e7a)) button->SetButtonStateFlag(4, true);
   }
-  if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61f3ce5, true)) {
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61f3ce5, true)) {
     if (EA::UTFWin::IButton* button = (EA::UTFWin::IButton*)window->Cast(0x8ed27e7a)) button->SetButtonStateFlag(4, true);
   }
-  if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true)) SPUIHelpers::BeginModal(window, mpModalCallback, 0);
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) SPUIHelpers::BeginModal(window, mpModalCallback, 0);
 }
 
 // @ 0x005fe760
 bool cSPUIChoiceDialog::IsButtonChecked(uint32_t id)
-{ return IsButtonDown(mpLayout->FindWindowByID(id, true)); }
+{ return IsButtonDown(LayoutFindWindow(mpLayout,id, true)); }
 
 // @ 0x005fe7a0
 void cSPUIChoiceDialog::Accept()
 {
   mbActive = false;
   mbCancelled = false;
-  if (IsButtonDown(mpLayout->FindWindowByID(0x61b5e4d, true)))
+  if (IsButtonDown(LayoutFindWindow(mpLayout,0x61b5e4d, true)))
     mFirstChoice = 0;
-  else if (IsButtonDown(mpLayout->FindWindowByID(0x61b5e4e, true)))
+  else if (IsButtonDown(LayoutFindWindow(mpLayout,0x61b5e4e, true)))
     mFirstChoice = 1;
   else if (IsButtonChecked(0x61b5e4f))
     mFirstChoice = 2;
 
-  if (IsButtonDown(mpLayout->FindWindowByID(0x61f3ce5, true)))
+  if (IsButtonDown(LayoutFindWindow(mpLayout,0x61f3ce5, true)))
     mSecondChoice = 0;
-  else if (IsButtonDown(mpLayout->FindWindowByID(0x61f3ce6, true)))
+  else if (IsButtonDown(LayoutFindWindow(mpLayout,0x61f3ce6, true)))
     mSecondChoice = 2;
   else if (IsButtonChecked(0x61f3ce7))
     mSecondChoice = 1;
@@ -556,12 +571,12 @@ void cSPUIChoiceDialog::OnLayoutReload(void* pData, uint32_t, bool bLoaded)
   cSPUIChoiceDialog* self = (cSPUIChoiceDialog*)pData;
   if (!bLoaded) {
     if (self->mpLayout) {
-      if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) window->RemoveWinProc(self);
+      if (IWindow_s005f_e1d0* window = LayoutFindWindow(self->mpLayout,0x61b2daa, true)) window->RemoveWinProc(self);
     }
   } else {
     IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
-    self->mpLayout->SetParentWin(parent, true, 0x5b598fa);
-    if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) {
+    LayoutSetParentWin(self->mpLayout, parent, true, 0x5b598fa);
+    if (IWindow_s005f_e1d0* window = LayoutFindWindow(self->mpLayout,0x61b2daa, true)) {
       window->AddWinProc(self);
       SPUIHelpers::AnchorWindowToWindow_00807340(parent, window, 0x300, 0);
     }
@@ -572,18 +587,18 @@ void cSPUIChoiceDialog::OnLayoutReload(void* pData, uint32_t, bool bLoaded)
 void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
 {
   mpLayout = new ("UI", 0, 0, 0, 0) cSPUILayout_s005f_e1d0();
-  const Key_s005f_e1d0 key(0x90a57bfa, 0x510a95b, 0x40464100);
-  mpLayout->Init(key, true, 0x5b598fa);
+  const EA::ResourceMan::Key key(0x90a57bfa, 0x510a95b, 0x40464100);
+  LayoutInit(mpLayout, key, true, 0x5b598fa);
   mpLayout->SetReloadCallback(OnLayoutReload, this);
   IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
-  mpLayout->SetParentWin(parent, true, 0x5b598fa);
-  if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true)) {
+  LayoutSetParentWin(mpLayout, parent, true, 0x5b598fa);
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) {
     window->AddWinProc(this);
     SPUIHelpers::AnchorWindowToWindow_00807340(parent, window, 0x300, 0);
   }
-  if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61f3c8b, true)) window->SetFlag(1, bShowExtra);
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61f3c8b, true)) window->SetFlag(1, bShowExtra);
   if (imageID) {
-    if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x62e9622, true)) {
+    if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x62e9622, true)) {
       void* image = SPUIHelpers::GetImageFromLayout_008061c0(mpLayout, imageID);
       SPUIHelpers::SetWindowImage(window, image, -1);
     }

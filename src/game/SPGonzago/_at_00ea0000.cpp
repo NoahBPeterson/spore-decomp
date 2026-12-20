@@ -15,16 +15,14 @@
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "SP/Accessor.h"
+#include "SP/cCivData.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Variant.h"
 #include "Simulator/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-namespace SP {
-struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
-    unsigned int GetColorID() const;  // 0x006c0200
-}; }
 struct cSPVector3_s0049_cfd0;
 struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
@@ -178,8 +176,7 @@ float gVecB0 = 0.0f;                // 0x016c71dc
 float gVecB1 = 0.0f;                // 0x016c71e0
 float gVecB2 = 0.0f;                // 0x016c71e4
 extern void* gScenarioState;        // 0x016c7aa4
-extern "C" void* FUN_006c0200();                              // 0x006c0200
-extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
+
 extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
 extern "C" void* FUN_00efc910() throw(...);              // 0x00efc910
 extern "C" void* FUN_00efc8f0() throw(...);              // 0x00efc8f0
@@ -256,7 +253,6 @@ struct SpatialView {
     void ctor();
     bool LoadModel(int name);
     void f00c8a420();
-    bool Write(void* stream);                               // 0x00c88a90
 };
 struct cSpatialObject {
     void* vtbl;             // +0x00
@@ -399,24 +395,6 @@ struct SysAT {
     PV(17) PV(18) PV(19) PV(20) PV(21)
     virtual void Slot58();                       // 0x58
 };
-struct cProperty {
-    uint32_t  pad0[4];                           // +0x00
-    uint16_t  pad10;                             // +0x10
-    uint16_t  mnType;                            // +0x12
-    bool*     GetValueBool();                    // 0x0041e920
-};
-struct cPropertyList_s00ea_c530 {
-    virtual int  AddRef();                       // +0x00
-    virtual int  Release();                      // +0x04
-virtual void f8();
-virtual void fc();
-virtual void f10();
-virtual void f14();
-virtual void f18();
-virtual void f1c();
-    virtual void f20();
-    virtual bool Query(uint32_t id, void* out);  // +0x24
-};
 struct IPropsObj {
     virtual int  AddRef();                       // +0x00
     virtual int  Release();                      // +0x04
@@ -440,30 +418,32 @@ struct IPropertyMgr {
 };
 void* GetEapdObjectError();                      // 0x008de1a0 (cdecl)
 void  PropertyPairRead(void* a, void* b, void* c);       // 0x00eed0b0 (cdecl)
-bool  SP_GetPropertyAsFloat(void* list, uint32_t id, void* out);    // 0x0040cf10
-inline bool ReadFloat(cPropertyList_s00ea_c530* list, uint32_t id, float& value)
+inline bool ReadFloat(SP::cPropertyList const* list, uint32_t id, float& value)
 {
-    cProperty* prop;
-    if (list && list->Query(id, &prop) && prop->mnType == 0xd) {
-        value = *((EA::Variant*)prop)->GetFloat();
+    EA::Variant const* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mTypeId == 0xd) {
+        value = *prop->GetFloat();
         return true;
     }
     return false;
 }
-inline bool ReadUInt(cPropertyList_s00ea_c530* list, uint32_t id, uint32_t& value)
+inline bool ReadUInt(SP::cPropertyList const* list, uint32_t id, uint32_t& value)
 {
-    cProperty* prop;
-    if (list && list->Query(id, &prop) && prop->mnType == 0xa) {
-        value = *((EA::Variant*)prop)->GetUint32();
+    EA::Variant const* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mTypeId == 0xa) {
+        value = *prop->GetUint32();
         return true;
     }
     return false;
 }
-inline bool ReadBool(cPropertyList_s00ea_c530* list, uint32_t id, uint8_t& value)
+struct cProperty {  // stand-in for the variant's bool accessor (0x0041e920)
+    bool* GetValueBool();
+};
+inline bool ReadBool(SP::cPropertyList const* list, uint32_t id, uint8_t& value)
 {
-    cProperty* prop;
-    if (list && list->Query(id, &prop) && prop->mnType == 1) {
-        value = (uint8_t)*prop->GetValueBool();
+    EA::Variant const* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mTypeId == 1) {
+        value = (uint8_t)*((cProperty*)prop)->GetValueBool();
         return true;
     }
     return false;
@@ -503,7 +483,7 @@ struct cPlayerCityMusic {
     void*        mp10c;                          // +0x10c  sound handle
     char         pad110[0x118 - 0x110];
     uint32_t     m118;                           // +0x118  sound id
-    cPropertyList_s00ea_c530* mp11c;                        // +0x11c  property list
+    SP::cPropertyList* mp11c;                        // +0x11c  property list
     uint8_t      m120;                           // +0x120
     bool         m121;                           // +0x121
     char         pad122[0x123 - 0x122];
@@ -516,7 +496,7 @@ struct cPlayerCityMusic {
     float        m134;                           // +0x134
     float        m138;                           // +0x138
     float        m13c;                           // +0x13c
-    int32_t      m140;                           // +0x140
+    float        m140;                           // +0x140
     float        m144;                           // +0x144
     float        m148;                           // +0x148
     char         pad14c[0x150 - 0x14c];
@@ -632,7 +612,7 @@ void cPlaceableSound::CommitAllProperties()
 {
     float level1 = 1.0f;
     float level0 = 1.0f;
-    void* p = FUN_006c0200();
+    void* p = (void*)((SP::cCivData*)this)->GetColorID();
     if (p) {
         level1 = *(float*)((char*)p + 0x1e4);
         level0 = *(float*)((char*)p + 0x1e0);
@@ -666,7 +646,7 @@ void cPlaceableSound::SetVolume(float v)
     m64 = v;
     m7c = v;
     if (mF8 != 0.0f) {
-        if (FUN_00c88940(1))
+        if ((uint8_t)((Simulator::cSpatialObject*)this)->EffectIsRunning(1))
             f00c8a020(1, mFc * m64);
     }
     if (mE0 != 0)
@@ -806,7 +786,7 @@ void cPlaceableSound::Update()
     if (state == 2 && mD0 != 0)
         *(uint32_t*)((char*)mD0 + 4) &= ~1u;
 
-    void* obj = FUN_006c0200();
+    void* obj = (void*)((SP::cCivData*)this)->GetColorID();
     if (!obj)
         return;
     if (m14 == 0)
@@ -923,7 +903,8 @@ bool cPlaceableSound::Write(void* stream)
     void* out = holder->v18();
     EA::IO::WriteUint32(out, &id, 1, 0);
     bool ok = ((GameDataView*)this)->Write(stream)
-           && ((SpatialView*)((char*)this + 0x34))->Write(stream);
+           && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write(
+                  *static_cast<SP::cIObjectDatabaseOStream*>(stream));
     SP::cVarListSerializer ser(this, &gPlaceableSoundSerializer,
         SP::cVarListSerializer::kSignature);
     if (ok && ser.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(stream)))
@@ -960,7 +941,7 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
 
     IPropertyMgr* mgr = (IPropertyMgr*)GetEapdObjectError();
     if (mp11c != 0) {
-        cPropertyList_s00ea_c530* old = mp11c;
+        SP::cPropertyList* old = mp11c;
         mp11c = 0;
         old->Release();
     }
@@ -969,8 +950,8 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
     if (mp11c != 0) {
         ReadUInt (mp11c, 0x6dba9e07, m1a4);
         ReadFloat(mp11c, 0xcce9e754, m160.m28);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0xb14ca983, (cSPVector3*)&m160.m2c);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0x4888547a, (cSPVector3*)&mp198);
+        SP::GetPropertyAsVector3(mp11c, 0xb14ca983, (cSPVector3*)&m160.m2c);
+        SP::GetPropertyAsVector3(mp11c, 0x4888547a, (cSPVector3*)&mp198);
         ReadFloat(mp11c, 0x8d3ef5d0, m160.m18);
         ReadFloat(mp11c, 0x4102db36, m160.m1c);
         ReadFloat(mp11c, 0x0eb4af2d, m160.m20);
@@ -979,7 +960,7 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
         ReadBool (mp11c, 0xc125ef88, m120);
         m121 = ReadFloat(mp11c, 0x66ef9aba, m138)
             && ReadFloat(mp11c, 0xe4dd1818, m13c)
-            && SP_GetPropertyAsFloat(mp11c, 0x0cd928a9, &m140);
+            && SP::GetFloatProperty(mp11c, 0x0cd928a9, m140);
         if (m121) {
             ReadFloat(mp11c, 0x7d383db4, m144);
             ReadFloat(mp11c, 0x61709942, m148);

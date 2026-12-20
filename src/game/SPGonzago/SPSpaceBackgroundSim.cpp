@@ -20,6 +20,8 @@
 #include <math.h>
 #include <string.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
 struct VObj3;
 struct VSink;
 bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
@@ -141,9 +143,7 @@ struct StarManager_010219b0 {
     void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
     void __thiscall GetOrActivatePlanet(void* record, void** out);         // 0x00bb59b0
 };
-StarManager_010219b0* __cdecl SP_StarManager_010219b0();                   // 0x00b3d2a0
 void __cdecl FUN_00f47380(void*);                                          // 0x00f47380
-void* __cdecl FUN_00b3d2a0(void*);                                         // 0x00b3d2a0 (one argument)
 void* __cdecl FUN_00675250();                                              // 0x00675250 (AchievementsController)
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -468,9 +468,8 @@ void FUN_010213b0(int param)
 extern float DAT_016dda90, DAT_016dda94, DAT_016dda98;
 extern u32 DAT_016ddb10;
 struct Vec3_01021740 { float x, y, z; };
-struct Mat3_01021740 {
-    float m[9];
-    Mat3_01021740& __thiscall Assign(const Mat3_01021740& other);          // 0x0041cb40
+struct Mat3_01021740 : rw::math::fpu::Matrix33Template<float, 0> {
+    // Assign comes from the real Matrix33Template<float, 0> class (0x0041cb40).
 };
 struct Quat_01021740 { float x, y, z, w; };
 struct TransformData_01021740 {                                            // 0x38 bytes
@@ -491,8 +490,6 @@ struct TerrainSink_01021740 {
     void __thiscall SetFromQuaternion(const Vec3_01021740* pos, const Quat_01021740* q);  // 0x00fbad70
 };
 void* __cdecl FUN_0067de00_01021740();                                     // 0x0067de00
-void* __cdecl FUN_00b3d350_01021740();                                     // 0x00b3d350
-void* __cdecl FUN_0067dd80_01021740();                                     // 0x0067dd80
 typedef void* (__thiscall *VCall0_01021740)(void*);
 typedef void* (__thiscall *VCall1_01021740)(void*, void*);
 
@@ -530,7 +527,7 @@ void FUN_01021740(int* param) {
     n.x = px * len;
     n.y = py * len;
     n.z = pz * len;
-    void* pm = FUN_00b3d350_01021740();
+    void* pm = SP::PlanetModel();
     void* ter = *(void**)((char*)pm + 0x24);
     if (!ter)
         return;
@@ -546,7 +543,7 @@ void FUN_01021740(int* param) {
     }
     t2.flags |= 2;
     t2.count++;
-    void* mm = FUN_0067dd80_01021740();
+    void* mm = SP::ModelManager();
     if (!mm)
         return;
     void* w = ((VCall0_01021740)(*(void***)mm)[0x20 / 4])(mm);
@@ -583,12 +580,12 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
             param_2 = 0;
     }
     StarHandle star;
-    SP_StarManager_010219b0()->FindStar(param_1, &star.mpObject);
+    ((::StarManager_010219b0*)SP::StarManager())->FindStar(param_1, &star.mpObject);
     if (ActiveStarSlot()->mpObject != star.mpObject)
         *ActiveStarSlot() = star.mpObject;
     PlanetHandle planet;
     if (param_2)
-        SP_StarManager_010219b0()->GetOrActivatePlanet(param_2, &planet.mpObject);
+        ((::StarManager_010219b0*)SP::StarManager())->GetOrActivatePlanet(param_2, &planet.mpObject);
     if (ActivePlanetSlot()->mpObject != planet.mpObject)
         *ActivePlanetSlot() = planet.mpObject;
 }
@@ -596,7 +593,7 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
 // @ 0x01021ab0
 void BgSimMgr::RemovePlayerColony(void* record) {
     int* local = 0;
-    E(FUN_00b3d2a0(record))->FUN_00bb59b0(&local);
+    E(SP::StarManager())->FUN_00bb59b0(&local);
     int** it = mBegin;
     int** end = mEnd;
     while (it != end && *it != local) ++it;

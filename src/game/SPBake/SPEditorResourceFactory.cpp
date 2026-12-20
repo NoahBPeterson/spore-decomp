@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <wchar.h>
 #include "SP/cEditorModelParser.h"
+#include "SP/StrWriter.h"
 #include <stddef.h>
 #include <math.h>
 #include "nSPSkinner/cExportHelper.h"
@@ -286,21 +287,13 @@ struct EditorModelData
 struct IStream;
 namespace EA {
 namespace XML {
-class XmlTextWriter_s004b_cc50
-{
+// Local writer type: inherits the real virtual methods, keeps the stand-in name for the helpers.
+class __declspec(novtable) XmlTextWriter_s004b_cc50 : public XmlTextWriter {
 public:
-    uint32_t mData[8];
-    XmlTextWriter_s004b_cc50(int a, int b);                                        // 0x00901a10
-    ~XmlTextWriter_s004b_cc50();                                                   // 0x00901a50
-    void WriteXmlHeader();                                              // 0x00901960
-    void BeginElement(const wchar_t* name);                             // 0x00901b30
-    bool EndElement(const wchar_t* name);                               // 0x00901b90
-    void AppendAttributeF(const wchar_t* name, const wchar_t* fmt, ...);   // 0x009017d0
-    void WriteCharData(const wchar_t* text);                            // 0x009018a0
+    __forceinline XmlTextWriter_s004b_cc50(bool b, OutputEncoding e) : XmlTextWriter(b, e) {}
 };
 }
 }
-using EA::XML::XmlTextWriter_s004b_cc50;
 struct FixedWString
 {
     wchar_t* mpBegin;
@@ -320,31 +313,25 @@ template<class T> inline void destruct(T* first, T* last)
     for (; first < last; ++first)
         first->~T();
 }
-struct IntVectorBase
+struct IntVectorBase : StrWriter
 {
-    int*     mpBegin;
-    int*     mpEnd;
-    int*     mpCapacity;
-    uint32_t mAllocator;
-    int*     mpPoolBegin;
     uint32_t pad14;
-    ~IntVectorBase();                                  // 0x004c0b80
 };
 struct IntFixedVector : IntVectorBase
 {
     int mBuffer[256];
     IntFixedVector(uint32_t n, int value);      // 0x004c0570
-    ~IntFixedVector() { destruct(mpBegin, mpEnd); ScratchSlots<3>(); }
-    int& operator[](int i) { return mpBegin[i]; }
+    ~IntFixedVector() { destruct(mBegin, mEnd); ScratchSlots<3>(); Free(); }
+    int& operator[](int i) { return mBegin[i]; }
 };
 EditorModelData* WriteBinaryEditorModel_s004b_cc50(int model);                                 // 0x004b0010
 bool FUN_004bfb20(IStream* stream, int model);                                      // 0x004bfb20
-bool XmlWriteElement(XmlTextWriter_s004b_cc50* w, const wchar_t* name, const wchar_t* text);   // 0x004bede0
-bool XmlWriteBool(XmlTextWriter_s004b_cc50* w, const wchar_t* name, bool value);               // 0x004bee50
-bool XmlWriteUInt(XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);           // 0x004bee90
-bool XmlWriteHex(XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);            // 0x004beec0
-bool XmlWriteFloat(XmlTextWriter_s004b_cc50* w, const wchar_t* name, float value);             // 0x004bef40
-bool XmlWriteVector3(XmlTextWriter_s004b_cc50* w, const wchar_t* name, const float* v);        // 0x004bef80
+bool XmlWriteElement(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, const wchar_t* text);   // 0x004bede0
+bool XmlWriteBool(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, bool value);               // 0x004bee50
+bool XmlWriteUInt(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);           // 0x004bee90
+bool XmlWriteHex(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, uint32_t value);            // 0x004beec0
+bool XmlWriteFloat(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, float value);             // 0x004bef40
+bool XmlWriteVector3(EA::XML::XmlTextWriter_s004b_cc50* w, const wchar_t* name, const float* v);        // 0x004bef80
 wchar_t* FormatFloat(wchar_t* buf, float value);                                    // 0x004beca0
 namespace SP {
 class cSPEditorResourceFactory_s004b_cc50
@@ -1336,8 +1323,8 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
     } else {
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
-        __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
-        ((EA::XML::XmlTextWriter*)&xml)->SetOutputStream((EA::IO::IStream*)stream, 1);
+        __declspec(align(4)) EA::XML::XmlTextWriter_s004b_cc50 xml(true, EA::XML::XmlTextWriter::kOutputEncodingUTF8);
+        xml.SetOutputStream((EA::IO::IStream*)stream, true);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
         XmlWriteUInt(&xml, L"formatversion", 0x12);

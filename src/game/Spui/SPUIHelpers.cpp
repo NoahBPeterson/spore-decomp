@@ -18,6 +18,12 @@
 #include "cSPUILayout.h"
 #include "cSPUIMessageBox.h"
 #include "Spui/SPUIHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "cSPUILayoutObjectCollection.h"
+#include "EA/Hash/HashString.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
@@ -76,6 +82,19 @@ using EA::ResourceMan::Key;
 using EA::UTFWin::Image;
 using EA::UTFWinControls::IImageDrawable;
 
+// The retail body at 0x00811fe0 is LayoutHelper::DestroyLayout, the cSPUILayout destructor.
+__declspec(noinline) cSPUILayout::~cSPUILayout()
+{
+    static_cast<LayoutHelper*>(this)->DestroyLayout();
+}
+// Defining the destructor makes this TU emit cSPUILayout's vtable, so its virtual slots need bodies.
+template<> int EA::RefCountVTemplate<int>::AddRef() { return ++mRefCount; }
+template<> int EA::RefCountVTemplate<int>::Release() { return --mRefCount; }
+template<> int EA::RefCountVTemplate<int>::GetRefCount() const { return mRefCount; }
+int cSPUILayout::AddRef() { return EA::RefCountVTemplate<int>::AddRef(); }
+int cSPUILayout::Release() { return EA::RefCountVTemplate<int>::Release(); }
+int cSPUILayout::GetRefCount() const { return EA::RefCountVTemplate<int>::GetRefCount(); }
+
 // ---- forward declarations & basic geometry ----------------------------------
 
 struct UIWindowInterface;
@@ -96,9 +115,7 @@ struct SFV;
 
 // ---- retail externals & globals ---------------------------------------------
 
-extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
-extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* FUN_009512b0(cUIAllocatorObject*) throw(...);              // 0x009512b0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
@@ -119,7 +136,6 @@ extern "C" void __fastcall Mat4RotateZ(void* self, int dummy, float angle); // 0
 extern "C" void __fastcall Mat4RotateAxisAngle(void* self, int dummy, float* v, float angle); // 0x0095f5c0
 extern "C" void __fastcall Mat4Scale(void* self, int dummy, float* v);      // 0x0095ea30
 extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0x0095e890
-extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 extern "C" void  AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other) throw(...); // 0x00807340
@@ -269,9 +285,14 @@ struct WMgr {
     virtual UIWindowInterface* GetFrontModal();                                  // +0x84
 };
 
+static inline WMgr* GetWindowManager()
+{
+    return reinterpret_cast<WMgr*>(SP::WindowManager());
+}
+
 static inline Helper* WMObj()
 {
-    WMgr* wm = SP_WindowManager();
+    WMgr* wm = GetWindowManager();
     void* r = wm->GetMainWindow();
     return r ? reinterpret_cast<Helper*>(reinterpret_cast<char*>(r) - 4) : 0;
 }
@@ -351,13 +372,6 @@ struct cRetailTextureManager {
     virtual void* LoadTexture(int a, int b, int c);                 // +0x20
     virtual void s9();  virtual void s10(); virtual void s11(); virtual void s12();
     virtual void RegisterTexture(void* tex);                        // +0x34
-};
-
-struct cPropManager {
-    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-    virtual bool GetPropertyList(uint32_t id, IUnknown32** out);    // +0x30
 };
 
 struct Mat {
@@ -862,7 +876,7 @@ void FUN_00805070() { SPUILayoutManager(); }
 namespace SPUIHelpers {
 float GetElapsedSeconds()
 {
-    WMgr* wm = SP_WindowManager();
+    WMgr* wm = GetWindowManager();
     if (wm == 0) return 0.0f;
     UIWindowInterface* r = wm->GetMainWindow();
     if (r != 0) {
@@ -1008,7 +1022,7 @@ bool CreditsTabInit(const Key& key, unsigned id, UIWindowInterface** out)
 // @ 0x008053b0
 extern "C" int IsSomething() throw(...)
 {
-    WMgr* wm = SP_WindowManager();
+    WMgr* wm = GetWindowManager();
     UIWindowInterface* p = wm->GetFocus(0);
     if (p != 0) {
         if (p->GetControlID() == 0x7a7c0bb) return 1;
@@ -1227,7 +1241,7 @@ void DrawSquareWedge(ICanvas2D* canvas, float cx, float cy, float w, float h, in
 // @ 0x00805ea0
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out)
 {
-    WMgr* wm = SP_WindowManager();
+    WMgr* wm = GetWindowManager();
     // Window's IWindow interface follows its primary serialization interface.
     struct MainWindowView : EA::COM::IUnknown32, UIWindowInterface {};
     UIWindowInterface* windowInterface = wm->GetMainWindow();
@@ -2336,8 +2350,8 @@ extern "C" int OpenRecordAsStream_00808660(char useSearch, int* rec, void* strea
 {
     int result = -1;
     if (useSearch != 0) {
-        RefOutPtr<IUnknown32> list;
-        cPropManager* prop = SP_PropertyManager();
+        RefOutPtr<SP::cPropertyList> list;
+        SP::cIPropertyManager* prop = SP::PropertyManager();
         if (prop->GetPropertyList(0x5c770db7, list.AsOutParam())) {
             int* arr = 0;
             int count = 0;
@@ -2453,8 +2467,8 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
         return;
     UIWindowInterface* area = w->GetParent();
     if (area != 0) {
-        float M[4];
-        GetMainWindowArea(M);
+        WindowAreaVec4 M;
+        SPUIHelpers_GetMainWindowArea(&M);
         float R[4];
         ComputeBoundingScreenRect(R, anchor, useChildren);
 
@@ -2474,13 +2488,13 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
         float right = (p->z - p->x) + R[0];
         float y = (R[1] - (p->w - p->y)) - 5.0f;
         float x = R[0];
-        if (right > M[2]) {
-            float* q = M[2] > R[2] ? &R[2] : &M[2];
+        if (right > M.z) {
+            float* q = M.z > R[2] ? &R[2] : &M.z;
             x = *q - (right - R[0]);
         } else if (R[0] < 0.0f) {
             x = 0.0f;
         }
-        if ((useChildren != 0 && (R[3] + R[1]) * 0.5f < (M[3] + M[1]) * 0.5f) || y < 0.0f)
+        if ((useChildren != 0 && (R[3] + R[1]) * 0.5f < (M.w + M.y) * 0.5f) || y < 0.0f)
             y = R[3] + 5.0f;
 
         UIPoint in(x, y);
@@ -2540,8 +2554,8 @@ extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, 
     }
     win2->SetSize((((A[2] - A[0]))) + dw, (A[3] - A[1]) + dh);
 
-    float M[4];
-    GetMainWindowArea(M);
+    WindowAreaVec4 M;
+    SPUIHelpers_GetMainWindowArea(&M);
     Ref<UIWindowInterface> cur;
     win2->FindWindowByID(1, 1)->SetFlag(1, 0);
     win2->FindWindowByID(2, 1)->SetFlag(1, 0);
@@ -2592,13 +2606,13 @@ extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, 
         }
         AnchorWindowToScreen(rect, (UIWindowInterface*)za3, s->flags, win2.p);
         ComputeBoundingScreenRect(A, win2, 0);
-        float r0 = A[0] > M[0] ? M[0] : A[0];
-        float r1 = A[1] > M[1] ? M[1] : A[1];
+        float r0 = A[0] > M.x ? M.x : A[0];
+        float r1 = A[1] > M.y ? M.y : A[1];
         float a2v = *(&A[2] + ((za2 + za3) - 2 * (int)(size_t)cur.p));
-        float r2v = M[2] > a2v ? M[2] : a2v;
+        float r2v = M.z > a2v ? M.z : a2v;
         float r3v = A[3];
-        if (M[3] > r3v) r3v = M[3];
-        if (r0 == M[0] && r1 == M[1] && r2v == M[2] && r3v == M[3])
+        if (M.w > r3v) r3v = M.w;
+        if (r0 == M.x && r1 == M.y && r2v == M.z && r3v == M.w)
             break;
     }
     if (showAll)
@@ -2719,8 +2733,8 @@ void set8a0(uint32_t v)
 // @ 0x00809970
 int HasActiveModalWindow()
 {
-    if (SP_WindowManager() != 0) {
-        if (SP_WindowManager()->GetFrontModal() != 0) {
+    if (GetWindowManager() != 0) {
+        if (GetWindowManager()->GetFrontModal() != 0) {
             return 1;
         }
     }
@@ -2743,12 +2757,12 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
             sModalWin = 0;
         }
     }
-    SP_WindowManager()->EndModalWindow(w, result);
+    GetWindowManager()->EndModalWindow(w, result);
     if (flag) {
         if (win->GetParent()) win->GetParent()->RemoveWindow(win);
     }
     if (sAppInstance->inner->mFlag != 0 && (sModalFlag894 != 0 || sModalFlag895 != 0)) {
-        UIWindowInterface* m = SP_WindowManager()->GetFrontModal();
+        UIWindowInterface* m = GetWindowManager()->GetFrontModal();
         if (m && sModalWin == 0 && (m == reinterpret_cast<UIWindowInterface*>(sModalWin898) || m == reinterpret_cast<UIWindowInterface*>(sModalWin89c))) {
             m->GetParent()->AddWindow(sMsgBoxObj.p);
             m->GetParent()->BringToFront(m);
@@ -2927,7 +2941,7 @@ void cPropLayout::Tick()
     if (m10) {
         act = m10->IsDragging();
     } else {
-        UIWindowInterface* f = SP_WindowManager()->GetFocus(1);
+        UIWindowInterface* f = GetWindowManager()->GetFocus(1);
         act = Contains(m28.p, f) != 0;
     }
     UpdateLayout(act);
@@ -3203,7 +3217,7 @@ struct ScrollFrameCreate {
 // @ 0x0082aa20
 bool SFV::CreateFromName(const unsigned short* name, bool a, bool b)
 {
-    unsigned h = FNV1_String16(name, 0x811c9dc5, 1);
+    unsigned h = EA::Hash::FNV1_String16(reinterpret_cast<const wchar_t*>(name), 0x811c9dc5, 1);
     return reinterpret_cast<ScrollFrameCreate*>(this)->Create(h, a, b);
 }
 

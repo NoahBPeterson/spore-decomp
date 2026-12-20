@@ -22,6 +22,9 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "EA/UTFWin/AllocAligned.h"
 using SP::cSPUIFeedListCategory;
 using SP::cSPPaletteCategoryUI;
 namespace SP {
@@ -258,6 +261,7 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
 // ---- items of slice s005ca070 end
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace EA { namespace UTFWin { class IWindow_s005c_b060; } }
 namespace EA {
 template <typename T>
 class AutoRefCount_s005c_b060 {
@@ -288,6 +292,21 @@ class AutoRefCount_s005c_b060 {
   }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
+  template <typename K>
+  __forceinline bool Init(const K& key, bool visible, unsigned parentID) {
+    return ((cSPUILayout&)*mpObject).Init((const EA::ResourceMan::Key&)key, visible, parentID);
+  }
+  template <typename P>
+  __forceinline bool SetParentWin(P* parent, bool visible, unsigned parentID) {
+    return ((cSPUILayout&)*mpObject).SetParentWin(&(EA::UTFWin::IWindow&)*parent, visible, parentID);
+  }
+  __forceinline EA::UTFWin::IWindow_s005c_b060* FindWindowByID(unsigned int id, bool recursive) const {
+    EA::UTFWin::IWindow* p = ((const cSPUILayout&)*mpObject).FindWindowByID(id, recursive);
+    return &(EA::UTFWin::IWindow_s005c_b060&)*p;
+  }
+  __forceinline void Shutdown(bool destroy) {
+    ((cSPUILayout&)*mpObject).Shutdown(destroy);
+  }
 };
 }
 namespace EA {
@@ -467,10 +486,6 @@ class cSPUILayout_s005c_b060 {
   virtual ~cSPUILayout_s005c_b060();
   virtual int AddRef();
   virtual int Release();
-  bool Init(const Key_s005c_b060& key, bool visible, uint32_t parentID);        // 0x008120d0
-  void SetParentWin(IWindow_s005c_b060* parent, bool visible, uint32_t parentID);  // 0x008121b0
-  IWindow_s005c_b060* FindWindowByID(uint32_t id, bool recursive);              // 0x008105b0
-  void Shutdown(bool destroy);                                        // 0x00811ad0
   uint32_t mData[5];
 };
 class cCustomWindowBase {
@@ -526,10 +541,8 @@ class FadeEffect {
   uint32_t mData[(0x60 - 0x10) / 4];
 };
 }
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
-void* operator new(unsigned int size, int align, const char* name, void* allocator);  // 0x009512d0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                           // 0x009512c0
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
 }
 namespace SP {
 }
@@ -619,8 +632,8 @@ class cSPPaletteUI_s005c_b060 : public IWinProc_s005c_b060, public EA::RefCountV
   void SetCurrentCategoryIndex(int index);  // 0x005cb240 (SP::cSPPaletteUI::SetCurrentCategoryIndex)
   int GetCurrentCategoryIndex();     // 0x005ca9c0
   void UpdateCategories(int deltaTime);  // 0x005ca980
-  void SetVisibleChunk(int chunk);   // 0x005cadb0
-  void LayoutCategoryButtons();      // 0x005cae60
+  __forceinline void SetVisibleChunk(int chunk) { ((::cSPPaletteUI&)*this).SetVisibleChunk(chunk); }   // 0x005cadb0
+  __forceinline void LayoutCategoryButtons() { ((::cSPPaletteUI&)*this).SetButtonPositions(); }       // 0x005cae60
   void SetExpanded(bool expanded);
   void SetVisible(bool visible);
   cCategoryInfo GetCategoryInfo();
@@ -858,9 +871,9 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   }
   if (!mbExpandable)
     return;
-  IWindow_s005c_b060* expandWin = mLayout->FindWindowByID(0x7bce6e8, true);
+  IWindow_s005c_b060* expandWin = mLayout.FindWindowByID(0x7bce6e8, true);
   IWinButton_s005c_b060* expandButton = expandWin ? (IWinButton_s005c_b060*)expandWin->Cast(0x8ed27e7a) : 0;
-  IWindow_s005c_b060* panel = mLayout->FindWindowByID(0x7bcefd0, true);
+  IWindow_s005c_b060* panel = mLayout.FindWindowByID(0x7bcefd0, true);
   ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(expanded);
   if (expanded)
     MessageServer()->MessageSend(0x7d11fe1, this, 0);
@@ -994,28 +1007,28 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
   mData = palette;
   mInfo = info;
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_b060();
-  if (mLayout->Init(Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
-    mLayout->SetParentWin(parent, true, 0x5b598fa);
-    mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
+  if (mLayout.Init(Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
+    mLayout.SetParentWin(parent, true, 0x5b598fa);
+    mWinRoot = mLayout.FindWindowByID(0xffffffff, true);
     if (mWinRoot)
       SPUIHelpers::SetWindowAreaToParent_00806bf0(mWinRoot);
-    IWindow_s005c_b060* selected = mLayout->FindWindowByID(0x49afe6a1, true);
+    IWindow_s005c_b060* selected = mLayout.FindWindowByID(0x49afe6a1, true);
     mWinSelectedCategoryBackground = selected ? static_cast<cSPUIAnimatedIconWin*>(selected) : 0;
     if (mWinSelectedCategoryBackground)
       static_cast<IWindow_s005c_b060*>(mWinSelectedCategoryBackground)->SetFlag(1, false);
-    mLeftBackground = mLayout->FindWindowByID(0xba83c461, true);
-    mRightBackground = mLayout->FindWindowByID(0x90d4aadc, true);
-    mFullBackground = mLayout->FindWindowByID(0x5aeff7f, true);
-    mWinCategoryIcons = mLayout->FindWindowByID(0x72df4cee, true);
-    mWinCategory = mLayout->FindWindowByID(0x93019dbc, true);
+    mLeftBackground = mLayout.FindWindowByID(0xba83c461, true);
+    mRightBackground = mLayout.FindWindowByID(0x90d4aadc, true);
+    mFullBackground = mLayout.FindWindowByID(0x5aeff7f, true);
+    mWinCategoryIcons = mLayout.FindWindowByID(0x72df4cee, true);
+    mWinCategory = mLayout.FindWindowByID(0x93019dbc, true);
   }
-  IWindow_s005c_b060* window = mLayout->FindWindowByID(0x5aec4b8, true);
+  IWindow_s005c_b060* window = mLayout.FindWindowByID(0x5aec4b8, true);
   if (window)
     window->AddWinProc(this);
-  window = mLayout->FindWindowByID(0x5aec4b9, true);
+  window = mLayout.FindWindowByID(0x5aec4b9, true);
   if (window)
     window->AddWinProc(this);
-  window = mLayout->FindWindowByID(0x7bce6e8, true);
+  window = mLayout.FindWindowByID(0x7bce6e8, true);
   if (window)
     window->AddWinProc(this);
 
@@ -1037,10 +1050,10 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
       if (button) {
         button->SetCommandData(&mData);
         button->ToWindow()->AddWinProc(this);
-        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
+        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (AllocAligned(sizeof(UI::Tooltip), 4, "UI/Tooltip", GetDefaultAllocator_009512c0()))
             UI::Tooltip(L"Tooltips", 0x3754e6c, category->mCategoryName.GetText(), Vector2(), 1, L"", 0);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::Tooltip*)tooltip);
-        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (8, "UI/Category Fade", GetDefaultAllocator_009512c0()) UI::FadeEffect();
+        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (AllocAligned(sizeof(UI::FadeEffect), 8, "UI/Category Fade", GetDefaultAllocator_009512c0())) UI::FadeEffect();
         fade->mEffect.SetFadeIn(true);
         fade->mEffect.SetDuration(0.3f);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::FadeEffect*)fade);
@@ -1078,13 +1091,13 @@ void cSPPaletteUI_s005c_b060::Shutdown()
   mWinCategory = 0;
   mWinRoot = 0;
   if (mLayout) {
-    IWindow_s005c_b060* window = mLayout->FindWindowByID(0x5aec4b8, true);
+    IWindow_s005c_b060* window = mLayout.FindWindowByID(0x5aec4b8, true);
     if (window)
       window->RemoveWinProc(this);
-    window = mLayout->FindWindowByID(0x5aec4b9, true);
+    window = mLayout.FindWindowByID(0x5aec4b9, true);
     if (window)
       window->RemoveWinProc(this);
-    mLayout->Shutdown(true);
+    mLayout.Shutdown(true);
     mLayout.AsOutParam();
   }
 }

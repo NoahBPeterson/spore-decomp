@@ -4,7 +4,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00753fb0();
+namespace SP { class cJob; }
+extern "C" bool FUN_00753fb0(SP::cJob&, void*);
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -25,6 +26,8 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/IO/StreamAdapter.h"
+#include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
 struct ResKey;
 void SPNameFromKeyThunk(ResKey const*, void*, int, int, char const*);  // 0x0068d1a0
@@ -339,27 +342,10 @@ struct MapC0b {
 // ---- items of slice s00680c30 end
 
 // ---- items of slice s00681f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl WriteByte(void* s, void* p, int n);              // 0x093a9a0
 extern "C" void  __cdecl UninitCopy(void** out, void* first, void* last, void* dst, void* last2); // 0x0681ca0
 extern "C" void* __cdecl CreateNode1(const void* pair);                  // 0x06811d0 (value ObjC30)
 extern "C" void* __cdecl CreateNode2(const void* pair);                  // 0x06826c0 (value Obj1700)
-struct IWrt {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void vA();
-virtual void vB();
-virtual void vC();
-virtual void vD();
-    virtual void Write(const void* p, int n);       // slot 14 (0x38)
-};
+struct IWrt : EA::IO::IStream {};
 struct IRd {
 virtual void v0();
 virtual void v1();
@@ -786,7 +772,6 @@ extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty 
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 extern "C" int __cdecl SetCount(int id) throw(...);          // clamp id against table size (0x687bc0)
-extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
   wchar_t* mpBegin;
@@ -1076,7 +1061,6 @@ struct SerCtx_s0068_d840 {
 extern "C" bool SPKeyFromName(u32* param_1, wch* param_2, u32 param_3, u32 param_4);  // 0x0068d840 (stays in the slice: not this object's)
 
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" bool Continuation_68F9F0(void* job, void* fn, void* arg);  // 0x068f9f0
 typedef unsigned long long u64;
 extern "C" u64 __cdecl CRC64(const void* data, u32 n, u32 lo, u32 hi, u32 x);   // 0x0932df0
 extern "C" u8  gMagicA[];      // 0x14036a0
@@ -1085,10 +1069,8 @@ extern "C" u32 gTailTag = 0xe6f1a35c;       // 0x14036b4
 extern "C" u32 gHNMagic = 0x5e3ce732;       // 0x152ca8c  CRC32 name-hash seed
 namespace EA {
 namespace Thread {
-struct Mutex_s0068_e670 {
-    uint32_t _[12];
-    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
-    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
+struct Mutex_s0068_e670 : Mutex {
+    void Lock(unsigned int nameId);   // 0x09221b0; keep the stand-in's by-value Lock, inherit the real Unlock
 };
 }
 }
@@ -1197,7 +1179,6 @@ struct CJobHolder {
     void* mJob;             // +0x38
     bool SetJob(void* target, void* job);
 };
-typedef bool (__thiscall *FnContinuation)(void*, void*, void*);
 struct CJobHolder2 {
     uint32_t f0, f4, f8;
     CJobHolder* mHolder;    // +0x0c
@@ -1342,7 +1323,6 @@ struct RefCounted {
 
 // ---- items of slice s0067fab0 begin (0x48-byte cheat record copy/serialize helpers)
 void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
-extern "C" void  StreamOpShift(void* stream, const void* data, int count);   // 0x0093a9a0
 
 struct cString14 {
   void* p0; void* p1; void* p2; void* p3; void* p4;
@@ -1383,14 +1363,7 @@ static inline void Copy48(Rec48* dst, const Rec48* src) {
   dst->x = src->x; dst->y = src->y; dst->z = src->z;
 }
 
-struct IOStream {
-  virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-  virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-  virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
-  virtual void Read(void* dst, int n);      // +0x30
-  virtual void s34();
-  virtual void Write(const void* src, int n);  // +0x38
-};
+struct IOStream : EA::IO::IStream {};
 
 struct CheatNameStorage {
   char* mpBegin;
@@ -1555,7 +1528,7 @@ void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
   unsigned* pEnd = pVec[1];
   for (; p != pEnd; ++p) {
     unsigned tmp = *p;
-    WriteUint32(pStream, &tmp, 1, 0);
+    ::WriteUint32(pStream, &tmp, 1, 0);
   }
 }
 
@@ -1571,7 +1544,7 @@ void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
   do {
     const unsigned char bitValue = i < 0x9a ? (pBits[i >> 5] & bit) != 0 : 0;
     const bool encodedBit = bitValue != 0;
-    StreamOpShift(pStream, &encodedBit, 1);
+    EA::IO::StreamWrite(pStream, &encodedBit, 1);
     ++i;
     bit = (bit << 1) | (bit >> 31);
   } while ((int)i < 0x9a);
@@ -1606,15 +1579,15 @@ void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
     WriteBits(rec.mBits1, pStream);
     {
       unsigned a = rec.mA;
-      WriteUint32(pStream, &a, 1, 0);
+      ::WriteUint32(pStream, &a, 1, 0);
     }
     {
       unsigned b = rec.mB;
-      WriteUint32(pStream, &b, 1, 0);
+      ::WriteUint32(pStream, &b, 1, 0);
     }
     {
       unsigned c = rec.mC;
-      WriteUint32(pStream, &c, 1, 0);
+      ::WriteUint32(pStream, &c, 1, 0);
     }
   }
 }
@@ -1707,7 +1680,7 @@ void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w)
         ObjC30 tmp(n->mVal);
         w->Write(&key, 4);
         int size = tmp.mStr.mpEnd - tmp.mStr.mpBegin;
-        WriteUint32(w, &tmp.mStr.mpBegin, size, 0);
+        ::WriteUint32(w, &tmp.mStr.mpBegin, size, 0);
         if (size)
             w->Write(tmp.mStr.mpBegin, size);
         Thing t;
@@ -2052,7 +2025,7 @@ void SerCtx::WriteMap1700(Map2* map, IWrt* w)
         Obj1700_s0068_1f10 tmp(p->mVal);
         int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
         w->Write(&key, 4);
-        WriteUint32(w, &len, 1, 0);
+        ::WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mStr.mpBegin, len);
         SaveVec390(this, &tmp.mF0, w);
         SaveVec390(this, &tmp.mF1, w);
@@ -2077,9 +2050,9 @@ void SerCtx::WriteVec1800(VV12* v, IWrt* w)
         SaveObj500(self, &tmp.mBits[2], w);
         SaveObj500(self, &tmp.mBits[3], w);
         w->Write(&tmp.mW50, 4);
-        WriteUint32(w, &tmp.mW5c, 1, 0);
-        WriteUint32(w, &tmp.mW58, 1, 0);
-        WriteUint32(w, &tmp.mW54, 1, 0);
+        ::WriteUint32(w, &tmp.mW5c, 1, 0);
+        ::WriteUint32(w, &tmp.mW58, 1, 0);
+        ::WriteUint32(w, &tmp.mW54, 1, 0);
         SaveObj5c0(self, &tmp.mM, w);
         WriteVecU32(w, &tmp.mF0);
         WriteVecU32(w, &tmp.mF1);
@@ -2302,17 +2275,17 @@ void SerCtx::WriteMap2A10(Map3* map, IWrt* w)
         Obj2A10 tmp(p->mVal);
         w->Write(&key, 4);
         int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
-        WriteUint32(w, &len, 1, 0);
+        ::WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mStr.mpBegin, len);
-        WriteByte(w, &tmp.b10, 1);
-        WriteByte(w, &tmp.b11, 1);
-        WriteByte(w, &tmp.b12, 1);
-        WriteByte(w, &tmp.b13, 1);
-        WriteByte(w, &tmp.b14, 1);
+        EA::IO::StreamWrite(w, &tmp.b10, 1);
+        EA::IO::StreamWrite(w, &tmp.b11, 1);
+        EA::IO::StreamWrite(w, &tmp.b12, 1);
+        EA::IO::StreamWrite(w, &tmp.b13, 1);
+        EA::IO::StreamWrite(w, &tmp.b14, 1);
         w->Write(&tmp.w18, 4);
-        WriteUint32(w, &tmp.w18, 1, 0);
-        WriteUint32(w, &tmp.w18, 1, 0);
-        WriteUint32(w, &tmp.w18, 1, 0);
+        ::WriteUint32(w, &tmp.w18, 1, 0);
+        ::WriteUint32(w, &tmp.w18, 1, 0);
+        ::WriteUint32(w, &tmp.w18, 1, 0);
         SaveObj5c0(self, &tmp.mM, w);
         WriteVec1800(&tmp.mVec, w);
     }
@@ -2723,7 +2696,7 @@ void Factory::WriteMapC(MapC* map, IWrt* w)
         ObjY tmp(p->mVal);
         int len = (int)(tmp.mVec.mpEnd - tmp.mVec.mpBegin);
         w->Write(&key, 4);
-        WriteUint32(w, &len, 1, 0);
+        ::WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mVec.mpBegin, len);
         ((SerCtx*)this)->WriteMap1700((Map2*)&tmp.mMap, w);
     }
@@ -3057,7 +3030,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
       *(unsigned*)&e->a3 = strtoul(args->operator[](3), 0, 16);
       if (n == 5) {
         WStr tmp;
-        WStr_Format(&tmp, L"", args->operator[](4));
+        ((eastl::basic_string<wchar_t>&)tmp).sprintf(L"", args->operator[](4));
         if (capped == id) {
           EA::IO::FUN_009309b0((wchar_t*)&mStr, (wchar_t const*)tmp.mpBegin, (wchar_t const*)mMode, 4);
           e->name = mStr;
@@ -4025,7 +3998,7 @@ bool CJobHolder2::Attach(void* job)
 {
     CJobHolder* holder = mHolder;
     if (holder->SetJob(job, mArg)) {
-        return ((FnContinuation)Continuation_68F9F0)(job, (void*)FUN_00753fb0, this);
+        return ((SP::cJob*)job)->Continuation(FUN_00753fb0, this);
     }
     return false;
 }

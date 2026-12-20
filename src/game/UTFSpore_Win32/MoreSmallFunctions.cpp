@@ -1,5 +1,9 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "EA/ArgScript/cExpression.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 struct false_type {};
 
 template <class T> struct is_integral : public false_type {};
@@ -106,29 +110,33 @@ void __cdecl FUN_0093aa70(void*, void*, int, int);
 extern "C" void* FUN_006980e0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 3, 0); return a; }
 
 // @ 0x00698120
-void __cdecl FUN_0093a780(void*, void*, int, int);
-extern "C" void* FUN_00698120(void* a, void* b) throw(...) { FUN_0093a780(a, b, 9, 0); return a; }
+extern "C" void* FUN_00698120(EA::IO::IStream* a, int* b) throw(...) { EA::IO::ReadInt32(a, b, 9, 0); return a; }
 
 // @ 0x00698140
-void __cdecl FUN_0093a780(void*, void*, int, int);
-extern "C" void* FUN_00698140(void* a, void* b) throw(...) { FUN_0093a780(a, b, 3, 0); return a; }
+extern "C" void* FUN_00698140(EA::IO::IStream* a, int* b) throw(...) { EA::IO::ReadInt32(a, b, 3, 0); return a; }
 
 // @ 0x006bef60
 struct Nb_006bef60 { Nb_006bef60* r; Nb_006bef60* l; Nb_006bef60* p; int c; };
-struct N_006bef60 : Nb_006bef60 { int val; };
-struct T_006bef60 { char pre[4]; Nb_006bef60 anchor; void Nuke(N_006bef60*); void clear() { Nuke(static_cast<N_006bef60*>(anchor.p)); } };
+struct T_006bef60 {
+  char pre[4]; Nb_006bef60 anchor;
+  void clear() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.p); }
+};
 struct O_006bef60 { char pad[8]; T_006bef60 t; void FUN_006bef60(); };
 void O_006bef60::FUN_006bef60() { t.clear(); }
 
 // @ 0x008413e0
-struct M_008413e0_0083f510 { void FUN_0083f510(); };
-struct cParser_s0084_13e0 { char pad[76]; M_008413e0_0083f510 m; void ParseBool(); };
-void cParser_s0084_13e0::ParseBool() { m.FUN_0083f510(); }
+struct cParser_s0084_13e0 { char pad[76]; EA::ArgScript::cExpression m; void ParseBool(); };
+void cParser_s0084_13e0::ParseBool() {
+  typedef void (EA::ArgScript::cExpression::*Fn)();
+  (m.*(Fn)&EA::ArgScript::cExpression::ParseBool)();
+}
 
 // @ 0x008413f0
-struct M_008413f0_0083e4f0 { void FUN_0083e4f0(); };
-struct cParser_s0084_13f0 { char pad[76]; M_008413f0_0083e4f0 m; void ParseFloat(); };
-void cParser_s0084_13f0::ParseFloat() { m.FUN_0083e4f0(); }
+struct cParser_s0084_13f0 { char pad[76]; EA::ArgScript::cExpression m; void ParseFloat(); };
+void cParser_s0084_13f0::ParseFloat() {
+  typedef void (EA::ArgScript::cExpression::*Fn)();
+  (m.*(Fn)&EA::ArgScript::cExpression::ParseReal)();
+}
 
 // @ 0x0086aa20
 void FUN_0086d850();
@@ -202,8 +210,10 @@ void FUN_008daef0(u32* first, u32* last, SynthPred pr) {
 
 // @ 0x008db390
 struct Nb_008db390 { Nb_008db390* r; Nb_008db390* l; Nb_008db390* p; int c; };
-struct N_008db390 : Nb_008db390 { int val; };
-struct T_008db390 { char pre[4]; Nb_008db390 anchor; void Nuke(N_008db390*); void clear() { Nuke(static_cast<N_008db390*>(anchor.p)); } };
+struct T_008db390 {
+  char pre[4]; Nb_008db390 anchor;
+  void clear() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.p); }
+};
 struct O_008db390 { char pad[4]; T_008db390 t; void FUN_008db390(); };
 void O_008db390::FUN_008db390() { t.clear(); }
 
@@ -391,13 +401,14 @@ extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_0166b210 = p0; }
 struct E_009970e0 { unsigned a, b; };
 struct V_009970e0 {
   E_009970e0 *f_, *l_, *c_;
-  void aux(E_009970e0* pos, const E_009970e0& v);
   E_009970e0* ins(E_009970e0* pos, const E_009970e0& v);
 };
 E_009970e0* V_009970e0::ins(E_009970e0* pos, const E_009970e0& v) {
   int off = pos - f_;
   if (pos == l_ && l_ != c_) { E_009970e0* p = l_; l_ = p + 1; ::new((void*)p) E_009970e0(v); }
-  else aux(pos, v);
+  else ((EA::UTFWinExtras::cXHTMLFrameSet::FrameMapVector*)this)->DoInsertValue(
+       (EA::UTFWinExtras::cXHTMLFrameSet::FrameMapEntry*)pos,
+       (EA::UTFWinExtras::cXHTMLFrameSet::FrameMapEntry*)&v);
   return f_ + off;
 }
 
