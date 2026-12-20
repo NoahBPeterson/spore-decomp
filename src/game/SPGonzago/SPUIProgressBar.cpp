@@ -21,6 +21,7 @@ typedef cSPUIAnimator::cAnimationTimer cAnimationTimer;
 using EA::UTFWin::IWindow;
 #include "EA/UTFWin/IShader.h"
 #include "SP/GameMode.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
@@ -329,6 +330,28 @@ struct cPropertyListCopier {
 extern cPropertyListCopier gPropertyListCopier;                        // 0x15a55e8
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0xf473a0
 // ---- items of slice s00e29c80 end
+
+// @ 0x00e28920
+// Weighted index selection: given a weight array, a unit-scale %, an index
+// out-parameter, a remaining-count out-parameter and a residual out-parameter.
+void FUN_00e28920(float position, unsigned int* weights, int* pIndex, unsigned int* pRest, float* pFraction)
+{
+    unsigned int total = weights[4] + weights[3] + weights[2] + weights[1] + weights[0];
+    float ftotal = (float)total;
+    float inv = 1.0f / ftotal;
+    *pFraction = position;
+    unsigned int rest = SseFloorToInt(ftotal * position);
+    *pRest = rest;
+    if (rest == total)
+        *pRest = rest - 1;
+    *pIndex = 0;
+    while (*pRest >= weights[*pIndex]) {
+        *pRest -= weights[*pIndex];
+        *pFraction -= inv * (float)weights[*pIndex];
+        ++*pIndex;
+    }
+    *pFraction /= inv * (float)weights[*pIndex];
+}
 
 // @ 0x00e28f40
 namespace SP {

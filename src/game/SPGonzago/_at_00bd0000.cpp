@@ -307,6 +307,7 @@ struct cBuildingIndustry : cBuilding {
 };
 struct cBuildingHouse : cBuilding {
     cBuildingHouse();
+    void* Delete(u8 flags);          // 0x00bd1450
 };
 struct cBuildingEntertainment : cBuilding {
     cBuildingEntertainment();
@@ -770,6 +771,42 @@ void cBuilding::Dtor()
     FUN_00ac0520(&self->mpVtblInteraction);
     FUN_00c8a420(&self->mpVtblSpatial);
     FUN_00b184c0(self);
+}
+
+// @ 0x00bd1450
+// Simulator::cBuildingHouse scalar deleting destructor.
+void* cBuildingHouse::Delete(u8 flags)
+{
+    mpVtbl0 = (void*)&cBuildingHouse_vtable0;
+    mpVtbl1 = (void*)&cBuildingHouse_vtable1;
+    mpVtblSpatial = (void*)&cBuildingHouse_vtable2;
+    mpVtblInteraction = (void*)&cBuildingHouse_vtable3;
+    mpVtblCombatant = (void*)&cBuildingHouse_vtable4;
+    mpVtblPlaceable = (void*)&cBuildingHouse_vtable5;
+    dtor_cBuilding(this);
+    if ((flags & 1) != 0)
+        operator delete[](this);
+    return this;
+}
+
+// The lazy-initialised three-dword singleton at 0x0168b64c.
+extern unsigned int gSingletonFlag;     // 0x0168b660
+extern unsigned int gSingleton[3];      // 0x0168b64c
+extern "C" void Fn_013c3180();          // 0x013c3180 (atexit handler)
+extern "C" int __cdecl atexit(void (__cdecl*)());
+
+// @ 0x00bd1690
+// Lazy initialiser returning the three-dword singleton.
+unsigned int* __cdecl GetBuildingSingleton()
+{
+    if ((gSingletonFlag & 1) == 0) {
+        gSingletonFlag |= 1;
+        gSingleton[0] = 0;
+        gSingleton[1] = 0;
+        gSingleton[2] = 0;
+        atexit(Fn_013c3180);
+    }
+    return gSingleton;
 }
 
 // ---- stand-ins for the star-record deque save reader (0x00bd16d0)

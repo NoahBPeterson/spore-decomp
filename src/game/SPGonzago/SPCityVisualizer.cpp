@@ -6643,52 +6643,129 @@ void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, 
   return (void**)out;
 }
 
-// 0x00d58610: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d58610/s00d58610.cpp
-void __cdecl FUN_00d58610(void** lo, void** hi)
+// lifter stand-ins for the byte-exact 0x00d58610 body (not defined by any header)
+struct il2c_vc0 {
+    virtual int s0();
+};
+struct il2c_vc1 {
+    virtual int s0();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3 {
+    virtual int s0();
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00ac0730 { int FUN_00ac0730(unsigned int, unsigned int); };
+
+// @ 0x00d58610
+extern "C" int __cdecl FUN_00d58610(int a4, int a8, int a12)
 {
-  void** p = lo;
-  if (lo == hi) return;
-  u32 cmpobj;
-  while (1) {
-    ++p;
-    if (p == hi) break;
-    void* v = *p;
-    void** q;
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-    }
-    q = p;
-    for (; q != lo; --q) {
-      void* c1 = q[-1];
-      void* a = c1 ? (char*)c1 + 0xc0 : 0;
-      void* b = v ? (char*)v + 0xc0 : 0;
-      if (((char(__thiscall*)(void*, void*, void*))FUN_00ac0730)(&cmpobj, b, a) == 0) break;
-      void* up = q[-1];
-      void* cur = *q;
-      if (up != cur) {
-        if (up != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)up + 0))(up);
+    int t1001;
+    int t1003;
+    int t1005;
+    int v_l4;
+    int t1008;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1030;
+    int t1033;
+    int t1036;
+    int t1041;
+    int t1046;
+    t1001 = (int)((int)(a8));
+    t1003 = (int)((int)(a4));
+    if (t1003 != t1001) {
+        t1005 = (int)(t1003 + (int)4);
+        v_l4 = (int)(t1005);
+        if (t1005 != t1001) {
+            for (;;) {
+                t1008 = (int)(*(int*)((char*)(t1005)));
+                if (t1008 != (int)0) {
+                    t1011 = (int)(t1008);
+                    t1001 = (int)((il2c_vc0*)(t1011))->s0();
+                }
+                t1014 = (int)(t1005);
+                if (t1005 != t1003) {
+                    for (;;) {
+                        t1015 = (int)(*(int*)((char*)(t1014) - 4));
+                        if (t1015 != (int)0) {
+                            t1016 = (int)(t1015 + (int)192);
+                        } else {
+                            t1016 = (int)((int)0);
+                        }
+                        if (t1008 != (int)0) {
+                            t1017 = (int)(t1008 + (int)192);
+                        } else {
+                            t1017 = (int)((int)0);
+                        }
+                        t1018 = (int)((int)&a12);
+                        t1001 = (int)((C_00ac0730*)(t1018))->FUN_00ac0730((unsigned int)(t1017), (unsigned int)(t1016));
+                        if ((unsigned char)(t1001) != (unsigned char)0) {
+                            t1021 = (int)(*(int*)((char*)(t1014) - 4));
+                            t1022 = (int)(*(int*)((char*)(t1014)));
+                            if (t1021 != t1022) {
+                                if (t1021 != (int)0) {
+                                    t1025 = (int)(t1021);
+                                    t1001 = (int)((il2c_vc1*)(t1025))->s0();
+                                }
+                                *(int*)((char*)(t1014)) = (int)(t1021);
+                                if (t1022 != (int)0) {
+                                    t1030 = (int)(t1022);
+                                    t1001 = (int)((il2c_vc2*)(t1030))->s1();
+                                }
+                            }
+                            t1005 = (int)(v_l4);
+                            t1014 = (int)(t1014 + (int)(-4));
+                            if (t1014 != (int)(a4)) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                }
+                t1033 = (int)(*(int*)((char*)(t1014)));
+                if (t1008 != t1033) {
+                    if (t1008 != (int)0) {
+                        t1036 = (int)(t1008);
+                        t1001 = (int)((il2c_vc3*)(t1036))->s0();
+                    }
+                    *(int*)((char*)(t1014)) = (int)(t1008);
+                    if (t1033 != (int)0) {
+                        t1041 = (int)(t1033);
+                        t1001 = (int)((il2c_vc4*)(t1041))->s1();
+                    }
+                }
+                if (t1008 != (int)0) {
+                    t1046 = (int)(t1008);
+                    t1001 = (int)((il2c_vc5*)(t1046))->s1();
+                }
+                t1005 = (int)(t1005 + (int)4);
+                v_l4 = (int)(t1005);
+                if (t1005 == (int)(a8)) {
+                    break;
+                }
+                t1003 = (int)((int)(a4));
+            }
         }
-        *q = up;
-        if (cur != 0) {
-          (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-        }
-      }
     }
-    void* cur = *q;
-    if (v != cur) {
-      if (v != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)v + 0))(v);
-      }
-      *q = v;
-      if (cur != 0) {
-        (*(void(__thiscall**)(void*))(*(void***)cur + 1))(cur);
-      }
-    }
-    if (v != 0) {
-      (*(void(__thiscall**)(void*))(*(void***)v + 1))(v);
-    }
-  }
+    return (int)(t1001);
 }
 
 // @ 0x00d58700
@@ -9100,6 +9177,13 @@ void* __fastcall FUN_00d5e730_stub(void* self, void* edx)
 {
     (void)edx;
     return self;
+}
+
+// @ 0x00d5ea70
+// SP::cCityVisualizer::~cCityVisualizer - no source: mirrored teardown, same retail
+// layout dependency as the constructor. See nonmatching.txt.
+void FUN_00d5ea70_stub()
+{
 }
 
 // @ 0x00d5ed70

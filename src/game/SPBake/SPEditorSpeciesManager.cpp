@@ -1655,7 +1655,8 @@ namespace eastl {
 template class hashtable_s004e_01d0<Key, SP::cSpeciesProfile_s004e_01d0*, EA::ResourceMan::KeyHash_s004e_01d0, allocator_s004e_01d0>;
 }
 namespace eastl {
- template class hash_map_s004e_01d0<uint32_t, SP::cSpeciesArchetype_s004e_01d0, hash_s004e_01d0<uint32_t>, allocator_s004e_01d0>; 
+// @ 0x004e0600
+ template class hash_map_s004e_01d0<uint32_t, SP::cSpeciesArchetype_s004e_01d0, hash_s004e_01d0<uint32_t>, allocator_s004e_01d0>;
 }
 template void eastl::vector_s004e_01d0<EA::AutoRefCount_s004e_01d0<SP::cTextureInstance_s004e_01d0> >::reserve(uint32_t);
 template void eastl::vector_s004e_01d0<EA::AutoRefCount_s004e_01d0<SP::cEditorEvent> >::push_back(const EA::AutoRefCount_s004e_01d0<SP::cEditorEvent>&);
@@ -2524,6 +2525,34 @@ Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
     return indirect ? mOrderedBlocks[mNodeBlockMap[nodeIndex]] : mOrderedBlocks[nodeIndex];
 }
 }  // namespace skinpart_s004ccb70
+
+// @ 0x004cd0c0
+struct C_004cd790 { void FUN_004cd790(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004cd0c0 {
+    int dead0[9];
+    int v_l16;
+    int dead1[1];
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004cd0c0 { int FUN_004cd0c0(int a4); };
+int D_004cd0c0::FUN_004cd0c0(int a4)
+{
+    Fr0_004cd0c0 fb;
+    fb.v_l8 = (int)this + 24;
+    *(int*)(char*)(int)this = 0;
+    *(int*)((char*)(int)this + 4) = 0;
+    *(int*)((char*)(int)this + 8) = 0;
+    fb.v_l16 = (int)this + 12;
+    *(int*)((char*)fb.v_l16 + 4) = fb.v_l8;
+    *(int*)((char*)(int)this + 4) = (int)this + 24;
+    *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
+    *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 256);
+    ((C_004cd790*)(int)this)->FUN_004cd790((unsigned int)a4);
+    return (int)this;
+}
 
 // @ 0x004cd240
 namespace eastl {
@@ -3424,6 +3453,143 @@ template <> void vector_s004c_f770<Rec14>::DoInsertValues(Rec14* position, uint3
 }
 }  // namespace eastl
 
+// ---- items of slice s004cf770 begin (byte-exact lifted body; callee call shapes kept as in the lift)
+extern "C" void __cdecl FUN_004d0a80(...);
+extern "C" int __cdecl FUN_004d0ac0(...);
+extern "C" void __cdecl FUN_004d0dd0(...);
+extern "C" void __cdecl FUN_004d0e90(...);
+extern "C" int __cdecl FUN_004d0f30(...);
+struct C_00501290 { void FUN_00501290(unsigned int); };
+struct S5 { int m0; int m1; int m2; int m3; int m4; };
+struct D_004cf770 { void FUN_004cf770(int a4, int a8, int a12); };
+// ---- items of slice s004cf770 end
+
+// @ 0x004cf770
+void D_004cf770::FUN_004cf770(int a4, int a8, int a12)
+{
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int dead_0_15[3];
+    int v_l8;
+    unsigned char v_l91;
+    unsigned char v_l90_a;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    unsigned char v_l62_r;
+    char dead_1_12;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l112_d;
+    unsigned char v_l106;
+    char dead_2_16;
+    int v_l104_a;
+    int v_l100_34;
+    int v_l96;
+    int v_l168_d;
+    int dead_3_16[12];
+    int v_l116;
+    int dead_4[8];
+    unsigned char v_l202_20;
+    char dead_5;
+    int v_l248_25;
+    int v_l244_24;
+    unsigned char v_l237_a;
+    int dead_6_27[5];
+    int v_l216_26;
+    int v_l212;
+    int v_l208;
+    int v_l268_d;
+    int v_l264_16;
+    int v_l260;
+    int v_l256;
+    int v_l252;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 20)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            v_l28_g = (int)(int)*(int*)(char*)a12;
+            v_l56_a = (int)&v_l24;
+            ((C_00501290*)v_l56_a)->FUN_00501290((unsigned int)(a12 + 4));
+            v_l32_p = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 20);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l32_p) {
+                v_l88_12 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l84 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l80_20 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 20);
+                v_l68_i = v_l88_12;
+                v_l72_l = v_l84;
+                v_l76_107 = v_l80_20;
+                FUN_004d0dd0((unsigned int)(int)&v_l60_f, (unsigned int)v_l76_107, (unsigned int)v_l72_l, (unsigned int)v_l68_i, (unsigned int)(int)v_l62_r);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 20 + (int)*(int*)((char*)(int)this + 4));
+                v_l90_a = (unsigned char)0;
+                v_l89_41 = (unsigned char)0;
+                v_l91 = (unsigned char)0;
+                v_l100_34 = v_l8;
+                v_l96 = v_l8 - a8 * 20;
+                while (v_l96 != a4) {
+                    v_l96 = v_l96 - 20;
+                    v_l100_34 = v_l100_34 - 20;
+                    *(S5*)v_l100_34 = *(S5*)v_l96;
+                }
+                v_l104_a = a4;
+                for (; v_l104_a != a8 * 20 + a4; v_l104_a = v_l104_a + 20) {
+                    *(S5*)v_l104_a = *(S5*)&v_l28_g;
+                }
+            } else {
+                v_l116 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l112_d = v_l116;
+                FUN_004d0e90((unsigned int)v_l112_d, (unsigned int)(a8 - v_l32_p), (unsigned int)(int)&v_l28_g, (unsigned int)(int)v_l106);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l32_p) * 20 + (int)*(int*)((char*)(int)this + 4));
+                FUN_004d0a80((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l32_p * 20 + (int)*(int*)((char*)(int)this + 4));
+                v_l168_d = a4;
+                for (; v_l168_d != v_l8; v_l168_d = v_l168_d + 20) {
+                    *(S5*)v_l168_d = *(S5*)&v_l28_g;
+                }
+            }
+        }
+    } else {
+        v_l44_f = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20);
+        v_l52_w = (int)(int)((unsigned int)v_l44_f > (unsigned int)0 ? v_l44_f << 1 : 1);
+        v_l36_c = (int)(int)((unsigned int)v_l52_w > (unsigned int)(v_l44_f + a8) ? v_l52_w : v_l44_f + a8);
+        v_l48 = (int)(int)(v_l36_c != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l36_c * 20), (unsigned int)4, (unsigned int)0) : 0);
+        v_l40_h = (int)(int)FUN_004d0ac0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l48);
+        v_l212 = v_l40_h;
+        v_l208 = v_l212;
+        FUN_004d0e90((unsigned int)v_l208, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l202_20);
+        v_l256 = a8 * 20 + v_l40_h;
+        v_l252 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l216_26 = (int)(int)FUN_004d0f30((unsigned int)a4, (unsigned int)v_l252, (unsigned int)v_l256);
+        v_l237_a = (unsigned char)0;
+        v_l248_25 = v_l256;
+        v_l244_24 = a4;
+        for (; v_l244_24 != v_l252; v_l244_24 = v_l244_24 + 20, v_l248_25 = v_l248_25 + 20) {
+        }
+        v_l40_h = v_l216_26;
+        v_l268_d = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20);
+        v_l264_16 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l264_16 != 0) {
+            if ((int)*(int*)((char*)v_l264_16 - 4) != 0) {
+                v_l260 = v_l264_16;
+                FUN_00f47380((unsigned int)v_l260);
+            }
+        }
+        *(int*)(char*)(int)this = v_l48;
+        *(int*)((char*)(int)this + 4) = v_l40_h;
+        *(int*)((char*)(int)this + 8) = v_l36_c * 20 + v_l48;
+    }
+    return;
+}
+
 // @ 0x004cfc00
 namespace eastl {
 template <> void vector_s004c_f770<Vec4_s004c_f770>::DoInsertValues(Vec4_s004c_f770* position, uint32_t n, const Vec4_s004c_f770& value)
@@ -4294,9 +4460,91 @@ cSpeciesProfile::cSpeciesProfile(const ResKey& key, bool flag)
         InvalidEditorModelKey(&animatedBabyKey, 1);
 }
 
-// 0x004d44e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004d44e0/s004d44e0_lifted.cpp
-void SpeciesDB_Op1(void* self)
-{ (void)self; }
+// ---- items of slice s004d44e0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
+struct C_004237d0 { void FUN_004237d0(); };
+struct C_00425990 { void FUN_00425990(); };
+struct C_00427440 { void FUN_00427440(); };
+struct C_00432d60 { void FUN_00432d60(); };
+struct C_004e0a60 { int FUN_004e0a60(); };
+struct C_004e3210 { void FUN_004e3210(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004d44e0 {
+    int dead0[10];
+    int v_l84;
+    int dead1[3];
+    int v_l68;
+    int dead2[2];
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004d44e0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+
+struct D_004d44e0 { void FUN_004d44e0(); };
+// ---- items of slice s004d44e0 end
+
+// @ 0x004d44e0
+void D_004d44e0::FUN_004d44e0()
+{
+    Fr0_004d44e0 fb;
+    Fr1_004d44e0 fa;
+    fb.v_l12 = (int)this + 2480;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l12;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l12 + 4); fb.v_l8 = fb.v_l8 + 4) {
+    }
+    ((C_00425990*)fb.v_l12)->FUN_00425990();
+    fb.v_l20 = (int)this + 2376;
+    fb.v_l16 = (int)(int)*(int*)(char*)fb.v_l20;
+    for (; (unsigned int)fb.v_l16 < (unsigned int)*(int*)((char*)fb.v_l20 + 4); fb.v_l16 = fb.v_l16 + 4) {
+    }
+    ((C_00425990*)fb.v_l20)->FUN_00425990();
+    fb.v_l28 = (int)this + 2272;
+    fb.v_l24 = (int)(int)*(int*)(char*)fb.v_l28;
+    for (; (unsigned int)fb.v_l24 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l24 = fb.v_l24 + 4) {
+    }
+    ((C_00425990*)fb.v_l28)->FUN_00425990();
+    fb.v_l36 = (int)this + 2168;
+    fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l36;
+    for (; (unsigned int)fb.v_l32 < (unsigned int)*(int*)((char*)fb.v_l36 + 4); fb.v_l32 = fb.v_l32 + 4) {
+    }
+    ((C_00425990*)fb.v_l36)->FUN_00425990();
+    fb.v_l44 = (int)this + 2064;
+    fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l44;
+    for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l40 = fb.v_l40 + 4) {
+    }
+    ((C_00425990*)fb.v_l44)->FUN_00425990();
+    fb.v_l52 = (int)this + 1956;
+    fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l52;
+    for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l48 = fb.v_l48 + 4) {
+    }
+    ((C_00425990*)fb.v_l52)->FUN_00425990();
+    fb.v_l56 = (int)this + 1852;
+    ((C_004e3210*)fb.v_l56)->FUN_004e3210((unsigned int)(int)*(int*)(char*)fb.v_l56, (unsigned int)(int)*(int*)((char*)fb.v_l56 + 4));
+    ((C_00425990*)fb.v_l56)->FUN_00425990();
+    ((C_00432d60*)((int)this + 1748))->FUN_00432d60();
+    fb.v_l84 = (int)this + 1720;
+    fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
+    for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 56) {
+    }
+    ((C_00427440*)fb.v_l84)->FUN_00427440();
+    ((C_004237d0*)((int)this + 1324))->FUN_004237d0();
+    ((C_004237d0*)((int)this + 1308))->FUN_004237d0();
+    ((C_004e0a60*)(int)this)->FUN_004e0a60();
+    return;
+}
 
 // @ 0x004d46b0
 float SpeciesDB::GetScale()
@@ -4332,9 +4580,103 @@ uint32_t SpeciesDB::FindField10(int id)
 void SpeciesDB_Op2(void* self)
 { (void)self; }
 
-// 0x004d4ad0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004d4ad0/s004d4ad0.cpp
-void SpeciesDB_Op3(void* self)
-{ (void)self; }
+// ---- items of slice s004d4ad0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
+extern "C" unsigned char g_01601760[];
+struct C_00454860 { void FUN_00454860(unsigned int); };
+struct C_004746a0 { int FUN_004746a0(); };
+struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
+struct C_004e07d0 { void FUN_004e07d0(); };
+struct C_004e1bf0 { int FUN_004e1bf0(); };
+struct C_00540470 { void FUN_00540470(unsigned int); };
+struct C_00a68fb0 { int FUN_00a68fb0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004d4ad0 {
+    int dead0[70];
+};
+struct Fr1_004d4ad0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+
+struct D_004d4ad0 { void FUN_004d4ad0(); };
+// ---- items of slice s004d4ad0 end
+
+// @ 0x004d4ad0
+void D_004d4ad0::FUN_004d4ad0()
+{
+    Fr0_004d4ad0 fb;
+    Fr1_004d4ad0 fa;
+    ((C_00540470*)(int)((int*)((char*)&fb + 168)))->FUN_00540470((unsigned int)(int)((int*)((char*)&fb + 135)));
+    ((C_004e07d0*)(int)((int*)((char*)&fb + 168)))->FUN_004e07d0();
+    (*((int*)((char*)&fb + 120))) = (int)this + 1520;
+    (*((int*)((char*)&fb + 124))) = (int)this + 1516;
+    (*((int*)((char*)&fb + 128))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 124))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 120))) ? (*((int*)((char*)&fb + 120))) : (*((int*)((char*)&fb + 124))));
+    (*((int*)((char*)&fb + 108))) = (int)this + 1508;
+    (*((int*)((char*)&fb + 112))) = (int)this + 1512;
+    (*((int*)((char*)&fb + 116))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 112))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 108))) ? (*((int*)((char*)&fb + 108))) : (*((int*)((char*)&fb + 112))));
+    (*((int*)((char*)&fb + 104))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 116))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 128))) ? (*((int*)((char*)&fb + 128))) : (*((int*)((char*)&fb + 116))));
+    (*((int*)((char*)&fb + 276))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 104)));
+    (*((int*)((char*)&fb + 92))) = (int)this + 1500;
+    (*((int*)((char*)&fb + 96))) = (int)this + 1504;
+    (*((int*)((char*)&fb + 100))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 96))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 92))) ? (*((int*)((char*)&fb + 92))) : (*((int*)((char*)&fb + 96))));
+    (*((int*)((char*)&fb + 80))) = (int)this + 1496;
+    (*((int*)((char*)&fb + 84))) = (int)this + 1492;
+    (*((int*)((char*)&fb + 88))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 84))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 80))) ? (*((int*)((char*)&fb + 80))) : (*((int*)((char*)&fb + 84))));
+    (*((int*)((char*)&fb + 76))) = (int)(int)((unsigned int)(int)*(int*)(char*)(*((int*)((char*)&fb + 88))) < (unsigned int)*(int*)(char*)(*((int*)((char*)&fb + 100))) ? (*((int*)((char*)&fb + 100))) : (*((int*)((char*)&fb + 88))));
+    (*((int*)((char*)&fb + 272))) = (int)(int)*(int*)(char*)(*((int*)((char*)&fb + 76)));
+    if ((unsigned int)(*((int*)((char*)&fb + 272))) > (unsigned int)(*((int*)((char*)&fb + 276)))) {
+        *(int*)((char*)(int)this + 1716) = 2;
+    } else {
+        if ((unsigned int)(*((int*)((char*)&fb + 276))) > (unsigned int)(*((int*)((char*)&fb + 272)))) {
+            *(int*)((char*)(int)this + 1716) = 1;
+        }
+    }
+    if ((int)*(int*)((char*)(int)this + 1512) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 164))) = 34;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 164)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1508) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 160))) = 37;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 160)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1516) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 156))) = 36;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 156)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1520) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 152))) = 35;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 152)));
+    }
+    (*((int*)((char*)&fb + 40))) = (*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2;
+    (*((int*)((char*)&fb + 36))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)((*((int*)((char*)&fb + 40))) - 1));
+    *(int*)((char*)(int)this + 1568) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fb + 36))) * 4);
+    ((C_004769b0*)(int)((int*)((char*)&fb + 168)))->FUN_004769b0((unsigned int)(*((int*)((char*)&fb + 168))), (unsigned int)(*((int*)((char*)&fb + 172))));
+    if ((int)*(int*)((char*)(int)this + 1492) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 148))) = 30;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 148)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1500) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 144))) = 32;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 144)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1496) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 140))) = 31;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 140)));
+    }
+    if ((int)*(int*)((char*)(int)this + 1504) == (*((int*)((char*)&fb + 276)))) {
+        (*((int*)((char*)&fb + 136))) = 33;
+        ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 136)));
+    }
+    if ((unsigned int)((*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2) > (unsigned int)0) {
+        (*((int*)((char*)&fb + 0))) = ((C_004746a0*)(int)((int*)((char*)&fb + 168)))->FUN_004746a0() - 1;
+        (*((int*)((char*)&fa + 0))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)(*((int*)((char*)&fb + 0))));
+        *(int*)((char*)(int)this + 1572) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fa + 0))) * 4);
+    } else {
+        *(int*)((char*)(int)this + 1572) = 30;
+    }
+    ((C_004e1bf0*)(int)((int*)((char*)&fb + 168)))->FUN_004e1bf0();
+    return;
+}
 
 // @ 0x004d4f10
 bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
@@ -4355,6 +4697,836 @@ bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
         icons->Release();
     return updated;
 }
+
+// SP::cSpeciesProfile::Update: complete /Od reconstruction; stand-ins live in this namespace
+// so they cannot collide with the canonical classes used by the rest of the file.
+namespace s004d5020 {
+#define Vector3 Vector3_s004d5020
+#define PropertyListSource PropertyListSource_s004d5020
+#define cAssetMetadata cAssetMetadata_s004d5020
+#define cCreatureAbility cCreatureAbility_s004d5020
+#define cSPTransform cSPTransform_s004d5020
+#pragma pack(push, 4)
+
+struct Vector2 {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+};
+
+struct Vector3_s004d5020 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float a, float b, float c) { x = a; y = b; z = c; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+
+struct Matrix3 { float m[9]; };
+
+// cdecl Vector3 helpers (sret first).
+Vector3 V3MulScalar(const Vector3& v, const float& s);             // 0x0041DCA0  v * s
+Vector3 V3Sub(const Vector3& a, const Vector3& b);                  // 0x0041DB10  a - b
+Vector3 V3Add(const Vector3& a, const Vector3& b);                  // 0x0041DC10  a + b
+Vector3 V3ScalarMul(const float& s, const Vector3& v);              // 0x0041DE40  s * v
+Vector3 V3MulMatrix(const Vector3& v, const Matrix3& m);            // 0x0041DAF0  m * v
+Vector3 V3Negate(const Vector3& v);                                 // 0x00422020  -v
+Vector3 V3Min(const Vector3& a, const Vector3& b);                  // 0x0041C0C0
+Vector3 V3Max(const Vector3& a, const Vector3& b);                  // 0x0041BFB0
+float   V3Length(const Vector3& v);                                 // 0x0040AE50
+
+template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+
+inline float ClampF(float v, float lo, float hi)
+{
+    v = (v > lo) ? v : lo;
+    v = (v < hi) ? v : hi;
+    return v;
+}
+
+struct ResourceKey {
+    uint32_t instanceID;
+    uint32_t typeID;
+    uint32_t groupID;
+};
+
+struct cAssetMetadata_s004d5020 {
+    const wchar_t* GetName();              // 0x00414E10
+    const wchar_t* GetDescription();       // 0x005508C0
+    uint64_t GetAssetKey();                // 0x005508A0
+};
+
+struct ResourceObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+struct ResourceObjectPtr {
+    ResourceObject* mpObject;
+    ResourceObjectPtr() { mpObject = 0; }
+    ~ResourceObjectPtr() { if (mpObject) mpObject->Release(); }
+    ResourceObject** AsParam()
+    {
+        if (mpObject) {
+            ResourceObject* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return &mpObject;
+    }
+};
+
+struct IResourceManager {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual bool GetResource(const ResourceKey& key, ResourceObject** ppOut,
+                             int a, int b, int c, int d);              // slot 3
+};
+IResourceManager* GetManager();                                         // 0x0067DCD0
+cAssetMetadata* GetAssetMetadata(ResourceObjectPtr* p);                  // 0x00421F60
+
+struct PropertyList {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool HasProperty(uint32_t id);                              // slot 7
+};
+
+struct PropertyListSource_s004d5020 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21();
+    virtual PropertyList* GetPropertyList(uint32_t instanceID, uint32_t groupID);  // slot 22
+};
+PropertyListSource* GetPropertyListSource();                           // 0x00401010
+void* PropertyManager();                                                // 0x0067DE30
+
+namespace SP { namespace cTribeTool {
+int GetTutorialToolPrice(PropertyList* pProp, uint32_t id, int flags);  // 0x004E1C30
+} }
+bool GetBoolProperty(PropertyList* p, uint32_t id, bool* pOut);         // 0x00407190
+bool TryGetIntProperty(PropertyList* p, uint32_t id, int* pOut);        // 0x00410370
+float GetPropertyFloat(PropertyList* p, uint32_t id, float def);        // 0x004E1C70 GetPropertyT<float>
+bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006A0840
+bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData);  // 0x006A0920
+bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut); // 0x006A10C0
+
+struct cCreatureAbility_s004d5020 {
+    uint32_t pad0[2];
+    int mType;                    // +0x08
+    uint32_t pad0c[(0x110 - 0x0c) / 4];
+    float mWeight;                // +0x110
+    uint32_t pad114[(0x130 - 0x114) / 4];
+    PropertyList* mpPropList;     // +0x130
+};
+
+template<class T> struct AutoRefCount {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+};
+
+// eastl::vector stubs (out-of-line members are the shared instances).
+struct UIntVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    void push_back(const uint32_t& v);                                  // 0x00454860
+    uint32_t* erase(uint32_t* first, uint32_t* last);                   // 0x004769B0
+    UIntVector& operator=(const UIntVector& x);                         // 0x0050D4E0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct cSPTransform_s004d5020 {
+    uint16_t mFlags;
+    uint16_t mnChanges;
+    Vector3 mOffset;
+    float mScale;
+    Matrix3 mRotation;
+    cSPTransform();                                                     // 0x00409930
+    void SetOffset(const Vector3& v) { mOffset = v; mFlags |= 4; mnChanges++; }
+    void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mnChanges++; }
+};
+
+struct TransformVector {
+    cSPTransform* mpBegin;
+    cSPTransform* mpEnd;
+    cSPTransform* mpCapacity;
+    void push_back(const cSPTransform& v);                              // 0x0041E460
+    cSPTransform* erase(cSPTransform* first, cSPTransform* last);       // 0x004238C0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct AbilityVector {
+    AutoRefCount<cCreatureAbility>* mpBegin;
+    AutoRefCount<cCreatureAbility>* mpEnd;
+    AutoRefCount<cCreatureAbility>* mpCapacity;
+    uint32_t mAllocator;
+    AutoRefCount<cCreatureAbility>* erase(AutoRefCount<cCreatureAbility>* first,
+                                          AutoRefCount<cCreatureAbility>* last);   // 0x004247F0
+    void clear() { erase(mpBegin, mpEnd); }
+    uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
+    AutoRefCount<cCreatureAbility>& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
+struct AbilityPtrVector {
+    cCreatureAbility** mpBegin;
+    cCreatureAbility** mpEnd;
+    cCreatureAbility** begin() { return mpBegin; }
+    cCreatureAbility** end() { return mpEnd; }
+};
+extern AbilityPtrVector gCreatureAbilities;   // 0x015D9780
+
+// Tuning globals.
+extern float gFoodPerVolume;      // 0x0150C904 (1000.0)
+extern float gHealthPerLevel;     // 0x0150C8AC (50.0)
+extern float gMaxHealthBonus;     // 0x0150C8B0 (500.0)
+
+// Per-capability accumulator (value of the capsInfos fixed_hash_map).
+struct PartLayout {
+    uint32_t mCount;     // +0x00
+    uint32_t mSum;       // +0x04
+    uint32_t mMax;       // +0x08
+    float mScale;        // +0x0C
+    float mWeight;       // +0x10
+};
+
+struct CapsNode;
+struct CapsMap {
+    uint32_t mHashPad;               // +0x00
+    CapsNode** mpBucketArray;        // +0x04
+    uint32_t mnBucketCount;          // +0x08
+    uint32_t mnElementCount;         // +0x0C
+    PartLayout& operator[](const uint32_t& key);                         // 0x004E0400
+    void DoFreeNodes(CapsNode** pBuckets, uint32_t n);                   // 0x004E3010
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+
+struct WString {
+    void assign(const wchar_t* first, const wchar_t* last);              // 0x00423650
+    WString& operator=(const wchar_t* p)
+    {
+        const wchar_t* pEnd = p;
+        while (*pEnd) ++pEnd;
+        assign(p, p + (pEnd - p));
+        return *this;
+    }
+    uint32_t pad[4];
+};
+
+// Editor rig block (0x8c bytes).
+struct RigBlock {
+    uint16_t pad0[3];
+    int16_t mSymmetryIndex;   // +0x06
+    uint32_t pad8;
+    uint16_t mCapStart;       // +0x0C
+    uint16_t padE;
+    uint8_t mCapCount;        // +0x10
+    uint8_t pad11[3];
+    Vector3 mBoundsMin;       // +0x14
+    Vector3 mBoundsMax;       // +0x20
+    float mScale;             // +0x2C
+    Matrix3 mRotation;        // +0x30
+    Vector3 mPosition;        // +0x54
+    uint32_t pad60[3];
+    float mMass;              // +0x6C
+    uint32_t pad70[4];
+    uint32_t mFootType;       // +0x80
+    uint32_t mGroupID;        // +0x84
+    uint32_t mInstanceID;     // +0x88
+};
+
+struct ColorSet { uint32_t v[9]; };
+
+struct EditorRig {
+    uint32_t pad0[6];
+    uint32_t mModelFlags;     // +0x18
+    uint32_t pad1c[(0x38 - 0x1c) / 4];
+    ColorSet mColors;         // +0x38
+    uint32_t pad5c[(0x98 - 0x5c) / 4];
+    RigBlock* mBlocksBegin;   // +0x98
+    RigBlock* mBlocksEnd;     // +0x9C
+    uint32_t padA0[3];
+    uint32_t* mCaps;          // +0xAC
+    uint32_t padB0[4];
+    uint8_t* mCapLevels;      // +0xC0
+};
+
+namespace SP {
+struct cSpeciesProfile;
+}
+uint32_t GetCapLevel(SP::cSpeciesProfile* p, uint32_t cap);            // 0x004D35D0
+int CountCap(SP::cSpeciesProfile* p, uint32_t cap);                    // 0x004D3640
+int GetCapBonus(SP::cSpeciesProfile* p, uint32_t cap);                 // 0x004D3570
+PartLayout* GetCapInfo(SP::cSpeciesProfile* p, uint32_t cap);          // 0x004D36A0
+float BlendAttackScore(float food, float social, float cute, float numCute,
+                       float eyeAvg, float footAvg, float grasperAvg);  // 0x004D3500
+
+namespace SP {
+struct cSpeciesProfile { private:
+public:
+    bool Update(EditorRig* pRig);
+    bool FillInProfileValues(cCreatureAbility* pAbility, PropertyList* pProp);   // 0x004D90A0
+    void AddAbility(cCreatureAbility* pAbility);                                // 0x004E01D0
+    void FinishUpdate();                                                        // 0x004D4AD0
+
+    CapsMap capsInfos;                    // 0x000
+    uint32_t pad010[(0x4e0 - 0x010) / 4];
+    ColorSet mSkinColors;                 // 0x4E0
+    ResourceKey animatedCreatureKey;      // 0x504
+    uint32_t pad510[3];
+    WString animatedCreatureName;         // 0x51C
+    WString animatedCreatureDesc;         // 0x52C
+    uint32_t creatureSeq;                 // 0x53C
+    int costToMakeCreature;               // 0x540
+    uint32_t pad544;
+    float jumping_ability;                // 0x548
+    float gliding_ability;                // 0x54C
+    float flapping_ability;               // 0x550
+    Vector3 mExtents;                     // 0x554
+    Vector3 mBoundsMin;                   // 0x560
+    float f56c;                           // 0x56C
+    uint32_t pad570;
+    float food_value;                     // 0x574
+    bool mHasMass;                        // 0x578
+    uint8_t pad579[3];
+    uint32_t mModelFlags;                 // 0x57C
+    uint64_t mAssetKey;                   // 0x580
+    float f588;                           // 0x588
+    float num_graspers;                   // 0x58C
+    float num_mouths;                     // 0x590
+    float num_ears;                       // 0x594
+    float sum_cuteness_parts;             // 0x598
+    float num_cuteness_parts;             // 0x59C
+    float cuteness_stat_score;            // 0x5A0
+    float social_stat_score;              // 0x5A4
+    float attack_stat_score;              // 0x5A8
+    float strongest_attack_score;         // 0x5AC
+    float strongest_social_score;         // 0x5B0
+    float meanLookingScore;               // 0x5B4
+    float maxPartLevel;                   // 0x5B8
+    float averagePartLevel;               // 0x5BC
+    float stealth_time;                   // 0x5C0
+    float sprint_time;                    // 0x5C4
+    uint32_t pad5c8[3];
+    uint32_t u5d4, u5d8, u5dc, u5e0, u5e4, u5e8, u5ec, u5f0, u5f4;   // 0x5D4..0x5F4
+    uint32_t pad5f8;
+    uint32_t u5fc, u600, u604, u608, u60c, u610, u614, u618, u61c;   // 0x5FC..0x61C
+    uint32_t pad620[2];
+    uint32_t u628, u62c, u630, u634, u638;                            // 0x628..0x638
+    float f63c;                           // 0x63C
+    float f640;                           // 0x640
+    float f644;                           // 0x644
+    uint32_t u648;                        // 0x648
+    uint32_t u64c, u650, u654, u658, u65c, u660, u664, u668;          // 0x64C..0x668
+    float f66c;                           // 0x66C
+    uint32_t u670;                        // 0x670
+    uint32_t u674, u678, u67c, u680, u684, u688, u68c, u690;          // 0x674..0x690
+    uint32_t u694, u698, u69c, u6a0, u6a4, u6a8, u6ac;                // 0x694..0x6AC
+    uint32_t pad6b0[2];
+    TransformVector mFruitTransforms;     // 0x6B8
+    uint32_t pad6c4[3];
+    uint32_t mFootType;                   // 0x6D0
+    AbilityVector mAbilities;             // 0x6D4
+    uint32_t pad6e4[(0x73c - 0x6e4) / 4];
+    AbilityVector mPassiveAbilities;      // 0x73C
+    uint32_t pad74c[(0x7a4 - 0x74c) / 4];
+    UIntVector mCombatAbilityIdxs;        // 0x7A4
+    uint32_t pad7b0[(0x80c - 0x7b0) / 4];
+    bool b80c;                            // 0x80C
+    bool b80d;                            // 0x80D
+    uint8_t pad80e[2];
+    UIntVector mFruitIdxs;                // 0x810
+    uint32_t pad81c[(0x878 - 0x81c) / 4];
+    UIntVector mMouthIdxs;                // 0x878
+    uint32_t pad884[(0x8e0 - 0x884) / 4];
+    UIntVector mGrasperIdxs;              // 0x8E0
+    uint32_t pad8ec[(0x948 - 0x8ec) / 4];
+    UIntVector mMouthIdxsCopy;            // 0x948
+    uint32_t pad954[(0x9b0 - 0x954) / 4];
+    UIntVector mGrasperIdxsCopy;          // 0x9B0
+};
+}
+
+using namespace SP;
+
+extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
+#pragma intrinsic(wcscmp)
+
+// @ 0x004d5020
+bool cSpeciesProfile::Update(EditorRig* pRig)
+{
+    if (!pRig)
+        return false;
+
+    // ---- reset ----
+    mSkinColors = pRig->mColors;
+    creatureSeq++;
+    num_graspers = 0.0f;
+    num_mouths = 0.0f;
+    num_ears = 0.0f;
+    cuteness_stat_score = 0.0f;
+    social_stat_score = 0.0f;
+    mHasMass = false;
+    averagePartLevel = 0.0f;
+    strongest_social_score = 0.0f;
+    meanLookingScore = 0.0f;
+    maxPartLevel = 0.0f;
+    stealth_time = 0.0f;
+    sprint_time = 0.0f;
+    jumping_ability = 0.0f;
+    gliding_ability = 0.0f;
+    flapping_ability = 0.0f;
+    f63c = 0.0f;
+    costToMakeCreature = 0;
+    f640 = 10.0f;
+    f644 = 1000.0f;
+    f66c = 0.0f;
+    u670 = 0;
+    u648 = 0;
+    mFruitTransforms.clear();
+    capsInfos.clear();
+    b80c = false;
+    b80d = false;
+    mFruitIdxs.clear();
+    mMouthIdxs.clear();
+    mGrasperIdxs.clear();
+    mMouthIdxsCopy.clear();
+    mGrasperIdxsCopy.clear();
+    mModelFlags = pRig->mModelFlags;
+    mAssetKey = 0xFFFFFFFFFFFFFFFEull;
+
+    // ---- animated creature asset name / description ----
+    if (animatedCreatureKey.instanceID != 0) {
+        ResourceKey key = animatedCreatureKey;
+        key.typeID = 0x030BDEE3;
+        ResourceObjectPtr pResource;
+        if (GetManager()->GetResource(key, pResource.AsParam(), 0, 0, 0, 0)) {
+            cAssetMetadata* pMetadata = GetAssetMetadata(&pResource);
+            if (pMetadata) {
+                const wchar_t* pName = pMetadata->GetName();
+                const wchar_t* pDesc = pMetadata->GetDescription();
+                if (wcscmp(pName, L"") != 0)
+                    animatedCreatureName = pName;
+                animatedCreatureDesc = pDesc;
+                mAssetKey = pMetadata->GetAssetKey();
+            }
+        }
+    }
+
+    // ---- per-block pass ----
+    const uint32_t kToolPriceProperty = 0x02166464;
+    const uint32_t kStealthProperty = 0x03A289AC;
+    const uint32_t kScaleProperty = 0x06838638;
+    float stealthCount = 0.0f;
+    float stealthSum = 0.0f;
+    float totalVolume = 0.0f;
+    Vector3 boundsMin = Vector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
+    Vector3 boundsMax = V3Negate(boundsMin);
+
+    int numBlocks = (int)(pRig->mBlocksEnd - pRig->mBlocksBegin);
+    int blockCount = numBlocks;
+    for (int blockIdx = 0; blockIdx < blockCount; blockIdx++) {
+        RigBlock* pBlock = pRig->mBlocksBegin + blockIdx;
+        PropertyList* pProp = GetPropertyListSource()->GetPropertyList(pBlock->mInstanceID,
+                                                                       pBlock->mGroupID);
+        float blockScale = 1.0f;
+        if (pProp) {
+            if (pBlock->mSymmetryIndex == -1 || pBlock->mSymmetryIndex > blockIdx) {
+                int price = SP::cTribeTool::GetTutorialToolPrice(pProp, kToolPriceProperty, 0);
+                costToMakeCreature = costToMakeCreature + price;
+            }
+            bool bIgnore = false;
+            if (GetBoolProperty(pProp, 0x040FB917, &bIgnore) && bIgnore)
+                continue;
+            if (!mHasMass) {
+                const uint32_t kMassProperty = 0x0D8800EB;
+                GetBoolProperty(pProp, kMassProperty, &mHasMass);
+            }
+            int stealth = 0;
+            if (TryGetIntProperty(pProp, kStealthProperty, &stealth)) {
+                float fStealth = (float)stealth;
+                stealth_time = Max(stealth_time, fStealth);
+                stealthCount += (stealth > 0) ? 1.0f : 0.0f;
+                stealthSum = (float)stealth + stealthSum;
+            }
+            blockScale = GetPropertyFloat(pProp, kScaleProperty, 1.0f);
+        }
+
+        Vector3* pPosition = &pBlock->mPosition;
+        float minScale = pBlock->mScale * blockScale;
+        Vector3 scaledMin = V3MulScalar(pBlock->mBoundsMin, minScale);
+        float maxScale = pBlock->mScale * blockScale;
+        Vector3 scaledMax = V3MulScalar(pBlock->mBoundsMax, maxScale);
+        Matrix3* pRotation = &pBlock->mRotation;
+        float halfA = 0.5f;
+        Vector3 halfExtents = V3ScalarMul(halfA, V3Sub(scaledMax, scaledMin));
+        float halfB = 0.5f;
+        Vector3 center = V3Add(*pPosition,
+                               V3MulMatrix(V3ScalarMul(halfB, V3Add(scaledMax, scaledMin)),
+                                           *pRotation));
+        float radius = V3Length(halfExtents);
+        Vector3 radiusVec(radius, radius, radius);
+        Vector3 lo = V3Sub(center, radiusVec);
+        boundsMin = V3Min(boundsMin, lo);
+        Vector3 hi = V3Add(center, radiusVec);
+        boundsMax = V3Max(boundsMax, hi);
+        float volume = 8.0f * halfExtents[0] * halfExtents[1] * halfExtents[2];
+        totalVolume += volume;
+
+        int capCount = pBlock->mCapCount;
+        uint32_t* pCaps = pRig->mCaps + pBlock->mCapStart;
+        uint8_t* pLevels = pRig->mCapLevels + pBlock->mCapStart;
+        for (int capIdx = 0; capIdx < capCount; capIdx++) {
+            uint32_t cap = pCaps[capIdx];
+            uint32_t level = pLevels[capIdx];
+            if (level == 0)
+                continue;
+            PartLayout* pInfo = &capsInfos[cap];
+            pInfo->mCount++;
+            pInfo->mSum += level;
+            pInfo->mMax = Max(pInfo->mMax, level);
+            pInfo->mScale += pBlock->mMass;
+            pInfo->mWeight += volume;
+            switch (cap) {
+            case 0x74757266: {   // fruit
+                uint32_t idx = blockIdx;
+                mFruitIdxs.push_back(idx);
+                cSPTransform transform;
+                transform.SetOffset(center);
+                transform.SetRotation(*pRotation);
+                mFruitTransforms.push_back(transform);
+                break;
+            }
+            case 0x74756f6d: {   // mouth
+                uint32_t idx = blockIdx;
+                mMouthIdxs.push_back(idx);
+                break;
+            }
+            case 0x70737267: {   // grasper
+                uint32_t idx = blockIdx;
+                mGrasperIdxs.push_back(idx);
+                break;
+            }
+            case 0x746f6f66:     // foot
+                if (mFootType == 0)
+                    mFootType = pBlock->mFootType;
+                break;
+            }
+        }
+    }
+
+    mMouthIdxsCopy = mMouthIdxs;
+    mGrasperIdxsCopy = mGrasperIdxs;
+    mExtents = V3Sub(boundsMax, boundsMin);
+    mBoundsMin = boundsMin;
+    float one = 1.0f;
+    sprint_time = stealthSum / Max(stealthCount, one);
+    food_value = gFoodPerVolume * totalVolume;
+
+    // ---- capability counts and levels ----
+    num_graspers = (float)CountCap(this, 0x746f6f66);
+    num_mouths = (float)CountCap(this, 0x70737267);
+    num_ears = (float)CountCap(this, 0x74756f6d);
+    sum_cuteness_parts = (float)CountCap(this, 0x00726165);
+    u610 = GetCapLevel(this, 0x706d756a);
+    u600 = GetCapLevel(this, 0x64707363);
+    u614 = GetCapLevel(this, 0x746e7073);
+    u618 = GetCapLevel(this, 0x736e6573);
+    u61c = GetCapLevel(this, 0x64696c67);
+    u628 = GetCapLevel(this, 0x6b746174);
+    u62c = GetCapLevel(this, 0x636f7374);
+    u630 = GetCapLevel(this, 0x6d726174);
+    u634 = GetCapLevel(this, 0x68746774);
+    u638 = GetCapLevel(this, 0x68736674);
+    u5f4 = GetCapLevel(this, 0x6c657473);
+    u5fc = GetCapLevel(this, 0x6c6c6163);
+    u608 = GetCapLevel(this, 0x6e726163);
+    u60c = GetCapLevel(this, 0x62726568);
+    uint32_t meanCap = 0x6e61656d;
+    averagePartLevel = (float)capsInfos[meanCap].mSum;
+    u5d4 = GetCapLevel(this, 0x65746962);
+    u5dc = GetCapLevel(this, 0x74697073);
+    u5d8 = GetCapLevel(this, 0x65677263);
+    u5e0 = GetCapLevel(this, 0x6b727473);
+    u5e4 = GetCapLevel(this, 0x61636f76);
+    u5e8 = GetCapLevel(this, 0x636e6164);
+    u5ec = GetCapLevel(this, 0x6d726863);
+    u5f0 = GetCapLevel(this, 0x74736f70);
+
+    u64c = GetCapLevel(this, 0x6c736d61);
+    u678 = GetCapLevel(this, 0x6c6d6d61);
+    if (u64c > 0)
+        u678 = 0;
+    if (u64c > 0 || u678 > 0)
+        u5d8 = 0;
+
+    u650 = GetCapLevel(this, 0x646c6261);
+    u67c = GetCapLevel(this, 0x6c627061);
+    if (u650 > 0)
+        u67c = 0;
+    if (u650 > 0 || u67c > 0)
+        u5d4 = 0;
+
+    u658 = GetCapLevel(this, 0x77736c61);
+    u680 = GetCapLevel(this, 0x7a726661);
+    if (u658 > 0)
+        u680 = 0;
+    if (u658 > 0 || u680 > 0)
+        u5e0 = 0;
+
+    u65c = GetCapLevel(this, 0x6e677061);
+    u674 = GetCapLevel(this, 0x736d7361);
+    if (u65c > 0)
+        u674 = 0;
+    if (u65c > 0 || u674 > 0)
+        u5dc = 0;
+
+    u654 = GetCapLevel(this, 0x68636861);
+    u68c = GetCapLevel(this, 0x68637261);
+    if (u654 > 0)
+        u68c = 0;
+    if (u68c > 0 || u654 > 0)
+        u5ec = 0;
+
+    u684 = GetCapLevel(this, 0x7a776761);
+    u6a8 = GetCapLevel(this, 0x6e647361);
+    if (u6a8 > 0)
+        u684 = 0;
+    if (u6a8 > 0 || u684 > 0)
+        u5e8 = 0;
+
+    u688 = GetCapLevel(this, 0x6e736861);
+    u6a4 = GetCapLevel(this, 0x736e6961);
+    if (u6a4 > 0)
+        u688 = 0;
+    if (u6a4 > 0 || u688 > 0)
+        u5e4 = 0;
+
+    u690 = GetCapLevel(this, 0x73707261);
+    u6ac = GetCapLevel(this, 0x73706361);
+    if (u6ac > 0)
+        u690 = 0;
+    if (u6ac > 0 || u690 > 0)
+        u5f0 = 0;
+
+    // ---- ability weights from the global ability table ----
+    float w1e = 1.0f, w20 = 1.0f, w1f = 1.0f, w21 = 1.0f, w3d = 1.0f, w3e = 1.0f;
+    float w41 = 1.0f, w42 = 1.0f, w48 = 1.0f, w49 = 1.0f, w4a = 1.0f, w4b = 1.0f;
+    float w25 = 1.0f, w22 = 1.0f, w24 = 1.0f, w23 = 1.0f, w40 = 1.0f, w4c = 1.0f;
+    float w4d = 1.0f, w4e = 1.0f, w4f = 1.0f, w54 = 1.0f, w55 = 1.0f, w56 = 1.0f;
+    for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
+        cCreatureAbility* pAbility = *it;
+        switch (pAbility->mType) {
+        case 0x1e: w1e = pAbility->mWeight; break;
+        case 0x1f: w1f = pAbility->mWeight; break;
+        case 0x20: w20 = pAbility->mWeight; break;
+        case 0x21: w21 = pAbility->mWeight; break;
+        case 0x3d: w3d = pAbility->mWeight; break;
+        case 0x3e: w3e = pAbility->mWeight; break;
+        case 0x41: w41 = pAbility->mWeight; break;
+        case 0x42: w42 = pAbility->mWeight; break;
+        case 0x48: w48 = pAbility->mWeight; break;
+        case 0x49: w49 = pAbility->mWeight; break;
+        case 0x4a: w4a = pAbility->mWeight; break;
+        case 0x4b: w4b = pAbility->mWeight; break;
+        case 0x22: w22 = pAbility->mWeight; break;
+        case 0x23: w23 = pAbility->mWeight; break;
+        case 0x24: w24 = pAbility->mWeight; break;
+        case 0x25: w25 = pAbility->mWeight; break;
+        case 0x40: w40 = pAbility->mWeight; break;
+        case 0x4c: w4c = pAbility->mWeight; break;
+        case 0x4d: w4d = pAbility->mWeight; break;
+        case 0x4e: w4e = pAbility->mWeight; break;
+        case 0x4f: w4f = pAbility->mWeight; break;
+        case 0x54: w54 = pAbility->mWeight; break;
+        case 0x55: w55 = pAbility->mWeight; break;
+        case 0x56: w56 = pAbility->mWeight; break;
+        }
+    }
+
+    // ---- social score: weighted sum and strongest single term ----
+    strongest_social_score = (float)u5d4 * w1e + (float)u5dc * w20 + (float)u5d8 * w1f
+                           + (float)u5e0 * w21 + (float)u64c * w3d + (float)u650 * w3e
+                           + (float)u658 * w41 + (float)u65c * w42 + (float)u674 * w48
+                           + (float)u678 * w49 + (float)u67c * w4a + (float)u680 * w4b;
+    float social[12];
+    social[11] = (float)u680 * w4b;
+    social[10] = (float)u67c * w4a;
+    social[9] = (float)u678 * w49;
+    social[8] = (float)u674 * w48;
+    social[7] = (float)u65c * w42;
+    social[6] = (float)u658 * w41;
+    social[5] = (float)u650 * w3e;
+    social[4] = (float)u64c * w3d;
+    social[3] = (float)u5e0 * w21;
+    social[2] = (float)u5d8 * w1f;
+    social[1] = (float)u5dc * w20;
+    social[0] = (float)u5d4 * w1e;
+    meanLookingScore = Max(social[0], Max(social[1], Max(social[2], Max(social[3],
+                       Max(social[4], Max(social[5], Max(social[6], Max(social[7],
+                       Max(social[8], Max(social[9], Max(social[10], social[11])))))))))));
+
+    // ---- attack score ----
+    strongest_attack_score = (float)u5e4 * w25 + (float)u5e8 * w22 + (float)u5ec * w24
+                           + (float)u5f0 * w23 + (float)u654 * w40 + (float)u684 * w4c
+                           + (float)u688 * w4d + (float)u68c * w4e + (float)u690 * w4f
+                           + (float)u6a4 * w54 + (float)u6a8 * w55 + (float)u6ac * w56;
+    float attack[12];
+    attack[11] = (float)u6ac * w56;
+    attack[10] = (float)u6a8 * w55;
+    attack[9] = (float)u6a4 * w54;
+    attack[8] = (float)u690 * w4f;
+    attack[7] = (float)u68c * w4e;
+    attack[6] = (float)u688 * w4d;
+    attack[5] = (float)u684 * w4c;
+    attack[4] = (float)u654 * w40;
+    attack[3] = (float)u5f0 * w23;
+    attack[2] = (float)u5ec * w24;
+    attack[1] = (float)u5e8 * w22;
+    attack[0] = (float)u5e4 * w25;
+    maxPartLevel = Max(attack[0], Max(attack[1], Max(attack[2], Max(attack[3],
+                   Max(attack[4], Max(attack[5], Max(attack[6], Max(attack[7],
+                   Max(attack[8], Max(attack[9], Max(attack[10], attack[11])))))))))));
+
+    // ---- remaining levels and bonuses ----
+    u660 = GetCapLevel(this, 0x61746261);
+    u664 = GetCapLevel(this, 0x61777061);
+    u668 = GetCapLevel(this, 0x73626161);
+    u648 = GetCapLevel(this, 0x6e677361);
+    f66c = (float)GetCapBonus(this, 0x67726861) + f66c;
+    u670 = GetCapBonus(this, 0x6e626861) * 100 + u670;
+    f644 = (float)(GetCapBonus(this, 0x74736561) * 500) + f644;
+    f640 = (float)(GetCapBonus(this, 0x6e677261) * 5) + f640;
+    u694 = GetCapLevel(this, 0x62707361);
+    if (u694 > 0)
+        u614 = 0;
+    u698 = GetCapLevel(this, 0x72766861);
+    if (u698 > 0)
+        u61c = u698;
+    u69c = GetCapLevel(this, 0x6c667361);
+    if (u69c > 0)
+        u5f4 = 0;
+    u6a0 = GetCapLevel(this, 0x6a6d6a61);
+    if (u6a0 > 0)
+        u610 = u6a0;
+    u604 = GetCapLevel(this, 0x6c616568);
+    float healthBonus = (float)u604 * gHealthPerLevel;
+    f56c = Min(healthBonus, gMaxHealthBonus);
+    f56c = (float)u630 * gHealthPerLevel + f56c;
+    f56c = (float)u670 + f56c;
+
+    PartLayout* pEye = GetCapInfo(this, 0x00657965);
+    PartLayout* pFoot = GetCapInfo(this, 0x746f6f66);
+    PartLayout* pCute = GetCapInfo(this, 0x65747563);
+    PartLayout* pGrasper = GetCapInfo(this, 0x70737267);
+    num_cuteness_parts = (float)pEye->mCount;
+    cuteness_stat_score = (float)pCute->mSum;
+    social_stat_score = (float)pCute->mCount;
+    float oneA = 1.0f;
+    float eyeAvg = pEye->mScale / Max(num_cuteness_parts, oneA);
+    float oneB = 1.0f;
+    float footAvg = pFoot->mScale / Max(num_graspers, oneB);
+    float oneC = 1.0f;
+    float grasperAvg = pGrasper->mScale / Max(num_mouths, oneC);
+    float attackScore = BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
+                                         num_cuteness_parts, eyeAvg, footAvg, grasperAvg);
+    attack_stat_score = ClampF(attackScore, 0.0f, 100.0f);
+
+    // ---- rebuild the ability lists ----
+    mAbilities.clear();
+    mPassiveAbilities.clear();
+    void* pPropManager = PropertyManager();
+    (void)pPropManager;
+    for (cCreatureAbility** it = gCreatureAbilities.begin(); it != gCreatureAbilities.end(); ++it) {
+        cCreatureAbility* pAbility = *it;
+        PropertyList* pProp = pAbility->mpPropList;
+        if (pProp->HasProperty(0x90F4B6B5)) {
+            if (FillInProfileValues(pAbility, pProp))
+                AddAbility(pAbility);
+            continue;
+        }
+
+        bool bAllowed = true;
+        int numExcluded = 0;
+        uint32_t* pExcluded = 0;
+        if (GetPropertyAsUint32Array(pProp, 0x07352141, &numExcluded, &pExcluded) && numExcluded > 0) {
+            for (int i = 0; bAllowed && i < numExcluded; i++) {
+                if (GetCapLevel(this, pExcluded[i]) != 0) {
+                    bAllowed = false;
+                    break;
+                }
+            }
+        }
+        if (!bAllowed)
+            continue;
+
+        int numRequired = 0;
+        uint32_t* pRequired = 0;
+        if (!GetPropertyAsUint32Array(pProp, 0x04052A6B, &numRequired, &pRequired) || numRequired <= 0)
+            continue;
+
+        int numMaxRanges = 0;
+        Vector2* pMaxRanges = 0;
+        GetPropertyAsVector2Array(pProp, 0x04052A86, &numMaxRanges, &pMaxRanges);
+        int numSumRanges = 0;
+        Vector2* pSumRanges = 0;
+        GetPropertyAsVector2Array(pProp, 0x04052B30, &numSumRanges, &pSumRanges);
+
+        Vector2 socialRange;
+        if (GetPropertyAsVector2(pProp, 0x04AC8D53, &socialRange))
+            bAllowed &= (strongest_social_score >= socialRange[0]
+                         && socialRange[1] >= strongest_social_score) ? 1 : 0;
+        Vector2 attackRange;
+        if (GetPropertyAsVector2(pProp, 0x04AC8D56, &attackRange))
+            bAllowed &= (strongest_attack_score >= attackRange[0]
+                         && attackRange[1] >= strongest_attack_score) ? 1 : 0;
+
+        for (int i = 0; bAllowed && i < numRequired; i++) {
+            PartLayout& info = capsInfos[pRequired[i]];
+            if (i < numMaxRanges) {
+                uint32_t lo = SseRoundToInt(pMaxRanges[i][0]);
+                uint32_t hi = SseRoundToInt(pMaxRanges[i][1]);
+                bAllowed &= (info.mMax >= lo && info.mMax <= hi) ? 1 : 0;
+            }
+            if (i < numSumRanges) {
+                uint32_t lo = SseRoundToInt(pSumRanges[i][0]);
+                uint32_t hi = SseRoundToInt(pSumRanges[i][1]);
+                uint32_t sum = info.mSum;
+                bAllowed &= (sum >= lo && sum <= hi) ? 1 : 0;
+            }
+        }
+        if (bAllowed && FillInProfileValues(pAbility, pProp))
+            AddAbility(pAbility);
+    }
+
+    FinishUpdate();
+
+    // ---- indices of the combat abilities ----
+    mCombatAbilityIdxs.clear();
+    uint32_t numAbilities = mAbilities.size();
+    for (uint32_t i = 0; i < numAbilities; i++) {
+        if (mAbilities[i]->mType == 0x25 || mAbilities[i]->mType == 0x22
+            || mAbilities[i]->mType == 0x24 || mAbilities[i]->mType == 0x23
+            || mAbilities[i]->mType == 0x40 || mAbilities[i]->mType == 0x4c
+            || mAbilities[i]->mType == 0x4d || mAbilities[i]->mType == 0x4e
+            || mAbilities[i]->mType == 0x4f || mAbilities[i]->mType == 0x54
+            || mAbilities[i]->mType == 0x55 || mAbilities[i]->mType == 0x56) {
+            uint32_t idx = i;
+            mCombatAbilityIdxs.push_back(idx);
+        }
+    }
+    return true;
+}
+
+#pragma pack(pop)
+#undef Vector3
+#undef PropertyListSource
+#undef cAssetMetadata
+#undef cCreatureAbility
+#undef cSPTransform
+}  // namespace s004d5020
 
 // @ 0x004d8c10
 void SpeciesProfile_Update(void* a, int b)
@@ -4574,6 +5746,495 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     return true;
 }
 }  // namespace SP
+
+// SP::cSPEditorSpeciesManager::ReloadTuning: complete /Od reconstruction. Stand-ins are
+// renamed and isolated in this namespace so they cannot collide with canonical headers.
+namespace s004dd060 {
+#define Vector2 Vector2_s004dd060
+#define Vector3 Vector3_s004dd060
+#define Property Property_s004dd060
+#define PropertyList PropertyList_s004dd060
+#define PropertyListPtr PropertyListPtr_s004dd060
+#define UIntVector UIntVector_s004dd060
+#define FloatVector FloatVector_s004dd060
+#define cCreatureAbility cCreatureAbility_s004dd060
+#define AutoRefCount AutoRefCount_s004dd060
+#define AbilityVector AbilityVector_s004dd060
+#define IPropManager IPropManager_s004dd060
+#define allocator allocator_s004dd060
+#define IObjectTemplateDB IObjectTemplateDB_s004dd060
+#define cTemplateMapping cTemplateMapping_s004dd060
+#define cSpeciesArchetype cSpeciesArchetype_s004dd060
+#define ArchetypeMap ArchetypeMap_s004dd060
+#define cSPEditorSpeciesManager cSPEditorSpeciesManager_s004dd060
+#pragma pack(push, 4)
+
+struct Vector2_s004dd060 {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Vector3_s004dd060 { float x, y, z; };
+
+enum PropertyType {
+    kPropBool = 1,
+    kPropInt32 = 9,
+    kPropUInt32 = 10,
+    kPropFloat = 13,
+    kPropArrayOrDefault = 16
+};
+
+struct Property_s004dd060 {
+    uint32_t pad0[4];
+    uint16_t mFlags;            // +0x10
+    uint16_t mType;             // +0x12
+    void* GetValue();           // 0x00446FF0
+    int32_t* GetInt();          // 0x0041E990
+    uint32_t* GetUInt();        // 0x0041EA00
+};
+
+struct PropertyList_s004dd060 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t id, Property*& pOut);         // slot 9
+    virtual Property* FindProperty(uint32_t id);                    // slot 10
+};
+
+struct PropertyListPtr_s004dd060 {
+    PropertyList* mpObject;
+    PropertyListPtr() { mpObject = 0; }
+    ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
+    PropertyList* get() const { return mpObject; }
+    PropertyList** AsParam();                                       // 0x0041D870
+    PropertyListPtr& operator=(PropertyList* p);                    // 0x004535D0
+};
+
+template<class T> struct PropertyTraits;
+template<> struct PropertyTraits<bool> {
+    enum { kType = kPropBool };
+    static const bool kDefault;
+};
+template<> struct PropertyTraits<int32_t> {
+    enum { kType = kPropInt32 };
+    static const int32_t kDefault;
+};
+template<> struct PropertyTraits<uint32_t> {
+    enum { kType = kPropUInt32 };
+    static const uint32_t kDefault;
+};
+template<> struct PropertyTraits<float> {
+    enum { kType = kPropFloat };
+    static const float kDefault;
+};
+
+template<class T>
+__forceinline const T& GetPropertyValue(PropertyList* pList, uint32_t id)
+{
+    Property* prop = pList->FindProperty(id);
+    if (prop->mType == PropertyTraits<T>::kType || prop->mType == kPropArrayOrDefault)
+        return *(const T*)prop->GetValue();
+    return PropertyTraits<T>::kDefault;
+}
+
+inline bool GetPropertyInt32(PropertyList* pList, uint32_t id, int32_t& dst)
+{
+    Property* prop;
+    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropInt32) {
+        dst = *prop->GetInt();
+        return true;
+    }
+    return false;
+}
+
+inline bool GetPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
+{
+    Property* prop;
+    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32) {
+        dst = *prop->GetUInt();
+        return true;
+    }
+    return false;
+}
+
+inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
+{
+    Property* prop;
+    if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32)
+        dst = *prop->GetUInt();
+}
+
+bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut);
+bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData);
+bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData);
+bool GetPropertyFloatRange(PropertyList* p, uint32_t id, float* pMin, float* pMax);
+bool GetPropertyVector3Range(PropertyList* p, uint32_t id, Vector3* pRange);
+float RandomInRange(const Vector2& range);
+
+struct IPropManager_s004dd060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** ppOut);
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17();
+    virtual bool GetPropertyListIDs(uint32_t groupID, struct UIntVector& result);
+    virtual bool GetAllPropertyListIDs(uint32_t groupID, struct UIntVector& result);
+};
+
+struct allocator_s004dd060 { allocator_s004dd060() {} };
+
+struct UIntVector_s004dd060 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator;
+    UIntVector(const allocator& a = allocator());
+    ~UIntVector()
+    {
+        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
+        DeallocateSelf();
+    }
+    void DeallocateSelf();
+    uint32_t* begin() { return mpBegin; }
+    uint32_t* end() { return mpEnd; }
+    uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
+    void reserve(uint32_t n);
+    void push_back(const uint32_t& v);
+    uint32_t* erase(uint32_t* first, uint32_t* last);
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct FloatVector_s004dd060 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    uint32_t mAllocator;
+    void resize(uint32_t n);
+    void push_back(const float& v);
+    float& operator[](int i) { return mpBegin[i]; }
+};
+
+namespace Simulator {
+struct cCreatureAbility_s004dd060 {
+    void* vptr;
+    int mnRefCount;
+    uint32_t pad08[(0x13c - 0x08) / 4];
+    cCreatureAbility();
+    int AddRef() { return mnRefCount++ + 1; }
+    int Release();
+};
+}
+using Simulator::cCreatureAbility;
+
+template<class T> struct AutoRefCount_s004dd060 {
+    T* mpObject;
+    AutoRefCount(T* p) { mpObject = p; if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T* get() const { return mpObject; }
+};
+
+struct AbilityVector_s004dd060 {
+    AutoRefCount<cCreatureAbility>* mpBegin;
+    AutoRefCount<cCreatureAbility>* mpEnd;
+    AutoRefCount<cCreatureAbility>* mpCapacity;
+    uint32_t mAllocator;
+    bool empty();
+    void reserve(uint32_t n);
+    void push_back(const AutoRefCount<cCreatureAbility>& v);
+};
+extern AbilityVector gCreatureAbilities;
+
+namespace SP {
+IPropManager* PropertyManager();
+bool ReadAbilityData(cCreatureAbility* pAbility, PropertyList* pList);
+namespace { void LoadSpeciesTuning(bool force); }
+}
+
+struct IObjectTemplateDB_s004dd060 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void SetArchetypeTemplate(uint32_t archetypeKey, uint32_t templateID);
+};
+
+struct cTemplateMapping_s004dd060 {
+    void SetMapping(uint32_t key, uint32_t value);
+};
+
+namespace SP {
+IObjectTemplateDB* ObjectTemplateDB();
+cTemplateMapping* TemplateMapping();
+}
+
+struct cSpeciesArchetype_s004dd060 {
+    uint32_t pad00[4];
+    uint32_t mArchetypeID;
+    uint32_t mQueryID;
+    Vector3 mRanges[29][2];
+    int32_t mType;
+    float mFloat_2d4, mFloat_2d8;
+    float mFloat_2dc;
+    float mFloat_2e0, mFloat_2e4;
+    float mFloat_2e8, mFloat_2ec;
+    float mFloat_2f0, mFloat_2f4;
+    float mFloat_2f8, mFloat_2fc;
+    float mFloat_300, mFloat_304;
+    float mFloat_308, mFloat_30c, mFloat_310, mFloat_314;
+    Vector2 mVec2_318;
+    float mFloat_320, mFloat_324, mFloat_328;
+    int32_t mInt_32c, mInt_330;
+    bool mBool_334;
+    float mFloat_338, mFloat_33c, mFloat_340, mFloat_344, mFloat_348;
+    float mFloat_34c, mFloat_350, mFloat_354, mFloat_358, mFloat_35c;
+    uint32_t pad360;
+    float mFloat_364;
+    float mFloat_368;
+    int32_t mInt_36c, mInt_370;
+    Vector2 mVec2_374;
+    Vector2 mVec2_37c;
+    float mFloat_384;
+    bool mBool_388, mBool_389;
+    uint32_t mUInt_38c, mUInt_390;
+    Vector2 mVec2_394;
+    FloatVector mOriginDistances;
+    uint32_t pad3ac;
+    UIntVector mUIntList_3b0;
+    uint32_t pad3c0;
+    UIntVector mUIntList_3c4;
+    uint32_t pad3d4;
+    int32_t mInt_3d8;
+    UIntVector mUIntList_3dc;
+    uint32_t pad3ec;
+    int32_t mInt_3f0, mInt_3f4, mInt_3f8, mInt_3fc, mInt_400, mInt_404, mInt_408;
+    int32_t mInt_40c, mInt_410, mInt_414, mInt_418, mInt_41c, mInt_420;
+    uint32_t mUInt_424;
+    float mFloat_428, mFloat_42c;
+    int32_t mInt_430;
+    float mFloat_434;
+    int32_t mInt_438;
+    PropertyListPtr mpPropertyList;
+};
+
+struct ArchetypeMap_s004dd060 {
+    cSpeciesArchetype& operator[](const uint32_t& key);
+};
+
+namespace SP {
+class cSPEditorSpeciesManager_s004dd060 { public:
+    uint32_t pad0[0xb0 / 4];
+    ArchetypeMap mArchetypes;
+    void ReloadTuning();
+};
+
+static const uint32_t kAbilityGroupID = 0xdd91ac58;
+
+// @ 0x004dd060
+void cSPEditorSpeciesManager::ReloadTuning()
+{
+    IPropManager* pPropManager = PropertyManager();
+    LoadSpeciesTuning(true);
+
+    if (gCreatureAbilities.empty()) {
+        UIntVector abilityIDs;
+        pPropManager->GetAllPropertyListIDs(kAbilityGroupID, abilityIDs);
+        gCreatureAbilities.reserve(abilityIDs.size());
+
+        PropertyListPtr pAbilityProp;
+        for (uint32_t* it = abilityIDs.begin(), *itEnd = abilityIDs.end(); it != itEnd; ++it) {
+            uint32_t abilityID = *it;
+            if (pPropManager->GetPropertyList(abilityID, kAbilityGroupID, pAbilityProp.AsParam())) {
+                AutoRefCount<cCreatureAbility> pAbility =
+                    new("Simulator/cCreatureAbility", 0, 0, 0, 0) cCreatureAbility();
+                if (ReadAbilityData(pAbility.get(), pAbilityProp.get()))
+                    gCreatureAbilities.push_back(pAbility);
+            }
+        }
+    }
+
+    const uint32_t kArchetypeGroupID = 0x02f98b67;
+    PropertyListPtr pProp;
+    UIntVector archetypeIDs;
+    pPropManager->GetPropertyListIDs(kArchetypeGroupID, archetypeIDs);
+    for (uint32_t* it = archetypeIDs.begin(), *itEnd = archetypeIDs.end(); it != itEnd; ++it) {
+        uint32_t instanceID = *it;
+        if (pPropManager->GetPropertyList(instanceID, kArchetypeGroupID, pProp.AsParam())) {
+            int32_t type;
+            if (GetPropertyInt32(pProp.get(), 0xb10f785d, type) && type != 0) {
+                cSpeciesArchetype& a = mArchetypes[instanceID];
+                a.mpPropertyList = pProp.get();
+                a.mArchetypeID = instanceID;
+                a.mType = type;
+                a.mQueryID = instanceID;
+                ReadPropertyUInt32(pProp.get(), 0xd6828e2f, a.mQueryID);
+
+                Vector2 randomRange;
+                a.mBool_334 = GetPropertyValue<bool>(pProp.get(), 0x54f1ce40);
+                a.mFloat_308 = GetPropertyValue<float>(pProp.get(), 0x24a02634);
+                a.mFloat_30c = GetPropertyValue<float>(pProp.get(), 0xcbb8d102);
+                a.mFloat_310 = GetPropertyValue<float>(pProp.get(), 0x561c98ac);
+                a.mFloat_314 = GetPropertyValue<float>(pProp.get(), 0x21aec90d);
+                a.mFloat_320 = GetPropertyValue<float>(pProp.get(), 0xc33386a0);
+                a.mFloat_324 = GetPropertyValue<float>(pProp.get(), 0x5b0e0d01);
+                a.mFloat_328 = GetPropertyValue<float>(pProp.get(), 0x5fba6ee4);
+                a.mInt_32c = GetPropertyValue<int32_t>(pProp.get(), 0xacd16349);
+                a.mInt_330 = GetPropertyValue<int32_t>(pProp.get(), 0x7fb8d666);
+                a.mFloat_2dc = GetPropertyValue<float>(pProp.get(), 0xc75c3509);
+                a.mFloat_338 = GetPropertyValue<float>(pProp.get(), 0x534bafec);
+                a.mFloat_33c = GetPropertyValue<float>(pProp.get(), 0x56ebd162);
+                a.mFloat_340 = GetPropertyValue<float>(pProp.get(), 0xb8c0a572);
+                a.mFloat_344 = GetPropertyValue<float>(pProp.get(), 0xba1f314b);
+                a.mFloat_34c = GetPropertyValue<float>(pProp.get(), 0xe95bf2f7);
+                a.mFloat_350 = GetPropertyValue<float>(pProp.get(), 0xed65739a);
+                a.mFloat_354 = GetPropertyValue<float>(pProp.get(), 0x8c20b411);
+                a.mFloat_358 = GetPropertyValue<float>(pProp.get(), 0x23a57cb5);
+                a.mFloat_348 = GetPropertyValue<float>(pProp.get(), 0x79b9184b);
+                a.mInt_3d8 = GetPropertyValue<int32_t>(pProp.get(), 0x7ade0c40);
+                a.mInt_3f0 = GetPropertyValue<int32_t>(pProp.get(), 0x90cb151d);
+                a.mInt_3f4 = GetPropertyValue<int32_t>(pProp.get(), 0x690a9b9b);
+                a.mInt_3f8 = GetPropertyValue<int32_t>(pProp.get(), 0x2d5624e5);
+                a.mInt_3fc = GetPropertyValue<int32_t>(pProp.get(), 0xbb833f5a);
+                a.mInt_400 = GetPropertyValue<int32_t>(pProp.get(), 0x04c07d38);
+                a.mInt_404 = GetPropertyValue<int32_t>(pProp.get(), 0x2028ad2e);
+                a.mInt_408 = GetPropertyValue<int32_t>(pProp.get(), 0xe9caa7e5);
+                a.mInt_40c = GetPropertyValue<int32_t>(pProp.get(), 0x8a7f7999);
+                a.mInt_410 = GetPropertyValue<int32_t>(pProp.get(), 0xa9de6046);
+                a.mInt_414 = GetPropertyValue<int32_t>(pProp.get(), 0xe7548abb);
+                a.mInt_418 = GetPropertyValue<int32_t>(pProp.get(), 0x85e8af05);
+                a.mInt_41c = GetPropertyValue<int32_t>(pProp.get(), 0x1900d4b3);
+                a.mInt_420 = GetPropertyValue<int32_t>(pProp.get(), 0xa1b3a751);
+                a.mUInt_424 = GetPropertyValue<uint32_t>(pProp.get(), 0x0dfe5f93);
+                a.mFloat_428 = GetPropertyValue<float>(pProp.get(), 0xb1559418);
+                a.mFloat_42c = GetPropertyValue<float>(pProp.get(), 0x3e89acc8);
+                a.mInt_430 = GetPropertyValue<int32_t>(pProp.get(), 0xb3d796fe);
+                a.mFloat_434 = GetPropertyValue<float>(pProp.get(), 0xbf54a4fe);
+                a.mInt_438 = GetPropertyValue<int32_t>(pProp.get(), 0x95ceda48);
+                GetPropertyAsVector2(pProp.get(), 0x8a3b9858, &a.mVec2_318);
+                a.mFloat_35c = GetPropertyValue<float>(pProp.get(), 0xcc8dcb37);
+                GetPropertyAsVector2(pProp.get(), 0x748b77b, &randomRange);
+                a.mFloat_364 = RandomInRange(randomRange);
+                a.mFloat_368 = GetPropertyValue<float>(pProp.get(), 0x12bb0264);
+                a.mInt_36c = GetPropertyValue<int32_t>(pProp.get(), 0x84d781ce);
+                a.mInt_370 = GetPropertyValue<int32_t>(pProp.get(), 0xf04c3db9);
+                GetPropertyAsVector2(pProp.get(), 0x45d1a932, &a.mVec2_374);
+                GetPropertyAsVector2(pProp.get(), 0xfe43f720, &a.mVec2_37c);
+                a.mFloat_384 = GetPropertyValue<float>(pProp.get(), 0x03b8ce20);
+                a.mBool_388 = GetPropertyValue<bool>(pProp.get(), 0xd2125bfe);
+                a.mBool_389 = GetPropertyValue<bool>(pProp.get(), 0x299abcff);
+                a.mUInt_38c = GetPropertyValue<uint32_t>(pProp.get(), 0x3f5504ec);
+                a.mUInt_390 = GetPropertyValue<uint32_t>(pProp.get(), 0xe6c38666);
+                GetPropertyAsVector2(pProp.get(), 0x5459d34, &a.mVec2_394);
+
+                GetPropertyFloatRange(pProp.get(), 0xfb40d940, &a.mFloat_300, &a.mFloat_304);
+                GetPropertyFloatRange(pProp.get(), 0x012499e3, &a.mFloat_2f0, &a.mFloat_2f4);
+                GetPropertyFloatRange(pProp.get(), 0xf51b95cb, &a.mFloat_2f8, &a.mFloat_2fc);
+                GetPropertyFloatRange(pProp.get(), 0x00d7e2d7, &a.mFloat_2e8, &a.mFloat_2ec);
+                GetPropertyFloatRange(pProp.get(), 0xebc9f3ba, &a.mFloat_2d4, &a.mFloat_2d8);
+                GetPropertyFloatRange(pProp.get(), 0x440a932b, &a.mFloat_2e0, &a.mFloat_2e4);
+
+                GetPropertyVector3Range(pProp.get(), 0xe0c5a5c2, a.mRanges[0]);
+                GetPropertyVector3Range(pProp.get(), 0x2379984f, a.mRanges[1]);
+                GetPropertyVector3Range(pProp.get(), 0x4c47d5c0, a.mRanges[3]);
+                GetPropertyVector3Range(pProp.get(), 0xa28a67e8, a.mRanges[9]);
+                GetPropertyVector3Range(pProp.get(), 0x2dfb4f9f, a.mRanges[10]);
+                GetPropertyVector3Range(pProp.get(), 0x172832c8, a.mRanges[8]);
+                GetPropertyVector3Range(pProp.get(), 0xff890a19, a.mRanges[5]);
+                GetPropertyVector3Range(pProp.get(), 0xa9145490, a.mRanges[7]);
+                GetPropertyVector3Range(pProp.get(), 0x5ec025c8, a.mRanges[6]);
+                GetPropertyVector3Range(pProp.get(), 0xda893255, a.mRanges[12]);
+                GetPropertyVector3Range(pProp.get(), 0x0ac4aeed, a.mRanges[11]);
+                GetPropertyVector3Range(pProp.get(), 0xf25e3665, a.mRanges[13]);
+                GetPropertyVector3Range(pProp.get(), 0xa49feb7f, a.mRanges[14]);
+                GetPropertyVector3Range(pProp.get(), 0xb923d558, a.mRanges[17]);
+                GetPropertyVector3Range(pProp.get(), 0x0650f110, a.mRanges[18]);
+                GetPropertyVector3Range(pProp.get(), 0x2772c33e, a.mRanges[19]);
+                GetPropertyVector3Range(pProp.get(), 0xb600fecc, a.mRanges[20]);
+                GetPropertyVector3Range(pProp.get(), 0xe6151f13, a.mRanges[21]);
+                GetPropertyVector3Range(pProp.get(), 0x0d7389ad, a.mRanges[22]);
+                GetPropertyVector3Range(pProp.get(), 0xa5ae7f21, a.mRanges[23]);
+                GetPropertyVector3Range(pProp.get(), 0x095be098, a.mRanges[24]);
+                GetPropertyVector3Range(pProp.get(), 0xb7dae82b, a.mRanges[25]);
+                GetPropertyVector3Range(pProp.get(), 0x5afbcd71, a.mRanges[26]);
+                GetPropertyVector3Range(pProp.get(), 0x82b6a8b2, a.mRanges[27]);
+                GetPropertyVector3Range(pProp.get(), 0x56590eba, a.mRanges[28]);
+                GetPropertyVector3Range(pProp.get(), 0x07ef4b84, a.mRanges[4]);
+
+                float originMin, originMax;
+                GetPropertyFloatRange(pProp.get(), 0x5cd03ffa, &originMin, &originMax);
+                a.mOriginDistances.resize(2);
+                a.mOriginDistances[0] = originMin;
+                a.mOriginDistances[1] = originMax;
+
+                int originCount = 0;
+                Vector2* originList = 0;
+                if (GetPropertyAsVector2Array(pProp.get(), 0xafd5e585, &originCount, &originList)) {
+                    for (int i = 0; i < originCount; ++i) {
+                        Vector2& v = originList[i];
+                        a.mOriginDistances.push_back(v[0]);
+                        a.mOriginDistances.push_back(v[1]);
+                    }
+                }
+
+                int count = 0;
+                uint32_t* list = 0;
+                if (GetPropertyAsUint32Array(pProp.get(), 0x7ecaf0ee, &count, &list)) {
+                    a.mUIntList_3b0.clear();
+                    a.mUIntList_3b0.reserve(count);
+                    for (int i = 0; i < count; ++i)
+                        a.mUIntList_3b0.push_back(list[i]);
+                }
+                if (GetPropertyAsUint32Array(pProp.get(), 0x536f1c37, &count, &list)) {
+                    a.mUIntList_3c4.clear();
+                    a.mUIntList_3c4.reserve(count);
+                    for (int i = 0; i < count; ++i)
+                        a.mUIntList_3c4.push_back(list[i]);
+                }
+                if (GetPropertyAsUint32Array(pProp.get(), 0x8ecead6d, &count, &list)) {
+                    a.mUIntList_3dc.clear();
+                    a.mUIntList_3dc.reserve(count);
+                    for (int i = 0; i < count; ++i)
+                        a.mUIntList_3dc.push_back(list[i]);
+                }
+
+                if (a.mType == 1) {
+                    uint32_t templateID;
+                    if (GetPropertyUInt32(pProp.get(), 0x05e67a40, templateID)) {
+                        ObjectTemplateDB()->SetArchetypeTemplate(a.mQueryID, templateID);
+                        uint32_t mappedID;
+                        if (GetPropertyUInt32(pProp.get(), 0x05e67a41, mappedID))
+                            TemplateMapping()->SetMapping(a.mQueryID, mappedID);
+                    }
+                }
+            }
+        }
+    }
+}
+
+} // namespace SP
+
+#pragma pack(pop)
+#undef Vector2
+#undef Vector3
+#undef Property
+#undef PropertyList
+#undef PropertyListPtr
+#undef UIntVector
+#undef FloatVector
+#undef cCreatureAbility
+#undef AutoRefCount
+#undef AbilityVector
+#undef IPropManager
+#undef allocator
+#undef IObjectTemplateDB
+#undef cTemplateMapping
+#undef cSpeciesArchetype
+#undef ArchetypeMap
+#undef cSPEditorSpeciesManager
+}  // namespace s004dd060
 
 // @ 0x004da330
 void SP::cSpeciesProfile::GetUiName(eastl::basic_string<wchar_t, eastl::allocator>& out) const
@@ -5367,6 +7028,12 @@ string& string::sprintf(const char* pFormat, ...)
     return *this;
 }
 }  // namespace SP
+
+// @ 0x005bf080
+unsigned int GetResType_s005b_f080(int index)
+{
+    return index != 0 ? 0xffffffff : 0x2b978c46;
+}
 
 // @ 0x005bf0a0
 int HasEditorPropertyList(const EA::ResourceMan::Key& key)

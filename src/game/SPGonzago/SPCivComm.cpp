@@ -888,6 +888,295 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 }
 }  // namespace SP
 
+// ---- items of slice s00cffd50 begin (token translator; nonmatching) ----
+// cCivTokenTranslator::TranslateToken walks the civilization-communication token names: FNV-1 hash
+// dispatch over 24 cases, numeric tokens printed through the locale number formatter, name tokens
+// forwarded from a cast game object, and the b7c9a88x family resolved through FindTargetCity.
+// Local stand-ins carry the _s00cffd50 suffix so they never redefine a class from src/game/include.
+extern const wchar_t g_wstrEmpty_013ec468[];                     // 0x013ec468
+extern float g_147256c;                                          // 0x0147256c (900.0f)
+
+struct WString2_s00cffd50 {
+    wchar_t* mpBegin;                                            // +0x00
+    wchar_t* mpEnd;                                              // +0x04
+    wchar_t* mpCapacity;                                         // +0x08
+    WString2_s00cffd50& assign(const wchar_t* s);                 // 0x005c3d90 (ret 4)
+    WString2_s00cffd50& assign(const wchar_t* first, const wchar_t* last); // 0x00423650 (ret 8)
+};
+
+uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t seed, int fold);   // 0x00932f30
+void __cdecl SetNumberString(int64_t value, wchar_t* buf, int cch);          // 0x00881ae0
+void __cdecl FormatNumberDouble(double value, wchar_t* buf, int cch, int flags); // 0x00881ea0
+int  __cdecl GetCurrentGameMode();                                           // 0x00b5b800
+void* __cdecl GetPlayerEmpire();                                             // 0x01021300
+int  __cdecl FUN_00c6fe00(int type);                                         // 0x00c6fe00
+float __cdecl FUN_00c71f00(float m, float b, float maxSpice, char home,     // 0x00c71f00
+                           char player, char param7, float param8, int planet, char param10);
+float __cdecl FUN_00c72030(void* civ);                                       // 0x00c72030
+
+class cNameProvider_s00cffd50 {                                              // embedded at city + 0x34
+public:
+    virtual void v00();
+    virtual const wchar_t* GetName();                                        // +0x04
+};
+class cRbTree_s00cffd50 {
+public:
+    void** find(void** out, const unsigned int* key);                        // 0x00e5c780
+};
+class cEconTuning_s00cffd50 {
+public:
+    float FUN_0102f8c0(int index);                                           // 0x0102f8c0
+};
+cEconTuning_s00cffd50* FUN_0102f810();                                       // 0x0102f810
+class cSPGameDataUFO_s00cffd50 {
+public:
+    int AddRef();                                                            // 0x00801920
+};
+class cCivData_s00cffd50 {
+public:
+    float FUN_00bf6fa0(int a);                                               // 0x00bf6fa0
+};
+class cPlanetStar_s00cffd50 {                                                // planet + 0x13c
+public:
+    void* GetBannerOwner();                                                  // 0x00b8de30
+    void* GetChild(int index);                                               // 0x00b8dec0
+    int mField15c;                                                           // +0x15c
+    int mField160;                                                           // +0x160
+    unsigned char mField184[4];                                              // +0x184
+};
+class cPlanet_s00cffd50 {
+public:
+    unsigned char mPad000[0x13c];
+    cPlanetStar_s00cffd50* mpStar;                                           // +0x13c
+    void* GetEmpire();                                                       // 0x00c71e30
+};
+class cEmpire_s00cffd50 {
+public:
+    cPlanetStar_s00cffd50* GetHomePlanet();                                  // 0x00c31730
+};
+class cCity_s00cffd50 {
+public:
+    unsigned char mPad000[0x34];
+    cNameProvider_s00cffd50 mName;                                           // +0x34
+    int WealthAmount();                                                      // 0x00bd8b80
+};
+class cGameData_s00cffd50 {};
+class cGameTokenTranslator_s00cffd50 {
+public:
+    virtual ~cGameTokenTranslator_s00cffd50();
+    virtual int AddRef();
+    virtual int Release();
+    virtual int GetRefCount() const;
+    virtual bool TranslateToken(const wchar_t* token, WString2_s00cffd50* out); // 0x00b324f0
+    virtual void OnLocaleChange();
+    unsigned int mPad04[2];                                                  // +0x04 .. +0x0b
+};
+class cCivTokenTranslator_s00cffd50 : public cGameTokenTranslator_s00cffd50 {
+public:
+    cGameData_s00cffd50* mpSource;                                           // +0x0c
+    cCity_s00cffd50* mpTargetCity;                                           // +0x10
+    int mOffers[5];                                                          // +0x14 .. +0x27
+    int mCurrencyNumber;                                                     // +0x28
+    bool TranslateToken(const wchar_t* token, WString2_s00cffd50* out);
+};
+
+static __forceinline bool SetNumberToken_s00cffd50(int value, wchar_t* buf, WString2_s00cffd50* out)
+{
+    SetNumberString((int64_t)value, buf, 0x40);
+    buf[0x3f] = 0;
+    const wchar_t* end = buf;
+    while (*end != 0)
+        ++end;
+    out->assign(buf, end);
+    return true;
+}
+
+static __forceinline bool SetFloatToken_s00cffd50(float value, wchar_t* buf, WString2_s00cffd50* out)
+{
+    out->assign(g_wstrEmpty_013ec468);
+    FormatNumberDouble((double)value, buf, 0x40, 0);
+    buf[0x3f] = 0;
+    out->assign(buf);
+    return true;
+}
+
+static __forceinline bool CivNameToken_s00cffd50(void* source, int offset, WString2_s00cffd50* out)
+{
+    SP::cCivilization_s00cf_e160* civ = 0;
+    SP::cCivilization_s00cf_e160* city = 0;
+    FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)source, &civ, &city);
+    cNameProvider_s00cffd50* p =
+        (cNameProvider_s00cffd50*)((char*)*(void**)((char*)civ + offset) + 0x34);
+    out->assign(p->GetName());
+    return true;
+}
+
+static __forceinline bool FindCityToken_s00cffd50(int kind, void* source, WString2_s00cffd50* out)
+{
+    SP::cCivilization_s00cf_e160* civ = 0;
+    SP::cCivilization_s00cf_e160* city = 0;
+    FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)source, &civ, &city);
+    cCity_s00cffd50* target = (cCity_s00cffd50*)SP::FindTargetCity(kind, (cGameData_s00cf_eeb0*)civ);
+    if (target != 0)
+        out->assign(((cNameProvider_s00cffd50*)((char*)target + 0x34))->GetName());
+    return true;
+}
+
+// @ 0x00cffd50
+bool cCivTokenTranslator_s00cffd50::TranslateToken(const wchar_t* token, WString2_s00cffd50* out)
+{
+    wchar_t buf[64];
+    int number = 0;
+    switch (FNV1_String16(token, 0x811c9dc5, 1))
+    {
+    case 0x29f73bf5: {
+        SP::cCivilization_s00cf_e160* civ = 0;
+        SP::cCivilization_s00cf_e160* city = 0;
+        FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)mpSource, &civ, &city);
+        unsigned int key = 1;
+        void* slot;
+        void** found = ((cRbTree_s00cffd50*)((char*)civ + 0x44))->find(&slot, &key);
+        out->assign(*(const wchar_t**)((char*)*found + 0x14));
+        return true;
+    }
+
+    case 0x3dd91065:
+        return CivNameToken_s00cffd50(mpSource, 0x2ac, out);
+
+    case 0x41d1ce62:
+        if (mpTargetCity == 0)
+            return true;
+        out->assign(mpTargetCity->mName.GetName());
+        return true;
+
+    case 0x4b8bb638:
+        number = mOffers[3];
+        break;
+
+    case 0x4b8bb639:
+        number = mOffers[4];
+        break;
+
+    case 0x4b8bb63d:
+        number = mOffers[0];
+        break;
+
+    case 0x4b8bb63e:
+        number = mOffers[1];
+        break;
+
+    case 0x4b8bb63f:
+        number = mOffers[2];
+        break;
+
+    case 0x6d2ddc32: {
+        SP::cCivilization_s00cf_e160* civ = 0;
+        SP::cCivilization_s00cf_e160* cityRaw = 0;
+        FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)mpSource, &civ, &cityRaw);
+        cCity_s00cffd50* city = (cCity_s00cffd50*)cityRaw;
+        if (city == 0)
+            return true;
+        if (GetCurrentGameMode() != 0x1654c05)
+        {
+            number = city->WealthAmount();
+            break;
+        }
+
+        cPlanet_s00cffd50* planet = (cPlanet_s00cffd50*)GetActivePlanet();
+        void* sortRes = planet->mpStar->GetBannerOwner();
+        int arch = ((cSPGameDataUFO_s00cffd50*)sortRes)->AddRef();
+        int cls = FUN_00c6fe00(arch);
+        float value = FUN_0102f810()->FUN_0102f8c0(cls);
+
+        cEmpire_s00cffd50* empire = (cEmpire_s00cffd50*)planet->GetEmpire();
+        bool isPlayer = (empire == (cEmpire_s00cffd50*)GetPlayerEmpire());
+        bool isHome = false;
+        if (isPlayer) {
+            if (planet->mpStar == empire->GetHomePlanet())
+                isHome = true;
+        }
+
+        cPlanetStar_s00cffd50* star = planet->mpStar;
+        int count = 1;
+        if (star->mField15c != star->mField160) {
+            void* e = star->GetChild(0);
+            count = (*(int*)((char*)e + 0x40) - *(int*)((char*)e + 0x3c)) >> 2;
+        }
+
+        float result = FUN_00c71f00((float)city->WealthAmount(), 0.0f, g_147256c,
+                                    (char)isHome, (char)isPlayer, 0, value, count, 1);
+        return SetFloatToken_s00cffd50(result, buf, out);
+    }
+
+    case 0x807555b7:
+        return CivNameToken_s00cffd50(mpSource, 0x2f8, out);
+
+    case 0xa36d8feb:
+        return CivNameToken_s00cffd50(mpSource, 0x2d0, out);
+
+    case 0xb0554dd4:
+        number = mCurrencyNumber;
+        break;
+    case 0xb7c9a880:
+        return FindCityToken_s00cffd50(2, mpSource, out);
+
+    case 0xb7c9a881:
+        return FindCityToken_s00cffd50(1, mpSource, out);
+
+    case 0xb7c9a882:
+        return FindCityToken_s00cffd50(0, mpSource, out);
+
+    case 0xb7c9a884:
+        return FindCityToken_s00cffd50(6, mpSource, out);
+
+    case 0xb7c9a885:
+        return FindCityToken_s00cffd50(5, mpSource, out);
+
+    case 0xb7c9a886:
+        return FindCityToken_s00cffd50(4, mpSource, out);
+
+    case 0xb7c9a887:
+        return FindCityToken_s00cffd50(3, mpSource, out);
+
+    case 0xb7c9a88a:
+        return FindCityToken_s00cffd50(8, mpSource, out);
+
+    case 0xb7c9a88b:
+        return FindCityToken_s00cffd50(7, mpSource, out);
+
+    case 0xd4744496:
+        return FindCityToken_s00cffd50(9, mpSource, out);
+
+    case 0xee3981ea: {
+        SP::cCivilization_s00cf_e160* civ = 0;
+        SP::cCivilization_s00cf_e160* cityRaw = 0;
+        FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)mpSource, &civ, &cityRaw);
+        cCity_s00cffd50* city = (cCity_s00cffd50*)cityRaw;
+        out->assign(city->mName.GetName());
+        return true;
+    }
+
+    case 0xf314632d: {
+        SP::cCivilization_s00cf_e160* civ = 0;
+        SP::cCivilization_s00cf_e160* city = 0;
+        FUN_00cfe9c0((SP::cCivilization_s00cf_e160*)mpSource, &civ, &city);
+        if (civ == 0)
+            return true;
+        if (GetCurrentGameMode() == 0x1654c05)
+            return SetFloatToken_s00cffd50(FUN_00c72030(civ), buf, out);
+        number = (int)((cCivData_s00cffd50*)civ)->FUN_00bf6fa0(0);
+        break;
+    }
+
+    default:
+        return cGameTokenTranslator_s00cffd50::TranslateToken(token, out);
+    }
+
+    SetNumberToken_s00cffd50(number, buf, out);
+    return true;
+}
+// ---- items of slice s00cffd50 end
+
 // @ 0x01361ef0
 void FUN_01361ef0()
 {

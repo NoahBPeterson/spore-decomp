@@ -421,6 +421,22 @@ struct CM {
 };
 // ---- items of slice s0095eeb0 end
 
+// ---- items of slice s00956e20 / s009577b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Math_Rectangle_s009577b0 {
+    float x1, y1, x2, y2;
+};
+class UIObj_s009577b0 {
+public:
+    virtual ~UIObj_s009577b0();
+    int mFlags[2];
+    float mX;          // +0x0c
+    float mY;          // +0x10
+    float mWidth;      // +0x14
+    float mHeight;     // +0x18
+    Math_Rectangle_s009577b0 GetArea() const;          // 0x009577b0
+};
+// ---- items of slice s00956e20 / s009577b0 end
+
 // @ 0x00950060
 int __cdecl Fn00950060(int p)
 {
@@ -605,6 +621,9 @@ void __cdecl FUN_00956d90()
     FUN_009513b0();
 }
 
+// @ 0x00956e20
+const char* __stdcall FUN_00956e20(int) { return "Window"; }
+
 // @ 0x00957530
 __declspec(noinline) void __fastcall FUN_00957530(int* self)
 {
@@ -703,6 +722,17 @@ void UIObj::GetRect(float* out)
     float w = *(float*)(self + 0x18);
     out[1] = y;
     out[3] = w + y;
+}
+
+// @ 0x009577b0
+Math_Rectangle_s009577b0 UIObj_s009577b0::GetArea() const
+{
+    Math_Rectangle_s009577b0 area;
+    area.x1 = mX;
+    area.y1 = mY;
+    area.x2 = mX + mWidth;
+    area.y2 = mY + mHeight;
+    return area;
 }
 
 // @ 0x009577f0

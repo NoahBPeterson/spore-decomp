@@ -8,6 +8,9 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?c2@VCtor@@QAEPAU1@PBM@Z  00799b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?c3@VCtor@@QAEPAU1@PBM@Z  00799c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?c4@VCtor@@QAEPAU1@PBM@Z  00799c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?c0@VCtor16@@QAEPAU1@PAH@Z  00799cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a5a0@@YAHHH@Z  0079a5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a630@@YAHHH@Z  0079a630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?DestroyRecs@@YGXPAUUShortVecRec@@0@Z  0079b0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?AddIndex@SplitCtx@@QAEXG@Z  0079b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

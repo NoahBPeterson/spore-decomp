@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_005f0000.cpp  ??0?$pair_s005f_7da0@V?$basic_string_s005f_7da0@_W@eastl@@VKey_s005f_7da0@ResourceMan@EA@@@eastl@@QAE@ABV?$basic_string_s005f_7da0@_W@1@ABVKey_s005f_7da0@ResourceMan@EA@@@Z  005f8690  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/_at_005f0000.cpp  ??0?$pair_s005f_7da0@VKey_s005f_7da0@ResourceMan@EA@@V?$basic_string_s005f_7da0@_W@eastl@@@eastl@@QAE@ABVKey_s005f_7da0@ResourceMan@EA@@ABV?$basic_string_s005f_7da0@_W@1@@Z  005f8700  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/_at_005f0000.cpp  ?DoInit@?$DequeBase_s005f_7da0@UDequeEntry48@eastl@@Ucore_allocator_adapter@2@$03@eastl@@QAEXI@Z  005f8840  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/_at_005f0000.cpp  ??1cStringBlock9@@QAE@XZ  005f8910  /O2 /MD /Gy /TP /Isrc/game/include

@@ -65,6 +65,7 @@ extern SP::cDataSerializerGeneric gICBMProjectileSerializerList[];   // zero-ini
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "write_container.h"
 using SP::cVarListSerializer;
 void FUN_00cbcc40(float, float, float, float, float, float, void*);  // 0x00cbcc40
 namespace SP { class cRelationshipManager; }
@@ -856,6 +857,106 @@ struct cGameData_s00cb_b020 {
 };
 }
 // ---- items of slice s00cbb020 end
+
+// ---- extra declarations for the moved s00cbb020 functions -------------------
+extern "C" u8 DAT_01186577;                      // 0x01186577  node key used by the stream set reader
+typedef bool (__thiscall *Fn_b_pi)(void*, int);
+typedef Vec3* (__thiscall *Fn_v3_ppi_b020)(void*, void*, int);
+
+// stream/source interfaces used by FUN_00cbb4c0 (vtable slots by byte offset)
+struct IStreamSource_s00cbb020 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void* GetStream();   // +0x18
+};
+struct IObjectReader_s00cbb020 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndRead();                                              // +0x1c
+    virtual IStreamSource_s00cbb020* GetSource();                        // +0x20
+    virtual void v24();
+    virtual void ReadObject(const void* pType, void** ppOut, int n);      // +0x28
+};
+struct StreamRef_s00cbb020 {
+    void* mp;
+    StreamRef_s00cbb020() : mp(0) {}
+    ~StreamRef_s00cbb020() { if (mp) ((Fn_v_p)VTSLOT(mp, 0xc0))(mp); }
+};
+struct StreamRefInsertResult_s00cbb020 {         // eastl::pair<iterator, bool>
+    void* mpNode;
+    bool  mbInserted;
+    StreamRefInsertResult_s00cbb020(void* n, bool b) : mpNode(n), mbInserted(b) {}
+};
+struct StreamRefTrueType_s00cbb020 {};
+struct RefList_s00cbb020 {
+    void*  m00;
+    void*  mSentinelNext;
+    void*  mSentinelPrev;
+    int    mCount;
+    u8     mFlag;
+    u8     mPad11[3];
+    int    m14;
+    void   m_cbae20(int field);                                           // 0x00cbae20
+    StreamRefInsertResult_s00cbb020 DoInsertValue(const StreamRef_s00cbb020& v, StreamRefTrueType_s00cbb020); // 0x00cbae70
+    StreamRefInsertResult_s00cbb020 insert(const StreamRef_s00cbb020& v) { return DoInsertValue(v, StreamRefTrueType_s00cbb020()); }
+    void   clear()
+    {
+        m_cbae20(mCount);
+        mSentinelNext = &mSentinelNext;
+        mSentinelPrev = &mSentinelNext;
+        mCount = 0;
+        mFlag = 0;
+        m14 = 0;
+    }
+};
+
+// guidance-body stand-ins (embedded sub-object at projectile+0x504)
+struct cFlakBody_s00cbb020 {
+    void Explode();                              // 0x00cb9bd0  SP::cFlakProjectile::Explode
+    u8   mPad04[0x1fc - 0x04];
+    Vec3 mVec1fc;
+};
+struct cFlakGuidance_s00cbb020 {
+    u8    mPad00[0x18];
+    float mFuseRange;                            // +0x18
+    bool  Update();
+};
+struct cMissileBody_s00cbb020 {
+    void Explode();                              // 0x00cba050  SP::cSpaceDefenseMissile::Explode
+    u8   mPad04[0x1fc - 0x04];
+    Vec3 mVec1fc;
+};
+struct cMissileGuidance_s00cbb020 {
+    u8    mPad00[0xdc];
+    Obj*  mpFieldDC;                             // +0xdc  fuse-radius query object
+    void* mpVtableE0;                            // +0xe0  embedded target object
+    cSPTimer mTimer;                             // +0xe4
+    bool  Update();
+};
+struct cCulturalBody_s00cbb020 {
+    void Explode();                              // 0x00cba690  SP::cCulturalProjectile::Explode
+    u8   mPad04[0x1fc - 0x04];
+    Vec3 mVec1fc;
+};
+struct cCulturalGuidance_s00cbb020 {
+    u8    mPad00[0x14];
+    cPathFollowingLocomotion* mpLocomotion;      // +0x14
+    void* mpField18;                             // +0x18
+    Obj*  mpField1c;                             // +0x1c
+    int   mField24;                              // +0x24
+    Vec3  mEndPoint;                             // +0x28
+    u8    mPad34;
+    u8    mFlag35;                               // +0x35
+    u8    mPad36[0x3c - 0x36];
+    cSPTimer mTimer;                             // +0x3c
+    bool  Update();
+};
+struct Struct_PlanetModel_s00cbb020 {
+    float GetRadiusAt(void* pPos);               // 0x00b7ef70
+    bool  IsPositionBelowSurface(void* pPos);    // 0x00b81f90
+};
+float __cdecl SP_VectorLength_s00cbb020(Vec3* p);        // 0x0040ae50
+Obj*  __cdecl SP_InterfaceCast_s00cbb020(void* p);       // 0x00cb45d0
+Vec3* __cdecl SP_NormalizedSafe_s00cbb020(Vec3* pOut, Vec3* pV); // 0x00449c20
 
 // ---- items of slice s00cbda10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
@@ -4139,29 +4240,58 @@ void __cdecl FUN_00cb64e0(void* a1)
     FUN_00cb6400(object, 0);
 }
 
-// 0x00cb6500: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cb6500/s00cb6500.cpp
-u32 __cdecl FUN_00cb6500(u32 a1, f32 a2, u32 a3, void* a4)
-{
-    u8 old = 0;
-    void* cb = (void*)0x00cb63c0;
+// ---- items of slice s00cb6500 begin (byte-exact lift, machine-shaped on purpose) ----
+struct il2c_vc0_s00cb6500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+extern "C" unsigned char g_00cb63c0[];           // address of the FUN_00cb63c0 callback
+extern "C" unsigned char g_00cb63e0[];           // address of the FUN_00cb63e0 callback
+struct C_00b35d30_s00cb6500 { int FUN_00b35d30(); };
+struct C_00b3d240_s00cb6500 { int FUN_00b3d240(unsigned int, float, unsigned int, unsigned int); };
 
-    if (a4 != 0) {
-        old = *((u8*)a4 + 8);
-        *((u8*)a4 + 8) = 1;
-        if (*((u8*)a4 + 9) != 0) {
-            cb = (void*)0x00cb63e0;
-            gU_0169a40c = ((u32 (__thiscall*)(void*))VT(a4)[0x10 / 4])(a4);
+// @ 0x00cb6500
+extern "C" int __cdecl FUN_00cb6500(int a4, float a8, int a12, int a16)
+{
+    int t1003;
+    unsigned char t1004;
+    int t1006;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1023;
+    t1003 = (int)((int)(a16));
+    t1004 = (unsigned char)((int)0);
+    t1006 = (int)((int)g_00cb63c0);
+    if (t1003 != (int)0) {
+        t1004 = (unsigned char)(*(unsigned char*)((char*)(t1003) + 8));
+        *(unsigned char*)((char*)(t1003) + 8) = (unsigned char)((int)1);
+        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 9) != (unsigned char)0) {
+            t1009 = (int)(t1003);
+            t1006 = (int)((int)g_00cb63e0);
+            t1012 = (int)((il2c_vc0_s00cb6500*)(t1009))->s4();
+            gU_0169a40c = (unsigned int)(t1012);
         }
     }
-
-    void* r = (void*)FUN_00b3d240(a1, a2, cb, a3);
-    u32 result = 3;
-    if (MOPS(r)->FUN_00b35d30(a1, a2, cb, a3) != 0)
-        result = 0;
-
-    if (a4 != 0)
-        *((u8*)a4 + 8) = old;
-    return result;
+    t1013 = (int)((int)(a12));
+    t1014 = (int)((int)(a4));
+    t1015 = (int)((int)3);
+    t1018 = (int)((C_00b3d240_s00cb6500*)(t1014))->FUN_00b3d240((unsigned int)(t1014), (float)((float)(a8)), (unsigned int)(t1006), (unsigned int)(t1013));
+    t1019 = (int)(t1018);
+    t1022 = (int)((C_00b35d30_s00cb6500*)(t1019))->FUN_00b35d30();
+    if ((unsigned char)(t1022) != (unsigned char)0) {
+        t1015 = (int)((int)0);
+    }
+    t1023 = (int)(t1015);
+    if (t1003 != (int)0) {
+        *(unsigned char*)((char*)(t1003) + 8) = (unsigned char)(t1004);
+    }
+    return (int)(t1023);
 }
 
 // @ 0x00cb6570
@@ -6025,6 +6155,229 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
     }
 }
 
+// @ 0x00cbb020
+bool cFlakGuidance_s00cbb020::Update()
+{
+    cFlakBody_s00cbb020* body = (cFlakBody_s00cbb020*)((char*)this - 0x504);
+    Obj* loco = (Obj*)((char*)this - 0x4d0);
+
+    Vec3* p = loco->m_position();
+    Vec3 pos;
+    pos.x = p->x;
+    pos.y = p->y;
+    pos.z = p->z;
+    float dist = sqrtf(pos.z * pos.z + (pos.y * pos.y + pos.x * pos.x));
+
+    if (dist <= this->mFuseRange) {
+        Vec3* p2 = loco->m_position();
+        Obj* planet = (Obj*)SP_PlanetModel();
+        float radius = ((Struct_PlanetModel_s00cbb020*)planet)->GetRadiusAt(p2);
+        if (radius > dist) {
+            body->Explode();
+            return false;
+        }
+        return true;
+    }
+
+    Vec3 v = body->mVec1fc;
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    float nx = -(v.x * inv);
+    float ny = -(v.y * inv);
+    float nz = -(v.z * inv);
+    Vec3 d;
+    d.x = nx * nx + pos.x;
+    d.y = ny * ny + pos.y;
+    d.z = nz * nz + pos.z;
+    loco->m_setPosition(&d);
+
+    body->Explode();
+    return false;
+}
+
+// @ 0x00cbb160
+bool cMissileGuidance_s00cbb020::Update()
+{
+    cMissileBody_s00cbb020* body = (cMissileBody_s00cbb020*)((char*)this - 0x504);
+    Obj* loco = (Obj*)((char*)this - 0x4d0);
+
+    if (SP_PlanetModel() == 0)
+        return false;
+
+    u64 elapsed = this->mTimer.GetElapsedTime();
+    int limit = this->mpFieldDC->m_104bfa0();
+    if ((u32)(elapsed >> 32) > 0u || (u32)elapsed > (u32)limit) {
+        body->Explode();
+        return false;
+    }
+    if (((Obj*)&this->mpVtableE0)->m_8e7f80() == 2) {
+        body->Explode();
+        return false;
+    }
+
+    void* pTarget = ((Fn_p_p)VTSLOT(&this->mpVtableE0, 8))(&this->mpVtableE0);
+    Vec3* pa = ((Obj*)pTarget)->m_position();
+    Vec3* pb = loco->m_position();
+    float dx = pb->x - pa->x;
+    float dy = pb->y - pa->y;
+    float dz = pb->z - pa->z;
+    float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
+    float radius = this->mpFieldDC->m_104be70();
+    if (radius > dist) {
+        body->Explode();
+        return false;
+    }
+
+    Obj* planet = (Obj*)SP_PlanetModel();
+    if (((Struct_PlanetModel_s00cbb020*)planet)->IsPositionBelowSurface(pb)) {
+        body->Explode();
+        return false;
+    }
+
+    Vec3* pc = loco->m_position();
+    (void)SP_VectorLength_s00cbb020(pc);
+    float extra = this->mpFieldDC->m_c41f20();
+    if (dist > extra) {
+        body->Explode();
+        return false;
+    }
+
+    Obj* pIf = SP_InterfaceCast_s00cbb020(&this->mpVtableE0);
+    if (pIf != 0) {
+        if (pIf->m_c38990(1)) {
+            body->Explode();
+            return false;
+        }
+    }
+    return true;
+}
+
+// @ 0x00cbb2a0
+bool cCulturalGuidance_s00cbb020::Update()
+{
+    cCulturalBody_s00cbb020* body = (cCulturalBody_s00cbb020*)((char*)this - 0x504);
+    Obj* loco = (Obj*)((char*)this - 0x4d0);
+
+    if (this->mpField18 != 0) {
+        Obj* pSub = (Obj*)((char*)this->mpField18 + 0x508);
+        if (pSub->m_8e7f80() == 2)
+            return false;
+        if (((Fn_p_p)VTSLOT(pSub, 0x54))(pSub) != (void*)this->mpField1c)
+            return false;
+    }
+    if (this->mFlag35 != 0 && this->mpLocomotion != 0) {
+        if (this->mpLocomotion->m30 == this->mpLocomotion->m24)
+            return false;
+    }
+
+    u64 e = this->mTimer.GetElapsedTime();
+    if ((u32)(e >> 32) != 0u || (u32)e != 0u) {
+        u64 e2 = this->mTimer.GetElapsedTime();
+        if ((u32)(e2 >> 32) != 0u || (u32)e2 > 2000u)
+            return false;
+        return true;
+    }
+
+    bool bA = false;
+    if (this->mpField1c != 0)
+        bA = ((Fn_b_pi)VTSLOT(this->mpField1c, 0x5c))(this->mpField1c, (int)0x137e8e0);
+    bool bB = false;
+    if (this->mpField1c != 0)
+        bB = ((Fn_b_pi)VTSLOT(this->mpField1c, 0x5c))(this->mpField1c, (int)0xd0036e08);
+
+    if (bA || bB) {
+        void* pN1 = ((Fn_p_p)VTSLOT(this->mpField1c, 8))(this->mpField1c);
+        Vec3* src = ((Obj*)pN1)->m_position();
+        if ((this->mEndPoint.x != src->x || this->mEndPoint.y != src->y || this->mEndPoint.z != src->z)
+            && this->mpLocomotion != 0) {
+            if (this->mField24 == -1) {
+                void* pN2 = ((Fn_p_p)VTSLOT(this->mpField1c, 8))(this->mpField1c);
+                Vec3* s2 = ((Obj*)pN2)->m_position();
+                this->mEndPoint.x = s2->x;
+                this->mEndPoint.y = s2->y;
+                this->mEndPoint.z = s2->z;
+                if (bA) {
+                    Vec3 n;
+                    SP_NormalizedSafe_s00cbb020(&n, &this->mEndPoint);
+                    this->mEndPoint.x += n.x * DAT_01486110;
+                    this->mEndPoint.y += n.y * DAT_01486110;
+                    this->mEndPoint.z += n.z * DAT_01486110;
+                }
+            } else {
+                Vec3* v = ((Fn_v3_ppi_b020)VTSLOT(this->mpField1c, 0x28))(this->mpField1c, &this->mEndPoint, this->mField24);
+                this->mEndPoint.x = v->x;
+                this->mEndPoint.y = v->y;
+                this->mEndPoint.z = v->z;
+            }
+            this->mpLocomotion->m_cb4ae0(&this->mEndPoint);
+        }
+    }
+
+    Vec3* pos = loco->m_position();
+    float dx = this->mEndPoint.x - pos->x;
+    float dy = this->mEndPoint.y - pos->y;
+    float dz = this->mEndPoint.z - pos->z;
+    if (sqrtf(dx * dx + dy * dy + dz * dz) < DAT_01470f1c) {
+        this->mTimer.Start();
+        body->Explode();
+    }
+    return true;
+}
+
+// @ 0x00cbb4c0
+void __cdecl FUN_00cbb4c0(Obj* pStream, RefList_s00cbb020* pList)
+{
+    IObjectReader_s00cbb020* pReader = (IObjectReader_s00cbb020*)pStream;
+    pList->clear();
+
+    int count = 0;
+    void* pIn = pReader->GetSource()->GetStream();
+    EA_IO_ReadInt32(pIn, &count, 1, 0);
+    for (u32 i = 0; i < (u32)count; ++i) {
+        StreamRef_s00cbb020 ref;
+        pReader->ReadObject(&DAT_01186577, &ref.mp, 0);
+        pReader->EndRead();
+        pList->insert(ref);
+    }
+    pReader->EndRead();
+}
+
+// @ 0x00cbb590
+namespace ContainerWriter {
+template bool WriteTree<Set<Object<Record<4> > > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
+
+// @ 0x00cbb6f0
+void Simulator::cGameData_s00cb_b020::FUN_00cbb6f0()
+{
+    ((Obj*)&mVector5dc)->m_ae6970();
+
+    if (mpField5d8 != 0)
+        ((Fn_v_p)VTSLOT(mpField5d8, 0xc0))(mpField5d8);
+    if (mpField5d4 != 0)
+        ((Fn_v_p)VTSLOT(mpField5d4, 4))(mpField5d4);
+    if (mpField5cc != 0)
+        ((Fn_v_p)VTSLOT(mpField5cc, 4))(mpField5cc);
+
+    RefList_s00cbb020* pList570 = (RefList_s00cbb020*)&mList570;
+    pList570->m_cbae20(pList570->mCount);
+
+    ((Obj*)&mTimer)->m_b638b0();
+
+    if (mpLocomotion != 0) {
+        void* p = mpLocomotion;
+        ((Fn_v_p)VTSLOT(p, 4))(p);
+    }
+    if (mpSpaceTool != 0) {
+        void* p = mpSpaceTool;
+        ((Fn_v_p)VTSLOT(p, 8))(p);
+    }
+
+    Simulator::cLocomotiveObject_s00cb_b020* pLoco = &mLoco;
+    mpVtable504 = (void*)g_145dca8;
+    pLoco->m_c432e0();
+    ((Obj*)this)->m_b184c0();
+}
+
 // @ 0x00cbb790
 void Simulator::cGameData_s00cb_b020::RemoveOwner()
 {
@@ -7537,6 +7890,237 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
     return;
 }
 
+// ---- items of slice s00cc0700 (0x00cc0b40 beam Update) -----------------------
+struct cSpatialView_s00cc_0b40 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3_s00cc_0700& GetPosition();          // 0x2c
+    virtual void v30(); virtual void v34();
+    virtual void SetPosition(const Vector3_s00cc_0700& p);      // 0x38
+};
+struct cCombatantView_s00cc_0b40 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual cSPVector3_s00cc_0700 GetPosition();                 // 0x30
+};
+struct cUFOView_s00cc_0b40 { uint32_t pad[0x508 / 4]; };
+struct cCombatantData_s00cc_0b40 { bool IsStealthed(); };        // 0x00bfc480
+struct cSPGameDataUFO_s00cc_0b40 {
+    uint32_t pad[0x508 / 4];
+    cCombatantData_s00cc_0b40 mCombatant;
+    uint32_t pad2[(0x714 - 0x50c) / 4];
+    int field_714;
+};
+struct AutoRefCount_s00cc_0b40 {
+    IObj_s00cc_0700* mpObject;
+    AutoRefCount_s00cc_0b40& operator=(IObj_s00cc_0700* p);      // 0x00b5f950
+    void reset() { if (mpObject) { IObj_s00cc_0700* p = mpObject; mpObject = 0; p->Release(); } }
+};
+struct cSPTimer_s00cc_0b40 { uint32_t data[8]; uint64_t GetElapsedTime(); }; // 0x00bc3190
+struct cCollisionMgr_s00cc_0b40 {
+    bool LineHits(IObj_s00cc_0700* target, const Vector3_s00cc_0700& from,
+                  const Vector3_s00cc_0700& to, Vector3_s00cc_0700* hit); // 0x00b35bf0
+};
+struct cPlanetModel_s00cc_0b40 {
+    cSPVector3_s00cc_0700* GetNormal(cSPVector3_s00cc_0700* out, const cSPVector3_s00cc_0700* pos); // 0x00b7e3b0
+};
+struct cDefaultBeamProjectileFull_s00cc_0b40 { void ClearTargetedCombatant(); }; // 0x00cb5bb0
+
+cCollisionMgr_s00cc_0b40* CollisionManager_s00cc_0b40();        // 0x00b3d240
+cPlanetModel_s00cc_0b40* PlanetModel_s00cc_0b40();              // 0x00b3d350
+IObj_s00cc_0700* CombatantCast_s00cc_0b40(IObj_s00cc_0700** pp); // 0x00ad2670
+IObj_s00cc_0700* GameDataCast_s00cc_0b40(AutoRefCount_s00cc_0b40* pp); // 0x00ad7360
+cSPGameDataUFO_s00cc_0b40* UFOCast_s00cc_0b40(IObj_s00cc_0700** pp);    // 0x00c9f040
+void BuildStraightPath_s00cc_0b40(cSPVector3_s00cc_0700 from, cSPVector3_s00cc_0700 to, VectorV3* path); // 0x00cbcc40
+void DoAreaDamage_s00cc_0b40(Vector3_s00cc_0700* pos, float radius, float damage, float damage2,
+                             int one, int politicalID, IObj_s00cc_0700* owner, IObj_s00cc_0700* target, bool flag); // 0x00cba560
+cSPVector3_s00cc_0700 OrthogonalVector_s00cc_0b40(const Vector3_s00cc_0700& v);   // 0x006985b0
+Quaternion QuaternionFromFacingAndUp_s00cc_0b40(const Vector3_s00cc_0700& facing, const Vector3_s00cc_0700& up); // 0x0069b600
+
+struct cBeamUpdate_s00cc_0b40 {
+    void* vtbl;
+    uint32_t pad04[(0x2c - 0x04) / 4];
+    cSpaceToolData_s00cc_0700* mpTool;            // 0x2c (0x134)
+    cCombatantView_s00cc_0b40* mpSource;          // 0x30 (0x138)
+    cSPVector3_s00cc_0700 mTargetPosition;        // 0x34 (0x13c)
+    cSPVector3_s00cc_0700 mHitPosition;           // 0x40 (0x148)
+    bool  field_154;                             // 0x4c
+    bool  mbStopBeam;                            // 0x4d
+    uint16_t pad4e;
+    float mMaxBeamLength;                        // 0x50
+    float field_15C;                             // 0x54
+    cSPVector3_s00cc_0700 mBeamDirection;        // 0x58
+    bool mbHittingGround;                        // 0x64
+    bool mbHittingWater;                         // 0x65
+    bool mbOrientsToTerrain;                     // 0x66
+    bool mbPassesThroughToTerrain;               // 0x67
+    float mDamageRadius;                         // 0x68
+    float mBeamTurnRate;                         // 0x6c
+    uint64_t mMsPerDamagePoint;                  // 0x70
+    uint64_t mAccumulatedTime;                   // 0x78
+    uint64_t mLastUpdate;                        // 0x80
+    uint64_t mNextAimTime;                       // 0x88
+    Vector3_s00cc_0700 mTargetAimOffset;         // 0x90
+    Vector3_s00cc_0700 mCurrentOffset;           // 0x9c
+    Quaternion mGroundHitOrientation;            // 0xa8
+    cSPTimer_s00cc_0b40 mLifeTimer;              // 0xb8
+    AutoRefCount_s00cc_0b40 mpTargetedCombatant; // 0xd8 (0x1e0)
+    VectorV3 mPath;                              // 0xdc (0x1e4)
+
+    cSpatialView_s00cc_0b40* Spatial() { return (cSpatialView_s00cc_0b40*)((char*)this - 0xd4); }
+    cDefaultBeamProjectileFull_s00cc_0b40* Full() { return (cDefaultBeamProjectileFull_s00cc_0b40*)((char*)this - 0x108); }
+
+    bool Update();
+};
+
+// @ 0x00cc0b40
+bool cBeamUpdate_s00cc_0b40::Update()
+{
+    if (mbStopBeam)
+        return false;
+
+    if (mpSource)
+        Spatial()->SetPosition(mpSource->GetPosition());
+
+    mbHittingGround = false;
+    mbHittingWater = false;
+
+    cSPVector3_s00cc_0700 start(Spatial()->GetPosition());
+    cSPVector3_s00cc_0700 end(mTargetPosition);
+    uint64_t now = mLifeTimer.GetElapsedTime();
+    int hitType;
+    float len;
+
+    if (mpTool->mpTarget && mpTool->HasTargetAim()) {
+        cSPVector3_s00cc_0700 p = mpTool->mpTarget->Cast((void*)&g_013f94d4)->GetAimPoint(mpTool->mTargetPart);
+        Vector3_s00cc_0700 aim = p - mTargetPosition;
+        mBeamDirection = p - start;
+        end = aim;
+        len = mBeamDirection.Length();
+        if (len == 0.0f)
+            return false;
+        mBeamDirection = mBeamDirection * (1.0f / len);
+
+        bool bBeamDone = false;
+        if (mpTool->IsHitScan()) {
+            if (mMaxBeamLength >= len) {
+                hitType = 0;
+                mpTargetedCombatant = CombatantCast_s00cc_0b40(&mpTool->mpTarget);
+                cSPVector3_s00cc_0700 farPoint = start + mBeamDirection * mMaxBeamLength;
+                if (!CollisionManager_s00cc_0b40()->LineHits(mpTool->mpTarget, start, farPoint, &mHitPosition))
+                    mHitPosition = start + mBeamDirection * len;
+            } else {
+                hitType = 3;
+                mHitPosition = start + mBeamDirection * mMaxBeamLength;
+            }
+        } else {
+            hitType = SP_CombatLineTest_s840((Vec3*)&start, (Vec3*)&mBeamDirection, mMaxBeamLength,
+                                             (Vec3*)&mpTargetedCombatant, (Vec3*)&mHitPosition,
+                                             mpSource, 4);
+            if (hitType == 1) {
+                Full()->ClearTargetedCombatant();
+                BuildStraightPath_s00cc_0b40(start, mHitPosition, &mPath);
+                bBeamDone = true;
+            }
+        }
+
+        if (!bBeamDone) {
+            cSPGameDataUFO_s00cc_0b40* ufo = UFOCast_s00cc_0b40(&mpTool->mpTarget);
+            if (ufo && ufo->field_714 == 0 && ufo->mCombatant.IsStealthed())
+                end = aim - mBeamDirection * 10.0f;
+
+            if (hitType != 0 && mpTool->mpTarget && len < mMaxBeamLength) {
+                mpTargetedCombatant = CombatantCast_s00cc_0b40(&mpTool->mpTarget);
+                hitType = 0;
+                if ((start - mHitPosition).Length() > len)
+                    mHitPosition = start + mBeamDirection * len;
+            }
+
+            if (PathPrefsForTool(mpTool) == 2)
+                BuildStraightPath_s00cc_0b40(start, mHitPosition, &mPath);
+            else
+                FindProjectilePath(mpTool->mpOwner, GameDataCast_s00cc_0b40(&mpTargetedCombatant), &mPath, end,
+                                   PathPrefsForTool(mpTool), 0.0f);
+            mHitPosition = mPath.back();
+        }
+    } else {
+        mBeamDirection = (end - start).Normalized();
+        mpTargetedCombatant.reset();
+        float dist = (end - start).Length();
+        if (dist > mMaxBeamLength)
+            dist = mMaxBeamLength;
+
+        if (mbPassesThroughToTerrain) {
+            hitType = FUN_00cb6a50_s840((Vec3*)&start, dist, (Vec3*)&mBeamDirection, (Vec3*)&mHitPosition);
+            FUN_00cb6500((int)&mHitPosition, mDamageRadius, (int)&mpTargetedCombatant, (int)mpSource);
+            if (mpTargetedCombatant.mpObject)
+                hitType = 0;
+            else if (hitType == 3)
+                hitType = FUN_00cb6a50_s840((Vec3*)&start, dist + 1.0f, (Vec3*)&mBeamDirection, (Vec3*)&mHitPosition);
+        } else {
+            mHitPosition = end;
+            FUN_00cb6500((int)&mHitPosition, mDamageRadius, (int)&mpTargetedCombatant, (int)mpSource);
+            if (mpTargetedCombatant.mpObject)
+                hitType = 0;
+            else
+                hitType = FUN_00cb6a50_s840((Vec3*)&start, dist + 1.0f, (Vec3*)&mBeamDirection, (Vec3*)&mHitPosition);
+        }
+        BuildStraightPath_s00cc_0b40(start, mHitPosition, &mPath);
+    }
+
+    switch (hitType) {
+    case 1: {
+        mbHittingGround = true;
+        PlanetModel_s00cc_0b40()->GetNormal(&end, &mHitPosition);
+        Vector3_s00cc_0700 ortho = OrthogonalVector_s00cc_0b40(end);
+        mGroundHitOrientation = QuaternionFromFacingAndUp_s00cc_0b40(ortho, end);
+        break;
+    }
+    case 2:
+        mbHittingWater = true;
+        mGroundHitOrientation = QuaternionFromFacingAndUp_s00cc_0b40(OrthogonalVector_s00cc_0b40(mHitPosition), mHitPosition);
+        break;
+    }
+
+    if (mbHittingWater || mbHittingGround || mpTargetedCombatant.mpObject) {
+        mAccumulatedTime += now - mLastUpdate;
+        if (mMsPerDamagePoint != 0) {
+            uint64_t acc = mAccumulatedTime;
+            uint64_t points = acc / mMsPerDamagePoint;
+            mAccumulatedTime = acc - points * mMsPerDamagePoint;
+            if (points != 0) {
+                float damage = (float)points;
+                IObj_s00cc_0700* target = 0;
+                IObj_s00cc_0700* owner = mpTool->mpOwner ? mpTool->mpOwner->Cast((void*)&g_013f94d4) : 0;
+                int politicalID;
+                if (owner) {
+                    politicalID = owner->GetPoliticalID();
+                    if (owner->IsDestroyed())
+                        politicalID = -1;
+                } else {
+                    politicalID = -1;
+                }
+                if (mpTargetedCombatant.mpObject)
+                    target = mpTargetedCombatant.mpObject->CastC((void*)&g_013f94d4);
+                DoAreaDamage_s00cc_0b40((Vector3_s00cc_0700*)&mHitPosition, mDamageRadius, damage, damage, 1,
+                                        politicalID, owner, target, mpTool->DamageFlag());
+            }
+        }
+
+        if (field_154 && mpTool && mpTool->IsReady()) {
+            IToolStrategy_s00cc_0700* s = mpTool->GetStrategy();
+            if (s)
+                s->OnHit(mpTool, (Vector3_s00cc_0700*)&mHitPosition, hitType, 0);
+            field_154 = false;
+        }
+    }
+
+    mLastUpdate = now;
+    return true;
+}
+
 // @ 0x00cc0700
 void FirePeaceBomb(cSPVector3_s00cc_0700 pos, cSPVector3_s00cc_0700 dir)
 {
@@ -8072,6 +8656,186 @@ uint8_t cSpatialObjectView::UpdateState()
     }
     return 1;
 }
+
+// ---- items of slice s01359ed0 begin (byte-exact serialiser attribute tables) ----
+namespace eastl { struct string8_s01359ed0; }
+typedef eastl::string8_s01359ed0 string8_s01359ed0;
+
+namespace Simulator {
+
+class ISerializerReadStream_s01359ed0;
+class ISerializerWriteStream_s01359ed0;
+struct Attribute_s01359ed0;
+
+typedef bool  (*ReadFunction_t_s01359ed0)(ISerializerReadStream_s01359ed0*, void*);
+typedef bool  (*WriteFunction_t_s01359ed0)(ISerializerWriteStream_s01359ed0*, void*);
+typedef void  (*ReadTextFunction_t_s01359ed0)(const string8_s01359ed0&, void*);
+typedef void  (*WriteTextFunction_t_s01359ed0)(char*, void*);
+typedef bool  (*ValidateFunction_t_s01359ed0)();
+typedef bool  (*ToXmlFunction_t_s01359ed0)(void*, const char*, int);
+typedef void* (*OffsetFunction_t_s01359ed0)(Attribute_s01359ed0*);
+typedef void  (*SetDefaultFunction_t_s01359ed0)(Attribute_s01359ed0*);
+
+void* DefaultOffset_s01359ed0(Attribute_s01359ed0* pAttr);   // 0x00692ca0
+void* StaticOffset_s01359ed0(Attribute_s01359ed0* pAttr);    // 0x011874d0
+
+struct Attribute_s01359ed0
+{
+    Attribute_s01359ed0(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t_s01359ed0 pRead, WriteFunction_t_s01359ed0 pWrite,
+              ReadTextFunction_t_s01359ed0 pReadText, WriteTextFunction_t_s01359ed0 pWriteText,
+              ValidateFunction_t_s01359ed0 pValidate, ToXmlFunction_t_s01359ed0 pToXml,
+              SetDefaultFunction_t_s01359ed0 pSetDefault = 0)
+    {
+        name = pName; id = nID; pCurrentObject = 0; setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset_s01359ed0; readFunction = pRead; writeFunction = pWrite;
+        readTextFunction = pReadText; writeTextFunction = pWriteText; validateFunction = pValidate;
+        toXmlFunction = pToXml; offset = nOffset;
+    }
+    Attribute_s01359ed0(const char* pName, uint32_t nID, void* pStatic,
+              ReadFunction_t_s01359ed0 pRead, WriteFunction_t_s01359ed0 pWrite,
+              ReadTextFunction_t_s01359ed0 pReadText, WriteTextFunction_t_s01359ed0 pWriteText,
+              ValidateFunction_t_s01359ed0 pValidate)
+    {
+        name = pName; id = nID; pCurrentObject = 0; setDefaultFunction = 0;
+        offsetFunction = StaticOffset_s01359ed0; readFunction = pRead; writeFunction = pWrite;
+        readTextFunction = pReadText; writeTextFunction = pWriteText; validateFunction = pValidate;
+        toXmlFunction = 0; offset = (uint32_t)pStatic;
+    }
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;
+    /* 10h */ int field_10;
+    /* 14h */ int field_14;
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t_s01359ed0 setDefaultFunction;
+    /* 20h */ OffsetFunction_t_s01359ed0 offsetFunction;
+    /* 24h */ ReadFunction_t_s01359ed0 readFunction;
+    /* 28h */ WriteFunction_t_s01359ed0 writeFunction;
+    /* 2Ch */ ReadTextFunction_t_s01359ed0 readTextFunction;
+    /* 30h */ WriteTextFunction_t_s01359ed0 writeTextFunction;
+    /* 34h */ ValidateFunction_t_s01359ed0 validateFunction;
+    /* 38h */ ToXmlFunction_t_s01359ed0 toXmlFunction;
+};
+
+struct Vector3_s01359ed0;
+class cWeapon_s01359ed0;
+class cGameData_s01359ed0;
+class cSpatialObject_s01359ed0;
+
+template<typename T> bool Read4(ISerializerReadStream_s01359ed0* pStream, void* pData);
+template<typename T> bool Write4(ISerializerWriteStream_s01359ed0* pStream, void* pData);
+template<typename T> bool AlwaysValid();
+template<typename T> void ReadTextInt(const string8_s01359ed0& text, void* pData);
+template<typename T> void WriteTextInt(char* pBuffer, void* pData);
+
+struct Int_mMaxDamage; struct Int_mMinDamage; struct Int_mBombPhase;
+struct Int_mDamageType; struct Int_mTargetDamagePointId; struct Int_mStrikeType;
+struct Int_mLastPathPointIndex; struct Int_mLastPointReached; struct Int_mMotionType;
+struct PathVector_s01359ed0;
+
+bool Read_00aca060(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00ae3470(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00aff840(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00b6e3a0(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00bceb00(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00bd0d50(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00bdc650(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00bf3ea0(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00c41210(ISerializerReadStream_s01359ed0*, void*);
+bool Read_00cbb4c0_s01359ed0(ISerializerReadStream_s01359ed0*, void*);
+
+bool Write_00ac88c0(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00ac88f0(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00aca730(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00ae3490(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00aff870(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00bca960(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00bd1780(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00bd17b0(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00bdd350(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00c40e80(ISerializerWriteStream_s01359ed0*, void*);
+bool Write_00cbad90(ISerializerWriteStream_s01359ed0*, void*);
+
+void ReadText_00692fd0(const string8_s01359ed0&, void*);
+void ReadText_006930b0(const string8_s01359ed0&, void*);
+void ReadText_006930f0(const string8_s01359ed0&, void*);
+void ReadText_00c2e4e0(const string8_s01359ed0&, void*);
+
+void WriteText_00692fb0(char*, void*);
+void WriteText_00694ec0(char*, void*);
+void WriteText_00694fc0(char*, void*);
+void WriteText_00695010(char*, void*);
+
+bool Validate_00ae3310(); bool Validate_00b6f550(); bool Validate_00b6f860();
+bool Validate_00bcd450(); bool Validate_00bf2670(); bool Validate_00c87090();
+
+bool ToXml_00595a70(void*, const char*, int);
+bool ToXml_0057cde0(void*, const char*, int);
+template<typename T> bool ToXmlIntT(void*, const char*, int);
+bool ToXml_00ac8050(void*, const char*, int);
+bool ToXml_00acbb80(void*, const char*, int);
+bool ToXml_00acbba0(void*, const char*, int);
+bool ToXml_00c6c390(void*, const char*, int);
+bool ToXml_00cbb590(void*, const char*, int);
+bool ToXml_00c41b00(void*, const char*, int);
+
+struct AttrSlot_s01359ed0 { uint32_t d[15]; };
+extern AttrSlot_s01359ed0 cDefaultToolProjectile_sAttributes[20];   // 0x0157d890
+extern AttrSlot_s01359ed0 cToolBase_sAttributes[6];                 // 0x0157d398
+extern AttrSlot_s01359ed0 cPathFollowingLocomotion_sAttributes[10]; // 0x0157d540
+
+#define INTX_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
+#define INT_ATTR_S(T) Read4<T>, Write4<int>, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXml_0057cde0
+#define FLOAT_ATTR_S Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
+#define VEC3_ATTR_S Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, AlwaysValid<Vector3_s01359ed0>, ToXml_00acbba0
+#define UINT64_ATTR_S Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0, AlwaysValid<uint64_t>, ToXml_00595a70
+#define PTR_ATTR_S(T, R, W, V) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
+#define PTRX_ATTR_S(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
+#define PATH_ATTR_S Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
+
+#define ADD_S(IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&cDefaultToolProjectile_sAttributes[IDX] = a; }
+#define ADD_TO_S(TABLE, IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&TABLE[IDX] = a; }
+
+// @ 0x0135a630
+void InitDefaultToolProjectileAttributes()
+{
+    ADD_S(0,  "mMaxDamage", 0x03212e08, 0x530, INT_ATTR_S(Int_mMaxDamage))
+    ADD_S(1,  "mMinDamage", 0x03212e09, 0x52c, INT_ATTR_S(Int_mMinDamage))
+    ADD_S(2,  "mTool", 0x03212e0a, 0x518, PTR_ATTR_S(cWeapon_s01359ed0, Read_00bceb00, Write_00bd1780, Validate_00c87090))
+    ADD_S(3,  "mPrevPosition", 0x03212e0b, 0x520, VEC3_ATTR_S)
+    ADD_S(4,  "mExplosionPoint", 0x03212e0c, 0x58c, VEC3_ATTR_S)
+    ADD_S(5,  "mTargetOffset", 0x03212e0d, 0x508, VEC3_ATTR_S)
+    ADD_S(6,  "mExplosionRadius", 0x03212e0e, 0x534, FLOAT_ATTR_S)
+    ADD_S(7,  "mCurrentExplosionRadius", 0x03212e0f, 0x540, FLOAT_ATTR_S)
+    ADD_S(8,  "mTimeOfLastDamageCheck", 0x03212e10, 0x568, UINT64_ATTR_S)
+    ADD_S(9,  "mBombPhase", 0x03212e11, 0x544, INTX_ATTR_S(Int_mBombPhase))
+    ADD_S(10, "mDamageType", 0x0679bfa0, 0x538, INTX_ATTR_S(Int_mDamageType))
+    ADD_S(11, "mProjectileScale", 0x0679c043, 0x53c, FLOAT_ATTR_S)
+    ADD_S(12, "mPhaseTimer", 0x0679c063, 0x548, PTRX_ATTR_S(Read_00ae3470, Write_00ae3490, Validate_00ae3310, ToXml_00ac8050))
+    ADD_S(13, "mTargetDamagePointId", 0x0679c095, 0x598, INTX_ATTR_S(Int_mTargetDamagePointId))
+    ADD_S(14, "mTargetPoint", 0x0679c0b5, 0x59c, VEC3_ATTR_S)
+    ADD_S(15, "mStrikeType", 0x0679c1b3, 0x5d0, INTX_ATTR_S(Int_mStrikeType))
+    ADD_S(16, "mTargetStruck", 0x0679c1e6, 0x5d4, PTR_ATTR_S(cGameData_s01359ed0, Read_00aca060, Write_00bca960, Validate_00b6f550))
+    ADD_S(17, "mpTarget", 0x0679c218, 0x5d8, PTR_ATTR_S(cSpatialObject_s01359ed0, Read_00bdc650, Write_00bdd350, Validate_00b6f550))
+    ADD_S(18, "mWaveFrontTargetCities", 0x0679c258, 0x5dc, PTRX_ATTR_S(Read_00bf3ea0, Write_00aca730, Validate_00b6f860, ToXml_00c6c390))
+    ADD_S(19, "mDamagedObjects", 0x0679c2c1, 0x570, PTRX_ATTR_S(Read_00cbb4c0_s01359ed0, Write_00cbad90, Validate_00bf2670, ToXml_00cbb590))
+}
+
+// @ 0x01359ed0
+void InitToolBaseAttributes()
+{
+    ADD_TO_S(cToolBase_sAttributes, 0, "mpOwner", 0x032128d8, 0x524, PTR_ATTR_S(cGameData_s01359ed0, Read_00bd0d50, Write_00bd17b0, Validate_00bcd450))
+    ADD_TO_S(cToolBase_sAttributes, 1, "mLastPosition", 0x032128d9, 0x518, VEC3_ATTR_S)
+    ADD_TO_S(cToolBase_sAttributes, 2, "mMinDamage", 0x032128da, 0x528, INT_ATTR_S(Int_mMinDamage))
+    ADD_TO_S(cToolBase_sAttributes, 3, "mMaxDamage", 0x032128db, 0x52c, INT_ATTR_S(Int_mMaxDamage))
+    ADD_TO_S(cToolBase_sAttributes, 4, "mDamageType", 0x032128dc, 0x530, INT_ATTR_S(Int_mDamageType))
+    ADD_TO_S(cToolBase_sAttributes, 5, "mTool", 0x032128dd, 0x534, PTR_ATTR_S(cWeapon_s01359ed0, Read_00bceb00, Write_00bd1780, Validate_00c87090))
+}
+
+}  // namespace Simulator
+// ---- items of slice s01359ed0 end
 
 // @ 0x0135ae10
 void E422()

@@ -49,6 +49,7 @@
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_scanCharRef@@YAHPBUencoding@@PBD1PAPBD@Z  00910d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_scanRef@@YAHPBUencoding@@PBD1PAPBD@Z  00910dd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_scanAtts@@YAHPBUencoding@@PBD1PAPBD@Z  00910fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_contentTok@@YAHPBUencoding@@PBD1PAPBD@Z  00911880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_prologTok@@YAHPBUencoding@@PBD1PAPBD@Z  00911f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_attributeValueTok@@YAHPBUencoding@@PBD1PAPBD@Z  009125f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmltok.cpp  ?little2_entityValueTok@@YAHPBUencoding@@PBD1PAPBD@Z  00912750  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

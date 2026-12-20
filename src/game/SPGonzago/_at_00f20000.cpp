@@ -623,14 +623,18 @@ static inline int* call_f213f0(void* a, void* b, int c) {
 }
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
+    void   c41d60(void* key);                    // 0x00c41d60
     void   c12310(unsigned id, int a, int b);    // 0x00c12310  InterruptAnimation
     void   c446d0(void* v, int n);               // 0x00c446d0  ApplyImpulse
     void   c6f770(int a, int b);                 // 0x00c6f770
     float* d20610();                             // 0x00d20610  GetVelocity
     int*   f3f950(void* noun);                   // 0x00f3f950
+    int*   b18530();                             // 0x00b18530  cGameData accessor
     int**  b1f9c0();                             // 0x00b1f9c0  item list begin/end
     void*  b20c60(void* type);                   // 0x00b20c60  CreateNoun
     void   f1be10(void* a, void* b);             // 0x00f1be10  AddObj
+    void   f1c4b0();                             // 0x00f1c4b0  End
+    void   b225d0(void* n);                      // 0x00b225d0  RemoveNoun
     void   d00f80(void** out, void* key);        // 0x00d00f80  tree find
     void   d25e00();                             // 0x00d25e00
 };
@@ -1004,6 +1008,186 @@ struct Tray26360 {
   int fn26380();
 };
 // ---- items of slice s00f25a40 end
+
+// ---- declarations for functions moved in from slice files (0x00f217a0 .. 0x00f24dc0)
+// unnamed retail globals (address in the comment)
+extern "C" unsigned int DAT_016c83c0;      // 0x016c83c0
+extern "C" unsigned int DAT_016c83c4;      // 0x016c83c4
+extern "C" int          DAT_0164dc58;      // 0x0164dc58
+extern "C" float        DAT_015d9c6c;      // 0x015d9c6c
+extern "C" float        DAT_015ada7c[];    // 0x015ada7c
+extern "C" float        DAT_01470f1c;      // 0x01470f1c (2.0f)
+extern "C" unsigned int g_16c83a4;         // 0x016c83a4
+extern "C" unsigned int g_16c83b0;         // 0x016c83b0
+extern "C" unsigned int g_164dc58;         // 0x0164dc58
+// retail callees
+extern "C" float  SP_GetPropertyT_float(void*, unsigned int, float);   // 0x004e1c70
+extern "C" void*  SP_App();                                            // 0x0067dd10
+extern "C" void*  SP_PlanetModel();                                    // 0x00b3d350
+extern "C" unsigned SP_GameTimeManager();                              // 0x00b3d380
+extern "C" void   FUN_00eed0b0(unsigned int, void*, void*);            // 0x00eed0b0
+extern "C" void   FUN_00bab900(void*, void*);                          // 0x00bab900
+extern "C" void   sub_f24200();                                        // 0x00f24200
+extern "C" void*  FUN_00f473a0(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
+extern "C" void   FUN_00829110(void***, void**, void**, void**, int);  // 0x00829110
+extern "C" int*   FUN_00f19200(int*);                                  // 0x00f19200
+extern "C" unsigned int DAT_016c83d8;                                  // 0x016c83d8
+extern "C" unsigned char g_016c83cc[];                                 // 0x016c83cc (alias of g_evtPropKey_16c83cc)
+extern "C" int*   FUN_00b18e00(int*);                                  // 0x00b18e00
+extern "C" int    sk_unshift(int, unsigned int);                        // 0x00f20c90
+extern "C" void   FUN_00f22710(int*, int*);                            // 0x00f22710
+void FUN_00f20ef0_tick(void*, float);                                  // 0x00f20ef0 (different signature here)
+
+// 0x00f21850: one float property of a property-manager entry
+struct Prop_00f21850 {
+    char pad[0x12];
+    unsigned short type;                       // +0x12
+    float* __thiscall GetFloat();              // 0x0041ea70
+    unsigned* __thiscall GetUInt();            // 0x0041ea00
+};
+typedef bool (__thiscall *HasPropFn_00f21850)(void* self, unsigned id, Prop_00f21850** out);
+#define F21850_REF_RELEASE(p) ((void(__thiscall*)(void*))VFN((p), 4))((p))
+
+// 0x00f22930: editor verb applying a property to every inventory item
+struct Owner_s00f2_2930 {
+    char pad[0xe58];
+    float mCurrent;                            // +0xe58
+    float mPending;                            // +0xe5c
+};
+struct PartA_s00f2_2930 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual float Evaluate();                  // +0x34
+};
+struct PartB_s00f2_2930 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual unsigned int Convert();            // +0x30
+};
+struct PartC_s00f2_2930 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual unsigned int Resolve();            // +0x2c
+};
+struct Record_s00f2_2930 {
+    char pad[0x10];
+    unsigned short mFlags;                     // +0x10
+    unsigned short mType;                      // +0x12
+};
+struct Lookup_s00f2_2930 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool Find(unsigned int key, Record_s00f2_2930** out);  // +0x24
+};
+struct Verb_s00f2_2930 {
+    virtual void v00();
+    virtual unsigned int GetOwnerId();         // +0x04
+    virtual void* GetPart();                   // +0x08
+    char pad[0x14];
+    Lookup_s00f2_2930* mpLookup;               // +0x18
+};
+struct ItemRange { Owner_s00f2_2930** mpBegin; Owner_s00f2_2930** mpEnd; };
+struct cInventory_s00f2_2930 { ItemRange* GetItemID(); };               // 0x00b1f9c0
+struct cGameNounManager_s00f2_2930 { void RemoveNoun(unsigned int); };  // 0x00b225d0
+struct cSPEditorVerbTray_s00f2_2930 {
+    void Refresh(unsigned int ownerId, Owner_s00f2_2930* owner);        // 0x00f1be10
+    bool Step();                                                        // 0x00f1c4b0
+};
+struct GameGlobals_s00f2_2930 {
+    char pad[0x78];
+    cSPEditorVerbTray_s00f2_2930* mpTray;      // +0x78
+};
+extern "C" GameGlobals_s00f2_2930* g_16c7aa4;  // 0x016c7aa4
+cInventory_s00f2_2930* SP_NounManager_s00f2_2930();  // 0x00b3d300
+static inline const unsigned int* RecordData_s00f2_2930(const Record_s00f2_2930* rec)
+{
+    if (rec->mFlags & 0x30)
+        return *(const unsigned int* const*)rec;
+    return (const unsigned int*)(rec->mType ? rec : 0);
+}
+static inline const unsigned int& RecordValue_s00f2_2930(const Record_s00f2_2930* rec)
+{
+    if (rec->mType == 0xa || rec->mType == 0x10)
+        return *RecordData_s00f2_2930(rec);
+    return g_164dc58;
+}
+static inline unsigned int ValueOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigned int key)
+{
+    Record_s00f2_2930* rec;
+    if (lookup && lookup->Find(key, &rec))
+        return RecordValue_s00f2_2930(rec);
+    return 0;
+}
+static inline int IntOf_s00f2_2930(Lookup_s00f2_2930* lookup, unsigned int key) { return FUN_00ac8fa0((int*)lookup, (int)key, 0); }
+
+// 0x00f22aa0 .. 0x00f235e0: drama-event spawner helpers
+struct V3f { float x, y, z; };
+struct LocomotionRequest { void* mpData; int pad[28]; LocomotionRequest(); };  // ctor 0x00ac9850
+static float GetPropF(void* p, unsigned int key, void** out)
+{
+    float v;
+    if (p != 0 && (*(char(__thiscall**)(void*, unsigned int, void**))((char*)*(void**)p + 0x24))(
+                       p, key, out) != 0) {
+        void* q = *out;
+        unsigned short t = *(unsigned short*)((char*)q + 0x12);
+        float* pv;
+        if (t != 0xd && t != 0x10)
+            pv = (float*)&DAT_015d9c6c;
+        else if (*(uint8_t*)((char*)q + 0x10) & 0x30)
+            pv = (float*)*(int*)q;
+        else
+            pv = (float*)((t != 0 ? -1 : 0) & (int)q);
+        v = *pv;
+    } else
+        v = 0.0f;
+    return v;
+}
+static int GetPropI(void* p, unsigned int key, void** out)
+{
+    int v;
+    if (p != 0 && (*(char(__thiscall**)(void*, unsigned int, void**))((char*)*(void**)p + 0x24))(
+                       p, key, out) != 0) {
+        void* q = *out;
+        unsigned short t = *(unsigned short*)((char*)q + 0x12);
+        int* pv;
+        if (t != 0xa && t != 0x10)
+            pv = (int*)&DAT_0164dc58;
+        else if (*(uint8_t*)((char*)q + 0x10) & 0x30)
+            pv = (int*)*(int*)q;
+        else
+            pv = (int*)((t != 0 ? -1 : 0) & (int)q);
+        v = *pv;
+    } else
+        v = 0;
+    return v;
+}
+
+// 0x00f23cd0 / 0x00f23d20: drama-event instance accessors
+struct GameDataAccess { unsigned int GameData(); };   // 0x00b18530 ecx = this
+struct GameTimeAccess { int Now(); };                 // 0x00b316c0 ecx = this
+struct PlanetModelOrient { void BuildSurfaceOrientation2(void* a, void* b, void* c); }; // 0x00b7f250
+extern "C" int* FUN_00ae6760(int*);                   // 0x00ae6760
+static inline int FlagB58(int* noun)
+{
+    return (int)((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1);
+}
+
+// 0x00f24dc0: game-data vector snapshots
+struct GameDataList_s00f2_4dc0 {
+    void* mPad00; void** mpBegin; void** mpEnd; void* mPad0c; void* mAllocator;
+};
+struct PtrVector_s00f2_4dc0 {
+    void** mpBegin; void** mpEnd; void** mpCap;
+    PtrVector_s00f2_4dc0* Reserve(unsigned n, void* allocator);   // 0x00b93c60
+};
+struct GameDataMgr_s00f2_4dc0 {
+    GameDataList_s00f2_4dc0* GetGameDataVector(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e); // 0x00b21340
+};
 
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
@@ -1658,11 +1842,18 @@ extern "C" void __cdecl FUN_00f21760(V0c* self) throw(...)
     }
 }
 
-// 0x00f217a0 (byte-exact lifted version: match/slices/s00f217a0/s00f217a0.cpp)
-void __cdecl FUN_00f217a0(EvtEntity* self)
+// @ 0x00f217a0
+extern "C" void __cdecl FUN_00f217a0(int a4)
 {
-    void* prop = self->mpProp;
-    sub_ac8fa0(prop, g_evtPropKey_16c83cc, 0);
+    int t1000;
+    int t1001;
+    int t1002;
+    t1000 = *(int*)g_016c83cc;
+    t1001 = a4;
+    t1002 = *(int*)((char*)(t1001) + 24);
+    int& t1002_r = t1002;
+    ((void(__cdecl*)(...))&FUN_00ac8fa0)((unsigned int)t1002_r, (unsigned int)t1000, (unsigned int)0);
+    return;
 }
 
 // @ 0x00f217c0
@@ -1741,6 +1932,72 @@ struct IEffect_f21d {
 };
 extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
 // ---- items of slice s00f21850 end
+
+// @ 0x00f21850
+void __cdecl FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3, float* param_4,
+                          float* param_5, float* param_6)
+{
+    *param_6 = 1.0f;
+    *param_3 = 1.0f;
+    *param_2 = 1.0f;
+    void* local = 0;
+    void* mgr = (void*)SP::PropertyManager();
+    if (local) {
+        void* t = local;
+        local = 0;
+        F21850_REF_RELEASE(t);
+    }
+    if (!((bool(__thiscall*)(void*, unsigned, unsigned, void**))VFN(mgr, 0x2c))(mgr, param_1[0], param_1[2], &local)) {
+        if (local)
+            F21850_REF_RELEASE(local);
+        return;
+    }
+    Prop_00f21850* prop;
+    void* o = local;
+    if (o) {
+        if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611535u, &prop) && prop->type == 0xd)
+            *param_6 = *prop->GetFloat();
+        o = local;
+        if (o) {
+            if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611549u, &prop) && prop->type == 0xd)
+                *param_2 = *prop->GetFloat();
+            o = local;
+            if (o) {
+                if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x761154fu, &prop) && prop->type == 0xd)
+                    *param_3 = *prop->GetFloat();
+                o = local;
+            }
+        }
+    }
+    *param_4 = *param_2;
+    *param_5 = *param_3;
+    if (param_1[9] != 2) {
+        if (local)
+            F21850_REF_RELEASE(local);
+        return;
+    }
+    unsigned kind;
+    if (local && ((HasPropFn_00f21850)VFN(local, 0x24))(local, DAT_016c83b8, &prop) && prop->type == 0xa)
+        kind = *prop->GetUInt();
+    else
+        kind = (unsigned)param_1;
+    float scale = FUN_00f200c0(param_1[0xb], (int)kind);
+    *param_6 = *param_6 * scale;
+    *param_2 = *param_2 * scale;
+    *param_3 = *param_3 * scale;
+    *param_4 = *param_2;
+    *param_5 = *param_3;
+    if (kind == 8 || kind == 0xf || kind == 0xb) {
+        float lo, hi;
+        FUN_00eed0b0((unsigned)((char*)param_1 + 0x28), &lo, &hi);
+        const float* m1 = (*param_2 > lo) ? &lo : param_2;
+        *param_2 = *m1;
+        const float* m2 = (hi > *param_3) ? &hi : param_3;
+        *param_3 = *m2;
+    }
+    if (local)
+        F21850_REF_RELEASE(local);
+}
 
 // @ 0x00f21a90
 unsigned int FUN_00f21a90(int* param_1)
@@ -1975,6 +2232,28 @@ void FUN_00f22630(Owner* owner, uint32_t id)
   t->Send(&m);
 }
 
+// @ 0x00f22930
+void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
+{
+    owner->mCurrent = owner->mPending;
+    PartA_s00f2_2930* const a = (PartA_s00f2_2930*)verb->GetPart();
+    PartB_s00f2_2930* const b = (PartB_s00f2_2930*)verb->GetPart();
+    PartC_s00f2_2930* const c = (PartC_s00f2_2930*)verb->GetPart();
+    FUN_00f21d30((Vec3_f21d*)(uintptr_t)c->Resolve(), (Quat_f21d*)(uintptr_t)b->Convert(),
+                 a->Evaluate(), (unsigned)IntOf_s00f2_2930(verb->mpLookup, g_16c83a4));
+    FUN_00f22630((Owner*)owner, IntOf_s00f2_2930(verb->mpLookup, g_16c83b0));
+    const ItemRange& items = *((cInventory_s00f2_2930*)SP_NounManager_s00f2_2930())->GetItemID();
+    for (Owner_s00f2_2930** it = items.mpBegin, **end = items.mpEnd; it != end; ++it) {
+        Owner_s00f2_2930* const item = *it;
+        item->mCurrent = owner->mPending;
+        FUN_00f22630((Owner*)item, ValueOf_s00f2_2930(verb->mpLookup, g_16c83b0));
+    }
+    cSPEditorVerbTray_s00f2_2930* tray = g_16c7aa4->mpTray;
+    tray->Refresh(verb->GetOwnerId(), owner);
+    ((cGameNounManager_s00f2_2930*)SP_NounManager_s00f2_2930())->RemoveNoun(verb->GetOwnerId());
+    g_16c7aa4->mpTray->Step();
+}
+
 // @ 0x00f23220
 void FUN_00f23220(int* a, void* b, float c, float d, float e)
 {
@@ -2012,6 +2291,254 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
         if (flag) FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b0, 0));
         else      FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b4, 0));
     }
+}
+
+// @ 0x00f22aa0
+void FUN_00f22aa0(int* ev, int* noun)
+{
+    void* o1 = (void*)ev[6];
+    float a = SP_GetPropertyT_float(o1, DAT_016c83c4, 0.0f);
+    void* o2 = (void*)ev[6];
+    float b = SP_GetPropertyT_float(o2, DAT_016c83c0, 0.0f);
+    *(float*)((char*)noun + 0xb1c) = a;
+    *(char*)((char*)noun + 0xb18) = 1;
+    FUN_00f203c0((IVObj*)noun, b, FUN_00f20550);
+
+    int* r1 = ((Evt*)ev)->v08();
+    int* r2 = ((Evt*)ev)->v08();
+    int* r3 = ((Evt*)ev)->v08();
+    void* o3 = (void*)ev[6];
+    FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)DAT_016c83a4, 0));
+    void* o4 = (void*)ev[6];
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)DAT_016c83b0, 0));
+
+    int** it = ((Fns*)SP::NounManager())->b1f9c0();
+    int* p = it[0];
+    int* last = it[1];
+    for (; p != last; ++p) {
+        int* item = (int*)*p;
+        void* s1; void* s2; void* s3;
+        float c = GetPropF((void*)ev[6], DAT_016c83c4, &s1);
+        float d = GetPropF((void*)ev[6], DAT_016c83c0, &s2);
+        *(char*)((char*)item + 0xb18) = 1;
+        *(float*)((char*)item + 0xb1c) = c;
+        FUN_00f203c0((IVObj*)item, d, FUN_00f20550);
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s3));
+    }
+
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+    ((Fns*)SP::NounManager())->b225d0(((Evt*)ev)->v04());
+    ((Fns*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->f1c4b0();
+}
+
+// @ 0x00f22d50
+void FUN_00f22d50(int* ev, int* noun)
+{
+    void* o1 = (void*)ev[6];
+    float a = SP_GetPropertyT_float(o1, DAT_016c83c4, 0.0f);
+    void* o2 = (void*)ev[6];
+    float b = SP_GetPropertyT_float(o2, DAT_016c83c0, 0.0f);
+    *(float*)((char*)noun + 0xb14) = a;
+    *(char*)((char*)noun + 0xb10) = 1;
+    FUN_00f203c0((IVObj*)noun, b, FUN_00f20590);
+
+    int* r1 = ((Evt*)ev)->v08();
+    int* r2 = ((Evt*)ev)->v08();
+    int* r3 = ((Evt*)ev)->v08();
+    void* o3 = (void*)ev[6];
+    FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                 (unsigned int)FUN_00ac8fa0((int*)o3, (int)DAT_016c83a4, 0));
+    void* o4 = (void*)ev[6];
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o4, (int)DAT_016c83b0, 0));
+
+    int** it = ((Fns*)SP::NounManager())->b1f9c0();
+    int* p = it[0];
+    int* last = it[1];
+    for (; p != last; ++p) {
+        int* item = (int*)*p;
+        void* s1; void* s2; void* s3;
+        float c = GetPropF((void*)ev[6], DAT_016c83c4, &s1);
+        float d = GetPropF((void*)ev[6], DAT_016c83c0, &s2);
+        *(char*)((char*)item + 0xb10) = 1;
+        *(float*)((char*)item + 0xb14) = c;
+        FUN_00f203c0((IVObj*)item, d, FUN_00f20590);
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s3));
+    }
+
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+    ((Fns*)SP::NounManager())->b225d0(((Evt*)ev)->v04());
+    ((Fns*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->f1c4b0();
+}
+
+// @ 0x00f23000
+void FUN_00f23000(int* ev, int* noun)
+{
+    void* o0 = (void*)ev[6];
+    float f = SP_GetPropertyT_float(o0, DAT_016c83c0, 0.0f);
+    ((Fns*)noun)->c0d0c0(7, 1);
+    FUN_00f203c0((IVObj*)noun, f, FUN_00f205d0);
+
+    int* r1 = ((Evt*)ev)->v08();
+    int* r2 = ((Evt*)ev)->v08();
+    int* r3 = ((Evt*)ev)->v08();
+    void* o1 = (void*)ev[6];
+    FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                 (unsigned int)FUN_00ac8fa0((int*)o1, (int)DAT_016c83a4, 0));
+    void* o2 = (void*)ev[6];
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)o2, (int)DAT_016c83b0, 0));
+
+    int** it = ((Fns*)SP::NounManager())->b1f9c0();
+    int* p = it[0];
+    int* last = it[1];
+    for (; p != last; ++p) {
+        int* item = (int*)*p;
+        void* s1; void* s2;
+        float c = GetPropF((void*)ev[6], DAT_016c83c0, &s1);
+        ((Fns*)item)->c0d0c0(7, 1);
+        FUN_00f203c0((IVObj*)item, c, FUN_00f205d0);
+        FUN_00f22630((Owner*)item, GetPropI((void*)ev[6], DAT_016c83b0, &s2));
+    }
+
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+    ((Fns*)SP::NounManager())->b225d0(((Evt*)ev)->v04());
+    ((Fns*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->f1c4b0();
+}
+
+// @ 0x00f233b0
+void FUN_00f233b0(int* ev, int* noun)
+{
+    if (*(char*)((char*)noun + 0xe60) == 1)
+        return;
+    if ((char)(*(unsigned int*)((char*)noun + 0xb58) >> 8) & 1)
+        return;
+
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+
+    float pos[3];
+    float orient[4];
+    if (FUN_00f21310(ev, pos, orient) == 0)
+        return;
+
+    float* np = ((Evt*)((char*)noun + 0xc0))->v2c();
+    float d[3];
+    d[0] = pos[0] - np[0];
+    d[1] = pos[1] - np[1];
+    d[2] = pos[2] - np[2];
+
+    int* gd = ((Fns*)((Evt*)ev)->v04())->b18530();
+    if (*(int*)((char*)gd + 0x24) == 0) {
+        int* r1 = ((Evt*)ev)->v08();
+        int* r2 = ((Evt*)ev)->v08();
+        int* r3 = ((Evt*)ev)->v08();
+        void* o = (void*)ev[6];
+        FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                     (unsigned int)FUN_00ac8fa0((int*)o, (int)DAT_016c83a4, 0));
+    }
+
+    char flag = (char)((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1);
+    FUN_00f23300(ev, noun, pos, orient, flag);
+
+    if (flag) {
+        void* a = SP_App();
+        void* b = (*(void*(__thiscall**)(void*))((char*)*(void**)a + 0x50))(a);
+        void* c = (*(void*(__thiscall**)(void*))((char*)*(void**)b + 0x38))(b);
+        if (c) {
+            void* dd = (*(void*(__thiscall**)(void*, unsigned int))((char*)*(void**)c + 0x0c))(
+                           c, 0x2a7ecd2);
+            if (dd)
+                ((Fns*)dd)->d25e00();
+        }
+    }
+
+    float v = DAT_01470f1c;
+    *(char*)((char*)noun + 0xe60) = 1;
+    FUN_00f20350((IVObj*)noun, v, (void(__cdecl*)(UIEntry*))FUN_00f20b60);
+
+    int** it = ((Fns*)SP::NounManager())->b1f9c0();
+    int* p = it[0];
+    int* last = it[1];
+    for (; p != last; ++p) {
+        int* item = (int*)*p;
+        float* ip = ((Evt*)((char*)item + 0xc0))->v2c();
+        V3f a;
+        a.x = ip[0] + d[0];
+        a.y = ip[1] + d[1];
+        a.z = ip[2] + d[2];
+        float pt[3] = { a.x, a.y, a.z };
+        FUN_00f23300(ev, item, pt, orient, 0);
+    }
+}
+
+// @ 0x00f235e0
+void FUN_00f235e0(int* ev, int* noun)
+{
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+    if (*(char*)((char*)noun + 0xe61) == 1)
+        return;
+
+    float tmp[3];
+    float* dp = sub_59aed0(tmp, (void*)DAT_015ada7c,
+                           ((Evt*)((Evt*)ev)->v08())->v30());
+    float d0 = dp[0];
+    float d1 = dp[1];
+    float d2 = dp[2];
+
+    int* sub = ev - 0xd;
+    void* rr = sub ? (void*)((Evt*)sub)->v0c(0x1186577) : 0;
+
+    float bb[6];
+    float* q = ((Evt*)((char*)noun + 0xc0))->v6c(bb);
+    V3f mm;
+    float* c = q + 3;
+    mm.x = (c[0] + q[0]) * kCtlHalf;
+    mm.y = (c[1] + q[1]) * kCtlHalf;
+    mm.z = (c[2] + q[2]) * kCtlHalf;
+    tmp[0] = mm.x;
+    tmp[1] = mm.y;
+    tmp[2] = mm.z;
+
+    float* pp = ((Evt*)rr)->v2c();
+    float dot = (tmp[1] - pp[1]) * d1 + (tmp[2] - pp[2]) * d2 + (tmp[0] - pp[0]) * d0;
+    if (0.0f > dot)
+        return;
+
+    int* g = ((Fns*)*(void**)((char*)DAT_016c7aa4 + 0x74))->f3f950(((Evt*)ev)->v04());
+    float speed = *(float*)((char*)g + 0x4a0) * DAT_01470f1c;
+    float* vel = ((Fns*)((char*)noun + 0xc0))->d20610();
+    float t = speed - (vel[1] * d1 + vel[2] * d2 + vel[0] * d0);
+    float d2v[3];
+    d2v[0] = d0 * t;
+    d2v[1] = d1 * t;
+    d2v[2] = d2 * t;
+
+    if (((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1) != 0) {
+        LocomotionRequest req;
+        ((Evt*)((char*)noun + 0xc0))->vdc(&req);
+        if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
+            operator delete[](req.mpData);
+    }
+
+    ((Fns*)((char*)noun + 0xc0))->c446d0(d2v, 0);
+    ((Fns*)noun)->c12310(0x7b5063e, -1, 0);
+    float v = kCtlHalf;
+    *(char*)((char*)noun + 0x137) = 0;
+    *(int*)((char*)noun + 0x2b0) = 3;
+    *(char*)((char*)noun + 0x164) = 1;
+    *(char*)((char*)noun + 0xe61) = 1;
+    FUN_00f20350((IVObj*)noun, v, (void(__cdecl*)(UIEntry*))FUN_00f20b20);
+
+    int* r1 = ((Evt*)ev)->v08();
+    int* r2 = ((Evt*)ev)->v08();
+    int* r3 = ((Evt*)ev)->v08();
+    FUN_00f21d30((Vec3_f21d*)((Evt*)r3)->v2c(), (Quat_f21d*)((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                 (unsigned int)FUN_00ac8fa0((int*)ev[6], (int)DAT_016c83a4, 0));
+    FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)ev[6], (int)DAT_016c83b0, 0));
 }
 
 // @ 0x00f238e0
@@ -2129,6 +2656,126 @@ struct IEvent_f24060 {
     virtual void v0();
     virtual void* GetTarget();   // +0x04
 };
+// @ 0x00f23cd0
+char FUN_00f23cd0(int* ev, int* noun)
+{
+    unsigned int gd = (unsigned int)((GameDataAccess*)ev)->GameData();
+    if (*(int*)(gd + 0x24) == 0) {
+        int iVar1 = FUN_00f23c80((int)(uintptr_t)ev, (int)(uintptr_t)noun);
+        unsigned int gt = SP_GameTimeManager();
+        int iVar2 = ((GameTimeAccess*)gt)->Now();
+        if (iVar1 == -1 || iVar1 < iVar2 - 1000)
+            return 1;
+    }
+    return 0;
+}
+
+// @ 0x00f23d20
+void FUN_00f23d20(int* param_1, int* param_2)
+{
+    if (((cDramaEventInstance*)param_1)->IsDead() != 0)
+        return;
+    if (param_2 != 0 && ((cDramaEventInstance*)param_2)->IsDead() != 0)
+        return;
+    if (*(int*)(DAT_016c7aa4 + 0xcc) != 2)
+        return;
+
+    int* piVar9 = param_1;
+    int* piVar10 = param_2;
+    if (param_2 != 0) {
+        int iVar2 = (int)((cDramaEventInstance*)param_2)->GetComponent(0x175cdc9);
+        if (iVar2 == 0)
+            iVar2 = (int)((cDramaEventInstance*)param_2)->GetComponent(0x3a25119);
+        if (iVar2 != 0) {
+            piVar9 = param_2;
+            piVar10 = param_1;
+        }
+    }
+    if (piVar9 == 0)
+        return;
+
+    int iVar2 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x175cdc9);
+    if (iVar2 != 0 && *(int*)(iVar2 + 0x38) == 0xb) {
+        unsigned int uVar3 = (unsigned int)FUN_00f19200(piVar10);
+        void* uVar4 = 0;
+        FUN_00f217a0((int)(uintptr_t)(iVar2 + 0x34));
+        int iVar5 = FUN_00f217c0(piVar10, uVar4);
+        if (iVar5 != 0) {
+            FUN_00f23be0((void*)(uintptr_t)uVar3, (int*)(iVar5 + 0x130), (int*)(iVar2 + 0x34));
+            return;
+        }
+        char cVar1 = FUN_00f23cd0((int*)iVar2, piVar10);
+        if (cVar1 != 0 && *param_2 == 2) {
+            int* piVar6 = FUN_00b18e00(piVar10);
+            float fVar12;
+            if (piVar6 == 0) {
+                fVar12 = DAT_01485720;
+            } else {
+                fVar12 = ((float(__thiscall*)(void*))*(void**)(*piVar6 + 0x34))(piVar6);
+            }
+            unsigned int uVar3b = (unsigned int)sk_unshift(*(int*)(iVar2 + 0x4c), DAT_016c83d8);
+            int* piVar6b = param_2 + 2;
+            int* param_2b = param_2 + 5;
+            unsigned char au[0x30];
+            ((PlanetModelOrient*)SP_PlanetModel())->BuildSurfaceOrientation2(au, piVar6b, param_2b);
+            FUN_00f21d30((Vec3_f21d*)piVar6b, (Quat_f21d*)au, fVar12, uVar3b);
+        }
+    }
+
+    iVar2 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x3a25119);
+    if (iVar2 != 0) {
+        if (*(int*)(iVar2 + 0x134) == 0xd) {
+            FUN_00f20990((Ctl2*)(iVar2 + 0x130), (IVObj*)piVar10);
+            return;
+        }
+        return;
+    }
+
+    iVar2 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x175cdc9);
+    if (iVar2 == 0)
+        return;
+    int iVar5 = iVar2 + 0x34;
+    if (*(int*)(iVar2 + 0x38) == 0)
+        return;
+
+    int* iVar8 = FUN_00ae6760(piVar10);
+    if (iVar8 != 0 && *(char*)((char*)iVar8 + 0xbcd) == 0 && *(int*)(iVar2 + 0x38) == 6) {
+        FUN_00f20900((CtlBase*)iVar5, (int*)((char*)iVar8 + 0x508));
+        return;
+    }
+
+    iVar8 = FUN_00f19200(piVar10);
+    if (iVar8 == 0 || *(char*)((char*)iVar8 + 0xb5e) != 0)
+        return;
+
+    switch (*(int*)(iVar2 + 0x38)) {
+    case 1:
+        if (FlagB58(iVar8)) FUN_00f22710((int*)iVar5, iVar8);
+        break;
+    case 2:
+        if (FlagB58(iVar8)) FUN_00f22930((Verb_s00f2_2930*)iVar5, (Owner_s00f2_2930*)iVar8);
+        break;
+    case 3:
+        if (FlagB58(iVar8)) FUN_00f23000((int*)iVar5, iVar8);
+        break;
+    case 4:
+        if (FlagB58(iVar8)) FUN_00f22d50((int*)iVar5, iVar8);
+        break;
+    case 5:
+        if (FlagB58(iVar8)) FUN_00f22aa0((int*)iVar5, iVar8);
+        break;
+    case 6:
+        FUN_00f20900((CtlBase*)iVar5, (int*)((char*)iVar8 + 0x5a8));
+        break;
+    case 7:
+        FUN_00f235e0((int*)iVar5, iVar8);
+        break;
+    case 8:
+        FUN_00f233b0((int*)iVar5, iVar8);
+        break;
+    }
+}
+
 // @ 0x00f24060
 int FUN_00f24060(int* ev)
 {
@@ -2431,6 +3078,65 @@ void FUN_00f243c0(int* ev, float dt)
 extern "C" unsigned int DAT_016c83ac, DAT_016c83dc;
 void FUN_00f24700(int* a, int* b, int c, float d, float e, float f);  // 0x00f24700
 
+// @ 0x00f24700
+void FUN_00f24700(int* a, int* ev, int b, float c, float d, float e)
+{
+    if (e == 0.0f) {
+        int r = 0;
+        if (ev != 0)
+            r = (int)((int(__thiscall*)(void*, int))*(void**)(*ev + 0x5c))(ev, 0x1186577);
+        ((void(__cdecl*)(void*, void*, void*, float))&FUN_00f20620)(a, (void*)(uintptr_t)r,
+                                                                     (void*)(uintptr_t)b, d);
+        return;
+    }
+
+    int* piVar2 = (int*)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev);
+    int* piVar3 = (int*)SP::GameViewManager();
+    void* vec[3] = { 0, 0, 0 };
+    unsigned int uVar4 = (unsigned int)((int(__thiscall*)(void*, float, void**, int))*(void**)(*piVar2 + 0x2c))
+                             (piVar2, c, vec, 0);
+    ((void(__thiscall*)(void*, unsigned int))*(void**)(*piVar3 + 0x48))(piVar3, uVar4);
+
+    int n = (int)((char*)vec[1] - (char*)vec[0]) >> 2;
+    int* end = (int*)vec[1];
+    bool found = false;
+    for (int i = 0; i < n; ++i) {
+        if ((int)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev) == ((int*)vec[0])[i]) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        int* p = (int*)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev);
+        void* cur = p;
+        if (p != 0)
+            ((void(__thiscall*)(void*))*(void**)(*p + 0xbc))(p);
+        if (vec[1] < vec[2]) {
+            void** slot = (void**)vec[1];
+            vec[1] = (char*)vec[1] + 4;
+            if (slot != 0) {
+                *slot = p;
+                if (p != 0)
+                    ((void(__thiscall*)(void*))*(void**)(*p + 0xbc))(p);
+            }
+        } else {
+            FUN_00bab900(vec[1], &cur);
+            p = (int*)cur;
+        }
+        end = (int*)vec[1];
+        if (p != 0)
+            ((void(__thiscall*)(void*))*(void**)(*p + 0xc0))(p);
+    }
+
+    FUN_00f21080((V0c*)a, vec, (void*)(uintptr_t)b, d, e);
+    for (int* it = (int*)vec[0]; it < end; ++it) {
+        if (*it != 0)
+            ((void(__thiscall*)(void*))*(void**)(*(int*)*it + 0xc0))((void*)*it);
+    }
+    if (vec[0] != 0 && ((int*)vec[0])[-1] != 0)
+        ::operator delete(vec[0]);
+}
+
 // @ 0x00f248b0
 void FUN_00f248b0(int* ev, int* target)
 {
@@ -2583,6 +3289,61 @@ void fn24d90()
     ((EventTree*)&w)->Destroy((int*)w.mpRoot);                                   // destroy the collection tree
     operator delete[](g);
   }
+}
+
+// @ 0x00f24dc0
+void fn24dc0(float dt)
+{
+    sub_f24200();
+    GameDataMgr_s00f2_4dc0* mgr = (GameDataMgr_s00f2_4dc0*)SP::NounManager();
+    GameDataList_s00f2_4dc0* list = mgr->GetGameDataVector(0xcd7d10, 0xd3d420, 0xc5fc70, 0xb1e500,
+                                                           0x18c88e4);
+    int n = (int)((char*)list->mpEnd - (char*)list->mpBegin) >> 2;
+    PtrVector_s00f2_4dc0 tmp;
+    tmp.Reserve((unsigned)n, &list->mAllocator);
+    void** out = tmp.mpBegin;
+    FUN_00829110(&out, list->mpBegin, list->mpEnd, tmp.mpBegin, 0);
+    int count = (int)((char*)out - (char*)tmp.mpBegin) >> 2;
+    void** base = tmp.mpBegin;
+    for (int i = 0; i < count; ++i) {
+        if (((InnerCheck*)base[i])->Check() == 1) continue;
+        char* p = base[i] ? (char*)base[i] + 0x34 : 0;
+        int kind = *(int*)(p + 4);
+        if (kind == 6) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
+        if (kind == 9) { FUN_00f243c0((int*)p, dt); continue; }
+        if (kind == 0xd && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
+    }
+
+    mgr = (GameDataMgr_s00f2_4dc0*)SP::NounManager();
+    GameDataList_s00f2_4dc0* list2 = mgr->GetGameDataVector(0xcd7d10, 0xd3d420, 0xd3d440, 0xb1e500,
+                                                            0x3a2511e);
+    int n2 = (int)((char*)list2->mpEnd - (char*)list2->mpBegin) >> 2;
+    void** buf = 0;
+    if (n2 != 0) {
+        buf = (void**)FUN_00f473a0((unsigned)n2 * 4, "Simulator", 0, 0,
+                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    void** out2 = 0;
+    FUN_00829110(&out2, list2->mpBegin, list2->mpEnd, buf, 0);
+    int count2 = (int)((char*)out2 - (char*)buf) >> 2;
+    void** base2 = buf;
+    for (int i = 0; i < count2; ++i) {
+        if (((InnerCheck*)base2[i])->Check() == 1) continue;
+        char* p = base2[i] ? (char*)base2[i] + 0x130 : 0;
+        int kind = *(int*)(p + 4);
+        if (kind == 6) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
+        if (kind == 9) { FUN_00f243c0((int*)p, dt); continue; }
+        if (kind == 0xd && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
+    }
+
+    for (void** p = buf; p < out2; ++p) {
+        if (*p) ((RefObj*)*p)->v1();
+    }
+    if (buf && ((int*)buf)[-1] != 0) operator delete[](buf);
+    for (void** p = tmp.mpBegin; p < tmp.mpCap; ++p) {
+        if (*p) ((RefObj*)*p)->v1();
+    }
+    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1] != 0) operator delete[](tmp.mpBegin);
 }
 
 // @ 0x00f25050

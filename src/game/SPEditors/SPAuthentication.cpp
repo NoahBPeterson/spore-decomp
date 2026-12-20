@@ -57,6 +57,7 @@ extern "C" __declspec(dllimport) int __cdecl tolower(int c);
 
 // ---- items of slice s006068c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
 void operator delete(void* p);
@@ -731,6 +732,7 @@ class cSPUILayout_s0060_7800 {
 };
 namespace SPUIHelpers {
 bool BeginModal(EA::UTFWin::IWindow_s0060_7800* pWindow, int a, bool b);  // 0x008099a0
+void EndModal(EA::UTFWin::IWindow_s0060_7800* pWindow, uint32_t id, bool b);  // 0x00809c50
 }
 extern "C" void FUN_00809db0(const void* a, const void* b);  // 0x00809db0
 namespace SP {
@@ -775,6 +777,15 @@ class IUIManager_s0060_7800 {
   virtual IMessageBox_s0060_7800* GetMessageBox();  // +0x20
 };
 }
+namespace SP {
+class cIAppSystem;
+cIAppSystem* AppSystem();  // 0x0067dd00 (SP/Accessor.h: AppSystem)
+}
+struct cIAppSystem_s00607df0 {  // vtable of SP::cIAppSystem, as used by s00607800
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+  PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
+  virtual void OpenURL(const wchar_t* url);  // +0x5c
+};
 namespace SP {
 namespace Pollen {
 extern "C" bool GetURL(uint32_t id, string16& out);  // 0x006214c0
@@ -1752,16 +1763,36 @@ class RefCountTemplate_s0060_87b0 {
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace SP { namespace Pollen { IAuthManager* AuthManager(); }}  // 0x00607a60 (stays in the slice: not this object's)
 
-// 0x00606d00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00606d00/s00606d00.cpp
-void * SP::Pollen::cAuthManager::AsInterface(EA::COM::InterfaceId typeID)
+// @ 0x00606d00
+extern "C" int __fastcall FUN_00606d00(char* self, int edx_unused, int a4)
 {
-  switch ((int)typeID) {
-    case 0x40f7cee: return this;
-    case 0x7201461:
-    case (int)0xee3f516e: return this ? (void*)((char*)this + 0x1c) : 0;
-    case 0x2f009dd0: return this;
-  }
-  return 0;
+    int t1001;
+    int t1002;
+    int t1003;
+    t1001 = (int)((int)(self));
+    t1002 = (int)((int)(a4));
+    do {
+        if (t1002 <= (int)119542881) {
+            do {
+                if (t1002 != (int)119542881) {
+                    if (t1002 != (int)(-297840274)) {
+                        if (t1002 != (int)68123886) {
+                            break;
+                        }
+                        return (int)(t1001);
+                    }
+                }
+                if (t1001 != (int)0) {
+                    t1003 = (int)(t1001 + (int)28);
+                    return (int)(hs_bind(t1003));
+                }
+            } while (0);
+        } else if (t1002 == (int)788569552) {
+            break;
+        }
+        t1001 = (int)((int)0);
+    } while (0);
+    return (int)(t1001);
 }
 
 // @ 0x00606d70
@@ -2142,6 +2173,41 @@ bool cOfflinePromptDialog::HandleUIMessage(EA::UTFWin::IWindow_s0060_7800* pWind
 }
 }}  // namespace SP::Pollen
 
+// Login/"play offline" prompt with a "don't ask again" checkbox (class unknown).
+namespace SP { namespace Pollen {
+class cLoginPromptDialog_s00607be0 : public EA::UTFWin::CustomWinProc_s0060_7800 {
+ public:
+  bool HandleUIMessage(EA::UTFWin::IWindow_s0060_7800* pWindow, const EA::UTFWin::Message_s0060_7800& msg);
+  cSPUILayout_s0060_7800 mLayout;  // +0xc
+};
+}}
+
+// @ 0x00607be0
+namespace SP { namespace Pollen {
+bool cLoginPromptDialog_s00607be0::HandleUIMessage(EA::UTFWin::IWindow_s0060_7800* pWindow, const EA::UTFWin::Message_s0060_7800& msg)
+{
+  if (msg.mEventType == 0x287259f6) {
+    if (msg.mpSource->GetControlID() == 0x50fad88 || msg.mpSource->GetControlID() == 0x50fb5d0) {
+      IAuthManager* pAuth = gServiceRegistry ? gServiceRegistry->Get(0x7201461) : 0;
+      if (msg.mpSource->GetControlID() == 0x50fad88) {
+        pAuth->ShowLoginDialog(true);
+        EA::UTFWin::IWindow_s0060_7800* pCheck = mLayout.FindWindowByID(0x50fad80, true);
+        if (pCheck) pAuth->SetRememberPassword(!((pCheck->GetFlags() >> 2) & 1));
+      }
+      if (msg.mpSource->GetControlID() == 0x50fb5d0) pAuth->FinishLogin(true);
+      EA::UTFWin::IWindow_s0060_7800* pDialog = mLayout.FindWindowByID(0x50f92d8, true);
+      if (pDialog) {
+        SPUIHelpers::EndModal(pDialog, msg.mpSource->GetControlID(), true);
+        pDialog->RemoveWinProc(this);
+      }
+      mLayout.Shutdown(true);
+      return true;
+    }
+  }
+  return false;
+}
+}}  // namespace SP::Pollen
+
 // @ 0x00607cf0
 namespace SP { namespace Pollen {
 bool cLoginHelpDialog_s0060_7800::Show()
@@ -2164,6 +2230,32 @@ bool cLoginHelpDialog_s0060_7800::Show()
 }
 }}  // namespace SP::Pollen
 
+// @ 0x00607df0
+namespace SP { namespace Pollen {
+bool cLoginHelpDialog_s0060_7800::HandleUIMessage(EA::UTFWin::IWindow_s0060_7800* pWindow, const EA::UTFWin::Message_s0060_7800& msg)
+{
+  if (msg.mEventType == 0x287259f6) {
+    if (msg.mpSource->GetControlID() == 0x5d011f8) {
+      EA::UTFWin::IWindow_s0060_7800* pDialog = mLayout.FindWindowByID(0x56c1908, true);
+      if (pDialog) {
+        SPUIHelpers::EndModal(pDialog, 0, true);
+        pDialog->RemoveWinProc(this);
+      }
+      mLayout.Shutdown(true);
+      (gServiceRegistry ? gServiceRegistry->Get(0x7201461) : 0)->FinishLogin(true);
+      return true;
+    }
+    if (msg.mpSource->GetControlID() == 0x56c03a0) {
+      string16 url;
+      if (GetURL(0x56bbbd1, url)) ((cIAppSystem_s00607df0*)SP::AppSystem())->OpenURL(url.c_str());
+    }
+  } else if (msg.mEventType == 1 && msg.mKey == 0x42) {
+    return true;
+  }
+  return false;
+}
+}}  // namespace SP::Pollen
+
 // @ 0x00607f30
 namespace SP { namespace Pollen {
 cAuthManager_s0060_7800::cAuthManager_s0060_7800()
@@ -2177,6 +2269,11 @@ cAuthManager_s0060_7800::cAuthManager_s0060_7800()
       mbDontSavePrefs(false),
       mbLoggedIn(false),
       mDialogInProgress(0) {}
+}}  // namespace SP::Pollen
+
+// @ 0x00608090
+namespace SP { namespace Pollen {
+void DestroyAuthManager_s00608090(cAuthManager_s0060_7800* p) { p->~cAuthManager_s0060_7800(); }
 }}  // namespace SP::Pollen
 
 // @ 0x00608120
@@ -2552,3 +2649,8 @@ IAuthManager* AuthManager()
 }
 }
 }
+
+extern unsigned int g_015f35e8;  // runtime-set wide-name hash slot (0x015f35e8)
+
+// @ 0x0129dbe0
+void FUN_0129dbe0() { g_015f35e8 = EA::Hash::FNV1_String16(L"login", 0x811c9dc5, 1); }

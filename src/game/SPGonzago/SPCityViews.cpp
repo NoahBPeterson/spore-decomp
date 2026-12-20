@@ -1923,13 +1923,35 @@ cCitySoundLoopView_s00e8_7cf0* __stdcall MakeCitySoundLoopView(void* owner)
     return p;
 }
 
-// 0x00e88680: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e88680/s00e88680.cpp
+// C++ constructor inlined by the factories below; the standalone retail function at this
+// address is the __fastcall FUN_00e88680 (moved from match/slices/s00e88680/s00e88680.cpp).
 cCityWallsView_s00e8_7cf0::cCityWallsView_s00e8_7cf0()
 {
     mpCity = 0;
     mbFlag38 = false;
     mbFlag39 = false;
     mbFlag3a = false;
+}
+
+// forces its argument into a stack slot, as the retail function does
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+
+// @ 0x00e88680
+extern "C" int __fastcall FUN_00e88680(char* self, int edx_unused)
+{
+    int t1002;
+    int t1006;
+    int t1007;
+    t1002 = (int)((int)(self));
+    ((cSpatialObjectView_s00e8_7cf0*)((int)(self)))->Construct();
+    t1006 = (int)((int)0);
+    *(int*)((char*)(hs_bind(t1002))) = (int)((int)vtbl_citywalls);
+    *(int*)((char*)(t1002) + 52) = (int)(t1006);
+    *(unsigned char*)((char*)(t1002) + 56) = (unsigned char)((unsigned char)(t1006));
+    *(unsigned char*)((char*)(t1002) + 57) = (unsigned char)((unsigned char)(t1006));
+    *(unsigned char*)((char*)(t1002) + 58) = (unsigned char)((unsigned char)(t1006));
+    t1007 = (int)(t1002);
+    return (int)(t1007);
 }
 
 // @ 0x00e88720

@@ -138,6 +138,10 @@ struct pair_s005f_7da0 {
 };
 }
 namespace eastl {
+// @ 0x005f8690  pair<string16,Key>::pair(const string16&, const Key&) -- emitted by this instantiation
+template struct pair_s005f_7da0<string16, Key_s005f_7da0>;
+}
+namespace eastl {
 // @ 0x005f8700  pair<Key,string16>::pair(const Key&, const string16&) -- emitted by this instantiation
 template struct pair_s005f_7da0<Key_s005f_7da0, string16>;
 }
@@ -260,9 +264,6 @@ struct kv_pair {  // hash map value_type
   T1 first;
   T2 second;
 };
-}
-namespace eastl {
-template struct pair_s005f_7da0<string16, Key_s005f_7da0>;
 }
 namespace eastl {
 typedef kv_pair<Key_s005f_7da0, Key_s005f_7da0> KeyKeyPair;

@@ -17,3 +17,5 @@
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?FUN_013a5c20@@YAXXZ  013a5c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveTradeRoute@cSpaceTradeRouteManager@@QAEHPAX@Z  01038300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?RemoveAllTradeRoutesFromSystem@cSpaceTradeRouteManager@@QAE_NPAX@Z  010383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadSTLMapT@TradeRouteMap_s01038410@@QAE?AUTradeRouteIter_s01038410@@U2@ABUTradeRoutePair_s01038410@@UTrueType_s01038410@@@Z  01038f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0cSpaceTradeRouteManager_s01038410@@QAE@XZ  01039070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include

@@ -105,6 +105,24 @@ using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
+// lifted byte-exact helpers (scalars/vector deleting destructors and pointer out-params)
+extern "C" unsigned char g_013eb80c[];          // 0x013eb80c
+extern "C" unsigned char g_013ef094[];          // 0x013ef094 (vtAbility)
+struct C_00405050_s0040_5000 { void FUN_00405050(); };        // 0x00405050
+struct C_0083c750_s0040_5000 { void FUN_0083c750(); };        // 0x0083c750
+struct C_0041f760_s0040_d260 { void FUN_0041f760(); };        // 0x0041f760
+struct C_0041f8e0_s0040_d260 { void FUN_0041f8e0(); };        // 0x0041f8e0
+struct C_004b5440_s0040_d260 { void FUN_004b5440(); };        // 0x004b5440
+struct C_0050ea50_s0040_d260 { void FUN_0050ea50(); };        // 0x0050ea50
+struct C_00421950_s0041_7150 { void FUN_00421950(unsigned int, unsigned int); };  // 0x00421950
+struct C_0041e3b0_s0041_9690 { void FUN_0041e3b0(unsigned int); };  // 0x0041e3b0
+struct C_0041ee90_s0041_9690 { void FUN_0041ee90(unsigned int); };  // 0x0041ee90
+struct C_0041efb0_s0041_9690 { void FUN_0041efb0(unsigned int); };  // 0x0041efb0
+struct C_0041f1e0_s0041_9690 { void FUN_0041f1e0(unsigned int); };  // 0x0041f1e0
+struct C_00421bf0_s0041_9690 { void FUN_00421bf0(unsigned int); };  // 0x00421bf0
+struct C_00422a50_s0041_9690 { int FUN_00422a50(unsigned int); };  // 0x00422a50
+inline bool il2c_cc_ne_s0041_7150(int a, int b) { return a != b; }
+
 // ---- items of slice s00401b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IRefCounted {
     virtual int AddRef();
@@ -7822,7 +7840,6 @@ int ThreadedObject_s0040_4660::Release()
 }
 }  // namespace Resource_s0040_4660
 
-// 0x00405000: not byte-exact; the byte-exact version is the lifted one in match/slices/s00405000/s00405000_lifted.cpp
 BakerCommand_s0040_5000::BakerCommand_s0040_5000(void* pBaker)
 : mpBaker(pBaker), mOptions(1)
 {
@@ -7845,6 +7862,25 @@ BakerCommand_s0040_5000::BakerCommand_s0040_5000(void* pBaker)
         "-dumpProfs^", 7, "dump timing information for bakes completed",
         "-fastDevMode^", 0xc, "enable 'fast' mode until game restart (extremely low quality)",
         0);
+}
+
+#pragma pack(push, 1)
+struct Fr0_s0040_5000 { int dead0[20]; };
+struct Fr1_s0040_5000 { int dead0[1]; };
+#pragma pack(pop)
+struct D_s0040_5000 { int FUN_00405000(int a4); };
+// @ 0x00405000
+int D_s0040_5000::FUN_00405000(int a4)
+{
+    Fr0_s0040_5000 fb;
+    Fr1_s0040_5000 fa;
+    *(int*)(char*)(int)this = (int)g_013eb80c;
+    ((C_00405050_s0040_5000*)((int)this + 20))->FUN_00405050();
+    ((C_0083c750_s0040_5000*)(int)this)->FUN_0083c750();
+    if ((a4 & 1) != 0) {
+        EASTL_allocator_deallocate((void*)(int)this);
+    }
+    return (int)this;
 }
 
 // @ 0x004051e0
@@ -9699,6 +9735,7 @@ void* KeepCreatureAbilityCtor(void* mem, uint16_t a, uint16_t b, void* c)
 }
 #pragma inline_depth()
 
+// @ 0x0040d0c0 (compiler-generated scalar deleting destructor of SlotAbility)
 // @ 0x0040d010
 SlotAbility_s0040_ccb0::SlotAbility_s0040_ccb0()
 : CreatureAbility_s0040_ccb0(0x20d, 100, &mSlots)
@@ -9709,6 +9746,50 @@ SlotAbility_s0040_ccb0::SlotAbility_s0040_ccb0()
 // @ 0x0040d160
 ListAbility_s0040_ccb0::ListAbility_s0040_ccb0()
 {
+}
+
+// scalar deleting destructor of ListAbility (lifted byte-exact)
+struct D_s0040_d260 { void FUN_0040d260(); };
+#pragma pack(push, 1)
+struct Fr0_s0040_d230 { int dead0[18]; };
+struct Fr1_s0040_d230 { int dead0[1]; };
+#pragma pack(pop)
+struct D_s0040_d230 { int FUN_0040d230(int a4); };
+// @ 0x0040d230
+int D_s0040_d230::FUN_0040d230(int a4)
+{
+    Fr0_s0040_d230 fb;
+    Fr1_s0040_d230 fa;
+    ((D_s0040_d260*)(int)this)->FUN_0040d260();
+    if ((a4 & 1) != 0) {
+        EASTL_allocator_deallocate((void*)(int)this);
+    }
+    return (int)this;
+}
+
+#pragma pack(push, 1)
+struct Fr0_s0040_d260 {
+    int dead0[12];
+    int v_l44;
+    int dead1[3];
+    int v_l28;
+    int dead2[5];
+};
+#pragma pack(pop)
+// @ 0x0040d260
+void D_s0040_d260::FUN_0040d260()
+{
+    Fr0_s0040_d260 fb;
+    ((C_004b5440_s0040_d260*)((int)this + 68))->FUN_004b5440();
+    fb.v_l44 = (int)this + 48;
+    fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 20) {
+    }
+    ((C_0050ea50_s0040_d260*)fb.v_l44)->FUN_0050ea50();
+    ((C_0041f8e0_s0040_d260*)((int)this + 28))->FUN_0041f8e0();
+    ((C_0041f760_s0040_d260*)((int)this + 8))->FUN_0041f760();
+    *(int*)(char*)(int)this = (int)g_013ef094;
+    return;
 }
 
 // legacy helper declarations for RefreshProperties (names by address)
@@ -11443,7 +11524,42 @@ void EditorPanel_s0041_6990::CollectAll(EntrySink* out)
     ScratchSlots<2>();
 }
 
-// 0x00417150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00417150/s00417150.cpp
+struct D_s0041_7150 { float FUN_00417150(int a4); };
+// @ 0x00417150
+float D_s0041_7150::FUN_00417150(int a4)
+{
+    int v_l24;
+    int v_l20_q;
+    int dead_0_15;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l108_38;
+    int v_l104_26;
+    int v_l100_25;
+    int dead_1[15];
+    v_l12_40 = a4 + 8;
+    v_l36_i = (int)(int)*(int*)((char*)v_l12_40 + 8);
+    v_l24 = v_l36_i;
+    v_l8 = (int)(int)((int)((unsigned int)v_l24 >> 16) & 255);
+    if (v_l8 >= 97) {
+        if (v_l8 <= 102) {
+            ((C_00421950_s0041_7150*)((int)this + (v_l8 - 97 << 5) + 4484))->FUN_00421950((unsigned int)(int)&v_l20_q, (unsigned int)v_l12_40);
+            v_l108_38 = (int)this + (v_l8 - 97 << 5) + 4484;
+            v_l104_26 = (int)(int)((int)*(int*)((char*)v_l108_38 + 4) + (int)((int)*(int*)((char*)v_l108_38 + 8) << 2));
+            v_l100_25 = (int)(int)*(int*)(char*)v_l104_26;
+            v_l32 = v_l100_25;
+            v_l28 = v_l104_26;
+            if ((int)(unsigned char)il2c_cc_ne_s0041_7150(v_l20_q, v_l32) != 0) {
+                return *(float*)((char*)v_l20_q + 4);
+            }
+        }
+    }
+    return (float)(float)0;
+}
+
 float EditorPanel_s0041_6990::GetSlotValue(KeyedEvent* ev)
 {
     ResourceKey_s0041_6990* key = &ev->key;
@@ -12074,7 +12190,41 @@ char LoadTask::Run(Finisher* fin)
     return 1;
 }
 
-// 0x00419690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00419690/s00419690.cpp
+#pragma pack(push, 1)
+struct Fr0_s0041_9690 {
+    int dead0[45];
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_s0041_9690 { int dead0[1]; };
+#pragma pack(pop)
+struct D_s0041_9690 { void FUN_00419690(int a4); };
+// @ 0x00419690
+void D_s0041_9690::FUN_00419690(int a4)
+{
+    Fr0_s0041_9690 fb;
+    Fr1_s0041_9690 fa;
+    *(int*)((char*)(int)this + 44) = 0;
+    fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 36);
+    fb.v_l16 = (int)this + 48;
+    fb.v_l20 = (int)(int)*(int*)((char*)fb.v_l12 + 8);
+    fb.v_l24 = fb.v_l20 + 152;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l24 + 4) - (int)*(int*)(char*)fb.v_l24) / 140);
+    ((C_0041ee90_s0041_9690*)fb.v_l16)->FUN_0041ee90((unsigned int)fb.v_l8);
+    ((C_0041efb0_s0041_9690*)(fb.v_l16 + 20))->FUN_0041efb0((unsigned int)(fb.v_l12 + 144));
+    ((C_0041e3b0_s0041_9690*)(fb.v_l16 + 40))->FUN_0041e3b0((unsigned int)fb.v_l8);
+    ((C_0041e3b0_s0041_9690*)(fb.v_l16 + 60))->FUN_0041e3b0((unsigned int)fb.v_l8);
+    ((C_0041ee90_s0041_9690*)(fb.v_l16 + 80))->FUN_0041ee90((unsigned int)fb.v_l8);
+    ((C_00421bf0_s0041_9690*)(fb.v_l16 + 100))->FUN_00421bf0((unsigned int)fb.v_l8);
+    ((C_0041f1e0_s0041_9690*)(fb.v_l16 + 120))->FUN_0041f1e0((unsigned int)fb.v_l8);
+    *(int*)((char*)a4 + 28) = 0;
+    ((C_00422a50_s0041_9690*)a4)->FUN_00422a50((unsigned int)(int)this);
+    return;
+}
+
 void __thiscall Task::Prepare(Updater* req)
 {
     f2c = 0;
@@ -12800,9 +12950,12 @@ ThunkD_41a9f0::ThunkD_41a9f0()
 DelObj::DelObj()
 {}
 
+// @ 0x0042fbf0 (DelObj scalar deleting destructor, compiler-generated)
 // @ 0x0042fc20
 EditorResourceD::EditorResourceD()
 {}
+
+// @ 0x0042fc30 (DelObj vector deleting destructor thunk, compiler-generated)
 
 // @ 0x0042fc40
 bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uint32_t p4, void* p5, void* p6, void* p7, void* p8)

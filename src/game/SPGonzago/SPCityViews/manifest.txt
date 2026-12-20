@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPCityViews.cpp  ??0cCityTerritoryViewRetail@@QAE@XZ  00e87d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?MakeCityTerritoryView@@YGPAVcCityTerritoryViewRetail@@PAX@Z  00e87d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?MakeCitySoundLoopView@@YGPAVcCitySoundLoopView_s00e8_7cf0@@PAX@Z  00e88620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityViews.cpp  @FUN_00e88680@8  00e88680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?Init@cCityWallsView_s00e8_7cf0@@QAEXPAX@Z  00e88720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?MakeCityWallsView@@YGPAVcCityWallsView_s00e8_7cf0@@PAX@Z  00e88790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?SetIsVisible@cSpatialObjectView_s00e8_7cf0@@QAEX_N@Z  00e889f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
