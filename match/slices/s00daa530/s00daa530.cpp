@@ -293,40 +293,6 @@ extern int32_t __cdecl FUN_00c9cec0(uint32_t v);               // 0x00c9cec0
 extern "C" int32_t __fastcall FUN_00cee330(void* self);        // 0x00cee330 (this in ecx)
 extern float  __cdecl FUN_00572a10(float lo, float hi);        // 0x00572a10 RandomFloatRange
 
-// =============================================================================================
-
-// @ 0x00daa530
-float __cdecl FUN_00daa530(Creature* c, uint32_t, uint32_t, uint32_t,
-                           behavior_stimuli* stim, uint8_t* out, uint32_t, PState* in20)
-{
-    if (stim != 0) stim->GetAny();
-    *out = 1;
-    void* uVar6 = FUN_00d99420(&c->mpB4C->mOwner1d0, in20->m2d);
-    FUN_00d996e0(uVar6, stim);
-    float fVar5 = (float)stim->mF18;
-
-    Has34* pObj;
-    Has5C* piVar4 = (Has5C*)stim->mTarget;
-    if (piVar4 == 0) {
-        pObj = 0;
-    } else {
-        pObj = (Has34*)piVar4->v5c(0xb033b403);
-    }
-
-    Vec3* pt = pObj->m34.v2c();
-    float tx = pt->x;
-    float ty = pt->y;
-    float tz = pt->z;
-
-    Vec3* pm = c->mC0.v2c();
-    float dx = pm->x - tx;
-    float dy = pm->y - ty;
-    float dz = pm->z - tz;
-
-    if (dz * dz + dy * dy + dx * dx < fVar5 * fVar5) return 1.0f;
-    return 0.0f;
-}
-
 // @ 0x00daa640
 float __cdecl FUN_00daa640(Creature* c, uint32_t, uint32_t, uint32_t,
                            behavior_stimuli* stim, uint8_t* out)
@@ -678,3 +644,56 @@ uint8_t __cdecl FUN_00daafb0(Creature* c, uint32_t, uint32_t, uint32_t, uint32_t
         return 1;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00daa530: the same code as 0x00daa420, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00daa530 {
+namespace SP {
+namespace SP {
+namespace SP {
+namespace SP {
+namespace Simulator {
+namespace SP {
+namespace Simulator {
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+#define F10 float
+typedef float* (__thiscall *TFV)(void*);
+struct Vec3_daa530 { float x, y, z; };
+struct Stim_daa530 {
+  void FUN_00d997e0();
+};
+
+// @ 0x00daa530
+F10 __cdecl FUN_00daa530(int pSelf, u32, u32, u32, void* stim, u8* outflag, u32, int in20)
+{
+  if (stim != 0) {
+    ((Stim_daa530*)stim)->FUN_00d997e0();
+  }
+  *outflag = 1;
+  void* pEntry = FUN_00d99420((void*)(*(int*)(pSelf + 0xb4c) + 0x1d0), *(u32*)(in20 + 0x2d));
+  FUN_00d996e0(pEntry, stim);
+  float fRadius = (float)*(unsigned*)((char*)stim + 0x18);
+  int* pTargetObj = *(int**)((char*)stim + 0x4);
+  int pTargetLoc = pTargetObj ? (*(int(__thiscall**)(void*, u32))(*(void***)pTargetObj + 0x5c / 4))(pTargetObj, 0xb033b403) : 0;
+  float* pT = ((TFV)(*(void***)(pTargetLoc + 0x34))[0x2c / 4])((void*)(pTargetLoc + 0x34));
+  Vec3_daa530 t;
+  t.x = pT[0]; t.y = pT[1]; t.z = pT[2];
+  float* pPos = ((TFV)(*(void***)(pSelf + 0xc0))[0x2c / 4])((void*)(pSelf + 0xc0));
+  float dx = pPos[0] - t.x;
+  float dy = pPos[1] - t.y;
+  float dz = pPos[2] - t.z;
+  if (dz * dz + dy * dy + dx * dx < fRadius * fRadius) {
+    return 1.0f;
+  }
+  return 0.0f;
+}
+}
+}
+}
+}
+}
+}
+}
+}  // namespace port_00daa530
