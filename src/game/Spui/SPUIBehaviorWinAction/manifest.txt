@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/Spui/SPUIBehaviorWinAction.cpp  _FUN_007fde00  007fde00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetTimeFunction@Interp@@QAEXPAUIObj@@@Z  007fdb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetValueInterp@Interp@@QAEXPAUIObj@@@Z  007fdb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetWindow@State@@QAEXPAUIObj@@@Z  007fe0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

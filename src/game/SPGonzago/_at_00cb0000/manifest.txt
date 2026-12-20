@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00cb0000.cpp  ?DoFreeNodes@EntryTable@port_00cb0130@@QAEXPAPAUNode@2@I@Z  00cb0130  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00cb0000.cpp  ?CopyBoneSet@@YAXPBUcOrientation@@PAUBoneSet@@@Z  00cb01e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00cb0000.cpp  ?CopyConstruct@NodeCore@@QAEPAU1@ABU1@@Z  00cb02a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00cb0000.cpp  ?DoInsertValue@Ht@@QAE?AUInsertResult@@ABUValue@@_N@Z  00cb1110  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

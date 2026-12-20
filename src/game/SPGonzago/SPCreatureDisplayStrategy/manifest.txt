@@ -16,3 +16,8 @@
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Construct@cFixedTable@SP@@QAEPAU12@PBX0@Z  00d2d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Construct@cRectTable@SP@@QAEPAU12@PBX0@Z  00d2d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?DoErase@cNodeList@@QAE?AUEraseIter_d2c9f0@@U2@@Z  00d2c9f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?AwardCreatureAchievements@@YAXXZ  00d2b5f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?OnRemovePosseMemberMessage_s00d2b8c0@@YG_NIPAUcPosseMessage_s00d2b8c0@@@Z  00d2b8c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ??0cTimerBarHost_s00d2ba60@@QAE@XZ  00d2ba60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Terminate@cTimerBarHost_s00d2ba60@@QAEXXZ  00d2ba90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Shutdown@cCreatureTimerBar_s00d2bc60@@QAEXXZ  00d2bc60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1094,6 +1094,45 @@ extern void SplitApply10(int, float, void*, void*, void*);   // 0x00799050 (ICF)
 extern void SplitApply11(int, float, void*, void*, void*);   // 0x00799050 (ICF)
 extern void SplitApply12(int, float, void*, void*, void*);   // 0x00799090 (ICF)
 
+// @ 0x00799e00
+struct AtomicSharedObject_s00799e00 {
+    virtual ~AtomicSharedObject_s00799e00();
+    long mRefCount;
+    __forceinline int Release() {
+        int count = _InterlockedDecrement(&mRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+        }
+        return count;
+    }
+};
+
+struct SharedPair {
+    AtomicSharedObject_s00799e00* mpObject;
+    int mValue;
+    __forceinline SharedPair& operator=(const SharedPair& other) {
+        AtomicSharedObject_s00799e00* object = other.mpObject;
+        AtomicSharedObject_s00799e00* old = mpObject;
+        if (object != old) {
+            if (object)
+                _InterlockedIncrement(&object->mRefCount);
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        mValue = other.mValue;
+        return *this;
+    }
+};
+
+SharedPair* FUN_00799e00(SharedPair* first, SharedPair* last, SharedPair* dest)
+{
+    while (last != first)
+        *--dest = *--last;
+    return dest;
+}
+
 // @ 0x00799e70
 void FUN_00799e70(int param_1, int param_2, float param_3, void* param_4, void* param_5, void* param_6)
 {
@@ -1229,7 +1268,6 @@ UShortVec& UShortVec::CopyFrom(const UShortVec& other)
     return *this;
 }
 
-extern "C" void FUN_00799e00(RefElem* first, RefElem* last, RefElem* dstEnd);  // 0x00799e00
 extern "C" void FUN_008def80(RefElem* first, RefElem* last, RefElem* dst);    // 0x008def80
 
 // @ 0x0079f4e0
@@ -1242,7 +1280,7 @@ void RefVec::DoInsertValue(RefElem* pos, const RefElem& val)
         RefElem* e = mpEnd;
         if (e)
             e->CopyFrom(e[-1]);
-        FUN_00799e00(pos, mpEnd - 1, mpEnd);
+        FUN_00799e00((SharedPair*)pos, (SharedPair*)(mpEnd - 1), (SharedPair*)mpEnd);
         pos->Assign(*pv);
         mpEnd++;
         return;

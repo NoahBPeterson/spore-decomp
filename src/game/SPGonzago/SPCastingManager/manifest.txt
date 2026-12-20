@@ -18,3 +18,7 @@
 ../src/game/SPGonzago/SPCastingManager.cpp  ?GetPropertyAsInt32Array@SP@@YA_NPBVcPropertyList@1@IPAHPAPAH@Z  006a07d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?AppendN@WideFixedStr_s004c_10e0@eastl@@QAEPAU12@IG@Z  004c1ff0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?Assign@FixedUIntVec@@QAEAAU1@ABU1@@Z  004c2740  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?sprintf_va_list@BasicString16@@QAEPAU1@PB_WPAD@Z  004c09e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?resize@BasicString16@@QAEXI@Z  004c1c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2100@D_004c2100_s004c_2100@@QAEXH@Z  004c2100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2ad0@D_004c2ad0_s004c_2ad0@@QAEXH@Z  004c2ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

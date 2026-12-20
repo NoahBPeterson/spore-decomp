@@ -34,25 +34,49 @@ struct TooltipHelper : EA::UTFWin::IDrawable, EA::UTFWin::ISerializable {
 };
 // ---- items of slice s008356e0 end
 
-// 0x00830080: not byte-exact; the byte-exact version is the lifted one in match/slices/s00830080/s00830080.cpp
-void FUN_00830080(int *param_1)
+struct Vc0_s00830080 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct Vc1_s00830080 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x00830080
+extern "C" void __cdecl FUN_00830080(int a4)
 {
-    int *obj;
-    if (param_1 == 0)
-        obj = 0;
-    else
-        obj = (int *)((int (__thiscall *)(int *, int))(*(void ***)param_1)[0xc / 4])(param_1, 0x2f009dd0);
-
-    VisitCtx ctx;
-    ctx.v = *(uint32_t *)((char *)obj + 0x10);
-    ctx.b = *(uint8_t *)((char *)obj + 0xc);
-    VisitWindowTreeDepthFirst(*(void **)((char *)obj + 0x20), (void *)&VisitCallback_30020, &ctx);
-
-    int *p = *(int **)((char *)obj + 0x20);
-    if (p) {
-        *(void **)((char *)obj + 0x20) = 0;
-        ((void (__thiscall *)(void *))(*(void ***)p)[1])(p);
+    int t1000;
+    int t1004;
+    int t1006;
+    int t1007;
+    unsigned char t1008;
+    int t1009;
+    int v_l8[2];
+    int t1010;
+    int t1014;
+    t1000 = (int)((int)(a4));
+    if (t1000 != (int)0) {
+        t1004 = (int)((Vc0_s00830080 *)(t1000))->s3((int)((int)788569552));
+        t1006 = (int)(t1004);
+    } else {
+        t1006 = (int)((int)0);
     }
+    t1007 = (int)(*(int *)((char *)(t1006) + 16));
+    (*(int *)&v_l8[1]) = (int)(t1007);
+    t1008 = (unsigned char)(*(unsigned char *)((char *)(t1006) + 12));
+    t1009 = (int)((int)&v_l8);
+    *(unsigned char *)&v_l8[0] = (unsigned char)(t1008);
+    t1010 = (int)(*(int *)((char *)(t1006) + 32));
+    VisitWindowTreeDepthFirst((void *)(t1010), (void *)&VisitCallback_30020, (void *)(t1009));
+    t1014 = (int)(*(int *)((char *)(t1006) + 32));
+    if (t1014 != (int)0) {
+        *(int *)((char *)(t1006) + 32) = (int)((int)0);
+        ((Vc1_s00830080 *)(t1014))->s1();
+    }
+    return;
 }
 
 static inline void AssignRef_008300e0(void *&slot, void *p)

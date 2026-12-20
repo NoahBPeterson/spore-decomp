@@ -505,6 +505,22 @@ Attribute s_fetchAttrs[9];            // 0x01575bd8
     } while (0)
 // ---- items of slice s0133ed00 end
 
+// ---- items of slice s01342b00 (Simulator::Attribute table for the fetch sample) ----
+extern Attribute g_1575e30[2];   // 0x01575e30
+void __cdecl FUN_0057ce00_0();   // 0x0057ce00
+void __cdecl FUN_00692ca0();     // 0x00692ca0
+void __cdecl FUN_00693090_0();   // 0x00693090
+void __cdecl FUN_00693150_0();   // 0x00693150
+void __cdecl FUN_00694fa0_0();   // 0x00694fa0
+void __cdecl FUN_00695080_0();   // 0x00695080
+void __cdecl FUN_00ac8750_0();   // 0x00ac8750
+void __cdecl FUN_00ac8780_0();   // 0x00ac8780
+void __cdecl FUN_00ae3430_0();   // 0x00ae3430
+void __cdecl FUN_00ae3450_0();   // 0x00ae3450
+void __cdecl FUN_00ae5720_0();   // 0x00ae5720
+void __cdecl FUN_00b1fbf0_0();   // 0x00b1fbf0
+void __cdecl FUN_00b1fbf0_1();   // 0x00b1fbf0
+
 // ---- items of slice s00c54110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[]; // 0x01667bac
 struct Vec3 {
@@ -776,6 +792,66 @@ struct Object_s00c5_2fa0 : Base_s00c5_2fa0 {
     virtual void v00();
 };
 // ---- items of slice s00c52fa0 end
+
+// ---- stand-ins for the two cSPMissionExplore message-handler functions (slice s00c50f00) ----
+// The retail vtable is 0x220 bytes: AddMessageHandler lives at slot 0x14c and
+// RemoveMessageHandler at slot 0x150, reached through the primary vtable at +0x00.
+struct IEmpty_s00c50f00 {};
+template <int N, class B> struct VPad_s00c50f00 : VPad_s00c50f00<N - 1, B> { virtual void vpad(VPad_s00c50f00<N, B>*) {} };
+template <class B> struct VPad_s00c50f00<0, B> : B {};
+namespace SP {
+struct IMission0_s00c50f00 : VPad_s00c50f00<27, IEmpty_s00c50f00> {
+    virtual void StartCompletedFeedbackTimer();                 // 0x06c
+};
+struct IMission1_s00c50f00 : VPad_s00c50f00<46, IMission0_s00c50f00> {
+    virtual bool SetupTargetPlanet();                           // 0x128
+};
+struct IMission2_s00c50f00 : VPad_s00c50f00<8, IMission1_s00c50f00> {
+    virtual void AddMessageHandler(unsigned int message);       // 0x14c
+};
+struct IMission3_s00c50f00 : IMission2_s00c50f00 {
+    virtual void RemoveMessageHandler(unsigned int message);    // 0x150
+};
+struct IMission4_s00c50f00 : VPad_s00c50f00<6, IMission3_s00c50f00> {
+    virtual void PreInit();                                     // 0x16c
+};
+struct IMissionVtbl_s00c50f00 : IMission4_s00c50f00 {
+    virtual void DataExportOnInit();                            // 0x170
+};
+struct cSPMission_s00c50f00 : IMissionVtbl_s00c50f00 {
+    void FUN_00c44b80();   // 0x00c44b80
+    void FUN_00c44bd0();   // 0x00c44bd0
+};
+class cSPMissionExplore : public cSPMission_s00c50f00 {
+public:
+    void AddMessageHandlers();     // 0x00c51f90
+    void RemoveMessageHandlers();  // 0x00c52000
+};
+}
+
+// @ 0x00c51f90
+void SP::cSPMissionExplore::AddMessageHandlers()
+{
+    FUN_00c44b80();
+    AddMessageHandler(0x3029f11);
+    AddMessageHandler(0x3029f12);
+    AddMessageHandler(0x248975f);
+    AddMessageHandler(0x2489766);
+    AddMessageHandler(0x248976a);
+    AddMessageHandler(0x2e9977e);
+}
+
+// @ 0x00c52000
+void SP::cSPMissionExplore::RemoveMessageHandlers()
+{
+    FUN_00c44bd0();
+    RemoveMessageHandler(0x3029f11);
+    RemoveMessageHandler(0x3029f12);
+    RemoveMessageHandler(0x248975f);
+    RemoveMessageHandler(0x2489766);
+    RemoveMessageHandler(0x248976a);
+    RemoveMessageHandler(0x2e9977e);
+}
 
 // @ 0x00c52080
 bool cSPMissionFetch::GetTagValue(int tag, void* out)
@@ -1926,6 +2002,27 @@ void FUN_01342770()
          0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00);
     ATTR(s_fetchAttrs[8], "mDropOffDistance", 0x3f69500, 0x24c,
          0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80);
+}
+
+// @ 0x01342b00
+void FUN_01342b00()
+{
+    { Attribute a;
+      a.mpName = "mIsAnimal"; a.mKey = 0x038538b3;
+      a.mFlags18 = 0; a.mFlags1c = 0; a.mpfn20 = (AttrFn)FUN_00692ca0;
+      a.mpfn24 = (AttrFn)FUN_00ac8750_0; a.mpfn28 = (AttrFn)FUN_00ac8780_0;
+      a.mpfn2c = (AttrFn)FUN_00693090_0; a.mpfn30 = (AttrFn)FUN_00694fa0_0;
+      a.mpfn34 = (AttrFn)FUN_00b1fbf0_0; a.mpfn38 = (AttrFn)FUN_0057ce00_0;
+      a.mOffset = 0x0;
+      g_1575e30[0] = a; }
+    { Attribute a;
+      a.mpName = "mSpeciesKey"; a.mKey = 0x03f69554;
+      a.mFlags18 = 0; a.mFlags1c = 0; a.mpfn20 = (AttrFn)FUN_00692ca0;
+      a.mpfn24 = (AttrFn)FUN_00ae3430_0; a.mpfn28 = (AttrFn)FUN_00ae3450_0;
+      a.mpfn2c = (AttrFn)FUN_00693150_0; a.mpfn30 = (AttrFn)FUN_00695080_0;
+      a.mpfn34 = (AttrFn)FUN_00b1fbf0_1; a.mpfn38 = (AttrFn)FUN_00ae5720_0;
+      a.mOffset = 0x4;
+      g_1575e30[1] = a; }
 }
 
 // globals this file uses, with the values the game starts with

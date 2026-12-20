@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+0067fe30  625  HSL->RGB conversion; complete, hue chain is x87 in the retail build while the tail is SSE scalar, so the tail is written with xmmintrin intrinsics and is longer; equiv PASS (400 valid, 98.6% cov)
+0067ff30  n/a  RGB->HSL conversion; complete, min/max pointer selection and colour branch codegen differ.

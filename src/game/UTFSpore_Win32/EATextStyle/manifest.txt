@@ -1,0 +1,9 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0FontStyle@Text@EA@@QAE@XZ  00894030  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??8Text@EA@@YA_NABUFontStyle@01@0@Z  008940b0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0TextStyle@Text@EA@@QAE@XZ  008941d0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  @FUN_00894280@12  00894280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??8Text@EA@@YA_NABUTextStyle@01@0@Z  008942a0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0TextStyle@Text@EA@@QAE@ABU012@@Z  008945a0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0?$FixedHashMap@$07$0M@$08U?$HashTable@$07$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00894b10  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0StyleManager@Text@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  00894be0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
