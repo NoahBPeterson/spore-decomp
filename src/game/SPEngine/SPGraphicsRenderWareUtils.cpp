@@ -3,7 +3,6 @@
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
 #include "RwRGBARealTag.h"
-#include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
 void* operator new[](unsigned int size, char const* name, int a, unsigned int b, char const* c, int d); // 0x00f473a0
@@ -102,7 +101,7 @@ struct Descriptor_00761500 {
     unsigned int mnSize;
     unsigned int mnAlign;
     Descriptor_00761500();    // 0x006c0fa0
-    ~Descriptor_00761500() { NoOp(); }   // 0x00c2e4e0
+    ~Descriptor_00761500();   // 0x00c2e4e0
 };
 struct DescriptorArray_00761500 {
     Descriptor_00761500 mDescriptors[4];

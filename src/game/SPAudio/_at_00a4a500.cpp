@@ -1,7 +1,6 @@
 // Functions near 0x00a4a500 whose own source file is not known yet.
 #include "types.h"
 #include <stddef.h>
-#include "SP/NoOp.h"
 
 namespace EA { namespace Audio { namespace Eapd {
 
@@ -136,6 +135,7 @@ void  binbuf_free(void* b);                                                     
 void* getbytes(int n, const char* tag);                                              // 0xa49610
 void  freebytes(void* p, int n);                                                     // 0xa49650
 void  sys_gui_sym(void* sel_a, void* sel_b, unsigned obj);                           // 0xa671b0 (symbol-form sys_gui)
+int   sys_gui(const char* fmt, ...);                                                // 0xc2e4e0 (printf-style)
 float atom_getfloat_at(int i, int n, t_atom* a);                                     // 0xa468f0
 int   atom_getint_at(int i, int n, t_atom* a);                                       // 0xa46920
 void  atom_string(t_atom* a, char* buf, int n);                                      // 0xa469b0
@@ -201,10 +201,20 @@ void canvas_reflecttitle(t_glist* g);
 void canvas_drawredrect(t_glist* g, int flag)
 {
     if (flag != 0) {
-        ::NoOp();
+        sys_gui(".x%lx.c create line            %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n",
+                 (unsigned)glist_getcanvas(g),
+                 *(int*)((char*)g + 0x58), *(int*)((char*)g + 0x5c),
+                 *(int*)((char*)g + 0x30) + *(int*)((char*)g + 0x58),
+                 *(int*)((char*)g + 0x34) + *(int*)((char*)g + 0x5c),
+                 *(int*)((char*)g + 0x30) + *(int*)((char*)g + 0x58),
+                 *(int*)((char*)g + 0x34),
+                 *(int*)((char*)g + 0x30),
+                 *(int*)((char*)g + 0x34) + *(int*)((char*)g + 0x5c),
+                 *(int*)((char*)g + 0x30),
+                 *(int*)((char*)g + 0x34));
         return;
     }
-    ::NoOp();
+    sys_gui(".x%lx.c delete GOP\n", (unsigned)glist_getcanvas(g));
 }
 
 void canvas_create_editor(t_glist* g, int flag);
