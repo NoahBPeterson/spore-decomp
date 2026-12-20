@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066bf20@@YIXPAX@Z  0066bf20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066cb70@Cb70@@QAEPAU1@I@Z  0066cb70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?HandleMessage@KeyPanel@@QAE_NPAXPAUMessage@@@Z  0066d430  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066d280@G@port_0066d280@@QAEXXZ  0066d280  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

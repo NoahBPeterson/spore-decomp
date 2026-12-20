@@ -7,6 +7,8 @@
 #include "cSPUILayout.h"
 #include "SP/eModelType.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IRefCount.h"
 #include <intrin.h>
 #include <stdio.h>
 #include "EA/Variant.h"
@@ -1131,9 +1133,82 @@ void GetVerbIconKeysForLargeCard(eModelType self, EA::ResourceMan::Key & a2, EA:
 void __fastcall FUN_0066ce00(void* self)
 { (void)self; }
 
+namespace port_0066d280 {
+// The same loop as G::FUN_00659ec0 in SPUIAssetView.cpp (0x00659ec0), with this view's fields: the model at +0x74, the
+// layout at +0x18 and the rollover window at +0x5c.
+void* PropertyManager();  // 0x0067de30
+extern "C" bool __cdecl GetPropertyAsKey_006a1250(void* list, uint32_t key, EA::ResourceMan::Key* out);  // 0x006a1250
+extern "C" void SetWindowImage_00807bb0(void* pWin, const void* pKey, int b);  // 0x00807bb0
+struct G {
+    __declspec(noinline) void FUN_0066d280();
+};
+
 // @ 0x0066d280
-void __fastcall FUN_0066d280(void* self)
-{ (void)self; }
+void G::FUN_0066d280()
+{
+    struct VecU32 {
+        uint32_t* mpBegin;
+        uint32_t* mpEnd;
+        uint32_t* mpCap;
+        int mAlloc0;
+        int mAlloc1;
+        VecU32() : mpBegin(0), mpEnd(0), mpCap(0) {}
+        ~VecU32() {
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+        }
+    };
+
+    char* self = (char*)this;
+    bool bAny = false;
+
+    void* pModel = *(void**)(self + 0x74);
+    if (pModel != 0)
+    {
+        VecU32 vec;
+        _ReadWriteBarrier();
+        if (((bool (__thiscall*)(void*, VecU32*))(*(void***)pModel)[0x8c / 4])(pModel, &vec))
+        {
+            if ((int)(vec.mpEnd - vec.mpBegin) > 0)
+            {
+                int nIdx = 0;
+                uint32_t id = 0xb4daee50;
+                int count = (int)(vec.mpEnd - vec.mpBegin);
+                do {
+                    cSPUILayout* pLayout = *(cSPUILayout**)(self + 0x18);
+                    EA::UTFWin::IWindow* pWinA = pLayout->FindWindowByID(id - 0x10, true);
+                    EA::UTFWin::IWindow* pWinB = (*(cSPUILayout**)(self + 0x18))->FindWindowByID(id, true);
+                    if (pWinA && pWinB) {
+                        if (*(uint32_t*)(nIdx + (char*)vec.mpBegin) == 0) {
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, false);
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, false);
+                        } else {
+                            bAny = true;
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, true);
+                            ((void (__thiscall*)(void*, int, bool))(*(void***)pWinA)[0x7c / 4])(pWinA, 1, true);
+
+                            EA::AutoRefCount<EA::COM::IRefCount> pProp;
+                            EA::ResourceMan::Key key;
+                            void* pPM = PropertyManager();
+                            bool bGs = ((bool (__thiscall*)(void*, uint32_t, uint32_t, EA::COM::IRefCount**))(*(void***)pPM)[0x2c / 4])(
+                                pPM, *(uint32_t*)((char*)vec.mpBegin + nIdx), 0xf865c777, pProp.AsPPTypeParam());
+                            if (bGs && GetPropertyAsKey_006a1250(pProp.mpObject, 0x54d95162, &key)) {
+                                SetWindowImage_00807bb0(pWinB, &key, -1);
+                            }
+                        }
+                    }
+                    nIdx += 4;
+                    ++id;
+                } while (--count != 0);
+            }
+        }
+    }
+
+    void* pRollover = *(void**)(self + 0x5c);
+    if (pRollover)
+        ((void (__thiscall*)(void*, int, bool))(*(void***)pRollover)[0x7c / 4])(pRollover, 1, bAny);
+}
+}  // namespace port_0066d280
 
 // @ 0x0066d430
 bool KeyPanel::HandleMessage(void* window, Message* msg)
