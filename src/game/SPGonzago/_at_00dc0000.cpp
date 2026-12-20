@@ -2399,6 +2399,29 @@ void __cdecl FUN_00dc4710(void* self)
     ((::CmdObj_s00c9_ee70*)self)->SetParam(0.0f);
 }
 
+// ---- items of slice s00dc4720 begin (from match/slices/s00dc4720/s00dc4720.cpp)
+struct Obj_s00dc4720 {
+    bool Test(Vec3* pos);                                      // direct call
+};
+struct cPlanetModel_s00dc4720 {
+    Vec3 MakeRandomWorldPosition(const Vec3&, float, float) const;   // 0x00b81780
+    Vec3 SnapToSurface(const Vec3&) const;                           // 0x00b81630
+};
+cPlanetModel_s00dc4720* PlanetModel_s00dc4720();                    // 0x00b3d350
+// ---- items of slice s00dc4720 end
+
+// @ 0x00dc4720
+bool FUN_00dc4720(Obj_s00dc4720* obj, Vec3 center, Vec3* out, float a, float b)
+{
+    for (int i = 5; i != 0; --i) {
+        *out = PlanetModel_s00dc4720()->MakeRandomWorldPosition(center, a, b);
+        *out = PlanetModel_s00dc4720()->SnapToSurface(*out);
+        if (obj->Test(out))
+            return true;
+    }
+    return false;
+}
+
 // @ 0x00dc47b0
 void __cdecl FUN_00dc47b0(void* self)
 {
@@ -2567,6 +2590,13 @@ float FUN_00dc4ab0(void* a0, void* a1, void* a2, uint32_t a3)
     return 1.0f;
 }
 
+// @ 0x00dc4ac0
+char FUN_00dc4ac0(Obj* self)
+{
+    ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
+    return 1;
+}
+
 // @ 0x00dc4ae0
 char FUN_00dc4ae0(Obj* self)
 {
@@ -2616,6 +2646,257 @@ void FUN_00dc4b70(Obj* self)
         }
         ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a25e8);
     }
+}
+
+// @ 0x00dc5bc0
+extern "C" bool __cdecl FUN_00dc5bc0(Obj* self)
+{
+    Obj* held = self->mpObjB7c;
+    if (held != 0) {
+        self->mpObjB7c = 0;
+        ((Vfn0)held->mpVtbl->mSlots[kVtC0])(held);
+    }
+    return true;
+}
+
+// ---- items of slice s00dc6430 begin (from match/slices/s00dc6430/s00dc6430.cpp)
+extern "C" float g_1485378;   // 0x01485378
+extern "C" float g_1470f1c;   // 0x01470f1c
+extern "C" char  g_137e8e0[]; // 0x0137e8e0
+struct cTransform_s00dc6430 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3* GetPosition();                       // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48();
+    virtual void SetValue(float v);                    // slot 0xc4  (index 49)
+    virtual void v50();
+    virtual float GetValue(int which);                 // slot 0xcc  (index 51)
+    virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual void MoveSlow(const Vec3*, float, float, int); // slot 0xe0 (index 56)
+    virtual void MoveStep(const Vec3*, float);             // slot 0xe4 (index 57)
+    virtual void MoveFast(const Vec3*, float, float);      // slot 0xe8 (index 58)
+};
+struct cVehicle_s00dc6430 {
+    uint8_t mPad000[0x34];                  // +0x000
+    cTransform_s00dc6430 mTransform;        // +0x034
+    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
+    uint32_t mFlags;                        // +0x2a4
+};
+struct cObject_s00dc6430 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45();
+    virtual cVehicle_s00dc6430* QueryInterface(const void* pTypeId); // slot 0xb8 (index 46)
+};
+// ---- items of slice s00dc6430 end
+
+// @ 0x00dc6430
+extern "C" void FUN_00dc6430(cObject_s00dc6430* pObj, const Vec3* pTarget, float a3, float a4, int a5, float a6)
+{
+    if (!pObj)
+        return;
+    cVehicle_s00dc6430* pVeh = pObj->QueryInterface(g_137e8e0);
+    if (!pVeh || (pVeh->mFlags & 4))
+        return;
+    cTransform_s00dc6430* pXform = &pVeh->mTransform;
+    if (a3 > g_1485378) {
+        pXform->MoveFast(pTarget, a3, a4);
+    } else {
+        const Vec3* pPos = pXform->GetPosition();
+        float dx = pPos->x - pTarget->x;
+        float dy = pPos->y - pTarget->y;
+        float dz = pPos->z - pTarget->z;
+        float dist = (float)sqrt((dx * dx + dz * dz) + dy * dy);
+        if (dist < g_3ec4d0)
+            pXform->MoveSlow(pTarget, 1.0f, g_1470f1c, 0);
+        else
+            pXform->MoveStep(pTarget, 1.0f);
+    }
+    pXform->SetValue(pXform->GetValue(0) * a6);
+}
+
+// ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
+extern "C" float g_14763b0;   // 0x014763b0
+extern "C" float g_13ef54c;   // 0x013ef54c
+struct Vec3_s00dcbe50 {
+    float x, y, z;
+    Vec3_s00dcbe50() {}
+    Vec3_s00dcbe50(const Vec3_s00dcbe50& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00dcbe50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00dcbe50 operator-(const Vec3_s00dcbe50& o) const { return Vec3_s00dcbe50(x - o.x, y - o.y, z - o.z); }
+    float Length() const { return sqrtf(z * z + y * y + x * x); }
+};
+struct cTransform_s00dcbe50 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3_s00dcbe50* GetPosition();               // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28();
+    virtual float GetRadius();                           // slot 0x74  (index 29)
+};
+struct cVehicle_s00dcbe50 {
+    uint8_t mPad000[0x34];                  // +0x000
+    cTransform_s00dcbe50 mTransform;        // +0x034
+    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
+    uint32_t mFlags;                        // +0x2a4
+    void SetPositionCriteria(Vec3_s00dcbe50 pos, float, float);  // 0x00c9fb40
+};
+void AttemptRepark(cVehicle_s00dcbe50* pVeh);            // 0x00dc9430 (defined in its own module)
+// ---- items of slice s00dc9430 end
+
+// @ 0x00dcbe50
+bool FUN_00dcbe50(cVehicle_s00dcbe50* pVeh)
+{
+    cTransform_s00dcbe50* pXform = &pVeh->mTransform;
+    float radius = pXform->GetRadius();
+    pVeh->SetPositionCriteria(*pXform->GetPosition(), radius * g_13ef54c, radius * g_14763b0);
+    AttemptRepark(pVeh);
+    return true;
+}
+
+// ---- items of slice s00dccdf0 begin (from match/slices/s00dccdf0/s00dccdf0.cpp)
+extern "C" char g_147c86c[];   // 0x0147c86c  "(30) TR: bad foreign city"
+struct cResult_s00dccdf0 {
+    void*    mpValue;      // +0x00
+    uint32_t mUnused4;     // +0x04
+    uint8_t  mFlag;        // +0x08
+};
+struct cCity_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsInvalid();                          // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual int GetOwner();                            // slot 0x4c  (index 19)
+};
+struct cTarget_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual cCity_s00dccdf0* QueryInterface(uint32_t id);  // slot 0xc  (index 3)
+};
+struct cLink_s00dccdf0 { cTarget_s00dccdf0* mpTarget; };
+struct cBehavior_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual int GetOwner();                            // slot 0x4c  (index 19)
+    cLink_s00dccdf0* GetLink();                        // 0x00ca71d0
+    void SetError(const char* text);                   // 0x00ca7250
+    void SetState(uint32_t state);                     // 0x00ca80e0
+    void Finish();                                     // 0x00caa900
+};
+void FUN_00dc51c0(cBehavior_s00dccdf0*, cCity_s00dccdf0*);  // 0x00dc51c0
+void FUN_00dcc610(cBehavior_s00dccdf0*);                    // 0x00dcc610
+// ---- items of slice s00dccdf0 end
+
+// @ 0x00dccdf0
+bool FUN_00dccdf0(cBehavior_s00dccdf0* pBehavior, int a2, int a3, int a4, int a5, cResult_s00dccdf0* pOut)
+{
+    if (pOut) {
+        pOut->mpValue = 0;
+        pOut->mFlag = 0;
+    }
+    pOut->mpValue = 0;
+    pOut->mFlag = 0;
+    cTarget_s00dccdf0* pTarget = pBehavior->GetLink()->mpTarget;
+    if (pTarget) {
+        cCity_s00dccdf0* pCity = pTarget->QueryInterface(0xee9b2232);
+        if (pCity && !pCity->IsInvalid() && pBehavior->GetOwner() != pCity->GetOwner()) {
+            FUN_00dc51c0(pBehavior, pCity);
+            pBehavior->SetState(0x12);
+            FUN_00dcc610(pBehavior);
+            return true;
+        }
+    }
+    pBehavior->SetError(g_147c86c);
+    pBehavior->Finish();
+    return false;
+}
+
+// ---- items of slice s00dce8c0 begin (from match/slices/s00dce8c0/s00dce8c0.cpp)
+extern "C" char g_18c43e8[];                    // 0x018c43e8
+struct cTarget_s00dce8c0 {
+    virtual void v00();
+    virtual void Release();                     // slot 0x04  (index 1)
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10();
+    virtual bool IsInvalid();                   // slot 0x2c  (index 11)
+};
+struct cTargetRef_s00dce8c0 {
+    cTarget_s00dce8c0* mpTarget;
+    void Assign(cTarget_s00dce8c0* p);          // 0x00b5f950
+};
+struct cPosition_s00dce8c0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3* GetPosition();                // slot 0x2c  (index 11)
+};
+struct cGameDataVector_s00dce8c0 {
+    uint32_t mUnused0;
+    uint8_t  mData[1];                          // list header at +4
+};
+struct cFlag_s00dce8c0 { bool mValue; };
+struct cBehavior_s00dce8c0 {
+    uint8_t mPad000[0x34];                      // +0x000
+    cPosition_s00dce8c0 mPosition;              // +0x034
+    void SetTarget(cTarget_s00dce8c0*, int, int); // 0x00cac000
+};
+cTarget_s00dce8c0* FUN_00ac9310(void*, Vec3*, cFlag_s00dce8c0);  // 0x00ac9310
+// ---- items of slice s00dce8c0 end
+
+// @ 0x00dce8c0
+bool FUN_00dce8c0(cBehavior_s00dce8c0* pBehavior, int a2, int a3, int a4, int a5, cTargetRef_s00dce8c0* pRef)
+{
+    if (pRef->mpTarget) {
+        if (pRef->mpTarget->IsInvalid()) {
+            cTarget_s00dce8c0* pOld = pRef->mpTarget;
+            pRef->mpTarget = 0;
+            if (pOld)
+                pOld->Release();
+        }
+        if (pRef->mpTarget)
+            return true;
+    }
+    cGameNounManager_s00dc_2720* pMgr = NounManager();
+    cGameDataVector_s00dce8c0* pVec = (cGameDataVector_s00dce8c0*)pMgr->GetGameDataVector(
+        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0,
+        (void*)&FUN_00b1e500, g_18c43e8);
+    cFlag_s00dce8c0 flag;
+    Vec3* pPos = pBehavior->mPosition.GetPosition();
+    flag.mValue = false;
+    cTarget_s00dce8c0* pFound = FUN_00ac9310(pVec->mData, pPos, flag);
+    if (pFound && !pFound->IsInvalid()) {
+        pRef->Assign(pFound);
+        pBehavior->SetTarget(pFound, 2, 0);
+    }
+    return true;
 }
 
 // globals this file uses, with the values the game starts with

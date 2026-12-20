@@ -493,6 +493,32 @@ struct Attribute {
 };
 // ---- items of slice s01353d90 end
 
+// --- 0x00c8b3e0 ------------------------------------------------------------
+// Local stand-ins for the serializer and the star manager (the retail callees have no header declaration here).
+struct VarListSerializer_s00c8_3e0 {
+    u8 pad_a14[0xa14];
+    void Init(void* obj, const char* name, u32 flags);   // 0x00692f90
+    bool Read(int param);                               // 0x00693e10
+};
+struct StarMgr_s00c8_3e0 {
+    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
+    void FUN_00baf590(u32 id, void* o); // 0x00baf590
+};
+extern "C" char g_157a828[];            // 0x0157a828 (Simulator attribute table)
+
+// @ 0x00c8b3e0
+bool cStar_s00c8_aa60::Read(int param)
+{
+    VarListSerializer_s00c8_3e0 ser;
+    ser.Init(this, (const char*)g_157a828, 0x1a80d26);
+    bool ok = ser.Read(param);
+
+    int v = ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
+    mpStarRecord = (void*)v;
+    ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00baf590((u32)mKey, this);
+    return ok;
+}
+
 // 0x00c8b450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8b450/s00c8b450.cpp
 inline bool __cdecl c8b450(int k)
 {
@@ -513,6 +539,16 @@ bool __cdecl c8b520(int k)
 
 // @ 0x00c8b560
 void Obj48::sub_b560() { mp48->sub_bb9af0(2); }
+
+// @ 0x00c8b570
+void Obj48::sub_b570(int param) { mp48->sub_bb9b90(param + 0x504); }
+
+// @ 0x00c8b5c0
+void Obj48::sub_b5c0(void* p)
+{
+    mp48->sub_bb9ad0(5);
+    mp48->sub_a16a90(p);
+}
 
 // @ 0x00c8b5e0
 void __cdecl c8b5e0(ListArg* arg)

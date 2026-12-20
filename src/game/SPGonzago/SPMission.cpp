@@ -291,6 +291,39 @@ void InitStringTable()
         block[i].Load(0x2db6dad3, 0x43af507 + i, 0);
 }
 
+namespace SP {
+class cSerializationInfoBuilder {
+public:
+    bool AddChild(unsigned int value, const void* attributes, const wchar_t* typeName);
+};
+extern const char gStarClueAttributes;
+extern const wchar_t kStarClueTypeName[];
+extern const char gPlanetClueAttributes;
+extern const wchar_t kPlanetClueTypeName[];
+bool __cdecl RegisterStarClueSerialization(cSerializationInfoBuilder* builder, unsigned int value);
+bool __cdecl RegisterPlanetClueSerialization(cSerializationInfoBuilder* builder, unsigned int value);
+}
+
+// @ 0x00c45100
+bool __cdecl SP::RegisterStarClueSerialization(
+    SP::cSerializationInfoBuilder* builder, unsigned int value)
+{
+    if (value != 0) {
+        builder->AddChild(value, &gStarClueAttributes, kStarClueTypeName);
+    }
+    return true;
+}
+
+// @ 0x00c45120
+bool __cdecl SP::RegisterPlanetClueSerialization(
+    SP::cSerializationInfoBuilder* builder, unsigned int value)
+{
+    if (value != 0) {
+        builder->AddChild(value, &gPlanetClueAttributes, kPlanetClueTypeName);
+    }
+    return true;
+}
+
 // @ 0x00c45140
 struct Base_s00c45140 { void ctor(); };                     // 0x00b184c0
 struct Sub_s00c45140 {
@@ -316,6 +349,27 @@ void C45140_s00c45140::ctor()
     vt34 = (void*)g_13eb394;
     ((Base_s00c45140*)this)->ctor();
 }
+
+// @ 0x00c451a0
+namespace SP {
+struct cSPMission_s00c451a0 {
+    bool IsListeningForMessage(unsigned int messageID);      // 0x00c451a0
+
+    u8 mUnknown000[0x1d0];
+    eastl::vector<unsigned int> mListenedMessageIDs;
+};
+
+bool cSPMission_s00c451a0::IsListeningForMessage(unsigned int messageID)
+{
+    int count = (int)mListenedMessageIDs.size();
+    for (int i = 0; i < count; ++i) {
+        if (mListenedMessageIDs[i] == messageID) {
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace SP
 
 // @ 0x00c45250
 void cSPMission::SetEmpire(cEmpire* p)
@@ -492,6 +546,70 @@ bool cSPMission::IsAtStar(int empireID, int commContext)
     }
     return (mpOriginPlanet9c->mpStarRecord13c->GetCommContext() == commContext && empireID == mEmpireID8c) ? 1 : 0;
 }
+
+// @ 0x00c45610
+namespace SP {
+struct Key_s00c45610 {
+    u32 mInstance;
+    u32 mType;
+    u32 mGroup;
+};
+struct KeyVector_s00c45610 {
+    Key_s00c45610* mpBegin;
+    Key_s00c45610* mpEnd;
+    Key_s00c45610* mpCapacityEnd;
+    u32 mAllocator[2];
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Key_s00c45610& operator[](int i) { return mpBegin[i]; }
+};
+class cPlayerInventory_s00c45610 {
+public:
+    virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c();
+    virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
+    virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
+    virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c();
+    virtual void vf40(); virtual void vf44(); virtual void vf48(); virtual void vf4c();
+    virtual void vf50(); virtual void vf54(); virtual void vf58(); virtual void vf5c();
+    virtual void vf60();
+    virtual int CanStoreItem(u32 kind, const Key_s00c45610& key);       // vt+0x64
+    virtual void vf68(); virtual void vf6c(); virtual void vf70(); virtual void vf74();
+    virtual void vf78(); virtual void vf7c(); virtual void vf80(); virtual void vf84();
+    virtual void vf88();
+    virtual int GetFreeCargoSlots();                                    // vt+0x8c
+};
+struct cSPMission_s00c45610 {
+    bool HasEnoughCargoSpaceForItemsOnAccept();                         // 0x00c45610
+
+    u8 mUnknown000[0x1a8];
+    KeyVector_s00c45610 mGiveOnAcceptAnimalKeys;                        // 0x1a8
+    KeyVector_s00c45610 mGiveOnAcceptPlantKeys;                         // 0x1bc
+};
+
+bool cSPMission_s00c45610::HasEnoughCargoSpaceForItemsOnAccept()
+{
+    cPlayerInventory_s00c45610* inventory = (cPlayerInventory_s00c45610*)
+        ((cSimSpaceGame*)::SpaceGameGet())->GetPlayerInventory();
+    if (inventory == 0) return false;
+
+    int numNeeded = mGiveOnAcceptPlantKeys.size() + mGiveOnAcceptAnimalKeys.size();
+    if (numNeeded <= 0) return true;
+
+    int numFree = inventory->GetFreeCargoSlots();
+
+    const int numPlants = mGiveOnAcceptPlantKeys.size();
+    for (int i = 0; i < numPlants; ++i) {
+        if (inventory->CanStoreItem(0, mGiveOnAcceptPlantKeys[i]) != -1) --numNeeded;
+    }
+
+    const int numAnimals = mGiveOnAcceptAnimalKeys.size();
+    for (int i = 0; i < numAnimals; ++i) {
+        if (inventory->CanStoreItem(1, mGiveOnAcceptAnimalKeys[i]) != -1) --numNeeded;
+    }
+
+    return numNeeded <= numFree;
+}
+}  // namespace SP
 
 // @ 0x00c45740
 int cSPMission::GetDynamicResponseID(int a, int b)
@@ -1562,6 +1680,11 @@ void SP::cSPMission::GetAnimalSpeciesFromType(unsigned int a1, EA::ResourceMan::
     ((u32*)&a2)[0] = *(u32*)((char*)obj + 0x504);
     ((u32*)&a2)[1] = *(u32*)((char*)obj + 0x508);
     ((u32*)&a2)[2] = *(u32*)((char*)obj + 0x50c);
+}
+
+// @ 0x00c47680
+SP::cSPMission::~cSPMission()
+{
 }
 
 // @ 0x00c478b0
@@ -3344,3 +3467,247 @@ void * SP::cSPMissionBase::AsInterface(EA::COM::InterfaceId id)
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_13f5c04[100] = { 37, 0, 115, 0, 0, 0, 0, 0, 83, 0, 112, 0, 111, 0, 114, 0, 101, 0, 95, 0, 71, 0, 73, 0, 70, 0, 95, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 85, 0, 115, 0, 101, 0, 114, 0, 95, 0, 37, 0, 104, 0, 115, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 79, 0, 102, 0, 102, 0, 108, 0, 105, 0, 110, 0, 101, 0, 85, 0, 115, 0, 101, 0, 114, 0, 0, 0 };  // 0x013f5c04
+
+// Serializer attribute tables for the mission and clue classes (dynamic initializers).
+namespace Simulator {
+
+class ISerializerReadStream;
+class ISerializerWriteStream;
+struct Attribute;
+
+typedef eastl::string8 string8;
+
+typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
+typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef bool  (*ValidateFunction_t)();
+typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute*);
+typedef void  (*SetDefaultFunction_t)(Attribute*);
+
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
+void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
+
+struct Attribute
+{
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+              SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    Attribute(const char* pName, uint32_t nID, void* pStatic,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = 0;
+        offsetFunction = StaticOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = 0;
+        offset = (uint32_t)pStatic;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;
+    /* 10h */ int field_10;
+    /* 14h */ int field_14;
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+
+struct ResourceKey;
+class cPlanet;
+class cMission;
+class cStarClue;
+class cPlanetClue;
+class cGalaxyCommEvent;
+struct UInt32Vector;
+struct MissionFlags;
+struct UInt_mMissionID;
+struct UInt_mDuration;
+struct UInt_mElapsedTimeMS;
+struct UInt_mOwnerEmpireID;
+struct UInt_mStarMapIconEffectID;
+struct UInt_mTargetEmpireID;
+struct UInt_mProgressEventID;
+
+template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);        // 0x00572810
+template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);      // 0x00572840
+template<typename T> void ReadTextInt(const string8& text, void* pData);             // 0x00693090
+template<typename T> bool AlwaysValid();                                            // 0x00b1fbf0
+template<typename T> bool ToXmlUInt(void* pData, const char* pName, int depth);      // 0x00675ca0
+
+bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
+bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
+bool Read_00ae9dd0(ISerializerReadStream* pStream, void* pData);
+bool Read_00b00430(ISerializerReadStream* pStream, void* pData);
+bool Read_00c3b930(ISerializerReadStream* pStream, void* pData);
+bool Read_00c463f0(ISerializerReadStream* pStream, void* pData);
+bool Read_00c4a960(ISerializerReadStream* pStream, void* pData);
+bool Read_00c95780(ISerializerReadStream* pStream, void* pData);
+
+bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b02570(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bdd350(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c46430(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c47660(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c6adc0(ISerializerWriteStream* pStream, void* pData);
+
+void ReadText_00692ff0(const string8& text, void* pData);
+void ReadText_006930b0(const string8& text, void* pData);
+void ReadText_00693150(const string8& text, void* pData);
+void ReadText_00c2e4e0(const string8& text, void* pData);
+
+void WriteText_00692fb0(char* pBuffer, void* pData);
+void WriteText_00694ee0(char* pBuffer, void* pData);
+void WriteText_00694f00(char* pBuffer, void* pData);
+void WriteText_00694fa0(char* pBuffer, void* pData);
+void WriteText_00694fc0(char* pBuffer, void* pData);
+void WriteText_00695080(char* pBuffer, void* pData);
+
+bool Validate_00b6f550();
+bool Validate_00c45100();
+bool Validate_00c45120();
+
+bool ToXml_0057cde0(void* pData, const char* pName, int depth);
+bool ToXml_0057ce00(void* pData, const char* pName, int depth);
+bool ToXml_00ac8050(void* pData, const char* pName, int depth);
+
+bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);
+bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
+bool Validate_00ae3310();
+bool ToXml_00acbb80(void* pData, const char* pName, int depth);
+bool ToXml_00ae5720(void* pData, const char* pName, int depth);
+bool ToXml_00c6c4e0(void* pData, const char* pName, int depth);
+
+struct AttrSlot { uint32_t d[15]; };
+extern AttrSlot cMission_sAttributes[26];   // 0x015745f0
+extern AttrSlot cPlanetClue_sAttributes[3]; // 0x01574d38
+
+#define UINT_ATTR(T) Read4<T>, Write4<uint32_t>, ReadTextInt<T>, WriteText_00694f00, AlwaysValid<T>, ToXmlUInt<T>
+#define INT_ATTR   Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
+#define FLOAT_ATTR Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
+#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define KEY_ATTR   Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<ResourceKey>, ToXml_00ae5720
+#define IDLIST_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<UInt32Vector>, ToXml_00c6c4e0
+#define PTR_ATTR(T, R, W, V)  R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
+#define OBJ_ATTR Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050
+
+#define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cMission_sAttributes[IDX] = a; }
+#define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
+
+// @ 0x0133c5a0
+void InitPlanetClueAttributes()
+{
+    ADD_TO(cPlanetClue_sAttributes, 0, "mType",       0x03f2c297, 0x00, INT_ATTR)
+    ADD_TO(cPlanetClue_sAttributes, 1, "mPlanetType", 0x03f2c298, 0x04, INT_ATTR)
+    ADD_TO(cPlanetClue_sAttributes, 2, "mOrbitOrder", 0x03f2c2a7, 0x08, INT_ATTR)
+}
+
+}  // namespace Simulator
+
+// The landmark-descriptor table at 0x01574c48 uses plain void* callback slots.
+namespace Simulator {
+struct Attribute_s0133c450 {
+    const char* name;            // 0x00
+    uint32_t id;                 // 0x04
+    uint32_t offset;             // 0x08
+    int field_0C;
+    int field_10;
+    int field_14;
+    void* pCurrentObject;        // 0x18
+    void* setDefaultFunction;    // 0x1c
+    void* offsetFunction;        // 0x20
+    void* readFunction;          // 0x24
+    void* writeFunction;         // 0x28
+    void* readTextFunction;      // 0x2c
+    void* writeTextFunction;     // 0x30
+    void* validateFunction;      // 0x34
+    void* toXmlFunction;         // 0x38
+};
+}
+extern Simulator::Attribute_s0133c450 g_1574c48[3];   // 0x01574c48
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572810_1();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_0057cde0_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00692ff0_0();
+void __cdecl FUN_006930b0_0();
+void __cdecl FUN_00694ee0_0();
+void __cdecl FUN_00694fc0_0();
+void __cdecl FUN_00ac88f0_0();
+void __cdecl FUN_00acbb80_0();
+void __cdecl FUN_00b1fbf0_0();
+void __cdecl FUN_00b1fbf0_1();
+void __cdecl FUN_00b1fbf0_2();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c46470_0();
+void __cdecl FUN_00c6c630_0();
+void __cdecl FUN_00c6ce30_0();
+
+// @ 0x0133c450
+void FUN_0133c450()
+{
+    { Simulator::Attribute_s0133c450 a;
+      a.name = "mType"; a.id = 0x03f2bae3;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.offset = 0x0;
+      g_1574c48[0] = a; }
+    { Simulator::Attribute_s0133c450 a;
+      a.name = "mDistance"; a.id = 0x03f2c04d;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00acbb80_0;
+      a.offset = 0x4;
+      g_1574c48[1] = a; }
+    { Simulator::Attribute_s0133c450 a;
+      a.name = "mLandmarkTypes"; a.id = 0x03f2c064;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00c6ce30_0; a.writeFunction = (void*)FUN_00c46470_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00c6c630_0;
+      a.offset = 0x8;
+      g_1574c48[2] = a; }
+}

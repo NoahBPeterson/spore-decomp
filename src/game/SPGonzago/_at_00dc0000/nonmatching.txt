@@ -14,7 +14,9 @@
 00dc3f10 182 nearest-UFO pick: inner duplicate scan and register/spill layout differ; equiv UNSUPPORTED (unresolved GetGameDataVector ref) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00dc40a0 501 nonmatching: city-needs target pick; 633 vs 753 bytes. The original copies the noun vector into a stack buffer and sorts it (FUN_00b93c60 + FUN_00829110) before scanning; the copy/sort stage is not reconstructed. difftest FAIL 5/5 (execution fault at 00c38b80); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 00dc4ab0  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py
+00dc4ac0  0  other: moved from match/slices/s00dc48e0/s00dc48e0.cpp
 00dc0b00 1617 complete FUN_00dc0b00 (abduction state-machine update: direction/velocity build, tool/state transitions, return-to-home): frame is 0x3c vs the original 0x28; the original zeroes with ebp
 00dc1060 180 complete FUN_00dc1060 (abduction target position update): size exact (294) but the two FUN_0059aed0 float[3] temporaries and the FUN_00c3be70 out-vector are homed in different stack slots
 00dc1190 629 complete FUN_00dc1190 (abduction approach/aim update: direction normalize + quaternion rotate, position integrate, home-proximity ramp): ours is 94 bytes longer and re-materialises the `p
 00dc13d0 0 other: moved from match/slices/s00dc0b00/s00dc0b00.cpp
+00dce8c0  4  schedule: retail keeps a separate "mov al,1; pop ebx; ret" for the early return when the held target is still valid; cl merges it into the shared epilogue; angr: very likely EQUIVALENT

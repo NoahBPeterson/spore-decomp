@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+009861a0  -  WinSpinner::GetPreferredSize: complete; width/height combine (mode==1: width=w1+w2, height=max(h1,h2); else: height=h2+h1, width=max(w1,w2)) then smax(...,14.0f); original hoists w1 into xmm0 across the mode branch and rematerialises h2/w2 in the max taken arms, our cl stores w1 into the address-taken slot pre-branch and reuses it via movaps - 203 diff, 305 vs 315 bytes; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (fake-arity=400, float* out cannot be fabricated)
 00986680 2344 complete SpinnerDrawable::CreateRenderables (image strip / XP bevel frames / arrow triangles, all 4 arrow cases); original keeps every quad Point unshared (0x25c frame vs 0x34), cl tail-merges two arrow FillQuad call sites; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00987530 33 BasicFactory_SpinnerDrawable::CreateInstance: vtable/member store order differs
 00987590 680 WinSpinner::Refresh: complete; register choice for vtable ptr (edx vs eax) and 0x20 vs 0x1c frame differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

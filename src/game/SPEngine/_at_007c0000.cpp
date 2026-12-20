@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <new>
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -223,7 +224,29 @@ void RegFF0001() {
     }
 }
 
-int ResolveFF0002(void*, ResMgr1*);   // 0x007c5760, owned by another slice
+// @ 0x007c5760
+int ResolveFF0002(void* obj, ResMgr1* mgr) {
+    *(void**)((char*)obj + 4) = (void*)&SerializeArray;
+    int a = *(int*)((char*)obj + 8);
+    int result;
+    if (a == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(a);
+    }
+    *(int*)((char*)obj + 8) = result;
+    int b = *(int*)((char*)obj + 0x10);
+    int result2;
+    if (b == -1) {
+        result2 = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result2 = inner->m_arena->IdToObject(b);
+    }
+    *(int*)((char*)obj + 0x10) = result2;
+    return 1;
+}
 
 // @ 0x007c57c0
 void RegFF0002C() {
@@ -472,6 +495,16 @@ int WriteImageFile(char* path, void* desc) {
     return r;
 }
 
+// ---- AutoRefVec destroy thunk (0x007c8490) ----
+extern "C" void __fastcall FUN_007c80c0(void* self); // 0x007c80c0 AutoRefVec::Destroy
+struct AutoRefVec;
+
+// @ 0x007c8490
+void __fastcall FUN_007c8490(AutoRefVec* p, int)
+{
+    FUN_007c80c0(p);
+}
+
 // ---- random generator (0x007c78c0) ----
 extern const uint32_t g_BitLengthTable[];   // 0x01410e24
 
@@ -591,4 +624,706 @@ bool cConfigManagerS::Unnamed9C0()
 {
     int* p = *(int**)this;
     return *p == 0;
+}
+
+// ---- eastl pair copy helper (0x007cd9d0) ----
+namespace eastl_s007cd9d0 {
+template <typename T1, typename T2> struct Pair { T1 first; T2 second; };
+}
+namespace SP_s007cd9d0 {
+struct PropertyList { virtual void AddRef(); virtual void Release(); };
+}
+namespace EA_s007cd9d0 {
+template <typename T> class AutoRefCount {
+public:
+    T* mpObject;
+    AutoRefCount() : mpObject(0) {}
+    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+};
+}
+typedef eastl_s007cd9d0::Pair<unsigned __int64, EA_s007cd9d0::AutoRefCount<SP_s007cd9d0::PropertyList> > PropPair_s007cd9d0;
+
+// @ 0x007cd9d0
+PropPair_s007cd9d0* uninitialized_copy_ptr_s007cd9d0(const PropPair_s007cd9d0* first, const PropPair_s007cd9d0* last, PropPair_s007cd9d0* result)
+{
+    for (; first != last; ++first, ++result)
+        ::new ((void*)result) PropPair_s007cd9d0(*first);
+    return result;
+}
+
+// ---- shared allocator hooks and interlocked intrinsics ----
+extern "C" void* __cdecl EAlloc(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line);
+extern "C" void  __cdecl EFree(void* p);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+
+// ---- DerivedPaint destructor (0x007ced20) ----
+struct IMessagingServer {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void Unregister(void* obj, int id, int code);   // 0x2c
+};
+extern "C" IMessagingServer* GetServer();  // 0x00883860
+
+struct PaintSystemBase {
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
+    virtual ~PaintSystemBase() {}
+};
+struct PaintBuf_7ced20 {
+    void* mpData;
+    ~PaintBuf_7ced20() {
+        if (mpData && *(int*)((char*)mpData - 4) != 0)
+            EFree(mpData);
+    }
+};
+struct DerivedPaint : PaintSystemBase {
+    virtual ~DerivedPaint();
+    bool mb4;           // +4
+    char pad5[3];
+    PaintBuf_7ced20 m8; // +8
+    char padC[0x1c - 0xc];
+    int m1c;            // +0x1c
+};
+// @ 0x007ced20
+DerivedPaint::~DerivedPaint()
+{
+    if (mb4) {
+        GetServer()->Unregister(this, m1c, 0xffffd8f1);
+        m1c = 0;
+        mb4 = false;
+    }
+}
+
+// ---- RefHolder::ReleaseObject (0x007ceda0) ----
+struct RefCounted_s007ceda0 {
+    int mUnused0;
+    int mUnused4;
+    volatile long mnRefCount;   // +0x08
+};
+struct RefHolder {
+    int mUnused0;
+    int mUnused4;
+    RefCounted_s007ceda0* mpObject;   // +0x08
+    void ReleaseObject();
+};
+// @ 0x007ceda0
+void RefHolder::ReleaseObject()
+{
+    RefCounted_s007ceda0* object = mpObject;
+    if (object) {
+        volatile long* count = &object->mnRefCount;
+        _InterlockedDecrement(count);
+        if (_InterlockedExchangeAdd(count, 0) < 1)
+            _InterlockedIncrement(count);
+        else
+            _InterlockedExchangeAdd(count, 0);
+    }
+}
+
+// ---- ref-counted pair range helpers (0x007cede0 - 0x007cefd0) ----
+struct PropList {
+    virtual void v0();
+    int m4;
+    volatile long mRefCount;
+    int Release()
+    {
+        _InterlockedDecrement(&mRefCount);
+        if (_InterlockedExchangeAdd(&mRefCount, 0) < 1) {
+            _InterlockedIncrement(&mRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mRefCount, 0);
+    }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
+};
+struct PropPair {
+    uint64_t first;
+    PropList* pObj;
+};
+inline void ReleaseProp(PropList* p) { p->Release(); }
+inline void AddRefProp(PropList* p) { p->AddRef(); }
+
+// @ 0x007cede0  DestructRange(begin,end,out)
+void* DestructRange_7cede0(PropPair* begin, PropPair* end, char* out)
+{
+    for (; begin != end; begin = (PropPair*)((char*)begin + 0x10)) {
+        PropList* p = begin->pObj;
+        if (p) {
+            _InterlockedDecrement(&p->mRefCount);
+            if (_InterlockedExchangeAdd(&p->mRefCount, 0) < 1) {
+                _InterlockedIncrement(&p->mRefCount);
+            } else {
+                _InterlockedExchangeAdd(&p->mRefCount, 0);
+            }
+        }
+        out += 0x10;
+    }
+    return out;
+}
+
+// @ 0x007cee40  CopyRange(begin,end,dst)
+PropPair* CopyRange_7cee40(PropPair* begin, PropPair* end, PropPair* dst)
+{
+    for (; begin != end; begin = (PropPair*)((char*)begin + 0x10), dst = (PropPair*)((char*)dst + 0x10)) {
+        dst->first = begin->first;
+        PropList* nv = begin->pObj;
+        PropList* ov = dst->pObj;
+        if (nv != ov) {
+            if (nv) AddRefProp(nv);
+            dst->pObj = nv;
+            if (ov) ReleaseProp(ov);
+        }
+    }
+    return dst;
+}
+
+// @ 0x007ceec0  CopyBackward(first,last,dst)
+PropPair* CopyBackward_7ceec0(PropPair* first, PropPair* last, PropPair* dst)
+{
+    while (last != first) {
+        last = (PropPair*)((char*)last - 0x10);
+        dst = (PropPair*)((char*)dst - 0x10);
+        dst->first = last->first;
+        PropList* nv = last->pObj;
+        PropList* ov = dst->pObj;
+        if (nv != ov) {
+            if (nv) AddRefProp(nv);
+            dst->pObj = nv;
+            if (ov) ReleaseProp(ov);
+        }
+    }
+    return dst;
+}
+
+// @ 0x007cefd0  DestructRange2(begin,end) __stdcall
+void __stdcall DestructRange2_7cefd0(PropPair* begin, PropPair* end)
+{
+    while (begin < end) {
+        if (begin->pObj)
+            ReleaseProp(begin->pObj);
+        begin = (PropPair*)((char*)begin + 0x10);
+    }
+}
+
+// @ 0x007cef40  ctor for the class holding a vector at +8
+struct HasVt { virtual void d0(); };
+struct VecHolder : HasVt {
+    bool mb4;
+    char pad5[3];
+    void* mBegin;   // +8
+    void* mEnd;     // +0xc
+    void* mCap;     // +0x10
+    VecHolder();
+};
+VecHolder::VecHolder() : mb4(false), mBegin(0), mEnd(0), mCap(0) {}
+
+// ---- VVec destructor thunk (0x007cf020) ----
+struct VVec { ~VVec(); }; // 0x007cef60
+// @ 0x007cf020
+void __fastcall FUN_007cf020(VVec* p, int)
+{
+    p->~VVec();
+}
+
+// ---- 8-byte element vector insert helpers (0x007cf030 - 0x007cf1f0) ----
+extern "C" void* __cdecl FUN_0099efa0(void* src, void* end, void* dst);
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n); // 0x011e0744 memcpy
+extern "C" void  __cdecl FUN_0076ffd0(void* a, void* b, void* c, void* d, void* e);
+extern "C" void  __cdecl FUN_0073fe50(void* a, void* b, void* c);
+extern "C" void  __cdecl FUN_00a52da0(void* a, void* b, void* c);
+extern "C" void  __cdecl FUN_006ac440(void* a, int n, void* v);
+
+struct P8 { uint32_t a, b; };
+struct Vec8 {
+    P8* mpBegin;
+    P8* mpEnd;
+    P8* mpEndCap;
+    void insert(P8* pos, uint32_t n, const P8& value);
+    void insert(P8* pos, const P8& value);
+};
+
+// eastl::vector<8-byte POD>::DoInsertValues (shared COMDAT body), as a view.
+struct InsCE { unsigned int a, b; };
+struct InsCTag { InsCTag() {} };
+template <class P> struct InsCIt {
+    P mIterator;
+    explicit InsCIt(P p) : mIterator(p) {}
+};
+InsCIt<InsCE*> __cdecl InsCUninitMove(InsCIt<InsCE*> first, InsCIt<InsCE*> last, InsCIt<InsCE*> dest, InsCTag);   // 0x0076ffd0
+inline InsCE* InsCUMP(InsCE* first, InsCE* last, InsCE* result)
+{
+    const InsCIt<InsCE*> i(InsCUninitMove(InsCIt<InsCE*>(first), InsCIt<InsCE*>(last), InsCIt<InsCE*>(result), InsCTag()));
+    return i.mIterator;
+}
+InsCE* __cdecl InsCCopyBackward(InsCE* first, InsCE* last, InsCE* resultEnd);      // 0x0073fe50
+void __cdecl InsCFill(InsCE* first, InsCE* last, const InsCE& value);           // 0x00a52da0
+void __cdecl InsCFillN(InsCE* first, unsigned int n, const InsCE& value);    // 0x006ac440
+InsCE* __cdecl InsCUninitCopy(InsCE* first, InsCE* last, InsCE* dest);             // 0x0099efa0
+void* __cdecl InsCAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+inline void InsCFillNInline(InsCIt<InsCE*> first, unsigned int n, const InsCE& value, InsCTag)
+{
+    InsCIt<InsCE*> currentDest(first);
+    for (; n > 0; --n, ++currentDest.mIterator) {
+        InsCE* const p = currentDest.mIterator;
+        if (p) *p = value;
+    }
+}
+struct InsCVec {
+    InsCE* mpBegin;
+    InsCE* mpEnd;
+    InsCE* mpCapacity;
+    __forceinline void DoInsertValues(InsCE* position, unsigned int n, const InsCE& value)
+    {
+        if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const InsCE temp = value;
+                const unsigned int nExtra = (unsigned int)(mpEnd - position);
+                InsCE* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    InsCUMP(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    InsCCopyBackward(position, pEnd - n, pEnd);
+                    InsCFill(position, position + n, temp);
+                } else {
+                    InsCFillN(pEnd, n - nExtra, temp);
+                    mpEnd += n - nExtra;
+                    InsCUMP(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    InsCFill(position, pEnd, temp);
+                }
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+            InsCE* const pNewData = nNewSize ? (InsCE*)InsCAlloc(nNewSize * 8, "App", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            InsCE* pNewEnd = InsCUninitCopy(mpBegin, position, pNewData);
+            InsCFillNInline(InsCIt<InsCE*>(pNewEnd), n, value, InsCTag());
+            pNewEnd = InsCUninitCopy(position, mpEnd, pNewEnd + n);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x007cf030 ?insert@Vec8@@QAEXPAUP8@@IABU2@@Z
+void Vec8::insert(P8* pos, uint32_t n, const P8& value)
+{
+    ((InsCVec*)this)->DoInsertValues((InsCE*)pos, n, (const InsCE&)value);
+}
+
+// @ 0x007cf1f0  insert(pos, value)
+void Vec8::insert(P8* pos, const P8& value)
+{
+    if (mpEnd != mpEndCap) {
+        const P8* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            mpEnd[0] = mpEnd[-1];
+        char* src = (char*)pos;
+        int n = (int)((char*)(mpEnd - 1) - src);
+        memmove((char*)mpEnd - (n >> 3) * 8, src, n);
+        *pos = *pValue;
+        mpEnd = (P8*)((char*)mpEnd + 8);
+        return;
+    }
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+    P8* const nb = nNewSize ? (P8*)EAlloc(nNewSize * 8, "App", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    const uint32_t off1 = (uint32_t)((char*)pos - (char*)mpBegin);
+    P8* mid = (P8*)((char*)FUN_011e0744(nb, mpBegin, off1) + off1);
+    if (mid) { mid->a = value.a; mid->b = value.b; }
+    const uint32_t off2 = (uint32_t)((char*)mpEnd - (char*)pos);
+    P8* ne = (P8*)((char*)FUN_011e0744((char*)mid + 8, pos, off2) + off2);
+    if (mpBegin) EFree(mpBegin);
+    mpBegin = nb;
+    mpEnd = ne;
+    mpEndCap = (P8*)((char*)nb + nNewSize * 8);
+}
+
+// ---- Vec16 insert (0x007cf310) ----
+extern "C" const char s_vec16[];   // 0x13ebb38 allocator.h site string
+extern "C" const char n_vec16[];   // 0x13ebc58 "App"
+
+struct E16 { unsigned a, b, c, d; };
+struct Vec16 {
+    E16*  mpBegin;   // +0x0
+    E16*  mpEnd;     // +0x4
+    E16*  mpCap;     // +0x8
+    char  pad0c[4];  // +0xc
+    E16*  mpInline;  // +0x10
+    void insert(E16* position, unsigned n, const E16& value);
+};
+extern "C" E16*  __cdecl eastl_copy_backward(E16* first, E16* last, E16* dst);   // 0x0073fe50
+extern "C" void  __cdecl eastl_fill(E16* first, E16* last, const E16* value);     // 0x00a52da0
+extern "C" E16*  __cdecl eastl_move(E16* first, E16* last, E16* dst);              // 0x0099efa0
+struct InsertIter16 { E16* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const E16* first, const E16* last, E16* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(E16* dest, unsigned n, const E16* value, InsertTag16);                 // 0x0088f820
+static __forceinline E16* UninitCopyTail(E16* first, E16* last, E16* dest)
+{
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E16* CopyTail(E16* first, E16* last, E16* dest) { return (E16*)eastl_move(first, last, dest); }
+static __forceinline void UninitFillTail(E16* dest, unsigned n, const E16* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+// @ 0x007cf310
+void Vec16::insert(E16* position, unsigned n, const E16& value)
+{
+    if (n <= (unsigned)(mpCap - mpEnd)) {
+        if (n > 0) {
+            const E16 temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            E16* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                eastl_copy_backward(position, pEnd - n, pEnd);
+                eastl_fill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                eastl_fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        E16* const pNewData = nNewSize ? (E16*)EAlloc(nNewSize * sizeof(E16), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        E16* pNewEnd = CopyTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && mpBegin != mpInline)
+            EFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
+    }
+}
+
+// ---- V16 clear (0x007cf4b0) ----
+struct VecCommon {
+    void* mpBegin;   // +0
+    void* mpEnd;     // +4
+    void* mpCap;     // +8
+    void destructRange(void* first, void* last);   // 0x007cefd0
+    void destroy();                                // 0x007cef60
+};
+struct V16 {
+    void* mBegin;    // +0
+    void* mEnd;      // +4
+    void* mCap;      // +8
+    void* mMid;      // +0xc
+    void* mInline;   // +0x10
+    void clear();
+};
+// @ 0x007cf4b0
+void V16::clear()
+{
+    ((VecCommon*)this)->destructRange(mBegin, mEnd);
+    if (mBegin)
+        EFree(mBegin);
+}
+
+// ---- MapX insert / find-or-insert (0x007cf570 - 0x007cf690) ----
+struct AutoRef {
+    void* p;
+    AutoRef() {}
+    AutoRef(const AutoRef& o) {
+        p = o.p;
+        if (p)
+            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
+    }
+};
+struct Pair8   { uint32_t key, sub; };                 // 8-byte key view of a map element
+struct MapElem { unsigned ka, kb; AutoRef ref; unsigned d; };   // 16-byte map element
+struct RefField { void* p; void ctor(const RefField& src); };
+extern "C" void* __cdecl FUN_007cde30(void*, void*, void*);   // uninitialized copy (ret dst)
+extern "C" void  __cdecl FUN_007cede0(void*, void*, void*);   // uninitialized copy (no ret)
+extern "C" void* __cdecl FUN_00ec4ac0(void*, void*, void*, int);   // lower_bound (map A)
+struct MapX {
+    void*  mpTree;    // +0
+    void*  mpBegin;   // +4
+    char   pad8[0x14 - 8];
+    bool   mb14;      // +0x14
+    char   pad15[0x18 - 0x15];
+    void*  mpRoot;    // +0x18
+    Pair8* insertAt(void* pos, Pair8* kv);
+    Pair8* findOrInsert(char* out, Pair8* kv);
+};
+// @ 0x007cf570
+Pair8* MapX::insertAt(void* pos, Pair8* kv)
+{
+    unsigned cap = (unsigned)((char*)mpBegin - (char*)mpTree) >> 4;
+    unsigned want = cap == 0 ? 1 : cap * 2;
+    void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+    void* a = FUN_007cde30(mpTree, pos, nb);
+    FUN_007cede0(mpTree, pos, nb);
+    if (a) {
+        MapElem* d = (MapElem*)a;
+        MapElem* s = (MapElem*)kv;
+        d->ka = s->ka;
+        d->kb = s->kb;
+        new (&d->ref) AutoRef(s->ref);
+    }
+    void* e = FUN_007cde30(pos, mpBegin, (char*)a + 0x10);
+    FUN_007cede0(pos, mpBegin, (char*)a + 0x10);
+    if (mpTree)
+        EFree(mpTree);
+    mpTree = nb;
+    mpBegin = e;
+    mpRoot = (char*)nb + want * 0x10;
+    return (Pair8*)0;
+}
+
+// @ 0x007cf690
+Pair8* MapX::findOrInsert(char* out, Pair8* kv)
+{
+    void* end = mpBegin;
+    Pair8* r = (Pair8*)FUN_00ec4ac0(mpTree, end, kv, mb14);
+    if ((void*)r == end || *(uint64_t*)kv < *(uint64_t*)r) {
+        Pair8* ins = this->insertAt(r, kv);
+        *(Pair8**)out = ins;
+        out[4] = 1;
+        return (Pair8*)out;
+    }
+    *(Pair8**)out = r;
+    out[4] = 0;
+    return (Pair8*)out;
+}
+
+// ---- MapY insert-pair (0x007cf760) ----
+extern "C" void  __cdecl FUN_007ceec0(void*, void*, void*);   // shift range back
+struct MapY {
+    void* mpTree;    // +0
+    void* mpEnd;     // +4
+    void* mpRoot;    // +8
+    void insertPair(void* pos, void* value);
+};
+// @ 0x007cf760
+void MapY::insertPair(void* pos, void* value)
+{
+    MapElem* p = (MapElem*)mpEnd;
+    if (p != mpRoot) {
+        MapElem* v = (MapElem*)value;
+        if (pos <= value && value < p)
+            v = v + 1;
+        MapElem* prev = p - 1;
+        MapElem* at = (MapElem*)pos;
+        at->ka = v->ka;
+        at->kb = v->kb;
+        new (&p->ref) AutoRef(prev->ref);
+        FUN_007ceec0(pos, prev, p);
+        mpEnd = p + 1;
+        ((RefField*)&at->ref)->ctor(*((RefField*)&v->ref));
+        return;
+    }
+    unsigned old = (unsigned)((char*)p - (char*)mpTree) >> 4;
+    unsigned want = old == 0 ? 1 : old * 2;
+    void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+    MapElem* a = (MapElem*)FUN_007cde30(mpTree, pos, nb);
+    FUN_007cede0(mpTree, pos, nb);
+    if (a)
+        new (&a->ref) AutoRef(((MapElem*)value)->ref);
+    MapElem* b = (MapElem*)FUN_007cde30(pos, mpEnd, a + 1);
+    FUN_007cede0(pos, mpEnd, a + 1);
+    if (mpTree)
+        EFree(mpTree);
+    mpTree = nb;
+    mpEnd = b;
+    mpRoot = (char*)nb + want * 0x10;
+}
+
+// ---- MapZ setSlot (0x007cf8d0) ----
+extern "C" void  __fastcall FUN_007cf630(void* self, int, unsigned n);   // Vec8::resize
+extern "C" void  __fastcall FUN_00d018d0(void* self, int, void* first, void* last);   // vector erase
+struct Slot8   { uint32_t a, b; };
+struct MapZ {
+    char    pad0[8];
+    Slot8*  mpBegin;   // +8
+    Slot8*  mpEnd;     // +0xc
+    char    pad10[0x1c - 0x10];
+    int     m1c;       // +0x1c
+    int     m20;       // +0x20
+    bool setSlot(int handle, uint32_t* rec);
+};
+// @ 0x007cf8d0
+bool MapZ::setSlot(int handle, uint32_t* rec)
+{
+    if (handle != m1c)
+        return false;
+    uint32_t u = rec[0];
+    int i = rec[10], a = rec[2], idx = rec[8];
+    if (a != 0 && i != 0) {
+        if (mpBegin == mpEnd)
+            FUN_007cf630(&mpBegin, 0, (unsigned)i);
+        if (i != (int)(mpEnd - mpBegin))
+            return false;
+        if (mpBegin[idx].a == 0)
+            m20 = m20 + 1;
+        mpBegin[idx].a = a;
+        mpBegin[idx].b = u;
+        return true;
+    }
+    if (mpBegin != mpEnd) {
+        if (i != (int)(mpEnd - mpBegin))
+            return false;
+        if (mpBegin[idx].a != 0)
+            m20 = m20 - 1;
+        mpBegin[idx].a = 0;
+        mpBegin[idx].b = 0;
+        if (m20 == 0)
+            FUN_00d018d0(&mpBegin, 0, mpBegin, mpEnd);
+    }
+    return true;
+}
+
+// ---- ObjX2 clear (0x007cf9b0) ----
+extern "C" void __fastcall FUN_004b54b0(void* self, int, void* p);   // PropListVec::push_back
+struct IObj {
+    virtual bool probe();                 // +0x10
+    virtual void fillTmp(void* t);        // +0x14
+};
+struct RefPtr {
+    void* p;          // +0
+    int   refs;       // +4
+    void release() {
+        if (p)
+            ((void(__thiscall*)(void*))*(void**)(*(char**)p + 4))(p);
+    }
+};
+struct ObjX2 {
+    int   m0;             // +0
+    char  pad04[0x1c - 4];
+    void* m1c;            // +0x1c  begin
+    void* m20;            // +0x20  end
+    char  pad24[0x34 - 0x24];
+    void* m34;            // +0x34  begin
+    void* m38;            // +0x38  end
+    void  clear();
+};
+// @ 0x007cf9b0
+void ObjX2::clear()
+{
+    m0 = 0;
+    for (char* e = (char*)m1c; e != (char*)m20; e += 0x10) {
+        IObj* o = *(IObj**)(e + 8);
+        if (!o)
+            continue;
+        if (!o->probe()) {
+            m0 = m0 + 1;
+            continue;
+        }
+        RefPtr tmp;
+        tmp.p = 0;
+        tmp.refs = 0;
+        o->fillTmp(&tmp);
+        FUN_004b54b0((char*)this + 0x64, 0, &tmp);
+        IObj* q = *(IObj**)(e + 8);
+        if (q) {
+            *(void**)(e + 8) = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(char**)q + 4))(q);
+        }
+        tmp.refs = -1;
+        tmp.release();
+    }
+    for (char* e = (char*)m34; e != (char*)m38; e += 0x10) {
+        RefPtr* r = *(RefPtr**)(e + 8);
+        if (r && !(r->refs & 1))
+            m0 = m0 + 1;
+    }
+}
+
+// ---- MapW tryInsert (0x007cfb40) ----
+struct MapW {
+    void* mpTree;    // +0
+    void* mpEnd;     // +4
+    void* mpRoot;    // +8
+    char  pad0c[0x10 - 0xc];
+    void* mpCap;     // +0x10
+    void* tryInsert(void* pos, void* value);
+};
+// @ 0x007cfb40
+void* MapW::tryInsert(void* pos, void* value)
+{
+    void* p = mpEnd;
+    int idx = (int)((char*)pos - (char*)mpTree) >> 4;
+    if (pos != p || p == mpRoot) {
+        ((MapY*)(void*)this)->insertPair(pos, value);
+        return (char*)mpTree + idx * 0x10;
+    }
+    mpEnd = (char*)p + 0x10;
+    if (p) {
+        unsigned* d = (unsigned*)p;
+        const unsigned* s = (const unsigned*)value;
+        d[0] = s[0];
+        d[1] = s[1];
+        unsigned ref = s[2];
+        d[2] = ref;
+        if (ref)
+            _InterlockedIncrement((volatile long*)(ref + 8));
+    }
+    return (char*)mpTree + idx * 0x10;
+}
+
+// ---- InnerC clear (0x007cfbb0) ----
+extern "C" void* __cdecl VecBoolDoInsertValue(void*, void*, int);  // 0x11e0744
+extern "C" void* __cdecl FUN_007cee40(void*, void*, void*);
+extern "C" void  __fastcall FUN_00533500(void* self, int, void* first, void* last);
+extern "C" void  __cdecl FUN_006130e0(void*, void*);               // vector<bool> clear
+struct InnerC {
+    char  pad00[0x34];
+    void* m34;           // +0x34
+    void* m38;           // +0x38
+    char  pad3c[0x4c - 0x3c];
+    void* m4c;           // +0x4c
+    void* m50;           // +0x50
+    void  clear();
+};
+// @ 0x007cfbb0
+void InnerC::clear()
+{
+    // +0x00 : vector<bool>  (begin/end/cap at +0/+4/+8)
+    char* v0 = (char*)this;
+    char* b0 = *(char**)(v0 + 4);
+    char* e0 = *(char**)(v0 + 8);
+    VecBoolDoInsertValue(b0, e0, 0);
+    *(char**)(v0 + 8) = e0 + ((e0 - b0) >> 3) * -8;
+
+    // +0x34 : vector<Entry16>
+    char* v1 = (char*)this + 0x34;
+    char* b1 = *(char**)(v1 + 4);
+    char* e1 = *(char**)(v1 + 8);
+    void* r = FUN_007cee40(e1, e1, b1);
+    ((VecCommon*)((char*)this + 0x34))->destructRange(r, e1);
+    *(char**)(v1 + 4) = e1 + ((e1 - b1) >> 4) * -0x10;
+
+    // +0x1c : vector<bool-ish>
+    char* v2 = (char*)this + 0x1c;
+    FUN_006130e0(*(void**)v2, *(void**)(v2 + 4));
+
+    // +0x4c : vector<bool>
+    char* v3 = (char*)this + 0x4c;
+    char* b3 = *(char**)(v3);
+    char* e3 = *(char**)(v3 + 4);
+    VecBoolDoInsertValue(b3, e3, 0);
+    *(char**)(v3 + 4) = e3 + ((e3 - b3) >> 3) * -8;
+
+    FUN_00533500((char*)this + 0x64, 0, *(void**)((char*)this + 0x64), *(void**)((char*)this + 0x68));
 }

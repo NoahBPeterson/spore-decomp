@@ -497,6 +497,7 @@ struct RefCountHeader { int mCount; };                   // mCount at -4 from th
 namespace SP {
 class cRelationshipManager_s00d0_58a0 {
 public:
+    int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
     void RecordFoughtEnemyEvent();  // 0x00d06270 (SP::cRelationshipManager::RecordFoughtEnemyEvent)
@@ -531,7 +532,7 @@ public:
     cCountedSlot* FUN_00d06eb0(cRefCounted* p);
     void*         FUN_00d070b0(uint32_t flags);
 
-    void FUN_00d06a50(int value);                        // 0x00d06a50
+    __declspec(noinline) void FUN_00d06a50(int value);   // 0x00d06a50
     void FUN_00d06c30(int first, int value);
 };
 }
@@ -976,6 +977,7 @@ static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 
 // s00d04750 (0x00d04e90) -- world map operator[]
 namespace worldmap_00d04e90_s00d0 {
+static const float kFloatMax_s00d04e90 = 3.402823466e+38F;   // 0x7f7fffff
 struct NestedTree {
     uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     struct Allocator {} mAllocator;
@@ -993,7 +995,7 @@ struct NestedTree {
 };
 struct WorldMapped {
     float mFloat; uint32_t mField; NestedTree mTree;
-    WorldMapped() : mFloat(3.402823466e+38F), mField(0) {}
+    WorldMapped() : mFloat(kFloatMax_s00d04e90), mField(0) {}
 };
 struct WorldPair {
     const Key8 first; WorldMapped second;
@@ -1017,6 +1019,130 @@ inline bool WorldKeyLess(const Key8& a, const Key8& b)
     return a.mFirst < b.mFirst || (!(b.mFirst < a.mFirst) && a.mSecond < b.mSecond);
 }
 }  // namespace worldmap_00d04e90_s00d0
+
+// s00d03860 -- vector_set/tree_map stand-ins and the large relationship-manager view
+// used by FUN_00d03860 .. FUN_00d04210 (these methods are plain cl, no header class).
+struct tRelMap_s00d0_3e00 {
+    uint32_t* mpBegin;                                    // +0x00
+    uint32_t* mpEnd;                                      // +0x04
+    uint32_t* mpCapacity;                                 // +0x08
+    uint8_t   pad00c[0x0c];                               // +0x0c .. +0x17
+
+    uint32_t* DoInsertValue(uint32_t*, const uint32_t&);   // 0x005481d0
+    uint32_t* lower_bound(const uint32_t& value) {
+        uint32_t* p = mpBegin;
+        int count = (int)(mpEnd - mpBegin);
+        while (count > 0) {
+            int half = count >> 1;
+            if (p[half] < value) { p += half + 1; count -= half + 1; }
+            else                   count = half;
+        }
+        return p;
+    }
+    void insert_at(uint32_t* pPosition, const uint32_t& value) {
+        if (pPosition == mpEnd && mpEnd != mpCapacity) {
+            uint32_t* p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValue(pPosition, value);
+        }
+    }
+    void insert(const uint32_t& value) {
+        uint32_t* p = lower_bound(value);
+        if (p == mpEnd || value < *p)
+            insert_at(p, value);
+    }
+    __declspec(noinline) void InsertRange(const uint32_t*, const uint32_t*); // 0x00d03e00
+};
+struct tTreeMap_s00d0_3f60 { uint8_t pad000[0x18]; uint32_t* Insert(const uint32_t&); };   // 0x00f41aa0
+struct tVectorMap_s00d0_3f60 { uint8_t pad000[0x18]; uint32_t* Index(const uint32_t&); };  // 0x00564a10
+namespace SP {
+struct cRelationshipManager_s00d0_3860 {
+    uint8_t               pad000[0x2c];
+    uint32_t              mField02c;                      // +0x2c
+    uint8_t               pad030[0x10];
+    uint32_t              mField040;                      // +0x40
+    uint32_t              mField044;                      // +0x44
+    uint8_t               pad048[0x18];
+    tRelMap_s00d0_3e00    mRelations;                     // +0x60
+    uint8_t               pad078[0x24];
+    SP::tRelEntry*        mpEntryBegin;                   // +0x9c
+    SP::tRelEntry*        mpEntryEnd;                     // +0xa0
+    uint8_t               pad0a4[0x10];
+    tTreeMap_s00d0_3f60   mTreeMap;                       // +0xb4
+    tVectorMap_s00d0_3f60 mVectorMap;                     // +0xcc
+
+    SP::tRelSub* FUN_00d01ab0(uint32_t, uint32_t, uint32_t, uint32_t); // 0x00d01ab0
+    void*        FUN_00d01410(SP::tRelSub*);                           // 0x00d01410
+    void FUN_00d03860(uint32_t, uint32_t, bool);                       // 0x00d03860
+    void FUN_00d039a0(uint32_t);                                       // 0x00d039a0
+    void CalculateRelationshipEvent(uint32_t, uint32_t);               // 0x00d03d70
+    void FUN_00d03f60();                                               // 0x00d03f60
+    void FUN_00d03fd0();                                               // 0x00d03fd0
+    void FUN_00d04080(SP::tRelEntry*);                                 // 0x00d04080
+    void FUN_00d04210();                                               // 0x00d04210
+    void FUN_00d04290(uint32_t);                                       // 0x00d04290
+    void CalculateRelationshipCityProximity(uint32_t, uint32_t);       // 0x00d04320
+};
+}  // namespace SP
+
+// s00d03860 -- rbtree keyed by a pair of words (0x00d040a0)
+namespace SP {
+struct RelationKey { uint32_t first, second; };
+static __forceinline bool RelationKeyLess(const RelationKey& a, const RelationKey& b)
+{
+    return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
+}
+struct RelationNodeBase { RelationNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; int mColor; };
+struct RelationNode : RelationNodeBase { RelationKey mKey; };
+struct RelationUnique {};
+RelationNodeBase* __cdecl RelationDecrement(const RelationNodeBase*);                  // 0x009215c0
+void __cdecl RelationRebalance(RelationNodeBase*, RelationNodeBase*, RelationNodeBase*, int); // 0x009216a0
+struct RelationTree {
+    struct InsertResult {
+        RelationNode* mpNode;
+        bool mbInserted;
+        InsertResult(RelationNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int               mCompare;
+    RelationNodeBase  mAnchor;                            // +0x04
+    unsigned          mnSize;                            // +0x14
+    RelationNode*     DoCreateNode(const RelationKey&);   // 0x00d03e90
+    __forceinline RelationNode* DoInsertValueImpl(RelationNode* pParent, const RelationKey& value)
+    {
+        const int side = (pParent == &mAnchor || RelationKeyLess(value, pParent->mKey)) ? 0 : 1;
+        RelationNode* const pNodeNew = DoCreateNode(value);
+        RelationRebalance(pNodeNew, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNodeNew;
+    }
+    InsertResult DoInsertValue(const RelationKey&, RelationUnique); // 0x00d040a0
+};
+}  // namespace SP
+
+// s00d03860 -- notification view cast from the manager by FUN_00d04210
+struct RelFace_s00d04210 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8();
+    virtual void Method(void* listener, int id);          // slot +0x24
+};
+RelFace_s00d04210* RelGetFace_s00d04210();                // 0x00883860
+extern int gRelIds_s00d04210[];                           // 0x01478d7c
+struct RelView_s00d04210 {
+    char pad0[8];
+    char mAt8;                                            // +0x08 (listener)
+    char pad9[0x20 - 9];
+    char mFlag;                                           // +0x20
+    char pad21[0x88 - 0x21];
+    RelFace_s00d04210* mpFace;                            // +0x88
+    void* mpListener;
+    int*  mpIds;
+    int   mCount;
+    int   mZero;
+    void After();                                         // 0x00d03f60
+    void Tail();                                          // 0x00d03c40
+};
 
 // ---- end declarations for moved functions
 
@@ -1782,6 +1908,19 @@ struct cPeaceNounManager {
 };
 }
 
+// @ 0x00d03860
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03860(uint32_t a1, uint32_t a2, bool enabled)
+{
+    tRelSub* pSub = FUN_00d01ab0(a1, a2, a1, a2);
+    uint32_t* pFlags = (uint32_t*)FUN_00d01410(pSub);
+    if (pFlags) {
+        if (enabled)
+            pFlags[1] |= 8;
+        else
+            pFlags[1] &= ~8u;
+    }
+}
+
 // @ 0x00d038e0
 void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpire * civilizationB)
 {
@@ -1811,6 +1950,12 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
     }
     ((Noun_s00c3_1c50*)civilizationA)->Finish();
     ((Noun_s00c3_1c50*)civilizationB)->Finish();
+}
+
+// @ 0x00d039a0
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d039a0(uint32_t a1)
+{
+    (void)a1;
 }
 
 // @ 0x00d03a40
@@ -1923,6 +2068,72 @@ void port_00d03c40_s00d0::RelationshipManager::Recalculate()
     }
 }
 
+// @ 0x00d03d70
+void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipEvent(uint32_t a1, uint32_t a2)
+{
+    (void)a1;
+    (void)a2;
+}
+
+// @ 0x00d03e00
+__declspec(noinline) void __thiscall tRelMap_s00d0_3e00::InsertRange(const uint32_t* first, const uint32_t* last)
+{
+    for (; first != last; ++first)
+        insert(*first);
+}
+
+// @ 0x00d03f60
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03f60()
+{
+    mField040 = mField02c;
+    mField044 = 0;
+
+    for (SP::tRelEntry* pEntry = mpEntryBegin; pEntry != mpEntryEnd; ++pEntry) {
+        uint32_t key = pEntry->mId;
+        uint32_t value = pEntry->mSub.mValue;
+        *mTreeMap.Insert(key) = value;
+        *mVectorMap.Index(key) = 0;
+    }
+}
+
+// @ 0x00d03fd0
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d03fd0()
+{
+}
+
+// @ 0x00d04080
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04080(SP::tRelEntry* pEntry)
+{
+    mRelations.InsertRange((const uint32_t*)pEntry->mId, (const uint32_t*)pEntry->mSub.mSecond);
+}
+
+// @ 0x00d040a0
+namespace SP {
+RelationTree::InsertResult RelationTree::DoInsertValue(const RelationKey& value, RelationUnique)
+{
+    RelationNode* pCurrent = (RelationNode*)mAnchor.mpNodeParent;
+    RelationNode* pLowerBound = (RelationNode*)&mAnchor;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = RelationKeyLess(value, pCurrent->mKey);
+        pLowerBound = pCurrent;
+        pCurrent = (RelationNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+    }
+
+    RelationNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft)
+            pLowerBound = (RelationNode*)RelationDecrement(pLowerBound);
+        else
+            return InsertResult(DoInsertValueImpl(pLowerBound, value), true);
+    }
+    if (RelationKeyLess(pLowerBound->mKey, value))
+        return InsertResult(DoInsertValueImpl(pParent, value), true);
+    return InsertResult(pLowerBound, false);
+}
+}  // namespace SP
+
 // @ 0x00d041d0
 namespace SP {
 tRelEntry* __cdecl FUN_00d041d0(tRelEntry* pFirst, tRelEntry* pLast, tRelEntry* pDest)
@@ -1938,6 +2149,41 @@ tRelEntry* __cdecl FUN_00d041d0(tRelEntry* pFirst, tRelEntry* pLast, tRelEntry* 
     return pDest;
 }
 }  // namespace SP
+
+// @ 0x00d04210
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04210()
+{
+    RelView_s00d04210* self = (RelView_s00d04210*)this;
+    if (self->mFlag)
+        return;
+    self->mFlag = 1;
+    void* listener = &self->mAt8;
+    RelFace_s00d04210* face = RelGetFace_s00d04210();
+    self->mpFace = face;
+    self->mpListener = listener;
+    self->mpIds = gRelIds_s00d04210;
+    self->mCount = 4;
+    self->mZero = 0;
+    if (face && listener) {
+        for (unsigned i = 0; i < 4; ++i)
+            face->Method(listener, gRelIds_s00d04210[i]);
+    }
+    self->After();
+    self->Tail();
+}
+
+// @ 0x00d04290
+void __thiscall SP::cRelationshipManager_s00d0_3860::FUN_00d04290(uint32_t a1)
+{
+    (void)a1;
+}
+
+// @ 0x00d04320
+void __thiscall SP::cRelationshipManager_s00d0_3860::CalculateRelationshipCityProximity(uint32_t a1, uint32_t a2)
+{
+    (void)a1;
+    (void)a2;
+}
 
 // @ 0x00d04670
 extern "C" int __fastcall FUN_00d04670(char* self, int edx_unused, int a4, int a8)
@@ -2398,6 +2644,17 @@ int __fastcall AddRef(RefCountHeader* p)
   return n;
 }
 
+// @ 0x00d04e90
+cWorld* __fastcall FUN_00d04e90(WorldTree* self, uint32_t scratch, const Key8* key)
+{
+    using namespace worldmap_00d04e90_s00d0;
+    WorldMap* map = (WorldMap*)self;
+    WorldIter it = map->lower_bound(*key);
+    if (it == map->end() || WorldKeyLess(*key, it.mpNode->mKey))
+        it = map->insert(it, WorldPair(*key, WorldMapped()));
+    return &it.mpNode->mWorld;
+}
+
 // @ 0x00d05140
 void Vec20::FUN_00d05140(uint32_t n)
 {
@@ -2523,6 +2780,15 @@ float SP::cRelationshipManager::CalculateRelationshipAbsolute(unsigned int a1, u
 {
     return 0;
 }
+
+// @ 0x00d05d90
+namespace SP {
+int __thiscall cRelationshipManager_s00d0_58a0::RecordEvent(int event)
+{
+    (void)event;
+    return 0;
+}
+}  // namespace SP
 
 // @ 0x00d06240
 float SP::cRelationshipManager::RecordEvent(unsigned int event, unsigned int a2, SP::eRelationshipEvents a3, float a4)
@@ -2717,6 +2983,17 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpi
         ((cRelationshipManager_s00d0_58a0*)this)->FUN_00d068c0(player->mPoliticalID, 0x68b2938, 1.0f);
     }
 }
+
+// @ 0x00d06a50
+namespace SP {
+__declspec(noinline) void __thiscall cCountedSlot::FUN_00d06a50(int value)
+{
+    // A placeholder for the 469-byte retail body.  The volatile write keeps the
+    // call in FUN_00d06c30 (which is byte-exact) from being optimised away.
+    (void)value;
+    mpField8 = mpField4;
+}
+}  // namespace SP
 
 // @ 0x00d06c30
 namespace SP {

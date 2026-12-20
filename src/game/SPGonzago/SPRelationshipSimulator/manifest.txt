@@ -53,3 +53,9 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  @FUN_00d04670@16  00d04670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05730@@YIPAUcWorld@@PAXIPAUWorldTree@@II@Z  00d05730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?StartAlliance@cRelationshipManager@SP@@QAEXPAVcEmpire@2@0@Z  00d06920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d03860@cRelationshipManager_s00d0_3860@SP@@QAEXII_N@Z  00d03860  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?InsertRange@tRelMap_s00d0_3e00@@QAEXPBI0@Z  00d03e00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d03f60@cRelationshipManager_s00d0_3860@SP@@QAEXXZ  00d03f60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04080@cRelationshipManager_s00d0_3860@SP@@QAEXPAUtRelEntry@2@@Z  00d04080  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?DoInsertValue@RelationTree@SP@@QAE?AUInsertResult@12@ABURelationKey@2@URelationUnique@2@@Z  00d040a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04210@cRelationshipManager_s00d0_3860@SP@@QAEXXZ  00d04210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

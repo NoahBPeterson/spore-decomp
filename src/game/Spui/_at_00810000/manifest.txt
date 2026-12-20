@@ -7,6 +7,7 @@
 ../src/game/Spui/_at_00810000.cpp  ?ScaleXY@@YGXMMPAM0@Z  00813040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?GetScaledElapsed@MainWinTimer@@QAEMXZ  00813070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Get@AutoRefPair@@QAE_KXZ  008130a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00810000.cpp  ?FUN_00813c60@@YA_NPAG@Z  00813c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  _FUN_00816790  00816790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?FUN_008175a0@@YGXPAUEString@@@Z  008175a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?teardown@MsgBoxB@@QAEXXZ  008175c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

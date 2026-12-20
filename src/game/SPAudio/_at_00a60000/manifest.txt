@@ -50,3 +50,17 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ??0EapdAssetManager_00a63c90@Eapd@Audio@EA@@QAE@ABUEapdAllocator_00a63c90@123@@Z  00a63c90  /O2 /MD /Gy /TP /Isrc/game/include /arch:SSE /fp:fast /EHsc /GS-
 ../src/game/SPAudio/_at_00a60000.cpp  ?Init@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAX000@Z  00a63c30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?InsertIfAbsent@CursorTable@@QAEPAUCursorValue@@PBU2@@Z  00a66170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?HasKey@HashKeyMap@@QAE_NPAUEString_s00a6_a2f0@@I@Z  00a6ae00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?resize@RefVec_s00a6_a2f0@@QAEXI@Z  00a6ae70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?assign@VecRec84@@QAEAAU1@ABU1@@Z  00a6af10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?init@SlotVec@@QAEPAU1@II@Z  00a6afe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?insert_n@SlotVec@@QAEXPAUSlot20@@IPBU2@@Z  00a6b400  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  @FUN_00a6b650@8  00a6b650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??4Rec84Vec_s00a6_b650@@QAEAAU0@ABU0@@Z  00a6b9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?resize@SlotVec_s00a6_b650@@QAEXI@Z  00a6baf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??4BigRec_s00a6_b650@@QAEAAU0@ABU0@@Z  00a6bb80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??$do_copy@UBigRec_s00a6_b650@@@copy_impl@eastl@@SAPAUBigRec_s00a6_b650@@PAU2@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?InsertValues@ElementVector@port_00a6bd40@@QAEXPAUElement@2@IABU32@@Z  00a6bd40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?resize@Rec58Vec_s00a6_b650@@QAEXI@Z  00a6c030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?AppendEffect@EffectDb_s00a6_b650@@UAEIABUBigRec_s00a6_b650@@@Z  00a6c150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?InitEffectsSubsystem@@YAXXZ  00a6c750  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

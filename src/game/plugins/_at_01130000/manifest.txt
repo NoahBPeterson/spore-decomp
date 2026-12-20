@@ -42,3 +42,33 @@
 ../src/game/plugins/_at_01130000.cpp  _Plugin_InitB  0113e5d0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  _Plugin_SizeA  0113e670  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?Plugin_InitC@@YA_NPAX@Z  0113e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c060@@YA_NPAE@Z  0113c060  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c120@@YAIPAE@Z  0113c120  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c360@@YAHPAE@Z  0113c360  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c460@@YAHPAE@Z  0113c460  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c9d0@@YA_NPAE@Z  0113c9d0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FreeBlocks@Collection_s01133a80@@QAEXXZ  01133b70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01133ea0@@YIXH@Z  01133ea0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?GetBits@BitReservoir@@QAEII@Z  01134af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?ReadSideInfo@MpegLayer3Owner_s01134af0@@QAE_NXZ  01134b70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01136df0@@YAIXZ  01136df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  _FUN_0113a870  0113a870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113ad50@@YA_NPAUPlugInA_s0113a870@@@Z  0113ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113ba40@@YAHPAUPlayerCommand_s0113a870@@@Z  0113ba40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c2d0@@YA_NPAUPlugInB_s0113a870@@@Z  0113c2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  _FUN_0113c550  0113c550  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113c660@@YA_NPAUPlugInC_s0113a870@@@Z  0113c660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  _FUN_0113c710  0113c710  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01136860@@YIHPAULayer3DecObj_s01135a30@@@Z  01136860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_011368b0@Layer3DecObj_s01135a30@@QAEPAU1@H@Z  011368b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01136910@Layer3DecObj_s01135a30@@QAEPAU1@I@Z  01136910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01136960@@YADPAULayer3DecObj_s01135a30@@@Z  01136960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01136980@Layer3DecObj_s01135a30@@QAEHHH@Z  01136980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113cab0@@YA_NPAE@Z  0113cab0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113cb20@Ctx@@QAEXXZ  0113cb20  /vc71 /O1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113cbb0@Ctx@@QAEPAEE@Z  0113cbb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113cdd0@Ctx@@QAEPAEE@Z  0113cdd0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  @FUN_0113cea0@8  0113cea0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113d5d0@Ctx@@QAEHXZ  0113d5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113d770@@YAHPAI@Z  0113d770  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113db70@Ctx@@QAEXXZ  0113db70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

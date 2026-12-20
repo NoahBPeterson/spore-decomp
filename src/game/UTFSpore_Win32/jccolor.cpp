@@ -207,7 +207,7 @@ void jinit_forward_dct(j_compress_ptr);               // 0x00852260
 void jinit_phuff_encoder(j_compress_ptr);             // 0x00856750
 void jinit_huff_encoder(j_compress_ptr);              // 0x00852f90
 void jinit_c_main_controller(j_compress_ptr, boolean);// 0x008531b0
-void jinit_marker_writer(j_compress_ptr);             // 0x00854290
+extern "C" void jinit_marker_writer(j_compress_ptr);  // 0x00854290
 // ---- items of slice s00852860 end
 
 // ---- items of slice s00850930 (jccoefct.c / jccolor.c coefficient + color helpers)
@@ -490,6 +490,80 @@ extern "C" boolean compress_output(j_compress_ptr cinfo, JSAMPIMAGE input_buf)
     return TRUE;
 }
 
+// @ 0x00850b30
+extern "C" boolean compress_first_pass(j_compress_ptr cinfo, JSAMPIMAGE input_buf)
+{
+    my_coef_ptr_s00850930 coef = (my_coef_ptr_s00850930) cinfo->coef;
+    JDIMENSION last_iMCU_row = cinfo->total_iMCU_rows - 1;
+    JDIMENSION blocks_across, MCUs_across, MCUindex;
+    int bi, ci, h_samp_factor, block_row, block_rows, ndummy;
+    JCOEF lastDC;
+    jpeg_component_info *compptr;
+    JBLOCKARRAY buffer;
+    JBLOCKROW thisblockrow, lastblockrow;
+
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components;
+         ci++, compptr++) {
+        /* Align the virtual buffer for this component. */
+        buffer = (*cinfo->mem->access_virt_barray)
+            ((j_common_ptr) cinfo, coef->whole_image[ci],
+             coef->iMCU_row_num * compptr->v_samp_factor,
+             (JDIMENSION) compptr->v_samp_factor, TRUE);
+        /* Count non-dummy DCT block rows in this iMCU row. */
+        if (coef->iMCU_row_num < last_iMCU_row)
+            block_rows = compptr->v_samp_factor;
+        else {
+            /* NB: can't use last_row_height here, since may not be set! */
+            block_rows = (int) (compptr->height_in_blocks % compptr->v_samp_factor);
+            if (block_rows == 0) block_rows = compptr->v_samp_factor;
+        }
+        blocks_across = compptr->width_in_blocks;
+        h_samp_factor = compptr->h_samp_factor;
+        /* Count number of dummy blocks to be added at the right margin. */
+        ndummy = (int) (blocks_across % h_samp_factor);
+        if (ndummy > 0)
+            ndummy = h_samp_factor - ndummy;
+        /* Perform DCT for all non-dummy blocks in this iMCU row. */
+        for (block_row = 0; block_row < block_rows; block_row++) {
+            thisblockrow = buffer[block_row];
+            ((jpeg_forward_dct_s00850930*)cinfo->fdct)->forward_DCT
+                (cinfo, compptr, input_buf[ci], thisblockrow,
+                 (JDIMENSION) (block_row * DCTSIZE), (JDIMENSION) 0, blocks_across);
+            if (ndummy > 0) {
+                /* Create dummy blocks at the right edge of the image. */
+                thisblockrow += blocks_across;
+                jzero_far((void*) thisblockrow, ndummy * SIZEOF(JBLOCK));
+                lastDC = thisblockrow[-1][0];
+                for (bi = 0; bi < ndummy; bi++) {
+                    thisblockrow[bi][0] = lastDC;
+                }
+            }
+        }
+        /* If at end of image, create dummy block rows as needed. */
+        if (coef->iMCU_row_num == last_iMCU_row) {
+            blocks_across += ndummy;
+            MCUs_across = blocks_across / h_samp_factor;
+            for (block_row = block_rows; block_row < compptr->v_samp_factor;
+                 block_row++) {
+                thisblockrow = buffer[block_row];
+                lastblockrow = buffer[block_row-1];
+                jzero_far((void*) thisblockrow,
+                          (unsigned int) (blocks_across * SIZEOF(JBLOCK)));
+                for (MCUindex = 0; MCUindex < MCUs_across; MCUindex++) {
+                    lastDC = lastblockrow[h_samp_factor-1][0];
+                    for (bi = 0; bi < h_samp_factor; bi++) {
+                        thisblockrow[bi][0] = lastDC;
+                    }
+                    thisblockrow += h_samp_factor;
+                    lastblockrow += h_samp_factor;
+                }
+            }
+        }
+    }
+    /* Emit data to the entropy encoder, sharing code with subsequent passes */
+    return compress_output(cinfo, input_buf);
+}
+
 // @ 0x00850d40
 extern "C" void start_pass_coef(j_compress_ptr cinfo, J_BUF_MODE pass_mode)
 {
@@ -747,6 +821,30 @@ void jinit_c_main_controller(j_compress_ptr cinfo, boolean need_full_buffer)
                  (JDIMENSION)(compptr->v_samp_factor * DCTSIZE));
         }
     }
+}
+
+// jcmarker.obj methods installed by jinit_marker_writer (retail addresses in comments)
+extern "C" void FUN_00853f20(j_compress_ptr, int, const JOCTET*, unsigned); // 0x00853f20 write_any_marker
+extern "C" void FUN_00853f90(j_compress_ptr); // 0x00853f90 write_file_header
+extern "C" void FUN_00853fe0(j_compress_ptr); // 0x00853fe0 write_frame_header
+extern "C" void FUN_008540c0(j_compress_ptr); // 0x008540c0 write_scan_header
+extern "C" void FUN_00854190(j_compress_ptr); // 0x00854190 write_file_trailer
+extern "C" void FUN_008541b0(j_compress_ptr); // 0x008541b0 write_tables_only
+
+// @ 0x00854290
+extern "C" void jinit_marker_writer(j_compress_ptr cinfo)
+{
+    /* Create the subobject */
+    cinfo->marker = (struct jpeg_marker_writer *)
+        (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_IMAGE,
+                                    SIZEOF(struct jpeg_marker_writer));
+    /* Initialize method pointers */
+    cinfo->marker->write_any_marker = FUN_00853f20;
+    cinfo->marker->write_file_header = FUN_00853f90;
+    cinfo->marker->write_frame_header = FUN_00853fe0;
+    cinfo->marker->write_scan_header = FUN_008540c0;
+    cinfo->marker->write_file_trailer = FUN_00854190;
+    cinfo->marker->write_tables_only = FUN_008541b0;
 }
 
 // @ 0x00854db0

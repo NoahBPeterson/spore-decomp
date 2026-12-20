@@ -91,3 +91,4 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd240@@YAPAUV3_s00edcfc0@@PAU1@H@Z  00edd240  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd2d0@@YA_NPAH@Z          00edd2d0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd310@@YAXPAHHH@Z         00edd310  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f_edff50@@YGXH@Z  00edff50  /O2 /MD /Gy /TP /Isrc/game/include

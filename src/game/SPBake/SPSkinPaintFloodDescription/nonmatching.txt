@@ -1,1 +1,2 @@
+00534f80  720  cFloodDiffuseColorCommand::ParseLine: clamp is SSE maxss/minss in the original (not reproduced; intrinsics get the helper declined), shifts all slots
 005375d0  0  other: moved from match/slices/s00536d40/s00536d40.cpp

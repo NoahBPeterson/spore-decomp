@@ -10,6 +10,7 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?uninitialized_copy_entries@SP@@YAPAUUploadEntry@1@PBU21@0PAU21@@Z  0060d140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?DeletingDtor@cPollinatorCheat_s0060_c780@SP@@QAEPAV12@E@Z  0060d1b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?SendNotificationMessage@SP@@YGXPAX@Z  0060d1e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?FUN_0060d200@@YGPBDH@Z  0060d200  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?clear@DequeBase@StreamDeque@@QAEXXZ  0060d2e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?distance@SP@@YAHUHashIterator@1@0@Z  0060d5d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?copy@StreamDeque@@YA?AUIterator@1@U21@00@Z  0060d610  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

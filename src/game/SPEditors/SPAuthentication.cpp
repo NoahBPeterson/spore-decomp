@@ -1763,6 +1763,33 @@ class RefCountTemplate_s0060_87b0 {
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace SP { namespace Pollen { IAuthManager* AuthManager(); }}  // 0x00607a60 (stays in the slice: not this object's)
 
+// @ 0x00606c40
+namespace SP { namespace Pollen {
+bool cConnectingDialog::Init()
+{
+  if (mLayout.Init(ResourceKey(0x834b03af, 0x510a95b, 0x40464100), false, 0x5b598f7)) {
+    IWindow_s0060_68c0* text = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50fb5d0, true));
+    if (text) AutoSizeWindowForText_00806e40(text, 0, 0);
+    IWindow_s0060_68c0* root = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
+    if (root) {
+      root->AddWinProc(this);
+      return true;
+    }
+    ((cSPUILayout*)&mLayout)->Shutdown(true);
+  }
+  return false;
+}
+}}  // namespace SP::Pollen
+
+// @ 0x00606cd0
+namespace SP { namespace Pollen {
+void cOfflineConfirmationDialog::Show(EA::UTFWin::IModalWindowCallback_s0060_68c0* callback)
+{
+  IWindow_s0060_68c0* root = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50f92d8, true));
+  if (root) SPUIHelpers::BeginModal(root, callback, true);
+}
+}}  // namespace SP::Pollen
+
 // @ 0x00606d00
 extern "C" int __fastcall FUN_00606d00(char* self, int edx_unused, int a4)
 {

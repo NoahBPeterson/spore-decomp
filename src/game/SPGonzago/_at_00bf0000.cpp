@@ -2220,6 +2220,47 @@ void CStub::FUN_00bf0b70(RefObj* p)
     m2d8.Restart();
 }
 
+// ---- moved from match/slices/s00bf1bc0/s00bf1bc0.cpp ----
+struct cStreamPos_s00bf1bc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void* GetRaw(); /* +0x18 */
+};
+struct cArchiveOps_s00bf1bc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndItem();                              // +0x1c
+    virtual cStreamPos_s00bf1bc0* GetStream();           // +0x20
+};
+struct RBNode_s00bf1bc0 { RBNode_s00bf1bc0* left; RBNode_s00bf1bc0* right; RBNode_s00bf1bc0* parent; int color; };
+struct RBNodeKV_s00bf1bc0 : RBNode_s00bf1bc0 { unsigned int key; char value[1]; };
+struct cKeyedTree_s00bf1bc0 {
+    int pad0;
+    RBNode_s00bf1bc0 mAnchor;      // +0x04
+    unsigned int mCount;           // +0x14
+};
+extern "C" bool __cdecl FUN_0093aa70(void* stream, unsigned int* pValue, int count, int flag); // 0x0093aa70 EA::IO::WriteUint32
+extern "C" void __cdecl FUN_00ae2e40(cArchiveOps_s00bf1bc0* ar, void* value); // 0x00ae2e40
+extern "C" RBNode_s00bf1bc0* __cdecl FUN_00921580(RBNode_s00bf1bc0* n); // 0x00921580 RBTreeIncrement
+static inline void WriteUint32_s00bf1bc0(cStreamPos_s00bf1bc0* s, unsigned int value)
+{
+    unsigned int v = value;
+    void* raw = s->GetRaw();
+    FUN_0093aa70(raw, &v, 1, 0);
+}
+
+// @ 0x00bf1bc0
+extern "C" void __cdecl FUN_00bf1bc0(cArchiveOps_s00bf1bc0* ar, cKeyedTree_s00bf1bc0* tree)
+{
+    WriteUint32_s00bf1bc0(ar->GetStream(), tree->mCount);
+    for (RBNode_s00bf1bc0* it = tree->mAnchor.right; it != &tree->mAnchor; it = FUN_00921580(it)) {
+        WriteUint32_s00bf1bc0(ar->GetStream(), ((RBNodeKV_s00bf1bc0*)it)->key);
+        ar->EndItem();
+        FUN_00ae2e40(ar, ((RBNodeKV_s00bf1bc0*)it)->value);
+        ar->EndItem();
+    }
+    ar->EndItem();
+}
+
 // @ 0x00bf1d90
 void** StarTreeOps::MapInsert4(void** outIt, void* anchor, int* value, char hint)
 {
@@ -2524,6 +2565,29 @@ bool CallSlot1cForEach(void* arg, void* map)
             (*(void(__thiscall**)(void*, void*))((char*)*(int*)obj + 0x1c))(obj, arg);
     }
     return true;
+}
+
+// @ 0x00bf27a0
+void** StarTreeOps::MapInsertPtrFloat(void** outIt, void* anchor, int* value, char hint)
+{
+    int side = 0;
+    if (hint == 0 && anchor != (char*)this + 4 && *(unsigned*)value >= *(unsigned*)((char*)anchor + 0x10))
+        side = 1;
+
+    void* node = EAAllocate(0x18, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int* slot = (int*)((char*)node + 0x10);
+    if (slot != 0)
+    {
+        *slot = value[0];
+        if (value[0] != 0)
+            (*(void(__fastcall**)(void*))((char*)*(int*)value[0]))((void*)value[0]);
+        slot[1] = value[1];
+    }
+    RBTreeInsert(node, anchor, (char*)this + 4, side);
+    ++*(int*)((char*)this + 0x14);
+    *outIt = node;
+    return outIt;
 }
 
 // @ 0x00bf2840

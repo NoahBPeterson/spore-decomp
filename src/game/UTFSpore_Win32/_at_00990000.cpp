@@ -496,3 +496,422 @@ void StringManMgr::Open()
     n = nx;
   }
 }
+
+// ---- items of slice s0099bf80 / s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+typedef unsigned int uint;
+extern "C" void operator_delete(void*);  // 0x00f47380
+extern "C" __declspec(dllimport) double modf(double, double*);
+extern "C" double sqrt(double);
+#pragma intrinsic(sqrt)
+extern "C" double acos(double);
+extern "C" double sin(double);
+#pragma intrinsic(acos, sin)
+extern const float g_eps;    // 0x013ebca0  0.0001f
+extern const float g_one;    // 0x01485720  1.0f
+extern const float g_zero;   // 0x01485378  0.0f
+extern const float g_two;    // 0x01470f1c  2.0f
+extern const float g_negone; // 0x013eb1bc
+
+struct Vec4 { float x, y, z, w; Vec4* Normalize(float* out); };
+struct RefObj {
+  virtual ~RefObj();
+  volatile long mRefCount;     // +0x04
+  long Release() {
+    long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
+      _InterlockedExchange(&mRefCount, 1);
+      delete this;
+    }
+    return n;
+  }
+};
+struct RefNode {
+  RefNode* mpLeft;   // +0x00
+  RefNode* mpRight;  // +0x04
+  char     pad[0x0c];
+  RefObj*  mpRef;    // +0x14
+};
+struct ListHead { void f(RefNode* node); };
+struct S99c470 {
+  uint mCount;   // +0x00
+  uint Find(uint key);
+};
+extern bool (*g_chanTable[])(int);   // 0x01550bd8
+extern "C" int FUN_009b2340(void* buf, int mask, void* p4, void* rec, void* param, int zero);
+extern "C" void MirrorSagittalContextTarget(void* src, void* out16);
+struct S99c7b0Rec { char pad0[0x88]; uint8_t mFlags; char pad1[0x03]; uint8_t mKey[0x10]; uint32_t mCtx; int mCtx2; };
+struct S99c7b0 {
+  int*  mpOwner;         // +0x00 (array of record pointers at +0x148)
+  void* mpP4;            // +0x04
+  char  pad0[0x908];
+  S99c7b0Rec* mpRec;     // +0x910
+  char  mBuf[0x3fc];     // +0x914
+  int   mResult;         // +0xd10
+  int   mOther;          // +0xd14
+  uint8_t mMatch;        // +0xd18
+};
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(memcmp)
+struct S99c910Ctx {
+  int*   mpCounts;     // +0x00
+  uint8_t* mpOut;      // +0x04
+  int*   mpRemaining;  // +0x08
+  uint8_t* mpTable;    // +0x0c
+  int    mStride;      // +0x10
+  int*   mpOutCount;   // +0x14
+};
+struct AddRefHelper { void addref(); };
+struct ReleaseHelper { void release(); };
+struct IntrusivePtr_s0099cab0 { void* mpPtr; IntrusivePtr_s0099cab0* assign(void* p); };
+struct FILE_;
+struct FileStream_s0099cf50 {
+    unsigned int unk0;                 // +0
+    FILE_*   fp;                       // +4
+    uint8_t  unk8;                     // +8
+
+    void  __thiscall Seek(long offset, int origin);
+    long  __thiscall Tell();
+    unsigned int  __thiscall Read(void* dst, unsigned int count);
+    unsigned int  __thiscall Write(const void* src, unsigned int count);
+    long  __thiscall Size();
+};
+extern "C" __declspec(dllimport) int __cdecl fseek(FILE_*, long, int);
+extern "C" __declspec(dllimport) long __cdecl ftell(FILE_*);
+extern "C" __declspec(dllimport) unsigned int __cdecl fread(void*, unsigned int, unsigned int, FILE_*);
+extern "C" __declspec(dllimport) unsigned int __cdecl fwrite(const void*, unsigned int, unsigned int, FILE_*);
+extern "C" int __cdecl FUN_0099c600(unsigned int, unsigned int);
+extern "C" void __cdecl FUN_0099c990(void*, void*, void*, void*);
+#define F9(o, off)  (*(unsigned int*)((uint8_t*)(o) + (off)))
+#define B9(o, off)  (*(uint8_t*)((uint8_t*)(o) + (off)))
+// ---- items of slice s0099bf80 / s0099cf50 end
+
+// @ 0x0099bf80
+void ListHead::f(RefNode* node) {
+  while (node != 0) {
+    f(node->mpLeft);
+    RefNode* next = node->mpRight;
+    if (node->mpRef != 0)
+      node->mpRef->Release();
+    operator_delete(node);
+    node = next;
+  }
+}
+
+// @ 0x0099bfe0
+double FUN_0099bfe0(float f) {
+  double ip;
+  double r = modf((double)f, &ip);
+  if (!(f >= g_zero)) r = 1.0 - r;
+  return r;
+}
+
+// @ 0x0099c020
+Vec4* Vec4::Normalize(float* out) {
+  float len = (float)sqrt(x * x + y * y + z * z + w * w);
+  if (out != 0) *out = len;
+  if (len != 0.0f) {
+    float inv = 1.0f / len;
+    x *= inv; y *= inv; z = inv * z; w = inv * w;
+  }
+  return this;
+}
+
+// @ 0x0099c470
+uint S99c470::Find(uint key) {
+  uint i = 0;
+  if (mCount > 0) {
+    char* p = (char*)this + 4;
+    do {
+      if (*(uint*)p == key) return i;
+      ++i;
+      p += 0x14;
+    } while (i < mCount);
+  }
+  return 0xffffffff;
+}
+
+// @ 0x0099c600
+int FUN_0099c600(unsigned __int64 x) {
+  int r = 0;
+  if (x & 0xffffffff00000000ui64) { r = 0x20; x >>= 32; }
+  uint lo = (uint)x;
+  int c = 0;
+  if (lo & 0xffff0000) { c = 0x10; lo >>= 0x10; }
+  if (lo & 0xff00) { c += 8; lo >>= 8; }
+  if (lo & 0xf0) { c += 4; lo >>= 4; }
+  if (lo & 0xc) { c += 2; lo >>= 2; }
+  return ((lo & 2) ? c + 1 : c) + r;
+}
+
+// @ 0x0099c670
+uint FUN_0099c670(int a, int b, uint c) {
+  switch (*(unsigned short*)(a + 0xac) & 0x32) {
+    case 2:
+      if (g_zero < *(float*)(b + 0x10c)) return 1;
+      return 0;
+    case 0x10:
+      if (*(float*)(b + 0x10c) <= 0.0f) return 1;
+      break;
+    case 0x12:
+      return (c == 0);
+    case 0x20:
+      break;
+    case 0x21:
+      return 1;
+    default:
+      return c;
+  }
+  return 0;
+}
+
+// @ 0x0099c710
+bool FUN_0099c710(int self, uint mask, uint want) {
+  uint bits = ~*(uint*)(self + 0x354) & mask;
+  *(uint*)(self + 0x354) |= bits;
+  while (bits != 0) {
+    uint low = (uint)(-(int)bits) & bits;
+    int idx = 0;
+    uint v = low;
+    if (low & 0xffff0000) { idx = 0x10; v >>= 0x10; }
+    if (v & 0xff00) { idx += 8; v >>= 8; }
+    if (v & 0xf0) { idx += 4; v >>= 4; }
+    if (v & 0xc) { idx += 2; v >>= 2; }
+    if (v & 2) ++idx;
+    if (g_chanTable[idx](self))
+      *(uint*)(self + 0x350) |= low;
+    bits ^= low;
+  }
+  return (*(uint*)(self + 0x350) & mask) == want;
+}
+
+// @ 0x0099c7b0
+static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
+  S99c7b0Rec** tab = *(S99c7b0Rec***)((char*)self->mpOwner + 0x148);
+  self->mpRec = tab[index];
+  self->mResult = 0;
+  self->mMatch = 0;
+  self->mOther = -1;
+  S99c7b0Rec* rec = self->mpRec;
+  if ((rec->mFlags & 1) != 0) {
+    uint32_t c = rec->mCtx & 0x100003;
+    if (c <= 0x100002) {
+      if ((c - 2 > 0xffffd) || c == 3) {
+        self->mResult = FUN_009b2340(self->mBuf, 0xff, self->mpP4, &rec->mCtx, param, 0);
+        uint32_t local[4];
+        local[0] = 0; local[1] = 0; local[2] = 0; local[3] = 0;
+        MirrorSagittalContextTarget(&self->mpRec->mCtx, local);
+        self->mMatch = (memcmp(local, self->mpRec->mKey, 16) == 0);
+      }
+    } else if (c == 0x100003) {
+      self->mOther = rec->mCtx2;
+    }
+  }
+}
+void KeepInitChannel99(S99c7b0* self, int index, void* param) { InitChannel99(self, index, param); }
+
+// @ 0x0099c910
+static void __stdcall FUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) {
+  uint8_t b = *p;
+  if (b != 0xff) {
+    do {
+      ctx->mpCounts[b] = ctx->mpCounts[b] - 1;
+      if (ctx->mpCounts[b] == 0) {
+        ctx->mpOut[*ctx->mpOutCount] = b;
+        *ctx->mpOutCount = *ctx->mpOutCount + 1;
+      }
+      *ctx->mpRemaining = *ctx->mpRemaining - 1;
+      b = *++p;
+    } while (b != 0xff);
+    ctx->mpTable[last * ctx->mStride] = 0xff;
+  }
+}
+void KeepFUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) { FUN_0099c910(ctx, p, last); }
+
+// @ 0x0099c990
+int FUN_0099c990(char* arr, uint count, uint type, int key) {
+  uint i = 0;
+  if (count > 0) {
+    int* p = (int*)(arr + 4);
+    do {
+      if (((p[-1] & 0xf) == (int)type) && (*p != 0) && (*p == key || key == -1))
+        return (int)(arr + i * 0x20);
+      ++i;
+      p += 8;
+    } while (i < count);
+  }
+  return 0;
+}
+
+// @ 0x0099cab0
+IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
+  void* old = mpPtr;
+  if (p != old) {
+    if (p != 0) ((AddRefHelper*)p)->addref();
+    mpPtr = p;
+    if (old != 0) ((ReleaseHelper*)old)->release();
+  }
+  return this;
+}
+
+// @ 0x0099cf70
+void __thiscall FileStream_s0099cf50::Seek(long offset, int origin) {
+  if (fp != 0) {
+    fseek(fp, offset, origin);
+  }
+}
+
+// @ 0x0099cf90
+long __thiscall FileStream_s0099cf50::Tell() {
+  if (fp != 0) {
+    return ftell(fp);
+  }
+  return -1;
+}
+
+// @ 0x0099cfb0
+unsigned int __thiscall FileStream_s0099cf50::Read(void* dst, unsigned int count) {
+  if (fp != 0) {
+    return fread(dst, 1, count, fp);
+  }
+  return (unsigned int)-1;
+}
+
+// @ 0x0099cfe0
+unsigned int __thiscall FileStream_s0099cf50::Write(const void* src, unsigned int count) {
+  if (fp != 0) {
+    return fwrite(src, 1, count, fp);
+  }
+  return (unsigned int)-1;
+}
+
+// @ 0x0099d010
+long __thiscall FileStream_s0099cf50::Size() {
+  if (fp != 0) {
+    long saved = ftell(fp);
+    fseek(fp, 0, 2);
+    long end = ftell(fp);
+    fseek(fp, saved, 0);
+    return end;
+  }
+  return -1;
+}
+
+// @ 0x0099d0b0
+extern "C" int __cdecl FUN_0099d0b0(unsigned int* owner, unsigned int* keys, unsigned int count, unsigned int* out)
+{
+  if (owner == 0 || keys == 0 || count == 0)
+    return -1;
+
+  unsigned int accLo = 0xffffffff;
+  unsigned int accHi = 0xffffffff;
+  unsigned int anyFlag = 0;
+  unsigned int i = 0;
+
+  while (i < count) {
+    unsigned int keyLo = keys[i * 2];
+    unsigned int keyHi = keys[i * 2 + 1];
+    unsigned int orLo = 0;
+    unsigned int orHi = 0;
+
+    unsigned int n = (F9(owner, 0x20) - F9(owner, 0x1c)) >> 4;
+    if (n != 0) {
+      uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
+      do {
+        if (B9(p, 0xb) != 0)
+          anyFlag = 1;
+        if ((unsigned int)B9(p, 0xc) == keyLo && (unsigned int)B9(p, 0xb) == keyHi) {
+          orLo |= F9(p, 0);
+          orHi |= F9(p, 4);
+        }
+        p += 0x10;
+      } while (--n != 0);
+    }
+
+    accLo &= orLo;
+    accHi &= orHi;
+
+    if (accLo == 0 && accHi == 0) {
+      if (out != 0) {
+        out[0] = 0;
+        out[1] = 0;
+      }
+      return (int)anyFlag - 3;
+    }
+    i++;
+  }
+
+  if (out != 0) {
+    out[0] = accLo;
+    out[1] = accHi;
+  }
+  return FUN_0099c600(-accLo & accLo, -(accHi + (accLo != 0)) & accHi);
+}
+
+// @ 0x0099d1f0
+struct DeformSlot_s0099d1f0 {
+    unsigned int id;          // +0x00
+    unsigned int pad04;       // +0x04
+    unsigned int counter;     // +0x08
+    unsigned int pad0c;       // +0x0c
+    unsigned int begin;       // +0x10
+    unsigned int end;         // +0x14
+    unsigned int pad18;       // +0x18
+    unsigned int pad1c;       // +0x1c
+    unsigned int pad20;       // +0x20
+    unsigned int pad24;       // +0x24
+};
+
+struct DeformWalk_s0099d1f0 {
+    void __thiscall Walk(unsigned int index);
+};
+
+void __thiscall DeformWalk_s0099d1f0::Walk(unsigned int index)
+{
+    uint8_t* self = (uint8_t*)this;
+    DeformSlot_s0099d1f0* slots = (DeformSlot_s0099d1f0*)(self + 0x21c);
+    DeformSlot_s0099d1f0* cur = slots + index;
+
+    int count = (int)((int)cur->end - (int)cur->begin) >> 2;
+    unsigned int i = 0;
+    do {
+        int id;
+        if (count == 0) {
+            id = -1;
+        } else {
+            id = *(int*)(cur->begin + i * 4);
+        }
+
+        int s = (int)index - 1;
+        if (s >= 0) {
+            DeformSlot_s0099d1f0* q = slots + s;
+            do {
+                if ((int)q->id == id) {
+                    id = -1;
+                    break;
+                }
+                --s;
+                --q;
+            } while (s >= 0);
+        }
+        cur->id = (unsigned int)id;
+
+        if (index == F9(self, 0xc18) - 1) {
+            if (F9(self, 0xc18) != 0) {
+                unsigned int c = 0;
+                DeformSlot_s0099d1f0* p = slots;
+                do {
+                    if ((int)p->id == -1) {
+                        /* skip */
+                    } else {
+                        p->counter = p->counter + 1;
+                    }
+                    ++c;
+                    ++p;
+                } while (c < F9(self, 0xc18));
+            }
+        } else {
+            Walk(index + 1);
+        }
+        ++i;
+    } while (i < (unsigned int)count);
+}

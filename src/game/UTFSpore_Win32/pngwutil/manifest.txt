@@ -1,2 +1,24 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/pngwutil.cpp  ?png_write_sig@@YAXPAUPngStruct@@@Z  00877d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngwutil.cpp  _FUN_00877cb0  00877cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  ?png_write_sig@@YAXPAUPngStruct@@@Z  00877d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_PLTE  00878120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_hIST  00878230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_check_keyword  00878310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_tEXt  008784f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_zTXt  008785d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_pCAL  00878710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_IHDR  00878e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_IDAT  008792a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_IEND  008793d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_gAMA  00879440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_sRGB  00879520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_iCCP  008795d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_sPLT  00879720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_sBIT  00879920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_cHRM  00879a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_tRNS  00879d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_bKGD  00879ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_oFFs  0087a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_sCAL  0087a130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_pHYs  0087a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil
+../src/game/UTFSpore_Win32/pngwutil.cpp  _png_write_tIME  0087a2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include /Isrc/game/UTFSpore_Win32/pngwutil

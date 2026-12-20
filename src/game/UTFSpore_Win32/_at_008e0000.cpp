@@ -390,6 +390,10 @@ public:
     }
     T Width() const { return mRight - mLeft; }
     T Height() const { return mBottom - mTop; }
+    bool Contains(const T& x, const T& y) const
+    {
+        return x >= mLeft && y >= mTop && x < mRight && y < mBottom;
+    }
 };
 }
 namespace EA {
@@ -938,6 +942,7 @@ public:
     void DrawContent(RenderingContext& ctx);                          // 0x008e6a20
     void PlaceContent(RenderingContext& ctx, Style::StyleState& style);  // 0x008e95c0
     void GetPickBox(PickBox* pBox);                                   // 0x008e7da0
+    void MoveTo(float x, float y);                                    // 0x008e7e00
 
     Style::Rule** mStyleRules;          // +0x24
     unsigned int mnRuleCount;           // +0x28
@@ -1558,6 +1563,109 @@ struct StackingContext {
 };
 // ---- items of slice s008efad0 end
 
+// ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
+struct C_008e2770 { int FUN_008e2770(unsigned int, unsigned int, unsigned int); };   // 0x008e2770
+struct C_008e4350 { void FUN_008e4350(unsigned int); };                             // 0x008e4350
+extern "C" int __cdecl FUN_00904680(...);                                          // 0x00904680
+// ---- items of slice s008e5930 end
+
+// ---- items of slice s008e8080 begin (stand-ins suffixed _s008e_8080, mirroring the slice's exact layouts) ----
+namespace eastl {
+struct intrusive_list_node_s008e_8080 { intrusive_list_node_s008e_8080* mpNext; intrusive_list_node_s008e_8080* mpPrev; };
+template <typename T> class intrusive_list_iterator_s008e_8080 { public:
+    T* mpNode;
+    intrusive_list_iterator_s008e_8080() {}
+    explicit intrusive_list_iterator_s008e_8080(T* pNode) : mpNode(pNode) {}
+    intrusive_list_iterator_s008e_8080(const intrusive_list_iterator_s008e_8080& x) : mpNode(x.mpNode) {}
+    __forceinline T& operator*() const { return *mpNode; }
+    __forceinline T* operator->() const { return mpNode; }
+    __forceinline intrusive_list_iterator_s008e_8080& operator++() { mpNode = static_cast<T*>(mpNode->mpNext); return *this; }
+    __forceinline bool operator==(const intrusive_list_iterator_s008e_8080& x) const { return mpNode == x.mpNode; }
+    __forceinline bool operator!=(const intrusive_list_iterator_s008e_8080& x) const { return mpNode != x.mpNode; }
+};
+class intrusive_list_base_s008e_8080 { public:
+    intrusive_list_node_s008e_8080 mAnchor;
+    __forceinline intrusive_list_base_s008e_8080() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+};
+template <typename T> class intrusive_list_s008e_8080 : public intrusive_list_base_s008e_8080 { public:
+    typedef T node_type;
+    typedef intrusive_list_iterator_s008e_8080<T> iterator;
+    __forceinline iterator begin() { return iterator(static_cast<T*>(mAnchor.mpNext)); }
+    __forceinline iterator end() { return iterator(static_cast<T*>(&mAnchor)); }
+};
+}
+namespace EA { namespace XHTML { namespace Layout {
+class PickEntry_s008e_8080;
+class Typesetter_s008e_8080 { public:
+    ~Typesetter_s008e_8080();
+    int GetType();
+    uint32_t mData[0x530 / 4];
+};
+class RenderingContext_s008e_8080 { public:
+    void EndContent();                       // 0x008f0010
+    void* mpContextRoot;                     // +0x000
+    Typesetter_s008e_8080 mTypesetter;       // +0x004
+    RectT_s008e_a290<float> mContextRect;    // +0x534
+    RectT_s008e_a290<float> mBoundsRect;     // +0x544
+    float mMarginLeft;                       // +0x554
+    float mMarginRight;                      // +0x558
+    float mYPos;                             // +0x55c
+};
+class PickingContext_s008e_8080 : public Typesetter_s008e_8080 { public:
+    ~PickingContext_s008e_8080();            // 0x008e8620
+    bool FlushAll(PickEntry_s008e_8080* pEntry);   // 0x008ee4a0
+    float mX530;                             // +0x530
+    float mY534;                             // +0x534
+    float mX538;                             // +0x538
+    float mY53c;                             // +0x53c
+    float mVal540;                           // +0x540
+    RectT_s008e_a290<float> mBoundsRect;     // +0x544
+    float mExtra554;                         // +0x554
+    float mExtra558;                         // +0x558
+    float mYPos;                             // +0x55c
+};
+class PickEntry_s008e_8080 { public:
+    void Add(DOM::Element_s008e_a290* pElement, int nArg, unsigned int nIndex, const void* pBox);  // 0x008e69b0
+};
+class Item_s008e_8080 : public eastl::intrusive_list_node_s008e_8080 { public:
+    virtual void v00();
+    virtual void v04(unsigned int nColor);
+    virtual void Measure(void* sc, void* style);
+    virtual void LayoutFlow(RenderingContext_s008e_8080& ctx, void* style);
+    virtual void PlaceControls(unsigned int nArg);
+    virtual void Render(RenderingContext_s008e_8080& ctx);       // +0x14
+    virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);  // +0x18
+    virtual void v1c(); virtual void MeasureContent(void* sc, void* style);
+    virtual void v24(); virtual void PlaceControlsContent(unsigned int nArg);
+    virtual void RenderContent(RenderingContext_s008e_8080& ctx);
+    virtual bool PickContent(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);
+    virtual void Layout(RenderingContext_s008e_8080& ctx, void* style);
+    virtual void Scroll(RectT_s008e_a290<float> rect);
+    virtual void PlaceOutOfFlow(RenderingContext_s008e_8080& ctx, void* style);
+    void* mpPage;                            // +0x0c
+    int mItemType;                           // +0x10
+    unsigned int mSelectableIndex;           // +0x14
+};
+typedef eastl::intrusive_list_s008e_8080<Item_s008e_8080> ItemList_s008e_8080;
+class ContainerItem_s008e_8080 : public Item_s008e_8080 { public:
+    virtual void PlaceControls(unsigned int nArg);   // +0x10
+    ItemList_s008e_8080 mChildItems;                 // +0x18
+};
+class AnonymousBox_s008e_8080 : public ContainerItem_s008e_8080 { public:
+    virtual void LayoutFlow(RenderingContext_s008e_8080& ctx, void* style);   // +0x0c
+    virtual void Render(RenderingContext_s008e_8080& ctx);                     // +0x14
+    virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);  // +0x18
+    RectT_s008e_a290<float> mRect20;                                         // +0x20
+    RectT_s008e_a290<float> mRect30;                                         // +0x30
+};
+}}}
+// ---- items of slice s008e8080 end
+
+// ---- items of slice s008eafd0 begin (stand-ins by address) ----
+struct C_008eb910 { int FUN_008eb910(unsigned int, unsigned int); };   // 0x008eb910
+struct C_008ec910 { int FUN_008ec910(); };                             // 0x008ec910
+// ---- items of slice s008eafd0 end
+
 // @ 0x008e22e0
 bool Ref::Test()
 {
@@ -1825,6 +1933,23 @@ void* GuiThing3::Fn8e6130(void* a)
     return this;
 }
 
+// @ 0x008e5930
+extern "C" void __cdecl FUN_008e5930(int a4, int a8)
+{
+    int t1003;
+    int t1006;
+    int t1010;
+    int t1011;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1006 = (int)((int)(a8));
+    t1010 = (int)wcslen((const wchar_t*)(t1006));
+    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
+    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
+    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
+    _ReadWriteBarrier();
+    return;
+}
+
 // @ 0x008e6180
 void Q18::Fn8e6180(void* arg)
 {
@@ -1834,6 +1959,67 @@ void Q18::Fn8e6180(void* arg)
         *(void**)(c + 0x10) = s;
     }
     ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
+}
+
+// @ 0x008e7e00
+void EA::XHTML::Layout::Block::MoveTo(float x, float y)
+{
+    float dx = x - mOuterRect.mLeft;
+    mOuterRect.mLeft += dx;
+    float dy = y - mOuterRect.mTop;
+    mOuterRect.mTop += dy;
+    mOuterRect.mRight += dx;
+    mOuterRect.mBottom += dy;
+
+    mBorderRect.mLeft += dx;
+    mBorderRect.mTop += dy;
+    mBorderRect.mRight += dx;
+    mBorderRect.mBottom += dy;
+
+    mPaddingRect.mLeft += dx;
+    mPaddingRect.mTop += dy;
+    mPaddingRect.mRight += dx;
+    mPaddingRect.mBottom += dy;
+
+    mContentRect.mLeft += dx;
+    mContentRect.mTop += dy;
+    mContentRect.mRight += dx;
+    mContentRect.mBottom += dy;
+
+    mPickRect.mLeft += dx;
+    mPickRect.mTop += dy;
+    mPickRect.mRight += dx;
+    mPickRect.mBottom += dy;
+}
+
+// @ 0x008e84b0
+void EA::XHTML::Layout::AnonymousBox_s008e_8080::Render(RenderingContext_s008e_8080& ctx)
+{
+    ctx.mYPos = mRect20.mTop;
+
+    for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
+        it.mpNode->Render(ctx);
+
+    ctx.EndContent();
+    ctx.mYPos = -10.0f;
+}
+
+// @ 0x008e8520
+bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry)
+{
+    ctx.mYPos = mRect20.mTop;
+
+    if (mRect30.Contains(ctx.mX538, ctx.mY53c))
+    {
+        for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
+        {
+            if (it.mpNode->Pick(ctx, pEntry))
+                return true;
+        }
+        if (ctx.FlushAll(pEntry))
+            return true;
+    }
+    return false;
 }
 
 // @ 0x008eaba0
@@ -1923,6 +2109,28 @@ bool EA::XHTML::Layout::Item::IntersectSelection(uint* pOutOffset, uint* pOutLen
         return true;
     }
     return false;
+}
+
+// @ 0x008eafd0
+extern "C" void __fastcall FUN_008eafd0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 56) == (int)(-1)) {
+        t1003 = (int)(*(int*)((char*)(t1002) - 184));
+        t1006 = (int)((C_008ec910*)(t1003))->FUN_008ec910();
+        *(int*)((char*)(t1002) + 56) = (int)(t1006);
+    }
+    t1007 = (int)((int)(a4));
+    t1008 = (int)(*(int*)((char*)(t1002) + 56));
+    t1009 = (int)(*(int*)((char*)(t1002) - 184));
+    ((C_008eb910*)(t1009))->FUN_008eb910((unsigned int)(t1008), (unsigned int)(t1007));
+    return;
 }
 
 // Typesetter stand-in: both are __thiscall members (ecx passes straight through).
