@@ -646,14 +646,14 @@ struct Gadget {
     virtual void* s8(int);
     virtual void* s9(int);
     virtual void* s10(int);
-    virtual void* Select(void* x);            // +0x2c
-    virtual void* Build(void* a, void* b, void* c, void* d);  // +0x30
+    virtual void* GetFrame();                 // +0x2c
+    virtual void* GetOrigin();                // +0x30
     char pad0[0x4c];                          // vptr occupies +0x00
     unsigned mFlags50;                        // +0x50
 };
 
 extern "C" char FUN_00eedc10(void* a, void* b);
-extern "C" void FUN_00eee530(void* a);
+void __cdecl FUN_00eee530(void* frame, void* origin, void* position, void* turn, float* outPosition, float* outTurn);   // 0x00eee530
 extern float g_16c78cc, g_16c78d0, g_16c78d4;
 extern float g_15ac960, g_15ac964, g_15ac968, g_15ac96c;
 
@@ -670,7 +670,7 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         return;
 
     ModelObject* object = (ModelObject*)modelRaw;
-    bool ok = object->FUN_006c0200() != 0;
+    const int ok = object->FUN_006c0200();
     Gadget* gadget = object->GetGadget(0x1186577);
     if (!ok || !(gadget->mFlags50 & 0x2000))
         return;
@@ -681,6 +681,7 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         if (!FUN_00eedc10(xf, gadget))
             continue;
         Entry32 e;
+        e.mA = (uint32_t)xf;
         e.mB = g_16c78cc;
         e.mC = g_16c78d0;
         e.mD = g_16c78d4;
@@ -688,9 +689,7 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         e.mF = g_15ac964;
         e.mG = g_15ac968;
         e.mH = g_15ac96c;
-        void* built = gadget->Build(&xf->mPos, &xf->mDir, &e.mB, &e.mE);
-        e.mA = (uint32_t)xf;
-        FUN_00eee530(gadget->Select(built));
+        FUN_00eee530(gadget->GetFrame(), gadget->GetOrigin(), &xf->mPos, &xf->mDir, (float*)&e.mB, (float*)&e.mE);
         vec->FUN_00eef110(e);
         xf->mbFlag208 = 1;
     }
@@ -700,6 +699,7 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         if (!FUN_00eedc10(sel, gadget))
             return;
         Entry32 e;
+        e.mA = (uint32_t)sel;
         e.mB = g_16c78cc;
         e.mC = g_16c78d0;
         e.mD = g_16c78d4;
@@ -707,9 +707,7 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         e.mF = g_15ac964;
         e.mG = g_15ac968;
         e.mH = g_15ac96c;
-        void* built = gadget->Build(&sel->mPos, &sel->mDir, &e.mB, &e.mE);
-        e.mA = (uint32_t)sel;
-        FUN_00eee530(gadget->Select(built));
+        FUN_00eee530(gadget->GetFrame(), gadget->GetOrigin(), &sel->mPos, &sel->mDir, (float*)&e.mB, (float*)&e.mE);
         vec->FUN_00eef110(e);
         sel->mbFlag208 = 1;
     }
