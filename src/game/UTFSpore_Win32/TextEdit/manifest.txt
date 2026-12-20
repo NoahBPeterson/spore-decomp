@@ -71,3 +71,4 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  @FUN_0098bb60@12  0098bb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ??$upper_bound@PBUParagraph@UTFWinControls@EA@@MUYPosComparator@23@@eastl@@YAPBUParagraph@UTFWinControls@EA@@PBU123@0ABMUYPosComparator@23@@Z  0098b650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ??$upper_bound@PBUParagraph@UTFWinControls@EA@@IUTextIndexComparator@23@@eastl@@YAPBUParagraph@UTFWinControls@EA@@PBU123@0ABIUTextIndexComparator@23@@Z  0098b6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?RedoEdit@UndoTextEdit_0098c880@@UAE_NXZ  0098c9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

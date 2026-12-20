@@ -2776,6 +2776,7 @@ struct EditControl_0098c880 : EditObject_0098c880, EditWindow_0098c880 {
 };
 struct EditInterface_0098c880 {
     virtual bool UndoEdit();
+    virtual bool RedoEdit();
 };
 struct UndoTextEdit_0098c880 : EditControl_0098c880, EditInterface_0098c880 {
     char mPad210[8];
@@ -2785,8 +2786,10 @@ struct UndoTextEdit_0098c880 : EditControl_0098c880, EditInterface_0098c880 {
     unsigned int mUndoAllocator;   // +0x550
     ActionDeque_0098c880 mRedoList;   // +0x554
     void ApplyUndoRedo(void* action);   // 0x0098bc80
+    void ApplyRedo(void* action);   // 0x0098bd00
     void NotifyTextChanged();   // 0x009899b0
     virtual bool UndoEdit();   // 0x0098c880
+    virtual bool RedoEdit();   // 0x0098c9d0
 };
 // @ 0x0098c880
 bool UndoTextEdit_0098c880::UndoEdit()
@@ -2812,30 +2815,26 @@ bool UndoTextEdit_0098c880::UndoEdit()
 }
 
 // @ 0x0098c9d0
-bool EA::UTFWinControls::TextEditIface::RedoEdit()
+bool UndoTextEdit_0098c880::RedoEdit()
 {
-    if (mRedoList.mItBegin.mpCurrent == mRedoList.mItEnd.mpCurrent)
-        return false;
-    void* action = mRedoList.PopFront();
-    WinTextEdit* te = Owner();
-    te->ApplyRedoUndo(static_cast<TextUndoAction*>(action));
-    mUndoList.PushFront(action);
+    if (!mRedoList.empty()) {
+        void* action = mRedoList.front();
+        mRedoList.pop_front();
+        ApplyRedo(action);
+        mUndoList.push_front(action);
 
-    WindowIface* win = te->AsWindowIface();
-    mDirtyFlags |= 7;
-    win->Invalidate();
-
-    TextMsg msg;
-    msg.type = 0x9b1552d8;
-    uint32_t src = te->mCommandId;
-    if (!src)
-        src = te->mControlId;
-    msg.src = src;
-    msg.length = static_cast<int>(static_cast<float>(te->TextLength()));
-    msg.text = te->mText.mpBegin;
-    win->Notify(&msg);
-    te->NotifyTextChanged();
-    return true;
+        mnDirtyFlags |= 7;
+        Invalidate();
+        EA::UTFWinControls::TextMsg msg;
+        msg.type = 0x9b1552d8;
+        msg.src = mnCommandId ? mnCommandId : mnControlId;
+        msg.length = SseTruncToInt(static_cast<float>((unsigned int)(mpTextEnd - mpTextBegin)));
+        msg.text = mpTextBegin;
+        Notify(&msg);
+        NotifyTextChanged();
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0098cb20
