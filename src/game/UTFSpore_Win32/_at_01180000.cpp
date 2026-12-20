@@ -163,37 +163,9 @@ struct SessKey_s01180000 {
 // scratch include path; it cannot be moved into this C++ file and stays with a
 // migrate: nonmatching row until a wrapper can be reviewed.
 
-// @ 0x011801d0
-int X509_get_ext_by_OBJ_11801d0(int* x, void* obj, int lastpos)
-{
-    return X509v3_get_ext_by_OBJ((void*)*(int*)(*x + 0x24), obj, lastpos);
-}
 
-// @ 0x01180210
-void* X509_get_ext_d2i_1180210(int* x, int nid, int* crit, int* idx)
-{
-    return X509V3_get_d2i((void*)*(int*)(*x + 0x24), nid, crit, idx);
-}
 
-// @ 0x01181660
-SSL_SESSION_s01180000* session_new_1181660()
-{
-    SSL_SESSION_s01180000* ss = (SSL_SESSION_s01180000*)CRYPTO_malloc(0xc8, g_sslSessC_14e4a18, 0x6e);
-    if (ss == 0) {
-        ERR_put_error(0x14, 0xbd, 0x41, 0, 0);
-        return 0;
-    }
-    memset_(ss, 0, 0xc8);
-    ss->verify_result = 1;
-    ss->references = 1;
-    ss->timeout = 0x130;
-    ss->time = (int)_time64(0);
-    ss->f_c0 = 0;
-    ss->f_c4 = 0;
-    ss->cipher = 0;
-    CRYPTO_new_ex_data(3, ss, ss->ex_data);
-    return ss;
-}
+SSL_SESSION_s01180000* session_new_1181660();   // 0x01181660: open-source library code, built from its published source
 
 // @ 0x01181810
 int set_session_1181810(SSL_s01180000* s, SSL_SESSION_s01180000* sess)
@@ -406,15 +378,6 @@ int get_prev_session_1181f50(SSL_s01180000* s, const u8* id, int len)
     return 0;
 }
 
-// @ 0x01182240
-SSL_METHOD_s01180000* Method_by_version_1182240(int version)
-{
-    if (version == 0x300)
-        return SSLv3_method();
-    if (version == 0x301)
-        return TLSv1_method();
-    return 0;
-}
 
 // @ 0x01182260
 int client_hello_1182260(SSL_s01180000* s)
@@ -634,85 +597,11 @@ int get_server_hello_1182670(SSL_s01180000* s)
     return -1;
 }
 
-// @ 0x01182ac0
-void* lib_cblock_FUN_01182ac0(int id)
-{
-    if (id == 0x300) return FUN_011a8a70();
-    if (id == 0x301) return FUN_011a60d0();
-    return 0;
-}
 
-// @ 0x011831b0
-void* lib_cblock_FUN_011831b0(int id)
-{
-    if (id == 0x300) return FUN_011a8ad0();
-    if (id == 0x301) return FUN_011a8aa0();
-    return 0;
-}
 
-// @ 0x01183630
-int lib_cblock_engine_finish(int param_1, int param_2)
-{
-    int* piVar1 = (int*)(param_1 + 0x50);
-    *piVar1 = *piVar1 - 1;
-    int iVar3 = 1;
-    if ((*piVar1 == 0) && (*(int*)(param_1 + 0x34) != 0)) {
-        if (param_2 != 0)
-            CRYPTO_lock(0xa, 0x1e, kEngInitFile_s01180000, 0x61);
-        iVar3 = (*(int(__cdecl*)(int))*(int*)(param_1 + 0x34))(param_1);
-        if (param_2 != 0)
-            CRYPTO_lock(9, 0x1e, kEngInitFile_s01180000, 0x64);
-        if (iVar3 == 0)
-            return 0;
-    }
-    if (FUN_011a9db0(param_1, 0) == 0) {
-        ERR_put_error(0x26, 0xbf, 0x6a, 0, 0);
-        return 0;
-    }
-    return iVar3;
-}
 
-// @ 0x011836c0
-int lib_cblock_engine_init(int param_1)
-{
-    if (param_1 == 0) {
-        ERR_put_error(0x26, 0x77, 0x43, 0, 0);
-        return 0;
-    }
-    CRYPTO_lock(9, 0x1e, kEngInitFile_s01180000, 0x81);
-    int iVar1 = 1;
-    int skip_increments = 0;
-    if ((*(int*)(param_1 + 0x50) == 0) && (*(int*)(param_1 + 0x30) != 0)) {
-        iVar1 = (*(int(__cdecl*)(int))*(int*)(param_1 + 0x30))(param_1);
-        if (iVar1 == 0)
-            skip_increments = 1;
-    }
-    if (!skip_increments) {
-        *(int*)(param_1 + 0x4c) = *(int*)(param_1 + 0x4c) + 1;
-        *(int*)(param_1 + 0x50) = *(int*)(param_1 + 0x50) + 1;
-    }
-    CRYPTO_lock(0xa, 0x1e, kEngInitFile_s01180000, 0x83);
-    return iVar1;
-}
 
-// @ 0x011838a0
-void* lib_cblock_getPtr(void* p)
-{
-    return *(void**)p;
-}
 
-// @ 0x011839f0
-int lib_cblock_dispatch(int param_1, int param_2)
-{
-    int (*fn)(int, int, int, int) = (int(*)(int, int, int, int))*(int*)(param_1 + 0x24);
-    if (fn != 0) {
-        int iVar1 = fn(param_1, (int)&param_1, 0, param_2);
-        if (iVar1 != 0)
-            return param_1;
-    }
-    ERR_put_error(0x26, 0xb9, 0x92, 0, 0);
-    return 0;
-}
 
 // @ 0x01183f70: third-party OpenSSL ex_data C function (oss_ex_data.cpp, /TC),
 // kept with a migrate: nonmatching row.
@@ -758,26 +647,6 @@ void __cdecl FUN_01183b20(RC4_KEY_s01180000* key, u32 len, const unsigned char* 
     key->y = y;
 }
 
-// @ 0x01185850
-extern "C" void OPENSSL_cleanse(void* p, int n);
-extern u32 DAT_016f1c90_s01180000;
-extern u32 DAT_016f20c0_s01180000, DAT_016f20c4_s01180000;
-extern unsigned char DAT_016f1c98_s01180000;
-extern double _DAT_016f20d0_s01180000;
-extern u32 DAT_016f20c8_s01180000, DAT_016f20cc_s01180000, DAT_016f20d8_s01180000;
-extern unsigned char DAT_016f20ac_s01180000;
-
-void __cdecl FUN_01185850(void)
-{
-    OPENSSL_cleanse(&DAT_016f1c98_s01180000, 0x413);
-    DAT_016f20c0_s01180000 = 0;
-    DAT_016f20c4_s01180000 = 0;
-    OPENSSL_cleanse(&DAT_016f20ac_s01180000, 0x14);
-    _DAT_016f20d0_s01180000 = 0;
-    DAT_016f20c8_s01180000 = 0;
-    DAT_016f20cc_s01180000 = 0;
-    DAT_016f20d8_s01180000 = 0;
-}
 
 // ---- BIGNUM / b_print formatters (slice s01187e90) -------------------------
 typedef unsigned long BN_ULONG_s01180000;
@@ -800,80 +669,6 @@ extern "C" void    __cdecl ERR_put_error(int lib, int func, int reason, const ch
 extern "C" int     __cdecl BN_set_word(BIGNUM_s01180000* a, BN_ULONG_s01180000 w);
 extern "C" BIGNUM_s01180000* __cdecl bn_expand2(BIGNUM_s01180000* b, int words);
 
-// @ 0x011892f0
-extern "C" int __cdecl BN_usub(BIGNUM_s01180000* r, const BIGNUM_s01180000* a, const BIGNUM_s01180000* b)
-{
-    int max, min, dif;
-    BN_ULONG_s01180000 t1, t2, *ap, *bp, *rp;
-    int i, carry;
-
-    max = a->top;
-    min = b->top;
-    dif = max - min;
-
-    if (dif < 0) {
-        ERR_put_error(3, 0x73, 0x64, 0, 0);
-        return 0;
-    }
-
-    if (bn_wexpand(r, max) == 0)
-        return 0;
-
-    ap = a->d;
-    bp = b->d;
-    rp = r->d;
-
-    carry = 0;
-    for (i = min; i != 0; i--) {
-        t1 = *(ap++);
-        t2 = *(bp++);
-        if (carry) {
-            carry = (t1 <= t2);
-            t1 = (t1 - t2 - 1) & BN_MASK2_01180000;
-        } else {
-            carry = (t1 < t2);
-            t1 = (t1 - t2) & BN_MASK2_01180000;
-        }
-        *(rp++) = t1 & BN_MASK2_01180000;
-    }
-    if (carry) {
-        if (!dif)
-            return 0;
-        while (dif) {
-            dif--;
-            t1 = *(ap++);
-            t2 = (t1 - 1) & BN_MASK2_01180000;
-            *(rp++) = t2;
-            if (t1)
-                break;
-        }
-    }
-    if (rp != ap) {
-        for (;;) {
-            if (!dif--) break;
-            rp[0] = ap[0];
-            if (!dif--) break;
-            rp[1] = ap[1];
-            if (!dif--) break;
-            rp[2] = ap[2];
-            if (!dif--) break;
-            rp[3] = ap[3];
-            rp += 4;
-            ap += 4;
-        }
-    }
-
-    r->top = max;
-    r->neg = 0;
-    {
-        BN_ULONG_s01180000 *ftl;
-        if (r->top > 0) {
-            for (ftl = &r->d[r->top - 1]; r->top > 0; r->top--)
-                if (*(ftl--)) break;
-        }
-    }
-    return 1;
-}
 
 #define LLONG_01180000   long
 typedef double LDOUBLE_01180000;
@@ -927,88 +722,7 @@ static void doapr_outch_s01180000(char **sbuffer, char **buffer, size_t_s0118000
     }
 }
 
-// @ 0x011897e0
-static void fmtint(char **sbuffer, char **buffer, size_t_s01180000 *currlen,
-                             size_t_s01180000 *maxlen, LLONG_01180000 value, int base, int min,
-                             int max, int flags)
-{
-    int signvalue = 0;
-    const char *prefix = "";
-    unsigned LLONG_01180000 uvalue;
-    char convert[DECIMAL_SIZE(value) + 3];
-    int place = 0;
-    int spadlen = 0;
-    int zpadlen = 0;
-    int caps = 0;
-
-    if (max < 0)
-        max = 0;
-    uvalue = value;
-    if (!(flags & DP_F_UNSIGNED)) {
-        if (value < 0) {
-            signvalue = '-';
-            uvalue = -value;
-        } else if (flags & DP_F_PLUS)
-            signvalue = '+';
-        else if (flags & DP_F_SPACE)
-            signvalue = ' ';
-    }
-    if (flags & DP_F_NUM) {
-        if (base == 8) prefix = "0";
-        if (base == 16) prefix = "0x";
-    }
-    if (flags & DP_F_UP)
-        caps = 1;
-    do {
-        convert[place++] =
-            (caps ? "0123456789ABCDEF" : "0123456789abcdef")
-            [uvalue % (unsigned)base];
-        uvalue = (uvalue / (unsigned)base);
-    } while (uvalue && (place < (int)sizeof(convert)));
-    if (place == sizeof(convert))
-        place--;
-    convert[place] = 0;
-
-    zpadlen = max - place;
-    spadlen = min - OSSL_MAX(max, place) - (signvalue ? 1 : 0) - strlen(prefix);
-    if (zpadlen < 0)
-        zpadlen = 0;
-    if (spadlen < 0)
-        spadlen = 0;
-    if (flags & DP_F_ZERO) {
-        zpadlen = OSSL_MAX(zpadlen, spadlen);
-        spadlen = 0;
-    }
-    if (flags & DP_F_MINUS)
-        spadlen = -spadlen;
-
-    while (spadlen > 0) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, ' ');
-        --spadlen;
-    }
-
-    if (signvalue)
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, signvalue);
-
-    while (*prefix) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, *prefix);
-        prefix++;
-    }
-
-    if (zpadlen > 0) {
-        while (zpadlen > 0) {
-            doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, '0');
-            --zpadlen;
-        }
-    }
-    while (place > 0)
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, convert[--place]);
-
-    while (spadlen < 0) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, ' ');
-        ++spadlen;
-    }
-}
+static void fmtint(char **sbuffer, char **buffer, size_t_s01180000 *currlen, size_t_s01180000 *maxlen, LLONG_01180000 value, int base, int min, int max, int flags);   // 0x011897e0: open-source library code, built from its published source
 
 static LDOUBLE_01180000 abs_val_s01180000(LDOUBLE_01180000 value)
 {
@@ -1038,111 +752,7 @@ static long roundv_s01180000(LDOUBLE_01180000 value)
     return intpart;
 }
 
-// @ 0x01189a30
-static void fmtfp(char **sbuffer, char **buffer, size_t_s01180000 *currlen,
-                            size_t_s01180000 *maxlen, LDOUBLE_01180000 fvalue, int min, int max,
-                            int flags)
-{
-    int signvalue = 0;
-    LDOUBLE_01180000 ufvalue;
-    char iconvert[20];
-    char fconvert[20];
-    int iplace = 0;
-    int fplace = 0;
-    int padlen = 0;
-    int zpadlen = 0;
-    int caps = 0;
-    long intpart;
-    long fracpart;
-    long max10;
-
-    if (max < 0)
-        max = 6;
-    ufvalue = abs_val_s01180000(fvalue);
-    if (fvalue < 0)
-        signvalue = '-';
-    else if (flags & DP_F_PLUS)
-        signvalue = '+';
-    else if (flags & DP_F_SPACE)
-        signvalue = ' ';
-
-    intpart = (long)ufvalue;
-
-    if (max > 9)
-        max = 9;
-
-    max10 = roundv_s01180000(pow_10_s01180000(max));
-    fracpart = roundv_s01180000(pow_10_s01180000(max) * (ufvalue - intpart));
-
-    if (fracpart >= max10) {
-        intpart++;
-        fracpart -= max10;
-    }
-
-    do {
-        iconvert[iplace++] =
-            (caps ? "0123456789ABCDEF" : "0123456789abcdef")[intpart % 10];
-        intpart = (intpart / 10);
-    } while (intpart && (iplace < (int)sizeof(iconvert)));
-    if (iplace == sizeof iconvert)
-        iplace--;
-    iconvert[iplace] = 0;
-
-    do {
-        fconvert[fplace++] =
-            (caps ? "0123456789ABCDEF" : "0123456789abcdef")[fracpart % 10];
-        fracpart = (fracpart / 10);
-    } while (fplace < max);
-    if (fplace == sizeof fconvert)
-        fplace--;
-    fconvert[fplace] = 0;
-
-    padlen = min - iplace - max - 1 - ((signvalue) ? 1 : 0);
-    zpadlen = max - fplace;
-    if (zpadlen < 0)
-        zpadlen = 0;
-    if (padlen < 0)
-        padlen = 0;
-    if (flags & DP_F_MINUS)
-        padlen = -padlen;
-
-    if ((flags & DP_F_ZERO) && (padlen > 0)) {
-        if (signvalue) {
-            doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, signvalue);
-            --padlen;
-            signvalue = 0;
-        }
-        while (padlen > 0) {
-            doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, '0');
-            --padlen;
-        }
-    }
-    while (padlen > 0) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, ' ');
-        --padlen;
-    }
-    if (signvalue)
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, signvalue);
-
-    while (iplace > 0)
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, iconvert[--iplace]);
-
-    if (max > 0 || (flags & DP_F_NUM)) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, '.');
-
-        while (fplace > 0)
-            doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, fconvert[--fplace]);
-    }
-    while (zpadlen > 0) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, '0');
-        --zpadlen;
-    }
-
-    while (padlen < 0) {
-        doapr_outch_s01180000(sbuffer, buffer, currlen, maxlen, ' ');
-        ++padlen;
-    }
-}
+static void fmtfp(char **sbuffer, char **buffer, size_t_s01180000 *currlen, size_t_s01180000 *maxlen, LDOUBLE_01180000 fvalue, int min, int max, int flags);   // 0x01189a30: open-source library code, built from its published source
 
 // The two formatters are static in the original translation unit and stay live
 // through these callers (the same call shapes BIO's _dopr uses).

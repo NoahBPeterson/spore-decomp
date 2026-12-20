@@ -1,15 +1,1 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?X509_get_ext_by_OBJ_11801d0@@YAHPAHPAXH@Z  011801d0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?X509_get_ext_d2i_1180210@@YAPAXPAHH00@Z  01180210  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?session_new_1181660@@YAPAUSSL_SESSION_s01180000@@XZ  01181660  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?Method_by_version_1182240@@YAPAUSSL_METHOD_s01180000@@H@Z  01182240  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_FUN_01182ac0@@YAPAXH@Z  01182ac0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_FUN_011831b0@@YAPAXH@Z  011831b0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_engine_finish@@YAHHH@Z  01183630  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_engine_init@@YAHH@Z  011836c0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_getPtr@@YAPAXPAX@Z  011838a0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?lib_cblock_dispatch@@YAHHH@Z  011839f0  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?FUN_01185850@@YAXXZ  01185850  /O2 /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  _BN_usub  011892f0  /O2 /arch:SSE /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?fmtint@@YAXPAPAD0PAI1JHHHH@Z  011897e0  /O2 /arch:SSE /MD /Gy /TP
-../src/game/UTFSpore_Win32/_at_01180000.cpp  ?fmtfp@@YAXPAPAD0PAI1NHHH@Z  01189a30  /O2 /arch:SSE /MD /Gy /TP
