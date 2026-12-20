@@ -1288,6 +1288,10 @@ struct Pane : IMsgHandler, GmeEditorResBase, RefCountBlob, PadBase {
     void*     mp28;                 // +0x28  handler id
     u32       m2c, m30, m34, m38;   // +0x2c..+0x38
 };
+IMsgHandler::~IMsgHandler() {}
+GmeEditorResBase::~GmeEditorResBase() {}
+RefCountBlob::~RefCountBlob() {}
+struct cSPEditorColorPickerStub { void Clear(); };  // 0x005a6390
 // ---- items of slice s00ee6880 end
 
 // ---- items of slice s00ee7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2168,6 +2172,22 @@ struct View {
     void     SetPoints(int* pPositions, int* pColors);   // 0xeeb580
 };
 void NotifyEntryChanged(Entry* p);                              // 0xeea260
+struct RawVec_s00ee_a7c0 { void* begin; void* end; void* cap; void dtor(); void erase(void* b, void* e); };  // dtor 0xae6970 / erase 0xe25bd0
+void*  MakeLayout_s00ee_a7c0(void* pThis);                                    // 0x810000
+void*  EAAllocate_s00ee_a7c0(uint32_t size, const char* pTag, int a, int b, int c, int d);  // 0xf473a0
+int    Snprintf16_s00ee_a7c0(uint16_t* buf, int n, const wchar_t* fmt, ...);   // 0x939a30
+void   FUN_00881ed0_s00ee_a7c0(double d, char* buf, int n, int a);            // 0x881ed0
+extern const double kInitTime_s00ee_a7c0;                                     // 0x148ad68
+extern const wchar_t kFmtA_s00ee_a7c0[];                                       // 0x148ad5c
+extern const wchar_t kFmtB_s00ee_a7c0[];                                       // 0x148ad50
+template <class T>
+static inline void SetRefCounted_s00ee_a7c0(T*& field, T* neu) {
+    if (neu == field) return;
+    if (neu != 0) neu->AddRef();
+    T* old = field;
+    field = neu;
+    if (old != 0) old->Release();
+}
 // ---- items of slice s00eea7c0 end
 
 // ---- items of slice s00eeb770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4783,6 +4803,40 @@ void __fastcall FUN_00ee6b10(Pane* this_, int, void* p)
         pick->Update(p);
 }
 
+// @ 0x00ee6b40
+void __fastcall FUN_00ee6b40(Pane* this_)
+{
+    // slot 7 virtual call takes one argument (native pushes the zeroed edi here)
+    (*(void(__thiscall**)(void*, int))((char*)*(void**)this_ + 0x1c))(this_, 0);
+
+    if (this_->mp1c != 0) {
+        vcall_void(this_->mp1c, 0x14);
+        if (this_->mp1c != 0) {
+            void* p = this_->mp1c;
+            this_->mp1c = 0;
+            vcall_void(p, 0xc);
+        }
+    }
+    if (this_->mp20 != 0) {
+        ((cSPEditorColorPickerStub*)this_->mp20)->Clear();
+        if (this_->mp20 != 0) {
+            void* p = this_->mp20;
+            this_->mp20 = 0;
+            vcall_void(p, 8);
+        }
+    }
+    if (this_->mp28 != 0) {
+        void* h = this_->mp28;
+        u32 a = this_->m2c, b = this_->m30, c = this_->m34, d = this_->m38;
+        this_->mp28 = 0;
+        EA_Messaging_RemoveHandler((int)(uintptr_t)h, a, b, c, d);
+    }
+    if (this_->mp14 != 0) {
+        void* p = this_->mp14;
+        this_->mp14 = 0;
+        vcall_void(p, 4);
+    }
+}
 
 // @ 0x00ee6bd0
 void __fastcall FUN_00ee6bd0(Pane* this_)
@@ -4886,6 +4940,27 @@ Pane::Pane()
 : mb10(0), mp14(0), mpLayout(0), mp1c(0), mp20(0), mp24(0), mp28(0),
                m2c(0), m30(0), m34(0), m38(0)
 {
+}
+
+// @ 0x00ee6ef0
+Pane::~Pane()
+{
+    _ReadWriteBarrier();  // keep the compiler-generated vptr stores ahead of the mp28 load
+    if (mp28 != 0) {
+        void* h = mp28;
+        mp28 = 0;
+        EA_Messaging_RemoveHandler((int)(uintptr_t)h, m2c, m30, m34, m38);
+    }
+    if (mp24 != 0)
+        vcall_void(mp24, 4);
+    if (mp20 != 0)
+        vcall_void(mp20, 8);
+    if (mp1c != 0)
+        vcall_void(mp1c, 0xc);
+    if (mpLayout != 0)
+        vcall_void(mpLayout, 8);
+    if (mp14 != 0)
+        vcall_void(mp14, 4);
 }
 
 // @ 0x00ee6f90
@@ -5125,6 +5200,12 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
     }
     return 0;
 }
+
+// @ 0x00ee7790
+const char* __stdcall FUN_00ee7790(int) { return "cSPScenarioBrushItemUI"; }
+
+// @ 0x00ee7800
+const char* __stdcall FUN_00ee7800(int) { return "cSPScenarioPaintItemUI"; }
 
 // @ 0x00ee7810
 int __cdecl FUN_00ee7810(u32 id)
@@ -6515,6 +6596,85 @@ void Entry::SetRect(int a, RectF* pRect, uint8_t flag)
     }
 }
 
+// helpers for Entry::TrackPoint (slice s00ee9840)
+struct Vec4_s00ee_9840 { float x, y, z, w; };
+struct Vec2f_s00ee_9840 { float x, y; };
+struct PtrVec_s00ee_9840 {
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Box4_s00ee_9840 {
+    float x, y, z, w;
+    Box4_s00ee_9840(const EA::RectT<float>& b) : x(b.mLeft), y(b.mTop), z(b.mRight), w(b.mBottom) {}
+};
+static inline int RectContains_s00ee_9840(const Vec4_s00ee_9840& r, float x, float y)
+{
+    if (!(x >= r.x && y >= r.y && x < r.z && y < r.w))
+        return 0;
+    return 1;
+}
+Vec4_s00ee_9840* FUN_00805fe0(Vec4_s00ee_9840* pOut, EA::UTFWin::IWindow* pWin); // 0x805fe0
+void   FUN_00804ed0(float* x, float* y);                                        // 0x804ed0
+static inline float SliderHeight_s00ee_9840(Entry* e)
+{
+    const EA::RectT<float>& b = e->mWinSlider->GetPhysicalArea();
+    return b.mBottom - b.mTop;
+}
+
+// @ 0x00ee9f10
+void Entry::TrackPoint(void* pWin, RectF* pPoint)
+{
+    (void)pWin;
+    if (this->mOwner == 0) return;
+
+    Box4_s00ee_9840 ownerBox(this->mOwner->GetPhysicalArea());
+    float& fTop = ownerBox.y;
+    float& fBottom = ownerBox.w;
+    Vec2f_s00ee_9840 pt;
+    float fLeft = this->mWinSlider->GetPhysicalArea().mLeft;
+    float fTop2 = this->mWinSlider->GetPhysicalArea().mTop;
+
+    float y = pPoint->mY - this->mGrabY + fTop2;
+    if (0.0f > y)
+        y = 0.0f;
+    else if (y > (fBottom - fTop) - SliderHeight_s00ee_9840(this))
+        y = (fBottom - fTop) - SliderHeight_s00ee_9840(this);
+
+    Vec4_s00ee_9840 r;
+    FUN_00805fe0(&r, this->mOwner);
+    r.x = r.x - 10.0f;
+    r.y = r.y - 30.0f;
+    r.z = r.z + 10.0f;
+    r.w = r.w + 30.0f;
+    FUN_00804ed0(&pt.x, &pt.y);
+
+    bool outside = false;
+    const PtrVec_s00ee_9840& points = *(const PtrVec_s00ee_9840*)&((IRefObj*)this->mPoints)->mBegin;
+    if (points.size() > 1) {
+        const char inside = (char)RectContains_s00ee_9840(r, pt.x, pt.y);
+        outside = !inside;
+    }
+    if (outside != this->mDragging) {
+        IAudioSystem* at = (IAudioSystem*)GetSystemAT();
+        uint32_t v = at ? at->GetCounter() : 0;
+        KillSetiEffects(0x9a810c9c, (void*)v);
+        this->mDragging = outside;
+    }
+    if (this->mDragging) {
+        float x = pPoint->mX - this->mGrabX + fLeft;
+        float yy = pPoint->mY - this->mGrabY + fTop2;
+        this->mWinSlider->SetPhysicalPosition(x, yy);
+    } else {
+        this->mWinSlider->SetPhysicalPosition(this->mAnchorX, y);
+    }
+    float newPos = y / ((fBottom - fTop) - SliderHeight_s00ee_9840(this));
+    if (newPos != this->mPos) {
+        this->mPos = newPos;
+        SetGlobalProperty(0x272d708, pPoint->mY);
+    }
+}
+
 // @ 0x00eea190
 void Entry::SetColor(ColorRGB_s00ee_9840 color)
 {
@@ -6844,6 +7004,35 @@ void View::SetEntryColor(void* id, float r, float g, float b)
     }
 }
 
+// @ 0x00eea960
+void View::Dtor()
+{
+    void** v = (void**)this;
+    v[0] = (void*)g_148ad1c;
+    v[1] = (void*)g_148ad00;
+    v[2] = (void*)g_148acf0;
+    _ReadWriteBarrier();
+    if (this->mLayout2 != 0) {
+        ((IRefObj_s00ee_d3f0*)this->mLayout2)->Release();
+    }
+    ((RawVec_s00ee_a7c0*)&this->mEntriesBegin)->dtor();
+    if (this->mMsgServer != 0) {
+        void* h = this->mMsgServer;
+        this->mMsgServer = 0;
+        RemoveHandler(h, this->mMsgTarget, (u32)(uintptr_t)this->mMsgIds,
+                      (int)this->mMsgCount, (int)this->mMsgUser);
+    }
+    if (this->mLayout != 0)             vcallv<cSPUILayout, 8>(this->mLayout);
+    if (this->mWinBakingIndicator != 0) this->mWinBakingIndicator->Release();
+    if (this->mWinRenderWindow != 0)    this->mWinRenderWindow->Release();
+    if (this->mWinB != 0)               this->mWinB->Release();
+    if (this->mAssetView != 0)          this->mAssetView->Release();
+    if (this->mWinParent != 0)          this->mWinParent->Release();
+    this->mpVtbl2 = (void*)g_13ec458;
+    this->mpVtbl1 = (void*)g_13eb938;
+    this->mpVtbl0 = (void**)g_13eb394;
+}
+
 // @ 0x00eeaa40
 uint8_t View::DoMessage(uint32_t msgId, void* msg)
 {
@@ -7075,6 +7264,79 @@ void View::SampleColor(float* pOut, float x)
     out[2] = b;
 }
 
+// @ 0x00eeacc0
+void View::Bake(void* pTarget)
+{
+    if (this->mWinB != 0) {
+        const EA::RectT<float>& box = this->mWinB->GetPhysicalArea();
+        float bx0 = box.mLeft;
+        float by0 = box.mTop;
+        int   count = (int)(box.mBottom - by0);
+        float x0  = -bx0;
+        float vB  = -by0 + by0;
+        float vC  = box.mRight + x0;
+        float vA  = x0 + bx0;
+        if (count > 0) {
+            float denom = (float)(count - 1);
+            for (int i = 0; i < count; ++i) {
+                float col[3];
+                SampleColor(col, (float)i / denom);
+                uint32_t c = ColorRGBToU32(col);
+                ((void (__thiscall *)(void*, uint32_t))((*(void***)pTarget))[1])(pTarget, c);
+                float yTop = (float)i + vB;
+                float yBot = yTop + kOne;
+                float pts[4][2];
+                pts[0][0] = vA; pts[0][1] = yBot;
+                pts[1][0] = vC; pts[1][1] = yBot;
+                pts[2][0] = vC; pts[2][1] = yTop;
+                pts[3][0] = vA; pts[3][1] = yTop;
+                ((void (__thiscall *)(void*, void*, void*, void*, void*))((*(void***)pTarget))[0x3c / 4])
+                    (pTarget, pts[0], pts[1], pts[2], pts[3]);
+            }
+        }
+    }
+    {
+        float col[3];
+        SampleColor(col, 0.0f);
+        uint32_t c = ColorRGBToU32(col);
+        if (this->mWinRenderWindow != 0) this->mWinRenderWindow->SetShadeColor(c);
+    }
+    {
+        float col[3];
+        SampleColor(col, 1.0f);
+        uint32_t c = ColorRGBToU32(col);
+        if (this->mWinBakingIndicator != 0) this->mWinBakingIndicator->SetShadeColor(c);
+    }
+}
+
+// @ 0x00eeae70
+void View::ShutdownView()
+{
+    vcallA<View, 0x1c>(this, 0u);
+    Entry** it = this->mEntriesBegin;
+    if (it != this->mEntriesEnd) {
+        do {
+            vcallv<Entry, 0x20>(*it);
+            ++it;
+        } while (it != this->mEntriesEnd);
+    }
+    RawVec_s00ee_a7c0* vec = (RawVec_s00ee_a7c0*)&this->mEntriesBegin;
+    vec->erase(vec->begin, vec->end);    if (this->mMsgServer != 0) {
+        void* h = this->mMsgServer;
+        this->mMsgServer = 0;
+        RemoveHandler(h, this->mMsgTarget, (u32)(uintptr_t)this->mMsgIds,
+                      (int)this->mMsgCount, (int)this->mMsgUser);
+    }
+    if (this->mWinParent != 0) {
+        EA::UTFWin::IWindow* q = this->mWinParent;
+        this->mWinParent = 0;
+        q->Release();
+    }
+    if (this->mLayout != 0) {
+        this->mLayout->Shutdown(1u);
+    }
+}
+
 // @ 0x00eeaf00
 void View::Rebuild(uint8_t notify)
 {
@@ -7162,6 +7424,90 @@ void View::Rebuild(uint8_t notify)
         void* ms = MessageServer_s00ee_9840();
         ((void (__thiscall *)(void*, uint32_t, void*, void*))(((void**)*(void***)ms)[0x14 / 4]))(ms, 0xd69290d7, 0, 0);
     }
+}
+
+// @ 0x00eeb280
+uint8_t View::Init(EA::UTFWin::IWindow* pParent)
+{
+    if (pParent != this->mWinParent) {
+        if (pParent != 0) pParent->AddRef();
+        EA::UTFWin::IWindow* old = this->mWinParent;
+        this->mWinParent = pParent;
+        if (old != 0) old->Release();
+    }
+    if (this->mLayout2 != 0) {
+        IRefObj_s00ee_d3f0* q = (IRefObj_s00ee_d3f0*)this->mLayout2;
+        this->mLayout2 = 0;
+        q->Release();
+    }
+    if (this->mWinB != 0) {
+        EA::UTFWin::IWindow* q = this->mWinB;
+        this->mWinB = 0;
+        q->Release();
+    }
+    ((void (__thiscall *)(void*, void*, void*))FUN_00e25bd0)
+        ((void*)&this->mEntriesBegin, this->mEntriesBegin, this->mEntriesEnd);
+
+    if (this->mWinParent != 0) {
+        void* layout;
+        void* p = EAAllocate_s00ee_a7c0(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+        if (p != 0) layout = ((cSPUILayout* (__thiscall*)(void*))MakeLayout_s00ee_a7c0)(p); else layout = 0;
+        if (layout != this->mLayout) {
+            if (layout != 0) ((IRefObj_s00ee_d3f0*)layout)->Release();
+            cSPUILayout* old = this->mLayout;
+            this->mLayout = (cSPUILayout*)layout;
+            if (old != 0) old->Shutdown(false);
+        }
+        if (!this->mLayout->Init(*(const EA::ResourceMan::Key*)0x15ac93c, false, 0x5b598fa)) {
+            this->mLayout->Shutdown(true);
+            cSPUILayout* q = this->mLayout;
+            if (q != 0) {
+                this->mLayout = 0;
+                q->Shutdown(false);
+            }
+            return 0;
+        }
+        this->mLayout->SetParentWin(this->mWinParent, true, 0x5b598fa);
+
+        SetRefCounted_s00ee_a7c0(this->mAssetView, this->mLayout->FindWindowByID(0xf68ddb4a, 1));
+        if (this->mAssetView != 0) {
+            this->mAssetView->SetCursor(0x7e4330b);
+        }
+        SetRefCounted_s00ee_a7c0(this->mWinB, this->mLayout->FindWindowByID(0x168f59fc, 1));
+        SetRefCounted_s00ee_a7c0(this->mWinRenderWindow, this->mLayout->FindWindowByID(0x7e23962, 1));
+        SetRefCounted_s00ee_a7c0(this->mWinBakingIndicator, this->mLayout->FindWindowByID(0x7e23963, 1));
+
+        char buf[0x80];
+        FUN_00881ed0_s00ee_a7c0(kInitTime_s00ee_a7c0, buf, 0x40, 0);
+        EA::UTFWin::IWindow* w = this->mLayout->FindWindowByID(0x7ed9118, 1);
+        if (w != 0) {
+            uint16_t s[0x40];
+            Snprintf16_s00ee_a7c0(s, 0x40, kFmtA_s00ee_a7c0, buf);
+            w->SetText((const wchar_t*)s);
+        }
+        w = this->mLayout->FindWindowByID(0x7ed9120, 1);
+        if (w != 0) {
+            uint16_t s[0x40];
+            Snprintf16_s00ee_a7c0(s, 0x40, kFmtB_s00ee_a7c0, buf);
+            w->SetText((const wchar_t*)s);
+        }
+    }
+
+    void* ms = MessageServer_s00ee_9840();
+    this->mMsgServer = ms;
+    this->mMsgTarget = this;
+    this->mMsgIds = (void*)0x148ad44;
+    this->mMsgCount = 3;
+    this->mMsgUser = 0;
+    if (ms != 0) {
+        for (uint32_t i = 0; i < 0xc; i += 4) {
+            uint32_t id = *(uint32_t*)((uint8_t*)0x148ad44 + i);
+            ((void (*)(void*, void*, uint32_t))(((void**)*(void***)ms)[0x24 / 4]))(ms, this, id);
+        }
+    }
+    Rebuild(0);
+    Rebuild(0);
+    return 1;
 }
 
 // @ 0x00eeb580
@@ -7588,6 +7934,571 @@ int __cdecl f_00eec580(int p)
     }
     return 0;
 }
+
+// ---- items of slice s00eec5c0 begin
+// Local declarations from slice s00ee5c0, renamed to avoid collisions with the
+// stand-ins already in this file.  Each keeps the slice's exact layout/vtable slots.
+struct IObjQ_s00eec5c0 {
+    virtual void  q0(); virtual void q1(); virtual void q2(); virtual void q3();
+    virtual void  q4(); virtual void q5(); virtual void q6(); virtual void q7();
+    virtual void  q8();
+    virtual bool  Test();               // 9 (0x24)
+};
+struct Mgr_s00eec5c0 {
+    void* FUN_00f3d780(int a);
+    void* FUN_00f3e8a0(int key);
+    void* FUN_00f3f950(int key);
+    void  FUN_00f3e2b0(int a, int b, int c);
+    void  FUN_00f3da90(int a, int b);
+};
+static inline Mgr_s00eec5c0* MgrOf_s00eec5c0() { return (Mgr_s00eec5c0*)g_16c7aa4->f74; }
+extern "C" int g_015aca34, g_015aca40, g_015aca44, g_015aca48, g_015aca4c, g_015ac948;
+int   __cdecl   FUN_00efe5a0();
+void* __cdecl   FUN_00eeca60(void* out, void* in);
+
+struct IObj2 {
+    virtual void  u0(); virtual void u1(); virtual void u2(); virtual void u3();
+    virtual void  u4(); virtual void u5(); virtual void u6(); virtual void u7();
+    virtual void  u8(); virtual void u9(); virtual void u10(); virtual void u11();
+    virtual void  u12(); virtual void u13(); virtual void u14(); virtual void u15();
+    virtual void  u16(); virtual void u17(); virtual void u18(); virtual void u19();
+    virtual void  u20(); virtual void u21(); virtual void u22(); virtual void u23();
+    virtual void  u24(); virtual void u25(); virtual void u26(); virtual void u27();
+    virtual void  u28();
+    virtual float GetFloat();           // 29 (0x74)
+    virtual void  u30(); virtual void u31(); virtual void u32(); virtual void u33();
+    virtual void  u34(); virtual void u35(); virtual void u36(); virtual void u37();
+    virtual void  u38(); virtual void u39(); virtual void u40(); virtual void u41();
+    virtual void  u42(); virtual void u43(); virtual void u44(); virtual void u45();
+    virtual void* QueryB8(int key);     // 46 (0xb8)
+};
+struct X25_s00eec5c0 { char f_f25f60(); char f_f25580(); };
+struct RKey_s00eec5c0 { int f0; unsigned f1; int f2; };
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
+struct IPropList_s00eec5c0 {
+    virtual void s0() = 0;
+    virtual int  Release() = 0;         // +0x04
+    virtual void s2() = 0; virtual void s3() = 0; virtual void s4() = 0; virtual void s5() = 0;
+    virtual void s6() = 0; virtual void s7() = 0; virtual void s8() = 0;
+    virtual bool Get(uint32_t hash, void** out) = 0;   // +0x24
+    virtual void s10() = 0;
+};
+struct PropMgr_s00eec5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, IPropList_s00eec5c0** out);  // +0x2c
+};
+struct Property_s00eec5c0 {
+    char     pad[0x12];
+    uint16_t mType;                     // +0x12
+    int* GetUInt();
+    int* GetInt();
+};
+struct IPropOwner_s00eec5c0 {
+    virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
+    virtual void q4(); virtual void q5(); virtual void q6(); virtual void q7();
+    virtual void q8();
+    virtual bool Get(uint32_t hash, void** out);       // 9 (0x24)
+};
+template<typename T>
+struct IntrusivePtr_s00eec5c0 {
+    T* mpObject;
+    IntrusivePtr_s00eec5c0() : mpObject(0) {}
+    ~IntrusivePtr_s00eec5c0() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    T** operator&() {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+bool __cdecl GetPropertyAsKey_s00eec5c0(IPropList_s00eec5c0* list, uint32_t hash, ResourceKey* out);
+bool __cdecl GetPropertyAsKeyInstance_s00eec5c0(IPropList_s00eec5c0* list, uint32_t hash, uint32_t* out);
+bool __cdecl GetBoolProperty_s00eec5c0(IPropList_s00eec5c0* list, uint32_t hash, void* out);
+uint32_t __cdecl FUN_00932e80(const char* s, uint32_t basis, int a);
+extern uint32_t g_16c78bc, g_16c78c0;
+struct NounB_s00eec5c0 { int* FUN_00b18530(); };
+struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
+struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
+struct ObjB18_s00eec5c0   { char pad[0xb18]; float mB18;  };
+float __cdecl FUN_004d12a0(void* x);
+void* __cdecl FUN_00c028b0(void* p, int a);
+float __cdecl FUN_00bcd420();
+__forceinline int CeilToInt_s00eec5c0(float f) { return SseCeilToInt(f); }
+struct IntTriple_eec760 {
+    int a, b, c;
+    IntTriple_eec760(int x, int y, int z) : a(x), b(y), c(z) {}
+};
+struct Entry32 {
+    uint32_t mA;
+    float    mB, mC, mD, mE, mF, mG, mH;
+    Entry32() {}
+    __forceinline Entry32(const Entry32& x) {
+        mB = x.mB;
+        mA = x.mA;
+        mC = x.mC;
+        mD = x.mD;
+        mE = x.mE;
+        mF = x.mF;
+        mG = x.mG;
+        mH = x.mH;
+    }
+};
+
+// ===========================================================================
+// @ 0x00eec760   three hashed property reads into an int triple
+// ===========================================================================
+void __cdecl f_00eec760(void* obj, int* out)
+{
+    if (!obj)
+        return;
+    if (!out)
+        return;
+    IPropOwner_s00eec5c0* o = (IPropOwner_s00eec5c0*)obj;
+    *(IntTriple_eec760*)out = IntTriple_eec760(-1, 0x7fffffff, 0x7fffffff);
+    void* prop;
+    if (o->Get(0x1f0372ed, &prop) && ((Property_s00eec5c0*)prop)->mType == 10)
+        out[0] = *((Property_s00eec5c0*)prop)->GetUInt();
+    if (o->Get(0xd6a4ff43, &prop) && ((Property_s00eec5c0*)prop)->mType == 9)
+        out[1] = *((Property_s00eec5c0*)prop)->GetInt();
+    if (o->Get(0xb55857d7, &prop) && ((Property_s00eec5c0*)prop)->mType == 9)
+        out[2] = *((Property_s00eec5c0*)prop)->GetInt();
+}
+
+// ===========================================================================
+// @ 0x00eec820   (vtable slot 0x74 float, gate on slot 0xb8)
+// ===========================================================================
+float __cdecl f_00eec820(IObj2* p)
+{
+    float v = p->GetFloat();
+    if (p->QueryB8(0x137e8e0) != 0)
+        v = v * 2.0f;
+    return v;
+}
+
+// ===========================================================================
+// @ 0x00eec870
+// ===========================================================================
+void* __cdecl f_00eec870(IObj* keyObj)
+{
+    int* base = (int*)FUN_00efe5a0();
+    int saved = g_015ac948;
+    void* q;
+    if (keyObj != 0)
+        q = keyObj->Query(0x1186577);
+    else
+        q = 0;
+    if (*((char*)q + 0x6e) != 0)
+        return (void*)g_015aca4c;
+    if (*((char*)q + 0x78) != 0)
+        return (void*)g_015aca48;
+    if ((int*)keyObj == base)
+        return (void*)g_015aca44;
+    if (((IObjQ_s00eec5c0*)q)->Test())
+        return (void*)g_015aca40;
+    return (void*)saved;
+}
+
+// ===========================================================================
+// @ 0x00eec8e0
+// ===========================================================================
+void __cdecl f_00eec8e0(int* key, char* p2, char* p3)
+{
+    *p3 = 1;
+    *p2 = 1;
+    Mgr_s00eec5c0* m = MgrOf_s00eec5c0();
+    X25_s00eec5c0* p = (X25_s00eec5c0*)m->FUN_00f3e8a0(*key);
+    if (p != 0) {
+        *p3 = p->f_f25f60();
+        *p2 = p->f_f25580();
+        return;
+    }
+    if (*key == -2) {
+        *p3 = 0;
+        *p2 = 0;
+    }
+}
+
+// ===========================================================================
+// @ 0x00eec940
+// ===========================================================================
+void __cdecl f_00eec940(int** range, int param_2)
+{
+    Mgr_s00eec5c0* m = MgrOf_s00eec5c0();
+    int* it = range[0];
+    int* end = range[1];
+    for (; it != end; it += 8) {
+        m->FUN_00f3e2b0(it[0], 0, param_2);
+        m->FUN_00f3da90(it[0], 0);
+    }
+}
+
+// ===========================================================================
+// @ 0x00eec990
+// ===========================================================================
+int __cdecl f_00eec990(int key)
+{
+    Mgr_s00eec5c0* m = MgrOf_s00eec5c0();
+    void* p = m->FUN_00f3f950(key);
+    if (p != 0)
+        return *(int*)((char*)p + 0x4a8);
+    return 2;
+}
+
+// ===========================================================================
+// @ 0x00eec5c0   resource-type -> rounded scaled value
+// ===========================================================================
+float __cdecl f_00eec5c0(void* p)
+{
+    int* cd = ((NounB_s00eec5c0*)p)->FUN_00b18530();
+    void* entry = MgrOf_s00eec5c0()->FUN_00f3f950((int)p);
+    switch (*(uint32_t*)((char*)cd + 4)) {
+    case 0x2b978c46: {
+        if (!p)
+            break;
+        ObjB20_s00eec5c0* o = (ObjB20_s00eec5c0*)((IObj*)p)->Query(0xd0036e08);
+        if (!o)
+            break;
+        if (!o->mB20)
+            break;
+        float v = FUN_004d12a0(FUN_00c028b0(o->mB20, 0)) + o->mB20->mF56c;
+        v = v * *(float*)((char*)entry + 0x48c);
+        return (float)CeilToInt_s00eec5c0(v);
+    }
+    case 0x2399be55: {
+        float v = FUN_00bcd420() * *(float*)((char*)entry + 0x48c);
+        return (float)CeilToInt_s00eec5c0(v);
+    }
+    case 0x24682294: {
+        if (!p)
+            break;
+        ObjB18_s00eec5c0* o = (ObjB18_s00eec5c0*)((IObj*)p)->Query(0x137e8e0);
+        if (!o)
+            break;
+        float v = o->mB18 * *(float*)((char*)entry + 0x48c);
+        return (float)CeilToInt_s00eec5c0(v);
+    }
+    case 0x476a98c7: {
+        float v = *(float*)((char*)entry + 0x48c) * 100.0f;
+        return (float)CeilToInt_s00eec5c0(v);
+    }
+    }
+    return 1.0f;
+}
+
+// ===========================================================================
+// @ 0x00eec9c0   eastl::uninitialized_move<Entry32>
+// ===========================================================================
+namespace eastl {
+template <typename T>
+T* uninitialized_move(T* first, T* last, T* dest)
+{
+    for (; first != last; ++first, ++dest)
+        if (dest)
+            ::new ((void*)dest) T(*first);
+    return dest;
+}
+template Entry32* uninitialized_move<Entry32>(Entry32*, Entry32*, Entry32*);
+}
+
+// ===========================================================================
+// @ 0x00eeca30
+// ===========================================================================
+void* __cdecl f_00eeca30(int key)
+{
+    Mgr_s00eec5c0* m = MgrOf_s00eec5c0();
+    IObj* p = (IObj*)m->FUN_00f3d780(key);
+    if (p != 0)
+        return p->Query(0x1186577);
+    return 0;
+}
+
+// ===========================================================================
+// @ 0x00eeca60   resource key -> property-derived key
+// ===========================================================================
+void* __cdecl FUN_00eeca60(void* outv, void* inv)
+{
+    ResourceKey* out = (ResourceKey*)outv;
+    const ResourceKey* in = (const ResourceKey*)inv;
+    ResourceKey k = *in;
+    if (in->typeID == 0xb1b104) {
+        IntrusivePtr_s00eec5c0<IPropList_s00eec5c0> ptr;
+        PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)FUN_0067de30();
+        if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
+            uint32_t* once = &g_16c78c0;
+            if ((*once & 1) == 0) {
+                *once |= 1;
+                g_16c78bc = FUN_00932e80("powerupType", 0x811c9dc5, 1);
+            }
+            void* prop;
+            uint32_t key = g_16c78bc;
+            if (ptr && ((IPropList_s00eec5c0*)ptr)->Get(key, &prop) &&
+                *(uint16_t*)((char*)prop + 0x12) == 10) {
+                out->instanceID = 0;
+                out->typeID = 0xf0000001;
+                out->groupID = 0;
+                return out;
+            }
+            GetPropertyAsKey_s00eec5c0((IPropList_s00eec5c0*)ptr, 0x7106c14, &k);
+        }
+    }
+    *out = k;
+    return out;
+}
+
+template<typename T>
+struct RefPtr_eecba0 {
+    T* mp;
+    RefPtr_eecba0(T* p) : mp(p) { if (mp) mp->v0(); }
+    ~RefPtr_eecba0() { if (mp) mp->Release(); }
+    operator T*() const { return mp; }
+    T* operator->() const { return mp; }
+};
+struct IRes_s00eec5c0 {
+    virtual void s0();
+    virtual void Release();
+    virtual void s2();
+    virtual void* Cast(uint32_t id);        // +0x0c
+};
+struct ResMgr_s00eec5c0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual bool Find(void* p, IRes_s00eec5c0** out, int a, int b, int c, int d);   // +0x0c
+};
+struct Ev_s00eec5c0 { uint32_t a, b; int id; };
+struct MetaE_s00eec5c0 {
+    virtual void v0();
+    virtual void Release();                 // +0x04
+    char pad8[0x18 - 8];
+    void* FUN_5507a0();                     // returns this+0x18
+};
+struct MetaO_s00eec5c0 {
+    virtual void v0();
+    virtual void Release();                 // +0x04
+    char pad4[0x18 - 4];
+    int  m18;                               // +0x18
+};
+
+// ===========================================================================
+// @ 0x00eecba0   resource lookup -> entry id
+// ===========================================================================
+int __cdecl f_00eecba0(void* p)
+{
+    int id = -1;
+    IntrusivePtr_s00eec5c0<IRes_s00eec5c0> list;
+    ResMgr_s00eec5c0* mgr = (ResMgr_s00eec5c0*)GetManager();
+    if (mgr->Find(p, &list, 0, 0, 0, 0)) {
+        RefPtr_eecba0<MetaE_s00eec5c0> e(list ? (MetaE_s00eec5c0*)list->Cast(0x670da17) : 0);
+        if (e) {
+            Ev_s00eec5c0* it = *(Ev_s00eec5c0**)e->FUN_5507a0();
+            Ev_s00eec5c0* end = *(Ev_s00eec5c0**)((char*)e->FUN_5507a0() + 4);
+            for (; it != end; ++it) {
+                if (it->a == 0x2dc9d1e && it->b == 0x2e1a75d) {
+                    id = it->id;
+                    break;
+                }
+            }
+        }
+        if (id == -1) {
+            RefPtr_eecba0<MetaO_s00eec5c0> o(list ? (MetaO_s00eec5c0*)list->Cast(0x3c609f8) : 0);
+            if (o)
+                id = o->m18;
+        }
+    }
+    return id;
+}
+
+// ===========================================================================
+// @ 0x00eeccb0   creature model state update
+// ===========================================================================
+struct SubC0_s00eec5c0  { void* vtbl; };
+struct Sub5A8_s00eec5c0 { void* vtbl; void FUN_00f924e0(float f); };
+struct B4cObj_s00eec5c0 { void FUN_00bc97f0(int, float, int, int); };
+struct SelfObj_s00eec5c0 {
+    void* vtbl;                                  // +0x000
+    char  pad04[0xc0 - 0x04];
+    SubC0_s00eec5c0 mC0;                         // +0x0c0
+    char  padc4[0x2a8 - 0xc4];
+    float m2a8;                                  // +0x2a8
+    char  pad2ac[0x5a8 - 0x2ac];
+    Sub5A8_s00eec5c0 m5a8;                       // +0x5a8
+    char  pad5ac[0xb4c - 0x5ac];
+    void* mB4cPtr;                               // +0xb4c
+    char  padb50[0xb5e - 0xb50];
+    char  mB5e;                                  // +0xb5e
+    int  FUN_00c0b760();
+    bool Flag388();
+    void SetE84(void* p);
+    void CheckCreatureModel(int a, int b);
+    void FUN_00c0bbe0();
+};
+struct SpeciesMgr_s00eec5c0 { void* GetSpeciesArchetype(int a, int b); };
+typedef void  (__thiscall *FnVI_eeccb0)(void*, int);
+typedef float (__thiscall *FnVF_eeccb0)(void*);
+extern float g_16c7944, g_16c7964, g_15d96b8;
+
+void __cdecl f_00eeccb0(void* p)
+{
+    SelfObj_s00eec5c0* self = (SelfObj_s00eec5c0*)p;
+    float f = ((FnVF_eeccb0)((void**)self->mC0.vtbl)[0x34 / 4])(&self->mC0);
+    int state;
+    if (g_16c7944 < f)
+        state = (g_16c7964 < f) ? 2 : 1;
+    else
+        state = 0;
+
+    char changed = 0;
+    if ((state != 0) != self->FUN_00c0b760()) {
+        ((FnVI_eeccb0)((void**)self->vtbl)[0xe8 / 4])(self, state != 0);
+        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 1.0f, 0x200000, 0);
+        changed = 1;
+    }
+    if ((state == 2) != self->Flag388()) {
+        void* arch;
+        if (state == 2) {
+            arch = ((SpeciesMgr_s00eec5c0*)FUN_00401090())->GetSpeciesArchetype(0xb3f34049, 0);
+            self->SetE84(arch);
+            ((FnVI_eeccb0)((void**)self->vtbl)[0xac / 4])(self, 1);
+            self->m2a8 = g_15d96b8;
+        } else {
+            arch = ((SpeciesMgr_s00eec5c0*)FUN_00401090())->GetSpeciesArchetype(0x23c18d32, 0);
+            self->SetE84(arch);
+            ((FnVI_eeccb0)((void**)self->vtbl)[0xac / 4])(self, 1);
+        }
+        ((B4cObj_s00eec5c0*)((char*)self->mB4cPtr + 8))->FUN_00bc97f0(0, 1.0f, 0x200000, 0);
+        changed = 1;
+    }
+    if (!self->mB5e) {
+        Sub5A8_s00eec5c0* s = &self->m5a8;
+        float v = ((FnVF_eeccb0)((void**)s->vtbl)[0x58 / 4])(s);
+        s->FUN_00f924e0(v);
+    }
+    self->CheckCreatureModel(0, 1);
+    if (changed)
+        self->FUN_00c0bbe0();
+}
+
+// ===========================================================================
+// @ 0x00eece20   hash dispatch
+// ===========================================================================
+int __cdecl f_00eece20(int* param)
+{
+    RKey_s00eec5c0 k;
+    int r = 0x867a9ee9;
+    FUN_00eeca60(&k, param);
+    switch (k.f1) {
+    case 0x7b38ba7:  r = 0x7998ce71; break;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
+    case 0x3a2511e:  r = 0x6031c03a; break;
+    case 0x403df5c:  r = 0xc7fdcb1e; break;
+    case 0x74e0069:  r = 0xe137ff08; break;
+    case 0x2b978c46: r = 0xe34e8a60; break;
+    case 0x2399be55: r = 0xb10e526f; break;
+    case 0x24682294: r = 0x5b3d1d0d; break;
+    case 0x476a98c7: r = 0xd37c1045; break;
+    case 0xf0000001: r = 0xcf56099a; break;
+    }
+    return r;
+}
+
+// ===========================================================================
+// @ 0x00eecf10   hash dispatch (0x3a2511e case reads a bool property)
+// ===========================================================================
+uint32_t __cdecl f_00eecf10(const void* p)
+{
+    ResourceKey k;
+    uint32_t result = 0xeb5c1d8e;
+    FUN_00eeca60(&k, (void*)p);
+    switch (k.typeID) {
+    case 0x74e0069: return 0x8b8556d8;
+    case 0x2a8fb3f: return 0x897f78ad;
+    case 0x7b38ba7: return 0x8adff558;
+    case 0x3a2511e: {
+        IntrusivePtr_s00eec5c0<IPropList_s00eec5c0> ptr;
+        PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)FUN_0067de30();
+        if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
+            bool b = 0;
+            GetBoolProperty_s00eec5c0((IPropList_s00eec5c0*)ptr, 0x9cb898d3, &b);
+            result = b ? 0x0b7e477a : 0x167b1f54;
+        }
+        break;
+    }
+    }
+    return result;
+}
+
+// ===========================================================================
+// @ 0x00eed010   noun-property key fetch
+// ===========================================================================
+uint32_t __cdecl f_00eed010(const ResourceKey* key)
+{
+    uint32_t result = 0;
+    IntrusivePtr_s00eec5c0<IPropList_s00eec5c0> ptr;
+    PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)FUN_0067de30();
+    if (pm->GetPropertyList(key->instanceID, key->groupID, &ptr))
+        GetPropertyAsKeyInstance_s00eec5c0(ptr, 0x5cd8beab, &result);
+    return result;
+}
+
+// ===========================================================================
+// @ 0x00eed090   helper thunk
+// ===========================================================================
+struct Obj15aca38 { void FUN_00ddddf0(uint32_t hash, int value); };
+extern Obj15aca38 g_015aca38;
+void __cdecl f_00eed090()
+{
+    g_015aca38.FUN_00ddddf0(0x55c0377, g_015aca34);
+}
+
+// ===========================================================================
+// @ 0x00eed0b0   property pair read (bool)
+// ===========================================================================
+extern float g_16c79a4, g_16c79b4, g_16c79d4, g_16c79e4;
+struct NounMgr_s00eec5c0 { void* FUN_00b21000(uint32_t type, uint32_t inst); };
+bool __cdecl f_00eed0b0(const ResourceKey* key, float* a, float* b)
+{
+    switch (key->typeID) {
+    case 0xb1b104: {
+        ResourceKey k;
+        FUN_00eeca60(&k, (void*)key);
+        switch (k.typeID) {
+        case 0x2a8fb3f:
+        case 0x3a2511e: {
+            void* n = ((NounMgr_s00eec5c0*)NounManager())->FUN_00b21000(k.typeID, k.instanceID);
+            if (n && GetPropertyT(*(IntrusivePtr_s00eec5c0<IPropList_s00eec5c0>*)((char*)n + 0xc), 0x7611549, a) && GetPropertyT(*(IntrusivePtr_s00eec5c0<IPropList_s00eec5c0>*)((char*)n + 0xc), 0x761154f, b)) return true;
+            break;
+        }
+        case 0x74e0069:
+        case 0x7b38ba7: {
+            IntrusivePtr_s00eec5c0<IPropList_s00eec5c0> ptr; if (((PropMgr_s00eec5c0*)FUN_0067de30())->GetPropertyList(key->instanceID, key->groupID, &ptr)
+                && GetPropertyT(ptr, 0x7611549, a)
+                && GetPropertyT(ptr, 0x761154f, b))
+                return true;
+            return false;
+        }
+        }
+        break;
+    }
+    case 0x2399be55:
+        *a = g_16c79d4;
+        *b = g_16c79e4;
+        return true;
+    case 0x24682294:
+    case 0x476a98c7:
+        *a = g_16c79a4;
+        *b = g_16c79b4;
+        return true;
+    case 0x2b978c46:
+        return false;
+    }
+    return false;
+}
+// ---- items of slice s00eec5c0 end
 
 // @ 0x00eed3f0
 float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* out)

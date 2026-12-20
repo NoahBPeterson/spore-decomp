@@ -6,6 +6,10 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cError.h"
+#include "EA/AutoRefCount.h"
+#include "sse_helpers.h"
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
@@ -31,6 +35,16 @@ struct RefCountTemplateInt {        // EA::RefCountTemplate<int>
     virtual ~RefCountTemplateInt();
     int mRefCount;                  // +0x04
     RefCountTemplateInt() : mRefCount(0) {}
+    int AddRef() { return mRefCount++ + 1; }
+    int Release()   // 0x00453540
+    {
+        int r = mRefCount-- - 1;
+        if (r)
+            return r;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
 };
 }
 namespace EA {
@@ -44,8 +58,15 @@ class cDescription_s0052_c230 : public RefCountTemplateInt { public:
 struct Vector3_s0052d0d0 {  // rw::math::fpu::Vector3Template<float,0> -- 0xc bytes, inline 3-float ctor
     float x, y, z;
     Vector3_s0052d0d0(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    float& operator[](int i) { return (&x)[i]; }
 };
 struct cSPSkinPaintClearDescription : EA::Swarm::cDescription_s0052_c230 {   // 0x70
+    enum
+    {
+        kFlagDiffuse = 0, kFlagSpec = 1, kFlagBump = 2, kFlagExponent = 3, kFlagPartBumpScale = 4,
+        kFlagPartSpecScale = 5, kFlagHair = 6, kFlagHairTex = 7, kFlagHairPrintGeom = 8, kFlagGloss = 9,
+        kFlagPhong = 10, kFlagMax = 11
+    };
     int mDiffuseUserColor;          // +0x08
     Vector3_s0052d0d0 mDiffuse;     // +0x0c
     Vector3_s0052d0d0 mSpecBump;    // +0x18
@@ -67,7 +88,6 @@ struct cSPSkinPaintClearDescription : EA::Swarm::cDescription_s0052_c230 {   // 
     uint32_t mBitFlags;             // +0x68
     uint32_t pad6c;
     cSPSkinPaintClearDescription();
-    virtual ~cSPSkinPaintClearDescription();
 };
 struct IStream;
 void ReadClearDescription(IStream* stream, int version, cSPSkinPaintClearDescription* params);    // 0x0052e030
@@ -184,6 +204,66 @@ extern void*   DAT_01667bac;
 int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
 };
+
+extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
+extern "C" __declspec(dllimport) int __cdecl isdigit(int);
+extern "C" __declspec(dllimport) long __cdecl atol(const char*);
+extern float g_SPPi;   // 0x015e0350
+
+class cIParser_s0052d460 {
+public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+#undef PV
+    virtual float ParseFloat(const char* s) const;                       // +0x98
+    virtual int ParseInt(const char* s) const;                           // +0x9c
+    virtual unsigned int ParseUInt(const char* s) const;                 // +0xa0
+    virtual void ParseVector2(const char* s) const;                      // +0xa4
+    virtual Vector3_s0052d0d0 ParseVector3(const char* s) const;         // +0xa8
+    virtual void ParseVector4(const char* s) const;                      // +0xac
+    virtual Vector3_s0052d0d0 ParseColorRGB(const char* s) const;        // +0xb0
+};
+namespace EA {
+template <class T> class AutoRefCount_s0052d460
+{
+public:
+    AutoRefCount_s0052d460(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0052d460() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* mpObject;
+};
+}
+namespace EA {
+namespace ArgScript {
+class cError_s0052d460 {
+public:
+    cError_s0052d460(const char* fmt, ...);   // 0x0052df30
+    cError_s0052d460(const cError_s0052d460& other);
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mAllocator;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cEffectsParser {
+public:
+    unsigned __int64 GetResourceInstance(int kind, const char* name);                          // 0x00a6ec40
+    void AddAnonDescription(EA::ArgScript::cArguments& args, int type, void* desc, int flags);   // 0x00a6fd40
+};
+}
+}
+
+class cSPSkinPaintClearCommand_s0052d460 : public EA::ArgScript::cCommandBase {
+public:
+    EA::Swarm::cEffectsParser* mState;   // +0xc
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
 // ---- items of slice s0052d460 end
 
 // @ 0x0052d0d0
@@ -215,6 +295,110 @@ void SWARM_SPSkinPaintClearAddCommands(ArgScript::cFormatParser* parser)
 {
     parser->AddParser(kSPSkinPaintClearName, new ("ArgScript/SPSkinPaintClear", 0, 0, 0, 0) cSPSkinPaintClearCommand());
     parser->AddParser(kSPSkinPaintSettingsName, new ("ArgScript/SPSkinPaintClear", 0, 0, 0, 0) cSPSkinPaintClearCommand());
+}
+
+// @ 0x0052d460
+// skinpaintClear [-rgb|-diffuse colorN|<color>] [-specBump <v3>] [-spec f] [-bump f] [-specExp|-exponent f]
+//                [-gloss f] [-phong f] [-partBumpScale f] [-partSpecScale f] [-hair 9 values]
+//                [-hairTexture name] [-hairPrintGeom name]
+void cSPSkinPaintClearCommand_s0052d460::Execute(EA::ArgScript::cArguments& args)
+{
+    const char* const* optArgs = args.MainArguments(0);
+    bool hasBump = false;
+    bool hasSpec = false;
+    EA::AutoRefCount_s0052d460<cSPSkinPaintClearDescription> desc =
+        new ("Skinner/Clear", 0, 0, 0, 0) cSPSkinPaintClearDescription();
+
+    if ((optArgs = args.OptionArguments("rgb", 1)) != 0 || (optArgs = args.OptionArguments("diffuse", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagDiffuse;
+        if (_strnicmp(optArgs[0], "color", 5) == 0 && isdigit((unsigned char)optArgs[0][5]))
+        {
+            int n = atol(optArgs[0] + 5) - 1;
+            if (n < 0 || n >= 3)
+                throw EA::ArgScript::cError_s0052d460("unknown paint color '%s'", optArgs[0]);
+            desc->mDiffuseUserColor = n;
+        }
+        else
+        {
+            desc->mDiffuseUserColor = -1;
+            desc->mDiffuse = ((cIParser_s0052d460*)mParser)->ParseColorRGB(optArgs[0]);
+        }
+    }
+    if ((optArgs = args.OptionArguments("specBump", 1)) != 0)
+    {
+        desc->mBitFlags |= (1 << cSPSkinPaintClearDescription::kFlagSpec) | (1 << cSPSkinPaintClearDescription::kFlagBump) | (1 << cSPSkinPaintClearDescription::kFlagExponent);
+        desc->mSpecBump = ((cIParser_s0052d460*)mParser)->ParseVector3(optArgs[0]);
+        desc->mSpecBump[1] = SseClamp(desc->mSpecBump[1] * 255.0f, 1.0f, 60.0f) / 60.0f;
+    }
+    if ((optArgs = args.OptionArguments("spec", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagSpec;
+        desc->mSpecBump[0] = SseClamp01(((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]));
+        hasSpec = true;
+    }
+    if ((optArgs = args.OptionArguments("bump", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagBump;
+        desc->mSpecBump[2] = SseClamp01(((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]));
+        hasBump = true;
+    }
+    if ((optArgs = args.OptionArguments("specExp", 1)) != 0 || (optArgs = args.OptionArguments("exponent", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagExponent;
+        desc->mSpecBump[1] = SseClamp(((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]), 1.0f, 60.0f) / 60.0f;
+    }
+    if ((optArgs = args.OptionArguments("gloss", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagGloss;
+        desc->mGlossFactor = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]);
+    }
+    if ((optArgs = args.OptionArguments("phong", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagPhong;
+        desc->mPhongFactor = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]);
+    }
+    if ((optArgs = args.OptionArguments("partBumpScale", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagPartBumpScale;
+        desc->mPartBumpScale = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]);
+    }
+    if ((optArgs = args.OptionArguments("partSpecScale", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagPartSpecScale;
+        desc->mPartSpecScale = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]);
+    }
+    if ((optArgs = args.OptionArguments("hair", 9)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagHair;
+        desc->mHairLength = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[0]);
+        desc->mHairAngle = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[1]) * (g_SPPi / 180.0f);
+        desc->mHairWidth = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[2]);
+        desc->mHairTaper = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[3]);
+        desc->mHairCurl = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[4]);
+        desc->mHairWave = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[5]);
+        desc->mHairMessiness = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[6]);
+        desc->mHairDensity = ((cIParser_s0052d460*)mParser)->ParseFloat(optArgs[7]);
+        if (((cIParser_s0052d460*)mParser)->ParseInt(optArgs[8]) == 0)
+            desc->mHairFaceCamera = false;
+        else
+            desc->mHairFaceCamera = true;
+    }
+    if ((optArgs = args.OptionArguments("hairTexture", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagHairTex;
+        desc->mHairTextureInstance = mState->GetResourceInstance(0, optArgs[0]);
+    }
+    if ((optArgs = args.OptionArguments("hairPrintGeom", 1)) != 0)
+    {
+        desc->mBitFlags |= 1 << cSPSkinPaintClearDescription::kFlagHairPrintGeom;
+        desc->mHairPrintGeomInstance = mState->GetResourceInstance(2, optArgs[0]);
+    }
+    if (desc->mBitFlags == 0)
+        throw EA::ArgScript::cError_s0052d460("must specify at least one option");
+    if (hasBump != hasSpec)
+        throw EA::ArgScript::cError_s0052d460("must clear bump and spec channels simultaneously");
+    mState->AddAnonDescription(args, 0x22, desc, 0);
 }
 
 // @ 0x0052df30

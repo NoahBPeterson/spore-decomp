@@ -322,9 +322,11 @@ public:
     void    __thiscall FUN_00e00760(uint32_t a);                 // 0x00e00760 ShowContextSporepedia
     void    __thiscall FUN_00ddb760();                           // 0x00ddb760
     void    __thiscall FUN_00e3e350();                           // 0x00e3e350
+    void    __thiscall FUN_00e3e350(int a, void* b, int c);      // 0x00e3e350 (ret 12)
     bool    __thiscall FUN_00ec5a60(void* pVec, int a, int b);   // 0x00ec5a60
     bool*   __thiscall FUN_0041e920();                           // 0x0041e920 cProperty::GetBool
     void    __thiscall FUN_00b1dee0();                           // 0x00b1dee0
+    void    __thiscall FUN_00b1dee0(void* pEd);                  // 0x00b1dee0 (ret 4)
 };
 class cPanelIDs {
 public:
@@ -398,6 +400,12 @@ static void AssignRef(void** ppTarget, void* pNew, int nAddSlot, int nRelSlot)
     }
 }
 // ---- items of slice s00de0910 end
+
+// externals used by the s00de0910 panel-button functions below
+extern "C" void* __cdecl FUN_00b3d320();   // 0x00b3d320
+extern "C" int __cdecl FUN_00f473a0(...);   // 0x00f473a0 operator new
+extern void* g_p16c7aa4;                   // 0x016c7aa4
+extern char k_szSimulator[];               // 0x013f09b4 "Simulator"
 
 // ---- items of slice s00de3300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cab0();               // 0x0067cab0
@@ -8746,21 +8754,61 @@ char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
     return 0;
 }
 
-// 0x00dddb10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dddb10/s00dddb10.cpp
-char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
+// @ 0x00dddb10
+struct il2c_vc0_s00dddb10 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_gm1_s00dddb10 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm1_s00dddb10::*il2c_gp1_s00dddb10)(unsigned int, unsigned int);
+extern "C" unsigned char g_016a1344[];
+struct C_0067caa0 { int FUN_0067caa0(); };
+extern "C" int __cdecl FUN_0067caa0(...);
+struct C_00de44a0 { int FUN_00de44a0(unsigned int, float, float, unsigned int); };
+extern "C" bool __stdcall FUN_00dddb10(int a4, float a8, float a12, int a16)
 {
-    if (kGUI_PanelIDs_s00dd_cdc0 != 0)
-        ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44a0(a1, a2, a3, a4);
-    if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
-        return 1;
-    if (a1 == 0x3ea) {
-        void* wm1 = WindowManager();
-        void* wm2 = WindowManager();
-        int r = ((int (__thiscall*)(void*))VFn(wm1, 4))(wm1);
-        ((void (__thiscall*)(void*, int, int))VFn(wm2, 0x58))(wm2, 1, r);
-        kGUI_PanelIDs_s00dd_cdc0->mFlag17c = 1;
+    int t1000;
+    int t1002;
+    int t1003;
+    int t1004;
+    bool t1007;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1020;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1028;
+    bool t1034;
+    t1000 = (int)((int)(*(int*)g_016a1344));
+    t1002 = (int)((int)(a4));
+    if (t1000 != (int)0) {
+        t1003 = (int)((int)(a16));
+        t1004 = (int)((C_00de44a0*)(t1000))->FUN_00de44a0((unsigned int)(t1002), (float)((float)(a8)), (float)((float)(a12)), (unsigned int)(t1003));
+        t1000 = (int)((int)(*(int*)g_016a1344));
     }
-    return 0;
+    if ((int)*(int*)((char*)(t1000) + 264) == (int)4) {
+        t1007 = true;
+        return (bool)(t1007);
+    }
+    if (t1002 == (int)1002) {
+        t1011 = (int)((C_0067caa0*)(t1000))->FUN_0067caa0();
+        t1014 = (int)(t1011);
+        t1015 = (int)FUN_0067caa0();
+        t1019 = (int)(t1015);
+        t1020 = (int)(*(int*)((char*)(t1019)));
+        t1022 = (int)(t1014);
+        t1023 = (int)(t1020 + (int)88);
+        t1024 = (int)((il2c_vc0_s00dddb10*)(t1022))->s1();
+        t1028 = (int)(t1019);
+        (((il2c_gm1_s00dddb10*)(t1028))->*(*(il2c_gp1_s00dddb10*)&(*(int*)((char*)(t1023)))))((unsigned int)((int)1), (unsigned int)(t1024));
+        t1004 = (int)((int)(*(int*)g_016a1344));
+        *(unsigned char*)((char*)(t1004) + 380) = (unsigned char)((int)1);
+    }
+    t1034 = false;
+    return (bool)(t1034);
 }
 
 // @ 0x00dddba0
@@ -8903,6 +8951,36 @@ ArgScript* MakeLevelCheats(ArgScript* self, int arg)
         "Level Cheats", "-unlock^", 0, "Unlocks all game levels",
         "-unlockAdventures^", 1, "Unlocks all Maxis adventures", 0);
     return self;
+}
+
+// @ 0x00dddf30
+extern "C" unsigned char g_01413fac[];
+extern "C" unsigned char g_0147d3c0[];
+extern "C" unsigned char g_0147d3d0[];
+extern "C" unsigned char g_0147d3e8[];
+extern "C" unsigned char g_0147d3fc[];
+extern "C" unsigned char g_0147d41c[];
+struct C_0083a9f0 { void FUN_0083a9f0(unsigned int); };
+extern "C" void __cdecl FUN_0083bcd0(...);
+struct C_0083c800 { void FUN_0083c800(); };
+extern "C" int __fastcall FUN_00dddf30(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1017;
+    t1003 = (int)((int)(self));
+    ((C_0083c800*)((int)(self)))->FUN_0083c800();
+    t1007 = (int)((int)(a4));
+    t1008 = (int)(t1003 + (int)20);
+    t1009 = (int)(t1008);
+    *(int*)((char*)(t1003)) = (int)((int)g_0147d41c);
+    *(int*)((char*)(t1003) + 16) = (int)(t1007);
+    ((C_0083a9f0*)(t1009))->FUN_0083a9f0((unsigned int)((int)1));
+    FUN_0083bcd0((unsigned int)(t1008), (unsigned int)((int)g_0147d3c0), (unsigned int)((int)g_01413fac), (unsigned int)((int)0), (unsigned int)((int)g_0147d3d0), (unsigned int)((int)g_0147d3e8), (unsigned int)((int)1), (unsigned int)((int)g_0147d3fc), (unsigned int)((int)0));
+    t1017 = (int)(t1003);
+    return (int)(t1017);
 }
 
 // @ 0x00dddf90
@@ -9141,6 +9219,61 @@ bool cInterfaceState::IsIdle()
     return *(uint8_t*)((uint8_t*)&mnTimer) == 0;
 }
 
+// @ 0x00de0910
+uint32_t __thiscall cGalaxyGameEntryImpl::FUN_00de0910(uint32_t key)
+{
+    uint32_t g1[3] = { 0x7d433fad, 0x8f963dcb, 0x441cd3e6 };
+    uint32_t g2[3] = { 0xf670aa43, 0x2a5147a9, 0x1a4e0708 };
+    uint32_t g3[3] = { 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f };
+    uint32_t* pSel = 0;
+
+    void* pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c680);
+    if (pWnd != 0) {
+        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
+        if (((u >> 2) & 1) != 0)
+            pSel = g1;
+    }
+    pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c681);
+    if (pWnd != 0) {
+        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
+        if (((u >> 2) & 1) != 0)
+            pSel = g2;
+    }
+    pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c682);
+    if (pWnd == 0) {
+        if (pSel == 0)
+            return 0;
+    } else {
+        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
+        if (((u >> 2) & 1) == 0) {
+            if (pSel == 0)
+                return 0;
+        } else {
+            pSel = g3;
+        }
+    }
+
+    uint32_t v = m38;
+    if (v == 0x1628565e)
+        return pSel[0];
+    if (v == 0x1628565f)
+        return pSel[1];
+    if (v != 0x16285660)
+        return 0;
+    return pSel[2];
+}
+
+// @ 0x00de0a30
+void __thiscall cGalaxyGameEntryImpl::FUN_00de0a30(uint32_t param_1, void* param_2)
+{
+    if (((DAT_016a1848[param_1 >> 5] >> (param_1 & 0x1f)) & 1) == 0) {
+        ((tHost*)this)->FUN_00e00670(param_1, param_2);
+        if (param_1 == 0x1b)
+            ((tHost*)kGUI_PanelIDs)->ShowDialog(2, 0);
+        ((tHost*)this)->FUN_00e00650(param_1, param_2);
+    }
+}
+
 // @ 0x00de0a90
 void* __thiscall cContentValidationSummarizer::FUN_00de0a90(void* pOuter, uint8_t b)
 {
@@ -9306,6 +9439,146 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
 }
 
+// @ 0x00de0e90
+void __thiscall cGalaxyGameEntryImpl::FUN_00de0e90(uint32_t param_1, uint32_t* param_2, int param_3)
+{
+    struct cString_s00de0e90 { uint8_t mData[0x14]; };
+
+    uint32_t* r = &kGUI_PanelIDs->m188;
+    r[0] = param_2[0];
+    r[1] = param_2[1];
+    r[2] = param_2[2];
+
+    cString_s00de0e90 str;
+    ((tHost*)&str)->FUN_006b5060();
+
+    cEditorLaunchData* pEd;
+    {
+        void* pRaw = (void*)FUN_00f473a0(0x9c, k_szSimulator, 0, 0, 0, 0);
+        pEd = pRaw ? (cEditorLaunchData*)((tHost*)pRaw)->FUN_005a9080() : 0;
+        if (pEd != 0)
+            ((void(__thiscall*)(void*))VFN(pEd, 4))(pEd);
+    }
+    pEd->m0c = param_1;
+    pEd->m10 = param_2[0];
+    pEd->m14 = param_2[1];
+    pEd->m18 = param_2[2];
+    pEd->m34 = 1;
+    pEd->m36 = 1;
+    pEd->m38 = 1;
+    pEd->m37 = 1;
+    pEd->m39 = 1;
+    pEd->m3a = 1;
+    pEd->m3c = 0;
+    pEd->m3d = 0;
+    pEd->m64 = 1;
+    pEd->m35 = 0;
+    pEd->m24 = DAT_015da784;
+    pEd->m28 = DAT_015da788;
+    pEd->m2c = DAT_015da78c;
+    pEd->m30 = DAT_015da790;
+    pEd->m6d = 0;
+    pEd->m6e = 0;
+    pEd->m6f = 1;
+
+    ((tHost*)FUN_00b3d320())->FUN_00b1dee0(pEd);
+    ((void(__thiscall*)(void*))VFN(pEd, 8))(pEd);
+
+    ((tHost*)&str)->FUN_006b5240();
+}
+
+// @ 0x00de0f90  cGalaxyGameEntryImpl::OnToolPanelButton
+void __thiscall cGalaxyGameEntryImpl::FUN_00de0f90()
+{
+    ((tHost*)kGUI_PanelIDs->m198)->FUN_00de0670(0, 0);
+    ((tHost*)((char*)this + 8))->FUN_0093a2e0();
+    if (m34 != 0) {
+        ((void(__thiscall*)(void*, int))VFN(m34, 0xc))(m34, 0);
+        void* p = m34;
+        if (p != 0) {
+            m34 = 0;
+            ((void(__thiscall*)(void*))VFN(p, 4))(p);
+        }
+    }
+
+    void* pAudio = FUN_00a206f0();
+    uint32_t v;
+    if (pAudio != 0)
+        v = ((uint32_t(__thiscall*)(void*))VFN(pAudio, 0x20))(pAudio);
+    else
+        v = 0;
+
+    pAudio = FUN_00a206f0();
+    if (pAudio != 0) {
+        ((void(__thiscall*)(void*, uint32_t))VFN(pAudio, 0x38))(pAudio, 0x3475365);
+        ((void(__thiscall*)(void*, uint32_t, uint32_t))VFN(pAudio, 0x40))(pAudio, 0x3475381, 0xf1a5961c);
+        ((void(__thiscall*)(void*, uint32_t, uint32_t))VFN(pAudio, 0x40))(pAudio, 0x3475385, v);
+        ((void(__thiscall*)(void*))VFN(pAudio, 0x58))(pAudio);
+    }
+
+    void** it = kGUI_PanelIDs->m1d8;
+    if (it != kGUI_PanelIDs->m1dc) {
+        do {
+            void* p = *it;
+            ((void(__thiscall*)(void*, int))VFN(p, 0x2c))(p, 0);
+            it++;
+        } while (it != kGUI_PanelIDs->m1dc);
+    }
+
+    ((tHost*)kGUI_PanelIDs)->ShowPublish(0);
+
+    void* pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x3685038);
+    if (pWnd != 0)
+        ((void(__thiscall*)(void*, int, int))VFN(pWnd, 0x7c))(pWnd, 1, 0);
+}
+
+// @ 0x00de10a0
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de10a0(uint32_t key, uint32_t* param_2)
+{
+    if (key == 0x7c3cd3d) {
+        if (param_2[2] == 2) {
+            void* p = FUN_00dd9190();
+            ((tHost*)p)->FUN_00ddb760();
+            m20 = 0;
+        }
+        if (param_2[2] == 0)
+            m20 = 1;
+        if (param_2[2] == 3)
+            ((tHost*)kGUI_PanelIDs)->ShowPublish(0);
+        return true;
+    }
+    if (key != 0xcc0bf723)
+        return false;
+
+    if (md0 != 0) {
+        md0 = 0;
+        uint32_t n = param_2[0];
+        if (n == 2) {
+            uint32_t* rec = (uint32_t*)FUN_00ef19f0();
+            rec[0] = m24;
+            rec[1] = m28;
+            rec[2] = m2c;
+            rec[3] = 0;
+            rec[4] = 0;
+            rec[5] = 0;
+            rec[6] = 0;
+            rec[7] = 0;
+            rec[8] = 0;
+            m30 = 10;
+            void* p = FUN_00b3d410();
+            ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
+            return true;
+        }
+        if (n != 1 && n != 3)
+            return true;
+        m24 = 0;
+        m28 = 0;
+        m38 = 0;
+        m2c = 0;
+    }
+    return true;
+}
+
 // @ 0x00de11a0
 void __thiscall cGalaxyGameEntryImpl::FUN_00de11a0()
 {
@@ -9339,6 +9612,32 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de11a0()
         bool bOff = (b2 == 0);
         ((void(__thiscall*)(void*, int, bool))VFN(pWnd, 0x7c))(pWnd, 1, bOff);
     }
+}
+
+// @ 0x00de1320
+void __thiscall cGalaxyGameEntryImpl::FUN_00de1320()
+{
+    m38 = 0;
+    this->FUN_00de11a0();
+}
+
+// @ 0x00de1330
+void __thiscall cGalaxyGameEntryImpl::FUN_00de1330(uint32_t param_1)
+{
+    ((tHost*)this)->FUN_00e00760(param_1);
+    ((tHost*)kGUI_PanelIDs)->ShowPublish(1);
+    ma8 = 0;
+
+    void* pWnd = ((tHost*)kGUI_PanelIDs->m144)->FUN_008105b0(0x615a5ff, 1);
+    if (pWnd != 0)
+        ((void(__thiscall*)(void*, int, int))VFN(pWnd, 0x7c))(pWnd, 1, 1);
+    pWnd = ((tHost*)kGUI_PanelIDs->m144)->FUN_008105b0(0x615a5ff, 1);
+    if (pWnd != 0)
+        ((void(__thiscall*)(void*, int, int))VFN(pWnd, 0x7c))(pWnd, 1, 0);
+
+    ((tHost*)kGUI_PanelIDs->m184)->FUN_00e01350(1);
+    m38 = 0;
+    this->FUN_00de11a0();
 }
 
 // @ 0x00de13d0
@@ -9384,6 +9683,62 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t pa
     local[1] = 0;
     local[2] = 0;
     this->FUN_00de0e90(v, local, 1);
+}
+
+// @ 0x00de1600
+void __thiscall cGalaxyGameEntryImpl::FUN_00de1600(uint32_t* param_1)
+{
+    bool bClear = false;
+    if (m38 == 0x7a7f799) {
+        if (param_1[0] == 0) {
+            bClear = true;
+        } else {
+            m24 = param_1[0];
+            m28 = param_1[1];
+            m2c = param_1[2];
+            md0 = 1;
+            void* pObj = *(void**)((char*)g_p16c7aa4 + 0x1c);
+            bool ok = ((tHost*)pObj)->FUN_00ec5a60(&m24, 1, 0);
+            if (!ok) {
+                m24 = 0;
+                m28 = 0;
+                md0 = 0;
+                m2c = 0;
+                bClear = true;
+            }
+        }
+    }
+    if (!bClear && m38 == 0x7a7f798 && param_1[0] == 0)
+        bClear = true;
+    if (bClear) {
+        m38 = 0;
+        return;
+    }
+    if (m38 == 0x7a7f798) {
+        uint32_t* rec = (uint32_t*)FUN_00ef19f0();
+        rec[0] = 0;
+        rec[1] = 0;
+        rec[2] = 0;
+        rec[3] = param_1[0];
+        rec[4] = param_1[1];
+        rec[5] = param_1[2];
+        rec[6] = 0;
+        rec[7] = 0;
+        rec[8] = 0;
+        m24 = param_1[0];
+        m28 = param_1[1];
+        m2c = param_1[2];
+        m30 = 10;
+        void* p = FUN_00b3d410();
+        ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
+    }
+    if (kGUI_PanelIDs->m108 == 3 || kGUI_PanelIDs->m108 == 0xd) {
+        uint32_t v = m38;
+        m38 = 0;
+        m3c = 0;
+        if (param_1[0] != 0)
+            this->FUN_00de0e90(v, param_1, 1);
+    }
 }
 
 struct Stopwatch_s00de_1710 {   // EA::StdC::Stopwatch at +8 of the entry
@@ -10135,6 +10490,37 @@ cUIPropertyTableSet::cUIPropertyTableSet()
 : mTimer(0, false), mnPad24(0), mnPad28(0), mnPad2c(0), mnPad30(0), mpListener(0),
       mTables(), mbA0(0), mnPadA4(0), mnPadA8(0), mpB0(0), mTimer2(0, false) {
     mbD0 = 0;
+}
+
+// @ 0x00de2de0
+struct il2c_vc0_s00de2de0 {
+    virtual void s0();
+    virtual void s1();
+};
+extern "C" unsigned char g_0147dba8[];
+struct C_00de2a50 { void FUN_00de2a50(); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __fastcall FUN_00de2de0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    unsigned char t4;
+    int t1016;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(t1002 + (int)64);
+    ((C_00de2a50*)(t1003))->FUN_00de2a50();
+    t1007 = (int)(*(int*)((char*)(t1002) + 52));
+    if (t1007 != (int)0) {
+        ((il2c_vc0_s00de2de0*)(t1007))->s1();
+    }
+    t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002)) = (int)((int)g_0147dba8);
+    if (t4 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)(t1002));
+    }
+    t1016 = (int)(t1002);
+    return (int)(t1016);
 }
 
 // 0x00de2de0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00de2de0/s00de2de0.cpp
@@ -13473,6 +13859,12 @@ void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::SetupStartState()
     gpGameMode->SetGuideState(0);
     mStateList.Reset();
     mnField5EC = 0;
+}
+
+// @ 0x00decef0
+const char* __stdcall FUN_00decef0(int)
+{
+    return "unlocks the ability to choose evolutionarily advantaged creatures from the Sporepedia when starting creature game\n";
 }
 
 // @ 0x00decf00
@@ -21101,6 +21493,54 @@ void MgrObj::Dtor()
         EA_Free(p);
     }
     mpVtbl = (void*)0x147dba8;
+}
+
+// @ 0x0136bf10
+extern "C" unsigned char g_013c5fe0[];
+extern "C" unsigned char g_013c6010[];
+extern "C" unsigned char g_014194ac[];
+extern "C" unsigned char g_0147d5a0[];
+extern "C" unsigned char g_0147d5d0[];
+extern "C" unsigned char g_015a2ff8[];
+extern "C" unsigned char g_016a0da4[];
+extern "C" unsigned char g_016a0da8[];
+extern "C" unsigned char g_016a0dac[];
+extern "C" unsigned char g_016a0db0[];
+extern "C" unsigned char g_016a0ddc[];
+extern "C" unsigned char g_016a0de0[];
+extern "C" unsigned char g_016a0de4[];
+extern "C" unsigned char g_016a0de8[];
+extern "C" int __cdecl FUN_00932e80(...);
+extern "C" int __cdecl FUN_011e07ef(...);
+extern "C" void __cdecl FUN_0136bf10(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d5a0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0da8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0dac = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0da4);
+    *(int*)g_016a0da4 = (int)((int)g_014194ac);
+    *(int*)g_016a0db0 = (int)((int)1);
+    FUN_011e07ef((unsigned int)((int)g_013c5fe0));
+    return;
+}
+
+// @ 0x0136c010
+extern "C" void __cdecl FUN_0136c010(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d5d0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0de0 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0de4 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0ddc);
+    *(int*)g_016a0ddc = (int)((int)g_014194ac);
+    *(int*)g_016a0de8 = (int)((int)32);
+    FUN_011e07ef((unsigned int)((int)g_013c6010));
+    return;
 }
 
 // @ 0x0136bfb0

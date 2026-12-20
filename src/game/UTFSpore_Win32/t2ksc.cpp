@@ -130,12 +130,13 @@ static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long valu
     }
 }
 
+// @ 0x008c8eb0
 static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
 {
     if (p != 0) {
         T2KInterSectType* q = p->next;
-        hi += 4;
         lo -= 4;
+        hi += 4;
         do {
             long a = p->coordinate25Dot6_flag1 >> 1;
             long b = q->coordinate25Dot6_flag1 >> 1;
@@ -156,6 +157,7 @@ static int CountInterSections(int count, T2KInterSectType* p, long lo, long hi)
     return count;
 }
 
+// @ 0x008c8f00
 static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSectType** otherEdgeHead,
                   long x1, long x2, long minIndex)
 {
@@ -773,6 +775,270 @@ void Make3rdDegreeEdgeList(tsiScanConv* sc)
                 remaining--;
                 curX = nextX;
                 curY = nextY;
+            }
+        }
+    }
+}
+
+// @ 0x008c8920
+void Make2ndDegreeEdgeList(tsiScanConv* t)
+{
+    long* xArr = t->x;
+    long* yArr = t->y;
+    char* onCurve = t->onCurve;
+    long contour = 0;
+
+    for (;;) {
+        if ((long)t->numberOfContours <= contour)
+            return;
+
+        long start = t->startPoint[contour];
+        long end = t->endPoint[contour];
+        long cur;
+        long last;
+        long lastX, lastY;
+        long ctrlX, ctrlY;
+        long x1, y1;
+
+        if (onCurve[start] == 0) {
+            // The contour starts on an off-curve control point: seed the walk with the
+            // last point (or the start/end midpoint when that one is off-curve too).
+            ctrlX = xArr[start];
+            ctrlY = yArr[start];
+            lastX = xArr[end];
+            lastY = yArr[end];
+            if (onCurve[end] == 0) {
+                lastX = (ctrlX + 1 + lastX) >> 1;
+                lastY = (ctrlY + 1 + lastY) >> 1;
+                if ((lastX & 0x3f) == 0x20) {
+                    lastX = lastX - 1;
+                    xArr[start] = ctrlX - 1;
+                    xArr[end] = xArr[end] - 1;
+                }
+                if ((lastY & 0x3f) == 0x20) {
+                    yArr[start] = yArr[start] - 1;
+                    yArr[end] = yArr[end] - 1;
+                    lastY = lastY - 1;
+                }
+            } else {
+                if ((lastX & 0x3f) == 0x20) {
+                    lastX = lastX - 1;
+                    xArr[end] = lastX;
+                }
+                if ((lastY & 0x3f) == 0x20) {
+                    yArr[end] = lastY - 1;
+                    lastY = lastY - 1;
+                }
+            }
+            last = end;
+            cur = start;
+        } else {
+            // The contour starts on-curve: nudge coincident/rounded start points so the
+            // first edge does not collapse.
+            lastX = xArr[start];
+            lastY = yArr[start];
+            ctrlX = 0;
+            ctrlY = 0;
+            cur = -1;
+            if ((lastX & 0x3f) == 0x20) {
+                long v = xArr[end];
+                t->prevX0 = v;
+                if (onCurve[end] == 0) {
+                    lastX = lastX - 1;
+                    xArr[start] = lastX;
+                } else if (v == lastX) {
+                    if (end != start && onCurve[end - 1] != 0)
+                        t->prevX0 = xArr[end - 1];
+                    if (t->prevX0 == lastX) {
+                        lastX = lastX - 1;
+                        xArr[start] = lastX;
+                    }
+                }
+            }
+            last = start;
+            if ((lastY & 0x3f) == 0x20) {
+                long v = yArr[end];
+                t->prevY0 = v;
+                if (onCurve[end] == 0) {
+                    yArr[start] = lastY - 1;
+                    lastY = lastY - 1;
+                } else if (v == lastY) {
+                    if (end != start && onCurve[end - 1] != 0)
+                        t->prevY0 = yArr[end - 1];
+                    if (t->prevY0 == lastY) {
+                        yArr[start] = lastY - 1;
+                        lastY = lastY - 1;
+                    }
+                }
+            }
+        }
+
+        // A negative cur means the walk begins in the line loop; otherwise it starts in
+        // the quadratic loop.  The two loops hand control to each other with this flag.
+        int inQuad = (cur >= 0) ? 1 : 0;
+        bool contourDone = false;
+        while (!contourDone) {
+            if (inQuad) {
+                long idx = cur + 1;
+                if (idx > end)
+                    idx = start;
+                x1 = xArr[idx];
+                y1 = yArr[idx];
+                if (onCurve[idx] != 0) {
+                    // On-curve end point: one quadratic from the last point through ctrl.
+                    drawParabola(t, x1, y1, ctrlX, ctrlY, lastX, lastY);
+                    lastX = x1;
+                    lastY = y1;
+                    last = idx;
+                    if (idx == start)
+                        contourDone = true;
+                    else
+                        inQuad = 0;
+                    continue;
+                }
+                // Next point is a control point too: draw to the start/next midpoint and
+                // keep subdividing the quadratic.
+                long midX = (x1 + ctrlX + 1) >> 1;
+                long midY = (y1 + ctrlY + 1) >> 1;
+                drawParabola(t, midX, midY, ctrlX, ctrlY, lastX, lastY);
+                if (idx == start) {
+                    contourDone = true;
+                } else {
+                    ctrlX = x1;
+                    ctrlY = y1;
+                    last = cur;
+                    lastX = midX;
+                    lastY = midY;
+                    cur = idx;
+                }
+                continue;
+            }
+            long idx = last + 1;
+            if (idx > end)
+                idx = start;
+            x1 = xArr[idx];
+            y1 = yArr[idx];
+            ctrlX = x1;
+            ctrlY = y1;
+            if (onCurve[idx] == 0) {
+                // Control point: switch to the quadratic walk (unless the contour wrapped).
+                if (idx == start)
+                    contourDone = true;
+                else {
+                    cur = idx;
+                    inQuad = 1;
+                }
+                continue;
+            }
+            drawLine(t, lastX, lastY, x1, y1);
+            lastX = x1;
+            lastY = y1;
+            last = idx;
+            if (idx == start)
+                contourDone = true;
+        }
+
+        ++contour;
+    }
+}
+
+// @ 0x008c8c30
+tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short parm2, short* parm3, short* parm4,
+                             long* parm5, long* parm6, char* parm7, char greyScaleLevel,
+                             char xDropOut, char yDropOut, char includeStubs, int parm12,
+                             char parm13, int parm14, int parm15)
+{
+    tsiScanConv* t = (tsiScanConv*)tsi_FastAllocN(mem, 0x2238, 4);
+    t->smartDropout = parm12 != 0;
+    t->mem = mem;
+    t->includeStubs = parm13 != 0;
+    if (parm13 == 0 && (yDropOut != 0 || includeStubs != 0)) {
+        includeStubs = 1;
+        yDropOut = 1;
+    }
+    t->greyScaleLevel = greyScaleLevel;
+    if (parm15 == 0)
+        t->maxError = (greyScaleLevel != 0) ? 4 : 2;
+    else
+        t->maxError = 2;
+    if (t->maxError < parm14)
+        t->maxError = parm14;
+    if (0x10 < t->maxError)
+        t->maxError = 0x10;
+    t->xDropOutControl = yDropOut;
+    t->yDropOutControl = includeStubs;
+    if (parm15 != 0) {
+        t->doXEdges = 1;
+    } else {
+        t->doXEdges = (includeStubs != 0 || greyScaleLevel != 0) ? 1 : 0;
+    }
+    t->numberOfContours = parm2;
+    t->startPoint = parm3;
+    t->weDidXDropouts = 0;
+    t->weDidYDropouts = 0;
+    t->scanBBoxIsComputed = 0;
+    t->endPoint = parm4;
+    t->x = parm5;
+    t->y = parm6;
+    t->onCurve = parm7;
+    {
+        long lastPoint = parm4[parm2 - 1];
+        ComputeOutlineBBox(t, parm5, parm6, lastPoint);
+    }
+    {
+        long diffY = t->outlineXMax - t->outlineXMin;
+        t->couldOverflowIntegerMath = 0;
+        if (diffY >= 0xb504 || t->outlineYMax - t->outlineYMin >= 0xb504)
+            t->couldOverflowIntegerMath = 1;
+    }
+    {
+        int pass = 0;
+        long hi = t->outlineXMax;
+        long lo = t->outlineXMin;
+        for (;;) {
+            hi = (hi + 0x40) >> 6;
+            lo = (lo - 0x40) >> 6;
+            long n = (hi - lo) + 1;
+            if (pass == 0 && t->doXEdges == 0) {
+                t->xBase = 0;
+                t->minXIndex = lo;
+                t->maxXIndex = hi;
+                t->xEdgeHead = 0;
+            } else {
+                T2KInterSectType** base;
+                if (n <= 0x20)
+                    base = (pass == 0) ? t->xBaseBuffer : t->yBaseBuffer;
+                else
+                    base = (T2KInterSectType**)tsi_AllocMem(t->mem, n * 4);
+                for (long k = 0; k < n; k++)
+                    base[k] = 0;
+                if (pass == 0) {
+                    t->xBase = base;
+                    t->xEdgeHead = &base[-lo];
+                    t->minXIndex = lo;
+                    t->maxXIndex = hi;
+                } else {
+                    t->yBase = base;
+                    t->yEdgeHead = &base[-lo];
+                    t->minYIndex = lo;
+                    t->maxYIndex = hi;
+                }
+            }
+            ++pass;
+            if (pass > 1) {
+                t->freeMemBlockMaxCount = 0;
+                AllocFreeNodes(t);
+                t->baseAddr = 0;
+                if (xDropOut != 3)
+                    Make2ndDegreeEdgeList(t);
+                else
+                    Make3rdDegreeEdgeList(t);
+                return t;
+            }
+            // Both passes always reload the second (y) bounds after the first one.
+            if (pass == 1) {
+                hi = t->outlineYMax;
+                lo = t->outlineYMin;
             }
         }
     }

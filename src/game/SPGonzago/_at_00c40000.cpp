@@ -1148,46 +1148,138 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
     return 3;
 }
 
-// 0x00c4ea70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c4ea70/s00c4ea70.cpp
-void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, eastl::basic_string<wchar_t>* out)
+struct C_0057cb60_s00c4ea70 { int FUN_0057cb60(unsigned int); };  // eastl wstring assign
+struct C_00970b30_s00c4ea70 { int FUN_00970b30(); };               // cSPMission::GetTargetPlanet
+struct C_00b8de30_s00c4ea70 { int FUN_00b8de30(); };               // cPlanetRec method
+struct C_00c487d0_s00c4ea70 { void FUN_00c487d0(unsigned int, unsigned int); };  // cSPMission::GetText
+struct C_00c48d40_s00c4ea70 { void FUN_00c48d40(unsigned int); };  // cSPMission::GetUITitle
+struct C_01021080_s00c4ea70 { int FUN_01021080(); };               // cSPLivingUniverse::GetUniverseContext
+
+// @ 0x00c4ea70
+extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
 {
-    eastl::basic_string<wchar_t>* textPtr = (eastl::basic_string<wchar_t>*)((char*)ecx_this + 0x14c);
-    if (*(void**)((char*)ecx_this + 0x14c) == *(void**)((char*)ecx_this + 0x150) &&
-        *(int*)((char*)ecx_this + 0x1f0) == 0 &&
-        *(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
-        if (FUN_01021080() == 1) {
-            void* rec = FUN_010212a0();
-            if (rec) {
-                void* tp = ((SP::cSPMission*)ecx_this)->GetTargetPlanet();
-                int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
-                if ((int)rec == tpv) {
-                    FUN_00c487d0(ecx_this, (int)0x791cfa76, out);
-                    textPtr->assign(*out);
-                    return;
-                }
-            }
-            int isArchived = FUN_01021240();
-            void* tp2 = ((SP::cSPMission*)ecx_this)->GetTargetPlanet();
-            int tpv2 = tp2 ? FUN_00b8de30(*(int*)((char*)tp2 + 0x13c)) : 0;
-            if (isArchived != 0 && isArchived == tpv2) {
-                FUN_00c487d0(ecx_this, (int)0x639f0b00, out);
-                textPtr->assign(*out);
-                return;
-            }
-        } else if (FUN_01021080() == 0) {
-            void* rec = FUN_010212a0();
-            if (rec) {
-                void* tp = ((SP::cSPMission*)ecx_this)->GetTargetPlanet();
-                int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
-                if ((int)rec == tpv) {
-                    FUN_00c487d0(ecx_this, (int)0x6f9c8bf3, out);
-                    textPtr->assign(*out);
-                    return;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t1044;
+    int t1047;
+    int t1048;
+    int t1051;
+    int t1052;
+    int t1056;
+    int t1063;
+    int t1066;
+    int t1069;
+    int t1070;
+    int t1071;
+    int t1074;
+    int t1075;
+    int t1078;
+    int t1079;
+    int t1080;
+    int t1084;
+    int t1091;
+    int t1092;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 332));
+    t1005 = (int)(t1003 + (int)332);
+    if (t1004 == (int)*(int*)((char*)(t1005) + 4)) {
+        if ((int)*(int*)((char*)(t1003) + 496) == (int)0) {
+            if ((int)*(int*)((char*)(t1003) + 120) == (int)965397086) {
+                t1007 = (int)((C_01021080_s00c4ea70*)((int)(self)))->FUN_01021080();
+                if (t1007 == (int)1) {
+                    t1010 = (int)FUN_010212a0();
+                    t1013 = (int)(t1010);
+                    if (t1013 != (int)0) {
+                        t1014 = (int)(t1003);
+                        t1015 = (int)((C_00970b30_s00c4ea70*)(t1014))->FUN_00970b30();
+                        if (t1015 != (int)0) {
+                            t1018 = (int)(t1003);
+                            t1019 = (int)((C_00970b30_s00c4ea70*)(t1018))->FUN_00970b30();
+                            t1022 = (int)(*(int*)((char*)(t1019) + 316));
+                        } else {
+                            t1022 = (int)((int)0);
+                        }
+                        if (t1013 == t1022) {
+                            t1023 = (int)((int)(a4));
+                            t1024 = (int)(t1003);
+                            ((C_00c487d0_s00c4ea70*)(t1024))->FUN_00c487d0((unsigned int)((int)2031942262), (unsigned int)(t1023));
+                            t1028 = (int)(t1005);
+                            ((C_0057cb60_s00c4ea70*)(t1028))->FUN_0057cb60((unsigned int)(t1023));
+                            return;
+                        }
+                    }
+                    t1035 = (int)FUN_01021240();
+                    t1038 = (int)(t1003);
+                    t1039 = (int)(t1035);
+                    t1040 = (int)((C_00970b30_s00c4ea70*)(t1038))->FUN_00970b30();
+                    if (t1040 != (int)0) {
+                        t1043 = (int)(t1003);
+                        t1044 = (int)((C_00970b30_s00c4ea70*)(t1043))->FUN_00970b30();
+                        t1047 = (int)(*(int*)((char*)(t1044) + 316));
+                        t1048 = (int)((C_00b8de30_s00c4ea70*)(t1047))->FUN_00b8de30();
+                    } else {
+                        t1048 = (int)((int)0);
+                    }
+                    if (t1039 != (int)0) {
+                        if (t1039 == t1048) {
+                            t1051 = (int)((int)(a4));
+                            t1052 = (int)(t1003);
+                            ((C_00c487d0_s00c4ea70*)(t1052))->FUN_00c487d0((unsigned int)((int)1671367424), (unsigned int)(t1051));
+                            t1056 = (int)(t1005);
+                            ((C_0057cb60_s00c4ea70*)(t1056))->FUN_0057cb60((unsigned int)(t1051));
+                            return;
+                        }
+                    }
+                } else {
+                    t1063 = (int)FUN_01021080();
+                    if (t1063 == (int)0) {
+                        t1066 = (int)FUN_010212a0();
+                        t1069 = (int)(t1066);
+                        if (t1069 != (int)0) {
+                            t1070 = (int)(t1003);
+                            t1071 = (int)((C_00970b30_s00c4ea70*)(t1070))->FUN_00970b30();
+                            if (t1071 != (int)0) {
+                                t1074 = (int)(t1003);
+                                t1075 = (int)((C_00970b30_s00c4ea70*)(t1074))->FUN_00970b30();
+                                t1078 = (int)(*(int*)((char*)(t1075) + 316));
+                            } else {
+                                t1078 = (int)((int)0);
+                            }
+                            if (t1069 == t1078) {
+                                t1079 = (int)((int)(a4));
+                                t1080 = (int)(t1003);
+                                ((C_00c487d0_s00c4ea70*)(t1080))->FUN_00c487d0((unsigned int)((int)1872530419), (unsigned int)(t1079));
+                                t1084 = (int)(t1005);
+                                ((C_0057cb60_s00c4ea70*)(t1084))->FUN_0057cb60((unsigned int)(t1079));
+                                return;
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    FUN_00c48d40(ecx_this, out);
+    t1091 = (int)((int)(a4));
+    t1092 = (int)(t1003);
+    ((C_00c48d40_s00c4ea70*)(t1092))->FUN_00c48d40((unsigned int)(t1091));
+    return;
 }
 
 // globals this file uses, with the values the game starts with

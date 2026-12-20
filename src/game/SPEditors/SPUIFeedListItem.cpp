@@ -69,6 +69,23 @@ namespace SP { class cIConfigManager; }
 namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
 
+// ---- helpers for 0x00667c80 (DoMessage) --------------------------------------
+typedef void  (__thiscall *FnVoidIII_s0066_7c80)(void*, int, int, int);
+typedef void  (__thiscall *FnVoidIPI_s0066_7c80)(void*, unsigned, void*, int);
+void* __cdecl SP_WindowManager_s0066_7c80();   // 0x0067caa0
+void* __cdecl SP_MessageServer_s0066_7c80();   // 0x0067dcc0
+void* __cdecl FUN_0067cb30_s0066_7c80();       // 0x0067cb30
+bool  __cdecl FUN_00805150_s0066_7c80(void* a, void* b);  // 0x00805150
+unsigned char __cdecl StartBanMode_s0066_7c80(int id);    // 0x008d2fb0
+int   __cdecl GetRecorderState_s0066_7c80();             // 0x00435e90
+void  __cdecl KillSetiEffects_s0066_7c80(int state, unsigned id);
+struct Sub54_s0066_7c80 { void FUN_0054ea20(int a, int b); void FUN_0054eac0(int a); };
+struct Layout_s0066_7c80 {
+    virtual void s0(); virtual void s1(); virtual int Release();
+    void* FindWindowByID(unsigned id, int flag);   // 0x008105b0
+};
+void __cdecl FUN_00668070_s0066_7c80();   // 0x00668070 (QueryNumItems, forward)
+
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Obj184 {
   virtual void v0();
@@ -375,6 +392,8 @@ struct FeedItem {
     void       FUN_00667ac0();
     void       FUN_00667ae0();
     void       FUN_00667b00();
+    bool       FUN_00667c80(void* a1, void* msg);   // 0x00667c80 (DoMessage)
+    __declspec(noinline) void FUN_00668070();  // 0x00668070 (QueryNumItems)
     void       FUN_00668000(const wchar_t* s);   // 0x00668000 (SetName)
     void       FUN_00668550(unsigned dt);   // 0x00668550 (Update)
     bool       FUN_00668be0(wchar_t* dst);   // 0x00668be0 (GetHeaderMessage)
@@ -1275,6 +1294,129 @@ void WString::assignPair(void** p)
     ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)p[0], (wchar_t const*)p[1]);
 }
 
+// @ 0x00667c80
+bool FeedItem::FUN_00667c80(void* a1, void* msg)
+{
+    (void)a1;
+    void* self = this;
+    if (*(uint8_t*)((char*)self + 0xc3) && *(int*)((char*)msg + 8) != 0x1c &&
+        *(int*)((char*)msg + 8) != 9)
+        return false;
+
+    uint32_t t = *(uint32_t*)((char*)msg + 8);
+    if (t > 0x1b) {
+        if (t == 0x1c) {
+            // ---- case 0x1c
+            if (*(int*)((char*)msg + 0xc) != 1) return false;
+            if (*(uint8_t*)((char*)self + 0xc1)) {
+                void* wm = SP_WindowManager_s0066_7c80();
+                void* r = ((FnPtrV)VT(wm)[18])(wm);
+                if (!FUN_00805150_s0066_7c80(*(void**)((char*)self + 0xa0), r)) {
+                    *(uint8_t*)((char*)self + 0xc1) = 0;
+                    FUN_00667ae0();
+                }
+            }
+            if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
+            void* p = *(void**)((char*)msg + 0x18);
+            ((FnVoid)VT(p)[0x42])(p);
+            return false;
+        }
+        if (t != 0x287259f6) return false;
+
+        // ---- case 0x287259f6 : window-id sub-dispatch
+        switch (*(int*)((char*)msg + 0xc)) {
+        case 0xd48f0e8a: {
+            KillSetiEffects_s0066_7c80(GetRecorderState_s0066_7c80(), 0x6e2ce16d);
+            void* ms = SP_MessageServer_s0066_7c80();
+            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6134914, self, 0);
+            return true;
+        }
+        case 0xb48e8be4: {
+            KillSetiEffects_s0066_7c80(GetRecorderState_s0066_7c80(), 0x7bb89a55);
+            if (!*(uint8_t*)((char*)self + 0x140)) {
+                if (*(uint32_t*)((char*)self + 0x38) | *(uint32_t*)((char*)self + 0x3c)) {
+                    void* ms = SP_MessageServer_s0066_7c80();
+                    ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x6299932, (char*)self + 0x38, 0);
+                }
+            }
+            return true;
+        }
+        case 0x948f0e66: {
+            KillSetiEffects_s0066_7c80(GetRecorderState_s0066_7c80(), 0x32120868);
+            void* ms = SP_MessageServer_s0066_7c80();
+            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x148f5c9d, 0, 0);
+            return true;
+        }
+        case 0x748e61d2: {
+            KillSetiEffects_s0066_7c80(GetRecorderState_s0066_7c80(), 0xabceb434);
+            void* ms = SP_MessageServer_s0066_7c80();
+            ((FnVoidIPI_s0066_7c80)VT(ms)[5])(ms, 0x5a86fa1, 0, 0);
+            return true;
+        }
+        case 0x7c64df0:
+        case 0x7c64218: {
+            if (!*(void**)((char*)self + 0x94)) return true;
+            if (!*(uint8_t*)((char*)self + 0xc2)) return true;
+            KillSetiEffects_s0066_7c80(GetRecorderState_s0066_7c80(), 0xabceb434);
+            bool bl = (*(int*)((char*)msg + 0xc) == 0x7c64218);
+            void* eax = FUN_0067cb30_s0066_7c80();
+            void* sub = *(void**)((char*)eax + 0x58);
+            ((Sub54_s0066_7c80*)sub)->FUN_0054ea20(*(int*)((char*)self + 0x134), bl ? 1 : 0);
+            void* layout = *(void**)((char*)self + 0x94);
+            void* w = ((Layout_s0066_7c80*)layout)->FindWindowByID(0x7c64218, 1);
+            if (w) {
+                bool f = *(uint8_t*)((char*)self + 0xc2) && !bl;
+                ((FnVoidII)VT(w)[31])(w, 1, f ? 1 : 0);
+            }
+            void* layout2 = *(void**)((char*)self + 0x94);
+            void* w2 = ((Layout_s0066_7c80*)layout2)->FindWindowByID(0x7c64df0, 1);
+            if (w2) {
+                bool f = *(uint8_t*)((char*)self + 0xc2) && bl;
+                ((FnVoidII)VT(w2)[31])(w2, 1, f ? 1 : 0);
+            }
+            return true;
+        }
+        default:
+            return false;
+        }
+    }
+
+    if (t == 0x1b) {
+        // ---- case 0x1b
+        if (*(int*)((char*)msg + 0xc) != 1) return false;
+        if (!*(uint8_t*)((char*)self + 0xc1)) {
+            unsigned char b1 = StartBanMode_s0066_7c80(0x3e8);
+            unsigned char b2 = StartBanMode_s0066_7c80(0x3ea);
+            unsigned char b3 = StartBanMode_s0066_7c80(0x3e9);
+            if (!b1 && !b2 && !b3) {
+                *(uint8_t*)((char*)self + 0xc1) = 1;
+                FUN_00667ac0();
+            }
+        }
+        if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
+        void* p = *(void**)((char*)msg + 0x18);
+        ((FnVoid)VT(p)[0x41])(p);
+        return false;
+    }
+
+    switch (t) {
+    case 6: {
+        if (*(void**)((char*)msg + 4) != *(void**)((char*)self + 0xa0)) return false;
+        if (*(int*)((char*)msg + 0x18) != 0x3e8) return false;
+        FUN_00667b00();
+        return false;
+    }
+    case 9: {
+        void* wm = SP_WindowManager_s0066_7c80();
+        ((FnVoidIII_s0066_7c80)VT(wm)[4])(wm, (int)*(void**)((char*)self + 0xa0),
+                               *(int*)((char*)self + 0x98), (int)msg);
+        return false;
+    }
+    default:
+        return false;
+    }
+}
+
 // helpers for 0x00668000 (SetName)
 struct WStr_s0066_8000 {
     wchar_t* mpBegin;
@@ -1302,6 +1444,113 @@ void FeedItem::FUN_00668000(const wchar_t* s)
         str->assign(s, s + (p - s));
         if (ICaption_s0066_8000* q = *(ICaption_s0066_8000**)((char*)this + 0xa4))
             q->SetCaption(str->mpBegin);
+    }
+}
+
+// ---- helpers for 0x00668070 (QueryNumItems) ---------------------------------
+struct Vec4_s0066_8070 {
+    float x, y, z, w;
+    Vec4_s0066_8070() {}
+    Vec4_s0066_8070(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Vec4_s0066_8070(const Vec4_s0066_8070& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+unsigned __cdecl ColorRGBAToU32_8070(const Vec4_s0066_8070* c);  // 0x004580c0
+float __cdecl GetElapsedSeconds_8070();                         // 0x00805080
+float __cdecl GetPropertyFloat_8070(void* props, unsigned key, float def);  // 0x004e1c70
+struct AnimRaw_s0066_8070 { void Destroy(); };              // 0x0059a1e0 (thiscall, no args)
+struct SeqBuf_s0066_8070 { char d[0x80]; void Destroy(); };  // 0x0059a1e0 (same dtor)
+struct SeqInner_s0066_8070 { void Add(AnimRaw_s0066_8070* a, void* win, int z); };  // 0x007f8fd0 (thiscall, ret 0xc)
+struct Animator_s0066_8070 {
+    void RemoveAnimation(void* win, int id);                 // 0x007f6210 (thiscall, ret 8)
+    void AddAnimation(void* seq, void* win, int z);           // 0x007f8d10 (thiscall, ret 0xc)
+};
+struct AssetBrowserG_s0066_8070 { char pad[0x14]; Animator_s0066_8070* mAnim; void* mProps; };
+AssetBrowserG_s0066_8070* __cdecl SP_AssetBrowserG_s0066_8070();  // 0x00401030
+void* __cdecl SeqInit_s0066_8070(SeqBuf_s0066_8070* out, SeqInner_s0066_8070** inner);  // 0x007f9340
+AnimRaw_s0066_8070* __cdecl ShadeW_s0066_8070(AnimRaw_s0066_8070* out, void* win, unsigned color, float a, float b, int c);  // 0x007f82f0
+AnimRaw_s0066_8070* __cdecl ScaleW_s0066_8070(AnimRaw_s0066_8070* out, void* win, float a, float b, float c, int d);  // 0x007f81d0
+void __cdecl SetNumberString_s0066_8070(unsigned n, int zero, wchar_t* buf, int cap);  // 0x00881ae0
+void __cdecl EastlFree_s0066_8070(void* p);  // 0x00f47380
+extern Vec4_s0066_8070 g_defA_s0066_8070;   // 0x01527678
+extern Vec4_s0066_8070 g_defB_s0066_8070;   // 0x015275e8
+extern wchar_t g_wEmpty_s0066_8070[];            // 0x01667bac
+extern const wchar_t g_wEmptyLit_s0066_8070[];   // 0x013ec468
+struct WStrLocal_s0066_8070 { wchar_t* b; wchar_t* e; wchar_t* cap; };
+struct FeedItemRefresh_s0066_8070 { void Refresh(const wchar_t* s); };  // 0x006666c0 (thiscall, ret 4)
+Vec4_s0066_8070* __cdecl GetPropertyColor_8070(Vec4_s0066_8070* out, void* props, unsigned key, Vec4_s0066_8070 def);  // 0x00666b20
+void __declspec(noinline) FUN_00668070_s0066_8070();  // 0x00668070 alias
+
+// @ 0x00668070
+void FeedItem::FUN_00668070()
+{
+    char* self = (char*)this;
+    char tmpbuf[0x100];
+    SeqBuf_s0066_8070 seqA, seqB, seqC;
+    SeqInner_s0066_8070* inner;
+    Vec4_s0066_8070 col;
+    AnimRaw_s0066_8070* tmp = (AnimRaw_s0066_8070*)tmpbuf;
+
+    if (*(int*)(self + 0x64) != -1) {
+        if (*(void**)(self + 0xb0) != 0) {
+            Animator_s0066_8070* anim = SP_AssetBrowserG_s0066_8070() ? SP_AssetBrowserG_s0066_8070()->mAnim : 0;
+            if (anim && SP_AssetBrowserG_s0066_8070() && SP_AssetBrowserG_s0066_8070()->mProps) {
+                if (*(bool*)(self + 0x84)) {
+                    GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x861275, g_defA_s0066_8070);
+                    void* pr1 = SP_AssetBrowserG_s0066_8070()->mProps;
+                    float k1 = GetPropertyFloat_8070(pr1, 0x732bc7a2, 1.5f);
+                    void* pr2 = SP_AssetBrowserG_s0066_8070()->mProps;
+                    float k2 = GetPropertyFloat_8070(pr2, 0xbf96774c, 0.5f);
+                    anim->RemoveAnimation(*(void**)(self + 0xac), -1);
+                    SeqInit_s0066_8070(&seqA, &inner);
+                    float el = GetElapsedSeconds_8070();
+                    float h = k2 * 0.5f;
+                    inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32_8070(&col), el, h, 0), *(void**)(self + 0xac), 0);
+                    tmp->Destroy();
+                    inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32_8070((Vec4_s0066_8070*)(self + 0xe4)), h + el, h, 0), *(void**)(self + 0xac), 0);
+                    tmp->Destroy();
+                    anim->AddAnimation(&seqA, *(void**)(self + 0xac), 0);
+                    anim->RemoveAnimation(*(void**)(self + 0xa0), -1);
+                    SeqInit_s0066_8070(&seqB, &inner);
+                    float el2 = GetElapsedSeconds_8070();
+                    inner->Add(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), *(void**)(self + 0xa0), 0);
+                    tmp->Destroy();
+                    inner->Add(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), *(void**)(self + 0xa0), 0);
+                    tmp->Destroy();
+                    anim->AddAnimation(&seqB, *(void**)(self + 0xa0), 0);
+                    *(bool*)(self + 0x84) = false;
+                    *(bool*)(self + 0x85) = true;
+                    *(float*)(self + 0x88) = h;
+                    seqB.Destroy();
+                    seqA.Destroy();
+                }
+                unsigned c2 = ColorRGBAToU32_8070(GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, g_defB_s0066_8070));
+                anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
+                SeqInit_s0066_8070(&seqC, &inner);
+                inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, GetElapsedSeconds_8070(), 0.5f, 0), *(void**)(self + 0xb0), 0);
+                tmp->Destroy();
+                inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, GetElapsedSeconds_8070() + 0.5f, 0.5f, 0), *(void**)(self + 0xb0), 0);
+                tmp->Destroy();
+                anim->AddAnimation(&seqC, *(void**)(self + 0xb0), 0);
+                seqC.Destroy();
+            }
+        }
+        if (!*(uint8_t*)(self + 0xc2)) *(uint8_t*)(self + 0x142) = 1;
+    }
+    unsigned n = *(unsigned*)(self + 0x60);
+    *(unsigned*)(self + 0x64) = n;
+    if (*(void**)(self + 0xa8)) {
+        if (n > 0) {
+            WStrLocal_s0066_8070 str;
+            str.b = g_wEmpty_s0066_8070;
+            str.e = g_wEmpty_s0066_8070;
+            str.cap = g_wEmpty_s0066_8070 + 1;
+            SetNumberString_s0066_8070(n, 0, (wchar_t*)tmpbuf, 0x80);
+            WStr_Format((wchar_t*)&str, L"(%s)", tmpbuf);
+            ((FeedItemRefresh_s0066_8070*)this)->Refresh(str.b);
+            if ((((char*)str.cap - (char*)str.b) & ~1) > 2 && str.b) EastlFree_s0066_8070(str.b);
+        } else {
+            ((FeedItemRefresh_s0066_8070*)this)->Refresh(g_wEmptyLit_s0066_8070);
+        }
     }
 }
 

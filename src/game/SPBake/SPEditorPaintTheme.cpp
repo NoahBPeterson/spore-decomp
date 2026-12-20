@@ -51,6 +51,7 @@ struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp
     NodeCursor* Advance();  // 0x00422c50
 };
 void operator delete[](void*);  // 0x00f47380
+extern "C" void __cdecl FUN_00f47380(unsigned int);  // 0x00f47380 (CRT delete, used by 0x004b5440)
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
@@ -885,6 +886,46 @@ SP::cSPEditorPaintThemeRetail::cSPEditorPaintThemeRetail()
 {
 }
 
+// ---- 0x004b25e0: byte-exact shape lifted from match/slices/s004b25e0/s004b25e0.cpp ----
+// These two calls are thiscall member calls, not the cdecl helpers declared above.
+struct FreeVecCall_004b25e0_s { void FUN_00425990(); };       // 0x00425990
+struct C_004b5a60_s { void FUN_004b5a60(unsigned int); };     // 0x004b5a60
+#pragma pack(push, 1)
+struct Fr0_004b25e0_s {
+    int v_l48;
+    int dead0[3];
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead1[3];
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004b25e0 { void FUN_004b25e0(); };
+// @ 0x004b25e0
+void D_004b25e0::FUN_004b25e0()
+{
+    Fr0_004b25e0_s fb;
+    *(int*)(char*)(int)this = (int)&g_vtbl_PaintTheme0;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_PaintTheme1;
+    fb.v_l24 = (int)this + 336;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+    }
+    ((FreeVecCall_004b25e0_s*)fb.v_l24)->FUN_00425990();
+    fb.v_l28 = (int)this + 296;
+    ((C_004b5a60_s*)fb.v_l28)->FUN_004b5a60((unsigned int)(int)*(int*)((char*)fb.v_l28 + 12));
+    fb.v_l48 = (int)this + 12;
+    fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l48;
+    for (; (unsigned int)fb.v_l32 < (unsigned int)*(int*)((char*)fb.v_l48 + 4); fb.v_l32 = fb.v_l32 + 32) {
+    }
+    ((D_00455290*)fb.v_l48)->FUN_00455290();
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_ContentValidator;
+    *(int*)(char*)(int)this = (int)&g_vtbl_EditorResource;
+    return;
+}
+
 // 0x004b25e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b25e0/s004b25e0.cpp
 SP::cSPEditorPaintThemeRetail::~cSPEditorPaintThemeRetail()
 {
@@ -1530,6 +1571,69 @@ void SP::cSPEditorPaintThemeRetail::InitClosestRegions(uint32_t sourceType, uint
     }
 }
 
+// ---- 0x004b3910: byte-exact shape lifted from match/slices/s004b3910/s004b3910.cpp ----
+struct C_00566c50_004b3910 { void FUN_00566c50(unsigned int); };
+struct C_00564b50_004b3910 { int FUN_00564b50(unsigned int, unsigned int); };
+struct C_004b5080_004b3910 { int FUN_004b5080(unsigned int); };
+struct C_004b33e0_004b3910 { int FUN_004b33e0(unsigned int, unsigned int, unsigned int); };
+struct C_004b3660_004b3910 { int FUN_004b3660(unsigned int, unsigned int); };
+struct C_004553b0_004b3910 { void FUN_004553b0(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004b3910_s {
+    int dead0[26];
+    int v_l132;
+    int v_l128;
+    int v_l124;
+    int v_l120;
+    int dead1[5];
+    int v_l96;
+    int v_l92;
+    int dead2[17];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004b3910_s { int dead0[1]; };
+#pragma pack(pop)
+struct S7_004b3910 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; };
+__forceinline bool il2c_cc_ne_004b3910(int a, int b) { return a != b; }
+
+struct D_004b3910 { bool FUN_004b3910(int a4, int a8, int a12); };
+// @ 0x004b3910
+bool D_004b3910::FUN_004b3910(int a4, int a8, int a12)
+{
+    Fr0_004b3910_s fb;
+    Fr1_004b3910_s fa;
+    if (a4 != 0) {
+        ((C_00566c50_004b3910*)(int)&fb.v_l12)->FUN_00566c50((unsigned int)((int)this + 300));
+        fb.v_l20 = (int)((C_00564b50_004b3910*)((int)this + 296))->FUN_00564b50((unsigned int)(int)&fb.v_l16, (unsigned int)(int)&a12);
+        if ((int)(unsigned char)il2c_cc_ne_004b3910((int)(int)*(int*)(char*)fb.v_l20, fb.v_l12) != 0) {
+            fb.v_l8 = (int)((C_004b5080_004b3910*)((int)this + 296))->FUN_004b5080((unsigned int)(int)&a12);
+            if (((C_004b33e0_004b3910*)(int)this)->FUN_004b33e0((unsigned int)a4, (unsigned int)fb.v_l8, (unsigned int)a8) != 0) {
+                return (bool)((unsigned char)1);
+            }
+        }
+        if ((int)(unsigned char)((C_004b3660_004b3910*)(int)this)->FUN_004b3660((unsigned int)a4, (unsigned int)a8) != 0) {
+            return (bool)((unsigned char)1);
+        }
+        fb.v_l124 = (int)this + 12;
+        ((C_004553b0_004b3910*)fb.v_l124)->FUN_004553b0((unsigned int)(int)&fb.v_l96, (unsigned int)(int)&a8);
+        if (fb.v_l96 != fb.v_l92) {
+            fb.v_l128 = fb.v_l96;
+        } else {
+            fb.v_l120 = (int)(int)*(int*)((char*)fb.v_l124 + 4);
+            fb.v_l128 = fb.v_l120;
+        }
+        fb.v_l132 = (int)(int)*(int*)((char*)(int)this + 16);
+        if (fb.v_l128 != fb.v_l132) {
+            *(S7_004b3910*)a4 = *(S7_004b3910*)(int)((D_00454420*)((int)this + 12))->FUN_00454420((unsigned int)(int)&a8);
+            return (bool)((unsigned char)1);
+        }
+    }
+    return (bool)((unsigned char)0);
+}
+
 // 0x004b3910 (byte-exact lifted version: match/slices/s004b3910/s004b3910.cpp)
 bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, int regionKey, uint32_t blockInstance)
 {
@@ -1554,6 +1658,46 @@ bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, in
         return true;
     }
     return false;
+}
+
+// ---- 0x004b3a50: byte-exact shape lifted from match/slices/s004b3a50/s004b3a50.cpp ----
+struct C_004b3910_004b3a50 { int FUN_004b3910(unsigned int, unsigned int, unsigned int); };
+struct C_004b3b20_004b3a50 { int FUN_004b3b20(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004b3a50_s {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004b3a50 { bool FUN_004b3a50(int a4, int a8, int a12); };
+// @ 0x004b3a50
+bool D_004b3a50::FUN_004b3a50(int a4, int a8, int a12)
+{
+    Fr0_004b3a50_s fb;
+    if ((int)(unsigned char)((C_004b3b20_004b3a50*)(int)this)->FUN_004b3b20((unsigned int)a8, (unsigned int)(int)&fb.v_l8, (unsigned int)(int)&fb.v_l16) != 0) {
+        fb.v_l20 = 0;
+        for (; fb.v_l20 < fb.v_l8; fb.v_l20 = fb.v_l20 + 1) {
+            if ((int)(unsigned char)((C_004b3910_004b3a50*)(int)this)->FUN_004b3910((unsigned int)a4, (unsigned int)(int)*(int*)((char*)fb.v_l16 + fb.v_l20 * 4), (unsigned int)a12) != 0) {
+                return (bool)((unsigned char)1);
+            }
+        }
+    } else {
+        if ((int)(unsigned char)((C_004b3910_004b3a50*)(int)this)->FUN_004b3910((unsigned int)a4, (unsigned int)a8, (unsigned int)a12) != 0) {
+            return (bool)((unsigned char)1);
+        }
+    }
+    fb.v_l12 = 34;
+    fb.v_l24 = 0;
+    for (; fb.v_l24 < fb.v_l12; fb.v_l24 = fb.v_l24 + 1) {
+        if ((int)(unsigned char)((C_004b3910_004b3a50*)(int)this)->FUN_004b3910((unsigned int)a4, (unsigned int)fb.v_l24, (unsigned int)a12) != 0) {
+            return (bool)((unsigned char)1);
+        }
+    }
+    return (bool)((unsigned char)0);
 }
 
 // 0x004b3a50 (byte-exact lifted version: match/slices/s004b3a50/s004b3a50.cpp)
@@ -2175,6 +2319,38 @@ float* PaintRbTreeOps::FindOrInsertColor(const ColorKey* key)
         found = InsertFloat(found, &value);
     }
     return &(*found).second;
+}
+
+// ---- 0x004b5440: byte-exact shape lifted from match/slices/s004b5440/s004b5440.cpp ----
+struct il2c_vc0_004b5440 {
+    virtual void s0();
+    virtual void s1();
+};
+struct FreeVecCall_004b5440_s { int FUN_00425990(); };
+#pragma pack(push, 1)
+struct Fr0_004b5440_s {
+    int dead0[3];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380_004b5440(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+struct D_004b5440 { void FUN_004b5440(); };
+// @ 0x004b5440
+void D_004b5440::FUN_004b5440()
+{
+    Fr0_004b5440_s fb;
+    fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l8 = (int)(int)*(int*)(char*)(int)this;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)fb.v_l12; fb.v_l8 = fb.v_l8 + 4) {
+        if ((int)*(int*)(char*)fb.v_l8 != 0) {
+            ((il2c_vc0_004b5440*)(int)*(int*)(char*)fb.v_l8)->s1();
+        }
+        il2c_d_FUN_00f47380_004b5440(fb.v_l8, 0);
+    }
+    ((FreeVecCall_004b5440_s*)(int)this)->FUN_00425990();
+    return;
 }
 
 // 0x004b5440: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b5440/s004b5440.cpp

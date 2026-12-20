@@ -174,6 +174,24 @@ bool EA::UTFWinTools::RWTextureFactory::CanConvert(unsigned int a, unsigned int 
     return id == (int)0xef7d16e1;
 }
 
+// @ 0x00998200
+int RWTexFactory::Release()
+{
+    char* t = (char*)this;
+    int old = (int)_InterlockedExchangeAdd((volatile long*)(t + 0xc), 0);
+    if (old == 1 && *(int*)(t + 4) != 0)
+        Fn00957c20(t, 0);
+    char* p = t + 8;
+    volatile long* rc = (volatile long*)(p + 4);
+    int n = (int)_InterlockedExchangeAdd(rc, -1) - 1;
+    if (n == 0) {
+        _InterlockedExchange(rc, 1);
+        if (p != 0)
+            (*(void(__thiscall**)(void*, int))((char*)*(void**)p + 8))(p, 1);
+    }
+    return n;
+}
+
 // @ 0x00998250
 void RWTexResource::InitTextureResources()
 {    if (mReader == 0)

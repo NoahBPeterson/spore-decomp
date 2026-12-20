@@ -39,19 +39,35 @@ bool EcxStub9a::FUN_00560d20(void* other)
 }
 }  // namespace SP
 
-// 0x005611b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005611b0/s005611b0.cpp
-namespace SP {
-void EcxStub9a::FUN_005611b0()
+// Lifted from retail's machine code (lift2il / il2c_od): keep the frame and statement order exactly.
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f4af8[];
+extern "C" unsigned char g_013f4afc[];
+extern "C" unsigned char g_013f4b00[];
+struct C_005156b0 { void FUN_005156b0(); };
+#pragma pack(push, 1)
+struct Fr0_005611b0 {
+    int v_l24;
+    int dead0[3];
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_005611b0 { void FUN_005611b0(); };
+// @ 0x005611b0
+void D_005611b0::FUN_005611b0()
 {
-    void* this_ = this;
-    *(void**)this_ = (void*)0x13f4b00;
-    *(void**)((char*)this_ + 4) = (void*)0x13f4afc;
-    *(void**)((char*)this_ + 8) = (void*)0x13f4af8;
-    char* v = (char*)this_ + 0x1c;
-    for (char* it = *(char**)v; it < *(char**)(v + 4); it += 0xc) {
+    Fr0_005611b0 fb;
+    *(int*)(char*)(int)this = (int)g_013f4b00;
+    *(int*)((char*)(int)this + 4) = (int)g_013f4afc;
+    *(int*)((char*)(int)this + 8) = (int)g_013f4af8;
+    fb.v_l24 = (int)this + 28;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 12) {
     }
-    FUN_005156b0(v, 0, this_);
-    *(void**)((char*)this_ + 8) = (void*)0x13ef094;
-    *(void**)this_ = (void*)0x13eb938;
+    ((C_005156b0*)fb.v_l24)->FUN_005156b0();
+    *(int*)((char*)(int)this + 8) = (int)g_013ef094;
+    *(int*)(char*)(int)this = (int)g_013eb938;
+    return;
 }
-}  // namespace SP

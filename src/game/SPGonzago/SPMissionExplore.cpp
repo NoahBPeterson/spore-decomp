@@ -418,3 +418,537 @@ void FUN_013413f0()
     ATTR(s_exploreAttrs[8], "mCityVisitInfos", 0x3852463, 0x214,
          0x692ca0, 0xc51630, 0xc50e00, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xc51440);
 }
+
+// ---- moved from slice s00c50f00: SP::cSPMissionExplore (the visit-the-cities mission) ----
+// Declarations mirror the slice's stand-ins; names that collide with generated-header
+// classes carry a _s00c50f00 suffix. Flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
+namespace SP {
+
+struct Vec3_s00c50f00 { float x, y, z; };
+
+struct cCity_s00c50f00;
+struct cPlanet_s00c50f00;
+struct cPlanetRecord_s00c50f00;
+struct cPlayerInventory_s00c50f00;
+struct cSPSimulatorSpaceGame_s00c50f00;
+
+template <class T>
+const T& sp_min_s00c50f00(const T& a, const T& b)
+{
+    return b < a ? b : a;
+}
+
+template <int N, class B> struct VPad_s00c50f00 : VPad_s00c50f00<N - 1, B> { virtual void vpad(VPad_s00c50f00<N, B>*) {} };
+template <class B> struct VPad_s00c50f00<0, B> : B {};
+struct IEmpty_s00c50f00 {};
+
+struct cProperty_s00c50f00 {
+    uint8_t   pad00[0x12];
+    uint16_t  mType;
+    bool*     GetBool();
+    float*    GetFloat();
+    int*      GetInt();
+    uint32_t* GetUInt();
+};
+
+struct cPropertyList_s00c50f00 : VPad_s00c50f00<9, IEmpty_s00c50f00> {
+    virtual bool GetProperty(uint32_t key, cProperty_s00c50f00** out);
+};
+
+void __cdecl GetPropertyAsKeyInstance_s00c50f00(cPropertyList_s00c50f00* list, uint32_t key, uint32_t* out);
+
+struct IMission0_s00c50f00 : VPad_s00c50f00<27, IEmpty_s00c50f00> {
+    virtual void StartCompletedFeedbackTimer();
+};
+struct IMission1_s00c50f00 : VPad_s00c50f00<46, IMission0_s00c50f00> {
+    virtual bool SetupTargetPlanet();
+};
+struct IMission2_s00c50f00 : VPad_s00c50f00<8, IMission1_s00c50f00> {
+    virtual void AddMessageHandler(uint32_t message);
+};
+struct IMission3_s00c50f00 : IMission2_s00c50f00 {
+    virtual void RemoveMessageHandler(uint32_t message);
+};
+struct IMission4_s00c50f00 : VPad_s00c50f00<6, IMission3_s00c50f00> {
+    virtual void PreInit();
+};
+struct IMissionVtbl_s00c50f00 : IMission4_s00c50f00 {
+    virtual void DataExportOnInit();
+};
+
+struct IMissionHandler {
+    virtual void* slot00();
+    virtual bool  HandleMessage(uint32_t message, void* data);
+    virtual void  slot08();
+    virtual void  slot0c();
+};
+
+struct ISecondaryVtbl_s00c50f00;
+
+extern IMissionVtbl_s00c50f00        g_vtblMissionExplore_s00c50f00;
+extern ISecondaryVtbl_s00c50f00      g_vtblMissionSecondary_s00c50f00;
+extern IMissionHandler               g_vtblMissionHandler_s00c50f00;
+
+struct WString_s00c50f00 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void RangeInitialize(const wchar_t* text);
+    void ConstructFrom(const WString_s00c50f00* other);
+};
+WString_s00c50f00* __cdecl WStr_Format_s00c50f00(WString_s00c50f00* out, const wchar_t* format, ...);
+void  __cdecl EASTLFreeArray_s00c50f00(void* block);
+void* __cdecl EASTLAlloc_s00c50f00(uint32_t size, const char* name, int a, int b, const char* file, int line);
+extern wchar_t       g_fmtProgress_s00c50f00[];
+extern wchar_t       g_fmtDecimal_s00c50f00[];
+extern char          g_allocatorName_s00c50f00[];
+extern char          g_allocatorFile_s00c50f00[];
+
+struct tPlanetPick_s00c50f00 {
+    uint32_t mMode;
+    uint32_t pad04[17];
+    void Construct();
+    void Destroy();
+};
+
+struct tAllocHeader_s00c50f00 { uint32_t mCount; };
+
+struct tCityVisitInfoVector {
+    tCityVisitInfo* mpBegin;
+    tCityVisitInfo* mpEnd;
+    tCityVisitInfo* mpCapacity;
+    void Reserve(uint32_t count);
+    void InsertAtEnd(tCityVisitInfo* position, const tCityVisitInfo* value);
+};
+
+void* __cdecl FUN_00951bf0_s00c50f00(tCityVisitInfo* first, tCityVisitInfo* last, tCityVisitInfo* dst);
+void* __cdecl FUN_00c50e70_s00c50f00(tCityVisitInfo* first, tCityVisitInfo* last, tCityVisitInfo* dst);
+void  __cdecl FUN_00c50ad0_s00c50f00(tCityVisitInfo* first, tCityVisitInfo* last, tCityVisitInfo* dstEnd);
+
+struct tCityVector_s00c50f00 {
+    void*   mpAllocator;
+    cCity_s00c50f00** mpBegin;
+    cCity_s00c50f00** mpEnd;
+};
+
+extern char g_nounTypeKey0_s00c50f00[];
+extern char g_nounTypeKey1_s00c50f00[];
+extern char g_nounTypeKey2_s00c50f00[];
+extern char g_nounTypeKey3_s00c50f00[];
+extern char g_nounAllocator_s00c50f00[];
+
+struct cGameNounManager_s00c50f00 {
+    tCityVector_s00c50f00* GetGameDataVector(void*, void*, void*, void*, void*);
+    void* UnkAce2c0();
+};
+extern "C" cGameNounManager_s00c50f00* __cdecl NounManager_s00c50f00();
+
+struct cCitySpatial_s00c50f00 : VPad_s00c50f00<11, IEmpty_s00c50f00> {
+    virtual const Vec3_s00c50f00* GetPosition();
+};
+struct cCity_s00c50f00 {
+    uint8_t      pad000[0x120];
+    cCitySpatial_s00c50f00 mSpatial;
+    uint8_t      pad124[0x1dc];
+    float        mEffectHeight;
+    void SetVisitEffectActive(bool active, float height);
+};
+
+struct cPlanet_s00c50f00 {
+    int  UnkC70e00();
+    bool HasCommContextFlag();
+};
+struct cPlanetRecord_s00c50f00 { bool UnkBB9d40(); };
+
+extern "C" cPlanet_s00c50f00*       __cdecl GetActivePlanet_s00c50f00();
+extern "C" cPlanetRecord_s00c50f00* __cdecl GetActivePlanetRecord_s00c50f00();
+extern "C" void*                    __cdecl GetUniverseContext_s00c50f00();
+extern "C" cCity_s00c50f00*         __cdecl FUN_00ac9dd0_s00c50f00(void* nounGroup, const Vec3_s00c50f00* position);
+
+struct cMinimapWin_s00c50f00 {
+    void RemoveIcon(cCity_s00c50f00* city, int a, int b);
+};
+struct cMinimapProvider_s00c50f00 {
+    cMinimapWin_s00c50f00* GetWin();
+};
+extern "C" cMinimapProvider_s00c50f00* __cdecl FUN_010666a0_s00c50f00();
+extern "C" void __cdecl FUN_01041d50_s00c50f00(cCity_s00c50f00* city, cMinimapWin_s00c50f00* win);
+
+struct cPlayerInventory_s00c50f00 {
+    uint8_t pad000[0x718];
+    Vec3_s00c50f00 mPlayerPosition;
+};
+struct cSPSimulatorSpaceGame_s00c50f00 {
+    cPlayerInventory_s00c50f00* GetPlayerInventory();
+};
+extern "C" cSPSimulatorSpaceGame_s00c50f00* __cdecl GetUFOSimulator_s00c50f00();
+
+struct RandomLinearCongruential_s00c50f00 { double RandomDouble(); };
+extern RandomLinearCongruential_s00c50f00 g_spRandom_s00c50f00;
+
+const Vec3_s00c50f00* __cdecl Swarm_Normalize_s00c50f00(Vec3_s00c50f00* out, const Vec3_s00c50f00* in);
+
+struct IArchiveWriter_s00c50f00 : VPad_s00c50f00<6, IEmpty_s00c50f00> {
+    virtual void* GetStream();
+};
+struct IArchiver0_s00c50f00 : VPad_s00c50f00<6, IEmpty_s00c50f00> {
+    virtual void* GetStream();
+};
+struct IArchiver1_s00c50f00 : IArchiver0_s00c50f00 {
+    virtual void* EndRead();
+};
+struct IArchiver2 : IArchiver1_s00c50f00 {
+    virtual IArchiveWriter_s00c50f00* GetWriter();
+};
+
+void __cdecl EA_ReadInt32_s00c50f00(void* stream, void* out, int count, int flag);
+void* __cdecl FUN_00c50b10_s00c50f00(IArchiver2* stream, tCityVisitInfo* record);
+
+class cSPMission_s00c50f00 : public IMissionVtbl_s00c50f00 {
+  public:
+    ISecondaryVtbl_s00c50f00* mpVtblSecondary;
+    uint8_t          pad008[0x02c];
+    IMissionHandler* mpHandlerVtbl;
+    uint8_t          pad038[0x148];
+    cPropertyList_s00c50f00* mpMissionPropList;
+    uint8_t          pad184[0x06c];
+
+    void     ConstructBase();
+    bool     Init();
+    uint32_t ReadTargetPlanetType();
+    void*    GetPlanetRecordFromTargetType(uint32_t type);
+    void     SetTargetPlanetRecord(void* record);
+    cPlanet_s00c50f00* GetTargetPlanet();
+    void*    PickPlanet(tPlanetPick_s00c50f00* pick);
+    void     TriggerUIUpdate();
+    bool     GetTagString(int tag, WString_s00c50f00* out);
+    void     OnAccept();
+    void     ShutdownSystems();
+
+    int      Update(uint32_t delta);
+    void     Unk471c0();
+    void     Unk472e0();
+    void     UnkC2e4e0();
+    void     UnkC44b80();
+    void     UnkC44bd0();
+    void     UnkC4a0c0();
+};
+
+struct tMissionVtblSlots_s00c50f00 {
+    IMissionVtbl_s00c50f00*    mpMain;
+    ISecondaryVtbl_s00c50f00*  mpSecondary;
+    uint8_t          pad008[0x02c];
+    IMissionHandler* mpHandler;
+};
+
+class cSPMissionExplore : public cSPMission_s00c50f00 {
+  public:
+    enum eExploreMissionState { kVisitPlanet = 0, kReturnForReward = 1 };
+    eExploreMissionState mExploreMissionState;
+    bool      mbVisitCities;
+    float     mVisitRadius;
+    float     mEffectHeight;
+    float     mEffectHeightJitter;
+    int       mNumCitiesToVisit;
+    uint32_t  mNumVisitedCities;
+    uint32_t  mExploreType;
+    bool      mbCityVisitInfoInitialized;
+    uint8_t   pad211[3];
+    tCityVisitInfoVector mCityVisitInfo;
+
+    cSPMissionExplore* Construct();
+    uint32_t GetVisitCountProperty();
+    bool     Init();
+    WString_s00c50f00* GetProgressString(WString_s00c50f00* out);
+    bool     GetTagString(int tag, WString_s00c50f00* out);
+    tCityVisitInfo* FindCityRecord(cCity_s00c50f00* city);
+    void     MarkCityVisitedInMiniMap(cCity_s00c50f00* city);
+    void     InitCityEffects();
+    void     RevertMiniMapIcons();
+    void     DestroyCityEffects();
+    void     OnAccept();
+    void     ShutdownSystems();
+    void     ReturnForRewards();
+    int      Update(uint32_t delta);
+    void     AbortToRewardState();
+    void     AddMessageHandlers();
+    void     RemoveMessageHandlers();
+
+    tCityVector_s00c50f00* Cities()
+    {
+        return NounManager_s00c50f00()->GetGameDataVector(g_nounTypeKey0_s00c50f00, g_nounTypeKey1_s00c50f00, g_nounTypeKey2_s00c50f00,
+                                                          g_nounTypeKey3_s00c50f00, g_nounAllocator_s00c50f00);
+    }
+};
+
+// 0x00c50f00 -- GetVisitCountProperty
+// @ 0x00c50f00
+uint32_t cSPMissionExplore::GetVisitCountProperty()
+{
+    if (mbVisitCities) {
+        uint32_t value = 0;
+        cPropertyList_s00c50f00* propList = mpMissionPropList;
+        cProperty_s00c50f00* property;
+        if (propList && propList->GetProperty(0x61e37e5f, &property) && property->mType == 10)
+            value = *property->GetUInt();
+        return value;
+    }
+    return 0x74bf58cb;
+}
+
+// skipped 0x00c50f50 (Construct): proven-equivalent in the slice; our third vptr store lands
+// 4 bytes later than retail's (register/scheduling difference, not expressible in C++ here).
+
+// 0x00c51010 -- Init
+// @ 0x00c51010
+bool cSPMissionExplore::Init()
+{
+    if (!cSPMission_s00c50f00::Init())
+        return false;
+    PreInit();
+
+    cProperty_s00c50f00* property;
+    if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd02, &property) && property->mType == 1)
+        mbVisitCities = *property->GetBool();
+
+    if (mbVisitCities) {
+        uint32_t targetPlanetKey;
+        uint32_t targetTypeKey;
+        GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x7a2db2dd, &targetPlanetKey);
+        GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x55bbd04, &targetTypeKey);
+
+        if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd05, &property) && property->mType == 13)
+            mVisitRadius = *property->GetFloat();
+        if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd06, &property) && property->mType == 13)
+            mEffectHeight = *property->GetFloat();
+        if (mpMissionPropList && mpMissionPropList->GetProperty(0x5ad6f10, &property) && property->mType == 13)
+            mEffectHeightJitter = *property->GetFloat();
+        if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd07, &property) && property->mType == 9)
+            mNumCitiesToVisit = *property->GetInt();
+    }
+
+    GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x55bbd08, &mExploreType);
+
+    uint32_t targetType = ReadTargetPlanetType();
+    if (targetType != 0x2ca33bdb) {
+        void* record = GetPlanetRecordFromTargetType(targetType);
+        if (record)
+            SetTargetPlanetRecord(record);
+        if (!GetTargetPlanet()) {
+            tPlanetPick_s00c50f00 pick;
+            pick.Construct();
+            pick.mMode = 0x3c;
+            void* planet = PickPlanet(&pick);
+            if (!planet) {
+                pick.Destroy();
+                return false;
+            }
+            SetTargetPlanetRecord(planet);
+            pick.Destroy();
+        }
+    }
+
+    if (!SetupTargetPlanet())
+        return false;
+    UnkC4a0c0();
+    DataExportOnInit();
+    return true;
+}
+
+// skipped 0x00c512f0 (InsertAtEnd): slice body compiles 324 bytes, retail 334; the grow
+// path's copy/reserve sequence is not byte-exact in the slice either (no slice manifest row).
+
+// 0x00c51590 -- GetProgressString
+// @ 0x00c51590
+WString_s00c50f00* cSPMissionExplore::GetProgressString(WString_s00c50f00* out)
+{
+    return WStr_Format_s00c50f00(out, g_fmtProgress_s00c50f00, mNumVisitedCities, mNumCitiesToVisit);
+}
+
+// 0x00c515c0 -- GetTagString
+// @ 0x00c515c0
+bool cSPMissionExplore::GetTagString(int tag, WString_s00c50f00* out)
+{
+    if (mbVisitCities) {
+        if (tag == (int)0xabc4e416) {
+            WStr_Format_s00c50f00(out, g_fmtDecimal_s00c50f00, mNumCitiesToVisit);
+            return true;
+        }
+        if (tag == 0x322dd3e2) {
+            WStr_Format_s00c50f00(out, g_fmtDecimal_s00c50f00, mNumCitiesToVisit - mNumVisitedCities);
+            return true;
+        }
+    }
+    return cSPMission_s00c50f00::GetTagString(tag, out);
+}
+
+// 0x00c51630 -- read the visited-city vector
+// @ 0x00c51630
+void __cdecl FUN_00c51630(IArchiver2* stream, tCityVisitInfoVector* vector)
+{
+    tCityVisitInfo* begin = vector->mpBegin;
+    tCityVisitInfo* end = vector->mpEnd;
+    FUN_00951bf0_s00c50f00(end, end, begin);
+    vector->mpEnd -= end - begin;
+
+    uint32_t count = 0;
+    void* pStream = stream->GetWriter()->GetStream();
+    EA_ReadInt32_s00c50f00(pStream, &count, 1, 0);
+    vector->Reserve(count);
+
+    for (uint32_t i = 0; i < count; i++) {
+        tCityVisitInfo record;
+        record.mbVisited = false;
+        record.mEffectHeight = 0.0f;
+        FUN_00c50b10_s00c50f00(stream, &record);
+        if (vector->mpEnd < vector->mpCapacity) {
+            tCityVisitInfo* slot = vector->mpEnd++;
+            if (slot) {
+                slot->mPosition.x = record.mPosition.x;
+                slot->mPosition.y = record.mPosition.y;
+                slot->mPosition.z = record.mPosition.z;
+                slot->mbVisited = record.mbVisited;
+                slot->mEffectHeight = record.mEffectHeight;
+            }
+        } else {
+            vector->InsertAtEnd(vector->mpEnd, &record);
+        }
+    }
+    stream->EndRead();
+}
+
+// skipped 0x00c51740 (InitCityEffects): frame/loop-addressing difference; slice 468 bytes
+// vs retail 437 (frame pointer + 16-byte alignment and incremented city-vector base).
+
+// skipped 0x00c51900 (RevertMiniMapIcons): slice body 155 bytes, retail 156; the single
+// differing byte is an instruction-form choice (no matching source shape found).
+
+// 0x00c519a0 -- DestroyCityEffects
+struct tCityVecInner_c519a0 {
+    cCity_s00c50f00** mpBegin;
+    cCity_s00c50f00** mpEnd;
+    cCity_s00c50f00** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cCity_s00c50f00* operator[](int i) const { return mpBegin[i]; }
+};
+struct tCityVecHolder_c519a0 { void* mpVtbl; tCityVecInner_c519a0 mData; };
+// @ 0x00c519a0
+void cSPMissionExplore::DestroyCityEffects()
+{
+    if (!mbVisitCities)
+        return;
+    cGameNounManager_s00c50f00* nounMgr = NounManager_s00c50f00();
+    tCityVecHolder_c519a0* holder = (tCityVecHolder_c519a0*)nounMgr->GetGameDataVector(
+        g_nounTypeKey0_s00c50f00, g_nounTypeKey1_s00c50f00, g_nounTypeKey2_s00c50f00, g_nounTypeKey3_s00c50f00, (void*)0x018c43e8);
+    tCityVecInner_c519a0& cities = holder->mData;
+    int count = cities.size();
+    for (int i = 0; i < count; i++) {
+        cCity_s00c50f00* city = cities[i];
+        city->SetVisitEffectActive(false, city->mEffectHeight);
+    }
+}
+
+// 0x00c51a10 -- OnAccept
+struct tCityVecInner_c51a10 {
+    cCity_s00c50f00** mpBegin;
+    cCity_s00c50f00** mpEnd;
+    cCity_s00c50f00** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct tCityVecHolder_c51a10 { void* mpVtbl; tCityVecInner_c51a10 mData; };
+// @ 0x00c51a10
+void cSPMissionExplore::OnAccept()
+{
+    cSPMission_s00c50f00::OnAccept();
+    if (!mbVisitCities)
+        return;
+    if (GetActivePlanet_s00c50f00() != cSPMission_s00c50f00::GetTargetPlanet())
+        return;
+    if (GetUniverseContext_s00c50f00())
+        return;
+
+    cGameNounManager_s00c50f00* nounMgr = NounManager_s00c50f00();
+    tCityVecHolder_c51a10* holder = (tCityVecHolder_c51a10*)nounMgr->GetGameDataVector(
+        g_nounTypeKey0_s00c50f00, g_nounTypeKey1_s00c50f00, g_nounTypeKey2_s00c50f00, g_nounTypeKey3_s00c50f00, (void*)0x018c43e8);
+    tCityVecInner_c51a10& cities = holder->mData;
+    int count = cities.size();
+    mNumCitiesToVisit = sp_min_s00c50f00(mNumCitiesToVisit, count);
+    InitCityEffects();
+}
+
+// 0x00c51aa0 -- ShutdownSystems
+// @ 0x00c51aa0
+void cSPMissionExplore::ShutdownSystems()
+{
+    cSPMission_s00c50f00::ShutdownSystems();
+    DestroyCityEffects();
+    RevertMiniMapIcons();
+}
+
+// 0x00c51ac0 -- ReturnForRewards
+// @ 0x00c51ac0
+void cSPMissionExplore::ReturnForRewards()
+{
+    if (mExploreMissionState == kReturnForReward)
+        return;
+    StartCompletedFeedbackTimer();
+    if (mExploreMissionState != kReturnForReward) {
+        mExploreMissionState = kReturnForReward;
+        cSPMission_s00c50f00::TriggerUIUpdate();
+    }
+    Unk472e0();
+    Unk471c0();
+    DestroyCityEffects();
+}
+
+// 0x00c51b10 -- message handler
+struct MissionHandlerBase_s00c50f00 {
+    bool HandleMessage(uint32_t message, void* data);
+};
+struct ExploreHandlerState_s00c50f00 { char pad00[0x1c0]; bool mbVisitCities; };
+// @ 0x00c51b10
+bool IMissionHandler::HandleMessage(uint32_t message, void* data)
+{
+    switch ((int)message) {
+    case 0x248975f: {
+        if (((ExploreHandlerState_s00c50f00*)this)->mbVisitCities) {
+            cSPMissionExplore* mission = (cSPMissionExplore*)((char*)this - 0x34);
+            if (GetActivePlanet_s00c50f00() == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00())
+                mission->InitCityEffects();
+        }
+        break;
+    }
+    case 0x2489760: {
+        if (((ExploreHandlerState_s00c50f00*)this)->mbVisitCities) {
+            cSPMissionExplore* mission = (cSPMissionExplore*)((char*)this - 0x34);
+            if (GetActivePlanet_s00c50f00() == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00()) {
+                mission->DestroyCityEffects();
+            }
+        }
+        break;
+    }
+    }
+    return ((MissionHandlerBase_s00c50f00*)this)->HandleMessage(message, data);
+}
+
+// skipped 0x00c51bb0 (Update): switch/register-scheduling difference; slice 646 bytes vs
+// retail 652 (mission state kept in a callee-saved register and re-tested at each edge).
+
+// 0x00c51e40 -- AbortToRewardState
+// @ 0x00c51e40
+void cSPMissionExplore::AbortToRewardState()
+{
+    UnkC2e4e0();
+    if (mExploreMissionState == kReturnForReward)
+        return;
+    StartCompletedFeedbackTimer();
+    if (mExploreMissionState != kReturnForReward) {
+        mExploreMissionState = kReturnForReward;
+        cSPMission_s00c50f00::TriggerUIUpdate();
+    }
+    Unk472e0();
+    Unk471c0();
+    DestroyCityEffects();
+}
+
+}  // namespace SP

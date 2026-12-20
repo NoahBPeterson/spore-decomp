@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ??$uninitialized_copy_ptr@UWString_s00cd7010@@@eastl@@YAPAUWString_s00cd7010@@PAU1@00@Z  00cd70c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ??$uninitialized_copy@USpVectorV@@@eastl@@YA?AU?$generic_iterator@USpVectorV@@@0@U10@00@Z  00cd7080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?ClearNodeField4@HashOwner_s00cd6e90@@QAEXXZ  00cd6e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  _FUN_00cd45c0  00cd45c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?insert@PtrVec_s00cd0550@@QAEXPAPAX0@Z  00cd0550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -17,6 +18,7 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd4180@TM@@QAEXHMMH@Z  00cd4180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd41d0@TM@@QAEXMMH@Z  00cd41d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd4220@TM@@QAEXHMMH@Z  00cd4220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd4270@@YGPBDH@Z  00cd4270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd43c0@TM@@QAEXPAX@Z  00cd43c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?RegisterCityHallAndStartCinematic@TM@@QAEXPAH@Z  00cd43e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd4460@TM@@QAEIH@Z  00cd4460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
