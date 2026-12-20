@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwsemaphore.cpp  ?UpdateCancelCount@RwSemaphoreData@thread@core@rw@@QAEXH@Z  011ed350  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?set@StreamName@@QAEPAU1@HDPBD@Z  011ed3b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?CloseHandleIfSet@thread@core@rw@@YIXPAPAX@Z  011ed3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?Init@Semaphore@thread@core@rw@@QAEEPBX@Z  011ed400  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?Wait@Semaphore@thread@core@rw@@QAEIPAI@Z  011ed470  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?Post@Semaphore@thread@core@rw@@QAEIH@Z  011ed520  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwsemaphore.cpp  ?ctor0@Semaphore@thread@core@rw@@QAEPAV1234@PBUStreamName@@_N@Z  011ed5d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

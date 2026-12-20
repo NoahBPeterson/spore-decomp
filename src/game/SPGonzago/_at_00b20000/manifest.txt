@@ -79,3 +79,4 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2f740@s00b2e940@@YAEXZ  00b2f740  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2f7b0@s00b2e940@@YAXXZ  00b2f7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2f7e0@S@s00b2e940@@QAEXH@Z  00b2f7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPGonzago/_at_00b20000.cpp  ??1cTerrainDistributeInfo_s00b2afb0@SP@s00b2a8d0@@UAE@XZ  00b2afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

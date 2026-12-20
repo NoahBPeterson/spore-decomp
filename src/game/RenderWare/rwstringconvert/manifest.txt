@@ -1,0 +1,10 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU32ToA@stdc@core@rw@@YAPADPADH@Z  011ecf70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/RenderWare/rwstringconvert.cpp  _FUN_011ecfa0  011ecfa0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU32ToBase@stdc@core@rw@@YAPADPADII@Z  011ecff0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU64ToBase@stdc@core@rw@@YAPADPAD_KII@Z  011ed020  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU32ToHexUpper@stdc@core@rw@@YAPADPADI@Z  011ed070  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU32ToHexLower@stdc@core@rw@@YAPADPADI@Z  011ed0b0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertIToA@stdc@core@rw@@YAPADIPADH@Z  011ed0f0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertI64ToA@stdc@core@rw@@YAPAD_JPADHH@Z  011ed190  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwstringconvert.cpp  ?ConvertU32ToStr@stdc@core@rw@@YAPADIPADH@Z  011ed230  /vc71 /O2 /MD /Gy /TP

@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f4fb0@@YIHPAI@Z 011f4fb0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f4fd0@IBufB@@QAEPAXPAPAX@Z 011f4fd0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f5010@@YAPAIPAIPAHIHII@Z 011f5010 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f50d0@@YAIPAIPAE@Z 011f50d0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f51d0@@YA?AURwResourceDescriptor@@XZ 011f51d0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f5bd0@@YAHIIIHPAI0@Z 011f5bd0 /vc71 /O2 /MD /Gy /EHsc /TP

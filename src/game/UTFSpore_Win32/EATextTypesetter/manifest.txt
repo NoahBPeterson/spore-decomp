@@ -53,3 +53,5 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089b300@8  0089b300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4RunVec@ns0089d2b0@@QAEAAU01@ABU01@@Z  0089d2b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AssignFrom@Obj_0089d300@@QAEPAU1@PBU1@@Z  0089d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertFromIterator@UIntVector@port_0089aac0@@QAEXPAIPBI1H@Z  0089aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Append@LineLayout@Text@EA@@QAEXABV123@H@Z  0089cc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
