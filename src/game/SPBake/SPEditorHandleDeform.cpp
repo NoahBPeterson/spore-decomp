@@ -12,6 +12,7 @@
 #include "SP/cSPEditorHandle.h"
 #include "SP/cSPEditorHandleDeform.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
@@ -25,8 +26,6 @@ void operator delete[](void*);  // 0x00f47380
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
 };
-struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPEditorTuning; }
@@ -114,7 +113,7 @@ virtual void v18();
     cMWModel* mOverdrawModel;              // +0x18
     char pad1c[0x34];
 
-    int Init(cSPEditorBlock* block, bool b, u32 a, u32 c);   // 0x47db30 (returns self)
+    void Init(cSPEditorBlock* block, bool b, u32 a, u32 c);  // 0x47db30
 };
 struct cSPEditorBlock {
     char pad0[0x10];
@@ -200,7 +199,6 @@ static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 extern Vector3* Vec3_Sub(Vector3* out, void* a, void* b);                       // FUN_0041db10
 extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
 extern Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);              // FUN_0047ff90
-extern Vector3* Vec3_Normalize(Vector3* out, Vector3* v);                          // FUN_00436ce0
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -449,8 +447,8 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
                     Vector3 dir;
                     *(Vec3POD*)&tmp = *(Vec3POD*)Mat3_TransformDir(&dir, &m.v, (Vector3*)&tmp);
                     {
-                        Vector3 nrm;
-                        mVec12c = *Vec3_Normalize(&nrm, (Vector3*)&tmp);
+                        cSPVector3 nrm;
+                        mVec12c = *Vector3_Normalize(&nrm, (cSPVector3 const*)&tmp);
                     }
                 }
             }

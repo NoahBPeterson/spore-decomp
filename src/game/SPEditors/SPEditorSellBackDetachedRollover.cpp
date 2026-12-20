@@ -26,22 +26,13 @@ struct CPL {  // defined in Spui/_at_00820000.cpp
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
-// retail calls 0x00810620 with no argument here, so this file keeps a view with that signature
-class cSPUILayoutManager_s005c_bfd0 {
+extern "C" cSPUILayoutManager* SPUILayoutManager();  // 0x00805070 / 0x0080fee0 (defined in SPGonzago/SPLinkAccessors.cpp)
+class cDetachedRollover : public cSPUIPropertyLayout {
  public:
-  IWindow* GetWorldMainWindow();  // 0x00810620
-};
-cSPUILayoutManager_s005c_bfd0* __stdcall SPUIHelpers_GetLayoutManager(unsigned int id);  // 0x00805070
-class cDetachedRollover {
- public:
-  bool BaseInit();  // 0x00828250 (cSPUIPropertyLayout::Init)
   bool Init(unsigned short value);   // 0x005cbfd0
   void HideWin();                    // 0x005cc0e0
   bool IsWinVisible();               // 0x005cc100
 
-  char pad0[0xc];
-  cSPUILayout mLayout;                          // +0xc
-  char pad24[0x78 - 0x24];
   IWindow* mWin;                     // +0x78
   IWindow* mWin7c;                   // +0x7c
   IWindow* mWin80;                   // +0x80
@@ -92,7 +83,7 @@ cSPUISellBackRollover::cSPUISellBackRollover()
 // @ 0x005cbfd0
 bool cDetachedRollover::Init(unsigned short value)
 {
-  bool ok = BaseInit();
+  bool ok = cSPUIPropertyLayout::Init();
   if (ok) {
     mWin = mLayout.FindWindowByID(0, true);
     if (mWin) {
@@ -106,7 +97,7 @@ bool cDetachedRollover::Init(unsigned short value)
       mWord94 = value;
       mWin88 = p88;
       if (!mWin->GetParent()) {
-        IWindow* main = SPUIHelpers_GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+        IWindow* main = SPUILayoutManager()->GetWorldMainWindow(0x5b598fa);
         main->ChildAdd(mWin);
       }
     }

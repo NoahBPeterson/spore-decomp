@@ -11,11 +11,12 @@ extern "C" char g_1525ba4[];
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPUIAssetGrid.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+#include "SP/Accessor.h"
+#include "SP/EastlStandIns.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int) throw(...);
-extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -46,7 +47,6 @@ struct PBase2 {
 };
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int) throw(...);
-extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -73,7 +73,6 @@ struct cSPUIAssetComments_s0064_dbd0 : PBase1, PBase2 {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* __cdecl AuthManager();             // FUN_00607a60
-extern "C" void  __cdecl FUN_4e0850(void*, const wchar_t*, int64_t);
 extern "C" int64_t __cdecl GetURL(uint32_t, void*) throw(...);    // FUN_006214c0
 
 // @ 0x0064e170
@@ -148,7 +147,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
                 wchar_t* rest = (wchar_t*)(*pp + g_sporeprofileLen * 2);
                 if (rest) {
                     int64_t parsed = FUN_0092d710(rest, 0, 10);
-                    void* ms = MessageServer();
+                    void* ms = SP::MessageServer();
                     ((void(__thiscall*)(void*, uint32_t, int64_t*, int))VT(ms)[0x14 / 4])(ms, 0x6299932, &parsed, 0);
                 }
             } else {
@@ -202,9 +201,7 @@ bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
     buf[2] = 0x1667bae;
     GetURL(0x53f0df9, buf);
     int64_t val = *(int64_t*)(buf + 4);
-    FUN_4e0850(buf + 2, L"%I64u", val);
-    void* ms = MessageServer();
-    (void)ms;
+    ((SP::string*)(buf + 2))->sprintf((const char*)L"%I64u", val);
     return false;
 }
 

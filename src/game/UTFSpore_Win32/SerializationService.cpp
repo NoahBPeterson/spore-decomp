@@ -10,6 +10,11 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/UTFWinTools/SerializationService.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "EA/Trace/LogReporterVector.h"
+
+// The vector-of-intrusive-pointers range erase at 0x00e25bd0 is declared (as its folded definition) in
+// EA/Trace/LogReporterVector.h.  Alias the raw plugin-vector view onto that spelling so the call binds there.
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVector;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
@@ -79,7 +84,6 @@ struct SerializationService {
 };
 struct RcVec {                       // eastl::vector<AutoRefCount<..>, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
-  void __thiscall erase(void** first, void** last);   // 0xe25bd0
 };
 struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
@@ -176,7 +180,11 @@ void SerializationService::RemovePlugin(IUnknown32* obj)
     }
   }
   if (it != plugins->e) {
-    plugins->erase(it, plugins->e);
+    union { RcVec* raw; LogReporterVector* typed; } pv;
+    pv.raw = plugins;
+    union { void** raw; LogReporterVector::iterator typed; } fst;
+    fst.raw = it;
+    pv.typed->erase(fst.typed, pv.typed->mpEnd);
     binders->clear_all();
     void** e2 = plugins->e;
     for (void** q = plugins->b; q != e2; ++q) {
@@ -195,5 +203,7 @@ void SerializationService::ClearAll()
 {
   ((SpVec*)&mBinders.mpBegin)->clear_all();
   RcVec* plugins = (RcVec*)&mPlugins.mpBegin;
-  plugins->erase(plugins->b, plugins->e);
+  union { RcVec* raw; LogReporterVector* typed; } pv;
+  pv.raw = plugins;
+  pv.typed->erase(pv.typed->mpBegin, pv.typed->mpEnd);
 }

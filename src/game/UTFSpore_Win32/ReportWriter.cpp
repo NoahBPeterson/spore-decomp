@@ -364,9 +364,9 @@ int ReportWriter::GetAddressLocation(void* addr, char* buf, unsigned n, int* a, 
 // @ 0x0091ee80
 unsigned int EA::Debug::ReportWriter::GetAddressLocationString(void const * addr, char * buf, unsigned int n)
 {
-    unsigned int a = 0, b = 0;
+    int a = 0, b = 0;
     char loc[384];
-    if (GetAddressLocation(addr, loc, 0x180, a, b) != 0) {
+    if (((::ReportWriter*)this)->GetAddressLocation((HMODULE)addr, loc, 0x180, &a, &b) != 0) {
         _snprintf(buf, n, "0x%08x \"%s\":0x%04x:0x%08x", (unsigned)addr, loc, a, b);
         return 1;
     }

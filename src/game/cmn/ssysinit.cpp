@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/audio/core/System.h"
 int F_01140760();  // 0x01140760
 bool FUN_011330e0();  // 0x011330e0
 int F_01140780();  // 0x01140780
@@ -23,7 +24,6 @@ void  __cdecl Sub_1156480(int a);                      // 0x1156480
 void  __cdecl Sub_11563b0(void);                       // 0x11563b0
 void  __cdecl SNDI_precalcaztospkrvol(void);           // 0x1155f40
 void  __cdecl MIX_create(void* desc);                  // 0x1142a80
-void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
 void* __fastcall Sys16_Alloc(void* self, int pad, unsigned size, const char* name,
                              unsigned align, unsigned zero);        // 0x112c820
 // ---- items of slice s0113ec90 end
@@ -83,7 +83,7 @@ int F_0113eda0(unsigned* out)
     unsigned r = A32(0x16e7be8);
     unsigned* src = (unsigned*)0x16e7bf0;
     for (int i = 0; i < 7; i++) out[i] = src[i];
-    return (int)r;
+    return r;
 }
 
 struct Counts_0113ee40 {
@@ -136,9 +136,9 @@ int SNDSYS_restore()
     FUN_01142690();
     SNDPLATFORM_restore();
     Sub_1133450();
-    void* sys = Ap(0x16e61a8);
-    Sys16_Free(sys, 0, Ap(0x16e7c78), 0);
-    Sys16_Free(sys, 0, Ap(0x16e7c7c), 0);
+    rw::audio::core::System* sys = (rw::audio::core::System*)Ap(0x16e61a8);
+    sys->Free(Ap(0x16e7c78), 0);
+    sys->Free(Ap(0x16e7c7c), 0);
     Sub_1133460();
     g_16e7c1c = 0;
     return 0;
@@ -149,7 +149,7 @@ int SNDSYS_restore()
 namespace  {
 int SNDSYSI_chanpubinit()
 {
-    int nch = (int)(short)A16(0x16e7c20);
+    int nch = (short)A16(0x16e7c20);
     int chan = A32(0x15bfe38) + 0x21;
     int size = chan * nch * 4;
     void* sys = Ap(0x16e61a8);

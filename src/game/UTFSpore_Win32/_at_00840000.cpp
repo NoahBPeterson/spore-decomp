@@ -8,6 +8,7 @@
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
 #include "EA/AutoRefCount.h"
+#include "eastl/string.h"
 using EA::AutoRefCount;
 namespace EA {
 namespace ArgScript {
@@ -115,7 +116,7 @@ using eastl::Hashtable;
 using eastl::vec;
 namespace EA {
 namespace ArgScript {
-class cArguments_s0084_7200 {
+class cArguments_s0084_7200 : public cArguments {
     public: unsigned char pad[0x44];
     cArguments_s0084_7200();
     ~cArguments_s0084_7200();
@@ -194,16 +195,12 @@ struct IncludeRecord {
     void*    mField10;     // +0x10
     void*    mField14;     // +0x14
 };
-void WStr_Format(void* dest, void* fmt, ...);   // 0x0041e050
-struct string16W {
-    void* mpBegin;      // +0x00
-    void* mpEnd;        // +0x04
-    void* mpCapacity;   // +0x08
-    unsigned mPad;      // +0x0c
+struct string16W : eastl::string16 {
     string16W() {
-        mpBegin = gEmptyStr;
-        mpEnd = gEmptyStr;
-        mpCapacity = gEmptyStr + 2;
+        wchar_t* empty = (wchar_t*)gEmptyStr;
+        mpBegin = empty;
+        mpEnd = empty;
+        mpCapacity = empty + 1;
     }
     ~string16W() {
         if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin)
@@ -588,16 +585,16 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_4C)(void*, unsigned);
     typedef void  (__thiscall *PFN_0)(void*);
 
-    void** mainArgs = ((void**)((EA::ArgScript::cArguments*)args)->MainArguments(1));
+    char const* const const* mainArgs = args->MainArguments(1);
     void* err = ObjectErrorSingleton();
     string16W str;
-    WStr_Format(&str, &gLocalizedStringFmt, mainArgs[0]);
+    str.sprintf((const wchar_t*)&gLocalizedStringFmt, mainArgs[0]);
 
-    unsigned ctx[3] = { 0, 0, 0 };
+    void* ctx[3] = { 0, 0, 0 };
     ((PFN_78)*(unsigned*)(*(unsigned*)err + 0x78))(err, ctx, str.mpBegin,
         *(void**)((char*)this_ + 0x14), *(void**)((char*)this_ + 0x10));
-    ctx[2] = (unsigned)*(void**)((char*)this_ + 0x10);
-    ctx[1] = (unsigned)*(void**)((char*)this_ + 0x14);
+    ctx[2] = *(void**)((char*)this_ + 0x10);
+    ctx[1] = *(void**)((char*)this_ + 0x14);
 
     void* parser = ((PFN_58)*(unsigned*)(*(unsigned*)err + 0x58))(err, ctx);
     ObjRef out;

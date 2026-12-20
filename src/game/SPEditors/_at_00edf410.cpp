@@ -1,4 +1,7 @@
 // Functions near 0x00edf410 whose own source file is not known yet.
+#include "SP/Accessor.h"
+#include "cSPUILayoutManager.h"
+
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -238,9 +241,15 @@ struct il2c_vc7 {
     virtual void s1();
 };
 
-struct C_0067caa0 { int FUN_0067caa0(); };
 extern "C" int __stdcall SPUILayoutManager(unsigned int) throw(...);
-struct C_00810620 { int FUN_00810620(); };
+
+// Retail calls the getter with no stack argument: the world id is left on the
+// stack by the preceding SPUILayoutManager call.  This no-arg forwarder keeps
+// FUN_00edf410's machine code unchanged and forwards to the real getter.
+__declspec(noinline) EA::UTFWin::IWindow * __fastcall GetWorldMainWindow(cSPUILayoutManager* self)
+{
+    return self->GetWorldMainWindow(cSPUILayoutManager::kWorldIdGeneric);
+}
 
 // @ 0x00edf410
 extern "C" void __fastcall FUN_00edf410(char* self, int edx_unused)
@@ -264,13 +273,13 @@ extern "C" void __fastcall FUN_00edf410(char* self, int edx_unused)
     int t1059;
     t1002 = (int)((int)(self));
     if ((int)*(int*)((char*)(t1002) + 48) != (int)0) {
-        t1005 = (int)((C_0067caa0*)((int)(self)))->FUN_0067caa0();
+        t1005 = (int)SP::WindowManager();
         t1006 = (int)(*(int*)((char*)(t1002) + 48));
         t1009 = (int)(t1005);
         ((il2c_vc0*)(t1009))->s23((int)((int)1), (int)(t1006));
         t1015 = (int)SPUILayoutManager((unsigned int)((int)95787258));
         t1016 = (int)(t1015);
-        t1019 = (int)((C_00810620*)(t1016))->FUN_00810620();
+        t1019 = (int)GetWorldMainWindow((cSPUILayoutManager*)(t1016));
         t1020 = (int)(*(int*)((char*)(t1002) + 48));
         t1023 = (int)(t1019);
         ((il2c_vc1*)(t1023))->s55((int)(t1020));

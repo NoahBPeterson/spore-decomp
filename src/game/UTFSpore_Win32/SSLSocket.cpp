@@ -111,13 +111,6 @@ virtual void b28();
 virtual void b2c();
     virtual void b30(int a);
 };
-struct SSLManager {
-    char _b[0x190];
-    SSLManager* Ctor(ICoreAllocator* alloc);                  // 0x0094FC40
-    char RestoreClientSession(void* ssl, unsigned char* name); // 0x0094FD20
-    void* DeletingDtor(char flags);                           // 0x0094FE70
-    unsigned GetSession(const char* name);                    // 0x0094F910
-};
 struct FixedStr {
     char* begin;   // +0
     char* end;     // +4
@@ -502,7 +495,7 @@ char __fastcall StreamSSLSocket_Connect(void* self)
         str.mpCap = str.mBuffer + 32;
         str.mBuffer[0] = 0;
         ((Sock*)self)->GetSessionName(&str);
-        ((SSLManager*)PTR(self, 0x9c))->RestoreClientSession(sess, (unsigned char*)str.mpBegin);
+        ((EA::SSL::SSLManager*)PTR(self, 0x9c))->SetSession(sess, str.mpBegin);
         SSL_SESSION_free(sess);
         if (str.mpCap - str.mpBegin > 1 && str.mpBegin != 0 && str.mpBegin != str.mpBuffer)
             operator delete[](str.mpBegin);

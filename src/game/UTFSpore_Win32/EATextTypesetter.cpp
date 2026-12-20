@@ -864,7 +864,6 @@ namespace EA { namespace Text {
 struct ResizeStr { void resize(uint32_t n); };   // 0x00898a30
 struct ResizeAnalysis { void resize(uint32_t n); };   // 0x0089bc00
 struct ResizeGlyph { void resize(uint32_t n); };   // 0x00893480
-struct ResizeGlyphInfo { void resize(uint32_t n); };   // 0x0089bd50
 struct ResizeGlyphLayout { void resize(uint32_t n); };   // 0x0089bdb0
 struct ResizeUInt { void resize(uint32_t n); };   // 0x00887240
 }}
@@ -915,7 +914,7 @@ void Typesetter::FinalizeLine()
     if (curLen != len) {
         uint32_t gi = GlyphIndexOf(mLineLayout, len);
         ((ResizeGlyph&)mLineLayout.mGlyphArray).resize(gi);
-        ((ResizeGlyphInfo&)mLineLayout.mGlyphInfoArray).resize(gi);
+        ((ResizableVec<GlyphInfo>&)mLineLayout.mGlyphInfoArray).resize(gi);
         ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(gi);
         ((ResizeUInt&)mLineLayout.mCharIndexArray).resize(gi);
         ((ResizeStr&)mLineLayout.mCharArray).resize(len);

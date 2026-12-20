@@ -28,6 +28,7 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+#include "EA/Variant.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -631,40 +632,14 @@ double   Strtod(const wchar_t* p);                                     // 0x0062
 }
 }
 namespace EA {
-struct Variant_s0093_e5f0 {
-    enum eTypeId {
-        kTypeUndefined = 0, kTypeBool = 1, kTypeChar8 = 2, kTypeChar16 = 3, kTypeChar32 = 4,
-        kTypeInt8 = 5, kTypeUint8 = 6, kTypeInt16 = 7, kTypeUint16 = 8, kTypeInt32 = 9,
-        kTypeUint32 = 10, kTypeInt64 = 11, kTypeUint64 = 12, kTypeFloat = 13, kTypeDouble = 14,
-        kTypePointer = 15, kTypeVoid = 16, kTypeIUnknown32 = 17, kTypeString8 = 18,
-        kTypeString16 = 19, kTypeString32 = 20
-    };
-    enum eFlags {
-        kfNone = 0, kfTypeConstruct = 1, kfInvariant = 2, kfDestruct = 4, kfConstruct = 8,
-        kfCArray = 16, kfRawPointer = 32, kfPointerPtr = 64
-    };
-    struct Pointer {
-        void* mpData;
-        unsigned int mElementSize;
-        unsigned int mElementCount;
-    };
-
-    union {
-        unsigned char mGeneric[16];
-        Pointer mPointer;
-        unsigned short mUint16;
-    };
-    unsigned short mFlags;
-    unsigned short mTypeId;
-
-    Variant_s0093_e5f0() : mFlags(0), mTypeId(0) {}
+struct Variant_s0093_e5f0 : Variant {
+    Variant_s0093_e5f0() {}
     ~Variant_s0093_e5f0();                                                          // 0x00571ee0
     Variant_s0093_e5f0& operator=(const Variant_s0093_e5f0& x);                                // 0x00542b80
     Variant_s0093_e5f0& operator=(const eastl::string& x);                          // 0x004b5dd0
     Variant_s0093_e5f0& operator=(const eastl::wstring& x);                         // 0x004279d0
     void Assign(int typeId, int flags, const void* pData, unsigned elementSize, unsigned elementCount);  // 0x0093dd80
     void* GetData();                                                     // 0x00446ff0
-    unsigned GetCount();                                                 // 0x00571ef0
 };
 }
 namespace EA {
@@ -941,11 +916,11 @@ __forceinline bool ConvertToString8(Variant_s0093_e5f0* pDest, Variant_s0093_e5f
             break;
         }
         case Variant_s0093_e5f0::kTypeChar8:
-            pResult->assign((const char*)pSrc->GetData(), pSrc->GetCount());
+            pResult->assign((const char*)pSrc->GetData(), pSrc->GetElementCount());
             break;
         case Variant_s0093_e5f0::kTypeChar16: {
             const wchar_t* p = (const wchar_t*)pSrc->GetData();
-            unsigned n = pSrc->GetCount();
+            unsigned n = pSrc->GetElementCount();
             pResult->clear();
             for (unsigned i = 0; i < n; ++i)
                 pResult->append(1, (char)p[i]);
@@ -1038,14 +1013,14 @@ __forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5
         }
         case Variant_s0093_e5f0::kTypeChar8: {
             const char* p = (const char*)pSrc->GetData();
-            unsigned n = pSrc->GetCount();
+            unsigned n = pSrc->GetElementCount();
             pResult->clear();
             for (unsigned i = 0; i < n; ++i)
                 pResult->append(1, (wchar_t)p[i]);
             break;
         }
         case Variant_s0093_e5f0::kTypeChar16:
-            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetCount());
+            pResult->assign((const wchar_t*)pSrc->GetData(), pSrc->GetElementCount());
             break;
         case Variant_s0093_e5f0::kTypeInt8: {
             const int8_t* p = (const int8_t*)pSrc->GetData();

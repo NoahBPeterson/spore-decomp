@@ -10,15 +10,13 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 struct RBNode;
 struct ParamSink_s00a6_49f0 {  // defined in SPAudio/SmallFunctions.cpp
     void SetParam(bool);  // 0x00a649f0
 };
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    void SetSeed(unsigned int);  // 0x00936090
-}; } }
 struct RBTree {  // defined in SPGonzago/SPDramaManager.cpp
     void equal_range(RBNode**, unsigned int*);  // 0x00d4b450
 };
@@ -29,7 +27,7 @@ namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol { uint32_t mHash; const char* mpName; }; struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { void outlet_setempty(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d10
 namespace EA { namespace Audio { namespace Eapd { void outlet_symbol(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49df0
@@ -87,10 +85,10 @@ namespace Eapd {
 extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
-t_class* gpTableClass;            // 0x01675838
+EA::Audio::Eapd::t_class* gpTableClass;            // 0x01675838
 }
 namespace Eapd {
-t_class* gpRandWeightedClass;     // 0x0167583c
+EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x0167583c
 }
 namespace Eapd {
 extern t_symbol gEmptySymbol;            // 0x0167589c
@@ -146,9 +144,6 @@ namespace Eapd {
 extern "C" void*     EapdBindRemove(t_symbol s) throw(...);                                 // 0x00a671d0
 }
 namespace Eapd {
-}
-namespace Eapd {
-void*     pd_findbyclass(t_symbol name, t_symbol s2, t_class* c);     // 0x00a671f0
 }
 namespace Eapd {
 void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0744
@@ -872,10 +867,6 @@ float __cdecl FUN_00a68fe0(void* self, float total);
 float __cdecl FUN_00a68fe0(double x);                         // 0x00a68fe0
 extern uint32 g_eapdA_16758ac;           // 0x016758ac
 extern uint32 g_eapdB_16758b0;           // 0x016758b0
-struct FxAccum {                       // wrapper for the 0x00936090 thiscall setter
-    void Set(float v);                  // 0x00936090 (seed/time path)
-    void SetBits(int bits);             // 0x00936090 (stores the raw dword)
-};
 struct FXElem {                         // 0x0c
     int   state;                        // +0x00
     float value;                        // +0x04
@@ -1142,7 +1133,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
         }
     }
     if (sym7.mHash != gEmptySymbol.mHash) {
-        if (pd_findbyclass(sym7, symC, gpTableClass) != 0)
+        if (EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&sym7, gpTableClass) != 0)
             return 0;
     }
     if (val1 > val2)
@@ -1156,8 +1147,8 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
         *(float*)(p + 4) = 0.0f;
         p += 0xc;
     }
-    t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
-    TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)cls);
+    EA::Audio::Eapd::t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
+    TX* x = (TX*)EA::Audio::Eapd::pd_new(cls);
     if (x == 0) {
         EA::Audio::Eapd::freebytes(buf, val2 * 4);
         return x;
@@ -1344,7 +1335,7 @@ void __cdecl fx_set_accum(FXTableBase* self, float v)
 {
     // The setter's own argument is the raw float bits (retail passes the float dword through
     // without any fp conversion).
-    ((FxAccum*)&self->accum)->SetBits(*(const int*)&v);   // 0x00936090, thiscall
+    ((EA::Random::RandomLinearCongruential*)&self->accum)->SetSeed(*(const int*)&v);   // 0x00936090, thiscall
 }
 
 // @ 0x00a63310

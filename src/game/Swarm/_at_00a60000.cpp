@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "rw/math/fpu/VectorTemplates.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
@@ -110,15 +111,7 @@ struct DrawInfoTarget {
 }
 namespace EA {
 namespace Swarm {
-struct Matrix3 {
-    float m[12];
-    void Assign(const float* src);      // 0x0041cb40
-};
-}
-}
-namespace EA {
-namespace Swarm {
-extern const float gMatIdent[12] = { 0 };       // 0x1676ab8 identity matrix block
+extern const rw::math::fpu::Matrix33Template<float, 0> gMatIdent = {};   // 0x1676ab8 identity matrix block
 }
 }
 namespace EA {
@@ -170,7 +163,7 @@ void* cEffectsManager::FUN_00a6e4b0()
     *(float*)(esi + 0x10) = gFloatB;
     *(float*)(esi + 0x14) = gFloatC;
     *(float*)(esi + 0x18) = kOne;
-    ((Matrix3*)(esi + 0x1c))->Assign(gMatIdent);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(esi + 0x1c))->Assign(gMatIdent);
     float one = kOne;
     *(char*)(esi + 0x40) = (char)zb;
     *(char*)(esi + 0x41) = (char)zb;

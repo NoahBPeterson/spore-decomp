@@ -359,7 +359,7 @@ static inline void UpdateWorldHideCount(cSPUILayoutManager::cWorld &world, int d
     int n = MaxIntRef(zero, count);
     if (n >= 0) {
         if (n < 2)
-            static_cast<IWindowVtbl *>(world.mpMainWindow)->SetFlag(1, n == 0);
+            world.mpMainWindow->SetFlag(1, n == 0);
         world.mHiddenCount = n;
     }
 }
@@ -1475,6 +1475,13 @@ void __thiscall LayoutHelper::DestroyLayout()
     if (c)
         c->Release();
     vp->vtbl = &vtbl_SimContentValidationSummarizer;
+}
+
+// cSPUILayout's virtual destructor body (0x00811fe0) is the real LayoutHelper::DestroyLayout;
+// cl emits a call to ~cSPUILayout from the class's vtable/destructor path, so route it there.
+cSPUILayout::~cSPUILayout()
+{
+    static_cast<LayoutHelper *>(this)->DestroyLayout();
 }
 
 // @ 0x00812010

@@ -21,6 +21,8 @@ extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+#include "SP/EastlStandIns.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -62,28 +64,27 @@ struct MissingPage {
     bool Init(void* w);
     bool DoMessage(int unused, int* msg);
     void SetVisibility(int vis);
-    bool ShowMissingExpansionPacks(const void* key);   // 0x00671840
+    bool ShowMissingExpansionPacks(const EA::ResourceMan::Key* key);   // 0x00671840
 };
 // ---- items of slice s006708d0 end
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                  // 0x01667bac (the empty wide string; its capacity end is 2 characters on)
 extern const wchar_t kUrlAssetIdParam[] = L"?assetid=";          // 0x014009d0  L"?assetid="
-extern const wchar_t kUrlAssetIdFormat[] = L"%016x";         // 0x014009c4  L"%016x"
+extern const char kUrlAssetIdFormat[] = "%016x";         // 0x014009c4  L"%016x"
 extern const wchar_t kUrlBlocksFirst[] = L"?blocks=";           // 0x01400988  L"?blocks="
 extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L"&blocks="
 extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
-extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
+extern const char kUrlKeyFormat[] = "%08x!%08x";             // 0x01400960  L"%08x!%08x"
 extern "C" const wchar_t kUrlComma[];                 // 0x013f027c  L","
-struct UrlString {                                // eastl::basic_string<wchar_t>
+struct UrlString : SP::string {                   // eastl::basic_string<wchar_t>
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   // no destructor: the original frees by hand at the end of ShowMissingExpansionPacks (the function has no unwind table)
   void Free() {
     if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
-  void* sprintf(const wchar_t* fmt, ...);         // 0x004e0850
 };
 static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
 struct KeyTriple { unsigned instanceID, typeID, groupID; };
@@ -99,10 +100,7 @@ struct IAuthManager_s0067_1840 {
   virtual void v20();
   virtual bool IsOffline();                       // +0x24
 };
-struct AssetDirectory {
-  bool GetServerId(const void* key, unsigned long long* out, int flag) const;   // 0x0054e530
-};
-struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
+struct DownloadMgr_s0067_1840 { char pad[0x58]; SP::Pollen::PollinatorAssetDirectory* mpAssets; };
 extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30() throw(...);                            // 0x0067cb30
 // ---- items of slice s00671840 end
 
@@ -194,7 +192,7 @@ void MissingPage::SetVisibility(int vis)
 }
 
 // @ 0x00671840
-bool MissingPage::ShowMissingExpansionPacks(const void* key)
+bool MissingPage::ShowMissingExpansionPacks(const EA::ResourceMan::Key* key)
 {
     const bool offline = ((IAuthManager_s0067_1840*)SP::Pollen::AuthManager())->IsOffline();
 
@@ -212,7 +210,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     GetURL(0xf4a5bd1e, (String8*)&url);
     bool first = true;
     unsigned long long serverID;
-    if (Pollinator_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
+    if (Pollinator_0067cb30()->mpAssets->GetServerId(*key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
         ((UrlString_s0059_9bb0*)&url)->AppendString(kUrlAssetIdParam);
         url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
         first = false;

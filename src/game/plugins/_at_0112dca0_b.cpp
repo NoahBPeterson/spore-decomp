@@ -15,6 +15,8 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+
 namespace rw { namespace audio { namespace core {
 
 class ListDNode { public: ListDNode* pnext; ListDNode* pprev; };
@@ -41,7 +43,7 @@ class StreamPool
     System*      mpSystem;       // +0x0
     StreamDesc*  mpStreamDesc;   // +0x4
     u8           mTimerHandle[0x18]; // +0x8
-    void*        mpAllocator;    // +0x20
+    EA::Allocator::ICoreAllocator* mpAllocator;    // +0x20
     u32          mGuid;          // +0x24
     u8           mNumStreams;    // +0x28
     char         pad1[3];
@@ -130,7 +132,7 @@ class System
     u16    mMaxActiveVoices;     // +0xf2
 
     void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
-    void  Free(void* p, void* allocator);                       // 0x0112c850
+    void  Free(void* p, EA::Allocator::ICoreAllocator* allocator); // 0x0112c850
     void  RemoveTimer(void* timerHandle);                       // 0x0112dad0
     void  FUN_0112c590();                                       // 0x0112c590
 };

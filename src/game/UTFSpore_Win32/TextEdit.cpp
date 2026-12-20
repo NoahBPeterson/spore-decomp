@@ -22,6 +22,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWinControls/IWinTextEdit.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
 struct Batch2D;
@@ -544,7 +545,6 @@ wchar_t g_EmptyString16[2];                                                     
 
 struct WindowOps {
     void Ctor();                                                                                               // 0x00962a10
-    bool Initialize();                                                                                         // 0x00b1fbf0
     void Shutdown();                                                                                           // 0x00961e80
     void SetFlag(unsigned flag, char on);                                                                      // 0x00961760
     void SetCursor(unsigned id);                                                                               // 0x00960020
@@ -2751,7 +2751,7 @@ extern "C" void __fastcall FUN_0098cbb0(char* self, int edx_unused)
 bool EA::UTFWinControls::WinTextEdit::Init()
 {
     if (!mInited) {
-        if (AsWindowOps()->Initialize()) {
+        if (SP::AlwaysTrue()) {
             mParagraphs.reserve(0x10);
             Paragraph p;
             p.mTextIndex = 0;

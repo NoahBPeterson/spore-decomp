@@ -1,6 +1,7 @@
 // src/game/SPAudio/eapdcanvas.cpp -- PureData canvas implementation (SPAudio/eapdcanvas.obj)
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -206,8 +207,6 @@ extern uint32_t gSymbolSymbol;    // 0x01675894
 extern uint32_t gGfxstubDataA0;   // 0x016758a0
 uint32_t gSymbol5 = 0;         // 0x016758a0
 
-t_pd*    pd_findbyclass(t_symbol s, t_class* c);                            // 0x00a671f0
-t_glist* pd_findbyclass_u(uint32_t a, uint32_t b, uint32_t c);              // 0x00a671f0
 int      sys_gui(const char* fmt, ...);                                     // 0x00c2e4e0
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
@@ -356,7 +355,9 @@ extern "C" void* canvas_getdollarzero() throw(...)
 // @ 0x00a4a500
 void canvas_getargs(int* out1, int* out2)
 {
-    t_glist* p = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
+    union { t_class** c; t_glist* g; } pconv;
+    pconv.c = pd_findbyclass(gHashXSymbol, gpCanvasClass);
+    t_glist* p = pconv.g;
     while (p->gl_env == 0)
         p = p->gl_owner;
     t_canvasenv* q = p->gl_env;
@@ -712,7 +713,9 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
         }
 
         if (av->mType == 8) {
-            t_glist* o = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
+            union { t_class** c; t_glist* g; } oconv;
+            oconv.c = pd_findbyclass(gHashXSymbol, gpCanvasClass);
+            t_glist* o = oconv.g;
             while (o->gl_env == 0)
                 o = o->gl_owner;
             t_canvasenv* info = o->gl_env;
@@ -729,7 +732,9 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
     c->gl_flags &= 0xfffffff7u;
     EapdCallbackManager* f = FUN_00a67ce0();
     c->gl_bind = f->NewEntryNode(c, (void (*)())canvas_loadbanghandler);
-    t_glist* o2 = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
+    union { t_class** c; t_glist* g; } o2conv;
+    o2conv.c = pd_findbyclass(gHashXSymbol, gpCanvasClass);
+    t_glist* o2 = o2conv.g;
     if (o2) {
         c->gl_owner = o2;
         EA::Audio::Eapd::canvas_objfor(o2, (EA::Audio::Eapd::t_text*)c, argc, (EA::Audio::Eapd::t_atom*)av);

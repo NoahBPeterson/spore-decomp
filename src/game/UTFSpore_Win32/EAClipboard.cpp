@@ -212,11 +212,6 @@ struct WString {
     unsigned find(const wchar_t* s, unsigned start);          // 0x608340
     void erase(unsigned start, unsigned end);                 // 0x4228e0
 };
-struct MutexStub {
-    void Lock(void* name);       // 0x9221b0
-    void Unlock();               // 0x922270
-};
-struct Mutex : MutexStub { char pad[0x14]; };
 struct DataInfo_s0092_abb0 { unsigned mnType; void* mpData; };
 struct IData_s0092_abb0 {
     virtual void i0();
@@ -234,8 +229,8 @@ struct Clipboard_s0092_abb0 {
     Win32Clipboard_s0092_abb0* mpOSData;       // +8
     DataInfo_s0092_abb0 mDataInfoArray[0x20];  // +0xc
     char pad10c[0xc];               // +0x10c .. 0x117
-    Mutex mMutex;                   // +0x118
-    char pad12c[0x20];              // +0x12c .. 0x14b
+    EA::Thread::Mutex mMutex;       // +0x118 (size 0x30)
+    char pad148[4];                 // +0x148 .. 0x14b
     bool mbFlag;                    // +0x14c
     char pad14d[3];
     void Clear(unsigned type);                    // 0x92a940 (other slice)
@@ -406,7 +401,7 @@ extern "C" DataText16* CreateTextData(const wchar_t* s, int len) throw(...)
 // @ 0x0092abb0
 bool Clipboard_s0092_abb0::SetClipboardData(IData_s0092_abb0* pData, bool b)
 {
-    mMutex.Lock((void*)g_143e3a0);
+    mMutex.Lock(*(unsigned int const*)g_143e3a0);
     if (b)
         Clear(0xffffffff);
     if (pData != 0) {
@@ -431,7 +426,7 @@ bool Clipboard_s0092_abb0::SetClipboardData(IData_s0092_abb0* pData, bool b)
             Win32Clipboard_s0092_abb0* os = mpOSData;
             int len = (int)(pData->i5() >> 1) - 1;
             ((EA::Clipboard::Win32Clipboard*)os)->WriteText(pData->i4(), len);
-            mMutex.Lock((void*)g_143e3a0);
+            mMutex.Lock(*(unsigned int const*)g_143e3a0);
         }
     }
     mMutex.Unlock();
@@ -585,7 +580,7 @@ bool Clipboard_s0092_abb0::Clipboard_EnablePlatform()
 // @ 0x0092b0f0
 void Clipboard_s0092_abb0::FUN_0092b0f0(int v)
 {
-    mMutex.Lock((void*)g_143e3a0);
+    mMutex.Lock(*(unsigned int const*)g_143e3a0);
     mnId = v;
     if (mbInitialized) {
         if (v == 1)
@@ -599,7 +594,7 @@ void Clipboard_s0092_abb0::FUN_0092b0f0(int v)
 // @ 0x0092b140
 bool Clipboard_s0092_abb0::FUN_0092b140()
 {
-    mMutex.Lock((void*)g_143e3a0);
+    mMutex.Lock(*(unsigned int const*)g_143e3a0);
     if (!mbInitialized) {
         mbInitialized = true;
         if (mbFlag && mpOSData == 0 && mnId == 1) {

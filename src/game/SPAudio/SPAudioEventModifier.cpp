@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include <string.h>
 #include "SP/SPUILayoutHelpers.h"
+#include "EA/EAString.h"
 struct cDescNode;
 namespace eastl { struct rbtree_node_base; }
 namespace EA {
@@ -53,7 +54,7 @@ struct ResourceKey {
 };
 namespace EA {
 struct Property {
-    uint32_t* mpData;
+    eastl::string16* mpData;
     int mPad;
     int mnCount;
     int mnSize;
@@ -444,9 +445,6 @@ struct String8 {
         return *this;
     }
 };
-}
-namespace EA {
-String8 ConvertToString8(const uint32_t* src);   // 0x0093c570 (returns via the hidden result pointer)
 }
 namespace EA {
 RbNode* RBTreeIncrement(RbNode* n);   // 0x00921580
@@ -1043,11 +1041,12 @@ bool cEventModifier_s00a3_9ce0::LoadEventModifiersMap()
             uint32_t mask = 0;
             uint16_t multi = prop->mnFlags & 0x30;
             int count = multi ? prop->mnCount : 1;
-            const uint32_t* str = multi ? prop->mpData : (const uint32_t*)prop;
+            const eastl::string16* str = multi ? prop->mpData : (const eastl::string16*)prop;
             if (count > 0) {
                 do {
-                    String8 s = ConvertToString8(str);
-                    str += 4;
+                    eastl::string8 s;
+                    EA::ConvertToString8(&s, *str);
+                    str++;
                     for (char* p = s.mpBegin; p < s.mpEnd; p++) *p = (char)tolower((unsigned char)*p);
                     mask |= ConvertStringToMaskBit(s.mpBegin);
                 } while (--count != 0);

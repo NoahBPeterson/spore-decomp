@@ -4,6 +4,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
+#include "eastl/string.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
@@ -408,6 +409,14 @@ struct ILogger {
     virtual void Report(unsigned code, unsigned id, int a, int b, const uint16_t* msg);
 };
 
+struct WS {
+    uint16_t* b;
+    uint16_t* e;
+    uint16_t* c;
+    int alloc;
+    void Assign(const uint16_t* f, const uint16_t* l); // 0x00423650
+};
+
 struct CreateCtx {
     int mReserved0;      // +0
     int mReserved4;      // +4
@@ -421,16 +430,6 @@ struct IResourceFactory {
     virtual void Slot0();
     virtual int Create(unsigned a, unsigned b, CreateCtx* c);
 };
-
-struct WS {
-    uint16_t* b;
-    uint16_t* e;
-    uint16_t* c;
-    int alloc;
-    void Assign(const uint16_t* f, const uint16_t* l); // 0x00423650
-};
-
-void __cdecl WStr_Format(WS* s, const wchar_t* fmt, const char* arg); // 0x0041e050
 
 struct ILogListener;
 struct ResourceRequest {
@@ -1168,23 +1167,26 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
     }
     if (c->log) {
         const char* mime = c->mime;
-        WS s;
-        s.b = gEmptyStr;
-        s.e = gEmptyStr;
-        s.c = gEmptyStr + 1;
+        union {
+            WS ws;
+            eastl::basic_string<wchar_t> str;
+        } s;
+        s.ws.b = gEmptyStr;
+        s.ws.e = gEmptyStr;
+        s.ws.c = gEmptyStr + 1;
         if (mime != c->mimeEnd) {
-            WStr_Format(&s, L"MIME Type: %hs\n", mime);
+            s.str.sprintf(L"MIME Type: %hs\n", mime);
         } else {
             const uint16_t* q = gDefaultMsg;
             do {
                 q++;
             } while (*q);
             int n = ((char*)q - (char*)gDefaultMsg) >> 1;
-            s.Assign(gDefaultMsg, gDefaultMsg + n);
+            s.ws.Assign(gDefaultMsg, gDefaultMsg + n);
         }
-        c->log->Report(0x23f0000, c->id, -1, -1, s.b);
-        if (((int)((char*)s.c - (char*)s.b) & ~1) > 2 && s.b)
-            operator delete[](s.b);
+        c->log->Report(0x23f0000, c->id, -1, -1, s.ws.b);
+        if (((int)((char*)s.ws.c - (char*)s.ws.b) & ~1) > 2 && s.ws.b)
+            operator delete[](s.ws.b);
     }
     return 1;
 }

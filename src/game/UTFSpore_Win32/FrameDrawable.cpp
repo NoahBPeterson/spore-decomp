@@ -10,6 +10,7 @@ extern "C" char DAT_01485720[];  // 0x01485720
 
 #include "game/types.h"
 #include <math.h>
+#include "EA/UTFWin/CustomDrawable.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include <intrin.h>
@@ -21,12 +22,11 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Ctx96 {
+struct Ctx96 : public EA::UTFWin::CustomDrawable {
     char pad[0x50];
     void a(float* p, float f);       // 0x96f1b0
     void b(float* p);                // 0x96f1f0
-    int  q(int iid);                 // 0x96f240
-    int  FUN_00951240(int iid);      // 0x951240 base AsInterface (thiscall)
+    int  q(EA::COM::InterfaceId iid); // 0x96f240
     int  s(unsigned flags);          // 0x96f280
 };
 // ---- items of slice s0096e3a0 end
@@ -78,7 +78,7 @@ void Ctx96::b(float* p)
 }
 
 // 0x0096f240: not byte-exact; the byte-exact version is the lifted one in match/slices/s0096f240/s0096f240.cpp
-int Ctx96::q(int iid)
+int Ctx96::q(EA::COM::InterfaceId iid)
 {
     switch (iid) {
     case 0x30d54ac:
@@ -86,7 +86,7 @@ int Ctx96::q(int iid)
     case (int)0xeec58382:
         return this ? (int)this + 4 : 0;
     }
-    return FUN_00951240(iid);
+    return (int)this->EA::UTFWin::CustomDrawable::AsInterface(iid);
 }
 
 // @ 0x0096f280

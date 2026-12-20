@@ -33,9 +33,6 @@ namespace EA { namespace Trace { void* GetServer(); } }  // 0x009234c0
 // ---- items of slice s0067eae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 static inline void** VT(void* p) { return *(void***)p; }
-struct Arguments {
-    void* MainArguments(void** out, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
-};
 struct CheatManager;
 struct Cmd_ec70 {
     char pad0[4];
@@ -251,15 +248,12 @@ struct CheatMgr : B0, B4 {
     void RemoveCommand(const char* name);       // 0x67f9b0
     void Print(const char* s);                  // 0x0067e7b0
 };
-struct HelpArgs {
-    char** MainArguments(int* argc, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
-};
 struct Cmd_eae0 {
     char pad0[4];
     void* p4;        // +0x04 output sink
     char pad8[8];
     void* p10;       // +0x10 cheat manager (virtual interface)
-    void Execute(HelpArgs* args);
+    void Execute(EA::ArgScript::cArguments* args);
 };
 extern "C" void __cdecl WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);  // 0x00690b80
 // Local spellings of the retail vector-insert helper: keep the original
@@ -792,10 +786,10 @@ int ConsoleDispatch::Handle(void* pArg)
 }
 
 // @ 0x0067eae0
-void Cmd_eae0::Execute(HelpArgs* args)
+void Cmd_eae0::Execute(EA::ArgScript::cArguments* args)
 {
     int argc;
-    char** r = args->MainArguments(&argc, 0, 1);
+    char const* const* r = args->MainArguments(&argc, 0, 1);
     const char* key = argc > 0 ? *r : "*";
     PtrVec list = {0, 0, 0};
     int n = ((int (__thiscall*)(void*, const char*, PtrVec*))VT(p10)[0x2c / 4])(p10, key, &list);
@@ -806,8 +800,8 @@ void Cmd_eae0::Execute(HelpArgs* args)
     }
     int mode = 0;
     if (n == 1) mode = n;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("full")) mode = 1;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("html")) mode = 2;
+    if (args->HasFlag("full")) mode = 1;
+    if (args->HasFlag("html")) mode = 2;
     for (int i = 0; i < count; ++i) {
         void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
         const char* desc = TC1(const char*, cmd, 4, int, mode);
@@ -829,17 +823,17 @@ void Cmd_eae0::Execute(HelpArgs* args)
 // @ 0x0067ec70
 void Cmd_ec70::Execute(void* args)
 {
-    void* r = ((Arguments*)args)->MainArguments(&args, 0, 1);
+    char const* const* r = ((EA::ArgScript::cArguments*)args)->MainArguments((int*)&args, 0, 1);
     unsigned v = 0x32;
     if ((int)args > 0)
-        v = ((unsigned (__thiscall*)(void*, void*))VT(p4)[0x9c / 4])(p4, *(void**)r);
+        v = ((unsigned (__thiscall*)(void*, const char*))VT(p4)[0x9c / 4])(p4, *r);
     ((cCheatManager*)p10)->ActivateConsole(v);
 }
 
 // @ 0x0067ecb0
 void Cmd_ecb0::Execute(void* args)
 {
-    ((Arguments*)args)->MainArguments(&args, 0, 0);
+    ((EA::ArgScript::cArguments*)args)->MainArguments((int*)&args, 0, 0);
     char* base = (char*)p10;
     for (void* n = *(void**)(base + 0x50); n != base + 0x4c;
          n = RBTreeIncrement((RBNode*)n)) {

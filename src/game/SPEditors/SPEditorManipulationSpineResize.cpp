@@ -5,6 +5,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
+#include "SP/Accessor.h"
+#include "SP/cIApp.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorManipulationObject.h"
@@ -13,6 +15,13 @@
 #include "SP/cSPEditorSkinPart.h"
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
+
+// cIApp's header stops at MainViewer (slot 0x54); retail's App has a further GetViewer at 0x58.
+namespace SP {
+struct cAppGetViewer : public cIApp {
+  virtual cViewer* GetViewer();  // vtable slot 0x58
+};
+}
 
 // unnamed retail callees and globals (address in the comment)
 #include <new>
@@ -115,22 +124,7 @@ struct eastl_bitset54 {
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
 };
 enum { kBlockFlagHidden = 7, kBlockFlagSkinPart = 11 };  // bit meanings guessed
-namespace SP {
-class cViewer_s005b_7460 {
- public:
-};
-}
-namespace SP {
-class cSPApp {
- public:
-  PV_s005b_7460(0) PV_s005b_7460(1) PV_s005b_7460(2) PV_s005b_7460(3) PV_s005b_7460(4) PV_s005b_7460(5) PV_s005b_7460(6) PV_s005b_7460(7) PV_s005b_7460(8) PV_s005b_7460(9) PV_s005b_7460(10)
-  PV_s005b_7460(11) PV_s005b_7460(12) PV_s005b_7460(13) PV_s005b_7460(14) PV_s005b_7460(15) PV_s005b_7460(16) PV_s005b_7460(17) PV_s005b_7460(18) PV_s005b_7460(19) PV_s005b_7460(20) PV_s005b_7460(21)
-  virtual cViewer_s005b_7460* GetViewer();
-};
-}
-namespace SP {
-cSPApp* App();
-}
+
 namespace SP {
 class RefCountedBase {
  public:
@@ -216,14 +210,9 @@ class cSPEditorSpine_s005b_7460 {
 };
 }
 namespace SP {
-class cSPEditorAnimatedEventInfo_s005b_7460 {
+class cSPEditorAnimatedEventInfo_s005b_7460 : public cSPEditorAnimatedEventInfo {
  public:
   cSPEditorAnimatedEventInfo_s005b_7460();
-  virtual void v0();
-  virtual void AddRef();
-  virtual void Release();
-  void MessagePost(uint32_t id, cSPEditorBlock_s005b_7460* block, cSPEditorModel_s005b_7460* model, int a, int b, float c, int d, int e, float f);  // 0x0059d840 (SP::cSPEditorAnimatedEventInfo::MessagePost)
-  char pad[0x30 - 4];
 };
 }
 namespace SP {
@@ -877,7 +866,8 @@ bool cSPEditorManipulationSpineResize::OnMouseUp(int button, float x, float y, i
     EditorUtils::UnpinBlock(mBlock, 0);
     if (mChangedObject) {
       EA::AutoRefCount_s005b_7460<cSPEditorAnimatedEventInfo_s005b_7460> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_7460());
-      info->MessagePost(0x503b1435, mBlock, mBlock == 0 ? 0 : mBlock->mEditorModel, 0, 0, 0.0f, 0, -1, 1.0f);
+      info->MessagePost(cSPEditorAnimatedEventInfo::kEventVertebraMoved, (cSPEditorBlock*)mBlock,
+                        (cSPEditorModel*)(mBlock == 0 ? 0 : mBlock->mEditorModel), 0, false, 0.0f, false, -1, 1.0f);
     }
     ((SP::cSpine75*)mSpine)->SetFlag(false, true);
     mSpine->GetPart(mBlock)->SetState(3, 1);
@@ -943,7 +933,7 @@ void cSPEditorManipulationSpineResize::UpdatePlanePoint(float x, float y)
   cSPVector3_s005b_7460 point;
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+    ((SP::cAppGetViewer*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
     origin = origin + mMouseOffset;
     const cSPVector3_s005b_7460 normal(1.0f, 0.0f, 0.0f);
     float denom = dir.Dot(normal);

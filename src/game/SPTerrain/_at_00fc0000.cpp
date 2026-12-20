@@ -1,4 +1,6 @@
 #include "game/types.h"
+#include "SP/Accessor.h"
+#include "SP/cILightingManager.h"
 #include <math.h>
 
 // rw::graphics::EmbeddedState as reached here: retail SetRaster (0x011ee6b0) takes (stage, value)
@@ -24,23 +26,6 @@ public:
     RasterState*   Construct(EmbeddedState_s00fc_2080* st, uint32_t stage, uint32_t value); // 0xfc2c10
     void           Clear();                                                   // 0xfc2830
 };
-// Vtable shape only: the manager is called through slot +0x24 by TerraScatter.
-class ILightingManager {
-public:
-    virtual void l0();
-    virtual void l1();
-    virtual void l2();
-    virtual void l3();
-    virtual void l4();
-    virtual void l5();
-    virtual void l6();
-    virtual void l7();
-    virtual void l8();
-    virtual void GetDirection(float* out);   // +0x24 (only call site: 0xfc2ab0)
-};
-namespace SP {
-ILightingManager* LightingManager();   // 0x0067dd90
-}
 void TerraVectorInsert(void* dst, const void* src, uint32_t bytes);  // 0x11e0744
 __declspec(noinline)
 bool  TerraPaint(float* a, float* b, float* normal, float* out);      // 0xfc2870
@@ -113,7 +98,7 @@ bool TerraPaint(float* a, float* b, float* normal, float* out)
 extern "C" float TerraScatter(float* p) throw(...)
 {
     float v[6];
-    SP::LightingManager()->GetDirection(v);
+    SP::LightingManager()->GetDefaultWorld();
 
     // Two unit directions in the xy plane; the z components stay zero and are
     // kept explicit so the signed-zero behaviour matches the original.

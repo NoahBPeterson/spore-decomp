@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <malloc.h>
 #include <windows.h>
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -16,26 +18,6 @@ namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned
 
 // ---- items of slice s00a5c460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    int a;                              // 0x00
-    int b;                              // 0x04
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {                         // 12 bytes
-    int a_type;                         // 0x00
-    t_symbol s;                         // 0x04
-};
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -106,29 +88,6 @@ struct t_list_message {
     int pad10[6];                       // 0x10
     t_symbol sel;                       // 0x28
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symbol* gensym(t_symbol* out, const char* name);                    // 0x00a675f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_class* class_new(t_symbol name, void* newfn, void* freefn, int size,
-                   int flags, int nargs, int arg);                     // 0x00a48ea0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_class* class_new(t_symbol name, void* newfn, void* freefn, int size,
-                   int flags, int nargs);                              // 0x00a48e50
 }
 }
 }
@@ -314,9 +273,7 @@ struct t_symbol_s00a5_d3c0 {
 }
 }
 using EA::Audio::Eapd::t_symbol_s00a5_d3c0;
-t_symbol_s00a5_d3c0* gensym(t_symbol_s00a5_d3c0* s, const char* name);
-void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
-                int size, int flags, int type, ...);
+using EA::Audio::Eapd::t_symbol;
 extern "C" byte FUN_00a47f70(void* c, void* fn) throw(...);
 int class_sethelpsymbol(void* c, const char* name, void* thing);
 int class_addcreator(void* fn, const char* name, void* thing, int type, int extra);
@@ -427,7 +384,7 @@ void list_append_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* arg
     else
         buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
     buf[0].a_type = 2;
-    buf[0].s = sel;
+    buf[0].a_w.w_symbol = sel;
     for (int i = 0; i < argc; ++i)
         buf[i + 1] = argv[i];
     for (int i = 0; i < self->a.count; ++i)
@@ -507,7 +464,7 @@ void list_prepend_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* ar
     for (int i = 0; i < self->a.count; ++i)
         buf[i] = self->a.atoms[i];
     buf[self->a.count].a_type = 2;
-    buf[self->a.count].s = sel;
+    buf[self->a.count].a_w.w_symbol = sel;
     for (int i = 0; i < argc; ++i)
         buf[self->a.count + 1 + i] = argv[i];
     outlet_list(self->outlet, gListSymbol, n, buf);
@@ -587,7 +544,7 @@ void list_split_anything(t_list_split* self, t_symbol sel, int argc, t_atom* arg
     else
         buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
     buf[0].a_type = 2;
-    buf[0].s = sel;
+    buf[0].a_w.w_symbol = sel;
     for (int i = 0; i < argc; ++i)
         buf[i + 1] = argv[i];
     list_split_list(self, gListSymbol, n, buf);
@@ -655,10 +612,10 @@ t_list_message* list_message_new(t_symbol sel)
 namespace EA { namespace Audio { namespace Eapd {
 void list_message_list(t_list_message* self, t_symbol sel, int argc, t_atom* argv)
 {
-    if (gEmptySymbol.a != self->sel.a) {
+    if (gEmptySymbol.mHash != self->sel.mHash) {
         EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, self->sel, argc, argv);
     } else if (argc > 0 && argv[0].a_type == 2) {
-        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, argv[0].s, argc - 1, argv + 1);
+        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, argv[0].a_w.w_symbol, argc - 1, argv + 1);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -666,10 +623,10 @@ void list_message_list(t_list_message* self, t_symbol sel, int argc, t_atom* arg
 // @ 0x00a5d3c0
 byte list_message_setup()
 {
-    t_symbol_s00a5_d3c0 local;
-    t_symbol_s00a5_d3c0* s = gensym(&local, "list message");
-    g_listMessageClass_1675698 = class_new(s->s_name, s->s_thing, (void*)list_message_ctor,
-                                           0, 0x30, 0, 6, 0);
+    EA::Audio::Eapd::t_symbol local;
+    EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&local, "list message");
+    g_listMessageClass_1675698 = EA::Audio::Eapd::class_new(*s, (void*)list_message_ctor,
+                                                           0, 0x30, 0, 6, 0);
     byte ok = (g_listMessageClass_1675698 != 0) & 1;
     ok = ok & FUN_00a47f70(g_listMessageClass_1675698, (void*)list_message_list);
     class_sethelpsymbol(g_listTrimClass_167568c, g_listSymbol_16758ac.s_name,
@@ -683,25 +640,25 @@ void* list_new(void* x, int n, int flag, int ac, void* av)
     if (ac != 0 && *(int*)av == 2)
     {
         int selector = ((int*)av)[1];
-        t_symbol_s00a5_d3c0 local;
+        EA::Audio::Eapd::t_symbol local;
 
-        if (selector == (int)gensym(&local, "append")->s_name)
+        if (selector == (int)EA::Audio::Eapd::gensym(&local, "append")->mHash)
         {
             g_newestObject_16753f4 = list_append_new(n, flag, ac - 1, (char*)av + 0xc);
         }
-        else if (selector == (int)gensym(&local, "prepend")->s_name)
+        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "prepend")->mHash)
         {
             g_newestObject_16753f4 = list_prepend_new(n, flag, ac - 1, (char*)av + 0xc);
         }
-        else if (selector == (int)gensym(&local, "split")->s_name)
+        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "split")->mHash)
         {
             g_newestObject_16753f4 = list_split_new(atom_getfloat_at(1, ac, av));
         }
-        else if (selector == (int)gensym(&local, "trim")->s_name)
+        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "trim")->mHash)
         {
             g_newestObject_16753f4 = list_trim_new();
         }
-        else if (selector == (int)gensym(&local, "message")->s_name)
+        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "message")->mHash)
         {
             t_symbol_s00a5_d3c0* args;
             if (ac > 1 && ((int*)av)[3] == 2)
@@ -733,8 +690,8 @@ bool x_list_setup()
     ok &= list_split_setup();
     ok &= list_trim_setup();
     ok &= list_message_setup();
-    return class_addcreator((void*)list_new, g_listSymbol_16758ac.s_name,
-                            g_listSymbol_16758ac.s_thing, 9, 0) & ok;
+    return ::class_addcreator((void*)list_new, g_listSymbol_16758ac.s_name,
+                              g_listSymbol_16758ac.s_thing, 9, 0) & ok;
 }
 }
 }

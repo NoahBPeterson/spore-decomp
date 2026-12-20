@@ -12,6 +12,7 @@ extern int g_153ed8c;                         // filter argument
 #include <stdio.h>
 #include <string.h>
 #include "SP/Accessor.h"
+#include "SP/cPropertyList.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
@@ -55,19 +56,6 @@ struct PackInfo {
     PackKey3 mButtonIconKey;    // +0xc
     PackLocStr mName;           // +0x18
 };
-struct PackVariant { uint32_t f0, f4, f8, fc; uint16_t flags, typeId; };
-struct IPackProps {
-    virtual void AddRef();                    // +0x0
-    virtual void Release();                   // +0x4
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-    virtual bool GetProperty(uint32_t id, PackVariant** out);   // +0x24
-};
 struct IPackPropMgr {
 virtual void v0();
 virtual void v1();
@@ -80,7 +68,7 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
 virtual void v10();
-    virtual void GetPropList(uint32_t inst, uint32_t grp, IPackProps** out);   // +0x2c
+    virtual void GetPropList(uint32_t inst, uint32_t grp, SP::cPropertyList** out);   // +0x2c
 };
 struct IPackResMgr {
 virtual void v0();
@@ -99,14 +87,14 @@ virtual void v12();
 virtual void v13();
     virtual int GetRecordKeyList(void* outVec, void* filter, void* dbs);       // +0x38
 };
-IPackResMgr* __cdecl PackGetManager();        // 0x0067dcd0  EA::ResourceMan::GetManager
-extern "C" void __cdecl GetPropertyAsText(IPackProps*, uint32_t, void*) throw(...);        // 0x006a1360
-void __cdecl GetPropertyAsKeyInstance(IPackProps*, uint32_t, void*); // 0x006a12a0
-struct PackAutoRef {                          // EA::AutoRefCount<IPackProps>
-    IPackProps* p;
+// 0x0067dcd0 is SP::ResourceManager(), declared in SP/Accessor.h.
+extern "C" void __cdecl GetPropertyAsText(SP::cPropertyList const*, uint32_t, void*) throw(...);        // 0x006a1360
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+struct PackAutoRef {                          // EA::AutoRefCount<SP::cPropertyList>
+    SP::cPropertyList* p;
     PackAutoRef() { p = 0; }
     ~PackAutoRef() { if (p) p->Release(); }
-    IPackProps** Out() { if (p) { IPackProps* t = p; p = 0; t->Release(); } return &p; }
+    SP::cPropertyList** Out() { if (p) { SP::cPropertyList* t = p; p = 0; t->Release(); } return &p; }
 };
 struct PackKeyVec {
     PackKey3* b; PackKey3* e; PackKey3* c;
@@ -218,12 +206,12 @@ struct PackVector_007db650 {
         push_back(info);
     }
 };
-static inline bool GetIntProperty_007db650(IPackProps* list, unsigned int id, int& value)
+static inline bool GetIntProperty_007db650(const SP::cPropertyList* list, unsigned int id, int& value)
 {
-    PackVariant* variant;
-    if (list && list->GetProperty(id, &variant) && variant->typeId == 9) {
+    const EA::Variant* variant;
+    if (list && list->GetProperty(id, &variant) && variant->mTypeId == 9) {
         const int* data = (const int*)variant;
-        if (variant->flags & 0x30)
+        if (variant->mFlags & 0x30)
             data = *(const int**)variant;
         value = *data;
         return true;
@@ -235,7 +223,7 @@ bool cPackManager::Init()
 {
     KeyVector_007db650 keys;
     TypeFilter_007db650 filter(0x00b1b104, g_153ed8c);
-    PackGetManager()->GetRecordKeyList(&keys, &filter, 0);
+    ((IPackResMgr*)SP::ResourceManager())->GetRecordKeyList(&keys, &filter, 0);
     for (Key_007db650 *it = keys.mpBegin, *end = keys.mpEnd; it != end; ++it) {
         const Key_007db650 key = *it;
         PackAutoRef list;
@@ -246,9 +234,9 @@ bool cPackManager::Init()
             info->mPackId = key.mnInstance;
             GetPropertyAsText(list.p, 0xfe1e2bc2, &info->mName.mPlaceholderId);
             GetIntProperty_007db650(list.p, 0x05d1a718, info->mSequenceNumber);
-            GetPropertyAsKeyInstance(list.p, 0x05dfef47, &info->mLayoutID);
-            SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)list.p, 0x05e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
-            SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)list.p, 0x05dfef48, (EA::ResourceMan::Key*)&info->mName);
+            SP::GetPropertyAsKeyInstance(list.p, 0x05dfef47, &info->mLayoutID);
+            SP::GetPropertyAsKey_006a1250(list.p, 0x05e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
+            SP::GetPropertyAsKey_006a1250(list.p, 0x05dfef48, (EA::ResourceMan::Key*)&info->mName);
             ((PackVector_007db650&)mAvailablePacks).Add(info);
         }
     }

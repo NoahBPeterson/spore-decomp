@@ -20,11 +20,15 @@
 #include "EA/AutoRefCount.h"
 #include "SP/Accessor.h"
 
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+  AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
-class AutoRefCount_s005c_6340 {
+class AutoRefCount_s005c_6340 : public ::AutoRefCount {
  public:
   T* mpObject;
   AutoRefCount_s005c_6340() : mpObject(0) {}
@@ -49,7 +53,6 @@ class AutoRefCount_s005c_6340 {
     }
     return mpObject;
   }
-  T** AsPPTypeParam();  // 0x00a16f40 (out of line)
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
@@ -83,7 +86,7 @@ struct Property {
   int* GetInt();         // 0x0041e990
 };
 namespace SP {
-class cPropertyList_s005c_6340 {
+class cPropertyList_s005c_6340 : public SP::cPropertyList {
  public:
   virtual int AddRef();
   virtual int Release();
@@ -95,13 +98,13 @@ namespace SP {
 class IPropertyManager {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s005c_6340** result);  // +0x2c
+  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, AutoRefCount* result);  // +0x2c
 };
 }
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
+bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result) throw(...);               // 0x006a1250

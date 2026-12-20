@@ -29,6 +29,7 @@ extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw
 #include <string.h>
 #include "EA/AutoRefCount.h"
 #include "EA/SharedLibrary.h"
+#include "eastl/string.h"
 #include "EA/SharedLibraryRegistry.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -198,14 +199,13 @@ struct ILibraryCommand {
 namespace EA {
 }
 namespace EA {
-struct WPathString {
-    wchar_t* mpBegin;     // +0x00
-    wchar_t* mpEnd;       // +0x04
-    wchar_t* mpCapacity;  // +0x08
-    uint32_t mAllocator;  // +0x0c (stateless EAIOPathStringCoreAllocator)
+// The retail path string is eastl::basic_string<wchar_t> (0x10 bytes: three pointers plus
+// the allocator).  Deriving from the real class lets the copy assignment resolve to the
+// real out-of-line `assign(const basic_string&)` at 0x0057cb60, while the stand-in's own
+// copy ctor (0x0056e2d0) and append (0x005c3d90) keep their original symbols.
+struct WPathString : public eastl::basic_string<wchar_t> {
     WPathString(const WPathString& other);          // 0x0056e2d0
     WPathString& append(const wchar_t* s);          // 0x005c3d90
-    WPathString& operator=(const WPathString& o);   // 0x0057cb60
     __forceinline void DeallocateSelfInline() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
@@ -672,7 +672,7 @@ bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
                     temp.DeallocateSelfInline();
                     return true;
                 }
-                p = temp;
+                p.assign(temp);
                 ((WideStr*)&temp)->DeallocateSelf();
             }
         }

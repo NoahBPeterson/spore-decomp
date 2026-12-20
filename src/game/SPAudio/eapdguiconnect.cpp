@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 struct S_00a47f90;
 extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -72,26 +74,6 @@ struct t_symbol;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_symbol {
-    uint32_t    s_hash;    // +0
-    void*       s_name;    // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {
-    int      a_type;
-    t_symbol a_w;
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct t_editor {
     uint32_t     pad00[3];
     t_rtext*     e_rtextlist;    // +0x0c  list of live t_rtext items
@@ -137,7 +119,8 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 struct t_glist {
-    uint32_t  pad00[0x28 / 4];
+    t_pd      gl_pd;        // +0x00: object class pointer (t_glist is a t_pd)
+    uint32_t  pad04[0x24 / 4];
     t_gobj*   gl_list;      // +0x28
     t_glist*  gl_owner;     // +0x2c
     uint32_t  pad30[2];
@@ -246,26 +229,12 @@ extern "C" void*     pd_new(t_class* c) throw(...);                             
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     pd_findbyclass(uint32_t a, void* b, t_class* c);             // 0xa671f0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void      pd_typedmess(void* x, t_symbol s, int argc, t_atom* argv);   // 0xa48100
 }
 }
 }
@@ -316,7 +285,7 @@ void guiconnect_anything(t_guiconnect* gc, t_symbol s, int argc, t_atom* argv); 
 namespace EA { namespace Audio { namespace Eapd {
 void* guiconnect_new(t_glist* target, t_symbol s)
 {
-    t_guiconnect* gc = (t_guiconnect*)pd_findbyclass(s.s_hash, s.s_name, spGuiconnectClass);
+    t_guiconnect* gc = (t_guiconnect*)pd_findbyclass(s, spGuiconnectClass);
 
     if (gc) {
         gc->gc_target = target;
@@ -357,10 +326,10 @@ void guiconnect_unlink(void* x)
 namespace EA { namespace Audio { namespace Eapd {
 void guiconnect_notarget(t_guiconnect* gc)
 {
-    uint32_t hash = gc->gc_symA.s_hash;
+    uint32_t hash = gc->gc_symA.mHash;
     t_glist* volatile& target = gc->gc_target;
     target = 0;
-    if (hash == gEmptySymbol.s_hash)
+    if (hash == gEmptySymbol.mHash)
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)gc);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -370,7 +339,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void guiconnect_signoff(t_guiconnect* gc)
 {
     if (gc->gc_target == 0) {
-        sys_vgui_00a671b0((unsigned)(size_t)gc, gc->gc_symA.s_hash, (unsigned)(size_t)gc->gc_symA.s_name);
+        sys_vgui_00a671b0((unsigned)(size_t)gc, gc->gc_symA.mHash, (unsigned)(size_t)gc->gc_symA.mpName);
         gc->gc_symA = gEmptySymbol;
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)gc);
     }
@@ -382,7 +351,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void guiconnect_anything(t_guiconnect* gc, t_symbol s, int argc, t_atom* argv)
 {
     if (gc->gc_target)
-        pd_typedmess(gc->gc_target, s, argc, argv);
+        pd_typedmess(&gc->gc_target->gl_pd, s, argc, argv);
 }
 }}}  // namespace EA::Audio::Eapd
 

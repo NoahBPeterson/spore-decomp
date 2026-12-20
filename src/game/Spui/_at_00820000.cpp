@@ -1,4 +1,5 @@
 #include "vector_copy.h"
+#include "EA/Trace/LogReporterVector.h"
 // src/game/Spui/_at_00820000.cpp -- migrated from slice(s) s0082dc00, s0082cd30, s00829bc0, s00828c30, s00827bf0 by tools/migrate/rewrite.py
 // Object file: Spui/_at_00820000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -776,27 +777,24 @@ struct AutoRef_s0082_9bc0 {
   }
 };
 template<class E>
-struct Vec {
-  E* mpBegin;    // +0x00
-  E* mpEnd;      // +0x04
-  E* mpEndCap;   // +0x08
+struct Vec : eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {
   void Fun(uint32_t v);
-  void erase(E* first, E* last);
   void DoInsertValue(E* pos, const E& value);
   void push_back(const E& value) {
-    if (mpEnd < mpEndCap) {
-      ::new ((void*)mpEnd) E(value);
-      ++mpEnd;
+    if (this->mpEnd < this->mpCapacity) {
+      ::new ((void*)this->mpEnd) E(value);
+      ++this->mpEnd;
     } else {
-      DoInsertValue(mpEnd, value);
+      union { EA::AutoRefCount<EA::Trace::ILogReporter>* real; E* standin; } cast;
+      cast.real = this->mpEnd;
+      DoInsertValue(cast.standin, value);
     }
   }
 };
 struct Handler {
   char pad0[0x10];
   uint32_t m10;                       // +0x10
-  Vec<AutoRef_s0082_9bc0<ObjT1> > mVec;          // +0x14
-  char pad20[0x8];                    // +0x20
+  Vec<AutoRef_s0082_9bc0<ObjT1> > mVec;          // +0x14, real eastl vector: 0x14 bytes (begin/end/capacity + allocator slot)
   AutoRef_s0082_9bc0<ObjT1> mPtr28;              // +0x28
   AutoRef_s0082_9bc0<ObjT1> mPtr2c;              // +0x2c
   AutoRef_s0082_9bc0<ObjT1> mPtr30;              // +0x30

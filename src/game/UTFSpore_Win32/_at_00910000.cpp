@@ -208,18 +208,22 @@ struct ExceptionHandler {
     void NotifyClients(int action);          // @ 0091e3b0
     void SetReportDirectory(wchar_t* dir);   // @ 0091e040
 };
-struct FixedStr256 {
+namespace eastl {
+template <int N>
+struct FixedString {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     int mnAllocPad;
     char* mpSelf;
-    char mBuffer[256];
-    FixedStr256* assign(const char* s);                   // 0x00943570
+    char mBuffer[N];
+    FixedString* assign(const char* s);                   // 0x00943570, defined in HTTPClient.cpp
 };
+}
 struct AddressInfoStrings {
-    FixedStr256 file;      // +0x000
-    FixedStr256 symbol;    // +0x114
+    eastl::FixedString<64> file;    // +0x000 (0x54 bytes)
+    char mFileReserved[0xc0];       // +0x054 .. +0x113: keeps symbol at its retail offset
+    eastl::FixedString<64> symbol;  // +0x114
 };
 struct ExceptionHandlerWin32 {
     ExceptionHandler* mpOwner;          // +0x00

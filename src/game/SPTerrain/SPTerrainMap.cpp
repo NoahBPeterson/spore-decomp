@@ -6,6 +6,7 @@
 #include <math.h>
 #include <float.h>
 #include <string.h>
+#include "SP/Accessor.h"
 #include "SP/cCubeMapCoord.h"
 #include "SP/cCubeMapIndex.h"
 #include "SP/cTerrainMapBase.h"
@@ -394,7 +395,6 @@ static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0
 Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern void* EffectsManager();                    // 0x0067ddd0
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
@@ -657,7 +657,7 @@ struct IEffectManager {
 
 static inline IEffect* LookupTerrainEffect(unsigned int key)
 {
-    IEffectManager* mgr = static_cast<IEffectManager*>(EffectsManager());
+    IEffectManager* mgr = reinterpret_cast<IEffectManager*>(SP::EffectsManager());
     return mgr->LookupEffect(key, 0);
 }
 

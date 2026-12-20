@@ -31,6 +31,7 @@
 #include "eastl/hash_map.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+#include "SP/GameNounManagerHelpers.h"
 
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(fabs)
@@ -321,7 +322,6 @@ struct RetailCustomWindow {
     virtual void DrawTreeLinesVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, const EA::RectT<float>* rect);  // +0x88
     virtual void DrawTreeNodeVirtual(EA::UTFWin::RenderContext* ctx, TreeNode* node, const EA::RectT<float>* rect);   // +0x8c
 
-    bool WindowInitialize();                                      // 0x00b1fbf0
     void WindowShutdown();                                        // 0x00961e80
     void WindowSerUpdate();                                       // 0x009614a0
     bool CustomWindowDoMessage(const EA::UTFWin::Message* msg);   // 0x00950bb0
@@ -799,7 +799,7 @@ namespace EA { namespace UTFWinControls {
 bool WinTreeView::Init()
 {
     if (!mInited) {
-        if (WindowInitialize())
+        if (SP::AlwaysTrue())
             mInited = true;
     }
     return mInited;
