@@ -20,6 +20,8 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/PropertyHelpers.h"
 struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
     int Fn2();  // 0x00b1de80
 };
@@ -211,22 +213,10 @@ struct Transform {
 struct cPlanetModel_s00e8_c120 {
     const Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);   // 0x00b815a0
 };
-cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
 float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
-bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
 extern "C" Vec3  gPlanetFocusX;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
-struct cPropertyList_s00e8_c120 {
-};
-struct cTerrainRecord {
-    char pad[0x30];
-    cPropertyList_s00e8_c120* mpProps;   // +0x30
-    int  mVersion;            // +0x34
-};
-struct cTerrainMgr {
-};
-cTerrainMgr* GetTerrainMgr();                               // 0x00b3d320
 struct cGameState { char pad[0xcc]; int mMode; };
 extern cGameState* gGameState;                              // 0x016c7aa4
 struct cIVisualEffect {
@@ -274,7 +264,6 @@ struct cEffectsMgr {
     bool mEnabled;
     void Place(Transform* t, float f);   // 0x00ac7680
 };
-cEffectsMgr* GetEffectsMgr();            // 0x00b3d370
 struct cMsgTarget {
 virtual void s0();
 virtual void s1();
@@ -680,15 +669,15 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         return;
 
     // Refresh the squared LOD radii when the terrain property list changed.
-    cTerrainRecord* terrain = ((cTerrainRecord*)((::TerrainMgr*)GetTerrainMgr())->Fn2());
+    SP::cPropertyList* terrain = (SP::cPropertyList*)((::TerrainMgr*)SP::GameModeManager())->Fn2();
     if (terrain) {
-        int mods = terrain->mpProps ? ((SP::cPropertyList*)terrain->mpProps)->GetModificationCount() : 0;
-        int version = terrain->mVersion + mods;
+        int mods = terrain->mParent ? terrain->mParent->GetModificationCount() : 0;
+        int version = terrain->mModificationCount + mods;
         if (version != gTerrainPropVersion) {
             gTerrainPropVersion = version;
-            GetFloatProperty(terrain, 0x52583bc, &gLodNearSq);
+            SP::GetFloatProperty(terrain, 0x52583bc, gLodNearSq);
             gLodNearSq = gLodNearSq * gLodNearSq;
-            GetFloatProperty(terrain, 0x52583d4, &gLodMidSq);
+            SP::GetFloatProperty(terrain, 0x52583d4, gLodMidSq);
             gLodMidSq = gLodMidSq * gLodMidSq;
         }
     }
@@ -748,7 +737,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     }
 
     // Ground-contact effect for selected / interactable creatures.
-    cEffectsMgr* fx = GetEffectsMgr();
+    cEffectsMgr* fx = (cEffectsMgr*)SP::BlobShadowManager();
     if (fx->mEnabled) {
         cEffectState* es = mpOverheadEffect->mpState;
         if (es && Bit(es->mFlags, 14) && !Bit(es->mFlags, 18)
@@ -758,12 +747,12 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
-            ((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&dir), (unsigned int)(&p));
+            ((::cPlanetModel*)SP::PlanetModel())->FUN_00b7e3b0((unsigned int)(&dir), (unsigned int)(&p));
             ((::MatOwner*)&tr)->SetB((int)(&(Vec3(0.0f, 0.0f, 1.0f))), (int)(&(dir)));
             const Vec3* w = &p;
             Vec3 surf;
             if (!mpCreature->mOnPlanet)
-                w = PlanetModel()->DirectionToSurfacePosition(&surf, &p);
+                w = ((cPlanetModel_s00e8_c120*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &p);
             tr.SetPosition(Vec3(*w));
             tr.SetScale(mpCreature->GetHeight() * 2.0f);
             fx->Place(&tr, 1.0f);

@@ -11,11 +11,8 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
-namespace SP {
-struct cJob {  // defined in SPEngine/SPJobManager.cpp
-    int AddRef();  // 0x0068f950
-    int Release();  // 0x00690120
-}; }
+#include "SP/cJob.h"
+#include "EA/RefCountTemplate.h"
 struct Item48Vec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x004222e0
 };
@@ -84,8 +81,7 @@ struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
 struct OwnPtrV2 { IObject* p; OwnPtrV2* Reset(); };
 extern "C" long _InterlockedIncrement(long volatile*);
 struct RcRef { BlobShadowRefCounted* p; RcRef* Reset(); };
-void __fastcall ExtDestroy(void* obj);
-struct ExtRef { void* p; ExtRef* Reset(); };
+struct ExtRef { SP::cJob* p; ExtRef* Reset(); };
 struct RcHolder { int vt; BlobShadowRefCounted rc; };  // refcounted base at +4
 struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef* Reset(); };
 // ---- items of slice s0041d490 end
@@ -96,7 +92,6 @@ struct Matrix3 {
     float m[3][3];
     float* operator[](int i) { return m[i]; }
 };
-struct Mat3Target { void Set(const float* m); };                         // FUN_0041cb40
 // ---- items of slice s0041dd90 end
 
 // ---- items of slice s00536d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -315,6 +310,12 @@ rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float
     yAxis = Vector3Value(m.yAxis);
     zAxis = Vector3Value(m.zAxis);
     return *this;
+}
+
+// @ 0x00453540 -- retail folds this refcount release into EA::RefCountTemplate<int>::Release
+int BlobShadowRefCounted::Release()
+{
+    return ((EA::RefCountTemplate<int>*)this)->Release();
 }
 
 // @ 0x0041cc20
@@ -594,9 +595,9 @@ RcRef* RcRef::Reset()
 ExtRef* ExtRef::Reset()
 {
     if (p) {
-        void* o = p;
+        SP::cJob* o = p;
         p = 0;
-        ExtDestroy(o);
+        o->Release();
     }
     return this;
 }
@@ -708,7 +709,7 @@ extern "C" bool __cdecl NotEqual(const void* a, const void* b) throw(...)
 }
 
 // @ 0x0041ded0
-extern "C" Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3* src) throw(...)
+extern "C" rw::math::fpu::Matrix33Template<float, 0>* __cdecl Matrix3_Transposed(rw::math::fpu::Matrix33Template<float, 0>* out, const Matrix3* src) throw(...)
 {
     Matrix3 m;
     for (int i = 0; i < 3; i++)
@@ -721,7 +722,7 @@ extern "C" Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3
             row[j] = t;
         }
     { uint32_t unused[11]; }
-    out->Set(m.m[0]);
+    out->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)m);
     return out;
 }
 

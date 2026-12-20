@@ -368,7 +368,6 @@ class cPlanetModel_s00dc_2720 {
 public:
     void Project(Vec3* out, const Vec3* in);                  // 0x00b81630
 };
-cPlanetModel_s00dc_2720* GetPlanetModel();                               // 0x00b3d350
 namespace SP {
 struct UFO_FOLLOW_AVATAR_memory_block {
     float mMovementTimer;                                     // +0x00
@@ -407,9 +406,9 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     cSpatialObject_s00dc_2720* leader;
     int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
-        leader = ((cSpatialObject_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
+        leader = ((cSpatialObject_s00dc_2720*)SP::NounManager()->GetAvatar());
     } else if (mode == kGameTribe) {
-        cCommunity_s00dc_2720* tribe = ((cCommunity_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
+        cCommunity_s00dc_2720* tribe = ((cCommunity_s00dc_2720*)SP::NounManager()->GetPlayerTribe());
         leader = tribe->GetLeader();
         if (leader == 0 || leader->mbDeadB5e) {
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* members = tribe->GetMembers();
@@ -563,7 +562,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
 
     // ---- steer ----------------------------------------------------------
     Vec3 projected;
-    GetPlanetModel()->Project(&projected, &target);
+    ((cPlanetModel_s00dc_2720*)SP::PlanetModel())->Project(&projected, &target);
     float distSq = projected.x * projected.x + projected.z * projected.z + projected.y * projected.y;
     float distance = (float)sqrt((double)distSq);
 

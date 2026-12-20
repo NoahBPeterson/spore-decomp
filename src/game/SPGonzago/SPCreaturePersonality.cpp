@@ -11,6 +11,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
@@ -64,8 +65,6 @@ struct ThisStub {                                        // every member is a th
 };
 extern "C" void*  BuildingTarget(void*) throw(...);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
-void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
-void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
 int    FUN_00c0f570(void*);                           // 0x00c0f570 thiscall (CountValid)
 uint32_t FUN_00c0f780(void*);                         // 0x00c0f780 thiscall (FindFirstValid)
 void*  FUN_00c0f8a0(void*, uint32_t);                 // 0x00c0f8a0 thiscall (GetAt)
@@ -80,7 +79,6 @@ struct PlanetModelStub {
     void    FUN_00b81780(void* out, void* pos, float a, float b);     // 0x00b81780 MakeRandomWorldPosition (this in ecx, pops 16)
     Vector3* FUN_00b815a0(void* out, void* dir);                       // 0x00b815a0 DirectionToSurfacePosition (this in ecx, pops 8)
 };
-PlanetModelStub* FUN_00b3d350();                      // 0x00b3d350 (PlanetModel, takes no argument)
 struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
@@ -268,7 +266,6 @@ public:
 extern float g_1470f1c;                         // 0x01470f1c 2.0f
 extern "C" void* GetOrderManager(uint32_t, void*, void*) throw(...);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
-char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
 namespace SP { char  PLAY_FIGHT_Activate(); }                           // 0x00d6dcf0 SP::PLAY_FIGHT_Activate
 struct Species {
     char  _p000[0x58c];
@@ -363,7 +360,7 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
             void** end = list->mpEnd;
             for (; p != end; ++p) {
                 Neighbor* c = (Neighbor*)*p;
-                if (TCS(char, (void*), FUN_00c0b770)(c)
+                if (((SP::cSPCreatureBase*)c)->IsAdult()
                     && c->mFlag135 != 0
                     && c->mDead == 0
                     && c->mpTree->mTypeId == 0x2d876b9u)
@@ -402,8 +399,8 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         st->mMode = 1;
         Vector3 vA; Vector3 vB;
         void* p1 = ((void*)((SP::cNearNoun*)((void*)goal))->GetPosition());
-        FUN_00b3d350()->FUN_00b81780(&vA, p1, 5.0f, 10.0f);
-        FUN_00b3d350()->FUN_00b81780(&vB, &vA, 5.0f, 5.0f);
+        ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&vA, p1, 5.0f, 10.0f);
+        ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&vB, &vA, 5.0f, 5.0f);
 
         Vector3 d1;
         d1.x = vB.x - vA.x;
@@ -458,7 +455,7 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stim
     Creature* other = (Creature*)BuildingTarget(av);
     if (other != 0) {
         void* iVar7 = self ? (void*)&self->mSub5a8 : 0;
-        void* iVar5 = TC0(void*, FUN_00c0ee60)((void*)other);
+        void* iVar5 = ((SP::cSPCreatureBase*)other)->GetTargetObject();
         if (iVar5 != iVar7) {
             if (stimuli != 0)
                 stimuli->GetAny();
@@ -499,7 +496,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
 
     void* uVar2 = FUN_00d99420((void*)((char*)self->mpB4C + 0x1d0),
                                (void*)p7->mField2d);
-    FUN_00d996e0(uVar2, stimuli);
+    CopyStimulusFlat((const sStimulusFlat*)uVar2, (sStimulusRotated*)stimuli);
 
     void* piVar1 = stimuli->mField04;
     cSPCreatureBase* arg = piVar1
@@ -673,7 +670,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
         Vector3 outv;
         Vector3 facing;
         void* vres = ((void*(__thiscall*)(void*, void*))(*(void***)pfVar11)[0x5c / 4])((void*)pfVar11, &facing);
-        Vector3* surf = FUN_00b3d350()->FUN_00b815a0(&outv, &tgt);
+        Vector3* surf = ((PlanetModelStub*)SP::PlanetModel())->FUN_00b815a0(&outv, &tgt);
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(surf), (Vec3f*)(vres), 1.0f, g_1470f1c);
         Creature* r = (Creature*)((ThisStub*)((void*)&self->mLoco))->FUN_00c41ec0();
         r->mLoco.mField5c = 4;

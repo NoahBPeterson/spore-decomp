@@ -29,6 +29,7 @@
 #include "hkTransform.h"
 #include "hkVector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 namespace SP { struct cSPVector3; }
 struct D_0043f4d0 {  // defined in SPBake/_at_0043f4d0.cpp
@@ -244,9 +245,6 @@ class cSPApp {
   PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
   virtual cViewer_s005b_7460* GetViewer();
 };
-}
-namespace SP {
-cSPApp* App();
 }
 namespace SP {
 class RefCountedBase {
@@ -470,11 +468,9 @@ namespace SP {
 class cSPEditorPhysicsWorld_s005b_c0f0;
 }
 namespace SP {
-struct cSPMatrix3 {
-  float m[9];
+struct cSPMatrix3 : rw::math::fpu::Matrix33Template<float, 0> {
   cSPMatrix3() {}
-  cSPMatrix3(const cSPMatrix3& o);              // 0x0041cb40
-  void Assign(const cSPMatrix3& o);             // 0x0041cb40
+  cSPMatrix3(const cSPMatrix3& o) { Assign(o); }  // 0x0041cb40 (Matrix33Template::Assign)
 };
 }
 namespace SP {
@@ -620,9 +616,6 @@ virtual void v20();
 virtual void v21();
   virtual cViewer_s005b_c0f0* GetViewer();                 // +0x58
 };
-}
-namespace SP {
-cAppSystem* App_s005b_c0f0();                              // 0x0067dd10
 }
 namespace SP {
 extern const float g_defaultBlockScale;         // 0x014853e0 (4.0f)
@@ -1017,9 +1010,6 @@ virtual void v21();
 };
 }
 namespace SP {
-cSPApp_s005b_a320* App_s005b_a320();   // 0x0067dd10
-}
-namespace SP {
 typedef eastl::vector_s005b_a320<EA::AutoRefCount_s005b_a320<cSPEditorBlock_s005b_a320> > BlockList;
 }
 namespace SP {
@@ -1364,7 +1354,7 @@ bool cSPEditorManipulationSpine::OnMouseUp(int button, float x, float y, int mod
 {
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
     origin = origin + mMouseOffset;
     mSpine->MoveBlock(mBlock, origin, dir);
   }
@@ -1382,7 +1372,7 @@ bool cSPEditorManipulationSpine::DoOnMouseDown(int button, float x, float y, int
   model->SetUsingSymmetry(false);
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
     origin = mMouseOffset + origin;
     mSpine->StartDrag(&mBlock, origin, dir);
     model->SetDirty(true);
@@ -1398,7 +1388,7 @@ bool cSPEditorManipulationSpine::DoOnMouseMove(float x, float y, int modifiers)
 {
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
     origin = origin + mMouseOffset;
     mSpine->Drag(&mBlock, origin, dir);
     if (!mChangedObject)
@@ -1427,11 +1417,11 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
     float blockMinX = FLT_MAX_VALUE;
     float blockMaxX = FLT_MIN_VALUE;
     for (int i = 0; i < 8; ++i) {
-        cSPVector3_s005b_a320 p = App_s005b_a320()->GetCamera()->WorldToProjection(corners[i]);
+        cSPVector3_s005b_a320 p = ((cSPApp_s005b_a320&)*SP::App()).GetCamera()->WorldToProjection(corners[i]);
         if (blockMinX > p.x) blockMinX = p.x;
         if (p.x > blockMaxX) blockMaxX = p.x;
     }
-    cSPVector3_s005b_a320 blockScreenPos = App_s005b_a320()->GetCamera()->WorldToProjection(block->mPosition);
+    cSPVector3_s005b_a320 blockScreenPos = ((cSPApp_s005b_a320&)*SP::App()).GetCamera()->WorldToProjection(block->mPosition);
 
     BlockList candidates;
     GetStackCandidates(block, mode, &candidates);
@@ -1483,7 +1473,7 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                 float minX = FLT_MAX_VALUE;
                 float maxX = FLT_MIN_VALUE;
                 for (int k = 0; k < 8; ++k) {
-                    cSPVector3_s005b_a320 p = App_s005b_a320()->GetCamera()->WorldToProjection(candCorners[k]);
+                    cSPVector3_s005b_a320 p = ((cSPApp_s005b_a320&)*SP::App()).GetCamera()->WorldToProjection(candCorners[k]);
                     if (minX > p.x) minX = p.x;
                     if (p.x > maxX) maxX = p.x;
                 }
@@ -1598,7 +1588,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
   cSPEditorModel_s005b_c0f0* model = block->mpModel;
 
   RwVector3 origin, dir;
-  App_s005b_c0f0()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+  ((cAppSystem&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
   origin.x = origin.x + mMouseOffset.x;
   origin.y = origin.y + mMouseOffset.y;

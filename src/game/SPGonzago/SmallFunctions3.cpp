@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+#include "EA/IO/StreamAdapter.h"
 struct Brush_s00fe_8630 {  // defined in SPGonzago/_at_00fe0000.cpp
     char ReadBrush(void*);  // 0x00fe8880
 };
@@ -307,11 +308,9 @@ void __stdcall FUN_00ba2980(node_00ba2980** p, size_t n) {
 }
 
 // @ 0x00bc3270
-struct C00bc3270 {};
-struct B00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual C00bc3270* m(); };
+struct B00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* m(); };
 struct A00bc3270 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00bc3270* m(); };
-void __cdecl FUN_0093a700(C00bc3270*, int, int, int);
-bool FUN_00bc3270(A00bc3270* a, int x) { C00bc3270* c = a->m()->m(); FUN_0093a700(c, x, 1, 0); return true; }
+bool FUN_00bc3270(A00bc3270* a, int x) { EA::IO::IStream* c = a->m()->m(); EA::IO::ReadUint16(c, (uint16_t*)x, 1, 0); return true; }
 
 // @ 0x00bc4060
 struct S_00bc4060 { char d[0x98]; S_00bc4060& operator=(const S_00bc4060&); };
@@ -480,11 +479,9 @@ extern "C" E_00c577d0* FUN_00c577d0(E_00c577d0* a, E_00c577d0* b, E_00c577d0* d)
 }
 
 // @ 0x00c6a080
-struct C00c6a080 {};
-struct B00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual C00c6a080* m(); };
+struct B00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();  virtual EA::IO::IStream* m(); };
 struct A00c6a080 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();  virtual B00c6a080* m(); };
-void __cdecl FUN_0093a780(C00c6a080*, int, int, int);
-extern "C" bool FUN_00c6a080(A00c6a080* a, int x) throw(...) { C00c6a080* c = a->m()->m(); FUN_0093a780(c, x, 2, 0); return true; }
+extern "C" bool FUN_00c6a080(A00c6a080* a, int32_t* x) throw(...) { EA::IO::IStream* c = a->m()->m(); EA::IO::ReadInt32(c, x, 2, 0); return true; }
 
 // @ 0x00c6a0b0
 struct C00c6a0b0 {};

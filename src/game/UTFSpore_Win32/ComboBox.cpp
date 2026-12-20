@@ -10,6 +10,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct WString;
 struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
@@ -268,8 +269,6 @@ struct DropShadowDesc   {
 };
 
 struct String16Ops : public eastl::string16 {
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-    void RangeInitialize(const wchar_t* s);                   // 0x00579a90
     void CopyCtor(String16Ops* src);                          // 0x0056e2d0
 };
 
@@ -1260,7 +1259,7 @@ bool WinComboBox::SetValue(unsigned idx, const wchar_t* s)
     int diff = reinterpret_cast<int>(v->mpEnd) - reinterpret_cast<int>(v->mpBegin);
     _ReadWriteBarrier();
     if (idx < static_cast<unsigned>(diff >> 4)) {
-        String16Ops* dst = static_cast<String16Ops*>(&v->mpBegin[idx]);
+        eastl::string16* dst = &v->mpBegin[idx];
         _ReadWriteBarrier();
         const wchar_t* p = s;
         while (*p) ++p;
@@ -1285,18 +1284,18 @@ bool WinComboBox::RemoveValue(unsigned idx)
 // @ 0x00969950
 void WinComboBox::AddValue(const wchar_t* s)
 {
-    eastl::string16 tmp;
+    cWString tmp;
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
+    tmp.RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     eastl::string16* end = vec->mpEnd;
     if (reinterpret_cast<unsigned>(end) < reinterpret_cast<unsigned>(vec->mpCapacity)) {
         vec->mpEnd = end + 1;
         if (end)
-            static_cast<String16Ops*>(end)->CopyCtor(static_cast<String16Ops*>(&tmp));
+            static_cast<String16Ops*>(end)->CopyCtor(reinterpret_cast<String16Ops*>(&tmp));
     } else {
         vec->DoInsertValue(end, &tmp);
     }
@@ -1311,11 +1310,11 @@ bool WinComboBox::InsertValue(unsigned idx, const wchar_t* s)
     if (idx > count)
         return false;
 
-    eastl::string16 tmp;
+    cWString tmp;
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
+    tmp.RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     vec->insert(&vec->mpBegin[idx], &tmp);
@@ -1333,4 +1332,26 @@ void WinComboBox::RemoveAllValues()
     eastl::string16* dst = static_cast<eastl::string16*>(CopyWStrings(end, end, begin));
     vec->DoDestroyValues(dst, vec->mpEnd);
     vec->mpEnd = vec->mpEnd - (end - begin);
+}
+
+// Retail wide-string range assign (0x00423650). The real definition is inline/COMDAT; defining it here gives
+// this object the symbol its SetValue call resolves to.
+template <>
+__declspec(noinline) inline eastl::basic_string<wchar_t, eastl::allocator>&
+eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last)
+{
+    unsigned n = last - first;
+    unsigned cap = mpCapacity - mpBegin;
+    if (n > cap) {
+        wchar_t* pNew = new wchar_t[n + 1];
+        if (cap > 1 && mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNew;
+        mpCapacity = pNew + n;
+    }
+    if (n)
+        memcpy(mpBegin, first, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+    return *this;
 }

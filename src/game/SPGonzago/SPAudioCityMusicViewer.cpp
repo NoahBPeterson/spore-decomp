@@ -5,12 +5,11 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
     void SetSoundProperty(bool);  // 0x00ea3040
 };
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void SetGlobalProperty(int, float);  // 0x005ca880
 extern "C" void RecursiveButtonSelect(void*, void*) throw(...);  // 0x00ea03e0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
@@ -18,14 +17,6 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 // ---- items of slice s00ea4330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
 namespace Audio {
-}
-}
-namespace SP {
-namespace Audio {
-struct cCityMusicNoteEditor {
-    void LoopMelody();  // 0x00ea3120
-    void Shutdown();  // 0x00ea3ed0
-};
 }
 }
 namespace SP {
@@ -229,18 +220,13 @@ struct cCityMusicEditor {
 // ---- items of slice s00ea4610 end
 
 // ---- items of slice s00ea4af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IFace {
-    virtual void AddRef();
-    virtual void Release();
-};
-struct Player {
-    void Set(IFace* p); // 0x00ea2d50
+struct IFace : SP::Audio::cCityMusicNoteEditor::cPlayerCityMusic {
 };
 struct Viewer {
     char mPad[0xd4];
     IFace* mpMusic;     // +0xd4
     char mPadD8[0xdc - 0xd8];
-    Player* mpPlayer;   // +0xdc
+    SP::Audio::cCityMusicNoteEditor* mpPlayer;   // +0xdc
     void SetMusic(IFace* p);
 };
 // ---- items of slice s00ea4af0 end
@@ -264,14 +250,13 @@ struct Obj {
     Player_s00ea_4b40* mpPlayer;  // +0xdc
     Pair mPair;        // +0xe0
     char mPadE8[0xf8 - 0xe8];
-    void* mpF8;
-    void* mpFc;
-    void* mp100;
-    void* mp104;
-    void* mp108;
+    EA::Messaging::Server* mpF8;
+    EA::Messaging::IHandler* mpFc;
+    const unsigned int* mp100;
+    unsigned int mp104;
+    int mp108;
     void FUN_00ea4b40();
 };
-void Free5(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
 // ---- items of slice s00ea4b40 end
 
 // ---- items of slice s00ea4bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -589,7 +574,7 @@ void Viewer::SetMusic(IFace* p)
         if (old)
             old->Release();
     }
-    mpPlayer->Set(p);
+    mpPlayer->SetMusic(p);
     ((cCityMusicEditor*)this)->UpdatePulseWindows();
 }
 
@@ -598,13 +583,13 @@ void Obj::FUN_00ea4b40()
 {
     ((SP::Audio::cCityMusicViewer*)this)->SetNoteSounds(0);
     if (mpF8) {
-        void* a = mpF8;
-        void* b = mpFc;
-        void* c = mp100;
-        void* d = mp104;
-        void* e = mp108;
+        EA::Messaging::Server* a = mpF8;
+        EA::Messaging::IHandler* b = mpFc;
+        const unsigned int* c = mp100;
+        unsigned int d = mp104;
+        int e = mp108;
         mpF8 = 0;
-        Free5(a, b, c, d, e);
+        EA::Messaging::RemoveHandler(a, b, c, d, e);
     }
     mPair.Both(mPair.mpA, mPair.mpB);
     ((SP::Audio::cCityMusicNoteEditor*)mpPlayer)->Shutdown();

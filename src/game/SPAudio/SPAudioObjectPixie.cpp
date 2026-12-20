@@ -5,6 +5,9 @@
 
 #include "game/types.h"
 #include <math.h>
+#include "EA/EAString.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -39,19 +42,21 @@ extern wchar_t gEmptyString16[];      // 0x01667bac eastl::gEmptyString16
 #define CAT(a, b) CAT2(a, b)
 #define VP virtual void CAT(slot_, __COUNTER__)();
 
-struct tSymbol {
-    int a;
-    int b;
+// One retail symbol is a (hash, name) pair; keeping both views lets the int-half uses (outlet_new) and the
+// t_symbol-by-value uses (class_new / class_addmethod) share the same storage without casts.
+union SymbolStorage {
+    EA::Audio::Eapd::t_symbol sym;
+    int parts[2];
 };
 
 struct tEapdSyms {
-    int     mClass;     // +0x00 (0x0166eeb8)
-    tSymbol mBang;      // +0x04
-    tSymbol mPixie;     // +0x0c
-    tSymbol mRead;      // +0x14
-    tSymbol mList;      // +0x1c
-    tSymbol mBangDummy; // +0x24
-    tSymbol mUse;       // +0x2c
+    EA::Audio::Eapd::t_class* mClass;  // +0x00 (0x0166eeb8)
+    SymbolStorage mBang;      // +0x04
+    SymbolStorage mPixie;     // +0x0c
+    SymbolStorage mRead;      // +0x14
+    SymbolStorage mList;      // +0x1c
+    SymbolStorage mBangDummy; // +0x24
+    SymbolStorage mUse;       // +0x2c
 };
 tEapdSyms spEapdSyms;          // 0x0166eeb8
 
@@ -80,11 +85,10 @@ struct PdObj {
     virtual void   Slot31(void* self, void* s);                                    // +0x7c
 };
 
-tSymbol* __cdecl gensym(void* out, const void* name);                              // 0x00a675f0
 extern "C" int      __cdecl pd_new(void* cls) throw(...);                                                // 0x00a49390
-int      __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
-                           int size, int a6, int a7, int a8);                      // 0x00a48ea0
-void     __cdecl class_addmethod(int cls, void* fn, int a, int b, int c, int d);   // 0x00a48a80
+
+                           
+
 extern "C" void*    __cdecl getbytes(int n, const char* tag) throw(...);                                 // 0x00a49610
 int      __cdecl outlet_new(void* self, int a, int b);                             // 0x00a49d30
 
@@ -95,7 +99,7 @@ PdObj* __cdecl ObjectError(void);                                               
 }  // namespace Audio
 
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, unsigned n);       // 0x0093c440
-void* __cdecl ConvertToString8(void* out, const void* s);                          // 0x0093c570
+
 void* __cdecl ConvertToString16Impl(void* out, const char* s, unsigned int n);     // 0x0093c5a0
 }  // namespace EA
 
@@ -147,12 +151,13 @@ struct TeString {
     }
 };
 
-struct WString16 {
-    wchar_t* mpBegin;    // +0x00
-    wchar_t* mpEnd;      // +0x04
-    wchar_t* mpCapacity; // +0x08
-    int      mAlloc;     // +0x0c
-
+struct TeString8 : eastl::string8 {  // eastl::string8 with TeString's deallocating destructor
+    ~TeString8() throw()
+    {
+        char* p = mpBegin;
+        if (1 < static_cast<int>(mpCapacity - p) && p != 0)
+            operator delete(p);
+    }
 };
 
 struct TrackVec {
@@ -204,6 +209,7 @@ union tAtomValue {
     int   i;
     float f;
     void* p;
+    const char* pName;
 };
 
 struct Atom {           // 0xc
@@ -236,7 +242,8 @@ struct VecAtom {
 };
 
 struct tItem {          // 0x20 (3 dwords + vector<Atom>)
-    uint32_t a, b, c;
+    uint32_t a, b;
+    const char* c;      // symbol name (was stored as a dword)
     VecAtom  v;         // +0x0c
 };
 
@@ -632,10 +639,10 @@ bool Pixie::ReadSlot(XmlReader* r)
             {
                 TeString sName;
                 EA::ConvertToString8Impl(&sName, pn, 0xffffffff);
-                tSymbol sym;
+                EA::Audio::Eapd::t_symbol sym;
                 EA::Audio::Eapd::gensym(&sym, sName.mpBegin);
-                it->b = sym.a;
-                it->c = sym.b;
+                it->b = sym.mHash;
+                it->c = sym.mpName;
             }
             Atom zeroAtom;
             zeroAtom.a_type = 0;
@@ -645,7 +652,7 @@ bool Pixie::ReadSlot(XmlReader* r)
             Atom* last = it->v.mpEnd - 1;
             last->a_type = 2;
             last->w0.i = it->b;
-            last->w1.i = it->c;
+            last->w1.pName = it->c;
             {
                 TeString sValue;
                 EA::ConvertToString8Impl(&sValue, pv, 0xffffffff);
@@ -665,10 +672,10 @@ bool Pixie::ReadSlot(XmlReader* r)
                         at->w0.f = static_cast<float>(strtod(out16.mpBegin, 0));
                     } else {
                         at->a_type = 2;
-                        tSymbol sym2;
+                        EA::Audio::Eapd::t_symbol sym2;
                         EA::Audio::Eapd::gensym(&sym2, out16.mpBegin);
-                        at->w0.i = sym2.a;
-                        at->w1.i = sym2.b;
+                        at->w0.i = sym2.mHash;
+                        at->w1.pName = sym2.mpName;
                     }
                 }
                 r->Read();
@@ -690,15 +697,15 @@ bool Pixie::Read()
 {
     EA::Audio::Eapd::PdObj* node = EA::Audio::Eapd::Debug::ObjectError();
     if (!node) return false;
-    WString16 s16;
+    eastl::string16 s16;
     s16.mpBegin = gEmptyString16;
     s16.mpEnd = gEmptyString16;
     s16.mpCapacity = gEmptyString16 + 1;
     node->Slot31(this, &s16);
     {
-        TeString str8;
-        TeString* s = static_cast<TeString*>(EA::ConvertToString8(&str8, &s16));
-        if (s != &mResourceName) ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
+        TeString8 str8;
+        eastl::string8* s = EA::ConvertToString8(&str8, s16);
+        if (s != reinterpret_cast<eastl::string8*>(&mResourceName)) ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
     }
     EA::Audio::Eapd::PdObj* obj = node->Slot22(this);
     if (obj) {
@@ -861,8 +868,8 @@ int pixie_new(void* a, void* b, int argc, Atom* argv)
     void* mem = EA::Audio::Eapd::getbytes(0x34, kTagPixie);
     r->mpPixie = static_cast<PixieStorage*>(mem);
     r->mpPixie = new (mem) PixieStorage(r);
-    r->mpOutlet1 = reinterpret_cast<void*>(EA::Audio::Eapd::outlet_new(r, spEapdSyms.mList.a, spEapdSyms.mList.b));
-    r->mpOutlet2 = reinterpret_cast<void*>(EA::Audio::Eapd::outlet_new(r, spEapdSyms.mBang.a, spEapdSyms.mBang.b));
+    r->mpOutlet1 = reinterpret_cast<void*>(EA::Audio::Eapd::outlet_new(r, spEapdSyms.mList.parts[0], spEapdSyms.mList.parts[1]));
+    r->mpOutlet2 = reinterpret_cast<void*>(EA::Audio::Eapd::outlet_new(r, spEapdSyms.mBang.parts[0], spEapdSyms.mBang.parts[1]));
     if (argc == 1) {
         pixie_use(reinterpret_cast<t_pixie*>(r), argv->w0.p, static_cast<const char*>(argv->w1.p));
     }
@@ -872,30 +879,26 @@ int pixie_new(void* a, void* b, int argc, Atom* argv)
 // @ 0x00a3edb0
 extern "C" bool Pixie_Register(void) throw(...)
 {
-    int eapdOut[2];
-    tSymbol* __restrict g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymList);
-    spEapdSyms.mBangDummy = *g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymPixie);
-    spEapdSyms.mPixie = *g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymRead);
-    spEapdSyms.mRead = *g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymUse);
-    spEapdSyms.mUse = *g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymList);
-    spEapdSyms.mList = *g;
-    g = EA::Audio::Eapd::gensym(eapdOut, kSymBang);
-    spEapdSyms.mBang = *g;
+    SymbolStorage buf;
+    EA::Audio::Eapd::t_symbol* __restrict g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymList);
+    spEapdSyms.mBangDummy.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymPixie);
+    spEapdSyms.mPixie.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymRead);
+    spEapdSyms.mRead.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymUse);
+    spEapdSyms.mUse.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymList);
+    spEapdSyms.mList.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kSymBang);
+    spEapdSyms.mBang.sym = *g;
     spEapdSyms.mClass = EA::Audio::Eapd::class_new(
-        reinterpret_cast<void*>(spEapdSyms.mPixie.a),
-        reinterpret_cast<void*>(spEapdSyms.mPixie.b),
-        reinterpret_cast<void*>(pixie_new),
-        reinterpret_cast<void*>(pixie_free),
-        0x38, 0, 9, 0);
+        spEapdSyms.mPixie.sym, pixie_new, pixie_free, 0x38, 0, 9, 0);
     EA::Audio::Eapd::class_addmethod(
-        spEapdSyms.mClass, reinterpret_cast<void*>(pixie_read), spEapdSyms.mRead.a, spEapdSyms.mRead.b, 9, 0);
+        spEapdSyms.mClass, pixie_read, spEapdSyms.mRead.sym, 9, 0);
     EA::Audio::Eapd::class_addmethod(
-        spEapdSyms.mClass, reinterpret_cast<void*>(pixie_use), spEapdSyms.mUse.a, spEapdSyms.mUse.b, 2, 0);
+        spEapdSyms.mClass, pixie_use, spEapdSyms.mUse.sym, 2, 0);
     return true;
 }
 

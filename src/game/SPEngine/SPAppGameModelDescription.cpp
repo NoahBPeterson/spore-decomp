@@ -13,6 +13,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
@@ -52,9 +53,7 @@ S2C* CopyRange12C0(S2C*, S2C*, S2C*);  // 0x007d12c0
 struct RdVec;
 void* ReadVec(void*, RdVec*);  // 0x007d10d0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 #pragma intrinsic(sin, cos)
@@ -119,9 +118,6 @@ struct TreeThing {
 struct RBTreeW {
     void* Insert(void* out, void* parent, int* value, char flag);
 };
-
-void* __cdecl ReadI32_93a780(void* stream, void* p, int n, int endian);   // 0x0093a780
-void* __cdecl ReadU8_93a6c0(void* stream, void* p, int n);                // 0x0093a6c0
 
 struct RBTreeFind {
     void* DoInsert(void* out, const int* key, int value);  // 0x007d0850
@@ -441,9 +437,6 @@ void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x
 namespace ArgScript {
 extern "C" uint32_t ParseEnum(const char* value, const char** table) throw(...);                  // 0x00840bb0
 }
-namespace IO {
-bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
-}
 }
 
 struct VecOps {
@@ -536,8 +529,7 @@ void  FloatVecAssign(void* dst, void* src);
 void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
 
-bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
-extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);                  // 0x007d27d0
+extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -733,12 +725,12 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 // @ 0x007d0c80
 void ReadC80(void* stream, S68* dst)
 {
-    EA::IO::ReadBytes((EA::IO::IStream*)stream, dst, 1);
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&dst->f4, 1, 0);
     IStream* s = (IStream*)stream;
+    EA::IO::ReadBytes(s, dst, 1);
+    EA::IO::ReadInt32(s, (int*)&dst->f4, 1, 0);
     ModelTransform* t = &dst->t8;
-    EA::IO::ReadUint16((EA::IO::IStream*)stream, (unsigned short*)t, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&t->mData[4], 1, 0);
+    EA::IO::ReadUint16(s, (unsigned short*)t, 1, 0);
+    EA::IO::ReadInt32(s, (int*)&t->mData[4], 1, 0);
     s->Read(&t->mData[5], 0x24);
     s->Read(&t->mData[1], 0xc);
     Read_007d0c10(stream, (RBTreeFind*)&dst->t4c);
@@ -773,14 +765,15 @@ cGameModelDescription::cGameModelDescription()
 // @ 0x007d10d0
 void* ReadVec(void* stream, RdVec* vec)
 {
-    unsigned count;
-    ReadI32_93a780(stream, &count, 1, 0);
+    int count;
+    IStream* s = (IStream*)stream;
+    EA::IO::ReadInt32(s, &count, 1, 0);
     ((::Vec8*)vec)->resize(count);
     for (unsigned i = 0; i < count; ++i) {
         RdElem* e = &vec->mpBegin[i];
-        ReadI32_93a780(stream, &e->a, 1, 0);
-        ReadU8_93a6c0(stream, &e->b, 1);
-        ReadU8_93a6c0(stream, &e->c, 1);
+        EA::IO::ReadInt32(s, &e->a, 1, 0);
+        EA::IO::ReadBytes(s, &e->b, 1);
+        EA::IO::ReadBytes(s, &e->c, 1);
     }
     return stream;
 }
@@ -1257,7 +1250,7 @@ Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 }
 
 // @ 0x007d27d0
-extern "C" void* ReadIntVector(void* stream, void* vec) throw(...)
+extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);
@@ -1798,7 +1791,7 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
         EA::IO::ReadInt32(stream, (int32_t*)&e->mA, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mB, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mC, 1, 0);
-        ReadBytes(stream, &e->mMode, 1);
+        EA::IO::ReadBytes(stream, &e->mMode, 1);
     }
     return stream;
 }
@@ -1846,27 +1839,28 @@ void cGameModelEffectCommand::Execute(cArguments& args)
 void __cdecl ReadDescription(void* stream, int version, cGameModelDescription* desc)
 {
     int value;
-    EA::IO::ReadInt32(stream, &value, 1, 0);
+    IStream* s = (IStream*)stream;
+    EA::IO::ReadInt32(s, &value, 1, 0);
     desc->mFlags = (uint32_t)value & 0x3f;
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mSize, 1, 0);
-    ((IStream*)stream)->Read(&desc->mCX, 0xc);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mAlpha, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mInstanceID, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mGroupID, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mWorldID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mSize, 1, 0);
+    s->Read(&desc->mCX, 0xc);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mAlpha, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mInstanceID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mGroupID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mWorldID, 1, 0);
 
-    ReadAnimationCurves((IStream*)stream, (AnimVec*)&desc->mAnimationCurves);
+    ReadAnimationCurves(s, (AnimVec*)&desc->mAnimationCurves);
     ReadVec(stream, (RdVec*)&desc->mModelSplitters);
     sub_7d4190(stream, &desc->mSplitControllers);
     sub_53bc90(stream, &desc->mGroups);
 
-    EA::IO::ReadInt32(stream, &value, 1, 0);
+    EA::IO::ReadInt32(s, &value, 1, 0);
     desc->mFlagsToSet = (uint32_t)value;
-    ReadBytes(stream, &desc->mPickLevel, 1);
-    ReadBytes(stream, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes(s, &desc->mPickLevel, 1);
+    EA::IO::ReadBytes(s, &desc->mOverrideSet, 1);
 
     if (version >= 8) {
-        EA::IO::ReadInt32(stream, (int32_t*)&desc->field88, 1, 0);
+        EA::IO::ReadInt32(s, (int32_t*)&desc->field88, 1, 0);
     } else {
         desc->mFlags &= ~4u;
         desc->field88 = 0;

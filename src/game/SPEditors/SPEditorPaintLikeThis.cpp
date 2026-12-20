@@ -8,12 +8,15 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/cIConfigManager.h"
+#include "SP/SlotMessage.h"
 #include "SP/cISPEditorNameProvider.h"
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPEditorPageControls.h"
 #include "SP/cSPEditorPaintLikeThis.h"
 #include "SP/cSPNameGuard.h"
 #include "SP/cSPPaletteCategoryUI.h"
+#include "SP/Accessor.h"
 #include <new>
 #include <string.h>
 #include "EA/Messaging/AutoHandler.h"
@@ -216,25 +219,10 @@ class IHandlerRC_s005c_0c00 : public IHandler_s005c_0c00 {
 }
 namespace EA {
 namespace Messaging {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void PostMSG(uint32_t messageID, void* data, void* source);  // +0x14
-  PV(6) PV(7) PV(8)
-  virtual void AddHandler(IHandler_s005c_0c00* handler, uint32_t messageID);      // +0x24
-};
-}
-}
-namespace EA {
-namespace Messaging {
-}
-}
-namespace EA {
-namespace Messaging {
 class AutoHandler_s005c_0c00 {
  public:
-  IMessageServer* mpServer;    // +0x0
-  IHandler_s005c_0c00* mpHandler;         // +0x4
+  Server* mpServer;    // +0x0
+  IHandler* mpHandler;         // +0x4
   const uint32_t* mpIdArray;   // +0x8
   unsigned int mnIdArrayCount; // +0xc
   int mnPriority;              // +0x10
@@ -242,12 +230,12 @@ class AutoHandler_s005c_0c00 {
   ~AutoHandler_s005c_0c00() { RemoveHandlers(); }
   void RemoveHandlers() {
     if (mpServer) {
-      IMessageServer* const pServer = mpServer;
+      Server* const pServer = mpServer;
       mpServer = 0;
-      EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
-  void AddHandlers(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority) {
+  void AddHandlers(Server* server, IHandler* handler, const uint32_t* ids, unsigned int count, int priority) {
     mpServer = server;
     mpHandler = handler;
     mpIdArray = ids;
@@ -278,20 +266,12 @@ struct cDirectPropertyList_s005c_0c00 {
 };
 extern cDirectPropertyList_s005c_0c00* sAppProperties;
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
-}
-namespace SP {
 class IConfigManager {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual void SetValue(uint32_t id, int value);  // +0x2c
-  virtual int GetValue(uint32_t id);              // +0x30
-  PV(13) PV(14)
-  virtual void Save();                            // +0x3c
+  virtual int GetValue(uint32_t id);  // +0x30
 };
-}
-namespace SP {
-IConfigManager* ConfigManager();
 }
 namespace SP {
 class cPropertyList_s005c_0c00 {
@@ -341,11 +321,7 @@ class cSPUIAssetBrowserCallback_s005c_0c00 {
   virtual void OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key);
 };
 }
-namespace SP {
-namespace cSPUIAssetBrowser {
-void Launch(uint32_t type, cSPUIAssetBrowserCallback_s005c_0c00* callback, uint32_t flags);
-}
-}
+void __cdecl Launch(uint32_t type, uint32_t callback, uint32_t flags);  // 0x0064bc50
 namespace SP {
 class cISPPaletteItemUI_s005c_0c00 {
  public:
@@ -506,6 +482,7 @@ struct BehaviorMessage : public MessageData {
   BehaviorMessage() { _InterlockedExchange(&mRefCount, 0); }
   virtual ~BehaviorMessage();  // SlotMessage::Destruct (0x00421cf0)
 };
+__declspec(noinline) BehaviorMessage::~BehaviorMessage() { ((SlotMessage*)this)->Destruct(); }
 }
 namespace SP {
 struct PaintMessageFields {
@@ -592,7 +569,7 @@ namespace SP {
 void cSPEditorPaintLikeThis_s005c_0c00::LaunchSporepedia()
 {
   uint32_t type = sAppProperties->mpValues->mbGalacticAdventures ? 0x1701f8d6 : 0x55cace93;
-  cSPUIAssetBrowser::Launch(type, this, 0xad0e52);
+  Launch(type, (uint32_t)(cSPUIAssetBrowserCallback_s005c_0c00*)this, 0xad0e52);
 }
 }  // namespace SP
 
@@ -604,7 +581,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005c_0c00* wind
     return cSPPaletteItemUI_s005c_0c00::HandleUIMessage(window, message);
   const EA::UTFWin::Message_s005c_0c00* msg = (const EA::UTFWin::Message_s005c_0c00*)message;
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
-    if (sAppProperties->mpValues->mbGalacticAdventures && ConfigManager()->GetValue(0x604a561)) {
+    if (sAppProperties->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
       mShowingHint = 1;
       FUN_00809db0(g_SporepediaHintA, g_SporepediaHintB);
       return true;
@@ -680,7 +657,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::OnAssetBrowserSelection(const EA::Resour
   msg.mType = key.mType;
   msg.mPaintGroup = mPaintGroupId;
   msg.mpWindow = mWinThumbnail;
-  MessageServer()->PostMSG(0x57a4bc9, &msg, 0);
+  MessageServer()->MessageSend(0x57a4bc9, &msg, 0);
   if (key.mInstance)
     Release5();
 }
@@ -695,7 +672,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaletteItemMessage()
   msg.mMessageID = 0xb2e18705;
   if (mModelToPaintLikePaletteItem)
     msg.mpObject = (IWindow_s005c_0c00*)mModelToPaintLikePaletteItem->mIface.Cast(0xee3f516e);
-  MessageServer()->PostMSG(msg.mMessageID, &msg, 0);
+  MessageServer()->MessageSend(msg.mMessageID, &msg, 0);
 }
 }  // namespace SP
 
@@ -708,7 +685,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
   pData->mItemID = GetPaletteItem()->mID;
   pData->mGroup = mPaintGroupId;
   pData->mpWindow = mWinThumbnail;
-  MessageServer()->PostMSG(msg.mID, &msg, 0);
+  MessageServer()->MessageSend(msg.mID, &msg, 0);
 }
 }  // namespace SP
 

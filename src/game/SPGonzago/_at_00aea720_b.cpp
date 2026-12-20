@@ -1,13 +1,17 @@
 // Functions near 0x00aea720 whose own source file is not known yet.
+#include "SP/GonzagoSystems.h"
+
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
 };
 
 extern "C" void __cdecl FUN_006782c0(...);
-extern "C" int __cdecl FUN_00b3d3e0(...);
 struct C_00dd6d10 { void FUN_00dd6d10(unsigned int, unsigned int); };
-struct C_01045a60 { void FUN_01045a60(unsigned int, unsigned int); };
+class VEffect;
+typedef struct {
+    void RemoveVisual(VEffect*, bool);
+} cStarMap;
 extern "C" int __cdecl FUN_01046fc0(...);
 
 extern "C" void __fastcall FUN_00aea720(char* self, int edx_unused, int a4, int a8, int a12)
@@ -33,9 +37,9 @@ extern "C" void __fastcall FUN_00aea720(char* self, int edx_unused, int a4, int 
                             if ((int)(a12) == (int)0 || (int)*(int*)((char*)(t1009) + 64) == (int)(a12)) {
                                 if ((int)*(int*)((char*)(t1002) + 32) != t1009) {
                                     if ((unsigned char)*(unsigned char*)((char*)(t1009) + 48) != (unsigned char)0) {
-                                        ((C_00dd6d10*)((int)FUN_00b3d3e0()))->FUN_00dd6d10((unsigned int)((int)(*(int*)((char*)(t1009) + 20))), (unsigned int)((int)0));
+                                        ((C_00dd6d10*)((int)SP::EventLog()))->FUN_00dd6d10((unsigned int)((int)(*(int*)((char*)(t1009) + 20))), (unsigned int)((int)0));
                                         t1020 = (int)(*(int*)((char*)(t1004)));
-                                        ((C_01045a60*)((int)FUN_01046fc0()))->FUN_01045a60((unsigned int)((int)(*(int*)((char*)(t1020) + 16))), (unsigned int)((int)1));
+                                        ((cStarMap*)((int)FUN_01046fc0()))->RemoveVisual((VEffect*)((int)(*(int*)((char*)(t1020) + 16))), (bool)((int)1));
                                     }
                                     t1029 = (int)(*(int*)((char*)(t1002) + 40));
                                     if ((unsigned int)(t1008) < (unsigned int)(t1029)) {

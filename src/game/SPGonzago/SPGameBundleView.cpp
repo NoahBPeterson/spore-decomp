@@ -6,6 +6,9 @@
 #include "SP/cAnimatingCreature.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPCreatureCitizen.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_1486518[];      // vtable of Simulator::cBundleView
@@ -51,10 +54,7 @@ struct XformMsg {
 extern float kEffectNearDist;      // 0x01581338
 extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
-u32   FUN_00b3d520(); // native no-argument getter
-u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
-void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
 void  FUN_00e92af0();              // 0x00e92af0
 void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
 extern u32   kEffectViewVtbl;      // 0x01486518
@@ -76,8 +76,7 @@ struct cIVisualEffect {
     u32   FUN_00c35b60();             // 0x00c35b60
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
-struct cEffectParam {
-    int  FUN_00c22850();                          // 0x00c22850
+struct cEffectParam : SP::cSPCreatureCitizen {
     void FUN_00c22870();                          // 0x00c22870
     void FUN_00c23300(const void* c, int f);      // 0x00c23300
 };
@@ -221,7 +220,7 @@ virtual void v3();
     virtual void v8();
     virtual void v9();
     virtual void SetParameters(cAnimatingCreature_s00e8_c120* creature,
-                               u32 context, const void* fade, const Vec3* scale); // +0x28
+                               SP::cIModelWorld* context, const void* fade, const Vec3* scale); // +0x28
 
     char pad0[8];
     cAnimatingCreature_s00e8_c120* mpCreature;               // +0x0c
@@ -303,7 +302,7 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             int v2 = p2 ? (int)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p2))[5]))(p2, 0, 0x4f396a66) : 0;
 
             if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
-                v2 = (int)FUN_00bfc5f0(SP::NounManager());
+                v2 = (int)SP::NounManager()->GetPlayerTribe();
 
             if (((v1 && !((SP::cSPCreatureBase*)v1)->IsCarnivore()) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
                 a = 0;
@@ -344,7 +343,7 @@ SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
     const Vec3* fade = ComputeFade(&temporary, c);
     Vec3& cachedFade = *(Vec3*)&m24;
     cachedFade = *fade;
-    view->SetParameters(c, FUN_00b3d520(), &cachedFade, &scale);
+    view->SetParameters(c, SP::GonzagoModelWorld(), &cachedFade, &scale);
     return view;
 }
 
@@ -378,7 +377,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
         cEffectParam* saved = p;
         if (p) {
             p = (cEffectParam*)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p))[5]))(p, 0, 0x4f176642);
-            if (p && p->FUN_00c22850() == 1)
+            if (p && p->GetBundleAttach() == 1)
                 p->FUN_00c22870();
         }
         if (kEffectNearDist > (float)fx->m130)
@@ -390,11 +389,11 @@ void SP::cEffectView::HandleMessage(int a, int b)
         m28 = *(u32*)&tmp.y;
         m2c = *(u32*)&tmp.z;
 
-        int h = FUN_00b3d520(this);
-        ((void (__stdcall*)(cEffectView*, u32*, int))((*((void***)this))[10]))(this, &m24, h);
+        SP::cIModelWorld* h = SP::GonzagoModelWorld();
+        ((void (__stdcall*)(cEffectView*, u32*, SP::cIModelWorld*))((*((void***)this))[10]))(this, &m24, h);
         ((void (__stdcall*)(cEffectView*, u32*))((*((void***)this))[3]))(this, &m24);
 
-        if (saved && saved->FUN_00c22850() == 1)
+        if (saved && saved->GetBundleAttach() == 1)
             saved->FUN_00c23300(c, -1);
     }
 

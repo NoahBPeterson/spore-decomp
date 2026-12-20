@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/CommandLine.h"
+#include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
 #include <ctype.h>
 namespace eastl { class allocator; }
@@ -24,10 +25,8 @@ typedef const char* LPCSTR;
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
 void  FUN_004228e0(int a, int b);            // 0x4228e0
-void  WString_Assign(void* s, const void* first, const void* last); // 0x423650
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
 void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
-void  WStr_RangeInitialize(void* s, const wchar_t* p); // 0x579a90
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
 extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
@@ -38,7 +37,6 @@ struct WString {
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
     WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(g_1667bae) {}
-    void assign(const wchar_t* first, const wchar_t* last) { WString_Assign(this, first, last); }
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
@@ -64,7 +62,7 @@ struct CommandLine {
     CommandLine() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     WString* at(unsigned i);                 // @ 0092b1b0
     unsigned FindArgument(const wchar_t* arg, bool exact, bool sub, WString* out, int start); // @ 0092b200
-    unsigned FindSwitch(const wchar_t* sw, bool exact, WString* out, unsigned start); // @ 0092b300
+    unsigned FindSwitch(const wchar_t* sw, bool exact, eastl::basic_string<wchar_t,eastl::allocator>* out, unsigned start); // @ 0092b300
     void InsertArgument(const wchar_t* arg, unsigned index); // @ 0092b7b0
 };
 
@@ -126,7 +124,7 @@ wchar_t* __cdecl StrIStrW(const wchar_t* s, const wchar_t* sub);   // 0x0092CC90
 typedef wchar_t* (__cdecl *StrSearchFn)(const wchar_t*, const wchar_t*);
 
 // @ 0x0092b300
-unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, WString* out, unsigned start) {
+unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_string<wchar_t,eastl::allocator>* out, unsigned start) {
     if (out != 0 && out->mpBegin != out->mpEnd) {
         *out->mpBegin = 0;
         out->mpEnd = out->mpBegin;
@@ -244,7 +242,7 @@ void FUN_0092b4d0(WString* cmdline, WString* args)
 }
 
 // @ 0x0092b5f0
-int GetCurrentAppPath(WString* out)
+int GetCurrentAppPath(eastl::basic_string<wchar_t,eastl::allocator>* out)
 {
     static FARPROC s_pGetModuleFileNameW = 0;
     static char s_init = 0;
@@ -297,11 +295,11 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
     unsigned n = (unsigned)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
     if (index > n)
         index = n;
-    eastl::basic_string<wchar_t,eastl::allocator> tmp;
+    cWString tmp;
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    WStr_RangeInitialize(&tmp, arg);
+    tmp.RangeInitialize(arg);
     void* at = (char*)mStringArray.mpBegin + (index << 4);
     void* ins = 0;
     (void)at;

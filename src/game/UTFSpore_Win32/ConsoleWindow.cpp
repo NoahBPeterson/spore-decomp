@@ -24,6 +24,7 @@
 #include "EA/UTFWinControls/IWinButton.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWinControls/IWinText.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "eastl/hash_map.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
@@ -272,7 +273,6 @@ struct ConsoleWindow : public SerializableSlot, public ConsoleWindowIWindow {
   // External Window / CustomWindow base helpers
   void WindowCtor();                                                       // 0x00962a10 Window::Window
   void WindowTeardown();                                                   // 0x00962740 Window::~Window
-  bool WindowInit();                                                       // 0x00b1fbf0 Window::Init
   bool WindowShutdown();                                                   // 0x00961e80 Window::Shutdown
   bool CustomWindowDoMessage(const EA::UTFWin::Message& msg);              // 0x00950bb0 CustomWindow::DoMessage
 
@@ -574,7 +574,7 @@ ChannelColorNode* __stdcall DoFindNode(ChannelColorNode* node, const char** pkey
 // @ 0x0096a670
 bool ConsoleWindow::Init()
 {
-  if (WindowInit()) {
+  if (SP::AlwaysTrue()) {
     if (mbHasScrollbar) {
       if (mScrollbar.mpObject == 0) {
         WinScrollbarObj* raw = static_cast<WinScrollbarObj*>(

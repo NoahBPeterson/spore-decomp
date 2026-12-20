@@ -572,11 +572,9 @@ namespace Text {
 class Typesetter_s008a_2a00 {
 public:
     void PlaceGeneralGlyphCluster(unsigned charIndex, unsigned charCount);
-    void SetGlyphLayoutInfo(GlyphLayoutInfo_s008a_2a00& info, float x, const GlyphMetrics_s008a_2a00& metrics);   // 0x00897830
     void GetObjectMetrics(unsigned index, GlyphMetrics_s008a_2a00& metrics);                          // 0x00898300
-    unsigned GetGlyphsForChar(const Char* pChar, unsigned count, const AnalysisInfo_s008a_2a00* pAnalysisInfo,
-                              GlyphId* pGlyphIdArray, unsigned& glyphIdCount,
-                              const Char* pFallbackOptions, unsigned fallbackOptionCount);  // 0x00897790
+                              
+                              
     Item_s008a_2a00* GetScheduleItemFromCharIndex(unsigned charIndex, bool lineRelative);             // 0x008982c0
     void ShapeGeneral(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a3430
     void AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
@@ -905,8 +903,12 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
                  c < charClusterSize; c += charsEaten) {
                 GlyphId pGlyphIdArray[32];
 
-                charsEaten = GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pAnalysisInfo,
-                                              pGlyphIdArray + glyphCount, glyphCount, 0, 0);
+                union { void* pThisRaw; EA::Text::Typesetter* pThisReal; };
+                pThisRaw = this;
+                union { const void* pInfoRaw; const EA::Text::AnalysisInfo* pInfoReal; };
+                pInfoRaw = pAnalysisInfo;
+                charsEaten = pThisReal->GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pInfoReal,
+                                                         pGlyphIdArray + glyphCount, glyphCount, 0, 0);
 
                 AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
                                          pGlyphIdArray + glyphCountPrev, glyphCount - glyphCountPrev,
@@ -959,7 +961,13 @@ void Typesetter_s008a_2a00::PlaceGeneralGlyphCluster(unsigned charIndex, unsigne
         else
             GetObjectMetrics(glyphIndex, metrics);
 
-        SetGlyphLayoutInfo(layoutInfo, mfPenX, metrics);
+        union { void* pThisRaw; EA::Text::Typesetter* pThisReal; };
+        pThisRaw = this;
+        union { void* pInfoRaw; EA::Text::GlyphLayoutInfo* pInfoReal; };
+        pInfoRaw = &layoutInfo;
+        union { const void* pMetricsRaw; const EA::Text::GlyphMetrics* pMetricsReal; };
+        pMetricsRaw = &metrics;
+        pThisReal->SetGlyphLayoutInfo(*pInfoReal, mfPenX, *pMetricsReal);
 
         if ((glyphInfo.mBits & 0xe0) == 0)
             metrics.mfHAdvanceX = metrics.mfHAdvanceX + fLetterSpacing;

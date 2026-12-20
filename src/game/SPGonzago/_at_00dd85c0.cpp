@@ -9,6 +9,8 @@ using EA::UTFWin::IWindow;
 using eastl::rbtree_node_base;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
+#include "cSPUILayout.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -20,10 +22,6 @@ struct Object {
 };
 
 struct IWinProc;
-
-class cSPUILayout { public:
-    IWindow* FindWindowByID(uint32_t id, bool recursive);         // 0x008105b0
-};
 
 struct cSPUIAnimBase0 { virtual void f0(); uint32_t field_4; };
 struct cSPUIAnimBase1 { virtual void f1(); };
@@ -153,7 +151,6 @@ public:
     virtual void v40(); virtual void v44(); virtual void v48();
     virtual void SetVisible(bool bShow, int flags);                   // +0x4c
 };
-cWindowManager* WindowManager();                                      // 0x0067caa0
 
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
@@ -210,7 +207,13 @@ void cSPUIEventLog::SetVisibility(bool bVisible)
     if (mbVisible != bVisible) {
         mbVisible = bVisible;
         if (!bVisible) {
-            cWindowManager* pManager = WindowManager();
+            union WindowManagerRef {
+                EA::UTFWin::IWindowMgr* mpAccessor;
+                cWindowManager* mpManager;
+            };
+            WindowManagerRef ref;
+            ref.mpAccessor = SP::WindowManager();
+            cWindowManager* pManager = ref.mpManager;
             pManager->SetVisible(1, 0);
         }
         for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != &mEvents.mAnchor;

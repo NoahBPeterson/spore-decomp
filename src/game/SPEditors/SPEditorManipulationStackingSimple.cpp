@@ -8,6 +8,8 @@
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/SPEditorManipulationUtilities.h"
+#include "SP/Accessor.h"
+#include "SP/cIApp.h"
 
 // unnamed retail callees and globals (address in the comment)
 #include <new>
@@ -215,8 +217,6 @@ class cSPEditorAnimatedEventInfo_s005b_c0f0 {
   virtual int AddRef();                      // +0x4
   virtual int Release();                     // +0x8
   uint32_t mData[11];
-  void MessagePost(uint32_t id, cSPEditorBlock_s005b_c0f0* block, cSPEditorModel_s005b_c0f0* model, unsigned int a,
-                   bool b, float c, int d, int e, float f);   // 0x0059d840
 };
 struct cUIHints_s005b_c0f0 {
 };
@@ -349,9 +349,6 @@ void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);    
 extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f) throw(...);   // 0x004a6d20
 void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, Vec3 b2, int one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
-void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
-struct cViewer_s005b_ccc0 {
-};
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -359,13 +356,10 @@ struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x5
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void v20(); virtual void v21();
-    virtual cViewer_s005b_ccc0* GetViewer();    // +0x58
+    virtual SP::cViewer* GetViewer();    // +0x58
 };
 namespace SP {
-    cIAppViewer* App();              // 0x0067dd10
-}
-namespace SP {
-    inline cViewer_s005b_ccc0* GetViewer() { return App()->GetViewer(); }
+    inline cViewer* GetViewer() { return ((cIAppViewer*)App())->GetViewer(); }
 }
 struct cEffectVec_s005b_ccc0 {       // eastl::vector<cIVisualEffect*, sp_vector_allocator>
     cIVisualEffect_s005b_ccc0** mpBegin;
@@ -400,6 +394,16 @@ class cSPEditorManipulationStackingSimple_s005b_ccc0 {
 // ---- items of slice s005bccc0 end
 
 namespace SP {
+// The retail event info is the canonical cSPEditorAnimatedEventInfo; the local stand-in holds the
+// same storage, so reinterpret it (and the block/model pointers) only inside this helper.
+__forceinline void PostEventMessage(cSPEditorAnimatedEventInfo_s005b_c0f0* ev, unsigned int id,
+                                    cSPEditorBlock_s005b_c0f0* block, cSPEditorModel_s005b_c0f0* model)
+{
+  ((cSPEditorAnimatedEventInfo*)ev)->MessagePost(
+      (cSPEditorAnimatedEventInfo::eAnimatedEvent)id,
+      (cSPEditorBlock*)block, (cSPEditorModel*)model,
+      0, false, 0.0f, false, -1, 1.0f);
+}
 __forceinline void cSPEditorManipulationStackingSimple::PostEvent(uint32_t id)
 {
   cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (operator new[](0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
@@ -407,7 +411,7 @@ __forceinline void cSPEditorManipulationStackingSimple::PostEvent(uint32_t id)
     ev->AddRef();
   cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
   cSPEditorModel_s005b_c0f0* model = block ? block->mpModel : 0;
-  ev->MessagePost(id, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+  PostEventMessage(ev, id, block, model);
   if (ev)
     ev->Release();
 }
@@ -425,7 +429,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
             ev->AddRef();
           cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
           cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
-          ev->MessagePost(0xda95baa5, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+          PostEventMessage(ev, 0xda95baa5, block, model);
           if (ev)
             ev->Release();
         }
@@ -436,7 +440,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
             ev->AddRef();
           cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
           cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
-          ev->MessagePost(0x428e920, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+          PostEventMessage(ev, 0x428e920, block, model);
           if (ev)
             ev->Release();
         }
@@ -447,7 +451,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
           ev->AddRef();
         cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
         cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
-        ev->MessagePost(0x8e04ce1a, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+        PostEventMessage(ev, 0x8e04ce1a, block, model);
         if (ev)
           ev->Release();
       }
@@ -594,7 +598,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     ((rw::math::fpu::Matrix33Template<float, 0>*)&localRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(block->mOrientation)));
 
     Vec3 origin, dir;
-    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
+    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
     block = mpBlock;
     origin.x = mMouseOffset.x + origin.x;
@@ -746,9 +750,9 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         block = mpBlock;
         uint32_t fb = block->mFlagsB;
         if (TestFlagBit_s005b(fb, 12))
-            FUN_0067c8c0(FUN_0067cac0(0x7918a61c, 1));
+            ((cUIHints*)FUN_0067cac0(0x7918a61c, 1))->UnTriggerHint(0x7918a61c, true);
         else if (TestFlagBit_s005b(fb, 13))
-            FUN_0067c8c0(FUN_0067cac0(0x25180ef4, 1));
+            ((cUIHints*)FUN_0067cac0(0x25180ef4, 1))->UnTriggerHint(0x25180ef4, true);
     }
     mpBlock->RecursiveFlagA();
     EditorUtils::SetSymmetricBlocksUIState(mpBlock, &mPileList, 0);

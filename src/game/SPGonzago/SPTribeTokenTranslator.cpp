@@ -3,17 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/string.h"
+#include "SP/cSpeciesProfile.h"
 
 // ---- items of slice s00ce6660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct WString {
-    void     append(const wchar_t* text);        // 0x005c3d90
-    WString& operator=(const WString& rhs);      // 0x0057cb60
-};
-}
-namespace SP {
-struct cProfile {
-    void GetUiName(WString* out);                // 0x004da330
+struct WString : eastl::basic_string<wchar_t, eastl::allocator> {
+    void append(const wchar_t* text);            // 0x005c3d90
 };
 }
 namespace SP {
@@ -62,7 +58,7 @@ struct cTribeTokenTranslator {
     int32_t         mValue0c;                    // +0x0c
     int32_t         mValue10;                    // +0x10
     uint8_t*        mpValue14;                   // +0x14
-    cProfile*       mpProfile18;                 // +0x18
+    SP::cSpeciesProfile* mpProfile18;            // +0x18
     cNamedObject*   mpNamed1c;                   // +0x1c
 
     bool TranslateToken(const wchar_t* token, WString* out);
@@ -125,11 +121,11 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
         return true;
     }
     case 0xb4396ad6:
-        mpProfile18->GetUiName(out);
+        mpProfile18->GetUiName(*out);
         return true;
     case 0xcb37547d:
         if (mpValue14) {
-            *out = *(SP::WString*)(mpValue14 + 0xb38);
+            out->assign(*(SP::WString*)(mpValue14 + 0xb38));
             return true;
         }
         return false;
@@ -144,11 +140,11 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
     case 0xf7a4ad93:
         if (!mpNamed1c)
             return false;
-        *out = *mpNamed1c->GetDisplayName();
+        out->assign(*mpNamed1c->GetDisplayName());
         return true;
     case 0xfd26cbf8: {
-        SP::cProfile* profile = ((cProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
-        profile->GetUiName(out);
+        SP::cSpeciesProfile* profile = (SP::cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+        profile->GetUiName(*out);
         return true;
     }
     default:

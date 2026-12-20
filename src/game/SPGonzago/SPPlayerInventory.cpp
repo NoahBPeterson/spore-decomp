@@ -92,12 +92,6 @@ extern "C" char g_15b5ed8_s00ff_3190[];
 typedef unsigned int  u32;
 u32 gInventoryItemKeys[11][3];   // resource-key triples ToolSet-style holders test for, in order
 typedef unsigned char u8;
-struct cVarListSerializer
-{
-    u32  mData[0xa14 / 4];                          // +0x000
-    void Ctor(void* inst, void* dat, int tag);      // 0x692f90
-    char Serialize(void* stream);                   // 0x692900
-};
 struct VecPtr { void* mBegin; void* mEnd; void* mCap; };   // 0x5c7f10
 struct ToolObj                                     // ref-counted tool instance
 {
@@ -607,10 +601,9 @@ bool __fastcall FUN_00ff3f20(Inv* ecx_this, void* edx, SP::cIObjectDatabaseOStre
     InvWriteUint32_ff3f20(host->GetRecord()->GetStream(), 0x9073163b);
 
     char ok = ecx_this->BaseWrite(host);
-    cVarListSerializer ser;
-    ser.Ctor(ecx_this, (void*)&g_15b5ed8, 0x1a80d26);
+    SP::cVarListSerializer ser(ecx_this, (SP::cDataSerializerGeneric*)&g_15b5ed8, 0x1a80d26);
     if (ok != 0) {
-        if (ser.Serialize(host) != 0) {
+        if (ser.Serialize(*host) != 0) {
             return true;
         }
     }
@@ -662,13 +655,11 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
 {
     int a = ecx_this->GetFieldValues(host);
 
-    cVarListSerializer s1;
-    s1.Ctor(ecx_this, (void*)kSpaceInventorySerializerList, 0x1a80d26);
+    SP::cVarListSerializer s1(ecx_this, (SP::cDataSerializerGeneric*)kSpaceInventorySerializerList, 0x1a80d26);
     int b = ((::VarListSerializer*)&s1)->GetFields((*(FieldVec*)(host)));
     int ab = a + b;
 
-    cVarListSerializer s2;
-    s2.Ctor(ecx_this, (void*)g_15b5ed8_s00ff_3190, 0x1a80d26);
+    SP::cVarListSerializer s2(ecx_this, (SP::cDataSerializerGeneric*)g_15b5ed8_s00ff_3190, 0x1a80d26);
     int c = ((::VarListSerializer*)&s2)->GetFields((*(FieldVec*)(host)));
 
     return c + ab;
@@ -1210,8 +1201,8 @@ cPlayerInventory_s00ff_4d50* __thiscall cPlayerInventory_s00ff_4d50::ctor()
     return this;
 }
 
-// 0x00b1fbf0: AlwaysValid<T> (return true); the linker folds every instance to one body
-template<typename T> bool AlwaysValid();
+// 0x00b1fbf0: retail folds every AlwaysValid<T> instance into one `mov al, 1; ret` body (SP::AlwaysTrue).
+template<typename T> bool AlwaysValid() { return SP::AlwaysTrue(); }
 
 // @ 0x01399700
 void PropTableInit_99700()

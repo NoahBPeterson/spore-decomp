@@ -19,6 +19,8 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct RefObj4;
@@ -223,10 +225,7 @@ struct Entry {
     float mAngle;                                    // +4
     float mScore;                                    // +8
 };
-struct NounMgr { };               // 0x00b1fdb0
-NounMgr* NounManager();                              // 0x00b3d300
 struct PlanetModelT { Vector3* Project(Vector3* out, const Vector3* in); };   // 0x00b816f0 (ret 8)
-PlanetModelT* PlanetModel();                         // 0x00b3d350
 struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
@@ -496,7 +495,7 @@ void* PosseSim::Dtor(unsigned int flags)
 
 // @ 0x00d53730
 void PosseSim::Shutdown()
-{    ((SP::cGameNounManager*)SP::NounManager())->ClearPosseMembers();
+{    SP::NounManager()->ClearPosseMembers();
     while (mpBegin != mpEnd) {
         Slot* s = *(mpEnd - 1);
         if (s->occupant.mp) {
@@ -541,7 +540,6 @@ void          PosseSim_TouchMember(PosseNoun* noun);                        // c
 void          PosseSim_UpdateMember(PosseNoun* noun);                       // thiscall body
 int           PosseSim_MemberReady(PosseNoun* noun);                        // thiscall body
 int           PosseSim_MemberLeaving(PosseNoun* noun);                      // thiscall body
-void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
 extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
 void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
@@ -573,8 +571,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                     ((void(__thiscall*)(PosseNoun*))PosseSim_UpdateMember)(noun);
                     if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberReady)(noun) == 0 ||
                         ((PosseNounInfo*)((COps_s00c0_4590*)noun)->FUN_00c04590())->mField192 == 0) {
-                        ((void(__thiscall*)(void*, int, int, float, int))PosseSim_QueueEffect)(
-                            (void*)((char*)noun->mpFieldB4c + 8), 0, 0x20, gPosseEffectParam, 0);
+                        ((Stimuli*)((char*)noun->mpFieldB4c + 8))->Add(0, 0x20, gPosseEffectParam, 0);
                     }
                 }
                 ++it;
@@ -698,7 +695,7 @@ void PosseSim_InitPosse(PosseSim* self)
 // @ 0x00d53b50
 Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
 {
-    NounSub* av = (NounSub*)((char*)((SP::cGameNounManager*)NounManager())->GetAvatar() + 0xc0);
+    NounSub* av = (NounSub*)((char*)SP::NounManager()->GetAvatar() + 0xc0);
     const Vector3* p = av->GetPosition();
     float px = p->x;
     float invLen = 1.0f / sqrtf((px * px + p->y * p->y) + p->z * p->z + 1e-8f);
@@ -782,7 +779,7 @@ Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
     t.x = off.x + pa->x;
     t.z = pa->z + off.z;
     t.y = pa->y + off.y;
-    Vector3* proj = PlanetModel()->Project(&off, &t);
+    Vector3* proj = ((PlanetModelT*)SP::PlanetModel())->Project(&off, &t);
     *outPos = *proj;
     ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
     return chosen;
@@ -797,7 +794,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     bool bEnemy = false;
     if (pMode != 0x1654c10)
         bEnemy = true;
-    if (!((SP::cGameNounManager*)NounManager())->GetAvatar())
+    if (!SP::NounManager()->GetAvatar())
         return 0;
     if (pTurret->mpTarget == pCreature)
         return 0;

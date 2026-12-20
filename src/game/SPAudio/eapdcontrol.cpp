@@ -4,17 +4,12 @@
 
 #include "game/types.h"
 #include "SP/NoOp.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
+
+struct t_symbol;  // global tag: keeps FUN_00a527f0's retail mangled name
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
-                        int size, int flags, int a1, int a2);      // 0xa48ea0
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -22,26 +17,11 @@ extern "C" bool __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);           
 }
 }
 }
-namespace EA {
-namespace Audio {
-namespace Eapd {
-bool __cdecl class_addmethod(void* cls, void* fn, t_symbol s, int a1);          // 0xa48a30
-bool __cdecl class_addmethod(void* cls, void* fn, t_symbol s, int a1, int a2);  // 0xa48a80
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
-}
-}
-}
 void __cdecl FUN_00a52840(char* obj, int a, int b, int argc, int* argv);
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-void* spControlClass = 0;        // 0x1675518
+EA::Audio::Eapd::t_class* spControlClass = 0;        // 0x1675518
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)

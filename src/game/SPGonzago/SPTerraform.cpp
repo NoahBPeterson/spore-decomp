@@ -29,6 +29,7 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -261,15 +262,13 @@ struct cTerraformMgr
 {
 	void Plants(bool b);                                                   // 0x00b2bf10 (on the b3d3b0 object)
 	void Kill(const Vector3* v, float radius);                                // 0x00bbdbf0 (on the b3d430 object)
-	Vector3* Eradicate123(Vector3* out, int n, uint32_t id, int z);              // 0x00bbc870
 	Vector3* Eradicate45(Vector3* out, int n, int which, int z);                 // 0x00bbc950
 	Vector3* Eradicate6(Vector3* out, int n, int z);                             // 0x00bbca30
 	void Apply123(const Vector3* v, int z);                                   // 0x00bbc540
 };
+typedef Vector3* (__thiscall *FEradicate)(cTerraformMgr*, Vector3*, int, uint32_t, int);
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
-cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
-cTerraformMgr* TerraformingManager();              // 0x00b3d430
 extern "C" cCubemapState* CubemapState() throw(...);                     // 0x00f48a60
 cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
 extern "C" cSpaceGame* SpaceGameGet() throw(...);                        // 0x01002bd0
@@ -338,7 +337,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			{
 				Vector3 pos = data->mAnimalPosBegin[j];
 				cInventoryItem* item = 0;
-				AnimalSpeciesManager()->MakeInventoryItemFromSpecies(&item, &pos, 0x32, 0);
+				((cAnimalSpeciesManager*)SP::AnimalSpeciesManager())->MakeInventoryItemFromSpecies(&item, &pos, 0x32, 0);
 				if (item)
 				{
 					if (remaining-- > 0)
@@ -385,7 +384,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
+					cPlanetExtra* ex = (cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 					if (ex)
 						ex->mAtmosphere = extra;
 				}
@@ -409,7 +408,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
+					cPlanetExtra* ex = (cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 					if (ex)
 						ex->mTemperature = extra;
 				}
@@ -442,7 +441,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		zero.x = 0.0f;
 		zero.y = 0.0f;
 		zero.z = 0.0f;
-		TerraformingManager()->Kill(&zero, 1000.0f);
+		((cTerraformMgr*)SP::TerraformingManager())->Kill(&zero, 1000.0f);
 	}
 
 	if (args->HasFlag("pause"))
@@ -571,33 +570,37 @@ void cCommandTerraform::Execute(cArguments* args)
 		vu.iv[0] = 0;
 		vu.iv[1] = 0;
 		vu.iv[2] = 0;
-		cTerraformMgr* mgr = TerraformingManager();
+		cTerraformMgr* mgr = (cTerraformMgr*)SP::TerraformingManager();
 		if (mgr)
 		{
 			Vector3 t1, t2, t3, t4, t5, t6;
+			enum {
+				kEradicateFirst = 1, kEradicateSecond = 2, kEradicateThird = 3,
+				kEradicateFourth = 4, kEradicateFifth = 5, kEradicateSixth = 6,
+			};
 			switch (kind)
 			{
-			case 1:
-				v = *mgr->Eradicate123(&t1, n, 0x6d60a1cc, 0);
+			case kEradicateFirst:
+				v = *((FEradicate)&fn_bbc870)(mgr, &t1, n, 0x6d60a1cc, 0);
 				mgr->Apply123(&v, 0);
 				break;
-			case 2:
-				v = *mgr->Eradicate123(&t2, n, 0x029c388a, 0);
+			case kEradicateSecond:
+				v = *((FEradicate)&fn_bbc870)(mgr, &t2, n, 0x029c388a, 0);
 				mgr->Apply123(&v, 0);
 				break;
-			case 3:
-				v = *mgr->Eradicate123(&t3, n, 0x3a8be428, 0);
+			case kEradicateThird:
+				v = *((FEradicate)&fn_bbc870)(mgr, &t3, n, 0x3a8be428, 0);
 				mgr->Apply123(&v, 0);
 				break;
-			case 4:
+			case kEradicateFourth:
 				v = *mgr->Eradicate45(&t4, n, 0, 0);
 				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
-			case 5:
+			case kEradicateFifth:
 				v = *mgr->Eradicate45(&t5, n, 1, 0);
 				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
-			case 6:
+			case kEradicateSixth:
 				v = *mgr->Eradicate6(&t6, n, 0);
 				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
@@ -614,7 +617,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
 		{
-			cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
+			cPlanetExtra* ex = (cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 			if (ex)
 				((CS*)ex)->FUN_00c7e2f0(false);
 		}

@@ -29,6 +29,7 @@ extern "C" char g_146c56c[];
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseOStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cCombatant.h"
 #include "SP/cInterCityRoad.h"
@@ -539,7 +540,6 @@ class cSpatialObject_s00c8_c9d0 {
 public:
     cSpatialObject_s00c8_c9d0();                                   // 0x00c89630
     virtual ~cSpatialObject_s00c8_c9d0();                          // 0x00c8a420
-    bool Write(cOutStream* pStream);                    // 0x00c88a90
     void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
@@ -637,11 +637,6 @@ inline const T& tMax(const T& a, const T& b)
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float DAT_01471064;      // 0x01471064
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, void* pData, unsigned int uCount, int nFlags);
-}
-}
 struct IOObject {
 virtual void  v00();
 virtual void v01();
@@ -649,9 +644,14 @@ virtual void v02();
 virtual void v03();
 virtual void  v04();
 virtual void v05();
-    virtual void* v06();                 // +0x18 -> EA::IO stream
+    virtual EA::IO::IStream* v06();      // +0x18 -> EA::IO stream
     virtual void  v07();                 // +0x1c -> finish hook
     virtual IOObject* v08();             // +0x20 -> reader/writer
+};
+// a 3-vector read as three 32-bit ints by EA::IO::ReadInt32
+union Vector3Ints {
+    Vector3     mVector;
+    int32_t     mInts[3];
 };
 struct Vec0C {
     uint8_t* mBegin;                     // +0x00
@@ -1050,11 +1050,12 @@ bool cTotemPole::Write(cOutStream* pStream)
 {
     TotemWriteUint32_c8d330(pStream->v20()->v18(), 0x055cf8e3);
     tVarListBlock_c8d330 frame;
-    bool bOk = cGameData_s00c8_c9d0::Write(pStream) && cSpatialObject_s00c8_c9d0::Write(pStream);
+    bool bOk = cGameData_s00c8_c9d0::Write(pStream)
+        && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write((SP::cIObjectDatabaseOStream&)*pStream);
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
     {
-        if (((SP::cVarListSerializer*)&frame.mSerializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream))))
+        if (((SP::cVarListSerializer&)frame.mSerializer).Serialize((SP::cIObjectDatabaseOStream&)*pStream))
             return true;
     }
     return false;
@@ -1164,26 +1165,26 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
     pVec->erase(pVec->mBegin, pVec->mEnd);
     typedef IOObject* (__thiscall* GetReaderMethod)(IOObject*);
     GetReaderMethod getReader = (*(GetReaderMethod**)pStream)[8];
-    unsigned int nCount = 0;
+    int32_t nCount = 0;
     IOObject* pReader = getReader(pStream);
-    void* pIO = pReader->v06();
+    EA::IO::IStream* pIO = pReader->v06();
     EA::IO::ReadInt32(pIO, &nCount, 1, 0);
     pVec->DoResize(nCount);
     for (unsigned int i = 0; i < nCount; ++i) {
-        Vector3 tmp;
+        Vector3Ints tmp;
         IOObject* pElementReader = pStream->v08();
-        void* pElementIO = pElementReader->v06();
-        EA::IO::ReadInt32(pElementIO, &tmp, 3, 0);
+        EA::IO::IStream* pElementIO = pElementReader->v06();
+        EA::IO::ReadInt32(pElementIO, tmp.mInts, 3, 0);
         Vector3* pSlot = (Vector3*)pVec->mEnd;
         if (pSlot < (Vector3*)pVec->mCap) {
             pVec->mEnd = (uint8_t*)(pSlot + 1);
             if (pSlot != 0) {
-                pSlot->x = tmp.x;
-                pSlot->y = tmp.y;
-                pSlot->z = tmp.z;
+                pSlot->x = tmp.mVector.x;
+                pSlot->y = tmp.mVector.y;
+                pSlot->z = tmp.mVector.z;
             }
         } else {
-            pVec->DoInsertValue((uint8_t*)pSlot, tmp);
+            pVec->DoInsertValue((uint8_t*)pSlot, tmp.mVector);
         }
     }
     pStream->v07();
@@ -1308,7 +1309,7 @@ void __fastcall TP_RemoveOwner(TotemPole* pSelf)
             ((ReleaseFn)pVtbl[1])(pOwner);
         }
     }
-    ((Simulator::cSpatialObject*)&pSelf->mSpatial)->sub_b2e0();
+    ((Simulator::cSpatialObject&)pSelf->mSpatial).sub_b2e0();
 }
 
 // @ 0x00c8df10

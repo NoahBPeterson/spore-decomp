@@ -4,43 +4,19 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
-
-struct t_symbol_00a3d380 {
-    int a;
-    int b;
-};
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-static t_symbol_00a3d380 s_mixer;
-static t_symbol_00a3d380 s_use;
-int spMixerClass = 0;
+static EA::Audio::Eapd::t_symbol s_mixer;
+static EA::Audio::Eapd::t_symbol s_use;
+EA::Audio::Eapd::t_class* spMixerClass = 0;
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_symbol_00a3d380* gensym(t_symbol_00a3d380* out, const void* name);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-int   class_new(t_symbol_00a3d380 name, void* alloc, void* dtor, int size, int a2, int a3, int a4);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  class_addmethod(int cls, void* fn, t_symbol_00a3d380 sym, int c, int d);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" void  FUN_00a47f90(int cls, void* fn) throw(...);
+extern "C" void  FUN_00a47f90(t_class* cls, void* fn) throw(...);
 }
 }
 }
@@ -55,7 +31,7 @@ void FUN_00a3d360(int self);  // 0x00a3d360 (stays in the slice: not this object
 // @ 0x00a3d380
 extern "C" bool SP_Audio_Mixer_Register(void) throw(...)
 {
-    t_symbol_00a3d380 buf;
+    EA::Audio::Eapd::t_symbol buf;
     s_mixer = *EA::Audio::Eapd::gensym(&buf, "mixer");
     s_use = *EA::Audio::Eapd::gensym(&buf, "use");
     spMixerClass = EA::Audio::Eapd::class_new(s_mixer,

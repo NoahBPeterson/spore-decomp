@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 using EA::IO::IStream;
 #include "SP/cFaceCluster.h"
@@ -75,7 +76,6 @@ struct Mesh {
     Prim14* mpPrimBegin;            // +0x30
     Prim14* mpPrimEnd;              // +0x34
 };
-bool WriteUint16(IStream* s, const void* data, unsigned count, int endian);   // 0x0093a9d0
 void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
 struct PrimCursor {
     RefCounted* mpMesh;             // +0x00
@@ -241,7 +241,6 @@ struct Rend {
     virtual void v35(int a, int b, float f) = 0;    // +0x8C
 };
 bool __cdecl WriteUint32(Rend* s, const uint32_t* p, uint32_t n, int flags);   // 0x0093aa70
-bool __cdecl WriteUint16(Rend* s, const uint16_t* p, uint32_t n, int flags);   // 0x0093a9d0
 struct IntVec {                    // eastl-style vector of ints (8 bytes)
     int* mpBegin;                  // +0x00
     int* mpEnd;                    // +0x04
@@ -256,7 +255,7 @@ bool __cdecl WriteStream(Rend* w, const Stream* s)
     tmp = src->count;
     WriteUint32(w, &tmp, 1, 0);
     tmp = src->format;
-    WriteUint16(w, (uint16_t*)&tmp, 1, 0);
+    EA::IO::WriteUint16((EA::IO::IStream*)w, (uint16_t*)&tmp, 1, 0);
     if (src->data) {
         if (src->format == src->stride) {
             w->v14(src->data, src->format * src->count);
@@ -556,17 +555,17 @@ char __cdecl Obj13_e320(void* stream, void* self)
 // @ 0x0071e390
 extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
 {
-    int local_4;
+    union { int d; uint16_t w; } local_4;
     int local_8;
     int local_c;
     unsigned char local_1c;
 
-    local_4 = 4;
-    if (!WriteUint16(stream, &local_4, 1, 0))
+    local_4.d = 4;
+    if (!EA::IO::WriteUint16(stream, &local_4.w, 1, 0))
         return false;
 
-    local_4 = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
-    WriteUint32(stream, &local_4, 1, 0);
+    local_4.d = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
+    WriteUint32(stream, &local_4.d, 1, 0);
 
     int nVerts = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
     if (nVerts > 0) {
@@ -588,11 +587,11 @@ extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
         } while (local_c != 0);
     }
 
-    local_4 = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    WriteUint32(stream, &local_4, 1, 0);
+    local_4.d = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
+    WriteUint32(stream, &local_4.d, 1, 0);
 
-    local_4 = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
-    if (local_4 > 0) {
+    local_4.d = (int)(mesh->mpEntryEnd - mesh->mpEntryBegin) / 0x8c;
+    if (local_4.d > 0) {
         local_c = 0;
         do {
             char* e = mesh->mpEntryBegin + local_c;
@@ -601,7 +600,7 @@ extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
             WriteUint32(stream, &local_8, 1, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
             EA::IO::StreamWrite(stream, &local_1c, 1);
-            WriteUint16(stream, (void*)*(int*)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
+            EA::IO::WriteUint16(stream, *(uint16_t**)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
             EA::IO::StreamWrite(stream, &local_1c, 1);
             int n16 = (*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4;
@@ -615,12 +614,12 @@ extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
                 } while (local_8 != 0);
             }
             local_c += 0x8c;
-            --local_4;
-        } while (local_4 != 0);
+            --local_4.d;
+        } while (local_4.d != 0);
     }
 
-    local_4 = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
-    WriteUint32(stream, &local_4, 1, 0);
+    local_4.d = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
+    WriteUint32(stream, &local_4.d, 1, 0);
     {
         unsigned nPrim = (unsigned)(mesh->mpPrimEnd - mesh->mpPrimBegin);
         stream->Write(mesh->mpPrimBegin, nPrim * sizeof(Prim14));

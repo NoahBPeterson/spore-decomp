@@ -21,6 +21,7 @@ extern "C" char g_140e698[];
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
@@ -497,9 +498,8 @@ extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b)
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
-struct Matrix3 {
-    float rows[9];
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+static inline void AssignMatrix(Matrix3& dst, const Matrix3& src) throw() { dst.Assign(src); }
 struct TransformPose {
     short flags;                                              // +0x00
     short id;                                                 // +0x02
@@ -590,10 +590,7 @@ extern "C" float DAT_01485720;                           // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
-struct Matrix3_s0077_6730 {
-    float m[9];
-    void Assign(const Matrix3_s0077_6730* src) throw();   // 0x41cb40
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3_s0077_6730;
 struct Xform {
     uint16_t a, b;
     float    pos[3];
@@ -960,13 +957,7 @@ struct ArenaObject {
 extern D3DDevice* g_d3dDevice;                  // 0x016f89d0
 extern VertexDescriptor* g_vertexDescriptor;    // 0x016f65a0
 DrawState* g_drawState = 0;                  // 0x016f65b8
-struct EAIOStream;
-namespace EA {
-namespace IO {
-int ReadInt32(void* stream, void* data, int count, int flags);
-}
-}
-int gfxRead(void* stream, void* data, int count);                        // 0x0093a6c0
+typedef EA::IO::IStream EAIOStream;
 struct cShaderBase_s0077_76f0;
 extern void* ShaderConstruct(cShaderBase_s0077_76f0* self, void* key, unsigned int flags,
                              unsigned int geom, unsigned int elem,
@@ -983,7 +974,7 @@ struct cShaderBase_s0077_76f0 {
     unsigned char m_pad14[0x28];      // +0x14
     int m_refCount;                   // +0x3c
     unsigned char m_pad40[4];         // +0x40
-    unsigned int m_nameFlags;         // +0x44
+    int32_t m_nameFlags;              // +0x44
 
     bool Write(EAIOStream* io);  // 0x00777760 (cShaderBase::Write)
     bool Read(EAIOStream* io, void* key, unsigned int reserved);
@@ -1895,7 +1886,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
         pose.qy = g_poseQuatY;
         pose.qz = g_poseQuatZ;
         pose.qw = g_realOne;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&pose.matrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_bindMatrix)));
+        pose.matrix.Assign(*(const Matrix3*)g_bindMatrix);
 
         Elem7c elem;
         Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
@@ -1978,7 +1969,7 @@ void ShaderPreviewB::Destroy()
 cShaderPreviewA::cShaderPreviewA() : scaleFlags(0), pad17a(0), v17c(g_vec3)
 {
     scale = 1.0f;
-    mat.Assign(&g_identity3);
+    AssignMatrix(mat, g_identity3);
     f1b8 = 1.0f;
     res1b0 = 0; res1b4 = 0;
     mode1bc = -1;
@@ -2003,7 +1994,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
-        xf.m.Assign(&g_identityB);
+        AssignMatrix(xf.m, g_identityB);
         ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
         ((cViewerOps*)viewer)->SetBasisPtr(&xf);
@@ -2283,11 +2274,11 @@ bool cShaderPreviewB::SetSlot(int mode, uint32_t k0, uint32_t k1, int* pNext)
 bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserved)
 {
     (void)reserved;
-    unsigned int geom;
-    unsigned int flags;
-    unsigned int elem;
-    unsigned int vs;
-    unsigned int ps;
+    int32_t geom;
+    int32_t flags;
+    int32_t elem;
+    int32_t vs;
+    int32_t ps;
     EA::IO::ReadInt32(io, &geom, 1, 0);
     EA::IO::ReadInt32(io, &flags, 1, 0);
     EA::IO::ReadInt32(io, &elem, 1, 0);
@@ -2316,7 +2307,7 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
             buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)kEastlAllocFile, 0xd1);
         memset(buf, 0x20, (unsigned int)len);
         buf[len] = 0;
-        gfxRead(io, buf, len);
+        EA::IO::ReadBytes(io, buf, len);
         if (cap > 1 && buf)
             operator delete[](buf);
     }

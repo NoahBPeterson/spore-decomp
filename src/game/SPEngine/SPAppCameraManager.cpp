@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "SP/cIApp.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cCameraManager.h"
@@ -440,17 +441,6 @@ struct CameraCheatError {                   // SP::cError, built by its printf-s
     CameraCheatError(const char* fmt, ...);                 // 0x0052df30
     CameraCheatError(const CameraCheatError&);
 };
-struct CameraViewer_s007c_6750 {            // SP::cViewer
-};
-struct CameraApp_s007c_6750 {               // the object SP::App() returns
-    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
-    virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9();
-    virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
-    virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17();
-    virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21();
-    virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
-};
-CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
 extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...) throw(...);   // 0x00841000 (host output: printf style)
 typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
 typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
@@ -556,12 +546,12 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
         color[1] = src[1];
         color[2] = src[2];
         color[3] = src[3];
-        ((SP::cViewer*)App_007c6750()->Viewer())->SetClearColor((*(cSPColorRGBA const*)(color)));
+        ((SP::cViewer*)SP::App()->MainViewer())->SetClearColor((*(cSPColorRGBA const*)(color)));
     }
     const char* const* renderType = args->OptionArguments("renderType", 1);
     if (renderType != 0) {
         int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        ((SP::cViewer*)App_007c6750()->Viewer())->SetRenderType(type, 0);
+        ((SP::cViewer*)SP::App()->MainViewer())->SetRenderType(type, 0);
     }
 }
 

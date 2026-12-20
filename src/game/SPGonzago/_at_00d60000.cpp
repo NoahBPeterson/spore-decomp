@@ -78,7 +78,6 @@ struct cDramaManager {
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
 extern "C" void*  BuildingTarget(void* pCreature) throw(...);  // 0x00d99500 (defined in _at_00d990a0.cpp)
-cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
     u32  mAnimId;                             // +0x0c
@@ -118,7 +117,9 @@ public:
 
     char  mPad04[0xc0 - 4];                   // +0x04
     Loco  mLoco;                              // +0xc0
-    char  mPadc4[0xb4c - 0xc4];               // +0xc4
+    char  mPadc4[0x5a8 - 0xc4];               // +0xc4
+    u32   mTargetHandle;                      // +0x5a8
+    char  mPad5ac[0xb4c - 0x5ac];             // +0x5ac
     cBehaviorTreeData* mpBTree;               // +0xb4c
     char  mPadb50[0xb58 - 0xb50];             // +0xb50
     u32   mFlagsB58;                          // +0xb58
@@ -412,13 +413,13 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    ((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
     cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
-    c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
+    c->v84(tc != 0 ? &tc->mTargetHandle : 0, 1, 0);
     ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
 
     st[0] = 0;

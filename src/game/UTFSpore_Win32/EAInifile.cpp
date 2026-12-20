@@ -10,9 +10,25 @@ extern "C" char g_13f2150[];
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include "eastl/map.h"
+#include "eastl/string.h"
 
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
+
+// The wide basic_string::assign(first, last) (retail 0x00423650) is an inline COMDAT specialization in
+// SPCinematicManager.cpp, so the link report's strong-definition list omits it. Define it here as well so this
+// object owns the symbol it calls.
+template <>
+__declspec(noinline) inline eastl::basic_string<wchar_t, eastl::allocator>&
+eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last)
+{
+    const unsigned n = (unsigned)(last - first);
+    for (unsigned i = 0; i < n; ++i)
+        mpBegin[i] = first[i];
+    mpEnd = mpBegin + n;
+    return *this;
+}
+
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
@@ -84,17 +100,12 @@ public:
 
 struct Alloc { };
 
-struct WideStr {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mpAlloc;
-
+struct WideStr : eastl::basic_string<wchar_t> {
     WideStr() { mpBegin = gEmptyWString; mpEnd = gEmptyWString; mpCapacity = gEmptyWString + 1; }
     WideStr(const wchar_t* p, const Alloc& a);                  // 0x0041df50
     WideStr(const WideStr& x)
-        : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         RangeInitialize(x.mpBegin, x.mpEnd);
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
@@ -106,7 +117,6 @@ struct WideStr {
     }
     ~WideStr() { DeallocateSelf(); }
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
-    void assign(const wchar_t* begin, const wchar_t* end);      // 0x00423650
     void MakeLower();                                           // 0x005e8e80
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
@@ -791,7 +801,6 @@ void PosMap::DoNukeSubtree(MapNode* node)
 }
 
 // Helpers for IniFileImpl::WriteEntry (EA::IO wide-string helpers, 0x0041e050 etc.).
-extern "C" void WStr_Format(WideStr* dst, const wchar_t* fmt, ...);          // 0x0041e050
 extern "C" bool WStr_Equal(const WideStr& a, const WideStr& b);              // 0x0087d9a0
 extern "C" void WString_ltrim(WideStr* s);                                   // 0x00554170
 extern "C" void WString_rtrim(WideStr* s);                                   // 0x005541e0
@@ -816,8 +825,8 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
             mbReadEntryCacheReady = false;
             if (!OpenForWrite(3))
                 return false;
-            WStr_Format(&sSection, L"[%s]%s", pSection, L"\r\n");
-            WStr_Format(&sEntry, L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+            sSection.sprintf(L"[%s]%s", pSection, L"\r\n");
+            sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
             WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
             WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
             if (!mbLeaveFileOpen)
@@ -859,12 +868,12 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
             }
         }
         if (mpStream->GetSize() > 0 && !bEndsWithNewline)
-            WStr_Format(&sSection, L"%s", L"\r\n");
+            sSection.sprintf(L"%s", L"\r\n");
         WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
         long position = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
-        WStr_Format(&sSection, L"[%s]%s", pSection, L"\r\n");
+        sSection.sprintf(L"[%s]%s", pSection, L"\r\n");
         WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
-        WStr_Format(&sEntry, L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
         WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
         mSectionPositionMap.insert(PairPos(sLowerSection, position));
         {
@@ -908,7 +917,7 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
                     int r = static_cast<int>(mpStream->Read(buf, n));
                     if (r != -1) {
                         mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
-                        WStr_Format(&sEntry, L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+                        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
                         WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
                         mpStream->Write(buf, r);
                         mpStream->SetSize(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
@@ -937,7 +946,7 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
                     int r = static_cast<int>(mpStream->Read(buf, n));
                     if (r != -1) {
                         mpStream->SetPosition(p, static_cast<EA::IO::PositionType>(0));
-                        WStr_Format(&sEntry, L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+                        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
                         WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
                         WriteString(L"\r\n", static_cast<int>(wcslen(L"\r\n")));
                         mpStream->Write(buf, r);
@@ -955,7 +964,7 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
 
         // Entry not found in the section: append it at the end of the file.
         mpStream->SetPosition(0, static_cast<EA::IO::PositionType>(2));
-        WStr_Format(&sEntry, L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
         WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
         if (!mbLeaveFileOpen)
             Close();
