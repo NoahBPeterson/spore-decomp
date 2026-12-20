@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/IO/StreamAdapter.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "game/types.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
@@ -39,18 +41,16 @@ extern "C" double __cdecl sqrt(double);
 #define SV(p, off) (*(volatile int*)((char*)(p) + (off)))
 #define SB(p, off) (*(volatile unsigned char*)((char*)(p) + (off)))
 #define SF(p, off) (*(volatile float*)((char*)(p) + (off)))
-struct Mat3 {
-    float f0, f1, f2, f3, f4, f5, f6, f7, f8;
-    Mat3() {}
-    Mat3(const Mat3& o) { Assign(&o); }
-    void Assign(const void* src);                // 0x0041cb40
-};
 struct CTrans {
     short a;                                     // +0x00
     short b;                                     // +0x02
     float x, y, z;                               // +0x04
     float w;                                     // +0x10
-    Mat3  mat;                                   // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mat; // +0x14
+    CTrans() {}
+    CTrans(const CTrans& o) : a(o.a), b(o.b), x(o.x), y(o.y), z(o.z), w(o.w) {
+        mat.Assign(o.mat);
+    }
     void PreTransformBy(const CTrans& o);        // 0x00537f40
 };
 extern void* const vtbl_14599ec;                  // 0x014599ec
@@ -66,7 +66,6 @@ extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
-void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
     char pad0[0xc];
@@ -142,17 +141,20 @@ struct RandPair {
   float mX;
   float mY;
 };
+struct Vec2 : RandPair { };
+template <class T> struct SimpleVec {
+  T* mpBegin;                                        // +0x00
+  T* mpEnd;                                          // +0x04
+  T* mpCap;                                          // +0x08
+  void DoInsertValue(T* pos, const T& value);        // 0x008399d0
+};
 struct RNG {
   int mState;
   void setSeed(u32 seed);
 };
-struct PairVec {                                     // 0x30 bytes
-  RandPair* mpBegin;                                 // +0x00
-  RandPair* mpEnd;                                   // +0x04
-  RandPair* mpCap;                                   // +0x08
-  char      mPad0c[0x24];                            // +0x0c
+struct PairVec : SimpleVec<Vec2> {                   // 0x30 bytes
+  char mPad0c[0x24];                                 // +0x0c
   void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
-  void DoInsertValue(RandPair* pos, const RandPair* value);        // 0x008399d0
 };
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);  // 0x00d018d0
 PairVec gNoisePairsA;                                // 0x01679e5c
@@ -186,14 +188,14 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
 {
     int v;
     unsigned char b;
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&v, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, &v, 1, 0);
     D(out, 0xc) = v & 1;
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x10), 1, 0);
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x14), 1, 0);
     ReadIntVector(stream, out + 0x18);
     ReadIntVector(stream, out + 0x2c);
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x40), 1, 0);
-    ReadU8(stream, &b, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &b, 1);
     D(out, 0x44) = b;
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x48), 1, 0);
 }
@@ -438,24 +440,24 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     minv.mX = -10.0f;
     minv.mY = -10.0f;
     for (int i = 0; i < 0x40; ++i) {
-      RandPair* p = (RandPair*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
+      Vec2* p = (Vec2*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
       if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
         *gNoisePairsA.mpEnd = *p;
         ++gNoisePairsA.mpEnd;
       } else {
-        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, p);
+        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, *p);
       }
     }
     float scale = g_noiseSeed * 0.015625f;
     for (int i = 0; i < 0x40; ++i) {
-      RandPair p;
+      Vec2 p;
       p.mX = 0.0f;
       p.mY = (float)sinf((float)i * scale) * 10.0f;
       if (gNoisePairsB.mpEnd < gNoisePairsB.mpCap) {
         *gNoisePairsB.mpEnd = p;
         ++gNoisePairsB.mpEnd;
       } else {
-        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, &p);
+        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, p);
       }
     }
   }

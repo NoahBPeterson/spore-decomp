@@ -32,7 +32,9 @@
 #include "SP/cMaterial.h"
 #include "SP/cMaterialManager.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/cRuntimeCreatureBlock.h"
+#include "SP/SpeciesTuningStandIns.h"
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
 #include "SP/cStaticBuffer.h"
@@ -185,6 +187,7 @@ public:
     virtual void v40();
     virtual bool IsMultiCore();                                      // +0x44
 };
+inline IAppSystem* RetailAppSystem() { return (IAppSystem*)SP::AppSystem(); }
 
 struct JobDesc {
     int mPriority;          // +0x00
@@ -721,7 +724,6 @@ namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out) throw(...); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
-void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
 
@@ -738,8 +740,8 @@ struct cRetailCreatureResource : public SP::cResourceBase {
 struct PreloadTexInst {
     rw::graphics::Raster* mRaster;
     unsigned char mFlags;
-    int mRefCount;
-    inline void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
+    volatile long mRefCount;
+    inline void AddRef() { _InterlockedIncrement(&mRefCount); }
 };
 
 struct PreloadTexRef {
@@ -1356,7 +1358,7 @@ void cJobBase::Run(int, int, int, int)
 {
     nSPSkinner::cPaintMaterial* material = PaintMaterialOf(PaintSystem());
     if (material && material->mComponents[0]) {
-        int nSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 4 : 1;
+        int nSteps = RetailAppSystem()->IsMultiCore() ? 4 : 1;
         for (int i = 0; !mbDone && i < nSteps; ++i)
             mbDone = Step();
         if (!mbDone) {
@@ -1638,7 +1640,7 @@ bool cPaintRenderJob::RenderInternal()
 namespace nSPSkinner {
 bool cPaintRenderJob::Render()
 {
-    if (((IAppSystem*)SP::AppSystem())->IsMultiCore()) {
+    if (RetailAppSystem()->IsMultiCore()) {
         for (int i = 0; i < 0xc || mStage != 0; ++i) {
             if (RenderInternal())
                 return true;
@@ -1753,7 +1755,7 @@ bool cPaintDilateJob::Render()
         return false;
     }
 
-    int maxSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 8 : 2;
+    int maxSteps = RetailAppSystem()->IsMultiCore() ? 8 : 2;
     int capN = MinRef(mPasses - mStage + 1, maxSteps);
     RTTBufferOps_3c0* srcBuf = buf;
     RTTBufferOps_3c0* target = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[2]);
@@ -2029,8 +2031,8 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
         key = 0xf1cf8a9d;
     AutoPropListRef_f10 propList;
     if (reinterpret_cast<RetailPropertyManager_f10*>(SP::PropertyManager())->GetPropertyList(key, groupKey, &propList)) {
-        GetFloatProperty(propList.mpObject, prop0, &fParam0);
-        GetFloatProperty(propList.mpObject, prop1, &fParam1);
+        SP::GetFloatProperty(propList.mpObject, prop0, fParam0);
+        SP::GetFloatProperty(propList.mpObject, prop1, fParam1);
     }
     for (int i = 0; i < 2; i++) {
         RTTBufferOps_f10* cur;
@@ -2054,7 +2056,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
             SP::cPropertyList* blockProps = skin->mBlockProps[j].get();
             if ((block->mFlags & 1) == 0) {
                 float c = kOne;
-                GetFloatProperty(blockProps, 0xd669e3c7, &c);
+                SP::GetFloatProperty(blockProps, 0xd669e3c7, c);
                 uint8_t ci = SseSaturate255ToByteInPlace(c);
                 uint32_t color = ci;
                 color = (color << 24) | (color << 16) | (color << 8) | color;
@@ -2693,7 +2695,7 @@ int TextureExtractorMsgRef::AddRef()
 void cSkinpaintTextureExtractor::Start()
 {
     int hole;
-    mAutoMsg.AddHandler(SP::MessageServer(), this, kTextureExtractorMessageIDs, 3);
+    ((Connector*)&mAutoMsg)->Init(SP::MessageServer(), (int)this, (int)kTextureExtractorMessageIDs, 3);
     if (mSourceRaster != 0) {
         GetTextureManager()->ExtractTextureAsync(mSourceRaster, 0, 1, 0);
     } else {

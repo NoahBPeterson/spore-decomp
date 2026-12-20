@@ -16,6 +16,10 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "EA/EAString.h"
+#include "EA/UTFWinExtras/WinXHTML.h"
+inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by GuidePage::Init)
 struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
     S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
@@ -54,10 +58,6 @@ struct EString {
 // cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
 struct FrameSet {
   void Ctor(int a); void Dtor(); void Release();
-};
-// UTFWinExtras::WinXHTML (the frame GuidePage keeps at +0x6c); both members are thiscall.
-struct WinXHTML {
-  void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
 };
 void* FUN_006723e0(VObj* pObject);  // 0x006723e0, defined in SPEditors/SmallFunctions.cpp
 void operator_delete_(void* p);
@@ -195,7 +195,6 @@ struct TString {                     // SP::cString, 0x14 bytes
 };
 extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
-TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
 inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
 struct Detokenizer_s0067_4640 {
     char    pad0[0x60];
@@ -381,23 +380,31 @@ bool GuidePage::Init(void* a)
     mFrame = fr;
     if (old) ((FnV1)((VObj*)old)->vt[1])(old);
   }
-  cSPUILayout layout;
-  if (!mFrame)
+  char layoutStorage[sizeof(cSPUILayout)];
+  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
+  layoutView.base = new (layoutStorage) cSPUILayout;
+  cSPUILayout* layout = layoutView.base;
+  if (!mFrame) {
+    layoutView.helper->DestroyLayout();
     return false;
-  if (!layout.Init(g_1529058, false, 0x5b598fa))
+  }
+  if (!layout->Init(g_1529058, false, 0x5b598fa)) {
+    layoutView.helper->DestroyLayout();
     return false;
-  void* w = layout.FindWindowByID(0x4ab5e70, true);
+  }
+  void* w = layout->FindWindowByID(0x4ab5e70, true);
   if (w) {
     void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
     if (p2) {
       void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      void* dr = FUN_006723e0((VObj*)d);
+      EA::UTFWinControls::IScrollbarDrawable* dr = (EA::UTFWinControls::IScrollbarDrawable*)FUN_006723e0((VObj*)d);
       if (dr) {
-        ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
+        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetScrollbarDrawable(EA::UTFWinExtras::WinXHTML::kScrollbarVertical, dr);
         ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
       }
     }
   }
+  layoutView.helper->DestroyLayout();
   return true;
 }
 
@@ -741,7 +748,11 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             token = colon + 1;
         str74.append(token);
         TCStr narrow;
-        ConvertToString8T(&narrow, &str74);
+        union { TCStr* from; eastl::string8* to; } narrowView;
+        union { const TWStr* from; const eastl::string16* to; } wideView;
+        narrowView.from = &narrow;
+        wideView.from = &str74;
+        EA::ConvertToString8(narrowView.to, *wideView.to);
         TArgs args(narrow.mpBegin);
         TArgList list;
         list.mpBegin = 0; list.mpEnd = 0; list.mpCap = 0;

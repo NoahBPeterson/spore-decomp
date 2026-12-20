@@ -1339,7 +1339,7 @@ void RenderingContext::AddLineBreak(const wchar_t* s, unsigned n, const EA::Text
 {
     (void)s;
     (void)n;
-    mTypesetter.SetDefaultTextStyle(style);
+    mTypesetter.AddStyleChange(style);
     mTypesetter.AddLineBreak();
     mFlag574 = 0;
     mfSelectionStart = 0.0f;
@@ -1364,7 +1364,7 @@ StackingContext* StackingContext::Init(uint32_t owner, uint32_t a1, const EA::XH
     mpFloatsHead = 0;
     mpFloatsTail = 0;
     mpOutOfFlowList = 0;
-    mTypesetter.SetDefaultTextStyle(&style->mTextStyle);
+    mTypesetter.AddStyleChange(&style->mTextStyle);
     return this;
 }
 

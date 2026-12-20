@@ -78,31 +78,20 @@ struct Obj6 {
     virtual void v11();
 };
 struct Ref {
-    char pad0[0xc];
-    Obj6* mp0c;             // +0x0c
-    char pad10[0x1c - 0x10];
-    uint8_t mb1c;           // +0x1c
-    uint8_t mb1d;           // +0x1d
+    virtual ~Ref() {}       // vtable 0x013effb8: only the deleting dtor
+    int mRef4;      // +0x04
+    int m8;         // +0x08
+    union { int m12; Obj6* mp0c; };  // +0x0c
+    int v10, v14, v18;      // +0x10,14,18
+    uint8_t mb1c, mb1d;     // +0x1c,0x1d
     char pad1e[2];
     int mnRef;              // +0x20
+    Ref(int a, int b) { _InterlockedExchange((volatile long*)&mRef4, 0); m8 = a; m12 = b; }
     bool Test();
     bool Release();
 };
-struct BaseV {
-    virtual ~BaseV() {}     // vtable 0x013effb8: only the deleting dtor
-    int mRef4;      // +0x04
-    int m8;         // +0x08
-    int m12;        // +0x0c
-    BaseV(int a, int b) { _InterlockedExchange((volatile long*)&mRef4, 0); m8 = a; m12 = b; }
-    void ForceRelease();    // 0x008e2300
-    static void operator delete(void* p);   // 0x00926060
-};
-struct DerV : BaseV {
+struct DerV : Ref {
     virtual void bv0();
-    int v10, v14, v18;      // +0x10,14,18
-    uint8_t b1c, b1d;       // +0x1c,0x1d
-    char pad1e[2];
-    int mRef20;             // +0x20
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
@@ -1600,22 +1589,22 @@ bool Ref::Release()
 // @ 0x008e2350
 DerV::~DerV()
 {
-    if (_InterlockedExchangeAdd((volatile long*)&mRef20, 0) != 0) {
-        _InterlockedExchange((volatile long*)&mRef20, 1);
-        ForceRelease();
+    if (_InterlockedExchangeAdd((volatile long*)&mnRef, 0) != 0) {
+        _InterlockedExchange((volatile long*)&mnRef, 1);
+        Release();
     }
 }
 
 // @ 0x008e2380
 DerV::DerV(int a, int b, const int* c, uint8_t d, uint8_t e)
-: BaseV(a, b)
+: Ref(a, b)
 {
     v10 = c[0];
     v14 = c[1];
     v18 = c[2];
-    b1c = d;
-    b1d = e;
-    _InterlockedExchange((volatile long*)&mRef20, 1);
+    mb1c = d;
+    mb1d = e;
+    _InterlockedExchange((volatile long*)&mnRef, 1);
 }
 
 // @ 0x008e2460

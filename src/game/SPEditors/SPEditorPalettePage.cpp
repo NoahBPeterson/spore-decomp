@@ -18,6 +18,9 @@
 #include "SP/cSPPalettePageUI.h"
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/PropertyHelpers.h"
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -143,22 +146,12 @@ class IManager {
 }
 namespace EA {
 namespace ResourceMan {
-IManager* GetManager();  // 0x0067dcd0
+// The accessor at 0x0067dcd0 is SP::ResourceManager() (SPEngine/SPAccessor.cpp); its object is
+// viewed here through IManager, whose GetKeyName is the retail virtual at +0x7c.
+static inline IManager* GetManager() { return (IManager*)SP::ResourceManager(); }
 }
 }
-class cPropertyList_s005c_7500 {
- public:
-  virtual int AddRef();
-  virtual int Release();
-};
-class IPropertyManager {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual void GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s005c_7500*& out);  // +0x2c
-};
-IPropertyManager* PropertyManager();  // 0x0067de30
 bool GetPropertyAsKeyArray(void* list, uint32_t id, uint32_t* count, void** data);  // 0x006a0ae0
-bool GetPropertyAsIntArray(void* list, uint32_t id, uint32_t* count, void** data);  // 0x006a07d0
 using EA::AutoRefCount_s005c_7500;
 namespace SP {
 class cSPPalettePage_s005c_7500;
@@ -316,14 +309,14 @@ void C_005c7f10::Run()
 namespace SP {
 void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName, const EA::ResourceMan::Key_s005c_7500& moduleName, uint32_t thumbnailGroupID)
 {
-  AutoRefCount_s005c_7500<cPropertyList_s005c_7500> propList;
-  PropertyManager()->GetPropertyList(moduleName.mInstance, moduleName.mGroup,
-                                     propList.AsOutParam());
+  EA::AutoRefCount<SP::cPropertyList> propList;
+  SP::PropertyManager()->GetPropertyList(moduleName.mInstance, moduleName.mGroup,
+                                         propList.AsPPTypeParam());
   if (propList.mpObject == 0)
     return;
 
   uint32_t keyInst;
-  if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList.mpObject, 0x1f7d3cf3, &keyInst)) {
+  if (!SP::GetPropertyAsKeyInstance(propList.mpObject, 0x1f7d3cf3, &keyInst)) {
     eastl::wstring name;
     EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
   }
@@ -331,28 +324,28 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
     return;
 
   uint32_t keyCount = 0;
-  uint32_t rowCount = 0;
-  uint32_t colCount = 0;
+  int rowCount = 0;
+  int colCount = 0;
   void* keyData = 0;
-  void* rowData = 0;
-  void* colData = 0;
+  int* rowData = 0;
+  int* colData = 0;
   int propInt = 0;
 
   GetPropertyAsKeyArray(propList.mpObject, 0xeeead734, &keyCount, &keyData);
-  GetPropertyAsIntArray(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
-  GetPropertyAsIntArray(propList.mpObject, 0x22c47931, &colCount, &colData);
+  SP::GetPropertyAsInt32Array(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
+  SP::GetPropertyAsInt32Array(propList.mpObject, 0x22c47931, &colCount, &colData);
   if (*(int*)(*(char**)(g_pEditor + 0x3c) + 0x118) != 0)
     TryGetUIntProperty((IPropertyMap*)propList.mpObject, 0x5383435, (unsigned int*)&propInt);
 
   if (keyCount != rowCount) {
     eastl::wstring name;
     EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-    keyCount = EA::min(keyCount, rowCount);
+    keyCount = EA::min(keyCount, (uint32_t)rowCount);
   }
   if (keyCount != colCount) {
     eastl::wstring name;
     EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-    keyCount = EA::min(keyCount, colCount);
+    keyCount = EA::min(keyCount, (uint32_t)colCount);
   }
 
   for (int i = 0; i < (int)keyCount; i++) {

@@ -12,6 +12,7 @@ extern "C" char g_1667bad[];
 #include <stdlib.h>
 #include "EA/Sockets/Address.h"
 #include "EA/Sockets/NameLookup.h"
+#include "EA/Thread/Mutex.h"
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 
 // unnamed retail callees and globals (address in the comment)
@@ -143,10 +144,10 @@ struct CacheNode {
     unsigned   value;     // +0x20
     unsigned   deadline;  // +0x24
 };
-struct MutexLike {
-    EAMutexData mData;
+// Inherits Unlock (0x922270) from EA::Thread::Mutex; the by-value Lock below
+// keeps this receiver's own calling convention at the retail boundary.
+struct MutexLike : public EA::Thread::Mutex {
     void Lock(unsigned id);                         // 0x9221b0
-    void Unlock();                                  // 0x922270
     MutexLike(const void* name, bool recursive);    // 0x9222a0
     ~MutexLike();                                   // 0x922130
 };
@@ -194,9 +195,10 @@ struct Owner {                   // the owning Socket seen from -8
 };
 
 // Mutex used by the SSL stream helpers (EA::Thread::Mutex at 0x9221b0/0x922270).
-struct Mutex94_s0094eb50 {
+// Unlock (0x922270) is inherited from the real EA::Thread::Mutex; this derived
+// name is kept for the exported Fn0094eb50 signature and its by-pointer Lock.
+struct Mutex94_s0094eb50 : public EA::Thread::Mutex {
     int Lock(const void* p);                        // 0x009221b0
-    int Unlock();                                   // 0x00922270
 };
 extern "C" int g_lockArg;                           // 0x0143fe18
 

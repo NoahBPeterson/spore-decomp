@@ -4,6 +4,9 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/cPropertyList.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -239,7 +242,7 @@ struct UIntVector_s010414c0 {
     }
 };
 
-struct cPropertyManager_s010414c0 {
+struct cPropertyManagerView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void v10();
@@ -249,11 +252,17 @@ struct cPropertyManager_s010414c0 {
     virtual bool GetAllPropertyListIDs(uint32_t group, UIntVector_s010414c0* out);              // +0x4c
 };
 
-cPropertyManager_s010414c0* PropertyManager();                                          // 0x0067de30
-struct GameMode_s010414c0;
-GameMode_s010414c0* GetCurrentGameMode();                                               // 0x00b5b800
-extern GameMode_s010414c0 g_DefaultGameMode_s010414c0;                                  // 0x01654c10
-bool GetPropertyAsKeyInstance(PropertyList_s010414c0* pl, uint32_t id, uint32_t* out);    // 0x006a12a0
+static inline cPropertyManagerView* PropertyManagerView()
+{
+    return (cPropertyManagerView*)SP::PropertyManager();
+}
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out); }  // 0x006a12a0
+static inline bool GetKeyInstance(PropertyList_s010414c0* pl, uint32_t id, uint32_t* out)
+{
+    union { PropertyList_s010414c0* mStandIn; SP::cPropertyList const* mReal; } p;
+    p.mStandIn = pl;
+    return SP::GetPropertyAsKeyInstance(p.mReal, id, out);
+}
 bool GetPropertyAsKeyArray(PropertyList_s010414c0* pl, uint32_t id, int* count, ResourceKey_s010414c0** out);  // 0x006a0ae0
 
 struct ShaderDataInfo_s010414c0 {
@@ -304,26 +313,26 @@ namespace {
 // @ 0x010414c0
 void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* mgr)
 {
-    uint32_t group = (GetCurrentGameMode() != &g_DefaultGameMode_s010414c0) ? 0xf0bf332c : 0x073a7400;
+    uint32_t group = (SP::GetCurrentGameMode() != 0x1654c10) ? 0xf0bf332c : 0x073a7400;
     UIntVector_s010414c0 ids;
-    PropertyManager()->GetAllPropertyListIDs(group, &ids);
+    PropertyManagerView()->GetAllPropertyListIDs(group, &ids);
     mgr->mInfos.clear();
     mgr->mInfos.reserve((uint32_t)(ids.mpEnd - ids.mpBegin));
 
     for (uint32_t* it = ids.mpBegin; it != ids.mpEnd; ++it) {
         AutoRefCount_s010414c0<PropertyList_s010414c0> list;
         uint32_t id = *it;
-        PropertyManager()->GetPropertyList(id, group, list.AsPPointer());
+        PropertyManagerView()->GetPropertyList(id, group, list.AsPPointer());
         if (list) {
             mgr->mInfos.push_back();
             ShaderDataInfo_s010414c0* info = mgr->mInfos.mpEnd - 1;
 
             uint32_t key;
-            GetPropertyAsKeyInstance(list, 0x5e7c551, &info->mKey0);
-            GetPropertyAsKeyInstance(list, 0x5e7c589, &info->mKey1);
-            GetPropertyAsKeyInstance(list, 0x6932a26, &info->mKey2);
-            GetPropertyAsKeyInstance(list, 0x7a13cca, &info->mKey3);
-            if (GetPropertyAsKeyInstance(list, 0x5e7c598, &key)) {
+            GetKeyInstance(list, 0x5e7c551, &info->mKey0);
+            GetKeyInstance(list, 0x5e7c589, &info->mKey1);
+            GetKeyInstance(list, 0x6932a26, &info->mKey2);
+            GetKeyInstance(list, 0x7a13cca, &info->mKey3);
+            if (GetKeyInstance(list, 0x5e7c598, &key)) {
                 switch (key) {
                 case 0x4a5daa3: info->mMode = 0; break;
                 case 0x3e9c273b: info->mMode = 1; break;
@@ -331,7 +340,7 @@ void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* mgr)
                 case 0x96b84350: info->mMode = 3; break;
                 }
             }
-            if (GetPropertyAsKeyInstance(list, 0x5e7c5d6, &key)) {
+            if (GetKeyInstance(list, 0x5e7c5d6, &key)) {
                 switch (key) {
                 case 0x28346586: info->mUsageFlags |= 8; break;
                 case 0x419c2c6e:

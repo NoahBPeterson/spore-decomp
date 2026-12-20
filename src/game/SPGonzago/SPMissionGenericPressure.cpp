@@ -15,6 +15,7 @@
 #include "SP/cSPGenericPressureEvent.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPMissionHappinessEvent.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
 struct RefObj4;
@@ -226,8 +227,17 @@ struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
     virtual cProperty* GetPropertyRef(uint32_t key);                    // 0x28
 };
 }
+struct cSPUIEventLog {
+    bool EventDoNotAddToHistory(uint32_t id, uint32_t unused);   // 0x00dd67d0
+};
 namespace SP {
-cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
+::SP::cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
+namespace {
+inline ::cSPUIEventLog* EventLogGlobal()
+{
+    return (::cSPUIEventLog*)SP::EventLog();
+}
+}
 }
 namespace SP {
 struct IRefCounted {
@@ -335,21 +345,10 @@ public:
 namespace SP {
 cPlanet_s00c5_62b0* __cdecl FUN_01021260();                       // 0x01021260 active planet
 }
-namespace SP {
-class cPlayerInventory {
-public:
+struct cSPPlayerInventory {
     uint8_t pad000[0x74c];
     bool    mbInSpace;                                 // +0x74c
 };
-}
-namespace SP {
-class cSPSimulatorSpaceGame {
-public:
-    cPlayerInventory* GetPlayerInventory();                        // 0x00a1ad60
-    int32_t FUN_00ffc4e0(void* pOrigin, void* pDest);              // 0x00ffc4e0 travel cost
-    float   FUN_00ffc490(void* pOrigin, void* pDest);              // 0x00ffc490 travel distance
-};
-}
 namespace SP {
 cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();      // 0x00ffbe50
 }
@@ -463,7 +462,7 @@ void cSPGenericPressureEvent_s00c5_62b0::OnComplete()
 
     uint32_t eventID = EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
     EventLog()->ModifyEventText(eventID, text.mpBegin);
-    EventLog()->EventDoNotAddToHistory(eventID, 1);
+    EventLogGlobal()->EventDoNotAddToHistory(eventID, 1);
     text.Release();
 }
 }  // namespace SP

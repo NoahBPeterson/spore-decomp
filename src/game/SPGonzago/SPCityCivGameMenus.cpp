@@ -7,6 +7,10 @@
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCity.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/ButtonVec.h"
+#include "SP/cTerrainEditor.h"
+#include "eastl/string.h"
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
@@ -25,7 +29,6 @@ typedef          int   s32;
 extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...);             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
-void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
 u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
@@ -50,12 +53,9 @@ void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
 extern "C" void* __cdecl GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
-void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
-void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
-void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
 u8    __fastcall FUN_00ce8370(void* self, void* edx, void* arg);
 u8    __fastcall FUN_00ce87c0(void* self, void* edx, void* arg);
@@ -113,6 +113,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
 void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
+  ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x5c);
 
   // Five cString temporaries built from loc keys + wide literals.
   SP::cString s4(0xbeb528cb, 0x4d194fe, (const wchar_t*)0x01477bc8);  // "!!!Give Gift"
@@ -173,7 +174,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     rgb[1] = 0;
     rgb[2] = 0;
     u32 col = (u32)FUN_00458a40(rgb);
-    FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95bb, col);
+    buttons->SetItemTextColor(0x37e95bb, col);
   }
           }
 
@@ -182,6 +183,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
 {
   char* p = (char*)self;
   char* param2 = (char*)arg;
+  ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x5c);
 
   u32 vec[3];
   vec[0] = 0; vec[1] = 0; vec[2] = 0;
@@ -245,7 +247,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce33, (const wchar_t*)0x01477d90);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95b9, (u32)FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95b9, FUN_00458a40(rgb));
     } else {
       SP::cString cs(0xbeb528cb, 0x4d18ff4, (const wchar_t*)0x01477d70);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
@@ -257,7 +259,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce86, (const wchar_t*)0x01477d30);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95ba, (u32)FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95ba, FUN_00458a40(rgb));
     } else {
       u8 c = FUN_00bd7f30_00bd7e20(city, 0);
       if (c == 0) {
@@ -275,7 +277,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563cec2, (const wchar_t*)0x01477c40);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95bc, (u32)FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95bc, FUN_00458a40(rgb));
     } else {
       s32 r = FUN_00bdb280(city, 0, best);
       if (r == 0) {
@@ -304,6 +306,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
 {
   char* p = (char*)self;
   char* param2 = (char*)arg;
+  ButtonVec* buttons = (ButtonVec*)*(void**)(p + 0x68);
   FUN_00b7d390(*(void**)(p + 0x68), 0);
 
   u32 vec[3];
@@ -357,7 +360,9 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       fmtd[0] = 0x01667bac;
       fmtd[1] = 0x01667bac;
       fmtd[2] = 0x01667bae;
-      WStrSprintf(fmtd, (const void*)0x01477dd0, out);
+      eastl::basic_string<wchar_t, eastl::allocator>* fmtdStr =
+          (eastl::basic_string<wchar_t, eastl::allocator>*)fmtd;
+      fmtdStr->sprintf((const wchar_t*)0x01477dd0, out);
       WStrAppend(strbuf, 0, (const void*)fmtd[0], (const void*)fmtd[1]);
 
       FUN_00b7d2e0(*(void**)(p + 0x68), 0, (short*)strbuf[0], 0x51b40a4, 0);
@@ -366,7 +371,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       float money = (float)FUN_00bef6d0(civ, 0);
       if (money < price) {
         u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-        FUN_00b7c890(*(void**)(p + 0x68), 0, 0x51b40a4, (u32)FUN_00458a40(rgb));
+        buttons->SetItemTextColor(0x51b40a4, FUN_00458a40(rgb));
       }
       anySet = 0;
     }
@@ -405,8 +410,8 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
       u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
       if (scanned == 0) {
         void* ctx = ((void*(__cdecl*)(void* self))FUN_00ce6950)((char*)planet + 0x13c);
-        void* nm = SP::NounManager();
-        void* ts = ((void*(__cdecl*)(void* self))FUN_00f67d90)(nm);
+        SP::cTerrainEditor* nm = (SP::cTerrainEditor*)SP::NounManager();
+        SP::cTerrainSphere* ts = nm->GetCurrentTerrainSphere();
         void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
         u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
@@ -454,7 +459,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     if (audio != 0) {
       s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);
     }
-    FUN_00435ed0(audio, s, 0x594303b7);
+    RecordEvent2(0x594303b7u, (u32)s);
     return 1;
   }
   return 0;

@@ -8,6 +8,8 @@
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/Accessor.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "map_index.h"
 namespace EA {
 namespace ArgScript {
@@ -24,8 +26,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 
 // helpers shared with the EASTL sort/heap instantiations (defined in the slice object)
 extern void* EAAllocate(unsigned int size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
-extern void  ReadInt32x(void* stream, void* out, int count, int bigEndian);                       // 0x0093a780
-extern int   ReadString(void* stream, char* buf, int n, int a);                                   // 0x0093acd0
 
 using EA::ResourceMan::KeyFilter;
 
@@ -345,7 +345,6 @@ struct RawTree {
     uint32       size;      // +0x14
 };
 
-struct Nuke1 { void f(void* node); };                                  // 0x009a9600
 struct Nuke2 { void DoNukeSubtree(void* node); };                      // 0x005d9320
 struct VecErase { void f(void* a, void* b); };                         // 0x0083fd70
 
@@ -398,17 +397,10 @@ struct ParseOpts {
     float duration;
 };
 
-struct CapStream {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9();
-    virtual void Seek(int a, int b);              // slot 10 (+0x28)
-};
-
 struct CapRecord {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5();
-    virtual CapStream* GetStream();               // slot 6 (+0x18)
+    virtual EA::IO::IStream* GetStream();         // slot 6 (+0x18)
     virtual void v7(); virtual void v8();
     virtual void Close();                         // slot 9 (+0x24)
     virtual void v10(); virtual void v11(); virtual void v12();
@@ -426,7 +418,7 @@ struct Parser {
     virtual void SetMode(int a, int b);                       // 0x28
     virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15(); virtual void v16(); virtual void v17();
-    virtual void ParseStream(CapStream* s);                   // 0x4c
+    virtual void ParseStream(EA::IO::IStream* s);             // 0x4c
 };
 
 struct ResMan {
@@ -448,8 +440,7 @@ struct CapKeyFilter : KeyFilter {
 };
 
 extern "C" Parser* __cdecl CreateParser();                                             // 0x008408d0
-extern "C" int __cdecl ReadInt32(CapStream* s, int* dst, int count, int bigEndian);    // 0x0093a780
-bool ReadPartsCapsBinary(void* stream);                                                 // 0x009fe6c0
+bool ReadPartsCapsBinary(EA::IO::IStream* stream);                                       // 0x009fe6c0
 
 struct ResList { ResKey3* begin; ResKey3* end; };
 extern ResList* g_resList;                                                             // 0x0166c070
@@ -1153,12 +1144,12 @@ void PurgeCapabilityTables()
         void*        f0;
         RawTreeNode* anchor;
         RawTreeNode* minNode;
-        RawTreeNode* root;
+        eastl::rbtree_node_base* root;
         uint8        color;
         uint32       size;
         __forceinline void clear1()
         {
-            ((Nuke1*)this)->f(root);
+            ((WorldMapStorage*)this)->DoNukeSubtree(root);
             minNode = (RawTreeNode*)&anchor;
             root = 0;
             color = 0;
@@ -1176,11 +1167,11 @@ void PurgeCapabilityTables()
         }
         __forceinline void clear3()
         {
-            RawTreeNode* r = root;
+            eastl::rbtree_node_base* r = root;
             while (r != 0) {
-                RawTreeNode* left = r->left;
-                ((Nuke1*)this)->f(left);
-                RawTreeNode* right = r->right;
+                eastl::rbtree_node_base* left = r->mpNodeRight;
+                ((WorldMapStorage*)this)->DoNukeSubtree(left);
+                eastl::rbtree_node_base* right = r->mpNodeLeft;
                 operator delete[](r);
                 r = right;
             }
@@ -1274,83 +1265,86 @@ struct DescVec16_s009fe6c0 {
     void DoInsertValues(char* pos, uint32 n, const void* value);         // 0x009fcc10
 };
 
+union Int32Bits { int32_t i; uint32 u; float f; };
+
 // @ 0x009fe6c0
-bool ReadPartsCapsBinary(void* stream)
+bool ReadPartsCapsBinary(EA::IO::IStream* stream)
 {
-    uint32 version;
-    ReadInt32x(stream, &version, 1, 0);
-    if (version < 2)
+    Int32Bits version;
+    EA::IO::ReadInt32(stream, &version.i, 1, 0);
+    if (version.u < 2)
         return false;
-    float threshold = 0.0f;
-    if (version >= 4)
-        ReadInt32x(stream, &threshold, 1, 0);
-    if (!(threshold > g_ThresholdLimit))
+    Int32Bits threshold;
+    threshold.f = 0.0f;
+    if (version.u >= 4)
+        EA::IO::ReadInt32(stream, &threshold.i, 1, 0);
+    if (!(threshold.f > g_ThresholdLimit))
         return false;
-    g_ThresholdLimit = threshold;
+    g_ThresholdLimit = threshold.f;
     PurgeCapabilityTables();
 
-    uint32 nCaps;
-    ReadInt32x(stream, &nCaps, 1, 0);
+    int32_t nCaps;
+    EA::IO::ReadInt32(stream, &nCaps, 1, 0);
     {
         CapVec* caps = (CapVec*)g_CapabilitiesVec;
         for (uint32 i = 0; i < nCaps; ++i) {
             caps->resize((uint32)(caps->end - caps->begin) + 1);
             char buf[512];
-            ReadString(stream, buf, 0x200, 0);
+            EA::IO::ReadString(stream, buf, 0x200, 0);
             caps->end[-1].name = buf;
-            uint32 v;
-            ReadInt32x(stream, &v, 1, 0);
+            int32_t v;
+            EA::IO::ReadInt32(stream, &v, 1, 0);
             caps->end[-1].val = v;
         }
     }
 
-    uint32 nRemap;
-    ReadInt32x(stream, &nRemap, 1, 0);
+    int32_t nRemap;
+    EA::IO::ReadInt32(stream, &nRemap, 1, 0);
     {
         MapIdxA* m = (MapIdxA*)g_CapabilityNameMap;
         for (uint32 i = 0; i < nRemap; ++i) {
-            uint32 key, v0, v1;
-            ReadInt32x(stream, &key, 1, 0);
-            ReadInt32x(stream, &v0, 1, 0);
-            ReadInt32x(stream, &v1, 1, 0);
+            int32_t key, v0, v1;
+            EA::IO::ReadInt32(stream, &key, 1, 0);
+            EA::IO::ReadInt32(stream, &v0, 1, 0);
+            EA::IO::ReadInt32(stream, &v1, 1, 0);
             uint32* n = (uint32*)m->insert(key);
             n[0] = v0;
             n[1] = v1;
         }
     }
 
-    uint32 nBehav;
-    ReadInt32x(stream, &nBehav, 1, 0);
+    int32_t nBehav;
+    EA::IO::ReadInt32(stream, &nBehav, 1, 0);
     {
         for (uint32 i = 0; i < nBehav; ++i) {
-            uint32 key, count;
-            ReadInt32x(stream, &key, 1, 0);
-            ReadInt32x(stream, &count, 1, 0);
+            int32_t key, count;
+            EA::IO::ReadInt32(stream, &key, 1, 0);
+            EA::IO::ReadInt32(stream, &count, 1, 0);
             SimpleVec32_s009fe6c0* v = (SimpleVec32_s009fe6c0*)((MapIdxC_s009fe6c0*)g_CapabilityExtraMap)->insert(key);
             for (uint32 j = 0; j < count; ++j) {
-                uint32 val;
-                ReadInt32x(stream, &val, 1, 0);
+                Int32Bits val;
+                EA::IO::ReadInt32(stream, &val.i, 1, 0);
                 uint32* p = v->end;
                 if (p < v->cap) {
                     v->end = p + 1;
                     if (p)
-                        *p = val;
+                        *p = val.u;
                 }
                 else {
-                    v->DoInsertValue(p, &val);
+                    v->DoInsertValue(p, &val.u);
                 }
             }
         }
     }
 
-    uint32 nGroups;
-    ReadInt32x(stream, &nGroups, 1, 0);
+    int32_t nGroups;
+    EA::IO::ReadInt32(stream, &nGroups, 1, 0);
     {
         MapIdxB* t = (MapIdxB*)g_DeformBlocksMap;
         for (uint32 i = 0; i < nGroups; ++i) {
-            uint32 key, filler;
-            ReadInt32x(stream, &key, 1, 0);
-            ReadInt32x(stream, &filler, 1, 0);
+            int32_t key, filler;
+            EA::IO::ReadInt32(stream, &key, 1, 0);
+            EA::IO::ReadInt32(stream, &filler, 1, 0);
             uint32 count = 0;
             uint32* n = (uint32*)t->insert(key);
             if (n[0] == 0) {
@@ -1379,19 +1373,19 @@ bool ReadPartsCapsBinary(void* stream)
             }
             DescVec16_s009fe6c0* d3 = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
             for (uint32 j = count; j < count + filler; ++j) {
-                uint32 a0, a3;
-                float a1, a2;
-                ReadInt32x(stream, &a0, 1, 0);
+                int32_t a0, a3;
+                Int32Bits a1, a2;
+                EA::IO::ReadInt32(stream, &a0, 1, 0);
                 *(uint32*)(d3->begin + j * 0x10) = a0;
-                ReadInt32x(stream, &a1, 1, 0);
-                *(float*)(d3->begin + j * 0x10 + 4) = a1;
-                if (version < 3)
+                EA::IO::ReadInt32(stream, &a1.i, 1, 0);
+                *(float*)(d3->begin + j * 0x10 + 4) = a1.f;
+                if (version.u < 3)
                     *(float*)(d3->begin + j * 0x10 + 8) = 1.0f;
                 else {
-                    ReadInt32x(stream, &a2, 1, 0);
-                    *(float*)(d3->begin + j * 0x10 + 8) = a2;
+                    EA::IO::ReadInt32(stream, &a2.i, 1, 0);
+                    *(float*)(d3->begin + j * 0x10 + 8) = a2.f;
                 }
-                ReadInt32x(stream, &a3, 1, 0);
+                EA::IO::ReadInt32(stream, &a3, 1, 0);
                 *(uint32*)(d3->begin + j * 0x10 + 0xc) = a3;
             }
         }
@@ -1437,13 +1431,13 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
             CapRecord* opened = 0;
             if (rec) {
                 if (rec->Open(key, &opened, 1, 6, 1, 0)) {
-                    CapStream* stream = opened->GetStream();
+                    EA::IO::IStream* stream = opened->GetStream();
                     int tag;
-                    ReadInt32(stream, &tag, 1, 0);
+                    EA::IO::ReadInt32(stream, &tag, 1, 0);
                     if (tag == 0x70637470) {
                         ReadPartsCapsBinary(stream);
                     } else {
-                        stream->Seek(0, 0);
+                        stream->SetPosition(0, EA::IO::kPositionTypeBegin);
                         opts.duration = 0.0f;
                         parser->ParseStream(stream);
                         if (opts.duration > g_maxAnimTime)

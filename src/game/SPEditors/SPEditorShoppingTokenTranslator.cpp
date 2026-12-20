@@ -16,6 +16,8 @@
 #include "SP/cString.h"
 #include <intrin.h>
 #include "SP/EditorBaseHelpers.h"
+#include "EA/DateTime/DateTime.h"
+#include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -29,17 +31,17 @@ class cStringTokenTranslator {
   cStringTokenTranslator();        // 0x006b5870
   ~cStringTokenTranslator();       // 0x005725a0
 };
-class cEAWString16 {
+class cEAWString16 : public eastl::basic_string<wchar_t, eastl::allocator> {
  public:
   __forceinline void InitializeEmpty() {
-    mpBegin = g_01667bac; mpEnd = g_01667bac; mpCap = g_01667bac + 1;
+    mpBegin = g_01667bac; mpEnd = g_01667bac; mpCapacity = g_01667bac + 1;
   }
-  void* mpBegin;                     // +0x00
-  void* mpEnd;                       // +0x04
-  void* mpCap;                       // +0x08
-  void* mpAllocator;                 // +0x0c
+                       // +0x00
+                         // +0x04
+                         // +0x08
+                   // +0x0c
   __forceinline void Initialize(const wchar_t* s) {
-    mpBegin = 0; mpEnd = 0; mpCap = 0; ((cWString*)this)->RangeInitialize(s);
+    mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(s);
   }
   void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
 };
@@ -72,9 +74,11 @@ class cShoppingDateTime {
  public:
   __int64 mnSeconds;                                  // +0x00
   unsigned int GetParameter(int parameter) const;     // 0x0092df80
-  void Set(int timeFrame);                            // 0x0092e3d0
+                              // Set is EA::DateTime::DateTime::Set(TimeFrame), declared in EA/DateTime/DateTime.h.
 };
-void* WStr_Format(cEAWString16* out, const wchar_t* fmt, ...);   // 0x0041e050 (cdecl)
+// Inline definition for the canonical base constructor that retail inlines (as in SPPollinatorAssetDirectory.cpp).
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
+
 __int64 GetLocalTimeBias();                                                                  // 0x0092e5a0
 int GetLocaleInfoString(int kind, int index, wchar_t* buf, int count, const void* locale);   // 0x00880910 (cdecl)
 int SetDateString(int year, int month, int day, wchar_t* buf, int count, const wchar_t* fmt);  // 0x00881720 (cdecl)
@@ -93,11 +97,11 @@ cSPEditorShoppingTokenTranslator::~cSPEditorShoppingTokenTranslator()
 {
   mpVftable = vtbl_013f8798;
   _ReadWriteBarrier();
-  if (((int)((char*)mStr3.mpCap - (char*)mStr3.mpBegin) & ~1) > 2 && mStr3.mpBegin)
+  if (((int)((char*)mStr3.mpCapacity - (char*)mStr3.mpBegin) & ~1) > 2 && mStr3.mpBegin)
     operator delete[](mStr3.mpBegin);
-  if (((int)((char*)mStr2.mpCap - (char*)mStr2.mpBegin) & ~1) > 2 && mStr2.mpBegin)
+  if (((int)((char*)mStr2.mpCapacity - (char*)mStr2.mpBegin) & ~1) > 2 && mStr2.mpBegin)
     operator delete[](mStr2.mpBegin);
-  if (((int)((char*)mStr1.mpCap - (char*)mStr1.mpBegin) & ~1) > 2 && mStr1.mpBegin)
+  if (((int)((char*)mStr1.mpCapacity - (char*)mStr1.mpBegin) & ~1) > 2 && mStr1.mpBegin)
     operator delete[](mStr1.mpBegin);
 }
 
@@ -167,8 +171,7 @@ static __forceinline __int64 Div64(__int64 a, int b)
 bool GetTimeStringStub(__int64 time, cEAWString16* out)
 {
   if (time > 0) {
-    cShoppingDateTime now;
-    now.Set(2);
+    EA::DateTime::DateTime now(EA::DateTime::kTimeFrameLocal);
     cShoppingDateTime then;
     then.mnSeconds = GetLocalTimeBias() + time;
     const __int64 elapsed = now.mnSeconds - then.mnSeconds;
@@ -203,7 +206,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
         cEAWString16 day;
         day.InitializeEmpty();
         GetDayOfWeekStringStub(then.GetParameter(7), &day, false);
-        WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
+        out->sprintf(L"%s", (wchar_t*)day.mpBegin);
         ((WideStr*)&day)->DeallocateSelf();
     } else if (weekNow - 1 == weekThen) {
         cEAWString16 day;

@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/string.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
 struct V_00999fb0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
@@ -35,18 +36,15 @@ void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (me
 void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
 void* EA_Messaging_GetServer();                                // 0x00883860
 extern wchar_t gEmptyString16[];   // 0x01667bac
-struct WString {
-    wchar_t* mpBegin;      // +0
-    wchar_t* mpEnd;        // +4
-    wchar_t* mpCapacity;   // +8
-    uint32_t mAllocPad;    // +c
+// eastl::basic_string<wchar_t>: mpBegin/mpEnd/mpCapacity/mAllocator at +0/+4/+8/+c come from the header.
+// resize(unsigned) (0x00429520) is the real class's method, so resize() calls resolve to
+// eastl::basic_string<wchar_t>::resize instead of a stand-in declaration in this file.
+struct WString : public eastl::basic_string<wchar_t> {
     WString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     WString(unsigned n, wchar_t c, const void* alloc = 0);  // @ 0084a780
     WString(const WString& o);        // @ 0084a7e0
     WString(wchar_t c);               // @ 0084aa60
     void AllocateSelf(unsigned n);    // 0x00429760
-    WString& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
-    void resize(unsigned n);          // 0x00429520
 };
 inline void FreeWString(WString& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
@@ -245,6 +243,10 @@ extern "C" char g_13eb394[];   // IHandler vtable
 extern "C" __declspec(dllimport) long  __stdcall DefWindowProcA(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned);
 typedef unsigned int   uint32;
+// NOTE: 0x00423650 (eastl::basic_string<wchar_t>::assign(wchar_t const*, wchar_t const*)) is declared
+// only inline in SPCinematicManager.cpp and is never emitted, so no src/game object defines that mangled
+// name. Redirecting the assign call here resolves the symbol but creates a NEW REF the linker cannot
+// satisfy; this item is left OPEN. See work/ren/definitions.txt (only the ABV12@@Z overload is present).
 struct WString_s0084_af40 {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -270,7 +272,7 @@ struct WString_s0084_af40 {
             mpCapacity = (wchar_t*)0x01667bae;
         }
     }
-    WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650 (OPEN: no emitted definition)
     WString_s0084_af40& operator=(const WString_s0084_af40& o)
     {
         if (this != &o)

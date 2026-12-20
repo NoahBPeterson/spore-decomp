@@ -6,6 +6,7 @@
 extern "C" char g_16e61a8[];
 
 #include "game/types.h"
+#include "rw/audio/core/System.h"
 void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -19,10 +20,6 @@ void  __cdecl Sub_1156a60(int, int);                    // 0x1156a60 (MIX_sethig
 void  __cdecl Sub_1133450(void);                        // 0x1133450
 void  __cdecl Sub_1133460(void);                        // 0x1133460
 void  __cdecl SNDVOICEI_free(int);                      // 0x1141020 (slice 16)
-struct System_s0112c850 {                              // rw::audio::core::System
-    void* Alloc(unsigned size, const char* name, unsigned align, unsigned zero);   // 0x112c820
-    void Free(void* p, int z);                          // 0x112c850
-};
 extern "C" short g_16e7c20;                            // number of platform voices
 struct SndPlatformVoice { char mData[0x18]; };              // one entry of the "Platform voices" block
 #define SYSPTR (Ap((int)g_16e61a8))
@@ -38,7 +35,7 @@ int SNDPLATFORM_init()
 {
     Sub_1133450();
     int size = g_16e7c20 * sizeof(SndPlatformVoice);
-    gPlatformVoices = ((System_s0112c850*)SYSPTR)->Alloc(size, "Platform voices", 0x10, 0);
+    gPlatformVoices = ((rw::audio::core::System*)SYSPTR)->Alloc(size, "Platform voices", 0x10, 0);
     SNDMEMI_alloc(gPlatformVoices, g_16e7c20 * sizeof(SndPlatformVoice));
     Sub_1133460();
     return 0;
@@ -50,7 +47,7 @@ namespace  {
 int SNDPLATFORM_restore()
 {
     Sub_1133450();
-    ((System_s0112c850*)SYSPTR)->Free(gPlatformVoices, 0);
+    ((rw::audio::core::System*)SYSPTR)->Free(gPlatformVoices, 0);
     Sub_1133460();
     return 0;
 }

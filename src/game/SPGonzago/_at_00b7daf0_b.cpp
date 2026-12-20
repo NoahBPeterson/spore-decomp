@@ -5,14 +5,12 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include "SP/EditorPropertyListTypes.h"
+#include "SP/GameMode.h"
+#include "SP/cTerrainMapSet.h"
+#include "cSPVector3.h"
 struct cSPVector3;
 struct Vec3;
-namespace SP {
-struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
-    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
-}; }
 
-void* __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
 struct ListNode;
 void* __cdecl operator_new(unsigned, const char*, int, int, int, int); // 0x00f473a0
 
@@ -20,17 +18,9 @@ extern char  gMode_1654c10;   // 0x01654c10
 extern float gF_1688270;      // 0x01688270
 extern float gF_156b5d4;      // 0x0156b5d4
 
-struct cTerrainMapSet;
 struct ISphere {
   virtual void a(); virtual void b(); virtual void c();
-  virtual cTerrainMapSet* GetMap();          // slot 0xc
-};
-struct cTerrainMapSet {
-  char  pad00[0x34];
-  float mRadius;      // +0x34
-  float mMaxHeight;   // +0x38
-  float mWaterHeight; // +0x3c
-  void  __thiscall ComputeHeight(int a, int b); // 0x00f92c20
+  virtual SP::cTerrainMapSet* GetMap();          // slot 0xc
 };
 
 struct cPlanetModel {
@@ -61,15 +51,17 @@ struct cPlanetModel {
 
 // @ 0x00b7e3b0
 Vec3* __thiscall cPlanetModel::GetNormalAt(Vec3* a, Vec3 const* b) {
-  mpISphere->GetMap()->ComputeHeight((int)(uint32_t)a, (int)(uint32_t)b);
+  typedef void (__thiscall SP::cTerrainMapSet::*NormalCall)(Vec3*, Vec3 const*) const;
+  NormalCall fn = reinterpret_cast<NormalCall>(&SP::cTerrainMapSet::GetNormalAt);
+  (mpISphere->GetMap()->*fn)(a, b);
   return a;
 }
 
 // @ 0x00b7e430
 float __thiscall cPlanetModel::F7E430(void* p, char clamp) {
-  cTerrainMapSet* t = mpISphere->GetMap();
+  SP::cTerrainMapSet* t = mpISphere->GetMap();
   if (mpISphere != 0 && t != 0) {
-    float h = ((SP::cTerrainMapSet*)t)->GetHeightAt((*(cSPVector3 const*)((float*)p)));
+    float h = t->GetHeightAt((*(cSPVector3 const*)((float*)p)));
     float d = (t->mWaterHeight * t->mMaxHeight + t->mRadius) - h;
     if (clamp == 0) return d;
     if (d > 0.0f) return d;
@@ -146,7 +138,7 @@ void __thiscall cPlanetModel_s00b8_bb70::SetNodeFlag(int idx, bool v) {
 
 // @ 0x00b7e490
 float __thiscall cPlanetModel::GetScale() {
-  if (SP_GetCurrentGameMode() == &gMode_1654c10)
+  if (SP::GetCurrentGameMode() == (SP::eGameMode)(int)&gMode_1654c10)
     return gF_1688270;
   return gF_156b5d4;
 }

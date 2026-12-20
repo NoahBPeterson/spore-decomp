@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIPopupMenu.obj.
 
 #include <intrin.h>
+#include <new>
 #include <wchar.h>
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
@@ -10,6 +11,9 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/Accessor.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "Spui/SPUIHelpers.h"
 #include "cSPUILayout.h"
 float CeilToFloat(float);  // 0x0083ce70
 
@@ -54,9 +58,7 @@ extern void Mark1();
 extern void Mark2();
 extern void Mark3();
 
-extern void* GetPropertyManager();
 extern void UpdateMouseFocus(int);
-extern void EndModalWindow(void*, int, int); // 0x00809c50
 
 namespace EA {
 namespace Text {
@@ -327,6 +329,15 @@ struct MenuMouseUpMessage {
   int d14;
   int d18;
 };
+
+// View a pointer held as one of this file's interface stand-ins as the real interface
+// type declared by a header, so the call names the real function without a cast at each use.
+template <class To, class From>
+static __forceinline To asRealPtr(From p) {
+  union { From from; To to; } u;
+  u.from = p;
+  return u.to;
+}
 
 static __forceinline const float& MaxRef(const float& a, const float& b) {
   return a < b ? b : a;
@@ -741,7 +752,7 @@ void cSPUIPopupMenuWin::OnDetach() {
   if (self->GetManager() != 0) {
     IWindowMgrOps* mgr = reinterpret_cast<IWindowMgrOps*>(self->GetManager());
     if (mgr->IsModal(self)) {
-      EndModalWindow(self, 0, 0);
+      SPUIHelpers::EndModal(asRealPtr<EA::UTFWin::IWindow*>(self), 0, false);
     }
   }
   if (mpRefs[3]) {
@@ -800,12 +811,14 @@ void cSPUIPopupMenuWin::AddMenuItem2(cSPUIPopupMenuItemWin* item, bool attach) {
 
 // @ 0x0081b6a0
 void* cSPUIPopupMenuWin::AddMenuItem3(const EA::ResourceMan::Key& key, int styleId, int parent, bool attach) {
-  cSPUILayout layout;
+  char layoutStorage[sizeof(cSPUILayout)];
+  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
+  layoutView.base = new (layoutStorage) cSPUILayout;
   void* result = 0;
-  if (layout.Init(key, false, 0x5b598fa)) {
-    EA::UTFWin::IWindow* w = layout.FindWindowByID(styleId, true);
+  if (layoutView.base->Init(key, false, 0x5b598fa)) {
+    EA::UTFWin::IWindow* w = layoutView.base->FindWindowByID(styleId, true);
     if (w) w->AddRef();
-    layout.Shutdown(true);
+    layoutView.base->Shutdown(true);
     if (w) {
       cSPUIPopupMenuItemWin* item = static_cast<cSPUIPopupMenuItemWin*>(
           w->AsInterface(static_cast<EA::COM::InterfaceId>(0x4c058cf)));
@@ -819,6 +832,7 @@ void* cSPUIPopupMenuWin::AddMenuItem3(const EA::ResourceMan::Key& key, int style
       w->Release();
     }
   }
+  layoutView.helper->DestroyLayout();
   return result;
 }
 
@@ -954,7 +968,7 @@ void cSPUIPopupMenuWin::OnMenuItemSelected(cSPUIPopupMenuWin* sub, cSPUIPopupMen
       cur->mSelectedItemIndex = item->mChildIndex;
     cur->mCenteredItemIndex = cur->mSelectedItemIndex;
     IWindowOps* self = cur->AsIWindow();
-    EndModalWindow(self, 0, 0);
+    SPUIHelpers::EndModal(asRealPtr<EA::UTFWin::IWindow*>(self), 0, false);
     IWindowOps* parent = self->GetParent();
     if (parent == 0) return;
     cSPUIPopupMenuWin* nextMenu = static_cast<cSPUIPopupMenuWin*>(parent->AsInterface(0x4c058d5));
@@ -1021,7 +1035,7 @@ void cSPUIPopupMenuWin::OnAttach() {
       parentMenu->mNumItemChildren++;
     }
   }
-  IPropertyMgrOps* pm = static_cast<IPropertyMgrOps*>(GetPropertyManager());
+  IPropertyMgrOps* pm = asRealPtr<IPropertyMgrOps*>(SP::PropertyManager());
   if (mpPropList != 0) {
     IRefCounted* old = mpPropList;
     mpPropList = 0;
@@ -1052,7 +1066,7 @@ void cSPUIPopupMenuWin::OnMouseUp(float x, float y, int c, int d) {
         SelectItem(1);
       } else {
         HideMenuItems(0, 1);
-        EndModalWindow(self, 0, 0);
+        SPUIHelpers::EndModal(asRealPtr<EA::UTFWin::IWindow*>(self), 0, false);
         if (menu != 0) menu->OnMouseUpV(-1.0f, -1.0f, c, d);
       }
     }

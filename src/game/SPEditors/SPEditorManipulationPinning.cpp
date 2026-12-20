@@ -10,6 +10,8 @@
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinManager.h"
 #include "SP/cViewer.h"
+#include "SP/Accessor.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
 #include <math.h>
 #include <new>
 #include "cSPVector3.h"
@@ -64,20 +66,15 @@ struct cSPMatrix3_s005b_1e30 {
 };
 #define PV(n) virtual void pv##n();
 namespace SP {
-class cViewer_s005b_1e30 {
- public:
-};
-}
-namespace SP {
 class cSPApp {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-  virtual cViewer_s005b_1e30* GetViewer();
+  virtual cViewer* GetViewer();
 };
 }
 namespace SP {
-cSPApp* App();   // 0x0067dd10
+cViewer* AppViewer() { return ((cSPApp*)App())->GetViewer(); }
 }
 namespace SP {
 class cSPEditorModel_s005b_1e30 {
@@ -477,9 +474,6 @@ class cSPEditorBlock_s005b_2d90 {
 namespace SP {
 cSPMatrix3_s005b_2d90 Matrix3FromQuaternion(const cSPQuaternion_s005b_2d90& q);          // 0x0059c190
 }
-namespace SP {
-cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
-}
 void __cdecl FUN_00799320(float* out, float* in);                  // 0x00799320 (SPEngine/_at_00790000.cpp)
 namespace SP {
 class cSPEditorEffects {
@@ -513,22 +507,6 @@ class cCursorManager : public cCursorManagerBase, public ICursorMover {};
 }
 namespace SP {
 cCursorManager* CursorManager();                                   // 0x0067cab0
-}
-namespace SP {
-class cViewer_s005b_2d90 {
- public:
-};
-}
-namespace SP {
-class cApp {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-  virtual cViewer_s005b_2d90* GetViewer();                                    // +0x58
-};
-}
-namespace SP {
-cApp* App_s005b_2d90();                                                       // 0x0067dd10
 }
 namespace SP {
 namespace EditorUtils {
@@ -883,7 +861,7 @@ namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
   cSPVector3 origin, dir;
-  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+  AppViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
   cSPVector3 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
@@ -951,7 +929,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   }
 
   cSPVector3 origin, dir;
-  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+  AppViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
   GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
   mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mTransform, 0.0f);
@@ -1004,7 +982,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   cSPVector3_s005b_2d90 origin;
   cSPVector3_s005b_2d90 dir;
-  ((SP::cViewer*)App_s005b_2d90()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
+  AppViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPVector3_s005b_2d90 originalPosition = mBlock->mPosition;
   cSPEditorBlock_s005b_2d90* originalParent = mBlock->mpParent;
@@ -1231,8 +1209,8 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   if (!shouldSnap && !mBlock->mpParent && originalParent) {
     cSPMatrix3_s005b_2d90 badPositionOrientation = mBlock->GetNeutralOrientation(dir);
-    cSPQuaternion_s005b_2d90 srcQuat = QuaternionFromMatrix3(badPositionOrientation);
-    float srcQ[4] = { srcQuat.x, srcQuat.y, srcQuat.z, srcQuat.w };
+    float srcQ[4];
+    Matrix33ToQuaternion(srcQ, (const float*)&badPositionOrientation);
     float dstQ[4];
     FUN_00799320(dstQ, srcQ);
     mTargetOrientation = cSPQuaternion_s005b_2d90(dstQ[0], dstQ[1], dstQ[2], dstQ[3]);

@@ -5,6 +5,7 @@
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include <intrin.h>
 #include <string.h>
 #include <stddef.h>
@@ -14,6 +15,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cObstacleManager.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameNounManagerHelpers.h"
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -99,15 +101,10 @@ struct Server;
 Server* GetServer();                                                                  // 0x00883860
 extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
-void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
-void* GetPlayerEmpire();                                                              // 0x01021300
 extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
-struct PackedFileRef {
-    u32 GetAccessFlags();   // 0x00ff0420
-};
 struct DbHandleRef {
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
@@ -669,11 +666,11 @@ void Prim::Update0(float dt, u32 id)
     void* app = SP::App();
     if (vt::call0<u32>(app, 0x38) != 0x1654c05)
         return;
-    LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
+    LivingUniverse* lu = (LivingUniverse*)::SP::GetActiveStarID();
     if (lu == 0)
         return;
     void* avatar = ((SP::cGameNounManager*)lu->mpNounMgr)->GetAvatar();
-    EmpireObj* empire = (EmpireObj*)GetPlayerEmpire();
+    EmpireObj* empire = (EmpireObj*)::SP::GetPlayerEmpire();
     void* owner = empire->mpAvatar;
     bool isOwner = (avatar == owner);
     *(bool*)&this->m24 = isOwner;
@@ -1046,7 +1043,8 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((PackedFileRef*)((CmdQueue*)(size_t)h)->BeginRead())->GetAccessFlags();
+            u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
+                          ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);

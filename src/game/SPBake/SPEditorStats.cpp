@@ -8,6 +8,9 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/SpeciesTuningStandIns.h"
 #include "EA/Variant.h"
 namespace SP { class cSPEditorBlock; }
 namespace SP {
@@ -207,7 +210,6 @@ virtual void v09();
 virtual void v10();
     virtual bool GetPropertyList(uint32_t propID, uint32_t groupID, void* out); // +0x2c
 };
-PropertyManager* GetPropertyManager_s004e_5d00();   // 0x0067de30 (SP::PropertyManager)
 typedef AutoRefCount<cSPEditorVerbIconData> VerbIconRef;
 struct IconVec {                    // eastl::vector<AutoRefCount<cSPEditorVerbIconData>>
     void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAlloc;
@@ -285,10 +287,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
-struct IRefObj {
-    virtual int AddRef();
-    virtual int Release();
-};
+struct IRefObj : SP::cPropertyList {};  // kept: AutoRefCountOut<IRefObj>::GetAddress is the helper at 0x0041d870
 template <class T> struct AutoRefCount_s004e_7990 {
     T* mpObject;
     AutoRefCount_s004e_7990(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
@@ -325,7 +324,7 @@ struct cSPEditorVerbIconData_s004e_7990 {
     virtual int Release();
     virtual void v02();
     virtual void v03();
-    virtual void SetIcon(IRefObj* icon);     // vtable +0x10
+    virtual void SetIcon(SP::cPropertyList* icon);     // vtable +0x10
     char pad04[0x18 - 4];
     float mValue;                            // +0x18
     char pad1c[0xc4 - 0x1c];
@@ -352,24 +351,9 @@ struct RefVec_s004e_7990 {
     void push_back(const AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& r);   // 0x004b54b0
     AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& operator[](int i) { return mBegin[i]; }
 };
-struct IPropertyManager {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
-};
-IPropertyManager* __cdecl PropertyManager();                                    // 0x0067de30
 extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key) throw(...); // 0x004e7990
 struct EditorRig;  // defined below (0x004e7eb0)
-extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...); // 0x004e7eb0
+extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, int arg3, float minValue) throw(...); // 0x004e7eb0
 struct VerbSink_s004e_7990 {
     virtual void v00();
     virtual void v01();
@@ -435,7 +419,6 @@ struct cSpeciesProfile {
     bool Update(EditorRig* rig);                          // 0x004d5020
 };
 uint32_t __cdecl GetPropIDForAbility(uint32_t ability, int flags);                 // 0x00459370
-float __cdecl FUN_4d12a0(void* arg);                                               // 0x004d12a0
 int __cdecl GetVerbCategory(int verbType);                                         // 0x004e58c0
 bool __cdecl IsDietCategory(int category);                                         // 0x004e5910
 // ---- items of slice s004e7990 end
@@ -813,8 +796,8 @@ void Collect6720(VerbOwner* owner, IconVec* out)
                     int b = ((VerbData*)verb)->GetAbilityB();
                     seen.push_back(b);
                 }
-                AutoRefCount<PropertyList> pl;
-                GetPropertyManager_s004e_5d00()->GetPropertyList(((VerbData*)verb)->GetPropID(), ((VerbData*)verb)->GetGroupID(), pl.AsPPVoidParam());
+                AutoRefCount<SP::cPropertyList> pl;
+                SP::PropertyManager()->GetPropertyList(((VerbData*)verb)->GetPropID(), ((VerbData*)verb)->GetGroupID(), pl.AsPPVoidParam());
                 AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
             }
         }
@@ -858,8 +841,8 @@ extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key) throw(...)
     case 0x72c49181: hash = HASH_NAME("Building_Entertainment"); break;
     }
     if (hash != 0) {
-        AutoRefCount_s004e_7990<IRefObj> k(0);
-        PropertyManager()->GetProperty(hash, 0x1b68db4, k.GetAddress());
+        AutoRefCount_s004e_7990<SP::cPropertyList> k(0);
+        SP::PropertyManager()->GetPropertyList(hash, 0x1b68db4, k.GetAddress());
         cSPEditorVerbIconData_s004e_7990* info = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
         info->SetIcon(k.mpObject);
         ScratchSlots<2>();
@@ -886,14 +869,14 @@ extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink
     }}
 
 // @ 0x004e7eb0
-extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...)
+extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, int arg3, float minValue) throw(...)
 {
     struct PtrSlot {
         VerbAbility* p;
         __forceinline VerbAbility* get() { return p; }
     };
     struct H {
-        static __forceinline IRefObj** Addr(AutoRefCountOut<IRefObj>& r) { return r.GetAddress(); }
+        static __forceinline SP::cPropertyList** Addr(AutoRefCountOut<IRefObj>& r) { return (SP::cPropertyList**)r.GetAddress(); }
     };
     if (rig) {
         cSpeciesProfile profile((SpeciesVecInit*)&EA::ResourceMan::Key(0, 0, 0), 0);
@@ -902,9 +885,9 @@ extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg
         uint32_t m = GetPropIDForAbility(0x31c3e5b2, 0);
         AutoRefCountOut<IRefObj> g(0);
         if (m != 0) {
-            PropertyManager()->GetProperty(m, 0xdd91ac58, H::Addr(g));
+            SP::PropertyManager()->GetPropertyList(m, 0xdd91ac58, H::Addr(g));
         }
-        float mul = FUN_4d12a0(arg3);
+        float mul = GetSkinLevelValue(arg3);
         ((IPtrVec*)out)->resize(maxValue + 3);
         ScratchSlots<3>();
         cSPEditorVerbIconData_s004e_7990* ids = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
@@ -912,7 +895,7 @@ extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg
         ids->mValue = (float)profile.carnivore_level;
         cSPEditorVerbIconData_s004e_7990* a = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
         AutoRefCountOut<IRefObj> r(0);
-        PropertyManager()->GetProperty(0x5ce214c5, 0xdd91ac58, H::Addr(r));
+        SP::PropertyManager()->GetPropertyList(0x5ce214c5, 0xdd91ac58, H::Addr(r));
         a->SetIcon(r.mpObject);
         a->mValue = mul + profile.mBoundsZ;
         if (minValue > 0.0f)
@@ -925,7 +908,7 @@ extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg
         bool t = profile.jump_level > 0;
         bool hi = profile.herbivore_level > 0;
         bool count = t && hi;
-        AutoRefCount_s004e_7990<IRefObj> z(0);
+        AutoRefCount_s004e_7990<SP::cPropertyList> z(0);
         float pos = (float)(profile.jump_level + profile.herbivore_level);
         uint32_t wts;
         if (count)
@@ -936,7 +919,7 @@ extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg
             wts = GetPropIDForAbility(0x22e7847, 0);
         else
             wts = GetPropIDForAbility(0x4d18c4c, 0);
-        PropertyManager()->GetProperty(wts, 0xdd91ac58, z.GetAddress());
+        SP::PropertyManager()->GetPropertyList(wts, 0xdd91ac58, z.GetAddress());
         cSPEditorVerbIconData_s004e_7990* keys = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
         keys->SetIcon(z.mpObject);
         keys->mValue = pos;
@@ -961,7 +944,7 @@ extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg
 }
 
 // @ 0x004e87f0
-extern "C" void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c) throw(...)
+extern "C" void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, int b, float c) throw(...)
 {
     uint32_t scratch[6];
     RefVec_s004e_7990 vec;

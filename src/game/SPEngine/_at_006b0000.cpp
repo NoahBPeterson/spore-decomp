@@ -7,6 +7,10 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
 #include "SP/LoadSaveHelp.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/Trace/LogReporterVector.h"
+
+inline EA::IO::IStream* AsStream(void* p) { return (EA::IO::IStream*)p; }
 
 // unnamed retail callees and globals (address in the comment)
 uint8_t g_16046d8 = 0;
@@ -28,8 +32,6 @@ namespace EA { namespace Text { struct WStr; } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
 struct Matrix3;
-Matrix3* FUN_006ba620(Matrix3*, float const*);  // 0x006ba620
-void FUN_006bb0b0(wchar_t const*, int, int);  // 0x006bb0b0
 bool WideSearchEnvironmentPath(wchar_t const*, wchar_t*, wchar_t const*);  // 0x00935e00
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -255,12 +257,9 @@ extern "C" __declspec(dllimport) int __stdcall CompareStringW(LCID, DWORD, const
 extern "C" __declspec(dllimport) int __stdcall LCMapStringW(LCID, DWORD, const wchar_t*, int, wchar_t*, int);
 int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93c950
 bool __cdecl FUN_0087da90(void*, const void*);
-int __cdecl FUN_WriteUint16(void*, void*, int, int);   // 0x93a9d0
 int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
 extern "C" int __cdecl FUN_006980c0(void*, void*) throw(...);               // 0x6980c0
 extern "C" int __cdecl FUN_006980e0(void*, void*) throw(...);               // 0x6980e0
-int __cdecl FUN_ReadUint16_93a700(void*, void*, int, int);  // 0x93a700
-int __cdecl FUN_ReadInt32(void*, void*, int, int);          // 0x93a780
 extern "C" int __cdecl FUN_00698120(void*, void*) throw(...);                // 0x698120
 extern "C" int __cdecl FUN_00698140(void*, void*) throw(...);                // 0x698140
 struct WString {                                                  // eastl::basic_string<wchar_t>
@@ -291,7 +290,10 @@ struct BasisM {
     float    f4;         // +0x04
     float    f8;         // +0x08
     float    mc;         // +0x0c
-    float    m10;        // +0x10
+    union {
+        float    m10;     // +0x10
+        int32_t  m10Bits; // +0x10, the integer spelling ReadInt32 uses
+    };
     Matrix3  rot;        // +0x14  rows at +0x14, +0x20, +0x2c
     uint32_t Save(void* io);
     uint32_t Load(void* io);
@@ -420,11 +422,11 @@ __declspec(noinline)
 // pre-rotate wrappers
 // ---------------------------------------------------------------------------
 void __cdecl PreRotateY(cTransform*, float);
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVector;
 struct LogVector {
-    void* mpBegin;   // 0x00
-    void* mpEnd;     // 0x04
-    void* mpCap;     // 0x08
-    void erase(void* begin, void* end);                             // 0x00e25bd0
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpBegin;   // 0x00
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpEnd;     // 0x04
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpCap;     // 0x08
 };
 struct ILogReporter;
 struct ILogReporterVtbl {
@@ -755,8 +757,8 @@ uint32_t BasisM::Save(void* io)
     if (m10 != 1.0f) f |= 1;
     else             f &= 0xfffe;
     f |= 8;
-    uint32_t local = f;
-    FUN_WriteUint16(io, &local, 1, 0);
+    uint16_t local = f;
+    EA::IO::WriteUint16(AsStream(io), &local, 1, 0);
     if (f & 1) {
         float v = m10;
         FUN_WriteUint32(io, &v, 1, 0);
@@ -776,8 +778,8 @@ uint32_t BasisM::Load(void* io)
     mc = DAT_016062c0;
     flags = 0;
     count = 0;
-    FUN_ReadUint16_93a700(io, this, 1, 0);
-    if (flags & 1) FUN_ReadInt32(io, &m10, 1, 0);
+    EA::IO::ReadUint16(AsStream(io), &flags, 1, 0);
+    if (flags & 1) EA::IO::ReadInt32(AsStream(io), &m10Bits, 1, 0);
     if (flags & 2) FUN_00698120(io, &rot);
     if (flags & 4) FUN_00698140(io, &f4);
     return (uint32_t)io;
@@ -1071,7 +1073,7 @@ LogManager::LogManager(void* p)
 {
     m1c = p;
     m14 = 0;
-    mVector.erase(mVector.mpBegin, mVector.mpEnd);
+    ((LogReporterVector*)&mVector)->erase(mVector.mpBegin, mVector.mpEnd);
     ++m18;
     m20 = 1;
     m24.Reset(0);

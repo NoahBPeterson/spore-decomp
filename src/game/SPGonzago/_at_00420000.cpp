@@ -12,6 +12,7 @@
 #include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "SP/StrWriter.h"
+#include "SP/cJob.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct TextureRefPtr;
@@ -536,8 +537,13 @@ struct Item48Vec {
 };
 void Callback_004280f0();
 void Callback_00428190();
-struct Registry {
-    void Register(void (*fn)(), int arg);                    // 0x0068f9f0
+// The two stand-in "registries" are jobs: callback registration at 0x0068f9f0 is SP::cJob::Continuation.
+typedef bool (__cdecl *ContinuationFn)(SP::cJob&, void*);
+typedef void* JobData;
+struct Registrant : SP::cJob {
+    void Register(void (*fn)(), int arg) { Continuation((ContinuationFn)fn, (JobData)arg); }
+};
+struct Registry : Registrant {
     void AddA(int arg);
     void AddB(int arg);
 };
@@ -667,8 +673,7 @@ void CallbackC();  // 0x00428F40
 void CallbackD();  // 0x00429000
 void CallbackE();  // 0x00429040
 void CallbackF();  // 0x00429080
-struct CallbackRegistry {
-    void Register(void (*fn)(), uint32_t arg);  // 0x0068F9F0
+struct CallbackRegistry : Registrant {
     void RegisterA(uint32_t arg);
     void RegisterB(uint32_t arg);
     void RegisterC(uint32_t arg);

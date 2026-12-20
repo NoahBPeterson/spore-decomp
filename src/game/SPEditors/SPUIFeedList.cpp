@@ -14,6 +14,7 @@
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cSPUIFeedListCategory.h"
+#include "Spui/SPUIHelpers.h"
 #include "EA/UTFWin/IWindow.h"
 struct FeedItem;
 struct FeedCategory;
@@ -30,6 +31,7 @@ struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664440();  // 0x00664440
     FeedItem* FUN_00664640(int);  // 0x00664640
     FeedItem* FUN_00664680(int);  // 0x00664680
+    void Expand(bool expanded);   // 0x00664480
 };
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     float* GetIconKey(float*);  // 0x006665e0
@@ -58,7 +60,6 @@ struct ElemA { };   // 0x00664640
 struct ElemB { };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
 struct ElemD { };           // 0x00664440
-struct ElemE { void Expand(void* arg); };  // 0x00664480
 struct Obj50 { virtual int AddRef(); virtual int Release(); };  // 0x006673a0
 struct Obj34 { char pad00[0x10]; int m10; char pad14[4]; int m18; char pad1c[4]; void* m20; };
 struct ObjM20 {
@@ -174,15 +175,12 @@ static inline void AssignRef(void** slot, void* v) {
         if (old) (*(FnThV)Vslot(old, 4))(old);
     }
 }
-struct ThLayout {                                    // cSPUILayout
-    char  Init(const void* key, char a, int id);     // 0x008120d0
-    char  SetParentWin(void* parent, char a, int id);// 0x008121b0
+struct ThLayout : cSPUILayout {                      // cSPUILayout
     void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
 };
 extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
-struct ThSFV {                                       // UI::ScrollFrameVertical
+struct ThSFV : SFV {                                 // UI::ScrollFrameVertical
     void* Ctor();                                    // 0x0082a040
-    char  Create(unsigned id, int a, int b);         // 0x0082a140
     void  Shutdown();                                // 0x0082a450
 };
 struct ThWin {                                       // EA::UTFWin::Window
@@ -376,9 +374,9 @@ void* FeedList::FUN_00662a40(int id)
 // @ 0x00662a90
 void FeedList::FUN_00662a90(void* arg)
 {
-    int n = (int)((int)m3c - (int)m38) >> 2;
+    int n = ((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        ((ElemE*)m38[i])->Expand(arg);
+        ((cSPUIFeedListCategory*)m38[i])->Expand(*(bool*)&arg);
     }
 }
 
@@ -671,7 +669,7 @@ void FUN_00663680(char* p, int layout, char reload)
         void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
         AssignRef((void**)(p + 0x34), mem ? ((ThSFV*)mem)->Ctor() : 0);
     }
-    if (((ThSFV*)*(void**)(p + 0x34))->Create(0xaef7d6ba, 0, 0)) {
+    if (((ThSFV*)*(void**)(p + 0x34))->Create(0xaef7d6ba, false, 0)) {
         void* inner = *(void**)((char*)*(void**)(p + 0x34) + 0x10);
         void* outer = *(void**)((char*)*(void**)(p + 0x34) + 0x18);
         (*(FnThVp)Vslot(*(void**)(p + 0x2c), 0xd8))(*(void**)(p + 0x2c), inner);
@@ -736,11 +734,11 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
     }
 
     int key[3];
-    key[0] = (int)0x84f7a71d;
-    key[1] = (int)0x0510a95b;
+    key[0] = 0x84f7a71d;
+    key[1] = 0x0510a95b;
     key[2] = g_feedLayoutType_1527284;
-    ((ThLayout*)*(void**)(p + 0x20))->Init(key, 1, 0x5b598fa);
-    ((ThLayout*)*(void**)(p + 0x20))->SetParentWin(*(void**)(p + 0x24), 1, 0x5b598fa);
+    ((ThLayout*)*(void**)(p + 0x20))->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
+    ((ThLayout*)*(void**)(p + 0x20))->SetParentWin((EA::UTFWin::IWindow*)*(void**)(p + 0x24), true, 0x5b598fa);
     ((ThLayout*)*(void**)(p + 0x20))->SetReloadCallback((void*)&FUN_00663680, p);
     FUN_00663680(p, (int)*(void**)(p + 0x20), 1);
 

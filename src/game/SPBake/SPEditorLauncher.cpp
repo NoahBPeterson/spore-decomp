@@ -8,6 +8,19 @@
 #include "SP/Editor/EditorLauncher.h"
 #include <math.h>
 #include "Spui/cSPUICursorManager.h"
+#include "SP/Accessor.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IMessageRC.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cIApp.h"
+
+// Functional-cast spellings for the real accessor argument types (a pointer typedef keeps the
+// cast unambiguous to the compiler; it is still just the pointer the retail code passes).
+typedef EA::Messaging::IMessageRC* IMessageRCPtr;
+typedef SP::cPropertyList* PropertyListPtr;
+typedef SP::cPropertyList** PropertyListPP;
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Settings { uint32_t pad[15]; int* flags; bool Has(int i) { return flags[i] != 0; } };
@@ -345,18 +358,6 @@ public:
 };
 }
 namespace SP {
-class cResourceManager {
-public:
-virtual void Unk0();
-virtual void Unk1();
-virtual void Unk2();
-    virtual bool GetResource(const EA::ResourceMan::Key& key, cResource** ppResource, int a, int b, int c, int d);   // slot 3
-};
-}
-namespace SP {
-cResourceManager* ResourceManager();   // 0x0067DCD0
-}
-namespace SP {
 class cPropertyManager_s005a_8d20 {
 public:
 virtual void Unk0();
@@ -374,9 +375,6 @@ virtual void Unk10();
 };
 }
 namespace SP {
-cPropertyManager_s005a_8d20* PropertyManager();   // 0x0067DE30
-}
-namespace SP {
 uint32_t kEditorPropertyGroup = 0x40600100;    // 0x01510F44
 }
 class cResourceProperties {
@@ -390,33 +388,6 @@ struct cPropertyEntry { char pad_0[0x18]; uint32_t mValue; };
 typedef eastl::vector_s005a_8d20<EA::AutoRefCount_s005a_8d20<SP::cPropertyList_s005a_8d20> > PropertyListVector;
 typedef eastl::map_s005a_8d20<uint32_t, PropertyListVector> EditorPropListMap;
 extern EditorPropListMap sEditorPropLists;   // 0x0151102C
-namespace SP {
-namespace Editor {
-class cAppMode {
-public:
-virtual void Unk0();
-virtual void Unk1();
-virtual void Unk2();
-virtual void Unk3();
-virtual void Unk4();
-virtual void Unk5();
-virtual void Unk6();
-virtual void Unk7();
-virtual void Unk8();
-virtual void Unk9();
-virtual void Unk10();
-virtual void Unk11();
-virtual void Unk12();
-virtual void Unk13();
-    virtual uint32_t GetModeID();   // slot 14
-};
-}
-}
-namespace SP {
-namespace Editor {
-cAppMode* App();   // 0x0067DD10
-}
-}
 namespace SP {
 namespace Editor {
 struct cEditorLaunchData_s005a_8d20 : public EA::Messaging::IMessageRC_s005a_8d20, public EA::RefCountTemplate_s005a_8d20<int> { private:
@@ -477,17 +448,6 @@ bool Launch(uint32_t config, const EA::ResourceMan::Key& modelKey, uint32_t call
             EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor);
 }
 }
-class cMessageServer {
-public:
-virtual void Unk0();
-virtual void Unk1();
-virtual void Unk2();
-virtual void Unk3();
-virtual void Unk4();
-virtual void Unk5();
-    virtual void PostMessage(uint32_t messageID, void* pMessage, int a, int b);   // slot 6
-};
-cMessageServer* MessageServer();   // 0x0067DCC0
 struct cMessageData {
     cMessageData() : mID(0) {}
     long     mnRefCount;   // +0x4
@@ -554,10 +514,10 @@ virtual void Unk16();
 uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key);  // 0x005a8f80 (stays in the slice: not this object's)
 
 // @ 0x005a8ed0
-extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList) throw(...)
+extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList** ppList) throw(...)
 {
     EA::AutoRefCount_s005a_8d20<SP::cResource> resource;
-    if (SP::ResourceManager()->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&
+    if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&
         SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(resource->mTypeID), SP::kEditorPropertyGroup, ppList))
         return true;
     return false;
@@ -567,10 +527,10 @@ extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cProper
 static uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key)
 {
     uint32_t config;
-    SP::cResourceManager* manager = SP::ResourceManager();
+    EA::ResourceMan::Manager* manager = SP::ResourceManager();
     EA::AutoRefCount_s005a_8d20<cResourceProperties> resource;
     cPropertyEntry* entry;
-    if (manager->GetResource(*key, (SP::cResource**)&resource.mpObject, 0, 0, 0, 0) && resource &&
+    if (manager->GetResource(*key, (EA::ResourceMan::Resource**)&resource.mpObject, 0, 0, 0, 0) && resource &&
         (entry = resource->GetProperty(0x3c609f8)) != 0)
         return SP::Editor::GetConfigFromModelType(entry->mValue);
     switch (key->mType) {
@@ -587,7 +547,7 @@ static uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key)
 
 // @ 0x005a9080
 SP::Editor::cEditorLaunchData_s005a_8d20::cEditorLaunchData_s005a_8d20()
-: mConfig((uint32_t)-1), mCallingAppModeID(SP::Editor::App()->GetModeID()), mIsFirstTimeInEditor(false),
+: mConfig((uint32_t)-1), mCallingAppModeID(SP::App()->NumAppModes()), mIsFirstTimeInEditor(false),
       mCanSwitchEditor(false), mUseAlternateName(false), mShowLoadButton(false), mShowSaveButton(false),
       mShowNewButton(false), mConfirmOnExit(true), mPublishOnExit(false), mb3b(true), mb3c(false), mb3d(true),
       mf60(0.0f), mb64(false), mb65(false), mb66(false), m68(0), mb6c(false), mb6d(true), mb6e(true), mb6f(false),
@@ -607,20 +567,20 @@ void rwForceEmit_cEditorLaunchData_s005a_8d20_dtor(SP::Editor::cEditorLaunchData
 // @ 0x005a9200
 bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
 {
-    pData->mCallingAppModeID = SP::Editor::App()->GetModeID();
+    pData->mCallingAppModeID = SP::App()->NumAppModes();
     if (pData->mEditorValidationLevel.none())
         pData->mEditorValidationLevel = SP::Editor::kDefaultValidationLevel;
     if (pData->mConfig == (uint32_t)-1)
         pData->mConfig = GetEditorConfigForModel(&pData->mModelKey);
 
-    cMessageServer* server = MessageServer();
-    server->PostMessage(0xb03bc30c, pData, 0, 0);
+    EA::Messaging::Server* server = SP::MessageServer();
+    server->MessagePost(0xb03bc30c, IMessageRCPtr(pData), 0, 0);
 
     EA::AutoRefCount_s005a_8d20<cEditorLaunchMessage> msg(new ("App", 0, 0, 0, 0) cEditorLaunchMessage());
     msg->mID   = 0xe11332;
     volatile uint32_t& type = msg->mType;
     type = 0xdbdba1;
-    server->PostMessage(msg->mID, msg, 0, 0);
+    server->MessagePost(msg->mID, IMessageRCPtr(msg.mpObject), 0, 0);
     ((cSPUICursorManager*)GameModeManager())->SetLocalCursor(0x1003);
 
     int editorIndex = 0;
@@ -647,7 +607,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
 bool SP::Editor::Launch(uint32_t config, const EA::ResourceMan::Key& modelKey, uint32_t callerID, EA::COM::IUnknown32* pCallerData, eastl::bitset<128> validationLevel, bool canSwitchEditor)
 {
     EA::AutoRefCount_s005a_8d20<SP::Editor::cEditorLaunchData_s005a_8d20> data(new ("App", 0, 0, 0, 0) SP::Editor::cEditorLaunchData_s005a_8d20());
-    data->mCallingAppModeID = SP::Editor::App()->GetModeID();
+    data->mCallingAppModeID = SP::App()->NumAppModes();
     data->mModelKey         = modelKey;
     data->mConfig           = config;
     data->mCallerID         = callerID;
@@ -690,7 +650,7 @@ static void RegisterEditorPropertyLists(uint32_t groupID)
     ((cPropertyManagerEx*)SP::PropertyManager())->GetPropertyListIDs(groupID, &ids);
     for (uint32_t* it = ids.begin(); it != ids.end(); ++it) {
         EA::AutoRefCount_s005a_8d20<SP::cPropertyList_s005a_8d20> propList;
-        SP::PropertyManager()->GetPropertyList(*it, groupID, propList.AsPPTypeParam());
+        SP::PropertyManager()->GetPropertyList(*it, groupID, PropertyListPP(propList.AsPPTypeParam()));
         if (propList && ((cPropertyListEx*)propList.mpObject)->HasProperty(0x1b7dd74)) {
             cKeyArrayProperty* prop = ((cPropertyListEx*)propList.mpObject)->GetProperty(0x1b7dd74);
             if (prop->mnType == 0x20) {

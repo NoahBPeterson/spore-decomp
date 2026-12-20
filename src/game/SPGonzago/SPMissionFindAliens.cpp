@@ -9,15 +9,12 @@
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPMission.h"
 struct RefObj4;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
 };
 namespace SP { unsigned int GetActiveStarID(); }  // 0x01021230
-namespace SP {
-struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
-    bool IsActive() const;  // 0x00c44c80
-}; }
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
@@ -38,37 +35,6 @@ extern "C" void* __cdecl FUN_01021260();
 uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag);  // 0x01041c50 (defined in SPGonzago/_at_010414c0_b.cpp)
 typedef unsigned int u32;
 struct cBioElemSort { unsigned SortBanners(); };   // 0x00b8de30
-namespace SP {
-class ThisStubs
-{
-  public:
-    void  A();               // 0x00c48e90 cGenericPressureEvent ctor
-    void  B();               // 0x00c47680 cSPMission dtor
-    bool  Init();            // 0x00c4ad50
-    u32   ReadTargetType();  // 0x00c45b40
-    void* GetPlanetRec(int); // 0x00c474b0
-    float ReadMinRange();    // 0x00c45b80
-    float ReadMaxRange();    // 0x00c45bd0
-    int   ReadNumJumps();    // 0x00c45c20
-    int   CalcDuration();    // 0x00c45a10
-    void  BaseInitA();       // 0x00c44b80
-    void  BaseInitB();       // 0x00c44bd0
-    void  SetSerializer();   // 0x00c2e4e0
-    void  GetText(int key, void* out);   // 0x00c487d0
-    void  GetUITitle(void* out);         // 0x00c48d40
-    void  TriggerUIUpdate();             // 0x00c47d80
-    void* PickPlanet(void* a);           // 0x00c47e20
-    void* GetTargetPlanet();             // 0x00970b30
-    int   Update(int a);                 // 0x00c478b0
-    void  SetText(void* a);              // 0x0057cb60 eastl wstring operator=
-    void  vt14c(int a);                  // mission list register
-    void  vt150(int a);                  // mission list register
-    void  RemoveEvent();                 // 0x00dd6d10 cSPUIEventLog::RemoveEvent
-    bool  RegisterCallback();            // 0x00dd6b20 cSPUIEventLog::RegisterCallback
-    void  MoveNestInit(void* a, void* b);  // 0x00c4db90
-    void  PostInit();                    // 0x00c4a0c0
-};
-}
 // ---- items of slice s00c4dbf0 end
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -130,8 +96,7 @@ struct MissionContactMessage {
 class cMissionFindAliens : public MissionGameDataView, public MissionMessageListenerView {
 public:
     cMissionFindAliens();
-    char IsActive();
-    void* GetTargetPlanet();
+    bool IsActive() { return ((SP::cSPMission*)this)->IsActive(); }
     void* GetTargetRecord(uint32_t nType);
     void* UpdateBase(void* pParam);
     void BaseCtor();
@@ -162,8 +127,6 @@ public:
 int32_t GetUniverseContext();
 void* GetActivePlanet();
 int32_t GetPlayerEmpire();
-void* GetTargetPlanet(void* pMission);
-void* NounManager();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
 char BaseMissionInit(void* pMission);
@@ -198,15 +161,15 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
     switch (which) {
     case 1:
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
-            if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet() == (void*)FUN_01021260())
+            if (((SP::cSPMission*)ecx_this)->GetTargetPlanet() == (void*)FUN_01021260())
                 FUN_01041c50((int)"SPG_ColonizeMissionPlanet", (void*)0xb1a88fd1, 1);
         }
         break;
     case 3:
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
-            if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet()) {
+            if (((SP::cSPMission*)ecx_this)->GetTargetPlanet()) {
                 int x = *(int*)((char*)SP::GetActiveStarID() + 0x48);
-                if (x == (int)(*(cBioElemSort**)((char*)((SP::ThisStubs*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
+                if (x == (int)(*(cBioElemSort**)((char*)((SP::cSPMission*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
                     FUN_01041c50((int)"SPG_ColonizeMissionSolar", (void*)0x45a6efc2, 1);
             }
         }
@@ -288,7 +251,7 @@ void cMissionFindAliens::Update(void* pParam)
         } else {
             if (GetActivePlanet() == nullptr)
                 return;
-            if (CheckAliensComplete() != (char)(intptr_t)NounManager())
+            if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
                 return;
         }
         if (mnNumAliensToFind != 0) {
@@ -312,7 +275,7 @@ void cMissionFindAliens::Update(void* pParam)
     } else {
         if (GetActivePlanet() == nullptr)
             return;
-        if (CheckAliensComplete() != (char)(intptr_t)NounManager())
+        if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
             return;
     }
     if (SetMissionState(this)) {

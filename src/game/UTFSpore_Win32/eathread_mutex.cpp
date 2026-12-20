@@ -40,17 +40,6 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 }
 namespace EA {
 namespace Thread {
-template <typename T>
-class AtomicInt_s0092_15c0 {
-public:
-    volatile T mValue;                                  // +0x00
-    AtomicInt_s0092_15c0(T n = 0) { SetValue(n); }
-    void SetValue(T n) { _InterlockedExchange((long*)&mValue, n); }
-};
-}
-}
-namespace EA {
-namespace Thread {
 struct MutexParameters {
     unsigned char mbIntraProcess;  // +0x00
     char          mName[0x10];     // +0x01
@@ -128,14 +117,14 @@ public:
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
     int  Lock(unsigned const& timeout);                         // 0x009221b0
-    int  Unlock();                                              // 0x00922270
+    int  Unlock() { return ((EA::Thread::Mutex*)this)->Unlock(); }  // 0x00922270
 };
 }
 }
 namespace EA {
 namespace Thread {
 struct EAConditionData {
-    AtomicInt_s0092_15c0<int> mnWaitersBlocked;    // +0x00
+    EA::Thread::AtomicInt<int> mnWaitersBlocked;    // +0x00
     int            mnWaitersToUnblock;  // +0x04
     int            mnWaitersDone;       // +0x08
     Semaphore_s0092_15c0      mSemaphoreBlockQueue;// +0x0c
@@ -157,7 +146,10 @@ public:
     Condition_s0092_15c0(const ConditionParameters* p = 0, bool bInit = true) throw();  // 0x00921f00
     __declspec(noinline) ~Condition_s0092_15c0();                    // 0x00921e40
     bool Init(const ConditionParameters* pParameters);   // 0x00921e60
-    int  Wait(Mutex_s0092_15c0* pMutex, unsigned const& timeout);   // 0x00921f80
+    int  Wait(Mutex_s0092_15c0* pMutex, unsigned const& timeout)   // 0x00921f80
+    {
+        return ((EA::Thread::Condition*)this)->Wait((EA::Thread::Mutex*)pMutex, timeout);
+    }
     bool Signal(bool bAll);                              // 0x00922050
 };
 }
@@ -331,7 +323,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
 }
 
 // @ 0x00922270
-int EA::Thread::Mutex::Unlock()
+__declspec(noinline) int EA::Thread::Mutex::Unlock()
 {
     int n = --mMutexData.mnLockCount;
     if (mMutexData.mbIntraProcess) { LeaveCriticalSection((CRITICAL_SECTION*)this); return n; }

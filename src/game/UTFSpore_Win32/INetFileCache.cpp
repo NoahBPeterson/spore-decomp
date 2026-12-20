@@ -7,6 +7,7 @@
 #include "EA/Internet/INetFileCache.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/MemoryStream.h"
+#include "EA/EAString.h"
 
 // unnamed retail callees and globals (address in the comment)
 static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
@@ -394,7 +395,7 @@ namespace File {
 }
 }
 }
-struct String  { char*    mpBegin; char*    mpEnd; char*    mpCapacity; int mAlloc;
+struct String : eastl::string8 {
     String(const char* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
     void RangeInitialize(const char* p);   // 0x57cc10
     struct NoInit {};
@@ -403,7 +404,7 @@ struct String  { char*    mpBegin; char*    mpEnd; char*    mpCapacity; int mAll
     String() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
     ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
-struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAlloc;
+struct WString : eastl::string16 {
     WString(const wchar_t* pSrc) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(pSrc); }
     WString() { mpBegin = (wchar_t*)gEmptyString; mpEnd = (wchar_t*)gEmptyString; mpCapacity = (wchar_t*)gEmptyString + 1; }
     ~WString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
@@ -514,7 +515,6 @@ struct MemBuf {                    // object held in Info::mpMemoryStream when c
     void* mpData;                            // +4 (after vptr)
 };
 Pair_s0094_8de0 MakePair(String key, Info info);                              // 0x948780 (by-value args, returns by sret)
-String* __cdecl ConvertToString8(String* out, WString* in);   // 0x93c570
 struct ListNode { ListNode* mpNext; ListNode* mpPrev; IStream* mValue; };
 struct ListAnchor {
     ListNode* mpNext; ListNode* mpPrev;
@@ -1255,7 +1255,7 @@ bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue,
                     EA::IO::ConcatenatePathComponents(path, pCache->msCacheDirectory.mpBegin, info.msCachedFileName.mpBegin);
                     if (EA::IO::File::Exists(path)) {
                         String key;
-                        ConvertToString8(&key, &f[0]);
+                        EA::ConvertToString8(&key, f[0]);
                         Pair_s0094_8de0 pr(key, info);
                         pCache->mDataMap.insert(pr, Tag());
                     }

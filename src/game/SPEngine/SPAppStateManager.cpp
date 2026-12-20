@@ -21,6 +21,7 @@
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Messaging/Server.h"
 #include "EA/Variant.h"
 #include "EA/IO/FileUtil.h"
 #include "eastl/allocator.h"
@@ -166,15 +167,12 @@ static inline void ReleaseObj(RefObj* p) {
     if (p) p->r2();
 }
 
-struct ICheatMgr {
+namespace SP { class cICheatManager {
+public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual void RemoveCheat(const char* name);
-};
-ICheatMgr* CheatManager();                                                     // 0x0067de20
-struct cMessageServer;
-cMessageServer* MessageServer();                                               // 0x0067dcc0
-void* EffectsManager();                                                        // 0x0067ddd0
+}; }
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
 extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
@@ -443,13 +441,6 @@ struct AMMsgVec {
     void grow(cActionMessage* pos, const cActionMessage* value);    // 0x007e32c0
 };
 
-struct cMessageServer {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {}
-    virtual void v3() {} virtual void v4() {}
-    virtual void Send(uint32_t id, void* msg, void* a) {}          // +0x14 slot 5
-    virtual void Post(uint32_t id, void* msg, void* a, void* b) {} // +0x18 slot 6
-};
-
 struct StateChangeMessage : MessageRC {
     uint32_t mOld;        // +0x08
     uint32_t mUnused0c;   // +0x0c
@@ -576,7 +567,7 @@ bool cAppStateManager::Shutdown()
         EA::Messaging::RemoveHandler(s, mAutoMessages.mpHandler, mAutoMessages.mpIdArray, mAutoMessages.mnIdArrayCount, mAutoMessages.mnPriority);
     }
     if (mCheatName) {
-        ::CheatManager()->RemoveCheat(mCheatName);
+        SP::CheatManager()->RemoveCheat(mCheatName);
         mCheatName = 0;
     }
     if (mFileParser.mpObject) {
@@ -933,13 +924,13 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
 void cAppStateManagerOps::PerformActionsView(int idx)
 {
     cActions* actions = &mActionsList[idx];
-    MessageServer();
+    SP::MessageServer();
     for (unsigned i = 0; i < actions->mEntryMessages.size(); ++i) {
         cActionMessage* entry = &actions->mEntryMessages[i];
         int* msg = *(int**)&entry->mMessage;
         if (entry->mFlags & 1) {
             volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = MessageServer();
+            void* msgServer = SP::MessageServer();
             switch (mDispatchMethod) {
             case 0: {
                 void (__thiscall* fn)(void*, int, int*, int, int) = (void (__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6];
@@ -954,7 +945,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         } else {
             volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = MessageServer();
+            void* msgServer = SP::MessageServer();
             switch (mDispatchMethod) {
             case 0: {
                 void (__thiscall* fn)(void*, int, int*, int, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6];
@@ -969,7 +960,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         }
     }
-    void* em = EffectsManager();
+    void* em = SP::EffectsManager();
     if (em) {
         for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
@@ -982,7 +973,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
         BehaviorMessage* msg = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
         SetMessageString8(msg, 0, actions->mDescription.mpBegin);
         msg->field10 = (int)this;
-        void* ms = MessageServer();
+        void* ms = SP::MessageServer();
         switch (mDispatchMethod) {
         case 0:
             ((void(__thiscall*)(void*, int, void*, int, int))(*(void***)ms)[6])(ms, 0xe11331, msg, 0, 0);
@@ -1213,7 +1204,7 @@ struct UintVecView {
     void push_back(uint32_t value) {
         uint32_t* e = mpEnd;
         if (e >= mpCapacity) {
-            ((::SpUIntVector*)this)->DoInsertValue(e, (*(unsigned int const*)(&value)));
+            ((::SpUIntVector*)this)->DoInsertValue(e, value);
             return;
         }
         mpEnd = e + 1;
@@ -1236,11 +1227,11 @@ static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, 
     m->field08 = mgr->mCurrentState;
     m->field10 = next;
     m->field18 = (int)mgr;
-    cMessageServer* srv = MessageServer();
+    EA::Messaging::Server* srv = SP::MessageServer();
     if (mgr->mDispatchMethod == 0)
-        srv->Post(id, m, 0, 0);
+        srv->MessagePost(id, (EA::Messaging::IMessageRC*)m, 0, 0);
     else if (mgr->mDispatchMethod == 1)
-        srv->Send(id, m, 0);
+        srv->MessageSend(id, m, 0);
 }
 
 // @ 0x007e3b40

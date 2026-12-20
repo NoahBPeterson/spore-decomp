@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/IO/StreamAdapter.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -31,23 +32,8 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 inline void* operator new(size_t, void* p) throw() { return p; }
 void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0 matching delete
 namespace EA {
-namespace IO {
-void ReadInt32(void* r, void* d, int n, int f);
-}
-}
-namespace EA {
-namespace IO {
-void ReadTriple(void* r, void* d, int n, int f);   // 0x0093A800
-}
-}
-namespace EA {
 namespace ArgScript {
 class cArguments_s007e_e060;
-}
-}
-namespace EA {
-namespace ArgScript {
-void** MainArguments(cArguments_s007e_e060* self, int n);
 }
 }
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -59,7 +45,7 @@ static void* ArgToVec3(void* iface, void* dst, void* arg) {
   typedef void*(__thiscall * F0)(void*, void*);
   return ((F0)VSLOT(iface, 0xb0))(dst, arg);
 }
-static void ReadBytes(void* r, void* p, int n) {
+static void ReadStreamBytes(void* r, void* p, int n) {
   typedef void(__thiscall *F0)(void*, void*, int);
   ((F0)VSLOT(r, 0x30))(r, p, n);
 }
@@ -80,7 +66,7 @@ namespace SP {
 struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   // Retail vtable 0x01453948 (folded with other description types).
   Vector3 mSeedPoint;               // +0x8
-  float mSliceSpacing;            // +0x14
+  union { float mSliceSpacing; int32_t mSliceSpacingBits; }; // +0x14
   Vector3 mColor;                   // +0x18
   float mAlpha;                   // +0x24
   uint64_t mResourceID;           // +0x28
@@ -177,13 +163,6 @@ namespace ArgScript {
 }
 namespace EA {
 namespace ArgScript {
-  class cArguments_s007e_ed10 { public:
-    void* MainArguments(int* out, int a, int b);                 // 0x00838020
-  };
-}
-}
-namespace EA {
-namespace ArgScript {
   class cCommandBase_s007e_ed10 { public:
     cCommandBase_s007e_ed10();                                              // 0x0083c800
   };
@@ -207,7 +186,7 @@ struct AppPropsFields {
   AppPropsFields();                                              // 0x0083cdd0
 };
 struct cVolumeSetCommand {
-  virtual void Execute(EA::ArgScript::cArguments_s007e_ed10* args);
+  virtual void Execute(EA::ArgScript::cArguments* args);
 };
 // ---- items of slice s007eed10 end
 
@@ -234,18 +213,18 @@ SP::cVolumeDescription::cVolumeDescription()
 }
 
 // 0x007ee630: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ee630/s007ee630.cpp
-extern "C" void* VolumeRead(int* reader)
+extern "C" void* VolumeRead(EA::IO::IStream* reader)
 {
   SP::cVolumeDescription* v = (SP::cVolumeDescription*)operator new(0xf0, "Swarm", 0, 0, 0, 0);
   if (v) new (v) SP::cVolumeDescription();
-  ReadBytes(reader, (char*)v + 8, 0xc);
-  EA::IO::ReadInt32(reader, (char*)v + 0x14, 1, 0);
-  EA::IO::ReadTriple(reader, (char*)v + 0x28, 1, 0);
+  ReadStreamBytes(reader, (char*)v + 8, 0xc);
+  EA::IO::ReadInt32(reader, &v->mSliceSpacingBits, 1, 0);
+  EA::IO::ReadUint64(reader, &v->mResourceID, 1, 0);
   int p = (int)v + 0x3c;
   int n = 8;
   do {
-    ReadBytes(reader, (void*)(p - 0xc), 0xc);
-    ReadBytes(reader, (void*)p, 0xc);
+    ReadStreamBytes(reader, (void*)(p - 0xc), 0xc);
+    ReadStreamBytes(reader, (void*)p, 0xc);
     p += 0x18;
     --n;
   } while (n != 0);
@@ -350,7 +329,7 @@ void VolumeRegistrar::Register(char flag)
 }
 
 // @ 0x007eed10
-void cVolumeSetCommand::Execute(EA::ArgScript::cArguments_s007e_ed10* args)
+void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
 {
   int count;
   char** a = (char**)args->MainArguments(&count, 2, 8);
@@ -447,7 +426,7 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments_s007e_ed10* args)
 void cVolumeEffectCommand::Execute(void* args)
 {
   int count = 0;
-  char** a = (char**)((EA::ArgScript::cArguments_s007e_ed10*)args)->MainArguments(&count, 1, 3);
+  char** a = (char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 1, 3);
   const char* s = a[0];
   const char* e = s;
   while (*e != 0) ++e;

@@ -94,18 +94,10 @@ class cSPUIWinProc_s00ea_1900 : public ILargeAssetView_s00ea_1900, public IWinPr
 public:
     uint8_t mPad0c[0x08];                   // 0x0c
 };
-class cSPUILayout_s00ea_1900 {
+class cSPUILayout_s00ea_1900 : public cSPUILayout {
 public:
-    virtual void v00();                                 // 0x00
-    virtual void AddRef();                              // 0x04
-    virtual void Release();                             // 0x08
-    virtual int GetRefCount() const;                    // 0x0c
     cSPUILayout_s00ea_1900* Construct();                // 0x810000 (cSPUILayout ctor)
-    bool Init(const void* pKey, int a, uint32_t flags);  // 0x008120d0 (cSPUILayout::Init)
-    IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    IWindow* FindWindowByID(uint32_t nId);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-    void SetVisibility(bool bVisible);  // 0x00810590 (cSPUILayout::SetVisibility)
 };
 class cSPAssetData : public IRefCounted {
 public:
@@ -478,10 +470,10 @@ void cCityMusicLargeAssetView_s00ea_1900::InitLayout()
     }
 
     {
-        uint32_t key[3];
-        key[0] = 0x72959eb5u;
-        key[1] = 0x510a95bu;
-        key[2] = 0x40464100u;
+        EA::ResourceMan::Key key;
+        key.mInstance = 0x72959eb5u;
+        key.mType = 0x510a95bu;
+        key.mGroup = 0x40464100u;
         mpLayout->Init(key, 1, 0x5b598fau);
     }
     ((cSPUILayout*)mpLayout)->SetParentWin(mpParentWindow, 1, 0x5b598fau);

@@ -2,6 +2,8 @@
 #include "types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cTerrainEditor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::AutoHandler;
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
@@ -140,8 +142,6 @@ struct MinimapSource {
 };
 
 void  __cdecl RemoveHandler(void* h, void* self, void* cb, uint32_t msg, uint32_t ud); // 0x00571db0
-void* __cdecl GetTriggerMgr();                                                        // 0x00b3d4d0
-void* __cdecl NounManager();                                                          // 0x00b3d300
 void* __stdcall NounManagerArg(uint32_t id);                                           // 0x00b3d300 (callee pops)
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
 
@@ -149,11 +149,6 @@ struct TriggerMgr {
     uint8_t  mPad00[0x2c];
     uint32_t mField2c;             // +0x2c
     int  PostTrigger(int a, int b, int c, int d, int e, int f);   // callee pops 0x18
-};
-struct TerrainSphere {
-};
-struct TerrainEditor {
-    void* GetCurrentTerrainSphere();
 };
 
 struct Civilization {
@@ -198,11 +193,11 @@ uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag)
 {
     uint32_t result = 0;
     TriggerMgr* tm;
-    if (flag == 1 || ((tm = (TriggerMgr*)GetTriggerMgr())->mField2c != 1 && tm->mField2c != 2)) {
-        TerrainSphere* sphere = (TerrainSphere*)((TerrainEditor*)NounManager())->GetCurrentTerrainSphere();
+    if (flag == 1 || ((tm = (TriggerMgr*)SP::TribeRelationshipManager())->mField2c != 1 && tm->mField2c != 2)) {
+        SP::cTerrainSphere* sphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere != 0 && !((::cHashTableD*)sphere)->Contains((unsigned int)(obj))) {
             ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert((unsigned int)(obj));
-            result = ((TriggerMgr*)GetTriggerMgr())->PostTrigger(a, 1, 1, 0, 0, 0);
+            result = ((TriggerMgr*)SP::TribeRelationshipManager())->PostTrigger(a, 1, 1, 0, 0, 0);
         }
     }
     return result;
@@ -227,8 +222,8 @@ void __cdecl FUN_01041d50(MinimapSource* src, MinimapWin* win);
 
 inline bool InTerrainSphere(uint32_t id)
 {
-    TerrainSphere* sphere =
-        (TerrainSphere*)((TerrainEditor*)NounManagerArg(id))->GetCurrentTerrainSphere();
+    SP::cTerrainSphere* sphere =
+        ((SP::cTerrainEditor*)NounManagerArg(id))->GetCurrentTerrainSphere();
     return ((::cHashTableD*)sphere)->Contains((unsigned int)((void*)id));
 }
 

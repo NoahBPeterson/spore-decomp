@@ -169,8 +169,6 @@ struct URL {
     URL(const char* s);                        // 0x0094a560
     void Fn60a100();                           // 0x0060a100 (dtor)
 
-    bool ParseURLMailTo(Str& s);       // 0x0094abe0
-    bool ParseURLUnknown(Str& s);      // 0x0094ac90
     bool ParseScheme(Str& s);          // 0x0094ad40
     bool ParseServerAndPort(Str& s);   // 0x0094b050
     bool ParseURLHTTP(Str& s);         // 0x0094b2a0
@@ -832,12 +830,12 @@ bool URL::Fn94b760(Str& param)
         ParseServerAndPort(param);
         result = ParseURLFTP(param);
     } else if (t == kURLTypeMailTo) {
-        result = ParseURLMailTo(param);
+        result = ((EA::Internet::URL&)*this).ParseURLMailTo((eastl::basic_string<char,eastl::allocator>&)param);
     } else if (t == kURLTypeRelative) {
         ParseServerAndPort(param);
         result = ParseURLHTTP(param);
     } else if (t == kURLTypeUnknown) {
-        result = ParseURLUnknown(param);
+        result = ((EA::Internet::URL&)*this).ParseURLUnknown((eastl::basic_string<char,eastl::allocator>&)param);
     }
     mbParsed = result;
     return result;

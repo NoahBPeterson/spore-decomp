@@ -6,6 +6,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cPlanetModel.h"
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void operator_delete(void* p);                            // 0x00f47380
@@ -13,7 +15,6 @@ void* Copy3DBackward(void* first, void* last, void* result); // 0x00cc8b50
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void __cdecl operator delete(void* p);
 extern "C" void __cdecl FUN_00684ca0(...);
-struct C_00b3d350 { int FUN_00b3d350(); };
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 struct C_00cc7080 { int FUN_00cc7080(unsigned int); };
 struct C_00cc8040 { int FUN_00cc8040(unsigned int); };
@@ -124,7 +125,6 @@ struct cPlanetModel {
     float GetWaterHeight();                                                // 0x00b7e390
     void DirectionToSurfacePosition(const cVector3& dir, cVector3& out);   // 0x00b815a0
 };
-cPlanetModel* PlanetModel();  // 0x00b3d350
 
 extern const u8 kFaceAxis[];  // 0x01476a40  face -> xyz component index table
 extern const float kHugeDist; // 0x01476a5c = 1e7f
@@ -202,7 +202,7 @@ u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
 // @ 0x00cc7830
 float cReservationGrid::ComputeGridResolution(float a, float b)
 {
-    float fWater = (b < 1.0f) ? (PlanetModel()->GetWaterHeight() + 30.0f) : b;
+    float fWater = (b < 1.0f) ? (SP::PlanetModel()->GetWaterHeight() + 30.0f) : b;
     if (a < 0.5f)
         a = 0.5f;
     float fRes = (1.5707963705062866f * fWater) / a;
@@ -242,7 +242,7 @@ u32 cReservationGrid::GetClosestInRVector(const Map100& map, const cVector3& pos
         u32 key = it->mKey;
         cVector3 v;
         cVector3 surface;
-        PlanetModel()->DirectionToSurfacePosition(*PosFromRCoord(v, key), surface);
+        ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(*PosFromRCoord(v, key), surface);
         float dx = surface.x - pos.x;
         float dy = surface.y - pos.y;
         float dz = surface.z - pos.z;
@@ -559,7 +559,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
                             t1077 = (int)((int)&v_l52);
                             t28 = (int)((int)&v_l64);
                             *(float*)((char*)(t28) + (t1074)*4) = (float)(t1069);
-                            ((C_00b815a0*)(((int)((C_00b3d350*)(t1076))->FUN_00b3d350())))->FUN_00b815a0((unsigned int)(t1077), (unsigned int)(t1076));
+                            ((C_00b815a0*)((int)SP::PlanetModel()))->FUN_00b815a0((unsigned int)(t1077), (unsigned int)(t1076));
                             t1086 = (float)(*(float*)((char*)((int)(a8)) + 8));
                             t1087 = (float)(t1086 - (*(float*)&v_l52[2]));
                             t1088 = (float)(*(float*)((char*)((int)(a8)) + 4));

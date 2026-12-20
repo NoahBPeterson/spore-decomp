@@ -9,6 +9,9 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cGameDataView.h"
 #include "SP/cModelInstance.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/GonzagoSystems.h"
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -115,7 +118,6 @@ extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
 };
 extern "C" cToolOwner_s00e8_df50* __cdecl DramaManagerInstance() throw(...);          // 0x00d51660
-extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
 struct cSpeciesMgr_s00e8_df50 {
 };
 struct cNestHerd_s00e8_df50 {                           // the herd a nest belongs to
@@ -346,7 +348,6 @@ virtual void vb0();
 virtual void vb4();
     virtual cSimulatorObject* GetInteractableObject(uint32_t id);    // +0xb8
 
-    cEffect* CreateEffect4(uint32_t effectID, void* a, uint32_t b, void* c);   // 0x00c8b040 (ret 16)
     bool mIsSelected;                      // +0x2c? (scene flags live after the vftable)
 };
 struct tEffectParam : IRefCounted {        // EA::Swarm::cResourceOverridesParam
@@ -458,12 +459,10 @@ struct cNestView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
     cNestView_s00e8_e0d0() { mColor = Vec3(1.0f, 1.0f, 1.0f); }
     virtual void HandleSimulationUpdate(void* a, void* b);                  // 0xe8e220
 };
-void* __stdcall GonzagoModelWorld(void* pModel);                                    // 0xb3d520
 cEffect* __cdecl CreateEffectById(uint32_t effectID, uint32_t b);                 // 0xc8ad30
 extern "C" void __cdecl FUN_00c89d60(uint32_t effectID, int a) throw(...);                         // 0xc89d60
 void __cdecl FinishEffect(uint32_t effectID);                                     // 0xc8aa60
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
-void __cdecl SetOtherState(int value, int a);                                     // 0xb3d310
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
 extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a) throw(...);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
@@ -486,7 +485,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
     key.mGroup = 0;
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetAvatarProfile();
+        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
         if (((void*)((::cSimulatorObject_s00c6_aa30*)pNest)->GetSpeciesProfile()) == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;
@@ -558,7 +557,8 @@ cNestView_s00e8_e0d0* __stdcall CreateNestView(cSimulatorObject* pOwner)
     if (pOwner)
         pObject = pOwner->GetObjectById(0x1b92b27);
     pNestView->SetupNestModelKey(pObject);
-    void* const pModelWorld = GonzagoModelWorld(pObject->mModel.GetModelWorld((const char*)&gModelWorldName));
+    pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
+    void* const pModelWorld = SP::GonzagoModelWorld();
     pView->SetModel(pOwner, pModelWorld);
     return pView;
 }
@@ -580,7 +580,7 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 
     if (pObject->mSelection.GetHighlightObject() == 0 && !mbSelected) {
         if (!FUN_00b53940(pObject, 0)) {
-            SetOtherState(1, 1);
+            SP::GonzagoPhysics();
             StartToolEffect(pObject, 1);
         }
     }
@@ -594,8 +594,10 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
             pObject->mModel.RefreshModelWorld();
     }
 
-    if (GetModel() == 0 && pObject->mModel.IsReady())
-        SetModel(GetOwner(), GonzagoModelWorld(pObject->mModel.GetModelWorld((const char*)&gModelWorldName)));
+    if (GetModel() == 0 && pObject->mModel.IsReady()) {
+        pObject->mModel.GetModelWorld((const char*)&gModelWorldName);
+        SetModel(GetOwner(), SP::GonzagoModelWorld());
+    }
 
     SetActive(1);
     SetVisible(1);
@@ -613,7 +615,9 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 // @ 0x00e8e420
 void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectID, uint32_t a, float scale, int index)
 {
-    cEffect* const pEffect = mpObject->CreateEffect4(effectID, 0, a, 0);
+    typedef cEffect* (__thiscall Simulator::cSpatialObject::*CreateEffect4Fn)(uint32_t, void*, uint32_t, void*);
+    CreateEffect4Fn fnCreateEffect4 = (CreateEffect4Fn)&Simulator::cSpatialObject::CreateEffect4;
+    cEffect* const pEffect = (((Simulator::cSpatialObject*)mpObject)->*fnCreateEffect4)(effectID, 0, a, 0);
     if (!pEffect)
         return;
 

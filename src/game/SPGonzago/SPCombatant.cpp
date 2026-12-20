@@ -8,6 +8,8 @@ extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
 #include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -263,7 +265,6 @@ struct HostileEntry {
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
-    void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
@@ -739,9 +740,9 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
+                void* inv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
@@ -865,13 +866,7 @@ struct SlotMsg_s00bfd0d0 {
     int mPad34;
     int mF38;                   // +0x38
     int mPad3c;
-    void Destruct();            // 0x00421cf0
 };
-struct cMessageServer_s00bfd0d0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void Post(unsigned int id, void* msg, int flag);   // +0x14
-};
-extern "C" cMessageServer_s00bfd0d0* __cdecl FUN_0067dcc0();            // 0x0067dcc0
 extern "C" char __cdecl FUN_00b18740(void* obj);              // 0x00b18740 IsDestroyedCheck
 extern "C" char g_13eb90c[];                                  // 0x013eb90c
 extern "C" char g_13eb844[];                                  // 0x013eb844
@@ -892,8 +887,8 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
         msg.mF38 = 0;
         msg.mpOwner = this;
         msg.mF10 = 0;
-        FUN_0067dcc0()->Post(0x1622184, &msg, 0);
-        msg.Destruct();
+        SP::MessageServer()->MessageSend(0x1622184, &msg, 0);
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 

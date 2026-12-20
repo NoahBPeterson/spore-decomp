@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   gEmptyA;               // 0x16758a0
@@ -24,14 +26,14 @@ extern "C" void* __cdecl pd_new(void* cls) throw(...);                          
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl outlet_new(void* obj, t_symbol* s, int a);           // 0xa49d30
+void* __cdecl outlet_new(void* obj, ::t_symbol* s, int a);         // 0xa49d30
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl outlet_new(void* obj, t_symbol s);                    // 0xa49d30; by-value symbol
+void* __cdecl outlet_new(void* obj, ::t_symbol s);                  // 0xa49d30; by-value symbol
 }
 }
 }
@@ -39,22 +41,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void  __cdecl outlet_float(void* out, float f);                    // 0xa49570
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
-                        int size, int flags, int a1, int a2);      // 0xa48ea0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
-                        int size, int flags, int a1);              // 0xa48e50
 }
 }
 }
@@ -75,13 +61,6 @@ extern "C" bool __cdecl FUN_00a47f50(void* cls, void* fn) throw(...);           
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* __cdecl canvas_getcurrentinstance();                         // 0xa4a450
 }
 }
@@ -95,10 +74,6 @@ struct AnyObj { void* vtbl; void* p4; const char* mpDefaultName;
   void __thiscall CallC(int a);
 };
 struct IdxVec { const char* begin; const char* end; char* cap; void __thiscall Get(t_symbol* out, unsigned idx); };
-static __forceinline t_symbol* gensymS(const char* s) {
-  t_symbol tmp;
-  return EA::Audio::Eapd::gensym(&tmp, s);
-}
 static __forceinline void OutletWalk(void* obj, float f) {
   char* e = *(char**)obj;
   ++g_outletCount_167545c;

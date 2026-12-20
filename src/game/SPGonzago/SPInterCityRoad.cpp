@@ -11,6 +11,9 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+#include "eastl/string.h"
 #include "write_container.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -49,6 +52,35 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 using SP::cCombatant;
 
+// ContainerWriter::String::RangeInitialize (0x00579a90) is the eastl wide-string RangeInitialize, i.e. the real
+// cWString::RangeInitialize. Define the header's declaration here so the call from String() resolves to that name.
+inline void ContainerWriter::String::RangeInitialize(const wchar_t* text)
+{
+    ((cWString*)this)->RangeInitialize(text);
+}
+
+// Retail wide-string range assign (0x00423650). The real definition is inline/COMDAT; defining it here gives
+// this object the symbol its call resolves to (the same pattern ComboBox.cpp uses).
+template <>
+__declspec(noinline) inline eastl::basic_string<wchar_t, eastl::allocator>&
+eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last)
+{
+    unsigned n = last - first;
+    unsigned cap = mpCapacity - mpBegin;
+    if (n > cap) {
+        wchar_t* pNew = new wchar_t[n + 1];
+        if (cap > 1 && mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNew;
+        mpCapacity = pNew + n;
+    }
+    if (n)
+        memcpy(mpBegin, first, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+    return *this;
+}
+
 // ---- items of slice s00c404c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int     u32;
 typedef signed   int     i32;
@@ -56,7 +88,7 @@ typedef unsigned char    u8;
 typedef float            f32;
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
+extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
@@ -162,12 +194,6 @@ struct cInteractiveOrnament : cInteractableObject {
     void* Cast_00c40cd0(i32 typeID);
     void  AttachEffect(void* effect);                         // 0x00c3ff10
 };
-struct eastlWString {
-    wchar_t* mpBegin;                                         // +0x00
-    wchar_t* mpEnd;                                           // +0x04
-    wchar_t* mpCap;                                           // +0x08
-    void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-};
 extern "C" unsigned int wcslen(const wchar_t* p);
 struct cGameData {
     cGameData();                                              // 0x00b18660
@@ -184,8 +210,7 @@ struct cGameData {
     void Dtor_00b184c0();                                     // 0x00b184c0
 };
 struct cInterCityRoad : cGameData {
-    eastlWString mStr_108;                                    // +0x108 (0x108..0x113)
-    u8       pad_114[4];                                      // +0x114
+    eastl::string16 mStr_108;                                 // +0x108 (0x108..0x117)
     u8       mByte_118;                                       // +0x118
     u8       pad_119[3];
     RelObj*  mpRef_11c;                                       // +0x11c
@@ -242,7 +267,7 @@ struct SpVecCurve {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
+extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_RoadDefaultScale = 0.0f;             // 0x0169cb58
@@ -315,7 +340,8 @@ struct cCurveBuilder {
     void Build(const cCurveParams& params, const PodVec3& a, const PodVec3& b,
                CurveVector& out, float t0, float t1);  // 0xac6960
 };
-cCurveBuilder* __cdecl GetCurveBuilder();             // 0xb3d290
+// SP::GamePathManager (0x00b3d290) returns this object; GamePathManager's cAStar inherits Build from cCurveBuilder.
+namespace SP { class cAStar : public ::cCurveBuilder {}; }
 struct cCityWalls {
     char pad[0x25c];
     float mOuterRadius;                               // +0x25c
@@ -428,7 +454,7 @@ bool cInterCityRoad::WriteRoad(SP::cIObjectDatabaseOStream* stream)
     void* io = sub->GetIO();
     EA_IO_WriteUint32(io, &tag, 1, 0);
     bool ok;
-    if (cGameData::Write(stream) && mSpatial.Write(stream))
+    if (cGameData::Write(stream) && ((SP::cSpatialObject*)&mSpatial)->SP::cSpatialObject::Write(*stream))
         ok = true;
     else
         ok = false;
@@ -492,13 +518,13 @@ cInterCityRoad::cInterCityRoad()
     cSpatialObject* sp = &mSpatial;
     sp->Ctor_00c89630();
     f32 one = g_1485720;
-    eastlWString* s = &mStr_108;
+    eastl::string16* s = &mStr_108;
     mVtbl_00 = (void*)g_146ce68;
     mVtbl_04 = (void*)g_146ce54;
     sp->mVtbl_00 = (void*)g_146cd90;
-    s->mpBegin = (wchar_t*)&g_1667bac;
-    s->mpEnd = (wchar_t*)&g_1667bac;
-    s->mpCap = (wchar_t*)((u8*)&g_1667bac + 2);
+    s->mpBegin = &g_1667bac;
+    s->mpEnd = &g_1667bac;
+    s->mpCapacity = &g_1667bac + 1;
     mByte_118 = 0;
     mpRef_11c = 0;
     mpRef_120 = 0;
@@ -508,7 +534,7 @@ cInterCityRoad::cInterCityRoad()
     *(u32*)(vec + 8) = 0;
     mFloat_13c = one;
     const wchar_t* p = L"IntercityRoadMesh";
-    s->Assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
+    s->assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
 }
 
 // @ 0x00c410e0
@@ -614,7 +640,7 @@ void cInterCityRoad_s00c4_1360::BuildPath()
         if (Vector3Equal(&posB, &g_DefaultPosition))
             posB = mpCity2->GetCityWalls()->RequestPosition(tmp, 5);
 
-        GetCurveBuilder()->Build(g_LandAvoidCitiesParams, posA, posB, curve, 0.0f, 1.0f);
+        SP::GamePathManager()->Build(g_LandAvoidCitiesParams, posA, posB, curve, 0.0f, 1.0f);
 
         // drop the tail of the curve starting at the first point inside city 2's wall radius
         for (unsigned i = 0; i < (unsigned)curve.size(); ++i) {

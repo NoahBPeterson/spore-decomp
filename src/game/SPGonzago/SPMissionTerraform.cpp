@@ -11,6 +11,9 @@
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
+#include "eastl/string.h"
+#include "SP/SPUISpaceFuncs.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
@@ -137,7 +140,6 @@ struct cTerraformingManager {
     ResourceKey* QueryLevelValues(ResourceKey* pOut, int score, uint32_t id, cPlanet* pPlanet);  // 0x00bbc870
     ResourceKey* QueryFaceValues(ResourceKey* pOut, int score, uint32_t id, cPlanet* pPlanet);   // 0x00bbc950
     ResourceKey* QueryValue(ResourceKey* pOut, int score, uint32_t id);                          // 0x00bbca30
-    int GetTerraformLevel(cPlanet* pPlanet);                                                     // 0x00bbc670
 };
 struct cPlanetPickParams {
     uint32_t mPlanetType;           // +0x00
@@ -210,7 +212,6 @@ public:
     int FUN_00c615c0(int deltaMs);                      // 0x00c615c0
 };
 extern "C" void* __cdecl SpaceGameGet() throw(...);                           // 0x01002bd0
-void __cdecl WStr_Format(wstring* pOut, const wchar_t* pFormat, int value);  // 0x0041e050
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 // ---- items of slice s00c602b0 end
@@ -253,7 +254,6 @@ struct Mission {
     void  FUN_00c472e0();
     void* FUN_00bfc5f0();
     char  FUN_00fe4180(int id);
-    int   FUN_00ff0420();
     char  FUN_00c308e0(int arg);
     int   FUN_00c70fb0();
     void* FUN_005c65e0();
@@ -447,7 +447,8 @@ float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
     float value = FUN_00c44d00(pPlanet, arg);
     if (0.0f < value) {
         int score = GetTargetPlanetScore();
-        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(pPlanet);
+        (void)SP::TerraformingManager();
+        int level = PlanetTerraformDist(pPlanet);
         if (score == -1) {
             if (level == 3)
                 return 1.0f;
@@ -463,14 +464,15 @@ float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
 // @ 0x00c61300
 bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
 {
+    eastl::basic_string<wchar_t>* pStr = (eastl::basic_string<wchar_t>*)pOut;
     if (tag == 0xd1ebc6a6) {
         int score = GetTargetPlanetScore();
-        WStr_Format(pOut, g_13f01bc, score);
+        pStr->sprintf(g_13f01bc, score);
         return true;
     }
     if (tag == 0x6b6f15e7) {
         int score = GetTargetTerraformScore();
-        WStr_Format(pOut, g_13f01bc, score);
+        pStr->sprintf(g_13f01bc, score);
         return true;
     }
     return cSPMission::GetTagString(tag, pOut);
@@ -647,7 +649,7 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
                 Mission* civ = *(Mission**)(*(int*)(civVec + 0x15c) + i * 4);
                 void* owner2 = ((SP::cSPMission*)this)->GetOwnerEmpire();
                 int eid = *(int*)((char*)owner2 + 0x84);
-                if (civ->FUN_00ff0420() == eid) {
+                if (((EA::ResourceMan::DatabasePackedFile*)civ)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags() == eid) {
                     int* cities = (int*)civ->FUN_005c65e0();
                     int nc = (cities[1] - cities[0]) >> 2;
                     for (int j = 0; j < nc; j++) {

@@ -429,17 +429,7 @@ struct JobManager_00756650 {
     virtual void Lock();   // +0x20
     virtual void Unlock();   // +0x24
 };
-struct Job_00756650 {
-    void (*mpCallback)();   // +0x00
-    void* mpCallbackData;   // +0x04
-    int mData08[4];
-    unsigned int mnThreadAffinity;   // +0x18
-    int mnSlot;   // +0x1c
-    void AddRef();   // 0x0068f950
-    void Release();   // 0x00690120
-    void Resume();   // 0x006909b0
-    void AddWeakDependency(Job_00756650* job);   // 0x006913c0
-    bool Continuation(JobFunction_00756650 function, void* data);   // 0x0068f9f0
+struct Job_00756650 : cJob {
     void SetOwner(void* owner);   // 0x0068f9b0
     void SetCallback(void (*callback)(), void* data)
     {
@@ -500,7 +490,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
     if (!((JobManager_00756650*)SP::GetJobManager())->CreateJob(job.AsPointer()))
         return false;
     job->SetCallback(&FUN_00755d30, this);
-    job->mnThreadAffinity = 0x80000000u;
+    job->mThreadAffinity = 0x80000000u;
     job->SetOwner(this);
     job->Resume();
     *(JobRef_00756650*)out = JobRef_00756650(job);

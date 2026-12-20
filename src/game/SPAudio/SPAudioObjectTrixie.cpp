@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
+#include "EA/EAString.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include <intrin.h>
 struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Name();  // 0x00900690
@@ -39,23 +42,21 @@ extern char gEmptyString16[];  // 0x01667bac eastl::gEmptyString16
 extern "C" char kEastlAllocFile[];      // 0x013ebb38 "...EASTL/allocator.h"
 char kEastlTag[] = "EASTL";       // 0x013f2150 "EASTL"
 
-int gTrixieClass = 0;       // 0x0166ef44
-int gSymOutlet1Lo = 0;      // 0x0166ef24
-int gSymOutlet1Hi = 0;      // 0x0166ef28
-int gSymOutlet2Lo = 0;      // 0x0166ef14
-int gSymOutlet2Hi = 0;      // 0x0166ef18
-int gSymDefaultLo = 0;      // 0x0166ef2c
-int gSymDefaultHi = 0;      // 0x0166ef30
-int gSymClassLo = 0;        // 0x0166ef0c
-int gSymClassHi = 0;        // 0x0166ef10
-int gSymReadLo = 0;         // 0x0166ef1c
-int gSymReadHi = 0;         // 0x0166ef20
-int gSymUseLo = 0;          // 0x0166ef3c
-int gSymUseHi = 0;          // 0x0166ef40
-int gSymAttrALo = 0;        // 0x0166ef04
-int gSymAttrAHi = 0;        // 0x0166ef08
-int gSymAttrBLo = 0;        // 0x0166ef34
-int gSymAttrBHi = 0;        // 0x0166ef38
+// One retail symbol is a (hash, name) pair; keeping both views lets the int-half uses (outlet_new) and the
+// t_symbol-by-value uses (class_new / class_addmethod) share the same storage without casts.
+union SymbolStorage {
+    EA::Audio::Eapd::t_symbol sym;
+    int parts[2];
+};
+EA::Audio::Eapd::t_class* gTrixieClass = 0;   // 0x0166ef44
+SymbolStorage gSymOutlet1;  // 0x0166ef24
+SymbolStorage gSymOutlet2;  // 0x0166ef14
+SymbolStorage gSymDefault;  // 0x0166ef2c
+SymbolStorage gSymClass;    // 0x0166ef0c
+SymbolStorage gSymRead;     // 0x0166ef1c
+SymbolStorage gSymUse;      // 0x0166ef3c
+SymbolStorage gSymAttrA;    // 0x0166ef04
+SymbolStorage gSymAttrB;    // 0x0166ef34
 
 char kStrSymDefault[] = "list";  // 0x01409070
 char kStrSymRead[] = "read";     // 0x01453aac
@@ -69,7 +70,6 @@ extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" double atof(const char*);
 
 void* __cdecl ConvertToString8Impl(void* out, const void* in, unsigned n);  // 0x0093c440
-void* __cdecl ConvertToString8(void* out, const void* in);                  // 0x0093c570
 
 struct Trixie;
 struct TrixieObject;
@@ -88,12 +88,9 @@ namespace EA {
 int* ConvertToString16(int* out, int str, int len);  // 0x0093c5a0
 namespace Audio {
 namespace Eapd {
-extern "C" TrixieObject* pd_new(int klass) throw(...);                                                          // 0x00a49390
-extern "C" Trixie* getbytes(int size, const char* tag) throw(...);                                              // 0x00a49610
+extern "C" TrixieObject* pd_new(EA::Audio::Eapd::t_class* klass) throw(...);              // 0x00a49390
+extern "C" Trixie* getbytes(int size, const char* tag) throw(...);                        // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
-int* gensym(void* out, const char* name);                                                 // 0x00a675f0
-int class_new(int a, int b, void* ctor, void* dtor, int size, int x, int y, int z);       // 0x00a48ea0
-void class_addmethod(int klass, void* fn, int a, int b, int c, int d);                    // 0x00a48a80
 namespace Debug {
 struct EapdObj {
     VP16 VP8 VP4 VP VP                                             // slots 0..29
@@ -148,6 +145,14 @@ static __forceinline char* CharStringUninitializedCopy(const char* pSource, cons
     TeMemmove(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
 }
+struct WString : eastl::string16 {
+    void DeallocateSelf();  // 0x00933960
+    ~WString() throw() {
+        if (mpBegin != 0 && ((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2)
+            operator delete(mpBegin);
+    }
+};
+
 struct TeString {
     char* mpBegin;     // +0x00
     char* mpEnd;       // +0x04
@@ -174,23 +179,11 @@ struct TeString {
     }
 };
 
-struct WString {
-    wchar_t* mpBegin;     // +0x00
-    wchar_t* mpEnd;       // +0x04
-    wchar_t* mpCapacity;  // +0x08
-    int      mAlloc;      // +0x0c
-    void DeallocateSelf();  // 0x00933960
-    ~WString() throw() {
-        if (mpBegin != 0 && ((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2)
-            operator delete(mpBegin);
-    }
-};
-
 struct _atom {
     int a_type;  // +0x00
     union {
-        float f;       // +0x04
-        int   sym[2];  // +0x04, +0x08
+        float f;            // +0x04
+        SymbolStorage sym;  // +0x04 (a t_symbol, or two int halves)
     };
 };
 
@@ -209,11 +202,11 @@ struct tAtomVec {
         _atom* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
-            if (e) { e->a_type = 0; e->sym[0] = 0; e->sym[1] = 0; }
+            if (e) { e->a_type = 0; e->sym.parts[0] = 0; e->sym.parts[1] = 0; }
             return;
         }
         _atom local;
-        local.a_type = 0; local.sym[0] = 0; local.sym[1] = 0;
+        local.a_type = 0; local.sym.parts[0] = 0; local.sym.parts[1] = 0;
         ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&local);
     }
 };
@@ -836,18 +829,18 @@ bool Trixie::ReadTrack(XmlReader* r)
                 {
                     RawStr t1;
                     ConvertToString8Impl(&t1, nm, 0xffffffff);
-                    int sym[2];
-                    EA::Audio::Eapd::gensym(sym, t1.b);
-                    it->b = sym[0];
-                    it->c = sym[1];
+                    SymbolStorage sym;
+                    EA::Audio::Eapd::gensym(&sym.sym, t1.b);
+                    it->b = sym.parts[0];
+                    it->c = sym.parts[1];
                     if (1 < (int)(t1.c - t1.b) && t1.b != 0) operator delete(t1.b);
                 }
                 it->v.PushBackDefault();
                 {
                     _atom* a0 = it->v.back();
                     a0->a_type = it->a;
-                    a0->sym[0] = it->b;
-                    a0->sym[1] = it->c;
+                    a0->sym.parts[0] = it->b;
+                    a0->sym.parts[1] = it->c;
                 }
                 RawStr t2;
                 ConvertToString8Impl(&t2, val, 0xffffffff);
@@ -892,7 +885,7 @@ bool Trixie::ReadTrack(XmlReader* r)
                     it->v.PushBackDefault();
                     _atom* a = it->v.back();
                     a->a_type = 2;
-                    EA::Audio::Eapd::gensym(&a->sym[0], base);
+                    EA::Audio::Eapd::gensym(&a->sym.sym, base);
                 }
                 if (1 < (int)(t2.c - t2.b) && t2.b != 0) operator delete(t2.b);
             }
@@ -919,10 +912,10 @@ bool Trixie::Read()
     name.mpCapacity = emptyW + 1;
     obj->GetNameFromKey(this, &name);
     {
-        RawStr s;
-        ConvertToString8(&s, &name);
-        if (reinterpret_cast<TeString*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.b, s.e);
-        if (1 < (int)(s.c - s.b) && s.b != 0) operator delete(s.b);
+        eastl::string8 s;
+        EA::ConvertToString8(&s, name);
+        if (reinterpret_cast<TeString*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.mpBegin, s.mpEnd);
+        if (1 < (int)(s.mpCapacity - s.mpBegin) && s.mpBegin != 0) operator delete(s.mpBegin);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
     if (!db) return false;
@@ -1017,10 +1010,10 @@ TrixieObject* trixie_new(int a, int b, int argc, const _atom* argv)
         p = 0;
     }
     s->mpTrixie = p;
-    s->mOutlet1 = EA::Audio::Eapd::outlet_new(s, gSymOutlet1Lo, gSymOutlet1Hi);
-    s->mOutlet2 = EA::Audio::Eapd::outlet_new(s, gSymOutlet2Lo, gSymOutlet2Hi);
+    s->mOutlet1 = EA::Audio::Eapd::outlet_new(s, gSymOutlet1.parts[0], gSymOutlet1.parts[1]);
+    s->mOutlet2 = EA::Audio::Eapd::outlet_new(s, gSymOutlet2.parts[0], gSymOutlet2.parts[1]);
     if (argc == 1) {
-        trixie_use(s, argv->sym[0], argv->sym[1]);
+        trixie_use(s, argv->sym.parts[0], argv->sym.parts[1]);
     }
     return s;
 }
@@ -1028,40 +1021,32 @@ TrixieObject* trixie_new(int a, int b, int argc, const _atom* argv)
 // @ 0x00a40e80
 extern "C" bool SP_Audio_Trixie_Register() throw(...)
 {
-    int buf[2];
-    int* __restrict g;
-    int* g2;
-    g = EA::Audio::Eapd::gensym(buf, kStrSymDefault);
-    gSymDefaultLo = g[0];
-    gSymDefaultHi = g[1];
-    g = EA::Audio::Eapd::gensym(buf, kStrSymTrixie);
-    gSymClassLo = g[0];
-    gSymClassHi = g[1];
-    g = EA::Audio::Eapd::gensym(buf, kStrSymRead);
-    gSymReadLo = g[0];
-    gSymReadHi = g[1];
-    g = EA::Audio::Eapd::gensym(buf, kStrSymUse);
-    gSymUseLo = g[0];
-    gSymUseHi = g[1];
-    g = EA::Audio::Eapd::gensym(buf, kStrSymDefault);
-    gSymOutlet1Lo = g[0];
-    gSymOutlet1Hi = g[1];
-    g = EA::Audio::Eapd::gensym(buf, kStrSymOutlet2);
-    gSymOutlet2Lo = g[0];
-    gSymOutlet2Hi = g[1];
-    g2 = EA::Audio::Eapd::gensym(buf, kStrSymAttrA);
-    gSymAttrALo = g2[0];
-    gSymAttrAHi = g2[1];
-    g2 = EA::Audio::Eapd::gensym(buf, kStrSymAttrB);
-    gSymAttrBLo = g2[0];
-    gSymAttrBHi = g2[1];
-    gTrixieClass = EA::Audio::Eapd::class_new(gSymClassLo, gSymClassHi,
+    SymbolStorage buf;
+    EA::Audio::Eapd::t_symbol* __restrict g;
+    EA::Audio::Eapd::t_symbol* g2;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymDefault);
+    gSymDefault.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymTrixie);
+    gSymClass.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymRead);
+    gSymRead.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymUse);
+    gSymUse.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymDefault);
+    gSymOutlet1.sym = *g;
+    g = EA::Audio::Eapd::gensym(&buf.sym, kStrSymOutlet2);
+    gSymOutlet2.sym = *g;
+    g2 = EA::Audio::Eapd::gensym(&buf.sym, kStrSymAttrA);
+    gSymAttrA.sym = *g2;
+    g2 = EA::Audio::Eapd::gensym(&buf.sym, kStrSymAttrB);
+    gSymAttrB.sym = *g2;
+    gTrixieClass = EA::Audio::Eapd::class_new(gSymClass.sym,
                                               trixie_new, trixie_free,
                                               0x38, 0, 9, 0);
     EA::Audio::Eapd::class_addmethod(gTrixieClass, trixie_read,
-                                     gSymReadLo, gSymReadHi, 9, 0);
+                                     gSymRead.sym, 9, 0);
     EA::Audio::Eapd::class_addmethod(gTrixieClass, trixie_use,
-                                     gSymUseLo, gSymUseHi, 2, 0);
+                                     gSymUse.sym, 2, 0);
     return true;
 }
 

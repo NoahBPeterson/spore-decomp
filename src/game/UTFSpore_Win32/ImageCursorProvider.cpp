@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/UTFWin/Window.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWinControls/ImageDrawable.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -351,10 +353,10 @@ struct Window : IWindow, Win {                               // IWindow +0, Win 
 };
 struct CursorWindowCtor : Window {
     virtual void cw0();                                      // 0x962bc0
-    virtual void cw1();                                      // 0x95f960
+    virtual void* cw1(EA::UTFWin::Window* window, EA::COM::InterfaceId id); // 0x95f960
     virtual void cw2();                                      // 0x960520
     virtual void cw3();                                      // 0x7f3190
-    virtual void cw4();                                      // 0xb1fbf0
+    virtual bool cw4();                                      // 0xb1fbf0
     virtual void cw5();                                      // 0x961e80
     virtual void cw6();                                      // 0x950bb0
     ImageCursor* mpCursor;   // +0x20c
@@ -369,6 +371,20 @@ CursorWindowCtor::CursorWindowCtor() {
     SetFlag(0x40, 1);
     SetFlag(0x10, 1);
     SetFlag(0x200, 1);
+}
+}
+
+// The cursor window's vtable slots 3 and 6 hold the retail Window::AsInterface and the
+// always-true Init predicate; bind those slots to the real functions src/game defines.
+namespace Cur {
+void* CursorWindowCtor::cw1(EA::UTFWin::Window* window, EA::COM::InterfaceId id)
+{
+    return window->EA::UTFWin::Window::AsInterface(id);
+}
+
+bool CursorWindowCtor::cw4()
+{
+    return SP::AlwaysTrue();
 }
 }
 
