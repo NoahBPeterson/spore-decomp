@@ -37,6 +37,7 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorBaseHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -543,7 +544,7 @@ void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
-namespace SP { void __cdecl LivingUniverse(); }                     // 0x00b3d460
+namespace SP { class cSPLivingUniverse; cSPLivingUniverse* LivingUniverse(); }   // 0x00b3d460
 struct SimPlanetOrbitView;
 extern "C" int32_t __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet) throw(...);  // 0x00e98a40
 extern "C" int32_t __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
@@ -917,7 +918,6 @@ virtual void v28();
     virtual void v30();
     virtual void AddPropertyList(cPropertyList* list, uint32_t instance, uint32_t group);      // 0x34
 };
-cPropertyManager_s00e9_a7c0* PropertyManager();                                     // 0x0067de30
 struct WStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1002,7 +1002,6 @@ virtual void v24();
 virtual void v28();
     virtual void CreateEffect(uint32_t id, int a, IEffect_s00e9_a7c0** out);        // 0x2c
 };
-IEffectsManager* EffectsManager();                                       // 0x0067ddd0
 class cGameModelOwner {
 public:
 virtual void v00();
@@ -1184,7 +1183,7 @@ virtual void v24();
 };
 class cEmpire { public: void GetColor(Vector3* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
-cStarManager* StarManager();                                             // 0x00b3d2a0
+namespace SP { cStarManager* StarManager(); }                            // 0x00b3d2a0
 int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
 public:
@@ -1409,7 +1408,7 @@ __forceinline cSPUFOGfx_s00e9_a7c0* cUfoListener::Parent()
 __forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
 {
     if (slot == 0) {
-        IEffectsManager* mgr = EffectsManager();
+        IEffectsManager* mgr = (IEffectsManager*)SP::EffectsManager();
         IEffect_s00e9_a7c0* old = slot;
         if (old) {
             slot = 0;
@@ -1592,11 +1591,11 @@ public:
     uint32_t pad00[3];                          // +0x00
     cSpatialObject_s00e9_b2b0* mpObject;                   // +0x0c
     uint32_t pad10[0x0c];                       // +0x10..+0x3f
-    void*    mpHandler;                         // +0x40
-    uint32_t mHandler44;                        // +0x44
-    uint32_t mHandler48;                        // +0x48
-    uint32_t mHandler4c;                        // +0x4c
-    uint32_t mHandler50;                        // +0x50
+    EA::Messaging::Server* mpHandler;           // +0x40
+    EA::Messaging::IHandler* mHandler44;        // +0x44
+    unsigned int const* mHandler48;             // +0x48
+    unsigned int mHandler4c;                    // +0x4c
+    int mHandler50;                             // +0x50
     uint32_t pad54[0x0b];                       // +0x54..+0x7f
     cIVisualEffect_s00e9_b2b0* mFilterRangeEffect;         // +0x80
     cIVisualEffect_s00e9_b2b0* mSelectionEffect;           // +0x84
@@ -1625,7 +1624,6 @@ public:
     void UpdateHitEffects();                    // 0x00e9b2b0
     void ClearEffects();                        // 0x00e9b8e0
 };
-void RemoveHandler(void* handler, void* arg1, void* arg2, void* arg3, void* arg4); // 0x00571DB0 (cdecl)
 __forceinline void ReleaseEffect(cIVisualEffect_s00e9_b2b0*& slot)
 {
     cIVisualEffect_s00e9_b2b0* effect = slot;
@@ -1719,11 +1717,6 @@ struct IReleasable {
     virtual void v00();
     virtual int Release();                              // +0x04
 };
-namespace EA {
-namespace Messaging {
-void RemoveHandler(void* handler, int p1, int p2, int p3, int p4);   // 0x00571db0
-}
-}
 template <class T> struct AutoRefCount_s00e9_bb40 {
     T* mpObject;
     AutoRefCount_s00e9_bb40() : mpObject(0) {}
@@ -1754,14 +1747,12 @@ struct IEffectsManager_s00e9_bb40 {
     virtual bool HasVisualEffect(uint32_t instanceID, uint32_t groupID) const = 0;
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect** dst) = 0;
 };
-namespace SP {
- IEffectsManager_s00e9_bb40* EffectsManager_s00e9_bb40();   // 0x0067ddd0
-}
+
 struct cPlanetModel_s00e9_bb40 {
     Vector3_s00e9_bb40 GetSurfaceNormal(const Vector3_s00e9_bb40& pos);       // 0x00b7e3b0 (sret, ret 8)
 };
 namespace SP {
- cPlanetModel_s00e9_bb40* PlanetModel();   // 0x00b3d350
+ cPlanetModel* PlanetModel();   // 0x00b3d350
 }
 struct cLocomotiveIface_s00e9_bb40 {
 virtual void v00();
@@ -1889,14 +1880,14 @@ public:
 }
 namespace SP {
 struct cMessageHandler {
-    void* mpHandler;                                    // +0x40
-    int mParam1;                                        // +0x44
-    int mParam2;                                        // +0x48
-    int mParam3;                                        // +0x4c
+    EA::Messaging::Server* mpHandler;                   // +0x40
+    EA::Messaging::IHandler* mParam1;                   // +0x44
+    unsigned int const* mParam2;                        // +0x48
+    unsigned int mParam3;                               // +0x4c
     int mParam4;                                        // +0x50
     ~cMessageHandler()
     {
-        void* handler = mpHandler;
+        EA::Messaging::Server* handler = mpHandler;
         if (handler) {
             mpHandler = 0;
             EA::Messaging::RemoveHandler(handler, mParam1, mParam2, mParam3, mParam4);
@@ -1968,9 +1959,9 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
             id = shieldEffects[type];
 
         if (type == 1) {
-            Vector3_s00e9_bb40 normal = PlanetModel()->GetSurfaceNormal(hitPos);
+            Vector3_s00e9_bb40 normal = ((::cPlanetModel_s00e9_bb40*)SP::PlanetModel())->GetSurfaceNormal(hitPos);
             AutoRefCount_s00e9_bb40<IVisualEffect> effect;
-            if (EffectsManager_s00e9_bb40()->CreateVisualEffect(0x3d6f334, 0, effect.AsPPTypeParam())) {
+            if (((::IEffectsManager_s00e9_bb40*)SP::EffectsManager())->CreateVisualEffect(0x3d6f334, 0, effect.AsPPTypeParam())) {
                 Vector3_s00e9_bb40 facingUp = hitPos;
                 if ((float)fabs(hitPos.x * normal.x + normal.z * hitPos.z + normal.y * hitPos.y) < 1.5258789e-05f)
                     facingUp = OrthogonalVector(normal);
@@ -1985,7 +1976,7 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
 
         if (id.instanceID != 0 || id.groupID != 0) {
             HitEffect hit;
-            if (EffectsManager_s00e9_bb40()->CreateVisualEffect(id.instanceID, id.groupID, hit.mpEffect.AsPPTypeParam())) {
+            if (((::IEffectsManager_s00e9_bb40*)SP::EffectsManager())->CreateVisualEffect(id.instanceID, id.groupID, hit.mpEffect.AsPPTypeParam())) {
                 const Vector3_s00e9_bb40& pos = *ufo->mLoco.GetPosition();
                 Matrix3_s00e9_bb40 tmp;
                 Matrix3_s00e9_bb40 orient;
@@ -2194,7 +2185,7 @@ public:
 };
 }
 namespace SP {
-cGameNounManager_s00e9_bb40* NounManager();                         // 0x00b3d300
+cGameNounManager* NounManager();                         // 0x00b3d300
 }
 namespace SP {
 void* GetUniverseContext_s00e9_bb40();                              // 0x01021080
@@ -3206,7 +3197,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
         return true;
 
     AutoRef<IEffect_s00e9_a7c0> effect;
-    EffectsManager()->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
+    ((IEffectsManager*)SP::EffectsManager())->CreateEffect(0xbb1ceb80, 0, effect.AsPointer());
     if (effect.mpObject == 0)
         return true;
 
@@ -3251,7 +3242,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
         if (list)
             list->AddRef();
         AutoRef<cPropertyList> parent;
-        if (PropertyManager()->GetPropertyList(key->instanceID, key->groupID, parent.AsPointer()))
+        if (((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->GetPropertyList(key->instanceID, key->groupID, parent.AsPointer()))
             list->SetParent(parent.mpObject);
         {
             Variant value;
@@ -3270,7 +3261,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             list->SetProperty(0x2a907b8, &value);
         }
         key->groupID = (key->groupID & 0xffff72ff) | 0x7200;
-        PropertyManager()->AddPropertyList(list, key->instanceID, key->groupID);
+        ((::cPropertyManager_s00e9_a7c0*)SP::PropertyManager())->AddPropertyList(list, key->instanceID, key->groupID);
         list->Release();
     }
 
@@ -3299,9 +3290,9 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
                 oldEffect->Release();
         }
 
-        if (StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
+        if (((::cStarManager*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
             Vector3 colour;
-            StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
+            ((::cStarManager*)SP::StarManager())->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
             mColor = colour;
             model->mFlags |= 4;
             model->mColor = mColor;
@@ -3512,14 +3503,14 @@ void cSPUFOGfx_s00e9_b2b0::ClearEffects()
     ReleaseEffect(mEffectAc);
     ReleaseEffect(mEffectBc);
 
-    void* handler = mpHandler;
+    EA::Messaging::Server* handler = mpHandler;
     if (handler != 0) {
-        void* arg1 = (void*)mHandler44;
-        void* arg2 = (void*)mHandler48;
-        void* arg3 = (void*)mHandler4c;
-        void* arg4 = (void*)mHandler50;
+        EA::Messaging::IHandler* arg1 = mHandler44;
+        unsigned int const* arg2 = mHandler48;
+        unsigned int arg3 = mHandler4c;
+        int arg4 = mHandler50;
         mpHandler = 0;
-        RemoveHandler(handler, arg1, arg2, arg3, arg4);
+        EA::Messaging::RemoveHandler(handler, arg1, arg2, arg3, arg4);
     }
 }
 
@@ -3535,7 +3526,7 @@ cSPUFOGfx_s00e9_bb40::~cSPUFOGfx_s00e9_bb40()
 namespace SP {
 bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 {
-    cGameNounManager_s00e9_bb40* manager = NounManager();
+    cGameNounManager_s00e9_bb40* manager = (::SP::cGameNounManager_s00e9_bb40*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
         (NounFilterFn)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
         FUN_00b1e500, 0x2dd8c42);
@@ -3571,14 +3562,14 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
             if (bActive) {
                 void* planetRecord = GetActivePlanetRecord();
                 if (planetRecord != (void*)(size_t)((Mission*)context)->FUN_00c5f3d0()
-                    || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
+                    || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
                     if (planetRecord != (void*)(size_t)((cSPMission_s00c5_f3b0*)context)->FUN_00c5f3b0()
-                        || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
+                        || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
                         bActive = false;
                 }
             }
             if (bActive) {
-                NounObjectVector* objects = NounManager()->FUN_00c5fd60();
+                NounObjectVector* objects = ((::SP::cGameNounManager_s00e9_bb40*)SP::NounManager())->FUN_00c5fd60();
                 int count = (int)(objects->mpEnd - objects->mpBegin);
                 Vector3List positions;
                 for (int i = 0; i < count; ++i) {

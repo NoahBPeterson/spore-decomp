@@ -8,6 +8,7 @@
 extern "C" char g_13ef094[];
 
 #include "SP/Accessor.h"
+#include "SP/cIMaterialManager.h"
 #include "game/types.h"
 #include <math.h>
 #include <algorithm>
@@ -18,6 +19,7 @@ extern "C" char g_13ef094[];
 #include <stdlib.h>
 #include <stddef.h>
 #include "SP/cDirectPropertyList.h"
+#include "EA/Variant.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/GlobalState.h"
@@ -550,11 +552,6 @@ struct CCreature {
     u64  m8f60(int a);
 };
 int f8f50();
-struct PropListStub {
-    float F_6a2710(int key);      // 0x6a2710 GetFloatProperty
-    int   F_6a2660(int key);      // 0x6a2660 GetIntProperty
-    uchar F_6a25a0(int key);      // 0x6a25a0 GetDescription (byte)
-};
 struct Vec3 { float x, y, z; };
 struct Vec3x { float x, y, z;
     Vec3x() {}
@@ -1097,23 +1094,19 @@ virtual void v7();
 };
 extern struct PropList* g_pProps;  // 0x015fd918
 struct PropList : IProps {
-    float GetFloatProperty(unsigned key);  // 0x006a2710
 };
-struct Viewer250 {
+struct Viewer250 : SP::cViewer {
     void Copy(int src, int a, int b);  // 0x007c50b0 (static-like: this = viewer)
     float GetA();                      // 0x007c3c90
     float GetB();                      // 0x007c3ca0
     void SetA(float f);                // 0x007c4ba0
     void SetB(float f);                // 0x007c4bc0
     void SetRaster(int* pair, int flag);                   // 0x007c4be0
-    void SetClearColor(const float* rgba);                 // 0x007c3c20
     void Clear(unsigned flags);                            // 0x007c3c50
 };
 struct Region {
     int a, b, c, d;
     bool Update();                                                       // 0x007c4fd0
-    void EndUpdate();                                                    // 0x007c3c10
-    void GetCameraLocationInfo(float* pos, float* a, float* b, float* c);  // 0x007c3d30
 };
 struct IRenderTargetMgr {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -3012,13 +3005,6 @@ struct PreviewText_006e7450 {
     int mData[0x12];
     void Initialise();   // 0x007a84d0
 };
-struct PreviewProperty_006e7450 {
-    int mData[4];
-    short m10;
-    unsigned short mnType;   // +0x12
-    const unsigned int* GetUInt32() const;   // 0x0041ea00
-    const int* GetInt32() const;   // 0x0041e990
-};
 struct PreviewProperties_006e7450 {
     virtual void Slot0();
     virtual void Slot1();
@@ -3029,7 +3015,7 @@ struct PreviewProperties_006e7450 {
     virtual void Slot6();
     virtual void Slot7();
     virtual void Slot8();
-    virtual bool GetProperty(unsigned int id, PreviewProperty_006e7450** result);   // +0x24
+    virtual bool GetProperty(unsigned int id, EA::Variant** result);   // +0x24
     bool GetBool(unsigned int id);   // 0x006a25a0
 };
 struct PreviewRenderer_006e7450 {
@@ -3161,18 +3147,18 @@ struct PreviewHost_006e7450 : PreviewOwner_006e7450, PreviewHandler_006e7450 {
 };
 static inline bool GetUIntProperty_006e7450(PreviewProperties_006e7450* properties, unsigned int id, unsigned int& value, unsigned int scale)
 {
-    PreviewProperty_006e7450* property;
-    if (properties && properties->GetProperty(id, &property) && property->mnType == 0xa) {
-        value = *property->GetUInt32() * scale;
+    EA::Variant* property;
+    if (properties && properties->GetProperty(id, &property) && property->mTypeId == 0xa) {
+        value = *property->GetUint32() * scale;
         return true;
     }
     return false;
 }
 static inline bool GetIntProperty_006e7450(PreviewProperties_006e7450* properties, unsigned int id, int& value)
 {
-    PreviewProperty_006e7450* property;
-    if (properties && properties->GetProperty(id, &property) && property->mnType == 9) {
-        value = *property->GetInt32();
+    EA::Variant* property;
+    if (properties && properties->GetProperty(id, &property) && property->mTypeId == 9) {
+        value = *property->GetInt();
         return true;
     }
     return false;
@@ -3825,11 +3811,11 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
     } else {
         void* filterChain = mpFilterChain;
         int passIndex = (int)((int(__thiscall*)(void*))VFN(filterChain, 0x10c))(filterChain);
-        PropListStub* props = (PropListStub*)g_15fd918;
-        float focalOffset = props->F_6a2710(0x637fee8);
-        int rttMode = props->F_6a2660(0x628708c);
-        uint enablePrePass = props->F_6a25a0(0x6395f06);
-        uint enablePostPass = props->F_6a25a0(0x6395efa);
+        SP::cDirectPropertyList* props = (SP::cDirectPropertyList*)g_15fd918;
+        float focalOffset = props->GetFloatProperty(0x637fee8);
+        int rttMode = props->GetIntProperty(0x628708c);
+        uint enablePrePass = props->BoolProp(0x6395f06);
+        uint enablePostPass = props->BoolProp(0x6395efa);
         uint passFlags = (enablePostPass << 0x18) | (enablePrePass << 0x10);
         if (mpSecondaryHandler != 0 && (fv & 8) != 0)
             passFlags = (passFlags & 0xffff0000) | 0x100;
@@ -6418,16 +6404,11 @@ struct Mesh_s006eed00 {
     void SetIndexCount(unsigned n);                                             // 0x011f96b0
     void SetVertexBuffer(int stream, VertexBuffer_s006eed00* vb);               // 0x011f9670
 };
-struct Material_s006eed00 { void** mpVtable; };
-struct MaterialMgr_s006eed00 {
-    Material_s006eed00* GetMaterial(unsigned id);                              // vtable +0x28 (slot 10)
-};
 extern IndexBufferDesc_s006eed00 g_15d07b0;                 // 0x015d07b0
 extern Vector3 g_1618db4, g_1618e3c, g_1618e48;             // 0x01618db4, 0x01618e3c, 0x01618e48
 VertexDesc_s006eed00* GetVertexDescriptor(const char* name);                    // 0x007625d0
 VertexBuffer_s006eed00* CreateVertexBuffer(VertexDesc_s006eed00* d, int n, int a, int b);  // 0x00762b70
 IndexBuffer_s006eed00* CreateIndexBuffer(IndexBufferDesc_s006eed00* d, int a, int n, int b, int c, int e);  // 0x00762c60
-MaterialMgr_s006eed00* MaterialManager();                                       // 0x0067dd70
 void* ModelCtor(void* place, int count, void** meshes, void** materials, const float* box);  // 0x006ed8d0
 } // namespace s006eed00
 
@@ -6504,7 +6485,7 @@ cEffectsModel* CreateTestCubeModel()
     pMesh->SetIndexCount(pIB->mNumIndices);
     pMesh->SetVertexBuffer(0, pVB);
 
-    Material_s006eed00* pMaterial = MaterialManager()->GetMaterial(0x9473a597);
+    SP::cMaterial* pMaterial = SP::MaterialManager()->GetMaterial(0x9473a597);
 
     float box[6] = { -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f };
     void* mem = operator new[](sizeof(cEffectsModel), "Graphics", 0, 0, 0, 0);
@@ -6815,7 +6796,7 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
         m188[kept++] = m188[i];
     }
     ResizeIndexList((short**)&m188, (unsigned)kept);
-    (*pr)->EndUpdate();
+    ((SP::cViewer&)*pr).EndUpdate();
 }
 
 int g_16f96a0 = 0;                 // 0x016f96a0
@@ -6844,9 +6825,9 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     g_16fa4f0.r[3].m = _mm_setzero_ps();
     for (int k = 0; k < 4; ++k)
         mLayerVecs[k].Erase(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd);
-    Region* viewer = (Region*)pr->a;
-    float cam[3];
-    viewer->GetCameraLocationInfo(cam, 0, 0, 0);
+    cViewer* viewer = (cViewer*)pr->a;
+    cSPVector3 cam;
+    viewer->GetCameraLocationInfo(&cam, 0, 0, 0);
     int count = (int)(m60 - m5c);
     int kept = 0;
     for (int i = 0; i < count; ++i) {
@@ -6888,10 +6869,10 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
             m24c->Copy(pr->a, 1, 1);
             m24c->SetRaster(pair, 1);
             if (mLayerFlags[k]) {
-                float c[4] = { 0.5f, 0.5f, 1.0f, 0.0f };
+                cSPColorRGBA c(0.5f, 0.5f, 1.0f, 0.0f);
                 m24c->SetClearColor(c);
             } else {
-                float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+                cSPColorRGBA c(0.0f, 0.0f, 0.0f, 0.0f);
                 m24c->SetClearColor(c);
             }
             m24c->Clear(1);
@@ -7231,7 +7212,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         Region* use;
         Region tmp;
         if (hi || (flags & 0x2000000)) {
-            float f = g_pProps->GetFloatProperty(0x637fee8);
+            float f = ((SP::cDirectPropertyList&)*g_pProps).GetFloatProperty(0x637fee8);
             m250->Copy(*(int*)pr, 0, 0);
             if (hi)
                 m250->SetA(m250->GetA() + f);

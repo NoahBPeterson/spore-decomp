@@ -8,6 +8,7 @@
 #include "SP/cCity.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGonzagoTimer.h"
+#include "SP/GonzagoAccessor.h"
 #include "SP/cSpatialObject.h"
 #include <math.h>
 using EA::ResourceMan::Key;
@@ -205,11 +206,6 @@ public:
     f32  GetWaterOrHeight(void);         // 0x00c91c80
 };
 }
-namespace SP {
-}
-namespace SP {
-    void  *GonzagoModelWorld(void);      // 0x00b3d520
-}
 struct SP_ToolDesc {
     u32 id;
     u32 param0;
@@ -265,33 +261,6 @@ struct EffectInfo {
     char    pad_29[0x38 - 0x29];
     cIVisualEffect* mpEffect;                // +0x38
 };
-struct cSpatialObject {
-    char pad_00[0x38];
-    uint32_t mFlags;                         // +0x38
-    uint32_t mMaterialType;                  // +0x3c
-    char pad_40[0x50 - 0x40];
-    uint8_t mIsSelected;                     // +0x50
-    uint8_t mIsRolledOver;                   // +0x51
-    uint8_t mIsInvalid;                      // +0x52
-    uint8_t mbPickable;                      // +0x53
-    char pad_54[0x5c - 0x54];
-    uint8_t mbKeepPinnedToPlanet;            // +0x5c
-    char pad_5d[0x70 - 0x5d];
-    Key mModelKey;                           // +0x70
-    char pad_7c[0xc0 - 0x7c];
-    EffectInfo* mEffectsBegin;               // +0xc0
-    EffectInfo* mEffectsEnd;                 // +0xc4
-
-    // effect-list helpers (retail methods on cSpatialObject).
-    void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
-    void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
-    void  sub_b1a0(int id);                  // 0x00c8b1a0
-    void  sub_b210(int id);                  // 0x00c8b210
-    void  c88550_f(float dt);                // 0x00c88550
-    void  c8aa60_f();                        // 0x00c8aa60
-    bool  c888c0_f();                        // 0x00c888c0
-    void  c89d60_f(void* msg);               // 0x00c89d60
-};
 struct cGonzagoTimer {
     void*    mField00;                       // +0x00 (vptr)
     uint32_t mRefCount;                      // +0x04
@@ -344,7 +313,7 @@ virtual void v24();
 
     uint32_t mField04;                                   // +0x04
     uint32_t mField08;                                   // +0x08
-    cSpatialObject* mpObject;                            // +0x0c
+    Simulator::cSpatialObject* mpObject;                 // +0x0c
     void*           mpObjectCombatant;                   // +0x10
     uint8_t mField14;                                    // +0x14
     char    pad_15[3];
@@ -380,7 +349,6 @@ class cBabySackView : public cTribeToolView_s00e9_2ca0 {
 public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
-void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
@@ -458,11 +426,11 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
 {
     cTribeToolView_s00e9_2ca0* view = new("Simulator/cTribeToolView", 0, 0, 0, 0) cTribeToolView_s00e9_2ca0();
 
-    cSpatialObject* obj = 0;
+    Simulator::cSpatialObject* obj = 0;
     if (gameData)
-        obj = (cSpatialObject*)VC1(void*, gameData, 0x0c, uint32_t, 0x1186577);
+        obj = (Simulator::cSpatialObject*)VC1(void*, gameData, 0x0c, uint32_t, 0x1186577);
 
-    cSpatialObject* old = view->mpObject;
+    Simulator::cSpatialObject* old = view->mpObject;
     if (obj != old) {
         if (obj)
             VC0(void, obj, 0xbc);
@@ -487,7 +455,8 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
         model = (void*)VC1(void*, view->mpObject, 0x98, void*, &view->mColor);
     else
         model = (char*)view + 0x24;
-    view->v28(GonzagoModelWorld(model));
+    (void)model;
+    view->v28(SP::GonzagoModelWorld());
 
     if (view->GetModel() != 0) {
         void* o = view->GetModel();
@@ -511,9 +480,9 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
         obj = (void*)VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
 
     if (sub_c9cfc0(obj)) {
-        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058)) {
-            mpObject->sub_b1a0(0x4a6b8058);
-            cIVisualEffect* e = (cIVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4a6b8058);
+        if (!mpObject->HasEffect(0x4a6b8058)) {
+            mpObject->sub_b1a0((void*)0x4a6b8058);
+            cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEntry(0x4a6b8058);
             XformMsg msg;
             msg.mFlags = 0;
             msg.mModCount = 0;
@@ -549,8 +518,8 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             VC1(void, e, 0x18, void*, &msg);
         }
     } else if (!sub_c9cfc0(obj)) {
-        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058))
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4a6b8058, 1);
+        if (mpObject->HasEffect(0x4a6b8058))
+            mpObject->DestroyEffect(0x4a6b8058, 1);
     }
 
     if ((gDamageThresholdInitFlags & 1) == 0) {
@@ -589,7 +558,7 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 300;
             mTransitionTime = 0;
-            mpObject->sub_b210(0xc3fef02b);
+            mpObject->sub_b210((void*)0xc3fef02b);
         } else {
             mbTransition = 0;
             changed = true;

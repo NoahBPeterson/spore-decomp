@@ -32,6 +32,23 @@
 #include "hkBaseObject.h"
 #include "hkBool.h"
 #include "hkReferencedObject.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/PropertyHelpers.h"
+
+namespace EA {
+namespace Messaging {
+inline IHandler::IHandler() {}
+inline IHandler::~IHandler() {}
+inline IHandlerRC::IHandlerRC() {}
+inline IHandlerRC::~IHandlerRC() {}
+inline bool IHandler::HandleMessage(unsigned int, void*) { return false; }
+inline int IHandlerRC::AddRef() { return 1; }
+inline int IHandlerRC::Release() { return 1; }
+}
+}
 
 // ---- items of slice s005ee480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // 0x00f473a0
@@ -62,6 +79,14 @@ class AutoRefCount_s005e_e480 {
       p->Release();
     }
     return mpObject;
+  }
+  T** AsPPTypeParam() {
+    if (mpObject) {
+      T* const p = mpObject;
+      mpObject = 0;
+      p->Release();
+    }
+    return &mpObject;
   }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
@@ -266,6 +291,10 @@ namespace SP {
 EA::UTFWin::IWindowManager* WindowManager();      // 0x0067caa0
 }
 namespace SP {
+EA::Messaging::Server* MessageServer();
+cIPropertyManager* PropertyManager();
+}
+namespace SP {
 class cSPEditorEconomy_s005e_e480;
 }
 namespace SP {
@@ -442,6 +471,14 @@ class AutoRefCount_s005e_f440 {
     }
     return mpObject;
   }
+  T** AsPPTypeParam() {
+    if (mpObject) {
+      T* const p = mpObject;
+      mpObject = 0;
+      p->Release();
+    }
+    return &mpObject;
+  }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
@@ -525,9 +562,11 @@ class IWinProc_s005e_f440 : public COM::IUnknown32_s005e_f440 {
 }
 namespace EA {
 namespace Messaging {
-class IHandler_s005e_f440 {
- public:
-  virtual ~IHandler_s005e_f440() {}
+typedef EA::Messaging::IHandler IHandler_s005e_f440;
+typedef EA::Messaging::IHandlerRC IHandlerRC_s005e_f440;
+typedef EA::Messaging::Server Server_s005e_f440;
+#if 0
+  // removed
   virtual bool HandleMessage(uint32_t messageID, void* message) = 0;
 };
 }
@@ -560,6 +599,7 @@ void RemoveHandler(Server_s005e_f440* server, IHandler_s005e_f440* handler, cons
 }
 namespace EA {
 namespace Messaging {
+#endif
 struct AutoHandler_s005e_f440 {
   Server_s005e_f440* mpServer;
   IHandler_s005e_f440* mpHandler;
@@ -609,7 +649,10 @@ class cString_s005e_f440 {
 };
 }
 namespace SP {
-class cPropertyList_s005e_f440 {
+typedef SP::cPropertyList cPropertyList_s005e_f440;
+typedef SP::cIPropertyManager IPropertyManager;
+bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out);
+#if 0
  public:
   virtual int AddRef();
   virtual int Release();
@@ -631,11 +674,10 @@ EA::Messaging::Server_s005e_f440* MessageServer();                              
 namespace SP {
 bool GetPropertyAsUint32(cPropertyList_s005e_f440* list, uint32_t id, uint32_t* result);  // 0x004af210
 }
+#endif
+}
 extern "C" bool GetPropertyAsText(SP::cPropertyList_s005e_f440* list, uint32_t id, SP::cString_s005e_f440* result);  // 0x006a1360
 extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList_s005e_f440* list, uint32_t id, Key_s005e_f440* result);  // 0x006a1250
-namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005e_f440* list, uint32_t id, void* result); // 0x006a12a0
-}
 namespace SP {
 bool gbSwatchPlannerMode = true;  // 0x0151b854
 }
@@ -733,7 +775,7 @@ namespace SP {
 class cPlannerEditMessage : public EA::Messaging::IHandler_s005e_f440, public EA::RefCountVTemplate_s005e_f440<int> {
  public:
   virtual bool HandleMessage(uint32_t, void*);
-  Editor::eEditorConfig_s005e_f440 mWhichEditor;  // +0xc
+  uint32_t mWhichEditor;  // +0xc
   Key_s005e_f440 mModelKey;                       // +0x10
   uint32_t mSlotID;                    // +0x1c
 };
@@ -760,7 +802,7 @@ class cSPPaletteItemUIPlannerEdit_s005e_f440 : public cSPPaletteItemUI_s005e_f44
   AutoRefCount_s005e_f440<cSPSwatch_s005e_f440> mSwatch;           // +0x3c
   EA::Messaging::AutoHandler_s005e_f440 mAutoMsgHandler;  // +0x40
   Key_s005e_f440 mModelKey;                             // +0x54
-  Editor::eEditorConfig_s005e_f440 mWhichEditor;        // +0x60
+  uint32_t mWhichEditor;        // +0x60
   AutoRefCount_s005e_f440<cSPPaletteInfo_s005e_f440> mInfo;        // +0x64
   bool mLocked;                              // +0x68
   uint32_t mID;                              // +0x6c
@@ -1116,7 +1158,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   }
   AutoRefCount_s005e_f440<cPropertyList_s005e_f440> propList;
   if (PropertyManager()->GetPropertyList(item->mItemKey.mInstance, item->mItemKey.mGroup,
-                                         propList.AsOutParam())) {
+                                         propList.AsPPTypeParam())) {
     GetPropertyAsUint32(propList, 0x4294750, &mSlotID);
     cString_s005e_f440 caption;
     IWindow_s005e_f440* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
@@ -1139,7 +1181,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
   }
   cSPPaletteItemUI_s005e_f440::Init(item, window, a, info);
 
-  EA::Messaging::IHandlerRC_s005e_f440* const handler = this;
+  EA::Messaging::IHandler_s005e_f440* const handler = this;
   mAutoMsgHandler.mpServer = MessageServer();
   mAutoMsgHandler.mpHandler = handler;
   mAutoMsgHandler.mpIdArray = kPlannerEditMessages;

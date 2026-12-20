@@ -17,6 +17,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "EA/UTFWin/AllocAligned.h"
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -31,10 +32,11 @@ using SP::cSPTimer;
 #include "cSPUIPosse.h"
 using SP::cSpeciesProfile;
 #include "SP/cSPUIEventLog.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPCreatureBase.h"
-using SP::cSPUIEventLog;
 using SP::cGameNounManager;
+using SP::cSPUIEventLog;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
     void* FindItem(int);  // 0x00e24c90
 };
@@ -436,16 +438,14 @@ struct cCombatantHP {
 struct cUIPosse15 {
 };
 void FUN_00d49820(void* pA, int32_t nB);
-extern "C" void FUN_00d38780(void* pA, int32_t nB) throw(...);
+extern "C" void FUN_00d38780(...) throw(...);
 extern "C" void VerbTray_HandleRebuild() throw(...);
 extern "C" void* __fastcall FUN_00c0bc00(void* pCreature) throw(...); // 0x00c0bc00
 void FUN_00e39710(void* pA);
 extern "C" void CreatureModeStrategy() throw(...);
 void KillSetiEffects(uint32_t nId);             // 0x00435ed0
-void* GetRecorderState();                       // 0x00435e90
-void* App();                                    // 0x0067dd10
+namespace SP { class cIApp; cIApp* App(); }      // 0x0067dd10; SP::App, declared in SP/Accessor.h
 extern "C" void GetDefaultAllocator_009512c0() throw(...);
-void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
 extern "C" float* FUN_00ac8f00(float* out, void* properties, uint32_t id, cSPVector2 fallback) throw(...); // 0x00ac8f00
 void* __fastcall GetTuningValue(void* pItem);    // 0x00c04590
@@ -1145,7 +1145,7 @@ struct cItemRange_s00d2aec0 {
 struct cNounManagerItems_s00d2aec0 {
     cItemRange_s00d2aec0* GetItemIDRange();                             // 0x00b1f9c0
 };
-void* FUN_00b3d300();                                                   // 0x00b3d300 (GetNounManagerTerrain)
+
 struct cPosseItem_s00d2aec0 {
     virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
     virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
@@ -1439,7 +1439,7 @@ void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
     if (!mpPosse)
         return;
 
-    cItemRange_s00d2aec0* pRange = ((cNounManagerItems_s00d2aec0*)FUN_00b3d300())->GetItemIDRange();
+    cItemRange_s00d2aec0* pRange = ((cNounManagerItems_s00d2aec0*)SP::NounManager())->GetItemIDRange();
     void** it = pRange->mpBegin;
     void** end = pRange->mpEnd;
     if (it != end)
@@ -1743,7 +1743,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 1) {
-        void* pApp = App();
+        void* pApp = SP::App();
         FUN_00c0b950(GetAvatarNoun(SP::NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
@@ -1753,7 +1753,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 2) {
-        void* pApp = App();
+        void* pApp = SP::App();
         void* pAvatarNoun = GetAvatarNoun(SP::NounManager());
         ((SP::cCombatant*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);
@@ -1851,7 +1851,7 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
 {
     ReloadTuning();
     GetDefaultAllocator_009512c0();
-    void* pPosse = FUN_009512d0((void*)"UI/Posse", 0x20c);
+    void* pPosse = AllocAligned(0x20c, 4, "UI/Posse", nullptr);
     ((cSPUIPosse*)pPosse)->PosseCtor();
 
     void* pItemId = GetItemID(SP::NounManager());
@@ -1904,7 +1904,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
         (*(void (__thiscall**)(void*))((void**)*(void**)list)[0x04 / 4])(list);
     }
     if (mpAllocator) {
-        ((cSPUILayout*)mpAllocator)->Shutdown(1);
+        ((::cSPUILayout*)mpAllocator)->Shutdown(1);
         mpAllocator = 0;
     }
     if (mp188) {

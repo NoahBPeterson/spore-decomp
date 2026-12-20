@@ -24,6 +24,8 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cSpatialObject.h"
 #include "SP/cTribe.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
+#include "EA/Variant.h"
 #include "SP/cPlanet.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
@@ -39,9 +41,8 @@ extern void* gInteractionAgentTypeInfo;                         // 0x013f94d4
 void* gsAirRaidEffect = 0;                                   // 0x0169ebe0
 extern void* g_vtbl_147b900;                                    // 0x0147b900
 extern void* g_vtbl_147b8ec;                                    // 0x0147b8ec
-class cCombatant {
+class cCombatant : public SP::cCombatant {
 public:
-    int GetDamageState();                                       // 0x008e7f80
     bool IsHostileAlive();                                      // 0x00bfc600
 };
 class cInteractionAgent {
@@ -286,21 +287,12 @@ namespace SP {
 typedef int64_t int64;
 }
 namespace SP {
-struct Property
-{
-    uint16_t mPad00[9];                                     // +0x00
-    uint16_t mType;                                         // +0x12 (property type id)
-    int*     GetInt();                                      // 0x0041e990
-    float*   GetFloat();                                    // 0x0041ea70 (GetPropertyAsFloat)
-};
-}
-namespace SP {
 struct PropertySet
 {
     PV(0)
     virtual void Release();                                 // +0x04
     PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-    virtual bool GetProperty(uint32_t nID, Property** ppOut);   // +0x24
+    virtual bool GetProperty(uint32_t nID, EA::Variant** ppOut);   // +0x24
 };
 }
 namespace SP {
@@ -314,10 +306,8 @@ namespace SP {
 PropertyManager* GetPropertyManager();                      // 0x0067de30
 }
 namespace SP {
-struct Matrix33
+struct Matrix33 : rw::math::fpu::Matrix33Template<float, 0>
 {
-    float m[9];
-    void Assign(const Matrix33& src);                       // 0x0041cb40 (cSPMatrix3::Assign)
 };
 }
 namespace SP {
@@ -561,7 +551,6 @@ struct cPlanetModel {
     cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir);        // 0x00b815a0
     cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* dir, float a, float b); // 0x00b81780
 };
-cPlanetModel* PlanetModel();        // 0x00b3d350
 struct Matrix3 { float m[9]; };
 void __cdecl MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const cSPVector3* b);  // 0x0069b1c0
 void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
@@ -604,7 +593,7 @@ virtual void a4c();
 virtual void     a50();
 virtual void a54();
 virtual void a58();
-    virtual void*    a5c(uint32_t id);   // 0x5c GetBehavior(id)
+    virtual uint8_t* a5c(uint32_t id);   // 0x5c GetBehavior(id)
 virtual void     a60();
 virtual void a64();
 virtual void a68();
@@ -627,7 +616,7 @@ virtual void aa8();
 virtual void aac();
 virtual void     ab0();
 virtual void ab4();
-    virtual void*    ab8(uint32_t id);   // 0xb8
+    virtual IObj*    ab8(uint32_t id);   // 0xb8
 };
 struct ISpatial {
 virtual void           v00();
@@ -680,15 +669,14 @@ virtual void v44();
 virtual void v48();
 virtual void v4c();
     virtual void   SetTarget(void* target); // 0x50
-    int  GetDamageState();                 // 0x008e7f80
     bool IsDestroyed();                    // 0x00bfc600
 };
 struct cTool {
     int GetRefireMs();                     // 0x0104bde0
 };
 struct cPointerList {                      // turret+0x2ac
-    void** mpBegin;
-    void** mpEnd;
+    IAgent** mpBegin;
+    IAgent** mpEnd;
 };
 struct cTurret {
     uint32_t pad00[0x34 / 4];
@@ -716,7 +704,7 @@ struct cPlanetModel_s00d5_6630 {
     Vector3* DirectionToSurfacePosition(uint32_t dirId, const Vector3* dir);  // 0x00b815a0
 };
 struct SlotVector_s00d5_6630;
-struct SlotEntry_s00d5_6630 { uint32_t mNext; void* mpData; };
+struct SlotEntry_s00d5_6630 { uint32_t mNext; IObj* mpData; };
 struct SlotIter_s00d5_6630 {
     SlotVector_s00d5_6630* mpOwner;
     uint32_t    mIndex;
@@ -755,7 +743,6 @@ struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     uint64_t mBeamEndTime;                  // +0x18
     int      mBeamOn;                       // +0x20
 };
-cPlanetModel_s00d5_6630* PlanetModel_s00d5_6630();                          // 0x00b3d350
 Vector3* normalized_safe(Vector3* out, const Vector3* in);  // 0x00449c20
 float Dot3(const Vector3& a, const Vector3& b);       // 0x00455cc0
 void* FUN_00ae33b0(void* obj);                        // 0x00ae33b0 (OnAbduction)
@@ -926,9 +913,8 @@ public:
     virtual void e14();                                           // +0x14
     virtual void SetXform(XformMsg* pMsg);                        // +0x18
 };
-class cEffectRef {
-public:
-    cVisualEffect** AsPPTypeParam();                              // 0x00a16f40
+struct AutoRefCount {
+    AutoRefCount* AsPPTypeParam();                                // 0x00a16f40
     cVisualEffect*  mpObject;                                     // +0x00
 };
 class cEffectManager {
@@ -945,7 +931,7 @@ virtual void m08();
 virtual void m09();
 virtual void m10();
     virtual bool CreateEffect(const void* pTypeId, int nFlags,
-                              cVisualEffect** ppEffect);           // +0x2c
+                              AutoRefCount* ppEffect);             // +0x2c
 };
 cEffectManager* EffectsManagerPtr_s00d5_6c30__action();                              // 0x0067ddd0
 class cSpaceToolData {
@@ -979,7 +965,6 @@ virtual void c18();
 virtual void c19();
     virtual void SetTarget(const Vec3f* pTarget);                  // +0x50
 
-    int  GetDamageState();                                         // 0x008e7f80
     bool IsHostileAlive();                                         // 0x00bfc600
 
     char mPad04[0xf4];                                             // +0x04
@@ -1021,7 +1006,7 @@ virtual void t18();
     Vec3f          mTargetPos;                                     // +0x508
     char           mPad514[0x74];                                  // +0x514..+0x587
     cCombatant_s00d5_6c30__action     mCombatant;                                     // +0x588
-    cEffectRef     mAirRaidEffect;                                 // +0x680
+    AutoRefCount   mAirRaidEffect;                                 // +0x680
     char           mPad684[0xc4];                                  // +0x684..+0x747
     float          mField748;                                      // +0x748
 };
@@ -1036,10 +1021,6 @@ public:
     int GetToolMode();                                             // 0x00c70e00
 };
 class cCivilization_s00d5_6c30__action;
-class cGameNounManager_s00d5_6c30__action {
-public:
-    cCivilization_s00d5_6c30__action* GetPlayerCivilization();                        // 0x00b25fb0
-};
 class cSPToolManager {
 public:
     void UseToolStart(cSpaceToolData* pTool, cCombatant_s00d5_6c30__action* pActor,
@@ -1047,11 +1028,12 @@ public:
                       cSpatialObject_s00d5_6c30__action* pOwner, int nCount);          // 0x01050070
     void UseToolStop(cSpaceToolData* pTool);                        // 0x0104fa90
 };
-cSPToolManager* ToolManager();                                      // 0x00b3d390
-class cSPTimer_s00d5_6c30__action {
+namespace SP {
+class cSPToolManager : public ::cSPToolManager {
+};
+}
+class cSPTimer_s00d5_6c30__action : public SP::cSPTimer {
 public:
-    i64 GetElapsedTime();                                           // 0x00bc3190
-    char mPad00[0x20];                                              // +0x00..+0x1f
     i64  mNextEventTime;                                            // +0x20
 };
 struct cTurretState {
@@ -1083,9 +1065,6 @@ class cSPLivingUniverse {
 public:
     static cPlanet_s00d5_6c30__action* GetActivePlanet();                              // 0x01021260
 };
-}
-namespace SP {
-cGameNounManager_s00d5_6c30__action* NounManager();                                    // 0x00b3d300
 }
 namespace SP {
 void ClearAllTargets(cSlotVector* pAgents);                         // 0x00d54c10
@@ -1207,11 +1186,11 @@ void SP::cBehaviorSpaceTurret_s00d5_3b50::UpdateWeaponData()
     SP::PropertyManager* pMgr = SP::GetPropertyManager();
     pSet.reset();
     if (pMgr->FindPropertySet(0xa4c2f6bd, &pSet.mpObject)) {
-        SP::Property* pProp;
+        EA::Variant* pProp;
         float f;
-        if (pSet.mpObject && pSet.mpObject->GetProperty(0x244ea3d, &pProp) && pProp->mType == 9)
+        if (pSet.mpObject && pSet.mpObject->GetProperty(0x244ea3d, &pProp) && pProp->mTypeId == 9)
             mSdrBeamLifetime = *pProp->GetInt();
-        if (pSet.mpObject && pSet.mpObject->GetProperty(0x24a0740, &pProp) && pProp->mType == 0xd)
+        if (pSet.mpObject && pSet.mpObject->GetProperty(0x24a0740, &pProp) && pProp->mTypeId == 0xd)
             f = *pProp->GetFloat();
         float ms = f * 1000.0f;
         mWeaponTimerMS = (int64)ms;
@@ -1497,9 +1476,9 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
         if ((float)sqrt(sq) > 0.0f) {
             cSPVector3 pos;
             cSPVector3* dirRaw = GetObjectDirection(loco);
-            cSPVector3* surf = PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
+            cSPVector3* surf = ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, dirRaw);
             cSPVector3 v = *surf;
-            cSPVector3 rnd = *PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
+            cSPVector3 rnd = *((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
             cSPVector3* pdir = GetObjectDirection(loco);
             float sqSpeed = pdir->x * pdir->x + pdir->y * pdir->y + pdir->z * pdir->z;
             float speed = (float)sqrt(sqSpeed);
@@ -1601,14 +1580,14 @@ void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
     mNextFiringTime = mLifeTimer.GetElapsedTime();
 
     if (mTargetList.mBeginIndex != kSlotEmpty) {
-        IObj* pFront = (IObj*)mTargetList.entry(mTargetList.mBeginIndex)->mpData;
+        IObj* pFront = mTargetList.entry(mTargetList.mBeginIndex)->mpData;
         cCity* pCity = pFront ? (cCity*)pFront->Cast4(0xee9b2232) : 0;
         Vector3 v;
         Vector3* pPosition;
         if (pCity)
             pPosition = pCity->GetLocation(&v);
         else
-            pPosition = PlanetModel_s00d5_6630()->DirectionToSurfacePosition(0x0169ebe4, &v);
+            pPosition = ((cPlanetModel_s00d5_6630*)SP::PlanetModel())->DirectionToSurfacePosition(0x0169ebe4, &v);
         mCityCenter = *pPosition;
     }
 
@@ -1619,7 +1598,7 @@ void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
         if (first >= kSlotEmpty)
             first = mAgentList.endIndex();
 
-        IObj* pAgent = (IObj*)mAgentList.entry(first)->mpData;
+        IObj* pAgent = mAgentList.entry(first)->mpData;
         cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
         cTool* pTool = pTurret->GetPrimaryTool();
 
@@ -1629,7 +1608,7 @@ void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
         SlotIter_s00d5_6630 it = mAgentList.begin();
         uint32_t lastKey = mAgentList.key(mAgentList.end());
         while (mAgentList.key(it) != lastKey) {
-            IObj* agent = (IObj*)it.mpOwner->entry(it.mIndex)->mpData;
+            IObj* agent = it.mpOwner->entry(it.mIndex)->mpData;
             GetState(agent)->mNextFireTime = seg;
             GetState(agent)->mNextBeamToggle = 0;
             GetState(agent)->mBeamEndTime = 0;
@@ -1652,24 +1631,24 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
     SlotIter_s00d5_6630 it = mAgentList.begin();
     uint32_t lastKey = mAgentList.key(mAgentList.end());
     while (mAgentList.key(it) != lastKey) {
-        IObj* pAgent = (IObj*)it.mpOwner->entry(it.mIndex)->mpData;
+        IObj* pAgent = it.mpOwner->entry(it.mIndex)->mpData;
         cTurret* pTurret = pAgent ? (cTurret*)pAgent->Cast8(0x436f315) : 0;
         GetState(pAgent);
         cCombatantView* pCombatant = (cCombatantView*)((uint8_t*)pTurret + 0x588);
         int myTargetID = pCombatant->GetTargetID();
 
-        if (pCombatant->GetDamageState() == 2 || pCombatant->IsDestroyed()) {
+        if (((SP::cCombatant*)pCombatant)->GetDamageState() == 2 || pCombatant->IsDestroyed()) {
             pCombatant->SetTarget(0);
         } else {
             uint32_t bestPriority = 0;
             IObj* pBest = 0;
 
             cPointerList* pList = pTurret->GetCandidateList();
-            for (void** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
-                IAgent* pCand = (IAgent*)*pp;
+            for (IAgent** pp = pList->mpBegin; pp != pList->mpEnd; ++pp) {
+                IAgent* pCand = *pp;
                 if (pCand == 0)
                     continue;
-                IObj* pOther = (IObj*)pCand->ab8(0x013f94d4);
+                IObj* pOther = pCand->ab8(0x013f94d4);
                 if (pOther == 0)
                     continue;
                 if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
@@ -1680,17 +1659,17 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                     continue;
 
                 uint32_t priority = 0;
-                void* pBehavior = pCand->a5c(0x137e8e0);
+                uint8_t* pBehavior = pCand->a5c(0x137e8e0);
                 if (pBehavior != 0) {
-                    SP::cCombatant* pHost = (SP::cCombatant*)((uint8_t*)pBehavior + 0x508);
+                    SP::cCombatant* pHost = (SP::cCombatant*)(pBehavior + 0x508);
                     if (pHost->GetDamageState() == 2)
                         continue;
                     if (pHost->IsHostileTo((uint32_t)myTargetID))
                         priority = 4;
                 } else {
-                    void* pPart = pCand->a5c(0x4f176642);
+                    uint8_t* pPart = pCand->a5c(0x4f176642);
                     if (pPart != 0) {
-                        if (((SP::cCombatant*)((uint8_t*)pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
+                        if (((SP::cCombatant*)(pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
                             priority = 1;
                     } else {
                         void* pBio = FUN_00ae33b0(pCand);
@@ -1753,7 +1732,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
         return 0;
     }
 
-    cCivilization_s00d5_6c30__action* pCiv = NounManager()->GetPlayerCivilization();
+    cCivilization_s00d5_6c30__action* pCiv = (cCivilization_s00d5_6c30__action*)NounManager()->GetPlayerCivilization();
 
     // The turret this behaviour currently watches is the head of the target list.
     cTurret_s00d5_6c30__action* pTarget = 0;
@@ -1844,7 +1823,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                 for (; nSlots > 0; --nSlots, --pSlot) {
                     cInteractionAgent_s00d5_6c30__action* pAgent = (cInteractionAgent_s00d5_6c30__action*)mAgentList.At(it2).mpObject;
                     cTurret_s00d5_6c30__action* pTurret = ResolveTurret(pAgent);
-                    if (pTurret->mCombatant.GetDamageState() != 2
+                    if (((SP::cCombatant*)&pTurret->mCombatant)->GetDamageState() != 2
                         && !pTurret->mCombatant.IsHostileAlive()) {
                         Vec3f position;
                         position.x = pSlot->x;
@@ -1876,7 +1855,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
         cCombatant_s00d5_6c30__action* pCombatant = &pTurret->mCombatant;
 
         const Vec3f* pAim = 0;
-        if (pCombatant->GetDamageState() != 2 && !pCombatant->IsHostileAlive()) {
+        if (((SP::cCombatant*)pCombatant)->GetDamageState() != 2 && !pCombatant->IsHostileAlive()) {
             cSpaceToolData* pPrimary = pTurret->GetToolData698();
             cSpaceToolData* pSecondary = pTurret->GetToolData694();
             bool bFired = false;

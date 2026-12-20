@@ -7,13 +7,16 @@ extern "C" void _ReadWriteBarrier(void);
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayoutManager.h"
+#include "cSPUILayout.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
 #include <math.h>
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
 #include "SP/cStarManager.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include "cSPUIAnimationSequence.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cTribe.h"
@@ -21,6 +24,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/GonzagoAccessor.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -62,6 +66,12 @@ class cSPUIPropertyLayout_s00e2_9c80;
 int CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80*);  // 0x00e2a760
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
+template <class To, class From>
+static inline To as_ptr(From from) {
+    union { From f; To t; } u;
+    u.f = from;
+    return u.t;
+}
 
 // ---- items of slice s00e2cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -180,7 +190,11 @@ class cRelationshipManager_s00e2_cb00 {
 public:
     float CalculateRelationshipEvent(uint32_t nFrom, uint32_t nTo, uint32_t nEvent);  // 0x00d03d70
 };
-cRelationshipManager_s00e2_cb00* __stdcall RelationshipManager_s00e2_cb00();       // 0x00b3d2c0
+static inline cRelationshipManager_s00e2_cb00* RelationshipManager_s00e2_cb00() {  // 0x00b3d2c0
+    union { SP::cRelationshipManager* mReal; cRelationshipManager_s00e2_cb00* mStand; } u;
+    u.mReal = SP::RelationshipManager();
+    return u.mStand;
+}
 struct cAbsValueLess {
     float Abs(uint32_t nEvent) const
     {
@@ -334,8 +348,6 @@ virtual void vec();
 };
 struct Civ {
 };
-struct Sphere {
-};
 struct Owner { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -352,9 +364,6 @@ virtual void v10();
 virtual void v11();
 virtual void v12();
                virtual int GetEmpireId(); };  // 0x4c
-struct cGameNounManager {
-    Sphere* GetCurrentTerrainSphere();  // 0xf67d90
-};
 struct cRelationshipManager {
     float CalculateRelationshipAbsolute(int a, int b, int c);
     float CalculateRelationshipPersonality(Civ* a, Civ* b);
@@ -363,7 +372,11 @@ struct cRelationshipManager {
     float Relation4(Civ* a, Civ* b);       // FUN_00d00b40
     void  GetThresholds(float* a, float* b, float* c, float* d);  // FUN_00d00750
 };
-cRelationshipManager* RelationshipManager();
+static inline cRelationshipManager* RelationshipManager() {
+    union { SP::cRelationshipManager* mReal; cRelationshipManager* mStand; } u;
+    u.mReal = SP::RelationshipManager();
+    return u.mStand;
+}
 int GetPlayerEmpireOrMinus1();
 struct Events { unsigned *b, *e, *c; char alloc; };
 struct U32Vec {
@@ -460,6 +473,7 @@ struct IRefCount {
     virtual int Release() = 0;
 };
 struct IWindow_s00e2_9c80;
+typedef IWindow_s00e2_9c80* WindowPtr;
 struct IWindow_s00e2_9c80 : IRefCount {
     virtual void  P02();
     virtual IWindow_s00e2_9c80*  FindChildByID(uint32_t id);        // +0x0c
@@ -522,7 +536,13 @@ virtual void  P3b();
     virtual IWindow_s00e2_9c80*  FindWindowByID2(uint32_t id, bool recursive);   // +0xf0
 };
 class cSPUILayout_s00e2_9c80 { public:
-    IWindow_s00e2_9c80*  FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0
+    IWindow_s00e2_9c80*  FindWindowByID(uint32_t id, bool recursive) {  // 0x008105b0
+        union { ::cSPUILayout* mReal; void* mRaw; } u;
+        u.mRaw = this;
+        union { EA::UTFWin::IWindow* mWindow; WindowPtr mStandWindow; } v;
+        v.mWindow = u.mReal->FindWindowByID(id, recursive);
+        return v.mStandWindow;
+    }
     uint8_t mData[0x28];                                            // sizeof == 0x28 (never read here)
 };
 struct AutoRefCount;
@@ -539,8 +559,8 @@ virtual void  M1c();
 virtual void  M20();
 virtual void  M24();
     virtual void  M28();
-    virtual void  AddProperty(const void* owner, uint32_t id, IRefCount** out);   // +0x2c
-    virtual bool  GetPropertyList(uint32_t id, IRefCount** out);                  // +0x30
+    virtual void  AddProperty(const void* owner, uint32_t id, SP::cPropertyList** out);   // +0x2c
+    virtual bool  GetPropertyList(uint32_t id, SP::cPropertyList** out);                  // +0x30
 };
 struct cProperty {
     uint8_t  mPad00[0x12];                                             // +0x00
@@ -557,14 +577,21 @@ virtual void  L1c();
     virtual bool  GetProperty(uint32_t id, cProperty** out);  // +0x24
 };
 struct AutoRefCount {
-    IRefCount* mpObject;
+    SP::cPropertyList* mpObject;
     AutoRefCount() : mpObject(0) {}
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    void Reset() { if (mpObject) { IRefCount* p = mpObject; mpObject = 0; p->Release(); } }
+    void Reset() { if (mpObject) { SP::cPropertyList* p = mpObject; mpObject = 0; p->Release(); } }
 };
 struct cSPUILayoutManager_s00e2_9c80 {
     IWindow_s00e2_9c80* GetWorldMainWindow();                                     // 0x810620
 };
+__declspec(noinline) IWindow_s00e2_9c80* cSPUILayoutManager_s00e2_9c80::GetWorldMainWindow() {
+    union { ::cSPUILayoutManager* mReal; void* mRaw; } u;
+    u.mRaw = this;
+    union { EA::UTFWin::IWindow* mWindow; WindowPtr mStandWindow; } v;
+    v.mWindow = u.mReal->GetWorldMainWindow(0x5b598f6);
+    return v.mStandWindow;
+}
 namespace SPUIHelpers {
     cSPUILayoutManager_s00e2_9c80* __stdcall GetLayoutManager(uint32_t arg);      // 0x805070
 }
@@ -631,8 +658,8 @@ public:
     virtual void  V20();
     virtual void  HideRollover();                             // +0x24
 
-    bool Init();                                                       // 0x828250
-    uint32_t GetEventMask();                                           // 0x828070
+    bool Init() { return as_ptr<::cSPUIPropertyLayout*>(this)->cSPUIPropertyLayout::Init(); }  // 0x828250
+    uint32_t GetEventMask() { return as_ptr<::cSPUIPropertyLayout*>(this)->cSPUIPropertyLayout::GetEventMask(); }  // 0x828070
     bool func24h();                                                    // 0x828be0
 
     int mRefCount;                                                     // +0x04
@@ -765,13 +792,16 @@ struct CPL
     char   pad045[0x33];   // +0x45..0x78
     CPL();                                                      // 0x008286d0
     ~CPL();                                                     // 0x00828670
-    bool   Init();                                              // 0x00828250
-    void*  GetRootWindow();                                     // 0x00828100
+    bool   Init() { return ((::cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init(); }  // 0x00828250
+    void*  GetRootWindow();  // 0x00828100
     void   SetKey(const wchar_t* key, uint32_t flags);          // 0x00827fc0 (ret 8)
     void   SetRootWindowId(uint32_t id);                        // 0x00c87bc0 (ret 4)
     bool   func24h();                                           // 0x00828be0
     void   SetProp(uint32_t id, Variant_s00e2_b9d0* v, int a, int b);      // 0x00828c30 (ret 0x10)
 };
+__declspec(noinline) void* CPL::GetRootWindow() {
+    return as_ptr<::cSPUIPropertyLayout*>(this)->GetRootWindow();
+}
 }
 namespace civroll {
 struct cSPUIRolloverCivCityVehicle_s00e2_b9d0 : CPL
@@ -1118,8 +1148,6 @@ struct cActivePlanet_s00e2_abc0 {
     uint8_t mPad00[0x13c];                                                      // +0x00
     cPlanetOwner_s00e2_abc0* mOwner;                                            // +0x13c
 };
-void __cdecl GetPropertyAsUint32(IRefCount* list, uint32_t id, uint32_t* out);   // 0x004af210
-
 // @ 0x00e2abc0
 void cSPUIRolloverCivCityHall::UpdatePlacement()
 {
@@ -1137,7 +1165,7 @@ void cSPUIRolloverCivCityHall::UpdatePlacement()
             IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
             props.Reset();
             pm->AddProperty(*owner->GetObject(), 0x34d97fa, &props.mpObject);
-            GetPropertyAsUint32(props.mpObject, 0x58cbb75, &value);
+            SP::GetPropertyAsUint32(props.mpObject, 0x58cbb75, &value);
             colour = value;
         }
     }
@@ -1835,7 +1863,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     int rows = 0;
 
     int myEmpire;
-    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
+    SP::cGameNounManager* nm = (SP::cGameNounManager*)SP::NounManager();
     if (mode == SP::kTribeMode) myEmpire = ((Owner*)((SP::cGameNounManager*)nm)->GetPlayerTribe())->GetEmpireId();
     else myEmpire = GetPlayerEmpireOrMinus1();
 
@@ -1857,7 +1885,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         }
     } else if (mode == SP::kSpaceMode) {
         if (empireId != myEmpire && rel < 0.0f) {
-            if (((cPlayer*)((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) n = 1;
+            if (((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) n = 1;
         }
     }
 
@@ -1902,7 +1930,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
             }
         }
         if (pass == 0 && mode == SP::kSpaceMode && empireId != myEmpire) {
-            if (rel < 0.0f && ((cPlayer*)((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) {
+            if (rel < 0.0f && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) {
                 AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;
             }
@@ -1949,11 +1977,11 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     RelationshipManager()->GetThresholds(&t0, &t1, &t2, &t3);
     t0 += 10.0f; t1 += 10.0f; t2 += 10.0f; t3 += 10.0f;
     switch (level) {
-    case 4: colorObj->SetColor(0xff00ff00); base = 4.0f; lo = t3; range = 20.0f - t3; break;
-    case 3: colorObj->SetColor(0xff77e700); base = 3.0f; lo = t2; range = t3 - t2; break;
-    case 2: colorObj->SetColor(0xffeed000); base = 2.0f; lo = t1; range = t2 - t1; break;
-    case 1: colorObj->SetColor(0xfff66800); base = 1.0f; lo = t0; range = t1 - t0; break;
-    case 0: colorObj->SetColor(0xffff0000); base = 0.0f; lo = 0.0f; range = t0; break;
+    case SP::kAttitudeFriendly: colorObj->SetColor(0xff00ff00); base = 4.0f; lo = t3; range = 20.0f - t3; break;
+    case SP::kAttitudePleased: colorObj->SetColor(0xff77e700); base = 3.0f; lo = t2; range = t3 - t2; break;
+    case SP::kAttitudeCautious: colorObj->SetColor(0xffeed000); base = 2.0f; lo = t1; range = t2 - t1; break;
+    case SP::kAttitudeAnnoyed: colorObj->SetColor(0xfff66800); base = 1.0f; lo = t0; range = t1 - t0; break;
+    case SP::kAttitudeFurious: colorObj->SetColor(0xffff0000); base = 0.0f; lo = 0.0f; range = t0; break;
     }
 
     for (unsigned i = 0; i < 5; i++) {

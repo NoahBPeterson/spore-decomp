@@ -10,8 +10,14 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/StimulusUtil.h"
+#include "EA/Random/RandomLinearCongruential.h"
 
 // unnamed retail callees and globals (address in the comment)
+// declared in SPGonzago/GonzagoCreatureHelpers.h; that header's stand-ins clash with StimulusUtil.h's, so only the
+// one helper needed here is declared (its real signature, so the mangled name and the call are the real ones).
+cSPCreatureBase* GetStimulusCreature(cStimulusContext* pContext);  // 0x00d99a10
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
@@ -40,10 +46,7 @@ typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
-void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
-void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
-void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
 extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
@@ -212,7 +215,7 @@ struct behavior_stimuli {
     void  ClearAll(u32 lo, u32 hi);                // 0x00bc98f0 (ret 8)
     void* Play(u32 lo, u32 hi);                    // 0x00bc96a0 (ret 8)
     void  PlayWith(u32 lo, u32 hi, float duration, void* target);   // 0x00bc97f0 (ret 0x10)
-    void  GetAny();                                // 0x00d997e0
+    behavior_stimuli& GetAny();                    // 0x00d997e0
 };
 struct AgentNode;
 struct behavior_stimuli;
@@ -252,7 +255,6 @@ virtual void v11();
     char               mPadb4c[0xb5e - 0xb4c - 4];
     bool               mbDead;                     // +0xb5e
 
-    cTribe* GetTribe();                            // 0x00c22f50
     bool    IsLeader();                            // 0x00c232d0
     void    ForceOrdersUpdate();                   // 0x00c26450
     cSPCreatureCitizen* GetTargetAsCreature();     // 0x00c0ee70
@@ -263,7 +265,7 @@ struct cTribe {
     float mF2c8;                                   // +0x2c8
     char  mPad2cc[0x556 - 0x2cc];
     u8    mF556;                                   // +0x556
-    u32   GetAdultPopulation();                    // 0x00c8f370
+    int   GetAdultPopulation();                    // 0x00c8f370
 };
 struct AgentNode {
     char mPad000[0x1a8];
@@ -466,7 +468,6 @@ struct behavior_stimuli_s00da_6880 {
     void   ClearAll(u32 lo, u32 hi);                             // 0x00bc98f0
     AnimPlayRes* Play(u32 lo, u32 hi);                           // 0x00bc96a0
     void   PlayWith(u32 lo, u32 hi, float dur, void* target);    // 0x00bc97f0
-    void   GetAny();                                             // 0x00d997e0
 };
 struct cBehaviorTreeData_s00da_6880 {
     char             mPad00[8];
@@ -547,7 +548,6 @@ struct cSPCreatureCitizen_s00da_6880 : cSPCreatureCitizen_s00da_6880_Base, Comba
     char      mPadb5c[0xb5e - 0xb5c];
     u8        mbDead;                                            // +0xb5e
 
-    cTribe_s00da_6880* GetTribe();                                          // 0x00c22f50
     int     FUN_c22dc0();                                        // 0x00c22dc0
     float   FUN_c0b9c0();                                        // 0x00c0b9c0
     int     FUN_c0ee60();                                        // 0x00c0ee60
@@ -605,7 +605,6 @@ struct BehaviorStimuli {
     u8    pad_08[0x38];
     u32 Play(u32 a, u32 flags);
     u32 ClearAll(u32 a, u32 flags);
-    void GetAny();
 };
 struct AgentOrderManager {
     u8 pad_00[8];
@@ -707,7 +706,6 @@ struct Creature {
     PtrVec* V_90()    { return (*(PtrVec* (__thiscall**)(void*))(*(char**)this + 0x90))(this); }
 
     // methods (extern)
-    cTribe_s00da_7780* GetTribe();
     Creature* FUN_00bc9b10();
     u32   FUN_00c0ee60();
     void  FUN_00c14750(bool a);
@@ -717,9 +715,6 @@ struct Creature {
     u8    WaitForAnimEventOrEnd(u32 a, u32* out, u32 b, void* c, u32 d);
     u8    AnimationFinished(u32 a);
     u32   FUN_00c0b760();
-    u8    FUN_00c0b770();
-    void* FUN_00c22a70();
-    void* FUN_00c22dc0();
     void* FUN_00c26120();
     u8    FUN_00c25480(void* a, u32 b);
     void  SetCurrentToolEffect(u32 a, i32 b);
@@ -737,18 +732,24 @@ extern i32 g_15d1164;                       // 0x015d1164
 struct ObjR_s00da84f0 { u8 pad_00[0x08]; i32 mField08; };
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
-void* FUN_00d99a10(u32 h);
-TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_half;         // 0x01471064  0.5
 typedef long double    float10;
-void* __fastcall GetTribe(void* c);                   // 0x00c22f50 (thiscall, ecx = creature)
 void* __fastcall GetChieftain(void* tribe);           // 0x00c8fd30 (thiscall, ecx = tribe)
-double RandomDoubleUniform(void* rng);                // 0x009360d0
-struct Rng { double RandomDoubleUniform(); };         // 0x009360d0 (thiscall, ecx=rng)
 // ---- items of slice s00da8630 end
+
+// The stand-ins above are the view types that carry the retail member offsets.  A call below must still name the
+// real class the function is defined on; these aliases name that class once so the call sites stay uncluttered.
+typedef cStimulusContext*                       StimulusContextPtr;   // 0x00d998d0 .. 0x00d99a10
+typedef SP::cSPCreatureCitizen*                 CitizenPtr;           // 0x00c22a70 / 0x00c22dc0 / 0x00c22f50
+typedef SP::cSPCreatureBase*                    CreatureBasePtr;      // 0x00c0b770
+typedef cTribe*                                 TribePtr;             // 0x00c8f370
+typedef cTribe_s00da_6880*                      Tribe6880Ptr;         // 0x00c22f50, 6880 view
+typedef behavior_stimuli*                       StimuliPtr;           // 0x00d997e0
+typedef TriggerMgr*                             TriggerMgrPtr;        // 0x00b3d4d0
+typedef EA::Random::RandomLinearCongruential*   RngPtr;               // 0x009360d0 / 0x00a68fb0
 
 // @ 0x00da5c80
 bool __cdecl FUN_00da5c80(void* p)
@@ -858,13 +859,13 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     if (block == 0)
         return;
 
-    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FireTarget((cSPCreatureBase*)(FUN_00d999d0(block)));
-    void* r1 = FUN_00d998d0(block, 0x116d858);
-    void* r2 = FUN_00d998d0(block, 0xee02c7);
-    void* r3 = FUN_00d998d0(block, 0x4f396a66);
+    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FireTarget(WatchMemoryBlock((StimulusContextPtr)block));
+    int r1 = QueryStimulus((StimulusContextPtr)block, 0x116d858);
+    int r2 = QueryStimulus((StimulusContextPtr)block, 0xee02c7);
+    int r3 = QueryStimulus((StimulusContextPtr)block, 0x4f396a66);
 
-    if ((other != 0 && other->GetTribe() == tribe)
-        || (r3 != 0 && (cTribe*)r3 == tribe)
+    if ((other != 0 && (TribePtr)((CitizenPtr)other)->GetTribe() == tribe)
+        || (r3 != 0 && (TribePtr)r3 == tribe)
         || (r2 != 0 && ((Res58*)r2)->GetTribeField() == tribe)
         || (r1 != 0 && ((ResTribe*)r1)->Get() == tribe))
     {
@@ -890,9 +891,9 @@ float __cdecl FUN_00da6470(cSPCreatureCitizen* c)
 float __cdecl FUN_00da64b0(cSPCreatureCitizen* c)
 {
     if (c->mF5e0 <= 1.5258789e-05f && !c->mbDead) {
-        cTribe* t = c->GetTribe();
+        cTribe* t = (TribePtr)((CitizenPtr)c)->GetTribe();
         if (t != 0)
-            return (t->GetAdultPopulation() < 2) ? _HK_REAL_ONE : 0.0f;
+            return (t->GetAdultPopulation() < 2u) ? _HK_REAL_ONE : 0.0f;
     }
     return 0.0f;
 }
@@ -903,7 +904,7 @@ float __cdecl FUN_00da6510(cSPCreatureCitizen* c)
     cSPCreatureCitizen* cCopy = c;
     if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return 0.0f;
-    cTribe* t = cCopy->GetTribe();
+    cTribe* t = (TribePtr)((CitizenPtr)cCopy)->GetTribe();
     if (t == 0)
         return 0.0f;
     return (cCopy->mF5e0 <= 1.5258789e-05f || t->mF2c8 > 0.0f) ? _HK_REAL_ONE : 0.0f;
@@ -913,7 +914,7 @@ float __cdecl FUN_00da6510(cSPCreatureCitizen* c)
 float __cdecl FUN_00da6570(cSPCreatureCitizen* c)
 {
     void* block = c->mpBTree->mStimuli.Play(0x100000, 0);
-    if (block != 0 && ((ResBlock*)block)->mpTribe == c->GetTribe())
+    if (block != 0 && ((ResBlock*)block)->mpTribe == (TribePtr)((CitizenPtr)c)->GetTribe())
         return 1.0f;
     return 0.0f;
 }
@@ -923,7 +924,7 @@ float __cdecl FUN_00da65b0(cSPCreatureCitizen* c)
 {
     void* block = c->mpBTree->mStimuli.Play(0x100000, 0);
     c->GetTargetAsCreature();
-    if (block != 0 && ((ResBlock*)block)->mpTribe == c->GetTribe())
+    if (block != 0 && ((ResBlock*)block)->mpTribe == (TribePtr)((CitizenPtr)c)->GetTribe())
         return 1.0f;
     return 0.0f;
 }
@@ -940,7 +941,7 @@ float __cdecl FUN_00da6610(cSPCreatureCitizen* c)
 {
     // the flag byte is widened into the argument's (now dead) stack slot
     int& flag = (int&)c;
-    flag = (u8)c->GetTribe()->mF556;
+    flag = (u8)((TribePtr)((CitizenPtr)c)->GetTribe())->mF556;
     return (float)flag;
 }
 
@@ -948,7 +949,7 @@ float __cdecl FUN_00da6610(cSPCreatureCitizen* c)
 float __cdecl FUN_00da6630(cSPCreatureCitizen* c, void* a, void* b, void* d, behavior_stimuli* stimuli, u8* out)
 {
     void* block = c->mpBTree->mStimuli.Play(0x8000, 0);
-    void* n1 = FUN_00d99a10(block);
+    void* n1 = GetStimulusCreature((StimulusContextPtr)block);
     if (n1 != 0) {
         ResNode* n2 = (ResNode*)FUN_00d998f0(n1);
         if (n2 != 0) {
@@ -971,7 +972,7 @@ float __cdecl FUN_00da6630(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
 float __cdecl FUN_00da66c0(cSPCreatureCitizen* c, void* a, void* b, void* d, behavior_stimuli* stimuli, u8* out)
 {
     void* block = c->mpBTree->mStimuli.Play(0x100, 0);
-    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FUN_00d999d0(block);
+    cSPCreatureCitizen* other = (cSPCreatureCitizen*)WatchMemoryBlock((StimulusContextPtr)block);
     if (other != 0 && !other->mbDead) {
         float val = other->mF5e0;
         float health = other->mCombat.GetMaxHealth();
@@ -990,7 +991,7 @@ float __cdecl FUN_00da66c0(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
 // @ 0x00da6750
 float __cdecl FUN_00da6750(cSPCreatureCitizen* c, void* a, void* b, void* d, behavior_stimuli* stimuli, u8* out)
 {
-    void* n1 = FUN_00d99a10(c->mpBTree->mStimuli.Play(0x400, 0));
+    void* n1 = GetStimulusCreature((StimulusContextPtr)c->mpBTree->mStimuli.Play(0x400, 0));
     void* n2 = FUN_00d998f0(n1);
     if (n2 != 0) {
         if (stimuli != 0)
@@ -1007,7 +1008,7 @@ float __cdecl FUN_00da6750(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
 // @ 0x00da67c0
 float __cdecl FUN_00da67c0(cSPCreatureCitizen* c, void* a, void* b, void* d, behavior_stimuli* stimuli, u8* out)
 {
-    void* r = FUN_00d998d0(c->mpBTree->mStimuli.Play(0x800, 0), 0x4f396a66);
+    int r = QueryStimulus((StimulusContextPtr)c->mpBTree->mStimuli.Play(0x800, 0), 0x4f396a66);
     if (r != 0) {
         int v = ((Res4f*)r)->mTime.GetValue();
         if (v != 0) {
@@ -1024,15 +1025,15 @@ float __cdecl FUN_00da67c0(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
 // @ 0x00da6880
 float __cdecl FUN_00da6880(cSPCreatureCitizen_s00da_6880* c, u32 a, u32 b, u8 flags, behavior_stimuli_s00da_6880* stim, u8* out)
 {
-    cSPCreatureCitizen_s00da_6880* ch = c->GetTribe()->GetChieftain();
+    cSPCreatureCitizen_s00da_6880* ch = ((Tribe6880Ptr)((CitizenPtr)c)->GetTribe())->GetChieftain();
     if (ch != 0) {
         AnimPlayRes* play = ch->mpBTree->mStimuli.Play(0, 0x80);
         if (play != 0) {
-            cSPCreatureCitizen_s00da_6880* s = (cSPCreatureCitizen_s00da_6880*)FUN_00d999d0(play);
+            cSPCreatureCitizen_s00da_6880* s = (cSPCreatureCitizen_s00da_6880*)WatchMemoryBlock((StimulusContextPtr)play);
             if (s != 0 && s->mbDead == 0) {
                 if (s->v20() == 0x18eb45e || s->mSubC0.v58() != 0) {
                     if (stim != 0)
-                        stim->GetAny();
+                        ((StimuliPtr)stim)->GetAny();
                     stim->mTarget = static_cast<Combatant*>(s);
                     stim->mF18 = 7;
                     *out = 1;
@@ -1049,7 +1050,7 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
+        if (((TriggerMgrPtr)SP::TribeRelationshipManager())->FUN_00adb360(o) == 0) {
             o->V_ec();
             p->FUN_00c14750(0);
         }
@@ -1060,7 +1061,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return FUN_00b3d4d0()->mField2c == 2;
+    return ((TriggerMgrPtr)SP::TribeRelationshipManager())->mField2c == 2;
 }
 
 // @ 0x00da7b60
@@ -1102,11 +1103,11 @@ void IdleBlock::PickNewActivity()
 {
     i32 a = 0;
     i32 b;
-    if (mpCreature14->FUN_00c0b770() != 0) {
-        b = g_MathRandom.RandomUint32Uniform(3) + 0x2c39001;
-        a = g_MathRandom.RandomUint32Uniform(2) + 2;
-        if (mpCreature14->FUN_00c22a70() != 0) {
-            void* t = mpCreature14->FUN_00c22dc0();
+    if (((CreatureBasePtr)mpCreature14)->IsAdult() != 0) {
+        b = ((RngPtr)&g_MathRandom)->RandomUint32Uniform(3) + 0x2c39001;
+        a = ((RngPtr)&g_MathRandom)->RandomUint32Uniform(2) + 2;
+        if (((CitizenPtr)mpCreature14)->GetCurrentToolEffect() != 0) {
+            void* t = (void*)((CitizenPtr)mpCreature14)->GetSpecializedTool();
             if (t != 0) {
                 Obj9cec0* u = (Obj9cec0*)FUN_00c9cec0(t);
                 if (u->mField28 != 0) {
@@ -1116,7 +1117,7 @@ void IdleBlock::PickNewActivity()
             }
         }
     } else {
-        b = g_MathRandom.RandomUint32Uniform(5) + 0x2fc3661;
+        b = ((RngPtr)&g_MathRandom)->RandomUint32Uniform(5) + 0x2fc3661;
     }
     mField00 = 1;
     mField08 = b;
@@ -1192,7 +1193,7 @@ f32 FUN_00da8430(Creature* p)
 {
     u32 h = p->mpAgentOrders->mStimuli.Play(0, 0x4000000);
     if (h != 0) {
-        AnimObj* a = (AnimObj*)FUN_00d99a10(h);
+        AnimObj* a = (AnimObj*)GetStimulusCreature((StimulusContextPtr)h);
         if (a != 0) {
             if (a->V_8() != 0) {
                 AnimObj* b = (AnimObj*)a->V_8();
@@ -1237,7 +1238,7 @@ long double FUN_00da84f0(Creature* p)
 // @ 0x00da8580
 f32 FUN_00da8580(Creature* p, i32, i32, i32, BehaviorStimuli* s, u8* out)
 {
-    AnimObj* a = (AnimObj*)FUN_00d99a10(p->mpAgentOrders->mStimuli.Play(0x8000, 0));
+    AnimObj* a = (AnimObj*)GetStimulusCreature((StimulusContextPtr)p->mpAgentOrders->mStimuli.Play(0x8000, 0));
     if (a != 0) {
         AnimObj* b = (AnimObj*)FUN_00d998f0(a);
         if (b != 0) {
@@ -1247,7 +1248,7 @@ f32 FUN_00da8580(Creature* p, i32, i32, i32, BehaviorStimuli* s, u8* out)
                 if (c != 0 && ((Creature*)c)->FUN_00c04710() != 0)
                     goto clear;
                 if (s != 0)
-                    s->GetAny();
+                    ((StimuliPtr)s)->GetAny();
                 s->mField04 = b;
                 *out = 1;
                 return 1.0f;
@@ -1295,7 +1296,7 @@ struct ChiefTarget {
 // @ 0x00da8f20
 float __cdecl f00da8f20(char* creature, int, int, int, ChiefTarget* output, bool* active)
 {
-    char* chief = (char*)GetChieftain(GetTribe(creature));
+    char* chief = (char*)GetChieftain(((CitizenPtr)creature)->GetTribe());
     if (!chief)
         return 0.0f;
     typedef Vector3* (__thiscall* GetPosition)(void*);
@@ -1319,7 +1320,7 @@ float __cdecl f00da8f20(char* creature, int, int, int, ChiefTarget* output, bool
 float10 f00da8fe0(void)
 {
     double lo = 0.1;
-    double x = ((Rng*)&g_MathRandom)->RandomDoubleUniform() * 0.9 + lo;
+    double x = ((RngPtr)&g_MathRandom)->RandomDoubleUniform() * 0.9 + lo;
     if (x >= 1.0) {
         x = 1.0;
     } else if (x < lo) {

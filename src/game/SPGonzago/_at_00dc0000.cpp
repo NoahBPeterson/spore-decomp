@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/GonzagoSystems.h"
 
 extern const float kFlagellaTurnSpeed = 10.0f;
 extern const float kSpawnOffsetMin = -25.0f;
@@ -33,7 +35,7 @@ float g_fA20 = 0.0f;     // 0x0169fa20
 float g_fA24 = 0.0f;     // 0x0169fa24
 float g_fA28 = 0.0f;     // 0x0169fa28
 float g_fA2c = 0.0f;     // 0x0169fa2c
-extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
+extern "C" SP::cSPSimulatorSpaceGame* SPGetUFOSimulator();   // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include <intrin.h>
@@ -149,20 +151,11 @@ struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
 struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
 };
-struct Sim { void* GetPlayerInventory(); };    // 0x00a1ad60 (this = UFO simulator)
 // ---- items of slice s00dc0040 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00dc18e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-class cPlanetModel_s00dc_18e0 {
- public:
-};
-}
-namespace SP {
-cPlanetModel_s00dc_18e0* PlanetModel();                                   // 0x00b3d350: cdecl, no args
-}
 namespace SP {
 extern "C" int    FUN_0102bc90(void* self, unsigned int flag, int zero) throw(...);  // 0x0102bc90: cdecl, 3 args
 }
@@ -565,7 +558,7 @@ public:
     cCommunity_s00dc_2720*     GetPlayerTribe();                         // 0x00bfc5f0
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
-cGameNounManager_s00dc_2720* NounManager();                              // 0x00b3d300
+inline cGameNounManager_s00dc_2720* NounManager() { return (cGameNounManager_s00dc_2720*)::SP::NounManager(); }  // 0x00b3d300
 enum {
     kCreatureAnimalNoun = 0x18eb45e,   // cCreatureAnimal::NOUN_ID
     kUFOFollowTree      = 0x3704748,   // behaviour-tree id already driving the candidate
@@ -632,7 +625,7 @@ struct cGameNounManager {
     IntVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint32_t id);
     IntVec* GetSomething();                       // 0x00ad49b0
 };
-cGameNounManager* NounManager_s00dc_3940();                  // 0x00b3d300
+inline cGameNounManager* NounManager_s00dc_3940() { return (cGameNounManager*)::SP::NounManager(); }  // 0x00b3d300
 struct BehaviorStimuli {
 };
 struct Stim {
@@ -797,7 +790,7 @@ Vec3* FUN_00dc00a0(Vec3* out, unsigned flags, void* arg)
     out->x = g_x444;
     out->y = g_xF448;
     out->z = g_xF44c;
-    char* inv = (char*)((Sim*)SPGetUFOSimulator())->GetPlayerInventory();
+    char* inv = (char*)SPGetUFOSimulator()->GetPlayerInventory();
     unsigned b = (flags >> 0xc) & 1;
     void* best = GetBestUFOTarget(inv, b, 0);
     if (best != 0) {
@@ -881,7 +874,7 @@ bool FUN_00dc0230(char* self)
 // @ 0x00dc0410
 bool FUN_00dc0410(char* self)
 {
-    char* inv = (char*)((Sim*)SPGetUFOSimulator())->GetPlayerInventory();
+    char* inv = (char*)SPGetUFOSimulator()->GetPlayerInventory();
     if (((Sub*)inv)->C8990(1)) return false;
     if (*(void**)(self + 0x68c) == inv) return false;
     void* old = *(void**)(self + 0x68c);
@@ -1793,7 +1786,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   HeldBody* hb = static_cast<HeldBody*>(heldObject);
   fStack_88 = (float)sqrt((double)(hb->pos[0] * hb->pos[0] + hb->pos[1] * hb->pos[1]) +
                           (double)(hb->pos[2] * hb->pos[2]));
-  cPlanetModel_s00dc_18e0* pl = PlanetModel();
+  SP::cPlanetModel* pl = SP::PlanetModel();
   float rad = ((::cPlanetModel_s00b7_ea80*)pl)->GetRadiusAt((unsigned int)(hb->pos));
   fStack_84 = (float)((double)fStack_88 - rad - 1.0);
   void* O = hb->sub34.vtbl;

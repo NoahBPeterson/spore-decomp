@@ -9,6 +9,7 @@
 #include "SP/cString.h"
 #include "SP/cHashFunction.h"
 #include "EA/Variant.h"
+#include "EA/EAString.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Manager.h"
@@ -49,6 +50,9 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <float.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/Messaging/Server.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct HashStrNode;
@@ -123,7 +127,7 @@ extern "C" const cSPVector4   kDefaultVector4;     // 0x016029dc
 extern "C" const cSPColorRGB  kDefaultColorRGB;    // 0x0152f070
 extern "C" const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
 static const float g_one = 1.0f;               // 0x01485720 (1.0f)
-extern const float g_zeroMatrix3[9] = { 0 };    // 0x01602b10 (zero matrix)
+extern const rw::math::fpu::Matrix33Template<float, 0> g_zeroMatrix3 = { 0 };    // 0x01602b10 (zero matrix)
 
 extern char gEmptyStr[];                       // 0x01667bac
 extern const char* gCmdName_Property;          // 0x0152ee54
@@ -374,13 +378,43 @@ struct String16Local6340 {
         if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin != 0)
             operator delete[](mpBegin);
     }
-    String16Local6340& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
+    __forceinline String16Local6340& assign(const wchar_t* first, const wchar_t* last) // 0x00423650
+    {
+        ((eastl::string16&)*this).assign(first, last);
+        return *this;
+    }
     String16Local6340& operator=(const String16Local6340& x) {
         if (&x != this) assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     const wchar_t* c_str() const { return mpBegin; }
 };
+
+// 0x00423650: the wide-string range assign that String16Local6340::assign is folded into. The defining file
+// declares it inline, so emit the out-of-line copy here using only already-referenced allocation primitives.
+template <>
+eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+{
+    const unsigned n = (unsigned)(last - first);
+    const unsigned old = (unsigned)(mpEnd - mpBegin);
+    if (n <= old) {
+        memcpy(mpBegin, first, n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    } else {
+        union { void* raw; wchar_t* wide; } alloc;
+        alloc.raw = operator new[]((n + 1) * 2);
+        wchar_t* data = alloc.wide;
+        memcpy(data, first, n * 2);
+        data[n] = 0;
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = data;
+        mpEnd = data + n;
+        mpCapacity = data + n + 1;
+    }
+    return *this;
+}
 
 struct String8InlDtor {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
@@ -402,8 +436,13 @@ struct String16InlDtor {
 namespace EA {
 String16Local ConvertToString16(const char* p, int len = -1);   // 0x0093c5a0
 String16Local6340 ConvertToString16_6340(const char* p, int len = -1); // 0x0093c5a0
-String8Local  ConvertToString8(const String16Local& s);         // 0x0093c570
-String8Local* ConvertToString8(String8Local* out, const String16Local* in); // 0x0093c570
+// 0x0093c570 writes into a caller-provided eastl::string8; keep the by-value spelling at the call sites.
+__forceinline String8Local ConvertToString8(const String16Local& s)
+{
+    String8Local out;
+    ConvertToString8(&((eastl::string8&)out), (const eastl::string16&)s);
+    return out;
+}
 String8InlDtor ConvertToString8Inl(const String16InlDtor& s);  // 0x0093c570
 }
 
@@ -424,7 +463,7 @@ struct VariantLocal {
         Set(type, flags, p, size, n);
     }
     ~VariantLocal() { if (mFlags & kFlagCleanup) Destruct(0); }
-    void Destruct(int);                                                            // 0x0093db80
+    __forceinline void Destruct(int cleanup) { ((EA::Variant&)*this).Destruct(cleanup != 0); }  // 0x0093db80
     bool Set(uint32_t type, int flags, const void* p, uint32_t size, uint32_t n);  // 0x0093dd80
     VariantLocal& operator=(const VariantLocal& x);                                // 0x00542b80
     VariantLocal& operator=(const bool& v);                     // 0x00422e20
@@ -676,7 +715,7 @@ struct IPropertyManager {                                           // SP::Prope
     virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
     virtual const VariantLocal* GetDefaultVariant(unsigned id);         // slot 20
 };
-IPropertyManager* __cdecl PropertyManager();                        // 0x0067de30
+
 
 struct MsgData { unsigned v, t; };
 struct MsgBase {
@@ -690,13 +729,7 @@ struct PropMsg : MsgBase {
     virtual void m0();
     ~PropMsg() { Destruct(); }
 };
-struct IMessageServer {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void Post(unsigned id, MsgBase* msg, int arg);          // slot 5
-    virtual void s6(); virtual void s7();
-    virtual void AddHandler(void* handler, unsigned id);            // slot 8
-};
-IMessageServer* __cdecl MessageServer();                            // 0x0067dcc0
+
 
 struct cCommandBase16 : cCommandBase {
     uint32_t mPad;
@@ -752,12 +785,14 @@ struct IResMgr {
     virtual void r18(); virtual void r19(); virtual void r20(); virtual void r21();
     virtual IResource* FindResource(Key* key);                     // +0x58
 };
-struct ICheatMgr {
+namespace SP {
+class cICheatManager {
+public:
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4(); virtual void c5();
     virtual void AddCheat(const char* name, void* cheat, int a);   // +0x18
 };
+}
 IResMgr* __cdecl GetResourceManager_Res();               // 0x0067dcd0
-ICheatMgr* __cdecl CheatManager();                       // 0x0067de20
 IParser* __cdecl CreateParser();                         // 0x008408d0
 IFileParser* __cdecl CreateFileParser();                 // 0x00840940
 
@@ -1700,7 +1735,7 @@ void GetVariantTypeDescription(const VariantLocal& v, String8Local& out)
 bool cPropertyManager::HandleMessage(uint32_t msg, void* data)
 {
     int* v = (int*)data;
-    IMessageServer* server = MessageServer();
+    EA::Messaging::Server* server = SP::MessageServer();
     if (msg != 0xf62ade)
         return false;
     if (v[2] == 0xb1b104) {
@@ -1715,7 +1750,7 @@ bool cPropertyManager::HandleMessage(uint32_t msg, void* data)
             else
                 lists->Erase(&f.iter, f.iter);
         }
-        server->Post(0xf62def, (MsgBase*)v, 0);
+        server->MessageSend(0xf62def, (MsgBase*)v, 0);
         ((void (__thiscall*)(void*, unsigned, int*, int, int))VFN(server, 0x18))(server, 0x16af8d8, v, 0, 0);
     }
     return true;
@@ -1831,10 +1866,7 @@ Vec10s* Vec10s::Init(unsigned n, const void* value)
 }
 
 // @ 0x006a5ea0
-struct Fill38Matrix {
-    float m[9];
-    void Assign(const float* src);  // 0x0041cb40
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Fill38Matrix;  // Assign() 0x0041cb40
 struct Fill38 {
     uint16_t     mZero0;
     uint16_t     mZero2;
@@ -2837,13 +2869,13 @@ void cPropCheat::Execute(cArguments* args)
     const char* const* argv = args->MainArguments(&argc, 1, 0x7fffffff);
 
     unsigned propId = 0;
-    PropertyManager()->LookupPropertyID(argv[0], &propId);
+    SP::PropertyManager()->GetIDFromName(argv[0], &propId);
     if (propId == 0)
         throw cError("no such property: %s", argv[0]);
 
     if (argc > 1) {
         VariantLocal v;
-        v = *PropertyManager()->GetDefaultVariant(propId);
+        v = (const VariantLocal&)SP::PropertyManager()->GetBaseProperty(propId);
         if (v.mTypeId == 0) {
             const VariantLocal* p;
             list.p->GetVariant(propId, &p);
@@ -2862,14 +2894,14 @@ void cPropCheat::Execute(cArguments* args)
         msg.d[0].v = ((unsigned*)list.p)[3];
         msg.d[1].v = ((unsigned*)list.p)[4];
         msg.d[2].v = ((unsigned*)list.p)[2];
-        MessageServer()->Post(0xf62def, &msg, 0);
+        SP::MessageServer()->MessageSend(0xf62def, &msg, 0);
     } else if (args->HasFlag("remove") || args->HasFlag("clear")) {
         list.p->RemoveProperty(propId);
         PropMsg msg;
         msg.d[0].v = ((unsigned*)list.p)[3];
         msg.d[1].v = ((unsigned*)list.p)[4];
         msg.d[2].v = ((unsigned*)list.p)[2];
-        MessageServer()->Post(0xf62def, &msg, 0);
+        SP::MessageServer()->MessageSend(0xf62def, &msg, 0);
     } else {
         Property* prop = list.p->GetProperty(propId);
         String8Local typeDesc;
@@ -2894,7 +2926,12 @@ struct InitStr16 {
     void append(const wchar_t* pBegin, const wchar_t* pEnd);           // 0x00429580
 };
 namespace EA {
-InitStr8 ConvertToString8(const InitStr16& s);                         // 0x0093c570
+__forceinline InitStr8 ConvertToString8(const InitStr16& s)             // 0x0093c570
+{
+    InitStr8 out;
+    ConvertToString8(&((eastl::string8&)out), (const eastl::string16&)s);
+    return out;
+}
 }
 
 // @ 0x006a9b60
@@ -2971,14 +3008,14 @@ bool cPropertyManager::Init()
         ((PropList*)&mBasePropertyList)->SetProperty(it->mKey, &it->mValue);
     ((VMap*)(mParsingAndTree + 4))->clear();
 
-    ICheatMgr* cheats = CheatManager();
+    SP::cICheatManager* cheats = SP::CheatManager();
     if (cheats) {
         new("App", 0, 0, 0, 0) cListPropsCheat(this);
         cPropCheat* propCheat = new("App", 0, 0, 0, 0) cPropCheat(this);
         cheats->AddCheat("prop", propCheat, 0);
     }
 
-    IMessageServer* ms = MessageServer();
+    EA::Messaging::Server* ms = SP::MessageServer();
     if (ms)
         ms->AddHandler((EA::Messaging::IHandlerRC*)this, 0xf62ade);
     return true;
@@ -3214,7 +3251,7 @@ bool cPropertyManager::Shutdown()
     mInitialized = false;
     mResourceManager = 0;
 
-    IMessageServer* ms = MessageServer();
+    EA::Messaging::Server* ms = SP::MessageServer();
     if (ms)
         ((void(__thiscall*)(void*, void*, uint32_t, int))VFN(ms, 0x2c))(
             ms, (EA::Messaging::IHandlerRC*)this, 0xf62ade, -0x270f);
@@ -3222,7 +3259,7 @@ bool cPropertyManager::Shutdown()
     if (GetResourceManager_Res() != 0)
         GetResourceManager_Res()->RegisterFactory(0, (EA::ResourceMan::Factory*)this, 0);
 
-    ICheatMgr* ch = CheatManager();
+    SP::cICheatManager* ch = SP::CheatManager();
     if (ch) {
         ((void(__thiscall*)(void*, const char*))VFN(ch, 0x1c))(ch, "listProps");
         ((void(__thiscall*)(void*, const char*))VFN(ch, 0x1c))(ch, "prop");

@@ -29,6 +29,7 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/GameNounManagerHelpers.h"
 using SP::cStar;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb720(int, int, int, int, int, int);  // 0x00aeb720
@@ -57,6 +58,7 @@ struct cMissionMgr_s00fe_ba80 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00feba80(bool);  // 0x00feba80
 };
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -122,9 +124,6 @@ struct Inventory {
 };
 struct cSPSimulatorSpaceGame {
 };
-struct cGameNounManager_s00c5_e260 {
-  void* GetPlayerTribe();          // 0x00bfc5f0
-};
 struct TribeObj {
 };
 struct SomeVec {
@@ -154,7 +153,7 @@ struct Mission {
   int     mField1fc;      // +0x1fc
 
   // base helpers (addresses from the shipped binary)
-  void* GetTargetPlanet();        // 0x00970b30
+  void* GetMissionTargetPlanet() { return ((SP::cSPMission*)this)->GetTargetPlanet(); } // 0x00970b30
   void  SetSerializer();          // 0x00c2e4e0
   bool  Init();                   // 0x00c4ad50
   int   ReadTargetPlanetType();   // 0x00c45b40
@@ -291,9 +290,7 @@ struct tVecData {
 };
 void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
-void* FUN_01021230();      // 0x01021230
 void* GetUniverseContext();// 0x01021080
-cMissionMgr* __stdcall GetMissionManager();         // 0x00feb9f0
 struct cSPMission {
     char pad_00[0x180];
 
@@ -407,10 +404,6 @@ struct cGameNoun {
     uint8_t padA4[0x148 - 0xa4];
     cNounFlagBlock mFlagBlock;      // +0x148
 };
-struct cGameNounManager_s00c6_02b0 {
-    cGameNoun* CreateNoun(uint32_t type);   // 0x00b20c60
-    cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
-};
 struct cToolID {
     uint32_t mGroup;                // +0x00
     uint32_t mType;                 // +0x04
@@ -501,7 +494,6 @@ public:
     uint32_t ReadTargetPlanetType();                    // 0x00c45b40
     void* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
     void FUN_00c47180(void* pRecord);                   // 0x00c47180
-    cPlanet_s00c6_02b0* GetTargetPlanet();                         // 0x00970b30
     cPlanet_s00c6_02b0* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
     void TriggerUIUpdate();                             // 0x00c47d80
     void GetText(uint32_t id, wstring_s00c6_02b0* pOut);           // 0x00c487d0
@@ -712,7 +704,7 @@ int Mission::FUN_00c5f150()
 void FUN_00c5f190()
 {
   FUN_00c47a10();
-  ((SP::cSPBadgeManager*)((cGameNounManager_s00c5_e260*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
+  ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
 }
 
 // @ 0x00c5f1b0
@@ -814,8 +806,8 @@ void Mission::FUN_00c5f360()
 // @ 0x00c5f3d0
 int Mission::FUN_00c5f3d0()
 {
-  if (GetTargetPlanet() != 0) {
-    Planet* p = (Planet*)GetTargetPlanet();
+  if (GetMissionTargetPlanet() != 0) {
+    Planet* p = (Planet*)GetMissionTargetPlanet();
     return p->mField13c;
   }
   return 0;
@@ -827,8 +819,8 @@ int Mission::FUN_00c5f4e0(int id)
   int v0 = (mpField1f4 != 0) ? ((Planet*)mpField1f4)->mField13c : 0;
 
   if (v0 != id) {
-    int v1 = (GetTargetPlanet() != 0)
-               ? ((Planet*)GetTargetPlanet())->mField13c
+    int v1 = (GetMissionTargetPlanet() != 0)
+               ? ((Planet*)GetMissionTargetPlanet())->mField13c
                : 0;
     if (v1 != id)
       return 0;
@@ -839,7 +831,7 @@ int Mission::FUN_00c5f4e0(int id)
 // @ 0x00c5f530
 bool cSPMissionStory201::PickUFOWreckPlanet()
 {    FUN_01021260();
-    cStar* star = (cStar*)FUN_01021230();
+    cStar* star = (cStar*)SP::GetActiveStarID();
     if (star == 0)
         return false;
 
@@ -878,7 +870,7 @@ void cSPMissionStory201::FUN_00c5f5f0()
         s = ((cBioElemSort*)0)->SortBanners();
     s->FUN_00bb9b00(0x40000, 0);
     ((cBioElemSort_s00bb_9c30*)s)->FUN_00bb9c30();
-    ((cMissionMgr_s00fe_ba80*)GetMissionManager())->FUN_00feba80(1);
+    ((cMissionMgr_s00fe_ba80*)SP::GetMissionManager())->FUN_00feba80(1);
 }
 
 // @ 0x00c5f640
@@ -967,7 +959,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
                     if (pPlanet->mpType->mHash == 0x9597ce64) {
                         pPlanet->mFlags &= ~1u;
-                        cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
+                        cGameNoun* pNoun = (cGameNoun*)SP::NounManager()->CreateNoun(EA::COM::ClassId(0x018c88e4));
                         if (pNoun) {
                             ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05f, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
@@ -979,8 +971,8 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     }
                 }
             }
-            ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf20(Mission());
-        } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
+            ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf20(Mission());
+        } else if ((cPlanet_s00c6_02b0*)((SP::cSPMission*)Mission())->GetTargetPlanet() == pMessagePlanet) {
             if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
@@ -990,7 +982,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     uint32_t hash = pPlanet->mpType->mHash;
                     if (hash == 0xba6596d0 || hash == 0xba6596d3) {
                         pPlanet->mFlags &= ~1u;
-                        cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
+                        cGameNoun* pNoun = (cGameNoun*)SP::NounManager()->CreateNoun(EA::COM::ClassId(0x018c88e4));
                         if (pNoun) {
                             ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05e, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
@@ -1014,7 +1006,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             (uint32_t)GetTriggerMgr()->FindTrigger(kScannedRuinTrigger))
             break;
         cSPMissionStory201Mission* pMission = Mission();
-        cPlanet_s00c6_02b0* pPlanet = pMission->GetTargetPlanet();
+        cPlanet_s00c6_02b0* pPlanet = (cPlanet_s00c6_02b0*)((SP::cSPMission*)pMission)->GetTargetPlanet();
         cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
         void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
         void* pContext = ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext();

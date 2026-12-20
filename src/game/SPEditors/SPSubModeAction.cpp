@@ -30,6 +30,8 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "SP/cSPUIAssetBrowser.h"
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -89,6 +91,7 @@ namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void __fastcall ClearPathList(void*);  // 0x0062CB90 (SP::cSPPlayMode_Creature::ClearPathList, declared in SP/cSPPlayMode_Creature.h)
 
 // unnamed retail callees and globals (address in the comment)
 extern float gDefaultSpeedB;                                            // 0x015F81B4
@@ -352,7 +355,6 @@ struct IApp {
     virtual void a20(); virtual void a21();
     virtual cViewer* GetViewer();                              // +0x58
 };
-IApp* App();                                                   // 0x0067DD10
 struct IModelManager {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08(); virtual void m09();
@@ -362,9 +364,7 @@ struct IMessageServer {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
     virtual void PostMSG(uint32_t a, uint32_t b, int c);       // +0x14
 };
-IMessageServer* MessageServer();                               // 0x0067DCC0
 struct cGuide { char pad[0x1c]; bool mActive; };
-cGuide* SporeGuide();                                          // 0x00401040
 struct bitset64 {
     uint32_t mWord[2];
     bitset64() { mWord[0] = 0; mWord[1] = 0; }
@@ -393,7 +393,6 @@ struct cSPPlayMode_Creature {
     cPlayModePath* CreatePath(const Vector3* pos, float a, int b, float c);   // 0x0062CB20
     int  GetPathCount();                                       // 0x0062CB10
     bool IsAtPosition(const Vector3* pos);                     // 0x0062CBC0
-    void ClearPathList();                                      // 0x0062CB90
     void AddPathTarget(cPlayModePath* p, int a);               // 0x0062CE00
 };
 struct cPlayModeUI_s0063_9a10 {
@@ -685,7 +684,7 @@ void SP::cSPPlayModeSubModeAction::UpdateBabyCelebrationTimes(unsigned int dtMs)
             float* p = (float*)((char*)(*(SP::cSPPlayMode* volatile*)&mPlayMode) + off);
             *p -= (float)dtMs * 0.001f;
             if (*p <= 0.0f) {
-                pm->SetBabySpawned(i, false);
+                ((::cSPPlayMode*)pm)->SetBabySpawned(i, false);
                 pm = mPlayMode;
                 *(float*)((char*)pm + off) = 0.0f;
             }
@@ -1052,7 +1051,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mBabyEventIDsTail[2] = 0x06035c10;
     memset(mKeyInputButtonState, 0, sizeof(mKeyInputButtonState));
     if (!mLayer) {
-        mViewer = App()->GetViewer();
+        mViewer = ((::IApp*)SP::App())->GetViewer();
         cLayerObj_s0063_9bd0* const pNew = GetLayerObj();
         cLayerObj_s0063_9bd0* const pOld = mLayer;
         if (pNew != pOld) {
@@ -1227,16 +1226,16 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         mPlayMode->ResetBabyRotation();
     }
 
-    UpdateBabyCelebrationTimes(deltaTime);
+    ((::SP::cSPPlayModeSubModeAction*)this)->UpdateBabyCelebrationTimes(deltaTime);
     mPlayMode->UpdateBabyButtonEventState(deltaTime);
     mClickTime += fDeltaTime;
     mKeyClickTime += fDeltaTime;
 
     if (mEditorBase->mModelWorld && mAnimCreatureMgr && mIsMouseDown &&
-        !((cAssetBrowser*)SP::AssetBrowser())->mActive && !SporeGuide()->mActive) {
+        !((cAssetBrowser*)SP::AssetBrowser())->mActive && !((::cGuide*)SP::SporeGuide())->mActive) {
         FilterSettings filter;
         Vector3 rayStart, rayDir;
-        App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
+        ((::IApp*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
         _H::AddPtrB(&rayStart, rayDir * -500.0f);
         filter.collisionMode = 4;
         filter.SetRequiredGroup(((IModelManager*)SP::ModelManager())->GetGroupIndex(0x3e97417, 0));
@@ -1249,7 +1248,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                 path->mbFlag = true;
                 if (mPlayMode->mCreatures[0]->GetPathCount() != 1 ||
                     !mPlayMode->mCreatures[0]->IsAtPosition(&hit)) {
-                    mPlayMode->mCreatures[0]->ClearPathList();
+                    ClearPathList(mPlayMode->mCreatures[0].mpObject);
                     mPlayMode->mCreatures[0]->AddPathTarget(path, 0);
                 }
                 mCurrTargetPosition = hit;
@@ -1267,7 +1266,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                     xform.SetPos(hit);
                     mCursorEffect->SetTransform(xform);
                 }
-                MessageServer()->PostMSG(0x52f180, 0x19, 0);
+                ((::IMessageServer*)SP::MessageServer())->PostMSG(0x52f180, 0x19, 0);
             }
             if (mIsFirstClick && !mIsPickingUp) {
                 if (mPlayMode->mBabyPhotoMode) {
@@ -1288,10 +1287,10 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         mIsWalking = false;
     } else if ((mMouthBidx && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04940(0) || mAnimCreature->IsEventActiveB(0) ||
                                ((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04990(0))) ||
-               ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
+               ((cAssetBrowser*)SP::AssetBrowser())->mActive || ((::cGuide*)SP::SporeGuide())->mActive) {
         mIsWalking = false;
         SetIdleAnimation(mAnimCreature, mCreatureID, 0, 0);
-        if (mMouthBidx || ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
+        if (mMouthBidx || ((cAssetBrowser*)SP::AssetBrowser())->mActive || ((::cGuide*)SP::SporeGuide())->mActive) {
             Vector3 pos;
             mAnimCreatureMgr->GetCreaturePosition(mCreatureID, &pos);
             mCurrTargetPosition = pos;
@@ -1417,7 +1416,7 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
     case 0x44eec00: {
         RecordEvent2(0xf9cd1d06, GetRecorderState());
         Stopwatch* t = &mFaceUserTimer;
-        if (!(t->GetElapsedTimeFloat() <= 0.0f))
+        if (!(((::EA::Stopwatch*)t)->GetElapsedTimeFloat() <= 0.0f))
             return true;
         t->mField[0] = 0;
         t->mField[1] = 0;

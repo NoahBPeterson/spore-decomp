@@ -18,6 +18,10 @@ extern "C" char g_149c67c[];
 #include "SP/cInputStrategy.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPPlanetaryArtifact.h"
 #include <intrin.h>
 #include <new>
@@ -719,7 +723,6 @@ extern "C" void FUN_00e186d0(); // 0x00e186d0 OnNotify
 void __fastcall FUN_00e18bb0(void* win);             // 0x00e18bb0 Construct
 void __fastcall FUN_00e18980(void* win);             // 0x00e18980 DestroyMembers
 void __fastcall FUN_00e18a30(void* win);             // 0x00e18a30 ShutdownA
-bool __cdecl    FUN_00571db0(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00571db0
 extern "C" bool FUN_00e0a4c0(); // 0x00e0a4c0
 extern "C" void FUN_00663860(); // 0x00663860 feed AddWindow
 extern "C" void* FUN_00e36650(); // 0x00e36650
@@ -750,11 +753,11 @@ public:
 };
 // Five-word handler registration stored after the tooltip and string.
 struct ToolHandlerState {
-    void* mpHandler;
-    uint32_t mHandlerArg1;
-    uint32_t mHandlerArg2;
-    uint32_t mHandlerArg3;
-    uint32_t mHandlerArg4;
+    EA::Messaging::Server* mpHandler;
+    EA::Messaging::IHandler* mHandlerArg1;
+    unsigned int const* mHandlerArg2;
+    unsigned int mHandlerArg3;
+    int mHandlerArg4;
 };
 class cToolWindow : public UTFWin::InteractiveWinProc {
 public:
@@ -800,14 +803,6 @@ public:
     float* GetFloat();           // 0x0041ea70
     int32_t* GetInt();           // 0x0041e990
 };
-class cPropertyManager {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8) VSLOT(9) VSLOT(10)
-    virtual void GetProperty(uint32_t nKey, uint32_t nId,
-                             cPropertyList** ppProperty); // +0x2c
-};
-cPropertyManager* PropertyManager(); // 0x0067de30
 void GetToolAvailability(cPropertyList* pProperty, uint32_t* pnTool,
                          uint32_t* pnAvailability); // 0x0107b120
 class cUIObject {
@@ -1029,11 +1024,11 @@ void cToolWindow::FUN_0107ac20()
     if (!mFlag40)
         return;
     ToolHandlerState* state = &mHandler;
-    void* h = state->mpHandler;
+    EA::Messaging::Server* h = state->mpHandler;
     if (h != 0) {
         state->mpHandler = 0;
-        FUN_00571db0(h, state->mHandlerArg1, state->mHandlerArg2,
-                    state->mHandlerArg3, state->mHandlerArg4);
+        EA::Messaging::RemoveHandler(h, state->mHandlerArg1, state->mHandlerArg2,
+                                     state->mHandlerArg3, state->mHandlerArg4);
     }
     ((void (__thiscall *)(void *, int))FUN_00662920)(mpFeedList, 0);
     FUN_00e0a640(Sub());
@@ -1138,11 +1133,11 @@ void cToolWindow::FUN_0107af00()
     if (p != 0)
         ((void(__thiscall*)(void*)) (*(void***)p)[4 / 4])(p);
     ToolHandlerState* state = &mHandler;
-    void* h = state->mpHandler;
+    EA::Messaging::Server* h = state->mpHandler;
     if (h != 0) {
         state->mpHandler = 0;
-        FUN_00571db0(h, state->mHandlerArg1, state->mHandlerArg2,
-                    state->mHandlerArg3, state->mHandlerArg4);
+        EA::Messaging::RemoveHandler(h, state->mHandlerArg1, state->mHandlerArg2,
+                                     state->mHandlerArg3, state->mHandlerArg4);
     }
     mString.~cString();
     FUN_00e364d0(Tooltip());
@@ -1230,8 +1225,6 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 }
 
 extern "C" void*  FUN_01002bd0();   // 0x01002bd0 SpaceGameGet
-extern "C" void*  FUN_00a1ad60();   // 0x00a1ad60 GetPlayerInventory
-namespace SP { uint32_t SpaceTrading(); } // 0x00b3d3d0
 extern "C" bool   FUN_00ff3d10();   // 0x00ff3d10
 extern "C" bool   FUN_0104cbc0();   // 0x0104cbc0
 extern "C" uint32_t FUN_00a02d30(); // 0x00a02d30
@@ -1249,8 +1242,8 @@ struct Key_s0107_b120 {
 bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability)
 {
     void* game = FUN_01002bd0();
-    void* invRaw = ((void* (__thiscall*)(void*))FUN_00a1ad60)(game);
-    uint32_t player = SP::SpaceTrading();
+    void* invRaw = ((SP::cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
+    SP::cSPSpaceTrading* player = SP::SpaceTrading();
     if (pTool == 0 || invRaw == 0 || player == 0)
         return false;
 
@@ -1294,7 +1287,7 @@ bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailabilit
             return true;
         }
     } else {
-        bool r = ((bool (__thiscall*)(uint32_t, Key))FUN_0103bef0)(player, key);
+        bool r = ((bool (__thiscall*)(SP::cSPSpaceTrading*, Key))FUN_0103bef0)(player, key);
         *pnTool = (r ? 1u : 0u) + 1u;
     }
     return true;
@@ -1308,13 +1301,13 @@ bool cSPUITools_s0107_b260::PopulateSelected(cUIObject* pObject)
     uint32_t nTool = 0;
     uint32_t nAvailability = 0;
 
-    cPropertyManager* pManager = PropertyManager();
+    SP::cIPropertyManager* pManager = SP::PropertyManager();
     if (pProperty != 0) {
         pProperty->Release();
         pProperty = 0;
     }
     nTool = pObject->GetTypeId();
-    pManager->GetProperty(0x30608f0b, nTool, &pProperty);
+    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
     GetToolAvailability(pProperty, &nTool, &nAvailability);
     if (pProperty != 0) {
         pProperty->Release();
@@ -1352,12 +1345,12 @@ void cSPUITools_s0107_b260::PopulateRight()
     uint32_t nTool = 0;
     uint32_t nAvailability = 0;
 
-    cPropertyManager* pManager = PropertyManager();
+    SP::cIPropertyManager* pManager = SP::PropertyManager();
     if (pProperty != 0) {
         pProperty->Release();
         pProperty = 0;
     }
-    pManager->GetProperty(0x30608f0b, nTool, &pProperty);
+    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
     GetToolAvailability(pProperty, &nTool, &nAvailability);
     if (pProperty != 0) {
         pProperty->Release();
@@ -1376,8 +1369,8 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
         mpFeedList->SetActive(true);
         void* pListener = (char*)this + 0xc;
         mHandler.mpHandler = SP::MessageServer();
-        mHandler.mHandlerArg1 = (uint32_t)pListener;
-        mHandler.mHandlerArg2 = (uint32_t)g_1400244;
+        mHandler.mHandlerArg1 = (EA::Messaging::IHandler*)pListener;
+        mHandler.mHandlerArg2 = (unsigned int const*)g_1400244;
         mHandler.mHandlerArg3 = 1;
         mHandler.mHandlerArg4 = 0;
         cMessageServer* pServer = (cMessageServer*)mHandler.mpHandler;

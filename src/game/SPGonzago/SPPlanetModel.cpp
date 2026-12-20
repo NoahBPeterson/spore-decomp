@@ -39,6 +39,9 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "eastl/allocator.h"
 #include "SP/EastlStandIns.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+#include "SP/EditorUtils/ExportContainers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -129,9 +132,6 @@ struct IPlanet { virtual void v00(); virtual void v04(); virtual void v08(); vir
 }
 namespace SP {
 class cPlanetModel_s00b7_f920 { public: uint32_t pad[0x24 / 4]; IPlanet* mpPlanet; };  // +0x24
-}
-namespace SP {
-cPlanetModel_s00b7_f920* PlanetModel();   // 0x00b3d350
 }
 class cArcRibbon {
 public:
@@ -265,6 +265,7 @@ struct Layer {
 };
 struct cStaticBuffer {
     void Dispatch(void *a, void *b);   // 0x007a3e60
+    void Flush();                      // 0x007a4710
 };
 struct Vertex {
     float x, y, z;
@@ -604,7 +605,6 @@ struct CityOps {
 struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
-void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
 SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10(void);   // 0x00cd7d10
 void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);   // 0x00d3d420
 void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);   // 0x00acdff0
@@ -770,7 +770,7 @@ struct ISphere {
 virtual void a();
 virtual void b();
 virtual void c();
-    virtual cTerrainMapSet* GetMap();                                    // slot 0xc
+    virtual SP::cTerrainMapSet* GetMap();                                    // slot 0xc
 };
 struct cPlanetModel {
     char     pad00[0x20];
@@ -780,12 +780,12 @@ struct cPlanetModel {
     float GetWaterHeight()                                               // 0xb7e390
     {
         if (mpISphere != 0) {
-            cTerrainMapSet* t = mpISphere->GetMap();
+            SP::cTerrainMapSet* t = mpISphere->GetMap();
             return t->mWaterHeight * t->mMaxHeight + t->mRadius;
         }
         return 0.0f;
     }
-    cTerrainMapSet* GetTerrain()
+    SP::cTerrainMapSet* GetTerrain()
     {
         if (mpISphere != 0 && mpISphere->GetMap() != 0)
             return mpISphere->GetMap();
@@ -802,7 +802,7 @@ struct cPlanetModel {
     float GetHeightAt(const Vec3_s00b8_9a30& p)
     {
         if (mpSphere != 0)
-            return mpISphere->GetMap()->GetHeightAt(&p);
+            return mpISphere->GetMap()->GetHeightAt(*(const cSPVector3*)&p);
         return GetRadius();
     }
 };
@@ -1296,8 +1296,8 @@ struct AutoRefCount {
     static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
 struct Pod12 { float x, y, z; };                                     // 12-byte POD
-template<class T> struct ResizeHoles { enum { N = 6 }; };
-template<> struct ResizeHoles<AutoRefCount> { enum { N = 15 }; };
+template<class T> struct ResizeHolesLocal { enum { N = 6 }; };
+template<> struct ResizeHolesLocal<AutoRefCount> { enum { N = 15 }; };
 template<class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest);   // out of line
 template<class T> inline void destruct(T* first, T* last)
 { for (; first < last; ++first) first->~T(); }
@@ -1370,7 +1370,7 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 {
     if (n > size()) {
         insert(mpEnd, n - size(), T());
-        ScratchSlots<ResizeHoles<T>::N>();
+        ScratchSlots<ResizeHolesLocal<T>::N>();
     } else
         erase(mpBegin + n, mpEnd);
 }
@@ -1437,7 +1437,6 @@ struct RayHitResult {
     void* entity;                          // +0x2c
 };
 float* FUN_0059aed0(float* out, const float* a, const float* b);    // 0x0059aed0
-namespace SP { int   GonzagoPhysics(); }                                                // 0x00b3d310
 void  FUN_00b65b10(const RadialRay* ray, void* world, void* obj, bool useWorld, unsigned int filterInfo, RayHitResult* out); // 0x00b65b10
 struct cPlanetModel_s00b8_15a0 {
     char  pad0[0x20];
@@ -1480,7 +1479,7 @@ struct cITerrainSphere {
     virtual void s0();
     virtual void s1();
     virtual void s2();
-    virtual cTerrainMapSet_s00b8_32d0* s3();               // +0xC
+    virtual SP::cTerrainMapSet* s3();               // +0xC
 };
 struct cPlanetModel_s00b8_32d0 {
     char pad0[0x20];
@@ -1500,11 +1499,10 @@ struct cPlanetModel_s00b8_32d0 {
     void MakeRandomWorldPosition(Vec3POD* out, int a, float b, float c);  // 0x00b81780 (cPlanetModel::MakeRandomWorldPosition)
     void FUN_00b81630(Vec3POD* out, const Vec3POD* in);  // 0x00b81630 ProjectToWaterSurface
 };
-cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0();                    // 0x00b3d350, cdecl
+
 void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x698180, cdecl
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
-void* PropertyManager();                        // 0x67de30, cdecl
-void* MessageServer();                          // 0x67dcc0, cdecl
+
 extern const Vec3POD kQuatRef;                  // 0x01688278
 struct HashTableA {
     char pad0[4];
@@ -2030,7 +2028,7 @@ struct ISphere_s00b8_4270__g8 {
     virtual void v00();
     virtual void v01();
     virtual void v02();
-    virtual cTerrainMapSet_s00b8_4270__g8* GetMap();                       // slot +0x0c
+    virtual SP::cTerrainMapSet* GetMap();                       // slot +0x0c
 };
 struct cPlanetModel_s00b8_4270__g8 {
     char      pad00[0x20];
@@ -2139,9 +2137,9 @@ float cPlanetModel_s00b7_ea80::FUN_ecc0(const Vec3* v)
 // @ 0x00b7ee70
 void cPlanetModel_s00b7_ea80::FUN_ee70(Vec3* out, Vec3* in)
 {
-    Vec3 n;
-    cTerrainData* d = (cTerrainData*)((void*(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-    d->FUN_00f92c20(&n, in);          // surface normal of `in`
+    cSPVector3 n;
+    SP::cTerrainMapSet* d = (SP::cTerrainMapSet*)((void*(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+    n = d->GetNormalAt(*(const cSPVector3*)in);   // surface normal of `in`
     float x = in->x, y = in->y, z = in->z;
     float inv = 1.0f / sqrtf(x * x + y * y + z * z);
     float nx = n.x, ny = n.y, nz = n.z;
@@ -2388,10 +2386,10 @@ void cArcRibbon::DrawArc(const Vector3& a, const Vector3& b, uint32_t color)
     Vector3 endTangent = -b.Normalized() * 90.0f;
 
     float gridOffset = SP::DebugDrawGrid()->GetInfo()->mHeightOffset;
-    SP::cPlanetModel_s00b7_f920* pPlanetModel = SP::PlanetModel();
+    SP::cPlanetModel* pPlanetModel = SP::PlanetModel();
     float radius;
-    if (pPlanetModel->mpPlanet && pPlanetModel->mpPlanet->GetInfo())
-        radius = pPlanetModel->mpPlanet->GetInfo()->mRadius;
+    if (pPlanetModel->mpISphere && pPlanetModel->mpISphere->GetMapSet())
+        radius = pPlanetModel->mpISphere->GetMapSet()->mRadius;
     else
         radius = 500.0f;
     radius = radius + gridOffset + 5.0f;
@@ -2673,7 +2671,7 @@ void Mode::Submit()
         m_buffer = 0;
         ((void (__thiscall *)(void *))((RefObj *)pOld)->m_vtbl[2])(pOld);
     }
-    Draw *pDraw2 = (Draw *)gDrawHolder->m_draw;
+    cStaticBuffer* pDraw2 = (cStaticBuffer*)gDrawHolder->m_draw;
     pDraw2->Flush();
     m_buffer = gDrawHolder->m_draw;
     gDrawHolder->m_draw = 0;
@@ -2973,7 +2971,7 @@ void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3
 // @ 0x00b82310
 long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
 {
-    int h = SP::GonzagoPhysics();
+    int h = (int)SP::GonzagoPhysics();
     if (*(int*)(h + 0x20) != 0)
         return GetRadiusAt((uint)param);
 
@@ -3056,10 +3054,10 @@ bool cPlanetModel_s00b8_32d0::FUN_00b832d0(const float* dir, float step)
                 if (mpISphere != 0) {
                     Vec3POD p;
                     p.x = local_2c; p.y = local_28; p.z = local_24;
-                    cTerrainMapSet_s00b8_32d0* pcVar6 = mpISphere->s3();
-                    float h = pcVar6->GetHeightAt(&p);
-                    cTerrainMapSet_s00b8_32d0* pc2 = mpISphere->s3();
-                    if (h < pc2->f3c * pc2->f38 + pc2->f34)
+                    SP::cTerrainMapSet* pcVar6 = mpISphere->s3();
+                    float h = pcVar6->GetHeightAt(*(const cSPVector3*)&p);
+                    SP::cTerrainMapSet* pc2 = mpISphere->s3();
+                    if (h < pc2->mWaterHeight * pc2->mMaxHeight + pc2->mRadius)
                         return 1;
                 }
                 angle = angle + 1.0f / step;
@@ -3078,9 +3076,9 @@ float cPlanetModel_s00b8_32d0::FUN_00b83620(int a, float b)
         Vec3POD local_c;
         MakeRandomWorldPosition(&local_c, a, 0.0f, b);
         if (mpISphere != 0) {
-            float h = mpISphere->s3()->GetHeightAt(&local_c);
-            cTerrainMapSet_s00b8_32d0* m = mpISphere->s3();
-            if (h < m->f3c * m->f38 + m->f34)
+            float h = mpISphere->s3()->GetHeightAt(*(const cSPVector3*)&local_c);
+            SP::cTerrainMapSet* m = mpISphere->s3();
+            if (h < m->mWaterHeight * m->mMaxHeight + m->mRadius)
                 iVar3 = iVar3 + 1;
         }
         iVar4 = iVar4 - 1;
@@ -3091,19 +3089,19 @@ float cPlanetModel_s00b8_32d0::FUN_00b83620(int a, float b)
 // @ 0x00b836b0
 float FUN_00b836b0(uint param_1, uint param_2)
 {
-    cPlanetModel_s00b8_32d0* iVar2 = PlanetModel_s00b8_32d0();
+    cPlanetModel_s00b8_32d0* iVar2 = (cPlanetModel_s00b8_32d0*)SP::PlanetModel();
     int iVar4 = *(int*)((char*)iVar2 + 0x4c);
-    cTerrainMapSet_s00b8_32d0* iVar3 = iVar2->mpISphere->s3();
-    float fVar5 = iVar3->f34;
+    SP::cTerrainMapSet* iVar3 = iVar2->mpISphere->s3();
+    float fVar5 = iVar3->mRadius;
     uint uVar1 = *(uint*)(iVar4 + (((param_2 >> 8 & 0xff) + (param_2 >> 0x11) * 0x80) * 0x80 +
                                    (param_2 & 0xff)) * 4);
-    float fVar6 = iVar3->f38;
+    float fVar6 = iVar3->mMaxHeight;
     float fVar7;
     if (iVar2->mpISphere == 0) {
         fVar7 = 0.0f;
     } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar7 = p->f3c * p->f38 + p->f34;
+        SP::cTerrainMapSet* p = iVar2->mpISphere->s3();
+        fVar7 = p->mWaterHeight * p->mMaxHeight + p->mRadius;
     }
     fVar5 = ((float)(int)((uVar1 & 0xffff) - 0x8000) * fVar6) * kHeightUnit + fVar5;
     if (fVar7 <= fVar5)
@@ -3122,8 +3120,8 @@ float FUN_00b836b0(uint param_1, uint param_2)
     if (iVar2->mpISphere == 0) {
         fVar6 = 0.0f;
     } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar6 = p->f3c * p->f38 + p->f34;
+        SP::cTerrainMapSet* p = iVar2->mpISphere->s3();
+        fVar6 = p->mWaterHeight * p->mMaxHeight + p->mRadius;
     }
     return fVar6 * (float)sqrtf(((B.y - A.y) * (B.y - A.y) + (B.x - A.x) * (B.x - A.x)) + dz * dz) *
            (10.0f - fVar5b);
@@ -3132,7 +3130,7 @@ float FUN_00b836b0(uint param_1, uint param_2)
 // @ 0x00b83870
 uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 {
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     int listA = 0, listB = 0;
     // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
     uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
@@ -3211,7 +3209,7 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
             local_40.vftable = 0;
             local_40.mFieldC = 0;
             local_40.mField10 = value;
-            void** piVar1 = (void**)MessageServer();
+            void** piVar1 = (void**)SP::MessageServer();
             ((void (__thiscall*)(void*, int, void*, int))(*(void***)piVar1)[0x14 / 4])(piVar1, 0x66603cd, &local_40, 0);
         }
         int iVar2 = mBegin + index * 0x18;
@@ -3223,7 +3221,7 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
 // @ 0x00b84730
 void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
 {
-    RwVector3 pos;
+    cSPVector3 pos;
     RwVector3 dir;
     RandomDirection3(&dir);
     volatile float radius = GetRadiusAt(dir);
@@ -3238,12 +3236,12 @@ void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
         if (mpISphere == 0)
             break;
         float height = mpISphere->GetMap()->GetHeightAt(pos);
-        cTerrainMapSet_s00b8_4270__g8* terrain = mpISphere->GetMap();
+        SP::cTerrainMapSet* terrain = mpISphere->GetMap();
         float water = terrain->mWaterHeight * terrain->mMaxHeight + terrain->mRadius;
         if (water <= height)
             break;
 
-        RwVector3 ndir;
+        cSPVector3 ndir;
         RandomDirection3(&ndir);
         float r;
         if (mpSphere != 0) {
@@ -3256,7 +3254,7 @@ void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
         dir.x = ndir.x * r;
         dir.y = ndir.y * r;
         dir.z = ndir.z * r;
-        pos = dir;
+        pos.x = dir.x; pos.y = dir.y; pos.z = dir.z;
     } while (i < 10000);
 
     if (i < 10000) {
@@ -4120,7 +4118,7 @@ int32_t cCellGrid::CellFromDirection(float* dir)
 
     int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
     if (result == 0) {
-        void* nounMgr = FUN_00b3d300();
+        void* nounMgr = SP::NounManager();
         GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
@@ -4673,7 +4671,7 @@ float SP::cPlanetModel::GetMinAltitude() const
 }
 
 // ===================== migrated from match/slices/s00473890/s00473890.cpp =====================
-extern "C" int __cdecl FUN_0042dee0(...);
+
 extern "C" int __cdecl FUN_004b6bf0(...);
 #pragma pack(push, 1)
 struct Fr0_00473890 {
@@ -4700,7 +4698,7 @@ void D_00473890::FUN_00473890(int a4)
 {
     Fr0_00473890 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 12), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)(int)EASTL_Allocate((void*)((char*)this + 12), (unsigned int)(a4 * 12), (unsigned int)4, (unsigned int)0) : 0);
         fb.v_l52 = (int)(int)*(int*)((char*)(int)this + 4);
         fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
         fb.v_l16 = (int)(int)FUN_004b6bf0((unsigned int)fb.v_l48, (unsigned int)fb.v_l52, (unsigned int)fb.v_l12);
@@ -5079,7 +5077,7 @@ struct cITerrainSphere_s00b82470 {
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual cTerrainMapSet_s00b82470* GetMapSet();    // +0xc
+    virtual SP::cTerrainMapSet* GetMapSet();    // +0xc
 };
 struct cTerrainMapBase_s00b82470 {
     char pad0[8];
@@ -5276,7 +5274,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Ve
     if (mpISphere == 0) {
         waterProbe = 0.0f;
     } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
+        SP::cTerrainMapSet* m = mpISphere->GetMapSet();
         waterProbe = m->mWaterHeight * m->mMaxHeight + m->mRadius;
     }
     float fx = from->x;
@@ -5385,7 +5383,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::SnapA(Vec3_s00b82470* out, const Vec3_s0
     if (mpISphere == 0) {
         water = 0.0f;
     } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
+        SP::cTerrainMapSet* m = mpISphere->GetMapSet();
         water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
     }
     if (water * water < len2) {
@@ -5393,7 +5391,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::SnapA(Vec3_s00b82470* out, const Vec3_s0
     } else if (mpISphere == 0) {
         len2 = 0.0f;
     } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
+        SP::cTerrainMapSet* m = mpISphere->GetMapSet();
         len2 = m->mWaterHeight * m->mMaxHeight + m->mRadius;
     }
     float inv = 1.0f / (float)sqrt((double)(origLen2 + kEps_s00b82470));
@@ -5465,9 +5463,9 @@ float cPlanetModel_s00b82470::SurfaceDistance(const Vec3_s00b82470* p, const Vec
 // @ 0x00b82fc0
 int cPlanetModel_s00b82470::ClassifyPoint(const Vec3_s00b82470* dir)
 {
-    cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
+    SP::cTerrainMapSet* m = mpISphere->GetMapSet();
     if (mpISphere != 0 && m != 0) {
-        float h = m->GetHeightAt(dir);
+        float h = m->GetHeightAt(*(const cSPVector3*)dir);
         float f = m->mWaterHeight * m->mMaxHeight + m->mRadius - h;
         if (f > 0.0f && f > kTiny_s00b82470) {
             if (f < kTwo_s00b82470) {
@@ -5625,14 +5623,14 @@ void cPlanetModel_s00b8_32d0::FUN_00b83c40(const float* dir, float radius, uint 
                                                 float local_88b, fStack_84, fStack_80b;
                                                 if (mFlagF0 == '\0') {
                                                     if (mpSphere == 0) {
-                                                        cTerrainMapSet_s00b8_32d0* p = (mpISphere == 0) ? 0 : mpISphere->s3();
+                                                        SP::cTerrainMapSet* p = (mpISphere == 0) ? 0 : mpISphere->s3();
                                                         if (p == 0)
                                                             fStack_80b = 500.0f;
                                                         else
-                                                            fStack_80b = p->f34;
+                                                            fStack_80b = p->mRadius;
                                                     } else {
-                                                        cTerrainMapSet_s00b8_32d0* p = mpISphere->s3();
-                                                        fStack_80b = p->GetHeightAt((const Vec3POD*)local_ac);
+                                                        SP::cTerrainMapSet* p = mpISphere->s3();
+                                                        fStack_80b = p->GetHeightAt(*(const cSPVector3*)local_ac);
                                                     }
                                                     local_c4b = 1.0f / (float)sqrt((double)((local_ac[2] * local_ac[2] + (local_ac[0] * local_ac[0] + local_ac[1] * local_ac[1])) + 1e-08f));
                                                     local_88b = (local_c4b * local_ac[0]) * fStack_80b;
@@ -6184,7 +6182,6 @@ struct cTerrainSource {
     virtual int Slot4();
 };
 struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
-cPlanetModel* PlanetModel();                                         // 0x00b3d350
 struct cStaticBuffer { int GetVertexBuffer(int, RibbonVertex**, int*); void Unlock(); };
 struct cStaticBufferDraw_s00b86500 { cStaticBuffer* mpBuffer; };
 extern cStaticBufferDraw_s00b86500* gStaticBufferDraw;               // 0x015ddc84
@@ -6203,10 +6200,10 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
     uint32_t col = color | 0xff000000;
 
     float radius;
-    RB::cPlanetModel* planet = RB::PlanetModel();
-    if (planet->mpTerrain != 0) {
-        RB::cTerrainParams* tp = planet->mpTerrain->GetParams();
-        radius = tp->f3c * tp->f38 + tp->f34;
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    if (planet->mpISphere != 0) {
+        SP::cTerrainMapSet* tp = planet->mpISphere->GetMapSet();
+        radius = tp->mWaterHeight * tp->mMaxHeight + tp->mRadius;
     } else {
         radius = 0.0f;
     }
@@ -6347,11 +6344,10 @@ struct RibbonVertex { Vec3 pos; Vec3 miter; uint32_t color; float u; float v; };
 struct cTerrainMapSet { float GetHeightAt(const Vec3* unitDir); };  // 0x00f927c0
 struct cTerrainSource {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
-    virtual cTerrainMapSet* GetTerrainMapSet();   // +0x0c
+    virtual SP::cTerrainMapSet* GetTerrainMapSet();   // +0x0c
     virtual int Slot4();
 };
 struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
-cPlanetModel* PlanetModel();                                         // 0x00b3d350
 struct cStaticBuffer { int GetVertexBuffer(int, RibbonVertex**, int*); void Unlock(); };
 struct cStaticBufferDraw_s00b872c0 { cStaticBuffer* mpBuffer; };
 extern cStaticBufferDraw_s00b872c0* gStaticBufferDraw;               // 0x015ddc84
@@ -6376,8 +6372,8 @@ void __stdcall BuildPathRibbon(RB2::PathVector* path, unsigned color)
     RB2::cStaticBufferDraw_s00b872c0* draw = RB2::gStaticBufferDraw;
     uint32_t col = color | 0xff000000;
 
-    RB2::cTerrainMapSet* mapSet = RB2::PlanetModel()->mpTerrain->GetTerrainMapSet();
-    RB2::PlanetModel()->mpTerrain->Slot4();
+    SP::cTerrainMapSet* mapSet = SP::PlanetModel()->mpISphere->GetMapSet();
+    SP::PlanetModel()->mpISphere->GetStateMgr();
 
     RB2::RibbonVertex storage[128];
     RB2::VertexVector verts;
@@ -6437,11 +6433,11 @@ void __stdcall BuildPathRibbon(RB2::PathVector* path, unsigned color)
 
         float px = P->x;
         float inv = 1.0f / sqrtf((P->y * P->y + P->z * P->z) + px * px);
-        Vec3 dir;
+        cSPVector3 dir;
         dir.x = px * inv;
         dir.y = inv * P->y;
         dir.z = P->z * inv;
-        float h = mapSet->GetHeightAt(&dir) + 4.0f;
+        float h = mapSet->GetHeightAt(dir) + 4.0f;
         Vec3 S;
         S.x = dir.x * h;
         S.y = dir.y * h;
@@ -6606,7 +6602,7 @@ struct cTerrainMapSet {
 };
 struct cTerrainSource {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
-    virtual cTerrainMapSet* GetTerrainMapSet();   // +0x0c
+    virtual SP::cTerrainMapSet* GetTerrainMapSet();   // +0x0c
 };
 int __cdecl GridCellRects(int size, const int* cell, int radius, int* out);  // 0x00685450
 extern const unsigned char g_faceAxes[];     // 0x014653b8
@@ -6728,8 +6724,8 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
 
     float seaLevel;
     if (mpTerrain) {
-        cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
-        seaLevel = ms->mFactor * ms->mScale + ms->mBase;
+        SP::cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
+        seaLevel = ms->mWaterHeight * ms->mMaxHeight + ms->mRadius;
     } else {
         seaLevel = 0.0f;
     }
@@ -6755,15 +6751,15 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
         stp = 1.0f;
     float t = flen - stp;
     while (t > 0.0f) {
-        Vec3 p;
+        cSPVector3 p;
         p.y = ny * t + pos->y;
         p.z = nz * t + pos->z;
         p.x = pos->x + nx * t;
         float h;
         if (mUseHeightMap) {
-            h = mpTerrain->GetTerrainMapSet()->GetHeightAt(&p);
+            h = mpTerrain->GetTerrainMapSet()->GetHeightAt(p);
         } else if (mpTerrain && mpTerrain->GetTerrainMapSet()) {
-            h = mpTerrain->GetTerrainMapSet()->mBase;
+            h = mpTerrain->GetTerrainMapSet()->mRadius;
         } else {
             h = 500.0f;
         }
@@ -6775,16 +6771,16 @@ bool RC::cPlanetModel::RayCast(const Vec3* pos, float maxDist, Vec3* out, float 
 
     float h2;
     if (mUseHeightMap) {
-        h2 = mpTerrain->GetTerrainMapSet()->GetHeightAt(out);
+        h2 = mpTerrain->GetTerrainMapSet()->GetHeightAt(*(const cSPVector3*)out);
     } else if (mpTerrain && mpTerrain->GetTerrainMapSet()) {
-        h2 = mpTerrain->GetTerrainMapSet()->mBase;
+        h2 = mpTerrain->GetTerrainMapSet()->mRadius;
     } else {
         h2 = 500.0f;
     }
     float sea2;
     if (mpTerrain) {
-        cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
-        sea2 = ms->mFactor * ms->mScale + ms->mBase;
+        SP::cTerrainMapSet* ms = mpTerrain->GetTerrainMapSet();
+        sea2 = ms->mWaterHeight * ms->mMaxHeight + ms->mRadius;
     } else {
         sea2 = 0.0f;
     }

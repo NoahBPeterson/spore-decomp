@@ -29,12 +29,6 @@
 #include "SP/Accessor.h"
 #include "SPGonzago/VectorOperators.h"
 struct Triple_004e19a0;
-struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
-    int FUN_00455cf0(int);  // 0x00455cf0
-};
-struct D_004b5570 {  // defined in SPBake/_at_004b5570.cpp
-    int FUN_004b5570(int, int);  // 0x004b5570
-};
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
 };
@@ -139,7 +133,7 @@ struct PaintRegionMap {
     void CopyEntriesFrom(const PaintRegionMap* src);  // 0x004b62a0
     SP::tSPEditorPaint* Insert(const int* regionKey); // 0x00454420
     PaintMapEntry** Find(PaintMapEntry** out, const int* regionKey);  // 0x004553b0
-    void Clear() { ((::D_004b5570*)this)->FUN_004b5570((int)(mEntries.mpBegin), (int)(mEntries.mpEnd)); }
+    void Clear();
     SP::tSPEditorPaint& operator[](const int& key) { return *Insert(&key); }
 };
 typedef char sizeof_check_PaintRegionMap[(sizeof(PaintRegionMap) == 0x11c) ? 1 : -1];
@@ -150,7 +144,6 @@ struct PaintMapVector {
     PaintRegionMap* mpCap;
 
     void PushBack(PaintRegionMap* value);                                   // 0x004b4fa0
-    void DoInsertValue(PaintRegionMap* pos, PaintRegionMap* value);         // 0x004b5690
 };
 
 void __fastcall FreePaintMapVector(PaintMapVector* self);                   // 0x004b6450
@@ -840,6 +833,11 @@ struct PaintRecord11c : public PaintFixedVector {
 };
 namespace PaintEastl {
 inline void AssignInlineElement(PaintRecord11c* dst, const PaintRecord11c& src) { dst->AssignInline(src); }
+}
+
+__forceinline void PaintRegionMap::Clear() {
+    ((PaintEastl::VectorImpl<PaintEntry32, PaintEastl::FixedVectorAlloc>*)this)->erase(
+        (PaintEntry32*)mEntries.mpBegin, (PaintEntry32*)mEntries.mpEnd);
 }
 
 struct NukeMapped { ~NukeMapped(); uint32_t words[3]; };
@@ -2203,7 +2201,8 @@ void PaintMapVector::PushBack(PaintRegionMap* value)
         p = old;
         p ? (p->CopyEntriesFrom(value), p->mCompare = value->mCompare, p) : 0;
     } else {
-        DoInsertValue(mpEnd, value);
+        ((PaintEastl::VectorImpl<PaintRecord11c, PaintEastl::SpVectorAlloc>*)this)->DoInsertValue(
+            (PaintRecord11c*)mpEnd, *(PaintRecord11c*)value);
     }
 }
 

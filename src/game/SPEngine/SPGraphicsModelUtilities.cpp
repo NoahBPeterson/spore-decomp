@@ -22,6 +22,7 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cITextureManager.h"
 #include "SP/cJob.h"
+#include "SP/SlotMessage.h"
 #include "SP/cModelInstance.h"
 #include "SP/cPropertyList.h"
 #include "rw/core/arena/Arena.h"
@@ -135,8 +136,6 @@ extern "C" bool FUN_006acfe0(const Key*, void*) throw(...);                     
 bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
 void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
 extern "C" bool TryGetUIntProperty(void*, uint32_t, int*) throw(...);                // 0x00410370
-struct VariantFloatView { float* GetFloat(); // 0x0041ea70
-};
 
 bool CreateModelInstanceFromKey(const Key* k, cModelInstance** out, uint32_t flags); // 0x00754960
 bool RegisterModelResource(void* self, uint32_t id, uint32_t instance);              // 0x00754310
@@ -323,6 +322,9 @@ struct BakeModel_s0041_03c0 {
     void Submit2(BakeJobRef_s0041_03c0* job);          // 0x0068F9B0
     void Merge(BakeModel_s0041_03c0* other);           // 0x00691380
 };
+typedef cJob* JobPtrT;
+static inline int CallJobAddRef(void* p) { return static_cast<JobPtrT>(p)->AddRef(); }
+
 struct BakeModelPtr_s0041_03c0 {
     BakeModel_s0041_03c0* mp;
     BakeModelPtr_s0041_03c0() : mp(0) {}
@@ -334,7 +336,7 @@ struct BakeModelPtr_s0041_03c0 {
         if (p != mp) {
             BakeModel_s0041_03c0* old = mp;
             if (p)
-                p->AddRef();
+                CallJobAddRef(p);
             mp = p;
             if (old)
                 old->Release();
@@ -815,6 +817,9 @@ struct ModelTextureBatch {
     void ProcessSlot(cJob* job);
 };
 
+typedef SlotMessage* SlotPtr;
+static inline void CallSlotDestruct(void* p) { static_cast<SlotPtr>(p)->Destruct(); }
+
 struct BehaviorMessage {
     void* vtbl;
     volatile long rc;
@@ -831,8 +836,7 @@ struct BehaviorMessage {
         vtbl = vtbl_MessageBasicRC5;
         f38 = 0;
     }
-    ~BehaviorMessage() { Destruct(); }
-    void Destruct(); // 0x00421cf0
+    ~BehaviorMessage() { CallSlotDestruct(this); }
 };
 
 struct ModelPropUpdateJob {
@@ -913,13 +917,13 @@ struct PartHolder {
 struct JobRef {
     cJob* p;
     JobRef() : p(0) {}
-    JobRef(cJob* q) : p(q) { if (p) ((ModelJobExt*)p)->AddRefJob(); }
+    JobRef(cJob* q) : p(q) { if (p) p->AddRef(); }
     ~JobRef() { if (p) ((ModelJobExt*)p)->ReleaseJob(); }
     JobRef& operator=(const JobRef& o) {
         cJob* t = o.p;
         if (t != p) {
             cJob* old = p;
-            if (t) ((ModelJobExt*)t)->AddRefJob();
+            if (t) t->AddRef();
             p = t;
             if (old) ((ModelJobExt*)old)->ReleaseJob();
         }
@@ -1654,7 +1658,7 @@ static __forceinline void ReadRadiusProp(PropertyListPtr& pProps, uint32_t propI
     cPropertyList* pList = pProps.mpObject;
     const Variant* pValue;
     if (pList && pList->GetProperty(propId, &pValue) && pValue->mTypeId == 0xd)
-        radius = *((VariantFloatView*)pValue)->GetFloat();
+        radius = *pValue->GetFloat();
 }
 
 // @ 0x00430900
@@ -2357,13 +2361,15 @@ void ModelTextureBatch::ProcessSlot(cJob* job)
     }
 }
 
+typedef Variant* VariantPtr;
+static inline void CallVariantDestruct(void* p, bool b) { static_cast<VariantPtr>(p)->Destruct(b); }
+
 struct VariantBound {
     uint32_t mData[4];
     uint16_t mFlags;
     uint16_t mTypeId;
     VariantBound(const void* src) : mFlags(0), mTypeId(0) { Construct(9, 0x98, src, 4, 5); }
-    ~VariantBound() { if (mFlags & 4) Destruct(0); }
-    void Destruct(bool); // 0x0093db80
+    ~VariantBound() { if (mFlags & 4) CallVariantDestruct(this, 0); }
     bool Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width, unsigned int isAtomic); // 0x0093dd80
     const Variant& V() { return *(const Variant*)this; }
 };
@@ -2390,8 +2396,7 @@ struct Variant3DBox {
     uint16_t mFlags;
     uint16_t mTypeId;
     Variant3DBox(int data); // 0x00754250
-    ~Variant3DBox() { if (mFlags & 4) Destruct(0); }
-    void Destruct(bool); // 0x0093db80
+    ~Variant3DBox() { if (mFlags & 4) CallVariantDestruct(this, 0); }
     const Variant& V() { return *(const Variant*)this; }
 };
 

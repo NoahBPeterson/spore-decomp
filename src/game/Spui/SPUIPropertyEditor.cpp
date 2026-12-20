@@ -8,6 +8,7 @@
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cPropertyManager.h"
+#include "SP/Accessor.h"
 #include "EA/Variant.h"
 #include "EA/Messaging/Server.h"
 #include "EA/ResourceMan/Key.h"
@@ -47,9 +48,6 @@ using EA::ResourceMan::Key;
 inline EA::UTFWin::IWinProc::~IWinProc() {}
 
 // Retail runtime externs and helpers (addresses in comments)
-namespace SP {
-  cPropertyManager* PropertyManager();      // 0x0067de30
-}
 namespace EA {
   namespace ResourceMan {
     Manager* GetManager();                  // 0x0067dcd0 / 0x008de1a0
@@ -1018,7 +1016,6 @@ struct PropMgr81 {
   virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
   virtual void s50(); virtual int GroupCount(); virtual void GroupIdAt(int i, uint32_t* out);
 };
-struct Layout81 { bool __thiscall Init(const void* a, void* b, bool c, uint32_t d); };  // 0x00812160
 struct Variant81 {
   uint32_t f0, f4, f8, fc; uint16_t flags, typeId;
   Variant81() { flags = 2; typeId = 1; }
@@ -1047,7 +1044,7 @@ inline int Round81(float f) { return SseRoundToInt(f); }
 #define NODE_ELEM81(it) ((void*)((char*)gWindowNodeOffset + (int)(it)))
 struct PUI81 : SP::cPropertyUI {
   void UpdateVisible81();
-  bool InitLayout81(const void* a, void* b);
+  bool InitLayout81(const wchar_t* a, int b);
   void PopulateGroupsGrid81();
   void ProcessToggleButton81(EA::UTFWin::IWindow* w);
 };
@@ -1112,9 +1109,9 @@ void SP::cPropertyUI::ReloadPropResource()
 }
 
 // @ 0x0081e6c0
-bool PUI81::InitLayout81(const void* a, void* b)
+bool PUI81::InitLayout81(const wchar_t* a, int b)
 {
-  bool ok = ((Layout81*)&mLayout)->Init(a, b, true, 0x5b598fa);
+  bool ok = mLayout.Init(a, b, true, 0x5b598fa);
   if (!ok) return ok;
   ARC81 root;
   {
@@ -2271,7 +2268,7 @@ void SP::cPropertyUI::ProcessTextChange(EA::UTFWin::IWindow* window)
   EA::UTFWin::IWindow* holder = mHolderWindow.mpObject;
   unsigned int id = (win->GetParent() != holder) ? AsWindow(win->GetParent())->GetId() : win->GetId();
   SP::cPropertyList* list = 0;
-  SP::cPropertyManager* pm = SP::PropertyManager();
+  SP::cIPropertyManager* pm = SP::PropertyManager();
   if (list) {
     SP::cPropertyList* old = list;
     list = 0;
@@ -3030,7 +3027,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
   cSPVector4 vector4;
   cSPColorRGB colorRGB;
   cSPColorRGBA colorRGBA;
-  SP::cPropertyManager* propManager = SP::PropertyManager();
+  SP::cIPropertyManager* propManager = SP::PropertyManager();
   propManager->GetPropertyList(instanceID, za3, propList.AsPPTypeParam());
 
   HashMapClear(mSpinnerToTextEditMap);

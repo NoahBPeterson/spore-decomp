@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/RefCountTemplate.h"
+#include "SP/EastlStandIns.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -288,12 +290,25 @@ void vector_s0047_3e40<T,A>::push_back(const T& v)
     else
         DoInsertValueEnd(mpEnd, v);
 }
+// The uint32_t pointer vector's insert is retail's pointer-vector DoInsertValues (0x004cea40).
+template <>
+void vector_s0047_3e40<uint32_t, 4>::DoInsertValues(uint32_t* position, unsigned int n, const uint32_t& value)
+{
+    union ObjPun { vector_s0047_3e40* self; vp_e770::VectorPtr* base; } obj;
+    obj.self = this;
+    union PosPun { uint32_t* u; void** p; } pos;
+    pos.u = position;
+    union ValPun { uint32_t u; void* p; } val;
+    val.u = value;
+    obj.base->DoInsertValues(pos.p, n, val.p);
+}
+
 // ---- items of slice s00473e40 end
 
 // ---- items of slice s00474bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 typedef unsigned char uchar;
-struct DefaultRefCounted { void Release(); };
+struct DefaultRefCounted : EA::RefCountTemplate<int> {};
 void operator_delete_alloc(void* p, void* a, void* alloc, uint n);
 struct RefVec {
     DefaultRefCounted** mpBegin;
@@ -732,7 +747,6 @@ void D_00474fb0::FUN_00474fb0()
 }
 
 // ---- lifted byte-exact frame stand-ins for 0x00475040 / 0x00475320 ----
-extern "C" int __cdecl FUN_0042dee0(...);                                  // 0x0042dee0
 extern "C" void __cdecl FUN_00477200(...);                                 // 0x00477200
 #pragma pack(push, 1)
 struct Fr0_s00475040 {
@@ -764,7 +778,7 @@ void D_s00475040::FUN_00475040(int a4)
 {
     Fr0_s00475040 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
         FUN_00477200((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
@@ -808,7 +822,7 @@ void D_s00475320::FUN_00475320(int a4)
 {
     Fr0_s00475320 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
         FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
         fb.v_l52 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
         fb.v_l48 = (int)(int)*(int*)(char*)(int)this;

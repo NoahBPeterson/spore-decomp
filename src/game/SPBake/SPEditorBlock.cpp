@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkVector4.h"
+#include "hkThreadMemory.h"
 #include "sse_helpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "SP/cSPEditorBlock.h"
@@ -35,6 +36,9 @@
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPEditorBlockSnap.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
@@ -637,9 +641,6 @@ struct Node_s0043_cad0 {
     float F3adb80();
     float F3adbc0();
 };
-}
-namespace SP {
-void* Sub_401060();                       // 00401060 (app/manager singleton)
 }
 namespace SP {
 bool  Sub_4ADB80();                       // 004ADB80
@@ -1918,10 +1919,9 @@ public:
     virtual Property* GetPropertyObject(uint32_t id);            // 0x28
 };
 bool GetBoolProperty(cPropertyList_s0044_1440* list, uint32_t id, bool& value);              // 0x00407190
-bool GetFloatProperty(cPropertyList_s0044_1440* list, uint32_t id, float& value);            // 0x0040cf10
 extern "C" bool TryGetUIntProperty(cPropertyList_s0044_1440* list, uint32_t id, uint32_t& value) throw(...);       // 0x00410370
 bool GetPropertyAsKey(cPropertyList_s0044_1440* list, uint32_t id, ResourceKey& value);      // 0x006a1250
-bool GetPropertyAsKeyInstance(cPropertyList_s0044_1440* list, uint32_t id, uint32_t& value); // 0x006a12a0
+namespace SP { bool GetPropertyAsKeyInstance(const cPropertyList* list, unsigned int id, unsigned int* out); } // 0x006a12a0
 extern "C" bool GetPropertyAsVector3(cPropertyList_s0044_1440* list, uint32_t id, Vector3_s0044_1440& value) throw(...);      // 0x006a1110
 extern "C" bool GetPropertyAsChar8Ptr(cPropertyList_s0044_1440* list, uint32_t id, const char*& value) throw(...); // 0x006a1450
 inline bool GetIntProperty(cPropertyList_s0044_1440* list, uint32_t id, int& value)
@@ -2011,9 +2011,6 @@ public:
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual int GetGroupFlag(uint32_t groupID, int arg);  // 0x28
 };
-namespace SP {
- IModelManager* ModelManager();   // 0x0067dd80
-}
 class IBlockPropertySource {
 public:
     virtual int AddRef();
@@ -3239,8 +3236,7 @@ bool FUN_004a7e60(Blk_s0044_bcf0* b);             // 0x004a7e60
 // ---- items of slice s0044d4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_TwoPi = 0.0f;                           // 0x015d2470 (runtime constant)
 struct V3_s0044_d4f0 { float x, y, z; V3_s0044_d4f0& operator=(const V3_s0044_d4f0& o) { x = o.x; y = o.y; z = o.z; return *this; } };
-struct Vec3_s0044_d4f0 {
-    float x, y, z;
+struct Vec3_s0044_d4f0 : public cSPVector3 {
     float& operator[](int i) { return ((float*)this)[i]; }
     Vec3_s0044_d4f0() {}
     Vec3_s0044_d4f0(float a, float b, float c) { x = a; y = b; z = c; }
@@ -3278,7 +3274,7 @@ Vec3_s0044_d4f0& operator+=(Vec3_s0044_d4f0& v, const Vec3_s0044_d4f0& o);      
 inline float Clamp_s0044_d4f0(float v, float lo, float hi) { v = v > lo ? v : lo; v = v < hi ? v : hi; return v; }
 inline float Acos(float v) { float r = acosf(v); return r; }
 inline float Abs_s0044_d4f0(float f) { return fabsf(f); }
-Vec3_s0044_d4f0 Cross(const Vec3_s0044_d4f0& a, const Vec3_s0044_d4f0& b);       // 0x0044e460
+cSPVector3* Cross(cSPVector3* out, const cSPVector3* a, const cSPVector3* b);       // 0x0044e460
 struct V4 {
     float x, y, z, w;
     V4() {}
@@ -5313,7 +5309,7 @@ void cSPEditorBlock_s0043_9110::SetModelBasedOnSymmetrySign(int symmetrySign, bo
                     child->Place(offsetA, offsetB);
                 }
             } else if (!ignoreBallJoints || !child->GetBooleanAttribute(0x1f)) {
-                int childType = child->GetBlockType(child->GetInstanceID());
+                int childType = ((::cSPEditorBlock*)child)->GetBlockType(child->GetInstanceID());
                 ScratchSlots_s0043_9110<12>();
                 int signToUse = childType;
                 if (needFlip) {
@@ -5850,7 +5846,7 @@ struct HandleRefVec_ce40 {
 // @ 0x0043ce40
 void cSPEditorBlock_s0043_cad0::F3ce40()
 {
-    void* mgr = Sub_401060();
+    void* mgr = EditorTactilityManager();
     if (mgr != 0) {
         int i;
         for (i = 0; i < 3; i++) {
@@ -5876,7 +5872,7 @@ void cSPEditorBlock_s0043_cad0::F3ce40()
 namespace SP {
 void cSPEditorBlock_s0043_cad0::F_0043cfc0(int p2, char p3)
 {
-    if (Sub_401060() == 0) return;
+    if (EditorTactilityManager() == 0) return;
     if ((flags0 & 0x2000000u) == 0) {
         for (int i = 0; i < 3; i++) {
             Blk* b = slots[i];
@@ -7134,7 +7130,7 @@ void cSPEditorBlock::CreateRotationRingHandle(int index, uint32_t axisID, uint32
 bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t groupID, IModelWorld_s0044_1440* pWorld, cSPEditorBlock_s0044_1440* pParent, float field30, bool bInteractive, bool bCreateModel, bool bModelFlag)
 {
     bool result = true;
-    IModelManager* modelMgr = ModelManager();
+    IModelManager* modelMgr = (::IModelManager*)SP::ModelManager();
 
     field_30 = field30;
     mIsFullInit = (bInteractive && bCreateModel) ? true : false;
@@ -7202,7 +7198,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
         SetBaseJointScale(-2);
 
     int unused = 0;
-    int blockType = GetBlockType(mInstanceID);
+    int blockType = ((::cSPEditorBlock*)this)->GetBlockType(mInstanceID);
     if (blockType == -2)
         blockType = mSymmetryType;
     if (blockType != mSymmetryType && blockType != 0 && mSymmetryType != 0) {
@@ -7229,7 +7225,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
     if (propList->HasProperty(0x049218c6))  // modelReplaceSnapDelta
         mModelReplaceSnapDelta = *GetValueFloat(propList->GetPropertyObject(0x049218c6));
     mModelSymmetryRotationSnapAngle = 0.5f;
-    GetFloatProperty(propList, 0x046b02c5, mModelSymmetryRotationSnapAngle);  // modelSymmetryRotationSnapAngle
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x046b02c5, mModelSymmetryRotationSnapAngle);  // modelSymmetryRotationSnapAngle
 
     if (propList->HasProperty(0x0f48eb09))  // modelLeftFile
         SetBooleanAttribute(kAttrHasLeftFile, true);
@@ -7319,7 +7315,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
 
     uint32_t pinningAgainstType = 0;
     if (propList->HasProperty(0x04e2bf28)) {  // modelForcePinningAgainstType
-        GetPropertyAsKeyInstance(propList, 0x04e2bf28, pinningAgainstType);
+        SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x04e2bf28, &pinningAgainstType);
         if (pinningAgainstType != 0x2ca33bdb) {  // None
             SetBooleanAttribute(kAttrForcePinningAgainstType, true);
             switch (pinningAgainstType) {
@@ -7337,11 +7333,11 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
     }
 
     mModelScale = 1.0f;
-    GetFloatProperty(propList, 0x00fba611, mModelScale);  // modelScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x00fba611, mModelScale);  // modelScale
     mModelShowoffAnimation = 0;
-    GetPropertyAsKeyInstance(propList, 0x4f2f2a48, mModelShowoffAnimation);  // modelShowoffAnimation
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x4f2f2a48, &mModelShowoffAnimation);  // modelShowoffAnimation
     mModelShowoffEffect = 0;
-    GetPropertyAsKeyInstance(propList, 0x06514c0b, mModelShowoffEffect);  // modelShowoffEffect
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x06514c0b, &mModelShowoffEffect);  // modelShowoffEffect
     mOwnerLink.SetOwner(this);
 
     mModelRigBlockType.instanceID = 0;
@@ -7429,21 +7425,21 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
 
     mModelBottomEdgeDistanceAdjustment = 0.0f;
     if (propList->HasProperty(0x165f0e1e))  // modelBottomEdgeDistanceAdjustment
-        GetFloatProperty(propList, 0x165f0e1e, mModelBottomEdgeDistanceAdjustment);
+        SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x165f0e1e, mModelBottomEdgeDistanceAdjustment);
 
     bool modelBoundsCheckOnlyForDelete = false;
     GetBoolProperty(propList, 0x3701d675, modelBoundsCheckOnlyForDelete);
     SetBooleanAttribute(kAttrBoundsCheckOnlyForDelete, modelBoundsCheckOnlyForDelete);
 
     mModelMinScale = 0.2f;
-    GetFloatProperty(propList, 0xf023ed73, mModelMinScale);  // modelMinScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xf023ed73, mModelMinScale);  // modelMinScale
     mModelMaxScale = 3.0f;
-    GetFloatProperty(propList, 0xf023ed79, mModelMaxScale);  // modelMaxScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xf023ed79, mModelMaxScale);  // modelMaxScale
     float defaultScale = GetDefaultScale();
     mModelMinBallConnectorScale = 0.5f;
-    GetFloatProperty(propList, 0xfe0926f6, mModelMinBallConnectorScale);  // modelMinBallConnectorScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0xfe0926f6, mModelMinBallConnectorScale);  // modelMinBallConnectorScale
     mModelMaxBallConnectorScale = 2.0f;
-    GetFloatProperty(propList, 0x21d55d8c, mModelMaxBallConnectorScale);  // modelMaxBallConnectorScale
+    SP::GetFloatProperty((const ::SP::cPropertyList*)propList,0x21d55d8c, mModelMaxBallConnectorScale);  // modelMaxBallConnectorScale
 
     if (propList->HasProperty(0x0224fea2)) {  // modelPaletteRotation
         Vector3_s0044_1440 paletteRotation = *GetValueVector3(propList->GetPropertyObject(0x0224fea2));
@@ -7461,9 +7457,9 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
     TryGetUIntProperty(propList, 0x04460b63, mModelBakeLevel);         // modelBakeLevel
     field_5F4 = BlockPropertySource()->GetPropertyListFloat(propList);
 
-    GetPropertyAsKeyInstance(propList, 0xdd94fb65, mFootType);    // foottype
-    GetPropertyAsKeyInstance(propList, 0x0e40c402, mMouthType);   // mouthtype
-    GetPropertyAsKeyInstance(propList, 0x2dc2a89d, mWeaponType);  // weapontype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0xdd94fb65, &mFootType);    // foottype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x0e40c402, &mMouthType);   // mouthtype
+    SP::GetPropertyAsKeyInstance((const ::SP::cPropertyList*)propList, 0x2dc2a89d, &mWeaponType);  // weapontype
 
     // ResourceKey lists
     mModelSnapDownTo.clear();
@@ -8679,7 +8675,7 @@ float Blk_s0044_ae00::GetDefaultScale()
         if (list) {
             Prop* property;
             if (list->GetProp(0x536c50c, &property) && property->type == 0xd)
-                scale = *property->GetFloat();
+                scale = *((::EA::Variant*)property)->GetFloat();
         }
         return scale;
     }
@@ -9159,7 +9155,7 @@ void cSPEditorBlock_s0044c690::CalculateSnapAxes()
         cPropertyList* pl = mPropList.mpObject;
         Property* prop;
         if (pl && pl->GetProperty(0x4f7ae2c, &prop) && prop->mType == 0xd)
-            zOffset = *prop->GetFloat();
+            zOffset = *((::EA::Variant*)prop)->GetFloat();
         zOffset = SseClamp(zOffset, 0.0f, 1.0f);
         float lo = bbox.mMin[2];
         float range = bbox.mMax[2] - lo;
@@ -9192,7 +9188,7 @@ void cSPEditorBlock_s0044c690::CalculateSnapAxes()
             cPropertyList* pl = mPropList.mpObject;
             Property* prop;
             if (pl && pl->GetProperty(0x4f7b20c, &prop) && prop->mType == 0xd)
-                angle = *prop->GetFloat();
+                angle = *((::EA::Variant*)prop)->GetFloat();
             angle = angle / 360.0f * kTwoPi;
         }
         for (int i = 0; i < mSnapAxesCount; i++) {
@@ -9352,7 +9348,8 @@ int Blk_s0044_d4f0::D9e0(Vec3_s0044_d4f0 p, float maxDist)
         for (int idList = 0; idList < count; idList++) {
             Vec3_s0044_d4f0 fw(H::Ref(MaxPt(idList)));
             Vec3_s0044_d4f0 coords(H::Ref(MinPt(idList)));
-            Vec3_s0044_d4f0 po = Cross(coords, g_Axis);
+            Vec3_s0044_d4f0 po;
+            Cross(&po, &coords, &g_Axis);
             V4 lo2 = PlaneFromPointNormal(fw, po);
             float rng = fabs(PlaneEval(lo2, lo));
             bool minV = false;
@@ -10393,9 +10390,8 @@ public:
 };
 
 extern unsigned long g_hkThreadMemoryTls;                            // 0x016E4174
-class hkThreadMemory_s00452080 {
+class hkThreadMemory_s00452080 : public ::hkThreadMemory {
 public:
-    void deallocateChunk(void* p, int nbytes, int cl);               // 0x0107DB10
     static hkThreadMemory_s00452080& getInstance() { return *(hkThreadMemory_s00452080*)TlsGetValue(g_hkThreadMemoryTls); }
 };
 

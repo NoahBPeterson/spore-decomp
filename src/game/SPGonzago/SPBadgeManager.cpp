@@ -14,6 +14,8 @@
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/Accessor.h"
+#include "EA/IO/StreamAdapter.h"
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -78,9 +80,6 @@ struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
 struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
     void Increment(bool);  // 0x00c755c0
 };
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
-};
 namespace SP {
 struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
@@ -125,9 +124,6 @@ static inline size_t WStrLen(const wchar_t* pszText)
     return (size_t)(pszEnd - pszText);
 }
 void        __cdecl FUN_0093c5a0(void* pOut, const char* pszText, int nLength); // 0x0093c5a0
-struct cWStringCopy_0056e2d0 {
-    void ctor(const void* pOther);                           // 0x0056e2d0 (thiscall, ret 4)
-};
 struct tRBNode;
 namespace EA {
 namespace IO {
@@ -137,11 +133,6 @@ class IStream_s00fe_3b10;
 namespace EA {
 namespace IO {
 bool __cdecl WriteUint32(IStream_s00fe_3b10* pStream, const uint32_t* pData, int nCount, int nFlags); // 0x0093aa70
-}
-}
-namespace EA {
-namespace IO {
-bool __cdecl ReadInt32(IStream_s00fe_3b10* pStream, uint32_t* pData, int nCount, int nFlags);         // 0x0093a780
 }
 }
 struct tRBNode {                        // eastl::rbtree_node_base
@@ -242,13 +233,6 @@ public:
             operator delete[](mpBucketArray);
     }
 };
-class cVarListSerializer {
-public:
-    cVarListSerializer(const void* pOwner, const char* pszName, uint32_t nVersion);  // 0x00692f90
-    bool Serialize(class cOutStream* pStream);                                      // 0x00692900
-    bool Serialize(class cInStream* pStream);                                       // 0x00693e10
-    uint32_t mPad00[0xa14 / 4];         // +0x0000
-};
 class cSaveStream {
 public:
 virtual void v00();
@@ -309,7 +293,6 @@ public:
     void RemoveBadgeCard(void* pCard);                               // 0x00e15d30
     public: bool RemoveBadgeCard(unsigned int);  // 0x00e15d30
 };
-cUIMissionCardPanel* __cdecl FUN_00b3d400();                         // 0x00b3d400
 class cStringContext {
 public:
     const wchar_t* GetStatText();                                    // 0x00adde90
@@ -424,7 +407,6 @@ struct cSpaceGameView_s00fe_6490 {
     cSubObj_s00fe_6490* mp20;                                                 // +0x20
 };
 struct cReqList_s00fe_6490 {
-    int  FUN_00571ef0();                                                      // 0x00571ef0
     int* FUN_00446ff0();                                                      // 0x00446ff0
 };
 struct cPaintSys_s00fe_6490 { };                   // 0x00e17470
@@ -567,9 +549,14 @@ struct TerrainSphere {
 };
 struct TerrainEditor { };   // 0xf67d90
 struct MissionCardPanel { };   // 0xe15d30 ret 4
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+};
 struct EventLogT {
     uint32 PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f);   // 0xdd8640 ret 0x18
 };
+static __forceinline EventLogT* BadgeEventLog() { return (EventLogT*)SP::EventLog(); }
+static __forceinline cSPUIEventLog_s00dd_6a70* BadgeEventLogText() { return (cSPUIEventLog_s00dd_6a70*)SP::EventLog(); }
 struct GMgr {
 };
 struct GNamed { };   // 0xae0930 ret 0x18
@@ -590,11 +577,9 @@ virtual void v10();
 };
 GMgr* GetGMgr();           // 0xb3d3d0
 MissionCardPanel* GetCardPanel();  // 0xb3d400
-EventLogT* EventLog();             // 0xb3d3e0
 extern "C" SpaceGame* SpaceGameGet() throw(...);         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
 extern "C" Achievements* GetController_00675250() throw(...);   // 0x675250
-MsgServer* MessageServer();        // 0x67dcc0
 MsgServer* GetMessagingServer();   // 0x883860
 void FUN_00fe3d30(int index, uint32 v);                           // 0xfe3d30 cdecl
 struct Z12 { uint32 a, b, c; };
@@ -701,17 +686,17 @@ void cISerializableObject::Write(cOutStream* pStream)
     uint32_t nVersion = 0x2cb0ede;
     EA::IO::IStream_s00fe_3b10* pIStream = pSaveStream->GetIStream();
     EA::IO::WriteUint32(pIStream, &nVersion, 1, 0);
-    cVarListSerializer serializer((const char*)this - 8, g_serializedFieldName, 0x1a80d26);
-    serializer.Serialize(pStream);
+    SP::cVarListSerializer serializer((const char*)this - 8, (SP::cDataSerializerGeneric*)g_serializedFieldName, 0x1a80d26);
+    serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pStream);
 }
 
 // @ 0x00fe3cc0
 void SP::cSPBadgeManager::FUN_00fe3cc0(void* pCard)
 {
     if (mpCurrentCard != pCard) {
-        cUIMissionCardPanel* pPanel = FUN_00b3d400();
+        void* pPanel = SP::Timeline();
         if (mpCurrentCard != 0 && pPanel != 0)
-            pPanel->RemoveBadgeCard(mpCurrentCard);
+            ((cUIMissionCardPanel*)pPanel)->RemoveBadgeCard(mpCurrentCard);
         mpCurrentCard = pCard;
         if (pCard != 0 && pPanel != 0)
             ((::cUIMissionCardPanel_s00e1_7c10*)pPanel)->AddMissionCard((unsigned int)(pCard));
@@ -858,9 +843,9 @@ void FUN_00fe3fd0(cOutStream* pStream, tU32Tree* pMap)
 // @ 0x00fe40a0
 void SP::cSPBadgeManager::Read(cOutStream* pStream)
 {
-    uint32_t nUnused;
+    int32_t nUnused;
     EA::IO::IStream_s00fe_3b10* rawStream = pStream->GetStream()->GetIStream();
-    EA::IO::ReadInt32(rawStream, &nUnused, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)rawStream, &nUnused, 1, 0);
     mEventCounts.clear();
     mHintMap.clear();
     SP::cVarListSerializer serializer(this,
@@ -1161,7 +1146,7 @@ void __thiscall cSPBadgeManager::FUN_00fe5430(uint32_t nBadge, int nCount)
     else
         ((uint32_t*)((IntMap*)&mHintMap)->Slot((int*)&nBadge))[0] += (uint32_t)nCount;
     ((V14Obj*)EA::Messaging::GetServer())->v14(0x38cf2fb, 0, 0);
-    cUIMissionCardPanel* pUI = FUN_00b3d400();
+    void* pUI = SP::Timeline();
     if (mpCurrentCard != 0 && pUI != 0) {
         if (FUN_00fe43c0(mpCurrentCard, nBadge))
             ((::PaintSystem*)pUI)->FUN_00e17470((int)(mpCurrentCard));
@@ -1287,7 +1272,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
             char* b = (char*)((p->flags & 0x30) ? *(char**)p : (char*)p);
             if (*b) {
                 ((cDepthCounter*)sphere)->Increment(0);
-                EventLog()->PostFeedbackEvent(0x544d10b3, 0x131a9f54, 0, 0, 1, 0);
+                BadgeEventLog()->PostFeedbackEvent(0x544d10b3, 0x131a9f54, 0, 0, 1, 0);
             }
         }
         if (list->GetProperty(0x3570ad0, &p) && p->type == 9) {
@@ -1296,8 +1281,8 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         }
         cString_s00fe_5a20 text;
         SP::GetPropertyAsText((SP::cPropertyList const*)list, 0x2cb2284, (SP::cString*)&text);
-        uint32 evt = EventLog()->PostFeedbackEvent(0x6da7f9a3, 0x131a9f54, 0, 0, 1, 0);
-        ((cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText(evt, text.GetText());
+        uint32 evt = BadgeEventLog()->PostFeedbackEvent(0x6da7f9a3, 0x131a9f54, 0, 0, 1, 0);
+        BadgeEventLogText()->ModifyEventText(evt, text.GetText());
     }
     ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->CalcMaxTravelDistance();
 
@@ -1340,7 +1325,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         }
         m->id30 = 0x64e43b9;
         m->slot0 = 0x4dc4aacb;
-        MessageServer()->Post(m->id30, m, 0, 0);
+        ((MsgServer*)SP::MessageServer())->Post(m->id30, m, 0, 0);
         m->Release();
     } else if (badge == 0xa9e986a3) {
         uint32 id = 0;
@@ -1459,7 +1444,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
             PropsObj* props = (PropsObj*)FUN_00642c10(node->mId);   // 0x642c10
             if (props != 0) {
                 cReqList_s00fe_6490* reqList = props->GetKey(0x2cc641b);   // requirement list key
-                int left = reqList->FUN_00571ef0();
+                int left = ((EA::Variant*)reqList)->GetElementCount();
                 int* list = reqList->FUN_00446ff0();
                 if (left < 1) {
                     if (mSuppressUnlock == 0)

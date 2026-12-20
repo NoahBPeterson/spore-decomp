@@ -43,10 +43,16 @@ void __cdecl FUN_00eee760(void*, ListRange*);  // 0x00eee760 (defined in _at_00e
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/MathUtilities.h"
+#include "SP/cGameTimeManager.h"
+#include "EA/Hash/HashString.h"
+#include "SP/cIConfigManager.h"
+#include "SP/cIPropertyManager.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag); }  // 0x00809c50
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
@@ -2976,9 +2982,7 @@ inline unsigned int CharStrlen(const T* p) {
 
 namespace EA_s4140 {
 namespace ResourceMan { struct Key { uint32_t mType, mName, mInstance; }; }
-eastl_s4140::string16* ConvertToString16(eastl_s4140::string16* dst, const eastl_s4140::string* src);  // 0x0093C6D0
 void ConvertToString16Impl(eastl_s4140::string16* dst, const char* src, uint32_t len);     // 0x0093C5A0
-namespace Hash { uint32_t FNV1_String16(const wchar_t*, uint32_t, int); }                    // 0x00932F30
 }
 
 struct RefAVtbl {
@@ -3085,15 +3089,6 @@ struct IControl {
     IControlVtbl* mpVtbl;
     void SetFlag(int a, bool b) { mpVtbl->SetFlag(this, a, b); }
 };
-struct cSPUILayout_s00f0_4140 {
-    RefBVtbl* mpVtbl;
-    void AddRef() { mpVtbl->AddRef(this); }
-    void Release() { mpVtbl->Release(this); }
-    IWindow_s00f0_4140* FindWindowByID(uint32_t id, bool recurse);
-    void     Shutdown(uint32_t a);
-    bool     Init(const EA_s4140::ResourceMan::Key& key, bool b, uint32_t c);
-    bool     SetParentWin(IWindow_s00f0_4140* w, bool b, uint32_t c);
-};
 struct Property;
 struct PropertyVtbl {
     void* f00;
@@ -3151,11 +3146,11 @@ struct IWindowManagerVtbl {
     void* f20; void* f24; void* f28; void* f2c; void* f30; void* f34; void* f38; void* f3c;
     void* f40; void* f44; void* f48; void* f4c; void* f50; void* f54; void* f58; void* f5c;
     void* f60; void* f64; void* f68; void* f6c; void* f70; void* f74; void* f78; void* f7c;
-    char  (__thiscall* IsVisible)(void*, IWindow_s00f0_4140*);
+    char  (__thiscall* IsVisible)(void*, EA::UTFWin::IWindow*);
 };
 struct IWindowManager {
     IWindowManagerVtbl* mpVtbl;
-    char IsVisible(IWindow_s00f0_4140* w) { return mpVtbl->IsVisible(this, w); }
+    char IsVisible(EA::UTFWin::IWindow* w) { return mpVtbl->IsVisible(this, w); }
 };
 struct IUISubVtbl {
     void* f00; void* f04; void* f08; void* f0c; void* f10; void* f14; void* f18;
@@ -3265,9 +3260,6 @@ extern uint32_t*      gField_016c7aa4;
 extern AutoRefCount<RefB> gTokenTranslator;
 
 IAuthManager*          AuthManager();
-IPropertyManager*      PropertyManager();
-IConfigManager*        ConfigManager();
-IWindowManager*        WindowManager();
 IUISystem*             UISystem();
 IMgrA*                 MgrA();
 IMgrB*                 MgrB();
@@ -3284,9 +3276,6 @@ struct CEdObj { void Method(bool a); };
 void FUN_00F040E0(eastl_s4140::string* s);
 struct cProfScope { void End(); };
 cProfScope* __stdcall BeginProfScope(int a, int b);
-void EndModal(IWindow_s00f0_4140* w, int a, int b);
-struct CGameTimeManager { void DecPauseGate(void* gate); };
-CGameTimeManager* GameTimeManager();
 struct cPlayModeTokenTranslator_s00f0_4140 { cPlayModeTokenTranslator_s00f0_4140* ctor(); };
 struct CSPUILayoutCtor { CSPUILayoutCtor* ctor(); };
 struct TokenObjVtbl {
@@ -3312,7 +3301,7 @@ struct cScenarioYouTube {
     AtomicRefCounted* mpMsgHandler;
     void* mpMsgA; void* mpMsgB; void* mpMsgC; void* mpMsgD;
     uint32_t mField28;
-    cSPUILayout_s00f0_4140* mLayout;
+    cSPUILayout* mLayout;
     IWindow_s00f0_4140* mpWin30;
     IWindow_s00f0_4140* mpWin34;
     IWindow_s00f0_4140* mpWin38;
@@ -3350,10 +3339,10 @@ extern TokenObjVtbl DAT_0148b834;
 // @ 0x00f04140
 void cScenarioYouTube::FUN_00f04140(const eastl_s4140::string* s)
 {
-    IWindow_s00f0_4140* pWin = mLayout->FindWindowByID(0x5650500, true);
+    EA::UTFWin::IWindow* pWin = mLayout->FindWindowByID(0x5650500, true);
     eastl_s4140::string16_raw t;
-    eastl_s4140::string16* pt = EA_s4140::ConvertToString16((eastl_s4140::string16*)&t, s);
-    pWin->SetCaption(pt->mpBegin);
+    eastl::string16* pt = EA::ConvertToString16((eastl::string16*)&t, *(const eastl::string8*)s);
+    pWin->SetText(pt->mpBegin);
 }
 
 // @ 0x00f041a0
@@ -3361,35 +3350,35 @@ void cScenarioYouTube::FUN_00f041a0()
 {
     eastl_s4140::string16_raw caption;
     EA_s4140::ConvertToString16Impl((eastl_s4140::string16*)&caption, AuthManager()->GetUser().c_str(), (uint32_t)-1);
-    IWindow_s00f0_4140* wc = mLayout->FindWindowByID(0x4581d50, true);
-    wc->SetCaption((const wchar_t*)caption.mpBegin);
+    EA::UTFWin::IWindow* wc = mLayout->FindWindowByID(0x4581d50, true);
+    wc->SetText((const wchar_t*)caption.mpBegin);
 }
 
 // @ 0x00f043d0
 void cScenarioYouTube::FUN_00f043d0()
 {
     AutoRefCount<Property> prop;
-    IPropertyManager* pm = PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     Property*& pOut = prop.AsOutParam();
-    pm->GetProperty(EA_s4140::Hash::FNV1_String16(g_pYtLogin, 0x811c9dc5, 1), 0x11ac192, pOut);
+    pm->GetProperty(EA::Hash::FNV1_String16(g_pYtLogin, 0x811c9dc5, 1), 0x11ac192, pOut);
     if (prop) {
         GetPropertyAsString8(prop, 0x5664bf5, &mStr8c);
         eastl_s4140::string tmp;
         if (GetPropertyAsString8(prop, 0x5664bf6, &tmp))
             Decrypt(tmp, mStr9c);
     } else {
-        ConfigManager()->SetBool(0x5664a8b, 0);
+        ((IConfigManager*)SP::ConfigManager())->SetBool(0x5664a8b, 0);
     }
 }
 
 // @ 0x00f044d0
 void cScenarioYouTube::FUN_00f044d0()
 {
-    IWindow_s00f0_4140* w = mLayout->FindWindowByID(0xffffffff, true);
-    if (WindowManager()->IsVisible(w)) {
-        EndModal(w, 0, 0);
-        CGameTimeManager* gtm = GameTimeManager();
-        gtm->DecPauseGate((void*)0x4bf38a4);
+    EA::UTFWin::IWindow* w = mLayout->FindWindowByID(0xffffffff, true);
+    if (((IWindowManager*)SP::WindowManager())->IsVisible(w)) {
+        SPUIHelpers::EndModal(w, 0, 0);
+        SP::cGameTimeManager* gtm = SP::GameTimeManager();
+        gtm->DecPauseGate(0x4bf38a4);
     }
     BeginProfScope(1, 1)->End();
     mField28 = 0;
@@ -3517,9 +3506,7 @@ void* __cdecl StrAssign(void* str, void* a, void* b);
 char  __cdecl FindParentDir2(int, int, int);
 void* __cdecl EStringCopyCtor(void* dst, void* src);
 void  __cdecl FUN_00637570(void* p);
-void* __cdecl FUN_0067dd30();
 void* __cdecl FUN_0067dd60();
-void* __cdecl FUN_0067dcc0();
 void* __cdecl FUN_0067de40();
 void  __cdecl FUN_00809db0(void* obj, u32 msg);
 void* __cdecl FUN_00f04530(int);
@@ -3536,7 +3523,6 @@ char  __cdecl FUN_00407190(void* propList, u32 id, void* out);
 static inline bool AppBoolProperty(void* propList, u32 id) { u8 v = 0; FUN_00407190(propList, id, &v); return v != 0; }
 u8    __cdecl OpenBrowser(const wchar_t* url, int flag);
 void* __cdecl FUN_006f43e0(void* a, void* b, void* c);
-void* __cdecl GameTimeManager();
 u32   __cdecl DoInsertValue_impl(void* vec, void* pos, void* val);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p);
 
@@ -3617,7 +3603,7 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
     }
     if (*(u32*) (0x16c7aa4 + 0x14) != 0)
         FUN_00ed4f00(0);
-    ((cGameTimeManager*) GameTimeManager())->IncPauseGate(0x4bf38a7);
+    SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
     mf8 = true;
     mf9 = (flag != 0);
 }
@@ -3724,7 +3710,7 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::RegisterMessageHandlers()
 {
     ClearIndicatorTextures();
     void* handlerObj = (this != 0) ? (void*) ((char*) this + 8) : 0;
-    void* srv = FUN_0067dcc0();
+    void* srv = SP::MessageServer();
     mServer = srv;
     mHandlerObj = handlerObj;
     mMsgTable = (void*) g_148b9a4;

@@ -14,6 +14,9 @@ extern "C" char g_14803ac[];
 #include <intrin.h>
 #include "SP/cSPMission.h"
 #include "SP/cIGonzagoSubsystem.h"
+#include "SP/cGameNounManager.h"
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
@@ -24,6 +27,8 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameTimeManager.h"
@@ -97,7 +102,6 @@ typedef unsigned char  u8;
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
 extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
-extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
 extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
@@ -187,7 +191,6 @@ void cUIMissionCardPanel::ForEach(u32 a, u32 b)
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
-extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 
 // ---- items of slice s00e18d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -453,7 +456,6 @@ struct cRefCountedList_e1dc80 {
     virtual void Release();                                         // +0x04
 };
 extern "C" void  __fastcall FUN_004df400(void*);                    // 0x004df400 (thiscall)
-extern "C" int   __cdecl FUN_00401030();                            // 0x00401030 GetSetting3
 extern "C" void  __cdecl CloneModelAsset() throw(...);                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
 extern "C" void  __cdecl FUN_00c30fa0();                            // 0x00c30fa0 (thiscall, pops 4)
 extern "C" void  __cdecl FUN_00ba5650(void* pKey, int nFlags);      // 0x00ba5650
@@ -550,7 +552,6 @@ struct Str16 {
     wchar_t* mpCapacity;
 };
 bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
-void* __cdecl GetPlayerTribe(void* nm);                   // 0x00bfc5f0
 uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
 struct DlgBase {
 };
@@ -627,8 +628,6 @@ struct SearchDlg {
 // ---- items of slice s00e1eab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetSystemAT() throw(...);                       // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" bool  __fastcall FUN_00c8e850(void* tribe);          // 0x00c8e850 tribe herbivore test (ecx)
-extern "C" void* __fastcall FUN_00bfc5f0(void* nouns);          // 0x00bfc5f0 cGameNounManager::GetPlayerTribe (ecx)
-extern "C" void* __cdecl FUN_0041ea00(void* prop);              // 0x0041ea00 Property::GetUInt
 extern "C" void  __fastcall FUN_00e186d0(void* self, int, int a, int b, int c, int d); // 0x00e186d0 OnNotify (ecx=this)
 extern "C" void  __fastcall FUN_00e0a390(void* p);              // 0x00e0a390 Init
 extern "C" void  __fastcall FUN_00e0a400(void* p);              // 0x00e0a400 Destroy
@@ -662,7 +661,7 @@ extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
 extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* obj, u32 key, void* out) throw(...); // 0x006a1250 GetPropertyAsKey
-extern "C" void  __cdecl FUN_006a12a0(void* obj, u32 key, void* out); // 0x006a12a0 GetPropertyAsKeyInstance
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 extern "C" void* __fastcall FUN_0059f030(void* self, int, u32 rk0, u32 rk1, u32 rk2, u32 key, u32 a, u32 b, u32 c); // 0x0059f030 ctor
 extern "C" void  __fastcall FUN_005ee480(void* self, int, void* rec, void* holder, void* veh, u32 flag); // 0x005ee480 SetItem
 void RecordEvent2(uint32_t a, uint32_t b);                       // 0x00435ed0 (SP/SPUISpaceFuncs.h)
@@ -781,7 +780,8 @@ void cUIMissionCardPanel::DestroyMembers()
     if (m_handlerObj != 0) {
         u32 h = (u32)m_handlerObj;
         m_handlerObj = 0;
-        FUN_00571db0(h, (u32)(u32)m_handlerArg1, (u32)m_handlerArg2, m_handlerN, (u32)m_handlerArg4);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)m_handlerArg1,
+                                     (unsigned int const*)m_handlerArg2, m_handlerN, (int)m_handlerArg4);
     }
     if (m_card != 0) {
         ((void (__thiscall *)(void *))(*(void ***)m_card)[1])(m_card);
@@ -1576,8 +1576,8 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 Key3_e1dc80 key = { 0, 0, 0 };
                 const Key3_e1dc80* pDefault =
                     ((const Key3_e1dc80* (__thiscall*)(void*))FUN_004df400)(SP::GetSpeciesManagerInstance());
-                ((void (__thiscall*)(int, Key3_e1dc80, Key3_e1dc80*, int, int))CloneModelAsset)(
-                    FUN_00401030(), *pDefault, &key, 0x4178b8e8, 1);
+                ((void (__thiscall*)(SP::cSPUIAssetBrowser*, Key3_e1dc80, Key3_e1dc80*, int, int))CloneModelAsset)(
+                    SP::AssetBrowser(), *pDefault, &key, 0x4178b8e8, 1);
 
                 void* pList = nullptr;
                 FUN_005bf3a0(&key, g_15a51d8, &pList, nullptr);
@@ -1914,13 +1914,13 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
 
     void* tribe = 0;
     if (mId10 == 0x1654c02 && mId14 == 0x6722bd6) {
-        void* nm = SP::NounManager();
-        tribe = GetPlayerTribe(nm);
+        SP::cGameNounManager* nm = SP::NounManager();
+        tribe = nm->GetPlayerTribe();
     }
     if (tribe) {
         void* m = mpModel;
-        void* nm2 = SP::NounManager();
-        void* tribe2 = GetPlayerTribe(nm2);
+        SP::cGameNounManager* nm2 = SP::NounManager();
+        void* tribe2 = nm2->GetPlayerTribe();
         *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
     } else {
         *(uint16_t*)((char*)mpModel + 0x18) = mE4;
@@ -2065,20 +2065,20 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         void* pv;
         if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x5eea218, &pv)
                 && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropD4 = *(u32*)FUN_0041ea00(pv);
+            self->mPropD4 = *((EA::Variant*)pv)->GetUint32();
         if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x9377367d, &pv)
                 && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropD8 = *(u32*)FUN_0041ea00(pv);
+            self->mPropD8 = *((EA::Variant*)pv)->GetUint32();
         if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x55dd9f6, &pv)
                 && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropDC = *(u32*)FUN_0041ea00(pv);
+            self->mPropDC = *((EA::Variant*)pv)->GetUint32();
     }
     u16 wE4 = 0x268b;
     if (prop) {
         void* pv;
         if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x84ce9c17, &pv)
                 && *(u16*)((char*)pv + 0x12) == 10)
-            wE4 = *(u16*)FUN_0041ea00(pv);
+            wE4 = *(u16*)((EA::Variant*)pv)->GetUint32();
     }
     self->mWordE4 = wE4;
 
@@ -2091,16 +2091,16 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
 
     u32 qk = 0, qa = 0, qb = 0;
     if (self->mKey14 == 0x6722bd6) {
-        void* nouns = SP::NounManager();
-        void* tribe = FUN_00bfc5f0(nouns);
+        SP::cGameNounManager* nouns = SP::NounManager();
+        void* tribe = nouns->GetPlayerTribe();
         if (tribe == 0) {
             void* ms = SP::MessageServer();
             (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x1e8c9e0);
         } else {
             qa = 0xb1b104;
             qb = 0x406b6a00;
-            void* nouns2 = SP::NounManager();
-            void* tribe2 = FUN_00bfc5f0(nouns2);
+            SP::cGameNounManager* nouns2 = SP::NounManager();
+            void* tribe2 = nouns2->GetPlayerTribe();
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
             u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
             u32 b = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
@@ -2234,7 +2234,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
                     void* pm2 = SP::PropertyManager();
                     (*(void (__thiscall**)(void*, u32, u32, void*))(*(char**)pm2 + 0x2c))(pm2, loc[1], loc[2], pp2);
                     if (propObj2 != 0) {
-                        FUN_006a12a0(propObj2, 0x4ab54c1, &loc[0]);
+                        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propObj2, 0x4ab54c1, &loc[0]);
                         (*(void (__thiscall**)(void*))(*(char**)propObj2 + 4))(propObj2);
                     }
                 }

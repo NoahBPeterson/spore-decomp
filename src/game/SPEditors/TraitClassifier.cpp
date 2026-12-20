@@ -14,6 +14,9 @@
 #include <string.h>
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/Traits/cClassifierFactory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -28,26 +31,26 @@ extern wchar_t g_emptyWStr[];   // 0x01667bac
 
 // ---- items of slice s0056a7b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cID { uint32_t cls; uint32_t type; };
+struct Key12;   // defined with the other feature-vector types below
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
-template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct PList {                       // cPropertyList (refcounted)
     virtual void AddRef();           // 0x00
     virtual void Release();          // 0x04
 };
 struct PListRefInline {
-    PList* mpObject;
+    union { PList* mpObject; SP::cPropertyList* mpBase; };
     PListRefInline() : mpObject(0) { if (mpObject) mpObject->AddRef(); }
     ~PListRefInline() { if (mpObject) mpObject->Release(); }
     PList* get() const { return mpObject; }
-    PList** AsPointer()
+    SP::cPropertyList** AsPointer()
     {
         if (mpObject) {
             PList* t = mpObject;
             mpObject = 0;
             t->Release();
         }
-        return &mpObject;
+        return &mpBase;
     }
 };
 class cPropertyManager_s0056_a7b0 {
@@ -108,9 +111,6 @@ struct Annot {
     Annot(Annot& src);                // @ 0x0056b020 (copy)
 };
 namespace SP {
-    cPropertyManager_s0056_a7b0* PropertyManager_s0056_a7b0();                                              // 0x0067de30
-}
-namespace SP {
     bool GetPropertyAsKey(PList* p, uint32_t id, uint32_t* out3);                     // 0x006a1250
 }
 namespace SP {
@@ -133,7 +133,7 @@ struct cFeatureVector_s0056_a7b0 {
     float mLen;                                  // +0x18
     cFeatureVector_s0056_a7b0();                            // @ 0x00571640
     ~cFeatureVector_s0056_a7b0();                           // @ 0x00564470
-    float add(const cID_s0056_a7b0& id, float weight);      // @ 0x00571790
+    float add(const Key12& id, float weight);               // forwards to cFeatureVector::add (0x00571790)
 };
 struct AnnotPair {
     cID_s0056_a7b0 first;
@@ -282,6 +282,7 @@ struct PListRefCall {
     ~PListRefCall() { if (mpObject) mpObject->Release(); }
     PList* get() const { return mpObject; }
     PList** AsPointer();   // @ 0x0041d870
+    SP::cPropertyList** AsBasePointer() { return (SP::cPropertyList**)AsPointer(); }
 };
 class cPropertyManager_s0056_b680 {
 public:
@@ -310,12 +311,17 @@ struct WStrSrc_s0056_b680 {                      // weight + description string 
     void InitEmpty();                 // @ 0x0056afc0
 };
 struct Feature { uint32_t id; uint32_t value; };
+struct Key12 {   // the key passed to cFeatureVector::add (Key12 in TraitVector.cpp)
+    union { uint32_t id; uint32_t cls; uint32_t field0; uint32_t mA; };
+    union { uint32_t value; uint32_t type; uint32_t field1; uint32_t mB; };
+};
 struct cFeatureVector {
-    float add(const Feature& f, float weight);          // @ 0x00571790
+    float add(const Key12& f, float weight);            // @ 0x00571790
     float addDescribed(const Feature& f, WStrSrc_s0056_b680 d);    // @ 0x0056aec0
 };
-namespace SP {
-    cPropertyManager_s0056_b680* PropertyManager();                                              // 0x0067de30
+float cFeatureVector_s0056_a7b0::add(const Key12& id, float weight)
+{
+    return ((cFeatureVector*)this)->add(id, weight);
 }
 
 namespace SP {
@@ -977,8 +983,8 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 struct Feature_s0056_c570 { uint32_t field0; uint32_t field1; };
 struct WStrSrc_s0056_c570;
-struct cFeatureVector_s0056_c570 {  // @ 0x00571790 / 0x0056aec0
-    float add(const Feature_s0056_c570& f, float weight);  // 0x00571790 (cFeatureVector::add)
+struct cFeatureVector_s0056_c570 : cFeatureVector {  // @ 0x00571790 / 0x0056aec0
+    // add(const Key12&, float) is inherited from cFeatureVector (0x00571790)
     float addDescribed(const Feature_s0056_c570& f, WStrSrc_s0056_c570 d);
 };
 struct PListRefInline_s0056_c570 {
@@ -1004,13 +1010,13 @@ virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
 IObjectService* ObjectError();       // 0x008de1a0 (cdecl)
-struct Meta {
+struct Meta : SP::Pollen::PollinatorAssetMetadata {
     int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
     unsigned GetTagCount();          // @ 0x005509b0 (thiscall)
     unsigned GetCount2();            // @ 0x005508e0 (thiscall)
     const char* GetItem(unsigned i); // @ 0x00550910 (thiscall, ret 4)
-    const wchar_t* GetTag(unsigned i);   // @ 0x005509e0 (thiscall, ret 4)
+    // GetTag(unsigned) is inherited from SP::Pollen::PollinatorAssetMetadata (0x005509e0).
 };
 struct WStr_s0056_c570 {                         // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin;
@@ -1083,7 +1089,6 @@ virtual void v24();
 virtual void v28();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, struct PropListA** ppList);   // 0x2c
 };
-cPropertyManager* PropertyManager_s0056_c570();   // 0x0067de30
 struct Vec3c { float x, y, z; };
 struct Prop {                          // cProperty header
     void* mpData;                      // +0x00
@@ -1117,18 +1122,18 @@ virtual void v24();
     virtual Prop* GetProperty(uint32_t id);       // 0x28
 };
 struct PropListRefA {
-    PropListA* mpObject;
+    union { PropListA* mpObject; SP::cPropertyList* mpBase; };
     PropListRefA() : mpObject(0) { if (mpObject) mpObject->AddRef(); }
     ~PropListRefA() { if (mpObject) mpObject->Release(); }
     PropListA* get() const { return mpObject; }
-    PropListA** AsPointer()
+    SP::cPropertyList** AsPointer()
     {
         if (mpObject) {
             PropListA* t = mpObject;
             mpObject = 0;
             t->Release();
         }
-        return &mpObject;
+        return &mpBase;
     }
 };
 struct TagE { TagE() {} };
@@ -1198,7 +1203,7 @@ virtual void v5();
 // ---- items of slice s0056c570 end
 
 // ---- items of slice s0056d2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cFeatureVector_s0056_d2b0 { float add(const cID& id, float weight); };   // @ 0x00571790
+struct cFeatureVector_s0056_d2b0 : cFeatureVector { };   // add(const Key12&, float) is inherited from cFeatureVector (0x00571790)
 struct Alloc_s0056_d2b0 { char pad[1]; Alloc_s0056_d2b0() {} };
 struct Block_s0056_d2b0 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
@@ -1420,7 +1425,7 @@ bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVe
         float part, s;
         if (right > data) { part = right; s = data; }
         else { part = data; s = right; }
-        cID_s0056_a7b0 begin;
+        Key12 begin;
         begin.cls = 0x227f195;
         begin.type = 0;
         fv->add(begin, d * 100.0f / part);
@@ -1515,7 +1520,7 @@ bool cBlockTypePercentClassifier::ExtractTraits(Creature* c, float** weights, cF
         Block* n10 = c->mpEnd;
         for (; t32 != n10 && p30; t32++) {
             uint32_t* block = (uint32_t*)t32;
-            cID_s0056_a7b0 buf;
+            Key12 buf;
             buf.cls = 0x1f71e85;
             buf.type = block[1];
             fv->add(buf, (*weights)[t32 - begin]);
@@ -1539,7 +1544,7 @@ bool cBlockTypePercentClassifier::DescribeTraits(Creature* c, float** weights, c
             w.cls = 0x1f71e85;
             w.type = j[1];
             PListRefInline weight;
-            bool t = SP::PropertyManager_s0056_a7b0()->GetPropertyList(j[1], j[0], weight.AsPointer());
+            bool t = SP::PropertyManager()->GetPropertyList(j[1], j[0], weight.AsPointer());
             if (t) {
                 SP::cString_s0056_a7b0 left;
                 if (SP::GetPropertyAsText(weight.get(), 0x8f6fc401, &left)) {
@@ -1567,11 +1572,11 @@ bool cEditorRigBlockType::ExtractTraits(Creature* c, float** weights, cFeatureVe
         for (; t32 != n10 && p30; t32++) {
             uint32_t* n30 = (uint32_t*)t32;
             PListRefInline t25;
-            bool p32 = SP::PropertyManager_s0056_a7b0()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
+            bool p32 = SP::PropertyManager()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
             if (p32) {
                 uint32_t n37[3] = { 0, 0, 0 };
                 if (SP::GetPropertyAsKey(t25.get(), 0x186609d, n37)) {
-                    cID_s0056_a7b0 buf;
+                    Key12 buf;
                     buf.cls = 0x4ea801f;
                     buf.type = n37[0];
                     fv->add(buf, (*weights)[t32 - begin]);
@@ -1595,7 +1600,7 @@ bool cEditorRigBlockType::DescribeTraits(Creature* c, float** weights, cAnnotate
             uint32_t* n30 = (uint32_t*)t32;
             ScratchSlots<1>();
             PListRefInline t25;
-            bool p32 = SP::PropertyManager_s0056_a7b0()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
+            bool p32 = SP::PropertyManager()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
             if (p32) {
                 WString n37;
                 uint32_t buf[3] = { 0, 0, 0 };
@@ -1634,7 +1639,7 @@ bool cEditorPartCount::ExtractTraits(Creature* c, float** weights, cFeatureVecto
             if (p32) {
                 uint32_t n37[3] = { 0, 0, 0 };
                 if (SP::GetPropertyAsKey(t25.get(), 0x186609d, n37)) {
-                    Feature buf;
+                    Key12 buf;
                     buf.id = 0x4eab460;
                     buf.value = n37[0];
                     fv->add(buf, kPartCountWeight);
@@ -1704,7 +1709,7 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
             BlockSet* set = (BlockSet*)((char*)res.node + 8);
             if (res.ok) {
                 PListRefCall pl;
-                bool ok = SP::PropertyManager()->GetPropertyList(e[1], e[0], pl.AsPointer());
+                bool ok = SP::PropertyManager()->GetPropertyList(e[1], e[0], pl.AsBasePointer());
                 if (ok) {
                     WStr_s0056_b680 s;
                     if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
@@ -1727,7 +1732,7 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
             uint32_t* p = set->mb;
             uint32_t* pe = set->me;
             for (; p != pe; p++) {
-                Feature f;
+                Key12 f;
                 f.id = 0x4ebfebd;
                 f.value = *p;
                 fv->add(f, (*weights)[it - first]);
@@ -1803,7 +1808,7 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
                 VSet* set = (VSet*)((char*)r.it + 4);
                 if (r.ok) {
                     PListRefCall pl;
-                    bool ok = SP::PropertyManager()->GetPropertyList(blk->mKeys[i], gTextureGroup, pl.AsPointer());
+                    bool ok = SP::PropertyManager()->GetPropertyList(blk->mKeys[i], gTextureGroup, pl.AsBasePointer());
                     if (ok) {
                         WStr_s0056_b680 s;
                         if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
@@ -1826,7 +1831,7 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
                 uint32_t* p = bs->mb;
                 uint32_t* pe = bs->me;
                 for (; p != pe; p++) {
-                    Feature f;
+                    Key12 f;
                     f.id = 0x5833344;
                     f.value = *p;
                     fv->add(f, (*weights)[it - first]);
@@ -1892,7 +1897,7 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
     if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
+            Key12 f;
             f.field0 = 0x518af1d;
             int64_t k = p->GetAssetKey();
             f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
@@ -1934,7 +1939,7 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
     if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
+            Key12 f;
             f.field0 = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
@@ -1988,7 +1993,7 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
     if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
+            Key12 f;
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
@@ -2029,7 +2034,7 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
 bool cSwatchColorLookup::Init()
 {
     PropListRefA tmp;
-    bool t14 = PropertyManager_s0056_c570()->GetPropertyList(0x2ab48add, 0x97097e36, tmp.AsPointer());
+    bool t14 = SP::PropertyManager()->GetPropertyList(0x2ab48add, 0x97097e36, tmp.AsPointer());
     if (t14 && tmp.get()->HasProperty(0xd29675ec)) {
         Prop* v33 = tmp.get()->GetProperty(0xd29675ec);
         Vec3c* n40;
@@ -2090,7 +2095,7 @@ bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** we
         }
         result = true;
         if (creature->mType == 0x2b978c46) {
-            Feature_s0056_c570 f;
+            Key12 f;
             f.field0 = 0x52b27b5;
             f.field1 = ((VecFloat*)gSwatchColors)->GetAllocated(&creature->mColor0);
             features->add(f, 33.333f);
@@ -2102,7 +2107,7 @@ bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** we
             Block_s0056_c570* p15 = creature->mpBegin;
             Block_s0056_c570* n35 = p15;
             Block_s0056_c570* p12 = creature->mpEnd;
-            Feature_s0056_c570 v18;
+            Key12 v18;
             v18.field0 = 0x52b27b5;
             for (; n35 != p12 && result; n35++) {
                 Block_s0056_c570* t14 = n35;
@@ -2189,7 +2194,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
         result = true;
         if (c->mType == 0x2b978c46) {
             Vector3* col = &c->mColor0;
-            cID id;
+            Key12 id;
             id.cls = 0x52c812a;
             id.type = gSwatchColors_s0056_d2b0->GetAllocated(col);
             fv->add(id, 100.0f);
@@ -2197,7 +2202,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
             Block_s0056_d2b0* p15 = c->mpBegin;
             Block_s0056_d2b0* n35 = p15;
             Block_s0056_d2b0* p12 = c->mpEnd;
-            cID v18;
+            Key12 v18;
             v18.cls = 0x52c812a;
             for (; n35 != p12 && result; n35++) {
                 Block_s0056_d2b0* t14 = n35;
@@ -2266,7 +2271,7 @@ bool cRegionKeyClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
     if (c) {
         result = true;
         if (c->mType == 0x2b978c46) {
-            cID id;
+            Key12 id;
             id.cls = 0x52c8ca5;
             id.type = c->mKey0;
             fv->add(id, 100.0f);
@@ -2278,7 +2283,7 @@ bool cRegionKeyClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
             Block_s0056_d2b0* p15 = c->mpBegin;
             Block_s0056_d2b0* n35 = p15;
             Block_s0056_d2b0* p12 = c->mpEnd;
-            cID v18;
+            Key12 v18;
             v18.cls = 0x52c8ca5;
             for (; n35 != p12 && result; n35++) {
                 Block_s0056_d2b0* t14 = n35;
