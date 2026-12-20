@@ -3501,7 +3501,7 @@ struct cTexLookupRetail {
     virtual SP::cTextureInstance* GetTexture(int lo, int hi); // +0x1c
 };
 extern "C" cTexLookupRetail* GraphicsSystem_0067dda0(); // 0x0067dda0
-void SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
+bool SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
 inline rw::graphics::Raster* GetTexRaster(SP::cTextureInstance* t)
 {
     if (!(t->mFlags & 1)) GetTextureManagerRetail()->StallUntilLoaded(t);
