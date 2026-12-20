@@ -92,3 +92,39 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd2d0@@YA_NPAH@Z          00edd2d0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd310@@YAXPAHHH@Z         00edd310  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f_edff50@@YGXH@Z  00edff50  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?AsInterface@cEditorPage@@QAEPAXH@Z  00ed0260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ??0cMeterChild@@QAE@XZ  00ed0ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Destroy@cMeterChild@@QAEXXZ  00ed0b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ??1cEditorPage@@UAE@XZ  00ed0340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ??0cEditorPage@@QAE@XZ  00ed02c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Init@cEditorPage@@QAEXPAX0@Z  00ed0400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?HandleEvent@cEditorPage@@QAEEHPAX@Z  00ed0750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Update@cEditorPage@@QAEXH@Z  00ed0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed1030@@YAXXZ  00ed1030  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f@Obj1120@@QAEPAXHHHHHHH@Z  00ed1120  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed0b70@@YIXPAX@Z  00ed0b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f@Obj1180@@QAEXH@Z  00ed1180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed13e0@@YI_NPAXHHM@Z  00ed13e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00ed0c60@16  00ed0c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edde90@C@@QAEXXZ  00edde90  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edddc0@Sub14@@QAEXPAH@Z  00edddc0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00eddbe0@C@@QAEXXZ  00eddbe0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00eddf30@@YA_NHHHH@Z  00eddf30  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ??0GridView@@QAE@XZ  00edd580  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edd6b0@8  00edd6b0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edda20@8  00edda20  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00eddb00@8  00eddb00  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00eddc50@12  00eddc50  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edde30@12  00edde30  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00eddf90@@YAXPAVIWindow@UTFWin@EA@@MMM@Z  00eddf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede040@@YAXPAVIWindow@UTFWin@EA@@_NH@Z  00ede040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede400@@YA_NPAU?$FragOwner@UFrag484@@@@PAUFrag484@@M@Z  00ede400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede530@@YA_NPAU?$FragOwner@UFrag4a0@@@@PAUFrag4a0@@M@Z  00ede530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede660@@YA_NPAU?$FragOwner@UFrag49c@@@@PAUFrag49c@@M@Z  00ede660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede790@@YA_NPAU?$FragOwner@UFrag498@@@@PAUFrag498@@M@Z  00ede790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede8c0@@YA_NPAU?$FragOwner@UFrag490@@@@PAUFrag490@@M@Z  00ede8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede9f0@@YA_NPAU?$FragOwner@UFrag494@@@@PAUFrag494@@M@Z  00ede9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ede2b0@@YA_NPAU?$FragOwner@UFlagFrag48c@@@@PAUFlagFrag48c@@M@Z  00ede2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edeb20@8  00edeb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edfce0  00edfce0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f_edfed0@CLS@@QAEHXZ  00edfed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -21,6 +21,7 @@ extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <math.h>
 #include "SP/cPlanetModel.h"
+#include "SP/cVarListSerializer.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/cResourceBase.h"
 #include <intrin.h>
@@ -6378,6 +6379,721 @@ extern char g_vt0dummy, g_vt1dummy, g_vt2dummy, g_vt3dummy;
 static inline void* g_vt(void* p) { return *(void**)p; }
 static inline void* g_vfn(void* p, int off) { return *(void**)((char*)g_vt(p) + off); }
 
+struct Key3_s00b5ba30;
+struct cPlanetModel_s00b5ce70
+{
+    Key3_s00b5ba30* GetPlanetKey();                           // 0x00b7e380
+    void SetPlanetKey(const Key3_s00b5ba30* key, int a, int b);   // 0x00b8d8a0
+    void FUN_010829f0(int value);                             // 0x010829f0
+};
+extern "C" cPlanetModel_s00b5ce70* FUN_00b3d350();            // 0x00b3d350
+
+// ---- declarations for the functions moved from s00b5b540 and the one-string slices s00b5c060..s00b5c970 ----
+extern "C" char g_16870e4[], g_16870f0[], g_156a118[];
+extern "C" unsigned int g_1461810[12];   // 0x01461810: the twelve message ids registered by 0x00b5bf80
+extern "C" void* FUN_0067dcc0();                      // 0x0067dcc0 message server
+extern "C" int __cdecl FUN_00b3d380(...);             // 0x00b3d380 game time manager
+extern "C" void* FUN_00b3d3a0();
+extern "C" void  FUN_00586800(void*, int);
+extern "C" void  FUN_005724e0(void*, int);
+extern "C" void  FUN_00d3bd70(void*);
+extern "C" void  RegisterAppMode_cGameEditModeStrategy(void*);
+extern "C" void  RegisterAppMode_SPcTribeModeStrategy(void*);
+extern "C" void  FUN_00cfa320(void*);
+extern "C" void  FUN_00fddb40(void*);
+extern "C" void  RegisterAppMode_cCellMode(void*);
+__declspec(noinline) void FUN_00b5d3f0(int*);                              // 0x00b5d3f0, defined below
+extern "C" void  FUN_00b32190(int, int, const char*);
+extern "C" void  FUN_00b323f0(void*);
+extern "C" void  FUN_00b6a530();
+extern "C" void  FUN_00c103f0();
+extern "C" void  FUN_00d1f2a0();
+extern "C" void  FUN_00ec40b0();
+extern "C" void  FUN_00b13b20();
+extern "C" void  FUN_00f47380(void*);
+extern "C" char  FUN_00dd18d0(int);
+extern "C" void* FUN_00401090();                      // species manager
+extern "C" void* FUN_00d1bf00();                      // GetEditSelection
+extern "C" void* FUN_00d38840();                      // creature strategy
+extern "C" void* FUN_00cd40b0();                      // tribe strategy
+extern "C" void* FUN_00cf74c0();                      // civ strategy
+extern "C" void* FUN_00fd9c60();                      // space strategy
+extern "C" void* FUN_0067de90();                      // telemetry
+extern "C" void  FUN_00b5c990();
+extern "C" void  FUN_00b5ca50();
+extern "C" bool  FUN_00b5ca70();
+extern "C" bool  FUN_00b5cb20(int);
+extern "C" bool  FUN_00b5cb60(int, int*);
+extern "C" bool  FUN_00b5cb80(int, int*);
+extern "C" bool  FUN_00b5cba0(int, int*);
+extern "C" bool  FUN_00b5cbc0(int, int*);
+extern "C" bool  FUN_00b5cbe0(int, int*);
+extern "C" bool  FUN_00b5cc00(int, int*);
+extern "C" int __cdecl FUN_00b5c9d0(int a4);
+extern "C" void  FUN_00b5cc80();
+struct LaunchModeOps { int FUN_00574570(); };          // 0x00574570 cAppModeEditorBase::GetLaunchSelectedIndex
+struct ModeState { char pad0[0xd0]; int mState; };
+extern ModeState* g_16c7aa4;                           // 0x016c7aa4
+extern LaunchModeOps* g_15e4ef0;                       // 0x015e4ef0 active UI root object
+
+// @ 0x00b5b9b0
+struct cGonzagoSubsystem {
+    void** vt0;         // +0x00
+    void** vt4;         // +0x04
+    int    m08;         // +0x08
+    void* ScalarDeletingDtor(char);
+};
+void* cGonzagoSubsystem::ScalarDeletingDtor(char flags)
+{
+    void* self = this;
+    vt0 = (void**)&g_vt0dummy;
+    vt4 = (void**)&g_vt1dummy;
+    if (flags & 1) FUN_00f47380(this);
+    return self;
+}
+
+extern "C" int g_1686aec;
+extern "C" int g_1686ae8;
+extern "C" int g_1686ae4;
+extern "C" int g_1686ae0;
+extern "C" int g_1686adc;
+extern "C" int g_1686ad8;
+extern "C" int g_1686ad4;
+extern "C" int g_1686ad0;
+extern "C" int g_1686acc;
+extern "C" int g_1686ac8;
+extern "C" int g_1686ac4;
+extern "C" int g_1686ac0;
+extern "C" int g_1686abc;
+extern "C" int g_1686ab8;
+extern "C" int g_1686ab4;
+extern "C" int g_1686ab0;
+extern "C" int g_1686aac;
+extern "C" int g_1686aa8;
+extern "C" int g_1686aa4;
+extern "C" int g_1686aa0;
+extern "C" int g_1686a9c;
+extern "C" int g_1686a98;
+extern "C" int g_1686a94;
+extern "C" int g_1686a90;
+extern "C" int g_1686a8c;
+extern "C" int g_1686a88;
+extern "C" int g_1686a84;
+extern "C" int g_1686a80;
+extern "C" int g_1686a7c;
+extern "C" int g_1686a78;
+extern "C" int g_1686a74;
+extern "C" int g_1686a70;
+extern "C" int g_1686a6c;
+extern "C" int g_1686a68;
+extern "C" int g_1686a64;
+extern "C" int g_1686a60;
+extern "C" int g_1686a5c;
+extern "C" int g_1686a58;
+extern "C" int g_1686a54;
+extern "C" int g_1686a50;
+extern "C" int g_1686a4c;
+extern "C" int g_1686a48;
+extern "C" int g_1686a44;
+extern "C" int g_1686a40;
+extern "C" int g_1686a3c;
+extern "C" int g_1686a38;
+extern "C" int g_1686a34;
+extern "C" int g_1686a30;
+// ---------------------------------------------------------------------------
+// 0x00b5ba30 — refresh the simulator container slots.  With a non-zero
+// argument the two global resource keys are rebuilt first (planet key from
+// the universe context, avatar species key from the species manager); the
+// rest republishes every subsystem's ISimulatorStrategy sub-object.
+// ---------------------------------------------------------------------------
+struct Key3_s00b5ba30
+{
+    int x, y, z;
+    Key3_s00b5ba30() {}
+    Key3_s00b5ba30(int a, int b, int c) : x(a), y(b), z(c) {}
+};
+
+struct cSpeciesProfile_s00b5ba30
+{
+    char mPad000[0x504];
+    int  mAvatarKeyX;    // +0x504
+    int  mAvatarKeyY;    // +0x508
+    int  mAvatarKeyZ;    // +0x50c
+};
+
+struct cSPEditorSpeciesManager_s00b5ba30
+{
+    const cSpeciesProfile_s00b5ba30* GetProfile(const Key3_s00b5ba30* key);              // 0x004df550
+    char GetDefaultReplacementKey(const Key3_s00b5ba30* key, Key3_s00b5ba30* out);       // 0x004df790
+    void SetAvatarSpecies(const Key3_s00b5ba30* key);                          // 0x004df310
+    const cSpeciesProfile_s00b5ba30* GetAvatarProfile();                       // 0x004df420
+};
+
+
+struct cSimulatorSubSystems_s00b5ba30
+{
+    void* mp00;                          // +0x00
+    void* mpGameViewManager;             // +0x04
+    void* mp08;                          // +0x08
+    void* mp0c;                          // +0x0c
+    void* mpGameInputManager;            // +0x10
+    void* mpAStar;                       // +0x14
+    void* mpGameBehaviorManager;         // +0x18
+    void* mpBundleManager;               // +0x1c
+    void* mpGameNounManager;             // +0x20
+    void* mpStarManager;                 // +0x24
+    void* mpGonzagoPhysics;              // +0x28
+    void* mpGameModeManager;             // +0x2c
+    void* mpSimTicker;                   // +0x30
+    void* mpGamePersistenceManager;      // +0x34
+    void* mpPlanetModel;                 // +0x38
+    void* mpPlanetImpostorManager;       // +0x3c
+    void* mpBlobShadowManager;           // +0x40
+    void* mpGameTimeManager;             // +0x44
+    void* mpToolManager;                 // +0x48
+    void* mpCheatObjectManager;          // +0x4c
+    void* mpGamePlantManager;            // +0x50
+    void* mpObstacleManager;             // +0x54
+    void* mpSpaceGfx;                    // +0x58
+    void* mpLivingUniverse;              // +0x5c
+    void* mpSpaceTrading;                // +0x60
+    void* mpUIEventLog;                  // +0x64
+    void* mpUITimeline;                  // +0x68
+    void* mpPlantSpeciesManager;         // +0x6c
+    void* mpTerraformingManager;         // +0x70
+    void* mpFruitManager;                // +0x74
+    void* mpAnimalSpeciesManager;        // +0x78
+    void* mpCastingManager;              // +0x7c
+    void* mpCommGraphicsManager;         // +0x80
+    void* mpCommManager;                 // +0x84
+    void* mpEventLogCommManager;         // +0x88
+    void* mpSpeciesRelationshipManager;  // +0x8c
+    void* mpCinematicManager;            // +0x90
+    void* mpVignetteManager;             // +0x94
+    void* mpNPCCityMusicManager;         // +0x98
+    void* mpUIMissionLogManager;         // +0x9c
+    void* mpUIMissionCardPanel;          // +0xa0
+    void* mpUIAssetDiscoveryManager;     // +0xa4
+    void* mpNanoDroneManager;            // +0xa8
+    void* mpScenarioVehicleTicker;       // +0xac
+};
+
+
+static Key3_s00b5ba30* const        g_planetKey        = (Key3_s00b5ba30*)g_16870e4;      // sPlanetKey
+static Key3_s00b5ba30* const        g_avatarKey        = (Key3_s00b5ba30*)g_16870f0;      // sAvatarSpecies
+
+// Container slots (data pointers published by the "s*Container" records in
+// 0x0131ea90); every value is (subsystem + strategy offset).
+
+// @ 0x00b5ba30
+void FUN_00b5ba30(char rebuildKeys)
+{
+    if (rebuildKeys)
+    {
+        Key3_s00b5ba30 zero1 = Key3_s00b5ba30(0, 0, 0);
+        g_planetKey->x = zero1.x;
+        g_planetKey->y = zero1.y;
+        g_planetKey->z = zero1.z;
+        if (FUN_01021080() == 0)
+        {
+            Key3_s00b5ba30* pk = ((cPlanetModel_s00b5ce70*)FUN_00b3d350())->GetPlanetKey();
+            g_planetKey->x = pk->x;
+            g_planetKey->y = pk->y;
+            g_planetKey->z = pk->z;
+        }
+
+        g_avatarKey->x = 0;
+        g_avatarKey->y = 0;
+        g_avatarKey->z = 0;
+        const cSpeciesProfile_s00b5ba30* prof =
+            ((cSPEditorSpeciesManager_s00b5ba30*)FUN_00401090())->GetAvatarProfile();
+        if (prof)
+        {
+            g_avatarKey->x = prof->mAvatarKeyX;
+            g_avatarKey->y = prof->mAvatarKeyY;
+            g_avatarKey->z = prof->mAvatarKeyZ;
+        }
+    }
+
+    cSimulatorSubSystems_s00b5ba30* s = (cSimulatorSubSystems_s00b5ba30*)FUN_00b3d220();
+    g_1686aec        = (int)s->mpGameTimeManager;
+    if (s->mpGameViewManager) g_1686ae8 = (int)s->mpGameViewManager + 8; else g_1686ae8 = 0;
+    if (s->mpPlanetModel) g_1686ae4 = (int)s->mpPlanetModel + 4; else g_1686ae4 = 0;
+    g_1686ae0   = (int)s->mpAnimalSpeciesManager;
+    if (s->mpFruitManager) g_1686adc = (int)s->mpFruitManager + 4; else g_1686adc = 0;
+    if (s->mpObstacleManager) g_1686ad8 = (int)s->mpObstacleManager + 4; else g_1686ad8 = 0;
+    g_1686ad4    = (int)s->mpPlantSpeciesManager;
+    if (s->mpGameInputManager) g_1686ad0 = (int)s->mpGameInputManager + 0xc; else g_1686ad0 = 0;
+    if (s->mpAStar) g_1686acc = (int)s->mpAStar + 4; else g_1686acc = 0;
+    if (s->mpGameBehaviorManager) g_1686ac8 = (int)s->mpGameBehaviorManager + 4; else g_1686ac8 = 0;
+    if (s->mpGameNounManager) g_1686ac4 = (int)s->mpGameNounManager + 4; else g_1686ac4 = 0;
+    g_1686ac0          = (int)s->mpBundleManager;
+    g_1686abc            = (int)s->mpStarManager;
+    if (s->mpGonzagoPhysics) g_1686ab8 = (int)s->mpGonzagoPhysics + 4; else g_1686ab8 = 0;
+    g_1686ab4        = (int)s->mpGameModeManager;
+    g_1686ab0              = (int)s->mpSimTicker;
+    if (s->mpGamePersistenceManager) g_1686aac = (int)s->mpGamePersistenceManager + 4; else g_1686aac = 0;
+    g_1686aa8            = (int)s->mpToolManager;
+    if (s->mpCheatObjectManager) g_1686aa4 = (int)s->mpCheatObjectManager + 4; else g_1686aa4 = 0;
+    g_1686aa0    = (int)s->mpTerraformingManager;
+    if (s->mpGamePlantManager) g_1686a9c = (int)s->mpGamePlantManager + 4; else g_1686a9c = 0;
+    g_1686a98               = (int)s->mpSpaceGfx;
+    g_1686a94    = (int)s->mpCommGraphicsManager;
+    g_1686a90            = (int)s->mpCommManager;
+    g_1686a8c         = (int)s->mpLivingUniverse;
+    g_1686a88           = (int)s->mpSpaceTrading;
+    if (s->mpUIEventLog) g_1686a84 = (int)s->mpUIEventLog + 4; else g_1686a84 = 0;
+    if (s->mpUIMissionLogManager) g_1686a80 = (int)s->mpUIMissionLogManager + 4; else g_1686a80 = 0;
+    if (s->mpUITimeline) g_1686a7c = (int)s->mpUITimeline + 8; else g_1686a7c = 0;
+    g_1686a78 = (int)s->mpCastingManager;
+    if (s->mpSpeciesRelationshipManager) g_1686a74 = (int)s->mpSpeciesRelationshipManager + 4; else g_1686a74 = 0;
+    if (s->mpPlanetImpostorManager) g_1686a70 = (int)s->mpPlanetImpostorManager + 4; else g_1686a70 = 0;
+    g_1686a6c       = (int)s->mpBlobShadowManager;
+    if (s->mpCinematicManager) g_1686a68 = (int)s->mpCinematicManager + 4; else g_1686a68 = 0;
+    g_1686a64        = (int)s->mpEventLogCommManager;
+    g_1686a60    = (int)s->mpVignetteManager;
+    g_1686a5c    = (int)s->mpNPCCityMusicManager;
+    g_1686a58 = (int)s->mpUIAssetDiscoveryManager;
+    g_1686a54     = (int)s->mpUIMissionCardPanel;
+    g_1686a50       = (int)s->mpNanoDroneManager;
+    g_1686a4c  = (int)s->mpScenarioVehicleTicker;
+
+    void* p;
+    p = FUN_00d1bf00();
+    if (p) g_1686a48 = (int)p + 8; else g_1686a48 = 0;
+    p = FUN_00d38840();
+    if (p) g_1686a44 = (int)p + 8; else g_1686a44 = 0;
+    p = FUN_00cd40b0();
+    if (p) g_1686a40 = (int)p + 0xc; else g_1686a40 = 0;
+    p = FUN_00cf74c0();
+    if (p) g_1686a3c = (int)p + 4; else g_1686a3c = 0;
+    p = FUN_00fd9c60();
+    if (p) g_1686a38 = (int)p + 8; else g_1686a38 = 0;
+    g_1686a34            = (int)FUN_0067de90();
+    g_1686a30   = (int)g_15e4ef0;
+}
+
+struct CVarListSerializer_s00b5be60
+{
+    char mData[0xa14];
+    void ctor(const void* owner, void* desc, unsigned id);   // 0x00692f90
+    char read(void* stream);                                 // 0x00693e10
+};
+
+extern SP::cDataSerializerGeneric gGonzagoSerializerList[];   // 0x0156a118
+struct S5be10 { void f(void* stream); };
+// @ 0x00b5be10
+void S5be10::f(void* stream)
+{
+    FUN_00b5ba30(1);
+    SP::cVarListSerializer ser(this, gGonzagoSerializerList, 0x1a80d26);
+    ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// 0x00b5be60 — read the planet/avatar keys out of a variable list and push
+// them into the species manager + planet model.  __thiscall, one stack arg.
+struct S5be60
+{
+    char f(void* stream);
+};
+
+// @ 0x00b5be60
+char S5be60::f(void* stream)
+{
+    FUN_00b5ba30(0);
+
+    CVarListSerializer_s00b5be60 ser;
+    ser.ctor(this, (void*)g_156a118, 0x1a80d26);
+    char ok = ser.read(stream);
+
+    if (ok)
+    {
+        cSPEditorSpeciesManager_s00b5ba30* mgr = (cSPEditorSpeciesManager_s00b5ba30*)FUN_00401090();
+
+        if (!mgr->GetProfile(g_avatarKey))
+        {
+            Key3_s00b5ba30 key = Key3_s00b5ba30(0, 0, 0);
+            if (mgr->GetDefaultReplacementKey(g_avatarKey, &key))
+            {
+                int kx = key.x, ky = key.y, kz = key.z;
+                g_avatarKey->x = kx;
+                g_avatarKey->y = ky;
+                g_avatarKey->z = kz;
+            }
+        }
+
+        mgr->SetAvatarSpecies(g_avatarKey);
+
+        if (g_planetKey->y)
+            ((cPlanetModel_s00b5ce70*)FUN_00b3d350())->SetPlanetKey(g_planetKey, 0, 1);
+    }
+    return ok;
+}
+
+struct S5bf30
+{
+    char pad_00[0x48];
+    void* ms;       // +0x48
+    void* owner;    // +0x4c
+    int   vt;       // +0x50
+    int   m54;      // +0x54
+    int   m58;      // +0x58
+
+    bool f();
+};
+// @ 0x00b5bf30
+bool S5bf30::f()
+{
+    void* self = this;
+    void* ms = FUN_0067dcc0();
+    void** p = (void**)((char*)self + 0x48);
+    p[0] = ms;
+    p[1] = self;
+    *(int*)(p + 2) = (int)&g_vt0dummy;
+    *(int*)(p + 3) = 1;
+    *(int*)(p + 4) = 0;
+    if (ms && self)
+        ((void(__thiscall*)(void*, void*, unsigned))g_vfn(ms, 0x24))(ms, self, 0xf52feda1);
+    FUN_00ec40b0();
+    return true;
+}
+
+extern "C" unsigned int g_1461810[12];   // 0x01461810: the twelve message ids registered below
+struct IMessageServer_5bf80
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void AddHandler(void* handler, unsigned int message);       // +0x24
+};
+struct ICheatManager_5bf80
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void AddCheat(int id, void* fn);                            // +0x20
+};
+struct IApp_5bf80
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual ICheatManager_5bf80* GetCheatManager();                     // +0x50
+};
+struct MessageRegistration_5bf80
+{
+    IMessageServer_5bf80* mpServer;  // +0x00
+    void*         mpHandler;         // +0x04
+    unsigned int* mpMessages;        // +0x08
+    int           mMessageCount;     // +0x0c
+    int           m10;               // +0x10
+};
+struct S5bf80
+{
+    char pad_00[0x34];
+    MessageRegistration_5bf80 mReg;  // +0x34
+
+    bool Initialize();
+};
+// @ 0x00b5bf80
+bool S5bf80::Initialize()
+{
+    void* self = this;
+    IMessageServer_5bf80* ms = (IMessageServer_5bf80*)FUN_0067dcc0();
+    MessageRegistration_5bf80* reg = &mReg;
+    reg->mpServer = ms;
+    reg->mpHandler = self;
+    reg->mpMessages = g_1461810;
+    reg->mMessageCount = 0xc;
+    reg->m10 = 0;
+    if (ms && self)
+        for (unsigned i = 0; i < 0xc; i++)
+            ms->AddHandler(self, g_1461810[i]);
+    ((IApp_5bf80*)SP_App_67dd10())->GetCheatManager()->AddCheat(0xebb802, (void*)&FUN_00b13b20);
+    FUN_00b6a530();
+    FUN_00c103f0();
+    FUN_00d1f2a0();
+    return true;
+}
+
+// @ 0x00b5c060
+const char* __stdcall FUN_00b5c060(int) { return "cTimeOfDay"; }
+
+// @ 0x00b5c0d0
+const char* __stdcall FUN_00b5c0d0(int) { return "cNpcTribeController"; }
+
+// @ 0x00b5c140
+const char* __stdcall FUN_00b5c140(int) { return "cTribePlanner"; }
+
+// @ 0x00b5c1b0
+const char* __stdcall FUN_00b5c1b0(int) { return "cCitySimulator"; }
+
+// @ 0x00b5c220
+const char* __stdcall FUN_00b5c220(int) { return "cCombatSimulator"; }
+
+// @ 0x00b5c290
+const char* __stdcall FUN_00b5c290(int) { return "cPosseSimulator"; }
+
+// @ 0x00b5c300
+const char* __stdcall FUN_00b5c300(int) { return "cSimulatorSpaceGame"; }
+
+// @ 0x00b5c370
+const char* __stdcall FUN_00b5c370(int) { return "cSimPlanetHighLOD"; }
+
+// @ 0x00b5c3e0
+const char* __stdcall FUN_00b5c3e0(int) { return "cVehicleTicker"; }
+
+// @ 0x00b5c450
+const char* __stdcall FUN_00b5c450(int) { return "cBadgeManager"; }
+
+// @ 0x00b5c4c0
+const char* __stdcall FUN_00b5c4c0(int) { return "cMissionManager"; }
+
+// @ 0x00b5c530
+const char* __stdcall FUN_00b5c530(int) { return "cCreatureMissionManager"; }
+
+// @ 0x00b5c5a0
+const char* __stdcall FUN_00b5c5a0(int) { return "cTribeMissionManager"; }
+
+// @ 0x00b5c610
+const char* __stdcall FUN_00b5c610(int) { return "cCivMissionManager"; }
+
+// @ 0x00b5c680
+const char* __stdcall FUN_00b5c680(int) { return "cSimulatorUniverse"; }
+
+// @ 0x00b5c6f0
+const char* __stdcall FUN_00b5c6f0(int) { return "cSimulatorPlayerUFO"; }
+
+// @ 0x00b5c760
+const char* __stdcall FUN_00b5c760(int) { return "cSimulatorWalkAround"; }
+
+// @ 0x00b5c7d0
+const char* __stdcall FUN_00b5c7d0(int) { return "cDramaManager"; }
+
+// @ 0x00b5c830
+const char* __stdcall FUN_00b5c830(int) { return "cPlayerCityMusic"; }
+
+// @ 0x00b5c890
+const char* __stdcall FUN_00b5c890(int) { return "cNPCCityMusic"; }
+
+// @ 0x00b5c900
+const char* __stdcall FUN_00b5c900(int) { return "cEmpireGrowthSim"; }
+
+// @ 0x00b5c970
+const char* __stdcall FUN_00b5c970(int) { return "cRelationshipManager"; }
+
+
+// @ 0x00b5c990
+void FUN_00b5c990()
+{
+    void* a = SP_App_67dd10();
+    RegisterAppMode_cGameEditModeStrategy(a);
+    FUN_00d3bd70(a);
+    RegisterAppMode_SPcTribeModeStrategy(a);
+    FUN_00cfa320(a);
+    FUN_00fddb40(a);
+    RegisterAppMode_cCellMode(a);
+    FUN_00b5d3f0((int*)a);
+}
+
+extern "C" void __cdecl FUN_00dbdba1(...);
+extern "C" unsigned char g_01654bff[];
+extern "C" unsigned char g_01654c02[];
+extern "C" unsigned char g_01654c04[];
+extern "C" unsigned char g_01654c06[];
+extern "C" unsigned char g_01654c08[];
+extern "C" unsigned char g_01654c10[];
+extern "C" unsigned char g_01654c11[];
+
+// @ 0x00b5c9d0
+int __cdecl FUN_00b5c9d0(int a4)
+{
+    int t12;
+    int t1001;
+    int t1002;
+    int t1003;
+    int il2c_f1;
+    t12 = (int)((int)(a4));
+    do {
+        il2c_f1 = 0;
+        if ((unsigned int)(t12) <= (unsigned int)((int)g_01654c10)) {
+            if (t12 == (int)g_01654c10) {
+                break;
+            }
+            if ((unsigned int)(t12) <= (unsigned int)((int)g_01654c06)) {
+                if ((unsigned int)(t12) >= (unsigned int)((int)g_01654c04)) {
+                    break;
+                }
+                if (t12 != (int)14408609) {
+                    if ((unsigned int)(t12) > (unsigned int)((int)g_01654bff)) {
+                        if ((unsigned int)(t12) <= (unsigned int)((int)g_01654c02)) {
+                            break;
+                        }
+                        t1001 = (int)((int)(-1));
+                        return (int)(t1001);
+                    }
+                } else {
+                    t1002 = (int)((int)&FUN_00dbdba1);
+                    return (int)(t1002);
+                }
+            } else if (t12 == (int)g_01654c08) {
+                break;
+            }
+        } else {
+            if (t12 == (int)46977490) {
+                break;
+            }
+            if (t12 == (int)(-1994983123)) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                if (t12 == (int)(-2)) {
+                    break;
+                }
+            }
+        }
+        if (il2c_f1 == 0) {
+            t1003 = (int)((int)(-1));
+            return (int)(t1003);
+        }
+        t12 = (int)((int)g_01654c11);
+    } while (0);
+    return (int)(t12);
+}
+
+// @ 0x00b5ca50
+void FUN_00b5ca50()
+{
+    void* p = FUN_00b3d3a0();
+    ((void(__thiscall*)(void*))g_vfn(p, 0x28))(p);
+}
+
+// shared by 0x00b5ca70: the mode test and the step to the mode it runs under
+static inline bool IsSpaceMode(int mode)
+{
+    switch (mode)
+    {
+    case 0x1654c00:
+    case 0x1654c01:
+    case 0x1654c02:
+    case 0x1654c04:
+    case 0x1654c05:
+        return true;
+    case 0x1654c10:
+        return g_16c7aa4->mState == 2;
+    }
+    return false;
+}
+
+static inline int ParentMode(int mode)
+{
+    switch (mode)
+    {
+    case 0xdbdba1:
+        return g_15e4ef0->FUN_00574570();
+    case 0x1654c10:
+        if (g_16c7aa4->mState == 2) return 0x1654c05;
+        break;
+    }
+    return -1;
+}
+
+// @ 0x00b5ca70
+bool FUN_00b5ca70()
+{
+    bool result = false;
+    int m = FUN_00b5b800();
+    while (m != -1)
+    {
+        if (IsSpaceMode(m)) { result = true; break; }
+        m = ParentMode(m);
+    }
+    return result;
+}
+
+// @ 0x00b5cb20
+bool FUN_00b5cb20(int p)
+{
+    bool ok = true;
+    if (!FUN_00dd18d0(p)) ok = false;
+    else if (FUN_00b5b800() == 0xdbdba1 && FUN_00b5ca70()) ok = false;
+    return ok;
+}
+
+
+// @ 0x00b5cb60
+bool FUN_00b5cb60(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))g_vfn(obj, 0x2c))(obj, a);
+    return true;
+}
+
+// @ 0x00b5cb80
+bool FUN_00b5cb80(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))g_vfn(obj, 0x28))(obj, a);
+    return true;
+}
+
+// @ 0x00b5cba0
+bool FUN_00b5cba0(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))g_vfn((char*)obj + 8, 0x14))((char*)obj + 8, a);
+    return true;
+}
+
+// @ 0x00b5cbc0
+bool FUN_00b5cbc0(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))g_vfn((char*)obj + 8, 0x10))((char*)obj + 8, a);
+    return true;
+}
+
+// @ 0x00b5cbe0
+bool FUN_00b5cbe0(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))FUN_00586800)(obj, a);
+    return true;
+}
+
+// @ 0x00b5cc00
+bool FUN_00b5cc00(int a, int* p)
+{
+    void* obj = (void*)*p;
+    ((void(__thiscall*)(void*, int))FUN_005724e0)(obj, a);
+    return true;
+}
+
+struct PauseBits5cc80 { unsigned v; };
+struct GameTimeMgr5cc80
+{
+    void SetSerializer();                                                       // 0x00c2e4e0
+    void RegisterPauseGate(unsigned id, PauseBits5cc80 bits, const char* name); // 0x00b32190
+    void RegisterDefaultPauseGates();                                           // 0x00b323f0
+};
+
+// @ 0x00b5cc80
+void FUN_00b5cc80()
+{
+    GameTimeMgr5cc80* gt = (GameTimeMgr5cc80*)(void*)FUN_00b3d380();
+    PauseBits5cc80 b3 = {3};
+    PauseBits5cc80 b1 = {1};
+    gt->SetSerializer();
+    gt->RegisterPauseGate(0x600c4ae, b3, "cinematicAll");
+    gt->RegisterPauseGate(0x4bf38a5, b1, "cinematic");
+    gt->RegisterPauseGate(0x64beb65, b1, "tutorial");
+    gt->RegisterPauseGate(0x4bf38a6, b1, "editor");
+    gt->RegisterPauseGate(0x4d02e35, b3, "comm screen");
+    gt->RegisterPauseGate(0x7e9e4b7, b1, "adventure dialog");
+    gt->RegisterDefaultPauseGates();
+}
+
 struct S5cd90 { void f(int); };
 // @ 0x00b5cd90
 void S5cd90::f(int param)
@@ -6453,11 +7169,6 @@ struct CAchievementsController_s00b5ce70
     void AutoTest(unsigned id, int value);                    // 0x00676e90
 };
 
-struct cPlanetModel_s00b5ce70
-{
-    void FUN_010829f0(int value);                             // 0x010829f0
-};
-extern "C" cPlanetModel_s00b5ce70* FUN_00b3d350();            // 0x00b3d350
 
 static unsigned char* const g_p1686af2 = (unsigned char*)g_1686af2;
 static unsigned char* const g_p1686af3 = (unsigned char*)g_1686af3;

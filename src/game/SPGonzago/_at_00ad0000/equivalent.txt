@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/_at_00ad0000.cpp  ?init@Screen@s00ad79d0@@QAEXXZ  00ad8300  /O2 /MD /Gy /TP /arch:SSE /fp:fast

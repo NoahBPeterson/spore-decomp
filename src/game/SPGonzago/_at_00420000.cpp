@@ -2341,6 +2341,1585 @@ Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
     return out;
 }
 
+// Placement new without a matching placement delete, as the original build has it: no unwind cleanup for the constructor.
+inline void* operator new(unsigned int, void* p, long) { return p; }
+
+// @ 0x00423890  find last occurrence of c in [lo, hi), scanning backwards
+wchar_t* __cdecl RFindChar(wchar_t* hi, wchar_t* lo, wchar_t c)
+{
+    while (hi > lo) {
+        if (hi[-1] == c)
+            return hi;
+        hi -= 1;
+    }
+    return lo;
+}
+
+// ---- migrated from slices/s00423960 ----
+namespace mig_s00423960 {
+struct Allocator { const char* mpName; };
+void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+struct AtomicRefCounted { int vtable; volatile long mnRefCount; void AddRef() { _InterlockedIncrement(&mnRefCount); } };   // count at +4, atomic
+struct AtomicPtrObj { AtomicRefCounted* mp; };
+
+// uninitialized_copy of intrusive pointers, adding a reference to each.
+// The hand-written loop in the slice is smaller than retail (it lacks the by-value argument copies of two
+// inlined layers), so this keeps the byte-exact form lifted from retail's code.
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+
+// @ 0x00423f50
+int __cdecl UninitializedCopyAtomic(int a4, int a8, int a12)
+{
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int dead_0_15;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l60_k;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l16_i = a12;
+    v_l20_q = a8;
+    v_l24 = a4;
+    v_l56_b = v_l16_i;
+    v_l52 = v_l20_q;
+    v_l48_y = v_l24;
+    v_l28 = v_l56_b;
+    for (; (int)(unsigned char)il2c_cc_ne(v_l48_y, v_l52) != 0; v_l48_y = v_l48_y + 4, v_l28 = v_l28 + 4) {
+        v_l36_i = v_l28;
+        v_l32 = v_l36_i;
+        if (v_l32 != 0) {
+            v_l40 = v_l48_y;
+            *(int*)(char*)v_l32 = (int)(int)*(int*)(char*)v_l40;
+            if ((int)*(int*)(char*)v_l32 != 0) {
+                v_l44_e = (int)(int)*(int*)(char*)v_l32;
+                _InterlockedIncrement((long volatile*)((v_l44_e) + 4));
+            }
+            v_l60_k = v_l32;
+        } else {
+            v_l60_k = 0;
+        }
+    }
+    v_l8 = v_l28;
+    return v_l8;
+}
+
+struct AtomicPtrVector
+{
+    AtomicPtrObj* mBegin;
+    AtomicPtrObj* mEnd;
+    AtomicPtrObj* mCapacity;
+    Allocator mAllocator;
+
+    AtomicPtrObj* DoAllocateAndCopy(uint32_t n, AtomicPtrObj* first, AtomicPtrObj* last);
+};
+
+// @ 0x00423ef0
+AtomicPtrObj* AtomicPtrVector::DoAllocateAndCopy(uint32_t n, AtomicPtrObj* first, AtomicPtrObj* last)
+{
+    AtomicPtrObj* result = n ? (AtomicPtrObj*)AllocatorAllocate(&mAllocator, n * 4, 4, 0) : 0;
+    ScratchSlots<13>();
+    UninitializedCopyAtomic((int)first, (int)last, (int)result);
+    return result;
+}
+}  // namespace mig_s00423960
+
+// ---- migrated from slices/s00424010 ----
+namespace mig_s00424010 {
+#define PLACE_NEW_s00424010(p) new ((void*)(p), 0L)
+void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
+
+struct Alloc { int unused; };
+void* __cdecl AllocatorAllocate(Alloc* a, unsigned size, unsigned align, unsigned off);   // 0x0042dee0
+
+// ============================================================================= 24-byte records
+struct Vector3_s00424010 { float x, y, z; Vector3_s00424010(const Vector3_s00424010& o); };                     // 0x004098a0
+struct Elem24 {
+    Vector3_s00424010 a, b;
+    Elem24(const Elem24& o);                                                       // 0x00511140
+    Elem24& operator=(const Elem24& o) { b = o.b; a = o.a; return *this; }
+};
+// a Vector3_s00424010 whose copy constructor is an inline forwarder to the out-of-line one
+struct Vector3_s00424010W : Vector3_s00424010 {
+    Vector3_s00424010W(const Vector3_s00424010W& o) : Vector3_s00424010(o) {}
+};
+struct Elem24Inl {
+    Vector3_s00424010W a, b;
+    Elem24Inl& operator=(const Elem24Inl& o) { b = o.b; a = o.a; return *this; }
+};
+Elem24* __cdecl UninitCopy24(Elem24* first, Elem24* last, Elem24* dest);          // 0x00424340
+Elem24* __cdecl UninitMove24(Elem24* first, Elem24* last, Elem24* dest);          // 0x00512000
+
+struct Vec24 {
+    Elem24* mpBegin; Elem24* mpEnd; Elem24* mpCap; Alloc alloc;
+    void DoInsertValue(Elem24* pos, const Elem24& v);
+    void DoFree(Elem24* p, unsigned n);
+};
+
+// eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct copy_backward_impl_s00424010 {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s00424010::do_copy(first, last, dest);
+}
+template <typename T>
+inline void WalkBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialDestructor = false;
+    T* f;
+    T* d = dest;
+    for (f = first; f != last; ++f, ++d) {
+    }
+}
+template <typename T>
+inline T* UninitCopyBack(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialCopy = false;
+    T* result = UninitMove24(first, last, dest);
+    ScratchSlots<2>();
+    WalkBack(first, last, dest);
+    return result;
+}
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void Vec24::DoFree(Elem24* p, unsigned n)
+{
+    if (p && ((unsigned*)p)[-1])
+        FreeBlock(p, n * sizeof(Elem24));
+}
+
+// @ 0x00424010
+void Vec24::DoInsertValue(Elem24* position, const Elem24& value)
+{
+    if (mpEnd != mpCap) {
+        const Elem24* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        PLACE_NEW_s00424010(mpEnd) Elem24Inl(*(Elem24Inl*)(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Elem24* const pNewData = nNewSize ? (Elem24*)AllocatorAllocate(&alloc, nNewSize * sizeof(Elem24), 4, 0) : 0;
+        Elem24* pNewEnd = UninitCopy24(mpBegin, position, pNewData);
+        PLACE_NEW_s00424010(pNewEnd) Elem24(value);
+        ++pNewEnd;
+        ScratchSlots<10>();
+        pNewEnd = UninitCopyBack(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCap - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
+    }
+}
+
+// ============================================================================= intrusive refs
+struct ThreadedObject {
+    void* vtable; volatile long mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();                                                                // 0x00404f90
+};
+struct Ref {
+    ThreadedObject* p;
+    Ref(const Ref& o) : p(o.p) { if (p) p->AddRef(); }
+    Ref& operator=(const Ref& o)
+    {
+        ThreadedObject* old; ThreadedObject* n = o.p;
+        if (n != p) { old = p; if (n) n->AddRef(); p = n; if (old) old->Release(); }
+        return *this;
+    }
+    ~Ref() { if (p) p->Release(); }
+};
+Ref* __cdecl CopyBackRefs(Ref* first, Ref* last, Ref* dest);                       // 0x0042e760
+
+struct RefVec {
+    Ref* mpBegin; Ref* mpEnd; Ref* mpCap; Alloc alloc;
+    void DestroyRange(Ref* first, Ref* last);
+    void DoInsertValue(Ref* pos, const Ref& v);
+};
+inline void DestroyRef(Ref* r, int flags) { if (r->p) r->p->Release(); if (flags & 1) EASTL_allocator_deallocate(r); }
+
+// @ 0x004243e0
+void RefVec::DestroyRange(Ref* first, Ref* last)
+{
+    int u0, u1, u2;
+    for (; first < last; ++first) DestroyRef(first, 0);
+}
+
+inline void dealloc(Ref* p, unsigned n) { if (((int*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); } }
+inline void freeRefs(Ref* p, unsigned n) { if (p) dealloc(p, n); }
+
+inline Ref* RefVec_CopyBack(Ref* first, Ref* last, Ref* dest)
+{
+    bool d3 = false; bool aa = false; int z1, x1, b3, r;
+    return CopyBackRefs(first, last, dest);
+}
+inline Ref* RefVec_MoveRaw(Ref* first, Ref* last, Ref* dest)
+{
+    return (Ref*)memcpy(dest, first, (char*)last - (char*)first) + (last - first);
+}
+inline Ref* RefVec_Move(Ref* first, Ref* last, Ref* dest)
+{
+    bool t1 = true; Ref* r0 = RefVec_MoveRaw(first, last, dest);
+    bool j = true;
+    return r0;
+}
+
+// @ 0x00424430
+void RefVec::DoInsertValue(Ref* pos, const Ref& v)
+{
+    if (mpEnd != mpCap) {
+        const Ref* j = &v;
+        if (j >= pos && j < mpEnd) ++j;
+        PLACE_NEW_s00424010(mpEnd) Ref(*(mpEnd - 1));
+        RefVec_CopyBack(pos, mpEnd - 1, mpEnd);
+        *pos = *j;
+        ++mpEnd;
+    } else {
+        unsigned w0 = (unsigned)(mpEnd - mpBegin);
+        unsigned e2 = (w0 > 0) ? w0 * 2 : 1;
+        Ref* out = e2 ? (Ref*)AllocatorAllocate(&alloc, e2 * 4, 4, 0) : 0;
+        Ref* g1 = RefVec_Move(mpBegin, pos, out);
+        PLACE_NEW_s00424010(g1) Ref(v);
+        ++g1;
+        g1 = RefVec_Move(pos, mpEnd, g1);
+        freeRefs(mpBegin, mpCap - mpBegin);
+        mpBegin = out; mpEnd = g1; mpCap = out + e2;
+    }
+}
+
+// ============================================================================= ref-counted pointers
+struct DefaultRefCounted { void Release(); };                                      // 0x00453540
+struct RcPtr {
+    DefaultRefCounted* p;
+    RcPtr& operator=(const RcPtr& o);                                              // 0x004e4350
+};
+struct RcVec {
+    RcPtr* mpBegin; RcPtr* mpEnd; RcPtr* mpCap;
+    RcPtr* erase(RcPtr* first, RcPtr* last);
+};
+inline RcPtr* RcVec_MoveDown(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    bool y = false; bool a = false; bool u6 = false; int b3, b, j1, val, m1;
+    RcPtr* done = dest; RcPtr* pE = first;
+    for (; pE != last; ++done, ++pE) { *done = *pE; }
+    return done;
+}
+inline void RcVec_DestroyOne(RcPtr* p, int fl) { if (p->p) p->p->Release(); if (fl & 1) EASTL_allocator_deallocate(p); }
+inline void RcVec_DestroyRange(RcPtr* first, RcPtr* last)
+{
+    int val, idx, first2; RcPtr* i2 = first;
+    for (; i2 < last; ++i2) { RcVec_DestroyOne(i2, 0); }
+}
+
+// @ 0x004247f0
+RcPtr* RcVec::erase(RcPtr* first, RcPtr* last)
+{
+    RcPtr* last2 = RcVec_MoveDown(last, mpEnd, first);
+    RcVec_DestroyRange(last2, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+}  // namespace mig_s00424010
+
+// ---- migrated from slices/s004248c0 ----
+namespace mig_s004248c0 {
+#define PLACE_NEW_s004248c0(p) new ((void*)(p), 0L)
+struct Allocator { const char* mpName; };
+
+// At /Od every local of an inlined EASTL helper keeps a stack slot; unused slots are reproduced with this.
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+// Three empty-ish tag objects EASTL passes down copy_backward (each is a byte local at /Od).
+struct TagA { char c; TagA() : c(0) {} };
+struct TagB { char c; TagB() : c(0) {} };
+struct TagC { char c; TagC() : c(0) {} };
+
+// copy_backward(first, last, destEnd) via assignment; returns the new dest begin.
+template <typename T>
+struct CopyBackwardAlgo
+{
+    static T* CopyBackward(T* first, T* last, T* destEnd)
+    {
+        TagB tb = TagB(); TagA ta = TagA(); TagC tc = TagC();
+        return CopyBackwardImpl(first, last, destEnd);
+    }
+    static T* CopyBackwardImpl(T* first, T* last, T* dest)
+    {
+        while (last != first)
+        {
+            --last;
+            --dest;
+            *dest = *last;
+        }
+        return dest;
+    }
+};
+
+void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
+void  __cdecl AllocatorDeallocate(void* block);                                                    // 0x00f47380
+
+// ---------------------------------------------------------------------------------------------
+// Vec124
+// ---------------------------------------------------------------------------------------------
+struct Elem124
+{
+    uint32_t data[31];
+    Elem124(const Elem124& src);                  // 0x00422fd0
+    Elem124& operator=(const Elem124& src);       // 0x00429370
+};
+Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest);  // 0x00424c00
+Elem124* __cdecl MoveRange124(Elem124* first, Elem124* last, Elem124* destEnd);    // 0x0042a680
+
+struct Vec124
+{
+    Elem124* mBegin;
+    Elem124* mEnd;
+    Elem124* mCapacity;
+    Allocator mAllocator;
+
+    void DoFreeRange(Elem124* p, uint32_t /*n*/)
+    {
+        if (p)
+        {
+            if (((uint32_t*)p)[-1])
+            {
+                void* q = p;
+                AllocatorDeallocate(q);
+            }
+        }
+    }
+    void DoInsertValue(Elem124* pos, const Elem124* value);
+    Elem124* DoAllocateAndCopy(uint32_t n, Elem124* first, Elem124* last);
+};
+
+// @ 0x004248c0
+void Vec124::DoInsertValue(Elem124* pos, const Elem124* value)
+{
+    if (mEnd != mCapacity)
+    {
+        const Elem124* v = value;
+        if (v >= pos && v < mEnd)
+            ++v;
+
+        PLACE_NEW_s004248c0(mEnd) Elem124(*(mEnd - 1));
+        CopyBackwardAlgo<Elem124>::CopyBackward(pos, mEnd - 1, mEnd);
+        *pos = *v;
+        ++mEnd;
+    }
+    else
+    {
+        ScratchSlots<24>();
+        uint32_t prevCount = mEnd - mBegin;                 // current size
+        uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
+        Elem124* result = newCount ? (Elem124*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem124), 4, 0) : 0;  // new buffer
+        Elem124* nCount = MoveRange124(mBegin, pos, result);   // running end of the new buffer
+        PLACE_NEW_s004248c0(nCount) Elem124(*value);
+        nCount = nCount + 1;
+        nCount = MoveRange124(pos, mEnd, nCount);
+        DoFreeRange(mBegin, mCapacity - mBegin);
+        mBegin = result;
+        mEnd = nCount;
+        mCapacity = result + newCount;
+    }
+}
+
+// @ 0x00424ba0
+Elem124* Vec124::DoAllocateAndCopy(uint32_t n, Elem124* first, Elem124* last)
+{
+    Elem124* result = n ? (Elem124*)AllocatorAllocate(&mAllocator, n * sizeof(Elem124), 4, 0) : 0;
+    ScratchSlots<17>();
+    UninitializedCopy124(first, last, result);
+    return result;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vec32
+// ---------------------------------------------------------------------------------------------
+struct RefObject
+{
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct Handle   // 0x10 bytes: two words, two shorts, intrusive ref pointer at +0xc
+{
+    uint32_t a;
+    uint32_t b;
+    uint16_t c;
+    uint16_t d;
+    RefObject* mpRef;
+
+    Handle* Assign(const Handle* src);   // 0x00424f70
+};
+
+struct Elem32
+{
+    uint32_t w0, w1, w2, w3;
+    Handle handle;
+
+    Elem32(const Elem32& src);                  // 0x00423080
+    Elem32& operator=(const Elem32& src);       // 0x00424f10
+};
+Elem32* __cdecl UninitializedCopy32(Elem32* first, Elem32* last, Elem32* dest);  // 0x00425010
+Elem32* __cdecl MoveRange32(Elem32* first, Elem32* last, Elem32* destEnd);    // 0x0042a730
+
+struct Vec32
+{
+    Elem32* mBegin;
+    Elem32* mEnd;
+    Elem32* mCapacity;
+    Allocator mAllocator;
+
+    void DoFreeRange(Elem32* p, uint32_t /*n*/)
+    {
+        if (p)
+        {
+            if (((uint32_t*)p)[-1])
+            {
+                void* q = p;
+                AllocatorDeallocate(q);
+            }
+        }
+    }
+    void DoInsertValue(Elem32* pos, const Elem32* value);
+};
+
+// @ 0x00424cf0
+void Vec32::DoInsertValue(Elem32* pos, const Elem32* value)
+{
+    if (mEnd != mCapacity)
+    {
+        const Elem32* v = value;
+        if (v >= pos && v < mEnd)
+            ++v;
+
+        PLACE_NEW_s004248c0(mEnd) Elem32(*(mEnd - 1));
+        CopyBackwardAlgo<Elem32>::CopyBackward(pos, mEnd - 1, mEnd);
+        *pos = *v;
+        ++mEnd;
+    }
+    else
+    {
+        ScratchSlots<15>();
+        uint32_t prevCount = mEnd - mBegin;                 // current size
+        uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
+        Elem32* result = newCount ? (Elem32*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem32), 4, 0) : 0;  // new buffer
+        Elem32* nCount = MoveRange32(mBegin, pos, result);   // running end of the new buffer
+        PLACE_NEW_s004248c0(nCount) Elem32(*value);
+        nCount = nCount + 1;
+        nCount = MoveRange32(pos, mEnd, nCount);
+        DoFreeRange(mBegin, mCapacity - mBegin);
+        mBegin = result;
+        mEnd = nCount;
+        mCapacity = result + newCount;
+    }
+}
+
+// @ 0x00424f10
+Elem32& Elem32::operator=(const Elem32& src)
+{
+    ScratchSlots<3>();
+    w0 = src.w0;
+    w1 = src.w1;
+    w2 = src.w2;
+    w3 = src.w3;
+    handle.Assign(&src.handle);
+    return *this;
+}
+
+// ---------------------------------------------------------------------------------------------
+// List node allocation (node = 0x18 bytes: two-word key, intrusive ref pointer at +8, link at +0x10)
+// ---------------------------------------------------------------------------------------------
+struct RefNode
+{
+    uint32_t key[2];
+    RefObject* mpRef;
+    uint32_t pad;
+    RefNode* mpNext;
+    uint32_t pad2;
+
+    RefNode(const RefNode& src)
+    {
+        memcpy(key, src.key, 8);
+        RefObject** slot = &mpRef;
+        *slot = src.mpRef;
+        if (*slot)
+            (*slot)->AddRef();
+    }
+};
+
+struct RefNodeList
+{
+    char pad[0x1c];
+    Allocator mAllocator;
+
+    RefNode* DoCreateNode(const RefNode* src);
+};
+
+// @ 0x004251b0
+RefNode* RefNodeList::DoCreateNode(const RefNode* src)
+{
+    RefNode* node = (RefNode*)AllocatorAllocate(&mAllocator, sizeof(RefNode), 8, 0);
+    PLACE_NEW_s004248c0(node) RefNode(*src);
+    node->mpNext = 0;
+    return node;
+}
+}  // namespace mig_s004248c0
+
+// ---- migrated from slices/s00425240 ----
+namespace mig_s00425240 {
+#define PLACE_NEW_s00425240(p) new ((void*)(p), 0L)
+
+// ---- 16-byte value with out-of-line copy constructor ----
+struct Key16 { uint32_t a, b, c, d; };
+
+struct __declspec(align(8)) HashNode {
+    Key16 value;
+    HashNode* next;
+};
+
+extern void* AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);  // 0x0042dee0
+extern void EASTL_allocator_deallocate(void* p); // 0x00f47380
+
+struct HashTable {
+    uint32_t pad0;
+    HashNode** buckets;      // +4
+    uint32_t bucketCount;    // +8
+    uint32_t pad1[4];
+    uint32_t allocator;      // +0x1c
+
+    HashNode* DoAllocateNode(const Key16& v);
+    HashNode** DoAllocateBuckets(unsigned n);
+    void DoRehash(unsigned n);
+    inline unsigned BucketIndex(const HashNode* node, unsigned n) const { unsigned c = node->value.a; return c % n; }
+    inline void DoFreeBuckets(HashNode** p, unsigned n) { if (n > 1) { HashNode** q = p; EASTL_allocator_deallocate(q); } }
+};
+
+// @ 0x00425240
+HashNode* HashTable::DoAllocateNode(const Key16& v)
+{
+    HashNode* p = (HashNode*)AllocateRaw(&allocator, sizeof(HashNode), 8, 0);
+    PLACE_NEW_s00425240(&p->value) Key16(v);
+    p->next = 0;
+    return p;
+}
+
+// @ 0x004252b0
+void HashTable::DoRehash(unsigned n)
+{
+    HashNode** newBuckets = DoAllocateBuckets(n);
+    HashNode* node;
+    for (unsigned i = 0; i < bucketCount; ++i) {
+        while ((node = buckets[i]) != 0) {
+            unsigned idx = BucketIndex(node, n);
+            buckets[i] = node->next;
+            node->next = newBuckets[idx];
+            newBuckets[idx] = node;
+        }
+    }
+    DoFreeBuckets(buckets, bucketCount);
+    bucketCount = n;
+    buckets = newBuckets;
+}
+
+// ---- deque of 0x30-byte elements, 4 per subarray ----
+struct Elem {
+    uint32_t data[12];
+    Elem(const Elem&);
+    ~Elem();
+};
+
+struct Tag {};
+
+struct DequeIter {
+    Elem* cur;
+    Elem* begin;
+    Elem* end;
+    Elem** node;
+
+    DequeIter();
+    DequeIter(const DequeIter& x);
+    DequeIter(const DequeIter& x, Tag t);
+    DequeIter& operator++();
+    DequeIter operator++(int);
+    DequeIter& MoveBackwardInto(const DequeIter& first, const DequeIter& last, Tag t);
+    DequeIter operator+(int n) const;
+    DequeIter Copy(const DequeIter& a, const DequeIter& b, Tag t);
+};
+
+// Iterator difference (elements between two deque iterators).
+static inline int operator-(const DequeIter& x, const DequeIter& y)
+{
+    return 4 * ((x.node - y.node) - 1) + (x.cur - x.begin) + (y.end - y.cur);
+}
+
+struct Deque {
+    Elem** ptrArray;     // +0
+    uint32_t ptrArraySize; // +4
+    DequeIter itBegin;   // +8
+    DequeIter itEnd;     // +0x18
+    uint32_t mOpaque28;  // trailing storage; native array stride is 0x2c
+
+    Deque(unsigned n, const int& a);
+    bool empty() const;
+    unsigned size() const;
+    void push_front(const Elem& v);
+    void push_back(const Elem& v);
+    void pop_front();
+    void pop_back();
+    void DoPushFront(const Elem& v);
+    void DoPushBack(const Elem& v);
+    void DoPopFront();
+    void DoInit(unsigned n);
+    void clear();
+    DequeIter erase(DequeIter position);
+    void DoFreeSubarray(Elem* p);
+};
+
+// @ 0x00425380
+DequeIter DequeIter::operator++(int)
+{
+    DequeIter tmp(*this);
+    ++*this;
+    return tmp;
+}
+
+// @ 0x00425430
+bool Deque::empty() const { return itBegin.cur == itEnd.cur; }
+
+// @ 0x00425450
+unsigned Deque::size() const { return itEnd - itBegin; }
+
+// @ 0x004255a0
+void Deque::pop_front()
+{
+    if (itBegin.cur + 1 != itBegin.end) {
+        Elem* p = itBegin.cur++;
+        p->~Elem();
+    } else
+        DoPopFront();
+}
+
+// @ 0x00425600
+// Keep the empty-tag locals and their scopes for the unoptimized frame layout.
+DequeIter Deque::erase(DequeIter pos)
+{
+    Tag t0 = {};
+    DequeIter itNext(pos, t0);
+    int index = pos - itBegin;
+    if (index < (int)(size() >> 1)) {
+        Tag g; Tag t1; Tag h;
+        itNext.MoveBackwardInto(itBegin, pos, g);
+        pop_front();
+    } else {
+        Tag g; Tag t2; Tag h;
+        pos.Copy(itNext, itEnd, h);
+        pop_back();
+    }
+    return itBegin + index;
+}
+
+// @ 0x004256e0
+void Deque::clear()
+{
+    if (itBegin.node != itEnd.node) {
+        for (Elem* p = itBegin.cur; p < itBegin.end; ++p)
+            p->~Elem();
+        for (Elem* p = itEnd.begin; p < itEnd.cur; ++p)
+            p->~Elem();
+        DoFreeSubarray(itEnd.begin);
+    } else {
+        for (Elem* p = itBegin.cur; p < itEnd.cur; ++p)
+            p->~Elem();
+    }
+    for (Elem** n = itBegin.node + 1; n < itEnd.node; ++n) {
+        for (Elem* p = *n, *last = *n + 4; p < last; ++p)
+            p->~Elem();
+        DoFreeSubarray(*n);
+    }
+    itEnd = itBegin;
+}
+
+// @ 0x00425860
+Deque::Deque(unsigned n, const int& a) : ptrArray(0), ptrArraySize(0)
+{
+    DoInit(n);
+}
+
+// ---- segmented iterator over 0x2c-byte entries ----
+struct Entry {
+    uint32_t pad[11];
+    bool IsEmpty();
+    DequeIter BeginA();
+    DequeIter BeginB();
+};
+
+struct SegIter {
+    Entry* cur;          // +0
+    DequeIter inner;     // +4
+    void* aux;           // +0x14
+    Entry* end;          // +0x18
+
+    SegIter(Entry* c, void* a, Entry* e, const DequeIter& i);
+    void Normalize();
+};
+
+// @ 0x004258b0
+SegIter::SegIter(Entry* c, void* a, Entry* e, const DequeIter& i) : cur(c), inner(i), aux(a), end(e)
+{
+}
+
+static inline bool NotEqual(const DequeIter& a, const DequeIter& b) { return a.cur != b.cur; }
+
+// @ 0x004258f0
+void SegIter::Normalize()
+{
+    if (NotEqual(inner, cur->BeginA()))
+        return;
+    do {
+        ++cur;
+    } while (cur < end && cur->IsEmpty());
+    if (cur < end)
+        inner = cur->BeginB();
+}
+
+// ---- vectors of ref-counted pointers ----
+struct PtrVector {
+    void** begin;   // +0
+    void* end;      // +4
+    void** cap;     // +8
+    void Free();
+};
+
+// @ 0x00425990
+void PtrVector::Free()
+{
+    void** storage;
+    void** allocation;
+    unsigned bytes;
+    if (begin) {
+        bytes = (cap - begin) * 4;
+        storage = begin;
+        if (((int*)storage)[-1]) {
+            allocation = storage;
+            EASTL_allocator_deallocate(allocation);
+        }
+    }
+}
+}  // namespace mig_s00425240
+
+// ---- migrated from slices/s00425a80 ----
+namespace mig_s00425a80 {
+struct Allocator { const char* mpName; };
+
+void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
+void  __cdecl AllocatorDeallocate(void* block);                                                    // 0x00f47380
+
+// ---------------------------------------------------------------------------
+// Vec12
+// ---------------------------------------------------------------------------
+struct Rec12 { uint32_t a, b, c; };
+
+Rec12* __cdecl UninitializedCopy12(Rec12* first, Rec12* last, Rec12* dest);   // 0x0050f8b0
+
+inline Rec12* copy_backward_impl12(Rec12* first, Rec12* last, Rec12* resultEnd)
+{
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+
+inline Rec12* copy_backward12(Rec12* first, Rec12* last, Rec12* resultEnd)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_impl12(first, last, resultEnd);
+}
+
+struct Vec12 {
+    Rec12* mpBegin;
+    Rec12* mpEnd;
+    Rec12* mpCapacity;
+    Allocator mAllocator;
+    Rec12* mpFixedBuffer;
+
+    inline Rec12* DoAllocate(uint32_t n) {
+        uint32_t reserved[16];   // unused stack slots of the original's inlined allocator layers
+        return n ? (Rec12*)AllocatorAllocate(&mAllocator, n * sizeof(Rec12), 4, 0) : 0;
+    }
+    static inline void FreeBlock(void* q) { AllocatorDeallocate(q); }
+    inline void deallocate(void* p, uint32_t n) {
+        if (p != mpFixedBuffer) {
+            void* q = p;
+            AllocatorDeallocate(q);
+        }
+    }
+    inline void DoFree(Rec12* p, uint32_t n) {
+        if (p)
+            deallocate(p, n * sizeof(Rec12));
+    }
+    void DoInsertValue(Rec12* position, const Rec12& value);
+};
+
+// @ 0x00425d30
+void Vec12::DoInsertValue(Rec12* position, const Rec12& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Rec12* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new(mpEnd) Rec12(*(mpEnd - 1));
+        copy_backward12(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Rec12* const pNewData = DoAllocate(nNewSize);
+        Rec12* pNewEnd = UninitializedCopy12(mpBegin, position, pNewData);
+        ::new(pNewEnd) Rec12(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedCopy12(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Vec56
+// ---------------------------------------------------------------------------
+struct Rec56 {
+    uint32_t data[14];
+    Rec56() {}
+    Rec56(const Rec56& src) throw();                      // 0x0040ce80
+    Rec56& operator=(const Rec56& src) throw();           // 0x00537dc0
+};
+
+Rec56* __cdecl UninitializedCopy56(Rec56* first, Rec56* last, Rec56* dest);   // 0x00429ce0
+
+inline Rec56* copy_backward_impl56(Rec56* first, Rec56* last, Rec56* resultEnd)
+{
+    while (last != first) {
+        --last;
+        --resultEnd;
+        *resultEnd = *last;
+    }
+    return resultEnd;
+}
+
+inline Rec56* copy_backward56(Rec56* first, Rec56* last, Rec56* resultEnd)
+{
+    uint32_t spare1;   // unused stack slots left by the original's inlined helper layers
+    uint32_t spare2;
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_impl56(first, last, resultEnd);
+}
+
+struct Vec56 {
+    Rec56* mpBegin;
+    Rec56* mpEnd;
+    Rec56* mpCapacity;
+    Allocator mAllocator;
+    Rec56* mpFixedBuffer;
+
+    inline Rec56* DoAllocate(uint32_t n) {
+        uint32_t reserved[28];   // unused stack slots of the original's inlined allocator layers
+        return n ? (Rec56*)AllocatorAllocate(&mAllocator, n * sizeof(Rec56), 4, 0) : 0;
+    }
+    inline void deallocate(void* p, uint32_t n) {
+        if (p != mpFixedBuffer) {
+            void* q = p;
+            AllocatorDeallocate(q);
+        }
+    }
+    inline void DoFree(Rec56* p, uint32_t n) {
+        if (p)
+            deallocate(p, n * sizeof(Rec56));
+    }
+    void DoInsertValue(Rec56* position, const Rec56& value);
+    void Free();
+};
+
+// @ 0x00425f90
+void Vec56::DoInsertValue(Rec56* position, const Rec56& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Rec56* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new(mpEnd) Rec56(*(mpEnd - 1));
+        copy_backward56(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Rec56* const pNewData = DoAllocate(nNewSize);
+        Rec56* pNewEnd = UninitializedCopy56(mpBegin, position, pNewData);
+        ::new(pNewEnd) Rec56(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedCopy56(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00426220
+void Vec56::Free()
+{
+    Rec56* q;
+    if (mpBegin) {
+        uint32_t n = (uint32_t)(mpCapacity - mpBegin) * sizeof(Rec56);
+        (void)n;
+        Rec56* p = mpBegin;
+        if (p != mpFixedBuffer) {
+            q = p;
+            AllocatorDeallocate(q);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ThreadedVec : vector<intrusive_ptr<ThreadedObject>>::erase
+// ---------------------------------------------------------------------------
+namespace Resource { struct ThreadedObject { int Release(); }; }   // 0x404f90
+
+struct ThreadedPtr {
+    Resource::ThreadedObject* mp;
+    ~ThreadedPtr() { if (mp) mp->Release(); }
+};
+
+ThreadedPtr* __cdecl CopyThreaded(ThreadedPtr* first, ThreadedPtr* last, ThreadedPtr* result);   // 0x0042d4a0
+
+inline ThreadedPtr* copy_threaded(ThreadedPtr* first, ThreadedPtr* last, ThreadedPtr* result)
+{
+    uint32_t spare[7];   // unused stack slots left by the original's inlined helper layers
+    const bool bA = false;
+    const bool bInputIsPointer = false;
+    return CopyThreaded(first, last, result);
+}
+
+inline void destroy_threaded(ThreadedPtr* first, ThreadedPtr* last)
+{
+    uint32_t spare[3];
+    for (; first < last; ++first)
+        first->~ThreadedPtr();
+}
+
+struct ThreadedVec {
+    ThreadedPtr* mpBegin;
+    ThreadedPtr* mpEnd;
+    ThreadedPtr* mpCapacity;
+
+    ThreadedPtr* erase(ThreadedPtr* first, ThreadedPtr* last);
+};
+
+// @ 0x00426280
+ThreadedPtr* ThreadedVec::erase(ThreadedPtr* first, ThreadedPtr* last)
+{
+    ThreadedPtr* const i = copy_threaded(last, mpEnd, first);
+    destroy_threaded(i, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+
+// ---------------------------------------------------------------------------
+// PtrHashtable : copy constructor of a hashtable with 8-byte values
+// ---------------------------------------------------------------------------
+struct HashNode { uint32_t mValue[2]; HashNode* mpNext; };
+
+struct RehashPolicy { float mfMaxLoadFactor; float mfGrowthFactor; uint32_t mnNextResize; };
+struct HashFn { uint32_t v; };
+
+struct PtrHashtable {
+    HashFn mHash;
+    HashNode** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    RehashPolicy mRehashPolicy;
+
+    PtrHashtable(const PtrHashtable& x);
+    HashNode** DoAllocateBuckets(uint32_t n);        // 0x00567260
+    HashNode* DoAllocateNode(const HashNode* p);     // 0x004265b0
+};
+
+// @ 0x00426320
+PtrHashtable::PtrHashtable(const PtrHashtable& x)
+{
+    mHash = x.mHash;
+    mnBucketCount = x.mnBucketCount;
+    mnElementCount = x.mnElementCount;
+    mRehashPolicy = x.mRehashPolicy;
+    if (mnElementCount) {
+        mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        for (uint32_t i = 0; i < x.mnBucketCount; ++i) {
+            HashNode* pNodeSource = x.mpBucketArray[i];
+            HashNode** ppNodeDest = mpBucketArray + i;
+            while (pNodeSource) {
+                *ppNodeDest = DoAllocateNode(pNodeSource);
+                ppNodeDest = &(*ppNodeDest)->mpNext;
+                pNodeSource = pNodeSource->mpNext;
+            }
+        }
+    } else {
+        mnBucketCount = 1;
+        mpBucketArray = (HashNode**)g_EmptyBuffer;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+}
+
+}  // namespace mig_s00425a80
+
+// ---- migrated from slices/s00426430 ----
+#pragma function(memcpy)
+namespace mig_s00426430 {
+void* __cdecl AllocatorAllocate(void* alloc, uint32_t size, uint32_t align, uint32_t flags);  // 0x0042dee0
+void  __cdecl AllocatorDeallocate(void* block);                                               // 0x00f47380
+
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+// Empty tag objects EASTL passes down copy/move helpers (each is a byte at /Od).
+struct TagA { char c; TagA() : c(0) {} };
+struct TagB { char c; TagB() : c(0) {} };
+struct TagC { char c; TagC() : c(1) {} };
+struct TagD { char c; TagD() : c(1) {} };
+
+// ---------------------------------------------------------------------------------------------
+// Hash table with refcounted-pair values
+// ---------------------------------------------------------------------------------------------
+struct RefCounted_s00426430 { int pad; long mRefCount; };   // refcount at +4, atomic
+inline void AddRefObj(RefCounted_s00426430* o) { _InterlockedIncrement(&o->mRefCount); }
+
+struct RefPtr
+{
+    RefCounted_s00426430* mp;
+    RefPtr(const RefPtr& o) : mp(o.mp) { if (mp) AddRefObj(mp); }
+};
+struct RefPairValue
+{
+    RefPtr first;
+    int second;
+    RefPairValue(const RefPairValue& v) : first(v.first), second(v.second) {}
+};
+struct RefPairNode
+{
+    RefPairValue mValue;
+    RefPairNode* mpNext;
+    RefPairNode(const RefPairValue& v) : mValue(v) {}
+};
+struct RefPairTable
+{
+    uint32_t mpad[7];
+    uint32_t mAllocator;   // +0x1c
+    RefPairNode* DoAllocateNode(const RefPairValue& v);
+};
+
+// @ 0x004265b0
+RefPairNode* RefPairTable::DoAllocateNode(const RefPairValue& v)
+{
+    RefPairNode* pNode = (RefPairNode*)AllocatorAllocate(&mAllocator, sizeof(RefPairNode), 4, 0);
+    ::new (pNode) RefPairNode(v);
+    pNode->mpNext = 0;
+    return pNode;
+}
+
+// ---------------------------------------------------------------------------------------------
+// HashTable::DoRehash
+// ---------------------------------------------------------------------------------------------
+struct HashNode { uint32_t key; uint32_t pad; HashNode* mpNext; };
+struct FieldSetHash { uint32_t operator()(uint32_t k) const; };   // 0x00401bf0
+
+struct HashTable
+{
+    uint16_t mFlags;
+    FieldSetHash mHash;                // +2
+    HashNode** mpBucketArray;          // +4
+    uint32_t mnBucketCount;            // +8
+
+    HashNode** DoAllocateBuckets(uint32_t n);   // 0x00567260
+    void DoFreeBuckets(HashNode** p, uint32_t n)
+    {
+        if (n > 1)
+        {
+            void* q = p;
+            AllocatorDeallocate(q);
+        }
+    }
+    uint32_t GetHashCode(uint32_t k) { uint32_t h = mHash(k); return h; }
+    uint32_t BucketIndex(const HashNode* node, uint32_t n)
+    {
+        uint32_t k = node->key;
+        return GetHashCode(k) % n;
+    }
+    void DoRehash(uint32_t nNewBucketCount);
+};
+
+// @ 0x00426640
+void HashTable::DoRehash(uint32_t nNewBucketCount)
+{
+    HashNode** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    HashNode* pNode;
+    for (uint32_t i = 0; i < mnBucketCount; ++i)
+    {
+        while ((pNode = mpBucketArray[i]) != 0)
+        {
+            const uint32_t nNewBucketIndex = BucketIndex(pNode, nNewBucketCount);
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = pBucketArray;
+}
+
+// ---------------------------------------------------------------------------------------------
+// ByteVector: vector<char> with a header-carrying array allocator
+// ---------------------------------------------------------------------------------------------
+struct ArrayAllocator { uint32_t mFlags, mFlags2; };
+
+inline char* CopyBackwardBytes(char* first, char* last, char* destEnd)
+{
+    TagB tb = TagB(); TagA ta = TagA(); TagC tc = TagC();
+    return (char*)memmove(destEnd - (last - first), first, last - first);
+}
+template<class T> inline T* MoveImpl(const T* first, const T* last, T* result)
+{
+    return (T*)memcpy(result, first, (last - first) * sizeof(T)) + (last - first);
+}
+inline char* UninitMoveImpl(char* first, char* last, char* result, const TagC&) { return MoveImpl(first, last, result); }
+inline void UninitMoveDone(char* r, const TagD&) { }
+inline char* UninitializedMove(char* first, char* last, char* result)
+{
+    char* r = UninitMoveImpl(first, last, result, TagC());
+    UninitMoveDone(r, TagD());
+    return r;
+}
+
+struct ByteVector
+{
+    char* mBegin;
+    char* mEnd;
+    char* mCapacity;
+    ArrayAllocator mAllocator;   // +0x0c
+
+    char* DoAllocate(uint32_t n) { return n ? (char*)AllocatorAllocate(&mAllocator, n, 1, 0) : 0; }
+    void DoFree(char* p, uint32_t n)
+    {
+        if (p)
+        {
+            if (((int*)p)[-1])
+            {
+                void* q = p;
+                AllocatorDeallocate(q);
+            }
+        }
+    }
+    void DoInsertValue(char* position, const char* value);
+    char* DoAllocateAndCopy(uint32_t n, const char* first, const char* last);   // 0x00426950
+};
+
+// @ 0x00426730
+void ByteVector::DoInsertValue(char* position, const char* value)
+{
+    if (mEnd != mCapacity)
+    {
+        const char* pValue = value;
+        if (pValue >= position && pValue < mEnd)
+            ++pValue;
+        ::new (mEnd) char(*(mEnd - 1));
+        CopyBackwardBytes(position, mEnd - 1, mEnd);
+        *position = *pValue;
+        ++mEnd;
+    }
+    else
+    {
+        const uint32_t nPrevSize = mEnd - mBegin;
+        const uint32_t nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+        char* const pNewData = nNewSize ? (char*)AllocatorAllocate(&mAllocator, nNewSize, 1, 0) : 0;
+        char* pNewEnd = UninitializedMove(mBegin, position, pNewData);
+        ::new (pNewEnd) char(*value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mEnd, pNewEnd);
+        DoFree(mBegin, mCapacity - mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vector of 8-byte elements
+// ---------------------------------------------------------------------------------------------
+struct Elem8 { uint32_t a, b; };
+
+struct DeallocAllocator
+{
+    void deallocate(void* p, unsigned int) { delete[] (char*)p; }   // EASTL_allocator_deallocate
+    unsigned int mFlags;
+};
+
+struct VectorBase8
+{
+    Elem8* mpBegin;
+    Elem8* mpEnd;
+    Elem8* mpCapacity;
+    DeallocAllocator mAllocator;
+    ~VectorBase8();
+};
+
+// @ 0x00426c70
+VectorBase8::~VectorBase8()
+{
+    if (mpBegin)
+        mAllocator.deallocate(mpBegin, (mpCapacity - mpBegin) * sizeof(Elem8));
+}
+
+inline void destruct(Elem8* first, Elem8* last) { for (; first < last; ++first) {} }
+inline Elem8* CopyImpl(const Elem8* first, const Elem8* last, Elem8* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
+}
+inline Elem8* CopyRange(const Elem8* first, const Elem8* last, Elem8* dest)
+{
+    TagB tb; TagA ta; TagA tc;
+    return CopyImpl(first, last, dest);
+}
+Elem8* __cdecl UninitializedCopy8(const Elem8* first, const Elem8* last, Elem8* dest);   // 0x004d0960
+
+struct Vector8
+{
+    Elem8* mBegin;
+    Elem8* mEnd;
+    Elem8* mCapacity;
+    uint32_t mAllocator;
+
+    Elem8* DoAllocateAndCopy(uint32_t n, const Elem8* first, const Elem8* last);   // 0x0056a0e0
+    uint32_t size() const { return mEnd - mBegin; }
+    uint32_t capacity() const { return mCapacity - mBegin; }
+    void DoFree(Elem8* p, uint32_t n)
+    {
+        if (p)
+        {
+            void* q = p;
+            AllocatorDeallocate(q);
+        }
+    }
+    Vector8& operator=(const Vector8& x);
+};
+
+// @ 0x004269b0
+Vector8& Vector8::operator=(const Vector8& x)
+{
+    if (&x != this)
+    {
+        const uint32_t n = x.mEnd - x.mBegin;
+        if (n > capacity())
+        {
+            Elem8* const pNewData = DoAllocateAndCopy(n, x.mBegin, x.mEnd);
+            ScratchSlots<9>();
+            destruct(mBegin, mEnd);
+            DoFree(mBegin, capacity());
+            mBegin = pNewData;
+            mCapacity = mBegin + n;
+        }
+        else if (n > size())
+        {
+            CopyRange(x.mBegin, x.mBegin + size(), mBegin);
+            ScratchSlots<11>();
+            UninitializedCopy8(x.mBegin + size(), x.mEnd, mEnd);
+        }
+        else
+        {
+            Elem8* pNewEnd = CopyRange(x.mBegin, x.mEnd, mBegin);
+            destruct(pNewEnd, mEnd);
+        }
+        mEnd = mBegin + n;
+    }
+    return *this;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sorted vector of ints: insert with a position hint
+// ---------------------------------------------------------------------------------------------
+struct less_int { bool operator()(const int& a, const int& b) const { return a < b; } };
+int* __cdecl SearchRange(int* first, int* last, const int* key, bool flag);   // 0x0042dd00
+
+struct SortedVector
+{
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mpad[2];
+    bool mFlag;               // +0x14
+    less_int mCompare;
+
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    int* InsertAt(int* position, const int* key);   // 0x00565c80
+    int* InsertHint(int* position, const int* key);
+};
+
+// @ 0x00426cc0
+int* SortedVector::InsertHint(int* position, const int* key)
+{
+    int* result;
+    if (position != end() && mCompare(*key, *position))
+        result = SearchRange(begin(), position, key, mFlag);
+    else
+        result = SearchRange(position, end(), key, mFlag);
+    if (result == end() || mCompare(*key, *result))
+        result = InsertAt(result, key);
+    ScratchSlots<3>();
+    return result;
+}
+
+}  // namespace mig_s00426430
+#pragma intrinsic(memcpy)
+
+// ---- migrated from slices/s00426d90 ----
+namespace mig_s00426d90 {
+void* __cdecl AllocatorAllocate(void* alloc, uint size, uint align, uint offset);   // 0x0042dee0
+
+// ---------------------------------------------------------------------------
+// eastl helpers
+// ---------------------------------------------------------------------------
+struct false_type { false_type() {} };
+
+template<class T> struct generic_iterator {
+    T* mIterator;
+    generic_iterator(T* const& x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+    T& operator*() const { return *mIterator; }
+    generic_iterator& operator++() { ++mIterator; return *this; }
+};
+template<class T> inline bool operator!=(const generic_iterator<T>& a, const generic_iterator<T>& b)
+{ return a.mIterator != b.mIterator; }
+
+// ---------------------------------------------------------------------------
+// Element types
+// ---------------------------------------------------------------------------
+// vector<8-byte> (begin, end, capacity, allocator): copy ctor 0x42AD20, operator= 0x42D990
+struct Vec8 {
+    void* mBegin; void* mEnd; void* mCapEnd; uint mAllocator[2];
+    Vec8(const Vec8& o);
+    Vec8& operator=(const Vec8& o);
+};
+
+struct ElemFlag { bool v; };
+
+struct Elem24 {
+    Vec8     vec;
+    ElemFlag flag;
+    Elem24(const Elem24& o) : vec(o.vec) { flag = o.flag; }
+    Elem24& operator=(const Elem24& o) { vec = o.vec; bool t = o.flag.v; flag.v = t; return *this; }
+};
+
+struct Elem16 { uint32_t a, b, c, d; };
+struct Item12 { uint32_t key, a, b; };
+
+// ---------------------------------------------------------------------------
+// uninitialized_copy over generic_iterator wrappers
+// ---------------------------------------------------------------------------
+inline void ScratchSlots9() { unsigned unused[9]; }
+typedef generic_iterator<Elem24> GI24;
+inline GI24 uninitialized_copy_impl(GI24 first, GI24 last, GI24 result, const false_type&)
+{
+    GI24 currentDest(result);
+    for (; first != last; ++first, ++currentDest) {
+        ::new((void*)&*currentDest) Elem24(*first);
+        ScratchSlots9();   // dead slots of the original's construct helper
+    }
+    return currentDest;
+}
+
+// @ 0x00427160
+Elem24* __cdecl UninitializedCopyElem24(Elem24* first, Elem24* last, Elem24* result)
+{    // ElemFlag copy ctor matches retail order
+    const GI24 i(uninitialized_copy_impl(GI24(first), GI24(last), GI24(result), false_type()));
+    return i.base();
+}
+
+Elem16* __cdecl UninitializedCopyElem16(Elem16* first, Elem16* last, Elem16* result);   // 0x00427270
+
+// 0x0042adf0: guarded uninitialized_copy (destroys on failure)
+Elem24* __cdecl UninitializedCopyGuardedElem24(Elem24* first, Elem24* last, Elem24* result);
+
+// ---------------------------------------------------------------------------
+// Sorted vector of (key, value) pairs; comparator flag at +0x14
+// ---------------------------------------------------------------------------
+void* __cdecl LowerBoundImpl(int* first, int* last, const int* key, bool flag);  // 0x0042dd00
+
+struct IntPair { int* first; int* second; };
+
+struct SortedPairVector {
+    int*  mBegin;
+    int*  mEnd;
+    int   pad[3];
+    bool  mFlag;
+
+    inline int* begin() { return mBegin; }
+    inline int* end() { return mEnd; }
+    static inline bool less(const int& a, const int& b) { return a < b; }
+
+    IntPair* __thiscall Find(IntPair* out, const int* key);
+};
+
+// @ 0x00426d90
+IntPair* __thiscall SortedPairVector::Find(IntPair* out, const int* key)
+{
+    int* next;
+    int* ret = (int*)LowerBoundImpl(begin(), end(), key, mFlag);
+    if (ret == end() || less(*key, *ret)) {
+        out->first = ret;
+        out->second = ret;
+        return out;
+    }
+    next = ret;
+    next += 2;
+    out->first = ret;
+    out->second = next;
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// vector<Elem24>
+// ---------------------------------------------------------------------------
+struct VectorAllocator_s00426d90 {
+    inline void deallocate(void* p, uint n) { if (((int*)p)[-1]) delete[] (char*)p; }
+};
+static VectorAllocator_s00426d90 sAllocator;
+
+inline Elem24* copy_backward_impl(Elem24* first, Elem24* last, Elem24* resultEnd)
+{
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+
+inline Elem24* copy_backward(Elem24* first, Elem24* last, Elem24* resultEnd)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_impl(first, last, resultEnd);
+}
+
+struct Elem24Vector {
+    Elem24* mBegin;
+    Elem24* mEnd;
+    Elem24* mCapEnd;
+    uint    mAllocator;
+
+    inline uint GetNewCapacity(uint currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
+    inline Elem24* DoAllocate(uint n) { return n ? (Elem24*)AllocatorAllocate(&mAllocator, n * sizeof(Elem24), 4, 0) : 0; }
+    inline void DoFree(Elem24* p, uint n) { if (p) sAllocator.deallocate(p, n * sizeof(Elem24)); }
+
+    void    __thiscall Insert(Elem24* position, const Elem24& value);
+    Elem24* __thiscall AllocateAndCopy(uint n, Elem24* first, Elem24* last);
+};
+
+// dead slots of helpers that compiled away (reproduces the original frame layout)
+inline void ScratchSlots() { unsigned unused[19]; }
+
+// @ 0x00426E30
+void __thiscall Elem24Vector::Insert(Elem24* position, const Elem24& value)
+{    // ElemFlag copy ctor matches retail order
+    if (mEnd != mCapEnd) {
+        const Elem24* pValue = &value;
+        if ((pValue >= position) && (pValue < mEnd))
+            ++pValue;
+        ::new((void*)mEnd) Elem24(*(mEnd - 1));
+        copy_backward(position, mEnd - 1, mEnd);
+        *position = *pValue;
+        ++mEnd;
+    } else {
+        const uint nPrevSize = mEnd - mBegin;
+        const uint nNewSize = GetNewCapacity(nPrevSize);
+        Elem24* const pNewData = DoAllocate(nNewSize);
+        Elem24* pNewEnd = UninitializedCopyGuardedElem24(mBegin, position, pNewData);
+        ::new((void*)pNewEnd) Elem24(value);
+        pNewEnd++;
+        pNewEnd = UninitializedCopyGuardedElem24(position, mEnd, pNewEnd);
+        ScratchSlots();
+        DoFree(mBegin, mCapEnd - mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapEnd = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00427100
+Elem24* __thiscall Elem24Vector::AllocateAndCopy(uint n, Elem24* first, Elem24* last)
+{
+    Elem24* const pNewData = DoAllocate(n);
+    unsigned unused[19];
+    UninitializedCopyElem24(first, last, pNewData);
+    return pNewData;
+}
+
+// ---------------------------------------------------------------------------
+// vector<Elem16>
+// ---------------------------------------------------------------------------
+struct Elem16Vector {
+    Elem16* mBegin;
+    Elem16* mEnd;
+    Elem16* mCapEnd;
+    uint    mAllocator;
+
+    inline Elem16* DoAllocate(uint n) { return n ? (Elem16*)AllocatorAllocate(&mAllocator, n * sizeof(Elem16), 4, 0) : 0; }
+    Elem16* __thiscall AllocateAndCopy(uint n, Elem16* first, Elem16* last);
+};
+
+// @ 0x00427210
+Elem16* __thiscall Elem16Vector::AllocateAndCopy(uint n, Elem16* first, Elem16* last)
+{
+    Elem16* const pNewData = DoAllocate(n);
+    unsigned unused[11];
+    UninitializedCopyElem16(first, last, pNewData);
+    return pNewData;
+}
+
+}  // namespace mig_s00426d90
+
 // @ 0x00427270
 Elem16_s0042_7270* __cdecl UninitializedCopyElem16(Elem16_s0042_7270* first, Elem16_s0042_7270* last, Elem16_s0042_7270* result)
 {
