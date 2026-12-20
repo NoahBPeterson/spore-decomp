@@ -2,6 +2,7 @@
 typedef unsigned char  uint8_t;
 
 #include <math.h>
+#include "sse_helpers.h"
 static inline float fabsf_impl(float x) { return fabs(x); }
 
 extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
@@ -42,7 +43,24 @@ void SampleTileA(uint8_t* dst, uint8_t* src, int row);
 
 // @ 0x00fb7dc0  sample a tile with a different edge offset (variant B)
 
-// @ 0x00fb7f00  bilinear sample into a 256x256 tile (variant C)
+// @ 0x00fb7f00  bilinear sample of one column into a 256x256 RGBA tile (variant C)
+void __cdecl FUN_00fb7f00(unsigned char* dst, const unsigned char* src, int srcColumn, int column)
+{
+    for (int i = 0; i < 256; i++) {
+        const float f = (float)i * (62.0f / 255.0f);
+        const int top = SseFloorToInt(f);
+        const float frac = f - (float)top;
+        const int p = top * 64 + srcColumn;
+        const float c0 = (float)src[p * 4 + 0x100] * frac + (float)src[p * 4] * (1.0f - frac);
+        const float c1 = (float)src[p * 4 + 1] * (1.0f - frac) + (float)src[p * 4 + 0x101] * frac;
+        const float c2 = (float)src[p * 4 + 2] * (1.0f - frac) + (float)src[p * 4 + 0x102] * frac;
+        const float c3 = (float)src[p * 4 + 3] * (1.0f - frac) + (float)src[p * 4 + 0x103] * frac;
+        dst[((255 - i) * 256 + column) * 4 + 0] = (unsigned char)SseTruncToInt(c0);
+        dst[((255 - i) * 256 + column) * 4 + 1] = (unsigned char)SseTruncToInt(c1);
+        dst[((255 - i) * 256 + column) * 4 + 2] = (unsigned char)SseTruncToInt(c2);
+        dst[((255 - i) * 256 + column) * 4 + 3] = (unsigned char)SseTruncToInt(c3);
+    }
+}
 
 // @ 0x00fb8060  replicate rows into the 3x3 neighbourhood of a tile
 void __cdecl FUN_00fb8060(unsigned char* pixels, int x)
