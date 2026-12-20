@@ -12,4 +12,10 @@
 ../src/game/UTFSpore_Win32/MapFile.cpp  ?Insert@Vec16@@QAEPAUElem16_s0091_c4d0@@PAU2@PBU2@@Z  0091c4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MapFile.cpp  ?StrStubInit@MapFile@@QAEPAXPBD0@Z  0091c2d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MapFile.cpp  ?AllocCopy@StrStub@@QAEPAXIPBDI@Z  0091c540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/MapFile.cpp  ??0MapFileMSVC@?A0xcb1e4028@@QAE@XZ  0091d480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ??0MapFileMSVC@?A0xad2a1b2e@@QAE@XZ  0091d480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ?Shutdown@MapFileGCC3@?A0xad2a1b2e@@QAE_NXZ  0091c8b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ?DoNukeSubtree@SymbolMap@?A0xad2a1b2e@@QAEXPAUSymbolNode@2@@Z  0091ca40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ??1MapFileGCC3@?A0xad2a1b2e@@QAE@XZ  0091cb40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ?Init@MapFileGCC3@?A0xad2a1b2e@@QAEHPB_W_N@Z  0091cbd0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ?Init@MapFileMSVC@?A0xad2a1b2e@@QAEHPB_W_N@Z  0091d520  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/MapFile.cpp  ??1MapFileMSVC_s0091_cc60@@QAE@XZ  0091cc60  /O2 /MD /Gy /TP /GS- /Isrc/game/include

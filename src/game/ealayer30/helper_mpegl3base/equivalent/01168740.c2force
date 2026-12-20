@@ -1,6 +1,6 @@
 # 0x01168740: c2's choices that make cl 15.00 build retail's bytes from helper_mpegl3base.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z _num$16372 16
-slot ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z _frac$16371 20
+slot ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z _num$16965 16
+slot ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z _frac$16964 20
 swap ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z 230
 order ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z 21 23 < 21

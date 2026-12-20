@@ -1,0 +1,28 @@
+# va diff reason
+011f1400  550  D3D9SoftStateDispatch (copies the requested soft-state subsets -- transform /
+               colour / ambient / lights / UV mapping / fog -- into the ActiveState mirror and sets
+               the m_softStateUpdated bits): complete; difftest PASS (200/200 valid, no mismatch,
+               82.5% coverage).  /vc71 emits x87 float compares where the original uses SSE
+               (the original module is /arch:SSE), so most bytes differ.
+011f1810   96  regalloc: (2026-12-19) same instructions, but the bit mask and the state index swap registers (retail: mask in esi, index in edi). About 30 shapes tried, also with /GL and link /LTCG, which does not change the choice. Prover UNKNOWN (loop). Earlier: D3D9RenderStateDispatch (walk the rwg_D3D9RenderStateToUpdate bitmasks with the
+               rwgD3D9BitShiftTable, compare m_renderState[] against m_renderStateShadow[] and
+               SetRenderState on differences): complete; difftest WEAK (200/200 valid, no
+               mismatch, 47.9% coverage).  Loop/register schedule differs.
+               differs from m_paletteShadow): complete; difftest WEAK (200/200 valid, no mismatch,
+               25.0% coverage).  vtbl-call form and register schedule differ.
+011f1950   95  regalloc: (2026-12-19) same single difference as 0x011f1810: retail keeps the mask in esi and the index in ebx, ours has them the other way round. Prover UNKNOWN (loop). Earlier: D3D9TextureStageStateDispatch (walk each stage's texture-stage-state bitmask and
+               SetTextureStageState on differences): complete; difftest WEAK (200/200 valid, no
+               mismatch, 31.7% coverage).  Bit-scan loop / schedule differs.
+011f1a10  150  regalloc: (2026-12-19) same single difference as 0x011f1810: retail keeps the mask in esi and the index in ebx, ours has them the other way round. Prover UNKNOWN (loop). Earlier: D3D9SamplerStateDispatch (walk each stage's sampler-state bitmask, including the
+               anisotropic-filter fixup when DAT_016fa3bd is set, and SetSamplerState on
+               differences): complete; difftest WEAK (200/200 valid, no mismatch, 28.8% coverage).
+               Bit-scan loop / schedule differs.
+               sampler state, then clear the dirty flags): complete; difftest PASS (200/200 valid,
+               no mismatch, 86.2% coverage).  Register/spill schedule differs.
+011f1d70  280  D3D9Reset (FUN_011f2bf0 + FUN_011f9560, snapshot the dirty masks, mark the whole
+               default state dirty, Dispatch + D3D9ClearDirtyFlags, then restore the snapshotted
+               masks; per-stage sampler/texture-stage defaults and the D3DCAPS9 const-edge
+               fixup): complete; difftest UNSUPPORTED (0/200 valid; the device-reset call tree
+               reaches faked IDirect3DDevice9 vtbl calls whose inferred arity differs).  Register
+               schedule differs.
+011f21a0  230  GlobalState::D3D9Sync: complete; ORs every ActiveState delta word (ActiveState::m_renderStateDelta[7], m_softStateDelta, m_rasterDelta, m_paletteDelta and the two 0x11-entry m_textureStageStateDelta/m_samplerStateDelta banks) and returns when that union is zero; otherwise it retires each bank through its GlobalState shadow (toUpdate = ~delta & dirty, dirty = delta, delta = 0), calls D3D9SoftStateDispatch(softDelta), D3D9RenderStateDispatch() and D3D9RasterDispatch(), rebinds ActiveState::m_palette when the palette delta drops to zero, then calls D3D9PaletteDispatch() / tail-jumps D3D9TextureStageStateDispatch() from the per-stage ToUpdate unions. 684 bytes against 724 with 230 differing bytes: the original is the /GL /LTCG link-time build, which reserves a stack frame (push ecx / pop ecx) for the soft/raster result slots, holds the seven render deltas in ebx/esi/edi/edx across the prelude OR chain, uses a three-store branchless form for the palette flag and an extra `mov ecx,ebx` in the per-stage loop; our single-object /O2 build keeps the palette flag in callee-saved esi across the raster dispatch and folds the flag to `lea esi,[ebx+1]`. Instruction order, call order and every global read/write match (the earlier reconstruction's two per-stage banks were also corrected: rwg_D3D9*ToUpdate are the delta outputs and GlobalState::m_*StateDirty the shadow inputs). Equivalence (default inputs): FAIL clobber-only -- only ecx differs, because the original restores the caller's ecx through its frame's `pop ecx` on both exits while ours leaves a scratch value (44) there; all memory results identical, 5/5 valid inputs, coverage 20.7% (40/193 instructions; the zeroish default set takes the early-return path). flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

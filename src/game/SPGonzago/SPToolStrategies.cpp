@@ -911,8 +911,10 @@ public:
     uint32_t mnUnk2cc;                                              // 0x2cc
     uint32_t mnUnk2d0;                                              // 0x2d0
 };
+namespace s01058790 { struct cSPSpaceToolData_s01058790; }
 class cSPToolStrategy_s0105_8b60 {
 public:
+    bool ActivateTool(s01058790::cSPSpaceToolData_s01058790* pTool);      // 0x010537e0
     bool StartTool(uint32_t nArg1, uint32_t nArg2, uint32_t* pnResult);   // 0x010568b0
     bool CanUseTool(uint32_t nArg1, uint32_t nArg2, uint32_t* pnResult);  // 0x010568b0
 };
@@ -929,6 +931,7 @@ float ToolStrategy_GetScore(uint32_t nId);                          // 0x00ce693
 void ToolStrategy_SpawnBubble(float* pPosition, float fScore, uint32_t nId);  // 0x00bdff50
 class cSPPlaceColonyToolStrategy : public cSPToolStrategy_s0105_8b60 {
 public:
+    bool ActivateTool(s01058790::cSPSpaceToolData_s01058790* pTool);
     bool CanUseTool(uint32_t nArg1, uint32_t nArg2, uint32_t* pnResult);
     bool StartTool(uint32_t nArg1, uint32_t nArg2, uint32_t* pnResult);
 };
@@ -4902,6 +4905,128 @@ extern "C" int __cdecl FUN_00b3d260_s01058950(...);
 extern "C" int __cdecl FUN_00b3d300_s01058950(...);
 struct C_00b5f950_s01058950 { void FUN_00b5f950(unsigned int); };
 struct C_00cb5bb0_s01058950 { void FUN_00cb5bb0(); };
+
+// ---- items of slice s01058790 begin: types the place-colony activation needs
+namespace s01058790 {
+#define V(n) virtual void v##n();
+
+struct IRefCounted_s01058790 {
+    virtual int AddRef();                                  // +0x00
+    virtual int Release();                                 // +0x04
+};
+template <class T> class AutoRefCount_s01058790 {
+public:
+    T* mpObject;
+    AutoRefCount_s01058790() : mpObject(0) {}
+    AutoRefCount_s01058790(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s01058790() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    T** put() { if (mpObject) { T* p = mpObject; mpObject = 0; p->Release(); } return &mpObject; }
+};
+
+struct ResourceKey_s01058790 {
+    uint32_t instance, type, group;
+    ResourceKey_s01058790(uint32_t i) : instance(i), type(0), group(0) {}
+};
+
+struct Variant_s01058790 {
+    uint32_t mData[4];
+    uint16_t mFlags;                                       // +0x10
+    uint16_t mType;                                        // +0x12
+    Variant_s01058790() : mFlags(0), mType(0) {}
+    ~Variant_s01058790() { if (mFlags & 4) Destruct(0); }
+    bool Construct(unsigned short type, unsigned short flags, const void* src, unsigned width, unsigned count); // 0x0093dd80
+    void Destruct(bool bFree);                             // 0x0093db80
+};
+struct cPropertyList_s01058790 : IRefCounted_s01058790 {
+    uint32_t mFields[13];
+    cPropertyList_s01058790();                                       // 0x006a1c40
+    ~cPropertyList_s01058790();                                      // 0x00686320
+    void SetProperty(uint32_t id, const Variant_s01058790& value);   // 0x006a2e20
+};
+bool GetPropertyAsKeyInstance_s01058790(cPropertyList_s01058790* pList, uint32_t id, uint32_t* pOut);   // 0x006a12a0
+
+struct cPropertyManager_s01058790 {
+    V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9) V(10)
+    virtual bool GetPropertyList(uint32_t key, uint32_t id, cPropertyList_s01058790** pOut);  // +0x2c
+};
+cPropertyManager_s01058790* PropertyManager_s01058790();                       // 0x0067de30
+
+struct cSpatialObject_s01058790 {
+    V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9) V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19) V(20)
+    virtual void SetVisible(int b);                        // +0x54
+};
+struct cNoun_s01058790 {
+    V(0) V(1) V(2)
+    virtual void* Cast(uint32_t id);                       // +0x0c
+};
+struct cCityTerritory_s01058790 {
+    virtual int AddRef();
+    virtual int Release();
+    V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9) V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19) V(20) V(21) V(22) V(23)
+    virtual void SetRadius(float r);                       // +0x60
+    uint8_t        mPad04[0x34 - 4];
+    cSpatialObject_s01058790 mSpatial;                               // +0x34
+    uint8_t        mPad38[0xa6 - 0x38];
+    bool           mbA6;                                   // +0xa6
+    void FUN_00bebb10();                                   // 0x00bebb10
+};
+struct cGameNounManager_s01058790 { cNoun_s01058790* CreateNoun(uint32_t id); };   // 0x00b20c60
+cGameNounManager_s01058790* NounManager_s01058790();                           // 0x00b3d300
+void* SpaceGameGet_s01058790();                                      // 0x01002bd0
+void* GetUniverseContext_s01058790();                                // 0x01021080
+
+struct cTerrainCursor_s01058790 {
+    V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7) V(8) V(9) V(10) V(11) V(12) V(13) V(14) V(15) V(16) V(17) V(18) V(19)
+    V(20) V(21) V(22) V(23) V(24) V(25) V(26) V(27) V(28) V(29) V(30) V(31) V(32) V(33) V(34) V(35) V(36) V(37) V(38) V(39)
+    V(40) V(41) V(42) V(43) V(44) V(45) V(46) V(47) V(48) V(49) V(50) V(51)
+    virtual void SetObject(cSpatialObject_s01058790* p);             // +0xd0
+};
+cTerrainCursor_s01058790* GetGameTerrainCursor_s01058790();                    // 0x00b30d70
+
+struct cIModelWorld_s01058790 {
+    V(0) V(1) V(2) V(3) V(4) V(5)
+    virtual void Apply(cPropertyList_s01058790* pList, int value);   // +0x18
+};
+cIModelWorld_s01058790* GonzagoModelWorld_s01058790();                         // 0x00b3d520
+
+struct cSPSpaceToolData_s01058790 {
+    V(0) V(1) V(2) V(3) V(4) V(5) V(6)
+    virtual uint32_t GetToolID();                          // +0x1c
+};
+#undef V
+}  // namespace s01058790
+// ---- items of slice s01058790 end
+
+// @ 0x01058790
+bool cSPPlaceColonyToolStrategy::ActivateTool(s01058790::cSPSpaceToolData_s01058790* pTool)
+{
+    using namespace s01058790;
+    if (cSPToolStrategy_s0105_8b60::ActivateTool(pTool) && SpaceGameGet_s01058790() != 0 && GetUniverseContext_s01058790() == 0) {
+        cNoun_s01058790* pNoun = NounManager_s01058790()->CreateNoun(0x244fb08);
+        AutoRefCount_s01058790<cCityTerritory_s01058790> territory(pNoun ? (cCityTerritory_s01058790*)pNoun->Cast(0x2450023) : 0);
+        territory->mbA6 = true;
+        territory->mSpatial.SetVisible(1);
+        territory->SetRadius(10.0f);
+        territory->FUN_00bebb10();
+        GetGameTerrainCursor_s01058790()->SetObject(&territory->mSpatial);
+
+        AutoRefCount_s01058790<cPropertyList_s01058790> pProps;
+        PropertyManager_s01058790()->GetPropertyList(pTool->GetToolID(), 0x30608f0b, pProps.put());
+        uint32_t effect = 0;
+        GetPropertyAsKeyInstance_s01058790(pProps.mpObject, 0x4e3eca1, &effect);
+        if (effect != 0) {
+            ResourceKey_s01058790 key(effect);
+            cPropertyList_s01058790 list;
+            Variant_s01058790 value;
+            value.Construct(0x20, 0x98, &key, sizeof(key), 1);
+            list.SetProperty(0x49b48ee, value);
+            GonzagoModelWorld_s01058790()->Apply(&list, 4);
+        }
+        return true;
+    }
+    return false;
+}
 
 // @ 0x01058950
 bool __cdecl FUN_01058950_s01058950(int a4)

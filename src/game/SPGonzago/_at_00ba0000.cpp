@@ -3601,6 +3601,182 @@ void CModeObj::Update(int* key)
         operator delete[](base);
 }
 
+struct GoalVecOwner_s00ba48b0 { int* GetSlot(int* key); };         // 0x00ba3a80
+char __cdecl FUN_00c0c0e0(void* self);                              // 0x00c0c0e0
+uint __cdecl FUN_00ba4270(int);                                     // 0x00ba4270
+void __cdecl FUN_00ba4330(int);                                     // 0x00ba4330
+int __cdecl FUN_00ba4290(int, void*);                               // 0x00ba4290
+void __cdecl FUN_00572660(void* self);                              // 0x00572660
+int __cdecl FUN_00bca0c0(int, int, int, int);                       // 0x00bca0c0
+void* __cdecl COMInterfaceCast(void*);                              // 0x00ac8960
+
+// @ 0x00ba48b0
+void CModeObj::Method(int a, uint b, void* c)
+{
+    void* self = this;
+    int st = FUN_00ba3f90(b, (int*)c, 0);
+    void* mode = SP_GetCurrentGameMode();
+    if (mode == &DAT_01654c10) {
+        if (c) {
+            if (((char(__thiscall*)(void*))((void**)*(void**)c)[0xb])(c))
+                return;
+            if (*((char*)c + 0xb5e))
+                return;
+        }
+        if (a != 3)
+            return;
+        int nx = st == 3 ? 6 : st;
+        if (!c)
+            return;
+        if (nx == st)
+            return;
+        FUN_00572660(c);
+        int* slot = ((GoalVecOwner_s00ba48b0*)self)->GetSlot((int*)&a);
+        *slot = nx;
+        if (!a)
+            return;
+        ((void(__thiscall*)(void*))((void**)*(void**)a)[1])((void*)a);
+        return;
+    }
+    uint flag2 = 0;
+    uint flag3 = 0;
+    if (c) {
+        if (((char(__thiscall*)(void*))((void**)*(void**)c)[0x34])(c)) {
+            if (a != 4)
+                return;
+            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+            *st2 = st;
+            FUN_00ba5e10(c, 7);
+            return;
+        }
+        if (!FUN_00c0c1a0(c))
+            return;
+    }
+    int nx = st;
+    int path = 0;          // 0: run the state change, 1: only the state store, 2: skip to the mode tail
+    bool clearAvatar = false;
+    switch (a) {
+    case 0:
+        ((CModeObj*)self)->Update((int*)&b);
+        if (!c) {
+            path = 2;
+            break;
+        }
+        if (FUN_00c0c0e0(c) && SP_GetCurrentGameMode() == &DAT_01654c01)
+            ((ContObj*)SP_AchievementsController())->AutoTest(0x343100cc, 1);
+        {
+            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+            st2[3]++;
+            void* cm = FUN_00c0c1a0(c);
+            if ((uint)st2[3] < *(uint*)((char*)cm + 0x400)) {
+                void* cm2 = FUN_00c0c1a0(c);
+                if (*(uint*)((char*)cm2 + 0x3fc) <= (uint)st2[3] &&
+                    (FUN_00ba4270(b) > 1 || (nx = 1, st == 5)))
+                    nx = 5;
+            } else {
+                FUN_00ba4600(c);
+                flag3 = 1;
+                nx = 5;
+            }
+        }
+        clearAvatar = true;
+        break;
+    case 1:
+        ((CModeObj*)self)->Update((int*)&b);
+        if (FUN_00ba4270(b) > 1 || st == 5)
+            nx = 5;
+        else
+            nx = 2;
+        break;
+    case 2:
+        ((CModeObj*)self)->Update((int*)&b);
+        if (st != 4 && st != 6)
+            path = 2;
+        else
+            nx = 3;
+        break;
+    case 3: {
+        void* avatar = COMInterfaceCast(c);
+        if (avatar) {
+            void* s = FUN_00c04590(avatar);
+            *((char*)s + 0x85) = 0;
+        }
+        int r = FUN_00bca0c0(2, 1, 0, 0);
+        if (st == 5 && r == -1)
+            break;
+        FUN_00ba4330(b);
+        nx = FUN_00ba4290(b, c);
+        flag2 = 1;
+        break;
+    }
+    case 4:
+        path = 1;
+        break;
+    case 5: {
+        int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+        st2[3]++;
+        void* cm = FUN_00c0c1a0(c);
+        if (*(uint*)((char*)cm + 0x400) <= (uint)st2[3]) {
+            FUN_00ba4600(c);
+            flag3 = 1;
+        }
+        ((CModeObj*)self)->Update((int*)&b);
+        nx = 5;
+        clearAvatar = true;
+        break;
+    }
+    case 6:
+        ((CModeObj*)self)->Update((int*)&b);
+        if (st == 5)
+            path = 2;
+        else
+            nx = 2;
+        break;
+    case 7:
+        ((CModeObj*)self)->Update((int*)&b);
+        nx = 5;
+        break;
+    default:
+        path = 2;
+        break;
+    }
+    if (clearAvatar) {
+        void* avatar = COMInterfaceCast(c);
+        if (avatar) {
+            void* s = FUN_00c04590(avatar);
+            *((char*)s + 0x85) = 0;
+        }
+    }
+    if (path == 0 && nx != st) {
+        FUN_00ba46f0(c, nx == 6);
+        if ((char)flag2)
+            FUN_00ba3860(c);
+        path = 1;
+    }
+    if (path == 1) {
+        if (nx == 3) {
+            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+            st2[3] = 0;
+        } else if (nx == 4) {
+            int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+            st2[1]++;
+        }
+        int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
+        *st2 = nx;
+        if (c && (char)flag3 == 0)
+            FUN_00ba5e10(c, 5);
+    }
+    mode = SP_GetCurrentGameMode();
+    if (mode == &DAT_01654c01) {
+        void* p = FUN_00d37cb0();
+        ((void(__thiscall*)(void*, int))((void**)*(void**)p)[0xa])(p, 0);
+    } else if (mode == &DAT_01654c02) {
+        void* p = FUN_00cd3440();
+        ((void(__thiscall*)(void*, int))((void**)*(void**)p)[0xa])(p, 0);
+        return;
+    }
+}
+
 // @ 0x00ba4c70
 void GoalVec::Insert(char* pos, char* src)
 {

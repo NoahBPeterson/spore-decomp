@@ -1,3 +1,4 @@
+#if _MSC_VER >= 1400
 #include "vector_copy.h"
 // src/game/SPGonzago/_at_00f10000.cpp -- migrated from slice(s) s00f1ef90, s00f1c690, s00f19e70, s00f19530, s00f1faa0, s00f1e020, s00f1bcf0, s00f1ae10, s00f18eb0, s00f17f70, s00f170c0, s00f16580, s00f15890, s00f145a0, s00f13330, s00f12340, s00f114a0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00f10000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -1773,6 +1774,7 @@ struct SubA_s00f1_7f70 {
     void* mpField20;                                 // +0x20
     int  GetLevelData();                             // 0x00f12690
     void SetAnimWindow(IWin_s00f1_7f70* win);                   // 0x00f17b00
+    void SetAnimWindow(IWin_s00f1_7f70* win, void* p);          // 0x00f17b00
 };
 struct Rect4 { float x, y, z, w; };
 inline float fabsf_(float x) { return x < 0.0f ? -x : x; }
@@ -2112,18 +2114,58 @@ struct Ctr {                       // avatar / mission / interactable object
 struct Sub8_s00f1_ae10 {
     void Set(const int& v);                            // 0x00b2b5b0
 };
+// ---- feedback event map and world list of a scenario entry (slice s00f1d430)
+struct EvIter {
+    void* mpNode;                    // +0x00
+    void* mpOwner;                   // +0x04
+    EvIter() {}           // user constructor: returned through a hidden pointer like retail
+};
+struct InsertTag {
+    bool mbAtEnd;                    // +0x00
+    char mPad[3];                    // +0x01
+};
+struct EvNode {           // rbtree node
+    EvNode* mpLeft;       // +0x00
+    EvNode* mpNext;       // +0x04
+};
+struct EventMap_s00f1_d430 {         // eastl::rbtree<unsigned, AutoRefCount<cFeedbackEvent>>
+    uint    mSize;                   // +0x00
+    void*   mAnchor;                 // +0x04 (its address is end())
+    uint    mPad08;                  // +0x08
+    EvNode* mpRoot;       // +0x0c
+
+    EvIter find(const uint& key);                                   // 0x00e5c780
+    void   insert(EvIter* pResult, uint key, InsertTag tag);   // 0x00a17a70
+    void   DoNukeSubtree(EvNode* pNode);                            // 0x009a9600
+    void   LookupToken(const int& nKey, void* pToken);                         // 0x00a18440
+};
+struct WorldPart {        // body of a world record
+    void Free();                     // 0x00f280f0
+};
+struct World {            // 0x44-byte element of an entry's world list
+    uint      mId;                   // +0x00
+    WorldPart mPart;      // +0x04
+    char      mPad08[0x3c];          // +0x08
+};
+struct PBPacket;
 struct PBEl {
     char disabled;      // +0x00
     char flag1;         // +0x01
     char pad02[2];
     int  count;         // +0x04
-    char sub8[0x1c];    // +0x08
+    EventMap_s00f1_d430 mEvents;    // +0x08
+    char pad18[0x0c];   // +0x18
     int  type;          // +0x24
     int  id;            // +0x28
     int  aux;           // +0x2c
     int  threshold;     // +0x30
     char flag34;        // +0x34
-    char pad35[0x1ac - 0x35];
+    char pad35[0x3c - 0x35];
+    World* mpWorldBegin;   // +0x3c
+    World* mpWorldEnd;     // +0x40
+    char pad44[0x1ac - 0x44];
+
+    void Destroy();                   // 0x00f1dec0
 };
 struct PB_s00f1_ae10;
 Vec3    gOriginPos;                         // 0x016c826c all zero
@@ -2239,10 +2281,16 @@ public:
     void  FUN_00f1a7f0(void* p);                     // 0x00f1a7f0
     void  FUN_00f1aae0(int a);                       // 0x00f1aae0
     int   EachChild(int id, int b);                  // 0x00f19660
+    bool  FireType3(PBEl* e, bool* pFlag, void** ppA, void** ppB);   // 0x00f1d5d0
+    void  FireType4(PBPacket* pPacket);                   // 0x00f1d430
+    void  FireType5(PBPacket* pPacket);                   // 0x00f1d500
+    bool  Handle(int nIndex);                        // 0x00f1dd90
 
     char    pad00[4];
     int     f04;            // +0x04
-    char    pad08[0x54 - 0x08];
+    char    pad08[0x1c - 0x08];
+    int     mCount;         // +0x1c
+    char    pad20[0x54 - 0x20];
     WString ws54;           // +0x54
     char    pad60[4];
     PBEl*   begin;          // +0x64
@@ -2253,7 +2301,8 @@ public:
     int     f_b0;           // +0xb0
     char    padb4[4];
     int     f_b8;           // +0xb8
-    char    padbc[0xec - 0xbc];
+    int     mTime;          // +0xbc
+    char    padc0[0xec - 0xc0];
     char    f_ec;           // +0xec
 };
 struct FreeName {
@@ -6611,6 +6660,280 @@ void cSPUIProgress::Shutdown()
 	pair->mObj.Destroy();
 }
 
+// ---- slice s00f17f70: helpers of Update / Show / SetWindow (local stand-ins, named by address)
+struct LevelData_s00f1_7f70 { int GetMaxLevel(); };              // 0x005943b0
+struct CtxKeys_s00f1_7f70 { uint f0, f4, f8, fC; };
+struct SubB_s00f1_7f70 {
+    uint pad00[4];                                   // +0x00
+    CtxKeys_s00f1_7f70* mpKeys;                      // +0x10
+    int GetEffectContext();                          // 0x00f3bcb0
+};
+struct ScenarioCtx_s00f1_7f70 {
+    uint pad00[4];
+    CtxKeys_s00f1_7f70* mpKeys;                      // +0x10
+    int  GetRowCount();                              // 0x00f3be30
+    int  GetColCount(int row);                       // 0x00f3bec0
+};
+struct IAudioSystem_s00f1_7f70 {
+    PV8
+    virtual int Query();                             // +0x20
+};
+struct Updater490_s00f1_7f70 {
+    void Update490(uint deltaMS);                    // 0x00ae8510
+    void BindSlotCreature(void* scenario, int a, float* pos, void* data, int b, IWin_s00f1_7f70* win); // 0x00ae8d00
+    void SetSlider(uint idA, uint idB, int a, int b); // 0x00ae7e10
+    void SetSerializer();                             // 0x00c2e4e0
+};
+Updater490_s00f1_7f70* GetUpdater490();                                  // 0x00b3d490
+void SetGlobalProperty(uint id, float value);                            // 0x005ca880 (cdecl)
+void SetNumberString(long long value, wchar_t* buf, int cap);            // 0x00881ae0 (cdecl)
+void SetImageFromLayout(IWin_s00f1_7f70* win, Layout_s00f1_7f70* layout, int id, int a);   // 0x00806a60 (cdecl)
+void KillSetiEffects(uint id, int audio);                                // 0x00435ed0 (cdecl)
+int  LevelFromValue(int v);                                              // 0x00eec580 (cdecl)
+float LevelBaseValue();                                                  // 0x00eec5b0
+void SpawnEffect(uint id, int a, uint* pos, uint* dir, int b, int level, uint* arr, int c);  // 0x00e39ab0 (cdecl)
+struct IWindowManager_s00f1_7f70 {
+    PV
+    virtual void* GetFocus();                        // +0x04
+};
+struct IFxSystem_s00f1_7f70 {
+    PV2
+    virtual bool Create(uint32_t id, int flags, IFx** out);  // +0x08
+};
+struct IEffectsManager_s00f1_7f70 {
+    PV8 PV8 PV4 PV2 PV
+    virtual IFxSystem_s00f1_7f70* GetSystem();       // +0x5c
+};
+IEffectsManager_s00f1_7f70* EffectsManagerPtr();                         // 0x0067ddd0
+bool GetEditorPropertyList(void* scenario, PropertyList_s00f1_7f70** out);   // 0x005bf0e0
+bool FUN_00eebfc0(PropertyList_s00f1_7f70* list, void* key);             // 0x00eebfc0
+extern Property_s00f1_7f70 g_15d1160;                                    // 0x015d1160
+extern int g_15ad8f0;                                // 0x015ad8f0
+extern int g_15ad8ec;                                // 0x015ad8ec
+extern uint32_t g_13ec468;                           // 0x013ec468
+
+// @ 0x00f17f70
+void cSPUIProgress_s00f1_7f70::Update(uint deltaMS)
+{
+    if (mDelay > 0) {
+        mDelay--;
+        if (mDelay == 0)
+            StartNextAnimation();
+        return;
+    }
+
+    if (mpSubA->mpPalette)
+        mpSubA->mpPalette->Update(deltaMS);
+    GetUpdater490()->Update490(deltaMS);
+
+    if (mpWinA) {
+        bool active = (mState == 0 || mState == 9);
+        bool levelUp = (g_16c7aa4->fd0 != 0);
+        IWin_s00f1_7f70* w = mpWinA->FindChild(0x7c79948, 1);
+        if (w) w->SetVisible(1, active);
+        w = mpWinA->FindChild(0x7c79940, 1);
+        if (w) w->SetVisible(1, active);
+        bool v = active && levelUp;
+        w = mpWinA->FindChild(0x7c79c50, 1);
+        if (w) w->SetVisible(1, v);
+        w = mpWinB->FindChild(0x7c79c78, 1);
+        if (w) w->SetVisible(1, active);
+        v = active && CheckFlag(0);
+        w = mpWinB->FindChild(0x7e20437, 1);
+        if (w) w->SetVisible(1, v);
+    }
+
+    wchar_t text[0x20];
+
+    if (mState == 8 && mpSubA->mpField20) {
+        IWin_s00f1_7f70* w = mpLayout->FindWindowByID(0x7c66c00, 1);
+        if (w) w->SetVisible(1, false);
+        if (mCur != mEnd) {
+            mStart = mNext;
+            float next = (float)LevelFromValue(mLevel + 1);
+            mNext = next;
+            float limit = next - 1.0f;
+            mStart = FMin(mStart, limit);
+            mTimer = LevelBaseValue();
+            SetNumberString((long long)mNext, text, 0x20);
+            w = mpLayout->FindWindowByID(0x7c7a088, 1);
+            if (w) w->SetText(text);
+            IWin_s00f1_7f70* bar = mpLayout->FindWindowByID(0x7c7a310, 1);
+            float* r = bar->GetRect();
+            float rectCopy[4];
+            rectCopy[0] = r[0];
+            rectCopy[1] = r[1];
+            rectCopy[2] = r[2];
+            rectCopy[3] = r[3];
+            rectCopy[1] = rectCopy[3];
+            bar->SetRect(rectCopy);
+            mState = 3;
+        } else {
+            mState = 0;
+        }
+    }
+
+    if (mState != 3)
+        return;
+
+    if (!(0.0f < mTimer)) {
+        mState = 0;
+        return;
+    }
+
+    float one;
+    float t;
+    float v1;
+    float q;
+    float r2[4];
+    float a[3];
+    float dt = (float)deltaMS * 0.001f;
+    one = 1.0f;
+    float ratio = dt / mTimer;
+    t = FMin(ratio, one);
+    mTimer = mTimer - dt;
+    SetGlobalProperty(0xf1472886, (mCur - mStart) / (mEnd - mStart));
+
+    v1 = FMin(mEnd, mNext);
+    IWin_s00f1_7f70* ref = mpLayout->FindWindowByID(0x7c7a318, 1);
+    float* ra = ref->GetRect();
+    a[0] = ra[1];
+    a[2] = ra[3];
+    IWin_s00f1_7f70* bar = mpLayout->FindWindowByID(0x7c7a310, 1);
+    float* rb = bar->GetRect();
+    r2[0] = rb[0];
+    r2[1] = rb[1];
+    r2[2] = rb[2];
+    r2[3] = rb[3];
+    q = 1.0f - (v1 - mStart) / (mNext - mStart);
+    float zero = 0.0f;
+    float p = FMax(q, zero);
+    r2[1] = (((a[2] - a[0]) * p + a[0]) - r2[1]) * t + r2[1];
+    bar->SetRect(r2);
+    bool moved = (r2[1] != a[0]);
+    IWin_s00f1_7f70* w = mpLayout->FindWindowByID(0x7c7a088, 1);
+    if (w) w->SetVisible(1, moved);
+
+    float cur = (v1 - mCur) * t + mCur;
+    mCur = cur;
+    SetNumberString((long long)cur, text, 0x20);
+    w = mpLayout->FindWindowByID(0x7c79fd8, 1);
+    if (w) w->SetText(text);
+    SetNumberString((long long)(mEnd - mCur), text, 0x20);
+    w = mpWinA->FindChild(0x7c79d78, 1);
+    if (w) w->SetText(text);
+
+    int level = FindFirstGE((int)mCur);
+    mLevel = level;
+    if (level > ((LevelData_s00f1_7f70*)mpSubA->GetLevelData())->GetMaxLevel()) {
+        SetImageFromLayout(mpLayout->FindWindowByID(0x7eb2740, 1), mpLayout, level + 0x7f24ce0, -1);
+        w = mpLayout->FindWindowByID(0x7db8991, 1);
+        if (w) w->SetVisible(1, true);
+        w = mpLayout->FindWindowByID(0x7c62860, 1);
+        if (w) w->SetVisible(2, true);
+        mState = 4;
+        IAudioSystem_s00f1_7f70* audio = (IAudioSystem_s00f1_7f70*)EA_Audio_GetSystemAT();
+        KillSetiEffects(0x366f725d, audio ? audio->Query() : 0);
+        if (g_16c7aa4->fd0 == 2) {
+            SubB_s00f1_7f70* sub = (SubB_s00f1_7f70*)g_16c7aa4->f74;
+            uint arr[6] = {0, 0, 0, 0, 0, 0};
+            uint v3[3] = {0, 0, 0};
+            SpawnEffect(0xbbc2a4ef, 0, v3, &arr[3], 0, mLevel, arr, sub->GetEffectContext());
+        }
+    }
+}
+
+// @ 0x00f18660
+void cSPUIProgress_s00f1_7f70::Show(PanelIface_s00f1_7f70* window)
+{
+    void* focus = ((IWindowManager_s00f1_7f70*)SP::WindowManager())->GetFocus();
+    void* focusBase = focus ? (void*)((uint32_t*)focus - 1) : 0;
+    ((WinOwner*)focusBase)->Set(true);
+
+    if (!mpEffect) {
+        IFxSystem_s00f1_7f70* fx = EffectsManagerPtr()->GetSystem();
+        if (mpEffect) {
+            IFx* old = mpEffect;
+            mpEffect = 0;
+            old->Release();
+        }
+        if (fx->Create(0x4c4ba0a9, 0, &mpEffect)) {
+            mpEffect->SetState(0);
+        }
+    }
+
+    SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
+    IWin_s00f1_7f70* modal = mpLayout->FindWindowByID(0xffffffff, 1);
+    SPUIHelpers_BeginModal(modal, 0, 0);
+    mpLayout->SetVisibility(1);
+    mState = 1;
+
+    if (window != mpWindow) {
+        PanelIface_s00f1_7f70* old = mpWindow;
+        if (window) window->mRef.AddRef();
+        mpWindow = window;
+        if (old) old->mRef.Release();
+    }
+
+    if (mpServer) {
+        IServer_s00f1_7f70* old = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(old, mpHandler, mMsg, mPrio, mFlags);
+    }
+    mpServer = (IServer_s00f1_7f70*)SP::MessageServer();
+    mpHandler = (IHandler_s00f1_7f70*)static_cast<PanelHandlerBase_s00f1_7f70*>(this);
+    mMsg = 0x148803c;
+    mPrio = 1;
+    mFlags = 0;
+    if (mpServer && mpHandler)
+        mpServer->AddHandler(mpHandler, 0x7cc7f30);
+
+    bool stateFive = (mpWindow->mMode == 5);
+    SubB_s00f1_7f70* sub = (SubB_s00f1_7f70*)g_16c7aa4->f74;
+    void* scenario = (void*)sub->GetEffectContext();
+    CtxKeys_s00f1_7f70* keys = sub->mpKeys;
+
+    if (UI::cScenarioPlayProgressBar_IsReady()) {
+        if (mpPropList) {
+            PropertyList_s00f1_7f70* old = mpPropList;
+            mpPropList = 0;
+            old->Release();
+        }
+        if (GetEditorPropertyList(scenario, &mpPropList)) {
+            Property_s00f1_7f70* prop = mpPropList->GetProperty(0x5888ef41);
+            int value;
+            if (prop->mType == 9 || prop->mType == 0x10) {
+                if (prop->mFlags & 0x30)
+                    value = prop->mValue.mpValue->mValue.mInt;
+                else
+                    value = prop->mValue.mInt;
+            } else {
+                value = g_15d1160.mValue.mInt;
+            }
+            if (!FUN_00eebfc0(mpPropList, &keys->f8) && value != FUN_00eec570()) {
+                IWin_s00f1_7f70* anim = mpLayout->FindWindowByID(0x7c79cc8, 1);
+                mpSubA->SetAnimWindow(anim, 0);
+                IWin_s00f1_7f70* slot = mpLayout->FindWindowByID(0x7c79f90, 1);
+                float pos[3] = {1.0f, 1.0f, 1.0f};
+                GetUpdater490()->BindSlotCreature(scenario, 0, pos, &g_13ec468, 0, slot);
+                uint id1 = 0x058c965a + (stateFive ? -44 : 0);
+                uint id2 = 0x07d88234 + (stateFive ? -643 : 0);
+                GetUpdater490()->SetSlider(id2, id1, 0, 1);
+                GetUpdater490()->SetSerializer();
+            } else {
+                if (mpPropList) {
+                    PropertyList_s00f1_7f70* old = mpPropList;
+                    mpPropList = 0;
+                    old->Release();
+                }
+            }
+        }
+    }
+
+    FUN_00f15890();
+    ((IServer_s00f1_7f70*)SP::MessageServer())->Send(0x7e36032, mpWindow->mMode == 5, 0);
+}
+
 // @ 0x00f18970
 bool PanelHandlerBase_s00f1_7f70::HandleMessage(uint msg, void* payload)
 {
@@ -6644,6 +6967,71 @@ bool PanelHandlerBase_s00f1_7f70::HandleMessage(uint msg, void* payload)
 void UI::cScenarioPlayProgressBar::SetValue(float value)
 {
     mTarget = SseClamp(value, 0.0f, 1.0f);
+}
+
+// @ 0x00f18a50
+void UI::cScenarioPlayProgressBar::SetWindow(IWinContainer_s00f1_7f70* window)
+{
+    IWinContainer_s00f1_7f70* oldWindow = mpWindow;
+    if (window != oldWindow) {
+        if (window) window->AddRef();
+        mpWindow = window;
+        if (oldWindow) oldWindow->Release();
+    }
+
+    IWin_s00f1_7f70* bar = mpWindow->FindChild(0x7606d98, 1);
+    IWin_s00f1_7f70* oldBar = mpBar;
+    if (bar != oldBar) {
+        if (bar) bar->AddRef();
+        mpBar = bar;
+        if (oldBar) oldBar->Release();
+    }
+
+    float* r = mpBar->GetRect();
+    mRect.x = r[0];
+    mRect.y = r[1];
+    mRect.z = r[2];
+    mRect.w = r[3];
+
+    for (int i = 0; i < g_15ad8f0; i++) {
+        IWin_s00f1_7f70* child = mpWindow->FindChild(i + 0x7720270, 1);
+        child->SetVisible(1, false);
+    }
+    for (int i = 0; i < g_15ad8ec; i++) {
+        IWin_s00f1_7f70* child = mpWindow->FindChild(i + 0x7606e61, 1);
+        child->SetVisible(1, false);
+    }
+
+    ScenarioCtx_s00f1_7f70* ctx = (ScenarioCtx_s00f1_7f70*)g_16c7aa4->f74;
+    int rows = ctx->GetRowCount();
+    float step = (mRect.z - mRect.x) / (float)rows;
+    int childIndex = 0;
+    for (int row = 0; row < rows; row++) {
+        float x = (float)row * step;
+        if (rows > 1 && row > 0) {
+            IWin_s00f1_7f70* c = mpWindow->FindChild(row + 0x7606e60, 1);
+            float* cr = c->GetRect();
+            c->SetPosition(x - (cr[2] - cr[0]) * 0.5f, cr[1]);
+            c->SetVisible(1, true);
+        }
+        int cols = ctx->GetColCount(row);
+        float colStep = step / (float)cols;
+        for (int col = 1; col < cols; col++) {
+            IWin_s00f1_7f70* c = mpWindow->FindChild(childIndex + 0x7720270, 1);
+            float* cr = c->GetRect();
+            c->SetPosition(((float)col * colStep + x) + mRect.x - (cr[2] - cr[0]) * 0.5f, cr[1]);
+            c->SetVisible(1, true);
+            childIndex++;
+        }
+    }
+
+    mpServer = (IServer_s00f1_7f70*)SP::MessageServer();
+    mpHandler = (IHandler_s00f1_7f70*)&pad00[1];
+    mMsg = 0x148c164;
+    mPrio = 1;
+    mFlags = 0;
+    if (mpServer && mpHandler)
+        mpServer->AddHandler(mpHandler, 0xffffffff);
 }
 
 // @ 0x00f18d60
@@ -7980,32 +8368,83 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a970(int b)
     }
 }
 
-// 0x00f1aa10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f1aa10/s00f1aa10.cpp
-float __stdcall FUN_00f1aa10(char flag, ObjHdr* obj)
+struct VtblStub_s00f1aa10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual int s26();
+};
+
+
+extern "C" unsigned char g_015ad924[];
+extern "C" unsigned char g_015ad928[];
+extern "C" unsigned char g_015ad92c[];
+extern "C" unsigned char g_015ad930[];
+extern "C" unsigned char g_015ad934[];
+extern "C" unsigned char g_015ad938[];
+
+// @ 0x00f1aa10
+extern "C" float __stdcall FUN_00f1aa10(int a4, float a8)
 {
-    if (obj)
-    {
-        float a, b;
-        if (flag)
-        {
-            a = gScenarioInteract.flaggedLow;
-            b = gScenarioInteract.flaggedHigh;
+    int t1000;
+    float t1001;
+    float t1002;
+    float t1003;
+    int t1006;
+    float t4;
+    float t5;
+    float t6;
+    double t12;
+    float v_l16;
+    float t1009;
+    float t1011;
+    t1000 = (int)((int)(*(int*)&a8));
+    if (t1000 != (int)0) {
+        if ((unsigned char)(a4) != (unsigned char)0) {
+            t1001 = (float)((float)(*(float*)g_015ad92c));
+            *(float*)&(a8) = (float)(t1001);
+            t1002 = (float)((float)(*(float*)g_015ad930));
+        } else {
+            t1003 = (float)((float)(*(float*)g_015ad934));
+            *(float*)&(a8) = (float)(t1003);
+            t1002 = (float)((float)(*(float*)g_015ad938));
         }
-        else
-        {
-            a = gScenarioInteract.normalLow;
-            b = gScenarioInteract.normalHigh;
-        }
-        BBox* box = ((ISpatial*)obj)->GetBBoxAt68();
-        float dx = box->mMax.x - box->mMin.x;
-        float dy = box->mMax.y - box->mMin.y;
-        float dz = box->mMax.z - box->mMin.z;
-        float dist = sqrtf(dz * dz + (dx * dx + dy * dy));
-        float t = __max(dist, gScenarioInteract.sizeMin);
-        t = __min(t, gScenarioInteract.sizeMax);
-        return (t - gScenarioInteract.sizeMin) / (gScenarioInteract.sizeMax - gScenarioInteract.sizeMin) * (b - a) + a;
+        *(float*)&(a4) = (float)(t1002);
+        t1006 = (int)((VtblStub_s00f1aa10*)(t1000))->s26();
+        t4 = (float)((float)*(float*)((char*)(t1006) + 12) - (float)*(float*)((char*)(t1006)));
+        t5 = (float)((float)*(float*)((char*)(t1006) + 16) - (float)*(float*)((char*)(t1006) + 4));
+        t6 = (float)((float)*(float*)((char*)(t1006) + 20) - (float)*(float*)((char*)(t1006) + 8));
+        t12 = (double)sqrt((double)((((t4 * t4) + (t5 * t5)) + (t6 * t6))));
+        v_l16 = (float)(t12);
+        t1009 = (float)(v_l16);
+        t1011 = (float)SseClamp((float)(t1009), (float)((float)(*(float*)g_015ad924)), (float)((float)(*(float*)g_015ad928)));
+        v_l16 = (float)(t1011);
+        return (float)(((float)(a8) + (((*(float*)&a4) - (float)(a8)) * ((v_l16 - (float)(*(float*)g_015ad924)) / ((float)(*(float*)g_015ad928) - (float)(*(float*)g_015ad924))))));
     }
-    return 0.0f;
+    return (float)((float)0);
 }
 
 // @ 0x00f1aae0
@@ -8391,7 +8830,7 @@ void PB_s00f1_ae10::RemoveByType(void* a)
                 if (e->id == id && e->type == 5) {
                     Remove(e, QI_s00f1_ae10(a, 0x1186577));
                     int t = ((Ctr*)a)->f24;
-                    ((Sub8_s00f1_ae10*)e->sub8)->Set(t);
+                    ((Sub8_s00f1_ae10*)&e->mEvents)->Set(t);
                 }
             }
         }
@@ -9266,6 +9705,609 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
     return false;
 }
 }  // namespace Simulator
+
+// ---- slice s00f1d430: scenario feedback bookkeeping (PB / PBEl)
+void __cdecl EASTL_allocator_deallocate(void* p);                       // 0x00f47380
+
+// ---- 16-byte string vector --------------------------------------------------
+// The scenario keeps its strings (feedback text) in an eastl vector of 16-byte elements.
+struct Elem16 {
+    char mData[16];
+};
+
+struct Tag_00f1dcc0 {
+    char mUnused;
+};
+void* __cdecl CopyStrings(void* pFirst, void* pLast, void* pDest);   // 0x007c8b70
+void  __cdecl UninitializedCopy(void* pOut, void* pFirst, void* pLast, void* pDest,
+                                Tag_00f1dcc0 tag);                   // 0x00555aa0
+
+struct ElemVector {
+    Elem16* mpBegin;      // +0x00
+    Elem16* mpEnd;        // +0x04
+    Elem16* mpCapacity;   // +0x08
+
+    Elem16* Grow(int nCount, Elem16* pFirst, Elem16* pLast);        // 0x007f1b90
+    void    DestroyRange(Elem16* pFirst, Elem16* pLast);            // 0x006a4950
+    void    Assign(Elem16* pFirst, Elem16* pLast, int nUnused);     // 0x00f1dcc0
+};
+
+// Event descriptor carried by the script packet; the lookup of the referenced event object is
+// the fourth virtual of the packet class.
+struct PBPacket {
+    virtual void* mSlot0();
+    virtual void* mSlot1();
+    virtual void* mSlot2();
+    virtual void* GetEventRef(uint nId, int nArg);
+    char     mPad04[0x18];           // +0x04
+    int      mnId;                   // +0x1c
+    char     mPad20[4];              // +0x20
+    uint     mnKey;                  // +0x24
+};
+
+// one-shot event reference id handed to the packet's virtual lookup
+enum { kPacketRef = 0x1186577 };
+
+
+
+struct cGameMgr { int GetMaxMembers(); };   // 0x00f3bf60, *(g_16c7aa4 + 0x74)
+
+// @ 0x00f1d430
+// Fires the type-4 feedback events of a scenario: every armed entry with a matching id that
+// has not seen this event yet gets it added, then the event is recorded in the entry's map.
+void PB::FireType4(PBPacket* pPacket)
+{
+    if (state != 3)
+        return;
+    ++mCount;
+    int id = pPacket->mnId;
+    if (id == -1)
+        return;
+    for (PBEl* e = begin; e != end; ++e) {
+        if (!e->disabled && e->id == id && e->type == 4) {
+            uint key = pPacket->mnKey;
+            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
+                void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
+                Add(e, pEvent, 0);
+                InsertTag tag;
+                tag.mbAtEnd = false;
+                int it[2];
+                e->mEvents.insert((EvIter*)it, pPacket->mnKey, tag);
+            }
+        }
+    }
+}
+
+// @ 0x00f1d500
+// Same as the type-4 pass, for type-5 entries; it does not bump the scenario's counter.
+void PB::FireType5(PBPacket* pPacket)
+{
+    if (state != 3)
+        return;
+    int id = pPacket->mnId;
+    if (id == -1)
+        return;
+    for (PBEl* e = begin; e != end; ++e) {
+        if (!e->disabled && e->id == id && e->type == 5) {
+            uint key = pPacket->mnKey;
+            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
+                void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
+                Add(e, pEvent, 0);
+                InsertTag tag;
+                tag.mbAtEnd = false;
+                EvIter it;
+                e->mEvents.insert(&it, pPacket->mnKey, tag);
+            }
+        }
+    }
+}
+
+
+extern float g_15ad93c;              // 0x015ad93c
+extern float g_15ad944;              // 0x015ad944
+extern float g_14853e0;              // 0x014853e0
+extern float g_13eb95c;              // 0x013eb95c
+extern char  g_16c826c;             // 0x016c826c  global handed to the "set target" call
+
+// The link block every noun carries for the interaction system; only two of its virtuals are
+// used by the commands (slot +0x18 "set target" and slot +0x58 "value against the avatar").
+struct cNounLink {
+    virtual void  Unused00();                                        // +0x00
+    virtual void  Unused04();                                        // +0x04
+    virtual void  Unused08();                                        // +0x08
+    virtual void  Unused0c();                                        // +0x0c
+    virtual void  Unused10();                                        // +0x10
+    virtual void  Unused14();                                        // +0x14
+    // (float value, mode, global handed in by the caller, the other side's link block)
+    virtual void  SetTarget(float fValue, int nMode, void* pGlobal, cNounLink* pOther);   // +0x18
+    virtual void  Unused1c();                                        // +0x1c
+    virtual void  Unused20();                                        // +0x20
+    virtual void  Unused24();                                        // +0x24
+    virtual void  Unused28();                                        // +0x28
+    virtual void  Unused2c();                                        // +0x2c
+    virtual void  Unused30();                                        // +0x30
+    virtual void  Unused34();                                        // +0x34
+    virtual void  Unused38();                                        // +0x38
+    virtual void  Unused3c();                                        // +0x3c
+    virtual void  Unused40();                                        // +0x40
+    virtual void  Unused44();                                        // +0x44
+    virtual void  Unused48();                                        // +0x48
+    virtual void  Unused4c();                                        // +0x4c
+    virtual void  Unused50();                                        // +0x50
+    virtual void  Unused54();                                        // +0x54
+    virtual float GetValue(void* pActive);                           // +0x58
+};
+
+// A world noun.  Only the interface query (slot +0x0c) and three fields are touched here.
+struct cNoun_s00f1_d430 {
+    virtual void* Unused00();                                        // +0x00
+    virtual void* Unused04();                                        // +0x04
+    virtual void* Unused08();                                        // +0x08
+    virtual void* Query(uint nId);                                   // +0x0c
+    char  mPad04[0x20];                                              // +0x04
+    int   mnType24;                                                  // +0x24
+    char  mPad28[0x28];                                              // +0x28
+    uint  mnFlags50;                                                 // +0x50
+};
+
+struct cAvatar;                                                      // see below
+struct cNoun_s00f1_d430;
+
+// Animal / object / building instances each embed the link block at their own offset.
+struct cCreature {
+    char      mPad00[0x5a8];                                         // +0x00
+    cNounLink mLink;                                                 // +0x5a8
+    char      mPad604[0xb58 - 0x604];                                // +0x604
+    uint      mnFlagsB58;                                            // +0xb58
+    bool      TryInteract(cNoun_s00f1_d430* pNoun, int nMode, int nFlags);      // 0x00c159c0
+};
+
+struct cPlainObject {
+    char      mPad00[0x508];                                         // +0x00
+    cNounLink mLink;                                                 // +0x508
+    bool      TryInteract(cNoun_s00f1_d430* pNoun);                             // 0x00ca4320
+};
+
+struct cBuilding_s00f1_d430 {
+    char      mPad00[0x120];                                         // +0x00
+    cNounLink mLink;                                                 // +0x120
+    bool      TryInteract(cNoun_s00f1_d430* pNoun);                             // 0x00bcf490
+};
+
+// The player avatar record: it carries its own link block at +0x5a8 and the interaction list at
+// +0xe40 that 0x00c15d50 edits.
+struct cAvatar {
+    char      mPad00[0x5a8];                                         // +0x00
+    cNounLink mLink;                                                 // +0x5a8
+    char      mPad604[0xe40 - 0x604];                                // +0x604
+    void      ForgetNoun(cNoun_s00f1_d430* pNoun, int nMode, int nFlags);       // 0x00c15d50
+};
+
+// Result of 0x00ad7380: a noun that keeps a back-pointer to the avatar-like record.
+struct cNounHolder {
+    char      mPad00[0x108];                                         // +0x00
+    cAvatar*  mpAvatar;                                              // +0x108
+};
+
+// Wrapper object returned by 0x00bd8460; kind 9 wrappers are transparent for the commands.
+struct cWrapper {
+    char  mPad00[0x38];                                              // +0x00
+    int   mnKind38;                                                  // +0x38
+};
+
+struct cGameNounManager_s00f1_d430 {
+    cAvatar*   GetAvatar();                                          // 0x00b1fdb0
+    cCreature* GetActiveObject();                                    // 0x00b1f9d0
+};
+
+struct cPosseSimulator {
+    int  Count();                                                    // 0x00d52df0
+    bool AddPosseMember(cCreature* pAnimal);                         // 0x00d54330
+};
+
+cPosseSimulator*  __cdecl PosseSimulator();                           // 0x00d539d0
+
+void        __cdecl ApproachNoun(void* pMover, void* pTarget, float fDistance);  // 0x00f19270
+cCreature*  __cdecl AvatarCreature(cAvatar* pAvatar);                 // 0x00f19200
+cNoun_s00f1_d430*      __cdecl GetNounRef(cNoun_s00f1_d430* pNoun);                         // 0x00b18e00
+void        __cdecl DetachNoun(cNoun_s00f1_d430* pNoun, cNoun_s00f1_d430* pRef);            // 0x00f195a0
+cCreature*  __cdecl AsCreature(cNoun_s00f1_d430* pNoun);                         // 0x00ac8960
+cPlainObject* __cdecl AsObject(cNoun_s00f1_d430* pNoun);                         // 0x00ae6760
+cBuilding_s00f1_d430*  __cdecl AsBuilding(cNoun_s00f1_d430* pNoun);                         // 0x00b67720
+cNounHolder* __cdecl AsHolder(cNoun_s00f1_d430* pNoun);                          // 0x00ad7380
+cWrapper*   __cdecl AsWrapper(cNoun_s00f1_d430* pNoun);                          // 0x00bd8460
+cNoun_s00f1_d430*      __cdecl UnwrapNoun(cWrapper* pWrapper);                   // 0x00f20d20
+
+static inline float ScoreNoun(bool bLast, cNoun_s00f1_d430* pNoun)
+{
+    return ((float (__stdcall*)(char, cNoun_s00f1_d430*))FUN_00f1aa10)(bLast, pNoun);   // 0x00f1aa10
+}
+// @ 0x00f1d5d0
+// Interaction-command switch: `e->type` (1..11) selects what the entry does with the nouns it
+// refers to.  Every command resolves those nouns through the manager, positions them relative to
+// the avatar (0x00f19270) and, on success, hands them back through ppA/ppB.  `*pFlag` reports
+// whether the caller should register the result as a new entry; types 10 and 11 are not commands
+// and report "nothing happened" straight away.
+bool PB::FireType3(PBEl* e, bool* pFlag, void** ppA, void** ppB)
+{
+    *pFlag = true;
+    *ppA = 0;
+    *ppB = 0;
+    cGameMgr* pGame = (cGameMgr*)g_16c7aa4->f74;
+    bool  bResult = false;
+    cNoun_s00f1_d430* pNoun = 0;                 // handed back through ppA
+    cNoun_s00f1_d430* pSecond = 0;               // handed back through ppB
+
+    switch (e->type) {
+    case 1:
+    case 7: {
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        const bool bLast = e->type == 7;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, ScoreNoun(bLast, GetNounRef(pNoun)));
+        if (bLast)
+            DetachNoun(pNoun, GetNounRef(pNoun));
+        // record the noun's type in the entry's event map, keyed by that type
+        const int nKey = pNoun->mnType24;
+        int nToken;
+        e->mEvents.LookupToken(nKey, &nToken);
+        bResult = true;
+        break;
+    }
+    case 2:
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_15ad93c * 0.75f);
+        if (f_ec) {
+            *pFlag = true;
+            bResult = true;
+        } else {
+            FUN_00f1a120(e, pNoun);
+            *pFlag = false;
+        }
+        break;
+    case 3: {
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_14853e0);
+        cWrapper* pWrapper = AsWrapper(pNoun);
+        if (pWrapper != 0 && pWrapper->mnKind38 == 9)
+            pNoun = UnwrapNoun(pWrapper);
+        cCreature*    pAnimal = AsCreature(pNoun);
+        cPlainObject* pObject = AsObject(pNoun);
+        cBuilding_s00f1_d430*    pBuilding = AsBuilding(pNoun);
+        cNounLink* pLink;
+        cNounLink* pOther = 0;
+        int nMode;
+        cAvatar* pAvatar;
+        if (pAnimal != 0) {
+            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
+            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
+            pLink = &pAnimal->mLink;
+            nMode = 2;
+        } else if (pObject != 0) {
+            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
+            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
+            pLink = &pObject->mLink;
+            nMode = 0;
+        } else if (pBuilding != 0) {
+            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
+            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
+            pLink = &pBuilding->mLink;
+            nMode = 0;
+        } else {
+            *pFlag = false;
+            break;
+        }
+        pLink->SetTarget(pLink->GetValue(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetActiveObject()), nMode,
+                         &g_16c826c, pOther);
+        bResult = true;
+        *pFlag = false;
+        break;
+    }
+    case 4: {
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_1470f1c);
+        cCreature* pAnimal = AsCreature(pNoun);
+        if (pAnimal != 0) {
+            pAnimal->mnFlagsB58 |= 0x80;
+            const int nKey = pNoun->mnType24;
+            int nToken;
+            e->mEvents.LookupToken(nKey, &nToken);
+            *pFlag = true;
+            bResult = true;
+        }
+        break;
+    }
+    case 5: {
+        if (PosseSimulator()->Count() >= pGame->GetMaxMembers()) {
+            *pFlag = false;
+            return false;
+        }
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_1470f1c);
+        cCreature* pAnimal = AsCreature(pNoun);
+        if (pAnimal != 0) {
+            bResult = PosseSimulator()->AddPosseMember(pAnimal);
+            *pFlag = false;
+        }
+        break;
+    }
+    case 6:
+        pSecond = (cNoun_s00f1_d430*)FindNearest(e, e->aux, 0);
+        if (!pSecond)
+            return false;
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, pSecond);
+        if (!pNoun)
+            break;
+        if (AsBuilding(pNoun) != 0) {
+            // the building becomes the second noun and the first one the mover
+            cNoun_s00f1_d430* pTmp = pSecond;
+            pSecond = pNoun;
+            pNoun = pTmp;
+        }
+        if (AsBuilding(pNoun) != 0) {
+            *pFlag = false;
+            break;
+        }
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pSecond, g_13eb95c);
+        ApproachNoun(pNoun, pSecond, g_15ad944 * 0.75f);
+        bResult = true;
+        *pFlag = true;
+        break;
+    case 8: {
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            return false;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, 1.0f);
+        cCreature* pActive = AvatarCreature(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar());
+        if (pActive == 0)
+            break;
+        cNoun_s00f1_d430* pKey = GetNounRef(pNoun);
+        if ((pKey->mnFlags50 & 0x100) != 0) {
+            cNounHolder* pHolder = AsHolder(pNoun);
+            if (pHolder != 0 && pHolder->mpAvatar != 0)
+                pHolder->mpAvatar->ForgetNoun(pKey, 1, 0);
+        }
+        pActive->TryInteract(pKey, 0, 1);
+        bResult = true;
+        break;
+    }
+    case 9: {
+        pSecond = (cNoun_s00f1_d430*)FindNearest(e, e->aux, 0);
+        if (!pSecond)
+            return false;
+        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
+        if (!pNoun)
+            break;
+        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pSecond, g_13eb95c);
+        cCreature*    pAnimal = AsCreature(pSecond);
+        cPlainObject* pObject = AsObject(pSecond);
+        cBuilding_s00f1_d430*    pBuilding = AsBuilding(pSecond);
+        cNoun_s00f1_d430*   pKey = GetNounRef(pNoun);
+        cAvatar* pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
+        if (pBuilding != 0) {
+            pAvatar->ForgetNoun(pKey, 1, 0);
+            bResult = pBuilding->TryInteract(pNoun);
+            *pFlag = bResult;
+        } else if (pObject != 0) {
+            pAvatar->ForgetNoun(pKey, 1, 0);
+            bResult = pObject->TryInteract(pNoun);
+            *pFlag = bResult;
+        } else if (pAnimal != 0) {
+            pAvatar->ForgetNoun(pKey, 1, 0);
+            bResult = pAnimal->TryInteract(pKey, 0, 1);
+            *pFlag = bResult;
+        } else {
+            *pFlag = false;
+        }
+        break;
+    }
+    case 10:
+    case 11:
+        *pFlag = false;
+        return false;
+    }
+
+    if (pNoun != 0)
+        *ppA = pNoun->Query(kPacketRef);
+    if (pSecond != 0)
+        *ppB = pSecond->Query(kPacketRef);
+    return bResult;
+}
+
+#endif
+#if _MSC_VER < 1400
+// 0x00f1dc50 is built with cl 13.10 (/vc71): it divides by 60 with `idiv`, where cl 15.00 always uses a magic multiply.
+// That row compiles this whole file with the 2003 compiler, so everything but this function is guarded out for it.
+typedef unsigned int uint;
+typedef unsigned short wchar_t;        // VC7.1 has no native wchar_t
+struct WStr;
+WStr* __cdecl WStr_Format(WStr* pOut, const wchar_t* pFormat, ...);   // 0x0041e050
+struct CString {
+    uint mPad[5];
+    const wchar_t* GetText();        // 0x006b55c0
+    void Release();                  // 0x006b5240 (out-of-line destructor body)
+};
+void __cdecl InitTimeString(CString* pOut);   // 0x00f39110
+struct PB {
+    char mPad00[0xbc];               // +0x00
+    int  mTime;                      // +0xbc
+    void FormatTime(WStr* pOut);     // 0x00f1dc50
+};
+
+// @ 0x00f1dc50
+// Formats the scenario's running time as "mm:ss" into a fresh string.
+void PB::FormatTime(WStr* pOut)
+{
+    CString text;
+    InitTimeString(&text);
+    int nMs = mTime / 1000;
+    int nMin = nMs / 60;
+    int nSec = nMs % 60;
+    WStr_Format(pOut, L"%02d%s%02d", nMin, text.GetText(), nSec);
+    text.Release();
+}
+
+#endif
+#if _MSC_VER >= 1400
+// @ 0x00f1dcc0
+// Replaces the vector's contents with [pFirst, pLast): reuses the buffer when it is large
+// enough, otherwise grows it and releases the old storage.  The third argument is part of
+// the caller's signature but is not used by the body.
+void ElemVector::Assign(Elem16* pFirst, Elem16* pLast, int nUnused)
+{
+    (void)nUnused;
+    uint nCount = (uint)(pLast - pFirst);
+    if (nCount > (uint)(mpCapacity - mpBegin)) {
+        Elem16* pNew = Grow(nCount, pFirst, pLast);
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin != 0 && ((uint*)mpBegin)[-1] != 0)
+            EASTL_allocator_deallocate(mpBegin);
+        mpBegin = pNew;
+        mpCapacity = pNew + nCount;
+        mpEnd = mpCapacity;
+        return;
+    }
+    uint nCur = (uint)(mpEnd - mpBegin);
+    if (nCount <= nCur) {
+        Elem16* pNewEnd = (Elem16*)CopyStrings(pFirst, pLast, mpBegin);
+        DestroyRange(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+        return;
+    }
+    Elem16* pMid = pFirst + nCur;
+    CopyStrings(pFirst, pMid, mpBegin);
+    Elem16* pEnd = mpEnd;
+    __assume((uint)pEnd != 1);
+    void* pNewEnd;
+    Tag_00f1dcc0 tag;
+    UninitializedCopy(&pNewEnd, pMid, pLast, pEnd, tag);
+    mpEnd = (Elem16*)pNewEnd;
+}
+
+struct PBElVec { PBEl* b; PBEl* e; int size() const { return (int)(e - b); } PBEl& operator[](int i) { return *(b + i); } };
+// @ 0x00f1dd90
+// Handles the type-3 event of the entry at the given index; returns true when the entry
+// produced something, in which case the produced object is added to the scenario.
+bool PB::Handle(int nIndex)
+{
+    bool bHandled = false;
+    if (state == 3) {
+        if (nIndex < (*(PBElVec*)&begin).size()) {
+            PBEl* e = &(*(PBElVec*)&begin)[nIndex];
+            if (!e->disabled) {
+                bool bAdd = false;
+                void* pA = 0;
+                void* pB = 0;
+                if (FireType3(e, &bAdd, &pA, &pB)) {
+                    bHandled = true;
+                    if (bAdd)
+                        Add(e, pA, pB);
+                }
+            }
+        }
+    }
+    return bHandled;
+}
+
+// @ 0x00f1de30
+extern "C" unsigned char g_016c7aa4[];
+struct C_00f0e6c0 { void FUN_00f0e6c0(); };
+struct C_00f1dd90 { int FUN_00f1dd90(unsigned int); };
+
+struct il2c_vr { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8() { return *(int*)((char*)this + 8) - *(int*)this; } };
+
+extern "C" bool __fastcall FUN_00f1de30(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    bool t1004;
+    int t1006;
+    int t1015;
+    int t1017;
+    int t1019;
+    int t1020;
+    int t1021;
+    bool t1035;
+    int il2c_f1;
+    t1003 = (int)((int)(self));
+    t1004 = false;
+    if ((int)*(int*)((char*)(t1003) + 144) == (int)3) {
+        t1006 = (int)(((il2c_vr*)((char*)(t1003) + 100))->d4());
+        t1015 = (int)(t1006 / (int)428);
+        if ((int)(a4) < t1015) {
+            t1017 = (int)((int)(a4));
+            t1019 = (int)(((int)(t1017) * 428) + (int)*(int*)((char*)(t1003) + 100));
+            il2c_f1 = 0;
+            if ((unsigned char)*(unsigned char*)((char*)(t1019)) == t1004) {
+                for (;;) {
+                    t1020 = (int)(t1003);
+                    t1021 = (int)((C_00f1dd90*)(t1020))->FUN_00f1dd90((unsigned int)((int)(a4)));
+                    if ((unsigned char)(t1021) != (unsigned char)0) {
+                        if ((unsigned char)*(unsigned char*)((char*)(t1019)) == (unsigned char)0) {
+                            continue;
+                        }
+                    } else if ((unsigned char)*(unsigned char*)((char*)(t1019)) == (unsigned char)0) {
+                        il2c_f1 = 1;
+                        break;
+                    }
+                    break;
+                }
+            }
+            if (il2c_f1 == 0) {
+                t1004 = true;
+            }
+            if ((unsigned char)*(unsigned char*)((char*)(t1003) + 236) == (unsigned char)0) {
+                ((C_00f0e6c0*)(((int)(*(int*)((char*)(((int)((int)(*(int*)g_016c7aa4)))) + 108)))))->FUN_00f0e6c0();
+            }
+        }
+    }
+    t1035 = t1004;
+    return t1035;
+}
+
+// @ 0x00f1dec0
+// Tears an entry down: destroys its worlds, releases the world list and nukes its event map.
+void PBEl::Destroy()
+{
+    World* pEnd = mpWorldEnd;
+    for (World* p = mpWorldBegin; p < pEnd; ++p)
+        p->mPart.Free();
+    if (mpWorldBegin != 0 && ((uint*)mpWorldBegin)[-1] != 0)
+        EASTL_allocator_deallocate(mpWorldBegin);
+    EventMap_s00f1_d430* pEvents = &mEvents;
+    EvNode* pRoot = pEvents->mpRoot;
+    pEvents->DoNukeSubtree(pRoot);
+}
+
+// @ 0x00f1df10
+// Same teardown for a whole range of entries; returns the advanced end pointer.
+PBEl* FreeEntries(PBEl* pFirst, PBEl* pLast, PBEl* pOut)
+{
+    for (; pFirst != pLast; ++pFirst, ++pOut) {
+        World* pEnd = pFirst->mpWorldEnd;
+        for (World* p = pFirst->mpWorldBegin; p < pEnd; ++p)
+            p->mPart.Free();
+        if (pFirst->mpWorldBegin != 0 && ((uint*)pFirst->mpWorldBegin)[-1] != 0)
+            EASTL_allocator_deallocate(pFirst->mpWorldBegin);
+        EventMap_s00f1_d430& events = pFirst->mEvents;
+        EvNode* pNode = events.mpRoot;
+        while (pNode != 0) {
+            events.DoNukeSubtree(pNode->mpLeft);
+            EvNode* pNext = pNode->mpNext;
+            EASTL_allocator_deallocate(pNode);
+            pNode = pNext;
+        }
+    }
+    return pOut;
+}
 
 // @ 0x00f1dfa0
 void GoalVec::destroyRange(Goal* first, Goal* last)
@@ -10277,3 +11319,4 @@ uint32_t g_15ada60 = 0xb1b44817u;  // 0x015ada60
 TrigEntry* g_016c82d4 = 0;  // 0x016c82d4
 TrigEntry* g_016c82e8 = 0;  // 0x016c82e8
 TrigEntry* g_016c82fc = 0;  // 0x016c82fc
+#endif

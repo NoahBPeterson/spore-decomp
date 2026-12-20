@@ -2358,8 +2358,27 @@ struct DistCmp_s00b2a8d0 {
     }
 };
 
+// Terrain-distribution owner.  The inline base destructors restore the interface and reference-count
+// vtables after the record array is destroyed.
+class IRefCount_s00b2afb0 {
+public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~IRefCount_s00b2afb0() {}
+};
+class IUnknown32_s00b2afb0 : public IRefCount_s00b2afb0 {
+public:
+    virtual void* AsInterface(uint32_t interfaceId) = 0;
+    virtual ~IUnknown32_s00b2afb0() {}
+};
+template <typename Counter> class RefCountTemplate_s00b2afb0 {
+public:
+    virtual ~RefCountTemplate_s00b2afb0() {}
+    Counter mRefCount;
+    RefCountTemplate_s00b2afb0() : mRefCount(0) {}
+};
 namespace SP {
-struct cTerrainDistributeInfo_s00b2afb0 {
+struct cTerrainDistributeInfo_s00b2afb0 : IUnknown32_s00b2afb0, RefCountTemplate_s00b2afb0<int> {
     struct cTypeInfo {
         AutoRef_s00b2a8d0 mProps;
         float mMinEmitMap, mMaxEmitMap, mSpriteScale;
@@ -2375,8 +2394,7 @@ struct cTerrainDistributeInfo_s00b2afb0 {
     cTypeInfo mTypeInfo[9];
     uint16_t* mTypeMapData;
     int mTypeMapSize, mTypeMapModCount;
-    cTerrainDistributeInfo_s00b2afb0() : mTypeMapData(0), mTypeMapSize(0), mTypeMapModCount(0) {}
-    ~cTerrainDistributeInfo_s00b2afb0();
+    cTerrainDistributeInfo_s00b2afb0();
 };
 }
 
@@ -2473,7 +2491,12 @@ ObjectIterator_s00b2a8d0 FindObject(ObjectMap_s00b2a8d0* objects, uint32_t idLow
     return FindMatchingObject(ObjectIterator_s00b2a8d0(objects->mAnchor.mpNodeLeft), ObjectIterator_s00b2a8d0(&objects->mAnchor), idLow, idHigh);
 }
 
-SP::cTerrainDistributeInfo_s00b2afb0::~cTerrainDistributeInfo_s00b2afb0() {}
+// Emitting the constructor also emits the implicit virtual destructor, which is 0x00b2afb0.
+// @ 0x00b2afb0
+SP::cTerrainDistributeInfo_s00b2afb0::cTerrainDistributeInfo_s00b2afb0()
+    : mTypeMapData(0), mTypeMapSize(0), mTypeMapModCount(0)
+{
+}
 
 // @ 0x00b2aff0
 cAbilityRecord_s00b2a8d0::cAbilityRecord_s00b2a8d0(const cAbilityRecord_s00b2a8d0& src)

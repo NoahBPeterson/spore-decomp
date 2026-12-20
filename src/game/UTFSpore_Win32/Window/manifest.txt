@@ -45,3 +45,7 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?UpdateAncestorFlags@WindowLayout@@QAEXXZ  00960ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?GetWindowChild@ChildCacheTable@@QAEPAVIWindow@UTFWin@EA@@PAV234@I_N@Z  0095fcc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetPhysicalArea@WindowView_009608c0@@QAEXABUArea_009608c0@@@Z  009608c0  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  @FUN_009600a0@8  009600a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  @FUN_00960230@12  00960230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  @FUN_00961db0@16  00961db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?f@S9628f0@@QAEXPAX@Z  009628f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

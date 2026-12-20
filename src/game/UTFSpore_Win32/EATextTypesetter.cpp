@@ -1275,6 +1275,77 @@ void Str89cbc0::Append(u32_s0089cbc0 n)
     Reset();
 }
 
+namespace EA { namespace Text {
+struct false_type_s0089cc00 { false_type_s0089cc00() {} };
+
+// eastl::vector with its range insert; the out-of-line part is one function per element type:
+// 0x0089aac0 unsigned int, 0x0089ac80 unsigned short, 0x00899fb0 AnalysisInfo, 0x0089a1b0 GlyphInfo,
+// 0x0089a370 GlyphLayoutInfo.
+template <typename T>
+struct InsertVector : public eastl::vector<T, EA::Allocator::EASTLCoreAllocator> {
+    void DoInsertFromIterator(T* position, const T* first, const T* last, false_type_s0089cc00);
+    __forceinline void insert(T* position, const T* first, const T* last)
+    {
+        DoInsertFromIterator(position, first, last, false_type_s0089cc00());
+    }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+};
+template <typename T>
+inline InsertVector<T>& Insertable(eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& v)
+{
+    return static_cast<InsertVector<T>&>(v);
+}
+template <typename T>
+inline void AppendVector(eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& to,
+                         const eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& from)
+{
+    Insertable(to).insert(to.mpEnd, from.mpBegin, from.mpEnd);
+}
+inline const float& MaxRef(const float& a, const float& b) { return a > b ? a : b; }
+inline const float& MinRef(const float& a, const float& b) { return b > a ? a : b; }
+} }
+
+// @ 0x0089cc00
+void LineLayout::Append(const LineLayout& layout, int components)
+{
+    using namespace EA::Text;
+
+    mLineMetrics.mnLineLength += layout.mLineMetrics.mnLineLength;
+    mLineMetrics.mnVisibleLineLength = 0;
+    mLineMetrics.mfSpace = MaxRef(layout.mLineMetrics.mfSpace, mLineMetrics.mfSpace);
+    mLineMetrics.mfVisibleSpace = MaxRef(layout.mLineMetrics.mfVisibleSpace, mLineMetrics.mfVisibleSpace);
+    mLineMetrics.mfBaseline = MaxRef(layout.mLineMetrics.mfBaseline, mLineMetrics.mfBaseline);
+    mLineMetrics.mfDescent = MinRef(layout.mLineMetrics.mfDescent, mLineMetrics.mfDescent);
+
+    if ((components & kComponentGlyphIndexArray) && (components & kComponentCharArray) &&
+        (components & kComponentGlyphArray)) {
+        const int glyphCount = (int)(mGlyphArray.mpEnd - mGlyphArray.mpBegin);
+        const unsigned int oldCount = mGlyphIndexArray.size();
+        Insertable(mGlyphIndexArray).insert(mGlyphIndexArray.mpEnd, layout.mGlyphIndexArray.mpBegin, layout.mGlyphIndexArray.mpEnd);
+        for (unsigned int *p = mGlyphIndexArray.mpBegin, *pEnd = p + oldCount; p < pEnd; ++p)
+            *p += glyphCount;
+    }
+    if ((components & kComponentCharIndexArray) && (components & kComponentCharArray) &&
+        (components & kComponentGlyphArray)) {
+        const int charCount = (int)(mCharArray.mpEnd - mCharArray.mpBegin);
+        const unsigned int oldCount = mCharIndexArray.size();
+        Insertable(mCharIndexArray).insert(mCharIndexArray.mpEnd, layout.mCharIndexArray.mpBegin, layout.mCharIndexArray.mpEnd);
+        for (unsigned int *p = mCharIndexArray.mpBegin, *pEnd = p + oldCount; p < pEnd; ++p)
+            *p += charCount;
+    }
+    if (components & kComponentCharArray)
+        mCharArray.append(layout.mCharArray.mpBegin, layout.mCharArray.mpEnd);
+    if (components & kComponentCharAnalysis)
+        Insertable(mAnalysisInfoArray).insert(mAnalysisInfoArray.mpEnd, layout.mAnalysisInfoArray.mpBegin, layout.mAnalysisInfoArray.mpEnd);
+    if (components & kComponentGlyphArray)
+        Insertable(mGlyphArray).insert(mGlyphArray.mpEnd, layout.mGlyphArray.mpBegin, layout.mGlyphArray.mpEnd);
+    if (components & kComponentGlyphInfoArray)
+        Insertable(mGlyphInfoArray).insert(mGlyphInfoArray.mpEnd, layout.mGlyphInfoArray.mpBegin, layout.mGlyphInfoArray.mpEnd);
+    if (components & kComponentGlyphLayoutInfoArray)
+        Insertable(mGlyphLayoutInfoArray).insert(mGlyphLayoutInfoArray.mpEnd, layout.mGlyphLayoutInfoArray.mpBegin, layout.mGlyphLayoutInfoArray.mpEnd);
+}
+
 // @ 0x0089cf10
 struct RunInfo_s0089cf10 { unsigned int mWords[4]; };
 extern "C" void copy_705250_s0089cf10(const void* first, const void* last, void* dst);
@@ -3298,6 +3369,88 @@ void TextVector::DoInsertFromIterator(short* position, const short* first, const
     }
 }
 }  // namespace port_0089ac80_moved
+
+namespace port_0089aac0 {
+typedef unsigned int size_t;
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
+#pragma function(memcpy)
+struct ICoreAllocator_s0089aac0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void* Alloc(size_t nSize, const char* pName, unsigned nFlags) = 0;  // +0x08
+    virtual void Free(void* p, size_t nSize) = 0;                   // +0x0c
+};
+struct Allocator {
+    ICoreAllocator_s0089aac0* mpCoreAllocator;
+    unsigned        mnFlags;
+    void* allocate(size_t n) { return mpCoreAllocator->Alloc(n, 0, mnFlags); }
+    void deallocate(void* p, size_t n) { mpCoreAllocator->Free(p, n); }
+};
+static inline const size_t& Max(const size_t& a, const size_t& b) { return a < b ? b : a; }
+static inline unsigned* Copy(const unsigned* first, const unsigned* last, unsigned* result)
+{
+    return (unsigned*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+static inline unsigned* CopyBackward(const unsigned* first, const unsigned* last, unsigned* resultEnd)
+{
+    return (unsigned*)memmove(resultEnd - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+// eastl::vector<char16_t, CoreAllocator>
+struct UIntVector {
+    unsigned*    mpBegin;
+    unsigned*    mpEnd;
+    unsigned*    mpCapacity;
+    Allocator mAllocator;               // +0x0c
+    size_t GetNewCapacity(size_t n) const { return (n > 0) ? (2 * n) : 1; }
+    unsigned* DoAllocate(size_t n) { return n ? (unsigned*)mAllocator.allocate(n * sizeof(unsigned)) : 0; }
+    void DoFree(unsigned* p, size_t n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(unsigned));
+    }
+    void DoInsertFromIterator(unsigned* position, const unsigned* first, const unsigned* last, int);
+};
+
+// @ 0x0089aac0
+void UIntVector::DoInsertFromIterator(unsigned* position, const unsigned* first, const unsigned* last, int)
+{
+    if (first != last) {
+        const size_t n = (size_t)(last - first);
+        if (n <= (size_t)(mpCapacity - mpEnd)) {
+            const size_t nExtra = (size_t)(mpEnd - position);
+            unsigned* const pEnd = mpEnd;
+            if (n < nExtra) {
+                Copy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const unsigned* const iTemp = first + nExtra;
+                Copy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                Copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const size_t nPrevious = (size_t)(mpEnd - mpBegin);
+            const size_t nGrow = (nPrevious > 0) ? 2 * nPrevious : 1;
+            const size_t nNeeded = nPrevious + n;
+            const size_t nNew = nGrow > nNeeded ? nGrow : nNeeded;
+            unsigned* const pNew = DoAllocate(nNew);
+            unsigned* pNewEnd = Copy(mpBegin, position, pNew);
+            pNewEnd = Copy(first, last, pNewEnd);
+            pNewEnd = Copy(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                mAllocator.deallocate(mpBegin, (size_t)(mpCapacity - mpBegin) * sizeof(unsigned));
+            mpBegin = pNew;
+            mpEnd = pNewEnd;
+            mpCapacity = pNew + nNew;
+        }
+    }
+}
+}  // namespace port_0089aac0
 
 namespace ns0089ae20 {
 struct Rec16 {

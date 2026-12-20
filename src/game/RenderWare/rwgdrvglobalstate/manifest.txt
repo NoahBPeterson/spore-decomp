@@ -1,0 +1,12 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?SetBlendMode@GlobalState@graphics@rw@@SAXW4BlendMode@23@@Z  011f1340  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GetBlendMode@GlobalState@graphics@rw@@SA?AW4BlendMode@23@XZ  011f13a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9InitializeBitShiftTable@GlobalState@graphics@rw@@SAXXZ  011f13c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9RasterDispatch@GlobalState@graphics@rw@@SAXXZ  011f18b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9PaletteDispatch@GlobalState@graphics@rw@@SAXXZ  011f1900  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9ClearDirtyFlags@GlobalState@graphics@rw@@SAXXZ  011f1b20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?Dispatch@GlobalState@graphics@rw@@SAXXZ  011f1c20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?D3D9Initialize@GlobalState@graphics@rw@@SAXXZ  011f2480  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9Start@@YAHXZ  011f2bb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9SetActiveVertexDescriptor@@YIXPAUVertexDescriptor_s011f2bc0@@@Z  011f2bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvglobalstate.cpp  ?GlobalState_D3D9ClearActiveVertexDescriptor@@YAXXZ  011f2bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

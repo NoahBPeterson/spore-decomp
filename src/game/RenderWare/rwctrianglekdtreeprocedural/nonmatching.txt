@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+01204680   35  Tree::m01204680 (TriangleKDTreeProcedural ctor): complete; the bit-scan (u=a2+1; if(u) { c=0; do{u>>=1;c++;}while(u); *+0x24=c; }), the ((this+a4+0xf)&~0xf) base, the verts/tris strides (a1*0x10, a2*0x10) and the unsigned ((a2+7)>>3) index round-up (shr, not sar) are exact; only the register allocation of the verts/tris chain differs (35 bytes, the closest non-matching row).
