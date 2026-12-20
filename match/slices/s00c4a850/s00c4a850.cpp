@@ -540,29 +540,6 @@ struct cAdventurePlanet {
     int32_t mField28;                                       // +0x28
 };
 
-// @ 0x00c4b0c0
-long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPlanet, void* pArg)
-{
-    long double fResult = FUN_00c44d00(pPlanet, pArg);
-    if (fResult > 0.0) {
-        if (GetMissionManager(pPlanet)->IsAdventureActive())
-            return -1.0f;
-        void* pObject = FUN_00b8de30(pPlanet);
-        char cFlag = FUN_00bb9bd0(pObject);
-        if (FUN_00b8dab0(pPlanet) < 2) {
-            if (!FUN_00bba100(pPlanet) && !FUN_00bb9d90(pPlanet) && !FUN_00bb9c30(pObject)) {
-                int32_t nKind = pPlanet->mField28;
-                if (nKind == 2)
-                    return cFlag ? 0.5f : 1.0f;
-                if (nKind == 3 || nKind == 4)
-                    return 0.25f;
-            }
-        }
-        fResult = -1.0f;
-    }
-    return fResult;
-}
-
 // @ 0x00c4b220
 void* cSPMissionAdventureBase::PickAdventureAsset()
 {
@@ -811,3 +788,59 @@ float Balance::GetScore(Target* pTarget, int nParam)
     return mnLimit > GetCounter()->GetCount(pTarget) ? 1.0f : -1.0f;
 }
 }  // namespace port_00c4b6c0
+
+// ---------------------------------------------------------------------------
+// 0x00c4b0c0: the same code as 0x00c4b0c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4b0c0 {
+struct Star {
+    bool IsBusy();                                                  // 0x00bb9bd0
+    bool IsLocked();                                                // 0x00bb9c30
+};
+struct Planet {
+    int mnData00[10];
+    int mnKind;                         // +0x28
+    Star* GetStar();                                                // 0x00b8de30
+    int GetLevel();                                                 // 0x00b8dab0
+    bool IsBlocked();                                               // 0x00bba100
+    bool IsOwned();                                                 // 0x00bb9d90
+};
+struct Adventure {
+    bool IsActive();                                                // 0x00fee110
+};
+Adventure* __stdcall GetAdventure(Planet* pPlanet);                 // 0x00feb9f0
+float __stdcall GetPressure(Planet* pPlanet, int nKind);            // 0x00c44d00
+static inline float GetFactor(int nKind, bool bBusy)
+{
+    switch (nKind) {
+    case 2:
+        return !bBusy ? 1.0f : 0.5f;
+    case 3:
+    case 4:
+        return 0.25f;
+    }
+    return -1.0f;
+}
+
+// @ 0x00c4b0c0
+float __stdcall GetAdventurePressureFactor(Planet* pPlanet, int nKind)
+{
+    const float fPressure = GetPressure(pPlanet, nKind);
+    if (fPressure <= 0.0f)
+        return fPressure;
+    if (GetAdventure(pPlanet)->IsActive())
+        return -1.0f;
+    Star* const pStar = pPlanet->GetStar();
+    const bool bBusy = pStar->IsBusy();
+    if (pPlanet->GetLevel() > 1 || pPlanet->IsBlocked() || pPlanet->IsOwned() || pStar->IsLocked())
+        return -1.0f;
+    float fResult;
+    if (pPlanet->mnKind == 2)
+        fResult = !bBusy ? 1.0f : 0.5f;
+    else if (pPlanet->mnKind == 3 || pPlanet->mnKind == 4)
+        fResult = 0.25f;
+    else
+        fResult = -1.0f;
+    return fResult;
+}
+}  // namespace port_00c4b0c0
