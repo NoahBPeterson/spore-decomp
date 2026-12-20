@@ -245,7 +245,7 @@ struct PktCursor {
     char pad10[0x14 - 0x10];
     short chans;    // +0x14
 
-    void Decode3(int srcs, int maxCount);
+    int Decode3(int srcs, int maxCount);
 };
 struct PktCursor2 {
     char pad0[0x0c];
@@ -1374,29 +1374,33 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) thr
     }
 }
 
+struct Cursor_0113fa70 {
+    int mnField00;
+    const unsigned char* mpSource;        // +0x04
+    unsigned short* mpDestination;        // +0x08
+    int mnSamples;                        // +0x0c
+    int mnField10;
+    short mnChannels;                     // +0x14
+};
 // @ 0x0113fa70
-void PktCursor::Decode3(int srcs, int maxCount)
+int PktCursor::Decode3(int srcs, int maxCount)
 {
-    if (count == 0) return;
-    if (maxCount >= count) maxCount = count;
-    int i = 0;
-    if (maxCount > 0) {
-        do {
-            short c = 0;
-            if (chans > 0) {
-                do {
-                    unsigned short* d = (unsigned short*)(*(int*)(srcs + c * 4) + i * 2);
-                    *(unsigned short**)((char*)this + 8) = d;
-                    unsigned char* s = *(unsigned char**)((char*)this + 4);
-                    *d = (unsigned short)((s[2] << 8) | s[1]);
-                    *(int*)((char*)this + 4) = (int)s + 3;
-                    c++;
-                } while (c < chans);
-            }
-            i++;
-        } while (i < maxCount);
+    Cursor_0113fa70* const self = (Cursor_0113fa70*)this;
+    unsigned short** const destinations = (unsigned short**)srcs;
+    const int available = self->mnSamples;
+    if (available == 0)
+        return 0;
+    const int samples = maxCount < available ? maxCount : available;
+    for (int i = 0; i < samples; i++) {
+        for (short c = 0; c < self->mnChannels; c++) {
+            self->mpDestination = destinations[c] + i;
+            const unsigned char* const source = self->mpSource;
+            *self->mpDestination = (unsigned short)((source[2] << 8) | source[1]);
+            self->mpSource += 3;
+        }
     }
-    count -= maxCount;
+    self->mnSamples -= samples;
+    return samples;
 }
 
 struct Cursor_0113fb20 {
