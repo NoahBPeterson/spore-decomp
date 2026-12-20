@@ -19328,17 +19328,29 @@ void Huge::Destroy()
   DestroyVec44(self + 0x04);
 }
 
+struct EntryCursorB { TypeB* ptr; };
+
 // @ 0x00dfbc80
-void* UninitCopyB(void* out, const void* first, const void* last, void* dest)
+TypeB** UninitCopyB(TypeB** out, EntryCursorB first, EntryCursorB last, TypeB* dest)
 {
-  TypeB* d = (TypeB*)dest;
-  TypeB* f = (TypeB*)first;
-  TypeB* l = (TypeB*)last;
-  for (; f != l; ++f) {
-    if (d) d->CopyCtorA(f);
-    d = (TypeB*)((char*)d + 0x34);
-  }
-  return out;
+    *out = dest;
+    for (; first.ptr != last.ptr; ++first.ptr) {
+        TypeB* d = *out;
+        if (d) {
+            const TypeB* f = first.ptr;
+            d->f0 = f->f0;
+            *(float*)&d->f4 = *(const float*)&f->f4;
+            *(float*)&d->f8 = *(const float*)&f->f8;
+            *(float*)&d->fC = *(const float*)&f->fC;
+            *(float*)&d->f10 = *(const float*)&f->f10;
+            *(float*)&d->f14 = *(const float*)&f->f14;
+            *(float*)&d->f18 = *(const float*)&f->f18;
+            d->v1c.assign_00473460(&f->v1c);
+            d->f30 = f->f30;
+        }
+        ++*out;
+    }
+    return out;
 }
 
 // @ 0x00dfbd00
