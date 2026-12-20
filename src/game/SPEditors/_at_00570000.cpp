@@ -589,6 +589,14 @@ struct String16_s005726c0 {
     void clear();
 };
 
+// @ 0x005726c0
+void String16_s005726c0::clear()
+{
+    if (mpBegin != mpEnd) {
+        *mpBegin = 0;
+        mpEnd = mpBegin;
+    }
+}
 
 // ---- moved from slice s00576140 ----
 namespace SP {

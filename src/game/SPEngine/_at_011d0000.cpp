@@ -403,6 +403,11 @@ void __cdecl popsig(int sig)
 // ===========================================================================
 // 0x011db0c0 -- SetValue (global setter)
 // ===========================================================================
+// @ 0x011db0c0
+void SetValue_11db0c0(unsigned int value)
+{
+    gValue_11db0c0 = value;
+}
 
 // ===========================================================================
 // 0x011db130 -- pushsig
@@ -953,7 +958,22 @@ int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u32 num,
 // ===========================================================================
 // 0x011de110 -- _init_256_data
 // ===========================================================================
-void __cdecl _init_256_data();   // 0x011de110: open-source library code, built from its published source
+// @ 0x011de110
+void __cdecl _init_256_data()
+{
+    int          i;
+    BN_ULONG*    tmp1 = _256_data;
+    BN_ULONG*    tmp2 = tmp1;
+
+    memcpy(tmp1, (void*)_nist_p_256, BN_NIST_256_TOP * sizeof(BN_ULONG));
+    tmp1 += BN_NIST_256_TOP;
+    for (i = 0; i < 5; i++) {
+        bn_add_words(tmp1, _nist_p_256, tmp2, BN_NIST_256_TOP);
+        tmp2 = tmp1;
+        tmp1 += BN_NIST_256_TOP;
+    }
+    _is_set_256_data = 1;
+}
 
 // ===========================================================================
 // 0x011de160 -- BN_nist_mod_256
@@ -1049,7 +1069,22 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
 // ===========================================================================
 // 0x011de5f0 -- _init_384_data
 // ===========================================================================
-void __cdecl _init_384_data();   // 0x011de5f0: open-source library code, built from its published source
+// @ 0x011de5f0
+void __cdecl _init_384_data()
+{
+    int          i;
+    BN_ULONG*    tmp1 = _384_data;
+    BN_ULONG*    tmp2 = tmp1;
+
+    memcpy(tmp1, (void*)_nist_p_384, BN_NIST_384_TOP * sizeof(BN_ULONG));
+    tmp1 += BN_NIST_384_TOP;
+    for (i = 0; i < 7; i++) {
+        bn_add_words(tmp1, _nist_p_384, tmp2, BN_NIST_384_TOP);
+        tmp2 = tmp1;
+        tmp1 += BN_NIST_384_TOP;
+    }
+    _is_set_384_data = 1;
+}
 
 // ===========================================================================
 // 0x011df670 -- BN_mod_sqrt

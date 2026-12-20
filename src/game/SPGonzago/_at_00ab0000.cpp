@@ -2150,6 +2150,16 @@ void* B90::Destroy(uint flags)
     return s;
 }
 
+// @ 0x00abced0
+void* Func_abced0(void* first, void* last, void* dst)
+{
+    while (last != first) {
+        last = (char*)last - sizeof(E3);
+        dst = (char*)dst - sizeof(E3);
+        *(E3*)dst = *(E3*)last;
+    }
+    return dst;
+}
 
 struct InsertElem0C {
     float x, y;

@@ -16,6 +16,7 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?Release@PFRecordWrite_s006c0220@@QAE_NXZ  006c0980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??0PFRecordWriteCtorView_s006c0c40@@QAE@IIIPBIPAUDatabasePackedFile_s006c0220@@@Z  006c0c40  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??1PFRecordWriteDtorView_6c0ed0@@QAE@XZ  006c0ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ??0Pair8_s006c0fa0@@QAE@XZ  006c0fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c0fb0@@YIXPAUHolder4x8_s006c0fb0@@H@Z  006c0fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?mfc0@BlendShape_s006c0fc0@@QAEIXZ  006c0fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?mfd0@BlendShape_s006c0fc0@@QAEIH@Z  006c0fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

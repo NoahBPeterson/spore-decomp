@@ -44,17 +44,197 @@ void __fastcall FUN_01198420(void* in_eax, void* in_edx);
 // The generic "new array" memset used by the allocators.
 static inline void memzero(void* p, size_t n) { memset_ext(p, 0, n); }
 
+// @ 0x011900b0
+extern "C" int __cdecl FUN_011900b0(int a4, int a8)
+{
+    int t1000;
+    int t1002;
+    int t1006;
+    int t1008;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1000)));
+    if ((int)(a4) == (int)1) {
+        t1006 = (int)FUN_0117df20();
+        *(int*)((char*)(t1002) + 24) = (int)(t1006);
+        if (t1006 == (int)0) {
+            return 0;
+        }
+    }
+    t1008 = (int)((int)1);
+    return (int)(t1008);
+}
 
+// @ 0x01191da0 -- DSA_new(): return DSA_new_method(NULL).
+uint* FUN_01191da0(void) {
+    return FUN_01191b20(0);
+}
 
+// @ 0x01193d20
+int FUN_01193d20()
+{
+    load_builtin_compressions();
+    return DAT_016f2124;
+}
 
-void* X509_STORE_CTX_new_0();   // 0x011948f0: open-source library code, built from its published source
+// @ 0x011948f0
+void* X509_STORE_CTX_new_0()
+{
+    int* p = (int*)CRYPTO_malloc(0x5c, ".\\ssl\\ssl_cert.c", 0xa7);
+    if (p == 0) {
+        ERR_put_error(0x14, 0xa2, 0x41, 0, 0);
+        return 0;
+    }
+    memzero(p, 0x5c);
+    *p = (int)(p + 10);
+    p[0x16] = 1;
+    return p;
+}
 
+// @ 0x01194c10
+int FUN_01194c10(int* p)
+{
+    int v;
+    if (p == 0) {
+        ERR_put_error(0x14, 0xde, 0x43, 0, 0);
+        return 0;
+    }
+    if (*p == 0) {
+        v = (int)X509_STORE_CTX_new_0();
+        *p = v;
+        if (v == 0) {
+            ERR_put_error(0x14, 0xde, 0x41, 0, 0);
+            return 0;
+        }
+    }
+    return 1;
+}
 
+// @ 0x01194c60
+void* FUN_01194c60()
+{
+    char* p = (char*)CRYPTO_malloc(0x4c, ".\\ssl\\ssl_cert.c", 0x1a0);
+    if (p == 0) {
+        ERR_put_error(0x14, 0xe1, 0x41, 0, 0);
+        return 0;
+    }
+    memzero(p, 0x4c);
+    *(int*)(p + 8) = (int)(p + 0xc);
+    *(int*)(p + 0x48) = 1;
+    return p;
+}
 
+// @ 0x01194e90
+uint FUN_01194e90(uint* p)
+{
+    uint v;
+    if (p[1] == 0x1000) {
+        if ((*p & 0xffffff00) == 0x300 && p[0x16] != 0) {
+            return *(uint*)(p[0x16] + 0x37c);
+        }
+        return 0;
+    }
+    v = p[0x3b];
+    if (v == 0) v = *(uint*)(p[0x36] + 0xa0);
+    return v;
+}
 
+// @ 0x01195a40
+int FUN_01195a40(int param_1, int param_2)
+{
+    int* p;
+    int  v;
+    int  ret = 1;
 
-void* __cdecl FUN_011965f0(int param_1);   // 0x011965f0: open-source library code, built from its published source
+    if (param_2 == 0) {
+        return 0;
+    }
+    p = (int*)CRYPTO_malloc(8, ".\\crypto\\x509\\x509_lu.c", 0x16c);
+    if (p == 0) {
+        ERR_put_error(0xb, 0x7d, 0x41, 0, 0);
+        return 0;
+    }
+    p[0] = 2;
+    p[1] = param_2;
+    CRYPTO_lock(9, 0xb, ".\\crypto\\x509\\x509_lu.c", 0x175);
+    X509_OBJECT_up_ref_count(p);
+    v = X509_OBJECT_retrieve_match(*(int*)(param_1 + 4), p);
+    if (v != 0) {
+        X509_OBJECT_free_contents(p);
+        FUN_011835c0(p);
+        ERR_put_error(0xb, 0x7d, 0x65, 0, 0);
+        ret = 0;
+    } else {
+        sk_push((void*)*(int*)(param_1 + 4), (void*)p);
+    }
+    CRYPTO_lock(10, 0xb, ".\\crypto\\x509\\x509_lu.c", 0x182);
+    return ret;
+}
 
+// @ 0x011965f0  (DH_new)
+void* __cdecl FUN_011965f0(int param_1)
+{
+    char* p = (char*)CRYPTO_malloc(0x4c, ".\\crypto\\dh\\dh_lib.c", 0x6f);
+    if (p == 0) {
+        ERR_put_error(5, 0x69, 0x41, 0, 0);
+        return 0;
+    }
+    if (DAT_016f2138 == 0)
+        DAT_016f2138 = FUN_011b6ee0();
+    *(int*)(p + 0x44) = DAT_016f2138;
+    if (param_1 != 0) {
+        if (FUN_011836c0(param_1) == 0) {
+            ERR_put_error(5, 0x69, 0x26, 0, 0);
+            FUN_011835c0(p);
+            return 0;
+        }
+        *(int*)(p + 0x48) = param_1;
+    } else {
+        *(int*)(p + 0x48) = (int)FUN_011b7230();
+    }
+    if (*(int*)(p + 0x48) != 0) {
+        int i = (int)FUN_011b7240(*(void**)(p + 0x48));
+        *(int*)(p + 0x44) = i;
+        if (i == 0) {
+            ERR_put_error(5, 0x69, 0x26, 0, 0);
+            FUN_01183740(*(void**)(p + 0x48));
+            FUN_011835c0(p);
+            return 0;
+        }
+    }
+    *(int*)(p + 0x00) = 0;
+    *(int*)(p + 0x04) = 0;
+    *(int*)(p + 0x08) = 0;
+    *(int*)(p + 0x0c) = 0;
+    *(int*)(p + 0x10) = 0;
+    *(int*)(p + 0x14) = 0;
+    *(int*)(p + 0x18) = 0;
+    *(int*)(p + 0x24) = 0;
+    *(int*)(p + 0x28) = 0;
+    *(int*)(p + 0x2c) = 0;
+    *(int*)(p + 0x30) = 0;
+    *(int*)(p + 0x34) = 0;
+    *(int*)(p + 0x20) = 0;
+    *(int*)(p + 0x38) = 1;
+    *(int*)(p + 0x1c) = *(int*)(*(int*)(p + 0x44) + 0x18);
+    CRYPTO_new_ex_data(8, p, p + 0x3c);
+    void* cb = *(void**)(*(int*)(p + 0x44) + 0x10);
+    if (cb != 0) {
+        if (((int(__cdecl*)(void*))cb)(p) == 0) {
+            if (*(int*)(p + 0x48) != 0)
+                FUN_01183740(*(void**)(p + 0x48));
+            CRYPTO_free_ex_data(8, p, p + 0x3c);
+            FUN_011835c0(p);
+            p = 0;
+        }
+    }
+    return p;
+}
+
+// @ 0x01196850
+int __cdecl FUN_01196850(void)
+{
+    return (int)FUN_011965f0(0);
+}
 
 // @ 0x01198420  (asn1 primitive clear; custom eax register convention -- only a stub)
 __declspec(noinline) void __fastcall FUN_01198420(void* in_eax, void* in_edx)

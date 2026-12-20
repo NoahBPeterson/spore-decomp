@@ -3234,6 +3234,12 @@ public:
 };
 } } }
 
+// @ 0x0114ca20
+int rw::audio::core::SinePlayer_s0114ca20::PreProcess(SinePlayer_s0114ca20* self, int a, int b, int c)
+{
+    self->m_param40 = c;
+    return 0;
+}
 // ---- items of slice s0114ca20 end
 
 // ---- items of slice s0114f870 begin
@@ -3462,6 +3468,12 @@ struct RawPuller2_s0114e990 {
     u8                mbNumChannels;    // +0x35
 };
 
+// @ 0x0114ed60
+int __cdecl RawPuller2PreProcess_s0114e990(RawPuller2_s0114e990* self, int, int, int a4)
+{
+    self->muFrameCount = (u32)a4;
+    return 0;
+}
 
 // @ 0x0114ed70
 int __cdecl RawPuller2Process_s0114e990(RawPuller2_s0114e990* self, AudioProcessContext_s0114e990* ctx)

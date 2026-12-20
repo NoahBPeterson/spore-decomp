@@ -710,6 +710,15 @@ void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
         self[j] *= ratio;
 }
 
+// @ 0x01160dc0  rw::audio::core::Butterworth::ClearBuffer
+void ButterworthObj::FUN_01160dc0(void)
+{
+    char* self = (char*)this;
+    char* d0 = self + *(uint16_t*)(self + 0x2c);
+    char* d1 = self + *(uint16_t*)(self + 0x2e);
+    operator_new_arr(d0, 0, *(int*)(self + 0x28) * 0x14);
+    operator_new_arr(d1, 0, *(int*)(self + 0x28) * 0x14);
+}
 
 // @ 0x01160e00
 void cIIRFilter::Process(cIIRBuffers* io)

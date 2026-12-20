@@ -2159,6 +2159,11 @@ extern "C" int __cdecl tls1_mac(void) { return 0; }
 
 extern "C" void __cdecl FUN_011bd440(...);
 
+// @ 0x011bd4f0
+extern "C" void __cdecl FUN_011bd4f0(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    FUN_011bd440((unsigned)a4, (unsigned)a8, (unsigned)a12, (unsigned)a16, (unsigned)a20, 0u, 0u, (unsigned)a24);
+}
 
 // @ 0x011bd580
 extern "C" int __cdecl ssl_set_pkey(void) { return 0; }
@@ -2190,6 +2195,11 @@ typedef struct {
     RIPEMD160_CTX_s011bdbf0* ctx;
 } RIPEMD160_Holder_s011bdbf0;
 
+// @ 0x011bdbf0
+extern "C" int FUN_011bdbf0(RIPEMD160_Holder_s011bdbf0* p, const void* data, unsigned long len)
+{
+    return RIPEMD160_Update(p->ctx, data, len);
+}
 
 // @ 0x011bdc90
 extern "C" int __cdecl PKCS5_PBE_keyivgen(void) { return 0; }
@@ -2199,18 +2209,92 @@ extern "C" int __cdecl PKCS12_PBE_keyivgen(void) { return 0; }
 
 extern "C" void __cdecl FUN_011d8bd0(...);
 
+// @ 0x011be2b0
+extern "C" int __cdecl FUN_011be2b0(int a4, int a8, int a12, int a16)
+{
+    int t1000 = a4;
+    int t1001 = *(int*)((char*)t1000 + 8);
+    int t1002 = a16;
+    int t1003 = t1000 + 32;
+    int t1004 = *(int*)((char*)t1000 + 96);
+    int t1005 = a8;
+    int t1006 = a12;
+    FUN_011d8bd0((unsigned)t1006, (unsigned)t1005, (unsigned)t1002, (unsigned)t1004, (unsigned)t1003, (unsigned)t1001);
+    return 1;
+}
 
 extern "C" void __cdecl FUN_011d90c0(...);
 
+// @ 0x011be2e0
+extern "C" int __cdecl FUN_011be2e0(int a4, int a8, int a12, int a16)
+{
+    int t1000 = a4;
+    int t1001 = *(int*)((char*)t1000 + 8);
+    int t1002 = t1000 + 80;
+    int t1003 = *(int*)((char*)t1000 + 96);
+    int t1004 = t1000 + 32;
+    int t1005 = a16;
+    int t1006 = a8;
+    int t1007 = a12;
+    FUN_011d90c0((unsigned)t1007, (unsigned)t1006, (unsigned)t1005, (unsigned)t1003, (unsigned)t1004, (unsigned)t1002, (unsigned)t1001);
+    return 1;
+}
 
 extern "C" void __cdecl FUN_011d9380(...);
 
+// @ 0x011be380
+extern "C" int __cdecl FUN_011be380(int a4, int a8, int a12, int a16)
+{
+    int t1000 = a4;
+    int t1001 = t1000 + 80;
+    int t1002 = a16;
+    int t1003 = t1000 + 32;
+    int t1004 = *(int*)((char*)t1000 + 96);
+    int t1005 = a8;
+    int t1006 = a12;
+    FUN_011d9380((unsigned)t1006, (unsigned)t1005, (unsigned)t1002, (unsigned)t1004, (unsigned)t1003, (unsigned)t1001);
+    return 1;
+}
 
 extern "C" void __cdecl FUN_011c6c40(...);
 
+// @ 0x011be430
+extern "C" int __cdecl FUN_011be430(int a4, int a8)
+{
+    int t1001 = a8;
+    int t1003 = a4;
+    int t1004 = *(int*)((char*)t1003 + 96);
+    FUN_011c6c40((unsigned)t1001, (unsigned)t1004);
+    int t1009 = *(int*)((char*)t1003 + 96);
+    int t1010 = *(int*)((char*)t1001 + 8);
+    *(int*)((char*)t1009 + 128) = t1010;
+    int t1011 = *(int*)((char*)t1001 + 12);
+    *(int*)((char*)t1009 + 132) = t1011;
+    int t1012 = *(int*)((char*)t1001 + 16);
+    int t1013 = *(int*)((char*)t1003 + 96);
+    *(int*)((char*)t1013 + 136) = t1012;
+    int t1014 = *(int*)((char*)t1001 + 20);
+    *(int*)((char*)t1013 + 140) = t1014;
+    return 1;
+}
 
 extern "C" void __cdecl FUN_011da930(...);
 
+// @ 0x011be480
+extern "C" int __cdecl FUN_011be480(int a4, int a8, int a12, int a16)
+{
+    int t1000 = a4;
+    int t1001 = *(int*)((char*)t1000 + 96);
+    int t1002 = *(int*)((char*)t1000 + 8);
+    int t1003 = t1001 + 136;
+    int t1004 = t1001 + 128;
+    int t1005 = a12;
+    int t1006 = t1000 + 32;
+    int t1007 = a8;
+    int t1008 = a16;
+    FUN_011da930((unsigned)t1005, (unsigned)t1007, (unsigned)t1008, (unsigned)t1001, (unsigned)t1006, (unsigned)t1004, (unsigned)t1003, (unsigned)t1002);
+    return 1;
+}
 
 // @ 0x011c0060
 extern "C" void __cdecl SHA256_Final(void) { }
@@ -2329,11 +2413,31 @@ void des_set_key_unchecked(const u8* key, u32* schedule)
 extern "C" int __cdecl FUN_0117a970(...);
 extern "C" int __cdecl FUN_011835c0(...);
 
+// @ 0x011c84c0
+extern "C" void __cdecl FUN_011c84c0(int a4)
+{
+    if (a4 != 0) {
+        FUN_0117a970((unsigned)a4);
+        FUN_0117a970((unsigned)(a4 + 20));
+        if (*(unsigned char*)((char*)a4 + 48) & 1)
+            FUN_011835c0((unsigned)a4);
+    }
+}
 
 extern "C" int __cdecl FUN_0117a8e0(...);
 extern "C" int __cdecl FUN_0117ab40(...);
 extern "C" void __cdecl FUN_0117ac20(...);
 
+// @ 0x011c84f0
+extern "C" int __cdecl FUN_011c84f0(int a4, int a8)
+{
+    if (FUN_0117ab40((unsigned)a4, (unsigned)a8) == 0)
+        return 0;
+    FUN_0117ac20((unsigned)(a4 + 20), 0u);
+    *(int*)((char*)a4 + 40) = (int)FUN_0117a8e0((unsigned)a8);
+    *(int*)((char*)a4 + 44) = 0;
+    return 1;
+}
 
 // @ 0x011c85a0
 int BN_div_recp(BIGNUM* dv, BIGNUM* rem, const BIGNUM* m, BN_RECP_CTX* recp, BN_CTX* ctx)
@@ -2467,9 +2571,27 @@ int Keep_general_allocate_string(UI* ui, const char* prompt, int prompt_freeable
     return general_allocate_string(ui, prompt, prompt_freeable, type, input_flags, result_buf, minsize, maxsize, test_buf);
 }
 
+// @ 0x011c8bc0
+extern "C" int __cdecl FUN_011c8bc0(int a4)
+{
+    if (a4 == 0)
+        return a4;
+    return *(int*)((char*)a4 + 8);
+}
 
 template<class HsT> __forceinline HsT& hs_bind_s011c8bf0(HsT& x) { HsT& r = x; return r; }
 
+// @ 0x011c8bf0
+extern "C" int __cdecl FUN_011c8bf0(int a4)
+{
+    if (a4 != 0) {
+        int t1001 = *(int*)a4;
+        int t1002 = t1001 - 1;
+        if ((unsigned)hs_bind_s011c8bf0(t1002) <= 1u)
+            return *(int*)((char*)a4 + 12);
+    }
+    return 0;
+}
 
 // OpenSSL functions below are compiled verbatim from upstream in their slices;
 // see the migrate rows in nonmatching.txt until their bodies land here.
@@ -2492,11 +2614,28 @@ extern "C" int __cdecl ASN1_UTCTIME_check(void) { return 0; }
 // @ 0x011c9210
 extern "C" int __cdecl ASN1_GENERALIZEDTIME_set(void) { return 0; }
 
+// @ 0x011c9300
+extern "C" unsigned char g_013cc410[];
+extern "C" int __cdecl FUN_011c9300(int a4, int a8)
+{
+    int t1004 = ((int (__cdecl*)(...))(*(int*)g_013cc410))(a4);
+    if (t1004 == 0)
+        return 0;
+    memcpy((void*)a8, (const void*)t1004, 36u);
+    return a8;
+}
 
 // @ 0x011c9330
 extern "C" void* __cdecl ec_pre_comp_new(void) { return 0; }
 
-extern "C" unsigned char g_014f23a4[]; extern "C" int __cdecl FUN_011815d0(...); extern "C" int __cdecl FUN_011c9390(int a4);   // 0x011c9390: open-source library code, built from its published source
+// @ 0x011c9390
+extern "C" unsigned char g_014f23a4[];
+extern "C" int __cdecl FUN_011815d0(...);
+extern "C" int __cdecl FUN_011c9390(int a4)
+{
+    FUN_011815d0((unsigned)(a4 + 24), 1u, 36u, (unsigned)g_014f23a4, 127u);
+    return a4;
+}
 
 // @ 0x011c9490
 extern "C" void* __cdecl compute_wNAF(void) { return 0; }
@@ -2600,6 +2739,55 @@ int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
     return ret;
 }
 
+// @ 0x011cd700
+extern "C" void __cdecl FUN_011cd700(int a4)
+{
+    int t1001;
+    int t1002;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    int t1027;
+    int t1033;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(*(int*)((char*)(t1001) + 12));
+        FUN_0117ddb0((unsigned int)(t1002));
+        t1009 = (int)(*(int*)((char*)(t1001) + 16));
+        FUN_0117e030((unsigned int)(t1009), (unsigned int)((int)g_011cd6e0));
+        t1013 = (int)(*(int*)((char*)(t1001)));
+        t1014 = (int)((int)0);
+        if ((int)*(int*)((char*)(t1001) + 4) > t1014) {
+            do {
+                t1015 = (int)(*(int*)((char*)(t1013)));
+                if (t1015 != (int)0) {
+                    FUN_0117cf90((unsigned int)(t1015));
+                }
+                t1019 = (int)(*(int*)((char*)(t1013) + 4));
+                if (t1019 != (int)0) {
+                    FUN_0117e030((unsigned int)(t1019), (unsigned int)((int)g_011dedb0));
+                }
+                t1023 = (int)(*(int*)((char*)(t1013) + 8));
+                if (t1023 != (int)0) {
+                    FUN_011dedb0((unsigned int)(t1023));
+                }
+                t1014 = (int)(t1014 + (int)1);
+                t1013 = (int)(t1013 + (int)16);
+            } while (t1014 < (int)*(int*)((char*)(t1001) + 4));
+        }
+        t1027 = (int)(*(int*)((char*)(t1001) + 8));
+        if (t1027 != (int)0) {
+            FUN_0117e030((unsigned int)(t1027), (unsigned int)((int)g_011b7d10));
+        }
+        t1033 = (int)(*(int*)((char*)(t1001)));
+        FUN_011835c0((unsigned int)(t1033));
+        FUN_011835c0((unsigned int)(t1001));
+    }
+    return;
+}
 
 // @ 0x011cdba0
 int ASN1_item_digest_alg(const ASN1_ITEM* it, ASN1_OBJECT** sigalg, ASN1_OCTET_STRING** md, void* data, ENGINE* engine)
@@ -2757,6 +2945,20 @@ int pem_read_bio_ex(BIO* bio, BUF_MEM** out)
     return -1;
 }
 
+// @ 0x011ce040
+extern "C" void __cdecl FUN_011ce040(int a4, int a8, int a12, int a16)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    t1000 = (int)((int)(a16));
+    t1001 = (int)((int)(a12));
+    t1002 = (int)((int)(a8));
+    t1003 = (int)((int)(a4));
+    FUN_01190020((unsigned int)((int)g_0117cfb0), (unsigned int)((int)g_014e4f1c), (unsigned int)(t1003), (unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
+    return;
+}
 
 // @ 0x011ce070
 X509_EXT_INFO* x509_ext_info_new(void)
@@ -2778,6 +2980,42 @@ X509_EXT_INFO* x509_ext_info_new(void)
     return info;
 }
 
+// @ 0x011ce0c0
+extern "C" void __cdecl FUN_011ce0c0(int a4)
+{
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1019;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(t1001 + (int)40);
+        t1006 = (int)FUN_011815d0((unsigned int)(t1002), (unsigned int)((int)(-1)), (unsigned int)((int)4), (unsigned int)((int)g_014f26c0), (unsigned int)((int)93));
+        if (t1006 <= (int)0) {
+            t1007 = (int)(*(int*)((char*)(t1001)));
+            if (t1007 != (int)0) {
+                FUN_0117cf90((unsigned int)(t1007));
+            }
+            t1011 = (int)(*(int*)((char*)(t1001) + 4));
+            if (t1011 != (int)0) {
+                FUN_011910e0((unsigned int)(t1011));
+            }
+            t1015 = (int)(*(int*)((char*)(t1001) + 8));
+            if (t1015 != (int)0) {
+                FUN_011def30((unsigned int)(t1015));
+            }
+            t1019 = (int)(*(int*)((char*)(t1001) + 36));
+            if (t1019 != (int)0) {
+                FUN_011835c0((unsigned int)(t1019));
+            }
+            t1006 = (int)FUN_011835c0((unsigned int)(t1001));
+        }
+    }
+    return;
+}
 
 // @ 0x011ce130
 int pem_read_bio_x509_aux(BIO* bio, X509_EXT_INFO** out, const char* name, const char* header)
@@ -2835,7 +3073,37 @@ int ui_method_win32(UI_METHOD* ui)
     return 1;
 }
 
+// @ 0x011cecf0
+extern "C" int __cdecl FUN_011cecf0(int a4)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    t1000 = (int)((int)(a4));
+    if (t1000 == (int)258 || t1000 == (int)266) {
+        t1000 = (int)(t1000 & (int)(-257));
+    }
+    if ((unsigned int)(t1000) <= (unsigned int)30) {
+        t1001 = (int)(*(int*)((char*)((t1000)*4) + (int)g_015cf7c0));
+        return (int)(t1001);
+    }
+    t1002 = (int)((int)g_0149c9a0);
+    return (int)(t1002);
+}
 
+// @ 0x011cedd0
+extern "C" int __cdecl FUN_011cedd0(int a4)
+{
+    int t1000;
+    int t1005;
+    t1000 = (int)((int)(a4));
+    if (t1000 == (int)0) {
+        return (int)(t1000);
+    }
+    FUN_011cfda0((unsigned int)(t1000));
+    t1005 = (int)((int)1);
+    return (int)(t1005);
+}
 
 // @ 0x011cedf0
 int pem_header_measure(uchar* table, uchar* name, int* out)
@@ -2895,14 +3163,81 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
     return 1;
 }
 
+// @ 0x011cf210
+extern "C" void __cdecl FUN_011cf210(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000) + 4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(*(int*)((char*)(t1000) + 8));
+        t1003 = (int)(*(int*)((char*)(t1000)));
+        t1004 = (int)((int)(a8));
+        FUN_0118a460((unsigned int)(t1004), (unsigned int)((int)g_014f2880), (unsigned int)(t1003), (unsigned int)(t1001), (unsigned int)(t1002));
+        return;
+    }
+    t1008 = (int)(*(int*)((char*)(t1000)));
+    t1009 = (int)((int)(a8));
+    FUN_0118a460((unsigned int)(t1009), (unsigned int)((int)g_014f2878), (unsigned int)(t1008));
+    return;
+}
 
+// @ 0x011cf270
+extern "C" int __cdecl FUN_011cf270(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    t1000 = (int)((unsigned char)(a8));
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 4));
+    t1003 = (int)(*(unsigned short*)((char*)(t1002) + (t1000)*2));
+    t1004 = (int)(t1003 & (int)1);
+    return (int)(t1004);
+}
 
+// @ 0x011cf2a0
+extern "C" int __cdecl FUN_011cf2a0(int a4)
+{
+    int t1001;
+    int t1009;
+    int t1011;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        FUN_011cfda0((unsigned int)(t1001));
+        FUN_011835c0((unsigned int)(t1001));
+        t1009 = (int)((int)1);
+        return (int)(t1009);
+    }
+    t1011 = (int)((int)0);
+    return (int)(t1011);
+}
 
 // @ 0x011cf390
 // def_load_bio: byte-exact in match/slices/s011cf390/conf_def.cpp (verbatim upstream C); see nonmatching.txt.
 // @ 0x011cf910
 // def_load: byte-exact in match/slices/s011cf390/conf_def.cpp; see nonmatching.txt.
 
+// @ 0x011cfd30
+extern "C" int __cdecl FUN_011cfd30(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    t1000 = (int)((int)(a4));
+    if ((int)*(int*)((char*)(t1000) + 4) != (int)0) {
+        t1001 = (int)((int)(a8));
+        t1000 = (int)FUN_011941f0((unsigned int)(t1001), (unsigned int)(t1000));
+    }
+    return (int)(t1000);
+}
 
 // @ 0x011d21d0
 // RIPEMD160_Final: byte-exact in match/slices/s011cf390/rmd_dgst.cpp; see nonmatching.txt.
@@ -2913,5 +3248,61 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
 // @ 0x011db540
 // ec_GFp_simple_group_set_curve: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp; see nonmatching.txt.
 
+// @ 0x011dee90
+extern "C" int __cdecl FUN_011dee90(int a4)
+{
+    int t1000;
+    unsigned char t2;
+    int t1001;
+    int t1002;
+    t1000 = (int)((int)(a4));
+    if (t1000 == (int)0) {
+        return (int)(t1000);
+    }
+    t2 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1000) + 20) & (unsigned char)2);
+    if (t2 != (unsigned char)0) {
+        t1001 = (int)(*(int*)((char*)(t1000) + 12));
+        return (int)(t1001);
+    }
+    t1002 = (int)(*(int*)((char*)(t1000) + 16));
+    return (int)(t1002);
+}
 
-extern "C" void __cdecl FUN_011def30(int a4);   // 0x011def30: open-source library code, built from its published source
+// @ 0x011def30
+extern "C" void __cdecl FUN_011def30(int a4)
+{
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1019;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(t1001 + (int)48);
+        t1006 = (int)FUN_011815d0((unsigned int)(t1002), (unsigned int)((int)(-1)), (unsigned int)((int)5), (unsigned int)((int)g_014f5ce8), (unsigned int)((int)133));
+        if (t1006 <= (int)0) {
+            t1007 = (int)(*(int*)((char*)(t1001) + 4));
+            if (t1007 != (int)0) {
+                FUN_01197530((unsigned int)(t1007));
+            }
+            t1011 = (int)(*(int*)((char*)(t1001) + 8));
+            if (t1011 != (int)0) {
+                FUN_01199db0((unsigned int)(t1011));
+            }
+            t1015 = (int)(*(int*)((char*)(t1001) + 12));
+            if (t1015 != (int)0) {
+                FUN_01191780((unsigned int)(t1015));
+            }
+            t1019 = (int)(*(int*)((char*)(t1001) + 20));
+            if (t1019 != (int)0) {
+                if ((int)*(int*)((char*)(t1001) + 24) != (int)0) {
+                    FUN_011835c0((unsigned int)(t1019));
+                }
+            }
+            t1006 = (int)FUN_011835c0((unsigned int)(t1001));
+        }
+    }
+    return;
+}

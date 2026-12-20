@@ -22,6 +22,7 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?ctor@D4060@@QAEXI@Z  00ac4190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?reserve@Vec8@@QAEXI@Z  00ac4280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?push_back@D4060@@QAEXABUE14@@@Z  00ac4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?do_copy_4440@@YAPAUGlyphInfo_s4060@@PAU1@00@Z  00ac4440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?assignVec@GlyphVec@@QAEAAU1@ABU1@@Z  00ac44a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?erase@SpVec3c@@QAEPAUT3c@@PAU2@0@Z  00ac4570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?reverse_4970@@YAXPAUCurvePoint@@0@Z  00ac4970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

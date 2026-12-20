@@ -243,6 +243,12 @@ void SP::cLocalInputState_s00697b40::AddScrollDelta(int delta, int b, int c, int
     mState.mMouseWheelDelta += (unsigned int)delta;
 }
 
+// @ 0x00697b50
+SP::MutexLock::MutexLock(EA::Thread::Mutex* m)
+{
+    mMutex = m;
+    m->Lock(g_mutexInfiniteWait);
+}
 
 // @ 0x00697b70
 SP::MutexLock::~MutexLock()
