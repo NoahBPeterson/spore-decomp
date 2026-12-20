@@ -280,7 +280,6 @@ void HandleObj::FUN_00aa8840(HandleReference* value)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00aa88c0
 // ---------------------------------------------------------------------------
 struct SwarmEmitter
 {
@@ -563,3 +562,83 @@ void __cdecl SnapToPath(void* a1, float t, void* a3, void* a4)
     FUN_00a79f60(p, t, list, &off, &pos, own + 0xc8);
 }
 }  // namespace port_00aa84c0
+
+// ---------------------------------------------------------------------------
+// 0x00aa88c0: the same code as 0x00aa88c0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <math.h>
+#include "sse_helpers.h"
+namespace port_00aa88c0 {
+typedef unsigned char byte;
+extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+                                     float a5, void* a6, void* a7, void* a8,
+                                     bool a9, void* a10, int a11);
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+struct cSwarmParams {
+    char mPad000[8];
+    float mTime;                 // 0x08
+    float mDuration;             // 0x0c
+    char mPad010[0x28 - 0x10];
+    float mScale;                // 0x28
+};
+struct FloatValue {
+    float v;
+    FloatValue() {}
+    FloatValue(float a) { v = a; }
+};
+struct FloatCurve {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmEmitterInfo {
+    char       mPad000[0x88];
+    FloatCurve mCurve;           // 0x88
+};
+static __forceinline float SampleFloatCurve(const FloatCurve& curve, FloatValue t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
+struct cSwarmEmitter {
+    void*  m_vtbl;
+    char   m_pad04[0x16 - 0x04];
+    byte   m_16;                       // 0x16
+    char   m_pad17[0x24 - 0x17];
+    void*  m_owner;                    // 0x24
+    void*  m_28;                       // 0x28
+    void*  m_2c;                       // 0x2c
+    char   m_pad30[0x100 - 0x30];
+    char   m_100[0x10];                // 0x100
+    float  m_110;                      // 0x110
+    char   m_pad114[0x198 - 0x114];
+    float  m_198;                      // 0x198
+    char   m_pad19c[0x1e4 - 0x19c];
+    char   m_1e4[0x18];                // 0x1e4
+    int    m_1fc;                      // 0x1fc
+    void Update(void* p, void* arg);
+};
+
+// @ 0x00aa88c0
+void cSwarmEmitter::Update(void* p, void* arg)
+{
+    const cSwarmEmitterInfo* info = (const cSwarmEmitterInfo*)m_owner;
+    const cSwarmParams* q = (const cSwarmParams*)p;
+    float v = m_198 * q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleFloatCurve(info->mCurve, FloatValue(q->mTime / q->mDuration));
+    const FloatValue scale(m_110);
+    FUN_00a7f5a0(m_28, m_2c, m_1e4, LoadValue(m_1fc), scale.v * v, arg,
+                 (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
+                 m_100, 0);
+}
+}  // namespace port_00aa88c0
