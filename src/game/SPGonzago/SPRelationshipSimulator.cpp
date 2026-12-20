@@ -39,6 +39,8 @@ extern "C" char g_1567e48[];
 #include "SP/SlotMessage.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/GameMode.h"
+#include "SP/GameNounManagerHelpers.h"
 using SP::cTerrainSphere;
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
@@ -202,7 +204,6 @@ struct cGameNounManager {
     Noun* GetPlayerCivilization();                 // 0x00b25fb0
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
-Noun* GetPlayerEmpire();                           // 0x01021300
 struct IMessageServer {
 virtual void v0();
 virtual void v1();
@@ -294,10 +295,6 @@ struct cRelationshipManager {
   int ClampClassify(void* a, void* b, void* c);       // 0x00d00a70
   float RelationshipBetween(cInterface* a, cInterface* b, void* c); // 0x00d00d60
 };
-cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
-struct cNounManager {
-  cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
-};
 struct cRel {
   virtual void v00();                            // 0x00
   virtual void v04();                            // 0x04
@@ -343,6 +340,14 @@ static void FreeWString(cWString* s)
       ((u32)((const char*)s->mpEnd - (const char*)s->mpBegin) & 0xfffffffeu) > 2)
     operator delete[]((void*)s->mpBegin);
 }
+namespace ContainerWriter {
+// Retail folded ContainerWriter::String's RangeInitialize into cWString::RangeInitialize (0x00579a90).
+// Forward the header-declared helper so the calls reach the canonical definition in SPAppModeEditorBase.cpp.
+inline void String::RangeInitialize(const wchar_t* text)
+{
+  ((cWString*)this)->RangeInitialize(text);
+}
+}  // namespace ContainerWriter
 struct cTree;
 struct cTree {
   u32 pad000;                                    // 0x00
@@ -644,11 +649,7 @@ struct cRelationshipManager_s00be_eb70 {
 
 // ---- declarations for functions moved in from match/slices -----------------
 // s00cffd50
-int GetCurrentGameMode_s00d0_09a0();                         // 0x00b5b800
-unsigned int GetPlayerEmpireID_s00d0_09a0();                 // 0x01021090
 bool IsPlayerEmpire_s00d0_09a0(unsigned int id);             // 0x00ba6650
-struct cNounManager_s00d0_09a0 { int GetPlayerEmpireOrMinus1(); };  // method 0x00b1f9d0
-cNounManager_s00d0_09a0* NounManager_s00d0_09a0();           // 0x00b3d300
 extern "C" char g_str_01582008[];                            // 0x01582008
 extern "C" const wchar_t g_wstr_01478d94[];                  // 0x01478d94
 struct cVarListSerializer_s00d0_0c00 {
@@ -1052,16 +1053,16 @@ float __stdcall FUN_00d007f0(cEmpire_s00d0_07f0* a, cEmpire_s00d0_07f0* b)
 // @ 0x00d009a0
 void __cdecl NormalizePair(uint32_t* a, uint32_t* b)
 {
-    switch (GetCurrentGameMode_s00d0_09a0()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c05: {
-        unsigned int e = GetPlayerEmpireID_s00d0_09a0();
+        unsigned int e = SP::GetPlayerEmpireID();
         if (*a == e && IsPlayerEmpire_s00d0_09a0(*a) && IsPlayerEmpire_s00d0_09a0(*b)) {
             uint32_t t = *a; *a = *b; *b = t;
         }
         break;
     }
     case 0x1654c02: {
-        int e = NounManager_s00d0_09a0()->GetPlayerEmpireOrMinus1();
+        int e = SP::NounManager()->GetPlayerPoliticalID();
         if (*a == (uint32_t)e) {
             uint32_t t = *a; *a = *b; *b = t;
         }
@@ -1483,7 +1484,7 @@ String RelBook::A1db0(Noun* a, Noun* b)
 // @ 0x00d01e30
 void RelBook::A1e30(Noun* a, Noun* b)
 {
-    Noun* player = GetPlayerEmpire();
+    Noun* player = (Noun*)SP::GetPlayerEmpire();
     if (b == 0)
         b = player;
     uint32_t idA = a->mId;
@@ -1526,7 +1527,7 @@ bool RelBook::A1f20(uint32_t a, uint32_t b)
 // @ 0x00d01f50
 __declspec(noinline) u8 __fastcall FUN_00d01f50(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b)
 {
-  cEmpire* player = GetPlayerEmpire_s00d0_1f50();
+  cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
   cEmpire* p1 = a;
   cEmpire* p2 = b;
   if (p1 == player && p2 != 0) {
@@ -1560,7 +1561,7 @@ extern "C" u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, c
 // @ 0x00d01ff0
 u8 __fastcall FUN_00d01ff0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b)
 {
-  cEmpire* player = GetPlayerEmpire_s00d0_1f50();
+  cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
   cEmpire* p1 = a;
   cEmpire* p2 = b;
   if (p1 == player && p2 != 0) {
@@ -1626,7 +1627,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = ((cTerrainSphere_s00c7_5420*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
+    u32 t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) {
       r += g_rel2;
     } else if (t == 2) {
@@ -1784,7 +1785,7 @@ struct cPeaceNounManager {
 // @ 0x00d038e0
 void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpire * civilizationB)
 {
-    SP::cEmpire* player = (SP::cEmpire*)GetPlayerEmpire();
+    SP::cEmpire* player = SP::GetPlayerEmpire();
     if (!civilizationB)
         civilizationB = player;
 
@@ -2046,16 +2047,16 @@ __declspec(noinline) Elem20* LowerBound20V_s00d05730(Elem20* first, Elem20* last
 
 __declspec(noinline) void SwapIdsV_s00d05730(uint32_t* a, uint32_t* b)
 {
-    switch (GetCurrentGameMode_s00d0_09a0()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c05: {
-        uint32_t e = GetPlayerEmpireID_s00d0_09a0();
+        uint32_t e = SP::GetPlayerEmpireID();
         if (*a == e && IsPlayerEmpire_s00d0_09a0(*a) && IsPlayerEmpire_s00d0_09a0(*b)) {
             uint32_t t = *a; *a = *b; *b = t;
         }
         break;
     }
     case 0x1654c02: {
-        int e = NounManager_s00d0_09a0()->GetPlayerEmpireOrMinus1();
+        int e = SP::NounManager()->GetPlayerPoliticalID();
         if (*a == (uint32_t)e) {
             uint32_t t = *a; *a = *b; *b = t;
         }
@@ -2678,7 +2679,7 @@ struct PlStarMgr {
 };
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpire * pOther)
 {
-    SP::cEmpire* player = (SP::cEmpire*)GetPlayerEmpire();
+    SP::cEmpire* player = SP::GetPlayerEmpire();
     if (!pOther)
         pOther = player;
     SP::cEmpire* civB = allianceId;

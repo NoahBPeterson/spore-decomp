@@ -15,6 +15,11 @@
 #include "EA/UTFWin/Window.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPUIFeedListItem.h"
+#include "Spui/cSPUICursorManager.h"
+#include "Spui/SPUIHelpers.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
@@ -253,7 +258,6 @@ static float FUN_00e0af90_clamp(float v)
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SPUIHelpers { void* __cdecl CreateNewWindow(void* p); }                       // 0x00806370
-void  __cdecl FUN_00806a60(void* a, void* b, int c, int d); // 0x00806a60
 float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
 float* __cdecl FUN_00e0b580b(void* out, void* in);          // 0x00e0b580 (2-arg view)
@@ -334,7 +338,7 @@ struct cSPUIMinimapWin {
     int   mI240;                                       // 0x240
     char  pad244[0x254 - 0x244];
     void* mpField254;                                  // 0x254
-    void* mpField258;                                  // 0x258
+    cSPUILayout* mpField258;                           // 0x258
     char  pad25C[0x280 - 0x25c];
     u8    mBytes280[0x84];                             // 0x280
     float mVec304[3];                                  // 0x304
@@ -345,7 +349,7 @@ struct cSPUIMinimapWin {
     char  pad354[0x35c - 0x354];
     u32   mFlags35C;                                   // 0x35c
     char  pad360[0x98c - 0x360];
-    void* mpField98C;                                  // 0x98c  ref-counted
+    UIWindowInterface* mpField98C;                     // 0x98c  ref-counted
 
     void  FUN_00e0b970();                              // 0x00e0b970
     char  ProjectCenter(void* p2, float* out, void* p4); // 0x00e0bcb0
@@ -720,15 +724,12 @@ struct IconTree {
 };
 struct GridData : IRef0 { char pad4[0x18]; int count; char pad20[8]; int* table; };
 struct GridSub { char pad[0x3c]; float f3c; };
-struct PlanetModelObj { char pad[0x24]; int f24; };
 struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
 extern "C" const Matrix3 g_16a2070;                      // 0x16a2070
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
-namespace SP { void        __cdecl LivingUniverse(); }
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
-PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
 extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
@@ -761,6 +762,7 @@ struct MinimapCamera : WinBase {
     MinimapCamera() : f20c(0), f210(0) { ((void(__thiscall*)(void*))(*(void***)this)[0])(this); }
     void SetOwner(MinimapWin* w);                    // 0xe0b230
 };
+void MinimapCamera::Release() { ((EA::UTFWin::Image*)this)->EA::UTFWin::Image::Release(); }
 void* __cdecl operator new(unsigned int, int, const char*, void*);
 typedef void (__thiscall *VSlot)(void*);
 static __forceinline void CallSlot(void* p, int i) { ((VSlot)(*(void***)p)[i])(p); }
@@ -1366,7 +1368,6 @@ virtual void v30();
 virtual void v34();
     virtual uint32_t GetGameMode();                         // +0x38
 };
-cApp* __cdecl App();                                        // 0x0067dd10
 Image_s00e1_00e0* __cdecl GetImageFromLayout(void* layout, uint32_t id);   // 0x008061c0
 void* __cdecl GetAllocator();                               // 0x009512c0
 extern "C" void __cdecl Pollinator_00806d10(IWin_s00e1_00e0* w, const Math::Rectangle* r) throw(...);    // 0x00806d10
@@ -1610,16 +1611,10 @@ extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
 extern "C" void FUN_00b1e500() throw(...);
 namespace SP {
-cPlanetModel_s00e1_0e30* PlanetModel_s00e1_0e30();            // 0x00b3d350
-}
-namespace SP {
 class cGameNounManager_s00e1_0e30 { public:
     cGameDataVector* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d,
                                        uint32_t nounID);   // 0x00b21340
 };
-}
-namespace SP {
-cGameNounManager_s00e1_0e30* NounManager();        // 0x00b3d300
 }
 cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos,
                         const cSPVector3& cameraDir, float cameraParam);
@@ -1806,7 +1801,6 @@ void* __cdecl SP_NounManager(void*);                            // 0x00b3d300
 float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out, float* dir);  // 0x00b815a0
 void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
 void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
-bool  __cdecl FUN_008017f0(void* p);                            // 0x008017f0
 void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
 void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
 void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
@@ -1816,7 +1810,6 @@ void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   //
 void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
 void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
 void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
-void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
 void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
 extern "C" void* __cdecl FUN_00e0f010(void* a, void* b, void* c) throw(...);          // 0x00e0f010
 void* __cdecl FUN_00e0e9a0(void* a, void* b);                   // 0x00e0e9a0
@@ -1984,15 +1977,13 @@ extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4);
 
 // 0x00e0cea0: GetHorizonPoint
 struct V3_s00e0_cea0 { float x, y, z; };
-struct M3_s00e0_cea0 { float m[9]; };
 struct V2_s00e0_cea0 { float x, y; };
-struct C_0041cb40_s00e0_cea0 { void FUN_0041cb40(const M3_s00e0_cea0& src); };
-extern "C" void* FUN_00b5b800();                           // 0x00b5b800
+typedef rw::math::fpu::Matrix33Template<float, 0> Mat33;
 extern "C" char g_1654c05[];
 extern "C" char g_1654c04[];
 extern "C" const float g_1471064;
 extern "C" void FUN_00e0b2c0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, float param);
-extern "C" M3_s00e0_cea0* FUN_00453b20(M3_s00e0_cea0* out, const V3_s00e0_cea0* axis, float angle);
+extern "C" Mat33* FUN_00453b20(Mat33* out, const V3_s00e0_cea0* axis, float angle);
 extern "C" V3_s00e0_cea0* FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param);
 
 // 0x00e0d100: DrawIcon helpers and globals
@@ -2007,19 +1998,16 @@ extern float g_iconRadius, g_iconRadiusAlt, g_iconAngleOffset, g_iconScale;  // 
 // 0x00e0b990: RefreshEffects
 typedef unsigned long long u64_b990;
 extern "C" u32 FUN_00e0a9a0_b990(float* p, int a, void* b);  // 0x00e0a9a0 (u32-return view)
-extern "C" u32   FUN_00b3d380();                            // 0x00b3d380
 extern "C" int   FUN_01002bd0();                            // 0x01002bd0
 extern "C" u32   FUN_01021080();                            // 0x01021080
 extern "C" void* FUN_00ffbe50();                            // 0x00ffbe50
 extern "C" void* FUN_00cf74c0();                            // 0x00cf74c0
 extern "C" void* FUN_00b3d300_b990();                       // 0x00b3d300 (view)
-extern "C" u32   FUN_00b3d280();                            // 0x00b3d280
 extern "C" void* FUN_00cd40b0();                            // 0x00cd40b0
 struct UfoSimT_b990 { u32 FUN_00ffc350(float* a, int b, int c, int d, int e); };
-struct NounMgrT_b990 { void* FUN_00b1fdb0(); };
 struct AvatarT_b990 { u32 FUN_00c1c1d0(int a, float* b, float c, float d); };
 struct CamCtlT_b990 { void FUN_00b146a0(float* p, int a, int b); void FUN_00b16270(); };
-struct CivStratT_b990 { void* FUN_00cf74f0(); u32 FUN_00cf8d70(int a); };
+struct CivStratT_b990 { u32 FUN_00cf8d70(int a); };
 struct CityInputT_b990 { u32 FUN_00cf2520(int a, int b, float* c); };
 struct CInputT_b990 { u32 FUN_00cd02d0(float* p); };
 struct TribeStratT_b990 {
@@ -2427,9 +2415,9 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
     float dz = p2[2] - mVec304[2];
     *(u32*)0x16a202c = (u32)(stamp >> 32);
     if (0.001f < (dy * dy + dx * dx) + dz * dz) {
-        void* mode = FUN_00b5b800();
-        if (mode == (void*)0x1654c05) {
-            u32 t = FUN_00b3d380();
+        unsigned int mode = SP::GetCurrentGameMode();
+        if (mode == 0x1654c05) {
+            u32 t = (u32)SP::GameTimeManager();
             if ((*(u8*)(t + 0x48) & 1) == 0) {
                 int sg = FUN_01002bd0();
                 r = 0;
@@ -2438,19 +2426,19 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
                     return r & 0xffffff00;
                 }
             }
-        } else if (mode == (void*)0x1654c01) {
+        } else if (mode == 0x1654c01) {
             void* nm = FUN_00b3d300_b990();
-            void* av = ((NounMgrT_b990*)nm)->FUN_00b1fdb0();
+            void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
             r = 0;
             if (av) {
                 r = ((AvatarT_b990*)av)->FUN_00c1c1d0(2, p2, 1.0f, 2.0f);
                 return r & 0xffffff00;
             }
         } else {
-            r = FUN_00b3d280();
+            r = (u32)SP::ActiveGameCamera();
             CamCtlT_b990* pCam = (CamCtlT_b990*)r;
             if (r != 0) {
-                if (mode == (void*)0x1654c04) {
+                if (mode == 0x1654c04) {
                     if (p5 != 0) {
                         if (p3 != 0x3ea) {
                             pCam->FUN_00b146a0(p2, 1, 0);
@@ -2458,7 +2446,7 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
                             r = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf8d70(0);
                             return r & 0xffffff00;
                         }
-                        void* cs = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf74f0();
+                        unsigned int cs = ((SP::cSPUIFeedListItem*)FUN_00cf74c0())->GetWebpageID();
                         r = ((CityInputT_b990*)cs)->FUN_00cf2520(0, 2, p2);
                         return r & 0xffffff00;
                     }
@@ -2575,7 +2563,7 @@ ObjC* ObjC::FUN_00e0bdc0(const ObjC& o)
 void cSPUIMinimapWin::FUN_00e0be50()
 {
     void* base = this ? (char*)this + 4 : 0;
-    void* nv = SPUIHelpers::CreateNewWindow(base);
+    UIWindowInterface* nv = (UIWindowInterface*)SPUIHelpers::CreateNewWindow(base);
     void* old = mpField98C;
     if (nv != old) {
         if (nv)
@@ -2586,7 +2574,7 @@ void cSPUIMinimapWin::FUN_00e0be50()
     }
     VT_7C(mpField98C, 0x10, 1);
     VT_7C(mpField98C, 1, 0);
-    FUN_00806a60(mpField98C, mpField258, 0x24a451fc, -1);
+    SetWindowImageFromLayout(mpField98C, mpField258, 0x24a451fc, -1);
     void* r = VT_A8(mpField98C);
     if (r) {
         float pos[2];
@@ -3380,7 +3368,7 @@ extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float 
 // @ 0x00e0cea0
 V3_s00e0_cea0* __cdecl FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param)
 {
-    int mode = (int)FUN_00b5b800();
+    int mode = SP::GetCurrentGameMode();
     if (mode != (int)g_1654c05 && mode != (int)g_1654c04) {
         FUN_00e0b2c0(out, source, range, pos, param);
         return out;
@@ -3391,24 +3379,24 @@ V3_s00e0_cea0* __cdecl FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s
     float h = range->x * param;
     float twist = h + h - param;
     V3_s00e0_cea0 v;
-    M3_s00e0_cea0 tmp1;
+    Mat33 tmp1;
     {
         V3_s00e0_cea0 axis;
         axis.x = pos->y * dir->z - pos->z * dir->y;
         axis.y = dir->x * pos->z - pos->x * dir->z;
         axis.z = pos->x * dir->y - dir->x * pos->y;
-        M3_s00e0_cea0 r1;
-        ((C_0041cb40_s00e0_cea0*)&r1)->FUN_0041cb40(*FUN_00453b20(&tmp1, &axis, ang));
-        v.x = pos->y * r1.m[3] + pos->z * r1.m[6] + pos->x * r1.m[0];
-        v.y = pos->y * r1.m[4] + pos->z * r1.m[7] + pos->x * r1.m[1];
-        v.z = pos->y * r1.m[5] + pos->z * r1.m[8] + pos->x * r1.m[2];
+        Mat33 r1;
+        r1.Assign(*FUN_00453b20(&tmp1, &axis, ang));
+        v.x = pos->y * r1.yAxis.x + pos->z * r1.zAxis.x + pos->x * r1.xAxis.x;
+        v.y = pos->y * r1.yAxis.y + pos->z * r1.zAxis.y + pos->x * r1.xAxis.y;
+        v.z = pos->y * r1.yAxis.z + pos->z * r1.zAxis.z + pos->x * r1.xAxis.z;
     }
     {
-        M3_s00e0_cea0 r2;
-        ((C_0041cb40_s00e0_cea0*)&r2)->FUN_0041cb40(*FUN_00453b20(&tmp1, dir, twist));
-        out->x = r2.m[6] * v.z + r2.m[0] * v.x + r2.m[3] * v.y;
-        out->y = r2.m[7] * v.z + r2.m[1] * v.x + r2.m[4] * v.y;
-        out->z = r2.m[8] * v.z + r2.m[2] * v.x + r2.m[5] * v.y;
+        Mat33 r2;
+        r2.Assign(*FUN_00453b20(&tmp1, dir, twist));
+        out->x = r2.zAxis.x * v.z + r2.xAxis.x * v.x + r2.yAxis.x * v.y;
+        out->y = r2.zAxis.y * v.z + r2.xAxis.y * v.x + r2.yAxis.y * v.y;
+        out->z = r2.zAxis.z * v.z + r2.xAxis.z * v.x + r2.yAxis.z * v.y;
     }
     return out;
 }
@@ -3784,9 +3772,9 @@ void MinimapWin::Update()
         return;
     if (sp10 == 0)
         return;
-    if (PlanetModel() == 0)
+    if (SP::PlanetModel() == 0)
         return;
-    if (PlanetModel()->f24 == 0)
+    if (SP::PlanetModel()->mpISphere == 0)
         return;
     GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
     unsigned flags = m35c;
@@ -4334,7 +4322,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                     (*(void (__thiscall**)(void*))(*(u32*)layout + 0x24))(layout);
                 }
                 FUN_0067cab0(0);
-                FUN_008017f0(0);
+                ((cSPUICursorManager*)0)->SetCursorAttachment(0);
                 void* h = *(void**)((char*)self + 0x980);
                 if (h != 0) {
                     *(void**)((char*)self + 0x980) = 0;
@@ -4377,13 +4365,13 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                 FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
             } else if (fl & 0x100) {
                 void* p = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x10))(city);
-                FUN_00b25f40(SP_NounManager(p));
+                ((SP::cGameNounManager*)SP_NounManager(p))->GetCivilizationById((unsigned int)p);
                 FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
             } else if (fl & 0x4000) {
                 void* r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
                 if (r != (void*)-1) {
                     r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                    FUN_00b25f40(SP_NounManager(r));
+                    ((SP::cGameNounManager*)SP_NounManager(r))->GetCivilizationById((unsigned int)r);
                     FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
                 }
             } else if (fl & 0x20) {
@@ -4419,7 +4407,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         if (!parent)
             return false;
     }
-    uint32_t mode = App()->GetGameMode();
+    uint32_t mode = ((cApp*)SP::App())->GetGameMode();
     if (!(local.mFlags & 8) && local.mpObject) {
         IQueried* q = local.mpObject->Query(0x1186577);
         if (q && q->IsMinimapObject())
@@ -4578,7 +4566,8 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
             { 0.5f, 0.5f, 0xffbfbfff, 20.0f },
             { 1.0f, 1.0f, 0xffffffbf, 6.0f },
         };
-        cRouteObjectVector& routes = SP::NounManager()->GetGameDataVector(
+        SP::cGameNounManager_s00e1_0e30* nmgr = (SP::cGameNounManager_s00e1_0e30*)SP::NounManager();
+        cRouteObjectVector& routes = nmgr->GetGameDataVector(
             (GameDataFn)CreateGameDataVector, (GameDataFn)Fn_00d3d420,
             (GameDataFn)GameDataFn_e10060, (GameDataFn)FUN_00b1e500, 0x2b8a4e7)->mData;
         for (uint32_t i = 0; i < routes.size(); ++i) {
@@ -4627,7 +4616,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
     }
 
     draw.SetColor(0xffbfbfff);
-    cPlanetModel_s00e1_0e30* model = SP::PlanetModel_s00e1_0e30();
+    cPlanetModel_s00e1_0e30* model = (cPlanetModel_s00e1_0e30*)SP::PlanetModel();
     cPlanet_s00e1_0e30* planet = model ? model->mpPlanet : 0;
     if (mbTradeRoutesDirty && planet) {
         mbTradeRoutesDirty = false;

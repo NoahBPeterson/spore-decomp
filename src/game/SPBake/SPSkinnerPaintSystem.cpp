@@ -20,6 +20,8 @@
 #include "SP/cJobManager.h"
 #include "SP/cMeshData.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cRuntimeCreatureBlock.h"
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
@@ -147,8 +149,6 @@ Vec3F Vec3Negate(const Vec3F& v);                                            // 
 Vec3F& Vec3MulAssign(Vec3F& v, const float& s);                              // 0x0041dba0
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
-bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
-int  GetIntProperty(SP::cPropertyList* list, unsigned id);                   // 0x006a2660
 bool GetBoolProperty(SP::cPropertyList* list, unsigned id);                  // 0x006a25a0
 void MeshAORender_Unload(nSPSkinner::cMeshAORender* aor);                    // 0x00516d30
 
@@ -262,7 +262,6 @@ struct cRetailMesh : public nSPSkinner::cMesh {
     }
     void ClearTextureIndices() { mTextureIndices_TV.erase(mTextureIndices_TV.mpBegin, mTextureIndices_TV.mpEnd); }
     int AddRef() { return mRefCount++ + 1; }
-    int Release();                                                           // 0x00453540
 };
 
 // Retail SP::cSkinObject has mTextureSubRects at +0x90 and mBakedParts at +0xa4 (+4 shift vs dev header)
@@ -524,13 +523,11 @@ struct cMesh_s0052_5360 : public EA::RefCountTemplate<int> {                 // 
     uint32_t mMeshTail[0x4f];                                                // +0x94..+0x1d0
     cMesh_s0052_5360();                                                      // 0x00507380
     int AddRef() { return mRefCount++ + 1; }
-    int Release();                                                           // 0x00453540
     void Prepare();                                                          // 0x00509450
     void Reset();                                                            // 0x00508400
 };
 struct cSkinnerResult_s0052_5360 : public EA::RefCountTemplate<int> {
     int AddRef() { return mRefCount++ + 1; }
-    int Release();                                                           // 0x00453540
     void AddMesh(cMesh_s0052_5360* mesh);                                    // 0x0050c6c0
     void Finish();                                                           // 0x0050c3b0
 };
@@ -691,11 +688,8 @@ struct cMeshAORenderEx_ec70 : public nSPSkinner::cMeshAORender {
 };
 struct cBoneVecEx_ec70 {
 };
-struct cRefCountedThiscall_ec70 {
-    void* vtbl;
-    int mRefCount;
+struct cRefCountedThiscall_ec70 : public EA::RefCountTemplate<int> {
     int AddRef() { return mRefCount++ + 1; }
-    int Release();                                                           // 0x00453540
 };
 struct cTexInstThiscall_ec70 : public SP::cTextureInstance {
     int AddRef() { return _InterlockedIncrement((long volatile*)&mRefCount); }
@@ -1553,8 +1547,8 @@ void nSPSkinner::cPaintSystem::Update(unsigned int dt)
         HandleUpdateMessage(dt);
         v_l12_40 = g_01485720;
         v_l8 = g_01485720;
-        GetFloatProperty(gAppProperties.mpObject, (unsigned int)1976403177, &v_l12_40);
-        GetFloatProperty(gAppProperties.mpObject, (unsigned int)-353190763, &v_l8);
+        SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)1976403177, v_l12_40);
+        SP::GetFloatProperty(gAppProperties.mpObject, (unsigned int)-353190763, v_l8);
         v_l64 = (int)mpMaterial.mpObject;
         v_l68_6 = (int)mCurrentRequest.mpObject;
         *(float*)((char*)v_l68_6 + 112) = *(float*)((char*)v_l64 + 40);
@@ -1594,8 +1588,7 @@ struct cComponentStats {
 };
 } }
 
-struct cPropertyListEx_1d70 : public SP::cPropertyList {
-    int GetIntProperty(unsigned int id);                                     // 0x006a2660
+struct cPropertyListEx_1d70 : public SP::cDirectPropertyList {
 };
 struct cBatchVecEx_1d70 {
     void Transfer(cBatchVecEx_1d70* dst);                                    // 0x00526230

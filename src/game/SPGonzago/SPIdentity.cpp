@@ -3,6 +3,19 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/EditorBaseHelpers.h"
+#include "eastl/string.h"
+// 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
+// specialization.  Emit it here as a COMDAT copy too so this file's call links.
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>&
+eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+{
+    const unsigned n = (unsigned)(last - first);
+    for (unsigned i = 0; i < n; ++i)
+        mpBegin[i] = first[i];
+    mpEnd = mpBegin + n;
+    return *this;
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
@@ -64,8 +77,9 @@ struct WStr {
       operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
-  void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
-  void RangeInitialize(const wchar_t* p);          // 0x579a90
+  // Retail folded this string's assign/RangeInitialize into the library's wide string: forward to the real functions.
+  void Assign(const wchar_t* b, const wchar_t* e) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(b, e); }  // 0x423650
+  void RangeInitialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }                                          // 0x579a90
   static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
     memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
     return pDestination + (pSourceEnd - pSource);
@@ -77,7 +91,6 @@ struct WStr {
     *mpEnd = 0;
   }
 };
-struct WStrRange { const wchar_t* begin; const wchar_t* end; };
 struct PairUW {
   unsigned key;
   WStr str;
@@ -379,8 +392,8 @@ extern "C" void RegisterDirectory(unsigned key, const wchar_t* path) throw(...)
   if (*(wchar_t*)((char*)s.mpBegin + n * 2 - 2) != 0x2f)
     ((wstring*)&s)->push_back(0x2f);
   WStr* v = g_dirMap.OpBr(&key);
-  if ((WStrRange*)&s != (WStrRange*)v)
-    v->Assign((const wchar_t*)s.mpBegin, (const wchar_t*)s.mpEnd);
+  if (&s != v)
+    v->Assign(s.mpBegin, s.mpEnd);
 }
 
 // @ 0x01320f20

@@ -33,6 +33,8 @@ using SP::cString;
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
+#include "SP/Accessor.h"
+#include "EA/EAString.h"
 struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
     void FUN_0063ece0(bool);  // 0x0063ece0
 };
@@ -127,8 +129,9 @@ namespace SPUIHelpers {
 void BeginModal(IWindow* w, int a, int b);                                                 // 0x008099A0
 }
 namespace SPUIHelpers {
-void EndModal(IWindow* w, int a, int b);                                                   // 0x00809C50
+bool EndModal(IWindow* w, int result, bool flag);                                          // 0x00809C50
 }
+using SPUIHelpers::EndModal;
 struct cAppProps { char pad[0x118]; int mFlag; };
 struct cAppPropsHolder { char pad[0x3c]; cAppProps* mpProps; };
 extern cAppPropsHolder* sAppProperties;                                                    // 0x015FD918
@@ -192,8 +195,8 @@ public:
 
     cAppModeEditorBase_s0063_54c0* mApp;                                                              // +0xc
     cSPPlayMode_s0063_54c0* mPlayMode;                                                                // +0x10
-    cSPUILayout_s0063_54c0 mLayout;                                                                   // +0x14
-    cSPUILayout_s0063_54c0 mCameraControlsLayout;                                                     // +0x2c
+    cSPUILayout mLayout;                                                                   // +0x14
+    cSPUILayout mCameraControlsLayout;                                                     // +0x2c
     bool mbLayoutInit;                                                                     // +0x44
     char pad45[3];
     EA::Stopwatch_s0063_54c0 mUI_Init_Timer;                                                          // +0x48
@@ -324,13 +327,12 @@ struct cProfScope {
     void End();   // 0x0067C420
 };
 cProfScope* __stdcall BeginProfScope(int a, int b);           // 0x0067CAC0
-void EndModal(IWindow_s0063_6320* w, int a, int b);                      // 0x00809C50 (cdecl)
 struct cSPPlayModeUI {
     char pad0[0xC];
     cAppModeEditorBase* mpEditor;       // +0x0C
     void* mpPlayMode;                   // +0x10
-    cSPUILayout_s0063_6320 mLayout;                // +0x14
-    cSPUILayout_s0063_6320 mCameraControlsLayout;  // +0x2C
+    cSPUILayout mLayout;                // +0x14
+    cSPUILayout mCameraControlsLayout;  // +0x2C
     bool mbLayoutInit;                  // +0x44
     char pad45[0x64 - 0x45];
     IWindow_s0063_6320* mpMovieSavedDialog;        // +0x64
@@ -405,9 +407,6 @@ struct IMessageServer {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void PostMSG(uint32_t a, uint32_t b, uint32_t c); // +0x14
 };
-namespace SP {
- IMessageServer* MessageServer();   // 0x0067DCC0
-}
 struct IPaletteObject {
     virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03(); virtual void p04();
     virtual void p05(); virtual void p06();
@@ -457,8 +456,8 @@ struct cSPPlayModeUI_s0063_6560 {
     uint32_t pad00[3];
     cAppModeEditorBase_s0063_6560* mpEditor;       // +0x0C
     cSPPlayMode_s0063_6560* mpPlayMode;            // +0x10
-    cSPUILayout_s0063_6560 mLayout;                // +0x14
-    cSPUILayout_s0063_6560 mCameraControlsLayout;  // +0x2C
+    cSPUILayout mLayout;                // +0x14
+    cSPUILayout mCameraControlsLayout;  // +0x2C
     uint32_t pad44[(0x60 - 0x44) / 4];
     bool mbField60;                     // +0x60
 
@@ -522,9 +521,6 @@ typedef basic_string_s0063_73e0<wchar_t> string16_s0063_73e0;
 namespace EA {
 eastl::string16_s0063_73e0 ConvertToString16(const char* p, int length = -1);   // 0x0093C5A0
 }
-namespace EA {
-eastl::string16_s0063_73e0 ConvertToString16(const eastl::string_s0063_73e0& s);           // 0x0093C6D0
-}
 struct cAppModeEditorBase_s0063_73e0 {
     char pad78[0x78];
     cSPEditorUI_s0063_73e0* mpEditorUI;        // +0x78
@@ -577,13 +573,12 @@ struct IWindow_s0063_73e0 {
     virtual void v53(); virtual void v54(IWindow_s0063_73e0* p);         // +0xD8
     virtual void v55(IWindow_s0063_73e0* p);                             // +0xDC
 };
-void EndModal(IWindow_s0063_73e0* w, int a, int b);                      // 0x00809C50 (cdecl)
 struct cSPPlayModeUI_s0063_73e0 {
     char pad0[0xC];
     cAppModeEditorBase_s0063_73e0* mpEditor;       // +0x0C
     void* mpPlayMode;                   // +0x10
-    cSPUILayout_s0063_73e0 mLayout;                // +0x14
-    cSPUILayout_s0063_73e0 mCameraControlsLayout;  // +0x2C
+    cSPUILayout mLayout;                // +0x14
+    cSPUILayout mCameraControlsLayout;  // +0x2C
     bool mbLayoutInit;                  // +0x44
     char pad45[0x64 - 0x45];
     IWindow_s0063_73e0* mpMovieSavedDialog;        // +0x64
@@ -855,7 +850,7 @@ struct cSPPlayModeUI_s0063_4490 : IWinProcU, RefCountBaseU {
     cAppMode* mApp;            // +0x0c
     void* mPlayMode;           // +0x10
     cSPUILayout_s0063_4490 mLayout;       // +0x14
-    cSPUILayout_s0063_4490 mLayout2;      // +0x2c
+    cSPUILayout mLayout2;      // +0x2c
     uint8_t mFlag44;           // +0x44
     uint8_t mFlag45;           // +0x45
     StopwatchU mTimer;         // +0x48
@@ -896,9 +891,7 @@ UIHelperObj* __stdcall FUN_0067cac0(int a, int b);
 struct WinMgrHandler { };
 struct WinMgrOwner { uint32_t pad[0x2d8 / 4]; WinMgrHandler* mHandler; };
 struct WinMgr { virtual void w0(); virtual void* GetCurrent(); };
-WinMgr* WindowManager();
 void BeginModal(UIWin* w, int a, int b);
-void EndModal(UIWin* w, int a, int b);
 struct cSPUITooltipWinProc_s0063_4490 : IRefCountU {
     uint32_t pad[0x68 / 4 - 1];
     cSPUITooltipWinProc_s0063_4490(const wchar_t* cls, uint32_t id, const wchar_t* text);   // 0x00835e30
@@ -1042,7 +1035,7 @@ cSPPlayModeUI_s0063_4490::cSPPlayModeUI_s0063_4490()
 // @ 0x00634c80
 void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
 {
-    UIWin* w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab570, true));
+    UIWin* w = ((UIWin*)mLayout2.FindWindowByID(0x4cab570, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1051,7 +1044,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->Zoom(gBtnFx0);
         }
     }
-    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab571, true));
+    w = ((UIWin*)mLayout2.FindWindowByID(0x4cab571, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1060,7 +1053,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->Zoom(gBtnFx1);
         }
     }
-    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab56f, true));
+    w = ((UIWin*)mLayout2.FindWindowByID(0x4cab56f, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1069,7 +1062,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->RotateLeftRight(gBtnFx2);
         }
     }
-    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab56e, true));
+    w = ((UIWin*)mLayout2.FindWindowByID(0x4cab56e, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1342,12 +1335,12 @@ void cSPPlayModeUI_s0063_4490::SetSendEmailDialogVisibility(bool v)
     if (v) {
         FUN_0067cac0(0, 1)->FUN_0067c420();
         BeginModal(w, 0, 0);
-        void* p = WindowManager()->GetCurrent();
+        void* p = ((WinMgr*)SP::WindowManager())->GetCurrent();
         WinMgrOwner* o = p ? (WinMgrOwner*)((char*)p - 4) : 0;
         ((Dbg_s0080_2a30*)o->mHandler)->Show(0);
     } else {
         FUN_0067cac0(1, 1)->FUN_0067c420();
-        EndModal(w, 0, 0);
+        EndModal((IWindow*)w, 0, 0);
     }
 }
 
@@ -1458,7 +1451,7 @@ bool SP::cSPPlayModeUI_s0063_54c0::Init(SP::cAppModeEditorBase_s0063_54c0* app, 
     mPlayMode = pm;
     if (app == 0) return false;
     if (pm == 0) return false;
-    bool ok = ((cSPUILayout*)&mLayout)->Init(L"PlayMode", 0x40464100, false, 0x5b598fa);
+    bool ok = mLayout.Init(L"PlayMode", 0x40464100, false, 0x5b598fa);
     if (!ok) return ok;
     {
     {
@@ -1478,9 +1471,9 @@ bool SP::cSPPlayModeUI_s0063_54c0::Init(SP::cAppModeEditorBase_s0063_54c0* app, 
         ui->AttachWinProc();
         cam = mApp->mpEditorUI->FindWindowByID(0x4fcc582);
         if (cam) {
-            cSPUILayout_s0063_54c0* cl = &mCameraControlsLayout;
-            ((cSPUILayout*)cl)->Init(L"CameraControls", 0x40464100, true, 0x5b598fa);
-            ((cSPUILayout*)cl)->SetParentWin((EA::UTFWin::IWindow*)cam, true, 0x5b598fa);
+            cSPUILayout* cl = &mCameraControlsLayout;
+            cl->Init(L"CameraControls", 0x40464100, true, 0x5b598fa);
+            cl->SetParentWin(cam, true, 0x5b598fa);
         }
     }
     AddEditorUIToolTip(0x3f67720, 0x4598e97, L"*Send Mail*", 0, 0);
@@ -1709,7 +1702,7 @@ void cSPPlayModeUI::HideMovieSavedDialogCustom()
     BeginProfScope(1, 1)->End();
 
     if (mpMovieSavedDialog)
-        EndModal(mpMovieSavedDialog, 0, 0);
+        EndModal((IWindow*)mpMovieSavedDialog, 0, 0);
 
     IWindow_s0063_6320* w = FindPlayModeUIWindow(0x5b60540);
     if (w && mpMovieSavedDialog) {
@@ -1736,7 +1729,7 @@ void cSPPlayModeUI::HideMovieSavedDialogCustom()
 // @ 0x00636560
 bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
 {
-    if (!((cSPUILayout*)&mLayout)->IsVisible())
+    if (!mLayout.IsVisible())
         return false;
     mbField60 = false;
     if (msg->mType == 0x287259f6) {
@@ -1771,7 +1764,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetAnimButtonsEnabled(true);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetExpansionAnimButtonsEnabled(false);
             ((SP::cSPPlayMode*)mpPlayMode)->ResetExpansionAnimWindow();
-            SP::MessageServer()->PostMSG(0x52f180, 0x1a, 0);
+            ((IMessageServer*)SP::MessageServer())->PostMSG(0x52f180, 0x1a, 0);
         } else {
             EnableWindow(FindPlayModeUIWindow(0x5ac71d8), false);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetTabIndentOn();
@@ -1788,7 +1781,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x3fc4334: case 0x3fc433c: case 0x3fc4344: case 0x3fc4350: case 0x3fc4358: case 0x3fc435c:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         mpPlayMode->HandleCommand(msg->mCommandID);
-        SP::MessageServer()->PostMSG(0x52f180, 0x1b, 0);
+        ((IMessageServer*)SP::MessageServer())->PostMSG(0x52f180, 0x1b, 0);
         return false;
 
     case 0x4066678:
@@ -1867,7 +1860,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
             ((SP::cSPPlayModeUI*)this)->SetUIGroupVisible(0x40eb7e8, true);
             ((SP::cSPPlayModeUI*)this)->SetUIGroupVisible(0x40eb7f8, true);
             ((SP::cSPPlayModeUI*)this)->SetUIGroupVisible(0x40eb818, true);
-            SP::MessageServer()->PostMSG(0x52f180, 0x1f, 0);
+            ((IMessageServer*)SP::MessageServer())->PostMSG(0x52f180, 0x1f, 0);
         } else {
             IWindow_s0063_6560* w = FindPlayModeUIWindow(0x5ac71db);
             if (w) w->SetFlag(2, true);
@@ -1958,25 +1951,25 @@ bool cSPPlayModeUI_s0063_73e0::Shutdown()
     if (mpEditor && mpEditor->mPaintPaletteObject)
         ((cSPEditorNaming*)mpEditor->mPaintPaletteObject)->ResetParentWin();
 
-    ((cSPUILayout*)&mCameraControlsLayout)->Shutdown(true);
+    mCameraControlsLayout.Shutdown(true);
 
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x4816f20);
     typedef void (__thiscall* V55)(IWindow_s0063_73e0*, IWindow_s0063_73e0*);
     void** vt = *(void***)w + 0x37;
-    ((V55)*vt)(w, ((IWindow_s0063_73e0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true)));
+    ((V55)*vt)(w, ((IWindow_s0063_73e0*)mLayout.FindWindowByID(0xffffffff, true)));
 
     w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
     w->SetFlag(1, 0);
 
     w = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
     BeginProfScope(1, 1)->End();
-    EndModal(w, 0, 0);
+    EndModal((IWindow*)w, 0, 0);
 
     ((SP::cSPPlayModeUI_s0063_54c0*)this)->ResetSendEmailWindow();
     ((cSPPlayModeUI*)this)->HideMovieSavedDialogCustom();
     ((SP::cSPPlayModeUI_s0063_54c0*)this)->HideYouTubeLoginDialog();
 
-    ((cSPUILayout*)&mLayout)->Shutdown(true);
+    mLayout.Shutdown(true);
     mbLayoutInit = false;
     return true;
 }
@@ -1984,20 +1977,26 @@ bool cSPPlayModeUI_s0063_73e0::Shutdown()
 // @ 0x006374b0
 void cSPPlayModeUI_s0063_73e0::SetYTUsername(const eastl::string_s0063_73e0& s)
 {    struct Local {
-        static inline void Set(IWindow_s0063_73e0* win, const eastl::string16_s0063_73e0& text) {
+        static inline void Set(IWindow_s0063_73e0* win, const eastl::string16& text) {
             win->SetCaption(text.c_str());
         }
     };
-    Local::Set(FindPlayModeUIWindow(0x5650498), EA::ConvertToString16(s));}
+    char buf16[sizeof(eastl::string16_s0063_73e0)];
+    eastl::string16_s0063_73e0* p16 = (eastl::string16_s0063_73e0*)buf16;
+     Local::Set(FindPlayModeUIWindow(0x5650498), *EA::ConvertToString16((eastl::string16*)p16, *(const eastl::string8*)&s));
+    p16->~basic_string_s0063_73e0();}
 
 // @ 0x00637510
 void cSPPlayModeUI_s0063_73e0::SetYTPassword(const eastl::string_s0063_73e0& s)
 {    struct Local {
-        static inline void Set(IWindow_s0063_73e0* win, const eastl::string16_s0063_73e0& text) {
+        static inline void Set(IWindow_s0063_73e0* win, const eastl::string16& text) {
             win->SetCaption(text.c_str());
         }
     };
-    Local::Set(FindPlayModeUIWindow(0x5650500), EA::ConvertToString16(s));}
+    char buf16[sizeof(eastl::string16_s0063_73e0)];
+    eastl::string16_s0063_73e0* p16 = (eastl::string16_s0063_73e0*)buf16;
+     Local::Set(FindPlayModeUIWindow(0x5650500), *EA::ConvertToString16((eastl::string16*)p16, *(const eastl::string8*)&s));
+    p16->~basic_string_s0063_73e0();}
 
 #include <ctype.h>
 #undef isalpha
@@ -2252,7 +2251,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
         w->SetFlag(1, 0);
         IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
         BeginProfScope(1, 1)->End();
-        EndModal(dlg, 0, 0);
+        EndModal((IWindow*)dlg, 0, 0);
         ((SP::cSPPlayModeSubModePhoto*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f1f, L"*My email invalid*");
         bFailed = true;
     }
@@ -2268,7 +2267,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
             w->SetFlag(1, 0);
             IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
             BeginProfScope(1, 1)->End();
-            EndModal(dlg, 0, 0);
+            EndModal((IWindow*)dlg, 0, 0);
             ((SP::cSPPlayModeSubModePhoto*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f49, L"*Recipients email invalid*");
             bFailed = true;
         }
@@ -2282,7 +2281,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
     const wchar_t* const pUrl = *StatusDisplay()->GetURL();
     strings.d.sprintf("%s", EA::ConvertToString8Impl(pUrl, -1));
 
-    if (!bFailed) SP::MessageServer()->PostMSG(0x56cd8c4, (uint32_t)&strings, 0);
+    if (!bFailed) ((IMessageServer*)SP::MessageServer())->PostMSG(0x56cd8c4, (uint32_t)&strings, 0);
     return bFailed;
 }
 

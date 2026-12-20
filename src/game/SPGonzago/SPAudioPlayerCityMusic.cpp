@@ -15,6 +15,14 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Messaging/HandlerHelpers.h"
+
+// 0x00579a90 is the wide string's RangeInitialize; ContainerWriter::String is that same string.
+// Route the header's out-of-line method to the real cWString definition.
+inline void ContainerWriter::String::RangeInitialize(const wchar_t* text) {
+    ((cWString*)this)->RangeInitialize(text);
+}
+
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void NoOp();  // 0x00c2e4e0
@@ -180,7 +188,7 @@ struct Elem6c {
 // ---- items of slice s00ead1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy_(void* d, const void* s, unsigned n);                          // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove_imp(void* d, const void* s, unsigned n); // 0x013cc480
-extern "C" void* g_tab_1488420[3];     // 0x01488420
+extern "C" unsigned int g_tab_1488420[3];     // 0x01488420
 extern char PTR_01488444;          // 0x01488444 (vftable)
 extern char PTR_0148843c;          // 0x0148843c
 extern char PTR_0148842c;          // 0x0148842c
@@ -192,7 +200,6 @@ extern "C" void _ReadWriteBarrier(void);
 typedef unsigned char u8;
 typedef unsigned int u32;
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
-void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 void  __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
 void  __cdecl KillSetiEffects(void* a, void* b);                // 0x00435ed0
 void* __stdcall ListErase(void* out, void* a, void* b);         // 0x00973d10
@@ -238,11 +245,6 @@ struct cIntV_00da1e70 {
     int* mpBegin_00;
     int* mpEnd_04;
     int* mpCap_08;
-};
-struct cWStrInit_00579a90 {
-};
-struct cRng_00a68fb0 {
-    double   RandomDoubleUniform();                  // 0x009360d0 (thiscall)
 };
 struct cFloatVec {
     float* mpBegin_00;   // +0x00
@@ -319,15 +321,15 @@ struct cPlayerCityMusicTail {
     u8    pad_1d4[0x1e0 - 0x1d4];
     float* mp_1e0;                       // +0x1e0
     u8    pad_1e4[0x1f4 - 0x1e4];
-    void* mp_1f4;                        // +0x1f4
-    void* mp_1f8;                        // +0x1f8
-    void* mp_1fc;                        // +0x1fc
-    void* mp_200;                        // +0x200
-    void* mp_204;                        // +0x204
-    void* mp_208;                        // +0x208
-    void* mp_20c;                        // +0x20c
-    void* mp_210;                        // +0x210
-    int   mn_214;                        // +0x214
+    EA::Messaging::Server* mp_1f4;       // +0x1f4
+    EA::Messaging::IHandler* mp_1f8;     // +0x1f8
+    unsigned int const* mp_1fc;          // +0x1fc
+    unsigned int mp_200;                 // +0x200
+    int   mp_204;                        // +0x204
+    EA::Messaging::Server* mp_208;       // +0x208
+    EA::Messaging::IHandler* mp_20c;     // +0x20c
+    unsigned int const* mp_210;          // +0x210
+    unsigned int mn_214;                 // +0x214
     int   mn_218;                        // +0x218
 };
 }
@@ -1535,10 +1537,10 @@ void cPlayerCityMusic_s00ea_d1a0::Start(int arg)
     mp_10c = p;
     if (p == 0) return;
     char* base = (char*)this + 4;
-    void* h = SP::MessageServer();
+    EA::Messaging::Server* h = SP::MessageServer();
     t->mp_208 = h;
-    t->mp_20c = base;
-    t->mp_210 = (void*)g_tab_1488420;
+    t->mp_20c = (EA::Messaging::IHandler*)base;
+    t->mp_210 = g_tab_1488420;
     t->mn_214 = 3;
     t->mn_218 = 0;
     if (h != 0 && base != 0) {
@@ -1560,10 +1562,10 @@ void cPlayerCityMusic_s00ea_d1a0::Stop()
     Reset(0);
     PostSoundMessage((unsigned int)mp_10c, 0);
     *(void* volatile*)&mp_10c = 0;
-    void* h = *(void* volatile*)&t->mp_208;
+    EA::Messaging::Server* h = *(EA::Messaging::Server* volatile*)&t->mp_208;
     if (h != 0) {
         t->mp_208 = 0;
-        RemoveHandler(h, t->mp_20c, t->mp_210, (void*)t->mn_214, (void*)t->mn_218);
+        EA::Messaging::RemoveHandler(h, t->mp_20c, t->mp_210, t->mn_214, t->mn_218);
     }
 }
 }}  // namespace SP::Audio
@@ -1700,14 +1702,14 @@ cPlayerCityMusic_s00ea_d1a0::~cPlayerCityMusic_s00ea_d1a0()
     mpVtbl_008 = (void*)&PTR_0148842c;
     _ReadWriteBarrier();
     if (t->mp_208 != 0) {
-        void* h = t->mp_208;
+        EA::Messaging::Server* h = t->mp_208;
         t->mp_208 = 0;
-        RemoveHandler(h, t->mp_20c, t->mp_210, (void*)t->mn_214, (void*)t->mn_218);
+        EA::Messaging::RemoveHandler(h, t->mp_20c, t->mp_210, t->mn_214, t->mn_218);
     }
     if (t->mp_1f4 != 0) {
-        void* hh = t->mp_1f4;
+        EA::Messaging::Server* hh = t->mp_1f4;
         t->mp_1f4 = 0;
-        RemoveHandler(hh, t->mp_1f8, t->mp_1fc, t->mp_200, t->mp_204);
+        EA::Messaging::RemoveHandler(hh, t->mp_1f8, t->mp_1fc, t->mp_200, t->mp_204);
     }
     if (t->mp_1e0)
         operator delete[](t->mp_1e0);
@@ -2558,7 +2560,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     u32 step = (u32)(long long)(frac + 0.5) + 1;
     float r;
     do {
-        r = (float)((cRng_00a68fb0*)pThis->mRng)->RandomDoubleUniform();
+        r = (float)((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomDoubleUniform();
         step++;
     } while (table[(step - 1) % rows] < r);
 

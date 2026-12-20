@@ -36,14 +36,14 @@ using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/GameMode.h"
+#include "SP/GonzagoAccessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameObject;
 struct VObj174;
 float FUN_00c88d90(VObj174*);  // 0x00c88d90
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cIModelWorld; }
-namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
@@ -224,8 +224,6 @@ inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 // flat helpers/classes used by HandleSimulationUpdate (0x00e92ca0)
 #define FU8(p, off)  (*(uint8_t*)((char*)(p) + (off)))
 extern "C" char g_16c5b34[];                           // 0x016c5b34 identity rotation
-int      GetCurrentGameMode();                         // 0x00b5b800
-void*    GonzagoModelWorld(void* key);                 // 0x00b3d520
 void*    sim_b3d310();                                  // 0x00b3d310
 void     e92a10_c(void* p);                             // 0x00e92a10
 float*   b46d660(float* a, float* b);                   // 0x0046d660
@@ -1318,7 +1316,8 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
 
     if (VC0_s00e9_2ca0(bool, mpObject, 0x88)) {
         float* pos = (float*)VC1_s00e9_2ca0(void*, mpObject, 0x98, void*, &mColor);
-        void* world = GonzagoModelWorld(pos);
+        (void)pos;
+        void* world = SP::GonzagoModelWorld();
         void* m = (void*)VC1_s00e9_2ca0(void*, this, 0x0c, void*, world);
         v28(m);
         cSpatialObject_s00e9_2ca0* o = mpObject;
@@ -1386,7 +1385,7 @@ void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int 
         if (model != 0)
             ((cSPTransformOps*)((char*)model + 8))->Assign(&msg);
 
-    if (GetCurrentGameMode() == 0x1654c01 && FU8(&mpObject->mModelKey, 1) == 0) {
+    if (SP::GetCurrentGameMode() == 0x1654c01 && FU8(&mpObject->mModelKey, 1) == 0) {
         cSpatialObject_s00e9_2ca0* o = mpObject;
         if ((o->mFlags & 0x1000) != 0) {
             if (((cSimB*)sim_b3d310())->GetFlag(o)) {

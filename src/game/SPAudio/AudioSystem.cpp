@@ -9,6 +9,7 @@ extern "C" char g_1452970[];
 
 #include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Hash/HashString.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cIReleaseCallback.h"
@@ -21,6 +22,8 @@ extern "C" char g_1452970[];
 #include "EA/Audio/IMixable.h"
 #include "EA/IO/FileStream.h"
 #include "EA/Audio/ResourceDeviceDriver.h"
+#include "EA/Audio/ResourceVoiceTemplate.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "EA/Audio/Subscription.h"
 #include <intrin.h>
 #include "EA/Audio/ISystem.h"
@@ -97,7 +100,6 @@ int g_166d9f8 = 0;
 typedef unsigned char u8;
 typedef unsigned int  u32;
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
-unsigned int __cdecl FNV1_String8(const void* s, unsigned int basis, int flag);
 struct Mutex {
     void Lock(void* tag);   // 0x9221b0 (EA::Thread::Mutex::Lock)
     void Unlock();          // 0x922270 (EA::Thread::Mutex::Unlock)
@@ -1059,7 +1061,6 @@ struct ThreadParams {
 unsigned GetDefaultAffinity();                                   // 0x00922920
 struct Cond {
     char pad[0x60];
-    int Wait(Mutex_s00a2_4e10* m, const char* name);                        // 0x00921f80
 };
 struct Thread {
     char pad[8];
@@ -1236,13 +1237,15 @@ namespace Audio {
 struct IVisualEffect { void** vftable; };
 }
 }
+struct AutoRefCount {
+    void* p;
+    AutoRefCount* AsPPTypeParam();                 // 0x00a16f40
+};
 namespace EA {
 namespace Audio {
-struct VisualEffectRef {
-    IVisualEffect* mp;
-    VisualEffectRef() : mp(0) {}
-    ~VisualEffectRef() { if (mp) vcall<void>(mp, 4); }
-    void** AsPPTypeParam();                        // 0xa16f40
+struct VisualEffectRef : ::AutoRefCount {
+    VisualEffectRef() { p = 0; }
+    ~VisualEffectRef() { if (p) vcall<void>(p, 4); }
 };
 }
 }
@@ -1429,9 +1432,8 @@ struct MapUU {
 };
 static inline void ObjAddRef(void* p) { VCALL(void(__thiscall*)(void*), p, 0)(p); }
 static inline void ObjRelease(void* p) { VCALL(void(__thiscall*)(void*), p, 4)(p); }
-struct FxRef {
-    void* p;
-    FxRef() : p(0) {}
+struct FxRef : ::AutoRefCount {
+    FxRef() { p = 0; }
     ~FxRef()
     {
         if (p)
@@ -1449,7 +1451,6 @@ struct FxRef {
         }
         return *this;
     }
-    void** AsPP();  // 0x00a16f40
 };
 struct FxRef2 {  // AutoRefCount with out-of-line assignment (0x00b5f950)
     void* p;
@@ -1775,7 +1776,6 @@ struct MsgServer {
     virtual void Send(uint id, void* msg, uint flags);   // slot 5 (+0x14)
 };
 MsgServer* __cdecl GetServer();                          // EA::Messaging::GetServer 0x00883860
-void __cdecl RemoveHandler(uint a, uint b, uint c, uint d, uint e);   // EA::Messaging::RemoveHandler 0x00571db0
 struct MsgBase {
     int refcount;           // +4
     MsgBase() : refcount(0) {}
@@ -3216,10 +3216,10 @@ struct HTable {
     void* End() const { return mpBucketArray[mnBucketCount]; }
     bool  NotFound(const void* itNode) const { return itNode == End(); }
 };
-template <class T> struct AutoRefCount {
+template <class T> struct AutoRefCountLocal_af30 {
     T* mpObject;
-    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCountLocal_af30(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCountLocal_af30() { if (mpObject) mpObject->Release(); }
 };
 struct RBTree_s00a2_5c40 {  // 0x9a9600 / 0xa24210
     void* mpRoot;
@@ -3230,12 +3230,7 @@ struct RBTree_s00a2_5c40 {  // 0x9a9600 / 0xa24210
 struct SubTree { void __thiscall DoNukeSubtree(void* n); };   // 0x9a9600-style
 // the destructor's view of the 0x00a26860 object: a base whose destructor restores vtable 0x13eb394, and an rbtree at
 // +4 that nukes its nodes from the root at +0x10 when destroyed
-struct SubTreeHolder {
-    uint  mAnchor[3];         // +0x00
-    void* mpRoot;             // +0x0c
-    uint  mRest[2];           // +0x10
-    void __thiscall DoNukeSubtree(void* n);
-    ~SubTreeHolder() { DoNukeSubtree(mpRoot); }
+struct SubTreeHolder : WorldMapStorage {
 };
 struct TreeOwnerBase_00a26860 { virtual void Slot0(); ~TreeOwnerBase_00a26860() {} };
 struct __declspec(novtable) TreeOwner_00a26860 : TreeOwnerBase_00a26860 {
@@ -3406,12 +3401,11 @@ struct Snd_s00a2_8120 : SndA, SndB {
     Snd_s00a2_8120* listNext;                                            // +0x10
     Snd_s00a2_8120* listPrev;                                            // +0x14
 };
-struct Command {
+struct Command : EA::Audio::Command {
     bool   GetUint32(unsigned hash, unsigned* out);           // 0x00a0fab0
     char*  GetString8(unsigned hash);                         // 0x00a0fb60
     bool   GetBool(unsigned hash, bool* out);                 // 0x00a0fa70
     bool   GetVoidPtr(unsigned hash, void** out);             // 0x00a0fb90
-    void*  EnumParameter(void** value, unsigned* id2, unsigned* type, void** extra); // 0x00a0f880
 };
 struct IConfig {
 virtual void c00();
@@ -3755,7 +3749,6 @@ extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
 extern const float   g_01470f1c;   // 0x01470f1c
 extern const float   g_13eb95c; // 0x013eb95c
 extern "C" void* FUN_008d5d00() throw(...);                                  // 0x008d5d00
-void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };
 struct PairU { unsigned first; void* second; };
@@ -4131,7 +4124,6 @@ struct ARVector {
                          (((u32)(x) << 8) & 0xff0000) | ((u32)(x) << 24))))
 extern void* g_pSystem_s00a2_af30;                                       // 0x0166d9f4
 unsigned int __cdecl ReadLine(void* s, char* b, int n);       // 0x0093a8b0
-u32  __cdecl FNV1_String8(const char* s, u32 seed, int len);  // 0x00932e80
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
 void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
 struct EStr_af30 {
@@ -4151,11 +4143,8 @@ struct SimpleVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd
 struct PHTable_s00a2_af30 { void FreeBuckets(void** buckets, u32 n); };  // 0x00a24480
 struct SubTable_s00a2_af30 { void DoFreeNodes(void* a, void* b); };      // 0x00a1b6c0
 struct VoiceContainer_s00a2_af30;
-struct VoiceTemplate_af30 {
-    bool ConstructVoice(int mode, VoiceContainer_s00a2_af30* vc);   // 0x00a12f90
-};
 struct TemplateRef_af30 {
-    VoiceTemplate_af30* p;
+    EA::Audio::ResourceVoiceTemplate* p;
     void Rel();                                               // 0x007a9610
 };
 struct VoiceContainer_s00a2_af30 {
@@ -4856,7 +4845,7 @@ void Sys::Flush()
     }
     int seq;
     {
-        ScopedLock3 guard(&mMutex, (void*)g_1452970);
+        ScopedLock3 guard(&mMutex, g_1452970);
         mbFlushPending = 1;
         ((Sub264*)&mSub264)->F(&mSub214);
         seq = mFlushSeq;
@@ -4869,7 +4858,7 @@ void Sys::Flush()
 // @ 0x00a20cd0
 unsigned int __stdcall HashString(const void* s)
 {
-    return FNV1_String8(s, 0x811c9dc5, 1);
+    return EA::Hash::FNV1_String8((const char*)s, 0x811c9dc5, 1);
 }
 
 // @ 0x00a20cf0
@@ -5015,7 +5004,7 @@ bool Sys::WithinRange(void* a, int b)
 // @ 0x00a210d0
 void Sys::LockB8()
 {
-    mMutex.Lock((void*)g_1452970);
+    mMutex.Lock(g_1452970);
 }
 
 // @ 0x00a21100
@@ -6786,11 +6775,11 @@ bool System_s00a2_4e10::Init()
     tp.priority = prio;
     mbExitThread = false;
     mStarted = 0;
-    Cond* cond = &mCondInit;
+    EA::Thread::Condition* cond = (EA::Thread::Condition*)&mCondInit;
     unsigned aff = GetDefaultAffinity();
     mTickThread.Begin((void*)TickProc, cond, &tp, aff);
     while (mStarted == 0) {
-        if (cond->Wait(&mMutex, g_lockName) != 0) break;
+        if (cond->Wait((EA::Thread::Mutex*)&mMutex, *(const unsigned int*)g_lockName) != 0) break;
     }
     bool ok = (mStarted == 1);
 
@@ -7896,18 +7885,18 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
             ((SndA*)data)->Release();
     }
     {
-        void* value = 0;
+        unsigned int value = 0;
         unsigned type = 0;
-        void* extra = 0;
+        unsigned int extra = 0;
         unsigned id2 = 0;
-        void* node = cmd.EnumParameter(&value, &id2, &type, &extra);
+        const void* node = cmd.EnumParameter(value, &id2, &type, &extra);
         while (node) {
             if (type == 0) {
                 ((SndB*)((char*)snd + 4))->PropF(0, *(float*)&node, 1);
             } else if (type == 5) {
                 snd->Prop3(5, (unsigned)node, id2);
             }
-            node = cmd.EnumParameter(&value, &id2, &type, &extra);
+            node = cmd.EnumParameter(value, &id2, &type, &extra);
         }
     }
     float gain = 0.0f;
@@ -8608,8 +8597,9 @@ bool Sys_s00a2_90b0::GetTexture2(Key12* key, void** out2, void** out)
         if (db) {
             void* info = 0;
             if (db->Create(key, &info, 1, 6, 1, 0)) {
-                void* holder = 0;
-                void* effect = FUN_00a16f40(&holder, 0, info, 0, key, 0);
+                AutoRefCount holder;
+                holder.p = 0;
+                void* effect = holder.AsPPTypeParam();
                 ((Obj_s00a2_90b0*)p)->v04(mpFactoryB, effect);
                 ((DbInfo*)info)->i9();
                 CopyRefHolder_a29690 holder2;
@@ -9158,7 +9148,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         u32 hash;
         {
             u8 c = (u8)*te; *te = 0;
-            hash = FNV1_String8(tb, 0x811c9dc5u, 1);
+            hash = EA::Hash::FNV1_String8(tb, 0x811c9dc5u, 1);
             *te = (char)c;
         }
         cur += 1;
@@ -9252,7 +9242,7 @@ bool Submix_s00a2_af30::Init(void* param)
     if (!ok) return false;
 
     VoiceContainer_s00a2_af30* vc = (VoiceContainer_s00a2_af30*)(self + 0x10);
-    if (!q.p->ConstructVoice((int)v, vc)) {
+    if (!q.p->ConstructVoice((int)v, *(EA::Audio::VoiceContainer*)vc)) {
         q.Rel();
         return false;
     }
@@ -9764,7 +9754,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
             break;
         void* style = it.node->value;
         if (vcall<bool>(this, 0xe4, a, ref.AsPPTypeParam()))
-            vcall<void>(style, 0x18, c, ref.mp);
+            vcall<void>(style, 0x18, c, ref.p);
         break;
     }
 
@@ -9781,7 +9771,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
             break;
         void* style = it.node->value;
         if (vcall<bool>(this, 0xe4, a, ref.AsPPTypeParam()))
-            vcall<void>(style, 0x1c, c, ref.mp);
+            vcall<void>(style, 0x1c, c, ref.p);
         break;
     }
 
@@ -9905,7 +9895,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
                 if (vcall<bool>(this, 0x138, id, ref.AsPPTypeParam(), 0x21407ee)) {
                     u32 count;
                     Key* keys;
-                    if (vcall<bool>(ref.mp, 0x4c, 0x701ed91e, &count, &keys) && count != 0) {
+                    if (vcall<bool>(ref.p, 0x4c, 0x701ed91e, &count, &keys) && count != 0) {
                         for (u32 i = 0; i < count; ++i) {
                             Key k = *keys++;
                             k.type = 0x1a527db;
@@ -10040,12 +10030,7 @@ int AudioSystem::FUN_00a2d990(void* arg)
 // Deleting destructor of a set holder (0x00a2d9d0): no own vtable store (novtable); the rb-tree set at +4 frees its
 // nodes (0x9a9600), the base restores its vtable, then the object is freed (nothrow).
 void SetHolderFree_a2d9d0(void* p) throw();   // 0xf47380
-struct SetTree_a2d9d0 {
-    char  mAnchor[0xc];
-    void* mpRoot;                              // +0x0c
-    char  rest[8];
-    void DoNukeSubtree(void* node);            // 0x009a9600
-    ~SetTree_a2d9d0() { DoNukeSubtree(mpRoot); }
+struct SetTree_a2d9d0 : WorldMapStorage {
 };
 struct SetHolderBase_a2d9d0 { virtual void v0(); ~SetHolderBase_a2d9d0() { (void)this; } };
 struct __declspec(novtable) SetHolderView_a2d9d0 : SetHolderBase_a2d9d0 {
@@ -10264,7 +10249,7 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
         if (*(uint*)node != *p) break;
         *bucket = *(uchar**)(node + 0x24);
         for (E0Sub_s00a2_e0e0* s = *(E0Sub_s00a2_e0e0**)(node + 0x14); s; ) {
-            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)s->sub)))));
+            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree(s->sub);
             E0Sub_s00a2_e0e0* nx = s->next;
             operator delete[](s);
             s = nx;
@@ -10284,12 +10269,8 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
 
 // hashtable::erase(iterator) over nodes taken from a fixed pool
 struct TreeNode_00a2e1b0;
-struct TreeValue_00a2e1b0 {                      // an rbtree; its destructor frees the nodes
-    char mPad[0xc];
-    TreeNode_00a2e1b0* mpRoot;                   // +0x0c
-    char mPad10[0xc];
-    void DoNukeSubtree(TreeNode_00a2e1b0* node);   // 0x009a9600
-    __forceinline ~TreeValue_00a2e1b0() { DoNukeSubtree(mpRoot); }
+struct TreeValue_00a2e1b0 : WorldMapStorage {      // an rbtree; its destructor frees the nodes
+    char mPad10[0x4];                             // keep +0x08 .. +0x24 (0x1c bytes)
 };
 struct TableNode_00a2e1b0 { uint mKey[2]; TreeValue_00a2e1b0 mValue; TableNode_00a2e1b0* mpNext; };   // +0x24
 struct TableIter_00a2e1b0 { TableNode_00a2e1b0* mpNode; TableNode_00a2e1b0** mpBucket; TableIter_00a2e1b0() {} TableIter_00a2e1b0(const TableIter_00a2e1b0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
@@ -10497,7 +10478,7 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
     if (type == 3) {
         flag = true;
     } else if (type == 4) {
-        if (!VCALL(bool(__thiscall*)(MgrBase*, G48*, void**), this, 0x148)(this, &g_g48, ve.AsPP()))
+        if (!VCALL(bool(__thiscall*)(MgrBase*, G48*, AutoRefCount*), this, 0x148)(this, &g_g48, ve.AsPPTypeParam()))
             return false;
         int kind = VCALL(int(__thiscall*)(void*), ve.p, 0x44)(ve.p);
         if (kind != g_g48.kind) {
@@ -10557,8 +10538,8 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
             c = cur.p;
         }
         int g38 = s_props.m0c;
-        if (!VCALL(bool(__thiscall*)(MgrBase*, unsigned, unsigned, int, void**), this, 0x84)(this, name, id, g38,
-                                                                                               ve.AsPP()))
+        if (!VCALL(bool(__thiscall*)(MgrBase*, unsigned, unsigned, int, AutoRefCount*), this, 0x84)(this, name, id, g38,
+                                                                                               ve.AsPPTypeParam()))
             return false;
         void* inserted;
         l3.Insert(&inserted, c, ve.p);
@@ -11820,7 +11801,7 @@ void SystemDtor::Destroy()
     if (d[2]) {
         uint32_t h = d[2];
         d[2] = 0;
-        RemoveHandler(h, d[3], d[4], d[5], d[6]);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)d[3], (const unsigned int*)d[4], d[5], d[6]);
     }
     d[1] = (uint32_t)vtbl_PaintSystem;
 }

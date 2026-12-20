@@ -14,6 +14,8 @@
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Audio/cEventModifier.h"
 #include "SP/Audio/cSystem.h"
+#include "SP/cPlayerViews.h"
+#include "SP/PropertyHelpers.h"
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
@@ -26,7 +28,6 @@ namespace EA { namespace UTFWin { class IWindow; } }
 struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
     bool ReadTuningValues(Key12 const*);  // 0x00a29be0
 };
-struct node_00a42fe0;
 struct Obj_s00a1_ad70 {  // defined in SPAudio/SmallFunctions.cpp
     int Span();  // 0x00a1ad70
 };
@@ -45,9 +46,6 @@ struct Obj_s00a1_b3f0 {  // defined in SPAudio/SmallFunctions.cpp
 namespace SP {
 struct cSystemTuning;  // defined below with the slice layout
 }
-struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
-    void FUN_00a42fe0(node_00a42fe0**, unsigned int);  // 0x00a42fe0
-};
 namespace SP { namespace Audio { unsigned int StaticConvertSymbolToId(char const*); } }  // 0x00a42200
 namespace SP { namespace Audio { class cEmitterModelSound; } }
 SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound();  // 0x00a42190
@@ -195,7 +193,6 @@ extern SoundNode* gEmptyBucketArray[2];             // 0x0154df28
 
 namespace SP {
 uint32_t gTuningGroupID = 0x40c0c000;                     // 0x015541dc
-float GetPropertyAsFloatArray(void* pConfiguration, uint32_t name, float** ppValues, int* pnValues); // 0x006a08b0
 }
 
 // ---- Timing & OS helpers ----
@@ -831,11 +828,6 @@ struct GroupMap {
 };
 
 struct SoundMap {
-    struct ConfigRef {
-        virtual void v00();
-        virtual void Release(); // +0x04
-    };
-
     struct Node {
         unsigned int mnName;
         uint8_t      mKeyReserved[0x0c];
@@ -843,7 +835,7 @@ struct SoundMap {
         float        mf18;
         float        mf1c;
         float        mf20;
-        ConfigRef*   mpConfig;
+        SP::cPropertyList* mpConfig;
         Node*        mpNext;
     };
 
@@ -2238,7 +2230,7 @@ float EapdSystemData::GetCurveValue(unsigned int name)
 
     float* pValues;
     int nValues;
-    if (!SP::GetPropertyAsFloatArray(pNode->mpConfig, 0xe888e2af, &pValues, &nValues))
+    if (!SP::GetPropertyAsFloatArray(pNode->mpConfig, 0xe888e2af, &nValues, &pValues))
         return 0.0f;
 
     double dIntPart;
@@ -2281,7 +2273,7 @@ SoundMap::iterator SoundMap::erase(iterator i)
         }
         pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
-    if (ConfigRef* const p = pNode->mpConfig)
+    if (SP::cPropertyList* const p = pNode->mpConfig)
         p->Release();
     operator delete(pNode);
     --mnElementCount;
@@ -3112,7 +3104,7 @@ cAudioSystem::~cAudioSystem()
     if ((((uintptr_t)mSystem.mAppDir.mpCapacity - (uintptr_t)mSystem.mAppDir.mpBegin) & ~1u) > 2 && mSystem.mAppDir.mpBegin)
         operator delete[](mSystem.mAppDir.mpBegin);
     FixedHashtable* ht = (FixedHashtable*)mSystem.mModelSoundIds;
-    ((pool_00a42fe0*)ht)->FUN_00a42fe0((node_00a42fe0**)((void**)ht->mpBucketArray), ht->mBucketCount);
+    ((cHashtableHeader*)ht)->DoFreeNodes3(ht->mpBucketArray, ht->mBucketCount);
     void* d = ht->mpBucketArray;
     ht->mElementCount = 0;
     if ((unsigned int)ht->mBucketCount > 1 && d != ht->mPool) {

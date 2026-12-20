@@ -18,6 +18,10 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPUIEventLog.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/GonzagoAccessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -168,7 +172,7 @@ struct PlanetModelT {
     float GetHeight(Vec3* pos, int mode);                    // 0x00b7e430 ret 8 (x87 return)
     Hit*  FindHit(Vec3* pos);                                // 0x00b894a0 ret 4
 };
-PlanetModelT* PlanetModel();                                 // 0x00b3d350
+static inline PlanetModelT* PlanetModel() { return (PlanetModelT*)SP::PlanetModel(); }  // 0x00b3d350
 struct SlowDeath { void SetDeathType(int t); };              // 0x01034260 ret 4
 struct Slow {
 virtual void a0();
@@ -313,11 +317,11 @@ virtual void m22();
 virtual void m23();
     virtual void Fire(uint id, Vec3* pos, void* extra);      // 0x60
 };
-Mgr60* FUN_00b3d240();
+static inline Mgr60* GameViewMgr() { return (Mgr60*)SP::GameViewManager(); }  // 0x00b3d240
 struct Mgr2 { void Done(Creature* c); };                     // 0x00aca360 ret 4
-Mgr2*  FUN_00b3d480();
+static inline Mgr2* CastMgr() { return (Mgr2*)SP::CastingManager(); }        // 0x00b3d480
 struct EventLogT { void PostFeedbackEvent(uint id, uint a, int b, int c, int d, int e); };  // ret 0x18
-EventLogT* EventLog();                                       // 0x00b3d3e0
+static inline EventLogT* EventLog() { return (EventLogT*)SP::EventLog(); }  // 0x00b3d3e0
 struct Inventory;
 struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
@@ -397,13 +401,6 @@ struct NounVector {
     SpaceObject** mpEnd;                                    // +0x08
 };
 typedef bool (*NounFilter)(PropertyObject*);
-struct TerrainSphere {
-};
-struct GameNounManager {
-    NounVector* GetGameDataVector(NounFilter f1, NounFilter f2, NounFilter f3,
-                                  NounFilter f4, unsigned id);     // 0x00b21340
-    TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
-};
 namespace Simulator {
 struct IRefCounted {
     virtual void AddRef();                                  // +0x00
@@ -462,10 +459,7 @@ virtual void c18();
 };
 struct Citizen {
 };
-struct RelationshipMgr {
-    float RecordEvent(unsigned empire, unsigned eventID, float amount);   // 0x00d06240
-};
-RelationshipMgr* __stdcall RelationshipManager(unsigned empire);          // 0x00b3d2c0
+
 extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center) throw(...);   // 0x00ff5270
 // ---- items of slice s01030b10 end
 
@@ -657,15 +651,15 @@ void Abducted::AdjustRelationship()
     Citizen* citizen = (Citizen*)agent->GetInterface(0x4f176642);
     if (!citizen)
         return;
-    if (((cPlayer*)((GameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive())
+    if (((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive())
         return;
     City* city = ((City*)((SP::cSPCreatureCitizen*)citizen)->GetCity());
     if (!city)
         return;
     if (city->GetEmpireID() == SP::GetPlayerEmpireID())
         return;
-    float amount = RelationshipManager(city->GetEmpireID())->RecordEvent(
-        SP::GetPlayerEmpireID(), 0x526e5d4, 1.0f);
+    float amount = SP::RelationshipManager()->RecordEvent(
+        city->GetEmpireID(), SP::GetPlayerEmpireID(), SP::kRESpaceAbductCitizen, 1.0f);
     SP_DoCommunityReaction(city, amount, city->mCenter.GetCenter());
     EventLog()->PostFeedbackEvent(0x9ad9306e, 0x131a9f54, 0, 0, 1, 0);
 }
@@ -798,7 +792,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     }
 
     if (evA) {
-        Mgr60* mgr = FUN_00b3d240();
+        Mgr60* mgr = GameViewMgr();
         float len2 = pos.x * pos.x + pos.z * pos.z + pos.y * pos.y;
         float inv = (float)(1.0 / sqrt(len2 + 1e-8f));
         Vec3 dir;
@@ -846,8 +840,8 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (hasHeight && near && !flag) {
         ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
         body->GetPosition(&pos);
-        FUN_00b3d240()->Fire(0x2818ee0, &pos, DAT_016ded38);
-        FUN_00b3d480()->Done(creature);
+        GameViewMgr()->Fire(0x2818ee0, &pos, DAT_016ded38);
+        CastMgr()->Done(creature);
         return true;
     }
     if (code) {

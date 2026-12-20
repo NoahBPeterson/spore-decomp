@@ -28,6 +28,8 @@ extern "C" char g_157a1f8[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameBundle.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GonzagoSystems.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 
@@ -74,6 +76,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include <stdlib.h>
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameNounManager.h"
@@ -110,6 +113,7 @@ struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct Owner;
 struct Src;
+struct Obj;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -202,12 +206,10 @@ extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager glo
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
-namespace SP { uint32_t __cdecl StarManager(); }                     // 0x00b3d2a0 (StarManager)
 extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 namespace SP { uint32_t __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
-uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
 class cEmpire {
 public:
     uint8_t  pad00[0x70];
@@ -222,7 +224,7 @@ public:
     uint32_t mCommContext;    // +0xb4
 
     bool Remove(void* planet);       // 0x00c35810
-    void SetHomePlanet(void* planet);        // 0x00c316c0
+    void SetHomePlanet(Obj* planet);        // 0x00c316c0
     bool RemoveStar(void* star, bool b);     // 0x00c34ee0
 };
 class cGameBundle {
@@ -291,7 +293,6 @@ struct BaseGameData {                                   // SP::cGameData at +0
 struct BaseSpatial {                                    // SP::cSpatialObject at +0x34
     void  Ctor();                                       // 0xc89630
     void  Dtor();                                       // 0xc8a420
-    void  Write(uint32_t s);                            // 0xc88a90
     void  Read(uint32_t s);                             // 0xc88b00
 };
 struct BaseInteract {                                   // SP::cInteractionTarget at +0x108
@@ -334,7 +335,6 @@ struct VObj {
 };
 struct SerObj {
     void     Ctor(void* self, void* nameTbl, uint32_t hash);   // 0x692f90
-    void     Serialize(uint32_t stream);                       // 0x692900
     void     Read(uint32_t stream);                            // 0x693e10
     uint32_t GetFields(uint32_t vec);                          // 0x695960
 };
@@ -536,7 +536,6 @@ float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
-void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
 extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
 extern "C" void   __cdecl FUN_00b1e500() throw(...);
@@ -554,11 +553,6 @@ struct Cand {
   s32   b1c;                   // +0xb1c
   u8    padB20[0xb5e - 0xb20]; // +0xb20
   u8    b5e;                   // +0xb5e
-};
-struct EffectC {
-  u8    pad00[0x0c];
-  float f0c;                                 // +0x00c
-  float f10;                                 // +0x010
 };
 // ---- items of slice s00c368c0 end
 
@@ -588,7 +582,6 @@ void  __cdecl FUN_00c43860(void*);                             // 0x00c43860
 void  __cdecl FUN_00ac03d0(void*);                             // 0x00ac03d0 cInteractionTarget::cInteractionTarget
 extern "C" void  __cdecl Combatant_ctor(void*) throw(...);                             // 0x00bfd4e0 cCombatant::cCombatant
 void  __cdecl FUN_00abfe50(void*);                             // 0x00abfe50
-void* __cdecl FUN_00401090(void*);                             // 0x00401090 GetSetting
 void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
 struct C3eac0 { void* f(void* other); };                       // 0x00c3eac0
 struct CQueryCast {                                            // cGamePlant base query interface
@@ -858,7 +851,7 @@ bool cEmpire::Remove(void* planet)
     if (found != 0)
     {
         if (mCommContext == (uint32_t)-1)
-            SetHomePlanet((void*)(uint32_t)found);
+            SetHomePlanet((Obj*)(uint32_t)found);
         return true;
     }
     return RemoveStar((void*)found, true);
@@ -999,10 +992,10 @@ uint32_t cGameBundle::ComputeState()
 void cGameBundle::Write(uint32_t s)
 {
     char buf[0xa14];
-    ((BaseSpatial*)mSpatial)->Write(s);
+    ((SP::cSpatialObject*)mSpatial)->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)s);
     ((BaseGameData*)this)->Write(s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
-    ((SerObj*)buf)->Serialize(s);
+    ((SP::cVarListSerializer*)buf)->Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x00c35cb0
@@ -1299,7 +1292,8 @@ void* __stdcall FUN_00c365e0(void* param1, void* param2)
     typedef float* (__thiscall* FnDir)(void*);
     void* base = (char*)param2 + 0x34;
     float* p = ((FnDir)(*(void***)base)[11])(base);
-    void* pm = (void*)FUN_00b3d350((uint32_t)param1, (uint32_t)p);
+    typedef uint32_t (__stdcall *FnPM)(uint32_t, uint32_t);
+    void* pm = (void*)((FnPM)SP::PlanetModel)((uint32_t)param1, (uint32_t)p);
     ((PlanetModelT*)pm)->DirToSurface();
     return param1;
 }
@@ -1510,8 +1504,8 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
           float dy = pb[1] - pa[1];
           float dz = pb[2] - pa[2];
           if (dx * dx + dy * dy + dz * dz < r2) {
-            EffectC* e = (EffectC*)FUN_00bc97f0(0, 0x100, 0x7f7fffff, obj);
-            if (e != 0) { e->f0c = 10.0f; e->f10 = 60.0f; }
+            Stimulus* e = ((Stimuli*)obj)->Add(0, 0x100, 3.4028234e+38f, (StimulusTarget*)obj);
+            if (e != 0) { e->x = 10.0f; e->y = 60.0f; }
             ++found;
           }
         }
@@ -1527,8 +1521,8 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       ((TFv1)((void**)*mgr)[0x48 / 4])(mgr, (u32)h);
       u32 c = 0;
       for (u32* it = vec.mBegin; it != vec.mEnd && c < limit; ++it, ++c) {
-        EffectC* e = (EffectC*)FUN_00bc97f0(0, 0x100, 0x7f7fffff, obj);
-        if (e != 0) { e->f0c = 10.0f; e->f10 = 60.0f; }
+        Stimulus* e = ((Stimuli*)obj)->Add(0, 0x100, 3.4028234e+38f, (StimulusTarget*)obj);
+        if (e != 0) { e->x = 10.0f; e->y = 60.0f; }
       }
       for (u32* it = vec.mBegin; it != vec.mEnd; ++it) {
         void* p = (void*)*it;
@@ -1727,7 +1721,7 @@ void C3e8e0::f(int* p)
 {
     char* self = (char*)this;
     if (*p != 0) {
-        void* prof = FUN_004df440(FUN_00401090(p));
+        void* prof = FUN_004df440(SP::GetSpeciesManagerInstance());
         *(void**)(self + 0x668) = prof;
         if (prof != 0) {
             char* pr = (char*)prof;

@@ -32,6 +32,9 @@ extern "C" char g_1448d70[];
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/queued_blender.h"
+#include "SPCreatureAnim/GaitRecord.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include <stddef.h>
 #include <string.h>
 #include "SP/cSPCreatureAnimManager.h"
@@ -60,9 +63,6 @@ void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
 struct Property_s0060_d280 {  // defined in SPEditors/SmallFunctions.cpp
     void* GetValueInt32Alt();  // 0x0060d280
-};
-struct cJob {  // defined in SPEngine/_at_00691680.cpp
-    bool Cancel(bool);  // 0x00692400
 };
 struct S_0099c660 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c660
@@ -139,9 +139,6 @@ struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creatur
     void FUN_009b8d50(float);  // 0x009b8d50
     void FUN_009b8e40(float);  // 0x009b8e40
 }; }
-struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
-    void Reset(int, int);  // 0x009e3f70
-};
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -564,7 +561,6 @@ class cViewer {
 public:
     bool Begin();                                // 0x007c4fd0
     void End();                                  // 0x007c3c10
-    void GetCameraLocationInfo(Vector3* pos, int, int, int);  // 0x007c3d30
 };
 struct ViewerRef { cViewer* p; };
 struct ModelResource {
@@ -652,7 +648,6 @@ extern "C" void  FUN_00abced0(void* a, void* b, void* c);
 extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
 extern "C" void  RBTreeInsert_009216a0(void* node, void* where, void* header, int flag) throw(...);
 extern "C" void  FUN_00921880(void* node, void* header);
-extern "C" void  FUN_0068f950();
 struct WStrInit { };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
 extern "C" void* FUN_0067dcd0();                       // EA::ResourceMan::GetManager
 extern "C" void  FUN_00a09560(void* out, void* a, void* b, void* c, void* d);
@@ -737,19 +732,19 @@ struct ResourceObject {
     uint32_t    refcount;               // +0x04
     ResourceKey key;                    // +0x08
 };
-struct AutoRefCount_s00a0_aca0 {                   // EA::AutoRefCount<IResource>
+struct AutoRefCount {                   // EA::AutoRefCountLocal<IResource>
     IResource* mpObject;
-    void** AsPPTypeParam();             // 0x00a16f40 (releases the held object, returns &mpObject)
+    AutoRefCount* AsPPTypeParam();      // 0x00a16f40 (releases the held object, returns the slot)
 };
 struct creature_static_data;
 struct creature_instance_data;
 struct anim_creature;
-struct StaticPtr {                      // AutoRefCount<creature_static_data> (inline Reset takes a reference)
+struct StaticPtr {                      // AutoRefCountLocal<creature_static_data> (inline Reset takes a reference)
     creature_static_data* mp;
     StaticPtr() : mp(0) {}
     void Reset(creature_static_data* const& p);
 };
-struct SlotRef {                        // AutoRefCount<creature_static_data> slot inside the cache
+struct SlotRef {                        // AutoRefCountLocal<creature_static_data> slot inside the cache
     SlotRef* assign(creature_static_data** p);              // 0x00a056f0
 };
 struct CacheNode { uint32_t pad[6]; creature_static_data* value; uint32_t pad2[2]; };   // value at +0x18
@@ -891,7 +886,7 @@ struct WorldRef {
 
 struct creature_model_inst {            // "cmid" (0x3c bytes)
     uint32_t        mCreature;                  // +0x00 creature_mesh_instance_data::creature (not read by Destruct)
-    WorldRef*       mpWorld;                    // +0x04 AutoRefCount<cIModelWorld>
+    WorldRef*       mpWorld;                    // +0x04 AutoRefCountLocal<cIModelWorld>
     ModelHandle*    mpModel;                    // +0x08 mesh_lo.mObj
     uint32_t        mUnreadAt0c;                // +0x0c (role unknown; Destruct does not read it)
     void*           mpBoneBegin;                // +0x10 mesh_lo.mVec.mpBegin
@@ -1322,7 +1317,6 @@ static inline AnimProperty& PropOf(cPropertyList* list, uint32_t id)
 struct cViewer_s00a0_c690 {
     uint32_t pad[0xc0 / 4];
     uint32_t mViewProjection[0x10];                                     // +0xc0
-    void GetCameraLocationInfo(cSPVector3* pos, int, int, cSPVector3* dir);   // 007c3d30 0x007c3d30
     void ProjectToScreen(cSPVector3* out, const cSPVector3* in);              // 007c4180
 };
 struct cRenderManager {
@@ -1357,11 +1351,11 @@ struct creature_mesh_instance_data {
 };
 struct creature_instance_data_s00a0_c690;
 template <class T>
-struct AutoRefCount {
+struct AutoRefCountLocal {
     T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) ((nSPCreatureAnim::creature_instance_data*)mpObject)->Release(); }
-    AutoRefCount& operator=(const AutoRefCount& o)
+    AutoRefCountLocal() : mpObject(0) {}
+    ~AutoRefCountLocal() { if (mpObject) ((nSPCreatureAnim::creature_instance_data*)mpObject)->Release(); }
+    AutoRefCountLocal& operator=(const AutoRefCountLocal& o)
     {
         T* const pNew = o.mpObject;
         T* const pOld = mpObject;
@@ -1395,7 +1389,7 @@ struct creature_instance_data_s00a0_c690 {
     int      mTargetMode;                                               // +0x274
     cSPVector3  mTargetPosition;                                           // +0x278
     Quaternion_s00a0_c690 mTargetOrientation;                                      // +0x284
-    AutoRefCount<creature_instance_data_s00a0_c690> mTarget;                       // +0x294
+    AutoRefCountLocal<creature_instance_data_s00a0_c690> mTarget;                       // +0x294
     uint32_t mTargetContextMode;                                        // +0x298
     uint32_t mTargetContextValue;                                       // +0x29c
     uint32_t m2a0;                                                      // +0x2a0
@@ -1484,7 +1478,7 @@ struct cAnimatingCreature_s00a0_c690 {
     uint32_t mRestIdle;                                                 // +0x170
     uint32_t mMoveIdle;                                                 // +0x174
     uint32_t pad178;
-    AutoRefCount<creature_instance_data_s00a0_c690> mpInstance;                    // +0x17c
+    AutoRefCountLocal<creature_instance_data_s00a0_c690> mpInstance;                    // +0x17c
     cModel*  mpModel;                                                   // +0x180
     queued_blender_s00a0_c690* mpBlender;                                          // +0x184
     uint32_t pad188[(0x194 - 0x188) / 4];
@@ -1569,22 +1563,13 @@ public:
 extern wchar_t gEmptyString16[];                      // 0x01667bac
 extern void __cdecl PrintError(const char* msg, const char* group);       // 0x00e31100
 typedef unsigned int uint;
-struct IFile {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10(int, int);
-virtual void v11();
-    virtual uint Read(void* buf, uint nBytes);        // +0x30
-};
-extern int  __cdecl ReadInt32(IFile* f, void* dst, int count, int endian);   // 0x0093a780
+typedef EA::IO::IStream IFile;  // the stream the table readers use (real EA::IO::IStream)
+using EA::IO::ReadInt32;
+// Some table fields are float/uint storage; the reader takes int32_t*.  int* call sites bind
+// exactly to EA::IO::ReadInt32; this overload covers the others without changing their storage.
+inline bool ReadInt32(EA::IO::IStream* f, void* dst, uint32_t count, int endian) {
+    return EA::IO::ReadInt32(f, (int32_t*)dst, count, endian);  // 0x0093a780
+}
 struct string16 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
     string16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
@@ -1928,10 +1913,8 @@ extern void* g_timer;               // 0x015509f0
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} Vec2(const Vec2& o) : x(o.x), y(o.y) {} };
 struct CreatureStatic { char pad[0x3f5]; char field_3f5; };
-struct CreatureSub {
-    int field_00;
-    void FUN_009e4600(Vec2 xy, float z, int a, int b, int c, int d);    // 0x009e4600
-};
+struct CreatureSub { int field_00; };  // only the leading GaitTable::mNumGroups slot is read here
+// The retail call passes an 8-byte XY struct by value; keep that argument shape while naming the real function.
 struct CreatureInst {
     CreatureStatic* mStatic;       // +0x00
     char   pad_04[0x6c];
@@ -2630,7 +2613,6 @@ virtual void c10();
 virtual void c11();
     virtual void* c12(uint32_t a);                      // slot 12 (vtbl+0x30)
 
-    void GetCameraLocationInfo(Vector3_s00a0_5c20* out, int a, int b, int c);   // 0x007c3d30 (ret 0x10)
 };
 struct AnimWorld_s00a0_5c20 {
 virtual void w0();
@@ -3372,7 +3354,7 @@ struct FBNode {                         // rbtree node holding a cFeedbackEvent 
     Sub_s00a0_bcf0*     subsBegin;                 // +0x40
     Sub_s00a0_bcf0*     subsEnd;                   // +0x44
 };
-struct FBMap {                          // rbtree<unsigned, pair<const unsigned, AutoRefCount<cFeedbackEvent>>>
+struct FBMap {                          // rbtree<unsigned, pair<const unsigned, AutoRefCountLocal<cFeedbackEvent>>>
     uint32_t pad0;                      // +0x00
     void*    anchor;                    // +0x04
     FBNode* find(FBNode** out, const uint32_t* key);  // 0x00e5c780
@@ -3404,7 +3386,6 @@ struct WideStr_s00a0_d2d0 {                                                     
     void AllocateSelf(int n);                                        // 0x00429760
 };
 typedef WideStr_s00a0_d2d0 WStr;
-void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, void* src); // 0x00a0c090
 void* __cdecl FUN_00a0af70(void* first, void* last, void* dst);      // 0x00a0af70
 void  __cdecl FUN_00a0a580(void* a, void* b, void* c);               // 0x00a0a580
@@ -3560,7 +3541,7 @@ struct TreeMap {                                                     // rbtree<u
         node->key = value.key;
         node->value = value.value;
         if (value.value)
-            ((void (__fastcall *)(void*))FUN_0068f950)(value.value);  // JobRef copy AddRefs
+            ((SP::cJob*)value.value)->AddRef();  // JobRef copy AddRefs
         RBTreeInsert_009216a0(node, parent, anchorNode(), side);
         count++;
         return Iter(node);
@@ -3694,11 +3675,11 @@ struct CleanupObj {                                                  // 0x00a0df
     uint8_t  pad00[0x18];                                            // +0x00 .. +0x17
     AnimTree tree;                                                   // +0x18 .. +0x2f
     uint8_t  pad30[0x54 - 0x30];                                     // +0x30 .. +0x53
-    void*    f54;                                                    // +0x54
-    void*    f58;                                                    // +0x58
-    void*    f5c;                                                    // +0x5c
-    void*    f60;                                                    // +0x60
-    void*    f64;                                                    // +0x64
+    EA::Messaging::Server* f54;                                      // +0x54
+    EA::Messaging::IHandler* f58;                                    // +0x58
+    unsigned int const* f5c;                                         // +0x5c
+    unsigned int f60;                                                // +0x60
+    int      f64;                                                    // +0x64
     uint8_t  pad68[0x80 - 0x68];                                     // +0x68 .. +0x7f
     uint32_t f80;                                                    // +0x80
     RefCounted* f84;                                                 // +0x84
@@ -3718,9 +3699,9 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
 {
     CreatureInst* p0 = field_fbc;
     struct M {
-        static inline CreatureSub* Sub2(CreatureInst* p) {
+        static inline GaitTable* Sub2(CreatureInst* p) {
             CreatureInst* c = p;
-            return &c->mSub;
+            return (GaitTable*)&c->mSub;
         }
     };
     FUN_009bc580(p0, dt);
@@ -3752,7 +3733,10 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
             }
             CreatureInst* c = field_fbc;
             float inv = 1.0f / c->mScale;
-            M::Sub2(field_fbc)->FUN_009e4600(Vec2(c->field_264 * inv, c->field_268 * inv), c->field_26c, 0, 0, 0, 0);
+            union { void (GaitTable::*real)(float, float, float, int, int, int, int);
+                    void (__thiscall *shape)(GaitTable*, Vec2, float, int, int, int, int); } sa;
+            sa.real = &GaitTable::SampleAt;
+            sa.shape(M::Sub2(field_fbc), Vec2(c->field_264 * inv, c->field_268 * inv), c->field_26c, 0, 0, 0, 0);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8720(field_fb4);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8d50(dt);
             ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8e40(field_fb4);
@@ -6509,7 +6493,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         v = (cViewer_s00a0_5c20*)GetViewer()->c12(0);
     }
     if (v != 0)
-        v->GetCameraLocationInfo(&camPos, 0, 0, 0);
+        ((SP::cViewer*)v)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
 
     uint n = (uint)(world->mpEnd - world->mpBegin);
     for (uint i = 0; i < n; ++i) {
@@ -6710,7 +6694,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                         if (cb) {
                             radius = cb(mpRadiusCallbackData, obj, 0, 0, 0, 1);
                             Vector3 camPos;
-                            viewer.p->GetCameraLocationInfo(&camPos, 0, 0, 0);
+                            ((SP::cViewer*)viewer.p)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
                             float dist = sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z);
                             float inv = 1.0f / (dist + 1e-8f);
                             camDir.x = -camPos.x * inv;
@@ -7987,7 +7971,7 @@ void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
         unsigned v = key[1];
         *(unsigned*)(n16 + 4) = v;
         if (v != 0)
-            ((void (__fastcall *)(void*))FUN_0068f950)((void*)v);
+            ((SP::cJob*)v)->AddRef();
     }
     RBTreeInsert_009216a0(node, where, self + 4, b);
     *(int*)(self + 0x14) += 1;
@@ -8530,7 +8514,7 @@ void SL71::v0aa20(unsigned key)
     Job* j = n->job;
     if (j != 0) {
         if (!Helper::IsDone(j->ContinueJob()))
-            ((cJob*)n->job)->Cancel(true);
+            ((SP::cJob*)n->job)->Cancel(true);
     }
     t->count -= 1;
     RBTreeIncrement(n);
@@ -8561,11 +8545,11 @@ void SL71::v0aaa0()
         }
     }
     ((C_00ae6970*)(self + 0x68))->Run();
-    void* h = *(void**)(self + 0x54);
+    EA::Messaging::Server* h = *(EA::Messaging::Server**)(self + 0x54);
     if (h)
     {
         *(void**)(self + 0x54) = 0;
-        RemoveHandler(h, *(void**)(self + 0x58), *(void**)(self + 0x5c), *(void**)(self + 0x60), *(void**)(self + 0x64));
+        RemoveHandler(h, *(EA::Messaging::IHandler**)(self + 0x58), *(unsigned int const**)(self + 0x5c), *(unsigned int*)(self + 0x60), *(int*)(self + 0x64));
     }
     void* r = *(void**)(self + 0x50);
     if (r)
@@ -8841,7 +8825,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     uint64_t cacheKey = 0;
     CacheNode* it;
     StaticPtr csdRef;                       // the reference owned by this function
-    AutoRefCount_s00a0_aca0 res;
+    AutoRefCount res;
     bool found;
     if (useCache) {
         if (key) {
@@ -8924,7 +8908,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     bool failed = false;
     if (world44 && flag48) {
         bool ok;
-        if (key && (res.mpObject || ResolveResource(key, res.AsPPTypeParam()))) {
+        if (key && (res.mpObject || ResolveResource(key, (void**)res.AsPPTypeParam()))) {
             void* m = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
             creature_model_inst* cmid = m ? ((creature_model_inst*)((creature_mesh_instance_data*)m)->ctor()) : 0;
             cid->model = cmid;
@@ -9398,7 +9382,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
     if (!viewer)
         viewer = RenderManager()->GetViewer(0);
     if (viewer) {
-        viewer->GetCameraLocationInfo(&cameraPos, 0, 0, &cameraDir);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo(&cameraPos, 0, 0, &cameraDir);
         ((SP::FrustumBuilder*)&frustum)->Build(viewer->mViewProjection);
     }
 
@@ -9520,7 +9504,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         }
 
         inst->mTarget = creature->mpTargetCreature ? creature->mpTargetCreature->mpInstance
-                                                   : AutoRefCount<creature_instance_data_s00a0_c690>();
+                                                   : AutoRefCountLocal<creature_instance_data_s00a0_c690>();
 
         inst->mTargetPosition = creature->mTargetPosition;
         inst->mTargetOrientation.x = 0.0f;
@@ -9837,7 +9821,7 @@ S& S::operator=(const S& o)
 bool CleanupObj::Unregister()
 {
     if (f54 != 0) {
-        void* h = f54;
+        EA::Messaging::Server* h = f54;
         f54 = 0;
         RemoveHandler(h, f58, f5c, f60, f64);
     }
@@ -10306,7 +10290,7 @@ bool AnimMgr::ReadAnimList(char force)
                 IFile* stream = handle->GetStream();
                 int magic;
                 ReadInt32(stream, &magic, 1, 0);
-                stream->v10(0, 0);
+                stream->SetPosition(0, EA::IO::kPositionTypeBegin);
                 if (magic == 0x74736c61)
                     ReadAnimTable(stream);
                 else

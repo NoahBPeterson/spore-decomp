@@ -10,6 +10,8 @@
 #include "SP/cCommunity.h"
 #include "SP/cString.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/EditorBaseHelpers.h"
 #include <string.h>
 #include <intrin.h>
 #include "SP/Audio/cCityMusicNoteEditor.h"
@@ -78,17 +80,6 @@ struct ISubWindow {
     PV16 PV8 PV2 PV                              // 0x00 .. 0x24
     virtual void SetState(int32_t nState, bool bOn);      // +0x28
 };
-class cSPUILayout_s00e0_6220 {
-public:
-    cSPUILayout_s00e0_6220();                                   // 0x00810000
-    bool Init(const wchar_t* pName, uint32_t nID, bool bDeep, uint32_t nFlags);   // 0x00812160
-    IWindow* FindWindowByID(uint32_t nID, bool bDeep);          // 0x008105b0
-    void Shutdown(uint32_t nFlags);                             // 0x00811ad0
-    bool IsVisible();                                           // 0x00810070
-
-    IWindow* m_pRoot;                            // +0x00
-    uint8_t m_pad004[0x14];                      // +0x04
-};
 void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t a, int32_t b,
                            int32_t c, int32_t d);           // 0x00f473a0
 class cCommManager {
@@ -107,9 +98,7 @@ struct cCivMessage {
     uint8_t m_pad00c[4];                         // +0x0c
     cCivilization* m_pCiv;                       // +0x10
 };
-class cRandom {
-public:
-    uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
+class cRandom : public EA::Random::RandomLinearCongruential {
 };
 extern cRandom gMathRandom;                      // 0x01601760
 class cSPUIMeterBaseA {
@@ -144,7 +133,7 @@ public:
     uint32_t m_nFlags08;                                // +0x08
     bool m_bRangeType;                                  // +0x0c
     uint8_t m_pad00d[3];                                // +0x0d
-    cSPUILayout_s00e0_6220* mLayout;                               // +0x10
+    ::cSPUILayout* mLayout;                               // +0x10
     ILink* m_pSource;                                   // +0x14
     uint32_t m_nRootID;                                 // +0x18
     uint32_t m_nLayoutFlags;                            // +0x1c
@@ -176,7 +165,6 @@ public:
     PV16 PV8 PV4 PV2 PV2 PV8 PV4 PV2 PV PV16 PV8 PV4 PV2 PV2      // 0x04 .. 0x80
     virtual bool IsModalOpen();                  // +0x84
 };
-cWindowManager* __cdecl WindowManager();         // 0x0067caa0
 cMissionPanel* __cdecl MissionPanel();   // 0x00b3d3f0
 class cTriggerManager {
 public:
@@ -209,21 +197,13 @@ static const uint32_t kModeCivB = 0x01654c04;
 // ---- items of slice s00e06220 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern cRandom gMathRandom;                      // 0x01601760
 
 // ---- items of slice s00e06d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct cSPUILayout {
-    void* mpVtable;                                          // +0x00
-    char IsVisible();                                        // 0x00810070
-    void SetVisibility(int visible);                         // 0x00810590
-};
-}
 namespace SP {
 struct cSPUILoyaltyMeter_s00e0_6d90 {
     void*        mpVtable;                                   // +0x00
     uint32_t     mPad04[3];                                  // +0x04 .. +0x0f
-    cSPUILayout* mpLayout;                                   // +0x10
+    ::cSPUILayout* mpLayout;                                   // +0x10
     uint32_t     mPad14[3];                                  // +0x14 .. +0x1f
     uint32_t     mValue20;                                   // +0x20
     uint32_t     mValue24;                                   // +0x24
@@ -263,7 +243,6 @@ struct WStr {
             operator delete(mpBegin);
     }
 
-    void RangeInitialize(const wchar_t* p);     // 0x00579a90
     void append(const wchar_t* p);              // 0x005c3d90
 };
 }
@@ -290,12 +269,12 @@ struct cString_s00e0_7bb0 {
 };
 }
 namespace SP {
-class IWindow_s00e0_7bb0 {
+class CMeterWindow {
 public:
     virtual void v00();                          // +0x00
     virtual void SetProgress(float value);       // +0x04
     virtual void v08();                          // +0x08
-    virtual IWindow_s00e0_7bb0* GetSubWindow(uint32_t id);  // +0x0c
+    virtual CMeterWindow* GetSubWindow(uint32_t id);  // +0x0c
     virtual void v10();
     virtual void v14();
     virtual void v18();
@@ -325,12 +304,6 @@ public:
     virtual void v78();
     virtual void SetVisible(int a, int b);       // +0x7c
     virtual void SetText(const wchar_t* text);   // +0x80
-};
-}
-namespace SP {
-class cSPUILayout_s00e0_7bb0 {
-public:
-    IWindow_s00e0_7bb0* FindWindowByID(uint32_t id, int deep);   // 0x008105b0
 };
 }
 namespace SP {
@@ -383,7 +356,7 @@ public:
     uint32_t m_nFlags08;                         // +0x08
     uint8_t m_bRangeType;                        // +0x0c
     uint8_t m_pad0d[3];                          // +0x0d
-    cSPUILayout_s00e0_7bb0* mLayout;                        // +0x10
+    ::cSPUILayout* mLayout;                        // +0x10
     void* m_pSource;                             // +0x14
     uint32_t m_nRootID;                          // +0x18
     uint32_t m_nWindowID;                        // +0x1c
@@ -402,18 +375,12 @@ public:
 
 // ---- items of slice s00e07540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VT(obj, slot) (*(void***)(obj))[(slot) / 4]
-struct UILayout {
-    void* FindWindowByID(unsigned int nID, int nFlag);
-};
 void  GetMainWindowArea(float* pOut);                     // 0x00805ea0
 struct Viewer {
     void ProjectToScreen(Vector3* pOut, const Vector3* pIn) const;  // 0x007c4180
 };
 struct SpatialObj {
     Vector3* GetPosition();                                  // 0x005c65e0
-};
-struct SimObj {
-    char* GetAvatar();                                    // 0x00b1fdb0
 };
 int           FUN_01021080();                             // universe context
 void*         FUN_01002bd0();                             // simulator
@@ -424,7 +391,7 @@ struct Meter {
     char          pad04[8];    // 0x04
     unsigned char mb0c;        // 0x0c
     char          pad0d[3];
-    UILayout*     mpLayout;    // 0x10
+    ::cSPUILayout* mpLayout;    // 0x10
     void*         mpElem;      // 0x14
     unsigned int  mWindowId;   // 0x18
     char          pad1c[0x10]; // 0x1c
@@ -490,9 +457,6 @@ struct IWindow_s00e0_79e0 {
     virtual void AttachOwner(IWindow_s00e0_79e0* pOwner);          // +0xd8
     virtual void AttachChild(IWindow_s00e0_79e0* pChild);          // +0xdc
 };
-struct cSPUILayout_s00e0_79e0 {
-    IWindow_s00e0_79e0* FindWindowByID(uint32_t nID, bool bRecursive);   // 0x008105b0
-};
 class cSPUIMeter_s00e0_79e0 : public cSPUIMeterBaseA, public cSPUIMeterBaseB {
 public:
     cSPUIMeter_s00e0_79e0(int32_t nRootID, uint32_t nFlags, const wchar_t* pName,
@@ -503,7 +467,7 @@ public:
     uint32_t     m_nFlags08;                            // +0x08
     bool         m_bRangeType;                          // +0x0c
     uint8_t      m_pad00d[3];                           // +0x0d
-    cSPUILayout_s00e0_79e0* mLayout;                               // +0x10
+    ::cSPUILayout* mLayout;                               // +0x10
     void*        m_pSource;                             // +0x14
     uint32_t     m_nRootID;                             // +0x18
     uint32_t     m_nLayoutFlags;                        // +0x1c
@@ -529,16 +493,10 @@ public:
 struct IWin;
 extern "C" bool UpdateRolloverFrameB(IWin* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 namespace SP {
-struct cSPUILayout_s00e0_7850 {
-    void* mpVtable;                                             // +0x00
-    void* FindWindowByID(uint32_t id, int flag);                // 0x008105b0
-};
-}
-namespace SP {
 struct cSPUILoyaltyMeter_s00e0_7850 {
     void*        mpVtable;                                      // +0x00
     uint32_t     mPad04[3];                                     // +0x04 .. +0x0f
-    cSPUILayout_s00e0_7850* mpLayout;                                      // +0x10
+    ::cSPUILayout* mpLayout;                                      // +0x10
     uint32_t     mPad14;                                        // +0x14
     uint32_t     mRolloverId;                                   // +0x18
     uint32_t     mPad1c[3];                                     // +0x1c .. +0x27
@@ -621,8 +579,8 @@ cSPUIMeter::cSPUIMeter(int32_t nRootID, uint32_t nFlags, const wchar_t* pName, u
 : m_nFlags08(0), m_bRangeType(false), mLayout(nullptr), m_pSource(nullptr),
   m_nRootID(nRootID), m_nLayoutFlags(nFlags), m_nStart(0), m_nNext(0)
 {
-    cSPUILayout_s00e0_6220* pNew = new ("Simulator/cUIMeter", 0, 0, 0, 0) cSPUILayout_s00e0_6220();
-    cSPUILayout_s00e0_6220* pOld = mLayout;
+    ::cSPUILayout* pNew = new ("Simulator/cUIMeter", 0, 0, 0, 0) ::cSPUILayout();
+    ::cSPUILayout* pOld = mLayout;
     if (pNew != pOld) {
         if (pNew != nullptr)
             ((IWindow*)pNew)->S04();
@@ -632,7 +590,7 @@ cSPUIMeter::cSPUIMeter(int32_t nRootID, uint32_t nFlags, const wchar_t* pName, u
     }
     mLayout->Init(pName, 0x40464100, true, nLayoutFlags);
 
-    IWindow* pOwner = mLayout->FindWindowByID(m_nRootID, true);
+    IWindow* pOwner = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
     if (pOwner != nullptr)
         pOwner->AttachOwner(this);
 }
@@ -676,7 +634,7 @@ bool cSPUIMeter::Update(int32_t nDelta, void* pMessage)
 void cSPUIMeter::Shutdown(uint32_t nFlags)
 {
     if (mLayout != nullptr)
-        mLayout->Shutdown(nFlags);
+        mLayout->Shutdown((bool&)nFlags);
     if (mLayout != nullptr) {
         IWindow* pLayout = (IWindow*)mLayout;
         mLayout = nullptr;
@@ -703,7 +661,7 @@ void cSPUIMeter::UpdateFromSource()
     if (!pSource->GetRange(m_bRangeType, afRange))
         return;
 
-    IWindow* pWindow = mLayout->FindWindowByID(m_nRootID, true);
+    IWindow* pWindow = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
     if (pWindow == nullptr)
         return;
 
@@ -733,7 +691,7 @@ cSPUILoyaltyMeter::cSPUILoyaltyMeter(uint32_t nDelay, int32_t nRootID, uint32_t 
     m_nDelay = nDelay;
     m_nNext = m_nStart;
 
-    IWindow* pOwner = mLayout->FindWindowByID(m_nRootID, true);
+    IWindow* pOwner = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
     if (pOwner != nullptr) {
         IWindow* pDecorator = pOwner->GetDecorator();
         pDecorator->AttachChild(pOwner);
@@ -771,7 +729,7 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
                 bool bShow = pObject->IsAvailable()
                     || CommManager()->IsActive()
                     || MissionPanel()->ShouldShow(0)
-                    || WindowManager()->IsModalOpen()
+                    || ((cWindowManager*)SP::WindowManager())->IsModalOpen()
                     || GetTriggerMgr()->IsBlocking()
                     || GetCurrentGameModeId() == kModeCivA;
                 if (!bShow) {
@@ -838,7 +796,7 @@ void cSPUILoyaltyMeter::PullToFront()
 {
     if (mLayout == nullptr)
         return;
-    IWindow* pWindow = mLayout->FindWindowByID(m_nRootID, true);
+    IWindow* pWindow = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
     if (pWindow == nullptr)
         return;
     IWindow* pDecorator = pWindow->GetDecorator();
@@ -891,7 +849,7 @@ void Meter::Draw()
                     if ((a != 0 && a == owner) || (b != 0 && b == owner)) {
                         int special = SP::GetCurrentGameMode() == 0x1654c05u && a != 0 && a == owner &&
                                       FUN_01021080() == 0 &&
-                                      ((SimObj*)FUN_01002bd0())->GetAvatar()[0x14] != 0;
+                                      ((char*)((SP::cGameNounManager*)FUN_01002bd0())->GetAvatar())[0x14] != 0;
                         if (!special)
                             off += 145.0f;
                         else
@@ -1029,7 +987,7 @@ cSPUILoyaltyMeter_s00e0_79e0::cSPUILoyaltyMeter_s00e0_79e0()
     _ReadWriteBarrier();
 
     if (mLayout != 0) {
-        IWindow_s00e0_79e0* pWindow = mLayout->FindWindowByID(m_nRootID, true);
+        IWindow_s00e0_79e0* pWindow = (IWindow_s00e0_79e0*)mLayout->FindWindowByID(m_nRootID, true);
         if (pWindow != 0) {
             if (mpCreated != 0) {
                 IWindow_s00e0_79e0* pOld = mpCreated;
@@ -1101,8 +1059,8 @@ void cSPUIMineralBar::UpdateMeter()
 
     float value = mpCommunity->GetPhaseRatio() * 100.0f;
 
-    IWindow_s00e0_7bb0* pMeter = mLayout->FindWindowByID(m_nWindowID, 1);
-    IWindow_s00e0_7bb0* pSub = pMeter->GetSubWindow(0x10edf11);
+    CMeterWindow* pMeter = (CMeterWindow*)mLayout->FindWindowByID(m_nWindowID, 1);
+    CMeterWindow* pSub = pMeter->GetSubWindow(0x10edf11);
     if (pSub != 0) {
         float clamped = value;
         if (clamped < 0.0f)
@@ -1115,7 +1073,7 @@ void cSPUIMineralBar::UpdateMeter()
     cNoun* pNoun = mpCommunity->GetNoun();
     uint32_t color = 0x8c79898d;
     NameSlot nameSlot;
-    nameSlot.mName.RangeInitialize(DAT_013ec468);
+    ((cWString*)&nameSlot.mName)->RangeInitialize(DAT_013ec468);
 
     if (pNoun != 0) {
         color = pNoun->mColor.GetPacked();
@@ -1125,15 +1083,15 @@ void cSPUIMineralBar::UpdateMeter()
         nameSlot.mName.append(cString_s00e0_7bb0(0x2db6dad3, 0x63c3d96, 0).GetText());
     }
 
-    IWindow_s00e0_7bb0* pWindow = mLayout->FindWindowByID(0x62478b8, 1);
+    CMeterWindow* pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x62478b8, 1);
     if (pWindow != 0)
         pWindow->SetColor(color);
 
-    pWindow = mLayout->FindWindowByID(0x6245a18, 1);
+    pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x6245a18, 1);
     if (pWindow != 0)
         pWindow->SetText(nameSlot.mName.mpBegin);
 
-    pWindow = mLayout->FindWindowByID(0x46adf86, 1);
+    pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x46adf86, 1);
     pSub = pWindow->GetSubWindow(0x10edf11);
     if (pSub != 0) {
         pWindow->SetVisible(1, (pNoun != 0 && pNoun->mFlag89 == 0)
@@ -1148,9 +1106,9 @@ void cSPUIMineralBar::UpdateMeter()
     EA::Locale::SetNumberString((double)nameSlot.mPhaseInt, buffer, 0x28, 0);
 
     WStr phaseText;
-    phaseText.RangeInitialize(buffer);
+    ((cWString*)&phaseText)->RangeInitialize(buffer);
 
-    pWindow = mLayout->FindWindowByID(0x55155f9, 1);
+    pWindow = (CMeterWindow*)mLayout->FindWindowByID(0x55155f9, 1);
     if (pWindow != 0) {
         pSub = pWindow->GetSubWindow(0xeeee8218);
         if (pSub != 0)

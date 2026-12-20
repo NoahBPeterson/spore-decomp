@@ -10,6 +10,8 @@
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cTribe.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cTreeData.h"
 #include "SPGonzago/SPBlobShadow.h"
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
@@ -211,7 +213,6 @@ class cTargetInfo {                                          // pv09(0x2ffd8df3)
 };
 class cSpecies;
 class cModelWorld;
-class cSpeciesMgr  { };    // 0x00b90410
 class cSpecies     { };// 0x00ad2830
 class cObject {                                              // generic engine handle
  public:
@@ -230,13 +231,9 @@ class cPlanetModel {
  public:
     void* DirectionToSurfacePosition(float* out, float* in); // 0x00b815a0
 };
-cSpeciesMgr* FUN_00b3d420();                            // 0x00b3d420
 cObject*     __stdcall FUN_00b3d2b0(void* a, void* b);                // 0x00b3d2b0
-cTreeQuery*  FUN_00b3d440(float* pos, float radius,
-                          void** a, void** b);               // 0x00b3d440
 cTreeQuery*  FUN_00b3d440_8(void* a, void* b, void* c, void* d,
                             void* e, void* f, void* g, void* h);
-cPlanetModel* PlanetModel(float* out, float* in);            // 0x00b3d350
 cPlanetModel* PlanetModel3();                                 // 0x00b3d350
 double       GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70
 class cSimLoco : public IWin {
@@ -250,13 +247,13 @@ class cSimLocoTick {
 };
 class cGameObject : public IWin {
  public:
-    char           FUN_00c22850();                           // 0x00c22850
+    char           FUN_00c22850() { return ((SP::cSPCreatureCitizen*)this)->GetBundleAttach(); }  // 0x00c22850
     void           FUN_00c227f0(Vector3 v);                  // 0x00c227f0
     void           FUN_00c15150(int a, int b);               // 0x00c15150
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
-    cObject*       GetTribe();                               // 0x00c22f50
+    cObject*       GetTribe() { return (cObject*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
     void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
-    double         GetFruitHeight();                         // 0x00aff240
+    double         GetFruitHeight() { return ((SP::cTreeData*)this)->GetFruitHeight(); }  // 0x00aff240
     char           FUN_00c1ac70(float* pos, int kind, int a, int b,
                                 int c, float d);             // 0x00c1ac70
 
@@ -382,8 +379,6 @@ struct Mgr1 {  // returned by 0xB3D2B0
     char* __thiscall FUN_00ac7ab0(float amount, void* what, int n);   // ret 0xC
     void  __thiscall FUN_00ac7eb0(void* a, void* b);                  // ret 8
 };
-struct Mgr2 {  // returned by 0xB3D440
-};
 namespace SP {
  class cSPCreatureCitizen_s00d7_6000; 
 }
@@ -408,7 +403,7 @@ struct TribeGatherState {
     char*    mpEffect;       // +0x24  spawned effect object (AutoRefCount)
 };
 namespace SP {
-class cSPCreatureCitizen_s00d7_6000 { public:
+class cSPCreatureCitizen_s00d7_6000 : public cSPCreatureCitizen { public:
     bool    __thiscall HasSpecializedTool(int tool);                   // 0xC236E0
     int     __thiscall GetToolEffect(int tool);                        // 0xC235E0
     void    __thiscall PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b);              // 0xC14910
@@ -419,8 +414,6 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
     void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
-    int     __thiscall FUN_00c22a70();
-    char    __thiscall FUN_00c22850();
     void    __thiscall FUN_00c22870();
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
@@ -436,15 +429,11 @@ bool __cdecl TRIBE_GATHER_Tick(cSPCreatureCitizen_s00d7_6000* c, int p2, int p3,
                                TribeGatherState* st, int p7, float p8);
 }
 namespace SP {
-cPlanetModel_s00d7_6000* __cdecl PlanetModel();                 // 0xB3D350
-}
-namespace SP {
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);   // 0x449C20
 }
 struct CombatantPart {  // at c+0x5a8
 };
-Mgr1* __cdecl FUN_00b3d2b0();
-Mgr2* __cdecl FUN_00b3d440();
+Mgr1* __cdecl FUN_00b3d2b0() { return (Mgr1*)SP::BundleManager(); }
 bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
 void __cdecl FUN_00d754b0(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st, int a);
 bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r);
@@ -615,7 +604,7 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
     uint32_t index = 0xffffffff;
     float    best  = kFloatMax;
 
-    cSpecies*    sp = ((cSpecies*)((S*)FUN_00b3d420())->FUN_00b90410((void*)&a2->mSub5c));
+    cSpecies*    sp = ((cSpecies*)((S*)SP::PlantSpeciesManager())->FUN_00b90410((void*)&a2->mSub5c));
     cModelWorld* mw = ((cModelWorld*)((Species_s00ad_2830*)sp)->GetModelWorld());
     uint32_t     i  = 0;
     uint32_t     n  = ((Model_s004d_9070*)mw)->GetCount();
@@ -649,7 +638,7 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
 extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2) throw(...)
 {
     Vector3 base;
-    cPlanetModel* pm = PlanetModel((float*)&base, (float*)&a2->mPos10);
+    cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
     pm->DirectionToSurfacePosition((float*)&base, (float*)&a2->mPos10);
 
     float h = (float)a2->GetFruitHeight();
@@ -874,7 +863,7 @@ cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
     arr.mpCap   = arr.mBuf + 64;
     arr.mpAlloc = 0;
 
-    ((Proximity*)FUN_00b3d440())->F06bd0((Vector3*)(a1->mLoco_c0.pv11()), radius, (RefVec*)&arr);
+    ((Proximity*)SP::FruitManager())->F06bd0((Vector3*)(a1->mLoco_c0.pv11()), radius, (RefVec*)&arr);
 
     for (void** it = arr.mpBegin; it != arr.mpEnd; it++)
     {
@@ -950,7 +939,7 @@ extern "C" char SP_PickFruitTarget(cGameObject* a1, FruitState* a2) throw(...)
 bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2, int p3, unsigned p4, unsigned p5, TribeGatherState* st, int p7, float p8)
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)p7; (void)p8;
-    cTribe_s00d7_6000* tribe = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe());
+    cTribe_s00d7_6000* tribe = ((cTribe_s00d7_6000*)c->GetTribe());
     tribe->TickHook();
 
     enum GatherExit { kFail, kIdle, kBeginDrop, kHeal, kDrop } exitTo;
@@ -989,14 +978,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         if (st->mState != 0)
             return true;
-        if (!bundle->FUN_00cee330() && !((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0))
+        if (!bundle->FUN_00cee330() && !c->ApplyToolOrder(0x30000, 0))
             return true;
         if (st->mpTarget) {
             ReleaseRef(*(IRefObj**)((char*)st->mpTarget + 0x108));
             ReleaseRef(st->mpTarget);
         }
         if (FUN_00d75f40(c, st)) {
-            cPlanetModel_s00d7_6000* pm = SP::PlanetModel();
+            cPlanetModel_s00d7_6000* pm = (cPlanetModel_s00d7_6000*)SP::PlanetModel();
             if (!st->mpResource) {
                 st->mState = 0xf;
                 st->mFlag1c = true;
@@ -1040,14 +1029,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             break;
         }
         {
-            VecRange* spots = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FUN_00c97020();
+            VecRange* spots = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c97020();
             Vec3* first = spots->begin;
             if (first == spots->end) {
                 exitTo = kFail;
                 break;
             }
             Vec3 pos;
-            SP::PlanetModel()->DirectionToSurfacePosition(&pos, first);
+            ((cPlanetModel_s00d7_6000*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, first);
             float twiceR = loco->GetRadius() + loco->GetRadius();
             const Vec3* me = loco->GetPosition();
             float dx = me->x - pos.x;
@@ -1055,13 +1044,13 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             float dy = me->y - pos.y;
             if ((dx * dx + dz * dz) + dy * dy < 4.0f) {
                 Vec3 tmp;
-                const Vec3* v = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FUN_00c91190(&tmp, 1);
+                const Vec3* v = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c91190(&tmp, 1);
                 pos.x = v->x;
                 pos.y = v->y;
                 pos.z = v->z;
-                char* t260 = *(char**)((char*)((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe()) + 0x260);
+                char* t260 = *(char**)((char*)((cTribe_s00d7_6000*)c->GetTribe()) + 0x260);
                 if (t260)
-                    twiceR = ((Spatial*)(*(char**)((char*)((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe()) + 0x260) + 0x34))->GetRadius() + twiceR;
+                    twiceR = ((Spatial*)(*(char**)((char*)((cTribe_s00d7_6000*)c->GetTribe()) + 0x260) + 0x34))->GetRadius() + twiceR;
                 if (!loco->vf48() && !loco->vf58()) {
                     ReleaseRef(st->mpTarget);
                     if (c->HasSpecializedTool(7)) {
@@ -1083,7 +1072,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         Spatial* bundle = BundleOf(c);
         char* cc = (char*)c;
         if (!bundle->FUN_00cee330() || *(int*)(cc + 0xfc8) != *(int*)(cc + 0xfc4)) {
-            if (!((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0))
+            if (!c->ApplyToolOrder(0x30000, 0))
                 return true;
         }
         if (LocoOf(c)->IsNearGoal()) {
@@ -1099,14 +1088,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     }
     case 2: {
         Spatial* bundle = BundleOf(c);
-        if (!(((bundle->FUN_00cee330() != 0) && c->FUN_00c22850() == 1) || ((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0)))
+        if (!(((bundle->FUN_00cee330() != 0) && c->GetBundleAttach() == 1) || c->ApplyToolOrder(0x30000, 0)))
             return true;
         if (!LocoOf(c)->IsNearGoal())
             return true;
         int effect = c->GetToolEffect(7);
-        if (c->FUN_00c22a70() != effect) {
+        if (c->GetCurrentToolEffect() != effect) {
             if (c->HasSpecializedTool(7)) {
-                if (c->FUN_00c22850() == 1)
+                if (c->GetBundleAttach() == 1)
                     c->FUN_00c234a0(g_v169ef8c);
                 st->mState = 2;
                 return true;
@@ -1116,7 +1105,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             return true;
         }
         {
-            bool leader = ((SP::cSPCreatureCitizen*)c)->IsLeader();
+            bool leader = c->IsLeader();
             unsigned anim = (leader ? 0x299bd0a : 0) + 0x2df4b12;
             char* obj = (char*)st->mpResource;
             if (!obj) {
@@ -1164,7 +1153,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         c->IsAnimationQueuedOrCurrent();
         if (t != (unsigned)-1 && !st->mFlag1c) {
             st->mFlag1c = true;
-            ((Mgr*)FUN_00b3d440())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
+            ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
             ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
             st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
         }
@@ -1209,14 +1198,14 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         return true;
     case 0xb: {
         Spatial* bundle = BundleOf(c);
-        if (bundle->FUN_00cee330() && c->FUN_00c22850() == 1)
+        if (bundle->FUN_00cee330() && c->GetBundleAttach() == 1)
             c->FUN_00c234a0(g_v169ef8c);
         unsigned t = (unsigned)-1;
         if (!c->WaitForAnimEventOrEnd(0x428ae400, &t, -1, 0, 1))
             return true;
         int effect = c->GetToolEffect(7);
-        if (c->FUN_00c22a70() == effect) {
-            ((Mgr*)FUN_00b3d440())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
+        if (c->GetCurrentToolEffect() == effect) {
+            ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
             char* res = (char*)st->mpResource;
             int n = (int)(float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(res + 0x58)) - 1;
             unsigned long long mask = *(unsigned long long*)(res + 0x48);
@@ -1229,7 +1218,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                     char* r2 = (char*)st->mpResource;
                     unsigned long long m2 = *(unsigned long long*)(r2 + 0x48);
                     if (((1ULL << i) & m2) != 0) {
-                        ((Mgr*)FUN_00b3d440())->PlaceIndexed((Scatter*)r2, i, 0);
+                        ((Mgr*)SP::FruitManager())->PlaceIndexed((Scatter*)r2, i, 0);
                         n--;
                     }
                     i++;
@@ -1369,12 +1358,12 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (owner) {
             if (LocoOf(c)->vf58()) {
                 float amt = *(float*)(owner + 0x134);
-                cTribe_s00d7_6000* tr = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe());
+                cTribe_s00d7_6000* tr = ((cTribe_s00d7_6000*)c->GetTribe());
                 int tribeVal = *(int*)((char*)tr + 0x234);
                 Vec3 zeroA = { 0.0f, 0.0f, 0.0f };
                 Vec3 zeroB = { 0.0f, 0.0f, 0.0f };
                 int amtInt = (int)amt;
-                char* hub = ((cTribe_s00d7_6000*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FUN_00c8e820(0);
+                char* hub = ((cTribe_s00d7_6000*)c->GetTribe())->FUN_00c8e820(0);
                 FUN_00e398e0(0x5e9a7fcf, hub + 0x504, &zeroB, &zeroA, tribeVal, 0, amtInt);
             }
             tribe->FUN_00c94b50(*(float*)(owner + 0x134));

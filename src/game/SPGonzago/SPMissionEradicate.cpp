@@ -12,6 +12,8 @@ extern "C" wchar_t g_13f01bc[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GonzagoSystems.h"
 using SP::cPollinator;
 struct MissionWideString;
@@ -143,7 +145,6 @@ class ThisStubs
     void  GetText(int key, void* out);   // 0x00c487d0
     void  GetUITitle(void* out);         // 0x00c48d40
     void* PickPlanet(void* a);           // 0x00c47e20
-    void* GetTargetPlanet();             // 0x00970b30
     int   Update(int a);                 // 0x00c478b0
     void  SetText(void* a);              // 0x0057cb60 eastl wstring operator=
     void  vt14c(int a);                  // mission list register
@@ -225,7 +226,6 @@ int   __fastcall ModifyEventText(void* log);            // 0x00dd6df0
 int   __fastcall SetEventDuration(void* log);           // 0x00dd6ac0
 void  __fastcall DeallocateSelf(void* ws);              // 0x00933960
 void* __cdecl   FUN_00ffbe50();                         // 0x00ffbe50
-void* __fastcall GetPlayerInventory(void* sim);         // 0x00a1ad60
 void* __cdecl   RandomDirection3(void* out, void* inv); // 0x00b7e560
 void* __fastcall GetSpeciesProfile2(void* c);           // 0x00c0bbd0
 uint  __fastcall FUN_00c03180b(void* c);                // 0x00c03180
@@ -235,8 +235,6 @@ struct cGenericPressureEvent {
 struct cSPMission : public cGenericPressureEvent {
   int    UpdateBase(int dt);                          // 0x00c478b0
   bool   Init();                                      // 0x00c4ad50
-  uint   ReadTargetAnimalSpeciesType(Key* k);         // 0x00c45b60
-  void   GetAnimalSpeciesFromType(uint t);            // 0x00c47610
   void*  PickPlanet(void* req);                       // 0x00c47e20
 };
 struct cEradicateTarget {
@@ -306,8 +304,7 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  OnAbduction(void* arg);                       // 0x00c4fc00
   void  DestroyHerds();                               // 0x00c504a0
 };
-extern "C" void* __cdecl  SpaceGameGet() throw(...);                       // 0x01002bd0
-void* __fastcall GetPlayerTribe(void* gm);              // 0x00bfc5f0
+extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);        // 0x01002bd0
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                           // 0x0067cb30
 extern "C" void* __cdecl  FUN_01021240() throw(...);                          // 0x01021240
 void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
@@ -521,7 +518,7 @@ int __fastcall FUN_00c4ee90(void* ecx_this, void* edx, int planet, int b)
 {
     (void)b;
     if (*(int*)((char*)ecx_this + 0x1f0) == 0x1e8763) {
-        int tp = (int)((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
+        int tp = (int)((SP::cSPMission*)ecx_this)->GetTargetPlanet();
         if (planet == tp)
             return 1;
     }
@@ -621,7 +618,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
   }
   ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
   ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
-  void* t = GetPlayerTribe(SpaceGameGet());
+  void* t = SpaceGameGet()->GetPlayerTribe();
   if (t)
     ((SP::cSPBadgeManager*)t)->FUN_00fe5430(8, 1);
   if (mMissionType == 0x389683f8) {
@@ -715,7 +712,9 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
   if (rec != 0)
     ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
   if (((mFlags130 >> 3) & 1) != 0 && mMissionID == 0x509cc23f) {
-    GetAnimalSpeciesFromType(ReadTargetAnimalSpeciesType(&mKey170));
+    SP::cSPMission* mission = (SP::cSPMission*)this;
+    uint speciesType = mission->ReadTargetAnimalSpeciesType();
+    mission->GetAnimalSpeciesFromType(speciesType, *(EA::ResourceMan::Key*)&mKey170);
     if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3)
       return 0;
     mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9((Key*)&mKey170))->GetProfile((*(EA::ResourceMan::Key const*)&(mKey170)));
@@ -915,10 +914,10 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     int fb = FUN_00dd8640(ev);
     void* log = SP_EventLog2(fb, s.mpBegin);
     ModifyEventText(log);
-    ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
-    void* inv = GetPlayerInventory(FUN_00ffbe50());
-    void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
-    void* pl = (void*)((char*)c + 0x5a8);
+    ((::O_00c48e50*)this)->push((unsigned int)fb);
+    void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+    void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
+    void* pl = (char*)c + 0x5a8;
     float dir[3];
     RandomDirection3(dir, pbase);
     int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);
@@ -947,10 +946,10 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
   int fb = FUN_00dd8640(ev);
   void* log = SP_EventLog2(fb, s.mpBegin);
   ModifyEventText(log);
-  ((::O_00c48e50*)this)->push((unsigned int)((void*)fb));
-  void* inv = GetPlayerInventory(FUN_00ffbe50());
-  void* pbase = (inv == 0) ? 0 : (void*)((char*)inv + 0x508);
-  void* pl = (void*)((char*)c + 0x5a8);
+  ((::O_00c48e50*)this)->push((unsigned int)fb);
+  void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+  void* pbase = (inv == 0) ? 0 : (char*)inv + 0x508;
+  void* pl = (char*)c + 0x5a8;
   float dir[3];
   RandomDirection3(dir, pbase);
   int r = ((int(__thiscall*)(void*, int, int, void*))VT(pl, 0x58))(pl, -1, 0, dir);

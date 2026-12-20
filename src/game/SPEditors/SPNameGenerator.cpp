@@ -15,12 +15,17 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "SP/cSPNameGenerator.h"
+#include "SP/EditorBaseHelpers.h"
 #include "eastl/allocator.h"
 #include "SP/cSPEditorVerbTrayCollection.h"
 #include "cSPUILayout.h"
 #include "SP/cSPVerbTrayCollection.h"
 #include <ctype.h>
 #include "cSPUIPropertyLayout.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "SP/SPUILayoutHelpers.h"
 
 // ---- items of slice s005e9440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // EASTL's deallocator is retail's global operator delete[] (0x00f47380)
@@ -529,10 +534,10 @@ typedef unsigned short ushort;
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete[](void*);   // 0x00f47380
 struct WStr {
-    wchar_t* b;
-    wchar_t* e;
-    wchar_t* c;
-    int      alloc;
+    union {
+        struct { wchar_t* b; wchar_t* e; wchar_t* c; int alloc; };
+        ::cWString cw;   // same 0x10 layout; gives the real RangeInitialize
+    };
     WStr() { b = e = gEmptyW; c = gEmptyW + 1; }
     ~WStr() { if (((((int)c - (int)b) & ~1) > 2) && b) operator delete[](b); }
     bool empty() const { return b == e; }
@@ -555,7 +560,7 @@ struct WStr {
         e = (wchar_t*)((char*)d + bytes);
         *e = 0;
     }
-    void RangeInitialize(const wchar_t* p);                     // 00579a90
+    void RangeInitialize(const wchar_t* p) { cw.RangeInitialize(p); }
     void assign(const wchar_t* sb, const wchar_t* se);          // 00423650
     void Append(const wchar_t* sb, const wchar_t* se);          // 00429580
     void rtrim();                                               // 005541e0
@@ -733,7 +738,7 @@ extern Random g_MathRandom;  // @ 0x01601760
 uint32_t RandomWeightedChoice(Random* r, uint32_t n, const float* w);  // @ 0x005e8ec0 (cdecl)
 struct RandomLCG_s005e_c030 { uint32_t Uniform(uint32_t n); };                      // @ 0x00a68fb0
 extern RandomLCG_s005e_c030 g_MathRandomLCG;                                       // @ 0x01601760
-struct NodeBase { NodeBase* right; NodeBase* left; NodeBase* parent; uint32_t color; };
+struct NodeBase : eastl::rbtree_node_base {};
 void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
@@ -802,36 +807,21 @@ struct NameGenData {  // 0x28 bytes
   int maxLen;
   ChainMap chains;  // +8
 };
-struct Property {
-  uint8_t pad0[0x10];
-  uint8_t flags;      // +0x10
-  uint8_t pad1;
-  uint16_t type;      // +0x12
-  int* GetInt();      // @ 0x0041e990
-};
 struct PropList {
   virtual void v0();
   virtual void Release();   // +4
   virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
   virtual void v7(); virtual void v8();
-  virtual bool GetProperty(uint32_t id, Property** out);  // +0x24
+  virtual bool GetProperty(uint32_t id, EA::Variant const** out);  // +0x24
 };
-struct PropMgr {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-  virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-  virtual void v10();
-  virtual void GetPropertyList(uint32_t group, uint32_t instance, PropList** out);  // +0x2c
-};
-PropMgr* PropertyManager();  // @ 0x0067de30
 namespace SP { extern "C" bool GetPropertyAsString16(PropList* l, uint32_t id, WStr_s005e_c030* out) throw(...); }  // @ 0x006a1400 (cdecl)
 bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s005e_c030** arr);       // @ 0x006a0bc0 (cdecl)
-struct TreeIter { NodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
+struct TreeIter { RetailRBNodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
 struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
-struct U16Set_s005e_c030 {
-  uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
+struct U16Set_s005e_c030 : WorldMapStorage {
+  uint32_t alloc;                              // +0x18 (cmp/anchor/size are the base's)
   __declspec(noalias) TreeIter find(const uint32_t& k);          // @ 0x005e90a0
   PairIterBool DoInsertValue(const uint16_t& value, bool tag);   // @ 0x005e9890
-  void DoNukeSubtree(void* n);               // @ 0x009a9600
 };
 struct WStrSetT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
@@ -856,10 +846,10 @@ static inline void AutoRefAssignNull(PropList*& l) {
   if (old) { l = 0; old->Release(); }
 }
 static inline uint8_t PropBool(PropList* l, uint32_t id, uint8_t def) {   // retail stores the raw byte
-  Property* p;
-  if (l && l->GetProperty(id, &p) && p->type == 1) {
+  EA::Variant const* p;
+  if (l && l->GetProperty(id, &p) && p->mTypeId == 1) {
     char* d = (char*)p;
-    if (p->flags & 0x30) d = *(char**)p;
+    if (p->mFlags & 0x30) d = *(char**)p;
     return (uint8_t)*d;
   }
   return def;
@@ -1070,13 +1060,7 @@ inline bool operator<(const Key2_s005e_8470& x, const Key2_s005e_8470& y) { retu
 extern void* gDefaultWStr;   // 0x015f0a1c
 namespace eastl {
 template <typename T>
-struct basic_string_s005e_cf80 {
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  int mAllocator;  // empty; padded to 4 (string is 16 bytes)
-
-  void RangeInitialize(const T* p);  // 0x00579a90
+struct basic_string_s005e_cf80 : public ::cWString {
 };  // namespace eastl
 }
 struct NameVec20 { uint32_t mWords[5]; };    // 20-byte string vector
@@ -1779,16 +1763,16 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
     uint32_t size, alloc;
     LocalCountMap() {
       memset(&anchor, 0, sizeof(anchor));
-      anchor.right = &anchor;
-      anchor.left = &anchor;
-      anchor.parent = 0;
-      *(char*)&anchor.color = 0;
+      anchor.mpNodeRight = &anchor;
+      anchor.mpNodeLeft = &anchor;
+      anchor.mpNodeParent = 0;
+      *(char*)&anchor.mColor = 0;
       size = 0;
     }
     ~LocalCountMap() {
-      for (NodeBase* n = anchor.parent; n;) {
-        ((CountMap*)this)->DoNukeSubtree(n->right);
-        NodeBase* nx = n->left;
+      for (eastl::rbtree_node_base* n = anchor.mpNodeParent; n;) {
+        ((WorldMapStorage*)this)->DoNukeSubtree(n->mpNodeRight);
+        eastl::rbtree_node_base* nx = n->mpNodeLeft;
         operator delete[](n);
         n = nx;
       }
@@ -1852,7 +1836,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
       p1 = ch;
     }
   }
-  for (NodeBase* n = counts.anchor.left; n != &counts.anchor; n = (NodeBase*)RBTreeIncrement(n)) {
+  for (eastl::rbtree_node_base* n = counts.anchor.mpNodeLeft; n != &counts.anchor; n = (eastl::rbtree_node_base*)RBTreeIncrement(n)) {
     CountNode18* cn = (CountNode18*)n;
     Key2 k2 = cn->key.k2;
     int cnt = cn->count;
@@ -1911,7 +1895,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
       uint32_t c32 = c;
       if ((wchar_t)c == '$') break;
       if (FLD(uint32_t, 0x3f0) != 0) {
-        if (((U16Set_s005e_c030*)((char*)this + 0x3dc))->find(c32).node != &((U16Set_s005e_c030*)((char*)this + 0x3dc))->anchor) {
+        if (((U16Set_s005e_c030*)((char*)this + 0x3dc))->find(c32).node != &((U16Set_s005e_c030*)((char*)this + 0x3dc))->mAnchor) {
           exactCount++;
           if (exactCount > 1) break;
         }
@@ -2018,9 +2002,9 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
 void cSPNameGenerator_s005e_c030::Init()
 {
   PropList* list = 0;
-  PropMgr* pm = PropertyManager();
+  SP::cIPropertyManager* pm = SP::PropertyManager();
   AutoRefAssignNull(list);
-  pm->GetPropertyList(0x0fd9c1e3, 0x0461227d, &list);
+  pm->GetPropertyList(0x0fd9c1e3, 0x0461227d, (SP::cPropertyList**)&list);
   if (!list) return;
   FLD(bool, 0x3b8) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x026efc90, (WStrVec*)((char*)this + 0x00), false);
   FLD(bool, 0x3b9) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x026efc89, (WStrVec*)((char*)this + 0x14), false);
@@ -2031,18 +2015,18 @@ void cSPNameGenerator_s005e_c030::Init()
   FLD(bool, 0x3be) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x05527d05, (WStrVec*)((char*)this + 0x78), false);
   FLD(bool, 0x3bf) = ((cSPNameGenerator*)this)->LoadProperty(list, 0x05527d06, (WStrVec*)((char*)this + 0x8c), false);
   int lo = 0;
-  Property* prop;
-  if (list && list->GetProperty(0x0553c23a, &prop) && prop->type == 9) lo = *prop->GetInt();
+  EA::Variant const* prop;
+  if (list && list->GetProperty(0x0553c23a, &prop) && prop->mTypeId == 9) lo = *prop->GetInt();
   int hi = 100;
-  if (list && list->GetProperty(0x0553c24b, &prop) && prop->type == 9) hi = *prop->GetInt();
+  if (list && list->GetProperty(0x0553c24b, &prop) && prop->mTypeId == 9) hi = *prop->GetInt();
   // mExactlyOneOf set: clear, then refill from the property string
   U16Set_s005e_c030* exact = (U16Set_s005e_c030*)((char*)this + 0x3dc);
-  exact->DoNukeSubtree((void*)FLD(uint32_t, 0x3e8));
-  exact->anchor.right = &exact->anchor;
-  exact->anchor.left = &exact->anchor;
-  exact->anchor.parent = 0;
-  exact->anchor.color = 0;
-  exact->size = 0;
+  exact->DoNukeSubtree((eastl::rbtree_node_base*)FLD(uint32_t, 0x3e8));
+  exact->mAnchor.mpNodeRight = &exact->mAnchor;
+  exact->mAnchor.mpNodeLeft = &exact->mAnchor;
+  exact->mAnchor.mpNodeParent = 0;
+  exact->mAnchor.mColor = 0;
+  exact->mnSize = 0;
   WStr_s005e_c030 exStr;
   exStr.b = g_EmptyWStr; exStr.e = g_EmptyWStr; exStr.c = g_EmptyWStr + 1;
   if (SP::GetPropertyAsString16(list, 0x059346d9, &exStr)) {

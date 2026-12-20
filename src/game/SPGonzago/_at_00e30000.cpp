@@ -27,6 +27,7 @@ extern "C" char g_13f6b3c[];
 #include <stddef.h>
 #include "SP/cSPAssetData.h"
 #include "SP/EditorAccessors.h"
+#include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
@@ -196,7 +197,6 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
-void* MessageServer();
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
 void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,
@@ -232,7 +232,6 @@ extern void* g_vt_gon1;      // 0x14818d0
 extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
-int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
 extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int) throw(...);                          // 0xe2e8a0
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
@@ -586,9 +585,6 @@ class ColourCfg : public RefCountVTemplate_s00e3_3270 {
     void FUN_0066bd80(cSPUILayout_s0066_afd0*);              // 0x0066bd80
     void ResetColour();                                  // 0x0066bf20
 };
-namespace SP {
-IPropertyList* __cdecl PropertyManager();                // 0x0067de30
-}
 namespace EA {
 namespace ResourceMan {
 class Key_s00e3_3270 {
@@ -619,12 +615,12 @@ class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
     void LoadLayout();                            // 0x00e34020
 
     void* mpUnused0c;                             // +0x0c
-    AutoRefCount_s00e3_3270<cSPUILayout_s00e3_3270> mpLayout;           // +0x10
-    AutoRefCount_s00e3_3270<IWindow_s00e3_3270> mpIconWindow;           // +0x14
-    AutoRefCount_s00e3_3270<IWindow_s00e3_3270> mpIcon2Window;          // +0x18
-    AutoRefCount_s00e3_3270<IWindow_s00e3_3270> mpTitleWindow;          // +0x1c
-    AutoRefCount_s00e3_3270<IWindow_s00e3_3270> mpDescriptionWindow;    // +0x20
-    AutoRefCount_s00e3_3270<IWindow_s00e3_3270> mpValueWindow;          // +0x24
+    AutoRefCount_s00e3_3270<cSPUILayout> mpLayout;           // +0x10
+    AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpIconWindow;           // +0x14
+    AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpIcon2Window;          // +0x18
+    AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpTitleWindow;          // +0x1c
+    AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpDescriptionWindow;    // +0x20
+    AutoRefCount_s00e3_3270<EA::UTFWin::IWindow> mpValueWindow;          // +0x24
     AutoRefCount_s00e3_3270<ColourCfg> mpColourCfg;          // +0x28
     AutoRefCount_s00e3_3270<IViewNameProvider> mpNameProvider;   // +0x2c
     AutoRefCount_s00e3_3270<IUnknown32_s00e3_3270> mpMessageListener;       // +0x30
@@ -802,9 +798,6 @@ struct PaintBase {
     virtual void     v1c();
     virtual void     v20();
     virtual void     v24();
-};
-struct cXform {
-    void Assign(const float* pMatrix);                      // 0x0041cb40
 };
 struct cSwarmTransform {
 };
@@ -1041,8 +1034,8 @@ public:
     cSPUILayout_s00e3_6150* m_pLayout;                      // +0x00c
     UIWindowInterface* m_pWindow;                             // +0x010
     uint8_t mPad14[0x4];                         // +0x014
-    EA::Stopwatch_s00e3_6150 m_swA;                         // +0x018
-    EA::Stopwatch_s00e3_6150 m_swB;                         // +0x030
+    EA::Stopwatch m_swA;                         // +0x018
+    EA::Stopwatch m_swB;                         // +0x030
     uint32_t m_nTimeoutA;                        // +0x048
     uint32_t m_nTimeoutB;                        // +0x04c
     float m_f50;                                 // +0x050
@@ -1139,11 +1132,11 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
 // @ 0x00e300f0
 void cSPUIAssetDiscoveryManager::Shutdown()
 {
-    cMessageServer* pServer = (cMessageServer*)MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xf62defu, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xd33b6aa2u, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0x533b6aa4u, 0xffffd8f1);
 
     if (mpSelectedCard != nullptr) {
@@ -1631,7 +1624,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
     if (hit.mpNode != this->ht.buckets[this->ht.nbuckets]) {
         el->f18 = (uint32_t)&hit.mpNode->mKey;
     } else {
-        PropertyManager* pm = (PropertyManager*)SP_PropertyManager();
+        PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
         if (prop) { FrameProp* old = prop; prop = 0; old->Release(); }
         if (pm->get((int)c, (const wchar_t*)0x689fa1a, (void**)&prop)) {
             FrameValue* fv = (FrameValue*)this->ht.find_or_add(&c);
@@ -1770,7 +1763,7 @@ bool F0e31b70(void* unused, unsigned int* raw, int v)
 // @ 0x00e33d40
 void __stdcall SetSporepediaLargeAssetValue(void* pValue)
 {
-    SP::PropertyManager()->SetProperty(0x120b89ce, pValue);
+    ((IPropertyList*)SP::PropertyManager())->SetProperty(0x120b89ce, pValue);
 }
 
 // @ 0x00e33d60
@@ -1841,7 +1834,7 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
         mpColourCfg->ResetColour();
     mpColourCfg = 0;
     if (mpIcon2Window)
-        mpIcon2Window->SetWinProc((IWinProc_s00e3_3270*)(PA_Agg*)this);
+        mpIcon2Window->RemoveProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
     mpIcon2Window = 0;
     mpTitleWindow = 0;
     mpDescriptionWindow = 0;
@@ -1856,7 +1849,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpIconWindow = mpLayout->FindWindowByID(0xf3c6dc19, true);
     if (mpIconWindow.Get()) {
-        mpIconWindow->SetLayoutArea((void*)(PA_Agg*)this);
+        mpIconWindow->AddProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
         SetWindowAreaToParent_00806bf0((UIWindowInterface*)(mpIconWindow.Get()));
     }
 
@@ -1865,7 +1858,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
         const wchar_t* pText = mpNameProvider->GetTitle();
         if (!pText)
             pText = gMissingText;
-        mpTitleWindow->SetCaption(pText);
+        mpTitleWindow->SetText(pText);
     }
 
     mpDescriptionWindow = mpLayout->FindWindowByID(0x53d6fe2a, true);
@@ -1873,7 +1866,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
         const wchar_t* pText = mpNameProvider->GetDescription();
         if (!pText)
             pText = gMissingText;
-        mpDescriptionWindow->SetCaption(pText);
+        mpDescriptionWindow->SetText(pText);
     }
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
@@ -1948,8 +1941,8 @@ void cSPSwatchView::Update(int32_t delta)
         color[1] = 0;
         color[2] = 0;
         color[3] = 0x3f800000;
-        cXform xform;
-        xform.Assign((const float*)&color[0]);
+        rw::math::fpu::Matrix33Template<float, 0> xform;
+        xform.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&color[0]);
         mpTarget->v20();
         ((SP::cTransform*)&xform)->RotateZ(angle);
         mpTarget->v18();
@@ -1972,7 +1965,7 @@ void cAssetSwatchWidget::InitLayout()
         if (pOld)
             pOld->v08();
     }
-    mpLayout->Init(EAKey(0xf0f17503, 0x0510a95b, 0x40464100), true, 0x05b598fa);
+    ((cSPUILayout*)mpLayout)->Init(EA::ResourceMan::Key(0xf0f17503, 0x0510a95b, 0x40464100), true, 0x05b598fa);
     ((cSPUILayout*)mpLayout)->SetParentWin((EA::UTFWin::IWindow*)mpParent, true, 0x05b598fa);
     mpLayout->SetReloadCallback(ReloadAssetSwatch, this);
     LoadLayoutOfWidget(this);
@@ -2218,13 +2211,13 @@ void cUITimedTooltip::Shutdown()
 void cUITimedTooltip::UpdateTimeoutA()
 {    if (m_pLayout == nullptr)
         return;
-    if (m_swA.m_nStart == 0)
+    if (m_swA.mnStartTime == 0)
         return;
     if ((uint64_t)m_swA.GetElapsedTime() > (uint64_t)m_nTimeoutA) {
         ((cSPUILayout*)m_pLayout)->SetVisibility(true);
-        EA::Stopwatch_s00e3_6150* pSw = &m_swA;
-        pSw->m_nStart = 0;
-        pSw->m_nStop = 0;
+        EA::Stopwatch* pSw = &m_swA;
+        pSw->mnStartTime = 0;
+        pSw->mnTotalElapsedTime = 0;
     }}
 
 // @ 0x00e365a0
@@ -2234,16 +2227,16 @@ void cUITimedTooltip::UpdateTimeoutB(UIWindowInterface* pWindow)
 
     PositionPopupWindow(pWindow, m_pWindow, 0);
 
-    if (m_swB.m_nStart != 0) {
+    if (m_swB.mnStartTime != 0) {
         if ((uint64_t)m_swB.GetElapsedTime() > (uint64_t)m_nTimeoutB) {
             ((cSPUILayout*)m_pLayout)->SetVisibility(true);
-            EA::Stopwatch_s00e3_6150* pSw = &m_swB;
-            pSw->m_nStart = 0;
-            pSw->m_nStop = 0;
+            EA::Stopwatch* pSw = &m_swB;
+            pSw->mnStartTime = 0;
+            pSw->mnTotalElapsedTime = 0;
             return;
         }
     }
-    ((EA::Stopwatch*)&m_swA)->Restart();}
+    m_swA.Restart();}
 
 // @ 0x00e36620
 void cUITimedTooltip::Hide()
@@ -2253,7 +2246,7 @@ void cUITimedTooltip::Hide()
     if (!((cSPUILayout*)m_pLayout)->IsVisible())
         return;
     ((cSPUILayout*)m_pLayout)->SetVisibility(false);
-    ((EA::Stopwatch*)&m_swB)->Restart();
+    m_swB.Restart();
 }
 
 // @ 0x00e36650

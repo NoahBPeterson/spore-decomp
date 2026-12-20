@@ -12,6 +12,8 @@
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "SP/cPollinator.h"
 #include "cSPUILayout.h"
@@ -363,28 +365,14 @@ class IWindowManager {
 };
 }
 }
-struct ResourceKey {
-  uint32_t mInstance, mType, mGroup;
-  static ResourceKey Make(uint32_t instance, uint32_t type, uint32_t group) {
-    ResourceKey k;
-    k.mInstance = instance;
-    k.mType = type;
-    k.mGroup = group;
-    return k;
-  }
-};
-class cSPUILayout_s0062_2f20 {
+class cSPUILayout_s0062_2f20 : public cSPUILayout {
  public:
   cSPUILayout_s0062_2f20();           // 0x00810000
   virtual ~cSPUILayout_s0062_2f20();
   virtual int AddRef();
   virtual int Release();
-  bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
-  uint32_t pad[5];
+  // Init, FindWindowByID, SetVisibility, SetParentWin and Shutdown are inherited from cSPUILayout.
 };
-namespace SP {
-EA::UTFWin::IWindowManager* WindowManager();  // 0x0067caa0
-}
 using EA::AutoRefCount_s0062_2f20;
 struct DomHook {  // eastl::intrusive_list_node
   DomHook* mpNext;
@@ -529,7 +517,6 @@ namespace Pollen {
 struct WinXHTML : WXBase0, WXBase1, WXBase2, WXBase3 {
   WinXHTML();              // 0x00993c10
   virtual ~WinXHTML();     // 0x00993000
-  bool DoMessage(const Message_s0062_2f20& msg);  // 0x00993130
   void SetFormControlValue(DomElement* e, const wchar_t* value);  // 0x00995b20
   DomDocument* mpDocument;  // +0x23c
   uint32_t pad2[(0xa67c - 0x240) / 4];
@@ -681,7 +668,7 @@ class cSPHoverTitle : public HoverBaseA, public EA::RefCountVTemplate_s0062_2f20
   AutoRefCount_s0062_2f20<IWindow_s0062_2f20> mpTitleWin;        // +0x14
   float mDelay;                            // +0x18
   string16 mText;                          // +0x1c
-  AutoRefCount_s0062_2f20<IPropertyListV> mpProps;    // +0x2c
+  AutoRefCount_s0062_2f20<SP::cPropertyList> mpProps;    // +0x2c
 };
 }
 }
@@ -694,19 +681,6 @@ namespace SP {
 namespace Pollen {
 static const float gHoverOffsetX = 800.0f;
 static const float gHoverOffsetY = 600.0f;  // 0x013fdcf4, 0x013fdcf8
-}
-}
-namespace SP {
-namespace Pollen {
-struct IPropertyMgr {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-  virtual bool GetPropertyList(uint32_t id, IPropertyListV** ppList);  // +0x30
-};
-}
-}
-namespace SP {
-namespace Pollen {
-IPropertyMgr* PropertyManager();  // 0x0067de30
 }
 }
 namespace SP {
@@ -985,7 +959,7 @@ struct cSPUILayout_s0062_3f90 {   // 0x810000 ctor ... (24 bytes of state)
     unsigned pad[6];
     cSPUILayout_s0062_3f90();
     ~cSPUILayout_s0062_3f90();
-    bool Init(const unsigned* key, int a, int b);                  // 0x8120d0
+    // Init is called through cSPUILayout (0x8120d0).
 };
 template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is not inlined in this build)
     T* mp;
@@ -1133,15 +1107,15 @@ bool CreateXHTMLButton(IWindow_s0062_2f20** ppButton)
 {
   cSPUILayout_s0062_2f20 layout;
   bool ok = false;
-  ResourceKey key = ResourceKey::Make(0xceb6dd52, 0x510a95b, 0x40464100);
+  EA::ResourceMan::Key key(0xceb6dd52, 0x510a95b, 0x40464100);
   if (layout.Init(key, 0, 0x5b598fa)) {
-    AutoRefCount_s0062_2f20<IWindow_s0062_2f20> w(((EA::UTFWin::IWindow_s0062_2f20*)((cSPUILayout*)&layout)->FindWindowByID(0, true)));
+    AutoRefCount_s0062_2f20<IWindow_s0062_2f20> w(((EA::UTFWin::IWindow_s0062_2f20*)layout.FindWindowByID(0, true)));
     if (w.mpObject) {
       *ppButton = w.mpObject;
       w.mpObject->AddRef();
       ok = true;
     }
-    ((cSPUILayout*)&layout)->Shutdown(true);
+    layout.Shutdown(true);
   }
   return ok;
 }
@@ -1165,7 +1139,8 @@ bool cXHTMLWin::HandleMessage(const Message_s0062_2f20& msg)
     uint32_t id = mSubmitButtonID;
     if ((uint32_t)msg.mpSource->GetParent() == id) return true;
   }
-  return DoMessage(msg);
+  return ((EA::UTFWinExtras::WinXHTML*)this)->EA::UTFWinExtras::WinXHTML::DoMessage(
+      *(const EA::UTFWin::Message*)&msg);
 }
 }}  // namespace SP::Pollen
 
@@ -1282,7 +1257,7 @@ bool cXHTMLWin::FocusNextControl()
     }
   }
   if (best) {
-    WindowManager()->SetFocus(0, best);
+    ((EA::UTFWin::IWindowManager*)SP::WindowManager())->SetFocus(0, best);
     return true;
   }
   return false;
@@ -1417,22 +1392,22 @@ void cSPHoverTitle::Layout()
 namespace SP { namespace Pollen {
 void cSPHoverTitle::Load()
 {
-  IPropertyMgr* pm = PropertyManager();
-  IPropertyListV** pp = &mpProps.mpObject;
+  SP::cIPropertyManager* pm = SP::PropertyManager();
+  SP::cPropertyList** pp = &mpProps.mpObject;
   if (*pp) {
-    IPropertyListV* p = *pp;
+    SP::cPropertyList* p = *pp;
     *pp = 0;
     p->Release();
   }
   if (pm->GetPropertyList(0x5c770db7, pp)) gHoverPropNotifier.Notify((PropListNode*)*pp);
   mpLayout = new ("UI/XHTML Hover Layout", 0, 0, 0, 0) cSPUILayout_s0062_2f20();
   {
-    ResourceKey key = ResourceKey::Make(0x16bcc4fd, 0x510a95b, 0x40464100);
+    EA::ResourceMan::Key key(0x16bcc4fd, 0x510a95b, 0x40464100);
     mpLayout.mpObject->Init(key, 1, 0x5b598fa);
   }
-  ((cSPUILayout*)mpLayout.mpObject)->SetVisibility(false);
-  ((cSPUILayout*)mpLayout.mpObject)->SetParentWin((EA::UTFWin::IWindow*)mpParent.mpObject, true, 0x5b598fa);
-  mpTitleWin = ((EA::UTFWin::IWindow_s0062_2f20*)((cSPUILayout*)mpLayout.mpObject)->FindWindowByID(0x7db2908, true));
+  mpLayout.mpObject->SetVisibility(false);
+  mpLayout.mpObject->SetParentWin((EA::UTFWin::IWindow*)mpParent.mpObject, true, 0x5b598fa);
+  mpTitleWin = ((EA::UTFWin::IWindow_s0062_2f20*)mpLayout.mpObject->FindWindowByID(0x7db2908, true));
   IWindow_s0062_2f20* wt = mpTitleWin.mpObject;
   if (wt) wt->SetFlag(0x10, true);
 }
@@ -1444,7 +1419,7 @@ cSPHoverTitle::~cSPHoverTitle()
 {
   mpTitleWin = 0;
   mpParent = 0;
-  if (mpLayout.mpObject) ((cSPUILayout*)mpLayout.mpObject)->Shutdown(true);
+  if (mpLayout.mpObject) mpLayout.mpObject->Shutdown(true);
   mpLayout = 0;
   mpProps = 0;
 }
@@ -1683,8 +1658,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         {
             cSPUILayout_s0062_3f90 layout;
             AutoRef<cSPUIPopupMenuWin_s0062_3f90> popup;
-            unsigned layoutKey[3] = { 0x7b9fba30, 0x510a95b, 0x40464100 };
-            if (layout.Init(layoutKey, 0, 0x5b598fa)) {
+            EA::ResourceMan::Key layoutKey(0x7b9fba30, 0x510a95b, 0x40464100);
+            if (((cSPUILayout*)&layout)->Init(layoutKey, 0, 0x5b598fa)) {
                 win.Assign(((IWinObj*)((cSPUILayout*)&layout)->FindWindowByID(0, 1)));
                 if (win.mp)
                     popup.Assign(FUN_00623090(&win));

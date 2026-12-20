@@ -35,6 +35,9 @@ extern "C" char g_14771e0[];
 #include "Spui/cSPUICursorManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/HandlerHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 using SP::cPollinator;
@@ -194,10 +197,8 @@ static inline void Release(void* p)
 {
     if (p) { void** vt = *(void***)p; ((void (__thiscall*)(void*))vt[1])(p); }
 }
-void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
 extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
-void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 extern "C" Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0() throw(...);                                     // 0x00ce8cf0
 struct CityElemPrimary {
@@ -333,8 +334,6 @@ extern "C" void* __cdecl FUN_00af1450(void* o);                   // TimerOwner:
 extern "C" void  __cdecl FUN_00b2af00(void* a, void* b);          // 0x00b2af00 swap
 extern "C" void  __fastcall FUN_00b1dfc0(void* o, void* edx);      // 0x00b1dfc0
 extern "C" void  __cdecl FUN_00cf1380(void* base, int dummy, int pos);     // 0x00cf1380 heap-replace
-extern "C" void* __cdecl FUN_00cf7500(void* o);                   // 0x00cf7500
-extern "C" void* __cdecl FUN_00579a90(const wchar_t* s);          // 0x00579a90 RangeInitialize
 extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0 GetCursorTable
 extern "C" void  __cdecl FUN_00e25bd0(void* vec, void* first, void* last);  // vector::erase
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
@@ -373,7 +372,7 @@ class WStr
 };
 }
 namespace SP {
-void WStr::RangeInit(const wchar_t* s) { FUN_00579a90(s); }
+void WStr::RangeInit(const wchar_t* s) { ((cWString*)this)->RangeInitialize(s); }
 }
 namespace SP {
 }
@@ -413,19 +412,6 @@ virtual void v38();
 virtual void v3c();
 virtual void v40();
 virtual void v44();
-};
-}
-namespace SP {
-class MessageServer
-{
-  public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    virtual void Send(u32 id, void* msg, int a, int b);     // +0x18
 };
 }
 namespace SP {
@@ -521,10 +507,7 @@ struct PickPriorityVec
 // ---- items of slice s00cf1ca0 end
 
 // ---- items of slice s00cf4660 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl MessageServer();             // 0x0067dcc0
 extern "C" void* __cdecl FUN_01021260();              // active planet
-extern "C" void  __cdecl RemoveHandler(void* h, void* a, void* b,
-                                       void* c, void* d);       // 0x00571db0
 extern "C" void* __cdecl FUN_00ba5e10(void* o, int v);
 extern "C" void* __cdecl FUN_00ba57a0(void* o, int v);
 extern "C" void* __cdecl FUN_00ba58e0(void* o, int v);
@@ -776,8 +759,6 @@ struct CivModeStrategy {
     char pad[0xec];
     float Func_CF7A50();                       // 0x00cf7a50
 };
-struct CommManager {
-};
 struct StarRef {
 };
 struct Planet {
@@ -818,7 +799,6 @@ struct Cursor {                                      // terrain cursor
     virtual void GetObjects(struct ObjVec* pOut, uint32_t type);   // +0x60
 };
 extern "C" CivModeStrategy* __cdecl CivModeStrategy() throw(...);    // 0x00cf74c0
-CommManager*   __cdecl GetCommManager();          // 0x00b3d4a0
 Planet*        __cdecl GetActivePlanet();         // 0x01021260
 void           __cdecl KillSetiEffects(uint32_t hash, uint32_t state);   // 0x00435ed0
 Cursor*        __cdecl GetGameTerrainCursor_s00cf_2fd0();    // 0x00b30d70
@@ -928,8 +908,6 @@ virtual void s7();
 EventLog*      __cdecl GetEventLog();             // 0x00b3d3e0
 CivModeStrategy_s00cf_3bf0* __cdecl GetCivModeStrategy_s00cf_3bf0();    // 0x00cf74c0
 extern "C" AudioSystem*   __cdecl GetSystemAT() throw(...);             // 0x00a206f0
-void*          __cdecl GetRecorderState_s00cf_3bf0();        // 0x00435e90
-void           __cdecl KillSetiEffects(uint32_t hash, void* state);          // 0x00435ed0
 extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, Vector3 pos) throw(...);  // 0x00571f80
 Vehicle_s00cf_3bf0*       __cdecl CastVehicle_s00cf_3bf0(void** it);    // 0x00bd8440
 void*          __fastcall Func_BCE5C0(void* x, void* edx);   // 0x00bce5c0 (thiscall on x, no args)
@@ -973,7 +951,6 @@ struct cGameInputManager {
     uint32_t mPad000[0x110 / 4];                           // +0x000
     int32_t  mField110;                                    // +0x110
 };
-cGameInputManager* __cdecl GameInputManager_s00cf_3bf0();             // 0x00b3d250
 struct cCameraControl {
     uint32_t mPad000[0x364 / 4];                           // +0x000
     bool     mbFlag364;                                    // +0x364
@@ -1046,7 +1023,7 @@ void cCityInputStrategy::FUN_00cf0e20(u32, u32 mode)
     mField138 = mode;
     if (mode == 0x5107b1a)
     {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x37033e2, 0, 0);
         void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ec, 1);
@@ -1055,7 +1032,7 @@ void cCityInputStrategy::FUN_00cf0e20(u32, u32 mode)
     {
         void* au = FUN_00a206f0();
         u32 v = au ? ((u32 (__thiscall*)(void*))VT(au)[0x20 / 4])(au) : 0;
-        FUN_00435ed0((void*)0xade45080, v);
+        RecordEvent2(0xade45080, v);
         void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ed, 1);
     }
@@ -1431,7 +1408,7 @@ void cCityInputStrategy::FUN_00cf1500(u32 visible)
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
         MOPS(mFielde4)->FUN_00e34ea0((void*)visible);
-        MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(visible);
+        ((Simulator::cCityDisplayStrategy*)((SP::cSPUIFeedListItem*)MOPS(FUN_00cf74c0()))->GetSporeGuideStringTable())->SetVisibility(visible);
     }
 }
 
@@ -1668,7 +1645,7 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void*, void*)
         && !gEditorModeFlag
         && mField140 == -1)
     {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x64eb18e, 0, 0);
         return 0;
     }
@@ -1712,7 +1689,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 toolMode)
         }
         break;
     }
-    MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetReticlesVisible(0);
+    ((Simulator::cCityDisplayStrategy*)((SP::cSPUIFeedListItem*)MOPS(FUN_00cf74c0()))->GetSporeGuideStringTable())->SetReticlesVisible(0);
 }
 
 // @ 0x00cf1ca0
@@ -1753,8 +1730,8 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
     }
     *(u32*)((char*)msg + 0x30) = 0xb2699148;
     *(int*)((char*)msg + 0x08) = id;
-    MessageServer* srv = (MessageServer*)FUN_0067dcc0();
-    ((void(__thiscall**)(MessageServer*, u32, void*, int, int))(*(char**)srv + 0x18))[0](
+    EA::Messaging::Server* srv = SP::MessageServer();
+    ((void(__thiscall**)(EA::Messaging::Server*, u32, void*, int, int))(*(char**)srv + 0x18))[0](
         srv, *(u32*)((char*)msg + 0x30), msg, 0, 0);
     void* a = SP::GameModeManager();
     FUN_00b1dfc0(a, 0);
@@ -1872,10 +1849,10 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
         if (SP::ActiveGameCamera() != 0) {
             ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xf31f49a1));
         }
-        ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera OFF")));
+        ((::TimerOwner*)((SP::cSPUIFeedListItem*)MOPS(FUN_00cf74c0()))->GetSporeGuideStringTable())->Add((void const*)&(WStr_00cf2330(L"Free Camera OFF")));
     } else {
         self->mnE0 = 1;
-        ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera ON")));
+        ((::TimerOwner*)((SP::cSPUIFeedListItem*)MOPS(FUN_00cf74c0()))->GetSporeGuideStringTable())->Add((void const*)&(WStr_00cf2330(L"Free Camera ON")));
         if (SP::ActiveGameCamera() != 0) {
             ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xcf14603b));
         }
@@ -2276,7 +2253,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         break;
 
     case 0x51b4174: {
-        CommManager* pComm = GetCommManager();
+        void* pComm = SP::GetCommManager();
         Planet* pPlanet = GetActivePlanet();
         ((::SpaceTool*)pComm)->FUN_00aeb760((int)(((cOwnerT*)mp10c)->GetOwnerCivilization()), (int)(mp10c->GetPlaced()),
                              (int)(((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext()), 0xdbf385bf, 0xee4f8f7f, 0);
@@ -2310,7 +2287,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x46ee610: {
-        CommManager* pComm = GetCommManager();
+        void* pComm = SP::GetCommManager();
         Planet* pPlanet = GetActivePlanet();
         ((::SpaceTool*)pComm)->FUN_00aeb760((int)(((cOwnerT*)mp10c)->GetOwnerCivilization()), (int)(mp10c->GetPlaced()),
                              (int)(((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext()), 0xdbf385bf, 0x942bfb93, 0);
@@ -2392,13 +2369,13 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                 } while (it != objects.mpEnd);
                 if (!bAny) {
                     if (!bFlag)
-                        KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
+                        KillSetiEffects(0x594303b7, GetRecorderState());
                 } else {
                     Vector3* p = VC0<Vector3*>((char*)pD + 0x34, 0x2c);
-                    Start3dSoundByName_00571f80(0xc6f2fe9b, GetRecorderState_s00cf_3bf0(), *p);
+                    Start3dSoundByName_00571f80(0xc6f2fe9b, (void*)GetRecorderState(), *p);
                 }
             } else {
-                KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
+                KillSetiEffects(0x594303b7, GetRecorderState());
             }
         } else if (pE) {
             char* pEpos = (char*)pE + 0x34;
@@ -2416,13 +2393,13 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                         ++it;
                     } while (it != objects.mpEnd);
                     if (!bAny) {
-                        KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
+                        KillSetiEffects(0x594303b7, GetRecorderState());
                     } else {
                         Vector3* p = VC0<Vector3*>(pEpos, 0x2c);
-                        Start3dSoundByName_00571f80(0x5580e0f9, GetRecorderState_s00cf_3bf0(), *p);
+                        Start3dSoundByName_00571f80(0x5580e0f9, (void*)GetRecorderState(), *p);
                     }
                 } else {
-                    KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
+                    KillSetiEffects(0x594303b7, GetRecorderState());
                 }
             }
         }
@@ -2565,7 +2542,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vector3* pPos)
     if (SP::GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
         SP::GameTimeManager()->TogglePauseGate(0x4bf38a8);
 
-    GameInputManager_s00cf_3bf0()->mField110--;
+    ((cGameInputManager*)SP::GameInputManager())->mField110--;
     cCameraControl* cam = (cCameraControl*)SP::ActiveGameCamera();
     if (cam)
         cam->mbFlag364 = true;
@@ -2692,7 +2669,7 @@ void CityInputStrategy::Init()
     void* cursor = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, u32))(*(void***)cursor)[0xb8 / 4])(cursor, 0);
 
-    void* server = MessageServer();
+    void* server = SP::MessageServer();
     void* handler = (void*)&mpVtbl3C;
     mp6C = server;
     mp70 = handler;
@@ -2969,7 +2946,7 @@ void CityInputStrategy::Destroy()
     void* handler = mp6C;
     if (handler != 0) {
         mp6C = 0;
-        RemoveHandler(handler, mp70, mp74, (void*)mn78, (void*)mn7C);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler, (EA::Messaging::IHandler*)mp70, (const unsigned int*)mp74, mn78, mn7C);
     }
 
     mpVtbl40 = (void*)g_13ec458;

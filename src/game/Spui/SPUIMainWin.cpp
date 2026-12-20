@@ -22,6 +22,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cSPUICursorManager.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
@@ -496,7 +498,6 @@ struct ISerialService {
 
 struct ICursorManager : IRefSlot2 {
     uint32_t mCursorBase[2];
-    void AddStandardCursors();                                              // 0x00802160
 };
 
 struct IPropertyEditor : IRefSlot3 {
@@ -1557,14 +1558,13 @@ struct ReadmeWString {
     uint32_t mAllocator;
 
     ReadmeWString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) {
-        RangeInitialize(s);
+        ((cWString*)this)->RangeInitialize(s);
     }
     void FreeBuf(wchar_t* p) {
         if ((((int)((char*)mpCapacity - (char*)p) & -2) > 2) && p) {
             EastlDealloc(p);
         }
     }
-    void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
     void assign(const wchar_t* first, const wchar_t* last);                 // 0x00423650
     void append(const wchar_t* first, const wchar_t* last);                 // 0x00429580
 
@@ -1900,7 +1900,6 @@ struct RawInitObj {
     RawInitObj* CtorLayoutMgr();                                            // 0x00811f20
     void InitLayoutMessaging();                                             // 0x008115a0
     RawInitObj* CtorCursorMgr();                                            // 0x008025e0
-    void AddStandardCursors();                                              // 0x00802160
     RawInitObj* CtorPropEditor();                                           // 0x0081e2b0
     void InitPropEditor();                                                  // 0x00823a00
     RawInitObj* CtorStringBinder();                                         // 0x00803020
@@ -2056,7 +2055,7 @@ bool SPUIMainWin::Init()
         InitAssignRef(reinterpret_cast<void**>(&mpCursor), cur, 1, 2);
         SP_SetCursorManager(static_cast<ICursorManager*>(mpCursor));
         bool ok = EA::ResourceMan::GetResourceManager()->RegisterFactory(true, GetCursorFactory(), 0);
-        static_cast<RawInitObj*>(static_cast<void*>(mpCursor))->AddStandardCursors();
+        ((cSPUICursorManager*)mpCursor)->AddStandardCursors();
         if (ok) {
             void* c = mpCursor;
             mpWindowMgr->SetCanvasCallback(static_cast<EA::UTFWin::ICanvasCallback*>(c ? static_cast<void*>(static_cast<char*>(c) + 8) : 0));
