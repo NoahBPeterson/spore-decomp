@@ -943,10 +943,42 @@ void WindowLayout::UpdateAncestorFlags()
   }
 }
 
+struct ChildNode_00960b40 {
+    ChildNode_00960b40* mpNext;
+    ChildNode_00960b40* mpPrev;
+};
 // @ 0x00960b40
-#pragma optimize("", off)
 void WindowLayout::UpdateChildClipFlags()
 {
+    const bool hidden = (mStateBits0 & 4) || (!(mStateBits0 & 1) && !(mFlags & 1));
+    ChildNode_00960b40* const end = (ChildNode_00960b40*)&mChildList;
+    ChildNode_00960b40* node = end->mpNext;
+    if (hidden) {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (!(child->mStateBits0 & 4)) {
+                child->mStateBits0 = (child->mStateBits0 & 0xef) | 4;
+                ChildNode_00960b40* const draw = (ChildNode_00960b40*)((char*)child + 0x10);
+                if (*(const int*)((char*)child + 0x14)) {
+                    ChildNode_00960b40* const prev = draw->mpPrev;
+                    ChildNode_00960b40* const next = draw->mpNext;
+                    prev->mpNext = next;
+                    next->mpPrev = prev;
+                    draw->mpNext = 0;
+                    draw->mpPrev = 0;
+                }
+                child->UpdateChildClipFlags();
+            }
+        }
+    } else {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (child->mStateBits0 & 4) {
+                child->mStateBits0 &= ~4;
+                child->UpdateChildClipFlags();
+            }
+        }
+    }
 }
 #pragma optimize("", on)
 
