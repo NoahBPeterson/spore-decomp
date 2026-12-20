@@ -399,7 +399,7 @@ Entity* __cdecl FUN_00e4cc40(uint32_t resource, Handle* out); // 0x00e4cc40 Reso
 void __fastcall FUN_00e82130(Handle* h);                    // 0x00e82130 release handle
 void __cdecl FUN_00e73dd0(CollisionResult* r, Entity* a, Entity* b,
                           Entity* ea, Entity* eb);          // 0x00e73dd0
-void __cdecl FUN_00e7e130(float f, int a, int b);           // 0x00e7e130
+void __cdecl FUN_00e7e130(Entity* script, float time, int skip, int quiet);   // 0x00e7e130  (script in edi)
 bool __cdecl FUN_00e7f550();                                // 0x00e7f550
 TriggerMgr* __cdecl FUN_00b3d4d0();                         // 0x00b3d4d0 GetTriggerMgr
 bool __cdecl FUN_00e00ac0();                                // 0x00e00ac0
@@ -440,14 +440,20 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
     FUN_00e82130((Handle*)&a);
 }
 
+static __forceinline Entity* ScriptFromId(uint32_t id)
+{
+    Registry54& scripts = g_016b3c04->reg54;
+    return scripts.GetOwner(id);
+}
+
 // @ 0x00e7f5a0
 void __cdecl FUN_00e7f5a0()
 {
-    Entity* e = g_016b3c04->reg54.GetOwner(g_016b3c04->mField5194);
+    Entity* e = ScriptFromId(g_016b3c04->mField5194);
     g_016b3c04->mField5194 = 0;
 
     if (e != 0) {
-        FUN_00e7e130(0.0f, 1, 0);
+        FUN_00e7e130(e, 0.0f, 1, 0);
         FUN_00e7f550();
         return;
     }
@@ -524,14 +530,14 @@ void __cdecl FUN_00e7f260(int stepBits)
 }
 
 // @ 0x00e7f550
-bool __cdecl FUN_00e7f550()
+__declspec(noinline) bool __cdecl FUN_00e7f550()
 {
     uint32_t id = g_016b3c04->mField5194;
-    Entity* e = g_016b3c04->reg54.GetOwner(id);
+    Entity* e = ScriptFromId(id);
     g_016b3c04->mField5194 = 0;
 
     if (e != 0) {
-        FUN_00e7e130(0.0f, 1, 0);
+        FUN_00e7e130(e, 0.0f, 1, 0);
         FUN_00e7f550();
     }
 
