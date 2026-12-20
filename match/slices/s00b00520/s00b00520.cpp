@@ -247,35 +247,6 @@ void InsertionSortByDistance_Node(cNode** pFirst, cNode** pLast, float refX, flo
 }
 
 // ---------------------------------------------------------------------------
-// 0x00b00a80  InsertionSortByDistance_Node_FromRange
-// ---------------------------------------------------------------------------
-// @ 0x00b00a80
-void InsertionSortByDistance_Node_FromRange(cNode** pFirst, cNode** pLast, float refX, float refY,
-                                            float refZ)
-{
-    for (; pFirst != pLast; ++pFirst) {
-        cNode* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        cNode** pSlot = pFirst;
-        cNode** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            cNode* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        *pWrite = pValue;
-    }
-}
-
-// ---------------------------------------------------------------------------
 // 0x00b00b40  InsertionSortVec3Pointers
 // ---------------------------------------------------------------------------
 // @ 0x00b00b40
@@ -563,3 +534,40 @@ void FUN_00b015c0(Op** first, int top, int pos, Op* value, float x, float y, flo
 }
 }
 }  // namespace port_00b015c0
+
+// ---------------------------------------------------------------------------
+// 0x00b00a80: the same code as 0x00b00a80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b00a80 {
+struct Vec3 { float x, y, z; };
+struct PositionedObject {
+    char pad00[0x10];
+    Vec3 mPosition;             // +0x10
+};
+// orders objects by their squared distance from a reference point held by value
+struct NearerTo {
+    Vec3 mPoint;
+    bool operator()(const PositionedObject* a, const PositionedObject* b) const
+    {
+        const Vec3& pa = a->mPosition;
+        const Vec3& pb = b->mPosition;
+        const float ax = mPoint.x - pa.x, ay = mPoint.y - pa.y, az = mPoint.z - pa.z;
+        const float bx = mPoint.x - pb.x, by = mPoint.y - pb.y, bz = mPoint.z - pb.z;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
+    }
+};
+
+// @ 0x00b00a80
+void InsertionSortSimple(PositionedObject** first, PositionedObject** last, NearerTo compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (PositionedObject** current = first; current != last; ++current) {
+        PositionedObject** end = current;
+        PositionedObject** prev = current;
+        PositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+}  // namespace port_00b00a80
