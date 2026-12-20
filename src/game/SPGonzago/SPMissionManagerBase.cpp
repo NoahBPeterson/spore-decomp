@@ -10,8 +10,6 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/MissionMgr.h"
-#include "Simulator/Serialization.h"
-#include "SP/EditorBaseHelpers.h"
 #include <math.h>
 #include <xmmintrin.h>
 using SP::cVarListSerializer;
@@ -30,9 +28,13 @@ struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e15c00.cpp
 };
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
 void NoOp();  // 0x00c2e4e0
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNounsWithInterface(unsigned int);  // 0x00b227c0
 };
@@ -51,19 +53,6 @@ struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
-
-namespace ContainerWriter {
-// These header-declared helpers are the same retail functions the canonical headers expose; forward to the
-// real names so the calls resolve to the definitions in SPAppModeEditorBase.cpp and SPSimulatorSerialization.cpp.
-__declspec(noinline) void String::RangeInitialize(const wchar_t* text)
-{
-    ((cWString*)this)->RangeInitialize(text);
-}
-__declspec(noinline) bool WriteObject(Writer* writer, const char* name, const void* object)
-{
-    return Simulator::ToXmlObjectPtr(writer, name, int(object));
-}
-}
 
 // unnamed retail callees and globals (address in the comment)
 namespace EA { namespace IO {
@@ -114,7 +103,7 @@ virtual void v6();
 };
 struct cDataSerializerGeneric {};
 }
-typedef SP::cIObjectDatabaseOStream ISerializerDB;
+typedef SP::cIObjectDatabaseOStream ISerializer;
 struct HashOps {
     void DoFreeNodes(void** bucket, unsigned count);                                 // 0x00961d60
 };
@@ -212,6 +201,7 @@ struct wstr {
   wstr& assign(const wchar_t* b, const wchar_t* e);  // @ 0x423650
   wstr& append(const wchar_t* p);                    // @ 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
+  void RangeInitialize(const wchar_t* p);            // @ 0x579a90
 };
 struct NameMap {
   int mCompare;
@@ -387,8 +377,8 @@ bool Valid_00b6f860(unsigned a, ARCObj** vec);                         // 0x00b6
 namespace Simulator {
 extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);        // 0x00c6c390
 }
-extern "C" void __cdecl FUN_00b6fb20(ISerializerDB* s, HashUIntARC* map) throw(...);   // 0x00b6fb20
-extern "C" void __cdecl FUN_00b6fc90(ISerializerDB* s, HashUIntARC* map) throw(...);   // 0x00b6fc90
+extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...);   // 0x00b6fb20
+extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...);   // 0x00b6fc90
 namespace Simulator {
 extern "C" bool FUN_00cd36f0() throw(...);                                                 // 0x00cd36f0
 }
@@ -396,8 +386,8 @@ extern "C" bool FUN_00cd36f0() throw(...);                                      
 namespace ContainerWriter {
 template bool WriteContents<Map<unsigned, Object<Record<4> > >, HashTable<Map<unsigned, Object<Record<4> > >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, Object<Record<4> > >::Element>*);
 }
-extern "C" void __cdecl FUN_00b70290(ISerializerDB* s, HashTripleARC* map) throw(...);   // 0x00b70290
-extern "C" void __cdecl FUN_00b6ffa0(ISerializerDB* s, HashTripleARC* map) throw(...);   // 0x00b6ffa0
+extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(...);   // 0x00b70290
+extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...);   // 0x00b6ffa0
 namespace Simulator {
 extern "C" bool FUN_00b6fd80() throw(...);                                                 // 0x00b6fd80
 }
@@ -454,7 +444,7 @@ bool Valid_00b6f550(unsigned a, IRefLite** p)
 }
 
 // @ 0x00b6f570
-void __thiscall MissionMgr::Write(ISerializerDB* s)
+void __thiscall MissionMgr::Write(ISerializer* s)
 {
     ISerializerStream* __restrict holder = s->GetStreamHolder();
     unsigned id = 0x54361546;
@@ -652,7 +642,7 @@ int __thiscall StratMapErase::Erase(unsigned* key)
 }
 
 // @ 0x00b6fb20
-extern "C" void __cdecl FUN_00b6fb20(ISerializerDB* s, HashUIntARC* map) throw(...)
+extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...)
 {
     ((HashOps*)map)->DoFreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
@@ -689,7 +679,7 @@ extern "C" void __cdecl FUN_00b6fb20(ISerializerDB* s, HashUIntARC* map) throw(.
 }
 
 // @ 0x00b6fc90
-extern "C" void __cdecl FUN_00b6fc90(ISerializerDB* s, HashUIntARC* map) throw(...)
+extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...)
 {
     unsigned count = map->mnElementCount;
     EA::IO::WriteUint32((EA::IO::IStream*)s->GetStreamHolder()->GetStream(), &count, 1, 0);
@@ -810,7 +800,7 @@ IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
 }
 
 // @ 0x00b6ffa0
-extern "C" void __cdecl FUN_00b6ffa0(ISerializerDB* s, HashTripleARC* map) throw(...)
+extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...)
 {
     unsigned count = map->mnElementCount;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
@@ -876,7 +866,7 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
 }
 
 // @ 0x00b70290
-extern "C" void __cdecl FUN_00b70290(ISerializerDB* s, HashTripleARC* map) throw(...)
+extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(...)
 {
     ((TriOps*)map)->FreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;

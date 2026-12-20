@@ -15,7 +15,6 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/StimulusUtil.h"
 #include "SPGonzago/LayoutTables.h"
 struct cAgentOrder;
 struct Tribe_s00c8_e6b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -41,6 +40,9 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 
@@ -93,6 +95,9 @@ struct Combatant {
     void PartialRepair(float);                        // 0x00bfd1a0
     void FUN_00f924e0(float);                         // 0x00f924e0
 };
+}
+namespace SP {
+struct Stimulus { uint32_t m00, m04, m08; int m0c; };  // +0x0c = handle
 }
 namespace SP {
 struct BehaviorStimuli {
@@ -172,7 +177,12 @@ public:
 };
 }
 namespace SP {
-
+struct LayoutMgr { bool LookupA(); };                 // 0x00af0af0 (thiscall, no stack args)
+}
+namespace SP {
+cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
+}
+namespace SP {
 extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
 }
 namespace SP {
@@ -583,9 +593,9 @@ void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int*
 // @ 0x00d703a0
 bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    cStimulusContext* stim = ((cStimulusContext*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
+    SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
-        ::cSPCreatureBase* a = GetAnimalFromStimulus(stim);
+        SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
         SP::cSPCreatureBase_s00d7_0080* c = SP::BuildingTarget(a);
         if (c) {
             self->AssignInteractor(&c->mCombatant, 1, 0);
@@ -626,7 +636,8 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 // @ 0x00d704f0
 float FUN_00d704f0(SP::cSPCreatureBase_s00d7_0080* self)
 {
-    if (CreateLayoutManager()->LookupA((SP::cSPCreatureBase*)self, 2, 0))
+    void* m = SP::FUN_00af13b0(self, 2, 0);
+    if (((SP::LayoutMgr*)m)->LookupA())
         return 1.0f;
     return 0.0f;
 }
