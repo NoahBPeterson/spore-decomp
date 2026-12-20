@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/MeshDataFunctions.h"
+#include "vertex_projection.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
@@ -957,6 +958,162 @@ void QuickSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last)
     }
   }
 }
+
+// Explicit instantiations of VertexProjection::Project (see match/include/vertex_projection.h).
+// Each mapping / bone format / weight format combination is one retail function.
+namespace VertexProjection {
+
+// @ 0x006c4ca0
+template bool Project<Cylinder<AxisX>, ByteBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c4fd0
+template bool Project<Cylinder<AxisX>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c52c0
+template bool Project<Cylinder<AxisX>, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c55f0
+template bool Project<Cylinder<AxisX>, ByteBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c5940
+template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c5c60
+template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c5fb0
+template bool Project<Cylinder<AxisX>, ByteBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c6310
+template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c6630
+template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c6990
+template bool Project<Cylinder<AxisX>, ByteBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c6d10
+template bool Project<Cylinder<AxisX>, ShortBones2, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c7060
+template bool Project<Cylinder<AxisX>, ShortBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c73e0
+template bool Project<Cylinder<AxisX>, ByteBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c7740
+template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c7a60
+template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c7dc0
+template bool Project<Cylinder<AxisY>, ByteBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c80f0
+template bool Project<Cylinder<AxisY>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c83e0
+template bool Project<Cylinder<AxisY>, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c8710
+template bool Project<Cylinder<AxisY>, ByteBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c8a60
+template bool Project<Cylinder<AxisY>, ShortBones2, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c8d80
+template bool Project<Cylinder<AxisY>, ShortBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c90d0
+template bool Project<Cylinder<AxisY>, ByteBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c9430
+template bool Project<Cylinder<AxisY>, ShortBones2, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c9750
+template bool Project<Cylinder<AxisY>, ShortBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c9ab0
+template bool Project<Cylinder<AxisY>, ByteBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006c9e30
+template bool Project<Cylinder<AxisY>, ShortBones2, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006ca180
+template bool Project<Cylinder<AxisY>, ShortBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006ca500
+template bool Project<Cylinder<AxisY>, ByteBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006ca860
+template bool Project<Cylinder<AxisY>, ShortBones2, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006cab80
+template bool Project<Cylinder<AxisY>, ShortBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisY>*, const TextureInfo*, int, int,
+    const Stream*);
+
+}  // namespace VertexProjection
 
 // @ 0x006ce860
 bool Bake_6ce860(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)

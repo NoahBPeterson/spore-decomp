@@ -12,3 +12,5 @@
 ../src/game/SPAudio/SPAudioEventModifier.cpp  ?DoFreeNodes@SoundHashTable@Audio@SP@@QAEXPAPAXI@Z  00a39c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEventModifier.cpp  ?RemovePrimitive@cEventModifier_s00a3_8e40@Audio@SP@@QAE_NI@Z  00a392d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEventModifier.cpp  ??1cEventModifierPrimitiveFootTypeBase@Audio@SP@@UAE@XZ  00a39770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioEventModifier.cpp  ?Shutdown@cEventModifier_s00a3_8e40@Audio@SP@@QAE_NXZ  00a39c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioEventModifier.cpp  ??AMap@port_00a3a9a0@@QAEAAUString@1@ABI@Z  00a3a9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

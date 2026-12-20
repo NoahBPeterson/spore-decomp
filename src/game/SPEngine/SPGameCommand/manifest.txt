@@ -38,3 +38,7 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ??0WStrVec@@QAE@IABUEmptyAlloc@@@Z  0068a460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??0CommandInfo@@QAE@ABU0@@Z  00689ee0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?CreateParameterSet@@YGXPAPAVCommandParamSetData@@@Z  0068b880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@StringCmdGenExec@@QAEHII@Z  00689750  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ??1Dispatcher@DispatcherReconstruction@@UAE@XZ  00689880  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?SetStatusParameterValue@ParamSetStatus_s689c80@@QAEXH@Z  00689c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ??0Dispatcher@DispatcherReconstruction@@QAE@XZ  00689d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

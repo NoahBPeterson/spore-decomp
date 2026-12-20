@@ -1,2 +1,3 @@
 # va  diff-bytes  reason
 00dc2720 1405 SP::UFO_FOLLOW_AVATAR_Tick: leader pick, the four-state steer and the gather/PostEvent path are reconstructed, but the callee scheduling around the six GetPropertyT reads, the stack frame (0xe0 vs 0x100) and the FindObjects hit loop differ (1836 vs 1812 B); equiv WEAK (400/400 valid inputs, 3.6% coverage, no mismatch) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00dc1570 446 complete FUN_00dc1570 (abduction beam / creature pickup): the original does a direct `call 0xbc96a0` (Play) and `0xbc98f0` (ClearAll) on `[self+0x6c8]+8`, ours is 44 bytes longer and homes the GetProperty float (`fVar2`) in a different stack slot; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (200/400 valid inputs, 22.5% coverage 31/138).

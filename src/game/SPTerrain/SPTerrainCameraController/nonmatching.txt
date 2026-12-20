@@ -5,3 +5,4 @@
 00b102c0 133 camera height update via cDistGrid + cTerrainMapSet; call schedule/selector differs
 00b10540 582 combined distance/pitch/yaw setter; block layout and clamp schedule differ
 00b10760 265 hard reset of all three interpolation blocks; block layout differs
+00b10340  268  three-block interpolation-target setter; maxss clamp + branch layout differs

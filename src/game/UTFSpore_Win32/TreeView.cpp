@@ -98,6 +98,11 @@ extern const float kZeroFloat;                 // 0x014853e0 (0.0f)
 extern const float kUint32ToFloatBias;         // 0x013f4fd0 (4294967296.0f)
 static const float kMillisToSeconds = 0.001f;           // 0x013f9428 (0.001f)
 
+// Direct-call targets the lifted window helpers reach by address.  These are
+// stand-ins (no header class owns these exact entry points).
+struct Window_s009609b0 { void FUN_009609b0(); };                 // 0x009609b0 EA::UTFWin::Window::InvalidateLayout
+struct TreeNode_s00991520 { int FUN_00991520(unsigned int, unsigned int); };  // 0x00991520 TreeNode::SetFlagRecursive
+
 // ---- EA::Text (no headers for Layout / StyleManager in src/game/include) ----
 namespace EA {
 namespace Text {
@@ -518,7 +523,7 @@ struct __declspec(novtable) IWinTreeView : public IWinTreeViewBase {
     virtual void Slot18();
     virtual void Slot19();
     virtual void Slot20();
-    virtual void ClearSelection();                                             // +0x54 (slot 21)
+    virtual int ClearSelection();                                              // +0x54 (slot 21)
     virtual void Slot22();
     virtual void Slot23();
     virtual void Slot24();
@@ -540,6 +545,7 @@ struct __declspec(novtable) IWinTreeView : public IWinTreeViewBase {
     void SetLayoutVar(unsigned idx, uint32_t v);                               // 0x0098f4d0
     uint32_t GetLayoutVar(unsigned idx);                                       // 0x0098f550
     uint32_t GetScrollbarEnabled(int idx);                                     // 0x0098f610
+    void SetBorders(const EA::RectT<float>* r);                                // 0x009917f0
     void SetDefaultIconDrawable(EA::UTFWin::IDrawable* d);                     // 0x0098f850
     void SetExpanderDrawable(EA::UTFWin::DrawableOps* d);                      // 0x0098f8b0
     IScrollbarDrawable* GetScrollbarDrawable(int idx);                         // 0x0098fb80
@@ -596,8 +602,7 @@ class __declspec(novtable) WinTreeView : public RetailCustomWindow, public IWinT
     void CreateScrollbar(int which);                                           // 0x00990ff0
     bool OnTick();                                                             // 0x00991400
     void InvalidateLayout();                                                   // 0x009917b0
-    void SetBorders(const EA::RectT<float>* r);                                // 0x009917f0
-    virtual void ClearSelection();                                             // 0x00991860
+    virtual int ClearSelection();                                              // 0x00991860
     bool OnMouseDown(int, int, int, int);                                      // 0x009918b0
     virtual void SetScrollbarDrawable(int which, IScrollbarDrawable* p);       // 0x00991930
     virtual void SetScrollbarEnabled(int which, int v);                        // 0x00991990
@@ -628,11 +633,18 @@ struct TreeNodeListMarshaller {
 class BasicFactory_TreeExpanderDrawable {
  public:
     void* CreateInstance(void* unused, EA::Allocator::ICoreAllocator* alloc);  // 0x00991380
+    static const char* __stdcall GetClassNameById(int);  // 0x0098f320
+};
+
+class BasicFactory_WinTreeView {
+ public:
+    static const char* __stdcall GetClassNameById(int);  // 0x0098f790
 };
 
 class BasicFactory_TreeNode {
  public:
     void* CreateInstance(void* unused, EA::Allocator::ICoreAllocator* alloc);  // 0x009919e0
+    static const char* __stdcall GetClassNameById(int);  // 0x0098f2f0
 };
 
 void __cdecl SerUpdate(WinTreeView* w);  // 0x00990350
@@ -782,6 +794,18 @@ void* AllocAligned(uint32_t size, uint32_t align, const char* name, EA::Allocato
     if (hdr == 0) return 0;
     hdr->mpAllocator = allocator;
     return hdr + 1;
+}
+
+// @ 0x0098f2f0
+const char* __stdcall EA::UTFWinControls::BasicFactory_TreeNode::GetClassNameById(int)
+{
+    return "TreeNode";
+}
+
+// @ 0x0098f320
+const char* __stdcall EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::GetClassNameById(int)
+{
+    return "TreeExpanderDrawable";
 }
 
 // @ 0x0098f330
@@ -955,6 +979,12 @@ bool TreeExpanderDrawable::GetNaturalSize(float* out, void* b, void* c)
     return true;
 }
 }}  // namespace EA::UTFWinControls
+
+// @ 0x0098f790
+const char* __stdcall EA::UTFWinControls::BasicFactory_WinTreeView::GetClassNameById(int)
+{
+    return "WinTreeView";
+}
 
 // @ 0x0098f7d0
 namespace EA { namespace UTFWinControls {
@@ -1974,32 +2004,52 @@ bool EA::UTFWinControls::TreeNodeListMarshaller::Read(EA::UTFWin::SerItem* out, 
     return true;
 }
 
-// 0x009917b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009917b0/s009917b0.cpp
-void EA::UTFWinControls::WinTreeView::InvalidateLayout()
+// @ 0x009917b0
+void EA::UTFWin::WindowOps::InvalidateLayout()
 {
-    CalculateVisibleArea();
+    int t1003 = (int)this;
+    ((Window_s009609b0*)t1003)->FUN_009609b0();
+    int t1007 = t1003 - 4;
+    ((EA::UTFWinControls::WinTreeView*)t1007)->CreateScrollbar(1);
+    ((EA::UTFWinControls::WinTreeView*)t1007)->CreateScrollbar(0);
+    ((EA::UTFWinControls::WinTreeView*)t1007)->CalculateVisibleArea();
+    ((WindowOps*)t1003)->SetFlag(8, 1);
 }
 
-// 0x009917f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009917f0/s009917f0.cpp
-void EA::UTFWinControls::WinTreeView::SetBorders(const EA::RectT<float>* r)
+// @ 0x009917f0
+void EA::UTFWinControls::IWinTreeView::SetBorders(const EA::RectT<float>* r)
 {
-    mArea = *r;
-    CreateScrollbar(1);
-    CreateScrollbar(0);
-    CalculateVisibleArea();
-    mWindow.SetFlag(8, 1);
-    mWindow.Invalidate();
+    int t1000 = (int)r;
+    int t1003 = (int)this;
+    *(float*)((char*)t1003 + 88) = *(float*)t1000;
+    int t1005 = t1003 - 524;
+    *(float*)((char*)t1003 + 92) = *(float*)(t1000 + 4);
+    *(float*)((char*)t1003 + 96) = *(float*)(t1000 + 8);
+    *(float*)((char*)t1003 + 100) = *(float*)(t1000 + 12);
+    ((EA::UTFWinControls::WinTreeView*)t1005)->CreateScrollbar(1);
+    ((EA::UTFWinControls::WinTreeView*)t1005)->CreateScrollbar(0);
+    ((EA::UTFWinControls::WinTreeView*)t1005)->CalculateVisibleArea();
+    int t1020 = t1003 - 520;
+    ((EA::UTFWin::WindowOps*)t1020)->SetFlag(8, 1);
+    ((EA::UTFWin::WindowOps*)t1020)->Invalidate();
 }
 
-// 0x00991860: not byte-exact; the byte-exact version is the lifted one in match/slices/s00991860/s00991860.cpp
-void EA::UTFWinControls::WinTreeView::ClearSelection()
+// @ 0x00991860
+int EA::UTFWinControls::IWinTreeView::ClearSelection()
 {
-    TreeNode* end = static_cast<TreeNode*>(&mRootNode.mChildren.mAnchor);
-    TreeNode* it = static_cast<TreeNode*>(mRootNode.mChildren.mAnchor.mpNext);
-    while (it != end) {
-        it->SetFlagRecursive(1, false);
-        it = static_cast<TreeNode*>(it->mpNext);
+    int t1001 = (int)this + 36;
+    int t1004 = t1001 != 0 ? t1001 - 12 : 0;
+    int t1005 = *(int*)t1001;
+    int t1006 = t1005 != 0 ? t1005 - 12 : 0;
+    if (t1006 != t1004) {
+        do {
+            int t1007 = t1006;
+            t1005 = ((TreeNode_s00991520*)t1007)->FUN_00991520(1, 0);
+            int t1010 = *(int*)(t1006 + 12);
+            t1006 = t1010 != 0 ? t1010 - 12 : 0;
+        } while (t1006 != t1004);
     }
+    return t1005;
 }
 
 // @ 0x009918b0

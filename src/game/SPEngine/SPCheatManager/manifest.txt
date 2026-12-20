@@ -33,3 +33,5 @@
 ../src/game/SPEngine/SPCheatManager.cpp  ?AddBuiltInCheats@cCheatManager@@QAEXXZ  0067e480  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?DoInsertValue@Tree@port_0067f260@@QAE?AUInsertResult@2@ABUMapKey@2@UEmptyTag@2@@Z  0067f260  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?Init@CheatMgr@@QAE_NXZ  0067ed00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ??AMap@port_0067fb80@@QAEAAUObjectPtr@1@ABUString@1@@Z  0067fb80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ?AddCommand@CommandManager@port_0067fc50@@QAEXPBDPAUCommand@2@_N@Z  0067fc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

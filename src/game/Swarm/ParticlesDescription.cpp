@@ -1162,9 +1162,117 @@ void* CreateParticlesEffectCommand(int flags)
     return 0;
 }
 
-// 0x00aa32f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aa32f0/s00aa32f0.cpp
-cParticlesDescription::~cParticlesDescription()
+extern "C" unsigned char g_013ef094[];                                        // 0x013ef094
+struct C_00a87300 { void FUN_00a87300(unsigned int, unsigned int); };          // 0x00a87300
+extern "C" int __cdecl FUN_00f47380(...);                                     // 0x00f47380
+
+// @ 0x00aa32f0
+extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
 {
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1027;
+    int t1032;
+    int t1036;
+    int t1040;
+    int t1044;
+    int t1048;
+    int t1052;
+    int t1056;
+    int t1060;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 604));
+    if (t1003 != (int)0) {
+        if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1003));
+        }
+    }
+    t1007 = (int)(*(int*)((char*)(t1002) + 576));
+    if (t1007 != (int)0) {
+        if ((int)*(int*)((char*)(t1007) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1007));
+        }
+    }
+    t1011 = (int)(*(int*)((char*)(t1002) + 540));
+    if (t1011 != (int)0) {
+        if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1011));
+        }
+    }
+    t1015 = (int)(*(int*)((char*)(t1002) + 432));
+    t1016 = (int)(*(int*)((char*)(t1002) + 428));
+    t1018 = (int)(t1002 + (int)428);
+    t1019 = (int)(t1018);
+    ((C_00a87300*)(t1019))->FUN_00a87300((unsigned int)(t1016), (unsigned int)(t1015));
+    t1023 = (int)(*(int*)((char*)(t1018)));
+    if (t1023 != (int)0) {
+        if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1023));
+        }
+    }
+    t1027 = (int)(*(int*)((char*)(t1002) + 408));
+    if (t1027 != (int)0) {
+        if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1027));
+        }
+    }
+    t1032 = (int)(*(int*)((char*)(t1002) + 388));
+    if (t1032 != (int)0) {
+        if ((int)*(int*)((char*)(t1032) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1032));
+        }
+    }
+    t1036 = (int)(*(int*)((char*)(t1002) + 364));
+    if (t1036 != (int)0) {
+        if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1036));
+        }
+    }
+    t1040 = (int)(*(int*)((char*)(t1002) + 244));
+    if (t1040 != (int)0) {
+        if ((int)*(int*)((char*)(t1040) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1040));
+        }
+    }
+    t1044 = (int)(*(int*)((char*)(t1002) + 212));
+    if (t1044 != (int)0) {
+        if ((int)*(int*)((char*)(t1044) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1044));
+        }
+    }
+    t1048 = (int)(*(int*)((char*)(t1002) + 184));
+    if (t1048 != (int)0) {
+        if ((int)*(int*)((char*)(t1048) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1048));
+        }
+    }
+    t1052 = (int)(*(int*)((char*)(t1002) + 160));
+    if (t1052 != (int)0) {
+        if ((int)*(int*)((char*)(t1052) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1052));
+        }
+    }
+    t1056 = (int)(*(int*)((char*)(t1002) + 136));
+    if (t1056 != (int)0) {
+        if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1056));
+        }
+    }
+    t1060 = (int)(*(int*)((char*)(t1002) + 104));
+    if (t1060 != (int)0) {
+        if ((int)*(int*)((char*)(t1060) - 4) != (int)0) {
+            t1060 = (int)FUN_00f47380((unsigned int)(t1060));
+        }
+    }
+    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    return (int)(t1060);
 }
 
 // @ 0x00aa3460
@@ -2205,98 +2313,742 @@ void cParticleDirectedWalkCommand::Execute(EA::ArgScript::cArguments& args)
 
 }  // namespace
 
-// 0x00aa7470: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aa7470/s00aa7470_lifted.cpp
-cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescription& other)
+// ---- moved from match/slices/s00aa6880/s00aa6880.cpp --------------------------------
+struct LoopBoxColor {
+  float r, g, b;
+  LoopBoxColor(const LoopBoxColor& other) : r(other.r), g(other.g), b(other.b) {}
+};
+
+struct SliceArgEval {
+  virtual void e00(); virtual void e01(); virtual void e02(); virtual void e03();
+  virtual void e04(); virtual void e05(); virtual void e06(); virtual void e07();
+  virtual void e08(); virtual void e09(); virtual void e10(); virtual void e11();
+  virtual void e12(); virtual void e13(); virtual void e14(); virtual void e15();
+  virtual void e16(); virtual void e17(); virtual void e18(); virtual void e19();
+  virtual void e20(); virtual void e21(); virtual void e22(); virtual void e23();
+  virtual void e24(); virtual void e25(); virtual void e26(); virtual void e27();
+  virtual void e28(); virtual void e29(); virtual void e30(); virtual void e31();
+  virtual void e32(); virtual void e33(); virtual void e34(); virtual void e35();
+  virtual void e36(); virtual void e37();
+  virtual float  Evaluate(const char* text);
+  virtual void   e39(); virtual void e40(); virtual void e41();
+  virtual float* EvaluateVector(float* out, const char* text);
+  virtual void   e43();
+  virtual LoopBoxColor EvaluateColor(const char* text);
+};
+
+template <class T> struct SpVector {
+  T*  mpBegin;
+  T*  mpEnd;
+  T*  mpCapacity;
+  void resize(int n);
+  void DoInsertValue(T* end, const T& v) { (void)end; (void)v; }
+};
+
+void FUN_00aa3040(EA::ArgScript::cArguments*, int, void*);
+void FUN_004aa350(int n, int vec);
+void FUN_004afc80(int n);
+void FUN_007ecc30(uint32_t scale, int vec);
+struct DescInstaller { void Install(void* a, int b, void* desc); };
+uint32_t g_descKeep1 = 0xff1e599d;   // 0x01679394
+uint32_t g_descKeep2 = 0xff1a579e;   // 0x01679398
+void FUN_006f50f0(void*);
+void FUN_00a87920(void*);
+void FUN_00a9a310(void*);
+void FUN_00a9a370(void*);
+void FUN_00a9a7f0(void*);
+void* operator_new(unsigned size, const char* tag, int a, int b, int c, int d);
+void* FUN_00aa2fe0(void* out, void* eval, void* a, void* b);
+
+struct Desc {
+  uint8_t p[0x2d0];
+  template <class T> T& at(unsigned off) { return *(T*)(p + off); }
+  void pushFloat(unsigned endOff, unsigned capOff, float v)
+  {
+    float* end = at<float*>(endOff);
+    if (end < at<float*>(capOff)) {
+      at<float*>(endOff) = end + 1;
+      if (end) *end = v;
+    } else {
+      SpVector<float> vec;
+      vec.mpBegin = at<float*>(endOff - 4);
+      vec.mpEnd = end;
+      vec.mpCapacity = at<float*>(capOff);
+      vec.DoInsertValue(end, v);
+    }
+  }
+  void clearFloat(unsigned off)
+  {
+    uint8_t* b = p + off;
+    float* begin = *(float**)(b + 0);
+    float* end   = *(float**)(b + 4);
+    SP::BitDoInsertFloat(begin, end, 0);
+    int n = (int)end - (int)begin;
+    *(int*)(b + 4) = (int)end + (-((n >> 2) * 4));
+  }
+};
+
+struct SliceArgsAccess : EA::ArgScript::cArguments {
+  const char* const* MainArgumentsMin(const char** a, int minArgs);
+};
+
+struct cCommand {
+  uint8_t   pad00[0x04];
+  SliceArgEval* mEval;
+  uint8_t   pad08[0x04];
+  Desc*     mDesc;
+  void ExecuteColorList(EA::ArgScript::cArguments* args);
+  void ExecuteLoopBoxColor(EA::ArgScript::cArguments* args);
+  void ExecuteMetaLoopBoxColor(EA::ArgScript::cArguments* args);
+  void ExecuteSingleColor(EA::ArgScript::cArguments* args);
+  void ExecuteColorRamp(EA::ArgScript::cArguments* args);
+  void BuildDescription(bool force);
+};
+
+struct FloatCurve
 {
-    mFlags           = other.mFlags;
-    mFlags2          = other.mFlags2;
-    mLifeMin         = other.mLifeMin;
-    mLifeMax         = other.mLifeMax;
-    mPreroll         = other.mPreroll;
-    mEmitDelay       = other.mEmitDelay;
-    mTrigger         = other.mTrigger;
-    for (int i = 0; i < 6; ++i)
-        mDir[i]      = other.mDir[i];
-    mSpeedMin        = other.mSpeedMin;
-    mSpeedMax        = other.mSpeedMax;
-    for (int i = 0; i < 6; ++i)
-        mShape[i]    = other.mShape[i];
-    mRingThickness   = other.mRingThickness;
-    mRateCurve.Assign(other.mRateCurve);
-    mLoopTime        = other.mLoopTime;
-    mLoopMode        = other.mLoopMode;
-    mSpeedScale      = other.mSpeedScale;
-    mSizeCurve.Assign(other.mSizeCurve);
-    mSizeVary        = other.mSizeVary;
-    mAspectCurve.Assign(other.mAspectCurve);
-    mAspectVary      = other.mAspectVary;
-    mRotationCurve.Assign(other.mRotationCurve);
-    mRotationVary    = other.mRotationVary;
-    mRotationOffset  = other.mRotationOffset;
-    ((::Vec0C*)&mColorCurve)->Assign((Vec0C const*)&(other.mColorCurve));
-    mColorVary       = other.mColorVary;
-    mAlphaCurve.Assign(other.mAlphaCurve);
-    mAlphaVary       = other.mAlphaVary;
-    mTexture         = other.mTexture;
-    mField118        = other.mField118;
-    mDrawInfoType    = other.mDrawInfoType;
-    mField11a        = other.mField11a;
-    mField11b        = other.mField11b;
-    mW11c            = other.mW11c;
-    mf120            = other.mf120;
-    mMaterial        = other.mMaterial;
-    mB130            = other.mB130;
-    mOverrideSet     = other.mOverrideSet;
-    mTileX           = other.mTileX;
-    mTileY           = other.mTileY;
-    mB134            = other.mB134;
-    mStart           = other.mStart;
-    mCount           = other.mCount;
-    mRandom          = other.mRandom;
-    mRateSpeed       = other.mRateSpeed;
-    mForceVec        = other.mForceVec;
-    mWorldWind       = other.mWorldWind;
-    mWorldGravity    = other.mWorldGravity;
-    mBombStrength    = other.mBombStrength;
-    mBombOffset      = other.mBombOffset;
-    mDrag            = other.mDrag;
-    mf164            = other.mf164;
-    mScrew           = other.mScrew;
-    mWiggles.Assign(other.mWiggles);
-    mBloomAlphaMin   = other.mBloomAlphaMin;
-    mBloomAlphaMax   = other.mBloomAlphaMax;
-    mBloomSizeMin    = other.mBloomSizeMin;
-    mBloomSizeMax    = other.mBloomSizeMax;
-    ((::Vec0C*)&mLoopBoxColorCurve)->Assign((Vec0C const*)&(other.mLoopBoxColorCurve));
-    mLoopBoxAlphaCurve.Assign(other.mLoopBoxAlphaCurve);
-    ((::SimVector58*)&mSurfaces)->Assign((SimVector58*)&(other.mSurfaces));
-    mBounce          = other.mBounce;
-    mInterval        = other.mInterval;
-    mStrength        = other.mStrength;
-    mScout           = other.mScout;
-    mVertical        = other.mVertical;
-    mKillHeight      = other.mKillHeight;
-    mDeath           = other.mDeath;
-    mAboveHeight     = other.mAboveHeight;
-    mBelowHeight     = other.mBelowHeight;
-    mPinToMapID      = other.mPinToMapID;
-    mSurface         = other.mSurface;
-    mMapID           = other.mMapID;
-    mWalkDelayMin    = other.mWalkDelayMin;
-    mWalkDelayMax    = other.mWalkDelayMax;
-    mWalkStrengthMin = other.mWalkStrengthMin;
-    mWalkStrengthMax = other.mWalkStrengthMax;
-    mWalkTurnMin     = other.mWalkTurnMin;
-    mWalkTurnMax     = other.mWalkTurnMax;
-    mWalkMix         = other.mWalkMix;
-    mWalkCurve.Assign(other.mWalkCurve);
-    mWalkMode        = other.mWalkMode;
-    mAttractorPos    = other.mAttractorPos;
-    mAttractorCurve.Assign(other.mAttractorCurve);
-    mAttractorRange  = other.mAttractorRange;
-    mKillRange       = other.mKillRange;
-    mCurve25c.AssignMove(other.mCurve25c);
-    return *this;
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  void DoInsertValue(float* position, const float& value);
+  __forceinline void erase(float* first, float* last)
+  {
+    SP::BitDoInsertFloat(first, last, (char*)mpEnd - (char*)last);
+    mpEnd += -(last - first);
+  }
+  __forceinline void push_back(const float& value)
+  {
+    float* end = mpEnd;
+    if (end < mpCapacity) { mpEnd = end + 1; if (end) *end = value; }
+    else DoInsertValue(end, value);
+  }
+};
+
+// @ 0x00aa6880
+void cCommand::ExecuteColorList(EA::ArgScript::cArguments* args)
+{
+  int count;
+  const char* const* main = args->MainArguments(&count, 0, 0x7fffffff);
+  if (count > 0)
+  {
+    FloatCurve* curve = (FloatCurve*)(mDesc->p + 0x70);
+    curve->erase(curve->mpBegin, curve->mpEnd);
+    for (int i = 0; i < count; ++i)
+    {
+      float value = mEval->Evaluate(main[i]);
+      ((FloatCurve*)(mDesc->p + 0x70))->push_back(value);
+    }
+  }
+  FUN_00aa3040(args, (int)(mDesc->p + 8), mEval);
+}
+
+struct LoopBoxColorCurve
+{
+  LoopBoxColor* begin;
+  LoopBoxColor* end;
+  LoopBoxColor* capacity;
+  LoopBoxColor* erase(LoopBoxColor* first, LoopBoxColor* last);
+  void Insert(LoopBoxColor* position, const LoopBoxColor& value);
+  __forceinline void push_back(const LoopBoxColor& value)
+  {
+    LoopBoxColor* p = end;
+    if (p < capacity) { end = p + 1; if (p) new (p) LoopBoxColor(value); }
+    else Insert(p, value);
+  }
+};
+extern float g_13eecd4; // 0x013eecd4: 1.0f / 255.0f
+void ScaleLoopBoxColors(float scale, LoopBoxColorCurve* curve);
+
+// @ 0x00aa6960
+void cCommand::ExecuteLoopBoxColor(EA::ArgScript::cArguments* args)
+{
+  int count;
+  const char* const* main = args->MainArguments(&count, 1, 0x7fffffff);
+  LoopBoxColorCurve* curve = (LoopBoxColorCurve*)(mDesc->p + 0x18c);
+  curve->erase(curve->begin, curve->end);
+  for (int i = 0; i < count; ++i)
+    ((LoopBoxColorCurve*)(mDesc->p + 0x18c))->push_back(mEval->EvaluateColor(main[i]));
+  const char* text = (*args)[0];
+  if (strstr(text, "255"))
+    ScaleLoopBoxColors(g_13eecd4, (LoopBoxColorCurve*)(mDesc->p + 0x18c));
+  mDesc->at<uint32_t>(0x10) |= 0x40000000;
+  args->HasFlag("orient");
+}
+
+// @ 0x00aa6a60
+// Meta-particle loop-box colour: colour list at +0x1a0, optional 1/255 rescale,
+// flag 0x40000000, "orient".
+void cCommand::ExecuteMetaLoopBoxColor(EA::ArgScript::cArguments* args)
+{
+  int count = 0;
+  const char* const* main = args->MainArguments(&count, 1, 0x7fffffff);
+  Desc* d = mDesc;
+  d->clearFloat(0x1a0);
+  for (int i = 0; i < count; ++i)
+    d->pushFloat(0x1a4, 0x1a8, mEval->Evaluate(main[i]));
+  const char* a0 = (*args)[0];
+  if (a0 && strstr(a0, "255")) {
+    float* begin = d->at<float*>(0x1a0);
+    int n = (int)(d->at<float*>(0x1a4) - begin);
+    for (int i = 0; i < n; ++i)
+      begin[i] = begin[i] * 0.003921569f;
+  }
+  d->at<uint32_t>(0x10) |= 0x40000000;
+  args->HasFlag("orient");
+}
+
+extern "C" char g_1458dfc[];      // 0x01458dfc ParticleEffect command vftable
+extern char gEmptyString16[];     // 0x01667bac eastl empty string sentinel
+extern char gEmptyString16Cap[];  // 0x01667bad (sentinel + 1)
+// @ 0x00aa6bf0
+struct AppPropsFields { char m[0x34]; AppPropsFields(); };
+struct Mid38 { uint32_t tag38; char gap3c[4]; };
+struct Sub40 { char m[0x2b8 - 0x40]; void Ctor(); };
+struct ParticleEffectCommand : AppPropsFields {
+  uint32_t pad34;
+  Mid38    mid38;
+  Sub40    sub40;
+  uint32_t tag2b8;
+  uint32_t tag2bc;
+  uint32_t tag2c0;
+};
+void* CreateParticlesDescriptionCommand(void* param_1)
+{
+  ParticleEffectCommand* p = (ParticleEffectCommand*)operator_new(0x2d0, "ArgScript/ParticleEffect", 0, 0, 0, 0);
+  if (p) {
+    p->AppPropsFields::AppPropsFields();
+    *(void**)p = g_1458dfc;
+    p->pad34 = (uint32_t)(unsigned)param_1;
+    _ReadWriteBarrier();
+    p->mid38.tag38 = 0xeba93c76;
+    p->sub40.Ctor();
+    uint32_t tag = (uint32_t)gEmptyString16;
+    p->tag2b8 = tag;
+    p->tag2bc = tag;
+    p->tag2c0 = (uint32_t)gEmptyString16Cap;
+    return p;
+  }
+  return 0;
+}
+
+// @ 0x00aa6c60
+extern "C" char g_1458df8[];                           // 0x01458df8 vtbl_Swarm::ParticlesDescription
+struct PDVec4 {
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  unsigned  mAlloc;
+  PDVec4* Construct(unsigned n, const unsigned& a);
+};
+struct PDBlock32 { unsigned m[8]; };
+struct PDVec12 {
+  unsigned m[5];
+  PDVec12* CopyFrom(const PDVec12* src);
+};
+struct PDRecVec1 {
+  unsigned m[5];
+  PDRecVec1* reserveFill(const PDRecVec1* src);
+};
+struct PDRecVec2 {
+  unsigned m[5];
+  PDRecVec2* reserveFill2(const PDRecVec2* src);
+};
+struct PDVecAssigner {
+  unsigned m[5];
+  PDVecAssigner* Assign(const PDVecAssigner* src);
+};
+struct PDElemVector {
+  unsigned m[13];
+  PDElemVector* Assign(const PDElemVector* src);
+};
+static inline void PDCopyVec4(PDVec4& d, const PDVec4& s)
+{
+  int n = (int)(s.mpEnd - s.mpBegin);
+  d.Construct((unsigned)n, s.mAlloc);
+  int bytes = (int)((char*)s.mpEnd - (char*)s.mpBegin);
+  memcpy(d.mpBegin, s.mpBegin, (size_t)bytes);
+  d.mpEnd = s.mpBegin + (bytes >> 2);
+}
+struct ParticlesDescription {
+  void*    mpVtbl;
+  unsigned mRef;
+  unsigned m08, m0c;
+  float    f10[22];
+  PDVec4   v68;
+  unsigned m78;
+  float    f7c;
+  unsigned short s80;
+  unsigned short pad82;
+  float    f84;
+  PDVec4   v88;
+  unsigned m98;
+  float    f9c;
+  PDVec4   va0;
+  unsigned mb0;
+  float    fb4;
+  PDVec4   vb8;
+  unsigned mc8;
+  float    fcc, fd0;
+  PDVec12  vd4;
+  float    fe8, fec, ff0;
+  PDVec4   vf4;
+  unsigned m104;
+  float    f108;
+  unsigned m10c;
+  PDBlock32 blk110;
+  unsigned char b130[8];
+  float    f138[13];
+  PDRecVec1 r16c;
+  unsigned char b180[4];
+  PDVec12  v184;
+  PDVec4   v198;
+  unsigned m1a8;
+  PDVecAssigner a1ac;
+  float    f1c0[9];
+  unsigned m1e4;
+  unsigned d1e8[6];
+  PDElemVector e200;
+  float    f234, f238, f23c;
+  PDVec4   v240;
+  unsigned m250;
+  float    f254, f258;
+  PDRecVec2 r25c;
+  ParticlesDescription(const ParticlesDescription& src);
+};
+typedef char PD_size_check[(sizeof(ParticlesDescription) == 0x270) ? 1 : -1];
+typedef char PD_vec_check[(sizeof(PDVec4) == 0x10 && sizeof(PDRecVec2) == 0x14) ? 1 : -1];
+
+ParticlesDescription::ParticlesDescription(const ParticlesDescription& src)
+{
+  mRef = 0;
+  mpVtbl = (void*)g_1458df8;
+  m08 = src.m08;
+  m0c = src.m0c;
+  f10[0] = src.f10[0]; f10[1] = src.f10[1]; f10[2] = src.f10[2]; f10[3] = src.f10[3];
+  f10[4] = src.f10[4]; f10[5] = src.f10[5]; f10[6] = src.f10[6]; f10[7] = src.f10[7];
+  f10[8] = src.f10[8]; f10[9] = src.f10[9]; f10[10] = src.f10[10]; f10[11] = src.f10[11];
+  f10[12] = src.f10[12]; f10[13] = src.f10[13]; f10[14] = src.f10[14]; f10[15] = src.f10[15];
+  f10[16] = src.f10[16]; f10[17] = src.f10[17]; f10[18] = src.f10[18]; f10[19] = src.f10[19];
+  f10[20] = src.f10[20]; f10[21] = src.f10[21];
+  PDCopyVec4(v68, src.v68);
+  f7c = src.f7c;
+  s80 = src.s80;
+  f84 = src.f84;
+  PDCopyVec4(v88, src.v88);
+  f9c = src.f9c;
+  PDCopyVec4(va0, src.va0);
+  fb4 = src.fb4;
+  PDCopyVec4(vb8, src.vb8);
+  fcc = src.fcc;
+  fd0 = src.fd0;
+  vd4.CopyFrom(&src.vd4);
+  fe8 = src.fe8;
+  fec = src.fec;
+  ff0 = src.ff0;
+  PDCopyVec4(vf4, src.vf4);
+  f108 = src.f108;
+  blk110 = src.blk110;
+  b130[0] = src.b130[0]; b130[1] = src.b130[1]; b130[2] = src.b130[2]; b130[3] = src.b130[3];
+  b130[4] = src.b130[4]; b130[5] = src.b130[5]; b130[6] = src.b130[6]; b130[7] = src.b130[7];
+  f138[0] = src.f138[0]; f138[1] = src.f138[1]; f138[2] = src.f138[2]; f138[3] = src.f138[3];
+  f138[4] = src.f138[4]; f138[5] = src.f138[5]; f138[6] = src.f138[6]; f138[7] = src.f138[7];
+  f138[8] = src.f138[8]; f138[9] = src.f138[9]; f138[10] = src.f138[10]; f138[11] = src.f138[11];
+  f138[12] = src.f138[12];
+  r16c.reserveFill(&src.r16c);
+  b180[0] = src.b180[0]; b180[1] = src.b180[1]; b180[2] = src.b180[2]; b180[3] = src.b180[3];
+  v184.CopyFrom(&src.v184);
+  PDCopyVec4(v198, src.v198);
+  a1ac.Assign(&src.a1ac);
+  f1c0[0] = src.f1c0[0]; f1c0[1] = src.f1c0[1]; f1c0[2] = src.f1c0[2]; f1c0[3] = src.f1c0[3];
+  f1c0[4] = src.f1c0[4]; f1c0[5] = src.f1c0[5]; f1c0[6] = src.f1c0[6]; f1c0[7] = src.f1c0[7];
+  f1c0[8] = src.f1c0[8];
+  d1e8[0] = src.d1e8[0]; d1e8[1] = src.d1e8[1]; d1e8[2] = src.d1e8[2];
+  d1e8[3] = src.d1e8[3]; d1e8[4] = src.d1e8[4]; d1e8[5] = src.d1e8[5];
+  e200.Assign(&src.e200);
+  f234 = src.f234;
+  f238 = src.f238;
+  f23c = src.f23c;
+  PDCopyVec4(v240, src.v240);
+  f254 = src.f254;
+  f258 = src.f258;
+  r25c.reserveFill2(&src.r25c);
+}
+
+// @ 0x00aa7220
+void cCommand::ExecuteSingleColor(EA::ArgScript::cArguments* args)
+{
+  const char* const* main = args->MainArguments(1);
+  ((SpVector<float>*)(mDesc->p + 0x70))->resize(1);
+  float* dst = mDesc->at<float*>(0x70);
+  *dst = mEval->Evaluate(main[0]);
+  mDesc->at<uint32_t>(0x10) |= 1;
+  mDesc->at<float>(0x84) = 0.01f;
+  _ReadWriteBarrier();
+  mDesc->at<uint16_t>(0x88) = 1;
+  FUN_00aa3040(args, (int)(mDesc->p + 8), mEval);
+}
+
+// @ 0x00aa72a0
+void cCommand::ExecuteColorRamp(EA::ArgScript::cArguments* args)
+{
+  const char* const* main = ((SliceArgsAccess*)args)->MainArgumentsMin(0, 1);
+  Desc* d = mDesc;
+  FUN_004afc80(1);
+  float* dst = d->at<float*>(0x70);
+  *dst = mEval->Evaluate(main[0]);
+  d->at<uint32_t>(0x10) |= 2;
+  {
+    int cnt = 0;
+    const char* const* dl = args->OptionArguments("delay", &cnt, 1, 2);
+    if (dl) {
+      float v[2];
+      float* r = (float*)FUN_00aa2fe0(v, mEval, (void*)0, (void*)0);
+      d->at<float>(0x24) = r[0];
+      d->at<float>(0x28) = r[1];
+    }
+  }
+  int rcnt = 0;
+  const char* const* ramp = args->OptionArguments("hold", &rcnt, 1, 0x7fffffff);
+  if (ramp == 0) {
+    int cnt = 0;
+    ramp = args->OptionArguments("kill", &cnt, 1, 2);
+    if (ramp == 0)
+      return;
+    d->at<uint32_t>(0x10) |= 0x8000000;
+    d->at<uint32_t>(0x14) |= 1;
+  } else {
+    d->at<uint32_t>(0x10) |= 0x10000000;
+  }
+  d->at<float>(0x84) = mEval->Evaluate(ramp[0]);
+  d->at<uint16_t>(0x88) = 1;
+}
+
+// @ 0x00aa73b0
+void cCommand::BuildDescription(bool force)
+{
+  uint8_t* self = (uint8_t*)this;
+  if (!force) {
+    if (*(uint8_t*)(self + 0x2c8))
+      *(uint32_t*)(self + 0x48) |= 0x80000000;
+    if (*(uint8_t*)(self + 0x170) == 0) {
+      if (*(bool*)(self + 0x2c8) != 0) {
+        *(uint8_t*)(self + 0x170) = 2;
+      } else {
+        if (((g_descKeep2 & *(uint32_t*)(self + 0x4c)) |
+             (g_descKeep1 & *(uint32_t*)(self + 0x48))) != 0)
+          *(uint8_t*)(self + 0x170) = 1;
+      }
+    }
+    void* p = operator_new(0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
+    ParticlesDescription* desc =
+        p ? ::new ((void*)p) ParticlesDescription(*(const ParticlesDescription*)(self + 0x40))
+          : (ParticlesDescription*)0;
+    ((DescInstaller*)*(void**)(self + 0x30))->Install(*(void**)(self + 0x2b8),
+                                                       *(int*)(self + 0x34), desc);
+  }
+  if (*(uint8_t**)(self + 0x2b8) != *(uint8_t**)(self + 0x2bc)) {
+    **(uint8_t**)(self + 0x2b8) = 0;
+    *(uint32_t*)(self + 0x2bc) = (uint32_t)(unsigned)*(uint8_t**)(self + 0x2b8);
+  }
+}
+
+struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
+struct C_006f5cd0 { void FUN_006f5cd0(unsigned int); };
+struct C_00a87b90 { void FUN_00a87b90(unsigned int); };
+struct C_00a9a3d0 { void FUN_00a9a3d0(unsigned int); };
+struct C_00a9a500 { void FUN_00a9a500(unsigned int); };
+
+// @ 0x00aa7470
+extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1029;
+    int t1030;
+    unsigned short t1034;
+    int t1035;
+    int t1036;
+    int t1040;
+    int t1041;
+    int t1045;
+    int t1046;
+    int t1050;
+    int t1051;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1059;
+    int t1063;
+    int t1064;
+    int t1069;
+    int t1070;
+    int t1071;
+    int t1072;
+    int t1073;
+    int t1074;
+    int t1075;
+    int t1076;
+    int t1077;
+    int t1078;
+    int t1079;
+    int t1080;
+    int t1081;
+    int t1082;
+    int t1083;
+    int t1084;
+    int t1088;
+    int t1089;
+    int t1090;
+    int t1091;
+    int t1092;
+    int t1093;
+    int t1097;
+    int t1098;
+    int t1102;
+    int t1103;
+    int t1107;
+    int t1108;
+    int t1109;
+    int t1110;
+    int t1111;
+    int t1112;
+    int t1113;
+    int t1114;
+    int t1115;
+    int t1116;
+    int t1117;
+    int t1118;
+    int t1119;
+    int t1120;
+    int t1124;
+    int t1125;
+    int t1126;
+    int t1127;
+    int t1128;
+    int t1129;
+    int t1130;
+    int t1134;
+    int t1135;
+    int t1141;
+    t1002 = (int)((int)(self));
+    int& t1002_r = t1002;
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1004) + 8));
+    *(int*)((char*)(t1002_r) + 8) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1004) + 12));
+    *(int*)((char*)(t1002_r) + 12) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1004) + 16));
+    *(int*)((char*)(t1002_r) + 16) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1004) + 20));
+    *(int*)((char*)(t1002_r) + 20) = (int)(t1008);
+    *(float*)((char*)(t1002_r) + 24) = (float)(*(float*)((char*)(t1004) + 24));
+    t1009 = (int)(*(int*)((char*)(t1004) + 28));
+    *(int*)((char*)(t1002_r) + 28) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1004) + 32));
+    *(int*)((char*)(t1002_r) + 32) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1004) + 36));
+    *(int*)((char*)(t1002_r) + 36) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1004) + 40));
+    *(int*)((char*)(t1002_r) + 40) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1004) + 56));
+    *(int*)((char*)(t1002_r) + 56) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1004) + 60));
+    *(int*)((char*)(t1002_r) + 60) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1004) + 64));
+    *(int*)((char*)(t1002_r) + 64) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1004) + 44));
+    *(int*)((char*)(t1002_r) + 44) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1004) + 48));
+    *(int*)((char*)(t1002_r) + 48) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1004) + 52));
+    *(int*)((char*)(t1002_r) + 52) = (int)(t1018);
+    t1019 = (int)(*(int*)((char*)(t1004) + 68));
+    *(int*)((char*)(t1002_r) + 68) = (int)(t1019);
+    t1020 = (int)(*(int*)((char*)(t1004) + 72));
+    *(int*)((char*)(t1002_r) + 72) = (int)(t1020);
+    t1021 = (int)(*(int*)((char*)(t1004) + 88));
+    *(int*)((char*)(t1002_r) + 88) = (int)(t1021);
+    t1022 = (int)(*(int*)((char*)(t1004) + 92));
+    *(int*)((char*)(t1002_r) + 92) = (int)(t1022);
+    t1023 = (int)(*(int*)((char*)(t1004) + 96));
+    *(int*)((char*)(t1002_r) + 96) = (int)(t1023);
+    t1024 = (int)(*(int*)((char*)(t1004) + 76));
+    *(int*)((char*)(t1002_r) + 76) = (int)(t1024);
+    t1025 = (int)(*(int*)((char*)(t1004) + 80));
+    *(int*)((char*)(t1002_r) + 80) = (int)(t1025);
+    t1026 = (int)(*(int*)((char*)(t1004) + 84));
+    *(int*)((char*)(t1002_r) + 84) = (int)(t1026);
+    t1029 = (int)(t1004 + (int)104);
+    *(float*)((char*)(t1002_r) + 100) = (float)(*(float*)((char*)(t1004) + 100));
+    t1030 = (int)(t1002_r + (int)104);
+    ((C_0050d4e0*)(t1030))->FUN_0050d4e0((unsigned int)(t1029));
+    *(float*)((char*)(t1002_r) + 124) = (float)(*(float*)((char*)(t1004) + 124));
+    t1034 = (unsigned short)(*(unsigned short*)((char*)(t1004) + 128));
+    *(unsigned short*)((char*)(t1002_r) + 128) = (unsigned short)(t1034);
+    t1035 = (int)(t1004 + (int)136);
+    *(float*)((char*)(t1002_r) + 132) = (float)(*(float*)((char*)(t1004) + 132));
+    t1036 = (int)(t1002_r + (int)136);
+    ((C_0050d4e0*)(t1036))->FUN_0050d4e0((unsigned int)(t1035));
+    t1040 = (int)(t1004 + (int)160);
+    *(float*)((char*)(t1002_r) + 156) = (float)(*(float*)((char*)(t1004) + 156));
+    t1041 = (int)(t1002_r + (int)160);
+    ((C_0050d4e0*)(t1041))->FUN_0050d4e0((unsigned int)(t1040));
+    t1045 = (int)(t1004 + (int)184);
+    *(float*)((char*)(t1002_r) + 180) = (float)(*(float*)((char*)(t1004) + 180));
+    t1046 = (int)(t1002_r + (int)184);
+    ((C_0050d4e0*)(t1046))->FUN_0050d4e0((unsigned int)(t1045));
+    *(float*)((char*)(t1002_r) + 204) = (float)(*(float*)((char*)(t1004) + 204));
+    t1050 = (int)(t1004 + (int)212);
+    t1051 = (int)(t1002_r + (int)212);
+    *(float*)((char*)(t1002_r) + 208) = (float)(*(float*)((char*)(t1004) + 208));
+    ((C_006f5cd0*)(t1051))->FUN_006f5cd0((unsigned int)(t1050));
+    t1055 = (int)(*(int*)((char*)(t1004) + 232));
+    *(int*)((char*)(t1002_r) + 232) = (int)(t1055);
+    t1056 = (int)(*(int*)((char*)(t1004) + 236));
+    *(int*)((char*)(t1002_r) + 236) = (int)(t1056);
+    t1057 = (int)(*(int*)((char*)(t1004) + 240));
+    t1058 = (int)(t1004 + (int)244);
+    t1059 = (int)(t1002_r + (int)244);
+    *(int*)((char*)(t1002_r) + 240) = (int)(t1057);
+    ((C_0050d4e0*)(t1059))->FUN_0050d4e0((unsigned int)(t1058));
+    *(float*)((char*)(t1002_r) + 264) = (float)(*(float*)((char*)(t1004) + 264));
+    t1063 = (int)(t1004 + (int)272);
+    t1064 = (int)(t1002_r + (int)272);
+    memcpy((void*)(t1064), (const void*)(t1063), (unsigned int)((int)32));
+    t1069 = (int)(*(unsigned char*)((char*)(t1004) + 304));
+    *(unsigned char*)((char*)(t1002_r) + 304) = (unsigned char)((unsigned char)(t1069));
+    t1070 = (int)(*(unsigned char*)((char*)(t1004) + 305));
+    *(unsigned char*)((char*)(t1002_r) + 305) = (unsigned char)((unsigned char)(t1070));
+    t1071 = (int)(*(unsigned char*)((char*)(t1004) + 306));
+    *(unsigned char*)((char*)(t1002_r) + 306) = (unsigned char)((unsigned char)(t1071));
+    t1072 = (int)(*(unsigned char*)((char*)(t1004) + 307));
+    *(unsigned char*)((char*)(t1002_r) + 307) = (unsigned char)((unsigned char)(t1072));
+    t1073 = (int)(*(unsigned char*)((char*)(t1004) + 308));
+    *(unsigned char*)((char*)(t1002_r) + 308) = (unsigned char)((unsigned char)(t1073));
+    t1074 = (int)(*(unsigned char*)((char*)(t1004) + 309));
+    *(unsigned char*)((char*)(t1002_r) + 309) = (unsigned char)((unsigned char)(t1074));
+    t1075 = (int)(*(unsigned char*)((char*)(t1004) + 310));
+    *(unsigned char*)((char*)(t1002_r) + 310) = (unsigned char)((unsigned char)(t1075));
+    t1076 = (int)(*(unsigned char*)((char*)(t1004) + 311));
+    *(unsigned char*)((char*)(t1002_r) + 311) = (unsigned char)((unsigned char)(t1076));
+    *(float*)((char*)(t1002_r) + 312) = (float)(*(float*)((char*)(t1004) + 312));
+    t1077 = (int)(*(int*)((char*)(t1004) + 316));
+    *(int*)((char*)(t1002_r) + 316) = (int)(t1077);
+    t1078 = (int)(*(int*)((char*)(t1004) + 320));
+    *(int*)((char*)(t1002_r) + 320) = (int)(t1078);
+    t1079 = (int)(*(int*)((char*)(t1004) + 324));
+    *(int*)((char*)(t1002_r) + 324) = (int)(t1079);
+    *(float*)((char*)(t1002_r) + 328) = (float)(*(float*)((char*)(t1004) + 328));
+    *(float*)((char*)(t1002_r) + 332) = (float)(*(float*)((char*)(t1004) + 332));
+    *(float*)((char*)(t1002_r) + 336) = (float)(*(float*)((char*)(t1004) + 336));
+    t1080 = (int)(*(int*)((char*)(t1004) + 340));
+    *(int*)((char*)(t1002_r) + 340) = (int)(t1080);
+    t1081 = (int)(*(int*)((char*)(t1004) + 344));
+    *(int*)((char*)(t1002_r) + 344) = (int)(t1081);
+    t1082 = (int)(*(int*)((char*)(t1004) + 348));
+    *(int*)((char*)(t1002_r) + 348) = (int)(t1082);
+    *(float*)((char*)(t1002_r) + 352) = (float)(*(float*)((char*)(t1004) + 352));
+    t1083 = (int)(t1004 + (int)364);
+    *(float*)((char*)(t1002_r) + 356) = (float)(*(float*)((char*)(t1004) + 356));
+    t1084 = (int)(t1002_r + (int)364);
+    *(float*)((char*)(t1002_r) + 360) = (float)(*(float*)((char*)(t1004) + 360));
+    ((C_00a9a3d0*)(t1084))->FUN_00a9a3d0((unsigned int)(t1083));
+    t1088 = (int)(*(unsigned char*)((char*)(t1004) + 384));
+    *(unsigned char*)((char*)(t1002_r) + 384) = (unsigned char)((unsigned char)(t1088));
+    t1089 = (int)(*(unsigned char*)((char*)(t1004) + 385));
+    *(unsigned char*)((char*)(t1002_r) + 385) = (unsigned char)((unsigned char)(t1089));
+    t1090 = (int)(*(unsigned char*)((char*)(t1004) + 386));
+    *(unsigned char*)((char*)(t1002_r) + 386) = (unsigned char)((unsigned char)(t1090));
+    t1091 = (int)(*(unsigned char*)((char*)(t1004) + 387));
+    t1092 = (int)(t1004 + (int)388);
+    t1093 = (int)(t1002_r + (int)388);
+    *(unsigned char*)((char*)(t1002_r) + 387) = (unsigned char)((unsigned char)(t1091));
+    ((C_006f5cd0*)(t1093))->FUN_006f5cd0((unsigned int)(t1092));
+    t1097 = (int)(t1004 + (int)408);
+    t1098 = (int)(t1002_r + (int)408);
+    ((C_0050d4e0*)(t1098))->FUN_0050d4e0((unsigned int)(t1097));
+    t1102 = (int)(t1004 + (int)428);
+    t1103 = (int)(t1002_r + (int)428);
+    ((C_00a87b90*)(t1103))->FUN_00a87b90((unsigned int)(t1102));
+    *(float*)((char*)(t1002_r) + 448) = (float)(*(float*)((char*)(t1004) + 448));
+    *(float*)((char*)(t1002_r) + 452) = (float)(*(float*)((char*)(t1004) + 452));
+    *(float*)((char*)(t1002_r) + 456) = (float)(*(float*)((char*)(t1004) + 456));
+    *(float*)((char*)(t1002_r) + 460) = (float)(*(float*)((char*)(t1004) + 460));
+    *(float*)((char*)(t1002_r) + 464) = (float)(*(float*)((char*)(t1004) + 464));
+    *(float*)((char*)(t1002_r) + 468) = (float)(*(float*)((char*)(t1004) + 468));
+    *(float*)((char*)(t1002_r) + 472) = (float)(*(float*)((char*)(t1004) + 472));
+    t1107 = (int)(*(int*)((char*)(t1004) + 476));
+    *(int*)((char*)(t1002_r) + 476) = (int)(t1107);
+    t1108 = (int)(*(int*)((char*)(t1004) + 480));
+    *(int*)((char*)(t1002_r) + 480) = (int)(t1108);
+    t1109 = (int)(*(int*)((char*)(t1004) + 488));
+    *(int*)((char*)(t1002_r) + 488) = (int)(t1109);
+    t1110 = (int)(*(int*)((char*)(t1004) + 492));
+    *(int*)((char*)(t1002_r) + 492) = (int)(t1110);
+    t1111 = (int)(*(int*)((char*)(t1004) + 496));
+    *(int*)((char*)(t1002_r) + 496) = (int)(t1111);
+    t1112 = (int)(*(int*)((char*)(t1004) + 500));
+    *(int*)((char*)(t1002_r) + 500) = (int)(t1112);
+    t1113 = (int)(*(int*)((char*)(t1004) + 504));
+    *(int*)((char*)(t1002_r) + 504) = (int)(t1113);
+    t1114 = (int)(*(int*)((char*)(t1004) + 508));
+    *(int*)((char*)(t1002_r) + 508) = (int)(t1114);
+    t1115 = (int)(*(int*)((char*)(t1004) + 512));
+    *(int*)((char*)(t1002_r) + 512) = (int)(t1115);
+    t1116 = (int)(*(int*)((char*)(t1004) + 516));
+    *(int*)((char*)(t1002_r) + 516) = (int)(t1116);
+    t1117 = (int)(*(int*)((char*)(t1004) + 520));
+    *(int*)((char*)(t1002_r) + 520) = (int)(t1117);
+    t1118 = (int)(*(int*)((char*)(t1004) + 524));
+    *(int*)((char*)(t1002_r) + 524) = (int)(t1118);
+    *(float*)((char*)(t1002_r) + 528) = (float)(*(float*)((char*)(t1004) + 528));
+    t1119 = (int)(t1004 + (int)540);
+    *(float*)((char*)(t1002_r) + 532) = (float)(*(float*)((char*)(t1004) + 532));
+    t1120 = (int)(t1002_r + (int)540);
+    *(float*)((char*)(t1002_r) + 536) = (float)(*(float*)((char*)(t1004) + 536));
+    ((C_0050d4e0*)(t1120))->FUN_0050d4e0((unsigned int)(t1119));
+    t1124 = (int)(*(unsigned char*)((char*)(t1004) + 560));
+    *(unsigned char*)((char*)(t1002_r) + 560) = (unsigned char)((unsigned char)(t1124));
+    t1125 = (int)(*(int*)((char*)(t1004) + 564));
+    *(int*)((char*)(t1002_r) + 564) = (int)(t1125);
+    t1126 = (int)(*(int*)((char*)(t1004) + 568));
+    *(int*)((char*)(t1002_r) + 568) = (int)(t1126);
+    t1127 = (int)(*(int*)((char*)(t1004) + 572));
+    *(int*)((char*)(t1002_r) + 572) = (int)(t1127);
+    t1128 = (int)(t1004 + (int)576);
+    t1129 = (int)(t1002_r + (int)576);
+    t1130 = (int)(t1129);
+    ((C_0050d4e0*)(t1130))->FUN_0050d4e0((unsigned int)(t1128));
+    t1134 = (int)(t1004 + (int)604);
+    *(float*)((char*)(t1129) + 20) = (float)(*(float*)((char*)(t1128) + 20));
+    t1135 = (int)(t1002_r + (int)604);
+    *(float*)((char*)(t1129) + 24) = (float)(*(float*)((char*)(t1128) + 24));
+    ((C_00a9a500*)(t1135))->FUN_00a9a500((unsigned int)(t1134));
+    t1141 = (int)(t1002_r);
+    return (int)(t1141);
 }
 
 namespace {

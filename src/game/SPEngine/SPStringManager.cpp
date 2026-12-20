@@ -823,3 +823,81 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
     }
     return ok;
 }
+
+// ---- items of slice s006b7880 begin (WriteResource; local stand-ins for the stream/writer interfaces)
+namespace SP {
+struct Writer_s006b7880 {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8(); virtual void w9(); virtual void w10(); virtual void w11();
+    virtual void w12(); virtual void w13();
+    virtual void Write(const void* p, int n);       // +0x38
+};
+struct Stream_s006b7880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5();
+    virtual Writer_s006b7880* GetWriter();         // +0x18
+};
+}
+extern const char g_crlf[];   // 0x01409be4 "\r\n"
+namespace EA { namespace Text {
+int StrncpyUTF8ToUTF16(char*, unsigned int, const wchar_t*, int);   // 0x0093cf10
+} }
+// ---- items of slice s006b7880 end
+
+// @ 0x006b7880
+bool __stdcall WriteResource(SP::StringTable* table, SP::Stream_s006b7880* stream, uint32_t a, uint32_t typeId)
+{
+    bool ok = false;
+    if (typeId == 0x2fac0b6u) {
+        SP::Writer_s006b7880* w = stream->GetWriter();
+        SP::SPVector<uint8_t> buf;
+        buf.mpBegin = buf.mpEnd = buf.mpCapacity = 0;
+        buf.reserve(0x400);
+        int eolLen = (int)strlen(g_crlf);
+        char b[28];
+        b[0] = (char)0xef; b[1] = (char)0xbb; b[2] = (char)0xbf;
+        b[3] = 0; b[4] = 0; b[5] = 0; b[6] = 0; b[7] = 0;
+        b[8] = '\\'; b[9] = 'n'; b[10] = '0'; b[11] = 'x';
+        b[12] = '0'; b[13] = '1'; b[14] = '2'; b[15] = '3'; b[16] = '4'; b[17] = '5';
+        b[18] = '6'; b[19] = '7'; b[20] = '8'; b[21] = '9'; b[22] = 'A'; b[23] = 'B';
+        b[24] = 'C'; b[25] = 'D'; b[26] = 'E'; b[27] = 'F';
+        char* bom = b; char* esc = b + 8; char* px = b + 10; char* hex = b + 12;
+        w->Write(bom, 3);
+        SP::IdOffset* end = table->mMap.mpEnd;
+        for (SP::IdOffset* e = table->mMap.mpBegin; e != end; ) {
+            SP::IdOffset* cur = e;
+            ++e;
+            uint32_t id = cur->id;
+            bom[0] = hex[id >> 28];
+            bom[1] = hex[(id >> 24) & 0xf];
+            bom[2] = hex[(id >> 20) & 0xf];
+            bom[3] = hex[(id >> 16) & 0xf];
+            bom[4] = hex[(id >> 12) & 0xf];
+            bom[5] = hex[(id >> 8) & 0xf];
+            bom[6] = hex[(id >> 4) & 0xf];
+            bom[7] = hex[id & 0xf];
+            w->Write(px, 2);
+            w->Write(bom, 8);
+            w->Write(g_crlf, eolLen);
+            const wchar_t* str = (const wchar_t*)(table->mChars.mpBegin + cur->offset);
+            int n = (int)wcslen(str);
+            buf.resize((unsigned)((n * 3 + 3) * 2));
+            int size = (int)(buf.mpEnd - buf.mpBegin);
+            if (EA::Text::StrncpyUTF8ToUTF16((char*)buf.mpBegin, size, str, n) != 0) {
+                int start = 0;
+                int i = 0;
+                while (i < size) {
+                    while (i < size && buf.mpBegin[i] != '\n') i++;
+                    if (i - start > 0) w->Write(buf.mpBegin + start, i - start);
+                    if (i < size && buf.mpBegin[i] == '\n') w->Write(esc, 2);
+                    i++;
+                    start = i;
+                }
+            }
+            w->Write(g_crlf, eolLen);
+        }
+        ok = true;
+    }
+    return ok;
+}
