@@ -137,6 +137,69 @@ CharCategory GetCharCategory(Char nChar)
 }
 }}  // namespace EA::Text
 
+extern "C" int __cdecl FUN_0089e5e0(...);
+
+// @ 0x0089e680
+extern "C" bool __cdecl FUN_0089e680(int a4)
+{
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t2;
+    int t1009;
+    int t1010;
+    bool t1011;
+    bool t1013;
+    t1001 = (int)((int)(a4));
+    t1005 = (int)FUN_0089e5e0((unsigned int)(t1001));
+    t1006 = (int)((int)1);
+    t1007 = (int)(t1005);
+    t1008 = (int)(t1006 << (unsigned char)(t1007));
+    t2 = (int)(t1008 & (int)7168);
+    if (t2 != (int)0) {
+        t1005 = (int)((int)2381);
+        if ((unsigned short)(t1001) != (unsigned short)(t1005)) {
+            t1009 = (int)((int)3642);
+            if ((unsigned short)(t1001) != (unsigned short)(t1009)) {
+                t1010 = (int)((int)847);
+                if ((unsigned short)(t1001) != (unsigned short)(t1010)) {
+                    t1011 = true;
+                    return (bool)(t1011);
+                }
+            }
+        }
+    }
+    t1013 = false;
+    return (bool)(t1013);
+}
+
+extern "C" unsigned char g_0142fde0[];
+
+// Stand-in for the allocator interface whose "allocate" method is the third
+// virtual; the real EAText header is not part of this source tree.
+struct IStackAllocatorCore_s0089ed20
+{
+    virtual void v0();
+    virtual void v1();
+    virtual int Allocate(int, int, int);   // +0x08
+};
+
+// @ 0x0089ed20
+extern "C" void __cdecl FUN_0089ed20(int a4, int a8, int a12)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(a8));
+    *(int*)((char*)(t1001)) = (int)(t1000);
+    t1002 = (int)((int)(a12));
+    ((IStackAllocatorCore_s0089ed20*)(t1002))->Allocate((int)(t1000), (int)((int)g_0142fde0), (int)((int)0));
+    return;
+}
+
 // A stack allocator whose "free a block" method is the fourth virtual.
 // Stand-in: the real EAText header is not part of this source tree.
 struct IStackAllocator_s0089ed40

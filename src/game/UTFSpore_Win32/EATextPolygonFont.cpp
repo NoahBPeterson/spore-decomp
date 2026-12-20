@@ -10,13 +10,934 @@ namespace EA {
 namespace Text {
 class PolygonFont : public Font {
  public:
-  virtual bool GetFontDescription(FontDescription& fontDescription);    // slot 11
+   virtual bool GetFontDescription(FontDescription& fontDescription);    // slot 11
 
-  uint32_t mUnknown048;                                        // 0x048
-  FontDescription mFontDescription;                            // 0x04c
+   uint32_t mUnknown048;                                        // 0x048
+   FontDescription mFontDescription;                            // 0x04c
 };
 }  // namespace Text
 }  // namespace EA
+
+// Win32 imports shared by the value-holder helpers below.
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
+extern "C" __declspec(dllimport) void* __cdecl memcpy(void*, const void*, unsigned);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
+extern "C" void* __cdecl resize_memcpy(void*, const void*, unsigned);
+
+// ---- items of slice s008924b0 begin
+struct Widget_s008924b0 {
+    char pad00[0x48];
+    bool mFlag;                 // +0x48
+    void Set(int key, int value);
+};
+// ---- items of slice s008924b0 end
+
+// @ 0x008924b0
+void Widget_s008924b0::Set(int key, int value)
+{
+    if (key == 0x12d)
+        mFlag = (value != 0);
+}
+
+// @ 0x008924d0
+bool EA::Text::PolygonFont::GetFontDescription(FontDescription& fontDescription)
+{
+    fontDescription = mFontDescription;
+    return true;
+}
+
+// ---- items of slice s008924f0 begin
+struct Blob_s008924f0 {
+    int mWords[0x11];               // 68 bytes
+};
+
+struct Obj_s008924f0 {
+    char      pad000[0xc0];
+    Blob_s008924f0 mBlob;           // +0xc0
+
+    bool CopyTo(Blob_s008924f0* out);
+};
+// ---- items of slice s008924f0 end
+
+// @ 0x008924f0
+bool Obj_s008924f0::CopyTo(Blob_s008924f0* out)
+{
+    *out = mBlob;
+    return true;
+}
+
+// @ 0x00892520
+bool __stdcall FUN_00892520(int a, int b, float* out, int c, int d)
+{
+    out[0] = 0.0f;
+    out[1] = 0.0f;
+    return false;
+}
+
+// ---- items of slice s00892540 begin
+struct Font_s00892540 {
+    char  pad_000[8];
+    void* mpAllocator;                          // +0x08
+    void  SetAllocator(void* pAllocator);       // 0x00fcc140
+};
+
+struct PolygonFont_s00892540 : Font_s00892540 {
+    char  pad_00c[0x148 - 0x0c];
+    void* mpGlyphMetricsAllocator;              // +0x148
+    char  pad_14c[0x16c - 0x14c];
+    void* mpCharGlyphAllocator;                 // +0x16c
+    char  pad_170[0x18c - 0x170];
+    void* mpPolygonGlyphAllocator;              // +0x18c
+
+    void SetAllocator(void* pAllocator);
+};
+// ---- items of slice s00892540 end
+
+// @ 0x00892540
+void PolygonFont_s00892540::SetAllocator(void* pAllocator)
+{
+    Font_s00892540::SetAllocator(pAllocator);
+    mpGlyphMetricsAllocator = pAllocator;
+    mpCharGlyphAllocator    = pAllocator;
+    mpPolygonGlyphAllocator = pAllocator;
+}
+
+// ---- items of slice s00892570 begin
+struct MemoryStream_s00892570 {
+    uint32_t mData[0x24 / 4];                  // +0x00 .. +0x23
+
+    MemoryStream_s00892570(void* pData, unsigned int nSize, int a, int b,
+                           void* pName, const char* pFile);   // 0x0093c2c0
+    void Destroy();                                          // 0x0093bde0
+};
+
+struct PolygonFont_s00892570 {
+    char    pad_000[0x16c];                    // +0x000 .. +0x16b
+    void*   mp16c;                             // +0x16c
+
+    bool ReadStream(void* pData, unsigned int nSize);        // 0x00892570
+};
+// ---- items of slice s00892570 end
+
+// @ 0x00892570
+bool PolygonFont_s00892570::ReadStream(void* pData, unsigned int nSize)
+{
+    MemoryStream_s00892570 stream(pData, nSize, 1, 0, mp16c, "EAText/PolygonFont");
+    bool ok = ((bool (__thiscall*)(void*, void*))(*(void***)this)[0x60 / 4])(this, &stream);
+    stream.Destroy();
+    return ok;
+}
+
+// ---- items of slice s00892670 begin
+struct C_s00892670 { int FUN_00925cb0(); };
+extern "C" int __cdecl FUN_00925cb0(...);
+// ---- items of slice s00892670 end
+
+// @ 0x00892670
+extern "C" int __fastcall FUN_00892670(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1014;
+    t1002 = (int)((int)(self));
+    t1003 = (int)((int)0);
+    t1004 = (int)((int)0);
+    *(unsigned short*)((char*)(t1002)) = (unsigned short)((unsigned short)(t1003));
+    *(unsigned short*)((char*)(t1002) + 2) = (unsigned short)((unsigned short)(t1004));
+    t1008 = (int)((C_s00892670*)(t1004))->FUN_00925cb0();
+    t1009 = (int)((int)0);
+    *(int*)((char*)(t1002) + 4) = (int)(t1009);
+    *(int*)((char*)(t1002) + 8) = (int)(t1009);
+    *(int*)((char*)(t1002) + 12) = (int)(t1009);
+    *(int*)((char*)(t1002) + 16) = (int)(t1008);
+    *(int*)((char*)(t1002) + 20) = (int)(t1009);
+    t1012 = (int)FUN_00925cb0();
+    *(int*)((char*)(t1002) + 24) = (int)(t1009);
+    *(int*)((char*)(t1002) + 28) = (int)(t1009);
+    *(int*)((char*)(t1002) + 32) = (int)(t1009);
+    *(int*)((char*)(t1002) + 40) = (int)(t1009);
+    *(int*)((char*)(t1002) + 36) = (int)(t1012);
+    t1014 = (int)(t1002);
+    return (int)(t1014);
+}
+
+// ---- items of slice s008926b0 begin
+struct SubNode_s008926b0
+{
+    SubNode_s008926b0* mpLeft;    // +0x0
+    SubNode_s008926b0* mpRight;   // +0x4
+    SubNode_s008926b0* mpParent;  // +0x8
+    char     pad[8];
+    uint16_t mnKey;     // +0x10
+    uint16_t mnValue;   // +0x12
+};
+
+struct Typesetter_s008926b0
+{
+    char      pad[0x14];
+    uint16_t  mPasswordChar;             // +0x14
+    char      pad2[0x160];
+    SubNode_s008926b0   mHeader;                   // +0x178 replacement tree header
+    SubNode_s008926b0*  mpRoot;                    // +0x180 replacement tree root
+    int GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step);
+};
+// ---- items of slice s008926b0 end
+
+// @ 0x008926b0
+int Typesetter_s008926b0::GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step)
+{
+    SubNode_s008926b0* header = &mHeader;
+    uint16_t* pos = dst;
+    const uint16_t* last = begin + (end - begin);
+    for (const uint16_t* it = begin; it < last; ++it)
+    {
+        uint16_t ch = *it;
+        SubNode_s008926b0* found = header;
+        SubNode_s008926b0* node = mpRoot;
+        while (node)
+        {
+            if (node->mnKey < ch)
+                node = node->mpRight;
+            else
+            {
+                found = node;
+                node = node->mpLeft;
+            }
+        }
+        if (found == header)
+            found = 0;
+        if (found && !(found->mnKey <= ch))
+            found = 0;
+
+        uint16_t sub;
+        if (found)
+        {
+            *pos = found->mnValue;
+            pos += step;
+            continue;
+        }
+        bool special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+        if ((ch & 0xff80) == 0x2000)
+            special = (uint16_t)(ch - 0x200b) <= 4 || (uint16_t)(ch - 0x202a) <= 4 || (uint16_t)(ch - 0x2060) <= 3
+                      || ch == 0x2028 || special;
+        sub = special ? (uint16_t)0xfffe : mPasswordChar;
+        *pos = sub;
+        pos += step;
+    }
+    return (int)(pos - dst);
+}
+
+// ---- items of slice s008927b0 begin
+struct CharIterator_s008927b0 {
+    void* mpNode;
+    bool operator!=(const CharIterator_s008927b0& o) const { return mpNode != o.mpNode; }
+};
+
+// eastl::rbtree<uint16_t> stand-in: sentinel at +0x04, root at +0x0c.
+class CharMap_s008927b0 {
+public:
+    char    pad0[4];
+    void*   mEnd;      // +0x04  (sentinel node)
+    char    pad8[4];
+    void*   mRoot;     // +0x0c
+    CharIterator_s008927b0 find(const uint16_t& key);   // 0x005e90a0, thiscall, sret, ret 8
+    CharIterator_s008927b0 end() { CharIterator_s008927b0 it; it.mpNode = &mEnd; return it; }
+};
+
+struct Bitset64_s008927b0 {
+    uint32_t mWord[2];
+    bool test(unsigned i) const {
+        if (i < 0x40)
+            return (mWord[i >> 5] & (1u << (i & 0x1f))) != 0;
+        return false;
+    }
+};
+
+class CQuery_s008927b0 {
+public:
+    char     pad0[0x18];
+    Bitset64_s008927b0 mSupportedScriptSet;   // +0x18
+    char     pad20[0x174 - 0x20];
+    CharMap_s008927b0  mCharMap;              // +0x174
+    bool IsCharSupported(uint16_t c, int script);
+};
+// ---- items of slice s008927b0 end
+
+// @ 0x008927b0
+bool CQuery_s008927b0::IsCharSupported(uint16_t c, int script)
+{
+    if (c < 0x0080)
+        return true;
+    switch (script) {
+        case -1:
+            if (c == 0xffff)
+                return true;
+            // fall through
+        case 0:
+        case 0x15:
+        case 0x1e:
+            return mCharMap.find(c) != mCharMap.end();
+        default:
+            return mSupportedScriptSet.test(script);
+    }
+}
+
+// ---- items of slice s00892ac0 begin
+struct IAlloc2AC0_s00892ac0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, int size); // slot 3 (+0xc)
+};
+
+struct Elem24_s00892ac0 {
+    char data[24];
+};
+
+template <typename T>
+struct SimpleVec_s00892ac0 {
+    T*          mpBegin;
+    T*          mpEnd;
+    T*          mpCapacity;
+    IAlloc2AC0_s00892ac0* mpAllocator;
+
+    inline void DoFree(T* p, size_t n) {
+        if (p)
+            mpAllocator->Free(p, (int)(n * sizeof(T)));
+    }
+    inline void Destroy() {
+        T* p = mpBegin;
+        if (p)
+            mpAllocator->Free(p, (int)(mpCapacity - p) * (int)sizeof(T));
+    }
+};
+
+struct Bucket2AC0_s00892ac0 {
+    char              pad00[0x4];
+    SimpleVec_s00892ac0<Elem24_s00892ac0> mVec1;  // +0x4 .. +0x13
+    char              pad14[0x4];
+    SimpleVec_s00892ac0<short>  mVec2;  // +0x18 .. +0x27
+
+    inline void Destroy() {
+        mVec2.Destroy();
+        mVec1.Destroy();
+    }
+};
+
+struct Elem_s00892ac0 {
+    char         pad00[0x4];
+    Bucket2AC0_s00892ac0*  owner;     // +0x4
+    Elem_s00892ac0*        next;      // +0x8
+};
+
+struct HashIter_s00892ac0 {
+    Elem_s00892ac0*  mpNode;
+    Elem_s00892ac0** mpBucket;
+
+    inline HashIter_s00892ac0(Elem_s00892ac0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {
+        if (!mpNode) {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+    }
+    inline HashIter_s00892ac0(Elem_s00892ac0* pNode, Elem_s00892ac0** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    inline void Increment() {
+        mpNode = mpNode->next;
+        if (!mpNode) {
+            do {
+                ++mpBucket;
+                mpNode = *mpBucket;
+            } while (!mpNode);
+        }
+    }
+};
+
+struct HashTable2AC0_s00892ac0 {
+    Elem_s00892ac0** mpBucketArray;   // +0x00 (+0x154)
+    int    mnBucketCount;   // +0x04 (+0x158)
+
+    inline HashIter_s00892ac0 Begin() { return HashIter_s00892ac0(mpBucketArray); }
+    inline Elem_s00892ac0* EndNode() { return mpBucketArray[mnBucketCount]; }
+};
+
+struct Obj2AC0_s00892ac0 {
+    char          pad00[0x48];
+    char          m48;      // +0x48 early-out flag
+    char          pad49[0x154 - 0x49];
+    HashTable2AC0_s00892ac0 mTable;   // +0x154
+    char          pad15c[0x16c - 0x15c];
+    IAlloc2AC0_s00892ac0*   m16c;     // +0x16c allocator
+
+    bool Flush();           // @ 0x00892ac0
+};
+// ---- items of slice s00892ac0 end
+
+// @ 0x00892ac0
+bool Obj2AC0_s00892ac0::Flush()
+{
+    if (!m48) {
+        IAlloc2AC0_s00892ac0* alloc = m16c;
+        for (HashIter_s00892ac0 it = mTable.Begin(); it.mpNode != mTable.EndNode(); it.Increment()) {
+            Bucket2AC0_s00892ac0* b = it.mpNode->owner;
+            b->Destroy();
+            alloc->Free(it.mpNode->owner, 4);
+        }
+    }
+    return true;
+}
+
+// ---- items of slice s00892bc0 begin
+struct GlyphMetrics_s00892bc0 {
+    float mfSizeX;          // +0x00
+    float mfSizeY;          // +0x04
+    float mfHBearingX;      // +0x08
+    float mfHBearingY;      // +0x0c
+    float mfHAdvanceX;      // +0x10
+};
+
+struct GlyphNode_s00892bc0 {
+    unsigned short         mGlyphId;    // +0x00
+    GlyphMetrics_s00892bc0  mValue;      // +0x04
+    GlyphNode_s00892bc0*    mpNext;      // +0x18
+};
+
+struct GlyphIterator_s00892bc0 {
+    GlyphNode_s00892bc0*  mpNode;        // +0x00
+    GlyphNode_s00892bc0** mpBucket;      // +0x04
+};
+
+struct GlyphMap_s00892bc0 {
+    unsigned              mFunctors;    // +0x00
+    GlyphNode_s00892bc0**  mpBuckets;    // +0x04
+    unsigned              mnBucketCount;// +0x08
+
+    // 0x00886430: find(iterator out, const GlyphId* key)
+    GlyphIterator_s00892bc0* Find(GlyphIterator_s00892bc0* out, const unsigned short* key);
+};
+
+struct PolygonFont_s00892bc0 {
+    char           pad_000[0x12c];
+    GlyphMap_s00892bc0 mGlyphMetricsMap; // +0x12c
+
+    bool GetGlyphMetrics(unsigned short glyphId, GlyphMetrics_s00892bc0* pGlyphMetrics);
+};
+// ---- items of slice s00892bc0 end
+
+// @ 0x00892bc0
+bool PolygonFont_s00892bc0::GetGlyphMetrics(unsigned short glyphId, GlyphMetrics_s00892bc0* pGlyphMetrics)
+{
+    GlyphMap_s00892bc0* map = &mGlyphMetricsMap;
+    GlyphIterator_s00892bc0 it;
+    GlyphIterator_s00892bc0* pit = map->Find(&it, &glyphId);
+    if (pit->mpNode != map->mpBuckets[map->mnBucketCount]) {
+        *pGlyphMetrics = pit->mpNode->mValue;
+        return true;
+    }
+    return false;
+}
+
+// ---- items of slice s00892c20 begin
+struct CRITICAL_SECTION_s00892c20 {
+    void* mDebugInfo;
+    long  mLockCount;
+    void* mOwningThread;
+    void* mRecursionCount;
+    void* mLockSemaphore;
+    unsigned mSpinCount;
+};
+
+struct HtValueNode_s00892c20 {
+    unsigned short mKey;    // +0
+    unsigned short mPad2;
+    unsigned mValue;        // +4
+    HtValueNode_s00892c20* mpNext;    // +8
+};
+struct HtValueIter_s00892c20 {
+    HtValueNode_s00892c20* mpNode;    // +0
+    HtValueNode_s00892c20** mpBucket; // +4
+};
+
+struct HtU32_s00892c20 {                              // hashtable keyed by a 32-bit id
+    void* mpLock;                           // +0
+    HtValueNode_s00892c20** mpBuckets;                // +4
+    unsigned mnBuckets;                     // +8
+    HtValueIter_s00892c20* Find(HtValueIter_s00892c20* out, const unsigned* key);   // 0x00892970
+};
+
+struct cValueHolder_s00892c20 {
+    char pad00[0x28];
+    CRITICAL_SECTION_s00892c20 mCS;   // +0x28
+    char pad40[0x150 - 0x40];
+    HtU32_s00892c20 mById;                      // +0x150
+
+    void SetValue(unsigned key, unsigned value);
+};
+// ---- items of slice s00892c20 end
+
+// @ 0x00892c20
+void cValueHolder_s00892c20::SetValue(unsigned key, unsigned value)
+{
+    EnterCriticalSection(&mCS);
+
+    HtU32_s00892c20* table = &mById;
+    HtValueIter_s00892c20 it;
+    table->Find(&it, &key);
+    if (it.mpNode != table->mpBuckets[table->mnBuckets])
+        it.mpNode->mValue = value;
+
+    LeaveCriticalSection(&mCS);
+}
+
+// ---- items of slice s00892c70 begin
+struct CriticalSection_s00892c70 {
+    uint32_t d[6];
+};
+
+// Chain node of the hash map: a 16-bit key, then the value.
+struct MapEntry_s00892c70 {
+    uint16_t mKey;
+    uint16_t mPad;
+    uint32_t mValue;                                // +0x04
+};
+
+// What the lookup hands back (an eastl hashtable_iterator, so it comes back through a hidden pointer):
+// the entry (or the bucket end marker) and the bucket slot.
+struct FindResult_s00892c70 {
+    MapEntry_s00892c70* mpEntry;
+    MapEntry_s00892c70** mpSlot;
+    FindResult_s00892c70() : mpEntry(0), mpSlot(0) {}
+};
+
+// The map proper, as far as the lookup needs it.
+struct MapLookup_s00892c70 {
+    uint32_t m00;
+    MapEntry_s00892c70** mpBuckets;                           // +0x04
+    uint32_t mnBuckets;                             // +0x08
+    FindResult_s00892c70 find(const uint16_t& key);           // 0x00892970
+};
+
+// The virtual called inside the section, through its vtable slot.
+struct LookupVirtuals_s00892c70 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2C();
+    virtual void v30();
+    virtual void Start(uint16_t key, void* pValue);                 // +0x34  ret 8
+};
+
+struct LookupOwner_s00892c70 : LookupVirtuals_s00892c70 {
+    uint32_t pad04[(0x28 - 0x04) / 4];
+    CriticalSection_s00892c70 mSection;                       // +0x28
+    uint32_t pad40[(0x104 - 0x40) / 4];
+    int mCount104;                                  // +0x104
+    int mCount108;                                  // +0x108
+    float mValue10C;                                // +0x10C
+    float mValue110;                                // +0x110
+    uint32_t pad114[(0x120 - 0x114) / 4];
+    uint32_t* mpValue;                              // +0x120
+    int mnFlags;                                    // +0x124
+    uint32_t pad128[(0x150 - 0x128) / 4];
+    MapLookup_s00892c70 mMap;                                 // +0x150
+
+    bool Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
+};
+// ---- items of slice s00892c70 end
+
+// @ 0x00892c70
+bool LookupOwner_s00892c70::Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5)
+{
+    EnterCriticalSection(&mSection);
+
+    FindResult_s00892c70 found = mMap.find(key);
+    if (found.mpEntry == mMap.mpBuckets[mMap.mnBuckets]) {
+        LeaveCriticalSection(&mSection);
+        return false;
+    }
+    Start(key, &mValue10C);
+
+    mCount104 = (int)mValue10C;
+    mnFlags = 0x20;
+    mpValue = &found.mpEntry->mValue;
+    mCount108 = (int)mValue110;
+    *ppOut = &mCount104;
+    LeaveCriticalSection(&mSection);
+    return true;
+}
+
+// ---- items of slice s00892d60 begin
+struct ICoreAllocator_s00892d60 {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Alloc(unsigned size, unsigned alignment, unsigned flags);   // +0x08
+    virtual void  Free(void* p, unsigned size);                              // +0x0c
+};
+
+struct InsertElem_s00892d60 { unsigned m[6]; };
+
+struct InsertVector_s00892d60 {
+    InsertElem_s00892d60* mpBegin;           // +0x00
+    InsertElem_s00892d60* mpEnd;             // +0x04
+    InsertElem_s00892d60* mpCapacity;        // +0x08
+    ICoreAllocator_s00892d60* mpAllocator;   // +0x0c
+    unsigned mFlags;               // +0x10
+
+    void DoInsertValues(InsertElem_s00892d60* position, unsigned n, const InsertElem_s00892d60& value);
+};
+
+struct InsertIter18_s00892d60 { InsertElem_s00892d60* mpCurrent; InsertIter18_s00892d60() : mpCurrent(0) {} };
+struct InsertTag18_s00892d60 {};
+InsertIter18_s00892d60 InsertUninitCopy_s00892d60(const InsertElem_s00892d60* first, const InsertElem_s00892d60* last, InsertElem_s00892d60* dest, InsertTag18_s00892d60);   // 0x00720d70
+void InsertUninitFillN_s00892d60(InsertElem_s00892d60* dest, unsigned n, const InsertElem_s00892d60* value, InsertTag18_s00892d60);   // 0x00714910
+void InsertCopyBackward_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* destEnd);   // 0x00cc8b50
+void InsertFill_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, const InsertElem_s00892d60* value);   // 0x007144b0
+InsertElem_s00892d60* InsertUninitMove_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* dest);   // 0x00720200
+static __forceinline InsertElem_s00892d60* UninitCopyTail_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* dest)
+{
+    InsertTag18_s00892d60 tag;
+    const InsertIter18_s00892d60 i(InsertUninitCopy_s00892d60(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail_s00892d60(InsertElem_s00892d60* dest, unsigned n, const InsertElem_s00892d60* value)
+{
+    InsertTag18_s00892d60 tag;
+    InsertUninitFillN_s00892d60(dest, n, value, tag);
+}
+static __forceinline InsertElem_s00892d60* UninitMoveTail_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* dest) { return InsertUninitMove_s00892d60(first, last, dest); }
+// ---- items of slice s00892d60 end
+
+// @ 0x00892d60
+void InsertVector_s00892d60::DoInsertValues(InsertElem_s00892d60* position, unsigned n, const InsertElem_s00892d60& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const InsertElem_s00892d60 temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            InsertElem_s00892d60* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail_s00892d60(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                InsertCopyBackward_s00892d60(position, pEnd - n, pEnd);
+                InsertFill_s00892d60(position, position + n, &temp);
+            } else {
+                UninitFillTail_s00892d60(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail_s00892d60(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                InsertFill_s00892d60(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem_s00892d60* const pNewData = nNewSize ? (InsertElem_s00892d60*)mpAllocator->Alloc(nNewSize * sizeof(InsertElem_s00892d60), 0, mFlags) : 0;
+        InsertElem_s00892d60* pNewEnd = UninitMoveTail_s00892d60(mpBegin, position, pNewData);
+        UninitFillTail_s00892d60(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail_s00892d60(position, mpEnd, pNewEnd + n);
+        if (mpBegin)
+            mpAllocator->Free(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(InsertElem_s00892d60));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// ---- items of slice s00892f60 begin
+extern "C" const float g_1470f1c;
+extern "C" const float g_13f0e84;
+extern "C" const float g_1485720;
+extern "C" char g_154df28[];
+extern "C" char g_142eb18[];
+
+struct HashMapHdr_00892f60 {
+    void*    mpBucketArray;   // +0x00
+    unsigned mnBucketCount;   // +0x04
+    unsigned mnElementCount;  // +0x08
+    float    mfLoadFactor;    // +0x0c
+    float    mfGrowthFactor;  // +0x10
+    unsigned mnRehashThreshold; // +0x14
+    void*    mpAllocator;     // +0x18
+    unsigned mnAllocFlags;    // +0x1c
+    unsigned mPad;            // +0x20
+};
+
+struct ListNode_00892f60 {
+    ListNode_00892f60* mpNext;
+    ListNode_00892f60* mpPrev;
+    unsigned mA;
+    union { unsigned mB; char mBFlag; };
+};
+
+struct Base_00892f60 {
+    void* vtbl;               // +0x00
+    char  pad_004[4];
+    void* mpAllocator;        // +0x08
+    Base_00892f60(void* a);
+};
+
+struct PolygonFont_00892f60 : Base_00892f60 {
+    char  pad_00c[0x48 - 0x0c];
+    char  mb48;               // +0x48
+    char  pad_049[3];
+    short ms4c;               // +0x4c
+    char  pad_04e[0x8c - 0x4e];
+    float mf8c;               // +0x8c
+    unsigned m90;
+    float mf94;
+    float mf98;
+    unsigned m9c, ma0, ma4, ma8;
+    float mfac, mfb0;
+    unsigned mb4, mb8, mbc, mc0;
+    char  pad_0c4[0x130 - 0xc4];
+    HashMapHdr_00892f60 mMapA; // +0x130
+    HashMapHdr_00892f60 mMapB; // +0x154
+    ListNode_00892f60 mList;   // +0x178 (mA +0x180, mB +0x184)
+    unsigned m188;
+    void* mpListAlloc;         // +0x18c
+    unsigned m190;
+
+    PolygonFont_00892f60(void* a);
+};
+// ---- items of slice s00892f60 end
+
+// @ 0x00892f60
+PolygonFont_00892f60::PolygonFont_00892f60(void* a) : Base_00892f60(a)
+{
+    vtbl = g_142eb18;
+    mb48 = 0;
+    mf8c = 0.0f;
+    mf94 = g_13f0e84;
+    m90 = 0;
+    m9c = 0;
+    ma0 = 0;
+    ma4 = 0;
+    ma8 = 0;
+    mf98 = g_1485720;
+    mfac = g_1485720;
+    mfb0 = g_1485720;
+    mb8 = 0xff000000;
+    mb4 = (unsigned)-1;
+    mbc = (unsigned)-1;
+    ms4c = 0;
+    mc0 = 0;
+
+    mMapA.mfLoadFactor = g_1485720;
+    mMapA.mfGrowthFactor = g_1470f1c;
+    mMapA.mpAllocator = mpAllocator;
+    mMapA.mnAllocFlags = 0;
+    mMapA.mnElementCount = 0;
+    mMapA.mnRehashThreshold = 0;
+    mMapA.mnBucketCount = 1;
+    mMapA.mpBucketArray = g_154df28;
+
+    mMapB.mfLoadFactor = g_1485720;
+    mMapB.mfGrowthFactor = g_1470f1c;
+    mMapB.mpAllocator = mpAllocator;
+    mMapB.mnAllocFlags = 0;
+    mMapB.mnElementCount = 0;
+    mMapB.mnRehashThreshold = 0;
+    mMapB.mnBucketCount = 1;
+    mMapB.mpBucketArray = g_154df28;
+
+    mList.mpPrev = 0;
+    ListNode_00892f60* p = &mList;
+    p->mA = 0;
+    p->mB = 0;
+    m190 = 0;
+    mpListAlloc = mpAllocator;
+    mList.mA = 0;
+    mList.mBFlag = 0;
+    m188 = 0;
+    mList.mpPrev = p;
+    p->mpNext = p;
+}
+
+// ---- items of slice s008930c0 begin
+struct ICoreAllocator_s008930c0 {
+    virtual void  a0();
+    virtual void  a1();
+    virtual void* Allocate(unsigned size, int flags, const char* name);
+    virtual void  Deallocate(void* p, unsigned size);        // vtable +0x0c
+};
+
+struct GlyphMetricsMap_s008930c0 {
+    unsigned        mFunctors;        // +0x00
+    void**          mpBucketArray;    // +0x04
+    unsigned        mnBucketCount;    // +0x08
+    unsigned        mnElementCount;   // +0x0c
+    char            mRehash[0x0c];    // +0x10
+    ICoreAllocator_s008930c0* mpAllocator;      // +0x1c
+    char            mRest[4];         // +0x20
+
+    void DoFreeNodes(void** pBucketArray, unsigned n);       // 0x00885e20
+    ~GlyphMetricsMap_s008930c0()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            mpAllocator->Deallocate(mpBucketArray, mnBucketCount * 4 + 4);
+    }
+};
+
+struct TextureInfoMap_s008930c0 {
+    unsigned        mFunctors;        // +0x00
+    void**          mpBucketArray;    // +0x04
+    unsigned        mnBucketCount;    // +0x08
+    unsigned        mnElementCount;   // +0x0c
+    char            mRehash[0x0c];    // +0x10
+    ICoreAllocator_s008930c0* mpAllocator;      // +0x1c
+    char            mRest[4];         // +0x20
+
+    void DoFreeNodes(void** pBucketArray, unsigned n);       // 0x008de7f0
+    ~TextureInfoMap_s008930c0()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            mpAllocator->Deallocate(mpBucketArray, mnBucketCount * 4 + 4);
+    }
+};
+
+struct KerningMap_s008930c0 {
+    char  pad0[0x0c];
+    void* mpNode;                                        // +0x0c
+
+    void DoNukeSubtree(void* node);                      // 0x00885f60
+    ~KerningMap_s008930c0() { DoNukeSubtree(mpNode); }
+};
+
+struct Font_s008930c0 {
+    virtual ~Font_s008930c0();                                     // 0x0088b560
+    virtual void f1();
+    virtual void f2();
+};
+
+struct PolygonFont_s008930c0 : Font_s008930c0 {
+    char            pad1[0x128];                         // +0x004
+    GlyphMetricsMap_s008930c0 mGlyphMetricsMap;                    // +0x12c
+    TextureInfoMap_s008930c0  mTextureInfoMap;                     // +0x150
+    KerningMap_s008930c0      mKerningMap;                         // +0x174
+
+    void Clear();                                        // 0x00892ac0
+    virtual ~PolygonFont_s008930c0();
+};
+// ---- items of slice s008930c0 end
+
+// @ 0x008930c0
+PolygonFont_s008930c0::~PolygonFont_s008930c0()
+{
+    Clear();
+}
+
+// ---- items of slice s008931d0 begin
+class IVectorAllocator_s008931d0 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void* Allocate(unsigned nBytes, int nFlags, void* pName);   // +0x08
+    virtual void  Deallocate(void* pBlock, unsigned nBytes);            // +0x0c
+};
+
+struct GlyphVec_s008931d0 {
+    uint16_t*         mpBegin;
+    uint16_t*         mpEnd;
+    uint16_t*         mpCapacity;
+    IVectorAllocator_s008931d0* mpAllocator;
+    void*             mpAllocatorName;
+
+    void insert(uint16_t* pos, unsigned n, const uint16_t& v);
+};
+
+template<class T>
+static __forceinline T* CopyWords_s008931d0(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords_s008931d0(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords_s008931d0(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward_s008931d0(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWords_s008931d0(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template<class T>
+static __forceinline void FillWordsN_s008931d0(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+template<class Vec, class T>
+static __forceinline void InsertWords_s008931d0(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords_s008931d0(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward_s008931d0(position, pEnd - n, pEnd);
+                FillWords_s008931d0(position, position + n, temp);
+            } else {
+                FillWordsN_s008931d0(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords_s008931d0(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords_s008931d0(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Allocate(nNewSize * sizeof(T), 0, self->mpAllocatorName) : 0;
+        T* pNewEnd = UninitCopyWords_s008931d0(self->mpBegin, position, pNewData);
+        FillWordsN_s008931d0(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords_s008931d0(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin)
+            self->mpAllocator->Deallocate(self->mpBegin, (unsigned)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+// ---- items of slice s008931d0 end
+
+// @ 0x008931d0
+void GlyphVec_s008931d0::insert(uint16_t* pos, unsigned n, const uint16_t& v)
+{
+    InsertWords_s008931d0(this, pos, n, v);
+}
 
 // ---- items of slice s0071f410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vertex3D {
@@ -33,13 +954,6 @@ Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
         ++dest;
     }
     return dest;
-}
-
-// @ 0x008924d0
-bool EA::Text::PolygonFont::GetFontDescription(FontDescription& fontDescription)
-{
-    fontDescription = mFontDescription;
-    return true;
 }
 
 // ---- items of slice s00892970 begin (local stand-ins for the glyph hashtable iterator)
@@ -83,8 +997,6 @@ il2c_R D_00892970::FUN_00892970(int a8)
 }
 
 // ---- items of slice s00893480 begin (local stand-in for the glyph vector)
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-
 struct GlyphVec_s0089_3480 {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
@@ -107,7 +1019,7 @@ void GlyphVec_s0089_3480::resize(unsigned n)
     } else {
         uint16_t* f = mpBegin + n;
         uint16_t* l = mpEnd;
-        memcpy(f, l, (char*)mpEnd - (char*)l);
+        resize_memcpy(f, l, (char*)mpEnd - (char*)l);
         mpEnd -= (l - f);
     }
 }

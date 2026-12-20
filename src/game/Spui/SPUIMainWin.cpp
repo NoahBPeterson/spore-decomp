@@ -819,20 +819,231 @@ bool SPUIMainWin::RouteKey(int unused, int key, int mod)
     return false;
 }
 
-bool SPUIMainWin::KeyRouted(int a, int b, int c, int d)
+// ---- stand-ins for the relocated key/message functions below ----
+// (stand-in types are named with an _s<address> suffix; their vtable slots and field
+// offsets are the ones the compiled functions use, so the bytes are unchanged.)
+static inline void** Vtbl_s81(void* o) { return *(void***)o; }
+
+extern "C" void* __cdecl SP_MessageServer_s81();                         // 0x0067dcc0
+extern "C" void* __cdecl GetManager_s81();                               // 0x0067dcd0
+extern "C" void* __cdecl SP_WindowManager_s81();                         // 0x0067caa0
+extern "C" void* __cdecl SP_CheatManager_s81();                          // 0x0067de20
+extern "C" void* __cdecl SP_AppSystem_s81();                             // 0x0067dd00
+extern "C" void* __cdecl FUN_0067cab0_s81();                             // 0x0067cab0
+extern "C" void* __cdecl OpNew_s81(int size, const char* name, int, int, int, int); // 0x00f473a0
+extern int g_DAT_01545184;                                               // 0x01545184
+
+struct MsgSrv_s81 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
+    virtual void Send(uint32_t id, void* msg, int);                      // 0x14
+    virtual void Send4(uint32_t id, void* msg, int, int);                // 0x18
+};
+static inline MsgSrv_s81* MS_s81() { return (MsgSrv_s81*)SP_MessageServer_s81(); }
+
+struct Msg_s81 {
+    void* vtbl; volatile long rc;
+    uint32_t f08, f0c, f10, f14, f18, f1c;
+    uint32_t pad20[4]; uint32_t id; uint32_t pad34; uint32_t f38; uint32_t f3c;
+    void Destruct();                                                     // 0x00421cf0
+};
+extern char vtbl_BehaviorMessage_s81[];                                  // 0x013eb90c
+extern char vtbl_MessageBasicRC5_s81[];                                  // 0x013eb844
+
+struct Ref_s81 {
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03();
+    virtual void r04(); virtual void r05(); virtual void r06(); virtual void r07();
+    virtual void r08(); virtual void r09(); virtual void r0a(); virtual void r0b();
+    virtual void r0c(); virtual void r0d(); virtual void r0e(); virtual void r0f();
+    virtual void r10(); virtual void r11(); virtual void r12(); virtual void r13();
+    virtual void r14(); virtual void r15(); virtual void r16(); virtual void r17();
+    Ref_s81* Ctor997f30();                                               // 0x00997f30
+    Ref_s81* Ctor999c20();                                               // 0x00999c20
+};
+
+struct YK1_s81 {
+    virtual void y00(); virtual void y01(); virtual void y02(); virtual void y03();
+    virtual void y04(); virtual void y05(); virtual void y06(); virtual void y07();
+    virtual void y08(); virtual void y09(); virtual void y0a();
+    virtual bool y0b(int, float, float, int);   // 0x2c
+    virtual bool y0c(int, float, float, int);   // 0x30
+    virtual bool y0d(int, float, float, int);   // 0x34
+};
+struct XK1_s81 {
+    virtual void x00(); virtual void x01(); virtual void x02(); virtual void x03();
+    virtual void x04(); virtual void x05(); virtual void x06(); virtual void x07();
+    virtual void x08(); virtual void x09(); virtual void x0a();
+    virtual YK1_s81* x0b();     // 0x2c
+    virtual void x0c(); virtual void x0d();
+    virtual int  x0e();         // 0x38
+};
+struct XK2_s81 {
+    virtual void x00(); virtual void x01(); virtual void x02(); virtual void x03();
+    virtual void x04(); virtual void x05(); virtual void x06(); virtual void x07();
+    virtual void x08(); virtual void x09(); virtual void x0a(); virtual void x0b();
+    virtual void x0c(); virtual void x0d();
+    virtual YK1_s81* x0e();     // 0x38
+};
+struct WinO_s81;
+struct WinV_s81 {
+    virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04();
+    virtual WinO_s81* w05();   // 0x14
+};
+struct WinO_s81 {
+    virtual void o00(); virtual void o01(); virtual void o02(); virtual void o03();
+    virtual void o04(); virtual void o05(); virtual void o06(); virtual void o07();
+    virtual void o08(); virtual void o09(); virtual void o0a(); virtual void o0b();
+    virtual void o0c(); virtual void o0d(); virtual void o0e(); virtual void o0f();
+    virtual void o10(); virtual void o11(); virtual void o12();
+    virtual void o13(int, void*);   // 0x4c
+};
+struct FocusSvc_s81 {
+    virtual void f00(); virtual void f01(); virtual void f02(); virtual void f03();
+    virtual void f04(); virtual void f05(); virtual void f06(); virtual void f07();
+    virtual void f08(); virtual void f09(); virtual void f0a(); virtual void f0b();
+    virtual void f0c(); virtual void f0d(); virtual void f0e(); virtual void f0f();
+    virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13(); virtual void f14();
+    virtual void* f15(int);               // 0x54
+    virtual void  f16(int, void*);        // 0x58
+    virtual void  f17(int, WinV_s81*);    // 0x5c
+};
+struct SrcO_s81 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06();
+    virtual int  s07();   // 0x1c
+    virtual int  s08();   // 0x20
+    virtual void s09(); virtual void s0a();
+    virtual int  s0b();   // 0x2c
+};
+struct UIMsg_s81 {
+    SrcO_s81* src;       // +0
+    int       pad4;
+    uint32_t  id;        // +8
+    int       kind;      // +0xc
+    int       p10, p14;
+    void*     target;    // +0x18
+};
+struct SW_s81 {
+    long long GetElapsedTimeFloat();   // 0x0093a3a0
+    char p0[0x14];
+    float scale;                       // +0x14
+    char p1[4];
+};
+struct Fn801410_s81 { void FUN_00801410(bool b); };  // 0x00801410
+
+struct MainWinBase_s81 { virtual void v00(); };
+struct MainWin_s81 : MainWinBase_s81, WinV_s81 {   // window interface at +0x4
+    char pad1[0x34 - 0x8];
+    Ref_s81* mp34;                 // +0x34
+    char pad2[0x218 - 0x38];
+    uint8_t b218;                  // +0x218
+    int     i21c;                  // +0x21c
+    uint8_t b220;                  // +0x220
+    uint8_t b221, b222, b223;      // +0x221..0x223
+    char pad3[0x228 - 0x224];
+    SW_s81 sw;                     // +0x228
+    void* mp244;                   // +0x244
+    int   i248, i24c;              // +0x248, +0x24c
+    uint64_t u250, u258;           // +0x250, +0x258
+    char pad4[0x268 - 0x260];
+    void* mp268;                   // +0x268
+    void* mp26c;                   // +0x26c
+    char pad5[0x287 - 0x270];
+    uint8_t fl[5];                 // +0x287..0x28b
+    uint8_t b28c;                  // +0x28c
+    uint8_t b28d;                  // +0x28d
+    void* mp290;                   // +0x290
+    void* mp294;                   // +0x294
+    void* mp298;                   // +0x298
+    void* mp29c;                   // +0x29c
+
+    void UpdateMouseScale();                                              // 0x008131b0
+    bool FocusKey2(float a, float b, int c);                              // 0x00813630
+    bool FocusKey4(float a, float b, int c, int d);                       // 0x008136b0
+    bool InitHitMaskFactory();                                            // 0x00813760
+    bool InitStringFactories();                                           // 0x008137f0
+    bool ShutdownStringFactories();                                       // 0x008138e0
+    bool InitTitleScreen();                                               // 0x00813980
+    void DoMessage(UIMsg_s81* msg);                                       // 0x00813e70
+    bool KeyRouted(float a, float b, int c, int d);                       // 0x008133f0
+    bool FocusInput(float a, float b, int c, int d);                      // 0x00813550
+    static bool __stdcall KeyHandler(int, int key, int kind);              // 0x00814090
+    void ApplyToFocus(bool b);                                            // 0x00813300
+    void FUN_00950bb0(UIMsg_s81* m);                                      // 0x00950bb0
+    void Dtor();                                                          // 0x00813ca0
+    MainWin_s81* Ctor();                                                  // 0x008141b0
+};
+
+// @ 0x008133f0
+bool MainWin_s81::KeyRouted(float a, float b, int c, int d)
 {
-    if (mbBlockInput) return true;
-    if (mpFocus) {
-        // capture / release then route
+    if (b28d) return true;
+    WinV_s81* w = this;
+    w->w05()->o13(1, w);
+    w->w05()->o13(0, w);
+    bool hit = false;
+    if (mp268) {
+        XK1_s81* p = (XK1_s81*)mp268;
+        if (p->x0b()->y0b(c, a, b, d)) hit = true;
+    }
+    if (!hit && mp26c) {
+        XK2_s81* q = (XK2_s81*)mp26c;
+        if (q->x0e()->y0c(c, a, b, d)) hit = true;
+    }
+    if (mp268) {
+        XK1_s81* p = (XK1_s81*)mp268;
+        if (p->x0e() != g_DAT_01545184 && hit) {
+            void* cur = ((FocusSvc_s81*)mp34)->f15(1);
+            if (!cur || cur == w) {
+                ((FocusSvc_s81*)mp34)->f16(1, w);
+                for (int i = 0; i < 5; i++) {
+                    uint8_t* f = &fl[i];
+                    int key = (int)(f - (uint8_t*)this) + 0x161;
+                    if (!*f) {
+                        unsigned mask = 0;
+                        switch (key) {
+                        case 1000: mask = 8; break;
+                        case 1001: mask = 0x10; break;
+                        case 1002: mask = 0x20; break;
+                        }
+                        if (d & mask) *f = 1;
+                    }
+                }
+            }
+            return true;
+        }
     }
     return false;
 }
 
-bool SPUIMainWin::FocusInput(int a, int b, int c, int d)
+// @ 0x00813550
+bool MainWin_s81::FocusInput(float a, float b, int c, int d)
 {
-    if (mbBlockInput) return true;
-    if (mpFocus) {
-        if (mpFocus->GetPrimaryInput()) return true;
+    if (b28d) return true;
+    if (mp268) {
+        XK1_s81* p = (XK1_s81*)mp268;
+        uint8_t* flags = (uint8_t*)this + c - 0x161;
+        if (p->x0e() != g_DAT_01545184 && *flags) {
+            *flags = 0;
+            unsigned i = 0;
+            bool cleared = false;
+            do {
+                if (fl[i]) { cleared = true; break; }
+                i++;
+            } while (i < 5);
+            if (!cleared) {
+                WinV_s81* w = this;
+                FocusSvc_s81* f = (FocusSvc_s81*)mp34;
+                f->f17(1, w);
+            }
+        }
+    }
+    XK1_s81* p2 = (XK1_s81*)mp268;
+    if (p2) {
+        if (p2->x0b()->y0c(c, a, b, d)) return true;
+    }
+    XK2_s81* q2 = (XK2_s81*)mp26c;
+    if (q2) {
+        if (q2->x0e()->y0d(c, a, b, d)) return true;
     }
     return false;
 }
@@ -885,29 +1096,107 @@ bool SPUIMainWin::InitHitMaskFactory()
     return true;
 }
 
-// 0x008137f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008137f0/s008137f0.cpp
-bool SPUIMainWin::InitStringFactories()
+// ---- structs used by the lifted InitStringFactories (0x008137f0) ----
+struct il2c_vc0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct il2c_vc2 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16();
+    virtual void s17(int, int, int);   // 0x44
+};
+struct il2c_vc3 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);        // 0x2c
+};
+extern "C" unsigned char g_01418650[];                       // 0x01418650
+extern "C" unsigned char g_01418660[];                       // 0x01418660
+struct C_00572680 { void FUN_00572680(unsigned int); };      // 0x00572680
+struct C_0067dcd0 { int FUN_0067dcd0(); };                   // 0x0067dcd0
+extern "C" int __cdecl FUN_00926020(...);                    // 0x00926020
+extern "C" int __cdecl FUN_00999780(...);                    // 0x00999780
+struct C_00999820 { int FUN_00999820(unsigned int); };       // 0x00999820
+struct C_00999930 { void FUN_00999930(); };                  // 0x00999930
+struct C_00999c20 { int FUN_00999c20(); };                   // 0x00999c20
+extern "C" int __cdecl FUN_00f473a0(...);                    // 0x00f473a0
+
+// @ 0x008137f0
+extern "C" bool __fastcall FUN_008137f0(char* self, int edx_unused)
 {
-    EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetResourceManager();
-    if (mgr) {
-        StringTableXmlFactory* factory = new ("UI/FactoryStringTableXml", 0, 0, 0, 0) StringTableXmlFactory();
-        EA::ResourceMan::Factory* old = mpStringTableFactory;
-        if (factory != old) {
-            if (factory) factory->AddRef();
-            mpStringTableFactory = factory;
-            if (old) old->Release();
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1027;
+    int t1035;
+    int t1039;
+    int t1042;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1058;
+    int t1062;
+    bool t1066;
+    int v_l32[8];
+    t1003 = (int)((int)(self));
+    t1006 = (int)((C_0067dcd0*)((int)(self)))->FUN_0067dcd0();
+    t1007 = (int)(t1006);
+    if (t1007 != (int)0) {
+        t1012 = (int)FUN_00926020((unsigned int)((int)16), (unsigned int)((int)g_01418660), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1012 != (int)0) {
+            t1013 = (int)(t1012);
+            t1016 = (int)((C_00999c20*)(t1013))->FUN_00999c20();
+            t1017 = (int)(t1016);
+        } else {
+            t1017 = (int)((int)0);
         }
-        if (mpStringTableFactory) {
-            mgr->RegisterFactory(true, mpStringTableFactory, 0);
-            char local[8];
-            static_cast<StringTableXmlFactory*>(mpStringTableFactory)->ConfigureXml(local, 8);
-            StringManService* sm = new ("UI/StringMan", 0, 0, 0, 0) StringManService(mgr);
-            AssignStringManRef(sm);
-            StringManOpen();
-            SetStringManager(mpStringMan);
+        t1018 = (int)(*(int*)((char*)(t1003) + 656));
+        if (t1017 != t1018) {
+            if (t1017 != (int)0) {
+                t1021 = (int)(t1017);
+                ((il2c_vc0*)(t1021))->s1();
+            }
+            *(int*)((char*)(t1003) + 656) = (int)(t1017);
+            if (t1018 != (int)0) {
+                t1027 = (int)(t1018);
+                ((il2c_vc1*)(t1027))->s2();
+            }
+        }
+        t1006 = (int)(*(int*)((char*)(t1003) + 656));
+        if (t1006 != (int)0) {
+            t1035 = (int)(t1007);
+            ((il2c_vc2*)(t1035))->s17((int)((int)1), (int)(t1006), (int)((int)0));
+            t1039 = (int)(*(int*)((char*)(t1003) + 656));
+            t1042 = (int)((int)&v_l32);
+            ((il2c_vc3*)(t1039))->s11((int)(t1042), (int)((int)8));
+            t1048 = (int)FUN_00f473a0((unsigned int)((int)20), (unsigned int)((int)g_01418650), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+            if (t1048 != (int)0) {
+                t1049 = (int)(t1048);
+                t1052 = (int)((C_00999820*)(t1049))->FUN_00999820((unsigned int)(t1007));
+            } else {
+                t1052 = (int)((int)0);
+            }
+            t1053 = (int)(t1003 + (int)668);
+            t1054 = (int)(t1053);
+            ((C_00572680*)(t1054))->FUN_00572680((unsigned int)(t1052));
+            t1058 = (int)(*(int*)((char*)(t1053)));
+            ((C_00999930*)(t1058))->FUN_00999930();
+            t1062 = (int)(*(int*)((char*)(t1053)));
+            t1006 = (int)FUN_00999780((unsigned int)(t1062));
         }
     }
-    return true;
+    t1066 = true;
+    return (bool)(t1066);
 }
 
 // @ 0x008138e0
@@ -988,6 +1277,60 @@ bool SPUIMainWin::InitTitleScreen()
     return true;
 }
 
+// ---- tooltip-manager init (0x00813b20) ----
+struct TKey_s81b { uint32_t inst, type, group; };
+struct TObj_s81b;
+struct TRes_s81b {
+    virtual void t0(); virtual void Release(); virtual void t2();
+    virtual TObj_s81b* Find(uint32_t id);                   // 0xc
+};
+struct TIter_s81b { uint32_t d[2]; void Ctor(); };          // 0x00b90720
+struct TObj_s81b {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void Begin();                                   // 0x18
+    virtual bool Next(TIter_s81b*, void** key, void** val); // 0x1c
+};
+struct TMgr_s81b {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
+    virtual void m4(); virtual void m5(); virtual void m6();
+    virtual int Get(TKey_s81b*, TRes_s81b** out, int, int, int, int); // 0x1c
+};
+void __cdecl FUN_00888480();                                // 0x00888480
+uint32_t __cdecl FNV1_String8(const char*, uint32_t, int);  // 0x00932e80
+void __cdecl FUN_00889d90(void*);                           // 0x00889d90
+extern char kStr_dnt[];                                     // 0x014186a4
+struct cSPUITooltipManager { static void Init(); };
+
+// @ 0x00813b20
+void cSPUITooltipManager::Init()
+{
+    FUN_00888480();
+    TRes_s81b* volatile res = 0;
+    TMgr_s81b* m = (TMgr_s81b*)GetManager_s81();
+    {
+        TRes_s81b* t = res;
+        if (t) { res = 0; t->Release(); }
+    }
+    TKey_s81b key;
+    key.inst = FNV1_String8(kStr_dnt, 0x811c9dc5, 1);
+    key.type = 0x2fac0b6;
+    key.group = 0x2fabf01;
+    m->Get(&key, (TRes_s81b**)&res, 0, 0, 0, 0);
+    TRes_s81b* r = res;
+    if (r) {
+        TObj_s81b* o = r->Find(0x30410fc);
+        if (o) {
+            o->Begin();
+            TIter_s81b it;
+            it.Ctor();
+            void* k; void* v;
+            while (o->Next(&it, &k, &v)) FUN_00889d90(k);
+        }
+        TRes_s81b* t = res;
+        if (t) t->Release();
+    }
+}
+
 // @ 0x00813c20
 unsigned short* LowerBoundUShort(unsigned short* first, unsigned short* last, unsigned short* key)
 {
@@ -1041,6 +1384,104 @@ void SPUIMainWin::Dtor()
     StoreVolatilePtr(mHandlerVtbl, sVtblIHandler);
     StoreVolatilePtr(mRefCountVtbl, sVtblRefCountVTemplate);
     DestroyWindowBase();
+}
+
+// ---- message dispatch (0x00813e70) ----
+#include "sse_helpers.h"
+
+struct IM_s81e { virtual void m0(); virtual void AddRef(); virtual void Release(); };
+struct MRC_s81e : IM_s81e {
+    volatile long rc; uint32_t d[10]; uint32_t id; uint32_t pad34;
+    __forceinline MRC_s81e(uint32_t i) : id(i) { _InterlockedExchange(&rc, 0); }
+};
+struct HMsg_s81e : MRC_s81e { uint32_t flags; __forceinline HMsg_s81e(uint32_t i) : MRC_s81e(i), flags(0) {} };
+
+// @ 0x00813e70
+void MainWin_s81::DoMessage(UIMsg_s81* msg)
+{
+    SW_s81* s = &sw;
+    long long el = s->GetElapsedTimeFloat();
+    int t = SseTruncToInt((float)el * s->scale);
+    unsigned delta = t - i248;
+    i248 = t;
+    i24c = 0;
+    if (delta < 0xf) u250 += delta;
+    else u258 += delta;
+    if (msg->id == 0x287259f6 && msg->kind != 0 && msg->src != 0) {
+        void* mem = OpNew_s81(0x40, sUiAllocTag, 0, 0, 0, 0);
+        HMsg_s81e* o = mem ? new (mem) HMsg_s81e(msg->src->s08()) : 0;
+        if (mem) o->AddRef();
+        o->d[0] = msg->src->s07();
+        o->d[2] = msg->src->s0b();
+        MS_s81()->Send4(o->id, o, 0, 0);
+        o->Release();
+    }
+    if (msg->id == 10) {
+        if (msg->kind == 1) {
+            Msg_s81 m;
+            m.id = 0x255abf5;
+            m.vtbl = vtbl_BehaviorMessage_s81;
+            _InterlockedExchange(&m.rc, 0);
+            m.vtbl = vtbl_MessageBasicRC5_s81;
+            m.f38 = 0;
+            bool on = msg->target == (void*)static_cast<WinV_s81*>(this);
+            m.f08 = on ? 1u : 0u;
+            MS_s81()->Send(m.id, &m, 0);
+            void* p = FUN_0067cab0_s81();
+            if (p) ((Fn801410_s81*)p)->FUN_00801410(on);
+            m.Destruct();
+        }
+        if (msg->id == 10 && msg->kind == 0) {
+            bool on = msg->target == (void*)static_cast<WinV_s81*>(this);
+            if (b220 && b223 != on) ApplyToFocus(on);
+            b223 = on;
+        }
+    }
+    if (mp268) {
+        if (((XK1_s81*)mp268)->x0e() != g_DAT_01545184 && msg->id == 0xb && msg->target != (void*)static_cast<WinV_s81*>(this) && msg->kind == 1) {
+            int zero = 0;
+            for (int k = 0; k < 5; ++k) fl[k] = (uint8_t)zero;
+        }
+    }
+    FUN_00950bb0(msg);
+}
+
+// @ 0x00814090
+bool __stdcall MainWin_s81::KeyHandler(int, int key, int kind)
+{
+    if (kind == 3 && key == 0x43) {
+        void* wm = SP_WindowManager_s81();
+        if (!((int(__thiscall*)(void*))Vtbl_s81(wm)[0x84 / 4])(wm)) {
+            void* cm = SP_CheatManager_s81();
+            ((void(__thiscall*)(void*, int))Vtbl_s81(cm)[0x44 / 4])(cm, 1);
+        }
+        return true;
+    }
+    if (key == 0xd) {
+        if (kind == 4) {
+            void* as = SP_AppSystem_s81();
+            ((void(__thiscall*)(void*))Vtbl_s81(as)[0x64 / 4])(as);
+            MS_s81()->Send(0x62752d3, 0, 0);
+            return true;
+        }
+        if (kind == 5) {
+            void* as = SP_AppSystem_s81();
+            ((void(__thiscall*)(void*))Vtbl_s81(as)[0x68 / 4])(as);
+            return true;
+        }
+    } else if (key == 0x73 && kind == 4) {
+        Msg_s81 m;
+        m.id = 0x657abe5;
+        m.vtbl = vtbl_BehaviorMessage_s81;
+        _InterlockedExchange(&m.rc, 0);
+        m.vtbl = vtbl_MessageBasicRC5_s81;
+        m.f38 = 0;
+        m.f08 = 1;
+        MS_s81()->Send(m.id, &m, 0);
+        if (m.f08 != 0) MS_s81()->Send(0x153c326, 0, 0);
+        m.Destruct();
+    }
+    return false;
 }
 
 // @ 0x008141b0

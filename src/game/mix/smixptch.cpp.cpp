@@ -1,0 +1,44 @@
+// src/game/mix/smixptch.cpp -- migrated from slice(s) s011559a0 by tools/migrate/rewrite.py
+// Object file: mix/smixptch.cpp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+
+#include "game/types.h"
+#include "rw/audio/core/System.h"
+using rw::audio::core::System;
+
+// unnamed retail callees and globals (address in the comment)
+extern "C" void* g_mixvoices;        // 0x016e8174
+extern "C" System* g_system;         // 0x016e61a8
+extern "C" unsigned char g_16e807c;  // 0x016e807c
+extern "C" unsigned char g_16e7c23;  // 0x016e7c23
+extern "C" char g_strResampleFilter[] = "Resample Filter State";  // 0x014ce7d4
+
+// Real spellings of the callees defined elsewhere (pointer params need only a forward declaration).
+namespace rw { namespace audio { namespace core {
+struct MpegListNode;                                   // 0x011596d0, defined in mix/smixfilt.cpp
+void MpegList_Insert(void** head, MpegListNode* node);  // 0x011596d0
+}}}
+namespace Snd {
+struct Resampler;                                      // 0x01168640, defined in ealayer30/helper_mpegl3base.cpp
+void FUN_01168960(Resampler* self, unsigned char flags, int half);  // 0x01168960
+void FUN_01168730(Resampler* self, int pitch);         // 0x01168730
+}
+
+// @ 0x011568a0
+void MIX_setpitch(int param_1, int param_2)
+{
+    char* v = (char*)g_mixvoices + param_1 * 0x5c;
+    if (param_2 > 0x40000)
+        param_2 = 0x40000;
+    if (*(void**)(v + 0x50) == 0) {
+        char* st = (char*)g_system->Alloc(0x3c, g_strResampleFilter, 0x10, 0);
+        *(void**)(v + 0x50) = st;
+        int b = (g_16e807c >= 0x32) ? 1 : 0;
+        *(int*)(st + 4) = 0;
+        *(unsigned short*)(st + 0x18) = 0xa0;
+        st[0x1a] = 0;
+        Snd::FUN_01168960((Snd::Resampler*)st, g_16e7c23, b);
+        rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)st);
+    }
+    Snd::FUN_01168730((Snd::Resampler*)*(void**)(v + 0x50), param_2);
+}

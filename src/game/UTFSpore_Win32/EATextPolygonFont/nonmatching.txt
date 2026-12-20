@@ -1,1 +1,4 @@
 # va  diff-bytes  reason
+008926b0 215 other: substitution pass over a UTF-16 range of EA::Text::Typesetter (header/rbtree at +0x178, root +0x180, element pair key/value +0x10/+0x12, password char +0x14, output stride +0x24, c
+00892c70 0 other: moved from match/slices/s00892c70/s00892c70.cpp
+00892f60 346 /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE: schedule: complete constructor (base ctor 0x88b5b0, vtable, scalar defaults, two empty hash-map headers at +0x130/+0x154, list anchor at +0x178)

@@ -1,4 +1,9 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?SetTableNext@@YAXPAHH@Z  00850380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _jpeg_finish_compress2  00850570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _compress_output  00850930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _start_pass_coef  00850d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _jinit_c_coef_controller  00850e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _rgb_ycc_start  00850f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_compress_master@@YAXPAUjpeg_compress_struct@@@Z  00852ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_c_main_controller@@YAXPAUjpeg_compress_struct@@H@Z  008531b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

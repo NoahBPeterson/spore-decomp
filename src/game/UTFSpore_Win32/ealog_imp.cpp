@@ -407,6 +407,46 @@ class LogManager : public ServerBase {
     TempTraceHelperMap mHelperMap;  // +0xa0
 };
 
+// No generated header declares ServerDefaults; this stand-in has the retail slot
+// layout (Init/UpdateLogFilters at +0x14/+0x18, GetReporter +0x2c, SetGroupLevel +0x30)
+// and the two AutoRefCount fields the bootstrap touches.
+struct ServerDefaults_s697c40 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void GetReporter(const char* name, EA::AutoRefCount<ILogReporter>* out);   // +0x2c
+    virtual void SetGroupLevel(const char* group, int a, int level);                   // +0x30
+    unsigned pad04[10];
+    EA::AutoRefCount<ILogFilter>    mDefaultFilter;     // +0x2c
+    EA::AutoRefCount<ILogFormatter> mDefaultFormatter;  // +0x30
+
+    void Init() { ((EA::Trace::Server*)this)->Server::Init(); }  // 0x00924790
+    void InitDefaults();
+};
+
+// Stand-in for LogReporter's scalar deleting destructor (the header does not declare one).
+struct LogReporterScalarDtor_s9242f0 : public LogReporter {
+    void* ScalarDeletingDtor(char flags);
+};
+
+// The bootstrap calls SetFlags through an out-of-line (external) definition.
+struct LogFormatterFancyFlags_s697c40 {
+    void SetFlags(unsigned short flags);  // 0x009233e0
+};
+
+// Out-of-line string assign used by LogReporter::SetName (0x00924010).
+struct EaStringOps_s924010 { void assign(const char* first, const char* last); };  // 0x00454cb0
+struct LogNameSink6_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void SetName(const char* name); };
+struct LogNameSink5_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void SetName(const char* name); };
+
 }  // namespace Trace
 }  // namespace EA
 
@@ -470,6 +510,29 @@ void LogManager::RefreshAsserts()
             SetTraceDialogEnabled(false);
     }
     ((EA::Trace::Server*)this)->UpdateLogFilters();
+}
+}}  // namespace EA::Trace
+
+// @ 0x00697c40
+namespace EA { namespace Trace {
+void ServerDefaults_s697c40::InitDefaults()
+{
+    if (mDefaultFilter == 0)
+        mDefaultFilter = new ("Debug/EATrace/Server/DefaultFilter/LogFilterGroupLevels", 0, 0, 0, 0)
+            LogFilterGroupLevels("DefaultFilter");
+    if (mDefaultFormatter == 0)
+        mDefaultFormatter = new ("Debug/EATrace/Server/DefaultFormatter/LogFormatterSimple", 0, 0, 0, 0)
+            LogFormatterFancy("DefaultFormatter");
+    Init();
+    SetGroupLevel(0, 0, 0xfb);
+    SetGroupLevel("AppDebugger", 0, 0x19);
+    SetGroupLevel("AppAlertDialog", 0, 0x32);
+    EA::AutoRefCount<ILogReporter> reporter;
+    GetReporter("AppDebugger", &reporter);
+    {
+        EA::AutoRefCount<ILogFormatter> formatter(reporter->GetFormatter());
+        ((LogFormatterFancyFlags_s697c40*)formatter.mpObject)->SetFlags(0x15);
+    }
 }
 }}  // namespace EA::Trace
 
@@ -1033,6 +1096,16 @@ EA::Trace::InsertResult EA::Trace::RBTreeMap::DoInsertValue(const void* value, E
 // The dev-only base constructor the header declares is empty; the original's LogReporter ctor does not call it.
 namespace EA { namespace Trace { ILogReporter::ILogReporter() {} } }
 
+// @ 0x00924010
+void EA::Trace::LogReporter::SetName(const char* name)
+{
+    ((EaStringOps_s924010*)&mName)->assign(name, name + strlen(name));
+    if (LogNameSink6_s924010* f = (LogNameSink6_s924010*)mFilter.mpObject)
+        f->SetName(name);
+    if (LogNameSink5_s924010* f = (LogNameSink5_s924010*)mFormatter.mpObject)
+        f->SetName(name);
+}
+
 // @ 0x00924170
 EA::Trace::LogReporter::LogReporter(char const * name)
 {
@@ -1085,6 +1158,20 @@ int EA::Trace::LogReporterOps::SkipFilter2(const EA::Trace::LogRecord* rec)
     if ((rec->mTraceHelper->mOutputType & 1) != 0)
         return FilterEnabled2(rec);
     return 1;
+}
+
+// @ 0x009242f0
+void* EA::Trace::LogReporterScalarDtor_s9242f0::ScalarDeletingDtor(char flags)
+{
+    if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
+        operator delete[](mName.mpBegin);
+    if (mFormatter.mpObject)
+        mFormatter.mpObject->Release();
+    if (mFilter.mpObject)
+        mFilter.mpObject->Release();
+    if (flags & 1)
+        operator delete[](this);
+    return this;
 }
 
 // @ 0x00924350
@@ -1423,6 +1510,15 @@ bool EA::Trace::Server::SetOutputLevel(char const * name, char const * group, in
     }
     mMutex.Unlock();
     return ok;
+}
+
+// @ 0x00924bd0
+EA::Trace::Server::~Server()
+{
+    operator delete[](mpHeapBuffer);
+    mMutex.Lock(g_timeoutP);
+    mLogReporters.erase(mLogReporters.mpBegin, mLogReporters.mpEnd);
+    mMutex.Unlock();
 }
 
 // @ 0x00924c60
