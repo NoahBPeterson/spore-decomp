@@ -2937,14 +2937,18 @@ void Ctx::FUN_0113cff0(void* param_2, int param_3)
         FUN_01155110(param_2, g_16e6380, (uint32_t)b << 8);
 }
 
+struct DsPosVtbl_0113d200 {
+    void* pad0[4];
+    int (__stdcall* GetCurrentPosition)(void* self, uint32_t* play, uint32_t* write);
+};
+struct DsPos_0113d200 { DsPosVtbl_0113d200* lpVtbl; };
 // @ 0x0113d200
 void Ctx::FUN_0113d200(int nBytesIn)
 {
     if (B(this, 0x9c) != 0)
         return;
-    uint8_t* buf = (uint8_t*)P(this, 0x50);
-    int local_4, local_8;
-    int ok = (Slot<int(__stdcall*)(void*, int*, int*)>(buf, 4))(buf, &local_8, &local_4);
+    uint32_t local_4, local_8;
+    int ok = ((DsPos_0113d200*)P(this, 0x50))->lpVtbl->GetCurrentPosition((DsPos_0113d200*)P(this, 0x50), &local_8, &local_4);
     if (ok < 0) {
         ((Ctx*)this)->FUN_0113cf70();
         return;
@@ -2952,34 +2956,35 @@ void Ctx::FUN_0113d200(int nBytesIn)
     uint32_t ch = B(this, 0x89);
     uint32_t frames = (uint32_t)local_4 / ch;
     int nBytes = nBytesIn;
-    if ((int)W(this, 0x64) + nBytes <= (int)frames)
+    if ((int)frames >= (int)W(this, 0x64) + nBytes)
         nBytes += W(this, 0x60);
     float fRate = F(this, 0x30) * 0.001f;
     fRate = fRate * 5.0f;
-    int limit = _mm_cvt_ss2si(_mm_set_ss(fRate)) + (int)frames;
-    if (limit < nBytes) {
+    int limit = SseRoundToInt(fRate) + (int)frames;
+    if (limit >= nBytes) {
+        if (*(double*)((char*)this + 0x70) < *(double*)((uint8_t*)P(this, 4) + 8))
+            F(this, 0x54) = F(this, 0x54) * 1.1f;
+        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
+        F(this, 0x58) = 1000.0f;
+    } else {
         float target = ((float)(nBytes - (int)frames) / F(this, 0x30)) * 1000.0f;
         if (target < F(this, 0x58))
             F(this, 0x58) = target;
         if (*(double*)((char*)this + 0x80) <= *(double*)((uint8_t*)P(this, 4) + 8)) {
             float t2 = F(this, 0x58);
             *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
-            if (t2 <= 10.0f) {
-                if (t2 < 5.0f)
-                    F(this, 0x54) = (5.0f - t2) + F(this, 0x54);
-            } else if (t2 < 500.0f) {
-                float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
-                F(this, 0x54) = v;
-                if (v < 25.0f)
-                    F(this, 0x54) = 25.0f;
+            if (t2 > 10.0f) {
+                if (t2 < 500.0f) {
+                    float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
+                    F(this, 0x54) = v;
+                    if (v < 25.0f)
+                        F(this, 0x54) = 25.0f;
+                }
+            } else if (t2 < 5.0f) {
+                F(this, 0x54) = (5.0f - t2) + F(this, 0x54);
             }
             F(this, 0x58) = 1000.0f;
         }
-    } else {
-        if (*(double*)((char*)this + 0x70) < *(double*)((uint8_t*)P(this, 4) + 8))
-            F(this, 0x54) = F(this, 0x54) * 1.1f;
-        F(this, 0x58) = 1000.0f;
-        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
     }
     if (F(this, 0x54) > 200.0f)
         F(this, 0x54) = 200.0f;

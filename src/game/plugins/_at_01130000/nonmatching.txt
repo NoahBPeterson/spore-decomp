@@ -27,7 +27,6 @@
  0113cf20  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113cf70  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113cff0  519  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (241 valid, 76.5% cov); /LTCG scheduling + the SSE gain-ramp loop
- 0113d200  371  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (304 valid, 86.1% cov); reads the COM vtable through *(void***)buf, passes (buf, &dummy, &frames), uses the stack parameter as nBytes (the second COM out is unused), and rounds the rate*0.001*5 limit with cvtss2si; remaining /LTCG scheduling
  0113d3a0  507  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: the DirectSound buffer vtable is a generated fake -> fake-arity/fault)
  0113d710  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113dae0  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
