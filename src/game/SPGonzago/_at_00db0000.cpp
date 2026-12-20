@@ -54,6 +54,113 @@ cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
+// ---- declarations for functions moved in from slices -------------------------------------------------------------
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct Reg_s00db2ba0 { unsigned char isDisabled(); };                 // 0x00bc3df0
+extern "C" Reg_s00db2ba0* __stdcall FUN_00b3d4e0(int id);            // 0x00b3d4e0
+struct Component_s00db2ba0 { char pad[0x77]; char mFlag; };
+struct Obj_s00db2ba0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual Component_s00db2ba0* GetComponent(unsigned int id);
+};
+struct TreeBlock_s00db2ba0 { char pad[0x1a0]; Obj_s00db2ba0* mpObj; };
+struct Tree_s00db2ba0 { char pad[0x600]; TreeBlock_s00db2ba0* mpBlock; };
+struct Creature_s00db2ba0 { char pad[0xb4c]; Tree_s00db2ba0* mpTree; };
+
+struct Ref_s00db32e0 { virtual void v0(); virtual void Release(); };
+struct Ctx_s00db32e0 {
+    unsigned int mKey; unsigned int m04; unsigned int mPosX; unsigned int mPosY; unsigned int mPosZ; unsigned int m14; Ref_s00db32e0* mRef;
+};
+struct Variant_s00db32e0 { void* mPointer; char mPad[0xc]; unsigned char mFlags; char mPad11; unsigned short mTypeId; };
+struct Order_s00db32e0 { int mKind; };
+extern unsigned int gDefault_00db32e0;
+extern unsigned int gPosX_00db32e0;
+extern unsigned int gPosY_00db32e0;
+extern unsigned int gPosZ_00db32e0;
+void* __fastcall FirstPending_00db32e0(void* pThis);
+
+extern void __cdecl FUN_00d9cf70(void* p);                            // 0x00d9cf70
+struct Inner_s00db3c10 { virtual void pad0(); virtual void Release(); };
+struct Obj_s00db3c10 { char pad0[0x1a8]; Inner_s00db3c10* f1a8; };
+
+struct C_00b0a0c0_s00db9f60 { void FUN_00b0a0c0(unsigned int, unsigned int, unsigned int, float, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d440(...);                             // 0x00b3d440
+struct C_00d01790_s00db9f60 { void FUN_00d01790(unsigned int); };
+struct C_00ebf480_s00db9f60 { void FUN_00ebf480(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);                            // 0x00f47380
+struct il2c_m1_s00db9f60 {
+    __forceinline void f(int (&v_l1048)[6]) {
+        int t1016 = (int)(((int)((*(int*)&v_l1048[1]))) - (*(int*)&v_l1048[0]));
+        int t1018 = (int)(t1016 >> (int)2);
+        ((C_00d01790_s00db9f60*)((int)this))->FUN_00d01790((unsigned int)(t1018));
+        ((C_00ebf480_s00db9f60*)((int)this))->FUN_00ebf480((unsigned int)(((int)((int)&v_l1048))));
+    }
+};
+struct il2c_m2_s00db9f60 {
+    __forceinline void f() {
+        int t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            if ((int)*(int*)((char*)(t1028) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1028));
+            }
+        }
+    }
+};
+
+struct Vc_s00dbf920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual int s23(int);
+};
+struct C_00bddd10_s00dbf920 { int FUN_00bddd10(); };                   // 0x00bddd10
+struct C_00ffc320_s00dbf920 { int FUN_00ffc320(); };                   // 0x00ffc320
+extern "C" int __cdecl FUN_00ffbe50_s00dbf920(...);                    // 0x00ffbe50
+extern "C" int __cdecl FUN_0102aa50_s00dbf920(...);                    // 0x0102aa50
+
+extern "C" float g_1485720;                                           // 0x01485720
+struct IController_s00dbffe0 {
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void Stop(int flag);                                      // slot 0x50
+};
+struct IHeld_s00dbffe0 { virtual void AddRef(); virtual void Release(); };
+template <typename T>
+struct intrusive_ptr_s00dbffe0
+{
+    T* mpObject;
+    intrusive_ptr_s00dbffe0& operator=(T* pObject)
+    {
+        if (pObject != mpObject)
+        {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct cDriver_s00dbffe0
+{
+    uint8_t mPad_000[0x508];
+    IController_s00dbffe0 mController;
+    uint8_t mPad_50c[0x68c - 0x50c];
+    intrusive_ptr_s00dbffe0<IHeld_s00dbffe0> mpHeld;
+    uint8_t mHeldFlag;
+    uint8_t mPad_691[0x6b4 - 0x691];
+    float mLimitA;
+    float mLimitB;
+};
+
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
 static const float kOne = 1.0f;                      // 0x01485720 = 1.0f
@@ -347,6 +454,90 @@ static const uint32 kSetiByType[9] = {
 };
 // ---- items of slice s00dbf0c0 end
 
+// @ 0x00db2ba0
+bool __cdecl FUN_00db2ba0(Creature_s00db2ba0* pCreature, int, int, int, int, int* pId)
+{
+    TreeBlock_s00db2ba0* pBlock = pCreature->mpTree->mpBlock;
+    if (pBlock && FUN_00b3d4e0(*pId)->isDisabled() && pBlock->mpObj) {
+        _ReadWriteBarrier();
+        Obj_s00db2ba0* pObj = pBlock->mpObj;
+        if (pObj) {
+            Component_s00db2ba0* pComp = pObj->GetComponent(0x1186577);
+            if (pComp && pComp->mFlag)
+                return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00db32e0
+bool FUN_00db32e0(void* pObj, unsigned int a2, unsigned int a3, unsigned int a4, unsigned int a5, Ctx_s00db32e0* pCtx)
+{
+    (void)a2; (void)a3; (void)a4; (void)a5;
+    if (pCtx != 0)
+        pCtx->mRef = 0;
+
+    Order_s00db32e0* pOrder = (Order_s00db32e0*)FirstPending_00db32e0(*(void**)((char*)pObj + 0xb4c));
+    if (pOrder == 0 || pOrder->mKind != 0x16)
+        return false;
+
+    const Variant_s00db32e0& userData = *(const Variant_s00db32e0*)((char*)pOrder + 0x39);
+    const void* pKeyObj;
+    if (userData.mTypeId != 0xa && userData.mTypeId != 0x10)
+        pKeyObj = &gDefault_00db32e0;
+    else if (userData.mFlags & 0x30)
+        pKeyObj = userData.mPointer;
+    else
+        pKeyObj = userData.mTypeId ? &userData : 0;
+
+    pCtx->mKey = *(const unsigned int*)pKeyObj;
+    pCtx->m04 = 0;
+    pCtx->mPosX = gPosX_00db32e0;
+    pCtx->mPosY = gPosY_00db32e0;
+    pCtx->mPosZ = gPosZ_00db32e0;
+    pCtx->m14 = 0;
+    _ReadWriteBarrier();
+    Ref_s00db32e0* pRef = pCtx->mRef;
+    if (pRef != 0) {
+        pCtx->mRef = 0;
+        pRef->Release();
+    }
+    return ((int (__thiscall*)(void*, unsigned int))(*(void***)pObj)[0xb4 / 4])(pObj, pCtx->mKey) != 0;
+}
+
+// @ 0x00db3c10
+bool __cdecl FUN_00db3c10(Obj_s00db3c10* self)
+{
+    if (self->f1a8)
+        FUN_00d9cf70(self->f1a8);
+    Inner_s00db3c10* inner = self->f1a8;
+    if (inner)
+        inner->Release();
+    return true;
+}
+
+// @ 0x00db9f60
+extern "C" void __cdecl FUN_00db9f60(int a4, int a8)
+{
+    int t1002;
+    int v_l1024[256];
+    int t1003;
+    int v_l1048[6];
+    int v_l0;
+    int t1007;
+    t1002 = (int)((int)&v_l1024);
+    t1003 = (int)(t1002);
+    (*(int*)&v_l1048[0]) = (int)(t1002);
+    (*(int*)&v_l1048[1]) = (int)(t1003);
+    (*(int*)&v_l1048[5]) = (int)((int)0);
+    (*(int*)&v_l1048[2]) = (int)(((int)((int)&v_l0)));
+    t1007 = (int)((int)&v_l1048);
+    ((C_00b0a0c0_s00db9f60*)((int)FUN_00b3d440()))->FUN_00b0a0c0((unsigned int)((int)(a8)), (unsigned int)(t1007), (unsigned int)((int)6), (float)(*(float*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 12)))) + 168)), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    ((il2c_m1_s00db9f60*)((int)((int)(a4) + (int)20)))->f(v_l1048);
+    ((il2c_m2_s00db9f60*)((int)&v_l1048))->f();
+    return;
+}
+
 // @ 0x00dbec30
 float __cdecl FUN_00dbec30()
 {
@@ -631,6 +822,21 @@ float f_00dbf340(Behaviour* self)
     return 0.0f;
 }
 
+// @ 0x00dbf390
+extern "C" float __cdecl FUN_00dbf390(int a4)
+{
+    int t1000 = (int)((int)(a4));
+    int t1003 = (int)((Behaviour_s00c3_8b00*)(t1000))->GetTargetComponent();
+    if (t1003 != (int)0) {
+        int t1005 = (int)(t1003);
+        t1003 = (int)((Component*)(t1005))->Cast(0xee9b2232u);
+        if (t1003 != (int)0) {
+            return (float)((float)1);
+        }
+    }
+    return (float)((float)0);
+}
+
 // @ 0x00dbf3c0
 float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
@@ -824,6 +1030,57 @@ float f_00dbf8f0(Behaviour* self, int a2, int a3, uint32 flags)
             return 1.0f;
     }
     return 0.0f;
+}
+
+// @ 0x00dbf920
+extern "C" float __cdecl FUN_00dbf920(int a4, int a8, int a12, int a16)
+{
+    int t1001;
+    int t1002;
+    unsigned char t1004;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    t1001 = (int)((int)(a16));
+    t1002 = (int)((unsigned int)(t1001) >> (int)12);
+    t1004 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
+    *(unsigned char*)&(a16) = (unsigned char)(t1004);
+    t1007 = (int)FUN_00ffbe50_s00dbf920();
+    t1010 = (int)(t1007);
+    t1011 = (int)((C_00bddd10_s00dbf920*)(t1010))->FUN_00bddd10();
+    if (t1011 != (int)0) {
+        t1015 = (int)(t1011);
+        t1017 = (int)((Vc_s00dbf920*)(t1015))->s23((int)(-1338788861));
+        t1020 = (int)(t1017);
+    } else {
+        t1020 = (int)((int)0);
+    }
+    t1021 = (int)FUN_00ffbe50_s00dbf920();
+    t1024 = (int)(t1021);
+    t1025 = (int)((C_00ffc320_s00dbf920*)(t1024))->FUN_00ffc320();
+    if (t1020 != (int)0) {
+        t1028 = (int)((int)(a16));
+        t1029 = (int)((int)(a4));
+        t1025 = (int)FUN_0102aa50_s00dbf920((unsigned int)(t1020), (unsigned int)(t1029), (unsigned int)(t1028));
+        if ((unsigned char)(t1025) != (unsigned char)0) {
+            if (t1020 != (int)*(int*)((char*)(t1029) + 1676)) {
+                return (float)((float)1);
+            }
+        }
+    } else if (t1025 != (int)0) {
+        if (t1004 != (unsigned char)0) {
+            return (float)((float)1);
+        }
+    }
+    return (float)((float)0);
 }
 
 // @ 0x00dbf9a0
@@ -1045,4 +1302,15 @@ bool f_00dbfe80(Behaviour* self)
     }
     (void)svc;
     return false;
+}
+
+// @ 0x00dbffe0
+extern "C" void FUN_00dbffe0(cDriver_s00dbffe0* self)
+{
+    float limit = g_1485720;
+    self->mLimitA = limit;
+    self->mLimitB = limit;
+    self->mController.Stop(0);
+    self->mpHeld = 0;
+    self->mHeldFlag = 0;
 }

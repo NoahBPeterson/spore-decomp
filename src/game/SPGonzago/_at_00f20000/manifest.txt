@@ -84,3 +84,54 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f23000@@YAXPAH0@Z  00f23000  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f233b0@@YAXPAH0@Z  00f233b0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f23cd0@@YADPAH0@Z  00f23cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?insert@Vec38_s28680@@QAEXPADI0@Z  00f28e40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?fn292c0@@YAXPAUE34_s28680@@H0@Z  00f292c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?fn293b0@ObjB_s28680@@QAEXPAF@Z  00f293b0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?DeserializeAnalysisInfos@@YAXPAUISerialStream_s29560@@PAUAnalysisInfoVec_s29560@@@Z  00f29560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateAnalysisList@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@UInfo20_s29560@@@@@Z  00f29650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec4E0List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec4E0_s29560@@@@@Z  00f297a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec34List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec34_s29560@@@@@Z  00f298f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec188List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec188_s29560@@@@@Z  00f29a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec38List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec38_s29560@@@@@Z  00f29b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ??$WriteVector@U?$Map@IURec27E0Item@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$AlignedRecord@$0CHOA@@ContainerWriter@@@ContainerWriter@@@0@@Z  00f29ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec534List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec534_s29560@@@@@Z  00f29e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ??$WriteVector@U?$Set@U?$TypedValue@U?$ValueType@H@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBH@0@@Z  00f2a100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PopulateRec27E0List@@YA_NPAUListUI_s29560@@PBDPAU?$Vec2_s29560@URec27E0_s29560@@@@@Z  00f2a250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?insert@Vec18_s29560@@QAEPAUElem18_s29560@@PAU2@ABU2@@Z  00f2a3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?CopyElem34Range@@YAXPAUElem34_s29560@@0PBU1@@Z  00f2a430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2a490@@YAPAUElem34_s2a490@@PAU1@00@Z  00f2a490  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?resize@Vec38_s2a490@@QAEXI@Z  00f2ada0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2af60@@YAXHHPAHHD@Z  00f2af60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?insert@TreeLike_s2a490@@QAEXPAI0@Z  00f2afc0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?any@MatchObj_s2a490@@QAE_NPAX@Z  00f2b270  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?check@BigObj_s2a490@@QAE_NXZ  00f2b340  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?fn29410@@YADPAUISer_s28680@@PBDPAH@Z  00f29410  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2b3d0@AssetSet_s2b3d0@@QAE_NXZ  00f2b3d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2b690@AssetSet_s2b3d0@@QAEXPAUIdVec_s2b3d0@@I@Z  00f2b690  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2b8d0@@YAXPAUIReader_s2b3d0@@PAUIntVec_s2b3d0@@@Z  00f2b8d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?Lookup@KeyMap_s2b3d0@@QAEPAUKey_s2b3d0@@ABU2@@Z  00f2b9f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?insert@IntSet_s2b3d0@@QAEXPBH0@Z  00f2ba80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2bcb0@@YAPADPAUBig188_s2b3d0@@0PAD@Z  00f2bcb0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2c950@@YAXPAUVObj_s2c470@@PAI@Z  00f2c950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?DoInsertValues@Vec34_s2c470@@QAEXPAUE34_s2c470@@IABU2@@Z  00f2cb50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2ced0@@YAPAURec188_s2c470@@PAU1@00@Z  00f2ced0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2cfa0@@YAPADPAD00@Z  00f2cfa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2d090@@YIDPADHPAUVObj_s2c470@@@Z  00f2d090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?resize@Vec34_s2c470@@QAEXIABUE34_s2c470@@@Z  00f2d3d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2d5e0@@YAPAUBig238_s2c470@@PAU1@00@Z  00f2d5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?ReadRecords@@YAXPAUSerializerStream_s2d430@@PAURecordVector_s2d430@@@Z  00f2d430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  @FUN_00f2ecd0@8  00f2ecd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?set_capacity@Vec4e0_s2d680@@QAEXI@Z  00f2dbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?set_capacity@Vec238_s2d680@@QAEXI@Z  00f2e230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?SerializeVec4e0@@YAXPAXPAUVec4e0_s2d680@@@Z  00f2e370  /GS- /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?SerializeVec188@@YAXPAX0@Z  00f2e440  /GS- /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?set_capacity@V27e8_s2e7d0@@QAEXI@Z  00f2ec10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?set_capacity@V534_s2e7d0@@QAEXI@Z  00f2ef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?V27e0_Erase@@YIHPAUV27e0_s2e7d0@@HPAUE27e0_s2e7d0@@1@Z  00f2f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f4f0@@YAXPAUVObj_s2e7d0@@PAUV534_s2e7d0@@@Z  00f2f4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?V27e8_Erase@@YIHPAUV27e8_s2e7d0@@HPAUE27e8_s2e7d0@@1@Z  00f2f340  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f5e0@@YAXPAUVObj_s2e7d0@@PAUV27e0_s2e7d0@@@Z  00f2f5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?PushConst@V238_s2e7d0@@QAEXXZ  00f2eb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?AssignAt@V238_s2e7d0@@QAEHPAX@Z  00f2ed20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f6c0@@YAXPAUVObj_s2e7d0@@PAUV27e8_s2e7d0@@@Z  00f2f6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f1b0@@YAXPAUVObj_s2e7d0@@PAUV238_s2e7d0@@@Z  00f2f1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

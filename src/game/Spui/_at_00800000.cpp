@@ -16,6 +16,7 @@ extern "C" char g_1417bc0[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include "sse_helpers.h"
+#include "EA/Variant.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1471064;
@@ -796,6 +797,402 @@ bool __fastcall Sub_8028e0(void* self)
     }
   }
   return true;
+}
+
+// ---- items of slice s00803710 begin
+struct DragDropCaptureWin { int OnEvent(int a, int b); }; // 0x008042f0
+// ---- items of slice s00803710 end
+
+// @ 0x00803710
+int __cdecl FUN_00803710(int a, int b, DragDropCaptureWin* self)
+{
+    return self->OnEvent(a, b);
+}
+
+// ---- items of slice s00804640 / s008038d0 begin
+struct Variant_s008038d0 { char d[0x10]; void Destruct(int); };
+struct Sec {
+    void** vtable;            // +0x00
+    float mTime;              // +0x04
+    float mFrameTime;         // +0x08
+    float mDuration;          // +0x0c
+    float mOOFrameCount;      // +0x10
+    float mOOFrameCountPP;    // +0x14
+    float mFrameDuration;     // +0x18
+    float mOOFrameDuration;   // +0x1c
+    int mDirection;           // +0x20
+    int mEndingMode;          // +0x24
+    int mFrameCount;          // +0x28
+    int mCurrentFrame;        // +0x2c
+    int mLoopCount;           // +0x30
+    int mCurrentLoop;         // +0x34
+    int mStateFlags;          // +0x38
+    void* mpFS;               // +0x3c
+    void* mpVisitor;          // +0x40
+    Variant_s008038d0 mContext; // +0x44
+    int mFlags2;              // +0x54
+
+    int  Get0x1c();
+    bool Advance(int, char);
+    bool SetSequence(void*);
+};
+// ---- items of slice s00804640 / s008038d0 end
+
+// @ 0x00804640
+int Sec::Get0x1c() { return SseTruncToInt(mDuration); }
+
+// ---- items of slice s008038d0 begin
+extern "C" char g_1417804[];   // 0x01417804 cSPUIFrameSequencer vftable
+extern "C" char g_1417790[];   // 0x01417790 sequencer section vftable
+extern "C" char g_13eb938[];   // 0x013eb938 section base vftable
+extern "C" char g_13ec458[];   // 0x013ec458 base vftable
+
+struct cSPUIFrameSequencer {
+    void** vtable;  // +0x00
+    int mRefCount;  // +0x04
+    Sec sec;        // +0x08
+    void DtorBody();             // 0x008048c0
+    void SetFrameRange(int, int, int);
+};
+
+namespace port_00804730 {
+struct Animation;
+struct PlayState { int mnData00[4]; };
+struct Player {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual int GetFrameCount() = 0;                                   // +0x10
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Play(Animation* pAnimation, PlayState* pState, int nFrom, int nTo) = 0;  // +0x20
+};
+struct AnimationControl {
+    int mnData00[10];
+    int mnDirection;             // +0x28
+    int mnData2c[2];
+    int mnFrame;                 // +0x34
+    int mnData38[3];
+    Player* mpPlayer;            // +0x44
+    Animation* mpAnimation;      // +0x48
+    PlayState mState;            // +0x4c
+    void SetFrame(int nFrame, int nDirection, bool bStep);
+};
+}  // namespace port_00804730
+// ---- items of slice s008038d0 end
+
+// @ 0x00804730
+void port_00804730::AnimationControl::SetFrame(int nFrame, int nDirection, bool bStep)
+{
+    if (!mpAnimation)
+        return;
+    const int nOldDirection = mnDirection;
+    const int nOldFrame = mnFrame;
+    const int nLast = mpPlayer->GetFrameCount() - 1;
+    if (bStep)
+        nFrame += nDirection == 0 ? 1 : -1;
+    if (nOldDirection == nDirection) {
+        if (nOldDirection == 0) {
+            if (nOldFrame < nFrame) {
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nLast);
+                mpPlayer->Play(mpAnimation, &mState, 0, nOldFrame);
+            } else
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nOldFrame);
+        } else {
+            if (nOldFrame > nFrame) {
+                mpPlayer->Play(mpAnimation, &mState, nFrame, 0);
+                mpPlayer->Play(mpAnimation, &mState, nLast, nOldFrame);
+            } else
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nOldFrame);
+        }
+    } else {
+        if (nOldDirection == 0) {
+            mpPlayer->Play(mpAnimation, &mState, nFrame, 0);
+            if (nOldFrame > 0)
+                mpPlayer->Play(mpAnimation, &mState, 1, nOldFrame);
+        } else {
+            mpPlayer->Play(mpAnimation, &mState, nFrame, nLast);
+            if (nOldFrame < nLast)
+                mpPlayer->Play(mpAnimation, &mState, nLast - 1, nOldFrame);
+        }
+    }
+}
+
+// @ 0x008048c0
+void cSPUIFrameSequencer::DtorBody() {
+    vtable = (void**)g_1417804;
+    sec.vtable = (void**)g_1417790;
+    _ReadWriteBarrier();
+    (*(void(__thiscall**)(void*, int))&VT(&sec)[0x10 / 4])(&sec, 0);
+    // the context variant's type flags sit right after its 0x10-byte body (sec.mFlags2)
+    Variant_s008038d0* ctx = &sec.mContext;
+    if ((*((unsigned char*)ctx + 0x10) & 4) != 0) ctx->Destruct(0);
+    sec.vtable = (void**)g_13eb938;
+    vtable = (void**)g_13ec458;
+}
+
+// ---- items of slice s00804921 begin
+struct Variant_s00804921 {
+    char mData[0x10];
+    unsigned short mFlags; // +0x10, bit 2 = owns its data
+    unsigned short mType;  // +0x12
+    Variant_s00804921& operator=(const Variant_s00804921& x);   // 0x00542b80
+    void Destruct(bool bReconstruct);                            // 0x0093db80
+};
+
+struct IFrameSet_s00804921 {
+    virtual void AddRef();                  // slot 0
+    virtual void Release();                 // slot 1
+    virtual void s2();
+    virtual void s3();
+    virtual int GetFrameCount();            // slot 4,  +0x10
+    virtual void SetCurrentFrame(int frame);// slot 5,  +0x14
+    virtual int GetCurrentFrame();          // slot 6,  +0x18
+    virtual int GetValueA();                // slot 7,  +0x1c
+    virtual void s8();
+    virtual void s9();
+    virtual int GetValueB();                // slot 10, +0x28
+    virtual int GetValueC();                // slot 11, +0x2c
+};
+
+struct cSPUIFrameSequencer_s00804921 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void SetA(int v);       // slot 8,  +0x20
+    virtual void s9();
+    virtual void Detach();          // slot 10, +0x28
+    virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual void SetC(int v);       // slot 17, +0x44
+    virtual int GetEndingMode();    // slot 18, +0x48
+    virtual void SetD(int v);       // slot 19, +0x4c
+    char mPad04[0xc];
+    float mOOFrameCount;     // +0x10
+    float mOOFrameCountPP;   // +0x14
+    char mPad18[0x10];
+    int mFrameCount;         // +0x28
+    int mCurrentFrame;       // +0x2c
+    char mPad30[0xc];
+    IFrameSet_s00804921* mpFrameSet;   // +0x3c
+    void* mpVisitor;         // +0x40
+    Variant_s00804921 mContext;        // +0x44
+
+    bool SetSequence(IFrameSet_s00804921* seq);
+};
+// ---- items of slice s00804921 end
+
+// @ 0x00804920
+bool cSPUIFrameSequencer_s00804921::SetSequence(IFrameSet_s00804921* seq)
+{
+    mpVisitor = 0;
+    Variant_s00804921 empty;
+    empty.mFlags = 0;
+    empty.mType = 0;
+    mContext = empty;
+    if (empty.mFlags & 4)
+        empty.Destruct(false);
+    if (seq == mpFrameSet)
+        return true;
+    mCurrentFrame = 0;
+    if (mpFrameSet) {
+        mCurrentFrame = mpFrameSet->GetCurrentFrame();
+        mpFrameSet->Release();
+    }
+    Detach();
+    mpFrameSet = seq;
+    if (seq) {
+        seq->AddRef();
+        int count = mpFrameSet->GetFrameCount();
+        mFrameCount = count;
+        mOOFrameCount = 1.0f / ((float)count - 1e-05f);
+        if (count == 0)
+            mOOFrameCountPP = 1.0f;
+        SetD(mpFrameSet->GetValueC());
+        SetA(mpFrameSet->GetValueA());
+        SetC(mpFrameSet->GetValueB());
+        if (GetEndingMode() == 0 && mCurrentFrame != 0)
+            mCurrentFrame = 0;
+        else if (GetEndingMode() == 1 && mCurrentFrame != mFrameCount - 1)
+            mCurrentFrame = mFrameCount - 1;
+        mpFrameSet->SetCurrentFrame(mCurrentFrame);
+        return true;
+    }
+    mOOFrameCount = 1.0f;
+    SetD(0);
+    SetA(1000);
+    return true;
+}
+
+// ---- items of slice s00804920 begin
+static inline void* VFn_s00804920(void* p, unsigned byteOff) { return ((void**)*(void**)p)[byteOff / 4]; }
+
+// @ 0x00804b30
+bool Sec::Advance(int dt, char force) {
+    if (!(((bool(__thiscall*)(void*))VFn_s00804920(this, 0x38))(this) &&
+          !((bool(__thiscall*)(void*))VFn_s00804920(this, 0x34))(this)) && !force)
+        return true;
+
+    int oldFrame = mCurrentFrame;
+    int newFrame = oldFrame;
+    int endFrame = ((int(__thiscall*)(void*))VFn_s00804920(this, 0x48))(this);
+    float t = (float)dt + mFrameTime;
+    mFrameTime = t;
+    if (t > mFrameDuration) {
+        int n = (int)(mOOFrameDuration * t);
+        mFrameTime = mFrameTime - (float)n * mFrameDuration;
+        if (n > 0 && mFrameCount > 1) {
+            if (mDirection == 0) {
+                int nf = n + oldFrame;
+                if (nf < mFrameCount) {
+                    newFrame = nf;
+                } else if (mEndingMode == 2) {
+                    newFrame = mFrameCount - 1;
+                    mStateFlags &= ~1;
+                } else if (mEndingMode == 0) {
+                    newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                } else if (mEndingMode == 1) {
+                    int period = mFrameCount * 2 - 2;
+                    if (n >= period)
+                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                    newFrame = n + oldFrame;
+                    if (newFrame >= mFrameCount) {
+                        if (newFrame > mFrameCount * 2 - 1) {
+                            newFrame -= period;
+                        } else {
+                            newFrame = period - newFrame;
+                            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x4c))(this, 1);
+                        }
+                    }
+                } else if (mEndingMode == 3) {
+                    mCurrentLoop++;
+                    if (mCurrentLoop >= mLoopCount) {
+                        newFrame = mFrameCount - 1;
+                        mStateFlags &= ~1;
+                    } else {
+                        newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                    }
+                }
+            } else if (mDirection == 1) {
+                int pf = oldFrame - n;
+                if (pf >= 0) {
+                    newFrame = pf;
+                } else if (mEndingMode == 2) {
+                    newFrame = 0;
+                    mStateFlags &= ~1;
+                } else if (mEndingMode == 0) {
+                    newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                } else if (mEndingMode == 1) {
+                    int period = mFrameCount * 2 - 2;
+                    if (n >= period)
+                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                    newFrame = oldFrame - n;
+                    if (newFrame < 0) {
+                        if (newFrame > -mFrameCount) {
+                            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x4c))(this, 0);
+                            newFrame = -newFrame;
+                        } else {
+                            newFrame += period;
+                        }
+                    }
+                } else if (mEndingMode == 3) {
+                    mCurrentLoop++;
+                    if (mCurrentLoop >= mLoopCount) {
+                        newFrame = 0;
+                        mStateFlags &= ~1;
+                    } else {
+                        newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                    }
+                }
+            }
+        }
+    }
+
+    if (oldFrame != newFrame) {
+        mCurrentFrame = newFrame;
+        if (((int(__thiscall*)(void*))VFn_s00804920(this, 0x60))(this) == 1) {
+            if (!((bool(__thiscall*)(void*))VFn_s00804920(this, 0x68))(this))
+                return true;
+            ((void(__thiscall*)(void*, int))VFn_s00804920(mpFS, 0x14))(mpFS, newFrame);
+            ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
+            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x6c))(this, 0);
+            return true;
+        }
+        ((void(__thiscall*)(void*, int))VFn_s00804920(mpFS, 0x14))(mpFS, newFrame);
+        ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
+    }
+    return true;
+}
+
+struct RefBase_s00804920 {
+    virtual void Ref00();   // +0x00 vptr
+    int mRefCount;          // +0x04
+    RefBase_s00804920() : mRefCount(0) {}
+};
+struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, Sec {   // Sec at +0x08
+    virtual void Ref00();
+    cSPUIFrameSequencer_s00804920();
+    void SetFrameRange(int a, int b, int c);
+    void* DeletingDtor(char flags);
+};
+
+// @ 0x00804e20
+cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
+    mFrameCount = 0;   // abs +0x30
+    mCurrentFrame = 0; // abs +0x34
+    mLoopCount = 0;    // abs +0x38
+    mCurrentLoop = 0;  // abs +0x3c
+    mpFS = 0;          // abs +0x44
+    mpVisitor = 0;     // abs +0x48
+    mFlags2 = 0;       // abs +0x5c (both halves)
+    SetSequence(0);
+}
+// ---- items of slice s00804920 end
+
+// ---- items of slice s00804e70 begin
+void MultiHeapDelete(void*); // 0x00951330
+namespace UTFWin {
+struct FrameSequencerState {
+    void** vtable;
+    float mTime;
+    float mFrameTime;
+    float mDuration;
+    float mOOFrameCount;
+    float mOOFrameCountPP;
+    float mFrameDuration;
+    float mOOFrameDuration;
+    int mDirection;
+    int mEndingMode;
+    int mFrameCount;
+    int mCurrentFrame;
+    int mLoopCount;
+    int mCurrentLoop;
+    int mStateFlags;
+    void* mpFS;
+    void* mpVisitor;
+    EA::Variant mContext;
+};
+struct cSPUIFrameSequencer {
+    void** vtable;
+    int mRefCount;
+    FrameSequencerState mSequencer;
+    void* DeletingDtor(char flags);
+};
+}  // namespace UTFWin
+// ---- items of slice s00804e70 end
+
+// @ 0x00804e70
+void* UTFWin::cSPUIFrameSequencer::DeletingDtor(char flags) {
+    vtable = (void**)g_1417804;
+    mSequencer.vtable = (void**)g_1417790;
+    _ReadWriteBarrier();
+    ((void (__thiscall*)(FrameSequencerState*, int))mSequencer.vtable[4])(&mSequencer, 0);
+    mSequencer.mContext.~Variant();
+    mSequencer.vtable = (void**)g_13eb938;
+    vtable = (void**)g_13ec458;
+    if (flags & 1)
+        MultiHeapDelete(this);
+    return this;
 }
 
 // @ 0x00809db0
@@ -1742,3 +2139,81 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
 // globals this file uses, with the values the game starts with
 int g_15446d0 = 1;  // 0x015446d0
 int g_15446d4 = 0;  // 0x015446d4
+
+// ---- items of slice s0080c5d0 begin
+// GetInnerA (0x0080d5a0) is defined in _at_0080c5d0.cpp; keep a local inline copy so this
+// translation unit folds the address arithmetic instead of emitting a call to it.
+static inline char* InnerA_s00800000(char* p) {
+    if (p) {
+        char* q = p - 0x250;
+        if (q) return q + 0xc;
+    }
+    return 0;
+}
+struct InnerSetter {
+    void __thiscall SetInnerFlag(u8 v);
+};
+// @ 0x0080d5c0
+void InnerSetter::SetInnerFlag(u8 v) {
+    char* p = InnerA_s00800000((char*)this);
+    // p points 0xc bytes into the inner object; the adjust keeps the null case.
+    char* inner = p ? p - 0xc : 0;
+    inner[0x24c] = v;
+}
+// ---- items of slice s0080c5d0 end
+
+// ---- items of slice s0080c5d0 (ShaderBind) begin
+u32   __cdecl Shader_GetId();                 // 0x82f6e0
+void* __cdecl SPUIShader_AcquireProxy();      // 0x82f630
+struct ShaderProxy_s00800000 { void Bind(void*); };   // 0x82e670 (__thiscall)
+
+struct ShaderHost_s00800000 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void* GetShader();                 // 0x4c
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void SetShader(void* shader);      // 0x8c
+    virtual void ApplyShader();                // 0x90
+};
+// @ 0x0080d620
+u8 __cdecl ShaderBind(void* self, void* arg2) {
+    ShaderHost_s00800000* host = (ShaderHost_s00800000*)self;
+    void* p = host->GetShader();
+    if (p == 0 || p == (void*)Shader_GetId()) {
+        p = SPUIShader_AcquireProxy();
+        host->SetShader(p);
+    }
+    host->ApplyShader();
+    ((ShaderProxy_s00800000*)p)->Bind(arg2);
+    return 1;
+}
+// ---- items of slice s0080c5d0 (ShaderBind) end
+
+// ---- items of slice s0080d670 begin
+int  __fastcall Fun104(void*);        // 0x104c100
+u8   __cdecl  VisitSeq(void*, u8*);   // 0x80d620
+
+struct Win_80d670_s00800000 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void* GetText();  // +0x4c
+};
+// @ 0x0080d670
+u8 __cdecl FUN_0080d670(void* p, u8* p2) {
+    void* x;
+    int v = (p != 0 && (x = ((Win_80d670_s00800000*)p)->GetText()) != 0) ? Fun104(x) : 0;
+    VisitSeq(p, (u8*)(*(i32*)(p2 + 4) + v));
+    return *p2;
+}
+// ---- items of slice s0080d670 end
+// 0x0080d6b0 (FUN_0080d6b0) is not moved here: SPAccessor.cpp already defines a stub with
+// this mangled name, so a second definition in this object would fail the link.

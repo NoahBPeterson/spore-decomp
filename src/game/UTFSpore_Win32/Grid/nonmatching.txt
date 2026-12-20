@@ -1,4 +1,6 @@
 # <va>  <diff-bytes>  <reason>   (nonmatching: complete + behaviourally equivalent, but not byte-exact)
+00973160 150 GetCellIsSelected: complete (3 selection rules); compiler hoists the list head, original recomputes it per case
+00973270 0 other: moved from slices/s00972e30/s00972e30.cpp
 00970fd0  498  complete; DoCursorHitTest. equiv.py: 0 valid inputs (all 400 discarded fake-arity - the float+ref signature needs a calling convention the harness cannot fabricate), no verdict. Residual diff is register allocation over the six-arg thiscall and the CRect writes; all calls present and ordered.
 00971250 498 complete; WinGrid::DrawText. equiv.py UNSUPPORTED (5 unresolved refs: GetStyleManager, StyleManager::GetStyle, RenderContext::Begin2D, LineLayout::Clear, Typesetter::LayoutParagraph - no byte patterns to anchor them). Bytes complete and all call sites in order; residual diff is the text-style save/restore spill pattern across the two text-layout paths. flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00971490 310 complete; DrawCellBackground. equiv.py PASS (297 valid, 98.2% cov). Original keeps cell-rect l/t/r/b in xmm0/xmm1/xmm2/xmm5 across the clip test; cl spills mine to [esp+8..0x18] because the four-way `&&` containment test changes the value-tracking (frame 0x10 vs mine 0xc). flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

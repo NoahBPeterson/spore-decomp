@@ -9,3 +9,13 @@
 ../src/game/SPEditors/_at_005d0000.cpp  ?DoInsertValue@?$sp_vector@UPathIntersection@@@eastl@@QAEXPAUPathIntersection@@ABU3@@Z  005d5830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005d0000.cpp  ?Intersect@CircXY@@QAEHPBU1@PAM@Z  005d5250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005d0000.cpp  ?Arc@Curve2D@@QAEXPAMM@Z  005d5160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?Animate@Animator@port_005db8a0@@QAEXU?$IntrusivePtr_s005db8a0@UWindow_s005db8a0@port_005db8a0@@@2@U?$IntrusivePtr_s005db8a0@UHandler@port_005db8a0@@@2@HMMH@Z  005db8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?AnimateChannel@Animator@port_005db9e0@@QAEXUHandlerPtr@2@HMMH@Z  005db9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?FUN_005dbb50@port_005dae60@@YAXXZ  005dbb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?FUN_005dbb60@Editor@port_005dae60@@QAEPAXH@Z  005dbb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?FUN_005dbbb0@Editor@port_005dae60@@QAEXH@Z  005dbbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?FUN_005dbc10@Editor@port_005dae60@@QAEXH@Z  005dbc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  @FUN_005dbc70@8  005dbc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?HandleUIMessage@cSPEditorKeyWinProc_s005dbd20@SP@@UAE_NPAUIWindow_s005dbd20@UTFWin@EA@@ABUMessage_s005dbd20@45@@Z  005dbef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?HandleUIMessage@cSPEditorInputWinProc_s005dbd20@SP@@UAE_NPAUIWindow_s005dbd20@UTFWin@EA@@ABUMessage_s005dbd20@45@@Z  005dbf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?Select@ButtonPanel@port_005dc5a0@@QAEXH@Z  005dc5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

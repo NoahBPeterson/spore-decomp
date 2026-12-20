@@ -8,3 +8,5 @@
 008dd510 298 complete: Resource::FindEmbeddedPackageHeader; parse/scan flow reconstructed; buffer handling differs
 008d1df0 498 /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; large function, stack-slot and register allocation differ across many call sites; difftest WEAK (283 valid, 3.9% coverage, calls GetModuleHandleA)
 008d21a0 0 other: moved from match/slices/s008d1b30/s008d1b30.cpp
+008dde50  0  other: moved from match/slices/s008dd0d0/s008dd0d0.cpp
+008de020  89  swizzle of 64-bit value; shift/pack instruction schedule differs

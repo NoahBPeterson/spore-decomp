@@ -38,3 +38,5 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?SetParams@cDistributeSimulator@@QAE_NHPAMH@Z  00a86050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Apply@SimOps@@QAEXPAX0@Z  00a870b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  _FUN_00a87fb0  00a87fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Destroy@SurfaceDecals@@QAEPAU1@I@Z  00a80b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?Destruct@cComponentBaseSub@@QAEXXZ  00a83f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1155,6 +1155,9 @@ cSpaceInventory_s00c8_7be0::~cSpaceInventory_s00c8_7be0()
 {
 }
 
+// @ 0x00c87c80  compiler-generated scalar deleting destructor ??_GcSpaceInventory@@UAEPAXI@Z
+// Emitted with the virtual destructor above: the file's manifest row names this object.
+
 // @ 0x00c87cc0
 bool cSpaceInventory_s00c8_7be0::func40h()
 {

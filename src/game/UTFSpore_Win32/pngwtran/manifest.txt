@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/pngwtran.cpp  _FUN_00877ac0  00877ac0  /O2 /MD /Gy /EHsc /TP

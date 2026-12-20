@@ -35,8 +35,11 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?EraseValue@cCivData@@QAEXH@Z  00ff1ff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff2d50@@YIXPAUcCitySummary@@PAXH0@Z  00ff2d50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ResetForward@cCitySummary@@QAEXXZ  00ff2d80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_01396ef0@@YAXXZ  01396ef0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_01396fe0@@YAXXZ  01396fe0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?InitE231@Simulator@@YAXXZ  01397130  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?InitE235@Simulator@@YAXXZ  01397520  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_013977a0@@YAXXZ  013977a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_01397890@@YAXXZ  01397890  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_01397ff0@@YAXXZ  01397ff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_01398270@@YAXXZ  01398270  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -58,6 +61,7 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  _FUN_00ff1330  00ff1330  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  @FUN_00f28c50@12  00f28c50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?DoInsertValue@VecU32_s00ff_19c0@@QAEXPAIABI@Z  00ff19c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ??$WriteTypedValue@U?$ValueType@F@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBFPB_W@Z  00ff1ae0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ReduceSize@cCityData_s00ff_1da0@SP@@QAEXHPAX@Z  00ff1da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff2060@@YAXPAUSerHost_s00ff_2060@@PAUVectorEC_s00ff_2060@@@Z  00ff2060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn278f0@@YA_NPAH@Z  00f278f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

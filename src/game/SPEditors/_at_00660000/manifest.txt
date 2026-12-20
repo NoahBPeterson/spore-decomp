@@ -16,3 +16,8 @@
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066b480@@YAXXZ  0066b480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066afd0@@YGHPAUObjA@@PAUObjB@@@Z  0066afd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??RCmpA680@@QAEIHH@Z  0066a680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f130@@YA_NPAX@Z  0066f130  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f150@@YA_NHH@Z  0066f150  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f1e0@@YI_NPAX@Z  0066f1e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f8e0@MissionCard_s0066f5c0@@QAEXDHHH@Z  0066f8e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f980@LargeView_s0066f980@@QAEXPAX@Z  0066f980  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

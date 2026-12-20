@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00d00000.cpp  ?Destroy@cGonzagoMissionSubsystem@@QAEPAV1@E@Z  00d00460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?Construct@cMissionManagerFactory@@QAEPAV1@XZ  00d004c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d00000.cpp  @FUN_00d01820@16  00d01820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  @FUN_00d06f00@8  00d06f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?cSoundLoopObjectCtor@SP@@YIPAXPAXH@Z  00d06e70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d00000.cpp  ?FUN_00d06eb0@cCountedSlot@SP@@QAEPAV12@PAVcRefCounted@2@@Z  00d06eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

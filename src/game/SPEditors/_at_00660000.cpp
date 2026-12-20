@@ -704,6 +704,465 @@ void __cdecl FUN_0066b480()
     REGISTER_HANDLER_LAST(NEW_SP(SpHandlerB, (4)))
 }
 
+// ---- items of slices s0066ee50 / s0066f9f0 begin (moved from match/slices) ----
+// Calling-convention shorthands used by the moved functions.
+typedef void  (__thiscall *FnVoidII)(void*, int, int);
+typedef void  (__thiscall *FnVoidIII)(void*, int, int, int);
+typedef char  (__thiscall *FnChr6)(void*, void*, int, int, int, int, int);
+typedef void* (__thiscall *FnPtrV)(void*);
+typedef char  (__thiscall *FnChrKey)(void*, void*, int, int, int, int, int);
+typedef void  (__thiscall *FnMsgSend)(void*, int, void*, int);
+typedef void             (__thiscall *Fn_v)(void*);
+typedef void             (__thiscall *Fn_vp)(void*, void*);
+typedef void             (__thiscall *Fn_v2i)(void*, int, int);
+typedef void             (__thiscall *Fn_vff)(void*, float, float);
+typedef char             (__thiscall *Fn_c)(void*);
+typedef void*            (__thiscall *Fn_p)(void*);
+typedef void*            (__thiscall *Fn_pi)(void*, int);
+typedef float*           (__thiscall *Fn_f)(void*);
+typedef unsigned __int64 (__thiscall *Fn_u)(void*);
+typedef char             (__cdecl   *Fn_chuu)(unsigned int, unsigned int);
+#define VS(p, n) (((VObj*)(p))->vt[(n) / 4])
+
+// unnamed retail callees and globals (address in the comment)
+void* __cdecl FUN_0067cb30();                        // 0x0067cb30
+void* __cdecl EA_GetManager();                       // 0x0067dcd0
+void* __cdecl FUN_0067dcd0();                        // 0x0067dcd0
+void* __cdecl FUN_0067dcc0();                        // 0x0067dcc0 MessageServer
+void* __cdecl FUN_0067de40();                        // 0x0067de40 global accessor
+float __cdecl SPUIHelpers_GetElapsedSeconds();       // 0x00805080
+void  __cdecl FUN_00808230(void* w, float* v);       // 0x00808230
+extern float gF13ef61c;   // 0x013ef61c
+extern float gF1485720;   // 0x01485720
+int   __cdecl FUN_00435e90();                        // 0x00435e90 GetRecorderState
+void  __cdecl FUN_00435ed0(unsigned a, unsigned b);  // 0x00435ed0 RecordEvent2
+namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
+extern char g_15282b4[];  // 0x015282b4 callout format
+extern char g_15282c0[];  // 0x015282c0 callout format
+extern char g_15282cc[];  // 0x015282cc callout format
+void  __cdecl FUN_00571db0();                        // 0x00571db0 RemoveHandler
+void  __cdecl FUN_00f47380();                        // 0x00f47380 operator delete
+void* __cdecl FUN_0067dd30();                        // 0x0067dd30 ConfigManager
+void* __cdecl FUN_00607a60();                        // 0x00607a60 AuthManager
+void  __cdecl FUN_00806e40();                        // 0x00806e40 AutoSizeWindowForText
+void  __cdecl FUN_00806ca0();                        // 0x00806ca0 SetWindowPosition
+void  __cdecl FUN_00472f50();                        // 0x00472f50 formatted string build
+typedef uint16_t wchar16;
+
+struct Dir_s0066f150 {                                // SP asset directory
+    unsigned char GetLocalKey(int a, int b, void* key);   // 0x0054e460
+    unsigned char FUN_0054e740(int a, int b);             // 0x0054e740
+    unsigned char FUN_0054ed50(int a, int b, char flag);  // 0x0054ed50
+};
+
+struct FadeWindow_s0066f980 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09();
+    virtual unsigned GetFlags();   // +0x28
+};
+struct LargeView_s0066f980 {
+    void FUN_0066f980(void* arg);
+};
+
+struct MissionMsg_s0066f5c0 { char pad[8]; int type; int code; };   // type +8, code +0xc
+struct MissionCard_s0066f5c0 {
+    char pad[0x18];
+    int mSlotKey[10][2];                                            // +0x18, two 0x28-byte slots
+    bool FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg);
+    void FUN_0066f8e0(char on, int unused, int keyLo, int keyHi);
+};
+struct MissionRegistry_s0066f5c0 {
+    char pad[0x58];
+    Dir_s0066f150* mpAssetDir;                                     // +0x58
+    void FUN_006108a0(int keyLo, int keyHi);                        // 0x006108a0
+};
+inline MissionRegistry_s0066f5c0* Registry0066f5c0() { return (MissionRegistry_s0066f5c0*)FUN_0067cb30(); }
+
+struct DirT_s0066f9f0 {
+    char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);  // 0x0054e460
+    char FUN_0054e740(unsigned int lo, unsigned int hi);             // 0x0054e740
+};
+struct Str16_s0066f9f0 {
+    wchar16* mpBegin; wchar16* mpEnd; wchar16* mpCapacity; void* mpPad0c;
+};
+struct FeedRow_s0066f9f0 {
+    uint32_t mIdLo; uint32_t mIdHi; uint32_t mKeyLo; uint32_t mKeyHi;
+    Str16_s0066f9f0 mText; uint8_t mFlag; uint8_t mPad21[3]; uint32_t mState;
+};
+struct FeedEntry_s0066f9f0 {
+    uint8_t mPad00[0x10]; uint32_t mKeyLo; uint32_t mKeyHi;
+    uint8_t mPad18[0x50]; int mKind; uint8_t mPad6c[4];
+};
+struct Owner_s0066f9f0 {
+    void*    mpVt00;           // +0x00
+    void*    mpVt04;           // +0x04
+    void*    mpVt08;           // +0x08
+    void*    mpVt0c;           // +0x0c
+    void*    mPad10;           // +0x10
+    void*    mpAuth;           // +0x14
+    FeedRow_s0066f9f0 mRow[2];          // +0x18 / +0x40
+    uint32_t mField68;         // +0x68
+    uint32_t mPad6c;           // +0x6c
+    uint8_t  mActive70;        // +0x70
+    uint8_t  mPad71[3];        // +0x71
+    void*    mpWin74;          // +0x74
+    void*    mpWin78;          // +0x78
+    void*    mpWin7c;          // +0x7c
+    void*    mpWin80;          // +0x80
+    void*    mpWin84;          // +0x84
+    void*    mpCard[6][2];     // +0x88 (mpCard[k][i] = 0x88 + 8k + 4i)
+    void*    mpHandlerB8;      // +0xb8
+    uint32_t mBc;              // +0xbc
+    uint32_t mC0;              // +0xc0
+    uint32_t mC4;              // +0xc4
+    uint32_t mC8;              // +0xc8
+};
+// ---- items of slices s0066ee50 / s0066f9f0 end
+
+// @ 0x0066f130
+bool __cdecl FUN_0066f130(void* p) {
+    if (p) ((FnVoidII)VT(p)[31])(p, 0x1000, 0);
+    return false;
+}
+
+// @ 0x0066f150
+bool __cdecl FUN_0066f150(int a, int b) {
+    unsigned char key[12];
+    *(uint32_t*)&key[0] = 0;
+    *(uint32_t*)&key[4] = 0;
+    *(uint32_t*)&key[8] = 0;
+    void* r = FUN_0067cb30();
+    void* dir = *(void**)((char*)r + 0x58);
+    bool got = ((Dir_s0066f150*)dir)->GetLocalKey(a, b, key) != 0;
+    bool ok = false;
+    if (got) {
+        void* r2 = FUN_0067cb30();
+        void* dir2 = *(void**)((char*)r2 + 0x58);
+        if (((Dir_s0066f150*)dir2)->FUN_0054e740(a, b)) {
+            ok = true;
+        } else {
+            void* mgr = EA_GetManager();
+            if (((FnChr6)VT(mgr)[3])(mgr, key, 0, 0, 0, 0, 0)) ok = true;
+        }
+    }
+    if (ok) return true;
+    return false;
+}
+
+// @ 0x0066f1e0
+bool __fastcall FUN_0066f1e0(void* self) {
+    int v = *(int*)((char*)self + 0x68);
+    if (v != 0 && v != 8) return true;
+    return false;
+}
+
+// @ 0x0066f5c0
+bool MissionCard_s0066f5c0::FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg)
+{
+    (void)unused;
+    char* self = (char*)this;
+    if (msg->type != 0x287259f6) return false;
+    int code = msg->code;
+
+    if (code == 0x7c6d3c0) {
+        void* p = *(void**)(self + 0x74);
+        if (p) {
+            unsigned int v = ((FnIntV)VT(p)[0x28 / 4])(p);
+            if ((v >> 1) & 1) {
+                FUN_00435ed0(0xceaee5e8, FUN_00435e90());
+                void* server = FUN_0067dcc0();
+                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x245c58b1, 0, 0);
+                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 0);
+            } else {
+                FUN_00435ed0(0xceaee5e8, FUN_00435e90());
+                void* server = FUN_0067dcc0();
+                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x9bad1966, 0, 0);
+                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 1);
+            }
+        }
+        return true;
+    }
+
+    if (code == 0x7ce7450 || code == 0x7ce7460) {
+        int idx = (code != 0x7ce7460);
+        void* obj = FUN_0067de40();
+        void* obj2 = ((FnPtrV)VT(obj)[0x20 / 4])(obj);
+        ((FnVoidII)VT(obj2)[0x34 / 4])(obj2, *(int*)(self + 0x28 + idx * 0x28), 0);
+        UI::CalloutMessageBox(self + 8, g_15282b4);
+        *(int*)(self + 0x6c) = idx + 1;
+        return true;
+    }
+
+    if (code == 0x53d6fe3a) {
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x48, 0);
+        return true;
+    }
+    if (code == 0x53d6fe4a) {
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x20, 0);
+        return true;
+    }
+
+    if (code == 0xe9079479 || code == 0xb014f74c) {
+        int idx = (code != 0xb014f74c);
+        int kLo = *(int*)(self + 0x18 + idx * 0x28);
+        int kHi = *(int*)(self + 0x1c + idx * 0x28);
+        if ((kLo & kHi) == -1) return false;
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        if (!Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) return false;
+        void* mgr = FUN_0067dcd0();
+        if (!((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0)) return false;
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x7a43c598, key, 0);
+        return false;
+    }
+
+    if (code == 0xeebd36a1 || code == 0xe5a99ed4) {
+        int idx = (code != 0xe5a99ed4);
+        int kLo = *(int*)(self + 0x18 + idx * 0x28);
+        int kHi = *(int*)(self + 0x1c + idx * 0x28);
+        if ((kLo & kHi) == -1) return false;
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        if (Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) {
+            bool skip = Registry0066f5c0()->mpAssetDir->FUN_0054e740(kLo, kHi) != 0;
+            if (!skip) {
+                void* mgr = FUN_0067dcd0();
+                skip = ((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0) != 0;
+                if (!skip)
+                    Registry0066f5c0()->mpAssetDir->FUN_0054ed50(kLo, kHi, 1);
+            }
+            if (skip) {
+                UI::CalloutMessageBox(0, g_15282cc);
+                return false;
+            }
+        }
+        Registry0066f5c0()->FUN_006108a0(kLo, kHi);
+        return false;
+    }
+
+    return false;
+}
+
+// @ 0x0066f8e0
+void MissionCard_s0066f5c0::FUN_0066f8e0(char on, int unused, int keyLo, int keyHi)
+{
+    (void)unused;
+    void** slot = (void**)((char*)this + 0xb0);
+    volatile int* idp = (volatile int*)((char*)this + 0x20);
+    for (int i = 0; i < 2; ++i, ++slot, idp += 10) {
+        if (idp[0] == keyLo && idp[1] == keyHi) {
+            void* w1 = slot[-2];
+            if (w1) ((FnVoidII)VT(w1)[0x7c / 4])(w1, 1, 0);
+            if (on != 0) {
+                void* w3 = slot[0];
+                if (w3) ((FnVoidII)VT(w3)[0x7c / 4])(w3, 1, 1);
+                void* server = FUN_0067dcc0();
+                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x53dd093, 0, 0);
+            } else {
+                void* w2 = slot[-4];
+                if (w2) ((FnVoidII)VT(w2)[0x7c / 4])(w2, 1, 1);
+                UI::CalloutMessageBox(0, g_15282c0);
+            }
+        }
+    }
+}
+
+// @ 0x0066f980
+void LargeView_s0066f980::FUN_0066f980(void* arg) {
+    (void)arg;
+    FadeWindow_s0066f980** p = (FadeWindow_s0066f980**)((char*)this + 0xa8);
+    int n = 2;
+    do {
+        if (*p && ((*p)->GetFlags() & 1)) {
+            float v[4];
+            v[3] = SPUIHelpers_GetElapsedSeconds() * gF13ef61c;
+            v[0] = 0.0f;
+            v[1] = 0.0f;
+            v[2] = gF1485720;
+            FUN_00808230(*p, v);
+        }
+        ++p;
+    } while (--n);
+}
+
+// @ 0x0066f9f0
+void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
+    (void)edx;
+    Owner_s0066f9f0* o = (Owner_s0066f9f0*)self;
+    if (o->mpWin78 == 0) return;
+    ((Fn_v2i)VS(o->mpWin78, 0x7c))(o->mpWin78, 1, 1);
+
+    if (arg != 0) {
+        if (o->mpWin80) ((Fn_v2i)VS(o->mpWin80, 0x7c))(o->mpWin80, 1, 1);
+        if (o->mpWin84 == 0) return;
+        ((Fn_v2i)VS(o->mpWin84, 0x7c))(o->mpWin84, 1, 0);
+        return;
+    }
+    if (o->mpWin80) ((Fn_v2i)VS(o->mpWin80, 0x7c))(o->mpWin80, 1, 0);
+    if (o->mpWin84) ((Fn_v2i)VS(o->mpWin84, 0x7c))(o->mpWin84, 1, 1);
+
+    for (int i = 0; i < 2; ++i) {
+        FeedRow_s0066f9f0* r = &o->mRow[i];
+        void* img = o->mpCard[2][i];
+        if (img != 0) {
+            ((Fn_vp)VS(img, 0x80))(img, r->mText.mpBegin);
+            ((void (__cdecl*)(void*, int, int))FUN_00806e40)(img, 0, 0);
+            if (((Fn_p)VS(img, 0x10))(img) != 0) {
+                void* child = ((Fn_p)VS(img, 0x10))(img);
+                float* r1 = ((Fn_f)VS(child, 0x38))(child);
+                float a0 = r1[0], a2 = r1[2];
+                float* r2 = ((Fn_f)VS(img, 0x38))(img);
+                ((Fn_vff)VS(img, 0x70))(img,
+                    (a2 + a0) * 0.5f - (r2[2] - r2[0]) * 0.5f, r2[1]);
+            }
+            char keyFlag = (char)((r->mKeyLo & r->mKeyHi) != 0xffffffffu);
+            void* cfg = ((void* (__cdecl*)())FUN_0067dd30)();
+            char needCfg = (char)(((Fn_pi)VS(cfg, 0x30))(cfg, 0x5de7b4a) != 0);
+            void* am = ((void* (__cdecl*)())FUN_00607a60)();
+            char haveAuth = ((Fn_c)VS(am, 0x24))(am);
+            char f10;
+            if (needCfg != 0 || haveAuth != 0) f10 = 0;
+            else                               f10 = (char)(keyFlag == 0);
+            ((Fn_v2i)VS(img, 0x7c))(img, 2, f10);
+        }
+
+        uint32_t idLo = r->mIdLo, idHi = r->mIdHi;
+        char flag50 = (char)r->mFlag;
+        char flag14 = 0, flag18 = 0;
+        if ((idLo & idHi) != 0xffffffffu && (idLo | idHi) != 0u) {
+            if (((Fn_chuu)FUN_0066f150)(idLo, idHi)) {
+                void* dir = ((void* (__cdecl*)())FUN_0067cb30)();
+                dir = *(void**)((char*)dir + 0x58);
+                if (!((DirT_s0066f9f0*)dir)->FUN_0054e740(idLo, idHi)) flag18 = 1;
+            } else if (flag50 != 0) {
+                void* am = ((void* (__cdecl*)())FUN_00607a60)();
+                if (!((Fn_c)VS(am, 0x24))(am)) flag14 = 1;
+            }
+        }
+        void* c0 = o->mpCard[0][i];
+        if (c0) ((Fn_v2i)VS(c0, 0x7c))(c0, 1, flag14);
+        void* c1 = o->mpCard[1][i];
+        if (c1) ((Fn_v2i)VS(c1, 0x7c))(c1, 1, flag18);
+    }
+
+    {
+        void* am = ((void* (__cdecl*)())FUN_00607a60)();
+        if (((Fn_c)VS(am, 0x24))(am)) return;
+    }
+
+    uint8_t seen[2];
+    seen[0] = 0; seen[1] = 0;
+    {
+        void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
+        FeedEntry_s0066f9f0* begin = *(FeedEntry_s0066f9f0**)((char*)pol + 0xc8);
+        uint32_t count = (uint32_t)((char*)*(void**)((char*)pol + 0xcc) - (char*)begin) / 0x70u;
+        if (count != 0) {
+            FeedEntry_s0066f9f0* e = begin;
+            do {
+                if (e->mKind == 2) {
+                    if (e->mKeyLo == o->mRow[0].mKeyLo && e->mKeyHi == o->mRow[0].mKeyHi)
+                        seen[0] = 1;
+                    if (e->mKeyLo == o->mRow[1].mKeyLo && e->mKeyHi == o->mRow[1].mKeyHi)
+                        seen[1] = 1;
+                }
+                ++e;
+            } while (--count != 0);
+        }
+    }
+
+    for (int i = 0; i < 2; ++i) {
+        FeedRow_s0066f9f0* row = &o->mRow[i];
+        void* s5 = o->mpCard[5][i];
+        if (s5) ((Fn_v2i)VS(s5, 0x7c))(s5, 1, seen[i]);
+        void* s3 = o->mpCard[3][i];
+        if (s3 == 0) continue;
+
+        char al;
+        if ((row->mKeyLo & row->mKeyHi) == 0xffffffffu)                         al = 0;
+        else if (seen[i] != 0)                                                  al = 0;
+        else {
+            void* am = ((void* (__cdecl*)())FUN_00607a60)();
+            unsigned __int64 authId = ((Fn_u)VS(am, 0x40))(am);
+            if (row->mIdLo == (uint32_t)authId && row->mIdHi == (uint32_t)(authId >> 32))
+                al = 0;
+            else if (row->mIdLo == 0xfffffffeu && row->mIdHi == 0xffffffffu)
+                al = 0;
+            else
+                al = 1;
+        }
+        ((Fn_v2i)VS(s3, 0x7c))(s3, 1, al);
+
+        if (o->mpCard[3][i] == 0) continue;
+        void* s1 = o->mpCard[1][i];
+        if (s1 == 0) continue;
+
+        float* q1 = ((Fn_f)VS(s1, 0x38))(s1);
+        float sz = q1[2];
+        float* q2 = ((Fn_f)VS(s3, 0x38))(s3);
+        ((Fn_vff)VS(s3, 0x70))(s3, sz, q2[1]);
+
+        float* rc = ((Fn_f)VS(o->mpCard[3][i], 0x38))(o->mpCard[3][i]);
+        float x = rc[0], y = rc[1], z = rc[2], w = rc[3];
+        float cx = (x + z) * 0.5f;
+        float cy = (w + y) * 0.5f;
+        void* s4 = o->mpCard[4][i];
+        if (s4) ((void (__cdecl*)(void*, float, float))FUN_00806ca0)(s4, cx, cy);
+        void* s5b = o->mpCard[5][i];
+        if (s5b) ((void (__cdecl*)(void*, float, float))FUN_00806ca0)(s5b, cx, cy);
+
+        void* c0 = o->mpCard[0][i];
+        if (c0 != 0) {
+            float* r0 = ((Fn_f)VS(c0, 0x38))(c0);
+            ((Fn_vff)VS(c0, 0x70))(c0, z, r0[1]);
+        }
+        void* c1 = o->mpCard[1][i];
+        if (c1 != 0) {
+            float* r1 = ((Fn_f)VS(c1, 0x38))(c1);
+            ((Fn_vff)VS(c1, 0x70))(c1, z, r1[1]);
+        }
+    }
+}
+
+// @ 0x0066fee0
+void __fastcall FUN_0066fee0(void* self) {
+    Owner_s0066f9f0* o = (Owner_s0066f9f0*)self;
+    o->mpVt00 = (void*)0x1400888;
+    o->mpVt04 = (void*)0x1400880;
+    o->mpVt08 = (void*)0x1400874;
+    o->mpVt0c = (void*)0x1400864;
+    if (o->mpHandlerB8 != 0) {
+        void* h = o->mpHandlerB8;
+        o->mpHandlerB8 = 0;
+        ((void (__cdecl*)(void*, unsigned int, unsigned int, unsigned int, unsigned int))FUN_00571db0)
+            (h, o->mBc, o->mC0, o->mC4, o->mC8);
+    }
+    for (int k = 5; k >= 0; --k) {
+        for (int i = 1; i >= 0; --i) {
+            void* c = o->mpCard[k][i];
+            if (c) ((Fn_v)VS(c, 0x04))(c);
+        }
+    }
+    if (o->mpWin84) ((Fn_v)VS(o->mpWin84, 0x04))(o->mpWin84);
+    if (o->mpWin80) ((Fn_v)VS(o->mpWin80, 0x04))(o->mpWin80);
+    if (o->mpWin7c) ((Fn_v)VS(o->mpWin7c, 0x04))(o->mpWin7c);
+    if (o->mpWin78) ((Fn_v)VS(o->mpWin78, 0x04))(o->mpWin78);
+    if (o->mpWin74) ((Fn_v)VS(o->mpWin74, 0x04))(o->mpWin74);
+    for (int i = 1; i >= 0; --i) {
+        Str16_s0066f9f0* t = &o->mRow[i].mText;
+        int n = (int)((char*)t->mpCapacity - (char*)t->mpBegin) & ~1;
+        if (n > 2 && t->mpBegin != 0)
+            ((void (__cdecl*)(void*))FUN_00f47380)(t->mpBegin);
+    }
+    if (o->mpAuth != 0) ((Fn_v)VS(o->mpAuth, 0x04))(o->mpAuth);
+    o->mpVt0c = (void*)0x13ec458;
+    o->mpVt04 = (void*)0x13eb394;
+    o->mpVt00 = (void*)0x13eb938;
+}
+
 // globals this file uses, with the values the game starts with
 int g_ids24[24] = { -425029036, -1006820943, 499238785, 1162069484, 865938423, -1457256794, -424608304, 1842303896, 869465332, 1742608498, 17020231, -1314301516, -1753213125, -1418951972, -1481691660, 767859675, -648044111, -432128420, -1222657189, -245384517, -367769363, -2134746451, -2003774087, -2143011728 };  // 0x01400420
 MapU gMapU;  // 0x01527b8c

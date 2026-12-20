@@ -46,3 +46,7 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4680@@YAXPAUGlyphKey_8d4680@@0HUGlyphLess_8d4680@@@Z  008d4680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  @FUN_008d6410@8  008d6410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d41b0@TSI@@QAEXPAUOwnerNode@@@Z  008d41b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  _FUN_008ddf70@16  008ddf70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?deleting_dtor@EditorResource@@QAEPAXH@Z  008ddfb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?ctor@PropertyList@@QAEPAU1@XZ  008ddff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?Fn8de1b0@@YAHH@Z  008de1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

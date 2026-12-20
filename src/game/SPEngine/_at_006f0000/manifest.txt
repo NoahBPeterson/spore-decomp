@@ -42,3 +42,22 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?UpdateEffects@cRenderInstanceSet@@QAEXH@Z  006f4280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ??0FilterChain_006f8d40@@QAE@XZ  006f8d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?CopyFilters_006f8710@@YA?AUFilterIterator_006f8710@@UConstFilterIterator_006f8710@@0U1@@Z  006f8710  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?ContainsKey@EffectsRenderer@port_006f1770@@QAEHI@Z  006f2000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?Alloc10@port_006f1770@@YGPAUNode10_s006f20a0@1@PAU21@@Z  006f20a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?FindOrInsert@HtTableB@port_006f1770@@QAEPAPAUResSub@2@PBUKey8@2@@Z  006f20f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?FreeBucketList@port_006f1770@@YGXPAPAUHashNode@1@I@Z  006f2270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?Remove@Owner23d0@port_006f1770@@QAEXH@Z  006f23d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?FreeBucketList2@port_006f1770@@YGXPAPAUBucketNode@1@I@Z  006f2430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?AssignByKey@port_006f1770@@YAXIPAUResSub@1@@Z  006f24a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ??AMap@port_006f2510@@QAEAAUValue@1@ABI@Z  006f2510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?ClearAll@EffectsRenderer@port_006f1770@@QAE_NXZ  006f2620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ??1cResourcesBase_s006f2fb0@port_006f2710@@UAE@XZ  006f2e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?Dtor2f70@port_006f2710@@YIXPAUcEffectsResources_s006f2f70@1@@Z  006f2f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ??0cResourcesBase_s006f2fb0@port_006f2710@@QAE@XZ  006f2fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ??0cEffectsResources31b0@port_006f2710@@QAE@XZ  006f31b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?RetMinus1@port_006f2710@@YGHHHHH@Z  006f2f30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?RetThird@port_006f2710@@YGHHHH@Z  006f2f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?ResetEffectStates@port_006f2710@@YAXXZ  006f3290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?ApplyStateFromProperty@port_006f2710@@YAXPAXM@Z  006f32e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?ReleaseIf@Owner33d0@port_006f2710@@QAEXXZ  006f33d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ??1cModelInstanceSet@port_006f3410@@QAE@XZ  006f3d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

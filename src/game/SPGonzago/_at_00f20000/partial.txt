@@ -6,3 +6,4 @@
                candidate iteration loop over the eastl vector is not fully recovered.
 00f25f80  n/a      incomplete: jumptable serialization function not reconstructed flags: /O2 /MD /Gy /TP; match/slices/s00f25a40/s00f25a40.cpp mentions this address and may hold an earlier draft.
 00f264d0  n/a      incomplete: stride-0x534/0x188 container search not reconstructed flags: /O2 /MD /Gy /TP; match/slices/s00f25a40/s00f25a40.cpp mentions this address and may hold an earlier draft.
+00f2d7e0  1009  incomplete: stub; body needs cVarListSerializer ctor 0x00692f90 + Load 0x00693e10, then the 0x20c float-vector normalisation loop (fld/fsqrt/1.0 division) and 0x34-element adjustment. Too much unknown layout for the remaining budget

@@ -238,6 +238,52 @@ cMissionManagerFactory* cMissionManagerFactory::Construct()
     return this;
 }
 
+// ---- items of slice s00d01820 begin (lifted byte-exact; rbtree pair-key copy subtree)
+extern "C" unsigned char g_013ebb38[];    // 0x013ebb38 EASTL allocator file name
+extern "C" unsigned char g_013f09b4[];    // 0x013f09b4 "Simulator" allocation tag
+struct C_00e2b7f0_s00d01820 { int FUN_00e2b7f0(unsigned int, unsigned int); };  // 0x00e2b7f0 DoCreateNode
+struct C_00d01820_s00d01820 { int FUN_00d01820(unsigned int, unsigned int); };  // 0x00d01820 self-recursion
+extern "C" int __cdecl FUN_00f473a0(...);   // 0x00f473a0 EASTL allocator
+
+// @ 0x00d01820
+extern "C" int __fastcall FUN_00d01820(char* value, int unused, int obj, int value2)
+{
+    int ptr2;
+    int ptr3;
+    int value4;
+    int result = (int)((C_00e2b7f0_s00d01820*)(int)value)->FUN_00e2b7f0((unsigned int)obj, (unsigned int)value2);
+    int value3 = *(int*)obj;
+    value2 = result;
+    if (value3 != 0) {
+        *(int*)result = (int)((C_00d01820_s00d01820*)(int)value)->FUN_00d01820((unsigned int)value3, (unsigned int)result);
+    }
+    int ptr = *(int*)((char*)obj + 4);
+    if (ptr != 0) {
+        do {
+            ptr2 = (int)FUN_00f473a0((unsigned int)24, (unsigned int)(int)g_013f09b4, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+            ptr3 = ptr2 + 16;
+            if (ptr3 != 0) {
+                *(int*)ptr3 = *(int*)((char*)ptr + 0x10);
+                *(int*)((char*)ptr3 + 4) = *(int*)((char*)ptr + 0x14);
+            }
+            *(int*)ptr2 = 0;
+            *(int*)((char*)ptr2 + 4) = 0;
+            *(int*)((char*)ptr2 + 8) = result;
+            *(unsigned char*)((char*)ptr2 + 0xc) = *(unsigned char*)((char*)ptr + 0xc);
+            *(int*)((char*)result + 4) = ptr2;
+            value4 = *(int*)ptr;
+            if (value4 != 0) {
+                *(int*)ptr2 = (int)((C_00d01820_s00d01820*)(int)value)->FUN_00d01820((unsigned int)value4, (unsigned int)ptr2);
+            }
+            ptr = *(int*)((char*)ptr + 4);
+            result = ptr2;
+        } while (ptr != 0);
+        return value2;
+    }
+    return result;
+}
+// ---- items of slice s00d01820 end
+
 // @ 0x00d06d80
 namespace SP {
 struct Fn692f90 { void* __thiscall call(void* a, void* b, void* c); };  // 0x00692f90

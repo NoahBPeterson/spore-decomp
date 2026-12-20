@@ -602,78 +602,89 @@ void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const 
     }
 }
 
-// 0x005462f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005462f0/s005462f0.cpp
-void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wchar_t* name)
-{
-    HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
-    eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
-    const wchar_t* wsEnd = gFeedWhitespace;
-    while (*wsEnd != 0)
-        ++wsEnd;
-    size_type firstNonWs = charData->find_first_not_of(gFeedWhitespace, 0, wsEnd - gFeedWhitespace);
-    charData->erase(0, firstNonWs);
-    wsEnd = gFeedWhitespace;
-    while (*wsEnd != 0)
-        ++wsEnd;
-    size_type lastNonWs = charData->find_last_not_of(gFeedWhitespace, eastl::WideStringOps::npos, wsEnd - gFeedWhitespace);
-    charData->erase(lastNonWs + 1, eastl::WideStringOps::npos);
+// stand-ins for the machine-shaped wide-string helpers (addresses in the names)
+struct WStringErase_s004228e0 { void Erase(unsigned int); void Erase(unsigned int, unsigned int); }; // 0x004228e0
+struct WStringFindFirst_s00547900 { int Find(unsigned int, unsigned int, unsigned int); };          // 0x00547900
+struct WStringFindLast_s00547970 { int Find(unsigned int, unsigned int, unsigned int, unsigned int); }; // 0x00547970
 
-    unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
-    if (0x714baa66 < tagHash) {
-        if (tagHash < 0xce191a63) {
-            if (tagHash != 0xce191a62) {
-                if (tagHash < 0x97bbab5d) {
-                    if (tagHash == 0x97bbab5c) { parser->EndAuthorID(); return; }
-                    if (tagHash == 0x725b8629) { parser->EndList(); return; }
-                    if (tagHash != 0x8231a2b3) {
-                        if (tagHash != 0x845b3524) return;
-                        parser->EndNextID(); return;
-                    }
-                } else if (tagHash != 0xc3753dfe) {
-                    if (tagHash != 0xcb74142a) return;
-                    parser->EndUpdated(); return;
-                }
-                parser->EndFeed(); return;
-            }
-        } else {
-            if (0xe647c99b < tagHash) {
-                if (tagHash == 0xecce3150) { parser->EndAuthor(); return; }
-                if (tagHash != 0xffb4ae9f) return;
-                parser->EndList(); return;
-            }
-            if (tagHash == 0xe647c99b) { parser->EndScreenName(); return; }
-            if (tagHash != 0xd6360d71) {
-                if (tagHash != 0xdce0e62d) return;
-                parser->EndTitle(); return;
-            }
-        }
-        parser->EndSubtitle(); return;
-    }
-    if (tagHash == 0x714baa66) { parser->EndSubcount(); return; }
-    if (tagHash < 0x2f8b3bf5) {
-        if (tagHash != 0x2f8b3bf4) {
-            if (0x13f23f45 < tagHash) {
-                if (tagHash != 0x1966dc85) { if (tagHash != 0x1ea2edbc) return; parser->EndTitle(); return; }
-                parser->EndId(); return;
-            }
-            if (tagHash == 0x13f23f45) { parser->EndSubcount(); return; }
-            if (tagHash == 0x214b72f) { parser->EndUpdated(); return; }
-            if (tagHash != 0x7319b23) { if (tagHash != 0xedb4507) return; parser->EndAuthor(); return; }
-        }
-        parser->EndName();
-    } else {
-        if (tagHash < 0x5cca0011) {
-            if (tagHash == 0x5cca0010) { parser->EndDoc(); return; }
-            if (tagHash != 0x3b6a85ad) {
-                if (tagHash == 0x4cc1948a) { parser->EndUserID(); return; }
-                if (tagHash != 0x5be92a85) return;
-                parser->EndField20(); return;
-            }
-            parser->EndAuthorID(); return;
-        }
-        if (tagHash == 0x603ddcb1) { parser->EndList(); return; }
-        if (tagHash != 0x687720a6) return;
-        parser->EndId();
+// @ 0x005462f0
+void SP::Feed::HandshakeParserRetail::EndElementHandler(void* a4, const wchar_t* a8)
+{
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l20;
+    int dead_0[2];
+    int v_l32;
+    int dead_1[2];
+    v_l16_i = (int)a4;
+    v_l8 = v_l16_i + 16;
+    v_l20 = (int)gFeedWhitespace;
+    while ((int)*(unsigned short*)(char*)v_l20 != 0)
+        v_l20 = v_l20 + 2;
+    ((WStringErase_s004228e0*)v_l8)->Erase((unsigned int)0, (unsigned int)((WStringFindFirst_s00547900*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)0, (unsigned int)(v_l20 - (int)gFeedWhitespace >> 1)));
+    v_l32 = (int)gFeedWhitespace;
+    while ((int)*(unsigned short*)(char*)v_l32 != 0)
+        v_l32 = v_l32 + 2;
+    ((WStringErase_s004228e0*)v_l8)->Erase((unsigned int)(int)(((WStringFindLast_s00547970*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)-1, (unsigned int)(v_l32 - (int)gFeedWhitespace >> 1), (unsigned int)-1) + 1));
+    v_l12_40 = (int)(int)EA::Hash::FNV1_String16((const wchar_t*)(unsigned int)a8, (unsigned int)-2128831035, (unsigned int)0);
+    switch ((unsigned int)((v_l12_40))) {
+    case 1556742160:
+        ((HandshakeParserRetail*)v_l16_i)->EndDoc();
+        break;
+    case -2074397404:
+        ((HandshakeParserRetail*)v_l16_i)->EndNextID();
+        break;
+    case 1287754890:
+        ((HandshakeParserRetail*)v_l16_i)->EndUserID();
+        break;
+    case 1542007429:
+        ((HandshakeParserRetail*)v_l16_i)->EndField20();
+        break;
+    case -431502949:
+        ((HandshakeParserRetail*)v_l16_i)->EndScreenName();
+        break;
+    case -4936033:
+    case 1614666929:
+    case 1918600745:
+        ((HandshakeParserRetail*)v_l16_i)->EndList();
+        break;
+    case -2110676301:
+    case -1015726594:
+        ((HandshakeParserRetail*)v_l16_i)->EndFeed();
+        break;
+    case -322031280:
+    case 249251079:
+        ((HandshakeParserRetail*)v_l16_i)->EndAuthor();
+        break;
+    case 120691491:
+    case 797654004:
+        ((HandshakeParserRetail*)v_l16_i)->EndName();
+        break;
+    case -1749308580:
+    case 996836781:
+        ((HandshakeParserRetail*)v_l16_i)->EndAuthorID();
+        break;
+    case -589240787:
+    case 513994172:
+        ((HandshakeParserRetail*)v_l16_i)->EndTitle();
+        break;
+    case -837215646:
+    case -701100687:
+        ((HandshakeParserRetail*)v_l16_i)->EndSubtitle();
+        break;
+    case 426171525:
+    case 1752637606:
+        ((HandshakeParserRetail*)v_l16_i)->EndId();
+        break;
+    case -881585110:
+    case 34912047:
+        ((HandshakeParserRetail*)v_l16_i)->EndUpdated();
+        break;
+    case 334643013:
+    case 1900784230:
+        ((HandshakeParserRetail*)v_l16_i)->EndSubcount();
+        break;
     }
 }
 
@@ -779,21 +790,51 @@ SP::Feed::LinkRange* SP::Feed::LinkMap::FindRange(LinkRange* outRange, const wch
     return outRange;
 }
 
-// 0x00548a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00548a30/s00548a30.cpp
-namespace eastl {
-template <> SP::Feed::FeedDescription*
-FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::EraseRange(
-    SP::Feed::FeedDescription* first, SP::Feed::FeedDescription* last)
+// stand-ins for the machine-shaped 0x70-byte element helpers (addresses in the names)
+struct FeedElemAssign_s005496a0 { void Assign(unsigned int); };    // 0x005496a0
+struct FeedElemDtor_s00547840 { void Destroy(); };                 // 0x00547840
+struct FeedVector_s00548a30 { int EraseRange(int a4, int a8); };   // 0x00548a30
+extern "C" void __cdecl FUN_00f47380(...);                         // 0x00f47380
+#pragma pack(push, 1)
+struct Frame_s00548a30 {
+    int v_l132;
+    int v_l128;
+    int dead0[17];
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int dead1[8];
+    char dead2;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void DeleteIfFlagged_s00548a30(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+// @ 0x00548a30
+int FeedVector_s00548a30::EraseRange(int a4, int a8)
 {
-    SP::Feed::FeedDescription* dst = first;
-    for (SP::Feed::FeedDescription* cur = last; cur != mpEnd; ++cur, ++dst)
-        *dst = *cur;
-    for (SP::Feed::FeedDescription* cur = dst; cur < mpEnd; ++cur)
-        cur->~FeedDescription();
-    mpEnd -= (last - first);
-    return first;
+    Frame_s00548a30 fb;
+    fb.v_l56 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l10 = (unsigned char)0;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l11 = (unsigned char)0;
+    fb.v_l52 = a4;
+    fb.v_l48 = a8;
+    for (; fb.v_l48 != fb.v_l56; fb.v_l52 = fb.v_l52 + 112, fb.v_l48 = fb.v_l48 + 112)
+        ((FeedElemAssign_s005496a0*)fb.v_l52)->Assign((unsigned int)fb.v_l48);
+    fb.v_l8 = fb.v_l52;
+    fb.v_l132 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l128 = fb.v_l8;
+    for (; (unsigned int)fb.v_l128 < (unsigned int)fb.v_l132; fb.v_l128 = fb.v_l128 + 112) {
+        ((FeedElemDtor_s00547840*)fb.v_l128)->Destroy();
+        DeleteIfFlagged_s00548a30(fb.v_l128, 0);
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 112 * 112);
+    return a4;
 }
-}  // namespace eastl
 
 namespace eastl {
 

@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
+extern "C" char g_13ebcdc[];   // 0x013ebcdc  Editor::cPropertyList base vtable
 extern "C" char g_13effa8[];
 extern "C" char g_13f3a68[];
 extern "C" char g_140a2e0[];
@@ -20,6 +21,7 @@ extern "C" char g_14f8f44[];   // 0x014f8f44  IID_IDirectInput8W
 extern "C" char g_14f8e9c[];   // 0x014f8e9c  c_dfDIJoystick2
 extern unsigned long (__stdcall* g_XInputGetState)(unsigned long, void*);  // 0x01667a5c
 extern bool g_bXInputInitialized;  // 0x01667a58
+extern int g_01667aa0;  // 0x01667aa0  the resource manager, swapped by Fn8de1b0
 
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -2556,6 +2558,102 @@ void EditorResource::dtor()
     if (p != 0)
         ((::MemPool*)g_pMemAlloc)->Release((int)(p));
     vtbl = (void**)g_13eb938;
+}
+
+// @ 0x008dde50
+extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3, int unused)
+{
+    char result = 0;
+    if (self == 0 || dst == 0)
+        return 0;
+    void* s = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x18 / 4]))(self);
+    if (s == 0)
+        return 0;
+    char flag = a3 != 0 ? *a3 : 0;
+    unsigned size = ((unsigned (__thiscall*)(void*))(((void**)*(void**)s)[0x1c / 4]))(s);
+    size -= (unsigned)(-(int)(flag != 0) & 4);
+    void* info = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x10 / 4]))(self);
+    unsigned* iv = (unsigned*)info;
+    *(unsigned*)((char*)dst + 8) = iv[0];
+    *(unsigned*)((char*)dst + 0xc) = iv[1];
+    *(unsigned*)((char*)dst + 0x10) = iv[2];
+    if (dst->mpData != 0)
+        ((::MemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
+    dst->mpData = ((MemAlloc*)g_pMemAlloc)->Alloc((int)size, 0, 0, 0, 0, 0);
+    if (dst->mpData != 0 && (flag == 0 || FUN_008ddde0((EA::IO::IStream*)s, 0) != -1)) {
+        unsigned got = ((unsigned (__thiscall*)(void*, void*, unsigned))(((void**)*(void**)s)[0x30 / 4]))(s, dst->mpData, size);
+        if (got == size) {
+            dst->mSize = (int)got;
+            result = 1;
+        } else {
+            ((::MemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
+            dst->mpData = 0;
+        }
+    }
+    dst->mSize = dst->mpData != 0 ? (int)size : 0;
+    return result;
+}
+
+// @ 0x008ddf70
+extern "C" char __stdcall FUN_008ddf70(int self, void* other, int a3, int a4)
+{
+    char result = 0;
+    void* s = ((void* (__thiscall*)(void*))(((void**)*(void**)other)[0x18 / 4]))(other);
+    if (s != 0) {
+        int v = *(int*)(self + 0x14);
+        if (v != 0)
+            result = ((char (__thiscall*)(void*, int, int))(((void**)*(void**)s)[0x38 / 4]))(
+                s, v, *(int*)(self + 0x18));
+    }
+    return result;
+}
+
+// @ 0x008ddfb0
+void* EditorResource::deleting_dtor(int flags)
+{
+    void* p = mpData;
+    vtbl = (void**)g_1436a00;
+    if (p != 0)
+        ((::MemPool*)g_pMemAlloc)->Release((int)(p));
+    vtbl = (void**)g_13eb938;
+    if (flags & 1)
+        operator_delete__(this);
+    return this;
+}
+
+struct PropertyList {
+    PropertyList* ctor();      // 0x008ddff0
+};
+
+// @ 0x008ddff0
+PropertyList* PropertyList::ctor()
+{
+    char* p = (char*)this;
+    *(void**)p = (void*)g_13ebcdc;
+    _InterlockedExchange((volatile long*)(p + 4), 0);
+    *(int*)(p + 8) = 0;
+    *(int*)(p + 0xc) = 0;
+    *(int*)(p + 0x10) = 0;
+    *(void**)p = (void*)g_1436a00;
+    *(int*)(p + 0x14) = 0;
+    *(int*)(p + 0x18) = 0;
+    return this;
+}
+
+// @ 0x008de020
+unsigned long long SwizzleUint64(unsigned int a, unsigned int b)
+{
+    unsigned int hi = (((a << 16) | ((((a & 0xff00u) << 16) | (a & 0xff0000u)) >> 16)) << 8) | (a >> 24);
+    unsigned int lo = (((b >> 16) | ((((b & 0xff0000u) >> 16) | (b & 0xff00u)) << 16)) >> 8) | (b << 24);
+    return ((unsigned long long)hi << 32) | lo;
+}
+
+// @ 0x008de1b0
+int Fn8de1b0(int v)
+{
+    int old = g_01667aa0;
+    g_01667aa0 = v;
+    return old;
 }
 
 // globals this file uses, with the values the game starts with

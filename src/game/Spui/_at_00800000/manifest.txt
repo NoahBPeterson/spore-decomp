@@ -5,6 +5,15 @@
 ../src/game/Spui/_at_00800000.cpp  ?f_8010a0@@YGPAXHPAX@Z  008010a0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?f_801100@@YGPAXHPAX@Z  00801100  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Sub_8028e0@@YI_NPAX@Z  008028e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?FUN_00803710@@YAHHHPAUDragDropCaptureWin@@@Z  00803710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Get0x1c@Sec@@QAEHXZ  00804640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?SetFrame@AnimationControl@port_00804730@@QAEXHH_N@Z  00804730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?DtorBody@cSPUIFrameSequencer@@QAEXXZ  008048c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?SetSequence@cSPUIFrameSequencer_s00804921@@QAE_NPAUIFrameSet_s00804921@@@Z  00804920  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?DeletingDtor@cSPUIFrameSequencer@UTFWin@@QAEPAXD@Z  00804e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?SetInnerFlag@InnerSetter@@QAEXE@Z  0080d5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?ShaderBind@@YAEPAX0@Z  0080d620  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?FUN_0080d670@@YAEPAXPAE@Z  0080d670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?DeleteThis@Holder@@QAEPAU1@E@Z  00809fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080a5f0@@YAXXZ  0080a5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080aa20@@YA_NPAX@Z  0080aa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
