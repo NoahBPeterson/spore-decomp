@@ -347,10 +347,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
         IComplexityBar* bar = (IComplexityBar*)f18->FindWindowByID(0x10edf11);
         if (bar != 0) {
             float pct = f34 * 100.0f;
-            if (pct < 0.0f)
-                pct = 0.0f;
-            if (pct > 100.0f)
-                pct = 100.0f;
+            pct = SseClamp(pct, 0.0f, 100.0f);
             bar->SetPercent(pct);
         }
     }
@@ -364,24 +361,28 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
 
     {
         int half = g_stepTime / 2;
-        int dist = (f38 < half) ? (half - f38) : (f38 - half);
-        float ratio = (float)dist / (float)half;
+        float ratio;
+        if (f38 < half)
+            ratio = (float)(half - f38) / (float)half;
+        else
+            ratio = (float)(f38 - half) / (float)half;
 
+        IWindow_s005a_6e60* w = f18;
+        typedef void (__thiscall *SetColorFn)(IWindow_s005a_6e60*, uint32_t);
         SP::cSPColorRGBA rgba;
         rgba.r = g_highlightRGB[0];
+        SetColorFn* slot = (SetColorFn*)(*(char**)w + 0x5c);
         rgba.g = g_highlightRGB[1];
         rgba.b = g_highlightRGB[2];
         rgba.a = ratio;
-        f18->SetColor(ColorRGBAToU32((float const*)&rgba));
+        (*slot)(w, ColorRGBAToU32((float const*)&rgba));
 
         f38 += delta;
         if (f38 > g_stepTime) {
             if (!f3c) {
-                SP::cSPColorRGB rgb;
-                rgb.r = g_highlightRGB[0];
-                rgb.g = g_highlightRGB[1];
-                rgb.b = g_highlightRGB[2];
-                f18->SetColor(SP::ColorRGBToU32(&rgb));
+                IWindow_s005a_6e60* w2 = f18;
+                SetColorFn* slot2 = (SetColorFn*)(*(char**)w2 + 0x5c);
+                (*slot2)(w2, SP::ColorRGBToU32((SP::cSPColorRGB*)g_highlightRGB));
                 f3d = false;
                 return;
             }
