@@ -1,4 +1,6 @@
 # va  diff-bytes  reason
+007598f0  0  other: moved from slices/s00759540/s00759540.cpp
+00759ba0  0  other: moved from slices/s00759540/s00759540.cpp
 00758480 123 COMPLETE Update: reset three max and three min bounds to FLT_MAX/-FLT_MAX, zero the optional weight, then call FUN_00729c60 for every 4-byte entry of the +0xc/+0x10 array; only SSE constant materialisation and the loop register plan differ; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast; difftest PASS (368 valid inputs, 79.7% coverage)
 00758680 407 COMPLETE vector<int>::insert(pos,n,value): capacity check on the byte delta, in-place path (tail memcpy + memmove or fill) and growth path (max(2*old,old+n) elements, Graphics allocator with file/0xd1, prefix/fill/tail copies, array-delete guard); branch layout, inlined memcpy schedule and register use differ; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast; difftest WEAK (161 valid inputs, 12.1% coverage)
 00758860 97 eastl vector<0x14> range ctor: allocation + copy complete; DoInsertValue call shape differs flags: /O2 /MD /Gy /EHsc /TP

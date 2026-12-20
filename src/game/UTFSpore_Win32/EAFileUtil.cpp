@@ -23,6 +23,65 @@ uint32_t __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); 
 
 bool CreateDirectoryPath(const wchar_t* path);  // 0x00932960
 
+// Recursive directory copy (0x00932b20) walks an eastl::deque<Entry> filled by
+// DirectoryIterator::Read.  The container types are declared here, the way the
+// rest of this translation unit declares the helpers it calls; their bodies live in
+// other translation units, so the suffixed names stay local to this file.
+struct ICoreAllocator;
+struct WString_s00932b20 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAlloc;
+};
+struct Entry_s00932b20 {
+    int      mType;      // 1 = directory, 2 = file
+    WString_s00932b20 mName;
+    int      mPad;
+    int64_t  mTimes[3];
+};
+struct DequeIter_s00932b20 {
+    Entry_s00932b20*  mpCurrent;
+    Entry_s00932b20*  mpBegin;
+    Entry_s00932b20*  mpEnd;
+    Entry_s00932b20** mpCurrentArrayPtr;
+
+    DequeIter_s00932b20& operator++() {
+        if (++mpCurrent == mpEnd) {
+            ++mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIter_s00932b20& other) const { return mpCurrent != other.mpCurrent; }
+    Entry_s00932b20& operator*() const { return *mpCurrent; }
+};
+struct Deque_s00932b20 {
+    Entry_s00932b20** mpPtrArray;
+    unsigned int      mnPtrArraySize;
+    DequeIter_s00932b20 mItBegin;
+    DequeIter_s00932b20 mItEnd;
+    ICoreAllocator*   mpAllocator;
+    const char*       mpName;
+
+    void InitAlloc(ICoreAllocator* a);  // 0x005f9680
+    void Destroy();                     // 0x005f96c0
+};
+struct DirectoryIterator_s00932b20 {
+    uint32_t mnListSize;
+    int      mnRecursionIndex;
+    wchar_t* mpBaseDirectory;
+    uint32_t mBaseDirectoryLength;
+
+    unsigned Read(const wchar_t* dir, Deque_s00932b20* list, const wchar_t* pattern,
+                  unsigned flags, unsigned maxCount, bool wantTimes);  // 0x0092ef40
+};
+extern "C" ICoreAllocator* __cdecl GetDefaultAllocatorX();                       // 0x00925cb0
+wchar_t* __cdecl FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep);    // 0x00930a30
+int __cdecl ConcatenatePathComponents(wchar_t* dst, const wchar_t* c1, const wchar_t* c2);  // 0x0092fe60
+
 // Stand-in for the EA::IO::FileStream buffer used by CreateTempFileW. The header class has virtuals,
 // whose construction emits a vtable store the retail function does not have; these direct calls compile
 // to the same out-of-line ctor / Open / Close / dtor the original issues.
@@ -371,4 +430,50 @@ bool EnsureDirectoryExists(const wchar_t* dir)
     if (a != 0xffffffff && (a & 0x10) != 0)
         return true;
     return CreateDirectoryPath(dir);
+}
+
+// @ 0x00932b20
+bool CopyDirectoryTree(const wchar_t* src, const wchar_t* dst, char recursive, int overwrite)
+{
+    wchar_t sPath[260];
+    wchar_t dPath[260];
+    FUN_00930a30(src, sPath, L'\\');
+    FUN_00930a30(dst, dPath, L'\\');
+    if (sPath[0] == 0)
+        return false;
+    uint32_t a = GetFileAttributesW(sPath);
+    if (a == 0xffffffff || (a & 0x10) == 0)
+        return false;
+    if (dPath[0] == 0)
+        return false;
+    uint32_t b = GetFileAttributesW(dPath);
+    if (!(b != 0xffffffff && (b & 0x10) != 0)) {
+        if (!CreateDirectoryPath(dPath))
+            return false;
+    }
+
+    DirectoryIterator_s00932b20 it = {};
+    ICoreAllocator* alloc = GetDefaultAllocatorX();
+    Deque_s00932b20 list;
+    list.InitAlloc(alloc);
+
+    bool ok = it.Read(sPath, &list, 0, 2 + (recursive != 0), 0x100000, 0) != 0;
+    if (ok) {
+        for (DequeIter_s00932b20 i = list.mItBegin; i != list.mItEnd; ++i) {
+            Entry_s00932b20& e = *i;
+            wchar_t sFile[260];
+            wchar_t dFile[260];
+            ConcatenatePathComponents(sFile, sPath, e.mName.mpBegin);
+            ConcatenatePathComponents(dFile, dPath, e.mName.mpBegin);
+            if (e.mType == 1 && recursive != 0) {
+                if (!CopyDirectoryTree(sFile, dFile, (char)overwrite, 1))
+                    ok = false;
+            } else if (e.mType == 2) {
+                if (!CopyFileW(sFile, dFile, overwrite == 0))
+                    ok = false;
+            }
+        }
+    }
+    list.Destroy();
+    return ok;
 }

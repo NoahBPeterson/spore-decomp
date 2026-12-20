@@ -333,20 +333,33 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
     }
 }
 
-// 0x005459a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005459a0/s005459a0.cpp
+// @ 0x005459a0
 namespace SP { namespace Feed {
 void HandshakeParserRetail::StartDoc()
 {
-    if (mpMyFeeds && mpSubscriptions && mpList28) {
-        mpMyFeeds->clear();
-        mpSubscriptions->clear();
-        mpList28->clear();
+    int dead_0_15[10];
+    int dead_2_66;
+    int dead_1_12[15];
+    FeedList* v_l48;
+    int dead_3_16[15];
+    FeedList* v_l116;
+    FeedList* v_l224_64;
+    int dead_4[11];
+    if (mpMyFeeds && (mpSubscriptions && mpList28)) {
+        v_l48 = mpMyFeeds;
+        v_l48->erase(v_l48->mpBegin, v_l48->mpEnd);
+        v_l116 = mpSubscriptions;
+        v_l116->erase(v_l116->mpBegin, v_l116->mpEnd);
+        v_l224_64 = mpList28;
+        v_l224_64->erase(v_l224_64->mpBegin, v_l224_64->mpEnd);
         mpCurList = 0;
         mpCurFeed = 0;
         mCurListID = 0;
         mbInDoc = true;
-    } else
+    } else {
         XML_StopParser(mpXMLParser, false);
+    }
+    (void)dead_0_15; (void)dead_2_66; (void)dead_1_12; (void)dead_3_16; (void)dead_4;
 }
 }}  // namespace SP::Feed
 
@@ -546,43 +559,47 @@ void HandshakeParserRetail::EndScreenName()
 }
 }}  // namespace SP::Feed
 
-// 0x00546160: not byte-exact; the byte-exact version is the lifted one in match/slices/s00546160/s00546160_lifted.cpp
+// @ 0x00546160
 void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const wchar_t* name, const wchar_t** attrs)
 {
-    HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
-    eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
-    charData->resize(0);
-    unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
-    if (tagHash < 0x8231a2b4) {
-        if (tagHash == 0x8231a2b3) { parser->StartFeed(); return; }
-        if (0x5cca0010 < tagHash) {
-            if (tagHash == 0x603ddcb1) { parser->BeginList(parser->mpSubscriptions, 0x603ddcb1); return; }
-            if (tagHash != 0x725b8629) return;
-            if (!IsFeedFeatureEnabled(2)) return;
-            parser->BeginList(parser->mpSubscriptions, 0x725b8629);
-            return;
-        }
-        if (tagHash == 0x5cca0010) { parser->StartDoc(); return; }
-        if (tagHash == 0x820aba1) { parser->StartLink(attrs); return; }
-        if (tagHash != 0xedb4507) return;
-    } else {
-        if (tagHash < 0xe1c70ecf) {
-            if (tagHash == 0xe1c70ece) { parser->StartLink(attrs); return; }
-            if (tagHash != 0xc3753dfe) {
-                if (tagHash != 0xca02b5a2) return;
-                parser->BeginList(parser->mpList28, 0xca02b5a2);
-                return;
-            }
-            parser->StartFeed();
-            return;
-        }
-        if (tagHash != 0xecce3150) {
-            if (tagHash != 0xffb4ae9f) return;
-            parser->BeginList(parser->mpMyFeeds, 0xffb4ae9f);
-            return;
-        }
+    int v_l8;
+    int v_l12;
+    v_l12 = (int)userData;
+    ((eastl::WideStringOps*)(v_l12 + 16))->resize(0);
+    v_l8 = (int)EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
+    switch ((unsigned int)v_l8) {
+    case 1556742160:
+        ((HandshakeParserRetail*)v_l12)->StartDoc();
+        break;
+    case -4936033:
+        ((HandshakeParserRetail*)v_l12)->BeginList(
+            *(FeedList**)((char*)v_l12 + 32), (unsigned int)v_l8);
+        break;
+    case 1614666929:
+        ((HandshakeParserRetail*)v_l12)->BeginList(
+            *(FeedList**)((char*)v_l12 + 36), (unsigned int)v_l8);
+        break;
+    case 1918600745:
+        if (IsFeedFeatureEnabled(2))
+            ((HandshakeParserRetail*)v_l12)->BeginList(
+                *(FeedList**)((char*)v_l12 + 36), (unsigned int)v_l8);
+        break;
+    case -905792094:
+        ((HandshakeParserRetail*)v_l12)->BeginList(
+            *(FeedList**)((char*)v_l12 + 40), (unsigned int)v_l8);
+        break;
+    case -2110676301:
+    case -1015726594:
+        ((HandshakeParserRetail*)v_l12)->StartFeed();
+        break;
+    case -507048242:
+    case 136358817:
+        ((HandshakeParserRetail*)v_l12)->StartLink(attrs);
+        break;
+    case -322031280:
+    case 249251079:
+        ((HandshakeParserRetail*)v_l12)->StartAuthor();
     }
-    parser->StartAuthor();
 }
 
 // 0x005462f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005462f0/s005462f0.cpp

@@ -1,3 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCreatureMissionManager.cpp  ?AsInterface@cSPCreatureMissionManager@@QAEPAXI@Z  00d00510  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMissionManager.cpp  ?FUN_00d37cd0@@YGPBDH@Z  00d37cd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissionManager.cpp  ?Write@cSPCreatureMissionManager@@QAE_NPAX@Z  00d37d80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissionManager.cpp  ?Read@cSPCreatureMissionManager@@QAE_NPAX@Z  00d37e10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

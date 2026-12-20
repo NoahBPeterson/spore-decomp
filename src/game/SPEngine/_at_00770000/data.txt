@@ -4,3 +4,11 @@
 016f6ed8 gUseDirectionMatrix
 01632c08 gFallbackShaderVec4
 016f85ac g_transform
+016f6db0 g_shConstA
+016f6db4 g_shConstB
+016f6db8 g_shConstC
+016f6dd8 g_shConstD
+016f6de4 g_shConstE
+016f6df4 g_shConstF
+016f6da8 g_shConstG
+01539ff8 g_defConst

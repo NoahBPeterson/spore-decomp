@@ -278,6 +278,7 @@ struct kv_pair {  // hash map value_type
 };
 }
 namespace eastl {
+// @ 0x005f8320  pair<WideStr16,Key_s005f_7da0>::pair(const pair&) -- emitted by this instantiation
 template struct pair_s005f_7da0<WideStr16, Key_s005f_7da0>;
 }
 namespace eastl {

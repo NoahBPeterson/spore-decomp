@@ -40,6 +40,94 @@ namespace SP { class cSPEditorTuning; }
 using SP::cSPEditorBlock;
 using SP::cMWModel;
 
+// ---- byte-exact slice functions moved here: shared declarations/helpers ----
+extern "C" int __cdecl FUN_0041db10(...);
+extern "C" int __cdecl FUN_0041dc10(...);
+extern "C" int __cdecl FUN_0041dca0(...);
+extern "C" double __cdecl FUN_0040ae50(...);
+extern "C" void __cdecl FUN_011e0744(...);
+extern "C" unsigned char g_015d5db8[];
+extern "C" unsigned char g_015d5f68[];
+extern "C" unsigned char g_015d5f6c[];
+extern "C" unsigned char g_015d5f70[];
+struct C_0043e080 { int FUN_0043e080(unsigned int); };
+struct C_0048c720 { int FUN_0048c720(unsigned int); };
+struct C_00487850 { int FUN_00487850(); };
+struct C_00526430 { int FUN_00526430(); };
+struct C_0048c610 { int FUN_0048c610(unsigned int); };
+template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k(T v) { return v; }
+#pragma pack(push, 1)
+struct Fr0_004878e0 {
+    int v_l236;
+    int v_l232;
+    int v_l228;
+    int v_l224;
+    int v_l220;
+    int v_l216;
+    int v_l212;
+    int v_l208;
+    int v_l204;
+    int v_l200;
+    int v_l196;
+    int v_l192;
+    int v_l188;
+    int v_l184;
+    int v_l180;
+    int dead0[6];
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l149;
+    int v_l148;
+    int v_l144[3];
+    int v_l132[3];
+    float v_l120;
+    int v_l116[3];
+    int v_l104[3];
+    float v_l92;
+    int v_l88[3];
+    int v_l76[3];
+    float v_l64;
+    int v_l60[3];
+    int v_l48[3];
+    float v_l36;
+    int v_l32[3];
+    int v_l20[3];
+    int v_l8;
+};
+struct Fr0_00489bc0 {
+    int dead0[1];
+    int v_l60;
+    int v_l56;
+    int v_l52[3];
+    float v_l40;
+    float v_l36;
+    float v_l32;
+    int v_l28[3];
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+struct Fr0_0048c610 {
+    int v_l68;
+    int v_l64;
+    int dead0[7];
+    int v_l32;
+    int v_l28[3];
+    int v_l16[3];
+};
+struct Fr0_0048c720 {
+    int v_l16;
+    int v_l12;
+    char dead0;
+    unsigned char v_l7;
+    unsigned char v_l6;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+// ---- end shared declarations/helpers ----
+
 // unnamed retail callees and globals (address in the comment)
 extern void* g_ballVtbl0;
 extern void* g_ballVtbl1;
@@ -1350,6 +1438,54 @@ void cSPEditorLimbJoint_s0048_6910::F_487140(cSPEditorLimbJoint_s0048_6910* chil
 }
 }  // namespace SP
 
+struct D_00487140 { void FUN_00487140(int a4); };
+// @ 0x00487140
+void D_00487140::FUN_00487140(int a4)
+{
+    int v_l8;
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    int v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l44_b[3];
+    int v_l32_j[3];
+    int v_l20[3];
+    int dead_0[3];
+    v_l48 = (int)(int)*(int*)((char*)(int)this + 12);
+    v_l52_w = (int)(int)*(int*)((char*)(int)this + 8);
+    v_l56_a = v_l52_w;
+    while (v_l56_a != v_l48 && (int)*(int*)(char*)v_l56_a != a4) {
+        v_l56_a = v_l56_a + 4;
+    }
+    v_l8 = v_l56_a;
+    v_l60_f = (int)(int)*(int*)((char*)(int)this + 12);
+    if (v_l8 != v_l60_f) {
+        v_l68_i = (int)(int)FUN_0041db10((unsigned int)(int)&v_l20, (unsigned int)(a4 + 28), (unsigned int)((int)this + 28));
+        v_l64_z = a4 + 64;
+        *(float*)(char*)v_l64_z = *(float*)(char*)v_l68_i;
+        *(float*)((char*)v_l64_z + 4) = *(float*)((char*)v_l68_i + 4);
+        *(float*)((char*)v_l64_z + 8) = *(float*)((char*)v_l68_i + 8);
+        v_l76_107 = (int)(int)FUN_0041db10((unsigned int)(int)&v_l32_j, (unsigned int)(a4 + 40), (unsigned int)((int)this + 40));
+        v_l72_l = a4 + 76;
+        *(float*)(char*)v_l72_l = *(float*)(char*)v_l76_107;
+        *(float*)((char*)v_l72_l + 4) = *(float*)((char*)v_l76_107 + 4);
+        *(float*)((char*)v_l72_l + 8) = *(float*)((char*)v_l76_107 + 8);
+        v_l84 = (int)(int)FUN_0041db10((unsigned int)(int)&v_l44_b, (unsigned int)(a4 + 52), (unsigned int)((int)this + 52));
+        v_l80_20 = a4 + 88;
+        *(float*)(char*)v_l80_20 = *(float*)(char*)v_l84;
+        *(float*)((char*)v_l80_20 + 4) = *(float*)((char*)v_l84 + 4);
+        *(float*)((char*)v_l80_20 + 8) = *(float*)((char*)v_l84 + 8);
+        ((C_0048c720*)((int)this + 8))->FUN_0048c720((unsigned int)v_l8);
+    }
+    return;
+}
+
 // @ 0x00487290
 namespace SP {
 void cSPEditorLimbJoint_s0048_6910::F_487290(cSPEditorLimbJoint_s0048_6910* child)
@@ -1454,6 +1590,137 @@ cSPVector3 cSPEditorLimbJoint_s0048_7850::GetLowerDirection(int mode)
     return d;
 }
 }  // namespace SP
+
+struct D_004878e0 { int FUN_004878e0(int a4, int a8); };
+// @ 0x004878e0
+int D_004878e0::FUN_004878e0(int a4, int a8)
+{
+    Fr0_004878e0 fb;
+    if ((int)(unsigned char)((C_00526430*)((int)this + 8))->FUN_00526430() != 0) {
+        if (il2c_k((unsigned int)11) < (unsigned int)60) {
+            fb.v_l148 = (int)(int)*(int*)((char*)(int)*(int*)(char*)(int)this + (int)(il2c_k((unsigned int)11) >> 5) * 4 + 3528);
+            fb.v_l149 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)11) % (unsigned int)32)) & fb.v_l148));
+        } else {
+            fb.v_l149 = (unsigned char)0;
+        }
+        if ((int)fb.v_l149 != 0) {
+            fb.v_l180 = (int)(int)((int)*(int*)(char*)(int)this + 72);
+            fb.v_l184 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l32, (unsigned int)fb.v_l180, (unsigned int)(int)((C_0043e080*)(int)*(int*)(char*)(int)this)->FUN_0043e080((unsigned int)(int)&fb.v_l20));
+            *(float*)(char*)a4 = *(float*)(char*)fb.v_l184;
+            *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l184 + 4);
+            *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l184 + 8);
+            return (a4);
+        } else {
+            if (a8 == 1) {
+                fb.v_l36 = (float)(0.1f);
+                fb.v_l188 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l60, (unsigned int)((int)this + 40), (unsigned int)(int)FUN_0041dca0((unsigned int)(int)&fb.v_l48, (unsigned int)(int)g_015d5db8, (unsigned int)(int)(int)&fb.v_l36));
+                *(float*)(char*)a4 = *(float*)(char*)fb.v_l188;
+                *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l188 + 4);
+                *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l188 + 8);
+                return (a4);
+            } else {
+                if (a8 == 3) {
+                    fb.v_l64 = (float)(0.1f);
+                    fb.v_l192 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l88, (unsigned int)((int)this + 52), (unsigned int)(int)FUN_0041dca0((unsigned int)(int)&fb.v_l76, (unsigned int)(int)g_015d5db8, (unsigned int)(int)(int)&fb.v_l64));
+                    *(float*)(char*)a4 = *(float*)(char*)fb.v_l192;
+                    *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l192 + 4);
+                    *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l192 + 8);
+                    return (a4);
+                } else {
+                    if (a8 == 2) {
+                        fb.v_l92 = (float)(0.1f);
+                        fb.v_l196 = (int)(int)((int)*(int*)(char*)(int)this + 72);
+                        fb.v_l200 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l116, (unsigned int)fb.v_l196, (unsigned int)(int)FUN_0041dca0((unsigned int)(int)&fb.v_l104, (unsigned int)(int)g_015d5db8, (unsigned int)(int)(int)&fb.v_l92));
+                        *(float*)(char*)a4 = *(float*)(char*)fb.v_l200;
+                        *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l200 + 4);
+                        *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l200 + 8);
+                        return (a4);
+                    } else {
+                        if (a8 == 0) {
+                            fb.v_l120 = (float)(0.1f);
+                            fb.v_l204 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l144, (unsigned int)((int)this + 28), (unsigned int)(int)FUN_0041dca0((unsigned int)(int)&fb.v_l132, (unsigned int)(int)g_015d5db8, (unsigned int)(int)(int)&fb.v_l120));
+                            *(float*)(char*)a4 = *(float*)(char*)fb.v_l204;
+                            *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l204 + 4);
+                            *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l204 + 8);
+                            return (a4);
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        fb.v_l8 = ((C_00487850*)(int)this)->FUN_00487850();
+        if (fb.v_l8 != 0) {
+            if (a8 == 1) {
+                fb.v_l208 = fb.v_l8 + 40;
+                *(float*)(char*)a4 = *(float*)(char*)fb.v_l208;
+                *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l208 + 4);
+                *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l208 + 8);
+                return (a4);
+            } else {
+                if (a8 == 3) {
+                    fb.v_l212 = fb.v_l8 + 52;
+                    *(float*)(char*)a4 = *(float*)(char*)fb.v_l212;
+                    *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l212 + 4);
+                    *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l212 + 8);
+                    return (a4);
+                } else {
+                    if (a8 == 2) {
+                        fb.v_l216 = (int)(int)((int)*(int*)(char*)fb.v_l8 + 72);
+                        *(float*)(char*)a4 = *(float*)(char*)fb.v_l216;
+                        *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l216 + 4);
+                        *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l216 + 8);
+                        return (a4);
+                    } else {
+                        if (a8 == 0) {
+                            fb.v_l220 = fb.v_l8 + 28;
+                            *(float*)(char*)a4 = *(float*)(char*)fb.v_l220;
+                            *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l220 + 4);
+                            *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l220 + 8);
+                            return (a4);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (a8 == 1) {
+        fb.v_l224 = (int)this + 40;
+        *(float*)(char*)a4 = *(float*)(char*)fb.v_l224;
+        *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l224 + 4);
+        *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l224 + 8);
+        return (a4);
+    } else {
+        if (a8 == 3) {
+            fb.v_l228 = (int)this + 52;
+            *(float*)(char*)a4 = *(float*)(char*)fb.v_l228;
+            *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l228 + 4);
+            *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l228 + 8);
+            return (a4);
+        } else {
+            if (a8 == 2) {
+                fb.v_l232 = (int)(int)((int)*(int*)(char*)(int)this + 72);
+                *(float*)(char*)a4 = *(float*)(char*)fb.v_l232;
+                *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l232 + 4);
+                *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l232 + 8);
+                return (a4);
+            } else {
+                if (a8 == 0) {
+                    fb.v_l236 = (int)this + 28;
+                    *(float*)(char*)a4 = *(float*)(char*)fb.v_l236;
+                    *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l236 + 4);
+                    *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l236 + 8);
+                    return (a4);
+                } else {
+                    *(float*)(char*)a4 = (float)*(float*)g_015d5f68;
+                    *(float*)((char*)a4 + 4) = (float)*(float*)g_015d5f6c;
+                    *(float*)((char*)a4 + 8) = (float)*(float*)g_015d5f70;
+                    return (a4);
+                }
+            }
+        }
+    }
+}
 
 // @ 0x00487e90
 namespace SP {
@@ -1625,6 +1892,24 @@ void cSPEditorLimbStructure_s0048_9530::UpdateLimbScale()
     mLimbOriginalScale = VectorLength(&d);
 }
 }  // namespace SP
+
+struct D_00489bc0 { void FUN_00489bc0(); };
+// @ 0x00489bc0
+void D_00489bc0::FUN_00489bc0()
+{
+    Fr0_00489bc0 fb;
+    ((C_0048c610*)(int)this)->FUN_0048c610((unsigned int)(int)&fb.v_l28);
+    fb.v_l56 = (int)(int)((int)*(int*)((char*)(int)this + 20) + 72);
+    fb.v_l16 = *(float*)(char*)fb.v_l56;
+    fb.v_l12 = *(float*)((char*)fb.v_l56 + 4);
+    fb.v_l8 = *(float*)((char*)fb.v_l56 + 8);
+    fb.v_l60 = (int)(int)FUN_0041db10((unsigned int)(int)&fb.v_l52, (unsigned int)(int)&fb.v_l28, (unsigned int)(int)(int)&fb.v_l16);
+    fb.v_l40 = *(float*)(char*)fb.v_l60;
+    fb.v_l36 = *(float*)((char*)fb.v_l60 + 4);
+    fb.v_l32 = *(float*)((char*)fb.v_l60 + 8);
+    *(float*)((char*)(int)this + 36) = (float)(double)FUN_0040ae50((unsigned int)(int)(int)&fb.v_l40);
+    return;
+}
 
 // @ 0x00489c60
 namespace SP {
@@ -1833,6 +2118,34 @@ void cSPEditorLimbStructure_s0048_c0f0::GetLimbOriginalPosition(cSPVector3* out)
 }
 }  // namespace SP
 
+struct D_0048c610 { int FUN_0048c610(int a4); };
+// @ 0x0048c610
+int D_0048c610::FUN_0048c610(int a4)
+{
+    Fr0_0048c610 fb;
+    if ((int)*(int*)((char*)(int)this + 32) != 0) {
+        fb.v_l32 = (int)(int)((int)*(int*)((char*)(int)this + 32) + 72);
+        *(float*)(char*)a4 = *(float*)(char*)fb.v_l32;
+        *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l32 + 4);
+        *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l32 + 8);
+        return (a4);
+    } else {
+        if ((int)*(int*)((char*)(int)this + 28) != 0) {
+            fb.v_l64 = (int)(int)((int)*(int*)((char*)(int)this + 28) + 72);
+            fb.v_l68 = (int)(int)FUN_0041dc10((unsigned int)(int)&fb.v_l28, (unsigned int)fb.v_l64, (unsigned int)(int)((C_0043e080*)(int)*(int*)((char*)(int)this + 28))->FUN_0043e080((unsigned int)(int)&fb.v_l16));
+            *(float*)(char*)a4 = *(float*)(char*)fb.v_l68;
+            *(float*)((char*)a4 + 4) = *(float*)((char*)fb.v_l68 + 4);
+            *(float*)((char*)a4 + 8) = *(float*)((char*)fb.v_l68 + 8);
+            return (a4);
+        } else {
+            *(float*)(char*)a4 = (float)(0.0f);
+            *(float*)((char*)a4 + 4) = (float)(0.0f);
+            *(float*)((char*)a4 + 8) = (float)(0.0f);
+            return (a4);
+        }
+    }
+}
+
 // 0x0048c720: not byte-exact; the byte-exact version is the lifted one in match/slices/s0048c720/s0048c720.cpp
 template<class T> void vector_s0048_c0f0<T>::eraseOne(T* it)
 {
@@ -1841,6 +2154,23 @@ template<class T> void vector_s0048_c0f0<T>::eraseOne(T* it)
         for (; p + 1 < mpEnd; ++p) *p = *(p + 1);
     }
     mpEnd = mpEnd - 1;
+}
+
+struct D_0048c720 { int FUN_0048c720(int a4); };
+// @ 0x0048c720
+int D_0048c720::FUN_0048c720(int a4)
+{
+    Fr0_0048c720 fb;
+    if ((unsigned int)(a4 + 4) < (unsigned int)*(int*)((char*)(int)this + 4)) {
+        fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 4);
+        fb.v_l12 = a4 + 4;
+        fb.v_l6 = (unsigned char)0;
+        fb.v_l5 = (unsigned char)0;
+        fb.v_l7 = (unsigned char)1;
+        FUN_011e0744((unsigned int)a4, (unsigned int)fb.v_l12, (unsigned int)(fb.v_l16 - fb.v_l12));
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - 4);
+    return a4;
 }
 
 // @ 0x0048c8d0

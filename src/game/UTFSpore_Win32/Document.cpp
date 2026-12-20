@@ -689,14 +689,54 @@ D2b6::D2b6(void* a, void* b)
 {
 }
 
-// 0x008e2b90: not byte-exact; lifted version is in match/slices/s008e2b90/s008e2b90.cpp
-void DocumentExt::ResetAll()
+// @ 0x008e2b90
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_01436ddc[];
+// The file's ResetStackAllocator/DestroyIntrusiveList are __cdecl; retail calls 0x00928dc0 and
+// 0x00620230 with thiscall, so keep two minimal thiscall stand-ins (named for their addresses).
+struct C_00620230_s008e2b90 { void FUN_00620230(); };  // 0x00620230
+struct C_00928dc0_s008e2b90 { int  FUN_00928dc0(); };  // 0x00928dc0
+
+extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
 {
-    ((FixedPtrVec*)&mResourceTable)->Free();
-    DestroyIntrusiveList(&mPendingRequests);
-    ((FixedPtrVec*)&mUserStylesheets)->Free();
-    ((FixedPtrVec*)&mStylesheets)->Free();
-    ResetStackAllocator(&mAllocator);
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    int t1027;
+    int t1031;
+    int t1035;
+    t1003 = (int)((int)(self));
+    t1005 = (int)(t1003 + (int)256);
+    *(int*)((char*)(t1003)) = (int)((int)g_01436ddc);
+    if ((int)*(int*)((char*)(t1005) + 4) != t1005) {
+        do {
+            t1006 = (int)(*(int*)((char*)(t1003) + 52));
+            t1007 = (int)(*(int*)((char*)(t1003) + 260));
+            t1009 = (int)(*(int*)((char*)(t1007) + 20));
+            ((VI*)(t1006))->v2((void*)(t1009));
+        } while ((int)*(int*)((char*)(t1005) + 4) != t1005);
+    }
+    t1014 = (int)(t1003 + (int)8);
+    t1015 = (int)(t1014);
+    ((C_00928dc0_s008e2b90*)(t1015))->FUN_00928dc0();
+    t1019 = (int)(t1003 + (int)264);
+    ((FixedPtrVec*)(t1019))->Free();
+    t1023 = (int)(t1005);
+    ((C_00620230_s008e2b90*)(t1023))->FUN_00620230();
+    t1027 = (int)(t1003 + (int)168);
+    ((FixedPtrVec*)(t1027))->Free();
+    t1031 = (int)(t1003 + (int)80);
+    ((FixedPtrVec*)(t1031))->Free();
+    t1035 = (int)(t1014);
+    ((C_00928dc0_s008e2b90*)(t1035))->FUN_00928dc0();
+    *(int*)((char*)(t1003)) = (int)((int)g_013eb938);
+    return;
 }
 
 // @ 0x008e2c10
@@ -1110,32 +1150,54 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
     }
 }
 
-// 0x008e37e0: not byte-exact; lifted version is in match/slices/s008e37e0/s008e37e0.cpp
-void* DocumentExt::StylesheetsRebuilt()
+// @ 0x008e37e0
+struct C_008e2f30_s008e37e0 { void FUN_008e2f30(unsigned int, unsigned int, unsigned int, unsigned int); };  // 0x008e2f30
+struct C_008e3660_s008e37e0 { void FUN_008e3660(unsigned int); };  // 0x008e3660
+struct C_008e4480_s008e37e0 { int  FUN_008e4480(unsigned int, unsigned int); };  // 0x008e4480
+struct C_00e25bd0_s008e37e0 { void FUN_00e25bd0(unsigned int, unsigned int); };  // 0x00e25bd0
+
+extern "C" int __fastcall FUN_008e37e0(char* self, int edx_unused)
 {
-    DocumentExt* pThis = this;
-    if (pThis->mbDocumentChanged) {
-        // The vector-of-intrusive-pointers erase at 0x00e25bd0 is declared (as its folded definition) in
-        // EA/Trace/LogReporterVector.h; alias the same pointer in both views so both spellings share the address.
-        typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVector;
-        union {
-            StylesheetVector* sheets;
-            LogReporterVector* logSheets;
-        };
-        sheets = (StylesheetVector*)&pThis->mStylesheets;
-        logSheets->erase(logSheets->mpBegin, logSheets->mpEnd);
-        sheets->DoInsertFromIterator(
-            sheets->mpEnd,
-            (Stylesheet**)pThis->mUserStylesheets.mpBegin,
-            (Stylesheet**)pThis->mUserStylesheets.mpEnd, 0);
-        if (pThis->mpDocumentElement != 0) {
-            Element* head = ((Element*)pThis->mpDocumentElement)->FindChildNodeByName(STR_head_1436e7c, 0);
-            if (head != 0)
-                pThis->GetStylesheets(head);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1011;
+    int v_l4;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1028;
+    t1002 = (int)((int)(self));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 44) != (unsigned char)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 84));
+        t1004 = (int)(*(int*)((char*)(t1002) + 80));
+        t1006 = (int)(t1002 + (int)80);
+        t1007 = (int)(t1006);
+        ((C_00e25bd0_s008e37e0*)(t1007))->FUN_00e25bd0((unsigned int)(t1004), (unsigned int)(t1003));
+        t1011 = (int)(v_l4);
+        t1012 = (int)(*(int*)((char*)(t1002) + 172));
+        t1013 = (int)(*(int*)((char*)(t1002) + 168));
+        t1014 = (int)(*(int*)((char*)(t1002) + 84));
+        t1015 = (int)(t1006);
+        ((C_008e2f30_s008e37e0*)(t1015))->FUN_008e2f30((unsigned int)(t1014), (unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1011));
+        t1019 = (int)(*(int*)((char*)(t1002) + 64));
+        if (t1019 != (int)0) {
+            t1023 = (int)((C_008e4480_s008e37e0*)(t1019))->FUN_008e4480((unsigned int)((int)STR_head_1436e7c), (unsigned int)((int)0));
+            if (t1023 != (int)0) {
+                t1024 = (int)(t1002);
+                ((C_008e3660_s008e37e0*)(t1024))->FUN_008e3660((unsigned int)(t1023));
+            }
         }
-        pThis->mbDocumentChanged = false;
+        *(unsigned char*)((char*)(t1002) + 44) = (unsigned char)((int)0);
     }
-    return (void*)&pThis->mStylesheets;
+    t1028 = (int)(t1002 + (int)80);
+    return (int)(t1028);
 }
 
 // @ 0x008e48a0

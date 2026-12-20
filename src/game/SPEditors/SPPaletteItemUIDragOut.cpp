@@ -306,6 +306,8 @@ cSPPaletteItemUIDrag::cSPPaletteItemUIDrag()
 }
 }  // namespace SP
 
+// @ 0x005ee590  cSPPaletteItemUIDrag scalar deleting dtor (compiler-generated ??_G from ~cSPPaletteItemUIDrag)
+
 // @ 0x005ee5e0
 namespace SP {
 void cSPPaletteItemUIDrag::Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info)

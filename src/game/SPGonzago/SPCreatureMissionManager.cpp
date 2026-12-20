@@ -124,6 +124,7 @@ public:
     u8     mPad79[3];                      // +0x79
     cARC   mSpeciesMission;                // +0x7c
 public:
+    void* AsInterface(unsigned id);                               // 0x00d00510
     cSPCreatureMissionManager* Init();                            // 0x00d37cf0
     bool  Write(void* stream);                                    // 0x00d37d80
     bool  Read(void* stream);                                     // 0x00d37e10
@@ -136,6 +137,25 @@ public:
     void  SweepDeadMissions(void* unused);                        // 0x00d38530
 };
 // ---- items of slice s00d377f0 end
+
+// @ 0x00d00510
+void* cSPCreatureMissionManager::AsInterface(unsigned id)
+{
+    switch (id) {
+    case 0x179c807:
+        return ((char*)this - 8) != 0 ? (void*)this : 0;
+    case 0x54361546:
+    case 0x11416b8:
+        return (char*)this - 8;
+    case 0xee3f516e:
+        return ((char*)this - 8) != 0 ? (void*)this : 0;
+    default:
+        return 0;
+    }
+}
+
+// @ 0x00d37cd0
+const char* __stdcall FUN_00d37cd0(int) { return "C"; }
 
 // @ 0x00d37cf0
 cSPCreatureMissionManager* cSPCreatureMissionManager::Init()

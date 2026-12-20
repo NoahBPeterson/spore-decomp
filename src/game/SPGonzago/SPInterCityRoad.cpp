@@ -537,6 +537,21 @@ cInterCityRoad::cInterCityRoad()
     s->assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
 }
 
+// @ 0x00c41040
+void cInterCityRoad::Dtor_00c41040()
+{
+    if (mVec_128.mBegin != 0 && ((u32*)mVec_128.mBegin)[-1] != 0)
+        operator delete[](mVec_128.mBegin);
+    if (mpRef_120 != 0)
+        mpRef_120->Release();
+    if (mpRef_11c != 0)
+        mpRef_11c->Release();
+    if ((((i32)mStr_108.mpCapacity - (i32)mStr_108.mpBegin) & -2) > 2 && mStr_108.mpBegin != 0)
+        operator delete[](mStr_108.mpBegin);
+    mSpatial.Dtor_00c8a420();
+    cGameData::Dtor_00b184c0();
+}
+
 // @ 0x00c410e0
 void SpVecCurve::push_back_default()
 {
@@ -741,6 +756,104 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
     mbFlag118 = true;
     mWidth = scale;
     BuildPath();
+}
+
+// Callback addresses installed into the road's serializer attribute table (0x0133a0f0).
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572810_1();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_0057cde0_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00692fb0_1();
+void __cdecl FUN_00692fb0_2();
+void __cdecl FUN_00692ff0_0();
+void __cdecl FUN_006930b0_0();
+void __cdecl FUN_00694ee0_0();
+void __cdecl FUN_00694fc0_0();
+void __cdecl FUN_00ac8050_0();
+void __cdecl FUN_00ac8050_1();
+void __cdecl FUN_00ac88f0_0();
+void __cdecl FUN_00acbb80_0();
+void __cdecl FUN_00ae9e00_0();
+void __cdecl FUN_00ae9e00_1();
+void __cdecl FUN_00b1fbf0_0();
+void __cdecl FUN_00b1fbf0_1();
+void __cdecl FUN_00b1fbf0_2();
+void __cdecl FUN_00b6f550_0();
+void __cdecl FUN_00b6f550_1();
+void __cdecl FUN_00bca960_0();
+void __cdecl FUN_00bca960_1();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c2e4e0_1();
+void __cdecl FUN_00c2e4e0_2();
+void __cdecl FUN_00c40e80_0();
+void __cdecl FUN_00c41210_0();
+void __cdecl FUN_00c41b00_0();
+
+// @ 0x0133a0f0
+void FUN_0133a0f0()
+{
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = (char*)"mpCity1"; a.mId = 0x0418d5cc;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_0;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_0;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_0;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_0;
+      a.mpReserved38 = (void*)FUN_00ac8050_0;
+      a.mData[0] = 0x11c;
+      g_15740d8[0] = a; }
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = (char*)"mpCity2"; a.mId = 0x0418d5cd;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_1;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_1;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_1;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_1;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_1;
+      a.mpReserved38 = (void*)FUN_00ac8050_1;
+      a.mData[0] = 0x120;
+      g_15740d8[1] = a; }
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = (char*)"mRoadType"; a.mId = 0x0418d5ce;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_0;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00572840_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692ff0_0;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694ee0_0;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_0;
+      a.mpReserved38 = (void*)FUN_0057cde0_0;
+      a.mData[0] = 0x124;
+      g_15740d8[2] = a; }
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = (char*)"mWidth"; a.mId = 0x0418d5cf;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_1;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_006930b0_0;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694fc0_0;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_1;
+      a.mpReserved38 = (void*)FUN_00acbb80_0;
+      a.mData[0] = 0x13c;
+      g_15740d8[3] = a; }
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = (char*)"mPathData"; a.mId = 0x0418d5d0;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00c41210_0;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00c40e80_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_2;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_2;
+      a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_2;
+      a.mpReserved38 = (void*)FUN_00c41b00_0;
+      a.mData[0] = 0x128;
+      g_15740d8[4] = a; }
 }
 
 // globals this file uses, with the values the game starts with

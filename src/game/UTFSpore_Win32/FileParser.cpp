@@ -492,11 +492,6 @@ int** __fastcall RefAssign(int** self, int, int** other)
     return self;
 }
 
-// @ 0x0083fa00
-FileNotifyHashNode::~FileNotifyHashNode()
-{
-}
-
 // cInputFileSpec: an eastl::string (begin, end, capacity, allocator) and a 16-bit tag at +0x10
 struct SpecString {
     char* mpBegin;
@@ -535,6 +530,32 @@ struct SpecString {
     }
     ~SpecString();
 };
+
+// @ 0x0083f990
+void** __fastcall PairCtorRef(void** self, int, void** src)
+{
+    self[0] = 0; self[1] = 0; self[2] = 0;
+    SpecString* d = (SpecString*)self;
+    const SpecString* s = (const SpecString*)src;
+    const char* last = s->mpEnd;
+    const char* first = s->mpBegin;
+    d->RangeInitialize((unsigned)(last - first) + 1);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
+    *d->mpEnd = 0;
+    int* o = (int*)src[4];
+    self[4] = o;
+    if (o)
+        ++*(int*)((char*)o + 0x240);
+    return self;
+}
+
+// @ 0x0083fa00
+FileNotifyHashNode::~FileNotifyHashNode()
+{
+}
+
 struct InputSpec {
     SpecString mName;   // +0x00
     uint16 mTag;               // +0x10
