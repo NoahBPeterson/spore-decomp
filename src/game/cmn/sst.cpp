@@ -668,55 +668,98 @@ void SndStream_parseData(SndStreamState* s, SndChunk* chunk)
     s->stream->ReleaseChunk(chunk);
 }
 
+struct Line_011328c0 {
+    Line_011328c0* mpNext;
+    Line_011328c0* mpPrevious;
+    int mnField08;
+    unsigned int mnId;               // +0x0c
+    volatile int mnFrameRate;        // +0x10
+    int mnPlayed;                    // +0x14
+    int mnLength;                    // +0x18
+    int mnRemaining;                 // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+    unsigned char mnByteSwapped;     // +0x25
+};
+struct Header_011328c0 {
+    int mData[5];
+    void* mpChannels[12];            // +0x14
+    int mMarkers[4];                 // +0x44
+    int mMarkerData[4];              // +0x54
+};
+struct Stream_011328c0 {
+    int mnField00;
+    Stream* mpStream;                // +0x04
+    volatile int mnVoice;            // +0x08
+    int mnStream;                    // +0x0c
+    int mnField10;
+    volatile unsigned char mnState;  // +0x14
+    volatile bool mbExternal;        // +0x15
+    bool mbFixedPan;                 // +0x16
+    unsigned char mnField17;
+    int mnFormat;                    // +0x18
+    int mnNextFormat;                // +0x1c
+    Header_011328c0 mHeader;                // +0x20
+    Header_011328c0 mNextHeader;            // +0x84
+    char mPade8[0x2c];
+    Line_011328c0* mpFirstLine;             // +0x114
+    Line_011328c0* mpLastLine;              // +0x118
+    int mnLines;                     // +0x11c
+    int mFreeLines[2];               // +0x120
+    int mnField128;
+    Line_011328c0* volatile mpLine;         // +0x12c
+};
+extern Stream_011328c0* gStreams_011328c0[];       // 0x016e61e0
 // @ 0x011328c0
 void SndStream_parseChunk()
 {
     FUN_01133450();
-    if (g_streamCount != 0) {
-        for (int idx = 0; idx < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++idx) {
-            SndStreamState* s = g_streamStates[idx];
-            if (s == 0 || s->lineQueue.count == 0)
-                continue;
-
-            if (s->state == 2 && F_0113f720(s->streamHandle) <= 0) {
-                int v = s->streamHandle;
-                int t = s->headerFmtPair;
-                for (int k = 0; k < 25; ++k)
-                    s->activeHeader[k] = s->pendingHeader[k];
-                s->formatPair = t;
-                s->channelMem[0] = 0;
-                F_0113f9b0(v);
-                SndStream_startStream(s);
-            }
-
-            if (SndStream_isHeld(s) != 0)
-                continue;
-
-            int n = 8;
-            if (s->state == 1) {
-                n = F_0113f6c0(s->streamHandle);
-                if (n < 1)
+    for (int i = 0; i < g_streamCount; ++i) {
+        Stream_011328c0* const stream = gStreams_011328c0[i];
+        if (stream && stream->mnLines) {
+            if (stream->mnState == 2) {
+                if (F_0113f720(stream->mnStream) > 0)
                     continue;
+                const int handle = stream->mnStream;
+                stream->mnFormat = stream->mnNextFormat;
+                stream->mHeader = stream->mNextHeader;
+                stream->mNextHeader.mpChannels[0] = 0;
+                F_0113f9b0(handle);
+                SndStream_startStream((SndStreamState*)stream);
             }
-
-            int got = 0;
-            do {
-                --n;
-                SndChunk* c = s->stream->GetChunk();
-                if (c == 0) {
-                    if (!got)
-                        break;
-                } else if (c->data->magic == 0x6c444353) {
-                    SndStream_parseData(s, c);
-                    got = 1;
-                } else if (c->data->magic == 0x6c484353) {
-                    SndStream_parseHeaderAndStart(idx, c);
-                    break;
+            if (!SndStream_isHeld((SndStreamState*)stream)) {
+                int found;
+                int left;
+                if (stream->mnState == 1) {
+                    left = F_0113f6c0(stream->mnStream);
+                    if (left <= 0)
+                        continue;
                 } else {
-                    s->stream->ReleaseChunk(c);
-                    got = 1;
+                    left = 8;
                 }
-            } while (n > 0);
+                found = 0;
+                do {
+                    --left;
+                    SndChunk* const chunk = stream->mpStream->GetChunk();
+                    if (chunk) {
+                        const int magic = chunk->data->magic;
+                        Stream_011328c0* const current = gStreams_011328c0[i];
+                        if (magic == 0x6c444353) {
+                            SndStream_parseData((SndStreamState*)current, chunk);
+                            found = 1;
+                        } else if (magic == 0x6c484353) {
+                            SndStream_parseHeaderAndStart(i, chunk);
+                            break;
+                        } else {
+                            current->mpStream->ReleaseChunk(chunk);
+                            found = 1;
+                        }
+                    } else {
+                        if (found == 0)
+                            break;
+                    }
+                } while (left > 0);
+            }
         }
     }
     FUN_01133460();
