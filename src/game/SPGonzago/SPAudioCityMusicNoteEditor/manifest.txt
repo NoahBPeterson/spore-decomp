@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?RedrawMelody@cCityMusicNoteEditor@Audio@SP@@QAEXH@Z  00ea3420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?FastRoundToInt23@cCityMusicNoteEditor@Audio@SP@@QAEXIM@Z  00ea2da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?LoopMelody@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicNoteEditor.cpp  ?ReloadConfig@cCityMusicNoteEditor@Audio@SP@@QAEXXZ  00ea3f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
