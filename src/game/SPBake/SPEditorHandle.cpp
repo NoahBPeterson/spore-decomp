@@ -295,39 +295,72 @@ void cSPEditorHandle::Destroy()
 // @ 0x0047d950
 void cSPEditorHandle::LoadProps()
 {
+    struct PMI {
+        virtual void v0() {}
+        virtual void v1() {}
+        virtual void v2() {}
+        virtual void v3() {}
+        virtual void v4() {}
+        virtual void v5() {}
+        virtual void v6() {}
+        virtual void v7() {}
+        virtual void v8() {}
+        virtual void v9() {}
+        virtual void v10() {}
+        virtual void v11(uint32_t a, uint32_t b, cPropertyList** out) {}
+    };
+    struct H {
+        static __forceinline cPropertyList* Id(cPropertyList* p) { return p; }
+        static __forceinline cPropertyList** Reset(cPropertyList*& r) {
+            if (r) {
+                cPropertyList* temp = r;
+                r = 0;
+                temp->Release();
+            }
+            return &r;
+        }
+        static __forceinline void F(cSPEditorHandle* self, uint32_t key, float* out) {
+            cPropertyList* pl = self->mPropList;
+            uint32_t pad[3];
+            GetFloatProperty(pl, key, out);
+        }
+        static __forceinline void GF(cSPEditorHandle* self) {
+            cPropertyList* pl = self->mPropList;
+            uint32_t pad;
+            EA::Variant const* local;
+            if (pl) {
+                if (pl->GetProperty(0x050fc24d, &local) && local->mTypeId == 0xd) {
+                    self->mDefaultScale = *local->GetFloat();
+                }
+            }
+        }
+        static __forceinline void GB(cSPEditorHandle* self) {
+            cPropertyList* pl = self->mPropList;
+            uint32_t pad;
+            EA::Variant const* local;
+            if (pl) {
+                if (pl->GetProperty(0x050fc33e, &local) && local->mTypeId == 1) {
+                    self->mHasOverdraw = *local->GetBool();
+                }
+            }
+        }
+        static __forceinline void K(cPropertyList* pl, uint32_t key, void* out) {
+            GetPropertyAsKey_006a1250(pl, key, out);
+        }
+    };
     uint32_t key[3];
     ((void(__thiscall*)(cSPEditorHandle*, void*))this->vptr[13])(this, key);
-    void* pm = SP::PropertyManager();
-    if (this->mPropList) {
-        cPropertyList* temp = this->mPropList;
-        this->mPropList = 0;
-        temp->Release();
-    }
-    ((void(__thiscall*)(void*, uint32_t, uint32_t, cPropertyList**))((void**)(*(void**)pm))[11])(pm, key[0], key[2], &this->mPropList);
+    ((PMI*)SP::PropertyManager())->v11(key[0], key[2], H::Reset(this->mPropList));
 
-    if (this->mPropList) {
-        GetFloatProperty(this->mPropList, 0x050fc37a, &this->mAnimateInTime);
-        GetFloatProperty(this->mPropList, 0x050fc37b, &this->mAnimateOutTime);
-        GetFloatProperty(this->mPropList, 0x050fc37c, &this->mFadeInTime);
-        GetFloatProperty(this->mPropList, 0x050fc37d, &this->mFadeOutTime);
-        if (this->mPropList) {
-            EA::Variant const* local = 0;
-            bool ok = this->mPropList->GetProperty(0x050fc24d, &local);
-            if (ok && local->mTypeId == 0xd) {
-                float* f = local->GetFloat();
-                this->mDefaultScale = *f;
-            }
-        }
-        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
-        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
-        if (this->mPropList) {
-            EA::Variant const* local = 0;
-            bool ok = this->mPropList->GetProperty(0x050fc33e, &local);
-            if (ok && local->mTypeId == 1) {
-                bool* b = local->GetBool();
-                this->mHasOverdraw = *b;
-            }
-        }
+    if (H::Id(this->mPropList)) {
+        H::F(this, 0x050fc37a, &this->mAnimateInTime);
+        H::F(this, 0x050fc37b, &this->mAnimateOutTime);
+        H::F(this, 0x050fc37c, &this->mFadeInTime);
+        H::F(this, 0x050fc37d, &this->mFadeOutTime);
+        H::GF(this);
+        H::K(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
+        H::K(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
+        H::GB(this);
     }
 }
 

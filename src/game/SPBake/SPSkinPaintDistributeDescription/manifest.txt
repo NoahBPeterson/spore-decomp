@@ -23,3 +23,4 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??4IntPairVector@@QAEAAU0@ABU0@@Z  00530870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?DoInsertValues@ParticleSelectVector@@QAEXPAUParticleSelectEntry@@IABU2@@Z  00530db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?uninitialized_copy@@YA?AUPairIter@@U1@00@Z  005311a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??1cSPSkinPaintDistributeEffectCommand@?A0x  0052fd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

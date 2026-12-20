@@ -1603,12 +1603,20 @@ __declspec(noinline) void G::FUN_00659ec0()
 // @ 0x0065a070
 void cSPUIAssetView_s0065_a070::LoadLayout()
 {
+    extern const float kWhiteColorRGBA_s0065_a070[4];
+    extern const wchar_t gMissingText[];
+    extern const wchar_t g_13ec468[];
+    struct VB {
+        static __forceinline void Set(void* p, int a, bool b) { (*(void(__thiscall**)(void*, int, bool))((char*)*(void**)p + 0x7c))(p, a, b); }
+    };
     if (fF5) return;
 
     AssignWin_s0065_a070(&mWinShine, mLayout->FindWindowByID(0xf3c6dc19, 1));
-    if (mWinShine) {
-        unsigned u = ColorRGBAToU32((const void*)0x1526280);
-        vc1_s0065_a070(mWinShine, 0x5c, (int)u);
+    void* w = mWinShine;
+    if (w) {
+        typedef void (__thiscall *SetColorFn)(void*, unsigned);
+        SetColorFn* slot = (SetColorFn*)(*(char**)w + 0x5c);
+        (*slot)(w, ColorRGBAToU32(kWhiteColorRGBA_s0065_a070));
         SetWindowOffset((UIWindowInterface*)mWinShine, 0.0f, 0.0f);
         SetWindowScaleXY((UIWindowInterface*)mWinShine, 1.0f, 1.0f);
     }
@@ -1618,14 +1626,14 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     }
     if (mWinShine) {
         if (f17) vc1p_s0065_a070(mWinShine, 0x104, this);
-        vc2_s0065_a070(mWinShine, 0x7c, 2, f17);
-        vc2_s0065_a070(mWinShine, 0x7c, 0x10, f17 == 0);
-        vc2_s0065_a070(mWinShine, 0x7c, 0x1000, f17 == 0);
+        VB::Set(mWinShine, 2, *(bool*)&f17);
+        VB::Set(mWinShine, 0x10, f17 == 0);
+        VB::Set(mWinShine, 0x1000, f17 == 0);
     }
 
     AssignWin_s0065_a070(&mWinSelection, mLayout->FindWindowByID(0x674aa70, 1));
     if (mWinSelection) {
-        uint32_t v[4] = {0, 0, 0, 0};
+        float v[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         vc1p_s0065_a070(mWinSelection, 0x60, v);
     }
 
@@ -1638,27 +1646,25 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 
     AssignWin_s0065_a070(&mWinLoading, mLayout->FindWindowByID(0x53d6fe29, 1));
     if (mWinLoading) {
-        void* x = mP90;
-        if (x) {
+        if (mP90) {
             const wchar_t* s;
-            if (vci0(x, 0xc) == 0) s = (const wchar_t*)0x13ffd4c; // L"<Missing>"
-            else s = (const wchar_t*)vcp0_s0065_a070(x, 0xc);
+            if (vci0(mP90, 0xc) != 0) s = (const wchar_t*)vcp0_s0065_a070(mP90, 0xc);
+            else s = gMissingText; // L"<Missing>"
             vc1p_s0065_a070(mWinLoading, 0x80, (void*)s);
             vc2_s0065_a070(mWinLoading, 0x7c, 1, 1);
         }
     }
     AssignWin_s0065_a070(&mWinPublished, mLayout->FindWindowByID(0x53d6fe2a, 1));
     if (mWinPublished) {
-        void* x = mP90;
-        if (x) {
+        if (mP90) {
             const wchar_t* s;
-            if (vci0(x, 0x10) == 0) s = (const wchar_t*)0x13ffd4c;
-            else s = (const wchar_t*)vcp0_s0065_a070(x, 0x10);
+            if (vci0(mP90, 0x10) != 0) s = (const wchar_t*)vcp0_s0065_a070(mP90, 0x10);
+            else s = gMissingText;
             vc1p_s0065_a070(mWinPublished, 0x80, (void*)s);
         }
     }
     AssignWin_s0065_a070(&mWinLocked, mLayout->FindWindowByID(0x5492085e, 1));
-    if (mWinLocked) vc1p_s0065_a070(mWinLocked, 0x80, (void*)0x13ec468);
+    if (mWinLocked) vc1p_s0065_a070(mWinLocked, 0x80, (void*)g_13ec468);
     AssignWin_s0065_a070(&mWinGameplayContainer, mLayout->FindWindowByID(0x65bd7c8, 1));
     ((AssetView*)this)->SetWindowArea(0);
 
@@ -1671,40 +1677,44 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 
     AssignWin_s0065_a070(&mWinName, mLayout->FindWindowByID(0x643e520, 1));
     if (mWinName) {
-        int v;
-        if (fF2 == 0) v = 0;
-        else v = fF6 ? 1 : 0;
-        vc2_s0065_a070(mWinName, 0x7c, 1, v);
+        if (fF2) vc2_s0065_a070(mWinName, 0x7c, 1, (unsigned char)fF6);
+        else vc2_s0065_a070(mWinName, 0x7c, 1, 0);
     }
 
     AssignWin_s0065_a070(&mWinRelationship, mLayout->FindWindowByID(0xb497717e, 1));
     AssignWin_s0065_a070(&mWinStatsContainer, mLayout->FindWindowByID(0x67c6707, 1));
 
-    uint32_t id = 0x56e3f98;
+    void* idw;
     if (mWinRelationship && mWinStatsContainer) {
         if (fF1 == 0) {
             vc2_s0065_a070(mWinRelationship, 0x7c, 1, 1);
             vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
+            idw = mLayout->FindWindowByID(0x56e3f98, 1);
         }
         else if (fF3 == 0) {
             vc2_s0065_a070(mWinRelationship, 0x7c, 1, 0);
             vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
+            idw = mLayout->FindWindowByID(0x56e3f98, 1);
         }
         else if (fF0 != 0) {
-            vc2_s0065_a070(mWinRelationship, 0x7c, 1, 1);
+            vc2_s0065_a070(mWinRelationship, 0x7c, 1, 0);
             vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
+            idw = mLayout->FindWindowByID(0x56e3f98, 1);
         }
         else {
             vc2_s0065_a070(mWinRelationship, 0x7c, 1, 0);
             vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 1);
-            id = 0x681e037;
+            idw = mLayout->FindWindowByID(0x681e037, 1);
         }
     }
-    AssignWin_s0065_a070(&mWinIdentityColor, mLayout->FindWindowByID((int)id, 1));
+    else {
+        idw = mLayout->FindWindowByID(0x56e3f98, 1);
+    }
+    AssignWin_s0065_a070(&mWinIdentityColor, idw);
 
-    int uv = 0;
-    if (mP90) uv = vci0(mP90, 0x70);
-    if (mWinIdentityColor) vc2_s0065_a070(mWinIdentityColor, 0x7c, 1, uv);
+    bool uv = false;
+    if (mP90) uv = (*(bool(__thiscall**)(void*))((char*)*(void**)mP90 + 0x70))(mP90);
+    if (mWinIdentityColor) VB::Set(mWinIdentityColor, 1, uv);
 
     AssignWin_s0065_a070(&mVerbCollection, mLayout->FindWindowByID(0x65be2b8, 1));
     if (mVerbCollection) vc2_s0065_a070(mVerbCollection, 0x7c, 1, 0);
@@ -1729,14 +1739,13 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     if (fFD) {
         bool direct = false;
         if (mP90 != 0) {
-            int a = vci0(mP90, 0x40);
-            if (SP::Pollen::GetAssetState(*(EA::ResourceMan::Key const*)&a) == 1) direct = true;
+            if (SP::Pollen::GetAssetState(*(EA::ResourceMan::Key const*)vcp0_s0065_a070(mP90, 0x40)) == 1) direct = true;
             else if (vci0(mP90, 0x38) == 0x7fffffff) direct = true;
         }
         if (direct) {
             ((G*)this)->FUN_00659ec0();
         }
-        else if (g_pAppProperties->GetDescription(0xb4daca6a) != 0) {
+        else if (((unsigned char)(uintptr_t)g_pAppProperties->GetDescription(0xb4daca6a)) != 0) {
             ((G*)this)->FUN_00659ec0();
         }
     }
@@ -1748,22 +1757,25 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
         return;
     }
 
-    AssignWin_s0065_a070(&mAssetData, mLayout->FindWindowByID(0x5dd6448, 1));
+    ((AutoRefWin_s0065_a070*)&mAssetData)->Assign(mLayout->FindWindowByID(0x5dd6448, 1));
     if (mAssetData) {
         vc2_s0065_a070(mAssetData, 0x7c, 1, 1);
         if (mWinLoading) vc2_s0065_a070(mWinLoading, 0x7c, 1, 0);
     }
-    AssignWin_s0065_a070(&mP6c, mLayout->FindWindowByID(0x5dd6760, 1));
-    if (mP6c) {
-        void* w = vcp0_s0065_a070(mP90, 0x30);
-        if (w == 0) w = (void*)0x13ec468;
-        vc1p_s0065_a070(mP6c, 0x80, w);
+    ((AutoRefWin_s0065_a070*)&mP6c)->Assign(mLayout->FindWindowByID(0x5dd6760, 1));
+    void* txt = vcp0_s0065_a070(mP90, 0x30);
+    if (mP6c && txt) vc1p_s0065_a070(mP6c, 0x80, txt);
+    else if (mP6c) vc1p_s0065_a070(mP6c, 0x80, (void*)g_13ec468);
+    struct AG {
+        static __forceinline void* Get(void* p, AutoRefWin_s0065_a070* r) { r->Assign(p); return r->mpObject; }
+    };
+    typedef void (__thiscall *SetIntFn)(void*, int);
+    void* w70 = AG::Get(mLayout->FindWindowByID(0x5dd0da8, 1), (AutoRefWin_s0065_a070*)&mP70);
+    if (w70 != 0) {
+        SetIntFn* slot70 = (SetIntFn*)(*(char**)w70 + 0x5c);
+        (*slot70)(w70, vci0(mP90, 0x34));
     }
-    AssignWin_s0065_a070(&mP70, mLayout->FindWindowByID(0x5dd0da8, 1));
-    if (mP70) {
-        vc1_s0065_a070(mP70, 0x5c, vci0(mP90, 0x34));
-    }
-    AssignWin_s0065_a070(&mP74, mLayout->FindWindowByID(0x5dd2988, 1));
+    ((AutoRefWin_s0065_a070*)&mP74)->Assign(mLayout->FindWindowByID(0x5dd2988, 1));
     if (mP74) vc2_s0065_a070(mP74, 0x7c, 1, 0);
     ((AssetView*)this)->UpdateVerbIcon();
     fF5 = 1;

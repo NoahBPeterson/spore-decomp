@@ -16,7 +16,6 @@
 00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00582fe0 1665 complete; /O2 register allocation (holder/skin swapped), frame 0xbc vs 0xa0, x87 fild/fidiv angle arithmetic and merged tail differ
 00589ce0 836 complete; large function, frame/register allocation differs
-0058a5a0 465 complete; extra spill of undo entry (frame 0x50 vs 0x4c), ebx/edi allocation; difftest WEAK (5% coverage: random editor state rarely gets past FUN_00576140 and the undo-list callees)
 0058d430 46 complete (all 9 subcommands); not exact: frame 0x94 vs 0xc4, self-Release tail merging, timing Output tail duplication
 00591fa0 4918 complete (all 35 message cases); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame 0x37c vs 0x360 shifts every stack offset, float op order in bbox/plane math
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame

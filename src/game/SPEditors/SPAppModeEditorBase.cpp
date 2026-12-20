@@ -14375,8 +14375,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         if (idx < 6) {
             char* ld = M(char*, 0x1cc);
             if (ld && ld[0x6e]) {
-                char* o = *(char**)((char*)this + idx * 20 + 0x508);
-                o[0xb] = 1;
+                (*(char**)((char*)this + idx * 20 + 0x508))[0xb] = 1;
             }
         }
         M(int, 0x188)--;
@@ -14427,6 +14426,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         if (!isRedoFlag) {
             ul->Resize(M(int, 0x188));
             ((LocalStateVec*)((char*)this + 0x160))->Resize(M(int, 0x188));
+            __assume(ul != 0);
         }
         if (postMsg) {
             void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
@@ -14437,7 +14437,16 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         }
         if (isRedoFlag && M(void*, 0x78)) ((EditorUI_s0058_9ce0*)M(void*, 0x78))->EnableRedoButton(true);
         if (e2) e2->Release();
-        RcRelease_s0058_9ce0(res);
+        {
+            RcSub* sub = (RcSub*)((char*)res + 4);
+            int c = (*(volatile int*)&sub->cnt += -1);
+            if (c == 0) {
+                _ReadWriteBarrier();
+                sub->cnt = 1;
+                _ReadWriteBarrier();
+                ((void(__thiscall*)(void*, int))sub->vt[0])(sub, 1);
+            }
+        }
         if (entry) entry->Release();
         }   // s3, s2, s1 destruct here
         if (ls) ls->Release();

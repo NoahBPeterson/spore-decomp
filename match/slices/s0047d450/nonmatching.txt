@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0047d950  404  LoadProps: inlined GetPropertyT/GetPropertyAsKey templates and /Od slots differ; equiv WEAK (103 valid, 29% cov) after vtable double-deref fix (pm/mPropList slots)

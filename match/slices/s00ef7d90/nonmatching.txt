@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ef8940  200 complete: thiscall member (mode on the stack) over the two table modes; the old free-cdecl signature read the object from the wrong stack arg and faulted. Algorithm matches the decompile (count 0xc/5, stride at +0x4b0, buckets +0x4ac, ref=buckets[stride], bucket dict walk, gap count vs ref). difftest PASS 232/400, 100% coverage; 200 diff bytes are frame/loop codegen (size 117 vs 205).
