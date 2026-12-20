@@ -6,3 +6,4 @@ slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef4b0@@YAXPAU?$Vector@UEntry32@@USPVecto
 slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eeebd0@@YAMUValueKey@@M@Z  00eeebd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef170@@YAXPAXH@Z  00eef170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00eeebd0/s00eeebd0.cpp  ?DoInsertValue@?$Vector@UKey_@@UKeyAllocator@@@@QAEXPAUKey_@@ABU2@@Z  00eeee80  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef570@@YAXPAXPAU?$Vector@UEntry32@@USPVectorAllocator@@@@@Z  00eef570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
