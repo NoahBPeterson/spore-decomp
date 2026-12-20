@@ -1505,6 +1505,11 @@ void CFeedbackStore::FUN_00de7010()
     } while ((void*)node != end);
 }
 
+// @ 0x00de70a0 ??$WriteTree@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
+namespace ContainerWriter {
+template bool WriteTree<Set<TypedValue<Uint32Type> > >(Writer*, const char*, const Tree*);
+}  // namespace ContainerWriter
+
 // @ 0x00de7200
 void ReadWorldMap(Reader* pReader, WorldMap* pMap)
 {

@@ -1268,6 +1268,9 @@ struct HashView {
 struct ITracerBase  { virtual ~ITracerBase() {} };         // vftable +0x00
 struct CVSBase      { virtual ~CVSBase() {} uint32_t mValue; CVSBase() : mValue(0) {} };   // vftable +0x04, value +0x08
 struct PaintBase    { virtual ~PaintBase() {} };           // vftable +0x0c
+// @ 0x0106db90
+// cSPUIBase's destructor is implicit: retail's ??1cSPUIBase@@UAE@XZ only destroys the
+// members and resets the three inherited base vftables, so it is generated from this class.
 class cSPUIBase : public ITracerBase, public CVSBase, public PaintBase {
 public:
     uint32_t    m10, m14, m18;                    // 0x10
@@ -1287,6 +1290,9 @@ public:
 
     cSPUIBase();
 };
+// @ 0x0106e380
+// cSPUISpace_s0106_da70's destructor is implicit too, so its scalar deleting destructor
+// (??_GcSPUISpace_s0106_da70@@UAEPAXI@Z) is generated from this class definition.
 class cSPUISpace_s0106_da70 : public cSPUIBase {
 public:
     EaHashTable mToolStrategies;                  // 0x140
@@ -12374,6 +12380,228 @@ bool cSPPropLayoutPanel::Init()
     }
     return ok;
 }
+
+// ---- items of slice s01078820 begin
+// Stand-ins for the PropPanelAnim panel set-up (slice s01078820).  A v0 slot precedes
+// AddRef/Release on the layout object, so a separate RefObj stand-in is needed here.
+struct RefObj_s0107_8820 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+template <class T> struct AutoRef_s0107_8820 {
+    T* mpObject;
+    __forceinline AutoRef_s0107_8820& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" char g_149c618[];                                         // 0x0149c618 message id table
+struct Connector_s0107_8820 {
+    IServer* mpServer;
+    void* mpHandler;
+    const void* mpMessageIDs;
+    int mCount;
+    int mFlag;
+};
+class PropPanelAnim {
+public:
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void On24(); virtual void On28();
+    uint32_t pad04[2];
+    void* mpHandler;                                                 // +0x0c
+    ResourceKey mLayoutKey;                                          // +0x10
+    AutoRef_s0107_8820<RefObj_s0107_8820> mpLayout;                  // +0x1c
+    uint32_t pad20[(0xe8 - 0x20) / 4];
+    bool mbE8;                                                       // +0xe8
+    bool mbE9;                                                       // +0xe9
+    uint8_t pad_ea[2];
+    Connector_s0107_8820 mConnector;                                 // +0xec
+
+    bool Init();                                                     // 0x01078120
+    bool FUN_01078820(RefObj_s0107_8820* layout, uint32_t instanceID, uint32_t, uint32_t);
+};
+
+// @ 0x01078820
+bool PropPanelAnim::FUN_01078820(RefObj_s0107_8820* layout, uint32_t instanceID, uint32_t, uint32_t)
+{
+    mpLayout = layout;
+    mLayoutKey = ResourceKey(instanceID, 0xb1b104, 0x5f4d5e7);
+    mbE8 = false;
+    mbE9 = false;
+
+    bool ok = Init();
+    if (ok) {
+        void* handler = &mpHandler;
+        mConnector.mpServer = MessageServer();
+        mConnector.mpHandler = handler;
+        mConnector.mpMessageIDs = g_149c618;
+        mConnector.mCount = 1;
+        mConnector.mFlag = 0;
+        if (mConnector.mpServer && handler)
+            mConnector.mpServer->Reg9(handler, 0xf62def);
+    }
+    return ok;
+}
+// ---- items of slice s01078820 end
+
+// ---- items of slice s010788d0 begin (nonmatching: codegen schedule differs from retail)
+extern "C" long long __fastcall FUN_0093a3a0_s0107_88d0(void* timer);
+extern "C" void* __fastcall FUN_01077ae0_s0107_88d0(void* self, int edx, unsigned id);
+extern "C" void* FUN_01002bd0_s0107_88d0(void* p);
+extern "C" void* __fastcall FUN_00a1ad60_s0107_88d0(void* p);
+extern "C" void* __fastcall FUN_00ff3fb0_s0107_88d0(void* p);
+extern "C" float __fastcall FUN_01050a60_s0107_88d0(void* p);
+
+struct Anim_s0107_88d0;
+struct IPos_s0107_88d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual float* GetPos(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void SetPos(float x, float y);
+};
+struct IPart_s0107_88d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual bool GetFlag();
+    virtual bool GetFlag2();
+};
+struct ISet_s0107_88d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void SetByte(int a, int b);
+    virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetValue(unsigned v);
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void SetFlag(int a, int b);
+};
+struct IQuery_s0107_88d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual IPart_s0107_88d0* QueryPart(unsigned id);
+};
+struct IWidget_s0107_88d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void* Query(unsigned id);
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void SetFlag(int a, int b);
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void Refresh();
+    virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40();
+    virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual IQuery_s0107_88d0* GetQuery(unsigned id);
+    virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57();
+    virtual void s58(); virtual void s59();
+    virtual ISet_s0107_88d0* Find(unsigned id, int flags);
+    virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void OnStart(Anim_s0107_88d0* a);
+    virtual void OnStop(Anim_s0107_88d0* a);
+};
+
+struct Entry_s0107_88d0 { unsigned id; float value; char skip; };
+
+struct Timer_s0107_88d0 {
+    unsigned t[4];
+    unsigned pad;
+    float rate;
+    float Fraction(float dur);
+};
+inline float Timer_s0107_88d0::Fraction(float dur) {
+    long long n = FUN_0093a3a0_s0107_88d0(this);
+    return (float)n * rate / dur;
+}
+
+struct Anim_s0107_88d0 {
+    char pad0[0x2c];
+    IPos_s0107_88d0* mpPos;
+    Entry_s0107_88d0* mpBegin;
+    Entry_s0107_88d0* mpEnd;
+    char pad1[0x84 - 0x38];
+    float mDuration;
+    char pad2[0xa4 - 0x88];
+    unsigned mOnA;
+    unsigned mOnB;
+    char pad3[0xc8 - 0xac];
+    unsigned mTimer[4];
+    unsigned pad4;
+    float mRate;
+    char pad5[0xe0 - 0xdc];
+    float mTargetX;
+    float mTargetY;
+    void Update();
+};
+
+// @ 0x010788d0
+void Anim_s0107_88d0::Update()
+{
+    if ((mTimer[0] | mTimer[1]) != 0) {
+        float* pos = mpPos->GetPos();
+        float px = pos[0];
+        float py = pos[1];
+        float one = DAT_01485720;
+        float f = one;
+        bool done = true;
+        if (mDuration > gF_1485378) {
+            f = ((Timer_s0107_88d0*)mTimer)->Fraction(mDuration);
+            done = !(f < one);
+        }
+        if (done) {
+            mTimer[0] = 0; mTimer[1] = 0; mTimer[2] = 0; mTimer[3] = 0;
+            f = one;
+        }
+        float rest = one - f;
+        float nx = mTargetX * f + rest * px;
+        float ny = mTargetY * f + rest * py;
+        mpPos->SetPos(nx, ny);
+    }
+    Entry_s0107_88d0* end = mpEnd;
+    for (Entry_s0107_88d0* e = mpBegin; e != end; ++e) {
+        if (e->skip) continue;
+        IWidget_s0107_88d0* w = (IWidget_s0107_88d0*)FUN_01077ae0_s0107_88d0(this, 0, e->id);
+        IQuery_s0107_88d0* q = w->GetQuery(0x600db9c);
+        if (!q) continue;
+        IPart_s0107_88d0* part = q->QueryPart(0x707459dd);
+        if (!part) continue;
+        bool b = part->GetFlag();
+        w->SetFlag(2, b);
+        ISet_s0107_88d0* s = w->Find(0x62840d8, 0);
+        if (s) s->SetValue(b ? mOnA : mOnB);
+        IWidget_s0107_88d0* t = (IWidget_s0107_88d0*)w->Query(0x8ed27e7a);
+        if (t) ((ISet_s0107_88d0*)t)->SetByte(4, ((unsigned char*)part)[0x28]);
+        ISet_s0107_88d0* u = w->Find(0x5f792ed, 0);
+        if (u) u->SetFlag(1, part->GetFlag2());
+        void* r = FUN_00ff3fb0_s0107_88d0(FUN_00a1ad60_s0107_88d0(FUN_01002bd0_s0107_88d0(part)));
+        if (r) {
+            float old = e->value;
+            float nw = FUN_01050a60_s0107_88d0(r);
+            e->value = nw;
+            if (old != nw) {
+                if (nw == 0.0f) w->OnStop(this);
+                else if (old == 0.0f) w->OnStart(this);
+                w->Refresh();
+            }
+        }
+    }
+}
+// ---- items of slice s010788d0 end
 
 // @ 0x01078bf0
 namespace SP {

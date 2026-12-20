@@ -45,6 +45,26 @@ unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) { return p; }
+// eastl's out-of-line copy loops (as in eastl/memory.h); this file defines its own
+// copy_impl/copy for cSPUILayout, so these two are spelled out locally.
+namespace eastl {
+template <typename T>
+T* uninitialized_copy_ptr(T* first, T* last, T* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ::new ((void*)dest) T(*first);
+    return dest;
+}
+struct copy_backward_impl_s0059_f780 {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+}
 struct ResourceKey {
     uint32_t instanceID;   // +0x0
     uint32_t typeID;       // +0x4
@@ -208,8 +228,11 @@ namespace eastl {
 template <typename T>
 class basic_string_s0059_e360__b : public basic_string<T> {
 public:
-    basic_string_s0059_e360__b(const basic_string_s0059_e360__b& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    basic_string_s0059_e360__b(const basic_string_s0059_e360__b& x)
     {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
         RangeInitialize(x.mpBegin, x.mpEnd);
     }
     ~basic_string_s0059_e360__b() { DeallocateSelf(); }
@@ -1145,6 +1168,10 @@ class cSPEditorBlockAbilities_s005a_1920 { public:
 template SP::cSPEditorVerbIconData_s0059_e360__b* eastl::uninitialized_relocate_commit<SP::cSPEditorVerbIconData_s0059_e360__b>( SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*)
 ;
 
+// @ 0x0059eec0
+template eastl::vector_s0059_e360__b<SP::cSPEditorVerbIconData_s0059_e360__b>::~vector_s0059_e360__b()
+;
+
 // @ 0x0059efa0
 SP::cSPEditorVerbIconData::~cSPEditorVerbIconData()
 {
@@ -1176,6 +1203,13 @@ SP::cSPEditorVerbIconData_s0059_e360__b& AssignVerbIconData(SP::cSPEditorVerbIco
     return dst = src;
 }
 
+// @ 0x0059f2a0
+// (implicit) cSPEditorVerbIconData::cSPEditorVerbIconData(const cSPEditorVerbIconData&)
+void CopyConstructVerbIconData_s0059_e360(void* p, const SP::cSPEditorVerbIconData_s0059_e360__b& src)
+{
+    new (p) SP::cSPEditorVerbIconData_s0059_e360__b(src);
+}
+
 // @ 0x0059f4a0
 namespace eastl {
 template <typename T> T* vector_s0059_e360__b<T>::erase(T* first, T* last)
@@ -1186,6 +1220,14 @@ template <typename T> T* vector_s0059_e360__b<T>::erase(T* first, T* last)
     return first;
 }
 }  // namespace eastl
+
+// @ 0x0059f700
+template SP::cSPEditorVerbIconData_s0059_e360__b* eastl::uninitialized_copy_ptr<SP::cSPEditorVerbIconData_s0059_e360__b>(SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*)
+;
+
+// @ 0x0059f780
+template SP::cSPEditorVerbIconData_s0059_e360__b* eastl::copy_backward_impl_s0059_f780::do_copy<SP::cSPEditorVerbIconData_s0059_e360__b>(SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*, SP::cSPEditorVerbIconData_s0059_e360__b*)
+;
 
 // @ 0x0059f510
 void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const cSPUILayout_s0059_f510& value)
@@ -1340,6 +1382,145 @@ int AbilityVector::EraseRange(AbilityRec* first, AbilityRec* last)
     }
     mpEnd -= (last - first);
     return (int)first;}
+
+// @ 0x0059fc60
+// (types and external declarations for BlockGetAbilities, named with _s0059_fc60)
+namespace SP {
+class IPropertyManager_s0059_fc60 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s0059_f510** result);  // +0x2c, 0x006a60b0
+};
+IPropertyManager_s0059_fc60* PropertyManager_s0059_fc60();  // 0x0067de30
+uint32_t GetPropIDForAbility_s0059_fc60(uint32_t ability, int level);  // 0x00459370 (cdecl)
+uint32_t GetVerbCategory_s0059_fc60(cPropertyList_s0059_f510* icon);  // 0x004e58c0 (cdecl)
+bool IsDietCategory_s0059_fc60(uint32_t category);  // 0x004e5910 (cdecl)
+bool FUN_006a0ae0(cPropertyList_s0059_f510* list, uint32_t id, int* count, ResourceKey** keys);  // 0x006a0ae0 (cdecl)
+extern const uint32_t gAbilityIds[95];  // 0x013f6748
+
+static inline int GetIntProperty_s0059_fc60(cPropertyList_s0059_f510* list, uint32_t id)
+{
+    int value = 0;
+    Property* prop;
+    if (list && list->GetProperty(id, prop) && prop->mnType == 9) {
+        Property* p = prop;
+        if (prop->mnFlags & 0x30)
+            p = (Property*)prop->mpData;
+        value = *(int*)p;
+    }
+    return value;
+}
+
+// Fills `out` with one verb-icon entry per ability found in the block's property list
+// (falling back to a keyed list of icons, then to Speed/Defense/Power summary entries).
+void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
+{
+    AutoRefCount<cPropertyList_s0059_f510> props;
+    PropertyManager_s0059_fc60()->GetPropertyList(key->instanceID, key->groupID, props.GetAddress());
+    out->EraseRange(out->mpBegin, out->mpEnd);
+    bool bA = false, bB = false, bC = false, bD = false;
+    bool bAnyAdded = false;
+    Property* prop;
+    for (int i = 0; i < 95; i++) {
+        if (props.mpObject->HasProperty(gAbilityIds[i])) {
+            int level = GetIntProperty_s0059_fc60(props.mpObject, gAbilityIds[i]);
+            uint32_t propId = GetPropIDForAbility_s0059_fc60(gAbilityIds[i], level);
+            if (propId != 0) {
+                AutoRefCount<cPropertyList_s0059_f510> icon;
+                PropertyManager_s0059_fc60()->GetPropertyList(propId, 0xdd91ac58, icon.GetAddress());
+                if (icon.mpObject == 0) {
+                    PropertyManager_s0059_fc60()->GetPropertyList(propId, 0x1b68db4, icon.GetAddress());
+                    if (icon.mpObject == 0)
+                        continue;
+                }
+                uint32_t cat = GetVerbCategory_s0059_fc60(icon.mpObject);
+                if (!IsDietCategory_s0059_fc60(cat)) {
+                    cSPEditorVerbIconData_s0059_f510 d;
+                    d.Init(icon.mpObject);
+                    d.mLevel = (float)level;
+                    if (d.mLevel < 0.0f)
+                        d.mShowLevel = false;
+                    out->push_back(d);
+                    bAnyAdded = true;
+                } else {
+                    switch ((int)cat) {
+                    case (int)0xdfa0d6bf: bA = true; break;
+                    case (int)0xd9bcb9f0: bC = true; break;
+                    case (int)0xa28a67e8: bA = true; bB = true; break;
+                    case 0x2dfb4f9f: bC = true; bB = true; break;
+                    case 0x5cd23f68: bB = true; /* fallthrough */
+                    case 0x521a15d5: bD = true; break;
+                    }
+                }
+            }
+        }
+    }
+    bool bBoth = bD || (bC && bA);
+    if (!bBoth && !bC && !bA) {
+      if (!bAnyAdded) {
+        if (listId == 0)
+            listId = 0x4ecf38a;
+        int count = 0;
+        ResourceKey* keys;
+        if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
+            for (int i = 0; i < count; i++) {
+                AutoRefCount<cPropertyList_s0059_f510> icon;
+                if (PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, keys[i].groupID, icon.GetAddress())
+                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0x1b68db4, icon.GetAddress())
+                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, icon.GetAddress())
+                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, icon.GetAddress())) {
+                    cSPEditorVerbIconData_s0059_f510 d;
+                    d.Init(icon.mpObject);
+                    out->push_back(d);
+                }
+            }
+        } else {
+            int speed = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a70);
+            int defense = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a71);
+            int power = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a72);
+            if (speed > 0) {
+                cSPEditorVerbIconData_s0059_f510 d;
+                d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d41, L"Speed");
+                d.mLevel = (float)speed;
+                out->push_back(d);
+            }
+            if (defense > 0) {
+                cSPEditorVerbIconData_s0059_f510 d;
+                d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d42, L"Defense");
+                d.mLevel = (float)defense;
+                out->push_back(d);
+            }
+            if (power > 0) {
+                cSPEditorVerbIconData_s0059_f510 d;
+                d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d43, L"Power");
+                d.mLevel = (float)power;
+                out->push_back(d);
+            }
+        }
+      }
+    } else {
+        uint32_t grp = bB ? 0xdd91ac58 : 0x1b68db4;
+        uint32_t id;
+        if (bBoth)
+            id = bB ? GetPropIDForAbility_s0059_fc60(0x4d18972, 0) : GetPropIDForAbility_s0059_fc60(0x4d192a3, 0);
+        else if (bA)
+            id = bB ? GetPropIDForAbility_s0059_fc60(0x22e7847, 0) : GetPropIDForAbility_s0059_fc60(0x4d192a1, 0);
+        else if (bC)
+            id = bB ? GetPropIDForAbility_s0059_fc60(0x22e785c, 0) : GetPropIDForAbility_s0059_fc60(0x4d192a2, 0);
+        else
+            id = (uint32_t)prop;
+        AutoRefCount<cPropertyList_s0059_f510> icon;
+        PropertyManager_s0059_fc60()->GetPropertyList(id, grp, icon.GetAddress());
+        cSPEditorVerbIconData_s0059_f510 d;
+        d.Init(icon.mpObject);
+        d.mLevel = 0.0f;
+        d.mShowLevel = false;
+        out->push_back(d);
+    }
+}
+}  // namespace SP
 
 // @ 0x005a0510
 namespace SP {

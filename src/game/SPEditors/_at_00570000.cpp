@@ -440,3 +440,363 @@ void cFeatureVector::ResetResourceType()
 {
     ((VectorU32*)this)->empty();
 }
+
+// ---- moved from slice s005718f0 ----
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Variant.h"
+#include <intrin.h>
+
+#define PVCAT2_s5700(a, b) a##b
+#define PVCAT_s5700(a, b) PVCAT2_s5700(a, b)
+#define PV_s5700 virtual void PVCAT_s5700(pv_, __COUNTER__)();
+#define PV2_s5700 PV_s5700 PV_s5700
+#define PV4_s5700 PV2_s5700 PV2_s5700
+#define PV8_s5700 PV4_s5700 PV4_s5700
+#define PV16_s5700 PV8_s5700 PV8_s5700
+
+extern EA::Random::RandomLinearCongruential sMathRandom;
+
+// @ 0x00571ed0
+uint32_t __cdecl RandomUint32(uint32_t n)
+{
+    return sMathRandom.RandomUint32Uniform(n);
+}
+
+// The retail Variant::Clear is a member the generated header does not declare; use a derived stand-in.
+struct Variant_s00571ee0 : EA::Variant {
+    void Clear();
+};
+
+// @ 0x00571ee0
+void Variant_s00571ee0::Clear()
+{
+    if (mFlags & 4)
+        Destruct(0);
+}
+
+struct IStream;
+IStream* __cdecl WriteBytes_s00571f10(IStream* s, const void* p, uint32_t n);   // 0x93a9a0
+
+// @ 0x00571f10
+IStream* __cdecl WriteBool(IStream* s, bool b)
+{
+    b = (b != 0);
+    return WriteBytes_s00571f10(s, &b, 1);
+}
+
+namespace EA { namespace IO {
+uint32_t __cdecl WriteUint32_s00571f40(IStream* s, const uint32_t* p, uint32_t n, int endian);
+} }
+
+struct IStreamHolder_s00571f40 {
+    PV4_s5700 PV2_s5700
+    virtual IStream* GetStream();     // +0x18
+};
+struct ISerializer_s00571f40 {
+    PV8_s5700
+    virtual IStreamHolder_s00571f40* GetHolder();   // +0x20
+};
+inline uint32_t WriteUint32_s00571f40_inline(IStream* st, uint32_t v)
+{
+    return EA::IO::WriteUint32_s00571f40(st, &v, 1, 0);
+}
+
+// @ 0x00571f40
+ISerializer_s00571f40& __cdecl operator<<(ISerializer_s00571f40& s, const uint32_t& v)
+{
+    WriteUint32_s00571f40_inline(s.GetHolder()->GetStream(), v);
+    return s;
+}
+
+namespace SP {
+struct IGameModes_s00572400 {
+    PV2_s5700 PV_s5700
+    virtual void Activate(uint32_t id);   // +0x0c
+};
+struct IGameModeManager_s00572400 {
+    PV8_s5700 PV4_s5700 PV2_s5700
+    virtual IGameModes_s00572400* GetModes();   // +0x38
+};
+struct IApp_s00572400 {
+    PV16_s5700 PV4_s5700
+    virtual IGameModeManager_s00572400* GetModeManager();   // +0x50
+};
+IApp_s00572400* __cdecl App_s00572400();
+
+// @ 0x00572400
+void __cdecl ActivateEditorMode()
+{
+    App_s00572400()->GetModeManager()->GetModes()->Activate(0x6771a60);
+}
+}
+
+namespace SP {
+struct cAppModeEditorBase_s00572450 {
+    char pad0[0x260];
+    uint64_t mRange1;            // +0x260
+    uint64_t mRange2;            // +0x268
+    uint64_t mRange0;            // +0x270
+
+    void SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2);
+};
+
+// @ 0x00572450
+void cAppModeEditorBase_s00572450::SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2)
+{
+    mRange0 = r0;
+    mRange1 = r1;
+    mRange2 = r2;
+}
+}
+
+struct cUIManager_s00572550 { void SetMode(int a, int b); };    // 0x67c420
+cUIManager_s00572550* __cdecl UIManager_s00572550();            // 0x67cac0
+namespace SP {
+struct cGameState_s00572550 { bool IsReady(); };                // 0x678ed0
+cGameState_s00572550* __cdecl GameState_s00572550();            // 0x67caf0
+}
+
+// @ 0x00572550
+void __cdecl ResetUIIfReady()
+{
+    if (SP::GameState_s00572550()->IsReady())
+        UIManager_s00572550()->SetMode(1, 1);
+}
+
+// ---- moved from slice s00572580 ----
+struct AtomicRefCounted_s005725b0 {
+    void* mpVtbl;
+    uint32_t mPad;
+    long mnRefCount;       // +0x08
+    inline void AddRef() { _InterlockedIncrement(&mnRefCount); }
+};
+struct AtomicRefPtr_s005725b0 {
+    AtomicRefCounted_s005725b0* mp;
+    AtomicRefPtr_s005725b0(AtomicRefCounted_s005725b0* p);
+};
+
+// @ 0x005725b0
+AtomicRefPtr_s005725b0::AtomicRefPtr_s005725b0(AtomicRefCounted_s005725b0* p) : mp(p)
+{
+    if (mp)
+        mp->AddRef();
+}
+
+struct String16_s005726c0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void clear();
+};
+
+
+// ---- moved from slice s00576140 ----
+namespace SP {
+struct cResourceKey_s00576440 { uint32_t instanceID, typeID, groupID; };
+struct cEditorLaunchData_s00576140 {
+    char pad0[0xc];
+    int mEditorID;                    // +0xc
+    char pad10[0x65 - 0x10];
+    bool mb65;
+    char pad66[0x6e - 0x66];
+    bool mbShowBackground;           // +0x6e
+};
+struct cSPEditorModel_s00576140 {
+    char pad0[0x58];
+    int mModelType;                  // +0x58
+};
+struct cGameView_s00576440 {
+    void SetFlags(int a, int b);                                                       // 0x67c420
+    void AddLayer(cResourceKey_s00576440 key, void* handler, int a, float x, float y, float z, int b, int c);  // 0x67aaf0
+    void ClearLayers();                                                                // 0x67a120
+};
+cGameView_s00576440* GameViewA_s00576440();   // 0x67cac0
+cGameView_s00576440* GameViewB_s00576440();   // 0x67caf0
+extern cResourceKey_s00576440 kBackgroundLayerA_s00576440;   // 0x0150cfe8
+extern cResourceKey_s00576440 kBackgroundLayerB_s00576440;   // 0x0150d024
+
+class cAppModeEditorBase_s00576140 {
+public:
+    char pad0[0x1c];
+    uint32_t mLayerHandler;                       // +0x1c
+    char pad20[0x98 - 0x20];
+    void* mEditorSaveModelPtr;                    // +0x98
+    char pad9c[0x1cc - 0x9c];
+    cEditorLaunchData_s00576140* mLaunchData;     // +0x1cc
+    char pad1d0[0x4f0 - 0x1d0];
+    int mBackgroundEnabled[6];                    // +0x4f0
+
+    cSPEditorModel_s00576140* SaveModel() { return (cSPEditorModel_s00576140*)mEditorSaveModelPtr; }
+    int GetEditorCategory();
+    void UpdateBackgroundLayer();
+};
+
+// @ 0x00576140
+int cAppModeEditorBase_s00576140::GetEditorCategory()
+{
+    int result = 6;
+    if (mLaunchData) {
+        switch (mLaunchData->mEditorID) {
+        case 0x1d2ec0a0: case 0x1d2ec0a4: case 0x1d2ec0a5: case 0x1d2ec0a6: case 0x1d2ec0a7:
+        case 0x3615a30b:
+            result = 0;
+            break;
+        case 0xb7af8ff8: case 0x281f5960: case 0x290adace: case 0x312e9d6a: case 0x465c50ba:
+        case 0x5bf8f774:
+            result = 1;
+            break;
+        case 0x8707be7d: case 0x99e92f05: case 0xbdd15f3d: case 0xd817cd63: case 0x4e3f7777:
+        case 0x72c49181:
+            result = 2;
+            break;
+        case 0x8f963dcb: case 0x96b24187: case 0x99f87089: case 0x9ad7d4aa: case 0xbc1041e6:
+        case 0xc15695da: case 0xf670aa43: case 0x1a4e0708: case 0x1f2a25b6: case 0x2090a11b:
+        case 0x2a5147a9: case 0x441cd3e6: case 0x449c040f: case 0x7d433fad:
+            result = 3;
+            break;
+        case 0x9adf00a9: case 0xa56567f7: case 0x156276d1: case 0x247e2615: case 0x37e82da1:
+            result = 4;
+            break;
+        case 0xe46c381e: case 0xfd4902bd:
+            result = 5;
+            break;
+        }
+    } else {
+        switch (SaveModel()->mModelType) {
+        case 0xdfad9f51:
+            result = 0;
+            break;
+        case 0x9ea3031a:
+            result = 1;
+            break;
+        case 0x99e92f05: case 0xbdd15f3d: case 0x47c10953: case 0x4e3f7777: case 0x72c49181:
+            result = 2;
+            break;
+        case 0x8f963dcb: case 0x98e03c0d: case 0x9ad7d4aa: case 0xbc1041e6: case 0xc0b74287:
+        case 0xc15695da: case 0xf670aa43: case 0x1a4e0708: case 0x1f2a25b6: case 0x2090a11b:
+        case 0x2a5147a9: case 0x441cd3e6: case 0x449c040f: case 0x7d433fad:
+            result = 3;
+            break;
+        case 0xccc35c46: case 0x372e2c04: case 0x4178b8e8: case 0x65672ade:
+            result = 4;
+            break;
+        }
+    }
+    return result;
+}
+
+// @ 0x00576440
+void cAppModeEditorBase_s00576140::UpdateBackgroundLayer()
+{
+    if (GameViewB_s00576440() && mLaunchData && mLaunchData->mbShowBackground) {
+        int category = GetEditorCategory();
+        if (category < 6 && mBackgroundEnabled[category] == 1) {
+            GameViewB_s00576440()->ClearLayers();
+            switch (GetEditorCategory()) {
+            case 0:
+                GameViewB_s00576440()->AddLayer(kBackgroundLayerA_s00576440, &mLayerHandler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+                break;
+            case 1:
+                GameViewB_s00576440()->AddLayer(kBackgroundLayerB_s00576440, &mLayerHandler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+                break;
+            default:
+                return;
+            }
+            GameViewA_s00576440()->SetFlags(0, 1);
+        }
+    }
+}
+
+struct Vector3_s00576550 {
+    float x, y, z;
+    Vector3_s00576550() {}
+    Vector3_s00576550(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+inline Vector3_s00576550 operator-(const Vector3_s00576550& a, const Vector3_s00576550& b)
+{
+    return Vector3_s00576550(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+extern Vector3_s00576550 sHoverCenter_s00576550;   // 0x015e4f18
+class cAppModeEditorBase_s00576550 {
+public:
+    PV16_s5700 PV_s5700
+    virtual uint32_t GetEditorID();     // +0x44
+    char pad4[0x31c - 4];
+    int mEditorMode;                    // +0x31c
+    char pad320[0x59c - 0x320];
+    uint32_t mHoverResult;              // +0x59c
+    float mHoverRadius;                 // +0x5a0
+
+    uint32_t PickHover(const Vector3_s00576550& pos);
+};
+
+// @ 0x00576550
+uint32_t cAppModeEditorBase_s00576550::PickHover(const Vector3_s00576550& pos)
+{
+    if (GetEditorID() == 0x465c50ba && mEditorMode == 2)
+        return 0;
+    Vector3_s00576550 d = pos - sHoverCenter_s00576550;
+    if (d.y * d.y + d.z * d.z + d.x * d.x < mHoverRadius * mHoverRadius)
+        return mHoverResult;
+    return 0;
+}
+}
+
+namespace eastl {
+class allocator_s00576750 { public: allocator_s00576750(const char* = 0) {} };
+template <typename T, typename Allocator = allocator_s00576750>
+class basic_string_s00576750 {
+public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    explicit basic_string_s00576750(const Allocator& a);
+};
+}
+extern char gEmptyString_s00576750[2];   // 0x01667bac
+
+// @ 0x00576750
+template <>
+eastl::basic_string_s00576750<char>::basic_string_s00576750(const eastl::allocator_s00576750&)
+    : mpBegin(gEmptyString_s00576750), mpEnd(gEmptyString_s00576750), mpCapacity(gEmptyString_s00576750 + 1)
+{
+}
+
+// @ 0x00576770
+template <>
+eastl::basic_string_s00576750<wchar_t>::basic_string_s00576750(const eastl::allocator_s00576750&)
+    : mpBegin((wchar_t*)gEmptyString_s00576750), mpEnd((wchar_t*)gEmptyString_s00576750), mpCapacity((wchar_t*)gEmptyString_s00576750 + 1)
+{
+}
+
+// ---- moved from slice s0057bfb0 ----
+extern "C" char g_13eb938[];
+extern "C" char g_13ef094[];
+void operator delete[](void* p);
+void operator delete(void* p);
+
+namespace SP {
+struct cEditorNamedResource_s0057ccf0 {
+    char pad0[0xc];
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void* ScalarDelete(unsigned int flags);
+};
+
+// @ 0x0057ccf0
+void* cEditorNamedResource_s0057ccf0::ScalarDelete(unsigned int flags)
+{
+    *(void**)((char*)this + 4) = (void*)g_13ef094;
+    *(void**)this = (void*)g_13eb938;
+    _ReadWriteBarrier();
+    if ((mpCapacity - mpBegin) > 1) {
+        wchar_t* p = mpBegin;
+        if (p)
+            operator delete[](p);
+    }
+    if (flags & 1)
+        operator delete(this);
+    return this;
+}
+}

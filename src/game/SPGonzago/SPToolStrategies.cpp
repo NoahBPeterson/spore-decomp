@@ -3422,19 +3422,32 @@ bool cSPDefaultBeamTool::UpdateBeam()
     return true;
 }
 
-// 0x01053ee0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01053ee0/s01053ee0.cpp
-bool cSPDefaultAoETool::StopTool()
+// ---- lifted byte-exact source from match/slices/s01053ee0/s01053ee0.cpp ----
+struct il2c_vc0_s01053ee0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00cb61d0_s01053ee0 { int FUN_00cb61d0(); };
+
+// @ 0x01053ee0
+extern "C" bool __stdcall FUN_01053ee0(int a4)
 {
-    IRefCounted* pArea = mpAreaEffect;
-    if (pArea == nullptr)
-        return true;
-    ((SP::cDefaultAoEArea*)pArea)->StopArea();
-    if (mpAreaEffect != nullptr) {
-        IRefCounted* pOld = mpAreaEffect;
-        mpAreaEffect = nullptr;
-        pOld->AddRef();
+    int t1001;
+    int t1002;
+    int t1006;
+    bool t1011;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 288));
+    if (t1002 != (int)0) {
+        ((C_00cb61d0_s01053ee0*)(t1002))->FUN_00cb61d0();
+        t1006 = (int)(*(int*)((char*)(t1001) + 288));
+        if (t1006 != (int)0) {
+            *(int*)((char*)(t1001) + 288) = (int)((int)0);
+            ((il2c_vc0_s01053ee0*)(t1006))->s1();
+        }
     }
-    return true;
+    t1011 = true;
+    return (bool)(t1011);
 }
 
 // @ 0x01053f20
@@ -3472,32 +3485,77 @@ bool cSPScanToolStrategy::ActivateTool(int nToolId)
     return bResult;
 }
 
-// 0x01053ff0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01053ff0/s01053ff0.cpp
-bool cSPScanToolStrategy::StopTool()
+// ---- lifted byte-exact source from match/slices/s01053ff0/s01053ff0.cpp ----
+struct il2c_vc0_s01053ff0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc1_s01053ff0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00a1ad60_s01053ff0 { int FUN_00a1ad60(); };
+extern "C" int __cdecl FUN_00b3d3c0(...);
+struct C_00b78860_s01053ff0 { int FUN_00b78860(); };
+struct C_00cb3c70_s01053ff0 { void FUN_00cb3c70(); };
+struct C_00ff3f10_s01053ff0 { int FUN_00ff3f10(); };
+extern "C" int __cdecl FUN_01002bd0(...);
+struct C_01003480_s01053ff0 { void FUN_01003480(); };
+struct C_0104cd50_s01053ff0 { int FUN_0104cd50(); };
+
+// @ 0x01053ff0
+extern "C" bool __stdcall FUN_01053ff0(int a4)
 {
-    cSPSpaceInventoryItem* pHeld = nullptr;
-    cSPSpaceInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
-    if (pInventory != nullptr)
-        pHeld = (cSPSpaceInventoryItem*)((uint8_t*)pInventory + 0x34);
-
-    IRefCounted* pOld = mpEffectRef;
-    ((SP::cDefaultBeamProjectile*)mpBeamProjectile)->StopBeam();
-    mpEffectRef = nullptr;
-    if (pOld != nullptr)
-        pOld->AddRef();
-
-    IRefCounted* pProjectile = mpBeamProjectile;
-    if (pProjectile != nullptr) {
-        mpBeamProjectile = nullptr;
-        pProjectile->AddRef();
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1020;
+    int t1021;
+    int t1027;
+    int t1031;
+    int t1037;
+    int t1040;
+    int t1044;
+    int t1045;
+    bool t1048;
+    t1003 = (int)FUN_01002bd0();
+    t1004 = (int)(t1003);
+    t1007 = (int)((C_00a1ad60_s01053ff0*)(t1004))->FUN_00a1ad60();
+    t1008 = (int)(t1007);
+    t1011 = (int)((C_00ff3f10_s01053ff0*)(t1008))->FUN_00ff3f10();
+    if (t1011 == (int)0) {
+        t1014 = (int)FUN_01002bd0();
+        t1015 = (int)(t1014);
+        ((C_01003480_s01053ff0*)(t1015))->FUN_01003480();
     }
-    AddToolCharge(0);
-    if (pHeld != nullptr && pHeld == mpTargetItem) {
-        IRefCounted* pPosted = (IRefCounted*)this->SetErrorEvent(0x016e1b14, true);
-        if (pPosted != nullptr)
-            (void)pPosted;
+    t1020 = (int)((int)(a4));
+    t1021 = (int)(*(int*)((char*)(t1020) + 300));
+    *(int*)((char*)(t1020) + 300) = (int)((int)0);
+    if (t1021 != (int)0) {
+        ((il2c_vc0_s01053ff0*)(t1021))->s1();
     }
-    return this->StopTool();
+    t1027 = (int)(*(int*)((char*)(t1020) + 292));
+    if (t1027 != (int)0) {
+        ((C_00cb3c70_s01053ff0*)(t1027))->FUN_00cb3c70();
+        t1031 = (int)(*(int*)((char*)(t1020) + 292));
+        if (t1031 != (int)0) {
+            *(int*)((char*)(t1020) + 292) = (int)((int)0);
+            ((il2c_vc1_s01053ff0*)(t1031))->s1();
+        }
+    }
+    t1037 = (int)(t1020);
+    t1040 = (int)((C_0104cd50_s01053ff0*)(t1037))->FUN_0104cd50();
+    if ((unsigned char)(t1040) != (unsigned char)0) {
+        t1044 = (int)FUN_00b3d3c0();
+        t1045 = (int)(t1044);
+        t1040 = (int)((C_00b78860_s01053ff0*)(t1045))->FUN_00b78860();
+    }
+    t1048 = true;
+    return (bool)(t1048);
 }
 
 // The scan strategy's UseTool works on the tool passed in and forwards `this` (ecx)
@@ -5689,6 +5747,318 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
         void* pAudioArg = pAudio ? pAudio->v20() : 0;
         KillSetiEffects(0x75c412dd, pAudioArg);
     }
+    return true;
+}
+
+// ---- lifted decompilation from match/slices/s0105aa50/s0105aa50.cpp (nonmatching) ----
+struct Vec3_s0105_aa50 { float x, y, z; };
+
+struct ActionTarget_s0105_aa50 {
+    uint32_t b[12];
+    ActionTarget_s0105_aa50* Init(const Vec3_s0105_aa50* pos, const Vec3_s0105_aa50* dir);  // 0x00ad79d0
+    void Destroy();                                        // 0x00ad7ad0
+};
+
+struct Cargo_s0105_aa50 {
+    P4(c0) P4(c1)
+};
+struct CargoA_s0105_aa50 {
+    P(a0) P(a1) P(a2) P(a3) P(a4) P(a5)
+    virtual int GetN();
+};
+
+struct Item_s0105_aa50 {
+    P(i0) P(i1) P(i2) P(i3) P(i4) P(i5)
+    virtual int GetN();                // +0x18
+    char pad4[0x10 - 4];
+    int f10;
+    int type;
+    char pad18[0x20 - 0x18];
+    int f20;
+};
+
+struct Inv_s0105_aa50 {
+    P4(a) P4(b) P4(c) P4(d) P4(e) P4(f)
+    P(g0)
+    virtual int Find(int type, int n);                        // +0x64 (slot 25)
+    P(h0) P(h1) P(h2) P(h3) P(h4)
+    virtual bool Take(int handle, void** out, int count);     // +0x7c (slot 31)
+    Item_s0105_aa50* Current();                               // 0x00ff3f10
+    void Refresh();                                           // 0x00ff3e80
+};
+
+struct YSub_s0105_aa50 {
+    P4(a) P4(b) P4(c) P4(d) P4(e) P(f0) P(f1)
+    virtual float Value();                                    // +0x58 (slot 22)
+    void SetValue(float v);                                   // 0x00f924e0
+};
+
+struct Profile_s0105_aa50;
+
+struct Y_s0105_aa50 {
+    P(a0) P(a1) P(a2) P(a3) P(a4) P(a5) P(a6) P(a7) P(a8) P(a9) P(aa) P(ab) P(ac) P(ad) P(ae) P(af) P(ag) P(ah)
+    virtual void Apply(int x);                                // +0x48 (slot 18)
+    P8(b) P8(c) P8(d) P8(e) P4(f) P(g0) P(g1) P(g2)
+    virtual void Place(int a, int b, int c, const Vec3_s0105_aa50* p);   // +0xe8 (slot 58)
+    char pad4[0x5a8 - 4];
+    YSub_s0105_aa50 sub;                                      // +0x5a8
+    char pad5[0xb4c - 0x5a8 - 4];
+    char* extra;                                              // +0xb4c
+    void ApplyProfile(Profile_s0105_aa50* p);                 // 0x00c222f0
+};
+
+struct Slot_s0105_aa50 {
+    void* v;
+    void* ptrValue() { return v; }
+    void Assign(void* v);                                     // 0x00b5f950 (AutoRefCount operator=)
+};
+
+struct Abducted_s0105_aa50 {
+    P8(a) P8(b)
+    virtual void Attach(void* p);                             // +0x40 (slot 16)
+    void SetFlag(int v);                                      // 0x01030dd0
+};
+
+struct Beh_s0105_aa50 {
+    P8(a)
+    virtual void* Find(int id, int a, void* target, int b);   // +0x20 (slot 8)
+    P(b0) P(b1) P(b2) P(b3) P(b4)
+    virtual void Register(void* p);                           // +0x38 (slot 14)
+};
+
+struct Beam_s0105_aa50 {
+    char pad[0x11c];
+    void GetEndPoints(Vec3_s0105_aa50* a, Vec3_s0105_aa50* b);  // 0x00cb8ba0
+};
+
+struct Tool_s0105_aa50 {
+    char pad[0x124];
+    Beam_s0105_aa50* beam;
+    char pad2[0x12c - 0x128];
+    Slot_s0105_aa50 held;
+};
+
+struct M1_s0105_aa50 { void Start(uint32_t id, ActionTarget_s0105_aa50* t, int z); };  // 0x00ae09b0
+struct M2_s0105_aa50 {
+    void* UpdateVignettes(const void* data);                  // 0x00ad11f0
+    Y_s0105_aa50* Make(Profile_s0105_aa50* p, Vec3_s0105_aa50* pos);   // 0x00ad0510
+};
+struct Plant_s0105_aa50;
+struct M3_s0105_aa50 {
+    Plant_s0105_aa50* MakePlant(Vec3_s0105_aa50 pos, int n100, Profile_s0105_aa50* prof, int n, int z);  // 0x00b2b430
+    void Finish(Plant_s0105_aa50* p, int one);                // 0x00b2c980
+};
+
+struct PlantX_s0105_aa50 { P8(a) P8(b) P8(c) P8(d) P8(e) P4(f) P(g0) P(g1) P(g2) P(g3) P(g4) virtual void Set(int n); };  // slot 45
+struct PlantSub_s0105_aa50 {
+    P8(a) P8(b) P8(c) P8(d) P8(e) P(f0) P(f1) P(f2)
+    virtual int Dummy43(int a);                               // +0xac (slot 43)
+    virtual PlantX_s0105_aa50* GetX();                        // +0xb0 (slot 44)
+};
+struct Plant_s0105_aa50 {
+    char pad0[0x34];
+    PlantSub_s0105_aa50 sub;                                  // +0x34
+};
+
+struct ArtSub_s0105_aa50 {
+    P8(a) P4(b) P(c0) P(c1)
+    virtual void SetPos(Vec3_s0105_aa50* p);                  // +0x38 (slot 14)
+};
+struct Artifact_s0105_aa50 {
+    char pad0[0x34];
+    ArtSub_s0105_aa50 sub;                                    // +0x34
+    char pad1[0x638 - 0x34 - 4];
+    int f638;
+    void Init1();                                             // 0x00c69090
+    void Set(int type, int n, int f10, int one);               // 0x00c74d30
+    int Dir(Vec3_s0105_aa50* out);                            // 0x00ad2620
+};
+struct GameDataVec_s0105_aa50;
+struct Nm_s0105_aa50 {
+    Artifact_s0105_aa50* Get();                               // 0x0103a080
+    GameDataVec_s0105_aa50* GetGameDataVector(int a, int b, int c, int d, void* e);  // 0x00b21340
+};
+struct Empire_s0105_aa50;
+struct Planet_s0105_aa50 {
+    char pad[0x13c];
+    int f13c;
+    bool Fb7e3e0(Vec3_s0105_aa50* p);                        // 0x00b7e3e0
+    Empire_s0105_aa50* F00c71e30();                          // 0x00c71e30
+};
+struct Empire_s0105_aa50 { char pad[0x84]; int f84; };
+
+struct ProfSrc_s0105_aa50 {
+    Profile_s0105_aa50* GetProfile(int n);                    // 0x004df550 (ret 4)
+    Profile_s0105_aa50* GetPlantProfile(int n);               // 0x004df440 (ret 4)
+};
+struct Game_s0105_aa50 {
+    Inv_s0105_aa50* GetPlayerInventory();                     // 0x00a1ad60
+    void* f5180(int n);                                       // 0x01005180
+    void* GetAvatar();                                        // 0x00b1fdb0
+    void* F1003480();                                         // 0x01003480
+};
+
+struct BeamToolX_s0105_aa50 {
+    bool Base(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3);  // 0x01059f20 (cSPDefaultBeamTool::StartTool, ret 0xc)
+    bool StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3);
+};
+Game_s0105_aa50* GetSpaceGame_s0105_aa50();                   // 0x01002bd0
+M1_s0105_aa50* GetM1_s0105_aa50();                            // 0x00b3d4d0
+M2_s0105_aa50* GetM2_s0105_aa50();                            // 0x00b3d480
+M3_s0105_aa50* GetM3_s0105_aa50();                            // 0x00b3d3b0
+Beh_s0105_aa50* GetBehaviorManager_s0105_aa50();              // 0x00b3d260
+Nm_s0105_aa50* GetNounManager_s0105_aa50();                   // 0x00b3d300
+Planet_s0105_aa50* GetActivePlanet_s0105_aa50();              // 0x01021260
+Y_s0105_aa50* FindY_s0105_aa50(void* v);                      // 0x00c0c380
+Vec3_s0105_aa50* normalized_safe_s0105_aa50(Vec3_s0105_aa50* out, const Vec3_s0105_aa50* in);  // 0x00449c20
+Cargo_s0105_aa50* CastAnimal_s0105_aa50(void** p);            // 0x010536e0
+Cargo_s0105_aa50* CastPlant_s0105_aa50(void** p);             // 0x01053700
+Abducted_s0105_aa50* CastAbducted_s0105_aa50(void* i);        // 0x010536a0
+void* CastPlantUnk_s0105_aa50(Plant_s0105_aa50* p);           // 0x007fe970
+ProfSrc_s0105_aa50* GetSetting9_s0105_aa50();                 // 0x00401090 (no arguments)
+void Spawn_s0105_aa50(int pf, int type, int dirv, int x, int one, Vec3_s0105_aa50 pos, int z);  // 0x00c731a0
+extern int g_behId_s0105_aa50;                                // 0x016df2f4
+
+static inline void* TargetOf_s0105_aa50(Beam_s0105_aa50* b) { return b ? (char*)b + 0x11c : 0; }
+
+// @ 0x0105aa50
+bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3)
+{
+    if (!Base(self, a2, a3)) return true;
+    ActionTarget_s0105_aa50 at;
+    Vec3_s0105_aa50 dummy;
+    at.Init(a2, &dummy);
+    GetM1_s0105_aa50()->Start(0x5dce504a, &at, 0);
+    Inv_s0105_aa50* inv = GetSpaceGame_s0105_aa50()->GetPlayerInventory();
+    if (!inv) {
+        at.Destroy();
+        return true;
+    }
+    {
+        Item_s0105_aa50* item = inv->Current();
+        if (!item) {
+            at.Destroy();
+            return false;
+        }
+        if (item->type == 3) {
+            at.Destroy();
+            return true;
+        }
+        int handle = inv->Find(item->type, item->GetN());
+        int t = item->type;
+        bool bPlant = t == 0, bAnimal = t == 1, bAbd = t == 6, b4 = t == 4, b5 = t == 5;
+        Unk* held = 0;
+        int count;
+        if (bPlant || bAnimal || bAbd) {
+            if (!b4) count = 1; else count = item->f10;
+        } else if (b4) {
+            count = item->f10;
+        } else if (b5) {
+            count = 1;
+        } else {
+            at.Destroy();
+            return true;
+        }
+        inv->Take(handle, (void**)&held, count);
+        if (self->beam) {
+            Vec3_s0105_aa50 start, end, d, dir;
+            self->beam->GetEndPoints(&start, &end);
+            d.x = end.x - start.x;
+            d.y = end.y - start.y;
+            d.z = end.z - start.z;
+            Vec3_s0105_aa50* n = normalized_safe_s0105_aa50(&dir, &d);
+            Vec3_s0105_aa50 pos;
+            pos.x = n->x + start.x;
+            pos.y = n->y + start.y;
+            pos.z = n->z + start.z;
+            if (bAbd) {
+                M2_s0105_aa50* m2 = GetM2_s0105_aa50();
+                if (m2) {
+                    Y_s0105_aa50* y = FindY_s0105_aa50(m2->UpdateVignettes((const void*)0x018eb4b7));
+                    if (y) {
+                        y->Place(0, 0, 1, a2);
+                        y->Apply(item->f20);
+                        Cargo_s0105_aa50* ac = CastAnimal_s0105_aa50((void**)&held);
+                        if (ac) {
+                            Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetProfile(((CargoA_s0105_aa50*)ac)->GetN());
+                            if (pr) y->ApplyProfile(pr);
+                        }
+                        YSub_s0105_aa50* sub = &y->sub;
+                        sub->SetValue(sub->Value());
+                        self->held.Assign(y);
+                        GetBehaviorManager_s0105_aa50()->Register((char*)y + 0x58);
+                        void* tgt = TargetOf_s0105_aa50(self->beam);
+                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                        if (ab) {
+                            ab->SetFlag(1);
+                            ab->Attach((char*)y + 0x58);
+                        }
+                    }
+                }
+            } else if (bAnimal) {
+                M2_s0105_aa50* m2 = GetM2_s0105_aa50();
+                if (m2 && !self->held.ptrValue()) {
+                    Cargo_s0105_aa50* ac = CastAnimal_s0105_aa50((void**)&held);
+                    if (ac) {
+                        Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetProfile(((CargoA_s0105_aa50*)ac)->GetN());
+                        if (pr) {
+                            Y_s0105_aa50* w = m2->Make(pr, &pos);
+                            if (w) {
+                                YSub_s0105_aa50* sub = &w->sub;
+                                sub->SetValue(sub->Value());
+                                self->held.Assign(w);
+                                *(uint32_t*)(w->extra + 0x5fc) |= 0x800000;
+                                void* tgt = TargetOf_s0105_aa50(self->beam);
+                                Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                                if (ab) {
+                                    ab->SetFlag(1);
+                                    ab->Attach((char*)w + 0x58);
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (bPlant) {
+                Cargo_s0105_aa50* pc = CastPlant_s0105_aa50((void**)&held);
+                if (pc) {
+                    Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetPlantProfile(((CargoA_s0105_aa50*)pc)->GetN());
+                    if (pr) {
+                        Plant_s0105_aa50* pl = GetM3_s0105_aa50()->MakePlant(pos, 100, pr, ((CargoA_s0105_aa50*)pc)->GetN(), 0);
+                        PlantX_s0105_aa50* x = pl->sub.GetX();
+                        x->Set(pl->sub.Dummy43(1));
+                        GetM3_s0105_aa50()->Finish(pl, 1);
+                        self->held.Assign(CastPlantUnk_s0105_aa50(pl));
+                        GetBehaviorManager_s0105_aa50()->Register((char*)pl + 0x5e8);
+                        void* tgt = TargetOf_s0105_aa50(self->beam);
+                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                        if (ab) {
+                            ab->SetFlag(1);
+                            ab->Attach((char*)pl + 0x5e8);
+                        }
+                    }
+                }
+            } else if (b4 || b5) {
+                Artifact_s0105_aa50* art = GetNounManager_s0105_aa50()->Get();
+                if (art) {
+                    art->Init1();
+                    art->sub.SetPos(&pos);
+                    art->Set(item->type, item->GetN(), item->f10, 1);
+                    self->held.Assign(art);
+                    GetBehaviorManager_s0105_aa50()->Register((char*)art + 0x5d0);
+                    void* tgt = TargetOf_s0105_aa50(self->beam);
+                    Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                    if (ab) {
+                        ab->SetFlag(1);
+                        ab->Attach((char*)art + 0x5d0);
+                    }
+                    Planet_s0105_aa50* pl = GetActivePlanet_s0105_aa50();
+                    Spawn_s0105_aa50(pl->f13c, item->type, art->Dir(&dir), art->f638, 1, pos, 0);
+                }
+            }
+        }
+        if (held) held->Release();
+    }
+    at.Destroy();
     return true;
 }
 

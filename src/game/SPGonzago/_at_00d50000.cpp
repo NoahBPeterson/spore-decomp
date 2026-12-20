@@ -203,5 +203,41 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
     ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
 }
 
+// ---- items of slice s00d58130 begin (local stand-ins; cActionCircle renamed to avoid the header class)
+struct cObject {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual cObject* Query(unsigned int id);
+};
+struct tSlot_s00d58130 { cObject* GetObject(); };                 // 0x00fcc210
+struct cActionCircle_s00d58130 {
+    char pad[0x50];
+    char* mpBegin;      // +0x50
+    char* mpEnd;        // +0x54
+    tSlot_s00d58130* SlotAt(unsigned int i);                      // 0x00af9ff0
+};
+struct cPanel {
+    char pad[0xaf0];
+    struct cCircleHolder* mpCircle;                     // +0xaf0
+    int FindSlot(cObject* target);
+};
+struct cCircleHolder { cActionCircle_s00d58130* Get(); };         // 0x00bd7f40
+// ---- items of slice s00d58130 end
+
+// @ 0x00d58130
+int cPanel::FindSlot(cObject* target)
+{
+    cActionCircle_s00d58130* circle = mpCircle->Get();
+    int n = (circle->mpEnd - circle->mpBegin) / 24;
+    for (int i = 0; i < n; ++i) {
+        cObject* o = circle->SlotAt(i)->GetObject();
+        cObject* q = o ? o->Query(0x0e9cb8ba) : 0;
+        if (target == q)
+            return i;
+    }
+    return -1;
+}
+
 // globals this file uses, with the values the game starts with
 bool g_bTribeQueueInit = false;  // 0x0169ec24

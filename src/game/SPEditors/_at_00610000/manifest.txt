@@ -20,3 +20,23 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?Show@cEventDisplay@@QAE_NPAUIEventSink@@@Z  0061ecf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?HandleMessage@cFeedManager@@UAE_NIPAX@Z  0061fb50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Invoke@HeaderHandler_s0061_e250@Pollen@SP@@QAE_NXZ  0061e5b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?Save@cResourceSaveRequest@mig_00614f20@@QAE_NPAUcSaveListener@2@@Z  00615870  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?ReleaseStream@cSubHolder@mig_00614f20@@QAEXXZ  00615bb0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?RemoveAsset@cAssetCache@mig_00614050@@QAE_N_K@Z  006144c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?Init@cAssetCache@mig_00614050@@QAEXPAUcPollinator_s0061_4050@2@@Z  006145d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?GetSupportedTypes@cPropertyListFactory@mig_00612270@@UBEHPAII@Z  00612a20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ??0cPropertyBag@mig_00612270@@QAE@II@Z  00612f00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?erase@Elem16Vector@mig_00612270@@QAEPAUElem16@2@PAU32@0@Z  006130e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?DoInsertValue@Elem16Vector@mig_00613240@@QAEXPAUElem16@2@ABU32@@Z  006133b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ??0cPropertyBag@mig_00613240@@QAE@XZ  00613530  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?CreateResource@cPropertyListFactory@mig_00613240@@QAE_NPAUIStreamLike@2@PAPAUcPropertyBag@2@HI@Z  006136f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ??0cListenerSet@mig_00613240@@QAE@XZ  00613790  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?LookupByKey@cPollinatorLookup@mig_00613240@@QAE_NPBUResourceKey@2@PAPAUIRefObj@2@_N@Z  006138b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?insert@PropVector@eastl@mig_00613240@@QAEPAU?$pair@IUVariant_s0061_3240@EA@mig_00613240@@@23@PAU423@ABU423@@Z  00613920  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?insert@Elem16Vector@mig_00613240@@QAEPAUElem16@2@PAU32@ABU32@@Z  006139a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?Shutdown@cListenerSet@mig_00613240@@QAEXXZ  00613a10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?insertKey@cListenerSet@mig_00613240@@QAEXI@Z  00613ab0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?erase@Elem16Vector@mig_00613240@@QAEIAB_K@Z  00613b10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?insertHint@Elem16Vector@mig_00613240@@QAEPAUElem16@2@PAU32@ABU32@@Z  00613bf0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?HandleMessage@cListenerSet@mig_00613240@@QAE_NPAD@Z  00613c60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?FindOrInsert@Elem16Vector@mig_00613240@@QAEPAPAUIRefObj@2@AB_K@Z  00613dd0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

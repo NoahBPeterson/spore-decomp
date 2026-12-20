@@ -1,0 +1,150 @@
+// src/game/SPEditors/_at_012d0000.cpp -- migrated from slice s012b4a70.
+// Object file: SPEditors/_at_012d0000.obj.  Function bodies keep the slice's code;
+// each function keeps its '// @ 0xVA' marker.
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" void FUN_006fafe0();
+extern "C" void FUN_006fb040();
+extern "C" void FUN_006fe7f0();
+extern "C" void FUN_006fe830();
+extern "C" void FUN_00928ad0();
+extern "C" void FUN_00f47410();
+extern "C" void FUN_013bf2f0();
+extern "C" void FUN_013bf360();
+extern "C" void FUN_013bf410();
+extern "C" void FUN_013bf480();
+extern "C" char g_140bbcc[];
+extern "C" char g_140c35c[];
+extern "C" char g_1535958[];
+extern "C" char g_1538130[];
+extern "C" char g_16198c0[];
+extern "C" char g_161fda4[];
+extern "C" char g_1624710[];
+extern "C" char g_1628b98[];
+extern "C" char g_16299f4[];
+extern "C" char g_162f0e8[];
+
+typedef unsigned int uint;
+
+// ---- runtime helpers (declared, resolved at link time) ----------------------
+unsigned int __cdecl FNV1_String8(const char* s, unsigned int basis, int flags); // 0x00932e80
+
+// lib_crt array/stack-allocator constructors and atexit.
+extern "C" void __stdcall lib_crt_ctor_array(void* base, unsigned int n, int sz,
+                                              void (__cdecl* ctor)(void*),
+                                              void (__cdecl* dtor)(void*));      // 0x011e0b85 ??_L
+extern "C" int  __cdecl lib_crt_atexit(void (__cdecl*)());                       // 0x011e07ef
+struct StackAllocator {
+    void ctor(void* p, uint n, void* alloc, void* free, void* ctx);              // 0x00928cd0
+};
+
+// ---- globals referenced by name ---------------------------------------------
+extern float DAT_01485720;                  // 0x01485720  common "1.0" scale
+extern float DAT_014853e0;                  // 0x014853e0  reciprocal scale
+
+// x87 fsqrt (double) -- /fp:fast inlines sqrt; the single-precision store truncates.
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+
+// The particle / screen / decl technique hash tables (written by the registrars).
+extern uint DAT_01618f88, DAT_01618f8c, DAT_01618f90, DAT_01618f94;
+extern uint DAT_01618f98, DAT_01618f9c, DAT_01618fa0, DAT_01618fa4;
+extern uint DAT_01618fa8, DAT_01618fac, DAT_01618fb0, DAT_01618fb4;
+extern uint DAT_01618fb8, DAT_01618fbc, DAT_01618fc0, DAT_01618fc4;
+extern uint DAT_01618fc8, DAT_01618fcc, DAT_01618fd0, DAT_01618fd4;
+extern uint DAT_01618fd8, DAT_01618fdc, DAT_01618fe0, DAT_01618fe4;
+extern uint DAT_01618fe8, DAT_01618fec, DAT_01618ff0, DAT_01618ff4;
+extern uint DAT_01618ff8, DAT_01618ffc, DAT_01619000, DAT_01619004;
+
+// @ 0x012d1c80
+void __cdecl Particles_RegisterTechniques()
+{
+    DAT_01618f88 = FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
+    DAT_01618f8c = FNV1_String8("Particles_DecalInvertDepth", 0x811c9dc5, 1);
+    DAT_01618f90 = FNV1_String8("Particles_DecalIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618f94 = FNV1_String8("Particles_DepthDecal", 0x811c9dc5, 1);
+    DAT_01618f98 = FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
+    DAT_01618f9c = FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fa0 = FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fa4 = FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
+    DAT_01618fa8 = FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
+    DAT_01618fac = FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
+    DAT_01618fb0 = FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
+    DAT_01618fb4 = FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
+    DAT_01618fb8 = 0;
+    DAT_01618fbc = 0;
+    DAT_01618fc0 = 0;
+    DAT_01618fc4 = 0;
+}
+
+// @ 0x012d1db0
+void __cdecl ParticlesLightFog_RegisterTechniques()
+{
+    DAT_01618fc8 = FNV1_String8("ParticlesLightFog_Decal", 0x811c9dc5, 1);
+    DAT_01618fcc = FNV1_String8("ParticlesLightFog_DecalInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fd0 = FNV1_String8("ParticlesLightFog_DecalIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fd4 = FNV1_String8("ParticlesLightFog_DepthDecal", 0x811c9dc5, 1);
+    DAT_01618fd8 = FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
+    DAT_01618fdc = FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fe0 = FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fe4 = FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
+    DAT_01618fe8 = FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
+    DAT_01618fec = FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
+    uint h = FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
+    DAT_01618ff0 = h;
+    DAT_01618ff4 = 0;
+    DAT_01618ff8 = 0;
+    DAT_01618ffc = 0;
+    DAT_01619000 = 0;
+    DAT_01619004 = 0;
+}
+
+// @ 0x012d3830
+void __cdecl PixelFrag_Init()
+{
+    lib_crt_ctor_array((void*)g_16198c0, 0x64, 0x100,
+                       (void (__cdecl*)(void*))FUN_006fafe0,
+                       (void (__cdecl*)(void*))FUN_006fb040);
+    lib_crt_atexit((void (__cdecl*)())FUN_013bf360);
+}
+
+// @ 0x012d3890
+void __cdecl PoolAllocPS_Init()
+{
+    ((StackAllocator*)g_161fda4)->ctor((void*)0, 0xffffffff,
+                                        (void*)FUN_00928ad0, (void*)FUN_00f47410,
+                                        (void*)g_140bbcc);
+    lib_crt_atexit((void (__cdecl*)())FUN_013bf2f0);
+}
+
+// @ 0x012d51f0
+void __cdecl VertexFrag_Init()
+{
+    lib_crt_ctor_array((void*)g_1624710, 0x44, 0x100,
+                       (void (__cdecl*)(void*))FUN_006fe7f0,
+                       (void (__cdecl*)(void*))FUN_006fe830);
+    lib_crt_atexit((void (__cdecl*)())FUN_013bf480);
+}
+
+// @ 0x012d5250
+void __cdecl PoolAlloc_Init()
+{
+    ((StackAllocator*)g_1628b98)->ctor((void*)0, 0xffffffff,
+                                        (void*)FUN_00928ad0, (void*)FUN_00f47410,
+                                        (void*)g_140c35c);
+    lib_crt_atexit((void (__cdecl*)())FUN_013bf410);
+}
+
+// @ 0x012d7850
+void __cdecl SetRecipSqrt_1()
+{
+    // x87: fld [x]; fmul [scale]; fld1; fdivrp st(1); fsqrt; fstp [dst]
+    //     = sqrt(1.0 / (x * scale))
+    *(float*)g_16299f4 = (float)sqrt(1.0 / (double)(*(float*)g_1535958 * DAT_014853e0));
+}
+
+// @ 0x012dde20
+void __cdecl SetOneMinus()
+{
+    *(float*)g_162f0e8 = DAT_01485720 - *(float*)g_1538130;
+}

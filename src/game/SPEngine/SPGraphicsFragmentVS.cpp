@@ -744,21 +744,42 @@ void Vec130::Resize(unsigned n)
     }
 }
 
-// 0x006ff100: not byte-exact; the byte-exact version is the lifted one in match/slices/s006ff100/s006ff100.cpp
+// unnamed retail callees used by the copy-assignment operator (address in the name)
+struct EString_s00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); }; // 0x00454cb0: eastl string assign
+struct FragVec_s006fb9e0 { void FUN_006fb9e0(unsigned int); };               // 0x006fb9e0: fragment-vector assign
+
+// @ 0x006ff100
 cVertexFragmentInfo& cVertexFragmentInfo::operator=(const cVertexFragmentInfo& o)
 {
-    const cVertexFragmentInfo* s = &o;
-    f00 = s->f00;
-    if (&s->name != &name)
-        name.assign(s->name.begin, s->name.end);
-    if (&s->uni != &uni)
-        uni.assign(s->uni.begin, s->uni.end);
-    vec.CopyFrom((void*)&s->vec);
-    f38 = s->f38;
-    f3c = s->f3c;
-    b40 = s->b40;
-    b41 = s->b41;
-    b42 = s->b42;
+    char* src = (char*)&o;
+    char* dst = (char*)this;
+    *(int*)dst = *(int*)src;
+    char* sName = src + 4;
+    char* dName = dst + 4;
+    if (sName != dName) {
+        int e = *(int*)(sName + 4);
+        int b = *(int*)sName;
+        ((EString_s00454cb0*)dName)->FUN_00454cb0((unsigned int)b, (unsigned int)e);
+    }
+    char* sUni = src + 20;
+    char* dUni = dst + 20;
+    if (sUni != dUni) {
+        int e = *(int*)(sUni + 4);
+        int b = *(int*)sUni;
+        ((EString_s00454cb0*)dUni)->FUN_00454cb0((unsigned int)b, (unsigned int)e);
+    }
+    int sVec = (int)(src + 36);
+    ((FragVec_s006fb9e0*)(char*)(dst + 36))->FUN_006fb9e0((unsigned int)sVec);
+    int v = *(int*)(src + 56);
+    *(int*)(dst + 56) = v;
+    v = *(int*)(src + 60);
+    *(int*)(dst + 60) = v;
+    unsigned char c = *(unsigned char*)(src + 64);
+    *(unsigned char*)(dst + 64) = c;
+    c = *(unsigned char*)(src + 65);
+    *(unsigned char*)(dst + 65) = c;
+    c = *(unsigned char*)(src + 66);
+    *(unsigned char*)(dst + 66) = c;
     return *this;
 }
 

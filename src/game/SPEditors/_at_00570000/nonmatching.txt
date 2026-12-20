@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+00576140  281  GetEditorCategory: both switch trees identical; only the cross-switch tail-merge direction differs (offset shifts inflate the count)
+00576440  104  UpdateBackgroundLayer: ours reuses the zero in eax for AddLayer args and clobbers esi; original pushes literal 0s

@@ -9,6 +9,9 @@ extern "C" char g_146dd58[];
 extern "C" char g_146dfa4[];
 extern "C" char g_146dfb4[];
 extern "C" char g_146dfc8[];
+extern "C" char g_146e248[];   // 0x0146e248 vtbl_Simulator::cMissionEradicate
+extern "C" char g_146e238[];   // 0x0146e238
+extern "C" char g_146e228[];   // 0x0146e228
 
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -1273,6 +1276,33 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
     t1092 = (int)(t1003);
     ((C_00c48d40_s00c4ea70*)(t1092))->FUN_00c48d40((unsigned int)(t1091));
     return;
+}
+
+struct RefVector_s00c4_f920 { void Destroy(); };        // 0x00ae6970
+struct cSPMission_s00c4_f920 { ~cSPMission_s00c4_f920(); };  // 0x00c47680
+
+struct cMissionEradicate_s00c4_f920 {
+    void* mpVtbl;               // +0x00
+    void* mpVtbl4;              // +0x04
+    char  pad8[0x2c];
+    void* mpVtbl34;             // +0x34
+    char  pad38[0x1e8];
+    RefVector_s00c4_f920 mTargets;   // +0x220
+
+    cMissionEradicate_s00c4_f920* deleting_dtor(unsigned char flags);
+};
+
+// @ 0x00c4f920
+cMissionEradicate_s00c4_f920* cMissionEradicate_s00c4_f920::deleting_dtor(unsigned char flags)
+{
+    mpVtbl = g_146e248;
+    mpVtbl4 = g_146e238;
+    mpVtbl34 = g_146e228;
+    mTargets.Destroy();
+    ((cSPMission_s00c4_f920*)this)->~cSPMission_s00c4_f920();
+    if (flags & 1)
+        operator delete[](this);
+    return this;
 }
 
 // globals this file uses, with the values the game starts with

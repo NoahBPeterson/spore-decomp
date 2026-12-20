@@ -1101,6 +1101,15 @@ bool DistCmp_afc500::IsCloser(int a, int b) const
   return da < db;
 }
 
+// @ 0x00afae50
+void SP::cActionCircle_s00af_ab70::RemoveAgent(cGameData_s00af_ab70* agent)
+{
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  for (int i = 0; i < n; i++) {
+    if (mSlots.mpBegin[i].mpReservingNoun.mpObject == agent) mSlots.mpBegin[i].Clear();
+  }
+}
+
 // @ 0x00afaec0
 void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
 {
@@ -1131,6 +1140,15 @@ void SP::cActionCircle_s00af_ab70::ClearSlots()
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
   for (int i = 0; i < n; i++) {
     mSlots.mpBegin[i].Clear();
+  }
+}
+
+// @ 0x00afb020
+void SP::cActionCircle_s00af_ab70::RemoveSlotsByReservingId(unsigned int id)
+{
+  int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
+  for (int i = 0; i < n; i++) {
+    if (mSlots.mpBegin[i].mReservingId == id) mSlots.mpBegin[i].Clear();
   }
 }
 

@@ -13,6 +13,7 @@
 #include "types.h"
 #include "EA/Text/FontServer.h"
 #include "EA/IO/IStream.h"
+#include "eastl/string.h"
 #include "fixed_hash_map.h"
 
 // ---- stand-ins used by callers of 0x006ab760 (the fixed-string == wchar_t literal helper) ----
@@ -1891,6 +1892,15 @@ struct FaceSourceList : FaceSourceListBase {
     FaceSourceList(const FaceSourceList& x);
 };
 
+// @ 0x0088e980
+// Nonmatching (proved equivalent in the slice): retail loads the uninitialized tag word and x from
+// the same argument slot as two loads; ours loads once, pushes, then reloads (6 instructions).
+FaceSourceList::FaceSourceList(const FaceSourceList& x)
+    : FaceSourceListBase(fixed_node_allocator_e980<0x380, 0xe0, 4>(mBuffer))
+{
+    assign(x.mNode.mpNext, &x.mNode);
+}
+
 // eastl::fixed_list<EA::Text::Font*,4,true> copy constructor (FontList): the same form over
 // 0xc-byte nodes {next, prev, Font*}; its DoAssign is 0x0088d230.
 struct FontPtrListBase {
@@ -2245,4 +2255,466 @@ void HashTable_0088e800::FreeNode(Node_0088e800* node)
         }
     }
 }
+}
+
+// ============================================================================
+// 0x0088ed20 / 0x0088ed90 -- face-map value constructors (from s0088ed20 / s0088ed90)
+// ============================================================================
+namespace ns0088ed20 {
+struct FaceMapString_s0088ed20 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    eastl::allocator mAllocator;
+
+    typedef unsigned int size_type;
+
+    void AllocateSelf(size_type count); // 0x00429760
+
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd,
+                                                wchar_t* pDestination) {
+        memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
+        return pDestination + (pSourceEnd - pSource);
+    }
+
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
+        const size_type n = (size_type)(pEnd - pBegin);
+        AllocateSelf((size_type)(n + 1));
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+
+    FaceMapString_s0088ed20(const eastl::string16& source)
+        : mpBegin(0), mpEnd(0), mpCapacity(0) {
+        RangeInitialize(source.mpBegin, source.mpEnd);
+    }
+};
+
+// The list copy constructor manages its embedded node pool and overflow nodes.
+struct FaceSourceListCopy_s0088ed20 {
+    unsigned char mStorage[0x47c];
+    FaceSourceListCopy_s0088ed20(const FaceSourceListCopy_s0088ed20&); // 0x0088e980
+};
+
+// Stand-in for EA::Text::FontServer::Face (0x4bc bytes): the family array, then the list.
+struct FaceMapFace_s0088ed20 {
+    wchar_t mFamily[32];
+    FaceSourceListCopy_s0088ed20 mFaceSourceList;
+};
+
+struct FaceMapValue_s0088ed20 {
+    const FaceMapString_s0088ed20 first;
+    FaceMapFace_s0088ed20 second;
+    FaceMapValue_s0088ed20(const FaceMapValue_s0088ed20& source);
+    FaceMapValue_s0088ed20(const eastl::string16& key, const EA::Text::FontServer::Face& face);
+};
+
+// @ 0x0088ed20
+FaceMapValue_s0088ed20::FaceMapValue_s0088ed20(const FaceMapValue_s0088ed20& source)
+    : first(*reinterpret_cast<const eastl::string16*>(&source.first)),
+      second(source.second) {
+}
+
+// @ 0x0088ed90
+FaceMapValue_s0088ed20::FaceMapValue_s0088ed20(const eastl::string16& key, const EA::Text::FontServer::Face& face)
+    : first(key), second(*reinterpret_cast<const FaceMapFace_s0088ed20*>(&face)) {
+}
+}
+
+// ============================================================================
+// 0x0088ee00 -- FaceMapTable::DoCreateNode (from s0088ee00)
+// ============================================================================
+namespace ns0088ee00 {
+extern "C" unsigned char g_013ebb38[];
+extern "C" void* __cdecl AllocateFaceNode(unsigned int size, const char* name,
+    int flags, int debugFlags, const char* file, int line); // 0x00f473a0
+
+struct FaceMapValue_s0088ee00 {
+    const eastl::string16 first;
+    EA::Text::FontServer::Face second;
+    FaceMapValue_s0088ee00(const FaceMapValue_s0088ee00&) throw(); // 0x0088ed20
+};
+struct FaceMapNode_s0088ee00 {
+    FaceMapValue_s0088ee00 mValue;
+    FaceMapNode_s0088ee00* mpNext;
+};
+
+struct FaceMapTable_s0088ee00 {
+    unsigned char mTableState[0x1c];
+    FaceMapNode_s0088ee00* mpHead;
+    unsigned char mPoolState[0xc];
+    unsigned int mnNodeSize;
+
+    FaceMapNode_s0088ee00* DoCreateNode(const FaceMapValue_s0088ee00& value);
+};
+
+// @ 0x0088ee00
+FaceMapNode_s0088ee00* FaceMapTable_s0088ee00::DoCreateNode(const FaceMapValue_s0088ee00& value) {
+    FaceMapNode_s0088ee00* node = mpHead;
+    if (node)
+        mpHead = *reinterpret_cast<FaceMapNode_s0088ee00**>(node);
+    else {
+        unsigned int size = mnNodeSize;
+        node = static_cast<FaceMapNode_s0088ee00*>(AllocateFaceNode(
+            size, "EASTL", 0, 0, reinterpret_cast<const char*>(g_013ebb38), 0xd1));
+    }
+    new (node) FaceMapValue_s0088ee00(value);
+    node->mpNext = 0;
+    return node;
+}
+}
+
+// ============================================================================
+// 0x0088ee50 -- GlyphCache destructor (from s0088ee50)
+// ============================================================================
+namespace ns0088ee50 {
+void __cdecl EASTL_deallocate(void* p);                                            // 0x00f47380
+extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* pCriticalSection);
+
+struct CacheMutex_s0088ee50 {
+    uint32_t mData[8];
+    ~CacheMutex_s0088ee50() { DeleteCriticalSection(this); }
+};
+
+struct PoolLink_s0088ee50 { PoolLink_s0088ee50* mpNext; };
+struct NodePool_s0088ee50 {
+    PoolLink_s0088ee50* mpHead;          // +0x00
+    void*     mpNext;          // +0x04
+    void*     mpPoolBegin;     // +0x08
+    void*     mpPoolEnd;       // +0x0c
+    uint32_t  mnNodeSize;      // +0x10
+    void*     mpBucketBuffer;  // +0x14
+    void deallocate(void* p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                ((PoolLink_s0088ee50*)p)->mpNext = mpHead;
+                mpHead = (PoolLink_s0088ee50*)p;
+            } else
+                EASTL_deallocate(p);
+        }
+    }
+};
+template <int kTable>
+struct CacheTable_s0088ee50 {
+    uint32_t mFunctors;        // +0x00
+    void**   mpBucketArray;    // +0x04
+    uint32_t mnBucketCount;    // +0x08
+    uint32_t mnElementCount;   // +0x0c
+    uint32_t mRehashPolicy[3]; // +0x10
+    NodePool_s0088ee50 mAllocator;       // +0x1c
+    void DoFreeNodes(void** pBucketArray, uint32_t n);   // 0x0088e860 / 0x0088df70
+    void DoFreeBuckets(void** pBucketArray, uint32_t n) { if (n > 1) mAllocator.deallocate(pBucketArray); }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    ~CacheTable_s0088ee50()
+    {
+        clear();
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+};
+struct CacheVector_s0088ee50 {
+    void *mpBegin, *mpEnd, *mpCapacity;
+    void* mPad0c;
+    void* mpPoolBegin;         // +0x10
+    ~CacheVector_s0088ee50() { if (mpBegin && mpBegin != mpPoolBegin) EASTL_deallocate(mpBegin); }
+};
+
+class GlyphCache_s0088ee50 {
+public:
+    virtual ~GlyphCache_s0088ee50();
+    void Shutdown();           // 0x0088ea20
+private:
+    uint8_t       mPad004[0x284];
+    CacheTable_s0088ee50<0> mGlyphs;     // +0x0288
+    uint8_t       mPad2bc[0x2e60 - 0x288 - sizeof(CacheTable_s0088ee50<0>)];
+    CacheVector_s0088ee50   mTextures;   // +0x2e60
+    uint8_t       mPad2e74[0x2e98 - 0x2e60 - sizeof(CacheVector_s0088ee50)];
+    CacheTable_s0088ee50<1> mFonts;      // +0x2e98
+    uint8_t       mPad2ecc[0x2fb0 - 0x2e98 - sizeof(CacheTable_s0088ee50<1>)];
+    CacheMutex_s0088ee50    mMutex;      // +0x2fb0
+};
+
+// @ 0x0088ee50
+GlyphCache_s0088ee50::~GlyphCache_s0088ee50()
+{
+    Shutdown();
+}
+}
+
+// ============================================================================
+// 0x0088ef30 -- FaceMap FixedHashMap constructor (from s0088ef30)
+// ============================================================================
+// @ 0x0088ef30
+template FixedHash::FixedHashMap<8, 0x4d0>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// ============================================================================
+// 0x0088f000 -- eastl::hashtable::DoInsertValue (from s0088e210)
+// ============================================================================
+namespace ns0088f000 {
+struct FalseType_s0088f000 { FalseType_s0088f000() {} };
+
+struct Value_s0088f000 {
+    eastl::string16 first;
+    EA::Text::FontServer::Face second;
+};
+struct Node_s0088f000 {
+    Value_s0088f000 mValue;
+    Node_s0088f000* mpNext;
+    unsigned mnHashCode;
+};
+
+extern "C" {
+void* __cdecl DoAllocateNode_s0088f000(void* value);       // 0x0088ed90
+void  __cdecl DoRehash_s0088f000(void* self, unsigned n);
+void  __cdecl DoFreeNode_s0088f000(void* self, void* node);
+int   __cdecl GetRehashRequired_s0088f000(void* policy, unsigned bucketCount, unsigned elementCount, unsigned increment, unsigned* newCount);
+unsigned __cdecl HashCode_s0088f000(const eastl::string16& key);
+unsigned __cdecl BucketIndex_s0088f000(unsigned hash, unsigned bucketCount);
+}
+
+class Hashtable_s0088f000 {
+public:
+    uint32_t mFunctors[3];
+    void**   mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    uint32_t mRehashPolicy[12];
+    void*    mAllocator;
+
+    Node_s0088f000* DoFindNode(Node_s0088f000* pNode, const eastl::string16& k, unsigned c) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (pNode->mnHashCode == c)
+                return pNode;
+        return 0;
+    }
+
+    Node_s0088f000* DoInsertValue(const Value_s0088f000& value, FalseType_s0088f000);
+};
+
+// @ 0x0088f000 -- eastl::hashtable::DoInsertValue(value, false_type)
+Node_s0088f000* Hashtable_s0088f000::DoInsertValue(const Value_s0088f000& value, FalseType_s0088f000)
+{
+    unsigned newCount = 0;
+    const bool bRehash = GetRehashRequired_s0088f000(mRehashPolicy, mnBucketCount, mnElementCount, 1, &newCount) != 0;
+
+    if (bRehash)
+        DoRehash_s0088f000(this, newCount);
+
+    const eastl::string16& k = value.first;
+    const unsigned c = HashCode_s0088f000(k);
+    const unsigned n = BucketIndex_s0088f000(c, mnBucketCount);
+
+    Node_s0088f000* const pNodeNew = static_cast<Node_s0088f000*>(DoAllocateNode_s0088f000((void*)&value));
+
+    Node_s0088f000* const pNodePrev = DoFindNode(mpBucketArray[n] ? (Node_s0088f000*)mpBucketArray[n] : 0, k, c);
+
+    if (pNodePrev == 0)
+        pNodeNew->mpNext = (Node_s0088f000*)mpBucketArray[n];
+    else {
+        pNodeNew->mpNext = pNodePrev->mpNext;
+        pNodePrev->mpNext = pNodeNew;
+    }
+
+    ++mnElementCount;
+    return pNodeNew;
+}
+}
+
+// ============================================================================
+// 0x0088f1b0 -- FontServer::AddFaceSource (from s0088f1b0, partial)
+// ============================================================================
+namespace ns0088f1b0 {
+typedef uint16_t Char;
+
+extern "C" {
+__declspec(dllimport) void __stdcall EnterCriticalSection(void* pCriticalSection);
+__declspec(dllimport) void __stdcall LeaveCriticalSection(void* pCriticalSection);
+void  FreeRawBlock(void* p);                                   // 0x00f47380
+}
+
+struct FaceSourceNode_s0088f1b0 {
+    void* mpNext;
+    void* mpPrev;
+    EA::Text::FontServer::FaceSource mFontDescription;
+};
+
+struct FaceList_s0088f1b0 {
+    void* mpNext;
+    void* mpPrev;
+    void* mpAnchor;
+    FaceSourceNode_s0088f1b0* DoCreateNode(const EA::Text::FontDescription* pFontDescription); // 0x0088e5a0
+};
+
+struct FaceValue_s0088f1b0 {
+    Char     mName[0x20];
+    FaceList_s0088f1b0 mSourceList;
+};
+
+struct WString16_s0088f1b0 {
+    Char*    mpBegin;
+    Char*    mpEnd;
+    Char*    mpCapacity;
+    uint32_t mAllocator;
+    void RangeInitialize(const Char* pBegin);   // 0x00579a90
+    void Free()
+    {
+        if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin)
+            FreeRawBlock(mpBegin);
+    }
+};
+
+struct Face_s0088f1b0 {
+    WString16_s0088f1b0 mKey;
+    FaceValue_s0088f1b0 mValue;
+    void DoAllocateNode(const WString16_s0088f1b0* pKey, const FaceValue_s0088f1b0* pValue);   // 0x0088ed90
+};
+
+struct FaceIter_s0088f1b0 {
+    Face_s0088f1b0* mpNode;
+    void* mpBucket;
+};
+
+class FaceMap_s0088f1b0 {
+public:
+    uint32_t mPad00;
+    void**   mpBucketArray;
+    uint32_t mnBucketCount;
+    char     mBuffer[0x100];
+
+    FaceIter_s0088f1b0* find_as(FaceIter_s0088f1b0* pOut, const Char* const* ppKey, int hash, int equal);  // 0x0088c600
+    FaceIter_s0088f1b0* DoInsertValue(FaceIter_s0088f1b0* pOut, Face_s0088f1b0* pFace, int bUnique);      // 0x0088f000
+    FaceIter_s0088f1b0* find(FaceIter_s0088f1b0* pOut, const WString16_s0088f1b0* pKey);                  // 0x0088cef0
+};
+
+class WString_s0088f1b0 {
+public:
+    Char*    mpBegin;
+    Char*    mpEnd;
+    Char*    mpCapacity;
+    uint32_t mPad0c;
+    Char*    mpFixed;
+    Char     mBuffer[0x30];
+
+    void Assign(const Char* pBegin, const Char* pEnd);  // 0x0088c3d0
+    void MakeLower();                                   // 0x005e8e80
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
+struct CriticalSection_s0088f1b0 {
+    uint32_t mData[6];
+};
+
+class FontServer_s0088f1b0 {
+public:
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual bool GetFont(const void* pTextStyle, void* fontSelection, uint32_t maxCount, uint32_t a4, uint32_t a5, uint32_t a6);
+
+    char          mPad004[0x284];
+    FaceMap_s0088f1b0 mFaceMap;
+    char          mPad288[0x2fb0 - 0x288 - sizeof(FaceMap_s0088f1b0)];
+    CriticalSection_s0088f1b0 mMutex;
+
+    bool AddFaceSource(const EA::Text::FontDescription* pFontDescription);
+};
+}
+
+// @ 0x0088f1b0
+bool ns0088f1b0::FontServer_s0088f1b0::AddFaceSource(const EA::Text::FontDescription* pFontDescription)
+{
+    bool bResult = false;
+
+    EnterCriticalSection(&mMutex);
+
+    const uint16_t* const pFamilyName = (const uint16_t*)pFontDescription->mFamily;
+
+    WString_s0088f1b0 familyName;
+    familyName.mpFixed = familyName.mBuffer;
+    familyName.mpEnd = familyName.mBuffer;
+    familyName.mpCapacity = familyName.mBuffer + 0x30;
+    familyName.mpBegin = familyName.mBuffer;
+    familyName.mBuffer[0] = 0;
+
+    const uint16_t* pFamilyNameEnd = pFamilyName;
+    while (*pFamilyNameEnd != 0)
+        ++pFamilyNameEnd;
+    familyName.Assign(pFamilyName, pFamilyNameEnd);
+
+    if (familyName.size() < 0x20)
+    {
+        familyName.MakeLower();
+
+        const uint16_t* pKey = familyName.mpBegin;
+        FaceIter_s0088f1b0 found;
+        mFaceMap.find_as(&found, &pKey, 0, 0);
+        Face_s0088f1b0* pFace = found.mpNode;
+
+        if (pFace == (Face_s0088f1b0*)mFaceMap.mpBucketArray[mFaceMap.mnBucketCount])
+        {
+            FaceValue_s0088f1b0 value;
+            memset(&value, 0, sizeof(value));
+            const uint16_t* pSrc = familyName.mpBegin;
+            uint16_t* pDst = value.mName;
+            uint16_t c;
+            do {
+                c = *pSrc++;
+                *pDst++ = c;
+            } while (c != 0);
+
+            WString16_s0088f1b0 key;
+            key.mpBegin = 0;
+            key.mpEnd = 0;
+            key.mpCapacity = 0;
+            key.RangeInitialize(value.mName);
+
+            Face_s0088f1b0 temp;
+            temp.DoAllocateNode(&key, &value);
+            key.Free();
+
+            FaceIter_s0088f1b0 inserted;
+            mFaceMap.DoInsertValue(&inserted, &temp, 0);
+            FaceIter_s0088f1b0 again;
+            pFace = mFaceMap.find(&again, &temp.mKey)->mpNode;
+        }
+
+        FaceList_s0088f1b0* const pList = &pFace->mValue.mSourceList;
+        bool bFound = false;
+
+        for (FaceSourceNode_s0088f1b0* pSource = (FaceSourceNode_s0088f1b0*)pList->mpNext;
+             (void*)pSource != (void*)pList;
+             pSource = (FaceSourceNode_s0088f1b0*)pSource->mpNext)
+        {
+            if (pSource->mFontDescription.mFontDescription.mFamily && pFamilyName &&
+                wcscmp(pSource->mFontDescription.mFontDescription.mFamily, pFontDescription->mFamily) == 0)
+                bFound = true;
+            if (bFound)
+                break;
+        }
+
+        if (!bFound)
+        {
+            FaceSourceNode_s0088f1b0* const pNewSource = pList->DoCreateNode(pFontDescription);
+            *(void**)pNewSource = (void*)pList;
+            *((void**)pNewSource + 1) = pList->mpPrev;
+            *((void**)pList->mpPrev) = (void*)pNewSource;
+            pList->mpPrev = (void*)pNewSource;
+        }
+
+        bResult = true;
+    }
+
+    if ((((int)familyName.mpCapacity - (int)familyName.mpBegin) & ~1) > 2 && familyName.mpBegin
+        && familyName.mpBegin != familyName.mpFixed)
+        FreeRawBlock(familyName.mpBegin);
+
+    LeaveCriticalSection(&mMutex);
+
+    return bResult;
 }
