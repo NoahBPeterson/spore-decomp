@@ -1727,21 +1727,64 @@ bool CellHolder::AddCell(CellData* p)
     return false;
 }
 
-// 0x00943de0 (byte-exact lifted version: match/slices/s00943de0/s00943de0.cpp)
+// @ 0x00943de0
+template<class HsT> __forceinline HsT& hs_bind_response(HsT& x) { HsT& r = x; return r; }
+
 RetailHTTPResponse::RetailHTTPResponse()
 {
-    mpVtbl = reinterpret_cast<void*>(0x013fb19c);
-    _InterlockedExchange(reinterpret_cast<volatile long*>(&mnRefCount), 0);
-    mpVtbl = reinterpret_cast<void*>(0x0143f238);
-    msSource.Init();
-    msOriginalSource.Init();
-    mnRedirectionCount = 0;
-    mnMajorVersion = -1;
-    mnMinorVersion = -1;
-    mnStatusCode = 0;
-    msStatusMessage.Init();
-    mResponseHeaders.Init();
-    mpResponseBodyStream = 0;
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    t1001 = (int)((int)(this));
+    *(int*)((char*)(hs_bind_response(t1001))) = (int)((int)gHTTPRequestVtbl);
+    t1003 = (int)((int)0);
+    t1004 = (int)(t1001 + (int)4);
+    _InterlockedExchange((long volatile*)(t1004), (long)(t1003));
+    *(int*)((char*)(t1001)) = (int)((int)gHTTPResponseVtbl);
+    t1006 = (int)(t1001 + (int)28);
+    *(int*)((char*)(t1001) + 24) = (int)(t1006);
+    *(int*)((char*)(t1001) + 12) = (int)(t1006);
+    *(int*)((char*)(t1001) + 8) = (int)(t1006);
+    t1007 = (int)(t1006 + (int)512);
+    *(int*)((char*)(t1001) + 16) = (int)(t1007);
+    t1008 = (int)((int)0);
+    *(unsigned char*)((char*)(t1006)) = (unsigned char)((unsigned char)(t1008));
+    t1009 = (int)(t1001 + (int)560);
+    *(int*)((char*)(t1001) + 556) = (int)(t1009);
+    *(int*)((char*)(t1001) + 544) = (int)(t1009);
+    *(int*)((char*)(t1001) + 540) = (int)(t1009);
+    t1010 = (int)(t1009 + (int)512);
+    *(int*)((char*)(t1001) + 548) = (int)(t1010);
+    *(unsigned char*)((char*)(t1009)) = (unsigned char)((unsigned char)(t1008));
+    *(int*)((char*)(t1001) + 1072) = (int)(t1008);
+    t1011 = (int)(t1009 | (int)(-1));
+    *(int*)((char*)(t1001) + 1076) = (int)(t1011);
+    *(int*)((char*)(t1001) + 1080) = (int)(t1011);
+    *(int*)((char*)(t1001) + 1084) = (int)(t1008);
+    t1012 = (int)(t1001 + (int)1108);
+    *(int*)((char*)(t1001) + 1104) = (int)(t1012);
+    *(int*)((char*)(t1001) + 1092) = (int)(t1012);
+    *(int*)((char*)(t1001) + 1088) = (int)(t1012);
+    t1013 = (int)(t1012 + (int)80);
+    *(int*)((char*)(t1001) + 1096) = (int)(t1013);
+    *(unsigned char*)((char*)(t1012)) = (unsigned char)((unsigned char)(t1008));
+    t1014 = (int)(t1001 + (int)1212);
+    *(int*)((char*)(t1001) + 1204) = (int)(t1014);
+    *(int*)((char*)(t1001) + 1192) = (int)(t1014);
+    *(int*)((char*)(t1001) + 1188) = (int)(t1014);
+    t1015 = (int)(t1014 + (int)2688);
+    *(int*)((char*)(t1001) + 1196) = (int)(t1015);
+    *(int*)((char*)(t1001) + 3900) = (int)(t1008);
 }
 
 // @ 0x00943ea0
