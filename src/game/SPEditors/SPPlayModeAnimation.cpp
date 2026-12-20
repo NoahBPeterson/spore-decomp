@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include <new>
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeUI.h"
 #include "SP/cString.h"
@@ -15,6 +16,7 @@
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/AllocAligned.h"
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
 struct IP_005c8480;
@@ -69,8 +71,7 @@ struct UITooltip {
   UITooltip(const wchar_t* name, uint32_t id, const wchar_t* text, const float* pos, int a,
             const void* b, int c);
 };
-void* operator new(unsigned int size, int align, const char* name, void* alloc);
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // FUN_009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);   // FUN_009512c0
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 struct GlobalPageInfo { uint32_t pad[10]; uint32_t pageCount; uint32_t field; };  // +0x28, +0x2c
@@ -192,7 +193,7 @@ class cSPPlayModeAnimation_s0062_e7e0 {
   uint32_t pad1c;                // +0x1c
   uint32_t mPageCount;           // +0x20
   uint32_t mNumPages;            // +0x24
-  cSPPlayModeUI_s0062_e7e0* mUI;            // +0x28
+  cSPPlayModeUI* mUI;                       // +0x28
   UITooltip_s0062_e7e0* pTooltip[24];       // +0x2c
 
   void UpdateButtonImages();  // 0x0062e7e0 (cSPPlayModeAnimation::UpdateButtonImages)
@@ -291,7 +292,7 @@ bool cSPPlayModeAnimation::GetExpansionAnimInfo(int buttonId, uint32_t* id, uint
 // @ 0x0062e5f0
 bool SP::cSPPlayModeAnimation::IsExtraAnims()
 {
-  bool r = GetAnimCount() != 0;
+  bool r = ((::cSPPlayModeAnimation*)this)->GetAnimCount() != 0;
   return r;
 }
 
@@ -299,8 +300,8 @@ bool SP::cSPPlayModeAnimation::IsExtraAnims()
 void cSPPlayModeAnimation::UpdatePageCount()
 {
   cString text;
-  IWindow* w1 = ((IWindow*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x5c2a0e8));
-  IWindow* w2 = ((IWindow*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x5fb7ee0));
+  IWindow* w1 = ((IWindow*)mUI->FindPlayModeUIWindow(0x5c2a0e8));
+  IWindow* w2 = ((IWindow*)mUI->FindPlayModeUIWindow(0x5fb7ee0));
   if (w1 != 0 && w2 != 0) {
     if (mViewMode == 1) {
       w1->SetFlag(1, false);
@@ -324,7 +325,7 @@ void cSPPlayModeAnimation::Activate()
   pos[1] = gTooltipY;
   UITooltip** slot = &pTooltip[0];
   for (uint32_t off = 0; off < 0x60; off += 4, slot++) {
-    UITooltip* t = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
+    UITooltip* t = new (AllocAligned(sizeof(UITooltip), 4, "UI/Tooltip", GetDefaultAllocator_009512c0()))
         UITooltip(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", pos, 0, kTooltipExtra, 0);
     UITooltip* old = *slot;
     if (t != old) {
@@ -342,20 +343,20 @@ void cSPPlayModeAnimation::Activate()
 void SP::cSPPlayModeAnimation::ResetCurAnimWindow()
 {
   mUI->SetUIGroupVisible(0x4864e80, false);
-  if (GetAnimCount() != 0) mUI->SetUIGroupVisible(0x4864e88, true);
+  if (((::cSPPlayModeAnimation*)this)->GetAnimCount() != 0) mUI->SetUIGroupVisible(0x4864e88, true);
   mCurrAnimWindowSet = 0;
 }
 
 // @ 0x0062e7e0
 void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
 {
-  ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4864e88, mPageCount * 0x18 < (uint32_t)((cSPPlayModeAnimation*)this)->GetAnimCount());
+  mUI->SetUIGroupVisible(0x4864e88, mPageCount * 0x18 < (uint32_t)((cSPPlayModeAnimation*)this)->GetAnimCount());
   const uint32_t* btn = kAnimButtonMap;
   for (uint32_t i = 0; i < 4; i++) {
-    SetWindowDrawableImage(((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconMap[i])), 0, 0);
-    SetWindowDrawableImage(((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconShadowMap[i])), 0, 0);
+    SetWindowDrawableImage(((UIWindowInterface*)mUI->FindPlayModeUIWindow(kAnimPanelIconMap[i])), 0, 0);
+    SetWindowDrawableImage(((UIWindowInterface*)mUI->FindPlayModeUIWindow(kAnimPanelIconShadowMap[i])), 0, 0);
     for (int b = 0; b < 6; b++, btn++) {
-      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(*btn));
+      UIWindowInterface* w = ((UIWindowInterface*)mUI->FindPlayModeUIWindow(*btn));
       w->SetFlag(2, false);
       w->SetFlag(1, false);
       for (int k = 0; k < 4; k++) SetWindowDrawableImage(w, 0, k);
@@ -373,7 +374,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
     cSPPlayModeAnimPanelInfo* panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
     if (panel->mIconID != 0) {
       RefObj* image = 0;
-      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconMap[panelIdx]));
+      UIWindowInterface* w = ((UIWindowInterface*)mUI->FindPlayModeUIWindow(kAnimPanelIconMap[panelIdx]));
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
       CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, panel->mIconID, (void**)&image, 0, -1, -1);
       SetWindowDrawableImage(w, image, 0);
@@ -382,7 +383,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
     panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
     if (panel->mIconShadowID != 0) {
       RefObj* image = 0;
-      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconShadowMap[cur]));
+      UIWindowInterface* w = ((UIWindowInterface*)mUI->FindPlayModeUIWindow(kAnimPanelIconShadowMap[cur]));
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
       CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, panel->mIconShadowID, (void**)&image, 0, -1, -1);
       SetWindowDrawableImage(w, image, 0);
@@ -396,7 +397,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
         uint32_t cj = j;
         if (5 < j) break;
         int bi = btnBase + j;
-        UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimButtonMap[bi]));
+        UIWindowInterface* w = ((UIWindowInterface*)mUI->FindPlayModeUIWindow(kAnimButtonMap[bi]));
         if ((uint32_t)((cSPPlayModeAnimation*)this)->GetAnimCount() <= (uint32_t)(bi + pageBase)) break;
         cSPPlayModeAnimLoadInfo* info = (*(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off))->mAnimLoadInfo.mpBegin[cj];
         uint32_t* img = &info->mImage[0];
@@ -436,7 +437,7 @@ void SP::cSPPlayModeAnimation::NextAnimWindowSet()
   mUI->SetAnimButtonsEnabled(false);
   if (!mUI->IsUIGroupEnabled(0x48666b8)) mUI->SetExpansionAnimButtonsEnabled(true);
   UpdateButtonImages();
-  UpdatePageCount();
+  ((::cSPPlayModeAnimation*)this)->UpdatePageCount();
 }
 
 // @ 0x0062ec30
@@ -445,7 +446,7 @@ void SP::cSPPlayModeAnimation::PreviousAnimWindowSet()
   uint32_t* pc = &mCurrAnimWindowSet;
   *pc = *pc - 1;
   if (*pc == 0) {
-    if (GetAnimCount() != 0) {
+    if (((::cSPPlayModeAnimation*)this)->GetAnimCount() != 0) {
       mUI->SetUIGroupVisible(0x4864e80, false);
       mUI->SetUIGroupVisible(0x4864e88, true);
       mUI->SetAnimButtonsEnabled(true);
@@ -453,7 +454,7 @@ void SP::cSPPlayModeAnimation::PreviousAnimWindowSet()
     }
   }
   UpdateButtonImages();
-  UpdatePageCount();
+  ((::cSPPlayModeAnimation*)this)->UpdatePageCount();
 }
 
 // @ 0x0062ec90
