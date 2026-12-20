@@ -14,8 +14,6 @@ extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x00
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
-#include "cSPUILayoutObjectCollection.h"
-#include "SP/SPUILayoutHelpers.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Message.h"
@@ -302,8 +300,8 @@ struct CPL : WinProcBase, RefCountBase {
 
   CPL();
   ~CPL();
-  virtual unsigned GetEventMask() const;
-  virtual bool DoMessage(EA::UTFWin::IWindow*, const EA::UTFWin::Message&);
+  virtual unsigned GetEventMask();
+  virtual bool DoMessage(int, void*);
   virtual bool Init();
   virtual void func20h();
   virtual bool func24h();
@@ -827,38 +825,5 @@ int cSPUIPropertyLayout::AddRef()
     const int next = count + 1;
     count = next;
     return next;
-}
-
-// The retail CPL class is cSPUIPropertyLayout: these virtuals are the same three functions.
-// Keep the object's vtable pointing at the canonical implementations defined above.
-unsigned CPL::GetEventMask() const
-{
-  return ((cSPUIPropertyLayout&)*this).cSPUIPropertyLayout::GetEventMask();
-}
-
-bool CPL::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& m)
-{
-  return ((cSPUIPropertyLayout&)*this).cSPUIPropertyLayout::DoMessage(w, m);
-}
-
-bool CPL::Init()
-{
-  return ((cSPUIPropertyLayout&)*this).cSPUIPropertyLayout::Init();
-}
-
-// Definitions for the inherited reference-counting virtuals.  They are declared in the
-// headers but defined in SPUILayout.cpp; defining ~cSPUILayout below makes this TU emit
-// cSPUILayout's vtable, so without these the vtable slots become new unresolved references.
-template<> int EA::RefCountVTemplate<int>::AddRef() { return ++mRefCount; }
-template<> int EA::RefCountVTemplate<int>::Release() { return --mRefCount; }
-template<> int EA::RefCountVTemplate<int>::GetRefCount() const { return mRefCount; }
-int cSPUILayout::AddRef() { return EA::RefCountVTemplate<int>::AddRef(); }
-int cSPUILayout::Release() { return EA::RefCountVTemplate<int>::Release(); }
-int cSPUILayout::GetRefCount() const { return EA::RefCountVTemplate<int>::GetRefCount(); }
-
-// The retail body at 0x00811fe0 is LayoutHelper::DestroyLayout, the cSPUILayout destructor.
-__declspec(noinline) cSPUILayout::~cSPUILayout()
-{
-  static_cast<LayoutHelper&>(*this).DestroyLayout();
 }
 
