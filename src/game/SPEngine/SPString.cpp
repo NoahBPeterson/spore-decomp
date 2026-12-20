@@ -331,6 +331,32 @@ cString::~cString()
 }
 }  // namespace SP
 
+// @ 0x006b5310
+namespace SP {
+void cString::set_source_string(wchar_t const* src, bool alloc)
+{
+    if (mPlaceholderId != 0) {
+        uint32_t id = mPlaceholderId;
+        ((HashMap*)g_placeholderMap)->erase_key(&id);
+        mPlaceholderId = 0;
+    }
+    if (src != 0 && src[0] != 0 && src != sDefaultCStr) {
+        if (!alloc) {
+            mpSourceCStr = (wchar_t*)src;
+        } else {
+            uint32_t* __cdecl FUN_006b50d0(uint32_t);
+            uint32_t id = FUN_006b51a0(src);
+            mPlaceholderId = id;
+            mpSourceCStr = (wchar_t*)*FUN_006b50d0(id);
+        }
+        mbHasTokens = ((cStringManager*)FUN_0067de50())->GetStringDetokenizer()->HasTokens(mpSourceCStr);
+        return;
+    }
+    mbHasTokens = false;
+    mpSourceCStr = sDefaultCStr;
+}
+}  // namespace SP
+
 // @ 0x006b53a0
 void* __cdecl FUN_006b53a0(void* out, wchar_t ch, const void* other)
 {

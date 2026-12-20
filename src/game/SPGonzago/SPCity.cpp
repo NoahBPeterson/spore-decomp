@@ -7741,6 +7741,22 @@ void* cCity_s00bd_91e0::GetPlayerTerrainSphere()
     return 0;
 }
 
+// @ 0x00bd9d20
+bool cCity_s00bd_91e0::HasOnlyCityHall()
+{
+    cCityObject** pBuilding = mBuildings.mpBegin;
+    cCityObject** pEnd = mBuildings.mpEnd;
+    while (true) {
+        if (pBuilding == pEnd)
+            return true;
+        int32_t nObjectCount = (*pBuilding)->mSpatial120.GetObjectCount();
+        if (nObjectCount != 2 && *pBuilding != mpCityHall)
+            break;
+        ++pBuilding;
+    }
+    return false;
+}
+
 // @ 0x00bd9d70
 void* __cdecl SP::CreateCityObject(const Vector3* pPosition, void* pParams)
 {
@@ -12319,6 +12335,1393 @@ void S::FUN_00be4b30(void* civ)
   ((void (__thiscall*)(void*, int))FUN_00bd1ab0)(mp320, 1);
 }
 
+// items of slice s00be4c00 (cRaidBehavior teardown / tag dispatch / load)
+#pragma intrinsic(wcscmp)
+
+extern "C" char g_151ac94[];
+extern "C" char g_156ea28[];
+extern "C" float g_float20;   // 0x01468460 == 20.0f
+extern "C" float g_float4;    // 0x01468468 ==  4.0f
+
+namespace S00be4c00 {
+
+typedef unsigned int       u32;
+typedef unsigned short     u16;
+typedef unsigned char      u8;
+typedef          int       s32;
+
+struct Vec3 { float x, y, z; };
+
+struct Vec3Span {
+  Vec3* begin;
+  Vec3* end;
+};
+
+struct cSub34 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual void v38(void* arg);
+};
+
+struct cCombatant_s00be4c00 {
+  u32 pad00[13];
+  u32 GetDamageState();
+};
+
+struct cNoun_s00be4c00 {
+  virtual void  v00();
+  virtual void  v04();
+  virtual void  v08();
+  virtual void* v0c(u32 tag);
+  virtual void  v10();
+  virtual void  v14();
+  virtual void  v18();
+  virtual void  v1c();
+  virtual void* v20();
+  virtual void  v24();
+  virtual void  v28();
+  virtual void  v2c();
+  virtual void  v30();
+  virtual void  v34();
+  virtual void  v38();
+  virtual void  v3c();
+  virtual void  v40();
+  virtual void  v44();
+  virtual void  v48();
+  virtual void* v4c();
+  virtual void  v50();
+  virtual void  v54(void* p);
+  virtual void  v58();
+  virtual void  v5c(u32 tag);
+  virtual void  v60();
+  virtual void  v64();
+  virtual void  v68();
+  virtual void  v6c();
+  virtual void  v70();
+  virtual void  v74();
+  virtual void  v78();
+  virtual void  v7c();
+  virtual void  v80();
+  virtual void  v84();
+  virtual void  v88();
+  virtual void  v8c();
+  virtual void  v90();
+  virtual void  v94();
+  virtual void  v98();
+  virtual void  v9c();
+  virtual void  va0();
+  virtual void  va4();
+  virtual void  va8();
+  virtual void  vac();
+  virtual void  vb0();
+  virtual void  vb4();
+  virtual void  vb8();
+  virtual void  vbc();
+  virtual void  vc0();
+
+  u32          pad04[12];
+  cSub34       sub34;
+  u32          pad38[58];
+  cCombatant_s00be4c00 combat;
+};
+
+struct cGameNounManager_s00be4c00 {
+  cNoun_s00be4c00* CreateNoun(u32 type);
+  void   RemoveNoun(void* n);
+};
+
+cGameNounManager_s00be4c00* __cdecl NounManager();
+
+struct cObj120 {
+  virtual void  v00(); virtual void  v04(); virtual void  v08(); virtual void  v0c();
+  virtual void  v10(); virtual void  v14(); virtual void  v18(); virtual void  v1c();
+  virtual void  v20(); virtual void  v24(); virtual void  v28();
+  virtual void* v2c();
+  virtual void  v30(); virtual void  v34(); virtual void  v38(); virtual void  v3c();
+  virtual void  v40(); virtual void  v44(); virtual void  v48(); virtual void  v4c();
+  virtual void  v50(); virtual void  v54(); virtual void  v58();
+  virtual void* v5c(Vec3* out);
+  void FUN_00c8b2e0();
+  void FUN_00c88b00(void* stream);
+};
+
+struct tSlot43c {
+  u32 f00;
+  u32 f04;
+  u32 f08;
+  u32 f0c;
+  void Reserve(void* data);
+};
+
+struct cActionCircle_s00be4c00 {
+  void RemoveAgent(void* agent);
+  u32  CountFreeSlots();
+  void SetAtCenter(void* center, float radius, void* facing, float altitude);
+  void EmitCopy(void* span, float f);
+  void FUN_00afaec0();
+  u8        pad00[0x50];
+  tSlot43c* slot;
+  u8        pad54[0x10];
+};
+
+struct cObj324 {
+  u32   pad00[150];
+  float f258;
+};
+
+struct false_type_s00be {};
+struct cSlotVec {
+  u32* begin;
+  u32* end;
+  u32* cap;
+  void erase(u32* first, u32* last);
+  void Insert3(u32* first, u32* last, false_type_s00be tag);
+};
+
+struct cRaidBehBase {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+  virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+  virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+  virtual void v80();
+  virtual void v84();
+};
+
+struct cGonzagoTimer {
+  u32 pad00[8];
+  cGonzagoTimer();
+  ~cGonzagoTimer();
+  void Load(void* stream);
+};
+
+struct cGonzagoTimerA : cGonzagoTimer {
+  u32 extra[2];
+};
+
+struct cBlockOwner {
+  cGonzagoTimer timer;
+  u32*          begin;
+  u32*          end;
+  u32           pad28[3];
+  u32*          p62c;
+  u32*          p630;
+  u32           pad3c[8];
+  u32           p654;
+  u32           p658;
+  u32           pad64[17];
+};
+
+struct cWideStr {
+  virtual void      Assign(const void* s);
+  virtual const u16* Chars();
+  u8 pad08[0x30];
+};
+
+struct cRaidBeh : cRaidBehBase {
+  u32          pad004[12];
+  cWideStr     obj34;
+  u32          pad068[26];
+  u32          d0;
+  u32          d4;
+  u32          pad0d8[18];
+  cObj120      v120;
+  u32          pad124[52];
+  u32          o1f4;
+  u32          pad1f8[5];
+  u32          o20c;
+  u32          pad210[54];
+  u32          p2e8;
+  u32          p2ec;
+  u32          p2f0;
+  u32          pad2f4[5];
+  cNoun_s00be4c00** p308;
+  cNoun_s00be4c00** p30c;
+  u32          pad310[4];
+  cNoun_s00be4c00* p320;
+  cObj324*     p324;
+  cNoun_s00be4c00* p328;
+  u32          pad32c[5];
+  cNoun_s00be4c00** p340;
+  cNoun_s00be4c00** p344;
+  u32          pad348[1];
+  void*        p34c;
+  u32          pad350[1];
+  cSlotVec     slot354;
+  u32          pad360[35];
+  cActionCircle_s00be4c00 circle3ec;
+  cActionCircle_s00be4c00 circle450;
+  cActionCircle_s00be4c00 circle4b4;
+  u8           b518;
+  u8           pad519[0x2f];
+  u32          p548;
+  u32          p54c;
+  u32          pad550[16];
+  void*        p590;
+  u32          pad594[25];
+  cBlockOwner  blocks;
+  cGonzagoTimerA timer6a0;
+  cGonzagoTimer  timer6c8;
+  cGonzagoTimer  timer6e8;
+  cGonzagoTimer  timer708;
+  cGonzagoTimer  timer728;
+  u32          pad748[29];
+  u32          p7bc;
+  u32          p7c0;
+  u32          pad7c4[4];
+  void*        p7d4;
+  u32          pad7d8[14];
+  void*        p810;
+
+  void FUN_00be5180();
+  u32  FUN_00be3420(u32 str, u32 tag);
+
+  void  FUN_00bdb7f0(void* noun, void* arg);
+  void* FUN_00bdb590(u32 a, u32 b);
+  u8    FUN_00be3500(void* noun, u8 flag);
+  void  FUN_00be1ef0(void* noun, u32 v);
+  void  FUN_00be33e0(void* noun);
+  void  FUN_00bd9660(void* noun);
+  bool  RemoveAgent(void* noun);
+  void* FUN_00bdf9e0(void* id);
+  void  FUN_00c01e80();
+  void  FUN_00bda0a0();
+  void  Read(void* stream);
+  void  FUN_00c00530(void* stream);
+  void  FUN_00bd8000();
+};
+
+struct cObjFCC {
+  cNoun_s00be4c00* FUN_00fcc210();
+};
+
+void __cdecl FUN_00be2440(cRaidBeh* self, u32 a, u32 b);
+
+// @ 0x00be5130
+u32 __fastcall FUN_00be5130(cRaidBeh* self, void* dummy, u32 tag)
+{
+  switch (tag) {
+  case 0x1a55e4d:
+    return self->FUN_00be3420(0x1a56aba, tag);
+  case 0xecade42:
+    return self->FUN_00be3420(0x18ea2cc, tag);
+  default:
+    return self->FUN_00be3420(0x18eb106, tag);
+  }
+}
+
+// @ 0x00be5180
+void __fastcall FUN_00be5180(cRaidBeh* self, void* dummy)
+{
+  s32 n1 = self->p344 - self->p340;
+  s32 n2 = self->p30c - self->p308;
+
+  self->b518 = 0;
+  if (self->p320 != 0) {
+    self->circle3ec.slot->Reserve(self->p320);
+    self->p320->sub34.v38(&self->circle3ec.slot->f0c);
+  }
+
+  for (s32 i = 0; i < n1; i++) {
+    cNoun_s00be4c00* a = self->p340[i];
+    if (a == self->p320)
+      continue;
+    if (a->v0c(0x436f315) != 0)
+      continue;
+    self->circle3ec.RemoveAgent(self->p340[i]);
+    self->FUN_00be3500(self->p340[i], 0);
+  }
+
+  for (s32 i = 0; i < n2; i++) {
+    self->circle450.RemoveAgent(self->p308[i]);
+    self->FUN_00bd9660(self->p308[i]);
+  }
+
+  FUN_00be2440(self, 0, 0);
+}
+
+// @ 0x00be5280
+void __fastcall FUN_00be5280(cRaidBeh* self, void* dummy, Vec3Span* p)
+{
+  if (p->end - p->begin > 4) {
+    Vec3 buf;
+    float r = self->p324->f258;
+    self->circle3ec.SetAtCenter(self->v120.v2c(), r,
+                                (void*)self->v120.v5c(&buf), 0.0f);
+    self->circle3ec.EmitCopy(p, g_float20);
+    self->circle3ec.FUN_00afaec0();
+    self->FUN_00be5180();
+  }
+}
+
+// @ 0x00be5320
+void __fastcall FUN_00be5320(cRaidBeh* self, void* dummy, Vec3Span* p)
+{
+  Vec3 buf;
+  float r = self->p324->f258;
+  self->circle450.SetAtCenter(self->v120.v2c(), r,
+                              (void*)self->v120.v5c(&buf), 0.0f);
+  self->circle450.EmitCopy(p, g_float4);
+  self->circle450.FUN_00afaec0();
+  self->FUN_00be5180();
+}
+
+// @ 0x00be53b0
+void* __fastcall FUN_00be53b0(cRaidBeh* self, void* dummy, u32 type, void* arg2)
+{
+  cNoun_s00be4c00* n = NounManager()->CreateNoun(type);
+  cNoun_s00be4c00* noun = n ? (cNoun_s00be4c00*)n->v0c(0xe9cb8ba) : 0;
+
+  self->FUN_00bdb7f0(noun, arg2);
+  noun->v54(self);
+  void* x = self->FUN_00bdb590((u32)noun->v20(), 0);
+  if (x != 0) {
+    void* g = ((cObjFCC*)x)->FUN_00fcc210();
+    if (g != 0) {
+      cNoun_s00be4c00* o = (cNoun_s00be4c00*)((cNoun_s00be4c00*)g)->v0c(0xe9cb8ba);
+      if (o != 0) {
+        if (o->combat.GetDamageState() == 2)
+          self->FUN_00be33e0(o);
+      }
+    }
+    noun->sub34.v38((u8*)x + 0xc);
+  }
+
+  self->circle3ec.RemoveAgent(noun);
+  if (self->b518 != 0)
+    self->FUN_00be5180();
+  else if (self->circle3ec.CountFreeSlots() == 0)
+    self->FUN_00be5180();
+
+  if (self->FUN_00be3500(noun, 1)) {
+    self->FUN_00be1ef0(noun, 0);
+    return noun;
+  }
+  NounManager()->RemoveNoun(noun);
+  return 0;
+}
+
+// @ 0x00be5700
+void __fastcall FUN_00be5700(cRaidBeh* self, void* dummy, cSlotVec* v)
+{
+  cSlotVec* s = &self->slot354;
+  if (v == s)
+    return;
+  v->erase(v->begin, v->end);
+  false_type_s00be tag;
+  v->Insert3(s->begin, s->end, tag);
+}
+
+struct cMessageServer {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10();
+  virtual void v14(u32 id, void* msg, u32 arg);
+  virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+  virtual void v28();
+  virtual void v2c(void* obj, u32 id, u32 arg);
+};
+cMessageServer* __cdecl MessageServer();
+
+struct MessageBasicRC5_s00be4c00 {
+  u32 mId;
+  u32 vtbl;
+  u32 mRCFlags;
+  u32 mRefCount;
+  u32 data0;
+  u32 pad14[11];
+};
+void __cdecl MsgBasicRC5Dtor(MessageBasicRC5_s00be4c00* msg);
+
+struct cPlanetInner {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual void v50(); virtual void v54();
+  virtual void v58(void* a, void* b);
+};
+
+struct cPlanetModel {
+  u32           pad00[9];
+  cPlanetInner* inner;
+  u32  FUN_00b7ea80(u32 v);
+  void DoInsertValue(u32 v, u32 a, u32 b);
+};
+cPlanetModel* __cdecl PlanetModel();
+
+struct cGameCtx {
+  void* FUN_01067e60();
+};
+cGameCtx* __cdecl FUN_010666a0();
+
+struct cSPUIMinimapWin {
+  void RemoveIcon(void* owner, u32 a, u32 b);
+};
+
+void* __cdecl GetUniverseContext();
+void* __cdecl GetActivePlanet();
+struct cPlanetItemUser { void UseItem(u32 item); };
+struct cCityHolder { void DetachCity(void* owner, int v); };
+struct cVecTB { void erase(u32 first, u32 last); };
+u32   __cdecl GetCurrentGameMode();
+void* __cdecl SpaceGameGet();
+void  __cdecl FUN_00ff5b90();
+void  __cdecl FUN_00d5aae0(void* a, void* b, void* c);
+void* __cdecl FUN_00b25ca0();
+u32   __cdecl FUN_00bdd600(u32* a, u32* b, u32* c);
+void  __cdecl FUN_00bda710(void* a, u32* b);
+
+struct cBlockVec {
+  u32* begin;
+  u32* end;
+};
+
+struct cObj1f4 {
+  u32 pad00[1];
+  void FUN_00ac0450();
+};
+
+// @ 0x00be4c00
+void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
+{
+  cRaidBeh* o = self;
+  cPlanetModel* pm;
+  cNoun_s00be4c00* r;
+  cGameNounManager_s00be4c00* mgr;
+
+  o->v120.v2c();
+  pm = PlanetModel();
+  u32 v = pm->FUN_00b7ea80((u32)o->v120.v2c());
+  pm = PlanetModel();
+  pm->DoInsertValue(v, 0xffffffff, 0);
+
+  if (GetUniverseContext() == 0 && o->p2f0 != 0) {
+    MessageBasicRC5_s00be4c00 msg;
+    msg.mId = 0;
+    msg.vtbl = 0x013eb844;
+    msg.mRCFlags = 0;
+    msg.mRefCount = 0;
+    msg.data0 = (u32)o;
+    MessageServer()->v14(0x3337cbb, &msg, 0);
+    MsgBasicRC5Dtor(&msg);
+  }
+
+  o->FUN_00bda0a0();
+
+  r = (cNoun_s00be4c00*)o->p810;
+  o->p810 = 0;
+  if (r != 0)
+    r->v04();
+
+  if (GetCurrentGameMode() == 0x01654c05 && SpaceGameGet() != 0
+      && FUN_010666a0() != 0) {
+    cSPUIMinimapWin* win = (cSPUIMinimapWin*)FUN_010666a0()->FUN_01067e60();
+    if (win != 0)
+      win->RemoveIcon(o, 1, 0);
+  }
+
+  r = (cNoun_s00be4c00*)o->p7d4;
+  if (r != 0) {
+    r->v0c(1);
+    r = (cNoun_s00be4c00*)o->p7d4;
+    if (r != 0) {
+      o->p7d4 = 0;
+      r->v04();
+    }
+  }
+
+  mgr = NounManager();
+  for (s32 i = 0; i < 0x200; i += 0x80) {
+    r = (cNoun_s00be4c00*)*(u32*)(i + 0x70 + (u32)o->blocks.begin);
+    if (r != 0) {
+      *(u32*)(i + 0x70 + (u32)o->blocks.begin) = 0;
+      r->vc0();
+    }
+    u32* slot = (u32*)(i + 0x78 + (u32)o->blocks.begin);
+    cNoun_s00be4c00* r2 = (cNoun_s00be4c00*)*slot;
+    if (r2 != 0) {
+      *slot = 0;
+      r2->vc0();
+    }
+  }
+
+  while (o->blocks.p62c != o->blocks.p630) {
+    o->blocks.p630--;
+    u32 id = *o->blocks.p630;
+    cNoun_s00be4c00* n = (cNoun_s00be4c00*)*o->blocks.p630;
+    if (n != 0)
+      n->v04();
+    mgr->RemoveNoun((void*)id);
+  }
+
+  if (o->p324 != 0) {
+    ((cNoun_s00be4c00*)o->p324)->v44();
+    mgr->RemoveNoun(o->p324);
+    r = (cNoun_s00be4c00*)o->p324;
+    if (r != 0) {
+      o->p324 = 0;
+      r->v04();
+    }
+  }
+
+  if (o->p328 != 0) {
+    mgr->RemoveNoun(o->p328);
+    r = (cNoun_s00be4c00*)o->p328;
+    if (r != 0) {
+      o->p328 = 0;
+      r->v04();
+    }
+  }
+
+  while (o->p340 != o->p344) {
+    cNoun_s00be4c00* n = (cNoun_s00be4c00*)*o->p340;
+    if (n != 0) {
+      n->v00();
+      NounManager()->RemoveNoun(n);
+      o->RemoveAgent(n);
+      n->v04();
+    }
+  }
+
+  while (o->slot354.begin != o->slot354.end) {
+    u32 el = *o->slot354.begin;
+    u32 tmp = el;
+    if (o->slot354.begin != o->slot354.end && el != 0) {
+      o->circle4b4.RemoveAgent((void*)el);
+      NounManager()->RemoveNoun((void*)el);
+      FUN_00d5aae0(&o->slot354.begin, &tmp, &o->v120);
+    }
+  }
+
+  r = o->p320;
+  if (r != 0) {
+    o->p320 = 0;
+    r->v04();
+  }
+
+  FUN_00bdd600((u32*)o->d0, (u32*)o->d4, 0);
+
+  while (o->p308 != o->p30c) {
+    o->p30c--;
+    cNoun_s00be4c00* n = (cNoun_s00be4c00*)*o->p30c;
+    if (*o->p30c != 0)
+      ((cNoun_s00be4c00*)*o->p30c)->v04();
+    n->v44();
+    mgr->RemoveNoun(n);
+  }
+
+  if (o->p590 != 0) {
+    ((cCityHolder*)o->p590)->DetachCity(o, 0);
+    r = (cNoun_s00be4c00*)o->p590;
+    if (r != 0) {
+      o->p590 = 0;
+      r->v04();
+    }
+  }
+
+  ((cObj1f4*)&o->o1f4)->FUN_00ac0450();
+  ((cVecTB*)&o->p548)->erase(o->p548, o->p54c);
+
+  NounManager();
+  cBlockVec* bv = (cBlockVec*)FUN_00b25ca0();
+  s32 n = (s32)(bv->end - bv->begin);
+  for (s32 i = 0; i < n; i++) {
+    cNoun_s00be4c00* n2 = (cNoun_s00be4c00*)bv->begin[i];
+    if (n2 != 0)
+      o->FUN_00bdf9e0(n2->v4c());
+  }
+
+  if (GetUniverseContext() == 0 && o->p2f0 != 0) {
+    SpaceGameGet();
+    FUN_00ff5b90();
+    void* flag = 0;
+    if (o->p2e8 != 0) {
+      cPlanetModel* p = PlanetModel();
+      p->inner->v58((void*)o->p2e8, flag);
+    }
+    if (o->p2ec != 0) {
+      cPlanetModel* p = PlanetModel();
+      p->inner->v58((void*)o->p2ec, flag);
+    }
+    ((cPlanetItemUser*)GetActivePlanet())->UseItem(o->p2f0);
+  }
+
+  o->p2f0 = 0;
+  o->blocks.p654 = 0;
+
+  MessageServer()->v2c(&o->o20c, 0x5416d55, 0xffffd8f1);
+  MessageServer()->v2c(&o->o20c, 0x56e50f1, 0xffffd8f1);
+  MessageServer()->v2c(&o->o20c, 0x40fafdf, 0xffffd8f1);
+  MessageServer()->v2c(&o->o20c, 0x5f74817, 0xffffd8f1);
+  MessageServer()->v2c(&o->o20c, 0x6787056, 0xffffd8f1);
+
+  o->FUN_00c01e80();
+  o->v120.FUN_00c8b2e0();
+}
+
+struct cIO {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14();
+  virtual cIO* v18();
+};
+
+struct cBlockVector;
+
+struct cStream {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual cIO* v20();
+  virtual void v24();
+  virtual void v28(u32 id, void* p, u32 v);
+  virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+  virtual u32  v3c();
+};
+
+void __cdecl EA_IO_ReadInt32(void* io, void* dst, u32 count, u32 hint);
+
+struct cTempWideStr {
+  const u16* begin;
+  u32        pad04;
+  const u16* end;
+  u32        pad0c;
+};
+
+struct RaidNameGenerator {
+  void GetName(cTempWideStr* result, u32 id);
+};
+RaidNameGenerator* RaidNameGeneratorInstance();
+void __cdecl operator_delete_array(void* p);
+
+struct cSpeciesMgr {
+  void* GetProfile(void* key);
+};
+cSpeciesMgr* __cdecl FUN_00401090();
+void* __cdecl RBTreeIncrement(void* node);
+
+struct RaidSerializationInfo {
+  u32 mId;
+  u32 mDataSize;
+  bool mbSerialized;
+  void* mpBinderContext;
+  void* mpSerializer;
+};
+struct cVarListSerializer_s00be4c00 {
+  RaidSerializationInfo mDataSerializationInfos[128];
+  int mSerializableVarCount;
+  int mSerializedVarCount;
+  u32 mSignature;
+  void* mpObject;
+  void* mpSerializerList;
+  cVarListSerializer_s00be4c00(const void* owner, void* name, u32 hash);
+  u8 Serialize(void* stream);
+};
+struct RaidBlock { u32 mData[32]; };
+struct RaidBlockRange {
+  RaidBlock* begin;
+  RaidBlock* end;
+  void Destroy(RaidBlock* first, RaidBlock* last);
+  void Erase(RaidBlock* first, RaidBlock* last)
+  {
+    RaidBlock* newEnd = reinterpret_cast<RaidBlock*>(FUN_00bdd600(
+        reinterpret_cast<u32*>(last), reinterpret_cast<u32*>(end),
+        reinterpret_cast<u32*>(first)));
+    Destroy(newEnd, end);
+    end -= last - first;
+  }
+};
+
+// @ 0x00be54c0
+u8 __fastcall FUN_00be54c0(cRaidBeh* self, void* dummy, cStream* stream)
+{
+  s32 pad;
+  cIO* io = stream->v20()->v18();
+  EA_IO_ReadInt32(io, &pad, 1, 0);
+
+  self->Read(stream);
+  self->v120.FUN_00c88b00(stream);
+  self->FUN_00c00530(stream);
+
+  if (wcscmp(reinterpret_cast<const wchar_t*>(self->obj34.Chars()),
+      *reinterpret_cast<const wchar_t**>((int)g_151ac94)) == 0) {
+    cTempWideStr tmp;
+    RaidNameGeneratorInstance()->GetName(&tmp, 0x58f4c251);
+    self->obj34.Assign(tmp.begin);
+    if ((((s32)(tmp.end) - (s32)(tmp.begin)) & ~1) > 2 && tmp.begin != 0)
+      operator_delete_array((void*)tmp.begin);
+  }
+
+  RaidBlockRange* blocks = reinterpret_cast<RaidBlockRange*>(&self->blocks.begin);
+  blocks->Erase(blocks->begin, blocks->end);
+
+  cNoun_s00be4c00* previous = reinterpret_cast<cNoun_s00be4c00*>(self->p590);
+  if (previous != 0) {
+    self->p590 = 0;
+    previous->v04();
+  }
+  stream->v28(0x901f1362, &self->p590, 0);
+
+  self->blocks.timer.Load(stream);
+
+  if (stream->v3c() < 0x1c000e) {
+    cGonzagoTimer tmp;
+    tmp.Load(stream);
+  }
+
+  self->timer6a0.Load(stream);
+  self->timer6c8.Load(stream);
+  self->timer6e8.Load(stream);
+  self->timer708.Load(stream);
+  self->timer728.Load(stream);
+
+  cVarListSerializer_s00be4c00 ser(self, (void*)g_156ea28, 0x1a80d26);
+  u8 ok = ser.Serialize(stream);
+
+  if (self->blocks.p658 != 0) {
+    self->blocks.p654 = (u32)FUN_00401090()->GetProfile(&self->blocks.p658);
+  }
+
+  void* head = &self->p7bc;
+  for (void* n = (void*)self->p7c0; n != head; n = RBTreeIncrement(n)) {
+  }
+
+  self->v84();
+  self->FUN_00bd8000();
+  return ok;
+}
+
+}  // namespace S00be4c00
+
+// items of slice s00be5740 (cRaidBehavior update tick / stage handler / teardown / load)
+namespace S00be5740 {
+
+typedef unsigned int   u32;
+typedef unsigned short u16;
+typedef unsigned char  u8;
+typedef          int    s32;
+typedef unsigned long long u64;
+typedef          long long s64;
+
+struct Vec3 { float x, y, z; };
+
+struct RandomLinearCongruential_s00be5740 {
+  u32 RandomUint32Uniform(u32 nLimit);
+};
+extern RandomLinearCongruential_s00be5740 gRandomGlobal;  // 0x01601760
+
+extern "C" const float gF_13ec5b4;
+extern "C" const float gF_169c1b0;
+extern "C" const float gF_13ec4b8;
+extern "C" const float gF_13f1160;
+extern "C" const float gF_156e15c;
+extern "C" const double gD_14688e0;
+extern "C" u32* const gSoundByStage[12];
+
+struct cGameNounManager_s00be5740;
+cGameNounManager_s00be5740* __cdecl NounManager();
+u32  __cdecl GetCurrentGameMode();
+u32  __cdecl FUN_00c75420();
+
+struct cGameNounManager_s00be5740 {
+  void* CreateNoun(u32 type);
+  void  RemoveNoun(void* n);
+};
+
+void* __cdecl FUN_00f67d90_ctx();
+void* __cdecl GetCameraCtl(void* a, void* b, u32 c);
+void* __cdecl PlanetModel(void* a, void* b, void* c);
+void* __cdecl AudioGetSystemAT();
+void  __cdecl Start3dSoundByName(void* id, void* ctx, float x, float y, float z);
+
+struct cSub34 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual void v38(void* arg);
+};
+
+struct cCombatant_s00be5740 {
+  u32 pad00[13];
+  u32 GetDamageState();
+};
+
+struct cNoun_s00be5740 {
+  virtual void  v00();
+  virtual void  v04();
+  virtual void  v08();
+  virtual void* v0c(u32 tag);
+  virtual void  v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void* v20();
+  virtual void  v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+  virtual void  v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+  virtual void  v44(); virtual void v48();
+  virtual u32   v4c();
+  virtual void  v50(); virtual void v54(void* p); virtual void v58();
+  virtual void  v5c(u32 tag); virtual void v60(); virtual void v64(); virtual void v68();
+  virtual void  v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+  virtual void  v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+  virtual void  v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+  virtual void  v9c(); virtual void va0(); virtual void va4(); virtual void va8();
+  virtual void  vac(); virtual void vb0(); virtual void vb4(); virtual void vb8();
+  virtual void  vbc(); virtual void vc0();
+
+  u32        pad04[12];
+  cSub34     sub34;
+  u32        pad38[58];
+  cCombatant_s00be5740 combat;
+};
+
+struct cActionCircle_s00be5740 {
+  void RemoveAgent(void* agent);
+  u32  CountFreeSlots();
+  u8   pad00[0x50];
+  void* slot;
+  u8   pad54[0x10];
+};
+
+struct cCityTimer {
+  u32 pad00[8];
+  u64 GetElapsedTime();
+};
+
+struct cSPSimulatorSpaceGame_s00be5740 {
+  u32  pad00[0x22];
+  u8   b88;
+  u8   pad89[1];
+  u8   b8a;
+  u32  pad8b[0x107];
+  float fTimer4ac;
+};
+
+struct cRaidBeh {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+  virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+  virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+  virtual void v80(); virtual void v84();
+  virtual void* v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+  virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+  virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+  virtual void vb8(); virtual void vbc(); virtual void vc0();
+  virtual void vc4(); virtual void vc8(); virtual void vcc();
+
+  u32   pad04[10];
+  void* p2c;
+  u32   pad30[80];
+  void* p170;
+  u32   pad174[95];
+  u32   p2f0;
+  u32   pad2f4[11];
+  cNoun_s00be5740* p320;
+  u32    pad324[7];
+  cNoun_s00be5740** p340;
+  cNoun_s00be5740** p344;
+  u32    pad348[3];
+  void** slot354Begin;
+  void** slot354End;
+  u32    pad35c[36];
+  cActionCircle_s00be5740 circle3ec;
+  cActionCircle_s00be5740 circle450;
+  cActionCircle_s00be5740 circle4b4;
+  u8     b518;
+  u32    pad519[35];
+  Vec3   v51c;
+  u32    pad528[20];
+  u32    p578;
+  u32    pad57c[5];
+  void*  p590;
+  u32    pad594[35];
+  u32    p620;
+  u32    pad624[19];
+  s32    mCountdown670;
+  u32    pad674[29];
+  cCityTimer timer6e8;
+  u32    pad708[22];
+  u8     mFlag760;
+  u32    pad761[11];
+  u32    p78c;
+
+  u8    FUN_00c004c0(u32 which);
+  s32   FUN_00bd8b10();
+  void  FUN_00be3850();
+  void* FUN_00bdb590(u32 a, u32 b);
+  u8    FUN_00be3500(void* noun, u8 flag);
+  u8    FUN_00bdb930(u32 a, u32 b);
+  s32   FUN_00bd8b80();
+  s32   FUN_00bd9bb0();
+  u8    FUN_00be2070(void* noun, u32 flag);
+  void  FUN_00be53b0(u32 a, u32 b);
+  void  FUN_00bdc1a0(u32 a, u32 b);
+  void  FUN_00be41b0();
+  void  FUN_00bdc350();
+  void  FUN_00be4400();
+
+  void FUN_00be5740();
+  void FUN_00be5be0(s32 stage, u32 arg);
+  void FUN_00be5dd0();
+};
+
+struct cGonzagoTimer {
+  u32 pad00[8];
+  void Ctor();
+  void Dtor();
+};
+
+struct CBlock {
+  u32           pad00[12];
+  cGonzagoTimer t30;
+  cGonzagoTimer t50;
+  void*         p70;
+  u32           pad74;
+  void*         p78;
+  u32           pad7c;
+
+  void CopyConstructFrom(const CBlock* src);
+};
+
+struct cIOInner {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05();
+  virtual void* v06();
+};
+
+struct cIOStream {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06();
+  virtual void v07();
+  virtual cIOInner* v08();
+};
+
+struct cRefCounted {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+  virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+  virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+  virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+  virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+  virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+  virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+  virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+  virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+  virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+  virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+  virtual void Release();
+};
+
+namespace SP {
+struct cDataSerializationInfo_s00be5740 {
+  s32  mId;
+  s32  mDataSize;
+  bool mbSerialized;
+  char mPad09[3];
+  void* mpBinderContext;
+  void* mpSerializer;
+};
+struct cVarListSerializer_s00be5740 {
+  cDataSerializationInfo_s00be5740 mDataSerializationInfos[128];
+  s32  mSerializableVarCount;
+  s32  mSerializedVarCount;
+  u32  mSignature;
+  void* mpObject;
+  void* mpSerializerList;
+
+  cVarListSerializer_s00be5740(const void* obj, void* list, u32 sig);
+  void Read(void* stream);
+};
+}
+
+struct cBlockVecOwner {
+  void** mBegin;
+  void** mEnd;
+  void** mCapacity;
+  void FUN_00be60a0(u32 index);
+  void FUN_00be0cd0(u32 count);
+  void FUN_00be30e0(CBlock* pos, const CBlock* src);
+  void FUN_00bda710_vec(void* first, CBlock* end);
+};
+
+void* __cdecl FUN_00b3d300_terrain();
+void* __cdecl FUN_00b3d350_planet(void* a, void* b, void* c);
+void  __cdecl FUN_00b7f250(void* planet, void* basis, void* dir);
+void  __cdecl FUN_00b12dd0(void* cam, void* m, u32 f);
+void  __cdecl FUN_00b10760(void* cam, float a, float b);
+void* __cdecl FUN_00b3d280_camera(void* a, void* b, u32 c);
+void* __cdecl FUN_00bf2100_sim(void* sim, u32 id);
+void  __cdecl FUN_00bddda0(void* a, u32 b, void* c, u32 d, u32 e, u32 f);
+u32   __cdecl FUN_00c9e6d0(u32 a, u32 b);
+void* __cdecl FUN_00bf9770(void* civ, u32 a);
+void  __cdecl FUN_00bcde70(void* a);
+void  __cdecl FUN_00bcde40(void* a);
+void  __cdecl FUN_00bcdea0(void* a);
+u32   __cdecl FUN_00bdd600(u32 a, u32 b, u32 c);
+void  __cdecl FUN_00bda710(void* a, u32 b);
+void  __cdecl EA_IO_ReadInt32(void* s, void* buf, s32 n, s32 f);
+void  __cdecl FUN_00be2440(cRaidBeh* self, u32 a, u32 b);
+void  __cdecl FUN_00be2ee0_free(void* end, u32 n, void* out);
+void  __cdecl FUN_01021260_stub();
+void  __cdecl FUN_010212a0_stub();
+void  __cdecl FUN_00ff2810(u32 a, u32 b);
+void  __cdecl FUN_00d5aae0(void* a, void* b, void* c);
+
+// @ 0x00be5740
+void cRaidBeh::FUN_00be5740()
+{
+  cSPSimulatorSpaceGame_s00be5740* sim = (cSPSimulatorSpaceGame_s00be5740*)p590;
+  if (gF_13ec5b4 <= sim->fTimer4ac)
+    return;
+
+  s32 interval;
+  switch (FUN_00c75420()) {
+  case 0:  interval = 0x30d40; break;
+  case 1:  interval = 0x186a0; break;
+  default: interval = 0xc350;  break;
+  }
+  if (sim->b8a != 0)
+    interval = interval * 2;
+
+  if (FUN_00c004c0(0) != 0 || FUN_00c004c0(1) != 0) {
+    if (FUN_00c75420() >= 1) {
+      u64 elapsed = timer6e8.GetElapsedTime();
+      if ((u64)(s64)interval < elapsed) {
+        if (FUN_00bd8b10() > (s32)(slot354End - slot354Begin)) {
+          if ((s32)(slot354End - slot354Begin) < (s32)((sim->b8a == 0) + 1)) {
+            float step = gF_169c1b0;
+            if (sim->fTimer4ac >= step) {
+              FUN_00be3850();
+              sim->fTimer4ac = sim->fTimer4ac - (float)(s32)step;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (FUN_00c004c0(0) != 0)
+    return;
+  if (FUN_00c004c0(1) != 0)
+    return;
+
+  if (mFlag760 == 0) {
+    if (FUN_00bf2100_sim(sim, *(u32*)&p2c) > 0) {
+      u32 id = *(u32*)&p2c;
+      if (FUN_00bdb930(id, 0)) {
+        u32 key = FUN_00c9e6d0(id, 0);
+        void* modelType = FUN_00bf9770((void*)key, 0);
+        u32 mode = GetCurrentGameMode();
+        FUN_00bddda0((void*)id, 0, ((void**)modelType)[0],
+                     (u32)((u32*)modelType)[1], ((u32*)modelType)[2],
+                     mode == 0x01654c05);
+        mFlag760 = 1;
+        return;
+      }
+    }
+  }
+
+  s32 stage;
+  switch (FUN_00c75420()) {
+  case 0:  stage = 5; break;
+  case 1:  stage = 4; break;
+  default: stage = 3; break;
+  }
+
+  if (gRandomGlobal.RandomUint32Uniform((u32)(stage * 8)) != 0 ||
+      FUN_00bd8b80() != 0) {
+  } else {
+    s32 bestIndex = -1;
+    s32 bestValue = 0;
+    for (s32 i = 0; i < 3; i++) {
+      u32 key;
+      if (i == 1)      key = 0x1a56aba;
+      else if (i == 2) key = 0x18ea2cc;
+      else             key = 0x18eb106;
+      s32 val = 0;
+      if ((s32)FUN_00bdb590(key, (u32)&val) != 0 && val > bestValue) {
+        bestValue = val;
+        bestIndex = i;
+      }
+    }
+    if (bestIndex != -1) {
+      if (bestIndex == 1)
+        FUN_00bcdea0((void*)((cNoun_s00be5740*)this)->v4c());
+      else if (bestIndex == 2)
+        FUN_00bcde40((void*)((cNoun_s00be5740*)this)->v4c());
+      else
+        FUN_00bcde70((void*)((cNoun_s00be5740*)this)->v4c());
+
+      if (0.0f <= sim->fTimer4ac) {
+        u32 key2, tag2;
+        if (bestIndex == 1)      { key2 = 0x1a56aba; tag2 = 0x1a55e4d; }
+        else if (bestIndex == 2) { key2 = 0x18ea2cc; tag2 = 0xecade42; }
+        else                     { key2 = 0x18eb106; tag2 = 0xff10521; }
+        FUN_00be53b0(key2, tag2);
+        sim->fTimer4ac = sim->fTimer4ac - (float)(s32)gF_169c1b0;
+        return;
+      }
+    }
+  }
+
+  if (gRandomGlobal.RandomUint32Uniform((u32)(stage * 10)) != 0)
+    return;
+  u64 elapsed = timer6e8.GetElapsedTime();
+  if ((u64)(s64)interval >= elapsed)
+    return;
+
+  s32 count = FUN_00bd8b10() * 4;
+  s32 base = FUN_00c75420();
+  if (base == 1) {
+    count = count * 3 / 5;
+  } else if (base == 0) {
+    count = count * 2 / 5;
+  }
+  if ((s32)(slot354End - slot354Begin) >= count)
+    return;
+
+  if (sim->b8a == 0)
+    count = (FUN_00bd9bb0() + 1) / 2;
+  else
+    count = 1;
+
+  if ((s32)(slot354End - slot354Begin) >= count)
+    return;
+  if (sim->fTimer4ac >= gF_169c1b0) {
+    FUN_00be3850();
+    sim->fTimer4ac = sim->fTimer4ac - (float)(s32)gF_169c1b0;
+  }
+}
+
+// @ 0x00be5be0
+void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
+{
+  bool bFraming = true;
+  switch (stage) {
+  case 0: case 1: case 3: case 4: case 6: case 7: case 9: case 10: case 11:
+    FUN_00bdc1a0((u32)stage, arg);
+    bFraming = false;
+    break;
+  default:
+    bFraming = false;
+    break;
+  case 2:
+    FUN_00be41b0();
+    break;
+  case 5:
+    FUN_00bdc350();
+    break;
+  case 8:
+    FUN_00be4400();
+    break;
+  }
+
+  if (bFraming) {
+    cNoun_s00be5740* builder = p320;
+    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
+    void* (__thiscall* getter)(cSub34*) =
+        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
+    float* p = (float*)getter(sub);
+
+    Vec3 dir;
+    dir.x = p[0] - v51c.x;
+    dir.y = p[1] - v51c.y;
+    dir.z = p[2] - v51c.z;
+
+    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
+                              gF_13ec4b8);
+    Vec3 unit;
+    unit.x = dir.x * inv;
+    unit.y = dir.y * inv;
+    unit.z = dir.z * inv;
+
+    void* basis[4];
+    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
+    FUN_00b7f250(planet, basis, &unit);
+
+    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
+
+    float pitch = gF_156e15c * (float)gD_14688e0;
+    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, gF_13f1160);
+  }
+
+  if (gSoundByStage[stage] != 0) {
+    cNoun_s00be5740* builder = p320;
+    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
+    void* (__thiscall* getter)(cSub34*) =
+        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
+    float* p = (float*)getter(sub);
+
+    u32 ctx = 0;
+    void* at = AudioGetSystemAT();
+    if (at != 0)
+      ctx = (u32)((cNoun_s00be5740*)at)->v0c(0);
+    Start3dSoundByName((void*)gSoundByStage[stage], (void*)ctx, p[0], p[1], p[2]);
+  }
+}
+
+// @ 0x00be5dd0
+void cRaidBeh::FUN_00be5dd0()
+{
+  s32 live = 0;
+  while (slot354Begin != slot354End) {
+    cNoun_s00be5740* n = (cNoun_s00be5740*)*slot354Begin;
+    if (n != 0) {
+      if (n->combat.GetDamageState() != 2)
+        live++;
+      FUN_00be2070(n, 0);
+      continue;
+    }
+    break;
+  }
+
+  for (s32 i = 0; i < live; i++) {
+    if (i < FUN_00bd8b10())
+      FUN_00be3850();
+  }
+
+  s32 count = (s32)(p344 - p340);
+  for (s32 i = 0; i < count; i++) {
+    cNoun_s00be5740* n = p340[i];
+    if (n == p320)
+      continue;
+    if (n->v0c(0x436f315) != 0)
+      continue;
+    circle3ec.RemoveAgent(p340[i]);
+  }
+
+  for (s32 i = 0; i < count; i++) {
+    cNoun_s00be5740* n = p340[i];
+    if (n == p320)
+      continue;
+    if (n->v0c(0x436f315) != 0)
+      continue;
+    u32 key = (u32)n->v20();
+    void* x = FUN_00bdb590(key, 0);
+    if (x != 0)
+      ((cSub34*)((u8*)n + 0x34))->v38((u8*)x + 0xc);
+    FUN_00be3500(n, 0);
+  }
+
+  u8 awarded = 0;
+  while (mCountdown670 > 0) {
+    s32 bestIndex = -1;
+    s32 bestValue = 0;
+    for (s32 i = 0; i < 3; i++) {
+      u32 key;
+      if (i == 1)      key = 0x1a56aba;
+      else if (i == 2) key = 0x18ea2cc;
+      else             key = 0x18eb106;
+      s32 val = 0;
+      if ((s32)FUN_00bdb590(key, (u32)&val) != 0 && val > bestValue) {
+        bestValue = val;
+        bestIndex = i;
+      }
+    }
+    if (bestIndex != -1) {
+      u32 key2, tag2;
+      if (bestIndex == 1)      { key2 = 0x1a56aba; tag2 = 0x1a55e4d; }
+      else if (bestIndex == 2) { key2 = 0x18ea2cc; tag2 = 0xecade42; }
+      else                     { key2 = 0x18eb106; tag2 = 0xff10521; }
+      FUN_00be53b0(key2, tag2);
+      awarded = 1;
+    }
+    mCountdown670--;
+  }
+
+  FUN_00be2440(this, 0, 0);
+
+  if (awarded && GetCurrentGameMode() == 0x01654c05 && p2f0 != 0) {
+    FUN_010212a0_stub();
+    FUN_00ff2810(p2f0, 0);
+  }
+}
+
+// @ 0x00be60a0
+void cBlockVecOwner::FUN_00be60a0(u32 index)
+{
+  u32 count = (u32)(((u8*)mEnd - (u8*)mBegin) >> 7);
+
+  if (count < index) {
+    CBlock tmp;
+    tmp.t30.Ctor();
+    tmp.t50.Ctor();
+    tmp.p70 = 0;
+    tmp.p78 = 0;
+    FUN_00be2ee0_free(mEnd, index - count, &tmp);
+    void* q = tmp.p78;
+    if (q != 0)
+      (*(void (**)(void*))((*(u8**)q) + 0xc0))(q);
+    q = tmp.p70;
+    if (q != 0)
+      (*(void (**)(void*))((*(u8**)q) + 0xc0))(q);
+    tmp.t50.Dtor();
+    tmp.t30.Dtor();
+    return;
+  }
+
+  u32 dst = (u32)mBegin + index * 0x80;
+  void* first = (void*)FUN_00bdd600((u32)mEnd, (u32)mEnd, dst);
+  FUN_00bda710(first, (u32)mEnd);
+  u32 n = (u32)(((u8*)mEnd - (u8*)dst) >> 7);
+  mEnd = (void**)((u32)mEnd - n * 0x80);
+}
+
+extern "C" char g_156e448[];
+
+// @ 0x00be6180
+void __cdecl FUN_00be6180(cIOStream* stream, cBlockVecOwner* vec)
+{
+  CBlock* begin = (CBlock*)vec->mBegin;
+  CBlock* end   = (CBlock*)vec->mEnd;
+
+  u32 first = FUN_00bdd600((u32)end, (u32)end, (u32)begin);
+  vec->FUN_00bda710_vec((void*)first, (CBlock*)vec->mEnd);
+  vec->mEnd = (void**)((u32)vec->mEnd + ((s32)((u32)end - (u32)begin) >> 7) * -0x80);
+
+  u32 count = 0;
+  void* io = stream->v08()->v06();
+  EA_IO_ReadInt32(io, &count, 1, 0);
+  vec->FUN_00be0cd0(count);
+
+  for (u32 i = 0; i < count; i++) {
+    CBlock tmp;
+    tmp.t30.Ctor();
+    tmp.t50.Ctor();
+    tmp.p70 = 0;
+    tmp.p78 = 0;
+
+    SP::cVarListSerializer_s00be5740 ser(&tmp, (void*)g_156e448, 0x1a80d26);
+    ser.Read(stream);
+
+    CBlock* e = (CBlock*)vec->mEnd;
+    if (e < (CBlock*)vec->mCapacity) {
+      vec->mEnd = (void**)(e + 1);
+      if (e != 0)
+        e->CopyConstructFrom(&tmp);
+    } else {
+      vec->FUN_00be30e0(e, &tmp);
+    }
+
+    if (tmp.p78 != 0)
+      ((cRefCounted*)tmp.p78)->Release();
+    if (tmp.p70 != 0)
+      ((cRefCounted*)tmp.p70)->Release();
+    tmp.t50.Dtor();
+    tmp.t30.Dtor();
+  }
+
+  stream->v07();
+}
+
+}  // namespace S00be5740
+
 // @ 0x00be6310
 cCity_s00be_6310::cCity_s00be_6310()
 : cCityPrefix(), cSpatialObject_s00be_6310(), mInteraction()
@@ -13141,6 +14544,201 @@ void cCity_s00be_7bf0::Setup(const Vector3_s00be_7bf0& pos, float radius, int ci
     field_761 = true;
 }
 
+
+// @ 0x00be88d0  (2428 bytes)
+void City_s00be_88d0::ChangeCivilization(int newId, bool arg2, bool arg3) {
+  Civ_s00be_88d0* oldCiv = civ;
+  b2e0 = 0;
+  if (oldCiv) oldCiv->AddRef();
+  Civ_s00be_88d0* newCiv = NounManager_s00be_88d0()->GetCivById(newId);
+  int oldId = civ->GetID();
+  SpatialSub* sp = &spatial;
+  bool wasPlayer = sp->Query58();
+  bool bNew = (newCiv == NounManager_s00be_88d0()->GetPlayerCivilization());
+  bool bRel = RelationshipManager_s00be_88d0()->Relation(oldId, newId, 1) <= 1;
+  if (GetCurrentGameMode() == 0x1654c05) F_bd8fe0(oldId, newId);
+  oldCiv->F_bf45f0(this, 0);
+  newCiv->F_bf4370(this);
+  switch (type) {
+    case 0: newCiv->cnt4c0++; break;
+    case 1: newCiv->cnt4c4++; break;
+    case 2: newCiv->cnt4c8++; break;
+  }
+  bIsPlayer = bNew;
+  if (bNew) b518 = 1; else b58c = 0;
+  if (GetCurrentGameMode() == 0x1654c04) {
+    uint32_t h = FNV1_String16(name.GetName(), 0x811c9dc5, 1);
+    EventLog_s00be_88d0()->RemoveAllEventsOfSameType(0x38320b95, 0, h);
+    if (wasPlayer) {
+      if (!bNew && !oldCiv->Query2c()) newCiv->F_bf0b00(this);
+    } else if (bNew) {
+      MessageServer()->Post(0x6579712, 0x2887b6de, 0);
+      if (!oldCiv->Query2c()) {
+        if (type == 0 || type == 1) newCiv->F_bf0be0(this);
+      }
+    } else {
+      newCiv->F_bf0b70(this);
+    }
+    if (!bIsPlayer) {
+      int n = newCiv->F_bf0f40();
+      if (n != 1 || sMathRandom.RandomUint32Uniform(100) < 0x32)
+        F_be73d0(Fn_bef920(newCiv->F_bf0f40()), 0);
+      if (wasPlayer) {
+        Effect* e = GetEffMgr()->Spawn(7, *sp->GetPosition());
+        e->F_7eb820(10);
+        e->inner->f24 = vehSpec;
+        KillAudio(0x96379456);
+        VecPtr* v = oldCiv->GetVec();
+        if (v->begin == v->end) KillAudio(0xf155cbac);
+      }
+    } else {
+      Effect* e = 0;
+      int idx = 0;
+      bool valid = true;
+      switch (type) {
+        case 0:
+          e = GetEffMgr()->Spawn(3, *sp->GetPosition());
+          CivStrategyGet()->DoNextCivTutorial(0xe9b77b0b, 1);
+          idx = 0;
+          break;
+        case 1:
+          e = GetEffMgr()->Spawn(4, *sp->GetPosition());
+          CivStrategyGet()->DoNextCivTutorial(0x9a2cac7f, 1);
+          idx = 1;
+          break;
+        case 2:
+          e = GetEffMgr()->Spawn(5, *sp->GetPosition());
+          CivStrategyGet()->DoNextCivTutorial(0x92a23f21, 1);
+          idx = 2;
+          break;
+        default:
+          valid = false;
+          break;
+      }
+      if (valid) {
+        GetPropSink()->F_60f370(0xcd416e62, (char*)oldCiv->GetProfile() + 0x504, idx, 0);
+        if (e) {
+          e->F_7eb820(10);
+          e->inner->f24 = vehSpec;
+        }
+      }
+      CivStrategyGet()->F_cf9ba0();
+      if (wasPlayer) {
+        KillAudio(0x96379456);
+        VecPtr* v = oldCiv->GetVec();
+        if (v->begin == v->end) KillAudio(0xf155cbac);
+      }
+    }
+    if (!bNew) KillAudio(0xcc8b5a12);
+    if (arg3) F_be73d0(type, 0);
+    if (CivStrategyGet()->CanBuildSeaVehicles()) CivStrategyGet()->DoCVGCompletionAchievements();
+  }
+  if (b2e2) F_be4b30(newCiv);
+  int nt = (int)(targetsEnd - targetsBegin);
+  for (int i = 0; i < nt; i++) {
+    F_bd9ed0(i);
+    cultureInfo[i * 0x80 + 0x20] = 1;
+    targetsBegin[i]->Notify(newId);
+  }
+  VecPtr* all = NounManager_s00be_88d0()->GetAll();
+  int na = (int)((all->end - all->begin) >> 2);
+  for (int i = 0; i < na; i++) {
+    Civ_s00be_88d0* o = ((Civ_s00be_88d0**)all->begin)[i];
+    City_s00be_88d0* c = F_bdf9e0(o->GetID());
+    if (c) c->spatial.Query58();
+  }
+  if (partnersEnd - partnersBegin) {
+    Planet* pm = PlanetModel_s00be_88d0();
+    if (pm) pm->F_b7e4b0();
+  }
+  b2e4 = 0;
+  GetUiCtl()->F_ac8cd0(this, 1);
+  if (b2e3) F_bd9060(newCiv);
+  if (b2e1) {
+    if (!arg2) {
+      if (!wasPlayer || bNew || oldCiv->F_bf01e0() > 0) {
+        b2e1 = 0;
+        if (type >= 0 && type < 3) {
+          UiSt* us = GetUiSt();
+          if (us->f2c == 1 || us->f2c == 2 || GetUiCtl()->F_ac8d60(this)) {
+            b6c0 = 0;
+            timer6c8.Restart();
+            b2a0 = 1;
+          }
+        }
+      }
+    } else {
+      b2e1 = 0;
+    }
+  }
+  if (b2e6) F_bdb0b0();
+
+  Msg_s00be_88d0 m;
+  m.w[12] = 0x164b4eb;
+  m.w[0] = (uint32_t)vtbl_BehaviorMessage;
+  _InterlockedExchange((volatile long*)&m.w[1], 0);
+  m.w[0] = (uint32_t)vtbl_MessageBasicRC5;
+  m.w[14] = 0;
+  m.w[2] = (uint32_t)this;
+  m.w[4] = newCiv->sub3c.B6f310();
+  GetMessagingServer()->Post(m.w[12], &m, 0);
+  if (GetCurrentGameMode() != 0x1654c05 && bIsPlayer && b762) b762 = 0;
+  PlanetModel_s00be_88d0()->F_b841a0(PlanetModel_s00be_88d0()->F_b7ea80(sp->GetPosition()), newId, this);
+  if (GetCurrentGameMode() == 0x1654c04 && !arg2) {
+    ResKey ka, kb, kc;
+    if (bNew) {
+      switch (type) {
+        case 0: PostCivEvent(0x83cc488e, oldCiv, kc); break;
+        case 1: PostCivEvent(0xfc3a94cc, oldCiv, kb); break;
+        case 2: PostCivEvent(0x38612d40, oldCiv, ka); break;
+      }
+      if (oldCiv->F_bf01e0() == 0 && bRel) PostCivEvent(0x9810ca0b, oldCiv, kc);
+    } else if (wasPlayer) {
+      switch (type) {
+        case 0: PostCivEvent(0x4a408125, oldCiv, kb); break;
+        case 1: PostCivEvent(0xdd884571, oldCiv, kc); break;
+      }
+    }
+  }
+  m.w[0] = (uint32_t)vtbl_MessageBasicRC5;
+  {
+    uint32_t bit = 1;
+    for (int i = 0; i < 32; i++) {
+      if ((m.w[14] & bit) != 0) {
+        Civ_s00be_88d0* p = (Civ_s00be_88d0*)(*(&m.w[2] + i * 2));
+        if (p) p->Release();
+      }
+      bit = _rotl(bit, 1);
+    }
+  }
+  m.w[0] = (uint32_t)vtbl_LocaleChangeMessage;
+  if (oldCiv) oldCiv->Release();
+}
+
+struct DirTree_s00be_88d0__g7 {
+  void** anchor_head;                      // +0x00
+  void* root;                              // +0x04
+  void** Find(void** out, const int* key); // 0xe39fb0 (returns out)
+  float* GetNode(const int* key);          // 0xbe0790
+};
+struct CfgObj_s00be_88d0__g7 { float F_ceeb80(float a, float b, float c); };  // object at 0x169c254, 0xceeb80
+extern "C" char g_169c254[];
+
+// @ 0x00be9250  (137 bytes)
+float City_s00be_88d0__g7::F_be9250(int key)
+{
+  int k = key;
+  void* node;
+  DirTree_s00be_88d0__g7* tree = (DirTree_s00be_88d0__g7*)((char*)this + 0x570);
+  void** rr = tree->Find(&node, &k);
+  if (*rr != (char*)this + 0x574) {
+    float* pv = tree->GetNode(&k);
+    float fn = (float)civ->F_bf01e0();
+    float conv = F_be6d90();
+    return ((CfgObj_s00be_88d0__g7*)g_169c254)->F_ceeb80(*pv, conv, fn);
+  }
+  return -1.0f;
+}
 
 // @ 0x00be92e0
 bool City_s00be_88d0__g7::F_be92e0(int newId, int a3, int a4, char a5, int a6)
@@ -14212,6 +15810,187 @@ void Row45_00ae3470();
 void Row45_00ae3490();
 void Row45_00ae3310();
 void Row45_00ac8050();
+
+// items of slice s0132cde0 (dynamic initializer of the tCultureTargetInfo attributes)
+namespace eastl { struct string8_s0132_cde0; }
+
+namespace Simulator {
+
+typedef eastl::string8_s0132_cde0 string8;
+class ISerializerReadStream;
+class ISerializerWriteStream;
+struct Attribute;
+
+typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
+typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef bool  (*ValidateFunction_t)();
+typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute*);
+typedef void  (*SetDefaultFunction_t)(Attribute*);
+
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0
+void* StaticOffset(Attribute* pAttr);    // 0x011874d0
+
+struct Attribute
+{
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+              SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    Attribute(const char* pName, uint32_t nID, void* pStatic,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = 0;
+        offsetFunction = StaticOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = 0;
+        offset = (uint32_t)pStatic;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;
+    /* 10h */ int field_10;
+    /* 14h */ int field_14;
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+
+struct ResourceKey_s0132_cde0;
+struct Timer_s0132_cde0;
+struct SpatialObjectPtr_s0132_cde0;
+
+template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);     // 0x00572810
+template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);   // 0x00572840
+template<typename T> void ReadTextInt(const string8& text, void* pData);          // 0x00693090
+template<typename T> bool AlwaysValid();                                          // 0x00b1fbf0
+
+bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);
+bool Read_00bdc650(ISerializerReadStream* pStream, void* pData);
+
+bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bdd350(ISerializerWriteStream* pStream, void* pData);
+
+void ReadText_00692ff0(const string8& text, void* pData);
+void ReadText_006930b0(const string8& text, void* pData);
+void ReadText_00c2e4e0(const string8& text, void* pData);
+
+void WriteText_00692fb0(char* pBuffer, void* pData);
+void WriteText_00694ee0(char* pBuffer, void* pData);
+void WriteText_00694fa0(char* pBuffer, void* pData);
+void WriteText_00694fc0(char* pBuffer, void* pData);
+
+bool Validate_00ae3310();
+bool Validate_00b6f550();
+
+bool ToXml_0057cde0(void* pData, const char* pName, int depth);
+bool ToXml_0057ce00(void* pData, const char* pName, int depth);
+bool ToXml_00ac8050(void* pData, const char* pName, int depth);
+bool ToXml_00acbb80(void* pData, const char* pName, int depth);
+
+struct AttrSlot_s0132_cde0 { uint32_t d[15]; };
+extern AttrSlot_s0132_cde0 tCultureTargetInfo_sAttributes[17];   // 0x0156e448
+
+#define INT_ATTR    Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
+#define BOOL_ATTR   Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define FLOAT_ATTR  Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
+#define TIMER_ATTR  Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050
+#define OBJECT_ATTR Read_00bdc650, Write_00bdd350, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+
+#define ADD_CDE(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&tCultureTargetInfo_sAttributes[IDX] = a; }
+
+// @ 0x0132cde0
+void InitCultureTargetInfoAttributes()
+{
+    ADD_CDE(0,  "mBucketMaxPopulation[kListening]", 0x068c49f8, 0x00, INT_ATTR)
+    ADD_CDE(1,  "mBucketMaxPopulation[kConverted]", 0x068c49fd, 0x04, INT_ATTR)
+    ADD_CDE(2,  "mBucketPopulation[kListening]", 0x068c4a01, 0x08, INT_ATTR)
+    ADD_CDE(3,  "mBucketPopulation[kConverted]", 0x068c4a06, 0x0c, INT_ATTR)
+    ADD_CDE(4,  "mBucketEmigration[kListening]", 0x068c4a09, 0x10, INT_ATTR)
+    ADD_CDE(5,  "mBucketEmigration[kConverted]", 0x068c4a0d, 0x14, INT_ATTR)
+    ADD_CDE(6,  "mBucketImmigration[kListening]", 0x068c4a12, 0x18, INT_ATTR)
+    ADD_CDE(7,  "mBucketImmigration[kConverted]", 0x068c4a15, 0x1c, INT_ATTR)
+    ADD_CDE(8,  "mClearEverything", 0x068c3c35, 0x20, BOOL_ATTR)
+    ADD_CDE(9,  "mAngryCrowdFraction", 0x068c3c38, 0x24, FLOAT_ATTR)
+    ADD_CDE(10, "mDancingCrowdFraction", 0x068c3c3b, 0x28, FLOAT_ATTR)
+    ADD_CDE(11, "mIndifferentCrowdFraction", 0x068c3c3e, 0x2c, FLOAT_ATTR)
+    ADD_CDE(12, "mConvertCheckTimer", 0x068c3c41, 0x30, TIMER_ATTR)
+    ADD_CDE(13, "mConvertedTimer", 0x068c3c45, 0x50, TIMER_ATTR)
+    ADD_CDE(14, "mAttackTargetChanged", 0x068c3c48, 0x74, BOOL_ATTR)
+    ADD_CDE(15, "mAttackTarget", 0x068c3c4c, 0x70, OBJECT_ATTR)
+    ADD_CDE(16, "mCultureObject", 0x068c3c4f, 0x78, OBJECT_ATTR)
+}
+
+// ---------------------------------------------------------------------------
+// Dynamic initializer of the Simulator::tCultureTargetEventInfo attribute table
+// (6 records at 0x0156e880..0x0156e9e8).
+// ---------------------------------------------------------------------------
+
+bool Read_00aff840(ISerializerReadStream* pStream, void* pData);   // 0x00aff840
+bool Write_00aff870(ISerializerWriteStream* pStream, void* pData); // 0x00aff870
+void ReadText_00692fd0(const string8& text, void* pData);          // 0x00692fd0
+void WriteText_00694ec0(char* pBuffer, void* pData);               // 0x00694ec0
+void ReadText_00693090(const string8& text, void* pData);          // 0x00693090
+void WriteText_00694f00(char* pBuffer, void* pData);               // 0x00694f00
+bool ToXml_00675ca0(void* pData, const char* pName, int depth);    // 0x00675ca0
+bool ToXml_00595a70(void* pData, const char* pName, int depth);    // 0x00595a70
+
+extern AttrSlot_s0132_cde0 tCultureTargetEventInfo_sAttributes[6]; // 0x0156e880
+
+#define UINT_ATTR   Read4<unsigned int>, Write4<unsigned int>, ReadText_00693090, WriteText_00694f00, AlwaysValid<unsigned int>, ToXml_00675ca0
+#define INT64_ATTR  Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0, AlwaysValid<__int64>, ToXml_00595a70
+#define ADD_EVT_CDE(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&tCultureTargetEventInfo_sAttributes[IDX] = a; }
+
+// @ 0x0132d450
+void InitCultureTargetEventInfoAttributes()
+{
+    ADD_EVT_CDE(0, "mEventGuid", 0x0664d6d1, 0x00, UINT_ATTR)
+    ADD_EVT_CDE(1, "mTriggerTime", 0x0664d6d2, 0x08, INT64_ATTR)
+    ADD_EVT_CDE(2, "mUserFloat1", 0x0664d6d3, 0x10, FLOAT_ATTR)
+    ADD_EVT_CDE(3, "mUserFloat2", 0x0664d6d4, 0x14, FLOAT_ATTR)
+    ADD_EVT_CDE(4, "mUserUint1", 0x0664d6d5, 0x18, UINT_ATTR)
+    ADD_EVT_CDE(5, "mUserUint2", 0x0664d6d6, 0x1c, UINT_ATTR)
+}
+
+}  // namespace Simulator
 
 // @ 0x0132d6d0
 void _E445()

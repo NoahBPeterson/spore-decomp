@@ -1,0 +1,74 @@
+# va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
+01193740  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01193a90  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01194940  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01194d60  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01194fc0  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01195090  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01195230  0  migrate: byte-exact in match/slices/s01193740/s01193740.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01195b10  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+011964f0  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01196a90  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01196d20  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+01197550  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01198210  0  migrate: byte-exact in match/slices/s01195b10/s01195b10.cpp, not yet in src/game: OpenSSL source needs the /Iwork/third_party include path, which the gate refuses for a src/game row
+011984b0  119  ASN1 ex-clear dispatcher: complete, but it forwards a value in EAX to FUN_01198420, a convention cl will not reproduce from C
+01198850  0  migrate: byte-exact in match/slices/s01198850/tasn_fre.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01198d60  0  migrate: byte-exact in match/slices/s01198850/x509_obj.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+011990c0  0  migrate: byte-exact in match/slices/s01198850/a_dup.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199140  0  migrate: byte-exact in match/slices/s01198850/a_dup.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+011991b0  0  migrate: byte-exact in match/slices/s01198850/obj_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199390  0  migrate: byte-exact in match/slices/s01198850/a_object.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199870  0  migrate: byte-exact in match/slices/s01198850/a_object.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199930  0  migrate: byte-exact in match/slices/s01198850/a_object.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199a40  0  migrate: byte-exact in match/slices/s01198850/a_object.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199cb0  0  migrate: byte-exact in match/slices/s01198850/asn1_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199d70  0  migrate: byte-exact in match/slices/s01198850/asn1_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+01199e70  0  migrate: byte-exact in match/slices/s01198850/asn1_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+0119a0e0  0  migrate: byte-exact in match/slices/s01198850/asn1_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+0119a180  0  migrate: byte-exact in match/slices/s01198850/asn1_lib.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+0119a2e0  0  migrate: byte-exact in match/slices/s0119a2e0/digest.cpp, not yet in src/game: OpenSSL source needs the scratch include path, which does not resolve for a src/game row
+0119a6c0  0  other: moved from match/slices/s0119a6c0/s0119a6c0.cpp
+0119a510  0  migrate: byte-exact in match/slices/s0119a2e0/digest.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119a850  0  migrate: byte-exact in match/slices/s0119a2e0/a_int.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119a9c0  0  migrate: byte-exact in match/slices/s0119a2e0/a_int.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119ab00  0  migrate: byte-exact in match/slices/s0119a2e0/a_int.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119abd0  0  migrate: byte-exact in match/slices/s0119a2e0/a_int.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119acf0  0  migrate: byte-exact in match/slices/s0119a2e0/a_bitstr.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119adf0  0  migrate: byte-exact in match/slices/s0119a2e0/a_bitstr.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b180  0  migrate: byte-exact in match/slices/s0119a2e0/tasn_utl.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b300  0  migrate: byte-exact in match/slices/s0119a2e0/v3_pmaps.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b480  0  migrate: byte-exact in match/slices/s0119a2e0/v3_ncons.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b610  0  migrate: byte-exact in match/slices/s0119a2e0/v3_ncons.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b6e0  0  migrate: byte-exact in match/slices/s0119a2e0/v3_ncons.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b7e0  0  migrate: byte-exact in match/slices/s0119a2e0/v3_pci.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119b890  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119bcd0  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119bfd0  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119c170  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119c2e0  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119c5b0  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119c730  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119c890  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119ca30  0  migrate: byte-exact in match/slices/s0119b890/s0119b890.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119dd40  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119df30  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e010  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e1c0  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e2a0  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e520  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e630  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_alt.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119e850  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_bitst.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119ea00  0  migrate: byte-exact in match/slices/s0119dd40/s0119dd40.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119ea60  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_skey.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119ebb0  0  migrate: byte-exact in match/slices/s0119dd40/s0119dd40.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119ec10  0  migrate: byte-exact in match/slices/s0119dd40/oss_v3_ia5.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119ec80  0  migrate: byte-exact in match/slices/s0119dd40/s0119dd40.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119f650  0  migrate: byte-exact in match/slices/s0119dd40/s0119dd40.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119f6a0  0  migrate: byte-exact in match/slices/s0119dd40/s0119dd40.cpp, not yet in src/game: slice control flow cannot be reproduced verbatim in this translation unit
+0119f720  0  migrate: byte-exact in match/slices/s0119dd40/oss_s3_lib.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119f820  0  migrate: byte-exact in match/slices/s0119f820/ssl_s3_lib.cpp, not yet in src/game: OpenSSL upstream translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119f950  0  migrate: byte-exact in match/slices/s0119f820/ssl_s3_lib.cpp, not yet in src/game: lib_cblock copy of the OpenSSL C translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119fbf0  0  migrate: byte-exact in match/slices/s0119f820/ssl_s3_lib.cpp, not yet in src/game: lib_cblock copy of the OpenSSL C translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119fc80  0  migrate: byte-exact in match/slices/s0119f820/ssl_s3_lib.cpp, not yet in src/game: lib_cblock copy of the OpenSSL C translation unit needs the scratch include path, which the gate refuses for a src/game row
+0119fee0  0  migrate: byte-exact in match/slices/s0119f820/ssl_s3_lib.cpp, not yet in src/game: lib_cblock copy of the OpenSSL C translation unit needs the scratch include path, which the gate refuses for a src/game row
