@@ -10,3 +10,4 @@ slices/s00c4a850/s00c4a850.cpp  ?GetCountA@cSPMissionMultiDelivery@@QAEHXZ  00c4
 slices/s00c4a850/s00c4a850.cpp  ?GetCountB@cSPMissionMultiDelivery@@QAEHXZ  00c4bbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c4a850/s00c4a850.cpp  ?GetScore@Balance@port_00c4b6c0@@QAEMPAUTarget@2@H@Z  00c4b6c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00c4a850/s00c4a850.cpp  ?GetAdventurePressureFactor@port_00c4b0c0@@YGMPAUPlanet@1@H@Z  00c4b0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00c4a850/s00c4a850.cpp  ?Start@Mission@port_00c4b440@@QAE_NXZ  00c4b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
