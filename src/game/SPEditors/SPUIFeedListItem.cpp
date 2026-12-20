@@ -447,10 +447,6 @@ struct Constraint_s0066_8d90 {
     Constraint_s0066_8d90& InitRange(uint32_t tagv, int rc, int lov, int hiv);  // 0x005589c0
     ~Constraint_s0066_8d90();                                                   // 0x006066f0
 };
-struct DateTime {
-    int64_t mValue;
-    void Set(int mode);          // 0x0092e3d0
-};
 struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
@@ -1875,9 +1871,8 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xbadc8636: {
-            DateTime dt;
-            dt.Set(1);
-            int n = (int)(uint32_t)FUN_011e0970((uint64_t)dt.mValue + 0xfffffff140f326f0ULL, 3600);
+            EA::DateTime::DateTime dt(EA::DateTime::kTimeFrameUTC);
+            int n = (int)(uint32_t)FUN_011e0970((uint64_t)dt.mnSeconds + 0xfffffff140f326f0ULL, 3600);
 
             void** db = (void**)ObjectTemplateDB_0067cb40();
             H::Query3(db, &local,
