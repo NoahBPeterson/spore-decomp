@@ -436,7 +436,7 @@ void cMissionMultiStep::FUN_00c5a260(void* out)
     FUN_00c5a180((u32)mCurrSub, out);
 }
 
-// 0x00c5a280: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c5a280/s00c5a280.cpp
+// @ 0x00c5a280
 void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
 {
     u32 tbl[15];
@@ -449,17 +449,19 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
     if (idx < 5) {
         void* m = ((void**)mSubBegin)[idx];
         if (m != 0) {
-            i32 s = (*(i32(__thiscall**)(void*))((char*)vtbl(m) + 0x60))(m);
-            if (s == 3) {
-                u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
-                if (!done) {
-                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
-                } else {
-                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            i32 s = SUBV(m)->GetStateId();
+            if (s != 3) {
+                if (s != 9) {
+                    return;
                 }
-            } else if (s == 9) {
                 ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                return;
             }
+            if (!SUBV(m)->IsDone()) {
+                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                return;
+            }
+            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
         }
     }
 }
@@ -470,7 +472,7 @@ void cMissionMultiStep::FUN_00c5a390(void* out)
     FUN_00c5a280((u32)mCurrSub, out);
 }
 
-// 0x00c5a3b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c5a3b0/s00c5a3b0.cpp
+// @ 0x00c5a3b0
 void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
 {
     u32 tbl[15];
@@ -483,17 +485,19 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
     if (idx < 5) {
         void* m = ((void**)mSubBegin)[idx];
         if (m != 0) {
-            i32 s = (*(i32(__thiscall**)(void*))((char*)vtbl(m) + 0x60))(m);
-            if (s == 3) {
-                u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
-                if (!done) {
-                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
-                } else {
-                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
+            i32 s = SUBV(m)->GetStateId();
+            if (s != 3) {
+                if (s != 9) {
+                    return;
                 }
-            } else if (s == 9) {
                 ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
+                return;
             }
+            if (!SUBV(m)->IsDone()) {
+                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
+                return;
+            }
+            ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
         }
     }
 }

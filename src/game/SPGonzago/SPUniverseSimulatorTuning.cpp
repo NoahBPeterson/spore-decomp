@@ -5,6 +5,8 @@
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
 
+void EAllocDelete(void* p); // 0x00f47380
+
 // ---- items of slice s0107b260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
 template <class T>
@@ -94,6 +96,7 @@ public:
     int32_t mBuildingsForTargetingHomePlanet;      // +0x2c
     cUniverseSimulatorTuning();
     virtual ~cUniverseSimulatorTuning();
+    cUniverseSimulatorTuning* DeletingDtor(uint32_t nFlags); // 0x0107be40
     virtual bool HandleMessage(uint32_t nMessage, cUniverseTuningMessage* pMessage);
     void Init();                                   // 0x0107bed0
     void UpdateTuning();                           // 0x0107bd40
@@ -130,6 +133,15 @@ void cUniverseSimulatorTuning::UpdateTuning()
             && pValue->mTypeId == 9)
             mBuildingsForTargetingHomePlanet = *pValue->GetInt();
     }
+}
+
+// @ 0x0107be40
+cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags)
+{
+    this->cUniverseSimulatorTuning::~cUniverseSimulatorTuning();
+    if (nFlags & 1)
+        EAllocDelete(this);
+    return this;
 }
 
 // @ 0x0107bea0

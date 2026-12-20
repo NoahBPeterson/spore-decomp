@@ -5037,3 +5037,96 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
 }
 
 }  // namespace SP
+
+// @ 0x0073bdc0 — release a refcounted object stored at this+0xc.
+struct RefObjR {
+    void** vftable;                 // +0
+    int mnRefCount;                 // +4
+};
+
+struct RefHolderC {
+    char pad0[0xc];
+    void* mpObj;                    // +0xc
+    void Release();
+};
+
+void RefHolderC::Release()
+{
+    RefObjR* p = (RefObjR*)mpObj;
+    if (p != 0) {
+        int n = (*(volatile int*)&p->mnRefCount += -1);
+        if (n == 0) {
+            (*(volatile int*)&p->mnRefCount) = 1;
+            _ReadWriteBarrier();
+            ((void(__thiscall*)(RefObjR*, int))p->vftable[0])(p, 1);
+        }
+    }
+}
+
+// @ 0x00740160 — binding-set destructor: release each interpolator through the
+// shared pool, then the member vectors free their buffers.
+inline void BindFreeBuf_s740160(int* b) { if (b && b[-1] != 0) operator_delete__(b); }
+struct BindPodVec_s740160 {
+    int* b; int* e; int* c; int alloc[2];
+    BindPodVec_s740160() { b = 0; e = 0; c = 0; }
+    ~BindPodVec_s740160() { BindFreeBuf_s740160(b); }
+};
+struct BindRefVec_s740160 {
+    int* b; int* e; int* c; int alloc[2];
+    BindRefVec_s740160() { b = 0; e = 0; c = 0; }
+    void DestroyRange(int* first, int* last);              // 0x0073f2e0
+    ~BindRefVec_s740160() { DestroyRange(b, e); BindFreeBuf_s740160(b); }
+};
+struct BindRcObj_s740160 { virtual void v0(); virtual void Release(); };
+struct BindSmartPtr_s740160 {
+    BindRcObj_s740160* p;
+    BindSmartPtr_s740160() { p = 0; }
+    ~BindSmartPtr_s740160() { if (p) p->Release(); }
+};
+struct BindElem_s740160 {
+    void ResetInterpolators();     // 0x0075b410
+    void NoOp();                   // 0x011fb220
+};
+struct BindPool_s740160 {
+    void Free(BindElem_s740160* e); // 0x009276c0
+};
+extern BindPool_s740160* gBindPool_s740160;               // 0x016c8b44
+struct BindingSet_s740160 {
+    virtual void v0();
+    int f4;
+    uint32_t mFlags; int f0c, f10;                         // +8
+    BindPodVec_s740160 pv14;
+    BindRefVec_s740160 rv28;
+    BindPodVec_s740160 pv3c;
+    BindPodVec_s740160 pv50;
+    BindPodVec_s740160 elems;                              // +0x64
+    BindPodVec_s740160 pv78;
+    int pad8c;
+    int f90, f94;
+    BindSmartPtr_s740160 p98;
+    ~BindingSet_s740160();
+};
+BindingSet_s740160::~BindingSet_s740160()
+{
+    int i = 0;
+    int n = (int)(elems.e - elems.b);
+    if (mFlags & 0x20) {
+        if (n > 0) {
+            do {
+                ((BindElem_s740160*)elems.b[i])->ResetInterpolators();
+                gBindPool_s740160->Free((BindElem_s740160*)elems.b[i]);
+                elems.b[i] = 0;
+                ++i;
+            } while (i < n);
+        }
+    } else {
+        if (n > 0) {
+            do {
+                ((BindElem_s740160*)elems.b[i])->NoOp();
+                gBindPool_s740160->Free((BindElem_s740160*)elems.b[i]);
+                elems.b[i] = 0;
+                ++i;
+            } while (i < n);
+        }
+    }
+}

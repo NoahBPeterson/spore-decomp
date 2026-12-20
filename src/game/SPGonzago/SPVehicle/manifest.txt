@@ -94,8 +94,17 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac000@VehicleExt_s00cab550@@QAEXPAUIRefV_s00cab550@@HH@Z  00cac000  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac0e0@VehicleExt_s00cab550@@QAEXUVec3_s00cab550@@I@Z  00cac0e0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cacbe0@@YIXPAUCVehicle_s00cac360@@@Z  00cacbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac710@@YIXPAUCVehicle_s00cac360@@@Z  00cac710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?LoadModel@cVehicleSpatialView_s00cab360@@QAEDH@Z  00cab360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0ba0@@YAXPAPAX0UCompareV_ca0@@@Z  00ca0ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteVector@U?$List@U?$Object@U?$Record@$0BI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$0BI@@ContainerWriter@@@0@@Z  00ca85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteVector@U?$List@U?$Object@UDebugItem@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUDebugItem@@@0@@Z  00ca8710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteContents@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z  00ca8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SortClosest@@YAXPAPAURefCounted@@0UClosestCompare@@@Z  00caa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f1e0@CStub_s00c9_ef20@@QAEPAXXZ  00c9f1e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _FUN_00ca07f0  00ca07f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?Write_00ca4420@@YA_NPAUISerializerWriteStream_s00ca4420@Simulator@@PAX@Z  00ca4420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_01357980@@YAXXZ  01357980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_013579a0@@YAXXZ  013579a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?InitVehicleAttributes@Simulator@@YAXXZ  01357f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?InitPathFollowingLocomotionAttributes@Simulator@@YAXXZ  0135a150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

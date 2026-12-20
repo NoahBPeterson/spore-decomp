@@ -54,6 +54,9 @@ bool __cdecl FUN_0096ed70(void* p1, char* p2, char* p3)
     return true;
 }
 
+// @ 0x0096ee70
+const char* __stdcall FUN_0096ee70(int) { return "ExplicitNavigator"; }
+
 // @ 0x0096eee0
 void* ExplicitNavigator::ScalarDtor(unsigned flags)
 {

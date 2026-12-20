@@ -1900,6 +1900,22 @@ void change_set(t_change* self, float v)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a5c4d0
+namespace EA { namespace Audio { namespace Eapd {
+byte change_setup()
+{
+    t_symbol tmp;
+    t_symbol* s = gensym(&tmp, "change");
+    spChangeClass = class_new(*s, (t_newmethod)change_new, 0, 0x2c, 0, 5, 0);
+    byte ok = (spChangeClass != 0) & 1;
+    ok = ok & FUN_00a47f10(spChangeClass, (t_method)pdfloat_bang);
+    ok = ok & FUN_00a47f30(spChangeClass, (t_method)change_float);
+    s = gensym(&tmp, "set");
+    ok = ok & class_addmethod(spChangeClass, (t_method)change_set, *s, 5, 0);
+    return ok;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a5c570
 namespace EA { namespace Audio { namespace Eapd {
 float* value_get(t_symbol key)

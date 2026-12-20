@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include <math.h>
+#include <string.h>
+
+// CRT intrinsic used by the tool-lifted 0x00e4def0 body below.
+extern "C" unsigned long __cdecl __readfsdword(unsigned long);
+#pragma intrinsic(__readfsdword)
 
 // unnamed retail callees and globals (address in the comment)
 float g_cellX = 0.0f;          // 0x016b3c88
@@ -85,6 +90,267 @@ static __declspec(noinline) void __cdecl FUN_00e4dd20(float* out, float* in)
 }
 // keeps the TU-local static helper emitted with its register ABI (real callers are at 0x00e4e3ce, 0x00e4e59d)
 void KeepFUN_00e4dd20(float* out, float* in) { FUN_00e4dd20(out, in); }
+
+// ---- cell-partition grid stand-ins (0x4b0 counters, then 8 x 0x20 entries per cell) ----
+struct FluidVec3Local { float x, y, z; };
+struct FluidPartEntryLocal {
+    FluidVec3Local mA;
+    FluidVec3Local mB;
+    float mfWeight;
+    int mnIndex;
+};
+struct FluidPartGridLocal {
+    int mnCount[300];
+    FluidPartEntryLocal maEntries[300 * 8];
+};
+
+// @ 0x00e4dde0
+static __declspec(noinline) void FUN_00e4dde0(
+    const FluidVec3Local* pA, FluidPartGridLocal* pGrid,
+    const FluidVec3Local* pB, const float* pWeight, int nCount)
+{
+    operator_new__(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
+    for (int i = 0; i < nCount; ++i) {
+        float fx = (pA[i].x - g_cellX) * gInvCellSizeX;
+        int nX = SseFloorToInt(fx);
+        float fy = (pA[i].y - g_cellY) * gInvCellSizeY;
+        int nY = SseFloorToInt(fy);
+        if ((unsigned)nX > 19u || (unsigned)nY > 14u)
+            continue;
+        int nCell = nY * 20 + nX;
+        if (nCell == -1)
+            continue;
+        int n = pGrid->mnCount[nCell];
+        if (n >= 8)
+            continue;
+        FluidPartEntryLocal* pEntry = &pGrid->maEntries[nCell * 8 + n];
+        pGrid->mnCount[nCell] = n + 1;
+        pEntry->mA = pA[i];
+        pEntry->mB = pB[i];
+        pEntry->mfWeight = pWeight[i];
+        pEntry->mnIndex = i;
+    }
+}
+
+// Lifted by a tool (vs2005-cpp il2c_lift), not read against the original and not
+// byte-exact; kept verbatim so the reconstruction stays available.
+// @ 0x00e4def0
+extern "C" int __cdecl FUN_00e4def0_lift(int a4)
+{
+    int t1006 = (int)__readfsdword(0xef0);
+    char* self = (char*)__readfsdword(0xef4);
+    int t1005;
+    int t1007;
+    int t1009;
+    int v_aedx;
+    float t1019;
+    int t1020;
+    int t24;
+    int t26;
+    int t1024;
+    int t25;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t12;
+    float t1034;
+    float t1035;
+    float t1036;
+    float t1037;
+    float t1038;
+    float t1039;
+    float t1040;
+    float t1041;
+    float t1042;
+    float t1043;
+    float t1044;
+    float t1045;
+    float t1046;
+    float t1047;
+    float t1048;
+    float t1049;
+    float t1050;
+    float t1051;
+    float t1052;
+    float t1053;
+    float t1054;
+    float t1055;
+    float t1056;
+    float t1057;
+    float t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    float t1063;
+    float t1064;
+    float t1065;
+    float t1066;
+    float t1067;
+    float t1068;
+    float t1069;
+    int t1071;
+    int t1072;
+    int t15;
+    int t1073;
+    int t1074;
+    int t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    float t1079;
+    float t1080;
+    float t1081;
+    float t1082;
+    float t1083;
+    float t1084;
+    float t1085;
+    float t1086;
+    float t1087;
+    float t1088;
+    float t1089;
+    float t1090;
+    float t1091;
+    float t1092;
+    float t1093;
+    double t22;
+    float t1094;
+    t1005 = (int)((int)(self));
+    t1007 = (int)(t1006);
+    t1009 = (int)(v_aedx);
+    memset((void*)((unsigned int)(t1005)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)3600)));
+    memset((void*)((unsigned int)(t1009)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)1200)));
+    memset((void*)((unsigned int)(t1007)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)1200)));
+    t1019 = (float)((float)(1.0f));
+    t1020 = (int)(t1005 + (int)4);
+    t24 = (int)((int)(a4) + (int)1220);
+    t26 = (int)((int)(a4) - t1007);
+    t1024 = (int)((int)0);
+    t25 = (int)(t1007 - t1009);
+    t1026 = (int)(t1009);
+    do {
+        t1027 = (int)(t1026 + t25);
+        t1028 = (int)(*(int*)((char*)(t1027) + t26));
+        if (t1028 > (int)0) {
+            t1029 = (int)((int)0);
+            if (t1028 >= (int)4) {
+                t1030 = (int)(t24);
+                t1031 = (int)(t1028 + (int)(-4));
+                t1032 = (int)((unsigned int)(t1031) >> (int)2);
+                t1033 = (int)(t1032 + (int)1);
+                t12 = (int)(t1033 * (int)4);
+                t1029 = (int)(t12);
+                do {
+                    t1034 = (float)(*(float*)((char*)(t1030) - 4));
+                    t1035 = (float)(t1034 + (float)*(float*)((char*)(t1020)));
+                    t1036 = (float)(*(float*)((char*)(t1030)));
+                    t1037 = (float)(*(float*)((char*)(t1030) - 8));
+                    t1038 = (float)(t1036 + (float)*(float*)((char*)(t1020) + 4));
+                    t1039 = (float)(t1037 + (float)*(float*)((char*)(t1020) - 4));
+                    *(float*)((char*)(t1020)) = (float)(t1035);
+                    *(float*)((char*)(t1020) - 4) = (float)(t1039);
+                    *(float*)((char*)(t1020) + 4) = (float)(t1038);
+                    t1040 = (float)(t1019);
+                    t1041 = (float)(t1040 / (float)*(float*)((char*)(t1030) + 4));
+                    t1042 = (float)(t1041 + (float)*(float*)((char*)(t1026)));
+                    *(float*)((char*)(t1026)) = (float)(t1042);
+                    t1043 = (float)(*(float*)((char*)(t1030) + 28));
+                    t1044 = (float)(t1043 + (float)*(float*)((char*)(t1020)));
+                    t1045 = (float)(*(float*)((char*)(t1030) + 32));
+                    t1046 = (float)(*(float*)((char*)(t1030) + 24));
+                    t1047 = (float)(t1045 + (float)*(float*)((char*)(t1020) + 4));
+                    t1048 = (float)(t1046 + (float)*(float*)((char*)(t1020) - 4));
+                    *(float*)((char*)(t1020)) = (float)(t1044);
+                    *(float*)((char*)(t1020) - 4) = (float)(t1048);
+                    *(float*)((char*)(t1020) + 4) = (float)(t1047);
+                    t1049 = (float)(t1019);
+                    t1050 = (float)(t1049 / (float)*(float*)((char*)(t1030) + 36));
+                    t1051 = (float)(t1050 + (float)*(float*)((char*)(t1026)));
+                    *(float*)((char*)(t1026)) = (float)(t1051);
+                    t1052 = (float)(*(float*)((char*)(t1030) + 60));
+                    t1053 = (float)(t1052 + (float)*(float*)((char*)(t1020)));
+                    t1054 = (float)(*(float*)((char*)(t1030) + 64));
+                    t1055 = (float)(*(float*)((char*)(t1030) + 56));
+                    t1056 = (float)(t1054 + (float)*(float*)((char*)(t1020) + 4));
+                    t1057 = (float)(t1055 + (float)*(float*)((char*)(t1020) - 4));
+                    *(float*)((char*)(t1020)) = (float)(t1053);
+                    *(float*)((char*)(t1020) - 4) = (float)(t1057);
+                    *(float*)((char*)(t1020) + 4) = (float)(t1056);
+                    t1058 = (float)(t1019);
+                    t1059 = (float)(t1058 / (float)*(float*)((char*)(t1030) + 68));
+                    t1060 = (float)(t1059 + (float)*(float*)((char*)(t1026)));
+                    *(float*)((char*)(t1026)) = (float)(t1060);
+                    t1061 = (float)(*(float*)((char*)(t1030) + 92));
+                    t1062 = (float)(*(float*)((char*)(t1030) + 96));
+                    t1063 = (float)(*(float*)((char*)(t1030) + 88));
+                    t1064 = (float)(t1061 + (float)*(float*)((char*)(t1020)));
+                    t1065 = (float)(t1062 + (float)*(float*)((char*)(t1020) + 4));
+                    t1066 = (float)(t1063 + (float)*(float*)((char*)(t1020) - 4));
+                    *(float*)((char*)(t1020)) = (float)(t1064);
+                    *(float*)((char*)(t1020) - 4) = (float)(t1066);
+                    *(float*)((char*)(t1020) + 4) = (float)(t1065);
+                    t1067 = (float)(t1019);
+                    t1068 = (float)(t1067 / (float)*(float*)((char*)(t1030) + 100));
+                    t1069 = (float)(t1068 + (float)*(float*)((char*)(t1026)));
+                    t1030 = (int)(t1030 - (int)(-128));
+                    t1033 = (int)(t1033 - (int)1);
+                    *(float*)((char*)(t1026)) = (float)(t1069);
+                } while (t1033 != (int)0);
+            }
+            if (t1029 < t1028) {
+                t1071 = (int)(t1029 + t1024);
+                t1072 = (int)(t1071 * (int)32);
+                t15 = (int)(t1072 + (int)(a4));
+                t1073 = (int)(t15 + (int)1220);
+                t1074 = (int)(t1028);
+                t1075 = (int)(t1074 - t1029);
+                do {
+                    t1076 = (float)(*(float*)((char*)(t1073) - 4));
+                    t1077 = (float)(*(float*)((char*)(t1073)));
+                    t1078 = (float)(*(float*)((char*)(t1073) - 8));
+                    t1079 = (float)(t1076 + (float)*(float*)((char*)(t1020)));
+                    t1080 = (float)(t1077 + (float)*(float*)((char*)(t1020) + 4));
+                    t1081 = (float)(t1078 + (float)*(float*)((char*)(t1020) - 4));
+                    *(float*)((char*)(t1020)) = (float)(t1079);
+                    *(float*)((char*)(t1020) - 4) = (float)(t1081);
+                    *(float*)((char*)(t1020) + 4) = (float)(t1080);
+                    t1082 = (float)(t1019);
+                    t1083 = (float)(t1082 / (float)*(float*)((char*)(t1073) + 4));
+                    t1084 = (float)(t1083 + (float)*(float*)((char*)(t1026)));
+                    t1073 = (int)(t1073 + (int)32);
+                    t1075 = (int)(t1075 - (int)1);
+                    *(float*)((char*)(t1026)) = (float)(t1084);
+                } while (t1075 != (int)0);
+            }
+            t1085 = (float)(t1028);
+            t1086 = (float)(t1019);
+            t1087 = (float)(t1086 / t1085);
+            t1088 = (float)(*(float*)((char*)(t1020) - 4));
+            t1089 = (float)(t1088 * t1087);
+            *(float*)((char*)(t1020) - 4) = (float)(t1089);
+            t1090 = (float)(*(float*)((char*)(t1020)));
+            t1091 = (float)(t1090 * t1087);
+            *(float*)((char*)(t1020)) = (float)(t1091);
+            t1092 = (float)(t1087);
+            t1093 = (float)(t1092 * (float)*(float*)((char*)(t1020) + 4));
+            *(float*)((char*)(t1020) + 4) = (float)(t1093);
+            t22 = (double)sqrt((double)(((((float)*(float*)((char*)(t1020) + 4) * (float)*(float*)((char*)(t1020) + 4)) + ((float)*(float*)((char*)(t1020) - 4) * (float)*(float*)((char*)(t1020) - 4))) + ((float)*(float*)((char*)(t1020)) * (float)*(float*)((char*)(t1020))))));
+            *(float*)((char*)(t1026) + t25) = (float)(t22);
+            t1094 = (float)(t1087 * (float)*(float*)((char*)(t1026)));
+            *(float*)((char*)(t1026)) = (float)(t1094);
+        }
+        t24 = (int)(t24 + (int)256);
+        t1024 = (int)(t1024 + (int)8);
+        t1020 = (int)(t1020 + (int)12);
+        t1026 = (int)(t1026 + (int)4);
+    } while (t1024 < (int)2400);
+    return (int)(t1020);
+}
 
 // @ 0x00e4e170
 void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4, float* param_5, float* param_6, int* param_7)
@@ -481,47 +747,9 @@ void sFluidUpdate(int param_1)
 }
 }  // namespace SP
 
-// TU-local static helpers matching retail register calling conventions (docs/codegen.md 6.3).
-struct FluidVec3Local { float x, y, z; };
-struct FluidPartEntryLocal {
-    FluidVec3Local mA;
-    FluidVec3Local mB;
-    float mfWeight;
-    int mnIndex;
-};
-struct FluidPartGridLocal {
-    int mnCount[300];
-    FluidPartEntryLocal maEntries[300 * 8];
-};
-
-static __declspec(noinline) void FUN_00e4dde0(  // 0x00e4dde0
-    const FluidVec3Local* pA, FluidPartGridLocal* pGrid,
-    const FluidVec3Local* pB, const float* pWeight, int nCount)
-{
-    operator_new__(pGrid->mnCount, 0, sizeof(pGrid->mnCount));
-    for (int i = 0; i < nCount; ++i) {
-        float fx = (pA[i].x - g_cellX) * gInvCellSizeX;
-        int nX = SseFloorToInt(fx);
-        float fy = (pA[i].y - g_cellY) * gInvCellSizeY;
-        int nY = SseFloorToInt(fy);
-        if ((unsigned)nX > 19u || (unsigned)nY > 14u)
-            continue;
-        int nCell = nY * 20 + nX;
-        if (nCell == -1)
-            continue;
-        int n = pGrid->mnCount[nCell];
-        if (n >= 8)
-            continue;
-        FluidPartEntryLocal* pEntry = &pGrid->maEntries[nCell * 8 + n];
-        pGrid->mnCount[nCell] = n + 1;
-        pEntry->mA = pA[i];
-        pEntry->mB = pB[i];
-        pEntry->mfWeight = pWeight[i];
-        pEntry->mnIndex = i;
-    }
-}
-
-static __declspec(noinline) void FUN_00e4def0(  // 0x00e4def0
+// Flat stand-in for the retail 0x00e4def0 call in FluidParticlesUpdate; the
+// reconstructed body lives above (the 0x00e4def0 marker).
+static __declspec(noinline) void FUN_00e4def0(
     FluidPartGridLocal* part, float* cellDens, FluidVec3Local* cellVel, float* cellVelMag)
 {
     *(int*)cellVelMag = 1;

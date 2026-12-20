@@ -550,6 +550,23 @@ struct cSPUILoyaltyMeter_s00e0_7850 {
 }
 // ---- items of slice s00e07850 end
 
+// ---- items of slice s00e07750 begin (stand-ins; the real heap-meter class is not in the headers yet)
+struct Base_s00e0_7750 {
+    virtual void v0();
+    ~Base_s00e0_7750();                             // 0x00e06870 (cSPUIMeter::~cSPUIMeter)
+};
+extern char gMeterVtableB[];                        // 0x0147f4e0
+void __cdecl Free_s00e0_7750(void* p);               // 0x008074a0
+struct Meter_s00e0_7750 : Base_s00e0_7750 {
+    void* mp4;                                      // +0x04 (secondary vtable)
+    char pad[0x20];                                 // +0x08 .. +0x27
+    IFace* mp28;                                    // +0x28
+    IFace* mp2c;                                    // +0x2c
+    IFace* mp30;                                    // +0x30
+    ~Meter_s00e0_7750();
+};
+// ---- items of slice s00e07750 end
+
 // @ 0x00e066a0
 cSPUILoyaltyMeter* cSPUILoyaltyMeter::AsInterface(uint32_t nIID)
 {
@@ -886,6 +903,26 @@ void Meter::Draw()
             }
         }
     }
+}
+
+// @ 0x00e07750
+Meter_s00e0_7750::~Meter_s00e0_7750()
+{
+    mp4 = gMeterVtableB;
+    if (mp2c) {
+        Free_s00e0_7750(mp2c);
+        IFace* p = mp2c;
+        if (p) {
+            mp2c = 0;
+            p->Release();
+        }
+    }
+    IFace* p30 = mp30;
+    if (p30) p30->Release();
+    IFace* p2c = mp2c;
+    if (p2c) p2c->Release();
+    IFace* p28 = mp28;
+    if (p28) p28->Release();
 }
 
 // @ 0x00e077d0
