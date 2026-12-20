@@ -13,6 +13,8 @@ using EA::Random::RandomLinearCongruential;
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 float kGroundCoverRadius = 10.0f;    // 0x0153d63c
 float kGroundCoverSpawnProb = 0.1f; // 0x0153d638
@@ -134,7 +136,7 @@ struct AnimXform {
     float   mOrigin[3];                        // 0x04
     float   mScale;                            // 0x10
     float   mBasis[3][3];                      // 0x14
-    void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
+    __declspec(noinline) void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
 };
 
 struct GroundCoverEmitter {
@@ -172,6 +174,36 @@ extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
 extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
+// @ 0x007cdbe0
+float* cConfigManagerUnnamedBE0(float* param_1, void* param_2)
+{
+    float* dst = param_1;
+    float* src = (float*)param_2;
+    struct ClampRange {
+        static double Run(double v, double lo, double hi) {
+            if (v >= hi) return hi;
+            if (v < lo) return lo;
+            return v;
+        }
+    };
+    double lo, hi, v;
+
+    lo = src[0]; hi = src[3];
+    v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    dst[0] = (float)ClampRange::Run(v, lo, hi);
+
+    double lo2, hi2;
+    lo2 = src[1]; hi2 = src[4];
+    v = sRandom.RandomDoubleUniform() * (hi2 - lo2) + lo2;
+    dst[1] = (float)ClampRange::Run(v, lo2, hi2);
+
+    double lo3, hi3;
+    lo3 = src[2]; hi3 = src[5];
+    v = sRandom.RandomDoubleUniform() * (hi3 - lo3) + lo3;
+    dst[2] = (float)ClampRange::Run(v, lo3, hi3);
+    return dst;
+}
+
 // @ 0x007cdb90
 extern "C" void cConfigManagerUnnamedB90(void*) throw(...)
 {}
@@ -205,6 +237,28 @@ void cConfigManagerUnnamedDC0(void*)
 // @ 0x007cde30
 void cConfigManagerUnnamedE30(void*)
 {}
+
+typedef eastl::pair<unsigned __int64, EA::AutoRefCount<SP::cPropertyList> > PropPair;
+
+// @ 0x007cde80
+extern "C" PropPair* ARECopyBackwardPropPair(PropPair* first, PropPair* last, PropPair* result)
+{
+    while (last != first) {
+        --last;
+        --result;
+        ((uint32_t*)result)[0] = ((const uint32_t*)last)[0];
+        ((uint32_t*)result)[1] = ((const uint32_t*)last)[1];
+        SP::cPropertyList* pNew = last->second.mpObject;
+        _ReadWriteBarrier();
+        SP::cPropertyList* pOld = result->second.mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            result->second.mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+    }
+    return result;
+}
 
 // the placement of a ground-cover emitter: origin, scale and an optional rotation, at emitter +0x100
 struct GroundCoverTransform {
@@ -385,3 +439,23 @@ void InitAppEffects()
 
 // globals this file uses, with the values the game starts with
 AutoRefT<GroundCoverConfig> sGroundCoverConfig;  // 0x01636e18
+
+// @ 0x007cda70
+void AnimXform::InverseTransformPoint(float* v)
+{
+    float x = v[0] - mOrigin[0];
+    float y = v[1] - mOrigin[1];
+    float z = v[2] - mOrigin[2];
+    v[0] = x; v[1] = y; v[2] = z;
+    float s = mScale;
+    if (s != 1.0f) {
+        float inv = 1.0f / s;
+        v[0] = x * inv; v[1] = y * inv; v[2] = z * inv;
+    }
+    if (mFlags & 2) {
+        float a = v[0], b = v[1], c = v[2];
+        v[0] = mBasis[0][2] * c + mBasis[0][1] * b + mBasis[0][0] * a;
+        v[1] = mBasis[1][2] * c + mBasis[1][1] * b + mBasis[1][0] * a;
+        v[2] = mBasis[2][2] * c + mBasis[2][1] * b + mBasis[2][0] * a;
+    }
+}
