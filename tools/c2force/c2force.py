@@ -443,6 +443,9 @@ def read_directives(path, nums=None):
     return out
 
 
+ANON_NS = re.compile(r"\?A0x[0-9a-f]{8}")   # cl's name for an anonymous namespace
+
+
 def compile_forced(src, flags, directives, keep=None):
     """Compile match/<src> with the forced c2. -> (obj or None, cl output, trace log text)."""
     setup(quiet=True)
@@ -457,8 +460,22 @@ def compile_forced(src, flags, directives, keep=None):
     obj = os.path.join(d, "forced.obj")
     args = ["/nologo", "/c", *R.resolve_flags(list(flags)), R.INCLUDE, "/Fo" + R.winpath(obj),
             R.winpath(os.path.join(ROOT, "match", src))]
-    r = cl(args, FORCE_BIN, env={"C2TRACE_CFG": R.winpath(cfg), "C2TRACE_LOG": R.winpath(log),
-                                 "C2FORCE": R.winpath(dfile)})
+    run = lambda: cl(args, FORCE_BIN, env={"C2TRACE_CFG": R.winpath(cfg), "C2TRACE_LOG": R.winpath(log),
+                                           "C2FORCE": R.winpath(dfile)})
+    r = run()
+    # cl names an anonymous namespace ?A0x<hash>, and the hash depends on the source file's path: a directive file
+    # written on another machine names the same function with another hash, and c2 then never meets it. Every
+    # anonymous namespace of one file gets the same hash, so take the one this build gave and compile again.
+    want = set(ANON_NS.findall(open(dfile).read()))
+    if want and r.returncode == 0 and os.path.isfile(obj):
+        have = {h.decode() for h in re.findall(rb"\?A0x[0-9a-f]{8}", open(obj, "rb").read())}
+        if len(have) == 1 and have != want:
+            tag = have.pop()
+            text = ANON_NS.sub(lambda _m: tag, open(dfile).read())
+            open(dfile, "w").write(text)
+            if os.path.exists(log):
+                os.remove(log)
+            r = run()
     text = open(log, errors="replace").read() if os.path.exists(log) else ""
     out = (r.stdout + r.stderr)[-2000:]
     if r.returncode or not os.path.isfile(obj):
