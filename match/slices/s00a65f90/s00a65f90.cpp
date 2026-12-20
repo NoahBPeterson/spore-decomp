@@ -76,22 +76,6 @@ void CursorRegistry::RemoveAllFor(void* key, int unused)
     (void)unused;
 }
 
-// @ 0xa665f0
-Hashtable* Hashtable::Construct(void* name)
-{
-    mnBucketCount = 0;
-    mnElementCount = 0;
-    mfMaxLoadFactor = 1.0f;
-    mnGrowthFactor = 2;
-    mnNextResize = 0;
-    PdClassResize(&mAlloc, (uint32_t)name);
-    mnElementCount = 0;
-    mnNextResize = 0;
-    mnBucketCount = 1;
-    mpBucketArray = (HashNode**)0x154df28;
-    return this;
-}
-
 // @ 0xa66670
 InstanceManager::~InstanceManager()
 {
@@ -655,3 +639,58 @@ Param& ParamMap::operator[](const unsigned& key)
     return insert(Value(key, Param())).first->second;
 }
 }  // namespace port_00a66070
+
+// ---------------------------------------------------------------------------
+// 0x00a665f0: the same code as 0x00a665f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a665f0 {
+extern void* g_154df28;  // 0x0154df28
+struct Sub140_6ad890 {
+    char pad[4];
+    Sub140_6ad890(void* a);
+    ~Sub140_6ad890();
+};
+struct RehashPolicy_6ad890 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    int mnNextResize;
+    RehashPolicy_6ad890(float fMaxLoadFactor = 1.0f)
+        : mfMaxLoadFactor(fMaxLoadFactor)
+        , mfGrowthFactor(2.0f)
+        , mnNextResize(0)
+    {}
+};
+void* DoAllocateBuckets_6ad890(int n);
+struct HashTable_6ad890 {
+    int mPad0;
+    void* mpBucketArray;
+    int mnBucketCount;
+    int mnElementCount;
+    RehashPolicy_6ad890 mRehashPolicy;
+    Sub140_6ad890 mAllocator;
+
+    void InitBuckets(int nBucketCount)
+    {
+        if (nBucketCount < 2) {
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+            mnBucketCount = 1;
+            mpBucketArray = &g_154df28;
+        } else {
+            mpBucketArray = DoAllocateBuckets_6ad890(nBucketCount);
+        }
+    }
+    HashTable_6ad890(void* a);
+};
+
+// @ 0x00a665f0
+HashTable_6ad890::HashTable_6ad890(void* a)
+    : mnBucketCount(0)
+    , mnElementCount(0)
+    , mRehashPolicy()
+    , mAllocator(a)
+{
+    InitBuckets(0);
+}
+
+}  // namespace port_00a665f0
