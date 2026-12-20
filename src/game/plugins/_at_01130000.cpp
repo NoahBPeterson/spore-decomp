@@ -1340,25 +1340,15 @@ int Dac_CmdA(int arg)
     for (int i = 0; i < 4; i++) {
         if (v == (float)tbl[i]) { found = i; break; }
     }
-    unsigned char b = 0;
-    if (found < 4) {
-        do {
-            if (b) break;
-            unsigned cnt = g_16e633c;
-            int j = 0;
-            if ((int)cnt > 0) {
-                int key = tbl[found];
-                do {
-                    if (key == g_16e6308[j]) {
-                        *(float*)((char*)self + 0x28) = (float)key;
-                        b = 1;
-                        break;
-                    }
-                    j++;
-                } while (j < (int)cnt);
+    bool set = false;
+    for (; found < 4 && !set; found++) {
+        for (int j = 0; j < g_16e633c; j++) {
+            if (tbl[found] == g_16e6308[j]) {
+                *(float*)((char*)self + 0x28) = (float)tbl[found];
+                set = true;
+                break;
             }
-            found++;
-        } while (found < 4);
+        }
     }
     float f = *(float*)((char*)self + 0x28);
     int idx = SseRoundToInt(f);
