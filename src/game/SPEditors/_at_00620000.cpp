@@ -690,6 +690,25 @@ void __stdcall w_624ab0(float a, float b)
     ((void (__cdecl*)(float, float))&SP::DifferenceBetweenAnglesRad)(a, b);
 }
 
+// interface with 21 leading virtuals so SetRange sits at vtable slot +0x54
+struct ISlot54 {
+    virtual void pv0();  virtual void pv1();  virtual void pv2();  virtual void pv3();
+    virtual void pv4();  virtual void pv5();  virtual void pv6();  virtual void pv7();
+    virtual void pv8();  virtual void pv9();  virtual void pv10(); virtual void pv11();
+    virtual void pv12(); virtual void pv13(); virtual void pv14(); virtual void pv15();
+    virtual void pv16(); virtual void pv17(); virtual void pv18(); virtual void pv19();
+    virtual void pv20();
+    virtual void SetRange(float lo, float hi);   // +0x54
+    void W624b00(float v);
+    void W624b30(float c, float r);
+};
+
+// @ 0x00624b00
+void ISlot54::W624b00(float v) { SetRange(-v, v); }
+
+// @ 0x00624b30
+void ISlot54::W624b30(float c, float r) { SetRange(c - r, c + r); }
+
 // @ 0x00624b80
 float __stdcall w_624b80(float m)
 { return RandomMaxA(m); }

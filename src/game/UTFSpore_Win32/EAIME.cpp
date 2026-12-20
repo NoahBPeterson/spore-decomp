@@ -219,6 +219,7 @@ public:
     }
     bool AssignComposition(const wchar_t* s, int len);   // @ 0084aab0
     bool SetCompositionData(const wchar_t* s, int len);  // @ 0084ab80
+    void* Destroy(unsigned flags);                       // @ 0084acf0
 };
 inline IMEServerWin32::IMEServerWin32() {
 }
@@ -604,6 +605,30 @@ void IMECompositionStringDataEx::Reset()
     }
 }
 
+// @ 0x0084acf0
+void* IMEServerWin32::Destroy(unsigned flags)
+{
+    // Explicit vtable views: the scalar deleting dtor re-installs both interface
+    // tables before running the derived teardown and the base destructor.
+    struct IMEServerVTable_s0084acf0 {
+        void* methods[5];
+        void (__stdcall *SetEnabled)(bool);   // +0x14
+    };
+    struct IHandlerVTable_s0084acf0 { void* methods[2]; };
+    *(void**)this = (void*)g_141cb78;
+    *(void**)((char*)this + 0xbc) = (void*)g_141cb6c;
+    if (mbInitialized) {
+        mbInitialized = false;
+        mpMessageServer = 0;
+        ((IMEServerVTable_s0084acf0*)g_141cb78)->SetEnabled(false);
+    }
+    *(void**)((char*)this + 0xbc) = (void*)g_13eb394;
+    IMEServer::~IMEServer();
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
 // @ 0x0084ad40
 void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
 {
@@ -765,6 +790,71 @@ void IMECompositionStringDataEx_s0084_af40::ResizeCandidates(unsigned nCount)
         VectorWStringDoDestroyValues(&mVectorAtZero, pNewEnd, mVectorAtZero.mpEnd);
         mVectorAtZero.mpEnd = mVectorAtZero.mpEnd - (mVectorAtZero.mpEnd - pNewEnd);
     }
+}
+
+// Byte-exact lifted version of 0x0084b260 (the hand-written ResizeCandidates above stays for its callers).
+extern "C" unsigned char g_01667bac[];   // 0x01667bac (empty wstring buffer)
+extern "C" unsigned char g_01667bae[];   // 0x01667bae (its terminating nul)
+extern "C" int __cdecl FUN_0084ab40(...); // 0x0084ab40
+struct C_0084aad0_s0084b260 { int FUN_0084aad0(unsigned int, unsigned int); };   // 0x0084aad0
+struct C_0084afc0_s0084b260 { int FUN_0084afc0(unsigned int, unsigned int, unsigned int); }; // 0x0084afc0
+
+// @ 0x0084b260
+extern "C" void __fastcall FUN_0084b260(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int v_l16[4];
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1019;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    t1000 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 4));
+    t1006 = (int)(*(int*)((char*)(t1004)));
+    t1007 = (int)(t1005);
+    t1008 = (int)(t1007 - t1006);
+    t1009 = (int)(t1008 >> (int)4);
+    if ((unsigned int)(t1000) > (unsigned int)(t1009)) {
+        t1010 = (int)((int)g_01667bac);
+        (*(int*)&v_l16[0]) = (int)(t1010);
+        (*(int*)&v_l16[1]) = (int)(t1010);
+        t1011 = (int)((int)&v_l16);
+        t1012 = (int)(t1000 - t1009);
+        t1013 = (int)(t1004);
+        (*(int*)&v_l16[2]) = (int)((int)g_01667bae);
+        ((C_0084afc0_s0084b260*)(t1013))->FUN_0084afc0((unsigned int)(t1005), (unsigned int)(t1012), (unsigned int)(t1011));
+        return;
+    }
+    t1019 = (int)(t1000 << (int)4);
+    t1021 = (int)(t1019 + t1006);
+    t1022 = (int)(t1021);
+    t1023 = (int)FUN_0084ab40((unsigned int)(t1005), (unsigned int)(t1005), (unsigned int)(t1022));
+    t1026 = (int)(*(int*)((char*)(t1004) + 4));
+    t1027 = (int)(t1004);
+    ((C_0084aad0_s0084b260*)(t1027))->FUN_0084aad0((unsigned int)(t1023), (unsigned int)(t1026));
+    t1031 = (int)(t1005 - t1022);
+    t1032 = (int)(t1031 >> (int)4);
+    t1033 = (int)(-t1032);
+    t1034 = (int)(t1033 << (int)4);
+    *(int*)((char*)(t1004) + 4) += t1034;
+    return;
 }
 
 // @ 0x0084b2e0

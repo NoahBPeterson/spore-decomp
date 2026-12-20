@@ -194,13 +194,51 @@ SwarmEffect::SwarmEffect()
   *(void**)this = g_1414388;   // retail's vtable
 }
 
-// 0x007ec660: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ec660/s007ec660.cpp
-SwarmEffect::~SwarmEffect()
+// unnamed retail callee and global used by 0x007ec660 (address in the name)
+extern "C" int __cdecl FUN_00f47380(...);   // 0x00f47380 (operator delete)
+extern "C" unsigned char g_013ef094[];     // 0x013ef094
+
+// @ 0x007ec660
+extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
 {
-  if (f6c && *(int*)(f6c - 4)) operator delete((void*)f6c);
-  if (f58 && *(int*)(f58 - 4)) operator delete((void*)f58);
-  if (f44 && *(int*)(f44 - 4)) operator delete((void*)f44);
-  if (f0c && (int)((f14 - f0c) & 0xfffffffe) > 2) operator delete((void*)f0c);
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 108));
+    if (t1003 != (int)0) {
+        if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1003));
+        }
+    }
+    t1007 = (int)(*(int*)((char*)(t1002) + 88));
+    if (t1007 != (int)0) {
+        if ((int)*(int*)((char*)(t1007) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1007));
+        }
+    }
+    t1011 = (int)(*(int*)((char*)(t1002) + 68));
+    if (t1011 != (int)0) {
+        if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1011));
+        }
+    }
+    t1015 = (int)(*(int*)((char*)(t1002) + 12));
+    t1016 = (int)(*(int*)((char*)(t1002) + 20));
+    t1017 = (int)(t1016 - t1015);
+    t1018 = (int)(t1017 & (int)(-2));
+    if (t1018 > (int)2) {
+        if (t1015 != (int)0) {
+            t1015 = (int)FUN_00f47380((unsigned int)(t1015));
+        }
+    }
+    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    return (int)(t1015);
 }
 
 // @ 0x007ec6d0

@@ -40,6 +40,8 @@ struct S_007f93c0 {  // defined in Spui/SmallFunctions.cpp
 struct S_007f93d0 {  // defined in Spui/SmallFunctions.cpp
     unsigned int get(int) const;  // 0x007f93d0
 };
+struct C_007f93c0 { int FUN_007f93c0(unsigned int); };  // 0x007f93c0
+struct C_007f93d0 { int FUN_007f93d0(unsigned int); };  // 0x007f93d0
 struct IObj;
 void* FUN_007fa750(IObj*);  // 0x007fa750
 struct Obj00606c30 {  // defined in SPEditors/SmallFunctions.cpp
@@ -1368,6 +1370,59 @@ bool cSPUIBehaviorEventBase::RemoveAllActions()
   return true;
 }
 
+struct il2c_vc0_s007f9fe0 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+  virtual void s12(int);
+};
+struct il2c_vc1_s007f9fe0 { virtual void s0(); virtual void s1(); };
+#pragma pack(push, 1)
+struct Fr0_007f9fe0 { int v_l12; int v_l8; };
+#pragma pack(pop)
+struct D_007f9fe0 { bool FUN_007f9fe0(); };
+// @ 0x007f9fe0
+bool D_007f9fe0::FUN_007f9fe0()
+{
+  Fr0_007f9fe0 fb;
+  fb.v_l8 = 0;
+  for (; fb.v_l8 < 4; fb.v_l8 = fb.v_l8 + 1) {
+    fb.v_l12 = (int)((C_007f93c0*)((int)this - 24))->FUN_007f93c0((unsigned int)fb.v_l8);
+    if ((int)*(int*)(char*)fb.v_l12 != 0) {
+      ((il2c_vc0_s007f9fe0*)(int)(int)*(int*)(char*)fb.v_l12)->s12(0);
+      ((il2c_vc1_s007f9fe0*)(int)*(int*)(char*)fb.v_l12)->s1();
+      *(int*)(char*)fb.v_l12 = 0;
+    }
+  }
+  return (bool)(unsigned char)1;
+}
+
+struct il2c_vc0_s007fa060 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual void s8(); virtual void s9(); virtual void s10(int);
+};
+struct il2c_vc1_s007fa060 { virtual void s0(); virtual void s1(); };
+#pragma pack(push, 1)
+struct Fr0_007fa060 { int v_l12; int v_l8; };
+#pragma pack(pop)
+struct D_007fa060 { bool FUN_007fa060(); };
+// @ 0x007fa060
+bool D_007fa060::FUN_007fa060()
+{
+  Fr0_007fa060 fb;
+  fb.v_l8 = 0;
+  for (; fb.v_l8 < 4; fb.v_l8 = fb.v_l8 + 1) {
+    fb.v_l12 = (int)((C_007f93d0*)((int)this - 24))->FUN_007f93d0((unsigned int)fb.v_l8);
+    if ((int)*(int*)(char*)fb.v_l12 != 0) {
+      ((il2c_vc0_s007fa060*)(int)(int)*(int*)(char*)fb.v_l12)->s10(0);
+      ((il2c_vc1_s007fa060*)(int)*(int*)(char*)fb.v_l12)->s1();
+      *(int*)(char*)fb.v_l12 = 0;
+    }
+  }
+  return (bool)(unsigned char)1;
+}
+
 // @ 0x007fa120
 bool EventBaseObj::ReturnFalse()
 {
@@ -1767,6 +1822,27 @@ void CallSerUpdate09(BehaviorVirtualDispatch* obj)
   obj->slot09();
 }
 
+void f_7fb040(void** p, void* a);  // 0x007fb040 (out of line: do not inline FillValueInterpSerItem)
+void f_7fb1a0(void** p, void* a);  // 0x007fb1a0 (out of line: do not inline FillWinProcSerItem)
+struct SerItem_s007fb0e0 { void* type; void* base; unsigned count; void* extra; };
+struct VSer_s007fb0e0 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+  virtual void* vf();  // +0x14
+};
+struct C_7fb0e0 : VSer_s007fb0e0 { void f(SerItem_s007fb0e0* p); };
+// @ 0x007fb0e0
+void C_7fb0e0::f(SerItem_s007fb0e0* p) {
+  f_7fb040((void**)p, this);
+  p->extra = vf();
+}
+
+struct C_7fb220 : VSer_s007fb0e0 { void f(SerItem_s007fb0e0* p); };
+// @ 0x007fb220
+void C_7fb220::f(SerItem_s007fb0e0* p) {
+  f_7fb1a0((void**)p, (char*)this - 4);
+  p->extra = vf();
+}
+
 // @ 0x007fb110
 void WinProcObj::Dtor()
 {
@@ -2079,6 +2155,20 @@ int PluginWinProc::GetClassId()
   return 0x24b899e;
 }
 
+extern EA::UTFWin::SerTypeInfo gPluginSerTypeInfo;  // 0x014159d4
+class cSPUIPluginProc : public cSPUIWinProc {
+public:
+  virtual void GetSerializationInfo(EA::UTFWin::SerInfo& info);
+};
+// @ 0x007fbed0
+void cSPUIPluginProc::GetSerializationInfo(EA::UTFWin::SerInfo& info)
+{
+  info.mpType = &gPluginSerTypeInfo;
+  info.mpBase = this;
+  info.mCount = 1;
+  info.mClassId = GetClassId();
+}
+
 extern "C" unsigned char g_01415714[];  // 0x01415714
 extern "C" unsigned char g_014158f8[];  // 0x014158f8
 extern "C" unsigned char g_014159f4[];  // 0x014159f4
@@ -2089,8 +2179,6 @@ extern "C" unsigned char g_01415a84[];  // 0x01415a84
 extern "C" unsigned char g_01415a9c[];  // 0x01415a9c
 struct C_00576770 { void FUN_00576770(unsigned int); };
 struct C_0059a180 { void FUN_0059a180(); };
-struct C_007f93c0 { int FUN_007f93c0(unsigned int); };
-struct C_007f93d0 { int FUN_007f93d0(unsigned int); };
 struct C_007fba80 { void FUN_007fba80(); };
 struct C_00e5cac0 { int FUN_00e5cac0(unsigned int); };
 #pragma pack(push, 1)
@@ -2273,6 +2361,101 @@ bool BehaviorWinProcDispatcher::DispatchWinMsg(EA::COM::IRefCount* win, WinEvent
   }
 }
 
+struct il2c_vc0_s007fc690 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11();
+};
+struct il2c_vc1_s007fc690 { virtual void s0(); virtual void s1(int, int); };
+struct C_0056e2d0_s007fc690 { void FUN_0056e2d0(unsigned int); };
+struct C_00423650_s007fc690 { void FUN_00423650(unsigned int, unsigned int); };
+struct C_004237d0_s007fc690 { int FUN_004237d0(); };
+extern "C" int __cdecl FUN_00571e00(...);
+extern "C" int __cdecl FUN_007fa4c0(...);
+struct C_007fbce0_s007fc690 { void FUN_007fbce0(); };
+struct C_007fc2a0_s007fc690 { void FUN_007fc2a0(); };
+struct D_007fc690 { bool FUN_007fc690(int a4); };
+// @ 0x007fc690
+bool D_007fc690::FUN_007fc690(int a4)
+{
+  int dead_0_15[3];
+  int dead_2_66[5];
+  int v_l44_b;
+  int dead_1_12[5];
+  int v_l20;
+  unsigned char v_l101_d;
+  int v_l100_b;
+  int v_l96_a;
+  int v_l92[4];
+  int v_l76_c;
+  int dead_3_16;
+  int v_l68;
+  char dead_5_b;
+  char dead_4;
+  char dead_6;
+  int dead_7;
+  int dead_8_28[3];
+  int v_l112;
+  ((C_0056e2d0_s007fc690*)(int)&v_l20)->FUN_0056e2d0((unsigned int)((int)this + 80));
+  ((C_00423650_s007fc690*)((int)this + 80))->FUN_00423650((unsigned int)a4, (unsigned int)(int)(a4 + (int)((int)FUN_00571e00((unsigned int)a4) << 1)));
+  ((C_007fc2a0_s007fc690*)(int)&v_l92)->FUN_007fc2a0();
+  v_l96_a = (int)(int)FUN_007fa4c0((unsigned int)(int)&v_l92, (unsigned int)38760187);
+  v_l112 = (int)(int)*(int*)((char*)(int)this + 80);
+  v_l76_c = v_l112;
+  v_l68 = v_l20;
+  v_l100_b = 0;
+  for (; v_l100_b < 4; v_l100_b = v_l100_b + 1) {
+    if ((int)*(int*)(char*)((C_007f93d0*)((int)this - 24))->FUN_007f93d0((unsigned int)v_l100_b) != 0) {
+      ((il2c_vc1_s007fc690*)(int)(int)(int)((il2c_vc0_s007fc690*)(int)(int)(int)*(int*)(char*)((C_007f93d0*)((int)this - 24))->FUN_007f93d0((unsigned int)v_l100_b))->s11())->s1(v_l44_b, v_l96_a);
+    }
+  }
+  v_l101_d = (unsigned char)1;
+  ((C_007fbce0_s007fc690*)(int)&v_l92)->FUN_007fbce0();
+  ((C_004237d0_s007fc690*)(int)&v_l20)->FUN_004237d0();
+  return *(bool*)&v_l101_d;
+}
+
+struct il2c_vc0_s007fc790 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11();
+};
+struct il2c_vc1_s007fc790 { virtual void s0(); virtual void s1(int, int); };
+struct D_007fc790 { bool FUN_007fc790(int a4); };
+// @ 0x007fc790
+bool D_007fc790::FUN_007fc790(int a4)
+{
+  int v_l52_f;
+  int dead_1_33[5];
+  int v_l28_l;
+  int dead_0[5];
+  int dead_2;
+  unsigned char v_l89_p;
+  int v_l88;
+  int v_l84_i;
+  int v_l80_d;
+  int v_l76[4];
+  int v_l60;
+  char dead_5_16;
+  char dead_4_35;
+  char dead_3;
+  v_l84_i = (int)(int)*(int*)((char*)(int)this + 76);
+  *(int*)((char*)(int)this + 76) = a4;
+  ((C_007fc2a0_s007fc690*)(int)&v_l76)->FUN_007fc2a0();
+  v_l80_d = (int)(int)FUN_007fa4c0((unsigned int)(int)&v_l76, (unsigned int)38760186);
+  v_l60 = (int)(int)*(int*)((char*)(int)this + 76);
+  v_l52_f = v_l84_i;
+  v_l88 = 0;
+  for (; v_l88 < 4; v_l88 = v_l88 + 1) {
+    if ((int)*(int*)(char*)((C_007f93d0*)((int)this - 24))->FUN_007f93d0((unsigned int)v_l88) != 0) {
+      ((il2c_vc1_s007fc790*)(int)(int)(int)((il2c_vc0_s007fc790*)(int)(int)(int)*(int*)(char*)((C_007f93d0*)((int)this - 24))->FUN_007f93d0((unsigned int)v_l88))->s11())->s1(v_l28_l, v_l80_d);
+    }
+  }
+  v_l89_p = (unsigned char)1;
+  ((C_007fbce0_s007fc690*)(int)&v_l76)->FUN_007fbce0();
+  return *(bool*)&v_l89_p;
+}
+
 // 0x007fc690: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fc690/s007fc690.cpp
 int SetEventStateString(EventActivateSubobject* self, const wchar_t* text)
 {
@@ -2316,6 +2499,10 @@ int SetEventStateInt(EventActivateSubobject* self, int value)
   msg.Dtor();
   return 1;
 }
+
+struct C_7fc860 { void g(int a, int b); void f(int a, int b); };
+// @ 0x007fc860
+void C_7fc860::f(int a, int b) { g(a, b); }
 
 // @ 0x007fc880
 bool EventDispatchHandler::Dispatch(int msg, void* arg)
@@ -2433,6 +2620,42 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
   return false;
 }
 
+struct il2c_vc0_s007fd2d0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc1_s007fd2d0 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
+};
+struct il2c_vc2_s007fd2d0 { virtual void s0(); };
+struct C_007f53c0_s007fd2d0 { int FUN_007f53c0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_007fd2d0 {
+  int v_l28; int v_l24; int v_l20; int v_l16; int v_l12; int v_l8;
+};
+#pragma pack(pop)
+// @ 0x007fd2d0
+extern "C" bool __cdecl FUN_007fd2d0(int a4, int a8, int a12)
+{
+  Fr0_007fd2d0 fb;
+  fb.v_l12 = (int)(int)*(int*)((char*)a8 + 4);
+  fb.v_l8 = (int)((C_007f53c0_s007fd2d0*)a4)->FUN_007f53c0((unsigned int)a12);
+  fb.v_l16 = 0;
+  for (; (unsigned int)fb.v_l16 < (unsigned int)*(int*)((char*)a12 + 20); fb.v_l16 = fb.v_l16 + 1, fb.v_l8 = fb.v_l8 + 4, fb.v_l12 = fb.v_l12 + 4) {
+    fb.v_l24 = 0;
+    fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l8;
+    if (fb.v_l20 != 0) {
+      ((il2c_vc0_s007fd2d0*)fb.v_l20)->s1();
+    }
+    fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l12;
+    if (fb.v_l28 != 0) {
+      fb.v_l24 = ((il2c_vc1_s007fd2d0*)fb.v_l28)->s3(37985327);
+      if (fb.v_l24 != 0) {
+        ((il2c_vc2_s007fd2d0*)fb.v_l24)->s0();
+      }
+    }
+    *(int*)(char*)fb.v_l8 = fb.v_l24;
+  }
+  return (bool)(unsigned char)1;
+}
+
 // 0x007fd2d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007fd2d0/s007fd2d0.cpp
 bool __cdecl SerMarshaller_ActionRead(const EA::UTFWin::SerItem* dstItem,
                                       const EA::UTFWin::SerItem* srcItem,
@@ -2526,6 +2749,46 @@ cSPUIBehaviorTimeFunctionSmoothRamp::cSPUIBehaviorTimeFunctionSmoothRamp(float a
   mParamEaseOutTimeFactor = b;
 }
 
+// @ 0x007fd5c0
+float cSPUIBehaviorTimeFunctionSmoothRamp::v22(float t)
+{
+  float u = 0.0f;
+  if (mWorkTimeFrom <= t) {
+    if (mTime <= mWorkTimeTo)
+      u = (t - mWorkTimeFrom) / (mWorkTimeTo - mWorkTimeFrom);
+    else
+      u = 1.0f;
+  }
+  return Ease(u);
+}
+
+struct cSPUIBehaviorTimeFunctionDampedPeriodic : cSPUIBehaviorTimeFunction_s007fd460 {
+  bool mbCeilingMode;           // +0x48
+  bool mbInitialized;           // +0x49
+  char pad4a[2];
+  unsigned int mPeriodicType;   // +0x4c
+  cSPUIBehaviorTimeFunctionDampedPeriodic(bool ceiling);
+  virtual void v12(bool param);
+  virtual bool v15();
+  virtual float v22(float t);
+};
+// @ 0x007fd610
+cSPUIBehaviorTimeFunctionDampedPeriodic::cSPUIBehaviorTimeFunctionDampedPeriodic(bool ceiling)
+{
+  mbCeilingMode = ceiling;
+  mbInitialized = false;
+  mPeriodicType = 1;
+}
+
+// @ 0x007fd6b0
+void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
+{
+  if (mParamDamping > 0.0f || v14()) {
+    cSPUIBehaviorTimeFunction_s007fd460::v12(param);
+    v09();
+  }
+}
+
 // @ 0x007fd890
 bool DampedTimeFunction::ValidateDamped()
 {
@@ -2573,6 +2836,48 @@ WinInterpolatorAction::WinInterpolatorAction()
     sw->mnElapsedLow = 0;
     sw->mnStartTime = li.Quad;
   }
+}
+
+extern "C" char g_164b414[];
+extern "C" char g_154273c[];
+extern "C" char g_1542740[];
+extern "C" char g_1542744[];
+extern "C" char g_1542748[];
+extern "C" char g_154274c[];
+extern "C" char g_1542750[];
+extern "C" char g_1542754[];
+extern "C" char g_1542758[];
+extern "C" char g_154275c[];
+extern "C" char g_1542760[];
+extern "C" char g_1542764[];
+extern "C" char g_1542768[];
+extern "C" char g_154276c[];
+extern "C" char g_1542770[];
+extern "C" char g_1542774[];
+extern "C" char g_1542778[];
+extern "C" char g_154277c[];
+extern "C" char g_1542780[];
+extern "C" char g_1542784[];
+extern "C" char g_1415464[];
+extern "C" int atexit(void (__cdecl*)());
+extern void FUN_013c0320(void);
+struct C0 { void m(); };
+// @ 0x012f6d50
+void init_164b414()
+{
+  uint32_t unused[2];
+  ((C0*)g_164b414)->m();
+  atexit(&FUN_013c0320);
+}
+
+// @ 0x012f6d80
+void init_154273c()
+{
+  *(int*)g_154273c = 1;
+  *(int*)g_1542740 = 0;
+  *(void**)g_1542744 = (void*)g_1415464; *(int*)g_1542748 = 0x3335c13; *(short*)g_154274c = 0x13; *(int*)g_1542750 = 0x28; *(int*)g_1542754 = 1; *(int*)g_1542758 = 0;
+  *(void**)g_154275c = (void*)g_1415464; *(int*)g_1542760 = 0x3335c14; *(short*)g_1542764 = 0x13; *(int*)g_1542768 = 0x2c; *(int*)g_154276c = 1; *(int*)g_1542770 = 0;
+  *(void**)g_1542774 = (void*)g_1415464; *(int*)g_1542778 = 0x3335c15; *(short*)g_154277c = 0x13; *(int*)g_1542780 = 0x30; *(int*)g_1542784 = 1;
 }
 
 // @ 0x012f6e50

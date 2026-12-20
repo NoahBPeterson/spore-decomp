@@ -357,6 +357,45 @@ cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeD
     return this;
 }
 
+// 0x007dfe80: the SplitModelKernelEffect command's constructor (slice s007df780).  The base initialiser
+// AppPropsFields() lives at 0x0083cdd0; the rest sets the command id, the description vtable/refcount/name.
+extern "C" char gSplitModelKernelEffectVtable_007dfe80[];  // 0x01412d64
+extern "C" char gEmptyString_007df780[];                   // 0x01667bac (EASTL empty-string storage)
+struct AppPropsFields_s007dfe80 {
+    AppPropsFields_s007dfe80();                 // 0x0083cdd0
+    char mPad[0x34];
+};
+struct SplitModelKernelEffect_s007dfe80 : AppPropsFields_s007dfe80 {
+    SplitModelKernelEffect_s007dfe80();         // 0x007dfe80
+    int   m34;
+    void* m38;
+    int   m3c;
+    int   m40;
+    int   m44;
+    int   m48;
+    void* m4c;
+    void* m50;
+    void* m54;
+    int   m58;                                  // +0x58 (size 0x5c)
+};
+
+// @ 0x007dfe80
+__declspec(noinline)
+SplitModelKernelEffect_s007dfe80::SplitModelKernelEffect_s007dfe80()
+{
+    *(void**)this = (void*)gSplitModelKernelEffectVtable_007dfe80;
+    m34 = 0x30aa211;
+    m3c = 0;
+    m38 = (void*)kMapDescriptionVtable;
+    m44 = 0;
+    m48 = 0;
+    m40 = -1;
+    void* p = (void*)gEmptyString_007df780;
+    m4c = p;
+    m50 = p;
+    m54 = (void*)(gEmptyString_007df780 + 1);
+}
+
 // @ 0x007dfed0
 void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
@@ -448,45 +487,62 @@ void cSafeDynamicKernelStorage::SetKernelType(int type)
     mKernelType = type;
 }
 
-void cSafeDynamicKernelStorage::SetNormal(const cSPVector3& value, const cSPVector3& variation)
+// @ 0x007e0420
+void cSafeDynamicKernelStorage::SetNormal(const cSPVector3& normal, const cSPVector3& variation)
 {
     if (mKernelType != 0)
         throw cError("Either type not specified or type does not support this parameter");
-    mKernelData.plane->normal = value;
+    mKernelData.plane->normal = normal;
     mKernelDataVariation.plane->normal = variation;
 }
 
-void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3& value, const cSPVector3& variation)
+// @ 0x007e0480
+void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3& origin, const cSPVector3& variation)
 {
-    if (mKernelType == 1 || mKernelType == 2) {
-        mKernelData.sphere->origin = value;
+    // Two separate case bodies (not one grouped label): cl folds a grouped label into a range test, while the
+    // original dispatches with the `sub eax,1 / je` chain and merges the identical tails afterwards.
+    switch (mKernelType) {
+    default:
+        throw cError("Either type not specified or type does not support this parameter");
+    case 1:
+        mKernelData.sphere->origin = origin;
+        mKernelDataVariation.sphere->origin = variation;
+        return;
+    case 2:
+        mKernelData.sphere->origin = origin;
         mKernelDataVariation.sphere->origin = variation;
         return;
     }
-    throw cError("Either type not specified or type does not support this parameter");
 }
 
-inline void cSafeDynamicKernelStorage::SetRadius(float value, float variation)
+// @ 0x007e04f0
+void cSafeDynamicKernelStorage::SetRadius(float radius, float variation)
 {
-    if (mKernelType == 1) {
-        mKernelData.sphere->radius = value;
+    switch (mKernelType) {
+    default:
+        throw cError("Either type not specified or type does not support this parameter");
+    case 2:
+        mKernelData.cylinder->radius = radius;
+        mKernelDataVariation.cylinder->radius = variation;
+        return;
+    case 1:
+        mKernelData.sphere->radius = radius;
         mKernelDataVariation.sphere->radius = variation;
         return;
     }
-    if (mKernelType == 2) {
-        mKernelData.cylinder->radius = value;
-        mKernelDataVariation.cylinder->radius = variation;
-        return;
-    }
-    throw cError("Either type not specified or type does not support this parameter");
 }
 
-void cSafeDynamicKernelStorage::SetDirection(const cSPVector3& value, const cSPVector3& variation)
+// @ 0x007e0570
+void cSafeDynamicKernelStorage::SetDirection(const cSPVector3& direction, const cSPVector3& variation)
 {
-    if (mKernelType != 2)
+    switch (mKernelType) {
+    default:
         throw cError("Either type not specified or type does not support this parameter");
-    mKernelData.cylinder->direction = value;
-    mKernelDataVariation.cylinder->direction = variation;
+    case 2:
+        mKernelData.cylinder->direction = direction;
+        mKernelDataVariation.cylinder->direction = variation;
+        return;
+    }
 }
 
 // @ 0x007e05e0
@@ -579,6 +635,60 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments& args)
     if (count > 1)
         ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x29)));
     RetailParser(mParser)->StartBlock(this);
+}
+
+// Byte-exact lift of retail's cSplitControllerEffectCommand::Execute (slice s007e07f0): MainArguments(&count,1,3),
+// name assign by strlen, GetInheritedB(argv,count,0x29) when count>1, then the parser's StartBlock(this).
+struct il2c_vc0_007e07f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual int s35(int);
+};
+struct C_00454cb0_007e07f0 { void FUN_00454cb0(unsigned int, unsigned int); };
+struct C_00838020_007e07f0 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
+struct C_00a6f090_007e07f0 { void FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
+
+// @ 0x007e07f0
+extern "C" void __fastcall FUN_007e07f0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1025;
+    t1003 = (int)((int)&a4);
+    t1005 = (int)((int)(self));
+    t1006 = (int)((int)(a4));
+    t1009 = (int)((C_00838020_007e07f0*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)3));
+    t1010 = (int)(t1009);
+    t1011 = (int)(*(int*)((char*)(t1010)));
+    t1012 = (int)(t1011);
+    t1014 = (int)strlen((const char*)(t1012));
+    t1015 = (int)(t1014 + t1011);
+    t1016 = (int)(t1005 + (int)64);
+    ((C_00454cb0_007e07f0*)(t1016))->FUN_00454cb0((unsigned int)(t1011), (unsigned int)(t1015));
+    t1020 = (int)((int)(a4));
+    if (t1020 > (int)1) {
+        t1021 = (int)(*(int*)((char*)(t1005) + 48));
+        ((C_00a6f090_007e07f0*)(t1021))->FUN_00a6f090((unsigned int)(t1010), (unsigned int)(t1020), (unsigned int)((int)41));
+    }
+    t1025 = (int)(*(int*)((char*)(t1005) + 4));
+    ((il2c_vc0_007e07f0*)(t1025))->s35((int)(t1005));
+    return;
 }
 
 // "ArgScript/GroupSplitController" (virtual table 0x01412d4c)

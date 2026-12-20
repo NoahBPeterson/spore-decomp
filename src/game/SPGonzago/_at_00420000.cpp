@@ -1192,27 +1192,98 @@ Elem24Vec::~Elem24Vec()
     Free();
 }
 
-// 0x00421290: not byte-exact; the byte-exact version is the lifted one in match/slices/s00421290/s00421290.cpp
+// @ 0x00421290
 Elem24Vec& Elem24Vec::assign(const Elem24Vec& x)
 {
+    int v_l80_c;
+    int v_l76_q;
+    int dead_0_15[14];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    int v_l100_34;
+    unsigned char v_l96;
+    unsigned char v_l95_o;
+    unsigned char v_l94;
+    unsigned char v_l93;
+    unsigned char v_l165_22;
+    int dead_1_b[12];
+    int v_l116;
+    unsigned char v_l166;
+    int v_l188_29;
+    int v_l184_a;
+    int v_l180_c;
+    int v_l176_13;
+    int v_l172_11;
+    unsigned char v_l168;
+    unsigned char v_l167;
+    int v_l228_11;
+    int dead_2[9];
+    int v_l232;
     if (&x != this) {
-        uint32_t n = x.mEnd - x.mBegin;
-        if (n > (uint32_t)(mCap - mBegin)) {
-            Elem24* pNew = DoAllocateAndCopy(n, x.mBegin, x.mEnd);
-            ScratchSlots<14>();
-            DestroyRange(mBegin, mEnd);
-            DoFree(mBegin, mCap - mBegin);
-            mBegin = pNew;
-            mCap = mBegin + n;
-        } else if (n > (uint32_t)(mEnd - mBegin)) {
-            DoCopy(x.mBegin, x.mBegin + (mEnd - mBegin), mBegin);
-            ScratchSlots<12>();
-            UninitCopy(x.mBegin + (mEnd - mBegin), x.mEnd, mEnd);
+        v_l8 = (int)((int)((int)*(int*)((char*)&x + 4) - (int)*(int*)(char*)&x) / 24);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)this + 8) - (int)*(int*)(char*)this) / 24)) {
+            v_l12_40 = (int)this->DoAllocateAndCopy((unsigned int)v_l8, (const Elem24*)(unsigned int)(int)*(int*)(char*)&x, (const Elem24*)(unsigned int)(int)*(int*)((char*)&x + 4));
+            v_l80_c = (int)*(int*)((char*)this + 4);
+            v_l76_q = (int)*(int*)(char*)this;
+            for (; (unsigned int)v_l76_q < (unsigned int)v_l80_c; v_l76_q = v_l76_q + 24) {
+                ((IdPtrVec*)v_l76_q)->~IdPtrVec();
+            }
+            v_l92_k = (int)((int)((int)*(int*)((char*)this + 8) - (int)*(int*)(char*)this) / 24);
+            v_l88_12 = (int)*(int*)(char*)this;
+            if (v_l88_12 != 0) {
+                if ((int)*(int*)((char*)v_l88_12 - 4) != 0) {
+                    v_l84 = v_l88_12;
+                    operator delete[]((void*)(unsigned int)v_l84);
+                }
+            }
+            *(int*)(char*)this = v_l12_40;
+            *(int*)((char*)this + 8) = (int)(int)(v_l8 * 24 + (int)*(int*)(char*)this);
         } else {
-            Elem24* pEnd = DoCopy(x.mBegin, x.mEnd, mBegin);
-            DestroyRange(pEnd, mEnd);
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)this + 4) - (int)*(int*)(char*)this) / 24)) {
+                v_l116 = (int)*(int*)(char*)this;
+                v_l112_d = (int)(int)((int)((int)((int)((int)*(int*)((char*)this + 4) - (int)*(int*)(char*)this) / 24) * 24) + (int)*(int*)(char*)&x);
+                v_l108_14 = (int)*(int*)(char*)&x;
+                v_l94 = (unsigned char)0;
+                v_l93 = (unsigned char)0;
+                v_l95_o = (unsigned char)0;
+                v_l104_a = v_l116;
+                v_l100_34 = v_l108_14;
+                for (; v_l100_34 != v_l112_d; v_l104_a = v_l104_a + 24, v_l100_34 = v_l100_34 + 24) {
+                    ((IdPtrVec*)v_l104_a)->assign(*(IdPtrVec*)(char*)v_l100_34);
+                    v_l96 = (unsigned char)(unsigned char)*(unsigned char*)((char*)v_l100_34 + 20);
+                    *(unsigned char*)((char*)v_l104_a + 20) = (unsigned char)(unsigned char)v_l96;
+                }
+                Elem24Vec::UninitCopy((const Elem24*)(int)((int)((int)((int)((int)*(int*)((char*)this + 4) - (int)*(int*)(char*)this) / 24) * 24) + (int)*(int*)(char*)&x), (const Elem24*)(int)*(int*)((char*)&x + 4), (Elem24*)(int)*(int*)((char*)this + 4));
+            } else {
+                v_l188_29 = (int)*(int*)(char*)this;
+                v_l184_a = (int)*(int*)((char*)&x + 4);
+                v_l180_c = (int)*(int*)(char*)&x;
+                v_l166 = (unsigned char)0;
+                v_l165_22 = (unsigned char)0;
+                v_l167 = (unsigned char)0;
+                v_l176_13 = v_l188_29;
+                v_l172_11 = v_l180_c;
+                for (; v_l172_11 != v_l184_a; v_l176_13 = v_l176_13 + 24, v_l172_11 = v_l172_11 + 24) {
+                    ((IdPtrVec*)v_l176_13)->assign(*(IdPtrVec*)(char*)v_l172_11);
+                    v_l168 = (unsigned char)(unsigned char)*(unsigned char*)((char*)v_l172_11 + 20);
+                    *(unsigned char*)((char*)v_l176_13 + 20) = (unsigned char)(unsigned char)v_l168;
+                }
+                v_l16_i = v_l176_13;
+                v_l232 = (int)*(int*)((char*)this + 4);
+                v_l228_11 = v_l16_i;
+                for (; (unsigned int)v_l228_11 < (unsigned int)v_l232; v_l228_11 = v_l228_11 + 24) {
+                    ((IdPtrVec*)v_l228_11)->~IdPtrVec();
+                }
+            }
         }
-        mEnd = mBegin + n;
+        *(int*)((char*)this + 4) = (int)(int)(v_l8 * 24 + (int)*(int*)(char*)this);
     }
     return *this;
 }

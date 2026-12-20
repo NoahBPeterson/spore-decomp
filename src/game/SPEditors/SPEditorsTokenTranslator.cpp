@@ -76,6 +76,11 @@ class cEditorsTokenTranslator_s005d_53e0 : public cStringTokenTranslator_s005d_5
 }
 // ---- items of slice s005d53e0 end
 
+// @ 0x005d5e90
+namespace SP {
+cEditorsTokenTranslator_s005d_53e0::~cEditorsTokenTranslator_s005d_53e0() {}
+}  // namespace SP
+
 // @ 0x005d5ef0
 namespace SP {
 bool cEditorsTokenTranslator_s005d_53e0::TranslateToken(const wchar_t* token, eastl::string16_s005d_53e0& result)
