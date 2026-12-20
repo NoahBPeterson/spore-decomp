@@ -3,4 +3,3 @@
 00d0b3b0  283  equiv WEAK (255 valid, 30.7% cov); camera-ctl setup, GetAnglesB output slot + float arg staging order differ. flags /O2 /MD /Gy /TP /arch:SSE
 00d0b540  458  equiv WEAK (219 valid, 20.5% cov); SSE/x87 grouping of normalize/scale chain and center reload count differ. flags /O2 /MD /Gy /TP /arch:SSE
 00d0b710  877  equiv FAIL (forces/reads pointers random inputs cannot supply); body written from card, inlined snap-point scoring loop not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
-00d0ba80  333  equiv FAIL (fake-call: EffectsManager/PlanetModel stubs); orientation-transform staging not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
