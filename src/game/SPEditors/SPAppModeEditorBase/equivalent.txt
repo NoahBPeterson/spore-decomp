@@ -3,3 +3,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CanUseModel@cEditor@@QAE_NPBUResourceKeyRec@@@Z  00573070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveSomething@cAppModeEditorBase_s0057_7130@SP@@QAEXXZ  00577650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CreateEffects@cAppModeEditorBase_s0057_3520@SP@@QAEXIHMM@Z  00574110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ScoreCreatureForZCorp@cAppModeEditorBase_s0057_44b0@SP@@QAEHXZ  00574b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

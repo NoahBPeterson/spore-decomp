@@ -1980,35 +1980,23 @@ void Layout::SetupFrom(Src* s)
         if (limit != 0)
         {
             f64 = 0.0f;
+            _ReadWriteBarrier();
             int groups = (int)(ge - gb);
-            if (groups > 0)
+            uint32_t idx = 0;
+            for (int gIdx = 0; gIdx < groups; ++gIdx)
             {
-                int      off = 0;
-                uint32_t idx = 0;
-                int      gc  = groups;
-                do
+                Group* g = &gb[gIdx];
+                int cnt = (int)(g->end - g->items);
+                for (int i = 0; i < cnt; ++i)
                 {
-                    Group* g   = (Group*)((uint8_t*)gb + off);
-                    int    cnt = (int)(g->end - g->items);
-                    if (cnt > 0)
-                    {
-                        uint8_t** it = g->items;
-                        int       i  = 0;
-                        do
-                        {
-                            if ((int)limit <= (int)idx)
-                                break;
-                            uint8_t* e = it[i];
-                            *(float*)(e + 0x6c) = *(float*)(s->first + (size_t)idx * 0xc);
-                            float v = *(float*)(s->first + (size_t)idx * 0xc + 4);
-                            *(float*)(e + 0x78) = v;
-                            f64 = v + f64;
-                            ++idx;
-                            ++i;
-                        } while (i < cnt);
-                    }
-                    off += 0x38;
-                } while (--gc);
+                    if ((int)idx >= (int)limit)
+                        break;
+                    uint8_t* e = g->items[i];
+                    *(float*)(e + 0x6c) = *(const float*)(s->first + (size_t)idx * 0xc);
+                    *(float*)(e + 0x78) = *(const float*)(s->first + (size_t)idx * 0xc + 4);
+                    f64 += *(float*)(e + 0x78);
+                    ++idx;
+                }
             }
             f64 = f64 / (float)limit;
         }

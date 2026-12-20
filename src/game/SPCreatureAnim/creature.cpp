@@ -8929,64 +8929,43 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
         Elem2bc* be = v->mpBegin;
         Elem2bc* en = v->mpEnd;
         FUN_009bf5c0(en, en, be);
-        v->mpEnd += (en - be);
+        v->mpEnd -= (en - be);
     }
     mUpdatePhase = (uint32)this >> 4;
     is_active = false;
     ClearAllEffects();
 
-    requested_pos.x = 0.0f;
-    requested_pos.y = 0.0f;
-    requested_pos.z = 0.0f;
-    previous_pos.x = 0.0f;
-    previous_pos.y = 0.0f;
-    previous_pos.z = 0.0f;
-    previous_requested_pos.x = 0.0f;
-    previous_requested_pos.y = 0.0f;
-    previous_requested_pos.z = 0.0f;
-    previous_requested_rot.x = 0.0f;
-    previous_requested_rot.y = 0.0f;
-    previous_requested_rot.z = 0.0f;
-    previous_requested_rot.w = 1.0f;
-    requested_rot.x = 0.0f;
-    requested_rot.y = 0.0f;
-    requested_rot.z = 0.0f;
-    requested_rot.w = 1.0f;
-    previous_rot.x = 0.0f;
-    previous_rot.y = 0.0f;
-    previous_rot.z = 0.0f;
-    previous_rot.w = 1.0f;
+    struct V3L {
+        float x, y, z;
+        V3L(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+        V3L& operator=(const V3L& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    };
+    struct Q4L {
+        float x, y, z, w;
+        Q4L(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+        Q4L& operator=(const Q4L& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    };
+
+    *(V3L*)&previous_pos = *(V3L*)&requested_pos = *(V3L*)&previous_requested_pos = V3L(0.0f, 0.0f, 0.0f);
+    *(Q4L*)&previous_rot = *(Q4L*)&requested_rot = *(Q4L*)&previous_requested_rot = Q4L(0.0f, 0.0f, 0.0f, 1.0f);
     speed_scale = 1.0f;
     requested_scale = 1.0f;
-    velocity.x = 0.0f;
-    velocity.y = 0.0f;
-    velocity.z = 0.0f;
-    previous_velocity.x = 0.0f;
-    previous_velocity.y = 0.0f;
-    previous_velocity.z = 0.0f;
-    smoothed_velocity.x = 0.0f;
-    smoothed_velocity.y = 0.0f;
-    smoothed_velocity.z = 0.0f;
-    previous_smoothed_velocity.x = 0.0f;
-    previous_smoothed_velocity.y = 0.0f;
-    previous_smoothed_velocity.z = 0.0f;
-    local_velocity.x = 0.0f;
-    local_velocity.y = 0.0f;
-    local_velocity.z = 0.0f;
-    acceleration.x = 0.0f;
-    acceleration.y = 0.0f;
-    acceleration.z = 0.0f;
-    local_acceleration.x = 0.0f;
-    local_acceleration.y = 0.0f;
-    local_acceleration.z = 0.0f;
+    *(V3L*)&velocity = *(V3L*)&previous_velocity = *(V3L*)&smoothed_velocity = *(V3L*)&previous_smoothed_velocity = *(V3L*)&acceleration = V3L(0.0f, 0.0f, 0.0f);
     delta_rot.x = 0.0f;
     delta_rot.y = 0.0f;
     delta_rot.z = 0.0f;
     delta_rot.w = 1.0f;
+    local_velocity.x = 0.0f;
+    local_velocity.y = 0.0f;
+    local_velocity.z = 0.0f;
+    local_acceleration.x = 0.0f;
+    local_acceleration.y = 0.0f;
+    local_acceleration.z = 0.0f;
     angular_speed = 0.0f;
     ground_velocity.x = 0.0f;
     ground_velocity.y = 0.0f;
     ground_velocity.z = 0.0f;
+    _ReadWriteBarrier();
     anim_speed = 0.0f;
     anim_speed_weight = 0.0f;
     {
@@ -9012,6 +8991,7 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     body_goal.rot.z = 0.0f;
     body_goal.rot.w = 0.0f;
     body_goal.rot_weight = 0.0f;
+    _ReadWriteBarrier();
     walk_goal.pos.x = 0.0f;
     walk_goal.pos.y = 0.0f;
     walk_goal.pos.z = 0.0f;
@@ -9032,29 +9012,26 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     walk_goal_delta.rot_weight = 0.0f;
 
     TargetMode = TARGET_POSROT_LOCAL;
-    TargetPos.y = -10.0f;
-    TargetPos.z = 2.0f;
-    TargetPos.x = 0.0f;
-    TargetRot.x = 0.0f;
-    TargetRot.y = 0.0f;
-    TargetRot.z = 0.0f;
-    TargetRot.w = 1.0f;
+    *(V3L*)&TargetPos = V3L(0.0f, -10.0f, 2.0f);
+    *(Q4L*)&TargetRot = Q4L(0.0f, 0.0f, 0.0f, 1.0f);
 
+    _ReadWriteBarrier();
     if (TargetCreature.mpObject) {
         creature_instance_data* pTarget = TargetCreature.mpObject;
         TargetCreature.mpObject = 0;
         pTarget->Release();
     }
 
+    DataEvents = 0;
     NumDataEvents = 0;
     MaxNumDataEvents = 0;
-    DataEvents = 0;
     DataEventsStrideBytes = 0xc;
     EventCondition4CC = 0;
     EventFilterBidx = 0xffffffffu;
     WalkingEnabled = true;  IsWalking = false;
     WalkInPlace = true;  mbWalkStateReset = false;
-    walk_angular_vel = 0.0f;  walk_linear_vel.x = 0.0f;  walk_linear_vel.y = 0.0f;
+    walk_angular_vel = 0.0f;
+    walk_linear_vel.x = 0.0f;  walk_linear_vel.y = 0.0f;
     ((sub_2f8*)mGaitRecord)->FUN_009e3f70(6, 4);
 
     mNumFeet = 0;
@@ -9064,13 +9041,14 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     mPreviousOrientation.w = 1.0f;
     mHeightAdjustmentEnabled = true;  mGroundProjectionEnabled = true;
     mWigglesEnabled = true;  mWigglesLapseTime = 0.0f;
+    _ReadWriteBarrier();
 
     // mWiggles.clear()
     {
         creature_body_wiggle_instance_data* be = mWiggles.mpBegin;
         creature_body_wiggle_instance_data* en = mWiggles.mpEnd;
         FUN_009b4a20(en, en, be);
-        mWiggles.mpEnd += (en - be);
+        mWiggles.mpEnd -= (en - be);
     }
     mHitWiggle.enabled = false;  mRootWiggle.enabled = false;
     mJigglesEnabled = true;  mJigglesLapseTime = 0.0f;

@@ -1,1 +1,0 @@
-00a08540 738 WritePartsCaps: complete; our size 826 vs retail 924; the three rbtree walks and mixed float/dword writes allocate registers very differently. flags /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid, every input discarded on the EA::Debug::GetTickCount100ns import)

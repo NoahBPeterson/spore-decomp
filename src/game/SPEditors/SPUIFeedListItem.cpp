@@ -432,6 +432,25 @@ struct Constraint {
     Constraint& InitRange(uint32_t tagv, int rc, int lov, int hiv);  // 0x005589c0
     void Destroy();                                                  // 0x006066f0
 };
+struct Constraint_s0066_8d90 {
+    uint32_t tag;         // +0x00
+    uint32_t kind;        // +0x04
+    int32_t  lo;          // +0x08
+    int32_t  hi;          // +0x0c
+    void*    cb;          // +0x10
+    void*    ce;          // +0x14
+    void*    cc;          // +0x18
+    uint32_t w1c;         // +0x1c
+    uint32_t w20;         // +0x20
+    Constraint_s0066_8d90& InitSet(int type);                                   // 0x00558830
+    Constraint_s0066_8d90& InitEqual(uint32_t tagv, int ec, int value);         // 0x00558960
+    Constraint_s0066_8d90& InitRange(uint32_t tagv, int rc, int lov, int hiv);  // 0x005589c0
+    ~Constraint_s0066_8d90();                                                   // 0x006066f0
+};
+struct DateTime {
+    int64_t mValue;
+    void Set(int mode);          // 0x0092e3d0
+};
 struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
@@ -1730,6 +1749,22 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 // @ 0x00668c80
 void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
+    struct KeyL {
+        unsigned int mInstance, mType, mGroup;
+        __forceinline KeyL(unsigned __int64 id, unsigned int type)
+            : mInstance((unsigned int)id), mType(type), mGroup((unsigned int)(id >> 32)) {}
+    };
+    struct AssetData {
+        unsigned int a, b, c;
+        SP::cTelemetryItem* d;
+    };
+    struct H {
+        static __forceinline bool HasRes(EA::ResourceMan::Key* key) {
+            void* mgr = SP::ResourceManager();
+            return ((bool(__thiscall*)(void*, EA::ResourceMan::Key*, int, int, int, int, int))VT(mgr)[3])
+                (mgr, key, 0, 0, 0, 0, 0);
+        }
+    };
     const eastl::list<SP::cTelemetryItem>* items =
         static_cast<SP::cTelemetry*>(OnlineSystem())->GetItems(telemetryType);
     if (!items) return;
@@ -1737,52 +1772,160 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
     for (eastl::ListNodeBase* n = items->mNode.mpNext; n != &items->mNode; n = n->mpNext) ++count;
     self->FUN_00642c70(count);
 
-    int idx = 1;
+    unsigned int idx = 1;
     for (eastl::ListNodeBase* node = items->mNode.mpNext; node != &items->mNode; node = node->mpNext) {
-        const SP::tData* d = static_cast<eastl::ListNode<SP::cTelemetryItem>*>(node)->mValue.mData.mpBegin;
-        int key[3] = { (int)d[2].mUint, (int)d[1].mUint, (int)d[3].mUint };
-        void* value = node + 1;   // the list node's payload (the telemetry item)
-        int next = idx;
-        bool use = (key[0] == 0);
-        if (!use) {
-            void* mgr = SP::ResourceManager();
-            char ok = ((char(__thiscall*)(void*, void*, int, int, int, int, int))VT(mgr)[3])
-                          (mgr, key, 0, 0, 0, 0, 0);
-            use = ok != 0;
-        }
-        if (use) {
-            int m28 = d[10].mInt;
-            Item tmp;
-            tmp.a = idx;
-            tmp.b = m28;
-            tmp.c = 0;
-            tmp.d = value;
-            void* end = self->end;
-            next = idx + 1;
-            if (end < self->cap) {
-                self->end = (char*)end + 0x10;
+        SP::cTelemetryItem& item = static_cast<eastl::ListNode<SP::cTelemetryItem>*>(node)->mValue;
+        EA::ResourceMan::Key key(item.mData.mpBegin[2].mUint, item.mData.mpBegin[1].mUint, item.mData.mpBegin[3].mUint);
+        if (key.mInstance == 0 || H::HasRes(&key)) {
+            KeyL k2(idx++, item.mData.mpBegin[10].mUint);
+            AssetData tmp = { k2.mInstance, k2.mType, k2.mGroup, &item };
+            AssetData* end = (AssetData*)self->end;
+            if (end < (AssetData*)self->cap) {
+                self->end = end + 1;
                 if (end) {
-                    *(int*)((char*)end + 0) = idx;
-                    *(int*)((char*)end + 4) = m28;
-                    *(int*)((char*)end + 8) = 0;
-                    *(void**)((char*)end + 0xc) = value;
+                    AssetData* __restrict dst = end;
+                    *dst = tmp;
                 }
             } else {
                 self->FUN_006431b0(end, &tmp);
             }
         }
-        idx = next;
     }
 }
 
 // @ 0x00668d90
 __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 {
-    int tag178 = mClassID;
+    struct LocalVec {
+        void* begin; void* end; void* cap;
+        uint32_t alloc[2];
+        __forceinline LocalVec() : begin(0), end(0), cap(0) {}
+    };
+    struct LocalQueryObj {
+        void* vt; void* vb; void* ve; void* vc;
+        int p10, p14;
+        void* m18;
+        __forceinline LocalQueryObj(void* id) : vt(&g_014002a8), vb(0), ve(0), vc(0), m18(id) {}
+    };
+    struct H {
+        static __forceinline void Query2(void** db, LocalVec* out, const Constraint_s0066_8d90& c2, const Constraint_s0066_8d90& c1) {
+            ((void(__cdecl*)(void*, LocalVec*, Constraint_s0066_8d90, Constraint_s0066_8d90))VT(db)[0x34 / 4])(db, out, c2, c1);
+        }
+        static __forceinline void Query3(void** db, LocalVec* out, const Constraint_s0066_8d90& c3, const Constraint_s0066_8d90& c2, const Constraint_s0066_8d90& c1) {
+            ((void(__cdecl*)(void*, LocalVec*, Constraint_s0066_8d90, Constraint_s0066_8d90, Constraint_s0066_8d90))VT(db)[0x34 / 4])(db, out, c3, c2, c1);
+        }
+        static __forceinline void CopyHits(LocalVec& local, Vec* out) {
+            int n = (int)((char*)local.end - (char*)local.begin) / 12;
+            ((VecOps*)out)->Reserve(n);
 
-    if (tag178 == 0xe8104769) {
-        // ---- feed kind 3: reuse the cached list, one entry per bucket --------
-        switch (mTelemetryQueryType) {
+            void* p = local.begin;
+            void* stop = local.end;
+            while (p != stop) {
+                void* end = *(void**)((char*)out + 4);
+                int a = *(int*)((char*)p + 0x0);
+                int b = *(int*)((char*)p + 0x4);
+                int c = *(int*)((char*)p + 0x8);
+                Item tmp;
+                tmp.a = a;
+                tmp.b = b;
+                tmp.c = c;
+                tmp.d = 0;
+                if (end < *(void**)((char*)out + 8)) {
+                    *(void**)((char*)out + 4) = (char*)end + 0x10;
+                    if (end) {
+                        *(int*)((char*)end + 0x0) = a;
+                        *(void**)((char*)end + 0xc) = tmp.d;
+                        *(int*)((char*)end + 0x8) = c;
+                        *(int*)((char*)end + 0x4) = b;
+                    }
+                } else {
+                    ((VecOps*)out)->PushItem(end, &tmp);
+                }
+                p = (char*)p + 12;
+            }
+        }
+    };
+
+    switch ((int)mClassID) {
+    case 0x48a6f111: {
+        LocalVec local;
+        LocalQueryObj q((void*)mQueryID148);
+
+        void* mgr = SP::ResourceManager();
+        ((void(__thiscall*)(void*, LocalVec*, LocalQueryObj*, int))VT(mgr)[0x38 / 4])(mgr, &local, &q, 0);
+
+        H::CopyHits(local, out);
+
+        if (q.vb != 0 && *(int*)((char*)q.vb - 4) != 0)
+            operator delete[](q.vb);
+        q.vt = &gVt13eb394;
+        if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
+            operator delete[](local.begin);
+        break;
+    }
+    case 0x11f44f6b: {
+        LocalVec local;
+
+        switch ((int)mOTDBQueryType) {
+        case 0xc0640133: {
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query2(db, &local,
+                Constraint_s0066_8d90().InitRange(0x2dc9d1e, 0, (int)0x80000000, 0x7fffffff),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        case 0xbadc8636: {
+            DateTime dt;
+            dt.Set(1);
+            int n = (int)(uint32_t)FUN_011e0970((uint64_t)dt.mValue + 0xfffffff140f326f0ULL, 3600);
+
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query3(db, &local,
+                Constraint_s0066_8d90().InitRange(0x61ef9b1, 0, n - 0x30, n + 1),
+                Constraint_s0066_8d90().InitEqual(0x5fb4759, 0, 0),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        case 0xb0449ead: {
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query2(db, &local,
+                Constraint_s0066_8d90().InitEqual(0x3cc89b1, 0, mOTDBFeedID),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        case 0xc84ea7b6: {
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query2(db, &local,
+                Constraint_s0066_8d90().InitEqual(0x5fb4759, 0, 1),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        case 0xe04bb957: {
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query2(db, &local,
+                Constraint_s0066_8d90().InitEqual(0x3cc89b1, 0, (int)0x913b23be),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        case 0x7f6198d6: {
+            void** db = (void**)ObjectTemplateDB_0067cb40();
+            H::Query2(db, &local,
+                Constraint_s0066_8d90().InitEqual(0x3cc89b1, 0, (int)0xa86067e7),
+                Constraint_s0066_8d90().InitSet(0));
+            break;
+        }
+        default:
+            break;
+        }
+
+        H::CopyHits(local, out);
+
+        if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
+            operator delete[](local.begin);
+        break;
+    }
+    case 0xe8104769:
+        switch ((int)mTelemetryQueryType) {
         case 0x9407af6f:
             FUN_00668c80(out, 8);
             break;
@@ -1801,170 +1944,8 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
         default:
             break;
         }
-        return;
+        break;
     }
-
-    if (tag178 == 0x11f44f6b) {
-        // ---- feed kind 2: constraint query against the template database ----
-        Vec local;
-        local.begin = 0;
-        local.end = 0;
-        local.cap = 0;
-
-        switch (mOTDBQueryType) {
-        case 0xc0640133: {
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitRange(0x2dc9d1e, 0, (int)0x80000000, 0x7fffffff);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c2, c1);
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        case 0xbadc8636: {
-            EA::DateTime::DateTime dt(EA::DateTime::kTimeFrameUTC);
-            uint64_t t = (uint64_t)dt.mnSeconds + 0xfffffff140f326f0ULL;
-            int n = (int)(uint32_t)FUN_011e0970(t, 3600);
-
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x5fb4759, 0, 0);
-            Constraint c3; c3.InitRange(0x61ef9b1, 0, n - 0x30, n + 1);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c3, c2, c1);
-            c3.Destroy();
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        case 0xb0449ead: {
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x3cc89b1, 0, mOTDBFeedID);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c2, c1);
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        case 0xc84ea7b6: {
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x5fb4759, 0, 1);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c2, c1);
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        case 0xe04bb957: {
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0x913b23be);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c2, c1);
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        case 0x7f6198d6: {
-            void** db = (void**)ObjectTemplateDB_0067cb40();
-            Constraint c1; c1.InitSet(0);
-            Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0xa86067e7);
-            ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
-                (db, &local, c2, c1);
-            c2.Destroy();
-            c1.Destroy();
-            break;
-        }
-        default:
-            break;
-        }
-
-        // ---- shared tail: transfer the 12-byte query hits into `out` --------
-        int n = (int)((char*)local.end - (char*)local.begin) / 12;
-        ((VecOps*)out)->Reserve(n);
-
-        void* p = local.begin;
-        void* stop = local.end;
-        while (p != stop) {
-            Item tmp;
-            tmp.a = *(int*)((char*)p + 0x0);
-            tmp.b = *(int*)((char*)p + 0x4);
-            tmp.c = *(int*)((char*)p + 0x8);
-            tmp.d = 0;
-            void* end = *(void**)((char*)out + 4);
-            if (end < *(void**)((char*)out + 8)) {
-                *(void**)((char*)out + 4) = (char*)end + 0x10;
-                if (end) {
-                    *(int*)((char*)end + 0x0) = tmp.a;
-                    *(int*)((char*)end + 0x4) = tmp.b;
-                    *(int*)((char*)end + 0x8) = tmp.c;
-                    *(void**)((char*)end + 0xc) = tmp.d;
-                }
-            } else {
-                ((VecOps*)out)->PushItem(end, &tmp);
-            }
-            p = (char*)p + 12;
-        }
-
-        if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
-            operator delete[](local.begin);
-        return;
-    }
-
-    if (tag178 != 0x48a6f111)
-        return;
-
-    // ---- feed kind 1: manager query -------------------------------------------------
-    Vec local;
-    local.begin = 0;
-    local.end = 0;
-    local.cap = 0;
-
-    QueryObj q;
-    q.vt = &g_014002a8;
-    q.vb = 0;
-    q.ve = 0;
-    q.vc = 0;
-    q.m18 = (void*)mQueryID148;
-
-    void* mgr = SP::ResourceManager();
-    ((void(__thiscall*)(void*, Vec*, QueryObj*, int))VT(mgr)[0x38 / 4])(mgr, &local, &q, 0);
-
-    int n = (int)((char*)local.end - (char*)local.begin) / 12;
-    ((VecOps*)out)->Reserve(n);
-
-    void* p = local.begin;
-    void* stop = local.end;
-    while (p != stop) {
-        Item tmp;
-        tmp.a = *(int*)((char*)p + 0x0);
-        tmp.b = *(int*)((char*)p + 0x4);
-        tmp.c = *(int*)((char*)p + 0x8);
-        tmp.d = 0;
-        void* end = *(void**)((char*)out + 4);
-        if (end < *(void**)((char*)out + 8)) {
-            *(void**)((char*)out + 4) = (char*)end + 0x10;
-            if (end) {
-                *(int*)((char*)end + 0x0) = tmp.a;
-                *(int*)((char*)end + 0x4) = tmp.b;
-                *(int*)((char*)end + 0x8) = tmp.c;
-                *(void**)((char*)end + 0xc) = tmp.d;
-            }
-        } else {
-            ((VecOps*)out)->PushItem(end, &tmp);
-        }
-        p = (char*)p + 12;
-    }
-
-    // inlined destructors of `q` then `local` (reverse declaration order)
-    if (q.vb != 0 && *(int*)((char*)q.vb - 4) != 0)
-        operator delete[](q.vb);
-    q.vt = &gVt13eb394;
-    if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
-        operator delete[](local.begin);
 }
 
 // @ 0x00669360

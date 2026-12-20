@@ -348,6 +348,21 @@ static __forceinline bool AnyEntryBusy(cSPUIAssetBrowserLayout* self) {
 
 // @ 0x0064c400 ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z
 void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
+    struct IEnt {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0;
+        virtual unsigned int v40() = 0;
+    };
+    struct IMgr {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0;
+        virtual bool v1c(unsigned int, int) = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
+        virtual bool v3c(unsigned int) = 0;
+    };
     if (self->mActive) {
         if (self->mpSomethingC0)
             ((TC_Int)FUN_00663350)(self->mpSomethingC0, delta);
@@ -360,14 +375,35 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
         if (self->mpAnimator)
             ((TC_Void)FUN_007f63b0)(self->mpAnimator);
 
-        if (self->mTimer > 0.0f) {
-            self->mTimer = self->mTimer - (float)(unsigned int)delta * g_13f9428;
-            if (self->mTimer <= 0.0f && self->mpSomething84)
+        float timer = self->mTimer;
+        if (timer > 0.0f) {
+            double dt = ((float)(unsigned int)delta) * g_13f9428;
+            self->mTimer = (float)(timer - dt);
+            if ((timer - dt) <= 0.0 && self->mpSomething84)
                 ((TC_IntInt)VTableOf(self->mpSomething84)[0x7c / 4])(self->mpSomething84, 1, 0);
         }
 
         if (self->mExpanded) {
-            bool busy = AnyEntryBusy(self);
+            bool busy = false;
+            unsigned int i = 0;
+            if ((unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin) != 0) {
+                unsigned int off = 0;
+                _ReadWriteBarrier();
+                do {
+                    IEnt* p = *(IEnt**)((char*)self->mpEntriesBegin + off + 0x10);
+                    if (p) {
+                        unsigned int value = p->v40();
+                        if (!((IMgr*)FUN_00401010())->v1c(value, 1)) {
+                            if (((IMgr*)FUN_00401010())->v3c(value)) {
+                                busy = true;
+                                break;
+                            }
+                        }
+                    }
+                    ++i;
+                    off += sizeof(AssetEntry);
+                } while (i < (unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin));
+            }
             if (!busy) {
                 ((TC_Void)FUN_00801380)(FUN_0067cab0());
                 if (self->mpSomething80 && self->mpSomething5c) {
@@ -378,7 +414,8 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
                     self->mField1f = 0;
                 }
                 self->mExpanded = 0;
-                ((TC_Ptr2)FUN_0050f740)(&self->mpVec2Begin, self->mpVec2Begin, self->mpVec2End);
+                AssetKey** vec = &self->mpVec2Begin;
+                ((TC_Ptr2)FUN_0050f740)(vec, vec[0], vec[1]);
                 sub_64c280(self);
             }
         }
@@ -386,13 +423,14 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
         int timeout = 2000;
         if (self->mpSomething18)
             timeout = FUN_004e1c30(self->mpSomething18, 0x91756c5, 2000);
-        unsigned long long elapsed = ((TC_Elapsed)FUN_0093a5e0)(&self->mStopwatch);
+        StopwatchData* sw = &self->mStopwatch;
+        unsigned long long elapsed = ((TC_Elapsed)FUN_0093a5e0)(sw);
         if (elapsed > (unsigned long long)(long long)timeout) {
             ((TC_Void)FUN_00801380)(FUN_0067cab0());
-            self->mStopwatch.f00 = 0;
-            self->mStopwatch.f04 = 0;
-            self->mStopwatch.f08 = 0;
-            self->mStopwatch.f0c = 0;
+            sw->f00 = 0;
+            sw->f04 = 0;
+            sw->f08 = 0;
+            sw->f0c = 0;
             self->mField24e = 0;
             if (self->mpSomething80 && self->mpSomething5c) {
                 ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, self->mActive);
@@ -401,7 +439,7 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
                     ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
                 self->mField1f = 0;
             }
-            FUN_00809db0((char*)self + 4, g_1525840);
+            FUN_00809db0(&self->pad00[4], g_1525840);
         }
     }
 

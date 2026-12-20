@@ -1578,23 +1578,25 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             loc = win->ToLocal(loc);
             void* hit = win->GetParent()->HitTest(&loc);
             char modal = ((WinMgr*)GetManager())->IsModal(p_ec);
-            void* cur = p_ec;
-            if (cur == win || modal) {
-                if (cur != win)
+            if (p_ec != win && !modal) {
+                if (hit != p_ec)
                     return false;
-                if (!modal || hit == cur)
-                    return false;
-                SPUIHelpers::EndModal((EA::UTFWin::IWindow*)cur, 0, false);
-            } else {
-                if (hit != cur)
-                    return false;
-                BeginModal(cur, 0, 0);
+                BeginModal(p_ec, 0, 0);
+                HMsg out = *msg;
+                out.px = loc.x;
+                out.py = loc.y;
+                ((WinMgr*)GetManager())->Send(0, 0, &out);
+                return true;
             }
-            HMsg out = *msg;
-            out.px = loc.x;
-            out.py = loc.y;
-            ((WinMgr*)GetManager())->Send(0, 0, &out);
-            return true;
+            if (p_ec == win && modal && hit != p_ec) {
+                SPUIHelpers::EndModal((EA::UTFWin::IWindow*)p_ec, 0, false);
+                HMsg out = *msg;
+                out.px = loc.x;
+                out.py = loc.y;
+                ((WinMgr*)GetManager())->Send(0, 0, &out);
+                return true;
+            }
+            return false;
         }
         if (msg->type == 6 || msg->type == 0x287259f6) {
             if (win == p_ec) {

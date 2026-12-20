@@ -21,5 +21,4 @@
 009e04e0  0  other: moved from match/slices/s009dfc40/s009dfc40.cpp
 009e06a0  0  other: moved from match/slices/s009dfc40/s009dfc40.cpp
 009e1990  0  other: moved from match/slices/s009e0d90/s009e0d90.cpp
-009e59b0 281 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; size 369 vs 395; original is a register-ABI function (tag arrives in ebp, stream in ecx/esi) and calls through raw stream vtable slots, which cannot be expressed by any scalar __cdecl declaration; body reconstructed (peek 12-byte header, GAIT/vers/verS branches, EAAllocate Gcmdst, ReadFromText); equiv UNSUPPORTED (unresolved StreamRead/StreamReadCount)
 009e5b40  0  other: moved from match/slices/s009e5070/s009e5070.cpp

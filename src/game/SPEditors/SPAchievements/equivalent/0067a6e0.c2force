@@ -1,0 +1,3 @@
+# 0x0067a6e0: c2's choices that make cl 15.00 build retail's bytes from SPAchievements.cpp (tools/c2force/c2force.py)
+reg ?handle@HM6e0@@QAE_NPAUHintWin@@PAUHMsg@@@Z t226#1 ebx
+scratch ?handle@HM6e0@@QAE_NPAUHintWin@@PAUHMsg@@@Z t322 eax
