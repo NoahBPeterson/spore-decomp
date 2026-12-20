@@ -161,64 +161,7 @@ void  __cdecl FUN_011a0930(char* s, int a, int b);                       // 0x01
 void  __cdecl ERR_put_error(int lib, int fn, int reason, const char* file, int line);
 }
 
-// @ 0x011a1d80 FUN_011a1d80
-void FUN_011a1d80(char* s, int a2, int a3, int a4, int a5)
-{
-    if (*(int*)(s + 0x34) == a2) {
-        char* s3 = *(char**)(s + 0x58);
-        u8* wb = (u8*)*(int*)(*(int*)(s + 0x3c) + 4);
-        u32 n = (*(u32 (__cdecl**)(char*, int, int, int, int, int))
-                 (*(int*)(*(int*)(s + 8) + 0x64) + 0x14))
-                (s, (int)(s3 + 0x184), (int)(s3 + 0x194), a4, a5, (int)(s3 + 0x248));
 
-        *(u32*)(*(char**)(s + 0x58) + 0x2c8) = n;
-        memcpy(wb + 4, *(char**)(s + 0x58) + 0x248, n);
-        *(wb++) = 0x14;
-        wb[0] = n >> 16;
-        wb[1] = n >> 8;
-        wb[2] = n;
-        *(u32*)(s + 0x44) = n + 4;
-        *(int*)(s + 0x48) = 0;
-        *(int*)(s + 0x34) = a3;
-    }
-    FUN_011a1cf0(s, 0x16);
-}
-
-// @ 0x011a1e30 FUN_011a1e30
-int FUN_011a1e30(char* s, int a2, int a3)
-{
-    int al;
-    int i;
-    u32 l = (*(u32 (__cdecl**)(char*, int, int, int, int, int*))(*(int*)(s + 8) + 0x30))
-            (s, a2, a3, 0x14, 0x40, &i);
-
-    if (i == 0)
-        return (int)l;
-
-    do {
-        if (*(int*)(*(char**)(s + 0x58) + 0x1a4) == 0) {
-            al = 0xa;
-            ERR_put_error(0x14, 0x8c, 0x9a, 0, 0);
-            break;
-        }
-        *(int*)(*(char**)(s + 0x58) + 0x1a4) = 0;
-        u32 fl = *(u32*)(*(char**)(s + 0x58) + 0x34c);
-        u8* p = *(u8**)(s + 0x40);
-        if (fl != l) {
-            al = 0x32;
-            ERR_put_error(0x14, 0x8c, 0x6f, 0, 0);
-            break;
-        }
-        if (memcmp(p, *(char**)(s + 0x58) + 0x2cc, fl) != 0) {
-            al = 0x33;
-            ERR_put_error(0x14, 0x8c, 0x95, 0, 0);
-            break;
-        }
-        return 1;
-    } while (0);
-    FUN_011a0930(s, 2, al);
-    return 0;
-}
 
 // @ 0x011a38d0 FUN_011a38d0
 // ssl3_get_client_key_exchange.  The slice's body is a large goto-driven
