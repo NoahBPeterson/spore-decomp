@@ -6,6 +6,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
@@ -1220,15 +1221,9 @@ float cMapInfo_s00a7_5dd0::SampleBitOriented(const float* p)
     float u, v;
     ClassifyOrientation(p, &cls, &u, &v);
 
-    int stride = (int)m20;
-    float xf = (float)stride * u;
-    int ix = (int)xf;
-    if (xf < (float)ix)
-        ix -= 1;
-    float yf = (float)stride * v;
-    int iy = (int)yf;
-    if (yf < (float)iy)
-        iy -= 1;
+    const int ix = SseFloorToInt((float)(int)m20 * u);
+    const int iy = SseFloorToInt((float)(int)m20 * v);
+    const int stride = (int)m20;
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int idx = (stride * cls + iy) * m44 + (ix >> 3);
