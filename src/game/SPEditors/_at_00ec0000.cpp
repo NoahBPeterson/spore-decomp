@@ -7523,8 +7523,56 @@ void Migrated_00ec70d0() {}
 void Migrated_00ec7320() {}
 // @ 0x00ec73c0
 void Migrated_00ec73c0() {}
+struct MenuUI_00ec7770 {                  // the window methods the menu-item builder uses
+    void** vt;
+    void* FindChild(unsigned id, int flag) {
+        return ((void*(__thiscall*)(void*, unsigned, int))vt[0xf0 / 4])(this, id, flag);
+    }
+    void SetVisible(int a, int b) {
+        ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(this, a, b);
+    }
+    void SetText(const wchar_t* t) {
+        ((void(__thiscall*)(void*, const wchar_t*))vt[0x80 / 4])(this, t);
+    }
+};
+struct MenuOwner_00ec7770 { void FUN_0081b650(void* item, int flag); };   // 0x0081b650
+char __cdecl FUN_00806aa0(void* window, void* resource, int flag);          // 0x00806aa0
 // @ 0x00ec7770
-void Migrated_00ec7770() {}
+void FUN_00ec7770(void* menu, MenuUI_00ec7770* win, void* resource, int mode, const wchar_t* text)
+{
+    void* item = 0;
+    FUN_00ec76e0(&item);
+    ((MenuOwner_00ec7770*)menu)->FUN_0081b650(item, 1);
+    MenuUI_00ec7770* inner = (MenuUI_00ec7770*)((char*)item + 4);
+    MenuUI_00ec7770* p1002 = (MenuUI_00ec7770*)inner->FindChild(0xcdfb1002u, 0);
+    MenuUI_00ec7770* p1004 = (MenuUI_00ec7770*)inner->FindChild(0xcdfb1004u, 0);
+    MenuUI_00ec7770* p1005 = (MenuUI_00ec7770*)inner->FindChild(0xcdfb1005u, 0);
+    p1002->SetVisible(1, 0);
+    p1004->SetVisible(1, 0);
+    p1005->SetVisible(1, 0);
+    MenuUI_00ec7770* chosen = 0;
+    switch (mode) {
+    case 0:
+        FUN_00ec6ee0((int*)p1002, (int*)win, 0);
+        p1002->SetVisible(1, 1);
+        chosen = p1002;
+        break;
+    case 1:
+        FUN_00ec6ee0((int*)p1005, (int*)win, 0);
+        p1005->SetVisible(1, 1);
+        chosen = p1005;
+        break;
+    case 2:
+        FUN_00806aa0(p1004, resource, 0);
+        p1004->SetVisible(1, 1);
+        chosen = p1004;
+        break;
+    }
+    MenuUI_00ec7770* p1003 = (MenuUI_00ec7770*)inner->FindChild(0xcdfb1003u, 0);
+    p1003->SetText(text);
+    FUN_00ec6fc0((int)menu, (int)chosen, (int*)p1003);
+    ((void(__thiscall*)(void*))(*(void***)item)[0x4 / 4])(item);
+}
 // @ 0x00ec78e0
 void Migrated_00ec78e0() {}
 // @ 0x00ec7e90

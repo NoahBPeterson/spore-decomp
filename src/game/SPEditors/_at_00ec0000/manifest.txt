@@ -150,3 +150,4 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecdbb0@@YIHH@Z  00ecdbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  _FUN_00ecda80  00ecda80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec7770@@YAXPAXPAUMenuUI_00ec7770@@0HPB_W@Z  00ec7770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
