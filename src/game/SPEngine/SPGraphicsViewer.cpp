@@ -747,9 +747,21 @@ float SP::cViewer::GetAspectRatio() const
     return mCamera->m_viewWindow.x / mCamera->m_viewWindow.y;
 }
 
+struct RowSource_007c40f0 {
+    cSPVector3 mRow;
+    float mPad;
+};
+struct Rows_007c40f0 {
+    cSPVector3 mRows[3];
+    Rows_007c40f0(const RowSource_007c40f0* rows) { mRows[0] = rows[0].mRow; mRows[1] = rows[1].mRow; mRows[2] = rows[2].mRow; }
+};
 // @ 0x007c40f0
-void SP::cViewer::GetTransform(cSPTransform*) const
-{}
+void SP::cViewer::GetTransform(cSPTransform* transform) const
+{
+    const RowSource_007c40f0* const rows = (const RowSource_007c40f0*)this;
+    transform->SetRotation((const cSPMatrix3&)Rows_007c40f0(rows));
+    transform->SetTranslation(rows[3].mRow);
+}
 
 // @ 0x007c4180
 extern "C" void __fastcall cViewer_ProjectPoint(void* a, int, void* b, void* c)

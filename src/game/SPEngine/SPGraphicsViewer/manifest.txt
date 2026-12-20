@@ -35,3 +35,4 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewport@cViewer@SP@@QAEXGGGG@Z  007c5310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewAngleY@cViewerOps@@QAEXM@Z  007c53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindowY@cViewerOps@@QAEXMM@Z  007c5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetTransform@cViewer@SP@@QBEXPAUcSPTransform@@@Z  007c40f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
