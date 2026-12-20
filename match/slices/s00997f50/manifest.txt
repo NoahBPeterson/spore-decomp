@@ -10,3 +10,4 @@ slices/s00997f50/s00997f50.cpp  ?AddEntry@SerAutoUpdate@@QAEXPAUKey3@@H@Z 00998b
 slices/s00997f50/s00997f50.cpp  ??0SerCollection@@QAE@XZ  00999080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00997f50/s00997f50.cpp  ?FUN_009986e0@@YIPAXPAX@Z  009986e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00997f50/s00997f50.cpp  ?FUN_00998820@@YIPAXPAX@Z  00998820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00997f50/s00997f50.cpp  ?equal_range@?$hashtable@UKeyValue@eastl_00998920@@UKeyMixHash@2@@eastl_00998920@@QAE?AU?$pair@U?$hashtable_iterator@UKeyValue@eastl_00998920@@U?$hash_node@UKeyValue@eastl_00998920@@@2@@eastl_00998920@@U12@@2@ABVKey@2@@Z  00998920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

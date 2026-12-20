@@ -693,48 +693,6 @@ struct SerAutoUpdate {
     void ProcessChanges();                                  // 0x998bd0
 };
 
-// @ 0x00998920
-HRange* KeyHT::equal_range(HRange* out, const Key3* k)
-{
-    unsigned a = k->a;
-    unsigned c = k->c;
-    HNode** bk = buckets + (a ^ c) % bcount;
-    HNode* p = *bk;
-    for (;;) {
-        if (p == 0) {
-            HNode** e = buckets + bcount;
-            HNode* en = *e;
-            out->first = en; out->fb = e; out->last = en; out->lb = e;
-            return out;
-        }
-        if (a == p->kv.k.a && k->b == p->kv.k.b && c == p->kv.k.c)
-            break;
-        p = p->next;
-    }
-    HNode* q = p->next;
-    if (q != 0) {
-        while (a == q->kv.k.a && k->b == q->kv.k.b) {
-            if (c != q->kv.k.c)
-                break;
-            q = q->next;
-            if (q == 0)
-                break;
-        }
-    }
-    HNode** qb = bk;
-    if (q == 0) {
-        qb = bk + 1;
-        while (*qb == 0)
-            qb++;
-        q = *qb;
-    }
-    out->fb = bk;
-    out->first = p;
-    out->last = q;
-    out->lb = qb;
-    return out;
-}
-
 // @ 0x009989d0
 HIter* KeyHT::insert(HIter* out, const KV* v, false_type)
 {
@@ -946,3 +904,111 @@ void SerAutoUpdate::dtor()
     *(void**)((char*)this + 0) = (void*)0x13eb938;
     *(void**)((char*)this + 4) = (void*)0x13ef094;
 }
+
+// ---------------------------------------------------------------------------
+// KeyHT::equal_range at 0x00998920 is eastl::hashtable<..., Key, value of 0x10 bytes>::equal_range for a multimap: the same
+// template as 0x005f7fa0 (slice s005f7da0), whose value is 0x1c bytes. Its own small copy of the eastl types it needs.
+namespace eastl_00998920 {
+class Key { public:
+  uint32_t instanceID;
+  uint32_t typeID;
+  uint32_t groupID;
+  bool operator==(const Key& b) const { return instanceID == b.instanceID && typeID == b.typeID && groupID == b.groupID; }
+};
+
+class allocator {};
+
+template <typename T1, typename T2>
+struct pair {
+  T1 first;
+  T2 second;
+  pair(const T1& x, const T2& y) : first(x), second(y) {}
+};
+
+template <typename Value>
+struct hash_node {
+  Value mValue;
+  hash_node* mpNext;
+};
+
+template <typename Node>
+struct hashtable_iterator_base {
+  Node* mpNode;
+  Node** mpBucket;
+  hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+
+template <typename T, typename Node>
+struct hashtable_iterator : public hashtable_iterator_base<Node> {
+  typedef hashtable_iterator_base<Node> base_type;
+  using base_type::mpNode;
+  using base_type::mpBucket;
+  hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : base_type(pNode, pBucket) {}
+  explicit hashtable_iterator(Node** pBucket) : base_type(*pBucket, pBucket) {}
+  hashtable_iterator(const hashtable_iterator& x) : base_type(x.mpNode, x.mpBucket) {}
+  void increment_bucket() {
+    ++mpBucket;
+    while (*mpBucket == 0) ++mpBucket;
+    mpNode = *mpBucket;
+  }
+};
+
+struct prime_rehash_policy {
+  float mfMaxLoadFactor;
+  float mfGrowthFactor;
+  uint32_t mnNextResize;
+};
+
+struct KeyMixHash {
+  uint32_t operator()(const Key& k) const { return k.instanceID ^ k.groupID; }
+};
+
+template <typename Value, typename Hash>
+class hashtable {
+ public:
+  typedef hash_node<Value> node_type;
+  typedef hashtable_iterator<Value, node_type> iterator;
+
+  Hash mHash;                         // +0x00
+  node_type** mpBucketArray;          // +0x04
+  uint32_t mnBucketCount;             // +0x08
+  uint32_t mnElementCount;            // +0x0c
+  prime_rehash_policy mRehashPolicy;  // +0x10
+  allocator mAllocator;               // +0x1c
+
+  __forceinline node_type* DoFindNode(node_type* pNode, const Key& k) {
+    for (; pNode; pNode = pNode->mpNext) {
+      if (k == pNode->mValue.first) return pNode;
+    }
+    return 0;
+  }
+  pair<iterator, iterator> equal_range(const Key& k);
+};
+
+// @ 0x00998920
+template <typename Value, typename Hash>
+pair<typename hashtable<Value, Hash>::iterator, typename hashtable<Value, Hash>::iterator> hashtable<Value, Hash>::equal_range(const Key& k) {
+  const uint32_t n = mHash(k) % mnBucketCount;
+  node_type** head = mpBucketArray + n;
+  node_type* pNode = DoFindNode(*head, k);
+  if (pNode) {
+    node_type* p1 = pNode->mpNext;
+    for (; p1; p1 = p1->mpNext) {
+      if (!(k == p1->mValue.first)) break;
+    }
+    iterator first(pNode, head);
+    iterator last(p1, head);
+    if (!p1) last.increment_bucket();
+    return pair<iterator, iterator>(first, last);
+  }
+  return pair<iterator, iterator>(iterator(mpBucketArray + mnBucketCount), iterator(mpBucketArray + mnBucketCount));
+}
+
+struct KeyValue {  // 0x10-byte multimap value
+  Key first;
+  int second;
+};
+typedef hashtable<KeyValue, KeyMixHash> KeyMultiMap;
+
+template pair<KeyMultiMap::iterator, KeyMultiMap::iterator> KeyMultiMap::equal_range(const Key&);
+}  // namespace eastl_00998920

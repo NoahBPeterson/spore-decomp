@@ -1,6 +1,5 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 009983d0  -    RWTextureFactory::ReadResource: complete; vtable-fetch schedule and info struct copy differ
 00998530  -    RWTextureFactory::WriteResource: complete; local layout differs
-00998920  175  other: 2026-12-20: same code as eastl hashtable equal_range at 0x005f7fa0 with a 16-byte value (link at +0x10); copying that template into a namespace here fails with C2244 (out-of-class member definition not matched to its declaration), so it is still to do. Earlier: KeyHT::equal_range: complete; returns `out` in eax on both exits like the original; difftest PASS (219 valid inputs, 86.8% coverage, no mismatch)
 00998bd0  -    SerAutoUpdate::ProcessChanges: complete; iterator/register schedule not checked
 00998df0  76   SerAutoUpdate ctor: complete; store order differs
