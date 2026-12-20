@@ -1,6 +1,5 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE)
 00700c00 50 interleaved cell-id pack (6 x 5-bit fields through the 0x15352a8 table): complete; cl re-associates the shift/or chain (one `*2` is folded into the `<<13`).
-00700da0 261 complete cell-id-from-position helper; SSE schedule and floor-idiom spill slots differ, return blocks use short jumps where the original uses long
 007014c0 1124 SP::cHierGrid::QueryCells, complete cell-range/mask query reconstruction; inlined hashtable lookup and morton build differ
 00701a00 812 complete SP::cHierGrid range-query over two world-space endpoints; reconstruction is much smaller than the original because the original inlines more of the per-cell scan
 00701e40 1720 complete cHierGrid::Query3 (z/y/x slab traversal of the segment p0->p1 per level, third arg unused as in the original); 0 calls, size 1853 vs 1724; the original keeps deltas in SSE and only fabs in x87 with an 8-aligned frame, mine computes the deltas in x87
@@ -13,3 +12,4 @@
 00704060 148 SP::cHierGrid::Shutdown; complete, vector erase/clear inlining differs
 00703df0 200 frame: vector<cGrid>::insert, complete: grow path (max(2*size, size+n) capacity, copy-construct head, fill, copy-construct tail, destroy old, free), in-place path from a copy of the value (n < tail: uninit_copy tail, assign_backward, assign_fill; else fill_n, uninit_copy, assign_fill); compiled without the retail EH frame; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00704260 214 regalloc: SP::cHierGrid::Init, complete: cell radius factor float(sqrt(3)*0.5) as a literal, grid fields written through mGrids.mpBegin[i], then the root cell (id 0) is created in grid 0 with its octant flags cleared (CellMap::Index); loop schedule and register allocation differ
+00700da0  294  schedule: with the reviewed SseFloorToInt helper and the scaled offsets written back into the by-value position, only the prologue differs (32-38 lines): retail loads mInvSize first and multiplies each offset from a copy of it; no source order or directive search found that order.
