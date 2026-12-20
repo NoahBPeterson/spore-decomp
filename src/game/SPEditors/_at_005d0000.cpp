@@ -349,3 +349,631 @@ const wchar_t* cDataDirectory::GetDirectoryName(int index)
 
 // globals this file uses, with the values the game starts with
 cSharedObject* gSharedObject = 0;  // 0x016e4184
+
+// ---- items of slice s005daff0, port_005db8a0 (editor animation) ---------------
+namespace port_005db8a0 {
+typedef unsigned int size_t;
+extern "C" double __cdecl acos(double);
+#pragma intrinsic(acos)
+extern float gfPi;                                                  // 0x01518e98
+struct Interpolator_s005db8a0 {
+    static void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    int   mnType;
+    int   mnDuration;
+    float mfFrom;
+    float mfTo;
+    float mfDelta;                      // +0x10
+    float mfLength;
+    float mfTime;
+    float mfPhase;
+    float mfOvershoot;                  // +0x20
+    int   mnEasing;
+};
+static __forceinline void SetUp(Interpolator_s005db8a0* p, int nType, float fFrom, float fTo, float fDelta, int nEasing, int nDuration)
+{
+    p->mnType = nType;
+    p->mnDuration = nDuration;
+    p->mfFrom = fFrom;
+    p->mfTo = fTo;
+    p->mfDelta = fDelta;
+    p->mfLength = fDelta;
+    p->mfTime = 0.0f;
+    p->mfOvershoot = 1.1f;
+    p->mfPhase = gfPi - (float)acos(1.0 / 1.1f);
+    p->mnEasing = nEasing;
+}
+struct Window_s005db8a0;
+struct WindowManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Slote4() = 0;
+    virtual void Slote8() = 0;
+    virtual void Slotec() = 0;
+    virtual void Slotf0() = 0;
+    virtual void Slotf4() = 0;
+    virtual void Slotf8() = 0;
+    virtual void Slotfc() = 0;
+    virtual void Slot100() = 0;
+    virtual void Slot104() = 0;
+    virtual void Slot108() = 0;
+    virtual void Slot10c() = 0;
+    virtual void Slot110() = 0;
+    virtual void Slot114() = 0;
+    virtual void Slot118() = 0;
+    virtual void Slot11c() = 0;
+    virtual void Slot120() = 0;
+    virtual void Slot124() = 0;
+    virtual void Slot128() = 0;
+    virtual void Slot12c() = 0;
+    virtual void Slot130() = 0;
+    virtual void Slot134() = 0;
+    virtual void Slot138() = 0;
+    virtual void Slot13c() = 0;
+    virtual void Slot140() = 0;
+    virtual void Slot144() = 0;
+    virtual void Slot148() = 0;
+    virtual void Slot14c() = 0;
+    virtual void Slot150() = 0;
+    virtual void Slot154() = 0;
+    virtual void Slot158() = 0;
+    virtual void Slot15c() = 0;
+    virtual void Slot160() = 0;
+    virtual void Slot164() = 0;
+    virtual void Slot168() = 0;
+    virtual void Slot16c() = 0;
+    virtual void Destroy(Window_s005db8a0* p, bool bOwned) = 0;               // +0x170
+};
+struct Window_s005db8a0 {
+    WindowManager* mpManager;
+    unsigned mnFlags : 31;
+    unsigned mbOwned : 1;
+    int mnData08[14];
+    int mnRefCount;                     // +0x40
+    void Release()
+    {
+        if (mnRefCount > 1)
+            --mnRefCount;
+        else
+            mpManager->Destroy(this, mbOwned);
+    }
+};
+struct Handler {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+template <typename T>
+struct IntrusivePtr_s005db8a0 {
+    T* mpObject;
+    IntrusivePtr_s005db8a0(const IntrusivePtr_s005db8a0& x);
+    ~IntrusivePtr_s005db8a0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    IntrusivePtr_s005db8a0& operator=(const IntrusivePtr_s005db8a0& x) { return operator=(x.mpObject); }
+    IntrusivePtr_s005db8a0& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+typedef IntrusivePtr_s005db8a0<Window_s005db8a0> WindowPtr;
+typedef IntrusivePtr_s005db8a0<Handler> HandlerPtr;
+struct InterpolatorVector {
+    int            mnKey;
+    Interpolator_s005db8a0** mpEnd;
+    Interpolator_s005db8a0** mpCapacity;
+    __declspec(noalias) void DoInsertValue(Interpolator_s005db8a0** position, Interpolator_s005db8a0* const& x);  // 0x00630b30
+    void push_back(Interpolator_s005db8a0* const& x)
+    {
+        if (mpEnd < mpCapacity) {
+            Interpolator_s005db8a0** const p = mpEnd;
+            mpEnd = p + 1;
+            if (p)
+                *p = x;
+        } else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct HandlerMap {
+    int mnData[7];
+    HandlerPtr& operator[](const WindowPtr& key);                   // 0x005d9800
+};
+struct InterpolatorMap {
+    int mnData[7];
+    InterpolatorVector& operator[](const WindowPtr& key);           // 0x005daf10
+};
+struct Animator {
+    int             mnData00[8];
+    InterpolatorMap mInterpolators;     // +0x20
+    int             mnData3c[7];
+    HandlerMap      mHandlers;          // +0x58
+    void Animate(WindowPtr pWindow, HandlerPtr pHandler, int nEasing, float fFrom, float fTo, int nDuration);
+};
+
+// @ 0x005db8a0
+void Animator::Animate(WindowPtr pWindow, HandlerPtr pHandler, int nEasing, float fFrom, float fTo, int nDuration)
+{
+    Interpolator_s005db8a0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db8a0;
+    SetUp(p, 9, fFrom, fTo, fTo - fFrom, nEasing, nDuration);
+    mHandlers[pWindow] = pHandler;
+    mInterpolators[pWindow].push_back(p);
+}
+}  // namespace port_005db8a0
+
+// ---- items of slice s005daff0, port_005db9e0 (channel animation) -------------
+namespace port_005db9e0 {
+typedef unsigned int size_t;
+extern "C" double __cdecl acos(double);
+#pragma intrinsic(acos)
+extern float gfPi;                                                  // 0x01518e98
+struct Interpolator_s005db9e0 {
+    static void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    int   mnType;
+    int   mnDuration;
+    float mfFrom;
+    float mfTo;
+    float mfDelta;                      // +0x10
+    float mfLength;
+    float mfTime;
+    float mfPhase;
+    float mfOvershoot;                  // +0x20
+    int   mnEasing;
+};
+struct Window_s005db9e0 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual unsigned GetColor() = 0;                                // +0x30
+};
+struct HandlerPtr {
+    Window_s005db9e0* mpObject;
+    HandlerPtr(const HandlerPtr& x);
+    ~HandlerPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Window_s005db9e0* operator->() const { return mpObject; }
+};
+struct InterpolatorVector {
+    int            mnKey;
+    Interpolator_s005db9e0** mpEnd;
+    Interpolator_s005db9e0** mpCapacity;
+    __declspec(noalias) void DoInsertValue(Interpolator_s005db9e0** position, Interpolator_s005db9e0* const& x);  // 0x00630b30
+    void push_back(Interpolator_s005db9e0* const& x)
+    {
+        if (mpEnd < mpCapacity) {
+            Interpolator_s005db9e0** const q = mpEnd;
+            mpEnd = q + 1;
+            if (q)
+                *q = x;
+        } else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct InterpolatorMap {
+    int mnData[7];
+    InterpolatorVector& operator[](const HandlerPtr& key);          // 0x005daff0
+};
+struct Animator {
+    int             mnData00[15];
+    InterpolatorMap mInterpolators;     // +0x3c
+    void AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration);
+};
+
+// @ 0x005db9e0
+void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration)
+{
+    Interpolator_s005db9e0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db9e0;
+    Interpolator_s005db9e0* const pEntry = p;
+    float fValue;
+    switch (nType) {
+    case 4:
+        fValue = (float)(pWindow.mpObject->GetColor() >> 24);
+        break;
+    case 1:
+        fValue = (float)((pWindow.mpObject->GetColor() >> 16) & 0xff);
+        break;
+    case 2:
+        fValue = (float)((pWindow.mpObject->GetColor() >> 8) & 0xff);
+        break;
+    case 3:
+        fValue = (float)(pWindow.mpObject->GetColor() & 0xff);
+        break;
+    }
+    p->mnType = nType;
+    p->mnDuration = nDuration;
+    p->mfFrom = fValue;
+    p->mfTo = fTo * 255.0f;
+    p->mfDelta = fDelta;
+    p->mfLength = fDelta;
+    p->mfTime = 0.0f;
+    p->mfOvershoot = 1.1f;
+    p->mfPhase = gfPi - (float)acos(1.0 / 1.1f);
+    p->mnEasing = 0;
+    mInterpolators[pWindow].push_back(pEntry);
+}
+}  // namespace port_005db9e0
+
+// ---- items of slice s005dae60 (editor UI helpers) ----------------------------
+namespace port_005dae60 {
+void* __cdecl FUN_0067de90();                 // global getter
+struct Handler7ebce0 { void f(int); };        // 0x7ebce0
+struct Handler7ec160 { void* f(int, int); };  // 0x7ec160
+struct Handler7eb820 { void f(int); };        // 0x7eb820
+
+struct Editor {
+    void* FUN_005dbb60(int p2);
+    void FUN_005dbbb0(int p2);
+    void FUN_005dbc10(int p2);
+};
+
+// @ 0x005dbb50
+void FUN_005dbb50()
+{
+    ((Handler7ebce0*)FUN_0067de90())->f(-1);
+}
+
+// @ 0x005dbb60
+void* Editor::FUN_005dbb60(int p2)
+{
+    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, p2);
+    if (o) {
+        ((Handler7eb820*)o)->f(2);
+        *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
+        *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
+            *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
+    }
+    return o;
+}
+
+// @ 0x005dbbb0
+void Editor::FUN_005dbbb0(int p2)
+{
+    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 4);
+    if (o) {
+        ((Handler7eb820*)o)->f(2);
+        *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
+        *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
+            *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
+        ((Handler7eb820*)o)->f(3);
+        *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 8) = (uint32_t)p2;
+    }
+}
+
+// @ 0x005dbc10
+void Editor::FUN_005dbc10(int p2)
+{
+    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 0);
+    if (o) {
+        ((Handler7eb820*)o)->f(2);
+        *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
+        *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
+            *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
+        ((Handler7eb820*)o)->f(3);
+        *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 8) = (uint32_t)p2;
+    }
+}
+}  // namespace port_005dae60
+
+// ---- items of slice s005dbc70 (HTTP request constructor) ---------------------
+extern "C" unsigned char g_013eb8a0[];
+extern "C" unsigned char g_013ec480[];
+extern "C" unsigned char g_013fb19c[];
+extern "C" unsigned char g_01485720[];
+
+// @ 0x005dbc70
+extern "C" int __fastcall FUN_005dbc70(char* self, int edx_unused)
+{
+    float t1000;
+    float t1001;
+    int t1003;
+    float t1004;
+    int t1005;
+    t1000 = (float)((float)(*(float*)g_01485720));
+    t1001 = (float)((float)(*(float*)g_013eb8a0));
+    t1003 = (int)((int)(self));
+    int& t1003_r = t1003;
+    *(float*)((char*)(t1003_r) + 16) = (float)(t1000);
+    *(float*)((char*)(t1003_r) + 20) = (float)(t1000);
+    *(float*)((char*)(t1003_r) + 28) = (float)(t1000);
+    t1004 = (float)((float)(*(float*)g_013ec480));
+    t1005 = (int)((int)0);
+    *(int*)((char*)(t1003_r)) = (int)((int)g_013fb19c);
+    *(float*)((char*)(t1003_r) + 24) = (float)(t1001);
+    *(int*)((char*)(t1003_r) + 96) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 100) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 104) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 108) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 112) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 116) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 120) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 124) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 128) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 132) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 136) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 140) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 144) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 148) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 152) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 156) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 160) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 164) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 168) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 172) = (int)(t1005);
+    *(int*)((char*)(t1003_r) + 176) = (int)(t1005);
+    *(float*)((char*)(t1003_r) + 180) = (float)(t1004);
+    return (int)(t1003_r);
+}
+
+// ---- items of slice s005dbd20 (editor window procs) --------------------------
+namespace EA { namespace UTFWin {
+struct Message_s005dbd20 {
+    uint32_t pad0[2];
+    uint32_t eventType;   // +0x8
+    union {
+        struct { float x, y; } mouse;             // +0xc
+        struct { uint32_t chr, vkey; } key;       // +0xc
+    };
+    uint32_t modifiers;   // +0x14
+    uint32_t button;      // +0x18
+};
+struct IWindow_s005dbd20 {
+#define PH(n) virtual void ph##n();
+    PH(0) PH(1) PH(2) PH(3) PH(4) PH(5) PH(6)
+    virtual uint32_t GetControlID();                       // +0x1c
+    PH(8) PH(9) PH(10) PH(11) PH(12) PH(13) PH(14) PH(15) PH(16) PH(17) PH(18) PH(19) PH(20)
+    PH(21) PH(22)
+    virtual void SetShadeColor(uint32_t color);            // +0x5c
+    PH(24) PH(25) PH(26) PH(27) PH(28) PH(29) PH(30)
+    virtual void SetFlag(int flag, bool value);            // +0x7c
+    virtual void SetCaption(const wchar_t* pText);         // +0x80
+    PH(33) PH(34) PH(35) PH(36)
+    virtual void Invalidate();                             // +0x94
+#undef PH
+};
+struct IWindowManager_s005dbd20 {
+#define PH(n) virtual void ph##n();
+    PH(0) PH(1) PH(2) PH(3) PH(4) PH(5) PH(6) PH(7) PH(8) PH(9) PH(10) PH(11) PH(12) PH(13) PH(14)
+    PH(15) PH(16) PH(17) PH(18) PH(19) PH(20)
+    virtual IWindow_s005dbd20* GetCapture(int type);                 // +0x54
+    PH(22)
+    virtual void SetCapture(int type, IWindow_s005dbd20* pWindow);   // +0x5c
+#undef PH
+};
+struct IWinProc_s005dbd20 {
+    virtual ~IWinProc_s005dbd20() {}
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual uint32_t GetEventFlags() = 0;
+    virtual bool HandleUIMessage(IWindow_s005dbd20* pWindow, const Message_s005dbd20& msg) = 0;
+};
+} }
+namespace SP {
+EA::UTFWin::IWindowManager_s005dbd20* WindowManager();   // 0x0067CAA0
+
+#define PH(n) virtual void ph##n();
+class cSPEditorMouseListener_s005dbd20 {
+public:
+    PH(0) PH(1) PH(2) PH(3) PH(4) PH(5) PH(6) PH(7) PH(8) PH(9) PH(10)
+#undef PH
+    virtual bool OnMouseDown(uint32_t button, float x, float y, uint32_t modifiers);   // +0x2c
+    virtual bool OnMouseUp(uint32_t button, float x, float y, uint32_t modifiers);     // +0x30
+    virtual void OnMouseMove(float x, float y, uint32_t modifiers);                    // +0x34
+    virtual void OnMouseWheel(uint32_t button, float x, float y, uint32_t modifiers);  // +0x38
+    void OnKeyDown(uint32_t key, uint32_t modifiers);    // 0x00585830
+    void OnKeyUp(uint32_t key, uint32_t modifiers);      // 0x00585860
+};
+
+class cSPEditorKeyWinProc_s005dbd20 : public EA::UTFWin::IWinProc_s005dbd20 {
+public:
+    virtual bool HandleUIMessage(EA::UTFWin::IWindow_s005dbd20* pWindow, const EA::UTFWin::Message_s005dbd20& msg);
+    int mRefCount;                         // +0x4
+    uint32_t mUnknown8;                    // +0x8
+    cSPEditorMouseListener_s005dbd20* mpListener;    // +0xc
+};
+
+class cSPEditorInputWinProc_s005dbd20 : public EA::UTFWin::IWinProc_s005dbd20 {
+public:
+    virtual bool HandleUIMessage(EA::UTFWin::IWindow_s005dbd20* pWindow, const EA::UTFWin::Message_s005dbd20& msg);
+    int mRefCount;                         // +0x4
+    uint32_t mUnknown8;                    // +0x8
+    cSPEditorMouseListener_s005dbd20* mpListener;    // +0xc
+};
+
+// @ 0x005dbef0
+bool cSPEditorKeyWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005dbd20* pWindow, const EA::UTFWin::Message_s005dbd20& msg)
+{
+    switch (msg.eventType) {
+    case 1:
+        if (mpListener)
+            mpListener->OnKeyDown(msg.key.vkey, msg.modifiers);
+        return true;
+    case 2:
+        if (mpListener)
+            mpListener->OnKeyUp(msg.key.vkey, msg.modifiers);
+        return true;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        return true;
+    }
+    return false;
+}
+
+// @ 0x005dbf80
+bool cSPEditorInputWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005dbd20* pWindow, const EA::UTFWin::Message_s005dbd20& msg)
+{
+    EA::UTFWin::IWindow_s005dbd20* const pCapture = WindowManager()->GetCapture(1);
+    if (WindowManager()->GetCapture(1) != pWindow)
+        return false;
+    switch (msg.eventType) {
+    case 1:
+        if (mpListener)
+            mpListener->OnKeyDown(msg.key.vkey, msg.modifiers);
+        return true;
+    case 2:
+        if (mpListener)
+            mpListener->OnKeyUp(msg.key.vkey, msg.modifiers);
+        return true;
+    case 5:
+        return true;
+    case 6:
+        if (msg.button == 1000) {
+            if (mpListener && mpListener->OnMouseDown(msg.button, msg.mouse.x, msg.mouse.y, msg.modifiers))
+                return true;
+            return false;
+        }
+        return true;
+    case 8:
+        if (mpListener)
+            mpListener->OnMouseMove(msg.mouse.x, msg.mouse.y, msg.modifiers);
+        return true;
+    case 9:
+        if (mpListener)
+            mpListener->OnMouseWheel(msg.button, msg.mouse.x, msg.mouse.y, msg.modifiers);
+        return true;
+    case 0x287259F6:
+        return true;
+    case 7:
+        if (msg.button == 1000) {
+            pCapture->SetFlag(1, false);
+            WindowManager()->SetCapture(1, pWindow);
+            WindowManager()->SetCapture(0, pWindow);
+            if (!mpListener)
+                return false;
+            if (!mpListener->OnMouseUp(msg.button, msg.mouse.x, msg.mouse.y, msg.modifiers))
+                return false;
+        }
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
+
+// ---- items of slice s005dc5a0 (button panel selection) -----------------------
+namespace port_005dc5a0 {
+struct IWindow_s005dc5a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual int  GetValue();                           // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetState(bool a, bool b);             // +0x7c
+};
+
+struct cSPUILayout_s005dc5a0 {
+    char pad[0x18];
+    IWindow_s005dc5a0* FindWindowByID(unsigned int id, bool recurse);   // 0x008105b0
+};
+
+struct ButtonPanel {
+    char pad[0x14];
+    cSPUILayout_s005dc5a0 mLayoutA;        // +0x14
+    cSPUILayout_s005dc5a0 mLayoutB;        // +0x2c
+    void Select(int value);
+    // The button with this id, looked up in the first layout and then in the second.
+    IWindow_s005dc5a0* FindButton(unsigned int id)
+    {
+        IWindow_s005dc5a0* pWin = mLayoutA.FindWindowByID(id, true);
+        if (pWin)
+            return pWin;
+        return mLayoutB.FindWindowByID(id, true);
+    }
+};
+
+extern "C" unsigned int g_1519a54[];   // three button ids
+
+// @ 0x005dc5a0
+void ButtonPanel::Select(int value)
+{
+    for (int i = 0; i < 3; ++i) {
+        unsigned int id = g_1519a54[i];
+        IWindow_s005dc5a0* pWin = FindButton(id);
+        if (pWin) {
+            if (pWin->GetValue() == value)
+                pWin->SetState(true, true);
+            else
+                pWin->SetState(true, false);
+        }
+    }
+}
+}  // namespace port_005dc5a0

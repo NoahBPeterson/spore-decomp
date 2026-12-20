@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Slider.cpp  ?FUN_00983b00@@YGPBDH@Z  00983b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Slider.cpp  ?FUN_009840d0@@YGPBDH@Z  009840d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Slider.cpp  ??0WinSlider_s0098_5ad0@UTFWinControls@EA@@QAE@XZ  00985ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

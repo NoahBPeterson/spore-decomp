@@ -1079,3 +1079,197 @@ void cSPEditorModel::SetSkinColor(unsigned int i, cSPColorRGB color)
     mSkinColors[i] = color;
 }
 }  // namespace SP
+
+// @ 0x004ae040
+namespace SP {
+void cSPEditorModel_s004a_d550::ClearHighlights()
+{
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        block->ClearHighlight();
+    }
+}
+}  // namespace SP
+
+// @ 0x004ae090
+namespace SP {
+void cSPEditorModel_s004a_d550::SetHighlights(int state)
+{
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        block->SetHighlight(state, 0);
+    }
+}
+}  // namespace SP
+
+// @ 0x004ae0f0
+namespace SP {
+bool cSPEditorModel_s004a_d550::SnapBlocks()
+{
+    bool result = true;
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        if (block->mParentBlock && !block->mFlags.test(7) && !block->mFlags.test(0x1f)) {
+            bool snapped = block->Snap(block->GetSnapPosition(true), block->GetSnapNormal(true));
+            result = result && snapped;
+        }
+    }
+    return result;
+}
+}  // namespace SP
+
+// @ 0x004ae260
+namespace SP {
+bool cSPEditorModel_s004a_d550::LoadBlocks(void* source, cSPEditorPhysicsWorld_s004a_d550* world, bool a, bool b)
+{
+    mbAllBlocksLoaded = true;
+    mPhysicsWorld = world;
+    int group = 0;
+    if (world) group = world->GetGroup();
+    for (int i = 0, n = mBlockList.size(); i < n; i++)
+        mbAllBlocksLoaded = mBlockList[i]->Load(source, group, mBounds, a, b) && mbAllBlocksLoaded;
+    if (mPhysicsWorld) mPhysicsWorld->AttachModel(this);
+    return true;
+}
+}  // namespace SP
+
+// ---- items of slice s004af210 begin (vector helpers) ----
+struct Block194_s004a_fbf0 { uint32_t d[0x76]; };
+struct VecBase_s004a_fbf0 {
+    char* mpBegin;      // +0x0
+    char* mpEnd;        // +0x4
+    char* mpCapacity;   // +0x8
+    char* mpAllocName;  // +0xc
+
+    void Resize4(unsigned int n);     // 0x4afbf0
+    void Resize4F(unsigned int n);    // 0x4afc80
+    void Resize24(unsigned int n);    // 0x4aff80
+    void Resize1d8(unsigned int n);   // 0x4afd00
+    void Reserve194(unsigned int n);  // 0x4afdd0
+    Block194_s004a_fbf0* Erase194(Block194_s004a_fbf0* dst, Block194_s004a_fbf0* end);  // 0x4b0340
+    void* Init8();                    // 0x4b0040
+
+    // out-of-line vector primitives: thiscall, ecx is the vector base, the callee pops the stack args
+    void FUN_00454280(char* first, char* last);            // 0x454280
+    void FUN_004b0590(char* end, int n, void** out);       // 0x4b0590
+    void FUN_004b0a10(char* end, int n, void** out);       // 0x4b0a10
+    void FUN_004b1800(char* end, int n, void* elem);       // 0x4b1800
+    void FUN_004b11f0(char* end, int n, void* elem);       // 0x4b11f0
+    void FUN_004b0490(char* first, char* last);            // 0x4b0490
+    char* FUN_004769b0(char* first, char* last);           // 0x4769b0
+    void FUN_004b0180(void* local);                        // 0x4b0180
+};
+extern "C" const float g_1485378;  // 0.0f @ 0x01485378
+// ---- items of slice s004af210 end
+
+// @ 0x004afbf0
+void VecBase_s004a_fbf0::Resize4(unsigned int n)
+{
+    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
+    if (count < n) {
+        void* local = 0;
+        FUN_004b0590(mpEnd, (int)(n - count), &local);
+        if (local != 0) {
+            (*(void(__thiscall*)(void*))(*(uint32_t*)local + 8))(local);
+        }
+    }
+    else {
+        FUN_00454280(mpBegin + n * 4, mpEnd);
+    }
+}
+
+// @ 0x004afc80
+void VecBase_s004a_fbf0::Resize4F(unsigned int n)
+{
+    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
+    if (count < n) {
+        float local = g_1485378;
+        FUN_004b0a10(mpEnd, (int)(n - count), (void**)&local);
+    }
+    else {
+        FUN_004769b0(mpBegin + n * 4, mpEnd);
+    }
+}
+
+// ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
+extern "C" int __cdecl FUN_0042dee0(...);  // 0x0042dee0
+struct C_004afd00 { void FUN_004afd00(unsigned int); };  // 0x004afd00
+struct C_004b00a0 { void FUN_004b00a0(unsigned int); };  // 0x004b00a0
+struct C_004b0140 { int FUN_004b0140(); };  // 0x004b0140
+struct C_004b0180 { void FUN_004b0180(unsigned int); };  // 0x004b0180
+extern "C" void __cdecl FUN_004b03f0(...);  // 0x004b03f0
+extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
+#pragma pack(push, 1)
+struct Fr0_004afdd0 {
+    int v_l652;
+    int v_l648;
+    int v_l644;
+    int dead0[152];
+    int v_l32;
+    int v_l28;
+    int v_l24[5];
+};
+#pragma pack(pop)
+
+struct D_004afdd0 { void FUN_004afdd0(int a4); };
+// @ 0x004afdd0
+void D_004afdd0::FUN_004afdd0(int a4)
+{
+    Fr0_004afdd0 fb;
+    if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+        if ((unsigned int)a4 < (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+            ((C_004afd00*)(int)this)->FUN_004afd00((unsigned int)a4);
+        }
+        ((C_004b00a0*)(int)&fb.v_l24)->FUN_004b00a0((unsigned int)(int)this);
+        ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
+        ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
+    } else {
+        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
+        fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
+        fb.v_l648 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l648 != 0) {
+            if ((int)*(int*)((char*)fb.v_l648 - 4) != 0) {
+                fb.v_l644 = fb.v_l648;
+                FUN_00f47380((unsigned int)fb.v_l644);
+            }
+        }
+        fb.v_l28 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472);
+        *(int*)(char*)(int)this = fb.v_l32;
+        *(int*)((char*)(int)this + 4) = fb.v_l28 * 472 + fb.v_l32;
+        *(int*)((char*)(int)this + 8) = (int)(int)(a4 * 472 + (int)*(int*)(char*)(int)this);
+    }
+    return;
+}
+// ---- items of slice s004afdd0 end
+
+// ---- items of slice s004aff80 begin (lifted, byte-exact) ----
+struct C_00409c00 { void FUN_00409c00(); };
+struct C_004b0490 { int FUN_004b0490(unsigned int, unsigned int); };
+struct C_004b1800 { int FUN_004b1800(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004aff80 {
+    int dead0[6];
+    int v_l84;
+    int v_l80;
+    int dead1[12];
+    int v_l28[6];
+};
+#pragma pack(pop)
+
+struct D_004aff80 { void FUN_004aff80(int a4); };
+// @ 0x004aff80
+void D_004aff80::FUN_004aff80(int a4)
+{
+    Fr0_004aff80 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24)) {
+        ((C_00409c00*)(int)&fb.v_l28)->FUN_00409c00();
+        fb.v_l84 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24));
+        fb.v_l80 = (int)(int)*(int*)((char*)(int)this + 4);
+        ((C_004b1800*)(int)this)->FUN_004b1800((unsigned int)fb.v_l80, (unsigned int)fb.v_l84, (unsigned int)(int)&fb.v_l28);
+    } else {
+        ((C_004b0490*)(int)this)->FUN_004b0490((unsigned int)(int)(a4 * 24 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+    }
+    return;
+}
+// ---- items of slice s004aff80 end

@@ -15,6 +15,7 @@
 ../src/game/SPEngine/_at_007a0000.cpp  ??0cStaticBufferDraw@@QAE@XZ  007a3df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?FreeArrayBlock@@YIXPAPAX@Z  007a41a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?FUN_007a41c0@@YAXPAX@Z  007a41c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007a0000.cpp  ?Reserve@cStaticBuffer_s007a4910@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?ScalarDelete@TextRenderWare@@QAEPAXE@Z  007a88b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?FindAndErase@TextureListOwner@@QAE_NPAH@Z  007a9130  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?Resize@VecV20@@QAEXI@Z  007a1100  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

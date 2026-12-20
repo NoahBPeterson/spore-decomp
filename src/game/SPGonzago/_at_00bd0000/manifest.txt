@@ -19,3 +19,10 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTagged@cCelestialBody_s00bd_5ea0@SP@@QAEXPAX@Z  00bd6230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?ReadStarRecordDeque@@YAXPAUSaveReaderView_s00bd16d0@@AAUDeque64_s00bd16d0@@@Z  00bd16d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?Fn_00bd2560@@YIXPAX0PAUcStr8@@@Z  00bd2560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?CanUseSuperweapon@cCity_s00bda080@@QAE_N_N@Z  00bda080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?CountBuildings@cCity_s00bda190@@QAEHHH@Z  00bda190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?SerializeTradePartners_s00bda470@@YAXPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTextCultureTargetInfo_s00bda590@@YA_NPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdbe50@CStub_s00bdbe50@@QAEXXZ  00bdbe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc6f0@@YA_NPAXPAURange6f0@@@Z  00bdc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  _FUN_00bdc800@8  00bdc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

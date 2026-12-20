@@ -630,6 +630,9 @@ extern "C" int __fastcall FUN_00675370(char* p) throw(...)
     return (int)(p + 0x28);
 }
 
+// @ 0x00675390
+const char* __stdcall FUN_00675390(int) { return "achievement_test [-give <guid>] || [[-guid <accumulator guid>] [-bits <bitfield>]] || [-cheater] || -ui"; }
+
 // @ 0x00675cc0
 FourHashMaps::~FourHashMaps()
 {}

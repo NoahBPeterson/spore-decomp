@@ -519,22 +519,6 @@ virtual void v11();
     void DrawText(float a, float b, float c, float d, const wchar_t* pText, int nLen, const void* pStyle,
                   TextLayout* pLayout, void* pExtra);
 };
-void GlyphRenderer::DrawText(float a, float b, float c, float d, const wchar_t* pText, int nLen, const void* pStyle,
-                             TextLayout* pLayout, void* pExtra) {
-    if (mpTarget == 0)
-        mpTarget = (char*)this + 0x24;
-    if (nLen == -1) {
-        nLen = (int)((size_t)wcslen(pText));
-    }
-    if (pStyle == 0)
-        pStyle = g_defaultTextStyle;
-    if (pLayout == 0)
-        pLayout = &g_defaultTextLayout;
-    GlyphFixedVec glyphs;
-    glyphs.resize(nLen * 2);
-    int n = pLayout->LayoutTextLine(pText, nLen, a, b, c, d, pStyle, glyphs.mpBegin, nLen * 2, pExtra);
-    DrawGlyphs(glyphs.mpBegin, n, pStyle);
-}
 struct UIRes { void* Dtor(unsigned char flags); };
 // ---- items of slice s009568c0 end
 
@@ -1365,6 +1349,169 @@ SimpleVectorCell_s0095_59a0* gCellList = 0;  // 0x0166aac0
 }
 // ---- items of slice s009559a0 end
 
+// ---- text-glyph helpers moved from slice s009559a0 (stand-ins carry the slice suffix) ----
+namespace EA {
+namespace Drawing {
+struct Vertex2D_s0095_59a0 {
+  float x, y;
+  uint32_t c;
+  float u, v;
+};
+}  // namespace Drawing
+namespace Text {
+struct IVt10_s0095_59a0 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3f();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+  virtual unsigned int v9();  // +0x24
+};
+struct IVt4_s0095_59a0 {
+  virtual void v0(); virtual void v1(); virtual void v2();
+  virtual void* v3(int id);  // +0xc
+};
+struct GlyphAttributes_s0095_59a0 {  // 0x28
+  IVt10_s0095_59a0* mpObject;  // +0x0
+  float mfPenX;                // +0x4
+  float mfPenY;                // +0x8
+  float mfX1;                  // +0xc
+  float mfY1;                  // +0x10
+  float mfX2;                  // +0x14
+  float mfY2;                  // +0x18
+  float mfAdvanceX;            // +0x1c
+  float mfAdvanceY;            // +0x20
+  unsigned short mGlyphId;     // +0x24
+  unsigned short mPad;         // +0x26
+};
+struct GlyphDisplayEntry_s0095_59a0 : GlyphAttributes_s0095_59a0 {};
+struct GlyphLayoutInfo_s0095_59a0 {  // 0x20
+  IVt10_s0095_59a0* mpFont;  // +0x0
+  float mfPenX, mfPenY, mfAdvance, mfX1, mfY1, mfX2, mfY2;
+};
+struct TextStyle_s0095_59a0 {  // 0x228
+  char mPad[0x224];
+  unsigned int mColor;  // +0x224
+};
+struct FontMetrics_s0095_59a0 {  // u/v affine coefficients
+  char mPad[0xc];
+  float mfTx;  // +0xc
+  float mfTy;  // +0x10
+  float mfSx;  // +0x14
+  float mfSy;  // +0x18
+};
+}  // namespace Text
+namespace UTFWin {
+class Image_s0095_59a0 { public:
+  virtual void AddRef();
+  virtual void Release();
+};
+struct Renderable2DPart_s0095_59a0 {
+  Image_s0095_59a0* mpImage;
+  int mPrimType;
+  uint32_t mCount;
+};
+struct Renderable2DTextGlyphInfo_s0095_59a0 {  // 0xc
+  unsigned short mGlyphId;  // +0x0
+  float mU;                 // +0x4
+  float mV;                 // +0x8
+};
+struct Renderable2DTextSpan_s0095_59a0 {  // 0x14
+  void* mpFont;         // +0x0
+  uint32_t mVertStart;  // +0x4
+  uint32_t mGlyphStart; // +0x8
+  uint32_t mGlyphCount; // +0xc
+  uint32_t mCacheGen;   // +0x10
+};
+struct InsertTag_s0095_59a0 {};
+
+template <typename T, typename D>
+struct VectorT_s0095_59a0 {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+
+  void DoInsertValue(T* position, const T& value) { static_cast<D*>(this)->DoInsertValue(position, value); }
+  void push_back(const T& value) {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) T(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+  T& push_back() {
+    if (mpEnd < mpCapacity)
+      ++mpEnd;
+    else {
+      T temp;
+      DoInsertValue(mpEnd, temp);
+    }
+    return *(mpEnd - 1);
+  }
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  T& back() { return *(mpEnd - 1); }
+  void pop_back() { --mpEnd; }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+struct Vertex2DVector_s0095_59a0 : VectorT_s0095_59a0<Drawing::Vertex2D_s0095_59a0, Vertex2DVector_s0095_59a0> {
+  void DoInsertValue(Drawing::Vertex2D_s0095_59a0* position, const Drawing::Vertex2D_s0095_59a0& value);  // 0x00884d90
+  void DoInsertFromIterator(Drawing::Vertex2D_s0095_59a0* position, const Drawing::Vertex2D_s0095_59a0* first,
+                            const Drawing::Vertex2D_s0095_59a0* last, InsertTag_s0095_59a0);  // 0x00952b30
+  __forceinline void insert(Drawing::Vertex2D_s0095_59a0* position, const Drawing::Vertex2D_s0095_59a0* first,
+                            const Drawing::Vertex2D_s0095_59a0* last) {
+    DoInsertFromIterator(position, first, last, InsertTag_s0095_59a0());
+  }
+};
+struct PartVector_s0095_59a0 : VectorT_s0095_59a0<Renderable2DPart_s0095_59a0, PartVector_s0095_59a0> {
+  void DoInsertValue(Renderable2DPart_s0095_59a0* position, const Renderable2DPart_s0095_59a0& value);  // 0x00a27910
+};
+struct TextSpanVector_s0095_59a0 : VectorT_s0095_59a0<Renderable2DTextSpan_s0095_59a0, TextSpanVector_s0095_59a0> {
+  void DoInsertValue(Renderable2DTextSpan_s0095_59a0* position, const Renderable2DTextSpan_s0095_59a0& value);  // 0x00884d90
+};
+struct GlyphInfoVector_s0095_59a0 : VectorT_s0095_59a0<Renderable2DTextGlyphInfo_s0095_59a0, GlyphInfoVector_s0095_59a0> {
+  void DoInsertValue(Renderable2DTextGlyphInfo_s0095_59a0* position, const Renderable2DTextGlyphInfo_s0095_59a0& value);
+  void resize(unsigned int n);  // 0x009557e0
+};
+class Renderable2DBuilder_s0095_59a0 { public:
+  Vertex2DVector_s0095_59a0 mVerts;  // +0x0
+  uint32_t pad0[(0x2ef8 - 0xc) / 4];
+  PartVector_s0095_59a0 mParts;  // +0x2ef8
+  uint32_t pad1[(0x2fd0 - 0x2f04) / 4];
+  TextSpanVector_s0095_59a0 mTextSpans;  // +0x2fd0
+  uint32_t pad2[(0x3240 - 0x2fdc) / 4];
+  GlyphInfoVector_s0095_59a0 mGlyphInfos;  // +0x3240
+
+  void BeginPart(int primType, Image_s0095_59a0* pImage);  // 0x009531a0
+  __forceinline void EndPart(uint32_t count) {
+    if ((mParts.back().mCount += count) == 0) {
+      Image_s0095_59a0* pImage = mParts.back().mpImage;
+      if (pImage) pImage->Release();
+      mParts.pop_back();
+    }
+  }
+};
+class Draw2D_s0095_59a0 : public IDrawContext {
+ public:
+  Renderable2DBuilder_s0095_59a0* mpRenderable;  // +0x4
+  void* mpWindowMgr;                  // +0x8
+  uint32_t mColor;                    // +0xc
+  bool mbClip;                        // +0x10
+  EA::RectT_s0095_4a00<float> mClipRect;  // +0x14
+  Renderable2DBuilder_s0095_59a0 mDefaultRenderable;  // +0x24
+
+  __forceinline bool ClipContains(const Point2D& p) const { return mClipRect.Contains(p); }
+  __forceinline bool ClipContains(const Drawing::Vertex2D_s0095_59a0& v) const {
+    return mClipRect.mLeft <= v.x && mClipRect.mTop <= v.y && v.x < mClipRect.mRight &&
+           v.y < mClipRect.mBottom;
+  }
+  void DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_59a0*, unsigned, const EA::Text::TextStyle_s0095_59a0*);
+  void DrawTextGlyphs(const unsigned short*, const EA::Text::GlyphLayoutInfo_s0095_59a0*, unsigned);
+  void FUN_00956310(const Drawing::Vertex2D_s0095_59a0*, unsigned, EA::Text::IVt4_s0095_59a0*);
+  void FUN_00956500(const Drawing::Vertex2D_s0095_59a0*, unsigned, EA::Text::IVt4_s0095_59a0*);
+  void FUN_00956730(float, float, EA::Text::IVt4_s0095_59a0*);
+  void FUN_009567c0(float, float, EA::Text::IVt4_s0095_59a0*, const EA::RectT_s0095_4a00<float>*);
+  void FUN_00956830(const EA::RectT_s0095_4a00<float>*, EA::Text::IVt4_s0095_59a0*, const EA::RectT_s0095_4a00<float>*);
+  void RectBlit(const EA::RectT_s0095_4a00<float>*, const EA::RectT_s0095_4a00<float>*, void*);
+};
+}  // namespace UTFWin
+}  // namespace EA
+
 // ---- items of slice s00fb2ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct E40 { unsigned d[10]; };
 struct Vec40 {
@@ -2086,6 +2233,59 @@ void Draw2D_s0095_3430::DrawQuadUV(float x0, float y0, float x1, float y1)
 }
 }}  // namespace EA::UTFWin
 
+uint32_t __cdecl ClipPolygon2D(const void* pRect, const void* pIn, uint32_t nIn, void* pOut, uint32_t nOutMax);  // 0x00917e10
+
+// @ 0x009539c0
+namespace EA { namespace UTFWin {
+__forceinline void SetVert(Vertex2D& v, const Point2D& p, uint32_t c) {
+  v.x = p.x;
+  v.y = p.y;
+  v.c = c;
+  v.u = 0.0f;
+  v.v = 0.0f;
+}
+void Draw2D_s0095_3430::FillQuad(const Point2D* p0, const Point2D* p1, const Point2D* p2, const Point2D* p3) {
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+
+  bool bInside = true;
+  if (mbClip) {
+    const Rect& r = mClipRect;
+    bInside = p0->x >= r.m[0] && p0->y >= r.m[1] && r.m[2] > p0->x && r.m[3] > p0->y &&
+              p1->x >= r.m[0] && p1->y >= r.m[1] && r.m[2] > p1->x && r.m[3] > p1->y &&
+              p2->x >= r.m[0] && p2->y >= r.m[1] && r.m[2] > p2->x && r.m[3] > p2->y &&
+              p3->x >= r.m[0] && p3->y >= r.m[1] && r.m[2] > p3->x && r.m[3] > p3->y;
+  }
+
+  if (bInside) {
+    mpRenderable->BeginPart(2, 0);
+    AddVertexInline(mpRenderable, *p0, mColor);
+    AddVertexInline(mpRenderable, *p1, mColor);
+    AddVertexInline(mpRenderable, *p2, mColor);
+    AddVertexInline(mpRenderable, *p3, mColor);
+    mpRenderable->EndPart(4);
+    return;
+  }
+
+  Vertex2D verts[4];
+  Vertex2D clipped[8];
+  SetVert(verts[0], *p0, mColor);
+  SetVert(verts[1], *p1, mColor);
+  SetVert(verts[2], *p2, mColor);
+  SetVert(verts[3], *p3, mColor);
+
+  const uint32_t n = ::ClipPolygon2D(&mClipRect, verts, 4, clipped, 8);
+  if (n == 0) return;
+
+  mpRenderable->BeginPart(1, 0);
+  for (uint32_t i = 2; i < n; ++i) {
+    mpRenderable->mVerts.push_back(clipped[0]);
+    mpRenderable->mVerts.push_back(clipped[i - 1]);
+    mpRenderable->mVerts.push_back(clipped[i]);
+  }
+  mpRenderable->EndPart(n * 3 - 6);
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x00953eb0
 namespace EA { namespace UTFWin {
 void Draw2D_s0095_3430::FillGradH(const Rect& r, uint32_t color0, uint32_t color1)
@@ -2357,6 +2557,325 @@ void CellData_s0095_4a00::FUN_009558c0()
 }
 }}  // namespace EA::SP
 
+// @ 0x009559a0
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::DrawTextGlyphs(const EA::Text::GlyphDisplayEntry_s0095_59a0* pEntries, unsigned int count,
+                                       const EA::Text::TextStyle_s0095_59a0* pStyle) {
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+  if (count == 0) return;
+
+  mpRenderable->BeginPart(2, (Image_s0095_59a0*)g_uiImage);
+
+  unsigned int color;
+  if (pEntries->mpObject->v9() == 0x20)
+    color = 0xffffffff;
+  else
+    color = ModulateARGB32(mColor, pStyle->mColor);
+
+  const unsigned int glyphBase = mpRenderable->mGlyphInfos.size();
+  mpRenderable->mGlyphInfos.resize(glyphBase + count);
+
+  Renderable2DTextGlyphInfo_s0095_59a0* pGlyph = mpRenderable->mGlyphInfos.mpBegin + glyphBase;
+
+  Renderable2DTextSpan_s0095_59a0 span;
+  span.mpFont = pEntries->mpObject;
+  span.mVertStart = (unsigned int)(mpRenderable->mVerts.mpEnd - mpRenderable->mVerts.mpBegin);
+  span.mGlyphStart = glyphBase;
+  span.mGlyphCount = count;
+  span.mCacheGen = 0;
+  pEntries->mpObject->v2();
+  mpRenderable->mTextSpans.push_back(span);
+
+  const EA::Text::GlyphDisplayEntry_s0095_59a0* pEnd = pEntries + count;
+  for (const EA::Text::GlyphDisplayEntry_s0095_59a0* p = pEntries; p < pEnd; ++p) {
+    pGlyph->mGlyphId = p->mGlyphId;
+    pGlyph->mU = 0.0f;
+    pGlyph->mV = 0.0f;
+
+    float fLeft = (float)floor(p->mfX1);
+    float fTop = (float)floor(p->mfY1);
+    float fRight = (float)floor(p->mfX2);
+    float fBottom = (float)floor(p->mfY2);
+
+    if (mbClip) {
+      float d = mClipRect.mLeft - fLeft;
+      if (0.0f < d) {
+        pGlyph->mU = d;
+        fLeft = mClipRect.mLeft;
+      }
+      d = mClipRect.mTop - fTop;
+      if (0.0f < d) {
+        pGlyph->mV = d;
+        fTop = mClipRect.mTop;
+      }
+      if (mClipRect.mRight < fRight) fRight = mClipRect.mRight;
+      if (mClipRect.mBottom < fBottom) fBottom = mClipRect.mBottom;
+      if (fRight < fLeft || fBottom < fTop) {
+        fRight = fLeft;
+        fBottom = fTop;
+      }
+    }
+
+    Drawing::Vertex2D_s0095_59a0 v;
+    v.x = fLeft;
+    v.y = fTop;
+    v.c = color;
+    v.u = 0.0f;
+    v.v = 0.0f;
+    mpRenderable->mVerts.push_back(v);
+
+    v.x = fRight;
+    v.y = fTop;
+    v.u = 1.0f;
+    v.v = 0.0f;
+    mpRenderable->mVerts.push_back(v);
+
+    v.x = fRight;
+    v.y = fBottom;
+    v.u = 1.0f;
+    v.v = 1.0f;
+    mpRenderable->mVerts.push_back(v);
+
+    v.x = fLeft;
+    v.y = fBottom;
+    v.u = 0.0f;
+    v.v = 1.0f;
+    mpRenderable->mVerts.push_back(v);
+
+    ++pGlyph;
+  }
+
+  mpRenderable->EndPart(count * 4);
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00955e20
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::DrawTextGlyphs(const unsigned short* pGlyphIds, const EA::Text::GlyphLayoutInfo_s0095_59a0* pInfos,
+                                       unsigned int count) {
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+
+  const EA::Text::GlyphLayoutInfo_s0095_59a0* pEnd = pInfos + count;
+  for (const EA::Text::GlyphLayoutInfo_s0095_59a0* pRun = pInfos;;) {
+    unsigned int run = 0;
+    if (pRun < pEnd) {
+      const EA::Text::GlyphLayoutInfo_s0095_59a0* q = pRun;
+      do {
+        if (pRun->mpFont != q->mpFont) break;
+        ++q;
+        ++run;
+      } while (q != pEnd);
+    }
+    if (run == 0) return;
+
+    mpRenderable->BeginPart(2, (Image_s0095_59a0*)g_uiImage);
+
+    const unsigned int runColor = mColor;
+    const unsigned int glyphBase = mpRenderable->mGlyphInfos.size();
+    mpRenderable->mGlyphInfos.resize(glyphBase + run);
+
+    Renderable2DTextGlyphInfo_s0095_59a0* pGlyph = mpRenderable->mGlyphInfos.mpBegin + glyphBase;
+
+    Renderable2DTextSpan_s0095_59a0 span;
+    span.mpFont = pRun->mpFont;
+    span.mVertStart = (unsigned int)(mpRenderable->mVerts.mpEnd - mpRenderable->mVerts.mpBegin);
+    span.mGlyphStart = glyphBase;
+    span.mGlyphCount = run;
+    span.mCacheGen = 0;
+    pRun->mpFont->v2();
+    mpRenderable->mTextSpans.push_back(span);
+
+    const EA::Text::GlyphLayoutInfo_s0095_59a0* q = pRun + run;
+    for (const EA::Text::GlyphLayoutInfo_s0095_59a0* p = pRun; p < q; ++p) {
+      pGlyph->mGlyphId = *pGlyphIds++;
+      pGlyph->mU = 0.0f;
+      pGlyph->mV = 0.0f;
+
+      float fLeft = (float)floor(p->mfX1);
+      float fTop = (float)floor(p->mfY1);
+      float fRight = (float)floor(p->mfX2);
+      float fBottom = (float)floor(p->mfY2);
+
+      if (mbClip) {
+        float d = mClipRect.mLeft - fLeft;
+        if (0.0f < d) {
+          pGlyph->mU = d;
+          fLeft = mClipRect.mLeft;
+        }
+        d = mClipRect.mTop - fTop;
+        if (0.0f < d) {
+          pGlyph->mV = d;
+          fTop = mClipRect.mTop;
+        }
+        if (mClipRect.mRight < fRight) fRight = mClipRect.mRight;
+        if (mClipRect.mBottom < fBottom) fBottom = mClipRect.mBottom;
+        if (fRight < fLeft || fBottom < fTop) {
+          fRight = fLeft;
+          fBottom = fTop;
+        }
+      }
+
+      Drawing::Vertex2D_s0095_59a0 v;
+      v.x = fLeft;
+      v.y = fTop;
+      v.c = runColor;
+      v.u = 0.0f;
+      v.v = 0.0f;
+      mpRenderable->mVerts.push_back(v);
+
+      v.x = fRight;
+      v.y = fTop;
+      v.u = 1.0f;
+      v.v = 0.0f;
+      mpRenderable->mVerts.push_back(v);
+
+      v.x = fRight;
+      v.y = fBottom;
+      v.u = 1.0f;
+      v.v = 1.0f;
+      mpRenderable->mVerts.push_back(v);
+
+      v.x = fLeft;
+      v.y = fBottom;
+      v.u = 0.0f;
+      v.v = 1.0f;
+      mpRenderable->mVerts.push_back(v);
+
+      ++pGlyph;
+    }
+
+    mpRenderable->EndPart(run * 4);
+    pRun = q;
+  }
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00956310
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::FUN_00956310(const Drawing::Vertex2D_s0095_59a0* pSrc, unsigned int count, EA::Text::IVt4_s0095_59a0* pObj) {
+  if (!pObj) return;
+  EA::Text::FontMetrics_s0095_59a0* pFont = (EA::Text::FontMetrics_s0095_59a0*)pObj->v3(0x1be6ab3);
+  if (!pFont) return;
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+
+  for (unsigned int n = 0; n < count; ++n) {
+    Drawing::Vertex2D_s0095_59a0 out[3];
+    out[0] = pSrc[n];
+    out[1] = pSrc[n + 1];
+    out[2] = pSrc[n + 2];
+    out[0].u = pFont->mfSx * out[0].u + pFont->mfTx;
+    out[0].v = pFont->mfSy * out[0].v + pFont->mfTy;
+    out[1].u = pFont->mfSx * out[1].u + pFont->mfTx;
+    out[1].v = pFont->mfSy * out[1].v + pFont->mfTy;
+    out[2].u = pFont->mfSx * out[2].u + pFont->mfTx;
+    out[2].v = pFont->mfSy * out[2].v + pFont->mfTy;
+
+    bool bClip = false;
+    if (mbClip) {
+      for (int i = 0; i < 3; ++i) {
+        const Point2D pt = {out[i].x, out[i].y};
+        if (!mClipRect.Contains(pt)) {
+          bClip = true;
+          break;
+        }
+      }
+    }
+    if (!bClip) {
+      mpRenderable->BeginPart(1, (Image_s0095_59a0*)pFont);
+      InsertTag_s0095_59a0 tag;
+      mpRenderable->mVerts.DoInsertFromIterator(mpRenderable->mVerts.mpEnd, out, out + 3, tag);
+      mpRenderable->EndPart(3);
+    }
+  }
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00956500
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::FUN_00956500(const Drawing::Vertex2D_s0095_59a0* pSrc, unsigned int count, EA::Text::IVt4_s0095_59a0* pObj) {
+  if (!pObj) return;
+  EA::Text::FontMetrics_s0095_59a0* pFont = (EA::Text::FontMetrics_s0095_59a0*)pObj->v3(0x1be6ab3);
+  if (!pFont) return;
+  if (!mpRenderable) mpRenderable = &mDefaultRenderable;
+
+  for (unsigned int n = 0; n < count; ++n) {
+    Drawing::Vertex2D_s0095_59a0 out[4];
+    out[0] = pSrc[n];
+    out[1] = pSrc[n + 1];
+    out[2] = pSrc[n + 2];
+    out[3] = pSrc[n + 3];
+    out[0].u = pFont->mfSx * out[0].u + pFont->mfTx;
+    out[0].v = pFont->mfSy * out[0].v + pFont->mfTy;
+    out[1].u = pFont->mfSx * out[1].u + pFont->mfTx;
+    out[1].v = pFont->mfSy * out[1].v + pFont->mfTy;
+    out[2].u = pFont->mfSx * out[2].u + pFont->mfTx;
+    out[2].v = pFont->mfSy * out[2].v + pFont->mfTy;
+    out[3].u = pFont->mfSx * out[3].u + pFont->mfTx;
+    out[3].v = pFont->mfSy * out[3].v + pFont->mfTy;
+
+    bool bClip = false;
+    if (mbClip) {
+      for (int i = 0; i < 4; ++i) {
+        const Point2D pt = {out[i].x, out[i].y};
+        if (!mClipRect.Contains(pt)) {
+          bClip = true;
+          break;
+        }
+      }
+    }
+    if (!bClip) {
+      mpRenderable->BeginPart(2, (Image_s0095_59a0*)pFont);
+      InsertTag_s0095_59a0 tag;
+      mpRenderable->mVerts.DoInsertFromIterator(mpRenderable->mVerts.mpEnd, out, out + 4, tag);
+      mpRenderable->EndPart(4);
+    }
+  }
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00956730
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::FUN_00956730(float x, float y, EA::Text::IVt4_s0095_59a0* pObj) {
+  if (!pObj) return;
+  EA::Text::FontMetrics_s0095_59a0* pFont = (EA::Text::FontMetrics_s0095_59a0*)pObj->v3(0x1be6ab3);
+  if (pFont) {
+    const float w = (float)*(int*)((char*)pFont + 0x1c);
+    const float h = (float)*(int*)((char*)pFont + 0x20);
+    EA::RectT_s0095_4a00<float> uv = {0.0f, 0.0f, 1.0f, 1.0f};
+    EA::RectT_s0095_4a00<float> rect = {x, y, x + w, y + h};
+    RectBlit(&rect, &uv, pFont);
+  }
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x009567c0
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::FUN_009567c0(float x, float y, EA::Text::IVt4_s0095_59a0* pObj, const EA::RectT_s0095_4a00<float>* pUV) {
+  if (!pObj) return;
+  EA::Text::FontMetrics_s0095_59a0* pFont = (EA::Text::FontMetrics_s0095_59a0*)pObj->v3(0x1be6ab3);
+  if (pFont) {
+    const float w = (float)*(int*)((char*)pFont + 0x1c);
+    const float h = (float)*(int*)((char*)pFont + 0x20);
+    EA::RectT_s0095_4a00<float> rect;
+    rect.mLeft = x;
+    rect.mTop = y;
+    rect.mRight = x + w;
+    rect.mBottom = y + h;
+    RectBlit(&rect, pUV, pFont);
+  }
+}
+}}  // namespace EA::UTFWin
+
+// @ 0x00956830
+namespace EA { namespace UTFWin {
+void Draw2D_s0095_59a0::FUN_00956830(const EA::RectT_s0095_4a00<float>* pDst, EA::Text::IVt4_s0095_59a0* pObj, const EA::RectT_s0095_4a00<float>* pUV) {
+  if (!pObj) return;
+  EA::Text::FontMetrics_s0095_59a0* pFont = (EA::Text::FontMetrics_s0095_59a0*)pObj->v3(0x1be6ab3);
+  if (!pFont) return;
+  RectBlit(pDst, pUV, pFont);
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x00956870
 void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 {
@@ -2463,6 +2982,25 @@ void GlyphRenderer::DrawText(float x, float y, const wchar_t* pText, int nLen, c
     GlyphFixedVec glyphs;
     glyphs.resize(nGlyphs);
     int n = pLayout->LayoutTextLine(pText, nLen, x, y, pStyle, glyphs.mpBegin, nGlyphs, pExtra);
+    DrawGlyphs(glyphs.mpBegin, n, pStyle);
+}
+
+// @ 0x00956c40
+void GlyphRenderer::DrawText(float a, float b, float c, float d, const wchar_t* pText, int nLen, const void* pStyle, TextLayout* pLayout, void* pExtra)
+{
+    if (mpTarget == 0)
+        mpTarget = (char*)this + 0x24;
+    if (nLen == -1) {
+        nLen = (int)wcslen(pText);
+    }
+    if (pStyle == 0)
+        pStyle = g_defaultTextStyle;
+    if (pLayout == 0)
+        pLayout = &g_defaultTextLayout;
+    int nGlyphs = nLen * 2;
+    GlyphFixedVec glyphs;
+    glyphs.resize(nGlyphs);
+    int n = pLayout->LayoutTextLine(pText, nLen, a, b, c, d, pStyle, glyphs.mpBegin, nGlyphs, pExtra);
     DrawGlyphs(glyphs.mpBegin, n, pStyle);
 }
 

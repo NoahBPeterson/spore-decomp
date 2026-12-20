@@ -830,6 +830,26 @@ char TextureManagerImpl::WriteTexture(int tex, int extra, char async)
     return ok;
 }
 
+// @ 0x007a97e0
+RefPtrSlot* RefPtrSlot::Assign(int* value)
+{
+    int* old = mPtr;
+    if (value != old) {
+        if (value)
+            _InterlockedIncrement((volatile long*)((char*)value + 0x10));
+        mPtr = value;
+        if (old) {
+            volatile long* rc = (volatile long*)((char*)old + 0x10);
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+    return this;
+}
+
 // @ 0x007a9840
 void DequeContainer::RemoveMatching(int* value)
 {
@@ -2058,6 +2078,14 @@ cLoadQueue_s007a_bc90::cLoadQueue_s007a_bc90()
 {
     mQueue.Init(0);
     mField70 = 0;
+}
+
+// @ 0x007ac1e0
+TextureManagerImpl::TextureManagerImpl()
+    : mIsInitialized(false), mInvalidRaster(0), mLoadingRaster(0),
+      mMutex(0, true), mArenaMutex(0, true),
+      mNumCacheFrames(10), mCurrentMipLodSetting(0), mUpdateCursor(0)
+{
 }
 
 struct D3DTexture_007ac2f0 {

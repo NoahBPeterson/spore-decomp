@@ -24,3 +24,5 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?UpdateGoalProgress@CLocoObject@@QAEXI@Z  00c431a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?RemoveCopyIfNeighbors@@YAPAV?$AutoRefCount@UCSpatialObject@@@@PAV1@00P6A_NPAUCSpatialObject@@@Z@Z  00c43270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  @FUN_00c448a0@12  00c448a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?OnPathCompleted@cLocomotiveObject_s00c44760@@UAEX_N@Z  00c44760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_0133a3b0@@YAXXZ  0133a3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

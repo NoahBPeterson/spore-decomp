@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
 extern "C" char g_1457fd8[];
+extern "C" char g_1457d58[];                 // 0x01457d58 vtbl_Swarm::SurfaceDecals
 
 // the slices' own placement new/delete win over <new>'s (a slice includes <new>; C2084 otherwise)
 #define __PLACEMENT_NEW_INLINE
@@ -634,6 +635,27 @@ struct cCurveKeyIO {
 };
 // ---- items of slice s00a85c00 end
 
+struct SurfaceDecals {
+    void* mpVtbl;           // +0x00
+    char pad[0x10];
+    int* mpDecals;          // +0x14 (array with a count in front)
+    SurfaceDecals* Destroy(unsigned int flags);
+};
+
+// @ 0x00a80b40
+SurfaceDecals* SurfaceDecals::Destroy(unsigned int flags)
+{
+    mpVtbl = g_1457d58;
+    _ReadWriteBarrier();
+    if (mpDecals && mpDecals[-1] != 0) {
+        operator delete[](mpDecals);
+    }
+    if (flags & 1) {
+        operator delete[](this);
+    }
+    return this;
+}
+
 // @ 0x00a81310
 void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
 {
@@ -835,6 +857,34 @@ void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
         out[4] = u;
         out[5] = v;
     }
+}
+
+// helpers for raw virtual calls on the cComponentBase subobject's references
+typedef void (__thiscall *VtblFn_s00a83f40)(void*);
+static inline void CallVtbl2_s00a83f40(void* obj) { ((VtblFn_s00a83f40*)(*(void***)obj))[2](obj); }
+struct Destr40980_s00a83f40 { void __thiscall call(void* begin, void* end); };  // 0x00a70980
+
+// cComponentBase subobject of cVisualEffect (this = cVisualEffect + 4)
+struct cComponentBaseSub {
+    char raw[0x184];
+    void Destruct();                                           // 0x00a83f40
+};
+
+// @ 0x00a83f40
+void cComponentBaseSub::Destruct()
+{
+    char* p = (char*)this;
+    if (*(void**)(p + 0x160))
+        CallVtbl2_s00a83f40(*(void**)(p + 0x160));
+    if (*(void**)(p + 0x158))
+        CallVtbl2_s00a83f40(*(void**)(p + 0x158));
+    char* vec = p + 0x144;
+    ((Destr40980_s00a83f40*)vec)->call(*(void**)vec, *(void**)(vec + 4));
+    char* begin = *(char**)vec;
+    if (begin && ((int*)begin)[-1] != 0)
+        operator delete(begin);
+    *(void**)(p + 0x04) = g_13f21d4;
+    *(void**)(p + 0x08) = g_13ef094;
 }
 
 // @ 0x00a84460

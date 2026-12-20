@@ -1,4 +1,16 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00410000.cpp  ?scalarDeletingDtor@BakeJobBaseDtor_s00410d40@@QAEPAU1@I@Z  00410d40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?Vector3_Add@@YAPAUVector3_s0041ddb0@@PAU1@PBU1@@Z  0041ddb0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?CopyRangeRet@@YAPAXPAX00@Z  0041de20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?Vector3_Scale@@YAPAUVector3_s0041ddb0@@PAU1@PBMPBU1@@Z  0041de40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?rfind@WStr_s0041dfc0@@QAEH_WI@Z  0041dfc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?clearDtors@TransformVec_s0041e090@@QAEXXZ  0041e090  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?FUN_0041e0d0@D_0041e0d0@@QAEHH@Z  0041e0d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?resize@TransformVec_s0041e090@@QAEXI@Z  0041e3b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?push_back@TransformVec_s0041e090@@QAEXABUTransform_s0041e090@@@Z  0041e460  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ?reserve@Vec3Vec_s0041e4d0@@QAEXI@Z  0041e4d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ??1ByteVec_s0041e5d0@@QAE@XZ  0041e5d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ??1IPtrVec_s0041e640@@QAE@XZ  0041e640  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??0RefVector@@QAE@ABU0@@Z  0041eae0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1RefVector@@QAE@XZ  0041eb80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??4RefVector@@QAEAAU0@ABU0@@Z  0041ebe0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

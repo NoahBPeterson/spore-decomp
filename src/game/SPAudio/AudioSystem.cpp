@@ -10713,6 +10713,75 @@ void cTypeMapHolder::InitDefaultPriorities()
     mMap[0x1a527db] = 2;
 }
 
+// ---- fixed-capacity hash-map constructors (0x00a2f210 / 0x00a2f310 / 0x00a2f410) --------
+struct PoolBase_s00a2_e650 {
+    void* mpHead;
+    void* mpNext;
+    void init(void* mem, unsigned size, unsigned nodeSize, unsigned align, unsigned off);  // 0x00921260
+};
+struct FixedAlloc_s00a2_e650 {
+    PoolBase_s00a2_e650 pool;
+    void* mpBegin;
+    void* mpEnd;
+    unsigned nodeSize;
+    void* mpBuckets;
+    FixedAlloc_s00a2_e650(char* buf, unsigned size, char* buckets)
+    {
+        pool.mpHead = 0;
+        pool.init(buf, size, 0xc, 4, 0);
+        mpBegin = buf;
+        mpEnd = buf + size;
+        nodeSize = 0xc;
+        mpBuckets = buckets;
+    }
+};
+struct Policy_s00a2_e650 {
+    float maxLoad;
+    float growth;
+    unsigned nextResize;
+    unsigned Calc(unsigned n);  // 0x009213c0
+};
+unsigned __cdecl NextPrime_s00a2_e650(unsigned n);  // 0x00921340
+
+#define FIXED_HT_S00A2_E650(NAME, POOLOFF, POOLSZ, NB)                                                      \
+    struct NAME##Base {                                                                                     \
+        char pad0[8];                                                                                       \
+        unsigned mnBuckets;                                                                                 \
+        unsigned mnCount;                                                                                   \
+        Policy_s00a2_e650 mPolicy;                                                                          \
+        char pad1c[0x34 - 0x1c];                                                                            \
+        NAME##Base(unsigned nb, int a0, int* a1p, int* a1q, int a1, int* a1r, const FixedAlloc_s00a2_e650& al); \
+        ~NAME##Base();                                                                                      \
+        void Rehash(unsigned n);                                                                            \
+    };                                                                                                      \
+    struct NAME##Map : NAME##Base { /* the hash_map layer, inlined in retail */                            \
+        NAME##Map(unsigned nb, int* a0, int* a1, const FixedAlloc_s00a2_e650& al)                           \
+            : NAME##Base(nb, *a0, a1, &a0[1], *a1, a1, al) {}                                               \
+    };                                                                                                      \
+    struct NAME : NAME##Map {                                                                               \
+        NAME(int a0, int a1);                                                                               \
+    };                                                                                                      \
+    NAME::NAME(int a0, int a1)                                                                              \
+        : NAME##Map(NextPrime_s00a2_e650(NB), &a0, &a1,                                                      \
+                    FixedAlloc_s00a2_e650((char*)this + POOLOFF, POOLSZ, (char*)this + 0x34))               \
+    {                                                                                                       \
+        Policy_s00a2_e650 tmp;                                                                              \
+        tmp.maxLoad = 10000.0f;                                                                             \
+        tmp.growth = 2.0f;                                                                                  \
+        tmp.nextResize = 0;                                                                                 \
+        mPolicy = tmp;                                                                                      \
+        unsigned n = tmp.Calc(mnCount);                                                                     \
+        if (n > mnBuckets)                                                                                  \
+            Rehash(n);                                                                                      \
+    }
+
+// @ 0x00a2f210
+FIXED_HT_S00A2_E650(FHT1, 0x35c, 0x960, 0xc9)
+// @ 0x00a2f310
+FIXED_HT_S00A2_E650(FHT2, 0x1cc, 0x4b0, 0x65)
+// @ 0x00a2f410
+FIXED_HT_S00A2_E650(FHT3, 0x80c, 0x1770, 0x1f5)
+
 struct PoolLink_00a2f5d0 {
     PoolLink_00a2f5d0* mpNext;
 };

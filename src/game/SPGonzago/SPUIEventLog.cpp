@@ -14,6 +14,7 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/cEmpire.h"
+#include "SP/cGonzagoSubsystem.h"
 #include "SP/cPlanet.h"
 #include "SP/cStarManager.h"
 #include "SP/cString.h"
@@ -1324,6 +1325,101 @@ void cSPUIEventLog_s00dd_6a70::add_to_history(cFeedbackEvent_s00dd_6a70* ev)
     ((cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, 0);
 }
 
+// ---- items of slice s00dd7020 begin (stand-ins kept in the file's _s00dd_<addr> style)
+struct IWinProc_s00dd_7020 {
+    virtual void v00();
+    virtual void v04();
+};
+struct IProperty_s00dd_7020 {
+    virtual void AddRef();
+    virtual void Release();
+};
+template <typename T>
+class AutoRefCount_s00dd_7020 {
+  public:
+    AutoRefCount_s00dd_7020() : mpObject(0) {}
+    T** AsPPTypeParam()
+    {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+    T* mpObject;
+};
+struct PropertyManager_s00dd_7020 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual bool GetProperty(unsigned int id, IProperty_s00dd_7020** out);  // +0x30
+};
+struct PropertyList_s00dd_7020 {
+    void AddRef(IProperty_s00dd_7020* p);
+};
+extern PropertyManager_s00dd_7020* PropertyManager_get();     // 0x0067de30
+extern PropertyList_s00dd_7020 g_015a2ca8;                    // 0x015a2ca8
+extern float g_016a09bc;                                      // 0x016a09bc
+extern const char g_013f6b3c[];                               // 0x013f6b3c
+struct RBNode_s00dd_7020 {
+    RBNode_s00dd_7020* mpNodeLeft;
+    RBNode_s00dd_7020* mpNodeRight;
+    RBNode_s00dd_7020* mpNodeParent;
+    unsigned char mColor;
+    char pad0d[3];
+};
+struct EventMap_s00dd_7020 {
+    unsigned mCompare;
+    RBNode_s00dd_7020 mAnchor;
+    unsigned mnSize;
+    unsigned mAllocator;
+
+    EventMap_s00dd_7020() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+class cSPUIEventLog_s00dd_7020 : public IWinProc_s00dd_7020, public SP::cGonzagoSubsystem {
+  public:
+    unsigned       mGlobalAlpha;      // +0x20
+    bool           mbVisible;         // +0x24
+    char           pad25[3];
+    EventMap_s00dd_7020 mEvents;      // +0x28
+    unsigned       mLastEventEntered; // +0x44
+    float          mLastUpdateTime;   // +0x48
+    float          mLogPosition[2];   // +0x4c
+    float          mLogOffset[2];     // +0x54
+    float          mLogTop;           // +0x5c
+    float          mLogTopCurrent;    // +0x60
+    int            mHistorySize;      // +0x64
+    cSPUIAnimator* mpAnimator;        // +0x68
+    AutoRefCount_s00dd_7020<IProperty_s00dd_7020> mpTuningProps;  // +0x6c
+
+    cSPUIEventLog_s00dd_7020();
+};
+
+// @ 0x00dd7020
+cSPUIEventLog_s00dd_7020::cSPUIEventLog_s00dd_7020()
+    : mGlobalAlpha(0xff)
+    , mbVisible(true)
+    , mLastEventEntered(0)
+    , mLastUpdateTime(0.0f)
+    , mHistorySize(0)
+{
+    if (PropertyManager_get()->GetProperty(0x5c770db7, mpTuningProps.AsPPTypeParam()))
+        g_015a2ca8.AddRef(mpTuningProps.mpObject);
+
+    mLogTopCurrent = g_016a09bc;
+    mLogTop = mLogTopCurrent;
+    mpAnimator = new (g_013f6b3c, 0, 0, 0, 0) cSPUIAnimator();
+}
+
 // @ 0x00dd7160
 Manager_s00dd_7160::~Manager_s00dd_7160()
 {
@@ -1438,6 +1534,137 @@ bool EventLog_s00dd_7620::Fn(uint32_t ownerId, bool bRemove, uint32_t tag)
     if (keys.mpBegin && keys.mpBegin != keys.mBuf)
         FUN_00f47380(keys.mpBegin);
     return found;
+}
+
+// ---- items of slice s00dd7770 begin (stand-ins kept in the file's _s00dd_<addr> style)
+extern "C" char g_147ce34[];
+extern "C" char g_147ce24[];
+extern "C" char g_13eb938[];
+extern "C" char g_13ec458[];
+extern "C" char g_147cee0[];    // "UI/spAwardIconLayout"
+extern "C" char g_147cec8[];    // "EventLog_Award_Icons"
+struct cPtrVector_s00dd_7770 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void PushBackSlow(void** pPos, void** pValue);      // 0x00cd0550
+};
+extern cPtrVector_s00dd_7770 g_15a2c40;                 // 0x015a2c40
+struct IRef_s00dd_7770 {
+    virtual void V00();
+    virtual void Release();
+};
+struct Vec4_s00dd_7770 { float x, y, z, w; };
+Vec4_s00dd_7770* SPUIHelpers_GetMainWindowArea(Vec4_s00dd_7770* pOut);  // 0x00805ea0
+uint32_t FNV1_String8(const char* s, uint32_t seed, int caseFold);       // 0x00932e80
+struct cKey_s00dd_78b0 {
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+};
+struct cAwardLayout_s00dd_78b0 {
+    cAwardLayout_s00dd_78b0* Construct();                                // 0x00810000
+    bool Init(const cKey_s00dd_78b0& key, bool b, uint32_t flags);       // 0x008120d0
+};
+extern cAwardLayout_s00dd_78b0* g_16a095c;                              // 0x016a095c
+struct cFeedbackEvent_s00dd_7770 {
+    void* mpVtable;
+    void* mpVtable2;
+    uint8_t mPad_008[0x48 - 0x08];
+    float mRect0;
+    float mRect1;
+    float mRect2;
+    float mRect3;
+    IRef_s00dd_7770* mpRef;
+    uint8_t mPad_05c[0x68 - 0x5c];
+    char* mpBuffer;
+    uint8_t mPad_06c[0x70 - 0x6c];
+    char* mpBufferEnd;
+    uint8_t mPad_074[0x78 - 0x74];
+    cSPUILayout* mpLayout;
+
+    void FUN_00dd7770();
+    void FUN_00dd78b0();
+};
+struct LayoutStack_s00dd_7820 {
+    cSPUILayout** mpBegin;
+    cSPUILayout** mpEnd;
+    cSPUILayout** mpCapacity;
+    void DoInsertValue(cSPUILayout** position, cSPUILayout* const& value);  // 0x00cd0550
+};
+extern LayoutStack_s00dd_7820 gLayoutStack;                             // 0x015a2c40
+
+// @ 0x00dd7770
+void cFeedbackEvent_s00dd_7770::FUN_00dd7770()
+{
+    cSPUILayout* pLayout = mpLayout;
+    mpVtable = g_147ce34;
+    mpVtable2 = g_147ce24;
+    if (g_15a2c40.mpEnd < g_15a2c40.mpCapacity)
+    {
+        void** __restrict pSlot = g_15a2c40.mpEnd++;
+        if (pSlot)
+            *pSlot = pLayout;
+    }
+    else
+    {
+        g_15a2c40.PushBackSlow(g_15a2c40.mpEnd, (void**)&pLayout);
+    }
+    pLayout->SetVisibility(false);
+
+    char* pBuf = mpBuffer;
+    if (((mpBufferEnd - pBuf) & ~1) > 2 && pBuf)
+        operator delete[](pBuf);
+    if (mpRef)
+        mpRef->Release();
+    mpVtable2 = g_13ec458;
+    mpVtable = g_13eb938;
+}
+
+// @ 0x00dd7820
+void PrewarmEventLogItemLayouts()
+{
+    cSPUILayout* layouts[10];
+    for (int i = 0; i < 10; i++)
+        layouts[i] = (cSPUILayout*)GetEventLogItemLayout();
+    for (int i = 0; i < 10; i++) {
+        cSPUILayout* layout = layouts[i];
+        if (gLayoutStack.mpEnd < gLayoutStack.mpCapacity) {
+            cSPUILayout** __restrict p = gLayoutStack.mpEnd++;
+            if (p)
+                *p = layout;
+            layout->SetVisibility(false);
+        } else {
+            gLayoutStack.DoInsertValue(gLayoutStack.mpEnd, layout);
+            layout->SetVisibility(false);
+        }
+    }
+}
+
+// @ 0x00dd78b0
+void cFeedbackEvent_s00dd_7770::FUN_00dd78b0()
+{
+    PrewarmEventLogItemLayouts();
+    Vec4_s00dd_7770 area;
+    SPUIHelpers_GetMainWindowArea(&area);
+    float zero = 0.0f;
+    float height = area.w - area.y;
+    mRect0 = zero;
+    mRect1 = height;
+    mRect2 = zero;
+    mRect3 = zero;
+    if (g_16a095c)
+        return;
+    void* pMem = operator new(0x18, g_147cee0, 0, 0, 0, 0);
+    if (pMem)
+        g_16a095c = ((cAwardLayout_s00dd_78b0*)pMem)->Construct();
+    else
+        g_16a095c = 0;
+    cKey_s00dd_78b0 key;
+    key.mInstance = FNV1_String8(g_147cec8, 0x811c9dc5, 1);
+    key.mType = 0x510a95b;
+    key.mGroup = 0x40464100;
+    g_16a095c->Init(key, false, 0x5b598fa);
 }
 
 // ---- items of slice s00dd7970 begin (stand-ins kept in the file's _s00dd_<addr> style)
@@ -2171,4 +2398,30 @@ uint32_t cSPUIEventLog_s00dd_85c0::PostFeedbackEvent(uint32_t instanceID, uint32
     if (str.mpCapacity - str.mpBegin > 1 && str.mpBegin)
         operator delete[](str.mpBegin);
     return result;
+}
+
+// ---- items of slice s0136b420 begin (stand-ins kept in the file's _s00dd_<addr> style)
+extern "C" unsigned char g_013c5ce0[];
+extern "C" unsigned char g_014194ac[];
+extern "C" unsigned char g_0147d0bc[];
+extern "C" unsigned char g_016a0a60[];
+extern "C" unsigned char g_016a0a64[];
+extern "C" unsigned char g_016a0a68[];
+extern "C" int __cdecl FUN_00932e80(...);
+extern "C" int __cdecl FUN_011e07ef(...);
+
+// @ 0x0136b420
+extern "C" void __cdecl FUN_0136b420(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d0bc), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0a64 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)&g_015a2ca8));
+    *(int*)g_016a0a68 = (int)(t1004);
+    *(int*)&g_015a2ca8 = (int)((int)g_016a0a60);
+    *(int*)g_016a0a60 = (int)((int)g_014194ac);
+    g_016a0a6c = 32;
+    FUN_011e07ef((unsigned int)((int)g_013c5ce0));
+    return;
 }

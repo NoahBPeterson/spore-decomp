@@ -24,11 +24,13 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?EndField20@HandshakeParserRetail@Feed@SP@@QAEXXZ  005460d0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?EndScreenName@HandshakeParserRetail@Feed@SP@@QAEXXZ  00546110  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?StartElementHandler@HandshakeParserRetail@Feed@SP@@SAXPAXPB_WPAPB_W@Z  00546160  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?EndElementHandler@HandshakeParserRetail@Feed@SP@@SAXPAXPB_W@Z  005462f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?push_back@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXXZ  00547640  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?find_first_not_of@WideStringOps@eastl@@QBEIPB_WII@Z  00547900  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?find_last_not_of@WideStringOps@eastl@@QBEIPB_WII@Z  00547970  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  005497e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?CharTypeStringRFindFirstNotOf@eastl@@YAPB_WPB_W000@Z  00549840  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ?EraseRange@FeedVector_s00548a30@@QAEHHH@Z  00548a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?DoInsertValue@?$FeedVectorOps@UFeedDescription@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUFeedDescription@Feed@SP@@ABU345@@Z  00548b10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0FeedDescription@Feed@SP@@QAE@XZ  00546630  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ?FindRange@LinkMap@Feed@SP@@QAEPAULinkRange@23@PAU423@PBQB_W@Z  00548910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

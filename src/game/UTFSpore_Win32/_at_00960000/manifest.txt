@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00960000.cpp  _FUN_00960840  00960840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@S962d10@@QAEXXZ  00962d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@S962da0@@QAE_NXZ  00962da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00960000.cpp  ?f@S962f00@@QAEXXZ  00962f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

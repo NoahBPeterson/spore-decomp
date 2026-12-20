@@ -726,6 +726,24 @@ Matrix44f Inverse(const Matrix44f& m, float& det)
 }
 }}}  // namespace rw::math::fpu
 
+// ---- items of slice s0045df90 (BuildMatrix 0x0045eac0) begin
+template <int N> inline void UnusedSlots_s0045eac0() { unsigned int slots[N]; }
+struct MatrixRow_s0045eac0 { int x, y, z, w; MatrixRow_s0045eac0() {} };
+struct RowMatrix_s0045eac0 {
+    MatrixRow_s0045eac0 mRow0, mRow1, mRow2, mRow3;
+    RowMatrix_s0045eac0(const MatrixRow_s0045eac0& r0, const MatrixRow_s0045eac0& r1, const MatrixRow_s0045eac0& r2, const MatrixRow_s0045eac0& r3) { mRow0 = r0; mRow1 = r1; mRow2 = r2; mRow3 = r3; }
+    RowMatrix_s0045eac0(const RowMatrix_s0045eac0& m);                          // 0x0045dca0
+};
+MatrixRow_s0045eac0 TransformRow_s0045eac0(const MatrixRow_s0045eac0& row, void* arg);    // 0x0045edf0
+// @ 0x0045eac0
+RowMatrix_s0045eac0 BuildMatrix(const RowMatrix_s0045eac0& m, void* arg)
+{
+    RowMatrix_s0045eac0 result(TransformRow_s0045eac0(m.mRow0, arg), TransformRow_s0045eac0(m.mRow1, arg), TransformRow_s0045eac0(m.mRow2, arg), TransformRow_s0045eac0(m.mRow3, arg));
+    UnusedSlots_s0045eac0<19>();
+    return result;
+}
+// ---- items of slice s0045df90 end
+
 // @ 0x0045ebd0
 void DStr_s0045_df90::resize(unsigned int n)
 {
@@ -757,6 +775,37 @@ float __cdecl Determinant(const Matrix44f& m) throw(...)
               + (M(12) * M(9) - M(8) * M(13)) * M(6));
 }
 }}}
+
+// ---- items of slice s0045edf0 (lifted matrix * vector 0x0045edf0) begin
+__forceinline float il2c_idf(float v) { return v; }
+#pragma optimize("y", off)
+// @ 0x0045edf0
+extern "C" int __cdecl FUN_0045edf0(int a4, int a8, int a12)
+{
+    float v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    float v_l28;
+    float v_l36_i;
+    float v_l32;
+    v_l36_i = (float)(il2c_idf((float)((float)((float)(*(float*)(char*)a12 * (float)*(float*)(char*)a8) + (float)(*(float*)((char*)a12 + 16) * (float)*(float*)((char*)a8 + 4))) + (float)(*(float*)((char*)a12 + 32) * (float)*(float*)((char*)a8 + 8))) + (float)(*(float*)((char*)a12 + 48) * (float)*(float*)((char*)a8 + 12))));
+    v_l32 = (float)(il2c_idf((float)((float)((float)(*(float*)((char*)a12 + 4) * (float)*(float*)(char*)a8) + (float)(*(float*)((char*)a12 + 20) * (float)*(float*)((char*)a8 + 4))) + (float)(*(float*)((char*)a12 + 36) * (float)*(float*)((char*)a8 + 8))) + (float)(*(float*)((char*)a12 + 52) * (float)*(float*)((char*)a8 + 12))));
+    v_l28 = (float)(il2c_idf((float)((float)((float)(*(float*)((char*)a12 + 8) * (float)*(float*)(char*)a8) + (float)(*(float*)((char*)a12 + 24) * (float)*(float*)((char*)a8 + 4))) + (float)(*(float*)((char*)a12 + 40) * (float)*(float*)((char*)a8 + 8))) + (float)(*(float*)((char*)a12 + 56) * (float)*(float*)((char*)a8 + 12))));
+    v_l24 = (float)(il2c_idf((float)((float)((float)(*(float*)((char*)a12 + 12) * (float)*(float*)(char*)a8) + (float)(*(float*)((char*)a12 + 28) * (float)*(float*)((char*)a8 + 4))) + (float)(*(float*)((char*)a12 + 44) * (float)*(float*)((char*)a8 + 8))) + (float)(*(float*)((char*)a12 + 60) * (float)*(float*)((char*)a8 + 12))));
+    v_l20_q = (float)v_l36_i;
+    v_l16_i = (float)v_l32;
+    v_l12_40 = (float)v_l28;
+    v_l8 = (float)v_l24;
+    *(float*)(char*)a4 = (float)v_l20_q;
+    *(float*)((char*)a4 + 4) = (float)v_l16_i;
+    *(float*)((char*)a4 + 8) = (float)v_l12_40;
+    *(float*)((char*)a4 + 12) = (float)v_l8;
+    return a4;
+}
+#pragma optimize("", on)
+// ---- items of slice s0045edf0 end
 
 // ---- items of slice s0045efa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct C_0045f0e0 { void FUN_0045f0e0(unsigned int); };
@@ -2185,6 +2234,7 @@ struct StrBuf_s0045edf0 {
     char* cap;
     FixedAlloc_s0045edf0 mAllocator;
     StrBuf_s0045edf0(const StrBuf_s0045edf0& o);
+    char* erase(char* first, char* last);
     void RangeInitialize_0047d390(const char* first, const char* last);
 };
 // @ 0x0045f240
@@ -2195,6 +2245,16 @@ StrBuf_s0045edf0::StrBuf_s0045edf0(const StrBuf_s0045edf0& other)
     cap = 0;
     mAllocator = other.mAllocator;
     RangeInitialize_0047d390(other.begin, other.end);
+}
+// @ 0x0045f080
+char* StrBuf_s0045edf0::erase(char* first, char* last)
+{
+    if (first != last) {
+        memmove(first, last, (unsigned int)((end - last) + 1));
+        char* newEnd = end - (last - first);
+        end = newEnd;
+    }
+    return first;
 }
 // ---- items of slice s0045edf0 end
 
