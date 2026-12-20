@@ -58,4 +58,13 @@ void __cdecl FUN_00fb8060(unsigned char* pixels, int x)
 // @ 0x00fb8100  build the full quad tile set (large)
 
 // @ 0x00fb8410  copy a source sub-buffer, keeping rows aligned
+void __cdecl FUN_00fb8410(unsigned char* pixels, int x)
+{
+    for (int i = 1; i < 64; i++) {
+        for (int y = i * 4; y < 256; y++) {
+            for (int c = 0; c < 4; c++)
+                pixels[((255 - y) * 256 + x - i) * 4 + c] = pixels[((255 - y + i * 4) * 256 + x) * 4 + c];
+        }
+    }
+}
 
