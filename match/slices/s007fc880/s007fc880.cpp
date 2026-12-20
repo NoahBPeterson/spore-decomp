@@ -232,49 +232,6 @@ void* Vec8::Emplace(void* pos, void* value) {
     return (char*)*self + idx * 8;
 }
 
-// @ 0x007fcca0
-void* Vec8::Insert(void* pos, void* value) {
-    void** self = (void**)this;
-    if (self[1] == self[2]) {
-        int cap = (int)(((char*)self[1] - (char*)*self) >> 3);
-        int ncap = cap > 0 ? cap << 1 : 1;
-        void* nd = ncap ? f_42dee0(self + 3, ncap << 3, 4, 0) : 0;
-        void* at = f_7fbdb0(*self, pos, nd);
-        void* m = f_8ac360(8, at);
-        if (m) {
-            *(void**)m = *(void**)value;
-            *((void**)m + 1) = *((void**)value + 1);
-        }
-        at = f_7fbdb0(pos, self[1], (char*)at + 8);
-        if (*self)
-            f_571d10(*self, (int)(((char*)self[2] - (char*)*self) >> 3) << 3);
-        *self = nd;
-        self[1] = at;
-        self[2] = (char*)nd + (ncap << 3);
-        return at;
-    }
-    void* at = value;
-    if (pos <= value && value < self[1])
-        at = (char*)value + 8;
-    void* m = f_8ac360(8, self[1]);
-    if (m) {
-        *(void**)m = *((void**)self[1] - 2);
-        *((void**)m + 1) = *((void**)self[1] - 1);
-    }
-    void* cur = self[1];
-    void* prev = (char*)self[1] - 8;
-    while (prev != pos) {
-        *((void**)cur - 2) = *((void**)prev - 2);
-        *((void**)cur - 1) = *((void**)prev - 1);
-        cur = (char*)cur - 8;
-        prev = (char*)prev - 8;
-    }
-    *(void**)pos = *(void**)at;
-    *((void**)pos + 1) = *((void**)at + 1);
-    self[1] = (char*)self[1] + 8;
-    return 0;
-}
-
 // ---------------------------------------------------------------------------
 // EASTL hashtable find_or_insert (node holds refcount at +4).
 // ---------------------------------------------------------------------------
@@ -498,3 +455,70 @@ bool EvD::Dispatch(int msg, void* arg) {
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007fcca0: the same code as 0x007fcca0, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new(size_t, void*);   // 0x008ac360
+namespace port_007fcca0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct S8 { int a, b; S8() {} };
+S8* UninitCopyPtr(S8* first, S8* last, S8* dest);   // 0x007fbdb0
+void* Allocate(void* alloc, int size, int align, int flags);  // 0x0042dee0
+struct copy_backward_impl {
+    static S8* do_copy(S8* first, S8* last, S8* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(S8* first, S8* last, S8* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl::do_copy(first, last, dest);
+}
+struct Allocator {
+    void deallocate(void* p, unsigned n);   // 0x00571d10
+};
+struct Vec8 {
+    S8* mpBegin;
+    S8* mpEnd;
+    S8* mpCapacity;
+    Allocator mAllocator;
+    void DoFree(S8* p, unsigned n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(S8));
+    }
+    void DoInsertValue(S8* position, const S8& value);
+};
+
+// @ 0x007fcca0
+void Vec8::DoInsertValue(S8* position, const S8& value)
+{
+    if (mpEnd != mpCapacity) {
+        const S8* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new((void*)mpEnd) S8(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        S8* const pNewData = nNewSize ? (S8*)Allocate(&mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* pNewEnd = UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) S8(value);
+        pNewEnd = UninitCopyPtr(position, mpEnd, ++pNewEnd);
+        ScratchSlots<17>();
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007fcca0
