@@ -4518,17 +4518,16 @@ anim_qb::~anim_qb()
 // @ 0x00a01cd0
 void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
 {
-    unsigned int idx = (queryHandle & 0xff) - 1;
-    if (idx >= 16)
+    int idx = (int)(queryHandle & 0xff) - 1;
+    if ((unsigned int)idx >= 16)
         return;
-    anim_query* q = &queries[idx];
-    if (q->field_B4 != (int)(queryHandle >> 8))
+    if (queries[idx].field_B4 != (int)(queryHandle >> 8))
         return;
 
-    float v = q->field_C8 - deltaTime;
+    anim_query* q = &queries[idx];
     int otherIdx = (q->field_6C & 0xff) - 1;
     anim_query* other = &queries[otherIdx];
-    q->field_C8 = v;
+    q->field_C8 -= deltaTime;
 
     if (q->field_C0 != 0)
         return;
@@ -4540,49 +4539,37 @@ void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
         if (q->field_0 == 0)
             return;
     }
-    if (!(v <= 0.0f))
+    if (!(q->field_C8 <= 0.0f))
         return;
     if (other->field_C0 != 3) {
-        RefObj* target = q->field_0;
-        ((unsigned char*)target)[0xad] = q->field_D4;
-        float a = other->field_CC;
-        if (a >= 0.0f) {
-            q->field_CC = a;
-            target->mBlendB = a;
-        } else {
-            float b = q->anims[q->field_68].duration;
-            if (b >= 0.0f) {
-                q->field_CC = b;
-                target->mBlendB = b;
-            }
+        ((unsigned char*)q->field_0)[0xad] = q->field_D4;
+        if (other->field_CC >= 0.0f) {
+            q->field_CC = other->field_CC;
+            q->field_0->mBlendB = other->field_CC;
+        } else if (q->anims[q->field_68].duration >= 0.0f) {
+            q->field_CC = q->anims[q->field_68].duration;
+            q->field_0->mBlendB = q->anims[q->field_68].duration;
         }
-        float c = other->field_D0;
-        if (c == g_1485720) {
-            float d = q->anims[q->field_68 + 1].durationScale;
-            if (d != g_1485720) {
-                q->field_D0 = d;
-                target->mBlendB *= d;
-            }
-        } else {
-            q->field_D0 = c;
-            target->mBlendB *= c;
+        if (other->field_D0 != g_1485720) {
+            q->field_D0 = other->field_D0;
+            q->field_0->mBlendB *= other->field_D0;
+        } else if (q->anims[q->field_68].durationScale != g_1485720) {
+            q->field_D0 = q->anims[q->field_68].durationScale;
+            q->field_0->mBlendB *= q->anims[q->field_68].durationScale;
         }
-    }
-    q->field_0->mBlendA = q->field_C8 * g_13eb1bc;
-    q->field_A8 = other->field_A8;
+        q->field_0->mBlendA = q->field_C8 * g_13eb1bc;
+        q->field_A8 = other->field_A8;
 
-    int i;
-    for (i = 0; i < 16; ++i)
-        if (field_F0C[i] == -1)
-            break;
-    if (i < 16) {
-        int val = (int)idx;
-        field_F0C[i] = val;
-        int old = field_FA4;
-        if (field_F0C[old] == otherIdx)
-            field_FA4 = i;
-        if (q->idle && field_FA8 == otherIdx)
-            field_FA8 = val;
+        for (int i = 0; i < 16; ++i) {
+            if (field_F0C[i] == -1) {
+                field_F0C[i] = idx;
+                if (field_F0C[field_FA4] == otherIdx)
+                    field_FA4 = i;
+                if (q->idle && field_FA8 == otherIdx)
+                    field_FA8 = idx;
+                break;
+            }
+        }
     }
 
     q->field_6C = 0;
@@ -4593,7 +4580,7 @@ void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
                 Remove(k);
         }
     } else {
-        other->Set670(q->idle ? 0 : 1, 0);
+        ((AnimGoal_s009f_fa00*)other)->Stop(q->idle ? 0 : 1, 0);
     }
 }
 

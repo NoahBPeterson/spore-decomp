@@ -5276,39 +5276,52 @@ void Self::Cmd4(cArguments* args)
 // @ 0x009ddd70
 void Self::CmdTable8(cArguments* args)
 {
-    u8*  base = *(u8**)((u8*)mOwner + 4);
-    i32 mode = *(i32*)(base + 0xc4);
-
-    if (mode == 0) {
+    struct Rec0 { u8 pad[0x1c]; u8 tbl[0x28]; };
+    struct Rec1 { u8 pad[0x20]; u8 tbl[0x38]; };
+    struct Rec2 { u8 pad[0x14]; u8 tbl[8]; };
+    switch (*(i32*)(*(u8**)((u8*)mOwner + 4) + 0xc4)) {
+    case 0: {
         char const* const* a = args->MainArguments(6);
-        u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
-                    + *(i32*)(base + 0xd4) - 0x28;
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 n = (*(Rec0**)(base + 0xd8) - *(Rec0**)(base + 0xd4));
+        _ReadWriteBarrier();
+        Rec0* rec = *(Rec0**)(base + 0xd4) + (n - 1);
         for (i32 r = 0; r < 3; ++r) {
+            u8* p = rec->tbl + r * 0x10;
             for (i32 c = 0; c < 2; ++c) {
-                float f = mEval->Eval((i32)*a++);
-                *(u8*)(p + c) = (u8)(i32)f;
+                p[c] = (u8)(i32)mEval->Eval((i32)*a);
+                ++a;
             }
-            p += 0x10;
         }
-    } else if (mode == 1) {
+        break;
+    }
+    case 1: {
         char const* const* a = args->MainArguments(8);
-        u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
-                    + *(i32*)(base + 0xe8) - 0x38;
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 bytes = *(u8**)(base + 0xec) - *(u8**)(base + 0xe8);
+        _ReadWriteBarrier();
+        Rec1* arr = *(Rec1**)(base + 0xe8);
+        Rec1* rec = arr + (bytes / 0x58 - 1);
         for (i32 r = 0; r < 4; ++r) {
+            u8* p = rec->tbl + r * 0x10;
             for (i32 c = 0; c < 2; ++c) {
-                float f = mEval->Eval((i32)*a++);
-                *(u8*)(p + c) = (u8)(i32)f;
+                p[c] = (u8)(i32)mEval->Eval((i32)*a);
+                ++a;
             }
-            p += 0x10;
         }
-    } else if (mode == 2) {
+        break;
+    }
+    case 2: {
         char const* const* a = args->MainArguments(2);
-        u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
-                    + *(i32*)(base + 0xfc) - 0x1c;
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 n = (*(Rec2**)(base + 0x100) - *(Rec2**)(base + 0xfc));
+        _ReadWriteBarrier();
+        Rec2* rec = *(Rec2**)(base + 0xfc) + (n - 1);
         for (i32 c = 0; c < 2; ++c) {
-            float f = mEval->Eval((i32)*a++);
-            *(u8*)(p + 0x13 + c) = (u8)(i32)f;
+            rec->tbl[c] = (u8)(i32)mEval->Eval((i32)a[c]);
         }
+        break;
+    }
     }
 }
 

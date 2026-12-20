@@ -3559,7 +3559,9 @@ extern "C" void __cdecl FUN_00649340(void* unusedSelf, cSPUILayout* layout, bool
     self->mWin64 = FindWin(self->mLayout,0x53c6dc80, true);
     self->mWin80 = FindWin(self->mLayout,0xd40f99b8, true);
     if (self->mWin64.mpObject) {
-        self->mWin64.mpObject->AddWinProc(&self->mWinProc);
+        IWindow_s00649340* w = self->mWin64.mpObject;
+        void* proc = (uintptr_t)self ? (void*)&self->mWinProc : 0;
+        w->AddWinProc(proc);
         SetWindowAreaToParent(self->mWin64.mpObject);
         self->mWin64.mpObject->SetFlag(1, false);
     }
@@ -3581,7 +3583,16 @@ extern "C" void __cdecl FUN_00649340(void* unusedSelf, cSPUILayout* layout, bool
             PrepareWebWindow(self->mWin64.mpObject);
         WindowGlide* glide = new (8, "UI/Sporepedia webpage Window Glide", GetUIAllocator()) WindowGlide();
         if (glide) glide->AddRef();
-        SetupGlide(glide);
+        glide->SetEnabled(true);
+        glide->SetDuration(0.5f);
+        glide->SetEase(0.2f, 0.2f);
+        glide->SetMode(2);
+        glide->SetRate(10.0f);
+        ScreenInfo info = *GetRenderer_s00649340()->GetScreenInfo();
+        float x = (float)info.width * 1.5f;
+        float y = 0.0f;
+        Vector2_s00649340 off(x, y);
+        glide->SetOffset(off);
         self->mWin90.mpObject->AddWinProc(glide);
         self->mWebBrowser = new ("UI", 0, 0, 0, 0) AssetWebBrowser();
         self->mWebBrowser.mpObject->Init(self->mWin90.mpObject, false);
@@ -3636,7 +3647,16 @@ extern "C" void __cdecl FUN_00649340(void* unusedSelf, cSPUILayout* layout, bool
     if (self->mWin74.mpObject) {
         WindowGlide* glide = new (8, "UI/Asset Window Glide", GetUIAllocator()) WindowGlide();
         if (glide) glide->AddRef();
-        SetupGlide(glide);
+        glide->SetEnabled(true);
+        glide->SetDuration(0.5f);
+        glide->SetEase(0.2f, 0.2f);
+        glide->SetMode(2);
+        glide->SetRate(10.0f);
+        ScreenInfo info = *GetRenderer_s00649340()->GetScreenInfo();
+        float x = (float)info.width * 1.5f;
+        float y = 0.0f;
+        Vector2_s00649340 off(x, y);
+        glide->SetOffset(off);
         self->mWin74.mpObject->AddWinProc(glide);
         glide->Release();
     }

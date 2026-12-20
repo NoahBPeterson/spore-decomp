@@ -3625,38 +3625,98 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
 // @ 0x00f06ac0
 void cSPPlayModeSubModeMovie_s00f0_6ce0::ClearIndicatorTextures()
 {
-    void** b = mVecA.mpBegin;
-    void** e = mVecA.mpEnd;
+    struct ResKey {
+        u32 a, b;
+        union {
+            u32 c;
+            struct {
+                u32 low : 8;
+                u32 hi : 24;
+            };
+        };
+    };
+    struct Mgr {
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {}
+        virtual void* Get(ResKey k, int f) { return 0; }
+    };
+
+    RefVec* vecA = &mVecA;
+    void** b = vecA->mpBegin;
+    void** e = vecA->mpEnd;
     void* r = FUN_006f43e0(e, e, b);
-    mVecA.DestroyRange(r, mVecA.mpEnd);
-    mVecA.mpEnd = (void**) ((char*) mVecA.mpEnd + ((char*) e - (char*) b) * -1);
-    b = mVecB.mpBegin;
-    e = mVecB.mpEnd;
+    vecA->DestroyRange(r, vecA->mpEnd);
+    vecA->mpEnd -= (e - b);
+
+    RefVec* vecB = &mVecB;
+    b = vecB->mpBegin;
+    e = vecB->mpEnd;
     r = FUN_006f43e0(e, e, b);
-    mVecB.DestroyRange(r, mVecB.mpEnd);
-    mVecB.mpEnd = (void**) ((char*) mVecB.mpEnd + ((char*) e - (char*) b) * -1);
-    char* src = (char*) (*(u32*) (0x16c7aa4 + 0x74));
-    src = *(char**) (src + 0x10) + 8;
-    int off = -0x38;
-    int n = 0x32;
-    do {
-        u32 v10 = *(u32*) (src + 0x10);
-        u32 v08 = *(u32*) (src + 0x08);
-        u32 v0c = *(u32*) (src + 0x0c);
-        u32 h1 = ((u32) (off - 100) ^ v10) & 0xff ^ v10;
-        void* mgr = FUN_0067dd60();
-        void* r1 = ((FnR2) VT(mgr, 0x1c))(mgr, (void*) v08, (void*) (size_t) h1);
-        (void) r1;
-        u32 v10b = *(u32*) (src + 0x10);
-        u32 v10c = *(u32*) (src + 0x10);
-        mgr = FUN_0067dd60();
-        u32 h2 = (v10b ^ ((u32) off)) & 0xff ^ v10c;
-        void* r2 = ((FnR2) VT(mgr, 0x1c))(mgr, (void*) v08, (void*) (size_t) h2);
-        (void) v0c;
-        (void) r2;
-        ++off;
-        --n;
-    } while (n != 0);
+    vecB->DestroyRange(r, vecB->mpEnd);
+    vecB->mpEnd -= (e - b);
+
+    char* src = *(char**)((char*)::gSimulator + 0x74);
+    ResKey* key = (ResKey*)(*(char**)(src + 0x10) + 8);
+    for (int i = 0; i < 50; ++i) {
+        ResKey k1 = *key;
+        k1.c = key->c;
+        k1.low = (u32)(i + 100);
+        void* r1 = ((Mgr*)FUN_0067dd60())->Get(k1, 0);
+
+        k1.low = (u32)(i + 200);
+        k1.hi = key->hi;
+        void* r2 = ((Mgr*)FUN_0067dd60())->Get(k1, 0);
+
+        if (r1 != 0 && r2 != 0) {
+            {
+                void* ref = r1;
+                volatile long* rc = (volatile long*)((char*)r1 + 8);
+                _InterlockedIncrement(rc);
+                if (vecA->mpEnd < vecA->mpCap) {
+                    void** slot = vecA->mpEnd;
+                    vecA->mpEnd = slot + 1;
+                    if (slot != 0) {
+                        *slot = r1;
+                        _InterlockedIncrement(rc);
+                    }
+                } else {
+                    vecA->DoInsertValue(vecA->mpEnd, &ref);
+                }
+                if (ref) {
+                    volatile long* drc = (volatile long*)((char*)ref + 8);
+                    _InterlockedDecrement(drc);
+                    if (_InterlockedExchangeAdd(drc, 0) < 1)
+                        _InterlockedIncrement(drc);
+                    else
+                        _InterlockedExchangeAdd(drc, 0);
+                }
+            }
+            {
+                void* ref = r2;
+                volatile long* rc = (volatile long*)((char*)r2 + 8);
+                _InterlockedIncrement(rc);
+                if (vecB->mpEnd < vecB->mpCap) {
+                    void** slot = vecB->mpEnd;
+                    vecB->mpEnd = slot + 1;
+                    if (slot != 0) {
+                        *slot = r2;
+                        _InterlockedIncrement(rc);
+                    }
+                } else {
+                    vecB->DoInsertValue(vecB->mpEnd, &ref);
+                    r2 = ref;
+                }
+                if (r2) {
+                    volatile long* drc = (volatile long*)((char*)r2 + 8);
+                    _InterlockedDecrement(drc);
+                    if (_InterlockedExchangeAdd(drc, 0) < 1)
+                        _InterlockedIncrement(drc);
+                    else
+                        _InterlockedExchangeAdd(drc, 0);
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00f06ce0

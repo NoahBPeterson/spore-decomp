@@ -10363,13 +10363,13 @@ void SP::cAppModeEditorBase_s0057_94b0::UpdateRenderSettings()
         if (((VFnI1_0057_94b0)MVSLOT(b, 0xc))(b, 0x29da727)) {
             switch (Value<int>(this, 0x31c)) {
             case 0:
-                GetCurrentCameraContext_0057_94b0()->SetPartModeCameraOffset();
+                ((cCameraCtx_0057_94b0*)((SP::cAppModeEditorBase_s0057_44b0*)this)->GetCurrentCameraContext())->SetPartModeCameraOffset();
                 break;
             case 1:
-                GetCurrentCameraContext_0057_94b0()->SetPaintModeCameraOffset();
+                ((cCameraCtx_0057_94b0*)((SP::cAppModeEditorBase_s0057_44b0*)this)->GetCurrentCameraContext())->SetPaintModeCameraOffset();
                 break;
             case 2:
-                GetCurrentCameraContext_0057_94b0()->SetCenterCameraOffset();
+                ((cCameraCtx_0057_94b0*)((SP::cAppModeEditorBase_s0057_44b0*)this)->GetCurrentCameraContext())->SetCenterCameraOffset();
                 break;
             }
         }
@@ -10395,16 +10395,18 @@ void SP::cAppModeEditorBase_s0057_94b0::UpdateRenderSettings()
         }
         L.zero[0] = 0;
         L.zero[1] = 0;
-        if (Value<char>(this, 0x384) == 0) {
-            L.tmp[0] = Value<uint32_t>(this, 0x260) | Value<uint32_t>(this, 0x270);
-            L.tmp[1] = Value<uint32_t>(this, 0x264) | Value<uint32_t>(this, 0x274);
-            L.tmp[2] = Value<uint32_t>(this, 0x268) | Value<uint32_t>(this, 0x270);
-            L.tmp[3] = Value<uint32_t>(this, 0x26c) | Value<uint32_t>(this, 0x274);
+        struct BS64 {
+            uint32_t w[2];
+            BS64& operator|=(const BS64& o) { w[0] |= o.w[0]; w[1] |= o.w[1]; return *this; }
+            BS64 operator|(const BS64& o) const { BS64 r(*this); r |= o; return r; }
+        };
+        BS64* pTmp = (BS64*)L.tmp;
+        if (Value<char>(this, 0x384) != 0) {
+            pTmp[0] = Ref<BS64>(this, 0x240) | Ref<BS64>(this, 0x270);
+            pTmp[1] = Ref<BS64>(this, 0x248) | Ref<BS64>(this, 0x270);
         } else {
-            L.tmp[0] = Value<uint32_t>(this, 0x240) | Value<uint32_t>(this, 0x270);
-            L.tmp[1] = Value<uint32_t>(this, 0x244) | Value<uint32_t>(this, 0x274);
-            L.tmp[2] = Value<uint32_t>(this, 0x248) | Value<uint32_t>(this, 0x270);
-            L.tmp[3] = Value<uint32_t>(this, 0x24c) | Value<uint32_t>(this, 0x274);
+            pTmp[0] = Ref<BS64>(this, 0x260) | Ref<BS64>(this, 0x270);
+            pTmp[1] = Ref<BS64>(this, 0x268) | Ref<BS64>(this, 0x270);
         }
         void* r = Field<void>(this, 0x84);
         ((VFnV3_0057_94b0)MVSLOT(r, 0x11c))(r, L.tmp, L.zero, 0);
@@ -10412,7 +10414,10 @@ void SP::cAppModeEditorBase_s0057_94b0::UpdateRenderSettings()
         ((VFnV3_0057_94b0)MVSLOT(r, 0x11c))(r, L.tmp + 2, L.zero, 1);
     }
     if (Value<int>(this, 0x31c) == 0 && Value<char>(this, 0x384) == 0) {
-        void* layer = (char*)this + 4;
+        struct B1 { void* v1; };
+        struct B2 { void* v2; };
+        struct Both : B1, B2 {};
+        B2* layer = static_cast<B2*>((Both*)this);
         ILayerMgr_0057_94b0* m = GetLayerMgr_0057_94b0();
         ((VFnV2_0057_94b0)MVSLOT(m, 0x4c))(m, layer, 0x1a, 2);
     } else {

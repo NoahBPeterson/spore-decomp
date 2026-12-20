@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004e6720  426  Collect6720: complete (dedup vector, usable-verb filter, ability ids, property list -> AddVerbIcons, final capabilities); /Od slot order and find() temps differ
