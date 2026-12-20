@@ -4,3 +4,9 @@
 0091d830 130 GetAddressInfo: SymGetLineFromAddr64/SymGetSymFromAddr64 local struct layout differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 0091ffd0 127 filetime delta via allmul/aulldiv; 64-bit scheduling differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 0091a1d0 0 other: moved from match/slices/s00919620/s00919620.cpp
+009177b0 1122 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00917ac0 990 reg-clobber: equiv FAIL xmm4 (untouched by original); full-gradient lerp, SSE mix; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00917d70 0 other: moved from match/slices/s009177b0/s009177b0.cpp
+00917e10 0 other: moved from match/slices/s009177b0/s009177b0.cpp
+00917f80 218 other: W4 12-16: retail truncates double to int inline with fnstcw; or eax,0xc00; mov [esp+x],eax; fldcw; fistp; fldcw restore (no push). That exact sequence is not in match/include/sse_h
+00918090 283 reg-clobber: equiv FAIL xmm3 (untouched by original); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

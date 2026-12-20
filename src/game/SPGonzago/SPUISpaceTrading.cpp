@@ -1746,33 +1746,133 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     return false;
 }
 
-// 0x01077470: not byte-exact; the byte-exact version is the lifted one in match/slices/s01077470/s01077470_lifted.cpp
-void SP::cSPUISpaceTrading_s0107_7470::FUN_01077470()
+// ---- byte-exact lift of 0x01077470 (from match/slices/s01077470/s01077470_lifted.cpp) ----
+extern "C" unsigned char g_013fa3b4[];   // 0x013fa3b4  L"ScrollFrameVerticalGeneric"
+struct il2c_vc0_s01077470 { virtual void s0(); virtual void s1(); };
+struct il2c_vc1_s01077470 { virtual void s0(); };
+struct il2c_vc2_s01077470 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3_s01077470 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(); };
+struct il2c_vc4_s01077470 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(); };
+struct il2c_vc5_s01077470 {  // s55 is vtable slot 55 (+0xdc)
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc6_s01077470 {  // s54 is vtable slot 54 (+0xd8)
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+    virtual void s54(int);
+};
+struct il2c_vc7_s01077470 {  // s14 is vtable slot 14 (+0x38)
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_gm8_s01077470 { void m(unsigned int); };
+typedef void (il2c_gm8_s01077470::*il2c_gp8_s01077470)(unsigned int);
+struct il2c_vc9_s01077470 {  // s25 is vtable slot 25 (+0x64)
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(float, float);
+};
+
+// @ 0x01077470
+extern "C" void __fastcall FUN_01077470(char* self, int edx_unused)
 {
-    if (mpOwner18 != 0) {
-        Obj* old = (Obj*)mpOwner18;
-        mpOwner18 = 0;
-        ((Fn_v_p)VTSLOT(old, 4))(old);
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1025;
+    int t1029;
+    int t1032;
+    int t1035;
+    int t1038;
+    int t1041;
+    int t1044;
+    int t1048;
+    int t1050;
+    int t1055;
+    int t1056;
+    int t1058;
+    int t1060;
+    int t1061;
+    int t1065;
+    int t1069;
+    int t1075;
+    int t1079;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 24));
+    t1006 = (int)(t1003 + (int)24);
+    if (t1004 != (int)0) {
+        *(int*)((char*)(t1006)) = (int)((int)0);
+        ((il2c_vc0_s01077470*)(t1004))->s1();
     }
-    Obj* nw = (Obj*)FUN_00807600((void*)L"ScrollFrameVerticalGeneric", (void*)&mpOwner18, (void*)1);
-    Obj* prev = (Obj*)mpScroll14;
-    if (nw != prev) {
-        if (nw != 0)
-            ((Fn_v_p)VTSLOT(nw, 0))(nw);
-        mpScroll14 = nw;
-        if (prev != 0)
-            ((Fn_v_p)VTSLOT(prev, 4))(prev);
+    t1012 = (int)FUN_00807600((void*)g_013fa3b4, (void*)t1006, (void*)1);
+    t1015 = (int)(*(int*)((char*)(t1003) + 20));
+    t1016 = (int)(t1012);
+    if (t1016 != t1015) {
+        if (t1016 != (int)0) {
+            t1019 = (int)(t1016);
+            ((il2c_vc1_s01077470*)(t1019))->s0();
+        }
+        *(int*)((char*)(t1003) + 20) = (int)(t1016);
+        if (t1015 != (int)0) {
+            t1025 = (int)(t1015);
+            ((il2c_vc2_s01077470*)(t1025))->s1();
+        }
     }
-    if (((Fn_p_p)VTSLOT(mpScroll14, 0x10))(mpScroll14) != 0) {
-        Obj* t = ((Fn_p_p)VTSLOT(mpScroll14, 0x10))(mpScroll14);
-        ((Fn_v_pp)VTSLOT(t, 0xdc))(t, mpScroll14);
+    t1029 = (int)(*(int*)((char*)(t1003) + 20));
+    t1032 = (int)((il2c_vc3_s01077470*)(t1029))->s4();
+    if (t1032 != (int)0) {
+        t1035 = (int)(*(int*)((char*)(t1003) + 20));
+        t1038 = (int)((il2c_vc4_s01077470*)(t1035))->s4();
+        t1041 = (int)(*(int*)((char*)(t1003) + 20));
+        t1044 = (int)(t1038);
+        ((il2c_vc5_s01077470*)(t1044))->s55((int)(t1041));
     }
-    ((Fn_v_pp)VTSLOT(mpField10, 0xd8))(mpField10, mpScroll14);
-    Obj* child = ((Fn_p_p)VTSLOT(mpField10, 0x38))(mpField10);
-    ((Fn_v_pp)VTSLOT(mpScroll14, 0x60))(mpScroll14, child);
-    ((Fn_v_pff)VTSLOT(mpScroll14, 0x64))(mpScroll14, 0.0f, 0.0f);
-    ((cSPUISpaceTrading_s0107_6540*)this)->AddNPCItems();
-    FUN_00807690(mpScroll14, 0);
+    t1048 = (int)(*(int*)((char*)(t1003) + 16));
+    t1050 = (int)(*(int*)((char*)(t1003) + 20));
+    ((il2c_vc6_s01077470*)(t1048))->s54((int)(t1050));
+    t1055 = (int)(*(int*)((char*)(t1003) + 16));
+    t1056 = (int)(*(int*)((char*)(t1003) + 20));
+    t1058 = (int)(*(int*)((char*)(t1056)));
+    t1060 = (int)(t1058 + (int)96);
+    t1061 = (int)((il2c_vc7_s01077470*)(t1055))->s14();
+    t1065 = (int)(t1056);
+    (((il2c_gm8_s01077470*)(t1065))->*(*(il2c_gp8_s01077470*)&(*(int*)((char*)(t1060)))))((unsigned int)(t1061));
+    t1069 = (int)(*(int*)((char*)(t1003) + 20));
+    ((il2c_vc9_s01077470*)(t1069))->s25((float)((float)0), (float)((float)0));
+    t1075 = (int)(t1003);
+    ((cSPUISpaceTrading_s0107_6540*)(t1075))->AddNPCItems();
+    t1079 = (int)(*(int*)((char*)(t1003) + 20));
+    FUN_00807690((void*)t1079, (int)0);
+    return;
 }
 
 // @ 0x01077550

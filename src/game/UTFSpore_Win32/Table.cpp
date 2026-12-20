@@ -42,6 +42,7 @@ namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 double iat_floor(double);  // 0x011e0906
+extern "C" long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
 void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -157,6 +158,7 @@ public:
     virtual void v20(EA::RectT<float>* pRect);       // +0x20
 
     Element* Parent();                               // 0x00ff0420
+    const wchar_t* GetAttrValue(const wchar_t* pName) const;  // 0x008e45b0
 
     uint32_t mNodeFields[0x3c / 4];                  // +0x04..+0x3f
     void* mpDocument;                                // +0x40
@@ -267,6 +269,7 @@ struct FloatRectArg : public EA::RectT<float> {
 
 struct TypesetterStorage : public EA::Text::Typesetter {
     void Construct(EA::Allocator::ICoreAllocator* pAlloc);  // 0x0089d820
+    int GetType();                                          // 0x00897680
 };
 
 struct ItemList : public eastl::intrusive_list<Item> {
@@ -337,6 +340,16 @@ public:
     void AddOutOfFlow(Block* block);                                                        // 0x008f0280
     void AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle);            // 0x008efa90
 
+    // The retail rendering view of this object (the dev build split it into two names).
+    bool TestRect(float x0, float y0, float x1, float y1);                           // 0x008eeac0
+    void ScrollRect(EA::RectT<float> rect);                                          // 0x008eeb30
+    void SetScrollColor(unsigned int color);                                         // 0x008ee7a0
+    void BeginContent();                                                             // 0x008ef550
+    void EndContent();                                                               // 0x008f0010 (FlushAllLines)
+    void PlaceFloat(Item* pItem);                                                    // 0x008eee30
+    void SetSubStyle(Item* pItem, const void* pBox);                                 // 0x008ee720
+    void CollapseMargin(float fMargin);                                              // 0x008f01b0
+
     uint32_t mOwner;                      // +0x000
     TypesetterStorage mTypesetter;        // +0x004 (0x530 bytes)
     union {
@@ -384,6 +397,8 @@ public:
     virtual void Layout(StackingContext& sc, Style::StyleState& style);              // +0x34
     virtual void SetMargins(StackingContext& sc, Style::StyleState& style);          // +0x38
     virtual void PlaceOutOfFlow(StackingContext& sc, Style::StyleState& style);      // +0x3c
+
+    void Scroll(EA::RectT<float> rect);  // 0x008eeac0..0x008eee30 family: scroll a rect (sibling of the layout view)
 
     void Dispose();  // 0x008eae70
 
@@ -434,6 +449,8 @@ public:
     void SetUpBox(SizingContext& sc, Style::StyleState& style);                      // 0x008eaa20
     void SetUpBox(RenderingContext& ctx, Style::StyleState& style);                  // 0x008eac20
     void MoveTo(float x, float y);                                                   // 0x008e7e00
+    using Item::Render;
+    virtual void Render(StackingContext& ctx);                                       // +0x14 (retail rendering view)
     void GetPickBox(EA::RectT<float>* pOut);                                         // 0x008e7da0
     void SetUpBox(StackingContext& sc, Style::StyleState& style);                    // 0x008eac20
     virtual void Layout(StackingContext& sc, Style::StyleState& style);              // +0x34
@@ -605,6 +622,90 @@ const float kPointOne = 0.1f;         // 0x01488874
 const float kPointTwo = 0.2f;         // 0x013ec480
 const float kOneThird = 1.0f / 3.0f;  // 0x013f26dc
 
+inline float Min(float a, float b) { return (a < b) ? a : b; }
+inline float Max(float a, float b) { return (a > b) ? a : b; }
+
+// Slice-local shapes for the retail anonymous inline box; the retail RectT has
+// hand-written copy ctor/assignment and the retail list iterator carries an Item*.
+template <typename T>
+class RectSlice_s008e8310 { public:
+    T mLeft, mTop, mRight, mBottom;
+    RectSlice_s008e8310() {}
+    RectSlice_s008e8310(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+    RectSlice_s008e8310(const RectSlice_s008e8310& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+    RectSlice_s008e8310& operator=(const RectSlice_s008e8310& x)
+    {
+        mLeft = x.mLeft; mTop = x.mTop; mRight = x.mRight; mBottom = x.mBottom;
+        return *this;
+    }
+};
+
+struct TypesetterSlice_s008e8310 {
+    int GetType();  // 0x00897680
+    uint32_t mData[0x530 / 4];
+};
+
+class RenderingContextSlice_s008e8310 {
+public:
+    void CollapseMargin(float);  // 0x008f01b0
+    void EndContent();           // 0x008f0010
+    Item* mpContextRoot;                            // +0x000
+    TypesetterSlice_s008e8310 mTypesetter;          // +0x004 (0x530 bytes)
+    RectSlice_s008e8310<float> mContextRect;        // +0x534
+    RectSlice_s008e8310<float> mBoundsRect;         // +0x544
+    float mMarginLeft;                              // +0x554
+    float mMarginRight;                             // +0x558
+    float mYPos;                                    // +0x55c
+    float mPendingCollapse;                         // +0x560
+    float mMaxBreak;                                // +0x564
+    float mMinBreak;                                // +0x568
+    float mFirstLineBaseline;                       // +0x56c
+    float mFirstLineHeight;                         // +0x570
+    float mLastLineHeight;                          // +0x574
+};
+
+struct ItemSlice_s008e8310 : public eastl::intrusive_list_node {
+    virtual void v00();                                                        // +0x00
+    virtual void v04(unsigned int nColor);                                     // +0x04
+    virtual void Measure(SizingContext& sc, Style::StyleState& style);         // +0x08
+    virtual void LayoutFlow(RenderingContextSlice_s008e8310& ctx, Style::StyleState& style);  // +0x0c
+    void* mpPage;                       // +0x0c
+    int mItemType;                      // +0x10
+    unsigned int mSelectableIndex;      // +0x14
+};
+
+struct ItemSliceIter_s008e8310 {
+    ItemSlice_s008e8310* mpNode;
+    ItemSliceIter_s008e8310() {}
+    explicit ItemSliceIter_s008e8310(ItemSlice_s008e8310* pNode) : mpNode(pNode) {}
+    ItemSliceIter_s008e8310(const ItemSliceIter_s008e8310& x) : mpNode(x.mpNode) {}
+    __forceinline ItemSlice_s008e8310* operator->() const { return mpNode; }
+    __forceinline ItemSliceIter_s008e8310& operator++() { mpNode = static_cast<ItemSlice_s008e8310*>(mpNode->mpNext); return *this; }
+    __forceinline bool operator!=(const ItemSliceIter_s008e8310& x) const { return mpNode != x.mpNode; }
+};
+
+class AnonymousBoxSlice_s008e8310 : public ItemSlice_s008e8310 {
+public:
+    virtual void LayoutFlow(RenderingContextSlice_s008e8310& ctx, Style::StyleState& style);  // +0x0c
+    struct ChildList {
+        eastl::intrusive_list_node mAnchor;
+        __forceinline ItemSliceIter_s008e8310 begin() { return ItemSliceIter_s008e8310(static_cast<ItemSlice_s008e8310*>(mAnchor.mpNext)); }
+        __forceinline ItemSliceIter_s008e8310 end() { return ItemSliceIter_s008e8310(static_cast<ItemSlice_s008e8310*>(&mAnchor)); }
+    };
+    ChildList mChildItems;                          // +0x18
+    RectSlice_s008e8310<float> mRect20;             // +0x20
+    RectSlice_s008e8310<float> mRect30;             // +0x30
+};
+
+// Non-template view of an eastl::vector header, used for the one-value insert path.
+struct VectorOps_s008f1700 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    void DoInsertValue(void** pos, void* const& value);  // 0x00a80dd0
+};
+
 }  // namespace Layout
 }  // namespace XHTML
 }  // namespace EA
@@ -740,6 +841,110 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
     mContentRect.mTop = 0.0f;
     mContentRect.mRight = 0.0f;
     mContentRect.mBottom = 0.0f;
+}
+}}}  // namespace EA::XHTML::Layout
+
+// @ 0x008e8080
+namespace EA { namespace XHTML { namespace Layout {
+void Block::Render(StackingContext& rc)
+{
+    Item* pContextRoot = reinterpret_cast<Item*>(rc.mOwner);
+    RenderingContext& dc = reinterpret_cast<RenderingContext&>(rc);
+    bool drawBorder = false;
+
+    if (mPlacement == 3) {
+        if (mpBackground == 0 || !mpBackground->Draw(dc, rc.mBoundsRect, mOuterRect)) {
+            pContextRoot->v04(mBgColor);
+            pContextRoot->Scroll(rc.mBoundsRect);
+        }
+        drawBorder = true;
+    } else {
+        if (!rc.TestRect(mPickRect.mLeft, mPickRect.mTop, mPickRect.mRight, mPickRect.mBottom))
+            return;
+        drawBorder = true;
+        if (rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom)) {
+            if (mpElement != 0 && !mpElement->IsHidden()) {
+                if (mpBackground != 0)
+                    mpBackground->Draw(dc, rc.mBoundsRect, mBorderRect);
+                else if ((mBgColor & 0xff000000u) != 0) {
+                    rc.SetScrollColor(mBgColor);
+                    rc.ScrollRect(mBorderRect);
+                }
+            }
+        }
+    }
+
+    if (drawBorder && mpBorder != 0 &&
+        rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+        mpBorder->Draw(dc, &mBorderRect, 0);
+
+    switch (mPlacement) {
+    case 1: {
+        StackingContext tmp(rc);
+        RenderContent(&tmp);
+        EA::RectT<float> box;
+        GetPickBox(&box);
+        rc.SetSubStyle(this, &box);
+        break;
+    }
+    case 2:
+    case 3: {
+        EA::RectT<float> saved(rc.mContextRect);
+        rc.EndContent();
+        RenderContent(&rc);
+        rc.SetContextRect(saved);
+        return;
+    }
+    case 4: {
+        rc.BeginContent();
+        StackingContext tmp(rc);
+        RenderContent(&tmp);
+        rc.PlaceFloat(this);
+        break;
+    }
+    case 5: {
+        rc.BeginContent();
+        StackingContext tmp(rc);
+        RenderContent(&tmp);
+        break;
+    }
+    default:
+        return;
+    }
+}
+}}}  // namespace EA::XHTML::Layout
+
+// @ 0x008e8310
+namespace EA { namespace XHTML { namespace Layout {
+void AnonymousBoxSlice_s008e8310::LayoutFlow(RenderingContextSlice_s008e8310& ctx, Style::StyleState& style)
+{
+    ctx.CollapseMargin(0.0f);
+
+    mRect20.mLeft = 0.0f;
+    mRect20.mRight = ctx.mContextRect.mRight - ctx.mContextRect.mLeft;
+    mRect20.mTop = ctx.mYPos;
+
+    RectSlice_s008e8310<float> saved(ctx.mBoundsRect);
+    RectSlice_s008e8310<float>* __restrict br = &ctx.mBoundsRect;
+    br->mLeft = 0.0f;
+    br->mTop = 0.0f;
+    br->mRight = 0.0f;
+    br->mBottom = 0.0f;
+
+    for (ItemSliceIter_s008e8310 it = mChildItems.begin(); it != mChildItems.end(); ++it)
+        it.mpNode->LayoutFlow(ctx, style);
+
+    if (ctx.mTypesetter.GetType() != 2)
+        ctx.EndContent();
+
+    mRect20.mBottom = ctx.mYPos;
+
+    mRect30 = mRect20;
+
+    ctx.mBoundsRect.mLeft = Min(mRect20.mLeft, saved.mLeft);
+    ctx.mBoundsRect.mTop = Min(mRect20.mTop, saved.mTop);
+    ctx.mBoundsRect.mRight = Max(mRect20.mRight, saved.mRight);
+    ctx.mBoundsRect.mBottom = Max(mRect20.mBottom, saved.mBottom);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -1215,19 +1420,25 @@ bool __stdcall PickingContext_FlushAllThunk(PickingContext* pCtx, PickResult* pE
     return false;
 }
 
-// 0x008eaa20: not byte-exact; the byte-exact version is the lifted one in match/slices/s008eaa20/s008eaa20.cpp
+// @ 0x008eaa20
 void Block::SetUpBox(SizingContext& sc, EA::XHTML::Style::StyleState& style)
 {
     if (mpBorder == 0 && style.HasBorder()) {
-        Border* pBorder = 0;
         EA::Allocator::StackAllocator* pAlloc = &mpPage->mAllocator;
-        char* p = pAlloc->mpCurrentObjectBegin;
-        if (pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 0x38 >= 0) {
-            p = pAlloc->mpCurrentObjectBegin;
-            pAlloc->mpCurrentObjectBegin = p + 0x38;
-            pAlloc->mpCurrentObjectEnd = p + 0x38;
-            pBorder = static_cast<Border*>(static_cast<void*>(p));
-        }
+        int avail = static_cast<int>(pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 56);
+        Border* pBorder = 0;
+        do {
+            if (avail >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(56)) {
+                char* p = pAlloc->mpCurrentObjectBegin;
+                pAlloc->mpCurrentObjectBegin = p + 56;
+                pAlloc->mpCurrentObjectEnd = p + 56;
+                if (p != 0) {
+                    pBorder = reinterpret_cast<Border*>(p);
+                    break;
+                }
+            }
+            pBorder = 0;
+        } while (0);
         mpBorder = pBorder;
     }
     if (mpBorder != 0)
@@ -1980,6 +2191,58 @@ void TableRow::Dispose()
             static_cast<const char*>(static_cast<const void*>(last)));
     mCells.mpEnd += -(last - first);
     Item::Dispose();
+}
+
+// @ 0x008f1700
+void TableRow::Build(Table* pTable)
+{
+    if (pTable->mRows.mpEnd < pTable->mRows.mpCapacity) {
+        TableRow** slot = pTable->mRows.mpEnd;
+        pTable->mRows.mpEnd = slot + 1;
+        if (slot)
+            *slot = this;
+    } else {
+        void* pv = this;
+        reinterpret_cast<VectorOps_s008f1700*>(&pTable->mRows)->DoInsertValue(
+            reinterpret_cast<void**>(pTable->mRows.mpEnd), pv);
+    }
+
+    EA::XHTML::Layout::MoveMemoryBytes(mCells.mpBegin, mCells.mpEnd, 0);
+    mCells.mpEnd -= (mCells.mpEnd - mCells.mpBegin);
+
+    Item* pEnd = reinterpret_cast<Item*>(reinterpret_cast<char*>(&mChildItems) - 4);
+    Item* pItem = mChildItems.mAnchor.mpNext
+        ? reinterpret_cast<Item*>(reinterpret_cast<char*>(mChildItems.mAnchor.mpNext) - 4) : 0;
+    while (pItem != pEnd) {
+        if (pItem->mItemType == 7) {
+            TableCell* pCell = static_cast<TableCell*>(pItem);
+            EA::XHTML::DOM::Element* pElement = pCell->mpElement;
+            if (pElement != 0) {
+                const wchar_t* pAttr = pElement->GetAttrValue(L"colspan");
+                if (pAttr != 0) {
+                    int span = static_cast<int>(_wtol(pAttr));
+                    pCell->mColSpan = span < 1 ? 1 : span;
+                }
+                pAttr = pElement->GetAttrValue(L"rowspan");
+                if (pAttr != 0) {
+                    int span = static_cast<int>(_wtol(pAttr));
+                    pCell->mRowSpan = span < 1 ? 1 : span;
+                }
+            }
+            if (mCells.mpEnd < mCells.mpCapacity) {
+                TableCell** slot = mCells.mpEnd;
+                mCells.mpEnd = slot + 1;
+                if (slot)
+                    *slot = pCell;
+            } else {
+                void* pv = pCell;
+                reinterpret_cast<VectorOps_s008f1700*>(&mCells)->DoInsertValue(
+                    reinterpret_cast<void**>(mCells.mpEnd), pv);
+            }
+        }
+        void* pNext = pItem->mpNext;
+        pItem = pNext ? reinterpret_cast<Item*>(reinterpret_cast<char*>(pNext) - 4) : 0;
+    }
 }
 
 // @ 0x008f1850

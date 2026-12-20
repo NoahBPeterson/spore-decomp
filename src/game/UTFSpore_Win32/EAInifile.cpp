@@ -74,6 +74,18 @@ extern wchar_t gEmptyWString[];                                  // 0x01667bac
 extern char gEmptyString16;
 extern char gEmptyString16B;
 
+// Declarations for the lifted ReadEntry (0x009338e0).
+struct il2c_vc0_s009338e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int, int);
+};
+extern "C" unsigned char g_01667bac[];                           // 0x01667bac
+extern "C" unsigned char g_01667bae[];                           // 0x01667bae
+extern "C" int __cdecl FUN_00939d30(...);                        // 0x00939d30
+extern "C" void __cdecl FUN_00f47380(...);                       // 0x00f47380
+
 typedef unsigned short char16_t;
 
 void  operator delete[](void*);
@@ -87,6 +99,8 @@ struct StackArray {
     void Resize(unsigned n);
 };
 template struct StackArray<wchar_t, 256>;
+
+// @ 0x00933390
 template struct StackArray<char, 256>;
 
 class StackArrayChar256 {
@@ -560,20 +574,50 @@ int IniFileImpl::ReadEntryRaw(void* a, void* b, wchar_t* dst, int maxn)
     return r;
 }
 
-// 0x009338e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009338e0/s009338e0.cpp
-int IniFileImpl::ReadEntry(void* a, void* b, WideStr* c)
+// @ 0x009338e0
+extern "C" int __cdecl FUN_009338e0(int a4, int a8, int a12, int a16, int a20)
 {
-    (void)c;
-    void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
-    int r = 0;
-    int rv = reinterpret_cast<int(__fastcall*)(void*, void*, void*)>(V(0x24))(this, a, loc);
-    if (rv != 0) {
-        r = Vsscanf16(loc[0], this, b);
+    int t1000;
+    int t1002;
+    int v_l16[4];
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1025;
+    t1000 = (int)((int)(a4));
+    t1002 = (int)((int)&v_l16);
+    t1004 = (int)((int)g_01667bac);
+    (*(int*)&v_l16[0]) = (int)(t1004);
+    (*(int*)&v_l16[1]) = (int)(t1004);
+    t1008 = (int)((int)0);
+    (*(int*)&v_l16[2]) = (int)((int)g_01667bae);
+    t1009 = (int)((il2c_vc0_s009338e0*)(t1000))->s9((int)(a8), (int)(a12), (int)(t1002));
+    if (t1009 != (int)0) {
+        t1012 = (int)((int)(a16));
+        t1013 = (int)((*(int*)&v_l16[0]));
+        t1014 = (int)((int)&a20);
+        t1015 = (int)FUN_00939d30((unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1014));
+        t1008 = (int)(t1015);
     }
-    if (static_cast<int>((reinterpret_cast<int>(loc[1]) - reinterpret_cast<int>(loc[0])) & 0xfffffffeU) > 2 && loc[0])
-        operator delete[](loc[0]);
-    return r;
+    t1018 = (int)((*(int*)&v_l16[2]));
+    t1019 = (int)((*(int*)&v_l16[0]));
+    t1020 = (int)(t1018 - t1019);
+    t1021 = (int)(t1020 & (int)(-2));
+    if (t1021 > (int)2) {
+        if (t1019 != (int)0) {
+            FUN_00f47380((unsigned int)(t1019));
+        }
+    }
+    t1025 = (int)(t1008);
+    return (int)(t1025);
 }
 
 // @ 0x00933960
@@ -785,6 +829,311 @@ bool IniFileImpl::SectionExists(wchar_t* name)
         operator delete[](local.mpBegin);
     return r;
 }
+
+// Stand-ins for the EASTL 2008 templates emitted by this object file's set<wstring> insertion.
+// The generated headers declare rbtree/basic_string with a different parameter list and without
+// the inline comparison and insertion helpers retail compiled here, so this instantiation needs
+// the complete 2008 source.  All local names carry a _s00934260 suffix so they are not copies of
+// the header classes.
+extern "C" void EASTL_allocator_deallocate(void* p);                        // 0x00f47380
+struct rbtree_node_base_s00934260;
+rbtree_node_base_s00934260* RBTreeIncrement_s00934260(const rbtree_node_base_s00934260* pNode);  // 0x00921580
+rbtree_node_base_s00934260* RBTreeDecrement_s00934260(const rbtree_node_base_s00934260* pNode);  // 0x009215c0
+
+namespace eastl_00934260 {
+
+struct true_type {};
+
+struct allocator_s00934260 {
+    allocator_s00934260() {}
+    allocator_s00934260(const allocator_s00934260&) {}
+    void* allocate(size_t n) {
+        return operator new[](n, "Editor", 0, 0, "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    void deallocate(void* p) { EASTL_allocator_deallocate(p); }
+};
+
+template <typename T> inline const T& min_alt(const T& a, const T& b) { return (b < a) ? b : a; }
+
+inline int Compare(const wchar_t* p1, const wchar_t* p2, size_t n)
+{
+    for (; n > 0; ++p1, ++p2, --n) {
+        if (*p1 != *p2) return (*p1 < *p2) ? -1 : 1;
+    }
+    return 0;
+}
+
+template <typename T, typename A = allocator_s00934260>
+class basic_string_s00934260 {
+public:
+    typedef T value_type;
+    typedef size_t size_type;
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    A mAllocator;
+    basic_string_s00934260(const basic_string_s00934260& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator) {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    basic_string_s00934260(const T* p, size_type n, const A& a = A()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {
+        RangeInitialize(p, p + n);
+    }
+    ~basic_string_s00934260() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+    }
+    basic_string_s00934260& operator=(const basic_string_s00934260& x) {
+        if (&x != this) assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void assign(const T* pBegin, const T* pEnd);
+    void AllocateSelf(size_type n);
+    void RangeInitialize(const T* pBegin, const T* pEnd) {
+        const size_type n = (size_type)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
+        memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    static int compare(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2) {
+        const ptrdiff_t n1 = pEnd1 - pBegin1;
+        const ptrdiff_t n2 = pEnd2 - pBegin2;
+        const ptrdiff_t nMin = min_alt(n1, n2);
+        const int cmp = Compare(pBegin1, pBegin2, (size_t)nMin);
+        return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+    }
+};
+typedef basic_string_s00934260<wchar_t> wstring_s00934260;
+
+template <typename T, typename A>
+inline bool operator<(const basic_string_s00934260<T, A>& a, const basic_string_s00934260<T, A>& b)
+{
+    return basic_string_s00934260<T, A>::compare(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
+
+template <typename T> struct less_s00934260 {
+    bool operator()(const T& a, const T& b) const { return a < b; }
+};
+template <typename T> struct use_self_s00934260 {
+    const T& operator()(const T& x) const { return x; }
+};
+template <typename T1, typename T2> struct pair_s00934260 {
+    typedef T1 first_type;
+    T1 first;
+    T2 second;
+    pair_s00934260(const T1& a, const T2& b) : first(a), second(b) {}
+};
+
+}  // namespace eastl_00934260
+
+struct rbtree_node_base_s00934260 {
+    rbtree_node_base_s00934260* mpNodeRight;
+    rbtree_node_base_s00934260* mpNodeLeft;
+    rbtree_node_base_s00934260* mpNodeParent;
+    char mColor;
+};
+enum RBTreeSide_s00934260 { kRBTreeSideLeft_s00934260, kRBTreeSideRight_s00934260 };
+void RBTreeInsert_s00934260(rbtree_node_base_s00934260* pNode, rbtree_node_base_s00934260* pNodeParent,
+                            rbtree_node_base_s00934260* pNodeAnchor, RBTreeSide_s00934260 insertionSide);  // 0x009216a0
+struct C_00933e50_s00934260 {
+    void FUN_00933e50(void* pOut, void* pNodeParent, const void* pValue, bool bForceToLeft);  // 0x00933e50
+};
+
+namespace eastl_00934260 {
+
+template <typename V> struct rbtree_node_s00934260 : public rbtree_node_base_s00934260 { V mValue; };
+template <typename V> struct rbtree_iterator_s00934260 {
+    rbtree_node_s00934260<V>* mpNode;
+    rbtree_iterator_s00934260() : mpNode(0) {}
+    explicit rbtree_iterator_s00934260(const rbtree_node_s00934260<V>* p) : mpNode((rbtree_node_s00934260<V>*)p) {}
+    rbtree_iterator_s00934260(const rbtree_iterator_s00934260& x) : mpNode(x.mpNode) {}
+    rbtree_iterator_s00934260& operator++() {
+        mpNode = (rbtree_node_s00934260<V>*)::RBTreeIncrement_s00934260(mpNode);
+        return *this;
+    }
+};
+
+template <typename K, typename V, typename C, typename E>
+class rbtree_s00934260 {
+public:
+    typedef rbtree_node_s00934260<V> node_type;
+    typedef rbtree_iterator_s00934260<V> iterator;
+    typedef V value_type;
+    typedef K key_type;
+    typedef E extract_key;
+    C mCompare;
+    rbtree_node_base_s00934260 mAnchor;
+    size_t mnSize;
+    allocator_s00934260 mAllocator;
+
+    iterator end() { return iterator((node_type*)&mAnchor); }
+    node_type* DoAllocateNode() { return (node_type*)mAllocator.allocate(sizeof(node_type)); }
+    void DoFreeNode(node_type* pNode) {
+        pNode->~node_type();
+        mAllocator.deallocate(pNode);
+    }
+    node_type* DoCreateNode(const value_type& value) {
+        node_type* const pNode = DoAllocateNode();
+        ::new (&pNode->mValue) value_type(value);
+        return pNode;
+    }
+    void reset() {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void clear() { DoNuke((node_type*)mAnchor.mpNodeParent); reset(); }
+    void DoNuke(node_type* pNode);
+    iterator find(const key_type& key);
+    iterator lower_bound(const key_type& key);
+    node_type* DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft);
+    pair_s00934260<iterator, bool> DoInsertValue(const value_type& value, true_type);
+    void DoInsertValueImplExt(iterator* pOut, node_type* pNodeParent, const value_type& value, bool bForceToLeft);
+    iterator DoInsertValue(iterator position, const value_type& value, true_type);
+};
+
+template <typename K, typename V, typename C, typename E>
+void rbtree_s00934260<K, V, C, E>::DoNuke(node_type* pNode)
+{
+    while (pNode) {
+        DoNuke((node_type*)pNode->mpNodeRight);
+        node_type* const pNodeLeft = (node_type*)pNode->mpNodeLeft;
+        DoFreeNode(pNode);
+        pNode = pNodeLeft;
+    }
+}
+
+template <typename K, typename V, typename C, typename E>
+typename rbtree_s00934260<K, V, C, E>::iterator rbtree_s00934260<K, V, C, E>::find(const key_type& key)
+{
+    extract_key extractKey;
+    node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+    rbtree_node_base_s00934260* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!mCompare(extractKey(pCurrent->mValue), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = (node_type*)pCurrent->mpNodeLeft;
+        } else
+            pCurrent = (node_type*)pCurrent->mpNodeRight;
+    }
+    if ((pRangeEnd != &mAnchor) && !mCompare(key, extractKey(((node_type*)pRangeEnd)->mValue)))
+        return iterator((node_type*)pRangeEnd);
+    return iterator((node_type*)&mAnchor);
+}
+
+template <typename K, typename V, typename C, typename E>
+typename rbtree_s00934260<K, V, C, E>::iterator rbtree_s00934260<K, V, C, E>::lower_bound(const key_type& key)
+{
+    extract_key extractKey;
+    node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+    rbtree_node_base_s00934260* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!mCompare(extractKey(pCurrent->mValue), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = (node_type*)pCurrent->mpNodeLeft;
+        } else
+            pCurrent = (node_type*)pCurrent->mpNodeRight;
+    }
+    return iterator((node_type*)pRangeEnd);
+}
+
+template <typename K, typename V, typename C, typename E>
+typename rbtree_s00934260<K, V, C, E>::node_type*
+rbtree_s00934260<K, V, C, E>::DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft)
+{
+    RBTreeSide_s00934260 side;
+    extract_key extractKey;
+    if (bForceToLeft || (pNodeParent == &mAnchor) || mCompare(extractKey(value), extractKey(pNodeParent->mValue)))
+        side = kRBTreeSideLeft_s00934260;
+    else
+        side = kRBTreeSideRight_s00934260;
+    node_type* const pNodeNew = DoCreateNode(value);
+    ::RBTreeInsert_s00934260(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return iterator(pNodeNew);
+}
+
+template <typename K, typename V, typename C, typename E>
+pair_s00934260<typename rbtree_s00934260<K, V, C, E>::iterator, bool>
+rbtree_s00934260<K, V, C, E>::DoInsertValue(const value_type& value, true_type)
+{
+    extract_key extractKey;
+    node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+    node_type* pLowerBound = (node_type*)&mAnchor;
+    node_type* pParent;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = mCompare(extractKey(value), extractKey(pCurrent->mValue));
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = (node_type*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (node_type*)pCurrent->mpNodeRight;
+    }
+    pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != (node_type*)mAnchor.mpNodeLeft)
+            pLowerBound = (node_type*)::RBTreeDecrement_s00934260(pLowerBound);
+        else {
+            node_type* pResult;
+            DoInsertValueImplExt((iterator*)&pResult, pLowerBound, value, false);
+            return pair_s00934260<iterator, bool>(iterator(pResult), true);
+        }
+    }
+    if (mCompare(extractKey(pLowerBound->mValue), extractKey(value))) {
+        node_type* pResult;
+        DoInsertValueImplExt((iterator*)&pResult, pParent, value, false);
+        return pair_s00934260<iterator, bool>(iterator(pResult), true);
+    }
+    return pair_s00934260<iterator, bool>(iterator(pLowerBound), false);
+}
+
+template <typename K, typename V, typename C, typename E>
+typename rbtree_s00934260<K, V, C, E>::iterator
+rbtree_s00934260<K, V, C, E>::DoInsertValue(iterator position, const value_type& value, true_type)
+{
+    extract_key extractKey;
+    if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+        iterator itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = mCompare(extractKey(position.mpNode->mValue), extractKey(value));
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = mCompare(extractKey(value), extractKey(itNext.mpNode->mValue));
+            if (bValueLessThanNext) {
+                if (position.mpNode->mpNodeRight) return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+        }
+        const pair_s00934260<iterator, bool> itResult(DoInsertValue(value, true_type()));
+        return itResult.first;
+    }
+    if (mnSize && mCompare(extractKey(((node_type*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
+        return DoInsertValueImpl((node_type*)mAnchor.mpNodeRight, value, false);
+    const pair_s00934260<iterator, bool> itResult(DoInsertValue(value, true_type()));
+    return itResult.first;
+}
+
+template <typename K, typename V, typename C, typename E>
+void rbtree_s00934260<K, V, C, E>::DoInsertValueImplExt(iterator* pOut, node_type* pNodeParent,
+                                                       const value_type& value, bool bForceToLeft)
+{
+    ((C_00933e50_s00934260*)this)->FUN_00933e50(pOut, pNodeParent, &value, bForceToLeft);
+}
+
+}  // namespace eastl_00934260
+
+typedef eastl_00934260::basic_string_s00934260<wchar_t> WString_s00934260;
+typedef eastl_00934260::rbtree_s00934260<WString_s00934260, WString_s00934260,
+    eastl_00934260::less_s00934260<WString_s00934260>,
+    eastl_00934260::use_self_s00934260<WString_s00934260> > WStringTree_s00934260;
+
+// @ 0x00934260
+template eastl_00934260::pair_s00934260<WStringTree_s00934260::iterator, bool>
+WStringTree_s00934260::DoInsertValue(const value_type&, eastl_00934260::true_type);
 
 // @ 0x00934460
 void PosMap::DoNukeSubtree(MapNode* node)

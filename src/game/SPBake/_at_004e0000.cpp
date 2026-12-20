@@ -616,15 +616,55 @@ void BuildAndDispatch18(void* owner, VerbSink_s004e_7990* sink)
     sink->Deliver(&vec);
 }
 
-// 0x004e8c80: not byte-exact; the byte-exact version is the lifted one in match/slices/s004e8c80/s004e8c80.cpp
-void** Body8c80(void** first, void** last, void** dest)
+struct il2c_vc0 {
+    virtual void s0();
+};
+#pragma pack(push, 1)
+struct Fr0_s004e8c80 {
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int dead0[1];
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+
+// @ 0x004e8c80
+extern "C" int __cdecl FUN_004e8c80(int a4, int a8, int a12)
 {
-    void** d = dest;
-    for (void** s = first; s != last; ++s, ++d) {
-        if (d != 0 && (*d = *s) != 0)
-            (*(void(__thiscall**)(void*))*d)(*d);
+    Fr0_s004e8c80 fb;
+    fb.v_l16 = a12;
+    fb.v_l20 = a8;
+    fb.v_l24 = a4;
+    fb.v_l52 = fb.v_l16;
+    fb.v_l48 = fb.v_l20;
+    fb.v_l44 = fb.v_l24;
+    fb.v_l28 = fb.v_l52;
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l44, fb.v_l48) != 0; fb.v_l44 = fb.v_l44 + 4, fb.v_l28 = fb.v_l28 + 4) {
+        fb.v_l36 = fb.v_l28;
+        fb.v_l32 = fb.v_l36;
+        if (fb.v_l32 != 0) {
+            fb.v_l40 = fb.v_l44;
+            *(int*)(char*)fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l40;
+            if ((int)*(int*)(char*)fb.v_l32 != 0) {
+                ((il2c_vc0*)(int)*(int*)(char*)fb.v_l32)->s0();
+            }
+            fb.v_l56 = fb.v_l32;
+        } else {
+            fb.v_l56 = 0;
+        }
     }
-    return d;
+    fb.v_l8 = fb.v_l28;
+    return fb.v_l8;
 }
 
 // @ 0x004e8d30
@@ -650,22 +690,41 @@ void** ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dest)
     return out;
 }
 
-// 0x004e8f70: not byte-exact; the byte-exact version is the lifted one in match/slices/s004e8f70/s004e8f70.cpp
-RWXform::RWXform()
+struct C_0041cb40 { void FUN_0041cb40(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_s004e8f70 {
+    int v_l64;
+    int dead0[11];
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_004e8f70 { int FUN_004e8f70(); };
+
+// @ 0x004e8f70
+int D_004e8f70::FUN_004e8f70()
 {
-    mp00 = 0;
-    mp04 = 0;
-    if (mp04 != 0)
-        ((RefObj*)mp04)->mVtbl->mAddRef(mp04);
-    mVec08.x = g_015da588;
-    mVec08.y = g_015da58c;
-    mVec08.z = g_015da590;
-    mVec14.x = g_015da588;
-    mVec14.y = g_015da58c;
-    mVec14.z = g_015da590;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMat20)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_015da458)));
-    mInt44 = -1;
-    mChar48 = 0;
+    Fr0_s004e8f70 fb;
+    *(int*)(char*)(int)this = 0;
+    fb.v_l8 = (int)this + 4;
+    *(int*)(char*)fb.v_l8 = 0;
+    if ((int)*(int*)(char*)fb.v_l8 != 0) {
+        ((il2c_vc0*)(int)*(int*)(char*)fb.v_l8)->s0();
+    }
+    fb.v_l12 = (int)this + 8;
+    *(float*)(char*)fb.v_l12 = g_015da588;
+    *(float*)((char*)fb.v_l12 + 4) = g_015da58c;
+    *(float*)((char*)fb.v_l12 + 8) = g_015da590;
+    fb.v_l16 = (int)this + 20;
+    *(float*)(char*)fb.v_l16 = g_015da588;
+    *(float*)((char*)fb.v_l16 + 4) = g_015da58c;
+    *(float*)((char*)fb.v_l16 + 8) = g_015da590;
+    fb.v_l64 = (int)this + 32;
+    ((C_0041cb40*)fb.v_l64)->FUN_0041cb40((unsigned int)(char*)&g_015da458);
+    *(int*)((char*)(int)this + 68) = -1;
+    *(unsigned char*)((char*)(int)this + 72) = (unsigned char)0;
+    return (int)this;
 }
 
 // globals this file uses, with the values the game starts with

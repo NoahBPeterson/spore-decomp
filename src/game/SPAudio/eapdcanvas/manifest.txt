@@ -22,3 +22,11 @@
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_pause@Eapd@Audio@EA@@YAXPAUt_glist@123@M@Z  00a4a6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?editor_new@Eapd@Audio@EA@@YAPAXPAUt_glist@123@@Z  00a4aa00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_makebindsym@Eapd@Audio@EA@@YAPAXPAUt_symbol@123@PAXPBD@Z  00a4a810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_takeofflist@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4a3c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?editor_free@Eapd@Audio@EA@@YAXPAXPAUt_glist@123@@Z  00a4aa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_pop@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_deletelinesfor@Eapd@Audio@EA@@YAXPAUt_glist@123@PAX@Z  00a4b250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_map@Eapd@Audio@EA@@YAXPAUt_glist@123@M@Z  00a4b630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_setbounds@Eapd@Audio@EA@@YAXPAUt_glist@123@HHHH@Z  00a4b750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_relocate@Eapd@Audio@EA@@YAXPAUt_glist@123@Ut_symbol@123@1@Z  00a4b830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?subcanvas_new@Eapd@Audio@EA@@YAHUt_symbol@123@@Z  00a4bc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

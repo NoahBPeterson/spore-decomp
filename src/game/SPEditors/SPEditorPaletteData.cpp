@@ -464,13 +464,44 @@ cSPPalette_s005c_53c0::cSPPalette_s005c_53c0()
 }
 }  // namespace SP
 
-// 0x005c5e90: not byte-exact; the byte-exact version is the lifted one in match/slices/s005c5e90/s005c5e90.cpp
-namespace SP {
-cSPPalette_s005c_53c0::~cSPPalette_s005c_53c0()
+// @ 0x005c5e90
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_013f7fc4[];
+extern "C" unsigned char g_013f7fd4[];
+extern "C" void __fastcall FUN_005c5e90(char* self, int edx_unused)
 {
-  ShutdownChildren();
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    t1003 = (int)((int)(self));
+    t1005 = (int)(t1003 + (int)12);
+    *(int*)((char*)(t1003)) = (int)((int)g_013f7fd4);
+    *(int*)((char*)(t1003) + 8) = (int)((int)g_013f7fc4);
+    t1006 = (int)(*(int*)((char*)(t1005) + 4));
+    t1007 = (int)(t1006 - (int)*(int*)((char*)(t1005)));
+    t1009 = (int)(t1007 >> (int)2);
+    t1010 = (int)((int)0);
+    if (t1009 > (int)0) {
+        do {
+            t1011 = (int)(*(int*)((char*)(t1005)));
+            t1012 = (int)(*(int*)((char*)(t1011) + (t1010)*4));
+            ((SP::cSPPaletteCategory_s005c_53c0*)(t1012))->Shutdown();
+            t1010 = (int)(t1010 + (int)1);
+        } while (t1010 < t1009);
+    }
+    t1016 = (int)(t1005);
+    ((SP::CatVector*)(t1016))->~CatVector();
+    *(int*)((char*)(t1003) + 8) = (int)((int)g_013eb938);
+    *(int*)((char*)(t1003)) = (int)((int)g_013ec458);
+    return;
 }
-}  // namespace SP
 
 // @ 0x005c5f00
 namespace SP {

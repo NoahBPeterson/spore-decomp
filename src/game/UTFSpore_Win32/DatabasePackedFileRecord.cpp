@@ -34,6 +34,36 @@ using EA::ResourceMan::Key;
 using EA::ResourceMan::DatabasePackedFile;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 
+// Refcounted property-list resource chain. The compiler-generated scalar deleting
+// destructor at 0x004c0210 is keyed by the PropertyList class below: the inlined
+// empty-dtor chain stores the vtables, then the deleting flag picks the free at 0x00926060.
+struct EditorResource_004c0210 {
+    virtual void v0();
+    virtual void v1();
+    virtual ~EditorResource_004c0210() {}
+    void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); }
+};
+struct Triple_004c0210 { int a, b, c; Triple_004c0210() { a = 0; b = 0; c = 0; } };
+struct AtomicInt_004c0210 {
+    volatile long v;
+    AtomicInt_004c0210() { _InterlockedExchange(&v, 0); }
+};
+struct BakeSprites_004c0210 : EditorResource_004c0210 {
+    virtual void v0();
+    virtual void v1();
+};
+struct PropertyList_004c0210 : BakeSprites_004c0210 {
+    AtomicInt_004c0210 mRefCount;
+    Triple_004c0210 mList;
+    virtual void v0();
+    virtual void v1();
+    virtual ~PropertyList_004c0210() {}
+    PropertyList_004c0210();   // defined to key the class (emits the vtable and the deleting dtor)
+};
+
+// @ 0x004c0210
+PropertyList_004c0210::PropertyList_004c0210() {}
+
 struct MemoryStreamOps : public EA::IO::MemoryStream {
     void Construct(const char* name);           // 0x0093bd50
     void Destroy();                             // 0x0093bde0

@@ -408,13 +408,8 @@ static inline uint32_t VCALL2R(void* o, int off, uint32_t a, uint32_t b) {
     return ((uint32_t (__thiscall*)(void*, uint32_t, uint32_t))(*(void***)o)[off / 4])(o, a, b);
 }
 
-void WinComboBoxIface::SetAlignment(uint32_t value)
-{
-    WinComboBox* combo = OwnerCombo(this);
-    void** vtbl = *reinterpret_cast<void***>(combo);
-    combo->mAlignment = static_cast<int32_t>(value);
-    ((void (__thiscall*)(void*, int))vtbl[0x8c / 4])(combo, 1);
-}
+// @ 0x00967860
+const char* __stdcall FUN_00967860(int) { return "ComboBoxDrawable"; }
 
 // @ 0x00967890
 extern "C" uint8_t __cdecl WinComboBox_SetValuesProp(uint32_t pTarget, uint32_t pArray)
@@ -655,6 +650,14 @@ uint32_t WinComboBoxIface::GetColor(uint32_t index)
     return 0;
 }
 
+// @ 0x00967e80
+void WinComboBoxIface::SetAlignment(uint32_t value)
+{
+    void** v = *reinterpret_cast<void***>(reinterpret_cast<uint8_t*>(this) - 0x20c);
+    reinterpret_cast<int32_t*>(this)[0x34 / 4] = static_cast<int32_t>(value);
+    ((void (__thiscall*)(void*, int))v[0x8c / 4])(reinterpret_cast<uint8_t*>(this) - 0x20c, 1);
+}
+
 // @ 0x00967f00
 bool ComboBoxDrawable::GetNaturalSize(float* out, uint32_t a, uint32_t which)
 {
@@ -693,6 +696,9 @@ void ComboBoxDrawableComponentIface::SetComponentImage(uint32_t index, AutoRefCo
         }
     }
 }
+
+// @ 0x009680e0
+const char* __stdcall FUN_009680e0(int) { return "WinComboBox"; }
 
 // @ 0x009680f0
 void __cdecl WinComboBox_TransformComponent(void* pDst, void* pFrom, void* pUnused, float* pRect)
@@ -1303,24 +1309,26 @@ void WinComboBox::AddValue(const wchar_t* s)
         operator delete[](tmp.mpBegin);
 }
 
-// 0x009699d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009699d0/s009699d0.cpp
-bool WinComboBox::InsertValue(unsigned idx, const wchar_t* s)
+// @ 0x009699d0
+extern "C" bool __fastcall FUN_009699d0(char* self, int edx_unused, int a4, int a8)
 {
-    unsigned count = this->mAltValues.size();
-    if (idx > count)
-        return false;
-
-    cWString tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    tmp.RangeInitialize(s);
-
-    WStringVectorLayout* vec = &this->mAltValues;
-    vec->insert(&vec->mpBegin[idx], &tmp);
-    if ((static_cast<int>(reinterpret_cast<char*>(tmp.mpCapacity) - reinterpret_cast<char*>(tmp.mpBegin)) & 0xfffffffe) > 2 && tmp.mpBegin)
-        operator delete[](tmp.mpBegin);
-    return true;
+    (void)edx_unused;
+    WinComboBox* combo = reinterpret_cast<WinComboBox*>(self);
+    WStringVectorLayout* vec = &combo->mAltValues;
+    unsigned idx = static_cast<unsigned>(a4);
+    if (idx <= vec->size()) {
+        cWString tmp;
+        tmp.mpBegin = 0;
+        tmp.mpEnd = 0;
+        tmp.mpCapacity = 0;
+        tmp.RangeInitialize(reinterpret_cast<const wchar_t*>(a8));
+        vec->insert(&vec->mpBegin[idx], &tmp);
+        int capDiff = static_cast<int>(reinterpret_cast<char*>(tmp.mpCapacity) - reinterpret_cast<char*>(tmp.mpBegin));
+        if ((capDiff & -2) > 2 && tmp.mpBegin)
+            operator delete[](tmp.mpBegin);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00969a60

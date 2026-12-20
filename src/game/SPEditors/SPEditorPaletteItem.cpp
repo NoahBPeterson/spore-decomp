@@ -149,6 +149,43 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
 }
 // ---- items of slice s005c6340 end
 
+// ---- palette filter from slice s005c6340 ----
+namespace SP {
+struct FilterKey { uint32_t lo, hi; };
+FilterKey MakeFilterKey(void* a, void* b);  // 0x00593980
+class cFilterTarget {
+ public:
+  bool Rejects(FilterKey key);  // 0x005950c0
+};
+class cPaletteFilterBase {
+ public:
+  int mField0;
+  int mField4;
+};
+class cPaletteFilter : public cPaletteFilterBase {
+ public:
+  bool CheckRejected(cFilterTarget* target);
+  bool NotRejected(cFilterTarget* target);  // 0x005c6630
+  void* mpOwner;                                                   // +0x8
+  EA::AutoRefCount_s005c_6340<EA::COM::IUnknown32_s005c_6340> mpA;  // +0xc
+  void* mpC;                                                       // +0x10
+  EA::AutoRefCount_s005c_6340<EA::COM::IUnknown32_s005c_6340> mpB;  // +0x14
+};
+bool cPaletteFilter::NotRejected(cFilterTarget* target) {
+  if (target)
+    return !target->Rejects(MakeFilterKey(mpB, mpA));
+  return false;
+}
+}  // namespace SP
+
+// @ 0x005c6730
+namespace SP {
+bool cPaletteFilter::CheckRejected(cFilterTarget* target)
+{
+  return !NotRejected(target);
+}
+}  // namespace SP
+
 // @ 0x005c6810
 namespace SP {
 bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup)
