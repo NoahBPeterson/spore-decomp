@@ -34,6 +34,7 @@
 #include "SP/cStarManager.h"
 #include "SP/cTribeTool.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cSPGameDataUFO.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
@@ -4520,6 +4521,83 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
     return false;
 }
 
+// @ 0x00fdb710
+namespace s00fdb710 {
+extern "C" char g_01493e6c[];
+extern "C" char g_01493e84[];
+extern "C" char g_01493e9c[];
+extern "C" char g_01493eb4[];
+extern "C" char g_01493ecc[];
+extern "C" char g_01493e3c[];
+extern "C" char g_01493ee4[];
+extern "C" char g_01493efc[];
+extern "C" float DAT_0146138c;
+void* FUN_0067de20();
+void* FUN_00b3d3e0f(float a, float b);
+void* FUN_00b3d3c0();
+void* FUN_00b3d470();
+void* FUN_0067ddd0();
+struct cCommand_s00fdb710 { void* vftable; uint8_t flag10; };
+struct V18v_s00fdb710 : B05 { virtual void Install(int a, void* b, int c); };  // +0x18
+struct cCheatRoot_s00fdb710 { uint8_t pad00[0x94]; void* p94; uint8_t pad98[0xc]; void* pA4; };
+}
+
+bool __thiscall cAppModeSpace_s00fd_ade0::Activate()
+{
+    using namespace s00fdb710;
+
+    ((cSelf*)&mTimerA8)->FUN_00bc30f0();
+
+    void* cheat = FUN_0067de20();
+    cCommand_s00fdb710* c1;
+
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493e6c; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493e84; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493e9c; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493eb4; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493ecc; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x14, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493e3c; c1->flag10 = 1; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493ee4; }
+    c1 = (cCommand_s00fdb710*)operator new[](0x10, DAT_013f09b4, 0, 0, 0, 0);
+    if (c1) { ((cSelf*)c1)->FUN_0083c800(); c1->vftable = (void*)g_01493efc; }
+
+    ((V18v_s00fdb710*)cheat)->Install((int)DAT_015b734c, c1, 0);
+
+    ((cSelf*)FUN_00b3d3e0f(0.0f, DAT_0146138c))->FUN_00dd5a10();
+    ((cSelf*)FUN_00b3d3c0())->FUN_00b72870();
+
+    ((V98*)FUN_0067ddd0())->SetFx(0x11, 0);
+    ((V98*)FUN_0067ddd0())->SetFx(0x12, 0);
+    ((V98*)FUN_0067ddd0())->SetFx(0x14, 1);
+    ((V98*)FUN_0067ddd0())->SetFx(0x13, 0);
+
+    mFlag18f = 1;
+    mFlag190 = 0;
+    mFlag191 = 0;
+    mFlag192 = 0;
+
+    void* oA = FUN_00b3d470();
+    if (oA != 0) {
+        void* pA = ((cCheatRoot_s00fdb710*)FUN_00b3d470())->pA4;
+        if (pA != 0)
+            ((V0ci*)pA)->Reset(0);
+    }
+    void* oB = FUN_00b3d470();
+    if (oB != 0) {
+        void* pB = ((cCheatRoot_s00fdb710*)FUN_00b3d470())->p94;
+        if (pB != 0)
+            ((V0ci*)pB)->Reset(0);
+    }
+    return true;
+}
+
 // @ 0x00fdb9a0
 void cAppModeSpace_s00fd_ade0::FUN_00fdb9a0()
 {
@@ -5266,6 +5344,73 @@ bool cAppModeSpace_s00fd_cd40::Init(void* arg)
 
     ((cSelf_s00fd_cd40*)&mObj144)->FUN_004e0880(9);
     return true;
+}
+
+// @ 0x00fdda10
+namespace s00fdda10 {
+struct cVector_s00fdda10 { void** begin; void** end; };
+struct Str16_s00fdda10 { uint32_t a, b, c; void RangeInitialize(const char* text); };
+struct cDet0_s00fdda10 { uint8_t pad00[0x2c]; uint32_t m2c; };
+struct cSelf_s00fdda10 {
+    void* FUN_00f67d90();
+    bool  FUN_00c772c0(void* arg);
+    int   FUN_01030e10();
+    int   FUN_00970b30i();
+    bool  FUN_00c44c80();
+    bool  FUN_0100a7c0m(Str16_s00fdda10& name, int arg, int c);
+    void  FUN_00ad79d0(void* a, void* b);
+    void  FUN_00ae09b0(int a, void* b, int c);
+    void  FUN_00ad7ad0();
+};
+void* FUN_00b3d4d0();
+void* FUN_00b3d300();
+void* FUN_01002bd0();
+void* FUN_00e98ac0(void* e);
+}
+
+void FUN_00fdda10(s00fdda10::cVector_s00fdda10* list, int id1, int id2, void* arg4, void* arg5)
+{
+    using namespace s00fdda10;
+
+    void* st = FUN_00b3d4d0();
+    uint32_t mode = ((cDet0_s00fdda10*)st)->m2c;
+    if (mode == 1 || mode == 2)
+        return;
+
+    void* nm = ((cSelf_s00fdda10*)FUN_00b3d300())->FUN_00f67d90();
+    if (((cSelf_s00fdda10*)nm)->FUN_00c772c0(arg5))
+        return;
+
+    uint32_t* it = (uint32_t*)list->begin;
+    uint32_t* endp = (uint32_t*)list->end;
+    while (it != endp) {
+        void* e = (void*)*it;
+        if (((cSelf_s00fdda10*)e)->FUN_01030e10() == id1 &&
+            ((cSelf_s00fdda10*)e)->FUN_00970b30i() == id2 &&
+            ((cSelf_s00fdda10*)e)->FUN_00c44c80()) {
+            Str16_s00fdda10 name;
+            name.a = 0; name.b = 0; name.c = 0;
+            name.RangeInitialize((const char*)arg4);
+            if (((cSelf_s00fdda10*)FUN_01002bd0())->FUN_0100a7c0m(name, (int)(intptr_t)arg5, 0)) {
+                bool keep = false;
+                if (e != 0 && ((V0c*)e)->Query(0x2f9998c) != 0)
+                    keep = true;
+                else if (FUN_00e98ac0(e) != 0)
+                    keep = true;
+                if (keep) {
+                    uint32_t pos[4];
+                    FUN_00fdb0c0(&pos[0]);
+                    uint32_t pa = 0, pb = 0, pc = 0;
+                    ((cSelf_s00fdda10*)&pc)->FUN_00ad79d0(&pa, &pb);
+                    uint32_t buf[4];
+                    buf[0] = 0; buf[1] = 0;
+                    ((cSelf_s00fdda10*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &buf[0], 0);
+                    ((cSelf_s00fdda10*)&buf[0])->FUN_00ad7ad0();
+                }
+            }
+        }
+        ++it;
+    }
 }
 
 // @ 0x00fdcee0
@@ -6774,6 +6919,661 @@ void cAppModeSpace_s00fe_0570__g7::FUN_00fe0e10()
     MessageServer_s00fe_0570__g7()->Post(0x248975f, &msg, 0);
     MessageServer_s00fe_0570__g7()->PostEx(0x5e37a53, 0, 0, 0);
 }
+
+// ---- items of slice s00fe0f40 begin (self-contained stand-ins kept at their retail vtable slots) ----
+namespace s00fe0f40 {
+
+#pragma warning(disable : 4035)
+
+struct Vector2_s00fe0f40 { float x, y; };
+
+struct Vector3_s00fe0f40 {
+    float x, y, z;
+    Vector3_s00fe0f40() {}
+    Vector3_s00fe0f40(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s00fe0f40(const Vector3_s00fe0f40& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s00fe0f40 operator*(float s) const { return Vector3_s00fe0f40(x * s, y * s, z * s); }
+};
+
+struct Matrix3_s00fe0f40 { float m[9]; };
+
+struct Transform_s00fe0f40 {
+    uint16_t mFlags;
+    uint16_t mChangeCount;
+    Vector3_s00fe0f40 mOffset;
+    float mScale;
+    Matrix3_s00fe0f40 mRotation;
+    Transform_s00fe0f40();
+};
+
+struct ResourceKey_s00fe0f40 {
+    uint32_t instanceID;
+    uint32_t typeID;
+    uint32_t groupID;
+};
+
+struct Rect_s00fe0f40 { int left, top, right, bottom; };
+
+Vector3_s00fe0f40 normalized_safe_s00fe0f40(const Vector3_s00fe0f40& v);  // 0x00449c20
+
+void operator delete[](void* p);                                           // 0x00f47380
+
+namespace eastl_s00fe0f40 {
+struct ListNodeBase_s00fe0f40 {
+    ListNodeBase_s00fe0f40* mpNext;
+    ListNodeBase_s00fe0f40* mpPrev;
+};
+template <typename T>
+struct ListNode_s00fe0f40 : public ListNodeBase_s00fe0f40 {
+    T mValue;
+};
+template <typename T>
+class list_s00fe0f40 {
+public:
+    typedef ListNode_s00fe0f40<T> node_type;
+    ListNodeBase_s00fe0f40 mNode;
+    uint32_t mAllocator;
+
+    bool empty() const { return mNode.mpNext == &mNode; }
+    T& front() { return ((node_type*)mNode.mpNext)->mValue; }
+    void pop_front()
+    {
+        node_type* pNode = (node_type*)mNode.mpNext;
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        operator delete[](pNode);
+    }
+};
+}  // namespace eastl_s00fe0f40
+
+namespace EA_s00fe0f40 {
+class Stopwatch_s00fe0f40 { public:
+    uint32_t data[6];
+    uint64_t GetElapsedTime() const;   // 0x0093a5e0
+};
+}
+
+#define PVCAT2_s00fe0f40(a, b) a##b
+#define PVCAT_s00fe0f40(a, b) PVCAT2_s00fe0f40(a, b)
+#define PV_s00fe0f40 virtual void PVCAT_s00fe0f40(pv_s00fe0f40_, __COUNTER__)();
+#define PV2_s00fe0f40 PV_s00fe0f40 PV_s00fe0f40
+#define PV4_s00fe0f40 PV2_s00fe0f40 PV2_s00fe0f40
+#define PV8_s00fe0f40 PV4_s00fe0f40 PV4_s00fe0f40
+
+struct IMessageManager_s00fe0f40 {
+    PV8_s00fe0f40 PV2_s00fe0f40
+    virtual void PostMSG(uint32_t messageID);   // +0x28
+};
+IMessageManager_s00fe0f40* MessageManager_s00fe0f40();                     // 0x0067dd20
+
+struct IBakeManager_s00fe0f40 {
+    PV8_s00fe0f40 PV4_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual bool IsBaked(const ResourceKey_s00fe0f40& key);               // +0x3c
+};
+IBakeManager_s00fe0f40* BakeManager_s00fe0f40();                           // 0x00401010
+
+class cTerrainSphere_s00fe0f40 {
+public:
+    PV4_s00fe0f40
+    virtual struct cPlanetCenter_s00fe0f40* GetCenter();                    // +0x10
+    PV8_s00fe0f40 PV4_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual bool IsReady();                                                // +0x50
+};
+struct cPlanetCenter_s00fe0f40 {
+    Vector3_s00fe0f40 GetPosition();                                        // 0x00fb8db0
+};
+
+class cPlanetModel_s00fe0f40 {
+public:
+    uint32_t pad00[0x24 / 4];
+    cTerrainSphere_s00fe0f40* mpTerrain;                                    // +0x24
+    void FinishPlanetLoad();                                                // 0x00b84270
+    void ActivatePlanet();                                                  // 0x00b88420
+    float GetMinAltitude();                                                 // 0x00b7e4d0
+};
+cPlanetModel_s00fe0f40* PlanetModel_s00fe0f40();                            // 0x00b3d350
+
+struct cPlanetRenderer_s00fe0f40 { void OnPlanetEntered(); };                // 0x00b515e0
+cPlanetRenderer_s00fe0f40* PlanetRenderer_s00fe0f40();                       // 0x00b3d310
+
+struct cTutorialManager_s00fe0f40 {
+    bool IsActive();                                                        // 0x00e36fa0
+    void StartIntro();                                                      // 0x00e36de0
+    bool IsIntroDone();                                                     // 0x00e36dd0
+    void StartStep2();                                                      // 0x00e3b1f0
+    bool IsStep2Done();                                                     // 0x00e36e10
+    void Finish(int a, const char* name, int b);                            // 0x00e3e350
+};
+cTutorialManager_s00fe0f40* TutorialManager_s00fe0f40();                    // 0x00b3d410
+extern const char g_tutorialFinishName_s00fe0f40[];                         // 0x01654c05
+
+class cTestSystem_s00fe0f40 {
+public:
+    uint32_t pad00[0x70 / 4];
+    eastl_s00fe0f40::ListNodeBase_s00fe0f40 mTests;                         // +0x70
+};
+extern cTestSystem_s00fe0f40* sTestSystem_s00fe0f40;                        // 0x015fd928
+
+struct cGameState_s00fe0f40 { uint32_t pad00[0x2c / 4]; int mState; };      // +0x2c
+cGameState_s00fe0f40* GameState_s00fe0f40();                                // 0x00b3d4d0
+
+class cEmpire_s00fe0f40 { public: int* GetCities(); };                      // 0x00c30f90
+class cSPLivingUniverse_s00fe0f40 {
+public:
+    static cEmpire_s00fe0f40* GetPlayerEmpire();                            // 0x01021300
+    static int GetUniverseContext();                                        // 0x01021080
+};
+void OnPlayerEmpireHasNoCities_s00fe0f40();                                 // 0x00e1dc70
+
+struct cSimulatorSystem_s00fe0f40 {
+    PV8_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual void Update(int deltaMS);                                       // +0x2c
+    virtual void PostUpdate(int deltaMS);                                   // +0x30
+    void UpdateMessages(int deltaMS);                                       // 0x00b5e9a0
+    void PostEvent(uint32_t id);                                            // 0x00b5cde0
+};
+cSimulatorSystem_s00fe0f40* SimulatorSystem_s00fe0f40();                    // 0x00b3d230
+
+class cGameTimeManager_s00fe0f40 {
+public:
+    uint32_t pad00[0x48 / 4];
+    uint8_t mFlags;                                                         // +0x48
+    int UpdateTime(int deltaMS);                                            // 0x00b31c60
+};
+cGameTimeManager_s00fe0f40* GameTimeManager_s00fe0f40();                    // 0x00b3d380
+void UpdateGameTime_s00fe0f40(int gameDeltaMS);                             // 0x01022920
+
+class cSPUISpace_s00fe0f40 {
+public:
+    void UpdateUI(int deltaMS);                                             // 0x010743a0
+    void FUN_0106ab20(int state);                                           // 0x0106ab20
+};
+class cCommunityEditor_s00fe0f40 {
+public:
+    void HandleSimulationUpdate(int deltaMS);                               // 0x00d124e0
+    bool IsOpen();                                                          // 0x00d09660
+};
+
+class cSpatialObject_s00fe0f40 {
+public:
+    PV8_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual const Vector3_s00fe0f40& GetPosition();                          // +0x2c
+};
+
+class cSPSpaceToolData_s00fe0f40;
+
+struct cSPPlayerUFO_s00fe0f40 {
+    uint32_t pad00[0x34 / 4];
+    cSpatialObject_s00fe0f40 mSpatial;                                       // +0x34
+    uint32_t pad38[(0x604 - 0x38) / 4];
+    float mEdgeSpin;                                                        // +0x604
+    cSPSpaceToolData_s00fe0f40* GetActiveTool();                            // 0x00ff3f00
+    float GetAltitude();                                                    // 0x00c37120
+};
+
+struct cSpaceGameFlags_s00fe0f40 {
+    uint8_t mBits;
+    bool IsSet(uint8_t flag) const { return (mBits & flag) != 0; }
+};
+
+struct cSPPlayerInventory_s00fe0f40 {
+    PV8_s00fe0f40 PV8_s00fe0f40 PV8_s00fe0f40 PV4_s00fe0f40 PV_s00fe0f40
+    virtual bool HasTool(const ResourceKey_s00fe0f40& toolID);               // +0x74
+};
+
+class cSPSimulatorSpaceGame_s00fe0f40 {
+public:
+    uint32_t pad00[0x14 / 4];
+    cSPUISpace_s00fe0f40* mpUI;                                             // +0x14
+    uint32_t pad18[2];
+    cCommunityEditor_s00fe0f40* mpCommunityEditor;                          // +0x20
+    uint32_t pad24[(0x50 - 0x24) / 4];
+    cSpaceGameFlags_s00fe0f40 mFlags;                                       // +0x50
+    cSPPlayerUFO_s00fe0f40* GetPlayerUFO();                                 // 0x00a1ad60
+    cSPPlayerInventory_s00fe0f40* GetPlayerInventory();                     // 0x00a1ad60
+    void FUN_01003a50();                                                    // 0x01003a50
+    void UpdateUfoKeys(int deltaMS);                                        // 0x00ffe860
+    void UpdateSpaceGame(int gameDeltaMS);                                  // 0x00ffcab0
+    void SetPlanetDestinationFromOffset(float x, float y, bool a, bool b, bool c, bool d, bool e);  // 0x00ffe570
+};
+cSPSimulatorSpaceGame_s00fe0f40* SpaceGame_s00fe0f40();                     // 0x00ffbe50
+
+struct cGameNoun_s00fe0f40 {
+    virtual int AddRef();                                                   // +0x00
+    virtual int Release();                                                  // +0x04
+    PV8_s00fe0f40 PV8_s00fe0f40 PV4_s00fe0f40 PV2_s00fe0f40
+    virtual void UpdateGameTime(int gameDeltaMS);                           // +0x60
+    uint8_t pad[0x135 - 4];
+    bool mbNeedsUpdate;                                                     // +0x135
+};
+struct cGameNounVector_s00fe0f40 {
+    cGameNoun_s00fe0f40** mpBegin;
+    cGameNoun_s00fe0f40** mpEnd;
+    cGameNoun_s00fe0f40** mpCapacity;
+    uint32_t mAllocator;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cGameNoun_s00fe0f40* const& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct cGameDataVector_s00fe0f40 {
+    uint32_t pad00;
+    cGameNounVector_s00fe0f40 mData;                                        // +0x04
+};
+typedef void* (*GameDataFn_s00fe0f40)();
+void* GameData_Create_s00fe0f40();                                          // 0x00cd7d10
+void* GameData_Cast_s00fe0f40();                                            // 0x00d3d420
+void* GameData_Write_s00fe0f40();                                           // 0x00cdb110
+void* GameData_Read_s00fe0f40();                                            // 0x00b1e520
+class cGameNounManager_s00fe0f40 {
+public:
+    cGameDataVector_s00fe0f40* GetGameDataVector(GameDataFn_s00fe0f40 a, GameDataFn_s00fe0f40 b, GameDataFn_s00fe0f40 c, GameDataFn_s00fe0f40 d, uint32_t type);  // 0x00b21340
+    void ProcessPending();                                                  // 0x00b22960
+};
+cGameNounManager_s00fe0f40* NounManager_s00fe0f40();                        // 0x00b3d300
+
+struct cToolStrategy_s00fe0f40 {
+    PV8_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual void Update(cSPSpaceToolData_s00fe0f40* tool, Vector3_s00fe0f40* pos);  // +0x2c
+    PV2_s00fe0f40 PV_s00fe0f40
+    virtual void GetTargetPosition(Vector3_s00fe0f40* pos);                 // +0x3c
+};
+class cSPSpaceToolData_s00fe0f40 {
+public:
+    cToolStrategy_s00fe0f40* GetStrategy();                                 // 0x0104f930
+    bool IsContinuous();                                                    // 0x0104bd50
+    int GetActiveSlot();                                                    // 0x0104be00
+};
+class cSPToolManager_s00fe0f40 {
+public:
+    void UpdateToolEffects();                                               // 0x0104f2a0
+    void PlayerUseToolContinuous(cSPSpaceToolData_s00fe0f40* tool, Vector3_s00fe0f40* pos, int deltaMS);  // 0x01051090
+    void PlayerUseToolStart(cSPSpaceToolData_s00fe0f40* tool, Vector3_s00fe0f40* pos, bool b);            // 0x01050bb0
+};
+cSPToolManager_s00fe0f40* ToolManager_s00fe0f40();                          // 0x00b3d390
+
+struct cUpdater470_s00fe0f40 { void Update470(int deltaMS); };               // 0x010377f0
+struct cUpdater490_s00fe0f40 { void Update490(int deltaMS); };               // 0x00ae8510
+cUpdater470_s00fe0f40* Updater470_s00fe0f40();                              // 0x00b3d470
+cUpdater490_s00fe0f40* Updater490_s00fe0f40();                              // 0x00b3d490
+
+struct IGameInputManager_s00fe0f40 {
+    PV4_s00fe0f40 PV2_s00fe0f40
+    virtual bool IsTriggered(uint32_t controlID);                           // +0x18
+};
+IGameInputManager_s00fe0f40* GameInputManager_s00fe0f40();                  // 0x00b3d250
+
+class cViewer_s00fe0f40 {
+public:
+    Rect_s00fe0f40 GetViewport();                                            // 0x007c4010
+    void GetCameraTransform(Transform_s00fe0f40* t);                        // 0x007c40f0
+};
+struct IWindowLayout_s00fe0f40 {
+    PV2_s00fe0f40 PV_s00fe0f40
+    virtual struct cUIWindow_s00fe0f40* FindWindowByID(uint32_t id);        // +0x0c
+};
+struct cUIWindow_s00fe0f40 { float GetMaxZoom(); };                         // 0x01017220
+struct IRenderer_s00fe0f40 {
+    PV4_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual cViewer_s00fe0f40* GetViewer();                                 // +0x1c
+    PV2_s00fe0f40 PV_s00fe0f40
+    virtual void Update(int deltaMS);                                       // +0x2c
+    PV2_s00fe0f40
+    virtual IWindowLayout_s00fe0f40* GetWindowLayout();                     // +0x38
+};
+struct IApp_s00fe0f40 {
+    PV8_s00fe0f40 PV8_s00fe0f40 PV4_s00fe0f40
+    virtual IRenderer_s00fe0f40* GetRenderer();                             // +0x50
+};
+IApp_s00fe0f40* App_s00fe0f40();                                            // 0x0067dd10
+
+struct MouseState_s00fe0f40 {
+    int mWidth;                                                             // +0x00
+    int mHeight;                                                            // +0x04
+    int mX;                                                                 // +0x08
+    int mY;                                                                 // +0x0c
+    char mbInWindow;                                                        // +0x10
+};
+struct IInputManager_s00fe0f40 {
+    PV4_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
+    virtual MouseState_s00fe0f40* GetMouseState();                          // +0x1c
+};
+IInputManager_s00fe0f40* InputManager_s00fe0f40();                          // 0x0067dd50
+
+struct IConfigManager_s00fe0f40 {
+    PV8_s00fe0f40 PV4_s00fe0f40
+    virtual int GetBool(uint32_t id);                                       // +0x30
+};
+IConfigManager_s00fe0f40* ConfigManager_s00fe0f40();                        // 0x0067dd30
+
+struct cCameraSettings_s00fe0f40 {
+    float GetMinZoomX();                                                    // 0x00c373b0
+    float GetMaxZoomX();                                                    // 0x00c373c0
+    float GetMinZoomY();                                                    // 0x00c373d0
+    float GetMaxZoomY();                                                    // 0x00c373e0
+};
+cCameraSettings_s00fe0f40* CameraSettings_s00fe0f40();                      // 0x00c37360
+
+struct ICamera_s00fe0f40 {
+    PV2_s00fe0f40 PV_s00fe0f40
+    virtual void Refresh();                                                 // +0x0c
+    PV8_s00fe0f40
+    virtual void SetTarget(Vector3_s00fe0f40* pos);                         // +0x30
+    PV_s00fe0f40
+    virtual void SetPositionAndDirection(Vector3_s00fe0f40* pos, Vector3_s00fe0f40* dir);  // +0x38
+    virtual void SetCameraPosition(Vector3_s00fe0f40* pos);                 // +0x3c
+    PV2_s00fe0f40 PV_s00fe0f40
+    virtual uint32_t GetCameraType();                                       // +0x4c
+};
+ICamera_s00fe0f40* ActiveCamera_s00fe0f40();                                // 0x0067ddc0
+
+void Camera_Update_s00fe0f40(float delta);                                  // 0x00b6dbd0
+void Cursor_Update_s00fe0f40(float x, float y);                             // 0x00804f10
+
+struct cLocalInputState_s00fe0f40 {
+    void OnMouseWheel0x697b20(float x, float y, uint32_t button);           // 0x00697b20
+};
+
+extern const Vector3_s00fe0f40 kToolTargetDefault_s00fe0f40;                // 0x016d9944
+extern const ResourceKey_s00fe0f40 kInterplanetaryDrive_s00fe0f40;          // 0x016d9994
+
+class cAppModeSpace_s00fe0f40 {
+public:
+    uint32_t pad000[0xc8 / 4];
+    cLocalInputState_s00fe0f40 mLocalInputState;                            // +0xc8
+    uint8_t pad0c9[0xe8 - 0xc9];
+    uint32_t mRotateButton;                                                 // +0xe8
+    uint8_t pad0ec;
+    bool mMMBDown;                                                          // +0xed
+    bool mRMBDown;                                                          // +0xee
+    uint8_t pad0ef[0x110 - 0xef];
+    EA_s00fe0f40::Stopwatch_s00fe0f40 mMMBPlanetTimer;                      // +0x110
+    Vector2_s00fe0f40 mMousePosition;                                       // +0x128
+    bool mbWheelHandled;                                                    // +0x130
+    bool mbCheckEmpire;                                                     // +0x131
+    uint8_t pad132[0x15c - 0x132];
+    cSPSimulatorSpaceGame_s00fe0f40* mpSimulatorSpaceGame;                  // +0x15c
+    uint32_t pad160;
+    uint32_t mElapsedBakeTimeForTransitionMS;                               // +0x164
+    uint8_t pad168[2];
+    bool mBakingForPlanetEntryEnded;                                        // +0x16a
+    uint8_t pad16b[0x170 - 0x16b];
+    eastl_s00fe0f40::list_s00fe0f40<ResourceKey_s00fe0f40> mNeedsBakingForTransition;  // +0x170
+    uint8_t pad17c[0x18d - 0x17c];
+    bool mbToolBlocked;                                                     // +0x18d
+    bool mbTutorial;                                                        // +0x18e
+    bool mbTutorialIntro;                                                   // +0x18f
+    bool mbTutorialStep2;                                                   // +0x190
+    bool mbTutorialStep3;                                                   // +0x191
+    bool mbTutorialFinish;                                                  // +0x192
+    uint8_t pad193;
+    uint32_t mDelayedMessageCounter;                                        // +0x194
+
+    void CompleteTransitionFromSolarToPlanet();                             // 0x00fe0c60
+    void CompleteTransitionFromEntryToNewGame();                            // 0x00fdbc20
+    void TransitionFromCivToSpace(bool a, bool b);                          // 0x00fdba50
+    void InitSpaceGame();                                                   // 0x00fdbd60
+    void FUN_00fe0e10();                                                    // 0x00fe0e10
+    void FUN_00fe19a0();                                                    // 0x00fe19a0
+    void HandleSimulationUpdate(float delta1, float delta2);                // 0x00fe0f40
+};
+
+// @ 0x00fe0f40
+void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
+{
+    if (mDelayedMessageCounter > 0) {
+        if (--mDelayedMessageCounter == 0) {
+            MessageManager_s00fe0f40()->PostMSG(0x21851ebe);
+        }
+        return;
+    }
+
+    if (!mNeedsBakingForTransition.empty()) {
+        IBakeManager_s00fe0f40* pBakeManager = BakeManager_s00fe0f40();
+        while (!pBakeManager->IsBaked(mNeedsBakingForTransition.front())) {
+            mNeedsBakingForTransition.pop_front();
+            if (mNeedsBakingForTransition.empty()) {
+                mBakingForPlanetEntryEnded = true;
+                break;
+            }
+        }
+    }
+
+    mElapsedBakeTimeForTransitionMS += (uint32_t)X87RoundToInt64(delta2 * 1000.0f);
+
+    if (mpSimulatorSpaceGame->mFlags.IsSet(2)) {
+        if (PlanetModel_s00fe0f40()->mpTerrain->IsReady() &&
+            (mBakingForPlanetEntryEnded || mElapsedBakeTimeForTransitionMS > 15000)) {
+            PlanetModel_s00fe0f40()->FinishPlanetLoad();
+            PlanetRenderer_s00fe0f40()->OnPlanetEntered();
+            PlanetModel_s00fe0f40()->ActivatePlanet();
+            CompleteTransitionFromSolarToPlanet();
+        }
+    }
+
+    int deltaMS = SseRoundToInt(delta2 * 1000.0f);
+    SseRoundToInt(delta1 * 1000.0f);
+
+    if (mpSimulatorSpaceGame->mFlags.IsSet(0x10)) {
+        if (mBakingForPlanetEntryEnded) {
+            CompleteTransitionFromEntryToNewGame();
+            TransitionFromCivToSpace(true, true);
+        } else {
+            SimulatorSystem_s00fe0f40()->UpdateMessages(deltaMS);
+            return;
+        }
+    }
+
+    if (mbTutorial && TutorialManager_s00fe0f40()->IsActive() &&
+        (!sTestSystem_s00fe0f40 || sTestSystem_s00fe0f40->mTests.mpNext == &sTestSystem_s00fe0f40->mTests)) {
+        if (mbTutorialIntro) {
+            TutorialManager_s00fe0f40()->StartIntro();
+            mbTutorialIntro = false;
+            mbTutorialStep2 = true;
+            return;
+        }
+        if (mbTutorialStep2 && TutorialManager_s00fe0f40()->IsIntroDone()) {
+            TutorialManager_s00fe0f40()->StartStep2();
+            mbTutorialStep2 = false;
+            mbTutorialStep3 = true;
+            return;
+        }
+        if (mbTutorialStep3 && TutorialManager_s00fe0f40()->IsStep2Done()) {
+            mbTutorialStep3 = false;
+            mbTutorialFinish = true;
+            return;
+        }
+        if (mbTutorialFinish) {
+            mbTutorialFinish = false;
+            TutorialManager_s00fe0f40()->Finish(0, g_tutorialFinishName_s00fe0f40, 1);
+            return;
+        }
+        SimulatorSystem_s00fe0f40()->UpdateMessages(deltaMS);
+        return;
+    }
+
+    if (mbCheckEmpire) {
+        int state = GameState_s00fe0f40()->mState;
+        if (state != 1 && state != 2) {
+            mbCheckEmpire = false;
+            if (*cSPLivingUniverse_s00fe0f40::GetPlayerEmpire()->GetCities() == 0) {
+                OnPlayerEmpireHasNoCities_s00fe0f40();
+            }
+        }
+    }
+
+    int context = cSPLivingUniverse_s00fe0f40::GetUniverseContext();
+    cSimulatorSystem_s00fe0f40* pSimulator = SimulatorSystem_s00fe0f40();
+    int gameDeltaMS = GameTimeManager_s00fe0f40()->UpdateTime(deltaMS);
+    UpdateGameTime_s00fe0f40(gameDeltaMS);
+    pSimulator->Update(deltaMS);
+    bool paused = (GameTimeManager_s00fe0f40()->mFlags & 1) != 0;
+    SpaceGame_s00fe0f40()->UpdateUfoKeys(deltaMS);
+    if (mpSimulatorSpaceGame->mpCommunityEditor) {
+        mpSimulatorSpaceGame->mpCommunityEditor->HandleSimulationUpdate(deltaMS);
+    }
+
+    if (!paused) {
+        const cGameNounVector_s00fe0f40& nouns = NounManager_s00fe0f40()->GetGameDataVector(
+            (GameDataFn_s00fe0f40)GameData_Create_s00fe0f40, (GameDataFn_s00fe0f40)GameData_Cast_s00fe0f40,
+            (GameDataFn_s00fe0f40)GameData_Write_s00fe0f40, (GameDataFn_s00fe0f40)GameData_Read_s00fe0f40,
+            0xce9f6639)->mData;
+        uint32_t count = nouns.size();
+        for (uint32_t i = 0; i < count; i++) {
+            cGameNoun_s00fe0f40* pNoun = nouns[i];
+            if (pNoun) {
+                pNoun->AddRef();
+                if (pNoun->mbNeedsUpdate) {
+                    pNoun->UpdateGameTime(gameDeltaMS);
+                }
+                pNoun->Release();
+            }
+        }
+        ToolManager_s00fe0f40()->UpdateToolEffects();
+    }
+
+    Updater470_s00fe0f40()->Update470(deltaMS);
+    Updater490_s00fe0f40()->Update490(deltaMS);
+
+    if (!paused) {
+        cSPSpaceToolData_s00fe0f40* pTool = mpSimulatorSpaceGame->GetPlayerUFO()->GetActiveTool();
+        cToolStrategy_s00fe0f40* pStrategy;
+        if (pTool && (pStrategy = pTool->GetStrategy()) != 0) {
+            Vector3_s00fe0f40 target = kToolTargetDefault_s00fe0f40;
+            pStrategy->GetTargetPosition(&target);
+            pStrategy->Update(pTool, &target);
+            if (GameInputManager_s00fe0f40()->IsTriggered(0xdddddddd) &&
+                !GameInputManager_s00fe0f40()->IsTriggered(0xcdcdcdcd)) {
+                if (pTool->IsContinuous()) {
+                    ToolManager_s00fe0f40()->PlayerUseToolContinuous(pTool, &target, deltaMS);
+                } else if (pTool->GetActiveSlot() != -1 && !mbToolBlocked) {
+                    ToolManager_s00fe0f40()->PlayerUseToolStart(pTool, &target, true);
+                }
+            }
+        }
+
+        if (context == 0) {
+            IWindowLayout_s00fe0f40* pLayout = App_s00fe0f40()->GetRenderer()->GetWindowLayout();
+            cUIWindow_s00fe0f40* pWindow;
+            if (pLayout && (pWindow = pLayout->FindWindowByID(0x303154cd)) != 0) {
+                if (GameInputManager_s00fe0f40()->IsTriggered(0xcccccccc) &&
+                    ((EA_s00fe0f40::Stopwatch_s00fe0f40*)&mMMBPlanetTimer)->GetElapsedTime() > 250) {
+                    MouseState_s00fe0f40* pMouse = InputManager_s00fe0f40()->GetMouseState();
+                    float mouseX = (float)pMouse->mX;
+                    float mouseY = (float)pMouse->mY;
+                    Rect_s00fe0f40 viewport = App_s00fe0f40()->GetRenderer()->GetViewer()->GetViewport();
+                    int centerX = (viewport.right + viewport.left) / 2;
+                    int centerY = (viewport.bottom + viewport.top) / 2;
+                    cSPPlayerUFO_s00fe0f40* pUFO = SpaceGame_s00fe0f40()->GetPlayerUFO();
+                    float minAltitude = PlanetModel_s00fe0f40()->GetMinAltitude();
+                    float t = (pUFO->GetAltitude() - minAltitude) / (pWindow->GetMaxZoom() - minAltitude);
+                    t = SseClamp(t, 0.0f, 1.0f);
+                    float s = 1.0f - t;
+                    float minX = CameraSettings_s00fe0f40()->GetMinZoomX();
+                    float rangeX = (CameraSettings_s00fe0f40()->GetMaxZoomX() - minX) * s;
+                    float minY = CameraSettings_s00fe0f40()->GetMinZoomY();
+                    float rangeY = (CameraSettings_s00fe0f40()->GetMaxZoomY() - minY) * s;
+                    pUFO->mEdgeSpin = 0.0f;
+                    float cx = (float)centerX;
+                    float cy = (float)centerY;
+                    SpaceGame_s00fe0f40()->SetPlanetDestinationFromOffset(
+                        ((mouseX - cx) / cx) * (rangeY + minY),
+                        ((mouseY - cy) / cy) * (rangeX + minX),
+                        false, true, false, false, false);
+                } else {
+                    MouseState_s00fe0f40* pMouse = InputManager_s00fe0f40()->GetMouseState();
+                    bool inWindow = pMouse->mbInWindow != 0;
+                    if (ConfigManager_s00fe0f40()->GetBool(0x636ec26) && inWindow) {
+                        float x = (float)pMouse->mX;
+                        float width = (float)pMouse->mWidth;
+                        if (x >= 0.0f && width > x) {
+                            float dist = x;
+                            bool right;
+                            if (x > width * 0.5f) {
+                                dist = width - x;
+                                right = true;
+                            } else {
+                                right = false;
+                            }
+                            if (fabs(dist * 0.25) <= 1.0) {
+                                float spin = right ? -1.0f : 1.0f;
+                                SpaceGame_s00fe0f40()->GetPlayerUFO()->mEdgeSpin = spin;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (!mbWheelHandled && mpSimulatorSpaceGame && mpSimulatorSpaceGame->mpCommunityEditor &&
+        !mpSimulatorSpaceGame->mpCommunityEditor->IsOpen()) {
+        bool doWheel = false;
+        switch (context) {
+        case 0:
+            doWheel = GameInputManager_s00fe0f40()->IsTriggered(0xcdcdcdcd);
+            break;
+        case 1:
+        case 2:
+            doWheel = mMMBDown || mRMBDown;
+            break;
+        }
+        if (doWheel) {
+            Cursor_Update_s00fe0f40(mMousePosition.x, mMousePosition.y);
+            mLocalInputState.OnMouseWheel0x697b20(mMousePosition.x, mMousePosition.y, mRotateButton);
+        }
+    }
+    mbWheelHandled = false;
+
+    App_s00fe0f40()->GetRenderer()->Update(deltaMS);
+    SpaceGame_s00fe0f40()->UpdateSpaceGame(gameDeltaMS);
+    mpSimulatorSpaceGame->mpUI->UpdateUI(deltaMS);
+    Camera_Update_s00fe0f40(delta2);
+
+    if (ActiveCamera_s00fe0f40() && context == 0) {
+        if (ActiveCamera_s00fe0f40()->GetCameraType() == 0x5e51c01) {
+            cSPPlayerUFO_s00fe0f40* pUFO = SpaceGame_s00fe0f40()->GetPlayerUFO();
+            if (pUFO) {
+                Vector3_s00fe0f40 dir = normalized_safe_s00fe0f40(pUFO->mSpatial.GetPosition());
+                Vector3_s00fe0f40 pos = dir * 500.0f;
+                ActiveCamera_s00fe0f40()->SetPositionAndDirection(&pos, &dir);
+            }
+            cViewer_s00fe0f40* pViewer = App_s00fe0f40()->GetRenderer()->GetViewer();
+            if (pViewer) {
+                Transform_s00fe0f40 xf;
+                pViewer->GetCameraTransform(&xf);
+                ActiveCamera_s00fe0f40()->SetCameraPosition(&xf.mOffset);
+            }
+            if (PlanetModel_s00fe0f40() && PlanetModel_s00fe0f40()->mpTerrain) {
+                Vector3_s00fe0f40 center = PlanetModel_s00fe0f40()->mpTerrain->GetCenter()->GetPosition();
+                ActiveCamera_s00fe0f40()->SetTarget(&center);
+                ActiveCamera_s00fe0f40()->Refresh();
+            }
+        }
+    }
+
+    pSimulator->PostUpdate(deltaMS);
+    pSimulator->UpdateMessages(deltaMS);
+    mbToolBlocked = false;
+}
+
+// @ 0x00fe19a0
+void cAppModeSpace_s00fe0f40::FUN_00fe19a0()
+{
+    InitSpaceGame();
+    SimulatorSystem_s00fe0f40()->PostEvent(0x1103192);
+    mpSimulatorSpaceGame->FUN_01003a50();
+    if (!mpSimulatorSpaceGame->GetPlayerInventory()->HasTool(kInterplanetaryDrive_s00fe0f40)) {
+        FUN_00fe0e10();
+        return;
+    }
+    if (mpSimulatorSpaceGame->mpUI) {
+        mpSimulatorSpaceGame->mpUI->FUN_0106ab20(0);
+    }
+    FUN_010213b0(-1);
+    NounManager_s00fe0f40()->ProcessPending();
+}
+
+}  // namespace s00fe0f40
+// ---- items of slice s00fe0f40 end
 
 // @ 0x00fe1a20
 void __stdcall cAppModeSpace_LoadStateMachine(int mode)

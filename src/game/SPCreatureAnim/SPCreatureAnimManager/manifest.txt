@@ -5,8 +5,15 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _FindGoalByID  009ff7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsPendingGoal@@YA_NPAUQueuedBlender_s009f_fa00@@I@Z  009ffdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ResolveGoalPair@@YAXPAUGoalPair@@PAUQueuedBlender_s009f_fa00@@I@Z  009ffe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField8c@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  009ffe80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldA0@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  009ffee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField70@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  009fff40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField74@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  009fff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField78@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  009fffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldBC@@YAHPAUQueuedBlender_s009f_fa00@@IH@Z  00a00030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldD8@@YAHPAUQueuedBlender_s009f_fa00@@IH@Z  00a00080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldC8@@YAHPAUQueuedBlender_s009f_fa00@@IM@Z  00a000d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldDC@@YAHPAUQueuedBlender_s009f_fa00@@IH@Z  00a00130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalFieldE0@@YAHPAUQueuedBlender_s009f_fa00@@IHH@Z  00a00180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField80@@YAHPAUQueuedBlender_s009f_fa00@@IH@Z  00a001f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetGoalField84@@YAHPAUQueuedBlender_s009f_fa00@@IE@Z  00a00240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -18,6 +25,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Stop@AnimGoal_s009f_fa00@@QAEXDD@Z  00a00670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ResetAll@QueuedBlender_s009f_fa00@@QAEXD@Z  00a007d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetCreature@QueuedBlender_s009f_fa00@@QAEXPAUCreatureInst_s009f_fa00@@H@Z  00a00910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Deactivate@QueuedBlender_s00a0_0980@@QAEXI@Z  00a00f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a00f90@QueuedBlender_s00a0_0980@@QAEXPAUAnimCommand@@I@Z  00a00f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??1anim_qb@@QAE@XZ  00a01c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Foo@anim_qb@@QAEXHH@Z  00a01f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -37,6 +45,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetSel@cAnimatingCreature_s00a0_27a0@@QAEXHH@Z  00a02d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Forward5@@YGXHHHHH@Z  00a02d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?RootOnly@RootThunk@@QAEPAXPAX@Z  00a02d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a02d90@@YGPBDH@Z  00a02d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a03e80@@YAXPAUDebugTarget@@PBM1M11IH@Z  00a03e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a04550@cAnimatingCreature_s00a0_3da0@@QAEXHPBM@Z  00a04550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a048b0@cAnimatingCreature_s00a0_3da0@@QAEHHHHH@Z  00a048b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

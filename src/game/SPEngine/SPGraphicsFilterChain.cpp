@@ -1676,28 +1676,117 @@ void cFilterChain::AddFilterChain(int a, int* b) {
     }
 }
 
-// 0x006f9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f9cf0/s006f9cf0.cpp
-void cFilterChain::Shutdown() {
-    void* rs = (void*)SP::MessageServer();
-    void* ctx = (this != 0) ? (void*)&mRefCount : 0;
-    ((void(__thiscall*)(void*, void*, int, int))(*(void***)rs)[0x2c / 4])(rs, ctx, 0x44edd9c, -0x270f);
-    for (int i = 0; i < 2; ++i) {
-        cScreenFilter* obj = mFilters.mpBegin[i];
-        obj->ClearResources();
-        if (obj != 0) {
-            ((void(__thiscall*)(void*))0x006f51b0)(obj);
-            operator delete[](obj);
+// Stand-ins for the vtable slots this shutdown path calls; no real declaration exists for them in this file.
+struct FilterChainMsgSink_s006f9cf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct MessageServerCall_s006f9cf0 { int FUN_0067dcc0(); };
+struct FilterDtor_s006f9cf0 { void FUN_006f51b0(); };
+struct DescVecErase_s006f9cf0 { int FUN_006f9a50(unsigned int, unsigned int); };
+struct ViewerRelease_s006f9cf0 { int FUN_007c3ba0(); };
+struct ViewerDestroy_s006f9cf0 { void FUN_007c4000(); };
+
+// @ 0x006f9cf0
+extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
+{
+    int selfInt;
+    int server;
+    int ctx;
+    int sink;
+    int idx;
+    int filterBegin;
+    int filter;
+    int filterBeginAgain;
+    int filterAgain;
+    int filterDtor;
+    int descEnd;
+    int descBegin;
+    int descVec;
+    int viewer0;
+    int viewer0Again;
+    int viewer0Dtor;
+    int viewer1;
+    int viewer1Again;
+    int viewer1Dtor;
+    int viewer2;
+    int viewer2Again;
+    int viewer2Dtor;
+    int viewer3;
+    int viewer3Again;
+    int viewer3Dtor;
+    bool result;
+    selfInt = (int)((int)(self));
+    server = (int)((MessageServerCall_s006f9cf0*)((int)(self)))->FUN_0067dcc0();
+    if (selfInt != (int)0) {
+        ctx = (int)(selfInt + (int)4);
+    } else {
+        ctx = (int)((int)0);
+    }
+    sink = (int)(server);
+    ((FilterChainMsgSink_s006f9cf0*)(sink))->s11((int)(ctx), (int)((int)72277404), (int)((int)(-9999)));
+    idx = (int)((int)0);
+    do {
+        filterBegin = (int)(*(int*)((char*)(selfInt) + 312));
+        filter = (int)(*(int*)((char*)(idx) + filterBegin));
+        ((cScreenFilter*)(filter))->ClearResources();
+        filterBeginAgain = (int)(*(int*)((char*)(selfInt) + 312));
+        filterAgain = (int)(*(int*)((char*)(idx) + filterBeginAgain));
+        if (filterAgain != (int)0) {
+            filterDtor = (int)(filterAgain);
+            ((FilterDtor_s006f9cf0*)(filterDtor))->FUN_006f51b0();
+            operator delete[]((void*)(filterAgain));
+        }
+        idx = (int)(idx + (int)4);
+    } while ((unsigned int)(idx) < (unsigned int)8);
+    descEnd = (int)(*(int*)((char*)(selfInt) + 292));
+    descBegin = (int)(*(int*)((char*)(selfInt) + 288));
+    descVec = (int)(selfInt + (int)288);
+    ((DescVecErase_s006f9cf0*)(descVec))->FUN_006f9a50((unsigned int)(descBegin), (unsigned int)(descEnd));
+    viewer0 = (int)(*(int*)((char*)(selfInt) + 372));
+    if (viewer0 != (int)0) {
+        ((ViewerRelease_s006f9cf0*)(viewer0))->FUN_007c3ba0();
+        viewer0Again = (int)(*(int*)((char*)(selfInt) + 372));
+        if (viewer0Again != (int)0) {
+            viewer0Dtor = (int)(viewer0Again);
+            ((ViewerDestroy_s006f9cf0*)(viewer0Dtor))->FUN_007c4000();
+            operator delete[]((void*)(viewer0Again));
         }
     }
-    ((void(__cdecl*)(void*, void*))0x006f9a50)(mDescBegin, mDescEnd);
-    for (int i = 0; i < 4; ++i) {
-        cViewer* p = mViewers[i];
-        if (p) {
-            ((void(__thiscall*)(void*))0x007c3ba0)(p);
-            ((void(__thiscall*)(void*))0x007c4000)(p);
-            operator delete[](p);
+    viewer1 = (int)(*(int*)((char*)(selfInt) + 376));
+    if (viewer1 != (int)0) {
+        ((ViewerRelease_s006f9cf0*)(viewer1))->FUN_007c3ba0();
+        viewer1Again = (int)(*(int*)((char*)(selfInt) + 376));
+        if (viewer1Again != (int)0) {
+            viewer1Dtor = (int)(viewer1Again);
+            ((ViewerDestroy_s006f9cf0*)(viewer1Dtor))->FUN_007c4000();
+            operator delete[]((void*)(viewer1Again));
         }
     }
+    viewer2 = (int)(*(int*)((char*)(selfInt) + 380));
+    if (viewer2 != (int)0) {
+        ((ViewerRelease_s006f9cf0*)(viewer2))->FUN_007c3ba0();
+        viewer2Again = (int)(*(int*)((char*)(selfInt) + 380));
+        if (viewer2Again != (int)0) {
+            viewer2Dtor = (int)(viewer2Again);
+            ((ViewerDestroy_s006f9cf0*)(viewer2Dtor))->FUN_007c4000();
+            operator delete[]((void*)(viewer2Again));
+        }
+    }
+    viewer3 = (int)(*(int*)((char*)(selfInt) + 384));
+    if (viewer3 != (int)0) {
+        ((ViewerRelease_s006f9cf0*)(viewer3))->FUN_007c3ba0();
+        viewer3Again = (int)(*(int*)((char*)(selfInt) + 384));
+        if (viewer3Again != (int)0) {
+            viewer3Dtor = (int)(viewer3Again);
+            ((ViewerDestroy_s006f9cf0*)(viewer3Dtor))->FUN_007c4000();
+            operator delete[]((void*)(viewer3Again));
+        }
+    }
+    result = true;
+    return (bool)(result);
 }
 
 // @ 0x006f9e20

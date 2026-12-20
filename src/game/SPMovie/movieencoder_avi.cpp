@@ -83,6 +83,7 @@ class BufferedWriter
     void Write32(uint32_t v);        // 0x00fc8580 (ret 4)
     void Init();                     // 0x00fc8350
     public: void SetBuffer(void*, int);  // 0x00fc8390
+    ~BufferedWriter();               // out of line: called by MovieEncoder_Avi's destructor at 0x00fca0b0
 };
 }
 }
@@ -176,9 +177,24 @@ struct AudioSamples
 }
 namespace rw {
 namespace movie {
-class MovieEncoder_Avi
+// @ 0x00fca0b0  ??_GMovieEncoder_Avi@movie@rw@@UAEPAXI@Z (scalar deleting destructor)
+// The compiler emits this function from MovieEncoder_Avi's virtual destructor below: the derived
+// destructor destroys the callback slot at +0x14 (BufferedWriter, an empty out-of-line destructor)
+// and the base destructor restores the base vtable.
+// Base of MovieEncoder_Avi: its inline virtual destructor restores the base vtable when the derived
+// object is destroyed (rw::movie::MovieEncoder_Avi's scalar deleting destructor at 0x00fca0b0).
+struct MovieEncoderBase_s00fca0b0
+{
+    virtual ~MovieEncoderBase_s00fca0b0() {}
+};
+}
+}
+namespace rw {
+namespace movie {
+class MovieEncoder_Avi : public MovieEncoderBase_s00fca0b0
 { public:
-    void* vftable;                       // +0x00
+    MovieEncoder_Avi();
+    virtual ~MovieEncoder_Avi() {}
     ICoreAllocator* mAllocator;          // +0x04
     void* mEncodingErrorCallback;        // +0x08
     void* mEncodingErrorCallbackData;    // +0x0c
@@ -210,6 +226,9 @@ class MovieEncoder_Avi
 };
 }
 }
+// Out-of-line constructor: emitting it makes the compiler emit MovieEncoder_Avi's vtable, and with it
+// the scalar deleting destructor at 0x00fca0b0.
+rw::movie::MovieEncoder_Avi::MovieEncoder_Avi() {}
 extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
 extern uint32_t g_aviFlagA;   // 0x01491800
 extern uint32_t g_aviFlagB;   // 0x014917f0
@@ -705,7 +724,7 @@ void rw::movie::MovieEncoder_Avi::FreeAVIIndexEntries()
 // @ 0x00fca2c0
 rw::movie::MovieEncoder_Avi* rw::movie::MovieEncoder_Avi::Ctor(uint32_t bufferSize)
 {
-    vftable = (void*)g_1491b68;
+    *(void**)this = (void*)g_1491b68;
     mBufferedWriter.Init();
 
     rw::movie::AviIndexBlock* first = &mFirstIndexBlock;

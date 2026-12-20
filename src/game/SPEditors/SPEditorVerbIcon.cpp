@@ -102,7 +102,7 @@ class IWindow_s005e_2470 {
   PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual uint32_t GetFlags();                        // +0x28
   PV(11) PV(12)
-  virtual const Math::Rectangle& GetRealArea();       // +0x34
+  virtual void Slot13();                              // +0x34
   virtual const Math::Rectangle& GetArea();           // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void SetShadeColor(uint32_t color);         // +0x5c
@@ -202,6 +202,7 @@ void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470
 namespace SP {
 namespace SPUIHelpers {
 void SetWindowAlpha(IWindow_s005e_2470* w, float alpha);
+void SetWindowScale(IWindow_s005e_2470* w, float s);  // 0x00808210
 }
 }
 namespace SP {
@@ -277,6 +278,19 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mDuration = duration;
       mElapsedTime = 0.0f;
     }
+    bool IsDone() { return mCurrentValue == mTargetValue && mElapsedTime >= mDuration; }
+    void Update(float dt) {
+      if (!IsDone()) {
+        float t = mElapsedTime + dt;
+        mElapsedTime = t;
+        if (t >= mDuration) {
+          mCurrentValue = mTargetValue;
+          mElapsedTime = mDuration;
+        } else {
+          mCurrentValue = (t / mDuration) * (mTargetValue - mInitialValue) + mInitialValue;
+        }
+      }
+    }
   };
   struct cVerbIconInterpolationValue {
     float mTargetValue;
@@ -304,6 +318,8 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mDuration = duration;
       mElapsedTime = 0.0f;
     }
+    bool IsDone() { return mCurrentValue == mTargetValue && mElapsedTime >= mDuration; }
+    void Update(float dt);  // 0x005e1d00, out of line in retail
   };
   struct cVerbIconMiddleInterpolationValue {
     float mEndValue;
@@ -325,6 +341,28 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mDuration = duration;
       mElapsedTime = 0.0f;
     }
+    bool IsDone() { return mCurrentValue == mEndValue && mElapsedTime >= mDuration; }
+    void Update(float dt);  // 0x005e1e90, the upgrade-highlight fade updater
+    void UpdateMid(float dt) {
+      if (!IsDone()) {
+        float t = dt + mElapsedTime;
+        mElapsedTime = t;
+        if (t >= mDuration) {
+          mCurrentValue = mEndValue;
+          mElapsedTime = mDuration;
+        } else {
+          float u = t / mDuration;
+          if (u < mMiddleStart) {
+            float v = u / mMiddleStart;
+            mCurrentValue = (mMiddleValue - mInitialValue) * v + mInitialValue;
+          } else if (u > mMiddleEnd) {
+            mCurrentValue = (mEndValue - mMiddleValue) * ((u - mMiddleEnd) / (1.0f - mMiddleEnd)) + mMiddleValue;
+          } else {
+            mCurrentValue = mMiddleValue;
+          }
+        }
+      }
+    }
   };
   struct cVerbIconOscillatingAlpha {
     float mInitialValue;
@@ -341,6 +379,19 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mDuration = 0.0f;
       mElapsedTime = 0.0f;
       mSpeed = 0.5f;
+    }
+    bool IsDone() { return mCurrentValue == mEndValue && mElapsedTime >= mDuration; }
+    void Update(float dt) {
+      if (!IsDone()) {
+        float t = mElapsedTime + dt;
+        mElapsedTime = t;
+        if (t >= mDuration) {
+          mCurrentValue = mEndValue;
+          mElapsedTime = mDuration;
+        } else {
+          mCurrentValue = ((float)sin(mSpeed * t) + 1.0f) * 0.5f;
+        }
+      }
     }
   };
 
@@ -410,6 +461,7 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   void EndFlashing();  // 0x005e3180 (SP::cSPEditorVerbIcon::EndFlashing)
   void Init(IWindow_s005e_2470* parent, EA::ResourceMan::Key_s005e_2470 key, uint32_t verbID, uint32_t rolloverLayout,
             bool animate, int direction, bool forceEnable, bool hasChargeDial);
+  bool Update(unsigned int dtMs);  // 0x005e3280
   void FUN_005e3920();  // 0x005e3920 transition / appear update
   void FUN_005e3d40();  // 0x005e3d40 set state 2 then tail-call the transition update
   void Disappear();     // 0x005e3d50
@@ -1560,7 +1612,206 @@ float GetAlpha(IWindow_s005e_2470* w);                 // 0x00805040 (SPUIHelper
 namespace UI { namespace cWindowTransform {
 void SetScale(IWindow_s005e_2470* w, float x, float y); // 0x00808190 (SPUIHelpers::SetWindowScaleXY)
 } }
+// Audio system handle used by the level-interpolation branch of Update.
+struct AudioSystemAT_s005e3280 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual int GetId();  // +0x20
+};
+AudioSystemAT_s005e3280* GetSystemAT();  // 0x00a206f0
+void KillSetiEffects(unsigned int id, int a);  // 0x00435ed0
+
+// Faithful local stand-ins for the slice's retail-offset view.  They exist only so the
+// per-frame Update below keeps the slice's exact field slots and call shapes.
+struct IWin_s005e3280 {
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+  virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+  virtual void s12();
+  virtual void Slot13();
+  virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+  virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+  virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25();
+  virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+  virtual void s30();
+  virtual void SetVisibleFlags(int a, int b);
+  virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+  virtual void Slot36();
+};
+void SPUIHelpers_SetWindowAlpha_s005e3280(IWin_s005e3280* w, float a);
+void SPUIHelpers_SetWindowScale_s005e3280(IWin_s005e3280* w, float s);
+void UI_SetScale_s005e3280(IWin_s005e3280* w, float x, float y);
+static inline float Interpolate_s005e3280(float from, float range, float t) { return range * t + from; }
+struct LinInterp_s005e3280 {
+  float target, cur, elapsed, start, dur;
+  bool IsDone() { return cur == target && elapsed >= dur; }
+  void Update(float dt) {
+    if (!IsDone()) {
+      float t = elapsed + dt;
+      elapsed = t;
+      if (t >= dur) { cur = target; elapsed = dur; }
+      else { cur = (t / dur) * (target - start) + start; }
+    }
+  }
+};
+struct ScaleInterp_s005e3280 {
+  float target, cur, elapsed, start, dur, f5, f6;
+  bool IsDone() { return cur == target && elapsed >= dur; }
+  void Update(float dt);  // 0x005e1d00
+};
+struct AlphaInterp_s005e3280 {
+  float target, f1, cur, elapsed, f4, f5, f6, dur;
+  bool IsDone() { return cur == target && elapsed >= dur; }
+  void Update(float dt);  // 0x005e1e90
+};
+struct MidInterp_s005e3280 {
+  float target, mid, cur, elapsed, start, t1, t2, dur, pad;
+  bool IsDone() { return cur == target && elapsed >= dur; }
+  void Update(float dt) {
+    if (!IsDone()) {
+      float t = dt + elapsed;
+      elapsed = t;
+      if (t >= dur) { cur = target; elapsed = dur; }
+      else {
+        float u = t / dur;
+        if (u < t1) {
+          float v = u / t1;
+          cur = Interpolate_s005e3280(start, mid - start, v);
+        } else if (u > t2) {
+          cur = Interpolate_s005e3280(mid, target - mid, (u - t2) / (1.0f - t2));
+        } else {
+          cur = mid;
+        }
+      }
+    }
+  }
+};
+struct FlashInterp_s005e3280 {
+  float target, cur, elapsed, dur, speed;
+  bool IsDone() { return cur == target && elapsed >= dur; }
+  void Update(float dt) {
+    if (!IsDone()) {
+      float t = elapsed + dt;
+      elapsed = t;
+      if (t >= dur) { cur = target; elapsed = dur; }
+      else { cur = ((float)sin(speed * t) + 1.0f) * 0.5f; }
+    }
+  }
+};
+struct VerbIcon_s005e3280 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+  virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+  virtual void v12(); virtual void v13();
+  virtual void SetUpgradeScale(float v);        // slot 14 (+0x38)
+  char pad04[0x0c];
+  IWin_s005e3280* win10;          // +0x10
+  IWin_s005e3280* win14;          // +0x14
+  IWin_s005e3280* win18;          // +0x18
+  char pad1c[4];
+  IWin_s005e3280* win20;          // +0x20
+  char pad24[4];
+  void* img28;                    // +0x28
+  char pad2c[0x64 - 0x2c];
+  int state;                      // +0x64
+  bool active;                    // +0x68
+  bool animate;                   // +0x69
+  char pad6a[7];
+  bool chargeOn;                  // +0x71
+  char pad72[2];
+  unsigned int key;               // +0x74
+  char pad78[0x98 - 0x78];
+  LinInterp_s005e3280 charge;     // +0x98
+  ScaleInterp_s005e3280 sa;       // +0xac
+  ScaleInterp_s005e3280 sb;       // +0xc8
+  LinInterp_s005e3280 upg;        // +0xe4
+  ScaleInterp_s005e3280 sc;       // +0xf8
+  AlphaInterp_s005e3280 al;       // +0x114
+  MidInterp_s005e3280 mid;        // +0x134
+  FlashInterp_s005e3280 flash;    // +0x158
+  bool Update(unsigned int dtMs);
+  void EndCharge(); void EndFlashing(); void FUN_005e2ce0();
+};
 // ---- items of slice s005e3280 end
+
+// @ 0x005e3280
+bool VerbIcon_s005e3280::Update(unsigned int dtMs)
+{
+    bool result = false;
+    float dt = SseClamp((float)dtMs * 0.001f, 0.0f, 0.1f);
+
+    if (chargeOn && !charge.IsDone()) {
+        charge.Update(dt);
+        if (win18)
+            win18->Slot36();
+        if (charge.IsDone())
+            EndCharge();
+    }
+
+    if (img28 && !flash.IsDone()) {
+        flash.Update(dt);
+        if (img28)
+            SPUIHelpers_SetWindowAlpha_s005e3280((IWin_s005e3280*)img28, flash.cur);
+        if (flash.IsDone())
+            EndFlashing();
+    }
+
+    if (active) {
+        if (win10)
+            win10->Slot13();
+        if (animate) {
+            if (!(sa.IsDone() && sb.IsDone())) {
+                sa.Update(dt);
+                sb.Update(dt);
+                if (win10)
+                    UI_SetScale_s005e3280(win10, fabsf(sa.cur), fabsf(sb.cur));
+                if (sa.IsDone() && sb.IsDone()) {
+                    if (state == 0)
+                        FUN_005e2ce0();
+                    if (state == 2)
+                        state = 3;
+                }
+                result = true;
+            }
+        }
+        if (!mid.IsDone()) {
+            mid.Update(dt);
+            SPUIHelpers_SetWindowAlpha_s005e3280(win10, mid.cur);
+        }
+        if (!upg.IsDone()) {
+            upg.Update(dt);
+            if (state == 4 || state == 5) {
+                if (state == 4) {
+                    AudioSystemAT_s005e3280* at = GetSystemAT();
+                    KillSetiEffects(0xdf9a2ce0, at ? at->GetId() : 0);
+                } else {
+                    AudioSystemAT_s005e3280* at = GetSystemAT();
+                    KillSetiEffects(0x89770505, at ? at->GetId() : 0);
+                }
+                if (animate)
+                    SetUpgradeScale(upg.cur);
+                if (upg.IsDone())
+                    state = 3;
+            }
+        }
+        if (animate) {
+            if (!sc.IsDone()) {
+                sc.Update(dt);
+                if (win14)
+                    SPUIHelpers_SetWindowScale_s005e3280(win14, fabsf(sc.cur));
+                if (win20)
+                    SPUIHelpers_SetWindowScale_s005e3280(win20, fabsf(sc.cur) * 0.75f);
+            }
+        }
+        if (animate) {
+            if (!al.IsDone()) {
+                al.Update(dt);
+                SPUIHelpers_SetWindowAlpha_s005e3280(win20, al.cur);
+            }
+        }
+    }
+    return result;
+}
 
 // @ 0x005e3920
 namespace SP {
@@ -1999,5 +2250,36 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
     }
   }
   return false;
+}
+}  // namespace SP
+
+// Local stand-in: retail's eastl::wstring keeps its allocator as a 4-byte member,
+// so the object is 16 bytes (the shared header's empty-base copy is 12 bytes).
+struct wstring_s005e4c90 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  uint32_t mAllocator;
+  wstring_s005e4c90() {
+    mpBegin = eastl::gEmptyString16_s005e_4190.mEmpty16;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+  }
+  ~wstring_s005e4c90() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      EASTL_allocator_deallocate(mpBegin);
+  }
+};
+void WStr_Format(wstring_s005e4c90* out, const wchar_t* format, ...);  // 0x0041e050
+
+// @ 0x005e4c90
+namespace SP {
+void cSPEditorVerbIcon_s005e_4190::UpdateLevelDisplay(float value) {
+  extern const wchar_t g_013f01bc[];  // 0x013f01bc
+  if (mWinHighlight) {
+    wstring_s005e4c90 text;
+    ::WStr_Format(&text, g_013f01bc, (unsigned)value);
+    mWinHighlight->SetText(text.mpBegin);
+  }
 }
 }  // namespace SP

@@ -75,3 +75,6 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b39e0@@YAMM@Z  009b39e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Clear@CreatureStaticData@@QAEXH@Z  009c1dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FindMinIndex@Solver@nSPCreatureAnim@@QAEHPAH0@Z  009b57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?UpdateHitWiggles@creature_instance_data_s009b_b360@nSPCreatureAnim@@QAEXHMMM@Z  009bb360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?Ctor@sp_body_static_vector@nSPCreatureAnim@@QAEPAU12@IPBX@Z  009c0bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CtorCopy@sp_body_static_vector@nSPCreatureAnim@@QAEPAU12@PAU12@@Z  009c0c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

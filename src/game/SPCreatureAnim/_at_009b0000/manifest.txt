@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?CapFlag@nSPCreatureAnim@@YAKK@Z  009b2f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?Recompute@creature_part_caps_holder@nSPCreatureAnim@@QAEXXZ  009b3010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?GetCap@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK_N@Z  009b3050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?HasCap@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK@Z  009b30e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

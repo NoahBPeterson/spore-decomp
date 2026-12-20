@@ -527,39 +527,85 @@ void FloatVector::DoInsertValues(float* position, unsigned n, const float* value
     }
 }
 
-// 0x004b0ef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b0ef0/s004b0ef0.cpp
+// @ 0x004b0ef0
 Record1d8Vector& Record1d8Vector::Assign(const Record1d8Vector& other)
 {
-    if (this != &other) {
-        int n = (int)((other.mpEnd - other.mpBegin) / (int)sizeof(Elem1d8));
-        if ((unsigned)((mpCapacity - mpBegin) / (int)sizeof(Elem1d8)) < (unsigned)n) {
-            Elem1d8* pNewData = DoAllocateAndCopy(n, other.mpBegin, other.mpEnd);
-            for (Elem1d8* p = mpBegin; p < mpEnd; ++p) {
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l84_m;
+    int v_l80;
+    int v_l92_c;
+    int v_l88;
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l143_10;
+    unsigned char v_l142;
+    unsigned char v_l141_33;
+    int dead_1[12];
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if ((int)&other != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)&other + 4) - (int)*(int*)(char*)(int)&other) / 472);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472)) {
+            v_l12_40 = (int)((Record1d8Vector*)(int)this)->DoAllocateAndCopy((int)v_l8, (const Elem1d8*)(int)*(int*)(char*)(int)&other, (const Elem1d8*)(int)*(int*)((char*)(int)&other + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 472) {
             }
-            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = pNewData;
-            mpCapacity = mpBegin + n;
-        } else if ((unsigned)((mpEnd - mpBegin) / (int)sizeof(Elem1d8)) < (unsigned)n) {
-            Elem1d8* dst = mpBegin;
-            const Elem1d8* src = other.mpBegin;
-            const Elem1d8* srcEnd = other.mpBegin + (mpEnd - mpBegin) / (int)sizeof(Elem1d8);
-            while (src != srcEnd) {
-                *dst = *src;
-                ++dst;
-                ++src;
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    operator delete[]((void*)v_l60_g);
+                }
             }
-            UninitializedCopy24(srcEnd, other.mpEnd, mpEnd);
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 472 + (int)*(int*)(char*)(int)this);
         } else {
-            Elem1d8* dst = mpBegin;
-            for (const Elem1d8* src = other.mpBegin; src != other.mpEnd; ++src) {
-                *dst = *src;
-                ++dst;
-            }
-            for (Elem1d8* p = dst; p < mpEnd; ++p) {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+                v_l92_c = (int)(int)*(int*)(char*)(int)this;
+                v_l88 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472) * 472) + (int)*(int*)(char*)(int)&other);
+                v_l84_m = (int)(int)*(int*)(char*)(int)&other;
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_c;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88; v_l80 = v_l80 + 472, v_l76_r = v_l76_r + 472) {
+                    *(Elem1d8*)v_l80 = *(Elem1d8*)v_l76_r;
+                }
+                UninitializedCopy24((const Elem1d8*)(int)((int)((int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472) * 472) + (int)*(int*)(char*)(int)&other), (const Elem1d8*)(int)*(int*)((char*)(int)&other + 4), (Elem1d8*)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
+                v_l160_c = (int)(int)*(int*)((char*)(int)&other + 4);
+                v_l156 = (int)(int)*(int*)(char*)(int)&other;
+                v_l142 = (unsigned char)0;
+                v_l141_33 = (unsigned char)0;
+                v_l143_10 = (unsigned char)0;
+                v_l152_13 = v_l164_60;
+                v_l148_20 = v_l156;
+                for (; v_l148_20 != v_l160_c; v_l152_13 = v_l152_13 + 472, v_l148_20 = v_l148_20 + 472) {
+                    *(Elem1d8*)v_l152_13 = *(Elem1d8*)v_l148_20;
+                }
+                v_l16_i = v_l152_13;
+                v_l168_20 = v_l16_i;
+                for (; (unsigned int)v_l168_20 < (unsigned int)*(int*)((char*)(int)this + 4); v_l168_20 = v_l168_20 + 472) {
+                }
             }
         }
-        mpEnd = mpBegin + n;
+        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 472 + (int)*(int*)(char*)(int)this);
     }
     return *this;
 }

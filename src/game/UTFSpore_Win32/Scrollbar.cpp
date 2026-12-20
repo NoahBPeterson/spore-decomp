@@ -454,6 +454,9 @@ class WinScrollbar { public:
 inline WinScrollbar* IWinScrollbar::win() { return (WinScrollbar*)((char*)this - 0x20c); }
 // ---- items of slice s00981980 end
 
+// @ 0x00980f70
+const char* __stdcall FUN_00980f70(int) { return "ScrollbarDrawable"; }
+
 // @ 0x00980fa0
 void EA::UTFWinControls::WinScrollbar_s0098_0760::UpdateAndSync()
 {
@@ -632,6 +635,9 @@ void EA::UTFWinControls::WinScrollbar_s0098_0760::SetRefresh(char on)
     sb.refresh = (uint8_t)on;
     SetFlag(8, ((EA::UTFWinControls::ScrollbarActiveCall*)this)->IsActive());
 }
+
+// @ 0x00981900
+const char* __stdcall FUN_00981900(int) { return "WinScrollbar"; }
 
 // @ 0x00981980
 bool WinScrollbar::ComputeContentSize(int arg, float* out)

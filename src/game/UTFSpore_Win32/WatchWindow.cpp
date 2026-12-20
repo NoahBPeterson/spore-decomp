@@ -51,6 +51,9 @@ struct WindowBase992830   { void Destroy(); };                       // 0x009627
 extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
 // ---- items of slice s00992480 end
 
+// @ 0x009925f0
+const char* __stdcall FUN_009925f0(int) { return "WatchWindow"; }
+
 // @ 0x00992600
 struct WatchItem_992600 { virtual void Destroy(int flags); };
 void __fastcall WatchWindow_Clear(char* self)

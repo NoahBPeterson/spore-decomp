@@ -138,6 +138,122 @@ extern float kPoly6Numerator;
 extern float g_16b39d0;         // 0x016b39d0
 // ---- items of slice s0137ea90 end
 
+// Setting-id globals (slices s01370530, s0137ed20, s0137fd90).
+extern unsigned int g_016ac1d0;    // 0x016ac1d0
+extern unsigned int g_016ac1d4;    // 0x016ac1d4
+extern unsigned int g_016b3c84;    // 0x016b3c84
+extern unsigned int g_016b4548;    // 0x016b4548
+extern unsigned int g_016b454c;    // 0x016b454c
+
+// Setting-list node initializers (slices s013728e0..s01373590). The lifter left these as
+// raw byte addresses; the C-linkage declarations keep the compiler's operand shape.
+extern "C" int __cdecl FUN_00932e80(...);   // 0x00932e80 (FNV1_String8)
+extern "C" int __cdecl FUN_011e07ef(...);   // 0x011e07ef (crt::atexit)
+extern "C" unsigned char g_013c7920[];
+extern "C" unsigned char g_013c7930[];
+extern "C" unsigned char g_013c7940[];
+extern "C" unsigned char g_013c7950[];
+extern "C" unsigned char g_013c7960[];
+extern "C" unsigned char g_013c7970[];
+extern "C" unsigned char g_013c7980[];
+extern "C" unsigned char g_013c7990[];
+extern "C" unsigned char g_013c79a0[];
+extern "C" unsigned char g_013c79b0[];
+extern "C" unsigned char g_013c79d0[];
+extern "C" unsigned char g_013c79e0[];
+extern "C" unsigned char g_013c79f0[];
+extern "C" unsigned char g_013c7a00[];
+extern "C" unsigned char g_013c7a10[];
+extern "C" unsigned char g_013c7b30[];
+extern "C" unsigned char g_013c7b50[];
+extern "C" unsigned char g_01481da0[];
+extern "C" unsigned char g_01481fe8[];
+extern "C" unsigned char g_01482000[];
+extern "C" unsigned char g_01482018[];
+extern "C" unsigned char g_01482034[];
+extern "C" unsigned char g_0148204c[];
+extern "C" unsigned char g_01482064[];
+extern "C" unsigned char g_0148207c[];
+extern "C" unsigned char g_01482098[];
+extern "C" unsigned char g_014820b0[];
+extern "C" unsigned char g_014820c8[];
+extern "C" unsigned char g_014820fc[];
+extern "C" unsigned char g_01482118[];
+extern "C" unsigned char g_01482134[];
+extern "C" unsigned char g_0148215c[];
+extern "C" unsigned char g_01482180[];
+extern "C" unsigned char g_0148231c[];
+extern "C" unsigned char g_0148234c[];
+extern "C" unsigned char g_015a59f4[];
+extern "C" unsigned char g_016accd4[];
+extern "C" unsigned char g_016accd8[];
+extern "C" unsigned char g_016accdc[];
+extern "C" unsigned char g_016acce0[];
+extern "C" unsigned char g_016acce4[];
+extern "C" unsigned char g_016acce8[];
+extern "C" unsigned char g_016accec[];
+extern "C" unsigned char g_016accf0[];
+extern "C" unsigned char g_016accf4[];
+extern "C" unsigned char g_016accf8[];
+extern "C" unsigned char g_016accfc[];
+extern "C" unsigned char g_016acd00[];
+extern "C" unsigned char g_016acd04[];
+extern "C" unsigned char g_016acd08[];
+extern "C" unsigned char g_016acd0c[];
+extern "C" unsigned char g_016acd10[];
+extern "C" unsigned char g_016acd14[];
+extern "C" unsigned char g_016acd18[];
+extern "C" unsigned char g_016acd1c[];
+extern "C" unsigned char g_016acd20[];
+extern "C" unsigned char g_016acd24[];
+extern "C" unsigned char g_016acd28[];
+extern "C" unsigned char g_016acd2c[];
+extern "C" unsigned char g_016acd30[];
+extern "C" unsigned char g_016acd34[];
+extern "C" unsigned char g_016acd38[];
+extern "C" unsigned char g_016acd3c[];
+extern "C" unsigned char g_016acd40[];
+extern "C" unsigned char g_016acd44[];
+extern "C" unsigned char g_016acd48[];
+extern "C" unsigned char g_016acd4c[];
+extern "C" unsigned char g_016acd50[];
+extern "C" unsigned char g_016acd54[];
+extern "C" unsigned char g_016acd58[];
+extern "C" unsigned char g_016acd5c[];
+extern "C" unsigned char g_016acd60[];
+extern "C" unsigned char g_016acd64[];
+extern "C" unsigned char g_016acd68[];
+extern "C" unsigned char g_016acd6c[];
+extern "C" unsigned char g_016acd70[];
+extern "C" unsigned char g_016acd84[];
+extern "C" unsigned char g_016acd88[];
+extern "C" unsigned char g_016acd8c[];
+extern "C" unsigned char g_016acd90[];
+extern "C" unsigned char g_016acd94[];
+extern "C" unsigned char g_016acd98[];
+extern "C" unsigned char g_016acd9c[];
+extern "C" unsigned char g_016acda0[];
+extern "C" unsigned char g_016acda4[];
+extern "C" unsigned char g_016acda8[];
+extern "C" unsigned char g_016acdac[];
+extern "C" unsigned char g_016acdb0[];
+extern "C" unsigned char g_016acdb4[];
+extern "C" unsigned char g_016acdb8[];
+extern "C" unsigned char g_016acdbc[];
+extern "C" unsigned char g_016acdc0[];
+extern "C" unsigned char g_016acdc4[];
+extern "C" unsigned char g_016acdc8[];
+extern "C" unsigned char g_016acdcc[];
+extern "C" unsigned char g_016acdd0[];
+extern "C" unsigned char g_016acf20[];
+extern "C" unsigned char g_016acf24[];
+extern "C" unsigned char g_016acf28[];
+extern "C" unsigned char g_016acf2c[];
+extern "C" unsigned char g_016acf40[];
+extern "C" unsigned char g_016acf44[];
+extern "C" unsigned char g_016acf48[];
+extern "C" unsigned char g_016acf4c[];
+
 // @ 0x01370490
 void init_15a51bc()
 {
@@ -146,14 +262,19 @@ void init_15a51bc()
     atexit(&FUN_013c72d0);
 }
 
+// @ 0x01370530
+void FUN_01370530() { g_016ac1d0 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01370550
+void FUN_01370550() { g_016ac1d4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
 // @ 0x01370950
 void init_16ac318()
 {    struct LocalKey {
-        uint32_t mInstance;
-        uint32_t mType;
-        uint32_t mGroup;
-        LocalKey() : mInstance(0), mType(0), mGroup(0) {}
-    };
+         uint32_t mInstance;
+         uint32_t mType;
+         uint32_t mGroup;
+         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
+     };
     LocalKey k;
     kProgressBarSuccessSound.mHash = EA::Hash::FNV1_String8("ProgressBarSuccessSound", 0x811c9dc5, 1);
     kProgressBarSuccessSound.mpNext = sProgressBarProperties;
@@ -165,11 +286,11 @@ void init_16ac318()
 // @ 0x013709b0
 void init_16ac330()
 {    struct LocalKey {
-        uint32_t mInstance;
-        uint32_t mType;
-        uint32_t mGroup;
-        LocalKey() : mInstance(0), mType(0), mGroup(0) {}
-    };
+         uint32_t mInstance;
+         uint32_t mType;
+         uint32_t mGroup;
+         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
+     };
     LocalKey k;
     kProgressBarFailSound.mHash = EA::Hash::FNV1_String8("ProgressBarFailSound", 0x811c9dc5, 1);
     kProgressBarFailSound.mpNext = sProgressBarProperties;
@@ -194,11 +315,11 @@ void init_16ac5e0()
 // @ 0x013717e0
 void init_16ac618()
 {    struct LocalKey {
-        uint32_t mInstance;
-        uint32_t mType;
-        uint32_t mGroup;
-        LocalKey() : mInstance(0), mType(0), mGroup(0) {}
-    };
+         uint32_t mInstance;
+         uint32_t mType;
+         uint32_t mGroup;
+         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
+     };
     LocalKey k;
     kBackgroundEffectID.mHash = EA::Hash::FNV1_String8("BackgroundEffectID", 0x811c9dc5, 1);
     kBackgroundEffectID.mpNext = sDialogLayoutProperties;
@@ -206,6 +327,278 @@ void init_16ac618()
     kBackgroundEffectID.mpKey = &g_propKey14811f0;
     *(LocalKey*)&kBackgroundEffectID.mValue0c = k;
     atexit(&FUN_013c7900);}
+
+// @ 0x013728e0
+extern "C" void __cdecl FUN_013728e0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01481fe8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016accd8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016accdc = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016accd4);
+    *(int*)g_016accd4 = (int)((int)g_01481da0);
+    *(int*)g_016acce0 = (int)((int)250);
+    FUN_011e07ef((unsigned int)((int)g_013c7920));
+    return;
+}
+
+// @ 0x01372930
+extern "C" void __cdecl FUN_01372930(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482000), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acce8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016accec = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acce4);
+    *(int*)g_016acce4 = (int)((int)g_01481da0);
+    *(int*)g_016accf0 = (int)((int)10000);
+    FUN_011e07ef((unsigned int)((int)g_013c7930));
+    return;
+}
+
+// @ 0x01372980
+extern "C" void __cdecl FUN_01372980(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482018), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016accf8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016accfc = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016accf4);
+    *(int*)g_016accf4 = (int)((int)g_01481da0);
+    *(int*)g_016acd00 = (int)((int)1000);
+    FUN_011e07ef((unsigned int)((int)g_013c7940));
+    return;
+}
+
+// @ 0x013729d0
+extern "C" void __cdecl FUN_013729d0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482034), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd08 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd0c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd04);
+    *(int*)g_016acd04 = (int)((int)g_01481da0);
+    *(int*)g_016acd10 = (int)((int)100);
+    FUN_011e07ef((unsigned int)((int)g_013c7950));
+    return;
+}
+
+// @ 0x01372a20
+extern "C" void __cdecl FUN_01372a20(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148204c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd18 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd1c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd14);
+    *(int*)g_016acd14 = (int)((int)g_01481da0);
+    *(int*)g_016acd20 = (int)((int)10);
+    FUN_011e07ef((unsigned int)((int)g_013c7960));
+    return;
+}
+
+// @ 0x01372a70
+extern "C" void __cdecl FUN_01372a70(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482064), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd28 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd2c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd24);
+    *(int*)g_016acd24 = (int)((int)g_01481da0);
+    *(int*)g_016acd30 = (int)((int)1);
+    FUN_011e07ef((unsigned int)((int)g_013c7970));
+    return;
+}
+
+// @ 0x01372ac0
+extern "C" void __cdecl FUN_01372ac0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148207c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd38 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd3c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd34);
+    *(int*)g_016acd34 = (int)((int)g_01481da0);
+    *(int*)g_016acd40 = (int)((int)1000);
+    FUN_011e07ef((unsigned int)((int)g_013c7980));
+    return;
+}
+
+// @ 0x01372b10
+extern "C" void __cdecl FUN_01372b10(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482098), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd48 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd4c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd44);
+    *(int*)g_016acd44 = (int)((int)g_01481da0);
+    *(int*)g_016acd50 = (int)((int)2000);
+    FUN_011e07ef((unsigned int)((int)g_013c7990));
+    return;
+}
+
+// @ 0x01372b60
+extern "C" void __cdecl FUN_01372b60(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820b0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd58 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd5c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd54);
+    *(int*)g_016acd54 = (int)((int)g_01481da0);
+    *(int*)g_016acd60 = (int)((int)3000);
+    FUN_011e07ef((unsigned int)((int)g_013c79a0));
+    return;
+}
+
+// @ 0x01372bb0
+extern "C" void __cdecl FUN_01372bb0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820c8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd68 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd6c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd64);
+    *(int*)g_016acd64 = (int)((int)g_01481da0);
+    *(int*)g_016acd70 = (int)((int)4000);
+    FUN_011e07ef((unsigned int)((int)g_013c79b0));
+    return;
+}
+
+// @ 0x01372c50
+extern "C" void __cdecl FUN_01372c50(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820fc), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd88 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd8c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd84);
+    *(int*)g_016acd84 = (int)((int)g_01481da0);
+    *(int*)g_016acd90 = (int)((int)1500);
+    FUN_011e07ef((unsigned int)((int)g_013c79d0));
+    return;
+}
+
+// @ 0x01372ca0
+extern "C" void __cdecl FUN_01372ca0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482118), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acd98 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acd9c = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acd94);
+    *(int*)g_016acd94 = (int)((int)g_01481da0);
+    *(int*)g_016acda0 = (int)((int)1500);
+    FUN_011e07ef((unsigned int)((int)g_013c79e0));
+    return;
+}
+
+// @ 0x01372cf0
+extern "C" void __cdecl FUN_01372cf0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482134), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acda8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acdac = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acda4);
+    *(int*)g_016acda4 = (int)((int)g_01481da0);
+    *(int*)g_016acdb0 = (int)((int)1500);
+    FUN_011e07ef((unsigned int)((int)g_013c79f0));
+    return;
+}
+
+// @ 0x01372d40
+extern "C" void __cdecl FUN_01372d40(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148215c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acdb8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acdbc = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acdb4);
+    *(int*)g_016acdb4 = (int)((int)g_01481da0);
+    *(int*)g_016acdc0 = (int)((int)1500);
+    FUN_011e07ef((unsigned int)((int)g_013c7a00));
+    return;
+}
+
+// @ 0x01372d90
+extern "C" void __cdecl FUN_01372d90(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482180), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acdc8 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acdcc = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acdc4);
+    *(int*)g_016acdc4 = (int)((int)g_01481da0);
+    *(int*)g_016acdd0 = (int)((int)1500);
+    FUN_011e07ef((unsigned int)((int)g_013c7a10));
+    return;
+}
+
+// @ 0x013734e0
+extern "C" void __cdecl FUN_013734e0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148231c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acf24 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acf28 = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acf20);
+    *(int*)g_016acf20 = (int)((int)g_01481da0);
+    *(int*)g_016acf2c = (int)((int)1000);
+    FUN_011e07ef((unsigned int)((int)g_013c7b30));
+    return;
+}
+
+// @ 0x01373590
+extern "C" void __cdecl FUN_01373590(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148234c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016acf44 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a59f4));
+    *(int*)g_016acf48 = (int)(t1004);
+    *(int*)g_015a59f4 = (int)((int)g_016acf40);
+    *(int*)g_016acf40 = (int)((int)g_01481da0);
+    *(int*)g_016acf4c = (int)((int)30);
+    FUN_011e07ef((unsigned int)((int)g_013c7b50));
+    return;
+}
 
 // @ 0x01373000
 void init_16ace34()
@@ -299,6 +692,66 @@ void InitObject()
     atexit(Func013c7d70);
 }
 
+// Cell-part name-hash table (slice s0137e840). Local stand-in, renamed to a stand-in name.
+struct CellPartEntry_s0137e840
+{
+    unsigned int hash;     // +0x00
+    void* pOwner;          // +0x04
+    int zero;              // +0x08
+    int index;             // +0x0c
+};
+
+extern CellPartEntry_s0137e840 g_15a76b4[10];   // 0x015a76b4
+extern char g_16ad4b0[];              // 0x016ad4b0
+extern char g_16b0be4[];              // 0x016b0be4
+
+// @ 0x0137e840
+void FUN_0137e840()
+{
+    g_15a76b4[0].hash = FUN_00932e80("cell_StabberAlpha", 0x811c9dc5, 1);
+    g_15a76b4[0].pOwner = g_16ad4b0;
+    g_15a76b4[0].zero = 0;
+    g_15a76b4[0].index = 0x14;
+    g_15a76b4[1].hash = FUN_00932e80("cell_ducky", 0x811c9dc5, 1);
+    g_15a76b4[1].pOwner = g_16ad4b0;
+    g_15a76b4[1].zero = 0;
+    g_15a76b4[1].index = 0x15;
+    g_15a76b4[2].hash = FUN_00932e80("cell_jawhead", 0x811c9dc5, 1);
+    g_15a76b4[2].pOwner = g_16ad4b0;
+    g_15a76b4[2].zero = 0;
+    g_15a76b4[2].index = 0x16;
+    g_15a76b4[3].hash = FUN_00932e80("cell_puffish", 0x811c9dc5, 1);
+    g_15a76b4[3].pOwner = g_16ad4b0;
+    g_15a76b4[3].zero = 0;
+    g_15a76b4[3].index = 0x17;
+    g_15a76b4[4].hash = FUN_00932e80("cell_Megamouth", 0x811c9dc5, 1);
+    g_15a76b4[4].pOwner = g_16ad4b0;
+    g_15a76b4[4].zero = 0;
+    g_15a76b4[4].index = 0x18;
+    g_15a76b4[5].hash = FUN_00932e80("cell_poker", 0x811c9dc5, 1);
+    g_15a76b4[5].pOwner = g_16ad4b0;
+    g_15a76b4[5].zero = 0;
+    g_15a76b4[5].index = 0x19;
+    g_15a76b4[6].hash = FUN_00932e80("cell_squid", 0x811c9dc5, 1);
+    g_15a76b4[6].pOwner = g_16ad4b0;
+    g_15a76b4[6].zero = 0;
+    g_15a76b4[6].index = 0x1a;
+    g_15a76b4[7].hash = FUN_00932e80("cell_mate", 0x811c9dc5, 1);
+    g_15a76b4[7].pOwner = g_16ad4b0;
+    g_15a76b4[7].zero = 0;
+    g_15a76b4[7].index = 0x1b;
+    g_15a76b4[8].hash = FUN_00932e80("cell_puncture", 0x811c9dc5, 1);
+    g_15a76b4[8].pOwner = g_16ad4b0;
+    g_15a76b4[8].zero = 0;
+    g_15a76b4[8].index = 0x1c;
+    g_15a76b4[9].hash = FUN_00932e80("cellNanitePowers", 0x811c9dc5, 1);
+    g_15a76b4[9].pOwner = g_16b0be4;
+    g_15a76b4[9].zero = 0;
+}
+
+// @ 0x0137ea50
+float g_016b39c8 = g_f_015a7b98 * g_f_015a7b98;
+
 // @ 0x0137ea70
 void FUN_0137ea70()
 {
@@ -340,3 +793,11 @@ LineColorProperty kLineColorMiddle;  // 0x016ace50
 cColorEntry gLineColorBottom;  // 0x016ace6c
 cColorEntry gLineColorDropShadow;  // 0x016ace88
 cColorEntry gLineColorBorder;  // 0x016acea4
+
+// @ 0x0137ed20
+void FUN_0137ed20() { g_016b3c84 = EA::Hash::FNV1_String8("electric_recharge_vs_small_count", 0x811c9dc5, 1); }
+
+// @ 0x0137fd90
+void FUN_0137fd90() { g_016b4548 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0137fdb0
+void FUN_0137fdb0() { g_016b454c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }

@@ -3,6 +3,9 @@
 015509e8 gExtraUpdateEnabled
 015509f8 gBoneGoalRadius
 01550ab4 nSPCreatureAnim::gWiggleTimerMax
+01550ac8 nSPCreatureAnim::gHitWiggleScale
+01550acc nSPCreatureAnim::gRootWiggleTime
+01550ad0 nSPCreatureAnim::gHitWiggleHoldTime
 01550b04 gAutoJiggleDisabled
 01550b18 gDeltaSquaredEpsilon
 01550b1c gGoalBlendWeight

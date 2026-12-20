@@ -5,4 +5,5 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?ConstructArray@@YAXPAPAURefCounted@@I0@Z  004b2320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValues@AutoRefVector@@QAEXPAUAutoRef@@IPBU2@@Z  004b0590  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValues@FloatVector@@QAEXPAMIPBM@Z  004b0a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?Assign@Record1d8Vector@@QAEAAU1@ABU1@@Z  004b0ef0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoAssignValues@?$vector_s004b_11f0@I@eastl@@QAEXIABI@Z  004b2030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

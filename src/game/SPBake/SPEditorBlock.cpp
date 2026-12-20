@@ -6317,6 +6317,71 @@ cSPBoundingBox_s0043_e3f0 SP::cSPEditorBlock_s0043_e3f0::F_43eef0()
     return box;
 }
 
+namespace mig_0043eef0 {
+extern "C" unsigned char g_01485378[];
+struct C_00409c00 { void FUN_00409c00(); };
+struct C_0041bd50 { void FUN_0041bd50(unsigned int); };
+struct C_0043f050 { void FUN_0043f050(unsigned int); };
+struct C_0043f3a0 { double FUN_0043f3a0(); };
+struct C_0044ae00 { int FUN_0044ae00(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00511140 { void FUN_00511140(unsigned int); };
+template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k(T v) { return v; }
+
+struct D_0043eef0 { int FUN_0043eef0(int a4); };
+// @ 0x0043eef0
+int D_0043eef0::FUN_0043eef0(int a4)
+{
+    int v_l32_p[6];
+    float v_l8;
+    char dead_1_c;
+    unsigned char v_l117_14;
+    int v_l116_47;
+    unsigned char v_l109_19;
+    int v_l108;
+    int dead_0_13[6];
+    int v_l80[6];
+    float v_l56_d;
+    float v_l52_i;
+    float v_l48_i;
+    float v_l44;
+    float v_l40_w;
+    float v_l36;
+    char dead_2;
+    int dead_4_35[2];
+    char dead_3;
+    ((C_00409c00*)(int)&v_l32_p)->FUN_00409c00();
+    v_l8 = (float)(double)((C_0043f3a0*)(int)this)->FUN_0043f3a0();
+    v_l44 = (float)v_l8;
+    v_l40_w = (float)*(float*)g_01485378;
+    v_l36 = (float)*(float*)g_01485378;
+    ((C_0041bd50*)(int)&v_l32_p)->FUN_0041bd50((unsigned int)(int)(int)&v_l44);
+    v_l56_d = (float)-(float)v_l8;
+    v_l52_i = (float)*(float*)g_01485378;
+    v_l48_i = (float)*(float*)g_01485378;
+    ((C_0041bd50*)(int)&v_l32_p)->FUN_0041bd50((unsigned int)(int)(int)&v_l56_d);
+    if (il2c_k((unsigned int)11) < (unsigned int)60) {
+        v_l108 = (int)(int)*(int*)((char*)(int)this + (int)(il2c_k((unsigned int)11) >> 5) * 4 + 3528);
+        v_l109_19 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)11) % (unsigned int)32)) & v_l108));
+    } else {
+        v_l109_19 = (unsigned char)0;
+    }
+    if ((int)v_l109_19 == 0) {
+        if (il2c_k((unsigned int)20) < (unsigned int)60) {
+            v_l116_47 = (int)(int)*(int*)((char*)(int)this + (int)(il2c_k((unsigned int)20) >> 5) * 4 + 3528);
+            v_l117_14 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)20) % (unsigned int)32)) & v_l116_47));
+        } else {
+            v_l117_14 = (unsigned char)0;
+        }
+        if ((int)v_l117_14 == 0) {
+            ((C_0043f050*)(int)&v_l32_p)->FUN_0043f050((unsigned int)((C_0044ae00*)(int)this)->FUN_0044ae00((unsigned int)(int)&v_l80, (unsigned int)1, (unsigned int)0, (unsigned int)0));
+        }
+    }
+    ((C_00511140*)a4)->FUN_00511140((unsigned int)(int)&v_l32_p);
+    return a4;
+}
+}  // namespace mig_0043eef0
+
 // @ 0x0043f050
 void cSPBoundingBox_s0043_e3f0::Add(const cSPBoundingBox_s0043_e3f0& o)
 {
@@ -6719,16 +6784,27 @@ void cSPEditorBlock_s0044_0110::F40bc0(const Vec3* v)
 }
 }  // namespace SP
 
-// 0x00440c00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00440c00/s00440c00.cpp
-namespace SP {
-void cSPEditorBlock_s0044_0110::F40c00(float f)
+namespace mig_00440c00 {
+#pragma pack(push, 1)
+struct Fr0_00440c00 {
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00440c00 { void FUN_00440c00(float a4); };
+// @ 0x00440c00
+void D_00440c00::FUN_00440c00(float a4)
 {
-    if (mModel != 0) {
-        void* m = mModel;
-        *(float*)((char*)m + 0x58) = f;
+    Fr0_00440c00 fb;
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 16);
+    if (fb.v_l8 != 0) {
+        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 16);
+        *(float*)((char*)fb.v_l12 + 88) = (float)a4;
     }
+    return;
 }
-}  // namespace SP
+}  // namespace mig_00440c00
 
 // @ 0x00440c40
 namespace SP {
@@ -6890,6 +6966,169 @@ void cSPEditorBlock_s0044_1080::F41080()
     }
 }
 }  // namespace SP
+
+namespace mig_004410d0 {
+struct Property {
+    void* mpData;
+    uint32_t pad04;
+    int mnItemCount;
+    uint32_t pad0c;
+    uint16_t mnFlags;     // +0x10
+    uint16_t mnType;      // +0x12
+    const bool* GetBool();                       // 0x0041E920
+    const float* GetFloat();                     // 0x0041EA70
+};
+struct ResourceKey { uint32_t instanceID; uint32_t typeID; uint32_t groupID; };
+class cPropertyList {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool HasProperty(uint32_t id);                       // +0x1c
+    virtual bool GetPropertyAlt(uint32_t id, Property*& result); // +0x20
+    virtual bool GetProperty(uint32_t id, Property*& result);    // +0x24
+};
+template <class T>
+struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+class IModelManager;
+class cSPEditorBlock;
+class cSPEditorHandleRotationRing_s004410d0 {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    char pad[0x92 - 4];
+    bool mField92;                               // +0x92
+    void SetField92(bool v) { mField92 = v; }
+    cSPEditorHandleRotationRing_s004410d0* Construct();    // 0x00483D40
+    void Resume(IModelManager* modelMgr, cSPEditorBlock* block, uint32_t modelKey, uint32_t axisID,
+                uint32_t placement, float angleDeg, float offset, float scale, bool hidden, bool loadProps); // 0x004849E0
+};
+
+__declspec(noinline) bool GetBoolProperty(cPropertyList* list, uint32_t id, bool& value)       // 0x00407190
+{
+    Property* prop;
+    if (list && list->GetProperty(id, prop) && prop->mnType == 1) {
+        value = *prop->GetBool();
+        return true;
+    }
+    return false;
+}
+__declspec(noinline) bool GetFloatProperty(cPropertyList* list, uint32_t id, float& value)     // 0x0040CF10
+{
+    Property* prop;
+    if (list && list->GetProperty(id, prop) && prop->mnType == 0xd) {
+        value = *prop->GetFloat();
+        return true;
+    }
+    return false;
+}
+bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResourceKey& value);      // 0x006A1250
+bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t& value); // 0x006A12A0
+IModelManager* ModelManager();                                                    // 0x0067DD80
+void* OperatorNewEditor(int size, const char* tag, int, int, int, int);           // 0x00F473A0
+
+inline bool GetBoolPropertyIL(cPropertyList* list, uint32_t id, bool& value)
+{
+    Property* prop;
+    if (list && list->GetProperty(id, prop) && prop->mnType == 1) {
+        value = *prop->GetBool();
+        return true;
+    }
+    return false;
+}
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+struct Elem { void* p; char pad[0x1C]; };   // 0x20-byte element
+
+class cSPEditorBlock { public:
+    char  pad0[0xC];
+    AutoRefCount<cPropertyList> mpPropList;        // +0xC
+    char  pad10[0x154 - 0x10];
+    AutoRefCount<cSPEditorHandleRotationRing_s004410d0> mRotationRingHandles[3];   // +0x154
+    char  pad160[0x4C8 - 0x160];
+    Elem* begin48;     // +0x4C8
+    Elem* end4cc;      // +0x4CC
+
+    void CreateRotationRingHandle(int index, uint32_t axisID, uint32_t useDefaultPropID, uint32_t keyPropID,
+                                  uint32_t anglePropID, uint32_t offsetPropID, uint32_t scalePropID,
+                                  uint32_t hiddenPropID, uint32_t tagPropID, uint32_t instancePropID);  // 04410D0
+};
+
+// @ 0x004410D0
+void cSPEditorBlock::CreateRotationRingHandle(int index, uint32_t axisID, uint32_t useDefaultPropID, uint32_t keyPropID,
+                                              uint32_t anglePropID, uint32_t offsetPropID, uint32_t scalePropID,
+                                              uint32_t hiddenPropID, uint32_t tagPropID, uint32_t instancePropID)
+{
+    float v22;
+    float v14;
+    uint32_t v3;
+    bool v1;
+    float p20;
+    bool idx;
+    bool t33;
+    bool t28;
+    cSPEditorHandleRotationRing_s004410d0* n36;
+    ResourceKey m;
+    uint32_t n32;
+
+    idx = mpPropList->HasProperty(keyPropID);
+    t28 = true;
+    GetBoolProperty(mpPropList, useDefaultPropID, t28);
+    ScratchSlots<3>();
+    if (idx == 0 && t28 == 0)
+        return;
+    p20 = 0.0f;
+    v14 = 0.0f;
+    v22 = 1.0f;
+    t33 = false;
+    v1 = true;
+    v3 = 0xA659762B;
+    n32 = 0x0C1EF506;
+    GetPropertyAsKeyInstance(mpPropList, instancePropID, n32);
+    if (idx) {
+        m.instanceID = 0;
+        m.typeID = 0;
+        m.groupID = 0;
+        GetPropertyAsKey(mpPropList, keyPropID, m);
+        if (m.instanceID != 0x2CA33BDB && m.instanceID != 0) {
+            n32 = m.instanceID;
+            if (m.typeID != 0)
+                v3 = m.typeID;
+            GetFloatProperty(mpPropList, anglePropID, p20);
+            ScratchSlots<3>();
+            GetFloatProperty(mpPropList, offsetPropID, v14);
+            ScratchSlots<3>();
+            GetFloatProperty(mpPropList, scalePropID, v22);
+            ScratchSlots<3>();
+            GetBoolProperty(mpPropList, hiddenPropID, t33);
+            ScratchSlots<3>();
+            v1 = false;
+            GetBoolPropertyIL(mpPropList, tagPropID, v1);
+            ScratchSlots<1>();
+        }
+    }
+    n36 = (cSPEditorHandleRotationRing_s004410d0*)OperatorNewEditor(0x9C, "Editor", 0, 0, 0, 0);
+    mRotationRingHandles[index] = n36 ? n36->Construct() : 0;
+    mRotationRingHandles[index]->Resume(ModelManager(), this, n32, axisID, v3, p20, v14, v22, t33, true);
+    mRotationRingHandles[index]->SetField92(v1);
+}
+}  // namespace mig_004410d0
 
 // @ 0x00441440
 bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t groupID, IModelWorld_s0044_1440* pWorld, cSPEditorBlock_s0044_1440* pParent, float field30, bool bInteractive, bool bCreateModel, bool bModelFlag)
@@ -8583,6 +8822,12 @@ void Blk_s0044_bcf0::Abcf0(bool a, bool b)
     }
 }
 
+// @ 0x0044c030
+bool Blk_s0044_bcf0::FUN_0044c030()
+{
+    return m34;
+}
+
 // @ 0x0044c050
 int Blk_s0044_bcf0::C050()
 {
@@ -9258,28 +9503,53 @@ int cSPEditorBlock::GetBlockType(unsigned int key)
     return -1;
 }
 
-// 0x0044e980: not byte-exact; the byte-exact version is the lifted one in match/slices/s0044e980/s0044e980.cpp
-void cSPEditorBlock::SetBaseJointScale(float scale)
+namespace mig_0044e980 {
+struct C_0044f220 { int FUN_0044f220(); };
+struct C_0044f240 { int FUN_0044f240(); };
+
+struct D_0044e980 { void FUN_0044e980(int a4); };
+// @ 0x0044e980
+void D_0044e980::FUN_0044e980(int a4)
 {
-    if (*(int*)&scale == -2) {
-        *(int*)&mBaseJointScale = CalculateSymmetrySign();
-        if (mpSocketConnector != 0) {
-            int s2 = mpSocketConnector->FUN_0044f220();
-            if (s2 != 0 && s2 != -2 && s2 != *(int*)&mBaseJointScale) {
-                *(int*)&mUniformScale = -1;
-                *(int*)&mBaseJointScale = s2;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l32;
+    v_l8 = (int)(int)*(int*)((char*)(int)this + 448);
+    if (a4 == -2) {
+        *(int*)((char*)(int)this + 448) = ((C_0044f240*)(int)this)->FUN_0044f240();
+        v_l16_i = (int)(int)*(int*)((char*)(int)this + 828);
+        if (v_l16_i != 0) {
+            v_l20_q = (int)(int)*(int*)((char*)(int)this + 828);
+            v_l12_40 = ((C_0044f220*)v_l20_q)->FUN_0044f220();
+            if (v_l12_40 != 0) {
+                if (v_l12_40 != -2) {
+                    if (v_l12_40 != (int)*(int*)((char*)(int)this + 448)) {
+                        *(int*)((char*)(int)this + 452) = -1;
+                        *(int*)((char*)(int)this + 448) = v_l12_40;
+                    }
+                }
             }
         }
     } else {
-        *(int*)&mBaseJointScale = *(int*)&scale;
+        *(int*)((char*)(int)this + 448) = a4;
     }
-    if (mpLinked != 0) {
-        if (*(int*)&mBaseJointScale == 0)
-            *(int*)&mpLinked->mBaseJointScale = 0;
-        else
-            *(int*)&mpLinked->mBaseJointScale = -*(int*)&mBaseJointScale;
+    v_l24 = (int)(int)*(int*)((char*)(int)this + 992);
+    if (v_l24 != 0) {
+        if ((int)*(int*)((char*)(int)this + 448) == 0) {
+            v_l28 = (int)(int)*(int*)((char*)(int)this + 992);
+            *(int*)((char*)v_l28 + 448) = 0;
+        } else {
+            v_l32 = (int)(int)*(int*)((char*)(int)this + 992);
+            *(int*)((char*)v_l32 + 448) = (int)(int)-(int)*(int*)((char*)(int)this + 448);
+        }
     }
+    return;
 }
+}  // namespace mig_0044e980
 
 // @ 0x0044ea80
 void cSPEditorBlock::RefreshLinkedFlag()
@@ -9340,19 +9610,55 @@ void cSPEditorBlock::RefreshLinkedFlag()
         ((Vec&)mpChildBegin)[i]->RefreshLinkedFlag();
 }
 
-// 0x0044ede0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0044ede0/s0044ede0.cpp
-void cSPEditorBlock::RecursiveFlagA()
+namespace mig_0044ede0 {
+struct C_00435a10 { void FUN_00435a10(unsigned int, unsigned int); };
+struct C_00435c80 { int FUN_00435c80(); };
+struct C_0044ede0 { void FUN_0044ede0(); };
+#pragma pack(push, 1)
+struct Fr0_0044ede0 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+
+struct D_0044ede0 { void FUN_0044ede0(); };
+// @ 0x0044ede0
+void D_0044ede0::FUN_0044ede0()
 {
-    bool b = false;
-    if (mpSocketConnector != 0 && mpLinked != 0) {
-        if (mpSocketConnector->FUN_00435c80())
-            b = true;
+    Fr0_0044ede0 fb;
+    fb.v_l5 = (unsigned char)0;
+    fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 828);
+    if (fb.v_l20 != 0) {
+        fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 992);
+        if (fb.v_l24 != 0) {
+            fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 828);
+            if ((int)(unsigned char)((C_00435c80*)fb.v_l28)->FUN_00435c80() != 0) {
+                fb.v_l5 = (unsigned char)1;
+            }
+        }
     }
-    SetFlag(0x3a, b ? 1 : 0);
-    int n = (int)(((char*)mpChildEnd - (char*)mpChildBegin) >> 2);
-    for (int i = 0; i < n; ++i)
-        mpChildBegin[i]->RecursiveFlagA();
+    ((C_00435a10*)(int)this)->FUN_00435a10((unsigned int)58, (unsigned int)(int)fb.v_l5);
+    fb.v_l16 = 0;
+    fb.v_l32 = (int)this + 832;
+    fb.v_l12 = (int)(int)((int)((int)*(int*)((char*)fb.v_l32 + 4) - (int)*(int*)(char*)fb.v_l32) >> 2);
+    for (; fb.v_l16 < fb.v_l12; fb.v_l16 = fb.v_l16 + 1) {
+        fb.v_l36 = (int)(int)((int)*(int*)((char*)(int)this + 832) + (fb.v_l16 << 2));
+        fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l36;
+        ((C_0044ede0*)fb.v_l40)->FUN_0044ede0();
+    }
+    return;
 }
+}  // namespace mig_0044ede0
 
 // 0x0044eea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0044eea0/s0044eea0.cpp
 void cSPEditorBlock::RecursiveFlagB()
@@ -9455,42 +9761,108 @@ void cSPEditorBlock::SetScaleType(int type)
     }
 }
 
-// 0x0044f240: not byte-exact; the byte-exact version is the lifted one in match/slices/s0044f240/s0044f240.cpp
-int cSPEditorBlock::CalculateSymmetrySign()
+namespace mig_0044f240 {
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
+struct C_0041e920 { int FUN_0041e920(); };
+struct C_0044c050 { int FUN_0044c050(); };
+struct C_0044c450 { int FUN_0044c450(); };
+extern "C" int __cdecl FUN_004a7e60(...);
+template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k(T v) { return v; }
+
+struct D_0044f240 { int FUN_0044f240(); };
+// @ 0x0044f240
+int D_0044f240::FUN_0044f240()
 {
-    FUN_0044a7e60(this);
-    if (GetFlag(7))
-        return 0;
-    char flag = 0;
-    if (mpSocketConnector != 0) {
-        flag = mpSocketConnector->GetFlag(7) ? 1 : 0;
-        if (!flag) {
-            flag = mpSocketConnector->GetFlag(0) ? 0 : 1;
-        }
+    int v_l24;
+    unsigned char v_l19_p;
+    unsigned char v_l18_k;
+    unsigned char v_l17;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l25;
+    int v_l36_i;
+    int v_l32;
+    int dead_0_d;
+    int v_l64_o;
+    int v_l60_k;
+    unsigned char v_l53_63;
+    int v_l52;
+    int v_l48_y;
+    unsigned char v_l41_d;
+    int v_l40;
+    int v_l72;
+    v_l17 = (unsigned char)(unsigned char)(int)FUN_004a7e60((unsigned int)(int)this);
+    if (il2c_k((unsigned int)7) < (unsigned int)60) {
+        v_l24 = (int)(int)*(int*)((char*)(int)this + (int)(il2c_k((unsigned int)7) >> 5) * 4 + 3528);
+        v_l25 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)7) % (unsigned int)32)) & v_l24));
+    } else {
+        v_l25 = (unsigned char)0;
     }
-    int a = FUN_0044c050();
-    int b = FUN_0044c450();
-    int result = a;
-    if (result == 0) {
-        result = b;
-        if (result == 0) {
-            char pb = 0;
-            cPropertyList* p = mpPropList;
-            if (p != 0) {
-                EA::Variant const* prop = 0;
-                if (p->GetProperty(0x7bd0ca3e, &prop)) {
-                    if (prop->mTypeId == 1)
-                        pb = *(char*)prop->GetBool();
+    if ((int)v_l25 != 0) {
+        return 0;
+    }
+        v_l18_k = (unsigned char)0;
+        v_l32 = (int)(int)*(int*)((char*)(int)this + 828);
+        if (v_l32 != 0) {
+            v_l36_i = (int)(int)*(int*)((char*)(int)this + 828);
+            if (il2c_k((unsigned int)7) < (unsigned int)60) {
+                v_l40 = (int)(int)*(int*)((char*)v_l36_i + (int)(il2c_k((unsigned int)7) >> 5) * 4 + 3528);
+                v_l41_d = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)7) % (unsigned int)32)) & v_l40));
+            } else {
+                v_l41_d = (unsigned char)0;
+            }
+            if ((int)v_l41_d != 0) {
+                v_l18_k = (unsigned char)1;
+            } else {
+                v_l48_y = (int)(int)*(int*)((char*)(int)this + 828);
+                if (il2c_k((unsigned int)0) < (unsigned int)60) {
+                    v_l52 = (int)(int)*(int*)((char*)v_l48_y + (int)(il2c_k((unsigned int)0) >> 5) * 4 + 3528);
+                    v_l53_63 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)0) % (unsigned int)32)) & v_l52));
+                } else {
+                    v_l53_63 = (unsigned char)0;
+                }
+                if ((int)v_l53_63 == 0) {
+                    v_l18_k = (unsigned char)1;
                 }
             }
-            if (pb)
-                result = -1;
         }
-    }
-    (void)flag;
-    (void)*(void**)((char*)this + 0x33c);
-    return result;
+        v_l12_40 = ((C_0044c050*)(int)this)->FUN_0044c050();
+        v_l16_i = ((C_0044c450*)(int)this)->FUN_0044c450();
+        v_l8 = v_l12_40;
+        if (v_l8 == 0) {
+            v_l8 = v_l16_i;
+            if (v_l8 == 0) {
+                v_l19_p = (unsigned char)0;
+                v_l60_k = (int)(int)*(int*)((char*)(int)this + 12);
+                if (v_l60_k != 0) {
+                    if ((int)(unsigned char)((il2c_vc0*)v_l60_k)->s9(2077280830, (int)&v_l64_o) != 0) {
+                        if ((int)*(unsigned short*)((char*)v_l64_o + 18) == 1) {
+                            v_l19_p = (unsigned char)(unsigned char)*(unsigned char*)(char*)((C_0041e920*)v_l64_o)->FUN_0041e920();
+                        }
+                    }
+                }
+                if ((int)v_l19_p != 0) {
+                    v_l8 = -1;
+                }
+            }
+        }
+        v_l72 = (int)(int)*(int*)((char*)(int)this + 828);
+        return v_l8;
 }
+}  // namespace mig_0044f240
 
 // @ 0x0044f420
 cSPEditorBlock_s0044_f420* cSPEditorBlock_s0044_f420::Split(int type)
