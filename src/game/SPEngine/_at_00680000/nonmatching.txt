@@ -36,3 +36,10 @@
 0068e8f0 144 complete: bitmap alloc/reset (stride/width/height/flag, vector assign/erase); expression evaluation order + reused-arg slot for the zero fill differ [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068eb50 269 other: complete: open file + first entry decode (Hinter ctor/Open/GetFrame/GetEntry/Read/Free, resize, ReadData); source shape fixed (char ok, mStride/bits >> 3, int total); ours maps the early return on a null path and keeps the GetFrame result in a register where retail reuses al; EH frame/local slot order differ [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068ed70 271 complete: finish/flush coder (passthrough tail write vs magic+hash+Flush+InitMask+tail); dead 0x14036b0 load and local layout differ [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
+00684ee0 n/a Hilbert-curve coordinate remap; complete, /O2 register/scheduling differs (difftest PASS).
+00685200 n/a recursive space-fill walk; complete, SSE scheduling/register choice differs (difftest PASS).
+00685770 520 DatabasePackedFile stream loader: full flow reconstructed (FileStream open/read, shared pointer, DatabasePackedFile + MemoryStream attach); 371 diff bytes (486 vs 520), EH/stack-cookie layout differs. equiv: UNSUPPORTED (0/400 valid: the original faults or hits CreateFileW on every generated path).
+00685d40 388 resource record lookup: full flow reconstructed (manager v58/v38 calls, wide-string then id key, result cleanup); 353 diff bytes (272 vs 388), EH frame differs. equiv: WEAK (400 valid, 14.9% coverage, no mismatch).
+0068e9a0  332  complete: serialised-stream deserialize (Seek/Read header, magic/size checks, resize, CRC32 verify, eraseAll on failure); frame-slot/register allocation differs [equiv: WEAK]
+006855f0  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp
+00685f90  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp
