@@ -1,4 +1,4 @@
-// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s0109f870, s010aed40, s010adab0, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
+// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s010af750, s010ac8f0, s0109f870, s010aed40, s010adab0, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
 // Object file: Havok/_at_010a0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -1484,15 +1484,26 @@ static inline hkReal hkLen3(const hkVector4_s010a_b2d0& v)
 // ---- items of slice s010abb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float _HK_REAL_EPSILON;   // 0x014a23a4
 extern const float _HK_REAL_ONE;       // 0x01485720
+extern "C" void hkEscape(const void*);
 class __declspec(align(16)) hkVector4_s010a_bb90
 {
 public:
 	float x, y, z, w;
+
+	__forceinline void operator=(const hkVector4_s010a_bb90& v)
+	{
+		x = v.x; y = v.y; z = v.z; w = v.w;
+	}
+	__forceinline float& operator()(int i) { return (&x)[i]; }
+	__forceinline const float& operator()(int i) const { return (&x)[i]; }
 };
 class hkMatrix3_s010a_bb90
 {
 public:
 	hkVector4_s010a_bb90 m_col[3];
+
+	__forceinline float& operator()(int row, int col) { return (&m_col[0])[col](row); }
+	__forceinline const float& operator()(int row, int col) const { return (&m_col[0])[col](row); }
 };
 class hkRotation_s010a_bb90 : public hkMatrix3_s010a_bb90 {};
 class hkSolverBody
@@ -1539,6 +1550,135 @@ __forceinline void setRotatedInverseDirNeg(hkVector4_s010a_bb90& d, const hkRota
 	d.y = (v2 * r.m_col[2].y + v1 * r.m_col[1].y) + v0 * r.m_col[0].y;
 	d.z = (v2 * r.m_col[2].z + v1 * r.m_col[1].z) + v0 * r.m_col[0].z;
 	d.w = 0;
+}
+class hkVelocityAccumulator_s010a_bb90
+{
+public:
+	unsigned char m_pad00[0x30];
+	hkVector4_s010a_bb90 m_invMasses;                 // +0x30
+};
+class hk1Lin2AngJacobian_s010a_bb90
+{
+public:
+	hkVector4_s010a_bb90 m_linear0;                   // +0x00
+	hkVector4_s010a_bb90 m_angular[2];                // +0x10, +0x20
+};
+class hkChainBlock
+{
+public:
+	hkMatrix3_s010a_bb90 m_lower;                     // +0x00
+	hkMatrix3_s010a_bb90 m_invDiag;                   // +0x30
+	hkMatrix3_s010a_bb90 m_upper;                     // +0x60
+};
+extern "C" void hkMatrix3_setMulMat3Mat3(hkMatrix3_s010a_bb90* out, const hkMatrix3_s010a_bb90* a, const hkMatrix3_s010a_bb90* b);   // 0x01081c30
+extern "C" void FUN_01081da0(hkMatrix3_s010a_bb90* m);   // 0x01081da0: m->invertSymmetric()
+static __forceinline float& el(hkMatrix3_s010a_bb90& m, int row, int col) { return (&m.m_col[col].x)[row]; }
+static __forceinline const float& el(const hkMatrix3_s010a_bb90& m, int row, int col) { return (&m.m_col[col].x)[row]; }
+static __forceinline void setMul4(hkVector4_s010a_bb90& d, const hkVector4_s010a_bb90& a, const hkVector4_s010a_bb90& b)
+{
+	d.x = a.x * b.x; d.y = a.y * b.y; d.z = a.z * b.z; d.w = a.w * b.w;
+}
+static __forceinline void setMul4(hkVector4_s010a_bb90& d, float s, const hkVector4_s010a_bb90& a)
+{
+	d.x = s * a.x; d.y = s * a.y; d.z = s * a.z; d.w = s * a.w;
+}
+static __forceinline void mul4(hkVector4_s010a_bb90& d, const hkVector4_s010a_bb90& a)
+{
+	d.x *= a.x; d.y *= a.y; d.z *= a.z; d.w *= a.w;
+}
+static __forceinline void setAdd4(hkVector4_s010a_bb90& d, const hkVector4_s010a_bb90& a, const hkVector4_s010a_bb90& b)
+{
+	d.x = a.x + b.x; d.y = a.y + b.y; d.z = a.z + b.z; d.w = a.w + b.w;
+}
+static __forceinline void sub4v(hkVector4_s010a_bb90& d, const hkVector4_s010a_bb90& a)
+{
+	d.x -= a.x; d.y -= a.y; d.z -= a.z; d.w -= a.w;
+}
+static __forceinline float horizontalAdd3(const hkVector4_s010a_bb90& v)
+{
+	return v.z + v.y + v.x;
+}
+static __forceinline float getNonDiag(const hk1Lin2AngJacobian_s010a_bb90& a, const hk1Lin2AngJacobian_s010a_bb90& b,
+                                      const hkVelocityAccumulator_s010a_bb90& accA, const hkVelocityAccumulator_s010a_bb90& accB)
+{
+	hkVector4_s010a_bb90 lin;  setMul4(lin, a.m_linear0, b.m_linear0);
+	hkVector4_s010a_bb90 ang0; setMul4(ang0, a.m_angular[0], b.m_angular[0]);
+	hkVector4_s010a_bb90 ang1; setMul4(ang1, a.m_angular[1], b.m_angular[1]);
+	hkVector4_s010a_bb90 linA; setMul4(linA, accA.m_invMasses.w, lin);
+	hkVector4_s010a_bb90 linB; setMul4(linB, accB.m_invMasses.w, lin);
+	mul4(ang0, accA.m_invMasses);
+	mul4(ang1, accB.m_invMasses);
+	setAdd4(linA, linB, linA);
+	setAdd4(ang0, ang1, ang0);
+	setAdd4(ang0, linA, ang0);
+	return horizontalAdd3(ang0);
+}
+static __forceinline void getNonDiagShared(float& out, const hk1Lin2AngJacobian_s010a_bb90& a, const hk1Lin2AngJacobian_s010a_bb90& b,
+                                           const hkVelocityAccumulator_s010a_bb90& shared)
+{
+	const hkVector4_s010a_bb90& invM = shared.m_invMasses;
+	hkVector4_s010a_bb90 lin; setMul4(lin, a.m_linear0, b.m_linear0);
+	hkVector4_s010a_bb90 ang; setMul4(ang, a.m_angular[1], b.m_angular[0]);
+	hkVector4_s010a_bb90 linM; setMul4(linM, invM.w, lin);
+	mul4(ang, invM);
+	sub4v(ang, linM);
+	out = horizontalAdd3(ang);
+}
+static __forceinline void setCoupling(hkMatrix3_s010a_bb90* out, const hk1Lin2AngJacobian_s010a_bb90* a, const hk1Lin2AngJacobian_s010a_bb90* b, const hkVelocityAccumulator_s010a_bb90& shared)
+{
+	hkVector4_s010a_bb90* cols = out->m_col;
+	for (int j = 0; j < 3; ++j)
+		for (int r = 0; r < 3; ++r)
+			getNonDiagShared(cols[r](j), a[j], b[r], shared);
+}
+static __forceinline void set(hkVector4_s010a_bb90& v, float x, float y, float z, float w)
+{
+	v.x = x; v.y = y; v.z = z; v.w = w;
+}
+static __forceinline void setZero4(hkVector4_s010a_bb90& v)
+{
+	v.x = v.y = v.z = v.w = 0.0f;
+}
+static __forceinline void setAllZero(hkMatrix3_s010a_bb90& m)
+{
+	set(m.m_col[0], 0.0f, 0.0f, 0.0f, 0.0f);
+	set(m.m_col[1], 0.0f, 0.0f, 0.0f, 0.0f);
+	set(m.m_col[2], 0.0f, 0.0f, 0.0f, 0.0f);
+}
+static __forceinline void setZero(hkMatrix3_s010a_bb90& m)
+{
+	setZero4(m.m_col[0]);
+	setZero4(m.m_col[1]);
+	setZero4(m.m_col[2]);
+}
+static __forceinline void sub4(hkVector4_s010a_bb90& v, const hkVector4_s010a_bb90& o)
+{
+	v.x -= o.x; v.y -= o.y; v.z -= o.z; v.w -= o.w;
+}
+static __forceinline void sub(hkMatrix3_s010a_bb90& m, const hkMatrix3_s010a_bb90& o)
+{
+	sub4(m.m_col[0], o.m_col[0]);
+	sub4(m.m_col[1], o.m_col[1]);
+	sub4(m.m_col[2], o.m_col[2]);
+}
+static __forceinline void setTranspose(hkMatrix3_s010a_bb90& m, const hkMatrix3_s010a_bb90& o)
+{
+	m(0, 0) = o(0, 0);
+	m(1, 1) = o(1, 1);
+	m(2, 2) = o(2, 2);
+	m(3, 0) = 0.0f;
+	m(3, 1) = 0.0f;
+	m(3, 2) = 0.0f;
+	m.m_col[0].y = o.m_col[1].x;
+	m.m_col[1].x = o.m_col[0].y;
+	m.m_col[0].z = o.m_col[2].x;
+	m.m_col[2].x = o.m_col[0].z;
+	m.m_col[1].z = o.m_col[2].y;
+	m.m_col[2].y = o.m_col[1].z;
+}
+static __forceinline float max2(float a, float b)
+{
+	return (a > b) ? a : b;
 }
 // ---- items of slice s010abb90 end
 
@@ -1928,6 +2068,268 @@ struct hkFixedRigidMotion {
 };
 }
 // ---- items of slice s0109f870 end
+
+// ---- items of slice s010ac8f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void hkConstraintBuildJacobian_N3(int n, void* a, void* b, void* out);   // 0x010ac550
+extern "C" void hkConstraintBuildJacobian_N6(int n, void* a, void* b, void* out);   // 0x010abb90
+typedef unsigned char hkUint8_s010a_c8f0;
+class __declspec(align(16)) hkVector4_s010a_c8f0 {
+public:
+    hkReal x, y, z, w;
+    hkReal& operator()(int i) { return (&x)[i]; }
+    const hkReal& operator()(int i) const { return (&x)[i]; }
+};
+class hkMatrix3_s010a_c8f0 {
+public:
+    hkVector4_s010a_c8f0 m_col0;
+    hkVector4_s010a_c8f0 m_col1;
+    hkVector4_s010a_c8f0 m_col2;
+    hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
+};
+class hkMatrix6 {
+public:
+    hkMatrix3_s010a_c8f0 m_m[2][2];   // [row][column]
+    hkMatrix6() {}
+    hkMatrix6(const hkMatrix6& o);      // 0x010ad140 (thiscall, ret 4)
+};
+extern hkVector4_s010a_c8f0 hk_identityBasis[4];   // 0x015b9b20: (1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1)
+struct hkMassAndVelocity_s010a_c8f0 {
+    hkUint8_s010a_c8f0  m_pad0[0xc];
+    hkUint8_s010a_c8f0  m_useInvInertia;      // +0x0c  (0 = use the full inertia rows, nonzero = identity)
+    hkUint8_s010a_c8f0  m_pad1[0x03];
+    hkReal   m_invMassScalar;      // +0x10
+    hkReal   m_linearVelocity[3];  // +0x14  (unused here)
+    hkReal   m_gravity[3];         // +0x20  (unused here)
+    hkUint8_s010a_c8f0  m_pad2[0x04];
+    hkReal   m_diag;               // +0x30 .. 0x38 inertia diagonal (x,y,z)
+    hkReal   m_diagY;
+    hkReal   m_diagZ;
+    hkReal   m_cfmScalar;          // +0x3c
+    hkReal   m_centerOfMass[3];    // +0x40
+    hkUint8_s010a_c8f0  m_pad3[0x04];
+    hkReal   m_invInertia[9];      // +0x50 world inverse inertia (3x3, column stride 0x10)
+};
+struct hkConstraintCore_s010a_c8f0 {
+    hkUint8_s010a_c8f0 m_pad0[0x14];
+    hkReal  m_tau;                 // +0x14
+    hkReal  m_stabilizationFactor; // +0x18 (?)  -- read as [param_4+0x18]
+    hkUint8_s010a_c8f0 m_pad2[0x0c];
+    hkMassAndVelocity_s010a_c8f0* m_bodyA;    // +0x28
+    hkMassAndVelocity_s010a_c8f0* m_bodyB;    // +0x2c
+};
+struct hkPoweredChainMotorInfo {
+    hkUint8_s010a_c8f0 m_motorStates;
+    hkUint8_s010a_c8f0 m_pad[0x4b];
+};
+extern "C" void hkPoweredChain_BuildMotorJacobianRows(const hkReal* dirA, const hkReal* dirB,
+hkConstraintCore_s010a_c8f0* constraint, void* outState);   // 0x010ab2d0
+struct __declspec(align(16)) JacobianVector
+{
+    float x, y, z, w;
+};
+static __forceinline void SubtractInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+static __forceinline void CrossInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    const float z = a.x * b.y - a.y * b.x;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+static __forceinline void RotateInto(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
+{
+    float sum;
+    sum = v.z * columns[2].x;
+    sum += v.y * columns[1].x;
+    sum += v.x * columns[0].x;
+    out.x = sum;
+    sum = v.z * columns[2].y;
+    sum += v.y * columns[1].y;
+    sum += v.x * columns[0].y;
+    out.y = sum;
+    sum = v.z * columns[2].z;
+    sum += v.y * columns[1].z;
+    sum += v.x * columns[0].z;
+    out.z = sum;
+    out.w = 0.0f;
+}
+static __forceinline void MultiplyInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x * b.x;
+    out.y = a.y * b.y;
+    out.z = a.z * b.z;
+}
+static __forceinline void AddInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+}
+static __forceinline void CopyInto(JacobianVector& out, const JacobianVector& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = 0.0f;
+}
+static __forceinline float SumOf(const JacobianVector& v)
+{
+    return v.z + v.y + v.x;
+}
+struct hkJacobian_s010a_c8f0 {
+    hkReal* m_cursor;      // +0
+    int*    m_typeCursor;  // +4
+};
+// ---- items of slice s010ac8f0 end
+
+// ---- items of slice s010af750 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#define HK_FORCE_INLINE __forceinline
+typedef unsigned char hkUint8_s010a_f750;
+class __declspec(align(16)) hkVector4_s010a_f750 {
+public:
+    hkReal x, y, z, w;
+    HK_FORCE_INLINE hkReal& operator()(int i) { return (&x)[i]; }
+    HK_FORCE_INLINE const hkReal& operator()(int i) const { return (&x)[i]; }
+    HK_FORCE_INLINE void setZero4() { x = y = z = w = 0; }
+    HK_FORCE_INLINE void add4(const hkVector4_s010a_f750& v) { x += v.x; y += v.y; z += v.z; w += v.w; }
+    HK_FORCE_INLINE void setSub4(const hkVector4_s010a_f750& v0, const hkVector4_s010a_f750& v1) {
+        x = v0.x - v1.x; y = v0.y - v1.y; z = v0.z - v1.z; w = v0.w - v1.w;
+    }
+    HK_FORCE_INLINE void setMul4(const hkVector4_s010a_f750& a, const hkVector4_s010a_f750& b) {
+        x = a.x * b.x; y = a.y * b.y; z = a.z * b.z; w = a.w * b.w;
+    }
+    HK_FORCE_INLINE void addMul4(const hkVector4_s010a_f750& a, const hkVector4_s010a_f750& b) {
+        x += a.x * b.x; y += a.y * b.y; z += a.z * b.z; w += a.w * b.w;
+    }
+    HK_FORCE_INLINE void setMul4(hkReal r, const hkVector4_s010a_f750& a) {
+        x = r * a.x; y = r * a.y; z = r * a.z; w = r * a.w;
+    }
+    HK_FORCE_INLINE void addMul4(hkReal r, const hkVector4_s010a_f750& a) {
+        x += r * a.x; y += r * a.y; z += r * a.z; w += r * a.w;
+    }
+    HK_FORCE_INLINE hkReal horizontalAdd3() const { return x + y + z; }
+    HK_FORCE_INLINE void _setMul3(const class hkMatrix3_s010a_f750& r, const hkVector4_s010a_f750& v);
+};
+class hkMatrix3_s010a_f750 {
+public:
+    hkVector4_s010a_f750 m_col0;
+    hkVector4_s010a_f750 m_col1;
+    hkVector4_s010a_f750 m_col2;
+    HK_FORCE_INLINE hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
+    HK_FORCE_INLINE const hkReal& operator()(int row, int col) const { return (&m_col0)[col](row); }
+    HK_FORCE_INLINE void setZero() {
+        hkVector4_s010a_f750 zero; zero.setZero4();
+        m_col0 = zero;
+        m_col1 = zero;
+        m_col2 = zero;
+    }
+    HK_FORCE_INLINE void setIdentity() {
+        setZero();
+        hkReal one = 1.0f;
+        (*this)(0, 0) = one;
+        (*this)(1, 1) = one;
+        (*this)(2, 2) = one;
+    }
+};
+HK_FORCE_INLINE void hkVector4_s010a_f750::_setMul3(const hkMatrix3_s010a_f750& r, const hkVector4_s010a_f750& v) {
+    hkReal v0 = v(0);
+    hkReal v1 = v(1);
+    hkReal v2 = v(2);
+    hkVector4_s010a_f750& t = *this;
+    t(0) = r(0, 0) * v0 + r(0, 1) * v1 + r(0, 2) * v2;
+    t(1) = r(1, 0) * v0 + r(1, 1) * v1 + r(1, 2) * v2;
+    t(2) = r(2, 0) * v0 + r(2, 1) * v1 + r(2, 2) * v2;
+    t(3) = 0;
+}
+class hkMatrix6_s010a_f750 {
+public:
+    hkMatrix3_s010a_f750 m_m[2][2];   // [row][column]
+    HK_FORCE_INLINE void setIdentity() {
+        m_m[0][0].setIdentity();
+        m_m[0][1].setZero();
+        m_m[1][0].setZero();
+        m_m[1][1].setIdentity();
+    }
+};
+class hkVector8_s010a_f750 {
+public:
+    hkVector4_s010a_f750 m_lin;
+    hkVector4_s010a_f750 m_ang;
+    HK_FORCE_INLINE void setZero8() { m_lin.setZero4(); m_ang.setZero4(); }
+    HK_FORCE_INLINE void add8(const hkVector8_s010a_f750& a) { m_lin.add4(a.m_lin); m_ang.add4(a.m_ang); }
+    HK_FORCE_INLINE void setSub8(const hkVector8_s010a_f750& a, const hkVector8_s010a_f750& b) {
+        m_lin.setSub4(a.m_lin, b.m_lin);
+        m_ang.setSub4(a.m_ang, b.m_ang);
+    }
+    HK_FORCE_INLINE void _setMul6(const hkMatrix6_s010a_f750& a, const hkVector8_s010a_f750& b) {
+        hkVector4_s010a_f750 tmp[2];
+        tmp[0]._setMul3(a.m_m[0][0], b.m_lin);
+        m_lin._setMul3(a.m_m[0][1], b.m_ang);
+        tmp[1]._setMul3(a.m_m[1][0], b.m_lin);
+        m_ang._setMul3(a.m_m[1][1], b.m_ang);
+        m_lin.add4(tmp[0]);
+        m_ang.add4(tmp[1]);
+    }
+};
+extern "C" void hkMatrix6SetTranspose(hkMatrix6_s010a_f750& out, const hkMatrix6_s010a_f750& in);
+struct hkPoweredChainAccumulator {
+    hkVector4_s010a_f750 m_linearVel;          // +0x00 (type/padding in the real accumulator header)
+    hkVector4_s010a_f750 m_pad10;
+    hkVector4_s010a_f750 m_angularVel;         // +0x20
+    hkVector4_s010a_f750 m_pad30;
+    hkVector4_s010a_f750 m_pad40;
+    hkVector4_s010a_f750 m_originalAngularVel; // +0x50 (scratch: angular velocity before the solver pass)
+};
+struct hkPoweredChainJacobianRow {
+    hkVector4_s010a_f750 m_angularA;
+    hkVector4_s010a_f750 m_angularB;
+};
+struct hkPoweredChainConstraintMatrices {
+    hkMatrix6_s010a_f750 m_m0;
+    hkMatrix6_s010a_f750 m_m1;
+    hkMatrix6_s010a_f750 m_m2;
+    hkMatrix6_s010a_f750 m_m3;
+    hkMatrix6_s010a_f750 m_m4;
+};
+struct hkPoweredChainMotorParams {
+    hkReal m_pad0[3];
+    hkReal m_tau;       // +0x0c
+    hkReal m_damping;   // +0x10
+    hkReal m_pad14;
+};
+struct hkPoweredChainMotorInfo_s010a_f750 {
+    hkUint8_s010a_f750 m_motorStates;      // 2 bits per motor
+    hkUint8_s010a_f750 m_pad[3];
+    hkPoweredChainMotorParams m_motors[3];
+};
+struct hkPoweredChainSolverParams {
+    hkReal m_pad[16];
+    hkReal m_tauScale;          // +0x40
+};
+struct hkPoweredChainSolverInfo_s010a_f750 {
+    const hkPoweredChainSolverParams* m_params;        // +0x00
+    int m_numConstraints;                              // +0x04
+    hkReal m_tau;                                      // +0x08
+    hkReal m_damping;                                  // +0x0c
+    void* m_10;                                        // +0x10
+    const hkPoweredChainJacobianRow* m_jacobians;      // +0x14 (3 rows per constraint)
+    const int* m_accumulatorOffsets;                   // +0x18 (numConstraints + 1 bodies)
+    const char* m_accumulatorsBase;                    // +0x1c
+    const hkPoweredChainConstraintMatrices* m_matrices; // +0x20
+    hkPoweredChainMotorInfo_s010a_f750* m_motorInfo;              // +0x24
+    const hkVector8_s010a_f750* m_velocities;                     // +0x28 (numConstraints + 1 entries)
+};
+enum { MOTOR_ENABLED = 0, MOTOR_AT_UPPER_LIMIT = 1, MOTOR_AT_LOWER_LIMIT = 3 };
+static HK_FORCE_INLINE hkReal hkMath_fabs(hkReal r) { return (hkReal)fabs(r); }
+// ---- items of slice s010af750 end
 
 // @ 0x010a0020
 void hkWorldOperationUtil::internalDeactivateIsland(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* island)
@@ -4448,6 +4850,67 @@ void _hkPulleyConstraintBuildJacobian(const unsigned char* atoms, const unsigned
     (void)bodyB;
 }
 
+// @ 0x010abb90
+static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, int numLinks, float tau, const hk1Lin2AngJacobian_s010a_bb90* jac, const char* accumBase)
+{
+	hkMatrix3_s010a_bb90 prevCoupling;
+	hkMatrix3_s010a_bb90 prevUpper;
+	setAllZero(prevCoupling);
+	setAllZero(prevUpper);
+	const hk1Lin2AngJacobian_s010a_bb90* rowJ = jac;
+	// RULE-EXCEPTION: R17. Retail treats jac as address-taken (reloaded from its stack home, base-free
+	// k*0x90 offset). cl 13.10 does that only when &jac reaches a call or store, even in dead code, so the
+	// original most likely had a debug check here that release builds compile out. Its form is unknown.
+	if (0) hkEscape(&jac);
+	const int* offs = accumOffsets;
+	hkChainBlock* blockPtr = blocks;
+	for (int k = 0; k < numLinks; ++k, ++offs, ++blockPtr)
+	{
+		hkMatrix3_s010a_bb90 diag;
+		const hk1Lin2AngJacobian_s010a_bb90* linkRows = rowJ;
+		const int* next = offs + 1;
+		for (int j = 0; j < 3; ++j)
+		{
+			for (int m = j; m < 3; ++m)
+			{
+				const hkVelocityAccumulator_s010a_bb90& accB = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[0]);
+				const hkVelocityAccumulator_s010a_bb90& accA = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[-1]);
+				float v = getNonDiag(linkRows[m], linkRows[j], accA, accB);
+				el(diag, j, m) = v;
+				diag(m, j) = v;
+			}
+			diag(j, j) = tau + diag(j, j);
+		}
+		hkMatrix3_s010a_bb90 coupling;
+		setAllZero(coupling);
+		if (k < numLinks - 1)
+		{
+			const hkVelocityAccumulator_s010a_bb90& shared = *(const hkVelocityAccumulator_s010a_bb90*)(accumBase + next[0]);
+			const hk1Lin2AngJacobian_s010a_bb90* nextRows = jac + 3 * (k + 1);
+			setCoupling(&coupling, &jac[3 * k], nextRows, shared);
+		}
+		else
+		{
+			setZero(coupling);
+		}
+		hkChainBlock& block = *blockPtr;
+		setTranspose(block.m_lower, prevCoupling);
+		hkMatrix3_s010a_bb90 lu;
+		hkMatrix3_setMulMat3Mat3(&lu, &block.m_lower, &prevUpper);
+		block.m_invDiag = diag;
+		sub(block.m_invDiag, lu);
+		block.m_invDiag(0, 0) = max2(block.m_invDiag(0, 0), _HK_REAL_EPSILON);
+		block.m_invDiag(1, 1) = max2(block.m_invDiag(1, 1), _HK_REAL_EPSILON);
+		block.m_invDiag(2, 2) = max2(block.m_invDiag(2, 2), _HK_REAL_EPSILON);
+		FUN_01081da0(&block.m_invDiag);
+		hkMatrix3_setMulMat3Mat3(&block.m_upper, &block.m_invDiag, &coupling);
+
+		rowJ = linkRows + 3;
+		prevCoupling = coupling;
+		prevUpper = block.m_upper;
+	}
+}
+
 // @ 0x010ac750
 extern "C" void hk1dAngularVelocityMotorBeginJacobian(const hkVector4_s010a_bb90& directionOfConstraint, const hkpConstraintQueryIn& in, hkp2AngJacobian& jac, hkp1dBilateralConstraintStatus& statusOut)
 {
@@ -4497,6 +4960,324 @@ extern "C" void hk1dAngularVelocityMotorBeginJacobian(const hkVector4_s010a_bb90
 
 	jacA.w = invMass;
 	statusOut.m_virtualMass = invMass;
+}
+
+// @ 0x010ac8f0
+extern "C" void hk1dLinearVelocityMotorBuildJacobian(const hkReal* dir, const hkReal* pivot, hkConstraintCore_s010a_c8f0* constraint, hkReal* jacobianRow, hkReal* outInvMass)
+{
+    const hkMassAndVelocity_s010a_c8f0* const bodyA = constraint->m_bodyA;
+    const hkMassAndVelocity_s010a_c8f0* const bodyB = constraint->m_bodyB;
+    const JacobianVector& direction = *(const JacobianVector*)dir;
+    const JacobianVector& position = *(const JacobianVector*)pivot;
+    JacobianVector* const row = (JacobianVector*)jacobianRow;
+
+    row[0].x = direction.x;
+    row[0].y = direction.y;
+    row[0].z = direction.z;
+    row[0].w = direction.w;
+
+    JacobianVector armA;
+    JacobianVector armB;
+    SubtractInto(armA, position, *(const JacobianVector*)bodyA->m_centerOfMass);
+    SubtractInto(armB, position, *(const JacobianVector*)bodyB->m_centerOfMass);
+    {
+        JacobianVector arm;
+        CrossInto(arm, armA, direction);
+        if (bodyA->m_useInvInertia)
+            CopyInto(row[1], arm);
+        else
+            RotateInto(row[1], (const JacobianVector*)bodyA->m_invInertia, arm);
+    }
+    {
+        JacobianVector arm;
+        CrossInto(arm, direction, armB);
+        if (bodyB->m_useInvInertia)
+            CopyInto(row[2], arm);
+        else
+            RotateInto(row[2], (const JacobianVector*)bodyB->m_invInertia, arm);
+    }
+
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[1], row[1]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[2], row[2]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diag);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diag);
+    AddInto(squaresA, squaresB, squaresA);
+
+    const float angular = SumOf(squaresA);
+    const float mass = bodyB->m_cfmScalar + bodyA->m_cfmScalar + HK_REAL_EPSILON;
+    const float diagonal = angular + mass;
+    row[2].w = diagonal;
+    const float inverse = HK_REAL_ONE / diagonal;
+    row[1].w = inverse;
+    *outInvMass = inverse;
+}
+
+// @ 0x010acb50
+extern "C" void hkSetInvMassBuildJacobian(const hkReal* a, const hkReal* b, int /*unused*/, hkJacobian_s010a_c8f0* jac)
+{
+    hkReal* cur = jac->m_cursor;
+    int* typ = jac->m_typeCursor;
+    *typ = 0x40411;
+    cur[0] = a[0];
+    cur[1] = a[1];
+    cur[2] = a[2];
+    cur[3] = a[3];
+    cur[4] = b[0];
+    cur[5] = b[1];
+    cur[6] = b[2];
+    cur[7] = b[3];
+    jac->m_typeCursor = typ + 1;
+    jac->m_cursor = jac->m_cursor + 8;
+}
+
+// @ 0x010acbb0
+extern "C" void hkAddVelocityBuildJacobian(const hkReal* a, int /*unused*/, hkJacobian_s010a_c8f0* jac)
+{
+    hkReal* cur = jac->m_cursor;
+    int* typ = jac->m_typeCursor;
+    *typ = 0x40312;
+    cur[0] = a[0];
+    cur[1] = a[1];
+    cur[2] = a[2];
+    cur[3] = a[3];
+    jac->m_typeCursor = typ + 1;
+    jac->m_cursor = jac->m_cursor + 4;
+}
+
+// @ 0x010acbf0
+extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkReal* dirA, const hkReal* dirB, hkReal tauScalar, hkConstraintCore_s010a_c8f0* constraint, void* outState)
+{
+    hkReal* rowBase = *(hkReal**)outState;
+    hkMassAndVelocity_s010a_c8f0* bodyA = constraint->m_bodyA;
+    hkMassAndVelocity_s010a_c8f0* bodyB = constraint->m_bodyB;
+
+    hkPoweredChain_BuildMotorJacobianRows(dirA, dirB, constraint, outState);
+
+    hkReal nx = rowBase[0x1b];
+    hkReal ny = rowBase[0x0f];
+    hkReal nz = rowBase[0x03];
+    hkReal axisLen = sqrtf(nz * nz + (ny * ny + nx * nx));
+    tauScalar = tauScalar * constraint->m_tau;
+    if (axisLen <= tauScalar)
+        return;
+
+    int count = 3;
+    hkReal scale = sqrtf(sqrtf(tauScalar / axisLen));
+    hkReal om = 1.0f - scale;
+
+    hkReal pA0 = om * bodyA->m_centerOfMass[0] + scale * dirA[0];
+    hkReal pA1 = scale * dirA[1] + om * bodyA->m_centerOfMass[1];
+    hkReal pA2 = scale * dirA[2] + om * bodyA->m_centerOfMass[2];
+    hkReal pB0 = om * bodyB->m_centerOfMass[0] + scale * dirB[0];
+    hkReal pB1 = scale * dirB[1] + om * bodyB->m_centerOfMass[1];
+    hkReal pB2 = scale * dirB[2] + om * bodyB->m_centerOfMass[2];
+
+    const hkReal* basis = &hk_identityBasis[0].x + 2;   // 0x015b9b28
+    hkReal* row = rowBase + 5;
+    int remaining = 3;
+    do {
+        hkReal* thisRow = rowBase;
+        hkReal f1 = constraint->m_stabilizationFactor;
+        hkReal f2 = constraint->m_tau;
+
+        thisRow[0] = basis[-2];
+        row[-4] = basis[-1];
+        row[-3] = basis[0];
+        row[-2] = basis[1];
+
+        hkReal rA0 = pA0 - bodyA->m_centerOfMass[0];
+        hkReal rA1 = pA1 - bodyA->m_centerOfMass[1];
+        hkReal rA2 = pA2 - bodyA->m_centerOfMass[2];
+        hkReal rB0 = pB0 - bodyB->m_centerOfMass[0];
+        hkReal rB1 = pB1 - bodyB->m_centerOfMass[1];
+        hkReal rB2 = pB2 - bodyB->m_centerOfMass[2];
+
+        hkReal cA0 = rA1 * basis[0] - rA2 * basis[-1];
+        hkReal cA1 = rA2 * basis[-2] - rA0 * basis[0];
+        hkReal cA2 = rA0 * basis[-1] - rA1 * basis[-2];
+
+        if (bodyA->m_useInvInertia == 0) {
+            row[-1] = cA0 * bodyA->m_invInertia[0] +
+                      (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
+            row[0]  = cA1 * bodyA->m_invInertia[1] +
+                      (cA2 * bodyA->m_invInertia[5] + cA0 * bodyA->m_invInertia[9]);
+            row[1]  = cA1 * bodyA->m_invInertia[2] +
+                      (cA2 * bodyA->m_invInertia[6] + cA0 * bodyA->m_invInertia[10]);
+        } else {
+            row[-1] = cA0;
+            row[0]  = cA1;
+            row[1]  = cA2;
+        }
+        row[2] = 0.0f;
+
+        hkReal cB0 = rB1 * basis[0] - rB2 * basis[-1];
+        hkReal cB1 = rB2 * basis[-2] - rB0 * basis[0];
+        hkReal cB2 = rB0 * basis[-1] - rB1 * basis[-2];
+
+        if (bodyB->m_useInvInertia == 0) {
+            row[3] = cB0 * bodyB->m_invInertia[0] +
+                     (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
+            row[4] = cB0 * bodyB->m_invInertia[1] +
+                     (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
+            row[5] = cB0 * bodyB->m_invInertia[2] +
+                     (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
+            row[6] = 0.0f;
+        } else {
+            row[3] = cB0;
+            row[4] = cB1;
+            row[5] = cB2;
+            row[6] = 0.0f;
+        }
+
+        count--;
+        hkReal invMass = ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON) +
+            ((((row[5] * row[5]) * bodyB->m_invInertia[2] +
+               (row[1] * row[1]) * bodyA->m_invInertia[2]) +
+              ((row[4] * row[4]) * bodyB->m_invInertia[1] +
+               (row[0] * row[0]) * bodyA->m_invInertia[1])) +
+             ((row[3] * row[3]) * bodyB->m_invInertia[0] +
+              (row[-1] * row[-1]) * bodyA->m_invInertia[0]));
+        row[6] = invMass;
+        row[2] = f1 / invMass;
+
+        row[-2] = ((pB2 - pA2) * basis[0] +
+                   ((pB1 - pA1) * basis[-1] + (pB0 - pA0) * basis[-2])) * f2;
+
+        row += 0xc;
+        basis += 4;
+        rowBase = thisRow + 0xc;
+    } while (--remaining != 0);
+
+    // (the do/while above runs exactly 3 times; see the count handling)
+}
+
+// @ 0x010ad020
+extern "C" void hkConstraintBuildJacobianAndSetData_160(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+{
+    int* hdr = (int*)state[1];
+    hdr[2] = d0;
+    hdr[3] = d1;
+    hdr[1] = n;
+    hdr[0] = (n + 5) * 0x40000 | 0xb18;
+    {
+        int* dst = (int*)((char*)hdr + 0x10);
+        for (int i = n + 1; i > 0; i--) {
+            *dst = *src;
+            dst++;
+            src++;
+        }
+    }
+    hkConstraintBuildJacobian_N6(n, a, out2, out1);
+    state[0] = state[0] + n * 0xa0 + 0x10;
+    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+}
+
+// @ 0x010ad0b0
+extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, int d0, int d1, void* a, int* src, void* out1, void* out2, void* rec, int* state)
+{
+    int* hdr = (int*)state[1];
+    hdr[2] = d0;
+    hdr[3] = d1;
+    hdr[1] = n;
+    hdr[0] = (n + 5) * 0x40000 | 0xa17;
+    {
+        int* dst = (int*)((char*)hdr + 0x10);
+        for (int i = n + 1; i > 0; i--) {
+            *dst = *src;
+            dst++;
+            src++;
+        }
+    }
+    hkConstraintBuildJacobian_N3(n, a, (char*)hdr + 0x10, out1);
+    state[0] = (state[0] + n * 0x10 + 0x13) & ~0xf;
+    state[1] = state[1] + *(unsigned short*)((char*)hdr + 2);
+}
+
+// @ 0x010ad140
+hkMatrix6::hkMatrix6(const hkMatrix6& o)
+{
+    hkReal* dst = &m_m[0][0].m_col0.x;
+    const hkReal* src = &o.m_m[0][0].m_col0.x;
+    int n = 4;
+    do {
+        dst[0]  = src[0];
+        dst[1]  = src[1];
+        dst[2]  = src[2];
+        dst[3]  = src[3];
+        dst[4]  = src[4];
+        dst[5]  = src[5];
+        dst[6]  = src[6];
+        dst[7]  = src[7];
+        dst[8]  = src[8];
+        dst[9]  = src[9];
+        dst[10] = src[10];
+        dst[11] = src[11];
+        dst += 0xc;
+        src += 0xc;
+    } while (--n);
+}
+
+// @ 0x010ad1c0
+extern "C" void hkPoweredChain_ApplyMotorStatesToRows(hkPoweredChainMotorInfo* motorInfo, char notLastRow, hkMatrix6* a, hkMatrix6* b)
+{
+    if (motorInfo->m_motorStates == 0)
+        return;
+
+    if ((motorInfo->m_motorStates & 3) != 0) {
+        hkReal* p = &a->m_m[0][0].m_col0.x;
+        *(volatile hkReal*)&p[0x60/4] = 0.0f; *(volatile hkReal*)&p[0x70/4] = 0.0f; *(volatile hkReal*)&p[0x80/4] = 0.0f;
+        *(volatile hkReal*)&p[0x90/4] = 0.0f; *(volatile hkReal*)&p[0xa0/4] = 0.0f; *(volatile hkReal*)&p[0xb0/4] = 0.0f;
+        p[0x90/4] = 1.0f;
+        if (notLastRow != 0) {
+            hkReal* q = &b->m_m[0][0].m_col0.x;
+            q[0x60/4] = 0.0f; q[0x70/4] = 0.0f; q[0x80/4] = 0.0f;
+            q[0x90/4] = 0.0f; q[0xa0/4] = 0.0f; q[0xb0/4] = 0.0f;
+        }
+    }
+    if ((motorInfo->m_motorStates & 0xc) != 0) {
+        hkReal* p = &a->m_m[0][0].m_col0.x;
+        *(volatile hkReal*)&p[0x64/4] = 0.0f; *(volatile hkReal*)&p[0x74/4] = 0.0f; *(volatile hkReal*)&p[0x84/4] = 0.0f;
+        *(volatile hkReal*)&p[0x94/4] = 0.0f; *(volatile hkReal*)&p[0xa4/4] = 0.0f; *(volatile hkReal*)&p[0xb4/4] = 0.0f;
+        p[0xa4/4] = 1.0f;
+        if (notLastRow != 0) {
+            hkReal* q = &b->m_m[0][0].m_col0.x;
+            q[0x64/4] = 0.0f; q[0x74/4] = 0.0f; q[0x84/4] = 0.0f;
+            q[0x94/4] = 0.0f; q[0xa4/4] = 0.0f; q[0xb4/4] = 0.0f;
+        }
+    }
+    if ((motorInfo->m_motorStates & 0x30) != 0) {
+        hkReal* p = &a->m_m[0][0].m_col0.x;
+        *(volatile hkReal*)&p[0x68/4] = 0.0f; *(volatile hkReal*)&p[0x78/4] = 0.0f; *(volatile hkReal*)&p[0x88/4] = 0.0f;
+        *(volatile hkReal*)&p[0x98/4] = 0.0f; *(volatile hkReal*)&p[0xa8/4] = 0.0f; *(volatile hkReal*)&p[0xb8/4] = 0.0f;
+        p[0xb8/4] = 1.0f;
+        if (notLastRow != 0) {
+            hkReal* q = &b->m_m[0][0].m_col0.x;
+            q[0x68/4] = 0.0f; q[0x78/4] = 0.0f; q[0x88/4] = 0.0f;
+            q[0x98/4] = 0.0f; q[0xa8/4] = 0.0f; q[0xb8/4] = 0.0f;
+        }
+    }
+}
+
+// @ 0x010ad2d0
+extern "C" void hkPoweredChain_DisableMotorInMatrixRow_NextConstraint(hkPoweredChainMotorInfo* motorInfo, hkMatrix6* prevOffDiagonal)
+{
+    if (motorInfo->m_motorStates == 0)
+        return;
+    hkReal* p = &prevOffDiagonal->m_m[0][0].m_col0.x;
+    if ((motorInfo->m_motorStates & 3) != 0) {
+        p[0x3c/4] = 0.0f; p[0x38/4] = 0.0f; p[0x34/4] = 0.0f; p[0x30/4] = 0.0f;
+        p[0x9c/4] = 0.0f; p[0x98/4] = 0.0f; p[0x94/4] = 0.0f; p[0x90/4] = 0.0f;
+    }
+    if ((motorInfo->m_motorStates & 0xc) != 0) {
+        p[0x4c/4] = 0.0f; p[0x48/4] = 0.0f; p[0x44/4] = 0.0f; p[0x40/4] = 0.0f;
+        p[0xac/4] = 0.0f; p[0xa8/4] = 0.0f; p[0xa4/4] = 0.0f; p[0xa0/4] = 0.0f;
+    }
+    if ((motorInfo->m_motorStates & 0x30) != 0) {
+        p[0x5c/4] = 0.0f; p[0x58/4] = 0.0f; p[0x54/4] = 0.0f; p[0x50/4] = 0.0f;
+        p[0xbc/4] = 0.0f; p[0xb8/4] = 0.0f; p[0xb4/4] = 0.0f; p[0xb0/4] = 0.0f;
+    }
 }
 
 // @ 0x010adab0
@@ -4825,4 +5606,108 @@ extern "C" void _hkPoweredChain_ScanAndDisableMotors(const unsigned char* chain,
     *outConstraint = bestCon;
     *outMotor = bestMotor;
     (void)outValue;
+}
+
+// @ 0x010af750
+extern "C" void hkPoweredChain_ScanAndEnableMotors(const hkPoweredChainSolverInfo_s010a_f750* info, int* constraintIndexOut, int* motorIndexOut)
+{
+    int bestConstraint = -1;
+    int bestMotor = -1;
+    hkReal maxError = 0.0f;
+
+    // Back substitution: vel[i] = velocities[i+1] - m2[i] * vel[i+1], starting from a zero vector.
+    hkVector8_s010a_f750 velNext2;
+    hkVector8_s010a_f750 velNext;
+    velNext.setZero8();
+    hkVector8_s010a_f750 vel;
+    int i = info->m_numConstraints - 1;
+    {
+        hkVector8_s010a_f750 tmp;
+        tmp._setMul6(info->m_matrices[i].m_m2, velNext);
+        vel.setSub8(info->m_velocities[i + 1], tmp);
+    }
+
+    for (; i >= 0; i--) {
+        velNext2 = velNext;
+        velNext = vel;
+
+        if (i >= 1) {
+            hkVector8_s010a_f750 tmp;
+            tmp._setMul6(info->m_matrices[i - 1].m_m2, velNext);
+            vel.setSub8(info->m_velocities[i], tmp);
+        } else {
+            vel.setZero8();
+        }
+
+        hkMatrix6_s010a_f750 lower;
+        if (i >= 1)
+            hkMatrix6SetTranspose(lower, info->m_matrices[i - 1].m_m4);
+        else
+            lower.setIdentity();
+
+        // Resulting velocity of constraint i.
+        hkVector8_s010a_f750 result;
+        result._setMul6(lower, vel);
+        {
+            hkVector8_s010a_f750 tmp;
+            tmp._setMul6(info->m_matrices[i].m_m3, velNext);
+            result.add8(tmp);
+            tmp._setMul6(info->m_matrices[i].m_m4, velNext2);
+            result.add8(tmp);
+        }
+
+        hkPoweredChainMotorInfo_s010a_f750* motorInfo = &info->m_motorInfo[i];
+        int motorStates = motorInfo->m_motorStates;
+        for (int j = 0; j < 3; j++) {
+            int state = (motorStates >> (j * 2)) & 3;
+            if (state == MOTOR_AT_LOWER_LIMIT || state == MOTOR_AT_UPPER_LIMIT) {
+                const int* offsets = &info->m_accumulatorOffsets[i];
+                const hkPoweredChainAccumulator* accA =
+                    (const hkPoweredChainAccumulator*)(info->m_accumulatorsBase + offsets[0]);
+                const hkPoweredChainAccumulator* accB =
+                    (const hkPoweredChainAccumulator*)(info->m_accumulatorsBase + offsets[1]);
+                const hkPoweredChainJacobianRow& jac = info->m_jacobians[i * 3 + j];
+                const hkPoweredChainMotorParams& motor = motorInfo->m_motors[j];
+                hkReal tau = motor.m_tau;
+
+                hkVector4_s010a_f750 deltaA; deltaA.setSub4(accA->m_angularVel, accA->m_originalAngularVel);
+                hkVector4_s010a_f750 deltaB; deltaB.setSub4(accB->m_angularVel, accB->m_originalAngularVel);
+                hkVector4_s010a_f750 origA = accA->m_originalAngularVel;
+                hkVector4_s010a_f750 origB = accB->m_originalAngularVel;
+
+                hkVector4_s010a_f750 deltaVel; deltaVel.setMul4(deltaA, jac.m_angularA);
+                deltaVel.addMul4(deltaB, jac.m_angularB);
+                hkVector4_s010a_f750 origVel; origVel.setMul4(origA, jac.m_angularA);
+                origVel.addMul4(origB, jac.m_angularB);
+
+                hkVector4_s010a_f750 sum;
+                sum.setMul4(tau * info->m_params->m_tauScale, origVel);
+                sum.addMul4(motor.m_damping, deltaVel);
+                hkReal target = tau * jac.m_angularB.w - sum.horizontalAdd3();
+                hkReal current = result.m_ang(j);
+
+                bool violated;
+                if (state == MOTOR_AT_LOWER_LIMIT)
+                    violated = current <= target;
+                else
+                    violated = current >= target;
+                if (violated) {
+                    hkReal error = hkMath_fabs(current - target);
+                    if (error > maxError) {
+                        maxError = error;
+                        bestConstraint = i;
+                        bestMotor = j;
+                    }
+                }
+            }
+        }
+    }
+
+    if (bestConstraint >= 0) {
+        hkUint8_s010a_f750& states = info->m_motorInfo[bestConstraint].m_motorStates;
+        int shift = bestMotor * 2;
+        states = (hkUint8_s010a_f750)((states & ~(3 << shift)) | (MOTOR_ENABLED << shift));
+        *constraintIndexOut = bestConstraint;
+        *motorIndexOut = bestMotor;
+    }
 }

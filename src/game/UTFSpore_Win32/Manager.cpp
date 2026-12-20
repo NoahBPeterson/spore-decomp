@@ -592,7 +592,6 @@ struct ManagerCacheEntryVec {
     void DestroyRange(ManagerCacheEntry* first, ManagerCacheEntry* last);     // 0x8dede0
 };
 
-
 // Local 0x20-byte stack allocator (distinct from 0x24-byte EA::Allocator::StackAllocator).
 struct LocalStackAllocator {
     char d[0x20];
@@ -677,6 +676,327 @@ void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last);
 AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...);
+
+// ---- items of slice s008e0eb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl EAOperatorDelete(void* p);                        // 0x00F47380
+extern "C" bool  __cdecl Fn6ab760(void* pDst, const wchar_t* pSrc);         // 0x006AB760
+#pragma intrinsic(_InterlockedExchangeAdd, _ReadWriteBarrier)
+#pragma intrinsic(_InterlockedIncrement)
+namespace EA {
+namespace Thread {
+class Mutex_s008e_0eb0 { public:
+    char mData[0x30];
+    void Lock(const char* pName);   // 0x009221B0
+    int  Unlock();                  // 0x00922270
+};  // namespace Thread
+}
+}
+namespace EA {
+struct Alloc {
+    virtual void* s0();
+    virtual void* s1();
+    virtual void* Allocate(uint32 nSize, int a, const char* pName);   // +0x08
+    virtual void  Free(void* p, uint32 nSize);                        // +0x0c
+};
+}
+namespace EA {
+namespace ResourceMan {
+class Key_s008e_0eb0 { public:
+    uint32 mInstance;   // +0x00
+    uint32 mType;       // +0x04
+    uint32 mGroup;      // +0x08
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct WString_s008e_0eb0 {
+    void* mpBegin;  // +0x00
+    void* mpEnd;    // +0x04
+    void* mpCap;    // +0x08
+
+    WString_s008e_0eb0* assign(const void* pBegin, const void* pEnd);   // 0x00423650
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct AtomicRefCountedObject {
+    void* mpVTable;
+    volatile long mnRefCount;
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct AutoRefObj_s008e_0eb0 {
+    void* mpObject;     // +0x00
+    int   mField;       // +0x04
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct AutoRefVec_s008e_0eb0 {
+    AutoRefObj_s008e_0eb0* mpBegin;      // +0x00
+    AutoRefObj_s008e_0eb0* mpEnd;        // +0x04
+    AutoRefObj_s008e_0eb0* mpCap;        // +0x08
+    void*       mpAllocator;  // +0x0c
+    const char* mpName;       // +0x10
+
+    void*       allocateStorage(int n, void* pAllocPair);                  // 0x008DEF20
+    AutoRefObj_s008e_0eb0* insertGrow(AutoRefObj_s008e_0eb0* pPos, const AutoRefObj_s008e_0eb0* pSrc);      // 0x008E1070
+    void        insertAt(AutoRefObj_s008e_0eb0* pPos, const AutoRefObj_s008e_0eb0* pSrc);        // 0x008E12C0
+    AutoRefObj_s008e_0eb0* pushBack(AutoRefObj_s008e_0eb0* pPos, const AutoRefObj_s008e_0eb0* pSrc);        // 0x008E1690
+    void        clearRange(AutoRefObj_s008e_0eb0* pFirst, AutoRefObj_s008e_0eb0* pLast);         // 0x008E1200
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct HashTable_s008e_0eb0 {
+    uint32 mUnk0;               // +0x00
+    void** mpBucketArray;       // +0x04
+    uint32 mnBucketCount;       // +0x08
+    uint32 mnElementCount;      // +0x0c
+    uint32 mRehash[3];          // +0x10
+    Alloc* mpAllocator;         // +0x1c
+    const char* mpName;         // +0x20
+
+    void** findKey(void** ppOut, const void* pKey);        // 0x008DB3D0
+    void   findU32(void* pOut, const uint32* pKey);        // 0x00A3B2C0 (writes {node,slot})
+    int    eraseKey(const uint32* pKey);                    // 0x008E0630
+    void*  refKey(const uint32* pKey);                     // 0x008E0E10
+    void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
+    void   eraseNode20(void* pOut, void* pNode, void* pBucketSlot);   // 0x008E0FE0 erase(iterator): sret + iterator by value
+    void   eraseNode1c(void* pOut, void* pNode, void* pBucketSlot);   // 0x008E0F50 erase(iterator): sret + iterator by value
+    WString_s008e_0eb0* KeyNameOperatorIndex(Key_s008e_0eb0* pKey);               // 0x008E0EB0 (hash_map::operator[])
+
+    void** endIterator() { return mpBucketArray + mnBucketCount; }
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+class Factory_s008e_0eb0 { public:
+    virtual void Slot00();                                                     // +0x00
+    virtual void AddRef();                                                     // +0x04
+    virtual void Release();                                                    // +0x08
+    virtual int  Slot0C();                                                     // +0x0c
+    virtual void Slot10();                                                     // +0x10
+    virtual void Slot14();                                                     // +0x14
+    virtual void Slot18();
+    virtual void Slot1C(void* a, void* b, void* c, void* d);
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual uint32 Slot2C(uint32* pOut, uint32 nCount);                        // +0x2c
+    virtual void Slot30(void* a, void* b);
+    virtual char Slot34(Key_s008e_0eb0* pKey, void* pTypeParam, int a, int b, int c, int d);
+    virtual void Slot38();
+    virtual void Slot3C();
+    virtual void Slot40();
+    virtual char Slot44(int a, void* b, int c);
+    virtual void Slot48();
+    virtual void Slot4C();
+    virtual void Slot50();
+    virtual char Slot54(void* a, int b);
+    virtual void* Slot58(Key_s008e_0eb0* pKey);
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct Compressor {
+    void** vftable;   // +0x00
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+class Manager_s008e_0eb0 { public:
+    void** vftable;                     // +0x00
+    uint8  mbInitialized;               // +0x04
+    char   _pad05[3];
+    void*  mpAllocator;                 // +0x08
+    uint8  _pad0c[0x20];                // +0x0c change-notification set
+    void*  mDatabaseListHead;           // +0x2c
+    HashTable_s008e_0eb0 mTypeToFactoriesMap;      // +0x30
+    HashTable_s008e_0eb0 mTypeFactoryMap;          // +0x54
+    HashTable_s008e_0eb0 mTypeToFactoryArrayMap;   // +0x78
+    uint8  _pad9c[0x14];                // +0x9c
+    HashTable_s008e_0eb0 mTypenameMap;             // +0xb0
+    uint8  _padC0[0x20];                // +0xd4
+    HashTable_s008e_0eb0 mKeyNameMap;              // +0xf4
+    Thread::Mutex_s008e_0eb0 mNameMutex;           // +0x118
+    uint8  _pad148[0x20];               // +0x148
+    Compressor* mpCompressorBegin;      // +0x168
+    Compressor* mpCompressorEnd;        // +0x16c
+
+    bool     SetKeyName(Key_s008e_0eb0* pKey, const wchar_t* pName);        // 0x008E1480
+    bool     ForgetKeyName(Key_s008e_0eb0* pKey);                           // 0x008E14E0
+    bool     SetTypename(uint32 nType, const wchar_t* pName);    // 0x008E1560
+    bool     ResetTypename(uint32 nType, const wchar_t* pName);  // 0x008E1610
+    int      Shutdown();                                         // 0x008E1700
+    void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
+    int      RegisterFactory(char bAdd, Factory_s008e_0eb0* pFactory);      // 0x008E1A50
+};
+}
+}
+namespace EA {
+namespace ResourceMan {
+struct InternalDatabaseList_s008e_0eb0 {
+    uint8       _pad00[0x10];
+    Thread::Mutex_s008e_0eb0 mMutex;        // +0x10
+    uint8       _pad40[0x30];
+    void**      mpVecBegin;      // +0x40
+    void**      mpVecEnd;        // +0x44
+    void**      mpVecCap;        // +0x48
+    void*       mpVecAllocator;  // +0x4c
+    uint8       _pad50[4];
+    uint8       mHashBase[0x24]; // +0x54
+
+    void Flush();               // 0x008E0840
+    ~InternalDatabaseList_s008e_0eb0();    // 0x008E1420
+};
+}
+}
+extern "C" void __cdecl Fn926640(void* p);   // 0x00926640 (hashtable dtor thunk)
+extern "C" void __cdecl Fn922130(void* p);   // 0x00922130 (Thread::Mutex::~Mutex)
+static void FreeWStringBuffer_s008e_0eb0(void* pBegin, void* pEnd)
+{
+    uint32 nBytes = (reinterpret_cast<uint32>(pEnd) - reinterpret_cast<uint32>(pBegin)) & 0xfffffffeu;
+    if (nBytes > 2 && pBegin != 0)
+        EAOperatorDelete(pBegin);
+}
+static void FreeAutoRefVectorNode(uint8* pNode)
+{
+    uint8* pBegin = *reinterpret_cast<uint8**>(pNode + 4);
+    if (pBegin != 0)
+        (*(void (__thiscall**)(uint8*, uint32))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pNode + 0xc)) + 0xc)))(
+            pBegin, static_cast<uint32>(
+                (*reinterpret_cast<uint8**>(pNode + 0xc) - pBegin) >> 3) * 8);
+    (*(void (__thiscall**)(uint8*, uint32))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pNode + 0x1c)) + 0xc)))(pNode, 0x1c);
+}
+struct ICountedObject {
+    virtual void v00();
+    virtual int  AddRef();
+    virtual int  Release();
+};
+struct CountedEntry {
+    ICountedObject* mpObject;   // +0x00
+    uint32          mValue;     // +0x04
+    CountedEntry(const CountedEntry& o) : mpObject(o.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+        mValue = o.mValue;
+    }
+    CountedEntry& operator=(const CountedEntry& o)
+    {
+        ICountedObject* const pNew = o.mpObject;
+        ICountedObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        mValue = o.mValue;
+        return *this;
+    }
+};
+struct IEntryAllocator {
+    virtual void  v00();
+    virtual void  v04();
+    virtual void* Allocate(uint32 nSize, const char* pName, uint32 nFlags);   // +0x08
+    virtual void  Free(void* p, uint32 nSize);                                // +0x0c
+};
+CountedEntry* __cdecl EntryCopyBackward(CountedEntry* first, CountedEntry* last, CountedEntry* destEnd);   // 0x008df050
+CountedEntry* __cdecl EntryMoveStart(CountedEntry* first, CountedEntry* last, CountedEntry* dest);         // 0x008de890
+CountedEntry* __cdecl EntryMoveCommit(CountedEntry* first, CountedEntry* last, CountedEntry* dest);        // 0x007e18d0
+struct CountedEntryVector {
+    CountedEntry *mpBegin, *mpEnd, *mpCapacity;
+    IEntryAllocator* mpAllocator;   // +0x0c
+    uint32           mnFlags;       // +0x10
+
+    CountedEntry* DoAllocate(uint32 n) { return n ? (CountedEntry*)mpAllocator->Allocate(n * sizeof(CountedEntry), 0, mnFlags) : 0; }
+    void DoFree(CountedEntry* p, uint32 n) { if (p) mpAllocator->Free(p, n * sizeof(CountedEntry)); }
+    static uint32 GetNewCapacity(uint32 n) { return n > 0 ? 2 * n : 1; }
+    static CountedEntry* Relocate(CountedEntry* first, CountedEntry* last, CountedEntry* dest)
+    {
+        CountedEntry* const pEnd = EntryMoveStart(first, last, dest);
+        EntryMoveCommit(first, last, dest);
+        return pEnd;
+    }
+    void DoInsertValue(CountedEntry* position, const CountedEntry& value);
+};
+struct InsertRefObject {
+    void*         mpVtbl;
+    volatile long mnRefCount;   // +0x04
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+};
+struct InsertRefPtr {
+    InsertRefObject* mpObject;
+    InsertRefPtr(const InsertRefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct InsertRefElement {
+    InsertRefPtr mObject;
+    int          mField;
+    InsertRefElement(const InsertRefElement& x) : mObject(x.mObject), mField(x.mField) {}
+    InsertRefElement& operator=(const InsertRefElement& x);   // 0x008dee30
+};
+inline void* operator new(unsigned int, InsertRefElement* p) { return p; }
+struct InsertVectorAllocator {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);   // +0x08
+    virtual void  Deallocate(void* p, unsigned size);                // +0x0c
+};
+InsertRefElement* InsertUninitCopy(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x007992e0
+void InsertDestroyMoved(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x008def80
+void InsertCopyBackward(InsertRefElement* first, InsertRefElement* last, InsertRefElement* destEnd);   // 0x00799e00
+static __forceinline InsertRefElement* InsertUninitMove(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest)
+{
+    InsertRefElement* const result = InsertUninitCopy(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+struct InsertRefVector {
+    InsertRefElement *mpBegin, *mpEnd, *mpCapacity;
+    InsertVectorAllocator* mpAllocator;   // +0x0c
+    void*                  mpArena;       // +0x10
+    __forceinline InsertRefElement* DoAllocate(unsigned n)
+    {
+        return n ? (InsertRefElement*)mpAllocator->Allocate(n * sizeof(InsertRefElement), 0, mpArena) : 0;
+    }
+    __forceinline void DoInsertValue(InsertRefElement* position, const InsertRefElement& value)
+    {
+        if (mpEnd != mpCapacity) {
+            const InsertRefElement* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            ::new (mpEnd) InsertRefElement(*(mpEnd - 1));
+            InsertCopyBackward(position, mpEnd - 1, mpEnd);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            InsertRefElement* const pNewData = DoAllocate(nNewSize);
+            InsertRefElement* pNewEnd = InsertUninitMove(mpBegin, position, pNewData);
+            ::new (pNewEnd) InsertRefElement(value);
+            pNewEnd = InsertUninitMove(position, mpEnd, ++pNewEnd);
+            if (mpBegin)
+                mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(InsertRefElement));
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+// ---- items of slice s008e0eb0 end
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -2189,7 +2509,6 @@ AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
     return this;
 }
 
-
 // @ 0x008e0250
 AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
 {
@@ -2380,6 +2699,31 @@ EraseIter20 HashTable::DoErase20(EraseIter20 i)
     return iNext;
 }
 
+// @ 0x008e1070
+void CountedEntryVector::DoInsertValue(CountedEntry* position, const CountedEntry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const CountedEntry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) CountedEntry(*(mpEnd - 1));
+        EntryCopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32 nPrevSize = (uint32)(mpEnd - mpBegin);
+        const uint32 nNewSize = GetNewCapacity(nPrevSize);
+        CountedEntry* const pNewData = DoAllocate(nNewSize);
+        CountedEntry* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new (pNewEnd) CountedEntry(value);
+        pNewEnd = Relocate(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin, (uint32)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x008e1200
 void AutoRefVec::ClearRange(HashNode** ppBuckets, uint32 nBucketCount)
 {
@@ -2394,6 +2738,12 @@ void AutoRefVec::ClearRange(HashNode** ppBuckets, uint32 nBucketCount)
         }
         ppBuckets[i] = 0;
     }
+}
+
+// @ 0x008e12c0
+void EA::ResourceMan::AutoRefVec_s008e_0eb0::insertAt(EA::ResourceMan::AutoRefObj_s008e_0eb0* pPos, const EA::ResourceMan::AutoRefObj_s008e_0eb0* pSrc)
+{
+    ((InsertRefVector*)this)->DoInsertValue((InsertRefElement*)pPos, *(const InsertRefElement*)pSrc);
 }
 
 // @ 0x008e1420
@@ -2422,6 +2772,31 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign((wchar_t const*)pName, (wchar_t const*)(pBegin + ((pScan - pBegin) >> 1) * 2));
     mNameMutex.Unlock();
     return true;
+}
+
+// @ 0x008e1560
+bool EA::ResourceMan::Manager_s008e_0eb0::SetTypename(uint32 nType, const wchar_t* pName)
+{
+    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
+
+    void* pFound[2];
+    mTypenameMap.findU32(pFound, &nType);
+
+    if (pFound[0] == *mTypenameMap.endIterator())
+    {
+        EA::ResourceMan::WString_s008e_0eb0* pStr = reinterpret_cast<EA::ResourceMan::WString_s008e_0eb0*>(mTypenameMap.refKey(&nType));
+        const char* pBegin = reinterpret_cast<const char*>(pName);
+        const char* pScan  = pBegin;
+        while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
+            pScan += 2;
+        pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
+        mNameMutex.Unlock();
+        return true;
+    }
+
+    bool bOk = Fn6ab760(reinterpret_cast<uint8*>(pFound[0]) + 4, pName);
+    mNameMutex.Unlock();
+    return bOk;
 }
 
 // @ 0x008e1690

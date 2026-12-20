@@ -1,4 +1,4 @@
-// src/game/SPCreatureAnim/ik_solver.cpp -- migrated from slice(s) s009f16a0, s009ecac0, s009e5f50, s009f2970, s009f1990, s009f09a0, s009eddc0, s009ec360 by tools/migrate/rewrite.py
+// src/game/SPCreatureAnim/ik_solver.cpp -- migrated from slice(s) s009f9b40, s009e5070, s009f16a0, s009ecac0, s009e5f50, s009f2970, s009f1990, s009f09a0, s009eddc0, s009ec360 by tools/migrate/rewrite.py
 // Object file: SPCreatureAnim/ik_solver.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -7,6 +7,8 @@
 #include <math.h>
 #include <stddef.h>
 #include <intrin.h>
+#include "nSPCreatureAnim/gait_record_static_data.h"
+#include <string.h>
 inline void* operator new(unsigned int, void* p) { return p; }
 void PerpPair(float*, float*, float*);  // 0x009a4a70
 
@@ -328,6 +330,155 @@ static inline float rsqrt_fast(float x)
     u.i = 0x5f375a86 - (((int)x) >> 1);
     float y = u.f;
     return (1.5f - ((x * 0.5f) * y) * y) * y;
+}
+
+// ---- items of slice s009e5f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float g_negOne;                            // 0x013eb1bc (-1.0f)
+extern const float HK_REAL_ONE;                         // 0x01485720
+extern const float g_IKConst70;                         // 0x01470f1c
+extern const float g_IKConst84;                         // 0x014853e0
+extern const float g_IKConst1c;                         // 0x013ef61c
+#pragma intrinsic(fabs)
+#pragma intrinsic(sin, cos)
+struct GoalState_s009e_5f50 {
+    unsigned char mFlags;                               // +0x00
+    unsigned char mPad01;                               // +0x01
+    unsigned char mIndex;                               // +0x02
+    unsigned char mCount;                               // +0x03
+
+    void Reset();                                       // 0x009e6740
+    void MergeThisBIdx(unsigned childIdx);              // 0x009e6750
+    void MergeChild(unsigned childState, unsigned childIdx); // 0x009e67c0
+};
+struct IkBone {
+    unsigned char pad00[0x210];
+    float mBoneRadius;                                  // +0x210
+    unsigned char pad214[0x234 - 0x214];
+    unsigned char mDirty;                               // +0x234
+};
+struct IkBonePair_s009e_5f50 {
+    IkBone*       mAim;                                 // +0x000
+    IkBone*       mTarget;                              // +0x004
+    IkBone*       mAimSub;                              // +0x008  = mAim + 0x1b0
+    IkBone*       mTargetSub;                           // +0x00c  = mTarget + 0x1b0 (Construct)
+                                                        //           or arg5 (ConstructEx)
+    float         mWeight;                              // +0x010
+    float         mBoneALength;                         // +0x014  = mAim->mBoneRadius
+    float         mBoneBLength;                         // +0x018  = mTarget->mBoneRadius
+    float         mPosA[3];                             // +0x01c
+    float         mPosB[3];                             // +0x028
+    float         mPosC[3];                             // +0x034
+    float         mPosD[3];                             // +0x040
+    float         mPosE[3];                             // +0x04c
+    float         mPosF[3];                             // +0x058
+    float         mPosG[3];                             // +0x064
+    float         mPosH[3];                             // +0x070
+    float         mPosI[3];                             // +0x07c
+    float         mRadiiCacheA;                         // +0x088
+    float         mCachedALength;                       // +0x08c  = mAim->mBoneRadius
+    float         mCachedBLength;                       // +0x090  = mTarget->mBoneRadius
+    unsigned      mMode;                                // +0x094
+    float         mCoef98;                              // +0x098
+    float         mCoef9c;                              // +0x09c
+    float         mCoefA0;                              // +0x0a0
+    float         mCoefA4;                              // +0x0a4
+    float         mCoefA8;                              // +0x0a8
+    float         mCoefAc;                              // +0x0ac
+    float         mCoefB0;                              // +0x0b0
+    float         mCoefB4;                              // +0x0b4
+    float         mCoefB8;                              // +0x0b8
+    float         mCoefBc;                              // +0x0bc
+    float         mCoefC0;                              // +0x0c0
+    float         mCoefC4;                              // +0x0c4
+    unsigned char pad0c8[(0x0cc - 0x0c8)];
+    unsigned      mCC;                                  // +0x0cc
+    unsigned      mD0;                                  // +0x0d0
+    unsigned      mD4;                                  // +0x0d4
+    unsigned char padD8[(0x108 - 0x0d8)];
+    unsigned      m108;                                 // +0x108
+
+    void Construct(IkBone* aim, IkBone* target, float weight, unsigned mode);      // 0x009e68f0
+    void ConstructEx(IkBone* aim, IkBone* aimSub, float aLen, IkBone* target,
+                     IkBone* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
+    void BuildCoefficients(float a, float b, float c, float d);                    // 0x009e6b40
+};
+struct IkTiltMatrix {
+    float         el[9];                                // +0x000 .. +0x020
+
+    void BuildOuterProduct(const float* v, float a, float b);                      // 0x009e6cf0
+};
+struct IkCreature_s009e_5f50 {
+    unsigned char pad00[0x18c];
+    unsigned      m18c;                                 // +0x18c
+    unsigned char pad190[0x1c8 - 0x190];
+    float         m1c8;                                 // +0x1c8
+    float         m1cc;                                 // +0x1cc
+    float         m1d0;                                 // +0x1d0
+    unsigned char pad1d4[0x1fc - 0x1d4];
+    unsigned char m1fc;                                 // +0x1fc
+    unsigned char m1fd;                                 // +0x1fd
+    unsigned char pad1fe[0x224 - 0x1fe];
+    unsigned      m224;                                 // +0x224
+    unsigned      m228;                                 // +0x228
+    unsigned      m22c;                                 // +0x22c
+    unsigned      m230;                                 // +0x230
+    unsigned char m234;                                 // +0x234
+    unsigned char m235;                                 // +0x235
+    unsigned      m238;                                 // +0x238
+    float         m23c;                                 // +0x23c
+    unsigned      m240;                                 // +0x240
+    unsigned      m244;                                 // +0x244
+    unsigned char pad248[0x264 - 0x248];
+    float         m264;                                 // +0x264
+    float         m268;                                 // +0x268
+    float         m26c;                                 // +0x26c
+
+    void ClearIkCache();                                // 0x009e6c60
+};
+// ---- items of slice s009e5f50 end
+
+// ---- items of slice s009f9b40_lift begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" unsigned char g_015509fc[];
+extern "C" unsigned char g_01550a28[];
+extern "C" void __cdecl FUN_009eab60(...);
+extern "C" void __cdecl FUN_009f3390(...);
+extern "C" int __cdecl FUN_009f3af0(...);
+extern "C" void __cdecl FUN_009f4660(...);
+// ---- items of slice s009f9b40_lift end
+
+// @ 0x009e5c30
+void Matrix33_Multiply(float* out, const float* a, const float* b)
+{
+    float a0 = a[0], a1 = a[1], a2 = a[2];
+    float a3 = a[3], a4 = a[4], a5 = a[5];
+    float a6 = a[6], a7 = a[7], a8 = a[8];
+    float b0 = b[0], b1 = b[1], b2 = b[2];
+    float b3 = b[3], b4 = b[4], b5 = b[5];
+    float b6 = b[6], b7 = b[7], b8 = b[8];
+
+    float c0 = (b8 * a6 + a0 * b2) + b5 * a3;
+    float c1 = (b1 * a0 + b4 * a3) + b7 * a6;
+    float c2 = (b0 * a0 + b3 * a3) + b6 * a6;
+
+    out[0] = (c0 * a2 + c2 * a0) + c1 * a3;
+    out[1] = (a1 * c2 + a4 * c1) + a7 * c0;
+    out[2] = (a2 * c2 + a5 * c1) + a8 * c0;
+
+    float d0 = (a1 * b2 + a4 * b5) + a7 * b8;
+    float d1 = (a1 * b1 + a4 * b4) + a7 * b7;
+    float d2 = (a1 * b0 + a4 * b3) + a7 * b6;
+
+    out[3] = (d2 * a0 + d1 * a3) + d0 * a2;
+    out[4] = (d2 * a1 + d1 * a4) + d0 * a7;
+    out[5] = (d2 * a2 + d1 * a5) + d0 * a8;
+
+    float e0 = (a2 * b2 + a5 * b5) + a8 * b8;
+    float e1 = (a2 * b1 + a5 * b4) + a8 * b7;
+    float e2 = (a2 * b0 + a5 * b3) + a8 * b6;
+
+    out[6] = (e2 * a0 + e1 * a3) + e0 * a2;
+    out[7] = (e2 * a1 + e1 * a4) + e0 * a7;
+    out[8] = (e2 * a2 + e1 * a5) + e0 * a8;
 }
 
 // @ 0x009e6740
@@ -1782,4 +1933,118 @@ void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
         ++P;
         n -= 1;
     } while (n != 0);
+}
+
+// @ 0x009f9b40
+extern "C" void __cdecl FUN_009f9b40(int a4)
+{
+    float t1001;
+    int t1005;
+    int t1006;
+    int t1015;
+    int v_l16[4];
+    float t1011;
+    float t1014;
+    int t2;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    unsigned char t1021;
+    unsigned char t1022;
+    unsigned char t1023;
+    int t1024;
+    int t1028;
+    int t17;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1043;
+    int il2c_f1;
+    int il2c_f2;
+    int il2c_f3;
+    int il2c_f4;
+    t1001 = (float)((float)0);
+    t1005 = (int)(*(int*)((char*)((int)(a4)) + 744));
+    t1006 = (int)(t1005 - (int)*(int*)((char*)((int)(a4)) + 740));
+    t1015 = (int)(t1006 / (int)700);
+    (*(float*)&v_l16[2]) = (float)(t1001);
+    (*(float*)&v_l16[1]) = (float)(t1001);
+    (*(float*)&v_l16[0]) = (float)(t1001);
+    t1011 = (float)((float)(1.0f));
+    *(float*)((char*)((int)(a4)) + 436) = (float)(t1011);
+    (*(float*)&v_l16[3]) = (float)(t1011);
+    t1014 = (float)((float)(*(float*)g_01550a28));
+    *(float*)((char*)((int)(a4)) + 432) = (float)(t1014);
+    do {
+        il2c_f1 = 0;
+        if ((int)(*(int*)g_015509fc) != (int)0) {
+            t2 = (int)(t1015 + t1015);
+            t1017 = (int)(t2 + (int)7);
+            t1018 = (int)((unsigned int)(t1017) >> (int)3);
+            t1006 = (int)((int)(a4) + (int)440);
+            t1019 = (int)((int)(a4) + (int)504);
+            if ((unsigned int)(t1018) >= (unsigned int)4) {
+                do {
+                    t1020 = (int)(*(int*)((char*)(t1019)));
+                    if (t1020 != (int)*(int*)((char*)(t1006))) {
+                        il2c_f1 = 1;
+                        break;
+                    }
+                    t1018 = (int)(t1018 - (int)4);
+                    t1006 = (int)(t1006 + (int)4);
+                    t1019 = (int)(t1019 + (int)4);
+                } while ((unsigned int)(t1018) >= (unsigned int)4);
+            }
+            if (il2c_f1 == 0) {
+                il2c_f2 = 0;
+                il2c_f3 = 0;
+                il2c_f4 = 0;
+                if (t1018 != (int)0) {
+                    t1021 = (unsigned char)(*(unsigned char*)((char*)(t1006)));
+                    if (t1021 != (unsigned char)*(unsigned char*)((char*)(t1019))) {
+                        il2c_f2 = 1;
+                    }
+                    if (il2c_f2 == 0) {
+                        if ((unsigned int)(t1018) > (unsigned int)1) {
+                            t1022 = (unsigned char)(*(unsigned char*)((char*)(t1006) + 1));
+                            if (t1022 != (unsigned char)*(unsigned char*)((char*)(t1019) + 1)) {
+                                il2c_f3 = 1;
+                            }
+                            if (il2c_f3 == 0 && ((unsigned int)(t1018) > (unsigned int)2 && (t1023 = (unsigned char)(*(unsigned char*)((char*)(t1006) + 2)), t1023 != (unsigned char)*(unsigned char*)((char*)(t1019) + 2)))) {
+                                il2c_f4 = 1;
+                            }
+                        }
+                    }
+                }
+                if (il2c_f4 == 0) {
+                    if (il2c_f3 == 0) {
+                        if (il2c_f2 == 0) {
+                            if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 16) != (unsigned char)0) {
+                                t1024 = (int)((int)&v_l16);
+                                FUN_009eab60((unsigned int)((int)(a4)), (unsigned int)(t1024));
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        t1028 = (int)((int)&v_l16);
+        FUN_009f4660((unsigned int)((int)(a4)), (unsigned int)(t1028));
+        t17 = (int)(t1015 + t1015);
+        t1032 = (int)(t17 + (int)7);
+        t1033 = (int)((unsigned int)(t1032) >> (int)3);
+        t1034 = (int)((int)(a4) + (int)440);
+        t1035 = (int)((int)(a4) + (int)504);
+        memcpy((void*)((unsigned int)(t1035)), (const void*)((unsigned int)(t1034)), (unsigned int)((unsigned int)(t1033)));
+    } while (0);
+    t1039 = (int)((int)&v_l16);
+    FUN_009f3390((unsigned int)((int)(a4)), (unsigned int)(t1039));
+    t1043 = (int)((int)&v_l16);
+    FUN_009f3af0((unsigned int)((int)(a4)), (unsigned int)(t1043));
+    *(int*)((char*)((int)(a4)) + 428) += (int)1;
+    return;
 }
