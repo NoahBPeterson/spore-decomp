@@ -1504,9 +1504,45 @@ void FUN_00d209b0(void)
 void FUN_00d20c70(void)
 {}
 
+// A game object as FUN_00d20e70 sees it: a type test at slot +0xb8, the property owner at +0xac.
+struct cPropertyOwner_d20e70 {
+    char pad_00[0x90];
+    cPropertyList_s00d2_47f0* mpPropList;                                      // +0x90
+};
+struct cGameObject_d20e70 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8();
+    virtual cPropertyOwner_d20e70* GetPropertyOwner();                     // +0xac
+    virtual void vb0(); virtual void vb4();
+    virtual void* IsType(unsigned int typeId);                             // +0xb8
+};
+
 // @ 0x00d20e70
-void FUN_00d20e70(void)
-{}
+bool FUN_00d20e70(cGameObject_d20e70* obj)
+{
+    if (obj) {
+        if (obj->IsType(0xe9cb8ba) || obj->IsType(0x137e8e0))
+            return true;
+    }
+    bool result = false;
+    cPropertyOwner_d20e70* owner = obj->GetPropertyOwner();
+    if (owner) {
+        cPropertyList_s00d2_47f0* propList = owner->mpPropList;
+        Property* prop;
+        if (propList && propList->GetProperty(0x7ba2667, &prop) && prop->mnType == 1)
+            result = *prop->GetBool();
+    }
+    return result;
+}
 
 // @ 0x00d20f00
 void FUN_00d20f00(void)
