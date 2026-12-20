@@ -1032,6 +1032,73 @@ void init_15afd38()
         dst[i] = desc[i];
 }
 
+// ---- dynamic initializers that register a named tweak and store its id (slices s0138df30, s0138e430, s0138e480, s0138e4d0) ----
+extern "C" unsigned int g_016c882c;            // 0x016c882c
+extern "C" unsigned int g_016c8830;            // 0x016c8830
+extern "C" char g_0148d518[];                  // 0x0148d518, the tweak's name string
+extern "C" unsigned char g_015b0534[];         // 0x015b0534
+extern "C" unsigned char g_016c8948[];         // 0x016c8948
+extern "C" unsigned char g_016c894c[];         // 0x016c894c
+extern "C" unsigned char g_016c8950[];         // 0x016c8950
+extern "C" unsigned char g_016c8954[];         // 0x016c8954
+extern "C" void g_013c9820();                  // 0x013c9820, the atexit callback
+extern "C" char g_0148d534[];                  // 0x0148d534, the tweak's name string
+extern "C" unsigned char g_016c8958[];         // 0x016c8958
+extern "C" unsigned char g_016c895c[];         // 0x016c895c
+extern "C" unsigned char g_016c8960[];         // 0x016c8960
+extern "C" unsigned char g_016c8964[];         // 0x016c8964
+extern "C" void g_013c9830();                  // 0x013c9830, the atexit callback
+extern "C" char g_0148d550[];                  // 0x0148d550, the tweak's name string
+extern "C" unsigned char g_016c8968[];         // 0x016c8968
+extern "C" unsigned char g_016c896c[];         // 0x016c896c
+extern "C" unsigned char g_016c8970[];         // 0x016c8970
+extern "C" unsigned char g_016c8974[];         // 0x016c8974
+extern "C" void g_013c9840();                  // 0x013c9840, the atexit callback
+
+// @ 0x0138df30
+void FUN_0138df30() { g_016c882c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0138df50
+void FUN_0138df50() { g_016c8830 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// @ 0x0138e430
+extern "C" void __cdecl FUN_0138e430(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d518, 0x811c9dc5, 1);
+    *(int*)g_016c894c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8950 = head;
+    *(int*)g_015b0534 = (int)g_016c8948;
+    *(int*)g_016c8948 = (int)g_01481da0;
+    *(int*)g_016c8954 = 1;
+    atexit(g_013c9820);
+}
+
+// @ 0x0138e480
+extern "C" void __cdecl FUN_0138e480(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d534, 0x811c9dc5, 1);
+    *(int*)g_016c895c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8960 = head;
+    *(int*)g_015b0534 = (int)g_016c8958;
+    *(int*)g_016c8958 = (int)g_01481da0;
+    *(int*)g_016c8964 = 3;
+    atexit(g_013c9830);
+}
+
+// @ 0x0138e4d0
+extern "C" void __cdecl FUN_0138e4d0(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d550, 0x811c9dc5, 1);
+    *(int*)g_016c896c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8970 = head;
+    *(int*)g_015b0534 = (int)g_016c8968;
+    *(int*)g_016c8968 = (int)g_01481da0;
+    *(int*)g_016c8974 = 7;
+    atexit(g_013c9840);
+}
+
 // @ 0x0138e640
 void init_16c8b40()
 {
