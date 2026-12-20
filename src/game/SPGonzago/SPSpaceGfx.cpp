@@ -178,7 +178,13 @@ public:
     virtual ~cSPSpaceGfx();                            // 0x01037030
 
     void SetEffectEnabled(char enable);                // 0x01036830
-    void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
+    void UpdateSpaceColor(float x, float y, float z);
+    struct ColorPos {
+        float x, y, z;
+        ColorPos(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+        ColorPos(const ColorPos& v) : x(v.x), y(v.y), z(v.z) {}
+    };
+    void FUN_01036940(ColorPos position);  // 0x01036940
     void SetEffectTransform(const Vector3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
@@ -1635,10 +1641,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
 
     if (!pEffect->_v10b()) {
         ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v08start(0);
-        float x = position.x;
-        float y = position.y;
-        float z = position.z;
-        UpdateSpaceColor(x, y, z);
+        FUN_01036940(position);
     }
 
     Transform xform;

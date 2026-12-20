@@ -2723,13 +2723,14 @@ namespace ContainerWriter {
 template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, const List<TypedValue<Uint32Type> >::Vector*);
 }  // namespace ContainerWriter
 
+struct MusicRingCursor { char** ring; char* position; };
+
 // @ 0x00eaffc0
-void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char* dest)
+void* __cdecl FUN_00eaffc0(MusicRingCursor first, MusicRingCursor finish, char* dest)
 {
-    if (cur == last)
-        return dest;
-    do
+    while (first.position != finish.position)
     {
+        char* cur = first.position;
         *(u32*)(dest + 8)    = *(u32*)(cur + 8);
         *(u32*)(dest + 0xc)  = *(u32*)(cur + 0xc);
         *(u32*)(dest + 0x10) = *(u32*)(cur + 0x10);
@@ -2739,11 +2740,11 @@ void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char*
         ((Vec4f*)(dest + 0x30))->Assign(*(const Vec4f*)(cur + 0x30));
         ((Vec4f*)(dest + 0x44))->Assign(*(const Vec4f*)(cur + 0x44));
         ((Vec4f*)(dest + 0x58))->Assign(*(const Vec4f*)(cur + 0x58));
-        cur  += 0x6c;
+        first.position  += 0x6c;
         dest += 0x6c;
-        if (cur == *(char**)((char*)cont + 4))
-            cur = *(char**)cont;
-    } while (cur != last);
+        if (first.position == first.ring[1])
+            first.position = first.ring[0];
+    }
     return dest;
 }
 
