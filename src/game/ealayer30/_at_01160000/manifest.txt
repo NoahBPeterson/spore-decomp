@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/ealayer30/_at_01160000.cpp  ?FUN_011604d0@BiquadObj@@QAEXPAMH@Z  011604d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01160000.cpp  ?FUN_01160540@Fir64Obj@@QAEXXZ  01160540  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-../src/game/ealayer30/_at_01160000.cpp  ?FUN_01160dc0@ButterworthObj@@QAEXXZ  01160dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01160000.cpp  ?Configure@cMixRamp@@QAEXMMMHH_N@Z  01163380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01160000.cpp  ?ResetState@cMixRamp@@QAEXXZ  011633e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01160000.cpp  _MixRampSin  011633f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
