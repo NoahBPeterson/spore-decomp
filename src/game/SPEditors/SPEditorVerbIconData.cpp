@@ -8,6 +8,7 @@
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "eastl/string.h"
 #include <intrin.h>
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -24,17 +25,8 @@ namespace eastl {
 extern EmptyString gEmptyString;
 }
 namespace eastl {
-struct allocator_s005e_4db0 {
-  allocator_s005e_4db0() {}
-};
-}
-namespace eastl {
-class wstring {
+class wstring : public basic_string<wchar_t> {
  public:
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  allocator_s005e_4db0 mAllocator;
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
     mpBegin = gEmptyString.mEmpty16;
@@ -49,7 +41,6 @@ class wstring {
   ~wstring() { DeallocateSelf(); }
 };
 }
-void WStr_Format(eastl::wstring* out, const wchar_t* format, ...);
 static const float g_1485720 = 1.0f;   // 0x01485720 1.0f
 namespace SP {
 class cPropertyList_s005e_5470;
@@ -475,6 +466,6 @@ void cSPEditorVerbIconData_s005e_4db0::SetHotKey(uint32_t key)
   mHotKeyID = key;
   cString_s005e_4db0 first(0x841536d5, key, L"<Key>");
   cString_s005e_4db0 second(0xd1726890, 0x4dacd21, L"<Key>");
-  WStr_Format(&mHotKeyString, L"%ls: %ls", second.GetText(), first.GetText());
+  mHotKeyString.sprintf(L"%ls: %ls", second.GetText(), first.GetText());
 }
 }  // namespace SP

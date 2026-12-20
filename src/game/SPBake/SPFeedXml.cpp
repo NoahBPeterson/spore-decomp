@@ -66,7 +66,6 @@ const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wcha
 
 struct WideStringOps : public basic_string<wchar_t, allocator> {
     enum { npos = static_cast<size_type>(-1) };
-    void resize(size_type n);                                                    // 0x00429520
     WideStringOps& erase(size_type position = 0, size_type n = npos);            // 0x004228e0
     size_type find_first_not_of(const wchar_t* p, size_type position, size_type n) const;
     size_type find_last_not_of(const wchar_t* p, size_type position, size_type n) const;

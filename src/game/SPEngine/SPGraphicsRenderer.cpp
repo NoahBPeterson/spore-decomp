@@ -17,6 +17,7 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+#include "EA/Variant.h"
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -89,7 +90,6 @@ extern int   GetAdapterCount();                                                 
 extern void  GetFormats(unsigned int* out, int count);                               // @ 0x011f8a40
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
-extern float* Property_GetFloat();                                                   // @ 0x0041ea70
 extern bool  Property_GetBool();                                                     // @ 0x0041e920
 extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
 extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n); // @ 0x0075ef80
@@ -802,10 +802,10 @@ void RendererImpl::RenderSettings(char useProps)
     if (useProps) {
         bool hasAspect = false;
         if (props != 0) {
-            void* prop;
-            bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
+            EA::Variant* prop;
+            bool ok = ((bool(__thiscall*)(void*, int, EA::Variant**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
             if (ok && *(short*)((char*)prop + 0x12) == 0xd) {
-                float f = *Property_GetFloat();
+                float f = *prop->GetFloat();
                 if (f > 0.0f) {
                     mAspectRatio = f;
                     hasAspect = true;

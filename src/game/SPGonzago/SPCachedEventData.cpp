@@ -10,6 +10,7 @@ extern "C" char g_1494378[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameNounManager.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "SP/GameNounManagerHelpers.h"
 class tU32Tree;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -58,7 +59,6 @@ struct MC {
     bool  f_00bb9bd0();                  // 0x00bb9bd0
     void  f_00b962d0(void* src);         // 0x00b962d0
     void  f_00bb1080(void* pPos, void* pQuery, void* pOut);   // 0x00bb1080 (ret 12)
-    void  f_00e25bd0(void* first, void* last);   // 0x00e25bd0  vector::erase
     void  f_00a17a70(void* a, void* b, void* c);// 0x00a17a70  rbtree insert
     struct InsertTag { char c; };
     void  f_00a17a70(void* out, void* key, InsertTag t);// 0x00a17a70  rbtree insert (pair out, key, by-value tag)
@@ -76,10 +76,10 @@ struct MC {
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
 extern uint32_t g_3f10658;      // 0x03f10658
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
-struct Vec {                    // eastl vector header
-    void*    mBegin;            // +0x00
-    void*    mEnd;              // +0x04
-    void*    mCapacity;         // +0x08
+struct Vec {                    // eastl vector header; erased through the real vector's out-of-line erase
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mBegin;     // +0x00
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mEnd;       // +0x04
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mCapacity;  // +0x08
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
 };
@@ -209,11 +209,11 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
 {
     {
         Vec* v = &mNearbyEmpireStars;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mNearbyKnownEmpireStars;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Rbtree* s = &mNearbyEmpires;
@@ -268,7 +268,7 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
 void cCachedEventData::RebuildAllyColonyPlanetCache()
 {
     Vec* v = &mPlayerAllyColonyPlanets;
-    ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
 
     void* empire = SP::GetPlayerEmpire();
     if (empire == 0)
@@ -295,7 +295,7 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
         return;
 
     Vec* v = &mColonizedPlanetList;
-    ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     ((SP::cEmpire_s00c3_3ab0*)empire)->CollectColonizable_344f0((EVec*)v, 0);
 
     Rbtree* s = &mLocalEmpires;
@@ -359,7 +359,7 @@ bool cCachedEventData::HandleMessage(unsigned int msg, void* arg)
     switch (msg) {
     case 0x043f2586u: {
         Vec* v = &mHomeworldStarsList;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
         FUN_00fe3b90((tBadgeVec*)&mHomeworldStarsList);
         return true;
     }
@@ -381,27 +381,27 @@ void cCachedEventData::Flush()
 {
     {
         Vec* v = &mColonizedPlanetList;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mPlayerAllyColonyPlanets;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mHomeworldStarsList;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mGrobPlanetList;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mNearbyEmpireStars;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Vec* v = &mNearbyKnownEmpireStars;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
     {
         Rbtree* s = &mNearbyEmpires;
@@ -441,7 +441,7 @@ void cCachedEventData::Prime()
 
     {
         Vec* v = &mGrobPlanetList;
-        ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
     }
 
     void* sm = SP::StarManager();

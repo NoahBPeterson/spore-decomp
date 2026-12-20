@@ -1199,17 +1199,6 @@ public:
 
 // ---- items of slice s0108e080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls_s0108_e080;   // 0x016e4174
-class hkThreadMemory_s0108_e080 { public:
-    void* m_vtable;                     // +0x00
-    char  m_pad04[0x1c];                // +0x04
-    int   m_stackCurrent;               // +0x20
-    int   m_stackEnd;                   // +0x2c
-    char  m_pad30[0x84];                // +0x30
-    int   m_rowHead[0x11];              // +0xb4
-    // 0x0107daa0
-    void* allocateChunk(int size, int memClass);  // 0x0107daa0 (hkThreadMemory::allocateChunk)
-    // 0x0107db10
-};
 class hkVector4_s0108_e080 { public: float m_x, m_y, m_z, m_w; };
 class hkAabb_s0108_e080 { public: hkVector4_s0108_e080 m_min, m_max; };
 template<class T> class hkArray_s0108_e080 { public:
@@ -2507,9 +2496,9 @@ void hkPhantom_s0108_b2f0::fireCollidableRemoved(const hkCollidable_s0108_b2f0* 
 	}
 }
 
-static __forceinline hkThreadMemory_s0108_e080* ThreadMemory_0108e080()
+static __forceinline hkThreadMemory* ThreadMemory_0108e080()
 {
-    return (hkThreadMemory_s0108_e080*)TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
+    return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
 }
 struct ListenerArray_0108e080 {
     void** m_data;

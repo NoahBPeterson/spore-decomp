@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cGameNounManager.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
@@ -105,7 +106,6 @@ extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 struct Engine {
-    void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
     void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
     void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
@@ -219,7 +219,7 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
     (void)p2; (void)p3; (void)p4; (void)p5;
     Creature* cr = (Creature*)c;
     MatingCallState* st = (MatingCallState*)state;
-    if (((Creature*)((Engine*)SP::NounManager())->FUN_00b1fdb0())->mDead != 0)
+    if (((Creature*)SP::NounManager()->GetAvatar())->mDead != 0)
         return 0;
 
     switch (st->mMode) {
@@ -252,7 +252,7 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
 char __cdecl FUN_00d6cbc0(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)state; (void)dt;
-    void* avatar = ((Engine*)SP::NounManager())->FUN_00b1fdb0();
+    void* avatar = SP::NounManager()->GetAvatar();
     if (avatar != 0)
         ((VFn_viii)VSLOT(c, 0x84))(c, (int)((char*)avatar + 0x5a8), 1, 0);
     ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(0x9005e011, 0x9005e011);
@@ -466,7 +466,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
     if (b4 == 0)
         return 0;
 
-    Creature* avatar = (Creature*)((Engine*)SP::NounManager())->FUN_00b1fdb0();
+    Creature* avatar = (Creature*)SP::NounManager()->GetAvatar();
     if (avatar->mDead != 0)
         return 0;
 

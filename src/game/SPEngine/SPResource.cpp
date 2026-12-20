@@ -118,7 +118,9 @@ struct Mutex {
     Mutex(void* attr, bool b);   // 0x009222a0
     ~Mutex();                    // 0x00922130
     int Lock(const int& timeout);
-    int Unlock();
+    int Unlock() {
+        return ((EA::Thread::Mutex&)*this).Unlock();
+    }
 };
 extern const int kTimeoutNone = -1;   // 0x014093b4
 struct LockGuard {

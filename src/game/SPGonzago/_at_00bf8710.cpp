@@ -55,7 +55,7 @@ namespace EA { namespace Random {
 
 extern char  g_bd6c;                 // 0x0168bd6c  "superweapons disabled" flag
 
-bool  SuperweaponOnCooldown(int type);                                 // 0x00bf1790
+int   SuperweaponOnCooldown(int type);                                 // 0x00bf1790
 
 void  FUN_004e39d0(void*);                                             // 0x004e39d0
 void  FUN_006066f0();                                                  // 0x006066f0
@@ -87,7 +87,7 @@ struct cCivilization {
     void UseSuperweapon(int type, Vector3* pos);     // 0x00bf8a70
     bool city_on_continent(void* cont);           // 0x00bf00a0
     bool ShouldReact(int type);                   // 0x00bf7730
-    bool SuperweaponOnCooldown(int type);         // 0x00bf1790
+    int SuperweaponOnCooldown(int type);          // 0x00bf1790
 };
 
 // @ 0x00bf8a00
@@ -99,7 +99,7 @@ bool cCivilization::CanUseSuperweapon(int type)
         return true;
     if ((type == 2 || type == 5 || type == 8) && m4cc != 0)
         return false;
-    return m484[type] != 0 && ShouldReact(type) && !SuperweaponOnCooldown(type);
+    return m484[type] != 0 && ShouldReact(type) && !(SuperweaponOnCooldown(type) & 0xff);
 }
 
 static void ConstraintVectorPushBack(ConstraintVector* vec, Constraint* value)

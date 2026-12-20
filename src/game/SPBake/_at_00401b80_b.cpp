@@ -1,5 +1,6 @@
 // Functions near 0x00401b80 whose own source file is not known yet.
 #include <string.h>
+#include "EA/Hash/HashString.h"
 #pragma intrinsic(memcmp)
 
 typedef unsigned int uint32_t;
@@ -72,8 +73,6 @@ struct Object690120 {
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
-uint32_t FNV1Hash(const void* data, uint32_t length, uint32_t hash);  // 0x00932E50
-
 template <class T> struct vector {
     T* mpBegin;
     T* mpEnd;
@@ -83,11 +82,16 @@ template <class T> struct vector {
     const T& operator[](uint32_t n) const { return mpBegin[n]; }
 };
 
+union FieldType {
+    uint16_t mValue;
+    uint8_t mBytes[2];
+};
+
 struct Field {
     uint32_t mField0;
-    uint16_t mType;
+    FieldType mType;
     uint16_t mLength;
-    const char* mpData;
+    const uint8_t* mpData;
 };
 
 enum { kFieldTypeNoData = 0x200 };
@@ -112,12 +116,12 @@ uint32_t FieldSetHash::operator()(const FieldSet& set) const
     uint32_t hash = 0x811c9dc5;  // FNV offset basis
     for (uint32_t i = 0, count = set.mFields.size(); i < count; ++i) {
         const Field* field = set.mFields[i];
-        hash = FNV1Hash(&field->mType, 2, hash);
-        switch (field->mType) {
+        hash = EA::Hash::FNV1(field->mType.mBytes, 2, hash);
+        switch (field->mType.mValue) {
         case kFieldTypeNoData:
             break;
         default:
-            hash = FNV1Hash(field->mpData, field->mLength, hash);
+            hash = EA::Hash::FNV1(field->mpData, field->mLength, hash);
         }
     }
     return hash;
@@ -131,7 +135,7 @@ bool FieldSetEqualTo::operator()(const FieldSet& a, const FieldSet& b) const
     for (int i = 0, count = a.mFields.size(); i < count; ++i) {
         const Field* fa = a.mFields[i];
         const Field* fb = b.mFields[i];
-        if (fa->mType != fb->mType)
+        if (fa->mType.mValue != fb->mType.mValue)
             return false;
         if (fa->mLength != fb->mLength)
             return false;

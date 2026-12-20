@@ -6,6 +6,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+#include "SP/cGameNounManager.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -43,9 +44,6 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
-struct GameDataS {
-    void* FUN_00bfc5f0();                              // 0x00bfc5f0 cGameData::SetGameDataOwner2
-};
 struct BadgeMgrS {                                     // cSPBadgeManager
     void* FUN_00fe41c0(void* noun);                    // 0x00fe41c0 cSPBadgeManager::GetReplacement
     void* FUN_00fe5520(void* out, u32 id);             // 0x00fe5520 GetBadgeImageKey
@@ -259,8 +257,8 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 void __fastcall FUN_01064080(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  char* game = (char*)SpaceGameGet();
-  char* tribe = (char*)((GameDataS*)game)->FUN_00bfc5f0();
+  SP::cGameNounManager* game = (SP::cGameNounManager*)SpaceGameGet();
+  char* tribe = (char*)game->GetPlayerTribe();
 
   char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960(0x62146e6d);
   if (feed == 0) return;

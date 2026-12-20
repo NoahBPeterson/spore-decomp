@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 #include <stdio.h>
 #include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { void rtext_measures(int*, int*, int*); } } }  // 0x00a4e9a0
@@ -233,7 +234,9 @@ extern "C" void* inlet_new(void* x, void* dest, t_symbol s1, t_symbol s2) throw(
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void sys_gui(const char* fmt, ...);
+// Retail folds every empty cdecl function into NoOp (0x00c2e4e0); the debug printf sys_gui is one of them.
+// Keeping the variadic signature preserves the callers' byte-exact argument pushes while routing to the real no-op.
+void sys_gui(const char* fmt, ...) { ::NoOp(); }
 }
 }
 }

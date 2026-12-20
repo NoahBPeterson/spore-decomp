@@ -3,6 +3,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
+#include "eastl/string.h"
 using EA::AutoRefCount;
 
 #define PV(n) virtual void _pv##n();
@@ -203,65 +204,6 @@ inline bool IsButtonDown(IWindow* window) {
   }
   return false;
 }
-
-namespace eastl {
-extern wchar_t gEmptyString16[2];
-
-class allocator { public:};
-
-class string16 {
- public:
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  allocator mAllocator;
-  string16() {
-    mpBegin = gEmptyString16;
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + 1;
-  }
-  ~string16() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
-  }
-  const wchar_t* c_str() const { return mpBegin; }
-  string16& operator=(const wchar_t* p);                  // 0x005c3d90
-  string16& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x00423650
-  string16& assign(const wchar_t* p) { return assign(p, p + CharStrlen(p)); }
-  int sprintf(const wchar_t* pFormat, ...);               // 0x0041e050
-  static size_t CharStrlen(const wchar_t* p) {
-    const wchar_t* pCurrent = p;
-    while (*pCurrent) ++pCurrent;
-    return (size_t)(pCurrent - p);
-  }
-};
-
-struct sp_vector_allocator {
-  const char* mpName;
-  uint32_t mFlags;
-};
-
-template <typename T>
-class vector {
- public:
-  T* mpBegin;
-  T* mpEnd;
-  T* mpCapacity;
-  sp_vector_allocator mAllocator;
-  T* erase(T* first, T* last) {
-    memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
-    mpEnd -= (last - first);
-    return first;
-  }
-  void clear() { erase(mpBegin, mpEnd); }
-  void push_back(const T& value) {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) T(value);
-    else
-      DoInsertValue(mpEnd, value);
-  }
-  void DoInsertValue(T* position, const T& value);  // 0x004558a0
-};
-}  // namespace eastl
 
 namespace SP {
 class cString {  // localized string

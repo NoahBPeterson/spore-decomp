@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Hash/HashString.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall GetVersionExA(void*);
@@ -135,7 +136,6 @@ extern "C" unsigned __int64 __rdtsc(void);
 int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x922510
 void  __cdecl ApplyThreadAffinity(uint32_t* mask);                    // 0x921df0
 int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
-extern "C" uint32_t __cdecl HashBytes(const void*, unsigned, uint32_t); // 0x932e50
 
 // @ 0x006b7b90
 float __cdecl GetWindowsCPUSpeed(void)
@@ -236,13 +236,13 @@ bool __cdecl FUN_006b8180(void)
 
 // @ 0x006b82a0
 struct DiskExtent_s006b82a0 {                    // DISK_EXTENT, 0x18 bytes
-    uint32_t mDiskNumber;
+    uint8_t  mDiskNumber[4];
     uint32_t mPad;
-    uint64_t mStartingOffset;
+    uint8_t  mStartingOffset[8];
     uint64_t mExtentLength;
 };
 struct VolumeDiskExtents_s006b82a0 {             // VOLUME_DISK_EXTENTS
-    uint32_t    mNumberOfDiskExtents;
+    union { uint32_t mNumberOfDiskExtents; uint8_t mNumberOfDiskExtentsBytes[4]; };
     uint32_t    mPad;
     DiskExtent_s006b82a0  mExtents[32];
 };
@@ -259,14 +259,15 @@ bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
 
     char     volumeName[0x104];
     char     fsName[0x104];
-    uint32_t serial = 0;
+    union { uint32_t serial; uint8_t serialBytes[4]; } serialVal;
+    serialVal.serial = 0;
     uint32_t maxComponent = 0;
     uint32_t fsFlags = 0;
-    if (!GetVolumeInformationA(path, volumeName, 0x104, &serial, &maxComponent,
+    if (!GetVolumeInformationA(path, volumeName, 0x104, &serialVal.serial, &maxComponent,
                                &fsFlags, fsName, 0x104))
         return false;
 
-    *pHash = HashBytes(&serial, 4, *pHash);
+    *pHash = EA::Hash::FNV1(serialVal.serialBytes, 4, *pHash);
 
     char device[0x104];
     sprintf(device, "\\\\.\\%c:", (int)driveLetter);
@@ -279,9 +280,9 @@ bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
     if (DeviceIoControl(h, 0x560000u, 0, 0, &extents, 0x400, &bytesReturned, 0)) {
         for (uint32_t i = 0; i < extents.mNumberOfDiskExtents; i++) {
             DiskExtent_s006b82a0* e = &extents.mExtents[i];
-            *pHash = HashBytes(&extents.mNumberOfDiskExtents, 4, *pHash);
-            *pHash = HashBytes(&e->mDiskNumber, 8, *pHash);
-            *pHash = HashBytes(&e->mStartingOffset, 8, *pHash);
+            *pHash = EA::Hash::FNV1(extents.mNumberOfDiskExtentsBytes, 4, *pHash);
+            *pHash = EA::Hash::FNV1(e->mDiskNumber, 8, *pHash);
+            *pHash = EA::Hash::FNV1(e->mStartingOffset, 8, *pHash);
         }
         ok = true;
     }

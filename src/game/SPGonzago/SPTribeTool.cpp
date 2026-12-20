@@ -13,6 +13,7 @@ extern "C" char g_14747c0[];
 
 #include <float.h>
 #include "game/types.h"
+#include "SP/Accessor.h"
 #include "SP/cTribeTool.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cCombatant.h"
@@ -562,8 +563,18 @@ __forceinline cTribeToolData_s00c9_de50::cTribeToolData_s00c9_de50(const cString
       m30(0), m34(0), m38(0), m3c(2), mKey1(0, 0, 0), mKey2(0, 0, 0), mKey3(0, 0, 0), mText(s)
 {
 }
-namespace SP {
-IPropManager* PropertyManager();                                              // 0067de30
+// SP::PropertyManager() (0x0067de30) is declared in "SP/Accessor.h" and returns
+// SP::cIPropertyManager*.  This slice reaches the same object through IPropManager,
+// whose virtual slots match retail's vtable offsets, so view the pointer as that type.
+union cPropertyManagerView {
+    SP::cIPropertyManager* mpReal;
+    IPropManager* mpSlice;
+};
+static inline IPropManager* AsSliceManager(SP::cIPropertyManager* p)
+{
+    cPropertyManagerView view;
+    view.mpReal = p;
+    return view.mpSlice;
 }
 namespace SP {
 extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut) throw(...);           // 006a1360
@@ -1226,12 +1237,12 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
 {
     PropertyListPtr pList;
     if (!gTribeToolsLoaded) {
-        IPropManager* pPropManager = PropertyManager();
+        IPropManager* pPropManager = AsSliceManager(PropertyManager());
         for (unsigned i = 0; i < 12; i++) {
             gTribeTools_s00c9_de50[i] = new("Simulator/cTribeToolData", 0, 0, 0, 0) cTribeToolData_s00c9_de50(cString_s00c9_de50());
         }
         UIntVector ids;
-        PropertyManager()->GetPropertyListIDs(0x04292f52, ids);
+        AsSliceManager(PropertyManager())->GetPropertyListIDs(0x04292f52, ids);
         uint32_t* it = ids.mpBegin;
         uint32_t* end = ids.mpEnd;
         if (it == end)

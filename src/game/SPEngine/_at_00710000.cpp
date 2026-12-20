@@ -256,7 +256,61 @@ struct Vec8 {
 // ---- items of slice s00714f20 end
 
 // ---- items of slice s00716110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec2 { float x, y;     Vec2& operator=(const Vec2& o) { x = o.x; y = o.y; return *this; } };
+// real 8-byte aligned pair vector and its element type (defined in UTFSpore_Win32/instantiate.cpp)
+struct E8 { float a, b; E8(const E8& o) : a(o.a), b(o.b) {} E8& operator=(const E8& o) { a = o.a; b = o.b; return *this; } };
+void* EASTL_Allocate(void* alloc, unsigned bytes, unsigned align, unsigned flags);   // 0x0042dee0
+extern "C" {
+E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);            // 0x004763a0
+}
+template <int N> inline void ScratchSlots_00476000() { unsigned int slots[N]; }
+template<class T, int A> struct AlignedPairVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity; void* mAllocator;
+    __declspec(noinline) void DoInsertValue(T* position, const T& value) {   // 0x00476000 (AlignedPairVector<E8, 4>)
+        if (mpEnd != mpCapacity) {
+            const T* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            ::new(mpEnd) T(*(mpEnd - 1));
+            T* dest = mpEnd;
+            T* src = mpEnd - 1;
+            while (src != position)
+                *--dest = *--src;
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            unsigned nPrevSize = mpEnd - mpBegin;
+            unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            union { void* raw; T* typed; } allocated;
+            allocated.raw = EASTL_Allocate(&mAllocator, nNewSize * sizeof(T), A, 0);
+            T* pNewData = allocated.typed;
+            T* pNewEnd = UninitCopy8Destruct(mpBegin, position, pNewData);
+            ::new(pNewEnd) T(value);
+            ++pNewEnd;
+            pNewEnd = UninitCopy8Destruct(position, mpEnd, pNewEnd);
+            ScratchSlots_00476000<16>();
+            union { T* typed; const int* words; } old;
+            old.typed = mpBegin;
+            if (old.words[-1]) {
+                void* q = mpBegin;
+                operator delete[](q);
+            }
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const T& v) {
+        T* p = mpEnd;
+        if (p < mpCapacity) {
+            mpEnd = p + 1;
+            if (p)
+                *p = v;
+        } else {
+            DoInsertValue(p, v);
+        }
+    }
+};
+struct Vec2 : E8 { Vec2& operator=(const Vec2& o) { a = o.a; b = o.b; return *this; } };
 struct Vec3 { float x, y, z;  Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; } };
 struct Vec8_s0071_6110 { int a, b; };
 template<class T> struct EAVec {
@@ -286,7 +340,8 @@ struct MeshBuilder {
     char pad0[8];                    // +0x00
     VecSlot<Vec3> v8;                // +0x08
     VecSlot<Vec3> v1c;               // +0x1c
-    VecSlot<Vec2> v30[4];            // +0x30
+    struct AlignedPairSlot { AlignedPairVector<E8,4> v; char unused[4]; };  // 0x14 bytes
+    AlignedPairSlot v30[4];          // +0x30
     VecSlot<u32>  v80[2];            // +0x80
     VecSlot<u32>  vA8;               // +0xa8
     VecSlot<u32>  vBC;               // +0xbc

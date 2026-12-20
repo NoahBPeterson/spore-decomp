@@ -7,6 +7,7 @@
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoAccessor.h"
 struct cPlant_e8d1e0_s00c3_e260 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     float GetPlantEffectScale();  // 0x00c3e260
 };
@@ -118,7 +119,6 @@ public:
 };
 void* operator new(size_t nSize, void* pPlace);
 void* GonzagoModelWorld(void* pFirst, void* pSecond);
-void* GonzagoModelWorld();
 void* GetEffectManager();
 void* GetEffectSystem();
 float GetPlantGrowth();
@@ -259,7 +259,7 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
             mpAnimated->mfEffectValue = GetPlantGrowth();
             SetCreatureAttachments(mpAnimated, pModel);
             SetModelEffect(mpAnimated, mpAnimated);
-            void* pWorld = GonzagoModelWorld();
+            void* pWorld = SP::GonzagoModelWorld();
             ((cDispatchObject*)pWorld)->Call(0xb4, (void*)mpAnimated, (uint32_t)0);
         }
         uint32_t* pParams = (uint32_t*)((cDispatchObject*)pModel)->Call(0x2c);

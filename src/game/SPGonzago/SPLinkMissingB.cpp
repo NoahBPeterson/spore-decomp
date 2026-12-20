@@ -1,3 +1,5 @@
+#include "EA/IO/StreamAdapter.h"
+
 struct Owner40 {  // defined in SPGonzago/SPStar.cpp
     void sub_b700();  // 0x00c8b700
 };
@@ -336,12 +338,11 @@ void W00e1c7f0::FUN_00e1c7f0(const P& v) { if (b < e) { new (b++) P(v); } else I
 
 // ---------------------------------------------------------------------------------------------------------
 // Serializable read with a scope guard.
-struct Obj2 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* v6(); };
+struct Obj2 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual EA::IO::IStream* v6(); };
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2* v8(); };
-void __cdecl ScopeInit(void* o, void* local, int a, int b);
 
 extern const char g_0157a1f8;
 struct R_00c88b00 { R_00c88b00(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned int pad[645]; };
 struct C_00c88b00 { void Read(Strm* x); };
 // @ 0x00c88b00
-void C_00c88b00::Read(Strm* x) { unsigned int l; void* o = x->v8()->v6(); ScopeInit(o, &l, 1, 0); R_00c88b00 r(this, &g_0157a1f8, ((const wchar_t*)0x01a80d26)); r.Read(x); }
+void C_00c88b00::Read(Strm* x) { int32_t l; EA::IO::IStream* o = x->v8()->v6(); EA::IO::ReadInt32(o, &l, 1, 0); R_00c88b00 r(this, &g_0157a1f8, ((const wchar_t*)0x01a80d26)); r.Read(x); }

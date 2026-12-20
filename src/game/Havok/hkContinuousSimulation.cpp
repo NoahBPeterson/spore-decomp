@@ -12,6 +12,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <intrin.h>
 #include <new>
 #include "hkThreadMemory.h"
+#include "SP/NoOp.h"
 struct hkAgentNnEntry;
 struct hkProcessCollisionInput;
 struct ProcessCollisionInput;
@@ -184,7 +185,6 @@ struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     hkSolverInfo_s010f_3460& operator=(const hkSolverInfo_s010f_3460& other);                  // 0x010F0260 (out of line)
 };
 struct hkConstraintSolverResources_s010f_3460 { char m_data[0x30]; };               // layout owned by hkConstraintSolverSetup
-void hkConstraintSolverResources_destruct(hkConstraintSolverResources_s010f_3460*); // 0x00C2E4E0 (empty body, `ret`)
 class hkConstraintQueryIn { public:
     float m_substepDeltaTime;            // +0x00
     float m_substepInvDeltaTime;         // +0x04
@@ -613,7 +613,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     involved.m_size = 0;
     involved.m_capacityAndFlags = 0x80000040;
     hkLs_localizedSolveToi(toiResources, solverResources, event, *m_toiResourceMgr, world, involved, flagArray);
-    hkConstraintSolverResources_destruct(&solverResources);
+    NoOp();
 
     // drop the queued TOI events of the entities that were just solved
     hkMonitorStamp("StEvtCleanup");

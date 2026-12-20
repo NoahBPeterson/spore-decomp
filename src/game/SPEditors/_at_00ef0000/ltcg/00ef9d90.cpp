@@ -16,6 +16,8 @@
 //    EA framework module; stubs below model their native effects (both self-align their own frames,
 //    so their callers do not need realignment) and are exported to keep their standard conventions.
 
+#include "EA/Stopwatch.h"
+
 // r36a09r scratch sink (volatile: keeps the stub's reads live without a game image)
 extern "C" volatile unsigned g_r36a09r_ltcg_sink = 0;
 
@@ -66,7 +68,6 @@ __declspec(noinline) void StepSetSmall::Construct(unsigned int n, const HashFn&,
 
 // Stopwatch (0x0093a560): zeroes [this+0x00..0x10], stores a float constant at [this+0x14],
 // calls its starter with the int argument, then (bool arg set) seeds via rdtsc.
-extern "C" int r36a09r_stopwatch_start(int);        // 0x0093a1a0: stays unresolved (masked)
 struct Stopwatch
 {
     unsigned char raw[0x18];
@@ -75,9 +76,10 @@ struct Stopwatch
 __declspec(noinline) Stopwatch::Stopwatch(int n, bool startNow)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
+    EA::Stopwatch* pReal = (EA::Stopwatch*)this;     // the raw buffer is the EA::Stopwatch object
     for (int i = 0; i <= 4; ++i) *(unsigned*)&raw[4 * i] = 0;
     *(float*)&raw[0x14] = 1.0f;
-    g_r36a09r_ltcg_sink += r36a09r_stopwatch_start(n);
+    pReal->SetUnits(n);                              // 0x0093a1a0
     if (startNow) g_r36a09r_ltcg_sink += 1;
 }
 

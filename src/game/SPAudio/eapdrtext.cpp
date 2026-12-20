@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 #include <stdio.h>
 #include <string.h>
 #include <intrin.h>
@@ -191,7 +192,9 @@ t_glist*  glist_getcanvas(t_glist* x);                                 // 0xa4d4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      SetSerializer(const char* fmt, ...);                         // 0xc2e4e0
+// Retail folds every empty cdecl function into NoOp (0x00c2e4e0); the debug printf SetSerializer is one of them.
+// Keeping the variadic signature preserves the callers' byte-exact argument pushes while routing to the real no-op.
+void SetSerializer(const char* fmt, ...) { ::NoOp(); }
 }
 }
 }

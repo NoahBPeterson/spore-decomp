@@ -478,7 +478,7 @@ struct Message_007d8470 : BasicMessage_007d8470, CountedMessage_007d8470 {
     unsigned int mnFlags;   // +0x38
     virtual void Slot0();
     Message_007d8470() : mnFlags(0) {}
-    ~Message_007d8470();   // 0x00421cf0
+    __declspec(noinline) ~Message_007d8470();   // 0x00421cf0
 };
 template <typename T> struct ModeVector_007d8470 {
     T* mpBegin;
@@ -502,8 +502,8 @@ bool SP::cApp::SwitchMode()
         Message_007d8470 message;
         message.mData[0].mUint32 = 0;
         message.mData[1].mUint32 = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[mModeIndex].mID;
-        server->PostMessage(0x212d3e7, (CountedMessage_007d8470*)&message, 0);
-        server->PostMessage(0x22d1adc, (CountedMessage_007d8470*)&message, 0);
+        server->PostMessage(0x212d3e7, &message, 0);
+        server->PostMessage(0x22d1adc, &message, 0);
     }
     mModeIndex = -1;
     return true;
@@ -877,3 +877,9 @@ void SP::cApp::AddAppMode(IAppMode* mode, unsigned id, const char* name)
 
 // @ 0x007d8890
 template cAppModeInfoC* eastl::uninitialized_copy_ptr<cAppModeInfoC>(cAppModeInfoC*, cAppModeInfoC*, cAppModeInfoC*);
+
+// @ 0x00421cf0
+Message_007d8470::~Message_007d8470()
+{
+    ((SlotMessage*)this)->Destruct();
+}

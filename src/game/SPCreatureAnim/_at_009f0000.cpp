@@ -200,7 +200,7 @@ typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
 struct FUN_009b3010 { void reset(); };                // 0x009b3010 (thiscall)
-extern uint8  g_166cb6c;   // 0x0166cb6c  matrix literal
+extern rw::math::fpu::Matrix33Template<float, 0> g_166cb6c;   // 0x0166cb6c  matrix literal
 typedef void  (__thiscall *vt_v0)(void*);
 typedef void  (__thiscall *vt_v_i)(void*, int);
 typedef void  (__thiscall *vt_v_ii)(void*, int, int);
@@ -213,7 +213,6 @@ typedef char  (__thiscall *vt_c_pii)(void*, void*, int, void**);
 typedef void* (__thiscall *vt_p0)(void*);
 #define VT(obj, off)  (*(void***)(obj))[(off) / 4]
 static const float& minf(const float& a, const float& b) { return a > b ? b : a; }
-struct FUN_0041cb40 { void ctor(void* src); };   // 0x0041cb40 (thiscall, ret 4)
 struct EventDesc {
     uint16 flags;      // +0x00
     uint16 count;      // +0x02
@@ -221,7 +220,10 @@ struct EventDesc {
     float  f08;        // +0x08
     float  f0c;        // +0x0c
     float  f10;        // +0x10
-    float  m[9];       // +0x14
+    union {
+        float  m[9];                                   // +0x14
+        rw::math::fpu::Matrix33Template<float, 0> mat;  // +0x14 (same storage)
+    };
 };
 struct M9 { float m[9]; };
 __declspec(noinline)
@@ -1334,7 +1336,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
     desc.f10 = DAT_01485720;
-    ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
+    desc.mat.Assign(g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);
 
@@ -1685,4 +1687,4 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
 }
 
 // globals this file uses, with the values the game starts with
-uint8 g_166cb6c;  // 0x0166cb6c
+rw::math::fpu::Matrix33Template<float, 0> g_166cb6c;  // 0x0166cb6c

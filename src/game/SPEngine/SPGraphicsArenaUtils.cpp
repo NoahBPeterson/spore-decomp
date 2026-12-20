@@ -17,7 +17,7 @@ extern void  FUN_006c0fa0();                                                    
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
-void NoOp();  // 0x00c2e4e0
+#include "SP/NoOp.h"
 void operator delete[](void*);  // 0x00f47380
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
@@ -257,7 +257,7 @@ struct FrameList_006c24b0 {
 };
 struct ArenaSlot_006c24b0 {
     int mData[2];
-    ~ArenaSlot_006c24b0();   // 0x00c2e4e0
+    ~ArenaSlot_006c24b0() { NoOp(); }   // 0x00c2e4e0
 };
 struct ArenaRecord_006c24b0 {
     unsigned int mnFrame;   // +0x00

@@ -1,7 +1,6 @@
 // Functions near 0x00ed4730 whose own source file is not known yet.
 #include "types.h"
-
-struct S_8105b0 { void* f(int, int); };
+#include "cSPUILayout.h"
 
 typedef void  (__thiscall *FV_v)(void*);
 typedef void* (__thiscall *FV_p)(void*);
@@ -63,7 +62,7 @@ struct Obj4f00 { void f(int v); };
 void Obj4f00::f(int v)
 {
     char* s = (char*)this;
-    int* p = (int*)((S_8105b0*)(*(int*)(s + 0x24)))->f(0x78d57d8, 1);
+    int* p = (int*)((cSPUILayout*)(*(int*)(s + 0x24)))->FindWindowByID(0x78d57d8, 1);
     if (p != 0)
         ((FV_ii)(*(void***)p)[0x7c / 4])(p, 2, v);
 }

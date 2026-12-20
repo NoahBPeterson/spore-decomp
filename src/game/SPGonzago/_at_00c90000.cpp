@@ -250,7 +250,6 @@ struct cSpatialObject_s00c9_afb0 {
     cSpatialObject_s00c9_afb0();                                   // 0x00c89630
     ~cSpatialObject_s00c9_afb0();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
-    bool  Write(void* io);                              // 0x00c88a90
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
     void  func58h(void* a);                             // 0x00c886d0
@@ -429,7 +428,7 @@ bool cTribeFoodMat::Write(void* io)
 {
     WriteUint32Value(((IOStream*)((IODevice*)io)->GetStream())->GetBuffer(), 0x0629baec);
     bool ok;
-    if (cGameData_s00c9_afb0::Write(io) && ((cSpatialObject_s00c9_afb0*)((char*)this + 0x34))->Write(io))
+    if (cGameData_s00c9_afb0::Write(io) && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)io))
         ok = true;
     else
         ok = false;

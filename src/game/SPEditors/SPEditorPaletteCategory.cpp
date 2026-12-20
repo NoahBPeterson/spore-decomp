@@ -140,7 +140,8 @@ class cPropertyList_s005c_1d70 {
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-  virtual bool GetProperty(uint32_t id, Property*& result);  // +0x24
+  virtual bool GetProperty(uint32_t id, Property*& result);
+   operator cPropertyList const*() const { return (cPropertyList const*)this; }
 };
 }
 namespace SP {
@@ -153,7 +154,7 @@ class IPropertyManager {
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t* result);
+bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);
 }
 namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result) throw(...);
@@ -249,7 +250,7 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   mCategoryId = key.mInstance;
   GetPropBool(list, 0x337bf31, mPaintByNumber);
   GetPropBool(list, 0x88025f5, mHasMultiImageButton);
-  GetPropertyAsKeyInstance(list, 0xd20d4636, &mRegionFilter);
+  GetPropertyAsKeyInstance(*list.mpObject, 0xd20d4636, &mRegionFilter);
   GetPropUInt(list, 0x3e0a564, mSkinPaintIndex);
   EA::ResourceMan::Key_s005c_1d70 parentKey(0, 0, 0);
   GetPropertyAsKey_006a1250(list, 0xb35d7835, &parentKey);
@@ -261,7 +262,7 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   if (layoutInstanceID)
     mLayoutInstanceID = layoutInstanceID;
   else
-    GetPropertyAsKeyInstance(list, 0x9a6aaae5, &mLayoutInstanceID);
+    GetPropertyAsKeyInstance(*list.mpObject, 0x9a6aaae5, &mLayoutInstanceID);
   GetPropertyAsText(list, 0x2e1942a8, &mCategoryName);
     return true;
   }

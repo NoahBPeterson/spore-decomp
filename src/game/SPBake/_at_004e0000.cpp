@@ -10,6 +10,8 @@
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
@@ -26,10 +28,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
-struct PropertyList {
-    virtual void AddRef();   // +0
-    virtual void Release();  // +4
-};
+typedef SP::cPropertyList PropertyList;
 template <class T> struct AutoRefCount {
     T* mp;
     AutoRefCount() : mp(0) {}
@@ -42,21 +41,6 @@ struct PropListRef {
     PropListRef(PropertyList* p) : mp(p) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }
 };
-struct PropertyManager {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual bool GetPropertyList(uint32_t propID, uint32_t groupID, void* out); // +0x2c
-};
-PropertyManager* GetPropertyManager();   // 0x0067de30 (SP::PropertyManager)
 struct CapabilityManager {
     static uint32_t __cdecl GetPropIDForAbility(uint32_t id, int flag);  // 0x00459370
 };
@@ -362,7 +346,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
         }
     };
     struct H {
-        static __forceinline OwnPtrV1* Reset(PListRef& p) { return ((OwnPtrV1*)&p)->Reset(); }
+        static __forceinline SP::cPropertyList** Reset(PListRef& p) { return (SP::cPropertyList**)((OwnPtrV1*)&p)->Reset(); }
         static __forceinline void PushBack(IconVec* o, const VRef& r) {
             o->push_back(*(const VerbIconRef*)&r);
             uint32_t s[2];
@@ -370,9 +354,9 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     };
 
     uint32_t m = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
-    PListRef pList((PropertyList*)0);
+    PListRef pList(0);
     if (m != 0) {
-        GetPropertyManager()->GetPropertyList(m, 0x1b68db4, H::Reset(pList));
+        SP::PropertyManager()->GetPropertyList(m, 0x1b68db4, H::Reset(pList));
     }
     cSPEditorVerbIconData* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
     pIcon->SetPropertyList(pList.mp);
@@ -400,7 +384,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     } else if (flags->test(2) && flags->test(0) && flags->test(1)) {
         propId = CapabilityManager::GetPropIDForAbility(0x50c34699, 0);
     }
-    GetPropertyManager()->GetPropertyList(propId, 0x1b68db4, plist2.AsPPVoidParam());
+    SP::PropertyManager()->GetPropertyList(propId, 0x1b68db4, plist2.AsPPVoidParam());
     pIcon2->SetPropertyList(plist2.mp);
     pIcon2->mLevel = 0.0f;
     H::PushBack(out, VRef(pIcon2));
@@ -445,7 +429,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
             }
             VerbEntry* e = &owner->mEntries[entry];
             AutoRefCount<PropertyList> plist;
-            GetPropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, plist.AsPPVoidParam());
+            SP::PropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, plist.AsPPVoidParam());
             AccumulateVerbIconData((VerbObject2*)plist.mp, (int*)out, (unsigned int*)&capsMask);
             Frame::Push();
             counted.push_back(entry);

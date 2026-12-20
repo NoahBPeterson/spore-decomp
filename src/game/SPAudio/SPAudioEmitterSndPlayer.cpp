@@ -12,17 +12,9 @@ struct AudioObject {  // defined in cmn/system.cpp
 
 namespace EA {
 namespace Audio {
-struct ResponseCurve_s00a3_8e40 {
-    void* mpData;        // +0
-    char pad4[0xc];      // +4..+0xf
-    void* mpInline;      // +0x10
-    char pad14[0x350];   // +0x14..+0x363
-    long double GetOutputValue(float x);      // 0x00a1a110
-    ~ResponseCurve_s00a3_8e40() { if (mpData && mpData != mpInline) operator delete[](mpData); }
-};
 class EmitterSndPlayer { public:
     char pad0[0x10];
-    ResponseCurve_s00a3_8e40 mAttenuationCurve;   // +0x10..+0x373
+    ResponseCurve mAttenuationCurve;   // +0x10..+0x373
     char pad374[0x18];                 // +0x374..+0x38b
     char pad38c[0x984];                // +0x38c..+0xd0f
     int md10;                          // +0xd10

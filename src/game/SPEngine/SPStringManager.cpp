@@ -9,6 +9,7 @@
 #include <intrin.h>
 #include <ctype.h>
 #include "EA/AutoRefCount.h"
+#include "SP/Accessor.h"
 using EA::AutoRefCount;
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 
@@ -172,9 +173,6 @@ virtual void v15();
 virtual void v16();
     virtual int RegisterFactory(int on, void* factory, int zero);   // +0x44
 };
-}
-namespace SP {
-IResMan* __cdecl GetResourceManager();   // 0x0067dcd0
 }
 namespace SP {
 struct FactoryCount {
@@ -390,8 +388,8 @@ void FUN_006b68a0()
 // @ 0x006b6920
 SP::cStringManager::~cStringManager()
 {
-    if (GetResourceManager())
-        GetResourceManager()->RegisterFactory(0, mpFactory, 0);
+    if ((IResMan*)SP::ResourceManager())
+        ((IResMan*)SP::ResourceManager())->RegisterFactory(0, mpFactory, 0);
     mpFactory = 0;
     delete mpDetokenizer;
     // members (AutoRefCount, StringSet) are destroyed by the compiler-generated epilogue
@@ -506,7 +504,7 @@ bool SP::cStringTableResourceFactory_s006b_6920::Create(IResKeySrc* pSrc, String
 SP::cStringManager::cStringManager()
 {
     mpFactory = new ("UI/SP::cString", 0, 0, 0, 0) cStringTableResourceFactory_s006b_6920();
-    GetResourceManager()->RegisterFactory(1, mpFactory, 0);
+    ((IResMan*)SP::ResourceManager())->RegisterFactory(1, mpFactory, 0);
     mpDetokenizer = new ("App/cStringDetokenizer", 0, 0, 0, 0) cStringDetokenizer();
 }
 
@@ -737,10 +735,11 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
         text.reserve(20000);
         uint32_t curId = 0xffffffff;
         uint32_t lastId = 0xffffffff;
+        enum { kParseId = 0, kReadText = 1, kSkipWhitespace = 2 };
         int state = 2;
         while (ch != 0) {
             switch (state) {
-            case 0:
+            case kParseId:
                 if (ch == '0') {
                     char c = Read();
                     if (c != 'x' && c != 'X') {
@@ -767,7 +766,7 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
                 }
                 state = 2;
                 break;
-            case 1: {
+            case kReadText: {
                 uint32_t off = chars.mpEnd - chars.mpBegin;
                 text.clear();
                 while (ch != 0 && ch != '\n' && ch != '\r') {
@@ -801,7 +800,7 @@ bool SP::cStringTableResourceFactory_s006b_6920::ReadResource(IKeyStream* pIn, S
                 state = 2;
                 break;
             }
-            case 2:
+            case kSkipWhitespace:
                 while (ch != 0 && ((ch >= 9 && ch <= 13) || ch == ' '))
                     ch = Read();
                 if (ch != 0) {

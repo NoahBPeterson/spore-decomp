@@ -547,7 +547,7 @@ struct SkinRef {
 struct Vec3 { float x, y, z; };
 struct SkinObj {
     void* vt; int mnRefCount; ThrRef mpThr; SkinKey mKey;
-    uint32_t mAbil[3]; uint32_t m24; uint32_t m28[3]; uint32_t pad34; Vec3 mPos[3];
+    uint32_t mAbil[3]; uint32_t m24; uint32_t m28[3]; uint32_t pad34; cSPColorRGB mPos[3];
     int m5c; int m60; uint8_t pad64; bool f65, f66, f67, f68, f69, f6a, f6b, f6c; uint8_t pad6d[3]; uint32_t pad70[5];
     SkinObj();                                  // @ 0x51df40
     int AddRef() { return mnRefCount++ + 1; }
@@ -609,12 +609,7 @@ extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
 bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
 void __cdecl Sub4615e0(uint32_t a, uint32_t b, int c, int d, const Vec3& v);
-struct SkinDesc {                               // the descriptor passed to the update
-    char pad[0x10]; uint32_t mId; char pad2[0x44]; uint32_t mModelType;
-    char pad3[0x30]; uint32_t mAbilA[3]; uint32_t mAbilB[3]; Vec3 mPos[3];
-    Vec3 GetPos(int i);                         // @ 0x4adca0 (sret)
-    uint32_t GetAbilA(int i);                   // @ 0x4adc60
-    uint32_t GetAbilB(int i);                   // @ 0x4adc80
+struct SkinDesc : public SP::cSPEditorModel {   // the descriptor passed to the update (a cSPEditorModel in retail)
     uint32_t ModelType() { return mModelType; }
 };
 template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -1742,22 +1737,22 @@ bool Ed::Update5200(SkinDesc* desc)
             GetSkinMgrA()->RemoveSkin(Skin());
             mpSkin = 0;
         }
-        Sub4615e0(mKey.a, mKey.c, 0, 0, desc->GetPos(0));
+        Sub4615e0(mKey.a, mKey.c, 0, 0, (const Vec3&)desc->GetSkinColor(0));
         mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
         Skin()->mpThr = Thr();
         Skin()->mKey = mKey;
         Skin()->m5c = MaxRef(((SP::cDirectPropertyList*)AppProp())->GetIntProperty(0xb8864eac), 0x40);
         Skin()->m60 = -1;
-        Skin()->f65 = (desc->mId != 0x3d97a8e4 && ((SP::cDirectPropertyList*)AppProp())->BoolProp(0x2853e342)) ? 1 : 0;
-        Skin()->f66 = desc->mId != 0x438f6347;
+        Skin()->f65 = (desc->mKey.mType != 0x3d97a8e4 && ((SP::cDirectPropertyList*)AppProp())->BoolProp(0x2853e342)) ? 1 : 0;
+        Skin()->f66 = desc->mKey.mType != 0x438f6347;
         Skin()->f67 = true;
         Skin()->f68 = false;
         Skin()->f69 = false;
         Skin()->f6a = true;
         for (int t28 = 0; t28 < 3; t28++) {
-            Skin()->mPos[t28] = desc->GetPos(t28);
-            Skin()->mAbil[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffect(t28);
-            Skin()->m28[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffectSeed(t28);
+            Skin()->mPos[t28] = desc->GetSkinColor(t28);
+            Skin()->mAbil[t28] = desc->GetSkinEffect(t28);
+            Skin()->m28[t28] = desc->GetSkinEffectSeed(t28);
         }
         IPropPtr p4;
         if (((PropMgr*)SP::PropertyManager())->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
@@ -1770,8 +1765,8 @@ bool Ed::Update5200(SkinDesc* desc)
                 }
             }
         }
-        if (desc->mId == 0x2b978c46) Skin()->m24 = 0xd723b947;
-        if (desc->mId == 0x3d97a8e4) {
+        if (desc->mKey.mType == 0x2b978c46) Skin()->m24 = 0xd723b947;
+        if (desc->mKey.mType == 0x3d97a8e4) {
             Skin()->m24 = 0;
             Skin()->mAbil[2] = 0;
             Skin()->mAbil[1] = 0;

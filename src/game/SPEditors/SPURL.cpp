@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char  gEmptyString[];        // @ 0x1667bac
@@ -58,7 +59,6 @@ uint8_t gMapBCmp = 0;     // 0x15f5be8
 extern char gEmptyString16[];                 // 0x01667bac
 extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
 extern const wchar_t gURLFormat[];  // 0x13f3da0
-void* __cdecl WStr_Format(void* dst, const void* fmt, ...);                         // 0x41e050
 uint32_t* __cdecl eastl_lower_bound(uint32_t* first, uint32_t* last,
                                     const uint32_t* key, int comp);                 // 0x549dc0
 struct CtorSprintf { char c; };
@@ -164,12 +164,12 @@ extern "C" bool MapLookup(uint32_t key, String8* out) throw(...)
 }
 
 // @ 0x006214c0
-extern "C" bool GetURL(uint32_t key, String8* out) throw(...)
+extern "C" bool GetURL(uint32_t key, eastl::basic_string<wchar_t>* out) throw(...)
 {
   URLEntryIt end = { gMapBEnd };
   URLEntryIt r = { eastl_lower_bound(gMapB, end.p, &key, (int)gMapBCmp) };
   if (r != end && key >= *r.p && r != r + 1) {
-    if (out != 0) WStr_Format(out, gURLFormat, *(String8*)(r.p + 1));
+    if (out != 0) out->sprintf(gURLFormat, *(String8*)(r.p + 1));
     return true;
   }
   return false;

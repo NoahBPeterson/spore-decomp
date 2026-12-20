@@ -189,7 +189,13 @@ namespace SP {
 struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, float c) : x(a), y(b), z(c) {} cSPVector3(const cSPVector3& c) : x(c.x), y(c.y), z(c.z) {} };
 }
 namespace SP {
-struct cSPMatrix3 { float m[9]; cSPMatrix3() {} cSPMatrix3(const cSPMatrix3&); };  // 0x0041cb40
+struct cSPMatrix3 {
+    float m[9];
+    cSPMatrix3() {}
+    void Assign(const cSPMatrix3& o) {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&o));
+    }
+};
 }
 namespace SP {
 cSPVector3 gSpineOffset;   // 0x015e7e34
@@ -204,7 +210,7 @@ struct cSPBBTransform {
     cSPVector3 offset;
     float scale;
     cSPMatrix3 rot;
-    cSPBBTransform() : flags(0), count(0), scale(1.0f), rot(gSpineOrient) {}
+    cSPBBTransform() : flags(0), count(0), scale(1.0f) { rot.Assign(gSpineOrient); }
 };
 }
 namespace SP {
@@ -551,7 +557,7 @@ void cHandleish::SetEnabled(bool enabled)
 // @ 0x005a8ad0
 SP::cSPEditorHandleSpine_s005a_7d00::cSPEditorHandleSpine_s005a_7d00()
 : mOffset(SP::gSpineOffset) {
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mOrient)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(SP::gSpineOrient)));
+    mOrient.Assign(SP::gSpineOrient);
 }
 
 // @ 0x005a8b20

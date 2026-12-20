@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
@@ -26,19 +27,6 @@ namespace Eapd {
 
 struct t_class;
 struct t_outlet;
-
-struct t_symbol {
-    uint32_t    mHash;            // +0x00
-    const char* mpName;           // +0x04
-};
-
-struct t_atom {
-    int a_type;                   // +0x00
-    union {
-        float    w_float;         // +0x04
-        t_symbol w_symbol;        // +0x04
-    } a_w;
-};
 
 struct t_outconnect {             // 0x08
     t_outconnect* oc_next;        // +0x00
@@ -84,8 +72,6 @@ extern const float g_13ec4d0;     // 100.0f
 extern const float g_140d204;     // 127.0f
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
-t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2);                     // 0x00a48ea0
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
 extern "C" bool      FUN_00a47f50(t_class* c, void* fn) throw(...);                               // 0x00a47f50
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
@@ -154,7 +140,7 @@ bool g_bng_setup()
     sym = gensym(&s, "empty");
     sGuiEmptySymbol = *sym;
     sym = gensym(&s, "bng");
-    spBngClass = class_new7(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
+    spBngClass = class_new(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
     bool ok = true;
     ok &= spBngClass != 0;
     ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
@@ -266,7 +252,7 @@ extern "C" uint8_t g_toggle_setup(void) throw(...)
     t_symbol* p = gensym(&s, "empty");
     sGuiEmptySymbol = *p;
     p = gensym(&s, "toggle");
-    spToggleClass = class_new7(*p, reinterpret_cast<void*>(toggle_new), 0, 0x44, 0, 9, 0);
+    spToggleClass = class_new(*p, reinterpret_cast<void*>(toggle_new), 0, 0x44, 0, 9, 0);
     uint8_t ok = spToggleClass != 0;
     ok &= 1;
     p = gensym(&s, "tgl");
@@ -363,7 +349,7 @@ extern "C" uint8_t g_hslider_setup(void) throw(...)
     p = gensym(&s, "hsl");
     sHsl = *p;
     p = gensym(&s, "hslider");
-    spSliderClass = class_new7(*p, reinterpret_cast<void*>(slider_new), 0, 0x48, 0, 9, 0);
+    spSliderClass = class_new(*p, reinterpret_cast<void*>(slider_new), 0, 0x48, 0, 9, 0);
     uint8_t ok = spSliderClass != 0;
     ok &= 1;
     p = gensym(&s, "vslider");
