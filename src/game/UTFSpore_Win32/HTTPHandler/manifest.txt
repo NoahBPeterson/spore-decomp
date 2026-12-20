@@ -3,6 +3,7 @@
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?EncodingFromName@Resource@XHTML@EA@@YAIPBD@Z  008fd0a0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?SetFilter@HTTPz@@QAEXPAULogFilter@@I@Z  008fd1a0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ??0D290@@QAE@H@Z  008fd290  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPHandler.cpp  ??1D2e0@@QAE@XZ  008fd2e0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?HandlerMsgCb@@YAXIIHPAUHMsg@@@Z  008fd350  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ??1HttpHandler@@UAE@XZ  008fd3d0  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?SetAcceptEncoding@HTTPy@@QAEXPBD@Z  008fd670  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

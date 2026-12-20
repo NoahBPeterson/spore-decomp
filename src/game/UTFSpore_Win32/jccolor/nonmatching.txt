@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00850b30  0  migrate: byte-exact in match/slices/s00850930/s00850930.cpp, not yet in src/game: 1-byte relocation offset shift, unresolved without header changes (also seen in an earlier migration attempt)

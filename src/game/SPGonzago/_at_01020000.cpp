@@ -38,6 +38,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 using SP::cPropertyList;
+float __cdecl FUN_00c70e20(void* planet, int mode);  // 0x00c70e20
 
 extern char g_014996a8[];                       // 0x14996a8 vtable
 extern char g_014996a4[];                       // 0x14996a4 vtable
@@ -288,6 +289,14 @@ struct cSPSpaceEconomyTuning {
     int   f0102f8d0(cEmpire* e, float* out);              // 0x0102f8d0
 };
 // ---- items of slice s0102f0d0 end
+
+// @ 0x01021140
+bool __cdecl FUN_01021140(void* a, void* b)
+{
+    float va = FUN_00c70e20(a, 2);
+    float vb = FUN_00c70e20(b, 2);
+    return vb > va;
+}
 
 // @ 0x010225d0
 void SimulateBackground(void* pStar, int32_t nDelta)

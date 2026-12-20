@@ -1,6 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPStar.cpp  ?Read@cStar_s00c8_aa60@@QAE_NH@Z  00c8b3e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?c8b520@@YA_NH@Z  00c8b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?sub_b560@Obj48@@QAEXXZ  00c8b560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStar.cpp  ?sub_b570@Obj48@@QAEXH@Z  00c8b570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStar.cpp  ?sub_b5c0@Obj48@@QAEXPAX@Z  00c8b5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?c8b5e0@@YAXPAUListArg@@@Z  00c8b5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ??0cStar_s00c8_aa60@@QAE@XZ  00c8b640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?sub_b700@Owner40@@QAEXXZ  00c8b700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

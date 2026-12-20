@@ -139,6 +139,13 @@ struct cICommandList {
 };
 class cIParser : public cICommandList { public:
     PADV(5) PADV(6) PADV(7) PADV(8) PADV(9) PADV(10) PADV(11) PADV(12) PADV(13) PADV(14) PADV(15) PADV(16) PADV(17) PADV(18) PADV(19) PADV(20)
+    PADV(21) PADV(22) PADV(23) PADV(24) PADV(25) PADV(26) PADV(27) PADV(28) PADV(29) PADV(30)
+    PADV(31) PADV(32)
+    virtual void PushBlock(cIBlockCommand* cmd);                           // slot 35 (16 pads above occupy 7..22; these 12 occupy 23..34)
+    PADV(36)
+    virtual bool ParseBool(const char* s);                                 // slot 37
+    PADV(38) PADV(39) PADV(40) PADV(41) PADV(42) PADV(43)
+    virtual Vector3T ParseVector3(const char* s);                          // slot 44
 };
 class cICommand { public:
     virtual void ParseLine(const cArguments& args);
@@ -146,8 +153,11 @@ class cICommand { public:
 class cCommandBase : public cICommand { public:
     cIParser* mParser; int mRefCount;
     cCommandBase();                                                        // @ 0x83c800
+    void OnRegister(cIParser* parser, cState* state);                      // @ 0x83c780
 };
 class cIBlockCommand : public cICommandList { public: };
+struct EnumTable;
+char ParseEnum(const char* s, const EnumTable* table);                     // @ 0x840bb0
 template<class T, class Base> struct cCommandStateT : public Base {
     T* mState;
     cCommandStateT() {}
@@ -156,12 +166,105 @@ template<class T> class cCommandT : public cCommandStateT<T, cCommandBase> { pub
 class cBlockCommandBase : public cIBlockCommand { public:
     cIParser* mParser; int mRefCount; cState* mChildState; uint32_t mCommands[8];
     cBlockCommandBase();                                                   // @ 0x83cdd0
+    void OnRegister(cIParser* parser, cState* state);                      // @ 0x83c780
+    void SetChildState(cState* state);                                     // @ 0xfd9450
 };
 template<class T> class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> { public: cBlockCommandT() {} };
 struct cEffectsParserBase { virtual ~cEffectsParserBase(); uint32_t mData[2]; };
-class cEffectsParser : public cEffectsParserBase, public cState { public: };
+class cEffectsParser : public cEffectsParserBase, public cState { public:
+    void AddDescription(const cArguments& args, const char* name, int type, void* desc); // @ 0xa6fc30
+};
 struct cSPSkinPaintFloodEffectCommand : public cCommandT<cEffectsParser> { void ParseLine(const cArguments& args); };
+
+extern "C" int __cdecl _strnicmp(const char*, const char*, size_t);
+extern "C" int __cdecl _stricmp(const char*, const char*);
+extern "C" int __cdecl isdigit(int);
+extern "C" long __cdecl atol(const char*);
+extern "C" size_t __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
+
+cSPVector3_s0053_4cf0 RGBToHSV(cSPVector3_s0053_4cf0 rgb);                 // @ 0x529d30
+inline float Clamp(float v, float hi)
+{
+    v = (0.0f > v) ? 0.0f : v;
+    v = (v < hi) ? v : hi;
+    return v;
+}
+
+extern const EnumTable kBlendModeEnum;                                     // @ 0x13f2a10
+struct cSPSkinPaintFloodEffectBlockCommand;
+template<class T> struct cPaintVariableCommand : public cCommandT<T> {
+    int mVarNum;
+    cPaintVariableCommand(int varNum) : mVarNum(varNum) {}
+    void ParseLine(const cArguments& args);
+};
+struct PaintCompatB : public cICommand {
+    cIParser* mParser; int mRefCount;
+    cSPSkinPaintFloodEffectBlockCommand* mState;
+    PaintCompatB();                                                         // @ 0x0053b1f0
+};
+struct PaintCompatM : public PaintCompatB {
+    PaintCompatM() {}
+};
+struct cPaintVarBumpCommand : public PaintCompatM {
+    int mVarNum;
+    cPaintVarBumpCommand(int varNum) : mVarNum(varNum) {}
+    void ParseLine(const cArguments& args);
+};
+struct cFloodHairFaceCameraCommand : public cCommandT<cSPSkinPaintFloodEffectBlockCommand> {
+    void ParseLine(const cArguments& args);
+};
+struct cFloodDiffuseColorCommand : public cCommandT<cSPSkinPaintFloodEffectBlockCommand> {
+    void ParseLine(const cArguments& args);
+};
 extern const char* kSPSkinPaintFloodName;                                  // @ 0x13f2a08
+
+// ---- items of slice s00535d00 used by RegisterPaintEvalCommands
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+
+struct PaintCompatBReg {                       // 0x10 bytes; out-of-line ctor at 0x0053b1f0
+    virtual void v0();
+    virtual void v1();
+    uint32_t pad[3];
+    PaintCompatBReg();                         // 0x0053b1f0
+};
+struct PaintCompatMReg : PaintCompatBReg {     // vtbl 0x013f2424 (ArgScript::PaintCompat)
+    PaintCompatMReg() {}
+    virtual void v0();
+};
+struct PaintVarCmd : PaintCompatMReg {         // 0x14 bytes, vtbl 0x013f2c74
+    int mVar;                                  // +0x10
+    PaintVarCmd(int v) { mVar = v; }
+    virtual void v0();
+};
+struct PaintCompatNormal : PaintCompatMReg {   // 0x10 bytes, vtbl 0x013f2bb4
+    PaintCompatNormal() {}
+    virtual void v0();
+};
+struct PaintCompatPosition : PaintCompatMReg { // 0x10 bytes, vtbl 0x013f2b8c
+    PaintCompatPosition() {}
+    virtual void v0();
+};
+struct PaintVarModifierB {                     // 0x34 bytes; out-of-line ctor at 0x0053cca0
+    virtual void v0();
+    virtual void v1();
+    uint32_t pad[12];
+    PaintVarModifierB();                       // 0x0053cca0
+};
+struct PaintVarModifierM : PaintVarModifierB { // vtbl 0x013f2c34 (ArgScript::PaintVarModifier)
+    PaintVarModifierM() {}
+    virtual void v0();
+};
+struct PaintVarModifier : PaintVarModifierM {  // vtbl 0x013f2c10
+    PaintVarModifier() {}
+    virtual void v0();
+};
+struct PaintRegistry {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void Register(const char* name, void* cmd);    // +0x18 (ret 8)
+};
+void RegisterPaintEvalCommands(PaintRegistry* reg);                         // @ 0x535e40
+extern const char* const kFloodPaintNames[0x13];            // 0x013f2980
 
 extern char gEmptyString[];                                                 // @ 0x1667bac
 struct eastl_allocator { void deallocate(void* p, size_t) { delete[] (char*)p; } };
@@ -183,6 +286,7 @@ struct cSPSkinPaintFloodEffectBlockCommand : public cBlockCommandT<cEffectsParse
     nSPSkinner::cPaintVarEvalList_s0053_4cf0* mpEvalList;                   // +0x4c
     int mCurrentModifier;                                                   // +0x50
     cSPSkinPaintFloodEffectBlockCommand() : cState(kStateID) { uint32_t unused; }
+    void OnRegister(cIParser* parser, cState* state);
 };
 }  // anonymous namespace
 
@@ -251,6 +355,86 @@ struct Elem20 {
 };
 // ---- items of slice s00536d40 end
 
+// @ 0x00534cf0
+void cSPSkinPaintFloodEffectBlockCommand::OnRegister(cIParser* parser, cState* state)
+{
+    mState = static_cast<cEffectsParser*>(state);
+    cBlockCommandBase::OnRegister(parser, state);
+    SetChildState(static_cast<cState*>(this));
+    AddCommand("hairFaceCamera", new("Skinner", 0, 0, 0, 0) cFloodHairFaceCameraCommand());
+    AddCommand("diffuseColor", new("Skinner", 0, 0, 0, 0) cFloodDiffuseColorCommand());
+    AddCommand("diffuseBlend", new("Skinner", 0, 0, 0, 0) cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>(0));
+    AddCommand("specularBlend", new("Skinner", 0, 0, 0, 0) cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>(1));
+    AddCommand("bumpBlend", new("Skinner", 0, 0, 0, 0) cPaintVarBumpCommand(2));
+    RegisterPaintEvalCommands((PaintRegistry*)this);
+}
+
+// @ 0x00534f80
+void cFloodDiffuseColorCommand::ParseLine(const cArguments& args)
+{
+    const char** argv = args.MainArguments(1);
+    if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
+        uint32_t index = atol(argv[0] + 5) - 1;
+        do { if (index >= 3) return; } while (0);
+        mState->mpDesc->mUserColorIndex = index;
+        mState->mpDesc->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
+    } else if (_stricmp(argv[0], "identity") == 0) {
+        mState->mpDesc->mUserColorIndex = -2;
+        mState->mpDesc->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
+    } else {
+        cSPVector3_s0053_4cf0 color = mParser->ParseVector3(argv[0]);
+        color[0] = Clamp(color[0], 1.0f);
+        color[1] = Clamp(color[1], 1.0f);
+        color[2] = Clamp(color[2], 1.0f);
+        mState->mpDesc->mUserColorIndex = -1;
+        mState->mpDesc->mUserColorHSV = RGBToHSV(color);
+    }
+}
+
+// @ 0x00535280
+template<class T>
+void cPaintVariableCommand<T>::ParseLine(const cArguments& args)
+{
+    const char** argv = args.MainArguments(1);
+    this->mState->mpDesc->mBlendModes[mVarNum] = ParseEnum(argv[0], &kBlendModeEnum);
+}
+template struct cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>;
+
+// @ 0x005352d0
+void cFloodHairFaceCameraCommand::ParseLine(const cArguments& args)
+{
+    const char** argv = args.MainArguments(1);
+    mState->mpDesc->mHairFaceCamera = mParser->ParseBool(argv[0]);
+}
+
+// @ 0x00535320
+namespace nSPSkinner {
+void Read(EA::IO::IStream* s, int version, cSPSkinPaintFloodDescription_s0053_4cf0* d)
+{
+    Read(s, &d->mEvalList);
+    ReadBool(s, &d->mHairFaceCamera);
+    ReadVector3(s, &d->mUserColorHSV);
+    ReadInt32(s, &d->mUserColorIndex, 1, 0);
+    ReadUInt8(s, (uint8_t*)&d->mBlendModes[0], 1);
+    ReadUInt8(s, (uint8_t*)&d->mBlendModes[1], 1);
+    ReadUInt8(s, (uint8_t*)&d->mBlendModes[2], 1);
+}
+}  // namespace nSPSkinner
+
+// @ 0x005353c0
+namespace nSPSkinner {
+void Write(EA::IO::IStream* s, const cSPSkinPaintFloodDescription_s0053_4cf0* d)
+{
+    Write(s, &d->mEvalList);
+    ::Write(s, d->mHairFaceCamera);
+    WriteVector3(s, &d->mUserColorHSV);
+    ::Write(s, (int32_t)d->mUserColorIndex);
+    ::Write(s, (uint8_t)d->mBlendModes[0]);
+    ::Write(s, (uint8_t)d->mBlendModes[1]);
+    ::Write(s, (uint8_t)d->mBlendModes[2]);
+}
+}  // namespace nSPSkinner
+
 // @ 0x005354a0
 namespace nSPSkinner {
 cSPSkinPaintFloodDescription_s0053_4cf0* cSPSkinPaintFloodDescription_s0053_4cf0::Create(EA::IO::IStream* s, int version)
@@ -285,6 +469,13 @@ cPaintVarEvalList_s0053_4cf0::cPaintVarEvalList_s0053_4cf0(const cPaintVarEvalLi
 }
 }  // namespace nSPSkinner
 
+// @ 0x00535cc0
+void cSPSkinPaintFloodEffectCommand::ParseLine(const cArguments& args)
+{
+    const char** argv = args.MainArguments(1);
+    mState->AddDescription(args, argv[0], 0x27, 0);
+}
+
 // @ 0x00535d00
 Vec16::Vec16(const Vec16& x)
 {
@@ -294,6 +485,20 @@ Vec16::Vec16(const Vec16& x)
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
     mpEnd = (Elem16*)uninitialized_copy16(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x00535e40
+void RegisterPaintEvalCommands(PaintRegistry* reg)
+{
+    for (int i = 0; i < 0x13; ++i)
+        reg->Register(kFloodPaintNames[i], new("ArgScript/PaintVariable", 0, 0, 0, 0) PaintVarCmd(i));
+    reg->Register("modifier", new("ArgScript/PaintVarModifier", 0, 0, 0, 0) PaintVarModifier());
+    reg->Register("rotate", new("ArgScript/PaintVariable", 0, 0, 0, 0) PaintVarCmd(2));
+    reg->Register("varyHue", new("ArgScript/PaintVariable", 0, 0, 0, 0) PaintVarCmd(7));
+    reg->Register("varySat", new("ArgScript/PaintVariable", 0, 0, 0, 0) PaintVarCmd(8));
+    reg->Register("varyVal", new("ArgScript/PaintVariable", 0, 0, 0, 0) PaintVarCmd(9));
+    reg->Register("compareNormal", new("ArgScript/PaintCompat", 0, 0, 0, 0) PaintCompatNormal());
+    reg->Register("comparePosition", new("ArgScript/PaintCompat", 0, 0, 0, 0) PaintCompatPosition());
 }
 
 // 0x00537240: not byte-exact; the byte-exact version is the lifted one in match/slices/s00537240/s00537240.cpp

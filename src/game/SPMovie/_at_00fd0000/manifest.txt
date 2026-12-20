@@ -7,3 +7,48 @@
 ../src/game/SPMovie/_at_00fd0000.cpp  ?vp6_alloc@@YAPAXI@Z  00fd2980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/SPMovie/_at_00fd0000.cpp  ?vp6_free@@YAXPAX@Z  00fd29b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/SPMovie/_at_00fd0000.cpp  ?vp6_bitreader_init@@YAXPAHPAE@Z  00fd29d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd2d00@@YIHPAUVp6BoolDecoder_s00fd2d00@@@Z  00fd2d00  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd2d60@@YAXHH@Z        00fd2d60  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd2e30@@YAXPAEPAI@Z   00fd2e30  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd2f80@@YAXPAEPAI@Z   00fd2f80  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd30a0@@YAXPAUVp6HuffState_s00fd30a0@@@Z  00fd30a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd34c0@@YAXH@Z        00fd34c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd3550@@YAXH@Z  00fd3550  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4090@@YAHH@Z  00fd4090  /O2 /MD /Gy /TP
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4170@@YAXH@Z  00fd4170  /O2 /MD /Gy /TP
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4520@@YAXPAHPAE@Z  00fd4520  /O2 /MD /Gy /TP
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4560@@YAIPAHI@Z  00fd4560  /O2 /MD /Gy /TP
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd45f0@@YAHH@Z         00fd45f0  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4780@@YAHPAX@Z       00fd4780  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd47a0@@YAPAXHH@Z      00fd47a0  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd47c0@@YAXPAH@Z       00fd47c0  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4880@@YAHPAH@Z       00fd4880  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd49b0@@YAXPAH@Z       00fd49b0  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4a20@@YAHPAHH@Z      00fd4a20  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4e50@@YAXPBIPAG@Z    00fd4e50  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4ed0@@YAXPBF0PAH@Z   00fd4ed0  /O2 /MD /Gy /TP /GS-
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd56c0@@YAXPBF0PAH@Z   00fd56c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5d50@@YAXPBF0PAI@Z   00fd5d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5d90@@YAXPAUVp6Ctx_s00fd52c0@@@Z  00fd5d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5e00@@YAHPAUVp6Ctx_s00fd52c0@@@Z  00fd5e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5e90@@YAXPAPAUVp6Ctx_s00fd52c0@@@Z  00fd5e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5fa0@@YAXXZ            00fd5fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5fc0@@YAXPAHPBI@Z     00fd5fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd6050@@YAPAXPBI@Z      00fd6050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _FUN_00fd6090                  00fd6090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd60b0@@YAXPAUScanBufs@@@Z  00fd60b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd60e0@@YAXPAUScanBufs@@@Z  00fd60e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd61f0@@YAXPAUScanBufs@@@Z  00fd61f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?vp6_scan_init@@YAHPAUScanBufs@@@Z  00fd6220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_scan_destroy  00fd62d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_scan_create  00fd6320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_expand  00fd6370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_fill_row  00fd64b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_add_pred  00fd6550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_add_rows  00fd6740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_dequant_rows  00fd6880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_ctx_create  00fd69c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  ?vp6_decode_row@@YAHPAUVp6Ctx@@H@Z  00fd6b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_decode_frame  00fd6bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_ctx_destroy  00fd6c10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_widen  00fd6c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

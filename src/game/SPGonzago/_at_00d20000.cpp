@@ -346,3 +346,63 @@ double GetTierBaseHeight(int tier)
     }
     return base;
 }
+
+// ---- items of slice s00d2eda0 begin
+struct IRefCounted_s00d2eda0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct TargetHolder_s00d2eda0 {
+    int                     mUnused;   // +0x00
+    IRefCounted_s00d2eda0*  mpTarget;  // +0x04
+
+    void OnMessage(int, unsigned int messageId);
+};
+
+extern "C" void FUN_00d40cc0(IRefCounted_s00d2eda0* target);   // 0x00d40cc0
+
+// @ 0x00d2eda0
+void TargetHolder_s00d2eda0::OnMessage(int, unsigned int messageId)
+{
+    if (messageId == 0x5107b1a)
+        FUN_00d40cc0(mpTarget);
+    if (mpTarget) {
+        IRefCounted_s00d2eda0* target = mpTarget;
+        mpTarget = 0;
+        target->Release();
+    }
+}
+// ---- items of slice s00d2eda0 end
+
+// ---- items of slice s00d2ffa0 begin
+struct IRefCounted_s00d2ffa0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+extern "C" void __cdecl operator_delete(void* p);   // 0x00f47380
+
+struct TargetOwner_s00d2ffa0 {
+    int                     mUnused;   // +0x00
+    IRefCounted_s00d2ffa0*  mpTarget;  // +0x04
+
+    ~TargetOwner_s00d2ffa0()
+    {
+        IRefCounted_s00d2ffa0* target = mpTarget;
+        if (target)
+            target->Release();
+    }
+
+    TargetOwner_s00d2ffa0* Destroy(unsigned int flags);
+};
+
+// @ 0x00d2ffa0
+TargetOwner_s00d2ffa0* TargetOwner_s00d2ffa0::Destroy(unsigned int flags)
+{
+    this->~TargetOwner_s00d2ffa0();
+    if (flags & 1)
+        operator_delete(this);
+    return this;
+}
+// ---- items of slice s00d2ffa0 end

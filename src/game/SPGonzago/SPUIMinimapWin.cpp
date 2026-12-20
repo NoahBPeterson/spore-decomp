@@ -844,6 +844,15 @@ public:
     int32_t         mCount;                              // +0x14
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);
+
+    // eastl::rbtree iterator is a single pointer with a copy ctor, so erase() takes it by value.
+    struct iterator {
+        cIconNode* mpNode;
+        explicit iterator(cIconNode* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    void erase(cIconNode** ppOut, iterator it);            // 0x00e0f1a0
+    void FindNode(cIconNode** ppOut, const uint32_t& key); // 0x00e5c780
 };
 class cSPUIMinimapWin_s00e0_f050 {
 public:
@@ -862,6 +871,32 @@ public:
     cIconNode*      mpFirstIcon;                         // +0x324
     uint8_t         pad328[8];                           // +0x328 .. +0x32f
     uint32_t        mIconCount;                          // +0x330
+};
+// stand-ins for cSPUIMinimapWin_s00e0_f050::RemoveIcon (0x00e0f9c0)
+struct cUIWindow_s00e0_f9c0 {
+    virtual void w000(); virtual void w004(); virtual void w008(); virtual void w00c();
+    virtual void w010(); virtual void w014(); virtual void w018(); virtual void w01c();
+    virtual void w020(); virtual void w024(); virtual void w028(); virtual void w02c();
+    virtual void w030(); virtual void w034(); virtual void w038(); virtual void w03c();
+    virtual void w040(); virtual void w044(); virtual void w048(); virtual void w04c();
+    virtual void w050(); virtual void w054(); virtual void w058(); virtual void w05c();
+    virtual void w060(); virtual void w064(); virtual void w068(); virtual void w06c();
+    virtual void w070(); virtual void w074(); virtual void w078(); virtual void w07c();
+    virtual void w080(); virtual void w084(); virtual void w088(); virtual void w08c();
+    virtual void w090(); virtual void w094(); virtual void w098(); virtual void w09c();
+    virtual void w0a0(); virtual void w0a4(); virtual void w0a8(); virtual void w0ac();
+    virtual void w0b0(); virtual void w0b4(); virtual void w0b8(); virtual void w0bc();
+    virtual void w0c0(); virtual void w0c4(); virtual void w0c8(); virtual void w0cc();
+    virtual void w0d0(); virtual void w0d4(); virtual void w0d8(); virtual void w0dc();
+    virtual void RemoveChild(cUIWindow_s00e0_f9c0* pChild);             // +0xe0
+    virtual void w0e4(); virtual void w0e8(); virtual void w0ec();
+    virtual cUIWindow_s00e0_f9c0* FindChild(uint32_t id, int flags);    // +0xf0
+};
+struct cMinimapHost_s00e0_f9c0 {
+    uint8_t                 pad000[4];                     // +0x000 .. +0x003
+    cUIWindow_s00e0_f9c0    mWindow;                       // +0x004
+    uint8_t                 pad008[0x314];                 // +0x008 .. +0x31b
+    cIconTree               mIcons;                        // +0x31c
 };
 // ---- items of slice s00e0f050 end
 
@@ -4207,6 +4242,84 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
 // @ 0x00e0f810
 cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
+}
+
+__declspec(noinline) void cIconTree::erase(cIconNode** ppOut, cIconTree::iterator it)
+{
+    --mCount;
+    cIconNode* pNext = (cIconNode*)RBTreeIncrement((RBNode*)it.mpNode);
+    RBTreeErase(it.mpNode, &mTree);
+    cRefCounted* pValue = it.mpNode->mpValue;
+    if (pValue)
+        pValue->Release();
+    operator delete[](it.mpNode);
+    *ppOut = pNext;
+}
+
+__declspec(noinline) void cIconTree::FindNode(cIconNode** ppOut, const uint32_t& key)
+{
+    cIconNode* anchor = (cIconNode*)&mTree;
+    cIconNode* n = *(cIconNode**)((char*)&mTree + 8);
+    cIconNode* lower = anchor;
+    while (n) {
+        if (n->mIconId >= key) {
+            lower = n;
+            n = *(cIconNode**)((char*)n + 4);
+        }
+        else {
+            n = *(cIconNode**)n;
+        }
+    }
+    if (lower != anchor && *(const volatile uint32_t*)&key >= lower->mIconId)
+        *ppOut = lower;
+    else
+        *ppOut = anchor;
+}
+
+// @ 0x00e0f9c0
+bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveIcon(uint32_t iconId, int first, int parentId)
+{
+    cMinimapHost_s00e0_f9c0* self = (cMinimapHost_s00e0_f9c0*)this;
+    if (parentId == 0) {
+        cIconNode* pFound;
+        self->mIcons.FindNode(&pFound, iconId);
+        if (pFound == (cIconNode*)&self->mIcons.mTree)
+            return true;
+        cUIWindow_s00e0_f9c0* pWindow = &self->mWindow;
+        cUIWindow_s00e0_f9c0* pChild = pWindow->FindChild(iconId, 0);
+        if (pChild)
+            pWindow->RemoveChild(pChild);
+        cIconNode* pNext;
+        self->mIcons.erase(&pNext, cIconTree::iterator(pFound));
+        pChild = pWindow->FindChild(iconId + 1, 0);
+        if (pChild)
+            pWindow->RemoveChild(pChild);
+        pChild = pWindow->FindChild(iconId + 3, 0);
+        if (!pChild)
+            return true;
+        pWindow->RemoveChild(pChild);
+        return true;
+    }
+    cUIWindow_s00e0_f9c0* pParent = self->mWindow.FindChild(parentId, 0);
+    if (pParent) {
+        cUIWindow_s00e0_f9c0* pChild = pParent->FindChild(iconId, 0);
+        if (pChild) {
+            pParent->RemoveChild(pChild);
+            pChild = pParent->FindChild(iconId + 1, 0);
+            if (pChild)
+                pParent->RemoveChild(pChild);
+            pChild = pParent->FindChild(iconId + 3, 0);
+            if (pChild)
+                pParent->RemoveChild(pChild);
+        }
+    }
+    cIconNode* pFound;
+    self->mIcons.FindNode(&pFound, iconId);
+    if (pFound != (cIconNode*)&self->mIcons.mTree) {
+        cIconNode* pNext;
+        self->mIcons.erase(&pNext, cIconTree::iterator(pFound));
+    }
+    return true;
 }
 
 // @ 0x00e0fb50

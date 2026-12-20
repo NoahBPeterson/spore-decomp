@@ -55,6 +55,14 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ExtinguishBuilding_Deactivate@@YAXPAVcGateCitizen@@HHHHPAVcExtinguishMemory@@@Z  00d963d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d913d0@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@@Z  00d913d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?DetectNearbyCreature_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHPAXPAE@Z  00d94440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FleeNearbyCreature_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHHHHPAUFleeContext@2@@Z  00d944c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AttackNearbyCreature_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHPAXPAEHPAUFleeContext@2@@Z  00d94590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?DamagedBuilding_Decide@CitizenTree@SP@@YAMPAVcSPCreatureCitizen_s00d94f40@@@Z  00d94f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d94fb0@CitizenTree@SP@@YAMPAUCitizen_s00d94fb0@@@Z  00d94fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RepairBuilding_Deactivate@CitizenTree@SP@@YAXPAUCitizen_s00d95260@@HHHHPAURepairState@2@HH@Z  00d95260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d955b0@@YAXPAUCreature_s00d955b0@@HHHHPAPAUIFace_s00d955b0@@@Z  00d955b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?Policeman_Activate@CitizenTree@SP@@YA_NPAUCreature_s00d95600@@HHHHPAUPolicemanState_s00d95600@12@HH@Z  00d95600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d95680@@YAXPAUCreature_s00d95680@@HHHHPAUNode_s00d95680@@@Z  00d95680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AttackNearbyTribe_Decide@CitizenTree@SP@@YAMPAVCitizen@2@HHHPAXPAE@Z  00d943b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FindNearestObj@CitizenTree@SP@@YAPAXPAPAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@P6A_NPAX@Z@Z  00d94c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93560@@YAEPAUcObj@@@Z  00d93560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

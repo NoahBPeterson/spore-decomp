@@ -72,6 +72,7 @@ class SpinnerDrawable { public:
     uint32_t pad[4];                        // +0x00 (vptrs, refcount, ...)
     UTFWin::Image_s0098_6680* mImages[3];              // +0x10 (indexed by part)
     void __thiscall CreateRenderables(UTFWin::RenderContext_s0098_6680* ctx, const float* rc, const DrawState* st);
+    bool GetNaturalSize(float* out, int unused, int idx);   // 0x986120
 };
 }
 }
@@ -116,6 +117,7 @@ struct WStrTmp {
 
 // ---- items of slice s00985ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
+#pragma pack(push, 4)
 class Stopwatch_s0098_5ad0 { public:
     uint64_t mnStartTime;                   // +0x00 (tested as one 64-bit value)
     uint64_t mnTotalElapsedTime;            // +0x08
@@ -125,6 +127,7 @@ class Stopwatch_s0098_5ad0 { public:
     void    Restart();                      // 00571E80 0x00571e80
     void    SetBoolProperty();              // 0093A2E0
 };
+#pragma pack(pop)
 }
 namespace EA {
 namespace UTFWinControls {
@@ -400,6 +403,12 @@ class WinSpinner_s0098_5ad0 : public Window, public IWinSpinner_s0098_5ad0 { pub
 }
 // ---- items of slice s00985ad0 end
 
+namespace EA { namespace UTFWinControls {
+struct RenderState { uint32_t flags, idx, s1, s0; };
+template <class T> inline const T& smax(const T& a, const T& b) { return (a > b) ? a : b; }
+}}
+#define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
+
 // ---- GetClassNameById (shape clones of GetName@AnimationCurveFactory; PDB names) ----
 namespace EA { namespace UTFWinControls {
 struct BasicFactory_SpinnerDrawable { const char* GetClassNameById(int); };
@@ -409,8 +418,181 @@ struct BasicFactory_WinSpinner { const char* GetClassNameById(int); };
 // @ 0x00985c70
 const char* EA::UTFWinControls::BasicFactory_SpinnerDrawable::GetClassNameById(int) { return "SpinnerDrawable"; }
 
+// @ 0x00985cf0
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetDrawable(void* d)
+{
+    void* r;
+    if (d) r = VSLOT(void*(__thiscall*)(void*), d, 0x10)(d);
+    else r = 0;
+    iw()->SetDrawable(r);
+    refresh = 1;
+}
+
+// @ 0x00985d30
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetValue(int v, char notify)
+{
+    int old = current;
+    if (v > maxVal) v = maxVal;
+    if (v < minVal) v = minVal;
+    if (v == old) return;
+    current = v;
+    if (notify) {
+        SpinnerMsg m;
+        m.type = 0xaf0b6441;
+        WinSpinner_s0098_5ad0* w = win();
+        m.src = w->id1 ? w->id1 : w->id0;
+        m.from = old;
+        m.to = v;
+        iw()->SendMessage(&m);
+    }
+    refresh = 1;
+}
+
+// @ 0x00985dc0
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetMinimumValue(int v, int notify)
+{
+    if (minVal != v) {
+        int c = current;
+        minVal = v;
+        SetValue(c, notify);
+        refresh = 1;
+    }
+}
+
+// @ 0x00985df0
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetMaximumValue(int v, int notify)
+{
+    if (maxVal != v) {
+        int c = current;
+        maxVal = v;
+        SetValue(c, notify);
+        refresh = 1;
+    }
+}
+
+// @ 0x00985e20
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetMode(int v)
+{
+    if (v != mode) {
+        mode = v;
+        refresh = 1;
+    }
+}
+
+// @ 0x00985e50
+bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnMouseDown(float x, float y, int a3, int button)
+{
+    (void)a3;
+    if (button == 8) {
+        timer.SetBoolProperty();
+        uint8_t c = (uint8_t)PickComponent(x, y);
+        selComp = c;
+        if (c != 0xff) {
+            SpinnerIWin* iw = (SpinnerIWin*)((char*)this + 4);
+            if (mgr->GetCapture(1) != iw) mgr->SetCapture(1, iw);
+            switch (selComp) {
+            case 1:
+                SetValue(current + deltaPerTick, 1);
+                timer.Restart();
+                break;
+            case 2:
+                SetValue(current - deltaPerTick, 1);
+                timer.Restart();
+                break;
+            }
+            iw->Invalidate();
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00985f30
+bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnMouseUp(float x, float y, int a3, int flags)
+{
+    (void)a3;
+    if (!(flags & 8)) {
+        SpinnerIWin* iw = this;
+        if (mgr->GetCapture(1) == iw) {
+            SpinnerIWin* p = (SpinnerIWin*)((char*)this + 4);
+            SpinnerIWin*& pCapture = p; mgr->ReleaseCapture(1, pCapture);
+        }
+        selComp = 0xff;
+        hlComp = (uint8_t)this->PickComponent(x, y);
+        timer.SetBoolProperty();
+        ((SpinnerIWin*)((char*)this + 4))->Invalidate();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00985fc0
+bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnMouseMove(float x, float y, int flags)
+{
+    (void)flags;
+    uint8_t h = PickComponent(x, y);
+    if (hlComp != h) {
+        hlComp = h;
+        ((SpinnerIWin*)((char*)this + 4))->Invalidate();
+    }
+    return true;
+}
+
+// @ 0x00986000
+bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnTick()
+{
+    Refresh();
+    if (timer.mnStartTime) {
+        if ((uint64_t)timer.GetElapsedTime() > (uint64_t)(uint32_t)tickPeriod) {
+            uint8_t c = selComp;
+            if (c == hlComp) {
+                switch (c) {
+                case 1: SetValue(current + deltaPerTick, 1); break;
+                case 2: SetValue(current - deltaPerTick, 1); break;
+                }
+            }
+            timer.Restart();
+        }
+    }
+    return true;
+}
+
+// @ 0x00986120
+bool EA::UTFWinControls::SpinnerDrawable::GetNaturalSize(float* out, int unused, int idx)
+{
+    (void)unused;
+    uint32_t u = (uint32_t)idx;
+    if (u <= 0 || u > 2 || mImages[idx] == 0) return false;
+    out[0] = (float)mImages[idx]->mWidth * 0.25f;
+    out[1] = (float)mImages[idx]->mHeight;
+    return true;
+}
+
 // @ 0x00986190
 const char* EA::UTFWinControls::BasicFactory_WinSpinner::GetClassNameById(int) { return "WinSpinner"; }
+
+// @ 0x009861a0
+bool EA::UTFWinControls::WinSpinner_s0098_5ad0::GetPreferredSize(int flag, float* out)
+{
+    (void)flag;
+    Refresh();
+    if (drawable) {
+        float w, h;
+        if (mode == 1) {
+            w = (compArea[1][2] - compArea[1][0]) + (compArea[2][2] - compArea[2][0]);
+            h = compArea[1][3] - compArea[1][1];
+            if (h < compArea[2][3] - compArea[2][1]) h = compArea[2][3] - compArea[2][1];
+        } else {
+            h = (compArea[2][3] - compArea[2][1]) + (compArea[1][3] - compArea[1][1]);
+            w = compArea[1][2] - compArea[1][0];
+            if (w < compArea[2][2] - compArea[2][0]) w = compArea[2][2] - compArea[2][0];
+        }
+        out[0] = smax(w, 14.0f);
+        out[1] = smax(h, 14.0f);
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00986360
 void* EA::UTFWinControls::IWinSpinner_s0098_5ad0::GetDrawable()
@@ -418,6 +600,18 @@ void* EA::UTFWinControls::IWinSpinner_s0098_5ad0::GetDrawable()
     EA::UTFWinControls::SpinnerDrawableIf* d = win()->drawable;
     if (d) return d->QueryInterface(0x6f0631df);
     return 0;
+}
+
+// @ 0x00986380
+void EA::UTFWinControls::IWinSpinner_s0098_5ad0::SetComponentDrawable(Image* p)
+{
+    Image* old = compDrawable;
+    if (p != old) {
+        if (p) p->AddRef();
+        compDrawable = p;
+        if (old) old->Release();
+    }
+    refresh = 1;
 }
 
 // @ 0x009863c0
@@ -431,6 +625,35 @@ bool EA::UTFWinControls::WinSpinner_s0098_5ad0::OnRebuild(int g)
     }
     ((EA::UTFWinControls::Window*)this)->OnPaintBase(g);
     return true;
+}
+
+// @ 0x00986420
+void EA::UTFWinControls::WinSpinner_s0098_5ad0::RenderComponent(int g, uint32_t idx)
+{
+    SpinnerDrawableIf* d = drawable;
+    if (d != 0 && d->QueryInterface(0x6f0631df)) {
+        RenderState st;
+        st.s1 = state1;
+        st.flags = 0;
+        st.idx = idx;
+        st.s0 = state0;
+        if (hlComp == idx && selComp == idx) st.flags = 3;
+        else if (hlComp == idx) st.flags = 2;
+        uint8_t wf = ((SpinnerIWin*)((char*)this + 4))->GetFlags();
+        if (!(wf & 2) || (current == maxVal && idx == 1) || (current == minVal && idx == 2))
+            st.flags = 1;
+        if (mode == 2) st.flags |= 0x80;
+        drawable->Render(g, &compArea[idx][0], &st);
+    }
+}
+
+// @ 0x00986510
+int EA::UTFWinControls::WinSpinner_s0098_5ad0::PickComponent(float x, float y)
+{
+    if (x >= compArea[1][0] && y >= compArea[1][1] && x < compArea[1][2] && y < compArea[1][3]) return 1;
+    if (x >= compArea[2][0] && y >= compArea[2][1] && x < compArea[2][2] && y < compArea[2][3]) return 2;
+    if (x >= compArea[0][0] && y >= compArea[0][1] && x < compArea[0][2] && y < compArea[0][3]) return 0;
+    return -1;
 }
 
 // @ 0x00986680

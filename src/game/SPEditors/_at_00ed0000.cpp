@@ -5683,6 +5683,54 @@ void C_s00edcfc0::f00edd440(float* outA, float* outB)
     *outB = t * area.h;
 }
 
+// ---- helpers moved from match/slices/s00edfed0 (0x00edff50) --------------------------------------
+struct TopicEntry_s00edff50 { int mId; int mKey; int mPad08; int mHandle; char mPad10[0x188 - 0x10]; };
+struct TopicList_s00edff50 {
+    TopicEntry_s00edff50* mpBegin;
+    TopicEntry_s00edff50* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct TopicOwner_s00edff50 { char mPad[0x84]; TopicList_s00edff50 mTopics; };
+struct Manager_s00edff50 {
+    void Lock();                     // FUN_00f45970
+    void Unlock();                   // FUN_00f45a80
+    int  Count();                    // FUN_00f3be30
+    void* Get(int i);                // FUN_00f3be60
+    void* Find(int x);               // FUN_00f3e8a0
+};
+struct X25_s00edff50 { bool IsSet(); };        // FUN_00f25ed0
+struct GlobalObj_s00edff50 {
+    char pad0[0x74];
+    Manager_s00edff50* f74;          // +0x74
+};
+bool __cdecl FUN_00f3b340(int x);    // 0x00f3b340
+struct HandleSource_s00edff50 { int FUN_00f416b0(int a, void* b, int c, int d, int e, int f, int g, int h); };   // 0x00f416b0
+static __forceinline Manager_s00edff50* Checklist_s00edff50() { return ((GlobalObj_s00edff50*)g_16c7aa4)->f74; }
+
+// @ 0x00edff50
+void __stdcall f_edff50(int key)
+{
+    Manager_s00edff50* const manager = ((GlobalObj_s00edff50*)g_16c7aa4)->f74;
+    for (int i = 0; i < manager->Count(); ++i) {
+        TopicOwner_s00edff50* const owner = (TopicOwner_s00edff50*)Checklist_s00edff50()->Get(i);
+        const int count = owner->mTopics.size();
+        for (int j = 0; j < 3; ++j) {
+            TopicEntry_s00edff50* const entry = (j < count) ? &owner->mTopics.mpBegin[j] : 0;
+            if (entry != 0 && FUN_00f3b340(entry->mId) && entry->mHandle == 0 && entry->mKey == key) {
+                X25_s00edff50* const topic = (X25_s00edff50*)Checklist_s00edff50()->Find(entry->mKey);
+                if (topic != 0 && topic->IsSet()) {
+                    const int handle = ((HandleSource_s00edff50*)manager)->FUN_00f416b0(i, entry, entry->mKey, 0, 0, 1, 0, 1);
+                    if (entry->mHandle != handle) {
+                        Checklist_s00edff50()->Lock();
+                        entry->mHandle = handle;
+                        Checklist_s00edff50()->Unlock();
+                    }
+                }
+            }
+        }
+    }
+}
+
 // globals this file uses, with the values the game starts with
 extern "C" char g_148a46c[4] = { -23, 26, -60, 7 };  // 0x0148a46c
 extern "C" char g_148a018 = 0;  // 0x0148a018

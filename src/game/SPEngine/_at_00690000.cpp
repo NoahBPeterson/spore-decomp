@@ -2,6 +2,8 @@
 // Object file: SPEngine/_at_00690000.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Thread/Mutex.h"
+#include "SP/cLocalInputState.h"
 #include <string.h>
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -19,6 +21,8 @@ extern "C" void FUN_00883780();                                 // 0x00883780
 __declspec(noinline) void* FUN_00920090();
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
+void RW_0x695dc0();                                // 0x00695dc0
+extern const unsigned int g_mutexInfiniteWait;     // 0x01408228 (holds 0xffffffff)
 
 // Vtable slot lookup: VFN(obj, byteOffset) yields the function pointer at that slot.
 #define VFN(o, off) (*(void***)(o))[(off) / 4]
@@ -48,6 +52,25 @@ struct cSerializerLazy {
     bool mbDone;            // +0x0c
     bool Resolve();
 };
+
+// The generated header gives SP::cLocalInputState its data members but not this method,
+// so the scroll-delta update lives on a stand-in that embeds the real class.
+namespace SP {
+struct cLocalInputState_s00697b40 {
+    cLocalInputState mState;   // mMouseWheelDelta is at +0x44
+    void AddScrollDelta(int delta, int b, int c, int d);
+};
+}  // namespace SP
+
+// SP::MutexLock has no generated header; declare it here next to its two out-of-line methods.
+namespace SP {
+class MutexLock {
+ public:
+    EA::Thread::Mutex* mMutex;  // +0
+    MutexLock(EA::Thread::Mutex* m);
+    ~MutexLock();
+};
+}  // namespace SP
 
 // Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
 struct Vec2f_s0069b650 {
@@ -197,12 +220,34 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
     return true;
 }
 
+// @ 0x00695e70
+void FUN_00695e70()
+{
+    RW_0x695dc0();
+}
+
 // @ 0x00697960
 extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
 {
     enum { kLocalInputStateSize = 0x48 };
     memset(p, 0, kLocalInputStateSize);
     return p;
+}
+
+// @ 0x00697b40
+void SP::cLocalInputState_s00697b40::AddScrollDelta(int delta, int b, int c, int d)
+{
+    (void)b;
+    (void)c;
+    (void)d;
+    mState.mMouseWheelDelta += (unsigned int)delta;
+}
+
+
+// @ 0x00697b70
+SP::MutexLock::~MutexLock()
+{
+    mMutex->Unlock();
 }
 
 // @ 0x0069b650

@@ -13,6 +13,7 @@
 #include "EA/Variant.h"
 #include "SP/cSPEditorVerbIconTray.h"
 #include <math.h>
+#include <ctype.h>
 #include "SP/cPropertyManager.h"
 #include "SP/cSPPalettePage.h"
 #include "SP/cSPVerbTrayCollection.h"
@@ -1982,6 +1983,39 @@ eastl::wstring_s005e_5d40 cSPEditorVerbIconData_s005e_5d40::GetIconDescription()
   return eastl::wstring_s005e_5d40();
 }
 }  // namespace SP
+
+struct cEntry12_s005e_8e20 { int id; int a; int b; };
+bool GetEntries_s005e_8e20(int a, int b, int* count, cEntry12_s005e_8e20** entries);  // 0x006a0ae0
+
+// @ 0x005e8e20
+bool HasEntry(int a, int b, int id) {
+  cEntry12_s005e_8e20* entries = 0;
+  int count;
+  if (GetEntries_s005e_8e20(a, b, &count, &entries)) {
+    for (int i = 0; i < count; i++)
+      if (entries[i].id == id) return true;
+  }
+  return false;
+}
+
+namespace eastl {
+inline wchar_t CharToLower_s005e_8e80(wchar_t c) {
+  if ((unsigned)c <= 0xff) return (wchar_t)tolower((uint8_t)c);
+  return c;
+}
+template <typename T>
+class basic_string_s005e_8e80 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  void make_lower() {
+    for (T* p = mpBegin; p < mpEnd; ++p) *p = (T)CharToLower_s005e_8e80(*p);
+  }
+};
+}
+
+// @ 0x005e8e80
+template void eastl::basic_string_s005e_8e80<wchar_t>::make_lower();
 
 // @ 0x005ed320
 namespace SP {

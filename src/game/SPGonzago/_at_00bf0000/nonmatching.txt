@@ -1,3 +1,4 @@
+00bf27a0  0  other: moved from match/slices/s00bf1ba0/s00bf1ba0.cpp
 00bf70b0  0  other: moved from match/slices/s00bf6cb0/s00bf6cb0.cpp
 00bf8a70 725 cCivilization::UseSuperweapon: complete (fire the superweapon at a position: availability checks, cooldown timer restart, noun / spawn / notification setup); not byte-exact - large function, our reconstruction of the spawn and notification sequence differs (ours 650 B vs 856 B). difftest WEAK (324/400 valid, 11.6% coverage) (flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00bf9300  918  COMPLETE cCivilizationHelper constraint/position setup (/O2 /MD /Gy /TP /arch:SSE /GS-). High-level equivalent uses the FunctionalMatch Constraint model and property/triangle queries; 559 vs 1009 bytes because the decompiled vector-insert and triangle-return plumbing is folded into local helpers. Equiv WEAK 400/400 valid, 10.4% coverage, no mismatch.

@@ -249,6 +249,39 @@ struct Ctx {
     void     FUN_0113b750(int, float, float);
     void     FUN_0113b810();
     void     FUN_0113b9d0();
+
+    // --- s0113baf0 / s0113cea0 callees and slice functions (moved batch 3) ---
+    void     D770();                              // 0x0114d770  DelayLine::Release
+    void     D840(int);                           // 0x0114d840  DelayLine::Resize
+    void     C00c2e4e0();                         // 0x00c2e4e0  NoOp
+    void     Ctor11547b0();                       // 0x011547b0
+    void     C1154ee0();                          // 0x01154ee0
+    void     C1154ca0(void*);                     // 0x01154ca0
+    void     M112c560();                          // 0x0112c560  System::Lock
+    void     M112c570();                          // 0x0112c570  System::Unlock
+    void     M112c5f0(void*);                     // 0x0112c5f0
+    void     M112c6e0();                          // 0x0112c6e0
+    void     M1154fa0();                          // 0x01154fa0
+    void     M1154fb0();                          // 0x01154fb0
+    void     M1154ee0();                          // 0x01154ee0
+    void     M68c1b0(uint32_t, uint32_t);         // 0x068c1b0
+    void     M11547e0();                          // 0x011547e0
+    void     SysFree(void*, int);                 // 0x0112c850  System::Free
+    bool     FUN_0113d930();                      // 0x0113d930
+    void     FUN_0113cb20();
+    uint8_t* FUN_0113cbb0(uint8_t);
+    uint8_t* FUN_0113cdd0(uint8_t);
+    void     FUN_0113ce00();
+    void     FUN_0113cf20();
+    void     FUN_0113cf70();
+    void     FUN_0113cff0(void*, int);
+    void     FUN_0113d200(int);
+    bool     FUN_0113d3a0(int, int, int);
+    int      FUN_0113d5d0();
+    void     FUN_0113d710();
+    void     FUN_0113d9f0();
+    void     FUN_0113dae0(int);
+    void     FUN_0113db70();
 };
 static inline void StoreBE(void* dst, uint32_t v)
 {
@@ -1563,4 +1596,1603 @@ bool Plugin_InitC(void* p)
     Plugin_CreateFir64(self->mSystem, self->mChannels, 0x40, fir);
     self->mFirOffset = (unsigned short)(fir - (char*)self);
     return true;
+}
+
+// ===========================================================================
+// Migrated from match/slices (see each // @ 0x marker).  Stand-in structs keep
+// the slice's exact layout and operation order; only names change.
+// ===========================================================================
+
+// shared helpers/declarations used by the migrated functions
+static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p + o); }
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern uint8_t g_vtbl_014c13b8[];                 // 0x014c13b8
+extern uint8_t g_vtbl_014c258c[];                 // 0x014c258c
+extern uint8_t g_vtbl_014c2fa8[];                 // 0x014c2fa8
+extern void* g_tbl_014bb508[];                    // 0x014bb508
+extern double    g_16e7b80;                       // 0x016e7b80
+extern uint32_t  g_16e7b88;                       // 0x016e7b88
+extern float     g_16e7b8c;                       // 0x016e7b8c
+extern uint16_t  g_16e7b90;                       // 0x016e7b90
+extern uint8_t   g_16e7b93;                       // 0x016e7b93
+extern "C" float g_014bedec;                      // 0x014bedec
+int  __cdecl BwGetSize(int);                      // 0x011538d0
+void* __cdecl BwCreate(void*, int, void*);        // 0x011538f0
+
+// thiscall stand-in for slice s0113baf0 (distinct from the Ctx above, which
+// the earlier migrated functions use).
+struct Ctx_s0113baf0 {
+    uint8_t b[0x800];
+    void     PlugInInit16();                 // 0x0114f4f0
+    void     InitSndPlayer1();               // 0x0112dbb0
+    void*    SysAlloc(uint32_t, const char*, int, int); // 0x0112c820
+    bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
+    void     RemoveTimer(void*);             // 0x0112dad0
+    void     SysLock();                      // 0x0112c600
+    void     SysUnlock();                    // 0x0112c620
+    uint32_t SysGetDec();                    // 0x0112dc80
+    void*    RegGet(void*);                  // 0x01133ed0
+    void*    DecoderFactory(void*, uint8_t, int, void*); // 0x01133fc0
+    uint32_t SubFeed(void*, int, int, int, int, int); // 0x0114c8c0
+    void     Ctor1153b00();                  // 0x01153b00
+    void     Ctor11546f0();                  // 0x011546f0
+    void     Ctor11547b0();                  // 0x011547b0
+    void     D770();                         // 0x0114d770
+    void     D730();                         // 0x0114d730
+    bool     DelayLineInit(int, int, uint32_t); // 0x0114d7b0
+    void     D840(int);                      // 0x0114d840
+    void     C1154ee0();                     // 0x01154ee0
+    void     C00c2e4e0();                    // 0x00c2e4e0
+    void     C1154ca0(void*);                // 0x01154ca0
+    uint64_t Get64();                        // 0x68c140
+    void     FUN_0113bf10(int, uint32_t*);
+    void     FUN_0113ca00(int, uint8_t*);
+};
+
+// @ 0x0113c060
+bool FUN_0113c060(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    uint8_t ch = B(p, 0x21);
+    uint8_t* edx = p + 0x28;
+    W(p, 0xc) = (uint32_t)edx;
+    _ReadWriteBarrier();
+    if (ch == 2)
+        B(p, 0x70) = 0;
+    else
+        B(p, 0x70) = (uint8_t)((ch != 4) + 1);
+    F(p, 0x28) = 1.0f; F(p, 0x58) = 1.0f;
+    F(p, 0x30) = 1.0f; F(p, 0x5c) = 1.0f;
+    F(p, 0x38) = 1.0f; F(p, 0x60) = 1.0f;
+    F(p, 0x40) = 1.0f; F(p, 0x64) = 1.0f;
+    F(p, 0x48) = 1.0f; F(p, 0x68) = 1.0f;
+    F(p, 0x50) = 1.0f; F(p, 0x6c) = 1.0f;
+    return true;
+}
+
+// @ 0x0113c120
+uint32_t FUN_0113c120(uint8_t* p)
+{
+    return (uint32_t)B(p, 8) + 0x28;
+}
+
+// @ 0x0113c130
+bool FUN_0113c130(uint8_t* p, float* src)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    uint8_t* base = (uint8_t*)(((unsigned)p + 0x2f) & ~7u);
+    W16(p, 0x24) = (uint16_t)((unsigned)base - (unsigned)p);
+    int ch = B(p, 0x21);
+    int i = 0;
+    if (src == 0) {
+        for (; i < ch; i++)
+            base[i] = (uint8_t)i;
+    } else {
+        for (; i < ch; i++)
+            base[i] = (uint8_t)(int)src[i];
+    }
+    return true;
+}
+
+// @ 0x0113c1d0
+bool FUN_0113c1d0(uint8_t* p)
+{
+    Func_c620(p, 0x28);
+    uint8_t* voice = (uint8_t*)P(p, 8);
+    F(p, 0x28) = 0.0f;
+    F(p, 0x30) = 1.0f;
+    F(p, 0xb0) = 0.0f;
+    F(p, 0xb4) = 1.0f;
+    W(p, 0x98) = 0;
+    F(voice, 0x28) = 700.0f - F(p, 0x18) + F(voice, 0x28);
+    F(p, 0x18) = 700.0f;
+    return true;
+}
+
+// @ 0x0113c290
+extern "C" __declspec(noinline) void FUN_0113c290(uint8_t* p, int param_2)
+{
+    if (p != 0) {
+        P(p, 0) = g_vtbl_014bc0fc;
+        uint8_t* e = p + 0x30;
+        int i = 5;
+        do {
+            ((Ctx_s0113baf0*)e)->PlugInInit16();
+            e += 0x10;
+        } while (--i >= 0);
+    }
+    if (param_2 != 0)
+        W(p, 0xc) = (uint32_t)(p + param_2);
+}
+
+// @ 0x0113c360
+int FUN_0113c360(uint8_t* p)
+{
+    return Plugin_GetSizeFir64(B(p, 8), 0x40) + 0xc0;
+}
+
+// @ 0x0113c380
+bool FUN_0113c380(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    F(p, 0x28) = 1000000.0f;
+    F(p, 0xb4) = 1000000.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x14) = 32.0f;
+    uint8_t* voice = (uint8_t*)P(p, 8);
+    F(voice, 0x28) = 64.0f - F(p, 0x18) + F(voice, 0x28);
+    F(p, 0x18) = 64.0f;
+    Plugin_GetSizeFir64(B(p, 0x21), 0x40);
+    uint32_t aligned = ((unsigned)p + 0xc7) & ~7u;
+    Plugin_CreateFir64(P(p, 4), B(p, 0x21), 0x40, (void*)aligned);
+    W16(p, 0xb8) = (uint16_t)(aligned - (unsigned)p);
+    return true;
+}
+
+// @ 0x0113c460
+int FUN_0113c460(uint8_t* p)
+{
+    return BwGetSize(B(p, 8)) + 0x50;
+}
+
+// @ 0x0113c480
+bool FUN_0113c480(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    F(p, 0x28) = 96000.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x30) = 4.0f;
+    F(p, 0x38) = 15000.0f;
+    BwGetSize(B(p, 0x21));
+    uint32_t aligned = ((unsigned)p + 0x57) & ~7u;
+    BwCreate(P(p, 4), B(p, 0x21), (void*)aligned);
+    uint8_t* voice = (uint8_t*)P(p, 8);
+    W16(p, 0x48) = (uint16_t)(aligned - (unsigned)p);
+    F(voice, 0x28) = 450.0f - F(p, 0x18) + F(voice, 0x28);
+    F(p, 0x18) = 450.0f;
+    return true;
+}
+
+// @ 0x0113c620
+void Func_c620(uint8_t* p, int param_2)
+{
+    if (p != 0) {
+        P(p, 0) = g_vtbl_014bc0fc;
+        uint8_t* e = p + 0x38;
+        int i = 5;
+        do {
+            ((Ctx_s0113baf0*)e)->PlugInInit16();
+            e += 0x10;
+        } while (--i >= 0);
+    }
+    if (param_2 != 0)
+        W(p, 0xc) = (uint32_t)(p + param_2);
+}
+
+// @ 0x0113c7a0
+bool FUN_0113c7a0(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    F(p, 0x28) = 0.0f;
+    F(p, 0xb4) = 0.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x14) = 32.0f;
+    uint8_t* voice = (uint8_t*)P(p, 8);
+    F(voice, 0x28) = 64.0f - F(p, 0x18) + F(voice, 0x28);
+    F(p, 0x18) = 64.0f;
+    Plugin_GetSizeFir64(B(p, 0x21), 0x40);
+    uint32_t aligned = ((unsigned)p + 0xc7) & ~7u;
+    Plugin_CreateFir64(P(p, 4), B(p, 0x21), 0x40, (void*)aligned);
+    W16(p, 0xb8) = (uint16_t)(aligned - (unsigned)p);
+    return true;
+}
+
+// @ 0x0113c870
+bool FUN_0113c870(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    F(p, 0x28) = 0.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x30) = 4.0f;
+    F(p, 0x38) = 15000.0f;
+    BwGetSize(B(p, 0x21));
+    uint32_t aligned = ((unsigned)p + 0x57) & ~7u;
+    BwCreate(P(p, 4), B(p, 0x21), (void*)aligned);
+    uint8_t* voice = (uint8_t*)P(p, 8);
+    W16(p, 0x48) = (uint16_t)(aligned - (unsigned)p);
+    F(voice, 0x28) = 450.0f - F(p, 0x18) + F(voice, 0x28);
+    F(p, 0x18) = 450.0f;
+    return true;
+}
+
+// @ 0x0113c950
+uint32_t FUN_0113c950(uint8_t* rec)
+{
+    uint8_t* self = (uint8_t*)P(rec, 4);
+    if (*(double*)(rec + 8) == 0.0 && F(rec, 0x10) == 0.0f) {
+        F(self, 0x64) = F(rec, 0x14);
+        B(self, 0x69) = 0;
+        B(self, 0x68) = 0;
+        return 0x20;
+    }
+    *(double*)(self + 0x30) = *(double*)(rec + 8);
+    F(self, 0x38) = F(rec, 0x10);
+    F(self, 0x3c) = F(rec, 0x14);
+    W(self, 0x40) = W(rec, 0x18);
+    B(self, 0x68) = 1;
+    return 0x20;
+}
+
+// @ 0x0113c9d0
+bool FUN_0113c9d0(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014c13b8;
+    float* value = (float*)(p + 0x28);
+    W(p, 0xc) = (uint32_t)value;
+    B(p, 0x68) = 0;
+    B(p, 0x69) = 0;
+    F(p, 0x64) = 1.0f;
+    *value = 1.0f;
+    return true;
+}
+
+// ===========================================================================
+// Migrated batch 2
+// ===========================================================================
+
+// ---- s01133a80: collection / decoder helpers -------------------------------
+extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count); // 0x01134200
+struct System_s01133a80 { void Free(void* p, int flags); };  // 0x0112c850
+struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
+struct CollBlock_s01133a80 { CollBlock_s01133a80* pnext; int count; };
+struct Collection_s01133a80 {
+    CollBlock_s01133a80* mBlockHead; CollBlock_s01133a80* mBlockTail;
+    int mBlockCount; CollNode_s01133a80* mFreeHead; CollNode_s01133a80* mUsedHead;
+    int mSize; int mCapacity;
+    CollBlock_s01133a80* PopBlock() {
+        CollBlock_s01133a80* b = mBlockHead;
+        if (b != 0) { mBlockHead = b->pnext; if (mBlockHead == 0) mBlockTail = 0; --mBlockCount; }
+        return b;
+    }
+    void FreeBlocks();  // 0x01133b70
+};
+
+// @ 0x01133b70
+void Collection_s01133a80::FreeBlocks()
+{
+    CollBlock_s01133a80* b = PopBlock();
+    while (b != 0) {
+        ((System_s01133a80*)g_pSystem)->Free(b, 0);
+        b = PopBlock();
+    }
+    mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;
+    mBlockCount = 0; mSize = 0; mCapacity = 0;
+}
+
+// @ 0x01133ea0
+void __fastcall FUN_01133ea0(int p)
+{
+    ((System_s01133a80*)*(void**)(p + 0xc))->Free((void*)p, 0);
+}
+
+// @ 0x01134260
+void __cdecl FUN_01134260(float* dst, float* src, float scale, uint32_t count)
+{
+    if (((((uint32_t)dst | (uint32_t)src) & 0xf) == 0) && ((count & 0xf) == 0))
+        FUN_01134200(dst, src, scale, count);
+    else {
+        float* end = dst + count;
+        if (dst < end) {
+            int diff = (int)src - (int)dst;
+            do { *dst = *(float*)(diff + (int)dst) * scale; dst = dst + 1; } while (dst < end);
+        }
+    }
+    volatile int barrier = 0; (void)barrier;
+}
+
+// @ 0x01134ae0
+struct FUN_01134ae0_Vt { virtual void v0(void) = 0; virtual void v1(int) = 0; };
+void __cdecl FUN_01134ae0(int* p)
+{
+    ((FUN_01134ae0_Vt*)p)->v1(0);
+    volatile int barrier = 0; (void)barrier;
+}
+
+// ---- s01134af0: MPEG layer III side information ----------------------------
+struct GrInfo_s01134af0 {
+    uint16_t part2_3_length; uint16_t big_values; uint16_t scalefac_compress;
+    uint8_t global_gain; uint8_t window_switching_flag; uint8_t block_type;
+    uint8_t mixed_block_flag; uint8_t region0_count; uint8_t region1_count;
+    uint8_t table_select[3]; uint8_t count1table_select; uint8_t subblock_gain[3];
+    uint8_t preflag; uint32_t scalefac_scale;
+};
+struct SideInfo_s01134af0 { uint32_t main_data_begin; uint8_t scfsi[2][4]; };
+class MpegBitReader_s01134af0 {
+public:
+    char pad00[0x18]; uint8_t mNumChannels; char pad19[7];
+    const uint8_t* mpData; char pad24[8]; uint32_t mCache; int mBitsInCache;
+    char pad34[7]; uint8_t mLsf; char pad3c[0x150 - 0x3c];
+    SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
+    uint32_t GetBits(int n) {
+        while (mBitsInCache < n) {
+            mCache |= (uint32_t)(*mpData++) << (24 - mBitsInCache);
+            mBitsInCache += 8;
+        }
+        uint32_t v = mCache >> (32 - n); mCache <<= n; mBitsInCache -= n; return v;
+    }
+};
+struct DecoderHeader_s01134af0 { char pad00[0x34]; };
+class MpegLayer3Owner_s01134af0 : public DecoderHeader_s01134af0, public MpegBitReader_s01134af0 {
+public:
+    bool ReadSideInfo();  // 0x01134b70
+};
+
+// @ 0x01134b70
+bool MpegLayer3Owner_s01134af0::ReadSideInfo()
+{
+    if (!mLsf) {
+        mSideInfo->main_data_begin = GetBits(9);
+        if (mNumChannels == 1) GetBits(5); else GetBits(3);
+        for (int ch = 0; ch < mNumChannels; ch++) {
+            mSideInfo->scfsi[ch][0] = (uint8_t)GetBits(1);
+            mSideInfo->scfsi[ch][1] = (uint8_t)GetBits(1);
+            mSideInfo->scfsi[ch][2] = (uint8_t)GetBits(1);
+            mSideInfo->scfsi[ch][3] = (uint8_t)GetBits(1);
+        }
+        for (int gr = 0; gr < 2; gr++) for (int ch = 0; ch < mNumChannels; ch++) {
+            GrInfo_s01134af0* g = &mGrInfo[ch][gr];
+            g->part2_3_length = (uint16_t)GetBits(12); g->big_values = (uint16_t)GetBits(9);
+            g->global_gain = (uint8_t)GetBits(8); g->scalefac_compress = (uint16_t)GetBits(4);
+            g->window_switching_flag = (uint8_t)GetBits(1);
+            uint8_t region1;
+            if (g->window_switching_flag) {
+                g->block_type = (uint8_t)GetBits(2); g->mixed_block_flag = (uint8_t)GetBits(1);
+                g->table_select[0] = (uint8_t)GetBits(5); g->table_select[1] = (uint8_t)GetBits(5);
+                g->subblock_gain[0] = (uint8_t)GetBits(3); g->subblock_gain[1] = (uint8_t)GetBits(3);
+                g->subblock_gain[2] = (uint8_t)GetBits(3);
+                if (g->block_type == 0) return false;
+                if (g->block_type == 2 && g->mixed_block_flag == 0) g->region0_count = 8;
+                else g->region0_count = 7;
+                region1 = (uint8_t)(20 - g->region0_count);
+            } else {
+                g->table_select[0] = (uint8_t)GetBits(5); g->table_select[1] = (uint8_t)GetBits(5);
+                g->table_select[2] = (uint8_t)GetBits(5); g->region0_count = (uint8_t)GetBits(4);
+                region1 = (uint8_t)GetBits(3); g->block_type = 0; g->mixed_block_flag = 0;
+            }
+            g->region1_count = region1; g->preflag = (uint8_t)GetBits(1);
+            g->scalefac_scale = GetBits(1); g->count1table_select = (uint8_t)GetBits(1);
+        }
+    } else {
+        mSideInfo->main_data_begin = GetBits(8);
+        if (mNumChannels == 1) GetBits(1); else GetBits(2);
+        for (int ch = 0; ch < mNumChannels; ch++) {
+            GrInfo_s01134af0* g = &mGrInfo[ch][0];
+            g->part2_3_length = (uint16_t)GetBits(12); g->big_values = (uint16_t)GetBits(9);
+            g->global_gain = (uint8_t)GetBits(8); g->scalefac_compress = (uint16_t)GetBits(9);
+            g->window_switching_flag = (uint8_t)GetBits(1);
+            if (g->window_switching_flag) {
+                g->block_type = (uint8_t)GetBits(2); g->mixed_block_flag = (uint8_t)GetBits(1);
+                g->table_select[0] = (uint8_t)GetBits(5); g->table_select[1] = (uint8_t)GetBits(5);
+                g->subblock_gain[0] = (uint8_t)GetBits(3); g->subblock_gain[1] = (uint8_t)GetBits(3);
+                g->subblock_gain[2] = (uint8_t)GetBits(3);
+                if (g->block_type == 0) return false;
+                if (g->block_type == 2 && g->mixed_block_flag == 0) g->region0_count = 8;
+                else { g->region0_count = 7; g->region1_count = 13; }
+            } else {
+                g->table_select[0] = (uint8_t)GetBits(5); g->table_select[1] = (uint8_t)GetBits(5);
+                g->table_select[2] = (uint8_t)GetBits(5); g->region0_count = (uint8_t)GetBits(4);
+                g->region1_count = (uint8_t)GetBits(3); g->block_type = 0; g->mixed_block_flag = 0;
+            }
+            g->scalefac_scale = GetBits(1); g->count1table_select = (uint8_t)GetBits(1);
+        }
+    }
+    return true;
+}
+
+struct BitReservoir {
+    char pad00[4]; uint32_t mBitPos; int mBitsInCache; uint32_t mCache; uint8_t mData[0x800];
+    uint32_t GetBits(unsigned n);  // 0x01134af0
+};
+
+// @ 0x01134af0
+uint32_t BitReservoir::GetBits(unsigned n)
+{
+    uint32_t result = 0;
+    if (n > 0) {
+        while (true) {
+            if (mBitsInCache == 0) {
+                mCache = (uint32_t)mData[mBitPos & 0x7ff] << 24; mBitPos++; mBitsInCache = 8;
+            }
+            int avail = mBitsInCache;
+            if (n < (unsigned)avail) {
+                result = (mCache >> (32 - n)) | (result << n); mCache <<= n; mBitsInCache -= (int)n; break;
+            }
+            result = (result << avail) | (mCache >> (32 - avail));
+            mBitsInCache = 0; n -= (unsigned)avail; if (n == 0) break;
+        }
+    }
+    return result;
+}
+
+extern "C" const signed char DAT_014cb344[];    // 0x014cb344
+extern "C" const signed char DAT_014cb354[];    // 0x014cb354
+extern "C" const unsigned char DAT_014cb368[];  // 0x014cb368
+extern "C" void* FUN_011e073e(void* p, int v, unsigned n); // 0x011e073e
+struct MpegScalefacDecoder {
+    char pad00[0x184]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
+    int16_t mScalefac[2][0x3e]; char pad2e0[0x2710 - 0x2e0]; BitReservoir mReservoir; int mUberBits;
+    void ReadScalefactors(int ch, int gr);                 // 0x01135350
+    void ReadScalefactorsInto(int ch, int gr, uint8_t* dst); // 0x011357f0
+};
+
+// @ 0x01135350
+void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
+{
+    GrInfo_s01134af0* gi = &mGrInfo[ch][gr];
+    int slen1 = DAT_014cb344[gi->scalefac_compress];
+    int slen2 = DAT_014cb354[gi->scalefac_compress];
+    int16_t* sf = mScalefac[ch]; BitReservoir* br = &mReservoir;
+    if (gi->window_switching_flag && gi->block_type == 2) {
+        if (gi->mixed_block_flag) {
+            for (int i = 0; i < 8; i++) sf[i] = (int16_t)br->GetBits(slen1);
+            int16_t* p0 = sf + 0x1a;
+            for (int j = 0; j < 3; j++) { int16_t* p1 = p0; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen1); p1 += 13; } p0 += 1; }
+            int16_t* p2 = sf + 0x1d;
+            for (int j = 0; j < 6; j++) { int16_t* p1 = p2; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen2); p1 += 13; } p2 += 1; }
+            int16_t* p3 = sf + 0x23; for (int k = 0; k < 3; k++) { *p3 = 0; p3 += 13; }
+        } else {
+            int16_t* p0 = sf + 0x17;
+            for (int j = 0; j < 6; j++) { int16_t* p1 = p0; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen1); p1 += 13; } p0 += 1; }
+            int16_t* p2 = sf + 0x1d;
+            for (int j = 0; j < 6; j++) { int16_t* p1 = p2; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen2); p1 += 13; } p2 += 1; }
+            int16_t* p3 = sf + 0x23; for (int k = 0; k < 3; k++) { *p3 = 0; p3 += 13; }
+        }
+    } else {
+        if (mSideInfo->scfsi[ch][0] == 0 || gr == 0)
+            for (int i = 0; i < 6; i++) sf[i] = (int16_t)br->GetBits(slen1);
+        if (mSideInfo->scfsi[ch][1] == 0 || gr == 0)
+            for (int i = 6; i < 11; i++) sf[i] = (int16_t)br->GetBits(slen1);
+        if (mSideInfo->scfsi[ch][2] == 0 || gr == 0)
+            for (int i = 11; i < 16; i++) sf[i] = (int16_t)br->GetBits(slen2);
+        if (mSideInfo->scfsi[ch][3] == 0 || gr == 0)
+            for (int i = 16; i < 21; i++) sf[i] = (int16_t)br->GetBits(slen2);
+        sf[0x15] = 0; sf[0x16] = 0;
+    }
+}
+
+// @ 0x011357f0
+void MpegScalefacDecoder::ReadScalefactorsInto(int ch, int gr, uint8_t* dst)
+{
+    int blockType = mGrInfo[ch][gr].block_type;
+    uint32_t compress = *(uint16_t*)((char*)&mGrInfo[ch][gr] + 4);
+    int sel = 0; uint32_t part[4] = {0, 0, 0, 0};
+    if (blockType == 2) gr = (mGrInfo[ch][gr].mixed_block_flag == 0) ? 1 : ((mGrInfo[ch][gr].mixed_block_flag != 1) - 1 & 2);
+    else gr = 0;
+    if (!((blockType == 1 || blockType == 3) && ch == 1)) {
+        if (compress < 400) {
+            part[0] = (compress >> 4) / 5; part[1] = (compress >> 4) % 5;
+            mGrInfo[ch][gr].preflag = 0; part[2] = compress >> 2 & 3; part[3] = compress & 3; sel = 0;
+        } else if (compress < 500) {
+            part[1] = (compress - 400) >> 2; part[0] = part[1] / 5; part[1] = part[1] % 5;
+            mGrInfo[ch][gr].preflag = 0; sel = 1; part[2] = compress & 3; part[3] = 0;
+        } else if (compress <= 0x1ff) {
+            part[0] = (compress - 500) / 3; part[1] = (compress - 500) % 3; part[2] = 0;
+            mGrInfo[ch][gr].preflag = 1; sel = 2; part[3] = 0;
+        }
+    }
+    if ((blockType == 1 || blockType == 3) && ch == 1) {
+        compress >>= 1;
+        if (compress < 0xb4) {
+            part[0] = compress / 0x24; part[1] = (compress % 0x24) / 6;
+            part[2] = (compress % 0x24) % 6; sel = 3;
+        } else if (compress < 0xf4) {
+            part[0] = (compress + 0xc) >> 4 & 3; part[1] = (compress - 4) >> 2 & 3;
+            part[2] = compress & 3; sel = 4;
+        } else if (compress <= 0xfe) {
+            part[0] = (compress - 0xf4) / 3; part[1] = (compress - 0xf4) % 3; part[2] = 0; sel = 5;
+        }
+        part[3] = 0; mGrInfo[ch][gr].preflag = 0;
+    }
+    FUN_011e073e(dst, 0, 0x2d);
+    const uint8_t* bands = &DAT_014cb368[(gr + sel * 3) * 4];
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        unsigned cnt = bands[i];
+        for (unsigned k = 0; k < cnt; k++) {
+            uint8_t v = 0; if (part[i] != 0) v = (uint8_t)mReservoir.GetBits(part[i]);
+            dst[n] = v; n++;
+        }
+    }
+}
+
+// ---- s01136df0 --------------------------------------------------------------
+// @ 0x01136df0
+unsigned FUN_01136df0() { return 0x150; }
+
+// ---- s0113a870: plug-in setup (lifted bodies) -------------------------------
+extern "C" unsigned char g_014b493c[];  // 0x014b493c
+extern "C" float g_13ef548;             // 0x013ef548
+extern "C" float g_0145464c;            // 0x0145464c
+extern "C" void FUN_0113ad10(unsigned char*, int);   // 0x0113ad10
+extern "C" void FUN_0113c620(unsigned char*, int);   // 0x0113c620
+struct C_0114e300_s0113a870 { void FUN_0114e300(); }; // 0x0114e300
+struct C_0114e370_s0113a870 { void FUN_0114e370(unsigned int, unsigned int); }; // 0x0114e370
+
+// @ 0x0113a870
+extern "C" bool __cdecl FUN_0113a870(int a4)
+{
+    int t1002, t1006, t1007, t1008; bool t1012;
+    if ((int)(a4) != (int)0) {
+        t1002 = (int)((int)(a4) + (int)80);
+        *(int*)((char*)((int)(a4))) = (int)((int)g_014b493c);
+        ((C_0114e300_s0113a870*)(t1002))->FUN_0114e300();
+    }
+    *(int*)((char*)((int)(a4)) + 76) = (int)((int)0);
+    _ReadWriteBarrier();
+    t1006 = (int)(*(unsigned char*)((char*)((int)(a4)) + 33));
+    t1007 = (int)(*(unsigned char*)((char*)((int)(a4)) + 32));
+    t1008 = (int)((int)(a4) + (int)80);
+    ((C_0114e370_s0113a870*)(t1008))->FUN_0114e370((unsigned int)(t1007), (unsigned int)(t1006));
+    *(int*)((char*)((int)(a4)) + 232) = (int)((int)0);
+    t1012 = true; return (bool)(t1012);
+}
+
+struct AudioSystemTotals_s0113a870 { char m_pad00[0x28]; float m_latencyTotal; };
+struct PlugInA_s0113a870 {
+    char m_pad00[8]; AudioSystemTotals_s0113a870* m_system; char m_pad0c[0x0c]; float m_latency;
+    char m_pad1c[0x0c]; float m_p28; char m_pad2c[4]; float m_p30; char m_pad34[4]; float m_p38;
+    char m_pad3c[0x64]; int m_pa0; char m_padA4[0x14]; float m_pb8; float m_pbc; float m_pc0;
+};
+
+// @ 0x0113ad50
+bool FUN_0113ad50(PlugInA_s0113a870* p)
+{
+    FUN_0113ad10((unsigned char*)p, 0x28);
+    p->m_p28 = 96000.0f; p->m_p30 = 1.0f; p->m_p38 = 3.0f;
+    p->m_pb8 = p->m_p28; p->m_pbc = p->m_p30; p->m_pc0 = p->m_p38; p->m_pa0 = 0;
+    float latency = 1500.0f;
+    p->m_system->m_latencyTotal += latency - p->m_latency; p->m_latency = latency;
+    return true;
+}
+
+// @ 0x0113c2d0
+struct PlugInB_s0113a870 {
+    char m_pad00[8]; AudioSystemTotals_s0113a870* m_system; char m_pad0c[0x0c]; float m_latency;
+    char m_pad1c[0x0c]; float m_p28; char m_pad2c[0x78]; float m_pa4;
+};
+bool FUN_0113c2d0(PlugInB_s0113a870* p)
+{
+    FUN_0113c290((unsigned char*)p, 0x28);
+    float a = g_13ef548; p->m_p28 = a; p->m_pa4 = a;
+    float latency = g_0145464c;
+    p->m_system->m_latencyTotal += latency - p->m_latency; p->m_latency = latency;
+    return true;
+}
+
+struct PlugInC_s0113a870 {
+    char m_pad00[8]; AudioSystemTotals_s0113a870* m_system; char m_pad0c[0x0c]; float m_latency;
+    char m_pad1c[0x0c]; float m_p28; char m_pad2c[4]; float m_p30;
+    char m_pad34[0x64]; int m_p98; char m_pad9c[0x14]; float m_pb0; float m_pb4;
+};
+
+// @ 0x0113c660
+bool FUN_0113c660(PlugInC_s0113a870* p)
+{
+    FUN_0113c620((unsigned char*)p, 0x28);
+    p->m_p28 = 96000.0f; p->m_p30 = 1.0f; p->m_pb0 = p->m_p28; p->m_pb4 = p->m_p30; p->m_p98 = 0;
+    float latency = 700.0f;
+    p->m_system->m_latencyTotal += latency - p->m_latency; p->m_latency = latency;
+    return true;
+}
+
+struct QueuedNode_s0113a870 { char m_pad00[0x0c]; QueuedNode_s0113a870* m_next; };
+struct PlayerSlot_s0113a870 { int m_value; char m_pad04[5]; unsigned char m_flag; char m_pad0a[2]; };
+struct PlayerCursor_s0113a870 { int m_p00; int m_p04; short m_p08; unsigned char m_mode; unsigned char m_p0b; int m_p0c; };
+struct PlayerState_s0113a870 {
+    char m_pad00[0x4c]; PlayerSlot_s0113a870 m_slots[20]; char m_pad13c[4];
+    QueuedNode_s0113a870* m_head; QueuedNode_s0113a870* m_tail; PlayerCursor_s0113a870 m_cursor;
+    char m_pad158[0x0e]; unsigned char m_p166; unsigned char m_p167; unsigned char m_p168;
+};
+struct PlayerCommand_s0113a870 { void* m_function; PlayerState_s0113a870* m_player; };
+static inline QueuedNode_s0113a870* PopQueued(PlayerState_s0113a870* p)
+{
+    QueuedNode_s0113a870* n = p->m_head;
+    if (n != 0) { p->m_head = n->m_next; if (p->m_head == 0) p->m_tail = 0; n->m_next = 0; }
+    return n;
+}
+
+// @ 0x0113ba40
+#pragma intrinsic(memset)
+int FUN_0113ba40(PlayerCommand_s0113a870* cmd)
+{
+    PlayerState_s0113a870* p = cmd->m_player;
+    PlayerCursor_s0113a870* c = &p->m_cursor;
+    memset(c, 0, sizeof(*c));
+    c->m_mode = 4;
+    for (QueuedNode_s0113a870* n = PopQueued(p); n != 0; n = PopQueued(p)) {}
+    for (int i = 0; i < 20; ++i) { p->m_slots[i].m_flag = 0; p->m_slots[i].m_value = 0; }
+    p->m_p167 = 0; p->m_p168 = 0; p->m_p166 = 0x10;
+    return 8;
+}
+#pragma function(memset)
+
+// ---- s0113baf0 tail ---------------------------------------------------------
+void FUN_0113bcf0(uint32_t*);
+
+// @ 0x0113bf10
+void Ctx_s0113baf0::FUN_0113bf10(int param_2, uint32_t* param_3)
+{
+    uint8_t* sys = (uint8_t*)P(this, 4);
+    if (param_2 == 0) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0x14;
+        W(q, 0) = (uint32_t)&FUN_0113bcf0; W(q, 4) = (uint32_t)this;
+        F(q, 8) = ((float*)param_3)[0]; F(q, 0xc) = ((float*)param_3)[1]; F(q, 0x10) = ((float*)param_3)[2];
+    } else if (param_2 == 1) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 8;
+        W(q, 0) = (uint32_t)&FUN_0113ba40; W(q, 4) = (uint32_t)this;
+    } else if (param_2 == 2) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0xc;
+        W(q, 0) = (uint32_t)&FUN_0113baf0; W(q, 4) = (uint32_t)this; W(q, 8) = param_3[0];
+    } else if (param_2 == 3) {
+        uint32_t key = param_3[0]; uint32_t x;
+        for (x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
+            if (x == key) { *(float*)(param_3 + 1) = 0.0f; return; }
+        int i = 0;
+        for (; i < 0x14; i++) if (W((char*)this + 0x4c + i * 0xc, 0) == key) break;
+        if (i < 0x14) *(float*)(param_3 + 1) = (B((char*)this + 0x55 + i * 0xc, 0) == 2) ? 1.0f : 0.0f;
+        else *(float*)(param_3 + 1) = 1.0f;
+    }
+}
+
+// @ 0x0113ca00
+struct ListEntry_s0113ca00 { void* fn; void* self; double d; float f0; float f1; int i; };
+void Ctx_s0113baf0::FUN_0113ca00(int param_2, uint8_t* param_3)
+{
+    uint8_t* sys = (uint8_t*)P(this, 4);
+    if (param_2 == 0) {
+        ListEntry_s0113ca00* q = (ListEntry_s0113ca00*)((char*)W(sys, 0x20) + W(sys, 0xb4));
+        W(sys, 0xb4) += 0x20;
+        q->fn = (void*)&FUN_0113c950; q->d = *(double*)(param_3 + 0);
+        q->f0 = *(float*)(param_3 + 8); q->f1 = *(float*)(param_3 + 0xc);
+        q->i = (int)*(float*)(param_3 + 0x10); q->self = this;
+    }
+}
+
+// ---- s0113c550 / s0113c710 lifted ------------------------------------------
+// @ 0x0113c550
+extern "C" bool __cdecl FUN_0113c550(int a4)
+{
+    int t1001, t1002; float t1006; int t1007; float t1008, t1009, t1010, t1011; bool t1012;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(t1001 + (int)64);
+        *(int*)((char*)(t1001)) = (int)((int)g_vtbl_014bc0fc);
+        ((C_01153b00*)(t1002))->FUN_01153b00();
+    }
+    t1006 = (float)((float)(g_013f1f04));
+    t1007 = (int)(t1001 + (int)40);
+    *(int*)((char*)(t1001) + 12) = (int)(t1007);
+    *(float*)((char*)(t1007)) = (float)(t1006);
+    t1008 = (float)((float)(g_014bedec));
+    *(float*)((char*)(t1001) + 48) = (float)(t1008);
+    t1009 = (float)((float)(DAT_01485720));
+    *(float*)((char*)(t1001) + 144) = (float)(t1006);
+    *(float*)((char*)(t1001) + 56) = (float)(t1009);
+    t1010 = (float)((float)(g_014bedec));
+    *(float*)((char*)(t1001) + 148) = (float)(t1010);
+    t1011 = (float)((float)0);
+    *(float*)((char*)(t1001) + 152) = (float)(t1009);
+    *(float*)((char*)(t1001) + 156) = (float)(t1011);
+    *(int*)((char*)(t1001) + 160) = (int)((int)0);
+    t1012 = true; return (bool)(t1012);
+}
+
+// @ 0x0113c710
+extern "C" bool __cdecl FUN_0113c710(int a4)
+{
+    int t1001; float t1007; int t1008; float t1009, t1010, t1011, t1012; bool t1013;
+    t1001 = (int)((int)(a4));
+    FUN_0113c290((uint8_t*)(t1001), 40);
+    t1007 = (float)((float)0);
+    t1008 = (int)(*(int*)((char*)(t1001) + 8));
+    *(float*)((char*)(t1001) + 40) = (float)(t1007);
+    *(float*)((char*)(t1001) + 164) = (float)(t1007);
+    t1009 = (float)((float)(g_0145464c));
+    t1010 = (float)(t1009);
+    t1011 = (float)(t1010 - (float)*(float*)((char*)(t1001) + 24));
+    t1012 = (float)(t1011 + (float)*(float*)((char*)(t1008) + 40));
+    *(float*)((char*)(t1008) + 40) = (float)(t1012);
+    *(float*)((char*)(t1001) + 24) = (float)(t1009);
+    t1013 = true; return (bool)(t1013);
+}
+
+// ===========================================================================
+// Migrated batch 3: s01135a30 (MPEG layer III Huffman / decoder state)
+// ===========================================================================
+extern "C" const int16_t g_14cb4e0[];      // 0x014cb4e0
+extern "C" const float g_14cb460[32];      // 0x014cb460
+extern "C" const uint8_t g_14cbcd0[];      // 0x014cbcd0
+extern "C" const float g_14cc17c[];        // 0x014cc17c
+extern "C" void __cdecl FUN_01165fa0(char*, char*);  // 0x01165fa0
+extern "C" void __cdecl FUN_011675c0(char*);         // 0x011675c0
+extern "C" void __cdecl FUN_0116ff30(char*, char*);  // 0x0116ff30
+extern "C" void __cdecl operator_delete(void* p);    // 0x00f47380
+extern "C" void __stdcall FUN_011357f0(int arg1, int arg2, uint8_t* out); // 0x011357f0
+
+struct Count1Table_s01135a30 { const uint8_t* mTable; uint16_t mBits; uint16_t mLen; };
+extern "C" Count1Table_s01135a30 g_15c0004[]; // 0x015c0004
+extern "C" const uint8_t g_14cbc30[];          // 0x014cbc30
+extern "C" const uint8_t g_14cbcb0[];          // 0x014cbcb0
+
+struct BitReader_s01135a30 {
+    int pad0; unsigned int mPos; unsigned int mBitsLeft; unsigned int mCache; uint8_t mBuf[0x800];
+    unsigned int FUN_01134af0(unsigned int n);   // 0x01134af0
+    __forceinline unsigned int Bit() {
+        if (mBitsLeft == 0) {
+            unsigned int p = mPos; mCache = (unsigned int)mBuf[p & 0x7ff] << 24;
+            mPos = p + 1; mBitsLeft = 8;
+        }
+        unsigned int c = mCache; mBitsLeft--; unsigned int bit = c >> 31; mCache = c + c; return bit;
+    }
+    __forceinline int BitPos() const { return (int)mPos * 8 - (int)mBitsLeft; }
+    __forceinline void SetPos(unsigned int bitsLeftTotal) {
+        mPos -= bitsLeftTotal >> 3; mBitsLeft = bitsLeftTotal & 7;
+        if (mBitsLeft) mCache = (unsigned int)mBuf[(mPos - 1) & 0x7ff] << (0x20 - mBitsLeft);
+    }
+};
+struct Pow43Calc_s01135a30 { void FUN_01143e70(int n, const int16_t* vals, float* out); }; // 0x01143e70
+struct HuffTable_s01135a30 { const int16_t* mTree; int pad; };
+struct GrInfo_s01135a30 {
+    uint16_t part2_3_length; uint16_t big_values; char pad4[2];
+    uint8_t gainIdx; uint8_t window_switching_flag; uint8_t block_type; uint8_t mixed_flag;
+    uint8_t region0_count; uint8_t region1_count; uint8_t table_select[3];
+    uint8_t count1table_select; char pad10[0x18 - 0x10];
+};
+struct Layer3Decoder_s01135a30 {
+    char pad0[0x34]; Pow43Calc_s01135a30 mPow43; char pad35[0x70 - 0x35];
+    uint8_t sfreq; char pad71[0x88 - 0x71]; HuffTable_s01135a30 mHuff[32];
+    GrInfo_s01135a30 mGr[1]; char pad1a0[0x2710 - 0x1a0]; BitReader_s01135a30 mBits;
+    void HuffmanDecode(int gr, int ch, float* xr, int extraBits);  // 0x01135ba0
+};
+static __forceinline void ApplyEscapes(Pow43Calc_s01135a30* calc, int n, const int16_t* vals,
+                                        const int16_t* idx, float* tmp, float* xr)
+{
+    calc->FUN_01143e70(n, vals, tmp);
+    for (int k = 0; k < n; k++) xr[idx[k]] = tmp[k] * xr[idx[k]];
+}
+
+// @ 0x01135ba0
+void Layer3Decoder_s01135a30::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
+{
+    int n = 0;
+    GrInfo_s01135a30* g = &mGr[ch + gr * 2];
+    const int endBit = g->part2_3_length + extraBits;
+    int region1Start, region2Start;
+    if (g->window_switching_flag && g->block_type == 2) { region1Start = 36; region2Start = 576; }
+    else {
+        const int base = sfreq * 30;
+        region1Start = g_14cb4e0[base + g->region0_count + 1];
+        region2Start = g_14cb4e0[base + g->region0_count + g->region1_count + 2];
+    }
+    const float gain = g_14cc17c[-(int)g->gainIdx];
+    const float ngain = -gain;
+    const float zero = 0.0f;
+    short s = 0;
+    int16_t idx[32]; __declspec(align(16)) float tmp[32]; int16_t vals[32];
+    const int count = g->big_values * 2;
+    for (int i = 0; i < count; i += 2, s += 2) {
+        int sel;
+        if (i < region1Start) sel = g->table_select[0];
+        else if (i < region2Start) sel = g->table_select[1];
+        else sel = g->table_select[2];
+        const int linbits = g_14cbcd0[sel];
+        const int16_t* p = mHuff[sel].mTree;
+        if (p == 0) { xr[s] = zero; xr[s + 1] = zero; continue; }
+        int v = *p;
+        while (v < 0) { p++; if (mBits.Bit()) p += -v; v = *p; }
+        int x = v >> 4, y = v & 0xf;
+        if (x == 15 && linbits) x = mBits.FUN_01134af0(linbits) + 15;
+        if (x != 0) {
+            if (mBits.Bit()) xr[s] = ngain; else xr[s] = gain;
+            if (x < 32) xr[s] = g_14cb460[x] * xr[s];
+            else { idx[n] = s; vals[n] = (int16_t)x; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
+        } else xr[s] = zero;
+        if (y == 15 && linbits) y = mBits.FUN_01134af0(linbits) + 15;
+        if (y != 0) {
+            if (mBits.Bit()) xr[s + 1] = ngain; else xr[s + 1] = gain;
+            if (y < 32) xr[s + 1] = g_14cb460[y] * xr[s + 1];
+            else { idx[n] = s + 1; vals[n] = (int16_t)y; n++; if (n >= 32) { ApplyEscapes(&mPow43, n, vals, idx, tmp, xr); n = 0; } }
+        } else xr[s + 1] = zero;
+    }
+    ApplyEscapes(&mPow43, n, vals, idx, tmp, xr);
+    const Count1Table_s01135a30* t = &g_15c0004[g->count1table_select];
+    int pos = mBits.BitPos();
+    while (pos < endBit && s < 0x240) {
+        const unsigned int code = mBits.FUN_01134af0(t->mBits);
+        const uint8_t* e = t->mTable + code * 2;
+        mBits.mBitsLeft += t->mBits - e[1];
+        mBits.SetPos(mBits.mBitsLeft);
+        const unsigned int flags = e[0];
+        if (flags & 8) { if (mBits.Bit()) xr[s] = ngain; else xr[s] = gain; } else xr[s] = zero;
+        if (flags & 4) { if (mBits.Bit()) xr[s + 1] = ngain; else xr[s + 1] = gain; } else xr[s + 1] = zero;
+        if (flags & 2) { if (mBits.Bit()) xr[s + 2] = ngain; else xr[s + 2] = gain; } else xr[s + 2] = zero;
+        if (flags & 1) { if (mBits.Bit()) xr[s + 3] = ngain; else xr[s + 3] = gain; } else xr[s + 3] = zero;
+        s += 4; pos = mBits.BitPos();
+    }
+    if (pos > endBit) { mBits.SetPos(pos + (mBits.mBitsLeft - endBit)); s -= 4; }
+    pos = mBits.BitPos();
+    if (pos < endBit) mBits.FUN_01134af0(endBit - pos);
+    if (s < 0x240) FUN_011e073e(&xr[s], 0, (0x240 - s) * 4);
+}
+
+struct MpegLayer3Base_s01135a30 {
+    void* mpVtbl;
+    void Init(); void Release(); void Reset(int); void Reset2(int); void Reset3();
+    int Open(); void Prepare(); void Finish(); int DecodeOpen();
+    int FUN_01134a60(int n);
+    void FUN_01144020(int ch, int gr, char* p);
+    void FUN_011443b0(int gr, char* p);
+    void FUN_01145d10(int ch, int gr, char* a, char* b);
+    void FUN_01146200(int ch, int gr, char* p);
+    void FUN_011467f0(int ch, int gr, char* p);
+    void FUN_01148050(int ch, int src, char* dst);
+};
+struct Layer3DecObj_s01135a30 {
+    void* mpVtbl; char pad04[0x2e - 0x04]; uint8_t mSampleRateIdx; char pad2f[0x48 - 0x2f];
+    uint16_t mGranuleCount; char pad4a[0x4b - 0x4a]; uint8_t mStarted; uint8_t mChannelCount;
+    char pad4d[0x54 - 0x4d]; int mpStreamA; int mpStreamB; char pad5c[0x6c - 0x5c];
+    uint8_t mFlag6c; uint8_t mFlag6d; char pad6e[0x6f - 0x6e]; uint8_t mFlag6f;
+    char pad70[0x71 - 0x70]; uint8_t mNumGranules; char pad72[0x308 - 0x72]; int m308;
+    char pad30c[0x2710 - 0x30c]; int m2710; int m2714; int m2718; char pad271c[0x2f20 - 0x271c];
+    int m2f20; int m2f24; char pad2f28[0x1a000];
+    Layer3DecObj_s01135a30* FUN_011368b0(int arg);             // 0x011368b0
+    Layer3DecObj_s01135a30* FUN_01136910(unsigned int flags);   // 0x01136910
+    int FUN_01136980(int arg, int arg2);                        // 0x01136980
+    void FUN_01135a30(int arg1, int arg2);                      // 0x01135a30
+    void FUN_01134b70();                                        // 0x01134b70
+    void FUN_01135350(int ch, int gr);                          // 0x01135350
+    int FUN_01136460(int arg1);                                 // 0x01136460
+};
+extern "C" char g_14a7e54[]; extern "C" char g_14a7f18[]; extern "C" char g_14a7f14[];
+
+// @ 0x01136860
+int __fastcall FUN_01136860(Layer3DecObj_s01135a30* self)
+{
+    self->mGranuleCount = 0x480;
+    if (self->mFlag6f != 0) self->mGranuleCount = 0x240;
+    uint8_t one = (self->mFlag6f == 0);
+    self->mFlag6c = 1; self->mFlag6d = 1; self->mNumGranules = one + 1;
+    self->m308 = 0; self->m2710 = 0; self->m2714 = 0; self->m2718 = 0;
+    return 0;
+}
+
+// @ 0x011368b0
+Layer3DecObj_s01135a30* Layer3DecObj_s01135a30::FUN_011368b0(int arg)
+{
+    Layer3DecObj_s01135a30* self = this;
+    self->mpVtbl = (void*)g_14a7e54;
+    MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)self + 0x34);
+    base->Init(); self->mpVtbl = (void*)g_14a7f18; base->mpVtbl = (void*)g_14a7f14;
+    self->m2710 = 0; self->m2714 = 0; self->m2718 = 0;
+    base->Reset(arg); base->Reset2(arg);
+    return self;
+}
+
+// @ 0x01136910
+Layer3DecObj_s01135a30* Layer3DecObj_s01135a30::FUN_01136910(unsigned int flags)
+{
+    Layer3DecObj_s01135a30* self = this;
+    MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)self + 0x34);
+    self->mpVtbl = (void*)g_14a7f18; base->mpVtbl = (void*)g_14a7f14; base->Release();
+    self->mpVtbl = (void*)g_14a7e54;
+    if (flags & 1) operator_delete(self);
+    return self;
+}
+
+// @ 0x01136960
+char __cdecl FUN_01136960(Layer3DecObj_s01135a30* self)
+{
+    self->m2f24 = 0; self->m2f20 = 0;
+    self->FUN_011368b0(self->mSampleRateIdx);
+    return 1;
+}
+
+// @ 0x01136980
+int Layer3DecObj_s01135a30::FUN_01136980(int arg, int arg2)
+{
+    Layer3DecObj_s01135a30* self = this;
+    if (self->mStarted != 0) ((MpegLayer3Base_s01135a30*)((char*)self + 0x34))->Reset3();
+    self->mStarted = 1; self->mpStreamA = arg; self->mpStreamB = arg;
+    if (arg == 0) return -1;
+    MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)self + 0x34);
+    if (base->Open() != 0) return -1;
+    base->Prepare(); FUN_01136860(self); base->Finish();
+    return 0;
+}
+
+// @ 0x01135a30
+void Layer3DecObj_s01135a30::FUN_01135a30(int arg1, int arg2)
+{
+    Layer3DecObj_s01135a30* self = this;
+    GrInfo_s01135a30* gr = (GrInfo_s01135a30*)((char*)self + 0x188 + (arg2 + arg1 * 2) * 0x18);
+    uint16_t* out = (uint16_t*)((char*)self + 0x1e8 + arg1 * 0x7c);
+    uint8_t local_38[56];
+    FUN_011357f0(arg1, arg2, local_38);
+    if (gr->window_switching_flag != 0 && gr->block_type == 2) {
+        if (gr->mixed_flag != 0) {
+            out[0] = local_38[0]; out[1] = local_38[1]; out[2] = local_38[2]; out[3] = local_38[3];
+            out[4] = local_38[4]; out[5] = local_38[5]; out[6] = local_38[6]; out[7] = local_38[7];
+            uint8_t* p = local_38 + 9; uint16_t* q = out + 0x27; int n = 9;
+            do { q[-0xd] = p[-1]; q[0] = p[0]; q[0xd] = p[1]; p += 3; q += 1; } while (--n != 0);
+            uint16_t* z = out + 0x23; int m = 3;
+            do { *z = 0; z += 0xd; } while (--m != 0);
+            return;
+        }
+        uint8_t* p2 = local_38 + 1; uint16_t* q2 = out + 0x24; int n2 = 0xc;
+        do { q2[-0xd] = p2[-1]; q2[0] = p2[0]; q2[0xd] = p2[1]; p2 += 3; q2 += 1; } while (--n2 != 0);
+        uint16_t* z = out + 0x23; int m = 3;
+        do { *z = 0; z += 0xd; } while (--m != 0);
+        return;
+    }
+    unsigned int i = 0;
+    do { out[i] = local_38[i]; i++; } while (i < 0x15);
+    out[0x15] = 0; out[0x16] = 0;
+}
+
+struct EALayer3Obj_s01135a30 {
+    char pad00[0x44]; int m44; char pad48[0x4c - 0x48]; uint8_t m4c;
+    char pad4d[0x6f - 0x4d]; uint8_t m6f; char pad70[0x71 - 0x70];
+    uint8_t m71; uint8_t m72; uint8_t m73; char pad74[0x77 - 0x74]; uint8_t m77;
+    char pad78[0x7c - 0x78]; int m7c; int m80; char pad84[0x184 - 0x84]; int* m184;
+    char pad188[0x2e0 - 0x188]; int m2e0; int m2e4; char pad2e8[0x2f4 - 0x2e8];
+    int m2f4; int m2f8; char* m2fc; char* m300; char* m304; int m308;
+    char pad30c[0x2710 - 0x30c]; int m2710; int m2714; int m2718;
+    unsigned int m271c; uint8_t m2720[0x800];
+};
+
+// @ 0x01136460
+int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
+{
+    EALayer3Obj_s01135a30* o = (EALayer3Obj_s01135a30*)this;
+    MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)this + 0x34);
+    BitReader_s01135a30* reservoir = (BitReader_s01135a30*)((char*)this + 0x2710);
+    char local_3f1c[12]; uint8_t local_3f10[2304]; uint8_t local_3610[4608];
+    uint8_t local_2410[2304]; char local_1b10[2304]; uint8_t local_1210[2304]; char local_910[2300];
+    unsigned int local_3f44; char* local_3f40; int local_3f3c;
+    char* local_3f38[4]; char* local_3f28; int local_3f24[2];
+    int iVar4, iVar7; unsigned int uVar5; uint8_t bVar1;
+    o->m184 = (int*)local_3f1c; local_3f24[0] = arg1; local_3f24[1] = arg1 + 0x1200;
+    iVar4 = base->DecodeOpen();
+    if (iVar4 == 0) {
+        if (o->m73 == 0) base->FUN_01134a60(0x10);
+        this->FUN_01134b70();
+        if (o->m6f == 0)
+            iVar4 = (o->m44 - ((((o->m77 != 3) - 1) & 0xfffffff1) + 0x20)) - (((o->m73 != 0) - 1) & 2);
+        else
+            iVar4 = (o->m44 - ((unsigned int)(o->m77 != 3) * 8 + 9)) - (((o->m73 != 0) - 1) & 2);
+        iVar7 = iVar4;
+        if (iVar4 > 0) {
+            do {
+                uint8_t uVar3 = (uint8_t)base->FUN_01134a60(8);
+                o->m2720[o->m2710 & 0x7ff] = uVar3; iVar7--; o->m2710 = (o->m2710 + 1) & 0x7ff;
+            } while (iVar7 != 0);
+        }
+        local_3f40 = (char*)((unsigned int)(o->m2714 * 8 - o->m2718) >> 3);
+        uVar5 = -(unsigned int)o->m2718 & 7;
+        if (uVar5 != 0) { reservoir->FUN_01134af0(8 - (int)uVar5); local_3f40 = (char*)((int)local_3f40 + 1); }
+        iVar7 = (o->m308 - *o->m184) - (int)local_3f40;
+        iVar4 = o->m308 + iVar4; o->m308 = iVar4;
+        if (iVar7 >= 0) {
+            if ((int)local_3f40 > 0x800) {
+                o->m308 = iVar4 - 0x800; o->m2714 = o->m2714 - 0x800;
+                if (o->m2718 != 0)
+                    o->m271c = (unsigned int)o->m2720[(o->m2714 - 1) & 0x7ff] << (0x20 - (char)o->m2718 & 0x1f);
+            }
+            for (; iVar7 > 0; iVar7--) reservoir->FUN_01134af0(8);
+            local_3f44 = 0;
+            if (o->m71 != 0) {
+                local_3f40 = (char*)((char*)o + 400);
+                do {
+                    local_3f38[0] = local_1b10; uVar5 = 0;
+                    local_3f38[1] = (char*)local_1210; local_3f38[2] = (char*)local_910;
+                    o->m2e4 = o->m2e0;
+                    if (o->m4c != 0) {
+                        do {
+                            iVar4 = o->m2714; iVar7 = o->m2718;
+                            if (o->m72 == 1) this->FUN_01135350((int)uVar5, local_3f44);
+                            else this->FUN_01135a30((int)uVar5, (int)local_3f44);
+                            char* pcVar2 = local_3f38[uVar5];
+                            g_15c0004[0].mLen = 0x1a; g_15c0004[1].mBits = 4;
+                            g_15c0004[0].mBits = 6; g_15c0004[0].mTable = g_14cbc30;
+                            g_15c0004[1].mTable = g_14cbcb0; g_15c0004[1].mLen = 0x1c;
+                            ((Layer3Decoder_s01135a30*)this)->HuffmanDecode((int)uVar5, (int)local_3f44, (float*)pcVar2, iVar4 * 8 - iVar7);
+                            base->FUN_01144020((int)uVar5, local_3f44, pcVar2);
+                            uVar5++;
+                        } while (uVar5 < o->m4c);
+                    }
+                    if (o->m4c == 2) {
+                        o->m2fc = (char*)local_2410; o->m300 = (char*)local_3f10; o->m304 = (char*)local_3610;
+                        base->FUN_011443b0(local_3f44, local_1b10);
+                    }
+                    uVar5 = 0;
+                    if (o->m4c != 0) {
+                        local_3f38[3] = local_3f40;
+                        do {
+                            char** ppcVar6;
+                            if (local_3f38[3][-1] == 0 || local_3f38[3][0] != 2) {
+                                char* pcVar2 = local_3f38[uVar5];
+                                ppcVar6 = local_3f38 + uVar5; *ppcVar6 = local_3f38[2]; local_3f38[2] = pcVar2;
+                            } else {
+                                ppcVar6 = local_3f38 + uVar5;
+                                base->FUN_01145d10((int)uVar5, local_3f44, local_3f38[uVar5], local_3f38[2]);
+                            }
+                            base->FUN_01146200((int)uVar5, local_3f44, local_3f38[2]);
+                            char* pcVar2 = *ppcVar6;
+                            FUN_01165fa0(local_3f38[2], pcVar2);
+                            o->m2f8 = o->m2f4;
+                            base->FUN_011467f0((int)uVar5, local_3f44, pcVar2);
+                            o->m80 = o->m7c;
+                            FUN_011675c0(pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
+                            iVar4 = local_3f24[uVar5]; local_3f28 = local_3f38[2]; local_3f3c = 0x12;
+                            do {
+                                base->FUN_01148050((int)uVar5, iVar4, local_3f28);
+                                local_3f28 += 0x80; iVar4 += 0x80;
+                            } while (--local_3f3c != 0);
+                            bVar1 = o->m4c; local_3f38[3] += 0x30; local_3f24[uVar5] = iVar4; uVar5++;
+                        } while (uVar5 < bVar1);
+                    }
+                    local_3f40 += 0x18; local_3f44++;
+                } while (local_3f44 < o->m71);
+            }
+            return 0;
+        }
+    }
+    return -1;
+}
+
+// ===========================================================================
+// Migrated batch 3: s0113baf0 (0x0113cab0 .. 0x0113ce00) and s0113cea0
+// (0x0113cea0 .. 0x0113db70).  Bodies follow the slices; calls and globals use
+// the declarations already in this file wherever possible.
+// ===========================================================================
+
+// other-TU callees (address in the comment)
+void op_delete(void*);                                                  // 0x00f47380  operator delete
+extern "C" __declspec(dllimport) unsigned int __stdcall timeGetTime();  // winmm!timeGetTime
+void ReChannelGainWrite(float**, float**, float, unsigned int, unsigned int, int); // 0x0112d590
+void FUN_01155330(void*, void*, int, int);                              // 0x01155330
+void FUN_011552a0(void*, float, float, int);                            // 0x011552a0
+void FUN_011551d0(void*, void*, int);                                   // 0x011551d0
+void FUN_01155110(void*, void*, int);                                   // 0x01155110
+
+// globals by address (not already declared above)
+extern uint8_t  g_16e6307;                        // 0x016e6307  dac running
+extern uint8_t  g_16e6300[];                      // 0x016e6300  EA::Audio::System*
+extern uint32_t g_16e7ba4;                        // 0x016e7ba4
+extern float    g_16e6380[];                      // 0x016e6380  channel gain matrix
+extern uint32_t g_14c2fb8[4];                     // 0x014c2fb8  KSDATAFORMAT_SUBTYPE_PCM
+extern uint8_t  g_14f8eb4[];                      // 0x014f8eb4  DirectSound GUID
+extern uint8_t* g_sys;                            // 0x016e61a8  rw::audio::core::System*
+
+// names the lifted FUN_0113cea0 uses (same addresses, from its slice)
+extern "C" unsigned char g_016e6300[];            // 0x016e6300
+extern "C" unsigned char g_016e6307[];            // 0x016e6307
+extern "C" unsigned char g_016e7b9c[];            // 0x016e7b9c
+extern "C" unsigned char g_016e7ba4[];            // 0x016e7ba4
+extern "C" unsigned char g_016e7ba8[];            // 0x016e7ba8
+
+// COM call through a vtable slot, read into a register before the call
+template <class FT> static inline FT Slot(void* obj, unsigned slot)
+{
+    void** vt = *(void***)obj;
+    FT volatile f = (FT)vt[slot];
+    return f;
+}
+static inline void Release(void* p)
+{
+    void* vt = *(void**)p;
+    void (__stdcall* volatile f)(void*) = (void(__stdcall*)(void*))((void**)vt)[2];
+    f(p);
+}
+struct WaveFmtExt {                               // WAVEFORMATEXTENSIBLE (0x28 bytes)
+    uint16_t wFormatTag, nChannels;
+    uint32_t nSamplesPerSec, nAvgBytesPerSec;
+    uint16_t nBlockAlign, wBitsPerSample, cbSize, wValidBits;
+    uint32_t dwChannelMask;
+    uint32_t guid[4];
+};
+
+// @ 0x0113cab0
+bool FUN_0113cab0(uint8_t* p)
+{
+    if (p != 0)
+        P(p, 0) = g_vtbl_014bc0fc;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x30) = 1.0f;
+    F(p, 0x28) = 1.0f;
+    return true;
+}
+
+// @ 0x0113cb20
+void Ctx::FUN_0113cb20()
+{
+    ((Ctx*)((char*)this + 0x5c))->D770();
+    if (*(uint8_t*)((char*)this + 0xb0) != 0)
+        ((Ctx*)g_sys)->RemoveTimer((char*)this + 0x98);
+}
+
+// @ 0x0113cb50
+void FUN_0113cb50(uint8_t* p)
+{
+    float a = F(p, 0x28);
+    if (a > F(p, 0x40))
+        F(p, 0x40) = a;
+    float rate = F(g_sys, 0xc0);
+    if (rate != F(p, 0x3c)) {
+        W(p, 0x38) = 0;
+        F(p, 0x3c) = rate;
+    }
+    int n = (int)(F(p, 0x40) * F(p, 0x3c));
+    if ((int)W(p, 0x68) < n)
+        ((Ctx*)(p + 0x5c))->D840(n);
+}
+
+// @ 0x0113cbb0
+uint8_t* Ctx::FUN_0113cbb0(uint8_t param_2)
+{
+    ((Ctx*)((char*)this + 0x98))->C00c2e4e0();
+    ((Ctx*)((char*)this + 0x5c))->D770();
+    P(this, 0) = g_vtbl_014bc0fc;
+    if (param_2 & 1)
+        op_delete(this);
+    return (uint8_t*)this;
+}
+
+// @ 0x0113cdd0
+uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
+{
+    Ctx* c = (Ctx*)W(this, 0x40);
+    P(this, 0) = g_vtbl_014c2fa8;
+    c->Ctor11547b0();
+    P(this, 0) = g_vtbl_014bc0fc;
+    if (param_2 & 1)
+        op_delete(this);
+    return (uint8_t*)this;
+}
+
+// @ 0x0113ce00
+void Ctx::FUN_0113ce00()
+{
+    ((Ctx*)g_16e7ba0)->C1154ee0();
+    uint8_t* sys = (uint8_t*)P(this, 4);
+    g_16e7b80 = *(double*)(sys + 8);
+    g_16e7b88 = W(sys, 0x58);
+    g_16e7b8c = F(sys, 0xc0);
+    g_16e7b90 = W16(sys, 0xf0);
+    g_16e7b93 = (B(g_sys, 0xf9) != 0) ? 1 : 0;
+    ((Ctx*)W(this, 0x24))->C1154ca0(&g_16e7b80);
+    W((uint8_t*)P(this, 4), 0xcc) = W((uint8_t*)W(this, 0x24), 0x3001c);
+    uint8_t* s2 = (uint8_t*)P(this, 4);
+    *(double*)(s2 + 8) += (double)F(s2, 0xbc);
+    g_16e7ba8 = 1;
+}
+
+// @ 0x0113cea0
+// byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
+struct C_0112c560 { void FUN_0112c560(); };        // 0x0112c560
+struct C_0112c570 { void FUN_0112c570(); };        // 0x0112c570
+struct C_0112c6e0 { void FUN_0112c6e0(); };        // 0x0112c6e0
+struct C_0113ce00 { void FUN_0113ce00(); };        // 0x0113ce00
+struct C_01154fa0 { void FUN_01154fa0(); };        // 0x01154fa0
+struct C_01154fb0 { void FUN_01154fb0(); };        // 0x01154fb0
+extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1009;
+    int t1013;
+    int t1017;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1028;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    t1005 = (int)(t1004);
+    ((C_0112c560*)(t1005))->FUN_0112c560();
+    if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
+        t1009 = (int)((int)(*(int*)g_016e6300));
+        ((C_01154fa0*)(t1009))->FUN_01154fa0();
+        t1013 = (int)(t1004);
+        *(int*)g_016e7ba8 = (int)((int)1);
+        ((C_0112c6e0*)(t1013))->FUN_0112c6e0();
+        if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
+            if ((int)(*(int*)g_016e7b9c) != (int)0) {
+                t1017 = (int)(t1003);
+                ((C_0113ce00*)(t1017))->FUN_0113ce00();
+                t1021 = (int)((int)1);
+                t1022 = (int)(t1021 - (int)(*(int*)g_016e7ba8));
+                *(int*)g_016e7ba4 = (int)((int)(*(int*)g_016e7ba4) + t1022);
+            }
+            t1023 = (int)((int)(*(int*)g_016e6300));
+            ((C_01154fb0*)(t1023))->FUN_01154fb0();
+        }
+    }
+    t1028 = (int)(t1004);
+    ((C_0112c570*)(t1028))->FUN_0112c570();
+    return;
+}
+
+// @ 0x0113cf20
+void Ctx::FUN_0113cf20()
+{
+    void* p = P(this, 0x50);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x50) = 0;
+    }
+    p = P(this, 0x4c);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x4c) = 0;
+    }
+    p = P(this, 0x48);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x48) = 0;
+    }
+}
+
+// @ 0x0113cf70
+void Ctx::FUN_0113cf70()
+{
+    void* p = P(this, 0x50);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x50) = 0;
+    }
+    p = P(this, 0x4c);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x4c) = 0;
+    }
+    p = P(this, 0x48);
+    if (p != 0) {
+        Release(p);
+        W(this, 0x48) = 0;
+    }
+    ((Ctx*)((char*)W(this, 0x40) + 8))->M68c1b0(0, 0);
+    ((Ctx*)W(this, 0x40))->M11547e0();
+    g_16e633c = 0;
+    g_16e6306 = 0;
+    *(double*)((char*)this + 0x90) = 0.0;
+    B(this, 0x9c) = 1;
+    W(this, 0x98) = timeGetTime();
+}
+
+// @ 0x0113cff0
+void Ctx::FUN_0113cff0(void* param_2, int param_3)
+{
+    if (param_3 == 0) {
+        memset(param_2, 0, (uint32_t)B(this, 0x89) << 8);
+        return;
+    }
+    if (g_16e6305 != 6) {
+        uint8_t* srcA = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x30010);
+        uint8_t* srcB = (uint8_t*)W((uint8_t*)W(this, 0x24), 0x3000c);
+        if (srcA == 0) {
+            memset(param_2, 0, (uint32_t)B(this, 0x89) << 8);
+            return;
+        }
+        float* local_30[6];
+        float* local_18[6];
+        for (uint32_t i = 0; i < 6; i++)
+            local_30[i] = (float*)(W(srcB, 4) + (uint32_t)W16(srcB, 0xe) * i * 4);
+        uint32_t n = g_16e6305;
+        for (uint32_t i = 0; i < n; i++)
+            local_18[i] = (float*)(W(srcA, 4) + (uint32_t)W16(srcA, 0xe) * i * 4);
+        ReChannelGainWrite(local_18, local_30, 1.0f, n, 6, 0x100);
+        uint8_t* o = (uint8_t*)W(this, 0x24);
+        uint32_t t = W(o, 0x30010);
+        W(o, 0x30010) = W(o, 0x3000c);
+        W(o, 0x3000c) = t;
+    }
+    FUN_01155330(g_16e6380, (void*)W((uint8_t*)W(this, 0x24), 0x3000c), g_16e6305, 0x100);
+    FUN_011552a0(g_16e6380, -1.0f, 1.0f, (uint32_t)g_16e6305 << 8);
+    uint8_t b = g_16e6305;
+    if (g_16e6304 != 0) {
+        float ramp = 0.0f;
+        uint32_t stride = g_16e6305;
+        uint8_t* end = (uint8_t*)g_16e6380 + stride * 0x200;
+        for (uint8_t* q = (uint8_t*)g_16e6380; q < end; q += stride * 4) {
+            for (uint32_t i = 0; i < stride; i++) {
+                *(float*)(q + i * 4) = (ramp * 0.0078125f) * *(float*)(q + i * 4);
+                b = g_16e6305;
+            }
+            stride = b;
+            ramp += 1.0f;
+        }
+        g_16e6304 = 0;
+    }
+    if (B(this, 0x44) != 0)
+        FUN_011551d0(param_2, g_16e6380, (uint32_t)b << 8);
+    else
+        FUN_01155110(param_2, g_16e6380, (uint32_t)b << 8);
+}
+
+// @ 0x0113d200
+void Ctx::FUN_0113d200(int nBytesIn)
+{
+    if (B(this, 0x9c) != 0)
+        return;
+    uint8_t* buf = (uint8_t*)P(this, 0x50);
+    int local_4, local_8;
+    int ok = (Slot<int(__stdcall*)(void*, int*, int*)>(buf, 4))(buf, &local_8, &local_4);
+    if (ok < 0) {
+        ((Ctx*)this)->FUN_0113cf70();
+        return;
+    }
+    uint32_t ch = B(this, 0x89);
+    uint32_t frames = (uint32_t)local_4 / ch;
+    int nBytes = nBytesIn;
+    if ((int)W(this, 0x64) + nBytes <= (int)frames)
+        nBytes += W(this, 0x60);
+    float fRate = F(this, 0x30) * 0.001f;
+    fRate = fRate * 5.0f;
+    int limit = _mm_cvt_ss2si(_mm_set_ss(fRate)) + (int)frames;
+    if (limit < nBytes) {
+        float target = ((float)(nBytes - (int)frames) / F(this, 0x30)) * 1000.0f;
+        if (target < F(this, 0x58))
+            F(this, 0x58) = target;
+        if (*(double*)((char*)this + 0x80) <= *(double*)((uint8_t*)P(this, 4) + 8)) {
+            float t2 = F(this, 0x58);
+            *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
+            if (t2 <= 10.0f) {
+                if (t2 < 5.0f)
+                    F(this, 0x54) = (5.0f - t2) + F(this, 0x54);
+            } else if (t2 < 500.0f) {
+                float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
+                F(this, 0x54) = v;
+                if (v < 25.0f)
+                    F(this, 0x54) = 25.0f;
+            }
+            F(this, 0x58) = 1000.0f;
+        }
+    } else {
+        if (*(double*)((char*)this + 0x70) < *(double*)((uint8_t*)P(this, 4) + 8))
+            F(this, 0x54) = F(this, 0x54) * 1.1f;
+        F(this, 0x58) = 1000.0f;
+        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
+    }
+    if (F(this, 0x54) > 200.0f)
+        F(this, 0x54) = 200.0f;
+}
+
+// @ 0x0113d3a0
+bool Ctx::FUN_0113d3a0(int ch, int rate, int is3d)
+{
+    uint32_t desc[9];
+    for (int i = 0; i < 9; i++) desc[i] = 0;
+    desc[0] = 0x24;
+    desc[1] = 1;
+    uint8_t* ds = (uint8_t*)P(this, 0x48);
+    int r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x4c, 0);
+    if (r >= 0) {
+        int fmtBytes = (is3d == 1) ? 4 : 2;
+        int bits     = (is3d == 1) ? 0x20 : 0x10;
+        WaveFmtExt wf;
+        wf.nBlockAlign = (uint16_t)(fmtBytes * ch);
+        wf.wFormatTag = 0xfffe;
+        wf.nChannels = (uint16_t)ch;
+        wf.nSamplesPerSec = (uint32_t)rate;
+        wf.nAvgBytesPerSec = (uint32_t)wf.nBlockAlign * (uint32_t)rate;
+        wf.wBitsPerSample = (uint16_t)bits;
+        wf.cbSize = 0x16;
+        wf.wValidBits = (uint16_t)bits;
+        wf.guid[0] = g_14c2fb8[0];
+        wf.guid[1] = g_14c2fb8[1];
+        wf.guid[2] = g_14c2fb8[2];
+        wf.guid[3] = g_14c2fb8[3];
+        if (wf.nChannels == 6) wf.dwChannelMask = 0x3f;
+        else if (wf.nChannels == 4) wf.dwChannelMask = 0x33;
+        else if (wf.nChannels == 2) wf.dwChannelMask = 3;
+        else if (wf.nChannels == 1) wf.dwChannelMask = 4;
+        if (ch < 3 && is3d == 0) {
+            wf.wFormatTag = 1;
+            wf.cbSize = 0;
+        }
+        B(this, 0x89) = (uint8_t)wf.nBlockAlign;
+        uint8_t* prim = (uint8_t*)P(this, 0x4c);
+        r = (Slot<int(__stdcall*)(void*, void*)>(prim, 0xe))(prim, &wf);
+        if (r >= 0) {
+            uint32_t bytes = ((uint32_t)wf.nSamplesPerSec * 500u / 1000u + 0xff) & 0xffffff00u;
+            for (int i = 0; i < 9; i++) desc[i] = 0;
+            desc[0] = 0x24;
+            desc[1] = 0x18000;
+            desc[2] = (uint32_t)wf.nBlockAlign * bytes;
+            desc[4] = (uint32_t)&wf;
+            W(this, 0x64) = (uint32_t)((int)bytes / 2);
+            W(this, 0x60) = bytes;
+            ds = (uint8_t*)P(this, 0x48);
+            r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x50, 0);
+            if (r >= 0)
+                return true;
+        }
+    }
+    void* p = P(this, 0x50);
+    if (p != 0) { Release(p); W(this, 0x50) = 0; }
+    p = P(this, 0x4c);
+    if (p != 0) { Release(p); W(this, 0x4c) = 0; }
+    return false;
+}
+
+// @ 0x0113d5d0
+int Ctx::FUN_0113d5d0()
+{
+    if (g_16e7b9c == 0)
+        return 0;
+    if (B(this, 0x9c) == 0)
+    {
+        uint8_t* const buffer = (uint8_t*)P(this, 0x50);
+        int playBytes;
+        uint32_t writeBytes;
+        if ((*(int(__stdcall***)(void*, int*, uint32_t*))buffer)[4](buffer, &playBytes, &writeBytes) < 0)
+            ((Ctx*)this)->FUN_0113cf70();
+        else
+        {
+            writeBytes /= B(this, 0x89);
+            const int lead = SseRoundToInt((F(this, 0x54) * 0.001f) * F(this, 0x30));
+            const int total = (int)W(this, 0x60);
+            int target = (lead + writeBytes + 0xff) & ~0xff;
+            if (target >= total)
+                target -= total;
+            int distance = target - (int)W(this, 0x5c);
+            if ((distance < 0 && distance > -(int)W(this, 0x64)) || distance > (int)W(this, 0x64))
+                distance = 0;
+            else if (distance < 0)
+                distance = (int)(W(this, 0x60) - W(this, 0x5c)) + target;
+            int queued = (int)W(this, 0x5c) - playBytes / B(this, 0x89);
+            if (queued < 0)
+                queued += total;
+            F(this, 0x38) = (float)queued / F((uint8_t*)P(this, 4), 0xc0);
+            return distance;
+        }
+    }
+    const uint32_t elapsed = timeGetTime() - W(this, 0x98);
+    const int due = (int)((double)elapsed * F((uint8_t*)P(this, 4), 0xc0) * 0.001 - *(double*)((char*)this + 0x90));
+    if (due < 0)
+        return 0;
+    if ((uint32_t)due < 0x100)
+        return 0;
+    return (uint32_t)due / 0x100 * 0x100;
+}
+
+// @ 0x0113d710
+void Ctx::FUN_0113d710()
+{
+    if (g_16e7b9c != 0) {
+        if (g_16e7b9c == 1)
+            ((Ctx*)this)->FUN_0113cf20();
+        g_16e7b9c = 0;
+    }
+    g_16e6307 = 0;
+    uint32_t tmp = 0;
+    ((Ctx*)P(this, 4))->M112c5f0(&tmp);
+    uint32_t p = W(this, 0x24);
+    if (p != 0)
+        ((Ctx*)P(this, 4))->SysFree((void*)p, 0);
+}
+
+// @ 0x0113d770
+int FUN_0113d770(uint32_t* rec)
+{
+    if (g_16e7b9c != 0) {
+        if (g_16e7b9c == 1)
+            ((Ctx*)P(rec, 4))->FUN_0113cf20();
+        g_16e7b9c = 0;
+        ((Ctx*)(void*)g_16e7ba0)->M1154ee0();
+    }
+    return 8;
+}
+
+// @ 0x0113d9f0
+void Ctx::FUN_0113d9f0()
+{
+    if (((Ctx*)this)->FUN_0113d930() && g_16e633c != 0 &&
+        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, _mm_cvt_ss2si(_mm_set_ss(F(this, 0x30))), B(this, 0x44) != 0)) {
+        uint8_t* buf = (uint8_t*)P(this, 0x50);
+        uint32_t size = (uint32_t)B(this, 0x89) * W(this, 0x60);
+        void* ptr1;
+        uint32_t bytes1;
+        int r = (Slot<int(__stdcall*)(void*, int, uint32_t, void**, uint32_t*, int, int, int)>(buf, 0xb))
+                (buf, 0, size, &ptr1, &bytes1, 0, 0, 0);
+        if (r >= 0) {
+            memset(ptr1, 0, size);
+            r = (Slot<int(__stdcall*)(void*, void*, uint32_t, int, int)>(buf, 0x13))(buf, ptr1, size, 0, 0);
+            if (r >= 0) {
+                r = (Slot<int(__stdcall*)(void*, int, int, int)>(buf, 0xc))(buf, 0, 0, 1);
+                if (r >= 0) {
+                    B(this, 0x9c) = 0;
+                    return;
+                }
+            }
+        }
+    }
+    ((Ctx*)this)->FUN_0113cf70();
+}
+
+// @ 0x0113dae0
+void Ctx::FUN_0113dae0(int param_2)
+{
+    if (g_16e7b9c == 2)
+        return;
+    if (g_16e7b9c == 1 && B(this, 0x9c) == 0)
+        return;
+    g_16e6304 = 1;
+    W(this, 0x5c) = 0;
+    F(this, 0x58) = 1000.0f;
+    uint8_t* src = (uint8_t*)P(this, 4);
+    *(double*)((char*)this + 0x80) = *(double*)(src + 8) + 10.0;
+    W(this, 0x68) = 5;
+    *(double*)((char*)this + 0x70) = *(double*)(src + 8) + 1.0;
+    if (param_2 == 0) {
+        ((Ctx*)this)->FUN_0113d9f0();
+        g_16e7b9c = 1;
+    } else if (param_2 == 1) {
+        g_16e7b9c = 2;
+    }
+}
+
+// @ 0x0113db70
+void Ctx::FUN_0113db70()
+{
+    if (g_16e7b9c != 0)
+    {
+        const uint32_t state = g_16e7b9c;
+        if (g_16e7b9c == 1)
+            FUN_0113cf20();
+        g_16e7b9c = 0;
+        if (state == 1)
+            FUN_0113dae0(0);
+        else if (state == 2)
+        {
+            g_16e6304 = 1;
+            uint8_t* const system = (uint8_t*)P(this, 4);
+            W(this, 0x5c) = 0;
+            *(double*)((char*)this + 0x80) = *(double*)(system + 8) + 10.0;
+            F(this, 0x58) = 1000.0f;
+            *(double*)((char*)this + 0x70) = *(double*)(system + 8) + 1.0;
+            W(this, 0x68) = 5;
+            g_16e7b9c = state;
+        }
+    }
 }

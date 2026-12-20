@@ -11,3 +11,54 @@
 00a64470 57 AssetSlot::Ctor: 57 diff; compiler reorders the constant-field stores; source order and register (ecx=this) match. Store-scheduling artifact. difftest: PASS.
 00a64560 49 regalloc: 2026-12-19: 5 differing lines left (79 bytes, retail 81): only the copy of the next pointer into a second register is missing. Tried an inline unlink function and member, a barrier and a volatile read between the two loads, and an iterator with pre- and post-increment. Earlier: schedule: EapdAssetManager::FreeAll: 51 diff; list unlink+free loop matches; MSVC hoists the [cur+4] load ahead of the [cur] load. difftest: UNSUPPORTED (0/400 valid; synthetic list head is unmapped => fault(write)). 2026-12-17: retail is `mov esi,[cur]; mov ecx,[cur+4]; mov edx,esi; mov [ecx],edx; mov [edx+4],ecx` (a register copy of next before the unlink); the current source gives 6 diff lines (it re-reads [cur] after the first store). Tried without a match: typed nodes with prev/next locals in every order, reusing `next`, a copied `n2 = next`, an iterator struct, __restrict on prev, an inline Remove() member in four spellings, advancing before removing (9-29 lines). prove.py UNKNOWN.
 00a645c0 157 EapdAssetManager::RearrangeLists: 201 diff; two circular-list splice loops; original has a longer inlined form. difftest: UNSUPPORTED (0/400 valid; write/fetch faults).
+
+# ---- round-3 migration: slice bodies copied into this file; byte-exactness in src/game not yet verified (shell/check unavailable)
+00a616c0  0  migrate: byte-exact in match/slices/s00a616c0/s00a616c0.cpp, not yet in src/game: check unavailable
+00a632e0  0  migrate: byte-exact in match/slices/s00a62ec0/s00a62ec0.cpp, not yet in src/game: check unavailable
+00a64e50  0  migrate: byte-exact in match/slices/s00a64e50/s00a64e50.cpp, not yet in src/game: check unavailable
+00a655e0  0  migrate: byte-exact in match/slices/s00a655e0/s00a655e0.cpp, not yet in src/game: check unavailable
+00a65a90  0  migrate: byte-exact in match/slices/s00a65a90/s00a65a90.cpp, not yet in src/game: check unavailable
+00a665e0  0  migrate: byte-exact in match/slices/s00a665e0/s00a665e0.cpp, not yet in src/game: check unavailable
+00a674d0  0  migrate: byte-exact in match/slices/s00a674d0/s00a674d0.cpp, not yet in src/game: check unavailable
+00a68880  0  migrate: byte-exact in match/slices/s00a68880/s00a68880.cpp, not yet in src/game: check unavailable
+00a68fe0  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: stand-in class name changes the manifest symbol
+00a69070  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
+00a690d0  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
+00a69150  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
+00a69180  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
+00a691a0  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
+00a691c0  281  Ctx::DispatchLookup: complete; table stride 0x20 lookup, register/loop shape differs; flags /O2 /MD /Gy /EHsc /TP; difftest PASS (232 valid, 75.5% cov)
+00a69490  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
+00a695a0  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: stand-in RefObject name changes the manifest symbol
+00a69630  1078  Ctx::Serialize: complete; now declared `bool` (original sets al=1 before ret 4; pointer-only callers so caller-deps UNKNOWN); large serializer (two tables 0x01675ec0/0x01675a00), register/flow shape differs; flags /O2 /MD /Gy /EHsc /TP; difftest WEAK after fix (207 valid, 36.2% cov)
+00a69b20  0  other: moved from match/slices/s00a691c0/s00a691c0.cpp
+00a69c20  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
+00a69c80  0  other: moved from match/slices/s00a691c0/s00a691c0.cpp
+00a69d60  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
+00a69db0  0  other: moved from match/slices/s00a691c0/s00a691c0.cpp
+00a69e50  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: ?assign@RefVec@@QAEAAU1@ABU1@@Z is already defined in src/game/SPGonzago/_at_00470000.cpp (link duplicate)
+00a69f40  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
+00a69f90  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: stand-in RefVec name changes the manifest symbol
+00a6a0e0  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
+00a6a120  371  schedule: 2026-12-18: as an eastl vector insert(position, n, value) it is down to the reference count decrement: retail loads, adds -1, stores and tests the count, cl uses dec in memory; volatile and helper forms were worse. Earlier: RefVec::insert(position,n,value): complete; the n==0 early-out is the first test here but retail tests capacity first (`ja` forward to the grow block placed at the end of the function) and tests n==0 after it, so the fast fill/move paths and the ecx=this preserve differ (451 vs 449 bytes). flags: /O2 /MD /Gy /EHsc /TP; difftest WEAK after fix (174 valid, 12.5% cov)
+00a6a2f0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6a400  146  regalloc: (2026-12-18) eastl::uninitialized_copy over a generic_iterator wrapper (current iterator returned through the hidden pointer) with a __forceinline vector copy constructor gives 177 of 177 bytes; only edi and ebx are swapped (retail: destination in edi, &source.mpEnd in ebx). Earlier: CopySlots20: complete; 0x14-stride slot copy loop (source slot + dest tail), loop/register scheduling differs; flags /O2 /MD /Gy /EHsc /TP; ours 160 vs orig 177 bytes; difftest WEAK (150 valid inputs, 12.3% cov)
+00a6a4c0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6a530  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6a610  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6a6a0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6a810  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: TrueType is a generated header class (COPY) and renaming it changes the manifest symbol
+00a6a940  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6aa00  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6aaa0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6ac70  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
+00a6ad00  0  equivalent: moved from match/slices/s00a6a2f0/s00a6a2f0.cpp (r3 status equivalent)
+00a6ad80   70  regalloc: 2026-12-19: 48 differing lines left with the eastl push_back template; the object is in ecx in retail and eax in ours. Earlier: ListOwner20::InsertAt: complete; same shape as ListOwner0c::InsertAt, register assignment differs; flags /O2 /MD /Gy /EHsc /TP; ours 127 vs orig 121 bytes; difftest WEAK (187 valid, 100% cov)
+00a6b290   96  BigRec::Ctor: complete; body-form copy incl. inline IntVec copy; original keeps o.mV.e in ebx and scales with sar/lea where ours reloads and uses add/add/add; flags /O2 /MD /Gy /EHsc /TP; ours 151 vs orig 156 bytes; difftest WEAK (117 valid, 100% cov)
+00a6b080  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: ?resize@Vec8@@QAEXI@Z is already defined in src/game/SPEngine/_at_007cf310_b.cpp (link duplicate)
+00a6b760  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
+00a6b8a0  79  EffectDb constructor is complete and already the exact original size (166 bytes); the constants land in the opposite registers (retail puts the empty-bucket address in eax and the count 1 in ecx, ours the reverse) and the store/`pop edi` scheduling differs; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; ours 166 vs orig 166 bytes; difftest UNSUPPORTED (own vtable copy in the pool, orig 0145594c ours 30001004)
+00a6bc30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
+00a6bf30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
+00a6c190  1196  Ctx2::Read: complete; two dispatch tables (gTblB stride 0x20, gTblA stride 0x24) with tag-word loops, refcounted slot vectors at +0x0c/+0x20, 0x58-byte record vector at +0x34, 8-byte-key and EString-key node tables at +0x68/+0x48 (each value is the loop count), then the 8-byte record vector at +0x88; stream version gate is a u16 == 4; bool return (the original only ever writes al); remaining diff is frame/register allocation and cold-block order on the early exit; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (309 valid, 4.4% cov, no mismatch)
+00a6c7a0  304  EmitRanges: complete; 3-arg __cdecl range emitter, writes 0x10-byte record pairs / tag 0/1/2 and tests char at r+9==0x0f; real control-flow + register shape differs; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (400 valid, 80.2% cov)

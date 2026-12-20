@@ -1912,6 +1912,9 @@ void __stdcall SendNotificationMessage(void*)
 { SP::MessageServer()->MessageSend(0x6299932, 0, 0); }
 }  // namespace SP
 
+// @ 0x0060d200
+const char* __stdcall FUN_0060d200(int) { return "pollen_test <arg>"; }
+
 // @ 0x0060d210
 namespace SP {
 AtomicRef::~AtomicRef()

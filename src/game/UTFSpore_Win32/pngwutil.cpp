@@ -3,10 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <stdio.h>
 
 // ---- items of slice s008752b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  png_byte;
-typedef unsigned int   png_uint_32;
+typedef unsigned int   png_uint_32_local;   // local stand-in; real pngconf.h uses unsigned long
 typedef unsigned int   png_size_t;
 struct PngStruct {
     char pad000[0x68];
@@ -25,9 +26,9 @@ struct PngStruct {
     png_byte*      zbuf;                 // +0xac
     png_size_t     zbuf_size;            // +0xb0
     char pad0b4[0xc8 - 0xb4];
-    png_uint_32    width;                // +0xc8
-    png_uint_32    height;               // +0xcc
-    png_uint_32    num_rows;             // +0xd0
+    png_uint_32_local width;             // +0xc8
+    png_uint_32_local height;            // +0xcc
+    png_uint_32_local num_rows;          // +0xd0
     char pad0d4[0xd8 - 0xd4];
     png_size_t     rowbytes;             // +0xd8
     unsigned int   irowbytes;            // +0xdc
@@ -35,7 +36,7 @@ struct PngStruct {
     unsigned int   row_number;           // +0xe4
     png_byte*      prev_row;             // +0xe8
     char pad0ec[0x10c - 0xec];
-    png_uint_32    idat_size;            // +0x10c
+    png_uint_32_local idat_size;         // +0x10c
     char pad110[0x11c - 0x110];
     png_byte       chunk_name[5];        // +0x11c
     char pad121[0x123 - 0x121];
@@ -61,8 +62,30 @@ void  png_free(PngStruct* png_ptr, void* ptr);
 void  png_write_data(PngStruct* png_ptr, png_byte* data, png_size_t length);
 int   deflate(void* strm, int flush);
 void  mem_copy(void* dst, const void* src, png_size_t size);
-int   _snprintf(char* buffer, png_size_t count, const char* format, ...);
 // ---- items of slice s008752b0 end
+
+extern "C" void __cdecl FUN_0086aa50(...);
+extern "C" int  __cdecl FUN_00877330(...);
+
+// @ 0x00877cb0
+extern "C" void __cdecl FUN_00877cb0(int a4, int a8, int a12)
+{
+    int t1001;
+    int t1003;
+    int t1005;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1003 = (int)((int)(a8));
+        if (t1003 != (int)0) {
+            t1005 = (int)((int)(a12));
+            if ((unsigned int)(t1005) > (unsigned int)0) {
+                FUN_0086aa50((unsigned int)(t1001), (unsigned int)(t1003), (unsigned int)(t1005));
+                FUN_00877330((unsigned int)(t1001), (unsigned int)(t1003), (unsigned int)(t1005));
+            }
+        }
+    }
+    return;
+}
 
 // @ 0x00877d30
 __declspec(noinline) void png_write_sig(PngStruct* png_ptr)
@@ -186,3 +209,31 @@ __declspec(noinline) int png_write_compressed(int type, PngStruct* png_ptr, unsi
         total += zsize - png_ptr->z_avail_out;
     return total;
 }
+
+// ---- libpng 1.2.25 pngwutil.c writer helpers (statically linked into SporeApp) ----
+// The bodies come from the upstream source the retail build compiled.  Per-function
+// VA markers are kept here so each target is documented at column 0.
+// png.h includes "zlib.h"; the real header is reachable through the local shim.
+#include "../../../work/third_party/src/zlib-1.2.3/zlib.h"
+// @ 0x00878120
+// @ 0x00878230
+// @ 0x00878310
+// @ 0x008784f0
+// @ 0x008785d0
+// @ 0x00878710
+// @ 0x00878e80
+// @ 0x008792a0
+// @ 0x008793d0
+// @ 0x00879440
+// @ 0x00879520
+// @ 0x008795d0
+// @ 0x00879720
+// @ 0x00879920
+// @ 0x00879a00
+// @ 0x00879d80
+// @ 0x00879ee0
+// @ 0x0087a040
+// @ 0x0087a130
+// @ 0x0087a1e0
+// @ 0x0087a2d0
+#include "../../../work/third_party/src/libpng-1.2.25/pngwutil.c"
