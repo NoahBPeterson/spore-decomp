@@ -97,15 +97,15 @@ struct jpeg_component_info {
     JDIMENSION downsampled_width;              // +0x24
     JDIMENSION downsampled_height;             // +0x28
     int component_needed;                      // +0x2c
-    int MCU_width;                             // +0x30
-    int MCU_height;                            // +0x34
-    int MCU_blocks;                            // +0x38
-    int MCU_sample_width;                      // +0x3c
-    int last_col_width;                        // +0x40
-    int last_row_height;                       // +0x44
-    struct JQUANT_TBL* quant_table;            // +0x48
-    void* dct_table;                           // +0x4c
-    int pad_50;                                // +0x50
+    int pad_30;                                // +0x30
+    int MCU_width;                             // +0x34
+    int MCU_height;                            // +0x38
+    int MCU_blocks;                            // +0x3c
+    int MCU_sample_width;                      // +0x40
+    int last_col_width;                        // +0x44
+    int last_row_height;                       // +0x48
+    struct JQUANT_TBL* quant_table;            // +0x4c
+    void* dct_table;                           // +0x50
 };
 struct jpeg_compress_struct;
 struct jpeg_c_main_controller {
@@ -134,7 +134,7 @@ struct jpeg_marker_writer {
 struct c_derived_tbl;
 struct jpeg_entropy_encoder {
     void    (*start_pass)(struct jpeg_compress_struct*, boolean);           // +0x00
-    boolean (*encode_mcu)(struct jpeg_compress_struct*, JCOEF***);          // +0x04
+    boolean (*encode_mcu)(struct jpeg_compress_struct*, JCOEF (**)[64]);    // +0x04
     void    (*finish_pass)(struct jpeg_compress_struct*);                   // +0x08
 };
 struct jpeg_compress_struct {
@@ -245,10 +245,10 @@ typedef my_main_controller* my_main_ptr;
 void jpeg_make_c_derived_tbl(j_compress_ptr, struct JHUFF_TBL*, c_derived_tbl**); // 0x00852300
 struct JHUFF_TBL* jpeg_alloc_huff_table(void*);                                   // 0x00854f00
 boolean emit_bits(working_state* state, unsigned int code, int size);             // 0x00852400
-boolean encode_mcu_huff(j_compress_ptr, JCOEF***);                                // 0x00852700
+boolean encode_mcu_huff(j_compress_ptr, JCOEF (**)[64]);                          // 0x00852700
 void  finish_pass_huff(j_compress_ptr);
 static __declspec(noinline) void  htest_one_block(JCOEF* block, int last_dc_val, long* dc_counts, long* ac_counts);
-boolean encode_mcu_gather(j_compress_ptr, JCOEF***);
+boolean encode_mcu_gather(j_compress_ptr, JCOEF (**)[64]);
 void  jpeg_gen_optimal_table(j_compress_ptr, struct JHUFF_TBL*, long* freq);
 void  finish_pass_gather(j_compress_ptr);
 void  start_pass_huff(j_compress_ptr, boolean);
@@ -272,6 +272,114 @@ INLINE void emit_byte(j_compress_ptr cinfo, int val)
     }
 }
 // ---- items of slice s00852860 end
+
+// ---- IJG libjpeg 6a types for the migrated jpeg functions (slice-local stand-ins)
+typedef long           INT32;
+typedef short          INT16;
+typedef void*          j_common_ptr;
+typedef unsigned char  JSAMPLE;
+typedef JSAMPLE*       JSAMPROW;
+typedef JSAMPROW*      JSAMPARRAY;
+typedef JSAMPARRAY*    JSAMPIMAGE;
+typedef JCOEF*         JCOEFPTR;
+typedef short          DCTELEM;
+typedef double         FAST_FLOAT;
+typedef JCOEF          JBLOCK[DCTSIZE2];
+typedef JBLOCK*        JBLOCKROW;
+typedef JBLOCKROW*     JBLOCKARRAY;
+#define MAXJSAMPLE 255
+#define CENTERJSAMPLE 128
+#define BITS_IN_JSAMPLE 8
+#define SCALEBITS 16
+#define ONE_HALF   ((INT32) 1 << (SCALEBITS-1))
+#define CBCR_OFFSET ((INT32) CENTERJSAMPLE << SCALEBITS)
+#define FIX(x) ((INT32) ((x) * (1L<<SCALEBITS) + 0.5))
+#define R_Y_OFF 0
+#define G_Y_OFF (1*(MAXJSAMPLE+1))
+#define B_Y_OFF (2*(MAXJSAMPLE+1))
+#define R_CB_OFF (3*(MAXJSAMPLE+1))
+#define G_CB_OFF (4*(MAXJSAMPLE+1))
+#define B_CB_OFF (5*(MAXJSAMPLE+1))
+#define R_CR_OFF B_CB_OFF
+#define G_CR_OFF (6*(MAXJSAMPLE+1))
+#define B_CR_OFF (7*(MAXJSAMPLE+1))
+#define TABLE_SIZE (8*(MAXJSAMPLE+1))
+#define C_MAX_BLOCKS_IN_MCU 10
+#define JPOOL_PERMANENT 0
+#define NUM_ARITH_TBLS 16
+#define JPEG_RST0 0xD0
+#define CSTATE_START 100
+#define MAX_CORR_BITS 1000
+#define JDCT_ISLOW 0
+#define JDCT_IFAST 1
+#define JDCT_FLOAT 2
+#define JDCT_DEFAULT JDCT_ISLOW
+#define JERR_BAD_IN_COLORSPACE  7
+#define JERR_BAD_J_COLORSPACE   8
+#define JERR_BAD_STATE         18
+#define JERR_COMPONENT_COUNT   24
+#define JERR_CONVERSION_NOTIMPL 25
+#define JERR_HUFF_MISSING_CODE 39
+#define JERR_NOT_COMPILED      47
+#define MEMCOPY(dest, src, n) memcpy((void*)(dest), (const void*)(src), (unsigned)(n))
+#define GETJSAMPLE(value) ((int)(value))
+#define RGB_RED 0
+#define RGB_GREEN 1
+#define RGB_BLUE 2
+#define RGB_PIXELSIZE 3
+typedef enum { JCS_UNKNOWN = 0, JCS_GRAYSCALE = 1, JCS_RGB = 2, JCS_YCbCr = 3,
+               JCS_CMYK = 4, JCS_YCCK = 5 } J_COLOR_SPACE;
+#define ERREXIT2(c, code, p1, p2) \
+    do { (c)->err->msg_code = (code); (c)->err->msg_parm.i[0] = (p1); \
+         (c)->err->msg_parm.i[1] = (p2); \
+         (*(c)->err->error_exit)((void*)(c)); } while (0)
+struct jpeg_color_converter_s00851400 {
+    void (*start_pass)(j_compress_ptr);
+    void (*color_convert)(j_compress_ptr, JSAMPARRAY, JSAMPIMAGE, JDIMENSION, int);
+};
+struct jpeg_forward_dct_s00852260 {
+    void (*start_pass)(j_compress_ptr);
+    void (*forward_DCT)(j_compress_ptr, jpeg_component_info*, JSAMPARRAY,
+                        JBLOCKROW, JDIMENSION, JDIMENSION, JDIMENSION);
+};
+struct jpeg_marker_writer_s00853750 {
+    void (*write_any_marker)(j_compress_ptr, int, const JOCTET*, unsigned);
+    void (*write_file_header)(j_compress_ptr);
+    void (*write_frame_header)(j_compress_ptr);
+    void (*write_scan_header)(j_compress_ptr);
+    void (*write_file_trailer)(j_compress_ptr);
+    void (*write_tables_only)(j_compress_ptr);
+};
+struct jpeg_entropy_encoder_s00852300 {
+    void (*start_pass)(j_compress_ptr, boolean);
+    boolean (*encode_mcu)(j_compress_ptr, JBLOCKROW*);
+    void (*finish_pass)(j_compress_ptr);
+};
+typedef struct {
+    struct jpeg_c_coef_controller pub;
+    JDIMENSION iMCU_row_num;
+    JDIMENSION mcu_ctr;
+    int MCU_vert_offset;
+    int MCU_rows_per_iMCU_row;
+    JBLOCKROW MCU_buffer[C_MAX_BLOCKS_IN_MCU];
+    void* whole_image[MAX_COMPONENTS];
+} my_coef_controller_s008506b0;
+typedef my_coef_controller_s008506b0* my_coef_ptr_s008506b0;
+typedef struct {
+    struct jpeg_color_converter_s00851400 pub;
+    INT32* rgb_ycc_tab;
+} my_color_converter_s00851400;
+typedef my_color_converter_s00851400* my_cconvert_ptr_s00851400;
+extern "C" void jzero_far(void* p, int n);                   // 0x008668f0
+extern "C" INT32 jround_up(long a, long b);                  // 0x00866860
+void jpeg_fdct_islow(DCTELEM* data);                          // 0x0085c330
+void jpeg_fdct_ifast(DCTELEM* data);                          // 0x0085c5b0
+void jpeg_fdct_float(FAST_FLOAT* data);                       // 0x0085c960
+void jpeg_add_quant_table(j_compress_ptr, int, const unsigned int*, int, boolean); // 0x00854f30
+void jpeg_set_colorspace(j_compress_ptr, J_COLOR_SPACE);      // 0x00855490
+void jpeg_default_colorspace(j_compress_ptr);                 // 0x00855770
+void jpeg_gen_optimal_table(j_compress_ptr, struct JHUFF_TBL*, long*); // 0x00852aa0
+// ---- end libjpeg stand-ins
 
 // ---- items of slice s008544e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cTerrainExport;
@@ -932,6 +1040,691 @@ extern "C" void output_pass_setup(int* cinfo, int a2, uint32_t a3 = 0) throw(...
     cinfo[0x36] += lines;
 }
 
+static void start_iMCU_row_s008506b0(j_compress_ptr cinfo)
+{
+    my_coef_ptr_s008506b0 coef = (my_coef_ptr_s008506b0) cinfo->coef;
+    if (cinfo->comps_in_scan > 1) {
+        coef->MCU_rows_per_iMCU_row = 1;
+    } else {
+        if (coef->iMCU_row_num < (cinfo->total_iMCU_rows - 1))
+            coef->MCU_rows_per_iMCU_row = cinfo->cur_comp_info[0]->v_samp_factor;
+        else
+            coef->MCU_rows_per_iMCU_row = cinfo->cur_comp_info[0]->last_row_height;
+    }
+    coef->mcu_ctr = 0;
+    coef->MCU_vert_offset = 0;
+}
+
+// @ 0x008506b0
+static boolean compress_data_s008506b0(j_compress_ptr cinfo, JSAMPIMAGE input_buf)
+{
+    my_coef_ptr_s008506b0 coef = (my_coef_ptr_s008506b0) cinfo->coef;
+    JDIMENSION MCU_col_num;
+    JDIMENSION last_MCU_col = cinfo->MCUs_per_row - 1;
+    JDIMENSION last_iMCU_row = cinfo->total_iMCU_rows - 1;
+    int blkn, bi, ci, yindex, yoffset, blockcnt;
+    JDIMENSION ypos, xpos;
+    jpeg_component_info* compptr;
+
+    for (yoffset = coef->MCU_vert_offset; yoffset < coef->MCU_rows_per_iMCU_row; yoffset++) {
+        for (MCU_col_num = coef->mcu_ctr; MCU_col_num <= last_MCU_col; MCU_col_num++) {
+            blkn = 0;
+            for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+                compptr = cinfo->cur_comp_info[ci];
+                blockcnt = (MCU_col_num < last_MCU_col) ? compptr->MCU_width
+                                                        : compptr->last_col_width;
+                xpos = MCU_col_num * compptr->MCU_sample_width;
+                ypos = yoffset * DCTSIZE;
+                for (yindex = 0; yindex < compptr->MCU_height; yindex++) {
+                    if (coef->iMCU_row_num < last_iMCU_row ||
+                        yoffset+yindex < compptr->last_row_height) {
+                        ((jpeg_forward_dct_s00852260*)cinfo->fdct)->forward_DCT
+                            (cinfo, compptr, input_buf[ci], coef->MCU_buffer[blkn],
+                             ypos, xpos, (JDIMENSION) blockcnt);
+                        if (blockcnt < compptr->MCU_width) {
+                            jzero_far((void*) coef->MCU_buffer[blkn + blockcnt],
+                                      (compptr->MCU_width - blockcnt) * 128);
+                            for (bi = blockcnt; bi < compptr->MCU_width; bi++)
+                                coef->MCU_buffer[blkn+bi][0][0] = coef->MCU_buffer[blkn+bi-1][0][0];
+                        }
+                    } else {
+                        jzero_far((void*) coef->MCU_buffer[blkn], compptr->MCU_width * 128);
+                        for (bi = 0; bi < compptr->MCU_width; bi++)
+                            coef->MCU_buffer[blkn+bi][0][0] = coef->MCU_buffer[blkn-1][0][0];
+                    }
+                    blkn += compptr->MCU_width;
+                    ypos += DCTSIZE;
+                }
+            }
+            if (! (*cinfo->entropy->encode_mcu) (cinfo, coef->MCU_buffer)) {
+                coef->MCU_vert_offset = yoffset;
+                coef->mcu_ctr = MCU_col_num;
+                return FALSE;
+            }
+        }
+        coef->mcu_ctr = 0;
+    }
+    coef->iMCU_row_num++;
+    start_iMCU_row_s008506b0(cinfo);
+    return TRUE;
+}
+
+// @ 0x00851010
+static void rgb_ycc_convert_s00851010(j_compress_ptr cinfo,
+    JSAMPARRAY input_buf, JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+{
+    my_cconvert_ptr_s00851400 cconvert = (my_cconvert_ptr_s00851400) cinfo->cconvert;
+    int r, g, b;
+    INT32* ctab = cconvert->rgb_ycc_tab;
+    JSAMPROW inptr;
+    JSAMPROW outptr0, outptr1, outptr2;
+    JDIMENSION col;
+    JDIMENSION num_cols = cinfo->image_width;
+
+    while (--num_rows >= 0) {
+        inptr = *input_buf++;
+        outptr0 = output_buf[0][output_row];
+        outptr1 = output_buf[1][output_row];
+        outptr2 = output_buf[2][output_row];
+        output_row++;
+        for (col = 0; col < num_cols; col++) {
+            r = GETJSAMPLE(inptr[RGB_RED]);
+            g = GETJSAMPLE(inptr[RGB_GREEN]);
+            b = GETJSAMPLE(inptr[RGB_BLUE]);
+            inptr += RGB_PIXELSIZE;
+            outptr0[col] = (JSAMPLE) ((ctab[r+R_Y_OFF] + ctab[g+G_Y_OFF] + ctab[b+B_Y_OFF]) >> SCALEBITS);
+            outptr1[col] = (JSAMPLE) ((ctab[r+R_CB_OFF] + ctab[g+G_CB_OFF] + ctab[b+B_CB_OFF]) >> SCALEBITS);
+            outptr2[col] = (JSAMPLE) ((ctab[r+R_CR_OFF] + ctab[g+G_CR_OFF] + ctab[b+B_CR_OFF]) >> SCALEBITS);
+        }
+    }
+}
+
+// @ 0x008511d0
+static void cmyk_ycck_convert_s008511d0(j_compress_ptr cinfo,
+    JSAMPARRAY input_buf, JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+{
+    my_cconvert_ptr_s00851400 cconvert = (my_cconvert_ptr_s00851400) cinfo->cconvert;
+    int r, g, b;
+    INT32* ctab = cconvert->rgb_ycc_tab;
+    JSAMPROW inptr;
+    JSAMPROW outptr0, outptr1, outptr2, outptr3;
+    JDIMENSION col;
+    JDIMENSION num_cols = cinfo->image_width;
+
+    while (--num_rows >= 0) {
+        inptr = *input_buf++;
+        outptr0 = output_buf[0][output_row];
+        outptr1 = output_buf[1][output_row];
+        outptr2 = output_buf[2][output_row];
+        outptr3 = output_buf[3][output_row];
+        output_row++;
+        for (col = 0; col < num_cols; col++) {
+            r = MAXJSAMPLE - GETJSAMPLE(inptr[0]);
+            g = MAXJSAMPLE - GETJSAMPLE(inptr[1]);
+            b = MAXJSAMPLE - GETJSAMPLE(inptr[2]);
+            outptr3[col] = inptr[3];
+            inptr += 4;
+            outptr0[col] = (JSAMPLE) ((ctab[r+R_Y_OFF] + ctab[g+G_Y_OFF] + ctab[b+B_Y_OFF]) >> SCALEBITS);
+            outptr1[col] = (JSAMPLE) ((ctab[r+R_CB_OFF] + ctab[g+G_CB_OFF] + ctab[b+B_CB_OFF]) >> SCALEBITS);
+            outptr2[col] = (JSAMPLE) ((ctab[r+R_CR_OFF] + ctab[g+G_CR_OFF] + ctab[b+B_CR_OFF]) >> SCALEBITS);
+        }
+    }
+}
+
+static void rgb_ycc_start_s00851400(j_compress_ptr cinfo)
+{
+    my_cconvert_ptr_s00851400 cconvert = (my_cconvert_ptr_s00851400) cinfo->cconvert;
+    INT32* rgb_ycc_tab;
+    INT32 i;
+    cconvert->rgb_ycc_tab = rgb_ycc_tab = (INT32*)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, TABLE_SIZE * 4);
+    for (i = 0; i <= MAXJSAMPLE; i++) {
+        rgb_ycc_tab[i+R_Y_OFF] = FIX(0.29900) * i;
+        rgb_ycc_tab[i+G_Y_OFF] = FIX(0.58700) * i;
+        rgb_ycc_tab[i+B_Y_OFF] = FIX(0.11400) * i + ONE_HALF;
+        rgb_ycc_tab[i+R_CB_OFF] = (-FIX(0.16874)) * i;
+        rgb_ycc_tab[i+G_CB_OFF] = (-FIX(0.33126)) * i;
+        rgb_ycc_tab[i+B_CB_OFF] = FIX(0.50000) * i + CBCR_OFFSET + ONE_HALF - 1;
+        rgb_ycc_tab[i+G_CR_OFF] = (-FIX(0.41869)) * i;
+        rgb_ycc_tab[i+B_CR_OFF] = (-FIX(0.08131)) * i;
+    }
+}
+static void rgb_gray_convert_s00851400(j_compress_ptr cinfo,
+    JSAMPARRAY input_buf, JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+{
+    my_cconvert_ptr_s00851400 cconvert = (my_cconvert_ptr_s00851400) cinfo->cconvert;
+    int r, g, b;
+    INT32* ctab = cconvert->rgb_ycc_tab;
+    JSAMPROW inptr, outptr;
+    JDIMENSION col;
+    JDIMENSION num_cols = cinfo->image_width;
+    while (--num_rows >= 0) {
+        inptr = *input_buf++;
+        outptr = output_buf[0][output_row];
+        output_row++;
+        for (col = 0; col < num_cols; col++) {
+            r = GETJSAMPLE(inptr[RGB_RED]);
+            g = GETJSAMPLE(inptr[RGB_GREEN]);
+            b = GETJSAMPLE(inptr[RGB_BLUE]);
+            inptr += RGB_PIXELSIZE;
+            outptr[col] = (JSAMPLE) ((ctab[r+R_Y_OFF] + ctab[g+G_Y_OFF] + ctab[b+B_Y_OFF]) >> SCALEBITS);
+        }
+    }
+}
+static void grayscale_convert_s00851400(j_compress_ptr cinfo,
+    JSAMPARRAY input_buf, JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+{
+    JSAMPROW inptr, outptr;
+    JDIMENSION col;
+    JDIMENSION num_cols = cinfo->image_width;
+    int instride = cinfo->input_components;
+    while (--num_rows >= 0) {
+        inptr = *input_buf++;
+        outptr = output_buf[0][output_row];
+        output_row++;
+        for (col = 0; col < num_cols; col++) {
+            outptr[col] = inptr[0];
+            inptr += instride;
+        }
+    }
+}
+static void null_convert_s00851400(j_compress_ptr cinfo,
+    JSAMPARRAY input_buf, JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+{
+    JSAMPROW inptr, outptr;
+    JDIMENSION col;
+    int ci;
+    int nc = cinfo->num_components;
+    JDIMENSION num_cols = cinfo->image_width;
+    while (--num_rows >= 0) {
+        for (ci = 0; ci < nc; ci++) {
+            inptr = *input_buf;
+            outptr = output_buf[ci][output_row];
+            for (col = 0; col < num_cols; col++) {
+                outptr[col] = inptr[ci];
+                inptr += nc;
+            }
+        }
+        input_buf++;
+        output_row++;
+    }
+}
+static void null_method_s00851400(j_compress_ptr cinfo) { (void)cinfo; }
+
+// @ 0x00851400
+void jinit_color_converter(j_compress_ptr cinfo)
+{
+    my_cconvert_ptr_s00851400 cconvert;
+    cconvert = (my_cconvert_ptr_s00851400)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, sizeof(my_color_converter_s00851400));
+    cinfo->cconvert = (struct jpeg_color_converter*) cconvert;
+    cconvert->pub.start_pass = null_method_s00851400;
+
+    switch (cinfo->in_color_space) {
+    case JCS_GRAYSCALE:
+        if (cinfo->input_components != 1) ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+        break;
+    case JCS_RGB:
+        if (cinfo->input_components != 3) ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+        break;
+    case JCS_YCbCr:
+        if (cinfo->input_components != 3) ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+        break;
+    case JCS_CMYK:
+    case JCS_YCCK:
+        if (cinfo->input_components != 4) ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+        break;
+    default:
+        if (cinfo->input_components < 1) ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+        break;
+    }
+
+    switch (cinfo->jpeg_color_space) {
+    case JCS_GRAYSCALE:
+        if (cinfo->num_components != 1) ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+        if (cinfo->in_color_space == JCS_GRAYSCALE)
+            cconvert->pub.color_convert = grayscale_convert_s00851400;
+        else if (cinfo->in_color_space == JCS_RGB) {
+            cconvert->pub.start_pass = rgb_ycc_start_s00851400;
+            cconvert->pub.color_convert = rgb_gray_convert_s00851400;
+        } else if (cinfo->in_color_space == JCS_YCbCr)
+            cconvert->pub.color_convert = grayscale_convert_s00851400;
+        else
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        break;
+    case JCS_RGB:
+        if (cinfo->num_components != 3) ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+        if (cinfo->in_color_space == JCS_RGB)
+            cconvert->pub.color_convert = null_convert_s00851400;
+        else
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        break;
+    case JCS_YCbCr:
+        if (cinfo->num_components != 3) ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+        if (cinfo->in_color_space == JCS_RGB) {
+            cconvert->pub.start_pass = rgb_ycc_start_s00851400;
+            cconvert->pub.color_convert = rgb_ycc_convert_s00851010;
+        } else if (cinfo->in_color_space == JCS_YCbCr)
+            cconvert->pub.color_convert = null_convert_s00851400;
+        else
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        break;
+    case JCS_CMYK:
+        if (cinfo->num_components != 4) ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+        if (cinfo->in_color_space == JCS_CMYK)
+            cconvert->pub.color_convert = null_convert_s00851400;
+        else
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        break;
+    case JCS_YCCK:
+        if (cinfo->num_components != 4) ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+        if (cinfo->in_color_space == JCS_CMYK) {
+            cconvert->pub.start_pass = rgb_ycc_start_s00851400;
+            cconvert->pub.color_convert = cmyk_ycck_convert_s008511d0;
+        } else if (cinfo->in_color_space == JCS_YCCK)
+            cconvert->pub.color_convert = null_convert_s00851400;
+        else
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        break;
+    default:
+        if (cinfo->jpeg_color_space != cinfo->in_color_space ||
+            cinfo->num_components != cinfo->input_components)
+            ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
+        cconvert->pub.color_convert = null_convert_s00851400;
+        break;
+    }
+}
+
+void* const volatile s00851400_keep = (void*)&compress_data_s008506b0;
+
+typedef struct {
+    struct jpeg_forward_dct_s00852260 pub;
+    void (*do_dct)(DCTELEM* data);
+    DCTELEM* divisors[NUM_QUANT_TBLS];
+    void (*do_float_dct)(FAST_FLOAT* data);
+    FAST_FLOAT* float_divisors[NUM_QUANT_TBLS];
+} my_fdct_controller_s00852260;
+typedef my_fdct_controller_s00852260* my_fdct_ptr_s00852260;
+#define CONST_BITS 14
+#define DESCALE(x,n)  (((x) + ((INT32) 1 << ((n)-1))) >> (n))
+#define MULTIPLY16V16(a,b) ((INT32)(a) * (INT32)(b))
+
+// @ 0x00851630
+static void start_pass_fdctmgr_s00851630(j_compress_ptr cinfo)
+{
+    my_fdct_ptr_s00852260 fdct = (my_fdct_ptr_s00852260) cinfo->fdct;
+    int ci, qtblno, i;
+    jpeg_component_info* compptr;
+    JQUANT_TBL* qtbl;
+    DCTELEM* dtbl;
+    static const INT16 aanscales[DCTSIZE2] = {
+        16384, 22725, 21407, 19266, 16384, 12873,  8867,  4520,
+        22725, 31521, 29692, 26722, 22725, 17855, 12299,  6270,
+        21407, 29692, 27969, 25172, 21407, 16819, 11585,  5906,
+        19266, 26722, 25172, 22654, 19266, 15137, 10426,  5315,
+        16384, 22725, 21407, 19266, 16384, 12873,  8867,  4520,
+        12873, 17855, 16819, 15137, 12873, 10114,  6967,  3552,
+         8867, 12299, 11585, 10426,  8867,  6967,  4799,  2446,
+         4520,  6270,  5906,  5315,  4520,  3552,  2446,  1247
+    };
+    static const double aanscalefactor[DCTSIZE] = {
+        1.0, 1.387039845, 1.306562965, 1.175875602,
+        1.0, 0.785694958, 0.541196100, 0.275899379
+    };
+
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        qtblno = compptr->quant_tbl_no;
+        if (qtblno < 0 || qtblno >= NUM_QUANT_TBLS || cinfo->quant_tbl_ptrs[qtblno] == NULL)
+            ERREXIT1(cinfo, JERR_NO_QUANT_TABLE, qtblno);
+        qtbl = cinfo->quant_tbl_ptrs[qtblno];
+        switch (cinfo->dct_method) {
+        case JDCT_ISLOW:
+            if (fdct->divisors[qtblno] == NULL)
+                fdct->divisors[qtblno] = (DCTELEM*)
+                    (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, DCTSIZE2 * 4);
+            dtbl = fdct->divisors[qtblno];
+            for (i = 0; i < DCTSIZE2; i++)
+                dtbl[i] = ((DCTELEM) qtbl->quantval[i]) << 3;
+            break;
+        case JDCT_IFAST:
+            if (fdct->divisors[qtblno] == NULL)
+                fdct->divisors[qtblno] = (DCTELEM*)
+                    (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, DCTSIZE2 * 4);
+            dtbl = fdct->divisors[qtblno];
+            for (i = 0; i < DCTSIZE2; i++)
+                dtbl[i] = (DCTELEM) DESCALE(MULTIPLY16V16((INT32) qtbl->quantval[i], (INT32) aanscales[i]), CONST_BITS-3);
+            break;
+        case JDCT_FLOAT:
+            {
+                FAST_FLOAT* fdtbl;
+                int row, col;
+                if (fdct->float_divisors[qtblno] == NULL)
+                    fdct->float_divisors[qtblno] = (FAST_FLOAT*)
+                        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, DCTSIZE2 * 8);
+                fdtbl = fdct->float_divisors[qtblno];
+                i = 0;
+                for (row = 0; row < DCTSIZE; row++) {
+                    for (col = 0; col < DCTSIZE; col++) {
+                        fdtbl[i] = (FAST_FLOAT)
+                            (1.0 / (((double) qtbl->quantval[i] *
+                                     aanscalefactor[row] * aanscalefactor[col] * 8.0)));
+                        i++;
+                    }
+                }
+            }
+            break;
+        default:
+            ERREXIT(cinfo, JERR_NOT_COMPILED);
+            break;
+        }
+    }
+}
+
+// @ 0x00851910
+static void forward_DCT_s00851910(j_compress_ptr cinfo, jpeg_component_info* compptr,
+    JSAMPARRAY sample_data, JBLOCKROW coef_blocks,
+    JDIMENSION start_row, JDIMENSION start_col, JDIMENSION num_blocks)
+{
+    my_fdct_ptr_s00852260 fdct = (my_fdct_ptr_s00852260) cinfo->fdct;
+    void (*do_dct)(DCTELEM*) = fdct->do_dct;
+    DCTELEM* divisors = fdct->divisors[compptr->quant_tbl_no];
+    DCTELEM workspace[DCTSIZE2];
+    JDIMENSION bi;
+    int elemr;
+    DCTELEM* workspaceptr;
+    JSAMPROW elemptr;
+    int i;
+    DCTELEM temp, qval;
+    JCOEFPTR output_ptr;
+
+    sample_data += start_row;
+    for (bi = 0; bi < num_blocks; bi++, start_col += DCTSIZE) {
+        workspaceptr = workspace;
+        for (elemr = 0; elemr < DCTSIZE; elemr++) {
+            elemptr = sample_data[elemr] + start_col;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+            *workspaceptr++ = GETJSAMPLE(*elemptr++) - CENTERJSAMPLE;
+        }
+        (*do_dct)(workspace);
+        output_ptr = coef_blocks[bi];
+        for (i = 0; i < DCTSIZE2; i++) {
+            qval = divisors[i];
+            temp = workspace[i];
+            if (temp < 0) {
+                temp = -temp;
+                temp += qval >> 1;
+                if (temp >= qval) temp /= qval; else temp = 0;
+                temp = -temp;
+            } else {
+                temp += qval >> 1;
+                if (temp >= qval) temp /= qval; else temp = 0;
+            }
+            output_ptr[i] = (JCOEF) temp;
+        }
+    }
+}
+
+// @ 0x00851c90
+static void forward_DCT_float_s00851c90(j_compress_ptr cinfo, jpeg_component_info* compptr,
+    JSAMPARRAY sample_data, JBLOCKROW coef_blocks,
+    JDIMENSION start_row, JDIMENSION start_col, JDIMENSION num_blocks)
+{
+    my_fdct_ptr_s00852260 fdct = (my_fdct_ptr_s00852260) cinfo->fdct;
+    void (*do_dct)(FAST_FLOAT*) = fdct->do_float_dct;
+    FAST_FLOAT* divisors = fdct->float_divisors[compptr->quant_tbl_no];
+    FAST_FLOAT workspace[DCTSIZE2];
+    JDIMENSION bi;
+    int elemr;
+    FAST_FLOAT* workspaceptr;
+    JSAMPROW elemptr;
+    int i;
+    FAST_FLOAT temp;
+    JCOEFPTR output_ptr;
+
+    sample_data += start_row;
+    for (bi = 0; bi < num_blocks; bi++, start_col += DCTSIZE) {
+        workspaceptr = workspace;
+        for (elemr = 0; elemr < DCTSIZE; elemr++) {
+            elemptr = sample_data[elemr] + start_col;
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+            *workspaceptr++ = (FAST_FLOAT)(GETJSAMPLE(*elemptr++) - CENTERJSAMPLE);
+        }
+        (*do_dct)(workspace);
+        output_ptr = coef_blocks[bi];
+        for (i = 0; i < DCTSIZE2; i++) {
+            temp = workspace[i] * divisors[i];
+            output_ptr[i] = (JCOEF) ((int) (temp + (FAST_FLOAT) 16384.5) - 16384);
+        }
+    }
+}
+
+// @ 0x00852260
+void jinit_forward_dct(j_compress_ptr cinfo)
+{
+    my_fdct_ptr_s00852260 fdct;
+    int i;
+    fdct = (my_fdct_ptr_s00852260)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, sizeof(my_fdct_controller_s00852260));
+    cinfo->fdct = (struct jpeg_forward_dct*) fdct;
+    ((jpeg_forward_dct_s00852260*)fdct)->start_pass = start_pass_fdctmgr_s00851630;
+    switch (cinfo->dct_method) {
+    case JDCT_ISLOW:
+        ((jpeg_forward_dct_s00852260*)fdct)->forward_DCT = forward_DCT_s00851910;
+        fdct->do_dct = jpeg_fdct_islow;
+        break;
+    case JDCT_IFAST:
+        ((jpeg_forward_dct_s00852260*)fdct)->forward_DCT = forward_DCT_s00851910;
+        fdct->do_dct = jpeg_fdct_ifast;
+        break;
+    case JDCT_FLOAT:
+        ((jpeg_forward_dct_s00852260*)fdct)->forward_DCT = forward_DCT_float_s00851c90;
+        fdct->do_float_dct = jpeg_fdct_float;
+        break;
+    default:
+        ERREXIT(cinfo, JERR_NOT_COMPILED);
+        break;
+    }
+    for (i = 0; i < NUM_QUANT_TBLS; i++) {
+        fdct->divisors[i] = NULL;
+        fdct->float_divisors[i] = NULL;
+    }
+}
+
+// @ 0x00852300
+void jpeg_make_c_derived_tbl(j_compress_ptr cinfo, struct JHUFF_TBL* htbl, c_derived_tbl** pdtbl)
+{
+    c_derived_tbl* dtbl;
+    int p, i, l, lastp, si;
+    char huffsize[257];
+    unsigned int huffcode[257];
+    unsigned int code;
+
+    if (*pdtbl == NULL)
+        *pdtbl = (c_derived_tbl*)
+            (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, sizeof(c_derived_tbl));
+    dtbl = *pdtbl;
+    p = 0;
+    for (l = 1; l <= 16; l++) {
+        for (i = 1; i <= (int) htbl->bits[l]; i++)
+            huffsize[p++] = (char) l;
+    }
+    huffsize[p] = 0;
+    lastp = p;
+    code = 0;
+    si = huffsize[0];
+    p = 0;
+    while (huffsize[p]) {
+        while (((int) huffsize[p]) == si) {
+            huffcode[p++] = code;
+            code++;
+        }
+        code <<= 1;
+        si++;
+    }
+    MEMZERO(dtbl->ehufsi, sizeof(dtbl->ehufsi));
+    for (p = 0; p < lastp; p++) {
+        dtbl->ehufco[htbl->huffval[p]] = (int) huffcode[p];
+        dtbl->ehufsi[htbl->huffval[p]] = (char) huffsize[p];
+    }
+}
+
+static boolean dump_buffer_s00852400(working_state* state)
+{
+    struct jpeg_destination_mgr* dest = state->cinfo->dest;
+    if (! (*dest->empty_output_buffer)((void*)state->cinfo))
+        return FALSE;
+    state->next_output_byte = dest->next_output_byte;
+    state->free_in_buffer = dest->free_in_buffer;
+    return TRUE;
+}
+
+// @ 0x00852400
+boolean emit_bits(working_state* state, unsigned int code, int size)
+{
+    INT32 put_buffer = (INT32) code;
+    int put_bits = state->cur.put_bits;
+    if (size == 0)
+        ERREXIT(state->cinfo, JERR_HUFF_MISSING_CODE);
+    put_buffer &= (((INT32) 1) << size) - 1;
+    put_bits += size;
+    put_buffer <<= 24 - put_bits;
+    put_buffer |= state->cur.put_buffer;
+    while (put_bits >= 8) {
+        int c = (int) ((put_buffer >> 16) & 0xFF);
+        *state->next_output_byte++ = (JOCTET) c;
+        if (--state->free_in_buffer == 0) {
+            if (! dump_buffer_s00852400(state)) return FALSE;
+        }
+        if (c == 0xFF) {
+            *state->next_output_byte++ = (JOCTET) 0;
+            if (--state->free_in_buffer == 0) {
+                if (! dump_buffer_s00852400(state)) return FALSE;
+            }
+        }
+        put_buffer <<= 8;
+        put_bits -= 8;
+    }
+    state->cur.put_buffer = (int) put_buffer;
+    state->cur.put_bits = put_bits;
+    return TRUE;
+}
+
+static boolean flush_bits_s008524f0(working_state* state)
+{
+    if (! emit_bits(state, 0x7F, 7)) return FALSE;
+    state->cur.put_buffer = 0;
+    state->cur.put_bits = 0;
+    return TRUE;
+}
+
+// @ 0x008524f0
+static boolean encode_one_block_s008524f0(working_state* state, JCOEFPTR block, int last_dc_val,
+    c_derived_tbl* dctbl, c_derived_tbl* actbl)
+{
+    int temp, temp2;
+    int nbits;
+    int k, r, i;
+    temp = temp2 = block[0] - last_dc_val;
+    if (temp < 0) { temp = -temp; temp2--; }
+    nbits = 0;
+    while (temp) { nbits++; temp >>= 1; }
+    if (! emit_bits(state, (unsigned int) dctbl->ehufco[nbits], dctbl->ehufsi[nbits])) return FALSE;
+    if (nbits)
+        if (! emit_bits(state, (unsigned int) temp2, nbits)) return FALSE;
+    r = 0;
+    for (k = 1; k < DCTSIZE2; k++) {
+        if ((temp = block[jpeg_natural_order[k]]) == 0) {
+            r++;
+        } else {
+            while (r > 15) {
+                if (! emit_bits(state, (unsigned int) actbl->ehufco[0xF0], actbl->ehufsi[0xF0])) return FALSE;
+                r -= 16;
+            }
+            temp2 = temp;
+            if (temp < 0) { temp = -temp; temp2--; }
+            nbits = 1;
+            while ((temp >>= 1)) nbits++;
+            i = (r << 4) + nbits;
+            if (! emit_bits(state, (unsigned int) actbl->ehufco[i], actbl->ehufsi[i])) return FALSE;
+            if (! emit_bits(state, (unsigned int) temp2, nbits)) return FALSE;
+            r = 0;
+        }
+    }
+    if (r > 0)
+        if (! emit_bits(state, (unsigned int) actbl->ehufco[0], actbl->ehufsi[0])) return FALSE;
+    return TRUE;
+}
+
+// @ 0x00852640
+static boolean emit_restart_s00852640(working_state* state, int restart_num)
+{
+    int ci;
+    if (! flush_bits_s008524f0(state)) return FALSE;
+    *state->next_output_byte++ = (JOCTET) 0xFF;
+    if (--state->free_in_buffer == 0) {
+        if (! dump_buffer_s00852400(state)) return FALSE;
+    }
+    *state->next_output_byte++ = (JOCTET) (JPEG_RST0 + restart_num);
+    if (--state->free_in_buffer == 0) {
+        if (! dump_buffer_s00852400(state)) return FALSE;
+    }
+    for (ci = 0; ci < state->cinfo->comps_in_scan; ci++)
+        state->cur.last_dc_val[ci] = 0;
+    return TRUE;
+}
+
+// @ 0x00852700
+boolean encode_mcu_huff(j_compress_ptr cinfo, JCOEF (**MCU_data)[64])
+{
+    huff_entropy_encoder* entropy = (huff_entropy_encoder*) cinfo->entropy;
+    working_state state;
+    int blkn, ci;
+    jpeg_component_info* compptr;
+
+    state.next_output_byte = cinfo->dest->next_output_byte;
+    state.free_in_buffer = cinfo->dest->free_in_buffer;
+    ASSIGN_STATE(state.cur, entropy->saved);
+    state.cinfo = cinfo;
+
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0)
+            if (! emit_restart_s00852640(&state, entropy->next_restart_num)) return FALSE;
+    }
+    for (blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
+        ci = cinfo->MCU_membership[blkn];
+        compptr = cinfo->cur_comp_info[ci];
+        if (! encode_one_block_s008524f0(&state, MCU_data[blkn][0], state.cur.last_dc_val[ci],
+                entropy->dc_derived_tbls[compptr->dc_tbl_no],
+                entropy->ac_derived_tbls[compptr->ac_tbl_no]))
+            return FALSE;
+        state.cur.last_dc_val[ci] = MCU_data[blkn][0][0];
+    }
+    cinfo->dest->next_output_byte = state.next_output_byte;
+    cinfo->dest->free_in_buffer = state.free_in_buffer;
+    ASSIGN_STATE(entropy->saved, state.cur);
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0) {
+            entropy->restarts_to_go = cinfo->restart_interval;
+            entropy->next_restart_num++;
+            entropy->next_restart_num &= 7;
+        }
+        entropy->restarts_to_go--;
+    }
+    return TRUE;
+}
+
 // @ 0x00852860
 void finish_pass_huff(j_compress_ptr cinfo)
 {
@@ -999,7 +1792,7 @@ static __declspec(noinline) void htest_one_block(JCOEF* block, int last_dc_val, 
 }
 
 // @ 0x008529d0
-boolean encode_mcu_gather(j_compress_ptr cinfo, JCOEF*** MCU_data)
+boolean encode_mcu_gather(j_compress_ptr cinfo, JCOEF (**MCU_data)[64])
 {
     huff_entropy_encoder* entropy = (huff_entropy_encoder*)cinfo->entropy;
     int blkn, ci;
@@ -1880,6 +2673,725 @@ void FUN_008552d0(cTerrainExport* p)
     FillBlob(p, &p->m0B0 + 5, &g141d050);
     FillBlob(p, &p->m0B0 + 2, &g141d030);
     FillBlob(p, &p->m0B0 + 6, &g141d10c);
+}
+
+// ---- progressive Huffman entropy encoder stand-ins (s00855490, s008561e0) ----
+#define SIZEOF(x) sizeof(x)
+struct phuff_entropy_encoder_s00855490 {
+    struct jpeg_entropy_encoder pub;                 // +0x00
+    boolean gather_statistics;                       // +0x0c
+    JOCTET* next_output_byte;                        // +0x10
+    unsigned free_in_buffer;                         // +0x14
+    INT32 put_buffer;                                // +0x18
+    int put_bits;                                    // +0x1c
+    j_compress_ptr cinfo;                            // +0x20
+    int last_dc_val[MAX_COMPS_IN_SCAN];              // +0x24
+    int ac_tbl_no;                                   // +0x34
+    unsigned int EOBRUN;                             // +0x38
+    unsigned int BE;                                 // +0x3c
+    char* bit_buffer;                                // +0x40
+    unsigned int restarts_to_go;                     // +0x44
+    int next_restart_num;                            // +0x48
+    c_derived_tbl* derived_tbls[NUM_HUFF_TBLS];      // +0x4c
+    long* count_ptrs[NUM_HUFF_TBLS];                 // +0x5c
+};
+typedef phuff_entropy_encoder_s00855490* phuff_entropy_ptr_s00855490;
+static void dump_buffer_phuff_s00855490(phuff_entropy_ptr_s00855490);
+static void emit_bits_phuff_s00855490(phuff_entropy_ptr_s00855490, unsigned int, int);
+static void emit_buffered_bits_phuff_s00855490(phuff_entropy_ptr_s00855490, char*, unsigned int);
+static void emit_eobrun_phuff_s00855490(phuff_entropy_ptr_s00855490);
+static void emit_restart_phuff_s00855490(phuff_entropy_ptr_s00855490, int);
+static void emit_symbol_phuff_s00855490(phuff_entropy_ptr_s00855490, int, int);
+static void flush_bits_phuff_s00855490(phuff_entropy_ptr_s00855490);
+static boolean encode_mcu_DC_first_s00855e00(j_compress_ptr, JBLOCKROW*);
+static boolean encode_mcu_AC_first_s00855f50(j_compress_ptr, JBLOCKROW*);
+static boolean encode_mcu_DC_refine_s00856120(j_compress_ptr, JBLOCKROW*);
+static boolean encode_mcu_AC_refine_s008561e0(j_compress_ptr, JBLOCKROW*);
+static void finish_pass_phuff_s00856450(j_compress_ptr);
+static void finish_pass_gather_phuff_s008564a0(j_compress_ptr);
+#define emit_byte_phuff(e,v) { *(e)->next_output_byte++ = (JOCTET)(v); if (--(e)->free_in_buffer == 0) dump_buffer_phuff_s00855490(e); }
+
+static int jpeg_quality_scaling_s00855490(int quality)
+{
+    if (quality <= 0) quality = 1;
+    if (quality > 100) quality = 100;
+    if (quality < 50)
+        quality = 5000 / quality;
+    else
+        quality = 200 - quality * 2;
+    return quality;
+}
+static void jpeg_set_linear_quality_s00855490(j_compress_ptr cinfo, int scale_factor, boolean force_baseline)
+{
+    static const unsigned int std_luminance_quant_tbl[DCTSIZE2] = {
+        16,  11,  10,  16,  24,  40,  51,  61,
+        12,  12,  14,  19,  26,  58,  60,  55,
+        14,  13,  16,  24,  40,  57,  69,  56,
+        14,  17,  22,  29,  51,  87,  80,  62,
+        18,  22,  37,  56,  68, 109, 103,  77,
+        24,  35,  55,  64,  81, 104, 113,  92,
+        49,  64,  78,  87, 103, 121, 120, 101,
+        72,  92,  95,  98, 112, 100, 103,  99
+    };
+    static const unsigned int std_chrominance_quant_tbl[DCTSIZE2] = {
+        17,  18,  24,  47,  99,  99,  99,  99,
+        18,  21,  26,  66,  99,  99,  99,  99,
+        24,  26,  56,  99,  99,  99,  99,  99,
+        47,  66,  99,  99,  99,  99,  99,  99,
+        99,  99,  99,  99,  99,  99,  99,  99,
+        99,  99,  99,  99,  99,  99,  99,  99,
+        99,  99,  99,  99,  99,  99,  99,  99,
+        99,  99,  99,  99,  99,  99,  99,  99
+    };
+    jpeg_add_quant_table(cinfo, 0, std_luminance_quant_tbl, scale_factor, force_baseline);
+    jpeg_add_quant_table(cinfo, 1, std_chrominance_quant_tbl, scale_factor, force_baseline);
+}
+static void add_huff_table_s00855490(j_compress_ptr cinfo, struct JHUFF_TBL** htblptr, const UINT8* bits, const UINT8* val)
+{
+    if (*htblptr == NULL)
+        *htblptr = jpeg_alloc_huff_table((void*)cinfo);
+    MEMCOPY((*htblptr)->bits, bits, SIZEOF((*htblptr)->bits));
+    MEMCOPY((*htblptr)->huffval, val, SIZEOF((*htblptr)->huffval));
+    (*htblptr)->sent_table = FALSE;
+}
+static void std_huff_tables_s00855490(j_compress_ptr cinfo)
+{
+    static const UINT8 bits_dc_luminance[17] = { 0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0 };
+    static const UINT8 val_dc_luminance[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+    static const UINT8 bits_dc_chrominance[17] = { 0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0 };
+    static const UINT8 val_dc_chrominance[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+    static const UINT8 bits_ac_luminance[17] = { 0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d };
+    static const UINT8 val_ac_luminance[] = {
+        0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12,
+        0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,
+        0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
+        0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0,
+        0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16,
+        0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
+        0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+        0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49,
+        0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
+        0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
+        0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79,
+        0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
+        0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98,
+        0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7,
+        0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6,
+        0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5,
+        0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4,
+        0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
+        0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea,
+        0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
+        0xf9, 0xfa };
+    static const UINT8 bits_ac_chrominance[17] = { 0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77 };
+    static const UINT8 val_ac_chrominance[] = {
+        0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21,
+        0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71,
+        0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
+        0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0,
+        0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34,
+        0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,
+        0x27, 0x28, 0x29, 0x2a, 0x35, 0x36, 0x37, 0x38,
+        0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48,
+        0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
+        0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68,
+        0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,
+        0x79, 0x7a, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,
+        0x88, 0x89, 0x8a, 0x92, 0x93, 0x94, 0x95, 0x96,
+        0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5,
+        0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4,
+        0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3,
+        0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2,
+        0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
+        0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9,
+        0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
+        0xf9, 0xfa };
+    add_huff_table_s00855490(cinfo, &cinfo->dc_huff_tbl_ptrs[0], bits_dc_luminance, val_dc_luminance);
+    add_huff_table_s00855490(cinfo, &cinfo->ac_huff_tbl_ptrs[0], bits_ac_luminance, val_ac_luminance);
+    add_huff_table_s00855490(cinfo, &cinfo->dc_huff_tbl_ptrs[1], bits_dc_chrominance, val_dc_chrominance);
+    add_huff_table_s00855490(cinfo, &cinfo->ac_huff_tbl_ptrs[1], bits_ac_chrominance, val_ac_chrominance);
+}
+
+// @ 0x00855490
+void jpeg_set_colorspace_s00855490(j_compress_ptr cinfo, J_COLOR_SPACE colorspace)
+{
+    jpeg_component_info* compptr;
+    int ci;
+#define SET_COMP(index,id,hsamp,vsamp,quant,dctbl,actbl) \
+    (compptr = &cinfo->comp_info[index], \
+     compptr->component_id = (id), \
+     compptr->h_samp_factor = (hsamp), \
+     compptr->v_samp_factor = (vsamp), \
+     compptr->quant_tbl_no = (quant), \
+     compptr->dc_tbl_no = (dctbl), \
+     compptr->ac_tbl_no = (actbl))
+    if (cinfo->global_state != CSTATE_START)
+        ERREXIT1(cinfo, JERR_BAD_STATE, cinfo->global_state);
+    cinfo->jpeg_color_space = colorspace;
+    cinfo->write_JFIF_header = FALSE;
+    cinfo->write_Adobe_marker = FALSE;
+    switch (colorspace) {
+    case JCS_GRAYSCALE:
+        cinfo->write_JFIF_header = TRUE;
+        cinfo->num_components = 1;
+        SET_COMP(0, 1, 1,1, 0, 0,0);
+        break;
+    case JCS_RGB:
+        cinfo->write_Adobe_marker = TRUE;
+        cinfo->num_components = 3;
+        SET_COMP(0, 0x52, 1,1, 0, 0,0);
+        SET_COMP(1, 0x47, 1,1, 0, 0,0);
+        SET_COMP(2, 0x42, 1,1, 0, 0,0);
+        break;
+    case JCS_YCbCr:
+        cinfo->write_JFIF_header = TRUE;
+        cinfo->num_components = 3;
+        SET_COMP(0, 1, 2,2, 0, 0,0);
+        SET_COMP(1, 2, 1,1, 1, 1,1);
+        SET_COMP(2, 3, 1,1, 1, 1,1);
+        break;
+    case JCS_CMYK:
+        cinfo->write_Adobe_marker = TRUE;
+        cinfo->num_components = 4;
+        SET_COMP(0, 0x43, 1,1, 0, 0,0);
+        SET_COMP(1, 0x4D, 1,1, 0, 0,0);
+        SET_COMP(2, 0x59, 1,1, 0, 0,0);
+        SET_COMP(3, 0x4B, 1,1, 0, 0,0);
+        break;
+    case JCS_YCCK:
+        cinfo->write_Adobe_marker = TRUE;
+        cinfo->num_components = 4;
+        SET_COMP(0, 1, 2,2, 0, 0,0);
+        SET_COMP(1, 2, 1,1, 1, 1,1);
+        SET_COMP(2, 3, 1,1, 1, 1,1);
+        SET_COMP(3, 4, 2,2, 0, 0,0);
+        break;
+    case JCS_UNKNOWN:
+        cinfo->num_components = cinfo->input_components;
+        if (cinfo->num_components < 1 || cinfo->num_components > MAX_COMPONENTS)
+            ERREXIT2(cinfo, JERR_COMPONENT_COUNT, cinfo->num_components, MAX_COMPONENTS);
+        for (ci = 0; ci < cinfo->num_components; ci++)
+            SET_COMP(ci, ci, 1,1, 0, 0,0);
+        break;
+    default:
+        ERREXIT(cinfo, JERR_BAD_J_COLORSPACE);
+    }
+#undef SET_COMP
+}
+
+// @ 0x00855770
+void jpeg_default_colorspace_s00855770(j_compress_ptr cinfo)
+{
+    switch (cinfo->in_color_space) {
+    case JCS_GRAYSCALE:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_GRAYSCALE);
+        break;
+    case JCS_RGB:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_YCbCr);
+        break;
+    case JCS_YCbCr:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_YCbCr);
+        break;
+    case JCS_CMYK:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_CMYK);
+        break;
+    case JCS_YCCK:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_YCCK);
+        break;
+    case JCS_UNKNOWN:
+        jpeg_set_colorspace_s00855490(cinfo, JCS_UNKNOWN);
+        break;
+    default:
+        ERREXIT(cinfo, JERR_BAD_IN_COLORSPACE);
+    }
+}
+
+// @ 0x00855a30
+void jpeg_set_defaults_s00855a30(j_compress_ptr cinfo)
+{
+    int i;
+    if (cinfo->global_state != CSTATE_START)
+        ERREXIT1(cinfo, JERR_BAD_STATE, cinfo->global_state);
+    if (cinfo->comp_info == NULL)
+        cinfo->comp_info = (jpeg_component_info*)
+            (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_PERMANENT,
+                                       MAX_COMPONENTS * SIZEOF(jpeg_component_info));
+    cinfo->data_precision = BITS_IN_JSAMPLE;
+    jpeg_set_linear_quality_s00855490(cinfo, jpeg_quality_scaling_s00855490(75), TRUE);
+    std_huff_tables_s00855490(cinfo);
+    for (i = 0; i < NUM_ARITH_TBLS; i++) {
+        cinfo->arith_dc_L[i] = 0;
+        cinfo->arith_dc_U[i] = 1;
+        cinfo->arith_ac_K[i] = 5;
+    }
+    cinfo->scan_info = NULL;
+    cinfo->num_scans = 0;
+    cinfo->raw_data_in = FALSE;
+    cinfo->arith_code = FALSE;
+    cinfo->optimize_coding = FALSE;
+    if (cinfo->data_precision > 8)
+        cinfo->optimize_coding = TRUE;
+    cinfo->CCIR601_sampling = FALSE;
+    cinfo->smoothing_factor = 0;
+    cinfo->dct_method = JDCT_DEFAULT;
+    cinfo->restart_interval = 0;
+    cinfo->restart_in_rows = 0;
+    cinfo->density_unit = 0;
+    cinfo->X_density = 1;
+    cinfo->Y_density = 1;
+    jpeg_default_colorspace_s00855770(cinfo);
+}
+
+// @ 0x00855b40
+static void dump_buffer_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy)
+{
+    struct jpeg_destination_mgr* dest = entropy->cinfo->dest;
+    if (!(*dest->empty_output_buffer)((void*)entropy->cinfo))
+        ERREXIT(entropy->cinfo, JERR_CANT_SUSPEND);
+    entropy->next_output_byte = dest->next_output_byte;
+    entropy->free_in_buffer = dest->free_in_buffer;
+}
+
+// @ 0x00855b80
+static void emit_bits_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy, unsigned int code, int size)
+{
+    INT32 put_buffer = (INT32)code;
+    int put_bits = entropy->put_bits;
+    if (size == 0)
+        ERREXIT(entropy->cinfo, JERR_HUFF_MISSING_CODE);
+    if (entropy->gather_statistics)
+        return;
+    put_buffer &= (((INT32)1) << size) - 1;
+    put_bits += size;
+    put_buffer <<= 24 - put_bits;
+    put_buffer |= entropy->put_buffer;
+    while (put_bits >= 8) {
+        int c = (int)((put_buffer >> 16) & 0xFF);
+        emit_byte_phuff(entropy, c);
+        if (c == 0xFF)
+            emit_byte_phuff(entropy, 0);
+        put_buffer <<= 8;
+        put_bits -= 8;
+    }
+    entropy->put_buffer = put_buffer;
+    entropy->put_bits = put_bits;
+}
+
+static void flush_bits_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy)
+{
+    emit_bits_phuff_s00855490(entropy, 0x7F, 7);
+    entropy->put_buffer = 0;
+    entropy->put_bits = 0;
+}
+
+static void emit_symbol_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy, int tbl_no, int symbol)
+{
+    if (entropy->gather_statistics)
+        entropy->count_ptrs[tbl_no][symbol]++;
+    else {
+        c_derived_tbl* tbl = entropy->derived_tbls[tbl_no];
+        emit_bits_phuff_s00855490(entropy, tbl->ehufco[symbol], (int)tbl->ehufsi[symbol]);
+    }
+}
+
+// @ 0x00855cc0
+static void emit_buffered_bits_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy, char* bufstart, unsigned int nbits)
+{
+    if (entropy->gather_statistics)
+        return;
+    while (nbits > 0) {
+        emit_bits_phuff_s00855490(entropy, (unsigned int)(*bufstart), 1);
+        bufstart++;
+        nbits--;
+    }
+}
+
+// @ 0x00855cf0
+static void emit_eobrun_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy)
+{
+    int temp, nbits;
+    if (entropy->EOBRUN > 0) {
+        temp = (int)entropy->EOBRUN;
+        nbits = 0;
+        while ((temp >>= 1))
+            nbits++;
+        emit_symbol_phuff_s00855490(entropy, entropy->ac_tbl_no, nbits << 4);
+        if (nbits)
+            emit_bits_phuff_s00855490(entropy, entropy->EOBRUN, nbits);
+        entropy->EOBRUN = 0;
+        emit_buffered_bits_phuff_s00855490(entropy, entropy->bit_buffer, entropy->BE);
+        entropy->BE = 0;
+    }
+}
+
+// @ 0x00855d70
+static void emit_restart_phuff_s00855490(phuff_entropy_ptr_s00855490 entropy, int restart_num)
+{
+    int ci;
+    emit_eobrun_phuff_s00855490(entropy);
+    if (!entropy->gather_statistics) {
+        flush_bits_phuff_s00855490(entropy);
+        emit_byte_phuff(entropy, 0xFF);
+        emit_byte_phuff(entropy, JPEG_RST0 + restart_num);
+    }
+    if (entropy->cinfo->Ss == 0) {
+        for (ci = 0; ci < entropy->cinfo->comps_in_scan; ci++)
+            entropy->last_dc_val[ci] = 0;
+    } else {
+        entropy->EOBRUN = 0;
+        entropy->BE = 0;
+    }
+}
+
+// @ 0x00855e00
+static boolean encode_mcu_DC_first_s00855e00(j_compress_ptr cinfo, JBLOCKROW* MCU_data)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    int temp, temp2;
+    int nbits;
+    int blkn, ci;
+    int Al = cinfo->Al;
+    JBLOCKROW block;
+    jpeg_component_info* compptr;
+    entropy->next_output_byte = cinfo->dest->next_output_byte;
+    entropy->free_in_buffer = cinfo->dest->free_in_buffer;
+    if (cinfo->restart_interval)
+        if (entropy->restarts_to_go == 0)
+            emit_restart_phuff_s00855490(entropy, entropy->next_restart_num);
+    for (blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
+        block = MCU_data[blkn];
+        ci = cinfo->MCU_membership[blkn];
+        compptr = cinfo->cur_comp_info[ci];
+        temp2 = ((int)((*block)[0])) >> Al;
+        temp = temp2 - entropy->last_dc_val[ci];
+        entropy->last_dc_val[ci] = temp2;
+        temp2 = temp;
+        if (temp < 0) {
+            temp = -temp;
+            temp2--;
+        }
+        nbits = 0;
+        while (temp) {
+            nbits++;
+            temp >>= 1;
+        }
+        emit_symbol_phuff_s00855490(entropy, compptr->dc_tbl_no, nbits);
+        if (nbits)
+            emit_bits_phuff_s00855490(entropy, (unsigned int)temp2, nbits);
+    }
+    cinfo->dest->next_output_byte = entropy->next_output_byte;
+    cinfo->dest->free_in_buffer = entropy->free_in_buffer;
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0) {
+            entropy->restarts_to_go = cinfo->restart_interval;
+            entropy->next_restart_num++;
+            entropy->next_restart_num &= 7;
+        }
+        entropy->restarts_to_go--;
+    }
+    return TRUE;
+}
+
+// @ 0x00855f50
+static boolean encode_mcu_AC_first_s00855f50(j_compress_ptr cinfo, JBLOCKROW* MCU_data)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    int temp, temp2;
+    int nbits;
+    int r, k;
+    int Se = cinfo->Se;
+    int Al = cinfo->Al;
+    JBLOCKROW block;
+    entropy->next_output_byte = cinfo->dest->next_output_byte;
+    entropy->free_in_buffer = cinfo->dest->free_in_buffer;
+    if (cinfo->restart_interval)
+        if (entropy->restarts_to_go == 0)
+            emit_restart_phuff_s00855490(entropy, entropy->next_restart_num);
+    block = MCU_data[0];
+    r = 0;
+    for (k = cinfo->Ss; k <= Se; k++) {
+        if ((temp = (*block)[jpeg_natural_order[k]]) == 0) {
+            r++;
+            continue;
+        }
+        if (temp < 0) {
+            temp = -temp;
+            temp >>= Al;
+            temp2 = ~temp;
+        } else {
+            temp >>= Al;
+            temp2 = temp;
+        }
+        if (temp == 0) {
+            r++;
+            continue;
+        }
+        if (entropy->EOBRUN > 0)
+            emit_eobrun_phuff_s00855490(entropy);
+        while (r > 15) {
+            emit_symbol_phuff_s00855490(entropy, entropy->ac_tbl_no, 0xF0);
+            r -= 16;
+        }
+        nbits = 1;
+        while ((temp >>= 1))
+            nbits++;
+        emit_symbol_phuff_s00855490(entropy, entropy->ac_tbl_no, (r << 4) + nbits);
+        emit_bits_phuff_s00855490(entropy, (unsigned int)temp2, nbits);
+        r = 0;
+    }
+    if (r > 0) {
+        entropy->EOBRUN++;
+        if (entropy->EOBRUN == 0x7FFF)
+            emit_eobrun_phuff_s00855490(entropy);
+    }
+    cinfo->dest->next_output_byte = entropy->next_output_byte;
+    cinfo->dest->free_in_buffer = entropy->free_in_buffer;
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0) {
+            entropy->restarts_to_go = cinfo->restart_interval;
+            entropy->next_restart_num++;
+            entropy->next_restart_num &= 7;
+        }
+        entropy->restarts_to_go--;
+    }
+    return TRUE;
+}
+
+// @ 0x00856120
+static boolean encode_mcu_DC_refine_s00856120(j_compress_ptr cinfo, JBLOCKROW* MCU_data)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    int temp;
+    int blkn;
+    int Al = cinfo->Al;
+    JBLOCKROW block;
+    entropy->next_output_byte = cinfo->dest->next_output_byte;
+    entropy->free_in_buffer = cinfo->dest->free_in_buffer;
+    if (cinfo->restart_interval)
+        if (entropy->restarts_to_go == 0)
+            emit_restart_phuff_s00855490(entropy, entropy->next_restart_num);
+    for (blkn = 0; blkn < cinfo->blocks_in_MCU; blkn++) {
+        block = MCU_data[blkn];
+        temp = (*block)[0];
+        emit_bits_phuff_s00855490(entropy, (unsigned int)(temp >> Al), 1);
+    }
+    cinfo->dest->next_output_byte = entropy->next_output_byte;
+    cinfo->dest->free_in_buffer = entropy->free_in_buffer;
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0) {
+            entropy->restarts_to_go = cinfo->restart_interval;
+            entropy->next_restart_num++;
+            entropy->next_restart_num &= 7;
+        }
+        entropy->restarts_to_go--;
+    }
+    return TRUE;
+}
+
+// @ 0x008561e0
+static boolean encode_mcu_AC_refine_s008561e0(j_compress_ptr cinfo, JBLOCKROW* MCU_data)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    int temp;
+    int r, k;
+    int EOB;
+    char* BR_buffer;
+    unsigned int BR;
+    int Se = cinfo->Se;
+    int Al = cinfo->Al;
+    JBLOCKROW block;
+    int absvalues[DCTSIZE2];
+    entropy->next_output_byte = cinfo->dest->next_output_byte;
+    entropy->free_in_buffer = cinfo->dest->free_in_buffer;
+    if (cinfo->restart_interval)
+        if (entropy->restarts_to_go == 0)
+            emit_restart_phuff_s00855490(entropy, entropy->next_restart_num);
+    block = MCU_data[0];
+    EOB = 0;
+    for (k = cinfo->Ss; k <= Se; k++) {
+        temp = (*block)[jpeg_natural_order[k]];
+        if (temp < 0)
+            temp = -temp;
+        temp >>= Al;
+        absvalues[k] = temp;
+        if (temp == 1)
+            EOB = k;
+    }
+    r = 0;
+    BR = 0;
+    BR_buffer = entropy->bit_buffer + entropy->BE;
+    for (k = cinfo->Ss; k <= Se; k++) {
+        if ((temp = absvalues[k]) == 0) {
+            r++;
+            continue;
+        }
+        while (r > 15 && k <= EOB) {
+            emit_eobrun_phuff_s00855490(entropy);
+            emit_symbol_phuff_s00855490(entropy, entropy->ac_tbl_no, 0xF0);
+            r -= 16;
+            emit_buffered_bits_phuff_s00855490(entropy, BR_buffer, BR);
+            BR_buffer = entropy->bit_buffer;
+            BR = 0;
+        }
+        if (temp > 1) {
+            BR_buffer[BR++] = (char)(temp & 1);
+            continue;
+        }
+        emit_eobrun_phuff_s00855490(entropy);
+        emit_symbol_phuff_s00855490(entropy, entropy->ac_tbl_no, (r << 4) + 1);
+        temp = ((*block)[jpeg_natural_order[k]] < 0) ? 0 : 1;
+        emit_bits_phuff_s00855490(entropy, (unsigned int)temp, 1);
+        emit_buffered_bits_phuff_s00855490(entropy, BR_buffer, BR);
+        BR_buffer = entropy->bit_buffer;
+        BR = 0;
+        r = 0;
+    }
+    if (r > 0 || BR > 0) {
+        entropy->EOBRUN++;
+        entropy->BE += BR;
+        if (entropy->EOBRUN == 0x7FFF || entropy->BE > (MAX_CORR_BITS - DCTSIZE2 + 1))
+            emit_eobrun_phuff_s00855490(entropy);
+    }
+    cinfo->dest->next_output_byte = entropy->next_output_byte;
+    cinfo->dest->free_in_buffer = entropy->free_in_buffer;
+    if (cinfo->restart_interval) {
+        if (entropy->restarts_to_go == 0) {
+            entropy->restarts_to_go = cinfo->restart_interval;
+            entropy->next_restart_num++;
+            entropy->next_restart_num &= 7;
+        }
+        entropy->restarts_to_go--;
+    }
+    return TRUE;
+}
+
+// @ 0x00856450
+static void finish_pass_phuff_s00856450(j_compress_ptr cinfo)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    entropy->next_output_byte = cinfo->dest->next_output_byte;
+    entropy->free_in_buffer = cinfo->dest->free_in_buffer;
+    emit_eobrun_phuff_s00855490(entropy);
+    flush_bits_phuff_s00855490(entropy);
+    cinfo->dest->next_output_byte = entropy->next_output_byte;
+    cinfo->dest->free_in_buffer = entropy->free_in_buffer;
+}
+
+// @ 0x008564a0
+static void finish_pass_gather_phuff_s008564a0(j_compress_ptr cinfo)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    boolean is_DC_band;
+    int ci, tbl;
+    jpeg_component_info* compptr;
+    struct JHUFF_TBL** htblptr;
+    boolean did[NUM_HUFF_TBLS];
+    emit_eobrun_phuff_s00855490(entropy);
+    is_DC_band = (cinfo->Ss == 0);
+    MEMZERO(did, SIZEOF(did));
+    for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+        compptr = cinfo->cur_comp_info[ci];
+        if (is_DC_band) {
+            if (cinfo->Ah != 0)
+                continue;
+            tbl = compptr->dc_tbl_no;
+        } else {
+            tbl = compptr->ac_tbl_no;
+        }
+        if (!did[tbl]) {
+            if (is_DC_band)
+                htblptr = &cinfo->dc_huff_tbl_ptrs[tbl];
+            else
+                htblptr = &cinfo->ac_huff_tbl_ptrs[tbl];
+            if (*htblptr == NULL)
+                *htblptr = jpeg_alloc_huff_table((void*)cinfo);
+            jpeg_gen_optimal_table(cinfo, *htblptr, entropy->count_ptrs[tbl]);
+            did[tbl] = TRUE;
+        }
+    }
+}
+
+// @ 0x00856580
+static void start_pass_phuff_s00856580(j_compress_ptr cinfo, boolean gather_statistics)
+{
+    phuff_entropy_ptr_s00855490 entropy = (phuff_entropy_ptr_s00855490)cinfo->entropy;
+    boolean is_DC_band;
+    int ci, tbl;
+    jpeg_component_info* compptr;
+    entropy->cinfo = cinfo;
+    entropy->gather_statistics = gather_statistics;
+    is_DC_band = (cinfo->Ss == 0);
+    if (cinfo->Ah == 0) {
+        if (is_DC_band)
+            entropy->pub.encode_mcu = encode_mcu_DC_first_s00855e00;
+        else
+            entropy->pub.encode_mcu = encode_mcu_AC_first_s00855f50;
+    } else {
+        if (is_DC_band)
+            entropy->pub.encode_mcu = encode_mcu_DC_refine_s00856120;
+        else {
+            entropy->pub.encode_mcu = encode_mcu_AC_refine_s008561e0;
+            if (entropy->bit_buffer == NULL)
+                entropy->bit_buffer = (char*)
+                    (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE,
+                                               MAX_CORR_BITS * SIZEOF(char));
+        }
+    }
+    if (gather_statistics)
+        entropy->pub.finish_pass = finish_pass_gather_phuff_s008564a0;
+    else
+        entropy->pub.finish_pass = finish_pass_phuff_s00856450;
+    for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+        compptr = cinfo->cur_comp_info[ci];
+        entropy->last_dc_val[ci] = 0;
+        if (is_DC_band) {
+            if (cinfo->Ah != 0)
+                continue;
+            tbl = compptr->dc_tbl_no;
+            if (tbl < 0 || tbl >= NUM_HUFF_TBLS ||
+                (cinfo->dc_huff_tbl_ptrs[tbl] == NULL && !gather_statistics))
+                ERREXIT1(cinfo, JERR_NO_HUFF_TABLE, tbl);
+        } else {
+            entropy->ac_tbl_no = tbl = compptr->ac_tbl_no;
+            if (tbl < 0 || tbl >= NUM_HUFF_TBLS ||
+                (cinfo->ac_huff_tbl_ptrs[tbl] == NULL && !gather_statistics))
+                ERREXIT1(cinfo, JERR_NO_HUFF_TABLE, tbl);
+        }
+        if (gather_statistics) {
+            if (entropy->count_ptrs[tbl] == NULL)
+                entropy->count_ptrs[tbl] = (long*)
+                    (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE,
+                                               257 * SIZEOF(long));
+            MEMZERO(entropy->count_ptrs[tbl], 257 * SIZEOF(long));
+        } else {
+            if (is_DC_band)
+                jpeg_make_c_derived_tbl(cinfo, cinfo->dc_huff_tbl_ptrs[tbl], &entropy->derived_tbls[tbl]);
+            else
+                jpeg_make_c_derived_tbl(cinfo, cinfo->ac_huff_tbl_ptrs[tbl], &entropy->derived_tbls[tbl]);
+        }
+    }
+    entropy->EOBRUN = 0;
+    entropy->BE = 0;
+    entropy->put_buffer = 0;
+    entropy->put_bits = 0;
+    entropy->restarts_to_go = cinfo->restart_interval;
+    entropy->next_restart_num = 0;
+}
+
+// @ 0x00856750
+void jinit_phuff_encoder_s00856750(j_compress_ptr cinfo)
+{
+    phuff_entropy_ptr_s00855490 entropy;
+    int i;
+    entropy = (phuff_entropy_ptr_s00855490)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, SIZEOF(phuff_entropy_encoder_s00855490));
+    cinfo->entropy = (struct jpeg_entropy_encoder*)entropy;
+    entropy->pub.start_pass = start_pass_phuff_s00856580;
+    for (i = 0; i < NUM_HUFF_TBLS; i++) {
+        entropy->derived_tbls[i] = NULL;
+        entropy->count_ptrs[i] = NULL;
+    }
+    entropy->bit_buffer = NULL;
 }
 
 // @ 0x00857820
@@ -3361,4 +4873,976 @@ void __cdecl FUN_0085e760(int param_1, int param_2, int param_3, int param_4, in
         *(int*)(iVar1 + 0x14) = *(int*)(iVar1 + 0x14) + *(uint*)(iVar1 + 0x10);
         *(int*)(iVar1 + 0x18) = 0;
     }
+}
+
+// ---- migrated libjpeg decompression functions ----
+// The slice originals are the vendored IJG 6a C files compiled verbatim with /TC and a
+// retail-patched jpeglib.h.  These stand-in views keep the same fields and the same
+// call order; the _s<address> names mark them as local views, never header classes.
+#define DE_FALSE 0
+#define DE_TRUE  1
+#ifndef MAX_SAMP_FACTOR
+#define MAX_SAMP_FACTOR 4
+#endif
+#define DE_JERR_NO_HUFF_TABLE 49
+#define DE_JWRN_NOT_SEQUENTIAL 41
+
+struct JpegErr_s0085a250 {
+    void* error_exit;
+    void* emit_message;
+    void* output_message;
+    void* format_message;
+    void* reset_error_mgr;
+    int   msg_code;
+    int   msg_parm[20];
+};
+struct JpegMem_s0085a250 {
+    void*   (__cdecl* alloc_small)(void*, int, unsigned);
+    void*   (__cdecl* alloc_large)(void*, int, unsigned);
+    JSAMPARRAY (__cdecl* alloc_sarray)(void*, int, unsigned, unsigned);
+    void*      (__cdecl* request_virt_sarray)(void*, int, int, unsigned, unsigned, unsigned);
+    JSAMPARRAY (__cdecl* access_virt_sarray)(void*, void*, unsigned, unsigned, int);
+};
+struct JpegComp_s0085a250 {
+    int component_id;
+    int component_index;
+    int h_samp_factor;
+    int v_samp_factor;
+    int quant_tbl_no;
+    int dc_tbl_no;
+    int ac_tbl_no;
+    unsigned width_in_blocks;
+    unsigned height_in_blocks;
+    int DCT_scaled_size;
+    unsigned downsampled_width;
+    unsigned downsampled_height;
+    int component_needed;
+    int MCU_width, MCU_height, MCU_blocks, MCU_sample_width, last_col_width, last_row_height;
+    JQUANT_TBL* quant_table;
+    void* dct_table;
+};
+struct JpegDec_s0085a250 {
+    JpegErr_s0085a250*  err;
+    JpegMem_s0085a250*  mem;
+    void*               progress;
+    int                 is_decompressor;
+    int                 global_state;
+    void*               src;
+    unsigned            image_width, image_height;
+    int                 num_components;
+    int                 jpeg_color_space, out_color_space;
+    unsigned            scale_num, scale_denom;
+    double              output_gamma;
+    int                 buffered_image, raw_data_out, dct_method;
+    int                 do_fancy_upsampling, do_block_smoothing;
+    int                 quantize_colors, dither_mode, two_pass_quantize, desired_number_of_colors;
+    int                 enable_1pass_quant, enable_external_quant, enable_2pass_quant;
+    unsigned            output_width, output_height;
+    int                 out_color_components, output_components, rec_outbuf_height;
+    int                 actual_number_of_colors;
+    JSAMPARRAY          colormap;
+    unsigned            output_scanline;
+    int                 input_scan_number;
+    unsigned            input_iMCU_row;
+    int                 output_scan_number;
+    unsigned            output_iMCU_row;
+    void*               coef_bits;
+    JQUANT_TBL*         quant_tbl_ptrs[4];
+    JHUFF_TBL*          dc_huff_tbl_ptrs[4];
+    JHUFF_TBL*          ac_huff_tbl_ptrs[4];
+    int                 data_precision;
+    JpegComp_s0085a250* comp_info;
+    int                 progressive_mode, arith_code;
+    unsigned char       arith_dc_L[16], arith_dc_U[16], arith_ac_K[16];
+    unsigned            restart_interval;
+    int                 saw_JFIF_marker;
+    unsigned char       density_unit;
+    unsigned short      X_density, Y_density;
+    int                 saw_Adobe_marker;
+    unsigned char       Adobe_transform, CCIR601_sampling;
+    unsigned char       retail_comment[1024];
+    int                 retail_comment_flag;
+    int                 max_h_samp_factor, max_v_samp_factor, min_DCT_scaled_size;
+    unsigned            total_iMCU_rows;
+    unsigned char*      sample_range_limit;
+    int                 comps_in_scan;
+    JpegComp_s0085a250* cur_comp_info[4];
+    unsigned            MCUs_per_row, MCU_rows_in_scan;
+    int                 blocks_in_MCU;
+    int                 MCU_membership[10];
+    int                 Ss, Se, Ah, Al;
+    int                 unread_marker;
+    void*               master;
+    void*               main;
+    void*               coef;
+    void*               post;
+    void*               inputctl;
+    void*               marker;
+    void*               entropy;
+    void*               idct;
+    void*               upsample;
+    void*               cconvert;
+    void*               cquantize;
+    int                 read_dht;
+};
+struct JpegHuff_s0085a250 {
+    void* start_pass;
+    void* decode_mcu;
+    void* finish_pass;
+    int   bits_left, get_buffer, printed_eod;
+    int   put_buffer, put_bits, last_dc_val[4];
+    void* dc_derived_tbls[4];
+    void* ac_derived_tbls[4];
+    unsigned restarts_to_go;
+    int next_restart_num;
+};
+struct JpegInputCtl_s0085a250 {
+    void* consume_input;
+    void* reset_input_controller;
+    void* start_input_pass;
+    void* finish_input_pass;
+    int   has_multiple_scans;
+    int   eoi_reached;
+    int   inheaders;
+};
+struct JpegMainCtl_s0085a250 {
+    void* pub_process_data;
+    JSAMPARRAY buffer[10];
+    JSAMPIMAGE xbuffer[2];
+    unsigned rowgroups_avail;
+    int whichptr;
+};
+struct JpegUpsample_s0085a250 {
+    void* start_pass;
+    void* upsample;
+    int   need_context_rows;
+    void* methods[10];
+    int   rowgroup_height[10];
+    unsigned char h_expand[10], v_expand[10];
+    JSAMPARRAY color_buf[10];
+    unsigned next_row_out, rows_to_go;
+};
+struct JpegPostCtl_s0085a250 {
+    void* start_pass;
+    void* post_process_data;
+    void* whole_image;
+    JSAMPARRAY buffer;
+    unsigned strip_height, starting_row, next_row;
+};
+struct JpegSrc_s0085b760 {
+    const unsigned char* next_input_byte;
+    unsigned bytes_in_buffer;
+    void* init_source;
+    int  (__cdecl* fill_input_buffer)(void*);
+    void (__cdecl* skip_input_data)(void*, long);
+    void* resync_to_restart;
+    void* term_source;
+};
+
+static void de_error0_s0085a250(void* cinfo, int code)
+{
+    JpegErr_s0085a250* e = *(JpegErr_s0085a250**)cinfo;
+    e->msg_code = code;
+    (*(void(__cdecl*)(void*))e->error_exit)(cinfo);
+}
+static void de_error1_s0085a250(void* cinfo, int code, int p1)
+{
+    JpegErr_s0085a250* e = *(JpegErr_s0085a250**)cinfo;
+    e->msg_code = code;
+    e->msg_parm[0] = p1;
+    (*(void(__cdecl*)(void*))e->error_exit)(cinfo);
+}
+static void de_error2_s0085a250(void* cinfo, int code, int p1, int p2)
+{
+    JpegErr_s0085a250* e = *(JpegErr_s0085a250**)cinfo;
+    e->msg_code = code;
+    e->msg_parm[0] = p1;
+    e->msg_parm[1] = p2;
+    (*(void(__cdecl*)(void*))e->error_exit)(cinfo);
+}
+static void de_warn_s0085a250(void* cinfo, int code)
+{
+    JpegErr_s0085a250* e = *(JpegErr_s0085a250**)cinfo;
+    e->msg_code = code;
+    (*(void(__cdecl*)(void*, int))e->emit_message)(cinfo, -1);
+}
+extern void jpeg_make_d_derived_tbl(void*, JHUFF_TBL*, void**);
+extern void decode_mcu(void*, void*);
+
+// @ 0x0085a250
+static void start_pass_huff_decoder_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    JpegHuff_s0085a250* entropy = (JpegHuff_s0085a250*)cinfo->entropy;
+    int ci, dctbl, actbl;
+    JpegComp_s0085a250* compptr;
+
+    if (cinfo->Ss != 0 || cinfo->Se != DCTSIZE2 - 1 || cinfo->Ah != 0 || cinfo->Al != 0)
+        de_warn_s0085a250(cinfo, DE_JWRN_NOT_SEQUENTIAL);
+
+    for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+        compptr = cinfo->cur_comp_info[ci];
+        dctbl = compptr->dc_tbl_no;
+        actbl = compptr->ac_tbl_no;
+        if (dctbl < 0 || dctbl >= NUM_HUFF_TBLS || cinfo->dc_huff_tbl_ptrs[dctbl] == NULL)
+            de_error1_s0085a250(cinfo, DE_JERR_NO_HUFF_TABLE, dctbl);
+        if (actbl < 0 || actbl >= NUM_HUFF_TBLS || cinfo->ac_huff_tbl_ptrs[actbl] == NULL)
+            de_error1_s0085a250(cinfo, DE_JERR_NO_HUFF_TABLE, actbl);
+        jpeg_make_d_derived_tbl(cinfo, cinfo->dc_huff_tbl_ptrs[dctbl], &entropy->dc_derived_tbls[dctbl]);
+        jpeg_make_d_derived_tbl(cinfo, cinfo->ac_huff_tbl_ptrs[actbl], &entropy->ac_derived_tbls[actbl]);
+        entropy->last_dc_val[ci] = 0;
+    }
+
+    entropy->bits_left = 0;
+    entropy->get_buffer = 0;
+    entropy->printed_eod = DE_FALSE;
+    entropy->restarts_to_go = cinfo->restart_interval;
+}
+
+// @ 0x0085a390
+static void jinit_huff_decoder_s0085a390(JpegDec_s0085a250* cinfo)
+{
+    JpegHuff_s0085a250* entropy;
+    int i;
+    entropy = (JpegHuff_s0085a250*)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, sizeof(JpegHuff_s0085a250));
+    cinfo->entropy = entropy;
+    entropy->start_pass = (void*)start_pass_huff_decoder_s0085a250;
+    entropy->decode_mcu = (void*)decode_mcu;
+    for (i = 0; i < NUM_HUFF_TBLS; i++)
+        entropy->dc_derived_tbls[i] = entropy->ac_derived_tbls[i] = NULL;
+}
+
+static int consume_markers_s0085a250(JpegDec_s0085a250* cinfo);
+static void start_input_pass_s0085a250(JpegDec_s0085a250* cinfo);
+static void initial_setup_s0085a250(JpegDec_s0085a250* cinfo);
+static int de_div_up_s0085a250(long a, long b) { return (int)((a + b - 1) / b); }
+
+// @ 0x0085a3e0
+static void initial_setup_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    int ci;
+    JpegComp_s0085a250* compptr;
+    if ((long)cinfo->image_height > 65500L || (long)cinfo->image_width > 65500L)
+        de_error1_s0085a250(cinfo, 1, 65500);
+    if (cinfo->data_precision != BITS_IN_JSAMPLE)
+        de_error1_s0085a250(cinfo, 2, cinfo->data_precision);
+    if (cinfo->num_components > MAX_COMPONENTS)
+        de_error2_s0085a250(cinfo, 24, cinfo->num_components, MAX_COMPONENTS);
+    cinfo->max_h_samp_factor = 1;
+    cinfo->max_v_samp_factor = 1;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        if (compptr->h_samp_factor <= 0 || compptr->h_samp_factor > MAX_SAMP_FACTOR ||
+            compptr->v_samp_factor <= 0 || compptr->v_samp_factor > MAX_SAMP_FACTOR)
+            de_error0_s0085a250(cinfo, 12);
+        if (cinfo->max_h_samp_factor < compptr->h_samp_factor)
+            cinfo->max_h_samp_factor = compptr->h_samp_factor;
+        if (cinfo->max_v_samp_factor < compptr->v_samp_factor)
+            cinfo->max_v_samp_factor = compptr->v_samp_factor;
+    }
+    cinfo->min_DCT_scaled_size = DCTSIZE;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        compptr->DCT_scaled_size = DCTSIZE;
+        compptr->width_in_blocks = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_width * compptr->h_samp_factor,
+            (long)(cinfo->max_h_samp_factor * DCTSIZE));
+        compptr->height_in_blocks = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_height * compptr->v_samp_factor,
+            (long)(cinfo->max_v_samp_factor * DCTSIZE));
+        compptr->downsampled_width = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_width * compptr->h_samp_factor, cinfo->max_h_samp_factor);
+        compptr->downsampled_height = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_height * compptr->v_samp_factor, cinfo->max_v_samp_factor);
+        compptr->component_needed = DE_TRUE;
+        compptr->quant_table = NULL;
+    }
+    cinfo->total_iMCU_rows = (unsigned)de_div_up_s0085a250(
+        (long)cinfo->image_height, (long)(cinfo->max_v_samp_factor * DCTSIZE));
+    if (cinfo->comps_in_scan < cinfo->num_components || cinfo->progressive_mode)
+        ((JpegInputCtl_s0085a250*)cinfo->inputctl)->has_multiple_scans = DE_TRUE;
+    else
+        ((JpegInputCtl_s0085a250*)cinfo->inputctl)->has_multiple_scans = DE_FALSE;
+}
+
+// @ 0x0085a5e0
+static void per_scan_setup_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    int ci, mcublks, tmp;
+    JpegComp_s0085a250* compptr;
+    if (cinfo->comps_in_scan == 1) {
+        compptr = cinfo->cur_comp_info[0];
+        cinfo->MCUs_per_row = compptr->width_in_blocks;
+        cinfo->MCU_rows_in_scan = compptr->height_in_blocks;
+        compptr->MCU_width = 1;
+        compptr->MCU_height = 1;
+        compptr->MCU_blocks = 1;
+        compptr->MCU_sample_width = compptr->DCT_scaled_size;
+        compptr->last_col_width = 1;
+        tmp = (int)(compptr->height_in_blocks % (unsigned)compptr->v_samp_factor);
+        if (tmp == 0) tmp = compptr->v_samp_factor;
+        compptr->last_row_height = tmp;
+        cinfo->blocks_in_MCU = 1;
+        cinfo->MCU_membership[0] = 0;
+    } else {
+        if (cinfo->comps_in_scan <= 0 || cinfo->comps_in_scan > MAX_COMPS_IN_SCAN)
+            de_error2_s0085a250(cinfo, 24, cinfo->comps_in_scan, MAX_COMPS_IN_SCAN);
+        cinfo->MCUs_per_row = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_width, (long)(cinfo->max_h_samp_factor * DCTSIZE));
+        cinfo->MCU_rows_in_scan = (unsigned)de_div_up_s0085a250(
+            (long)cinfo->image_height, (long)(cinfo->max_v_samp_factor * DCTSIZE));
+        cinfo->blocks_in_MCU = 0;
+        for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+            compptr = cinfo->cur_comp_info[ci];
+            compptr->MCU_width = compptr->h_samp_factor;
+            compptr->MCU_height = compptr->v_samp_factor;
+            compptr->MCU_blocks = compptr->MCU_width * compptr->MCU_height;
+            compptr->MCU_sample_width = compptr->MCU_width * compptr->DCT_scaled_size;
+            tmp = (int)(compptr->width_in_blocks % (unsigned)compptr->MCU_width);
+            if (tmp == 0) tmp = compptr->MCU_width;
+            compptr->last_col_width = tmp;
+            tmp = (int)(compptr->height_in_blocks % (unsigned)compptr->MCU_height);
+            if (tmp == 0) tmp = compptr->MCU_height;
+            compptr->last_row_height = tmp;
+            mcublks = compptr->MCU_blocks;
+            if (cinfo->blocks_in_MCU + mcublks > 10)
+                de_error0_s0085a250(cinfo, 21);
+            while (mcublks-- > 0)
+                cinfo->MCU_membership[cinfo->blocks_in_MCU++] = ci;
+        }
+    }
+}
+
+// @ 0x0085a780
+static void latch_quant_tables_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    int ci, qtblno;
+    JpegComp_s0085a250* compptr;
+    JQUANT_TBL* qtbl;
+    for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+        compptr = cinfo->cur_comp_info[ci];
+        if (compptr->quant_table != NULL)
+            continue;
+        qtblno = compptr->quant_tbl_no;
+        if (qtblno < 0 || qtblno >= NUM_QUANT_TBLS || cinfo->quant_tbl_ptrs[qtblno] == NULL)
+            de_error1_s0085a250(cinfo, 51, qtblno);
+        qtbl = (JQUANT_TBL*)(*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE, sizeof(JQUANT_TBL));
+        memcpy(qtbl, cinfo->quant_tbl_ptrs[qtblno], sizeof(JQUANT_TBL));
+        compptr->quant_table = qtbl;
+    }
+}
+
+// @ 0x0085a820
+static void start_input_pass_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    per_scan_setup_s0085a250(cinfo);
+    latch_quant_tables_s0085a250(cinfo);
+    (*(void(__cdecl*)(void*))((JpegHuff_s0085a250*)cinfo->entropy)->start_pass)((void*)cinfo);
+    (*(void(__cdecl*)(void*))(*(void**)((char*)cinfo->coef + 0)))((void*)cinfo);
+    ((JpegInputCtl_s0085a250*)cinfo->inputctl)->consume_input =
+        *(void**)((char*)cinfo->coef + 4);
+}
+
+static void finish_input_pass_s0085a250(JpegDec_s0085a250* cinfo);
+
+// @ 0x0085a860
+static int consume_markers_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    JpegInputCtl_s0085a250* inputctl = (JpegInputCtl_s0085a250*)cinfo->inputctl;
+    int val;
+    if (inputctl->eoi_reached)
+        return 2;
+    val = (*(int(__cdecl*)(void*))(*(void**)((char*)cinfo->marker + 0)))((void*)cinfo);
+    if (val == 1) {
+        if (inputctl->inheaders) {
+            initial_setup_s0085a250(cinfo);
+            inputctl->inheaders = DE_FALSE;
+        } else {
+            if (!inputctl->has_multiple_scans)
+                de_error0_s0085a250(cinfo, 18);
+            start_input_pass_s0085a250(cinfo);
+        }
+    } else if (val == 2) {
+        inputctl->eoi_reached = DE_TRUE;
+        if (inputctl->inheaders) {
+            if (*(int*)((char*)cinfo->marker + 4))
+                de_error0_s0085a250(cinfo, 19);
+        } else {
+            if (cinfo->output_scan_number > cinfo->input_scan_number)
+                cinfo->output_scan_number = cinfo->input_scan_number;
+        }
+    }
+    return val;
+}
+
+// @ 0x0085a930
+static void reset_input_controller_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    JpegInputCtl_s0085a250* inputctl = (JpegInputCtl_s0085a250*)cinfo->inputctl;
+    inputctl->consume_input = (void*)consume_markers_s0085a250;
+    inputctl->has_multiple_scans = DE_FALSE;
+    inputctl->eoi_reached = DE_FALSE;
+    inputctl->inheaders = DE_TRUE;
+    (*(void(__cdecl*)(void*))((JpegErr_s0085a250*)cinfo->err)->reset_error_mgr)((void*)cinfo);
+    (*(void(__cdecl*)(void*))(*(void**)((char*)cinfo->marker + 8)))((void*)cinfo);
+    cinfo->coef_bits = NULL;
+}
+
+// @ 0x0085a980
+static void finish_input_pass_s0085a250(JpegDec_s0085a250* cinfo)
+{
+    ((JpegInputCtl_s0085a250*)cinfo->inputctl)->consume_input = (void*)consume_markers_s0085a250;
+}
+
+// @ 0x0085a9a0
+static void jinit_input_controller_s0085a9a0(JpegDec_s0085a250* cinfo)
+{
+    JpegInputCtl_s0085a250* inputctl;
+    inputctl = (JpegInputCtl_s0085a250*)(*cinfo->mem->alloc_small)(
+        (void*)cinfo, JPOOL_PERMANENT, sizeof(JpegInputCtl_s0085a250));
+    cinfo->inputctl = inputctl;
+    inputctl->consume_input = (void*)consume_markers_s0085a250;
+    inputctl->reset_input_controller = (void*)reset_input_controller_s0085a250;
+    inputctl->start_input_pass = (void*)start_input_pass_s0085a250;
+    inputctl->finish_input_pass = (void*)finish_input_pass_s0085a250;
+    inputctl->has_multiple_scans = DE_FALSE;
+    inputctl->eoi_reached = DE_FALSE;
+    inputctl->inheaders = DE_TRUE;
+}
+
+// @ 0x0085a9f0
+static void alloc_funny_pointers_s0085a9f0(JpegDec_s0085a250* cinfo)
+{
+    JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
+    int ci, rgroup;
+    int M = cinfo->min_DCT_scaled_size;
+    JpegComp_s0085a250* compptr;
+    JSAMPARRAY xbuf;
+    main->xbuffer[0] = (JSAMPIMAGE)(*cinfo->mem->alloc_small)(
+        (void*)cinfo, JPOOL_IMAGE, cinfo->num_components * 2 * sizeof(JSAMPARRAY));
+    main->xbuffer[1] = main->xbuffer[0] + cinfo->num_components;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        rgroup = (compptr->v_samp_factor * compptr->DCT_scaled_size) / cinfo->min_DCT_scaled_size;
+        xbuf = (JSAMPARRAY)(*cinfo->mem->alloc_small)(
+            (void*)cinfo, JPOOL_IMAGE, 2 * (rgroup * (M + 4)) * sizeof(JSAMPROW));
+        xbuf += rgroup;
+        main->xbuffer[0][ci] = xbuf;
+        xbuf += rgroup * (M + 4);
+        main->xbuffer[1][ci] = xbuf;
+    }
+}
+
+// @ 0x0085aaa0
+static void make_funny_pointers_s0085aaa0(JpegDec_s0085a250* cinfo)
+{
+    JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
+    int ci, i, rgroup;
+    int M = cinfo->min_DCT_scaled_size;
+    JpegComp_s0085a250* compptr;
+    JSAMPARRAY buf, xbuf0, xbuf1;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        rgroup = (compptr->v_samp_factor * compptr->DCT_scaled_size) / cinfo->min_DCT_scaled_size;
+        xbuf0 = main->xbuffer[0][ci];
+        xbuf1 = main->xbuffer[1][ci];
+        buf = main->buffer[ci];
+        for (i = 0; i < rgroup * (M + 2); i++)
+            xbuf0[i] = xbuf1[i] = buf[i];
+        for (i = 0; i < rgroup * 2; i++) {
+            xbuf1[rgroup * (M - 2) + i] = buf[rgroup * M + i];
+            xbuf1[rgroup * M + i] = buf[rgroup * (M - 2) + i];
+        }
+        for (i = 0; i < rgroup; i++)
+            xbuf0[i - rgroup] = xbuf0[0];
+    }
+}
+
+// @ 0x0085abe0
+static void set_wraparound_pointers_s0085abe0(JpegDec_s0085a250* cinfo)
+{
+    JpegMainCtl_s0085a250* main = (JpegMainCtl_s0085a250*)cinfo->main;
+    int ci, i, rgroup;
+    int M = cinfo->min_DCT_scaled_size;
+    JpegComp_s0085a250* compptr;
+    JSAMPARRAY xbuf0, xbuf1;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        rgroup = (compptr->v_samp_factor * compptr->DCT_scaled_size) / cinfo->min_DCT_scaled_size;
+        xbuf0 = main->xbuffer[0][ci];
+        xbuf1 = main->xbuffer[1][ci];
+        for (i = 0; i < rgroup; i++) {
+            xbuf0[i - rgroup] = xbuf0[rgroup * (M + 1) + i];
+            xbuf1[i - rgroup] = xbuf1[rgroup * (M + 1) + i];
+            xbuf0[rgroup * (M + 2) + i] = xbuf0[i];
+            xbuf1[rgroup * (M + 2) + i] = xbuf1[i];
+        }
+    }
+}
+
+static void de_trace_s0085b760(void* cinfo, int level, int code, int p1)
+{
+    JpegErr_s0085a250* e = *(JpegErr_s0085a250**)cinfo;
+    e->msg_code = code;
+    e->msg_parm[0] = p1;
+    (*(void(__cdecl*)(void*, int))e->emit_message)(cinfo, level);
+}
+
+// @ 0x0085b760
+static int get_app0_s0085b760(JpegDec_s0085a250* cinfo)
+{
+#define DE_JFIF_LEN 14
+    long length;
+    unsigned char b[DE_JFIF_LEN];
+    int buffp;
+    JpegSrc_s0085b760* src = (JpegSrc_s0085b760*)cinfo->src;
+
+    while (src->bytes_in_buffer < 2) {
+        if (!(*src->fill_input_buffer)((void*)cinfo)) return DE_FALSE;
+    }
+    length = (src->next_input_byte[0] << 8) + src->next_input_byte[1];
+    src->next_input_byte += 2;
+    src->bytes_in_buffer -= 2;
+    length -= 2;
+
+    if (length >= DE_JFIF_LEN) {
+        for (buffp = 0; buffp < DE_JFIF_LEN; buffp++) {
+            while (src->bytes_in_buffer < 1) {
+                if (!(*src->fill_input_buffer)((void*)cinfo)) return DE_FALSE;
+            }
+            b[buffp] = *src->next_input_byte++;
+            src->bytes_in_buffer--;
+        }
+        length -= DE_JFIF_LEN;
+
+        if (b[0] == 0x4A && b[1] == 0x46 && b[2] == 0x49 && b[3] == 0x46 && b[4] == 0) {
+            if (b[5] != 1)
+                de_trace_s0085b760(cinfo, -1, 30, b[5]);
+            else if (b[6] > 2)
+                de_trace_s0085b760(cinfo, 1, 31, b[6]);
+            cinfo->saw_JFIF_marker = DE_TRUE;
+            cinfo->density_unit = b[7];
+            cinfo->X_density = (unsigned short)((b[8] << 8) + b[9]);
+            cinfo->Y_density = (unsigned short)((b[10] << 8) + b[11]);
+            if (b[12] | b[13])
+                de_trace_s0085b760(cinfo, 1, 32, b[12]);
+            if (length != ((long)b[12] * (long)b[13] * 3L))
+                de_trace_s0085b760(cinfo, 1, 33, (int)length);
+        } else {
+            de_trace_s0085b760(cinfo, 1, 34, (int)length + DE_JFIF_LEN);
+        }
+    } else {
+        de_trace_s0085b760(cinfo, 1, 34, (int)length);
+    }
+
+    if (length > 0)
+        (*src->skip_input_data)((void*)cinfo, length);
+    return DE_TRUE;
+#undef DE_JFIF_LEN
+}
+
+struct RowConverter_s0085d480 {
+    char pad[0xc];
+    void (__cdecl* mpfnConvert)(void*, void*, unsigned, void**);
+};
+struct JpegDecoder_s0085d480 {
+    char pad[0x5c4];
+    RowConverter_s0085d480* mpConverter;
+};
+
+// @ 0x0085d480
+void __cdecl FUN_0085d480(JpegDecoder_s0085d480* cinfo, void* in, unsigned* pInRow, int /*unused*/, void** out, unsigned* pOutRow)
+{
+    cinfo->mpConverter->mpfnConvert(cinfo, in, *pInRow, out + *pOutRow);
+    ++*pOutRow;
+    ++*pInRow;
+}
+
+// @ 0x0085e800
+static void start_pass_dpost_s0085e800(JpegDec_s0085a250* cinfo, int pass_mode)
+{
+    JpegPostCtl_s0085a250* post = (JpegPostCtl_s0085a250*)cinfo->post;
+    switch (pass_mode) {
+    case 0: /* JBUF_PASS_THRU */
+        if (cinfo->quantize_colors) {
+            if (post->buffer == NULL) {
+                post->buffer = (*cinfo->mem->access_virt_sarray)(
+                    (void*)cinfo, post->whole_image, 0, post->strip_height, DE_TRUE);
+            }
+        } else {
+            post->post_process_data = *(void**)((char*)cinfo->upsample + 4);
+        }
+        break;
+    case 3: /* JBUF_SAVE_AND_PASS */
+        if (post->whole_image == NULL) de_error0_s0085a250(cinfo, 4);
+        break;
+    case 2: /* JBUF_CRANK_DEST */
+        if (post->whole_image == NULL) de_error0_s0085a250(cinfo, 4);
+        break;
+    default:
+        de_error0_s0085a250(cinfo, 4);
+        break;
+    }
+    post->starting_row = post->next_row = 0;
+}
+
+// @ 0x0085e900
+static void jinit_d_post_controller_s0085e900(JpegDec_s0085a250* cinfo, int need_full_buffer)
+{
+    JpegPostCtl_s0085a250* post;
+    post = (JpegPostCtl_s0085a250*)(*cinfo->mem->alloc_small)(
+        (void*)cinfo, JPOOL_IMAGE, sizeof(JpegPostCtl_s0085a250));
+    cinfo->post = post;
+    post->start_pass = (void*)start_pass_dpost_s0085e800;
+    post->whole_image = NULL;
+    post->buffer = NULL;
+    if (cinfo->quantize_colors) {
+        post->strip_height = (unsigned)cinfo->max_v_samp_factor;
+        if (need_full_buffer) {
+            post->whole_image = (*cinfo->mem->request_virt_sarray)(
+                (void*)cinfo, JPOOL_IMAGE, 0,
+                cinfo->output_width * (unsigned)cinfo->out_color_components,
+                (unsigned)jround_up((long)cinfo->output_height, (long)post->strip_height),
+                post->strip_height);
+        } else {
+            post->buffer = (*cinfo->mem->alloc_sarray)(
+                (void*)cinfo, JPOOL_IMAGE,
+                cinfo->output_width * (unsigned)cinfo->out_color_components,
+                post->strip_height);
+        }
+    }
+}
+
+extern "C" void jcopy_sample_rows(JSAMPARRAY, int, JSAMPARRAY, int, int, unsigned);
+
+// @ 0x0085e9a0
+static void start_pass_upsample_s0085e9a0(JpegDec_s0085a250* cinfo)
+{
+    JpegUpsample_s0085a250* upsample = (JpegUpsample_s0085a250*)cinfo->upsample;
+    upsample->next_row_out = (unsigned)cinfo->max_v_samp_factor;
+    upsample->rows_to_go = cinfo->output_height;
+}
+
+// @ 0x0085e9c0
+static void sep_upsample_s0085e9c0(JpegDec_s0085a250* cinfo, JSAMPIMAGE input_buf,
+    unsigned* in_row_group_ctr, unsigned in_row_groups_avail,
+    JSAMPARRAY output_buf, unsigned* out_row_ctr, unsigned out_rows_avail)
+{
+    JpegUpsample_s0085a250* upsample = (JpegUpsample_s0085a250*)cinfo->upsample;
+    int ci;
+    JpegComp_s0085a250* compptr;
+    unsigned num_rows;
+
+    (void)in_row_groups_avail;
+    if (upsample->next_row_out >= (unsigned)cinfo->max_v_samp_factor) {
+        for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+            (*(void(__cdecl*)(void*, void*, JSAMPARRAY, JSAMPARRAY*))upsample->methods[ci])(
+                cinfo, compptr,
+                input_buf[ci] + (*in_row_group_ctr * upsample->rowgroup_height[ci]),
+                upsample->color_buf + ci);
+        }
+        upsample->next_row_out = 0;
+    }
+
+    num_rows = (unsigned)(cinfo->max_v_samp_factor - (int)upsample->next_row_out);
+    if (num_rows > upsample->rows_to_go) num_rows = upsample->rows_to_go;
+    out_rows_avail -= *out_row_ctr;
+    if (num_rows > out_rows_avail) num_rows = out_rows_avail;
+
+    (*(void(__cdecl*)(void*, JSAMPIMAGE, unsigned, JSAMPARRAY, int))
+        (*(void**)((char*)cinfo->cconvert + 4)))(
+        cinfo, upsample->color_buf, upsample->next_row_out, output_buf + *out_row_ctr, (int)num_rows);
+
+    *out_row_ctr += num_rows;
+    upsample->rows_to_go -= num_rows;
+    upsample->next_row_out += num_rows;
+    if (upsample->next_row_out >= (unsigned)cinfo->max_v_samp_factor)
+        ++*in_row_group_ctr;
+}
+
+// @ 0x0085eab0
+static void int_upsample_s0085eab0(JpegDec_s0085a250* cinfo, JpegComp_s0085a250* compptr,
+    JSAMPARRAY input_data, JSAMPARRAY* output_data_ptr)
+{
+    JpegUpsample_s0085a250* upsample = (JpegUpsample_s0085a250*)cinfo->upsample;
+    JSAMPARRAY output_data = *output_data_ptr;
+    JSAMPROW inptr, outptr;
+    unsigned char invalue;
+    int h;
+    JSAMPROW outend;
+    int h_expand, v_expand;
+    int inrow, outrow;
+    h_expand = upsample->h_expand[compptr->component_index];
+    v_expand = upsample->v_expand[compptr->component_index];
+    inrow = outrow = 0;
+    while (outrow < cinfo->max_v_samp_factor) {
+        inptr = input_data[inrow];
+        outptr = output_data[outrow];
+        outend = outptr + cinfo->output_width;
+        while (outptr < outend) {
+            invalue = *inptr++;
+            for (h = h_expand; h > 0; h--) *outptr++ = invalue;
+        }
+        if (v_expand > 1)
+            jcopy_sample_rows(output_data, outrow, output_data, outrow + 1, v_expand - 1, cinfo->output_width);
+        inrow++;
+        outrow += v_expand;
+    }
+}
+
+// @ 0x0085eb90
+static void h2v1_upsample_s0085eb90(JpegDec_s0085a250* cinfo, JpegComp_s0085a250* compptr,
+    JSAMPARRAY input_data, JSAMPARRAY* output_data_ptr)
+{
+    JSAMPARRAY output_data = *output_data_ptr;
+    JSAMPROW inptr, outptr;
+    unsigned char invalue;
+    JSAMPROW outend;
+    int inrow;
+    (void)compptr;
+    for (inrow = 0; inrow < cinfo->max_v_samp_factor; inrow++) {
+        inptr = input_data[inrow];
+        outptr = output_data[inrow];
+        outend = outptr + cinfo->output_width;
+        while (outptr < outend) {
+            invalue = *inptr++;
+            *outptr++ = invalue;
+            *outptr++ = invalue;
+        }
+    }
+}
+
+// @ 0x0085ebf0
+static void h2v2_upsample_s0085ebf0(JpegDec_s0085a250* cinfo, JpegComp_s0085a250* compptr,
+    JSAMPARRAY input_data, JSAMPARRAY* output_data_ptr)
+{
+    JSAMPARRAY output_data = *output_data_ptr;
+    JSAMPROW inptr, outptr;
+    unsigned char invalue;
+    JSAMPROW outend;
+    int inrow, outrow;
+    (void)compptr;
+    inrow = outrow = 0;
+    while (outrow < cinfo->max_v_samp_factor) {
+        inptr = input_data[inrow];
+        outptr = output_data[outrow];
+        outend = outptr + cinfo->output_width;
+        while (outptr < outend) {
+            invalue = *inptr++;
+            *outptr++ = invalue;
+            *outptr++ = invalue;
+        }
+        jcopy_sample_rows(output_data, outrow, output_data, outrow + 1, 1, cinfo->output_width);
+        inrow++;
+        outrow += 2;
+    }
+}
+
+// @ 0x0085ec60
+static void h2v1_fancy_upsample_s0085ec60(JpegDec_s0085a250* cinfo, JpegComp_s0085a250* compptr,
+    JSAMPARRAY input_data, JSAMPARRAY* output_data_ptr)
+{
+    JSAMPARRAY output_data = *output_data_ptr;
+    JSAMPROW inptr, outptr;
+    int invalue;
+    unsigned colctr;
+    int inrow;
+    for (inrow = 0; inrow < cinfo->max_v_samp_factor; inrow++) {
+        inptr = input_data[inrow];
+        outptr = output_data[inrow];
+        invalue = GETJSAMPLE(*inptr++);
+        *outptr++ = (JSAMPLE)invalue;
+        *outptr++ = (JSAMPLE)((invalue * 3 + GETJSAMPLE(*inptr) + 2) >> 2);
+        for (colctr = compptr->downsampled_width - 2; colctr > 0; colctr--) {
+            invalue = GETJSAMPLE(*inptr++) * 3;
+            *outptr++ = (JSAMPLE)((invalue + GETJSAMPLE(inptr[-2]) + 1) >> 2);
+            *outptr++ = (JSAMPLE)((invalue + GETJSAMPLE(*inptr) + 2) >> 2);
+        }
+        invalue = GETJSAMPLE(*inptr);
+        *outptr++ = (JSAMPLE)((invalue * 3 + GETJSAMPLE(inptr[-1]) + 1) >> 2);
+        *outptr++ = (JSAMPLE)invalue;
+    }
+}
+
+// @ 0x0085ed20
+static void h2v2_fancy_upsample_s0085ed20(JpegDec_s0085a250* cinfo, JpegComp_s0085a250* compptr,
+    JSAMPARRAY input_data, JSAMPARRAY* output_data_ptr)
+{
+    JSAMPARRAY output_data = *output_data_ptr;
+    JSAMPROW inptr0, inptr1, outptr;
+    int thiscolsum, lastcolsum, nextcolsum;
+    unsigned colctr;
+    int inrow, outrow, v;
+    inrow = outrow = 0;
+    while (outrow < cinfo->max_v_samp_factor) {
+        for (v = 0; v < 2; v++) {
+            inptr0 = input_data[inrow];
+            inptr1 = input_data[v == 0 ? inrow - 1 : inrow + 1];
+            outptr = output_data[outrow++];
+            thiscolsum = GETJSAMPLE(*inptr0++) * 3 + GETJSAMPLE(*inptr1++);
+            nextcolsum = GETJSAMPLE(*inptr0++) * 3 + GETJSAMPLE(*inptr1++);
+            *outptr++ = (JSAMPLE)((thiscolsum * 4 + 8) >> 4);
+            *outptr++ = (JSAMPLE)((thiscolsum * 3 + nextcolsum + 7) >> 4);
+            lastcolsum = thiscolsum; thiscolsum = nextcolsum;
+            for (colctr = compptr->downsampled_width - 2; colctr > 0; colctr--) {
+                nextcolsum = GETJSAMPLE(*inptr0++) * 3 + GETJSAMPLE(*inptr1++);
+                *outptr++ = (JSAMPLE)((thiscolsum * 3 + lastcolsum + 8) >> 4);
+                *outptr++ = (JSAMPLE)((thiscolsum * 3 + nextcolsum + 7) >> 4);
+                lastcolsum = thiscolsum; thiscolsum = nextcolsum;
+            }
+            *outptr++ = (JSAMPLE)((thiscolsum * 3 + lastcolsum + 8) >> 4);
+            *outptr++ = (JSAMPLE)((thiscolsum * 4 + 7) >> 4);
+        }
+        inrow++;
+    }
+}
+
+// @ 0x0085ee50
+static void jinit_upsampler_s0085ee50(JpegDec_s0085a250* cinfo)
+{
+    JpegUpsample_s0085a250* upsample;
+    int ci;
+    JpegComp_s0085a250* compptr;
+    int need_buffer, do_fancy;
+    int h_in_group, v_in_group, h_out_group, v_out_group;
+
+    upsample = (JpegUpsample_s0085a250*)(*cinfo->mem->alloc_small)(
+        (void*)cinfo, JPOOL_IMAGE, sizeof(JpegUpsample_s0085a250));
+    cinfo->upsample = upsample;
+    upsample->start_pass = (void*)start_pass_upsample_s0085e9a0;
+    upsample->upsample = (void*)sep_upsample_s0085e9c0;
+    upsample->need_context_rows = DE_FALSE;
+
+    if (cinfo->CCIR601_sampling)
+        de_error0_s0085a250(cinfo, 29);
+
+    do_fancy = cinfo->do_fancy_upsampling && cinfo->min_DCT_scaled_size > 1;
+
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components; ci++, compptr++) {
+        h_in_group = (compptr->h_samp_factor * compptr->DCT_scaled_size) / cinfo->min_DCT_scaled_size;
+        v_in_group = (compptr->v_samp_factor * compptr->DCT_scaled_size) / cinfo->min_DCT_scaled_size;
+        h_out_group = cinfo->max_h_samp_factor;
+        v_out_group = cinfo->max_v_samp_factor;
+        upsample->rowgroup_height[ci] = v_in_group;
+        need_buffer = DE_TRUE;
+        if (!compptr->component_needed) {
+            upsample->methods[ci] = 0;
+            need_buffer = DE_FALSE;
+        } else if (h_in_group == h_out_group && v_in_group == v_out_group) {
+            upsample->methods[ci] = 0;
+            need_buffer = DE_FALSE;
+        } else if (h_in_group * 2 == h_out_group && v_in_group == v_out_group) {
+            if (do_fancy && compptr->downsampled_width > 2)
+                upsample->methods[ci] = (void*)h2v1_fancy_upsample_s0085ec60;
+            else
+                upsample->methods[ci] = (void*)h2v1_upsample_s0085eb90;
+        } else if (h_in_group * 2 == h_out_group && v_in_group * 2 == v_out_group) {
+            if (do_fancy && compptr->downsampled_width > 2) {
+                upsample->methods[ci] = (void*)h2v2_fancy_upsample_s0085ed20;
+                upsample->need_context_rows = DE_TRUE;
+            } else {
+                upsample->methods[ci] = (void*)h2v2_upsample_s0085ebf0;
+            }
+        } else if ((h_out_group % h_in_group) == 0 && (v_out_group % v_in_group) == 0) {
+            upsample->methods[ci] = (void*)int_upsample_s0085eab0;
+            upsample->h_expand[ci] = (unsigned char)(h_out_group / h_in_group);
+            upsample->v_expand[ci] = (unsigned char)(v_out_group / v_in_group);
+        } else {
+            de_error0_s0085a250(cinfo, 36);
+        }
+        if (need_buffer) {
+            upsample->color_buf[ci] = (*cinfo->mem->alloc_sarray)(
+                (void*)cinfo, JPOOL_IMAGE,
+                (unsigned)jround_up((long)cinfo->output_width, (long)cinfo->max_h_samp_factor),
+                (unsigned)cinfo->max_v_samp_factor);
+        }
+    }
+}
+
+struct JpegErrCommon_s0085f060 { JpegErr_s0085a250* err; };
+
+// @ 0x0085f060
+void __cdecl FUN_0085f060(JpegErrCommon_s0085f060* cinfo)
+{
+    char buffer[200];
+    (*(void(__cdecl*)(void*, char*))cinfo->err->format_message)(cinfo, buffer);
+}
+
+extern "C" unsigned char g_013cc4a0[];
+
+// @ 0x0085f0c0
+extern "C" void __cdecl FUN_0085f0c0(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1010;
+    unsigned char t1011;
+    int t1012;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1027;
+    int t1028;
+    int il2c_f1;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000)));
+    t1002 = (int)(*(int*)((char*)(t1001) + 20));
+    il2c_f1 = 0;
+    do {
+        if (t1002 > (int)0) {
+            if (t1002 <= (int)*(int*)((char*)(t1001) + 116)) {
+                t1004 = (int)(*(int*)((char*)(t1001) + 112));
+                t1005 = (int)(*(int*)((char*)(t1004) + (t1002)*4));
+                break;
+            }
+        }
+        t1006 = (int)(*(int*)((char*)(t1001) + 120));
+        if ((t1006 == (int)0 || (t1007 = (int)(*(int*)((char*)(t1001) + 124)), t1002 < t1007)) || t1002 > (int)*(int*)((char*)(t1001) + 128)) {
+            il2c_f1 = 1;
+            break;
+        }
+        t1009 = (int)(t1002);
+        t1010 = (int)(t1009 - t1007);
+        t1005 = (int)(*(int*)((char*)(t1006) + (t1010)*4));
+    } while (0);
+    if (il2c_f1 != 0 || t1005 == (int)0) {
+        *(int*)((char*)(t1001) + 24) = (int)(t1002);
+        t1002 = (int)(*(int*)((char*)(t1001) + 112));
+        t1005 = (int)(*(int*)((char*)(t1002)));
+    }
+    t1011 = (unsigned char)(*(unsigned char*)((char*)(t1005)));
+    t1012 = (int)(t1005);
+    if (t1011 != (unsigned char)0) {
+        do {
+            t1012 = (int)(t1012 + (int)1);
+            if (t1011 == (unsigned char)37) {
+                if ((unsigned char)*(unsigned char*)((char*)(t1012)) != (unsigned char)115) {
+                    break;
+                }
+                t1027 = (int)((int)(a8));
+                t1028 = (int)(t1001 + (int)24);
+                ((int (__cdecl*)(...))(*(int*)g_013cc4a0))(t1027, t1005, t1028);
+                return;
+            }
+            t1011 = (unsigned char)(*(unsigned char*)((char*)(t1012)));
+        } while (t1011 != (unsigned char)0);
+    }
+    t1014 = (int)(*(int*)((char*)(t1001) + 52));
+    t1015 = (int)(*(int*)((char*)(t1001) + 48));
+    t1016 = (int)(*(int*)((char*)(t1001) + 44));
+    t1017 = (int)(*(int*)((char*)(t1001) + 40));
+    t1018 = (int)(*(int*)((char*)(t1001) + 36));
+    t1019 = (int)(*(int*)((char*)(t1001) + 32));
+    t1020 = (int)(*(int*)((char*)(t1001) + 28));
+    t1021 = (int)(*(int*)((char*)(t1001) + 24));
+    t1022 = (int)((int)(a8));
+    ((int (__cdecl*)(...))(*(int*)g_013cc4a0))(t1022, t1005, t1021, t1020, t1019, t1018, t1017, t1016, t1015, t1014);
+    return;
 }
