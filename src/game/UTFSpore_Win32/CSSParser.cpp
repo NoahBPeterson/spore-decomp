@@ -1611,12 +1611,36 @@ char CSSTokenReader::MatchEscape()
     return 0;
 }
 
-// @ 0x008f3c40
-int PeekToken(CSSParser* self, int unused)
+struct IdentStart_008f3c40 {
+    IdentStart_008f3c40() {}
+    bool operator()(unsigned int c) const { return (c - 'a' <= 25) || (c - 'A' <= 25) || (c == '_') || (c - 0xa1 <= 0x5e); }
+};
+struct IdentBody_008f3c40 {
+    IdentBody_008f3c40() {}
+    bool operator()(unsigned int c) const { return (c - 'a' <= 25) || (c - 'A' <= 25) || (c == '_') || (c - '0' <= 9) || (c - 0xa1 <= 0x5e) || (c == '-'); }
+};
+template <class Pred>
+static __forceinline bool MatchPush_008f3c40(CSSTokenReader* reader, const Pred& pred)
 {
-    (void)unused;
-    volatile int& token = self->mToken;
-    return token;
+    if (reader->mpScanPos < reader->mpScanEnd && pred(*reader->mpScanPos)) {
+        ((wstring*)&reader->mMatchText)->push_back(*reader->mpScanPos);
+        ++reader->mpScanPos;
+        return true;
+    }
+    return false;
+}
+// @ 0x008f3c40
+char CSSTokenReader::MatchIdent()
+{
+    static Once nonAscii;
+    static IdentStart_008f3c40 start;
+    static IdentBody_008f3c40 body;
+    mMatchText.Empty();
+    if (!MatchPush_008f3c40(this, start) && !MatchEscape())
+        return false;
+    while (MatchPush_008f3c40(this, body) || MatchEscape())
+        ;
+    return true;
 }
 
 // @ 0x008f3d20
