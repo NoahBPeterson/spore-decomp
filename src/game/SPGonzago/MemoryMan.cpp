@@ -857,17 +857,28 @@ void OnPI(XmlTextReader* t, void* a2, void* a3)
     AppendTok(t, p);
 }
 
-// 0x009011e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009011e0/s009011e0.cpp
-XmlTextReader* XmlTextReader::DeletingDtor(char flags)
+// @ 0x009011e0
+extern "C" int __fastcall FUN_009011e0(char* self, int edx_unused, int a4)
 {
-    XmlTextReader* t = this;
-    t->vftable = (void**)&g_vtblXmlTextReader;
-    if (t->mpParser != 0)
-        XML_ParserFree(t->mpParser);
-    ((XmlReader*)t)->~XmlReader();
-    if (flags & 1)
-        g_use_ptr((uint32*)t);
-    return t;
+    int t1002;
+    int t1003;
+    int t1007;
+    unsigned char t4;
+    int t1014;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 108));
+    *(int*)((char*)(t1002)) = (int)((int)&g_vtblXmlTextReader);
+    if (t1003 != (int)0) {
+        XML_ParserFree((void*)t1003);
+    }
+    t1007 = (int)(t1002);
+    ((XmlReader*)t1007)->~XmlReader();
+    t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    if (t4 != (unsigned char)0) {
+        operator delete[]((void*)t1002);
+    }
+    t1014 = (int)(t1002);
+    return (int)(t1014);
 }
 
 // @ 0x00901340
@@ -1023,3 +1034,6 @@ char InitSharedAllocator()
 }
 }
 }  // namespace EA::Allocator
+
+// @ 0x011e073e
+extern void* jpeg_alloc_node(void* cinfo, int n, int size);

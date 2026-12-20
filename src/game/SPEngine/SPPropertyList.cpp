@@ -298,6 +298,7 @@ struct VariantMap {
   unsigned int erase(const unsigned int& key);                                // 0x006a2cb0
   PropPair* insert(PropPair* out, const PropPair& value);                     // 0x006a2c50
   PropPair* insert_pos(PropPair* position, const PropPair& value);
+  PropPair* InsertOrGet(const unsigned int& key, const EA::Variant& value);   // 0x006a2d30
   void ClearMapOnly();                                                        // 0x006a28f0
   void DestructRange(PropPair* first, PropPair* last);                        // 0x00685a30
 };
@@ -1043,6 +1044,64 @@ void SP::cDirectPropertyList::Add(SP::cPropertyList* src)
   mModificationCount++;
 }
 
+// @ 0x006a1710
+void SP::cPropertyList::SetParent(SP::cPropertyList* parent)
+{
+  SP::cPropertyList* old = mParent.mpObject;
+  if (parent != old) {
+    if (parent) parent->AddRef();
+    mParent.mpObject = parent;
+    if (old) old->Release();
+  }
+  if (parent != 0) {
+    EA::Variant v(parent->mKey);
+    SetProperty(0xb2cccb, v);
+  } else {
+    RemoveProperty(0xb2cccb);
+  }
+}
+
+struct VariantCtor_s006a17e0 {
+  unsigned int mData[4];
+  unsigned short mFlags;
+  unsigned short mTypeId;
+  VariantCtor_s006a17e0(const bool& v);                                       // 0x00422e20
+  VariantCtor_s006a17e0(const int& v);                                        // 0x00422eb0
+  VariantCtor_s006a17e0(const float& v);                                      // 0x00428060
+  void Destruct(int flags);                                                   // 0x0093db80
+  ~VariantCtor_s006a17e0() { if (mFlags & 4) Destruct(0); }
+};
+
+// @ 0x006a17e0
+void SP::cDirectPropertyList::SetBoolProperty(unsigned int index, bool value)
+{
+  if (index < mNumDirectProps) {
+    mDirectProps[index] = value;
+    return;
+  }
+  SetProperty(index, *(const EA::Variant*)&VariantCtor_s006a17e0(value));
+}
+
+// @ 0x006a1880
+void SP::cDirectPropertyList::SetIntProperty(unsigned int index, int value)
+{
+  if (index < mNumDirectProps) {
+    mDirectProps[index] = value;
+    return;
+  }
+  SetProperty(index, *(const EA::Variant*)&VariantCtor_s006a17e0(value));
+}
+
+// @ 0x006a1910
+void SP::cDirectPropertyList::SetFloatProperty(unsigned int index, float value)
+{
+  if (index < mNumDirectProps) {
+    ((float*)mDirectProps)[index] = value;
+    return;
+  }
+  SetProperty(index, *(const EA::Variant*)&VariantCtor_s006a17e0(value));
+}
+
 // @ 0x006a1a70
 PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest)
 {
@@ -1405,13 +1464,25 @@ float SP::cDirectPropertyList::GetFloatProperty(unsigned int index) const
   return 0.0f;
 }
 
-// 0x006a27d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006a27d0/s006a27d0.cpp
-bool SP::cDirectPropertyList::HasProperty(unsigned int key) const
+struct C_006a2470_s006a27d0 { int FUN_006a2470(unsigned int); }; // 0x006a2470
+
+// @ 0x006a27d0
+extern "C" int __fastcall FUN_006a27d0(char* self, int edx_unused, int a4)
 {
-  if (key != 0 && key < mNumDirectProps) return true;
-  // Widen callee's bool through a volatile int so retail keeps a full-width 0/1 return.
-  volatile int bInherited = cPropertyList::HasProperty(key);
-  return bInherited != 0;
+    int t1000;
+    int t1002;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(a4));
+    if ((unsigned int)(t1000) <= (unsigned int)0 || (unsigned int)(t1000) >= (unsigned int)*(int*)((char*)((int)(self)) + 56)) {
+        t1002 = (int)((C_006a2470_s006a27d0*)((int)(self)))->FUN_006a2470((unsigned int)(t1000));
+        if ((unsigned char)(t1002) == (unsigned char)0) {
+            t1005 = (int)((int)0);
+            return (int)(t1005);
+        }
+    }
+    t1006 = (int)((int)1);
+    return (int)(t1006);
 }
 
 // @ 0x006a2800
@@ -1465,6 +1536,29 @@ PropPair* eastl::pvector::insert(PropPair* position, const PropPair& value)
   return mpBegin + idx;
 }
 
+struct ValueCompare_s006a2a40 {
+  eastl::less<unsigned int> c;
+  ValueCompare_s006a2a40(const eastl::less<unsigned int>& x) : c(x) {}
+};
+struct VariantMap_s006a2a40 : eastl::pvector {
+  unsigned int mAllocA;   // +0xc
+  unsigned int mAllocB;   // +0x10
+  ValueCompare_s006a2a40 mCompare;   // +0x14
+  VariantMap_s006a2a40& operator=(const VariantMap_s006a2a40& src) {
+    eastl::pvector::operator=(src);
+    mCompare = ValueCompare_s006a2a40(src.mCompare);
+    return *this;
+  }
+};
+
+// @ 0x006a2a40
+void SP::cPropertyList::Copy(SP::cPropertyList* src)
+{
+  if (this == src) return;
+  (*(VariantMap_s006a2a40*)&mPropertyMap) = *(const VariantMap_s006a2a40*)&src->mPropertyMap;
+  SetParent(mParent);
+}
+
 // @ 0x006a2a80
 void SP::cPropertyList::ClearProperties()
 {
@@ -1493,31 +1587,105 @@ void SP::VariantMap::ClearMapOnly()
   mpEnd -= last - first;
 }
 
-// 0x006a2b20: not byte-exact; the byte-exact version is the lifted one in match/slices/s006a2b20/s006a2b20.cpp
-void SP::cDirectPropertyList::ClearProperties()
+extern "C" int __cdecl FUN_00612b20(...);                          // 0x00612b20
+struct C_00685a30_s006a2b20 { void FUN_00685a30(unsigned int, unsigned int); }; // 0x00685a30
+extern "C" void __cdecl FUN_0092cb00(...);                         // 0x0092cb00
+
+// @ 0x006a2b20
+extern "C" int __fastcall FUN_006a2b20(char* self, int edx_unused)
 {
-  Memset32((unsigned int*)mDirectProps, 0, mNumDirectProps);
-  PairsDestroyRange(mPropertyMap.mpBegin, mPropertyMap.mpEnd);
-  mPropertyMap.mpEnd = mPropertyMap.mpBegin;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1012;
+    int t1010;
+    int t1011;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1021;
+    int t1028;
+    int t10;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 56));
+    t1005 = (int)(*(int*)((char*)(t1003) + 60));
+    FUN_0092cb00((unsigned int)(t1005), (unsigned int)((int)0), (unsigned int)(t1004));
+    t1012 = (int)(t1003 + (int)24);
+    t1010 = (int)(*(int*)((char*)(t1012)));
+    t1011 = (int)(*(int*)((char*)(t1012) + 4));
+    t1013 = (int)FUN_00612b20((unsigned int)(t1011), (unsigned int)(t1011), (unsigned int)(t1010));
+    t1016 = (int)(*(int*)((char*)(t1012) + 4));
+    t1017 = (int)(t1012);
+    ((C_00685a30_s006a2b20*)(t1017))->FUN_00685a30((unsigned int)(t1013), (unsigned int)(t1016));
+    t1021 = (int)(t1011 - t1010);
+    t1028 = (int)(t1021 / (int)(-24));
+    t10 = (int)(t1028 << (int)1);
+    t1029 = (int)(t1028 + t10);
+    t1030 = (int)(t1029 + t1029);
+    t1031 = (int)(t1030 + t1030);
+    t1032 = (int)(t1031 + t1031);
+    *(int*)((char*)(t1012) + 4) += t1032;
+    return (int)(t1032);
 }
 
-// 0x006a2c50 (byte-exact version: match/slices/s006a2c50/s006a2c50.cpp)
-PropPair* SP::VariantMap::insert(PropPair* out, const PropPair& value)
+struct EmptyVariantPair_s006a2b80 {
+  unsigned int first;
+  EA::Variant second;
+  EmptyVariantPair_s006a2b80() : first(0), second() {}
+};
+
+// @ 0x006a2b80
+void eastl::pvector::resize(unsigned int n)
 {
-  PropPair* end = mpEnd;
-  PropPair* it = eastl::lower_bound(mpBegin, end, &value.first, mCompare);
-  if (it == end || value.first < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) {
-    out[0] = *it;
-    ((unsigned char*)out)[4] = 0;
-    return out;
-  }
-  *out = *insert_pos(it, value);
-  ((unsigned char*)out)[4] = 1;
-  return out;
+  if (n > (unsigned int)(mpEnd - mpBegin)) {
+    EmptyVariantPair_s006a2b80 value;
+    const unsigned int d = n - (unsigned int)(mpEnd - mpBegin);
+    DoInsertValues(mpEnd, d, (const PropPair&)value);
+  } else
+    erase(mpBegin + n, mpEnd);
+}
+
+namespace EA { struct Variant_s006a2c50 { int mType; int mValue; }; }
+struct VariantPair_s006a2c50 {
+    unsigned int first;
+    EA::Variant_s006a2c50 second;
+};
+struct VariantMapCompare_s006a2c50 {};       // eastl::map_value_compare<unsigned int, ..., eastl::less<unsigned int> >: empty
+// 0x00612db0 eastl::lower_bound<const VariantPair*, unsigned int, VariantMapCompare>
+VariantPair_s006a2c50* VariantLowerBound(VariantPair_s006a2c50* first, VariantPair_s006a2c50* last, const VariantPair_s006a2c50* value, VariantMapCompare_s006a2c50 compare); // 0x00612db0
+struct InsertResult_s006a2c50 {
+    VariantPair_s006a2c50* position;
+    bool inserted;
+};
+class VariantMap_s006a2c50 {
+public:
+    VariantPair_s006a2c50* mpBegin;
+    VariantPair_s006a2c50* mpEnd;
+    VariantPair_s006a2c50* mpCapacity;
+    int mAllocator[2];
+    VariantMapCompare_s006a2c50 mCompare;    // +0x14
+
+    VariantPair_s006a2c50* insert(VariantPair_s006a2c50* position, const VariantPair_s006a2c50& value);   // 0x006a2940
+    InsertResult_s006a2c50* insert(InsertResult_s006a2c50* result, const VariantPair_s006a2c50& value);
+};
+
+// @ 0x006a2c50
+InsertResult_s006a2c50* VariantMap_s006a2c50::insert(InsertResult_s006a2c50* result, const VariantPair_s006a2c50& value)
+{
+    VariantPair_s006a2c50* end = mpEnd;
+    VariantPair_s006a2c50* it = VariantLowerBound(mpBegin, end, &value, mCompare);
+    if (it != end && !(value.first < it->first)) {
+        result->position = it;
+        result->inserted = false;
+        return result;
+    }
+    result->position = insert(it, value);
+    result->inserted = true;
+    return result;
 }
 
 // @ 0x006a2cb0
@@ -1534,6 +1702,78 @@ unsigned int SP::VariantMap::erase(const unsigned int& key)
   mpEnd = mpEnd - 1;
   mpEnd->~PropPair();
   return 1;
+}
+
+// @ 0x006a2d30
+PropPair* SP::VariantMap::InsertOrGet(const unsigned int& key, const EA::Variant& value)
+{
+  PropPair* end = mpEnd;
+  PropPair* it = eastl::lower_bound(mpBegin, end, &key, mCompare);
+  if (it == end || key < it->first)
+    it = end;
+  else if (it == it + 1)
+    it = end;
+  if (it != end) return it;
+  PropPair v;
+  v.first = key;
+  v.second = value;
+  return insert_pos(it, v);
+}
+
+// @ 0x006a2e20
+static void SetProperty_s006a2e20(SP::cPropertyList* self, unsigned int key, EA::Variant* value)
+{
+  PropPair* end = self->mPropertyMap.mpEnd;
+  PropPair* it = lower_bound_006a1de0(self->mPropertyMap.mpBegin, end, key, self->mPropertyMap.mCompare);
+  if (it == end || key < it->first)
+    it = end;
+  else if (it == it + 1)
+    it = end;
+  if (it == end) {
+    PropPair v;
+    v.second = *value;
+    v.first = key;
+    ((SP::VariantMap*)&self->mPropertyMap)->insert_pos(it, v);
+  } else {
+    it->second = *value;
+  }
+  self->mModificationCount++;
+}
+
+struct C_00542b80_s006a2f10 { int FUN_00542b80(); };                 // 0x00542b80
+struct C_006a2d30_s006a2f10 { int FUN_006a2d30(unsigned int, unsigned int); }; // 0x006a2d30
+
+// @ 0x006a2f10
+extern "C" int __fastcall FUN_006a2f10(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1003;
+    int t1005;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1017;
+    t1000 = (int)((int)(a4));
+    t1003 = (int)((int)(self));
+    if (t1003 != t1000) {
+        t1005 = (int)(*(int*)((char*)(t1000) + 24));
+        t1007 = (int)(*(int*)((char*)(t1000) + 28));
+        if (t1005 != t1007) {
+            t1009 = (int)(t1003 + (int)24);
+            do {
+                t1012 = (int)(t1005 + (int)4);
+                t1013 = (int)(t1009);
+                t1014 = (int)((C_006a2d30_s006a2f10*)(t1013))->FUN_006a2d30((unsigned int)(t1005), (unsigned int)(t1012));
+                t1017 = (int)(t1014);
+                t1000 = (int)((C_00542b80_s006a2f10*)(t1017))->FUN_00542b80();
+                t1005 = (int)(t1005 + (int)24);
+            } while (t1005 != t1007);
+        }
+        *(int*)((char*)(t1003) + 52) += (int)1;
+    }
+    return (int)(t1000);
 }
 
 // @ 0x006a2ef0
@@ -1583,6 +1823,96 @@ void SP::cPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::sp_vec
   }
 }
 
+struct il2c_vc0_s006a30c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20(int);
+};
+
+extern "C" unsigned char g_015fd918[];                               // 0x015fd918
+struct C_0041e920_s006a30c0 { int FUN_0041e920(); };                 // 0x0041e920
+struct C_0041e990_s006a30c0 { int FUN_0041e990(); };                 // 0x0041e990
+struct C_0041ea70_s006a30c0 { int FUN_0041ea70(); };                 // 0x0041ea70
+struct C_0067de30_s006a30c0 { int FUN_0067de30(); };                 // 0x0067de30
+struct C_006a17e0_s006a30c0 { int FUN_006a17e0(unsigned int, unsigned int); }; // 0x006a17e0
+struct C_006a1880_s006a30c0 { int FUN_006a1880(unsigned int, unsigned int); }; // 0x006a1880
+struct C_006a1910_s006a30c0 { int FUN_006a1910(unsigned int, float); };       // 0x006a1910
+struct C_006a2e20_s006a30c0 { int FUN_006a2e20(unsigned int, unsigned int); }; // 0x006a2e20
+
+// @ 0x006a30c0
+extern "C" void __fastcall FUN_006a30c0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1003;
+    int t1007;
+    int t1009;
+    int t1012;
+    unsigned char t1013;
+    unsigned char t6;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    unsigned char t13;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    unsigned char t20;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1043;
+    t1001 = (int)((int)(a4));
+    if ((unsigned int)(t1001) < (unsigned int)*(int*)((char*)((int)(self)) + 56)) {
+        t1003 = (int)((C_0067de30_s006a30c0*)((int)(self)))->FUN_0067de30();
+        t1007 = (int)(t1003);
+        t1009 = (int)((il2c_vc0_s006a30c0*)(t1007))->s20((int)(t1001));
+        t1012 = (int)(*(unsigned short*)((char*)(t1009) + 18));
+        t1013 = (unsigned char)((int)16);
+        if ((unsigned short)(t1012) == (unsigned short)1) {
+            t6 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1009) + 16) & t1013);
+            if (t6 == (unsigned char)0) {
+                t1014 = (int)((int)(a8));
+                t1015 = (int)((C_0041e920_s006a30c0*)(t1014))->FUN_0041e920();
+                t1018 = (int)(*(unsigned char*)((char*)(t1015)));
+                t1019 = (int)((int)(*(int*)g_015fd918));
+                ((C_006a17e0_s006a30c0*)(t1019))->FUN_006a17e0((unsigned int)(t1001), (unsigned int)(t1018));
+                return;
+            }
+        }
+        if ((unsigned short)(t1012) == (unsigned short)9) {
+            t13 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1009) + 16) & t1013);
+            if (t13 == (unsigned char)0) {
+                t1024 = (int)((int)(a8));
+                t1025 = (int)((C_0041e990_s006a30c0*)(t1024))->FUN_0041e990();
+                t1028 = (int)(*(int*)((char*)(t1025)));
+                t1029 = (int)((int)(*(int*)g_015fd918));
+                ((C_006a1880_s006a30c0*)(t1029))->FUN_006a1880((unsigned int)(t1001), (unsigned int)(t1028));
+                return;
+            }
+        }
+        if ((unsigned short)(t1012) != (unsigned short)13) {
+            return;
+        }
+        t20 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1009) + 16) & t1013);
+        if (t20 != (unsigned char)0) {
+            return;
+        }
+        t1034 = (int)((int)(a8));
+        t1035 = (int)((C_0041ea70_s006a30c0*)(t1034))->FUN_0041ea70();
+        t1038 = (int)((int)(*(int*)g_015fd918));
+        ((C_006a1910_s006a30c0*)(t1038))->FUN_006a1910((unsigned int)(t1001), (float)(*(float*)((char*)(t1035))));
+        return;
+    }
+    t1043 = (int)((int)(a8));
+    t1009 = (int)((C_006a2e20_s006a30c0*)((int)(self)))->FUN_006a2e20((unsigned int)(t1001), (unsigned int)(t1043));
+    return;
+}
+
 // @ 0x006a3180
 void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator>* ids)
 {
@@ -1618,4 +1948,38 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
     v->mpBegin[k] = it->first;
     k++;
   }
+}
+
+#define APP_ALLOCATOR_FILE_006a84f0 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+void* EASTL_allocator_allocate_006a84f0(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
+void  EASTL_allocator_deallocate_006a84f0(void* p);                                                                             // 0x00f47380
+void relocateA_006a84f0(void* first, void* last, void* dest);
+void relocateB_006a84f0(void* first, void* last, void* dest);
+
+struct PVec_s006a84f0 {
+    char* mpBegin;      // +0
+    char* mpEnd;        // +4
+    char* mpCapacity;   // +8
+
+    void reserve(uint32_t n);
+};
+
+// @ 0x006a84f0
+void PVec_s006a84f0::reserve(uint32_t n)
+{
+    if (n <= (uint32_t)((mpCapacity - mpBegin) / 0x18))
+        return;
+
+    char* pNewData = n ? (char*)EASTL_allocator_allocate_006a84f0(n * 0x18, "App", 0, 0, APP_ALLOCATOR_FILE_006a84f0, 0xd1) : 0;
+    char* pEnd   = mpEnd;
+    char* pBegin = mpBegin;
+    relocateA_006a84f0(pBegin, pEnd, pNewData);
+    relocateB_006a84f0(pBegin, pEnd, pNewData);
+    if (mpBegin)
+        EASTL_allocator_deallocate_006a84f0(mpBegin);
+
+    uint32_t nPrevSize = (uint32_t)((mpEnd - mpBegin) / 0x18);
+    mpBegin    = pNewData;
+    mpEnd      = pNewData + nPrevSize * 0x18;
+    mpCapacity = pNewData + n * 0x18;
 }
