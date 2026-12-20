@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00f318e0  625  complete 9-param push_back builder; AutoPtr cleanup emits an SEH frame, while the original releases the resource explicitly on each early exit (codegen differs); equiv: UNSUPPORTED (unresolved ref ?push_back@Params@@QAEXABUDeclareParam@@@Z). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00f31b90   85  complete clamp helper, but the original consumes caller EAX (Sub*) and XMM2 (t); cannot be reproduced without caller-side register asm. equiv: UNSUPPORTED (original reads eax at entry). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
