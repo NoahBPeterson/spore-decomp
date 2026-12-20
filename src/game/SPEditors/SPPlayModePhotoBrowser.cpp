@@ -2673,6 +2673,13 @@ extern "C" void* __cdecl FUN_0067dcc0();                           // 0x0067dcc0
 typedef void (__thiscall *TF2_s0063_40c0)(void*, void*, int);
 typedef void (__thiscall *TF3_s0063_3f90)(void*, int, int, int);
 
+struct AutoRef_00633ea0 {
+    IImageRef* mpObject;
+    __forceinline AutoRef_00633ea0() : mpObject(0) {}
+    __forceinline ~AutoRef_00633ea0() { if (mpObject) mpObject->Release(); }
+    __declspec(noalias) void* Assign(void* p);                   // 0x00b5f950 (thiscall)
+};
+
 // @ 0x00633ea0
 void PhotoBrowser::FUN_00633ea0()
 {
@@ -2680,29 +2687,22 @@ void PhotoBrowser::FUN_00633ea0()
     void* win = ((cSPPlayModeUI_s0063_4490*)b->mUI)->FindEditorUIWindow(0x3ffb8cc);
     if (win == 0)
         return;
+    AutoRef_00633ea0 img;
     uint32_t idx = b->mCurrentSelectedPhotoIndex;
-    uint32_t zeros[3] = { 0, 0, 0 };
-    if (idx >= b->mPhotos.size()) {
+    if (idx < b->mPhotos.size() && b->mPhotos.mpBegin[idx].mpObject != 0) {
+        cPlayModePhoto_s0063_2780* ph = b->mPhotos.mpBegin[idx].mpObject;
+        if (ph->bIsLoaded != 0) {
+            void* ras = (void*)FUN_0067dd60_s0063_2780()->Lookup(ph->keyC, ph->key8, 0);
+            FUN_0067dd60_s0063_2780()->AddRasterRef(ras);
+            img.Assign(((void* (__thiscall*)(void*, void*))GetImageFromRaster)(b, ras));
+            FUN_008068d0(win, (int)img.mpObject, -1);
+        } else {
+            b->ShowThumbnailAsync((const ResourceKey*)&ph->raster10, ph->photo_guid, 5, win, 1);
+        }
+    } else {
+        uint32_t zeros[3] = { 0, 0, 0 };
         FUN_00807bb0(win, zeros, 0);
-        return;
     }
-    cPlayModePhoto_s0063_2780* ph = b->mPhotos.mpBegin[idx].mpObject;
-    if (ph == 0) {
-        FUN_00807bb0(win, zeros, 0);
-        return;
-    }
-    if (ph->bIsLoaded == 0) {
-        b->ShowThumbnailAsync((const ResourceKey*)&ph->raster10, ph->photo_guid, 5, win, 1);
-        return;
-    }
-    void* ras = (void*)FUN_0067dd60_s0063_2780()->Lookup(ph->keyC, ph->key8, 0);
-    FUN_0067dd60_s0063_2780()->AddRasterRef(ras);
-    void* img = ::cSPPlayModePhotoBrowser::GetImageFromRaster(ras);
-    if (img != 0)
-        ((IImageRef*)img)->AddRef();
-    FUN_008068d0(win, (int)img, -1);
-    if (img != 0)
-        ((IImageRef*)img)->Release();
 }
 
 // @ 0x00633f90

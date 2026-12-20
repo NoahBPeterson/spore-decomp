@@ -51,3 +51,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_006343f0@@YIXPAX@Z  006343f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633f90@@YIXPAX@Z  00633f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?SetSelectedPhoto@cSPPlayModePhotoBrowser_s0063_2780@@QAEXI@Z  00634380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633ea0@PhotoBrowser@@QAEXXZ  00633ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
