@@ -7348,14 +7348,26 @@ bool Effects0FB0::AddParticleSet(int id, const SetDesc* d, int* outIndex)
 // @ 0x006f13a0
 void cEffectsRendererLayer::RenderMainEffectsLayer(unsigned flags, unsigned type, int a, int b)
 {
+
     if (g_app->mConfig->m0c == 0)
         return;
     if (mAt2c == 0)
         mAt2c = ((IEffectsMgr*)SP::EffectsManager())->GetDefault();
-    if (flags == 0 || (flags & 0x6000000) != 0)
-        flags |= 0xff;
     unsigned t = type;
-    mAt354 = b;
+    if (flags == 0 || (flags & 0x6000000) != 0) {
+        flags |= 0xff;
+        mAt354 = b;
+        if (t - 3 > 29) {
+            mAt354 = 0;
+            return;
+        }
+    } else {
+        mAt354 = b;
+        if (t - 3 > 29) {
+            mAt354 = 0;
+            return;
+        }
+    }
     switch (t) {
     case 3:
         if (flags & 0x28) {

@@ -895,7 +895,7 @@ public:
     u32    mSize;        // +0x14
     void*  mInline[8];   // +0x18
 
-    PtrInlineVector() : mpBegin(mInline), mpEnd(mInline), mpCap(mInline + 8), mSize(0) {}
+    PtrInlineVector() { mSize = 0; mpBegin = mInline; mpEnd = mInline; mpCap = mInline + 8; }
 
     void DoInsertKey4(void** pos, void* const& value);   // 0x00b96600
     u32  AllocFlagBefore() const { return ((const u32*)mpBegin)[-1]; }
@@ -5885,16 +5885,18 @@ bool FUN_00b98f00(RwVector3* outPos, NounObject** chosen)
     PtrInlineVector objects;
 
     cGameNounManager_s00b9_81a0* mgr = NounManager_s00b9_81a0();
-    GameDataVec* data = mgr->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                                              (void*)0x00ace070, (void*)0x00b1e500,
+    GameDataVec* data = mgr->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+                                              (void*)&FUN_00ace070, (void*)&FUN_00b1e500,
                                               0x36be27e);
-    void** it = data->mpBegin;
-    void** end = data->mpEnd;
+    void*** vec = (void***)((char*)data + 4);
+    void** it = vec[0];
+    void** end = vec[1];
     while (it != end)
     {
-        NounObject* noun = (NounObject*)*it;
+        void* raw = *it;
+        NounObject* __restrict noun = (NounObject*)raw;
         if (noun->mTypeId0 == 0x91fe517b && noun->mTypeId1 == 0xd8c67022)
-            objects.push_back(noun);
+            objects.push_back(raw);
         ++it;
     }
 

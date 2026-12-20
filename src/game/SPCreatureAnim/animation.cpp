@@ -3189,53 +3189,62 @@ unsigned FUN_009a3f50(int key, unsigned limit)
 // @ 0x009a4020
 unsigned FUN_009a4020(int data, unsigned limit)
 {
+    struct E {
+        static __forceinline AnimNodeB_s009a3c80* EraseB(AnimTree_s009a3c80* tree, AnimNodeB_s009a3c80* node) {
+            tree->mnSize -= 1;
+            AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+            FUN_00921880(node, (AnimNode_s009a3c80*)&tree->mAnchor);
+            if (node->mpValue != 0)
+                ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
+            if (node->mpOwner != 0)
+                ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
+            operator_delete(node);
+            return next;
+        }
+        static __forceinline AnimNodeA_s009a3c80* EraseA(AnimTree_s009a3c80* tree, AnimNodeA_s009a3c80* node) {
+            tree->mnSize -= 1;
+            AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+            FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)&tree->mAnchor);
+            if (node->mpValue != 0)
+                ((AnimStatic_s009a3c80*)node->mpValue)->Release();
+            operator_delete(node);
+            return next;
+        }
+    };
     unsigned count = 0;
-    if (data == 0)
-        return 0;
-    if (g_animCacheMgr != 0)
-        count = g_animCacheMgr->FUN_009ab540((void*)data, limit);
+    if (data != 0) {
+        if (g_animCacheMgr != 0)
+            count = g_animCacheMgr->FUN_009ab540((void*)data, limit);
 
-    if ((g_animTreeB != 0) && (count < limit)) {
-        AnimNodeB_s009a3c80* const head = (AnimNodeB_s009a3c80*)&g_animTreeB->mAnchor;
-        AnimNodeB_s009a3c80* node = (AnimNodeB_s009a3c80*)head->mpNodeLeft;
-        while (node != head) {
-            if ((node->mId == ((CreatureStatic_s009a3c80*)data)->mAnimId) && (node->mpValue != 0)) {
-                g_animTreeB->mnSize -= 1;
-                AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
-                FUN_00921880(node, (AnimNode_s009a3c80*)head);
-                if (node->mpValue != 0)
-                    ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
-                if (node->mpOwner != 0)
-                    ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
-                operator_delete(node);
-                count += 1;
-                if (count == limit)
-                    break;
-                node = next;
-            } else {
-                node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+        if ((g_animTreeB != 0) && (count < limit)) {
+            AnimNodeB_s009a3c80* const head = (AnimNodeB_s009a3c80*)&g_animTreeB->mAnchor;
+            AnimNodeB_s009a3c80* node = (AnimNodeB_s009a3c80*)head->mpNodeLeft;
+            while (node != head) {
+                if ((node->mId == ((CreatureStatic_s009a3c80*)data)->mAnimId) && (node->mpValue != 0)) {
+                    node = E::EraseB(g_animTreeB, node);
+                    count += 1;
+                    if (count == limit)
+                        break;
+                } else {
+                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                }
             }
         }
-    }
 
-    if ((g_animTreeA != 0) && (count < limit)) {
-        AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&g_animTreeA->mAnchor;
-        AnimNodeA_s009a3c80* node = (AnimNodeA_s009a3c80*)head->mpNodeLeft;
-        while (node != head) {
-            if (node->mpValue == (void*)data) {
-                g_animByteCount -= ((CreatureStatic_s009a3c80*)data)->mByteSize;
-                g_animTreeA->mnSize -= 1;
-                AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
-                FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)head);
-                if (node->mpValue != 0)
-                    ((AnimStatic_s009a3c80*)node->mpValue)->Release();
-                operator_delete(node);
-                count += 1;
-                if (count == limit)
-                    break;
-                node = next;
-            } else {
-                node = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+        AnimTree_s009a3c80* const treeA = g_animTreeA;
+        if ((treeA != 0) && (count < limit)) {
+            AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&treeA->mAnchor;
+            AnimNodeA_s009a3c80* node = (AnimNodeA_s009a3c80*)head->mpNodeLeft;
+            while (node != head) {
+                if (node->mpValue == (void*)data) {
+                    g_animByteCount -= ((CreatureStatic_s009a3c80*)data)->mByteSize;
+                    node = E::EraseA(g_animTreeA, node);
+                    count += 1;
+                    if (count == limit)
+                        break;
+                } else {
+                    node = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+                }
             }
         }
     }

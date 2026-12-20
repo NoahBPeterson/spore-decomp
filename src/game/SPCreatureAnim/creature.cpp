@@ -40,6 +40,7 @@ int gEnableGoalUpdate = 1;
 int gRootUpdateEnabled = 1;                  // 0x015509e4 gate on the per-bone root update pass
 int gExtraUpdateEnabled = 1;                 // 0x015509e8 gate on the extra (goal) update pass
 double kReciprocalEpsilon = 1e-8;   // not const: cl would fold the value into the code, and retail loads it
+extern const char* gGaitNameTable[8];       // 0x01550c0c gait style name table (8 pointers, ends at g_GoalUseAltFlags)
 float gBoneGoalRadius = 0.04f;               // 0x015509f8 goal within this distance snaps to the bone
 int gAutoJiggleDisabled = 1;                 // 0x01550b04 nonzero: bones keep their jiggle flag
 float gGoalBlendWeight = 0.5f;               // 0x01550b1c
@@ -3833,15 +3834,13 @@ nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesBackward
 // @ 0x009b4ba0
 void F_009b4ba0(void* out, const void* v, int fallback)
 {
-    const float* fv = (const float*)v;
-    float* fo = (float*)out;
-    const float* ff = fallback ? (const float*)(long)fallback : 0;
     float nvec[3];
     float len;
-    NormalizeVec3(nvec, fv, &len);
+    NormalizeVec3(nvec, (const float*)v, &len);
     float angle;
     if (len < 1e-6f) {
         angle = 0.0f;
+        const float* ff = fallback ? (const float*)(long)fallback : 0;
         if (ff == 0) {
             float axis[3] = { 1.0f, 0.0f, 0.0f };
             ff = axis;
@@ -3850,22 +3849,19 @@ void F_009b4ba0(void* out, const void* v, int fallback)
         nvec[1] = ff[1];
         nvec[2] = ff[2];
     } else if (len < 0.01f) {
-        if (fv[3] >= 0.0f)
+        if (((const float*)v)[3] >= 0.0f)
             angle = len * 2.0f;
         else
             angle = len * -2.0f;
     } else {
-        float x = fv[3];
-        const float one = 1.0f;
-        if (-1.0f < x) {
-            if (one < x) x = one;
-        } else {
-            x = -1.0f;
-        }
-        angle = acosf(x) * 2.0f;
+        struct Clamp {
+            static float run(float x) { float r = (x > -1.0f) ? x : -1.0f; return r > 1.0f ? 1.0f : r; }
+        };
+        angle = acosf(Clamp::run(((const float*)v)[3])) * 2.0f;
         if (angle > 3.1415927f)
             angle = angle - 6.2831855f;
     }
+    float* fo = (float*)out;
     fo[0] = nvec[0];
     fo[1] = nvec[1];
     fo[2] = nvec[2];
@@ -4839,6 +4835,28 @@ void FUN_009b77a0(float* param_1, int param_2, int param_3, float* param_4, char
     param_1[2] = param_4[2];
 }
 
+namespace nSPCreatureAnim {
+struct GaitInst_s009b_77a0 { char FUN_009b3850(void* b, void* c, int d); };   // 0x009b3850, this = instance
+struct GaitRec_s009b_77a0 {                                                    // this = instance + 0x2f8
+    int FUN_009e5b40(void* b, int c, int d);                                   // 0x009e5b40
+    int FUN_009e18c0(void* b, int c, int d);                                   // 0x009e18c0
+    int FUN_009dbe10(int b, int c, int d);                                     // 0x009dbe10
+    float FUN_009dc7a0(void* b);                                               // 0x009dc7a0
+    int FUN_009e4450(float f, int b, int c, int d);                            // 0x009e4450
+};
+struct GaitKey_s009b_77a0 {                                                    // 0xa0 bytes
+    int data[0x28];
+    GaitKey_s009b_77a0(int a, int b);                                          // 0x009e4350
+    ~GaitKey_s009b_77a0();                                                     // 0x009dfc40
+    GaitKey_s009b_77a0& operator=(const GaitKey_s009b_77a0& o);                // 0x009e3790
+};
+struct Phase_s009b_77a0 {                                                      // this = phase group
+    int FUN_009d0c80();                                                        // 0x009d0c80
+    int FUN_009d24c0(int a, int b, int c, int d, int e);                       // 0x009d24c0
+    int FUN_009d1050();                                                        // 0x009d1050
+};
+}
+
 // @ 0x009b78c0
 char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, int param_4)
 {
@@ -4847,55 +4865,51 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
     piVar2 = (int*)(param_2 * 0x104 + *piVar2);
     int iVar4 = *piVar2;
     char* local_1a8;
-    if ((iVar4 < 0) || (7 < iVar4)) local_1a8 = 0;
-    else local_1a8 = (char*)*(int*)(0x01550c0c + iVar4 * 4);
-    char local_1a0[416];
+    if (*piVar2 < 0 || 7 < *piVar2) local_1a8 = 0;
+    else local_1a8 = (char*)gGaitNameTable[iVar4];
+    char local_1a0[256];
     int local_1a4;
-    if (iVar4 == 7) {
-        Sprintf8(local_1a0, "default");
-        local_1a4 = FUN_009e5b40(param_1 + 0x2f8, 0, local_1a0, (int)piVar2, param_4);
-    } else {
+    using namespace nSPCreatureAnim;
+    if (iVar4 != 7) {
         local_1a4 = 0;
-        char cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, param_3);
+        char cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, param_3);
         if (cVar1 != 0) {
-            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
-            local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
+            local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
         }
         if (local_1a4 == 0) {
-            cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, 0);
-            if (cVar1 == 0) return 0;
-            int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
-            local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
+            cVar1 = ((GaitInst_s009b_77a0*)param_1)->FUN_009b3850(local_1a0, local_1a8, 0);
+            if (cVar1 != 0) {
+                local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e18c0(local_1a0, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
+            }
         }
+    } else {
+        Sprintf8(local_1a0, "default");
+        local_1a4 = ((GaitRec_s009b_77a0*)(param_1 + 0x2f8))->FUN_009e5b40(local_1a0, (int)piVar2, param_4);
     }
     if (local_1a4 == 0) return 0;
     {
+        GaitRec_s009b_77a0* g = (GaitRec_s009b_77a0*)(param_1 + 0x2f8);
         int iVar5 = *(int*)(param_1 + param_2 * 4 + 0x2fc);
         if (param_4 == iVar5) *(int*)(param_1 + param_2 * 4 + 0x2fc) = iVar5 + 1;
-        if (param_4 == 0) *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0x3f800000;
-        else *(int*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = 0;
-        int uVar3 = ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet();
-        iVar5 = FUN_009dbe10(param_1 + 0x2f8, 0, local_1a4, uVar3, param_4);
+        float sel = (param_4 != 0) ? 0.0f : 1.0f;
+        *(float*)(param_1 + (param_4 + param_2 * 4) * 4 + 0x374) = sel;
+        iVar5 = g->FUN_009dbe10(local_1a4, ((nSPCreatureAnim::dynamics_phasegroup*)((int)piVar2))->GetNumFeet(), param_4);
         if (iVar5 != 0) {
-            *(int*)(param_1 + 0x434) = param_2 + 1;
-            int uVar4 = FUN_009d0c80((int)piVar2);
-            int inner[45];
-            FUN_009e4350((int)inner, 0, *piVar2, uVar4);
+            *(int*)g = param_2 + 1;
+            int uVar4 = ((Phase_s009b_77a0*)piVar2)->FUN_009d0c80();
             int index = param_4 + param_2 * 4;
-            int dest = param_1 + 0x440 + index * 0xb4;
-            FUN_009e3790(dest, 0, inner);
-            FUN_009dfc40((int)inner);
-            float fVar5 = FUN_009dc7a0(param_1 + 0x2f8, 0, (void*)(param_1 + 0x264));
+            *(GaitKey_s009b_77a0*)(param_1 + 0x440 + index * 0xb4) = GaitKey_s009b_77a0(*piVar2, uVar4);
+            float fVar5 = g->FUN_009dc7a0((void*)(param_1 + 0x264));
             float fVar6 = 1.0f;
             if (1e-06f < *(float*)(param_1 + 0x70)) fVar6 = 1.0f / *(float*)(param_1 + 0x70);
-            FUN_009e4450(param_1 + 0x2f8, 0, fVar6 * fVar5, param_4, 0, 0);
+            g->FUN_009e4450(fVar6 * fVar5, param_4, 0, 0);
             int a = *(int*)(param_1 + param_2 * 4 + 0x2fc);
             int b = param_1 + param_2 * 0x10 + 0x374;
             int c = param_1 + param_2 * 0x10 + 0x3d4;
             int d = param_1 + param_2 * 0x2d0 + 0x438;
             int e = param_1 + 0x434;
-            FUN_009d24c0((int)piVar2, 0, a, b, c, d, e);
-            FUN_009d1050((int)piVar2);
+            ((Phase_s009b_77a0*)piVar2)->FUN_009d24c0(a, b, c, d, e);
+            ((Phase_s009b_77a0*)piVar2)->FUN_009d1050();
         }
     }
     return 1;

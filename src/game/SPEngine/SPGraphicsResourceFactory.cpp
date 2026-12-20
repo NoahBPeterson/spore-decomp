@@ -388,7 +388,8 @@ struct BaseResDesc {
     ~BaseResDesc();                                                             // 0x00c2e4e0
 };
 struct BaseResDescArray { BaseResDesc d[4]; };
-struct ResDesc : BaseResDescArray { ResDesc() { d[0].size = 0; d[0].align = 1; } };
+struct SizeAlign_00764220 { uint32_t mSize, mAlign; SizeAlign_00764220(uint32_t s, uint32_t a) : mSize(s), mAlign(a) {} };
+struct ResDesc : BaseResDescArray { ResDesc(const SizeAlign_00764220& first = SizeAlign_00764220(0, 1)) { (SizeAlign_00764220&)d[0] = first; } };
 
 struct ArenaResourceIf {
     virtual void AddRef();
@@ -1960,7 +1961,8 @@ bool SP::cGraphicsResourceFactory::Init()
 
 // @ 0x00764220
 Arena98::Arena98()
-{}
+{
+}
 
 // @ 0x007642c0
 ArenaLoadState::~ArenaLoadState()

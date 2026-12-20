@@ -1177,19 +1177,20 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
         const Vector3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
         const Vector3* pTargetPos = pTarget->GetPosition();
-        float fDx = pTargetPos->x - pPlayerPos->x;
-        float fDy = pTargetPos->y - pPlayerPos->y;
-        float fDz = pTargetPos->z - pPlayerPos->z;
-        float fDist = (float)sqrt((long double)fDz * fDz + (long double)fDy * fDy +
-                                  (long double)fDx * fDx);
+        long double fDx = pTargetPos->x - pPlayerPos->x;
+        long double fDy = pTargetPos->y - pPlayerPos->y;
+        long double fDz = pTargetPos->z - pPlayerPos->z;
+        volatile float fDist = (float)sqrt(fDz * fDz + fDy * fDy + fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
+        void* pShip = ((void* (__thiscall*)(cPlayerInventory*))FUN_00ff3f00)(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
         bool bArmedTarget = FUN_0102af80(pShip, FUN_00ae66d0(pTarget));
         if (!bArmed && bInRange && !((cHud_s00a9_8020*)GetHud())->IsActive()) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_preTargetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_preAttackInAir_SPGPlanet");
-            uReticle = bArmedTarget ? uAttack : uTarget;
+            uReticle = uTarget;
+            if (bArmedTarget)
+                uReticle = uAttack;
             bShow = true;
         }
     }
@@ -1197,17 +1198,17 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         if (pEffect->mpObject) {
             if (pEffect->mpObject->GetKey() != uReticle) {
                 pEffect->mpObject->Stop(0);
-                pEffect->Clear();
+                if (pEffect->mpObject) { IEffect* pOld = pEffect->mpObject; pEffect->mpObject = 0; pOld->Release(); }
             }
         }
         if (!pEffect->mpObject) {
-            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, &pEffect->mpObject))
+            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, pEffect->AsPPTypeParam()))
                 pEffect->mpObject->Start(0);
         }
     } else {
         if (pEffect->mpObject && pEffect->mpObject->IsPlaying()) {
             pEffect->mpObject->Stop(0);
-            pEffect->Clear();
+            if (pEffect->mpObject) { IEffect* pOld = pEffect->mpObject; pEffect->mpObject = 0; pOld->Release(); }
         }
     }
     if (pEffect->mpObject)

@@ -73,6 +73,7 @@ struct CbIter { CbNode* node; CbNode** bucket; };
 struct CbTable {                            // hashtable<uint, fixed_vector<cb,8>> at 0x152f79c
     void* pad0; CbNode** buckets; uint32_t bucketCount;
     void find(CbIter* out, const uint32_t* key);   // 0x006ac490
+    __declspec(noalias) void FUN_006ac490(CbIter* out, const uint32_t* key);   // 0x006ac490: find, declared noalias for RemoveRegistrationCallback
 };
 extern CbTable gCbTable;   // 0x152f79c
 struct RegNode { uint32_t key[3]; IObj* value; RegNode* next; };
@@ -874,28 +875,31 @@ extern "C" bool FUN_006ad050(char* a) throw(...)
     return false;
 }
 
+extern "C" void* __cdecl memmove(void*, const void*, unsigned int);   // 0x011e0744, the statically linked CRT memmove retail calls directly
+
 // @ 0x006ad070
 void RemoveRegistrationCallback(uint32_t key, ResCallback callback)
 {
     CbIter it;
-    gCbTable.find(&it, &key);
+    gCbTable.FUN_006ac490(&it, &key);
     if (it.node != gCbTable.buckets[gCbTable.bucketCount]) {
         ResCallback* end = it.node->end;
         ResCallback* begin = it.node->begin;
         int n = (int)(end - begin);
         int i = 0;
-        ResCallback* p = begin;
         if (n > 0) {
-            while (*p != callback) {
+            ResCallback* p = begin;
+            do {
+                if (*p == callback) {
+                    ResCallback* tail = begin + i + 1;
+                    if (tail < end)
+                        memmove(begin + i, tail, (char*)end - (char*)tail);
+                    it.node->end -= 1;
+                    return;
+                }
                 i++;
                 p++;
-                if (i >= n)
-                    return;
-            }
-            ResCallback* tail = begin + i + 1;
-            if (tail < end)
-                memmove(begin + i, tail, (char*)end - (char*)tail);
-            it.node->end -= 1;
+            } while (i < n);
         }
     }
 }

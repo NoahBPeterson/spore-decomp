@@ -1,4 +1,4 @@
 # va        diff-bytes  reason
 005bd7c0 516 cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry; complete, float math scheduling and Vec3 temp copies differ (618 vs 779 bytes) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-005be500 1078 complete; cSPEditorManipulationTranslateCreature::ApplyPlanarSymmetry; size 1235 vs 1519; equiv FAIL (execution) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast b64 lead: ours is 1157 of retail 1519 bytes; earlier batches reached 1451 B with the translate layout and bool signature bundles, leaving a 0x8c vs 0x6c frame and dY/dZ register scheduling; reapply those bundles first, then work the frame.
+005be500 1078 complete; cSPEditorManipulationTranslateCreature::ApplyPlanarSymmetry; size 1235 vs 1519; equiv FAIL (execution) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005beaf0 361 cSPEditorManipulationTranslateCreature::DoOnMouseDown: history copies scheduled differently, frame 0x44 vs 0x38

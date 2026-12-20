@@ -474,7 +474,6 @@ int BitDecoder::FUN_011585c0(uint32_t flags)
     uint32_t x = (flags >> 6) & 3;
     uint32_t z = (flags >> 4) & 3;
     uint8_t y = (uint8_t)((flags >> 2) & 3);
-
     m44 = (uint8_t)flags & 3;
     m3e = x & 1;
     uint8_t nz = (uint8_t)(x != 3);
@@ -488,9 +487,9 @@ int BitDecoder::FUN_011585c0(uint32_t flags)
         m3c = (uint8_t)(z + 6);
     } else {
         m41 = (uint8_t)(z + nz * 3);
-        m3c = (uint8_t)(z + (-nz & 3));
+        m3c = (uint8_t)(z + (nz ? 3 : 0));
     }
-    m48 = (uint8_t)((y != 3) + 1);
+    m48 = (uint8_t)(y == 3 ? 1 : 2);
     uint16_t v = gTab14d76e8[m41];
     m8 = v;
     m4 = v;

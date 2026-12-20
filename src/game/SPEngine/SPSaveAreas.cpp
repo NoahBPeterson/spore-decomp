@@ -24,7 +24,7 @@ struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    __declspec(noalias) WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
     bool SetHoleOptions(unsigned int, float);  // 0x006bc3a0
@@ -954,6 +954,12 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
     return false;
 }
 
+struct LStr_006b3430 : cWString {
+    __declspec(noalias) void FUN_00579a90(const wchar_t* s);   // 0x00579a90 cWString::RangeInitialize, declared noalias
+    LStr_006b3430(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(p); }
+    ~LStr_006b3430() { if ((mpCapacity - mpBegin) > 1 && mpBegin) { delete[] mpBegin; } }
+};
+
 // @ 0x006b3050
 extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
@@ -1022,7 +1028,7 @@ extern "C" bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, c
 extern "C" bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...)
 {
     if (package) {
-        WStrA path(name);
+        LStr_006b3430 path(name);
         ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)(L".package")), (unsigned short const*)((unsigned short const*)(WStrEnd(L".package"))));
         return cDirectoriesCheat_Execute(id, kEmpty13ec468, path.mpBegin, out);
     }
