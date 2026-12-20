@@ -370,29 +370,25 @@ const hkMeshMaterial* hkMeshShape::getMeshMaterial(uint32_t key) const
 // @ 0x010c8630 (hkMeshShape::getNextKey, slot 9)
 uint32_t hkMeshShape::getNextKey(uint32_t oldKey) const
 {
-    const hkMeshShape* self = this;
-    uint32_t bits = (uint32_t)self->m_numBitsForSubpartIndex;
-    uint32_t subpartIdx = oldKey >> ((0x20 - bits) & 0x1f);
-    uint32_t local = (0xffffffffu >> (bits & 0x1f)) & oldKey;
+    uint32_t subpartIdx = oldKey >> (0x20 - m_numBitsForSubpartIndex);
+    int32_t local = (int32_t)((0xffffffffu >> m_numBitsForSubpartIndex) & oldKey);
     int32_t byteOff = (int32_t)(subpartIdx * 0x30);
-    uint32_t key;
-    char buffer[512];
+    __declspec(align(16)) char buffer[512];
     for (;;) {
         local = local + 1;
-        if (*(const int32_t*)((const uint8_t*)self->m_subparts.m_data + 0x18 + byteOff) <= (int32_t)local) {
+        if (local >= *(const int32_t*)((const uint8_t*)m_subparts.m_data + 0x18 + byteOff)) {
             subpartIdx = subpartIdx + 1;
             byteOff += 0x30;
-            if ((uint32_t)self->m_subparts.m_size <= subpartIdx)
+            if (subpartIdx >= (uint32_t)m_subparts.m_size)
                 return 0xffffffffu;
             local = 0;
         }
-        key = (subpartIdx << ((0x20u - bits) & 0x1f)) | local;
-        const hkTriangleShape* tri = (const hkTriangleShape*)self->getChildShape(key, *(char(*)[512])buffer);
-        hkBool ok = hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
-                                                   hkMeshShape_triangleDegeneracyTolerance);
-        if (ok.m_bool == 1) break;
+        uint32_t key = (subpartIdx << (0x20 - m_numBitsForSubpartIndex)) | local;
+        const hkTriangleShape* tri = (const hkTriangleShape*)getChildShape(key, buffer);
+        if (hkTriangleUtil_isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
+                                           hkMeshShape_triangleDegeneracyTolerance).m_bool == 1)
+            return key;
     }
-    return key;
 }
 
 // @ 0x010c8700 (hkMeshShape::getChildShape, slot 10)

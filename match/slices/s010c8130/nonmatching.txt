@@ -1,6 +1,5 @@
 010c83a0 236 havok-equivalent; frame: monitor stamps now __forceinline'd (222 vs 236 bytes); retail has an aligned frame and rdtsc through a stack temp
 010c8490 205 havok-equivalent; frame: monitor stamps now __forceinline'd; retail has an aligned frame and rdtsc through a stack temp
-010c8630 197 havok-equivalent
 010c8700 307 havok-equivalent
 010c8860 273 havok-equivalent
 010c8980 376 havok-equivalent

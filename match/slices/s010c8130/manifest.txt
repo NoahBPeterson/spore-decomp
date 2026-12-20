@@ -12,3 +12,4 @@ slices/s010c8130/s010c8130.cpp  ?getFirstKey@hkMeshShape@@UBEIXZ  010c8560  /vc7
 slices/s010c8130/s010c8130.cpp  ?getMeshMaterial@hkMeshShape@@QBEPBUhkMeshMaterial@@I@Z  010c85c0  /vc71 /O2 /MD /Gy /TP
 slices/s010c8130/s010c8130.cpp  ?queryAabb@hkMoppBvTreeShape@@QBEXABVhkAabb@@AAV?$hkArray@I@@@Z  010c81d0  /vc71 /O2 /MD /Gy /TP
 slices/s010c8130/s010c8130.cpp  ?getChildShape@hkFastMeshShape@@UBEPBVhkShape@@IAAY0CAA@D@Z  010c8ee0  /vc71 /O2 /MD /Gy /TP
+slices/s010c8130/s010c8130.cpp  ?getNextKey@hkMeshShape@@UBEII@Z  010c8630  /vc71 /O2 /MD /Gy /TP
