@@ -253,7 +253,7 @@ struct PktCursor2 {
     char pad10[0x14 - 0x10];
     short chans;    // +0x14
 
-    void Decode2(int srcs, int maxCount);
+    int Decode2(int srcs, int maxCount);
 };
 // ---- items of slice s0113ec90 end
 
@@ -1399,29 +1399,33 @@ void PktCursor::Decode3(int srcs, int maxCount)
     count -= maxCount;
 }
 
+struct Cursor_0113fb20 {
+    int mnField00;
+    const unsigned char* mpSource;        // +0x04
+    unsigned short* mpDestination;        // +0x08
+    int mnSamples;                        // +0x0c
+    int mnField10;
+    short mnChannels;                     // +0x14
+};
 // @ 0x0113fb20
-void PktCursor2::Decode2(int srcs, int maxCount)
+int PktCursor2::Decode2(int srcs, int maxCount)
 {
-    if (count == 0) return;
-    if (maxCount >= count) maxCount = count;
-    int i = 0;
-    if (maxCount > 0) {
-        do {
-            short c = 0;
-            if (chans > 0) {
-                do {
-                    unsigned short* d = (unsigned short*)(*(int*)(srcs + c * 4) + i * 2);
-                    *(unsigned short**)((char*)this + 8) = d;
-                    unsigned short s = **(unsigned short**)((char*)this + 4);
-                    *d = s;
-                    *(int*)((char*)this + 4) = *(int*)((char*)this + 4) + 2;
-                    c++;
-                } while (c < chans);
-            }
-            i++;
-        } while (i < maxCount);
+    Cursor_0113fb20* const self = (Cursor_0113fb20*)this;
+    unsigned short** const destinations = (unsigned short**)srcs;
+    const int available = self->mnSamples;
+    if (available == 0)
+        return 0;
+    const int samples = maxCount < available ? maxCount : available;
+    for (int i = 0; i < samples; i++) {
+        for (short c = 0; c < self->mnChannels; c++) {
+            self->mpDestination = destinations[c] + i;
+            const unsigned char* const source = self->mpSource;
+            *self->mpDestination = *(const unsigned short*)source;
+            self->mpSource += 2;
+        }
     }
-    count -= maxCount;
+    self->mnSamples -= samples;
+    return samples;
 }
 
 // @ 0x0113fba0
