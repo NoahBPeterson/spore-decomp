@@ -12,3 +12,5 @@
 ../src/game/SPEngine/_at_00750000.cpp  ??1C0755@@QAE@XZ  007581a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?DoManagerUpdateImpl@@YA_NPBDPAUPngSprite@@HHPAE_N@Z  0075d6a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?CallFactory@@YAXPAX@Z  0075d920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ?FUN_0075f020@@YAXXZ  0075f020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ?erase_thunk@RenderJobList@@QAEPAXPAX@Z  0075f7d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -2,3 +2,10 @@
 00a103c0 162 complete; behaviourally equivalent reconstruction (cl schedule/register-allocation or EH-frame delta vs original) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00a146a0 30 Playlist::Choose: complete; 31 diff, rand scaling/remainder schedule differs (closest of 9 probed shapes); difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00a14810 192 MixChannel: complete; 192 diff, float/SSE conversion schedule and loop unrolling differ; difftest FAIL (5/284, rounding at pool @4d590004) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00a158e0 735 complete; 4x-unrolled crossfade loop, register allocation differs; difftest PASS after fixing phase: it is uninitialized in the original, which with no channels stores the stale arg slot (node pointer) to node+0xe0, not 0
+00a15d40 241 complete; loop/spill layout (node param slot reused as position) differs
+00a15fb0 0 other: moved from slice file match/slices/s00a158e0/s00a158e0.cpp
+00a16550 668 complete; original uses hand-written SSE helper (mask local, maxps/sqrtps) not reproduced exactly
+00a16920 160 regalloc: VuMeter init complete (0xa16870 base init, gain*0.01 into +0x3c, 0x13 stride-8 slot zeros, Reset 0xa161c0, 14 float zeros, AddTimer); ours 244 vs retail 241. retail materializes xorps xmm1,xmm1 before the gain conversion and keeps that zero in xmm1 across the 0xa161c0 Reset call for the slot loop and the 14 mA/mB stores; cl 15 rematerializes xorps xmm0 after the call. Tried: explicit `const float zero = 0.0f` before the loop (used or unused), float stores, reordering; the zero always stays xmm0. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00a172e0 0 other: moved from slice file match/slices/s00a168c0/s00a168c0.cpp
+00a173f0 12 PResp ctor: complete; closest form (arg/float loaded into locals first) still emits movss before mov eax, all direct-statement orderings reorder the stores instead; difftest PASS (globals annotated, vtables mapped in symbols/slices); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

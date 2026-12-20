@@ -1253,9 +1253,277 @@ void X659340::Release() {}
 struct AssetObjStub { void f_00659340(); };
 void AssetObjStub::f_00659340() {}
 
-// 0x006593c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006593c0/s006593c0.cpp
-void FUN_006593c0(void* self)
-{ (void)self; }
+// ---- items of slice s006593c0 begin (local stand-ins for the direct callees)
+extern "C" unsigned char g_015f9f40[];
+extern "C" unsigned char g_015fa018[];
+struct C_00659340_s006593c0 { int FUN_00659340(); };
+struct C_00810090_s006593c0 { int FUN_00810090(unsigned int, unsigned int); };
+struct C_00811ad0_s006593c0 { int FUN_00811ad0(unsigned int); };
+struct C_008121b0_s006593c0 { void FUN_008121b0(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0103a330(...);
+// ---- items of slice s006593c0 end
+
+// @ 0x006593c0
+extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1013;
+    int t1018;
+    int t1023;
+    int t1028;
+    int t1031;
+    int t1034;
+    int t1037;
+    int t1040;
+    int t1045;
+    int t1050;
+    int t1055;
+    int t1060;
+    int t1065;
+    int t1070;
+    int t1075;
+    int t1080;
+    int t1085;
+    int t1090;
+    int t1095;
+    int t1100;
+    int t1105;
+    int t1110;
+    int t1115;
+    int t1120;
+    int t1125;
+    int t1130;
+    int t1135;
+    int t1140;
+    int t1145;
+    int t1150;
+    int t1155;
+    int t1160;
+    int t1165;
+    int t1170;
+    int t1171;
+    int t1172;
+    int t1174;
+    int t74;
+    int t75;
+    int t1175;
+    int t76;
+    int t1176;
+    int t1181;
+    int t1182;
+    int t1186;
+    int t1189;
+    int t1196;
+    t1003 = (int)((int)(self));
+    t1004 = (int)((int)0);
+    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 245) != (unsigned char)(t1004)) {
+        *(unsigned char*)((char*)(t1003) + 245) = (unsigned char)((unsigned char)(t1004));
+        t1005 = (int)((C_00659340_s006593c0*)((int)(self)))->FUN_00659340();
+        t1008 = (int)(*(int*)((char*)(t1003) + 136));
+        if (t1008 != t1004) {
+            t1005 = vcr0((void*)t1008, 0x18);
+            t1013 = (int)(*(int*)((char*)(t1003) + 136));
+            if (t1013 != t1004) {
+                *(int*)((char*)(t1003) + 136) = (int)(t1004);
+                t1005 = vcr0((void*)t1013, 4);
+            }
+        }
+        t1018 = (int)(*(int*)((char*)(t1003) + 40));
+        if (t1018 != t1004) {
+            t1005 = vcr1((void*)t1018, 0x108, (int)(t1003));
+        }
+        t1023 = (int)(*(int*)((char*)(t1003) + 84));
+        if (t1023 != t1004) {
+            t1005 = vcr0((void*)t1023, 0x10);
+            if (t1005 != (int)0) {
+                t1028 = (int)(*(int*)((char*)(t1003) + 84));
+                t1031 = vcr0((void*)t1028, 0x10);
+                t1034 = (int)(*(int*)((char*)(t1003) + 84));
+                t1037 = (int)(t1031);
+                t1005 = vcr1((void*)t1037, 0xe0, (int)(t1034));
+            }
+        }
+        t1040 = (int)(*(int*)((char*)(t1003) + 40));
+        if (t1040 != t1004) {
+            *(int*)((char*)(t1003) + 40) = (int)(t1004);
+            t1005 = vcr0((void*)t1040, 4);
+        }
+        t1045 = (int)(*(int*)((char*)(t1003) + 48));
+        if (t1045 != t1004) {
+            *(int*)((char*)(t1003) + 48) = (int)(t1004);
+            t1005 = vcr0((void*)t1045, 4);
+        }
+        t1050 = (int)(*(int*)((char*)(t1003) + 52));
+        if (t1050 != t1004) {
+            *(int*)((char*)(t1003) + 52) = (int)(t1004);
+            t1005 = vcr0((void*)t1050, 4);
+        }
+        t1055 = (int)(*(int*)((char*)(t1003) + 56));
+        if (t1055 != t1004) {
+            *(int*)((char*)(t1003) + 56) = (int)(t1004);
+            t1005 = vcr0((void*)t1055, 4);
+        }
+        t1060 = (int)(*(int*)((char*)(t1003) + 60));
+        if (t1060 != t1004) {
+            *(int*)((char*)(t1003) + 60) = (int)(t1004);
+            t1005 = vcr0((void*)t1060, 4);
+        }
+        t1065 = (int)(*(int*)((char*)(t1003) + 64));
+        if (t1065 != t1004) {
+            *(int*)((char*)(t1003) + 64) = (int)(t1004);
+            t1005 = vcr0((void*)t1065, 4);
+        }
+        t1070 = (int)(*(int*)((char*)(t1003) + 68));
+        if (t1070 != t1004) {
+            *(int*)((char*)(t1003) + 68) = (int)(t1004);
+            t1005 = vcr0((void*)t1070, 4);
+        }
+        t1075 = (int)(*(int*)((char*)(t1003) + 72));
+        if (t1075 != t1004) {
+            *(int*)((char*)(t1003) + 72) = (int)(t1004);
+            t1005 = vcr0((void*)t1075, 4);
+        }
+        t1080 = (int)(*(int*)((char*)(t1003) + 76));
+        if (t1080 != t1004) {
+            *(int*)((char*)(t1003) + 76) = (int)(t1004);
+            t1005 = vcr0((void*)t1080, 4);
+        }
+        t1085 = (int)(*(int*)((char*)(t1003) + 80));
+        if (t1085 != t1004) {
+            *(int*)((char*)(t1003) + 80) = (int)(t1004);
+            t1005 = vcr0((void*)t1085, 4);
+        }
+        t1090 = (int)(*(int*)((char*)(t1003) + 84));
+        if (t1090 != t1004) {
+            *(int*)((char*)(t1003) + 84) = (int)(t1004);
+            t1005 = vcr0((void*)t1090, 4);
+        }
+        t1095 = (int)(*(int*)((char*)(t1003) + 88));
+        if (t1095 != t1004) {
+            *(int*)((char*)(t1003) + 88) = (int)(t1004);
+            t1005 = vcr0((void*)t1095, 4);
+        }
+        t1100 = (int)(*(int*)((char*)(t1003) + 92));
+        if (t1100 != t1004) {
+            *(int*)((char*)(t1003) + 92) = (int)(t1004);
+            t1005 = vcr0((void*)t1100, 4);
+        }
+        t1105 = (int)(*(int*)((char*)(t1003) + 100));
+        if (t1105 != t1004) {
+            *(int*)((char*)(t1003) + 100) = (int)(t1004);
+            t1005 = vcr0((void*)t1105, 4);
+        }
+        t1110 = (int)(*(int*)((char*)(t1003) + 104));
+        if (t1110 != t1004) {
+            *(int*)((char*)(t1003) + 104) = (int)(t1004);
+            t1005 = vcr0((void*)t1110, 4);
+        }
+        t1115 = (int)(*(int*)((char*)(t1003) + 108));
+        if (t1115 != t1004) {
+            *(int*)((char*)(t1003) + 108) = (int)(t1004);
+            t1005 = vcr0((void*)t1115, 4);
+        }
+        t1120 = (int)(*(int*)((char*)(t1003) + 112));
+        if (t1120 != t1004) {
+            *(int*)((char*)(t1003) + 112) = (int)(t1004);
+            t1005 = vcr0((void*)t1120, 4);
+        }
+        t1125 = (int)(*(int*)((char*)(t1003) + 116));
+        if (t1125 != t1004) {
+            *(int*)((char*)(t1003) + 116) = (int)(t1004);
+            t1005 = vcr0((void*)t1125, 4);
+        }
+        t1130 = (int)(*(int*)((char*)(t1003) + 120));
+        if (t1130 != t1004) {
+            *(int*)((char*)(t1003) + 120) = (int)(t1004);
+            t1005 = vcr0((void*)t1130, 4);
+        }
+        t1135 = (int)(*(int*)((char*)(t1003) + 124));
+        if (t1135 != t1004) {
+            *(int*)((char*)(t1003) + 124) = (int)(t1004);
+            t1005 = vcr0((void*)t1135, 4);
+        }
+        t1140 = (int)(*(int*)((char*)(t1003) + 128));
+        if (t1140 != t1004) {
+            *(int*)((char*)(t1003) + 128) = (int)(t1004);
+            t1005 = vcr0((void*)t1140, 4);
+        }
+        t1145 = (int)(*(int*)((char*)(t1003) + 132));
+        if (t1145 != t1004) {
+            *(int*)((char*)(t1003) + 132) = (int)(t1004);
+            t1005 = vcr0((void*)t1145, 4);
+        }
+        t1150 = (int)(*(int*)((char*)(t1003) + 136));
+        if (t1150 != t1004) {
+            t1005 = vcr0((void*)t1150, 0x18);
+            t1155 = (int)(*(int*)((char*)(t1003) + 136));
+            if (t1155 != t1004) {
+                *(int*)((char*)(t1003) + 136) = (int)(t1004);
+                t1005 = vcr0((void*)t1155, 4);
+            }
+        }
+        t1160 = (int)(*(int*)((char*)(t1003) + 140));
+        if (t1160 != t1004) {
+            t1005 = vcr0((void*)t1160, 0x18);
+            t1165 = (int)(*(int*)((char*)(t1003) + 140));
+            if (t1165 != t1004) {
+                *(int*)((char*)(t1003) + 140) = (int)(t1004);
+                t1005 = vcr0((void*)t1165, 4);
+            }
+        }
+        t1170 = (int)(*(int*)((char*)(t1003) + 32));
+        if (t1170 != t1004) {
+            if ((unsigned char)*(unsigned char*)((char*)(t1003) + 28) != (unsigned char)(t1004)) {
+                t1171 = (int)((int)(*(int*)g_015f9f40));
+                t1172 = (int)((int)0);
+                if (t1171 > t1004) {
+                    t1174 = (int)((int)(*(int*)g_015fa018));
+                    for (;;) {
+                        if ((int)*(int*)((char*)(t1174) + (t1172)*4) != t1170) {
+                            t1172 = (int)(t1172 + (int)1);
+                            if (t1172 < t1171) {
+                                continue;
+                            }
+                        } else if (t1172 < t1171) {
+                            t74 = (int)(t1171 << (int)2);
+                            t75 = (int)(t1174 + t74);
+                            t1175 = (int)(t75 + (int)(-4));
+                            t76 = (int)(t1172 << (int)2);
+                            t1176 = (int)(t1174 + t76);
+                            FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
+                            t1171 = (int)((int)(*(int*)g_015f9f40));
+                        }
+                        break;
+                    }
+                }
+                t1181 = (int)(t1171 - (int)1);
+                *(int*)g_015f9f40 = (int)(t1181);
+                t1182 = (int)(*(int*)((char*)(t1003) + 32));
+                ((C_008121b0_s006593c0*)(t1182))->FUN_008121b0((unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)((int)95787258));
+                t1186 = (int)(*(int*)((char*)(t1003) + 32));
+                t1005 = (int)((C_00810090_s006593c0*)(t1186))->FUN_00810090((unsigned int)(t1004), (unsigned int)(t1004));
+                t1189 = (int)(*(int*)((char*)(t1003) + 32));
+                if (t1189 == t1004) {
+                    return;
+                }
+                *(int*)((char*)(t1003) + 32) = (int)(t1004);
+                vc0((void*)t1189, 8);
+                return;
+            }
+            t1005 = (int)((C_00811ad0_s006593c0*)(t1170))->FUN_00811ad0((unsigned int)((int)1));
+            t1196 = (int)(*(int*)((char*)(t1003) + 32));
+            if (t1196 != t1004) {
+                *(int*)((char*)(t1003) + 32) = (int)(t1004);
+                vc0((void*)t1196, 8);
+                return;
+            }
+        }
+    }
+    return;
+}
 
 struct UIImage_s0065_96b0 {
     UIImage_s0065_96b0(void* pSrc);                                            // 0x008333b0
@@ -1533,6 +1801,74 @@ extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...)
 // Retail 0x004bb860 is also called through this C spelling (SP::cSPUIAssetView::InitVerbCollection).
 extern "C" uint32_t cSPUIAssetView_InitVerbCollection(uint32_t type) throw(...)
 { return FUN_004bb860(type); }
+
+// ---- items of slice s006596b0 (Cleanup) begin
+struct TextZoomNameS69 {
+    void Shutdown();   // 0x00834e30
+};
+
+struct AVTarget;
+struct AVOwner {
+    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
+    virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
+    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19(); virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
+    virtual void p24(); virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29(); virtual void p30(); virtual void p31();
+    virtual void p32(); virtual void p33(); virtual void p34(); virtual void p35(); virtual void p36(); virtual void p37(); virtual void p38(); virtual void p39();
+    virtual void p40(); virtual void p41(); virtual void p42(); virtual void p43(); virtual void p44(); virtual void p45(); virtual void p46(); virtual void p47();
+    virtual void p48(); virtual void p49(); virtual void p50(); virtual void p51(); virtual void p52(); virtual void p53(); virtual void p54(); virtual void p55();
+    virtual void Detach(AVTarget* target);   // +0xe0
+};
+struct AVTarget {
+    virtual void t0();
+    virtual void Release();                  // +0x04
+    virtual void t2();
+    virtual void t3();
+    virtual AVOwner* GetOwner();             // +0x10
+};
+struct AVZoom {
+    virtual void z0();
+    virtual void z1();
+    virtual void Release();                  // +0x08
+};
+struct AssetViewS69 {
+    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
+    virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
+    virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11();
+    virtual void a12();
+    virtual void OnDetach();                 // +0x34
+    char pad04[0x20 - 4];
+    int m20;                                 // +0x20
+    char pad24[0x54 - 0x24];
+    AVTarget* mpTarget;                      // +0x54
+    char pad58[0x94 - 0x58];
+    AVZoom* mpZoom;                          // +0x94
+    void Cleanup();   // 0x00659e30
+    void ReleaseTargets();   // 0x00659340
+};
+// ---- items of slice s006596b0 (Cleanup) end
+
+// @ 0x00659e30
+void AssetViewS69::Cleanup() {
+    if (m20 != 0)
+        OnDetach();
+    if (mpZoom != 0) {
+        ((TextZoomNameS69*)mpZoom)->Shutdown();
+        if (mpZoom != 0) {
+            AVZoom* p = mpZoom;
+            mpZoom = 0;
+            p->Release();
+        }
+    }
+    ReleaseTargets();
+    if (mpTarget != 0 && mpTarget->GetOwner() != 0) {
+        mpTarget->GetOwner()->Detach(mpTarget);
+        if (mpTarget != 0) {
+            AVTarget* p = mpTarget;
+            mpTarget = 0;
+            p->Release();
+        }
+    }
+}
 
 // @ 0x00659ec0
 __declspec(noinline) void G::FUN_00659ec0()

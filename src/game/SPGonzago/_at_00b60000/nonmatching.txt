@@ -1,4 +1,6 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
+00b60110  368  SimulatorCommand::FUN_00b60110: complete; ArgScript simulate-setup command rebuilt from CFG (universe/mode gates, operator-new simulator construction, recorder loop, name copy, refcount release, manager attach); long body schedules differently and helper call shapes differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (350 valid, 3.4% cov)
+00b60550  0  other: moved from match/slices/s00b60110/s00b60110.cpp
 00b64a60  1875  (flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast) complete CollectLayerGeometry; same size (2025) and identical ordered call sequence (31 calls: vtbl/TLS/hk helpers/mesh finders); frame 0xe4 vs 0xd4 and register assignment differ so bytes shift
 00b653d0  537  FUN_00b653d0 geometry build/transform (Matrix3::Assign, CollectLayerGeometry, hkGeometryUtility::createConvexGeometry, hkConvexVerticesShape, hk ThreadMemory dealloc); best-effort recon
 00b65660  165  FUN_00b65660 pick-larger-of-two-geometries (compare sum-of-squares); complete behavior; equiv=PASS 400/400; not byte-exact (SSE register allocation / mag evaluation order differ)

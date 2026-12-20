@@ -1,0 +1,26 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00400000.cpp  ?GetSetting1@@YAHXZ  00401010  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?GetSetting8@@YAHXZ  00401080  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector2_SetZero@@YAPAUVector2_s00401160@@PAU1@@Z  00401160  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector2_SetOne@@YAPAUVector2_s00401160@@PAU1@@Z  00401190  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector3_SetUnitY@@YAPAUVector3_s00401200@@PAU1@@Z  00401200  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector3_SetUnitZ@@YAPAUVector3_s00401200@@PAU1@@Z  00401240  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector3_SetZero@@YAPAUVector3_s00401200@@PAU1@@Z  00401280  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector3_SetOne@@YAPAUVector3_s00401200@@PAU1@@Z  004012c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetUnitX@@YAPAUVector4_s00401300@@PAU1@@Z  00401300  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetUnitY@@YAPAUVector4_s00401300@@PAU1@@Z  00401350  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetUnitZ@@YAPAUVector4_s00401300@@PAU1@@Z  004013a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetZero@@YAPAUVector4_s00401300@@PAU1@@Z  004013f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetOne@@YAPAUVector4_s00401300@@PAU1@@Z  00401440  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Matrix3_SetIdentity@@YAPAUMatrix3_s00401490@@PAU1@@Z  00401490  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Matrix3_SetZero@@YAPAUMatrix3_s00401490@@PAU1@@Z  00401540  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Matrix4_SetIdentity@@YAPAUMatrix4_s004015f0@@PAU1@@Z  004015f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Matrix4_SetZero@@YAPAUMatrix4_s004015f0@@PAU1@@Z  00401720  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?Vector4_SetUnitW@@YAPAUVector4_s00401300@@PAU1@@Z  00401850  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?MakePackedKey@@YA?AUPackedKey_s004018a0@@IIII@Z  004018a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?VectorDestructorIterator@@YGXPAXIHP8ArrayElement_s00401960@@AEXXZ@Z  00401960  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ??0PropertyRecord_s00401b80@@QAE@ABU0@@Z  00401b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ??0ResourceKeyAbility_s00401e40@@QAE@XZ  00401e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ??1ResourceKeyAbility_s00401e40@@UAE@XZ  00401ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?AccumulateScaled@Modifier@@QAEXABU1@@Z  0040cd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00400000.cpp  ?FUN_0040ce80@D_0040ce80@@QAEHH@Z  0040ce80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

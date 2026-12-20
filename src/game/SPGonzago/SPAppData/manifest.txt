@@ -24,3 +24,5 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4c330@@YADHPAX@Z  00e4c330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?Matrix33FromEulerXYZ@fpu@math@rw@@YA?AUMatrix33@@ABUVector3@@@Z  00453920  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?OffsetInstances@cFieldWalker@@QAEXPAXPADPAUcTypeDef@@@Z  00e4ace0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?CreateResource@IEditorStream@@QAE_NIPAPAUISimulatorObject@@II@Z  00e4af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4b9e0@@YGPBDH@Z  00e4b9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

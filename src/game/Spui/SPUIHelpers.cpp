@@ -983,6 +983,90 @@ extern "C" float AttrF10(UIWindowInterface* p) throw(...)
     return 0.0f;
 }
 
+struct il2c_vc0 { virtual void s0(); };
+struct il2c_vc1 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int  s4();
+};
+struct il2c_vc2 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51();
+    virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(int);
+};
+struct C_00810000 { void FUN_00810000(); };
+struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00811ad0 { void FUN_00811ad0(unsigned int); };
+struct C_00811fe0 { int FUN_00811fe0(); };
+struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
+
+// @ 0x00805310
+extern "C" bool __cdecl FUN_00805310(int a4, int a8, int a12)
+{
+    int t1000;
+    int v_l24[6];
+    int t1005;
+    int t1006;
+    int t1009;
+    bool t1013;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1023;
+    int t1028;
+    int t1031;
+    int t1034;
+    int t1037;
+    bool t1041;
+    int t1042;
+    int t1046;
+    bool t1051;
+    t1000 = (int)((int)&v_l24);
+    ((C_00810000*)(t1000))->FUN_00810000();
+    t1005 = (int)((int)&v_l24);
+    t1006 = (int)((C_008120d0*)(t1005))->FUN_008120d0((unsigned int)(a4), (unsigned int)((int)0), (unsigned int)((int)95787258));
+    if ((unsigned char)(t1006) == (unsigned char)0) {
+        t1009 = (int)((int)&v_l24);
+        ((C_00811fe0*)(t1009))->FUN_00811fe0();
+        t1013 = false;
+        return (bool)(t1013);
+    }
+    t1017 = (int)((int)&v_l24);
+    t1018 = (int)((C_008105b0*)(t1017))->FUN_008105b0((unsigned int)(a8), (unsigned int)((int)1));
+    t1021 = (int)((int)(a12));
+    *(int*)((char*)(t1021)) = (int)(t1018);
+    if (t1018 != (int)0) {
+        t1023 = (int)(t1018);
+        ((il2c_vc0*)(t1023))->s0();
+        t1028 = (int)(*(int*)((char*)(t1021)));
+        t1031 = (int)((il2c_vc1*)(t1028))->s4();
+        if (t1031 != (int)0) {
+            t1034 = (int)(*(int*)((char*)(t1021)));
+            t1037 = (int)(t1031);
+            ((il2c_vc2*)(t1037))->s55((int)(t1034));
+        }
+        t1041 = true;
+    } else {
+        t1041 = false;
+    }
+    t1042 = (int)((int)&v_l24);
+    ((C_00811ad0*)(t1042))->FUN_00811ad0((unsigned int)((int)1));
+    t1046 = (int)((int)&v_l24);
+    ((C_00811fe0*)(t1046))->FUN_00811fe0();
+    t1051 = t1041;
+    return (bool)(t1051);
+}
+
 // 0x00805310: not byte-exact; the byte-exact version is the lifted one in match/slices/s00805310/s00805310.cpp
 bool CreditsTabInit(const Key& key, unsigned id, UIWindowInterface** out)
 {
@@ -1896,6 +1980,58 @@ char DestroyScrollFrame(UIWindowInterface* w)
     return 1;
 }
 
+extern "C" unsigned char g_008053e0[];
+extern "C" unsigned char g_00805400[];
+extern "C" unsigned char g_01417940[];
+extern "C" unsigned char g_01417958[];
+struct C_00926720 { int FUN_00926720(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
+
+// @ 0x00807760
+extern "C" int __fastcall FUN_00807760(char* self, int edx_unused)
+{
+    int t1004;
+    int v_l8;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int v_l4;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1023;
+    t1004 = (int)((int)(self));
+    *(int*)((char*)(t1004)) = (int)((int)g_01417958);
+    v_l8 = (int)((int)5);
+    t1006 = (int)((int)16);
+    t1007 = (int)(t1004 + (int)4);
+    do {
+        t1008 = (int)(t1006 + (int)2499);
+        t1011 = (int)(t1008 / t1006);
+        t1012 = (int)((int)&v_l8);
+        v_l4 = (int)(t1011);
+        if (t1011 >= (int)5) {
+            t1012 = (int)((int)&v_l4);
+        }
+        t1015 = (int)FUN_00f473a0((unsigned int)((int)32), (unsigned int)((int)g_01417940), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1015 != (int)0) {
+            t1016 = (int)(*(int*)((char*)(t1012)));
+            t1017 = (int)(t1015);
+            t1020 = (int)((C_00926720*)(t1017))->FUN_00926720((unsigned int)(t1006), (unsigned int)((int)0), (unsigned int)(t1016), (unsigned int)((int)0), (unsigned int)((int)(-1)), (unsigned int)((int)g_008053e0), (unsigned int)((int)g_00805400), (unsigned int)((int)0));
+        } else {
+            t1020 = (int)((int)0);
+        }
+        *(int*)((char*)(t1007)) = (int)(t1020);
+        t1006 = (int)(t1006 + (int)16);
+        t1007 = (int)(t1007 + (int)4);
+    } while (t1006 < (int)2544);
+    t1023 = (int)(t1004);
+    return (int)(t1023);
+}
+
 // 0x00807760: not byte-exact; the byte-exact version is the lifted one in match/slices/s00807760/s00807760.cpp
 FixedAlloc* __fastcall ConstructUIAllocator(FixedAlloc* p)
 {
@@ -2488,6 +2624,35 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
         area->ToLocal(&out, in);
         w->SetLocation2(out.x, out.y);
     }
+}
+
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_01417b14[];
+extern "C" void __cdecl FUN_00f47380(...);
+
+// @ 0x00808ce0
+extern "C" int __fastcall FUN_00808ce0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1009;
+    unsigned char t4;
+    int t1017;
+    t1002 = (int)((int)(self));
+    t1004 = (int)(t1002 + (int)8);
+    t1005 = (int)(t1004);
+    *(int*)((char*)(t1002)) = (int)((int)g_01417b14);
+    ((C_00811ad0*)(t1005))->FUN_00811ad0((unsigned int)((int)1));
+    t1009 = (int)(t1004);
+    ((C_00811fe0*)(t1009))->FUN_00811fe0();
+    t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    if (t4 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)(t1002));
+    }
+    t1017 = (int)(t1002);
+    return (int)(t1017);
 }
 
 // @ 0x00808d20

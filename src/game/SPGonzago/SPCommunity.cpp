@@ -1484,6 +1484,106 @@ bool Simulator::Read_00c024f0(Simulator::ISerializerReadStream* pStream, void* p
     return object->Close();
 }
 
+// ---- items of slices s013340b0 / s01334200 begin
+namespace Simulator {
+// Stand-in for the serializer attribute descriptor (same 0x3c-byte layout as
+// Simulator::Attribute above, but a plain aggregate so the initializer builds
+// each record in one reused stack temp).
+struct Attribute_s013340b0 {
+    const char* name;            // 0x00
+    uint32_t id;                 // 0x04
+    uint32_t offset;             // 0x08
+    int field_0C;                // 0x0c  (not initialized by the initializer)
+    int field_10;                // 0x10
+    int field_14;                // 0x14
+    void* pCurrentObject;        // 0x18
+    void* setDefaultFunction;    // 0x1c
+    void* offsetFunction;        // 0x20
+    void* readFunction;          // 0x24
+    void* writeFunction;         // 0x28
+    void* readTextFunction;      // 0x2c
+    void* writeTextFunction;     // 0x30
+    void* validateFunction;      // 0x34
+    void* toXmlFunction;         // 0x38
+};
+typedef Attribute_s013340b0 Attribute_s01334200;
+}
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572810_1();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_00675ca0_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00693090_0();
+void __cdecl FUN_006930b0_0();
+void __cdecl FUN_006930f0_0();
+void __cdecl FUN_00694f00_0();
+void __cdecl FUN_00694fc0_0();
+void __cdecl FUN_00695010_0();
+void __cdecl FUN_00ac88c0_0();
+void __cdecl FUN_00ac88f0_0();
+void __cdecl FUN_00acbb80_0();
+void __cdecl FUN_00acbba0_0();
+void __cdecl FUN_00b04e00_0();
+void __cdecl FUN_00b1fbf0_0();
+void __cdecl FUN_00b1fbf0_1();
+void __cdecl FUN_00b1fbf0_2();
+void __cdecl FUN_00b6e3a0_0();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c761c0_0();
+void __cdecl FUN_00eafe40_0();
+// ---- items of slices s013340b0 / s01334200 end
+
+// @ 0x013340b0
+void FUN_013340b0()
+{
+    { Simulator::Attribute_s013340b0 a;
+      a.name = "mCenter"; a.id = 0x03e2d7ec;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
+      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.offset = 0x0;
+      ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[0] = a; }
+    { Simulator::Attribute_s013340b0 a;
+      a.name = "mRadius"; a.id = 0x03e2d7ed;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00acbb80_0;
+      a.offset = 0xc;
+      ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[1] = a; }
+    { Simulator::Attribute_s013340b0 a;
+      a.name = "mSourceID"; a.id = 0x03e2d7ef;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694f00_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00675ca0_0;
+      a.offset = 0x10;
+      ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[2] = a; }
+}
+
+// @ 0x01334200
+void FUN_01334200()
+{
+    { Simulator::Attribute_s01334200 a;
+      a.name = "mPosition"; a.id = 0x03e2de54;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
+      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.offset = 0x0;
+      ((Simulator::Attribute_s01334200*)gLanePayloadVarList)[0] = a; }
+    { Simulator::Attribute_s01334200 a;
+      a.name = "mConnections"; a.id = 0x03e2de55;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b04e00_0; a.writeFunction = (void*)FUN_00c761c0_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00eafe40_0;
+      a.offset = 0xc;
+      ((Simulator::Attribute_s01334200*)gLanePayloadVarList)[1] = a; }
+}
+
 // @ 0x013342f0
 namespace Simulator {
 void InitCommunityAttributes()

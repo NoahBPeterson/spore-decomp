@@ -9,6 +9,8 @@
 ../src/game/SPGonzago/SPCommunity.cpp  ?UpdateZone@ILaneObject@@QAEX_N@Z  00c01e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?ClearLanes@ILaneObject@@QAEXXZ  00c01e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?Read_00c024f0@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00c024f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?FUN_013340b0@@YAXXZ  013340b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?FUN_01334200@@YAXXZ  01334200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?InitCommunityAttributes@Simulator@@YAXXZ  013342f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c008c0@@YAXPAI@Z  00c008c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c00850@@YAPAUElem20@@PAU1@00@Z  00c00850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

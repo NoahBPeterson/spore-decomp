@@ -48,7 +48,20 @@ struct PngInfo {
     unsigned int   valid;                // +0x08, PNG_INFO_* bits
     char pad00c[0x28 - 0x0c];
     float          gamma;                // +0x28
-    char pad02c[0x80 - 0x2c];
+    char pad02c_1[0x3c - 0x2c];          // +0x2c
+    int            info_3c;              // +0x3c
+    int            info_40;              // +0x40
+    int            info_44;              // +0x44
+    unsigned char  info_48;              // +0x48
+    char pad49[0x64 - 0x49];             // +0x49
+    int            offset_x;             // +0x64  (png_set_oFFs)
+    int            offset_y;             // +0x68
+    unsigned char  offset_unit_type;     // +0x6c
+    char pad6d[0x70 - 0x6d];             // +0x6d
+    int            phys_x;               // +0x70  (png_set_pHYs)
+    int            phys_y;               // +0x74
+    unsigned char  phys_unit_type;       // +0x78
+    char pad79[0x80 - 0x79];             // +0x79
     float          x_white;              // +0x80
     float          y_white;              // +0x84
     float          x_red;                // +0x88
@@ -76,7 +89,20 @@ struct PngInfo {
 #define PNG_MAX_CHROMATICITY        21474.83
 #define PNG_FIXED_SCALE             100000.
 
+#define PNG_INFO_oFFs               0x0100
+#define PNG_INFO_pHYs               0x0080
+
 void  png_warning(PngStruct* png_ptr, const char* msg);
+
+// Small payloads passed in by the callers of the setters below.
+struct PngOneValue_s00876730 {
+    int            value;               // +0
+    unsigned char  unit;                // +4
+};
+struct PngTwoValues_s00876b00 {
+    int            first;               // +0
+    int            second;              // +4
+};
 
 // @ 0x00875b40
 __declspec(noinline) void png_set_cHRM(PngStruct* png_ptr, PngInfo* info_ptr, double white_x, double white_y, double red_x, double red_y, double green_x, double green_y, double blue_x, double blue_y)
@@ -228,4 +254,66 @@ __declspec(noinline) void png_set_gamma_fixed(PngStruct* png_ptr, PngInfo* info_
 
     if (scrn_gamma == 0)
         png_warning(png_ptr, "Setting gamma=0");
+}
+
+// @ 0x00876430
+extern "C" __declspec(noinline) void __cdecl png_set_oFFs(PngStruct* png_ptr, PngInfo* info_ptr, int offset_x, int offset_y, int unit_type)
+{
+    if (png_ptr == 0)
+        return;
+    if (info_ptr == 0)
+        return;
+
+    info_ptr->valid |= PNG_INFO_oFFs;
+    info_ptr->offset_x = offset_x;
+    unsigned char u = (unsigned char)unit_type;
+    info_ptr->offset_y = offset_y;
+    info_ptr->offset_unit_type = u;
+}
+
+// @ 0x00876640
+extern "C" __declspec(noinline) void __cdecl png_set_pHYs(PngStruct* png_ptr, PngInfo* info_ptr, int res_x, int res_y, int unit_type)
+{
+    if (png_ptr == 0)
+        return;
+    if (info_ptr == 0)
+        return;
+
+    info_ptr->valid |= PNG_INFO_pHYs;
+    info_ptr->phys_x = res_x;
+    unsigned char u = (unsigned char)unit_type;
+    info_ptr->phys_y = res_y;
+    info_ptr->phys_unit_type = u;
+}
+
+// @ 0x00876730
+extern "C" __declspec(noinline) void __cdecl FUN_00876730(PngStruct* png_ptr, PngInfo* info_ptr, PngOneValue_s00876730* data)
+{
+    if (png_ptr == 0)
+        return;
+    if (info_ptr == 0)
+        return;
+
+    int value = data->value;
+    info_ptr->info_44 = value;
+    unsigned char u = data->unit;
+    info_ptr->valid |= 0x2;
+    info_ptr->info_48 = u;
+}
+
+// @ 0x00876b00
+extern "C" __declspec(noinline) void __cdecl FUN_00876b00(PngStruct* png_ptr, PngInfo* info_ptr, PngTwoValues_s00876b00* data)
+{
+    if (png_ptr == 0)
+        return;
+    if (info_ptr == 0)
+        return;
+    if ((png_ptr->mode & 0x200) != 0)
+        return;
+
+    int first = data->first;
+    info_ptr->info_3c = first;
+    int second = data->second;
+    info_ptr->valid |= 0x200;
+    info_ptr->info_40 = second;
 }

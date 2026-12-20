@@ -833,7 +833,7 @@ struct cLightingWorld_s0070_8f40 {
     char pad5b0[0x58];
     SlotDeque_s0070_8f40<0x1e0> mLocalCache;   // +0x608
 
-    void ApplyGlobalState(int* state);  // 0x00708f40 (cLightingWorld::ApplyGlobalState)
+    void ApplyGlobalState(void* state);  // 0x00708f40 (cLightingWorld::ApplyGlobalState)
     void ApplyConfig();
 };
 // ---- items of slice s00708f40 end
@@ -1704,6 +1704,17 @@ float kConeZHC6 = 0.0f;             // 0x016340a0
 extern "C" __declspec(dllimport) void* __stdcall VirtualAlloc(void*, unsigned, unsigned, unsigned);
 extern "C" __declspec(dllimport) void  __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
+extern "C" __declspec(dllimport) int   __stdcall VirtualFree(void*, unsigned, unsigned);
+extern "C" __declspec(dllimport) unsigned __stdcall VirtualQuery(void*, void*, unsigned);
+struct MEMORY_BASIC_INFORMATION_s0092_7140 {
+    void*    BaseAddress;
+    void*    AllocationBase;
+    unsigned AllocationProtect;
+    unsigned RegionSize;
+    unsigned State;
+    unsigned Protect;
+    unsigned Type;
+};
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
@@ -1745,7 +1756,11 @@ struct LightMemPool {
     uint8_t   mHooked;                  // +0x50c
 
     void  SetTopAndLink(uint32_t* chunk, char link); // 0x00926840
+    void  SetTop(uint32_t* chunk, uint32_t size);       // 0x009268b0
+    void* Find(unsigned p);                             // 0x00926a30
+    bool  Contains(unsigned p);                         // 0x00926ab0
     uint32_t* NewSegment(unsigned size, char isMapped); // 0x00926c20
+    int   Trim(uint32_t arg);                           // 0x00926db0
     bool  CreateSegment(int core, unsigned size, char, char, int, int); // 0x00927140
     void  Init(int, int, int, int, int, int);       // 0x00927860
     void* Alloc(unsigned);                          // 0x009272c0
@@ -3380,6 +3395,196 @@ void LightElementVector::resize(uint32_t n)
     copy_705250((char*)end, (char*)end, (char*)mid);
     ((Elem16*&)mpEnd) -= (end - mid);}
 
+#include "eastl/memory.h"
+
+// @ 0x00708ec0
+template SP::cRetailLightingConfig* eastl::copy_impl::do_copy<SP::cRetailLightingConfig>(SP::cRetailLightingConfig*, SP::cRetailLightingConfig*, SP::cRetailLightingConfig*);
+
+// @ 0x00708f00
+template SP::cRetailLightingConfig* eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>(SP::cRetailLightingConfig*, SP::cRetailLightingConfig*, SP::cRetailLightingConfig*);
+
+// ---- helpers of slice s00708f40 (ApplyGlobalState), kept as local stand-ins ----
+struct RGB3_s0070_8f40 { float r, g, b; };
+struct LoopState_s0070_8f40 { unsigned off; unsigned i; };
+extern unsigned g_softDirty_s0070_8f40;            // 0x016f9528
+extern float   g_gsAmbient_s0070_8f40[3];          // 0x016f9598
+extern void*   g_gsLights_s0070_8f40[8];           // 0x016f9574
+extern const float g_kOrigin_s0070_8f40[3];        // 0x01629858
+extern const float g_kIdentity_s0070_8f40[9];      // 0x016299ac
+void __cdecl SetShaderData_s0070_8f40(unsigned short id, const void* data, char force);   // 0x00777ae0
+void __cdecl EAFreeLw_s0070_8f40(void* p);                                               // 0x00f47380
+void __cdecl RemoveNormalizationConstants_s0070_8f40(int n, float* coeffs);              // 0x00783830
+void __cdecl ApplyNormalizationConstants_s0070_8f40(int n, float* coeffs);               // 0x00783590
+void __cdecl ConvolveCoefficients_s0070_8f40(float* a, int n, float* b, float* out);     // 0x00795eb0
+bool __cdecl Mat33NotEqual_s0070_8f40(const float* a, const float* b);                   // 0x0041dd90
+struct Mat33_s0070_8f40 {
+    float m[9];
+    Mat33_s0070_8f40(const float* src);
+};
+struct Xform_s0070_8f40 {
+    uint16_t mFlags;        // +0x00 (bit 1: rotation present, bit 2: position)
+    uint16_t mVersion;      // +0x02
+    float mPos[3];          // +0x04
+    float mScale;           // +0x10
+    Mat33_s0070_8f40 mRot;  // +0x14
+    Xform_s0070_8f40() : mRot(g_kIdentity_s0070_8f40)
+    {
+        mVersion = 0;
+        mPos[0] = g_kOrigin_s0070_8f40[0];
+        mPos[1] = g_kOrigin_s0070_8f40[1];
+        mFlags = 0;
+        mPos[2] = g_kOrigin_s0070_8f40[2];
+        mScale = 1.0f;
+    }
+    Xform_s0070_8f40& operator=(const Xform_s0070_8f40& o);
+};
+struct XformSource_s0070_8f40 {
+    void GetTransform(Xform_s0070_8f40* out);   // 0x007c40f0
+};
+struct Light_s0070_8f40 {
+    char pad00[0x20];
+    Vector4_s0070_8f40 mDir;           // +0x20
+    Vector4_s0070_8f40 mPos;           // +0x30
+};
+struct ScratchCoeffs_s0070_8f40 {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCap;
+    uint32_t pad0c;
+    float* mpPoolBegin;
+    uint32_t pad14[3];
+    float mBuf[256];
+    ScratchCoeffs_s0070_8f40(const Vector4_s0070_8f40* first, const Vector4_s0070_8f40* last);  // 0x00708df0
+    ~ScratchCoeffs_s0070_8f40() { if (mpBegin && mpBegin != mpPoolBegin) EAFreeLw_s0070_8f40(mpBegin); }
+};
+struct IConfigOwner_s0070_8f40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void Query(uint32_t id, void* out);   // +0x24
+};
+
+// @ 0x00708f40
+void cLightingWorld_s0070_8f40::ApplyGlobalState(void* state)
+{
+    XformSource_s0070_8f40* src = (XformSource_s0070_8f40*)state;
+    LoopState_s0070_8f40 st;
+    RGB3_s0070_8f40 amb;
+    amb.r = mAmbient[0];
+    amb.g = mAmbient[1];
+    amb.b = mAmbient[2];
+    g_softDirty_s0070_8f40 |= 0x20;
+    *(RGB3_s0070_8f40*)g_gsAmbient_s0070_8f40 = amb;
+
+    Xform_s0070_8f40 t;
+    src->GetTransform(&t);
+    *(float*)((char*)this + 0xd4) = t.mPos[0];
+    *(float*)((char*)this + 0xd8) = t.mPos[1];
+    *(float*)((char*)this + 0xdc) = t.mPos[2];
+
+    Config* cfg = mCfg;
+    if (cfg) {
+        if (*(bool*)((char*)cfg + 0xa4))
+            *(Xform_s0070_8f40*)((char*)this + 0x64) = t;
+        Xform_s0070_8f40* xf = (Xform_s0070_8f40*)((char*)this + 0x64);
+        Xform_s0070_8f40& prev = *(Xform_s0070_8f40*)((char*)this + 0x9c);
+        if (prev.mScale != xf->mScale || prev.mPos[0] != xf->mPos[0] || prev.mPos[1] != xf->mPos[1] ||
+            prev.mPos[2] != xf->mPos[2] || Mat33NotEqual_s0070_8f40(prev.mRot.m, xf->mRot.m)) {
+            if (mInfo.mNumBands != 0 && !mEnabled) {
+                Config* c = mCfg;
+                ScratchCoeffs_s0070_8f40 coeffs(c->mAddBegin, c->mAddBegin + (c->mAddEnd - c->mAddBegin));
+                int n = *(int*)((char*)this + 0x34);
+                RemoveNormalizationConstants_s0070_8f40(n, coeffs.mpBegin);
+                ConvolveCoefficients_s0070_8f40(xf->mRot.m, n, coeffs.mpBegin, &mInfo.mCoeffs[0].x);
+                ApplyNormalizationConstants_s0070_8f40(n, &mInfo.mCoeffs[0].x);
+            }
+            cfg = mCfg;
+            if (Bit(cfg->mFlags, 5)) {
+                float vx = cfg->vx, vy = cfg->vy, vz = cfg->vz;
+                float ox = vx, oy = vy, oz = vz;
+                if (xf->mFlags & 2) {
+                    ox = (xf->mRot.m[6] * vz + xf->mRot.m[3] * vy) + xf->mRot.m[0] * vx;
+                    oy = (xf->mRot.m[1] * vx + xf->mRot.m[7] * vz) + xf->mRot.m[4] * vy;
+                    oz = (xf->mRot.m[2] * vx + xf->mRot.m[8] * vz) + xf->mRot.m[5] * vy;
+                }
+                float s = xf->mScale;
+                float px = xf->mPos[0] + ox * s;
+                float py = xf->mPos[1] + oy * s;
+                float pz = xf->mPos[2] + oz * s;
+                ((Light_s0070_8f40*)mSunLight)->mPos = Vector4_s0070_8f40(px, py, pz, px);
+            }
+            {
+                st.off = 0;
+                st.i = 0;
+                unsigned mask = 1;
+                for (int off = 0; off < 0x70; off += 0x1c, st.i++, mask = (mask << 1) | (mask >> 31)) {
+                    if (st.i < 7 && FlagSet(mCfg->mFlags, mask)) {
+                        Config* c = mCfg;
+                        float n1 = -*(float*)((char*)c + off + 0x18);
+                        float n2 = -*(float*)((char*)c + off + 0x1c);
+                        float n3 = -*(float*)((char*)c + off + 0x20);
+                        float ox = n1, oy = n2, oz = n3;
+                        if (xf->mFlags & 2) {
+                            ox = (xf->mRot.m[6] * n3 + xf->mRot.m[3] * n2) + n1 * xf->mRot.m[0];
+                            oy = (xf->mRot.m[1] * n1 + xf->mRot.m[7] * n3) + xf->mRot.m[4] * n2;
+                            oz = (xf->mRot.m[2] * n1 + xf->mRot.m[8] * n3) + xf->mRot.m[5] * n2;
+                        }
+                        Light_s0070_8f40* l = *(Light_s0070_8f40**)((char*)mDirLights.mpBegin + st.off);
+                        st.off += 4;
+                        l->mDir = Vector4_s0070_8f40(ox, oy, oz, ox);
+                    }
+                }
+            }
+            *(Xform_s0070_8f40*)((char*)this + 0x9c) = *xf;
+        }
+    }
+
+    int count = (int)(mDirLights.mpEnd - mDirLights.mpBegin);
+    unsigned mask = 1;
+    int n = 0;
+    for (int i = 0; i < count; i++) {
+        void* l = (void*)mDirLights.mpBegin[i];
+        g_softDirty_s0070_8f40 |= _rotl(mask, 6);
+        g_gsLights_s0070_8f40[i] = l;
+        mask = _rotl(mask, 1);
+        n = count;
+    }
+    if (mSunLight) {
+        g_gsLights_s0070_8f40[n] = (void*)mSunLight;
+        g_softDirty_s0070_8f40 |= 1 << ((n + 6) & 31);
+        n++;
+    }
+    unsigned bit = _rotl(1, n);
+    if (n < 8) {
+        int rest = 8 - n;
+        for (int k = 0; k < rest; k++)
+            g_gsLights_s0070_8f40[n + k] = 0;
+        do {
+            g_softDirty_s0070_8f40 |= _rotl(bit, 6);
+            bit = _rotl(bit, 1);
+            rest--;
+        } while (rest != 0);
+    }
+
+    cfg = mCfg;
+    if (!cfg) {
+        SetShaderData_s0070_8f40(0x219, 0, 0);
+        SetShaderData_s0070_8f40(0x224, 0, 0);
+        return;
+    }
+    SetShaderData_s0070_8f40(0x300, 0, 0);
+    if (mInfo.mNumBands != 0)
+        SetShaderData_s0070_8f40(0x219, &mInfo, 1);
+    else
+        SetShaderData_s0070_8f40(0x219, 0, 0);
+    if (!mEnabled) {
+        SetShaderData_s0070_8f40(0x224, 0, 0);
+        return;
+    }
+    if (*(void**)cfg)
+        ((IConfigOwner_s0070_8f40*)*(void**)cfg)->Query(0x2478ee4, &st);
+    SetShaderData_s0070_8f40(0x224, *(char**)((char*)this + 0xc) + 0xf8, 1);
+}
+
 // @ 0x007094c0
 void cLightingWorld_s0070_8f40::ApplyConfig()
 {
@@ -4596,6 +4801,101 @@ struct HandleMsgPropHold {
         }
     }
 };
+struct il2c_vc0_s0070_ddd0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+extern "C" unsigned char g_00f62def[];
+struct C_0067dcc0_s0070_ddd0 { int FUN_0067dcc0(); };
+struct C_00707690_s0070_ddd0 { void FUN_00707690(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00708ec0_s0070_ddd0(...);
+struct C_0070a3f0_s0070_ddd0 { void FUN_0070a3f0(); };
+extern "C" int __cdecl FUN_00921580_s0070_ddd0(...);
+struct C_00d0c930_s0070_ddd0 { void FUN_00d0c930(unsigned int); };
+
+// @ 0x0070ddd0
+extern "C" bool __fastcall FUN_0070ddd0(char* self, int edx_unused)
+{
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1010;
+    int t1015;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1023;
+    int t1027;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1039;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1052;
+    int t1053;
+    bool t1056;
+    t1004 = (int)((int)(self));
+    t1005 = (int)((C_0067dcc0_s0070_ddd0*)((int)(self)))->FUN_0067dcc0();
+    if (t1005 != (int)0) {
+        if (t1004 != (int)0) {
+            t1008 = (int)(t1004 + (int)4);
+        } else {
+            t1008 = (int)((int)0);
+        }
+        t1010 = (int)(t1005);
+        ((il2c_vc0_s0070_ddd0*)(t1010))->s11((int)(t1008), (int)((int)g_00f62def), (int)((int)(-9999)));
+    }
+    t1017 = (int)(*(int*)((char*)(t1004) + 24));
+    t1015 = (int)(*(int*)((char*)(t1004) + 28));
+    t1018 = (int)(t1004 + (int)24);
+    t1019 = (int)FUN_00708ec0_s0070_ddd0((unsigned int)(t1015), (unsigned int)(t1015), (unsigned int)(t1017));
+    t1022 = (int)(*(int*)((char*)(t1018) + 4));
+    t1023 = (int)(t1018);
+    ((C_00707690_s0070_ddd0*)(t1023))->FUN_00707690((unsigned int)(t1019), (unsigned int)(t1022));
+    t1027 = (int)(t1015 - t1017);
+    t1034 = (int)(t1027 / (int)(-324));
+    t1035 = (int)(t1034 * (int)324);
+    *(int*)((char*)(t1018) + 4) += t1035;
+    t1036 = (int)(*(int*)((char*)(t1004) + 52));
+    t1037 = (int)(t1004 + (int)48);
+    if (t1036 != t1037) {
+        do {
+            t1039 = (int)(*(int*)((char*)(t1036) + 20));
+            ((C_0070a3f0_s0070_ddd0*)(t1039))->FUN_0070a3f0();
+            t1043 = (int)FUN_00921580_s0070_ddd0((unsigned int)(t1036));
+            t1036 = (int)(t1043);
+        } while (t1036 != t1037);
+    }
+    t1046 = (int)(*(int*)((char*)(t1004) + 56));
+    t1047 = (int)(t1004 + (int)44);
+    t1048 = (int)(t1047);
+    ((C_00d0c930_s0070_ddd0*)(t1048))->FUN_00d0c930((unsigned int)(t1046));
+    t1052 = (int)(t1047 + (int)4);
+    *(int*)((char*)(t1047) + 8) = (int)(t1052);
+    *(int*)((char*)(t1052)) = (int)(t1052);
+    t1053 = (int)((int)0);
+    *(int*)((char*)(t1047) + 12) = (int)(t1053);
+    *(unsigned char*)((char*)(t1047) + 16) = (unsigned char)((unsigned char)(t1053));
+    *(int*)((char*)(t1047) + 20) = (int)(t1053);
+    t1056 = true;
+    return (bool)(t1056);
+}
+
 // @ 0x0070de90
 char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int msg, void* data)
 {
@@ -4804,6 +5104,330 @@ void RotateSHAroundZ(float angle, int n, float* v)
             _mm_storeu_ps((float*)&q[lidx], _mm_add_ps(_mm_mul_ps(sm, hv), _mm_mul_ps(cm, lv)));
         }
     }
+}
+
+// @ 0x00926840
+void LightMemPool::SetTopAndLink(uint32_t* p, char link)
+{
+    uint32_t* old = mTopChunk;
+    mTopChunk = p;
+    mTopChunk[3] = (uint32_t)mTopChunk;
+    mTopChunk[2] = mTopChunk[3];
+    uint32_t* unsorted = reinterpret_cast<uint32_t*>((char*)this + 0x30);
+    if (old != unsorted && link != 0) {
+        uint32_t* bk = reinterpret_cast<uint32_t*>(unsorted[3]);
+        old[2] = (uint32_t)unsorted;
+        old[3] = (uint32_t)bk;
+        unsorted[3] = (uint32_t)old;
+        bk[2] = (uint32_t)old;
+    }
+    if (mTopFlag == 0)
+        mTopLimit = ((mTopChunk[1] >> 1) & 0x3ffffffcu) + (uint32_t)mTopChunk;
+}
+
+// @ 0x009268b0
+void LightMemPool::SetTop(uint32_t* p, uint32_t size)
+{
+    p[1] = size | 1;
+    p[3] = (uint32_t)p;
+    p[2] = p[3];
+    *(uint32_t*)((char*)p + size) = size;
+    if (mTopFlag == 0)
+        mTopLimit = ((mTopChunk[1] >> 1) & 0x3ffffffcu) + (uint32_t)mTopChunk;
+}
+
+// @ 0x00926a30
+void* LightMemPool::Find(unsigned p)
+{
+    void* e = (char*)this + 0x448;
+    void* c = reinterpret_cast<void*>(mSegHead);
+    while (c != e) {
+        if (p >= (unsigned)c && p < (unsigned)c + *(int*)((char*)c + 4))
+            return c;
+        c = *(void**)((char*)c + 0x18);
+    }
+    return 0;
+}
+
+// @ 0x00926ab0
+bool LightMemPool::Contains(unsigned p)
+{
+    if ((*(uint32_t*)(p + 4) & 0x7ffffff8u) < 0x10u) {
+        void* b = Find(p);
+        if (b != 0 && p >= (unsigned)(*(int*)((char*)b + 4) + (int)b - 0x10))
+            return true;
+    }
+    return false;
+}
+
+// @ 0x00926c20
+uint32_t* LightMemPool::NewSegment(unsigned size, char flag)
+{
+    uint32_t align = mAuxPtr;
+    uint32_t commitSize = (align - 1 + size) & ~(align - 1);
+    uint32_t kind = 1;
+    size = commitSize;
+    if (commitSize < mAlignReserve)
+        size = (mAlignReserve - 1 + align) & ~(align - 1);
+    uint32_t reserveSize = (size + 0xffff) & 0xffff0000u;
+    uint32_t* node = 0;
+    void* lpAddress = VirtualAlloc(0, reserveSize, 0x2000, 4);
+    if (lpAddress != 0) {
+        if (commitSize < mMinAlloc)
+            commitSize = (mMinAlloc - 1 + mAuxPtr) & ~(mAuxPtr - 1);
+        if (reserveSize < commitSize || flag != 0)
+            commitSize = reserveSize;
+        node = (uint32_t*)VirtualAlloc(lpAddress, commitSize, 0x1000, 4);
+    }
+    if (node == 0) {
+        unsigned flAllocationType = 0x3000;
+        if (mLargeFlag != 0)
+            flAllocationType = 0x103000;
+        node = (uint32_t*)VirtualAlloc(0, size, flAllocationType, 4);
+        if (node == 0)
+            return 0;
+        kind = 3;
+        reserveSize = size;
+        commitSize = size;
+    }
+    node[0] = ((uint32_t)node + 0x27) & 0xfffffff8u;
+    *(unsigned char*)((char*)node + 0xc) = (unsigned char)((kind >> 1) & 1);
+    node[2] = commitSize;
+    node[1] = commitSize;
+    bool atTop = (uint32_t)mSegTail != (uint32_t)this + 0x448;
+    node[7] = (uint32_t)((char*)this + 0x448);
+    *(unsigned char*)((char*)node + 0xd) = (unsigned char)atTop;
+    *(unsigned char*)((char*)node + 0xf) = (unsigned char)atTop;
+    *(unsigned char*)((char*)node + 0xe) = 1;
+    node[4] = 0;
+    node[5] = 0;
+    node[6] = (uint32_t)mSegHead;
+    mSegHead = node;
+    *(uint32_t*)(node[6] + 0x1c) = (uint32_t)node;
+    node[2] = reserveSize;
+    if (mTopFlag == 0 && (uint32_t)mSegTail != (uint32_t)mSegHead) {
+        mTopFlag = 1;
+        mTopLimit = 0;
+    }
+    uint32_t* chunk = (uint32_t*)node[0];
+    uint32_t top = (uint32_t)node + (commitSize - node[0]);
+    uint32_t size8 = top & 0x7ffffff8u;
+    uint32_t prevSize = size8 - 0x10;
+    chunk[1] = (top & 0x80000007u) | kind | prevSize;
+    chunk[0] = 0;
+    *(uint32_t*)((char*)chunk + prevSize) = prevSize;
+    *(uint32_t*)((char*)chunk + size8 - 0xc) = 8;
+    *(uint32_t*)((char*)chunk + size8 - 8) = 8;
+    *(uint32_t*)((char*)chunk + size8 - 4) = 9;
+    return chunk;
+}
+
+// @ 0x00926db0
+int LightMemPool::Trim(uint32_t pad)
+{
+    void* lock = mCS;
+    if (lock != 0) {
+        EnterCriticalSection(lock);
+        ((uint32_t*)lock)[6] += 1;
+    }
+    uint32_t total = 0;
+    uint32_t* sentinel = (uint32_t*)((char*)this + 0x448);
+    for (uint32_t* seg = mSegHead; seg != sentinel; seg = (uint32_t*)seg[6]) {
+        uint32_t* c = 0;
+        if (*(unsigned char*)((char*)seg + 0xd) != 0) {
+            uint32_t* cand = (uint32_t*)((char*)seg + seg[1] - 0x10);
+            if ((*(unsigned char*)((char*)seg + seg[1] - 0xc) & 1) == 0) {
+                c = (uint32_t*)((char*)cand - cand[0]);
+                if (*(unsigned char*)((char*)seg + 0xf) != 0) {
+                    uint32_t csize = c[1] & 0x7ffffff8u;
+                    if (pad + 0x40 < csize) {
+                        uint32_t unit = ((mMinAlloc >> 1) + 0xffff) & 0xffff0000u;
+                        uint32_t avail = csize - (pad + 0x40);
+                        uint32_t dwSize = unit;
+                        uint32_t limit = unit * 2;
+                        if (limit < avail) {
+                            do {
+                                limit += unit;
+                                dwSize += unit;
+                            } while (limit < avail);
+                        }
+                        if (dwSize < avail &&
+                            VirtualFree((char*)seg + seg[1] - dwSize, dwSize, 0x4000) != 0) {
+                            total += dwSize;
+                            seg[1] -= dwSize;
+                            if (c != mTopChunk) {
+                                *(uint32_t*)(c[2] + 0xc) = c[3];
+                                *(uint32_t*)(c[3] + 8) = c[2];
+                            }
+                            c[1] = ((csize - dwSize) + 0x10) | (c[1] & 0x80000007u);
+                            uint32_t h = c[1] & 0x7ffffff8u;
+                            uint32_t n = (h - 9) & 0xfffffff8u;
+                            c[1] = (c[1] & 0x80000007u) | n;
+                            *(uint32_t*)((char*)c + n) = n;
+                            *(uint32_t*)((char*)c + n + 4) = 8;
+                            *(uint32_t*)((char*)c + n + 8) = 8;
+                            *(uint32_t*)((char*)c + n + 0xc) = 9;
+                            if (c != mTopChunk) {
+                                uint32_t* bk = *(uint32_t**)((char*)this + 0x3c);
+                                c[2] = (uint32_t)((char*)this + 0x30);
+                                c[3] = (uint32_t)bk;
+                                *(uint32_t*)((char*)this + 0x3c) = (uint32_t)c;
+                                *(uint32_t*)((char*)bk + 8) = (uint32_t)c;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (lock != 0) {
+        ((uint32_t*)lock)[6] -= 1;
+        LeaveCriticalSection(lock);
+    }
+    return total;
+}
+
+// @ 0x00926fd0
+void LightMemPool::Sub(int mem)
+{
+    if (mem == 0)
+        return;
+    char* m = (char*)mem;
+    uint32_t head = *(uint32_t*)(m - 4);
+    uint32_t maxFast = mFlags;
+    m -= 8;
+    uint32_t* p = (uint32_t*)m;
+    uint32_t size = head & 0x7ffffff8u;
+    if (size <= maxFast) {
+        bool inRange = true;
+        if (mTopLimit != 0)
+            inRange = (uint32_t)p < mTopLimit;
+        if (inRange) {
+            mFlags |= 1;
+            uint32_t** bin = (uint32_t**)((uint32_t*)this + (size >> 3));
+            uint32_t* old = *bin;
+            p[1] |= 0x80000004u;
+            p[3] = (uint32_t)old;
+            *bin = p;
+            return;
+        }
+    }
+    if ((head & 2) == 0) {
+        uint32_t* next = (uint32_t*)((char*)p + size);
+        uint32_t nextSize = next[1] & 0x7ffffff8u;
+        if ((head & 1) == 0) {
+            uint32_t prevSize = p[0];
+            size += prevSize;
+            p = (uint32_t*)((char*)p - prevSize);
+            p[1] = size | 1;
+            next[0] = size;
+            *(uint32_t*)(p[2] + 0xc) = p[3];
+            *(uint32_t*)(p[3] + 8) = p[2];
+        }
+        if (*(unsigned char*)((char*)next + nextSize + 4) & 1) {
+            next[1] &= ~1u;
+            next[0] = size;
+        } else {
+            *(uint32_t*)(next[2] + 0xc) = next[3];
+            *(uint32_t*)(next[3] + 8) = next[2];
+            size += nextSize;
+            p[1] = size | 1;
+            *(uint32_t*)((char*)p + size) = size;
+        }
+        if (p == mTopChunk || next == mTopChunk) {
+            mTopChunk = p;
+            SetTop(p, size);
+        } else {
+            uint32_t* last = *(uint32_t**)((char*)this + 0x3c);
+            p[2] = (uint32_t)((char*)this + 0x30);
+            p[3] = (uint32_t)last;
+            *(uint32_t*)((char*)this + 0x3c) = (uint32_t)p;
+            *(uint32_t*)((char*)last + 8) = (uint32_t)p;
+        }
+        if (size >= 0x10000 && Contains((unsigned)((char*)p + size)) && size >= mMaxTotal)
+            Trim(mPageGranularity);
+    } else {
+        uint32_t offset = p[0];
+        uint32_t bytes = offset + size + 0x10;
+        char* base = (char*)p - offset;
+        uint32_t** link = (uint32_t**)((char*)p + size + 8);
+        *(uint32_t*)(link[0] + 0xc) = (uint32_t)link[1];
+        *(uint32_t*)(link[1] + 8) = (uint32_t)link[0];
+        mHeapLimit -= bytes;
+        mHeapUsed -= 1;
+        VirtualFree(base, 0, 0x8000);
+    }
+}
+
+// @ 0x00927140
+bool LightMemPool::CreateSegment(int core, unsigned size, char a4, char a5, int a6, int a7)
+{
+    uint32_t* base = reinterpret_cast<uint32_t*>(core);
+    void* lock = mCS;
+    if (lock != 0) {
+        EnterCriticalSection(lock);
+        ((uint32_t*)lock)[6] += 1;
+    }
+    uint32_t* p;
+    if (base == 0) {
+        if (size != 0) {
+            p = NewSegment((mAuxPtr - 1 + size) & ~(mAuxPtr - 1), 1);
+            if (p != 0) {
+                SetTopAndLink(p, 1);
+                if (lock != 0) {
+                    ((uint32_t*)lock)[6] -= 1;
+                    LeaveCriticalSection(lock);
+                }
+                return true;
+            }
+        }
+    } else if (size > 0x3f) {
+        if (size % mAuxPtr != 0)
+            size &= ~(mAuxPtr - 1);
+        if ((size & 0xf) != 0)
+            size &= 0xfffffff0u;
+        base[0] = ((uint32_t)base + 0x27) & 0xfffffff8u;
+        *(unsigned char*)((char*)base + 0xd) = (unsigned char)a4;
+        *(unsigned char*)((char*)base + 0xe) = (unsigned char)a4;
+        *(unsigned char*)((char*)base + 0xf) = (unsigned char)a5;
+        *(uint32_t**)((char*)base + 0x1c) = (uint32_t*)((char*)this + 0x448);
+        base[1] = size;
+        base[2] = size;
+        *(unsigned char*)(base + 3) = 0;
+        base[4] = a6;
+        base[5] = a7;
+        base[6] = (uint32_t)mSegHead;
+        mSegHead = base;
+        *(uint32_t*)(base[6] + 0x1c) = (uint32_t)base;
+        if (a6 == 0) {
+            MEMORY_BASIC_INFORMATION_s0092_7140 info;
+            info.BaseAddress = base;
+            VirtualQuery(base, &info, 0x1c);
+            if (info.State == 0x2000)
+                base[1] = 0;
+        }
+        p = (uint32_t*)base[0];
+        uint32_t top = (uint32_t)base + (size - (uint32_t)p);
+        uint32_t size8 = top & 0x7ffffff8u;
+        uint32_t prevSize = size8 - 0x10;
+        p[1] = (top & 0x80000007u) | 1 | prevSize;
+        p[0] = 0;
+        *(uint32_t*)((char*)p + size8 - 0xc) = 8;
+        *(uint32_t*)((char*)p + prevSize) = prevSize;
+        *(uint32_t*)((char*)p + size8 - 8) = 8;
+        *(uint32_t*)((char*)p + size8 - 4) = 9;
+        SetTopAndLink(p, (char)(mTopChunk != (uint32_t*)((char*)this + 0x30)));
+        if (lock != 0) {
+            ((uint32_t*)lock)[6] -= 1;
+            LeaveCriticalSection(lock);
+        }
+        return true;
+    }
+    if (lock != 0) {
+        ((uint32_t*)lock)[6] -= 1;
+        LeaveCriticalSection(lock);
+    }
+    return false;
 }
 
 // @ 0x009272c0

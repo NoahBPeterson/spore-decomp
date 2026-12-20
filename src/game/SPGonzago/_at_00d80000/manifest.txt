@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00d80000.cpp  ?FUN_00d81f40@s00d81f40@@YAXPAUCreature@1@HHHHPAH@Z  00d81f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?Tick_Stealth@s00d83a60@@YA_NPAUCreature@1@@Z  00d84520  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?Tick_Look@s00d83a60@@YA_NPAUCreature@1@PAX111PAUS8@1@1M@Z  00d84b30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?FUN_00d88490@s00d88490@@YAXPAUCreature@1@HHHHPAUHolder@1@@Z  00d88490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?FUN_00d89b30@s00d89b30@@YAXPAUCreature@1@HHHHPAUHolder@1@@Z  00d89b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?FUN_00d8c690@s00d8c690@@YAMPAUGroup_s00d8c690@1@HHHPAUResult@1@PAD@Z  00d8c690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+../src/game/SPGonzago/_at_00d80000.cpp  ?FUN_00d8fb20@s00d8fb20@@YAXPAUCreature@1@HHHHPAUState@1@@Z  00d8fb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -2867,6 +2867,91 @@ Vector3Vector* TerrainStateMgrLayout::GetRampColors(Vector3Vector* out, char bui
     return out;
 }
 
+// Slice-shaped stand-ins for 0x00fc03c0: the retail deep copy treats the 0x2ec block
+// as a POD with a few out-of-line sub-record copies.  The typed src/game structs lay the
+// same bytes out differently for the compiler, so mirror the slice's C++ shape here.
+struct Vector2_s00fc03c0 { float x, y; };
+template <class T> struct EastlVector_s00fc03c0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator0, mAllocator1;
+    EastlVector_s00fc03c0& operator=(const EastlVector_s00fc03c0& other);  // 0x00fbdf80
+};
+struct IRefCounted_s00fc03c0 { virtual void AddRef(); virtual void Release(); };
+template <class T> struct AutoRefCount_s00fc03c0 {
+    T* mpObject;
+    AutoRefCount_s00fc03c0& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct TexturingParms_s00fc03c0 {
+    EastlVector_s00fc03c0<Vector2_s00fc03c0> mTable;
+    float m134, m138;
+    TexturingParms_s00fc03c0& operator=(const TexturingParms_s00fc03c0& other)
+    {
+        mTable = other.mTable;
+        m134 = other.m134;
+        m138 = other.m138;
+        return *this;
+    }
+};
+struct PlanarDef_s00fc03c0 {
+    uint32_t mData[0xa0 / 4];
+    PlanarDef_s00fc03c0& operator=(const PlanarDef_s00fc03c0& other);
+};
+struct TerrainRecord_s00fc03c0 {
+    uint32_t mData[0x6c / 4];
+    void Assign(const TerrainRecord_s00fc03c0& other);
+};
+struct StateOutputParms_s00fc03c0 {
+    uint32_t mData[0x90 / 4];
+    StateOutputParms_s00fc03c0& operator=(const StateOutputParms_s00fc03c0& other);
+};
+struct StateParms_s00fc03c0 {
+    struct PodBlock { uint32_t m[0x118 / 4]; } mPlanetaryParms;
+    uint32_t m118, m11c;
+    TexturingParms_s00fc03c0 mTexturingParms;
+    PlanarDef_s00fc03c0 mTerrainParms;
+    float m1dc, m1e0, m1e4, m1e8;
+    AutoRefCount_s00fc03c0<IRefCounted_s00fc03c0> m1ec;
+    TerrainRecord_s00fc03c0 mScatterParms;
+    StateOutputParms_s00fc03c0 mOutputParms;
+    __forceinline StateParms_s00fc03c0& operator=(const StateParms_s00fc03c0& other)
+    {
+        mPlanetaryParms = other.mPlanetaryParms;
+        m118 = other.m118;
+        m11c = other.m11c;
+        mTexturingParms = other.mTexturingParms;
+        mTerrainParms = other.mTerrainParms;
+        m1dc = other.m1dc;
+        m1e0 = other.m1e0;
+        m1e4 = other.m1e4;
+        m1e8 = other.m1e8;
+        m1ec = other.m1ec.mpObject;
+        mScatterParms.Assign(other.mScatterParms);
+        mOutputParms = other.mOutputParms;
+        return *this;
+    }
+};
+typedef char sizeof_check_StateParms_s00fc03c0[(sizeof(StateParms_s00fc03c0) == 0x2ec) ? 1 : -1];
+
+// @ 0x00fc03c0
+TerrainStateParms& TerrainStateParms::operator=(const TerrainStateParms& other)
+{
+    StateParms_s00fc03c0& self = *(StateParms_s00fc03c0*)this;
+    const StateParms_s00fc03c0& src = *(const StateParms_s00fc03c0*)&other;
+    self = src;
+    return *this;
+}
+
 // @ 0x00fc04b0
 void TerrainStateMgrLayout::Reset(bool updateNow)
 {

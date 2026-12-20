@@ -12,6 +12,7 @@ extern "C" char g_13f6b3c[];
 #include "SP/cSpatialObject.h"
 #include <math.h>
 #include <string.h>
+#include <intrin.h>
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -320,7 +321,7 @@ struct cSpatialObjectView : cGameDataView {
 };
 struct cTotemPoleView : cSpatialObjectView {
     bool mbFlag34;                         // +0x34
-    cTotemPoleView() : mbFlag34(false) {}
+    cTotemPoleView();                      // 0x00e8ead0
 };
 struct cOrnamentView : cSpatialObjectView {
     virtual ~cOrnamentView();               // 0xe8eaa0
@@ -359,6 +360,8 @@ typedef unsigned int       u32;
 #define VS(o, off)              (*(void**)(*(char**)(o) + (off)))
 #define VC0(R, o, off)          ((R (__thiscall*)(void*))VS(o, off))((void*)(o))
 #define VC1(R, o, off, T1, a1)  ((R (__thiscall*)(void*, T1))VS(o, off))((void*)(o), (a1))
+#define VC2(R, o, off, T1, a1, T2, a2) ((R (__thiscall*)(void*, T1, T2))VS(o, off))((void*)(o), (a1), (a2))
+#define VC3(R, o, off, T1, a1, T2, a2, T3, a3) ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
 typedef void (__thiscall *Fn00e8ef10)(void* self, int flag);                      // 0x00e8ef10
 typedef void* (__thiscall *Fn00c90460)(void* self);                               // 0x00c90460
 extern "C" void* FUN_00ac8730(void* handle) throw(...);                                                 // 0x00ac8730
@@ -504,6 +507,49 @@ struct cMineralView_e8f0 {
   cSPUIMeter_e8f0* UpdateLoyaltyBar(cSPUIMeter_e8f0* p, char bShow, unsigned hdr);  // 0x00e8f120
 };
 // ---- items of slice s00e8f0b0 end
+
+// extra declarations for the factory functions moved from slice s00e8f0b0 into this file
+extern "C" char g_0148687c[];              // vftable for cMineralView             0x0148687c
+extern "C" char g_01486814[];              // vftable for cAnimalTrapView          0x01486814
+extern "C" char g_01486848[];              // vftable for cTribeFoodMatView        0x01486848
+extern "C" char g_0146063c[];              // vftable for cOrnamentView            0x0146063c
+extern "C" char g_01460670[];              // vftable for cHitSphereView           0x01460670
+extern "C" char g_01460920[];              // vftable for cSolarHitSphereView      0x01460920
+extern "C" char g_014867ac[];              // vftable for cInteractableObjectView  0x014867ac
+extern "C" u32 g_016c53b8;                 // hit-sphere resource handle          0x016c53b8
+void* __cdecl FUN_00b3d240();              // 0x00b3d240
+void* __cdecl FUN_00b3d520(void*, void*);  // 0x00b3d520 (GonzagoModelWorld 2-arg)
+const u32 kKeyHitSphereView   = 0x02e71a5a;
+const u32 kKeySolarHitSphere  = 0x032f9777;
+const u32 kKeyInteractable2   = 0x02a8fe3c;
+
+struct IQuery_e8f3c0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void* QueryInterface(u32 id);
+};
+struct IView_e8f3c0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09();
+    virtual void Init(void* gameData, void* world, void* key, void* pos);
+    virtual u32* GetFlags();
+};
+struct cAnimalTrapView : cSpatialObjectView_s00e8_f0b0 {
+    cAnimalTrapView* MakeView(void* gameData);    // 0x00e8f3c0
+};
+struct cHitSphereView : cSpatialObjectView_s00e8_f0b0 {
+    cHitSphereView* MakeView(void* gameData);     // 0x00e8fc20
+};
+struct cSolarHitSphereView : cSpatialObjectView_s00e8_f0b0 {
+    cSolarHitSphereView* MakeView(void* gameData);  // 0x00e8fd60
+};
+struct cHitSphereWorld {
+    u32   mFlags;           // +0x04
+    char  pad_08[0x1c];
+    char* mpModelPtr;       // +0x24
+    char  pad_28[0x18];
+    int   mRefCount;        // +0x40
+};
 
 // ---- items of slice s00e8ffa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short     u16;
@@ -690,6 +736,11 @@ cOrnamentView::~cOrnamentView()
 {
 }
 
+// @ 0x00e8ead0
+cTotemPoleView::cTotemPoleView() : mbFlag34(false)
+{
+}
+
 // @ 0x00e8eaf0
 cTotemPoleView* __stdcall CreateTotemPoleView(cSimulatorObject* pOwner)
 {
@@ -816,6 +867,52 @@ cMineralView::~cMineralView()
         mPumpMeter.mpObject->Shutdown(true);
         mPumpMeter.Reset();
     }
+}
+
+// helper types/callees of the byte-exact lift of 0x00e8f0b0
+struct il2c_vc0_e8f0b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(int);
+};
+struct C_00e92af0 { void FUN_00e92af0(); };
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" unsigned char g_01460c4c[];
+
+// @ 0x00e8f0b0
+extern "C" int __stdcall FUN_00e8f0b0(int a4)
+{
+    int t1002;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1015;
+    int t1019;
+    int t1023;
+    t1002 = (int)((int)0);
+    t1004 = (int)FUN_00f473a0((unsigned int)((int)72), (unsigned int)((int)g_01460c4c), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002));
+    t1007 = (int)(t1004);
+    if (t1007 != t1002) {
+        t1008 = (int)(t1007);
+        ((C_00e92af0*)(t1008))->FUN_00e92af0();
+        *(volatile int*)((char*)(t1007)) = (int)((int)g_0148687c);
+        *(volatile int*)((char*)(t1007) + 52) = (int)(t1002);
+        *(unsigned char*)((char*)(t1007) + 56) = (unsigned char)((unsigned char)(t1002));
+        *(unsigned char*)((char*)(t1007) + 57) = (unsigned char)((unsigned char)(t1002));
+        *(unsigned char*)((char*)(t1007) + 58) = (unsigned char)((unsigned char)(t1002));
+        *(int*)((char*)(t1007) + 60) = (int)(t1002);
+        *(int*)((char*)(t1007) + 64) = (int)(t1002);
+        char* op1 = (char*)(t1007) + 68;
+        *(int*)(op1) = (int)(t1002);
+        (*(int*)((char*)(t1007)));
+        t1015 = (int)(t1007);
+        *(int*)((char*)(t1007) + 52) = (int)((int)(-1));
+        ((il2c_vc0_e8f0b0*)(t1015))->s9((int)((int)(a4)));
+        t1019 = (int)(t1007);
+        return (int)(t1019);
+    }
+    t1023 = (int)((int)0);
+    return (int)(t1023);
 }
 
 // @ 0x00e8f120
@@ -975,6 +1072,31 @@ u8 cTotemPoleView_s00e8_f0b0::GetIsVisible()
     return r;
 }
 
+// @ 0x00e8f3c0
+cAnimalTrapView* cAnimalTrapView::MakeView(void* gameData)
+{
+    void* sub;
+    if (gameData != 0
+        && (sub = ((IQuery_e8f3c0*)gameData)->QueryInterface(kKeyAnimalTrapView)) != 0) {
+        ModelKey key = { 0, 0, 0 };
+        if (BuildSubKey(sub, &key)) {
+            cAnimalTrapView* p = (cAnimalTrapView*)operator new[](0x34, "Simulator/cAnimalTrapView", 0, 0, 0, 0);
+            if (p != 0) {
+                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                *(void**)p = (void*)g_01486814;
+            } else {
+                p = 0;
+            }
+            if (key.mName != 0)
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &key, &mModelPos);
+            else
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &mModelRot, &mModelPos);
+            return p;
+        }
+    }
+    return 0;
+}
+
 // @ 0x00e8f490
 void cMineralView_s00e8_f0b0::Update(void* a, void* b)
 {
@@ -1025,6 +1147,31 @@ bool cTribeFoodMatView::BuildKey(cTribeFoodMatView* self, ModelKey* out)
     return ok;
 }
 
+
+// @ 0x00e8f5e0
+cTribeFoodMatView* cTribeFoodMatView::MakeView(void* gameData)
+{
+    void* sub;
+    if (gameData != 0
+        && (sub = ((IQuery_e8f3c0*)gameData)->QueryInterface(kKeyTribeFoodMatView)) != 0) {
+        ModelKey key = { 0, 0, 0 };
+        if (BuildKey((cTribeFoodMatView*)sub, &key)) {
+            cTribeFoodMatView* p = (cTribeFoodMatView*)operator new[](0x34, "Simulator/cTribeFoodMatView", 0, 0, 0, 0);
+            if (p != 0) {
+                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                *(void**)p = (void*)g_01486848;
+            } else {
+                p = 0;
+            }
+            if (key.mName != 0)
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &key, &mModelPos);
+            else
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &mModelRot, &mModelPos);
+            return p;
+        }
+    }
+    return 0;
+}
 
 // @ 0x00e8f6b0
 void cTribeFoodMatView::Update(void* a, void* b)
@@ -1141,6 +1288,34 @@ bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
     }
 }
 
+// @ 0x00e8fa00
+cOrnamentView_s00e8_f0b0* cOrnamentView_s00e8_f0b0::MakeView(void* gameData)
+{
+    void* sub;
+    if (gameData != 0
+        && (sub = ((IQuery_e8f3c0*)gameData)->QueryInterface(kKeyOrnamentView)) != 0) {
+        ModelKey key = { 0, 0, 0 };
+        if (GetOrnamentModelKey((cSpatialObject_s00e8_f0b0*)sub, &key)) {
+            cOrnamentView_s00e8_f0b0* p =
+                (cOrnamentView_s00e8_f0b0*)operator new[](0x34, "Simulator/cOrnamentView", 0, 0, 0, 0);
+            if (p != 0) {
+                p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+                *(void**)p = (void*)g_0146063c;
+            } else {
+                p = 0;
+            }
+            if (key.mName != 0)
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &key, &mModelPos);
+            else
+                ((IView_e8f3c0*)p)->Init(gameData, SP::GonzagoModelWorld(), &mModelRot, &mModelPos);
+            if (u32* r = ((IView_e8f3c0*)p)->GetFlags())
+                r[1] &= 0xfffffffd;
+            return p;
+        }
+    }
+    return 0;
+}
+
 // @ 0x00e8fae0
 void cOrnamentView_s00e8_f0b0::Update(void* a, void* b)
 {
@@ -1182,6 +1357,106 @@ void cOrnamentView_s00e8_f0b0::Update(void* a, void* b)
     }
 }
 
+
+// @ 0x00e8fc20
+cHitSphereView* cHitSphereView::MakeView(void* gameData)
+{
+    cHitSphereView* p = (cHitSphereView*)operator new[](0x34, "Simulator/cHitSphereView", 0, 0, 0, 0);
+    if (p != 0) {
+        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        *(void**)p = (void*)g_01460670;
+    } else {
+        p = 0;
+    }
+    if (gameData == 0)
+        return p;
+    void* sub = (void*)VC1(void*, gameData, 0xc, u32, kKeyHitSphereView);
+    if (sub == 0)
+        return p;
+    cInteractionSub* inner = (cInteractionSub*)((cSpatialObjectSub*)sub)->mpSub70;
+    if (VC0(void*, inner, 0xac) != 0) {
+        VC1(void, p, 0x24, void*, gameData);
+        return p;
+    }
+    cHitSphereWorld* world = (cHitSphereWorld*)FUN_00b3d520(0, 0);
+    cHitSphereWorld* r = (cHitSphereWorld*)VC3(void*, world, 0xc, u32, 0x2e81370, u32, g_016c53b8, u32, 0x10);
+    if (r != 0)
+        r->mRefCount++;
+    VC2(void, inner, 0xa8, void*, r, void*, world);
+    VC1(void, inner, 0x94, void*, r->mpModelPtr + 8);
+    VC1(void, inner, 0x8c, int, 0);
+    ((void (__thiscall*)(void*, void*, void*, void*, void*))VS(p, 0x28))
+        (p, gameData, world, r->mpModelPtr + 8, &((cSpatialObjectSub*)sub)->mModelPos18);
+    if (r->mRefCount > 1) {
+        r->mRefCount--;
+        return p;
+    }
+    VC1(void, r, 0x170, u32, r->mFlags >> 0x1f);
+    return p;
+}
+
+// @ 0x00e8fd60
+cSolarHitSphereView* cSolarHitSphereView::MakeView(void* gameData)
+{
+    cSolarHitSphereView* p =
+        (cSolarHitSphereView*)operator new[](0x34, "Simulator/cSolarHitSphereView", 0, 0, 0, 0);
+    if (p != 0) {
+        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        *(void**)p = (void*)g_01460920;
+    } else {
+        p = 0;
+    }
+    if (gameData == 0)
+        return p;
+    void* sub = (void*)VC1(void*, gameData, 0xc, u32, kKeySolarHitSphere);
+    if (sub == 0)
+        return p;
+    void* h = FUN_00b3d240();
+    void* world = (void*)VC0(void*, h, 0x70);
+    cHitSphereWorld* r =
+        (cHitSphereWorld*)VC3(void*, world, 0xc, u32, 0x2e81370, u32, g_016c53b8, u32, 0x10);
+    if (r != 0)
+        r->mRefCount++;
+    cInteractionSub* inner = (cInteractionSub*)((cSpatialObjectSub*)sub)->mpSub70;
+    VC2(void, inner, 0xa8, void*, r, void*, world);
+    VC1(void, inner, 0x94, void*, r->mpModelPtr + 8);
+    VC1(void, inner, 0x8c, int, 0);
+    ((void (__thiscall*)(void*, void*, void*, void*, void*))VS(p, 0x28))
+        (p, gameData, world, r->mpModelPtr + 8, &p->mModelPos);
+    if (r->mRefCount > 1) {
+        r->mRefCount--;
+        return p;
+    }
+    VC1(void, r, 0x170, u32, r->mFlags >> 0x1f);
+    return p;
+}
+
+// @ 0x00e8fe80
+cInteractableObjectView* cInteractableObjectView::MakeView(void* gameData)
+{
+    cInteractableObjectView* p =
+        (cInteractableObjectView*)operator new[](0x34, "Simulator/cInteractableObjectView", 0, 0, 0, 0);
+    if (p != 0) {
+        p->cSpatialObjectView_s00e8_f0b0::cSpatialObjectView_s00e8_f0b0();
+        *(void**)p = (void*)g_014867ac;
+    } else {
+        p = 0;
+    }
+    void* a;
+    void* b;
+    if (gameData != 0) {
+        a = (void*)VC1(void*, gameData, 0xc, u32, kKeyInteractable);
+        b = (void*)VC1(void*, gameData, 0xc, u32, kKeyInteractable2);
+    } else {
+        a = 0;
+        b = 0;
+    }
+    if (p != 0 && (b != 0 || a != 0)) {
+        VC1(void, p, 0x24, void*, gameData);
+        ((Fn00e8ef10)&FUN_00e8ef10)(p, 1);
+    }
+    return p;
+}
 
 // @ 0x00e8ff10
 void cInteractableObjectView::Update(void* a, void* b)
