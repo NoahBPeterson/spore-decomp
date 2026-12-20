@@ -86,30 +86,6 @@ bool __cdecl StepParticleBallistic(BallisticParticle* o, float dt, char* p3, cha
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00aa84c0
-// ---------------------------------------------------------------------------
-void __cdecl FUN_00aa84c0(int param_1, int param_2, int param_3, int param_4)
-{
-    int iVar1 = param_4 + 0x214;
-    if (*(int*)(param_4 + 0x214) == *(int*)(param_4 + 0x218))
-        iVar1 = param_3 + 0x25c;
-
-    int a1 = (param_1 == 0) ? 0 : param_1 + 8;
-
-    float size = *(float*)(param_3 + 0x44);
-    Vec3 vecA;
-    vecA.x = (*(float*)(param_3 + 0x4c) + *(float*)(param_3 + 0x58)) * 0.5f;
-    vecA.y = (*(float*)(param_3 + 0x5c) + *(float*)(param_3 + 0x50)) * 0.5f;
-    vecA.z = (*(float*)(param_3 + 0x60) + *(float*)(param_3 + 0x54)) * 0.5f;
-    Vec3 vecB;
-    vecB.x = size * ((*(float*)(param_3 + 0x38) + *(float*)(param_3 + 0x2c)) * 0.5f);
-    vecB.y = size * ((*(float*)(param_3 + 0x3c) + *(float*)(param_3 + 0x30)) * 0.5f);
-    vecB.z = size * ((*(float*)(param_3 + 0x40) + *(float*)(param_3 + 0x34)) * 0.5f);
-
-    EA_Swarm_SnapParticleToPath(a1, param_2, iVar1, &vecA, &vecB, param_4 + 200);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00aa85c0
 // ---------------------------------------------------------------------------
 void __fastcall FUN_00aa85c0(char* self)
@@ -554,3 +530,36 @@ void SwarmEd0::FUN_00aa8ed0(int param_1, int param_2)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00aa84c0: the same code as 0x00aa84c0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <math.h>
+#include "sse_helpers.h"
+namespace port_00aa84c0 {
+struct Vec3 {
+    float x, y, z;
+};
+struct CopyT : Vec3 { CopyT() {} CopyT(const Vec3& v) { x = v.x; y = v.y; z = v.z; } };
+struct VecT : Vec3 { VecT() {} VecT(float a, float b, float c) { x = a; y = b; z = c; } };
+extern "C" void __cdecl FUN_00a79f60(void* a1, float a2, void* a3,
+                                     const void* a4, const void* a5, void* a6);
+static __forceinline VecT Add(const float* a, const float* b) { return VecT(a[0] + b[0], a[1] + b[1], a[2] + b[2]); }
+static __forceinline VecT Scl(const Vec3& a, const float& s) { return VecT(a.x * s, a.y * s, a.z * s); }
+static __forceinline VecT Mul(const Vec3& a, const float& s) { return VecT(s * a.x, s * a.y, s * a.z); }
+
+// @ 0x00aa84c0
+void __cdecl SnapToPath(void* a1, float t, void* a3, void* a4)
+{
+    char* src = (char*)a3;
+    char* own = (char*)a4;
+    void* list = own + 0x214;
+    if (*(int*)(own + 0x214) == *(int*)(own + 0x218))
+        list = src + 0x25c;
+    void* p = a1 ? (void*)((char*)a1 + 8) : 0;
+    const CopyT c = Scl(Add((float*)(src + 0x38), (float*)(src + 0x2c)), 0.5f);
+    const CopyT pos = Mul(c, *(float*)(src + 0x44));
+    const CopyT off = Scl(Add((float*)(src + 0x4c), (float*)(src + 0x58)), 0.5f);
+    FUN_00a79f60(p, t, list, &off, &pos, own + 0xc8);
+}
+}  // namespace port_00aa84c0
