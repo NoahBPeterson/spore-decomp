@@ -3,5 +3,4 @@
 007fec00 27 complete; SetWinMessageType; message-manager vcall schedule differs
 007fec90 27 complete; SetMessageWinId; message-manager vcall schedule differs
 007fdbc0 297 complete; Interp HandleMessage; message guards follow the base call, per-branch lazy field loads; register schedule differs (size 310 vs 299); equiv: PASS (399 valid, 60.9% coverage)
-007fe130 388 complete; State::Refresh; selector resolution arms schedule differs (size 471 vs 497); equiv: WEAK (355 valid, 56.6% coverage)
 007fe3f0 192 complete; State::Activate; switch arms and COM interface casts differ only in schedule (size 664 vs 668); equiv: UNSUPPORTED (0/400 valid; the retail itself faults on every generated input)
