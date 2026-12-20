@@ -2236,23 +2236,35 @@ void Ctx_s0113baf0::FUN_0113bf10(int param_2, uint32_t* param_3)
 {
     uint8_t* sys = (uint8_t*)P(this, 4);
     if (param_2 == 0) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0x14;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0x14;
         W(q, 0) = (uint32_t)&FUN_0113bcf0; W(q, 4) = (uint32_t)this;
         F(q, 8) = ((float*)param_3)[0]; F(q, 0xc) = ((float*)param_3)[1]; F(q, 0x10) = ((float*)param_3)[2];
     } else if (param_2 == 1) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 8;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 8;
         W(q, 0) = (uint32_t)&FUN_0113ba40; W(q, 4) = (uint32_t)this;
     } else if (param_2 == 2) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0xc;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0xc;
         W(q, 0) = (uint32_t)&FUN_0113baf0; W(q, 4) = (uint32_t)this; W(q, 8) = param_3[0];
     } else if (param_2 == 3) {
-        uint32_t key = param_3[0]; uint32_t x;
-        for (x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
-            if (x == key) { *(float*)(param_3 + 1) = 0.0f; return; }
-        int i = 0;
-        for (; i < 0x14; i++) if (W((char*)this + 0x4c + i * 0xc, 0) == key) break;
-        if (i < 0x14) *(float*)(param_3 + 1) = (B((char*)this + 0x55 + i * 0xc, 0) == 2) ? 1.0f : 0.0f;
-        else *(float*)(param_3 + 1) = 1.0f;
+        uint32_t key = param_3[0];
+        bool muted = false;
+        for (uint32_t x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
+            if (x == key) { muted = true; break; }
+        if (!muted) {
+            for (int i = 0; i < 0x14; i++) {
+                if (W((char*)this + 0x4c + i * 0xc, 0) == key) {
+                    muted = B((char*)this + 0x55 + i * 0xc, 0) != 2;
+                    break;
+                }
+            }
+        }
+        *(float*)(param_3 + 1) = muted ? 0.0f : 1.0f;
     }
 }
 
