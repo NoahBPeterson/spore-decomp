@@ -2262,11 +2262,15 @@ void Ctx_s0113baf0::FUN_0113ca00(int param_2, uint8_t* param_3)
 {
     uint8_t* sys = (uint8_t*)P(this, 4);
     if (param_2 == 0) {
-        ListEntry_s0113ca00* q = (ListEntry_s0113ca00*)((char*)W(sys, 0x20) + W(sys, 0xb4));
-        W(sys, 0xb4) += 0x20;
-        q->fn = (void*)&FUN_0113c950; q->d = *(double*)(param_3 + 0);
-        q->f0 = *(float*)(param_3 + 8); q->f1 = *(float*)(param_3 + 0xc);
-        q->i = (int)*(float*)(param_3 + 0x10); q->self = this;
+        const int off = W(sys, 0xb4);
+        ListEntry_s0113ca00* q = (ListEntry_s0113ca00*)((char*)W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0x20;
+        q->fn = (void*)&FUN_0113c950;
+        q->self = this;
+        q->d = *(double*)(param_3 + 0);
+        q->f0 = *(float*)(param_3 + 8);
+        q->f1 = *(float*)(param_3 + 0xc);
+        q->i = SseTruncToInt(*(float*)(param_3 + 0x10));
     }
 }
 
