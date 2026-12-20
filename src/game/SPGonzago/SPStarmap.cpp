@@ -628,6 +628,9 @@ struct CStarMap {
   IEffectInst* FUN_01045120(uint32_t key, int id);    // 0x1045120
   void FUN_01045200(IEffect** e, uint32_t key);       // 0x1045200
   void FilterHelperEmpires(int mode);                 // 0x1047850
+  IEffect* CreateVisual(cStarRecord* rec, int kind, uint32_t key,
+                        uint32_t group, bool flagA, bool flagB); // 0x1045740
+  void Helper47300(uint32_t which);                   // 0x1047300
 
   __forceinline bool MakeVisual(void* obj, uint32_t key, uint32_t hash, int param, bool force, int* outId)
   {
@@ -1160,6 +1163,16 @@ void __thiscall StarDeque::clear()
     mItEnd  = mItBegin;
 }
 
+// @ 0x010449e0
+namespace SP {
+bool cStarMap_s0104_4360::IsSlotSet(int index)
+{
+    if (index < 0 || (uint32_t)index > 7)
+        return false;
+    return mSlots[index] == 1;
+}
+}  // namespace SP
+
 // @ 0x01044a10
 namespace SP {
 struct cHudBanner_s0104_4a10 {
@@ -1216,6 +1229,58 @@ bool __stdcall UpdateMiniCaptureBar(cMiniCaptureHost* self, float value)
     if ((uint32_t)id == 0xff8bbb2b && (uint32_t)(id >> 32) == 0xffffffff)
         ratio = FUN_00c8c5d0(index, &ratio);
     return !(0.0f < ratio);
+}
+}  // namespace SP
+
+// @ 0x01044b70
+namespace SP {
+struct cPlanetView_s0104_4b70 {
+    void* mpVtable;                                        // +0x00
+    void* FindObject(uint32_t id) {
+        return ((void* (__thiscall*)(cPlanetView_s0104_4b70*, uint32_t))((void**)mpVtable)[0x0c / 4])(this, id);
+    }
+};
+struct cCameraController_s0104_4b70 {
+    void* mpVtable;                                        // +0x00
+    cPlanetView_s0104_4b70* GetPlanetView() {
+        return ((cPlanetView_s0104_4b70* (__thiscall*)(cCameraController_s0104_4b70*))((void**)mpVtable)[0x38 / 4])(this);
+    }
+};
+struct cApp_s0104_4b70 {
+    void* mpVtable;                                        // +0x00
+    cCameraController_s0104_4b70* GetCameraController() {
+        return ((cCameraController_s0104_4b70* (__thiscall*)(cApp_s0104_4b70*))((void**)mpVtable)[0x50 / 4])(this);
+    }
+};
+struct cZoomTarget_s0104_4b70 {
+    void* mpVtable;                                        // +0x00
+    float GetZoom() {
+        return ((float (__thiscall*)(cZoomTarget_s0104_4b70*))((void**)mpVtable)[0x5c / 4])(this);
+    }
+};
+cApp_s0104_4b70* __cdecl App_s0104_4b70();                 // 0x0067dd10
+void cStarMap_s0104_4360::UpdateDesiredCamera()
+{
+    if (cSPLivingUniverse_GetUniverseContext() != 2)
+        return;
+    cApp_s0104_4b70* app = App_s0104_4b70();
+    cCameraController_s0104_4b70* camera = app->GetCameraController();
+    cPlanetView_s0104_4b70* view = camera->GetPlanetView();
+    if (!view)
+        return;
+    cZoomTarget_s0104_4b70* target = (cZoomTarget_s0104_4b70*)view->FindObject(0x303154cb);
+    if (!target)
+        return;
+    if (mRequestZoom) {
+        float zoom = target->GetZoom();
+        if (mZoomRequestHeight < zoom) {
+            void* vtable = target->mpVtable;
+            ((void (__thiscall*)(cZoomTarget_s0104_4b70*, int, float, float, int))
+                ((void**)vtable)[0x3c / 4])(target, 1, 0.0f, 0.0f, 0);
+            return;
+        }
+    }
+    mRequestZoom = false;
 }
 }  // namespace SP
 
@@ -2495,6 +2560,80 @@ void cPropView::Fill_01046f30(SP::cIObjectDatabaseIStream* arg)
     serializer.Serialize(*arg);
 }
 
+// ---- items of slice s01047300 begin ----
+struct cPlanetRecord_s01047300 {
+    cStarRecord* GetStarRecord();                       // 0x00b8de30
+};
+struct PlanetVec_s01047300 {
+    cPlanetRecord_s01047300** mBegin;
+    cPlanetRecord_s01047300** mEnd;
+    cPlanetRecord_s01047300** mCapacity;
+    uint32_t mPad0c;
+    uint32_t mPad10;
+};
+struct CEmpire_s01047300 {
+    cStarRecord* GetHomeStar();                            // 0x00c30c60
+    bool CollectColonizable(PlanetVec_s01047300* out, void* arg); // 0x00c344f0
+    void GetColor(float* out);                             // 0x00c32cd0
+};
+struct CSingletonCtor_s01047300 { CSingleton* Ctor(); };  // 0x01046e40
+static CSingleton* GetSingleton_s01047300()
+{
+    CSingleton* sg = g_Singleton;
+    if (!sg) {
+        void* mem = operator_new6(0x78, &SP::gAllocatorTag, 0, 0, 0, 0);
+        sg = mem ? ((CSingletonCtor_s01047300*)mem)->Ctor() : 0;
+        g_Singleton = sg;
+    }
+    return sg;
+}
+// ---- items of slice s01047300 end ----
+
+// @ 0x01047300
+void CStarMap::Helper47300(uint32_t which)
+{
+    float color[3];
+    PlanetVec_s01047300 items;
+    items.mBegin = 0;
+    items.mEnd = 0;
+    items.mCapacity = 0;
+
+    CEmpire_s01047300* player = (CEmpire_s01047300*)GetPlayerEmpire();
+    cStarRecord* home = player->GetHomeStar();
+
+    if (player)
+        player->CollectColonizable(&items, 0);
+
+    int count = (int)(items.mEnd - items.mBegin);
+    for (int i = 0; i < count; ++i) {
+        cPlanetRecord_s01047300* planet = items.mBegin[i];
+        cStarRecord* rec = planet->GetStarRecord();
+        if (rec == home)
+            continue;
+
+        IEffect* effect = CreateVisual(rec, 0, which, 0x41bc3bc4, false, true);
+        if (!effect)
+            continue;
+
+        uint32_t key = (uint32_t)rec->mpInstance;
+        CSingleton* sg = GetSingleton_s01047300();
+        IEffectInst* inst = sg->FUN_01045120(key, (int)effect);
+        if (!inst)
+            continue;
+
+        player->GetColor(color);
+        inst->SetValue(5, color, 1);
+    }
+
+    cPlanetRecord_s01047300** end = items.mEnd;
+    for (cPlanetRecord_s01047300** it = items.mBegin; it < end; ++it) {
+        if (*it)
+            ((void(__thiscall*)(void*))VF(*it, 4))(*it);
+    }
+    if (items.mBegin && ((int*)items.mBegin)[-1] != 0)
+        operator_delete_arr(items.mBegin);
+}
+
 // @ 0x01047850
 void CStarMap::FilterHelperEmpires(int mode)
 {
@@ -2746,5 +2885,120 @@ void SP::cStarMap_s0104_88e0::FilterHelperRebuildAll()
         for (uint32_t i = 0; i < 7; ++i)
             FilterHelperRebuild(i);
         FilterHelper();
+    }
+}
+
+// ---- items of slice s01048e00 begin ----
+struct DequeIterator_s01048e00 {
+    cStarRecord** mpCurrent;        // +0x00
+    cStarRecord** mpBegin;          // +0x04
+    cStarRecord** mpEnd;            // +0x08
+    cStarRecord*** mpNode;          // +0x0c
+
+    void SetSubarray(cStarRecord*** node)
+    {
+        mpNode = node;
+        mpBegin = *node;
+        mpEnd = mpBegin + 0x40;
+    }
+};
+
+struct Deque64_s01048e00 {
+    char pad[8];
+    DequeIterator_s01048e00 mBegin; // +0x08
+    DequeIterator_s01048e00 mEnd;   // +0x18
+
+    void DoPushBackAux(cStarRecord* const* value);   // 0x01045370
+
+    void push_back(cStarRecord*& value)
+    {
+        cStarRecord** cur = mEnd.mpCurrent;
+        if (cur + 1 != mEnd.mpEnd)
+        {
+            mEnd.mpCurrent = cur + 1;
+            if (cur)
+                *cur = value;
+        }
+        else
+            DoPushBackAux(&value);
+    }
+    int size() const
+    {
+        return (int)(((mEnd.mpNode - mBegin.mpNode) - 1) * 0x40 + (mEnd.mpCurrent - mEnd.mpBegin) + (mBegin.mpEnd - mBegin.mpCurrent));
+    }
+    void pop_front()
+    {
+        if (mBegin.mpCurrent + 1 != mBegin.mpEnd)
+            ++mBegin.mpCurrent;
+        else
+        {
+            if (mBegin.mpBegin)
+                FUN_00f47380(mBegin.mpBegin);
+            mBegin.SetSubarray(mBegin.mpNode + 1);
+            mBegin.mpCurrent = mBegin.mpBegin;
+        }
+    }
+};
+
+struct cStarMap_s01048e00 {
+    char  pad0;
+    bool  mDirty;               // +1
+    char  pad2[2];
+    int   mGroupMode[5];        // +0x04
+    char  pad18[8];
+    Deque64_s01048e00 mTrail;   // +0x20
+    char  pad48[8];
+    int   mTrailMax;            // +0x50
+
+    void FilterHelperTravelTrail(int group);        // 0x01045c80
+    void RemoveVisualGroup(int group, bool b);      // 0x01045b90
+    void HideTrail(int group);
+    void ShowTrail(int group);
+    void FUN_01048e00(cStarRecord* star);           // 0x01048e00
+};
+
+inline void cStarMap_s01048e00::HideTrail(int group)
+{
+    int old = mGroupMode[group];
+    int mode = 0;
+    bool keep = false;
+    if (old == 3) {
+        keep = true;
+        mode = 1;
+    }
+    mGroupMode[group] = mode;
+    if (keep) {
+        if (old == 0) {
+            mDirty = true;
+            FilterHelperTravelTrail(group);
+        }
+    } else {
+        RemoveVisualGroup(group, false);
+    }
+}
+inline void cStarMap_s01048e00::ShowTrail(int group)
+{
+    int old = mGroupMode[group];
+    int mode = 1;
+    if (old == 3)
+        mode = old;
+    mGroupMode[group] = mode;
+    if (old == 0) {
+        mDirty = true;
+        FilterHelperTravelTrail(group);
+    }
+}
+// ---- items of slice s01048e00 end ----
+
+// @ 0x01048e00
+void cStarMap_s01048e00::FUN_01048e00(cStarRecord* star)
+{
+    mTrail.push_back(star);
+    if (mTrail.size() > mTrailMax + 1)
+        mTrail.pop_front();
+
+    if (mGroupMode[4] != 0) {
+        HideTrail(4);
+        ShowTrail(4);
     }
 }

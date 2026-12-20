@@ -28,6 +28,7 @@
 ../src/game/SPEditors/_at_00600000.cpp  ?OnWinProcEvent@DBCheck@UI@@UAEXPAVIWindow@UTFWin@@H@Z  0060b390  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?GetMessageHandle@UI@@YAPAVIRefCounted@@XZ  0060b3c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?SetMessageHandle@UI@@YAXPAVIRefCounted@@@Z  0060b3e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ??_GcDBCheckDialog@UI@@UAEPAXI@Z  0060b440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ??1DBCheck@UI@@QAE@XZ  0060b470  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?HandleMessage@DBCheck@UI@@UAE_NIPAX@Z  0060b4f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Init@cInsertDiscDialog@UI@@QAE_NXZ  0060b550  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

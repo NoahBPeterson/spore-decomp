@@ -1,2 +1,3 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/Types.cpp  @FUN_0095f090@20  0095f090  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Types.cpp  ?BuildMat33@CM@@QAEPAXPBM@Z  0095f0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

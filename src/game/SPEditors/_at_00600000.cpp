@@ -1330,6 +1330,11 @@ void SetMessageHandle(IRefCounted* p)
 }
 }  // namespace UI
 
+// @ 0x0060b440
+struct cEditorResourceBase {
+  virtual ~cEditorResourceBase();
+};
+
 // @ 0x0060b470
 namespace UI {
 DBCheck::~DBCheck()

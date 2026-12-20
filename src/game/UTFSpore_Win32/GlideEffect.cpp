@@ -14,6 +14,9 @@ extern "C" char g_14425d8[];
 extern "C" char g_14426a0[];
 extern "C" char g_14426bc[];
 
+// @ 0x0096ffc0
+const char* __stdcall FUN_0096ffc0(int) { return "GlideEffect"; }
+
 namespace EA {
 namespace UTFWinControls {
 

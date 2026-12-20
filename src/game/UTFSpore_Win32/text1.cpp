@@ -596,6 +596,9 @@ void WinText::UpdateTextStyleProp(uint32_t value)
     Invalidate();
 }
 
+// @ 0x00988910
+const char* __stdcall FUN_00988910(int) { return "WinText"; }
+
 // @ 0x00988920
 uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager* styleMgr)
 {

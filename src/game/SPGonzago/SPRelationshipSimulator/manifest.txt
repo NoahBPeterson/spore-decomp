@@ -1,4 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d007f0@@YGMPAUcEmpire_s00d0_07f0@@0@Z  00d007f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00b40@@YGMHPAUcEmpire_s00d0_07f0@@@Z  00d00b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?LoadProperties@cRelationshipManager_s00d0_0db0@@QAEXXZ  00d00db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A0ee0@RelCalc_s00d0_0ee0@@QAEMPAUNoun@@0@Z  00d00ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?InsertHint@RelTree@@QAE?AUIter@@U2@PBURelValue@@UTrueTag@@@Z  00d01920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?Recalculate@RelationshipManager@port_00d03c40_s00d0@@QAEXXZ  00d03c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?DoInsertValue@HintTree@hint_00d04750_s00d0@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00d04750  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04910_s00d0_4910@@YIDPAXIIPAUMsgPayload_s00d0_4910@@@Z  00d04910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04a60@@YIXPAUVec20@@@Z  00d04a60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  _Fd01210  00d01210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A1db0@RelBook@@QAE?AUString@@PAUNoun@@0@Z  00d01db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A1e30@RelBook@@QAEXPAUNoun@@0@Z  00d01e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

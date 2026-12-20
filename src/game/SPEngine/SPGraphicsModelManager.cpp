@@ -900,6 +900,77 @@ struct FilterArg {
     int (__cdecl* cb)(void*);
     unsigned char e, f;
 };
+struct Matrix3_s0074_9370 {
+    float m[9];
+    Matrix3_s0074_9370(const Matrix3_s0074_9370& src);                         // 0x0041cb40
+};
+extern const Matrix3_s0074_9370 kIdentityRot_s0074_9370;                       // 0x0162ec4c
+struct ZeroVec3_s0074_9370 : Vector3 {
+    ZeroVec3_s0074_9370() { x = g_f162eb0c; y = g_f162eb10; z = g_f162eb14; }
+};
+struct Xf_s0074_9370 {                                                         // SP::cSPTransform, 0x38 bytes
+    uint16_t mFlags;
+    uint16_t mModCount;
+    ZeroVec3_s0074_9370 mTranslation;
+    float    mScale;
+    Matrix3_s0074_9370  mRotation;
+    Xf_s0074_9370() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation(kIdentityRot_s0074_9370) {}
+    Xf_s0074_9370& operator=(const Xf_s0074_9370& rhs);                        // 0x00537dc0
+};
+struct CMWInstance_s0074_9370 {
+    char pad[0xcc];
+    void* mpField_cc;                                                         // +0xcc
+    bool Trace(const float* a, const float* b, const Xf_s0074_9370* xf, float* t,
+               float* point, float* dir, int* out1, int* out2);                // 0x0073e410
+};
+#pragma pack(push, 4)
+struct FilterArg64_s0074_9370 {
+    uint64_t   mInclude;     // +0x00
+    uint64_t   mExclude;     // +0x08
+    bool (__cdecl* mCallback)(void*);   // +0x10
+    uint8_t    mLevel;       // +0x14
+    uint8_t    mFlags;       // +0x15
+};
+struct CMWNode_s0074_9370 {
+    CMWNode_s0074_9370* mpNext;   // +0x00
+    uint8_t    pad04[8];
+    uint32_t   mFlags;       // +0x0c
+    Xf_s0074_9370 mWorld;    // +0x10
+    uint8_t    pad48[4];
+    uint64_t   mMask;        // +0x4c
+    uint8_t    pad54[0x11];
+    uint8_t    mLevel;       // +0x65
+    uint8_t    pad66[0xe];
+    float      mRadius;      // +0x74
+    float      mBoxMinX;     // +0x78
+    uint8_t    pad7c[8];
+    float      mBoxMaxX;     // +0x84
+    uint8_t    pad88[0x14];
+    CMWInstance_s0074_9370* mInst1;  // +0x9c
+    uint8_t    pada0[0xc];
+    CMWInstance_s0074_9370* mInst2;  // +0xac
+    uint8_t    padb0[0x34];
+    Xf_s0074_9370 mXform2;   // +0xe4
+};
+#pragma pack(pop)
+struct SpatialIndex_s0074_9370 {
+    int Query(const float* a, const float* b, float r, int maxCount, CMWNode_s0074_9370** out);   // 0x00702860
+};
+void* __cdecl translateXform_s0074_9370(void* out, const Xf_s0074_9370* a, const Xf_s0074_9370* b);   // 0x006271a0
+bool  __cdecl SegmentSphere_s0074_9370(const float* a, const float* b, const float* center, float radius, float* t);   // 0x00700c80
+bool  __cdecl SegmentBox_s0074_9370(const float* a, const float* b, const Xf_s0074_9370* xf, const float* box, float* t);  // 0x00744050
+struct cModelWorld_s0074_9370 {
+    uint8_t pad000[0x118];
+    SpatialIndex_s0074_9370 mIndex;    // +0x118
+    uint8_t pad11c[0x20];
+    int     mField13c;       // +0x13c
+    int     mField140;       // +0x140
+    uint8_t pad144[0x58];
+    CMWNode_s0074_9370* mListHead;     // +0x19c
+    CMWNode_s0074_9370* FindClosestModelHit(const float* a, const float* b, float* outT, float* outPoint,
+                                            float* outNormal, FilterArg64_s0074_9370* arg, int* out1, int* out2);
+};
+inline unsigned TestBit_s0074_9370(uint32_t v, int bit) { return (v >> bit) & 1; }
 // ---- items of slice s00749370 end
 
 // ---- hand-kept items of s0074a290 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
@@ -2216,16 +2287,18 @@ struct SlotVectorOccluder {
 // ---- items of slice s0074f200 end
 
 // ---- hand-kept items of s00750180 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
-struct cOccluderInfo_s0075_0180 { int f0; int x, y, z; float r; };
+struct OccluderPos_s0075_0780 { float x, y, z; };
+struct cOccluderInfo_s0075_0780 { int f0; OccluderPos_s0075_0780 pos; float r; };
 struct SlotVector {
-    cOccluderInfo_s0075_0180* mBegin;   // +0x00
+    cOccluderInfo_s0075_0780* mBegin;   // +0x00
     char pad0[0x18];
     int create(void* out);   // 00750030
+    cOccluderInfo_s0075_0780& operator[](int n) { return mBegin[n]; }
 };
 struct MW6 {
     char pad[0x2bc];
     SlotVector vec;          // +0x2bc
-    void AddOccluder(int* src, float f);
+    int AddOccluder(int* src, float f);
 };
 // ---- hand-kept items of s00750180 end
 
@@ -5438,7 +5511,6 @@ void LQDeque::DoPushBack(const LQEntry& value)
     mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
-// 0x00747ac0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00747ac0/s00747ac0.cpp
 Rec38* Rec38Stub::F(Rec38* src)
 {
     Rec38* dst = (Rec38*)this;
@@ -5451,6 +5523,38 @@ Rec38* Rec38Stub::F(Rec38* src)
     dst->g = src->g;
     new (&dst->rot) Mat3_s0074_7920(src->rot);
     return dst;
+}
+
+struct C_0041cb40_s0074_7ac0 { void FUN_0041cb40(unsigned int); };
+
+// @ 0x00747ac0
+extern "C" int __fastcall FUN_00747ac0(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1003;
+    int t1004;
+    unsigned short t1006;
+    unsigned short t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    t1000 = (int)((int)(a4));
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1000)));
+    *(int*)((char*)(t1003)) = (int)(t1004);
+    t1006 = (unsigned short)(*(unsigned short*)((char*)(t1000) + 4));
+    *(unsigned short*)((char*)(t1003) + 4) = (unsigned short)(t1006);
+    t1007 = (unsigned short)(*(unsigned short*)((char*)(t1000) + 6));
+    *(unsigned short*)((char*)(t1003) + 6) = (unsigned short)(t1007);
+    *(float*)((char*)(t1003) + 8) = (float)(*(float*)((char*)(t1000) + 8));
+    t1008 = (int)(t1000 + (int)24);
+    *(float*)((char*)(t1003) + 12) = (float)(*(float*)((char*)(t1008) - 12));
+    t1009 = (int)(t1003 + (int)24);
+    *(float*)((char*)(t1003) + 16) = (float)(*(float*)((char*)(t1008) - 8));
+    *(float*)((char*)(t1003) + 20) = (float)(*(float*)((char*)(t1008) - 4));
+    ((C_0041cb40_s0074_7ac0*)(t1009))->FUN_0041cb40((unsigned int)(t1008));
+    t1013 = (int)(t1003);
+    return (int)(t1013);
 }
 
 // ModelInfo as the copy loop sees it: id, two words, a 4-float sub-object, then a 3x3 matrix whose rows
@@ -6022,6 +6126,112 @@ int FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
     return 0;
 }
 
+__forceinline void ConsiderNode_s0074_9370(float& bestT, CMWNode_s0074_9370*& best, int& bestOut1, int& bestOut2,
+                                            float* bestPoint, float* bestDir, Xf_s0074_9370& local,
+                                            CMWNode_s0074_9370* n, const float* a, const float* b,
+                                            const FilterArg64_s0074_9370* arg, int* out1, int* out2)
+{
+    if (!(n->mFlags & 1)) return;
+    if (arg->mInclude != 0 && (n->mMask & arg->mInclude) == 0)
+        return;
+    if ((n->mMask & arg->mExclude) != 0)
+        return;
+    if (arg->mCallback != 0 && !arg->mCallback((char*)n + 8))
+        return;
+    unsigned level;
+    if ((arg->mFlags & 1) && TestBit_s0074_9370(n->mFlags, 8))
+        level = n->mLevel;
+    else
+        level = arg->mLevel;
+
+    local = n->mWorld;
+    if (TestBit_s0074_9370(n->mFlags, 7) || (arg->mFlags & 2)) {
+        local.mModCount++;
+        local.mScale = g_f1485720;
+    }
+    Vector3 pos = local.mTranslation;
+    float hitT;
+    if (!SegmentSphere_s0074_9370(a, b, &pos.x, n->mRadius * local.mScale, &hitT))
+        return;
+
+    float point[3], dir[3];
+    char tmp[sizeof(Xf_s0074_9370)];
+    if (level >= 3 && n->mInst1 && n->mInst1->mpField_cc) {
+        translateXform_s0074_9370(tmp, &n->mXform2, &local);
+        if (!n->mInst1->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
+            return;
+    } else if (level >= 2 && n->mInst2 && n->mInst2->mpField_cc) {
+        translateXform_s0074_9370(tmp, &n->mXform2, &local);
+        if (!n->mInst2->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
+            return;
+    } else {
+        if (level >= 1 && !(n->mBoxMinX > n->mBoxMaxX)) {
+            if (!SegmentBox_s0074_9370(a, b, &local, &n->mBoxMinX, &hitT))
+                return;
+        }
+        dir[0] = b[0] - a[0];
+        dir[1] = b[1] - a[1];
+        dir[2] = b[2] - a[2];
+        point[0] = a[0] + dir[0] * hitT;
+        point[1] = a[1] + dir[1] * hitT;
+        point[2] = a[2] + dir[2] * hitT;
+    }
+
+    if (bestT > hitT) {
+        bestPoint[0] = point[0]; bestPoint[1] = point[1]; bestPoint[2] = point[2];
+        bestDir[0] = dir[0]; bestDir[1] = dir[1]; bestDir[2] = dir[2];
+        if (out1) bestOut1 = *out1;
+        bestT = hitT;
+        best = n;
+        if (out2) bestOut2 = *out2;
+    }
+}
+
+// @ 0x00749370
+CMWNode_s0074_9370* cModelWorld_s0074_9370::FindClosestModelHit(const float* a, const float* b, float* outT,
+                                                                  float* outPoint, float* outNormal,
+                                                                  FilterArg64_s0074_9370* arg, int* out1, int* out2)
+{
+    float bestT = FLT_MAX;
+    CMWNode_s0074_9370* best = 0;
+    int bestOut1 = -1;
+    int bestOut2 = -1;
+    float bestPoint[3];
+    float bestDir[3];
+    Xf_s0074_9370 local;
+
+    if (mField13c != mField140 && g_015fd918->sub->f2c > 1) {
+        CMWNode_s0074_9370* results[0x400];
+        int count = mIndex.Query(a, b, 0.0f, 0x400, results);
+        if (count <= 0)
+            return 0;
+        for (int i = 0; i < count; ++i)
+            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, results[i], a, b, arg, out1, out2);
+    } else {
+        CMWNode_s0074_9370* anchor = (CMWNode_s0074_9370*)&mListHead;
+        CMWNode_s0074_9370* n = mListHead;
+        if (n == anchor)
+            return 0;
+        do {
+            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, n, a, b, arg, out1, out2);
+            n = n->mpNext;
+        } while (n != anchor);
+    }
+
+    if (!best)
+        return 0;
+    if (outT) *outT = bestT;
+    if (outPoint) {
+        outPoint[0] = bestPoint[0]; outPoint[1] = bestPoint[1]; outPoint[2] = bestPoint[2];
+    }
+    if (outNormal) {
+        outNormal[0] = bestDir[0]; outNormal[1] = bestDir[1]; outNormal[2] = bestDir[2];
+    }
+    if (out1) *out1 = bestOut1;
+    if (out2) *out2 = bestOut2;
+    return (CMWNode_s0074_9370*)((char*)best + 8);
+}
+
 // @ 0x0074a290
 void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a, void* b, void* c)
 {
@@ -6211,6 +6421,28 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetMeshes(void* model, void* arg2, c
         return inst->GetMeshesX(arg2);
     }
     return false;
+}
+
+struct OccluderSlot_s0074_a8c0 { uint32_t w[5]; };
+
+struct SlotVectorBase_s0074_a8c0 {
+    OccluderSlot_s0074_a8c0* mBegin;   // +0x00
+    char pad0[0x10];
+    int f14;                // +0x14
+    int f18;                // +0x18
+
+    int next(int idx);      // FUN_00745520
+};
+
+// @ 0x0074a8c0
+void SP::cModelWorld_s0074_a290_s0074_a290::RemoveOccluder(int idx)
+{
+    SlotVectorBase_s0074_a8c0* v = (SlotVectorBase_s0074_a8c0*)((char*)this + 0x2bc);
+    uint32_t* slot = &v->mBegin[idx].w[0];
+    *slot = (*slot & 0xC0000000u) | (v->f18 & 0x3FFFFFFFu) | 0x80000000u;
+    v->f18 = idx;
+    if (v->f14 == idx)
+        v->f14 = v->next(idx);
 }
 
 // @ 0x0074a920
@@ -7299,6 +7531,130 @@ bool cModelWorld_s0074_d4b0::CollectModels(PtrVec* out, const cModelFilter* f)
   return out->mpBegin != out->mpEnd;
 }
 
+struct Mat3_s0074_d990 { float m[9]; Mat3_s0074_d990& FUN_0041cb40(const Mat3_s0074_d990& o); };   // 0x0041cb40
+struct cSPTransform_s0074_d990 {          // size 0x38
+  uint16_t mFlags;             // +0
+  uint16_t mModCount;          // +2
+  float mT[3];                 // +4
+  float mScale;                // +0x10
+  Mat3_s0074_d990 mRot;        // +0x14
+  cSPTransform_s0074_d990& operator=(const cSPTransform_s0074_d990& o);   // 0x00537dc0
+};
+extern float gV3Init_s0074_d990[3];       // 0x0162eb0c
+extern Mat3_s0074_d990 gRotInit_s0074_d990;  // 0x0162ec4c
+extern float gEps_s0074_d990;             // 0x013f1168
+const float* __cdecl FUN_0069b1c0_s0074_d990(float* out, const float* dir, const float* up);  // 0x0069b1c0
+struct cBBox_s0074_d990 { float mn[3]; float mx[3]; };
+struct cCapsule6_s0074_d990 { float a[6]; };
+bool __cdecl FUN_00748ad0_s0074_d990(const float* p0, const float* p1, cSPTransform_s0074_d990* xf,
+                                     cBBox_s0074_d990* box, const float* rot, cModelNode* node,
+                                     int kind, int zero, float radius);   // 0x00748ad0
+bool __cdecl FUN_007442c0_s0074_d990(const float* p0, const float* p1, cSPTransform_s0074_d990* xf,
+                                     cCapsule6_s0074_d990 seg, int zero, float radius);  // 0x007442c0
+
+// Node-visit body of the sphere sweep below (inlined at both call sites).
+static __forceinline void SweepNode_s0074_d990(cModelNode* n, const float* p0, const float* p1, PtrVec* out,
+                                               const cModelFilter* f, float radius, cSPTransform_s0074_d990& xf,
+                                               cBBox_s0074_d990& box, const float* rot)
+{
+  if (!(n->mFlags & 1)) return;
+  if (!(f->incl == 0 || (n->mMask & f->incl) != 0)) return;
+  if ((n->mMask & f->excl) != 0) return;
+  if (f->pred && !f->pred(n->Obj())) return;
+
+  uint32_t lod;
+  if ((f->fl & 1) && ((n->mFlags >> 8) & 1))
+    lod = n->mLod;
+  else
+    lod = f->lod;
+  xf = *(cSPTransform_s0074_d990*)n->mXform;
+  if (((n->mFlags >> 7) & 1) || (f->fl & 2)) {
+    xf.mModCount = xf.mModCount + 1;
+    xf.mScale = g_f1485720;
+  }
+  float R = n->mRadius * xf.mScale + radius;
+  float cx = p0[0] - xf.mT[0];
+  float dx = p1[0] - p0[0];
+  float dy = p1[1] - p0[1];
+  float cy = p0[1] - xf.mT[1];
+  float dz = p1[2] - p0[2];
+  float cz = p0[2] - xf.mT[2];
+  float b = (dx * cx + dy * cy) + dz * cz;
+  float a = (dx * dx + dy * dy) + dz * dz;
+  float disc = b * b - (((cx * cx + cy * cy) + cz * cz) - R * R) * a;
+  if (0.0f > disc) return;
+  float s = sqrtf(disc);
+  float t0 = -b - s;
+  if (0.0f > s - b || t0 > a) return;
+
+  if (lod < 3 || !n->mCookie || !n->mCookie->mFlagCC) {
+    if (lod > 1 && n->mCookie2 && n->mCookie2->mFlagCC) {
+      if (!FUN_00748ad0_s0074_d990(p0, p1, &xf, &box, rot, n, 4, 0, radius)) return;
+    } else if (lod != 0 && !(n->mBoxMin[0] > n->mBoxMax[0])) {
+      cCapsule6_s0074_d990 seg;
+      seg.a[0] = n->mBoxMin[0]; seg.a[1] = n->mBoxMin[1]; seg.a[2] = n->mBoxMin[2];
+      seg.a[3] = n->mBoxMax[0]; seg.a[4] = n->mBoxMax[1]; seg.a[5] = n->mBoxMax[2];
+      if (!FUN_007442c0_s0074_d990(p0, p1, &xf, seg, 0, radius)) return;
+    }
+  } else {
+    if (!FUN_00748ad0_s0074_d990(p0, p1, &xf, &box, rot, n, 0, 0, radius)) return;
+  }
+  out->PushObj(n->Obj());
+}
+
+// @ 0x0074d990
+bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrVec* out,
+                                          const cModelFilter* f, float radius)
+{
+  out->clear();
+
+  cSPTransform_s0074_d990 xf;
+  xf.mFlags = 0;
+  xf.mModCount = 0;
+  xf.mT[0] = gV3Init_s0074_d990[0]; xf.mT[1] = gV3Init_s0074_d990[1]; xf.mT[2] = gV3Init_s0074_d990[2];
+  xf.mScale = g_f1485720;
+  xf.mRot.FUN_0041cb40(gRotInit_s0074_d990);
+
+  cBBox_s0074_d990 box;
+  box.mn[0] = box.mn[1] = box.mn[2] = gFltMax;
+  box.mx[0] = box.mx[1] = box.mx[2] = gNegFltMax;
+  float rot[9];
+
+  if (0.0f < radius) {
+    float d[3];
+    d[0] = p1[0] - p0[0];
+    d[1] = p1[1] - p0[1];
+    d[2] = p1[2] - p0[2];
+    float len = sqrtf((d[0] * d[0] + d[1] * d[1]) + d[2] * d[2]);
+    float up[3];
+    up[0] = 0.0f; up[1] = 0.0f; up[2] = g_f1485720;
+    float inv = g_f1485720 / (len + gEps_s0074_d990);
+    float dir[3];
+    dir[0] = inv * d[0];
+    dir[1] = inv * d[1];
+    dir[2] = inv * d[2];
+    float tmp[9];
+    const float* m = FUN_0069b1c0_s0074_d990(tmp, dir, up);
+    for (int i = 0; i < 9; ++i) rot[i] = m[i];
+    box.mn[0] = box.mn[1] = box.mn[2] = -radius;
+    box.mx[0] = radius;
+    box.mx[1] = radius;
+    box.mx[2] = len + radius;
+  }
+
+  if (mpIndexBegin == mpIndexEnd || g_015fd918->sub->f2c < 2) {
+    cModelNode* end = ListAEnd();
+    for (cModelNode* n = mListA_next; n != end; n = n->mpNext)
+      SweepNode_s0074_d990(n, p0, p1, out, f, radius, xf, box, rot);
+  } else {
+    cModelNode* hits[0x400];
+    int count = mQuery.FUN_00702860(p0, p1, radius, 0x400, hits);
+    for (int i = 0; i < count; ++i)
+      SweepNode_s0074_d990(hits[i], p0, p1, out, f, radius, xf, box, rot);
+  }
+  return out->mpBegin != out->mpEnd;
+}
+
 // @ 0x0074e2b0
 bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* start, const cSPVector3* end, HitVec* out, const ModelFilter* filter, float radius)
 {
@@ -7879,6 +8235,16 @@ void dtor_503a0(void* self)
 // @ 0x007505a0
 void preload_505a0(void* self)
 { (void)self; }
+
+// @ 0x00750780
+int MW6::AddOccluder(int* src, float f)
+{
+    uint32_t tmp[4];
+    int idx = vec.create(tmp);
+    vec[idx].pos = *(const OccluderPos_s0075_0780*)src;
+    vec[idx].r = f;
+    return idx;
+}
 
 // @ 0x007507e0
 namespace SP {

@@ -870,29 +870,57 @@ void cObjectRef::Flush()
         p->mInner.i01();
 }
 
-// 0x007a4cb0: not byte-exact; the byte-exact version is in match/slices/s007a4cb0/s007a4cb0.cpp
-bool cGraphicsSystem::InitRenderer()
+struct il2c_vc0_s007a4cb0 { virtual void s0(); };
+struct il2c_vc1_s007a4cb0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s007a4cb0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
+struct il2c_vc3_s007a4cb0 { virtual void s0(); virtual int s1(); };
+struct C_0075fb90_s007a4cb0 { int FUN_0075fb90(); }; // CreateDefaultRenderer 0x0075fb90
+
+// @ 0x007a4cb0
+extern "C" bool __fastcall FUN_007a4cb0(char* self, int edx_unused)
 {
-    SP::cIRenderer* const fresh = (SP::cIRenderer*)CreateDefaultRenderer();
-    SP::cIRenderer* const old = mRenderer.mpObject;
-    if (fresh != old) {
-        if (fresh != 0)
-            fresh->AddRef();
-        mRenderer.mpObject = fresh;
-        if (old != 0)
-            old->Release();
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1018;
+    int t1022;
+    int t1027;
+    int t1028;
+    bool t1034;
+    int t1036;
+    bool t1043;
+    t1004 = (int)((int)(self));
+    t1007 = (int)((C_0075fb90_s007a4cb0*)((int)(self)))->FUN_0075fb90();
+    t1008 = (int)(*(int*)((char*)(t1004) + 16));
+    t1009 = (int)(t1007);
+    if (t1009 != t1008) {
+        if (t1009 != (int)0) {
+            t1012 = (int)(t1009);
+            ((il2c_vc0_s007a4cb0*)(t1012))->s0();
+        }
+        *(int*)((char*)(t1004) + 16) = (int)(t1009);
+        if (t1008 != (int)0) {
+            t1018 = (int)(t1008);
+            ((il2c_vc1_s007a4cb0*)(t1018))->s1();
+        }
     }
-    SP::cIRenderer* const cur = mRenderer.mpObject;
-    if (((char(__thiscall*)(SP::cIRenderer*))(*(void***)cur)[3])(cur) != 0) {
-        FUN_0067df60((int)cur);
-        return true;
+    t1022 = (int)(*(int*)((char*)(t1004) + 16));
+    t1027 = (int)((il2c_vc2_s007a4cb0*)(t1022))->s3();
+    if ((unsigned char)(t1027) != (unsigned char)0) {
+        t1028 = (int)(*(int*)((char*)(t1004) + 16));
+        FUN_0067df60((unsigned int)(t1028));
+        t1034 = true;
+        return (bool)(t1034);
     }
-    SP::cIRenderer* const dead = mRenderer.mpObject;
-    if (dead != 0) {
-        mRenderer.mpObject = 0;
-        dead->Release();
+    t1036 = (int)(*(int*)((char*)(t1004) + 16));
+    if (t1036 != (int)0) {
+        *(int*)((char*)(t1004) + 16) = (int)((int)0);
+        t1027 = (int)((il2c_vc3_s007a4cb0*)(t1036))->s1();
     }
-    return false;
+    t1043 = false;
+    return (bool)(t1043);
 }
 
 // @ 0x007a4d20
@@ -1715,20 +1743,37 @@ extern "C" void InitTextRenderer(cTextRenderer* self)
     self->Init();
 }
 
-// @ 0x007a8360
-void ShutdownGraphicsSubsystems()
-{
-    void* p = FUN_0067de10();
-    if (p) {
-        FUN_0067dfe0(0);
-        ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
-    }
-}
-
 // cTextRenderer's generated header (SP/cTextRenderer.h) carries the development-build
-// layout; the retail destructor below uses the retail layout recovered in slice s007a7d50.
+// layout; the retail functions below use the retail layout recovered in slice s007a7d50.
 // Stand-in names carry the slice address so they stay distinct from the header's class.
+#include <wchar.h>
+
+extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
+                                         unsigned debugFlags, const char* file, int line); // 0x00f473a0
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+__declspec(dllimport) int wcsncmp(const wchar_t*, const wchar_t*, unsigned int);
+__declspec(dllimport) wchar_t* wcsncpy(wchar_t*, const wchar_t*, unsigned int);
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
+
+extern "C" void* FUN_0067dd70_MaterialManager();
+extern "C" unsigned int FUN_00932e80(const char*, unsigned int, int);
+extern "C" void* FUN_00885ad0(int);
+extern "C" void* FUN_00885bd0_GetStyleManager(int);
+extern "C" void  FUN_0092cb00_Memset32(unsigned int, unsigned int, unsigned int);
+
+struct StyleManagerStub_s007a7d50 { void GetStyle(int style, void* out); };
+struct LayoutSettingsStub_s007a7d50 { void SetAll(void* other); };
+struct ObjDevice_s007a7d50 {
+    int acquire_011ef750(int mode, int unused, void* data);
+    bool release_011ef880(void* data);
+};
+struct PtrPair_s007a7d50 { void free_0070f520(void* begin, void* end); };
+struct GlyphCacheObj_s007a7d50 {
+    void init_0088ae10(void* arg);
+    void dtor_0088b450();
+};
+extern "C" char VT_TextRenderWareObject[];
 
 struct LayoutObj_s007a7d50 {
     void dtor_00890560();                            // 0x00890560
@@ -1742,6 +1787,16 @@ struct TextRenderWare_s007a7d50 {
     void* mDevice;                                   // +0xa380
 };
 
+struct TextStyleStub_s007a7d50 {
+    wchar_t mFontName[32];     // +0x00 (terminator at +0x3e = index 31)
+    char pad040[0x200 - 0x40];
+    float mFontSize;           // +0x200
+    char pad204[0x214 - 0x204];
+    int   mField214;           // +0x214
+    char pad218[0x224 - 0x218];
+    unsigned int mColor;       // +0x224
+};
+
 struct cTextRenderer_s007a7d50 {
     void* mBuffer0;                                  // +0x000
     void* mBuffer1;                                  // +0x004
@@ -1750,13 +1805,151 @@ struct cTextRenderer_s007a7d50 {
     char  pad00d[3];
     TextRenderWare_s007a7d50* mRenderImpl;           // +0x010
     void* mLayout;                                   // +0x014
-    void* mTextStyle;                                // +0x018
+    TextStyleStub_s007a7d50* mTextStyle;             // +0x018
     bool  mStyleChanged;                             // +0x01c
     char  pad01d[0x168 - 0x01d];
     char  mCriticalSection[24];                      // +0x168
 
+    void SetStyle(int style);                        // 0x007a82a0
+    void SetStyleScale(float f);                     // 0x007a82d0
+    void EnsureBuffers();                            // 0x007a8310
+    void Init();                                     // 0x007a84d0
+    void SetFontName(const wchar_t* name);           // 0x007a8550
+    void SetFontSize(float size);                    // 0x007a85a0
+    void SetColor(const float* rgb);                 // 0x007a85e0
+    bool AllocDevice(void* obj);                     // 0x007a8660 (nonmatching)
+    bool FreeDevice(void* obj);                      // 0x007a8700
     ~cTextRenderer_s007a7d50();                      // 0x007a8790
 };
+
+static __forceinline int Scale255_s007a7d50(float v) { return SseRoundToInt(v * 255.0f); }
+
+// @ 0x007a82a0
+void cTextRenderer_s007a7d50::SetStyle(int style)
+{
+    void* mgr = FUN_00885bd0_GetStyleManager(1);
+    if (mgr != 0) {
+        ((StyleManagerStub_s007a7d50*)mgr)->GetStyle(style, this->mTextStyle);
+        this->mStyleChanged = true;
+    }
+}
+
+// @ 0x007a82d0
+void cTextRenderer_s007a7d50::SetStyleScale(float f)
+{
+    ((unsigned char*)&this->mTextStyle->mColor)[3] = 0;
+    this->mTextStyle->mColor |= SseRoundToInt(f * 255.0f) << 0x18;
+}
+
+// @ 0x007a8310
+void cTextRenderer_s007a7d50::EnsureBuffers()
+{
+    this->mField08 = 0;
+    if (this->mBuffer0 == 0) {
+        this->mBuffer0 = EASTL_allocator_allocate(0x14000, "Graphics", 0, 0, 0, 0);
+        this->mBuffer1 = EASTL_allocator_allocate(0x2000, "Graphics", 0, 0, 0, 0);
+    }
+}
+
+// @ 0x007a8360
+void ShutdownGraphicsSubsystems()
+{
+    void* p = FUN_0067de10();
+    if (p) {
+        FUN_0067dfe0(0);
+        ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
+    }
+}
+
+// @ 0x007a84d0
+void cTextRenderer_s007a7d50::Init()
+{
+    if (!this->mInitialized) {
+        TextRenderWare_s007a7d50* r = this->mRenderImpl;
+        this->mInitialized = true;
+        void* mat = FUN_0067dd70_MaterialManager();
+        unsigned int h = FUN_00932e80("generic2D", 0x811c9dc5, 1);
+        void* tex = ((void* (__thiscall*)(void*, unsigned int))((*(void***)mat)[0x28 / 4]))(mat, h);
+        *(void**)((char*)r + 0xa380) = tex;
+        *(void**)((char*)r + 0xa37c) = FUN_0067de10();
+        void* ls = FUN_00885ad0(1);
+        ((LayoutSettingsStub_s007a7d50*)this->mLayout)->SetAll(ls);
+    }
+}
+
+// @ 0x007a8550
+void cTextRenderer_s007a7d50::SetFontName(const wchar_t* name)
+{
+    if (!this->mInitialized)
+        Init();
+    if (wcsncmp(this->mTextStyle->mFontName, name, 0x1f) != 0) {
+        wcsncpy(this->mTextStyle->mFontName, name, 0x1f);
+        this->mTextStyle->mFontName[0x1f] = 0;
+        this->mStyleChanged = true;
+    }
+}
+
+// @ 0x007a85a0
+void cTextRenderer_s007a7d50::SetFontSize(float size)
+{
+    if (!this->mInitialized)
+        Init();
+    if (this->mTextStyle->mFontSize != size) {
+        this->mStyleChanged = true;
+        this->mTextStyle->mFontSize = size;
+    }
+}
+
+// @ 0x007a85e0
+void cTextRenderer_s007a7d50::SetColor(const float* rgb)
+{
+    this->mTextStyle->mColor &= 0xff000000;
+    this->mTextStyle->mColor |= Scale255_s007a7d50(rgb[0]) << 0x10;
+    this->mTextStyle->mColor |= Scale255_s007a7d50(rgb[1]) << 0x08;
+    this->mTextStyle->mColor |= Scale255_s007a7d50(rgb[2]);
+}
+
+// @ 0x007a8660
+bool cTextRenderer_s007a7d50::AllocDevice(void* obj)
+{
+    EnterCriticalSection(this->mCriticalSection);
+    if (*(int*)((char*)obj + 0x38) == 0) {
+        if (((ObjDevice_s007a7d50*)*(void**)((char*)obj + 0x34))->acquire_011ef750(2, 0, (char*)obj + 8)) {
+            *(void**)((char*)obj + 0x38) = *(void**)((char*)obj + 8);
+            *(void**)((char*)obj + 0x3c) = *(void**)((char*)obj + 0x14);
+            EnterCriticalSection(this->mCriticalSection);
+            LeaveCriticalSection(this->mCriticalSection);
+            return true;
+        }
+    }
+    LeaveCriticalSection(this->mCriticalSection);
+    return false;
+}
+
+// scoped critical-section guard: the ctor stores the section and enters it, the dtor leaves it.
+// Retail keeps the dtor out of line (0x00609e40) for the unwind funclet and inlines it on the
+// normal exits, which is what puts the C++ EH frame around FreeDevice.
+namespace EA { namespace Thread {
+class AutoFutex_s007a8700 {
+public:
+    void* mpFutex;
+    AutoFutex_s007a8700(void* futex) : mpFutex(futex) { EnterCriticalSection(mpFutex); }
+    ~AutoFutex_s007a8700() { LeaveCriticalSection(mpFutex); }
+};
+}}
+
+// @ 0x007a8700
+bool cTextRenderer_s007a7d50::FreeDevice(void* obj)
+{
+    EA::Thread::AutoFutex_s007a8700 lock(this->mCriticalSection);
+    if (*(int*)((char*)obj + 0x38) != 0) {
+        ((ObjDevice_s007a7d50*)*(void**)((char*)obj + 0x34))->release_011ef880((char*)obj + 8);
+        *(void**)((char*)obj + 0x38) = 0;
+        LeaveCriticalSection(this->mCriticalSection);
+        return true;
+    }
+    return false;
+}
 
 // @ 0x007a8790
 cTextRenderer_s007a7d50::~cTextRenderer_s007a7d50()
@@ -1779,4 +1972,123 @@ cTextRenderer_s007a7d50::~cTextRenderer_s007a7d50()
         EASTL_allocator_deallocate(layout);
     }
     EASTL_allocator_deallocate(mTextStyle);
+}
+
+// @ 0x007a8810
+struct RenderObj1a8_s007a7d50 {
+    void* vtbl;                 // +0x00
+    char pad004[0x190 - 4];
+    void* mBegin;               // +0x190
+    void* mEnd;                 // +0x194
+    void* mCap;                 // +0x198
+    char pad19c[0x1a8 - 0x19c];
+    static void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
+                              const char* file, int line);   // 0x00f473a0
+    static void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
+                                const char* file, int line); // 0x00f47410
+    void init_0088ae10(void* arg);
+    RenderObj1a8_s007a7d50()
+    {
+        init_0088ae10(0);
+        vtbl = (void*)&VT_TextRenderWareObject;
+        mBegin = 0;
+        mEnd = 0;
+        mCap = 0;
+    }
+};
+
+void* FUN_007a8810()
+{
+    RenderObj1a8_s007a7d50* p = new ("Graphics", 0, 0, 0, 0) RenderObj1a8_s007a7d50();
+    ((void(__thiscall*)(void*, int, int))((*(void***)p)[0x10 / 4]))(p, 2, 1);
+    ((void(__thiscall*)(void*, int, int))((*(void***)p)[0x08 / 4]))(p, 1, 0);
+    return ((void* (__cdecl*)(void*))FUN_0067dfe0)(p);
+}
+
+// SP::cTextRenderer glyph-run helpers (slice s007a8a50).  The retail renderer owns a
+// DrawGlyphs method at vtable offset 0 and a font runner at mFont; the glyph-display
+// entries are 0x28 bytes and the colour array is packed by FUN_0092cb00_Memset32.
+struct DrawGlyphsImpl_s007a8a50 {
+    struct GlyphDisplayEntry {
+        void* mpFont;                            // +0x00
+        float mfPenX, mfPenY;                    // +0x04
+        float mfX1, mfY1, mfX2, mfY2;            // +0x0c
+        float mfAdvance;                         // +0x1c
+        unsigned int mGLA;                       // +0x20
+        unsigned short mGlyphId;                 // +0x24
+        unsigned short mPad26;
+    };
+    struct Render_RenderWare {
+        char pad000[0xa37c];
+        void* mpGlyphCache;                      // +0xa37c
+        void* mppCompiledState;                  // +0xa380
+        int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount,
+                       const unsigned int* pColorArray, bool bPerGlyphColor); // 0x007a8a50
+    };
+};
+struct FontRunner_s007a8a50 {
+    int  MakeGlyphRun(const unsigned short* s, unsigned n, float x, float y,
+                      void* font, void* dest);          // 0x0088f860
+    void Reset(void* a, void* b, void* c);              // 0x0088ffa0
+};
+
+struct cTextRenderer_s007a8a50 {
+    unsigned char* mGlyphRuns;      // +0x0000
+    unsigned int*  mColors;         // +0x0004
+    int            mNumRuns;        // +0x0008
+    unsigned char  mInitialised;    // +0x000c
+    char  pad0d[3];
+    DrawGlyphsImpl_s007a8a50::Render_RenderWare* mRenderer;   // +0x0010
+    FontRunner_s007a8a50* mFont;                              // +0x0014
+    unsigned char* mStyle;                                    // +0x0018
+    unsigned char  mStyleDirty;                               // +0x001c
+
+    void AddGlyphRun(const unsigned short* s, unsigned n, float x, float y); // 0x007a9080
+    void DrawString(float x, float y, const unsigned short* s);              // 0x007a91b0
+    void EnsureBuffers();                                                    // 0x007a8310
+    void Init();                                                             // 0x007a84d0
+};
+
+// @ 0x007a9080
+void cTextRenderer_s007a8a50::AddGlyphRun(const unsigned short* s, unsigned n, float x, float y)
+{
+    if (n > 0x800)
+        return;
+
+    if (mNumRuns + n > 0x800) {
+        if (mNumRuns > 0)
+            mRenderer->DrawGlyphs((const DrawGlyphsImpl_s007a8a50::GlyphDisplayEntry*)mGlyphRuns,
+                                  (unsigned int)mNumRuns, mColors, true);
+        mNumRuns = -1;
+        EnsureBuffers();
+    }
+
+    void* font = (void*)*(int*)(*(int*)((char*)mFont + 0x1c) + 0x10);
+    int nMade = mFont->MakeGlyphRun(s, n, x, y, font, (char*)mGlyphRuns + mNumRuns * 0x28);
+    FUN_0092cb00_Memset32((unsigned int)((char*)mColors + mNumRuns * 4),
+                          *(unsigned int*)((char*)mStyle + 0x224), (unsigned int)nMade);
+    mNumRuns += nMade;
+}
+
+// @ 0x007a91b0
+void cTextRenderer_s007a8a50::DrawString(float x, float y, const unsigned short* s)
+{
+    if (!mInitialised)
+        Init();
+    if (mStyleDirty) {
+        mFont->Reset(mStyle, 0, 0);
+        mStyleDirty = 0;
+    }
+    if (mNumRuns >= 0) {
+        AddGlyphRun(s, wcslen((const wchar_t*)s), x, y);
+    } else {
+        unsigned n = wcslen((const wchar_t*)s);
+        void* font = (void*)*(int*)(*(int*)((char*)mFont + 0x1c) + 0x10);
+        DrawGlyphsImpl_s007a8a50::Render_RenderWare* renderer = mRenderer;
+        char* style = (char*)mStyle;
+        int nMade = ((FontRunner_s007a8a50*)((char*)renderer + 0xa000))->MakeGlyphRun(
+                        s, n, x, y, font, (void*)renderer);
+        renderer->DrawGlyphs((const DrawGlyphsImpl_s007a8a50::GlyphDisplayEntry*)renderer, (unsigned int)nMade,
+                             (const unsigned int*)(style + 0x224), false);
+    }
 }
