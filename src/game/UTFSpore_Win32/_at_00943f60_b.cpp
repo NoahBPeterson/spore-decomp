@@ -351,7 +351,31 @@ public:
     HTTPClientCtor* ctor();
 };
 
-// @ 0x00944250  
+struct String_00944250 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static unsigned int max_alt(unsigned int a, unsigned int b) { return Max(a, b); }
+    static const unsigned int& Max(const unsigned int& a, const unsigned int& b) { return a < b ? b : a; }
+    static unsigned int GetNewCapacity(unsigned int capacity) { return capacity > 8 ? 2 * capacity : 8; }
+    void set_capacity(unsigned int n);   // 0x0061c280
+    void reserve(unsigned int n)
+    {
+        n = Max(n, (unsigned int)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned int)(mpCapacity - mpBegin))
+            set_capacity(n + 1);
+    }
+    void push_back(char c);
+};
+// @ 0x00944250
+void String_00944250::push_back(char c)
+{
+    if (mpEnd + 1 == mpCapacity)
+        reserve(Max(GetNewCapacity((unsigned int)(mpCapacity - mpBegin) - 1), (unsigned int)(mpEnd - mpBegin) + 1));
+    *mpEnd++ = c;
+    *mpEnd = 0;
+}
 
 // @ 0x009442e0  
 
