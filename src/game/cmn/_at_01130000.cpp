@@ -933,53 +933,59 @@ void __cdecl FUN_011332c0(void)
     }
 }
 
+struct Line_01133470 {
+    int mPad00[4];
+    volatile int mnFrameRate;        // +0x10
+    volatile unsigned int mnPlayed;           // +0x14
+    volatile unsigned int mnLength;           // +0x18
+    volatile unsigned int mnRemaining;        // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+};
+struct Stream_01133470 {
+    int mPad00[6];
+    unsigned short mnSampleRate;     // +0x18
+    unsigned short mnField1a;
+    unsigned short mnNextSampleRate; // +0x1c
+    char mPad1e[0xf6];
+    Line_01133470* mpFirstLine;              // +0x114
+};
 // @ 0x01133470
 int __cdecl FUN_01133470(uint32_t id, int* out)
 {
-	out[0] = 0;
-	out[1] = 0;
-	out[2] = 0;
-	out[3] = 0;
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	if ((int)id < 0)
-		return -8;
-
-	int a = SndStream_getState(id & 0xff);
-	if (a == 0)
-		return -8;
-
-	int b = FUN_01141270(id);
-	if (b == 0)
-	{
-		out[0] = 3;
-		return 0;
-	}
-	if (*(char*)(b + 0x24) == 0)
-	{
-		out[0] = 0;
-		return 0;
-	}
-
-	uint16_t sr;
-	if (*(int*)(a + 0x114) == b)
-	{
-		out[0] = 2;
-		sr = *(uint16_t*)(a + 0x18);
-	}
-	else
-	{
-		out[0] = 1;
-		sr = *(uint16_t*)(a + 0x1c);
-	}
-
-	// Retail keeps the rate in the x87 stack (no rounding to float), rounds each product to float, then converts
-	// with cvtss2si (round to nearest), not a truncating cast.
-	double rate = 1000.0f / (float)(int)sr;
-	out[1] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x14) * rate));
-	out[2] = SseRoundToInt((float)((double)(float)(uint32_t)(*(int*)(b + 0x18) - *(int*)(b + 0x14)) * rate));
-	out[3] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x1c) * rate));
-	return 0;
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    if ((int)id < 0)
+        return -8;
+    const Stream_01133470* const stream = (const Stream_01133470*)SndStream_getState(id & 0xff);
+    if (stream == 0)
+        return -8;
+    const Line_01133470* const line = (const Line_01133470*)FUN_01141270(id);
+    if (line != 0) {
+        if (!line->mbStarted) {
+            out[0] = 0;
+            return 0;
+        }
+        int sampleRate;
+        if (stream->mpFirstLine == line) {
+            out[0] = 2;
+            sampleRate = stream->mnSampleRate;
+        } else {
+            out[0] = 1;
+            sampleRate = stream->mnNextSampleRate;
+        }
+        const float rate = 1000.0f / sampleRate;
+        out[1] = SseRoundToInt((float)(line->mnPlayed * rate));
+        out[2] = SseRoundToInt((float)((line->mnLength - line->mnPlayed) * rate));
+        out[3] = SseRoundToInt((float)(line->mnRemaining * rate));
+    } else {
+        out[0] = 3;
+    }
+    return 0;
 }
 
 // @ 0x011335a0
