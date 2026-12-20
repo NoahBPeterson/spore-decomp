@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00637f80  1009  control flow reconstructed from disasm but string/rect handling approximate
 006b51a0  153  alloc_placeholder: eastl string + hash_map operator[]; PARTIAL (definition in s006b47a0_b.cpp); match/slices/s006b47a0/s006b47a0_b.cpp mentions this address and may hold an earlier draft.
-006b53a0  134  basic_string<wchar_t> concatenation helper: PARTIAL (definition in s006b47a0_b.cpp); match/slices/s006b47a0/s006b47a0_b.cpp mentions this address and may hold an earlier draft.

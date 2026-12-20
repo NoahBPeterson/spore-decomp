@@ -8,3 +8,4 @@
 ../src/game/SPEngine/SPString.cpp  ??1cString@SP@@QAE@XZ  006b5240  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??$uninitialized_copy_ptr@VcString@SP@@@eastl@@YAPAVcString@SP@@PAV12@00@Z  00aed430  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??AMapIDToString16@@QAEPAXABI@Z  0068d340  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ?FUN_006b53a0@@YA?AUWideString_006b53a0@@_WABU1@@Z  006b53a0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
