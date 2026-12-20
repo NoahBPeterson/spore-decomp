@@ -32,11 +32,24 @@ extern "C" uint32_t g_15673a4;   // 0x015673a4
 extern "C" uint32_t g_167b550;   // 0x0167b550
 // ---- items of slice s01317710 end
 
+// dynamic initializers of editor setting ids (slices s01319980 and s0131d170)
+uint32_t FUN_00932e80(const char* s, uint32_t seed, int flag);   // 0x00932e80
+extern uint32_t g_0167c2e8;   // 0x0167c2e8
+extern uint32_t g_0167c2ec;  // 0x0167c2ec
+extern uint32_t g_0167e978;  // 0x0167e978
+extern uint32_t g_0167e97c;  // 0x0167e97c
+
 // @ 0x01317710
 void FUN_01317710()
 {
     g_167b550 = g_15673a4 + 0x4e20;
 }
+
+// @ 0x01319980
+void FUN_01319980() { g_0167c2e8 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+
+// @ 0x013199a0
+void FUN_013199a0() { g_0167c2ec = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0131aa90
 void InitGlobal_167c988()
@@ -46,6 +59,12 @@ void InitGlobal_167c988()
     g_167dae0 = 0;
     atexit(FUN_013c1ff0);
 }
+
+// @ 0x0131d170
+void FUN_0131d170() { g_0167e978 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+
+// @ 0x0131d190
+void FUN_0131d190() { g_0167e97c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // globals this file uses, with the values the game starts with
 Obj_167c988 g_167c988;  // 0x0167c988

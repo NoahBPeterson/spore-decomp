@@ -2,5 +2,6 @@
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?addPointA@@YAXPAUStrokeState@@FFF@Z  008c9b10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?addPointB@@YAXPAUStrokeState@@FFF@Z  008c9be0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?glyph_EnsureSpaceForNPoints@@YAXPAUGlyph@@H@Z  008ca760  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?ReadLowUnsignedNumber@@YAIPAUInputStream@@@Z  008cb450  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?ReadLowUnsignedNumber@@YAIPAUInputStream@@@Z  008cb450  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?AllocatePointSpaceIfNeeded@@YAXPAUGlyphClass@@H@Z  008cb520  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?ApplyHintsToStrokeGlyph@@YAXPAUGlyphClass@@HHHH@Z  008cae30  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -1131,6 +1131,7 @@ public:
     void BuildBlocks(cSPEditorBlock_s004cc190** blocks, int count, eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>* ordered); // 0x004c73f0
     void Tessellate(float resolution);                            // 0x004ca430
     void Update(eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality);
+    bool IsHighQualityPending();
     void UpdateSceneObject(cIModelWorld_s004cc190* world);
 
     uint8_t mPad0[0xc0];
@@ -1495,6 +1496,12 @@ void SP::cSPEditorSkinPart_s004cc190::Update(eastl::vector_s004cc190<SP::cSPEdit
         Tessellate(mSkinResolutionHighQuality);
         mLastPassHighQuality = true;
     }
+}
+
+// @ 0x004cc760
+bool SP::cSPEditorSkinPart_s004cc190::IsHighQualityPending()
+{
+    return mAllowHighQualityPass && !mLastPassHighQuality && mQualityTimer.GetElapsedTimeFloat() >= 0.2f;
 }
 
 // @ 0x004cc7d0

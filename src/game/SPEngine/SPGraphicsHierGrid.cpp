@@ -888,24 +888,35 @@ void __thiscall PtrVector::Insert(void** pos, void** value)
     mpCap = pNew + cap;
 }
 
-// 0x00702660: not byte-exact; the byte-exact version is in match/slices/s00702660/s00702660.cpp
+// @ 0x00702660
 void __stdcall HashTableClearBuckets(CellNode** buckets, unsigned count)
 {
-    for (unsigned i = 0; i < count; i++) {
-        CellNode* node = buckets[i];
-        while (node) {
-            CellNode* next = node->mpNext;
-            eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
-            eastl::ListNodeBase* it = anchor->mpNext;
-            while (it != anchor) {
-                eastl::ListNodeBase* nextNode = it->mpNext;
-                operator delete(it);
-                it = nextNode;
+    int i = 0;
+    int v_l4 = i;
+    if (static_cast<unsigned>(count) > static_cast<unsigned>(i)) {
+        do {
+            CellNode* node = buckets[i];
+            if (node != 0) {
+                do {
+                    CellNode* cur = node;
+                    node = cur->mpNext;
+                    eastl::ListNodeBase* anchor = &cur->mValue.second.mObjects.mNode;
+                    eastl::ListNodeBase* it = anchor->mpNext;
+                    if (it != anchor) {
+                        do {
+                            eastl::ListNodeBase* temp = it;
+                            it = it->mpNext;
+                            operator delete(temp);
+                        } while (it != anchor);
+                    }
+                    operator delete(cur);
+                } while (node != 0);
+                i = v_l4;
             }
-            operator delete(node);
-            node = next;
-        }
-        buckets[i] = 0;
+            buckets[i] = 0;
+            i = i + 1;
+            v_l4 = i;
+        } while (static_cast<unsigned>(i) < static_cast<unsigned>(count));
     }
 }
 
@@ -1275,6 +1286,14 @@ void __cdecl GridFillN(GridIter first, unsigned n, const GridV& value, GridNotTr
     GridIter currentDest(first);
     for (; n > 0; --n, ++currentDest)
         ::new (&*currentDest) GridV(value);
+}
+
+// @ 0x00703210
+SP::cGrid* __cdecl GridCopyConstructRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst)
+{
+    for (; first != last; ++first, ++dst)
+        ::new (reinterpret_cast<GridV*>(dst)) GridV(*reinterpret_cast<GridV*>(first));
+    return dst;
 }
 
 // @ 0x007032e0

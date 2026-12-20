@@ -2832,6 +2832,32 @@ void __cdecl FUN_00b65710_moved(float* out, float* in)
     }
 }
 
+// @ 0x00b65820
+extern "C" const float g_1464940;                                              // 0x01464940
+
+void __cdecl FUN_00b65820(int param_1, float* param_2)
+{
+    float sq = param_2[0] * param_2[0] + param_2[1] * param_2[1] + param_2[2] * param_2[2];
+    if (sq < g_1464940) {
+    } else {
+        int local[2];
+        int* r0 = ((Obj103_s00b653d0*)param_1)->FUN_00496140(local, 0);
+        if (*r0 == 3) {
+            int* r1 = ((Obj103_s00b653d0*)param_1)->FUN_00496140(local, 4);
+            int obj = *r1;
+            if (obj != 0) {
+                *(int*)(obj + 0xcc) = 0;
+                ((Obj103_s00b653d0*)obj)->FUN_00aef570(param_2);
+                return;
+            }
+        }
+        ((Obj103_s00b653d0*)param_1)->FUN_01088ae0();
+        int o = *(int*)(param_1 + 0x58);
+        void** vt = *(void***)o;
+        ((void(__thiscall*)(int, float*))vt[0x60 / 4])(o, param_2);
+    }
+}
+
 // @ 0x00b658c0
 float* __cdecl FUN_00b658c0(float* out, int param_2)
 {
@@ -5053,6 +5079,37 @@ void FUN_00b6a610(Label* p)
         p->mFlag = false;
 }
 
+// @ 0x00b6a6e0  (thiscall; returns +0x14 of the map node at +0x08)
+struct FeedbackNode_s00b6a6e0 { char pad[0x14]; uint32_t mValue; };
+struct Iterator_s00b6a6e0 { void* node; };
+struct FeedbackMap_s00b6a6e0 {
+    Iterator_s00b6a6e0* find(Iterator_s00b6a6e0* out, const uint32_t* key);   // 0x00e5c780
+};
+struct FeedbackMgr_s00b6a6e0 {
+    char pad00[8];
+    FeedbackMap_s00b6a6e0 map;                                      // +0x08
+    uint32_t GetEvent(uint32_t key);
+};
+uint32_t FeedbackMgr_s00b6a6e0::GetEvent(uint32_t key)
+{
+    Iterator_s00b6a6e0 it;
+    Iterator_s00b6a6e0* r = map.find(&it, &key);
+    return *(uint32_t*)((char*)r->node + 0x14);
+}
+
+// @ 0x00b6a700
+struct Glyph_s00b6a700 { char pad[4]; void* a; void* b; void* c; };
+extern "C" char g_1667bac[];   // 0x01667bac
+extern "C" char g_1667bae[];   // 0x01667bae
+Glyph_s00b6a700* __fastcall FUN_00b6a700(Glyph_s00b6a700* p)
+{
+    void* c = (void*)g_1667bac;
+    p->a = c;
+    p->b = c;
+    p->c = (void*)g_1667bae;
+    return p;
+}
+
 // @ 0x00b6a720
 void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3)
 {
@@ -5967,7 +6024,9 @@ struct TooltipMgr_s00b6ca10 {
     void F00b720e0();
     int F00e31100();
     void* F00b72230(int* p);
+    ~TooltipMgr_s00b6ca10();                                  // 0x00c2e4e0
 };
+void operator delete(void* p);                                // 0x00f47380
 extern TooltipMgr_s00b6ca10* s_pTooltip_s00b6ca10;
 struct IUIElem_s00b6ca10 { uint8_t pad0[0x3c]; float f3c; float f40; };
 
@@ -6177,6 +6236,17 @@ void __cdecl FUN_00b6d060(cTool_s00b6ca10* P, uint32_t param2, int param3, float
     if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
         str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
         operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6d190
+void __cdecl FUN_00b6d190(void)
+{
+    if (!s_pTooltip_s00b6ca10) return;
+    RefreshUITooltips();
+    s_pTooltip_s00b6ca10->F00b720e0();
+    TooltipMgr_s00b6ca10* p = s_pTooltip_s00b6ca10;
+    delete p;
+    s_pTooltip_s00b6ca10 = 0;
 }
 
 // @ 0x00b6d1d0

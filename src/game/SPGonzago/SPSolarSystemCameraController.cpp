@@ -1496,6 +1496,12 @@ void FUN_01017150()
     inv->FUN_00c37120();
 }
 
+// @ 0x01017200
+void cSPCameraControllerSolarSystem::FUN_01017200(void* out)
+{
+    *(Blk64*)out = mBlk_f8;
+}
+
 // @ 0x01017220
 float FUN_01017220()
 {
@@ -1506,6 +1512,12 @@ float FUN_01017220()
 float FUN_01017240()
 {
     return ((cSPSimulatorWalkAround_s0101_6540*)SP_PlanetModel())->FUN_00b7e4d0() + g_16dd3ec;
+}
+
+// @ 0x01017260
+u32 cSPCameraControllerSolarSystem::FUN_01017260()
+{
+    return ~(mFlags_198 >> 1) & 1;
 }
 
 struct IStreamHolder_1017 {

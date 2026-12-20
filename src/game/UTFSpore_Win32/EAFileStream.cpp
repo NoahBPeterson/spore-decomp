@@ -17,6 +17,15 @@ inline EA::IO::IStream::~IStream() {}
 
 using EA::IO::FileStream;
 
+// @ 0x009317c0
+int FileStream::Release()
+{
+    if (mnRefCount > 1)
+        return --mnRefCount;
+    delete this;
+    return 0;
+}
+
 // @ 0x009317e0
 void FileStream::SetPath(const char* path)
 {

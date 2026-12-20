@@ -1,3 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_01310000.cpp  ?FUN_01317710@@YAXXZ  01317710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01310000.cpp  ?InitGlobal_167c988@@YAXXZ  0131aa90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_01310000.cpp  ?FUN_01319980@@YAXXZ  01319980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_01310000.cpp  ?FUN_013199a0@@YAXXZ  013199a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_01310000.cpp  ?FUN_0131d170@@YAXXZ  0131d170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_01310000.cpp  ?FUN_0131d190@@YAXXZ  0131d190  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

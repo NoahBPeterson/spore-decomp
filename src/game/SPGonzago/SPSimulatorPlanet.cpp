@@ -2313,6 +2313,9 @@ extern "C" void __cdecl FUN_00ff5b50() throw(...)
     ((::cCastingManager*)v)->f_2560((int)(g_1654c05));
 }
 
+// @ 0x00ff5b70
+const char* __stdcall FUN_00ff5b70(int) { return "S"; }
+
 // @ 0x00ff5ba0
 void __cdecl FUN_00ff5ba0(int* first, int* last)
 {
@@ -2373,6 +2376,102 @@ char __thiscall cSPSimPlanetHighLOD::Read(IStream* s)
             ((cRefCounted*)old)->Release();
     }
     return res;
+}
+
+// ---- lift stand-ins for FUN_00ff5c50 (slice s00ff5c50) ----
+extern "C" void __cdecl FUN_0093a780(...);  // 0x0093a780
+struct il2c_vc0_s00ff5c50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00ff5c50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct il2c_vc2_s00ff5c50 { virtual void s0(); virtual int s1(); };
+struct il2c_vc3_s00ff5c50 {
+    virtual void s0(); virtual void s1(); virtual int s2();
+};
+struct C_00692f90_s00ff5c50 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+struct C_00693e10_s00ff5c50 { int FUN_00693e10(unsigned int); };
+struct C_00b5b650_s00ff5c50 { int FUN_00b5b650(unsigned int); };
+struct C_00ff54e0_s00ff5c50 { int FUN_00ff54e0(); };
+
+// @ 0x00ff5c50
+extern "C" bool __fastcall FUN_00ff5c50(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1014;
+    int t1016;
+    int t1019;
+    int v_l2584;
+    int t1023;
+    int t1024;
+    int t1027;
+    int t1028;
+    int v_l2580[645];
+    unsigned char t1029;
+    int t1033;
+    int t1034;
+    bool t1037;
+    int t1038;
+    int t1041;
+    int t1044;
+    int t1045;
+    int t1048;
+    int t1053;
+    bool t1059;
+    t1003 = (int)((int)(a4));
+    t1008 = (int)((int)(self));
+    t1009 = (int)(t1003);
+    t1010 = (int)((il2c_vc0_s00ff5c50*)(t1009))->s8();
+    t1014 = (int)(t1010);
+    t1016 = (int)((il2c_vc1_s00ff5c50*)(t1014))->s6();
+    t1019 = (int)((int)&v_l2584);
+    FUN_0093a780((unsigned int)(t1016), (unsigned int)(t1019), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1023 = (int)(t1008);
+    t1024 = (int)((C_00b5b650_s00ff5c50*)(t1023))->FUN_00b5b650((unsigned int)(t1003));
+    t1027 = (int)(t1008 + (int)(-8));
+    t1028 = (int)((int)&v_l2580);
+    t1029 = (unsigned char)((unsigned char)(t1024));
+    ((C_00692f90_s00ff5c50*)(t1028))->FUN_00692f90((unsigned int)(t1027), (unsigned int)((int)&g_15b6160), (unsigned int)((int)27790630));
+    do {
+        if (t1029 != (unsigned char)0) {
+            t1033 = (int)((int)&v_l2580);
+            t1034 = (int)((C_00693e10_s00ff5c50*)(t1033))->FUN_00693e10((unsigned int)(t1003));
+            if ((unsigned char)(t1034) != (unsigned char)0) {
+                t1037 = true;
+                break;
+            }
+        }
+        t1037 = false;
+    } while (0);
+    t1038 = (int)operator new[]((unsigned int)((int)40), (char const*)g_simulatorName_13f09b4, (int)0, (unsigned int)0, (char const*)0, (int)0);
+    if (t1038 != (int)0) {
+        t1041 = (int)(t1038);
+        t1038 = (int)((C_00ff54e0_s00ff5c50*)(t1041))->FUN_00ff54e0();
+        t1044 = (int)(t1038);
+    } else {
+        t1044 = (int)((int)0);
+    }
+    t1045 = (int)(*(int*)((char*)(t1008) + 32));
+    if (t1044 != t1045) {
+        if (t1044 != (int)0) {
+            t1048 = (int)(t1044);
+            t1038 = (int)((il2c_vc2_s00ff5c50*)(t1048))->s1();
+        }
+        *(int*)((char*)(t1008) + 32) = (int)(t1044);
+        if (t1045 != (int)0) {
+            t1053 = (int)(t1045);
+            t1038 = (int)((il2c_vc3_s00ff5c50*)(t1053))->s2();
+        }
+    }
+    t1059 = t1037;
+    return t1059;
 }
 
 // @ 0x00ff5d20
@@ -3095,6 +3194,7 @@ void __cdecl SimSortHeap_s00ff8260(int* first, int* last);                      
 int* SimPartition_s00ff8260(int* first, int* last, int pivot);                            // 0x00ff8170
 void SimPartialSort_s00ff8260(int* first, int* middle, int* last);                        // 0x00ff81b0
 
+// @ 0x00ff8170
 int* SimPartition_s00ff8260(int* first, int* last, int pivot)
 {
     for (;;) {
@@ -3114,6 +3214,7 @@ int* SimPartition_s00ff8260(int* first, int* last, int pivot)
     }
 }
 
+// @ 0x00ff81b0
 void SimPartialSort_s00ff8260(int* first, int* middle, int* last)
 {
     SimMakeHeap_s00ff8260(first, middle);
@@ -3702,6 +3803,7 @@ struct cGameNounManager_s00ff9390 {
 cGameNounManager_s00ff9390* NounManager_s00ff9390();              // 0x00b3d300
 struct CategoryCtx_s00ff9390 { void* FUN_01067e60(); };           // 0x01067e60
 CategoryCtx_s00ff9390* FUN_010666a0_s00ff9390();                  // 0x010666a0
+void FUN_01041c30_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041c30
 void FUN_01041d50_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041d50
 void FUN_01041f00_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041f00
 void FUN_00ce8f70_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x00ce8f70
@@ -3759,6 +3861,24 @@ void FUN_00ff9390()
     }
     if (temp != 0 && ((int*)temp)[-1] != 0)
         operator delete[](temp);
+}
+
+// @ 0x00ff9520
+void FUN_00ff9520()
+{
+    cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+                                                               GameData_acdff0, GameData_b1e500,
+                                                               0x18c43e8)->mData;
+    CategoryCtx_s00ff9390* builder = FUN_010666a0_s00ff9390();
+    void* ctx = builder->FUN_01067e60();
+
+    uint32_t i = 0;
+    int count = (int)(cities->mpEnd - cities->mpBegin);
+    for (; i < count; i++) {
+        FUN_01041c30_s00ff9390((*cities)[i], ctx);
+        FUN_01041d50_s00ff9390((*cities)[i], ctx);
+    }
 }
 
 // ---- stand-ins for planet activation (slice s00ff9390) ----
@@ -4006,6 +4126,113 @@ struct cSPSimPlanetHighLOD_s00ff9800 {
     void UpdatePopulation();                                                 // 0x00ff9390
     void ActivatePlanet(cPlanet_s00ff9800* planet);                          // 0x00ff9800
 };
+
+// ---- stand-ins for the category-median flag pass (slice s00ff9390) ----
+struct cCategoryObj_s00ff95a0 {
+    char pad00[0x340];
+    PtrVector_s00ff9390<void*> m340;
+    char pad34c[0x354 - 0x34c];
+    PtrVector_s00ff9390<void*> m354;
+};
+struct cCategoryNoun_s00ff95a0 {
+    virtual void v0();
+    virtual void v1();
+    PV16_s00ff9800 PV_s00ff9800
+    char pad04[0x89 - 0x04];
+    uint8_t flag89;
+    uint8_t flag8a;
+    PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>* GetCities();       // 0x00bef6c0
+};
+static inline int CategoryCount_s00ff95a0(cCategoryObj_s00ff95a0* obj)
+{
+    return obj->m340.size() + obj->m354.size();
+}
+void FUN_004558a0_s00ff95a0(int* position, const int& value);        // 0x004558a0
+
+// @ 0x00ff95a0
+void FUN_00ff95a0()
+{
+    cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(GameData_b21080, GameData_d3d420,
+                                                               GameData_b236c0, GameData_b1e500,
+                                                               0x18c816a)->mData;
+    int count = (int)(others->mpEnd - others->mpBegin);
+    if (count <= 1)
+        return;
+
+    PtrVector_s00ff9390<int> totals;
+    totals.mpBegin = 0;
+    totals.mpEnd = 0;
+    totals.mpCapacity = 0;
+
+    if (count > 0) {
+        int i = 0;
+        do {
+            cCategoryNoun_s00ff95a0* noun = (cCategoryNoun_s00ff95a0*)(*others)[i];
+            if (noun->flag89 == 0) {
+                int total = 0;
+                PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>* objs = noun->GetCities();
+                int objCount = objs->size();
+                if (objCount > 0) {
+                    cCategoryObj_s00ff95a0** p = objs->mpBegin;
+                    int remaining = objCount;
+                    do {
+                        total += CategoryCount_s00ff95a0(*p);
+                        p++;
+                        remaining--;
+                    } while (remaining != 0);
+                }
+
+                int* end = totals.mpEnd;
+                if (end < totals.mpCapacity) {
+                    totals.mpEnd = end + 1;
+                    if (end != 0)
+                        *end = total;
+                } else {
+                    FUN_004558a0_s00ff95a0(end, total);
+                }
+            }
+            i++;
+        } while (i < count);
+    }
+
+    FUN_00ff84f0((int)totals.mpBegin, (int)totals.mpEnd);
+    int median = totals.mpBegin[(totals.mpEnd - totals.mpBegin) >> 1];
+
+    if (count > 0) {
+        int i = 0;
+        do {
+            int sumA = 0;
+            int sumB = 0;
+            int extra = 0;
+            PtrVector_s00ff9390<cCategoryObj_s00ff95a0*>* objs = ((cCategoryNoun_s00ff95a0*)(*others)[i])->GetCities();
+            int objCount = objs->size();
+            int pairs = 0;
+            int skip = 0;
+            if (objCount >= 2) {
+                pairs = ((objCount - 2) >> 1) + 1;
+                skip = pairs * 2;
+                int remaining = pairs;
+                cCategoryObj_s00ff95a0** p = objs->mpBegin;
+                do {
+                    sumA += CategoryCount_s00ff95a0(p[0]);
+                    sumB += CategoryCount_s00ff95a0(p[1]);
+                    p += 2;
+                    remaining--;
+                } while (remaining != 0);
+            }
+            if (skip < objCount)
+                extra = CategoryCount_s00ff95a0((*objs)[skip]);
+
+            ((cCategoryNoun_s00ff95a0*)(*others)[i])->flag8a =
+                (uint8_t)(sumA + sumB + extra < median);
+            i++;
+        } while (i < count);
+    }
+
+    if (totals.mpBegin != 0 && ((int*)totals.mpBegin)[-1] != 0)
+        operator delete[](totals.mpBegin);
+}
 
 // @ 0x00ff9800
 void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)

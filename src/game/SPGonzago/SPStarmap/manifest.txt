@@ -1,5 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPStarmap.cpp  ?clear@StarDeque@@QAEXXZ  00996460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?IsSlotSet@cStarMap_s0104_4360@SP@@QAE_NH@Z  010449e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?UpdateDesiredCamera@cStarMap_s0104_4360@SP@@QAEXXZ  01044b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?Helper47300@CStarMap@@QAEXI@Z  01047300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048e00@cStarMap_s01048e00@@QAEXPAVcStarRecord@@@Z  01048e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?Notify@cStarMap_s0104_4360@SP@@QAEXHD@Z  01044a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?SerializeSlots@cStarMap_s0104_4360@SP@@QAEXPAUcIOStream@2@@Z  01044a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?SetNodeFlag@cStarMap_s0104_4360@SP@@QAEXHD@Z  01044d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

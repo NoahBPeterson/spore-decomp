@@ -724,7 +724,7 @@ struct WorldNodeBase_s00d04750 {
     WorldNodeBase_s00d04750* mpRight; WorldNodeBase_s00d04750* mpLeft;
     WorldNodeBase_s00d04750* mpParent; uint8_t mColor; uint8_t mPad0d[3];
 };
-struct Key8_s00d04750 { uint32_t mFirst; uint32_t mSecond; };
+struct Key8 { uint32_t mFirst; uint32_t mSecond; };
 struct RTree_s00d04750 {
     uint32_t mPad; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     void DoNukeSubtreeWorld(WorldNodeBase_s00d04750* n);    // 0x00d03b10
@@ -732,16 +732,16 @@ struct RTree_s00d04750 {
 };
 struct cWorld { float mFloat; uint32_t mField; RTree_s00d04750 mTree; };
 struct WorldNode_s00d04750 {
-    WorldNodeBase_s00d04750 mBase; Key8_s00d04750 mKey;
+    WorldNodeBase_s00d04750 mBase; Key8 mKey;
     cWorld mWorld; uint8_t mPad38[4];
 };
 struct WorldTree {
     uint32_t mPad; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     void reset();
-    cWorld* findOrInsert(const Key8_s00d04750* key); // 0x00d04e90
+    cWorld* findOrInsert(const Key8* key); // 0x00d04e90
     void DoNukeSubtree(WorldNodeBase_s00d04750* n);         // 0x00d03b10
 };
-struct WorldValue_s00d04750 { Key8_s00d04750 mKey; cWorld mWorld; };
+struct WorldValue_s00d04750 { Key8 mKey; cWorld mWorld; };
 struct WorldInsertResult_s00d04750 { WorldNode_s00d04750* mpNode; uint8_t mbInserted; };
 struct StreamVtbl_s00d04750 {
     void* v00; void* v04; void* v08; void* v0c; void* v10; void* v14;
@@ -797,15 +797,256 @@ void* FUN_010212a0_s00d04750();                             // 0x010212a0
 uint32_t __fastcall FUN_00ce6950_s00d04750(void* planetRecord, uint32_t scratch); // 0x00ce6950
 uint8_t FUN_00ba6650_s00d04750(uint32_t id);               // 0x00ba6650
 uint32_t* __fastcall FUN_00f41aa0_s00d04750(void* map, uint32_t scratch, uint32_t* key); // 0x00f41aa0
-struct WorldTreeV_s00d04750 { cWorld* Get(const Key8_s00d04750* key); }; // 0x00d04e90
+struct WorldTreeV_s00d04750 { cWorld* Get(const Key8* key); }; // 0x00d04e90
 struct PlanetRecV_s00d04750 { uint32_t EmbassyId(); };                          // 0x00ce6950
 struct IdMapV_s00d04750 { uint32_t* FindOrInsert(const uint32_t* key); };        // 0x00f41aa0
+
+// s00cffd50 (0x00d007f0 / 0x00d00b40)
+struct cEmpire_s00d0_07f0 {
+    unsigned char mPad0[0x89];   // +0x00 .. +0x88
+    bool mFlag89;                // +0x89
+    bool mFlag8a;                // +0x8a
+    unsigned char mPad1[0x46c - 0x8b]; // +0x8b .. +0x46b
+    int mId46c;                  // +0x46c
+    int GetIndex();              // 0xbf01e0
+    int GetCommunityScore();     // 0xbf7150
+    int GetStance();             // 0xbf0f40
+};
+struct cTerrainSphere_s00d0_07f0 { int GetType(); };                       // 0xc75420
+struct cNounManager_s00d0_07f0 { cTerrainSphere_s00d0_07f0* GetCurrentTerrainSphere(); }; // 0xf67d90
+cNounManager_s00d0_07f0* NounManager_s00d0_07f0();                         // 0xb3d300
+
+// s00cffd50 (0x00d00db0) -- property lookup / threshold loader
+class Property_s00d0_0db0 {
+public:
+    unsigned char mPad0[0x12];   // +0x04 .. +0x11 (object base at +0x04)
+    short mType;                 // +0x12
+    float* GetFloat();           // 0x41ea70
+};
+class cPropertySet_s00d0_0db0 {
+public:
+    virtual void v00();
+    virtual void Release();      // +0x04
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08();
+    virtual bool GetProperty(unsigned id, Property_s00d0_0db0** out);   // +0x24
+};
+class cPropertyManager_s00d0_0db0 {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual bool FindSet(unsigned id, cPropertySet_s00d0_0db0** out);    // +0x30
+};
+cPropertyManager_s00d0_0db0* PropertyManager_s00d0_0db0();               // 0x67de30
+struct cRelationshipManager_s00d0_0db0 {
+    unsigned char mPad0[0x10];
+    float mMin;    // +0x10
+    float mLow;    // +0x14
+    float mMid;    // +0x18
+    float mHigh;   // +0x1c
+    void LoadProperties();  // 0x00d00db0
+};
+
+// s00d00ee0 (0x00d00ee0 / 0x00d01110 / 0x00d01920)
+struct RelCalc_s00d0_0ee0 {
+    __declspec(noinline) float A0ee0(Noun* a, Noun* b);          // 0x00d00ee0
+    int GetRelLevel(uint32_t a, uint32_t b, int flag);            // 0x00d00a70
+};
+cGameNounManager* NounManager_s00d0_0ee0();                      // 0x00b3d300
+void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t);        // 0x00d01110
+
+// helpers for RelTree::InsertImpl / Insert (made visible here so InsertHint compiles like its slice)
+struct RelNode_s00d0_12a0 { RBNode h; RelValue v; };
+extern "C" void* __cdecl EaAlloc_s00d0_12a0(unsigned sz, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+extern "C" void __cdecl RBTreeInsert_s00d0_12a0(void* node, void* parent, void* anchor, int side); // 0x9216a0
+extern "C" void* __cdecl RBTreeDecrement_s00d0_1340(void* node); // 0x9215c0
+static const char* const kAllocFile_s00d0_12a0 =
+  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+// s00d03860 (0x00d03c40) -- relationship-manager recalculate
+namespace port_00d03c40_s00d0 {
+struct PropertyList;
+struct IntVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int mnAllocator[2];
+    IntVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IntVector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    unsigned* begin() const { return mpBegin; }
+    unsigned* end() const { return mpEnd; }
+};
+struct PropertyManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44();
+    virtual void GetListIDs(unsigned nGroup, IntVector& ids);       // +0x48
+};
+PropertyManager* __cdecl GetPropertyManager();                      // 0x0067de30
+const IntVector& __cdecl GetEventIDs();                             // 0x00d026d0
+PropertyList* __cdecl GetPropertyList(unsigned nID);                // 0x00d03b80
+bool __cdecl GetFloats(PropertyList* pList, unsigned nProperty, int* pCount, float** ppValues); // 0x006a08b0
+struct EventKey { unsigned mnList; unsigned mnEvent; };
+struct EventInfo { float mfValue, mfFirst, mfSecond, mfThird, mfFourth, mfFifth; };
+struct EventMap_s00d0_3c40 { EventInfo& operator[](const EventKey& key); }; // 0x00d039a0
+struct RelationshipManager {
+    char mData0[0xe4];
+    EventMap_s00d0_3c40 mEvents;    // +0xe4
+    void Clear();                   // 0x00d00db0
+    void Recalculate();             // 0x00d03c40
+};
+}  // namespace port_00d03c40_s00d0
+
+// s00d04750 (0x00d04750) -- hinted rbtree insert
+namespace hint_00d04750_s00d0 {
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintKey { unsigned a, b; };
+static inline bool HintLess(const HintKey& x, const HintKey& y) { return x.a < y.a || (!(y.a < x.a) && x.b < y.b); }
+struct HintValue { HintKey first; };
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x00d03e90
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x00d03ef0
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x00d040a0
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x00d04750
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
+    {
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
+        else
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
+    }
+};
+}  // namespace hint_00d04750_s00d0
+
+// s00d04750 (0x00d04910) -- message dispatch
+struct MsgVtbl_s00d0_4910 {
+    void* v00; void* v04; void* v08; void* v0c; void* v10; void* v14;
+    void* v18; void* v1c; void* v20; void* v24; void* v28; void* v2c;
+    void* v30; void* v34; void* v38; void* v3c; void* v40; void* v44;
+    void* v48;
+    uint32_t (__fastcall *v4c)(void* self);
+};
+struct MsgObject_s00d0_4910 { MsgVtbl_s00d0_4910* mpVtbl; };
+struct MsgPayload_s00d0_4910 {
+    uint32_t m0; uint32_t m4; MsgObject_s00d0_4910* mpObject;
+    uint32_t m0c; uint32_t mId;
+};
+struct cRelationshipManager_s00d0_4910 {
+    void handleId(uint32_t id);   // 0x00d04290
+    void resetState();            // 0x00d03c40
+};
+char __fastcall FUN_00d04910_s00d0_4910(void* self, uint32_t scratch, uint32_t msg, MsgPayload_s00d0_4910* p);
+void FUN_00b3d2a0_s00d0_4910();                          // 0x00b3d2a0
+uint8_t FUN_00ba6650_s00d0_4910(uint32_t id);            // 0x00ba6650
+
+// s00d04750 (0x00d04d10 / 0x00d053e0) -- misc helpers
+void RemoveHandler_s00d0_4d10(int h, void* a, void* b, void* c, void* d); // 0x00571db0
+void FUN_0011e0744_s00d0_53e0(void* begin, void* end, int val);           // 0x011e0744
+void __fastcall FUN_00d018d0_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00d018d0
+void __fastcall FUN_00530c80_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00530c80
+void __fastcall FUN_00d0c930_s00d0_53e0(RTree_s00d04750* self, uint32_t scratch, WorldNodeBase_s00d04750* root); // 0x00d0c930
+extern "C" RTree_s00d04750* gClassTree_s00d0_53e0;       // 0x01581f30
+static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
+{
+    int32_t bytes = (int32_t)((uint8_t*)end - (uint8_t*)begin);
+    return (uint32_t*)((uint8_t*)end - ((bytes >> 2) << 2));
+}
+
+// s00d04750 (0x00d04e90) -- world map operator[]
+namespace worldmap_00d04e90_s00d0 {
+struct NestedTree {
+    uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
+    struct Allocator {} mAllocator;
+    NestedTree() : mAnchor(), mnSize(0) { reset(); }
+    NestedTree(const NestedTree& x);                      // 0x00d01a40
+    ~NestedTree() { DoNukeSubtree(mAnchor.mpParent); }
+    void DoNukeSubtree(WorldNodeBase_s00d04750* n);       // 0x009a9600
+    void reset() {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct WorldMapped {
+    float mFloat; uint32_t mField; NestedTree mTree;
+    WorldMapped() : mFloat(3.402823466e+38F), mField(0) {}
+};
+struct WorldPair {
+    const Key8 first; WorldMapped second;
+    WorldPair(const Key8& k, const WorldMapped& v) : first(k), second(v) {}
+};
+struct WorldIter {
+    WorldNode_s00d04750* mpNode;
+    explicit WorldIter(WorldNode_s00d04750* p) : mpNode(p) {}
+    WorldIter(const WorldIter& x) : mpNode(x.mpNode) {}
+};
+inline bool operator==(const WorldIter& a, const WorldIter& b) { return a.mpNode == b.mpNode; }
+struct WorldTrueType {};
+struct WorldMap : WorldTree {
+    WorldIter lower_bound(const Key8& key);     // 0x009a3760
+    WorldIter DoInsertValue(WorldIter position, const WorldPair& value, WorldTrueType); // 0x00d04750
+    WorldIter end() { return WorldIter((WorldNode_s00d04750*)&mAnchor); }
+    WorldIter insert(WorldIter position, const WorldPair& value) { return DoInsertValue(position, value, WorldTrueType()); }
+};
+inline bool WorldKeyLess(const Key8& a, const Key8& b)
+{
+    return a.mFirst < b.mFirst || (!(b.mFirst < a.mFirst) && a.mSecond < b.mSecond);
+}
+}  // namespace worldmap_00d04e90_s00d0
+
 // ---- end declarations for moved functions
 
 // @ 0x00bef620
 bool cRelationshipManager_s00be_eb70::ClassifyIsHigh(void* a, void* b)
 {
     return ClampClassify(a, b, 1) >= 4;
+}
+
+// @ 0x00d007f0
+float __stdcall FUN_00d007f0(cEmpire_s00d0_07f0* a, cEmpire_s00d0_07f0* b)
+{
+    if (a->mFlag8a || b->mFlag8a)
+        return 0.0f;
+    float v = -((float)(b->GetIndex() - 1) * 0.4f);
+    if (b->GetIndex() > 1)
+        v = v - (float)b->GetCommunityScore() * 0.2f;
+    if (!a->mFlag89 && !b->mFlag89)
+        v = v - 3.0f;
+    if (!b->mFlag89)
+        return v;
+    cTerrainSphere_s00d0_07f0* sph = NounManager_s00d0_07f0()->GetCurrentTerrainSphere();
+    switch (sph->GetType()) {
+    case 2:
+        v = v * 1.5f;
+        break;
+    case 0:
+        v = v * 0.33f;
+        break;
+    }
+    return v;
 }
 
 // @ 0x00d009a0
@@ -827,6 +1068,36 @@ void __cdecl NormalizePair(uint32_t* a, uint32_t* b)
         break;
     }
     }
+}
+
+// @ 0x00d00b40
+float __stdcall FUN_00d00b40(int id, cEmpire_s00d0_07f0* p)
+{
+    float v = 0.0f;
+    if (p->mId46c == id) {
+        switch (p->GetStance()) {
+        case 2:
+            v = -3.0f;
+            break;
+        case 1:
+            v = -2.0f;
+            break;
+        case 0:
+            v = -4.0f;
+            break;
+        }
+    }
+    if (p->mFlag89) {
+        cTerrainSphere_s00d0_07f0* sph = NounManager_s00d0_07f0()->GetCurrentTerrainSphere();
+        if (sph->GetType() >= 2) {
+            v = v * 2.0f;
+        } else {
+            sph = NounManager_s00d0_07f0()->GetCurrentTerrainSphere();
+            if (sph->GetType() >= 1)
+                v = v * 1.5f;
+        }
+    }
+    return v;
 }
 
 // @ 0x00d00c00
@@ -862,6 +1133,64 @@ float cRelationshipManager::RelationshipBetween(cInterface* a, cInterface* b, vo
     return ClampRelationship((void*)ia, (void*)ib, c);
 }
 
+// @ 0x00d00db0
+void cRelationshipManager_s00d0_0db0::LoadProperties()
+{
+    struct PropRef {
+        cPropertySet_s00d0_0db0* mp;
+        PropRef() { mp = 0; }
+    } ref;
+    cPropertyManager_s00d0_0db0* pm = PropertyManager_s00d0_0db0();
+    if (ref.mp) {
+        cPropertySet_s00d0_0db0* old = ref.mp;
+        ref.mp = 0;
+        old->Release();
+    }
+    do {
+        if (!pm->FindSet(0x5c770db7, &ref.mp))
+            break;
+        Property_s00d0_0db0* p;
+        if (!ref.mp)
+            return;
+        if (ref.mp->GetProperty(0x1d379fa, &p) && p->mType == 0xd)
+            mMin = *p->GetFloat();
+        if (!ref.mp)
+            return;
+        if (ref.mp->GetProperty(0x1d37be0, &p) && p->mType == 0xd)
+            mLow = *p->GetFloat();
+        if (!ref.mp)
+            return;
+        if (ref.mp->GetProperty(0x1d37a06, &p) && p->mType == 0xd)
+            mMid = *p->GetFloat();
+        if (!ref.mp)
+            return;
+        if (ref.mp->GetProperty(0x1d37a0c, &p) && p->mType == 0xd)
+            mHigh = *p->GetFloat();
+    } while (0);
+    if (ref.mp)
+        ref.mp->Release();
+}
+
+// @ 0x00d00ee0
+float RelCalc_s00d0_0ee0::A0ee0(Noun* a, Noun* b)
+{
+    if (a->mFlag89 == 0 && b->mFlag89 == 0) {
+        Noun* player = NounManager_s00d0_0ee0()->GetPlayerCivilization();
+        if (player) {
+            uint32_t pid = player->GetID();
+            uint32_t aid = a->GetID();
+            if (GetRelLevel(aid, pid, 1) >= 4) {
+                uint32_t pid2 = player->GetID();
+                uint32_t bid = b->GetID();
+                if (GetRelLevel(bid, pid2, 1) <= 1)
+                    return -10.0f;
+            }
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
 // @ 0x00d00f80
 RBNode** RelTree::find(RBNode** out, const uint32_t* key)
 {
@@ -881,6 +1210,34 @@ RBNode** RelTree::find(RBNode** out, const uint32_t* key)
     else
         *out = (&anchor);
     return out;
+}
+
+// @ 0x00d01110
+static void PutU32_s00d0_1110(ISerializer* ser, uint32_t value)
+{
+    IStream* st = ser->GetStream();
+    uint32_t tmp = value;
+    void* raw = st->GetRaw();
+    WriteUint32(raw, &tmp, 1, 0);
+}
+static void PutF32_s00d0_1110(ISerializer* ser, float value)
+{
+    IStream* st = ser->GetStream();
+    float tmp = value;
+    void* raw = st->GetRaw();
+    WriteUint32(raw, (uint32_t*)&tmp, 1, 0);
+}
+void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t)
+{
+    PutU32_s00d0_1110(ser, t->size);
+    RBNode* end = &t->anchor;
+    for (RBNode* it = t->anchor.left; it != end; it = RBTreeIncrement(it)) {
+        PutU32_s00d0_1110(ser, *(uint32_t*)((char*)it + 0x10));
+        ser->EndRecord();
+        PutF32_s00d0_1110(ser, *(float*)((char*)it + 0x14));
+        ser->EndRecord();
+    }
+    ser->EndRecord();
 }
 
 // @ 0x00d011e0
@@ -952,6 +1309,46 @@ extern "C" int* __cdecl Fd01210(int* first, int* last, int* value)
     return first;
 }
 
+// @ 0x00d012a0
+Iter RelTree::InsertImpl(RBNode* parent, const RelValue* value, bool forceLeft)
+{
+    int side = (!forceLeft && parent != &anchor &&
+                !PairLess_s00d0_0f80(&value->k0, (const uint32_t*)((char*)parent + 0x10))) ? 1 : 0;
+    RelNode_s00d0_12a0* node = (RelNode_s00d0_12a0*)EaAlloc_s00d0_12a0(0x30, "Simulator", 0, 0, kAllocFile_s00d0_12a0, 0xd1);
+    RelValue* dst = &node->v;
+    if (dst) memcpy(dst, value, sizeof(RelValue));
+    RBTreeInsert_s00d0_12a0(node, parent, &anchor, side);
+    ++size;
+    return Iter(&node->h);
+}
+
+// @ 0x00d01340
+InsRes RelTree::Insert(const RelValue* value, TrueTag)
+{
+    RBNode* cur = anchor.parent;
+    RBNode* lower = &anchor;
+    bool less = true;
+    while (cur) {
+        less = PairLess_s00d0_0f80(&value->k0, (const uint32_t*)((char*)cur + 0x10));
+        lower = cur;
+        cur = less ? cur->left : cur->right;
+    }
+    RBNode* parent = lower;
+    if (less) {
+        if (lower != anchor.left)
+            lower = (RBNode*)RBTreeDecrement_s00d0_1340(lower);
+        else {
+            Iter r = InsertImpl(lower, value, false);
+            return InsRes(r, true);
+        }
+    }
+    if (PairLess_s00d0_0f80((const uint32_t*)((char*)lower + 0x10), &value->k0)) {
+        Iter r = InsertImpl(parent, value, false);
+        return InsRes(r, true);
+    }
+    return InsRes(Iter(lower), false);
+}
+
 // @ 0x00d01410
 RelData* RelBook::FindRel(RelTree* t, uint32_t a, uint32_t b)
 {    RelData* r = 0;
@@ -1021,6 +1418,27 @@ void RelWriter::A14e0(ISerializer* ser)
     }
     SP::cVarListSerializer serializer((char*)this - 0xc, (SP::cDataSerializerGeneric*)kVarListDescB, 0x1a80d26);
     serializer.Serialize(*(SP::cIObjectDatabaseOStream*)ser);
+}
+
+// @ 0x00d01920
+Iter RelTree::InsertHint(Iter hint, const RelValue* value, TrueTag tag)
+{
+    RBNode* rightmost = anchor.right;
+    if (hint.node == rightmost || hint.node == &anchor) {
+        if (size != 0 && PairLess_s00d0_0f80((const uint32_t*)((char*)rightmost + 0x10), &value->k0))
+            return InsertImpl(rightmost, value, false);
+        InsRes r = Insert(value, TrueTag());
+        return r.it;
+    }
+    Iter next((RBNode*)RBTreeIncrement(hint.node));
+    if (PairLess_s00d0_0f80((const uint32_t*)((char*)hint.node + 0x10), &value->k0) &&
+        PairLess_s00d0_0f80(&value->k0, (const uint32_t*)((char*)next.node + 0x10))) {
+        if (hint.node->right)
+            return InsertImpl(next.node, value, true);
+        return InsertImpl(hint.node, value, false);
+    }
+    InsRes r = Insert(value, TrueTag());
+    return r.it;
 }
 
 // @ 0x00d01bb0
@@ -1472,6 +1890,38 @@ void* __cdecl GetPropertyListForPersonality(uint32_t personalityId)
 }
 }  // namespace SP
 
+// @ 0x00d03c40
+void port_00d03c40_s00d0::RelationshipManager::Recalculate()
+{
+    using namespace port_00d03c40_s00d0;
+    Clear();
+    PropertyManager* const pManager = GetPropertyManager();
+    IntVector ids;
+    pManager->GetListIDs(0x568de14, ids);
+    const IntVector& events = GetEventIDs();
+    for (unsigned* it = ids.begin(); it != ids.end(); ++it) {
+        const unsigned nList = *it;
+        PropertyList* const pList = GetPropertyList(nList);
+        for (unsigned* itEvent = events.begin(); itEvent != events.end(); ++itEvent) {
+            const unsigned nEvent = *itEvent;
+            int nCount = 0;
+            float* pValues = 0;
+            if (GetFloats(pList, nEvent, &nCount, &pValues)) {
+                EventKey key;
+                key.mnList = nList;
+                key.mnEvent = nEvent;
+                EventInfo& info = mEvents[key];
+                info.mfValue = pValues[0];
+                info.mfFirst = pValues[1];
+                info.mfSecond = pValues[2];
+                info.mfThird = pValues[3];
+                info.mfFourth = pValues[4];
+                info.mfFifth = pValues[5];
+            }
+        }
+    }
+}
+
 // @ 0x00d041d0
 namespace SP {
 tRelEntry* __cdecl FUN_00d041d0(tRelEntry* pFirst, tRelEntry* pLast, tRelEntry* pDest)
@@ -1612,6 +2062,70 @@ __declspec(noinline) void SwapIdsV_s00d05730(uint32_t* a, uint32_t* b)
         break;
     }
     }
+}
+
+// @ 0x00d04750
+hint_00d04750_s00d0::HintIter hint_00d04750_s00d0::HintTree::DoInsertValue(
+    HintIter position, const HintValue& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(mAnchor.mpNodeRight), value.first))
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    }
+}
+
+// @ 0x00d04910
+char __fastcall FUN_00d04910_s00d0_4910(void* self, uint32_t scratch, uint32_t msg, MsgPayload_s00d0_4910* p)
+{
+    switch (msg) {
+    case 0xf62def:
+        if (p->mId != 0x568de14)
+            return 1;
+        ((cRelationshipManager_s00d0_4910*)((char*)self - 8))->resetState();
+        return 1;
+    case 0x4b3370f: {
+        MsgObject_s00d0_4910* o = p->mpObject;
+        ((cRelationshipManager_s00d0_4910*)((char*)self - 8))->handleId(o->mpVtbl->v4c(o));
+        return 1;
+    }
+    case 0x4b33710: {
+        MsgObject_s00d0_4910* o = p->mpObject;
+        FUN_00b3d2a0_s00d0_4910();
+        uint32_t id = o->mpVtbl->v4c(o);
+        if (!FUN_00ba6650_s00d0_4910(id)) {
+            id = o->mpVtbl->v4c(o);
+            ((cRelationshipManager_s00d0_4910*)((char*)self - 8))->handleId(id);
+        }
+        return 1;
+    }
+    case 0x4b33711:
+        ((cRelationshipManager_s00d0_4910*)((char*)self - 8))->handleId(
+            *(uint32_t*)((uint8_t*)p->mpObject + 0x84));
+        return 1;
+    }
+    return 0;
+}
+
+// @ 0x00d04a60
+void __fastcall FUN_00d04a60(Vec20* v)
+{
+    Elem20* end = v->mpEnd;
+    for (Elem20* p = v->mpBegin; p < end; ++p)
+        p->mSub.FUN_00d03b10(p->mField10);
+    if (v->mpBegin)
+        operator_delete_array(v->mpBegin);
 }
 
 // @ 0x00d04aa0
@@ -1804,7 +2318,7 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
 {
     NormalizePair(&a, &b);
 
-    Key8_s00d04750 key;
+    Key8 key;
     key.mFirst = a;
     key.mSecond = b;
     uint32_t ida = a;
@@ -1839,6 +2353,41 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
     return w;
 }
 
+// @ 0x00d04d10
+void __fastcall FUN_00d04d10(cSPUILayoutManager_s00d04750* self)
+{
+    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
+    self->mpVt08 = (void*)0x1478e3c;
+    self->mpVt0C = (void*)0x1478e18;
+
+    wt_clear_outer_s00d04750(&self->mWorlds);
+    FUN_009a9600_s00d04750((WorldTree*)&self->mClassTree, 0,
+                 self->mClassTree.mAnchor.mpParent);
+
+    if (self->mpVecCC)
+        operator_delete_array(self->mpVecCC);
+    if (self->mpVecB4)
+        operator_delete_array(self->mpVecB4);
+    FUN_00d04a60(&self->mEmbassies);
+
+    int h = self->mHandler;
+    if (h != 0) {
+        self->mHandler = 0;
+        RemoveHandler_s00d0_4d10(h, self->mpHandlerArg0, self->mpHandlerArg1,
+                      self->mpHandlerArg2, self->mpHandlerArg3);
+    }
+    if (self->mpBits60)
+        operator_delete_array(self->mpBits60);
+    if (self->mpBits48)
+        operator_delete_array(self->mpBits48);
+
+    FUN_00d03b10_s00d04750(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
+
+    self->mpVt0C = (void*)0x13eb938;
+    self->mpVt08 = (void*)0x13eb394;
+    self->mpVtbl = (MgrVtbl_s00d04750*)0x13ef094;
+}
+
 // @ 0x00d04e60
 int __fastcall AddRef(RefCountHeader* p)
 {
@@ -1846,6 +2395,29 @@ int __fastcall AddRef(RefCountHeader* p)
   ++n;
   (p - 1)->mCount = n;
   return n;
+}
+
+// @ 0x00d05140
+void Vec20::FUN_00d05140(uint32_t n)
+{
+    if (n <= (uint32_t)(mpCap - mpBegin))
+        return;
+
+    Elem20* fresh = 0;
+    if (n != 0)
+        fresh = (Elem20*)FUN_00f473a0(n << 5, "Simulator", 0, 0, kAllocFile_s00d04750, 0xd1);
+
+    Elem20* oldBegin = mpBegin;
+    Elem20* oldEnd = mpEnd;
+    FUN_00d04cd0(oldBegin, oldEnd, fresh);
+    FUN_00d041d0(oldBegin, oldEnd, fresh);
+    if (oldBegin)
+        operator_delete_array(oldBegin);
+
+    uint32_t count = (uint32_t)(oldEnd - oldBegin);
+    mpBegin = fresh;
+    mpEnd = fresh + count;
+    mpCap = (Elem20*)((char*)fresh + (n << 5));
 }
 
 // @ 0x00d051e0
@@ -1880,6 +2452,44 @@ Elem20* Vec20::FUN_00d05380(Elem20* pos, Pair* value)
     FUN_00d05240(pos, value);
   }
   return mpBegin + idx;
+}
+
+// @ 0x00d053e0
+void __fastcall FUN_00d053e0_s00d0_53e0(cSPUILayoutManager_s00d04750* self)
+{
+    wt_clear_outer_s00d04750(&self->mWorlds);
+    self->mpCurrent = self->mWorlds.mAnchor.mpLeft;
+
+    self->mEmbassies.FUN_00d051e0(self->mEmbassies.mpBegin,
+                                 self->mEmbassies.mpEnd);
+    FUN_00d018d0_s00d0_53e0(&self->mpVecB4, 0, self->mpVecB4, self->mpVecB8);
+    FUN_00530c80_s00d0_53e0(&self->mpVecCC, 0, self->mpVecCC, self->mpVecD0);
+
+    FUN_0011e0744_s00d0_53e0(self->mpBits48, self->mpBits4C, 0);
+    self->mpBits4C = trim_word_end_s00d0_53e0(self->mpBits48, self->mpBits4C);
+
+    FUN_0011e0744_s00d0_53e0(self->mpBits60, self->mpBits64, 0);
+    self->mpBits64 = trim_word_end_s00d0_53e0(self->mpBits60, self->mpBits64);
+
+    self->mp78 = self->mWorlds.mAnchor.mpLeft;
+
+    wt_clear_nested_s00d04750((WorldTree*)&self->mClassTree);
+
+    FUN_00d0c930_s00d0_53e0(gClassTree_s00d0_53e0, 0, gClassTree_s00d0_53e0->mAnchor.mpParent);
+    wt_reset_s00d04750((WorldTree*)gClassTree_s00d0_53e0);
+
+    uint32_t* bvBegin = gRelationshipEvents.mpBegin;
+    uint32_t* bvEnd   = gRelationshipEvents.mpEnd;
+    FUN_0011e0744_s00d0_53e0(bvBegin, bvEnd, 0);
+    gRelationshipEvents.mpEnd = trim_word_end_s00d0_53e0(bvBegin, bvEnd);
+
+    if (self->mHandler != 0) {
+        int h = self->mHandler;
+        self->mHandler = 0;
+        RemoveHandler_s00d0_4d10(h, self->mpHandlerArg0, self->mpHandlerArg1,
+                      self->mpHandlerArg2, self->mpHandlerArg3);
+    }
+    self->mFlag20 = 0;
 }
 
 // @ 0x00d05560

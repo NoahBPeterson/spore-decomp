@@ -41,6 +41,9 @@ struct BasicFactory_PerspectiveEffect {
 }
 // ---- items of slice s0097f390 end
 
+// @ 0x00980620
+const char* __stdcall FUN_00980620(int) { return "PerspectiveEffect"; }
+
 // @ 0x00980680
 namespace EA { namespace UTFWinControls {
 void* BasicFactory_PerspectiveEffect::CreateInstance(void* ctx, void* allocator)

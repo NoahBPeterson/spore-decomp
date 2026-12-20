@@ -1,1 +1,4 @@
 # va  diff-bytes  reason (incomplete / approximated source)
+# DrawBrush (00f6a6a0) and TextureMapQuadRTT (00f6a8d0) remain byte-exact MATCH rows in manifest.txt.
+00f6a6a0  0  other: moved from match/slices/s00f69a30/s00f69a30.cpp (byte-exact MATCH row in that slice's manifest.txt)
+00f6a8d0  0  other: moved from match/slices/s00f69a30/s00f69a30.cpp (byte-exact MATCH row in that slice's manifest.txt)
