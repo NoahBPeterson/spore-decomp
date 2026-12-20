@@ -167,69 +167,97 @@ extern "C" int __fastcall FUN_00892670(char* self, int edx_unused)
 }
 
 // ---- items of slice s008926b0 begin
-struct SubNode_s008926b0
+// eastl::map<uint16_t, uint16_t> as retail lays it out (EASTL rbtree): node links right +0, left +4,
+// parent +8, colour +0xc, then the pair<key, value> at +0x10/+0x12; the map holds the 1-byte
+// comparator (padded), the anchor node at +4 (root = mAnchor.mpNodeParent) and the size.
+struct SubNodeBase_s008926b0
 {
-    SubNode_s008926b0* mpLeft;    // +0x0
-    SubNode_s008926b0* mpRight;   // +0x4
-    SubNode_s008926b0* mpParent;  // +0x8
-    char     pad[8];
+    SubNodeBase_s008926b0* mpNodeRight;   // +0x0
+    SubNodeBase_s008926b0* mpNodeLeft;    // +0x4
+    SubNodeBase_s008926b0* mpNodeParent;  // +0x8
+    char     mColor;                      // +0xc
+};
+
+struct SubNode_s008926b0 : public SubNodeBase_s008926b0
+{
     uint16_t mnKey;     // +0x10
     uint16_t mnValue;   // +0x12
+};
+
+struct SubIter_s008926b0
+{
+    SubNode_s008926b0* mpNode;
+    explicit SubIter_s008926b0(SubNodeBase_s008926b0* n) : mpNode((SubNode_s008926b0*)n) {}
+    bool operator!=(const SubIter_s008926b0& o) const { return mpNode != o.mpNode; }
+};
+
+struct SubMap_s008926b0
+{
+    char mCompare;                        // +0x0 (eastl::less, padded)
+    SubNodeBase_s008926b0 mAnchor;        // +0x4
+    uint32_t mnSize;                      // +0x14
+    SubIter_s008926b0 end() { return SubIter_s008926b0(&mAnchor); }
+    // eastl::rbtree::find, inlined here in retail.
+    SubIter_s008926b0 find(const uint16_t& key)
+    {
+        SubNode_s008926b0* pCurrent = (SubNode_s008926b0*)mAnchor.mpNodeParent;
+        SubNode_s008926b0* pRangeEnd = (SubNode_s008926b0*)&mAnchor;
+        while (pCurrent)
+        {
+            if (!(pCurrent->mnKey < key))
+            {
+                pRangeEnd = pCurrent;
+                pCurrent = (SubNode_s008926b0*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (SubNode_s008926b0*)pCurrent->mpNodeRight;
+        }
+        if ((pRangeEnd != &mAnchor) && !(key < pRangeEnd->mnKey))
+            return SubIter_s008926b0(pRangeEnd);
+        return SubIter_s008926b0((SubNode_s008926b0*)&mAnchor);
+    }
 };
 
 struct Typesetter_s008926b0
 {
     char      pad[0x14];
     uint16_t  mPasswordChar;             // +0x14
-    char      pad2[0x160];
-    SubNode_s008926b0   mHeader;                   // +0x178 replacement tree header
-    SubNode_s008926b0*  mpRoot;                    // +0x180 replacement tree root
-    int GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step);
+    char      pad2[0x15e];
+    SubMap_s008926b0 mReplacementMap;    // +0x174 replacement tree (anchor +0x178, root +0x180)
+    int GetSubstitutedString(const uint16_t* begin, int count, uint16_t* dst, bool useOverrides, int step);
 };
 // ---- items of slice s008926b0 end
 
 // @ 0x008926b0
-int Typesetter_s008926b0::GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step)
+int Typesetter_s008926b0::GetSubstitutedString(const uint16_t* begin, int count, uint16_t* dst, bool useOverrides, int step)
 {
-    SubNode_s008926b0* header = &mHeader;
-    uint16_t* pos = dst;
-    const uint16_t* last = begin + (end - begin);
-    for (const uint16_t* it = begin; it < last; ++it)
+    const uint16_t* it = begin;
+    const uint16_t* last = begin + count;
+    char* pos = (char*)dst;
+    for (; it < last; ++it)
     {
-        uint16_t ch = *it;
-        SubNode_s008926b0* found = header;
-        SubNode_s008926b0* node = mpRoot;
-        while (node)
+        SubIter_s008926b0 found = mReplacementMap.find(*it);
+        if (found != mReplacementMap.end())
         {
-            if (node->mnKey < ch)
-                node = node->mpRight;
-            else
-            {
-                found = node;
-                node = node->mpLeft;
-            }
+            *(uint16_t*)pos = found.mpNode->mnValue;
         }
-        if (found == header)
-            found = 0;
-        if (found && !(found->mnKey <= ch))
-            found = 0;
-
-        uint16_t sub;
-        if (found)
+        else
         {
-            *pos = found->mnValue;
-            pos += step;
-            continue;
+            uint16_t ch = *it;
+            unsigned c = ch;
+            bool special = false;
+            if ((c & ~0x7f) == 0x2000)
+                special = (c - 0x200b) <= 4u || (c - 0x202a) <= 4u || (c - 0x2060) <= 3u || ch == 0x2028;
+            if (!special)
+                special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+            if (special)
+                *(uint16_t*)pos = 0xfffe;
+            else if (useOverrides)
+                *(uint16_t*)pos = mPasswordChar;
         }
-        bool special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
-        if ((ch & 0xff80) == 0x2000)
-            special = (uint16_t)(ch - 0x200b) <= 4 || (uint16_t)(ch - 0x202a) <= 4 || (uint16_t)(ch - 0x2060) <= 3
-                      || ch == 0x2028 || special;
-        sub = special ? (uint16_t)0xfffe : mPasswordChar;
-        *pos = sub;
         pos += step;
     }
-    return (int)(pos - dst);
+    return (int)((uint16_t*)pos - dst);
 }
 
 // ---- items of slice s008927b0 begin

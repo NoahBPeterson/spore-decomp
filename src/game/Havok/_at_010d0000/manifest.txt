@@ -60,3 +60,5 @@
 ../src/game/Havok/_at_010d0000.cpp  ?staticLinearCast@hkSymmetricAgentLinearCast_hkHeightFieldAgent@@SGXABVhkCdBody_s010d_cd40@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010d_cd40@@PAV4@@Z  010dce40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?linearCast@hkSymmetricAgent_hkListAgent@@UAEXABVhkCdBody_s010d_f100@@0ABUhkLinearCastCollisionInput_s010d_f100@@AAVhkCdPointCollector_s010d_f100@@PAV4@@Z  010df160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ??0hkIdArray_s010d_cbe0@@QAE@PAPAUhkSizedSource_s010d_cbe0@@HHPAX@Z  010dcbe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?FUN_010d0070@@YAPAXABVhkCdBody@@0ABUhkCollisionInput_s010c_fcf0@@PAVhkContactMgr@@@Z  010d0070  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?FUN_010d00d0@@YAPAXABVhkCdBody@@0ABUhkCollisionInput_s010c_fcf0@@PAVhkContactMgr@@@Z  010d00d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

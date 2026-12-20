@@ -644,81 +644,64 @@ FFT1HintClass* New_FFT1HintClass(tsiMemObject* mem, short upem)
 // @ 0x008a7c90
 int* SetupStemWeights(FFT1HintClass* h, int scale, int* src, int count, int refWidth, int* out, int* pNum)
 {
-    int n = count;
-    int i = 0;
-    if (count > 0) {
-        int* e = out - 2;
-        do {
-            int v = util_FixMul(src[i], scale);
-            int lo = v - 0x10;
-            if (i > 0 && lo < e[0]) {
-                if (v < e[0]) e[0] = v;
-                if (lo < e[1]) lo = e[1];
-                lo = (e[0] + lo) >> 1;
-                e[0] = lo;
-            }
-            e[3] = v + 0x10;
-            e[2] = lo;
-            e[4] = v;
-            i++;
-            e += 3;
-        } while (i < count);
+    struct Stem { int lo; int hi; int mid; };
+    Stem* w = (Stem*)out;
+    int n = *(volatile int*)&count;
+    int i;
+    for (i = 0; i < n; i++) {
+        int mid = util_FixMul(src[i], scale);
+        int lo = mid - 0x10;
+        int hi = mid + 0x10;
+        if (i > 0 && w[i - 1].hi > lo) {
+            if (w[i - 1].hi > mid) w[i - 1].hi = mid;
+            if (lo < w[i - 1].mid) lo = w[i - 1].mid;
+            w[i - 1].hi = (w[i - 1].hi + lo) >> 1;
+            lo = w[i - 1].hi;
+        }
+        w[i].hi = hi;
+        w[i].lo = lo;
+        w[i].mid = mid;
     }
-    if (refWidth < 1) {
-        *pNum = count;
+    if (refWidth <= 0) {
+        *pNum = n;
         return pNum;
     }
     i = util_FixMul(refWidth, scale);
     unsigned u2 = (unsigned)h->onepix;
-    if ((int)u2 <= i)
+    if (i >= (int)u2)
         u2 = (unsigned)(h->pixrnd + i) & (unsigned)h->pixfix;
-    int a = i - 0x17;
-    if (i - 0x17 <= (int)(u2 - 0x2e)) a = (int)(u2 - 0x2e);
-    if (i < a) a = i;
-    int b = i + 0x46;
-    if ((int)(u2 + 0x58) <= i + 0x46) b = (int)(u2 + 0x58);
+    int lo = i - 0x17;
+    int lo2 = (int)u2 - 0x2e;
+    int a = lo > lo2 ? lo : lo2;
+    if (a > i) a = i;
+    int hi = i + 0x46;
+    int hi2 = (int)u2 + 0x58;
+    int b = hi < hi2 ? hi : hi2;
     if (b < i) b = i;
     count = 0;
-    if (n > 0) {
-        int* p3 = out + 1;
-        int* p4 = out;
-        do {
-            if (p3[1] < a || b < p3[1]) {
-                count++;
-                p4[0] = p3[-1];
-                p4[1] = p3[0];
-                p4[2] = p3[1];
-                p4 += 3;
-            } else {
-                if (p3[-1] < a) a = p3[-1];
-                if (b < p3[0]) b = p3[0];
-            }
-            p3 += 3;
-            n--;
-        } while (n != 0);
+    for (int j = 0; j < n; j++) {
+        if (w[j].mid < a || w[j].mid > b) {
+            w[count] = w[j];
+            count++;
+        } else {
+            if (w[j].lo < a) a = w[j].lo;
+            if (w[j].hi > b) b = w[j].hi;
+        }
     }
-    int k = count - 1;
-    if (k >= 0) {
-        int* q = out + count + 2 + k * 2;
-        do {
-            if (q[-1] <= i) {
-                if (k >= 0 && a < out[k * 3 + 1]) a = out[k * 3 + 1];
-                break;
-            }
-            q[0] = q[-3];
-            q[1] = q[-2];
-            q[2] = q[-1];
-            k--;
-            q -= 3;
-        } while (k >= 0);
+    int k;
+    for (k = count - 1; k >= 0; k--) {
+        if (w[k].mid <= i) {
+            if (k >= 0 && a < w[k].hi) a = w[k].hi;
+            break;
+        }
+        w[k + 1] = w[k];
     }
     k++;
-    if (k < count && out[k * 3] < b)
-        b = out[k * 3 + 1];
-    int* r = out + k * 3;
-    r[2] = i;
-    r[1] = b;
-    r[0] = a;
+    if (k < count && b > w[k].lo)
+        b = w[k].hi;
+    w[k].mid = i;
+    w[k].hi = b;
+    w[k].lo = a;
     *pNum = count + 1;
     return pNum;
 }

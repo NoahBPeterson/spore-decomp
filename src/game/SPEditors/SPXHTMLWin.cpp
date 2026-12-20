@@ -966,7 +966,7 @@ template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is n
     AutoRef() : mp(0) {}
     ~AutoRef() { if (mp) mp->Release(); }
     T** AsPPTypeParam();
-    void Assign(T* p);   // operator=(T*): AddRef new, Release old (0xb5f950)
+    __declspec(noalias) void Assign(T* p);   // operator=(T*): AddRef new, Release old (0xb5f950)
 };
 bool __cdecl CreateXHTMLButton(IWinObj** pOut);    // SP::Pollen::CreateXHTMLButton (0x6230b0)
 extern "C" cSPUIPopupMenuWin_s0062_3f90* __cdecl FUN_00623090(AutoRef<IWinObj>* p) throw(...);   // 0x623090
@@ -981,11 +981,14 @@ struct WinTextEditObj {
     ITextCtl mText;                                // +0x20c
     WinTextEditObj();                              // 0x98c110
 };
-struct FormControlRef_s0062_3f90 {   // 12-byte ref object stored as a window property
-    void* vtbl;
+struct FormControlRefBase_s0062_3f90 {
     int mnRefCount;
+    FormControlRefBase_s0062_3f90() : mnRefCount(0) {}
+    virtual void vf0();
+};
+struct FormControlRef_s0062_3f90 : FormControlRefBase_s0062_3f90 {   // 12-byte ref object stored as a window property
     FormControl* mpControl;
-    FormControlRef_s0062_3f90(FormControl* p) : mnRefCount(0), mpControl(p) {}
+    FormControlRef_s0062_3f90(FormControl* p) : mpControl(p) {}
     virtual void vf0();
 };
 struct SMessage { char pad[8]; int mId; char pad2[0x18 - 0x0c]; const wchar_t* mpData; };
@@ -1561,8 +1564,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
 // @ 0x00624080
 void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
 {
-    WinXHTMLBase* pBase = (WinXHTMLBase*)((char*)this - 0x20c);
-    if (pBase->ShouldCreate(pCtl)) {
+    if (((WinXHTMLBase*)((char*)this - 0x20c))->ShouldCreate(pCtl)) {
         TabStopNode* pAnchor = &mTabStops;
         TabStopNode* pNode = new("Editor", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) TabStopNode;
@@ -1580,11 +1582,13 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
     const wchar_t* pSize = pCtl->GetAttrValue(gAttrSize);
     const wchar_t* pReadonly = pCtl->GetAttrValue(gAttrReadonly);
 
-    bool finalize = false;
+    float margins1[4];
+    float margins2[4];
+    unsigned itemKey[3];
     switch (pCtl->mType) {
     case 0x17:   // <input>
         if (!pType)
-            break;
+            return;
         if (_wcsicmp(pType, gValButton) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
                 if (pValue)
@@ -1592,40 +1596,29 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 else
                     win.mp->SetCaption(gEmptyCaption);
             }
-            finalize = true;
-            break;
-        }
-        if (_wcsicmp(pType, gValSubmit) == 0) {
+        } else if (_wcsicmp(pType, gValSubmit) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
-                if (pValue) {
+                if (pValue)
                     win.mp->SetCaption(pValue);
-                } else {
+                else
                     win.mp->SetCaption(L"Submit");
-                    win.mp->SetCommand(0x344a710);
-                }
+                win.mp->SetCommand(0x344a710);
             }
-            finalize = true;
-            break;
-        }
-        if (_wcsicmp(pType, gValReset) == 0) {
+        } else if (_wcsicmp(pType, gValReset) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
-                if (pValue) {
+                if (pValue)
                     win.mp->SetCaption(pValue);
-                } else {
+                else
                     win.mp->SetCaption(L"Reset");
-                    win.mp->SetCommand(0x344a711);
-                }
+                win.mp->SetCommand(0x344a711);
             }
-            finalize = true;
-            break;
-        }
-        if (_wcsicmp(pType, gValText) == 0) {
+        } else if (_wcsicmp(pType, gValText) == 0) {
             void* pMem = AllocAligned(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             WinTextEditObj* pEdit = pMem ? ::new (pMem) WinTextEditObj() : 0;
             ITextCtl* pText = &pEdit->mText;
             win.Assign(pText->GetWindow());
-            float margins[4] = { gTextMarginUnit, gTextMarginUnit, gTextMarginUnit, gTextMarginUnit };
-            pText->SetMargins(margins);
+            margins1[0] = gTextMarginUnit; margins1[1] = gTextMarginUnit; margins1[2] = gTextMarginUnit; margins1[3] = gTextMarginUnit;
+            pText->SetMargins(margins1);
             ((WinTextEditObj_s0098_96c0*)pEdit)->SetMode(2);
             if (pValue)
                 pEdit->mWin.SetCaption(pValue);
@@ -1638,10 +1631,29 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             }
             win.mp->SetColorB(mColorText);
             win.mp->SetColorA(0xffccccee);
-            finalize = true;
-            break;
+        } else {
+            ((WinXHTMLBase*)this)->CreateFormControlBase(pCtl);
+            return;
         }
-        pBase->CreateFormControlBase(pCtl);
+        break;
+
+    case 0x1b:   // <button>
+        if (win.mp) {
+            IWinObj* old = win.mp;
+            win.mp = 0;
+            old->Release();
+        }
+        if (CreateXHTMLButton((IWinObj**)&win.mp)) {
+            if (pValue) {
+                win.mp->SetCaption(pValue);
+            } else if (_wcsicmp(pType, gValSubmit) == 0) {
+                win.mp->SetCaption(L"Submit");
+                win.mp->SetCommand(0x344a710);
+            } else if (_wcsicmp(pType, gValReset) == 0) {
+                win.mp->SetCaption(L"Reset");
+                win.mp->SetCommand(0x344a711);
+            }
+        }
         break;
 
     case 0x18: {   // <select>
@@ -1649,11 +1661,12 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         int rows = 1;
         if (pSize) {
             int n = (int)wcstol(pSize, 0, 0);
-            rows = (n > 1) ? n : 1;
+            int one = 1;
+            rows = *((n > one) ? &n : &one);
         }
         if (pMultiple || rows != 1) {
-            pBase->CreateFormControlBase(pCtl);
-            break;
+            ((WinXHTMLBase*)this)->CreateFormControlBase(pCtl);
+            return;
         }
         {
             cSPUILayout_s0062_3f90 layout;
@@ -1668,9 +1681,9 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             if (popup.mp) {
                 popup.mp->mField8c8 = ((IBaseObj*)((char*)this - 0x208))->GetHandle();
                 LinkNode* pAnchor = &pCtl->mChildren;
-                LinkNode* it = pAnchor;
-                LinkListBegin(pAnchor, &it);
-                Element* pCur = (Element*)it;
+                ::DomNode* pFirst;
+                ((SP::Pollen::DomHookX*)pAnchor)->GetNode(&pFirst);
+                Element* pCur = (Element*)pFirst;
                 for (;;) {
                     Element* pEnd = pAnchor->mpNext ? (Element*)((char*)pAnchor->mpNext - 4) : 0;
                     if (pCur == pEnd)
@@ -1679,13 +1692,13 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                     if (pChild->Type() == 1) {
                         Element* pElem = pCur->link.mpPrev ? (Element*)((char*)pCur->link.mpPrev - 4) : 0;
                         if (pElem->mType == 0x19) {
-                            WStringLocal text;
+                            struct WStringA : WStringLocal { int mAllocator; } text;
                             const wchar_t* pLabel = pElem->GetAttrValue(gAttrLabel);
                             if (!pLabel) {
                                 pElem->GetText((WString*)&text);
                                 pLabel = text.mpBegin;
                             }
-                            unsigned itemKey[3] = { 0xa10d844a, 0x510a95b, 0x40464100 };
+                            itemKey[0] = 0xa10d844a; itemKey[1] = 0x510a95b; itemKey[2] = 0x40464100;
                             void* pItem = popup.mp->AddMenuItem(itemKey, 0, 0, 0);
                             if (pItem)
                                 ((IWinObj*)((char*)pItem + 4))->SetCaption(pLabel);
@@ -1695,7 +1708,6 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 }
             }
         }
-        finalize = true;
         break;
     }
 
@@ -1705,8 +1717,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         WinTextEditObj* pEdit = pMem ? ::new (pMem) WinTextEditObj() : 0;
         ITextCtl* pText = &pEdit->mText;
         win.Assign(pText->GetWindow());
-        float margins[4] = { gTextMarginUnit, gTextMarginUnit, gTextMarginUnit, gTextMarginUnit };
-        pText->SetMargins(margins);
+        margins2[0] = gTextMarginUnit; margins2[1] = gTextMarginUnit; margins2[2] = gTextMarginUnit; margins2[3] = gTextMarginUnit;
+        pText->SetMargins(margins2);
         pText->SetMaxLength(0xff);
         ((WinTextEditObj_s0098_96c0*)pEdit)->SetMode(2);
         pText->SetAlign(2);
@@ -1714,45 +1726,26 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             pText->SetFlags(1, 1);
         win.mp->SetColorB(mColorText);
         win.mp->SetColorA(0xffffffff);
-        if (mpFontEdit)
-            pText->SetFont(1, mpFontEdit->GetFont());
-        if (mpFontBody)
-            pText->SetFont(0, mpFontBody->GetFont());
+        IFontRef* pFontEdit = mpFontEdit;
+        if (pFontEdit)
+            pText->SetFont(1, pFontEdit->GetFont());
+        IFontRef* pFontBody = mpFontBody;
+        if (pFontBody)
+            pText->SetFont(0, pFontBody->GetFont());
         ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pDisabled)
             win.mp->SetFlag(2, 0);
-        finalize = true;
         break;
     }
-
-    case 0x1b:   // <button>
-        if (win.mp) {
-            IWinObj* old = win.mp;
-            win.mp = 0;
-            old->Release();
-        }
-        if (CreateXHTMLButton(win.AsPPTypeParam())) {
-            if (pValue) {
-                win.mp->SetCaption(pValue);
-            } else if (_wcsicmp(pType, gValSubmit) == 0) {
-                win.mp->SetCaption(L"Submit");
-                win.mp->SetCommand(0x344a710);
-            } else if (_wcsicmp(pType, gValReset) == 0) {
-                win.mp->SetCaption(L"Reset");
-                win.mp->SetCommand(0x344a711);
-            }
-        }
-        finalize = true;
-        break;
 
     default:
-        pBase->CreateFormControlBase(pCtl);
-        break;
+        ((WinXHTMLBase*)this)->CreateFormControlBase(pCtl);
+        return;
     }
 
-    if (finalize && win.mp) {
+    if (win.mp) {
         ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("UI/FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);

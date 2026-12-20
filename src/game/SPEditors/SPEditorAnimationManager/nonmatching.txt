@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-0059dc70 1587 GetAnimation: complete; register allocation/frame (0x70 vs 0x90) differs, all 36 calls/vtable slots in order, size 1801 vs 1763 b66 lead: 0x0059dc70 (b64 best 1772/1763 B, 601 vs 595 instructions, one tail-duplicated AutoRefCount release): read b64 report, then the largest structural difference left
+0059dc70 1587 GetAnimation: complete; register allocation/frame (0x70 vs 0x90) differs, all 36 calls/vtable slots in order, size 1801 vs 1763
