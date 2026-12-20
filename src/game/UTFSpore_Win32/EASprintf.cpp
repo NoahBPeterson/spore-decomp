@@ -276,6 +276,7 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
     pData->mnType = nType;
     return p + 1;
 }
+// @ 0x009370d0
 __declspec(noinline) static const char* ReadFormat8(va_list* pArguments, const char* pFormat,
                                                     FormatData8* pData) {
     return ReadFormatT(pArguments, pFormat, pData);
@@ -367,6 +368,7 @@ static __forceinline C* WriteIntegerT(unsigned int nValue, FormatData8* pData, C
     }
     return p;
 }
+// @ 0x00937510
 __declspec(noinline) static char* WriteInteger8(unsigned int nValue, FormatData8* pData, char* pBufferEnd) {
     return WriteIntegerT(nValue, pData, pBufferEnd);
 }

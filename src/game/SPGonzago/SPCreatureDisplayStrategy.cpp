@@ -1190,6 +1190,113 @@ struct cCreatureTimerBar_s00d2bc90 {
 };
 // ---- items of slice s00d2aec0 end
 
+// declarations for the s00d2aec0 helpers moved into this file (0x00d2b5f0 .. 0x00d2bc60)
+struct cAchievementsController_s00d2b5f0 {
+    void AwardAchievement(uint32_t id);                             // 0x00676710
+    bool HasAchievement(uint32_t id);                               // 0x006766f0
+    void AutoTest(uint32_t id, int value);                          // 0x00676e90
+};
+cAchievementsController_s00d2b5f0* GetAchievementsController_s00d2b5f0();  // 0x00675250
+struct ITerrainSphere_s00d2b5f0 {
+    int32_t GetSurfaceKind();                                       // 0x00c75420
+};
+struct cNounManagerTerrain_s00d2b5f0 {
+    ITerrainSphere_s00d2b5f0* GetCurrentTerrainSphere();            // 0x00f67d90
+};
+cNounManagerTerrain_s00d2b5f0* GetNounManagerTerrain_s00d2b5f0();   // 0x00b3d300
+
+struct cPosseMessage_s00d2b8c0 {
+    uint8_t pad00[8];
+    void*   mpMember;                                               // +0x08
+};
+struct cPosseSimulator_s00d2b8c0 {
+    static cPosseSimulator_s00d2b8c0* Instance();                   // 0x00d539d0
+    void RemovePosseMember(void* member, int a, int b);             // 0x00d53490
+    uint32_t GetMemberCount();                                      // 0x00d52e10
+};
+
+struct cGonzagoTimerLike_s00d2ba60 {
+    cGonzagoTimerLike_s00d2ba60();                                  // 0x00b63890 constructor
+    void ShutdownTimer();                                           // 0x00b638b0
+    uint32_t mStorage[8];                                           // complete 0x20-byte timer view
+};
+struct IRefV08_s00d2ba60 {
+    virtual void V00(); virtual void V04();
+    virtual void Release();                                         // +0x08
+};
+struct cTimerBarHost_s00d2ba60 {
+    uint8_t        mVisible;                                        // +0x00
+    uint8_t        pad01[3];
+    IRefV08_s00d2ba60* mpRef;                                       // +0x04
+    uint8_t        pad08[0x38 - 0x08];
+    cGonzagoTimerLike_s00d2ba60 mTimerA;                            // +0x38
+    cGonzagoTimerLike_s00d2ba60 mTimerB;                            // +0x58
+    cTimerBarHost_s00d2ba60();
+    void Terminate();
+};
+
+struct cSPUILayoutFull_s00d2bac0 {
+    virtual void V00();
+    virtual void AddRef();                                          // +0x04
+    virtual void Release();                                         // +0x08
+    virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06();
+    virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10();
+    virtual void V11(); virtual void V12();
+    virtual Vec4_s00d2aec0* GetRect();                              // +0x34
+    virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17();
+    virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21();
+    virtual void V22(); virtual void V23();
+    virtual void SetRect(Vec4_s00d2aec0* pRect);                    // +0x60
+    cSPUILayoutFull_s00d2bac0* ctor();                              // 0x00810000
+    bool Init(const wchar_t* pName, uint32_t a, int b, uint32_t c); // 0x00812160
+    cUIWindow_s00d2aec0* FindWindowByIDPair(uint32_t id, int a);    // 0x008105b0
+};
+void* FUN_00f473a0(int size, const char* pTag, int a, int b, int c, int d);  // 0x00f473a0
+Vec4_s00d2aec0* SPUIHelpers_GetMainWindowArea(Vec4_s00d2aec0* pOut); // 0x00805ea0
+extern const float g_01471064;                                      // 0x01471064
+struct cTimerBarFull_s00d2bac0 {
+    uint8_t          mVisible;                                      // +0x00
+    uint8_t          pad01[3];
+    cSPUILayoutFull_s00d2bac0* mpLayout;                            // +0x04
+    Vec4_s00d2aec0   mRectA;                                        // +0x08
+    Vec4_s00d2aec0   mRectB;                                        // +0x18
+    Vec4_s00d2aec0   mRectC;                                        // +0x28
+    void Init();
+};
+static inline void CopyRect_s00d2bac0(Vec4_s00d2aec0& dst, const Vec4_s00d2aec0* src)
+{
+    dst.x = src->x;
+    dst.y = src->y;
+    dst.z = src->z;
+    dst.w = src->w;
+}
+
+struct cCreatureTimerBar_s00d2bc60 {
+    uint8_t  mVisible;                                              // +0x00
+    uint8_t  pad01[3];
+    cSPUILayoutBar_s00d2aec0* mpLayout;                             // +0x04
+    void Shutdown();
+    void SetVisibility(bool visible);
+};
+
+// @ 0x00d2b5f0
+void AwardCreatureAchievements()
+{
+    cAchievementsController_s00d2b5f0* ctrl = GetAchievementsController_s00d2b5f0();
+    ctrl->AwardAchievement(0x8f5e1285u);
+    if (ctrl->HasAchievement(0x6e36e67fu))
+        ctrl->AwardAchievement(0x6e36e67fu);
+    if (ctrl->HasAchievement(0xba577381u))
+        ctrl->AwardAchievement(0xba577381u);
+    if (ctrl->HasAchievement(0x94f5e078u))
+        ctrl->AwardAchievement(0x94f5e078u);
+    if (ctrl->HasAchievement(0x838a3cf4u))
+        ctrl->AwardAchievement(0x838a3cf4u);
+    ctrl->AutoTest(0x8baf77deu, 1);
+    if (GetNounManagerTerrain_s00d2b5f0()->GetCurrentTerrainSphere()->GetSurfaceKind() == 2)
+        ctrl->AwardAchievement(0x24545cdfu);
+}
+
 // @ 0x00d2b6b0
 void __stdcall RefreshSimBar(cSimBarHost_s00d2aec0* pOwner)
 {
@@ -1248,6 +1355,17 @@ void cCreatureDisplayStrategyC_s00d2aec0::UpdateTimerVisibility(cTimerVisTarget_
         mpTimerB->Hide(0);
 }
 
+// @ 0x00d2b8c0
+bool __stdcall OnRemovePosseMemberMessage_s00d2b8c0(uint32_t msg, cPosseMessage_s00d2b8c0* pMsg)
+{
+    if (msg == 0x14051500u)
+    {
+        void* pMember = pMsg->mpMember;
+        cPosseSimulator_s00d2b8c0::Instance()->RemovePosseMember(pMember, 1, 0);
+    }
+    return false;
+}
+
 // @ 0x00d2b8f0
 void cCreatureDisplayStrategyB_s00d2aec0::RemoveUIForPosseMember(void* pMember)
 {
@@ -1260,6 +1378,59 @@ void cCreatureDisplayStrategyB_s00d2aec0::RemoveUIForPosseMember(void* pMember)
     if (mpPosse->mItems.Size() != 0)
         return;
     mpPosse->SetSelectedItem(0);
+}
+
+// @ 0x00d2ba60
+cTimerBarHost_s00d2ba60::cTimerBarHost_s00d2ba60()
+    : mVisible(1), mpRef((_ReadWriteBarrier(), static_cast<IRefV08_s00d2ba60*>(0)))
+{
+}
+
+// @ 0x00d2ba90
+void cTimerBarHost_s00d2ba60::Terminate()
+{
+    mTimerB.ShutdownTimer();
+    mTimerA.ShutdownTimer();
+    IRefV08_s00d2ba60* pRef = mpRef;
+    if (pRef)
+        pRef->Release();
+}
+
+// @ 0x00d2bac0
+void cTimerBarFull_s00d2bac0::Init()
+{
+    if (mpLayout)
+        return;
+
+    void* pMem = FUN_00f473a0(0x18, "Simulator", 0, 0, 0, 0);
+    cSPUILayoutFull_s00d2bac0* pNew = pMem ? ((cSPUILayoutFull_s00d2bac0*)pMem)->ctor() : 0;
+    cSPUILayoutFull_s00d2bac0* pOld = mpLayout;
+    if (pNew != pOld)
+    {
+        if (pNew)
+            pNew->AddRef();
+        mpLayout = pNew;
+        if (pOld)
+            pOld->Release();
+    }
+
+    mpLayout->Init(L"CreatureTimerBar", 0x40464100u, 1, 0x5b598fau);
+
+    cUIWindow_s00d2aec0* pWin = mpLayout->FindWindowByIDPair(0x33a11d87u, 1);
+    Vec4_s00d2aec0* pRect = pWin->GetRect();
+    float height = pRect->z - pRect->x;
+    Vec4_s00d2aec0 placement;
+    placement.x = height;
+    Vec4_s00d2aec0 area;
+    SPUIHelpers_GetMainWindowArea(&area);
+    placement.y = (area.z - area.x) * g_01471064 - height * g_01471064;
+    placement.z = pRect->y;
+    placement.w = placement.y + height;
+    pWin->SetRect(&placement);
+
+    CopyRect_s00d2bac0(mRectA, mpLayout->FindWindowByIDPair(0x938ff6d1u, 1)->GetRect());
+    CopyRect_s00d2bac0(mRectB, mpLayout->FindWindowByIDPair(0x938ff6d2u, 1)->GetRect());
+    CopyRect_s00d2bac0(mRectC, mpLayout->FindWindowByIDPair(0x938ff6d3u, 1)->GetRect());
 }
 
 // @ 0x00d2b950
@@ -1290,6 +1461,19 @@ void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
     cPosseItem_s00d2aec0* pNew = pMem ? ((cPosseItem_s00d2aec0*)pMem)->Init((unsigned)g_15a5538) : 0;
     mpPosse->AddItem(pNew);
     mpPosse->SetSelectedItem((void*)1);
+}
+
+// @ 0x00d2bc60
+void cCreatureTimerBar_s00d2bc60::Shutdown()
+{
+    if (mpLayout)
+        mpLayout->Shutdown(1);
+    cSPUILayoutBar_s00d2aec0* pLayout = mpLayout;
+    if (pLayout)
+    {
+        mpLayout = 0;
+        pLayout->Release();
+    }
 }
 
 // @ 0x00d2bc90

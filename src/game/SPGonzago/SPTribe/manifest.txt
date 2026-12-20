@@ -1,4 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribe.cpp  _FUN_00c8e3a0  00c8e3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?CreateHutEffect@cTribeToolView@@QAEXXZ  00c93000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  _FUN_00c93700@8  00c93700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  @FUN_00c967a0@8  00c967a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?RemoveObject@World@port_00c96e90@@QAEXPAUObject@2@@Z  00c96e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Activate@cTribeSpawnPart_s00c9_a8b0@@QAEXXZ  00c9a8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_AsInterface@@YIPAXPAUTribe@@HI@Z  00c8e420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Community_IsPlayer@@YI_NPAUTribe@@@Z  00c8e4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e570@@YGXPAX@Z  00c8e570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -92,11 +92,18 @@ class Navigator { public:
 namespace EA {
 namespace UTFWinControls {
 class BasicFactory_RelativeNavigator { public:
+    char const* GetClassNameById(int);                                  // 00980750
     Navigator* CreateInstance(int unused, void* alloc);                // 00980b70
 };
 }
 }
 // ---- items of slice s00980760 end
+
+// @ 0x00980750
+char const* EA::UTFWinControls::BasicFactory_RelativeNavigator::GetClassNameById(int)
+{
+    return "RelativeNavigator";
+}
 
 // @ 0x00980760
 bool EA::UTFWinControls::Navigator::Navigate(void* mgr, int cmd)

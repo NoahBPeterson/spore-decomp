@@ -1021,6 +1021,102 @@ void ResourceCache::C(Key* e)
     sub.Update(&t);
 }
 
+// 0x006b1000 flushes a 16-byte-key area list; no 16-byte key / two-interface pair exists in the headers, so it keeps
+// its own (header-independent) stand-ins in this namespace, as the slice did.
+namespace port_006b1000 {
+struct Key {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    unsigned mnExtra;
+};
+struct Manager {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Notify(int nEvent, const Key& key) = 0;            // +0x3c
+};
+Manager* __cdecl GetManager();                                      // 0x0067de30
+struct Sink {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Remove(const Key& key) = 0;                        // +0x40
+};
+static inline Key* Copy(const Key* pFirst, const Key* pLast, Key* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+static inline void Destroy(Key* pFirst, Key* pLast)
+{
+    for (; pFirst < pLast; ++pFirst)
+        pFirst->~Key();
+}
+// eastl::vector<Key>
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    Key* begin() { return mpBegin; }
+    Key* end() { return mpEnd; }
+    Key* erase(Key* first, Key* last)
+    {
+        Key* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct CacheArea {
+    int              mnData00[2];
+    __int64 mnTotal;                   // +0x08
+    KeyVector        mKeys;         // +0x10
+    __int64 Flush(Sink* pSink);
+};
+
+// @ 0x006b1000
+__int64 CacheArea::Flush(Sink* pSink)
+{
+    for (Key *p = mKeys.begin(), *pEnd = mKeys.end(); p != pEnd; ++p) {
+        if (p->mnType == 0xb1b104)
+            GetManager()->Notify(1, *p);
+        pSink->Remove(*p);
+    }
+    const __int64 nTotal = mnTotal;
+    mnTotal = 0;
+    mKeys.clear();
+    return nTotal;
+}
+}  // namespace port_006b1000
+
 // @ 0x006b17a0
 void ResourceCache::Init()
 {

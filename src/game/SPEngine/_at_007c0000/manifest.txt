@@ -1,0 +1,25 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007c0000.cpp  ?FUN_007c3910@@YAXXZ  007c3910  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?FUN_007c3c90@cViewer_s007c3ba0@@QAEMXZ  007c3c90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Alloc@SerializedArray@@QAEPAXXZ  007c5490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOne@@YAPAXPAXPAUResourceHolder@@@Z  007c54b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOneToObject@@YAXPAXHPAUResMgr1@@@Z  007c54f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveManyToObject@@YAXPAXHPAUResMgr1@@@Z  007c55d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveManyToObject2@@YAHPAXPAUResMgr1@@@Z  007c5630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?SerializeArray@@YAHHPAH@Z  007c56a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?RegFF0000C@@YAXXZ  007c56e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?RegFF0000@@YAXXZ  007c5700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?RegFF0001C@@YAXXZ  007c5720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?RegFF0001@@YAXXZ  007c5740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?RegFF0002C@@YAXXZ  007c57c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?IsType1Or9@@YAHH@Z  007c57e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?IsType9to11@@YAHH@Z  007c5800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?InitDesc@@YAXPAUSomeDesc@@IGGE@Z  007c5a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?WriteImageFile@@YAHPADPAX@Z  007c5f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Mode@cRandom@@QAEHXZ  007c78c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Query@cRandom@@QAEHH@Z  007c78e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Read@cRandom@@QAEHPAXH@Z  007c7910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Reset@cRandom@@QAE_NXZ  007c7980  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed960@cConfigManagerS@@QAEXXZ  007cd960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed990@cConfigManagerS@@QAEXXZ  007cd990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed9C0@cConfigManagerS@@QAE_NXZ  007cd9c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

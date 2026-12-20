@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextFont.cpp  ?Release@Font@RT@@QAEHXZ  0088b580  /O2 /MD /GS- /GR- /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFont.cpp  ??0Font@RT@@QAE@PAX@Z  0088b5b0  /O2 /MD /GS- /GR- /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFont.cpp  ?SetupSupportedScriptSet@Font@RT@@QAEXXZ  0088b640  /O2 /MD /GS- /GR- /TP /Isrc/game/include

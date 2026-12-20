@@ -9,6 +9,7 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?A@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@H@Z  006b0ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?B@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@@Z  006b0d20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?C@ResourceCache@@QAEXPAVKey@ResourceMan@EA@@@Z  006b0d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?Flush@CacheArea@port_006b1000@@QAE_JPAUSink@2@@Z  006b1000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?Shutdown@ResourceCache@@QAEXXZ  006b1860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?FlushStream@ResourceCache@@QAEXXZ  006afe80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ??1CacheRecordProxy@@QAE@XZ  006af8a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

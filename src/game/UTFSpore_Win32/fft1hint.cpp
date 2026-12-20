@@ -1058,10 +1058,35 @@ static __declspec(noinline) FFT1HintClass* FFT1HintClass_releaseMem_impl(FFT1Hin
     return h;
 }
 
-// 0x008a8ff0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008a8ff0/s008a8ff0.cpp
+// 0x008a8ff0: this hand-written wrapper is not byte-exact; the byte-exact version is FUN_008a8ff0 below.
 void FFT1HintClass_releaseMem(FFT1HintClass* h)
 {
     FFT1HintClass_releaseMem_impl(h);
+}
+
+// @ 0x008a8ff0
+extern "C" int __cdecl FUN_008a8ff0(FFT1HintClass* h)
+{
+    h->numSnapV = 0;
+    h->numSnapH = 0;
+    h->numSnapVZones = 0;
+    h->numSnapHZones = 0;
+    h->numxOrus = 0;
+    h->numyOrus = 0;
+    h->numxbgcount = 0;
+    h->numybgcount = 0;
+    h->num_tcb = 0;
+    h->numextraXStroke = 0;
+    h->numextraYStroke = 0;
+    h->numextraXEdge = 0;
+    h->numextraYEdge = 0;
+    int* p;
+    p = (int*)h->ybgcount_ptr; for (int i = 0; i < 10; i++) p[i] = 0;
+    p = (int*)h->xbgcount_ptr; for (int i = 0; i < 10; i++) p[i] = 0;
+    p = (int*)h->ygcount_ptr;  for (int i = 0; i < 10; i++) p[i] = 0;
+    p = (int*)h->xgcount_ptr;  for (int i = 0; i < 10; i++) p[i] = 0;
+    h->numHintSets = 0;
+    return (int)h;
 }
 
 // @ 0x008a90f0

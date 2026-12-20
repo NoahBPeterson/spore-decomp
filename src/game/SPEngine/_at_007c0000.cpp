@@ -1,0 +1,594 @@
+// Functions near 0x007c0000 whose source used to live only in match/slices.
+#include "types.h"
+#include <xmmintrin.h>
+#include <string.h>
+#include <math.h>
+#include <stdio.h>
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+// ---- hashtable helpers (0x007c3910) ----
+struct HNode { unsigned key; int value; HNode* next; };
+struct HMap {
+    HNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    void DoFreeNodes(HNode** b, unsigned n);
+};
+struct HMapHolder { int pad; HMap m; };
+extern HMapHolder gTable;
+void FUN_00761130(int);
+
+// @ 0x007c3910
+void FUN_007c3910()
+{
+    HNode* n = *gTable.m.mpBucketArray;
+    HNode** p = gTable.m.mpBucketArray;
+    if (!n) {
+        ++p;
+        while (!*p) ++p;
+        n = *p;
+    }
+    HNode* end = gTable.m.mpBucketArray[gTable.m.mnBucketCount];
+    while (n != end) {
+        FUN_00761130(n->value);
+        n = n->next;
+        if (!n) { do { n = *++p; } while (!n); }
+    }
+    gTable.m.DoFreeNodes(gTable.m.mpBucketArray, gTable.m.mnBucketCount);
+    gTable.m.mnElementCount = 0;
+}
+
+// ---- cViewer camera accessor (0x007c3c90) ----
+struct Camera_s007c3ba0 { char pad[0x70]; float mNearPlane; };
+struct cViewer_s007c3ba0 {
+    char pad[0x170];
+    Camera_s007c3ba0* mCamera;
+    float FUN_007c3c90();
+};
+
+// @ 0x007c3c90
+float cViewer_s007c3ba0::FUN_007c3c90() { return mCamera->mNearPlane; }
+
+// ---- rw arena / resource helpers (0x007c5490 - 0x007c5a40) ----
+struct rwArena {
+    char pad[0x40];
+    int ObjectToId(int id);   // 0x11e3c30
+    int IdToObject(int id);   // 0x11e2300
+};
+struct ArenaInner { rwArena* m_arena; };
+struct ResMgr1 { char pad[0x80]; ArenaInner* m_inner; };
+struct ResourceHolder { char pad[0x1c]; ResMgr1* m_mgr; };
+struct rwArray { char pad[0x14]; int m_count; float* Get(int i); };
+
+extern "C" void* ArenaTypeRegGetType(int type);    // 0x11e22c0
+extern "C" void* OpNewArray(void* p, int a, int b); // 0x11e073e
+
+struct SerializedArray {
+    char pad[8];
+    void* mData;   // +8
+    int   mCount;  // +0xc
+    void* Alloc();
+};
+
+// @ 0x007c5490
+void* SerializedArray::Alloc() {
+    return OpNewArray(mData, 0, mCount * 4);
+}
+
+// @ 0x007c54b0
+void* ResolveOne(void* obj, ResourceHolder* holder) {
+    struct Obj3c { char pad[0x3c]; int mId; };
+    Obj3c* o = (Obj3c*)obj;
+    int id = o->mId;
+    int result;
+    if (id == 0) {
+        result = -1;
+    } else {
+        ArenaInner* inner = holder->m_mgr->m_inner;
+        result = inner->m_arena->ObjectToId(id);
+    }
+    o->mId = result;
+    return holder;
+}
+
+// @ 0x007c54f0
+void ResolveOneToObject(void* obj, int unused, ResMgr1* mgr) {
+    int id = *(int*)((char*)obj + 0x3c);
+    int result;
+    if (id == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(id);
+    }
+    *(int*)((char*)obj + 0x3c) = result;
+}
+
+// @ 0x007c5520
+int ResolveAllOne(void* obj, ResMgr1* mgr) {
+    int* p = (int*)((char*)obj + 0x3c);
+    if (*p == -1) {
+        *p = 0;
+        return 1;
+    }
+    *p = mgr->m_inner->m_arena->IdToObject(*p);
+    return 1;
+}
+
+// @ 0x007c5560
+void* ResolveMany(void* a, ResourceHolder* holder) {
+    int n = *(int*)((char*)a + 4);
+    for (int i = 0; i < n; i++) {
+        int* e = (int*)(*(void**)a);
+        int id = e[i * 2 + 1];
+        int r = (id == 0) ? -1 : holder->m_mgr->m_inner->m_arena->ObjectToId(id);
+        ((int*)*(void**)a)[i * 2 + 1] = r;
+    }
+    if (*(void**)a == 0) {
+        *(int*)a = -1;
+        return holder;
+    }
+    *(int*)a = holder->m_mgr->m_inner->m_arena->ObjectToId(*(int*)a);
+    return holder;
+}
+
+// @ 0x007c55d0
+void ResolveManyToObject(void* a, int unused, ResMgr1* mgr) {
+    int id0 = *(int*)a;
+    int x;
+    if (id0 == -1) {
+        x = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        x = inner->m_arena->IdToObject(id0);
+    }
+    *(int*)a = x;
+    for (int i = 0; i < *(int*)((char*)a + 4); i++) {
+        int id = ((int*)(*(void**)a))[i * 2 + 1];
+        int r;
+        if (id == -1) {
+            r = 0;
+        } else {
+            ArenaInner* inner = mgr->m_inner;
+            r = inner->m_arena->IdToObject(id);
+        }
+        ((int*)(*(void**)a))[i * 2 + 1] = r;
+    }
+}
+
+// @ 0x007c5630
+int ResolveManyToObject2(void* a, ResMgr1* mgr) {
+    int id0 = *(int*)a;
+    int x;
+    if (id0 == -1) {
+        x = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        x = inner->m_arena->IdToObject(id0);
+    }
+    *(int*)a = x;
+    for (int i = 0; i < *(int*)((char*)a + 4); i++) {
+        int id = ((int*)(*(void**)a))[i * 2 + 1];
+        int r;
+        if (id == -1) {
+            r = 0;
+        } else {
+            ArenaInner* inner = mgr->m_inner;
+            r = inner->m_arena->IdToObject(id);
+        }
+        ((int*)(*(void**)a))[i * 2 + 1] = r;
+    }
+    return 1;
+}
+
+// @ 0x007c56a0
+int SerializeArray(int out, int* src) {
+    if (out == 0) out = src[2];
+    rwArray* arr = (rwArray*)src[0];
+    for (u32 i = 0; i < (u32)arr->m_count; i++)
+        ((float*)out)[i] = *arr->Get((int)i);
+    return 1;
+}
+
+// @ 0x007c56e0
+void RegFF0000C() {
+    void* t = ArenaTypeRegGetType(0xff0000);
+    if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveAllOne;
+}
+
+// @ 0x007c5700
+void RegFF0000() {
+    void* t = ArenaTypeRegGetType(0xff0000);
+    if (t) {
+        *(void**)((char*)t + 4) = (void*)&ResolveOne;
+        *(void**)((char*)t + 8) = (void*)&ResolveOneToObject;
+    }
+}
+
+// @ 0x007c5720
+void RegFF0001C() {
+    void* t = ArenaTypeRegGetType(0xff0001);
+    if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveManyToObject2;
+}
+
+// @ 0x007c5740
+void RegFF0001() {
+    void* t = ArenaTypeRegGetType(0xff0001);
+    if (t) {
+        *(void**)((char*)t + 4) = (void*)&ResolveMany;
+        *(void**)((char*)t + 8) = (void*)&ResolveManyToObject;
+    }
+}
+
+int ResolveFF0002(void*, ResMgr1*);   // 0x007c5760, owned by another slice
+
+// @ 0x007c57c0
+void RegFF0002C() {
+    void* t = ArenaTypeRegGetType(0xff0002);
+    if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveFF0002;
+}
+
+// @ 0x007c57e0
+int IsType1Or9(int p) {
+    char c = *(char*)(p + 2);
+    if (c == 1 || c == 9) return 1;
+    return 0;
+}
+
+// @ 0x007c5800
+int IsType9to11(int p) {
+    char c = *(char*)(p + 2);
+    if (c == 9 || c == 10 || c == 11) return 1;
+    return 0;
+}
+
+// @ 0x007c5820
+int CompareRows(int base, int count, int stride, int idx) {
+    if (idx == count - 1) return 0;
+    const char* a = (const char*)(base + idx * stride);
+    const char* b = (const char*)(base + (idx + 1) * stride);
+    int n = stride;
+    while (n >= 4) {
+        if (*(const int*)a != *(const int*)b) return 0;
+        a += 4; b += 4; n -= 4;
+    }
+    if (n > 0) {
+        if (a[0] != b[0]) return 0;
+        if (n > 1 && a[1] != b[1]) return 0;
+        if (n > 2 && a[2] != b[2]) return 0;
+    }
+    if (count > 1) return 1;
+    if (idx < count - 2) {
+        const char* c = (const char*)(base + (idx + 2) * stride);
+        n = stride;
+        while (n >= 4) {
+            if (*(const int*)b != *(const int*)c) return 0;
+            b += 4; c += 4; n -= 4;
+        }
+        if (n > 0) {
+            if (b[0] != c[0]) return 0;
+            if (n > 1 && b[1] != c[1]) return 0;
+            if (n > 2 && b[2] != c[2]) return 0;
+        }
+    }
+    return 1;
+}
+
+// 0x007c5820's row test, written out because its index argument arrives in edi (not expressible in
+// C): true when row <row> and row <row+1> are identical. count/stride are truncated like the
+// helper's own `movzx word` loads, and a stride of 0 or 1 also compares row <row+2>.
+static int AdjacentRowsMatch(int base, u32 cnt, u32 st, u32 row) {
+    if (row == cnt - 1) return 0;
+    const char* a = (const char*)(base + row * st);
+    const char* b = (const char*)(base + (row + 1) * st);
+    for (u32 j = 0; j < st; j++)
+        if (a[j] != b[j]) return 0;
+    if (st > 1) return 1;
+    if ((int)row >= (int)cnt - 2) return 0;
+    const char* c = (const char*)(base + (row + 2) * st);
+    for (u32 j = 0; j < st; j++)
+        if (b[j] != c[j]) return 0;
+    return 1;
+}
+
+// @ 0x007c5920
+u32 FindMatch(int base, int p2, int p3, int stride, int mode) {
+    u32 n = (u32)p3 & 0xffff;
+    u32 idx = (u32)p2 & 0xffff;
+    u32 eax = n - 1;
+    u8 k = 2;
+    if (idx == n - 1) return (eax & ~0xffu) | 1;
+    if (idx == n - 2) return (eax & ~0xffu) | 2;
+    if (mode == 1) {
+        if ((int)(idx + 2) >= (int)n) return (eax & ~0xffu) | k;
+        u32 st = (u32)stride & 0xffff;
+        const char* row = (const char*)(base + idx * st);
+        for (;;) {
+            const char* other = (const char*)(base + (idx + k) * st);
+            int differs = 0;
+            for (u32 j = 0; j < st; j++) {
+                if (row[j] != other[j]) { differs = 1; break; }
+            }
+            if (differs) return ((u32)other & ~0xffu) | k;
+            k++;
+            if (k == 0x80) return ((u32)other & ~0xffu) | 0x80;
+            if ((int)(idx + k) >= (int)n)
+                return ((u32)(base + (idx + k) * st) & ~0xffu) | k;
+        }
+    } else {
+        if ((int)(idx + 2) >= (int)n) return (eax & ~0xffu) | k;
+        u32 st = (u32)stride & 0xffff;
+        for (;;) {
+            if (AdjacentRowsMatch(base, n, st, idx + k)) return k;
+            k++;
+            if (k == 0x80) return 0x80;
+            if ((int)(idx + k) >= (int)n)
+                return ((idx + k) & ~0xffu) | k;
+        }
+    }
+}
+
+// ---- viewport/rect descriptor initializer ----
+struct SomeDesc {
+    u8 b0, b1, b2, b3;   // +0
+    u16 w4;              // +4
+    u16 w6;              // +6
+    u8  b8;              // +8
+    u8  b9;              // +9
+    u16 wa;              // +a
+    u16 wc;              // +c
+    u16 we;              // +e
+    u16 w10;             // +10
+    u8  b12;             // +12
+    u8  b13;             // +13
+    u32 d14;             // +14
+    u32 d18;             // +18
+    u32 d1c;             // +1c
+};
+
+// @ 0x007c5a40
+void InitDesc(SomeDesc* d, u32 p2, u16 p3, u16 p4, u8 p5) {
+    d->b0 = 0;
+    d->b1 = 0;
+    d->b2 = 0;
+    d->w4 = 0;
+    d->w6 = 0;
+    d->b8 = 0;
+    d->wa = 0;
+    d->wc = 0;
+    d->we = p3;
+    d->w10 = p4;
+    d->b12 = p5;
+    d->b13 = 0x20;
+    d->d14 = 0;
+    d->d18 = 0;
+    d->d1c = p2;
+}
+
+// ---- image writing (0x007c5a90) ----
+extern "C" int FUN_007c5820(void);
+extern "C" int FUN_007c5920(void);
+
+// @ 0x007c5a90
+int WriteScan(FILE* f, const u8* d, u8* base) {
+    u32 px = (u32)(d[0x12] >> 3);
+    u16 row = 0;
+    if (*(const u16*)(d + 0xe) == 0) return 0;
+    do {
+        int cmp = FUN_007c5820();
+        u8 n = (u8)FUN_007c5920();
+        u8 tag = (u8)(n - 1);
+        if (cmp == 1) tag |= 0x80;
+        if (fwrite(&tag, 1, 1, f) != 1) return 3;
+        u32 sz = px;
+        if (cmp != 1) sz = (u32)n * px;
+        if (fwrite(base + (u32)row * px, sz, 1, f) != 1) return 3;
+        row = (u16)(row + n);
+    } while (row < *(const u16*)(d + 0xe));
+    return 0;
+}
+
+// @ 0x007c5b90
+u32 WriteImage(FILE* f, const u8* d) {
+    u32 local;
+    if (fwrite(d, 1, 1, f) != 1) return 3;
+    if (d[1] != 0 && d[1] != 1) return 4;
+    if (fwrite(d + 1, 1, 1, f) != 1) return 3;
+    u8 fmt = d[2];
+    if (fmt == 0) return 6;
+    if (fmt != 1 && fmt != 2 && fmt != 3 && fmt != 9 && fmt != 10 && fmt != 11)
+        return 5;
+    if (fwrite(d + 2, 1, 1, f) != 1) return 3;
+
+    int t = IsType1Or9((int)d);
+    if (t != 0 && d[1] == 0) return 7;
+    if (t == 0) {
+        if (d[1] == 1) return 8;
+    } else if (d[1] == 1) {
+        if (*(const u16*)(d + 6) == 0) return 9;
+        u8 bd = d[8];
+        if (bd != 0x10 && bd != 0x18 && bd != 0x20) return 10;
+    }
+
+    local = *(const u16*)(d + 4);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+    local = *(const u16*)(d + 6);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+    if (fwrite(d + 8, 1, 1, f) != 1) return 3;
+    local = *(const u16*)(d + 10);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+    local = *(const u16*)(d + 0xc);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+
+    if (*(const u16*)(d + 0xe) == 0 || *(const u16*)(d + 0x10) == 0) return 0xb;
+    local = *(const u16*)(d + 0xe);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+    local = *(const u16*)(d + 0x10);
+    if (fwrite(&local, 2, 1, f) != 1) return 3;
+
+    u8 bpp = d[0x12];
+    if (bpp != 8) {
+        if (bpp != 0x10 && bpp != 0x18 && bpp != 0x20) return 0xc;
+        if (IsType1Or9((int)d) != 0) return 0xc;
+    }
+    if (fwrite(d + 0x12, 1, 1, f) != 1) return 3;
+    if (fwrite(d + 0x13, 1, 1, f) != 1) return 3;
+
+    if (d[0] != 0 && fwrite(d + 0x14, d[0], 1, f) != 1) return 3;
+    if (d[1] == 1) {
+        void* p = (void*)(((int)((u32)*(const u16*)(d + 4) * d[8]) >> 3) + *(const int*)(d + 0x18));
+        u32 n = (u32)((int)((u32)*(const u16*)(d + 6) * d[8]) >> 3);
+        if (fwrite(p, n, 1, f) != 1) return 3;
+    }
+
+    if (IsType9to11((int)d) == 0) {
+        int n = (int)((u32)*(const u16*)(d + 0x10) * *(const u16*)(d + 0xe) * d[0x12]);
+        if (fwrite(*(void**)(d + 0x1c), (u32)((n + (n >> 0x1f & 7)) >> 3), 1, f) != 1)
+            return 3;
+    } else {
+        u32 i = 0;
+        if (*(const u16*)(d + 0x10) != 0) {
+            do {
+                u32 r = WriteScan(f, d, 0);
+                if (r != 0) return r;
+                i++;
+            } while ((u16)i < *(const u16*)(d + 0x10));
+        }
+    }
+    static const char trailer[0x1a] = {0};
+    if (fwrite(trailer, 0x1a, 1, f) != 1) return 3;
+    return 0;
+}
+
+// @ 0x007c5f00
+int WriteImageFile(char* path, void* desc) {
+    FILE* f = fopen(path, "wb");
+    if (f == 0) return 1;
+    int r = (int)WriteImage(f, (const u8*)desc);
+    fclose(f);
+    return r;
+}
+
+// ---- random generator (0x007c78c0) ----
+extern const uint32_t g_BitLengthTable[];   // 0x01410e24
+
+struct cRandom {
+    char pad0[4];
+    const uint8_t* mData;   // +0x04
+    uint32_t mSize;         // +0x08
+    uint32_t mPos;          // +0x0c
+    uint32_t mPoly;         // +0x10
+    uint32_t mState;        // +0x14
+    uint32_t mMask;         // +0x18
+
+    int  Mode();
+    int  Query(int which);
+    int  Read(void* dst, int n);
+    bool Reset();
+};
+
+// @ 0x007c78c0
+int cRandom::Mode()
+{
+    return mData ? 0 : -2;
+}
+
+// @ 0x007c78e0
+int cRandom::Query(int which)
+{
+    switch (which) {
+    case 0: return (int)mPos;
+    case 1: return 0;
+    case 2: return (int)(mSize - mPos);
+    }
+    return -1;
+}
+
+// @ 0x007c7910
+int cRandom::Read(void* dst, int n)
+{
+    if (mData != 0 && dst != 0 && (mPos + 1) < mSize) {
+        uint8_t* out = static_cast<uint8_t*>(dst);
+        while (n--) {
+            const uint32_t bound = mSize;
+            uint32_t v = mState;
+            do {
+                if (v & 1)
+                    v = (v >> 1) ^ mPoly;
+                else
+                    v >>= 1;
+            } while (v >= bound);
+            mState = v;
+            _ReadWriteBarrier();
+            *out = mData[v];
+            mPos++;
+            out++;
+        }
+        return (int)(out - (uint8_t*)dst);
+    }
+    return -1;
+}
+
+// @ 0x007c7980
+bool cRandom::Reset()
+{
+    if (mData != 0) {
+        uint32_t v = mSize;
+        int n = 0;
+        if (v & 0xffff0000u) { n = 0x10; v >>= 0x10; }
+        if (v & 0xff00u)     { n += 8;   v >>= 8; }
+        if (v & 0xf0u)       { n += 4;   v >>= 4; }
+        if (v & 0xcu)        { n += 2;   v >>= 2; }
+        if (v & 2u)          { n += 1; }
+        int m = ++n;
+        uint32_t p = g_BitLengthTable[m - 1];
+        mPoly  = p;
+        mState = p;
+        mMask  = (1u << m) - 1;
+    }
+    return true;
+}
+
+// ---- config manager startup (0x007cd960) ----
+namespace EA { namespace Messaging { void* __cdecl GetServer(); } }   // 0x00883860
+
+struct cConfigManagerS {
+    void Unnamed960();
+    void Unnamed990();
+    bool Unnamed9C0();
+};
+
+#define VTOBJ(p) (*(void***)(p))
+
+// @ 0x007cd960
+void cConfigManagerS::Unnamed960()
+{
+    char* self = (char*)this;
+    if (self[4] == 0) {
+        void* s = EA::Messaging::GetServer();
+        ((void(__thiscall*)(void*, char*, int))VTOBJ(s)[0x24 / 4])(s, self, *(int*)(self + 0x1c));
+        self[4] = 1;
+    }
+}
+
+// @ 0x007cd990
+void cConfigManagerS::Unnamed990()
+{
+    char* self = (char*)this;
+    if (self[4] != 0) {
+        void* s = EA::Messaging::GetServer();
+        ((void(__thiscall*)(void*, char*, int, int))VTOBJ(s)[0x2c / 4])(s, self, *(int*)(self + 0x1c), 0xffffd8f1);
+        *(int*)(self + 0x1c) = 0;
+        self[4] = 0;
+    }
+}
+
+// @ 0x007cd9c0
+bool cConfigManagerS::Unnamed9C0()
+{
+    int* p = *(int**)this;
+    return *p == 0;
+}

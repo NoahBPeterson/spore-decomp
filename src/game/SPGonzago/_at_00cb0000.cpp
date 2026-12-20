@@ -375,6 +375,66 @@ static __forceinline void AssignSmartPtr_cb01e0(SmartPtr_s00cb01e0& sp, RefCount
 }
 // ---- items of slice s00caf650 end
 
+// ---- items of slice s00caf650 begin (bucket release, port_00cb0130)
+// Object / Model / the hashtable node are header classes; only their vptr / xyz-like byte layouts are used here, so
+// they keep the slice's exact layouts under stand-in names in their own namespace (they must not collide with the
+// global Node / Value above).  The layouts below are the slice's exact byte layouts.
+namespace port_00cb0130 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Model {
+    int mnData[64];
+    ~Model();                                                       // 0x00c2e4e0
+};
+struct Entry {
+    Model     mModels[8];
+    ObjectRef mObjects[8];          // +0x800
+};
+struct Value {
+    int   first;
+    Entry second;                   // +0x04
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x824
+};
+// eastl::hashtable
+struct EntryTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    int      mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete(pNode);
+    }
+    void DoFreeNodes(Node** pNodeArray, unsigned n);
+};
+
+// @ 0x00cb0130
+void EntryTable::DoFreeNodes(Node** pNodeArray, unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        Node* pNode = pNodeArray[i];
+        while (pNode) {
+            Node* const pTemp = pNode;
+            pNode = pNode->mpNext;
+            DoFreeNode(pTemp);
+        }
+        pNodeArray[i] = 0;
+    }
+}
+}  // namespace port_00cb0130
+// ---- items of slice s00caf650 end
+
 // @ 0x00cb01e0
 void CopyBoneSet(const cOrientation* src, BoneSet* dst)
 {
