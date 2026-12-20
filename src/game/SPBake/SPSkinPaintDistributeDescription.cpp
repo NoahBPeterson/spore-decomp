@@ -81,7 +81,7 @@ inline void operator delete(void*, void*) {}
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void operator delete(void* p);                                           // 0x00f47380
+void operator delete(void* p) throw();                                   // 0x00f47380
 
 bool ReadInt32(IStream* s, int32_t* p, uint32_t count, int endian);             // 0x0093a780
 bool ReadUint32(IStream* s, uint32_t* p, uint32_t count, int endian);           // 0x0093a780
@@ -350,7 +350,6 @@ struct cSPSkinPaintDistributeEffectCommand
     cSPSkinPaintDistributeDescription mDesc;        // +0x38
     EffectString mDescName;                         // +0x8c
     cSPSkinPaintDistributeEffectCommand();
-    ~cSPSkinPaintDistributeEffectCommand();
     void OnRegister(cIParser* parser, ArgScriptStateBase* state);
     virtual void Execute(cArguments* args);
     virtual void OnEndBlock(bool error);
@@ -648,9 +647,14 @@ cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription(
 }
 
 // @ 0x0052fd80
-cSPSkinPaintDistributeEffectCommand::~cSPSkinPaintDistributeEffectCommand()
+// cSPSkinPaintDistributeEffectCommand destructor (implicit): the forcing function below makes the compiler emit it out
+// of line. A user-written ~X() {} would add an entry vtable store that retail lacks.
+#pragma auto_inline(off)
+void rwForceEmit_cSPSkinPaintDistributeEffectCommand_dtor(cSPSkinPaintDistributeEffectCommand* p)
 {
+    p->~cSPSkinPaintDistributeEffectCommand();
 }
+#pragma auto_inline(on)
 
 // @ 0x0052fe20
 void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
