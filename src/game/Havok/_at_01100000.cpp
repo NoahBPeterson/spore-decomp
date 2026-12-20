@@ -436,6 +436,55 @@ struct hkAgent1nMachine_VisitorInput {
 struct hkAgent1nMachineKeyedEntry : hkAgent1nMachineEntry { uint32_t m_shapeKeyA; uint32_t m_shapeKeyB; };   // key B at +8
 // ---- items of slice s01102fc0 end
 
+// ---- support types for the functions migrated from slice s01102fc0 ----
+extern char g_13ef094[];                            // 0x013ef094 hkReferencedObjectWithPtr vtable
+
+struct hkReferencedObjectWithPtr {                  // vtable 0x013ef094
+    void* m_vptr;                                   // +0
+    uint16_t m_memSizeAndFlags;                     // +4
+    int16_t  m_referenceCount;                      // +6
+    void* m_ptr;                                    // +8
+    hkReferencedObjectWithPtr* destroy(unsigned flags);   // 0x01103560
+};
+
+struct hkProjectionHelper {
+    uint32_t m_pad[2];                              // +0
+    hkShapeContainer* m_container;                  // +8
+    void calcMinMaxProjectionsAndStore(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const;
+    void calcMinMaxProjections(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const;
+};
+struct __declspec(align(16)) hkAlignedVector4 : hkVector4_s0110_2fc0 {};
+struct hkProjectionEntry { uint32_t m_key; uint32_t m_unused; float m_min; float m_max; };
+static __forceinline void hkCalcMinMaxProjections(const hkProjectionHelper* self, const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut, bool writeBack)
+{
+    *minOut = 3.40282e+38f;      // 0x7f7fffee
+    *maxOut = -3.40282e+38f;     // 0xff7fffee
+    for (int i = 0; i < n; i++) {
+        hkProjectionEntry& entry = ((hkProjectionEntry*)entries)[i];
+        __declspec(align(16)) uint8_t buffer[512];
+        const uint32_t key = entry.m_key;
+        const hkShapeContainer* container = self->m_container;
+        const hkProjShape* child = container->getChildShape(key, buffer);
+        float maxProj;
+        float minProj;
+        if (child) {
+            maxProj = child->getMaximumProjection(dir);
+            hkAlignedVector4 neg;
+            neg.x = -dir.x; neg.y = -dir.y; neg.z = -dir.z; neg.w = -dir.w;
+            minProj = -child->getMaximumProjection(neg);
+        } else {
+            minProj = 0.0f;
+            maxProj = 0.0f;
+        }
+        if (writeBack) {
+            entry.m_min = minProj;
+            entry.m_max = maxProj;
+        }
+        if (minProj < *minOut) *minOut = minProj;
+        if (maxProj > *maxOut) *maxOut = maxProj;
+    }
+}
+
 // ---- items of slice s01106490 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // FUN_01105940 is defined in hkCollideTriangleUtil.cpp as the hkVector4 overload of
 // hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg (declared with the class below).
@@ -502,6 +551,7 @@ extern const signed char g_triEdgeTable[];   // 0x014a5e70 (end vertices at [i],
 typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s0110_8460 {
     hkReal x, y, z, w;
+    hkReal& operator()(int i) { return (&x)[i]; }
 };
 struct hkMatrix3_s0110_8460 {
     hkVector4_s0110_8460 c0, c1, c2;
@@ -1729,6 +1779,134 @@ hkCopy32& hkCopy32::copyFrom(const hkCopy32& s)
     return *this;
 }
 
+// @ 0x011032a0
+int __stdcall hkFun_011032a0(const uint32_t* a, uint32_t* out)
+{
+    *out = a[1];
+    return 1;
+}
+
+// @ 0x011032c0
+void hkShapeKeyList::fillKeys(uint8_t* out) const
+{
+    int n = m_numKeys;
+    uint32_t key = m_container->getFirstKey();
+    for (int i = n; i > 0; i--) {
+        ((uint32_t*)out)[0] = key;
+        ((uint32_t*)out)[1] = 0;
+        out += 0x10;
+        key = m_container->getNextKey(key);
+    }
+}
+
+// @ 0x01103300
+void __stdcall hkFun_01103300(const hkVector4_s0110_2fc0* src, uint32_t, uint32_t, uint32_t, hkVector4_s0110_2fc0* dst)
+{
+    dst->x = src->x;
+    dst->y = src->y;
+    dst->z = src->z;
+    dst->w = src->w;
+}
+
+// @ 0x01103360
+void __fastcall InitReferencedObjectWithPtr(hkReferencedObjectWithPtr* self)
+{
+    self->m_ptr = 0;
+    self->m_vptr = g_13ef094;
+}
+
+// @ 0x01103370  (variant that stores min/max back into each entry)
+void hkProjectionHelper::calcMinMaxProjectionsAndStore(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const
+{
+    hkCalcMinMaxProjections(this, dir, entries, n, minOut, maxOut, true);
+}
+
+// @ 0x01103470  (variant that only returns the overall min/max)
+void hkProjectionHelper::calcMinMaxProjections(const hkVector4_s0110_2fc0& dir, uint32_t* entries, int n, float* minOut, float* maxOut) const
+{
+    hkCalcMinMaxProjections(this, dir, entries, n, minOut, maxOut, false);
+}
+
+// @ 0x01103560
+hkReferencedObjectWithPtr* hkReferencedObjectWithPtr::destroy(unsigned flags)
+{
+    m_ptr = 0;
+    m_vptr = g_13ef094;
+    if (flags & 1) {
+        hkMemory::s_instance->deallocateChunk(this, (int)m_memSizeAndFlags, 0x25);
+    }
+    return this;
+}
+
+// @ 0x01103590
+void hkMoppSettings::setA(const uint32_t* a)
+{
+    m_a = *(const hkMoppSettingsPartA*)a;
+}
+
+// @ 0x011035c0
+void hkMoppSettings::setB(const uint32_t* b)
+{
+    m_b = *(const hkMoppSettingsPartB*)b;
+}
+
+// @ 0x01103610
+hkMoppSettings* hkMoppSettings::construct(int preset)
+{
+    // Opaque indirect calls keep the callees out of this translation unit's analysis.
+    hkMoppSettings* self = this;
+    g_moppInitA(self, preset);
+    g_moppInitB(self, preset);
+    self->m_c1 = 0.2f;                   // 0x3e4ccccd
+    self->m_c0 = 0.5f;                   // 0x3f000000
+    self->m_c2 = 1.0f;                   // 0x3f800000
+    self->m_d4 = 4;
+    self->m_d0 = 0.2f;
+    self->m_d1 = 0.2f;
+    self->m_d2 = 0.05f;                  // 0x3d4ccccd
+    self->m_d3 = 0;
+    return self;
+}
+
+// @ 0x011037a0
+void hkMoppSettings::setC(const uint32_t* c)
+{
+    // raw dword copies (the binary uses integer moves)
+    ((uint32_t&)m_c0) = c[0];
+    ((uint32_t&)m_c1) = c[1];
+    ((uint32_t&)m_c2) = c[2];
+    ((uint32_t&)m_d0) = c[4];
+    ((uint32_t&)m_d1) = c[5];
+    ((uint32_t&)m_d2) = c[6];
+    m_d3 = c[7];
+    m_d4 = (int32_t)c[8];
+}
+
+// @ 0x011037e0
+extern "C" int __fastcall FUN_011037e0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    t1001 = (int)((int)(self));
+    t1002 = (int)((int)5);
+    *(int*)((char*)(t1001) + 16) = (int)(t1002);
+    *(int*)((char*)(t1001) + 12) = (int)(t1002);
+    t1003 = (int)((int)(a4));
+    *(int*)((char*)(t1001)) = (int)((int)1036831949);
+    *(int*)((char*)(t1001) + 4) = (int)((int)1000);
+    *(int*)((char*)(t1001) + 8) = (int)((int)10);
+    switch ((unsigned int)(t1003)) {
+      case 1:
+        *(int*)((char*)(t1001)) = (int)((int)1028443341);
+        *(int*)((char*)(t1001) + 8) = (int)((int)30);
+        return (int)(t1001);
+      case 0:
+        *(int*)((char*)(t1001)) = (int)((int)1045220557);
+    }
+    return (int)(t1001);
+}
+
 // @ 0x01103830
 hkMoppSettingsPartB* hkMoppSettingsPartB::init(int)
 {
@@ -2769,6 +2947,29 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::checkCompleteness(hkBoxBoxManifold_s
     manifold.m_isComplete.m_bool = ((bitsLo & 0x555555u) || (bitsHi & 0x555555u)) ? 0 : 1;
 }
 
+// @ 0x01108660
+void cmpAllGT3(const hkVector4_s0110_8460& v, const hkReal& r, int& mask)
+{
+    mask = ((v.x > r) || (v.y > r) || (v.z > r)) ? 1 : 0;
+}
+
+// @ 0x011086a0
+void rsqrtAll3(hkVector4_s0110_8460& v)
+{
+    v(0) = 1.0f / sqrtf(v(0) + 1.192092896e-07f);
+    v(1) = 1.0f / sqrtf(v(1) + 1.192092896e-07f);
+    v(2) = 1.0f / sqrtf(v(2) + 1.192092896e-07f);
+    v(3) = 0.0f;
+}
+
+// @ 0x011086f0
+void selectIfGT3(hkVector4_s0110_8460& v, const hkReal& limit, const hkVector4_s0110_8460& scale, const hkReal& bound)
+{
+    v.x = (scale.x > bound) ? limit : v.x;
+    v.y = (scale.y > bound) ? limit : v.y;
+    v.z = (scale.z > bound) ? limit : v.z;
+}
+
 // @ 0x01108750
 void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel)
 {
@@ -2874,6 +3075,50 @@ void hkBoxBoxCollisionDetection::faceBVertexAContactPointFromFeaturePointCache( 
     out.m_normal.y = m_aRb.c0.y * t[bucket].x + m_aRb.c1.y * t[bucket].y + m_aRb.c2.y * t[bucket].z + m_aTb.y;
     out.m_normal.z = m_aRb.c0.z * t[bucket].x + m_aRb.c1.z * t[bucket].y + m_aRb.c2.z * t[bucket].z + m_aTb.z;
     out.m_normal.w = 0.0f;
+}
+
+// @ 0x01108c30
+void hkBoxBoxCollisionDetection::edgeEdgeContactPointFromFeaturePointCache(hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
+{
+    out.m_d20 = cp.m_axis;
+    const hkTransform_s0110_8460& ta = *m_wTa;
+    // The volatile stores keep the z component ahead of the zero in w, as the original writes them.
+    // The transform pointer is read again for the normal.
+    float t;
+    {
+        const float x = cache.m_v0.x, y = cache.m_v0.y, z = cache.m_v0.z;
+        t = z * ta.c2.x;
+        t += y * ta.c1.x;
+        t += x * ta.c0.x;
+        out.m_position.x = t + ta.t.x;
+        t = z * ta.c2.y;
+        t += y * ta.c1.y;
+        t += x * ta.c0.y;
+        out.m_position.y = t + ta.t.y;
+        t = z * ta.c2.z;
+        t += y * ta.c1.z;
+        t += x * ta.c0.z;
+        *(volatile float*)&out.m_position.z = t + ta.t.z;
+    }
+    *(volatile float*)&out.m_position.w = 0.0f;
+    const hkTransform_s0110_8460& tb = *m_wTa;
+    {
+        const float x = cache.m_v2.x, y = cache.m_v2.y, z = cache.m_v2.z;
+        t = z * tb.c2.x;
+        t += y * tb.c1.x;
+        t += x * tb.c0.x;
+        out.m_normal.x = t;
+        t = z * tb.c2.y;
+        t += y * tb.c1.y;
+        t += x * tb.c0.y;
+        out.m_normal.y = t;
+        t = z * tb.c2.z;
+        t += y * tb.c1.z;
+        t += x * tb.c0.z;
+        *(volatile float*)&out.m_normal.z = t;
+    }
+    *(volatile float*)&out.m_normal.w = 0.0f;
+    *(uint32_t*)&out.m_normal.w = cache.m_d34;
 }
 
 // @ 0x01108d00
@@ -3921,7 +4166,9 @@ struct hkGsk_s0110c330 {
     float mB_164;                     // +0x164
     float mC_168;                     // +0x168
     int mD_16c;                       // +0x16c
+    int mE_170;                       // +0x170
     unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);
+    int subdivideTriangle(float* other, float* tri, int* pA, int* pB, char flag, int param7);
 };
 
 // @ 0x0110c160
@@ -4054,6 +4301,212 @@ unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float*
     return mask;
 }
 
+// @ 0x0110c720
+int hkGsk_s0110c330::subdivideTriangle(float* other, float* tri, int* pA, int* pB, char flag, int param7)
+{
+    float local_b0, local_ac, local_a8, local_a4;
+    float local_90, local_8c, local_88, local_84;
+    float local_80, local_7c, local_78, local_74;
+    ClosestLineSegLineSegResult seg0;
+    ClosestLineSegLineSegResult seg1;
+
+    if (flag != '\0') {
+        float* pfVar6 = tri + 8;
+        volatile float l90 = tri[4] - pfVar6[0];
+        volatile float l8c = tri[5] - tri[9];
+        volatile float l88 = tri[6] - tri[10];
+        volatile float l84 = tri[7] - tri[0xb];
+        local_90 = l90;
+        local_8c = l8c;
+        local_88 = l88;
+        local_84 = l84;
+        local_80 = tri[0] - pfVar6[0];
+        local_7c = tri[1] - tri[9];
+        local_78 = tri[2] - tri[10];
+        local_74 = tri[3] - tri[0xb];
+        float fVar1 = local_78 * l8c - local_7c * l88;
+        float fVar3 = l88 * local_80 - local_78 * l90;
+        float fVar2 = local_7c * l90 - l8c * local_80;
+        volatile float dA = other[4] - tri[0];
+        volatile float dB = other[5] - tri[1];
+        volatile float dC = other[6] - tri[2];
+        local_b0 = dA;
+        local_ac = dB;
+        local_a8 = dC;
+        volatile float v94 = (other[1] - tri[1]) * fVar3 +
+                             ((other[2] - tri[2]) * fVar2 + fVar1 * (other[0] - tri[0]));
+        float v2 = dB * fVar3 + (dC * fVar2 + fVar1 * dA);
+        int iVar8, iVar5;
+        if (0.0f <= v94) iVar8 = 0; else iVar8 = 8;
+        if (0.0f <= v2)  iVar5 = 0; else iVar5 = 8;
+        if (iVar8 == iVar5) {
+            float a94 = v94 < 0.0f ? -v94 : v94;
+            float a2 = v2 < 0.0f ? -v2 : v2;
+            if (a2 < a94) {
+                float t;
+                t = other[0]; other[0] = other[4]; other[4] = t;
+                t = other[1]; other[1] = other[5]; other[5] = t;
+                t = other[2]; other[2] = other[6]; other[6] = t;
+                t = other[3]; other[3] = other[7]; other[7] = t;
+                t = other[0x10]; other[0x10] = other[0x14]; other[0x14] = t;
+                t = other[0x11]; other[0x11] = other[0x15]; other[0x15] = t;
+                t = other[0x12]; other[0x12] = other[0x16]; other[0x16] = t;
+                t = other[0x13]; other[0x13] = other[0x17]; other[0x17] = t;
+            }
+            iVar8 = checkTriangleBoundaries(other, tri, 8);
+            if (iVar8 == 0xe) {
+                *pA = *pA - 1;
+                return 0;
+            }
+        } else {
+            float fVar1b = v94 / (v94 - v2);
+            float fVar2b = 1.0f - fVar1b;
+            local_b0 = fVar1b * other[4] + fVar2b * other[0];
+            local_ac = fVar2b * other[1] + fVar1b * other[5];
+            local_a8 = fVar2b * other[2] + fVar1b * other[6];
+            local_a4 = fVar2b * other[3] + fVar1b * other[7];
+            iVar8 = checkTriangleBoundaries(&local_b0, tri, 0);
+            if (iVar8 == 0xe) {
+                return 1;
+            }
+        }
+        local_b0 = other[4] - other[0];
+        local_ac = other[5] - other[1];
+        local_a8 = other[6] - other[2];
+        local_a4 = other[7] - other[3];
+        FUN_01105940(other, &local_b0, pfVar6, &local_90, &seg0);
+        FUN_01105940(other, &local_b0, pfVar6, &local_80, &seg1);
+        unsigned int uVar7 = (unsigned int)(seg0.dist2 < seg1.dist2);
+        tri[uVar7 * 4] = pfVar6[0];
+        tri[uVar7 * 4 + 1] = tri[9];
+        tri[uVar7 * 4 + 2] = tri[10];
+        tri[uVar7 * 4 + 3] = tri[0xb];
+        pfVar6 = tri + (uVar7 + 4) * 4;
+        pfVar6[0] = tri[0x18];
+        pfVar6[1] = tri[0x19];
+        pfVar6[2] = tri[0x1a];
+        pfVar6[3] = tri[0x1b];
+        *pB = *pB - 1;
+        return 2;
+    }
+
+    float* pfVar6 = tri + 4;
+    local_90 = mA_160;
+    local_8c = mB_164;
+    local_88 = mC_168;
+    local_84 = *(float*)&mD_16c;
+
+    float fVar1 = (tri[4] - other[0]) * mNormal_120.x +
+                  ((tri[5] - other[1]) * mNormal_120.y +
+                  (tri[6] - other[2]) * mNormal_120.z);
+    float fVar2 = (tri[0] - other[0]) * mNormal_120.x +
+                  ((tri[1] - other[1]) * mNormal_120.y +
+                  (tri[2] - other[2]) * mNormal_120.z);
+    if (fVar2 * fVar1 < 0.0f) {
+        fVar2 = fVar2 / (fVar2 - fVar1);
+        fVar1 = 1.0f - fVar2;
+        local_b0 = fVar2 * pfVar6[0] + fVar1 * tri[0];
+        local_ac = fVar1 * tri[1] + fVar2 * tri[5];
+        local_a8 = fVar1 * tri[2] + fVar2 * tri[6];
+        local_a4 = fVar2 * tri[7] + fVar1 * tri[3];
+        int iVar8 = checkTriangleBoundaries(&local_b0, tri, 0);
+        if (iVar8 == 0xe) {
+            return 1;
+        }
+    }
+    int iVar8 = checkTriangleBoundaries(pfVar6, tri, 0);
+    if (iVar8 == 0xe) {
+        *pA = *pA - 1;
+        tri[0] = pfVar6[0];
+        tri[1] = tri[5];
+        tri[2] = tri[6];
+        tri[3] = tri[7];
+        tri[0x10] = tri[0x14];
+        tri[0x11] = tri[0x15];
+        tri[0x12] = tri[0x16];
+        tri[0x13] = tri[0x17];
+        mE_170 = param7;
+        return 0;
+    }
+    int n = iVar8;
+    if (n == 6) {
+        // LAB_ccb7
+        *pB = *pB - 1;
+        tri[0] = tri[8];
+        tri[1] = tri[9];
+        tri[2] = tri[10];
+        tri[3] = tri[0xb];
+        tri[0x10] = tri[0x18];
+        tri[0x11] = tri[0x19];
+        tri[0x12] = tri[0x1a];
+        tri[0x13] = tri[0x1b];
+        return 2;
+    }
+    if (n == 10) {
+        // LAB_cc74
+        *pB = *pB - 1;
+        tri[4] = tri[8];
+        tri[5] = tri[9];
+        tri[6] = tri[10];
+        tri[7] = tri[0xb];
+        tri[0x14] = tri[0x18];
+        tri[0x15] = tri[0x19];
+        tri[0x16] = tri[0x1a];
+        tri[0x17] = tri[0x1b];
+        return 2;
+    }
+    if (n != 0xc) {
+        if (n != 8) {
+            if (n == 4) {
+                if ((mC_168 - local_88) * local_90 <= (mA_160 - local_90) * local_88) {
+                    // LAB_cc37
+                    *pB = *pB - 1;
+                    return 2;
+                }
+            } else if (n == 2 &&
+                       ((mB_164 - local_8c) * local_90 < (mA_160 - local_90) * local_8c)) {
+                // LAB_cc74
+                *pB = *pB - 1;
+                tri[4] = tri[8];
+                tri[5] = tri[9];
+                tri[6] = tri[10];
+                tri[7] = tri[0xb];
+                tri[0x14] = tri[0x18];
+                tri[0x15] = tri[0x19];
+                tri[0x16] = tri[0x1a];
+                tri[0x17] = tri[0x1b];
+                return 2;
+            }
+            // LAB_ccb7
+            *pB = *pB - 1;
+            tri[0] = tri[8];
+            tri[1] = tri[9];
+            tri[2] = tri[10];
+            tri[3] = tri[0xb];
+            tri[0x10] = tri[0x18];
+            tri[0x11] = tri[0x19];
+            tri[0x12] = tri[0x1a];
+            tri[0x13] = tri[0x1b];
+            return 2;
+        }
+        if ((mB_164 - local_8c) * local_88 <= (mC_168 - local_88) * local_8c) {
+            // LAB_cc74
+            *pB = *pB - 1;
+            tri[4] = tri[8];
+            tri[5] = tri[9];
+            tri[6] = tri[10];
+            tri[7] = tri[0xb];
+            tri[0x14] = tri[0x18];
+            tri[0x15] = tri[0x19];
+            tri[0x16] = tri[0x1a];
+            tri[0x17] = tri[0x1b];
+            return 2;
+        }
+    }
+    // LAB_cc37
+    *pB = *pB - 1;
+    return 2;
+}
 
 // @ 0x0110cde0
 void hkGsk_s0110_c160::convertFeatureToClosestDistance(const hkVector4_s0110_c160& in, hkGskOut_s0110_c160& out)

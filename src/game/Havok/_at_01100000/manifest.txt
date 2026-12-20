@@ -9,3 +9,18 @@
 ../src/game/Havok/_at_01100000.cpp  ?faceAVertexBValidationDataFromFeatureId@hkBoxBoxCollisionDetection@@QAEXAAUhkFeaturePointCache@@ABVhkFeatureContactPoint@@@Z  01108940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?faceBVertexAValidationDataFromFeatureId@hkBoxBoxCollisionDetection@@QAEXAAUhkFeaturePointCache@@ABVhkFeatureContactPoint@@@Z  01108ac0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  _FUN_0110fdd0  0110fdd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?hkFun_011032a0@@YGHPBIPAI@Z  011032a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?fillKeys@hkShapeKeyList@@UBEXPAE@Z  011032c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?hkFun_01103300@@YGXPBVhkVector4_s0110_2fc0@@IIIPAV1@@Z  01103300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?InitReferencedObjectWithPtr@@YIXPAUhkReferencedObjectWithPtr@@@Z  01103360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?calcMinMaxProjectionsAndStore@hkProjectionHelper@@QBEXABVhkVector4_s0110_2fc0@@PAIHPAM2@Z  01103370  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?calcMinMaxProjections@hkProjectionHelper@@QBEXABVhkVector4_s0110_2fc0@@PAIHPAM2@Z  01103470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?destroy@hkReferencedObjectWithPtr@@QAEPAU1@I@Z  01103560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?setA@hkMoppSettings@@QAEXPBI@Z  01103590  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?setB@hkMoppSettings@@QAEXPBI@Z  011035c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?setC@hkMoppSettings@@QAEXPBI@Z  011037a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  @FUN_011037e0@12  011037e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?cmpAllGT3@@YAXABUhkVector4_s0110_8460@@ABMAAH@Z  01108660  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?rsqrtAll3@@YAXAAUhkVector4_s0110_8460@@@Z  011086a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?selectIfGT3@@YAXAAUhkVector4_s0110_8460@@ABMABU1@1@Z  011086f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?edgeEdgeContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108c30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

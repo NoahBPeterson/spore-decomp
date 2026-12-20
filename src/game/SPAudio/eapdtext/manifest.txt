@@ -37,3 +37,4 @@
 ../src/game/SPAudio/eapdtext.cpp  ?text_drawborder@Eapd@Audio@EA@@YAXPAUt_text@123@PAUt_glist@123@PBDHHH@Z  00a51240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  ?gatom_unescapit@Eapd@Audio@EA@@YA?AUt_symret@123@Ut_symbol@123@@Z  00a4fc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  ?gatom_escapit@Eapd@Audio@EA@@YA?AUt_symret@123@Ut_symbol@123@@Z  00a4fba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtext.cpp  ?g_text_setup@Eapd@Audio@EA@@YA_NXZ  00a516e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

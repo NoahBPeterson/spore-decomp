@@ -1295,6 +1295,87 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
         binbuf_text(x->te_binbuf, buf, bufsize);
 }
 
+// class registration (g_text_setup)
+extern t_class* spMessageClass;       // 0x016754fc
+extern t_class* spMessresponderClass; // 0x016754f8
+t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, int flags, ...);
+bool     class_addbang(t_class* c, void* fn);
+bool     class_doaddfloat(t_class* c, void* fn);
+bool     class_addsymbol(t_class* c, void* fn);
+bool     class_addlist(t_class* c, void* fn);
+bool     class_addanything(t_class* c, void* fn);
+bool     class_addalias(t_class* c, void* fn, t_symbol name, ...);
+bool     class_addmethod(t_class* c, void* fn, t_symbol name, ...);
+void     class_setwidget(t_class* c, t_widgetbehavior* wb); // 0x00a47fb0
+void     new_anything(t_class* c, void* fn);                // 0x00a48040
+void     LAB_00a4f7e0();  // 0x00a4f7e0
+void     LAB_00a4f840();  // 0x00a4f840
+void     messresponder_bang();
+void     messresponder_float();
+void     messresponder_list();     // 0x00a4f690
+void     messresponder_anything(); // 0x00a4f6c0
+void     FUN_00a503a0();  // gatom_param, 0x00a503a0
+extern "C" char g_01554380[]; // gatom_widgetbehavior, 0x01554380
+void     FUN_00a50a40();  // gatom_properties, 0x00a50a40
+
+// @ 0x00a516e0
+bool g_text_setup()
+{
+    t_symbol tmp;
+    t_symbol* s;
+    bool ok = true;
+    s = gensym(&tmp, "text");
+    gpTextClass = class_new(*s, 0, 0, 0x28, 0xb, 0);
+    ok &= (gpTextClass != 0);
+    s = gensym(&tmp, "message");
+    spMessageClass = class_new(*s, 0, (void*)clock_free_msg, 0x38, 3, 0);
+    ok &= (spMessageClass != 0);
+    ok &= class_addbang(spMessageClass, (void*)message_bang);
+    ok &= class_doaddfloat(spMessageClass, (void*)message_float);
+    ok &= class_addsymbol(spMessageClass, (void*)message_symbol);
+    ok &= class_addlist(spMessageClass, (void*)message_list);
+    ok &= class_addanything(spMessageClass, (void*)message_list);
+    s = gensym(&tmp, "click");
+    ok &= class_addalias(spMessageClass, (void*)message_click, *s, 1, 1, 1, 1, 1, 0);
+    s = gensym(&tmp, "set");
+    ok &= class_addmethod(spMessageClass, (void*)message_set, *s, 9, 0);
+    s = gensym(&tmp, "add");
+    ok &= class_addmethod(spMessageClass, (void*)message_add2, *s, 9, 0);
+    s = gensym(&tmp, "add2");
+    ok &= class_addmethod(spMessageClass, (void*)LAB_00a4f7e0, *s, 9, 0);
+    s = gensym(&tmp, "addcomma");
+    ok &= class_addmethod(spMessageClass, (void*)LAB_00a4f840, *s, 0);
+    s = gensym(&tmp, "addsemi");
+    ok &= class_addmethod(spMessageClass, (void*)message_addcomma, *s, 0);
+    s = gensym(&tmp, "adddollar");
+    ok &= class_addmethod(spMessageClass, (void*)message_adddollar, *s, 1, 0);
+    s = gensym(&tmp, "adddollsym");
+    ok &= class_addmethod(spMessageClass, (void*)message_adddollsym, *s, 2, 0);
+    s = gensym(&tmp, "messresponder");
+    spMessresponderClass = class_new(*s, 0, 0, 0x28, 1, 0);
+    ok &= (spMessresponderClass != 0);
+    ok &= class_addbang(spMessresponderClass, (void*)messresponder_bang);
+    ok &= class_doaddfloat(spMessresponderClass, (void*)messresponder_float);
+    ok &= class_addsymbol(spMessresponderClass, (void*)messresponder_symbol);
+    ok &= class_addlist(spMessresponderClass, (void*)messresponder_list);
+    ok &= class_addanything(spMessresponderClass, (void*)messresponder_anything);
+    s = gensym(&tmp, "gatom");
+    gpGatomClass = class_new(*s, 0, (void*)gatom_free, 0x90, 0xb, 0);
+    ok &= (gpGatomClass != 0);
+    ok &= class_addbang(gpGatomClass, (void*)gatom_bang);
+    ok &= class_doaddfloat(gpGatomClass, (void*)gatom_float);
+    ok &= class_addsymbol(gpGatomClass, (void*)gatom_symbol);
+    s = gensym(&tmp, "set");
+    ok &= class_addmethod(gpGatomClass, (void*)gatom_set, *s, 9, 0);
+    s = gensym(&tmp, "click");
+    ok &= class_addalias(gpGatomClass, (void*)gatom_click, *s, 1, 1, 1, 1, 1, 0);
+    s = gensym(&tmp, "param");
+    ok &= class_addmethod(gpGatomClass, (void*)FUN_00a503a0, *s, 9, 0);
+    class_setwidget(gpGatomClass, (t_widgetbehavior*)g_01554380);
+    new_anything(gpGatomClass, (void*)FUN_00a50a40);
+    return ok;
+}
+
 // @ 0x00a51ae0
 static void gatom_getwherelabel(t_gatom* x, t_glist* glist, int* xp, int* yp)
 {

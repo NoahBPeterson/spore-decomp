@@ -217,6 +217,7 @@ class hkBaseObjectLocal {
 public:
     virtual ~hkBaseObjectLocal() {}
 };
+// @ 0x004b8ef0  hkReferencedObject::`scalar deleting destructor' (implicit; emitted by `delete this` in removeReference)
 class hkReferencedObjectLocal : public hkBaseObjectLocal {
 public:
     HK_DECLARE_CLASS_ALLOCATOR(0x12)
@@ -252,6 +253,8 @@ class hkCollidableCollidableFilterLocal { public: virtual ~hkCollidableCollidabl
 class hkShapeCollectionFilterLocal { public: virtual ~hkShapeCollectionFilterLocal() {} virtual void isCollisionEnabled2() = 0; };
 class hkRayShapeCollectionFilterLocal { public: virtual ~hkRayShapeCollectionFilterLocal() {} virtual void isCollisionEnabled3() = 0; };
 class hkRayCollidableFilterLocal { public: virtual ~hkRayCollidableFilterLocal() {} virtual void isCollisionEnabled4() = 0; };
+// @ 0x004b9010  hkCollisionFilter::hkCollisionFilter (implicit, emitted out of line)
+// @ 0x004b90c0  hkCollisionFilter::`scalar deleting destructor' (implicit)
 class hkCollisionFilterLocal : public hkReferencedObjectLocal, public hkCollidableCollidableFilterLocal,
                                public hkShapeCollectionFilterLocal, public hkRayShapeCollectionFilterLocal,
                                public hkRayCollidableFilterLocal {
@@ -267,6 +270,7 @@ public:
     virtual void isCollisionEnabled4();
 };
 }
+// @ 0x004b8f50  hkWorldCinfo::`scalar deleting destructor' (implicit)
 class hkWorldCinfoLocal : public hkReferencedObjectLocal {
 public:
     uint32_t mHeader[2];
@@ -349,7 +353,9 @@ template<> inline int EA::RefCountTemplate<int>::AddRef() { return (mRefCount++)
 struct EditorModelRef {
     cSPEditorModel* mpObject;
     EditorModelRef() : mpObject(0) {}
+    EditorModelRef(cSPEditorModel* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
     EditorModelRef(const EditorModelRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~EditorModelRef() { if (mpObject) mpObject->Release(); }
     EditorModelRef& operator=(cSPEditorModel* p);
     EditorModelRef& operator=(const EditorModelRef& r) { return operator=(r.mpObject); }
 };
@@ -363,6 +369,7 @@ struct EditorModelVector {
     EditorModelRef* mpCapacity;
     char            mAllocator[4];
     void DoInsertValue(EditorModelRef* position, const EditorModelRef* value);
+    void push_back(const EditorModelRef& value);
 };
 
 struct cSPEditorPhysicsWorldOps : public cSPEditorPhysicsWorld {
@@ -472,6 +479,31 @@ static __forceinline EditorModelRef* EmCopyBackward(EditorModelRef* first, Edito
     const bool b0 = false;
     const bool b1 = false;
     return EmCopyBackwardMid(first, last, dEnd);
+}
+
+template <class I, class T> static inline I EmFind(I first, I last, const T& value)
+{
+    while ((first != last) && (*first != value))
+        ++first;
+    return first;
+}
+
+// @ 0x004b94a0
+void SP::cSPEditorPhysicsWorld::AddModel(cSPEditorModel* model)
+{
+    if (!mPhysicsWorld)
+        ((cSPEditorPhysicsWorldOps*)this)->InitWorld();
+    if (EmFind(mModels.begin(), mModels.end(), model) == mModels.end())
+        ((EditorModelVector*)&mModels)->push_back(EditorModelRef(model));
+}
+
+// @ 0x004b9740
+void EditorModelVector::push_back(const EditorModelRef& value)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) EditorModelRef(value);
+    else
+        DoInsertValue(mpEnd, &value);
 }
 
 // @ 0x004b9960
