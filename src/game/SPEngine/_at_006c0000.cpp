@@ -1223,8 +1223,6 @@ PFRecordWriteDtorView_6c0ed0::~PFRecordWriteDtorView_6c0ed0()
     ((PFRWClose_6c0ed0*)this)->Close();
 }
 
-// @ 0x006c0fa0  ctor of an 8-byte element {int,int}
-Pair8_s006c0fa0::Pair8_s006c0fa0() { a = 0; b = 1; }
 
 // @ 0x006c0fb0  destroys four 8-byte elements (array destructor)
 void __fastcall FUN_006c0fb0(Holder4x8_s006c0fb0* p, int)
