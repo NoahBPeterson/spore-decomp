@@ -6,12 +6,14 @@
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?F_8f23d0@TextItemX@Layout@XHTML@EA@@QAE_NPAX0@Z  008f23d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?Init@cSmallB_008f2420@@QAEPAU1@HH@Z  008f2420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?F_8f2440@PropNodeX@Layout@XHTML@EA@@QAEPAV1234@HPBG@Z  008f2440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?Invoke@MemberInvoker_s008f2510@@QAEXPAUTarget_s008f2510@@@Z  008f2510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?ToPixels@Length@Style@XHTML@EA@@QBEMMPBULengthContext@234@@Z  008f95c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?AppendNode@Stylesheet_s008f_9220@Style@XHTML@EA@@QAEXPAX@Z  008f9bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?SetFontSizeKeyword@StyleState@Style@@QAEXI@Z  008fb8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?FUN_008fb9c0@StyleState@Style@@QAEXXZ  008fb9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?HasBoxEdges@StyleState@Style@XHTML@EA@@QBE_NXZ  008fb9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?HasBorder@StyleState@Style@XHTML@EA@@QBE_NXZ  008fba80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?FUN_008fbb90@ObjB90_s008fbb90@@QAEXXZ  008fbb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?SetFlagBool@HTTPx@@QAEX_NM@Z  008fd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?GetOrInsert@UMap@@QAEPAPAUResourceRequest@@PAI@Z  008ffdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?Clear@Stylesheet_s008f_9220@Style@XHTML@EA@@QAEXXZ  008f9ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

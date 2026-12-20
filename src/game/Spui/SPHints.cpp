@@ -45,6 +45,10 @@ extern char kHintMgrVtbl8[];         // 0x014014f4
 extern char kKillAllHintsCmdVtbl[];  // 0x014014b4
 char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
+extern "C" char g_13eb938[];         // 0x013eb938
+extern "C" char g_13ec458[];         // 0x013ec458
+extern "C" void _ReadWriteBarrier(void);  // compiler intrinsic
+#pragma intrinsic(_ReadWriteBarrier)
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
@@ -397,6 +401,7 @@ struct cHintManager {
   float f50;
 
   cHintManager* init();            // 0x0067b270
+  void dtor();                     // 0x0067b2f0
 };
 
 struct Vec16 {
@@ -459,6 +464,9 @@ bool cUIHints::Check(cHint* h) {
   if (h->mCancelList.byteSpan() != 0 && All(&h->mCancelList)) return false;
   return true;
 }
+
+// @ 0x0067aed0
+const char* __stdcall FUN_0067aed0(int) { return "Remove all hints from the game."; }
 
 // @ 0x0067aee0
 cHint* cUIHints::FindHint(int id) {
@@ -631,6 +639,43 @@ cHintManager* cHintManager::init() {
   f4c = 0;
   f50 = 0.0f;
   return this;
+}
+
+// The destructor's source sees a non-volatile vtable slot; init() (above) needs the
+// volatile declaration to keep its redundant store. Mirror the dtor's view of the type.
+struct cHintManager_s0067b2f0 {
+  void* vt0;
+  int f4;
+  void* vt8;
+  int* p0c;
+  int* p10;
+  int* p14;
+  int f18;
+  int f1c;
+  int* p20;
+  int* p24;
+  int* p28;
+};
+struct VecHM_s0067b2f0 {
+  void clear(int* begin, int* end);   // 0x00a693f0
+  int* begin;
+  int* end;
+  int* cap;
+};
+extern "C" void* __cdecl EASTL_deallocate_s0067b2f0(void*);  // 0x00f47380
+
+// @ 0x0067b2f0
+void cHintManager::dtor() {
+  cHintManager_s0067b2f0* self = reinterpret_cast<cHintManager_s0067b2f0*>(this);
+  VecHM_s0067b2f0* v = reinterpret_cast<VecHM_s0067b2f0*>(&self->p20);
+  self->vt0 = kHintMgrVtbl0;
+  self->vt8 = kHintMgrVtbl8;
+  _ReadWriteBarrier();
+  v->clear(v->begin, v->end);
+  if (self->p20 && reinterpret_cast<int*>(self->p20)[-1] != 0) EASTL_deallocate_s0067b2f0(self->p20);
+  if (self->p0c && reinterpret_cast<int*>(self->p0c)[-1] != 0) EASTL_deallocate_s0067b2f0(self->p0c);
+  self->vt8 = g_13eb938;
+  self->vt0 = g_13ec458;
 }
 
 // @ 0x0067b370

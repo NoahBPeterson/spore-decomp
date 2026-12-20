@@ -1,1 +1,26 @@
 # va  diff-bytes  reason
+004e2f20  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: fixed_hashtable_allocator copy ctor
+004e2f90  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: PartLayoutTable::DoAllocateNode
+004e3010  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: PartLayoutTable::DoFreeNodes
+004e3080  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: PartLayoutTable::DoAllocateBuckets
+004e30f0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: PartLayoutTable::DoRehash
+004e3260  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: AutoRefVector::DoInsertValue
+004e3520  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: SpeciesTable::DoAllocateNode
+004e3590  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: SpeciesTable::DoFreeNodes
+004e3600  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: SpeciesTable::DoRehash
+004e36e0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ArchetypeTable::DoAllocateNode
+004e3760  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ArchetypeTable::DoFreeNodes
+004e37f0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ArchetypeTable::DoRehash
+004e38d0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ConstraintVector copy ctor
+004e39a0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ConstraintVector::DoDestroyValues
+004e39d0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ConstraintVector::DoInsertValue
+004e3cf0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: ConstraintVectorBase ctor
+004e3d60  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: uninitialized_fill_n_ptr
+004e3d90  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: uninitialized_relocate
+004e40b0  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: KeyMap::lower_bound
+004e4170  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: KeyMap::DoNuke
+004e4350  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: intrusive_ptr::operator=
+004e43c0  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: allocate_memory
+004e4410  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: TreeItemVector::operator=
+004e4700  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: uninitialized_fill_n
+004e47a0  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: KeyMap::DoInsertValue

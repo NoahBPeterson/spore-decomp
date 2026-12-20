@@ -1005,6 +1005,138 @@ void LoadGameInfoProperties(void* data)
     (void)data;
 }
 
+// @ 0x007e6460
+const char* __stdcall FUN_007e6460(int) { return "Quit game"; }
+
+extern "C" void __cdecl FUN_00f62add(...);
+struct il2c_vc0 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc1 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(int);
+};
+struct il2c_vc4 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(int);
+};
+struct il2c_vc5 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
+};
+struct il2c_vc6 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
+};
+struct il2c_vc7 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
+};
+struct il2c_vc8 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11(int, int, int);
+};
+struct il2c_vc9 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+};
+struct il2c_vc10 { virtual void s0(); virtual int s1(); };
+struct il2c_vc11 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+};
+struct il2c_vc12 { virtual void s0(); virtual int s1(); };
+struct il2c_vc13 {  // stand-in, see s007e6470
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4();
+};
+
+extern "C" int __cdecl FUN_0067de20(...);
+extern "C" void __cdecl FUN_0067df00(...);
+extern "C" void __cdecl FUN_0067df30(...);
+extern "C" void __cdecl FUN_0067e090(...);
+struct C_0068c460 { void FUN_0068c460(); };
+struct C_006ae940 { void FUN_006ae940(); };
+extern "C" void __cdecl FUN_00762f00(...);
+extern "C" void __cdecl FUN_007c79e0(...);
+extern "C" void __cdecl FUN_008d5d10(...);
+extern "C" void __cdecl FUN_00c2e4e0(...);
+
+// @ 0x007e6470
+extern "C" bool __fastcall FUN_007e6470(char* self, int edx_unused)
+{
+    int t1003 = (int)self;
+    int t1004 = *(int*)((char*)t1003 + 200);
+    ((il2c_vc0*)t1004)->s7();
+    int t1010 = *(int*)((char*)t1003 + 64);
+    int t1011 = 0;
+    if (t1010 != t1011) {
+        ((il2c_vc1*)t1010)->s2();
+        *(int*)((char*)t1003 + 68) = t1011;
+    }
+    if (*(int*)((char*)t1003 + 32) != t1011) {
+        FUN_008d5d10((unsigned)t1011);
+        FUN_0067e090((unsigned)t1011);
+        int t1023 = *(int*)((char*)t1003 + 32);
+        ((C_006ae940*)t1023)->FUN_006ae940();
+        int t1027 = *(int*)((char*)t1003 + 32);
+        ((il2c_vc2*)t1027)->s1();
+        *(int*)((char*)t1003 + 32) = t1011;
+    }
+    if (*(int*)((char*)t1003 + 80) != t1011) {
+        FUN_00762f00((unsigned)t1011);
+        int t1036 = *(int*)((char*)t1003 + 80);
+        ((C_0068c460*)t1036)->FUN_0068c460();
+    }
+    int t1041 = (int)FUN_0067de20();
+    int t1044 = (int)gCheatCmdA;
+    ((il2c_vc3*)t1041)->s7(t1044);
+    int t1051 = (int)FUN_0067de20();
+    int t1054 = (int)gCheatCmdB;
+    ((il2c_vc4*)t1051)->s7(t1054);
+    FUN_007c79e0();
+    FUN_00c2e4e0();
+    int t1067 = *(int*)((char*)t1003 + 20);
+    int t1070 = t1003 + 4;
+    ((il2c_vc5*)t1067)->s11(t1070, (int)&FUN_00f62add, -9999);
+    int t1074 = *(int*)((char*)t1003 + 20);
+    ((il2c_vc6*)t1074)->s11(t1070, -1373831565, -9999);
+    int t1080 = *(int*)((char*)t1003 + 20);
+    ((il2c_vc7*)t1080)->s11(t1070, 39169013, -9999);
+    int t1086 = *(int*)((char*)t1003 + 20);
+    ((il2c_vc8*)t1086)->s11(t1070, 34788327, -9999);
+    int t1092 = *(int*)((char*)t1003 + 200);
+    if (t1092 != t1011) {
+        ((il2c_vc9*)t1092)->s4();
+        FUN_0067df00((unsigned)t1011);
+        int t1101 = *(int*)((char*)t1003 + 200);
+        if (t1101 != t1011) {
+            *(int*)((char*)t1003 + 200) = t1011;
+            ((il2c_vc10*)t1101)->s1();
+        }
+    }
+    int t1106 = *(int*)((char*)t1003 + 52);
+    if (t1106 != t1011) {
+        ((il2c_vc11*)t1106)->s5();
+        FUN_0067df30((unsigned)t1011);
+        int t1114 = *(int*)((char*)t1003 + 52);
+        if (t1114 != t1011) {
+            *(int*)((char*)t1003 + 52) = t1011;
+            ((il2c_vc12*)t1114)->s1();
+        }
+    }
+    int t1119 = *(int*)((char*)t1003 + 92);
+    if (t1119 != t1011)
+        ((il2c_vc13*)t1119)->s4();
+    return true;
+}
+
 // 0x007e6470: not byte-exact; the byte-exact version is the lifted one in match/slices/s007e6470/s007e6470.cpp
 int cAppSystem::PreShutdown()
 {
@@ -1993,6 +2125,99 @@ void AppSysCheat::Execute(void* argsRaw)
 int cAppSystemInitGraphics(void* self)
 { (void)self; return 0; }
 
+// @ 0x007eaef0
+struct DateTime_s007eaef0 { int a; int b; void Set(int kind); };
+struct ObjAE {
+    char pad[0x30];
+    int  f30;   // +0x30
+    int  f34;   // +0x34
+    void FUN_007eaef0();
+};
+void ObjAE::FUN_007eaef0() {
+    DateTime_s007eaef0 dt;
+    dt.Set(2);
+    f30 = dt.a;
+    f34 = dt.b;
+}
+
+// The OpenSSL functions below are compiled verbatim from the upstream 0.9.8g
+// translation units in their slices (see match/slices/s011bc410/ etc.).  Their
+// bodies are not yet reproduced in src/game; see the migrate rows in
+// nonmatching.txt.  The declarations keep the real names for future work.
+
+// @ 0x011bc410
+extern "C" int __cdecl tls1_change_cipher_state(void) { return 0; }
+
+// @ 0x011bc920
+extern "C" int __cdecl tls1_setup_key_block(void) { return 0; }
+
+// @ 0x011bcac0
+extern "C" int __cdecl tls1_enc(void) { return 0; }
+
+// @ 0x011bcef0
+extern "C" int __cdecl tls1_mac(void) { return 0; }
+
+extern "C" void __cdecl FUN_011bd440(...);
+
+
+// @ 0x011bd580
+extern "C" int __cdecl ssl_set_pkey(void) { return 0; }
+
+// @ 0x011bd660
+extern "C" int __cdecl SSL_use_PrivateKey(void) { return 0; }
+
+// @ 0x011bd6c0
+extern "C" int __cdecl ssl_set_cert(void) { return 0; }
+
+// @ 0x011bd7d0
+extern "C" int __cdecl SSL_use_certificate(void) { return 0; }
+
+// @ 0x011bd900
+extern "C" int __cdecl EVP_VerifyFinal(void) { return 0; }
+
+// @ 0x011bdaf0
+extern "C" int __cdecl EVP_SignFinal(void) { return 0; }
+
+typedef struct {
+    unsigned long A, B, C, D, E;
+    unsigned long Nl, Nh;
+    unsigned long data[16];
+    unsigned int  num;
+} RIPEMD160_CTX_s011bdbf0;
+extern int RIPEMD160_Update(RIPEMD160_CTX_s011bdbf0* c, const void* data, unsigned long len);
+typedef struct {
+    char pad[0xc];
+    RIPEMD160_CTX_s011bdbf0* ctx;
+} RIPEMD160_Holder_s011bdbf0;
+
+
+// @ 0x011bdc90
+extern "C" int __cdecl PKCS5_PBE_keyivgen(void) { return 0; }
+
+// @ 0x011be020
+extern "C" int __cdecl PKCS12_PBE_keyivgen(void) { return 0; }
+
+extern "C" void __cdecl FUN_011d8bd0(...);
+
+
+extern "C" void __cdecl FUN_011d90c0(...);
+
+
+extern "C" void __cdecl FUN_011d9380(...);
+
+
+extern "C" void __cdecl FUN_011c6c40(...);
+
+
+extern "C" void __cdecl FUN_011da930(...);
+
+
+// @ 0x011c0060
+extern "C" void __cdecl SHA256_Final(void) { }
+
+// @ 0x011c4d10
+extern "C" void __cdecl DES_encrypt1(void) { }
+
 // @ 0x011c5230
 void des_encrypt1(u32* data, DES_key_schedule* ks, int enc)
 {
@@ -2100,6 +2325,15 @@ void des_set_key_unchecked(const u8* key, u32* schedule)
         schedule += 2;
     }
 }
+
+extern "C" int __cdecl FUN_0117a970(...);
+extern "C" int __cdecl FUN_011835c0(...);
+
+
+extern "C" int __cdecl FUN_0117a8e0(...);
+extern "C" int __cdecl FUN_0117ab40(...);
+extern "C" void __cdecl FUN_0117ac20(...);
+
 
 // @ 0x011c85a0
 int BN_div_recp(BIGNUM* dv, BIGNUM* rem, const BIGNUM* m, BN_RECP_CTX* recp, BN_CTX* ctx)
@@ -2233,6 +2467,106 @@ int Keep_general_allocate_string(UI* ui, const char* prompt, int prompt_freeable
     return general_allocate_string(ui, prompt, prompt_freeable, type, input_flags, result_buf, minsize, maxsize, test_buf);
 }
 
+
+template<class HsT> __forceinline HsT& hs_bind_s011c8bf0(HsT& x) { HsT& r = x; return r; }
+
+
+// OpenSSL functions below are compiled verbatim from upstream in their slices;
+// see the migrate rows in nonmatching.txt until their bodies land here.
+
+// @ 0x011c8c30
+extern "C" int __cdecl UI_set_result(void) { return 0; }
+
+// @ 0x011c8e10
+extern "C" void* __cdecl UI_new(void) { return 0; }
+
+// @ 0x011c8e80
+extern "C" int __cdecl ASN1_GENERALIZEDTIME_check(void) { return 0; }
+
+// @ 0x011c8ff0
+extern "C" int __cdecl ASN1_UTCTIME_set_string(void) { return 0; }
+
+// @ 0x011c90e0
+extern "C" int __cdecl ASN1_UTCTIME_check(void) { return 0; }
+
+// @ 0x011c9210
+extern "C" int __cdecl ASN1_GENERALIZEDTIME_set(void) { return 0; }
+
+
+// @ 0x011c9330
+extern "C" void* __cdecl ec_pre_comp_new(void) { return 0; }
+
+extern "C" unsigned char g_014f23a4[]; extern "C" int __cdecl FUN_011815d0(...); extern "C" int __cdecl FUN_011c9390(int a4);   // 0x011c9390: open-source library code, built from its published source
+
+// @ 0x011c9490
+extern "C" void* __cdecl compute_wNAF(void) { return 0; }
+
+// @ 0x011c9630
+extern "C" void* __cdecl ec_wNAF_mul(void) { return 0; }
+
+// @ 0x011c9fc0
+extern "C" void* __cdecl ec_wNAF_precompute_mult(void) { return 0; }
+
+// Address-named externs used by the migrated functions below.
+extern "C" unsigned char g_011b7d10[];  // 0x011b7d10
+extern "C" unsigned char g_011cd6e0[];  // 0x011cd6e0
+extern "C" unsigned char g_011dedb0[];  // 0x011dedb0
+extern "C" unsigned char g_0117cfb0[];  // 0x0117cfb0
+extern "C" unsigned char g_014e4f1c[];  // 0x014e4f1c
+extern "C" unsigned char g_014f26c0[];  // 0x014f26c0
+extern "C" unsigned char g_0149c9a0[];  // 0x0149c9a0
+extern "C" unsigned char g_015cf7c0[];  // 0x015cf7c0
+extern "C" unsigned char g_014f2878[];  // 0x014f2878
+extern "C" unsigned char g_014f2880[];  // 0x014f2880
+extern "C" unsigned char g_014f5ce8[];  // 0x014f5ce8
+extern "C" void __cdecl FUN_0117cf90(...);
+extern "C" void __cdecl FUN_0117ddb0(...);
+extern "C" void __cdecl FUN_0117e030(...);
+extern "C" void __cdecl FUN_011dedb0(...);
+extern "C" int __cdecl FUN_01190020(...);
+extern "C" void __cdecl FUN_011910e0(...);
+extern "C" int __cdecl FUN_0118a460(...);
+extern "C" void __cdecl FUN_011cfda0(...);
+extern "C" int __cdecl FUN_011941f0(...);
+extern "C" void __cdecl FUN_01191780(...);
+extern "C" void __cdecl FUN_01197530(...);
+extern "C" void __cdecl FUN_01199db0(...);
+extern "C" void __cdecl FUN_011def30(int);  // defined below; called by 0x011ce0c0
+
+// @ 0x011ca400
+extern "C" void* ENGINE_get_default_ECDSA(void);
+
+// @ 0x011cac10
+extern "C" void* ECDSA_OpenSSL(void);
+
+// @ 0x011cac20
+extern "C" void* ECDSA_METHOD_new(void* meth);
+
+// @ 0x011cae60
+// BN_mod_exp2_mont: byte-exact in match/slices/s011cae60/bn_exp2.cpp (verbatim upstream C); see nonmatching.txt.
+// @ 0x011cb950
+// ec_GF2m_montgomery_point_multiply: byte-exact in match/slices/s011cae60/ec2_mult.cpp; see nonmatching.txt.
+// @ 0x011cc4d0
+// BN_GF2m_mod: byte-exact in match/slices/s011cae60/bn_gf2m.cpp; see nonmatching.txt.
+// @ 0x011cc7b0
+// BN_GF2m_mod_mul: byte-exact in match/slices/s011cae60/bn_gf2m.cpp; see nonmatching.txt.
+// @ 0x011ccc00
+// ec_GFp_mont_group_set_curve: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011ccd50
+// ec_GFp_mont_field_mul: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011ccda0
+// ec_GFp_mont_field_sqr: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011ccde0
+// ec_GFp_mont_field_encode: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011cce30
+// ec_GFp_mont_field_decode: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011cce70
+// ec_GFp_mont_field_set_to_one: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
+// @ 0x011ccef0
+// ec_GFp_nist_group_set_curve: byte-exact in match/slices/s011cae60/ecp_nist.cpp; see nonmatching.txt.
+// @ 0x011cd030
+// ec_GFp_nist_field_mul: byte-exact in match/slices/s011cae60/ecp_nist.cpp; see nonmatching.txt.
+
 // @ 0x011cd0f0
 int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
 {
@@ -2265,6 +2599,7 @@ int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
     }
     return ret;
 }
+
 
 // @ 0x011cdba0
 int ASN1_item_digest_alg(const ASN1_ITEM* it, ASN1_OBJECT** sigalg, ASN1_OCTET_STRING** md, void* data, ENGINE* engine)
@@ -2422,6 +2757,7 @@ int pem_read_bio_ex(BIO* bio, BUF_MEM** out)
     return -1;
 }
 
+
 // @ 0x011ce070
 X509_EXT_INFO* x509_ext_info_new(void)
 {
@@ -2441,6 +2777,7 @@ X509_EXT_INFO* x509_ext_info_new(void)
     info->m_issuer = 0;
     return info;
 }
+
 
 // @ 0x011ce130
 int pem_read_bio_x509_aux(BIO* bio, X509_EXT_INFO** out, const char* name, const char* header)
@@ -2497,6 +2834,8 @@ int ui_method_win32(UI_METHOD* ui)
     ui->m_data = 0;
     return 1;
 }
+
+
 
 // @ 0x011cedf0
 int pem_header_measure(uchar* table, uchar* name, int* out)
@@ -2555,3 +2894,24 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
     *out = len;
     return 1;
 }
+
+
+
+
+// @ 0x011cf390
+// def_load_bio: byte-exact in match/slices/s011cf390/conf_def.cpp (verbatim upstream C); see nonmatching.txt.
+// @ 0x011cf910
+// def_load: byte-exact in match/slices/s011cf390/conf_def.cpp; see nonmatching.txt.
+
+
+// @ 0x011d21d0
+// RIPEMD160_Final: byte-exact in match/slices/s011cf390/rmd_dgst.cpp; see nonmatching.txt.
+// @ 0x011d77e0
+// SHA_Final: byte-exact in match/slices/s011cf390/sha_dgst.cpp; see nonmatching.txt.
+// @ 0x011d8190
+// PKCS12_key_gen_asc: byte-exact in match/slices/s011d7de0/p12_key.cpp; see nonmatching.txt.
+// @ 0x011db540
+// ec_GFp_simple_group_set_curve: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp; see nonmatching.txt.
+
+
+extern "C" void __cdecl FUN_011def30(int a4);   // 0x011def30: open-source library code, built from its published source

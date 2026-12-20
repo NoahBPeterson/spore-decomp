@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+00601900  0  other: moved from match/slices/s00601900/s00601900.cpp
+006068c0  261  PurgeDownloadedContent: same control flow and calls; frame is 4 bytes smaller (one spill slot) so most esp offsets shift, plus register choices

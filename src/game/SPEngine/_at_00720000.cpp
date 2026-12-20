@@ -32,6 +32,44 @@ struct Vertex3D {
 };
 // ---- items of slice s0071f410 end
 
+// ---- items of slice s00720f10 begin
+void __cdecl operator_delete__(void*);  // 0x00f47380
+struct CountedBuf_s720f10 {
+    int* mp;
+    ~CountedBuf_s720f10()
+    {
+        if (mp && mp[-1])
+            operator_delete__(mp);
+    }
+};
+struct TwoBufs_s720f10 {
+    CountedBuf_s720f10 mA;   // +0x00
+    char pad[0x10];
+    CountedBuf_s720f10 mB;   // +0x14
+    ~TwoBufs_s720f10() {}
+};
+// ---- items of slice s00720f10 end
+
+// ---- items of slice s007211e0 begin
+extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y)
+struct Vec2f_s7211e0 { float x, y; };
+struct Vec2v_s7211e0 {
+    float x, y;
+    Vec2v_s7211e0(float ax, float ay) : x(ax), y(ay) {}
+};
+inline Vec2v_s7211e0 operator-(const Vec2f_s7211e0& a, const Vec2f_s7211e0& b)
+{
+    return Vec2v_s7211e0(a.x - b.x, a.y - b.y);
+}
+// ---- items of slice s007211e0 end
+
+// ---- items of slice s00728c90 begin
+// The UV job object whose Run method the adjustor thunk forwards to (0x007292f0).
+struct UVJob_s7292f0 {
+    int Run(int unused);
+};
+// ---- items of slice s00728c90 end
+
 // ---- items of slice s0072b630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_0011e0744(void* a, void* b, int c);
 struct FixedBoolVectorBase_0072c1e0 {
@@ -490,6 +528,32 @@ extern "C" Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest
         ++dest;
     }
     return dest;
+}
+
+// @ 0x00720f10
+void __fastcall FUN_00720f10(TwoBufs_s720f10* p, int)
+{
+    p->~TwoBufs_s720f10();
+}
+
+// @ 0x007211e0
+int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b)
+{
+    const Vec2f_s7211e0& o = *(const Vec2f_s7211e0*)g_162aeec;
+    Vec2v_s7211e0 da = *a - o;
+    Vec2v_s7211e0 db = *b - o;
+    float r = da.y * db.x - da.x * db.y;
+    if (r < 0.0f)
+        return -1;
+    if (r > 0.0f)
+        return 1;
+    return 0;
+}
+
+// @ 0x007292f0
+int FUN_007292f0(void* mesh, UVJob_s7292f0* self)
+{
+    return self->Run((int)mesh);
 }
 
 // @ 0x0072c1e0

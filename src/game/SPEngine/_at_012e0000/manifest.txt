@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_012e0000.cpp  ?Placeholder_RegisterMaps@@YAXXZ  012e1190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?Screen_RegisterTechniques@@YAXXZ  012e2af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?SetIdentityMatrix@@YAXXZ  012e3860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?BuildBasis_RegisterTechniques@@YAXXZ  012e3f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?FUN_012e3f70@@YAXXZ  012e3f70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?SetRecipSqrt_2@@YAXXZ  012e45f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_012e0000.cpp  ?SetRecipSqrt_3@@YAXXZ  012e4930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

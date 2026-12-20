@@ -1720,6 +1720,24 @@ void* AssetDiscovery_Data::ConstructPlain()
     return this;
 }
 
+extern "C" unsigned char g_013f6b3c[];                                     // 0x013f6b3c
+extern "C" int __cdecl FUN_00f473a0(...);                                   // 0x00f473a0
+
+// @ 0x00dd0dc0
+extern "C" int __cdecl FUN_00dd0dc0(void)
+{
+    int t1004 = (int)FUN_00f473a0(156, (unsigned int)g_013f6b3c, 0, 0, 0, 0);
+    int t1005 = t1004;
+    if (t1005 != 0) {
+        ((AssetDiscovery_Data*)t1005)->ConstructBase();
+        *(int*)((char*)(t1005)) = (int)g_147c9f8;
+        *(int*)((char*)(t1005) + 16) = (int)g_147cc88;
+        *(int*)((char*)(t1005) + 20) = (int)g_147cc78;
+        return t1005;
+    }
+    return 0;
+}
+
 // @ 0x00dd0e10
 const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
 {
@@ -1839,6 +1857,53 @@ void SomeObj::SetKeyAgain(uint32_t)
 {
     mKey_28 = 0x1510d07u;
     mFlag_2c = 1;
+}
+
+struct IQueryable;
+struct cStateHolder
+{
+    uint8_t mPad_000[0x24];                                     // +0x00
+    IQueryable* mpQueryable;                                    // +0x24
+    uint32_t mStateId;                                          // +0x28
+    uint8_t mFlag;                                              // +0x2c
+
+    void SetState(int, uint32_t id);                            // 0x00dd1990
+    void ReleaseQueryable(IQueryable* p);                       // 0x00dd1910
+};
+
+// @ 0x00dd1990
+void cStateHolder::SetState(int, uint32_t id)
+{
+    IQueryable* p = mpQueryable;
+    mStateId = id;
+    if (p && id == 0x5107b1a)
+        ReleaseQueryable(p);
+    mFlag = 0;
+}
+
+struct IAudioSystemVtbl {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual void a20(); virtual void a24(); virtual void a28(); virtual void a2c();
+    virtual void a30(); virtual void a34();
+    virtual void SetFloatProperty(uint32_t id);        // +0x38
+    virtual void a3c();
+    virtual void SetProperty(uint32_t id, uint32_t v); // +0x40
+    virtual void a44(); virtual void a48(); virtual void a4c(); virtual void a50(); virtual void a54();
+    virtual void StartStream();                        // +0x58
+};
+namespace SP {
+// @ 0x00dd1c50
+void __cdecl FUN_00dd1c50(uint32_t a, uint32_t b)
+{
+    IAudioSystemVtbl* pAudio = (IAudioSystemVtbl*)::GetSystemAT();
+    if (!pAudio)
+        return;
+    pAudio->SetFloatProperty(0x673a543);
+    pAudio->SetProperty(0x4362049, a);
+    pAudio->SetProperty(0x3475385, b);
+    pAudio->StartStream();
+}
 }
 
 // @ 0x00dd9750
@@ -2652,6 +2717,169 @@ void cModelSetup::Setup()
                 gValues0b90.push_back(data[i]);
         }
     }
+}
+
+// ---- camera controller (slice s00dddd20) ----
+struct CamCtl {
+    int pad00;
+    int f04, f08;
+    float f0c;
+    float f10, f14, f18, f1c;
+    union { float f20; uint8_t mFlag20; };
+    float f24, f28, f2c;
+    float f30, f34, f38, f3c;
+    float f40, f44, f48, f4c;
+    float f50, f54, f58, f5c, f60, f64, f68;
+    void Integrate(float dt);
+    char Set2(int a, float v1, float v2, int unused);
+    char Reset2(int a, int b, int c, int d);
+    char Zoom(int n, int b, int c, int d);
+    char Key(uint32_t key, int unused);
+};
+struct Vec3_s00dd_dd20 { float x, y, z; };
+extern float g_16a10dc, g_147da80;                              // 0x016a10dc / 0x0147da80
+extern float g_15a3000, g_15a3004, g_15a3008, g_15a3014, g_15a3018, g_15a301c;
+extern float g_16a10d8;
+extern "C" float g_neg0p1_13eb964;                              // 0x013eb964 = -0.1f
+extern "C" float g_147dab8, g_13f08c0, g_13f1cac, g_14000fc;    // float constants
+extern "C" const float g_13eb8a0;                               // 0x013eb8a0
+extern float g_camera_roll;                                     // 0x015a30a0
+extern CamCtl g_camctl;                                         // 0x015a3048
+
+// @ 0x00dde400
+char CamCtl::Key(uint32_t key, int unused) {
+    (void)unused;
+    if (key == 0xbb || key == 0x6b)
+        g_camera_roll = f18 * g_147dab8;
+    if (key == 0xbd || key == 0x6d)
+        g_camera_roll = f18 * g_13f08c0;
+    if (key == 0x25 || key == 0xbc || key == 0x64)
+        gViewAlpha = (f1c * g_16a10dc) * g_13f1cac;
+    if (key == 0x27 || key == 0xbe || key == 0x66)
+        gViewAlpha = (f1c * g_16a10dc) * g_14000fc;
+    return 0;
+}
+
+// @ 0x00dde4b0
+char __stdcall CamCtl_ResetPitch(int, int) {
+    gViewAlpha = 0.0f;
+    return 0;
+}
+
+// @ 0x00dde4c0
+char CamCtl::Set2(int a, float v1, float v2, int unused) {
+    (void)a; (void)unused;
+    f20 = v1;
+    f24 = v2;
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    *(uint8_t*)((char*)this + 0x40) = 1;
+    return 1;
+}
+
+// @ 0x00dde4f0
+char CamCtl::Reset2(int a, int b, int c, int d) {
+    (void)a; (void)b; (void)c; (void)d;
+    *(uint8_t*)((char*)this + 0x40) = 0;
+    gViewAlpha = 0.0f;
+    gViewBeta = 0.0f;
+    return 1;
+}
+
+// @ 0x00dde510
+char __stdcall CamCtl_SetGlobals(float v1, float v2, int) {
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    return 0;
+}
+
+// @ 0x00dde540
+char CamCtl::Zoom(int n, int b, int c, int d) {
+    (void)b; (void)c; (void)d;
+    float t = (float)n * f14;
+    t = t * g_13eb8a0;
+    t = t * f18;
+    g_camera_roll = -t;
+    return 0;
+}
+
+// @ 0x00dde5d0
+void CamCtl::Integrate(float dt) {
+    float a = (f40 - f4c) * g_15a3004;
+    f58 = (float)((double)a * (double)dt + pow((double)g_15a3000, (double)dt) * (double)f58);
+    f4c = f4c + f58 * dt;
+    if (f38 > f4c)
+        f4c = f38;
+    if (f4c > f3c)
+        f4c = f3c;
+
+    float old5c = f5c;
+    double p;
+    if (g_neg0p1_13eb964 > old5c * f60)
+        p = pow((double)g_15a3008, (double)dt) * (double)g_15a3018;
+    else {
+        p = pow((double)g_15a3008, (double)dt);
+        if (mFlag20)
+            p = p * (double)g_15a301c;
+    }
+    volatile float v1 = old5c * dt;
+    volatile float v2 = (float)p * f60;
+    f60 = v1 + v2;
+
+    float new44 = f44 + f60 * dt;
+    f44 = new44;
+
+    float lim = 0.0f;
+    if (f48 >= 0.0f && f24 > f48 && f64 >= 0.0f && f28 > f64)
+        lim = f28;
+    else if (f48 <= 0.0f && f48 > -f24 && f64 > -f28 && f64 <= 0.0f)
+        lim = -f28;
+
+    f68 = (float)(pow((double)g_15a3014, (double)dt) * (double)f68
+                  + ((double)f64 + (double)lim) * (double)dt);
+    f48 = f48 + f68 * dt;
+    if (f48 > f34) {
+        f48 = f34;
+        if (f68 > 0.0f)
+            f68 = 0.0f;
+    }
+    if (f30 > f48) {
+        f48 = f30;
+        if (0.0f > f68)
+            f68 = 0.0f;
+    }
+
+    if (new44 > g_16a10d8)
+        f44 = new44 - g_16a10d8;
+    if (0.0f > f44)
+        f44 = f44 + g_16a10d8;
+}
+
+// @ 0x00dde7f0
+double Ease(float x, float p) {
+    x *= 2.0f;
+    if (x < 1.0f) {
+        double a = sqrt(1.0 / p) * x;
+        return a * a * p * 0.5f;
+    }
+    double a = (2.0f - x) * sqrt(1.0 / p);
+    return 1.0 - a * a * p * 0.5f;
+}
+
+// @ 0x00dde860
+void __stdcall CamCtl_Tick(int ms, int unused) {
+    (void)unused;
+    float f = (float)(unsigned int)ms * 0.001f;
+    g_camctl.Integrate(f);
+    Vec3_s00dd_dd20* cur = (Vec3_s00dd_dd20*)&g_camctl;
+    Vec3_s00dd_dd20* tgt = (Vec3_s00dd_dd20*)&g_camctl.f0c;
+    Vec3_s00dd_dd20 d;
+    d.x = (tgt->x - cur->x) * g_147da80;
+    d.y = (tgt->y - cur->y) * g_147da80;
+    d.z = (tgt->z - cur->z) * g_147da80;
+    cur->x += d.x;
+    cur->y += d.y;
+    cur->z += d.z;
 }
 
 // @ 0x00ddf990

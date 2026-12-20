@@ -1836,6 +1836,98 @@ char cSPUIPosseItem_s00e2_1880::Shutdown()
     return 1;
 }
 
+// ---- items of slice s00e22370 begin (byte-exact lift; vtable views, all calls/offsets preserved)
+struct il2c_vc0_s00e22370 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00e22370 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00e22370 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3_s00e22370 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51();
+    virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55();
+    virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63();
+    virtual void s64(); virtual void s65(); virtual void s66(int);
+};
+struct il2c_vc4_s00e22370 { virtual void s0(); virtual void s1(); };
+struct C_0067dcc0_s00e22370 { int FUN_0067dcc0(); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00811ad0_s00e22370 { int FUN_00811ad0(unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind_s00e22370(HsT& x) { HsT& r = x; return r; }
+// ---- items of slice s00e22370 end
+
+// @ 0x00e22370
+extern "C" bool __fastcall FUN_00e22370(char* self, int edx_unused)
+{
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1012;
+    int t1018;
+    int t1024;
+    int t1030;
+    int t1036;
+    int t1042;
+    bool t1046;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 316) != (int)0) {
+        t1005 = (int)((C_0067dcc0_s00e22370*)((int)(self)))->FUN_0067dcc0();
+        if (t1005 != (int)0) {
+            t1007 = (int)(t1002 + (int)12);
+            t1010 = (int)FUN_0067dcc0();
+            t1012 = (int)(t1010);
+            ((il2c_vc0_s00e22370*)(t1012))->s11((int)(hs_bind_s00e22370(t1007)), (int)((int)65280278), (int)((int)(-9999)));
+        }
+    }
+    t1018 = (int)(*(int*)((char*)(t1002) + 156));
+    if (t1018 != (int)0) {
+        *(int*)((char*)(t1002) + 156) = (int)((int)0);
+        ((il2c_vc1_s00e22370*)(t1018))->s1();
+    }
+    t1024 = (int)(*(int*)((char*)(t1002) + 80));
+    if (t1024 != (int)0) {
+        *(int*)((char*)(t1002) + 80) = (int)((int)0);
+        ((il2c_vc2_s00e22370*)(t1024))->s1();
+    }
+    t1030 = (int)(*(int*)((char*)(t1002) + 316));
+    if (t1030 != (int)0) {
+        ((il2c_vc3_s00e22370*)(t1030))->s66((int)(t1002));
+        t1036 = (int)(*(int*)((char*)(t1002) + 316));
+        if (t1036 != (int)0) {
+            *(int*)((char*)(t1002) + 316) = (int)((int)0);
+            ((il2c_vc4_s00e22370*)(t1036))->s1();
+        }
+    }
+    t1042 = (int)(t1002 + (int)124);
+    ((C_00811ad0_s00e22370*)(t1042))->FUN_00811ad0((unsigned int)((int)1));
+    t1046 = true;
+    return (bool)(t1046);
+}
+
 // @ 0x00e22420
 bool cSPUIPosseItem_s00e2_1880::OnMouseUp(IWindow* pWindow, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 {
@@ -2698,6 +2790,27 @@ s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
     if (((TFb)(*(void***)self)[0xcc / 4])(self)) return 1;
   }
   return 0;
+}
+
+// ---- items of slice s00e23c00 begin (byte-exact lift)
+typedef void* (__thiscall *TFpi_s00e23c00)(void*, u32);
+// ---- items of slice s00e23c00 end
+
+// @ 0x00e23c00
+u32 __cdecl FUN_00e23c00(void** a, void** b)
+{
+  s32 x, y;
+  if (*a) x = (s32)((TFpi_s00e23c00)(*(void***)*a)[0xc / 4])(*a, 0x137e8e0);
+  else x = 0;
+  if (*b) y = (s32)((TFpi_s00e23c00)(*(void***)*b)[0xc / 4])(*b, 0x137e8e0);
+  else y = 0;
+  if (x && y) return (u32)((u32(__cdecl*)(void*, void*))FUN_00e217c0)((void*)x, (void*)y);
+  if (*a) x = (s32)((TFpi_s00e23c00)(*(void***)*a)[0xc / 4])(*a, 0x4f176642);
+  else x = 0;
+  if (*b) y = (s32)((TFpi_s00e23c00)(*(void***)*b)[0xc / 4])(*b, 0x4f176642);
+  else y = 0;
+  if (x && y) return (u32)(*(u32*)((char*)x + 0x24) < *(u32*)((char*)y + 0x24));
+  return (u32)((u32)*a < (u32)*b);
 }
 
 // @ 0x00e23ca0
@@ -3794,6 +3907,40 @@ void cPosseItem15::update_control_value(unsigned key)
     else if (key == 0x3d99162) ((void(__thiscall*)(void*, int, unsigned))fn)(this, 0, lvl);
   }
   *(int*)(match + 0xc) = 0;
+}
+
+// @ 0x00e260a0
+extern "C" void __fastcall FUN_00e260a0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1004;
+    unsigned char t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 292));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 296)) {
+        t1006 = (unsigned char)((unsigned char)(a4));
+        do {
+            t1007 = (int)(*(int*)((char*)(t1004)));
+            t1008 = (int)(t1004 + (int)4);
+            t1004 = (int)(t1004 + (int)16);
+            if (t1006 == (unsigned char)0) {
+                t1009 = (int)(*(int*)((char*)(t1008) + 8));
+                if ((unsigned int)(t1009) <= (unsigned int)0) {
+                    continue;
+                }
+                if ((unsigned int)*(int*)((char*)(t1003) + 180) <= (unsigned int)(t1009)) {
+                    continue;
+                }
+            }
+            t1010 = (int)(t1003);
+            ((cPosseItem15*)(t1010))->update_control_value((unsigned int)(t1007));
+        } while (t1004 != (int)*(int*)((char*)(t1003) + 296));
+    }
+    return;
 }
 
 // 0x00e260a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e260a0/s00e260a0.cpp

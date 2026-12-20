@@ -298,6 +298,46 @@ struct NeighborList {
 struct cNode_s00d6_dcf0 {
     void* CurrentId();   // 0x00bc9b10
 };
+struct cSpatial_s00d6_ded0 { unsigned int m0; };
+struct cHandle_s00d6_ded0 { unsigned int m0; };
+struct cCreatureBase_s00d6_ded0 {
+    PV8 PV8 PV2 PV                                   // v0..v18
+    virtual unsigned int GetId();                    // slot 19, +0x4c
+    PV8 PV4 PV                                       // v20..v32
+    virtual void SetTarget(cHandle_s00d6_ded0*, int, int);  // slot 33, +0x84
+    PV4 PV2                                          // v34..v39
+    PV8 PV2                                          // v40..v49
+    virtual void Stop(int);                          // slot 50, +0xc8
+    char pad4[0xbc];                                 // total 0xc0
+};
+struct cCreaturePadC4_s00d6_ded0 { char padc4[0x4e4]; };
+struct cCreature_s00d6_ded0 : cCreatureBase_s00d6_ded0, cSpatial_s00d6_ded0, cCreaturePadC4_s00d6_ded0, cHandle_s00d6_ded0 {
+    char pad5ac[0x574];
+    unsigned int mTribeId;                           // +0xb20
+    char padb24[0x28];
+    void* mpOrders;                                  // +0xb4c
+    char padb50[0x8];
+    unsigned int mFlags;                             // +0xb58
+    char padb5c[0x2];
+    bool mbBusy;                                     // +0xb5e
+    cCreature_s00d6_ded0* Get();                     // 0x00c04590
+    cCreature_s00d6_ded0* GetLeader();               // 0x00c00650
+    void* GetLeaderSpot();                           // 0x00c0ee60
+};
+struct cNoun_s00d6_ded0 {
+    cCreature_s00d6_ded0* GetLeader();               // 0x00c00650
+};
+struct cNounMgr_s00d6_ded0 {
+    cNoun_s00d6_ded0* GetAvatar();                   // 0x00b1fdb0
+    cNoun_s00d6_ded0* FindNounById(unsigned int);    // 0x00b23a40
+};
+cNounMgr_s00d6_ded0* SP_NounManager_s00d6_ded0();    // 0x00b3d300
+struct behavior_stimuli_s00d6_ded0 {
+    unsigned int m0;
+    void* mpTarget;
+    void GetAny();                                   // 0x00d997e0
+};
+float ComputeBodyDistance_s00d6_ded0(cSpatial_s00d6_ded0*, cSpatial_s00d6_ded0*, unsigned int);  // 0x00d99ac0
 // ---- items of slice s00d6dc40 end
 
 // @ 0x00d6dcf0
@@ -342,6 +382,24 @@ void __cdecl FUN_00d6dea0(ICombatant_s00d6_dea0* creature)
 {
     creature->SetCreatureTarget(0, 0, 0);
     creature->Hover(false);
+}
+
+// @ 0x00d6ded0
+float FUN_00d6ded0(cCreature_s00d6_ded0* self, int, int, int, behavior_stimuli_s00d6_ded0* stim, bool* flag)
+{
+    cNoun_s00d6_ded0* noun = SP_NounManager_s00d6_ded0()->FindNounById(self->GetId());
+    if (noun) {
+        cCreature_s00d6_ded0* leader = noun->GetLeader();
+        if (!leader->mbBusy && leader->GetLeaderSpot() != static_cast<cHandle_s00d6_ded0*>(self)) {
+            if (stim)
+                stim->GetAny();
+            *flag = true;
+            stim->mpTarget = static_cast<cHandle_s00d6_ded0*>(leader);
+            if (ComputeBodyDistance_s00d6_ded0(leader, self, 1) < 2.0f)
+                return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 // @ 0x00d6e2e0

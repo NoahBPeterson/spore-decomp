@@ -630,6 +630,15 @@ virtual void m65(void* p);
 virtual void m66(void* p);
 virtual void m67();
 };
+struct Msg_s0082_9bc0 {
+  ObjT1* mSrc;       // +0x00
+  ObjT1* mDst;       // +0x04
+  unsigned mType;    // +0x08
+  int mArg1;         // +0x0c
+  int mArg2;         // +0x10
+  int mArg3;         // +0x14
+  union { int mArg4; ObjT1* mArg4p; };   // +0x18
+};
 struct ObjT2 {
 virtual void m0();
 virtual void m1();
@@ -814,6 +823,19 @@ struct SPUILayout : ObjT2 {
 };
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
+struct Node { Node* pNext; uint32_t e; uint32_t f; };
+struct Cursor {
+  char pad0[4];
+  uint32_t mLo;    // +4
+  uint32_t mHi;    // +8
+  uint32_t mA;     // +0xc
+  uint32_t mB;     // +0x10
+  char pad14[0xc];
+  Node* mpNode;    // +0x20
+  void Other(uint32_t v);
+  void Set(uint32_t v);
+  void Next();
+};
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
   volatile ObjT1* vtbl1;      // +0x04
@@ -841,7 +863,7 @@ struct SFV {
   bool CreateFromName(const unsigned short* name, bool a, bool b);
   void Shutdown();
   void Update(bool force);
-  bool OnMessage(Win* pSender, Msg* pMsg);
+  bool OnMessage(Win* pSender, Msg_s0082_9bc0* pMsg);
 };
 // ---- items of slice s00829bc0 end
 
@@ -1264,6 +1286,71 @@ void SFV::Destroy()
   if (mLayout) ((ObjT2*)mLayout)->m2();
   vtbl1 = (ObjT1*)&g_sfvBase1Vtbl;
   vtbl0 = (ObjT1*)&g_sfvBase0Vtbl;
+}
+
+// @ 0x0082a8a0
+bool SFV::OnMessage(Win* pSender, Msg_s0082_9bc0* pMsg)
+{
+  bool handled = false;
+  switch (pMsg->mType) {
+    case 0x1c:
+      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
+        pMsg->mArg4p->m66(this);
+      }
+      break;
+    case 9: {
+      int step = pMsg->mArg4 / -120;
+      ScrollBar* bar = m20.mpObject;
+      int inc = bar->m20();
+      int val = bar->m10();
+      bar->m9(val + inc * step * 2, 1);
+      handled = true;
+      break;
+    }
+    case 0x1b:
+      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
+        pMsg->mArg4p->m65(this);
+      }
+      break;
+    case 0x8ef0c8dd:
+      if (pSender == m10.mpObject && pMsg->mSrc == m1c.mpObject) {
+        Rect_s0082_9bc0* r = m18.mpObject->m14();
+        Rect_s0082_9bc0 area;
+        area.left = r->left;
+        area.top = r->top;
+        area.right = r->right;
+        area.bottom = r->bottom;
+        float delta = -(float)pMsg->mArg3 - area.top;
+        area.top = area.top + delta;
+        area.bottom = area.bottom + delta;
+        m18.mpObject->m27(&area);
+      }
+      break;
+  }
+  return handled;
+}
+
+// @ 0x0082aa50
+void Cursor::Set(uint32_t v) {
+  if (v > mLo && v < mHi) { mA = v; mB = v; return; }
+  Other(v);
+}
+
+// @ 0x0082aa70
+void Cursor::Next() {
+  Node* p = mpNode;
+  if (!p) return;
+  uint32_t e = p->e, f = p->f;
+  mpNode = p->pNext;
+  if (e > mLo && e < mHi) {
+    // Preserve the intermediate boundary update before replacing it.
+    *(volatile uint32_t*)&mB = e;
+    mB = f;
+    mA = e;
+    return;
+  }
+  Other(e);
+  mB = f;
 }
 
 // @ 0x0082dae0

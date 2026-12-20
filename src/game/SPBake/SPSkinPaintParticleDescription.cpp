@@ -459,6 +459,164 @@ struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0
 struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
+// ---- Byte-exact lifts moved here from match/slices (s00539f90 .. s0053d230) ----
+// Machine-shaped stand-ins keep the slices' spelling so the lifted code compiles to retail's bytes.
+// g_01667bac (0x01667bac) is the same byte block the file declares above as gEmptyString.
+extern "C" unsigned char g_01667bac[];                                       // 0x01667bac
+extern "C" unsigned char g_013f25d0[];                                       // 0x013f25d0
+extern "C" unsigned char g_013f3394[];                                       // 0x013f3394
+extern "C" unsigned char g_01485378[];                                       // 0x01485378
+extern "C" unsigned char g_01485720[];                                       // 0x01485720
+extern "C" unsigned char g_013f2424[];                                       // 0x013f2424
+extern "C" unsigned char g_013f2b7c[];                                       // 0x013f2b7c
+extern "C" unsigned char g_013f2ba4[];                                       // 0x013f2ba4
+extern "C" unsigned char g_013f2bcc[];                                       // 0x013f2bcc
+extern "C" unsigned char g_013f2be4[];                                       // 0x013f2be4
+extern "C" unsigned char g_013f2bec[];                                       // 0x013f2bec
+extern "C" unsigned char g_013f2bf4[];                                       // 0x013f2bf4
+extern "C" unsigned char g_013f2bfc[];                                       // 0x013f2bfc
+extern "C" unsigned char g_013f2c04[];                                       // 0x013f2c04
+extern "C" unsigned char g_013f2c34[];                                       // 0x013f2c34
+extern "C" unsigned char g_013f2c58[];                                       // 0x013f2c58
+extern "C" unsigned char g_013f2c8c[];                                       // 0x013f2c8c
+extern "C" unsigned char g_013f2e78[];                                       // 0x013f2e78
+extern "C" unsigned char g_013f33b8[];                                       // 0x013f33b8
+extern "C" unsigned char g_013f33d0[];                                       // 0x013f33d0
+extern "C" unsigned char g_013f33e8[];                                       // 0x013f33e8
+extern "C" unsigned char g_013f340c[];                                       // 0x013f340c
+
+struct C_0083cdd0 { void FUN_0083cdd0(); };                                 // 0x0083cdd0
+struct C_0053b160 { int FUN_0053b160(unsigned int); };                       // 0x0053b160
+struct C_00a6f9c0 { void FUN_00a6f9c0(unsigned int, unsigned int, unsigned int); }; // 0x00a6f9c0
+struct C_004afc80 { void FUN_004afc80(unsigned int); };                     // 0x004afc80
+struct C_0053b520 { void FUN_0053b520(unsigned int); };                     // 0x0053b520
+struct C_0053b8a0 { void FUN_0053b8a0(unsigned int); };                     // 0x0053b8a0
+struct C_0053b1f0 { void FUN_0053b1f0(); };                                 // 0x0053b1f0
+struct C_0053cca0 { void FUN_0053cca0(); };                                 // 0x0053cca0
+
+extern "C" void __cdecl FUN_0093a6c0(...);                                   // 0x0093a6c0
+extern "C" void __cdecl FUN_0093a700(...);                                   // 0x0093a700
+extern "C" void __cdecl FUN_0093a780(...);                                   // 0x0093a780
+extern "C" int __cdecl FUN_0093a9a0(...);                                    // 0x0093a9a0
+extern "C" void __cdecl FUN_0093a9d0(...);                                   // 0x0093a9d0
+extern "C" void __cdecl FUN_0093aa70(...);                                   // 0x0093aa70
+extern "C" void __cdecl FUN_0053bd00(...);                                   // 0x0053bd00
+extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream*, int);                   // 0x0053bc90
+
+template <class T> __forceinline T il2c_k(T v) { return v; }
+
+struct D_00539f90 { int FUN_00539f90(); };                                  // 0x00539f90
+struct D_0053a1a0 { void FUN_0053a1a0(int a4); };                           // 0x0053a1a0
+struct D_0053a530 { void FUN_0053a530(); };                                 // 0x0053a530
+
+struct il2c_vc0_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc1_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc2_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc3_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+
+struct il2c_vc0_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc1_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc2_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc3_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+
+struct il2c_vc0_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc1_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc2_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc3_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc4_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc5_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc6_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc7_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(int, int); };
+
+#pragma pack(push, 1)
+struct Fr0_00539f90 { int v_l20; int v_l16; int v_l12; int dead0[1]; };
+struct Fr0_0053a1a0 { int dead0[1]; int v_l12; int v_l8; };
+struct Fr0_0053a530 { int v_l20; int v_l16; int v_l12; int v_l8; };
+struct Fr0_0053acc0 { int dead0[3]; };
+struct Fr0_0053a930 {
+    float v_l124;
+    int v_l120;
+    int v_l116;
+    unsigned char v_l112;
+    unsigned char v_l111;
+    unsigned char v_l110;
+    unsigned char v_l109;
+    unsigned char v_l108;
+    unsigned char v_l107;
+    unsigned char v_l106;
+    unsigned char v_l105;
+    float v_l104;
+    float v_l100;
+    float v_l96;
+    float v_l92;
+    float v_l88;
+    float v_l84;
+    float v_l80;
+    float v_l76;
+    int v_l72;
+    int v_l68;
+    unsigned short v_l64;
+    unsigned short v_l62;
+    unsigned char v_l60;
+    unsigned char v_l59;
+    unsigned char v_l58;
+    unsigned char v_l57;
+    float v_l56;
+    float v_l52;
+    float v_l48;
+    float v_l44;
+    float v_l40;
+    float v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_0053a930 { float v_l128; };
+struct Fr0_0053aea0 {
+    unsigned char v_l100;
+    unsigned char v_l99;
+    unsigned char v_l98;
+    unsigned char v_l97;
+    int v_l96;
+    int v_l92;
+    float v_l88;
+    float v_l84;
+    float v_l80;
+    float v_l76;
+    float v_l72;
+    float v_l68;
+    float v_l64;
+    float v_l60;
+    float v_l56;
+    float v_l52;
+    unsigned char v_l48;
+    unsigned char v_l47;
+    unsigned char v_l46;
+    unsigned char v_l45;
+    unsigned char v_l44;
+    unsigned char v_l43;
+    unsigned char v_l42;
+    unsigned char v_l41;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int dead0[5];
+};
+struct Fr1_0053aea0 { char dead0; char dead1; unsigned char v_l102; unsigned char v_l101; };
+struct Fr0_0053b930 {
+    int v_l68; int v_l64; int v_l60; int v_l56; int v_l52; int v_l48; int v_l44; int v_l40;
+    int v_l36; int v_l32; int v_l28; int v_l24; int v_l20; int v_l16; int v_l12; int v_l8;
+};
+struct Fr1_0053b930 { int v_l72; };
+struct Fr0_0053d230 { int v_l20; int v_l16; int v_l12; int v_l8; };
+struct S5_s53d230 { int m0; int m1; int m2; int m3; int m4; };
+#pragma pack(pop)
+
 // @ 0x00538200
 Desc538_s538200* CreateDesc538_s538200(void* stream, void* name)
 {
@@ -837,6 +995,28 @@ cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
     mpDesc = 0;
 }
 
+// @ 0x00539f90
+int D_00539f90::FUN_00539f90()
+{
+    Fr0_00539f90 fb;
+    ((C_0083cdd0*)(int)this)->FUN_0083cdd0();
+    *(int*)(char*)(int)this = (int)g_013f25d0;
+    *(int*)(char*)(int)this = (int)g_013f25d0;
+    fb.v_l12 = (int)this + 52;
+    *(int*)(char*)fb.v_l12 = 46754855;
+    *(int*)(char*)(int)this = (int)g_013f3394;
+    fb.v_l16 = (int)this + 56;
+    *(int*)(char*)fb.v_l16 = 0;
+    *(int*)((char*)fb.v_l16 + 4) = 0;
+    *(int*)((char*)fb.v_l16 + 8) = 0;
+    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
+    *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
+    fb.v_l20 = (int)this + 72;
+    *(int*)(char*)fb.v_l20 = 0;
+    return (int)this;
+}
+
 #pragma intrinsic(strlen)
 
 static inline void AssignString(StringStorage& dst, const char* p)
@@ -878,6 +1058,19 @@ void cSPSkinPaintParticleEffectBlockCommand::SetChild(int b)
     if (b == 0)
         mState->AddComponentDescription(0x26, mpDesc.mpObject);
     mpDesc = 0;
+}
+
+// @ 0x0053a1a0
+void D_0053a1a0::FUN_0053a1a0(int a4)
+{
+    Fr0_0053a1a0 fb;
+    if ((int)(unsigned char)a4 == 0) {
+        fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 72);
+        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 56);
+        ((C_00a6f9c0*)(int)*(int*)((char*)(int)this + 48))->FUN_00a6f9c0((unsigned int)fb.v_l12, (unsigned int)38, (unsigned int)fb.v_l8);
+    }
+    ((C_0053b160*)((int)this + 72))->FUN_0053b160((unsigned int)0);
+    return;
 }
 
 // @ 0x0053a220
@@ -963,6 +1156,44 @@ void nSPSkinner::cPaintBrushDescription::Initialize()
     mBumpBlend = 0;
 }
 
+// @ 0x0053a530
+void D_0053a530::FUN_0053a530()
+{
+    Fr0_0053a530 fb;
+    *(int*)((char*)(int)this + 28) = 0;
+    *(int*)((char*)(int)this + 24) = -1;
+    *(int*)((char*)(int)this + 104) = 0;
+    *(unsigned char*)((char*)(int)this + 45) = (unsigned char)0;
+    fb.v_l8 = (int)this + 48;
+    *(float*)(char*)fb.v_l8 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l8 + 8) = (float)*(float*)g_01485378;
+    *(unsigned char*)((char*)(int)this + 46) = (unsigned char)0;
+    fb.v_l12 = (int)this + 60;
+    *(float*)(char*)fb.v_l12 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 8) = (float)*(float*)g_01485378;
+    *(unsigned char*)((char*)(int)this + 47) = (unsigned char)0;
+    fb.v_l16 = (int)this + 72;
+    *(float*)(char*)fb.v_l16 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l16 + 8) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 84) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 92) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 88) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 100) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 96) = (float)*(float*)g_01485378;
+    fb.v_l20 = (int)this + 32;
+    *(float*)(char*)fb.v_l20 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l20 + 4) = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)g_01485720;
+    *(unsigned char*)((char*)(int)this + 44) = (unsigned char)255;
+    *(unsigned char*)((char*)(int)this + 168) = (unsigned char)0;
+    *(unsigned char*)((char*)(int)this + 169) = (unsigned char)0;
+    *(unsigned char*)((char*)(int)this + 170) = (unsigned char)0;
+    return;
+}
+
 // 0x0053a6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053a6d0/s0053a6d0.cpp
 EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list)
 {
@@ -996,6 +1227,54 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
     for (int i = 0; i < count; ++i)
         EA::IO::ReadInt32(stream, (int*)&list->mCurveData.mpBegin[i], 1, 0);
     return stream;
+}
+
+// @ 0x0053a6d0
+extern "C" int __cdecl FUN_0053a6d0(int a4, int a8)
+{
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int dead_0[15];
+    int v_l112;
+    int dead_1[5];
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_0053b520*)a8)->FUN_0053b520((unsigned int)v_l8);
+    v_l12_40 = 0;
+    for (; (unsigned int)v_l12_40 < (unsigned int)v_l8; v_l12_40 = v_l12_40 + 1) {
+        v_l16_i = (int)(int)((v_l12_40 << 4) + (int)*(int*)(char*)a8);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(0) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(1) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(2) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 12), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 13), (unsigned int)1);
+        FUN_0093a700((unsigned int)a4, (unsigned int)(v_l16_i + 14), (unsigned int)1, (unsigned int)0);
+    }
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_0053b8a0*)(a8 + 20))->FUN_0053b8a0((unsigned int)v_l8);
+    v_l20_q = 0;
+    for (; (unsigned int)v_l20_q < (unsigned int)v_l8; v_l20_q = v_l20_q + 1) {
+        v_l24 = (int)(int)(v_l20_q * 20 + (int)*(int*)((char*)a8 + 20));
+        FUN_0093a780((unsigned int)a4, (unsigned int)v_l24, (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 4), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 8), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 12), (unsigned int)1, (unsigned int)0);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 16), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 17), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 18), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 19), (unsigned int)1);
+    }
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_004afc80*)(a8 + 40))->FUN_004afc80((unsigned int)v_l8);
+    v_l28_g = 0;
+    for (; (unsigned int)v_l28_g < (unsigned int)v_l8; v_l28_g = v_l28_g + 1) {
+        v_l112 = (int)(int)((int)*(int*)((char*)a8 + 40) + (v_l28_g << 2));
+        FUN_0093a780((unsigned int)a4, (unsigned int)v_l112, (unsigned int)1, (unsigned int)0);
+    }
+    return a4;
 }
 
 // 0x0053a930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053a930/s0053a930.cpp
@@ -1032,6 +1311,81 @@ EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEva
     return stream;
 }
 
+// @ 0x0053a930
+extern "C" int __cdecl FUN_0053a930(int a4, int a8)
+{
+    Fr0_0053a930 fb;
+    Fr1_0053a930 fa;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)a8 + 4) - (int)*(int*)(char*)a8) >> 4);
+    fb.v_l32 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l32, (unsigned int)1, (unsigned int)0);
+    fb.v_l12 = 0;
+    for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+        fb.v_l16 = (int)(int)((fb.v_l12 << 4) + (int)*(int*)(char*)a8);
+        fb.v_l40 = *(float*)((char*)fb.v_l16 + (il2c_k(0) << 2));
+        fb.v_l36 = (float)fb.v_l40;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+        fb.v_l48 = *(float*)((char*)fb.v_l16 + (il2c_k(1) << 2));
+        fb.v_l44 = (float)fb.v_l48;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l44, (unsigned int)1, (unsigned int)0);
+        fb.v_l56 = *(float*)((char*)fb.v_l16 + (il2c_k(2) << 2));
+        fb.v_l52 = (float)fb.v_l56;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+        fb.v_l58 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 12);
+        fb.v_l57 = (unsigned char)(unsigned char)fb.v_l58;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l57, (unsigned int)1);
+        fb.v_l60 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 13);
+        fb.v_l59 = (unsigned char)(unsigned char)fb.v_l60;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l59, (unsigned int)1);
+        fb.v_l64 = (unsigned short)(unsigned short)*(unsigned short*)((char*)fb.v_l16 + 14);
+        fb.v_l62 = (unsigned short)(unsigned short)fb.v_l64;
+        FUN_0093a9d0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l62, (unsigned int)1, (unsigned int)0);
+    }
+    fb.v_l68 = a8 + 20;
+    fb.v_l8 = (int)(int)((int)(int)((int)*(int*)((char*)fb.v_l68 + 4) - (int)*(int*)(char*)fb.v_l68) / 20);
+    fb.v_l72 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l72, (unsigned int)1, (unsigned int)0);
+    fb.v_l20 = 0;
+    for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l8; fb.v_l20 = fb.v_l20 + 1) {
+        fb.v_l24 = (int)(int)(fb.v_l20 * 20 + (int)*(int*)((char*)a8 + 20));
+        fb.v_l80 = *(float*)(char*)fb.v_l24;
+        fb.v_l76 = (float)fb.v_l80;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+        fb.v_l88 = *(float*)((char*)fb.v_l24 + 4);
+        fb.v_l84 = (float)fb.v_l88;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+        fb.v_l96 = *(float*)((char*)fb.v_l24 + 8);
+        fb.v_l92 = (float)fb.v_l96;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+        fb.v_l104 = *(float*)((char*)fb.v_l24 + 12);
+        fb.v_l100 = (float)fb.v_l104;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l100, (unsigned int)1, (unsigned int)0);
+        fb.v_l106 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 16);
+        fb.v_l105 = (unsigned char)(unsigned char)fb.v_l106;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l105, (unsigned int)1);
+        fb.v_l108 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 17);
+        fb.v_l107 = (unsigned char)(unsigned char)fb.v_l108;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l107, (unsigned int)1);
+        fb.v_l110 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 18);
+        fb.v_l109 = (unsigned char)(unsigned char)fb.v_l110;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l109, (unsigned int)1);
+        fb.v_l112 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 19);
+        fb.v_l111 = (unsigned char)(unsigned char)fb.v_l112;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l111, (unsigned int)1);
+    }
+    fb.v_l116 = a8 + 40;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l116 + 4) - (int)*(int*)(char*)fb.v_l116) >> 2);
+    fb.v_l120 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l120, (unsigned int)1, (unsigned int)0);
+    fb.v_l28 = 0;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l8; fb.v_l28 = fb.v_l28 + 1) {
+        fa.v_l128 = *(float*)((char*)(int)*(int*)((char*)a8 + 40) + fb.v_l28 * 4);
+        fb.v_l124 = (float)fa.v_l128;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l124, (unsigned int)1, (unsigned int)0);
+    }
+    return a4;
+}
+
 // 0x0053acc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053acc0/s0053acc0_lifted.cpp
 void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescription* desc)
 {
@@ -1058,6 +1412,34 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
     EA::IO::ReadBytes(stream, &desc->mBumpBlend, 1);
 }
 
+// @ 0x0053acc0
+extern "C" void __cdecl FUN_0053acc0(int a4, int a8, int a12)
+{
+    Fr0_0053acc0 fb;
+    FUN_0053bc90((EA::IO::IStream*)a4, (int)(a12 + 12));
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 32), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 36), (unsigned int)1, (unsigned int)0);
+    ((il2c_vc0_s53acc0*)a4)->s12(a12 + 40, 12);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 52), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 53), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 54), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 55), (unsigned int)1);
+    ((il2c_vc1_s53acc0*)a4)->s12(a12 + 56, 12);
+    ((il2c_vc2_s53acc0*)a4)->s12(a12 + 68, 12);
+    ((il2c_vc3_s53acc0*)a4)->s12(a12 + 80, 12);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 92), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 96), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 100), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 104), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 108), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 112), (unsigned int)1, (unsigned int)0);
+    FUN_0053a6d0((unsigned int)a4, (unsigned int)(a12 + 116));
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 176), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 177), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 178), (unsigned int)1);
+    return;
+}
+
 // 0x0053aea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053aea0/s0053aea0.cpp
 void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescription* desc)
 {
@@ -1082,6 +1464,65 @@ void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescr
     EA::IO::StreamWrite(stream, &desc->mDiffuseBlend, 1);
     EA::IO::StreamWrite(stream, &desc->mSpecularBlend, 1);
     EA::IO::StreamWrite(stream, &desc->mBumpBlend, 1);
+}
+
+// @ 0x0053aea0
+extern "C" void __cdecl FUN_0053aea0(int a4, int a8)
+{
+    Fr0_0053aea0 fb;
+    Fr1_0053aea0 fa;
+    FUN_0053bd00((unsigned int)a4, (unsigned int)(a8 + 12));
+    fb.v_l32 = (int)(int)*(int*)((char*)a8 + 32);
+    fb.v_l28 = fb.v_l32;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l28, (unsigned int)1, (unsigned int)0);
+    fb.v_l40 = (int)(int)*(int*)((char*)a8 + 36);
+    fb.v_l36 = fb.v_l40;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+    ((il2c_vc0_s53aea0*)a4)->s14(a8 + 40, 12);
+    fb.v_l42 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 52);
+    fb.v_l41 = (unsigned char)(unsigned char)fb.v_l42;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l41, (unsigned int)1);
+    fb.v_l44 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 53);
+    fb.v_l43 = (unsigned char)(unsigned char)fb.v_l44;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l43, (unsigned int)1);
+    fb.v_l46 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 54);
+    fb.v_l45 = (unsigned char)(unsigned char)fb.v_l46;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l45, (unsigned int)1);
+    fb.v_l48 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 55);
+    fb.v_l47 = (unsigned char)(unsigned char)fb.v_l48;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l47, (unsigned int)1);
+    ((il2c_vc1_s53aea0*)a4)->s14(a8 + 56, 12);
+    ((il2c_vc2_s53aea0*)a4)->s14(a8 + 68, 12);
+    ((il2c_vc3_s53aea0*)a4)->s14(a8 + 80, 12);
+    fb.v_l56 = *(float*)((char*)a8 + 92);
+    fb.v_l52 = (float)fb.v_l56;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+    fb.v_l64 = *(float*)((char*)a8 + 96);
+    fb.v_l60 = (float)fb.v_l64;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l60, (unsigned int)1, (unsigned int)0);
+    fb.v_l72 = *(float*)((char*)a8 + 100);
+    fb.v_l68 = (float)fb.v_l72;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l68, (unsigned int)1, (unsigned int)0);
+    fb.v_l80 = *(float*)((char*)a8 + 104);
+    fb.v_l76 = (float)fb.v_l80;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+    fb.v_l88 = *(float*)((char*)a8 + 108);
+    fb.v_l84 = (float)fb.v_l88;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+    fb.v_l96 = (int)(int)*(int*)((char*)a8 + 112);
+    fb.v_l92 = fb.v_l96;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+    FUN_0053a930((unsigned int)a4, (unsigned int)(a8 + 116));
+    fb.v_l98 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 176);
+    fb.v_l97 = (unsigned char)(unsigned char)fb.v_l98;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l97, (unsigned int)1);
+    fb.v_l100 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 177);
+    fb.v_l99 = (unsigned char)(unsigned char)fb.v_l100;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l99, (unsigned int)1);
+    fa.v_l102 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 178);
+    fa.v_l101 = (unsigned char)(unsigned char)fa.v_l102;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fa.v_l101, (unsigned int)1);
+    return;
 }
 
 // @ 0x0053b160
@@ -1387,6 +1828,102 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
     cmds->RegisterCommand("comparePosition", cmpPos->AsCommand());
 }
 
+// @ 0x0053b930
+extern "C" void __cdecl FUN_0053b930(int a4)
+{
+    Fr0_0053b930 fb;
+    Fr1_0053b930 fa;
+    fb.v_l8 = 0;
+    for (; fb.v_l8 < 19; fb.v_l8 = fb.v_l8 + 1) {
+        fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+        if (fb.v_l12 != 0) {
+            ((C_0053b1f0*)fb.v_l12)->FUN_0053b1f0();
+            *(int*)(char*)fb.v_l12 = (int)g_013f2424;
+            *(int*)(char*)fb.v_l12 = (int)g_013f340c;
+            *(int*)((char*)fb.v_l12 + 16) = fb.v_l8;
+            fb.v_l44 = fb.v_l12;
+        } else {
+            fb.v_l44 = 0;
+        }
+        ((il2c_vc0_s53b930*)a4)->s6((int)(int)*(int*)((char*)(fb.v_l8 * 4) + (int)g_013f2e78), fb.v_l44);
+    }
+    fb.v_l16 = (int)(int)FUN_00f473a0((unsigned int)52, (unsigned int)(int)g_013f2c58, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l16 != 0) {
+        ((C_0053cca0*)fb.v_l16)->FUN_0053cca0();
+        *(int*)(char*)fb.v_l16 = (int)g_013f2c34;
+        *(int*)(char*)fb.v_l16 = (int)g_013f33e8;
+        fb.v_l48 = fb.v_l16;
+    } else {
+        fb.v_l48 = 0;
+    }
+    ((il2c_vc1_s53b930*)a4)->s6((int)g_013f2c04, fb.v_l48);
+    fb.v_l20 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l20 != 0) {
+        ((C_0053b1f0*)fb.v_l20)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l20 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l20 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l20 + 16) = 2;
+        fb.v_l52 = fb.v_l20;
+    } else {
+        fb.v_l52 = 0;
+    }
+    ((il2c_vc2_s53b930*)a4)->s6((int)g_013f2bfc, fb.v_l52);
+    fb.v_l24 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l24 != 0) {
+        ((C_0053b1f0*)fb.v_l24)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l24 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l24 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l24 + 16) = 7;
+        fb.v_l56 = fb.v_l24;
+    } else {
+        fb.v_l56 = 0;
+    }
+    ((il2c_vc3_s53b930*)a4)->s6((int)g_013f2bf4, fb.v_l56);
+    fb.v_l28 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l28 != 0) {
+        ((C_0053b1f0*)fb.v_l28)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l28 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l28 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l28 + 16) = 8;
+        fb.v_l60 = fb.v_l28;
+    } else {
+        fb.v_l60 = 0;
+    }
+    ((il2c_vc4_s53b930*)a4)->s6((int)g_013f2bec, fb.v_l60);
+    fb.v_l32 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l32 != 0) {
+        ((C_0053b1f0*)fb.v_l32)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l32 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l32 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l32 + 16) = 9;
+        fb.v_l64 = fb.v_l32;
+    } else {
+        fb.v_l64 = 0;
+    }
+    ((il2c_vc5_s53b930*)a4)->s6((int)g_013f2be4, fb.v_l64);
+    fb.v_l36 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l36 != 0) {
+        ((C_0053b1f0*)fb.v_l36)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l36 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l36 = (int)g_013f33d0;
+        fb.v_l68 = fb.v_l36;
+    } else {
+        fb.v_l68 = 0;
+    }
+    ((il2c_vc6_s53b930*)a4)->s6((int)g_013f2ba4, fb.v_l68);
+    fb.v_l40 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l40 != 0) {
+        ((C_0053b1f0*)fb.v_l40)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l40 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l40 = (int)g_013f33b8;
+        fa.v_l72 = fb.v_l40;
+    } else {
+        fa.v_l72 = 0;
+    }
+    ((il2c_vc7_s53b930*)a4)->s6((int)g_013f2b7c, fa.v_l72);
+    return;
+}
+
 // @ 0x0053bc90
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
 {
@@ -1578,4 +2115,22 @@ void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value,
         ++d;
     }
     return result;
+}
+
+// @ 0x0053d230
+extern "C" void __cdecl FUN_0053d230(int a4, int a8, int a12)
+{
+    Fr0_0053d230 fb;
+    fb.v_l8 = a4;
+    for (; (unsigned int)a8 > (unsigned int)0; *(int*)&a8 = a8 - 1, fb.v_l8 = fb.v_l8 + 20) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            *(S5_s53d230*)fb.v_l12 = *(S5_s53d230*)a12;
+            fb.v_l20 = fb.v_l12;
+        } else {
+            fb.v_l20 = 0;
+        }
+    }
+    return;
 }

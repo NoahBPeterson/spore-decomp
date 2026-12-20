@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPStarManager.cpp  ?InitPlanetAttributes@Simulator@@YAXXZ  01322a30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?push_back@?$vector_s005140a0@UElem0C@eastl@@@eastl@@QAEXXZ  005140a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?FUN_00510bc0@D_00510bc0@@QAEXHHHH@Z  00510bc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?FUN_00510350@D_00510350@@QAEXHHHH@Z  00510350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?FUN_0050fc30@D_0050fc30@@QAEXHHH@Z  0050fc30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  _FUN_0050f7f0  0050f7f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?FUN_0050f290@D_0050f290@@QAEXHHH@Z  0050f290  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?FUN_0050f210@D_0050f210@@QAEHH@Z  0050f210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?erase@Vec12@@QAEPAUT12@@PAU2@0@Z  0050f740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?InsertionSortCmp@@YAXPAPAUKeyed@@0E@Z  0050fa10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  _InsertionSortSimpleCmp  0050fb30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
