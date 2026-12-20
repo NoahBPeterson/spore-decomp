@@ -350,41 +350,6 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c2e0(int key, int state)
 }
 
 // ===========================================================================
-// FUN_00d1c400  (cIModeStrategy slot +0x2c -- OnMouseDown)
-// ===========================================================================
-// @ 0x00d1c400
-u8 SP::cGameEditModeStrategy::FUN_00d1c400(int a, f32 b, f32 c, int d)
-{
-    if ((g169dd74 & 1) == 0)
-        g169dd74 |= 1;
-    void* mgr = FUN_00b3d240();
-    f32 vx = g169dcac;
-    f32 vy = g169dcb0;
-    f32 vz = g169dcb4;
-    f32 out[3];
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    out[2] = 0.0f;
-    ((VFnVp)VFN(mgr, 0x38))(mgr, out);
-    if (out[0] * out[0] + vx * vx + vy * vy > g_HK_REAL_ZERO && ((d & 1) != 0)) {
-        if (g169dd70 == 0) {
-            g169dd64 = vx;
-            g169dd68 = vy;
-            g169dd6c = vz;
-        } else {
-            FUN_00ac4570(g169dd28, g169dd2c, 0);
-            FUN_00b3d290((const char*)0x1565b54, &g169dd64, out, &g169dd28, 0.0f, 1.0f);
-            FUN_00ac6960(0);
-        }
-        g169dd70 = (g169dd70 + 1) & 0x80000001;
-        return 1;
-    }
-    void* m = GameInputManager();
-    u32 r = ((VFnV4_i)VFN(m, 0x54))(m, a, (int)out[1], (int)out[2], d);
-    return (u8)r;
-}
-
-// ===========================================================================
 // FUN_00d1c560  (cIGonzagoSubsystem slot +0x14 -- PreGameModeTransition)
 // this == object+0x08
 // ===========================================================================
@@ -587,3 +552,114 @@ void EditMode::SetMode(int nOldMode, int nMode)
     OnModeChanged();
 }
 }  // namespace port_00d1c9e0
+
+// ---------------------------------------------------------------------------
+// 0x00d1c400: the same code as 0x00d1c400, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d1c400 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+    Vector3& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
+    bool operator==(const Vector3& v) const { return x == v.x && y == v.y && z == v.z; }
+    float Dot(const Vector3& v) const { return x * v.x + y * v.y + z * v.z; }
+    static float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    float LengthSquared() const
+    {
+        float f = x * x;
+        f += y * y;
+        f += z * z;
+        return f;
+    }
+};
+struct PathEnd {
+    Vector3 mvPoint;
+    int     mnClicks;
+    PathEnd() {}
+};
+extern const Vector3 gvZero;                                        // 0x0169dcac
+struct TerrainPicker {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual Vector3 Pick(int n, Vector3 v) = 0;                     // +0x38
+};
+TerrainPicker* GetTerrainPicker();                                  // 0x00b3d240
+struct InputManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual bool OnClick(int nButton, float fX, float fY, unsigned nButtons) = 0;  // +0x54
+};
+InputManager* GetInputManager();                                    // 0x00b3d250
+struct Waypoint;
+struct WaypointVector {
+    Waypoint* mpBegin;
+    Waypoint* mpEnd;
+    Waypoint* erase(Waypoint* first, Waypoint* last);               // 0x00ac4570
+    void clear() { erase(mpBegin, mpEnd); }
+};
+extern WaypointVector gPath;                                        // 0x0169dd28
+struct PathFinder;
+extern PathFinder gPathFinder;                                      // 0x01565b54
+struct PathManager {
+    void FindPath(PathFinder* pFinder, const Vector3& v1, const Vector3& v2, WaypointVector* pPath, float fMin, float fMax);  // 0x00ac6960
+};
+PathManager* GetPathManager();                                      // 0x00b3d290
+struct PathTool {
+    bool OnClick(int nButton, float fX, float fY, unsigned nButtons);
+};
+
+// @ 0x00d1c400
+bool PathTool::OnClick(int nButton, float fX, float fY, unsigned nButtons)
+{
+    static Vector3 vFirst;
+    static int nClicks = 0;
+    const Vector3 vPoint = GetTerrainPicker()->Pick(0, gvZero);
+    if (vPoint.LengthSquared() > 0.0f && (nButtons & 1)) {
+        if (!nClicks)
+            vFirst = vPoint;
+        else {
+            gPath.clear();
+            GetPathManager()->FindPath(&gPathFinder, vFirst, vPoint, &gPath, 0.0f, 1.0f);
+        }
+        nClicks = (nClicks + 1) % 2;
+        return true;
+    }
+    return GetInputManager()->OnClick(nButton, fX, fY, nButtons);
+}
+}  // namespace port_00d1c400
