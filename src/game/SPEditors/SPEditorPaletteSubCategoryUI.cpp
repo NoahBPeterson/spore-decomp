@@ -10,6 +10,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+#include "Spui/SPUIHelpers.h"
 struct cSPPaletteUI_s005c_ae30 {  // defined in SPEditors/SmallFunctions.cpp
     int GetCategory(int);  // 0x005cae30
 };
@@ -125,7 +126,7 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
   T* mpEnd;
   T* mpCapacity;
   int mAllocator[2];
-  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  int size() const { return mpEnd - mpBegin; }
   void DoInsertValue(T* position, const T& value);
   void push_back(const T& value) {
     if (mpEnd < mpCapacity)
@@ -164,7 +165,6 @@ struct Vector2 {
 };
 extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent) throw(...);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
-IWindow_s005c_a070* CreateImageWindow(Key* key, Vector2 offset, IWindow_s005c_a070* parent);    // 0x00807880
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
  public:
@@ -229,7 +229,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
   mWinRoot = parent;
   mWinRoot->AddWinProc(this);
   mRootArea = mWinRoot->GetRealArea();
-  int count = (int)data->mSubCategories.size();
+  int count = data->mSubCategories.size();
   for (int i = 0; i < count; i++) {
     IWinButton* btn = SPUIHelpers_SetButtonImages(keys, 3, i, Vector2(0.0f, 0.0f), mWinRoot);
     if (!btn)
@@ -244,7 +244,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     if (i == 0) {
       const Rect& r = btnWin->GetArea();
       mButtonHeight = r.mBottom - r.mTop;
-      mSubCategoryHeight = (mRootArea.mBottom - mRootArea.mTop) - (float)count * mButtonHeight;
+      mSubCategoryHeight = (mRootArea.mBottom - mRootArea.mTop) - float(count) * mButtonHeight;
       btn->SetButtonStateFlag(4, true);
     }
     btn->SetButtonGroupID((unsigned int)&mWinRoot);
@@ -256,7 +256,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     btnWin->SetArea(cell);
     float y;
     if (i > mCurrentOpenCategory)
-      y = (mRootArea.mBottom - mRootArea.mTop) - (float)((int)mButtons.size() - i) * mButtonHeight;
+      y = (mRootArea.mBottom - mRootArea.mTop) - float(mButtons.size() - i) * mButtonHeight;
     else
       y = (float)i * mButtonHeight;
     btnWin->SetLocation(0.0f, y);
@@ -287,7 +287,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       label->Invalidate();
     }
 
-    IWindow_s005c_a070* arrow = CreateImageWindow((Key*)0x1516838, Vector2(0.0f, 0.0f), btnWin);
+    IWindow_s005c_a070* arrow = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow((Key*)0x1516838, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
     if (arrow) {
       Rect a = arrow->GetArea();
       arrow->SetSize(a.mRight - a.mLeft, a.mBottom - a.mTop);
@@ -309,7 +309,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     }
 
     if (((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey.mInstance != 0) {
-      IWindow_s005c_a070* icon = CreateImageWindow(&((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey, Vector2(0.0f, 0.0f), btnWin);
+      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow(&((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
       if (icon) {
         const Rect& ir = icon->GetArea();
         float h = ir.mBottom - ir.mTop;

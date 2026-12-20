@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkThreadMemory.h"
 extern "C" unsigned __int64 __rdtsc();
 #pragma intrinsic(__rdtsc)
 
@@ -24,11 +25,6 @@ extern "C" void hkGskManifold_removePoint(unsigned char*, int) throw(...);  // 0
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class hkThreadMemory
-{
-public:
-    void deallocateChunk(void*, int, int);
-};
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 struct hkConvexPieceStreamData
@@ -151,7 +147,6 @@ class hkDiscreteSimulation  // defined in Havok/hkDiscreteSimulation.cpp
 public:
     void FUN_01099cb0(void* entities, int numEntities, void* world);  // 0x01099cb0
 };
-void* FUN_0107db10(void* mem, int a, int b, int c);  // 0x0107db10 deallocateChunk
 void FUN_0107f530(void* array, int elemSize);         // 0x0107f530 hkArray::grow
 // hkMemory (the object g_hkMemory points at): only the allocator slot used here
 class hkMemoryAllocator_s010f_19b0
@@ -515,7 +510,7 @@ class hkThreadMemory_s010f_25f0 { public:
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
+    __forceinline void deallocateChunk(void* p, int numBytes, int memoryClass) { ((hkThreadMemory&)*this).deallocateChunk(p, numBytes, memoryClass); }  // 0x0107DB10
 
     static __forceinline hkThreadMemory_s010f_25f0& getInstance() { return *(hkThreadMemory_s010f_25f0*)TlsGetValue(g_hkThreadMemoryTls_s010f_25f0); }
 };
@@ -986,7 +981,7 @@ public:
 	virtual void* onStackOverflow(int nbytes);   // 3 (+0xc) 0x0107dc10
 	virtual void onStackUnderflow(void* p);      // 4 (+0x10) 0x0107db90
 
-	void deallocateChunk(void* p, int nbytes, int cl);   // 0x0107db10
+	__forceinline void deallocateChunk(void* p, int nbytes, int cl) { ((hkThreadMemory&)*this).deallocateChunk(p, nbytes, cl); }   // 0x0107db10
 
 	static __forceinline hkThreadMemory_s010f_add0& getInstance() { return *(hkThreadMemory_s010f_add0*)TlsGetValue(g_hkThreadMemoryTls_s010f_add0); }
 

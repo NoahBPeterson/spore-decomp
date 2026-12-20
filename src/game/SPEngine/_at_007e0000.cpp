@@ -10,6 +10,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPTransform.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -141,12 +142,6 @@ struct PQ {
   void DoInsertValue(void* position, const HeapNode& v);
   void Push(const HeapNode& v);
 };
-struct Matrix3 {
-  float v[9];
-  void Assign(const void* p) throw();
-  Matrix3(const void* p) { Assign(p); }
-  Matrix3() {}
-};
 struct VBaseA { virtual void va(); };
 struct VBaseB { virtual void vb(); int mB; VBaseB() : mB(0) {} };
 struct MidBase : VBaseA, VBaseB { virtual ~MidBase() throw() {} };
@@ -168,14 +163,14 @@ struct VolState : MidBase, VBaseC {
   float m28, m2c, m30; // +0x28
   short m34, m36;      // +0x34
   float m38, m3c, m40, m44;  // +0x38
-  Matrix3 m48;         // +0x48
+  Matrix33 m48;        // +0x48
   uint32_t mSamples[0x30];   // +0x6c .. +0x12c
   Buf vA;              // +0x12c
   int g138, g13c;      // +0x138
   Buf vB;              // +0x140
   VolState(int a);
   ~VolState() throw();
-  void UpdateFromFrame(int a, void* frame);
+  void UpdateFromFrame(int a, cSPTransform* frame);
 };
 extern void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct SPTLite {
@@ -522,7 +517,7 @@ VolState::VolState(int a)
   m3c = g_v3c;
   float& f40 = m40; f40 = g_v40;
   m44 = 1.0f;
-  m48.Assign(g_mat3);
+  m48.Assign(*(const Matrix33*)g_mat3);
   vA.begin = 0;
   vA.end = 0;
   vA.cap = 0;
@@ -532,7 +527,7 @@ VolState::VolState(int a)
 }
 
 // @ 0x007ef730
-void VolState::UpdateFromFrame(int a, void* frame)
+void VolState::UpdateFromFrame(int a, cSPTransform* frame)
 {
   char loc[0x3c];
   *(short*)(loc + 0x00) = *(short*)((char*)frame + 0);
@@ -541,7 +536,7 @@ void VolState::UpdateFromFrame(int a, void* frame)
   *(float*)(loc + 0x08) = *(float*)((char*)frame + 8);
   *(float*)(loc + 0x0c) = *(float*)((char*)frame + 0xc);
   *(float*)(loc + 0x10) = *(float*)((char*)frame + 0x10);
-  ((Matrix3*)(loc + 0x14))->Assign((char*)frame + 0x14);
+  ((Matrix33*)(loc + 0x14))->Assign(frame->mRotation);
   ((SPTLite*)loc)->PreTransformBy(a);
   ((SPTLite*)((char*)this + 0x34))->AssignFrom(loc);
 

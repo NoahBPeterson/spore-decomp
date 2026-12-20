@@ -1,3 +1,5 @@
+#include "SP/EditorUtils/ExportContainers.h"
+
 namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
@@ -76,7 +78,6 @@ void R005333d0::F() {
 
 // @ 0x00535da0
 struct T_00535da0 { char d[20]; };
-void* AL_00535da0(void* a, unsigned n, unsigned al, unsigned fl);
 extern "C" int __cdecl FUN_00537240(int a4, int a8, int a12);
 struct V_00535da0 {
   T_00535da0 *b, *e, *c; char al;
@@ -85,7 +86,7 @@ struct V_00535da0 {
 V_00535da0::V_00535da0(const V_00535da0& o) {
     int n = (o.e - o.b);
     char pad[40];
-    b = n ? (T_00535da0*)AL_00535da0(&al, n * sizeof(T_00535da0), 4, 0) : 0;
+    b = n ? (T_00535da0*)EASTL_Allocate(&al, n * sizeof(T_00535da0), 4, 0) : 0;
     e = b; c = b + n;
     e = (T_00535da0*)FUN_00537240((int)o.b, (int)o.e, (int)b);
 }

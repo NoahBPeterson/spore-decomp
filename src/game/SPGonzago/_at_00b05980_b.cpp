@@ -1,6 +1,7 @@
 // Functions near 0x00b05980 whose own source file is not known yet.
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Trace/LogReporterVector.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 template<class T> static inline T& At(void* p, unsigned o) { return *(T*)((char*)p + o); }
@@ -43,11 +44,9 @@ extern "C" {
 
 extern float g_167af5c, g_167af60, g_167af64;   // default placement (Vec3)
 
-struct RefVec {
-    void* begin;   // +0
-    void* end;     // +4
-    void* cap;     // +8
-    void* erase(void* first, void* last);                  // 0xe25bd0
+typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVec;
+
+struct RefVec : LogReporterVec {
     void  insertSlow(void* pos, void* value);              // 0xaea5d0
     void  growAt(void* where, unsigned n, void* value);    // 0xbabb70
     void** F05b40(void** pos, void** value);               // 0x00b05b40
@@ -56,19 +55,20 @@ struct RefVec {
 };
 
 void** RefVec::F05b40(void** pos, void** value) {
-    void** e = (void**)end;
-    int index = (int)((char*)pos - (char*)begin) >> 2;
-    if (pos != e || e == (void**)cap) {
+    LogReporterVec::iterator e = mpEnd;
+    void** ev = (void**)e;
+    int index = (int)((char*)pos - (char*)mpBegin) >> 2;
+    if (pos != ev || ev == (void**)mpCapacity) {
         insertSlow(pos, value);
     } else {
-        end = (char*)e + 4;
+        mpEnd = e + 1;
         if (e != 0) {
             void* p = *value;
-            *e = p;
+            *ev = p;
             if (p != 0) vc_v(p, 0);
         }
     }
-    return (void**)((char*)begin + index * 4);
+    return (void**)((char*)mpBegin + index * 4);
 }
 
 struct Pair { void* a; void* b; };
@@ -117,11 +117,11 @@ GlyphElem* FUN_00b06550(GlyphElem* first, GlyphElem* last, GlyphElem* dst) {
 void FUN_00b065c0(RefVec* out, RefVec* src);
 
 void RefVec::F06d90(uint32_t n) {
-    if (n > (uint32_t)(((char*)end - (char*)begin) >> 2)) {
-        uint32_t cur = (uint32_t)(((char*)end - (char*)begin) >> 2);
+    if (n > (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2)) {
+        uint32_t cur = (uint32_t)(((char*)mpEnd - (char*)mpBegin) >> 2);
         uint32_t zero = 0;
-        growAt(end, n - cur, &zero);
+        growAt(mpEnd, n - cur, &zero);
     } else {
-        erase((char*)begin + n * 4, end);
+        erase(mpBegin + n, mpEnd);
     }
 }

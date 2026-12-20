@@ -17,6 +17,11 @@
 #include "SP/cModelManager.h"
 #include "SP/Accessor.h"
 
+struct cSPEditorBlock;
+struct cSPEditorHandle {
+    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);   // 0x0047db30
+};
+
 // ---- items of slice s005a7d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace EA {
@@ -103,7 +108,7 @@ public:
 // @ 0x005a8970
 void SP::cSPEditorHandleSpine_s005a_7d00::Init(void* param, const cSPVector3* offset, const cSPMatrix3* orient)
 {
-    cSPEditorHandle_s005a_7d00::Init(param, 1, 0, 0);
+    ((::cSPEditorHandle*)this)->Init((::cSPEditorBlock*)param, true, 0, 0);   // 0x0047db30, called directly
     if (mBlock) {
         cMWModel_s005a_7d00* model = mModel;
         *(int*)&mOffset.x = *(const int*)&offset->x;

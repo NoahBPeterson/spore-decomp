@@ -12,6 +12,7 @@
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
@@ -47,11 +48,9 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
-void  Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
 struct Vec3 { float x, y, z; };
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
-struct cSPMatrix3_s007d_9460 { float m[9]; };
 struct cMouseCameraController {           // size 0x124
     void** mIfaceVtbl;                    // +0x00
     void** mHandlerVtbl;                  // +0x04
@@ -78,7 +77,7 @@ struct cMouseCameraController {           // size 0x124
     tLerpAngle  mCameraTheta;             // +0x48
     tLerpAngle  mCameraPhi;               // +0x58
     tLerpAngle  mCameraRoll;              // +0x68
-    cSPMatrix3_s007d_9460  mCameraBaseOrientation;   // +0x78
+    rw::math::fpu::Matrix33Template<float, 0>  mCameraBaseOrientation;   // +0x78
     tLerpVector mSubjectPosition;         // +0x9c
     tLerpAngle  mFieldOfView;             // +0xbc
     tLerpVector mCamOffset;               // +0xcc
@@ -389,7 +388,7 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
         mSubjectPosition.mCurrent.z = p[0];
         mSubjectPosition.mTarget.x = p[1];
         mSubjectPosition.mTarget.y = p[2];
-        mCameraBaseOrientation.m[8] = p[0];
+        mCameraBaseOrientation.zAxis.z = p[0];
         mSubjectPosition.mCurrent.x = p[1];
         mSubjectPosition.mCurrent.y = p[2];
         mFieldOfView.mMinChange = 0.0f;
@@ -478,7 +477,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
     mAnchorX = 0.0f;
     mAnchorY = 0.0f;
     mZUp = true;
-    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mCameraBaseOrientation, (const void*)0x01637eb8);
+    mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identity3);
     mCameraMinZoomDistance = 1.0f;
     mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;

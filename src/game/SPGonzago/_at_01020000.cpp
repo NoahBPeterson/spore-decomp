@@ -11,6 +11,7 @@ using SP::cVarListSerializer;
 #include "SP/cStar.h"
 using SP::cStar;
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -143,7 +144,6 @@ virtual void q7();
     virtual void q8();
     virtual bool GetProperty(uint id, void** out);       // +0x24
 };
-bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
 struct InvMeter {
     char  pad[0x7f4];
@@ -686,7 +686,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
     float* data = 0;
     float  lo = 0.0f;
     int    result;
-    GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
+    SP::GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
     if (count > 0) {
         int n = f0102f820(e);
         int hi = count - 1;

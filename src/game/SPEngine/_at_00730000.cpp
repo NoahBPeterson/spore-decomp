@@ -10,6 +10,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "cSPVector3.h"
+#include "rw/audio/core/CopyPlugInConfigs.h"
 struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
     Handle* Assign(Handle const*);  // 0x00424f70
 };
@@ -119,12 +120,11 @@ struct VecHolder
 {
     int* mBegin; int* mEnd; int* mCap;
     int* ZeroFill(int param_2, int param_3);
-    void Insert(void* param_2, void* param_3);
+    void Insert(int* param_2, int* param_3);
     void FUN_006fa770(int param_2, int param_3);   // 006FA770 DoAllocate (thiscall, ret 8)
 };
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
-int   FUN_00a11310(int, int, int);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
 void  FUN_00733f20(void*);
 int   FUN_0071ddc0(void*, int, int, int, int);
@@ -867,14 +867,14 @@ ResObj760::ResObj760(const int arg)
 }
 
 // @ 0x00733920
-void VecHolder::Insert(void* param_2, void* param_3)
+void VecHolder::Insert(int* param_2, int* param_3)
 {
     int* param_1 = (int*)this;
     int* puVar3 = (int*)param_1[1];
     if (puVar3 != (int*)param_1[2])
     {
         if ((param_2 <= param_3) && (param_3 < puVar3))
-            param_3 = (char*)param_3 + 0xc;
+            param_3 += 3;
         if (puVar3 != 0)
         {
             puVar3[0] = puVar3[-3];
@@ -891,9 +891,9 @@ void VecHolder::Insert(void* param_2, void* param_3)
             puVar3 -= 3;
             puVar1 -= 3;
         }
-        *(int*)param_2 = *(int*)param_3;
-        ((int*)param_2)[1] = ((int*)param_3)[1];
-        ((int*)param_2)[2] = ((int*)param_3)[2];
+        param_2[0] = param_3[0];
+        param_2[1] = param_3[1];
+        param_2[2] = param_3[2];
         param_1[1] = param_1[1] + 0xc;
         return;
     }
@@ -914,14 +914,14 @@ void VecHolder::Insert(void* param_2, void* param_3)
             iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
-    puVar3 = (int*)FUN_00a11310(*param_1, (int)param_2, iVar2);
+    puVar3 = (int*)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)*param_1, (const rw::audio::core::PlugInConfig*)param_2, (rw::audio::core::PlugInConfig*)iVar2);
     if (puVar3 != 0)
     {
-        puVar3[0] = *(int*)param_3;
-        puVar3[1] = ((int*)param_3)[1];
-        puVar3[2] = ((int*)param_3)[2];
+        puVar3[0] = param_3[0];
+        puVar3[1] = param_3[1];
+        puVar3[2] = param_3[2];
     }
-    int iVar4 = FUN_00a11310((int)param_2, param_1[1], (int)(puVar3 + 3));
+    int iVar4 = (int)CopyPlugInConfigs((const rw::audio::core::PlugInConfig*)param_2, (const rw::audio::core::PlugInConfig*)param_1[1], (rw::audio::core::PlugInConfig*)(puVar3 + 3));
     if (*param_1 != 0)
         operator delete[]((void*)*param_1);
     *param_1 = iVar2;
@@ -1153,7 +1153,7 @@ int Vec3Vec::Emplace(int param_2, int* param_3)
     }
     else
     {
-        ((VecHolder*)this)->Insert((void*)param_2, param_3);
+        ((VecHolder*)this)->Insert((int*)param_2, param_3);
     }
     return *param_1 + iVar2 * 0xc;}
 

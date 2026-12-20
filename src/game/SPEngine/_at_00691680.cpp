@@ -10,6 +10,8 @@ using SP::JobDependentNode;
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 using SP::cJob;
+#include "SP/cJobData.h"
+#include "SP/cJobManager.h"
 
 __declspec(noinline) void* EAAllocate(size_t size, const char* name, int, int, int, int);
 __declspec(noinline) void  EADeallocate(void* p);
@@ -46,20 +48,6 @@ struct JobIntrusiveList {
 JobIntrusiveList::JobIntrusiveList() { mpPrev = this; mpNext = this; }
 
 namespace EA { namespace Thread {
-class Mutex {
-public:
-    char mData[0x30];
-    void Lock(unsigned int flags);
-    void Unlock();
-};
-class Semaphore {
-public:
-    char mData[0x10];
-    Semaphore(int initial);
-    void Post(int count);
-    void Post();
-    int Wait(unsigned int timeout);
-};
 class Thread {
 public:
     char mData[4];
@@ -166,7 +154,6 @@ public:
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job); // 0x00691d30
     bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait); // 0x00691f60
     void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);       // 0x00692150
-    bool CancelJob(cJobData* job, bool wait);                             // 0x00692330
     void DestroyJobThread(cJobThread* thread);                            // 0x00692430
     cJobData* GetRunnableJob(cJobThread* pThread, int minPriority);       // 0x0068f670
     void ScheduleJob(cJobData* job);                                      // 0x00690540
@@ -185,8 +172,8 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long
 
 // @ 0x00692400  cJob::Cancel
 bool cJob::Cancel(bool wait) {
-    return static_cast<cJobData*>(this)->GetManager()->CancelJob(
-        static_cast<cJobData*>(this), wait);
+    return static_cast<SP::cJobData*>(this)->mpManager->CancelJob(
+        static_cast<SP::cJobData&>(*this), wait);
 }
 
 void cJobManager::slot0() {}

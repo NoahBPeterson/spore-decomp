@@ -36,6 +36,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "eastl/string.h"
 namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
 
 void operator delete[](void*);  // 0x00f47380
@@ -658,15 +659,6 @@ void FUN_00e4d6c0(void* a, void* b, int base)
 
 // @ 0x00e4d840
 namespace eastl { extern wchar_t gEmptyString16[]; }  // 0x01667bac empty-string16 sentinel
-struct WStr_e4d840 {                    // eastl::string16
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int      mAllocator;
-    WStr_e4d840() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
-    ~WStr_e4d840() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
-};
-WStr_e4d840* WStr_Format_e4d840(WStr_e4d840* out, const wchar_t* fmt, ...);   // 0x0041e050
 struct DDFiles_e4d840 {
     void Construct(const wchar_t* dir, void* alloc);                    // 0x008d7400 (ctor)
 };
@@ -687,8 +679,11 @@ struct ResMgr_e4d840 {
 namespace SP {
 void LayerLoaderInit()
 {
-    WStr_e4d840 buf;
-    WStr_Format_e4d840(&buf, L"%s%s", GetDataDir(L"CellGame/Layers/"));
+    eastl::string16 buf;
+    buf.mpBegin = eastl::gEmptyString16;
+    buf.mpEnd = eastl::gEmptyString16;
+    buf.mpCapacity = eastl::gEmptyString16 + 1;
+    buf.sprintf(L"%s%s", GetDataDir(L"CellGame/Layers/"));
     void* obj = ZoneObject_operator_new(0x168, "Simulator/Cell/Data", 0, 0, 0, 0);
     if (obj) {
         ((DDFiles_e4d840*)obj)->Construct(buf.mpBegin, 0);
@@ -700,6 +695,7 @@ void LayerLoaderInit()
     (*(CellData_e4d840**)g_pCellCellData)->Init();
     ((ResMgr_e4d840*)SP::ResourceManager())->AddDatabase(1, *(CellData_e4d840**)g_pCellCellData, 100);
     (*(CellData_e4d840**)g_pCellCellData)->SetTypes(3, 4, 0);
+    if ((buf.mpCapacity - buf.mpBegin) > 1 && buf.mpBegin) operator delete[](buf.mpBegin);
 }
 }  // namespace SP
 

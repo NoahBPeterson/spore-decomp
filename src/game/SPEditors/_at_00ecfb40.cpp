@@ -6,6 +6,7 @@ using EA::UTFWin::IWindow;
 #include "SP/cString.h"
 using SP::cString;
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Messaging/HandlerHelpers.h"
 
 typedef void  (__thiscall *Fn0)(void*);
 typedef void  (__thiscall *Fn1)(void*, int);
@@ -22,8 +23,6 @@ typedef int   (__thiscall *Fn2I)(void*, void*, int);
 typedef unsigned char (__thiscall *Fn0B)(void*);
 
 struct cSettingsBlock;
-
-void __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*);         // 0x00571db0
 
 
 
@@ -86,10 +85,10 @@ struct cEditorPage : public cPageRefCountInterface, public cPageMessageHandler, 
     unsigned char mFlag3e;                  // 0x3e
     char pad3f;                             // 0x3f
     void* mpRollover;                       // 0x40
-    void* mpServer;                         // 0x44
-    void* mpHandler;                        // 0x48
-    void* mpMsgIds;                         // 0x4c
-    int mMsgCount;                          // 0x50
+    EA::Messaging::Server* mpServer;        // 0x44
+    EA::Messaging::IHandler* mpHandler;     // 0x48
+    unsigned int const* mpMsgIds;           // 0x4c
+    unsigned int mMsgCount;                 // 0x50
     int mMsgUser;                           // 0x54
     cEditorPage();                          // 0x00ed02c0
     void Update(int delta);                 // 0x00ed0030
@@ -106,9 +105,9 @@ typedef char EditorPageSizeCheck[(sizeof(cEditorPage) == 0x58) ? 1 : -1];
 void cEditorPage::Shutdown()
 {
     if (mpServer) {
-        void* server = mpServer;
+        EA::Messaging::Server* server = mpServer;
         mpServer = 0;
-        EA_RemoveHandler(server, mpHandler, mpMsgIds, (void*)mMsgCount, (void*)mMsgUser);
+        EA::Messaging::RemoveHandler(server, mpHandler, mpMsgIds, mMsgCount, mMsgUser);
     }
     if (mpWinSlider) {
         void* p = mpWinSlider;

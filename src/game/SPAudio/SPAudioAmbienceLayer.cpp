@@ -1,6 +1,7 @@
 // src/game/SPAudio/SPAudioAmbienceLayer.cpp -- migrated from slice(s) s00a35d20, s00a34e80 by tools/migrate/rewrite.py
 // Object file: SPAudio/SPAudioAmbienceLayer.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -171,7 +172,6 @@ struct ISPAudioSystem {
 
 extern "C" IAudioSystemAT* __cdecl GetSystemAT() throw(...);                // 0x00a206f0 EA::Audio::GetSystemAT
 ISPApp*         __cdecl GetSPApp();                        // SP::App
-ISPAudioSystem* __cdecl GetSPAudioSystem();                // 0x0067cb00 SP::AudioSystem
 IMessageServer* __cdecl GetMessageServer();                // 0x00883860 EA::Messaging::GetServer
 
 struct AmbienceString {
@@ -849,8 +849,12 @@ void cAmbienceLayer::BeginUpdate()
 // @ 0x00a35c40
 void cAmbienceLayer::ProcessTags(AmbienceTagList* tagList, float dt)
 {
-    ISPAudioSystem* audioSys = GetSPAudioSystem();
-    ISPAudioListener* listener = audioSys->GetListener();
+    union AmbAudioSystemView {
+        SP::Audio::cISystem* mpReal;
+        ISPAudioSystem* mpAudio;
+    } audioSys;
+    audioSys.mpReal = SP::AudioSystem();
+    ISPAudioListener* listener = audioSys.mpAudio->GetListener();
     float* listenerPos = listener->GetPosition();
     AmbienceTag** tagEnd = tagList->mpEnd;
     AmbienceTag** tagIt = tagList->mpBegin;

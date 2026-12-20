@@ -8,6 +8,7 @@
 #include "EA/COM/IUnknown32.h"
 #include "SP/cSPEditorSellBackDetachedRollover.h"
 #include "cSPUILayout.h"
+#include "cSPUIPropertyLayout.h"
 #include "cSPUILayoutManager.h"
 #include <new>
 struct C_8011f0 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
@@ -16,17 +17,14 @@ struct C_8011f0 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
-class cSellBackRollover {
+class cSellBackRollover : public cSPUIPropertyLayout {
  public:
   cSellBackRollover* ScalarDeletingDestructor(unsigned int flags);
-  bool BaseInit();  // 0x00828250
   bool Init(unsigned short value);   // 0x005cc5a0
   void HideWin();                    // 0x005cc690
   bool IsWinVisible();               // 0x005cc6c0
 
-  char pad0[0xc];
-  cSPUILayout mLayout;                          // +0xc
-  char pad24[0x80 - 0x24];
+  char pad78[0x80 - 0x78];
   IWindow* mWin;                     // +0x80
   IWindow* mWin84;                   // +0x84
   IWindow* mWin88;                   // +0x88
@@ -42,7 +40,7 @@ class cSellBackRollover {
 // @ 0x005cc5a0
 bool cSellBackRollover::Init(unsigned short value)
 {
-  bool ok = BaseInit();
+  bool ok = cSPUIPropertyLayout::Init();
   if (ok) {
     mWin = mLayout.FindWindowByID(0, true);
     if (mWin) {

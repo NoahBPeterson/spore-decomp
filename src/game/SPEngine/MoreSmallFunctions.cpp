@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "EA/Variant.h"
 typedef unsigned int size_t;
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -16,9 +17,7 @@ inline N* Max(N* n) { while (n->r) n = n->r; return n; }
 
 struct Anc2 { N* right; N* left; N* parent; int color; };
 
-struct Obj {
-    char pad[0x10]; unsigned char flags;
-    void Release(int a);
+struct Obj : EA::Variant {
     void Set(int a, int b, void* p, int c, int d);
 };
 
@@ -277,11 +276,11 @@ T_0069e880::T_0069e880(const T_0069e880& o) : a() {
 
 // @ 0x006a35e0
 struct O006a35e0 : Obj { O006a35e0* f(void* p); };
-O006a35e0* O006a35e0::f(void* p) { if (flags & 4) Release(1); Set(51, 0, p, 16, 1); return this; }
+O006a35e0* O006a35e0::f(void* p) { if (mFlags & 4) Destruct(1); Set(51, 0, p, 16, 1); return this; }
 
 // @ 0x006a3680
 struct O006a3680 : Obj { O006a3680* f(void* p); };
-O006a3680* O006a3680::f(void* p) { if (flags & 4) Release(1); Set(52, 0, p, 16, 1); return this; }
+O006a3680* O006a3680::f(void* p) { if (mFlags & 4) Destruct(1); Set(52, 0, p, 16, 1); return this; }
 
 // @ 0x006a36e0
 extern char g_01602984;

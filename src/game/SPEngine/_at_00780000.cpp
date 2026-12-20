@@ -19,6 +19,7 @@ extern float g_140e8f8;
 #include <math.h>
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
+#include "SP/cDirectPropertyList.h"
 #include "SPEngine/RefPtr.h"
 // 0x00576620: cAtomicRefPtr::~cAtomicRefPtr (defined in SPEditors/_at_00576140.cpp); same class name gives the same decorated symbol
 struct cAtomicRefObject;
@@ -195,7 +196,8 @@ void cShadowWorld::Init(int)
     void* res = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, mShadowMapRectIDs[1].a, mShadowMapRectIDs[1].b);
     GetImageResource(res);
 
-    bool blur = g_AppProperties->GetDescription(0x5879277);
+    typedef SP::cDirectPropertyList* DirectPropsPtr;
+    bool blur = DirectPropsPtr(g_AppProperties)->BoolProp(0x5879277);
     int format = mUnk15 ? 0x72 : 0x15;
 
     int numMaps = height2;

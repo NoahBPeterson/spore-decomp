@@ -7,6 +7,7 @@
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/PrimitiveAggregate.h"
 #include "EA/Audio/ResponseCurve.h"
+#include "EA/Trace/LogReporterVector.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_freeList_6d900;
@@ -200,14 +201,13 @@ struct S106Obj : S106Base0, S106Base1, S106Base2 {
 extern "C" char  g_014426a0;      // 0x014426a0 PA_Agg base vtable
 extern "C" float g_01553084;      // 0x01553084 PAggX default value
 struct IPrimVec_s00a36d60 {
-    void* mpBegin;    // +0x00
-    void* mpEnd;      // +0x04
-    void* mpCapacity; // +0x08
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpBegin;    // +0x00
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpEnd;      // +0x04
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpCapacity; // +0x08
     void* m0c;        // +0x0c
     void* m10;        // +0x10
     void* m14;        // +0x14
     u8    mBuf[0x28]; // +0x18
-    void  erase(void* first, void* last); // 0x00e25bd0
 };
 struct PAggX_s00a36d60 {
     void*    vtbl0;      // +0x00
@@ -534,7 +534,8 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
     vtbl0 = &g_01453140;
     vtbl1 = &g_01453124;
     vtbl2 = &g_01453120;
-    void** buf = (void**)((char*)&mVec + 0x18);
+    EA::AutoRefCount<EA::Trace::ILogReporter>* buf =
+        (EA::AutoRefCount<EA::Trace::ILogReporter>*)((char*)&mVec + 0x18);
     mVec.m10 = buf;
     mVec.mpEnd = buf;
     mVec.mpBegin = buf;
@@ -546,7 +547,8 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
     mValue = g_01553084;
     mb64 = false;
     m68 = arg;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    ((::eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, ::eastl::sp_vector_allocator>*)&mVec)->erase(
+        mVec.mpBegin, mVec.mpEnd);
 }
 
 // globals this file uses, with the values the game starts with

@@ -817,10 +817,16 @@ cFeedCategory* cUIMissionCard::GetCurrent()
   return 0;
 }
 
+// The call site in Update passes a two-float UIPoint by value; keep that argument shape and
+// forward to the real two-float helper at 0x00806ca0.
+__declspec(noinline) void CenterWindowAtPoint(UIWindowInterface* w, UIPoint p)
+{
+  CenterWindowAtPoint(w, p.x, p.y);
+}
+
 // @ 0x005c98a0
 void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
 {
-  void __cdecl CenterWindow_00806ca0(UIWindowInterface* w, UIPoint p);
   typedef eastl::vector<EA::UTFWinControls::IWinButton*, eastl::sp_vector_allocator> BtnVec;
   typedef eastl::vector<UIWindowInterface*, eastl::sp_vector_allocator> WinVec;
   typedef eastl::vector<SP::cSPPaletteCategoryUI_s005c_1d70*, eastl::sp_vector_allocator> CatVec;
@@ -876,7 +882,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       if (sum.x > kHalf) sx = sum.x * kHalf;
       else if (sum.x < kHalf) sx = sum.x * kHalf;
       else sx = sum.x * kHalf;
-      CenterWindow_00806ca0((*(WinVec*)&mVec58)[i], UIPoint(sx, sum.y * kHalf));
+      CenterWindowAtPoint((*(WinVec*)&mVec58)[i], UIPoint(sx, sum.y * kHalf));
 
       float ratio = (area.mBottom - area.mTop) / mClipHeight;
       if (ratio == 0.0f)

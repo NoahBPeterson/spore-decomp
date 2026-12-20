@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
+#include "EA/EAString.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
@@ -195,7 +196,35 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
 }
 
 // @ 0x00675990 ??$WriteTypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBIPB_W@Z
-template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint32Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint32Type::Value*, const wchar_t*);
+namespace ContainerWriter {
+template <>
+bool WriteTypedValue<Uint32Type>(Writer* writer, const char* name, const Uint32Type::Value* value, const wchar_t* typeName)
+{
+    bool ok = true;
+    String8 text8;
+    Uint32Type::ToString(&text8, value);
+    if (text8.mpBegin != text8.mpEnd) {
+        String title = name ? ConvertToString16(name, -1) : String(kSharedEmpty);
+        eastl::string16 text;
+        EA::ConvertToString16(&text, (const eastl::string8&)text8);
+        if (title.mpBegin == title.mpEnd) {
+            ok = ok && writer->BeginElement(typeName);
+        } else {
+            ok = ok && writer->BeginElement(title.mpBegin);
+            if (Uint32Type::sbWritesType)
+                ok = ok && writer->WriteAttribute(L"type", typeName);
+        }
+        ok = ok && writer->WriteCharacters(text.mpBegin);
+        if (title.mpBegin == title.mpEnd)
+            ok = ok && writer->EndElement(typeName);
+        else
+            ok = ok && writer->EndElement(title.mpBegin);
+        if (text.mpCapacity - text.mpBegin > 1 && text.mpBegin)
+            Free(text.mpBegin);
+    }
+    return ok;
+}
+}  // namespace ContainerWriter
 
 // @ 0x00675b90
 void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)

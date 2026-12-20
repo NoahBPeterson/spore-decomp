@@ -139,7 +139,6 @@ struct Panel {
   char pad28[4];
   IWindow* m2c;
   int m30;
-  void FUN_00656830(int i);
   __forceinline void ShowPair(uint32_t a, uint32_t b) {
     IWindow* w1 = m14->FindWindowByID(a, true);
     IWindow* w2 = m14->FindWindowByID(b, true);
@@ -484,7 +483,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
       for (int i = 0; i < 6; i++) {
         if (g_ControlIDs[i] == id) {
           idx = i;
-          FUN_00656830(i);
+          ((cSPUIAssetVerbs*)this)->SetVerbButtonEnabled(i);
         }
       }
     }

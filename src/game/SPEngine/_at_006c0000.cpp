@@ -15,7 +15,6 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include <intrin.h>
 unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c2970
 void InsertionSortOne(unsigned int*, unsigned int*);  // 0x006c28a0
-unsigned int* InsertionSort6(unsigned int*, unsigned int*);  // 0x006c27b0
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -471,7 +470,6 @@ void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
     ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
 }
 
-u32* InsertionSort6(u32* first, u32* last); // 0x006c27b0, the old view for the callers
 // the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
 struct SortElem {
     unsigned __int64 mKey0;
@@ -952,10 +950,10 @@ void QuickSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last)
   if (first != last) {
     QuickSortImpl(first, last, 2 * Log2(last - first));
     if ((last - first) > 0x1c) {
-      InsertionSort6((unsigned int*)first, (unsigned int*)(first + 0x1c));
+      InsertionSort((SortElem*)first, (SortElem*)(first + 0x1c));
       InsertionSortOne((unsigned int*)(first + 0x1c), (unsigned int*)last);
     } else {
-      InsertionSort6((unsigned int*)first, (unsigned int*)last);
+      InsertionSort((SortElem*)first, (SortElem*)last);
     }
   }
 }

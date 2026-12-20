@@ -150,6 +150,12 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float DAT_01471064;          // 0x01471064 (0.5f)
+// The window-proc object at 0x016c45b4: its GetPriority is the real
+// EA::UTFWin::CustomWinProc::GetPriority (0x00e31100), inherited here so the
+// existing global keeps its symbol and the call needs no cast.
+struct cEffectWindow : public EA::UTFWin::CustomWinProc {
+};
+extern cEffectWindow g_EffectWindow;      // 0x016c45b4
 typedef unsigned char      u8;
 struct EffRec {
     union {
@@ -180,10 +186,7 @@ void  FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float aR, const Vector3_s00e8_5d
                    Vector3_s00e8_5dc0* out, float* outR);                       // 0x00e86bb0
 bool  IntersectRaySphere(const float* a, const float* b, const float* c,
                          float r, float* out);                                  // 0x005a9c40
-struct cEffectWindow {
-    int   GetPriority();                                  // 0x00e31100
-};
-extern cEffectWindow g_EffectWindow;                      // 0x016c45b4
+
 // ---- items of slice s00e86d40 end
 
 // ---- items of slice s00e8b7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -751,7 +754,7 @@ void treeInsert(EffTree* t)
 // @ 0x00e87000
 void treeInsertPending()
 {
-    int key = g_EffectWindow.GetPriority();
+    int key = g_EffectWindow.EA::UTFWin::CustomWinProc::GetPriority();
     EffRec* n;
     while ((n = (EffRec*)((cObjectPool*)&g_EffectWindow)->Next(&key)) != 0)
         treeInsert((EffTree*)n);

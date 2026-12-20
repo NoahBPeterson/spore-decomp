@@ -31,6 +31,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
@@ -66,7 +67,6 @@ struct Inventory;
 struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
-struct PropertyBlock;
 template <class T> struct AutoRefCount {
     T* mpObject;                                            // +0x00
     T** AsPropertyParam()
@@ -79,20 +79,15 @@ template <class T> struct AutoRefCount {
         return &mpObject;
     }
 };
-struct PropertyBlock {
-    virtual void v00();                                     // +0x00
-    virtual void Release();                                 // +0x04
-};
 template <class T> struct SPVector {
     T* mpBegin;                                             // +0x00
     T* mpEnd;                                               // +0x04
     T* mpCapacity;                                          // +0x08
     void reserve(unsigned n);                               // 0x004e0880
 };
-void GetPropertyAsFloatArray(void* prop, unsigned id, int* count, float** values); // 0x006a08b0
 struct EconomyTuning {
     char pad00[8];                                          // +0x00
-    AutoRefCount<PropertyBlock> mProperties;                // +0x08
+    AutoRefCount<SP::cPropertyList> mProperties;            // +0x08
     SPVector<unsigned> mValues;                             // +0x0c
     void Init();                                            // 0x01030b10
     int  ComputeAmount(float amount, float* out);           // 0x01030b70
@@ -359,7 +354,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     int count = 0;
     float* values = 0;
     float factor = 0.0f;
-    GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
+    SP::GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
     if (count > 0) {
         int index = f0102f820(amount);
         int last = count - 1;

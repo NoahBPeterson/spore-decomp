@@ -8,6 +8,7 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 namespace SP { class cTerrainSphere; }
@@ -34,78 +35,58 @@ extern const bool     kDefaultBoolValue;
 extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
 extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
-struct Property {
-    void*    mpData;      // +0x00 (array data, or the inline value itself)
-    uint32_t pad04[3];
-    uint16_t mnFlags;     // +0x10 (0x30 = array / external data)
-    uint16_t mnType;      // +0x12
-
-    uint16_t GetType() const { return mnType; }
-    void* GetValuePtr()                                         // 0x00446ff0
-    {
-        if (mnFlags & 0x30)
-            return mpData;
-        else if (mnType != 0)
-            return this;
-        return 0;
-    }
-    bool* GetValueBool()                                        // 0x0041e920
-    {
-        if (mnType == 1 || mnType == 0x10)
-            return (bool*)GetValuePtr();
-        return (bool*)&kDefaultBoolValue;
-    }
-    int* GetValueInt32()                                        // 0x0041e990
-    {
-        if (mnType == 9 || mnType == 0x10)
-            return (int*)GetValuePtr();
-        return (int*)&kDefaultInt32Value;
-    }
-    uint32_t* GetValueUInt32()                                  // 0x0041ea00
-    {
-        if (mnType == 10 || mnType == 0x10)
-            return (uint32_t*)GetValuePtr();
-        return (uint32_t*)&kDefaultUInt32Value;
-    }
-    float* GetValueFloat()                                      // 0x0041ea70
-    {
-        if (mnType == 13 || mnType == 0x10)
-            return (float*)GetValuePtr();
-        return (float*)&kDefaultFloatValue;
-    }
-};
-class cPropertyList_s00ce_6af0 {
-public:
-    virtual int  AddRef();                                       // 0x00
-    virtual int  Release();                                      // 0x04
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t id, Property*& result);    // 0x24
-};
+inline uint16_t GetType(const EA::Variant* p) { return p->mTypeId; }
+inline void* GetValuePtr(const EA::Variant* p)                   // 0x00446ff0
+{
+    if (p->mFlags & 0x30)
+        return p->mPointer.mpData;
+    else if (p->mTypeId != 0)
+        return (void*)p;
+    return 0;
+}
+inline bool* GetValueBool(const EA::Variant* p)                  // 0x0041e920
+{
+    if (p->mTypeId == 1 || p->mTypeId == 0x10)
+        return (bool*)GetValuePtr(p);
+    return (bool*)&kDefaultBoolValue;
+}
+inline int* GetValueInt32(const EA::Variant* p)                  // 0x0041e990
+{
+    if (p->mTypeId == 9 || p->mTypeId == 0x10)
+        return (int*)GetValuePtr(p);
+    return (int*)&kDefaultInt32Value;
+}
+inline uint32_t* GetValueUInt32(const EA::Variant* p)            // 0x0041ea00
+{
+    if (p->mTypeId == 10 || p->mTypeId == 0x10)
+        return (uint32_t*)GetValuePtr(p);
+    return (uint32_t*)&kDefaultUInt32Value;
+}
+inline float* GetValueFloat(const EA::Variant* p)                // 0x0041ea70
+{
+    if (p->mTypeId == 13 || p->mTypeId == 0x10)
+        return (float*)GetValuePtr(p);
+    return (float*)&kDefaultFloatValue;
+}
 struct PropertyListPtr {
-    cPropertyList_s00ce_6af0* mpObject;
+    SP::cPropertyList* mpObject;
 
     PropertyListPtr() : mpObject(0) {}
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
-    cPropertyList_s00ce_6af0* get() const { return mpObject; }
-    operator cPropertyList_s00ce_6af0*() const { return mpObject; }
+    SP::cPropertyList* get() const { return mpObject; }
+    operator SP::cPropertyList*() const { return mpObject; }
     void reset()
     {
         if (mpObject) {
-            cPropertyList_s00ce_6af0* const pTemp = mpObject;
+            SP::cPropertyList* const pTemp = mpObject;
             mpObject = 0;
             pTemp->Release();
         }
     }
-    PropertyListPtr& operator=(cPropertyList_s00ce_6af0* pObject)
+    PropertyListPtr& operator=(SP::cPropertyList* pObject)
     {
         if (pObject != mpObject) {
-            cPropertyList_s00ce_6af0* const pTemp = mpObject;
+            SP::cPropertyList* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pTemp) pTemp->Release();
@@ -141,40 +122,40 @@ virtual void v28();
         return GetGlobalPropertyListRaw(instanceID, dst);
     }
 };
-inline bool GetBool(cPropertyList_s00ce_6af0* pl, uint32_t id, bool& v)
+inline bool GetBool(SP::cPropertyList* pl, uint32_t id, bool& v)
 {
-    Property* p;
-    if (pl && pl->GetProperty(id, p) && p->GetType() == 1) { v = *p->GetValueBool(); return true; }
+    const EA::Variant* p;
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 1) { v = *GetValueBool(p); return true; }
     return false;
 }
-inline bool GetInt(cPropertyList_s00ce_6af0* pl, uint32_t id, int& v)
+inline bool GetInt(SP::cPropertyList* pl, uint32_t id, int& v)
 {
-    Property* p;
-    if (pl && pl->GetProperty(id, p) && p->GetType() == 9) { v = *p->GetValueInt32(); return true; }
+    const EA::Variant* p;
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 9) { v = *GetValueInt32(p); return true; }
     return false;
 }
-inline bool GetUInt(cPropertyList_s00ce_6af0* pl, uint32_t id, uint32_t& v)
+inline bool GetUInt(SP::cPropertyList* pl, uint32_t id, uint32_t& v)
 {
-    Property* p;
-    if (pl && pl->GetProperty(id, p) && p->GetType() == 10) { v = *p->GetValueUInt32(); return true; }
+    const EA::Variant* p;
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 10) { v = *GetValueUInt32(p); return true; }
     return false;
 }
-inline bool GetFloat(cPropertyList_s00ce_6af0* pl, uint32_t id, float& v)
+inline bool GetFloat(SP::cPropertyList* pl, uint32_t id, float& v)
 {
-    Property* p;
-    if (pl && pl->GetProperty(id, p) && p->mnType == 13) { v = *p->GetValueFloat(); return true; }
+    const EA::Variant* p;
+    if (pl && pl->GetProperty(id, &p) && GetType(p) == 13) { v = *GetValueFloat(p); return true; }
     return false;
 }
-inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float defaultValue)
+inline float GetFloatOr(SP::cPropertyList* pl, uint32_t id, float defaultValue)
 {
-    Property* p;
-    if (pl && pl->GetProperty(id, p))
-        return *p->GetValueFloat();
+    const EA::Variant* p;
+    if (pl && pl->GetProperty(id, &p))
+        return *GetValueFloat(p);
     return defaultValue;
 }
-extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, Vector2& value) throw(...);           // 0x006a10c0
-bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
+extern "C" bool GetPropertyAsVector2(SP::cPropertyList* pl, uint32_t id, Vector2& value) throw(...);                 // 0x006a10c0
 class cTerrainEditor { };   // 0x00f67d90
+class cPropertyList_s00ce_6af0 : public SP::cPropertyList {};  // keeps Fn1's retail-mangled return type; upcasts to SP::cPropertyList*
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
 extern const char kTribeTuningKey[];                                   // 0x01654c02
 namespace eastl {
@@ -421,7 +402,7 @@ void cTribeTuningData::Init()
     // tribeMatingTimers: up to 15 entries, the rest zeroed
     int  count  = 0;
     int* values = 0;
-    if (GetPropertyAsIntArray(mpTribeTuningPropList, 0x0537293a, count, values))
+    if (SP::GetPropertyAsInt32Array(mpTribeTuningPropList, 0x0537293a, &count, &values))
     {
         count = eastl::min(count, kMaxMatingTimers);
         int i = 0;
@@ -435,7 +416,7 @@ void cTribeTuningData::Init()
     count  = 0;
     values = 0;
     mTreeSmackYield.clear();
-    if (GetPropertyAsIntArray(mpTribePropList, 0x734cf2c6, count, values))
+    if (SP::GetPropertyAsInt32Array(mpTribePropList, 0x734cf2c6, &count, &values))
     {
         mTreeSmackYield[0x6d60a1cc] = values[0];
         mTreeSmackYield[0x029c388a] = values[1];

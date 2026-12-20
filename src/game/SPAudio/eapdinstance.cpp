@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include "game/types.h"
 #include <intrin.h>
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
@@ -102,7 +104,6 @@ extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
 extern "C" void      glist_getname(PgSymbol* out, void* glist) throw(...);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
-PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
 extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
@@ -969,7 +970,7 @@ bool InputChannel::MakeSymbolHandler(const char* name)
 {
     bool ok = false;
     if (mType == 1) {
-        PgSymbol sym;
+        t_symbol sym;
         gensym(&sym, name);
         CallbackManager* sys = FUN_00a67ce0();
         CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolToAll);

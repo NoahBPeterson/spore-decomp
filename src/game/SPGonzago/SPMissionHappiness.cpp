@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/GameNounManagerHelpers.h"
 #include "SP/cSPMissionHappinessEvent.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cCity.h"
@@ -198,9 +199,6 @@ public:
 };
 }
 namespace SP {
-cEmpire_s00c5_62b0* __cdecl FUN_01021300();                       // 0x01021300 player empire
-}
-namespace SP {
 class cCommManager {
 public:
     IRefCounted* FUN_00aeb3e0(uint32_t empireKey, int32_t context, void* pCommContext, int32_t slotId,
@@ -293,7 +291,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
     pTargetPlanet->mPendingEventCount++;
 
     cEmpire_s00c5_62b0* pOwnerEmpire = ((cEmpire_s00c5_62b0*)((SP::cSPMission*)this)->GetOwnerEmpire());
-    cEmpire_s00c5_62b0* pPlayerEmpire = FUN_01021300();
+    void* pPlayerEmpire = SP::GetPlayerEmpire();
     if (!pOwnerEmpire)
         return;
     if (pOwnerEmpire != pPlayerEmpire && !pOwnerEmpire->FUN_00c31bc0(pPlayerEmpire))

@@ -6,6 +6,7 @@
 #include "nSPSkinner/cExportHelper.h"
 #include <stdio.h>
 #include "cSPQuaternion.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
 typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 
@@ -50,12 +51,15 @@ struct cSPVector3_s0050_02d0 {
 struct cSPMatrix3_s0050_02d0 {
     rwMatrix33 rw;
     cSPMatrix3_s0050_02d0(const rwMatrix33& o) { rw = o; }
+    operator const float*() const { return rw.m; }
 };
 struct rwQuaternion { float q[4]; rwQuaternion() {} };
 struct cSPQuaternion_s0050_02d0 {
     float q[4];
+    cSPQuaternion_s0050_02d0() {}
     cSPQuaternion_s0050_02d0(const rwQuaternion& rw);               // 0x00501290
     const float& operator[](int i) const { return q[i]; }
+    operator float*() { return q; }
 };
 struct export_joint {                                    // 0xd8 bytes
     uint parent_jidx;                                    // +0
@@ -101,7 +105,6 @@ rwQuaternion __cdecl QuaternionFromMatrix33(const cSPMatrix3_s0050_02d0* m, floa
 extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m) throw(...);                           // 0x0041ded0
 extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m) throw(...);     // 0x0041daf0
 rwVector3 __cdecl Vector3_Negate(const cSPVector3_s0050_02d0* v);                          // 0x00422020
-cSPQuaternion_s0050_02d0 __cdecl QuatFromAbsMatrix(const cSPMatrix3_s0050_02d0* m);                    // 0x0046d660
 extern "C" void __cdecl SubInPlace(cSPVector3_s0050_02d0* v, node* n) throw(...);                             // 0x004fc5a0
 class cExportHelper {
 public:
@@ -181,7 +184,8 @@ void cExportHelper::ExportSkeleton()
         cSPVector3_s0050_02d0 n16(Vector3_Negate(&H::UQ(v27->abs_p, cSPMatrix3_s0050_02d0(Matrix3_Transposed(&v27->abs_R)))));
         H::P5();
         fprintf(t2, "\t\t<LOCALTRANSLATION>%f %f %f</LOCALTRANSLATION>\n", n16[0], n16[1], n16[2]);
-        cSPQuaternion_s0050_02d0 p30 = QuatFromAbsMatrix(&v27->abs_R);
+        cSPQuaternion_s0050_02d0 p30;
+        Matrix33ToQuaternion(p30, v27->abs_R);
         fprintf(t2, "\t\t<LOCALROTATION>%f %f %f %f</LOCALROTATION>\n", p30[0], p30[1], p30[2], p30[3]);
         fprintf(t2, "\t\t<PARENTID>%d</PARENTID>\n", v27->parent_jidx);
         uint p14;

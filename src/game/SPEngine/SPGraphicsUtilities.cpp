@@ -9,6 +9,8 @@
 #include <xmmintrin.h>
 #include <string.h>
 #include "SP/SlotMessage.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
@@ -123,9 +125,6 @@ struct MsgRC {
     void* vftable; volatile int refCount; char pad[0x28]; unsigned mId; char pad2[4]; unsigned mRCFlags;
 };
 void __cdecl SetMessageString8(MsgRC* m, int idx, const char* s);   // 0x00618bd0
-struct IMessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void PostMessage(unsigned id, MsgRC* m, int flag); };   // +0x14
-IMessageServer* __cdecl MessageServer();                       // 0x0067dcc0
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c24a0
@@ -495,7 +494,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
                 SetMessageString8(&msg, 0, path.mpBegin);
-                MessageServer()->PostMessage(msg.mId, &msg, 0);
+                SP::MessageServer()->MessageSend(msg.mId, &msg, 0);
                 ((SlotMessage*)&msg)->Destruct();
             }
         }

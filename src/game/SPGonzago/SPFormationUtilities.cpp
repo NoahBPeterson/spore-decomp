@@ -401,7 +401,6 @@ extern void* g_vftableA;      // 0x145c428
 extern void* g_vftableB;      // 0x145c414
 extern unsigned long g_hkThreadMemoryTls;   // 0x16e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
-extern void* SP_PlanetModel(void* out, const float* dir);              // 0xb3d350
 namespace hkArrayUtil {
 void _reserveMore(void* array, int elemSize);                  // 0x107f530
 }
@@ -944,7 +943,7 @@ void FUN_00afa510(float* out, const float* dir, float radius)
   float dz = dir[2];
   float inv = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz) + g_fEps);
   float local[3];
-  cPlanetModel_s00af_9aa0* model = (cPlanetModel_s00af_9aa0*)SP_PlanetModel(local, dir);
+  cPlanetModel_s00af_9aa0* model = (cPlanetModel_s00af_9aa0*)SP::PlanetModel();
   float* surf = model->DirectionToSurfacePosition(local, dir);
   out[0] = surf[0] + (dx * inv) * radius;
   out[1] = surf[1] + (dy * inv) * radius;

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 #include <stdio.h>
 #include <string.h>
 struct S_00a47f30;
@@ -61,72 +62,6 @@ struct t_outconnect;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-typedef t_class* t_pd;
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {           // 12 bytes
-    int a_type;
-    union {
-        float    w_float;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_methodentry {
-    t_symbol me_name;     // +0
-    void*    me_fun;      // +8
-    int      me_arg[6];   // +0xc
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_class {
-    char pad00[0x1c];
-    t_methodentry* c_methods;                        // +0x1c
-    int            c_nmethod;                        // +0x20
-    char pad24[4];
-    void (*c_bangmethod)(t_pd* x);                   // +0x28
-    void (*c_floatmethod)(t_pd* x, float f);         // +0x2c
-    void (*c_symbolmethod)(t_pd* x, t_symbol s);     // +0x30
-    char pad34[0x49 - 0x34];
-    char c_isobject;                                 // +0x49 (pd_checkobject_00a4a1c0)
-    char c_firstin;                                  // +0x4a (first inlet is the object)
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct t_gobj {
     t_class* g_pd;        // +0x00
     t_gobj*  g_next;      // +0x04
@@ -168,7 +103,7 @@ namespace Audio {
 namespace Eapd {
 struct t_outconnect {         // 8
     t_outconnect* oc_next;    // +0
-    t_inlet*      oc_to;      // +4
+    t_pd*         oc_to;      // +4
 };
 }
 }
@@ -306,13 +241,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern "C" void  pd_list(void* x, t_symbol s, int argc, t_atom* argv) throw(...);      // 0xa495b0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  pd_typedmess(void* x, t_symbol s, int argc, t_atom* argv); // 0xa48100
 }
 }
 }
@@ -801,7 +729,7 @@ t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
         t_outconnect* oc = (t_outconnect*)getbytes(8, "EAPd/t_outconnect");
         t_outconnect* oc2;
         oc->oc_next = 0;
-        oc->oc_to = i;
+        oc->oc_to = (t_pd*)i;
         if ((oc2 = o->o_connections)) {
             while (oc2->oc_next)
                 oc2 = oc2->oc_next;
@@ -850,13 +778,13 @@ void obj_disconnect(t_object* source, int outno, t_object* sink, int inno)
         if (!oc)
             return;
         oc2 = oc->oc_next;
-        if (oc->oc_to == i) {
+        if (oc->oc_to == (t_pd*)i) {
             o->o_connections = oc2;
             EA::Audio::Eapd::freebytes(oc, 8);
             return;
         }
         while (oc2) {
-            if (oc2->oc_to == i) {
+            if (oc2->oc_to == (t_pd*)i) {
                 oc->oc_next = oc2->oc_next;
                 EA::Audio::Eapd::freebytes(oc2, 8);
                 return;
@@ -917,7 +845,7 @@ void* FUN_00a4a100(t_object* x, t_outlet** out, int which)
 namespace EA { namespace Audio { namespace Eapd {
 t_outconnect* FUN_00a4a130(t_outconnect* oc, t_object** sink, t_inlet** inlet, int* inno)
 {
-    t_inlet* i = oc->oc_to;
+    t_inlet* i = (t_inlet*)oc->oc_to;
 
     if (i->i_pd != spInletClass && i->i_pd != spOtherinletClass &&
         i->i_pd != spFloatinletClass && i->i_pd != spSymbolinletClass) {
@@ -944,7 +872,7 @@ t_outconnect* FUN_00a4a130(t_outconnect* oc, t_object** sink, t_inlet** inlet, i
 namespace EA { namespace Audio { namespace Eapd {
 extern "C" t_object* pd_checkobject_00a4a1c0(t_pd* x) throw(...)
 {
-    return (*x)->c_isobject ? (t_object*)x : 0;
+    return (*x)->c_patchable ? (t_object*)x : 0;
 }
 }}}  // namespace EA::Audio::Eapd
 

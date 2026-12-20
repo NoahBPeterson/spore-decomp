@@ -8,6 +8,7 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cRenderTargetRectID.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
@@ -334,11 +335,6 @@ struct E28 {
 };
 struct E28Vec { E28* mBegin; E28* mEnd; E28* mCap; };
 
-struct SysObj {
-    SysObj();
-    void Begin(void* p, int n);   // 0x007c4be0
-};
-
 struct PrepOut {
     uint32_t m00[16];
     uint32_t m40;
@@ -360,9 +356,8 @@ struct PrepOwner {
 
 struct SnapshotWrap {
     void* m00[3];
-    SysObj* mSystem;              // +0x0c
-    int32_t mFlags;               // +0x10
-    int32_t mFlags2;              // +0x14
+    SP::cViewer* mSystem;                      // +0x0c
+    SP::cRenderTargetRectID mRenderTargetRect; // +0x10
     SceneRec3c* mSceneArray;      // +0x18
     int32_t m1c[13];
     int32_t mField50;             // +0x50
@@ -476,8 +471,8 @@ int __cdecl RasterFormatSize(int width, int height, int format)
 void SnapshotWrap::Teardown(int, int, int, int)
 {
     if (mSystem != 0) {
-        mSystem->Begin(&mFlags, 1);
-        ((SP::cViewer*)mSystem)->Clear(7);
+        mSystem->SetRenderTarget(mRenderTargetRect, true);
+        mSystem->Clear(7);
     }
 }
 

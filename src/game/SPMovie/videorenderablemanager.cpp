@@ -43,7 +43,11 @@ public:
     Mutex_s00fc_e1e0(const void* pParameters = 0, bool bDefaultParameters = true);  // 0x009222A0
     ~Mutex_s00fc_e1e0();                                                            // 0x00922130
     int Lock(const void* pTimeoutAbsolute);                              // 0x009221B0
-    int Unlock();                                                        // 0x00922270
+    int Unlock() {                                                        // 0x00922270
+        union { void* standIn; EA::Thread::Mutex* real; } alias;
+        alias.standIn = this;
+        return alias.real->Unlock();
+    }
     u32 mData[0x30 / 4];
 };
 }

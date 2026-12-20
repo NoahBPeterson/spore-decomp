@@ -17,6 +17,7 @@
 #include <wchar.h>
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/EastlStandIns.h"
 #include "EA/Variant.h"
 using EA::Variant;
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -431,7 +432,7 @@ struct PropListFn6 {
   char pad[0x3c]; PropDesc6* desc;
 };
 extern PropListFn6* g_appProps6;   // 0x15fd918
-struct WStr6 {
+struct WStr6 : SP::string {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
   WStr6() : b(0), e(0), cap(0) {}
   int rfind(wchar_t c, int pos);   // 0x0041dfc0
@@ -472,7 +473,6 @@ struct Fmt6 {
   V6(0) V6(1) V6(2) V6(3) V6(4) V6(5) V6(6) V6(7) V6(8) V6(9)
   virtual bool Write(void* key, IStream6* strm, int z, uint32_t type);   // 0x28
 };
-void FormatHex6(WStr6* s, const wchar_t* fmt, uint32_t v);   // 0x004e0850
 void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
 #define REL6(s) do { if (s) { out.p = 0; (s)->ref.Release(); } } while (0)
 #define SAVE_DIR6(root, nm, key) \
@@ -1217,7 +1217,7 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
     }
     ((wstring*)&str)->push_back(L'.');
     if (ext) ((UrlString_s0059_9bb0*)&str)->AppendString(ext);
-    else FormatHex6(&str, L"0x%08x", k.type);
+    else str.sprintf("0x%08x", k.type);
   }
   SPKeyFromName(&k.inst, str.b, k.type, k.group);
   if (r2) {

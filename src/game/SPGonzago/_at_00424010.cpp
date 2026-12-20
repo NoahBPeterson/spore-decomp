@@ -1,5 +1,6 @@
 // Functions near 0x00424010 whose own source file is not known yet.
 #include "types.h"
+#include "SP/EditorUtils/ExportContainers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -10,9 +11,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 
 void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
-
-struct Alloc { int unused; };
-void* __cdecl AllocatorAllocate(Alloc* a, unsigned size, unsigned align, unsigned off);   // 0x0042dee0
 
 struct Elem24 {
     Vector3 a, b;
@@ -139,14 +137,14 @@ struct false_type2 { false_type2() {} };
 Elem16Iter_s0047_9830 __cdecl UninitializedCopy_Elem16(Elem16Iter_s0047_9830 first, Elem16Iter_s0047_9830 last, Elem16Iter_s0047_9830 dest, false_type2);   // 0x0047a500
 
 struct Vec4Vec {
-    Vector4* mpBegin; Vector4* mpEnd; Vector4* mpCap; Alloc alloc;
+    Vector4* mpBegin; Vector4* mpEnd; Vector4* mpCap; VectorAlloc alloc;
     Vector4* DoAllocateAndCopy(unsigned n, Vector4* first, Vector4* last);
 };
 
 // @ 0x004246e0
 Vector4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vector4* first, Vector4* last)
 {
-    Vector4* sz = n ? (Vector4*)AllocatorAllocate(&alloc, n << 4, 4, 0) : 0;
+    Vector4* sz = n ? (Vector4*)EASTL_Allocate(&alloc, n << 4, 4, 0) : 0;
     struct CopyRange {
         static __forceinline void Reserve()
         {

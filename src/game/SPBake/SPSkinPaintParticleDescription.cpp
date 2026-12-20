@@ -455,9 +455,8 @@ struct S5_s53b5a0 { int m0; int m1; int m2; int m3; int m4; };
 struct D_0053b5a0 { int FUN_0053b5a0(int a4); };
 
 struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0x004cd3c0
-extern "C" void __cdecl FUN_0093a780(...);                                  // 0x0093a780
 #pragma pack(push, 1)
-struct Fr0_0053bc90 { int v_l44; int dead0[7]; int v_l12; int v_l8; };
+struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
 // @ 0x00538200
@@ -1389,17 +1388,17 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
 }
 
 // @ 0x0053bc90
-extern "C" int __cdecl FUN_0053bc90(int a4, int a8)
+extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
 {
     Fr0_0053bc90 fb;
-    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&fb.v_l8, (unsigned int)1, (unsigned int)0);
+    EA::IO::ReadInt32(a4, &fb.v_l8, 1, 0);
     ((C_004cd3c0*)a8)->FUN_004cd3c0((unsigned int)fb.v_l8);
     fb.v_l12 = 0;
     for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
-        fb.v_l44 = (int)(int)((int)*(int*)(char*)a8 + (fb.v_l12 << 2));
-        FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l44, (unsigned int)1, (unsigned int)0);
+        fb.v_l44 = (int*)((int)*(int*)(char*)a8 + (fb.v_l12 << 2));
+        EA::IO::ReadInt32(a4, fb.v_l44, 1, 0);
     }
-    return a4;
+    return (int)a4;
 }
 
 // 0x0053bc90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053bc90/s0053bc90.cpp
