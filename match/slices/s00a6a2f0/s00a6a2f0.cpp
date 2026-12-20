@@ -503,10 +503,11 @@ int ListOwner20::InsertAt(int idx, RefObject* value)
 {
     RefVec* v = (RefVec*)(mpList + idx * 0x14);
     int n = (int)(v->e - v->b);
+    RefObject* local = value;
     if (value != 0)
         ++value->mnRefCount;
-    if (v->e < v->cap) {
-        RefObject** e = v->e;
+    RefObject** e = v->e;
+    if (e < v->cap) {
         v->e = e + 1;
         if (e != 0) {
             *e = value;
@@ -514,11 +515,11 @@ int ListOwner20::InsertAt(int idx, RefObject* value)
                 ++value->mnRefCount;
         }
     } else {
-        v->insert(v->e, &value);
+        v->insert(e, &local);
+        value = local;
     }
     if (value != 0) {
-        int rc = value->mnRefCount + -1;
-        value->mnRefCount = rc;
+        int rc = value->mnRefCount-- - 1;
         if (rc == 0) {
             value->mnRefCount = 1;
             value->Release(1);

@@ -1969,20 +1969,22 @@ void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
 {
     int idx = vehicle->mCivIndex;
     if (mPosses[idx] == 0) return;
-    eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[idx].mAnchor;
-    VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)anchor->mpNodeLeft;
+    VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)mVehiclePosseMaps[idx].mAnchor.mpNodeLeft;
     cPlanetModel_s00ce_90c0* pm;
-    for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
+    for (; node != (void*)&mVehiclePosseMaps[idx].mAnchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
         cGameData* other = (cGameData*)node->mValue.first;
-        void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[idx])->FindItem((int)(node->mValue.second));
+        int second = (int)(node->mValue.second);
+        void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[idx])->FindItem(second);
         if (other == 0 || item == 0) continue;
         if (other->mContinent != vehicle->mContinent) continue;
         pm = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
         if (pm == 0) continue;
         if (other->mContinent == 0) {
-            void* ka = ((void*(__thiscall*)(void*))(*(void**)(*(char**)vehicle + 0x2c)))((char*)vehicle + 0x34);
-            void* cb = pm->GetContinent(ka);
-            void* kb = ((void*(__thiscall*)(void*))(*(void**)(*(char**)other + 0x2c)))((char*)other + 0x34);
+            Sub34* sa = &((MapValue*)vehicle)->mSub34;
+            Sub34* sb = &((MapValue*)other)->mSub34;
+            void* ka = ((void*(__thiscall*)(void*))(((void**)sa->mpVtbl)[0x2c / 4]))(sa);
+            void* volatile cb = pm->GetContinent(ka);
+            void* kb = ((void*(__thiscall*)(void*))(((void**)sb->mpVtbl)[0x2c / 4]))(sb);
             void* cc = pm->GetContinent(kb);
             if (cc != cb) continue;
         }

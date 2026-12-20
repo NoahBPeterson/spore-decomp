@@ -2635,36 +2635,31 @@ void AnimDyn::FUN_009d3b50(float t)
 void GaitState::FUN_009d3f70(Obj2* p)
 {
     float v = *(float*)((char*)p->p00 + 0x3ec);
-
-    prev  = state;
-    int n = (int)((char*)p3c - (char*)p38) / 0x30;
-    float h = (1.0f - DAT_01551504) * 0.2f;
-    if (n != 0) {
+    int oldState = state;
+    float t = DAT_01551504;
+    prev = oldState;
+    int diff = (int)((char*)Reload(p3c) - (char*)p38);
+    float u = 1.0f - t;
+    float uv = u * v;
+    float h = u * 0.2f;
+    float tv = t * v;
+    if (diff / 0x30 != 0) {
         state = 3;
         return;
     }
 
-    // DAT_01551504 is the gait time scale; the retail reloads it per use instead of
-    // keeping it in a named local (which would take a stack home and a frame slot).
-    bool b3 = (f08 * p->f70 <= DAT_01551504 * v) && (fabsf(f0c) <= DAT_01551504 * 0.2f);
-    bool b5 = ((1.0f - DAT_01551504) * v < f08 * p->f70) || (h < fabsf(f0c));
+    float pf70 = p->f70;
+    bool b3 = (f08 * pf70 <= tv) && (fabsf(f0c) <= DAT_01551504 * 0.2f);
+    bool b5 = (uv < f08 * pf70) || (h < fabsf(f0c));
     bool b4 = (p->i1684 == 0) && (fabsf(f0c) <= h);
 
-    switch (state) {
+    switch (oldState) {
     case 0:
         if (!b3 && !b4) {
             state = 1;
             return;
         }
         break;
-    case 1:
-        if (!b3) {
-            if (!b5) return;
-            if (b4) return;
-            state = 3;
-            return;
-        }
-        goto setState2;
     case 2:
         if (b3 || b4) {
             state = 0;
@@ -2675,11 +2670,19 @@ void GaitState::FUN_009d3f70(Obj2* p)
             return;
         }
         break;
+    case 1:
+        if (!b3) {
+            if (!b5 || b4) return;
+            state = 3;
+            return;
+        }
+        state = 2;
+        return;
     case 3:
         if (b5 && !b4)
             return;
-    setState2:
         state = 2;
+        break;
     }
 }
 
