@@ -490,6 +490,9 @@ void C_00ad92d0::Run()
         operator delete[](b);
 }
 
+// @ 0x00fe89f0
+const char* __stdcall FUN_00fe89f0(int) { return "E"; }
+
 // @ 0x00fe8aa0
 namespace SP {
 int sIndexFromAction(char const *const id)

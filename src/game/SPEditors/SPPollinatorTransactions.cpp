@@ -4100,6 +4100,117 @@ bool cTxThumbnail::ConstructRequest(char** ppOut)
     return false;
 }
 
+// support for cFeedAssetTx::HandleResult (0x00617130)
+struct cFeedDocRef_s0061_7130 {  // feed owner: id at +0x18, timed-record table at +0x60
+    char pad[0x18]; uint32_t mId; char pad2[0x60 - 0x1c]; sTimedRec* mpTable;
+};
+struct IStreamObj_s0061_7130 {
+    virtual int s0(); virtual int s1();
+    virtual int ReleaseSlot2();
+    virtual int s3(); virtual int s4(); virtual int s5();
+    virtual void* Fn18();                 // +0x18
+    virtual int s7(); virtual int s8();
+    virtual void Close24();               // +0x24
+};
+struct cIDGen_s0061_7130 { bool ReadImportInfo(const void* data, void* pInfo, void** ppStream); };  // 0x005fbb00
+cIDGen_s0061_7130* __cdecl GetIDGen_s0061_7130();  // 0x005f7930
+void* ZoneNew_s0061_7130(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00926020
+struct cResourceReader_s0061_7130 { cResourceReader_s0061_7130* Ctor(int a, void* b, const ResourceKey_s0061_7130* key, int c, int d); };  // 0x008e2380
+struct IMgr2_s0061_7130 {  // 0x008de1a0
+    virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4();
+    virtual bool Fn14(const ResourceKey_s0061_7130* key, int a);   // +0x14
+};
+void __cdecl Fn6b4b60_s0061_7130(void* a, void* b, int c, int d);   // 0x006b4b60
+struct cFeedAssetTx {
+    void** vtbl; int mnRef;
+    bool mb8; bool mb9;
+    cFeedDocRef_s0061_7130* mpFeed;       // +0xc
+    unsigned mnIndex;                     // +0x10
+    ResourceKey_s0061_7130 mKey;          // +0x14
+    IObj* mp20;                           // +0x20
+    IStreamObj_s0061_7130* mp24;          // +0x24
+    bool HandleResult(int err, void* a, void* b);   // 0x00617130
+};
+
+// @ 0x00617130
+bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
+{
+    bool ok = false;
+    bool failed = false;
+    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+    uint32_t id[2];
+    id[0] = 0xffffffffu;
+    id[1] = 0xffffffffu;
+    if (dir->GetServerId(&mKey, id, false))
+        dir->Fn54e7b0(id[0], id[1], 0);
+    if (err == 0) {
+        if (mb8 && mp24) {
+            void* rec = 0;
+            if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, &rec)) {
+                IResMgr* mgr = (IResMgr*)SP::ResourceManager();
+                IDb* db = mgr->FindDatabase(mKey.typeID, -1);
+                void* mem = ZoneNew_s0061_7130(0x24, "Pollinator", 0, 0, 0, 0);
+                IObj* pObj;
+                if (mem)
+                    pObj = (IObj*)((cResourceReader_s0061_7130*)mem)->Ctor(0, rec, &mKey, 0, 0);
+                else
+                    pObj = 0;
+                if (pObj) pObj->AddRef();
+                IObj4* res = 0;
+                if (db->Fn1c(pObj, (void**)&res, 0, mKey.typeID)) {
+                    ResourceKey_s0061_7130* rk = (ResourceKey_s0061_7130*)((char*)res + 8);
+                    *rk = mKey;
+                    SetCachingType(10, res);
+                    FUN_006ad010((char*)res);
+                    IResMgr* m2 = (IResMgr*)SP::ResourceManager();
+                    m2->Fn20(res, 0, SP_GetSaveArea(0x11ac19d), 0, 0);
+                }
+                if (res) res->Release4();
+                if (pObj) pObj->Release();
+            }
+            if (rec) ((IObj*)rec)->Release();
+        }
+        if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
+            void* x = mp20 ? mp20->Cast(0x2269ed1) : 0;
+            void* area = SP_GetSaveArea(0x11ac19d);
+            SetCachingType(10, x);
+            FUN_006ad010((char*)x);
+            Fn6b4b60_s0061_7130(x, area, 0, 0);
+            if (mp24) {
+                mp24->Close24();
+                if (mp24) {
+                    IStreamObj_s0061_7130* p = mp24;
+                    mp24 = 0;
+                    p->ReleaseSlot2();
+                }
+            }
+            GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
+            if (mb9) {
+                sTimedRec* r = &mpFeed->mpTable[mnIndex];
+                u64 t64 = (u64)r->mTime;
+                uint32_t lo = (uint32_t)t64;
+                uint32_t hi = (uint32_t)(t64 >> 32);
+                if (dir->Fn54e8f0(mpFeed->mId) < t64)
+                    dir->Fn54e8c0(mpFeed->mId, lo, hi);
+            }
+            ok = true;
+        } else {
+            failed = true;
+        }
+    }
+    if (mp24) {
+        mp24->Close24();
+        if (mp24) {
+            IStreamObj_s0061_7130* p = mp24;
+            mp24 = 0;
+            p->ReleaseSlot2();
+        }
+    }
+    if (!ok && !failed)
+        dir->Fn54eb10(&mKey, 1);
+    return ok;
+}
+
 // @ 0x00617450
 void* cTelemetryUploadTransaction::Destroy(unsigned flags)
 {
@@ -4716,6 +4827,24 @@ cFeedTransactionBase::cFeedTransactionBase(uint32_t type, const char* str, uint3
 : mpFeed(0), mFeedType(type), mnIntParam(intParam), mnCount(0xffffffff), mUnk18(0),
       mStringParam(string8_s0061_8150::CtorZero(), str), mFlag(0) {
 }
+}}  // namespace SP::Pollen
+
+namespace SP { namespace Pollen {
+void* gFreeListGetAsset = 0;  // 0x015f5488
+class cGetAssetFeedTransaction_s0061_8e00 : public cFeedTransactionBase {
+ public:
+   static void operator delete(void* p) {
+     *(void**)p = gFreeListGetAsset;
+     gFreeListGetAsset = p;
+   }
+   virtual ~cGetAssetFeedTransaction_s0061_8e00();
+};
+}}  // namespace SP::Pollen
+
+// @ 0x00618e00
+namespace SP { namespace Pollen {
+cGetAssetFeedTransaction_s0061_8e00::~cGetAssetFeedTransaction_s0061_8e00()
+{}
 }}  // namespace SP::Pollen
 
 // @ 0x00618e30

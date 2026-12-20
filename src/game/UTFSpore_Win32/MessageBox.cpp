@@ -289,6 +289,7 @@ PV(27);
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool __fastcall WinDialog_DoMessage(void* self, void* unused, int* msg);   // 0x0096c430  __thiscall ret 4
+void __fastcall Sub_b380(void* self);                                      // 0x0096b380
 #define VT(o, i) ((*(void***)(o))[i])
 #define VCALL0(R, o, i)        (((R(__thiscall*)(void*))VT(o, i))(o))
 #define VCALL1(R, o, i, A, a)  (((R(__thiscall*)(void*, A))VT(o, i))(o, a))
@@ -693,6 +694,64 @@ void IWinDialogSub::SetTitleText(const wchar_t* p)
 }
 }}  // namespace EA::UTFWinControls
 
+// @ 0x0097ec90  EA::UTFWinControls::WinMessageBox::SerUpdate
+void WinMessageBox_s0097_e1f0::SerUpdate()
+{
+    MsgBoxSub* sub = &mSub;
+    VCALL0(void, sub, 0x80 / 4);
+    VCALL0(void, sub, 0x88 / 4);
+    Sub_b380(this);
+}
+
+// @ 0x0097ed30  IWinMessageBox sub-object type setter
+void MsgBoxSub::SetType(int t)
+{
+    if (mType != t) {
+        mType = t;
+        VCALL0(void, this, 0x80 / 4);
+        VCALL0(void, this, 0x88 / 4);
+    }
+}
+
+// @ 0x0097ed60
+void MsgBoxSub::Set8c(int v) { *(int*)((char*)this + 0x8c) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097ed80
+void MsgBoxSub::Set90(int v) { *(int*)((char*)this + 0x90) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097eda0
+void MsgBoxSub::SetBorder0(float a, float b, float c, float d)
+{ *(float*)((char*)this + 0xc) = a; *(float*)((char*)this + 0x10) = b; *(float*)((char*)this + 0x14) = c; *(float*)((char*)this + 0x18) = d; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097ee10
+void MsgBoxSub::SetBorder1(float a, float b, float c, float d)
+{ *(float*)((char*)this + 0x1c) = a; *(float*)((char*)this + 0x20) = b; *(float*)((char*)this + 0x24) = c; *(float*)((char*)this + 0x28) = d; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097ee50
+void MsgBoxSub::Set40(int v) { *(int*)((char*)this + 0x40) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097ee70
+void MsgBoxSub::Set2c30(float a, float b)
+{ *(float*)((char*)this + 0x2c) = a; *(float*)((char*)this + 0x30) = b; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097ee90
+void MsgBoxSub::Set34(float v) { *(float*)((char*)this + 0x34) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097eec0
+void MsgBoxSub::Set44(int v) { *(int*)((char*)this + 0x44) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+// @ 0x0097eee0
+void MsgBoxSub::Set8(float v) { *(float*)((char*)this + 8) = v; *(unsigned char*)((char*)this - 0x128) = 1; }
+
+// @ 0x0097ef60
+const char* __stdcall FUN_0097ef60(int) { return "WinMessageBox"; }
+
+// @ 0x0097efa0  WinMessageBox sub-object drawable setter (AutoRefCount field at +0x98)
+void MsgBoxSub::SetDrawable(IRef* p)
+{
+    IRef* old = *(IRef**)((char*)this + 0x98);
+    if (p != old) {
+        if (p != 0)
+            VCALL0(void, p, 0);
+        *(IRef**)((char*)this + 0x98) = p;
+        if (old != 0)
+            VCALL0(void, old, 1);
+    }
+    *(unsigned char*)((char*)this - 0x128) = 1;
+}
+
 // @ 0x0097efe0
 bool WinMessageBox_s0097_e1f0::DoMessage(Msg_s0097_e1f0* msg)
 {
@@ -953,6 +1012,315 @@ bool WinMessageBox::Refresh()
     return false;
 }
 }}  // namespace EA::UTFWinControls
+
+// ---- byte-exact WinMessageBox functions from slice s0097f390 ----
+// These keep that slice's exact stand-in layouts so they compile to retail's bytes; they live in their own
+// namespace because this file's other WinMessageBox stand-ins (used by the non-matching Refresh above) have a
+// different layout.
+extern "C" char g_13eb938[];
+extern "C" char g_1443910[];
+extern "C" char g_14439c8[];
+extern "C" char g_1443a58[];
+extern "C" char g_1443ac8[];
+extern "C" char g_1443be8[];
+extern "C" char g_154df28[];
+extern "C" char g_1667bac[];
+extern "C" char g_1667bae[];
+void FreeMem(void* p);                                          // 0x00f47380
+void __fastcall WinDialog_Shutdown(void* p);                     // 0x0096bd00
+
+namespace s0097f390 {
+
+void* WinButton_CreateDefault(int a, int b, int c);              // 0x009671c0
+
+struct IWindow_s0097ff70;
+
+struct IWinButton_s0097ff70 {
+    virtual void      AddRef();          // +0x00
+    virtual void      Release();         // +0x04
+    VP VP                                // +0x08, +0x0c
+    virtual IWindow_s0097ff70*  GetWindow();       // +0x10
+};
+
+struct IWindow_s0097ff70 {
+    VP4 VP4 VP4 VP4 VP4                               // 0x00..0x4c
+    virtual void SetParam(void* p);                    // 0x50
+    VP VP VP VP VP VP VP VP VP VP                     // 0x54..0x78
+    virtual void SetFlag(int a, int b);                // 0x7c
+    virtual void SetParent(void* p);                   // 0x80
+    VP4 VP4 VP4 VP4 VP4 VP                            // 0x84..0xd4
+    virtual bool AddChild(void* p);                    // 0xd8
+    VP                                                // 0xdc
+    virtual void RemoveChild(void* p);                 // 0xe0
+};
+
+struct IRefCounted {
+    virtual void AddRef();                             // +0x00
+    virtual void Release();                            // +0x04
+};
+
+struct AutoRef {
+    IWinButton_s0097ff70* mpObject;
+    AutoRef() : mpObject(0) {}
+    AutoRef(IWinButton_s0097ff70* p) : mpObject(p) {}
+};
+
+struct ButtonVec_s0097fb60 {
+    AutoRef* mpBegin;        // +0x00
+    AutoRef* mpEnd;          // +0x04
+    AutoRef* mpCapacity;     // +0x08
+    void Insert(AutoRef* pos, const AutoRef* value);   // 0x006650c0
+    void erase(AutoRef* first, AutoRef* last);         // 0x00e25bd0
+    void DestroyVector();                              // 0x00ae6970
+    void push_back(const AutoRef& v) {
+        if (mpEnd < mpCapacity) {
+            AutoRef* p = mpEnd++;
+            if (p) {
+                IWinButton_s0097ff70* o = v.mpObject;
+                p->mpObject = o;
+                if (o) o->AddRef();
+            }
+        } else {
+            Insert(mpEnd, &v);
+        }
+    }
+};
+
+struct EaHashtable {
+    char  pad0[4];           // +0x00
+    void* mpBucketArray;     // +0x04
+    uint32_t mnBucketCount;  // +0x08
+    int   mnElementCount;    // +0x0c
+    void DoFreeBuckets(void* p, int n);   // 0x00693230
+};
+
+struct WString {
+    wchar_t* mpBegin;        // +0x00
+    wchar_t* mpEnd;          // +0x04
+    wchar_t* mpCapacity;     // +0x08
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+};
+
+struct WinMessageBox;
+
+struct WinMessageBoxTail {
+    void*  mpVtbl;           // +0x00  (0x338)
+    int    m004;             // +0x04
+    float  m008;             // +0x08
+    float  m00c, m010, m014, m018, m01c, m020, m024, m028;  // +0x0c..0x28
+    float  m02c, m030, m034, m038, m03c;                    // +0x2c..0x3c
+    int    m040;             // +0x40
+    int    m044;             // +0x44
+    ButtonVec_s0097fb60 mButtons;      // +0x48
+    char   pad54[8];         // +0x54..0x5b
+    EaHashtable mKeyList;    // +0x5c
+    float  m06c;             // +0x6c
+    float  m070;             // +0x70
+    int    m074;             // +0x74
+    int    m078;             // +0x78
+    WString msMessageText;   // +0x7c
+    int    mUninit;          // +0x88
+    int    m08c;             // +0x8c
+    int    m090;             // +0x90
+    IRefCounted* mpMessageText;     // +0x94
+    IRefCounted* mpButtonDrawable;  // +0x98
+
+    WinMessageBox* Owner();
+    void SetMessageText(const wchar_t* text);
+    bool InitButton(int parent, int param, int a3, int a4);
+    void RemoveAll();
+};
+
+struct WinMessageBox {
+    void* mpVtbl0;                 // +0x000
+    void* mpVtbl4;                 // +0x004
+    char  pad008[0x204];           // +0x008..0x20b
+    void* mpVtbl20c;               // +0x20c
+    uint8_t m210;                  // +0x210
+    char  pad211[0x127];           // +0x211..0x337
+    WinMessageBoxTail mTail;       // +0x338
+
+    void Init();                   // 0x0096e0c0
+    void Destroy();                // 0x0096e260
+    WinMessageBox();
+    ~WinMessageBox();
+    void Shutdown();
+};
+
+inline WinMessageBox* WinMessageBoxTail::Owner()
+{
+    return (WinMessageBox*)((char*)this - 0x338);
+}
+
+struct HashOwner {
+    char pad0[0x5c];
+    EaHashtable mHash;             // +0x5c
+    void Clear();
+};
+
+// @ 0x0097fb40
+void HashOwner::Clear()
+{
+    EaHashtable* h = &mHash;
+    h->DoFreeBuckets(h->mpBucketArray, h->mnBucketCount);
+    h->mnElementCount = 0;
+}
+
+// @ 0x0097fb60
+WinMessageBox::~WinMessageBox()
+{
+    *(void* volatile*)&mpVtbl0 = (void*)g_1443be8;
+    *(void* volatile*)&mpVtbl4 = (void*)g_1443ac8;
+    *(void* volatile*)&mpVtbl20c = (void*)g_1443a58;
+    *(void* volatile*)&mTail.mpVtbl = (void*)g_14439c8;
+    IRefCounted* p = *(IRefCounted* volatile*)&mTail.mpButtonDrawable;
+    if (p)
+        p->Release();
+    IRefCounted* q = *(IRefCounted* volatile*)&mTail.mpMessageText;
+    if (q)
+        q->Release();
+    {
+        uint32_t n = (uint32_t)((char*)mTail.msMessageText.mpCapacity -
+                                (char*)mTail.msMessageText.mpBegin);
+        n &= ~1u;
+        if ((int)n > 2 && mTail.msMessageText.mpBegin)
+            FreeMem((void*)mTail.msMessageText.mpBegin);
+    }
+    EaHashtable* h = &mTail.mKeyList;
+    h->DoFreeBuckets(h->mpBucketArray, h->mnBucketCount);
+    h->mnElementCount = 0;
+    if (h->mnBucketCount > 1)
+        FreeMem(h->mpBucketArray);
+    mTail.mButtons.DestroyVector();
+    mTail.mpVtbl = (void*)g_13eb938;
+    Destroy();
+}
+
+// @ 0x0097fd00
+void WinMessageBoxTail::SetMessageText(const wchar_t* text)
+{
+    const wchar_t* p = text;
+    while (*p)
+        ++p;
+    msMessageText.assign(text, text + (p - text));
+    Owner()->m210 = 1;
+}
+
+#define VS_P(f, v) (*(void* volatile*)&(f) = (void*)(v))
+#define VS_F(f, v) (*(volatile float*)&(f) = (v))
+#define VS_I(f, v) (*(volatile int*)&(f) = (v))
+
+// @ 0x0097fd40
+WinMessageBox::WinMessageBox()
+{
+    Init();
+    VS_P(mTail.mpVtbl, (int)g_1443910);
+    VS_F(mTail.m008, 5.0f);
+    VS_P(mpVtbl0, (int)g_1443be8);
+    VS_P(mpVtbl4, (int)g_1443ac8);
+    VS_P(mpVtbl20c, (int)g_1443a58);
+    VS_P(mTail.mpVtbl, (int)g_14439c8);
+    VS_I(mTail.m004, 1);
+    VS_F(mTail.m00c, 5.0f);
+    VS_F(mTail.m010, 5.0f);
+    VS_F(mTail.m014, 5.0f);
+    VS_F(mTail.m018, 5.0f);
+    VS_F(mTail.m01c, 5.0f);
+    VS_F(mTail.m020, 5.0f);
+    VS_F(mTail.m024, 5.0f);
+    VS_F(mTail.m028, 5.0f);
+    VS_F(mTail.m02c, 70.0f);
+    VS_F(mTail.m030, 30.0f);
+    VS_F(mTail.m034, 10.0f);
+    VS_F(mTail.m038, 0.0f);
+    VS_F(mTail.m03c, 0.0f);
+    VS_I(mTail.m044, 3);
+    VS_I(mTail.m040, 0);
+    VS_P(mTail.mButtons.mpBegin, 0);
+    VS_P(mTail.mButtons.mpEnd, 0);
+    VS_P(mTail.mButtons.mpCapacity, 0);
+    VS_F(mTail.m06c, 1.0f);
+    VS_F(mTail.m070, 2.0f);
+    VS_I(mTail.mKeyList.mnBucketCount, 1);
+    VS_I(mTail.mKeyList.mnElementCount, 0);
+    VS_I(mTail.m074, 0);
+    VS_P(mTail.mKeyList.mpBucketArray, (int)g_154df28);
+    VS_P(mTail.msMessageText.mpCapacity, (int)g_1667bae);
+    VS_P(mTail.msMessageText.mpBegin, (int)g_1667bac);
+    VS_P(mTail.msMessageText.mpEnd, (int)g_1667bac);
+    VS_I(mTail.m08c, 0);
+    VS_I(mTail.m090, 0);
+    VS_P(mTail.mpMessageText, 0);
+    VS_P(mTail.mpButtonDrawable, 0);
+}
+
+#undef VS_P
+#undef VS_F
+#undef VS_I
+
+// @ 0x0097ff10
+void WinMessageBox::Shutdown()
+{
+    mTail.mButtons.erase(mTail.mButtons.mpBegin, mTail.mButtons.mpEnd);
+    if (mTail.mpMessageText) {
+        IRefCounted* p = mTail.mpMessageText;
+        mTail.mpMessageText = 0;
+        p->Release();
+    }
+    if (mTail.mpButtonDrawable) {
+        IRefCounted* p = mTail.mpButtonDrawable;
+        mTail.mpButtonDrawable = 0;
+        p->Release();
+    }
+    WinDialog_Shutdown(this);
+}
+
+// @ 0x0097ff70
+bool WinMessageBoxTail::InitButton(int parent, int param, int, int)
+{
+    IWinButton_s0097ff70* b = (IWinButton_s0097ff70*)WinButton_CreateDefault(1, 0, 0);
+    AutoRef btn(b);
+    if (b) {
+        b->AddRef();
+        b->GetWindow()->SetParam((void*)param);
+        b->GetWindow()->SetParent((void*)parent);
+        b->GetWindow()->SetFlag(0x200, 1);
+        if (((IWindow_s0097ff70*)((char*)Owner() + 4))->AddChild(b->GetWindow())) {
+            ButtonVec_s0097fb60* v = &mButtons;
+            if (v->mpEnd < v->mpCapacity) {
+                AutoRef* p = v->mpEnd++;
+                if (p) {
+                    p->mpObject = b;
+                    b->AddRef();
+                }
+            } else {
+                v->Insert(v->mpEnd, &btn);
+                b = btn.mpObject;
+            }
+            Owner()->m210 = 1;
+            if (b)
+                b->Release();
+            return true;
+        }
+        b->Release();
+    }
+    return false;
+}
+
+// @ 0x00980070
+void WinMessageBoxTail::RemoveAll()
+{
+    AutoRef* it = mButtons.mpBegin;
+    while (it != mButtons.mpEnd) {
+        ((IWindow_s0097ff70*)((char*)Owner() + 4))->RemoveChild(it->mpObject->GetWindow());
+        ++it;
+    }
+    ButtonVec_s0097fb60& v = mButtons;
+    v.erase(v.mpBegin, v.mpEnd);
+    Owner()->m210 = 1;
+}
+
+}  // namespace s0097f390
 
 // @ 0x01300b20
 void init_154f94c()

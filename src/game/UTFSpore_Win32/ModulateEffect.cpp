@@ -75,6 +75,15 @@ void PairHolder::Get(uint32_t* a, uint32_t* b)
     *b = (uint32_t)m008;
 }
 
+}  // namespace UTFWinControls
+}  // namespace EA
+
+// @ 0x00980200
+const char* __stdcall FUN_00980200(int) { return "ModulateEffect"; }
+
+namespace EA {
+namespace UTFWinControls {
+
 // @ 0x009802b0
 void* BasicFactory_ModulateEffect::CreateInstance(void* ctx, void* allocator)
 {

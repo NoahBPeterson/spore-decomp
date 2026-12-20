@@ -2,6 +2,7 @@
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?SetImageAt@IStdDrawableSubobj@@QAEXIPAVImage@UTFWin@EA@@@Z  00987970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?GetImageAt@IStdDrawableSubobj@@QAEPAVImage@UTFWin@EA@@I@Z  009879b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?GetImageForState@StdDrawable@@QAEPAVImage@UTFWin@EA@@I@Z  009879f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/StdDrawable.cpp  ?FUN_00987ad0@@YGPBDH@Z  00987ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ??1StdDrawable@@QAE@XZ  00987b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?QueryAttribute@StdDrawable@@QAE_NHPAI@Z  009883c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/StdDrawable.cpp  ?GetNaturalSize@StdDrawable@@QAE_NPAMHH@Z  009883f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

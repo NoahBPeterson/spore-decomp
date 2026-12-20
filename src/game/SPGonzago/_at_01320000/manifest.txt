@@ -1,2 +1,4 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_01320000.cpp  ?FUN_0132ff40@@YAXXZ  0132ff40  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01320000.cpp  ?FUN_0132ff60@@YAXXZ  0132ff60  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_01320000.cpp  ?InitRbtreeSentinels@@YAXXZ  0132ff90  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

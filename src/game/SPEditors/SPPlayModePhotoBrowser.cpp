@@ -520,6 +520,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     bool MarkPhotoTypeForGuid(uint32_t guid, int kind, ResourceKey key);  // 0x00633230 (cSPPlayModePhotoBrowser::MarkPhotoTypeForGuid)
     bool LoadPhotoByKey(const ResourceKey* key);  // 0x006332c0 (cSPPlayModePhotoBrowser::LoadPhotoByKey)
     void CapturePixels(void* stream, int idx, uint32_t arg3);  // 0x00633440 (cSPPlayModePhotoBrowser::CapturePixels)
+    void SetSelectedPhoto(unsigned idx);                       // 0x00634380
 
     // external members
     bool FUN_00631810(HeaderInfo* hdr, uint32_t u, int kind, wstring16_s0063_2780 s);   // 0x00631810
@@ -2670,6 +2671,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
 extern "C" char __cdecl FUN_00807bb0(void* win, void* p, int a);   // 0x00807bb0 SPUIHelpers::SetWindowImage
 extern "C" void* __cdecl FUN_0067dcc0();                           // 0x0067dcc0 message server
 typedef void (__thiscall *TF2_s0063_40c0)(void*, void*, int);
+typedef void (__thiscall *TF3_s0063_3f90)(void*, int, int, int);
 
 // @ 0x00633ea0
 void PhotoBrowser::FUN_00633ea0()
@@ -2701,6 +2703,28 @@ void PhotoBrowser::FUN_00633ea0()
     FUN_008068d0(win, (int)img, -1);
     if (img != 0)
         ((IImageRef*)img)->Release();
+}
+
+// @ 0x00633f90
+void __fastcall FUN_00633f90(void* self)
+{
+    char* s = (char*)self;
+    int tag = 0;
+    switch (*(int*)(s + 0xe74)) {
+    case 2: tag = 0x447a54c; ((cSPPlayModePhotoBrowser_s0063_2780*)s)->MoveOne(); break;
+    case 3: tag = 0x4479848; ((cSPPlayModePhotoBrowser_s0063_2780*)s)->MoveAll(); break;
+    case 0: tag = 0x447a553; ((cSPPlayModePhotoBrowser_s0063_2780*)s)->DeleteOne(); break;
+    case 1: tag = 0x4479851; ((cSPPlayModePhotoBrowser_s0063_2780*)s)->DeleteAll(); break;
+    }
+    int c = ((cSPPlayModePhotoBrowser_s0063_2780*)s)->PhotoCountChanged();
+    ((cSPPlayModePhotoBrowser_s0063_2780*)s)->mPhotoCount = c;
+    ((cSPPlayModePhotoBrowser_s0063_2780*)s)->ShowImageThumbnail();
+    ((PhotoBrowser*)s)->UpdatePhotoCountText();
+    ((PhotoBrowser*)s)->FUN_00633ea0();
+    void* m = FUN_0067dcc0();
+    if (m != 0 && tag != 0) {
+        ((TF3_s0063_3f90)(*(void**)(*(char**)m + 0x14)))(m, tag, 0, 0);
+    }
 }
 
 // @ 0x00634030
@@ -2746,6 +2770,28 @@ bool __fastcall FUN_006340c0(void* self)
     ((cSPPlayModePhotoBrowser_s0063_2780*)s)->ShowImageThumbnail();
     ((PhotoBrowser*)s)->UpdatePhotoCountText();
     return true;
+}
+
+// @ 0x00634380
+void cSPPlayModePhotoBrowser_s0063_2780::SetSelectedPhoto(unsigned idx)
+{
+    PhotoTypeMap* map = &mPhotoTypeMap;
+    ((WorldMapStorage*)map)->DoNukeSubtree((eastl::rbtree_node_base*)map->mAnchor.mpNodeParent);
+    RBNode* anchor = (RBNode*)&map->mAnchor;
+    map->mAnchor.mpNodeRight = anchor;
+    map->mAnchor.mpNodeLeft = anchor;
+    map->mAnchor.mpNodeParent = 0;
+    map->mAnchor.mColor = 0;
+    map->mnSize = 0;
+    unsigned c = (unsigned)PhotoCountChanged();
+    if (c != mPhotoCount) {
+        mPhotoCount = c;
+        FUN_00634030(this);
+    }
+    if (idx < mPhotos.size()) {
+        mCurrentSelectedPhotoIndex = idx;
+        FUN_00630f20(this);
+    }
 }
 
 // @ 0x006343f0

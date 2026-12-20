@@ -1,3 +1,11 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetTitleText@IWinDialogSub@UTFWinControls@EA@@UAEXPB_W@Z  0096e350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?FUN_0097ef60@@YGPBDH@Z  0097ef60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Clear@HashOwner@s0097f390@@QAEXXZ  0097fb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ??1WinMessageBox@s0097f390@@QAE@XZ  0097fb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetMessageText@WinMessageBoxTail@s0097f390@@QAEXPB_W@Z  0097fd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ??0WinMessageBox@s0097f390@@QAE@XZ  0097fd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Shutdown@WinMessageBox@s0097f390@@QAEXXZ  0097ff10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?InitButton@WinMessageBoxTail@s0097f390@@QAE_NHHHH@Z  0097ff70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?RemoveAll@WinMessageBoxTail@s0097f390@@QAEXXZ  00980070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?init_154f94c@@YAXXZ  01300b20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

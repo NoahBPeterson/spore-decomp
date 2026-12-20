@@ -15,6 +15,15 @@ extern unsigned gNextRequestId;    // 0x0154db08
 #include <stdarg.h>
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
+#include "prolog_state.h"
+#include "encoding.h"
+
+// ---- expat prolog / xmltok references (address in the comment) ----
+extern void __cdecl S_90c7d0();                 // 0x0090c7d0  prolog0
+extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
+extern const unsigned char namePages[256];      // 0x0143b428
+extern const unsigned char nmstrtPages[256];    // 0x0143b328
+extern const unsigned int  namingBitmap[];      // 0x0143ae28
 
 // ---- items of slice s008ff610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IUnk {
@@ -298,6 +307,149 @@ int XmlFlushTailB(char* state)
         *(uint*)(state + 0x128) = *(uint*)(state + 0x120);
     }
     return *(int*)(state + 0x19c);
+}
+
+// @ 0x0090af70
+// xmlrole.c prolog2 handler: state machine for the prolog after the XML declaration.
+static int __cdecl common_90af70(prolog_state* state, int tok)
+{
+    if (state->documentEntity == 0 && tok == 0x1c)
+        return 0x3b;
+    state->handler = (void(*)())&S_90e31100;
+    return -1;
+}
+
+int __cdecl prolog2(prolog_state* state, int tok,
+                    const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case 0xf:  // XML_TOK_PROLOG_S
+        return 0;
+    case 0xb:  // XML_TOK_PI
+        return 0x37;
+    case 0xd:  // XML_TOK_COMMENT
+        return 0x38;
+    case 0x1d: // XML_TOK_INSTANCE_START
+        state->handler = (void(*)())&S_90e31100;
+        return 2;
+    }
+    return common_90af70(state, tok);
+}
+
+// @ 0x0090c8d0
+void __cdecl XmlPrologStateInit(prolog_state* state)
+{
+    state->handler = (void(*)())&S_90c7d0;
+    state->documentEntity = 1;
+    state->includeLevel = 0;
+    state->inEntityValue = 0;
+}
+
+// @ 0x0090c8f0
+int __cdecl utf8_isName2(const encoding* enc, const char* p)
+{
+    return namingBitmap[(namePages[((((const unsigned char*)p)[0]) >> 2) & 7] << 3)
+                        + (((((const unsigned char*)p)[0]) & 3) << 1)
+                        + (((((const unsigned char*)p)[1]) >> 5) & 1)]
+           & (1 << ((((const unsigned char*)p)[1]) & 0x1f));
+}
+
+// @ 0x0090c930
+int __cdecl utf8_isName3(const encoding* enc, const char* p)
+{
+    return namingBitmap[(namePages[(((((const unsigned char*)p)[0]) & 0xf) << 4)
+                                  + (((((const unsigned char*)p)[1]) >> 2) & 0xf)] << 3)
+                        + (((((const unsigned char*)p)[1]) & 3) << 1)
+                        + (((((const unsigned char*)p)[2]) >> 5) & 1)]
+           & (1 << ((((const unsigned char*)p)[2]) & 0x1f));
+}
+
+// @ 0x0090c980
+int __cdecl utf8_isNmstrt2(const encoding* enc, const char* p)
+{
+    return namingBitmap[(nmstrtPages[((((const unsigned char*)p)[0]) >> 2) & 7] << 3)
+                        + (((((const unsigned char*)p)[0]) & 3) << 1)
+                        + (((((const unsigned char*)p)[1]) >> 5) & 1)]
+           & (1 << ((((const unsigned char*)p)[1]) & 0x1f));
+}
+
+// @ 0x0090c9c0
+int __cdecl utf8_isNmstrt3(const encoding* enc, const char* p)
+{
+    return namingBitmap[(nmstrtPages[(((((const unsigned char*)p)[0]) & 0xf) << 4)
+                                   + (((((const unsigned char*)p)[1]) >> 2) & 0xf)] << 3)
+                        + (((((const unsigned char*)p)[1]) & 3) << 1)
+                        + (((((const unsigned char*)p)[2]) >> 5) & 1)]
+           & (1 << ((((const unsigned char*)p)[2]) & 0x1f));
+}
+
+// @ 0x0090ca10
+int __cdecl utf8_isInvalid2(const encoding* enc, const char* p)
+{
+    return ((const unsigned char*)p)[0] < 0xc2
+           || (((const unsigned char*)p)[1] & 0x80) == 0
+           || (((const unsigned char*)p)[1] & 0xc0) == 0xc0;
+}
+
+// UTF-8 validity tests, from expat's xmltok.c (Unicode 3.2 table 3.1B).
+#define UTF8_INVALID3(p) \
+  (((p)[2] & 0x80) == 0 \
+   || ((p)[0] == 0xef && (p)[1] == 0xbf ? (p)[2] > 0xbd : ((p)[2] & 0xc0) == 0xc0) \
+   || ((p)[0] == 0xe0 \
+       ? (p)[1] < 0xa0 || ((p)[1] & 0xc0) == 0xc0 \
+       : ((p)[1] & 0x80) == 0 \
+         || ((p)[0] == 0xed ? (p)[1] > 0x9f : ((p)[1] & 0xc0) == 0xc0)))
+
+#define UTF8_INVALID4(p) \
+  (((p)[3] & 0x80) == 0 || ((p)[3] & 0xc0) == 0xc0 \
+   || ((p)[2] & 0x80) == 0 || ((p)[2] & 0xc0) == 0xc0 \
+   || ((p)[0] == 0xf0 \
+       ? (p)[1] < 0x90 || ((p)[1] & 0xc0) == 0xc0 \
+       : ((p)[1] & 0x80) == 0 \
+         || ((p)[0] == 0xf4 ? (p)[1] > 0x8f : ((p)[1] & 0xc0) == 0xc0)))
+
+// @ 0x0090ca30
+int __cdecl utf8_isInvalid3(const encoding* enc, const char* p)
+{
+    return UTF8_INVALID3((const unsigned char*)p);
+}
+
+// @ 0x0090cab0
+int __cdecl utf8_isInvalid4(const encoding* enc, const char* p)
+{
+    return UTF8_INVALID4((const unsigned char*)p);
+}
+
+// @ 0x0090cd70
+// expat normal encoding: check that a PI target is "xml" (case-insensitive); a mixed-case
+// spelling is rejected.  MINBPC is 1 for the single-byte (normal) scanner.
+int normal_checkPiTarget(const encoding* enc, const char* ptr, const char* end, int* tokPtr)
+{
+    int upper = 0;
+    *tokPtr = 0xb;  // XML_TOK_PI
+    if (end - ptr != 3)
+        return 1;
+    switch (*ptr) {
+    case 0x78: break;        // 'x'
+    case 0x58: upper = 1; break; // 'X'
+    default: return 1;
+    }
+    ++ptr;
+    switch (*ptr) {
+    case 0x6d: break;        // 'm'
+    case 0x4d: upper = 1; break; // 'M'
+    default: return 1;
+    }
+    ++ptr;
+    switch (*ptr) {
+    case 0x6c: break;        // 'l'
+    case 0x4c: upper = 1; break; // 'L'
+    default: return 1;
+    }
+    if (upper)
+        return 0;
+    *tokPtr = 0xc;  // XML_TOK_XML_DECL
+    return 1;
 }
 
 // globals this file uses, with the values the game starts with
