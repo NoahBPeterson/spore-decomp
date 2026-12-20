@@ -19,7 +19,6 @@ extern "C" char g_146f198[];
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Random/RandomLinearCongruential.h"
-#include "EA/IO/StreamAdapter.h"
 #include "SP/cCity.h"
 #include "SP/cCivData.h"
 #include "SP/cEmpire.h"
@@ -279,7 +278,6 @@ virtual void v180();
     void*          PickPlanet(cPlanetSearch* pSearch);      // 0x00c47e20
     uint32_t       ReadTargetPlanetType();                  // 0x00c45b40
     cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t nType);   // 0x00c474b0
-    bool           IsAtStar(int empireID, int commContext);  // 0x00c455b0
 };
 struct cSPMissionMultiDelivery : cSPMission {
     void    ReturnForRewards();                             // 0x00c4b760
@@ -401,7 +399,7 @@ virtual void slot28();
 };
 }
 namespace SP {
-cIPropertyManager* __cdecl PropertyManager();                     // 0x0067de30
+cPropertyManager_s00c5_62b0* __cdecl PropertyManager();           // 0x0067de30
 }
 namespace SP {
 extern "C" void __cdecl GetPropertyAsText(cProperty_s00c5_62b0* pProperty, uint32_t key, WString* out) throw(...);   // 0x006a1360
@@ -504,7 +502,7 @@ public:
 };
 }
 namespace SP {
-cEmpire* __cdecl GetPlayerEmpire();                                // 0x01021300 player empire
+cEmpire_s00c5_62b0* __cdecl FUN_01021300();                       // 0x01021300 player empire
 }
 namespace SP {
 class cPlayerInventory {
@@ -535,12 +533,12 @@ extern RandomLinearCongruential g_spRandom;            // 0x01601760
 }
 namespace SP {
 struct IArchiveWriter : VPad<6, IEmpty> {
-    virtual EA::IO::IStream* GetStream();                          // +0x18
+    virtual void* GetStream();                                     // +0x18
 };
 }
 namespace SP {
 struct IArchiver0 : VPad<6, IEmpty> {
-    virtual EA::IO::IStream* GetStream();                          // +0x18
+    virtual void* GetStream();                                     // +0x18
     virtual void* EndRead();                                       // +0x1c
 };
 }
@@ -634,6 +632,7 @@ public:
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
+    bool   FUN_00c455b0(int a, int b);                 // 0x00c455b0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     bool   FUN_00c45d80(void* pStarRecord);            // 0x00c45d80
     void   FUN_00c466d0();                             // 0x00c466d0
@@ -676,6 +675,7 @@ public:
     void  SetItemPropertyList();                       // 0x00c57520
     int32_t Update(uint32_t delta);                    // 0x00c56b90
     bool  Validate();                                  // 0x00c56ef0
+    void  ReturnForRewards();                          // 0x00c4b760
 };
 }
 // ---- items of slice s00c562b0 end
@@ -1036,7 +1036,7 @@ struct cFloatVector {
     }
 };
 struct IArchiveWriter_s00c5_8920 : VPad_s00c5_8920<6, IEmpty_s00c5_8920> {
-    virtual EA::IO::IStream* GetStream();                        // +0x18
+    virtual void* GetStream();                                   // +0x18
 };
 struct IArchiver_s00c5_8920 : VPad_s00c5_8920<7, IEmpty_s00c5_8920> {
     virtual IArchiver_s00c5_8920& EndRead();                                // +0x1c
@@ -1064,7 +1064,7 @@ struct cStarManager {
     void ActivatePlanetRecordsForQuery(cStarRecord* record, i32 flag); // 0x00bb4af0
     void GetOrActivatePlanet(cPlanet_s00c5_8920* planet, void** out);           // 0x00bb59b0
 };
-namespace SP { cStarManager* __cdecl StarManager(); }   // 0x00b3d2a0
+cStarManager* __cdecl StarManager();                // 0x00b3d2a0
 cPlanet_s00c5_8920* __cdecl GetPlayerHomePlanet();             // 0x01021370
 struct cSPSimulatorPlayerUFO {
     f32 GetMaxTravelDistance();                     // 0x00ffbfc0
@@ -1072,7 +1072,11 @@ struct cSPSimulatorPlayerUFO {
 cSPSimulatorPlayerUFO* __cdecl GetUFOSimulator_s00c5_8920();   // 0x00ffbe50
 struct cMissionManager {
 };
-namespace SP { void* __cdecl GetMissionManager(); }  // 0x00feb9f0
+cMissionManager* __cdecl GetMissionManager();       // 0x00feb9f0
+struct RandomLinearCongruential_s00c5_8920 {
+    u32 RandomUint32Uniform(u32 range);             // 0x00a68fb0
+};
+RandomLinearCongruential_s00c5_8920 gRandom;                   // 0x01601760
 extern Vec3 gDefaultPosition;                       // 0x016919b8 (old spelling, still used by 0x00c59240)
 Vec3 gDeliveryItemDefaultPosition;                       // 0x016919b8
 extern f32  gNegTen;                                // 0x013f561c
@@ -1152,6 +1156,7 @@ struct CMissionOps {
     void  FUN_00c58360(void* a);               // 0xc58360
     void* FUN_00bb59b0(void* a);               // 0xbb59b0 GetOrActivatePlanet
     void* FUN_00c58600(void* a);               // 0xc58600
+    void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
     void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
@@ -1228,10 +1233,10 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
     if (mDeliveryState == 0) {
-        tU32Vector* pShips = (tU32Vector*)((::cEmpire_s0108_db30*)GetPlayerEmpire())->GetShipList();
+        tU32Vector* pShips = (tU32Vector*)((::cEmpire_s0108_db30*)FUN_01021300())->GetShipList();
         uint32_t numShips = pShips->size();
         if (numShips > 0)
-            ((::cSPMissionMultiDelivery*)this)->ReturnForRewards();
+            ReturnForRewards();
     }
     return result;
 }
@@ -1242,7 +1247,7 @@ namespace SP {
 void cSPMissionMultiDelivery_s00c5_62b0::UpdateItemName()
 {
     cProperty_s00c5_62b0* pProperty = 0;
-    ((cPropertyManager_s00c5_62b0*)PropertyManager())->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
+    PropertyManager()->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
     GetPropertyAsText(pProperty, 0x3068d95d, &mItemName);
 }
 }  // namespace SP
@@ -1251,10 +1256,10 @@ void cSPMissionMultiDelivery_s00c5_62b0::UpdateItemName()
 namespace SP {
 IArchiver& operator>>(IArchiver& archiver, tItemInfo& item)
 {
-    EA::IO::IStream* pStream = archiver.GetWriter()->GetStream();
-    EA::IO::ReadInt32(pStream, &item.mRequested, 1, 0);
+    void* pStream = archiver.GetWriter()->GetStream();
+    EA_ReadInt32(pStream, &item.mRequested, 1, 0);
     pStream = archiver.GetWriter()->GetStream();
-    EA::IO::ReadInt32(pStream, &item.mDelivered, 1, 0);
+    EA_ReadInt32(pStream, &item.mDelivered, 1, 0);
     item.mpPlanet = 0;
     archiver.SerializeItem(0x3275872, &item, 0);
     return archiver;
@@ -1521,7 +1526,7 @@ void cSPMissionMultiDelivery_s00c5_62b0::SetItemPropertyList()
 {
     ((::cSPMission_s00c4_5860*)this)->PostLoad();
     cProperty_s00c5_62b0* pProperty = 0;
-    ((cPropertyManager_s00c5_62b0*)PropertyManager())->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
+    PropertyManager()->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
     GetPropertyAsText(pProperty, 0x3068d95d, &mItemName);
 }
 }  // namespace SP
@@ -1846,7 +1851,7 @@ struct cDeliveryHandler_s00c5_7ad0 {                     // the handler sub-obje
 };
 void* __cdecl FUN_01021260_s00c5_7ad0();                 // 0x01021260
 cCommManager_s00c5_7ad0* __cdecl CommManager_s00c5_7ad0();   // 0x00b3d4a0
-extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);    // 0x01002bd0
+extern "C" cSpaceGame_s00c5_7ad0* __cdecl SpaceGameGet() throw(...);    // 0x01002bd0
 extern "C" bool __cdecl FUN_004eb930(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB) throw(...);   // 0x004eb930
 }  // namespace SP
 extern "C" struct Vec3_s00c5_7ad0 { float x, y, z; } g_16919b8;   // 0x016919b8
@@ -1858,7 +1863,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
     if (nMessage == 0x248975f) {
         tPickupInfo* pInfo = pMission->GetItemInfoForPlanet(((MsgPlanet_s00c5_7ad0*)pData)->mpPlanet);
         if (pInfo != 0 && !pInfo->mbPickedUp) {
-            SP::cSPCreatureAnimal* pSpawner = SpaceGameGet()->GetAvatar();
+            cSpawner_s00c5_7ad0* pSpawner = SpaceGameGet()->GetAvatar();
             if (pSpawner != 0) {
                 ArtifactParams_s00c5_7ad0 params;
                 params.mKey = pHandler->mItemDefinition.mA;
@@ -1929,6 +1934,7 @@ struct IHandleManager {
     void* Get(int id);                                  // 0x00ba6dc0
     void  Find(void* key, void** out);                  // 0x00bb59b0
 };
+IHandleManager* __cdecl FUN_00b3d2a0();                  // 0x00b3d2a0
 }
 namespace SP {
 struct IStateVtbl : VPad<24, IEmpty> {
@@ -1952,14 +1958,14 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::GetDynamicResponseID(int 
     cSPMissionMultiDelivery_s00c5_62b0* self = (cSPMissionMultiDelivery_s00c5_62b0*)this;
     if (((IStateVtbl*)self)->FUN_60() == 3 && self->mDeliveryState == 0) {
         IRefBase* pAcquired = 0;
-        IRefBase* q = (IRefBase*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0(arg2);
+        IRefBase* q = (IRefBase*)((::BannerList*)FUN_00b3d2a0())->FUN_00ba6dc0(arg2);
         if (q) {
             q->AddRef();
             pAcquired = q;
         }
 
         IRefFound* pFound = 0;
-        ((SP::IHandleManager*)SP::StarManager())->Find(pAcquired, (void**)&pFound);
+        FUN_00b3d2a0()->Find(pAcquired, (void**)&pFound);
 
         if (pAcquired == *(IRefBase**)((char*)self->mpActivePlanet + 0x13c) &&
             arg1 == (int)self->mPoliticalID_8c) {
@@ -2000,18 +2006,18 @@ namespace SP {
 bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57e50(int arg1, int arg2)
 {
     cSPMissionMultiDelivery_s00c5_62b0* self = (cSPMissionMultiDelivery_s00c5_62b0*)this;
-    if (((::cSPMission*)self)->IsAtStar(arg1, arg2))
+    if (self->FUN_00c455b0(arg1, arg2))
         return true;
 
     IRefBase* pAcquired = 0;
-    IRefBase* q = (IRefBase*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0(arg2);
+    IRefBase* q = (IRefBase*)((::BannerList*)FUN_00b3d2a0())->FUN_00ba6dc0(arg2);
     if (q) {
         q->AddRef();
         pAcquired = q;
     }
 
     IRefFound* pFound = 0;
-    ((SP::IHandleManager*)SP::StarManager())->Find(pAcquired, (void**)&pFound);
+    FUN_00b3d2a0()->Find(pAcquired, (void**)&pFound);
     bool result = self->IsInBuyerPlanetList(pFound) && self->mDeliveryState == 0;
     if (pFound)
         pFound->ReleaseFound();
@@ -2047,7 +2053,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::OnDelivery(int arg1, void
             if (ok) {
                 result = (int32_t)0x95ed4de1;
                 if (self->DeliveredToAllBuyers() && self->mDeliveryState != 1)
-                    ((::cSPMissionMultiDelivery*)self)->ReturnForRewards();
+                    self->ReturnForRewards();
             }
             if (pItem)
                 ((IRefObj*)pItem)->Release();
@@ -2394,7 +2400,7 @@ i32 cSPMissionMultiDelivery_s00c5_8920::CreateStarMapDestinationIndicator(cStarR
 
     effect->FUN_0044(13, points.mpBegin, (i32)(count * 3));
 
-    u32 argb = ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(this);
+    u32 argb = ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf80(this);
     Vec3 rgb;
     rgb.x = (f32)((argb >> 16) & 0xff) * (1.0f / 255.0f);
     rgb.y = (f32)((argb >> 8) & 0xff) * (1.0f / 255.0f);
@@ -2411,10 +2417,10 @@ IArchiver_s00c5_8920& ReadBuyerSequence(IArchiver_s00c5_8920& ar, cBuyerVector& 
 {
     vec.erase(vec.mpBegin, vec.mpEnd);
 
-    int32_t count = 0;
+    u32 count = 0;
     IArchiveWriter_s00c5_8920* writer = ar.GetWriter();
-    EA::IO::IStream* stream = writer->GetStream();
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    void* stream = writer->GetStream();
+    ReadInt32(stream, &count, 1, 0);
     vec.reserve(count);
 
     for (u32 i = 0; i < count; ++i) {
@@ -2435,10 +2441,10 @@ IArchiver_s00c5_8920& ReadItemSequence(IArchiver_s00c5_8920& ar, cItemVector& ve
 {
     vec.erase(vec.mpBegin, vec.mpEnd);
 
-    int32_t count = 0;
+    u32 count = 0;
     IArchiveWriter_s00c5_8920* writer = ar.GetWriter();
-    EA::IO::IStream* stream = writer->GetStream();
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    void* stream = writer->GetStream();
+    ReadInt32(stream, &count, 1, 0);
     vec.reserve(count);
 
     for (u32 i = 0; i < count; ++i) {
@@ -2492,7 +2498,7 @@ void cSPMissionMultiDelivery_s00c5_8920::Cleanup()
 // @ 0x00c59240
 bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCount)
 {
-    u32 target = minCount + sMathRandom.RandomUint32Uniform(maxCount - minCount);
+    u32 target = minCount + gRandom.RandomUint32Uniform(maxCount - minCount);
     cStarRecord* targetStar = mpActivePlanet->mpModel->SortBanners();
     cPlanet_s00c5_8920* home = GetPlayerHomePlanet();
 
@@ -2522,10 +2528,10 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     criteria.mMaxTravel = GetUFOSimulator_s00c5_8920()->GetMaxTravelDistance();
     criteria.mNumJumps = numJumps;
 
-    ((::cStarManager*)SP::StarManager())->GetStarRecords(targetStar->GetPosition(), criteria, records);
+    StarManager()->GetStarRecords(targetStar->GetPosition(), criteria, records);
 
     i32 count = (i32)((u8*)records.mpEnd - (u8*)records.mpBegin) / 4;
-    i32 index = (i32)sMathRandom.RandomUint32Uniform(count);
+    i32 index = (i32)gRandom.RandomUint32Uniform(count);
 
     for (i32 tries = 0; tries < count; ++tries) {
         cStarRecord* record = records.mpBegin[index];
@@ -2534,7 +2540,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
         if (record == targetStar)
             goto advance;
 
-        ((::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery(record, 0);
+        StarManager()->ActivatePlanetRecordsForQuery(record, 0);
         {
             cPlanetVector* planets = record->GetPlanets();
             if (planets->mpBegin == planets->mpEnd)
@@ -2548,7 +2554,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
                 goto advance;
 
             void* activated = 0;
-            ((::cStarManager*)SP::StarManager())->GetOrActivatePlanet(planet, &activated);
+            StarManager()->GetOrActivatePlanet(planet, &activated);
             if (!IsInBuyerPlanetList(activated)) {
                 tItemInfo_s00c5_8920 item;
                 mItemVec.Add(item.FUN_00c57a80(activated, 0, gDefaultPosition));
@@ -2606,7 +2612,7 @@ u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
 // @ 0x00c59980
 u8 cMissionMultiStep::FUN_00c59980(void* param)
 {
-    if (!((SP::cSPMission*)this)->IsTutorialMission()) {
+    if (!MOPS(this)->FUN_00c45f80()) {
         return 0;
     }
     void* base = *(void**)((u8*)this + 0x9c);

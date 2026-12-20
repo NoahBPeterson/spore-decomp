@@ -20,35 +20,12 @@ extern "C" char g_1478bbc[];
 #include "SP/cCity.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
-#include "SP/GonzagoSystems.h"
-#include "SP/GonzagoAccessor.h"
 
 // unnamed retail callees and globals (address in the comment)
 float gField169d388 = 0.0f;                              // 0x0169d388
 float gField169d38c = 0.0f;                              // 0x0169d38c
 float gField169d390 = 0.0f;                              // 0x0169d390
 #pragma warning(disable : 4100)
-
-// The subsystem accessors are real functions now.  The code below reads the retail-layout local
-// views, so bridge each real pointer to its view through a union: the compiler only moves a
-// register between members, so the generated call is byte-for-byte the one retail makes.
-namespace SP { class cCivilization_s00cf_e160; class cGameNounManager_s00cf_e160; class cRelationshipManager_s00cf_e160; }
-struct cCivilization_s00cf_eeb0; struct cGameNounManager_s00cf_eeb0; struct cRelationshipManager_s00cf_eeb0;
-struct cGameData_s00cf_eeb0; struct cCity_s00cf_eeb0;
-typedef SP::cCivilization_s00cf_e160 CivE160;
-typedef SP::cGameNounManager_s00cf_e160 NounMgrE160;
-typedef SP::cRelationshipManager_s00cf_e160 RelMgrE160;
-typedef cCivilization_s00cf_eeb0 CivEeb0;
-typedef cGameNounManager_s00cf_eeb0 NounMgrEeb0;
-typedef cRelationshipManager_s00cf_eeb0 RelMgrEeb0;
-typedef cGameData_s00cf_eeb0 GameDataEeb0;
-typedef cCity_s00cf_eeb0 CityEeb0;
-union CivCommNounViewE160 { SP::cGameNounManager* real; NounMgrE160* view; };
-union CivCommCivViewE160 { SP::cCivilization* real; CivE160* view; };
-union CivCommRelViewE160 { SP::cRelationshipManager* real; RelMgrE160* view; };
-union CivCommNounView { SP::cGameNounManager* real; NounMgrEeb0* view; };
-union CivCommCivView { SP::cCivilization* real; CivEeb0* view; };
-union CivCommRelView { SP::cRelationshipManager* real; RelMgrEeb0* view; };
 
 // ---- items of slice s00cfe160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -75,25 +52,21 @@ virtual void v044();
 virtual void v048();
     virtual int32_t GetOwnerId();                        // +0x4c
 
-    CivE160* GetCivilization();                    // 0x00bd9bf0
+    cCivilization_s00cf_e160* GetCivilization();                    // 0x00bd9bf0
 };
 }
 namespace SP {
 struct tCivilizationList {
-    CivE160** mpBegin;                             // +0x00
-    CivE160** mpEnd;                               // +0x04
-    CivE160** mpCapacity;                          // +0x08
+    cCivilization_s00cf_e160** mpBegin;                             // +0x00
+    cCivilization_s00cf_e160** mpEnd;                               // +0x04
+    cCivilization_s00cf_e160** mpCapacity;                          // +0x08
 };
 }
 namespace SP {
 class cGameNounManager_s00cf_e160 {
 public:
     tCivilizationList* GetCivilizationList();            // 0x00b25ca0
-    __forceinline CivE160* GetPlayerCivilization() {
-        CivCommNounViewE160 n; n.view = this;
-        CivCommCivViewE160 c; c.real = n.real->GetPlayerCivilization();
-        return c.view;
-    }
+    cCivilization_s00cf_e160* GetPlayerCivilization();              // 0x00b25fb0
 };
 }
 namespace SP {
@@ -103,14 +76,10 @@ public:
 };
 }
 namespace SP {
-__forceinline NounMgrE160* NounManager_s00cf_e160() {
-    CivCommNounViewE160 v; v.real = SP::NounManager(); return v.view;
-}
+extern cGameNounManager_s00cf_e160*      __cdecl NounManager_s00cf_e160();       // 0x00b3d300
 }
 namespace SP {
-__forceinline RelMgrE160* RelationshipManager_s00cf_e160() {
-    CivCommRelViewE160 v; v.real = SP::RelationshipManager(); return v.view;
-}
+extern cRelationshipManager_s00cf_e160*  __cdecl RelationshipManager_s00cf_e160(); // 0x00b3d2c0
 }
 class cCivRefTable {
 public:
@@ -175,6 +144,16 @@ enum {
     kTypeCivilization = 0x901f1362,          // cCivilization::TYPE
     kTypeCity = 0xee9b2232,                  // cCity::TYPE
 
+    kRelationshipEventCompliment = 0x0526e4e5,
+    kRelationshipEventGift = 0x0526e4f2,
+    kRelationshipEventBuyCityOver = 0x0526e4f5,
+    kRelationshipEventJoinedAlliance = 0x0526e4f8,
+    kRelationshipEventInsult = 0x0526e4fe,
+    kRelationshipEventBuyCityUnder = 0x0526e50a,
+    kRelationshipEventDemandRejected = 0x0526e50e,
+    kRelationshipEventDeclaredWar = 0x0526e512,
+    kRelationshipEventBrokeDeal = 0x05adb0aa,
+
     kCommEventTable = 0xdbf385bf             // group of the follow-up comm events
 };
 struct cCivilization_s00cf_eeb0;
@@ -201,7 +180,7 @@ virtual void v48();
     virtual uint32_t GetPoliticalID();                      // +0x4c
 };
 struct cCity_s00cf_eeb0 : cGameData_s00cf_eeb0 {
-    CivEeb0* GetCivilization();                       // 0x00bd9bf0
+    cCivilization_s00cf_eeb0* GetCivilization();                       // 0x00bd9bf0
     void* SetPlayerRelation(uint32_t empire);               // 0x00bdf9e0
     void ChangeAllegiance(uint32_t empire, int kind, int a, int b);   // 0x00be9cb0
     int FUN_00bf0f40();                                     // 0x00bf0f40
@@ -218,39 +197,31 @@ struct cCivilization_s00cf_eeb0 : cGameData_s00cf_eeb0 {
 
     void SpendMoney(float amount);                          // 0x00bef710
     void ReceiveMoney(float amount, bool bNotify);          // 0x00befd80
-    void SetCityRelation(CityEeb0* city, int relation);        // 0x00bef800
-    void DeclareWarOn(CityEeb0* city);                         // 0x00bf0d70
+    void SetCityRelation(cCity_s00cf_eeb0* city, int relation);        // 0x00bef800
+    void DeclareWarOn(cCity_s00cf_eeb0* city);                         // 0x00bf0d70
     int GetCapturedCount(int kind, bool b);                 // 0x00bf01f0
     void SetTradeRoutesActive(bool b);                      // 0x00bf04c0
     void CancelPurchase();                                  // 0x00bef5f0
     cCivProfile* GetProfile();                              // 0x00bef950
     void AcceptPeace();                                     // 0x00bf07c0
-    struct CityArray { CityEeb0** mpBegin; };
+    struct CityArray { cCity_s00cf_eeb0** mpBegin; };
     CityArray* GetCityArray();                              // 0x00bef6c0
     int GetCityCount();                                     // 0x00bf01e0
     int FUN_00bf0f40();                                     // 0x00bf0f40
-    bool IsAtWarWith(CityEeb0* other, int mode);    // 0x00bf0110
+    bool IsAtWarWith(cCity_s00cf_eeb0* other, int mode);    // 0x00bf0110
 };
 struct cGameNounManager_s00cf_eeb0 {
-    __forceinline CivEeb0* GetPlayerCivilization() {
-        CivCommNounView n; n.view = this;
-        CivCommCivView c; c.real = n.real->GetPlayerCivilization();
-        return c.view;
-    }
+    cCivilization_s00cf_eeb0* GetPlayerCivilization();                 // 0x00b25fb0
     uint32_t GetPlayerEmpireOrMinus1();                     // 0x00b1f9d0
-    struct CityVector { CityEeb0** mpBegin; CityEeb0** mpEnd; uint32_t pad[2]; }& GetCities();   // 0x00ace2c0
+    struct CityVector { cCity_s00cf_eeb0** mpBegin; cCity_s00cf_eeb0** mpEnd; uint32_t pad[2]; }& GetCities();   // 0x00ace2c0
     void* FUN_00b21340(int a, int b, int c, int d, int e);  // 0x00b21340
 };
-__forceinline NounMgrEeb0* NounManager() {
-    CivCommNounView v; v.real = SP::NounManager(); return v.view;
-}
+cGameNounManager_s00cf_eeb0* NounManager();                            // 0x00b3d300
 struct cRelationshipManager_s00cf_eeb0 {
-    __forceinline float RecordEvent(uint32_t politicalID, uint32_t causePoliticalID, SP::eRelationshipEvents eventID, float scale) {
-        CivCommRelView v; v.view = this;
-        return v.real->RecordEvent(politicalID, causePoliticalID, eventID, scale);
-    }
+    float RecordEvent(uint32_t politicalID, uint32_t causePoliticalID, uint32_t eventID, float scale);   // 0x00d06240
     int GetAttitude(int ownerA, int ownerB, int mode);      // 0x00d00a70
 };
+cRelationshipManager_s00cf_eeb0* RelationshipManager();                // 0x00b3d2c0
 struct cStarRecordRef { void* GetCommContext(); };          // 0x00ce6950 (returns [this+0x184])
 struct cPlanet_s00cf_eeb0 { char pad[0x13c]; cStarRecordRef* mpStarRef; };   // +0x13c
 cPlanet_s00cf_eeb0* GetActivePlanet();                                 // 0x01021260 cSPLivingUniverse::GetActivePlanet
@@ -267,7 +238,7 @@ struct ResourceKey {
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
 };
 namespace SP {
-CivEeb0* AsCivilization(GameDataEeb0* source);            // 0x00ae9310: source ? source->Cast(cCivilization::TYPE) : 0
+cCivilization_s00cf_eeb0* AsCivilization(cGameData_s00cf_eeb0* source);            // 0x00ae9310: source ? source->Cast(cCivilization::TYPE) : 0
 }
 namespace SP {
 cCity_s00cf_eeb0* FindTargetCity(int kind, cGameData_s00cf_eeb0* source);          // 0x00cfee00
@@ -282,21 +253,21 @@ namespace SP {
 void PostCivEvent(uint32_t id, char* a, char* b, const ResourceKey& key, uint32_t pa, uint32_t pb, int amount);   // 0x00e3c7c0
 }
 namespace SP {
-static __forceinline void ShowReply(GameDataEeb0* source, CityEeb0* city, uint32_t replyID)
+static __forceinline void ShowReply(cGameData_s00cf_eeb0* source, cCity_s00cf_eeb0* city, uint32_t replyID)
 {
     cStarRecordRef* pStarRef = GetActivePlanet()->mpStarRef;
     CommManager()->ShowCommEvent(source, city, pStarRef->GetCommContext(), kCommEventTable, replyID, 0);
 }
 }
 namespace SP {
-static __forceinline void RequestTargetCity(int kind, GameDataEeb0* source)
+static __forceinline void RequestTargetCity(int kind, cGameData_s00cf_eeb0* source)
 {
-    CityEeb0* target = FindTargetCity(kind, source);
+    cCity_s00cf_eeb0* target = FindTargetCity(kind, source);
     if (!target) {
         CommManager()->CloseCommEvent();
         return;
     }
-    CivEeb0* civ = AsCivilization(source);
+    cCivilization_s00cf_eeb0* civ = AsCivilization(source);
     CivCommTuning()->mAmounts[0] = GetTributeAmount(civ, target);
     ShowReply(source, target, 0x2fc95198);
 }
@@ -376,7 +347,7 @@ int GetTributeAmount(cCivilization_s00cf_eeb0* civ, cCity_s00cf_eeb0* city)
 {
     cCivilization_s00cf_eeb0* ownerCiv = city->GetCivilization();
     int amount = (ownerCiv->GetCityCount() + 2) * 0x320;
-    switch (((RelMgrEeb0*)SP::RelationshipManager())->GetAttitude(civ->GetPoliticalID(), ownerCiv->GetPoliticalID(), 1)) {
+    switch (RelationshipManager()->GetAttitude(civ->GetPoliticalID(), ownerCiv->GetPoliticalID(), 1)) {
     case 0: amount += 0; break;
     case 1: amount += 0x190; break;
     case 2: amount += 0x320; break;
@@ -601,7 +572,7 @@ cCity_s00cf_eeb0* FindTargetCity(int kind, cGameData_s00cf_eeb0* source)
     struct CityPtrVector { cCity_s00cf_eeb0** mpBegin; cCity_s00cf_eeb0** mpEnd; };
     struct CityDataList { void* pad0; CityPtrVector mData; };
     int count = 0;
-    cGameNounManager_s00cf_eeb0* pManager = (NounMgrEeb0*)SP::NounManager();
+    cGameNounManager_s00cf_eeb0* pManager = NounManager();
     CityDataList* pList = (CityDataList*)pManager->FUN_00b21340((int)FUN_00cd7d10, (int)FUN_00d3d420, (int)FUN_00acdff0, (int)FUN_00b1e500, 0x018c43e8);
     CityPtrVector* pNouns = &pList->mData;
     int n = (int)(pNouns->mpEnd - pNouns->mpBegin);
@@ -609,7 +580,7 @@ cCity_s00cf_eeb0* FindTargetCity(int kind, cGameData_s00cf_eeb0* source)
         cCity_s00cf_eeb0* city = pNouns->mpBegin[i];
         if (city->GetCivilization() == (cCivilization_s00cf_eeb0*)source)
             continue;
-        if (city->GetCivilization() == (CivEeb0*)SP::NounManager()->GetPlayerCivilization())
+        if (city->GetCivilization() == NounManager()->GetPlayerCivilization())
             continue;
         if (kind == count)
             return city;
@@ -630,7 +601,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0x96508a98):
     case ACTION(0xbf3b803a):
         {
-            cCivilization_s00cf_eeb0* player = ::NounManager()->GetPlayerCivilization();
+            cCivilization_s00cf_eeb0* player = NounManager()->GetPlayerCivilization();
             player->SetTradeRoutesActive(false);
         }
         CommManager()->CloseCommEvent();
@@ -641,11 +612,11 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
         cCivilization_s00cf_eeb0* cityCiv = city->GetCivilization();
         float cost = (float)g_civCommTuning->mAmounts[0];
-        if (::NounManager()->GetPlayerCivilization()->mMoney >= cost) {
-            ::NounManager()->GetPlayerCivilization()->SpendMoney(cost);
+        if (NounManager()->GetPlayerCivilization()->mMoney >= cost) {
+            NounManager()->GetPlayerCivilization()->SpendMoney(cost);
             civ->ReceiveMoney(cost, true);
             civ->DeclareWarOn(city);
-            SP::RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), civ->GetPoliticalID(), SP::kREDeclaredWar, 1.0f);
+            RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), civ->GetPoliticalID(), kRelationshipEventDeclaredWar, 1.0f);
             ShowReply(source, city, 0x1583d650);
             return;
         }
@@ -658,9 +629,9 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
         cCivilization_s00cf_eeb0* cityCiv = city->GetCivilization();
         civ->SpendMoney(2000.0f);
-        ::NounManager()->GetPlayerCivilization()->ReceiveMoney(2000.0f, true);
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREJoinedAlliance, 1.0f);
-        SP::RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREDeclaredWar, 1.0f);
+        NounManager()->GetPlayerCivilization()->ReceiveMoney(2000.0f, true);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventJoinedAlliance, 1.0f);
+        RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventDeclaredWar, 1.0f);
         ShowReply(source, city, 0x92c5ebbc);
         return;
     }
@@ -682,16 +653,16 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
         else
             amount = 1000;
         float famount = (float)amount;
-        if (::NounManager()->GetPlayerCivilization()->mMoney >= famount) {
-            ::NounManager()->GetPlayerCivilization()->SpendMoney(famount);
+        if (NounManager()->GetPlayerCivilization()->mMoney >= famount) {
+            NounManager()->GetPlayerCivilization()->SpendMoney(famount);
             civ->ReceiveMoney(famount, true);
             if (IsAllied(civ))
                 amount /= 3;
-            SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREGift, (float)(amount / 100));
+            RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventGift, (float)(amount / 100));
             uint32_t civID = civ->mPoliticalID;
-            PostCivEvent(0x9140a2e7, (char*)::NounManager()->GetPlayerCivilization()->GetProfile()->mProfile504,
+            PostCivEvent(0x9140a2e7, (char*)NounManager()->GetPlayerCivilization()->GetProfile()->mProfile504,
                          (char*)civ->GetProfile()->mProfile504, ResourceKey(),
-                         ::NounManager()->GetPlayerCivilization()->mPoliticalID, civID, amount);
+                         NounManager()->GetPlayerCivilization()->mPoliticalID, civID, amount);
         }
         ShowReply(source, city, 0xd297847d);
         return;
@@ -701,15 +672,15 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0xd50a1a6d): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
         cCivilization_s00cf_eeb0* cityCiv = city->GetCivilization();
-        cGameNounManager_s00cf_eeb0::CityVector& cities = ::NounManager()->GetCities();
+        cGameNounManager_s00cf_eeb0::CityVector& cities = NounManager()->GetCities();
         int n = cities.mpEnd - cities.mpBegin;
         for (int i = 0; i < n; i++) {
             cCity_s00cf_eeb0* other = cities.mpBegin[i];
             if (other->GetPoliticalID() == cityCiv->GetPoliticalID())
-                other->SetPlayerRelation(::NounManager()->GetPlayerEmpireOrMinus1());
+                other->SetPlayerRelation(NounManager()->GetPlayerEmpireOrMinus1());
         }
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREJoinedAlliance, 2.0f);
-        SP::RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREBrokeDeal, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventJoinedAlliance, 2.0f);
+        RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventBrokeDeal, 1.0f);
         ShowReply(source, city, 0x16952a08);
         return;
     }
@@ -726,18 +697,18 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0xe7977907): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
         cCivilization_s00cf_eeb0* cityCiv = city->GetCivilization();
-        cGameNounManager_s00cf_eeb0::CityVector& cities = ::NounManager()->GetCities();
+        cGameNounManager_s00cf_eeb0::CityVector& cities = NounManager()->GetCities();
         int n = cities.mpEnd - cities.mpBegin;
         for (int i = 0; i < n; i++) {
             cCity_s00cf_eeb0* other = cities.mpBegin[i];
             uint32_t cityCivID = cityCiv->GetPoliticalID();
             uint32_t otherID = other->GetPoliticalID();
             if (otherID == cityCivID)
-                other->SetPlayerRelation(::NounManager()->GetPlayerEmpireOrMinus1());
+                other->SetPlayerRelation(NounManager()->GetPlayerEmpireOrMinus1());
         }
         civ->SpendMoney(4000.0f);
-        ::NounManager()->GetPlayerCivilization()->ReceiveMoney(4000.0f, true);
-        SP::RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREBrokeDeal, 1.0f);
+        NounManager()->GetPlayerCivilization()->ReceiveMoney(4000.0f, true);
+        RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventBrokeDeal, 1.0f);
         ShowReply(source, city, 0x9c22b3ae);
         return;
     }
@@ -752,7 +723,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 
     case ACTION(0x0764c336): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREDemandRejected, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventDemandRejected, 1.0f);
         ShowReply(source, city, 0x1c18780b);
         return;
     }
@@ -782,12 +753,12 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
         int amount = g_civCommTuning->mAmounts[0];
         cCivilization_s00cf_eeb0* civ = source ? (cCivilization_s00cf_eeb0*)source->Cast(kTypeCivilization) : 0;
         float famount = (float)amount;
-        if (::NounManager()->GetPlayerCivilization()->mMoney >= famount) {
-            ::NounManager()->GetPlayerCivilization()->SpendMoney(famount);
+        if (NounManager()->GetPlayerCivilization()->mMoney >= famount) {
+            NounManager()->GetPlayerCivilization()->SpendMoney(famount);
             civ->ReceiveMoney(famount, true);
             if (IsAllied(civ))
                 amount /= 2;
-            SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREGift, (float)(amount / 400));
+            RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventGift, (float)(amount / 400));
         }
         ShowReply(source, city, 0xfd02ed1b);
         return;
@@ -796,7 +767,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     // ------------------------------------------------ hand over the cities of the source civ
     case ACTION(0x3ef09234): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        cCivilization_s00cf_eeb0* player = ::NounManager()->GetPlayerCivilization();
+        cCivilization_s00cf_eeb0* player = NounManager()->GetPlayerCivilization();
         int c0 = player->GetCapturedCount(0, false);
         int c1 = player->GetCapturedCount(1, false);
         int c2 = player->GetCapturedCount(2, false);
@@ -808,12 +779,12 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
         }
         if (c2 > best)
             kind = 2;
-        cGameNounManager_s00cf_eeb0::CityVector& cities = ::NounManager()->GetCities();
+        cGameNounManager_s00cf_eeb0::CityVector& cities = NounManager()->GetCities();
         int n = cities.mpEnd - cities.mpBegin;
         for (int i = 0; i < n; i++) {
             cCity_s00cf_eeb0* c = cities.mpBegin[i];
             if (c->GetCivilization() == civ)
-                c->ChangeAllegiance(::NounManager()->GetPlayerEmpireOrMinus1(), kind, 1, 1);
+                c->ChangeAllegiance(NounManager()->GetPlayerEmpireOrMinus1(), kind, 1, 1);
         }
         CommManager()->CloseCommEvent();
         return;
@@ -821,7 +792,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 
     case ACTION(0x26b14441): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREInsult, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventInsult, 1.0f);
         ShowReply(source, city, 0xcf16a127);
         return;
     }
@@ -829,8 +800,8 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0x24e1525d): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
         cCivilization_s00cf_eeb0* cityCiv = city->GetCivilization();
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREJoinedAlliance, 5.0f);
-        SP::RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREDeclaredWar, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventJoinedAlliance, 5.0f);
+        RelationshipManager()->RecordEvent(cityCiv->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventDeclaredWar, 1.0f);
         ShowReply(source, city, 0x1c89b8da);
         return;
     }
@@ -850,7 +821,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0x8650bd5b):
     case ACTION(0x6668560e):
         {
-            cCivilization_s00cf_eeb0* player = ::NounManager()->GetPlayerCivilization();
+            cCivilization_s00cf_eeb0* player = NounManager()->GetPlayerCivilization();
             player->SetTradeRoutesActive(true);
         }
         CommManager()->CloseCommEvent();
@@ -858,7 +829,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 
     case ACTION(0x70c14c34): {
         cCivilization_s00cf_eeb0* civ = source ? (cCivilization_s00cf_eeb0*)source->Cast(kTypeCivilization) : 0;
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kRECompliment, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventCompliment, 1.0f);
         ShowReply(source, city, 0xcb8b690e);
         return;
     }
@@ -872,7 +843,7 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
     case ACTION(0xa3c1d501):
     buy: {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        cCivilization_s00cf_eeb0* player = ::NounManager()->GetPlayerCivilization();
+        cCivilization_s00cf_eeb0* player = NounManager()->GetPlayerCivilization();
         if (buyIndex != -1) {
             int price = g_civCommTuning->mAmounts[buyIndex];
             float value = player->mCityValue;
@@ -884,13 +855,13 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
                     replyID = 0xe095755f;
                 } else if (value > fprice && fprice >= value - 1200.0f) {
                     replyID = 0xccd90d2a;
-                    SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREBuyCityUnder, -1.0f);
+                    RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventBuyCityUnder, -1.0f);
                 } else if (value - 1200.0f > fprice) {
                     replyID = 0x28a66e39;
-                    SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREBuyCityUnder, -3.0f);
+                    RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventBuyCityUnder, -3.0f);
                 } else {
                     replyID = 0x647f97ad;
-                    SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREBuyCityOver, 2.0f);
+                    RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventBuyCityOver, 2.0f);
                 }
                 ShowReply(source, city, replyID);
                 return;
@@ -903,13 +874,13 @@ void DoCivCommAction(const int& action, cGameData_s00cf_eeb0* source, cCity_s00c
 
     case ACTION(0x764ea37c): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREDemandRejected, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventDemandRejected, 1.0f);
         ShowReply(source, city, 0xe8835715);
         return;
     }
     case ACTION(0x789418dc): {
         cCivilization_s00cf_eeb0* civ = AsCivilization(source);
-        SP::RelationshipManager()->RecordEvent(civ->GetPoliticalID(), ::NounManager()->GetPlayerEmpireOrMinus1(), SP::kREDemandRejected, 1.0f);
+        RelationshipManager()->RecordEvent(civ->GetPoliticalID(), NounManager()->GetPlayerEmpireOrMinus1(), kRelationshipEventDemandRejected, 1.0f);
         ShowReply(source, city, 0x4db1ba15);
         return;
     }

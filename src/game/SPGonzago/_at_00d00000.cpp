@@ -15,10 +15,6 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
-#include "SP/Accessor.h"
-#include "SP/cSPIdentity.h"
-#include "cSPUILayout.h"
-#include "EA/Variant.h"
 void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
 
@@ -76,12 +72,16 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 extern "C" int   __cdecl Sprintf16(void*, void*, ...) throw(...);     // 0x009399c0  Sprintf16 (cdecl varargs)
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
+void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
     void* NounLookup();                            // 0x00b25f40
     void* DictGet(int, int, int, int);             // 0x00bf0c60, thiscall ret 16
+    void* FindWindowByID(unsigned id, int b);      // 0x008105b0
     void* DialogCtor();                            // 0x00810000
     int   LayoutInit(const void*, int, unsigned);  // 0x008120d0
+    int   SetParentWin(void*, int, unsigned);      // 0x008121b0
+    void* FUN_b6f0c0(int);                         // 0x00b6f0c0
     void* Singleton();                             // 0x00b3d240
     u8    FindLocal(u32);                          // 0x00801bb0
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
@@ -117,10 +117,11 @@ struct Ext {
     u32*  PropGetUInt();                           // 0x0041ea00
 };
 extern "C" void* __cdecl TribeModeStrategy(int) throw(...);                   // 0x00cd40b0  cTribeModeStrategy::Instance
+void* __cdecl FUN_00b6f0c0(int);                   // 0x00b6f0c0
 struct C103 {
     void  FillCounts();                    // 0x00d07770
     void* Destroy(u8 flags);               // 0x00d07890
-    u8    CreateLayout(EA::UTFWin::IWindow* param);  // 0x00d078d0
+    u8    CreateLayout(void* param);       // 0x00d078d0
     void* Init(void* param);               // 0x00d07a40
     u8    PickEventId();                   // 0x00d07ab0
     int   GetValue(int which);             // 0x00d07bb0
@@ -153,6 +154,9 @@ struct CString14 {
 struct PropObj {
     u8  mPad00[0x12];
     u16 mn12;                            // +0x12
+};
+struct GetIntF {
+    u32* GetInt();                       // 0x0041e990
 };
 struct Request84D0 {
     u32 mn00;
@@ -564,19 +568,19 @@ void C103::FillCounts()
     void* b = ((Ext*)obj)->DictGet(2, -1, 1, 0);
     void* c = ((Ext*)obj)->DictGet(2, -1, 2, 0);
 
-    cSPUILayout* layout = *(cSPUILayout**)(p + 4);  // re-read before each lookup
+    Ext* layout = *(Ext**)(p + 4);        // re-read before each lookup
     void* w = layout->FindWindowByID(0x62770ed, 1);
     if (w != 0) {
         Sprintf16(buf, g_countFormat_13f01bc, a);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
-    layout = *(cSPUILayout**)(p + 4);
+    layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ee, 1);
     if (w != 0) {
         Sprintf16(buf, g_countFormat_13f01bc, b);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
-    layout = *(cSPUILayout**)(p + 4);
+    layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ef, 1);
     if (w != 0) {
         Sprintf16(buf, g_countFormat_13f01bc, c);
@@ -599,7 +603,7 @@ void* C103::Destroy(u8 flags)
 }
 
 // @ 0x00d078d0
-u8 C103::CreateLayout(EA::UTFWin::IWindow* param)
+u8 C103::CreateLayout(void* param)
 {
     char* p = (char*)this;
     void* mem = operator new[](0x18, (const char*)0x13eb430, 0, 0, 0, 0);
@@ -620,22 +624,22 @@ u8 C103::CreateLayout(EA::UTFWin::IWindow* param)
     u8 ok = ((Ext*)*(void**)(p + 4))->LayoutInit(key, 1, 0x5b598fa);
     if (ok == 0) return 0;
 
-    ((cSPUILayout*)*(void**)(p + 4))->SetParentWin(param, true, 0x5b598fa);
+    ((Ext*)*(void**)(p + 4))->SetParentWin(param, 1, 0x5b598fa);
 
-    void* w = ((cSPUILayout*)*(void**)(p + 4))->FindWindowByID(0x53439d0, 1);
+    void* w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x53439d0, 1);
     if (w != 0) {
         void** vt = *(void***)w;
         float* r = (float*)(*(void*(__thiscall**)(void*))((char*)vt + 0x34))(w);
         (*(void(__thiscall**)(void*, float, float))((char*)vt + 0x64))(w, -(r[2] - r[0]), 0.0f);
     }
 
-    u32 col = FUN_00458a40((void*)&SP::cSPIdentity::GetIDColor(0x53dbcf1));
+    u32 col = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));
 
-    void* a = ((cSPUILayout*)*(void**)(p + 4))->FindWindowByID(0x62770e0, 1);
+    void* a = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e0, 1);
     if (a != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)a + 0x5c))(a, col);
-    void* b = ((cSPUILayout*)*(void**)(p + 4))->FindWindowByID(0x62770e1, 1);
+    void* b = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e1, 1);
     if (b != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)b + 0x5c))(b, col);
-    void* c = ((cSPUILayout*)*(void**)(p + 4))->FindWindowByID(0x62770e2, 1);
+    void* c = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e2, 1);
     if (c != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)c + 0x5c))(c, col);
     return 1;
 }
@@ -755,7 +759,7 @@ int C103::CanAffordEmpire(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -875,7 +879,7 @@ int C103::CanAffordEmpire(int* desc)
 u8 C103::TribeHasTool(int* desc)
 {
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
     if (s == 0) return 0;
@@ -898,7 +902,7 @@ int C103::CanAffordTribe(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -1066,7 +1070,7 @@ fallback:
         if (prop != 0 &&
             ((FnGet2)(*(void***)prop)[0x24 / 4])(prop, 0x2166464, &sub) &&
             ((PropObj*)sub)->mn12 == 9) {
-            v = *((EA::Variant*)sub)->GetInt();
+            v = *((GetIntF*)sub)->GetInt();
         }
         if (((FnC2)(*(void***)self)[0xc / 4])(self, 0, v))
             goto done1;

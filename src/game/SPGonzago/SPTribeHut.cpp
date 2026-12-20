@@ -9,7 +9,6 @@
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
-#include "EA/IO/StreamAdapter.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cCombatant.h"
@@ -308,8 +307,8 @@ virtual void h58();
 virtual void h5c();
     virtual void h60(int id, void* a, void* b);                   // +0x60
 };
+EventMgr* __cdecl FUN_00b3d240();                                // 0x00b3d240
 int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
-
 // ---- items of slice s00c9afb0 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -321,6 +320,11 @@ extern const uint32_t kGameMode1654c05;              // 01654c05
 namespace EA {
 namespace IO {
     void WriteUint32(void* pStream, const void* pData, int count, int flags);  // 0093aa70
+}
+}
+namespace EA {
+namespace IO {
+    void ReadInt32(void* pStream, const void* pData, int count, int flags);    // 0093a780
 }
 }
 struct IRefCounted {
@@ -457,11 +461,13 @@ struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
-struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
+struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
+void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
+void* PropertyManager();                             // 0067de30
 class cTribeTool {
 public:
     // --- vtable (this+0x00)
@@ -847,6 +853,7 @@ void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pArg5);      // 00bfcdd0
 extern "C" void*       FUN_00b26930(void* pNoun) throw(...);                               // 00b26930
 struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
+void*       EffectsManager();                                        // 0067ddd0
 extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey) throw(...);               // 00ac80d0
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
@@ -896,7 +903,7 @@ void cGameData::TribalEvent(int arg)
 {
     IsDestroyed((void*)arg);
     char local[12];
-    ((EventMgr*)SP::GameViewManager())->h60(0x498ef27,
+    FUN_00b3d240()->h60(0x498ef27,
         ((RefCounted*)((char*)this - 0xec))->GetPosition(),
         ((RefCounted*)((char*)this - 0xec))->v5c(local));
 }
@@ -1008,8 +1015,8 @@ bool cTribeTool::Serialize_Write(SP::cIObjectDatabaseOStream* pStream)
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     LocalIO::WriteU32(pWriter->GetWriter(), 0xee02c7);
     bool ok = ((cGameDataBase*)this)->Write(pStream)
-           && ((SP::cSpatialObject*)mSpatial)->SP::cSpatialObject::Write(*pStream)
-           && ((SP::cCombatant*)mCombatant)->SP::cCombatant::Write(*pStream);
+           && ((cSpatialObjectBase*)mSpatial)->Write(pStream)
+           && ((cCombatantBase*)mCombatant)->Write(pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     if (ok) {
         if (vs.Serialize(*pStream))
@@ -1020,17 +1027,17 @@ bool cTribeTool::Serialize_Write(SP::cIObjectDatabaseOStream* pStream)
 // @ 0x00c9c3c0
 bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 {
-    int32_t version;
+    uint32_t version;
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     void* pIO = pWriter->GetWriter();
-    EA::IO::ReadInt32((EA::IO::IStream*)pIO, &version, 1, 0);
+    EA::IO::ReadInt32(pIO, &version, 1, 0);
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
-           && ((SP::cCombatant*)mCombatant)->Read(*pStream);
+           && ((cCombatantBase*)mCombatant)->Read(pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
-        void* pm = SP::PlanetModel();
+        void* pm = PlanetModel_s00c9_c1b0();
         if (*(void**)((uint8_t*)pm + 0x24) != 0) {
             ISpatialRef* pSpatial = (ISpatialRef*)mSpatial;
             pSpatial->v38(pSpatial->v2c());
@@ -1092,7 +1099,7 @@ void cTribeTool::RefreshModelProps()
     mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
 
     PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)SP::PropertyManager();
+    IPropManager* pm = (IPropManager*)PropertyManager();
     if (!pm->GetPropertyList(key0, key2, &pList))
         goto done;
 
@@ -1262,7 +1269,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     }
 
     IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
+    IHutEffects* const pEffects = (IHutEffects*)EffectsManager();
     if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
     {
         // Spawn the destruction effect at the hut's world transform.

@@ -3,9 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/GameMode.h"
-#include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
 #include "SP/cBuilding.h"
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"
@@ -108,12 +105,11 @@ PAD_VIRT(54);
     /* 58h */ virtual bool IsPlayerOwned();
 };
 struct cGameObject;
-struct cSpatial34;
 struct cGameObject {
 PAD_VIRT(00);
 PAD_VIRT(04);
 PAD_VIRT(08);
-    /* 0ch */ virtual cSpatial34* Cast(uint32_t typeID);
+    /* 0ch */ virtual void* Cast(uint32_t typeID);
     /* 10h */ virtual bool IsActive();
 PAD_VIRT(14);
 PAD_VIRT(18);
@@ -311,7 +307,8 @@ template <class T> struct AutoRefCount {
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     operator T*() const { return mpObject; }
 };
-struct cCursorManager : cSPUICursorManager {
+struct cCursorManager {
+    void SetLocalCursor(uint32_t id);            // 0x00801BB0
     void SetWindow(IWindow* window);             // 0x008017F0
     bool IsDefaultCursor();                      // 0x00801400
     void* GetAttachment();                       // 0x00801920
@@ -334,9 +331,7 @@ virtual void _v24();
     uint32_t pad48[(0xa8 - 0x48) / 4];
     cGameObject* mpCity;                         // +0xa8
     void Update();                               // 0x00E2B9D0
-    IWindow* GetRootWindow() {
-        return (IWindow*)((cSPUIPropertyLayout*)this)->GetRootWindow();
-    }
+    IWindow* GetRootWindow();                    // 0x00828100 (cSPUIPropertyLayout)
 };
 struct cRolloverVehicle {
     uint32_t pad[0x78 / 4];
@@ -432,6 +427,7 @@ struct cGameState { uint32_t pad[0x2c / 4]; int mMode; };
 cGameState* __cdecl GameState();                                  // 0x00B3D4D0
 struct cInputState { bool IsBusy(); };                            // 0x00B5CA60
 cInputState* __cdecl InputState();                                // 0x00B3D230
+uint32_t __cdecl GetCurrentGameMode();                            // 0x00B5B800
 enum { kGameCiv = 0x1654C04 };
 struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE0 / 0x00CF0E10
 struct cCivModeStrategy {
@@ -440,13 +436,14 @@ struct cCivModeStrategy {
     cCivToolInfo* GetToolInfo();                 // 0x00CF74F0
 };
 cCivModeStrategy* __cdecl CivModeStrategy();                      // 0x00CF74C0
-struct cGameNounManager : SP::cGameNounManager {
+struct cGameNounManager {
     void* GetCurrentCityInfo();                  // 0x00B25C30
+    cCivilization* GetPlayerCivilization();      // 0x00B25FB0
 };
-static cGameNounManager* NounManager() { return (cGameNounManager*)SP::NounManager(); }
+cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
-struct cPlanetModel : SP::cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
-static cPlanetModel* PlanetModel() { return (cPlanetModel*)SP::PlanetModel(); }
+struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
+cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
 class cSPUITCCCursorStrategy {
@@ -474,7 +471,7 @@ static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
     int mode = GameState()->mMode;
     if (mode == 1 || mode == 2)
         return;
-    if (SP::GetCurrentGameMode() == kGameCiv) {
+    if (GetCurrentGameMode() == kGameCiv) {
         if (IsCreature(obj))
             return;
         if (IsTribe(obj) && !IsTribeMember(obj))
@@ -561,7 +558,6 @@ struct IRefCounted {
     virtual void     v20();                                  // +0x20
     virtual void     v24();                                  // +0x24
 };
-struct PaintSystem;
 struct MessageServerT {
     virtual void     v00();                                 // +0x00
     virtual void     v04();
@@ -574,9 +570,9 @@ struct MessageServerT {
     virtual void     v20();
     virtual void     v24();
     virtual void     v28();
-    virtual void     v2c(PaintSystem* pHandler, uint32_t msgId, uint32_t unused);  // +0x2c
+    virtual void     v2c(void* pHandler, uint32_t msgId, uint32_t unused);  // +0x2c
 };
-static MessageServerT* MessageServer() { return (MessageServerT*)SP::MessageServer(); }
+MessageServerT* MessageServer();                            // 0x0067dcc0
 struct cSPUIMeter {
     virtual void v00();                                     // +0x00
     virtual void v04();
@@ -686,7 +682,7 @@ void HandleAssetSwatchObject(void* pObject)
     int state = GameState()->mMode;
     if (state == 1 || state == 2)
         return;
-    if (SP::GetCurrentGameMode() == kGameCiv) {
+    if (GetCurrentGameMode() == kGameCiv) {
         if (FUN_00b188b0(pObject))
             return;
         if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
@@ -706,8 +702,8 @@ cSwatchStripService::~cSwatchStripService()
 {
     MessageServerT* pServer = MessageServer();
     if (pServer) {
-        pServer->v2c(this, 0x03e9a620, 0xffffd8f1);
-        pServer->v2c(this, 0x03e9a625, 0xffffd8f1);
+        pServer->v2c((PaintSystem*)this, 0x03e9a620, 0xffffd8f1);
+        pServer->v2c((PaintSystem*)this, 0x03e9a625, 0xffffd8f1);
     }
     mpSwatch->v24();
     if (mpSwatch) {
@@ -813,7 +809,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (selectable)
                 ShowObjectRollover(selectable);
 
-            bool isCiv = SP::GetCurrentGameMode() == kGameCiv;
+            bool isCiv = GetCurrentGameMode() == kGameCiv;
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsToolActive()) {
                 cursorMgr->SetLocalCursor(0x600cd69);
                 return true;
@@ -960,7 +956,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 mpSelectionVerbCursor->SetObject(0);
             }
 
-            if (ufo && SP::GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
+            if (ufo && GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
                 eastl::vector_s00e3_5370<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
                 Vector3 pos = ufo->mSpatial.GetPosition();
@@ -1042,10 +1038,10 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
         if (mpMineralBar) {
             cGameObject* obj = GameView()->GetHoveredObject();
             if (obj) {
-                cGameObject* resource = obj->Cast(0xe89adf71);
-                cSpatial34* a = obj->Cast(0xe9cb8ba);
-                cSpatial34* b = obj->Cast(0x137e8e0);
-                cSpatial34* c = obj->Cast(0x436f315);
+                cGameObject* resource = (cGameObject*)obj->Cast(0xe89adf71);
+                cSpatial34* a = (cSpatial34*)obj->Cast(0xe9cb8ba);
+                cSpatial34* b = (cSpatial34*)obj->Cast(0x137e8e0);
+                cSpatial34* c = (cSpatial34*)obj->Cast(0x436f315);
                 cSpatial70* d = (cSpatial70*)obj->Cast(0x175cdc9);
                 if (!resource || resource->IsActive()) {
                     ISpatial* spatial = 0;
