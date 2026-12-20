@@ -1,5 +1,4 @@
 010e6530 0 havok-equivalent
-010e6c00  9  schedule: (2026-12-19) 5 diff lines left. Prover REFUTED. Earlier: the factory lookup is written out in the constructor (hkCollisionDispatcher::getNewCollisionAgent inlined, the create function held in a local) and the file's no-/EHsc flag set is used: 164 of 164 bytes, same instructions, one out of place: retail loads bodyA.m_shapeKey after the bounding-volume shape load, ours before the m_motion store. Twelve orders of the four hkCdBody stores (locals, a setShape-style helper, key through m_parent) leave it there; flags /vc71 /O2 /MD /Gy /TP
 010e6d90 0 havok-equivalent
 010e6f90 0 havok-equivalent
 010e71b0 0 havok-equivalent

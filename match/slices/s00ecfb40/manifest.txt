@@ -16,3 +16,7 @@ slices/s00ecfb40/s00ecfb40.cpp  ?Shutdown@cEditorPage@@QAEXXZ  00ed0660  /O2 /MD
 slices/s00ecfb40/s00ecfb40.cpp  ?HandleMessage@cEditorPage@@UAEEHPAPAX@Z  00ed01a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
 slices/s00ecfb40/s00ecfb40.cpp  ??0cEditorPage@@QAE@XZ  00ed02c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
 slices/s00ecfb40/s00ecfb40.cpp  ?Refresh@cVerbTrayPage@@QAEXH@Z  00ecfb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
+slices/s00ecfb40/s00ecfb40.cpp  ?RefreshFromSelection@cPageControls@@QAEXXZ  00ecfc40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
+slices/s00ecfb40/s00ecfb40.cpp  ?Init@cEditorPage@@QAEXPAX0@Z  00ed0400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
+slices/s00ecfb40/s00ecfb40.cpp  ?HandleEvent@cEditorPage@@QAEEHPAX@Z  00ed0750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR-
+slices/s00ecfb40/s00ecfb40.cpp  ?Update@cEditorPage@@QAEXH@Z  00ed0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-

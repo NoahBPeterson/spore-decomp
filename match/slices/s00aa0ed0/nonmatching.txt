@@ -1,2 +1,0 @@
-0x00aa0ed0  -  schedule: 103 diff lines left after rewriting the semantics (dt param is the loop variable, step = min(dt, 1/15) by reference, retrigger shortens step, unsigned segment count, SseTruncToInt index, retrigger clamp in an inline taking doubles); left: the emit-scale tail merge, pos = time - cycle is sunk into the segments != 0 arm (retail computes it before the size test), xmm1/xmm2 swap in the curve lerp
-0x00aa1610  1227  complete; large codegen divergence (target 1353 bytes, SSE force math); equiv UNSUPPORTED (harness cannot build valid fake-state inputs)

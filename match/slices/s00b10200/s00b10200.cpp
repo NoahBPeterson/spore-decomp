@@ -39,10 +39,10 @@ extern VarMap g_cameraVarMap;                      // 0x167bc78
 extern "C" bool LoadArithmeticaFile(void* file, int mode, VarMap* pVarMap); // 0x7f2240
 
 // 0x67cab0 returns the object the following __thiscall call operates on.
-extern "C" void* FUN_0067cab0(int);
-struct C_8013d0 { bool Set40(unsigned char v); };  // 0x8013d0
-struct C_801950 { bool Run(int v); };              // 0x801950
-struct C_801980 { void Set(bool v); };             // 0x801980
+extern "C" void* __stdcall FUN_0067cab0(int);
+struct C_8013d0 { bool Set40(); };  // 0x8013d0
+struct C_801950 { bool Run(); };              // 0x801950
+struct C_801980 { void Set(); };             // 0x801980
 
 static inline void* g_vt(void* p) { return *(void**)p; }
 static inline void* g_vfn(void* p, int off) { return *(void**)((char*)g_vt(p) + off); }
@@ -301,15 +301,16 @@ void cTerrainCameraController::FUN_00b10a90(float dt)
 // @ 0x00b10c40
 void cTerrainCameraController::FUN_00b10c40(bool enabled)
 {
-    unsigned char inv = (unsigned char)(enabled == 0);
-    m319 = inv != 0;
-    ((C_8013d0*)FUN_0067cab0(inv))->Set40(inv);
-    if (enabled)
+    int en = *(int*)&enabled;
+    bool inv = (char)en == 0;
+    m319 = inv;
+    ((C_8013d0*)FUN_0067cab0(inv))->Set40();
+    if ((char)en)
     {
         m388 = m348;
         m38c = m34c;
-        ((C_801950*)FUN_0067cab0(0x67f5c34))->Run(0x67f5c34);
-        ((C_801980*)FUN_0067cab0(enabled ? 1 : 0))->Set(enabled);
+        ((C_801950*)FUN_0067cab0(0x67f5c34))->Run();
+        ((C_801980*)FUN_0067cab0(en))->Set();
         return;
     }
     float dt = g_kZoomReleaseStep;
@@ -333,7 +334,7 @@ void cTerrainCameraController::FUN_00b10c40(bool enabled)
         m124 = 0.0f;
         m120 = false;
     }
-    ((C_801980*)FUN_0067cab0(enabled ? 1 : 0))->Set(enabled);
+    ((C_801980*)FUN_0067cab0(en))->Set();
 }
 
 // @ 0x00b10de0

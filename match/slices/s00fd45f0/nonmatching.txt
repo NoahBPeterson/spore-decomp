@@ -1,2 +1,2 @@
-00fd4ad0
+00fd4ad0  11  regalloc: shared q = u8 >> 2 local, early return in the tail. Left: retail keeps i5 in ebp and u8 in edi and spills both q and the total
 00fd4cb0

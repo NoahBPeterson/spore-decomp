@@ -17,3 +17,5 @@ slices/s00c0acd0/s00c0acd0.cpp  ?FUN_00c0bab0@@YI_NPAUcCreatureBase@Simulator@@@
 slices/s00c0acd0/s00c0acd0.cpp  ?FUN_00c0bb90@@YI_NPAUcCreatureBase@Simulator@@@Z  00c0bb90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 slices/s00c0acd0/s00c0acd0.cpp  ?FUN_00c0bbe0@@YIXPAUcCreatureBase@Simulator@@@Z  00c0bbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 slices/s00c0acd0/s00c0acd0.cpp  ?FUN_00c0bc00@@YIPADPAUcCreatureBase@Simulator@@@Z  00c0bc00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+slices/s00c0acd0/s00c0acd0.cpp  ?Update@cCreatureBase@Simulator@@QAEXI@Z  00c0acd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+slices/s00c0acd0/s00c0acd0.cpp  ?Write@cSPCreatureBase@SP@@QBE_NPAX@Z  00c0bc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

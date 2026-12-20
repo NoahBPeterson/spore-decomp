@@ -1,4 +1,2 @@
-00f58640 238 ?FUN_00f58640@@YAXPAXM00@Z: retail keeps the six 0.5f centre computations in the double xmm3 register (`movss xmm3,[0x1471064]` then `mulss xmmN,xmm3`), i.e. the source used a `const double`-ish/double constant or a non-inlined helper; cl15 folds our float literal to memory operands and folds `d*sx` differently (xmm allocation differs throughout); logic itself verified equal. flags=/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00f58a60
-00f58b70
-00f58ed0
+00f58b70  25  regalloc: two transforms to local space, drift, normalise. Left: y and z are scaled in place in retail, through copies in ours; about 400 spellings of the scaling tried, value classes with constructors included
+00f58ed0  3  frame: the floor is SseFloorToInt and the clamp SseSaturate from sse_helpers.h, so it is no assembly wall; the curves at 0x180 (colour) and 0x194 (size) belong to the second argument. Left: retail's frame is 4 bytes smaller and reloads the fourth argument where ours keeps it in ebp

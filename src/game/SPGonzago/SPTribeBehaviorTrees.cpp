@@ -751,6 +751,7 @@ virtual void da8();
 
     cSPCreatureCitizen* GetChieftain();                          // 0x00c8fd30
     cTool*              GetToolOfType(int type);                 // 0x00c8f6e0
+    char                FUN_c8f730(u32 a);                       // 0x00c8f730
 };
 struct RelMgr {                                                  // FUN_00b3d2c0 result
     int FUN_d00a70();                                            // 0x00d00a70
@@ -811,6 +812,8 @@ struct cSPCreatureCitizen : Crt {
     char    FUN_bc9b50();                                        // 0x00bc9b50
     cSPCreatureCitizen* FUN_bc9b10();                            // 0x00bc9b10
     char    IsSomething();                                       // 0x00c0b780 (name not known)
+    int     FUN_c22dd0();                                        // 0x00c22dd0
+    char    FUN_c0b7a0();                                        // 0x00c0b7a0
     char    Proximity(void* t, float a, float b);                // 0x00c0d560
     u32     InterruptAnimation(u32 id, int a, int b);            // 0x00c12310
     void    PlayAnimation(u32 id, int a, int b);                 // 0x00c12190
@@ -1424,6 +1427,7 @@ typedef void  (__thiscall *Fn_v) (void*);
 typedef void* (__thiscall *Fn_p) (void*);
 typedef bool  (__thiscall *Fn_b) (void*);
 typedef float (__thiscall *Fn_f) (void*);
+typedef double (__thiscall *Fn_d)(void*);       // the same slot, its x87 result used unrounded
 typedef void* (__thiscall *Fn_p1)(void*, void*);
 typedef float (__thiscall *Fn_f1)(void*, float);
 typedef void* (__thiscall *Fn_ac)(void*);
@@ -1431,7 +1435,10 @@ struct Vec3_s00da_bdf0
 {
     float x, y, z;
 
-    void FUN_00c8ef20();         // in-place normalize, this = vector
+    Vec3_s00da_bdf0() {}
+    Vec3_s00da_bdf0(float a, float b, float c) { x = a; y = b; z = c; }
+    Vec3_s00da_bdf0 operator-(const Vec3_s00da_bdf0& o) const { return Vec3_s00da_bdf0(x - o.x, y - o.y, z - o.z); }
+    Vec3_s00da_bdf0 operator-() const { return Vec3_s00da_bdf0(-x, -y, -z); }
 };
 struct Citizen_s00da_bdf0;
 struct CTribe;
@@ -1454,6 +1461,28 @@ struct CTool
     int      m12c;               // +0x12c
     char     pad130[0x21c - 0x130];
     int      m21c;               // +0x21c
+
+    void FUN_00c8ef20(Vec3_s00da_bdf0* out);
+    const Vec3_s00da_bdf0* GetPosition() { return (const Vec3_s00da_bdf0*)((Fn_p)VT(&m34, 0x2c))(&m34); }
+    double GetRadius() { return ((Fn_d)VT(&m34, 0x74))(&m34); }
+};
+struct ToolRef                   // counted pointer
+{
+    CTool* mpObject;
+    CTool* get() const { return mpObject; }
+    operator CTool*() const { return mpObject; }
+    CTool* operator->() const { return mpObject; }
+    ToolRef& operator=(CTool* p)
+    {
+        CTool* const pOld = mpObject;
+        if (p != pOld)
+        {
+            if (p) ((Fn_v)VT(p, 0))(p);
+            mpObject = p;
+            if (pOld) ((Fn_v)VT(pOld, 4))(pOld);
+        }
+        return *this;
+    }
 };
 struct CSelf34
 {
@@ -1482,6 +1511,11 @@ struct CLoco                     // secondary base of Citizen at +0xc0
     char    pad54[0x270 - 0x54];
 
     bool    IsNearGoal();
+    const Vec3_s00da_bdf0* GetPosition() { return (const Vec3_s00da_bdf0*)((Fn_p)VT(this, 0x2c))(this); }
+    float   GetSpeed() { return ((Fn_f)VT(this, 0x74))(this); }
+    void    Stop() { ((Fn_v)VT(this, 0xec))(this); }
+    void    AddFlags(int flags) { m110 |= flags; }
+    C41Obj* GetPath() { return (C41Obj*)((Spatial*)this)->GetContext(); }
 };
 struct CCombatant
 {
@@ -1530,6 +1564,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     void    PlayAnimation(unsigned anim, int a, int b);
     int     FUN_00c22c40(int a);
     void    SetCurrentToolEffect(int a, int b);
+    void    SetOpacity(const float& opacity) { mB58 |= 0x800; mpB54->mf80 = opacity; }
 };
 struct CTribe120
 {
@@ -1546,10 +1581,11 @@ struct CTribe
     char      pad124[0x20c - 0x124];
     CTribe20c m20c;              // +0x20c
     char      pad210[0x260 - 0x210];
-    CTool*    mp260;             // +0x260
+    ToolRef   mp260;             // +0x260
     char      pad264[0x100];
 
     CTool* V_Ac() { return ((Fn_acTool)VT(this, 0xac))(this); }
+    __forceinline const Vec3_s00da_bdf0* GetPosition() { return (const Vec3_s00da_bdf0*)((Fn_p)VT(&m120, 0x2c))(&m120); }
 
     int   FUN_00c97ca0(int id, Citizen_s00da_bdf0* c);
     int   FUN_00c97c40(int id, Citizen_s00da_bdf0* c);
@@ -1560,7 +1596,7 @@ struct CTribe
 struct CBehaviour
 {
     bool FUN_00ac7ef0(Citizen_s00da_bdf0* self, CTool* target);
-    void FUN_00ac7d10(float f, int a, CTribe* tribe);
+    float FUN_00ac7d10(float f, int a, CTool* target);
 };
 struct LayoutMgr_s00da_bdf0
 {
@@ -1572,15 +1608,15 @@ struct CXY
 };
 struct EatTickState
 {
-    int    mi00;                 // +0x00
-    int    mi04;                 // +0x04
-    int    mi08;                 // +0x08
-    CTool* mp0c;                 // +0x0c
-    int    mi10;                 // +0x10
+    int     mi00;                // +0x00  place in the queue, -1 when not queued
+    bool    mb04;                // +0x04
+    int     mi08;                // +0x08
+    ToolRef mp0c;                // +0x0c
+    int     mi10;                // +0x10
 };
 struct HiveState
 {
-    int   mi00;                  // +0x00
+    bool  mb00;                  // +0x00  counted as a user of the tool
     int   mi04;                  // +0x04
     int   mi08;                  // +0x08
     float mf0c;                  // +0x0c
@@ -1588,10 +1624,11 @@ struct HiveState
 };
 CBehaviour* FUN_00b3d2b0_s00da_bdf0();                        // cdecl, no args
 bool        FUN_00da6270(Citizen_s00da_bdf0* self, int a);    // cdecl
-CXY*        FUN_00cc8b10(Citizen_s00da_bdf0* self);           // __stdcall
-LayoutMgr_s00da_bdf0*  FUN_00af13b0(Citizen_s00da_bdf0* self, int a, int b); // __stdcall
+CXY*        __stdcall FUN_00cc8b10(Citizen_s00da_bdf0* self);           // __stdcall
+LayoutMgr_s00da_bdf0*  __stdcall FUN_00af13b0(Citizen_s00da_bdf0* self, int a, int b); // __stdcall
 extern "C" void* __stdcall FUN_00b3d310_s00da_bdf0(CLoco* p);
-Vec3_s00da_bdf0 normalized_safe(const Vec3_s00da_bdf0& v);               // struct return (hidden ptr)
+Vec3_s00da_bdf0* normalized_safe(Vec3_s00da_bdf0* out, const Vec3_s00da_bdf0* in);   // 0x00449c20
+Vec3_s00da_bdf0  normalized_safe(const Vec3_s00da_bdf0& v);                          // 0x00449c20, the same call
 struct C580Ref
 {
     virtual void r00();
@@ -6714,8 +6751,9 @@ float __cdecl FUN_00da6f60(cSPCreatureCitizen* c)
 {
     AnimPlayRes* play = c->mpBTree->mStimuli.Play(0x40, 0);
     ResAnim* r = (ResAnim*)FUN_00d998d0(play, 0x116d858);
+    bool hit = (r->v58() == 1 || r->v58() == 2 || r->v58() == 3);
     float res;
-    if (r->v58() == 1 || r->v58() == 2 || r->v58() == 3)
+    if (hit)
         res = 1.0f;
     else
         res = 0.0f;
@@ -7448,36 +7486,40 @@ F10 __cdecl FUN_00da9900(void* p)
   return 0.0f;
 }
 
+union ArgSlot_da9a00 { cSPCreatureCitizen* c; float f; };
+
 // @ 0x00da9a00
-F10 __cdecl FUN_00da9a00(void* p, u32, u32, u8 param_4, void* stim, u8* outflag)
+F10 __cdecl FUN_00da9a00(ArgSlot_da9a00 a, u32, u32, u8 param_4, behavior_stimuli* stim, u8* outflag)
 {
   SP::eGameMode gm = SP::GetCurrentGameMode();
   if (gm == SP::kTribeMode) return 0.0f;
 
   float fStack_4 = 0.0f;
-  if ((char)FUN_00c0b7a0(p) == 0) return 0.0f;
+  cSPCreatureCitizen* p = *(cSPCreatureCitizen* volatile*)&a.c;
+  do {
+    if (p->FUN_c0b7a0() == 0) break;
 
-  void* mgr = FUN_00af13b0(p, 4, &fStack_4);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 4, &fStack_4) == 0) return 0.0f;
+    LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 4, &fStack_4);
+    if (mgr->LookupB() == 0) break;
 
-  void* tribe = FUN_00c22f50(p);
-  F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x569236e);
-  int iVar4 = FUN_00c22dc0(p);
-  bool bTrigger = (iVar4 == 7);
-  if (!bTrigger && (param_4 & 1) == 0) {
-    iVar4 = FUN_00c8f6e0(tribe, 7);
-    bTrigger = (iVar4 == 0 && (float)fVar5 < fStack_4);
-  }
-  if (!bTrigger) return 0.0f;
-
-  if ((param_4 & 1) == 0) {
-    if (stim != 0) {
-      FUN_00d997e0(stim);
+    cTribe* tribe = p->GetTribe();
+    a.f = FUN_00da82f0(tribe, 0x569236e);
+    int iVar4 = p->FUN_c22dc0();
+    bool bTrigger = (iVar4 == 7);
+    if (!bTrigger && (param_4 & 1) == 0) {
+      bTrigger = (tribe->GetToolOfType(7) == 0 && a.f < fStack_4);
     }
-    *(int*)((char*)stim + 0x18) = 1;
-    *outflag = 1;
-  }
-  return 1.0f;
+    if (bTrigger) {
+      if ((param_4 & 1) == 0) {
+        if (stim != 0)
+          stim->GetAny();
+        stim->mF18 = 1;
+        *outflag = 1;
+      }
+      return 1.0f;
+    }
+  } while (0);
+  return 0.0f;
 }
 
 // @ 0x00da9ad0
@@ -7522,24 +7564,32 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
   return 1.0f;
 }
 
+union ArgSlot_da9c10 { cSPCreatureCitizen* c; float f; };
+
 // @ 0x00da9c10
-F10 __cdecl FUN_00da9c10(void* p, u32, u32, u8 param_4)
+F10 __cdecl FUN_00da9c10(ArgSlot_da9c10 a, u32, u32, u8 param_4)
 {
-  if ((char)((TCi_p)FUN_00c0b780)(p) == 0) return 0.0f;
-  SP::eGameMode gm = SP::GetCurrentGameMode();
-  if (gm == SP::kTribeMode) return 0.0f;
+  cSPCreatureCitizen* p = *(cSPCreatureCitizen* volatile*)&a.c;
+  do {
+    if (p->IsSomething() == 0) break;
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm == SP::kTribeMode) break;
 
-  void* fStack = 0;
-  void* mgr = FUN_00af13b0(p, 3, &fStack);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 3, &fStack) == 0) return 0.0f;
+    a.f = 0.0f;
+    LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 3, &a.f);
+    if (mgr->LookupB() == 0) break;
 
-  if (((TCi_p)FUN_00c22dd0)(p) == 1) return 1.0f;
-  void* tribe = ((TCp_p)FUN_00c22f50)(p);
-  char cVar2 = (char)((TCi_pu)FUN_00c8f730)(tribe, 1);
-  if ((param_4 & 1) == 0 && cVar2 != 0) {
-    F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x5218bb3);
-    if (fVar5 < (F10)(float)(int)fStack) return 1.0f;
-  }
+    bool b = (p->FUN_c22dd0() == 1);
+    if (!b) {
+      cTribe* tribe = p->GetTribe();
+      char cVar2 = tribe->FUN_c8f730(1);
+      if ((param_4 & 1) == 0 && cVar2 != 0) {
+        F10 fVar5 = FUN_00da82f0(tribe, 0x5218bb3);
+        if (fVar5 < a.f) b = true;
+      }
+    }
+    if (b) return 1.0f;
+  } while (0);
   return 0.0f;
 }
 
@@ -7861,7 +7911,7 @@ float __cdecl FUN_00daa640(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
                 if (pCreature != 0) {
                     if ((pCreature->mpB4C->mFlags5fc & 0x800000) != 0) {
                         if (stim != 0) ((behavior_stimuli*)stim)->GetAny();
-                        void* pTarget = &pCreature->mCombat;
+                        void* pTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(pCreature));
                         stim->mTarget = pTarget;
                         *out = 1;
                         return 1.0f;
@@ -7871,7 +7921,7 @@ float __cdecl FUN_00daa640(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
                     if (pCandidate != 0 && c->mIdB20 != pCandidate->mIdB20 &&
                         pCandidate->mpB4C->mStimuli.Play(0x1000, 0) != 0) {
                         if (stim != 0) ((behavior_stimuli*)stim)->GetAny();
-                        stim->mTarget = &pCandidate->mCombat;
+                        stim->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(pCandidate));
                         *out = 1;
                         return 1.0f;
                     }
@@ -8199,32 +8249,38 @@ bool FUN_00dabd10(IteratorB9* pIter, Citizen* pSelf)
     return d2 < rr * rr;
 }
 
+template <class T> static inline const T& MinRef(const T& a, const T& b) { return a < b ? a : b; }
+template <class T> static inline const T& MaxRef(const T& a, const T& b) { return a > b ? a : b; }
+static __forceinline float DistanceSquared(const Vec3_s00da_bdf0& a, const Vec3_s00da_bdf0& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float sum = dx * dx;
+    sum += dz * dz;
+    sum += dy * dy;
+    return sum;
+}
+
+static __forceinline Vec3_s00da_bdf0 Copy(const Vec3_s00da_bdf0& v) { return Vec3_s00da_bdf0(v.x, v.y, v.z); }
+static __forceinline void ShowTool(Citizen_s00da_bdf0* self, CTool* tool)
+{
+    const int kind = tool ? tool->m12c : 0;
+    self->SetCurrentToolEffect(self->FUN_00c22c40(kind), -1);
+}
 // @ 0x00dabdf0
-bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatTickState* st)
+// @ 0x00dabdf0
+bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, void* state, float time, float dt)
 {
     CBehaviour* beh = FUN_00b3d2b0_s00da_bdf0();
+    EatTickState* st = (EatTickState*)state;
     CTool* target = st->mp0c;
 
-    if (target == 0 ||
-        ((Fn_b)VT(target, 0x2c))(target) ||
-        !beh->FUN_00ac7ef0(self, target))
+    if (target == 0 || ((Fn_b)VT(target, 0x2c))(target) || !beh->FUN_00ac7ef0(self, target))
     {
-        CTribe* t = self->GetTribe();
-        CTool* tool = t->m20c.FUN_00cee330();
-        if (tool == 0)
+        target = self->GetTribe()->m20c.FUN_00cee330();
+        if (target == 0)
             return FUN_00da6270(self, 0);
-
-        CTool* old = st->mp0c;
-        if (tool != old)
-        {
-            ((Fn_v)VT(tool, 0))(tool);
-            st->mp0c = tool;
-            if (old != 0)
-                ((Fn_v)VT(old, 4))(old);
-        }
-        target = tool;
+        st->mp0c = target;
     }
-
     if (!beh->FUN_00ac7ef0(self, target))
         return FUN_00da6270(self, 0);
 
@@ -8235,49 +8291,14 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
         {
             self->FUN_00c14750(0);
             st->mi08 = 3;
-            return true;
-        }
-        self->FUN_00c25480(0, 1);
-        ((Fn_v)VT(&static_cast<CLoco&>(*self), 0xec))(&static_cast<CLoco&>(*self));
-        st->mi08 = 4;
-        return true;
-
-    case 1:
-        if (!self->FUN_00c25480(0, 0))
             break;
-        if (!static_cast<CLoco&>(*self).IsNearGoal())
+        }
+        else
+        {
+            self->FUN_00c25480(0, 1);
+            self->Stop();
+            st->mi08 = 4;
             break;
-        {
-            int u = ((SP::cSPCreatureCitizen*)self)->GetFavoredGrasperlikeAppendage();
-            self->PlayAnimationWithTarget(0x2796b31, &target->m34, -1, u);
-            st->mi08 = 2;
-            return true;
-        }
-
-    case 2:
-        {
-            bool flag = false;
-            if (self->WaitForAnimEventOrEnd(0xbfa50b5a, &flag, -1, 0, 1))
-            {
-                int id  = target->m12c;
-                int eff = self->FUN_00c22c40(id);
-                self->SetCurrentToolEffect(eff, -1);
-                st->mi08 = 3;
-                return true;
-            }
-        }
-        break;
-
-    case 3:
-        if (self->AnimationFinished(0))
-        {
-            int u = ((SP::cSPCreatureCitizen*)self)->GetFavoredGrasperlikeAppendage();
-            self->PlayAnimation(0x2796b38, 1, u);
-            int id  = target->m12c;
-            int eff = self->FUN_00c22c40(id);
-            self->SetCurrentToolEffect(eff, -1);
-            st->mi08 = 6;
-            return true;
         }
         break;
 
@@ -8287,50 +8308,27 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             Vec3_s00da_bdf0 vec;
             t->FUN_00c979e0(&vec, 0xd, self);
 
-            CLoco* loco = static_cast<CLoco*>(self);
-            C41Obj* obj = ((C41Obj*)((Spatial*)loco)->GetContext());
-            bool far = true;
-            if (obj->m5c != 0)
+            C41Obj* obj = self->GetPath();
+            if (obj->m5c == 0 || DistanceSquared(*obj->FUN_00c423c0(), vec) > DAT_01572070)
             {
-                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
-                Vec3_s00da_bdf0  d;
-                d.x = pp->x - vec.x;
-                d.y = pp->y - vec.y;
-                d.z = pp->z - vec.z;
-                float dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
-                far = DAT_01572070 < dist2;
+                const float speed = self->GetSpeed();
+                self->MoveToPointAtSpeed(2, &vec, speed * 3.0f, speed * 4.0f);
             }
-            if (far)
-            {
-                float sc = ((Fn_f)VT(loco, 0x74))(loco);
-                self->MoveToPointAtSpeed(2, &vec, sc * 3.0f, sc * 4.0f);
-            }
-
             self->FUN_00c25480(0, 0);
 
-            if (loco->IsNearGoal())
+            if (self->IsNearGoal())
             {
                 self->mpB4C->mp600->mi1a4++;
+                st->mi00 = t->FUN_00c97ca0(0xd, self);
 
-                int v = t->FUN_00c97ca0(0xd, self);
-                st->mi00 = v;
-
-                Vec3_s00da_bdf0 vec2;
-                t->FUN_00c97b10(&vec2, 0xd, self);
-
-                CTool* tool = self->GetTribe()->mp260;
-                Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-
-                Vec3_s00da_bdf0 dir;
-                dir.x = cam->x - vec2.x;
-                dir.y = cam->y - vec2.y;
-                dir.z = cam->z - vec2.z;
-                Vec3_s00da_bdf0 n = normalized_safe(dir);
-
-                self->MoveToPointAndFacingAtSpeed(2, &vec2, &n,
-                                                  DAT_01572070, gGroupMaxSpeed);
+                Vec3_s00da_bdf0 place;
+                t->FUN_00c97b10(&place, 0xd, self);
+                const Vec3_s00da_bdf0 toolPos = Copy(*t->mp260->GetPosition());
+                const Vec3_s00da_bdf0 dir = toolPos - place;
+                const Vec3_s00da_bdf0 facing = normalized_safe(dir);
+                self->MoveToPointAndFacingAtSpeed(2, &place, &facing, DAT_01572070, gGroupMaxSpeed);
                 st->mi08 = 5;
-                return true;
+                break;
             }
         }
         break;
@@ -8338,157 +8336,129 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
     case 5:
         {
             self->FUN_00c25480(0, 0);
-
             CTribe* t = self->GetTribe();
             bool changed = false;
-
-            int v = t->FUN_00c97c40(0xd, self);
-            if (v != st->mi00)
+            const int place = t->FUN_00c97c40(0xd, self);
+            if (place != st->mi00)
             {
-                st->mi00 = v;
+                st->mi00 = place;
                 changed = true;
             }
 
             CNeighborInfo* nb = self->mpB4C->mp600;
-
-            if (st->mi00 == 0)
+            if (st->mi00 == 0 && !changed)
             {
-                if (changed)
+                if (nb->mi1a4 >= (nb->mi10 >> 1) && self->IsNearGoal())
                 {
-                    CTribe* t2 = self->GetTribe();
-                    Vec3_s00da_bdf0 vec;
-                    t2->FUN_00c97b10(&vec, 0xd, self);
-
-                    CTool* tool = t2->mp260;
-                    Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-
-                    Vec3_s00da_bdf0 dir;
-                    dir.x = cam->x - vec.x;
-                    dir.y = cam->y - vec.y;
-                    dir.z = cam->z - vec.z;
-                    Vec3_s00da_bdf0 n = normalized_safe(dir);
-
-                    self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                      DAT_01572070, gGroupMaxSpeed);
-                    return true;
-                }
-
-                if ((nb->mi10 >> 1) <= nb->mi1a4 &&
-                    static_cast<CLoco&>(*self).IsNearGoal())
-                {
-                    Vec3_s00da_bdf0* pt = ((Vec3_s00da_bdf0*)((SP::cTribe_s00c9_82a0*)t)->ReserveToolSlot(0xd, &st->mi10, (SP::cGameData_s00c9_82a0*)((SP::cGameData_s00c9_82a0*)((SP::cGameData_s00c9_82a0*)self))));
+                    const Vec3_s00da_bdf0* pt = (const Vec3_s00da_bdf0*)((SP::cTribe_s00c9_82a0*)self->GetTribe())->ReserveToolSlot(
+                        0xd, &st->mi10, (SP::cGameData_s00c9_82a0*)self);
                     if (st->mi10 < 0)
-                        return true;
+                        break;
 
                     st->mi00 = -1;
-                    ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xd, (unsigned int*)((unsigned int*)((unsigned int*)self)));
+                    ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xd, (unsigned int*)self);
 
-                    CTool* tool = self->GetTribe()->mp260;
-                    Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-
-                    Vec3_s00da_bdf0 dir;
-                    dir.x = pt->x - cam->x;
-                    dir.y = pt->y - cam->y;
-                    dir.z = pt->z - cam->z;
-                    Vec3_s00da_bdf0 n = normalized_safe(dir);
-
-                    Vec3_s00da_bdf0 neg;
-                    neg.x = -n.x;
-                    neg.y = -n.y;
-                    neg.z = -n.z;
-
-                    self->MoveToPointAndFacingAtSpeed(2, pt, &neg,
-                                                      DAT_01572070, gGroupMaxSpeed);
+                    const Vec3_s00da_bdf0 toolPos = Copy(*self->GetTribe()->mp260->GetPosition());
+                    const Vec3_s00da_bdf0 dir = Copy(*pt - toolPos);
+                    const Vec3_s00da_bdf0 away = normalized_safe(dir);
+                    self->MoveToPointAndFacingAtSpeed(2, pt, &(const Vec3_s00da_bdf0&)Copy(-Copy(away)), DAT_01572070, gGroupMaxSpeed);
                     st->mi08 = 1;
-                    return true;
+                    break;
                 }
             }
-            else
-            if (changed)
+            else if (changed)
             {
-                CTribe* t2 = self->GetTribe();
-                Vec3_s00da_bdf0 vec;
-                t2->FUN_00c97b10(&vec, 0xd, self);
-
-                CTool* tool = t2->mp260;
-                Vec3_s00da_bdf0*  cam  = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-
-                Vec3_s00da_bdf0 dir;
-                dir.x = cam->x - vec.x;
-                dir.y = cam->y - vec.y;
-                dir.z = cam->z - vec.z;
-                Vec3_s00da_bdf0 n = normalized_safe(dir);
-
-                self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                  DAT_01572070, gGroupMaxSpeed);
-                return true;
+                Vec3_s00da_bdf0 where;
+                t->FUN_00c97b10(&where, 0xd, self);
+                const Vec3_s00da_bdf0 toolPos = Copy(*self->GetTribe()->mp260->GetPosition());
+                const Vec3_s00da_bdf0 dir = toolPos - where;
+                const Vec3_s00da_bdf0 facing = normalized_safe(dir);
+                self->MoveToPointAndFacingAtSpeed(2, &where, &facing, DAT_01572070, gGroupMaxSpeed);
+                break;
             }
 
             if (st->mi00 == 0 && (self->m330 & 1) != 0)
             {
                 st->mi00 = -1;
-                ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xd, (unsigned int*)((unsigned int*)((unsigned int*)self)));
+                ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xd, (unsigned int*)self);
                 st->mi08 = 0;
-                return true;
+                break;
             }
+        }
+        break;
+
+    case 1:
+        if (self->FUN_00c25480(0, 0) && self->IsNearGoal())
+        {
+            CTool34* const body = target ? &target->m34 : 0;
+            self->PlayAnimationWithTarget(0x2796b31, body, -1, ((SP::cSPCreatureCitizen*)self)->GetFavoredGrasperlikeAppendage());
+            st->mi08 = 2;
             break;
         }
+        break;
+
+    case 2:
+        {
+            bool fired;
+            if (self->WaitForAnimEventOrEnd(0xbfa50b5a, &fired, -1, 0, 1))
+            {
+                ShowTool(self, target);
+                st->mi08 = 3;
+                break;
+            }
+        }
+        break;
+
+    case 3:
+        if (self->AnimationFinished(0))
+        {
+            self->PlayAnimation(0x2796b38, 1, ((SP::cSPCreatureCitizen*)self)->GetFavoredGrasperlikeAppendage());
+            ShowTool(self, target);
+            st->mi08 = 6;
+            break;
+        }
+        break;
 
     case 6:
         if (self->AnimationFinished(0))
         {
-            CTribe* t = self->GetTribe();
-            beh->FUN_00ac7d10(DAT_01581298, 0, t);
+            beh->FUN_00ac7d10(DAT_01581298, 0, target);
             ((SP::cCombatant*)&self->mCombat)->PartialRepair(g_15812A0 * DAT_01581298);
-
-            float f = ((SP::cSPCreatureBase*)self)->GetHunger();
-            ((Simulator::cCreatureBase*)self)->ClampHunger(g_158129C * DAT_01581298 + f);
-
-            st->mi08 = (st->mi10 >= 0) ? 1 : 0;
+            ((Simulator::cCreatureBase*)self)->ClampHunger(((SP::cSPCreatureBase*)self)->GetHunger() + g_158129C * DAT_01581298);
+            st->mi08 = st->mi10 >= 0;
             self->SetCurrentToolEffect(0, -1);
         }
 
-        if ((st->mi04 & 0xff) == 0)
-        {
-            float f = ((SP::cSPCreatureBase*)self)->GetHunger();
-            if (DAT_01687a00 <= f)
-            {
-                if (!((SP::cSPCreatureBase*)self)->IsAdult())
-                    FUN_00cc8b10(self)->FUN_00cc5170();
-
-                CTribe* t = self->GetTribe();
-                Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
-                self->MoveToPointAtSpeed(2, p, 7.5f, 10.0f);
-                st->mi08 = 7;
-                return true;
-            }
-        }
-        else
+        if (st->mb04)
         {
             if (((SP::cSPCreatureBase*)self)->IsAdult())
                 ((Simulator::cCreatureBase*)self)->ClampHunger(DAT_01687a00);
-
-            LayoutMgr_s00da_bdf0* mgr = FUN_00af13b0(self, 1, 0);
-            if (mgr->FUN_00af0bd0())
-                return true;
-
+            if (!FUN_00af13b0(self, 1, 0)->FUN_00af0bd0())
+            {
+                if (!((SP::cSPCreatureBase*)self)->IsAdult())
+                    FUN_00cc8b10(self)->FUN_00cc5170();
+                CTribe* const home = self->GetTribe();
+                self->MoveToPointAtSpeed(2, (const Vec3_s00da_bdf0*)((Fn_p)VT(&home->m120, 0x2c))(&home->m120), 7.5f, 10.0f);
+                st->mi08 = 7;
+                break;
+            }
+        }
+        else if (((SP::cSPCreatureBase*)self)->GetHunger() >= DAT_01687a00)
+        {
             if (!((SP::cSPCreatureBase*)self)->IsAdult())
                 FUN_00cc8b10(self)->FUN_00cc5170();
-
-            CTribe* t = self->GetTribe();
-            Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
-            self->MoveToPointAtSpeed(2, p, 7.5f, 10.0f);
+            CTribe* const home = self->GetTribe();
+            self->MoveToPointAtSpeed(2, (const Vec3_s00da_bdf0*)((Fn_p)VT(&home->m120, 0x2c))(&home->m120), 7.5f, 10.0f);
             st->mi08 = 7;
-            return true;
+            break;
         }
         break;
 
     case 7:
-        if (static_cast<CLoco&>(*self).IsNearGoal() || (self->m330 & 1) != 0)
+        if (self->IsNearGoal() || (self->m330 & 1) != 0)
             return FUN_00da6270(self, 0);
         break;
     }
-
     return true;
 }
 
@@ -8603,12 +8573,15 @@ void FUN_00dac730(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, St73
 }
 
 // @ 0x00dac7e0
-bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, HiveState* st)
+// @ 0x00dac7e0
+bool FUN_00dac7e0(CreatureBase* creature, int a2, int a3, int a4, int a5, void* state, float time, float dt)
 {
+    Citizen_s00da_bdf0* self = static_cast<Citizen_s00da_bdf0*>(creature);
+    HiveState* st = (HiveState*)state;
     switch (st->mi08)
     {
     case 0:
-        if (static_cast<CLoco&>(*self).IsNearGoal())
+        if (self->IsNearGoal())
             st->mi08 = 1;
         break;
 
@@ -8618,30 +8591,17 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             Vec3_s00da_bdf0 vec;
             t->FUN_00c979e0(&vec, 0xc, self);
 
-            CLoco* loco = static_cast<CLoco*>(self);
-            C41Obj* obj = ((C41Obj*)((Spatial*)loco)->GetContext());
-            bool far = true;
-            if (obj->m5c != 0)
+            C41Obj* obj = self->GetPath();
+            if (obj->m5c == 0 || DistanceSquared(*obj->FUN_00c423c0(), vec) > DAT_01572070)
             {
-                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
-                Vec3_s00da_bdf0  d;
-                d.x = pp->x - vec.x;
-                d.y = pp->y - vec.y;
-                d.z = pp->z - vec.z;
-                float dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
-                far = DAT_01572070 < dist2;
-            }
-            if (far)
-            {
-                float sc = ((Fn_f)VT(loco, 0x74))(loco);
-                self->MoveToPointAtSpeed(2, &vec, sc * 4.0f, sc * 6.0f);
+                const float speed = self->GetSpeed();
+                self->MoveToPointAtSpeed(2, &vec, speed * 4.0f, speed * 6.0f);
             }
 
-            if (loco->IsNearGoal())
+            if (self->IsNearGoal())
             {
                 st->mi04 = t->FUN_00c97ca0(0xc, self);
                 st->mi08 = 2;
-                return true;
             }
         }
         break;
@@ -8649,144 +8609,97 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
     case 2:
         {
             CTribe* t = self->GetTribe();
-            CLoco*  loco = static_cast<CLoco*>(self);
-
-            int  v = t->FUN_00c97c40(0xc, self);
-            bool changed = (v != st->mi04);
-            if (changed)
-                st->mi04 = v;
-
-            if (changed)
+            bool changed = false;
+            const int place = t->FUN_00c97c40(0xc, self);
+            if (place != st->mi04)
             {
-                CTribe* t2 = self->GetTribe();
-                float s = ((Fn_f)VT(loco, 0x74))(loco);
-
-                Vec3_s00da_bdf0 vec;
-                t2->FUN_00c97b10(&vec, 0xc, self);
-                self->MoveToPointAtSpeed(2, &vec, s + DAT_01572070, s + s);
-                return true;
+                st->mi04 = place;
+                changed = true;
             }
 
-            if (st->mi04 == 0)
+            if (st->mi04 == 0 && !changed)
             {
-                if (loco->IsNearGoal() || (self->m330 & 1) != 0)
+                if (self->IsNearGoal() || (self->m330 & 1) != 0)
                 {
                     st->mi04 = -1;
-                    ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xc, (unsigned int*)((unsigned int*)((unsigned int*)self)));
+                    ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xc, (unsigned int*)self);
                     st->mi08 = 3;
-                    return true;
                 }
             }
-            break;
+            else if (changed)
+            {
+                const float speed = self->GetSpeed();
+                Vec3_s00da_bdf0 vec;
+                t->FUN_00c97b10(&vec, 0xc, self);
+                self->MoveToPointAtSpeed(2, &vec, speed + DAT_01572070, speed + speed);
+            }
         }
+        break;
 
     case 3:
         {
-            CLoco* loco = static_cast<CLoco*>(self);
-            if (!loco->IsNearGoal())
-                break;
+            if (self->IsNearGoal())
+            {
+                ((Cb3d310Res*)FUN_00b3d310_s00da_bdf0(self))->FUN_00b45410();
+                self->AddFlags(0x80);
 
-            CLoco* lp = self ? static_cast<CLoco*>(self) : 0;
-            Cb3d310Res* r = (Cb3d310Res*)FUN_00b3d310_s00da_bdf0(lp);
-            r->FUN_00b45410();
+                const Vec3_s00da_bdf0* p = self->GetTribe()->V_Ac()->GetPosition();
+                self->MoveToPointAtSpeed(2, p, DAT_01572070, gGroupMaxSpeed);
+                st->mi08 = 4;
 
-            self->m110 |= 0x80;
+                const Vec3_s00da_bdf0* toolPos = self->GetTribe()->V_Ac()->GetPosition();
+                st->mf0c = (float)sqrt((double)DistanceSquared(*self->CLoco::GetPosition(), *toolPos));
 
-            CTribe* t = self->GetTribe();
-            CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            self->MoveToPointAtSpeed(2, p, DAT_01572070, gGroupMaxSpeed);
-            st->mi08 = 4;
-
-            t = self->GetTribe();
-            tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            Vec3_s00da_bdf0* toolp = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            Vec3_s00da_bdf0* locop = (Vec3_s00da_bdf0*)((Fn_p)VT(loco, 0x2c))(loco);
-
-            float dx = toolp->x - locop->x;
-            float dy = toolp->y - locop->y;
-            float dz = toolp->z - locop->z;
-            st->mf0c = sqrtf(dx * dx + dy * dy + dz * dz);
-
-            t = self->GetTribe();
-            tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            float sc = ((Fn_f)VT(&tool->m34, 0x74))(&tool->m34);
-            float d  = (st->mf0c - sc) + 1.0f;
-
-            st->mf10 = 1.0f / ((d <= 1.0f) ? 1.0f : d);
-            return true;
+                const float reach = (float)(st->mf0c - self->GetTribe()->V_Ac()->GetRadius()) + 1.0f;
+                st->mf10 = 1.0f / MaxRef(reach, 1.0f);
+            }
         }
+        break;
 
     case 4:
         {
-            CLoco* loco = static_cast<CLoco*>(self);
-
-            if (loco->IsNearGoal())
+            if (self->IsNearGoal())
             {
                 st->mi08 = 5;
-                ((Fn_v)VT(loco, 0xec))(loco);
-
-                CTribe* t = self->GetTribe();
-                CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-                int* q = &tool->m21c;
-                (*q)++;
-
-                st->mi00 = 1;
+                self->Stop();
+                int* const users = &self->GetTribe()->V_Ac()->m21c;
+                (*users)++;
+                st->mb00 = true;
                 st->mi08 = 5;
             }
 
-            CTribe* t = self->GetTribe();
-            CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-            Vec3_s00da_bdf0* toolp = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            Vec3_s00da_bdf0* locop = (Vec3_s00da_bdf0*)((Fn_p)VT(loco, 0x2c))(loco);
-
-            float dx = locop->x - toolp->x;
-            float dy = locop->y - toolp->y;
-            float dz = locop->z - toolp->z;
-            float d  = (st->mf0c - sqrtf(dx * dx + dy * dy + dz * dz)) * st->mf10;
-
-            float a = (d >= 1.0f) ? 1.0f : d;
-            float r = 1.0f - a;
-            if (r >= 1.0f)
-                r = 1.0f;
-
-            self->mB58 |= 0x800;
-            self->mpB54->mf80 = r;
-            return true;
+            const Vec3_s00da_bdf0* toolPos = self->GetTribe()->V_Ac()->GetPosition();
+            const float distance = (float)sqrt((double)DistanceSquared(*self->CLoco::GetPosition(), *toolPos));
+            float value = (st->mf0c - distance) * st->mf10;
+            value = 1.0f - MinRef(value, 1.0f);
+            self->SetOpacity(MinRef(value, 1.0f));
         }
+        break;
 
     case 5:
         {
-            LayoutMgr_s00da_bdf0* mgr = FUN_00af13b0(self, 2, 0);
-            if (!mgr->FUN_00af0bd0())
+            const float done = (float)!FUN_00af13b0(self, 2, 0)->FUN_00af0bd0();
+            self->GetTribe();
+            if (done != g_1485378)
             {
-                st->mi00 = 0;
+                st->mb00 = false;
+                int* const users = &self->GetTribe()->V_Ac()->m21c;
+                (*users)--;
 
-                CTribe* t = self->GetTribe();
-                CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
-                int* q = &tool->m21c;
-                (*q)--;
-
-                CLoco* loco = static_cast<CLoco*>(self);
-                float s = ((Fn_f)VT(loco, 0x74))(loco);
-
-                Vec3_s00da_bdf0 v;
-                Vec3_s00da_bdf0* r = (Vec3_s00da_bdf0*)((Fn_p1)VT(t, 0xac))(t, &v);
-                r->FUN_00c8ef20();
-
-                self->MoveToPointAtSpeed(2, &v, s + s, s + s);
+                const float speed = self->GetSpeed();
+                Vec3_s00da_bdf0 vec;
+                self->GetTribe()->V_Ac()->FUN_00c8ef20(&vec);
+                self->MoveToPointAtSpeed(2, &vec, speed * 2.0f, speed * 2.0f);
                 st->mi08 = 6;
-                return true;
             }
         }
         break;
 
     case 6:
-        if (static_cast<CLoco&>(*self).IsNearGoal())
+        if (self->IsNearGoal())
             return FUN_00da6270(self, 6);
         break;
     }
-
     return true;
 }
 

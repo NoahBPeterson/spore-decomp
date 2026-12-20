@@ -769,8 +769,13 @@ bool PaintHandler::HandleGonzagoMessage(uint32_t id, uint32_t data)
     (void)data;
     if (id == 0x0462c656) {
         if (mpTransitionData != 0) {
-            MessageServer()->s11((uint32_t)(PaintSystemHost::HostOf(this) ? this : 0),
-                                 0x0462c656, (void*)0xffffd8f1u);
+            // post `this` only when the host base (this - 0x1c) is non-null
+            uint32_t post;
+            if (this != (PaintHandler*)0x1c)
+                post = (uint32_t)this;
+            else
+                post = 0;
+            MessageServer()->s11(post, 0x0462c656, (void*)0xffffd8f1u);
             mpTransitionData->Finish(0);
             ITransitionData* pOldTransition = mpTransitionData;
             if (pOldTransition != 0) {

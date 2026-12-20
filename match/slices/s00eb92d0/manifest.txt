@@ -3,3 +3,4 @@ slices/s00eb92d0/s00eb92d0.cpp  ?Destroy@cLargeViewOuter@@QAEXXZ  00eb92d0  /O2 
 slices/s00eb92d0/s00eb92d0.cpp  ?FUN_00eba170@@YAHPBUcFlagSrc@@PAH@Z  00eba170  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eb92d0/s00eb92d0.cpp  ?FUN_00eba540@@YA_NPBUVector3@@I@Z  00eba540  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eb92d0/s00eb92d0.cpp  ?FUN_00eba0e0@@YA_NPBUVector3@@0@Z  00eba0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00eb92d0/s00eb92d0.cpp  ?FUN_00eba480@@YAMPBUVector3@@PAH@Z  00eba480  /O2 /MD /Gy /TP /arch:SSE /fp:fast

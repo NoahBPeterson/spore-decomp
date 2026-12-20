@@ -1,0 +1,1 @@
+00d64200  4  schedule: rewritten from retail (break per case, Iter loop, vector temporaries; the result of 0x00b815a0 goes back into the water position). Left: load order in the three position + direction * radius sums and in the water - position difference

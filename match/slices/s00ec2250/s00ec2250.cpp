@@ -135,54 +135,69 @@ struct CObj {
 #define ReleaseAutoRef(o)   ((void(__thiscall*)(void*))VFN(o, 0xc0))(o)
 
 // ---------------------------------------------------------------- 0x00ec2250
+struct PointerC6c0200 { void* Get6c0200(); };              // 0x006c0200
+struct SpatialPart { unsigned char pad[4]; };
+struct CreatureHead { unsigned char pad[0xc0]; };
+struct CreatureWithSpatial : CreatureHead, SpatialPart {};  // the spatial base sits at +0xc0
+
+// the original vector class has a user-written copy constructor; it decides the register order
+struct CopiedVector3 : Vec3 { CopiedVector3() {} CopiedVector3(const Vec3& v) { x = v.x; y = v.y; z = v.z; } };
+
+void TouchFloat(float* p);
+
+// Animation that goes with the creature's carried food kind (same table as 0x00ebfdc0).
+static __forceinline unsigned int PickupAnimation(void* c)
+{
+    switch (Sub47d0(c)) {
+    case 1:  return 0x7c7c136;
+    case 2:  return 0x7c7bb42;
+    case 3:  return 0x7c7bb42;
+    case 4:  return 0x7c7b779;
+    case 5:  return 0x7c7b779;
+    default: return 0x7c7bb42;
+    }
+}
+
 // @ 0x00ec2250
 char FUN_00ec2250(void* c, int a2, int a3, int a4, int a5, PickupTimer* t, float f7, float dt)
 {
+    void* creature = c;
+    int never = 0;
+    if (never)
+        TouchFloat(&dt);
     t->time += dt;
     if (t->active != 0) {
-        if (t->anim == 0 || AnimFinished(c, t->anim) != 0) {
-            Vec3 pos = *(Vec3*)Position(Noun1(c));
-            float f = k64;
-            void* q = ((void*(__thiscall*)(void*))0x006c0200)(c);
+        if (t->anim == 0 || AnimFinished(creature, t->anim) != 0) {
+            CopiedVector3 pos(*(Vec3*)Position(Noun1(creature)));
+            float& f = (float&)c;
+            f = k64;
+            void* q = ((PointerC6c0200*)creature)->Get6c0200();
             if (q != 0) {
-                pos = *(Vec3*)((char*)q + 4);
+                *(Vec3*)&pos = *(Vec3*)((char*)q + 4);
                 f = *(float*)(*(int*)((char*)q + 0x28) +
                               *(int*)(*(int*)(g_16c7aa4 + 0x78) + 0xb8) * 0x34);
             }
-            float lim = ResourceScaledFloat((char*)c + 0xc0);
-            if (lim > f) {
+            float lim = ResourceScaledFloat((SpatialPart*)(CreatureWithSpatial*)creature);
+            if (f > lim) {
                 Vec3 target;
-                MakeRandomWorldPosition(PlanetModel(), &target, &pos, 0.0f, lim);
+                MakeRandomWorldPosition(PlanetModel(), &target, &pos, 0.0f, f);
                 if (FUN_00b7e3e0(PlanetModel(), &target) == 0) {
                     t->active = 0;
-                    t->time = kZero;
-                    MoveToPointAtSpeed(c, 2, &target, 1.0f, 2.0f);
-                    FUN_00c14750(c, 0);
-                    return 1;
+                    t->time = 0.0f;
+                    MoveToPointAtSpeed(creature, 2, &target, 1.0f, 2.0f);
+                    FUN_00c14750(creature, 0);
                 }
             }
         }
-        return 1;
+    } else if (IsNearGoal((char*)creature + 0xc0) == 0 &&
+        (*(unsigned char*)((char*)creature + 0x330) & 1) == 0 &&
+        !(t->time > k120)) {
+        FUN_00ec2130(creature, (PickupTimer*)((char*)t + 0xc), dt);
+    } else {
+        t->active = 1;
+        t->anim = PlayAnimation(creature, PickupAnimation(creature), 1, -1);
     }
-    if (IsNearGoal((char*)c + 0xc0) == 0 &&
-        (*(unsigned char*)((char*)c + 0x330) & 1) == 0 &&
-        t->time <= k120) {
-        FUN_00ec2130(c, (PickupTimer*)((char*)t + 0xc), dt);
-        return 1;
-    }
-    t->active = 1;
-    switch (Sub47d0(c)) {
-    case 1:
-        t->anim = PlayAnimation(c, 0x7c7c136, 1, -1);
-        return 1;
-    case 4:
-    case 5:
-        t->anim = PlayAnimation(c, 0x7c7b779, 1, -1);
-        return 1;
-    default:
-        t->anim = PlayAnimation(c, 0x7c7bb42, 1, -1);
-        return 1;
-    }
+    return 1;
 }
 
 // ---------------------------------------------------------------- 0x00ec28f0
@@ -230,7 +245,9 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState* s, float f
             t->active = 0;
             const Vec3& q = t->begin[*(int*)((char*)self + 0x164c)];
             Vec3 p;
-            p.x = q.x; p.y = q.y; p.z = q.z;
+            p.x = q.x;
+            p.y = q.y;
+            p.z = q.z;
             MoveToPointAtSpeed(self, 2, &p, ((Loco_00ec28f0*)((char*)self + 0xc0))->GetRadius(), 2.0f);
             FUN_00c14750(self, 1);
             t->time = 0.0f;
@@ -260,43 +277,47 @@ char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState* s, float f
 }
 
 // ---------------------------------------------------------------- 0x00ec2a70
+struct Vector3 : Vec3 {
+    Vector3() {}
+    Vector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vector3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct MoveTarget {
+    Vector3       destination;   // +0x00
+    unsigned char b0c;           // +0x0c
+    unsigned char pad0d[3];
+    int           f10;           // +0x10
+};
+struct MoveStimulus {
+    unsigned char pad00[0xc];
+    Vec3          position;      // +0x0c
+    int           f18;           // +0x18
+};
+static inline Vector3 Sub(const Vec3& a, const Vec3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3 Add(const Vec3& a, const Vec3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vector3 NormalizedSafe(Vec3 v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + k1e8);
+    const float inv = 1.0f / length;
+    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+}
 // @ 0x00ec2a70
-char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveState* t)
+char FUN_00ec2a70(void* c, int a2, int a3, int a4, int a5, MoveTarget* t)
 {
     V0((char*)c + 0xc0, 0xec);
-    void* h = *(void**)((char*)c + 0xb4c);
-    void* anim = PlayAnim((char*)h + 8, 0, 0x80000);
-    if (anim == 0)
+    MoveStimulus* stimulus = (MoveStimulus*)PlayAnim(*(char**)((char*)c + 0xb4c) + 8, 0, 0x80000);
+    if (stimulus == 0)
         return 0;
-    Vec3 pos;
-    pos.x = *(float*)((char*)anim + 0xc);
-    pos.y = *(float*)((char*)anim + 0x10);
-    pos.z = *(float*)((char*)anim + 0x14);
-    t->f10 = *(int*)((char*)anim + 0x18);
-    StopAnim((char*)h + 8, anim);
-    Vec3 lp = *LocoPosition((char*)c + 0xc0);
-    float dx = pos.x - lp.x;
-    float dy = pos.y - lp.y;
-    float dz = pos.z - lp.z;
-    float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + k1e8);
-    Vec3 n;
-    n.x = dx * inv;
-    n.y = dy * inv;
-    n.z = dz * inv;
-    Vec3 q;
-    q.x = n.x + lp.x;
-    q.y = n.y + lp.y;
-    q.z = n.z + lp.z;
-    Vec3* r = DirectionToSurfacePosition(PlanetModel(), &n, &q);
-    float ex = r->x - q.x;
-    float ey = r->y - q.y;
-    float ez = r->z - q.z;
-    float inv2 = 1.0f / sqrtf(ez * ez + ey * ey + ex * ex + k1e8);
-    Vec3 dir;
-    dir.x = ex * inv2;
-    dir.y = ey * inv2;
-    dir.z = ez * inv2;
-    MoveToPointAndFacingAtSpeed(c, 2, &q, &dir, 1.0f, k2);
+    t->destination.Set(stimulus->position.x, stimulus->position.y, stimulus->position.z);
+    t->f10 = stimulus->f18;
+    StopAnim(*(char**)((char*)c + 0xb4c) + 8, stimulus);
+    Vector3 pos(*LocoPosition((char*)c + 0xc0));
+    CopiedVector3 dir = NormalizedSafe(Sub(t->destination, pos));
+    Vector3 surface;
+    (Vec3&)dir = *DirectionToSurfacePosition(PlanetModel(), &surface, &Add(dir, pos));
+    dir = NormalizedSafe(Sub(dir, pos));
+    MoveToPointAndFacingAtSpeed(c, 2, &pos, &dir, 1.0f, k2);
     if (Noun(c) == 0 ||
         *(unsigned char*)((char*)Noun(c) + 0x4c8) != 0 ||
         *(int*)((char*)Noun(c) + 0x4b8) != 1)
@@ -315,29 +336,29 @@ char FUN_00ec2ce0(void* c, int a2, int a3, int a4, int a5, PickupState* t)
     t->f04 = -1;
     t->f08 = -1;
     t->b10 = 0;
-    void* h = *(void**)((char*)c + 0xb4c);
-    void* anim = PlayAnim((char*)h + 8, 0, 0x40000);
+    void* anim = PlayAnim(*(char**)((char*)c + 0xb4c) + 8, 0, 0x40000);
     if (anim == 0 || *(int*)((char*)anim + 0xc) != 4)
         return 0;
     if (FUN_00c0f4f0(c) == 0) {
-        ClearStimuli((char*)h + 8, 0, 0x40000);
+        ClearStimuli(*(char**)((char*)c + 0xb4c) + 8, 0, 0x40000);
         return 0;
     }
+    void*& r = t->anim;
     void* id = FUN_00d998d0(anim, 0x1186577);
-    OBJ(&t->anim)->Assign(id);
-    if (t->anim != 0 && FUN_00c0f8f0(c, t->anim) != -1)
+    OBJ(&r)->Assign(id);
+    if (r != 0 && FUN_00c0f8f0(c, r) != -1)
         return 0;
     if (FUN_00c0f5f0(c) != 0) {
         FUN_00c15bd0(c, 0, 0);
         if (FUN_00c0f5f0(c) != 0)
             return 0;
     }
-    if (*(float*)(*(int*)((char*)c + 0xb20) + 0x590) == kZero)
+    if (*(float*)(*(int*)((char*)c + 0xb20) + 0x590) == 0.0f)
         t->b10 = 1;
-    if (t->anim != 0) {
-        if (FUN_00c13c60(c, t->anim, 0) == 0)
+    if (r != 0) {
+        if (FUN_00c13c60(c, r, 0) == 0)
             return 0;
-        int q = (int)FUN_00d7cf90(&t->anim);
+        int q = (int)FUN_00d7cf90(&r);
         if (q != 0 && *(int*)(q + 0x108) != 0)
             return 0;
     }

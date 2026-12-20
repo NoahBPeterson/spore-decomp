@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00da6f60  19  FUN_00da6f60 (/O2 /MD /Gy /TP /arch:SSE /fp:fast): complete reconstruction of the three-way stimulus weight test (both 116 bytes); the original lays the true (1.0f) block first with a `jne`-to-false third branch and no frame, ours lays the false block first with `je`-to-true; MSVC block-ordering artifact

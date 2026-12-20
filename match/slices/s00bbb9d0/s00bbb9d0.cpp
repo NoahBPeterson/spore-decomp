@@ -299,6 +299,9 @@ void* StarGridNextFree(const int* self, int* pos)
 }
 
 // ===========================================================================
+static __forceinline const float* LoadP(const float* const& m) { return m ? m : (const float*)0; }
+static __forceinline const short* LoadS(const short* const& m) { return m ? m : (const short*)0; }
+static __forceinline int LoadI(const int& m) { return m ? m : 0; }
 // @ 0x00bbbe60
 // Publish one record measure pair into the two coordinate measure lists and
 // run the four sift passes, or (when the record is part of a group) write the
@@ -307,9 +310,9 @@ void* StarGridNextFree(const int* self, int* pos)
 void StarGridInsertMeasure(const int* self, int index, const float* pa, const float* pb)
 {
     const int* s = self;
-    const short* rec = (const short*)(s[5] + index * 0x10);
+    const short* rec = (const short*)(LoadI(s[5]) + index * 0x10);
 
-    if ((*(const uint16_t*)((const char*)rec + 0x0c) & 0x8000u) != 0) {
+    if ((*(const uint16_t*)((const char*)LoadS(rec) + 0x0c) & 0x8000u) != 0) {
         *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x08) & 0x7fff) * 8)
             = pa[0];
         *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x0c) & 0x7fff) * 8)
@@ -319,27 +322,29 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
         *(float*)(s[13] + 4 + ((int)*(const short*)((const char*)rec + 0x0e) & 0x7fff) * 8)
             = pb[1];
     } else {
-        const short* pk = (const short*)((const char*)rec + 0x0c);
+        const short* pk = (const short*)((const char*)LoadS(rec) + 0x0c);
+        const float* qa = pa;
+        const float* qb = LoadP(pb);
         const int* const* listBase = (const int* const*)(s + 9);
         for (int k = 0; k < 2; ++k, ++listBase, ++pk) {
             const char* list = (const char*)*listBase;
             float* e0 = (float*)(list + pk[-2] * 8);
             float* e1 = (float*)(list + pk[0] * 8);
 
-            if (pa[k] < e0[1]) {
-                e0[1] = pa[k];
+            if (qa[k] < e0[1]) {
+                e0[1] = qa[k];
                 StarGridSiftDownEq1((void*)self, k, index, 0);
             }
-            if (pb[k] > e1[1]) {
-                e1[1] = pb[k];
+            if (qb[k] > e1[1]) {
+                e1[1] = qb[k];
                 StarGridSiftUpEq0((void*)self, k, index, 0);
             }
-            if (pa[k] > e0[1]) {
-                e0[1] = pa[k];
+            if (qa[k] > e0[1]) {
+                e0[1] = qa[k];
                 StarGridResolveEq1((void*)self, k, index, 0);
             }
-            if (pb[k] < e1[1]) {
-                e1[1] = pb[k];
+            if (qb[k] < e1[1]) {
+                e1[1] = qb[k];
                 StarGridResolveEq0((void*)self, k, index, 0);
             }
         }

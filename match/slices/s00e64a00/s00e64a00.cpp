@@ -674,27 +674,34 @@ unsigned* KeyMap4::operatorIndex(unsigned* key) {
 }
 
 // ------------------------------------------------------------------
+// ---- intrusive-ref helpers (refcount at +8) ----
+static __forceinline void RcAdd(Ref* p) { _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1); }
+static __forceinline void RcRel(Ref* p) {
+  long* c = (long*)((char*)p + 8);
+  _InterlockedExchangeAdd(c, -1);
+  long cur = _InterlockedExchangeAdd(c, 0);
+  if (cur < 1) _InterlockedExchangeAdd(c, 1);
+  else         _InterlockedExchangeAdd(c, 0);
+}
+struct IPtr {
+  Ref* m;
+  IPtr(Ref* p) : m(p) { if (m) RcAdd(m); }
+  ~IPtr() { if (m) RcRel(m); }
+};
+
 // @ 0x00e65970
-//  intrusive-ptr push_back (refcount at +8)
 void RefVecOwner::push(Ref* p) {
-  if (p) _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
-  RefPtrVec* v = (RefPtrVec*)((char*)this + 0x14);
+  IPtr t(p);
+  RefPtrVec* v = &vec;
   void** endp = (void**)v->mpEnd;
   if (endp < (void**)v->mpCap) {
     v->mpEnd = endp + 1;
     if (endp) {
       *endp = p;
-      if (p) _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
+      if (p) RcAdd(t.m);
     }
   } else {
-    v->doInsertRef(endp, (void**)&p);
-  }
-  if (p) {
-    long* c = (long*)((char*)p + 8);
-    _InterlockedExchangeAdd(c, -1);
-    long cur = _InterlockedExchangeAdd(c, 0);
-    if (cur < 1) _InterlockedExchangeAdd(c, 1);
-    else         _InterlockedExchangeAdd(c, 0);
+    v->doInsertRef(endp, (void**)&t);
   }
 }
 

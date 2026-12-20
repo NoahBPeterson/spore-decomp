@@ -5,3 +5,6 @@ slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec30b0@@YAMPAX@Z  00ec30b0  /O2 /MD /Gy /
 slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec2e30@@YAXPAXHHHHPAUPickupState@@@Z  00ec2e30  /O2 /MD /Gy /TP /arch:SSE
 slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec2f30@@YAPAXPAX@Z  00ec2f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec28f0@@YADPAXHHHHPAUJumpState@@MM@Z  00ec28f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec2250@@YADPAXHHHHPAUPickupTimer@@MM@Z  00ec2250  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec2ce0@@YADPAXHHHHPAUPickupState@@@Z  00ec2ce0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00ec2250/s00ec2250.cpp  ?FUN_00ec2a70@@YADPAXHHHHPAUMoveTarget@@@Z  00ec2a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -7,3 +7,5 @@ slices/s00aa0ed0/s00aa0ed0.cpp  ?CopyCurveRangeBackward@@YAPAUcAnimationCurve@@P
 slices/s00aa0ed0/s00aa0ed0.cpp  ?EmitBurst@cMetaParticlesEffect@@QAEXM@Z  0x00aa14f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00aa0ed0/s00aa0ed0.cpp  ??0cAnimationCurve@@QAE@ABU0@@Z  00aa1cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00aa0ed0/s00aa0ed0.cpp  ?EmitRate@cMetaParticlesEffect@@QAEXM@Z  00aa1290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00aa0ed0/s00aa0ed0.cpp  ?EmitDefault@cMetaParticlesEffect@@QAEXM@Z  00aa0ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00aa0ed0/s00aa0ed0.cpp  ?ApplyEffect@cMetaParticlesEffect@@QAEXMMPAUcEffectParams@@@Z  00aa1610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

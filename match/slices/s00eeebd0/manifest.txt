@@ -3,3 +3,6 @@ slices/s00eeebd0/s00eeebd0.cpp  ?erase@?$Vector@UKey_@@UKeyAllocator@@@@QAEPAUKe
 slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef7d0@@YAXPAUEditorModelList@@@Z  00eef7d0
 slices/s00eeebd0/s00eeebd0.cpp  ?DoInsertValue@?$Vector@UEntry32@@USPVectorAllocator@@@@QAEXPAUEntry32@@ABU2@@Z  00eeefb0  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef4b0@@YAXPAU?$Vector@UEntry32@@USPVectorAllocator@@@@@Z  00eef4b0  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eeebd0@@YAMUValueKey@@M@Z  00eeebd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef170@@YAXPAXH@Z  00eef170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00eeebd0/s00eeebd0.cpp  ?DoInsertValue@?$Vector@UKey_@@UKeyAllocator@@@@QAEXPAUKey_@@ABU2@@Z  00eeee80  /O2 /MD /Gy /EHsc /TP /fp:fast

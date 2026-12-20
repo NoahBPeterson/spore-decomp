@@ -180,13 +180,14 @@ void FUN_00da8630(int self)
 
 // @ 0x00da9020
 struct CreatureTribeRef { void* GetTribe(); };        // 0x00c22f50 thiscall
-float10 IN_HUT_IN_DANGER_Decide(int self, double d, int a3, int a4, int a5, int a6, int a7)
+float10 IN_HUT_IN_DANGER_Decide(int selfi, double d, int a3, int a4, int a5, int a6, int a7)
 {
-    if (FUN_00da6920((void*)self, d, a3, a4, a5, a6, a7) == 0.0f)
+    char* self = (char*)selfi;
+    if (FUN_00da6920(self, d, a3, a4, a5, a6, a7) == 0.0f)
         return (float10)0;
     void* tribe = ((CreatureTribeRef*)self)->GetTribe();
     void* target = (*(void*(__thiscall**)(void*))(*(int*)tribe + 0xac))(tribe);
-    int kind = *(int*)(*(int*)(self + 0xb4c) + 0x1d8);
+    int kind = *(int*)(*(int*)((char*)self + 0xb4c) + 0x1d8);
     if (kind != 0x4e3ed72 && kind != 0x4611758)
         return (float10)0;
     void* targetPos = (char*)target + 0x34;
@@ -200,7 +201,8 @@ float10 IN_HUT_IN_DANGER_Decide(int self, double d, int a3, int a4, int a5, int 
     float rA = (*(float(__thiscall**)(void*))(*(int*)targetPos + 0x70))(targetPos);
     float rB = (*(float(__thiscall**)(void*))(*(int*)selfPos + 0x70))(selfPos);
     float r = rA - rB;
-    if (r * r > delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)
+    float s = delta.z * delta.z + delta.y * delta.y + delta.x * delta.x;
+    if (s < r * r)
         return (float10)1;
     return (float10)0;
 }

@@ -1,5 +1,3 @@
-01172e10
-01173130
-01173460
+01172e10  76  regalloc: needs /arch:SSE /fp:fast, not VC7.1. With the body of 0x01171ba0 as a static function in this file its input arrives in eax as in retail, and 8 lines differ: retail keeps the phase in ebx with add/and, ours uses lea into ecx. 64 groupings of the index arithmetic and a flag sweep gave the same code; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 01173730  57  other: the committed body is wrong (it computes y = state[0]*state[1] once and runs the loop backwards). Retail: y = state[0]; i = 0; do { y = y * state[1] + state[2] * in[i]; out[i] = y; } while (++i < n); state[0] = y; (forward, no n test, y kept on the x87 stack). Built without /arch:SSE (retail is x87) that do/while is 53 bytes vs 57, same arithmetic; for (i < n) unrolls (173), a negative index from in + n / out + n gives 62, /Oy- changes nothing. What is left is __asm-shaped: push ebp frame, ebx and a dummy `push ecx` slot saved, eax/edx preserved (retail's kill set is ecx only), leave; no C++ gives that, so it needs inline asm and a maintainer's asm-approved. prove.py on the do/while: L2 (kill sets differ), angr cannot bound the loop, DDEC does not support x87 (flds).
 01173770

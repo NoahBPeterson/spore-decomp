@@ -252,7 +252,8 @@ bool __fastcall FUN_00c0bb90(CB*);
 extern "C" {
 void  __fastcall FUN_00c050b0(CB*);
 void  __fastcall FUN_00c03f90(CB*);
-int   __cdecl FUN_00d998f0(void*);
+struct PtrArg { void* p; PtrArg(void* x) : p(x) {} };
+extern "C" int __cdecl FUN_00d998f0(PtrArg);
 float __fastcall FUN_00bfc490(void*);
 void  __fastcall FUN_00ae6670(RefHolder*);
 }
@@ -262,12 +263,14 @@ extern char g_1571798[];
 extern char g_157a1f8[];
 extern char g_1574258[];
 
+static inline bool IsFrozen(const CB* c) { return (c->mGeneralFlags >> 9) & 1; }   // bit 9 of +0xb58
+
 // @ 0x00c0acd0
 void Simulator::cCreatureBase::Update(unsigned int delta)
 {
   if (this->mp_1674 == 0) return;
   if (this->mb_b63) {
-    (*(void (__thiscall**)(CB*, int))(*(void***)this)[0xc8 / 4])(this, 1);
+    ((void (__thiscall*)(CB*, int))(*(void***)this)[0xc8 / 4])(this, 1);
     return;
   }
   if (this->m_1670 > delta)
@@ -276,14 +279,14 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
     this->m_1670 = 0;
 
   float dt = (float)delta * g_13f9428;
-  (*(void (__thiscall**)(CB*, int))(*(void***)this)[0xac / 4])(this, 0);
+  ((void (__thiscall*)(CB*, int))(*(void***)this)[0xac / 4])(this, 0);
 
-  if (((this->mGeneralFlags >> 9) & 1) == 0 && this->m_eac == 2)
+  if (!IsFrozen(this) && this->m_eac == 2)
     ((F_c0d0c0*)this)->f(1, FUN_00c0bb90(this));
 
   if (!this->mbDead) {
     ((F_bc9cc0*)this->mp_1624)->f(dt);
-    (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x88 / 4])(this, dt);
+    ((void (__thiscall*)(CB*, float))(*(void***)this)[0x88 / 4])(this, dt);
   }
 
   this->mpOrders->Tick(dt);
@@ -292,10 +295,10 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
       ((this->mFlags & 0x1000) == 0 || !this->mb_137))
     FUN_00c050b0(this);
 
-  if (((this->mGeneralFlags >> 9) & 1) == 0)
+  if (!IsFrozen(this))
     ((F_c09410*)this)->f(dt);
 
-  if ((*(bool (__thiscall**)(CB*))(*(void***)this)[0x2c / 4])(this))
+  if (((bool (__thiscall*)(CB*))(*(void***)this)[0x2c / 4])(this))
     return;
   if (this->mbCasted && !this->mb_135)
     return;
@@ -306,22 +309,22 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
   } else {
     ((F_c05810*)this)->f(dt);
     if (!this->mbDead && FUN_00c0e420(this) && this->mpAnimCreature != 0 &&
-        FUN_00a02ba0(this->mpAnimCreature) < 1)
+        FUN_00a02ba0(this->mpAnimCreature) <= 0)
       ((F_c14750*)this)->f(0);
   }
 
-  (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x70 / 4])(this, dt);
-  if (((this->mGeneralFlags >> 9) & 1) != 0)
+  ((void (__thiscall*)(CB*, float))(*(void***)this)[0x70 / 4])(this, dt);
+  if (IsFrozen(this))
     ((F_c03ec0*)this)->f(dt);
-  (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x64 / 4])(this, dt);
-  (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x68 / 4])(this, dt);
+  ((void (__thiscall*)(CB*, float))(*(void***)this)[0x64 / 4])(this, dt);
+  ((void (__thiscall*)(CB*, float))(*(void***)this)[0x68 / 4])(this, dt);
   ((F_c1cdd0*)this)->f(delta);
   ((F_c1aad0*)this)->f(delta);
   ((F_c05a80*)this)->f(dt);
-  (*(void (__thiscall**)(CB*, unsigned int))(*(void***)this)[0x6c / 4])(this, delta);
+  ((void (__thiscall*)(CB*, unsigned int))(*(void***)this)[0x6c / 4])(this, delta);
 
   if (this->m_169c != 0.0f) {
-    if (dt <= this->m_169c && FUN_00d998f0(this->mp_1698) != 0) {
+    if (!(dt > this->m_169c) && FUN_00d998f0(PtrArg(this->mp_1698)) != 0) {
       this->m_169c -= dt;
     } else {
       this->m_169c = 0.0f;
@@ -767,7 +770,15 @@ struct Word3 {                             // a float triple moved as words
   int x, y, z;
   Word3& operator=(const Word3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-static inline Word3 ZeroWords() { Word3 w; w.x = 0; w.y = 0; w.z = 0; return w; }
+struct PlainWords { int x, y, z; };       // the same without the operator: cl then copies it through registers
+static inline PlainWords ZeroWords()
+{
+  PlainWords w;
+  w.x = 0;
+  w.y = 0;
+  w.z = 0;
+  return w;
+}
 
 // @ 0x00c0bc20
 bool SP::cSPCreatureBase::Write(void* stream) const
@@ -790,7 +801,7 @@ bool SP::cSPCreatureBase::Write(void* stream) const
        (*(bool (__thiscall**)(void*))(*(char**)((char*)self + 0xc0) + 0x58))((char*)self + 0xc0)))
     *(Word3*)&self->mPosX = *(const Word3*)((char*)self->mpSpecies + 0x504);
   else
-    *(Word3*)&self->mPosX = ZeroWords();
+    *(PlainWords*)&self->mPosX = ZeroWords();
 
   ((F_bc9a80*)*(void**)((char*)self + 0xb4c))->f(stream);
 
