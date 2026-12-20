@@ -1,9 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?Reset@GoalState@@QAEXXZ  009e6740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?MergeThisBIdx@GoalState@@QAEXI@Z  009e6750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/ik_solver.cpp  ?IkCreatureClear@@YAXPAUIkCreature@@@Z  009e6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?MergeChild@GoalState@@QAEXII@Z  009e67c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/ik_solver.cpp  ?FollowBodyRig@IKContext@@QAEXPAUBody@@@Z  009f16a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?ConstructEx@IkBonePair@@QAEPAU1@PAUBody@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@M01MMI@Z  009e6a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/ik_solver.cpp  ?ComputeBodyParticles@IKContext@@QAEXPAUBody@@@Z  009f1730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?BuildCoefficients@IkBonePair@@QAEXMMMM@Z  009e6b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?IkCreatureClear@@YAXPAUIkCreature@@@Z  009e6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?FollowBodyRig@IKContext@@QAEXPAUBody@@@Z  009f16a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?ComputeBodyParticles@IKContext@@QAEXPAUBody@@@Z  009f1730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  _FUN_009f9b40  009f9b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,4 +1,4 @@
-// src/game/Havok/_at_01100000.cpp -- migrated from slice(s) s0110e510, s0110cec0, s01105630, s0110fe20, s0110fa20, s0110dd70, s0110b3a0, s0110ad70, s0110a0d0, s011090b0, s01108460, s01107270, s01106490, s01102fc0, s01102010, s01101c00, s01100cf0 by tools/migrate/rewrite.py
+// src/game/Havok/_at_01100000.cpp -- migrated from slice(s) s0110c160, s0110e510, s0110cec0, s01105630, s0110fe20, s0110fa20, s0110dd70, s0110b3a0, s0110ad70, s0110a0d0, s011090b0, s01108460, s01107270, s01106490, s01102fc0, s01102010, s01101c00, s01100cf0 by tools/migrate/rewrite.py
 // Object file: Havok/_at_01100000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -1531,6 +1531,56 @@ __forceinline bool hkGsk_s0110_e510::addSupportVertexB(const hkConvexShape_s0110
     return true;
 }
 // ---- items of slice s0110e510 end
+
+// ---- items of slice s0110c160 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const signed char DAT_014a5e72[];
+extern const signed char DAT_014a5e70[];
+struct hkVector4_s0110_c160 {
+    float x, y, z, w;
+};
+struct hkGskOut_s0110_c160 {
+    hkVector4_s0110_c160 mVector_00;   // 0x00
+    hkVector4_s0110_c160 mPlane_10;    // 0x10
+    float     mInW_20;      // 0x20
+    float     mFactor_24;   // 0x24
+};
+struct hkGsk_s0110_c160 {
+    int mCountA_00;             // 0x00
+    int mCountB_04;             // 0x04
+    char pad_08[0xc];
+    int mFlag_14;               // 0x14
+    char pad_18[8];
+    hkVector4_s0110_c160 mPlaneA_20;       // 0x20
+    char pad_30[0x70];
+    hkVector4_s0110_c160 mPlaneB_a0;       // 0xa0
+    char pad_b0[0x70];
+    hkVector4_s0110_c160 mNormal_120;      // 0x120
+    hkVector4_s0110_c160 mPlaneC_130;      // 0x130
+    char      pad_140[0x20];    // 0x140
+    float     mA_160;           // 0x160
+    float     mB_164;           // 0x164
+    float     mC_168;           // 0x168
+    int       mD_16c;           // 0x16c
+    int       mE_170;           // 0x170
+
+    // 0x00c330
+    unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);
+    // 0x00c720
+    int subdivideTriangle(float* other, float* tri, int* pA, int* pB, char flag,
+                          int param7);
+    // 0x00cde0
+    void convertFeatureToClosestDistance(const hkVector4_s0110_c160& in, hkGskOut_s0110_c160& out);
+};
+struct ClosestLineSegLineSegResult {
+    float p0[4];      // 0x00  point on segment A
+    float d0[4];      // 0x10  point on segment B
+    float dir[4];     // 0x20  A - B
+    float dist2;      // 0x30  |dir|^2
+    char  pad_34[0x50];
+};
+unsigned int __cdecl FUN_01105940(const float* a0, const float* a1, const float* b0,
+                                  const float* b1, ClosestLineSegLineSegResult* result);
+// ---- items of slice s0110c160 end
 
 // @ 0x01100cf0
 int __cdecl FUN_01100cf0(hkCollisionDispatcher_s0110_0cf0* dispatcher, int typeA, int typeB)
@@ -3874,6 +3924,40 @@ struct hkGsk_s0110c330 {
     unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);
 };
 
+// @ 0x0110c160
+int __fastcall TriangleHalfspaceResolve(int /*unused*/, float* tri, const float* point, float* out)
+{
+    float* pfVar11 = tri + 2;
+    for (int i = 0; i < 3; i++, pfVar11 += 4) {
+        int iA = (int)(char)DAT_014a5e72[i];
+        int iB = (int)(char)DAT_014a5e70[i];
+        if (!(out[iA] < 0.0f) && !(out[iB] < 0.0f)) {
+            float ax = tri[iA * 4 + 0] - pfVar11[-2];
+            float ay = tri[iA * 4 + 1] - pfVar11[-1];
+            float az = tri[iA * 4 + 2] - pfVar11[0];
+            float bx = tri[iB * 4 + 0] - pfVar11[-2];
+            float by = tri[iB * 4 + 1] - pfVar11[-1];
+            float bz = tri[iB * 4 + 2] - pfVar11[0];
+            float cx = tri[0xc] - pfVar11[-2];
+            float cy = tri[0xd] - pfVar11[-1];
+            float cz = tri[0xe] - pfVar11[0];
+            float px = point[0] - pfVar11[-2];
+            float py = point[1] - pfVar11[-1];
+            float pz = point[2] - pfVar11[0];
+            if ((cx * ax + (cy * ay + cz * az)) * (px * bx + (py * by + pz * bz))
+                <= (px * ax + (py * ay + pz * az)) * (cx * bx + (cy * by + cz * bz))) {
+                out[iA] = -1.0f;
+            } else {
+                out[iB] = -1.0f;
+            }
+        }
+    }
+    if (0.0f < out[0]) return 0;
+    if (0.0f < out[1]) return 1;
+    if (out[2] <= 0.0f) return -1;
+    return 2;
+}
+
 // @ 0x0110c330
 unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float* tri, int supportType) {
     float e20 = tri[8] - tri[4];
@@ -3968,6 +4052,45 @@ unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float*
         }
     }
     return mask;
+}
+
+
+// @ 0x0110cde0
+void hkGsk_s0110_c160::convertFeatureToClosestDistance(const hkVector4_s0110_c160& in, hkGskOut_s0110_c160& out)
+{
+    out.mInW_20 = in.w;
+    out.mVector_00.x = in.x;
+    out.mVector_00.y = in.y;
+    out.mVector_00.z = in.z;
+    out.mVector_00.w = in.w;
+
+    if (mCountA_00 == 1) {
+        out.mPlane_10.x = mPlaneA_20.x;
+        out.mPlane_10.y = mPlaneA_20.y;
+        out.mPlane_10.z = mPlaneA_20.z;
+        out.mPlane_10.w = mPlaneA_20.w;
+        out.mFactor_24 = 1.0f;
+        return;
+    }
+    int cntB = mCountB_04;
+    if (cntB == 1) {
+        float f = in.w;
+        out.mPlane_10.x = mPlaneB_a0.x;
+        out.mPlane_10.y = mPlaneB_a0.y;
+        out.mPlane_10.z = mPlaneB_a0.z;
+        out.mPlane_10.w = mPlaneB_a0.w;
+        out.mPlane_10.x = f * out.mVector_00.x + out.mPlane_10.x;
+        out.mPlane_10.y = f * out.mVector_00.y + out.mPlane_10.y;
+        out.mPlane_10.z = f * out.mVector_00.z + out.mPlane_10.z;
+        out.mPlane_10.w = f * out.mVector_00.w + out.mPlane_10.w;
+        out.mFactor_24 = 0.0f;
+        return;
+    }
+    out.mPlane_10.x = mPlaneC_130.x;
+    out.mPlane_10.y = mPlaneC_130.y;
+    out.mPlane_10.z = mPlaneC_130.z;
+    out.mPlane_10.w = mPlaneC_130.w;
+    out.mFactor_24 = 0.5f;
 }
 
 // @ 0x0110d1d0

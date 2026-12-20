@@ -63,6 +63,8 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/FunctionalMatch/Constraint.h"
+#include "SP/cLocalInputState.h"
 void operator delete[](void*);  // 0x00f47380
 extern "C" int FUN_00efc910() throw(...);  // 0x00efc910
 extern "C" int* FUN_00efc8f0() throw(...);  // 0x00efc8f0
@@ -2700,6 +2702,215 @@ void* __cdecl FUN_0067dcd0();                                    // 0x0067dcd0 G
 extern "C" bool __cdecl GetPropertyAsText(void* prop, int id, void* cs);  // 0x006a1360
 // ---- items of slice s00eede20 end
 
+// ---- items of slice s00eef810 begin (TODO(rewrite): local stubs, replace by canonical classes)
+inline void SpFree_s00ee_f810(void* p)
+{
+    if (p && ((int*)p)[-1])
+        delete[] (char*)p;
+}
+struct Key3 { uint32_t mInstance, mType, mGroup; };
+struct UintVec_s00ee_f810 {   // eastl::vector<uint32_t, sp_vector_allocator>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
+    UintVec_s00ee_f810() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~UintVec_s00ee_f810() { SpFree_s00ee_f810(mpBegin); }
+    void reserve(uint32_t n);                                  // 0x004E0880
+    void DoInsertValue(uint32_t* pos, const uint32_t& v);      // 0x004558A0
+    void push_back(const uint32_t& v)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* p = mpEnd++;
+            if (p)
+                *p = v;
+        } else
+            DoInsertValue(mpEnd, v);
+    }
+};
+struct KeyVec_s00ee_f810 {    // eastl::vector<ResourceKey>
+    Key3* mpBegin;
+    Key3* mpEnd;
+    Key3* mpCapacity;
+    uint32_t mAllocator[2];
+    KeyVec_s00ee_f810() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVec_s00ee_f810() { SpFree_s00ee_f810(mpBegin); }
+};
+struct FixedUintVec {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mHeader[3];
+    uint32_t mBuffer[5];
+    FixedUintVec()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 5;
+        mHeader[2] = 0;
+    }
+    ~FixedUintVec() { SpFree_s00ee_f810(mpBegin); }
+    void push_back(const uint32_t& v);                         // 0x0062DEE0
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct VerbEntry { uint32_t mId; uint32_t pad[12]; };
+struct VerbVec {
+    VerbEntry* mpBegin;
+    VerbEntry* mpEnd;
+    VerbEntry* mpCapacity;
+    uint32_t mAllocator[2];
+    VerbVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoDestroyValues(VerbEntry* first, VerbEntry* last);   // 0x00646D70
+    ~VerbVec()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        SpFree_s00ee_f810(mpBegin);
+    }
+};
+void FillVerbList(uint32_t id, VerbVec* out);                  // 0x00661900 (cdecl)
+class IMsgHandler_s00ee_f810 { public: virtual ~IMsgHandler_s00ee_f810() {} };      // vtable 0x013EB394
+class IdQuery_s00ee_f810 : public IMsgHandler_s00ee_f810 {    // constructed at 0x00669360
+public:
+    IdQuery_s00ee_f810(uint32_t id, const UintVec_s00ee_f810& ids);
+    UintVec_s00ee_f810 mIds;       // 0x04
+    uint32_t pad[1];
+    uint32_t mId;       // 0x18
+};
+struct IResourceManager_s00ee_f810 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool Accept(const Key3* pKey, int a, int b, int c, int d, int e);    // 0x0C
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1C();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2C();
+virtual void v30();
+virtual void v34();
+    virtual void ResolveQuery(KeyVec_s00ee_f810* out, IdQuery_s00ee_f810* pQuery, int flags);          // 0x38
+};
+IResourceManager_s00ee_f810* GetManager_s00ee_f810();                                // 0x0067DCD0
+class RandomLinearCongruential_s00ee_0080 {
+public:
+    uint32_t RandomUint32Uniform(uint32_t n);   // 0x00A68FB0
+};
+extern RandomLinearCongruential_s00ee_0080 sMathRandom_s00ee_f810;                   // 0x01601760
+namespace SP {
+namespace FunctionalMatch {
+enum EqualConstraint_s00ee_f810 { kEquals_s00ee_f810 = 0 };
+}
+}
+namespace SP {
+namespace FunctionalMatch {
+enum AnyConstraint { kAny = 0 };
+}
+}
+namespace SP {
+namespace FunctionalMatch {
+struct Constraint_s00ee_f810;
+}
+}
+namespace SP {
+namespace FunctionalMatch {
+struct ConstraintVec {   // eastl::vector<Constraint, sp_vector_allocator>
+    Constraint_s00ee_f810* mpBegin;
+    Constraint_s00ee_f810* mpEnd;
+    Constraint_s00ee_f810* mpCapacity;
+    uint32_t mAllocator[2];
+    ConstraintVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ConstraintVec(const ConstraintVec& x);                     // 0x004E38D0
+    ~ConstraintVec();                                          // 0x004E1780
+    void push_back(const Constraint_s00ee_f810& c);                       // 0x004E18E0
+    void DoInsertValue(Constraint_s00ee_f810* pos, const Constraint_s00ee_f810& c);  // 0x004E39D0
+    uint32_t size() const;
+};
+}
+}
+namespace SP {
+namespace FunctionalMatch {
+struct Constraint_s00ee_f810 {
+    uint32_t mParameter;
+    uint32_t mType;
+    int mMin, mMax;
+    ConstraintVec mConstraints;
+    Constraint_s00ee_f810(uint32_t param, EqualConstraint_s00ee_f810, int value);    // 0x00558960
+    Constraint_s00ee_f810(AnyConstraint, ConstraintVec subs);             // 0x00558AE0
+    Constraint_s00ee_f810(const Constraint_s00ee_f810& x);                           // 0x00606880
+    ~Constraint_s00ee_f810();                                             // 0x006066F0
+};
+}
+}
+namespace SP {
+namespace FunctionalMatch {
+__forceinline void PushBackInline(ConstraintVec& v, const Constraint_s00ee_f810& c)
+{
+    if (v.mpEnd < v.mpCapacity) {
+        Constraint_s00ee_f810* p = v.mpEnd;
+        v.mpEnd = p + 1;
+        if (p)
+            new (p) Constraint_s00ee_f810(c);
+    } else
+        v.DoInsertValue(v.mpEnd, c);
+}
+}
+}
+struct IObjectTemplateDB {
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0C();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1C();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2C();
+    virtual bool FindTemplates(KeyVec_s00ee_f810* out, int count, SP::FunctionalMatch::ConstraintVec* pConstraints);   // 0x30
+};
+IObjectTemplateDB* ObjectTemplateDB();                         // 0x0067CB40
+struct TypedObject { char pad[0x18]; int mType; };
+typedef unsigned int uint;
+#define ED_CAT2(a, b) a##b
+#define ED_CAT(a, b) ED_CAT2(a, b)
+#define V virtual void ED_CAT(ed_v, __COUNTER__)();
+#define V2 V V
+#define V4 V2 V2
+#define V8 V4 V4
+class CToolState {
+public:
+    uint8_t mFlag0;                                    // +0x00
+    uint8_t mActive;                                   // +0x01
+    uint8_t mRelative;                                 // +0x02
+    uint8_t pad03;
+    uint pad04;
+    float mX;                                          // +0x08
+    float mY;                                          // +0x0c
+    union { float f; uint u; } mDX;                    // +0x10
+    union { float f; uint u; } mDY;                    // +0x14
+    __declspec(noinline) void Enable();                // 0x00EEFF40
+    __declspec(noinline) void Disable();               // 0x00EEFF80
+    void Drag(float x, float y);                       // 0x00EEFFC0
+    __declspec(noinline) void Reset();                 // 0x00EF0060
+};
+struct IWindowManager_s00ee_f810 {
+    V
+    virtual void* GetActive();                         // +0x04
+    V8 V8 V2 V
+    virtual void* QueryPanel(int a);                   // +0x54
+    virtual void SetPanel(int a, void* v);             // +0x58
+    virtual void SetPanel2(int a, void* v);            // +0x5c
+};
+IWindowManager_s00ee_f810* WindowManager_s00ee_f810();                       // 0x0067CAA0
+// ---- items of slice s00eef810 end
+
 // @ 0x00ee0080
 void __stdcall f_ee0080(void* p_, int mode)
 {
@@ -3254,6 +3465,7 @@ void __cdecl f_ee1140(int key, char value)
     if (v.begin != 0 && v.begin[-1] != 0)
         operator delete[](v.begin);
 }
+
 // @ 0x00ee1200
 void __cdecl f_ee1200(int key, int value)
 {
@@ -3971,6 +4183,7 @@ struct Inner24_s00ee3630 {
     virtual void v4(); virtual void v5(); virtual void Update(int arg);   // +0x18
 };
 struct Obj14_s00ee3630 { char pad[0x24]; Inner24_s00ee3630 mInner; };
+
 // @ 0x00ee3630
 void Beh::F3630(int arg)
 {
@@ -5495,6 +5708,7 @@ struct Editor_00ee7e50 : Interface_00ee7e50, Shared_00ee7e50, Handler_00ee7e50, 
     virtual void Slot0();
     ~Editor_00ee7e50();
 };
+
 // @ 0x00ee7e50
 Editor_00ee7e50::~Editor_00ee7e50()
 {
@@ -6486,6 +6700,7 @@ struct Entry_00ee9be0 : EntryObject_00ee9be0, EntryCount_00ee9be0 {
     Entry_00ee9be0();
     virtual void Slot0();
 };
+
 // @ 0x00ee9be0
 Entry_00ee9be0::Entry_00ee9be0()
     : mbPressed(false),
@@ -8082,6 +8297,7 @@ float __cdecl f_00eec820(IObj2* p)
 }
 
 // ===========================================================================
+
 // @ 0x00eec870
 // ===========================================================================
 void* __cdecl f_00eec870(IObj* keyObj)
@@ -8105,6 +8321,7 @@ void* __cdecl f_00eec870(IObj* keyObj)
 }
 
 // ===========================================================================
+
 // @ 0x00eec8e0
 // ===========================================================================
 void __cdecl f_00eec8e0(int* key, char* p2, char* p3)
@@ -8125,6 +8342,7 @@ void __cdecl f_00eec8e0(int* key, char* p2, char* p3)
 }
 
 // ===========================================================================
+
 // @ 0x00eec940
 // ===========================================================================
 void __cdecl f_00eec940(int** range, int param_2)
@@ -8139,6 +8357,7 @@ void __cdecl f_00eec940(int** range, int param_2)
 }
 
 // ===========================================================================
+
 // @ 0x00eec990
 // ===========================================================================
 int __cdecl f_00eec990(int key)
@@ -8207,6 +8426,7 @@ template Entry32* uninitialized_move<Entry32>(Entry32*, Entry32*, Entry32*);
 }
 
 // ===========================================================================
+
 // @ 0x00eeca30
 // ===========================================================================
 void* __cdecl f_00eeca30(int key)
@@ -9159,3 +9379,29 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
 
 // globals this file uses, with the values the game starts with
 extern "C" { Matrix3 g_16c7870; }  // 0x016c7870
+
+
+// @ 0x00eeff40
+void CToolState::Enable()
+{
+    if (mFlag0)
+        return;
+    IWindowManager_s00ee_f810* wm = WindowManager_s00ee_f810();
+    if (wm->QueryPanel(1) == 0) {
+        mFlag0 = 1;
+        void* active = wm->GetActive();
+        wm->SetPanel(1, active);
+    }
+}
+
+// @ 0x00eeff80
+void CToolState::Disable()
+{
+    if (!mFlag0)
+        return;
+    IWindowManager_s00ee_f810* wm = WindowManager_s00ee_f810();
+    void* active = wm->GetActive();
+    if (wm->QueryPanel(1) == active)
+        wm->SetPanel2(1, active);
+    mFlag0 = 0;
+}

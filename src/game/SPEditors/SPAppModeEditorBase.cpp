@@ -1,4 +1,4 @@
-// src/game/SPEditors/SPAppModeEditorBase.cpp -- migrated from slice(s) s0057ce80, s0058cee0, s0058ba60, s0058ac10, s005816f0, s005810d0, s0057f420, s005b94b0, s00591fa0, s0058d430, s0058be50, s00589ce0, s00587a20, s00586b00, s00585d40, s00585330, s00583c50, s00582fe0, s00582250, s005802f0, s0057f6c0, s0057e480, s0057d710, s0057bfb0, s0057af00, s0057ae10, s00579e20, s005794b0, s00577130, s00576140, s00575270, s005744b0, s00573520, s00572580, s005718f0 by tools/migrate/rewrite.py
+// src/game/SPEditors/SPAppModeEditorBase.cpp -- migrated from slice(s) s00588570, s0057ce80, s0058cee0, s0058ba60, s0058ac10, s005816f0, s005810d0, s0057f420, s005b94b0, s00591fa0, s0058d430, s0058be50, s00589ce0, s00587a20, s00586b00, s00585d40, s00585330, s00583c50, s00582fe0, s00582250, s005802f0, s0057f6c0, s0057e480, s0057d710, s0057bfb0, s0057af00, s0057ae10, s00579e20, s005794b0, s00577130, s00576140, s00575270, s005744b0, s00573520, s00572580, s005718f0 by tools/migrate/rewrite.py
 // Object file: SPEditors/SPAppModeEditorBase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -8239,6 +8239,924 @@ typedef char chk_size[(sizeof(cAppModeEditorBase_s0057_ce80) == 0x5fc) ? 1 : -1]
 }
 // ---- items of slice s0057ce80 end
 
+// ---- items of slice s005816f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern volatile unsigned gRenderStateDirty;           // 0x016fa38c
+extern int gRS_Mode;                                  // 0x016f923c
+extern void* gRS_Aux;                                 // 0x016f9218
+extern float gConstTiny;                              // 0x013f5c88
+extern unsigned gDefaultLeglessHeight;                // 0x016f6e34
+struct Color {
+    float r, g, b, a;
+    Color(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
+};
+struct cViewer_s0058_16f0 {
+    void Copy(const cViewer_s0058_16f0* src, int a, int b);     // 0x007c50b0 (SP::cViewer::Copy)
+    void SetTarget(int a, int b);                    // 0x007c3ce0
+    void SetRaster(const void* r, int a);            // 0x007c4be0
+    void SetClearColor(const Color& c);           // 0x007c3c20
+    void Flush(int mode);                            // 0x007c3c50
+    void SetClearFlags(int f);                       // 0x007c3cc0
+};
+struct DrawCtx {                                      // arg 3 of DrawLayer
+    cViewer_s0058_16f0* viewer;
+    int a, b, c;
+};
+struct ILayerDraw {                                   // result of the world's slot 0x13c
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void Draw(int a0, int layer, DrawCtx* ctx, int a3);   // +0xc
+};
+struct IModelWorld_s0058_16f0 {
+    virtual void s00();
+    virtual void s01();
+    virtual void s02();
+    virtual void s03();
+    virtual void s04();
+    virtual void s05();
+    virtual void s06();
+    virtual void s07();
+    virtual void s08();
+    virtual void s09();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55();
+    virtual void s56();
+    virtual void s57();
+    virtual void s58();
+    virtual void s59();
+    virtual void s60();
+    virtual void s61();
+    virtual void s62();
+    virtual void s63();
+    virtual void s64();
+    virtual void s65();
+    virtual void s66();
+    virtual void s67();
+    virtual void s68();
+    virtual void s69();
+    virtual void s70();
+    virtual void s71();
+    virtual void s72();
+    virtual void s73();
+    virtual void s74();
+    virtual void s75();
+    virtual void s76();
+    virtual void s77();
+    virtual void s78();
+    virtual ILayerDraw* GetLayerDraw();               // +0x13c
+};
+struct IDevA {                                        // FUN_0067dd40() result
+virtual void s00();
+virtual void s01();
+virtual void s02();
+virtual void s03();
+virtual void s04();
+virtual void s05();
+virtual void s06();
+virtual void s07();
+virtual void s08();
+virtual void s09();
+virtual void s10();
+virtual void s11();
+virtual void s12();
+virtual void s13();
+virtual void s14();
+    virtual bool Query3c();                            // +0x3c
+virtual void s16();
+virtual void s17();
+virtual void s18();
+virtual void s19();
+virtual void s20();
+virtual void s21();
+virtual void s22();
+virtual void s23();
+virtual void s24();
+virtual void s25();
+virtual void s26();
+virtual void s27();
+virtual void s28();
+virtual void s29();
+virtual void s30();
+virtual void s31();
+virtual void s32();
+virtual void s33();
+virtual void s34();
+virtual void s35();
+virtual void s36();
+virtual void s37();
+virtual void s38();
+virtual void s39();
+virtual void s40();
+virtual void s41();
+    virtual void GetPair(int which, int* out, int z);  // +0xa8
+};
+struct IDevB {                                        // FUN_0067de00() result
+virtual void s00();
+virtual void s01();
+virtual void s02();
+virtual void s03();
+virtual void s04();
+virtual void s05();
+virtual void s06();
+virtual void s07();
+virtual void s08();
+virtual void s09();
+virtual void s10();
+virtual void s11();
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+virtual void s19();
+virtual void s20();
+virtual void s21();
+virtual void s22();
+virtual void s23();
+virtual void s24();
+virtual void s25();
+virtual void s26();
+virtual void s27();
+virtual void s28();
+virtual void s29();
+virtual void s30();
+virtual void s31();
+virtual void s32();
+virtual void s33();
+virtual void s34();
+virtual void s35();
+virtual void s36();
+virtual void s37();
+virtual void s38();
+virtual void s39();
+virtual void s40();
+virtual void s41();
+virtual void s42();
+virtual void s43();
+virtual void s44();
+virtual void s45();
+virtual void s46();
+virtual void s47();
+virtual void s48();
+virtual void s49();
+virtual void s50();
+virtual void s51();
+virtual void s52();
+virtual void s53();
+    virtual void GetPair(int* out);                     // +0xd8
+};
+IDevA* GetDevA();                                     // 0x0067dd40
+IDevB* GetDevB();                                     // 0x0067de00
+struct PropList_s0058_16f0 {
+    char GetDescription(unsigned id);                 // 0x006a25a0
+};
+extern PropList_s0058_16f0* gAppProps;                              // 0x015fd918
+struct SceneObj {                                     // skin scene object
+    int pad0;
+    unsigned flags;       // +4
+    char pad8[0x44];
+    float tint[3];        // +0x4c
+    float alpha;          // +0x58 (after tint)
+};
+struct SkinMgr_s0057_2020 {
+    SceneObj* GetSceneObject(int which);              // 0x004c45d0
+};
+struct Block_s0058_16f0 {
+    char pad0[0x10];
+    SceneObj* scene;       // +0x10
+    char pad14[0xdc8 - 0x14];
+    unsigned flags;        // +0xdc8
+};
+struct EditorModel_s0058_16f0 {
+    void GetTint(float* out, int z);                  // 0x004adca0
+    int GetBlockCount();                              // 0x004accf0
+    Block_s0058_16f0* GetBlock(int i);                           // 0x004accb0
+};
+struct PaletteSub { virtual void s0(); virtual void s1(); virtual void s2();
+                    virtual void Draw(int a0, int layer, DrawCtx* ctx, int a3); };
+struct PaletteCat { char pad0[0x38]; PaletteSub* sub; };
+void __cdecl SetShaderParam(int id, const void* p, int arg);    // 0x00777ae0
+void __cdecl SetRenderState(int state, unsigned value);        // 0x00529350
+void __cdecl FUN_005720f0(int flag);                            // 0x005720f0
+struct EditorBaseMain {
+    void DrawLayerGif(int a0, int layer, DrawCtx* ctx, int a3);   // 0x005812b0
+};
+struct EditorLayer {                                   // cILayer subobject of cAppModeEditorBase
+    char pad0[0x80];
+    IModelWorld_s0058_16f0* mModelWorld;                          // +0x80
+    char pad84[4];
+    IModelWorld_s0058_16f0* mBackgroundModelWorld;                // +0x88
+    char pad8c[8];
+    EditorModel_s0058_16f0* mEditorModel;                         // +0x94
+    char pad98[0x14c - 0x98];
+    SkinMgr_s0057_2020* mSkinManager;                             // +0x14c
+    char pad150[0x294 - 0x150];
+    unsigned mMinLeglessHeightBits;                    // +0x294
+    char pad298[0x2ed - 0x298];
+    bool mTintDebug;                                   // +0x2ed
+    char pad2ee[0x318 - 0x2ee];
+    int mPaintMode;                                    // +0x318
+    char pad31c[0x35c - 0x31c];
+    PaletteCat* mPaintPaletteUI;                       // +0x35c
+    char pad360[0x380 - 0x360];
+    bool mSkipFrames;                                  // +0x380
+    char pad381[0x394 - 0x381];
+    bool mFlag394;                                     // +0x394
+    char pad395[0x3ac - 0x395];
+    float mF3ac;                                       // +0x3ac
+    char pad3b0[0x3c0 - 0x3b0];
+    PaletteUI* mPaletteUI;                             // +0x3c0
+    char pad3c4[0x3cc - 0x3c4];
+    cViewer_s0058_16f0* mViewerA;                                 // +0x3cc
+    cViewer_s0058_16f0* mViewerB;                                 // +0x3d0
+    char pad3d4[0x3dc - 0x3d4];
+    bool mFlag3dc;                                     // +0x3dc
+    char pad3dd[0x4a8 - 0x3dd];
+    unsigned mCount4a8;                                // +0x4a8
+
+    void DrawLayer(int a0, int layer, DrawCtx* ctx, int a3);
+};
+static inline unsigned Bit(unsigned v, int n) { return (v >> n) & 1; }
+static inline void SetTint(SceneObj* s, const float* v)
+{
+    s->flags |= 2;
+    s->alpha = 1.0f;
+    s->tint[0] = v[0];
+    s->tint[1] = v[1];
+    s->tint[2] = v[2];
+}
+// ---- items of slice s005816f0 end
+
+// ---- items of slice s00588570 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vector3_s0058_8570 {
+    float x, y, z;
+    Vector3_s0058_8570() {}
+    Vector3_s0058_8570(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s0058_8570(const Vector3_s0058_8570& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s0058_8570& operator=(const Vector3_s0058_8570& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline Vector3_s0058_8570 operator-(const Vector3_s0058_8570& a, const Vector3_s0058_8570& b)
+{
+    return Vector3_s0058_8570(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+extern const Vector3_s0058_8570 kColorWhite;   // 0x0150ce00
+namespace EA {
+class Stopwatch_s0058_8570 {
+public:
+    uint32_t mData[6];
+    Stopwatch_s0058_8570(int units, bool bStart);   // 0x0093a560
+    void Restart();                      // 0x00571e80
+};  // namespace EA
+}
+namespace SP {
+class cSPEditorBlock_s0058_8570;
+}
+namespace SP {
+class cSPEditorHandle_s0058_8570;
+}
+namespace SP {
+class cSPEditorHandleDeform_s0058_8570;
+}
+namespace SP {
+class cSPEditorSkin_s0058_8570;
+}
+namespace SP {
+class cSPEditorManipulator_s0058_8570;
+}
+namespace SP {
+class cEditorModel_s0058_8570;
+}
+namespace SP {
+struct BlockPtr {
+    cSPEditorBlock_s0058_8570* mpObject;
+    BlockPtr() : mpObject(0) {}
+    explicit BlockPtr(cSPEditorBlock_s0058_8570* p);              // 0x0061df40 (AddRef = vtbl+4)
+    ~BlockPtr();
+    BlockPtr& operator=(cSPEditorBlock_s0058_8570* p);             // 0x004b09b0
+    BlockPtr& operator=(const BlockPtr& o);             // 0x005766e0
+    cSPEditorBlock_s0058_8570* get() const { return mpObject; }
+    cSPEditorBlock_s0058_8570* operator->() const { return mpObject; }
+    operator cSPEditorBlock_s0058_8570*() const { return mpObject; }
+};
+}
+namespace SP {
+struct HandlePtr {
+    cSPEditorHandle_s0058_8570* mpObject;
+    HandlePtr() : mpObject(0) {}
+    ~HandlePtr();
+    HandlePtr& operator=(const HandlePtr& o);           // 0x00ac9480 (AddRef = vtbl+0)
+    inline void reset();
+    cSPEditorHandle_s0058_8570* get() const { return mpObject; }
+};
+}
+namespace SP {
+struct SkinPtr {
+    cSPEditorSkin_s0058_8570* mpObject;
+    SkinPtr(cSPEditorSkin_s0058_8570* const& p);                   // 0x00ac8980 (copy from the raw member)
+};
+}
+namespace SP {
+struct ManipulatorPtr {
+    cSPEditorManipulator_s0058_8570* mpObject;
+    ManipulatorPtr& operator=(cSPEditorManipulator_s0058_8570* p); // 0x00b5f950
+    cSPEditorManipulator_s0058_8570* operator->() const { return mpObject; }
+    operator cSPEditorManipulator_s0058_8570*() const { return mpObject; }
+};
+}
+namespace SP {
+struct cModel_s0058_8570 {
+    uint32_t pad0[3];
+    Vector3_s0058_8570 mPosition;          // 0x0C
+    uint32_t pad18[19];
+    uint32_t mHandleKey;        // 0x64
+};
+}
+namespace SP {
+class cSPEditorHandle_s0058_8570 {
+public:
+    virtual int AddRef();                       // 0x00
+    virtual int Release();                      // 0x04 0x0051e380
+    virtual void v08();
+    virtual void v0C();
+    virtual uint32_t GetTypeID();               // 0x10
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2C();
+    virtual void SetState(int state, bool b);   // 0x30
+    cModel_s0058_8570* GetModel();                         // 0x0047e680
+    cSPEditorBlock_s0058_8570* GetRigblock();              // 0x0047e6c0
+};
+}
+namespace SP {
+enum {
+    kHandleTypeBallConnector_s0058_8570 = 0x050e8e23,
+    kHandleTypeDeform        = 0x050a993c,
+    kHandleTypeSpineResize   = 0x050a205b,
+    kHandleTypeScaleA        = 0x050a510e,
+    kHandleTypeScaleB        = 0x050a2ed2,
+};
+}
+namespace SP {
+struct cPaintInfo {             // 0x1c bytes
+    int mRegion;
+    Vector3_s0058_8570 mColor1;
+    Vector3_s0058_8570 mColor2;
+    cPaintInfo();                               // 0x00440f60
+};
+}
+namespace SP {
+struct cPaletteCategoryInfo {
+    int mCategoryID;
+    uint32_t pad4[6];
+};
+}
+namespace SP {
+class cSPEditorBlock_s0058_8570 {
+public:
+    virtual void v00();
+    virtual int AddRef();                       // 0x04
+    virtual int Release();                      // 0x08 0x00451fe0
+
+    uint32_t pad4[17];
+    Vector3_s0058_8570 mPosition;                          // 0x48
+    uint32_t pad54[186];
+    cSPEditorBlock_s0058_8570* mpParent;                   // 0x33C
+    uint32_t pad340[40];
+    cSPEditorBlock_s0058_8570* mpSymmetricRigblock;        // 0x3E0
+    cSPEditorBlock_s0058_8570* mpAsymmetricRigblock;       // 0x3E4
+    uint32_t pad3E8[1];
+    cSPEditorHandle_s0058_8570* mpBallConnectorHandle;     // 0x3EC
+    uint32_t pad3F0[630];
+    uint32_t mBooleanAttributes[2];             // 0xDC8 (eastl::bitset<64>)
+
+    bool HasAttribute(int i) const { return ((mBooleanAttributes[i >> 5] >> (i & 31)) & 1) != 0; }
+
+    void SetBooleanAttribute(int attr, bool value);            // 0x00435a10
+    void OnChildPicked(cSPEditorBlock_s0058_8570* child);                  // 0x00438a40
+    bool CanSplit();                                            // 0x0043ca10
+    void PrepareSplit(int a, int b);                            // 0x0043cfc0
+    void ApplyPaint(cPaletteCategoryInfo* info, int region);    // 0x00440c40
+    bool GetPaintInfo(cPaintInfo* info, int region);            // 0x00440d80
+    void ResetLimbPose();                                       // 0x00448d60
+    Vector3_s0058_8570 GetModelDefaultMouseOffset();                       // 0x0044b550
+    void SnapToAsymmetric(int a, int b);                        // 0x0044bcf0
+    void RecursiveFlagB();                                      // 0x0044eea0
+    int GetSymmetryIndex();                                     // 0x0044f220
+    cSPEditorBlock_s0058_8570* Split(int mode);                            // 0x0044f420
+};
+}
+namespace SP {
+enum {
+    kAttrSnapsToBone       = 0,
+    kAttrFromPalette       = 3,
+    kAttrSpine             = 7,
+    kAttrLimb              = 11,
+    kAttrNoSymmetricParent = 15,
+    kAttrIsTorso           = 31,
+    kAttrNoInterpenetrate  = 32 + 9,
+    kAttrNoBoneDrag        = 32 + 12,
+    kAttrNoSymmetry        = 32 + 25,
+};
+}
+namespace SP {
+class cEditorModel_s0058_8570 {
+public:
+    void BeginPaintChange();                    // 0x004ae250 (called before and after)
+    bool IsSymmetryEnabled();                   // 0x004adc40
+    void SetLimbsDirty(bool b);                 // 0x004adfc0
+};
+}
+namespace SP {
+class cSPEditorPaintTheme_s0058_8570 {
+public:
+    void ReadFromAsset(cEditorModel_s0058_8570* model);    // 0x004b2800
+};
+}
+namespace SP {
+class cSPPaletteUI_s0058_8570 {
+public:
+    void SetPaintInfo(cPaintInfo* info);                   // 0x005ca950
+    void GetCategoryInfo(cPaletteCategoryInfo* info);      // 0x005cb1b0
+};
+}
+namespace SP {
+class cEditorLimits_s0058_8570 {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0C();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1C();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2C();
+    virtual void v30();
+    virtual bool CanAddBlock(void* blockInfo);            // 0x34
+    virtual void OnBlockAdded(cSPEditorBlock_s0058_8570* b, int n);  // 0x38
+};
+}
+namespace SP {
+class cEditorPlayMode {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0C();
+    virtual bool OnMouseDown(int button, float x, float y, int state);   // 0x10
+};
+}
+namespace SP {
+class cSPEditorManipulator_s0058_8570 {
+public:
+    virtual int AddRef();
+    virtual int Release();
+virtual void v08();
+virtual void v0C();
+virtual void v10();
+    virtual bool OnMouseDown(int button, float x, float y, int state);  // 0x14
+    virtual bool OnMouseUp(int button, float x, float y, int state);    // 0x18
+    virtual bool OnMouseMove(float x, float y, int state);              // 0x1C
+    virtual void v20();
+    virtual void Update(float delta);                                   // 0x24
+};
+}
+namespace SP {
+class cSPEditorManipulationLimb : public cSPEditorManipulator_s0058_8570 {            // 0x39c4 bytes
+public:
+    cSPEditorManipulationLimb();                                         // 0x005ae610
+    void Setup(cSPEditorHandle_s0058_8570* handle, cSPEditorBlock_s0058_8570* block, cSPEditorSkin_s0058_8570* skin,
+               Vector3_s0058_8570 offset, int mouseState);                          // 0x005ae870
+};
+}
+namespace SP {
+class cSPEditorManipulationInterpenetration : public cSPEditorManipulator_s0058_8570 {  // 0x48
+public:
+    cSPEditorManipulationInterpenetration();                             // 0x005ad9a0
+    void SetBlock(const BlockPtr& block, Vector3_s0058_8570 offset, bool alt);      // 0x005ad930
+};
+}
+namespace SP {
+class cSPEditorManipulationPlanarInterpenetration : public cSPEditorManipulator_s0058_8570 {  // 0x48
+public:
+    cSPEditorManipulationPlanarInterpenetration();                       // 0x005b4b40
+    void SetBlock(const BlockPtr& block, Vector3_s0058_8570 offset, bool alt, bool keep);  // 0x005b4ad0
+};
+}
+namespace SP {
+class cSPEditorManipulationTorso : public cSPEditorManipulator_s0058_8570 {         // 0x7c
+public:
+    cSPEditorManipulationTorso();                                        // 0x005bdca0
+    void Setup(cEditorModel_s0058_8570* model, void* skeleton);                     // 0x005bd750
+};
+}
+namespace SP {
+class cSPEditorManipulationSkin : public cSPEditorManipulator_s0058_8570 {          // 0x1c
+public:
+    cSPEditorManipulationSkin();                                         // 0x005ac980
+    void Init();                                                         // 0x00c2e4e0
+};
+}
+namespace SP {
+class cSPEditorManipulationSpine : public cSPEditorManipulator_s0058_8570 {         // 0x34
+public:
+    cSPEditorManipulationSpine();                                        // 0x005b7490
+    void Init(cSPEditorBlock_s0058_8570* block, Vector3_s0058_8570 offset, void* skeleton);    // 0x005b7460
+};
+}
+namespace SP {
+class cSPEditorManipulationBoneSnap : public cSPEditorManipulator_s0058_8570 {      // 0xec
+public:
+    cSPEditorManipulationBoneSnap();                                     // 0x005b23d0
+    void Setup(const BlockPtr& block, Vector3_s0058_8570 offset, SkinPtr skin, bool b);   // 0x005b2180
+};
+}
+namespace SP {
+class cSPEditorManipulationBone : public cSPEditorManipulator_s0058_8570 {          // 0x14c
+public:
+    cSPEditorManipulationBone();                                         // 0x005aac30
+    void Setup(const BlockPtr& block, Vector3_s0058_8570 offset, SkinPtr skin,
+               bool cellPinning, bool notFromPalette);                   // 0x005aab00
+};
+}
+namespace SP {
+class cSPEditorManipulation74 : public cSPEditorManipulator_s0058_8570 {            // 0x74
+public:
+    cSPEditorManipulation74();                                           // 0x005bc860
+    void Setup(const BlockPtr& block, Vector3_s0058_8570 offset);                   // 0x005bc7f0
+};
+}
+namespace SP {
+class cSPEditorManipulation8C : public cSPEditorManipulator_s0058_8570 {            // 0x8c
+public:
+    cSPEditorManipulation8C();                                           // 0x005ba060
+    void Setup(cSPEditorBlock_s0058_8570* block, Vector3_s0058_8570 offset, bool b);           // 0x005b9840
+};
+}
+namespace SP {
+class cSPEditorManipulationObject40 : public cSPEditorManipulator_s0058_8570 {      // 0x40
+public:
+    cSPEditorManipulationObject40();                                     // 0x005aa420
+    void Set(const BlockPtr& block, Vector3_s0058_8570 offset);                     // 0x005aa3d0
+};
+}
+namespace SP {
+class cSPEditorManipulationDeform : public cSPEditorManipulator_s0058_8570 {        // 0x5c
+public:
+    cSPEditorManipulationDeform();                                       // 0x005ac9f0
+    void Setup(cSPEditorHandleDeform_s0058_8570* h, Vector3_s0058_8570 offset, cSPEditorSkin_s0058_8570* skin);  // 0x005accc0
+};
+}
+namespace SP {
+class cSPEditorManipulationSpineResize : public cSPEditorManipulator_s0058_8570 {   // 0x90
+public:
+    cSPEditorManipulationSpineResize();                                  // 0x005b85d0
+    void Init(cSPEditorBlock_s0058_8570* block, Vector3_s0058_8570 offset, void* skeleton,
+              cSPEditorSkin_s0058_8570* skin, cEditorLimits_s0058_8570* limits);               // 0x005b7a70
+};
+}
+namespace SP {
+class cSPEditorManipulationScale : public cSPEditorManipulator_s0058_8570 {         // 0x158
+public:
+    cSPEditorManipulationScale();                                        // 0x005b53c0
+    void Setup(cSPEditorHandle_s0058_8570* h, Vector3_s0058_8570 offset, Vector3_s0058_8570 pickPos);     // 0x005b5110
+};
+}
+namespace SP {
+class cMessageManager {
+public:
+    void PostMSG(uint32_t id, void* data);                               // 0x0045ae10
+    void MessageSend(uint32_t id, void* data, void* sender, int flags);  // 0x0045ae40
+};
+}
+namespace SP {
+cMessageManager* MessageManager_s0058_8570();      // 0x00401050
+}
+namespace SP {
+class cViewer_s0058_8570 {
+public:
+    void GetCameraLocationInfo(Vector3_s0058_8570* pos, Vector3_s0058_8570* dir, Vector3_s0058_8570* up, Vector3_s0058_8570* right);  // 0x007c3d30
+};
+}
+namespace SP {
+class cApp_s0058_8570 {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0C();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1C();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2C();
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3C();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4C();
+virtual void v50();
+virtual void v54();
+    virtual cViewer_s0058_8570* GetViewer();       // 0x58
+};
+}
+namespace SP {
+cApp_s0058_8570* App_s0058_8570();                            // 0x0067dd10
+}
+namespace SP {
+void* ModelManager_s0058_8570();                   // 0x0067dd80
+}
+namespace SP {
+class cCursorManager_s0058_8570 {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0C();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1C();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2C();
+    virtual void v30();
+    virtual void GetCursorPosition(int* x, int* y);   // 0x34
+};
+}
+namespace SP {
+cCursorManager_s0058_8570* CursorManager_s0058_8570();        // 0x0067cab0
+}
+namespace SP {
+namespace EditorUtils {
+cSPEditorHandle_s0058_8570* GetBoneForHandle(uint32_t* key);                             // 0x004aa030
+}
+}
+namespace SP {
+namespace EditorUtils {
+void SetSymmetricBlocksUIState(cSPEditorBlock_s0058_8570* b, int state, bool torso);     // 0x004a7f30
+}
+}
+namespace SP {
+void UpdateSymmetryRec(cSPEditorBlock_s0058_8570* b, int index);                         // 0x0048f790
+}
+namespace SP {
+cSPEditorBlock_s0058_8570* FindBlockForModel(cModel_s0058_8570* model, Vector3_s0058_8570 cameraPos);          // 0x00496bb0
+}
+namespace SP {
+cSPEditorBlock_s0058_8570* GetSymmetricPartner(cSPEditorBlock_s0058_8570* b);                       // 0x004a5e10
+}
+namespace SP {
+void LinkSelection(cSPEditorBlock_s0058_8570* prev, cSPEditorBlock_s0058_8570* b);                  // 0x004a60a0
+}
+namespace SP {
+bool HasSymmetricPartner(cSPEditorBlock_s0058_8570* b);                                  // 0x004a6120
+}
+namespace SP {
+void UpdateBlockState(cSPEditorBlock_s0058_8570* b, int, int, int, int, int, int, int);  // 0x004a6d20
+}
+namespace SP {
+void PlayAudio(uint32_t id);                                                  // 0x004a88d0
+}
+namespace SP {
+cSPEditorHandleDeform_s0058_8570* interface_cast_Deform(cSPEditorHandle_s0058_8570* h);             // 0x00572750
+}
+namespace SP {
+struct cPickResult {            // 0x1c bytes, returned by value from Pick
+    cSPEditorBlock_s0058_8570* mpBlock;    // 0x00
+    cModel_s0058_8570* mpModel;            // 0x04
+    Vector3_s0058_8570 mPosition;          // 0x08
+    bool mbTorso;               // 0x14
+    uint32_t pad18;
+    cPickResult() : mpBlock(0), mPosition(0.0f, 0.0f, 0.0f) {}
+};
+}
+namespace SP {
+enum { kMouseButtonLeft = 1000, kMouseButtonRight = 1001, kMouseButtonMiddle = 1002 };
+}
+namespace SP {
+class cAppModeEditorBase_s0058_8570 {
+public:
+    uint32_t pad0[13];
+    int mMouseButtonDown;                    // 0x34
+    uint32_t pad38[1];
+    int mPaintModifierFlags;                 // 0x3C
+    uint32_t pad40[10];
+    float mIdleTime;                         // 0x68
+    uint32_t pad6C[4];
+    cEditorPlayMode* mpPlayMode;             // 0x7C
+    uint32_t pad80[1];
+    void* mpMainModelWorld;                  // 0x84
+    uint32_t pad88[4];
+    cEditorModel_s0058_8570* mpEditorModel;             // 0x98
+    uint32_t pad9C[9];
+    int mMouseDownX;                         // 0xC0
+    int mMouseDownY;                         // 0xC4
+    uint32_t padC8[1];
+    BlockPtr mpActivePart;                   // 0xCC
+    BlockPtr mpMovingPart;                   // 0xD0
+    BlockPtr mpSelectedPart;                 // 0xD4
+    BlockPtr mPreviousSelectedBlock;         // 0xD8
+    uint32_t padDC[2];
+    HandlePtr mpActiveHandle;                // 0xE4
+    bool mbMouseIsInSkin;                    // 0xE8
+    bool mbTorsoInEffectsMask;               // 0xE9
+    uint8_t padEA[10];
+    cSPEditorHandle_s0058_8570* mpLastActiveHandle;     // 0xF4
+    uint32_t padF8[18];
+    bool mbHandleRollover;                   // 0x140
+    uint8_t pad141[1];
+    bool mbLimitPartCount;                   // 0x142
+    bool mbSymmetricLimbs;                   // 0x143
+    uint32_t pad144[1];
+    ManipulatorPtr mpActiveManipulator;      // 0x148
+    void* mpSkeleton;                        // 0x14C
+    cSPEditorSkin_s0058_8570* mpEditorSkin;             // 0x150
+    uint32_t pad154[83];
+    cSPEditorPaintTheme_s0058_8570* mpCurrentPaintTheme; // 0x2A0
+    uint8_t pad2A4[13];
+    bool mManipulatedBlockFromPalette;       // 0x2B1
+    uint8_t pad2B2[2];
+    bool mUnselectCurrentBlock;              // 0x2B4
+    uint8_t pad2B5[59];
+    bool mbCellPinningToRigBlocks;           // 0x2F0
+    uint8_t pad2F1[43];
+    int mMode;                               // 0x31C
+    uint8_t pad320[101];
+    bool mbIdleOnModelClick;                 // 0x385
+    uint8_t pad386[17];
+    bool mbInputDisabled;                    // 0x397
+    uint32_t pad398[1];
+    cSPEditorBlock_s0058_8570** mPaintTargetsBegin;     // 0x39C (eastl::vector<cSPEditorBlock*>)
+    cSPEditorBlock_s0058_8570** mPaintTargetsEnd;       // 0x3A0
+    uint32_t pad3A4[3];
+    int mHoveredPaintRegion;                 // 0x3B0
+    uint32_t pad3B4[4];
+    cSPPaletteUI_s0058_8570* mpPaintPaletteUI;          // 0x3C4
+    uint32_t pad3C8[27];
+    cEditorLimits_s0058_8570* mpEditorLimits;           // 0x434
+    uint8_t pad438[58];
+    bool mbScaleOnMouseDown;                 // 0x472
+    uint8_t pad473[63];
+    bool mbPaintDirty;                       // 0x4B2
+    uint8_t pad4B3[33];
+    bool mbForwardToTorsoTool;               // 0x4D4
+    uint8_t pad4D5[299];
+
+    bool OnMouseDown(int button, float x, float y, int mouseState);   // 0x00588570
+
+    void ForwardMouseDownToTorsoTool();                  // 0x005724a0
+    void ResetIdle();                                    // 0x00573970
+    void* GetBlockToAdd();                               // 0x00573a10
+    bool IsMousedOverModel(float x, float y);            // 0x00573a60
+    void SetRolloverBlock(cSPEditorBlock_s0058_8570* b, int n);     // 0x00573c00
+    void SetRolloverHandle(cSPEditorHandle_s0058_8570* h, bool b);  // 0x00573d70
+    bool IsManipulatorEnabled(uint32_t id);              // 0x005740e0
+    void SetupCameraUI();                                // 0x00575f20
+    void RemoveTorsoFromEffectsMask();                   // 0x005772b0
+    void SetTorsoBlock(cSPEditorBlock_s0058_8570* b, bool torso);   // 0x00577580
+    void SomeLoader();                                   // 0x00577dd0
+    cPickResult Pick(float x, float y, int flags);       // 0x0057af00
+    void TriggerTutorialEvent(int id, int n);            // 0x0057c530
+    void SetSelectedBlock(cSPEditorBlock_s0058_8570* b, bool b2);   // 0x0057e790
+    void AddUndoState(int a, int b);                     // 0x00586410
+    void ScaleBlock();                                   // 0x00586960
+
+    bool OnPaintModeMouseDown(int button);
+};
+}
+namespace SP {
+__forceinline void HandlePtr::reset()
+{
+    cSPEditorHandle_s0058_8570* p = mpObject;
+    if (p) {
+        mpObject = 0;
+        p->Release();
+    }
+}
+}
+namespace SP {
+inline HandlePtr::~HandlePtr()
+{
+    if (mpObject)
+        mpObject->Release();
+}
+}
+namespace SP {
+inline BlockPtr::~BlockPtr()
+{
+    if (mpObject)
+        mpObject->Release();
+}
+}
+__forceinline bool SP::cAppModeEditorBase_s0058_8570::OnPaintModeMouseDown(int button)
+{
+    if (!mpActivePart || button != SP::kMouseButtonLeft)
+        return false;
+
+    int flags = mPaintModifierFlags;
+    if (flags & 0x10) {
+        // Pick up the paint under the cursor ("paint like this").
+        SP::cPaintInfo info;
+        if (!mpActivePart->GetPaintInfo(&info, mHoveredPaintRegion))
+            return false;
+        if (!mpPaintPaletteUI)
+            return false;
+        flags = mPaintModifierFlags;
+        if (!(flags & 0x40))
+            info.mRegion = 0;
+        if (!(flags & 0x20)) {
+            info.mColor1 = kColorWhite;
+            info.mColor2 = kColorWhite;
+        }
+        mpPaintPaletteUI->SetPaintInfo(&info);
+        SP::PlayAudio(0xa7373ab4);
+        TriggerTutorialEvent(0x15, 1);
+        return false;
+    }
+    if (!(flags & 1))
+        return false;
+
+    SP::cPaletteCategoryInfo info;
+    mpPaintPaletteUI->GetCategoryInfo(&info);
+    if (!info.mCategoryID)
+        return false;
+
+    mpEditorModel->BeginPaintChange();
+    int count = (int)(mPaintTargetsEnd - mPaintTargetsBegin);
+    for (int i = 0; i < count; ++i)
+        mPaintTargetsBegin[i]->ApplyPaint(&info, mHoveredPaintRegion);
+    mpEditorModel->BeginPaintChange();
+    if (mpCurrentPaintTheme)
+        mpCurrentPaintTheme->ReadFromAsset(mpEditorModel);
+    mbPaintDirty = true;
+    AddUndoState(1, 0);
+    SP::PlayAudio(0xd2c7f386);
+    EditorUtils::PlayEditorSound(0x1d6253c0, 0xa1ddfeb0, (float)mHoveredPaintRegion, 0);
+    return false;
+}
+// ---- items of slice s00588570 end
+
 // @ 0x00572020
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value)
 {
@@ -10549,6 +11467,7 @@ static __forceinline wchar_t* CharStringUninitializedCopy_579a90(const wchar_t* 
     memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(wchar_t));
     return pDestination + (pSourceEnd - pSource);
 }
+
 // @ 0x00579a90
 void cWString::RangeInitialize(const wchar_t* s)
 {
@@ -12714,6 +13633,171 @@ struct cAppModeEditorBase_5820a0 {
     void FUN_005820a0();                   // 0x005820a0
 };
 
+// @ 0x005816f0
+void EditorLayer::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
+{
+    int pair[2];
+    int pair2[2];
+    DrawCtx c;
+    switch (layer) {
+    case 0xc:
+        if (mBackgroundModelWorld) {
+            if (!GetDevA()->Query3c())
+                mMinLeglessHeightBits = gDefaultLeglessHeight;
+            SetShaderParam(0x223, 0, 0);
+            mBackgroundModelWorld->GetLayerDraw()->Draw(a0, layer, ctx, a3);
+            SetShaderParam(0x223, (const void*)mMinLeglessHeightBits, 1);
+        }
+        return;
+
+    case 0x1a:
+        ctx->viewer->Flush(6);
+        // fall through
+    case 0xd:
+        if (mModelWorld) {
+            if (layer == 0xd) {
+                if (mTintDebug && gAppProps->GetDescription(0x3d1bc93)) {
+                    float v[3];
+                    mEditorModel->GetTint(v, 0);
+                    SceneObj* s1 = mSkinManager->GetSceneObject(1);
+                    SceneObj* s0 = mSkinManager->GetSceneObject(0);
+                    SceneObj* s2 = mSkinManager->GetSceneObject(2);
+                    if (s1) SetTint(s1, v);
+                    if (s0) SetTint(s0, v);
+                    if (s2) SetTint(s2, v);
+                    int n = mEditorModel->GetBlockCount();
+                    for (int i = 0; i < n; ++i) {
+                        Block_s0058_16f0* b = mEditorModel->GetBlock(i);
+                        if (b && b->scene && !Bit(b->flags, 7) && !Bit(b->flags, 10))
+                            SetTint(b->scene, v);
+                    }
+                }
+                PaletteCat* cat = mPaintPaletteUI;
+                if (cat) {
+                    PaletteSub* sub = cat->sub;
+                    if (sub)
+                        sub->Draw(a0, 0xd, ctx, a3);
+                }
+            }
+            SetShaderParam(0x223, (const void*)mMinLeglessHeightBits, 1);
+            mModelWorld->GetLayerDraw()->Draw(a0, layer, ctx, a3);
+            SetShaderParam(0x223, 0, 0);
+        }
+        return;
+    case 0x14:
+        if (mFlag3dc)
+            ((EditorBaseMain*)((char*)this - 4))->DrawLayerGif(a0, layer, ctx, a3);
+        return;
+
+    case 0xf:
+        if (mModelWorld && mPaintMode == 1 && mPaletteUI && mPaletteUI->IsPaintByNumber() &&
+            mFlag394 && mCount4a8 != 0) {
+            mViewerB->Copy(ctx->viewer, 0, 0);
+            mViewerB->SetTarget(0xc, 0);
+            pair[0] = -1;
+            pair[1] = -1;
+            GetDevA()->GetPair(1, pair, 0);
+            mViewerB->SetRaster(pair, 1);
+            mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+            mViewerB->Flush(1);
+            c.viewer = mViewerB;
+            c.a = ctx->a;
+            c.b = ctx->b;
+            c.c = ctx->c;
+            mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+        }
+        return;
+
+    case 0x11:
+        if (mModelWorld && !mSkipFrames) {
+            if (mPaintMode == 1) {
+                if (!mPaletteUI || !mPaletteUI->IsPaintByNumber())
+                    return;
+                mViewerB->Copy(ctx->viewer, 0, 0);
+                if (!mFlag394 && mCount4a8 != 0) {
+                    mViewerB->SetTarget(0xc, 0);
+                    pair[0] = -1;
+                    pair[1] = -1;
+                    GetDevA()->GetPair(1, pair, 0);
+                    mViewerB->SetRaster(pair, 1);
+                    mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+                    mViewerB->Flush(1);
+                    c.viewer = mViewerB;
+                    c.a = ctx->a;
+                    c.b = ctx->b;
+                    c.c = ctx->c;
+                    mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+                }
+                mViewerB->SetTarget(0xc, 0);
+                pair2[0] = -1;
+                pair2[1] = -1;
+                GetDevB()->GetPair(pair2);
+                mViewerB->SetRaster(pair2, 1);
+                mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+                mViewerB->Flush(1);
+                DrawCtx c2;
+                c2.viewer = mViewerB;
+                c2.a = ctx->a;
+                c2.b = ctx->b;
+                c2.c = ctx->c;
+                float v3ac = mF3ac;
+                SetShaderParam(0x230, &v3ac, 0);
+                mModelWorld->GetLayerDraw()->Draw(a0, layer, &c2, a3);
+                SetShaderParam(0x230, 0, 0);
+                return;
+            }
+            {
+                int savedMode = gRS_Mode;
+                void* savedAux = gRS_Aux;
+                                c.a = ctx->a;
+                c.b = ctx->b;
+                c.c = ctx->c;
+                int modeIs4 = (savedMode == 4);
+                c.viewer = mViewerA;
+                mViewerA->Copy(ctx->viewer, 0, 1);
+                mViewerA->SetTarget(0xe, 0);
+                if (mCount4a8 != 0) {
+                    gRenderStateDirty |= 0x10080;
+                    gRS_Mode = 4;
+                    gRS_Aux = 0;
+                    SetRenderState(0x17, 4);
+                    pair[0] = -1;
+                    pair[1] = -1;
+                    GetDevA()->GetPair(1, pair, 0);
+                    mViewerA->SetRaster(pair, 1);
+                    mViewerA->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+                    mViewerA->Flush(1);
+                    float tiny = gConstTiny;
+                    SetShaderParam(0x220, &tiny, 0);
+                    mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+                    SetShaderParam(0x220, 0, 0);
+                }
+                gRenderStateDirty |= 0x10080;
+                gRS_Mode = 8;
+                gRS_Aux = 0;
+                pair2[0] = -1;
+                pair2[1] = -1;
+                GetDevB()->GetPair(pair2);
+                mViewerA->SetRaster(pair2, 1);
+                mViewerA->SetClearFlags(0);
+                mViewerA->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+                mViewerA->Flush(1);
+                c.viewer = mViewerA;
+                mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+                mViewerA->SetTarget(0, 0);
+                FUN_005720f0(modeIs4);
+                gRenderStateDirty |= 0x80;
+                gRS_Aux = savedAux;
+                SetRenderState(0x17, savedMode);
+            }
+            return;
+        }
+        if (mSkipFrames)
+            mViewerA->Flush(1);
+        return;
+    }
+}
+
 // @ 0x005820a0
 void cAppModeEditorBase_5820a0::FUN_005820a0()
 {
@@ -14411,6 +15495,7 @@ void cAppModeEditorBase_s0058_7a20::Deactivate()
     SetShaderParam(0x236, 0, 1);
 }
 }  // namespace SP
+
 
 // @ 0x00589ce0
 void SP::cAppModeEditorBase_s0058_9ce0::FUN_00589ce0(const wchar_t* path)

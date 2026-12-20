@@ -1,4 +1,4 @@
-// src/game/SPGonzago/SPCity.cpp -- migrated from slice(s) s00beb6d0, s00bea930, s00be9850, s00be6f90, s00be6310, s00be4000, s00be10d0, s00bdfd30, s00bdee20, s00bdde70, s00bdc350, s00bda190, s00bd5ea0, s0132d6d0, s0132abc0, s00be9d60, s00be30e0, s00bdd380, s00bdb3b0, s00bd91e0, s00bd8140 by tools/migrate/rewrite.py
+// src/game/SPGonzago/SPCity.cpp -- migrated from slice(s) s00be88d0, s00be7bf0, s00beb6d0, s00bea930, s00be9850, s00be6f90, s00be6310, s00be4000, s00be10d0, s00bdfd30, s00bdee20, s00bdde70, s00bdc350, s00bda190, s00bd5ea0, s0132d6d0, s0132abc0, s00be9d60, s00be30e0, s00bdd380, s00bdb3b0, s00bd91e0, s00bd8140 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCity.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -76,6 +76,11 @@ using SP::cDirectPropertyList;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPUIPropertyLayout.h"
+#include "SP/cBuilding.h"
+#include "SP/cPlanet.h"
+#include "SP/cPlanetRecord.h"
+#include "SP/cITerrainSphere.h"
+#include <intrin.h>
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
@@ -5247,6 +5252,906 @@ struct cCityWalls_s00be_b6d0 {
 };
 // ---- items of slice s00beb6d0 end
 
+// ---- items of slice s00be7bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
+                   const char* file, int line);                          // 0x00f473a0
+struct Vector3_s00be_7bf0 {
+    float x, y, z;
+    __forceinline Vector3_s00be_7bf0() {}
+    __forceinline Vector3_s00be_7bf0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    __forceinline Vector3_s00be_7bf0(const Vector3_s00be_7bf0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Vector3_s00be_7bf0 operator-(const Vector3_s00be_7bf0& v) const { return Vector3_s00be_7bf0(x - v.x, y - v.y, z - v.z); }
+    __forceinline Vector3_s00be_7bf0 operator*(float s) const { return Vector3_s00be_7bf0(x * s, y * s, z * s); }
+    __forceinline Vector3_s00be_7bf0& operator+=(const Vector3_s00be_7bf0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+__forceinline Vector3_s00be_7bf0 Normalized_s00be_7bf0(const Vector3_s00be_7bf0& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Vector3_s00be_7bf0(v.x * inv, v.y * inv, v.z * inv);
+}
+struct Matrix3_s00be_7bf0 {
+    Vector3_s00be_7bf0 row[3];
+};
+extern Vector3_s00be_7bf0 g_ZeroVector;        // 0x0168bd70  (Vector3::ZERO)
+extern Matrix3_s00be_7bf0 g_IdentityMatrix3;   // 0x0168c360  (Matrix3::IDENTITY)
+struct Transform_s00bd_68c0 {
+    uint16_t mFlags;              // +0x0
+    uint16_t mModificationCount;  // +0x2
+    Vector3_s00be_7bf0  mTranslation;        // +0x4
+    float    mScale;              // +0x10
+    Matrix3_s00be_7bf0  mRotation;           // +0x14
+
+    __forceinline Transform_s00bd_68c0() : mFlags(0), mModificationCount(0), mTranslation(g_ZeroVector),
+                                mScale(1.0f)
+    {
+        mRotation.row[0] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[0]);
+        mRotation.row[1] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[1]);
+        mRotation.row[2] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[2]);
+    }
+};
+struct ResourceKey_s00be_7bf0 {
+    uint32_t instanceID;
+    uint32_t typeID;
+    uint32_t groupID;
+    __forceinline ResourceKey_s00be_7bf0() {}
+    __forceinline ResourceKey_s00be_7bf0(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
+};
+template <class T> struct intrusive_ptr {
+    T* mpObject;
+    __forceinline intrusive_ptr() : mpObject(0) {}
+    __forceinline intrusive_ptr(const intrusive_ptr& x) : mpObject(x.mpObject) { if (mpObject) intrusive_ptr_add_ref(mpObject); }
+    __forceinline ~intrusive_ptr() { if (mpObject) intrusive_ptr_release(mpObject); }
+    __forceinline T* get() const { return mpObject; }
+    __forceinline T* operator->() const { return mpObject; }
+    __forceinline intrusive_ptr& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) intrusive_ptr_add_ref(pObject);
+            mpObject = pObject;
+            if (pTemp) intrusive_ptr_release(pTemp);
+        }
+        return *this;
+    }
+};
+struct sp_vector_allocator_s00be_7bf0 {
+    uint32_t mData[2];
+};
+__forceinline void SpFree_s00be_7bf0(void* p)
+{
+    if (((uint32_t*)p)[-1] != 0)
+        operator delete[](p);
+}
+template <class T> struct SpVector_s00be_7bf0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    sp_vector_allocator_s00be_7bf0 mAllocator;
+
+    __forceinline SpVector_s00be_7bf0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~SpVector_s00be_7bf0() { if (mpBegin) SpFree_s00be_7bf0(mpBegin); }
+    void DoInsertValue(T* position, const T& value);                  // 0x00aea5d0 / 0x004b5ad0
+    __forceinline void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct KeyVector {
+    ResourceKey_s00be_7bf0* mpBegin;
+    ResourceKey_s00be_7bf0* mpEnd;
+    ResourceKey_s00be_7bf0* mpCapacity;
+    sp_vector_allocator_s00be_7bf0 mAllocator;
+
+    void DoInsertValues(ResourceKey_s00be_7bf0* position, size_t n, const ResourceKey_s00be_7bf0& value);   // 0x00541030
+    __forceinline ResourceKey_s00be_7bf0* erase(ResourceKey_s00be_7bf0* first, ResourceKey_s00be_7bf0* last)
+    {
+        ResourceKey_s00be_7bf0* d = first;
+        for (ResourceKey_s00be_7bf0* s = last; s != mpEnd; ++s, ++d)
+            *d = *s;
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(size_t n)
+    {
+        if (n > (size_t)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (mpEnd - mpBegin), ResourceKey_s00be_7bf0(0, 0, 0));
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+    __forceinline ResourceKey_s00be_7bf0& operator[](int i) { return mpBegin[i]; }
+};
+class PropertyList {
+public:
+    virtual void AddRef();
+    virtual void Release();
+};
+typedef intrusive_ptr<PropertyList> PropertyListPtr;
+__forceinline PropertyListPtr& ResetForOutput(PropertyListPtr& p) { p = 0; return p; }
+class IPropManager {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& dst);   // 0x2c
+};
+IPropManager* PropertyManager();                                         // 0x0067de30
+bool GetArrayKey(const PropertyList* prop, uint32_t propertyID, int& count, ResourceKey_s00be_7bf0*& dst);   // 0x006a0ae0
+struct RandomLinearCongruential_s00bd_68c0 {
+    uint32_t RandomUint32Uniform(uint32_t n);                            // 0x00a68fb0
+};
+extern RandomLinearCongruential_s00bd_68c0 g_Random;                                // 0x01601760
+struct DirtyFlags { void Set(); };                                        // 0x00ac1500
+DirtyFlags* GetDirtyFlags();                                             // 0x00b3d290
+class cSpatialObject_s00be_7bf0 {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+    virtual const Vector3_s00be_7bf0& GetPosition();                                // 0x2c
+virtual void v30();
+virtual void v34();
+    virtual void v38(const Vector3_s00be_7bf0& v);                                  // 0x38 (SetSurfacePosition)
+    virtual void v3c(const Vector3_s00be_7bf0& v);                                  // 0x3c (SetSurfaceOrientation)
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+virtual void v54();
+    virtual bool IsPlayerOwned();                                        // 0x58
+    virtual Vector3_s00be_7bf0 GetDirection();                                      // 0x5c
+virtual void v60();
+virtual void v64();
+virtual void v68();
+virtual void v6c();
+virtual void v70();
+virtual void v74();
+virtual void v78();
+virtual void v7c();
+virtual void v80();
+virtual void v84();
+virtual void v88();
+virtual void v8c();
+    virtual void v90();
+    virtual void v94(const ResourceKey_s00be_7bf0& key);                            // 0x94 (SetModelKey)
+virtual void v98();
+virtual void v9c();
+virtual void va0();
+virtual void va4();
+virtual void va8();
+virtual void vac();
+virtual void vb0();
+virtual void vb4();
+virtual void vb8();
+    virtual int SpAddRef();                                              // 0xbc
+    virtual int SpRelease();                                             // 0xc0
+
+    void LocalToWorldTransform(Transform_s00bd_68c0& dst);                          // 0x00c897e0
+    uint32_t mSpatialData[0xd4 / 4 - 1];
+};
+class cCity_s00be_7bf0;
+class cGameData_s00be_7bf0 {
+public:
+    virtual int AddRef();                                                // 0x00
+    virtual int Release();                                               // 0x04
+    void SetOwner(cGameData_s00be_7bf0* owner);                                     // 0x00b18550
+    uint32_t mGameData[0x34 / 4 - 1];
+};
+class cCulturalTargetBase : public cGameData_s00be_7bf0 {
+public:
+    uint32_t mCombatant[(0x100 - 0x34) / 4];                             // cCombatant at +0x34
+};
+class cCulturalTarget_s00be_7bf0 : public cCulturalTargetBase, public cSpatialObject_s00be_7bf0 {   // cSpatialObject +0x100
+public:
+    void Init(int index, cCity_s00be_7bf0* city);                                   // 0x00bd8500
+};
+class cCityWalls_s00be_7bf0 : public cGameData_s00be_7bf0 {
+public:
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2c();
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+    virtual void SetCity(cCity_s00be_7bf0* city, int arg);                          // 0x54
+virtual void v58();
+virtual void v5c();
+virtual void v60();
+virtual void v64();
+    virtual void SetWallsMode(int mode);                                 // 0x68
+    virtual int GetWallLevel();                                          // 0x6c
+
+    Vector3_s00be_7bf0 GetPosition();                                               // 0x00bec190
+
+    cSpatialObject_s00be_7bf0 mSpatial;                                             // +0x34
+    uint32_t pad108[(0x110 - 0x108) / 4];
+    ResourceKey_s00be_7bf0* mpModelKeys;                                            // +0x110 (vector begin)
+    uint32_t pad114[(0x254 - 0x114) / 4];
+    int mModelIndex;                                                     // +0x254
+    uint32_t pad258[(0x34c - 0x258) / 4];
+    int field_34C;                                                       // +0x34c
+    bool field_350;                                                      // +0x350
+};
+class cCityTerritory_s00bd_68c0 : public cGameData_s00be_7bf0 {
+public:
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2c();
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+    virtual void SetCity(cSpatialObject_s00be_7bf0* city);                          // 0x54
+};
+class cBuilding_s00bd_68c0 : public cGameData_s00be_7bf0 {
+public:
+virtual void b08();
+virtual void b0c();
+virtual void b10();
+virtual void b14();
+virtual void b18();
+virtual void b1c();
+virtual void b20();
+virtual void b24();
+virtual void b28();
+virtual void b2c();
+virtual void b30();
+virtual void b34();
+virtual void b38();
+virtual void b3c();
+virtual void b40();
+virtual void b44();
+virtual void b48();
+virtual void b4c();
+virtual void b50();
+    virtual void SetOwnerCity(cCity_s00be_7bf0* city);                              // 0x54
+
+    cSpatialObject_s00be_7bf0 mSpatial;                                             // +0x34
+};
+class cTerrainSphere_s00be_7bf0 {
+public:
+    uint32_t pad0[0x1150 / 4];
+    ResourceKey_s00be_7bf0 mModelKey;                                               // +0x1150
+};
+class cGameNounManager_s00be_7bf0 {
+public:
+    cGameData_s00be_7bf0* CreateNoun(uint32_t nounID);                              // 0x00b20c60
+    cTerrainSphere_s00be_7bf0* GetCurrentTerrainSphere();                           // 0x00f67d90
+};
+cGameNounManager_s00be_7bf0* NounManager();                                         // 0x00b3d300
+uint32_t GetCurrentGameMode();                                           // 0x00b5b800
+static const uint32_t kGameCiv = 0x1654c04;
+static const uint32_t kGameSpace = 0x1654c05;
+class cTerrainModifier {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2c();
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+    virtual void v50();
+    virtual uint32_t AddModification(const Transform_s00bd_68c0& t, PropertyList* prop);   // 0x54
+};
+class cPlanetModel_s00be_7bf0 {
+public:
+    uint32_t pad0[0x24 / 4];
+    cTerrainModifier* mpTerrain;                                         // +0x24
+    bool FindClosestWater(const Vector3_s00be_7bf0& pos, float radius, Vector3_s00be_7bf0* dst);   // 0x00b8bb70
+    Vector3_s00be_7bf0 ToSurface(const Vector3_s00be_7bf0& pos);                               // 0x00b81630
+    Vector3_s00be_7bf0 DirectionToSurfacePosition(const Vector3_s00be_7bf0& pos);              // 0x00b815a0
+    Vector3_s00be_7bf0 BuildSurfaceOrientation2(const Vector3_s00be_7bf0& pos, const Vector3_s00be_7bf0& dir);   // 0x00b7f250
+    int GetCellIndex(const Vector3_s00be_7bf0& pos);                                // 0x00b7ea80
+    void UpdateCell(int cell, int arg, cCity_s00be_7bf0* city);                      // 0x00b841a0
+};
+cPlanetModel_s00be_7bf0* PlanetModel_s00be_7bf0();                                             // 0x00b3d350
+bool IsPointBlocked(int kind, const Vector3_s00be_7bf0* pos);                       // 0x00c9e8e0
+uint32_t GetWallsModificationID(int level);                              // 0x00bebd00
+Vector3_s00be_7bf0 DirectionFromPosition(const Vector3_s00be_7bf0& pos);                       // 0x00bd8750
+class cPlanetRecord_s00be_7bf0 { public: bool IsValid(); };                        // 0x00c308b0
+class cPlanet_s00be_7bf0 { public: cPlanetRecord_s00be_7bf0* GetRecord(); };                  // 0x00c71e30
+cPlanet_s00be_7bf0* GetActivePlanet();                                              // 0x01021260
+class SimSingleton_s00be_7bf0 {
+public:
+    SimSingleton_s00be_7bf0();                                                      // 0x00ae5c30
+    uint32_t pad0[4];
+    bool field_10;
+    uint32_t pad14[(0xc8 - 0x14) / 4];
+};
+extern SimSingleton_s00be_7bf0* g_SimSingleton;                                     // 0x0167a60c
+__forceinline SimSingleton_s00be_7bf0* GetSimSingleton()
+{
+    if (!g_SimSingleton)
+        g_SimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00be_7bf0();
+    return g_SimSingleton;
+}
+class cCommunityLayout_s00be_7bf0 {
+public:
+    void SetCenter(const Vector3_s00be_7bf0& pos, float radius, const Vector3_s00be_7bf0& dir, float extra);    // 0x00af9cf0
+    void SetSlots(int arg, float spacing);                               // 0x00afef10
+    void SetPoints(SpVector_s00be_7bf0<Vector3_s00be_7bf0>* points, float spacing);            // 0x00afec00
+    uint32_t data[0x64 / 4];
+};
+class cCivilization_s00be_7bf0 {
+public:
+    uint32_t pad0[0x88 / 4];
+    uint8_t pad88[2];
+    bool field_8A;
+    uint8_t pad8B;
+    uint32_t pad8C[(0x98 - 0x8C) / 4];
+    float mfMoney;                                                       // +0x98
+    ResourceKey_s00be_7bf0* GetModelTypeKey(uint32_t typeID);                       // 0x00bf9770
+    void BuildConstraints(uint32_t typeID);                              // 0x00bf9780
+    void SpendMoney(float amount);                                       // 0x00bef710
+    void AdjustRadius(float radius, bool immediate);                     // 0x00befd80
+};
+struct tCultureTargetInfo_s00be_7bf0 {
+    uint32_t pad0[0x78 / 4];
+    intrusive_ptr<cSpatialObject_s00be_7bf0> mCultureObject;                        // +0x78
+    uint32_t pad7c;
+};
+struct cTerrainModHolder {
+    uint32_t pad0[0xbc / 4];
+    uint32_t mLevel;                                                     // +0xbc
+    uint32_t mTexture;                                                   // +0xc0
+};
+class cCommunity_s00be_7bf0 : public cGameData_s00be_7bf0 {
+public:
+    uint32_t pad34[(0x120 - 0x34) / 4];
+};
+class cCity_s00be_7bf0 : public cCommunity_s00be_7bf0, public cSpatialObject_s00be_7bf0 {                // cSpatialObject +0x120
+public:
+virtual void c08();
+virtual void c0c();
+virtual void c10();
+virtual void c14();
+virtual void c18();
+virtual void c1c();
+virtual void c20();
+virtual void c24();
+virtual void c28();
+virtual void c2c();
+virtual void c30();
+virtual void c34();
+virtual void c38();
+virtual void c3c();
+virtual void c40();
+virtual void c44();
+    virtual void c48();
+    virtual int GetCellArg();                                            // 0x4c
+virtual void c50();
+virtual void c54();
+virtual void c58();
+virtual void c5c();
+virtual void c60();
+virtual void c64();
+virtual void c68();
+virtual void c6c();
+virtual void c70();
+virtual void c74();
+virtual void c78();
+virtual void c7c();
+    virtual void c80();
+    virtual void Refresh();                                              // 0x84
+
+    __forceinline cSpatialObject_s00be_7bf0* Spatial() { return this; }
+    void Initialize(int arg1, int arg2, int arg3, bool arg4);
+    void Setup(const Vector3_s00be_7bf0& pos, float radius, int citizens, int value670,
+               bool flag33C, int buildingCount, int initArg1, int initArg2,
+               const Vector3_s00be_7bf0* orientation, bool initArg4);
+    void InitCulturalTarget();
+    int GetCulturePointCount();                                          // 0x00bd8a00
+    void AddCitizens(int count);                                         // 0x00be32f0
+    void AddBuilding(cBuilding_s00bd_68c0* building, bool b);                       // 0x00be1ef0
+    void UpdateBuildings();                                              // 0x00be5180
+    void UpdateTerrainAverage();                                         // 0x00bdbbb0
+    int GetWantedBuildingCount();                                        // 0x00bd8b10
+    void SpawnBuilding();                                                // 0x00be3850
+    void UpdateLayout();                                                 // 0x00c00490
+    void SetVisible(int b);                                              // 0x00be6900
+    void UpdatePopulation();                                             // 0x00bd8000
+
+    uint32_t pad1f4[(0x2e8 - 0x1f4) / 4];
+    uint32_t mModificationHandleLevel;                                   // +0x2e8
+    uint32_t mModificationHandleTexture;                                 // +0x2ec
+    cTerrainModHolder* field_2F0;                                        // +0x2f0
+    uint32_t pad2f4[(0x320 - 0x2f4) / 4];
+    intrusive_ptr<cBuilding_s00bd_68c0> mpCityHall;                                 // +0x320
+    intrusive_ptr<cCityWalls_s00be_7bf0> mpCityWalls;                               // +0x324
+    intrusive_ptr<cCityTerritory_s00bd_68c0> mpCityTerritory;                       // +0x328
+    Vector3_s00be_7bf0 field_32C;                                                   // +0x32c
+    uint32_t field_338;                                                  // +0x338
+    bool field_33C;                                                      // +0x33c
+    uint8_t pad33D[3];
+    uint32_t pad340[(0x354 - 0x340) / 4];
+    int* field_354;                                                      // +0x354
+    int* field_358;                                                      // +0x358
+    uint32_t pad35c[(0x3ec - 0x35c) / 4];
+    cCommunityLayout_s00be_7bf0 mBuildingsLayout;                                   // +0x3ec
+    cCommunityLayout_s00be_7bf0 mDecorationsLayout;                                 // +0x450
+    uint32_t pad4b4[(0x518 - 0x4b4) / 4];
+    bool mbSmallCity;                                                    // +0x518
+    bool field_519;                                                      // +0x519
+    uint32_t pad51c[3];
+    KeyVector field_528;                                                 // +0x528
+    uint32_t pad53c[(0x590 - 0x53c) / 4];
+    cCivilization_s00be_7bf0* mpCivilization;                                       // +0x590
+    uint32_t pad594[(0x618 - 0x594) / 4];
+    SpVector_s00be_7bf0<tCultureTargetInfo_s00be_7bf0> mCultureTargetInfo;                     // +0x618
+    SpVector_s00be_7bf0<intrusive_ptr<cCulturalTarget_s00be_7bf0> > mCulturalTargets;          // +0x62c
+    uint32_t pad638[(0x670 - 0x638) / 4];
+    int field_670;                                                       // +0x670
+    uint8_t pad674[0x761 - 0x674];
+    bool field_761;                                                      // +0x761
+};
+__forceinline void intrusive_ptr_add_ref(cGameData_s00be_7bf0* p) { p->AddRef(); }
+__forceinline void intrusive_ptr_release(cGameData_s00be_7bf0* p) { p->Release(); }
+__forceinline void intrusive_ptr_add_ref(cCulturalTarget_s00be_7bf0* p) { static_cast<cGameData_s00be_7bf0*>(p)->AddRef(); }
+__forceinline void intrusive_ptr_release(cCulturalTarget_s00be_7bf0* p) { static_cast<cGameData_s00be_7bf0*>(p)->Release(); }
+__forceinline void intrusive_ptr_add_ref(cSpatialObject_s00be_7bf0* p) { p->SpAddRef(); }
+__forceinline void intrusive_ptr_release(cSpatialObject_s00be_7bf0* p) { p->SpRelease(); }
+__forceinline void intrusive_ptr_add_ref(PropertyList* p) { p->AddRef(); }
+__forceinline void intrusive_ptr_release(PropertyList* p) { p->Release(); }
+// ---- items of slice s00be7bf0 end
+
+// ---- items of slice s00be88d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern char vtbl_BehaviorMessage[];         // 0x13eb90c
+extern char vtbl_MessageBasicRC5[];         // 0x13eb844
+extern char vtbl_LocaleChangeMessage[];     // 0x13eb918
+struct Vec3_s00be_88d0 {
+  float x, y, z;
+  Vec3_s00be_88d0() {}
+  Vec3_s00be_88d0(const Vec3_s00be_88d0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct ResKey { uint32_t a, b, c; ResKey() : a(0), b(0), c(0) {} };
+struct City_s00be_88d0;
+struct Civ_s00be_88d0;
+struct VecPtr { char* begin; char* end; };
+struct Profile { uint32_t pad[0x141]; };   // object at civ->bef950(); +0x504 is the key field
+struct Partner12 { uint32_t a, b, c; };
+struct Timer_s00be_88d0 {
+  void Restart();                           // 0xbc3130
+};
+struct NameSub {                            // city+0x34 sub-object
+  virtual void s0();
+  virtual const wchar_t* GetName();        // vt+4
+};
+struct SpatialSub {                         // city+0x120 sub-object
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+virtual void s10();
+  virtual Vec3_s00be_88d0* GetPosition();              // vt+0x2c
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+virtual void s19();
+virtual void s20();
+virtual void s21();
+  virtual bool Query58();                   // vt+0x58
+};
+struct CulTarget {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+virtual void s10();
+virtual void s11();
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+  virtual void Notify(int a);               // vt+0x48
+};
+struct Civ3c { int f0; int f4; int B6f310(); };   // civ+0x3c sub-object; 0xb6f310 is its method
+struct Civ_s00be_88d0 {
+  virtual void AddRef();                    // vt+0
+  virtual void Release();                   // vt+4
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+virtual void s10();
+  virtual bool Query2c();                   // vt+0x2c
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+  virtual int GetID();                      // vt+0x4c
+  uint32_t pad04[14];
+  Civ3c sub3c;                              // +0x3c
+  uint32_t pad44[(0x9c - 0x44) / 4];
+  VecPtr vec9c;                             // +0x9c
+  uint32_t pada4[(0x4c0 - 0xa4) / 4];
+  int cnt4c0, cnt4c4, cnt4c8;               // +0x4c0 city counts by type
+  void F_bf45f0(City_s00be_88d0* c, int z);            // 0xbf45f0 ret 8
+  void F_bf4370(City_s00be_88d0* c);                   // 0xbf4370 ret 4
+  void F_bf0b00(City_s00be_88d0* c);                   // 0xbf0b00 ret 4
+  void F_bf0be0(City_s00be_88d0* c);                   // 0xbf0be0 ret 4
+  void F_bf0b70(City_s00be_88d0* c);                   // 0xbf0b70 ret 4
+  int  F_bf0f40();                          // 0xbf0f40
+  int  F_bf01e0();                          // 0xbf01e0
+  Civ3c* GetSub() { return &sub3c; }
+  Profile* GetProfile();                    // 0xbef950
+  VecPtr* GetVec();                         // 0xbef6c0 (this+0x9c)
+};
+struct NounMgr_s00be_88d0 {
+  Civ_s00be_88d0* GetCivById(int id);                  // 0xb25f40 ret 4
+  Civ_s00be_88d0* GetPlayerCivilization();             // 0xb25fb0
+  VecPtr* GetAll();                         // 0xb25ca0
+};
+struct RelMgr { int Relation(int a, int b, int c); };       // 0xd00a70 ret 0xc
+struct EvLog { void RemoveAllEventsOfSameType(uint32_t a, uint32_t b, uint32_t c); };   // 0xdd7620 ret 0xc
+struct CivStrategy_s00be_88d0 {
+  void DoNextCivTutorial(uint32_t id, int f);               // 0xcfa990 ret 8
+  bool CanBuildSeaVehicles();                               // 0xcf75d0
+  void DoCVGCompletionAchievements();                       // 0xcf7630
+  void F_cf9ba0();                                          // 0xcf9ba0
+};
+struct MsgServer {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+  virtual void Post(uint32_t id, uint32_t arg, int flag);   // vt+0x14
+};
+struct MsgServer2 {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+  virtual void Post(uint32_t id, void* msg, int flag);      // vt+0x14
+};
+struct AudioSys {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+  virtual void* Get20();                                    // vt+0x20
+};
+struct Effect {
+  void* pad[3];
+  struct { uint32_t pad[9]; uint32_t f24; }* inner;         // +0xc
+  void F_7eb820(int a);                                     // ret 4
+};
+struct EffMgr_s00be_88d0 { Effect* Spawn(int kind, Vec3_s00be_88d0 pos); };       // 0xae37c0 ret 0x10
+struct Planet {
+  void F_b7e4b0();                                          // 0xb7e4b0
+  int  F_b7ea80(Vec3_s00be_88d0* p);                                   // ret 4
+  void F_b841a0(int a, int b, City_s00be_88d0* c);                     // ret 0xc
+};
+struct PropSink { void F_60f370(uint32_t id, void* key, int a, int b); };   // ret 0x10
+struct UiCtl { void F_ac8cd0(City_s00be_88d0* c, int a); bool F_ac8d60(City_s00be_88d0* c); };
+struct UiSt { uint32_t pad[0xb]; int f2c; };
+struct RandLC { int RandomUint32Uniform(int n); };          // 0xa68fb0 ret 4
+struct City_s00be_88d0 {
+  uint32_t pad00[13];
+  NameSub name;                              // +0x34
+  uint32_t pad38[(0x120 - 0x38) / 4];
+  SpatialSub spatial;                        // +0x120
+  uint32_t pad124[(0x29c - 0x124) / 4];
+  int type;                                  // +0x29c
+  uint8_t b2a0; uint8_t pad2a1[0x3f];        // +0x2a0
+  uint8_t b2e0, b2e1, b2e2, b2e3, b2e4, b2e5, b2e6; uint8_t pad2e7[0x33c - 0x2e7];
+  uint8_t bIsPlayer;                         // +0x33c
+  uint8_t pad33d[0x518 - 0x33d];
+  uint8_t b518; uint8_t pad519[0x540 - 0x519];
+  int vehSpec;                               // +0x540
+  uint32_t pad544[(0x55c - 0x544) / 4];
+  Partner12* partnersBegin;                  // +0x55c
+  Partner12* partnersEnd;                    // +0x560
+  uint32_t pad564[(0x58c - 0x564) / 4];
+  uint8_t b58c; uint8_t pad58d[3];
+  Civ_s00be_88d0* civ;                                  // +0x590
+  uint32_t pad594[(0x618 - 0x594) / 4];
+  char* cultureInfo;                         // +0x618
+  uint32_t pad61c[(0x62c - 0x61c) / 4];
+  CulTarget** targetsBegin;                  // +0x62c
+  CulTarget** targetsEnd;                    // +0x630
+  uint32_t pad634[(0x6c0 - 0x634) / 4];
+  uint8_t b6c0; uint8_t pad6c1[7];
+  Timer_s00be_88d0 timer6c8;                            // +0x6c8
+  uint8_t pad6c9[0x762 - 0x6c9];
+  uint8_t b762;
+
+  void ChangeCivilization(int newId, bool arg2, bool arg3);   // 0xbe88d0 ret 0xc
+  void F_bd8fe0(int a, int b);               // ret 8
+  void F_be73d0(int a, int b);               // ret 8
+  void F_be4b30(Civ_s00be_88d0* c);                     // ret 4
+  void F_bd9ed0(int i);                      // ret 4
+  void F_bd9060(Civ_s00be_88d0* c);                     // ret 4
+  City_s00be_88d0* F_bdf9e0(int id);                    // ret 4
+  void F_bdb0b0();
+};
+NounMgr_s00be_88d0* NounManager_s00be_88d0();                     // 0xb3d300
+RelMgr* RelationshipManager_s00be_88d0();              // 0xb3d2c0
+EvLog* EventLog_s00be_88d0();                          // 0xb3d3e0
+MsgServer* MessageServer();                 // 0x67dcc0
+CivStrategy_s00be_88d0* CivStrategyGet();              // 0xcf74c0
+AudioSys* GetSystemAT();                    // 0xa206f0
+Planet* PlanetModel_s00be_88d0();                      // 0xb3d350
+UiCtl* GetUiCtl();                          // 0xb3d480
+UiSt* GetUiSt();                            // 0xb3d4d0
+MsgServer2* GetMessagingServer();            // 0x883860
+EffMgr_s00be_88d0* GetEffMgr();                        // 0xb26930
+PropSink* GetPropSink();                    // 0x67cb30
+uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int f);   // 0x932f30 cdecl
+int Fn_bef920(int a);                       // cdecl
+void Fn_435ed0(uint32_t id, void* p);       // cdecl
+void Fn_e3c7c0(uint32_t ev, void* pa, void* pb, ResKey* k, int a, int b, int c);   // cdecl
+extern RandLC sMathRandom;                  // 0x1601760
+struct Msg_s00be_88d0 {                                // 0x40-byte stack message (MessageBasicRC<5>-like)
+  uint32_t w[16];
+};
+static __forceinline void KillAudio(uint32_t id) {
+  AudioSys* at = GetSystemAT();
+  void* r = at ? at->Get20() : 0;
+  Fn_435ed0(id, r);
+}
+static __forceinline void PostCivEvent(uint32_t ev, Civ_s00be_88d0* oldCiv, ResKey& k) {
+  int idOld = oldCiv->sub3c.f4;
+  Civ3c* ps = NounManager_s00be_88d0()->GetPlayerCivilization()->GetSub();
+  int idPlayer = ps->f4;
+  k.a = k.b = k.c = 0;
+  Fn_e3c7c0(ev, (char*)NounManager_s00be_88d0()->GetPlayerCivilization()->GetProfile() + 0x504,
+            (char*)oldCiv->GetProfile() + 0x504, &k, idPlayer, idOld, 0);
+}
+// ---- items of slice s00be88d0 end
+
+// ---- items of slice s00be88d0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vec3_s00be_88d0__g7 {
+  float x, y, z;
+  Vec3_s00be_88d0__g7() {}
+  Vec3_s00be_88d0__g7(const Vec3_s00be_88d0__g7& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct City_s00be_88d0__g7;
+struct Timer_s00be_88d0__g7 {
+  uint8_t _p[4];
+  void Stop();                             // 0xbc3110
+  void Restart();                          // 0xbc3130
+};
+struct SpatialSub_s00be_88d0__g7 {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+virtual void s10();
+  virtual Vec3_s00be_88d0__g7* GetPosition();             // vt+0x2c
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+virtual void s19();
+virtual void s20();
+virtual void s21();
+  virtual bool Query58();                  // vt+0x58
+};
+struct Civ_s00be_88d0__g7 {
+  int F_befab0();                          // 0xbefab0 thiscall (cCivilization::CountFlags)
+  virtual void AddRef();                   // vt+0
+  virtual void Release();                  // vt+4
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+virtual void s10();
+  virtual bool Query2c();                  // vt+0x2c
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+  virtual int GetID();                     // vt+0x4c
+  uint8_t pad04[0xc4 - 4];
+  float mPosX;                             // +0xc4
+  float mPosY;                             // +0xc8
+  float mPosZ;                             // +0xcc
+  uint8_t padD0[0x44c - 0xd0];
+  City_s00be_88d0__g7* mCity44c;                          // +0x44c
+  uint8_t pad450[0x4bc - 0x450];
+  int mField4bc;                           // +0x4bc
+  uint8_t pad4c0[0];
+  int F_bf01e0();                          // 0xbf01e0
+  int F_bf0f40();                          // 0xbf0f40
+};
+struct NounMgr_s00be_88d0__g7 {
+  Civ_s00be_88d0__g7* GetCivById(int id);                 // 0xb25f40 ret 4
+  Civ_s00be_88d0__g7* GetPlayerCivilization();            // 0xb25fb0
+};
+struct CivStrategy_s00be_88d0__g7 {
+  bool CanBuildSeaVehicles();              // 0xcf75d0
+  void F_cf7520();                         // 0xcf7520
+  void F_cf8e00();                         // 0xcf8e00
+};
+struct MsgServer_s00be_88d0__g7 {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+  virtual void s5();
+  virtual void Post(uint32_t id, uint32_t a, int b, int c);   // vt+0x18
+};
+struct TriggerMgr {
+  void PostAction(uint32_t id, void* p, int a);               // 0xae09b0 ret 0xc
+  void PostAction2(uint32_t id, void* p, int a);              // 0xae09b0 ret 0xc
+  void PostTrigger(const wchar_t* name, int a, int b, int c, int d, int e);  // 0xae0930
+  void PostStringCtx(uint32_t id, void* p, int a);            // 0xadde90
+};
+struct KeyLookup { uint32_t* p; void Reset(); };   // 0xdc4c60
+struct City_s00be_88d0__g7 {
+  uint8_t pad00[0x34];
+  NameSub name;                            // +0x34
+  uint8_t pad38[0x120 - 0x38];
+  SpatialSub_s00be_88d0__g7 spatial;                      // +0x120
+  uint8_t pad124[0x230 - 0x124];
+  Timer_s00be_88d0__g7 timer230;                          // +0x230
+  uint8_t pad234[0x29c - 0x234];
+  int type;                                // +0x29c
+  uint8_t pad2a0[0x2e0 - 0x2a0];
+  uint8_t b2e0, b2e1, b2e2, b2e3, b2e4, b2e5, b2e6;
+  uint8_t pad2e7[0x320 - 0x2e7];
+  uint32_t* timer320;                      // +0x320
+  uint8_t pad324[0x33c - 0x324];
+  uint8_t pad33c[0x340 - 0x33c];
+  uint32_t* timedBegin;                    // +0x340
+  uint32_t* timedEnd;                      // +0x344
+  uint8_t pad348[0x540 - 0x348];
+  int vehSpec;                             // +0x540
+  uint8_t pad544[0x570 - 0x544];
+  void** anchor570;                        // +0x570
+  void*  root574;                          // +0x574
+  uint8_t pad578[0x590 - 0x578];
+  Civ_s00be_88d0__g7* civ;                                // +0x590
+  uint8_t pad594[0x618 - 0x594];
+  uint8_t pad618[0x6c0 - 0x618];
+  uint8_t b6c0;
+  uint8_t pad6c1[0x6c8 - 0x6c1];
+  Timer_s00be_88d0__g7 timer6c8;                          // +0x6c8
+  uint8_t pad6cc[0x748 - 0x6cc];
+  float f748; int f74c; float f750; int f754; float f758; int f75c;   // +0x748
+  uint8_t pad760[2];
+  uint8_t b762;                            // +0x762
+  uint8_t pad763[0x7d8 - 0x763];
+  int f7d8; int f7dc; int f7e0; int f7e4; int f7e8; int f7ec;  // +0x7d8 (raw float bits)
+  uint8_t pad7f0[0x810 - 0x7f0];
+  KeyLookup key810;                        // +0x810
+
+  float F_be9250(int key);                 // @ 0xbe9250
+  void F_bd7f70(int* a, float* b);         // 0xbd7f70 thiscall ret 8
+  float F_be6d90();                        // 0xbe6d90 thiscall (this in ecx), no stack args -> x87 float
+  bool  F_be92e0(int newId, int a2, int a3, char a4, int a5);   // @ 0xbe92e0 ret 0x14
+  void ChangeCivilization(int newId, int arg2, int arg3);   // 0xbe88d0 ret 0xc
+};
+struct Sim_s00be_88d0__g7 { void TimedStop(); };                  // 0xbfc6a0
+struct Sub340 { uint32_t pad[(0x120) / 4]; Sim_s00be_88d0__g7 sim120; };   // the timed object's Sim sits at +0x120
+struct ActionTarget {
+  uint8_t pad[0x2c]; float f2c;
+  void Init(void* target);                 // 0xad7a30 thiscall ret 4
+  void* GetPtr();                          // 0xad7b70 thiscall
+  void InitCam(int* camOut, void* p);      // 0xad79d0 thiscall ret 8
+};
+struct TerrainSphere {
+  uint32_t pad[4];
+  bool Contains(uint32_t flag);            // 0xc772c0 thiscall ret 4
+  bool HasFlagOrInsert(uint32_t flag);     // 0xc77bf0 thiscall ret 4
+};
+struct TerrainEdSph { void* GetCurrentTerrainSphere(); };   // 0xf67d90
+NounMgr_s00be_88d0__g7* NounManager_s00be_88d0__g7();                     // 0xb3d300
+MsgServer_s00be_88d0__g7* MessageServer_s00be_88d0__g7();                 // 0x67dcc0
+CivStrategy_s00be_88d0__g7* CivStrategyGet_s00be_88d0__g7();              // 0xcf74c0
+TriggerMgr* GetTriggerMgr();                // 0xb3d4d0
+City_s00be_88d0__g7* Fn_00b3d4e0();                        // 0xb3d4e0 (returns object with +0x68 Vec3)
+void   Fn_00ad7ad0(ActionTarget* self);                    // 0xad7ad0 dtor
+void   Fn_00be45b0(int a, City_s00be_88d0__g7* c);                        // 0xbe45b0
+void   Fn_00be2440(City_s00be_88d0__g7* c, int a, int b);                 // 0xbe2440
+// ---- items of slice s00be88d0_g7 end
+
 // @ 0x00bd68c0
 void FUN_00bd68c0(cCheatObject* obj)
 {
@@ -6669,6 +7574,7 @@ struct City_s00bd98c0 {
     TurretSlot_s00bd98c0* FindFarthestFreeSlot();
 };
 static inline int Min_s00bd98c0(int a, int b) { return a > b ? b : a; }
+
 // @ 0x00bd98c0
 TurretSlot_s00bd98c0* City_s00bd98c0::FindFarthestFreeSlot()
 {
@@ -6718,6 +7624,7 @@ struct cCivModeStrategy_s00bd9a00 {
     static cCivModeStrategy_s00bd9a00* Get();
     void DoCityAction(void*, void*, unsigned, unsigned, void*, void*, int, int);
 };
+
 // @ 0x00bd9a00
 void cCity_s00bd_91e0::DoCityAction(cActionTarget* pTarget)
 {
@@ -6880,6 +7787,7 @@ struct tCultureTargetInfo_s00bd9ed0 {
     uint8_t mbAttackTargetChanged;
 };
 struct cCity_s00bd9ed0 { char mPad[0x618]; tCultureTargetInfo_s00bd9ed0 mCultureTargetInfo[4]; };
+
 // @ 0x00bd9ed0
 void cCity_s00bd_91e0::ResetCultureTarget(int32_t nIndex)
 {
@@ -6988,6 +7896,7 @@ void __stdcall DestroyCultureTargetInfo(tCultureTargetInfo_s00bd_a190* pFirst, t
 }
 
 // ---- item of slice s00bda7d0 begin (lifted byte-exact source)
+
 // @ 0x00bda7d0
 extern "C" int __fastcall FUN_00bda7d0(char* self, int edx_unused, int a4)
 {
@@ -7929,6 +8838,7 @@ struct ObjectOutputIterator {
 };
 
 // Native callers also forward one unused word after the output iterator.
+
 // @ 0x00bdc7b0
 ObjectOutputIterator __cdecl FUN_00bdc7b0(ObjectInputIterator first,
                                          ObjectInputIterator last,
@@ -8923,6 +9833,7 @@ static inline void Nrm_s00bdca30(Vec3_s00bdca30& v, float dx, float dy, float dz
     float inv = 1.0f / (float)sqrt((double)(d.x * d.x + d.y * d.y + d.z * d.z + g_13ec4b8_s00bdca30));
     v.x = d.x * inv; v.y = d.y * inv; v.z = d.z * inv;
 }
+
 // @ 0x00bdca30
 Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30* out, int kind)
 {
@@ -9019,6 +9930,7 @@ Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30*
 
 // ---- item of slice s00bdf1a0 begin (lifted byte-exact source)
 struct C_00bdd380_s00bdf1a0 { int FUN_00bdd380(unsigned int); };
+
 // @ 0x00bdf1a0
 extern "C" void __cdecl FUN_00bdf1a0(int a4, int a8, int a12)
 {
@@ -9292,6 +10204,7 @@ extern "C" int __cdecl FUN_00921580(...);
 struct C_00ac4280_s00bdf7e0 { void FUN_00ac4280(unsigned int); };
 struct C_00b534c0_s00bdf7e0 { void FUN_00b534c0(unsigned int, unsigned int); };
 struct C_00d018d0_s00bdf7e0 { int FUN_00d018d0(unsigned int, unsigned int); };
+
 // @ 0x00bdf7e0
 extern "C" void __fastcall FUN_00bdf7e0(char* self, int edx_unused, int a4)
 {
@@ -9839,6 +10752,7 @@ struct IntVec {
         return first;
     }
 };
+
 // @ 0x00be0f20
 void SimData::RemoveOwner()
 {
@@ -10705,6 +11619,7 @@ void C2X::FUN_00be2390(Ref60X* obj)
     if (obj)
         obj->Release();
 }
+
 // @ 0x00be2420
 void C2X::FUN_00be2420(void* arg)
 {
@@ -12063,6 +12978,296 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
     mpBegin = nd;
     mpEnd = ni;
     mpCap = (InfoRec_s00be_6f90*)((char*)nd + (n << 5));
+}
+
+// @ 0x00be7bf0
+void cCity_s00be_7bf0::Initialize(int arg1, int arg2, int arg3, bool arg4)
+{
+    SetOwner(0);
+    GetDirtyFlags()->Set();
+
+    field_519 = GetCurrentGameMode() != kGameSpace && mpCivilization->field_8A;
+
+    {
+        intrusive_ptr<cCulturalTarget_s00be_7bf0> pTarget;
+        for (int i = 0; i < 4; i++) {
+            pTarget = (cCulturalTarget_s00be_7bf0*)NounManager()->CreateNoun(0x3d5c325);
+            pTarget->Init(i, this);
+            mCulturalTargets.push_back(pTarget);
+            mCultureTargetInfo.mpBegin[i].mCultureObject = pTarget.get();
+        }
+    }
+
+    mBuildingsLayout.SetCenter(Spatial()->GetPosition(), 60.0f, Spatial()->GetDirection(), 0.0f);
+    mBuildingsLayout.SetSlots(0, 12.0f);
+    SpVector_s00be_7bf0<Vector3_s00be_7bf0> points;
+    for (int i = 0; i < GetCulturePointCount(); i++)
+        points.push_back(Spatial()->GetPosition());
+    mBuildingsLayout.SetPoints(&points, 12.0f);
+
+    mDecorationsLayout.SetCenter(Spatial()->GetPosition(), 32.0f, Spatial()->GetDirection(), 0.0f);
+    mDecorationsLayout.SetSlots(0, 4.0f);
+
+    mpCityWalls = (cCityWalls_s00be_7bf0*)NounManager()->CreateNoun(0x18c7c97);
+    mpCityWalls->field_34C = arg2;
+    mpCityWalls->SetCity(this, arg1);
+
+    if (PlanetModel_s00be_7bf0()->FindClosestWater(Spatial()->GetPosition(), 70.0f, &field_32C)) {
+        Vector3_s00be_7bf0 wallsPos = mpCityWalls->GetPosition();
+        Vector3_s00be_7bf0 step = Normalized_s00be_7bf0(field_32C - wallsPos) * 8.0f;
+        for (int i = 0; i < 10; i++) {
+            if (IsPointBlocked(1, &field_32C))
+                break;
+            field_32C += step;
+        }
+        field_32C = PlanetModel_s00be_7bf0()->ToSurface(field_32C);
+        mpCityWalls->SetWallsMode(field_519 ? 2 : 3);
+    } else {
+        field_32C = g_ZeroVector;
+        mpCityWalls->SetWallsMode(field_519 ? 0 : 1);
+    }
+
+    if (GetCurrentGameMode() == kGameSpace) {
+        if (!arg4)
+            mpCityWalls->field_350 = true;
+    } else {
+        if (arg4) {
+            cCityWalls_s00be_7bf0* walls = mpCityWalls.get();
+            ResourceKey_s00be_7bf0 key = walls->mpModelKeys[walls->mModelIndex];
+            PropertyListPtr propList;
+            if (PropertyManager()->GetPropertyList(key.instanceID, key.groupID, ResetForOutput(propList))) {
+                Transform_s00bd_68c0 transform;
+                mpCityWalls->mSpatial.LocalToWorldTransform(transform);
+                PropertyListPtr levelProp;
+                if (PropertyManager()->GetPropertyList(GetWallsModificationID(mpCityWalls->GetWallLevel()),
+                                                       key.groupID, ResetForOutput(levelProp)))
+                    mModificationHandleLevel = PlanetModel_s00be_7bf0()->mpTerrain->AddModification(transform, levelProp.get());
+                mModificationHandleTexture = PlanetModel_s00be_7bf0()->mpTerrain->AddModification(transform, propList.get());
+                if (field_2F0) {
+                    field_2F0->mLevel = mModificationHandleLevel;
+                    field_2F0->mTexture = mModificationHandleTexture;
+                }
+            }
+            GetSimSingleton()->field_10 = true;
+        }
+        mpCityWalls->field_350 = true;
+    }
+
+    mpCityTerritory = (cCityTerritory_s00bd_68c0*)NounManager()->CreateNoun(0x244fb08);
+    mpCityTerritory->SetCity(this);
+
+    mpCityHall = (cBuilding_s00bd_68c0*)NounManager()->CreateNoun(0x18ea1eb);
+    AddBuilding(mpCityHall.get(), true);
+    UpdateBuildings();
+    Refresh();
+    UpdateLayout();
+
+    field_528.resize(3);
+    field_528[0] = ResourceKey_s00be_7bf0(0x4b44c8c9, 0, 0);
+    field_528[1] = ResourceKey_s00be_7bf0(0x14b55883, 0, 0);
+    field_528[2] = ResourceKey_s00be_7bf0(0x7c6c1c1b, 0, 0);
+
+    PropertyListPtr modelProp;
+    if (PropertyManager()->GetPropertyList(0x44a98658, 0, ResetForOutput(modelProp))) {
+        ResourceKey_s00be_7bf0* keys;
+        int count;
+        if (GetArrayKey(modelProp.get(), 0x4471acd, count, keys) && count > 0)
+            field_528[0] = keys[g_Random.RandomUint32Uniform(count)];
+        if (GetArrayKey(modelProp.get(), 0x4471ace, count, keys) && count > 0)
+            field_528[1] = keys[g_Random.RandomUint32Uniform(count)];
+        if (GetArrayKey(modelProp.get(), 0x4471acf, count, keys) && count > 0)
+            field_528[2] = keys[g_Random.RandomUint32Uniform(count)];
+    }
+
+    if (GetCurrentGameMode() == kGameSpace && !Spatial()->IsPlayerOwned()) {
+        cPlanet_s00be_7bf0* planet = GetActivePlanet();
+        cPlanetRecord_s00be_7bf0* record;
+        if (!planet || !(record = planet->GetRecord()) || !record->IsValid())
+            SetVisible(0);
+    }
+
+    PlanetModel_s00be_7bf0()->UpdateCell(PlanetModel_s00be_7bf0()->GetCellIndex(Spatial()->GetPosition()), GetCellArg(), this);
+    UpdatePopulation();
+}
+
+// @ 0x00be8680
+void cCity_s00be_7bf0::Setup(const Vector3_s00be_7bf0& pos, float radius, int citizens, int value670, bool flag33C, int buildingCount, int initArg1, int initArg2, const Vector3_s00be_7bf0* orientation, bool initArg4)
+{
+    field_33C = flag33C;
+
+    Spatial()->v38(PlanetModel_s00be_7bf0()->DirectionToSurfacePosition(pos));
+    if (orientation)
+        Spatial()->v3c(*orientation);
+    else {
+        Vector3_s00be_7bf0 dir = DirectionFromPosition(Spatial()->GetPosition());
+        Spatial()->v3c(PlanetModel_s00be_7bf0()->BuildSurfaceOrientation2(Spatial()->GetPosition(), dir));
+    }
+
+    Initialize(initArg1, initArg2, GetCurrentGameMode() != kGameCiv, initArg4);
+    if (!mpCivilization)
+        return;
+
+    cCivilization_s00be_7bf0* civ = mpCivilization;
+    civ->SpendMoney(civ->mfMoney);
+    civ->AdjustRadius(radius, false);
+    AddCitizens(citizens);
+    mpCityHall->SetOwnerCity(this);
+
+    if (flag33C) {
+        ResourceKey_s00be_7bf0 key = NounManager()->GetCurrentTerrainSphere()->mModelKey;
+        if (key.instanceID != 0) {
+            mpCityHall->mSpatial.v94(key);
+        } else if (mpCivilization) {
+            cCivilization_s00be_7bf0* civKey = mpCivilization;
+            ResourceKey_s00be_7bf0* pKey = civKey->GetModelTypeKey(0x99e92f05);
+            if (pKey->instanceID == 0)
+                civKey->BuildConstraints(0x99e92f05);
+            mpCityHall->mSpatial.v94(*civKey->GetModelTypeKey(0x99e92f05));
+        }
+    } else if (mpCivilization) {
+        cCivilization_s00be_7bf0* civKey = mpCivilization;
+        ResourceKey_s00be_7bf0* pKey = civKey->GetModelTypeKey(0x99e92f05);
+        if (pKey->instanceID == 0)
+            civKey->BuildConstraints(0x99e92f05);
+        mpCityHall->mSpatial.v94(*civKey->GetModelTypeKey(0x99e92f05));
+    }
+
+    field_670 = value670;
+    UpdateTerrainAverage();
+    for (int i = 0; i < buildingCount; i++) {
+        if ((field_358 - field_354) < GetWantedBuildingCount())
+            SpawnBuilding();
+    }
+    field_761 = true;
+}
+
+
+// @ 0x00be92e0
+bool City_s00be_88d0__g7::F_be92e0(int newId, int a3, int a4, char a5, int a6)
+{
+  type = a3;
+
+  Civ_s00be_88d0__g7* oldCiv = civ;
+  int oldId = oldCiv->GetID();
+  if (newId == oldId)
+    return false;
+  if (oldCiv) oldCiv->AddRef();
+
+  Civ_s00be_88d0__g7* newCiv = NounManager_s00be_88d0__g7()->GetCivById(newId);
+  if (newCiv == 0) {
+    if (oldCiv) oldCiv->Release();
+    return false;
+  }
+
+  spatial.Query58();
+  Civ_s00be_88d0__g7* playerCiv = NounManager_s00be_88d0__g7()->GetPlayerCivilization();
+  newCiv->mCity44c = this;
+  newCiv->mField4bc = newCiv->F_befab0();
+  b2e0 = b2e1 = b2e2 = b2e3 = b2e4 = b2e5 = b2e6 = 1;
+  f74c = -1; f748 = 0.0f;
+  f754 = -1; f750 = 0.0f;
+  f75c = -1; f758 = 0.0f;
+
+  {
+    char* rec = (char*)Fn_00b3d4e0();
+    float px = newCiv->mPosX, py = newCiv->mPosY, pz = newCiv->mPosZ;
+    *(float*)(rec + 0x68) = px;
+    *(float*)(rec + 0x6c) = py;
+    *(float*)(rec + 0x70) = pz;
+  }
+  union FB { float f; int i; };
+  f7d8 = ((FB&)oldCiv->mPosX).i;
+  f7dc = ((FB&)oldCiv->mPosY).i;
+  f7e0 = ((FB&)oldCiv->mPosZ).i;
+  f7e4 = ((FB&)newCiv->mPosX).i;
+  f7e8 = ((FB&)newCiv->mPosY).i;
+  f7ec = ((FB&)newCiv->mPosZ).i;
+
+  if (type == 0 || type == 1) {
+    Fn_00be45b0(0, this);
+    MessageServer_s00be_88d0__g7()->Post(0x66e0e11, 0, 0, 0);
+  }
+
+  if (GetCurrentGameMode() != 0x1654c04 || newCiv != playerCiv) {
+    ChangeCivilization(newId, a4, a6);
+    oldCiv->Release();
+    return true;
+  }
+
+  if (key810.p && ((bool(*)(void*))((void**)key810.p)[0x10 / 4])(key810.p)) {
+    ((void(*)(void*, int))((void**)key810.p)[0x0c / 4])(key810.p, 0);
+    key810.Reset();
+    timer230.Stop();
+    for (int i = 0; i < (int)(timedEnd - timedBegin); i++)
+      ((Sub340*)timedBegin[i])->sim120.TimedStop();
+    Fn_00be2440(this, 0, 0);
+  }
+
+  TerrainEdSph* tes = (TerrainEdSph*)NounManager_s00be_88d0__g7();
+  TerrainSphere* sphere = (TerrainSphere*)tes->GetCurrentTerrainSphere();
+
+  if ((char)a4 != 0 || b762 != 0) {
+    ChangeCivilization(newId, a4, a6);
+    if (CivStrategyGet_s00be_88d0__g7()->CanBuildSeaVehicles()) {
+      CivStrategyGet_s00be_88d0__g7()->F_cf8e00();
+      CivStrategyGet_s00be_88d0__g7()->F_cf7520();
+    }
+    oldCiv->Release();
+    return true;
+  }
+
+  {
+    void* target = (timer320 == 0) ? 0 : (char*)timer320 + 0x34;
+    ActionTarget at;
+    at.Init(target);
+    GetTriggerMgr()->PostAction(0x115fa309, &at, 0);
+
+    int camOut;
+    float camVal;
+    ActionTarget at2;
+    F_bd7f70(&camOut, &camVal);
+    void* p = at.GetPtr();
+    at2.InitCam(&camOut, p);
+    at2.f2c = camVal;
+    GetTriggerMgr()->PostAction(0x3f04cafe, &at2, 0);
+
+    int spec = vehSpec;
+    bool inserted = false;
+    int id = 0;
+    if (spec == 0) {
+      if (!sphere->Contains(0x46bddaa)) { sphere->HasFlagOrInsert(0x46bddaa); inserted = true; }
+    } else if (spec == 1) {
+      if (!sphere->Contains(0x46bdddc)) { sphere->HasFlagOrInsert(0x46bdddc); inserted = true; }
+    } else if (spec == 2 && !sphere->Contains(0x46bdde0)) {
+      sphere->HasFlagOrInsert(0x46bdde0); inserted = true;
+    }
+
+    if ((type == 0 && spec == 0) || (type == 1 && spec == 1) || (type == 2 && spec == 2)) {
+      if (type == 0) id = 0x803;
+      else if (type == 1) id = 0x804;
+      else if (type == 2) id = 0x805;
+    } else if (spec == 0) {
+      if (inserted) id = (type != 1 ? 1 : 0) * 2 + 0x902;
+      else          id = (type != 1 ? 1 : 0) * 8 + 0x908;
+    } else if (spec == 1) {
+      if (inserted) id = (type != 0 ? 5 : 0) + 0x900;
+      else          id = (type != 0 ? 0xb : 0) + 0x906;
+    } else if (spec == 2) {
+      if (inserted) id = (type != 0 ? 1 : 0) * 2 + 0x901;
+      else          id = (type != 0 ? 1 : 0) * 2 + 0x907;
+    }
+    GetTriggerMgr()->PostStringCtx(0x3988d136, &id, 0);
+
+    const wchar_t* name = (a5 == 0) ? L"CVG_Capture" : L"CVG_Capture_Nuked";
+    GetTriggerMgr()->PostTrigger(name, 1, 0, 0, 0, 0);
+    MessageServer_s00be_88d0__g7()->Post(0x6130eb9, 0, 0, 0);
+    b6c0 = 0;
+    timer6c8.Restart();
+    Fn_00ad7ad0(&at2);
+    Fn_00ad7ad0(&at);
+  }
+  oldCiv->Release();
+  return true;
 }
 
 // @ 0x00be9850
