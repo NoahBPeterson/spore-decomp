@@ -1860,10 +1860,10 @@ void CellCalc::Compute(int index, float* out)
     int n = n110;
     if (n > 0) {
         float t = (f118 + f104) * (float)(index % n);
-        int ti = _mm_cvtss_si32(_mm_set_ss(t));
+        int ti = SseRoundToInt(t);
         out[0] = (float)ti + f120;
-        float u = (f11c + f108) * (float)(index / n);
-        int ui = _mm_cvtss_si32(_mm_set_ss(u));
+        float u = (f11c + f108) * (float)(index / n110);
+        int ui = SseRoundToInt(u);
         out[1] = (float)ui + f124;
     }
 }

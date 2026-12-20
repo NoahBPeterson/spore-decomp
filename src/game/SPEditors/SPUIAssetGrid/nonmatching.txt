@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0064e5d0 132 complete cell-position helper; uses round-to-nearest _mm_cvtss_si32 (cvtss2si) not truncation; mirrored in src/game/SPEditors/SPUIAssetGrid.cpp; equiv PASS 600 valid, 100% coverage flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00650630 2171 ReloadCallback complete (teardown + window wiring); register allocation / frame reuse of dead arg slots differs
 006511b0  436  eastl::insertion_sort<GridEntry*,CompareA> complete; iterator strength-reduction/register layout differs
 00651390  355  unguarded insertion sort complete; iterator strength-reduction/register layout differs
