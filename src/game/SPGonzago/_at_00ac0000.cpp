@@ -14,15 +14,12 @@ extern "C" char g_1459be5[];   // "Interaction History:\n"
 extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
 extern "C" char g_15661a8[];
 
-#include "SP/InteractionDeques.h"
-#include "EA/EAString.h"
 #include "EA/IO/StreamAdapter.h"
 #include "map_index.h"
 #include "write_typed_value.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cInteraction.h"
-#include "SP/cSPCreatureBase.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cGameNounManager.h"
@@ -34,7 +31,6 @@ extern "C" char g_15661a8[];
 #include "SP/cIObjectDatabaseOStream.h"
 #include "eastl/string.h"
 #include "SP/GameMode.h"
-#include "SP/EditorAccessors.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/EditorBaseHelpers.h"
@@ -70,25 +66,6 @@ extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad
 char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
-
-// ContainerWriter::String has the same layout as cWString (begin/end/capacity/allocator). The header declares this
-// one out-of-line method; define it here as a forwarder so the call lands on the real function.
-inline void ContainerWriter::String::RangeInitialize(const wchar_t* text)
-{
-    ((cWString*)this)->RangeInitialize(text);
-}
-
-// ContainerWriter::String/String8 are the eastl strings with the same layout. The header declares this conversion
-// out of line; define it here as a forwarder so the call lands on the real EA function (noinline keeps the byte-exact
-// template instantiations that call it unchanged).
-namespace ContainerWriter {
-__declspec(noinline) String ConvertToString16(const String8& text)
-{
-    String result;
-    EA::ConvertToString16((eastl::string16*)&result, *(const eastl::string8*)&text);
-    return result;
-}
-}  // namespace ContainerWriter
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AgentFilterRange;
@@ -297,12 +274,6 @@ public:
         return ppSlot[-1];
     }
 };
-// tBlockVector4 is this file's stand-in for the eastl deque; it has the same layout. Forward the one out-of-line
-// method the real class owns so the call lands on the real function.
-void tBlockVector4::pop_back()
-{
-    ((eastl::deque<EA::AutoRefCount<SP::cInteraction>, eastl::allocator, 64>*)this)->pop_back();
-}
 class cInteractionStack {
 public:
     virtual ~cInteractionStack();                               // 0x00
@@ -444,6 +415,7 @@ public:
 // ---- items of slice s00abf0b0 end
 
 // ---- items of slice s00ac0180 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9
 typedef unsigned int  u32;
 typedef unsigned char u8;
 #define VTBL_01459c6c  ((void*)g_1459c6c)
@@ -705,6 +677,7 @@ extern "C" void  __fastcall FUN_00d5ccf0(void* self, int, void* p) throw(...);  
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
 void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
 void  __fastcall FUN_00c96e80(void* self, int, void* p);          // 0x00c96e80 (thiscall, ret 4)
+void* __fastcall FUN_00c0bbd0(void* self, int);                   // 0x00c0bbd0
 void  __fastcall FUN_00645ed0(void* self, int, void* out, void* in);  // 0x00645ed0 (thiscall, ret 8)
 void  __fastcall FUN_01068380(void* self, int, void* a, void* b);     // 0x01068380 (thiscall, ret 8)
 void  __fastcall FUN_00ae6970(void* p);
@@ -1358,7 +1331,7 @@ void __fastcall FUN_00ac0cb0(int self, int speciesKey, int count, void** out)
     int n = count;
     if (n < 1)
         n = 1;
-    SP::GetSpeciesManagerInstance();
+    FUN_00401090((void*)speciesKey);
     extern void* __fastcall FUN_004df550_(void*);    // 0x4df550 GetProfile
     int profile = (int)FUN_004df550_((void*)speciesKey);
     if (profile == 0)
@@ -2233,7 +2206,7 @@ void GameCreature::FUN_00aca360(void* other)
             void* o = *(void**)it;
             if (o) {
                 void* a = FUN_00c8e820(o, 0, 0);
-                const SP::cSpeciesProfile* b = ((SP::cSPCreatureBase*)other)->GetSpeciesProfile();
+                void* b = FUN_00c0bbd0(other, 0);
                 if (a == b) {
                     float* p1 = (float*)((void* (__thiscall*)(void*))vc((uchar*)o + 0x120, 0x2c))((uchar*)o + 0x120);
                     float* p2 = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
@@ -3056,6 +3029,7 @@ void VO_s00ac_c140::FUN_00acc770()
 
 struct C_0041e4d0_s00acc800 { int FUN_0041e4d0(unsigned int); };
 struct C_004e3e10_s00acc800 { int FUN_004e3e10(unsigned int, unsigned int); };
+struct C_00b5b800_s00acc800 { int FUN_00b5b800(); };
 
 // @ 0x00acc800
 extern "C" int __stdcall FUN_00acc800(int a4)
@@ -3086,7 +3060,7 @@ extern "C" int __stdcall FUN_00acc800(int a4)
         t1006 = (int)(*(int*)((char*)(t1005) + 212));
         t1007 = (int)(t1006 - (int)*(int*)((char*)(t1005) + 208));
         t1015 = (int)(t1007 / (int)12);
-        t1016 = (int)SP::GetCurrentGameMode();
+        t1016 = (int)((C_00b5b800_s00acc800*)(t1007))->FUN_00b5b800();
         if (t1016 == (int)&DAT_01654c04) {
             t1015 = (int)((int)5);
         }

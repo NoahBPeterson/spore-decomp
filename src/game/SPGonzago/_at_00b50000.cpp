@@ -50,11 +50,6 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkThreadMemory.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacleManager.h"
-#include "SP/PropertyHelpers.h"
-#include "SP/Accessor.h"
-#include "SP/SPShapeBuilder.h"
-#include "SP/cPlayerViews.h"
-#include "SPGonzago/GonzagoPhysicsHelpers.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
 void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
 namespace SP { class cIModelWorld; }
@@ -63,8 +58,12 @@ namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct node_00a1b6c0;
+struct node_00a42fe0;
 struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
     void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a42fe0(node_00a42fe0**, unsigned int);  // 0x00a42fe0
 };
 struct Vec4;
 struct hkPhantom_s0108_3400;
@@ -76,6 +75,9 @@ namespace SP {
 struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
     void FUN_00aefae0();  // 0x00aefae0
 }; }
+struct TableB {  // defined in SPGonzago/_at_00b40000.cpp
+    void rehash(unsigned int);  // 0x00b4fbd0
+};
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
@@ -513,11 +515,11 @@ struct TblA {
     void* DoInsertValue(void* out, const void* v, int tag);     // 0xb51840
 };
 struct IterA { NodeA* node; NodeA** bucket; };
-struct NodeBLocal { u32 key[4]; NodeBLocal* next; };                      // 0x14 bytes
-struct InsertOut { NodeBLocal* node; NodeBLocal** bucket; u8 inserted; };
+struct NodeB { u32 key[4]; NodeB* next; };                      // 0x14 bytes
+struct InsertOut { NodeB* node; NodeB** bucket; u8 inserted; };
 struct TblB {
     char pad0[4];
-    NodeBLocal** buckets;                                            // 4
+    NodeB** buckets;                                            // 4
     u32 bucketCount;                                            // 8
     int count;                                                  // 0xc
     RehashPolicy policy;                                        // 0x10
@@ -714,6 +716,7 @@ extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float DAT_01461294 = 3.40282e+38f;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
 extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
+extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
 extern "C" const float g_13f0620;                    // 0x013f0620
@@ -811,6 +814,7 @@ struct ObjB  { void d770(); };
 extern HT12 g_ht12;    // 0x1569cb8
 extern "C" void* FUN_00b51e80_s00b5_37f0(S12*, float);
 extern "C" void*  FUN_0108c750(void* self, void* shape, const void* xform, uint info); // 0x0108c750
+extern "C" void   FUN_0107db10(void* mem, uint size, uint align);  // 0x0107db10 deallocateChunk
 extern "C" void*  TlsGetValue_fn(uint idx);             // [0x13cc2bc] kernel32!TlsGetValue
 struct HkMemory {
 virtual void* v00();
@@ -903,13 +907,16 @@ virtual void* v13();
 extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 (stays in the slice: not this object's)
 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
 extern "C" char  __cdecl GetPropertyAsKey_006a1250(void* info, uint32_t key, void* out) throw(...); // 0x006a1250
 extern "C" void  __cdecl FUN_00b4d540(void* dst);              // 0x00b4d540
 extern "C" char  __cdecl FUN_00b510b0(void* a, void* b);       // 0x00b510b0
 extern "C" int   __cdecl FUN_00b4f660(int a, float s, void* v, int b);  // 0x00b4f660
+extern "C" void  __cdecl FUN_00b4d3f0(void* dst);            // 0x00b4d3f0
 extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, int a, int b); // 0x00b4d5d0
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
+extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
 extern "C" float DAT_01481064 = 1.9286893e+31f;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
@@ -1130,6 +1137,7 @@ struct cPlanetModel_s00b5_5680 {
     float* FUN_00b7f1f0(void* out16, void* direction);              // 0x00b7f1f0
     float* FUN_00b82df0(void* out, const void* position, int a, int b, int c, int d); // 0x00b82df0
 };
+cPlanetModel_s00b5_5680* FUN_00b3d350_s00b5_5680();                // 0x00b3d350
 }
 struct Actor_s00b5_5680 {
     char mPad004[0x4c];
@@ -1264,7 +1272,7 @@ struct AllocVec {
 };
 void AllocVec::Clear()
 {
-    ((cHashtableHeader*)this)->DoFreeNodes3(m_begin, m_capacity);
+    ((pool_00a42fe0*)this)->FUN_00a42fe0((node_00a42fe0**)m_begin, m_capacity);
     void* p = m_begin;
     m_size = 0;
     if (m_capacity > 1 && p != m_empty) {
@@ -1520,14 +1528,16 @@ extern float sTreePhantomExtraHeight;    // 0x01569ae4
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 #define PV32 PV16 PV16
-struct Matrix3 : rw::math::fpu::Matrix33Template<float, 0> {
+struct Matrix3 {
+    float m[3][3];
+    Matrix3& Assign(const Matrix3& other);                                   // 0x0041cb40
 };
 __forceinline Vector3 operator*(const Vector3& v, const Matrix3& m)
 {
     Vector3 r;
-    r.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
-    r.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
-    r.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+    r.x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0];
+    r.y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1];
+    r.z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2];
     return r;
 }
 namespace rw {
@@ -1659,6 +1669,7 @@ public:
     virtual bool GetProperty(u32 id, Property*& result);                     // 0x24
 };
 bool GetBoolProperty(PropertyList* list, u32 id, bool& value);               // 0x00407190
+bool GetPropertyAsUint32(PropertyList* list, u32 id, u32& value);            // 0x004af210
 struct cModel { u8 pad[0x40]; int mRefCount; };                              // 0x40
 struct cModelPtr {
     cModel* mpModel;
@@ -1679,6 +1690,7 @@ public:
     PV4 PV2 PV
     virtual cModelResource* GetResource(u32 id);                             // 0x1c
 };
+cModelManager_s00b5_a750* ModelManager();                                               // 0x0067dd80
 class cGonzagoModelWorld {
 public:
     PV2 PV
@@ -1720,8 +1732,9 @@ public:
     u32 mModelKey;                                                           // 0x6c
     u8 pad70[0x88 - 0x70];
     int mType;                                                               // 0x88
+
+    cSPTransform_s00b5_a750* GetTransform();                                            // 0x00b73e70
 };
-void* __fastcall GetTransform(int self);                                                // 0x00b73e70
 struct cModelInfo_s00b5_a750 { u8 pad[4]; u32 mModelKey; u8 pad08[0x20 - 8]; u32 mFlags; };   // size 0x24
 struct cModelInfoList { cModelInfo_s00b5_a750* mpBegin; cModelInfo_s00b5_a750* mpEnd; };
 struct cModelInfoOwner { u8 pad[0x17c]; cModelInfoList mList; };
@@ -2033,6 +2046,7 @@ public:
     // options are bool-like dwords tested as bytes by the callee
     Vector3* ProjectToSurface(Vector3* out, const Vector3* pos, int a, int b, int c, int d);       // 0x00b82df0
 };
+cPlanetModel* PlanetModel_s00b5_2690();                                                 // 0x00b3d350
 struct HNode {
     u32    mKey;            // +0x00
     u32    mValue;          // +0x04
@@ -2668,8 +2682,8 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
 {    InsertOut* __restrict pOut = out;
     u32 code = key[0] ^ key[2];
     u32 idx = code % bucketCount;
-    NodeBLocal** b = &buckets[idx];
-    NodeBLocal* p = *b;
+    NodeB** b = &buckets[idx];
+    NodeB* p = *b;
     for (; p; p = p->next) {
         if (key[0] == p->key[0] && key[1] == p->key[1] && key[2] == p->key[2])
             break;
@@ -2677,7 +2691,7 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     if (!p) {
         RehashResult rr;
         policy.GetRehashRequired(&rr, bucketCount, count, 1);
-        NodeBLocal* nn = (NodeBLocal*)operator_new_b(0x14, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
         if (nn) {
             nn->key[0] = key[0];
             nn->key[1] = key[1];
@@ -3279,7 +3293,7 @@ void __cdecl FUN_00b523e0(void* a1, void* a2)
 // @ 0x00b52690
 void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC)
 {
-    cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
+    cPlanetModel* planet = PlanetModel_s00b5_2690();
 
     Quaternion tmp1, tmp2, tmp3;
     const Quaternion* r = 0;
@@ -3820,7 +3834,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
             HkCdPoint* pt = (HkCdPoint*)((char*)coll->mPoints + off);
             int id = *(int*)((char*)pt->mBody + 0x10);
             int rbuf[1];
-            int* f = ((D961*)ent)->Find(rbuf, 0);
+            int* f = FUN_00496140(rbuf, 0);
             void* cand = (*f == 3) ? *(void**)((char*)pt->mBody + id + 0xc) : 0;
             if (cand != (void*)other && (cand == 0 || ((HkBodyKey*)cand)->match((void*)0xce9f6639) == 0)) {
                 if (a4 != 0) {
@@ -3842,7 +3856,8 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     {
         uint cap = ((HkPointCollector*)collectorMem)->mCapacity;
         if ((int)cap >= 0) {
-            ((hkThreadMemory*)TlsGetValue_fn(0))->deallocateChunk(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
+            TlsGetValue_fn(0);
+            FUN_0107db10(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
         }
     }
     return hit;
@@ -3874,10 +3889,10 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         child = *(int*)((char*)child + 0x10) + child;
         if (child == 0)
             continue;
-        int* f = ((D961*)p)->Find(buf, 0);
+        int* f = FUN_00496140(buf, 0);
         if (*f != 3)
             continue;
-        int* o = ((D961*)p)->Find(buf + 2, 1);
+        int* o = FUN_00496140(buf + 2, 1);
         HkCdBody* body = (HkCdBody*)*o;
         if (body == 0)
             continue;
@@ -4210,9 +4225,9 @@ int* __cdecl FUN_00b54be0(int* param_1, int param_2)
     ((TblA*)g_1569c98)->DoInsertValue(param_1, u, *(int*)&tag);
     CmdNode* node = (CmdNode*)*param_1;
     ((CmdLink*)node->mpBack)->mpField8 = &node->m10;
-    void* o = SP::GonzagoPhysics();
+    void* o = FUN_00b3d310();
     if (((char*)o)[0x25] != 0)
-        ((CmdTail*)SP::GonzagoPhysics())->Run(param_2);
+        ((CmdTail*)FUN_00b3d310())->Run(param_2);
     return param_1;
 }
 
@@ -4276,12 +4291,12 @@ extern "C" void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq
         }
     }
     if (param_2 != 1.0f) {
-        int s2 = BuildShapeFromWorld((void*)*(int*)((uint8_t*)r + 0xc), param_2);
+        int s2 = FUN_00b64a00(*(int*)((uint8_t*)r + 0xc), param_2);
         int ret = r;
         if (s2 != 0) {
             FUN_00b4d5d0(&m1b4, s2, param_2, *(int*)((uint8_t*)r + 0x14), r, 0);
             if (0.0f < *(float*)((uint8_t*)r + 0x24)) {
-                ((Blk50*)&work)->copyFrom((uint8_t*)r + 0x20);
+                FUN_00b4d3f0((uint8_t*)r + 0x20);
                 float s = (param_2 * param_2) * param_2;
                 FUN_01081bb0(s);
             }
@@ -4328,7 +4343,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
             return;
         }
 
-        SP::cPlanetModel_s00b5_5680* planet = (SP::cPlanetModel_s00b5_5680*)SP::PlanetModel();
+        SP::cPlanetModel_s00b5_5680* planet = SP::FUN_00b3d350_s00b5_5680();
         void* encountered = self->FUN_30();
         void* direction = self->FUN_2c((int)encountered);
         char scratch16[16];
@@ -4898,6 +4913,7 @@ void  FUN_00b523e0(cSpatialObject* o, hkRigidBody* b);
 bool  FUN_00b4ed50(float dt, void* object, void* entity, hkRigidBody* body, float waterHeight, float gravity);
 void  FUN_00b65820(hkRigidBody* b, const hkVector4* v);
 void  FUN_00f31220(cCollisionInfo* info);
+void  FUN_00b3d3b0();
 void  FUN_00b4dd70(cLocomotiveObject* e, SPCreatureProxy* p);
 void  FUN_00b421b0(cLocomotiveObject* e, bool flag, const Vector3& pos, const Quat& rot);
 void  FUN_00b52230(cSpatialObject* o, hkRigidBody* b);
@@ -4937,7 +4953,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
     GonzagoObjectVector entities;
 
     float gravity = planet->GetGravity();
-    float waterHeight = ((::SP::cPlanetModel*)planet)->GetWaterHeight();
+    float waterHeight = planet->GetWaterHeight();
     float waterHeightSq = waterHeight * waterHeight;
 
     // ---- 1. creatures / locomotive objects ----
@@ -5424,7 +5440,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
             mLapseTime = mLapseTime - stepDt;
     }
 
-    ::SP::GamePlantManager();
+    FUN_00b3d3b0();
 
     // ---- 4. moving rigid bodies hit creature body parts ----
     {
@@ -5895,9 +5911,9 @@ void __thiscall HavokSystem::FUN_00b5a390()
         }
         FUN_00b57a50();
         FUN_00b54b80();
-        ((CacheDummy*)::SP::GonzagoPhysics())->FUN_00b520a0();
+        ((CacheDummy*)FUN_00b3d310())->FUN_00b520a0();
         if (DAT_01569ca4 != 0) {
-            ::SP::GonzagoPhysics();
+            FUN_00b3d310();
             FUN_00b53b20();
         }
         b30 = 0;
@@ -6029,7 +6045,7 @@ void RebuildStaticCollision()
 
         float height = object->mHeight;
         hkShape_s00b5_a750* shape = 0;
-        cSPTransform_s00b5_a750* transform = (cSPTransform_s00b5_a750*)GetTransform((int)object);
+        cSPTransform_s00b5_a750* transform = object->GetTransform();
         Vector3 up = { 0.0f, 0.0f, height * 0.5f };
         Vector3 offset = up * transform->mRotation;
         if (sUseModelCollision && object->mType == 3 && object->mModelKey != 0)
@@ -6040,7 +6056,7 @@ void RebuildStaticCollision()
                     break;
             if (modelInfo != modelInfos->mpEnd && !((modelInfo->mFlags >> 1) & 1))
             {
-                cModelResource* resource = ((cModelManager_s00b5_a750*)SP::ModelManager())->GetResource(0xeb9968);
+                cModelResource* resource = ModelManager()->GetResource(0xeb9968);
                 if (resource)
                     resource->AddRef();
                 u32 flags;
@@ -6055,7 +6071,7 @@ void RebuildStaticCollision()
                     request.mA = sCollisionScaleA;
                     request.mB = sCollisionScaleB;
                     request.mFlag = false;
-                    cCollisionShape* collision = GetCollisionShape(model.mpModel, ((cSPTransform_s00b5_a750*)GetTransform((int)object))->mScale, &request);
+                    cCollisionShape* collision = GetCollisionShape(model.mpModel, object->GetTransform()->mScale, &request);
                     if (collision && collision->mpShape)
                     {
                         shape = collision->mpShape;
@@ -6109,7 +6125,7 @@ void RebuildStaticCollision()
     {
         sRebuildPlanetBodies = false;
         cPlanetModel_s00b5_a750* planet = (cPlanetModel_s00b5_a750*)SP::PlanetModel();
-        ((cModelManager_s00b5_a750*)SP::ModelManager())->GetResource(0x3fbae24);
+        ModelManager()->GetResource(0x3fbae24);
         cPlanetObject** planetObjects;
         int count;
         if (planet && planet->mpISphere)
@@ -6170,7 +6186,7 @@ void RebuildStaticCollision()
             bool bPhantom = false;
             GetBoolProperty(planetObject->mpPropList, 0x3f6d22a, bPhantom);
             u32 objectType = 0;
-            if (SP::GetPropertyAsUint32((SP::cPropertyList*)planetObject->mpPropList, 0x4ce873a, &objectType) && objectType == 0x4fc5ab9d)
+            if (GetPropertyAsUint32(planetObject->mpPropList, 0x4ce873a, objectType) && objectType == 0x4fc5ab9d)
             {
                 phantomRadius = planetObject->mRadius;
                 phantomHeight = phantomRadius + sTreePhantomExtraHeight;

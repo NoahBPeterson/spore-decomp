@@ -12,11 +12,6 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/cPropertyList.h"
-#include "SP/Accessor.h"
-#include "SP/cIPropertyManager.h"
-#include "SP/cIApp.h"
-#include "SP/cIAppMode.h"
-#include "EA/Swarm/cIEffectsManager.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cPCATextureResource.h"
@@ -69,6 +64,10 @@ struct Vec4Init : public Vec4 {
     Vec4Init(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
 };
 
+struct Matrix3 {
+    float m[3][3];
+};
+
 struct Matrix4 {
     float m[4][4];
     struct IdentityTag {};
@@ -84,7 +83,7 @@ struct Matrix4 {
 };
 
 extern const Vec3 kVector3Zero;         // 0x016d6710
-extern "C" const rw::math::fpu::Matrix33Template<float, 0> kMatrix3Identity_16d6db0;  // 0x016d6db0
+extern "C" const Matrix3 kMatrix3Identity_16d6db0;  // 0x016d6db0
 uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
 float gTerraformColor[4];        // 0x016d671c
 extern "C" const float kVector3Zero_16d6710;   // 0x016d6710
@@ -108,6 +107,7 @@ void __cdecl operator delete[](void* p);  // 0x00f47380
 
 // SetPosition (0x00fbacb0): Matrix33T method shape and the cSPTransform-shaped POD.
 struct Matrix33T_s00fbacb0 {
+    void Assign(const void* src);                       // 0x0041cb40
     void Build(const float* pos, const float* dir);     // 0x006bac90
     void BuildBasis(float* out);                        // 0x006b9440
 };
@@ -115,7 +115,7 @@ struct TransformP_s00fbacb0 {
     uint16_t field00;                                   // +0x00
     int16_t counter02;                                  // +0x02
     float mx04, my08, mz0c, mOne10;                     // +0x04..+0x13
-    rw::math::fpu::Matrix33Template<float, 0> mMat;     // +0x14..+0x37
+    float mMat[9];                                      // +0x14..+0x37
 };
 struct Quaternion_s00fbad70;
 struct TerrainMgr_s00fbacb0 {
@@ -180,7 +180,7 @@ struct IEffectsManager_00fbc130 {
     virtual void v50();
     virtual IEffect_00fbc130* GetEffect(unsigned int id);  // +0x54
 };
-
+namespace SP { IEffectsManager_00fbc130* __cdecl EffectsManager_00fbcc20(); }  // 0x0067ddd0
 struct Sub13c_00fbcd80 { void Cleanup(); };            // 0x00fb9f40
 struct IGameMode_00fbc770;
 struct IApp_00fbc770 {
@@ -190,8 +190,7 @@ struct IApp_00fbc770 {
     virtual void v30(); virtual void v34();
     virtual IGameMode_00fbc770* GetActiveMode();        // +0x38
 };
-// SP::App() is the real accessor (SP::cIApp*); keep the stand-in view for the retail vtable slot.
-inline IApp_00fbc770* AppStandIn() { return (IApp_00fbc770*)SP::App(); }
+namespace SP { IApp_00fbc770* __cdecl App_00fbc770(); }  // 0x0067dd10
 extern int gLightCountA_00fbc770;                       // 0x015b15c8
 extern float gLightBlend_00fbc770;                      // 0x015b15c4
 extern int gLightCountB_00fbc770;                       // 0x015b15cc
@@ -313,9 +312,10 @@ struct PlanetColor_s00fbb1a0 {
 
 
 // Stand-ins for 0x00fbf570 (cTerrainStateMgr shader/lighting Update).
+struct cPropertyList_s00fbf570 { int GetModificationCount(); };       // 0x006237a0
 struct cVersionedData_s00fbf570 {
     uint32_t pad00[12];
-    SP::cPropertyList* mpPropList;                                    // +0x30
+    cPropertyList_s00fbf570* mpPropList;                              // +0x30
     int mnVersion;                                                   // +0x34
     int GetVersion() { return mnVersion + (mpPropList ? mpPropList->GetModificationCount() : 0); }
 };
@@ -514,7 +514,7 @@ struct TerrainTransform {
     int16_t mnTransformCount;
     Vec3 mOffset;
     float mfScale;
-    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    Matrix3 mRotation;
 
     TerrainTransform() : mnFlags(0), mnTransformCount(0)
     {
@@ -522,7 +522,7 @@ struct TerrainTransform {
         mOffset.y = kVector3Zero.y;
         mOffset.z = kVector3Zero.z;
         mfScale = 1.0f;
-        mRotation.Assign(kMatrix3Identity_16d6db0);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
     }
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
@@ -573,6 +573,23 @@ struct IImageManager {
     virtual void* CreateImage(int id, void* dev, int w, int h, int a, int b, int c, int d);  // +0x3c (slot 15)
 };
 
+// Retail SP::cPropertyManager has GetPropertyList(instance, group, out) at slot 11 (+0x2c),
+// shifted +2 slots vs dev SP/cPropertyManager.h (slot 9).
+struct IPropertyManagerRetail {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, SP::cPropertyList** out);  // +0x2c (slot 11)
+};
+
 struct IEffectsManager {
     virtual void v00();
     virtual void v04();
@@ -616,11 +633,6 @@ struct IEffectsManager {
     virtual void v9c();
     virtual EA::Swarm::cGlobalParams* GetGlobalParams();         // +0xa0 (slot 40)
 };
-
-// SP::EffectsManager() is the real accessor (EA::Swarm::cIEffectsManager*).  The retail vtable here uses
-// slots the dev-generated header names differently, so keep the stand-in view for the virtual calls.
-inline IEffectsManager* EffectsManagerStandIn() { return (IEffectsManager*)SP::EffectsManager(); }
-inline IEffectsManager_00fbc130* EffectsManager00StandIn() { return (IEffectsManager_00fbc130*)SP::EffectsManager(); }
 
 struct IEffectsRenderer {
     virtual void v00();
@@ -703,10 +715,17 @@ struct ITerrainSphereRetail {
     struct FaceRect { float x0, y0, x1, y1; } mFaceRects[6];  // +0x494
 };
 
+// Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
+struct PropertyVariant : public EA::Variant {
+    float* GetFloat() const;  // 0x0041ea70
+};
+
 IImageManager* GetImageSrc();  // 0x0067dd60
 IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
+IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
+IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
@@ -724,7 +743,7 @@ inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
     const EA::Variant* prop;
     if (list && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-        dst = *prop->GetFloat();
+        dst = *static_cast<const PropertyVariant*>(prop)->GetFloat();
 }
 
 inline EA::ResourceMan::Key MakeKey(uint32_t a, uint32_t b, uint32_t c)
@@ -1307,7 +1326,7 @@ void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
     t.counter02 = 0;
     t.mz0c = kBaseSamplePointZ;
     t.mOne10 = DAT_01485720;
-    t.mMat.Assign(kMatrix3Identity_16d6db0);
+    ((Matrix33T_s00fbacb0*)&t.mMat)->Assign(&kMatrix3Identity_16d6db0);
 
     float dir[3];
     dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
@@ -1874,7 +1893,7 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     float rgb0;
     bool fromImage = false;
     if (!m264) {
-        if (AppStandIn()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             mLightColor[0][2] = (float)data[0] * 0.003921569f;
             mLightColor[0][1] = (float)data[1] * 0.003921569f;
@@ -1967,7 +1986,7 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
                     p->Release();
                 }
             }
-            IEffect_00fbc130* e = EffectsManager00StandIn()->GetEffect(0x3fbae24);
+            IEffect_00fbc130* e = SP::EffectsManager_00fbcc20()->GetEffect(0x3fbae24);
             if (m5fc) {
                 IEffect_00fbc130* p = m5fc;
                 m5fc = 0;
@@ -2055,7 +2074,7 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     if (SP::TerrainEditor_s00fbf570()->IsActive())
         distance = 1000.0f;
 
-    if (!mUseFixedSky && AppStandIn()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770) {
+    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770) {
         cImage32_s00fbf570* ramp = mpSkyRamp;
         int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
         const uint8_t* px = ramp->mpData + idx * 4;
@@ -2396,7 +2415,7 @@ void TerrainStateMgrLayout::ResetRenderState()
 // @ 0x00fbdc60
 void TerrainStateMgrLayout::UpdateEffects()
 {
-    IEffectsManager* fx = EffectsManagerStandIn();
+    IEffectsManager* fx = SP::EffectsManager();
     EA::Swarm::cGlobalParams* target = fx->GetGlobalParams();
     target->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
 
@@ -2708,7 +2727,7 @@ TerrainStateMgrLayout::~TerrainStateMgrLayout()
     SP::EffectsRenderer()->SetWaterScale(1.0f);
     if (mpShadowEffectsWorld.mpObject) {
         ((ObjectReference_00fbe4f0<EA::Swarm::cIVisualEffect>&)mpShadowEffectsWorld).clear();
-        EffectsManagerStandIn()->RemoveEffect(0x23541242);
+        SP::EffectsManager()->RemoveEffect(0x23541242);
     }
 }
 
@@ -2953,15 +2972,15 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (list) {
         const EA::Variant* prop;
         if (list->GetProperty(0x21126c2, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltLow = *prop->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltLow = *static_cast<const PropertyVariant*>(prop)->GetFloat();
         if (list->GetProperty(0x21126ce, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltMid = *prop->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltMid = *static_cast<const PropertyVariant*>(prop)->GetFloat();
         if (list->GetProperty(0x21126e3, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltHigh = *prop->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltHigh = *static_cast<const PropertyVariant*>(prop)->GetFloat();
         if (list->GetProperty(0x228d235, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            minGradient = *prop->GetFloat();
+            minGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
         if (list->GetProperty(0x228d23f, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            maxGradient = *prop->GetFloat();
+            maxGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
     }
     mpMapSet->SetCliffGradients(minGradient, maxGradient);
 
@@ -2980,8 +2999,8 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (updateNow)
         ExportRampTexture();
 
-    if (EffectsManagerStandIn()->GetEffect(0x23541242))
-        mpShadowEffectsWorld = EffectsManagerStandIn()->GetEffect(0x23541242);
+    if (SP::EffectsManager()->GetEffect(0x23541242))
+        mpShadowEffectsWorld = SP::EffectsManager()->GetEffect(0x23541242);
 
     if (list)
         list->Release();

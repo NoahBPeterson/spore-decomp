@@ -9,27 +9,6 @@
 #include "SP/cVarListSerializer.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
-#include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
-#include "SP/EditorAccessors.h"
-#include "EA/IO/StreamAdapter.h"
-#include "EA/Messaging/HandlerHelpers.h"
-#include "eastl/string.h"
-
-// 0x00579a90 is the wide string's RangeInitialize; ContainerWriter::String is that same string.
-namespace ContainerWriter {
-inline void String::RangeInitialize(const wchar_t* text) {
-    ((cWString*)this)->RangeInitialize(text);
-}
-}
-
-// 0x00423650: the wide string's range assign declared by eastl/string.h.
-template <>
-__declspec(noinline) eastl::basic_string<wchar_t, eastl::allocator>&
-eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last) {
-    ((cWString*)this)->RangeInitialize(first);
-    return *this;
-}
 void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
@@ -233,7 +212,9 @@ struct CPlanetModel {
 struct CBigEditorObject {
     void Activate(char, const char* tag, char); // 0xe3e350
 };
+namespace SP { CSimState*       __cdecl PlanetImpostorManager(); }        // 0xb3d360
 CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
+CBigEditorObject* __cdecl FUN_00b3d410();       // 0xb3d410
 struct CWString {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
@@ -396,6 +377,7 @@ struct CBannerGroup {
 struct CStarManager {
     CBannerGroup* GetBannerGroup();             // 0xba6d80
 };
+CStarManager* __cdecl FUN_00b3d2a0(int);        // 0xb3d2a0
 void* __cdecl EA_ZoneObjectNewSim(int size, const char* zone, int, int, int, int);     // 0x926020
 struct CFeedbackStore {
     ERBTree      mTree00;      // +0x00
@@ -454,7 +436,7 @@ struct CEastlString {
 void __cdecl EA_Memcpy(void* dst, const void* src, unsigned int size);  // 0x11e0744
 CEastlString* __cdecl PathPick(CEastlString* out, CEastlString* in, CEastlString* dir); // 0x688f00
 void CEastlString::AssignFrom(const CEastlString* other) {
-    ((eastl::string16*)this)->assign(other->mpBegin, other->mpEnd);
+    assign(other->mpBegin, other->mpEnd);
 }
 struct ISaveArea {
     virtual void  V00();
@@ -733,6 +715,7 @@ virtual void s05();
     virtual void  NextKey();                        // +0x1c
     virtual ReaderHost* GetHost();                  // +0x20
 };
+void ReadInt32(void* pStream, void* pOut, int nCount, void* pZero);  // 0x0093a780 EA::IO::ReadInt32
 void ReadKeyData(void* pReader, void* pOut);        // 0x00ae2ed0
 void ReadWorldMap(Reader* pReader, WorldMap* pMap); // 0x00de7200
 struct KeyVector {                                  // eastl::sp_vector<EA::ResourceMan::Key>
@@ -760,6 +743,7 @@ struct GlobalMgr {
 };
 void  FUN_00de4850(void* pThis);                    // 0x00de4850
 void* FUN_00df5f40();                               // 0x00df5f40
+void  RemoveHandler(void* pServer, void* pTarget, uint* pTable, uint nCount, uint nZero);   // 0x00571db0
 struct SimTeardown {
     uint8_t    mPad00[0x10];
     void*      mpServer;                            // +0x10
@@ -809,12 +793,19 @@ void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cac0();   // 0x67cac0  SP::UIHints
 extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
+extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
+extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
+extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 namespace SP { void* __cdecl Renderer(); }   // 0x67dd50
+extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
+extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
+extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
+extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
 extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
-bool __cdecl IsKeyDown(unsigned int vk, unsigned int modifiers);  // 0x008d3200
+extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
 extern "C" void* __cdecl FUN_00921580(void* node);                // 0x921580  RBTreeIncrement
 extern "C" void  __cdecl FUN_00ddc8d0();                          // 0xddc8d0  final teardown
 extern "C" void  __fastcall FUN_0067c3b0(void* self, int, int hint, char flag);      // 0x67c3b0  UIHints::Next
@@ -1135,7 +1126,7 @@ void CGGEUserData::FUN_00de6650(float x, float y)
 {
     int roundedY = (int)(y * 1000.0f);
     int roundedX = (int)(x * 1000.0f);
-    CSimState* sim = (CSimState*)SP::PlanetImpostorManager();
+    CSimState* sim = SP::PlanetImpostorManager();
     if (sim->mListHead.mpNext == &sim->mListHead && sim->mCount34 == 0) {
         if (DAT_016a140c == 0) {
             ((WorldMapStorage*)&mTree58)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)mTree58.mpRoot));
@@ -1153,21 +1144,21 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x1654c05, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x2ccd1d2, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
-        CSimState* counted = (CSimState*)SP::PlanetImpostorManager();
+        CSimState* counted = SP::PlanetImpostorManager();
         unsigned int count = 0;
         for (CListNode* n = counted->mListHead.mpNext; n != &counted->mListHead; n = n->mpNext)
             count++;
-        CSimState* target = (CSimState*)SP::PlanetImpostorManager();
+        CSimState* target = SP::PlanetImpostorManager();
         target->mSink.SetMinimap(roundedY, roundedX);
         ((cPlanetModel_s00b8_c330*)SP_PlanetModel())->UpdateMinimap(roundedY, 0, 0);
         if (count != DAT_016a1408)
@@ -1455,7 +1446,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     if (*(void**)mTree00.find(it, pKey) != (void*)&mTree00.mpLeft)
         return;
 
-    CStarManager* manager = (CStarManager*)SP::StarManager();
+    CStarManager* manager = FUN_00b3d2a0(0);
     CBannerGroup* group = manager->GetBannerGroup();
     CPropertyList* source = group->GetList(0);
 
@@ -1478,13 +1469,13 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
         planet = (CGGEPlanet*)memPlanet;
     }
     planet->SetProperties(list);
-    ((CSimState*)SP::PlanetImpostorManager())->AttachPlanet(planet);
+    SP::PlanetImpostorManager()->AttachPlanet(planet);
 }
 
 // @ 0x00de7010
 void CFeedbackStore::FUN_00de7010()
 {
-    CSimState* sim = (CSimState*)SP::PlanetImpostorManager();
+    CSimState* sim = SP::PlanetImpostorManager();
     if (sim->mListHead.mpNext != &sim->mListHead || sim->mCount34 != 0)
         return;
 
@@ -1500,7 +1491,7 @@ void CFeedbackStore::FUN_00de7010()
         unsigned int* pKey = &node->mKey;
         unsigned int* pId = &node->mId;
         bool skip = false;
-        if (((CSimState*)SP::PlanetImpostorManager())->IsWorldActive(pKey)) {
+        if (SP::PlanetImpostorManager()->IsWorldActive(pKey)) {
             if (*(void**)mTree00.find(iter, pKey) != (void*)&mTree00.mpLeft)
                 skip = true;
             else if (*(void**)mTree1c.find(iter, pKey) != (void*)&mTree1c.mpLeft)
@@ -1526,7 +1517,7 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
 
     uint32_t nCount = 0;
     void* pStream = pReader->GetHost()->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)pStream, (int32_t*)&nCount, 1, 0);
+    ReadInt32(pStream, &nCount, 1, 0);
 
     for (uint32_t i = 0; i < nCount; ++i) {
         Key key;
@@ -1759,7 +1750,7 @@ void SimTeardown::Teardown()
     if (mpServer) {
         void* pServer = mpServer;
         mpServer = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpTarget, mpTable, mCount, mZero);
+        RemoveHandler(pServer, mpTarget, mpTable, mCount, mZero);
     }
     ReleaseSlot(mpC160, 4);
     ReleaseSlot(mpC164, 4);
@@ -1851,7 +1842,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         void* world = self->mpEffectsWorld;
         void* arg = VCallP(fx, 7);               // vt +0x1c
         VCall1(world, 7, (int)arg);              // vt +0x1c(world's world)
@@ -1910,14 +1901,14 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             0x8085c4c,
         };
         for (int i = 0; i < 13; ++i) {
-            void* server = SP::MessageServer();
+            void* server = FUN_0067dcc0();
             ((void (__thiscall*)(void*, void*, uint32_t, int))VT(server)[0xb])(
                 server, base + 8, kModeMsgs[i], 0xffffd8f1);
         }
     }
 
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         VCall1(fx, 0x26, 0);                     // vt +0x98(10, 0)
     }
     {
@@ -1925,7 +1916,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall0(world, 0xd);                      // vt +0x34
     }
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         VCall1(fx, 0x14, 0x2dda976);             // vt +0x50(0x2dda976)
     }
 
@@ -1934,7 +1925,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     self->mbC9 = 0;
 
     {
-        void* movie = SP::MovieSystem();
+        void* movie = FUN_0067cb10();
         if (movie)
             VCall1(movie, 0x10, 1);              // vt +0x40(1)
     }
@@ -1976,7 +1967,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     FUN_00dda3b0(FUN_00dd9190(), 0, (char)g_CBIndex);
 
     if (self->mb1f6) {
-        FUN_00bb7620(SP::StarManager(), 0);
+        FUN_00bb7620(FUN_00b3d2a0(), 0);
         self->mb1f6 = 0;
     }
 
@@ -1992,7 +1983,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         self->mb103 = 0;
 
         uint32_t rect[4] = { 0, 0, 0, 0 };
-        void* app = SP::App();
+        void* app = FUN_0067dd10();
         void* viewer = VCallP(app, 0x16);                    // vt +0x58
         FUN_007c4010(viewer, 0, rect);
 
@@ -2010,7 +2001,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     }
 
     {
-        char* setting = (char*)SP::AssetBrowser();
+        int setting = FUN_00401030();
         void* world = self->mpEffectsWorld;
         int on = *(char*)(setting + 0x1c) != 0;
         VCall1(world, 3, on);                                // vt +0x0c(enabled)
@@ -2022,7 +2013,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float v = FUN_00dde5c0(self->mp198, 0);
         float av = v < 0 ? -v : v;
         void* p;
-        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
+        if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
             p = self->mp170;
             if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)
@@ -2037,13 +2028,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = SP::GamePersistenceManager();
+                void* galaxy = FUN_00b3d340();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
+                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;
