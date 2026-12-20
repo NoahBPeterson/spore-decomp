@@ -2164,11 +2164,15 @@ void cCityFeedbackView::HandleSimulationUpdate(int, int)
         return;
 
     int state1 = mpObject->mField754;
-    mMeter1 = UpdateLoyaltyBar(mMeter1.mpObj, (state1 != -1), 1);
-    mMeter2 = UpdateLoyaltyBar(mMeter2.mpObj,
+    cSPUIMeter* m1 = mMeter1.mpObj;
+    mMeter1 = UpdateLoyaltyBar(m1, (state1 != -1), 1);
+    cSPUIMeter* m2;
+    mMeter2 = UpdateLoyaltyBar(m2 = mMeter2.mpObj,
                                (mpObject->mField74c != -1) && (100.0f > mpObject->mField748), 0);
-    mMeter3 = UpdateLoyaltyBar(mMeter3.mpObj,
-                               (mpObject->mField75c != -1) && !mpObject->mSub.Func58(), 2);
+    cSPUIMeter* m3;
+    cCitySub* sub;
+    mMeter3 = UpdateLoyaltyBar(m3 = mMeter3.mpObj,
+                               (mpObject->mField75c != -1) && !(sub = &mpObject->mSub)->Func58(), 2);
 }
 
 // @ 0x00e88e10

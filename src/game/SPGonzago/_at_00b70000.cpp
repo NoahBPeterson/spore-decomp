@@ -4040,14 +4040,15 @@ HtResult* HashTable::Find(HtResult* out, const u32* pKey)
 // @ 0x00b74740
 int* Hashtable3::Find(int* out, unsigned int* key)
 {
-    unsigned int k2 = key[2];
-    unsigned int h = key[0] ^ k2;
+    struct It { int node; int* bucket; };
+    unsigned int* __restrict rk = key;
+    unsigned int h = rk[0] ^ rk[2];
     unsigned int bi = h % mBucketCount;
     int* bucket = mpBuckets + bi;
     void* node = FindNode((void*)*bucket, (int*)key, h);
     if (node != 0) {
         unsigned int* p = *(unsigned int**)((char*)node + 0xc70);
-        while (p != 0 && *key == p[0] && key[1] == p[1] && k2 == p[2])
+        while (p != 0 && rk[0] == p[0] && rk[1] == p[1] && rk[2] == p[2])
             p = *(unsigned int**)((char*)p + 0xc70);
         int* slot = bucket;
         if (p == 0) {
@@ -4058,15 +4059,15 @@ int* Hashtable3::Find(int* out, unsigned int* key)
         out[0] = (int)node;
         out[1] = (int)bucket;
         out[2] = (int)p;
-        out[3] = (int)slot;
+        ((volatile int*)out)[3] = (int)slot;
         return out;
     }
-    int* endb = mpBuckets + mBucketCount;
-    int v = *endb;
-    out[0] = v;
-    out[1] = (int)endb;
-    out[2] = v;
-    out[3] = (int)endb;
+    It b; b.bucket = mpBuckets + mBucketCount; b.node = *b.bucket;
+    It a; a.bucket = mpBuckets + mBucketCount; a.node = *a.bucket;
+    out[0] = a.node;
+    out[1] = (int)a.bucket;
+    ((volatile int*)out)[2] = b.node;
+    ((volatile int*)out)[3] = (int)b.bucket;
     return out;
 }
 

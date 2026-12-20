@@ -1,5 +1,4 @@
 00bda200  199  GetCulturalTargetPosition; complete, but the region kind test, planet lookup and the two GetPosition calls are scheduled differently (frame/SSE-vs-x87 and branch layout)
 00bdad60  263  cCulturalTarget::RemoveAttacker; complete, but the search and compaction loops differ in register allocation and the tail exception path
-00bdaea0  136  cSimObject::UpdateAggregationRadius; complete, but frame setup and float temp scheduling (sub esp,8 vs push ecx) differ
 00bdaf50  297  cSimObject::FillCulturalTargetPoints; complete, but the unrolled 4-iteration point loop is scheduled differently
 00bdb0b0  271  cSimObject::EmitCulturalEffect; complete, but the effect-id select and the scale/offset math are scheduled differently

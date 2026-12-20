@@ -160,3 +160,5 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?IsFull@Simulator_cCreatureBase@@QAE_NXZ  00c0f5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetTime@cSPCreatureBase@SP@@SANXZ  00c0e480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c06750@@YAPAXPADPAXMEE@Z  00c06750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?DetachAllBodyEffects@CreatureBase_s00c1_4350@@QAEXXZ  00c151b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?SetBodyEffectParam@CreatureBase_s00c1_4350@@QAEXI@Z  00c15270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

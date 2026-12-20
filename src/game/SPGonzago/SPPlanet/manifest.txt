@@ -145,3 +145,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71910@VPlanet@@QAEXXZ  00c71910  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71e70@CPlanet@@QAEPAXXZ  00c71e70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72450@CPlanet@@QAEXHH@Z  00c72450  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b05410@@YAXHHHH@Z  00b05410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

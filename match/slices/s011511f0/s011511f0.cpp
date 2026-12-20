@@ -358,14 +358,14 @@ void cRibbonEmitter::ComputeCurve()
     if (mField21 == 6) {
         fT = mField38;
     }
-    float fU   = 1.0f / mField78;
     float fV   = (1.0f - fT) / mField74;
+    float fU   = 1.0f / mField78;
     float fInv = 1.0f / sqrt(fT * fT + (fV * fV * 2.0f + fU * fU * 2.0f));
     *(float*)((char*)this + 0xcc) = fInv * fT;
-    mFieldbc  = fInv * fV;
     mFieldc0  = fInv * fV;
-    mFieldc4  = fInv * fU;
+    mFieldbc  = fInv * fV;
     mFieldc8  = fInv * fU;
+    mFieldc4  = fInv * fU;
 }
 
 }} // namespace EA::Swarm

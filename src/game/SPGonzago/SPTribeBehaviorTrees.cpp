@@ -1400,6 +1400,7 @@ struct TaskMgr {
     ToolNode* Find(uint32_t kind, void* fn, void* key);   // 0x00bca620, ret 0xc
 };
 extern "C" TaskMgr* GetOrderManager() throw(...);                                   // 0x00bc9b00
+extern "C" bool __cdecl FUN_00dabbe0(int a4, int a8);                                // 0x00dabbe0 (Find callback)
 struct IteratorB9 {
     bool     FUN_00bc9b50();                       // 0x00bc9b50
     Citizen* FUN_00bc9b10();                       // 0x00bc9b10
@@ -8165,12 +8166,14 @@ bool FUN_00dabc30(Citizen* c)
     key.mTribe = c->GetTribe();
     key.mCitizen = c;
 
-    ToolNode* task = GetOrderManager()->Find(0x567cb99, (void*)0xdabbe0, &key);
+    ToolNode* task = GetOrderManager()->Find(0x567cb99, (void*)FUN_00dabbe0, &key);
     if (task) {
-        Vec3 n;
-        n.x = -task->mPos.x;
-        n.y = -task->mPos.y;
-        n.z = -task->mPos.z;
+        struct W : Vec3 {
+            W(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+            W(float a, float b, float c) { x = a; y = b; z = c; }
+            W operator-() const { return W(-x, -y, -z); }
+        };
+        W n = -W(task->mPos);
         c->MoveToPointAndFacingAtSpeed(2, (Vec3*)c->mLoco.GetPosition(), &n, 1.0f, 2.0f);
     }
     return task != 0;
@@ -8179,10 +8182,8 @@ bool FUN_00dabc30(Citizen* c)
 // @ 0x00dabd10
 bool FUN_00dabd10(IteratorB9* pIter, Citizen* pSelf)
 {
-    if (pIter->FUN_00bc9b50()) return false;
-
-    Citizen* other = pIter->FUN_00bc9b10();
-    if (((Tribe_s00da_b1f0*)((SP::cSPCreatureCitizen*)other)->GetTribe()) != ((Tribe_s00da_b1f0*)((SP::cSPCreatureCitizen*)pSelf)->GetTribe())) return false;
+    Citizen* other;
+    if (pIter->FUN_00bc9b50() || (other = pIter->FUN_00bc9b10(), ((Tribe_s00da_b1f0*)((SP::cSPCreatureCitizen*)other)->GetTribe()) != ((Tribe_s00da_b1f0*)((SP::cSPCreatureCitizen*)pSelf)->GetTribe()))) return false;
 
     float r = other->GetTribe()->FUN_v60();
     float rr = r + r;
@@ -8192,10 +8193,10 @@ bool FUN_00dabd10(IteratorB9* pIter, Citizen* pSelf)
     float dx = b->x - a->x;
     float dy = b->y - a->y;
     float dz = b->z - a->z;
-    float d2 = dx * dx + dy * dy + dz * dz;
-
-    if (d2 < rr * rr) return true;
-    return false;
+    float d2 = dx * dx;
+    d2 += dy * dy;
+    d2 += dz * dz;
+    return d2 < rr * rr;
 }
 
 // @ 0x00dabdf0

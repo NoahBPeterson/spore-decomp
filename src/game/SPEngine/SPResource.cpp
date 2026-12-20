@@ -516,15 +516,16 @@ void OnRegister(bool added, IObj* obj)
             if (added) {
                 _InterlockedExchangeAdd(rc, 1);
             } else {
-                if (_InterlockedDecrement(rc) == 0) {
+                long n = _InterlockedDecrement(rc);
+                if (n == 0) {
                     _InterlockedExchange(rc, 2);
                     p->Destroy(1);
                 }
             }
             CbIter it;
             gCbTable.find(&it, &p->key[1]);
-            if (it.node != gCbTable.buckets[gCbTable.bucketCount]) {
-                CbNode* n = it.node;
+            CbNode* n = *(CbNode* volatile*)&it.node;
+            if (n != gCbTable.buckets[gCbTable.bucketCount]) {
                 int cnt = (int)(n->end - n->begin);
                 for (int i = 0; i < cnt; i++)
                     n->begin[i](added, p);

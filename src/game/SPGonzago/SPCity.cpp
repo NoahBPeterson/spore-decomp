@@ -6603,12 +6603,17 @@ void cSimObject::UpdateAggregationRadius()
     if (!((cCityHall_s00be_bdb0*)mpCityHall)->GetHallTarget())
         return;
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        float fRadius = mpCityHall->mTransform34.GetRadius() * kCultureScaleSpace;
-        ((cCityHall_s00be_bdb0*)mpCityHall)->GetHallTarget()->mRadius = fRadius;
+        cCityHall* pHall = mpCityHall;
+        float fRadius = pHall->mTransform34.GetRadius() * kCultureScaleSpace;
+        ((cCityHall_s00be_bdb0*)pHall)->GetHallTarget()->mRadius = fRadius;
         return;
     }
-    float fWallRadius = mpCityWalls->mRadius;
-    ((cCityHall_s00be_bdb0*)mpCityHall)->GetHallTarget()->mRadius = sqrtf(fWallRadius * fWallRadius) * kCultureScalePlanet;
+    const float* pScale = &kCultureScalePlanet;
+    float fWallRadius[2];
+    fWallRadius[1] = mpCityWalls->mRadius;
+    fWallRadius[0] = mpCityWalls->mRadius;
+    fWallRadius[1] = sqrtf(fWallRadius[0] * fWallRadius[1]) * *pScale;
+    ((cCityHall_s00be_bdb0*)mpCityHall)->GetHallTarget()->mRadius = fWallRadius[1];
 }
 
 // @ 0x00bdaf50

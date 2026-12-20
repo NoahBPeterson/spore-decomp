@@ -92,3 +92,4 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b76950@@YAXPAUcSPVector3@@0HP6A_NPBU1@1@Z@Z  00b76950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?copy@WStr_s00b7_cc60@@QAEPAU1@PBU1@@Z  00b7cfa0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  @FUN_00b73a30@8  00b73a30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?Find@Hashtable3@@QAEPAHPAHPAI@Z  00b74740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

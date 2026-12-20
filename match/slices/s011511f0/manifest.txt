@@ -1,1 +1,2 @@
 slices/s011511f0/s011511f0.cpp  ?EmitSegments@cRibbonEmitter@Swarm@EA@@QAEXPAUcVertexBuffer@23@0@Z  01151a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s011511f0/s011511f0.cpp  ?ComputeCurve@cRibbonEmitter@Swarm@EA@@QAEXXZ  01151e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast

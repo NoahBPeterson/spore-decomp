@@ -864,13 +864,20 @@ void* cInteraction_s00ab_f0b0::GetFirstAgent()
 // @ 0x00abf110
 AgentFilterRange_s00ab_f0b0* cInteraction_s00ab_f0b0::FindAgent(AgentFilterRange_s00ab_f0b0* pRange, cInteractionAgent_s00ab_f0b0* pAgent)
 {
+    struct L {
+        static bool Ne(SlotIterator a, SlotIterator b)
+        {
+            uint32_t sb = b.mnIndex + (uint32_t)b.mpVector;
+            uint32_t sa = (uint32_t)a.mpVector + a.mnIndex;
+            return sa != sb;
+        }
+    };
     IsAgentActive_s00ab_f0b0 filter(0, false);
     pRange->Init(&mAgents, &filter);
-    cInteractionAgent_s00ab_f0b0* pFind = pAgent;
-    while (pRange->mBegin != pRange->mEnd)
+    while (L::Ne(pRange->mBegin, pRange->mEnd))
     {
-        if (pRange->mBegin.At(pRange->mBegin.mnIndex)->mpPayload == pFind)
-            break;
+        if (pRange->mBegin.At(pRange->mBegin.mnIndex)->mpPayload == pAgent)
+            return pRange;
         ((AgentFilterRange*)pRange)->advance();
     }
     return pRange;

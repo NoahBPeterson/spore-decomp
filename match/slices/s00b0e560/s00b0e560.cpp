@@ -322,23 +322,25 @@ void cRenderQueue::FUN_00b0e6a0()
 cRenderQueue* cRenderQueue::FUN_00b0e780(int src_)
 {
     char* self = (char*)this;
-    uint32_t* src = (uint32_t*)src_;
-    ((AgentBlocks*)this)->destroyAgents((int)src);
+    ((AgentBlocks*)this)->destroyAgents(src_);
+    uint32_t* src = *(uint32_t* volatile*)&src_;
 
-    uint32_t count = (((src[1] - src[0]) >> 2) << 7) + src[5] - 0x7f;
+    int nblk = (int)(src[1] - src[0]) >> 2;
+    uint32_t count = nblk * 128 + src[5] - 0x7f;
     for (uint32_t i = 0; i < count; ++i)
     {
         uint32_t* s = (uint32_t*)(*(uint32_t*)(src[0] + (i >> 7) * 4) + (i & 0x7f) * 8);
-        FUN_00abf2b0();
+        ((void(__thiscall*)(void*))FUN_00abf2b0)(self);
         uint32_t* d = (uint32_t*)(*(uint32_t*)(*(uint32_t*)(self + 4) - 4) + *(uint32_t*)(self + 0x14) * 8);
         if (d)
         {
             *d = *s;
-            if ((*s & 0x80000000u) == 0 && d + 1)
+            if ((((unsigned char)(*s >> 31)) & 1) == 0 && d + 1)
             {
-                d[1] = s[1];
-                if (s[1])
-                    vcall0<void>((void*)s[1], 0x60);
+                uint32_t o = s[1];
+                d[1] = o;
+                if (o)
+                    vcall0<void>((void*)o, 0x60);
             }
         }
     }

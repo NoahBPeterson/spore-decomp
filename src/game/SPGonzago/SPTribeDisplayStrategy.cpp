@@ -2585,19 +2585,23 @@ void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
 // @ 0x00cca9e0
 char cTribeDisplayStrategy::SetGroundSpearTransform(char slot, u32 index, const void* xform, char ref)
 {
-    u8* p = (u8*)this;
+    struct E60 { u8 raw[0x60]; };
+    struct VE { u8* mBegin; u8* mEnd; u8 pad[0x60 - 8]; };
+    struct LI { u8 pad[0xb8]; E60 inst[2]; };
+    struct LV { u8 pad[0xc4]; VE vec[2]; };
+    char ok = 0;
     int b = (slot == 0);
-    u8* arrBase = b ? ((u8*)p + 0x178) : ((u8*)p + 0x218);
-    u8* arr = (u8*)p + b * 0x60;
-    u32 count = (ldu32(arr, 0xc8) - ldu32(arr, 0xc4)) / 0x38;
-    if (index < count) {
-        u8* item = (u8*)(ldu32(arr, 0xc4) + (index * 0x38));
-        ((CTransformOps*)item)->Assign(xform);
-        *(u32*)(arrBase + index * 4) = (u32)ref;
-        ((cModelInstanceSet*)(arr + 0xb8))->Update();
-        return 1;
+    u8* arrBase = slot ? ((u8*)this + 0x178) : ((u8*)this + 0x218);
+    VE* ve = &((LV*)this)->vec[b];
+    int count = ((int)(u32)ve->mEnd - (int)(u32)ve->mBegin) / 0x38;
+    if (index < (u32)count) {
+        _ReadWriteBarrier();
+        ((CTransformOps*)(ve->mBegin + (index * 0x38)))->Assign(xform);
+        *(u32*)(arrBase + index * 4) = *(u32*)&ref;
+        ((cModelInstanceSet*)&((LI*)this)->inst[b])->Update();
+        ok = 1;
     }
-    return 0;
+    return ok;
 }
 
 // @ 0x00ccaa80

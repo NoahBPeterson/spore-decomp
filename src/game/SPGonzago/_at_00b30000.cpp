@@ -3203,16 +3203,10 @@ bool cSpatialProxy::IsAvailable()
     Obj40* o = mpBody;
     if (o != 0) {
         void* e = o->FindComponent(0xce9f6639u);
-        if (e != 0) {
-            if (*((unsigned char*)e + 0xf90) != 0) {
-                void* r = ((C0C*)e)->f();
-                if (r != 0)
-                    return false;
-            }
-            return true;
-        }
+        if (e != 0)
+            return !(*((unsigned char*)e + 0xf90) != 0 && ((C0C*)e)->f() != 0);
     }
-    return o->IsInactive() == false;
+    return mpBody->IsInactive() == false;
 }
 
 // @ 0x00b3dda0

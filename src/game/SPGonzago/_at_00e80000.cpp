@@ -697,15 +697,16 @@ void treeRefit(EffRec* n)
 {
     while (true) {
         EffRec* a = n->mChildA;
-        float dx = a->mCenter[0] - n->mCenter[0];
-        float dy = a->mCenter[1] - n->mCenter[1];
-        float dz = a->mCenter[2] - n->mCenter[2];
-        if (sqrtf(dx * dx + (dy * dy + dz * dz)) + a->mRadius <= n->mRadius) {
+        float d[3];
+        d[0] = a->mCenter[0] - n->mCenter[0];
+        d[1] = a->mCenter[1] - n->mCenter[1];
+        d[2] = a->mCenter[2] - n->mCenter[2];
+        if (!(sqrtf(d[0] * d[0] + (d[1] * d[1] + d[2] * d[2])) + a->mRadius > n->mRadius)) {
             EffRec* b = n->mChildB;
             float ex = b->mCenter[0] - n->mCenter[0];
             float ey = b->mCenter[1] - n->mCenter[1];
             float ez = b->mCenter[2] - n->mCenter[2];
-            if (sqrtf((ez * ez + ey * ey) + ex * ex) + b->mRadius <= n->mRadius)
+            if (!(sqrtf((ez * ez + ey * ey) + ex * ex) + b->mRadius > n->mRadius))
                 break;
         }
         FUN_00e86bb0((const Vector3_s00e8_5dc0*)n->mChildA->mCenter, n->mChildA->mRadius,

@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?PickSegment@@YG_NPAUThing@@PAUVec3@@11@Z  00b35bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b385d0@SortCmp@@QBE_NPAURefPair_s00b3_8190@@0@Z  00b385d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetInverseMass@cSpatialProxy@@QAEMXZ  00b3dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?IsAvailable@cSpatialProxy@@QAE_NXZ  00b3dd40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -109,3 +109,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbaa0@CStub@@QAEXXZ  00bdbaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveOwner@SimData@@QAEXXZ  00be0f20  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8aa0@@YIHPAUcCity@@PAX@Z  00bd8aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateAggregationRadius@cSimObject@@QAEXXZ  00bdaea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

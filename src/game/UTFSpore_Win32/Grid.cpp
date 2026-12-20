@@ -6403,25 +6403,40 @@ void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin
 
 // @ 0x00974b00
 void EA::UTFWinControls::WinGrid::PlaceAllCellWindows()
-{
+{    struct Find {
+        static __forceinline RBNode* LowerBound(RBTree_s0097_3dd0* t, int key)
+        {
+            RBNode* cur = t->anchor.parent;
+            RBNode* end = &t->anchor;
+            while (cur) {
+                if (!(FLD(int, cur, 0x10) < key)) { end = cur; cur = cur->left; }
+                else cur = cur->right;
+            }
+            return end;
+        }
+        static __forceinline RBNode* Int(RBTree_s0097_3dd0* t, int key)
+        {
+            RBNode* r = LowerBound(t, key);
+            if (r == &t->anchor || key < FLD(int, r, 0x10)) return &t->anchor;
+            return r;
+        }
+    };
     RBTree_s0097_3dd0* list = (RBTree_s0097_3dd0*)&mCellWindowList;
-    RBNode* end = &list->anchor;
-    for (RBNode* n = end->left; n != end; n = RBTreeIncrement(n)) {
+    for (RBNode* n = list->anchor.left; n != &list->anchor; n = RBTreeIncrement(n)) {
         if (FLD(int, n, 0x10) != 1) continue;
         int nCol = FLD(int, n, 0x14);
         int nRow = FLD(int, n, 0x18);
         RBTree_s0097_3dd0* outer = (RBTree_s0097_3dd0*)&mMatrixCellData;
-        RBNode* on = FindInt(outer, nRow);
+        RBNode* on = Find::Int(outer, nRow);
         if (on == &outer->anchor) continue;
         RBTree_s0097_3dd0* inner = (RBTree_s0097_3dd0*)((char*)on + 0x18);
-        RBNode* in = FindInt(inner, nCol);
-        if (in == &inner->anchor) continue;
+        RBNode* in = Find::Int(inner, nCol);
+        if (in == (RBNode*)((char*)on + 0x1c)) continue;
         void* cell = FLD(void*, in, 0x18);
         if (!cell) continue;
         void* w = FLD(void*, cell, 0xc);
         if (!w) continue;
-        unsigned fl = FLD(unsigned, cell, 0x18);
-        PlaceCellWindow(FLD(int, cell, 4), FLD(int, cell, 8), (EA::UTFWin::IWindow *)w, fl & 1, (fl >> 1) & 1);
+        PlaceCellWindow(FLD(int, cell, 4), FLD(int, cell, 8), (EA::UTFWin::IWindow *)w, FLD(unsigned char, cell, 0x18) & 1, (FLD(unsigned, cell, 0x18) >> 1) & 1);
     }
 }
 

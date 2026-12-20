@@ -1867,12 +1867,13 @@ bool fn278f0(int* range)
 {
   if ((range[1] - range[0]) / 0x44 == 0) return false;
   for (int i = 0; i < (range[1] - range[0]) / 0x44; ++i) {
-    Elem* e = (Elem*)(range[0] + i * 0x44);
+    ObjD* e = (ObjD*)(range[0] + i * 0x44);
+    TextObj* t = &e->t;
     int len;
-    if (e->s.f28 != 0 && e->s.f24 != 0)
-      len = (int)wcslen((const wchar_t*)e->s.GetText());
+    if (t->id28 != 0 && t->id24 != 0)
+      len = (int)wcslen(t->cs.GetText());
     else
-      len = (e->s.f18 - e->s.f14) >> 1;
+      len = t->ws.e - t->ws.b;
     if (len != 0) return true;
   }
   return false;

@@ -274,30 +274,15 @@ void FUN_00ecb010(int param_1, int param_2)
 // @ 0x00ecb150
 void FUN_00ecb150(int param_1, int param_2)
 {
-    char* g = (char*)g_16c7584;
-    char* p = g + 4;
-    int i = 0;
-    do {
-        if (p[0] != 0 && *(int*)(p + 4) == param_1)
-            goto found;
-        ++i;
-        p += 0x20;
-    } while (i < 10);
-    p = 0;
-found:
-    if (p == *(char**)(g + 0x14c)) {
-        *(int*)(g + 0x14c) = 0;
+    BanRow* __restrict p = FindRow_ecb010(param_1);
+    if ((void*)p == ((CellStageState*)g_16c7584)->p14c) {
+        ((CellStageState*)g_16c7584)->p14c = 0;
         FUN_00eca9c0();
-        *(int*)(p + 0xc) = -1;
+        p->f0c = -1;
     }
-    int local[5];
-    local[0] = *(int*)(p + 0xc);
-    local[1] = *(int*)(p + 0x10);
-    local[2] = *(int*)(p + 0x14);
-    local[3] = *(int*)(p + 0x18);
-    local[4] = *(int*)(p + 0x1c);
-    *(int*)(p + 0xc) = param_2;
-    FUN_00ec9c70(local, p + 0xc);
+    RowData5_ecb010 local = *(RowData5_ecb010*)&p->f0c;
+    p->f0c = param_2;
+    FUN_00ec9c70(&local, &p->f0c);
     FUN_00eca920(p);
 }
 

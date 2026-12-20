@@ -23,3 +23,4 @@ slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fc20@@YAXHH@Z  00e4fc20  /O2 /MD /Gy /T
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e504b0@@YAXPAHM@Z  00e504b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fe90@@YAXHH@Z  00e4fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50680@@YAXHH@Z  00e50680  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff50@@YAHPAD@Z  00e4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast

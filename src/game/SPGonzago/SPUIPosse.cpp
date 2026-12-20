@@ -1543,28 +1543,29 @@ void SPUIComputeCirclePoint(float fAngle, float* pSin, float* pCos)
     *pSin = (float)sin(fAngle);
     *pCos = (float)cos(fAngle);
     *pSin = *pSin * fScale;
-
-    float fCos = *pCos * fScale;
-    *pCos = fCos;
-    if (fCos >= DAT_01485720) {
-        *pCos = DAT_01485720;
-        *pSin = *pSin / (fCos * kSqrtHalf);
+    *pCos = *pCos * fScale;
+    if (*pCos >= 1.0f) {
+        float d = *pCos * kSqrtHalf;
+        *pCos = 1.0f;
+        *pSin = *pSin / d;
         return;
     }
-    if (fCos <= kNegOne) {
+    if (*pCos <= kNegOne) {
+        float d = -(*pCos * kSqrtHalf);
         *pCos = kNegOne;
-        *pSin = *pSin / -(fCos * kSqrtHalf);
+        *pSin = *pSin / d;
         return;
     }
-    float fSin = *pSin;
-    if (fSin >= DAT_01485720) {
-        *pSin = DAT_01485720;
-        *pCos = *pCos / (fSin * kSqrtHalf);
+    if (*pSin >= 1.0f) {
+        float d = *pSin * kSqrtHalf;
+        *pSin = 1.0f;
+        *pCos = *pCos / d;
         return;
     }
-    if (fSin <= kNegOne) {
+    if (*pSin <= kNegOne) {
+        float d = -(*pSin * kSqrtHalf);
         *pSin = kNegOne;
-        *pCos = *pCos / -(fSin * kSqrtHalf);
+        *pCos = *pCos / d;
     }
 }
 

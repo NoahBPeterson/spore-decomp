@@ -1677,7 +1677,7 @@ struct RefVec {                                        // SPVector<AutoRefCount>
     AutoRefCount<Entity>* mpBegin;                             // +0x00
     AutoRefCount<Entity>* mpEnd;                               // +0x04
     AutoRefCount<Entity>* mpCapacity;                          // +0x08
-    void DoInsertPtr(AutoRefCount<Entity>* pos, const AutoRefCount<Entity>& v);   // 0x00aea5d0 (thiscall, ret 8)
+    __declspec(noalias) void DoInsertPtr(AutoRefCount<Entity>* pos, const AutoRefCount<Entity>& v);   // 0x00aea5d0 (thiscall, ret 8)
 
     void push_back(const AutoRefCount<Entity>& v)
     {
@@ -3403,23 +3403,25 @@ void X::FUN_00da0070(int* pCreature)
 // @ 0x00da0120
 void X::FUN_00da0120(int* pCreature)
 {
-    char* self = (char*)this;
+    int** v = (int**)((char*)this + 0x78);
     int mgr = *(int*)(*(int*)((char*)pCreature + 0xb4c) + 0x600);
-    int* begin = *(int**)(self + 0x78);
-    int* end = *(int**)(self + 0x7c);
-    int* it = begin;
+    int* it = v[0];
+    int* end = v[1];
     while (it != end) {
         if (*it == (int)pCreature)
             break;
         ++it;
     }
+    IRefLite** __restrict pp = (IRefLite**)&pCreature;
     if (it != end)
-        it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&pCreature);
-    ((VecErase*)(self + 0x78))->erase(it, end);
-    if (*(int*)(self + 0x78) == *(int*)(self + 0x7c))
+        it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, pp);
+    ((VecErase*)v)->erase(it, end);
+    if (v[0] == v[1])
         ((X*)mgr)->FUN_00bc9b60();
     *(int*)((char*)pCreature + 0xb58) |= 0x20;
-    ((SP::cGonzagoPhysics*)FUN_00b3d310())->EnableCreatureCollisions((SP::cSpatialObject*)((PosSub*)((char*)pCreature + 0xc0)));
+    PosSub* sub = (PosSub*)((char*)pCreature + 0xc0);
+    __assume(sub != 0);
+    ((SP::cGonzagoPhysics*)FUN_00b3d310())->EnableCreatureCollisions((SP::cSpatialObject*)sub);
 }
 
 // @ 0x00da01a0
@@ -3801,17 +3803,27 @@ void SocialBand::AddCreature(Creature_s00da_1330* e)
 {
     if (e)
         e->SetParam(0x4f176642);
-    PushCreature(mListA, e);
+    {
+        AutoRefCount<Entity> ref(e);
+        mListA.push_back(ref);
+    }
     e->mFlags |= 0x20;
-    ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)&e->sub);
+    PosSub* sub = &e->sub;
+    __assume(sub != 0);
+    ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)sub);
 }
 
 // @ 0x00da1b90
 void SocialBand::AddOther(Creature_s00da_1330* e)
 {
-    PushCreature(mListB, e);
+    {
+        AutoRefCount<Entity> ref(e);
+        mListB.push_back(ref);
+    }
     e->mFlags |= 0x20;
-    ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)&e->sub);
+    PosSub* sub = &e->sub;
+    __assume(sub != 0);
+    ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)sub);
 }
 
 // @ 0x00da1c10

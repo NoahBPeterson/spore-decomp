@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/LayoutTables.cpp  ?LookupA@LayoutTableManager@@QAE_NPAVcSPCreatureBase@SP@@HPAM@Z  00af0af0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/LayoutTables.cpp  ?LookupC@LayoutTableManager@@QAE_NPAVcTribe@SP@@HPAM@Z  00af0c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/LayoutTables.cpp  ?GetOrCreate@LayoutHashTable@@QAEPAXPBI@Z  00af0f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/LayoutTables.cpp  ?LookupB@LayoutTableManager@@QAE_NPAVcSPCreatureBase@SP@@HPAM@Z  00af0bd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

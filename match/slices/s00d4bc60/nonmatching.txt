@@ -1,3 +1,2 @@
-00d4bc60 140 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (391 valid, 80.0% cov); float args built with x87 fld/fstp for the FUN_00fc6f00 call (Vec3 by value + float)
 00d4c1b0 302 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid, fault(read)); UFO spawn helper: arg/dest register allocation + float sqrt sequence
 00d4c650 269 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid, fault(read)); ShouldActivate continent/raycast ordering, pm visited-array + property lookups

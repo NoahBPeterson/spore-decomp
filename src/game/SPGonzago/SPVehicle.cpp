@@ -6705,9 +6705,9 @@ bool ILocomotion_s00ca_8710::Forward(int a, float b, float c)
 void cVehicle_s00ca_8710::MoveWithFlag(int a, float b, float c)
 {
     if (mGameMode == 2 && SP::GetCurrentGameMode() == 0x01654c10) {
-        float t = ((float(__thiscall*)(void*, float))VTFN(&mLocomotion, 0x74))(&mLocomotion, 0.0f);
-        t = ((float(__thiscall*)(void*, float))VTFN(&mLocomotion, 0x74))(&mLocomotion, t + c);
-        ((void(__thiscall*)(void*, int, float))VTFN(&mLocomotion, 0xe0))(&mLocomotion, a, t + b);
+        ((void(__thiscall*)(void*, int, float, float, int))VTFN(&mLocomotion, 0xe0 / 4))(&mLocomotion, a,
+            ((float(__thiscall*)(void*))VTFN(&mLocomotion, 0x74 / 4))(&mLocomotion) + b,
+            ((float(__thiscall*)(void*))VTFN(&mLocomotion, 0x74 / 4))(&mLocomotion) + c, 0);
     } else {
         Move(a, b, c, 0);
     }

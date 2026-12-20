@@ -99,3 +99,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteVector@U?$List@U?$Object@UDebugItem@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUDebugItem@@@0@@Z  00ca8710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??$WriteContents@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@U?$Record@$03@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@U?$Record@$03@ContainerWriter@@@0@@Z  00ca8470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SortClosest@@YAXPAPAURefCounted@@0UClosestCompare@@@Z  00caa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?MoveWithFlag@cVehicle_s00ca_8710@@QAEXHMM@Z  00ca97a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

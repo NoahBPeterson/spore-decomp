@@ -819,18 +819,24 @@ void MissionStub::FUN_00c2f090()
     if (pi == *(int**)(self + 0xa4))
     {
         g_169e3e8[0xc / 4] = *(int*)(self + 0x8c);
-        if ((unsigned int)*(int*)(self + 0x8c) < u)
-            g_169e3e8[0x18 / 4] = (int)(u - (unsigned int)*(int*)(self + 0x8c));
-        else
+        if (*(unsigned int*)(self + 0x8c) >= u)
             g_169e3e8[0x18 / 4] = 0;
+        else
+        {
+            _ReadWriteBarrier();
+            g_169e3e8[0x18 / 4] = (int)(u - *(unsigned int*)(self + 0x8c));
+        }
     }
     else if (pi == *(int**)(self + 0xa8))
     {
         g_169e3e8[0xc / 4] = *(int*)(self + 0x90);
-        if ((unsigned int)*(int*)(self + 0x90) < u)
-            g_169e3e8[0x18 / 4] = (int)(u - (unsigned int)*(int*)(self + 0x90));
-        else
+        if (*(unsigned int*)(self + 0x90) >= u)
             g_169e3e8[0x18 / 4] = 0;
+        else
+        {
+            _ReadWriteBarrier();
+            g_169e3e8[0x18 / 4] = (int)(u - *(unsigned int*)(self + 0x90));
+        }
     }
 
     if (pi != 0)

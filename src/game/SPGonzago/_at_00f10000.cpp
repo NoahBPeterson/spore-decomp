@@ -3628,27 +3628,44 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
 // @ 0x00f11f90
 void cCreatureModeInputStrategy::FUN_00f11f90()
 {
+    struct Obj {
+        void* out;
+        EList l;
+        u32 tail;
+    };
+    struct Tail {
+        void* volatile m108;
+        u32 volatile m10c;
+        void* volatile m110;
+        u32 volatile m114;
+        u32 volatile m118;
+    };
+    struct ActB { u8 a; };
+    Tail* tl = (Tail*)((char*)this + 0x108);
     FUN_00efcae0();
 
-    void* server = m108;
+    void* server = tl->m108;
     if (server) {
-        FUN_00571db0(server, (void*)m10c, m110, m114, m118);
-        m108 = 0;
+        *(void**)&tl->m108 = 0;
+        FUN_00571db0(server, (void*)tl->m10c, tl->m110, tl->m114, tl->m118);
     }
 
     InputManager* im = FUN_00b3d250();
-    EList a;
-    EList b;
-    void* out = 0;
-    a.next = &a; a.prev = &a; a.n = 0; a.b = 0; a.f10 = 0;
-    b.next = &b; b.prev = &b; b.n = 0; b.b = 0; b.f10 = 0;
-    im->FUN_slot20(&out, 0, 0);
-    ((E4*)&b)->FUN_00e4b990((void*)b.n);
-    ((B1*)&a)->FUN_00b1b830((void*)a.n);
+    Obj a;
+    Obj b;
+    memset(&a.l, 0, 16);
+    a.l.next = &a.l; a.l.prev = &a.l;
+    memset(&b.l, 0, 16);
+    b.l.next = &b.l; b.l.prev = &b.l;
+    a.l.n = 0; a.l.b = 0; a.l.f10 = 0;
+    b.l.n = 0; b.l.b = 0; b.l.f10 = 0;
+    im->FUN_slot20(&a.out, 0, 0);
+    ((E4*)&b)->FUN_00e4b990((void*)b.l.n);
+    ((B1*)&a)->FUN_00b1b830((void*)a.l.n);
 
     void* sub = this ? (void*)((char*)this + 0x3c) : 0;
     FUN_00b3d230()->RemoveSub(sub);
-    mActive = 0;
+    ((ActB*)((char*)this + 0x54))->a = 0;
 }
 
 // @ 0x00f12090
@@ -8608,18 +8625,42 @@ void GoalVec::Insert(Goal* pos, const Goal& val)
 // @ 0x00f1ec50
 void GoalVec::emplace_back()
 {
-    char tmpbuf[0x1ac];
+    struct H {
+        static __forceinline void grow(GoalVec* v) {
+            char tmpbuf[0x1ac];
+            Goal* t = (Goal*)tmpbuf;
+            char* q = (char*)t;
+            char* s = q + 0xc;
+            memset(s, 0, 16);
+            *(void**)s = s;
+            *(void**)(q + 0x10) = s;
+            *(void**)(q + 0x14) = 0;
+            *(uint8_t*)(q + 0x18) = 0;
+            *(void**)(q + 0x1c) = 0;
+            t->act.ctor();
+            v->Insert(v->e, *t);
+            t->destroy();
+        }
+    };
     Goal* p = e;
     if (p < c) {
         e = p + 1;
-        if (p)
-            InitGoal(p);
+        if (p) {
+            char* q = (char*)p;
+            char* s = q + 0xc;
+            *(void**)(s + 4) = 0;
+            *(void**)(s + 8) = 0;
+            *(void**)(s + 0xc) = 0;
+            *(void**)s = s;
+            *(void**)(q + 0x10) = s;
+            *(void**)(q + 0x14) = 0;
+            *(uint8_t*)(q + 0x18) = 0;
+            *(void**)(q + 0x1c) = 0;
+            p->act.ctor();
+        }
         return;
     }
-    Goal* t = (Goal*)tmpbuf;
-    InitGoal(t);
-    Insert(e, *t);
-    t->destroy();
+    H::grow(this);
 }
 
 // @ 0x00f1ecf0

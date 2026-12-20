@@ -1,6 +1,5 @@
 00ce2420 582 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fault(read)); nested cVarListSerializer frames + virtual serializer dispatch layout
 00ce2930 112 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (62 valid, 19.2% cov); src-end bound register allocation (original keeps it in ebp)
-00ce29c0 125 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fault(write)); pointer-to-pointer dest register allocation
 00ce2ab0 96 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (198 valid, 100.0% cov); loop-count register allocation
 00ce2d20 317 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, import:_decode_pointer); lazy hash-table build + property-manager call scheduling
 00ce2f00 267 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (5/14 valid mismatched; ecx clobber only, return/memory agree); local-frame layout and store-bound register allocation

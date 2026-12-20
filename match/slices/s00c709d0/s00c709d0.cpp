@@ -611,14 +611,19 @@ float VPlanet::FUN_00c71470()
     PlanetData* pd = mpPlanet;
     float v = 0.0f;
     if (pd == 0 || pd->mField28 != 0) {
-        void* o;
-        if (mp18c != 0 && ((Node0AC*)mp18c)->naC() != 0)
-            o = mp18c;
-        else if (mp188 != 0 && ((Node0AC*)((char*)mp188 + 0x70))->naC() != 0)
-            o = (char*)mp188 + 0x70;
-        else return v;
-        void* r = ((Node0AC*)o)->naC();
-        v = *(float*)((char*)r + 0x18);
+        void* a = mp18c;
+        if (a != 0 && ((Node0AC*)a)->naC() != 0) {
+            void* r = ((Node0AC*)mp18c)->naC();
+            char* p = (char*)r + 8;
+            v = *(float*)(p + 0x10);
+        } else {
+            void* b = mp188;
+            if (b != 0 && ((Node0AC*)((char*)b + 0x70))->naC() != 0) {
+                void* r = ((Node0AC*)((char*)mp188 + 0x70))->naC();
+            char* p = (char*)r + 8;
+            v = *(float*)(p + 0x10);
+            }
+        }
     }
     return v;
 }

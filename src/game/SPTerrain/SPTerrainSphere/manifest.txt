@@ -80,3 +80,6 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9ada0@@YAPAMPAMPBM@Z  00f9ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa3b30@cTerrainSphere_s00fa_3860@@QAEXXZ  00fa3b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ResetQuadsCaller@cTerrainSphere_s00fa_9300@@QAEXXZ  00fa9b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawAtmoQuads@cTerrainSphere_s00f9_77c0@@QAEXII@Z  00f98530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddEntry8b0@cTerrainSphere_s00fa_5610@@QAEXPAURefObj@@PAX@Z  00fa6320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddEntry8c4@cTerrainSphere_s00fa_5610@@QAEXPAURefObj@@PAX@Z  00fa63d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

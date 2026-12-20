@@ -7035,10 +7035,9 @@ float g_c0x13eb8a0 = 0.25f;   // 0x013eb8a0 priority of the stimulus
 void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
 {
     CityVis* self = this;
-    void** p = self->mpVecA64;
-    void** end = self->mpVecA68;
-    for (; p != end; ++p) {
-        Creature* e = (Creature*)*p;
+    struct Rng { void** b; void** e; } r = { self->mpVecA64, self->mpVecA68 };
+    for (; r.b != r.e; ++r.b) {
+        Creature* e = (Creature*)*r.b;
         Vector3* pos = ((ISpat2*)((char*)e + 0xc0))->Get2c();
         float dx = pos->x - center->x;
         float dy = pos->y - center->y;
