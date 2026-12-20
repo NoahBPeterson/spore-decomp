@@ -1,0 +1,22 @@
+# va  size  note
+0117f610  0  other: moved from s0117f610.cpp (byte-exact only as a proven-equivalent in the slice; register allocation of the 6-arg frame differs with /TP here)
+0117a3c0  0  migrate: byte-exact in slices/s01179f60/oss_bn_print.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build has relocations at offsets 19-22 where retail has fixed bytes (string literal spelling differs)
+0117aa10  0  migrate: byte-exact in slices/s01179f60/oss_bn_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 224 bytes, retail 228 (C vs C++ register allocation)
+0117ac80  0  migrate: byte-exact in slices/s01179f60/oss_bn_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 268 bytes, retail 283 (C vs C++ register allocation)
+0117b840  0  migrate: byte-exact in slices/s01179f60/oss_ssl_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 238 bytes, retail 236 (C vs C++ register allocation)
+0117bf80  0  migrate: byte-exact in slices/s01179f60/oss_ssl_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 148 bytes, retail 177 (C vs C++ register allocation)
+0117c440  0  migrate: byte-exact in slices/s01179f60/oss_ssl_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 291 bytes, retail 286 (C vs C++ register allocation)
+0117ccd0  0  migrate: byte-exact in slices/s0117c560/oss_ssl_lib.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 285 bytes, retail 288 (C vs C++ register allocation)
+0117d180  0  migrate: byte-exact in slices/s0117c560/oss_x509name.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 272 bytes, retail 275 (C vs C++ register allocation)
+0117d410  0  migrate: byte-exact in slices/s0117c560/oss_x509name.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 155 bytes, retail 159 (C vs C++ register allocation)
+0117da80  0  migrate: byte-exact in slices/s0117c560/oss_x509_cmp.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 180 bytes, retail 176 (C vs C++ register allocation)
+0117e0a0  0  migrate: byte-exact in slices/s0117c560/oss_tasn_dec.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 764 bytes, retail 620 (goto-free rewrite changes codegen)
+0117e340  0  migrate: byte-exact in slices/s0117c560/oss_tasn_dec.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 417 bytes, retail 408 (C vs C++ register allocation)
+0117e4e0  0  migrate: byte-exact in slices/s0117c560/oss_tasn_dec.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: our /TP build is 325 bytes, retail 318 (C vs C++ register allocation)
+0117f870  0  migrate: byte-exact in slices/s0117f610/oss_obj_dat.cpp (compiled as C with /TC /arch:SSE); not yet in src/game: bytes differ under /TP (C vs C++ register allocation)
+0117e620  0  migrate: byte-exact in slices/s0117e620/tasn_dec.cpp (verbatim OpenSSL 0.9.8g TU, /TC with /Iscratch_s0117e620_inc); no readable body in the repo, copying OSS source and #include of match/slices are both forbidden, so not moved here
+0117e730  0  migrate: byte-exact in slices/s0117e620/tasn_dec.cpp (verbatim OpenSSL TU); no readable body, not moved here
+0117e920  0  migrate: byte-exact in slices/s0117e620/tasn_dec.cpp (verbatim OpenSSL TU); no readable body, not moved here
+0117ec00  0  migrate: byte-exact in slices/s0117e620/tasn_dec.cpp (verbatim OpenSSL TU); no readable body, not moved here
+0117f2a0  0  migrate: byte-exact in slices/s0117e620/tasn_dec.cpp (verbatim OpenSSL TU); no readable body, not moved here
+0117f580  0  migrate: byte-exact in slices/s0117e620/v3_lib.cpp (verbatim OpenSSL TU); no readable body, not moved here

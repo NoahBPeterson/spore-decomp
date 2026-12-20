@@ -650,6 +650,7 @@ public:
     cFileList       mFileList;                           // +0x120
 };
 }
+namespace SP { class cCitizenCreature_s00c8_fd50; }
 namespace SP {
 class cTribe_s00c8_fbb0 {
 public:
@@ -714,7 +715,8 @@ virtual void v09c();
     tVec3* GetCenter(tVec3* pOut);  // 0x00c8fcc0 (SP::cTribe::GetCenter)
     tVec3* GetPoliticalCenter(tVec3* pOut);  // 0x00c8fcf0 (SP::cTribe::GetPoliticalCenter)
     void* GetChieftain();  // 0x00c8fd30 (SP::cTribe::GetChieftain)
-    void  PromoteChieftain(uint32_t civId);  // 0x00c8fd50 (SP::cTribe::PromoteChieftain)
+    void  PromoteChieftain(cCitizenCreature_s00c8_fd50* pCreature);  // 0x00c8fd50 (SP::cTribe::PromoteChieftain)
+    void  FUN_00c00660(cCitizenCreature_s00c8_fd50* pCreature);      // 0x00c00660
     tVec3* GetClosestWater();  // 0x00c8fe20 (SP::cTribe::GetClosestWater)
     void  InitDomesticatedAnimalsHerd(uint32_t speciesId);  // 0x00c8fef0 (SP::cTribe::InitDomesticatedAnimalsHerd)
     void  FUN_00c8fc50(bool flag);
@@ -5230,6 +5232,87 @@ void* __thiscall cTribe_s00c8_fbb0::GetChieftain()
     if (pLeader)
         return pLeader->QueryInterface(0x4f176642);
     return 0;
+}
+}  // namespace SP
+
+// stand-ins used only by PromoteChieftain (0xc8fd50); kept local so this file needs no new header
+namespace SP {
+class cLocoPart_s00c8_fd50 {
+public:
+    virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c();
+    virtual void l10(); virtual void l14(); virtual void l18(); virtual void l1c();
+    virtual void l20(); virtual void l24(); virtual void l28(); virtual void l2c();
+    virtual void l30(); virtual void l34(); virtual void l38(); virtual void l3c();
+    virtual void SetFloat(float value);                  // +0x40
+};
+class cFlagPart_s00c8_fd50 {
+public:
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
+    virtual void f20(); virtual void f24(); virtual void f28();
+    virtual void SetFlag(int value);                     // +0x2c
+};
+struct cFlagTarget_s00c8_fd50 {
+    uint8_t pad000[0x5fc];                               // +0x000 .. +0x5fb
+    uint32_t mFlags;                                     // +0x5fc
+};
+class cCitizenCreature_s00c8_fd50 {
+public:
+    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void c10(); virtual void c14(); virtual void c18(); virtual void c1c();
+    virtual void c20(); virtual void c24(); virtual void c28(); virtual void c2c();
+    virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
+    virtual void c40(); virtual void c44(); virtual void c48(); virtual void c4c();
+    virtual void c50(); virtual void c54(); virtual void c58(); virtual void c5c();
+    virtual void c60(); virtual void c64(); virtual void c68(); virtual void c6c();
+    virtual void c70(); virtual void c74(); virtual void c78(); virtual void c7c();
+    virtual float GetFloat(int arg);                     // +0x80
+
+    uint8_t     pad004[0xbc];                            // +0x004 .. +0x0bf
+    cLocoPart_s00c8_fd50 mLoco;                          // +0x0c0
+    uint8_t     pad0c4[0x4e4];                           // +0x0c4 .. +0x5a7
+    cFlagPart_s00c8_fd50 mFlagPart;                      // +0x5a8
+    uint8_t     pad5ac[0x5a0];                           // +0x5ac .. +0xb4b
+    cFlagTarget_s00c8_fd50* mpFlagTarget;                // +0xb4c
+    uint8_t     padb50[0xe];                             // +0xb50 .. +0xb5d
+    uint8_t     mbB5e;                                   // +0xb5e
+
+    bool IsBaby();                                       // 0x00c0b770
+    void SetSpecializedTool(int tool);                   // 0x00c279a0
+    void FUN_00c26310(int arg);                           // 0x00c26310
+};
+void __fastcall FUN_00c0bbe0(cCitizenCreature_s00c8_fd50* pCreature); // 0x00c0bbe0
+}
+
+// @ 0x00c8fd50
+namespace SP {
+void __thiscall cTribe_s00c8_fbb0::PromoteChieftain(cCitizenCreature_s00c8_fd50* pCreature)
+{
+    if (!pCreature) {
+        // the empty() test goes through the vector object (retail rereads mpEnd for the loop)
+        struct PtrRange { void** b; void** e; };
+        PtrRange* r = (PtrRange*)&mpPointerStackBegin;
+        if (r->b == r->e)
+            return;
+        void** pEnd = mpPointerStackEnd;
+        for (void** it = mpPointerStackBegin; it != pEnd; ++it) {
+            cCitizenCreature_s00c8_fd50* pCandidate = (cCitizenCreature_s00c8_fd50*)*it;
+            if (pCandidate->IsBaby() && !pCandidate->mbB5e) {
+                pCreature = pCandidate;
+                break;
+            }
+        }
+        if (!pCreature)
+            return;
+    }
+    FUN_00c00660(pCreature);
+    pCreature->mLoco.SetFloat(pCreature->GetFloat(0));
+    pCreature->SetSpecializedTool(11);
+    pCreature->mFlagPart.SetFlag(1);
+    FUN_00c0bbe0(pCreature);
+    if (pCreature->mpFlagTarget)
+        pCreature->mpFlagTarget->mFlags |= 0x20;
+    pCreature->FUN_00c26310(-1);
 }
 }  // namespace SP
 
