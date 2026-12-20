@@ -611,6 +611,17 @@ bool Window_s0095_ff20::HandleMessageExt(int arg, UIMessage* msg)
     }
 }
 
+// Unknown class with vtable 0x014403C0 (slot 1 = FUN_009520e0, remaining slots _purecall).
+class Unknown_14403C0 {
+public:
+    virtual int f0();
+    virtual int f1();
+    ~Unknown_14403C0();
+};
+
+// @ 0x00951ba0
+Unknown_14403C0::~Unknown_14403C0() {}
+
 // @ 0x00956d90
 void __cdecl FUN_00956d90()
 {

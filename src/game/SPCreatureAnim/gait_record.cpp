@@ -2834,6 +2834,107 @@ GaitStaticTable::GaitStaticTable()
     ResetDefault();
 }
 
+// ---- walk-table sampler (0x009e56d0) --------------------------------------------------
+// Random linear-congruential state used by the animation sampler.
+struct Rng_s009e56d0 { int a, b, c; };
+// The game's random-bytes request: fills the 4-byte {min,max} delta range.
+struct RandRange_s009e56d0 { int m0; int m1; };
+RandRange_s009e56d0 RandomBytes(RandRange_s009e56d0 r);   // 0x00936050
+int* GameData_AnimItemBegin(void* gameData);              // 0x009ce420
+int* GameData_AnimItemEnd(void* gameData);
+float GameData_AnimSampleRange(void* gameData);           // 0x00c370d0
+int* GetAnimWalkTable(void* gameData);                    // 0x00ff3ba0
+void LCG_SetSeed(Rng_s009e56d0* lcg, uint32 seed);        // 0x00936090
+float LCG_RandomDoubleUniform(Rng_s009e56d0* lcg);        // 0x009360d0
+
+// One frame's worth of sampled gait state: phase/duration pair plus a "started" flag.
+struct GaitState_s009e56d0 { float phase; float duration; int started; };  // 0x0c
+
+// The per-motion walk element list: three vector-of-int slots followed by padding.
+struct MtSlot_s009e56d0 { int* b; int* e; int* cap; int alloc[2]; };  // 0x14
+struct MtRecord_s009e56d0 {           // 0x38
+  MtSlot_s009e56d0 a;                 // +0x00
+  MtSlot_s009e56d0 b;                 // +0x14
+  int pad[4];                         // +0x28
+};
+struct MtTable_s009e56d0 {            // begin/end/cap of 0x38-byte motion records
+  MtRecord_s009e56d0* b;
+  MtRecord_s009e56d0* e;
+  MtRecord_s009e56d0* cap;
+};
+
+// Step-length sample element (0x0c) used by GaitStaticTable::AddElem.
+struct Elem0C_s009e56d0 { float a, b; int c; };
+
+// @ 0x009e56d0
+void* __stdcall GcmdstBuild(void* gameData, const void* src)
+{
+    GaitKeyData in;                       // results built from the sampled walk data
+    MtTable_s009e56d0* recs;              // the per-motion walk table
+    float duration;
+    GaitStaticTable* g;
+
+    in.f4 = 0.8f;
+    in.f8 = 0;
+
+    // size the sampled list to the walk item count, then seed the RNG.
+    in.items.reserve((GameData_AnimItemEnd(gameData) - GameData_AnimItemBegin(gameData)) >> 2);
+    Rng_s009e56d0 rng;
+    RandRange_s009e56d0 seed = RandomBytes(RandRange_s009e56d0());
+    LCG_SetSeed(&rng, seed.m0);
+
+    recs = (MtTable_s009e56d0*)GetAnimWalkTable(gameData);
+    int nMotions = (int)((char*)recs->e - (char*)recs->b) / 0x38;
+    if (nMotions > 0) {
+        MtRecord_s009e56d0* cur = recs->b;
+        do {
+            int count = (int)((char*)cur->a.e - (char*)cur->a.b) / 4;
+            while (count > 0) {
+                float r = LCG_RandomDoubleUniform(&rng) - 0.5f;
+                r = r * GameData_AnimSampleRange(gameData) * 0.8f;
+                GaitState_s009e56d0 st;
+                st.started = 0;
+                st.phase = r - (float)iat_floor(r);
+                duration = GameData_AnimSampleRange(gameData);
+                st.duration = duration;
+                in.items.push_back(*(const GaitFoot*)&st);   // sampled vector grows here
+                count--;
+            }
+            cur = (MtRecord_s009e56d0*)((char*)cur + 0x38);
+        } while (--nMotions);
+    }
+
+    g = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+    if (g) {
+        g->count = 0;
+        g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
+        g->arr.count = 0;
+        g->arr.v.b = g->arr.v.e = g->arr.v.cap = 0;
+        new (&g->arr.v) GaitEntryVec(0, *(const GaitKeyEntry*)0);
+        g->ResetDefault();
+    }
+
+    Elem0C_s009e56d0 elem;
+    elem.a = 0.0f;
+    elem.b = in.f4;
+    elem.c = in.f8;
+    g->AddElem(*(const StepLengthKey*)&elem);
+
+    GaitKeyData built;
+    built.f8 = 0;
+    built.Assign(&in);
+    built.AssignItems(&in);
+    if (g_useGaitPaths) built.AssignGaits(&in);
+
+    GaitKeyEntry e;
+    e.key = 0.0f;
+    e.in = built;
+    g->arr.Insert(&e);
+
+    (void)src;
+    return g;
+}
+
 // ---- declarations for lifted functions moved from match/slices -------------------------
 extern "C" unsigned char g_013ebb38[];
 extern "C" unsigned char g_014479f4[];

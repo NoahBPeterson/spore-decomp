@@ -382,7 +382,9 @@ struct DatabasePackedFile : public DbpfBase {
     uint32& IndexImageSize()  { return mHeaderInfo[10]; }  // 0x538
     uint32& IndexBufferSize() { return mHeaderInfo[11]; }  // 0x53c
 
+    void* AsInterface(uint32 id);                                   // 0x006bbe20
     bool AutoOpen();                                                // 0x006bc0a0
+    void MakeIndexModifiable();                                     // 0x006bc1b0
     bool AllocateSpace(uint64* out, uint32 a, uint32 b);            // 0x006bc2d0
     bool FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi, char immediate); // 0x006bc310
     bool GetAllocatedBytes(uint64* out);                            // 0x006bc370
@@ -435,6 +437,45 @@ struct DatabasePackedFile : public DbpfBase {
 struct DBPWriteHelper {
     bool WriteRecord(DatabasePackedFile* self, uint32 instance, uint32 type, uint32 group, uint16 flags);
 };
+
+// the record-close call is made through a distinct declaration so it stays an out-of-line direct call
+struct DbpfRecords_s006bd430 { bool CloseAllRecords(); };  // 0x006bcd30
+
+// @ 0x006bbe20
+void* DatabasePackedFile::AsInterface(uint32 id)
+{
+    if (id == 0x6492c5f)
+        return (char*)this - 4;
+    if (id != 0xee3f516e)
+        return 0;
+    DatabasePackedFile* pSelf = (DatabasePackedFile*)((char*)this - 4);
+    return pSelf != 0 ? this : 0;
+}
+
+// @ 0x006bc1b0
+void DatabasePackedFile::MakeIndexModifiable()
+{
+    EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
+    if (mpIndex != 0) {
+        if (mpIndex->IsModifiable())
+            return;
+    }
+    PFIndexV2* pNew = CreateIndexV(3);
+    if (mpIndex != 0) {
+        uint32 count = mpIndex->GetSize();
+        if (count != 0) {
+            void* pData = 0;
+            uint32 nSize = 0;
+            if (mpIndex->WriteToMemory(&pData, &nSize, count, 0)) {
+                pNew->ReadFromMemory(pData, nSize, count, 0);
+                mpAllocator->Free(pData, 0);
+            }
+        }
+        DestroyIndexV(mpIndex);
+    }
+    mpIndex = pNew;
+    RebuildHoleTableV();
+}
 
 // @ 0x006bc2d0
 bool DatabasePackedFile::AllocateSpace(uint64* out, uint32 a, uint32 b)
@@ -947,23 +988,39 @@ DatabasePackedFile::~DatabasePackedFile()
     Dispose();
 }
 
-// 0x006bd430: not byte-exact; the byte-exact version is the lifted one in match/slices/s006bd430/s006bd430.cpp
-char DatabasePackedFile::Close(char flush)
+// @ 0x006bd430
+extern "C" bool __fastcall FUN_006bd430(DatabasePackedFile* self, int edx_unused, int a4)
 {
-    char ok = 1;
-    if (mnAccessFlags != 0) {
-        if ((mnAccessFlags & 2) != 0) {
-            ok = CloseAllRecords();
-            if (flush != 0 && ok != 0)
-                FlushDb();
-        }
-        ((EA::Allocator::BigFile*)&mFile)->FUN_00929290();
-        mnAccessFlags = 0;
+    int base = (int)self;
+    int flags = *(int*)((char*)base + 20);
+    bool ok;
+    if (flags != 0) {
+        unsigned char writeFlag = (unsigned char)flags & 2;
+        do {
+            if (writeFlag != 0) {
+                ok = ((DbpfRecords_s006bd430*)base)->CloseAllRecords();
+                if ((unsigned char)a4 != 0) {
+                    if (ok) {
+                        self->FlushDb();
+                        ((EA::Allocator::BigFile*)(base + 48))->FUN_00929290();
+                        *(int*)((char*)base + 20) = 0;
+                        break;
+                    }
+                }
+            } else {
+                ok = true;
+            }
+            ((EA::Allocator::BigFile*)(base + 48))->FUN_00929290();
+            *(int*)((char*)base + 20) = 0;
+        } while (0);
+    } else {
+        ok = true;
     }
-    DestroyIndexV(mpIndex);
-    mpIndex = 0;
-    ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(0, 0);
-    ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(0, 0);
+    int oldIndex = *(int*)((char*)base + 1240);
+    self->DestroyIndexV((PFIndexV2*)oldIndex);
+    *(int*)((char*)base + 1240) = 0;
+    ((PFHoleTable*)(base + 1360))->FUN_006bef70(0, 0);
+    ((PFHoleTable*)(base + 1400))->FUN_006bef70(0, 0);
     return ok;
 }
 

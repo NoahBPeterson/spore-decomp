@@ -744,6 +744,15 @@ void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 }
 }  // namespace SP
 
+// @ 0x00e82dc0
+namespace SP {
+void __cdecl FUN_00e82dc0(uint32_t value)
+{
+    cController* pController = (cController*)SP::VignetteManager();
+    pController->SetFloatProperty(value, 0);
+}
+}  // namespace SP
+
 // @ 0x00e82de0
 namespace SP {
 void __cdecl FUN_00e82de0(uint32_t a, uint32_t b)

@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+006bc1b0  233  schedule: R49 (2026-11-17): vtable-call schedule and temp release placement differ (95 lines, 298 vs 279 bytes) | Earlier note: complete; /GS- EH frame + vtable call schedule differ (MakeIndexModifiable)
 006bc7a0 169 complete; header-record read + field conversion; buffer/store schedule differs
 006bc970 246 complete; WriteHeaderRecord field packing schedule differs
 006bca90 98 regalloc: R49 (2026-11-17): nested ifs give retail's block layout; the this and lock registers stay swapped in every spelling tried | Earlier note: complete; ReadFileSpan lock frame + register choice differs

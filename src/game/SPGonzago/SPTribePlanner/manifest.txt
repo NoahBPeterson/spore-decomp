@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3560@@YANPAUcPlannerContext@SP@@@Z  00ce3560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3970@@YA_NPAUcPlanArgs_00ce3970@SP@@HHHHPAUcStepState_00ce3970@2@HM@Z  00ce3970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?resize@PlannerGroupErase_s00ce60c0@@QAEXI@Z  00ce60c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GIFTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGiftState@@PAUWorkerFilter@@M@Z  00ce1a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GATHERING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGatherState@@PAUWorkerFilter@@M@Z  00ce20d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_WATERING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUWaterState@@PAUWorkerFilter@@M@Z  00ce22c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

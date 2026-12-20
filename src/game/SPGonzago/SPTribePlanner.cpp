@@ -15,6 +15,7 @@
 #include "SP/cTribePlanData.h"
 #include "SP/cTribePlanner.h"
 #include <math.h>
+#include <intrin.h>
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cCombatant.h"
@@ -2934,6 +2935,295 @@ double __cdecl TryStartPlanStep(void* planRef, int a, int b, int c, SP::cStimuli
     return 1.0;
 }
 
+// ---- items of slice s00ce3560 begin (moved from match/slices/s00ce3560/s00ce3560.cpp)
+extern "C" unsigned char g_014853bc[];                                          // 0x014853bc
+extern "C" unsigned SP_GetAdultPopulation();                                    // 0x00c8f370 (thiscall)
+extern "C" void      SP_GetToolOfType();                                        // 0x00c8f6e0 (thiscall, int)
+extern "C" void      SP_GetToolState();                                         // 0x008e7f80 (thiscall, no args)
+extern "C" void      FindPlanEntry();                                           // 0x00ce0e60 (thiscall: table, x, y)
+extern "C" void      SP_GetPlanConfiguration();                                 // 0x00ce2ee0 (thiscall, no args)
+extern "C" float __cdecl GetPropertyFloat(void*, uint32_t, float);              // 0x004e1c70
+extern "C" float     SP_GetTimeSinceLastUse();                                  // 0x00c9d1c0 (thiscall, no args)
+extern "C" void* __cdecl GetToolEntry(int32_t);                                 // 0x00c9cec0
+extern "C" uint32_t  SP_SpawnToolIcon();                                        // 0x00c9cfd0 (thiscall, no args)
+extern "C" void      SP_AdjustTribeValue();                                     // 0x00c8f660 (thiscall, int)
+extern "C" void      SP_ReserveToolSlots();                                     // 0x00c998c0 (thiscall, bool)
+extern "C" void*     GetPlannerUI();                                            // 0x00b3d240
+
+typedef unsigned      (__thiscall* AdultPopThunk)(void*);
+typedef unsigned char (__thiscall* ProbeValueThunk)(void*, int*);
+typedef void*         (__thiscall* ToolOfTypeThunk)(void*, int);
+typedef int           (__thiscall* ToolStateThunk)(void*);
+typedef void*         (__thiscall* FindEntryThunk)(void*, uint32_t, uint32_t);
+typedef void*         (__thiscall* PlanConfigThunk)(void*);
+typedef float         (__thiscall* ToolUseAgeThunk)(void*);
+typedef uint32_t      (__thiscall* SpawnIconThunk)(void*);
+typedef void          (__thiscall* AdjustValueThunk)(void*, int);
+typedef void          (__thiscall* ReserveSlotsThunk)(void*, unsigned char);
+
+static __forceinline const int& MaxRef_00ce3560(const int& a, const int& b) { return (a > b) ? a : b; }
+
+namespace SP {
+struct cPlannerContext {
+    void*    mpTribe;                                        // +0x00
+    void*    mpPlanner;                                      // +0x04
+    uint32_t mPad08;                                         // +0x08
+    uint32_t mPad0c;                                         // +0x0c
+    uint32_t mPad10;                                         // +0x10
+    int32_t  mValue14;                                       // +0x14
+};
+struct cPlanConfiguration_00ce3560 {
+    uint32_t mPad00[0x40 / 4];                               // +0x00 .. +0x3f
+    void*    mpPropertyHolder;                               // +0x40
+};
+struct cToolEntry_00ce3560 {
+    uint32_t mPad00[0x38 / 4];                               // +0x00 .. +0x37
+    int32_t  mCost;                                          // +0x38
+};
+struct cVector3_00ce3560 { float mX; float mY; float mZ; };
+struct cColor_00ce3560 { float mR; float mG; float mB; float mA; };
+struct cTagName_00ce3560 { uint32_t mPad00[3]; };
+} // namespace SP
+
+// @ 0x00ce3560
+double __cdecl FUN_00ce3560(SP::cPlannerContext* args)
+{
+    void* pTribe = args->mpTribe;
+
+    if (((AdultPopThunk)SP_GetAdultPopulation)(pTribe) <= 0)
+        return 0.0;
+
+    uint32_t uPlan = (uint32_t)FindFirstEligiblePlanStep(args, 8, 0);
+    if (uPlan != 0xffffffffu) {
+        int iProbe = 0;
+        if (((ProbeValueThunk)SP_GetProbeValue)(pTribe, &iProbe)) {
+            if (iProbe != 0) {
+                void* pTool = ((ToolOfTypeThunk)SP_GetToolOfType)(pTribe, iProbe);
+                if (pTool) {
+                    if (((ToolStateThunk)SP_GetToolState)((char*)pTool + 0x120) == 2) {
+                        SP::cPlanConfiguration_00ce3560* pConfig = (SP::cPlanConfiguration_00ce3560*)
+                            ((PlanConfigThunk)SP_GetPlanConfiguration)(
+                                ((FindEntryThunk)FindPlanEntry)(args->mpPlanner, 8, uPlan));
+                        void* pHolder = pConfig->mpPropertyHolder;
+                        float fCooldown = GetPropertyFloat(pHolder, 0xbff61edbu,
+                                                          *(const float*)g_014853bc);
+                        if (!(fCooldown > ((ToolUseAgeThunk)SP_GetTimeSinceLastUse)(pTool))) {
+                            void* pToolSub = (char*)pTool + 0x34;
+                            SP::cVector3_00ce3560* pPos = (SP::cVector3_00ce3560*)((void* (__thiscall*)(void*))
+                                ((void**) *(void**)pToolSub)[0x2c / 4])(pToolSub);
+                            SP::cVector3_00ce3560 vPos;
+                            vPos.mX = pPos->mX;
+                            vPos.mY = pPos->mY;
+                            vPos.mZ = pPos->mZ;
+                            _ReadWriteBarrier();
+
+                            SP::cTagName_00ce3560 name;
+
+                            SP::cColor_00ce3560* pColor = (SP::cColor_00ce3560*)((void* (__thiscall*)(void*))
+                                ((void**) *(void**)pToolSub)[0x30 / 4])(pToolSub);
+                            SP::cColor_00ce3560 color;
+                            color.mR = pColor->mR;
+                            color.mG = pColor->mG;
+                            color.mB = pColor->mB;
+                            color.mA = pColor->mA;
+
+                            SP::cToolEntry_00ce3560* pEntry = (SP::cToolEntry_00ce3560*)GetToolEntry(iProbe);
+                            int iDelta = pEntry->mCost -
+                                         (int)((SpawnIconThunk)SP_SpawnToolIcon)(pTool);
+                            int iAmount = MaxRef_00ce3560(iDelta, 0);
+                            ((AdjustValueThunk)SP_AdjustTribeValue)(pTribe, iAmount);
+                            ((void (__thiscall*)(void*, void*))
+                                ((void**) *(void**)pTribe)[0xb8 / 4])(pTribe, pTool);
+                            ((AdjustValueThunk)SP_AdjustTribeValue)(pTribe, -pEntry->mCost);
+
+                            void* pPlaced = ((void* (__thiscall*)(void*, int))
+                                ((void**) *(void**)pTribe)[0xb4 / 4])(pTribe, iProbe);
+                            ((void (__thiscall*)(void*, void*))
+                                ((void**) *(void**)pPlaced)[0x64 / 4])(pPlaced, pTribe);
+
+                            void* pPlacedSub = (char*)pPlaced + 0x34;
+                            ((void (__thiscall*)(void*, SP::cVector3_00ce3560*))
+                                ((void**) *(void**)pPlacedSub)[0x38 / 4])(pPlacedSub, &vPos);
+                            ((void (__thiscall*)(void*, SP::cColor_00ce3560*))
+                                ((void**) *(void**)pPlacedSub)[0x3c / 4])(pPlacedSub, &color);
+
+                            ((ReserveSlotsThunk)SP_ReserveToolSlots)(pTribe, 0);
+
+                            void* pUI = GetPlannerUI();
+                            void** ppNotify = &((void**) *(void**)pUI)[0x60 / 4];
+                            ((void (__thiscall*)(void*, uint32_t, void*, void*)) *ppNotify)(
+                                pUI, 0x014fc194u,
+                                ((void* (__thiscall*)(void*))
+                                    ((void**) *(void**)pPlacedSub)[0x2c / 4])(pPlacedSub),
+                                ((void* (__thiscall*)(void*, void*))
+                                    ((void**) *(void**)pPlacedSub)[0x5c / 4])(pPlacedSub,
+                                                                              &name));
+
+                            args->mValue14 -= pEntry->mCost;
+                            return 0.0;
+                        }
+                        else
+                            return 0.0;
+                    }
+                    else
+                        return 0.0;
+                }
+                else
+                    return 0.0;
+            }
+            else
+                return 0.0;
+        }
+        else
+            return 0.0;
+    }
+    else
+        return 0.0;
+
+    return 0.0;
+}
+
+// ---- items of slice s00ce3970 begin (moved from match/slices/s00ce3970/s00ce3970.cpp)
+extern "C" unsigned char g_0147792c[];                                          // 0x0147792c
+extern "C" unsigned char g_0158133c[];                                          // 0x0158133c
+extern "C" void* __cdecl GetGlobalValue();                                      // 0x00b3d2b0
+extern "C" float SP_PlayVocalData();                                            // 0x00ac7d10 (thiscall, 3 args)
+extern "C" unsigned SP_TriggerVocalOnUnit();                                    // 0x00c1d640
+
+namespace SP {
+struct cSubInterface_00ce3970 { void* mpVtable; };
+struct cPlanTableEntry_00ce3970 {
+    uint32_t mPlanId;                                        // +0x00
+    uint32_t mPad04[20];                                     // +0x04 .. +0x53
+    void*    mpConfig;                                       // +0x54
+};
+struct cHostHead_00ce3970 {
+    void*              mpHostVtbl;                           // +0x00
+    uint32_t           mPad04[12];                           // +0x04 .. +0x33
+    cSubInterface_00ce3970 mSub;                                     // +0x34
+    uint32_t           mPad38[117];                          // +0x38 .. +0x20b
+};
+struct cPlannerHost_00ce3970 : cHostHead_00ce3970, cSubInterface_00ce3970 {};
+struct cPlannerUnit_00ce3970 {
+    uint32_t               mPad00[48];                       // +0x00 .. +0xbf
+    cSubInterface_00ce3970 mSub;                                     // +0xc0
+};
+struct cPlanArgs_00ce3970 {
+    cPlannerHost_00ce3970* mpObject;                                 // +0x00
+    void*                  mpPlanTable;                             // +0x04
+};
+struct cStepState_00ce3970 {
+    uint32_t mX;                                             // +0x00
+    uint32_t mY;                                             // +0x04
+    float    mTimeLeft;                                      // +0x08
+};
+} // namespace SP
+
+// @ 0x00ce3970
+bool __cdecl FUN_00ce3970(SP::cPlanArgs_00ce3970* args, int a2, int a3, int a4, int a5,
+                          SP::cStepState_00ce3970* state, int a7, float dt)
+{
+    SP::cPlannerHost_00ce3970* host = args->mpObject;
+    SP::cPlanTableEntry_00ce3970* entry = ((SP::cPlanTableEntry_00ce3970* (__thiscall*)(void*, uint32_t, uint32_t))
+        FindPlanEntry)(args->mpPlanTable, state->mX, state->mY);
+    if (!entry)
+        return false;
+    if (!entry->mpConfig)
+        entry->mpConfig = (void*)GetTribePlanConfiguration(entry->mPlanId);
+    if ((state->mTimeLeft = state->mTimeLeft - dt) > 0.0f) {
+        state->mTimeLeft = 2.0f;
+        return true;
+    }
+    float limitf = (*(float*)g_0158133c);
+    int limit = SseTruncToInt(limitf);
+    if (((int (__thiscall*)(void*))((void**)host->mpHostVtbl)[0xa4 / 4])(host) < limit)
+        return false;
+    if (limitf > (*(const float*)g_0147792c)) {
+        ((float (__thiscall*)(void*, float, void*, unsigned))SP_PlayVocalData)(
+            GetGlobalValue(), limitf, (void*)(SP::cSubInterface_00ce3970*)host, 0u);
+    }
+    SP::cPlannerUnit_00ce3970* unit = (SP::cPlannerUnit_00ce3970*)(
+        (void* (__thiscall*)(SP::cPlannerHost_00ce3970*, int))((void**)host->mpHostVtbl)[0x98 / 4])(host, 0);
+    if (!unit)
+        return false;
+    SP::cPlannerHost_00ce3970* sub = (SP::cPlannerHost_00ce3970*)(
+        (void* (__thiscall*)(SP::cPlannerHost_00ce3970*))((void**)host->mpHostVtbl)[0xac / 4])(host);
+    SP::cSubInterface_00ce3970* unitIface = &unit->mSub;
+    void** unitVtable = (void**)unitIface->mpVtable;
+    uint32_t value = ((uint32_t (__thiscall*)(void*))
+        ((void**)sub->mSub.mpVtable)[0x2c / 4])(&sub->mSub);
+    ((void (__thiscall*)(void*, uint32_t))unitVtable[0x38 / 4])(unitIface, value);
+    ((unsigned (__thiscall*)(void*, const char*, int, unsigned))
+        SP_TriggerVocalOnUnit)(unit, "vcode_baby_born_cry", 2, 0);
+    return false;
+}
+
+// ---- items of slice s00ce33b0 begin (CheatMembersActivate, moved from match/slices/s00ce33b0/s00ce33b0.cpp)
+extern "C" uint32_t __cdecl CountPlanObjects(void* configValue, uint32_t id, int flag); // 0x00ac8fa0
+
+namespace SP {
+struct cCheatArgs_s00ce_3a80 { void* mpObject; void* mpPlanTable; };
+struct cSubInterface_s00ce_3a80 { void* mpVtable; };
+struct cPlannerHost_s00ce_3a80 {
+    void*    mpVtable;                                       // +0x00
+    uint32_t mPad04[12];                                     // +0x04 .. +0x33
+    cSubInterface_s00ce_3a80 mSub;                                  // +0x34
+};
+struct cPlannerUnit_s00ce_3a80 {
+    uint32_t                mPad00[48];                      // +0x00 .. +0xbf
+    cSubInterface_s00ce_3a80 mSub;                                  // +0xc0
+};
+struct cPlanConfig_s00ce_3a80 {
+    uint32_t mPad00[16];                                     // +0x00 .. +0x3f
+    uint32_t mValue40;                                       // +0x40
+};
+struct cPlanTableEntry_s00ce_3a80 {
+    uint32_t                 mPlanId;                        // +0x00
+    uint32_t                 mPad04[20];                     // +0x04 .. +0x53
+    cPlanConfig_s00ce_3a80*  mpConfig;                       // +0x54
+};
+struct cPlannerArgs_s00ce_3a80 {
+    uint32_t mPad00[6];                                      // +0x00 .. +0x17
+    uint32_t mValue18;                                       // +0x18
+    uint32_t mValue1c;                                       // +0x1c
+};
+} // namespace SP
+struct PlanTableT_s00ce_3a80 {
+    SP::cPlanTableEntry_s00ce_3a80* FindPlanEntry(uint32_t a, uint32_t b); // 0x00ce0e60
+};
+
+// @ 0x00ce3a80
+bool __cdecl CheatMembersActivate(SP::cCheatArgs_s00ce_3a80* args, int a, int b, int c, int d, int e,
+                                  SP::cPlannerArgs_s00ce_3a80* ctx)
+{
+    SP::cPlannerHost_s00ce_3a80* host = (SP::cPlannerHost_s00ce_3a80*)args->mpObject;
+    SP::cPlanTableEntry_s00ce_3a80* entry =
+        ((PlanTableT_s00ce_3a80*)args->mpPlanTable)->FindPlanEntry(ctx->mValue18, ctx->mValue1c);
+    if (!entry)
+        return false;
+    if (!entry->mpConfig)
+        entry->mpConfig = (SP::cPlanConfig_s00ce_3a80*)GetTribePlanConfiguration(entry->mPlanId);
+    uint32_t count = CountPlanObjects((void*)entry->mpConfig->mValue40, 0x80033b48, 1);
+    SP::cPlannerHost_s00ce_3a80* sub;
+    sub = (SP::cPlannerHost_s00ce_3a80*)(
+        (void* (__thiscall*)(SP::cPlannerHost_s00ce_3a80*))((void**)host->mpVtable)[0xac / 4])(host);
+    uint32_t valueA = ((uint32_t (__thiscall*)(void*))
+        ((void**)sub->mSub.mpVtable)[0x2c / 4])(&sub->mSub);
+    sub = (SP::cPlannerHost_s00ce_3a80*)(
+        (void* (__thiscall*)(SP::cPlannerHost_s00ce_3a80*))((void**)host->mpVtable)[0xac / 4])(host);
+    uint32_t valueB = ((uint32_t (__thiscall*)(void*))
+        ((void**)sub->mSub.mpVtable)[0x30 / 4])(&sub->mSub);
+    while (count > 0) {
+        SP::cPlannerUnit_s00ce_3a80* unit = (SP::cPlannerUnit_s00ce_3a80*)(
+            (void* (__thiscall*)(SP::cPlannerHost_s00ce_3a80*, int))
+            ((void**)host->mpVtable)[0x98 / 4])(host, 1);
+        ((void (__thiscall*)(void*, uint32_t, uint32_t))
+            ((void**)unit->mSub.mpVtable)[0x44 / 4])(&unit->mSub, valueA, valueB);
+        --count;
+    }
+    return false;
+}
+
 // @ 0x00ce3b40
 void __cdecl DeactivatePlanThunk1(void* plan, int a, int b, int c, int d, SP::PlanArgs* ctx)
 {
@@ -3535,6 +3825,35 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
     return 1;
 }
 
+// @ 0x00ce55a0 (moved from match/slices/s00ce4e10/s00ce4e10.cpp)
+cBehaviorTreeData_s00ce_4e10* __fastcall FUN_00bcb2a0(cBehaviorTreeData_s00ce_4e10* pThis); // 0x00bcb2a0
+
+cTribePlanner_s00ce_4e10::cTribePlanner_s00ce_4e10()
+{
+    mpPlansBegin = 0;
+    mpPlansEnd = 0;
+    mpPlansCapacity = 0;
+
+    SpVectorFloat_s00ce_4e10* pTimes = &mTimeBetweenPlanExecutionByType;
+    float* pBuffer = pTimes->mBuffer;
+    pTimes->mpBegin = pBuffer;
+    pTimes->mpEnd = pBuffer;
+    pTimes->mUnused14 = 0;
+    pTimes->mpCapacity = pBuffer + 12;
+    mpTribe = 0;
+    mAccumulatedDeltaTime = 0.0f;
+
+    cBehaviorTreeData_s00ce_4e10* pData = (cBehaviorTreeData_s00ce_4e10*)operator new[](
+        0x670, "Simulator/cBehaviorTreeData", 0, 0, 0, 0);
+    if (pData != 0) {
+        mpBehaviorTreeData = FUN_00bcb2a0(pData);
+        pTimes->resize(0xc);
+        return;
+    }
+    mpBehaviorTreeData = 0;
+    pTimes->resize(0xc);
+}
+
 // @ 0x00ce57e0
 void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, const PlannerStepData* pValue)
 {
@@ -3792,6 +4111,96 @@ PlannerGroup_s00ce_4e10* PlannerGroupVector::FUN_00ce6040(PlannerGroup_s00ce_4e1
     }
     return (PlannerGroup_s00ce_4e10*)((char*)pVec->mpBegin + nIndex * 0x18);
 }
+
+// ---- items of slice s00ce4e10 (vector helpers) begin (moved from match/slices/s00ce4e10/s00ce4e10.cpp)
+struct PlannerGroupErase_s00ce60c0 : PlannerGroupVector {
+    void erase(PlannerGroup_s00ce_4e10* pFirst, PlannerGroup_s00ce_4e10* pLast);   // 0x00ce5bf0
+    void resize(uint32_t nCount);                                                  // 0x00ce60c0
+};
+struct PlannerStepOps_s00ce60c0 : PlannerStepVector {
+    void DoDestroyValues(PlannerStepData* pFirst, PlannerStepData* pLast);         // 0x00ce0e00
+    void CopyConstruct(const PlannerStepVector* pSource);                          // 0x00ce4c40
+};
+
+// @ 0x00ce60c0
+void PlannerGroupErase_s00ce60c0::resize(uint32_t nCount)
+{
+    PlannerGroupVector* pVec = this;
+    if (nCount > (uint32_t)(pVec->mpEnd - pVec->mpBegin)) {
+        PlannerGroup_s00ce_4e10 value;
+        value.mPlanType = 0;
+        value.mpStepsBegin = 0;
+        value.mpStepsEnd = 0;
+        value.mpStepsCapacity = 0;
+        pVec->FUN_00ce5c40(pVec->mpEnd, nCount - (uint32_t)(pVec->mpEnd - pVec->mpBegin), &value);
+        PlannerStepOps_s00ce60c0* pSteps = (PlannerStepOps_s00ce60c0*)&value.mpStepsBegin;
+        PlannerStepData* pStepsBegin = pSteps->mpBegin;
+        pSteps->DoDestroyValues(pStepsBegin, pSteps->mpEnd);
+        if (pStepsBegin && ((int32_t*)pStepsBegin)[-1] != 0)
+            operator delete[](pStepsBegin);
+    } else {
+        ((PlannerGroupErase_s00ce60c0*)pVec)->erase(pVec->mpBegin + nCount, pVec->mpEnd);
+    }
+}
+
+// @ 0x00ce6170 ??APlannerGroupMap@@QAEAAUPlannerStepVector@@ABI@Z
+struct PlannerGroupLess_s00ce6170 { uint8_t mDummy; };
+PlannerGroup_s00ce_4e10* LowerBoundGroup_s00ce6170(PlannerGroup_s00ce_4e10* pFirst,
+                                                   PlannerGroup_s00ce_4e10* pLast,
+                                                   const uint32_t& key,
+                                                   PlannerGroupLess_s00ce6170 compare);      // 0x00612db0
+struct PlannerStepVectorValue_s00ce6170 : PlannerStepOps_s00ce60c0 {
+    uint32_t mAllocator[2];                         // +0x0c
+};
+struct PlannerGroupPair_s00ce6170 {
+    uint32_t                        first;
+    PlannerStepVectorValue_s00ce6170 second;
+};
+struct PlannerGroupMap_s00ce6170 : PlannerGroupErase_s00ce60c0 {
+    uint32_t                 mAllocator[2];         // +0x0c
+    PlannerGroupLess_s00ce6170 mCompare;            // +0x14
+
+    PlannerStepOps_s00ce60c0& operator[](const uint32_t& key);
+    inline PlannerGroup_s00ce_4e10* insert(PlannerGroup_s00ce_4e10* it,
+                                           const PlannerGroupPair_s00ce6170& value);
+};
+// insert(hint, value): the hint picks the side of the sorted vector the slot is searched on
+inline PlannerGroup_s00ce_4e10* PlannerGroupMap_s00ce6170::insert(
+    PlannerGroup_s00ce_4e10* it, const PlannerGroupPair_s00ce6170& value)
+{
+    PlannerGroup_s00ce_4e10* pEnd = mpEnd;
+    const uint32_t k = value.first;
+    if (it != pEnd && k < it->mPlanType)
+        it = LowerBoundGroup_s00ce6170(mpBegin, it, value.first, mCompare);
+    else
+        it = LowerBoundGroup_s00ce6170(it, pEnd, value.first, mCompare);
+    if (it == pEnd || k < it->mPlanType)
+        it = FUN_00ce6040(it, (PlannerGroup_s00ce_4e10*)&value);
+    return it;
+}
+
+PlannerStepOps_s00ce60c0& PlannerGroupMap_s00ce6170::operator[](const uint32_t& key)
+{
+    PlannerGroup_s00ce_4e10* pEnd = mpEnd;
+    PlannerGroup_s00ce_4e10* it = LowerBoundGroup_s00ce6170(mpBegin, pEnd, key, mCompare);
+    if (it == pEnd || key < it->mPlanType) {
+        PlannerStepVectorValue_s00ce6170 empty;
+        empty.mpBegin = 0;
+        empty.mpEnd = 0;
+        empty.mpCapacity = 0;
+        PlannerGroupPair_s00ce6170 value;
+        value.first = key;
+        value.second.CopyConstruct(&empty);
+        it = insert(it, value);
+        PlannerStepData* pSteps = value.second.mpBegin;
+        value.second.DoDestroyValues(pSteps, value.second.mpEnd);
+        if (pSteps && ((int32_t*)pSteps)[-1] != 0)
+            operator delete[](pSteps);
+        empty.DoDestroyValues(0, 0);
+    }
+    return *(PlannerStepOps_s00ce60c0*)&it->mpStepsBegin;
+}
+// ---- items of slice s00ce4e10 (vector helpers) end
 
 // ---- items of slice s00ce6260 begin (TODO(rewrite): local stand-ins; attach planner to tribe)
 // Attach a tribe planner to its tribe: the tribe takes a reference to the planner (+0x290), the planner takes

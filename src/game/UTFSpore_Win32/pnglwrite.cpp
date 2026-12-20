@@ -152,6 +152,7 @@ extern "C" void png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr, png_free_
 extern "C" void png_set_error_fn(png_structp, png_voidp, png_error_ptr, png_error_ptr);    // 0x0086b230
 extern "C" void png_set_write_fn(png_structp, png_voidp, png_rw_ptr, png_flush_ptr);       // 0x008773d0
 extern "C" const char* FUN_0086aec0(png_voidp) throw(...);        // 0x0086aec0
+extern "C" int __cdecl FUN_011e0744(...);                          // 0x011e0744 (memcpy thunk)
 __declspec(noinline) png_voidp png_create_struct_2(int type, png_malloc_ptr malloc_fn, png_voidp mem_ptr);
 __declspec(noinline) void png_destroy_struct(png_voidp struct_ptr);
 
@@ -382,4 +383,17 @@ png_voidp png_create_struct_2(int type, png_malloc_ptr malloc_fn, png_voidp mem_
       memset(struct_ptr, 0, size);
 
    return struct_ptr;
+}
+
+// @ 0x0086d760
+extern "C" void __cdecl FUN_0086d760(int a4, int a8, int a12, int a16)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    t1000 = (int)((int)(a16));
+    t1001 = (int)((int)(a12));
+    t1002 = (int)((int)(a8));
+    FUN_011e0744((unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
+    return;
 }

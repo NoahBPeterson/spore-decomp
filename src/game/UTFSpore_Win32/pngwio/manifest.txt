@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/pngwio.cpp  _FUN_008773b0  008773b0  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/pngwio.cpp  _FUN_008773d0  008773d0  /O2 /MD /Gy /EHsc /TP

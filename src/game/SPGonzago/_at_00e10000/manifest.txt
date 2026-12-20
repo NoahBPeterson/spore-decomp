@@ -13,7 +13,9 @@
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19780@cPanel@@QAEXXZ  00e19780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19820@cPanel@@QAEXXZ  00e19820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19830@cPanel@@QAEXHH@Z  00e19830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  ?OnMessage@PanelMsgSub_s00e19bb0@@QAE_NIPAUPanelMsgArg_s00e19bb0@@@Z  00e19bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e19c40@cPanel@@QAEXHH@Z  00e19c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  ?OnMessage@MissionMsgSub_s00e1da50@@QAEDIPAX@Z  00e1da50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?Activate@cTradeUI@@QAEXXZ  00e1dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?Deactivate@cUITradingActivity@@QAEXI@Z  00e1db60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1dbd0@@YAXXZ  00e1dbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

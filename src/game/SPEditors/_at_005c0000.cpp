@@ -168,6 +168,13 @@ class sp_vector {
   }
   void clear() { erase(mpBegin, mpEnd); }
 };
+
+template <typename InputIterator, typename T>
+inline InputIterator find(InputIterator first, InputIterator last, const T& value) {
+  while ((first != last) && !(*first == value))
+    ++first;
+  return first;
+}
 }
 namespace eastl {
 template <typename T>
@@ -233,6 +240,24 @@ class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<in
   cSPPalettePage_s005c_1d70* GetPage(int index);           // FUN_005c1ce0
   int CountPagesInCategory(uint32_t packID);    // FUN_005c1d10
 };
+}
+namespace SP {
+struct PackInfo {
+  uint32_t mPackID;   // +0x0
+  int mPriority;      // +0x4
+};
+struct PackDescription {
+  uint32_t mData[6];                          // +0x0
+  EA::ResourceMan::Key_s005c_1d70 mKey;       // +0x18
+  cString_s005c_1d70 mName;                   // +0x24
+};
+class cPackageManager {
+ public:
+  PackInfo* GetPackInfo(uint32_t packID);                  // FUN_007db5e0
+  PackDescription* GetPackDescription(int index);          // FUN_007db620
+  eastl::sp_vector<PackInfo*>& GetPacks();                 // FUN_00572590
+};
+cPackageManager* PackageManager();  // FUN_0067dea0
 }
 // ---- items of slice s005c1d70 end
 
@@ -597,7 +622,351 @@ class cPaletteWidget {
   void Show();
 };
 }
+namespace EA {
+// intrusive count released inline (EA::RefCount-style): delete through the virtual dtor at 1
+class RefCounted_s005c_6340 {
+ public:
+  virtual ~RefCounted_s005c_6340();
+  int mnRefCount;
+  void AddRef() { mnRefCount++; }
+  int Release() {
+    const int count = mnRefCount - 1;
+    mnRefCount = mnRefCount - 1;
+    if (count)
+      return count;
+    mnRefCount = 1;
+    delete this;
+    return 0;
+  }
+};
+
+template <typename T>
+class RefPtr_s005c_6340 {
+ public:
+  T* mpObject;
+  RefPtr_s005c_6340() : mpObject(0) {}
+  ~RefPtr_s005c_6340() { if (mpObject) mpObject->Release(); }
+};
+}
+namespace SP {
+// palette-filter object (0x5c64e0 ctor / 0x5c6530 dtor) and its key checks
+struct FilterKey { uint32_t lo, hi; };
+FilterKey MakeFilterKey(void* a, void* b);  // 0x00593980 (__cdecl, 64-bit result)
+class cFilterTarget {
+ public:
+  bool Accepts(FilterKey key);   // 0x005950c0
+  bool Rejects(FilterKey key);   // 0x00595110
+  bool Matches(FilterKey key);   // 0x00595190
+};
+
+class cPaletteFilterBase {
+ public:
+  cPaletteFilterBase() : mField4(0) {}
+  virtual ~cPaletteFilterBase() {}
+  int mField4;
+};
+
+class cPaletteFilter : public cPaletteFilterBase {
+ public:
+  cPaletteFilter();
+  ~cPaletteFilter();
+  bool CheckAccepts(cFilterTarget* target);
+  bool CheckMatches(cFilterTarget* target);
+  bool CheckRejected(cFilterTarget* target);
+  bool NotRejected(cFilterTarget* target);
+
+  ::EA::RefPtr_s005c_6340<::EA::RefCounted_s005c_6340> mpOwner;                // +0x8
+  ::EA::AutoRefCount<::EA::COM::IUnknown32_s005c_6340> mpA;                    // +0xc
+  ::EA::AutoRefCount<::EA::COM::IUnknown32_s005c_6340> mpC;                    // +0x10
+  ::EA::AutoRefCount<::EA::COM::IUnknown32_s005c_6340> mpB;                    // +0x14
+  short mShort18;                             // +0x18
+  int mField1c;                               // +0x1c
+  int mField20;                               // +0x20
+  float mMin;                                 // +0x24
+  float mMax;                                 // +0x28
+  int mIndex;                                 // +0x2c
+  bool mbEnabled;                             // +0x30
+  bool mbFlag31;                              // +0x31
+};
+
+// 0x5c66a0: constructor of a refcounted object with a second interface at +8
+class IPaletteListener_s005c_6340 : public ::EA::COM::IUnknown32_s005c_6340 {
+ public:
+  virtual void OnEvent();
+};
+
+class cPaletteObject66a0 : public ::EA::RefCountVTemplate_s005c_6340<int>, public IPaletteListener_s005c_6340 {
+ public:
+  cPaletteObject66a0();
+  virtual int AddRef();
+  virtual int Release();
+  virtual void* Cast(uint32_t typeID) const;
+  virtual void OnEvent();
+  int mField0c, mField10, mField14, mField18, mField1c, mField20;
+  int mIndex;  // +0x24
+  int mField28, mField2c, mField30, mField34, mField38, mField3c, mField40, mField44, mField48;
+  bool mbFlag4c;  // +0x4c
+  int mField50;   // +0x50
+};
+}
 // ---- items of slice s005c6340 end
+
+// ---- items of slice s005c7500 begin (stand-ins for the palette cursor)
+namespace eastl {
+template <typename T>
+class sp_vector_s005c_7500 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  sp_vector_s005c_7500() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~sp_vector_s005c_7500() {}
+  T* begin() { return mpBegin; }
+  T* end() { return mpEnd; }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+// 3-pointer vector with an out-of-line destructor (cSPPalettePage::mItems at +0x70 -> 0x5c7f10)
+template <typename T>
+class sp_vector0 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  sp_vector0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~sp_vector0();
+  T* begin() { return mpBegin; }
+  T* end() { return mpEnd; }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+}
+namespace SP {
+class cSPPalettePage_s005c_7500;
+class cSPPaletteCategory_s005c_7500 {
+ public:
+  PV(0)
+  virtual int AddRef();
+  virtual int Release();
+  char pad04[8];                                                                  // +4
+  eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPalettePage_s005c_7500> > mPages;    // +0xc
+  eastl::sp_vector_s005c_7500<unsigned int> mPacks;                                    // +0x20
+  eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPaletteCategory_s005c_7500> > mSubCategories;  // +0x34
+  cSPPalettePage_s005c_7500* GetPage(int index);                                  // 0x005c1ce0
+  cSPPaletteCategory_s005c_7500* GetSubCategory(int index);                       // 0x005cae30
+};
+class cSPPalette_s005c_7500 {
+ public:
+  PV(0)
+  virtual int AddRef();
+  virtual int Release();
+  char pad04[8];                                                                  // +4
+  eastl::sp_vector_s005c_7500<EA::AutoRefCount<cSPPaletteCategory_s005c_7500> > mCategories; // +0xc
+  cSPPaletteCategory_s005c_7500* GetCategory(int index);                          // 0x005c5de0
+};
+class cSPPaletteItem_s005c_7500 {
+ public:
+  virtual int AddRef();
+  virtual int Release();
+};
+class cSPPalettePage_s005c_7500 {
+ public:
+  PV(0)
+  virtual int AddRef();
+  virtual int Release();
+  char pad04[0x4c];                                                               // +4
+  int mnNumRows;                                                                  // +0x50
+  char pad54[0x1c];                                                               // +0x54
+  eastl::sp_vector0<EA::AutoRefCount<cSPPaletteItem_s005c_7500> > mItems;         // +0x70
+  int GetItemIndex(int itemIndex);                                                // 0x005c7f00
+};
+// The palette cursor over cSPPalette -> category -> subcategory -> page -> item.
+class cSPPaletteCursor_s005c_7500 : public ::EA::RefCountVTemplate_s005c_6340<int>, public ::EA::COM::IUnknown32_s005c_6340 {
+ public:
+  void SetPalette(cSPPalette_s005c_7500* palette);
+  bool Advance();
+  int Current(void* out1, int* out2, int* out3, int* out4);
+  int Next(void* a, int* b, int* c, int* d);
+  int Reset(void* a, int* b, int* c, int* d);
+
+  ::EA::AutoRefCount<cSPPalette_s005c_7500> mPalette;  // +0xc
+  int mCategoryIndex;                 // +0x10
+  int mSubCategoryIndex;              // +0x14
+  int mPageIndex;                     // +0x18
+  int mItemIndex;                     // +0x1c
+};
+}
+// ---- items of slice s005c7500 end
+
+// ---- items of slice s005ca070 begin (stand-ins for palette UI shutdown)
+namespace EA {
+namespace UTFWin {
+struct Vector2_s005c_a070 {
+  float x, y;
+  Vector2_s005c_a070() {}
+  Vector2_s005c_a070(float x_, float y_) : x(x_), y(y_) {}
+  Vector2_s005c_a070(const Vector2_s005c_a070& v) : x(v.x), y(v.y) {}
+};
+class IUnknown32_s005c_a070 {
+ public:
+  virtual int AddRef();   // +0
+  virtual int Release();  // +4
+};
+class IWinProc_s005c_a070 {
+ public:
+  virtual int AddRef();
+  virtual int Release();
+};
+struct Rect_s005c_a070 {  // user copy ctor / operator=, as in the original
+  float mLeft, mTop, mRight, mBottom;
+  Rect_s005c_a070() {}
+  Rect_s005c_a070(const Rect_s005c_a070& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+  Rect_s005c_a070& operator=(const Rect_s005c_a070& r) {
+    mLeft = r.mLeft;
+    mTop = r.mTop;
+    mRight = r.mRight;
+    mBottom = r.mBottom;
+    return *this;
+  }
+};
+class IButtonDrawable_s005c_a070 {
+ public:
+  virtual int AddRef();
+  virtual int Release();
+};
+class IDrawable_s005c_a070 : public IUnknown32_s005c_a070 {
+ public:
+  virtual IButtonDrawable_s005c_a070* Cast(unsigned int typeID);  // +0xc
+};
+class IWindow_s005c_a070 : public IUnknown32_s005c_a070 {
+ public:
+  PV(2) PV(3)
+  virtual IWindow_s005c_a070* GetSlot4();  // +0x10
+  PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
+  virtual const Rect_s005c_a070& GetArea();      // +0x34
+  virtual const Rect_s005c_a070& GetRealArea();  // +0x38
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+  virtual void SetArea(const Rect_s005c_a070& area);        // +0x60
+  virtual void SetLocation(float x, float y);    // +0x64
+  virtual void SetSize(float w, float h);        // +0x68
+  PV(27) PV(28) PV(29) PV(30)
+  virtual void SetFlag(int flag, bool value);    // +0x7c
+  virtual void SetCaption(const wchar_t* text);  // +0x80
+  virtual void SetTextFontID(unsigned int id);   // +0x84
+  PV(34) PV(35)
+  virtual void Invalidate();                     // +0x90
+  PV(37) PV(38) PV(39) PV(40) PV(41)
+  virtual IDrawable_s005c_a070* GetDrawable();  // +0xa8
+  PV(43) PV(44) PV(45) PV(46) PV(47)
+  virtual const Vector2_s005c_a070 TransformA(Vector2_s005c_a070 v);  // +0xc0
+  virtual const Vector2_s005c_a070 TransformB(Vector2_s005c_a070 v);  // +0xc4
+  PV(50) PV(51) PV(52) PV(53) PV(54) PV(55)
+  PV(56) PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
+  virtual void AddWinProc(IWinProc_s005c_a070* proc);     // +0x104
+  virtual void RemoveWinProc(IWinProc_s005c_a070* proc);  // +0x108
+};
+class IWinButton_s005c_a070 : public IUnknown32_s005c_a070 {
+ public:
+  PV(2) PV(3)
+  virtual IWindow_s005c_a070* ToWindow();  // +0x10
+  PV(5) PV(6) PV(7) PV(8) PV(9)
+  virtual void SetButtonStateFlag(int flag, bool value);  // +0x28
+  PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
+  virtual void SetButtonGroupID(unsigned int id);         // +0x44
+};
+}
+}
+namespace eastl {
+template <typename T>
+class sp_vec {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  sp_vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~sp_vec();
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  T& operator[](unsigned int i) { return mpBegin[i]; }
+  void clear() {
+    T* last = mpEnd;
+    T* first = mpBegin;
+    EASTL_memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+    mpEnd = mpEnd + (-(last - first));
+  }
+  T* erase(T* first, T* last);  // 0x00663430
+  void DoInsertValue(T* position, const T& value);
+  void push_back(const T& value) {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) T(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+}
+// Reference-counted pointer as the retail code compiles it: copy = AddRef, destructor = Release.
+namespace eastl {
+template <typename T>
+class ARC {
+ public:
+  T* mpObject;
+  ARC() : mpObject(0) {}
+  ARC(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+  ARC(const ARC& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~ARC() { if (mpObject) mpObject->Release(); }
+  ARC& operator=(T* p) {
+    if (p != mpObject) {
+      T* const pTemp = mpObject;
+      if (p)
+        p->AddRef();
+      mpObject = p;
+      if (pTemp)
+        pTemp->Release();
+    }
+    return *this;
+  }
+  T* operator->() const { return mpObject; }
+  operator T*() const { return mpObject; }
+};
+}
+namespace SP {
+class cSPPaletteCategoryUI_s005c_a070 {
+ public:
+  void Shutdown();
+  bool IsPaintByNumber();
+};
+class cSPPaletteSubCategoryUI_s005c_a070 : public EA::UTFWin::IWinProc_s005c_a070 {
+ public:
+  char pad04[0xc];                                                     // IHandler + RefCountVTemplate bases
+  eastl::ARC<EA::UTFWin::IWindow_s005c_a070> mWinRoot;                 // +0x10
+  int mCurrentOpenCategory;                                            // +0x14
+  float mButtonHeight;                                                 // +0x18
+  float mSubCategoryHeight;                                            // +0x1c
+  EA::UTFWin::Rect_s005c_a070 mRootArea;                               // +0x20
+  eastl::sp_vec<EA::UTFWin::IWinButton_s005c_a070*> mButtons;          // +0x30
+  eastl::sp_vec<EA::UTFWin::IWindow_s005c_a070*> mArrows;              // +0x44
+  eastl::sp_vec<EA::UTFWin::IWindow_s005c_a070*> mSubWindows;          // +0x58
+  eastl::sp_vec<eastl::ARC<cSPPaletteCategoryUI_s005c_a070> > mCategoryUIs;  // +0x6c
+  eastl::sp_vec<float> mTargetAlphas;                                  // +0x80
+
+  void Shutdown();
+};
+class cSPPaletteUI_s005c_a070 {
+ public:
+  char pad0[0x64];                                                     // vtable + refcount + layout/windows/vectors
+  cSPPaletteCategoryUI_s005c_a070* mSelectedCategory;                  // +0x64
+
+  bool IsPaintByNumber();
+};
+}
+namespace eastl {
+template <>
+inline void sp_vec<ARC<SP::cSPPaletteCategoryUI_s005c_a070> >::clear() {
+  erase(mpBegin, mpEnd);
+}
+}
+// ---- items of slice s005ca070 end
 
 // ---- items of slice s005c9230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kRealOne = 1.0f;   // 0x01485720  _HK_REAL_ONE
@@ -769,6 +1138,78 @@ cSPPaletteCategory_s005c_1d70* cSPPaletteCategory_s005c_1d70::FindSubCategory(ui
 }
 }  // namespace SP
 
+namespace eastl {
+// @ 0x005c2120  eastl::sp_vector<unsigned int>::insert
+// @ 0x005c21d0  eastl::sp_vector<EA::AutoRefCount<cSPPalettePage> >::insert
+template <typename T>
+__declspec(noinline) T* sp_vector<T>::insert(T* position, const T& value) {
+  const int n = (int)(position - mpBegin);
+  if ((position == mpEnd) && (mpEnd != mpCapacity))
+    ::new (mpEnd++) T(value);
+  else
+    DoInsertValue(position, value);
+  return mpBegin + n;
+}
+}
+// @ 0x005c22b0
+namespace SP {
+void cSPPaletteCategory_s005c_1d70::AddSubCategory(cSPPaletteCategory_s005c_1d70* category)
+{
+  unsigned int sequence = category->mSequenceNumber;
+  category->mIsSubCategory = true;
+  EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>* end = mSubCategories.end();
+  for (EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>* it = mSubCategories.begin(); it != end; ++it) {
+    EA::AutoRefCount<cSPPaletteCategory_s005c_1d70> current(*it);
+    if (current->mSequenceNumber > sequence) {
+      mSubCategories.insert(it, EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>(category));
+      return;
+    }
+  }
+  mSubCategories.push_back(EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>(category));
+}
+}  // namespace SP
+
+// @ 0x005c2390
+namespace SP {
+void cSPPaletteCategory_s005c_1d70::AddPage(cSPPalettePage_s005c_1d70* page)
+{
+  unsigned int sequence = page->mSequenceNumber;
+  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* end = mPages.end();
+  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* it;
+  bool inserted = false;
+  for (it = mPages.begin(); it != end; ++it) {
+    EA::AutoRefCount<cSPPalettePage_s005c_1d70> current(*it);
+    if (current->mSequenceNumber > sequence) {
+      mPages.insert(it, EA::AutoRefCount<cSPPalettePage_s005c_1d70>(page));
+      inserted = true;
+      break;
+    }
+  }
+  if (!inserted)
+    mPages.push_back(EA::AutoRefCount<cSPPalettePage_s005c_1d70>(page));
+  unsigned int packID = page->mPackID;
+  if (eastl::find(mPacks.mpBegin, mPacks.mpEnd, packID) == mPacks.mpEnd) {
+    unsigned int* p = mPacks.mpBegin;
+    unsigned int* packsEnd = mPacks.mpEnd;
+    PackInfo* info = PackageManager()->GetPackInfo(packID);
+    if (info) {
+      int priority = info->mPriority;
+      bool placed = false;
+      for (; p != packsEnd; ++p) {
+        if (PackageManager()->GetPackInfo(*p)->mPriority > priority) {
+          mPacks.insert(p, packID);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed)
+        mPacks.push_back(packID);
+    }
+  }
+  page->mRegionFilter = (mRegionFilter != 0xffffffff) ? mRegionFilter : mSkinPaintIndex;
+}
+}  // namespace SP
+
 // @ 0x005c5c20
 namespace SP {
 void cSPPalette_s005c_53c0::ShutdownChildren()
@@ -777,6 +1218,44 @@ void cSPPalette_s005c_53c0::ShutdownChildren()
   for (int i = 0; i < count; i++)
     mCats.mBegin[i]->Shutdown();
 }
+}  // namespace SP
+
+// @ 0x005c64e0
+namespace SP {
+cPaletteFilter::cPaletteFilter()
+    : mShort18(0), mField1c(0), mField20(0), mMin(-1.0f), mMax(-1.0f), mIndex(-1),
+      mbEnabled(true), mbFlag31(false) {}
+}  // namespace SP
+
+// @ 0x005c6530
+namespace SP {
+cPaletteFilter::~cPaletteFilter() {}
+}  // namespace SP
+
+// @ 0x005c65f0
+namespace SP {
+bool cPaletteFilter::CheckAccepts(cFilterTarget* target) {
+  if (target)
+    return target->Accepts(MakeFilterKey(mpB, mpA));
+  return true;
+}
+}  // namespace SP
+
+// @ 0x005c6670
+namespace SP {
+bool cPaletteFilter::CheckMatches(cFilterTarget* target) {
+  if (target)
+    return target->Matches(MakeFilterKey(mpB, mpA));
+  return false;
+}
+}  // namespace SP
+
+// @ 0x005c66a0
+namespace SP {
+cPaletteObject66a0::cPaletteObject66a0()
+    : mField0c(0), mField10(0), mField14(0), mField18(0), mField1c(0), mField20(0), mIndex(-1),
+      mField28(0), mField2c(0), mField30(0), mField34(0), mField38(0), mField3c(0), mField40(0),
+      mField44(0), mField48(0), mbFlag4c(false), mField50(0) {}
 }  // namespace SP
 
 // @ 0x005c6ab0
@@ -798,6 +1277,97 @@ void cSPPaletteItemUISelectable_s005c_6340::SetIsSelected(bool selected)
     mSelected = false;
     Deselect();
   }
+}
+}  // namespace SP
+
+// @ 0x005c7bc0
+namespace SP {
+void cSPPaletteCursor_s005c_7500::SetPalette(cSPPalette_s005c_7500* palette) {
+  mPalette = palette;
+  mCategoryIndex = 0;
+  mSubCategoryIndex = 0;
+  mPageIndex = 0;
+  mItemIndex = 0;
+}
+}  // namespace SP
+
+// @ 0x005c7c10
+namespace SP {
+bool cSPPaletteCursor_s005c_7500::Advance() {
+  while (mCategoryIndex < mPalette->mCategories.size()) {
+    cSPPaletteCategory_s005c_7500* category = mPalette->GetCategory(mCategoryIndex);
+    while (mSubCategoryIndex < category->mSubCategories.size()) {
+      cSPPaletteCategory_s005c_7500* sub = category->GetSubCategory(mSubCategoryIndex);
+      while (mPageIndex < sub->mPages.size()) {
+        if (mItemIndex < sub->GetPage(mPageIndex)->mItems.size())
+          return true;
+        mPageIndex++;
+        mItemIndex = 0;
+      }
+      mSubCategoryIndex++;
+      mPageIndex = 0;
+    }
+    mSubCategoryIndex = 0;
+    while (mPageIndex < category->mPages.size()) {
+      if (mItemIndex < category->GetPage(mPageIndex)->mItems.size())
+        return true;
+      mPageIndex++;
+      mItemIndex = 0;
+    }
+    mCategoryIndex++;
+    mPageIndex = 0;
+  }
+  return false;
+}
+}  // namespace SP
+
+// @ 0x005c7d30
+namespace SP {
+int cSPPaletteCursor_s005c_7500::Current(void* out1, int* out2, int* out3, int* out4) {
+  cSPPaletteCategory_s005c_7500* category = mPalette->GetCategory(mCategoryIndex);
+  if (category) {
+    if (0 < (int)(category->mSubCategories.mpEnd - category->mSubCategories.mpBegin))
+      category = category->GetSubCategory(mSubCategoryIndex);
+    if (out1)
+      *(int*)out1 = *(int*)((char*)category + 0x74);
+    cSPPalettePage_s005c_7500* page = category->GetPage(mPageIndex);
+    if (page) {
+      int count = page->mnNumRows;
+      if (out2)
+        *out2 = mItemIndex % count;
+      if (out3)
+        *out3 = mItemIndex / count;
+      if (out4)
+        *(int*)out4 = mPageIndex;
+      return page->GetItemIndex(mItemIndex);
+    }
+  }
+  return 0;
+}
+}  // namespace SP
+
+// @ 0x005c7e20
+namespace SP {
+int cSPPaletteCursor_s005c_7500::Next(void* a, int* b, int* c, int* d) {
+  int result = 0;
+  while (Advance()) {
+    result = Current(a, b, c, d);
+    mItemIndex++;
+    if (result)
+      break;
+  }
+  return result;
+}
+}  // namespace SP
+
+// @ 0x005c7e80
+namespace SP {
+int cSPPaletteCursor_s005c_7500::Reset(void* a, int* b, int* c, int* d) {
+  mCategoryIndex = 0;
+  mSubCategoryIndex = 0;
+  mPageIndex = 0;
+  mItemIndex = 0;
+  return Next(a, b, c, d);
 }
 }  // namespace SP
 
@@ -933,3 +1503,29 @@ cUIMissionCard::cUIMissionCard()
 // @ 0x005c9d10
 cUIMissionCard::~cUIMissionCard()
 {}
+
+// @ 0x005ca7b0
+namespace SP {
+void cSPPaletteSubCategoryUI_s005c_a070::Shutdown() {
+  if (mWinRoot) {
+    mWinRoot->RemoveWinProc(this);
+    mWinRoot = (EA::UTFWin::IWindow_s005c_a070*)0;
+  }
+  mButtons.clear();
+  mArrows.clear();
+  mSubWindows.clear();
+  for (unsigned int i = 0; i < mCategoryUIs.size(); i++)
+    mCategoryUIs[i]->Shutdown();
+  mCategoryUIs.clear();
+  return;
+}
+}  // namespace SP
+
+// @ 0x005ca920
+namespace SP {
+bool cSPPaletteUI_s005c_a070::IsPaintByNumber() {
+  if (mSelectedCategory)
+    return mSelectedCategory->IsPaintByNumber();
+  return false;
+}
+}  // namespace SP

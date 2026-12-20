@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 struct Obj63BD0 {  // defined in SPGonzago/_at_00b60000.cpp
     Obj63BD0* Init();  // 0x00b63bd0
 };
@@ -32,12 +33,49 @@ extern "C" uint32_t g_15673a4;   // 0x015673a4
 extern "C" uint32_t g_167b550;   // 0x0167b550
 // ---- items of slice s01317710 end
 
+// ---- items of slice s01300280 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct TwoInts { int a, b; };
+extern "C" char g_1679394[];  // 0x01679394
+extern "C" char g_1679564[];  // 0x01679564
+extern "C" char g_167946c[];  // 0x0167946c
+// ---- items of slice s01300280 end
+
 // dynamic initializers of editor setting ids (slices s01319980 and s0131d170)
 uint32_t FUN_00932e80(const char* s, uint32_t seed, int flag);   // 0x00932e80
 extern uint32_t g_0167c2e8;   // 0x0167c2e8
 extern uint32_t g_0167c2ec;  // 0x0167c2ec
 extern uint32_t g_0167e978;  // 0x0167e978
 extern uint32_t g_0167e97c;  // 0x0167e97c
+
+// @ 0x013107d0
+void init_1679394()
+{
+    TwoInts t;
+    t.b = 0;
+    _ReadWriteBarrier();
+    t.a = 0x803000;
+    *(TwoInts*)g_1679394 = t;
+}
+
+// @ 0x01310bc0
+void init_1679564()
+{
+    TwoInts t;
+    t.b = 0;
+    _ReadWriteBarrier();
+    t.a = 0x803000;
+    *(TwoInts*)g_1679564 = t;
+}
+
+// @ 0x01310be0
+void init_167946c()
+{
+    TwoInts t;
+    t.b = 0;
+    _ReadWriteBarrier();
+    t.a = 0xe0;
+    *(TwoInts*)g_167946c = t;
+}
 
 // @ 0x01317710
 void FUN_01317710()
@@ -71,3 +109,6 @@ Obj_167c988 g_167c988;  // 0x0167c988
 uint32_t g_167dae0 = 0;  // 0x0167dae0
 extern "C" uint32_t g_167b550 = 0;  // 0x0167b550
 extern "C" uint32_t g_15673a4 = 50000;  // 0x015673a4
+extern "C" { char g_1679394[8]; }  // 0x01679394
+extern "C" { char g_1679564[8]; }  // 0x01679564
+extern "C" { char g_167946c[8]; }  // 0x0167946c

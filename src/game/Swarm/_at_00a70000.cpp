@@ -15,6 +15,7 @@ void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
+    unsigned RandomUint32Uniform(unsigned n);  // 0x00a68fb0
 }; } }
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -2540,6 +2541,1013 @@ Halton3::Halton3(int index)
         mZ = (float)digit * f + mZ;
         f = f * 0.2f;
     }
+}
+
+// ---- items of slice s00a7c630 begin
+extern const float kNegEps5_s00a7c630;    // 0x01457c8c  (-1e-5f)
+extern const float kPoint8_s00a7c630;     // 0x01486374  (0.8f)
+extern const float kNegPoint8_s00a7c630;  // 0x01457c90  (-0.8f)
+extern const float g_13f11c8;             // 0x013f11c8  (1e-6f)
+
+// @ 0x00a7c7c0
+int __cdecl OctantClassify(float a, float b, float c)
+{
+    float ac = fabsf(c);
+    float aa = fabsf(a);
+    float ab = fabsf(b);
+    if (aa > ab) {
+        if (aa > ac) {
+            if (a > DAT_01485378)
+                return 0;
+            return 3;
+        }
+    } else {
+        if (ab > ac) {
+            if (b > DAT_01485378)
+                return 1;
+            return 4;
+        }
+    }
+    if (c > DAT_01485378)
+        return 2;
+    return 5;
+}
+
+// @ 0x00a7c860
+void __cdecl SquareToSphere(float* out, float a, float b, float c)
+{
+    float x = a * 2.0f - 1.0f;
+    float y = b * 2.0f - 1.0f;
+    float z = c * 2.0f - 1.0f;
+    switch (OctantClassify(x, y, z)) {
+    case 0:
+    case 3: {
+        float r = x;
+        float sy = sinf(y * (0.785398185f / r));
+        float sz = sinf(z * (0.785398185f / r));
+        out[0] = sqrtf((1.0f - sy * sy) - sz * sz) * r;
+        out[1] = r * sy;
+        out[2] = r * sz;
+        return;
+    }
+    case 1:
+    case 4: {
+        float r = y;
+        float sx = sinf(x * (0.785398185f / r));
+        float sz = sinf(z * (0.785398185f / r));
+        out[0] = r * sx;
+        out[1] = sqrtf((1.0f - sx * sx) - sz * sz) * r;
+        out[2] = r * sz;
+        return;
+    }
+    case 2:
+    case 5: {
+        float r = z;
+        float sx = sinf(x * (0.785398185f / r));
+        float sy = sinf(y * (0.785398185f / r));
+        out[0] = r * sx;
+        out[1] = sy * r;
+        out[2] = r * sqrtf((1.0f - sx * sx) - sy * sy);
+        return;
+    }
+    default:
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        out[2] = 0.0f;
+        return;
+    }
+}
+
+// @ 0x00a7ca40
+float __stdcall ZeroStub(float, float, float)
+{
+    return 0.0f;
+}
+
+// @ 0x00a7ca50
+void cTransform_InverseRotate(cTransform* self, Vector3& v)
+{
+    if (!(self->mFlags & 2))
+        return;
+    float vy = v.y, vz = v.z, vx = v.x;
+    v.x = (self->mRotation.xAxis.x * vy + self->mRotation.yAxis.x * vz) + self->mRotation.zAxis.x * vx;
+    v.y = (self->mRotation.xAxis.y * vy + self->mRotation.yAxis.y * vz) + self->mRotation.zAxis.y * vx;
+    v.z = (self->mRotation.xAxis.z * vy + self->mRotation.yAxis.z * vz) + vx * self->mRotation.zAxis.z;
+}
+
+// @ 0x00a7cb00
+void __cdecl SubtractEdges(int face, const float* verts, const float* ref, float* out)
+{
+    int vertex = 0;
+    float* dst = out;
+    do {
+        const float* p = verts + 3 * vertex;
+        int i = 2 * vertex;
+        int n = 0;
+        if (face != 0) {
+            *dst = p[0] - ref[0];
+            n = 1;
+        }
+        if (face != 1) {
+            out[i + n] = p[1] - ref[1];
+            n = n + 1;
+        }
+        if (face != 2) {
+            out[n + i] = p[2] - ref[2];
+        }
+        ++vertex;
+        dst += 2;
+    } while (vertex < 4);
+}
+
+static bool EdgeCrossesAxis_a7cb80(float xa, float ya, float xb, float yb)
+{
+    if (!(ya * yb < 0.0f))
+        return false;
+    if (xa >= 0.0f && xb >= 0.0f)
+        return true;
+    return fabsf(yb - ya) > g_13f11c8 && xa - ((xb - xa) / (yb - ya)) * ya >= 0.0f;
+}
+
+// @ 0x00a7cb80
+bool __stdcall ClipSegmentToQuad(float t, const float* src, float* hit, float* exitPt,
+                                 const float* quad, int unused6)
+{
+    float qx = quad[0], qy = quad[1], qz = quad[2];
+    float px = src[0], py = src[1], pz = src[2];
+
+    float denom = qx * (hit[0] - px) + qz * (hit[2] - pz) + qy * (hit[1] - py);
+    if (!(denom < kNegEps5_s00a7c630))
+        return false;
+
+    float c = -(((quad[2] * pz + quad[1] * py) + quad[0] * px) + quad[3]);
+    float invD = DAT_01485720 / denom;
+    float s = (c + t) * invD;
+    if (s > DAT_01485720)
+        return false;
+    if (s < 0.0f && !(0.0f <= invD * c))
+        return false;
+
+    float dx = (hit[0] - px) * s;
+    float dy = (hit[1] - py) * s;
+    float dz = (hit[2] - pz) * s;
+
+    float local[3];
+    local[0] = (px + dx) - qx * t;
+    local[1] = (py + dy) - qy * t;
+    local[2] = (pz + dz) - qz * t;
+
+    float tbl[8];
+    SubtractEdges((int)quad[0x1e], quad + 4, local, tbl);
+
+    unsigned cnt = 0;
+    if (EdgeCrossesAxis_a7cb80(tbl[0], tbl[1], tbl[2], tbl[3]))
+        ++cnt;
+    if (EdgeCrossesAxis_a7cb80(tbl[2], tbl[3], tbl[4], tbl[5]))
+        ++cnt;
+    if (EdgeCrossesAxis_a7cb80(tbl[4], tbl[5], tbl[6], tbl[7]))
+        ++cnt;
+    if (EdgeCrossesAxis_a7cb80(tbl[6], tbl[7], tbl[0], tbl[1]))
+        ++cnt;
+
+    if (cnt & 1) {
+        exitPt[0] = quad[0];
+        exitPt[1] = quad[1];
+        exitPt[2] = quad[2];
+        float fy = dy + src[1];
+        float fz = src[2];
+        hit[0] = src[0] + dx;
+        hit[1] = fy;
+        hit[2] = fz + dz;
+        return true;
+    }
+    return false;
+}
+
+struct PlaneSurface {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual bool Intersect(const float* p, float* hit, int a, int b, int c, int d);   // +0x10
+    float DistanceFromPlaneSurface(const float* p, int c, int d);
+};
+// @ 0x00a7cf50
+float PlaneSurface::DistanceFromPlaneSurface(const float* p, int c, int d)
+{
+    float hit[3];
+    if (Intersect(p, hit, 0, 0, c, d)) {
+        float dx = p[0] - hit[0];
+        float dy = p[1] - hit[1];
+        float dz = p[2] - hit[2];
+        return sqrtf(dy * dy + (dx * dx + dz * dz));
+    }
+    return 0.0f;
+}
+
+// @ 0x00a7cfb0
+bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)
+{
+    float x = p[0] - kNegPoint8_s00a7c630;
+    float y = p[1];
+    float z = p[2] + g_13f11c8;
+    float r = sqrtf(z * z + y * y + x * x);
+    float rr = radius + DAT_01485720;
+    bool moved = false;
+    if (r < rr) {
+        float inv = DAT_01485720 / r;
+        dir[0] = inv * x;
+        dir[1] = y * inv;
+        dir[2] = z * inv;
+        p[0] = dir[0] * rr - kPoint8_s00a7c630;
+        p[1] = dir[1] * rr;
+        p[2] = dir[2] * rr;
+        moved = true;
+    }
+
+    x = p[0] - kPoint8_s00a7c630;
+    y = p[1];
+    z = p[2] + g_13f11c8;
+    r = sqrtf(z * z + y * y + x * x);
+    if (r < rr) {
+        float inv = DAT_01485720 / r;
+        dir[0] = inv * x;
+        dir[1] = y * inv;
+        dir[2] = z * inv;
+        p[0] = dir[0] * rr + kPoint8_s00a7c630;
+        p[1] = dir[1] * rr;
+        p[2] = dir[2] * rr;
+        return true;
+    }
+    return moved;
+}
+
+struct ColorTarget_s00a7d1a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10();
+    virtual void SetValue(int id, float* v, int n);  // +0x44
+};
+// @ 0x00a7d1a0
+void __stdcall RandomSpawnSeed(void* arg, float* outv, void* target)
+{
+    int r = (int)((EA::Random::RandomLinearCongruential*)&g_Random)->RandomUint32Uniform(4);
+    outv[0] = (float)r;
+    float local[3];
+    local[0] = (float)(r & 1);
+    local[1] = (float)(r >> 1);
+    local[2] = 1.0f;
+    if (target != 0)
+        ((ColorTarget_s00a7d1a0*)target)->SetValue(5, local, 3);
+}
+
+struct Vector3_s00a7d210 {
+    float x, y, z;
+    Vector3_s00a7d210() {}
+    Vector3_s00a7d210(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s00a7d210(const Vector3_s00a7d210& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// @ 0x00a7d210
+bool __stdcall BuildOrthonormalFrame(const Vector3_s00a7d210* n, Vector3_s00a7d210* out,
+                                     Vector3_s00a7d210* basis, float, float, const float* z)
+{
+    if (z != 0) {
+        float zz = *z;
+        *out = *n;
+        out->z = zz;
+        if (basis != 0) {
+            *basis = Vector3_s00a7d210(0.0f, 0.0f, 1.0f);
+        }
+        return true;
+    }
+    return false;
+}
+
+struct SurfaceSpec_s00a7d540 {
+    void*  mpRef;      // +0x00
+    uint32_t f04;      // +0x04
+    uint32_t f08;      // +0x08
+    uint32_t f0c;      // +0x0c
+    uint32_t f10;      // +0x10
+    uint32_t f14;      // +0x14
+    SurfaceSpec_s00a7d540* Assign(const SurfaceSpec_s00a7d540& o);
+    SurfaceSpec_s00a7d540* SwapAssign(const SurfaceSpec_s00a7d540& o);
+};
+// @ 0x00a7d540
+SurfaceSpec_s00a7d540* SurfaceSpec_s00a7d540::Assign(const SurfaceSpec_s00a7d540& o)
+{
+    mpRef = o.mpRef;
+    if (mpRef != 0)
+        ((void (__thiscall*)(void*))(*(void***)mpRef)[1])(mpRef);
+    f04 = o.f04;
+    f08 = o.f08;
+    f0c = o.f0c;
+    f10 = o.f10;
+    f14 = o.f14;
+    return this;
+}
+
+// @ 0x00a7d580
+SurfaceSpec_s00a7d540* SurfaceSpec_s00a7d540::SwapAssign(const SurfaceSpec_s00a7d540& o)
+{
+    void* old = mpRef;
+    void* src = o.mpRef;
+    if (src != old) {
+        if (src != 0)
+            ((void (__thiscall*)(void*))(*(void***)src)[1])(src);
+        mpRef = src;
+        if (old != 0)
+            ((void (__thiscall*)(void*))(*(void***)old)[0])(old);
+    }
+    f04 = o.f04;
+    f08 = o.f08;
+    f0c = o.f0c;
+    f10 = o.f10;
+    f14 = o.f14;
+    return this;
+}
+
+// ---- items of slice s00a7d5e0 begin
+extern const float g_1485720_s00a7d8a0;  // 0x01485720 (1.0f)
+extern const float g_13f11c8_s00a7d8a0;  // 0x013f11c8 (1e-6f)
+extern const float g_16776f8_s00a7d8a0[9];  // 0x016776f8 (unit rotation matrix)
+
+struct RefTarget_s00a7d5e0 {
+    void* mpVtable;  // +0x00
+    void AddRef() { ((void (__thiscall*)(RefTarget_s00a7d5e0*))((void**)mpVtable)[1])(this); }
+    void Release() { ((void (__thiscall*)(RefTarget_s00a7d5e0*))((void**)mpVtable)[0])(this); }
+};
+struct RefElement_s00a7d5e0 {
+    RefTarget_s00a7d5e0* mpObject;  // +0x00
+    uint32_t mData[5];              // +0x04 .. +0x17
+};
+
+// @ 0x00a7d5e0
+RefElement_s00a7d5e0* __cdecl CopyRefElements(const RefElement_s00a7d5e0* first,
+                                             const RefElement_s00a7d5e0* last,
+                                             RefElement_s00a7d5e0* dst)
+{
+    while (first != last) {
+        if (dst) {
+            RefTarget_s00a7d5e0* pObject = first->mpObject;
+            dst->mpObject = pObject;
+            if (pObject)
+                pObject->AddRef();
+            dst->mData[0] = first->mData[0];
+            dst->mData[1] = first->mData[1];
+            dst->mData[2] = first->mData[2];
+            dst->mData[3] = first->mData[3];
+            dst->mData[4] = first->mData[4];
+        }
+        ++first;
+        ++dst;
+    }
+    return dst;
+}
+
+// @ 0x00a7d640
+RefElement_s00a7d5e0* __cdecl CopyRefElementsBackward(const RefElement_s00a7d5e0* first,
+                                                     const RefElement_s00a7d5e0* last,
+                                                     RefElement_s00a7d5e0* dstEnd)
+{
+    while (last != first) {
+        --last;
+        --dstEnd;
+        RefTarget_s00a7d5e0* pNew = last->mpObject;
+        RefTarget_s00a7d5e0* pOld = dstEnd->mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            dstEnd->mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        dstEnd->mData[0] = last->mData[0];
+        dstEnd->mData[1] = last->mData[1];
+        dstEnd->mData[2] = last->mData[2];
+        dstEnd->mData[3] = last->mData[3];
+        dstEnd->mData[4] = last->mData[4];
+    }
+    return dstEnd;
+}
+
+// @ 0x00a7d6b0
+void cTransform_RotateVector(cTransform* self, Vector3* v)
+{
+    if (!(self->mFlags & 2))
+        return;
+    Vector3 r;
+    r.x = self->mRotation.yAxis.x * v->y;
+    r.x += self->mRotation.zAxis.x * v->z;
+    r.x += self->mRotation.xAxis.x * v->x;
+    r.y = self->mRotation.xAxis.y * v->x;
+    r.y += self->mRotation.yAxis.y * v->y;
+    r.y += self->mRotation.zAxis.y * v->z;
+    r.z = self->mRotation.xAxis.z * v->x;
+    r.z += self->mRotation.yAxis.z * v->y;
+    r.z += self->mRotation.zAxis.z * v->z;
+    *v = r;
+}
+
+// stand-in vector for the quad-plane builders (0x00a7d8a0 / 0x00a7e080)
+struct Vector3_s00a7d8a0 {
+    float x, y, z;
+    Vector3_s00a7d8a0() {}
+    Vector3_s00a7d8a0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+};
+// stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
+struct cSPTransform_s00a7d8a0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00a7d8a0 mTranslation;
+    float mScale;
+    struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
+    void TransformInversePoint(Vector3_s00a7d8a0*) {}
+};
+struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
+struct QuadOwner_s00a7d8a0 { uint8_t pad[0x40]; QuadSource_s00a7d8a0* mpQuad; };
+struct QuadPlane_s00a7d8a0 {
+    Vector3_s00a7d8a0 normal;  // +0x00
+    float d;         // +0x0c
+    Vector3_s00a7d8a0 pt[4];   // +0x10
+    cSPTransform_s00a7d8a0 transform;  // +0x40
+    int axis;        // +0x78
+};
+static inline Vector3_s00a7d8a0 Add_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return Vector3_s00a7d8a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vector3_s00a7d8a0 Scale_d8a0(const Vector3_s00a7d8a0& a, float s)
+{ return Vector3_s00a7d8a0(a.x * s, a.y * s, a.z * s); }
+static inline float Dot_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return a.z * b.z + a.y * b.y + a.x * b.x; }
+static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_s00a7d8a0& p)
+{
+    if (t->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = t->mRotation.xAxis.x * p.x + t->mRotation.yAxis.x * p.y + t->mRotation.zAxis.x * p.z;
+        r.y = t->mRotation.xAxis.y * p.x + t->mRotation.yAxis.y * p.y + t->mRotation.zAxis.y * p.z;
+        r.z = t->mRotation.xAxis.z * p.x + t->mRotation.yAxis.z * p.y + t->mRotation.zAxis.z * p.z;
+        p = r;
+    }
+    p = Scale_d8a0(p, t->mScale);
+    p = Add_d8a0(t->mTranslation, p);
+}
+// @ 0x00a7d8a0
+void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, cSPTransform_s00a7d8a0* xf,
+                              const cSPTransform_s00a7d8a0* src, QuadPlane_s00a7d8a0* out)
+{
+    const QuadSource_s00a7d8a0* q = owner->mpQuad;
+    Vector3_s00a7d8a0 v = q->v;
+    Vector3_s00a7d8a0 u = q->u;
+    out->pt[0] = q->corner;
+    out->pt[1] = Add_d8a0(out->pt[0], u);
+    out->pt[2] = Add_d8a0(out->pt[1], v);
+    out->pt[3] = Add_d8a0(out->pt[0], v);
+    float nz = v.y * u.x - u.y * v.x;
+    float ny = u.z * v.x - v.z * u.x;
+    float nx = v.z * u.y - v.y * u.z;
+    double sum = (double)nz * nz;
+    sum = sum + (double)ny * ny;
+    sum = sum + (double)nx * nx;
+    float inv = (float)(1.0 / sqrt(sum + 1e-8f));
+    out->normal = Vector3_s00a7d8a0(inv * nx, ny * inv, nz * inv);
+    out->transform = *src;
+    TransformPoint_d8a0(xf, out->pt[0]);
+    TransformPoint_d8a0(xf, out->pt[1]);
+    TransformPoint_d8a0(xf, out->pt[2]);
+    TransformPoint_d8a0(xf, out->pt[3]);
+    if (xf->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = xf->mRotation.xAxis.x * out->normal.x + xf->mRotation.yAxis.x * out->normal.y + xf->mRotation.zAxis.x * out->normal.z;
+        r.y = xf->mRotation.xAxis.y * out->normal.x + xf->mRotation.yAxis.y * out->normal.y + xf->mRotation.zAxis.y * out->normal.z;
+        r.z = xf->mRotation.xAxis.z * out->normal.x + xf->mRotation.yAxis.z * out->normal.y + xf->mRotation.zAxis.z * out->normal.z;
+        out->normal = r;
+    }
+    out->d = -Dot_d8a0(out->normal, out->pt[0]);
+    float ax = fabsf(out->normal.x), ay = fabsf(out->normal.y), az = fabsf(out->normal.z);
+    int axis;
+    if (ax <= ay) {
+        if (ay > az)
+            axis = 1;
+        else
+            axis = 2;
+    } else {
+        if (ax > az)
+            axis = 0;
+        else
+            axis = 2;
+    }
+    out->axis = axis;
+}
+
+struct QuadPlaneElement_s00a7e080 { Vector3_s00a7d8a0 mNormal; float mD; };
+struct QuadPlaneSource_s00a7e080 {
+    uint32_t mFlags;
+    uint8_t pad04[0x40 - 0x04];
+    QuadPlaneElement_s00a7e080* mpBegin;
+    QuadPlaneElement_s00a7e080* mpEnd;
+};
+struct QuadOutput_s00a7e080 {
+    cSPTransform_s00a7d8a0 mTransform;
+    Vector3_s00a7d8a0 mNormal;
+    float mD;
+};
+struct cPlane_s00a7e080 {
+    cSPTransform_s00a7d8a0 mTransform;
+    Vector3_s00a7d8a0 mOrigin;
+    float mD;
+};
+// @ 0x00a7e080
+bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoint, Vector3_s00a7d8a0* pNormal,
+                            cPlane_s00a7e080* pPlane, void* unused2)
+{
+    cSPTransform_s00a7d8a0* xf = &pPlane->mTransform;
+    Vector3_s00a7d8a0 p = *pPoint;
+
+    if (xf->mScale != g_1485720_s00a7d8a0 || (xf->mFlags & 6) != 0) {
+        if (xf->mFlags & 2) {
+            Vector3_s00a7d8a0 r;
+            r.x = xf->mRotation.yAxis.x * p.y + xf->mRotation.zAxis.x * p.z + xf->mRotation.xAxis.x * p.x;
+            r.y = xf->mRotation.xAxis.y * p.x + xf->mRotation.yAxis.y * p.y + xf->mRotation.zAxis.y * p.z;
+            r.z = xf->mRotation.xAxis.z * p.x + xf->mRotation.yAxis.z * p.y + xf->mRotation.zAxis.z * p.z;
+            p = r;
+        }
+        p = Scale_d8a0(p, xf->mScale);
+        p = Add_d8a0(xf->mTranslation, p);
+    }
+
+    Vector3_s00a7d8a0 rel(p.x - pPlane->mOrigin.x,
+                         p.y - pPlane->mOrigin.y,
+                         p.z - pPlane->mOrigin.z + g_13f11c8_s00a7d8a0);
+    float dist = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
+    float d = pPlane->mD + offset;
+    if (d <= dist)
+        return false;
+
+    float inv = g_1485720_s00a7d8a0 / dist;
+    Vector3_s00a7d8a0 n = Scale_d8a0(rel, inv);
+    Vector3_s00a7d8a0 projected = Add_d8a0(pPlane->mOrigin, Scale_d8a0(n, d));
+    xf->TransformInversePoint(&projected);
+    *pPoint = projected;
+
+    if (xf->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = xf->mRotation.yAxis.x * n.y + xf->mRotation.zAxis.x * n.z + xf->mRotation.xAxis.x * n.x;
+        r.y = xf->mRotation.xAxis.y * n.x + xf->mRotation.yAxis.y * n.y + xf->mRotation.zAxis.y * n.z;
+        r.z = xf->mRotation.xAxis.z * n.x + xf->mRotation.yAxis.z * n.y + xf->mRotation.zAxis.z * n.z;
+        *pNormal = r;
+    } else {
+        *pNormal = n;
+    }
+    return true;
+}
+
+// ---- items of slice s00a7f2e0 begin
+extern "C" unsigned char g_013ebb38[];   // 0x013ebb38
+extern "C" unsigned char g_013f2150[];   // 0x013f2150
+extern "C" int __cdecl FUN_00a7d5e0(...);   // 0x00a7d5e0
+extern "C" void __cdecl FUN_00a7d640(...);  // 0x00a7d640
+extern "C" void __cdecl FUN_00a7eb60(...);  // 0x00a7eb60
+extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
+extern "C" int __cdecl FUN_00f473a0(...);   // 0x00f473a0
+extern "C" void __cdecl FUN_0093a780(void*, void*, int, int); // 0x0093a780
+extern "C" void __cdecl FUN_0093a800(void*, void*, int, int); // 0x0093a800
+extern "C" void __cdecl FUN_007ed920(void*, void*);           // 0x007ed920
+extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
+extern float DAT_0167764c_s00a7f2e0;      // 0x0167764c
+extern float DAT_01677650_s00a7f2e0;      // 0x01677650
+extern float DAT_01677654_s00a7f2e0;      // 0x01677654
+extern const float DAT_016776f8_s00a7f2e0[9];  // 0x016776f8
+extern unsigned int DAT_01564c98_s00a7fc10;   // 0x01564c98
+
+struct ElemOps_s00a7f2e0 {
+    void FUN_00a7d540(void* src);  // copy-construct (dst = this)
+    void FUN_00a7d580(void* src);  // construct from value
+};
+struct PVec_s00a7f2e0 {
+    void** begin;
+    void** end;
+    void** cap;
+    void FUN_00a0a360(void** e, void* v);
+};
+struct Vec24_s00a7f2e0 {
+    char* begin;
+    char* end;
+    char* cap;
+    void FUN_00a7f2e0(char* pos, char* val);
+};
+struct Elem6_s00a7f2e0 {
+    void* obj;  // +0
+    char* par;  // +4
+    int   a;    // +8
+    int   b;    // +0xc
+    int   c;    // +0x10
+    int   d;    // +0x14
+};
+struct ElemVec_s00a7f2e0 { Elem6_s00a7f2e0* begin; Elem6_s00a7f2e0* end; };
+struct IFactory_s00a7f470 { void* FUN_00a71410(int a, int b, int c); };
+struct IObjA_s00a7f470 {
+    virtual void v00(); virtual void v04(); virtual void v08(int); virtual void v0c();
+    virtual void v10(); virtual void v14(void*); virtual void v18(void*); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(void*);
+};
+struct Cfg_s00a7f470 {
+    unsigned short flags;  // +0x00
+    unsigned short count;  // +0x02
+    float f4;   // +0x04
+    float f8;   // +0x08
+    float fc;   // +0x0c
+    float f10;  // +0x10
+    float f14;  // +0x14
+    float mat[9];  // +0x18
+};
+struct RandomLCG_s00a7f5a0 { double FUN_009360d0(); };
+struct IObjB_s00a7f5a0 {
+    virtual void b00(); virtual void b04();
+    virtual char v08(float, void*, void*, float*, int, int);
+    virtual float v0c(void*, int, int);
+    virtual char v10(void*, void*, float*, int, int, int);
+    virtual void v14(void*, void*, float*, int, int, int);
+};
+struct IObjC_s00a7fc10 {
+    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void c10(); virtual void c14(); virtual void c18(); virtual int v1c();
+    virtual void c20(); virtual void c24(); virtual int v28(); virtual void c2c();
+    virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
+    virtual void c40(); virtual void c44(); virtual void c48(); virtual void c4c();
+    virtual void c50(); virtual void c54(); virtual void c58(); virtual void c5c();
+    virtual void c60(); virtual void c64(); virtual void c68(); virtual void c6c();
+    virtual void c70(); virtual void c74(); virtual void c78();
+    virtual IObjC_s00a7fc10* v7c(int, int);
+};
+struct Src58_s00a7fc10 { char pad[8]; int k8; int kc; };
+
+// Lifted byte-exact from retail's machine code (vs2005-cpp lift2il + il2c_lift); machine-shaped on purpose.
+struct C_00a7d540 { void FUN_00a7d540(unsigned int); };
+struct C_00a7d580 { void FUN_00a7d580(unsigned int); };
+struct il2c_m1_00a7f2e0 {
+    __forceinline void f() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1066));
+            }
+        }
+    }
+};
+// @ 0x00a7f2e0
+extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1032;
+    int t1072;
+    int t14;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1073;
+    int t1044;
+    int t1045;
+    int t1048;
+    int t1054;
+    int t1058;
+    int t1059;
+    int t1071;
+    int t39;
+    int t1074;
+    int t40;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)24);
+            }
+        }
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-24));
+            ((C_00a7d540*)(t1004))->FUN_00a7d540((unsigned int)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-24));
+        FUN_00a7d640((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        t1018 = (int)((int)(a4));
+        ((C_00a7d580*)(t1018))->FUN_00a7d580((unsigned int)(t1008));
+        *(int*)((char*)(t1003) + 4) += (int)24;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1032 = (int)(t1025 / (int)24);
+    if (t1032 != (int)0) {
+        t1072 = (int)(t1032 + t1032);
+    } else {
+        t1072 = (int)((int)1);
+    }
+    if (t1072 != (int)0) {
+        t14 = (int)(t1072 * (int)2);
+        t1034 = (int)(t1072 + t14);
+        t1035 = (int)(t1034 + t1034);
+        t1036 = (int)(t1035 + t1035);
+        t1037 = (int)(t1036 + t1036);
+        t1073 = (int)FUN_00f473a0((unsigned int)(t1037), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+    } else {
+        t1073 = (int)((int)0);
+    }
+    t1044 = (int)(*(int*)((char*)(t1003)));
+    t1045 = (int)FUN_00a7d5e0((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
+    t1048 = (int)(t1045);
+    FUN_00a7eb60((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
+    if (t1048 != (int)0) {
+        t1054 = (int)(t1048);
+        ((C_00a7d540*)(t1054))->FUN_00a7d540((unsigned int)((int)(a8)));
+    }
+    t1059 = (int)(t1048 + (int)24);
+    t1058 = (int)(*(int*)((char*)(t1003) + 4));
+    t1071 = (int)FUN_00a7d5e0((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
+    FUN_00a7eb60((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
+    ((il2c_m1_00a7f2e0*)(t1003))->f();
+    *(int*)((char*)(t1003)) = (int)(t1073);
+    *(int*)((char*)(t1003) + 4) = (int)(t1071);
+    t39 = (int)(t1072 * (int)2);
+    t1074 = (int)(t1072 + t39);
+    t40 = (int)(t1074 * (int)8);
+    *(int*)((char*)(t1003) + 8) = (int)(((int)(t1073 + t40)));
+    return;
+}
+
+// @ 0x00a7f470
+void __cdecl FUN_00a7f470(int A1, int A2, IFactory_s00a7f470* A3, void* A4p, int A5,
+                          PVec_s00a7f2e0* A6, int A7, int A8)
+{
+    float* A4 = (float*)A4p;
+    IObjA_s00a7f470* obj = (IObjA_s00a7f470*)A3->FUN_00a71410(A2, A1, A8);
+    if (obj != 0) {
+        obj->v00();
+
+        Cfg_s00a7f470 cfg;
+        cfg.f4    = DAT_0167764c_s00a7f2e0;
+        cfg.f8    = DAT_01677650_s00a7f2e0;
+        cfg.count = 0;
+        cfg.fc    = DAT_01677654_s00a7f2e0;
+        cfg.flags = 0;
+        cfg.f14   = DAT_01485720;
+        for (int i = 0; i < 9; ++i)
+            cfg.mat[i] = DAT_016776f8_s00a7f2e0[i];
+
+        cfg.flags = (unsigned short)(cfg.flags | 4);
+        cfg.count = (unsigned short)(cfg.count + 1);
+        cfg.f4 = A4[0];
+        cfg.f8 = A4[1];
+        cfg.fc = A4[2];
+
+        obj->v18(&cfg);
+        if (A7 != 0)
+            obj->v14((void*)A7);
+        obj->v30((void*)A5);
+        obj->v08(0);
+
+        if (A6 != 0) {
+            void** e = A6->end;
+            if (e < A6->cap) {
+                A6->end = e + 1;
+                if (e != 0) {
+                    *e = obj;
+                    obj->v00();
+                }
+            } else {
+                A6->FUN_00a0a360(e, &obj);
+            }
+        }
+
+        if (obj != 0)
+            obj->v04();
+    }
+}
+
+// @ 0x00a7f5a0
+char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
+                          float param_5, char* param_6, char* param_7, float* param_8,
+                          int param_9, int param_10, int param_11)
+{
+    Elem6_s00a7f2e0* p = pvec->begin;
+    if (p != pvec->end) {
+        do {
+            int iVar4 = (p->a == 0) ? 0 : p->b + param_4;
+            unsigned int uVar1 = *(unsigned int*)p->par;
+            float vec[3];
+            char auStack_c[12];
+
+            if ((uVar1 >> 1 & 1) == 0) {
+                if ((uVar1 >> 2 & 1) == 0) {
+                    if ((uVar1 & 1) == 0) {
+                        if ((uVar1 >> 4 & 1) != 0) {
+                            float fv = ((IObjB_s00a7f5a0*)p->obj)->v0c(param_7, 0, 0);
+                            if (fv < *(float*)(p->par + 0x18))
+                                ((IObjB_s00a7f5a0*)p->obj)->v10(param_7, auStack_c, vec, 0, iVar4, 0);
+                        }
+                    } else {
+                        char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v08(
+                            *(float*)(p->par + 0x18) * param_5,
+                            param_6, param_7, vec, iVar4, 0);
+                        if (cVar2 != 0) {
+                            float fVar7 = *(float*)(p->par + 0x1c);
+                            if (fVar7 != DAT_01485378 &&
+                                (fVar7 == DAT_01485720 ||
+                                 ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar7)) {
+                                if (-1 < *(int*)(p->par + 0x3c))
+                                    FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
+                                                 param_7, param_9, (PVec_s00a7f2e0*)0, param_10, param_11);
+                                return 0;
+                            }
+                            if (-1 < *(int*)(p->par + 0x38))
+                                FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
+                                             param_7, param_9, (PVec_s00a7f2e0*)0, param_10, param_11);
+
+                            float fSlide = param_8[2] * vec[2] + param_8[1] * vec[1] + *param_8 * vec[0];
+                            float fStack_10 = vec[2] * fSlide;
+                            float fVar9 = *(float*)(p->par + 0x10) + DAT_01485720;
+                            float fVar8 = DAT_01485720 - *(float*)(p->par + 0x14);
+                            param_8[0] = param_8[0] - ((vec[0] * fSlide) * fVar9 + (*param_8 - vec[0] * fSlide) * fVar8);
+                            param_8[1] = param_8[1] - ((vec[1] * fSlide) * fVar9 + (param_8[1] - vec[1] * fSlide) * fVar8);
+                            param_8[2] = param_8[2] - (fStack_10 * fVar9 + (param_8[2] - fStack_10) * fVar8);
+                        }
+                    }
+                } else {
+                    ((IObjB_s00a7f5a0*)p->obj)->v14(param_6, param_7, param_8, 0, iVar4, 0);
+                }
+            } else {
+                char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v10(param_7, param_7, vec, 0, iVar4, 0);
+                if (cVar2 != 0) {
+                    float fVar7 = -((param_8[2] * vec[2] + param_8[1] * vec[1]) + *param_8 * vec[0]);
+                    if (DAT_01485378 < fVar7) {
+                        param_8[0] = param_8[0] + vec[0] * fVar7;
+                        param_8[1] = param_8[1] + vec[1] * fVar7;
+                        param_8[2] = param_8[2] + vec[2] * fVar7;
+                    }
+                }
+            }
+            p = p + 1;
+        } while (p != pvec->end);
+    }
+    return 1;
+}
+
+// @ 0x00a7f8d0
+char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
+                          int param_5, float param_6, char* param_7, char* param_8,
+                          float* param_9, int param_10, int param_11, int param_12,
+                          int param_13, int param_14)
+{
+    Elem6_s00a7f2e0* p = pvec->begin;
+    if (p != pvec->end) {
+        do {
+            int iVar5 = (p->a == 0) ? 0 : p->b + param_4;
+            int iVar3 = (p->c == 0) ? 0 : p->d + param_5;
+            unsigned int uVar1 = *(unsigned int*)p->par;
+            float vec[3];
+            char auStack_c[12];
+
+            if ((uVar1 >> 1 & 1) == 0) {
+                if ((uVar1 >> 2 & 1) == 0) {
+                    if ((uVar1 & 1) == 0) {
+                        if ((uVar1 >> 4 & 1) == 0 && (uVar1 >> 5 & 1) != 0)
+                            ((IObjB_s00a7f5a0*)p->obj)->v10(param_8, auStack_c, vec, param_10, iVar5, iVar3);
+                    } else {
+                        char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v08(
+                            (float)(*(unsigned int*)(p->par + 0x18)) * param_6,
+                            param_7, param_8, vec, iVar5, iVar3);
+                        if (cVar2 != 0) {
+                            float fVar8 = *(float*)(p->par + 0x1c);
+                            if (fVar8 != DAT_01485378 &&
+                                (fVar8 == DAT_01485720 ||
+                                 ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar8)) {
+                                if (-1 < *(int*)(p->par + 0x3c))
+                                    FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
+                                                 param_8, param_11, (PVec_s00a7f2e0*)param_12, param_13, param_14);
+                                return 0;
+                            }
+                            if (-1 < *(int*)(p->par + 0x38))
+                                FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
+                                             param_8, param_11, (PVec_s00a7f2e0*)param_12, param_13, param_14);
+
+                            float fSlide = param_9[2] * vec[2] + param_9[1] * vec[1] + *param_9 * vec[0];
+                            float fStack_10 = vec[2] * fSlide;
+                            float fVar10 = *(float*)(p->par + 0x10) + DAT_01485720;
+                            float fVar9 = DAT_01485720 - *(float*)(p->par + 0x14);
+                            param_9[0] = param_9[0] - ((vec[0] * fSlide) * fVar10 + (*param_9 - vec[0] * fSlide) * fVar9);
+                            param_9[1] = param_9[1] - ((vec[1] * fSlide) * fVar10 + (param_9[1] - vec[1] * fSlide) * fVar9);
+                            param_9[2] = param_9[2] - (fStack_10 * fVar10 + (param_9[2] - fStack_10) * fVar9);
+                        }
+                    }
+                } else {
+                    ((IObjB_s00a7f5a0*)p->obj)->v14(param_7, param_8, param_9, param_10, iVar5, iVar3);
+                }
+            } else {
+                char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v10(param_8, param_8, vec, param_10, iVar5, iVar3);
+                if (cVar2 != 0) {
+                    float fVar8 = -((param_9[2] * vec[2] + param_9[1] * vec[1]) + *param_9 * vec[0]);
+                    if (DAT_01485378 < fVar8) {
+                        param_9[0] = param_9[0] + vec[0] * fVar8;
+                        param_9[1] = param_9[1] + vec[1] * fVar8;
+                        param_9[2] = param_9[2] + vec[2] * fVar8;
+                    }
+                }
+            }
+            p = p + 1;
+        } while (p != pvec->end);
+    }
+    return 1;
+}
+
+// @ 0x00a7fc10
+void __cdecl FUN_00a7fc10(IObjC_s00a7fc10* param_1, Src58_s00a7fc10** param_2,
+                          Vec24_s00a7f2e0* param_3, int* param_4, int* param_5, char* param_6)
+{
+    IObjC_s00a7fc10* cur = 0;
+    Elem6_s00a7f2e0 rec;
+    rec.obj = 0;
+    if (param_6 != 0)
+        *param_6 = 0;
+
+    Src58_s00a7fc10* p = *param_2;
+    if (p != (Src58_s00a7fc10*)param_2[1]) {
+        do {
+            IObjC_s00a7fc10* nw = param_1->v7c(p->k8, p->kc);
+            if (nw != cur) {
+                IObjC_s00a7fc10* old = cur;
+                if (nw != 0)
+                    nw->c04();
+                cur = nw;
+                rec.obj = nw;
+                if (old != 0)
+                    old->c00();
+            }
+            if (cur != 0) {
+                if (param_6 != 0 && (DAT_01564c98_s00a7fc10 & *(unsigned int*)p) != 0)
+                    *param_6 = 1;
+
+                rec.par = (char*)p;
+                int iVar3 = cur->v1c();
+                rec.b = *param_4;
+                rec.a = iVar3;
+                int iVar4 = cur->v28();
+                rec.d = *param_5;
+                *param_4 = *param_4 + iVar3;
+                *param_5 = *param_5 + iVar4;
+                rec.c = iVar4;
+
+                char* e = param_3->end;
+                if (e < param_3->cap) {
+                    param_3->end = e + 0x18;
+                    if (e != 0) {
+                        *(IObjC_s00a7fc10**)e = cur;
+                        cur->c04();
+                        *(void**)(e + 4) = p;
+                        *(int*)(e + 8) = rec.a;
+                        *(int*)(e + 0xc) = rec.b;
+                        *(int*)(e + 0x10) = rec.c;
+                        *(int*)(e + 0x14) = rec.d;
+                    }
+                } else {
+                    param_3->FUN_00a7f2e0(e, (char*)&rec);
+                    cur = (IObjC_s00a7fc10*)rec.obj;
+                }
+            }
+            p = (Src58_s00a7fc10*)((char*)p + 0x58);
+        } while (p != (Src58_s00a7fc10*)param_2[1]);
+
+        if (cur != 0)
+            cur->c00();
+    }
+}
+
+// @ 0x00a7fd60
+void __cdecl FUN_00a7fd60(void* stream, unsigned int* out)
+{
+    unsigned int local;
+    FUN_0093a780(stream, &local, 1, 0);
+    out[0] = local & 0x3fff;
+    FUN_0093a800(stream, out + 2, 1, 0);
+    FUN_0093a780(stream, out + 4, 1, 0);
+    FUN_0093a780(stream, out + 5, 1, 0);
+    FUN_0093a780(stream, out + 6, 1, 0);
+    FUN_0093a780(stream, out + 7, 1, 0);
+    FUN_0093a780(stream, out + 8, 1, 0);
+    FUN_0093a780(stream, out + 0xe, 1, 0);
+    FUN_0093a780(stream, out + 0xf, 1, 0);
+    FUN_007ed920(stream, out + 0x10);
 }
 
 // globals this file uses, with the values the game starts with

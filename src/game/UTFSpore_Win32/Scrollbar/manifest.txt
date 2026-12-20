@@ -8,3 +8,10 @@
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?PickComponent@WinScrollbar@@QAEHMM@Z  00981e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnMouseMove@WinScrollbar@@QAE_NMMM@Z  00981b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ??0ScrollbarDrawableView@ScrollbarConstruction@UTFWinControls@EA@@QAE@XZ  009838a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetOrientation@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXH@Z  00981000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetValue@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXHD@Z  009810a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetMinimumValue@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXHH@Z  00981130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetMaximumValue@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXHH@Z  00981170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetVisibleRange@IWinScrollbar_s0098_0760@UTFWinControls@EA@@QAEXHH@Z  009811b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?GetNaturalSize@ScrollbarDrawable@UTFWinControls@EA@@QAE_NPAMHH@Z  00981800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ?SetComponentImage@IScrollbarDrawable_s0098_1860@UTFWinControls@EA@@QAEXIPAUImage_s0098_1860@23@@Z  00981860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

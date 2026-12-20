@@ -96,6 +96,7 @@ class ScrollbarDrawable { public:
 
     // @ 0x00982780
     void __thiscall Paint(RenderContext_s0098_2780* rc, const float* r, const DrawInfo* info);
+    bool GetNaturalSize(float* out, int unused, int idx);              // 00981800
 };
 }
 }
@@ -386,6 +387,94 @@ struct IWinSB2 {
 };
 }
 }
+namespace EA {
+namespace UTFWinControls {
+struct SBMsg { int w0, w1; uint32_t type; uint32_t src; int from; int to; int pad; };
+struct ScrollbarNotifyCall {
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void slot18();
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void slot28();
+    virtual void slot29();
+    virtual void slot30();
+    virtual void slot31();
+    virtual void slot32();
+    virtual void slot33();
+    virtual void slot34();
+    virtual void slot35();
+    virtual void slot36();
+    virtual void slot37();
+    virtual void slot38();
+    virtual void slot39();
+    virtual void slot40();
+    virtual void slot41();
+    virtual void slot42();
+    virtual void slot43();
+    virtual void slot44();
+    virtual void slot45();
+    virtual void slot46();
+    virtual void slot47();
+    virtual void slot48();
+    virtual void slot49();
+    virtual void slot50();
+    virtual void slot51();
+    virtual void slot52();
+    virtual void slot53();
+    virtual void slot54();
+    virtual void slot55();
+    virtual void slot56();
+    virtual void slot57();
+    virtual void slot58();
+    virtual void slot59();
+    virtual void slot60();
+    virtual void slot61();
+    virtual void slot62();
+    virtual void slot63();
+    virtual void slot64();
+    virtual void slot65();
+    virtual void slot66();
+    virtual void slot67();
+    virtual void slot68();
+    virtual bool Notify(const SBMsg& message);                         // slot69/0x114
+};
+struct Image_s0098_1860 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad0[0x18];
+    int w, h;                                                          // +0x1c, +0x20
+};
+struct IScrollbarDrawable_s0098_1860 {
+    void* vt;                                                          // +0x00
+    Image_s0098_1860* images[7];                                       // +0x04
+    void SetComponentImage(uint32_t idx, Image_s0098_1860* p);         // 00981860
+};
+}
+}
 // ---- items of slice s00980760 end
 
 // ---- items of slice s00981980 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -464,6 +553,15 @@ void EA::UTFWinControls::WinScrollbar_s0098_0760::UpdateAndSync()
     ((WindowLayout*)this)->SerUpdate();
 }
 
+// @ 0x00981000
+void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetOrientation(int o)
+{
+    if (o == orientation) return;
+    orientation = o;
+    EA::UTFWinControls::WinScrollbar_s0098_0760* w = win();
+    VSLOT(void(__thiscall*)(void*, int), w, 0x94)(w, 1);
+}
+
 // @ 0x00981030
 void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetFlags(uint32_t mask, char on)
 {
@@ -477,6 +575,64 @@ void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetDrawable(void* d)
     void* iwv = (char*)this - 0x208;
     VSLOT(void(__thiscall*)(void*, void*), iwv, 0xb0)(iwv, d);
     EA::UTFWinControls::WinScrollbar_s0098_0760* w = (EA::UTFWinControls::WinScrollbar_s0098_0760*)((char*)this - 0x20c);
+    VSLOT(void(__thiscall*)(void*, int), w, 0x94)(w, 1);
+}
+
+// @ 0x009810a0
+void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetValue(int v, char notify)
+{
+    int t = maxVal - visibleRange;
+    if (v > t) v = t;
+    if (v < minVal) v = minVal;
+    int old = current;
+    if (v == old) return;
+    current = v;
+    if (notify) {
+        SBMsg m;
+        EA::UTFWinControls::WinScrollbar_s0098_0760* w = (EA::UTFWinControls::WinScrollbar_s0098_0760*)((char*)this - 0x20c);
+        m.type = 0x8ef0c8dd;
+        m.src = w->id1 ? w->id1 : w->id0;
+        m.from = old;
+        void* iwv = (char*)this - 0x208;
+        m.to = v;
+        ((ScrollbarNotifyCall*)iwv)->Notify(m);
+    }
+    VSLOT(void(__thiscall*)(void*, int), win(), 0x94)(win(), 1);
+}
+
+// @ 0x00981130
+void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetMinimumValue(int v, int notify)
+{
+    if (minVal == v) return;
+    int old = current;
+    minVal = v;
+    VSLOT(void(__thiscall*)(void*, int, int), this, 0x24)(this, old, notify);
+    EA::UTFWinControls::WinScrollbar_s0098_0760* w = win();
+    VSLOT(void(__thiscall*)(void*, int), w, 0x94)(w, 1);
+}
+
+// @ 0x00981170
+void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetMaximumValue(int v, int notify)
+{
+    if (maxVal == v) return;
+    int old = current;
+    maxVal = v;
+    VSLOT(void(__thiscall*)(void*, int, int), this, 0x24)(this, old, notify);
+    EA::UTFWinControls::WinScrollbar_s0098_0760* w = win();
+    VSLOT(void(__thiscall*)(void*, int), w, 0x94)(w, 1);
+}
+
+// @ 0x009811b0
+void EA::UTFWinControls::IWinScrollbar_s0098_0760::SetVisibleRange(int v, int notify)
+{
+    if (visibleRange == v) return;
+    visibleRange = v;
+    int d = v - pageOverlap;
+    pageDelta = d;
+    if (d < 1) pageDelta = 1;
+    int old = current;
+    VSLOT(void(__thiscall*)(void*, int, int), this, 0x24)(this, old, notify);
+    EA::UTFWinControls::WinScrollbar_s0098_0760* w = win();
     VSLOT(void(__thiscall*)(void*, int), w, 0x94)(w, 1);
 }
 
@@ -634,6 +790,29 @@ void EA::UTFWinControls::WinScrollbar_s0098_0760::SetRefresh(char on)
     if (sb.refresh == (uint8_t)on) return;
     sb.refresh = (uint8_t)on;
     SetFlag(8, ((EA::UTFWinControls::ScrollbarActiveCall*)this)->IsActive());
+}
+
+// @ 0x00981800
+bool EA::UTFWinControls::ScrollbarDrawable::GetNaturalSize(float* out, int unused, int idx)
+{
+    (void)unused;
+    if (mComponentImage[idx] != 0) {
+        out[0] = (float)mComponentImage[idx]->width;
+        out[1] = (float)mComponentImage[idx]->height;
+        if (idx == 1 || idx == 6 || idx == 3) out[0] = out[0] * 0.25f;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00981860
+void EA::UTFWinControls::IScrollbarDrawable_s0098_1860::SetComponentImage(uint32_t idx, Image_s0098_1860* p)
+{
+    if (idx < 7 && images[idx] != p) {
+        if (p) p->AddRef();
+        if (images[idx]) images[idx]->Release();
+        images[idx] = p;
+    }
 }
 
 // @ 0x00981900

@@ -100,3 +100,19 @@ C563c0::C563c0()
     f8 = 1;
     fc = 0;
 }
+
+// ---- items of slice s0065e9e0 begin
+struct cSPUIFeedEdit_s0065e9e0 {
+    void LoadLayout();     // 0x0065e8d0
+    void UnloadLayout();   // 0x0065e0a0
+};
+// ---- items of slice s0065e9e0 end
+
+// @ 0x0065e9e0
+void __cdecl FUN_0065e9e0(cSPUIFeedEdit_s0065e9e0* pEdit, int unused, bool bLoad)
+{
+    if (!bLoad)
+        pEdit->UnloadLayout();
+    else
+        pEdit->LoadLayout();
+}

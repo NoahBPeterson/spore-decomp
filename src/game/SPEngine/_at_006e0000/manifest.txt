@@ -7,3 +7,8 @@
 ../src/game/SPEngine/_at_006e0000.cpp  ?CommandDumpIndex@@YGXPAVcArguments@ArgScript@EA@@@Z  006e1070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006e0000.cpp  ?CommandDumpIndexHelp@@YGPBDH@Z  006e1090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006e0000.cpp  ?CreateBufferCheats@@YAXXZ  006e10a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  ?SetActiveColor@@YAXPBM@Z  006e6500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  ?SetGlobalColor@@YAXPBM@Z  006e6570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  ?SetSamplerState@@YAXHHI@Z  006e65a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  ?HandleMessage2@ShaderHost_s006e6810@@QAEDHH@Z  006e6810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006e0000.cpp  ?Set@Obj6e6b_s006e6b00@@QAEXHHHHH@Z  006e6b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
