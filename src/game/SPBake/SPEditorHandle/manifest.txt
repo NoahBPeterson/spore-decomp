@@ -4,3 +4,4 @@
 ../src/game/SPBake/SPEditorHandle.cpp  ?GetHandleColorForState@cSPEditorHandle_s0047_e4b0@@QAEPAXPAXH@Z  0047e980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandle.cpp  ?GetOverdrawHandleColorForState@cSPEditorHandle_s0047_e4b0@@QAEPAXPAXH@Z  0047eaa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandle.cpp  ?Init@cSPEditorHandle@@QAEXPAUcSPEditorBlock@@_NII@Z  0047db30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandle.cpp  ?LoadProps@cSPEditorHandle@@QAEXXZ  0047d950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

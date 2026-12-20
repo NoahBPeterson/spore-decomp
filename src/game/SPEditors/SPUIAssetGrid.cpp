@@ -4093,9 +4093,19 @@ void cSPUIAssetGrid_s0065_35b0::GridClear()
         if (obj)
             (*(void(__thiscall**)(void*))((char*)*(void**)obj + 0x20))(obj);
     }
-    const unsigned n = (unsigned)(v->mpEnd - v->mpBegin);
-    v->DoDestroyValues(v->mpBegin, v->mpEnd);
-    v->mpEnd -= n;
+    struct Erase {
+        static GridEntry_s0065_35b0* Copy(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* dest) {
+            for (; first != last; ++dest, ++first)
+                *dest = *first;
+            return dest;
+        }
+        static void Do(GridVec_s0065_35b0* v, GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last) {
+            GridEntry_s0065_35b0* position = Copy(last, v->mpEnd, first);
+            v->DoDestroyValues(position, v->mpEnd);
+            v->mpEnd -= (last - first);
+        }
+    };
+    Erase::Do(v, v->mpBegin, v->mpEnd);
     *(float*)(s + 0x180) = 0.0f;
     *(float*)(s + 0x184) = 0.0f;
     *(int*)(s + 0x198) = 1;

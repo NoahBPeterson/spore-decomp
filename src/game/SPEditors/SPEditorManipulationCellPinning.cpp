@@ -899,39 +899,56 @@ extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBl
 // @ 0x005aa7a0
 void cCellPinning::CalculateInflatedMesh()
 {
+
     void BuildOrientation(Mat3* out, const Vector3* dir, const Vector3* up);
     cSkinMgr* skinMgr = (cSkinMgr*)mSkinRef.p;
-    cMeshData* mesh = skinMgr->GetSkin(0)->mMesh;
+    cMeshData** meshp = &skinMgr->GetSkin(0)->mMesh;
+    cMeshData* mesh = *meshp;
     cEdgeObj* eo = mEdges;
     if (eo && mesh) {
         int n = (int)(eo->mVertsEnd - eo->mVerts);
         if (n > 0) {
             int off = 0;
+            int cnt = n;
             do {
-                Vector3 nrm = *(Vector3*)((char*)mesh->mNormals + off);
-                Vector3 pos = *(Vector3*)((char*)mesh->mPositions + off);
+                const float* np = (const float*)((char*)mesh->mNormals + off);
+                Vector3 nrm;
+                nrm.x = np[0];
+                nrm.y = np[1];
+                nrm.z = np[2];
+                const float* pp = (const float*)((char*)mesh->mPositions + off);
+                float px = pp[0];
+                float py = pp[1];
+                float pz = pp[2];
                 Vector3 negN;
                 negN.x = -nrm.x;
                 negN.y = -nrm.y;
                 negN.z = -nrm.z;
                 Mat3 m;
                 BuildOrientation(&m, &negN, &g_up2);
-                float az = nrm.z < 0 ? -nrm.z : nrm.z;
+                float az = (float)fabs(nrm.z);
                 float f = 1.0f;
                 if (az < 0.5f)
                     f = (1.0f - az) * 0.5f + 1.0f;
-                if (sqrtf((mOffX * mOffX + mOffY * mOffY) + mOffZ * mOffZ) < 0.1f)
+                if (sqrtf(mOffZ * mOffZ + mOffY * mOffY + mOffX * mOffX) < 0.1f)
                     f = f * 1.5f;
+                struct V3 {
+                    float x, y, z;
+                    V3 operator+(const V3& o) const { V3 t; t.x = x + o.x; t.y = y + o.y; t.z = z + o.z; return t; }
+                };
                 float a = mOffX * f;
                 float b = mOffY * f;
                 float c = mOffZ * f;
-                Vector3* dst = (Vector3*)((char*)mEdges->mVerts + off);
-                dst->x = ((m.m[6] * c + m.m[3] * b) + m.m[0] * a) + pos.x;
-                dst->y = ((m.m[1] * a + m.m[4] * b) + m.m[7] * c) + pos.y;
-                dst->z = ((m.m[8] * c + m.m[5] * b) + m.m[2] * a) + pos.z;
+                V3 r;
+                r.x = (m.m[6] * c + m.m[3] * b) + m.m[0] * a;
+                r.y = (m.m[1] * a + m.m[4] * b) + m.m[7] * c;
+                r.z = (m.m[8] * c + m.m[5] * b) + m.m[2] * a;
+                V3 p;
+                p.x = px; p.y = py; p.z = pz;
+                *(V3*)((char*)mEdges->mVerts + off) = r + p;
                 off += 12;
-                n--;
-            } while (n != 0);
+                cnt--;
+            } while (cnt != 0);
         }
     }
 }

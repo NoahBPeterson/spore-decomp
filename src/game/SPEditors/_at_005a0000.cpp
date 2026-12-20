@@ -497,16 +497,17 @@ float SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateBadness(cSPEdit
             + mDistanceFromCameraPlane * mDistanceFromCameraPlaneTuning + mChangeInLowerLimb * mChangeInLowerLimbTuning
             + mChangeInUpperLimb * mChangeInUpperLimbTuning + mDistanceFromOriginalPosition * mDistanceFromOriginalPositionTuning;
         if (BitSet(j->mJointBlock->mFlags, 15)) {
-            float inv = 1.0f / sqrtf(c.x * c.x + c.y * c.y);
-            float nx = inv * c.y, ny = inv * c.x, nz = inv * gAxisZero;
+            float len = sqrtf(c.x * c.x + c.y * c.y); float inv = 1.0f / len;
+            struct S { static cSPVector3 Scale(float k, float x, float y, float z) { return cSPVector3(k * x, k * y, k * z); } };
+            cSPVector3 n = S::Scale(inv, c.x, c.y, gAxisZero);
             float t = fabsf(-a.x) * 10.0f;
-            float dot = fabsf(nx * gGeneralAxis.x + (nz * gGeneralAxis.z + ny * gGeneralAxis.y));
+            struct D { static float Dot(const cSPVector3& u, const cSPVector3& v) { return u.z * v.z + u.x * v.x + u.y * v.y; } };
+            float dot = fabsf(D::Dot(n, gGeneralAxis));
             return (s - t) * dot + t;
         }
         return s;
     }
-    return 100000.0f;
-}
+    return 100000.0f;}
 
 // @ 0x005a88a0
 cCopy9* cCopy9::Assign(const S36& s)

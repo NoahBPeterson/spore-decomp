@@ -7863,22 +7863,37 @@ void CEditor_s00ef_7d90::FUN_00ef8860()
 // @ 0x00ef8940
 int CEditor_s00ef_7d90::FUN_00ef8940(int mode)
 {
+    struct Node { int key; Node* next; };
+    struct It {
+        Node* node;
+        Node** bucket;
+        It(Node* n, Node** b) : node(n), bucket(b) {}
+        It(Node** b) : node(*b), bucket(b) {}
+    };
+    struct Table {
+        int pad;
+        Node** buckets;
+        unsigned count;
+        char rest[0x14c - 12];
+        It end() { return It(buckets + count); }
+        __forceinline It find(const int& k) {
+            unsigned n = (unsigned)k % count;
+            Node* p = buckets[n];
+            while (p && k != p->key)
+                p = p->next;
+            return p ? It(p, buckets + n) : It(buckets + count);
+        }
+    };
     int count = 0;
     if (mode == 0)
         count = 0xc;
     else if (mode == 1)
         count = 5;
-    char* base = (char*)this + mode * 0x14c + 0x4a8;
-    int stride = *(int*)(base + 8);
-    int* buckets = (int*)*(int*)((char*)this + mode * 0x14c + 0x4ac);
-    int* ref = (int*)buckets[stride];
     int diff = 0;
+    It e = ((Table*)((char*)this + 0x4a8))[mode].end();
+    Table* t = (Table*)((char*)this + mode * 0x14c + 0x4a8);
     for (int u = 0; u < count; ++u) {
-        int* p = *(int**)((char*)buckets + (u % stride) * 4);
-        while (p && u != *p)
-            p = (int*)p[1];
-        int* found = p ? p : *(int**)((char*)buckets + stride * 4);
-        if (found != ref)
+        if (t->find(u).node != e.node)
             ++diff;
     }
     return diff;

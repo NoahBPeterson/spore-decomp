@@ -46,3 +46,4 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  _UninitFillNEntries  0064f8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?ComputeCardLayoutParameters@GridView@b09@@QAEXXZ  00650020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?reserve@GridVec_s0065_35b0@@QAEXI@Z  00654490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?GridClear@cSPUIAssetGrid_s0065_35b0@@QAEXXZ  006543a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

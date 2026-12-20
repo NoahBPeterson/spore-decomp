@@ -1731,28 +1731,26 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* 
 void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
 {
     // Two independent msec->seconds conversions (float and double) as emitted.
+    float lim = SP::kFMaxDelta;
     float step = (float)msec * SP::kFMilli;
-    float dt   = (float)((double)msec * SP::kDMilli);
-    if (dt > SP::kFMaxDelta) dt = SP::kFMaxDelta;
+    float e = (float)((double)msec * SP::kDMilli);
+    float elapsed = *((e > SP::kFMaxDelta) ? &lim : &e);
 
     if (*(void**)((char*)this + 0x38) == 0) return;
 
     // --- Phase 1: advance each creature timer; fire + erase when it expires.
-    SP::CreatureData** it  = *(SP::CreatureData***)((char*)this + 0x24);
-    SP::CreatureData** end = *(SP::CreatureData***)((char*)this + 0x28);
-    while (it != end) {
-        SP::CreatureData* c = *it;
-        float t = c->mTimer - step;
-        c->mTimer = t;
-        if (t <= 0.0f) {
-            c->mTimer = 0.0f;
-            HandleAnimatedEvent(c);
-            if (it + 1 < end) SP::FUN_0062ffd0(it + 1, end, it);
-            end = (SP::CreatureData**)((char*)end - 4);
-            *(SP::CreatureData***)((char*)this + 0x28) = end;
-            SP::CreatureData* last = *end;
+    typedef EA::AutoRefCount<SP::CreatureData> Ref;
+    Ref** pEnd = (Ref**)((char*)this + 0x28);
+    Ref* it  = *(Ref**)((char*)this + 0x24);
+    while (it != *pEnd) {
+        (*it)->mTimer -= step;
+        if ((*it)->mTimer <= 0.0f) {
+            (*it)->mTimer = 0.0f;
+            HandleAnimatedEvent(*it);
+            if (it + 1 < *pEnd) SP::FUN_0062ffd0(it + 1, *pEnd, it);
+            *pEnd = *pEnd - 1;
+            SP::CreatureData* last = (*pEnd)->get();
             if (last != 0) {
-                // AutoRefCount<CreatureData>::Release (virtual slot 0x08).
                 (*(int(__thiscall**)(void*))((*(char**)last) + 0x08))(last);
             }
         } else {
@@ -1760,46 +1758,42 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
         }
     }
 
+    typedef SP::RBNode* (*IncFn)(void*);
     // --- Phase 2: step each live creature's inner animation.
     for (SP::RBNode* n = *(SP::RBNode**)((char*)this + 0x10);
          n != (SP::RBNode*)((char*)this + 0x0c);
-         SP::RBTreeIncrement(n)) {
-        if (n->mpValue == 0) continue;
-        SP::CreatureData* c = (SP::CreatureData*)n->mpValue;
-        if (c->mpModelObj == 0) continue;
-        c->mField54 = 2;
-        c->Update(msec);
+         n = ((IncFn)&SP::RBTreeIncrement)(n)) {
+        SP::CreatureData* c = *(SP::CreatureData**)((char*)n + 0x14);
+        if (c != 0) {
+            if (c->mpModelObj != 0) *(int*)((char*)c->mpModelObj + 0x54) = 2;
+            (*(SP::CreatureData**)((char*)n + 0x14))->Update(msec);
+        }
     }
 
     // --- Phase 3: push the time step into the animation manager.
     {
         void* mgr = *(void**)((char*)this + 0x38);
-        (*(void(__thiscall**)(void*, float, int))((*(char**)mgr) + 0x24))(mgr, dt, 0);
+        (*(void(__thiscall**)(void*, float, int))((*(char**)mgr) + 0x24))(mgr, elapsed, 0);
     }
 
     // --- Phase 4: recompute each creature's yaw from its transform.
     for (SP::RBNode* n = *(SP::RBNode**)((char*)this + 0x10);
          n != (SP::RBNode*)((char*)this + 0x0c);
-         SP::RBTreeIncrement(n)) {
-        if (n->mpValue == 0) continue;
-        SP::CreatureData* c = (SP::CreatureData*)n->mpValue;
+         n = ((IncFn)&SP::RBTreeIncrement)(n)) {
+        SP::CreatureData* c = *(SP::CreatureData**)((char*)n + 0x14);
+        if (c == 0) continue;
         if (c->mpModelObj == 0) continue;
         char* x = (char*)c->mpModelObj;
-        if (*(void**)(x + 0x08) == 0) continue;
 
         char* dst = (char*)c;
         *(unsigned int*)(dst + 0x38) = *(unsigned int*)(x + 0x04);
         *(unsigned int*)(dst + 0x3c) = *(unsigned int*)(x + 0x08);
         *(unsigned int*)(dst + 0x40) = *(unsigned int*)(x + 0x0c);
 
-        float m[3];
-        SP::Matrix3FromQuaternion(m, x + 0x10);
+        float m3[9];
+        SP::Matrix3FromQuaternion(m3, x + 0x10);
         float yaw = *(float*)(dst + 0x48);
-        float ang = (float)atan2((double)m[0], (double)yaw);
-        ang = (float)fmod((double)ang, (double)SP::kF2Pi);
-        if (ang >= SP::kFPi) ang -= SP::kF2Pi;
-        ang = (float)fmod((double)(ang), (double)SP::kF2Pi);
-        if (ang >= SP::kFPi) ang -= SP::kF2Pi;
-        *(float*)(dst + 0x48) = ang + yaw;
+        float ang = (float)atan2((double)m3[1], (double)m3[0]);
+        *(float*)(dst + 0x48) = WrapAngleToPi(ang - WrapAngleToPi(yaw)) + yaw;
     }
 }

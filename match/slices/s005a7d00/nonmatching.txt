@@ -1,2 +1,1 @@
 005a7d00  1471  CalculateValues complete; frame 0x5c vs 0x48 (extra temps), x87/SSE scheduling and vtable reload after GetMode differ
-005a83d0  47  CalculateBadness complete; only the normalized-axis dot product x87 stack order differs (inv*zero term)

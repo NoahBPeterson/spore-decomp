@@ -577,6 +577,8 @@ struct VertebraMap {
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
   __declspec(noalias) cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
+  __declspec(noalias) RBNode** FUN_00e5c780(RBNode** it, const unsigned int* key) const;   // 0x00e5c780 find, declared noalias for 0x005d25c0's calls
+  __declspec(noalias) cSPEditorVertebraInfo_s005d_1f30& FUN_00632e90(const unsigned int& key);   // 0x00632e90 At, declared noalias for 0x005d25c0's calls
   struct iterator {
     RBNodeBase* mpNode;
     iterator(RBNodeBase* p) : mpNode(p) {}
@@ -1007,7 +1009,7 @@ struct BlockT : RefObj {
     BlockT* nextVertebra;        // +0x33c
     char children[4];            // +0x340 (source container for FixedVec8::Fill)
     char pad3[0xdc8 - 0x344];
-    unsigned flags;              // +0xdc8
+    bitset_s004a_5970<32> flags; // +0xdc8
     BlockT();                                           // 0x004346b0
     void FUN_00438700(BlockT* o);                       // 0x00438700
     void BuildBlock(void* a, unsigned b, void* c, void* world, float x, int d, int e, int f);   // 0x00441440
@@ -2890,27 +2892,35 @@ void cSpine76::FUN_005d2480(int key)
 void SP::cSpine76::FUN_005d25c0(unsigned int key)
 {
   RBNode* node;
+  unsigned int k = key;
   cSPEditorVertebraInfo_s005d_1f30* info =
-      (*mVertebrae.find(&node, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(key);
+      (*mVertebrae.FUN_00e5c780(&node, &k) != (RBNode*)&mVertebrae.mAnchor) ? &mVertebrae.FUN_00632e90(k) : 0;
 
-  int order = info->mOrderInSpine;
-  if (order < 0 || order >= mVertebrae.mnSize) return;
+  int o = info->mOrderInSpine;
+  if (o < 0 || o >= mVertebrae.mnSize) return;
 
   unsigned int it = (unsigned int)(size_t)mFirstVertebra;
   if (it == 0) return;
 
-  int idx = -order;
+  int idx = -o;
+  int order = o;
   while (it != 0) {
-    RBNode* hit;
-    cSPEditorVertebraInfo_s005d_1f30* itInfo =
-        (*mVertebrae.find(&hit, &it) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(it);
+    unsigned int lk = it;
+    RbNode* y = ((VMap*)&mVertebrae)->LowerFind(lk);
+    cSPEditorVertebraInfo_s005d_1f30* itInfo;
+    if (y != (RbNode*)((char*)this + 0xd0))
+      itInfo = &mVertebrae.FUN_00632e90(lk);
+    else
+      itInfo = 0;
 
-    int j = (idx >= 0) ? idx : order;
+    int maxFlex = mMaxFlexIndex;
+    int j = idx;
+    if (idx < 0) j = order;
     float f;
-    if (j < mMaxFlexIndex) {
-      f = (1.0f - cosf((float)j * 3.1415927f / (float)mMaxFlexIndex)) * 0.5f;
-    } else {
+    if (j >= maxFlex) {
       f = 1.0f;
+    } else {
+      f = (1.0f - cosf((float)j * 3.1415927f / (float)maxFlex)) * 0.5f;
     }
 
     hkRigidBody_s005d_1f30* body = (hkRigidBody_s005d_1f30*)itInfo->mpRigidBody;
@@ -2921,8 +2931,8 @@ void SP::cSpine76::FUN_005d25c0(unsigned int key)
                               (mSpineLooseAngularDamping - mSpineDampingMaxInfluenceDistance) * f;
 
     it = (unsigned int)(size_t)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)((size_t)it));
-    ++idx;
     --order;
+    ++idx;
   }
 }
 
@@ -3182,7 +3192,6 @@ void Spine::FUN_005d3300(BlockT* b)
 {
     void* cookie = b->cookie;
     FUN_005d1e70();
-    char tmp;
     unsigned key = (unsigned)b;
     VIter it;
     VIter* found = vertebrae.Find(&it, &key);
@@ -3191,22 +3200,22 @@ void Spine::FUN_005d3300(BlockT* b)
         v = vertebrae.Index(&key);
     else
         v = 0;
+    ((SP::cSPEditorSpine_s005c_cc90*)this)->RemoveVertebraFromWorld((int*)v);
     RefObj* next = 0;
-    if (v->constraint) {
-        world->removeConstraint(&tmp, v->constraint);
-        v->constraint = 0;
-    }
-    if (v->body)
-        world->removeEntity(&tmp, v->body);
-    v->body = 0;
-    v->pad12 = 0;
     if ((RefObj*)b == firstVertebra.mp) {
         RefObj* n = (RefObj*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)((Block_s005d_27e0*)b));
         if (n) {
             n->AddRef();
             next = n;
         }
-        firstVertebra = next;
+        {
+            RefObj* old = firstVertebra.mp;
+            if (next != old) {
+                if (next) next->AddRef();
+                firstVertebra.mp = next;
+                if (old) old->Release();
+            }
+        }
         firstHandle.mp->SetState(firstVertebra.mp);
     }
     if ((RefObj*)b == lastVertebra.mp) {
@@ -3217,7 +3226,14 @@ void Spine::FUN_005d3300(BlockT* b)
             next = n2;
             if (old) old->Release();
         }
-        lastVertebra = next;
+        {
+            RefObj* old2 = lastVertebra.mp;
+            if (next != old2) {
+                if (next) next->AddRef();
+                lastVertebra.mp = next;
+                if (old2) old2->Release();
+            }
+        }
         lastHandle.mp->SetState(lastVertebra.mp);
     }
     if (!next) {
@@ -3227,22 +3243,54 @@ void Spine::FUN_005d3300(BlockT* b)
             next = n3;
         }
     }
-    FixedVec8 vec;
-    vec.Fill(b->children);
+    {
+    struct FV {
+        BlockT** mpBegin; BlockT** mpEnd; BlockT** mpCap;
+        unsigned pad[2];
+        unsigned overflowFlag;
+        BlockT* buf[8];
+        FV() { mpBegin = buf; overflowFlag = 0; mpEnd = buf; mpCap = buf + 8; }
+        ~FV() {
+            BlockT** e = mpEnd;
+            for (BlockT** p = mpBegin; p < e; p++)
+                if (*p) (*p)->Release();
+            if (mpBegin && mpBegin[-1]) operator delete[](mpBegin);
+        }
+    };
+    FV vec;
+    ((FixedVec8*)&vec)->Fill(b->children);
     for (int i = (int)(vec.mpEnd - vec.mpBegin) - 1; i >= 0; i--) {
         AutoRef<BlockT> c(vec.mpBegin[i]);
-        if (!((c.mp->flags >> 7) & 1))
+        if (!c.mp->flags.test(7))
             ((Ob*)next)->FUN_00438700(c.mp);
     }
-    RbNode* y = vertebrae.LowerFind(key);
-    if (y != vertebrae.Anchor()) {
-        vertebrae.size--;
-        RBTreeIncrement(y);
-        RBTreeErase(y, vertebrae.Anchor());
-        operator delete[](y);
-    }
+    struct LF {
+        static __forceinline RbNode* Find(VMap& m, const unsigned& key) {
+            RbNode* cur = m.root;
+            RbNode* best = m.Anchor();
+            while (cur) {
+                if (!(cur->key < key)) { best = cur; cur = cur->mpLeft; }
+                else cur = cur->mpRight;
+            }
+            if (best != m.Anchor() && !(key < best->key)) return best;
+            return m.Anchor();
+        }
+        static __forceinline int Erase(VMap& m, const unsigned& key) {
+            RbNode* it = Find(m, key);
+            if (it != m.Anchor()) {
+                m.size--;
+                RBTreeIncrement(it);
+                RBTreeErase(it, m.Anchor());
+                operator delete[](it);
+                return 1;
+            }
+            return 0;
+        }
+    };
+    LF::Erase(vertebrae, *(unsigned*)&b);
     ((Ob*)cookie)->FUN_004acab0(b, 0);
     FUN_005d1f30();
+    }
     if (next) next->Release();
 }
 

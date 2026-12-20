@@ -36,3 +36,5 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1e70@cSpine76@SP@@QAEXXZ  005d1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1ba0@cSpine76@SP@@QAEXXZ  005d1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d1d40@cSpine76@SP@@QAEXXZ  005d1d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d25c0@cSpine76@SP@@QAEXI@Z  005d25c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?FUN_005d3300@Spine@@QAEXPAUBlockT@@@Z  005d3300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
