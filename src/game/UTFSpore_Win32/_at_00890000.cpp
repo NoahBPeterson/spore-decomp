@@ -125,19 +125,6 @@ struct MirrorEntry { unsigned short from, to; };
 extern MirrorEntry* gMirrorTable;
 extern int gMirrorTableLast;
 
-// @ 0x0089e110
-wchar_t GetMirrorChar(wchar_t c)
-{
-    int lo = 0, hi = gMirrorTableLast;
-    if (hi >= 0) {
-        do {
-            int mid = (hi + lo) / 2;
-            if (c == gMirrorTable[mid].from) return gMirrorTable[mid].to;
-            if (c < gMirrorTable[mid].from) hi = mid - 1; else lo = mid + 1;
-        } while (lo <= hi);
-    }
-    return c;
-}
 }}  // namespace EA::Text
 
 // @ 0x0089e5e0
