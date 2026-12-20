@@ -4325,10 +4325,95 @@ void partial_007b2eb0(void*)
 void partial_007b2f40(void*)
 {}
 
+#include "sse_helpers.h"
+struct ScreenSize_007b3090 { int mnWidth; int mnHeight; };
+struct Renderer_007b3090 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual const ScreenSize_007b3090* GetScreenInfo();   // +0x1c
+};
+struct Texture_007b3090 {
+    rw::graphics::Raster* mpRaster;
+    unsigned char mFlags;            // +0x04
+};
+struct TextureManager_007b3090 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Stall(Texture_007b3090* texture);   // +0x34
+    virtual void Slot38();
+    virtual Texture_007b3090* CreateTexture(int group, int id, unsigned int width, int height, int levels, int format, int usage, int flags);   // +0x3c
+};
+struct LockedRaster_007b3090 { void* mpData; int mnPitch; int mPad[5]; };
+struct RasterView_007b3090 {
+    int Lock(int flags, int level, LockedRaster_007b3090* locked);   // 0x011ef750
+    void Unlock(LockedRaster_007b3090* locked);   // 0x011ef880
+};
+struct TargetManager_007b3090 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void ReadPixels(int page, int id, void* data);   // +0x30
+};
+Renderer_007b3090* __cdecl GetRenderer_007b3090();               // 0x0067dd50
+TextureManager_007b3090* __cdecl GetTextureManager_007b3090();   // 0x0067dd60
+TargetManager_007b3090* __cdecl GetTargetManager_007b3090();     // 0x0067dda0
+struct ThumbnailInfo_007b3090 {
+    char mPad00[0x10];
+    int mnPage;                      // +0x10
+    int mnAllocation;                // +0x14
+    char mPad18[0xc];
+    unsigned int mnWidth;            // +0x24
+    char mPad28[0xc];
+    int mnInstance;                  // +0x34
+    int mnGroup;                     // +0x38
+};
+struct ThumbnailJob_007b3090 {
+    char mPad00[0x20];
+    ThumbnailInfo_007b3090* mpInfo;         // +0x20
+    void Finish();
+};
 // @ 0x007b3090
-void partial_007b3090(void*)
-{}
-
+void ThumbnailJob_007b3090::Finish()
+{
+    const ScreenSize_007b3090* const screen = GetRenderer_007b3090()->GetScreenInfo();
+    const int height = SseRoundToInt((float)screen->mnHeight / (float)screen->mnWidth * (float)mpInfo->mnWidth);
+    Texture_007b3090* const texture = GetTextureManager_007b3090()->CreateTexture(mpInfo->mnGroup, mpInfo->mnInstance, mpInfo->mnWidth, height, 1, 8, 0x15, 8);
+    if (!(texture->mFlags & 1))
+        GetTextureManager_007b3090()->Stall(texture);
+    LockedRaster_007b3090 locked;
+    RasterView_007b3090* const raster = (RasterView_007b3090*)texture->mpRaster;
+    if (raster->Lock(2, 0, &locked)) {
+        GetTargetManager_007b3090()->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.mpData);
+        if (!(texture->mFlags & 1))
+            GetTextureManager_007b3090()->Stall(texture);
+        ((RasterView_007b3090*)texture->mpRaster)->Unlock(&locked);
+    }
+}
 // @ 0x007b31f0
 void partial_007b31f0(void*)
 {}
