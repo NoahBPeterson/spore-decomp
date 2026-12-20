@@ -2,3 +2,6 @@ slices/s00aa83b0/s00aa83b0.cpp  ?FUN_00aa8840@HandleObj@@QAEXPAUHandleReference@
 slices/s00aa83b0/s00aa83b0.cpp  ?FUN_00aa8ea0@@YG?AUNodeIter10@@U1@@Z  00aa8ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00aa83b0/s00aa83b0.cpp  ?FUN_00aa85c0@@YIXPAD@Z  00aa85c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00aa83b0/s00aa83b0.cpp  ?StepParticleBallistic@@YA_NPAUBallisticParticle@@MPAD1@Z  00aa83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00aa83b0/s00aa83b0.cpp  ?SnapToPath@port_00aa84c0@@YAXPAXM00@Z  00aa84c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+slices/s00aa83b0/s00aa83b0.cpp  ?Update@cSwarmEmitter@port_00aa88c0@@QAEXPAX0@Z  00aa88c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+slices/s00aa83b0/s00aa83b0.cpp  ?Reset@cSwarmEmitter@port_00aa86a0@@QAEXH@Z  00aa86a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

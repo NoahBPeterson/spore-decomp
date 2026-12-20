@@ -358,42 +358,119 @@ bool FUN_00ad4550(int* param_1, char param_2)
     return bVar12;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00ad4a10: the same code as 0x00ad4a10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ad4a10 {
+struct Vec3 {
+    float x, y, z;
+};
+struct SpatialObject {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3* GetPosition();                              // +0x2c
+};
+struct Noun {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual unsigned GetPoliticalID();                              // +0x4c
+    char          mPad04[0x30];
+    SpatialObject mSpatial;             // +0x34
+};
+struct Empire {
+    char     mPad00[0x84];
+    unsigned mnPoliticalID;             // +0x84
+};
+struct GameData {
+    Empire* GetPlayerEmpire();                                      // 0x00c71e30
+};
+GameData* GetGameData();                                            // 0x01021260
+struct Avatar {
+    Noun* GetCreature();                                            // 0x00a1ad60
+};
+Avatar* GetAvatar();                                                // 0x00ffbe50
+struct NounRange {
+    Noun** mpBegin;
+    Noun** mpEnd;
+};
+struct NounList {
+    int       mnData00;
+    NounRange mRange;                   // +0x04
+};
+struct GameNounManager {
+    NounList* GetNouns(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
+};
+GameNounManager* GetGameNounManager();                              // 0x00b3d300
+extern "C" float g_0145a5c8;                                        // FLT_MAX
+extern "C" void FUN_00cd7d10();
+extern "C" void FUN_00d3d420();
+extern "C" void FUN_00ad48b0();
+extern "C" void FUN_00b1e500();
+
 // @ 0x00ad4a10
-int* FUN_00ad4a10(void)
+Noun* __cdecl FindClosestNoun()
 {
-    int local_18 = -1;
-    if (FUN_01021260() != 0) {
-        cRes9* r = FUN_01021260()->m_00c71e30();
-        if (r != 0)
-            local_18 = FUN_01021260()->m_00c71e30()->m84;
+    unsigned tag = 0xffffffff;
+    if (GetGameData()) {
+        Empire* a = GetGameData()->GetPlayerEmpire();
+        if (a)
+            tag = GetGameData()->GetPlayerEmpire()->mnPoliticalID;
     }
 
-    float fStack_14;
-    int* local_10 = 0;
-    Vector3 vec = *FUN_00ffbe50()->m_00a1ad60()->mSub.m_2c();
-    fStack_14 = f_0145a5c8;
+    Noun* res = 0;
+    const Vec3* vp = GetAvatar()->GetCreature()->mSpatial.GetPosition();
+    float p[3];
+    p[0] = vp->x;
+    p[1] = vp->y;
+    p[2] = vp->z;
 
-    ObjVec* v = (ObjVec*)FUN_00b3d300()->m_00b21340(
+    float best = g_0145a5c8;
+
+    GameNounManager* const nouns = GetGameNounManager();
+    NounRange& range = nouns->GetNouns(
         (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ad48b0,
-        (void*)FUN_00b1e500, 0x18ebadc);
-    int n = (int)(v->mpEnd - v->mpBegin);
-    int i = 0;
-    if (0 < n) {
-        do {
-            cListObj* obj = v->mpBegin[i];
-            if (obj->m_4c() == local_18) {
-                const Vector3* q = obj->mSub.m_2c();
-                float d = (vec.z - q->z) * (vec.z - q->z)
-                        + (vec.y - q->y) * (vec.y - q->y)
-                        + (vec.x - q->x) * (vec.x - q->x);
-                if (d < fStack_14) {
-                    fStack_14 = d;
-                    local_10 = (int*)obj;
-                }
-            }
-            i++;
-        } while (i < n);
-        return local_10;
+        (void*)FUN_00b1e500, (void*)0x018ebadc)->mRange;
+    const int count = (int)(range.mpEnd - range.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        Noun* en = range.mpBegin[i];
+        if (en->GetPoliticalID() != tag)
+            continue;
+        const Vec3* const other = en->mSpatial.GetPosition();
+        const float dx = p[0] - other->x;
+        const float dy = p[1] - other->y;
+        const float dz = p[2] - other->z;
+        const float distance = dx * dx + dy * dy + dz * dz;
+        if (distance < best) {
+            best = distance;
+            res = en;
+        }
     }
-    return 0;
+    return res;
 }
+}  // namespace port_00ad4a10
