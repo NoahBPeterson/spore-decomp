@@ -1,3 +1,5 @@
 # va  diff-bytes  reason
 0060aa40 653 CookieHandler::Filter(request): complete; fixed_vector/fixed_string frame is 4 bytes off and DomainMatches inline body scheduled differently flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 0060ada0 401 AddCookie: complete; original keeps constant 1 in ebp (add [m],ebp) where cl emits inc; ref-holder slot layout differs flags: /O2 /MD /Gy /TP /arch:SSE /GS-
+00609e50 0 nonmatching: moved from slices/s00609790/s00609790.cpp (DomainMatches with HostRef)
+0060a720 384 regalloc: ApplyURLDefaults: complete; W4 12-15: writing pCookie->mDomain each time (no string8& domain) gives retail's per-call lea [ebp+0x28] and swapping DomainMatches to (host, domain) gives its edi=domain/host-on-stack convention (178 -> 103 diff lines, 562 vs 571 B); left: retail recomputes end-begin after find() where cl CSEs it, and the else-arm/compare block layout; prove.py UNKNOWN (angr timeout 300s, L1); /GL+LTCG worse

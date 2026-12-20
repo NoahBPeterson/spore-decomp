@@ -28,3 +28,7 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?PopulateLoadDialogGridWithLevels@cGameEditInputStrategyForGrid@@QAEXXZ  00d16960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d18cd0@@YAXPAI0UcPropertyListNameSortForHeap@@@Z  00d18cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d18d60@@YAXPAI0UcPropertyListNameSortForHeap@@@Z  00d18d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?HotloadLevelEditorProp@cGameEditInputStrategy@port_00d160c0@@QAEXXZ  00d160c0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?RemoveDead@Selection@port_00d164d0@@QAEXXZ  00d164d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$quick_sort@PAIUcPropertyListNameSort_s00d1_78a0@@@eastl@@YAXPAI0UcPropertyListNameSort_s00d1_78a0@@@Z  00d1a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$sort@PAIUcPropertyListNameSort_s00d1_78a0@@@eastl@@YAXPAI0UcPropertyListNameSort_s00d1_78a0@@@Z  00d1a250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

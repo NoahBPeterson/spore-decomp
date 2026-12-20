@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/_at_00ea0000.cpp  ?Write@cPlaceableSound@@QAE_NPAX@Z  00eac360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ea0000.cpp  ?Destroy@cPlaceableSound@@QAEPAU1@E@Z  00eac4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ea0000.cpp  ?Update@cPlaceableSound@@QAEXXZ  00eabf30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ea0000.cpp  ?Update@cCityMusicViewer@Audio@SP@@QAEXXZ  00ea4520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
