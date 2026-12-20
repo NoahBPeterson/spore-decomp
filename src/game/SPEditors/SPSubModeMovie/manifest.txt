@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?Init@cDialog2@@QAE_NXZ  0063b5c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSubModeMovie.cpp  ?SetDialogText@cConnectingDialog@?A0x8f66d592@@QAEXH@Z  0063b640  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSubModeMovie.cpp  ?SetDialogText@cConnectingDialog@?A0xd9c8ec57@@QAEXH@Z  0063b640  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?OnKeyDown@cSPPlayModeSubModeMovie@SP@@UAE_NII@Z  0063b730  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?FUN_0063b760@cSPPlayModeSubModeMovie@@QAEXXZ  0063b760  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?SetState2@cSPPlayModeSubModeMovie@@QAEXXZ  0063b7b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -59,6 +59,7 @@
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?FUN_00f04d10@cScenarioYouTube@Simulator@@QAEXH@Z  00f04d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?HandleMessage@cMovieHandler@@QAE_NIPAUcMsg@@@Z  0063d2f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?SelectRecording@cSPPlayModeSubModeMovie_s00f0_5ee0@SP@@QAE_NPAHPAX@Z  00f066c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModeMovie.cpp  ?Update@cSPPlayModeSubModeMovie_s00f0_5ee0@SP@@QAEXI@Z  00f067b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?FUN_0063caf0@cSPPlayModeSubModeMovie_s0063_caf0@@QAEXPAUSubModeParams@@@Z  0063caf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?SaveUploadSettings@Movie@@QAEXXZ  00f055c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?FUN_0063dc40@cSPPlayModeSubModeMovie_s0063_d9e0@@QAEXXZ  0063dc40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -175,6 +175,13 @@ struct MutexScopedLock {
     ~MutexScopedLock() { mpMutex->Unlock(); }
 };
 
+// Same-TU, noinline stand-in used to reproduce the codegen of 0x00692640.
+struct MutexScopedLock_s006925c0 {
+    Mutex& mMutex;
+    MutexScopedLock_s006925c0(Mutex& m) : mMutex(m) { mMutex.Lock(g_MutexFlags); }
+    ~MutexScopedLock_s006925c0() { mMutex.Unlock(); }
+};
+
 struct TimeBudget {
     uint32_t reserved[6];
     long long mDeadline;
@@ -313,6 +320,8 @@ public:
     void WakeUp();  // 0x006915c0
     void FailNonRunnableJobsExt();  // 0x006910a0
     unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
+    void WaitForJob_s006925c0(cJobData* job);  // 0x00692640
+    __declspec(noinline) void WaitForJobUnderLock_s006925c0(MutexScopedLock_s006925c0* lock, cJobData* job);
 };
 
 struct cJobThreadExt : public cJobThread {
@@ -1119,6 +1128,63 @@ void cJobManager::PromoteJobPriorityUnderLock(cJobData& job, int priority)
     }
 }
 
+// ---- byte-exact from match/slices/s00690930/s00690930.cpp ----
+struct C_00690540_s00690930 { int FUN_00690540(unsigned int); };              // 0x00690540  cJobManager::ScheduleJob
+struct C_00690b50_s00690930 { int FUN_00690b50(unsigned int, unsigned int); }; // 0x00690b50  cJobManagerExt::CheckDependentPriority
+
+// @ 0x00690930
+extern "C" int __fastcall FUN_00690930(char* self, int edx_unused, int a4, int a8)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    t1000 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1004) + 72));
+    t1008 = (int)((int)(self));
+    *(int*)((char*)(t1004) + 72) = (int)(t1000);
+    if ((int)*(int*)((char*)(t1004) + 28) == (int)3) {
+        t1009 = (int)(*(int*)((char*)(t1004) + 4));
+        t1010 = (int)(*(int*)((char*)(t1004)));
+        *(int*)((char*)(t1009)) = (int)(t1010);
+        *(int*)((char*)(t1010) + 4) = (int)(t1009);
+        *(int*)((char*)(t1004) + 4) = (int)((int)0);
+        *(int*)((char*)(t1004)) = (int)((int)0);
+        t1011 = (int)(*(int*)((char*)(t1008) + 96));
+        t1012 = (int)(t1008 + (int)92);
+        *(int*)((char*)(t1004) + 4) = (int)(t1011);
+        *(int*)((char*)(t1004)) = (int)(t1012);
+        *(int*)((char*)(t1012) + 4) = (int)(t1004);
+        t1013 = (int)(*(int*)((char*)(t1004) + 4));
+        *(int*)((char*)(t1013)) = (int)(t1004);
+        t1014 = (int)(t1008);
+        *(int*)((char*)(t1004) + 28) = (int)((int)2);
+        t1000 = (int)((C_00690540_s00690930*)(t1014))->FUN_00690540((unsigned int)(t1004));
+    }
+    t1017 = (int)(t1004 + (int)56);
+    t1018 = (int)(*(int*)((char*)(t1017)));
+    if (t1018 != t1017) {
+        do {
+            t1019 = (int)(*(int*)((char*)(t1018) + 16));
+            t1020 = (int)(t1008);
+            t1000 = (int)((C_00690b50_s00690930*)(t1020))->FUN_00690b50((unsigned int)(t1019), (unsigned int)(t1005));
+            t1018 = (int)(*(int*)((char*)(t1018)));
+        } while (t1018 != t1017);
+    }
+    return (int)(t1000);
+}
+
 // 0x00690930: not byte-exact; the byte-exact version is in match/slices/s00690930/s00690930.cpp
 void cJobManagerExt::SetJobPriorityUnderLock(cJobData* job, int priority)
 {
@@ -1150,6 +1216,31 @@ void* ProfTable_DoInsertValue(void* self, void* result, void* key)
 {
     (void)self; (void)result; (void)key;
     return 0;
+}
+
+// ---- byte-exact from match/slices/s00690b50/s00690b50.cpp ----
+struct C_0068ffb0_s00690b50 { int FUN_0068ffb0(unsigned int); };               // 0x0068ffb0  GetMaxDependentPriority
+struct C_00690930_s00690b50 { int FUN_00690930(unsigned int, unsigned int); }; // 0x00690930  cJobManagerExt::SetJobPriorityUnderLock
+
+// @ 0x00690b50
+extern "C" void __fastcall FUN_00690b50(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1009;
+    int t1010;
+    t1003 = (int)((int)(a4));
+    t1004 = (int)(*(int*)((char*)(t1003) + 72));
+    t1006 = (int)((int)(self));
+    if (t1004 == (int)(a8)) {
+        t1009 = (int)((C_0068ffb0_s00690b50*)((int)(self)))->FUN_0068ffb0((unsigned int)(t1003));
+        if (t1009 < t1004) {
+            t1010 = (int)(t1006);
+            t1009 = (int)((C_00690930_s00690b50*)(t1010))->FUN_00690930((unsigned int)(t1003), (unsigned int)(t1009));
+        }
+    }
+    return;
 }
 
 // 0x00690b50: not byte-exact; the byte-exact version is in match/slices/s00690b50/s00690b50.cpp
@@ -1617,6 +1708,29 @@ bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWai
 {
     MutexScopedLock lock(&mMutex);
     return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
+}
+
+// ---- byte-exact from match/slices/s006925c0/s006925c0.cpp ----
+// Same-TU __declspec(noinline) stand-in for 0x00692150 (in retail both live in the
+// same TU, so cl knows WaitForJobUnderLock does not overwrite lock->mMutex).
+__declspec(noinline) void cJobManagerExt::WaitForJobUnderLock_s006925c0(MutexScopedLock_s006925c0* lock, cJobData* job)
+{
+    if (job) lock->mMutex.Unlock();
+}
+
+// @ 0x00692640
+void cJobManagerExt::WaitForJob_s006925c0(cJobData* job)
+{
+    MutexScopedLock_s006925c0 lock(mMutex);
+    WaitForJobUnderLock_s006925c0(&lock, job);
+}
+
+// @ 0x006926b0
+void cJob::Wait()
+{
+    cJobData* p = static_cast<cJobData*>(this);
+    static_cast<cJobManagerExt*>(static_cast<cJobData*>(this)->mpManager)->WaitForJob_s006925c0(p);
+    return;
 }
 
 // globals this file uses, with the values the game starts with

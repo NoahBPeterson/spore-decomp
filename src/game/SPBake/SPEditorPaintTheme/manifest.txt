@@ -36,3 +36,7 @@
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?GetMostFrequentPaintFromMapList@cSPEditorPaintThemeRetail@SP@@QAEHPAUtSPEditorPaint@2@PAUPaintMapVector@@H@Z  004b33e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?ExtractSkinPaintData@cSPEditorPaintThemeRetail@SP@@QAE_NPAVcSPEditorModel@2@PAVcSPPalette@2@I@Z  004b4470  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorPaintTheme.cpp  ?FindOrInsert@PaintModelTree@@QAEPAUPaintMapVector@@PBI@Z  004b5080  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FUN_004b25e0@D_004b25e0@@QAEXXZ  004b25e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FUN_004b3910@D_004b3910@@QAE_NHHH@Z  004b3910  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FUN_004b3a50@D_004b3a50@@QAE_NHHH@Z  004b3a50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorPaintTheme.cpp  ?FUN_004b5440@D_004b5440@@QAEXXZ  004b5440  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

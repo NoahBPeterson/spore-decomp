@@ -7777,6 +7777,12 @@ bool IHandlerRC::HandleMessage(unsigned int msgId, void* arg)
     return false;
 }
 
+// @ 0x007c12a0
+ContentValidationSummarizer::ContentValidationSummarizer()
+    : m64(-1), m68(-1), m6c(0), m70(0), m74(0x10), m78(0)
+{
+}
+
 // @ 0x007c1330
 ContentValidationSummarizer::~ContentValidationSummarizer()
 {

@@ -4,3 +4,9 @@
 ../src/game/UTFSpore_Win32/t2k.cpp  _T2K_TransformXFunits  008bfdb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  _T2K_TransformYFunits  008bfe10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2k.cpp  ?New_dropoutAdaptationClass@@YAPAUDropoutAdaptation@@HPAUtsiMemObject@@@Z  008bf2b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _NewT2K  008bfac0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _T2K_RenderGlyph  008c1c30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _T2K_SetNameString  008c1e20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _DeleteT2K  008c1f20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _T2K_GetGlyphIndex  008c2070  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2k.cpp  _FF_GlyphExists  008c20d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

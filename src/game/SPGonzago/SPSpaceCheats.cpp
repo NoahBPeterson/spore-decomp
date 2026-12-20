@@ -1970,6 +1970,22 @@ int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)
 
 // ---- items of slice s01022fd0 begin
 namespace SP { namespace nSpaceCheats {
+struct cGameNounManager_s01022fd0 { void* GetAllNouns(); };      // 0x00B1F9B0
+cGameNounManager_s01022fd0* NounManager();                        // 0x00B3D300
+struct NounListLink_s01022fd0 { NounListLink_s01022fd0* mpNext; };
+struct NounListHead_s01022fd0 {
+    virtual void vf00(); virtual void vf04(); virtual void vf08();
+    virtual void* Verify(void* magic);                          // vtable +0x0c
+    uint32_t mPad04[2];                                         // 0x004..0x00c
+};
+struct ListedNoun_s01022fd0 : NounListHead_s01022fd0, NounListLink_s01022fd0 {};
+struct cCommandMission {
+    virtual void ParseLine(EA::ArgScript::cArguments_s0102_3fc0* args);
+    virtual void vf04(); virtual void vf08();
+    virtual void Execute(EA::ArgScript::cArguments_s0102_3fc0* args); // 0x01023FC0
+    EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;      // +0x04
+    void* VerifyMission(uint32_t id);                            // 0x01022FD0
+};
 void FUN_00b2af00(void* a, void* b);                            // 0x00B2AF00
 void FUN_01010c20(int** a, int** b, LayoutRefCmp cmp);          // 0x01010C20
 void FUN_0100fee0(int** a, int b, int c, int d);                // 0x0100FEE0
@@ -1989,6 +2005,21 @@ struct RefObj_s01023270 {
     virtual void AddRef();
     virtual void Release();
 };
+}}
+
+// @ 0x01022fd0
+namespace SP { namespace nSpaceCheats {
+void* cCommandMission::VerifyMission(uint32_t id)
+{
+    NounListLink_s01022fd0* anchor = (NounListLink_s01022fd0*)NounManager()->GetAllNouns();
+    ListedNoun_s01022fd0* cur = static_cast<ListedNoun_s01022fd0*>(anchor->mpNext);
+    for (ListedNoun_s01022fd0* end = static_cast<ListedNoun_s01022fd0*>(anchor); cur != end;
+         cur = static_cast<ListedNoun_s01022fd0*>(cur->mpNext)) {
+        if (cur == (ListedNoun_s01022fd0*)id && id != 0)
+            return ((ListedNoun_s01022fd0*)id)->Verify((void*)0x2aa5ada);
+    }
+    return 0;
+}
 }}
 
 // @ 0x01023030
@@ -2017,6 +2048,22 @@ LayoutNode* FUN_01023180(LayoutNode* begin, LayoutNode* end, LayoutNode* out)
         }
     }
     return out;
+}
+}}
+
+// @ 0x010231e0
+namespace SP { namespace nSpaceCheats {
+void __stdcall FUN_010231e0(LayoutNode* begin, LayoutNode* end)
+{
+    for (; begin < end; begin += 1) {
+        RbNode_s01023180* node = (RbNode_s01023180*)begin->mpSubtree;
+        while (node != 0) {
+            begin->DoNukeSubtree(node->mpKey);
+            RbNode_s01023180* next = node->mpNext;
+            operator delete[](node);
+            node = next;
+        }
+    }
 }
 }}
 
@@ -2075,6 +2122,252 @@ void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
     for (; 4 < (int)(n & 0xfffffffc); n -= 4) {
         FUN_01023070(begin, end, cmp);
         --end;
+    }
+}
+}}
+
+// ---- collaborators of the cheat-command Execute functions of slice s01022fd0 ----
+namespace SP { namespace nSpaceCheats {
+struct cBehaviorHost_s01023be0 { void FUN_01034b90(void* p); };      // 0x01034B90
+cBehaviorHost_s01023be0* FUN_00b3d470();                             // 0x00B3D470
+void* FUN_01021230();                                                // 0x01021230
+struct cAvatarOwner_s01023be0 { void* GetAvatar(); };                 // 0x00B1FDB0
+struct cCommandAri {
+    virtual void ParseLine();
+    virtual void vf04(); virtual void vf08();
+    virtual void Execute(EA::ArgScript::cArguments* args);           // 0x01023BE0
+    void* mpFormatParser;                                            // +0x04
+};
+struct cCommandToolCheat {
+    virtual void ParseLine();
+    virtual void vf04(); virtual void vf08();
+    virtual void Execute(EA::ArgScript::cArguments_s0102_3fc0* args); // 0x010234A0
+    EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;           // +0x04
+};
+// cCommandMission::Execute (0x01023FC0) collaborators
+struct cSPMission_s01023fc0 {
+    void Accept();                                                   // 0x00C485B0
+    void Complete();                                                 // 0x00C485E0
+    void Fulfill();                                                  // 0x00C485F0
+    void Abort();                                                    // 0x00C485D0
+    void Fail();                                                     // 0x00C485F0
+    void* mpParentMission;                                           // +0x17C
+    eastl::string16_s0102_3fc0* GetName(eastl::string16_s0102_3fc0* out); // 0xA0
+};
+struct MissionList_s01023fc0 {
+    cSPMission_s01023fc0** mpBegin;
+    cSPMission_s01023fc0** mpEnd;
+    cSPMission_s01023fc0** mpCapacity;
+    uint32_t mExtra[2];
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+};
+struct cSPMissionManager_s01023fc0 {
+    cSPMission_s01023fc0* CreateMissionFromID(uint32_t id, void* planetRecord, void* target, int flag); // 0x00FEC590
+    MissionList_s01023fc0* GetMissionList();                         // 0x00FEDD50
+    int GetNumNonEventMissions(bool b);                               // 0x00FEDD80
+    int GetNumEventMissions();                                        // 0x00FEDDF0
+    bool ToggleDebugDraw();                                           // 0x00FEBA50
+    void SetNextMissionID(uint32_t id);                               // 0x007CD950
+};
+cSPMissionManager_s01023fc0* GetMissionManager_s01023fc0();          // 0x00FEB9F0
+struct cPlanet_s01023fc0 {
+    uint32_t pad[0x13c / 4];
+    void* mpPlanetRecord;                                            // +0x13C
+    void* GetOrbitTarget();                                          // 0x00C71E30
+};
+struct cUIManager_s01023fc0 { void ShowMissionUI(void* arg); };       // 0x00E190C0
+cUIManager_s01023fc0* GetUIManager_s01023fc0();                       // 0x00B3D3F0
+}}
+
+// @ 0x010234a0
+namespace SP { namespace nSpaceCheats {
+void cCommandToolCheat::Execute(EA::ArgScript::cArguments_s0102_3fc0* args)
+{
+    int numArgs = args->NumArguments();
+    if (numArgs == 4) {
+        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+    } else if (numArgs == 3) {
+        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+    } else if (numArgs == 2) {
+        EA::ArgScript::Output(mpFormatParser, "%s\n", args->operator[](1));
+    }
+}
+}}
+
+// @ 0x01023be0
+namespace SP { namespace nSpaceCheats {
+void cCommandAri::Execute(EA::ArgScript::cArguments* args)
+{
+    if (args->HasFlag("preroll")) {
+        FUN_00b3d470()->FUN_01034b90(FUN_01021230());
+        return;
+    }
+    if (args->HasFlag("demo")) {
+        FUN_01021300();
+        return;
+    }
+    if (args->HasFlag("monolith")) {
+        FUN_01021300();
+        return;
+    }
+    if (args->HasFlag("ctmg")) {
+        FUN_01021300();
+        return;
+    }
+    if (args->HasFlag("war")) {
+        void* empire = FUN_01021300();
+        void* game = SpaceGameGet();
+        char* p = (char*)game;
+        int* vec = (int*)(p + 0x30);
+        int count = (vec[1] - vec[0]) / 4;
+        for (int i = 0; i < count; ++i) {
+            void* avatar = ((cAvatarOwner_s01023be0*)vec[i])->GetAvatar();
+            void* other = StarManager()->GetEmpireByID((uint32_t)avatar);
+            (void)other; (void)empire;
+        }
+        return;
+    }
+}
+}}
+
+// @ 0x01023fc0
+namespace SP { namespace nSpaceCheats {
+void cCommandMission::Execute(EA::ArgScript::cArguments_s0102_3fc0* args)
+{
+    int numArgs = args->NumArguments();
+    if (numArgs <= 1)
+        return;
+
+    eastl::sim_string_s0102_3fc0 sub(args->operator[](1));
+
+    if (sub == "create") {
+        if (numArgs > 2) {
+            if (SP::SpaceGameGet()) {
+                cPlanet_s01023fc0* planet = (cPlanet_s01023fc0*)cSPLivingUniverse::GetActivePlanet();
+                if (!planet) {
+                    EA::ArgScript::Output(mpFormatParser, "You need to be planet-side to create a mission\n");
+                    return;
+                }
+                eastl::string typeName(args->operator[](2));
+                void* target = planet->GetOrbitTarget();
+                cSPMission_s01023fc0* mission = GetMissionManager_s01023fc0()->CreateMissionFromID(
+                    SPIDFromName(typeName.c_str()), planet->mpPlanetRecord, target, 0);
+                if (mission) {
+                    mission->Accept();
+                    EA::ArgScript::Output(mpFormatParser, "Mission 0x%X is created.\n", mission);
+                } else {
+                    EA::ArgScript::Output(mpFormatParser, "Mission creation failed, perhaps it was unable to find a suitable planet.\n");
+                }
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Can only create a mission while on the planet\n");
+            }
+        } else {
+            EA::ArgScript::Output(mpFormatParser, "Usage: mission create <typename>\n");
+        }
+    } else if (sub == "complete") {
+        if (numArgs > 2) {
+            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            if (id) {
+                if (NounManager()) {
+                    cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
+                    if (mission) {
+                        mission->Complete();
+                        EA::ArgScript::Output(mpFormatParser, "Mission 0x%X is completed. \n", mission);
+                    } else {
+                        EA::ArgScript::Output(mpFormatParser, "No mission with ID:0x%X\n", id);
+                    }
+                } else {
+                    EA::ArgScript::Output(mpFormatParser, "Noun Manager Error\n");
+                }
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Invalid ID:0x%X\n", 0);
+            }
+        } else {
+            EA::ArgScript::Output(mpFormatParser, "Usage: mission complete <id>\n");
+        }
+    } else if (sub == "fulfill") {
+        if (numArgs > 2) {
+            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            if (id) {
+                if (NounManager()) {
+                    cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
+                    if (mission) {
+                        mission->Fulfill();
+                        EA::ArgScript::Output(mpFormatParser, "Mission 0x%X is fulfilled. \n", mission);
+                    } else {
+                        EA::ArgScript::Output(mpFormatParser, "No mission with ID:0x%X\n", id);
+                    }
+                } else {
+                    EA::ArgScript::Output(mpFormatParser, "Noun Manager Error\n");
+                }
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Invalid ID:0x%X\n", 0);
+            }
+        }
+    } else if (sub == "abort") {
+        if (numArgs > 2) {
+            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            if (id) {
+                if (NounManager()) {
+                    cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
+                    if (mission) {
+                        mission->Abort();
+                        EA::ArgScript::Output(mpFormatParser, "Mission 0x%X is aborted.\n", mission);
+                    } else {
+                        EA::ArgScript::Output(mpFormatParser, "No mission with ID:0x%X\n", id);
+                    }
+                } else {
+                    EA::ArgScript::Output(mpFormatParser, "Noun Manager Error\n");
+                }
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Invalid ID:0x%X\n", 0);
+            }
+        } else {
+            EA::ArgScript::Output(mpFormatParser, "Usage: mission abort <id>\n");
+        }
+    } else if (sub == "fail") {
+        if (numArgs > 2) {
+            uint32_t id = mpFormatParser->ParseInt(args->operator[](2));
+            if (id) {
+                if (NounManager()) {
+                    cSPMission_s01023fc0* mission = (cSPMission_s01023fc0*)VerifyMission(id);
+                    if (mission)
+                        mission->Fail();
+                    else
+                        EA::ArgScript::Output(mpFormatParser, "No mission with ID:0x%X\n", id);
+                } else {
+                    EA::ArgScript::Output(mpFormatParser, "Noun Manager Error\n");
+                }
+            } else {
+                EA::ArgScript::Output(mpFormatParser, "Invalid ID:0x%X\n", 0);
+            }
+        } else {
+            EA::ArgScript::Output(mpFormatParser, "Usage: mission fail <id>\n");
+        }
+    } else if (sub == "list") {
+        MissionList_s01023fc0 list(*GetMissionManager_s01023fc0()->GetMissionList());
+        for (cSPMission_s01023fc0** it = list.mpBegin; it != list.mpEnd; ++it) {
+            cSPMission_s01023fc0* mission = *it;
+            eastl::string16_s0102_3fc0 name;
+            const char* suffix = mission->mpParentMission ? "(sub-mission)" : "";
+            const wchar_t* text = mission->GetName(&name)->c_str();
+            EA::ArgScript::Output(mpFormatParser, "\t- ID:0x%X, %ls %s\n", mission, text, suffix);
+        }
+        EA::ArgScript::Output(mpFormatParser, "Total %d missions. ", list.size());
+        EA::ArgScript::Output(mpFormatParser, "(Regular: %d, Event: %d)\n",
+            GetMissionManager_s01023fc0()->GetNumNonEventMissions(false), GetMissionManager_s01023fc0()->GetNumEventMissions());
+    } else if (sub == "debugdraw" || sub == "dd") {
+        if (GetMissionManager_s01023fc0()->ToggleDebugDraw())
+            EA::ArgScript::Output(mpFormatParser, "Enabled debug draw mission lines.\n");
+        else
+            EA::ArgScript::Output(mpFormatParser, "Disabled debug draw mission lines.\n");
+    } else if (sub == "next") {
+        eastl::string typeName(args->operator[](2));
+        GetMissionManager_s01023fc0()->SetNextMissionID(SPIDFromName(typeName.c_str()));
+    } else if (sub == "ui") {
+        GetUIManager_s01023fc0()->ShowMissionUI(0);
+    } else {
+        EA::ArgScript::Output(mpFormatParser, "Command 'mission' did not understand argument");
     }
 }
 }}

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextScript.cpp  ?GetScriptFromChar@Text@EA@@YA?AW4Script@12@_W@Z  00893fc0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/UTFSpore_Win32/EATextScript/inc

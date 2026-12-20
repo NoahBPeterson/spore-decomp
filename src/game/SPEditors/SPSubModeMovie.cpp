@@ -2204,6 +2204,9 @@ struct CPropList { CPropList* init(); };      // 0x6a1c40
 
 // ---- items of slice s00f05ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_15ad4a4[];
+extern "C" char g_15ad468[];
+extern "C" char g_15ad474[];
+extern "C" char g_15ad480[];
 #pragma warning(disable: 4100)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -2324,6 +2327,8 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
     void FUN_00f041a0();                              // 0x00f041a0
     void FUN_00f044d0();                              // 0x00f044d0
     void FUN_00f04070(int);                           // 0x00f04070
+    void FUN_00f05d00();                              // 0x00f05d00
+    void FUN_00f055c0();                              // 0x00f055c0
 
     MovieHandler* GetHandlerSub() { return static_cast<MovieHandler*>(this); }
 };
@@ -4677,6 +4682,83 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::SelectRecording(int* pIndex, void* 
     if (o != 0)
         ((CEdObj*)o)->Method(bVar6);
     return sel;
+}
+
+void __cdecl FUN_0063bc10(int);                       // 0x0063bc10
+void __cdecl FUN_0063c060(int);                       // 0x0063c060
+void __cdecl FUN_0063bd50();                          // 0x0063bd50
+void __cdecl FUN_0063be00();                          // 0x0063be00
+
+// @ 0x00f067b0
+void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::Update(u32 dt)
+{
+    if (*(long long*)&mPropList != 0) {
+        long long now;
+        QueryPerformanceCounter(&now);
+        if (mDeadline - now < 0) {
+            mPropList.SetBoolProperty();
+            mf8 = false;
+            FUN_00f04070(1);
+        }
+    }
+    if (m78) {
+        m74 += dt;
+        if ((int) m74 > 500) {
+            ((UI_s00f0_31a0*)this)->f03e40();
+            m74 = 0;
+        }
+    }
+    if (mbe && mbd) {
+        if (mbc) {
+            void* cm = SP::ConfigManager();
+            ((FnU0) VT(cm, 0x3c))(cm);
+            FUN_00f055c0();
+            FUN_0063bd50();
+            FUN_00f05d00();
+        } else {
+            FUN_0063c060(0);
+            FUN_0063bc10(0);
+            if (mc8 == 0x193)
+                FUN_00f03d20();
+            else
+                FUN_00f03d50();
+        }
+        mbe = false;
+    }
+    if (mc1 && mc0) {
+        if (mbf) {
+            FUN_0063be00();
+            bool ytProp = false;
+            GetBoolProperty((IPropList*)gAppProperties_s00f0_5110, 0x566387e, &ytProp);
+            if (ytProp != 0)
+                PostRecordingDone();
+            else {
+                mc3 = true;
+                mc4 = true;
+                mc2 = false;
+            }
+        } else {
+            FUN_0063c060(0);
+            FUN_0063bc10(0);
+            FUN_00809db0(GetHandlerSub(), (void const*)((int)g_15ad468));
+            mDialog = 4;
+        }
+        mc1 = false;
+    }
+    if (mc3 && mc4) {
+        if (mc2) {
+            FUN_0063c060(1);
+            FUN_00809db0(GetHandlerSub(), (void const*)((int)g_15ad480));
+            mc3 = false;
+            mDialog = 5;
+            return;
+        }
+        FUN_0063c060(0);
+        FUN_0063bc10(1);
+        FUN_00809db0(GetHandlerSub(), (void const*)((int)g_15ad474));
+        mDialog = 6;
+        mc3 = false;
+    }
 }
 
 // @ 0x00f06d40

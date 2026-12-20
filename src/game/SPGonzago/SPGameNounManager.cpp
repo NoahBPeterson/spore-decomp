@@ -2240,6 +2240,18 @@ unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
     return id;
 }
 
+// @ 0x00b1fa70
+const char* __stdcall FUN_00b1fa70(int) { return "cCollectableItems"; }
+
+// @ 0x00b1fad0
+const char* __stdcall FUN_00b1fad0(int) { return "cCommEvent"; }
+
+// @ 0x00b1fb30
+const char* __stdcall FUN_00b1fb30(int) { return "cEventLogCommItem"; }
+
+// @ 0x00b1fba0
+const char* __stdcall FUN_00b1fba0(int) { return "cSolarSystem"; }
+
 // @ 0x00b1fbb0
 bool InitStateOwner::SubsystemReady(int mode)
 {
@@ -2832,6 +2844,198 @@ void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* 
     (void)a; (void)b;
     return 0;
 }
+
+// @ 0x00b21340
+struct C_00ba8420_s00b21340 { void FUN_00ba8420(unsigned int, unsigned int, unsigned int); };
+struct C_00e5c780_s00b21340 { void FUN_00e5c780(unsigned int, unsigned int); };
+struct il2c_w1_s00b21340 { int x; };
+extern "C" int __fastcall FUN_00b21340(char* self, int edx_unused, int a4, int a8, il2c_w1_s00b21340 a12, int a16, int a20)
+{
+    int t1004;
+    int v_l16[2];
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1042;
+    int t1046;
+    t1004 = (int)((int)(self));
+    t1007 = (int)(t1004 + (int)152);
+    t1008 = (int)(t1007);
+    ((C_00e5c780_s00b21340*)(t1008))->FUN_00e5c780((unsigned int)(((int)((int)&v_l16))), (unsigned int)(((int)((int)&a20))));
+    t1012 = (int)((*(int*)&v_l16[0]));
+    if (t1012 == ((int)(t1004 + (int)156))) {
+        int v_l8[2];
+        t1014 = (int)((int (__cdecl*)(void))((int)(a4)))();
+        t1017 = (int)(t1014);
+        t1018 = (int)((int)(a20));
+        *(unsigned char*)&(a4) = (unsigned char)((int)0);
+        t1019 = (int)((int)(a4));
+        (*(int*)&v_l16[0]) = (int)(t1018);
+        t1022 = (int)(t1007);
+        (*(int*)&v_l16[1]) = (int)(t1017);
+        ((C_00ba8420_s00b21340*)(t1022))->FUN_00ba8420((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)((int)&v_l16))), (unsigned int)(t1019));
+    } else {
+        t1017 = (int)(*(int*)((char*)(t1012) + 20));
+    }
+    if ((unsigned char)*(unsigned char*)((char*)(t1017)) != (unsigned char)0) {
+        ((void (__cdecl*)(unsigned int))((int)(a8)))((unsigned int)(t1017));
+        t1029 = (int)(*(int*)((char*)(t1004) + 120));
+        t1030 = (int)(t1004 + (int)120);
+        if (t1029 != (int)0) {
+            t1031 = (int)(t1029 + (int)(-12));
+        } else {
+            t1031 = (int)((int)0);
+        }
+        if (t1030 != (int)0) {
+            t1032 = (int)(t1030 + (int)(-12));
+        } else {
+            t1032 = (int)((int)0);
+        }
+        if (t1031 != t1032) {
+            t1034 = (int)((int)(a16));
+            do {
+                t1035 = (int)((int)(a20));
+                t1036 = (int)((int (__cdecl*)(int, int))(t1034))((int)(t1031), (int)(t1035));
+                if ((unsigned char)(t1036) != (unsigned char)0) {
+                    ((void (__cdecl*)(unsigned int, unsigned int))((int)(a12.x)))((unsigned int)(t1017), (unsigned int)(t1031));
+                }
+                t1042 = (int)(*(int*)((char*)(t1031) + 12));
+                if (t1042 != (int)0) {
+                    t1031 = (int)(t1042 + (int)(-12));
+                } else {
+                    t1031 = (int)((int)0);
+                }
+            } while (t1031 != t1032);
+        }
+        *(unsigned char*)((char*)(t1017)) = (unsigned char)((int)0);
+    }
+    t1046 = (int)(t1017);
+    return (int)(t1046);
+}
+
+// @ 0x00b214e0
+namespace port_00b214e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    String mKey;            // +0x10
+    int    mValue;          // +0x20
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+};
+// eastl::map<string, ...>
+struct NameMap {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator find(const String& key) const;
+};
+// Its body is here, as in the original template: cl then knows that the lookup does not change the key.
+extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+static __forceinline int Compare(const String& a, const String& b)
+{
+    const int nLengthA = a.mpEnd - a.mpBegin;
+    const int nLengthB = b.mpEnd - b.mpBegin;
+    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!(((const ValueNode*)pCurrent)->mKey < key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    if (pRangeEnd != &mAnchor && !(key < ((const ValueNode*)pRangeEnd)->mKey))
+        return Iterator(pRangeEnd);
+    return Iterator(&mAnchor);
+}
+extern NameMap gNames;      // 0x01568530
+
+// @ 0x00b214e0
+int __cdecl FindIndex(const char* pName)
+{
+    const Iterator it = gNames.find(String(pName));
+    if (it.mpNode != gNames.end().mpNode)
+        return it->mValue;
+    return -1;
+}
+}  // namespace port_00b214e0
 
 // @ 0x00b21490
 char* FUN_00b21490(int clsid)
@@ -4205,6 +4409,52 @@ void FUN_00b25cd0()
     InitClassRegistry(&g_classRegistry1, 2, (int)g_145ea48, FUN_013c2020);
     InitClassRegistry(&g_classRegistry2, 4, (int)g_145ea80, FUN_013c2010);
     InitClassRegistry(&g_classRegistry3, 8, (int)g_145eac8, FUN_013c2000);
+}
+
+// @ 0x00b25e80
+struct il2c_vc0_s00b25e80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct C_00b25cd0_s00b25e80 { void FUN_00b25cd0(); };
+struct C_00b215a0_s00b25e80 { void FUN_00b215a0(); };
+extern "C" void __fastcall FUN_00b25e80(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1010;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1022;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(t1003 + (int)(-4));
+    t1006 = (int)(t1004);
+    ((C_00b25cd0_s00b25e80*)(t1006))->FUN_00b25cd0();
+    t1010 = (int)(t1004);
+    ((C_00b215a0_s00b25e80*)(t1010))->FUN_00b215a0();
+    t1016 = (int)EA_Messaging_GetServer();
+    t1017 = (int)(t1016);
+    *(int*)((char*)(t1003) + 60) = (int)(t1017);
+    *(int*)((char*)(t1003) + 64) = (int)(t1004);
+    *(int*)((char*)(t1003) + 68) = (int)((int)g_timelineEvents);
+    *(int*)((char*)(t1003) + 72) = (int)((int)3);
+    *(int*)((char*)(t1003) + 76) = (int)((int)0);
+    if (t1017 != (int)0) {
+        if (t1004 != (int)0) {
+            t1018 = (int)((int)0);
+            do {
+                t1019 = (int)(*(int*)((char*)(t1018) + (int)g_timelineEvents));
+                t1022 = (int)(t1017);
+                t1016 = (int)((il2c_vc0_s00b25e80*)(t1022))->s9((int)(t1004), (int)(t1019));
+                t1018 = (int)(t1018 + (int)4);
+            } while ((unsigned int)(t1018) < (unsigned int)12);
+        }
+    }
+    return;
 }
 
 // 0x00b25e80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b25e80/s00b25e80.cpp

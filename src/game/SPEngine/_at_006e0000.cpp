@@ -74,11 +74,23 @@ void __stdcall CommandDumpVertex(EA::ArgScript::cArguments* args)
         VisitCharts();
 }
 
+// @ 0x006e1060
+const char* __stdcall CommandDumpVertexHelp(int)
+{
+    return "vb -<used> dumps information about the RenderWare vertex buffer free (or used) lists.";
+}
+
 // @ 0x006e1070
 void __stdcall CommandDumpIndex(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("used"))
         VisitIndexBuffers();
+}
+
+// @ 0x006e1090
+const char* __stdcall CommandDumpIndexHelp(int)
+{
+    return "vb -<used> dumps information about the RenderWare index buffer free (or used) lists.";
 }
 
 // @ 0x006e10a0

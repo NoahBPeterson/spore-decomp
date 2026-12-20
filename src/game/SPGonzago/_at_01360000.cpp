@@ -95,6 +95,26 @@ float g_negativeHalfPi = 0.0f;                             // 0x015a3078
 float g_positiveHalfPi = 0.0f;                             // 0x015a307c
 #pragma warning(disable: 4100)
 
+// FNV1_String8 (0x00932e80) and the atexit helper used by the lifted initializers.
+extern "C" int __cdecl FUN_00932e80(...);                      // 0x00932e80
+extern "C" int __cdecl FUN_011e07ef(...);                      // 0x011e07ef
+
+// Dynamic-initializer globals: named settings registered with FNV1_String8.
+extern unsigned int g_0169d578, g_0169d57c, g_0169d5dc, g_0169d5e0;  // 0x0169d578, ...d57c, ...d5dc, ...d5e0
+extern unsigned int g_0169e2dc, g_0169e2e0;                    // 0x0169e2dc, 0x0169e2e0
+extern unsigned int g_016a0ca0, g_016a0ca4;                    // 0x016a0ca0, 0x016a0ca4
+extern unsigned int g_016a13fc, g_016a1400, g_016a15ec, g_016a15f0;  // 0x016a13fc, ...
+
+// Globals touched by the lifted initializers (each used as a byte-address; name gives its VA).
+extern "C" unsigned char g_013c60b0[], g_013c6140[], g_013c61e0[], g_013c61f0[], g_013c62b0[];
+extern "C" unsigned char g_014194ac[], g_0147d6e0[], g_0147d7f8[], g_0147d900[], g_0147d91c[], g_0147da50[];
+extern "C" unsigned char g_015a2ff8[];
+extern "C" unsigned char g_016a0e7c[], g_016a0e80[], g_016a0e84[], g_016a0e88[];
+extern "C" unsigned char g_016a0f0c[], g_016a0f10[], g_016a0f14[], g_016a0f18[];
+extern "C" unsigned char g_016a0fac[], g_016a0fb0[], g_016a0fb4[], g_016a0fb8[];
+extern "C" unsigned char g_016a0fbc[], g_016a0fc0[], g_016a0fc4[], g_016a0fc8[];
+extern "C" unsigned char g_016a107c[], g_016a1080[], g_016a1084[], g_016a1088[];
+
 // Simulator::Attribute -- one row of a reflected property table.
 namespace Simulator {
 struct Attribute {
@@ -142,6 +162,15 @@ cStimulus g_heardRagingRoarStimulus;              // 0x0169f134
 cStimulus g_heardSirenSongStimulus;               // 0x0169f178
 cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 
+// @ 0x01362760
+void FUN_01362760() { g_0169d578 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01362780
+void FUN_01362780() { g_0169d57c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+// @ 0x01362940
+void FUN_01362940() { g_0169d5dc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01362960
+void FUN_01362960() { g_0169d5e0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+
 // @ 0x01363fe0
 void FUN_01363fe0()
 {
@@ -160,6 +189,11 @@ void FUN_01364240()
     g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (fp)&Info_AddOffset, fn_00c143c0, fn_00c143e0, (fp)&NoOp, (fp)&ClearBuffer, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlObjectPtr);
 }
 
+// @ 0x01364a00
+void FUN_01364a00() { g_0169e2dc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01364a20
+void FUN_01364a20() { g_0169e2e0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+
 // @ 0x013674d0
 void init_169f0f0()
 {
@@ -173,6 +207,91 @@ void init_169f0f0()
                                          (unsigned int)SP::AddAlphaFade, (unsigned int)"HeardSirenSong");
     ((State44*)&g_wasMotherStimulus)->SetupAction(kStimulusMaxRange, 0, 0, 0, (unsigned int)"WasMother");
     atexit(&FUN_013c5790);
+}
+
+// @ 0x0136bb60
+void FUN_0136bb60() { g_016a0ca0 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0136bb80
+void FUN_0136bb80() { g_016a0ca4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// @ 0x0136c330
+extern "C" void __cdecl FUN_0136c330(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d6e0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0e80 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0e84 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0e7c);
+    *(int*)g_016a0e7c = (int)((int)g_014194ac);
+    *(int*)g_016a0e88 = (int)((int)0);
+    FUN_011e07ef((unsigned int)((int)g_013c60b0));
+    return;
+}
+
+// @ 0x0136c630
+extern "C" void __cdecl FUN_0136c630(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d7f8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0f10 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0f14 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0f0c);
+    *(int*)g_016a0f0c = (int)((int)g_014194ac);
+    *(int*)g_016a0f18 = (int)((int)15);
+    FUN_011e07ef((unsigned int)((int)g_013c6140));
+    return;
+}
+
+// @ 0x0136c990
+extern "C" void __cdecl FUN_0136c990(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d900), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0fb0 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0fb4 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0fac);
+    *(int*)g_016a0fac = (int)((int)g_014194ac);
+    *(int*)g_016a0fb8 = (int)((int)5);
+    FUN_011e07ef((unsigned int)((int)g_013c61e0));
+    return;
+}
+
+// @ 0x0136c9e0
+extern "C" void __cdecl FUN_0136c9e0(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d91c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a0fc0 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a0fc4 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a0fbc);
+    *(int*)g_016a0fbc = (int)((int)g_014194ac);
+    *(int*)g_016a0fc8 = (int)((int)10);
+    FUN_011e07ef((unsigned int)((int)g_013c61f0));
+    return;
+}
+
+// @ 0x0136ce20
+extern "C" void __cdecl FUN_0136ce20(void)
+{
+    int t1003;
+    int t1004;
+    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147da50), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    *(int*)g_016a1080 = (int)(t1003);
+    t1004 = (int)((int)(*(int*)g_015a2ff8));
+    *(int*)g_016a1084 = (int)(t1004);
+    *(int*)g_015a2ff8 = (int)((int)g_016a107c);
+    *(int*)g_016a107c = (int)((int)g_014194ac);
+    *(int*)g_016a1088 = (int)((int)0);
+    FUN_011e07ef((unsigned int)((int)g_013c62b0));
+    return;
 }
 
 // @ 0x0136cfb0
@@ -205,6 +324,11 @@ void Row4_00b1fbf0();
 void Row4_00675ca0();
 void Row5_00c2e4e0();
 void Row5_00692fb0();
+
+// @ 0x0136d9c0
+void FUN_0136d9c0() { g_016a13fc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0136d9e0
+void FUN_0136d9e0() { g_016a1400 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0136da30
 void init_15a38b8()
@@ -359,6 +483,11 @@ void init_15a3a60()
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
+
+// @ 0x0136e530
+void FUN_0136e530() { g_016a15ec = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0136e550
+void FUN_0136e550() { g_016a15f0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // globals this file uses, with the values the game starts with
 T g_015829b8;  // 0x015829b8

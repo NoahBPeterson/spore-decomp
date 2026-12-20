@@ -1,0 +1,22 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?FloatStore@cEffectParams_s00a83fd0@SP@@QAE_NHPBMH@Z  00a83fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?IntStore@cEffectParams_s00a83fd0@SP@@QAE_NHPBHH@Z  00a84040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SP_AngleToCos@@YANM@Z  00f63e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetTerrainMapSet@cDistGrid@SP@@QAEXPAX@Z  00f64180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?ReleaseSlots@cDistGrid@SP@@QAEXXZ  00f64230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetIsVisible@cTerrainDistributeEffect@SP@@QAEXD@Z  00f64270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ??0cTerrainDistributeEffect@SP@@QAE@PAUcTerrainDistributeDescription@1@H@Z  00f65070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetTransforms@cTerrainDistributeEffect@SP@@QAEXPBX0@Z  00f65150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetIntParams@cTerrainDistributeEffect@SP@@QAE_NHHH@Z  00f65180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetUnknownParam@cTerrainDistributeEffect@SP@@QAE_NHPAVIUnknown32_s00f65070@COM@EA@@@Z  00f651e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ??0cActiveCellInfo@SP@@QAE@ABU01@@Z  00f65260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?next@slot_deque@SP@@QAEII@Z  00f652c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Stop@cTerrainDistributeEffect@SP@@QAEXH@Z  00f658a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetFloatParams@cTerrainDistributeEffect@SP@@QAE_NHHH@Z  00f658c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?destroy@slot_deque@SP@@QAEXI@Z  00f65920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?pop_back@slot_deque@SP@@QAEXXZ  00f659a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?DeactivateCell@cDistGrid@SP@@QAEXPAUcCell@2@@Z  00f65a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?UpdateTypesWithDebugValues@cDistGrid@SP@@QAEXXZ  00f65ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Start@cTerrainDistributeEffect@SP@@QAEXH@Z  00f65fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ??1cDistGrid@SP@@QAE@XZ  00f66050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Construct@DistCell@@QAEPAU1@XZ  00f660d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

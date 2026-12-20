@@ -1,0 +1,9 @@
+00f63eb0  630  cDistGrid::Init: complete 6x5x2^n nested-loop port (writes directions and min/max heights from the terrain map set); cl hoists the x87 sqrt/div chain and reassociates the cell-index swi
+00f64290  2566  complete; diffs are register choice (this in edi vs ebx), frame 0x304 vs 0x310 and pointer- vs index-form strength reduction in the mixed-type loop; equivalence FAIL is 1/233 inputs (-
+00f65360  0  other: moved from match/slices/s00f65070/s00f65070.cpp
+00f65430  471  cDistGrid::RefreshCell: complete (per-cell swizzled type test, changed-mask 0x8000 flag, effect rebuild through CreateVisualEffect and cEffectParams::IntStore/FloatStore).  Differing by
+00f65640  479  cDistGrid::UpdateTypesUp: complete six-level upward propagation; ours 600 bytes vs 599.  The original keeps the row/column walk in different registers and unrolls the inner 16-step loop
+00f65a90  930  cDistGrid::UpdateTypes: complete.  The original's body is heavily register-tuned: it keeps `this` on the stack, n in ebp, offset in edx, the type-mod base in eax and uses cdq/and for th
+00f662c0  262  cTerrainDistributeEffect::Init complete (validates params host, stores level size/mod count, builds the cDistGrid + cDistInfo, seeds the type map); retail re-reads the effect pointer ac
+00f66440  369  slot_deque::create complete (grow-to-fit, append the cActiveCellInfo, swap the deque blocks); ours emits the erase/insert path inline with extra range bookkeeping and keeps count/index
+00f66560  574  cDistGrid::ActivateCell complete (cell index lookup, height clamp, active-slot release then re-fill, mark the cell active with facing/dist); a local cActiveCellInfo copy forces an SEH f

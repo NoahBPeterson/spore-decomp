@@ -314,6 +314,34 @@ extern "C" ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContou
 extern "C" void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, int filterA,
                          int lcdMode, int lcdFilter, int subpixelMode);                                        // 0x008c9000
 
+// Raw-offset accessors used by the T2K top-level API (addresses below are the slice's).
+#define I32(p, o) (*(int*)((char*)(p) + (o)))
+#define U32(p, o) (*(unsigned*)((char*)(p) + (o)))
+#define I16(p, o) (*(short*)((char*)(p) + (o)))
+#define U16(p, o) (*(unsigned short*)((char*)(p) + (o)))
+#define I8(p, o) (*(char*)((char*)(p) + (o)))
+#define U8(p, o) (*(unsigned char*)((char*)(p) + (o)))
+#define PTR(p, o) (*(char**)((char*)(p) + (o)))
+
+// Callees of the T2K top-level API (retail VA in comments).
+extern "C" int _setjmp(int* env);                                                              // intrinsic -> _setjmp3
+extern "C" void tsi_FreeFastMemBlocks(void* mem);                                              // 0x008d1530
+extern "C" void* GetT1NameProperty(void* t1, void* a, void* b);                                // 0x008b87e0
+extern "C" void* GetT2NameProperty(void* t2, void* a, void* b);                                // 0x008baee0
+extern "C" void* GetPFRNameProperty(void* pfr, void* a, void* b);                              // 0x008b1980
+extern "C" void GetTTNameProperty(void* tt, void* a, void* b, void** out1, void** out2);       // 0x008cec20
+extern "C" int FUN_008c5320(void* g, unsigned a, unsigned b, unsigned idx, unsigned s28,
+                            unsigned s2c, void* pts);                                          // 0x008c5320
+extern "C" void FUN_008c6990(void* g, unsigned a, void* pts, unsigned b, unsigned c, int d,
+                             int e, unsigned mask, unsigned flags);                            // 0x008c6990
+extern "C" void FUN_008bfc10();                                                                // 0x008bfc10
+extern "C" int FUN_008b3440(char* p, int a2, unsigned a5, unsigned u3);                        // 0x008b3440
+extern "C" void FUN_008c39a0(char* p, unsigned v);                                             // 0x008c39a0
+extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
+extern "C" void FUN_008c3570(char* p);                                                         // 0x008c3570
+extern "C" void T2K_RenderGlyphInternal_008c0760(char* p, int ch, unsigned depth, int xOffset,
+                                                 int yOffset, unsigned grey, unsigned flags);  // 0x008c0760
+
 static __declspec(noinline) void scalePoints(const short* src, int* dst, const T2KScaleFactor* scale, int count)
 {
     short mode = scale->scaleType;
@@ -355,6 +383,221 @@ static DropoutAdaptation* New_dropoutAdaptationClass(int n, tsiMemObject* mem)
     da->dropX = buf;
     da->dropY = buf + (da->byteSize >> 1);
     return da;
+}
+
+// Stand-ins for the NewT2K object graph (named with the _s<address> suffix so they
+// never collide with the real classes defined by the generated headers).
+struct T2KMemHeader_s008bfac0 {
+    unsigned char pad00[0x10];
+    jmp_buf jmpBuf;                       /* +0x10 */
+};
+
+struct T2KOwner_s008bfac0 {
+    unsigned char pad00[0xa8];
+    int field0xa8;                       /* +0xa8 */
+};
+
+struct T2KConfig_s008bfac0 {
+    unsigned char pad00[0x28];
+    T2KOwner_s008bfac0* owner;           /* +0x28 */
+    unsigned char pad2c[0x88 - 0x2c];
+    unsigned short w88;                  /* +0x88 */
+    unsigned short w8a;                  /* +0x8a */
+    unsigned char pad8c[0x90 - 0x8c];
+    int field90;                         /* +0x90 */
+    unsigned short w94;                  /* +0x94 */
+    unsigned short w96;                  /* +0x96 */
+    unsigned char pad98[0xf4 - 0x98];
+    int fieldf4;                         /* +0xf4 */
+};
+
+struct T2K_s008bfac0 {                   /* size 0xa34 */
+    unsigned int magic;                  /* +0x00 (0x5a1234a5) */
+    tsiMemObject* mem;                   /* +0x04 */
+    unsigned char pad08[0x18 - 0x08];
+    unsigned int field18;                /* +0x18 */
+    unsigned char pad1c[0x20 - 0x1c];
+    unsigned int field20;                /* +0x20 */
+    unsigned int field24;                /* +0x24 */
+    unsigned char pad28[0x30 - 0x28];
+    unsigned int field30;                /* +0x30 */
+    unsigned int field34;                /* +0x34 */
+    unsigned int field38;                /* +0x38 */
+    unsigned int field3c;                /* +0x3c */
+    unsigned int field40;                /* +0x40 */
+    unsigned int field44;                /* +0x44 */
+    unsigned int field48;                /* +0x48 */
+    unsigned int field4c;                /* +0x4c */
+    unsigned int field50;                /* +0x50 */
+    unsigned int field54;                /* +0x54 */
+    int field58;                         /* +0x58 */
+    int field5c;                         /* +0x5c */
+    unsigned short w60;                  /* +0x60 */
+    unsigned short w62;                  /* +0x62 */
+    unsigned char pad64[0x104 - 0x64];
+    unsigned int field104;               /* +0x104 */
+    unsigned short w108;                 /* +0x108 */
+    unsigned char pad10a[0x118 - 0x10a];
+    unsigned int field118;               /* +0x118 */
+    unsigned int field11c;               /* +0x11c */
+    unsigned char pad120[0x16c - 0x120];
+    unsigned int field16c;               /* +0x16c */
+    unsigned int field170;               /* +0x170 */
+    unsigned char pad174[0x184 - 0x174];
+    T2KConfig_s008bfac0* config;         /* +0x184 */
+    unsigned int field188;               /* +0x188 */
+    unsigned int field18c;               /* +0x18c */
+    unsigned int field190;               /* +0x190 */
+    unsigned int field194;               /* +0x194 */
+    unsigned char table[0xa30 - 0x198];  /* +0x198 (13x13x13 lookup) */
+    unsigned int fielda30;               /* +0xa30 (0xa5fedc5a) */
+};
+
+// 13x13x13 byte lookup table filler (table pointer arrives in EAX: static register convention)
+static __declspec(noinline) void FillTable_s008bfac0(uint8_t* t)
+{
+    unsigned short uVar1;
+    unsigned short uVar2;
+    unsigned uVar3;
+    uint8_t* puVar4;
+    int iVar5, iVar6, iVar7, local_c, local_4;
+    local_c = 0;
+    uVar1 = 0;
+    local_4 = 0;
+    do {
+        iVar7 = 0;
+        uVar2 = 0;
+        iVar5 = local_4;
+        do {
+            uVar3 = ((iVar5 >> 1) + iVar7 + 2 + local_c) & 0xffff;
+            puVar4 = t + (unsigned)uVar2 + (unsigned)uVar1;
+            iVar6 = 13;
+            do {
+                *puVar4 = (uint8_t)((int)uVar3 >> 2);
+                uVar3 = uVar3 + 1;
+                puVar4 = puVar4 + 1;
+                iVar6 = iVar6 - 1;
+            } while (iVar6 != 0);
+            uVar2 = uVar2 + 13;
+            iVar7 = iVar7 + 1;
+            iVar5 = iVar5 + 1;
+        } while ((unsigned short)iVar7 < 13);
+        uVar1 = uVar1 + 0xa9;
+        local_c = local_c + 1;
+        local_4 = local_4 + 1;
+    } while ((unsigned short)local_c < 13);
+    t[0] = 0; t[0xb7] = 1; t[0x16e] = 2; t[0x225] = 3; t[0x2dc] = 4; t[0x393] = 5; t[0x44a] = 6;
+    t[0x501] = 7; t[0x5b8] = 8; t[0x66f] = 9; t[0x726] = 0xa; t[0x7dd] = 0xb; t[0x894] = 0xc;
+    t[1] = 0xd; t[2] = 0xe; t[3] = 0xf; t[0x10] = 0x10; t[0xa9] = 0x11; t[0xb6] = 0x12; t[0xb8] = 0x13;
+    t[0xb9] = 0x14; t[0xc7] = 0x15; t[0xc8] = 0x16; t[0x15f] = 0x17; t[0x16c] = 0x18; t[0x16d] = 0x19;
+    t[0x16f] = 0x1a; t[0x170] = 0x1b; t[0x17d] = 0x1c; t[0x17e] = 0x1d; t[0x17f] = 0x1e;
+    t[0x215] = 0x1f; t[0x216] = 0x20; t[0x222] = 0x21; t[0x223] = 0x22; t[0x224] = 0x23;
+    t[0x226] = 0x24; t[0x227] = 0x25; t[0x228] = 0x26; t[0x234] = 0x27; t[0x235] = 0x28;
+    t[0x236] = 0x29; t[0x237] = 0x2a; t[0x2cc] = 0x2b; t[0x2cd] = 0x2c; t[0x2da] = 0x2d;
+    t[0x2db] = 0x2e; t[0x2dd] = 0x2f; t[0x2de] = 0x30; t[0x2ec] = 0x31; t[0x2ed] = 0x32;
+    t[0x375] = 0x33; t[0x382] = 0x34; t[0x383] = 0x35; t[0x384] = 0x36; t[0x391] = 0x37;
+    t[0x392] = 0x38; t[0x394] = 0x39; t[0x395] = 0x3a; t[0x3a0] = 0x3b; t[0x3a1] = 0x3c;
+    t[0x3a2] = 0x3d; t[0x3a3] = 0x3e; t[0x3a4] = 0x3f; t[0x3a5] = 0x40; t[0x3b0] = 0x41;
+    t[0x3b1] = 0x42; t[0x3b2] = 0x43; t[0x439] = 0x44; t[0x43a] = 0x45; t[0x43b] = 0x46;
+    t[0x447] = 0x47; t[0x448] = 0x48; t[0x449] = 0x49; t[0x44b] = 0x4a; t[0x457] = 0x4b;
+    t[0x458] = 0x4c; t[0x459] = 0x4d; t[0x468] = 0x4e; t[0x4f0] = 0x4f; t[0x4f1] = 0x50;
+    t[0x4f2] = 0x51; t[0x4fe] = 0x52; t[0x4ff] = 0x53; t[0x500] = 0x54; t[0x502] = 0x55;
+    t[0x50e] = 0x57; t[0x50f] = 0x58; t[0x510] = 0x59; t[0x5a6] = 0x5a; t[0x5a7] = 0x5b;
+    t[0x5a8] = 0x5c; t[0x5a9] = 0x5d; t[0x5b4] = 0x5e; t[0x5b5] = 0x5f; t[0x503] = 0x56;
+    t[0x5b6] = 0x60; t[0x5b7] = 0x61; t[0x5b9] = 0x62; t[0x5c3] = 0x63; t[0x5c5] = 0x64;
+    t[0x5c6] = 0x65; t[0x5c7] = 0x66; t[0x660] = 0x67; t[0x66d] = 0x68; t[0x66e] = 0x69;
+    t[0x670] = 0x6a; t[0x67a] = 0x6b; t[0x67c] = 0x6c; t[0x68c] = 0x6d; t[0x717] = 0x6e;
+    t[0x724] = 0x6f; t[0x725] = 0x70; t[0x727] = 0x71; t[0x728] = 0x72; t[0x735] = 0x73;
+    t[0x7db] = 0x74; t[0x7dc] = 0x75; t[0x7de] = 0x76; t[0x7eb] = 0x77; t[0x892] = 0x78;
+    t[0x893] = 0x79;
+    t[0xf] = 0xe; t[0x11] = 0x10; t[0xab] = 0xe; t[0xac] = 0xf; t[0xba] = 0x14; t[0xc6] = 0x14;
+    t[0x162] = 0x14; t[0x163] = 0x1b; t[0x171] = 0x1b; t[0x18a] = 0x1c; t[0x219] = 0x1b;
+    t[0x229] = 0x26; t[0x231] = 0x23; t[0x2bf] = 0x20; t[0x2c0] = 0x2c; t[0x2cb] = 0x21;
+    t[0x2d0] = 0x25; t[0x2d1] = 0x26; t[0x2d9] = 0x2d; t[0x2df] = 0x30; t[0x2e0] = 0x3a;
+    t[0x2e7] = 0x2d; t[0x2e8] = 0x2e; t[0x2eb] = 0x30; t[0x2ee] = 0x32; t[0x2f6] = 0x38;
+    t[0x2f7] = 0x3b; t[0x2f8] = 0x3c; t[0x2f9] = 0x31; t[0x376] = 0x2c; t[0x377] = 0x36;
+    t[0x387] = 0x30; t[0x388] = 0x3a; t[0x389] = 0x3a; t[0x390] = 0x37; t[0x396] = 0x3a;
+    t[0x397] = 0x3a; t[0x39d] = 0x37; t[0x39e] = 0x37; t[0x39f] = 0x38; t[0x3ad] = 0x3b;
+    t[0x3ae] = 0x3c; t[0x3af] = 0x3d; t[0x42b] = 0x34; t[0x42c] = 0x35; t[0x42d] = 0x36;
+    t[0x42e] = 0x46; t[0x43e] = 0x3a; t[0x43f] = 0x3a; t[0x44c] = 0x4a; t[0x44d] = 0x56;
+    t[0x44e] = 0x56; t[0x454] = 0x47; t[0x455] = 0x48; t[0x456] = 0x49; t[0x45a] = 0x4d;
+    t[0x45b] = 0x40; t[0x45c] = 0x40; t[0x464] = 0x4b; t[0x465] = 0x4c; t[0x466] = 0x4d;
+    t[0x467] = 0x4e; t[0x469] = 0x4e; t[0x4e2] = 0x44; t[0x4e3] = 0x45; t[0x4e4] = 0x46;
+    t[0x4e5] = 0x51; t[0x4f5] = 0x55; t[0x4fd] = 0x52; t[0x504] = 0x56; t[0x505] = 0x56;
+    t[0x50b] = 0x52; t[0x50c] = 0x53; t[0x50d] = 0x54; t[0x511] = 0x59; t[0x512] = 0x66;
+    t[0x513] = 0x66; t[0x51c] = 0x58; t[0x51d] = 0x59; t[0x51e] = 0x66; t[0x51f] = 0x66;
+    t[0x520] = 0x66; t[0x599] = 0x4f; t[0x59a] = 0x50; t[0x59b] = 0x51; t[0x59c] = 0x5d;
+    t[0x5ac] = 0x56; t[0x5ad] = 0x56; t[0x5ba] = 0x62; t[0x5bb] = 0x6a; t[0x5c2] = 0x5f;
+    t[0x5c4] = 0x61; t[0x5c8] = 0x66; t[0x5c9] = 0x66; t[0x5d3] = 0x65; t[0x5d4] = 0x66;
+    t[0x5d5] = 0x66; t[0x5d6] = 0x6d; t[0x650] = 0x5b; t[0x651] = 0x5c; t[0x652] = 0x5d;
+    t[0x653] = 0x67; t[0x65d] = 0x5e; t[0x65e] = 0x5f; t[0x65f] = 0x60; t[0x663] = 0x6a;
+    t[0x66b] = 0x5f; t[0x66c] = 0x68; t[0x671] = 0x6a; t[0x672] = 0x72; t[0x679] = 0x6b;
+    t[0x67b] = 0x69; t[0x67e] = 0x71; t[0x67f] = 0x72; t[0x68b] = 0x6d; t[0x707] = 0x5f;
+    t[0x708] = 0x67; t[0x709] = 0x67; t[0x70a] = 0x6e; t[0x714] = 0x5f; t[0x715] = 0x68;
+    t[0x716] = 0x68; t[0x71a] = 0x71; t[0x71b] = 0x72; t[0x722] = 0x68; t[0x723] = 0x6f;
+    t[0x730] = 0x6b; t[0x7bf] = 0x6e; t[0x7c0] = 0x6e; t[0x7c1] = 0x6e; t[0x7cb] = 0x6f;
+    t[0x7cc] = 0x6f; t[0x7cd] = 0x6f; t[0x7ce] = 0x70; t[0x7d1] = 0x72; t[0x7d9] = 0x6f;
+    t[0x7da] = 0x74; t[0x7e9] = 0x75; t[0x876] = 0x74; t[0x877] = 0x74; t[0x883] = 0x74;
+    t[0x884] = 0x74; t[0x885] = 0x75; t[0x891] = 0x78;
+}
+
+// @ 0x008bfac0
+extern "C" T2K_s008bfac0* NewT2K(tsiMemObject* mem, T2KConfig_s008bfac0* cfg, int* err)
+{
+    T2K_s008bfac0* t;
+    T2KOwner_s008bfac0* owner;
+    int created;
+
+    if (mem == 0) {
+        *err = 0x2710;
+        return 0;
+    }
+
+    created = setjmp(((T2KMemHeader_s008bfac0*)mem)->jmpBuf);
+    *err = created;
+    if (created == 0) {
+        t = (T2K_s008bfac0*)tsi_AllocMem(mem, 0xa34);
+        t->config = cfg;
+        t->mem = mem;
+        t->magic = 0x5a1234a5;
+        t->field58 = cfg->fieldf4;
+        t->w108 = 0;
+        t->field170 = 0xffffffff;
+        t->field16c = 0xffffffff;
+        t->fielda30 = 0xa5fedc5a;
+        t->field104 = 0;
+        t->field188 = 0;
+        t->field118 = 0;
+        t->field11c = 0;
+        t->field30 = 0;
+        t->field34 = 0;
+        t->field50 = 0;
+        t->field54 = 0;
+        t->field20 = 0;
+        t->field24 = 0;
+        t->field38 = 0;
+        t->field3c = 0;
+        t->field40 = 0;
+        t->field44 = 0;
+        t->field48 = 0;
+        t->field4c = 0;
+        t->field5c = cfg->field90;
+        t->w60 = cfg->w94;
+        t->w62 = cfg->w96;
+        cfg->w88 = 0xffff;
+        t->config->w8a = 0xffff;
+        owner = t->config->owner;
+        if (owner != 0)
+            owner->field0xa8 = (int)cfg;
+        t->field18 = 0;
+        t->field18c = 0;
+        t->field190 = 0;
+        t->field194 = 0;
+        FillTable_s008bfac0(t->table);
+        return t;
+    }
+    tsi_EmergencyShutDown(mem);
+    return 0;
 }
 
 // @ 0x008bfc10
@@ -1114,4 +1357,293 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         Delete_GlyphClass((GlyphClass*)t->glyph);
         t->glyph = 0;
     }
+}
+
+// @ 0x008c1910
+// `idx` is volatile on purpose: the original receives p in ESI and (idx, a2, flags) on the stack,
+// so cl must not promote idx into a register (see the byte-exact call site in T2K_RenderGlyph).
+extern "C" static int FUN_008c1910(char* p, volatile unsigned idx, char a2, unsigned flags)
+{
+    int u3c = I32(PTR(p, 0x184), 0x3c);
+    int changed = 0;
+    char* g = PTR(PTR(p, 0x184), 0x38);   // glyph/sub-font scratch object
+    if (I32(p, 0x1c) != 0 && g != 0 && I32(PTR(p, 0x184), 0x40) != 0) {
+        unsigned short s2c = U16(p, 0x12c);
+        unsigned short s28 = U16(p, 0x128);
+        char* pts = g + 0x10;             // per-glyph point/metric record
+        unsigned short glyph;
+        if ((flags & 8) == 0)
+            glyph = (unsigned short)GetSfntClassGlyphIndex((SfntFont*)PTR(p, 0x184), (int)idx);
+        else
+            glyph = (unsigned short)idx;
+        unsigned char cVar7;
+        if (I32(g, 0xc) != 0)
+            cVar7 = (unsigned char)I32(g, 0xc);
+        else if (a2 != 0)
+            cVar7 = (unsigned char)((I32(p, 0x48) != 0) + 7);
+        else
+            cVar7 = 1;
+        if (U16(pts, 4) == glyph && U16(pts, 6) == s28 && U16(pts, 8) == s2c &&
+            U16(pts, 0xa) == s28 && U16(pts, 0xc) == s2c && U8(pts, 0xe) == cVar7 &&
+            I32(pts, 0) != 0) {
+            changed = 1;
+        } else {
+            FUN_008c5320(g, (unsigned)u3c, U32(PTR(p, 0x184), 0xdc), glyph, s28, s2c, pts);
+            if (U16(pts, 4) == glyph && U16(pts, 6) == s28 && U16(pts, 8) == s2c &&
+                I32(pts, 0) != 0)
+                changed = 1;
+            else
+                changed = 0;
+        }
+        int bits = I32(g, 0xc);
+        if (bits == 0 || bits == (int)U8(g, 0x1f)) {
+            if (changed != 0) {
+                unsigned char mask;
+                int save = a2;
+                if (bits != 0) {
+                    mask = (unsigned char)((1 << bits) - 1);
+                    save = 0xff;
+                } else if (a2 == 0) {
+                    mask = 1;
+                } else {
+                    mask = (I32(p, 0x48) != 0) ? 0xff : 0x7e;
+                }
+                if ((flags & 0x20) != 0)
+                    mask = 0;
+                FUN_008c6990(g, (unsigned)u3c, pts, U32(PTR(p, 0x184), 0xdc),
+                             U32(PTR(p, 0x184), 0x40), save, 0, mask, flags);
+                if (I32(g, 0x3c) == 0) {
+                    I32(p, 0x30) = 0;
+                } else {
+                    I32(p, 0x118) = I32(g, 0x3c);
+                    I32(g, 0x3c) = 0;
+                    I32(p, 0x30) = 1;
+                }
+                I16(p, 0x108) = (short)glyph;
+                U8(p, 0x124) = U8(g, 0x1f);
+                if ((flags & 0x20) == 0 && I32(p, 0x30) != 0 && I32(p, 0x28) != 0) {
+                    char* q = ((char* (*)(void*, void*))PTR(p, 0x24))((void*)I32(p, 0x20),
+                                                                      (void*)U32(g, 0x40));
+                    if (q != 0) {
+                        unsigned n = U32(g, 0x40);
+                        unsigned k = 0;
+                        if (n != 0) {
+                            do {
+                                q[k] = PTR(p, 0x118)[k];
+                                k++;
+                            } while (k < n);
+                        }
+                        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x118));
+                        PTR(p, 0x118) = q;
+                        I32(p, 0x30) = 0;
+                    }
+                }
+            }
+        } else {
+            changed = 0;
+        }
+        I32(p, 0xd0) = (int)U16(g, 0x2c);
+        I32(p, 0xd4) = 0;
+        I32(p, 0x114) = I32(g, 0x38);
+        I32(g, 0x38) = 0;
+        I32(p, 0x10c) = (int)U16(g, 0x26);
+        I32(p, 0x110) = (int)U16(g, 0x24);
+        I32(p, 0xcc) = 1;
+        I32(p, 0xe4) = (int)I16(g, 0x28) << 6;
+        I32(p, 0xe0) = (int)I16(g, 0x2a) << 6;
+        int hi = (int)(U32(g, 0x2c) << 0x10);
+        I32(p, 0xd0) = hi;
+        I32(p, 0xd8) = hi;
+        I32(p, 0xe8) = 1;
+        I32(p, 0xdc) = 0;
+        I32(p, 0xd4) = 0;
+        I32(p, 0x100) = (int)I16(g, 0x2e) << 6;
+        I32(p, 0xfc) = (int)I16(g, 0x30) << 6;
+        int hi2 = (int)(U32(g, 0x32) << 0x10);
+        I32(p, 0xf0) = hi2;
+        I32(p, 0xf8) = hi2;
+        I32(p, 0xf4) = 0;
+        I32(p, 0xec) = 0;
+        if (I32(g, 0x34) != 0) {
+            if ((U8(g, 0x20) & 1) == 0)
+                I32(p, 0xcc) = 0;
+            if ((U8(g, 0x20) & 2) == 0)
+                I32(p, 0xe8) = 0;
+        }
+    }
+    return changed;
+}
+
+// @ 0x008c1c30
+// `uVar3` is homed (declared and initialised before _setjmp) so cl keeps it in memory across the
+// setjmp exactly as the original does; and the longjmp handler is written last so it lands out-of-line.
+extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, unsigned short a6,
+                                int* out)
+{
+    unsigned uVar3 = a6;
+    int r = _setjmp((int*)(PTR(p, 4) + 0x10));
+    *out = r;
+    if (r == 0) {
+        if (I32(PTR(p, 4), 0xa8) != (int)0xaa005501)
+            tsi_Error((tsiMemObject*)PTR(p, 4), 0x2723);
+        I32(PTR(p, 0x184), 0xc8) = uVar3 & 0x80;
+        I32(PTR(p, 0x184), 0xcc) = 1;
+        I32(PTR(p, 0x184), 0xd0) = (unsigned char)a5;
+        uVar3 &= 0xfffe;
+        int uVar2;
+        if (I32(p, 0x24) == 0 || I32(p, 0x40) != 0 || (uVar3 & 0x100) != 0)
+            uVar2 = 0;
+        else
+            uVar2 = 1;
+        I32(p, 0x28) = uVar2;
+        I32(p, 0x2c) = (int)(~(uVar3 >> 8) & 1);
+        do {
+            if (I32(PTR(p, 0x184), 0x28) != 0 && I32(p, 0x17c) != 0 && (uVar3 & 2) != 0) {
+                if (FUN_008b3440(p, a2, a5, uVar3) != 0) {
+                    I32(p, 0x120) = 1;
+                    break;
+                }
+            }
+            if (I32(p, 0x17c) != 0 && (uVar3 & 2) != 0) {
+                if (FUN_008c1910(p, (unsigned)a2, (char)a5, uVar3) != 0) {
+                    I32(p, 0x120) = 1;
+                    break;
+                }
+            }
+            I32(p, 0x120) = 0;
+            FUN_008bfc10();
+            T2K_RenderGlyphInternal_008c0760(p, a2, 0, a3, a4, a5, uVar3);
+            I32(p, 0xcc) = 1;
+            I32(p, 0xe8) = 0;
+        } while (0);
+        if (PTR(p, 0x40) != 0)
+            ((void (*)(char*, void*))PTR(p, 0x40))(p, PTR(p, 0x44));
+        unsigned short uVar4 = (unsigned short)(uVar3 & 0x1000);
+        if (uVar4 == 0x1000 || (uVar3 & 0x2000) != 0)
+            FUN_008c3580(p, uVar3);
+        else if ((uVar3 & 0xc000) != 0)
+            FUN_008c39a0(p, uVar3);
+        if (uVar4 != 0x1000 && (uVar3 & 0xe000) == 0 && (uVar3 & 0x100) != 0)
+            FUN_008c3570(p);
+        return;
+    }
+    tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
+}
+
+// @ 0x008c1e20
+extern "C" void T2K_SetNameString(char* p, void* a2, void* a3, int* out)
+{
+    void* sfnt = PTR(p, 0x184);
+    int r = _setjmp((int*)(PTR(p, 4) + 0x10));
+    *out = r;
+    if (r == 0) {
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x50));
+        PTR(p, 0x50) = 0;
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x54));
+        PTR(p, 0x54) = 0;
+        if (I32(sfnt, 0x20) != 0) {
+            PTR(p, 0x50) = (char*)GetT1NameProperty(PTR(sfnt, 0x20), a2, a3);
+            return;
+        }
+        if (I32(sfnt, 0x24) != 0 && I32(sfnt, 0x7c) == 0) {
+            PTR(p, 0x50) = (char*)GetT2NameProperty(PTR(sfnt, 0x24), a2, a3);
+            return;
+        }
+        if (I32(sfnt, 0x28) != 0) {
+            PTR(p, 0x50) = (char*)GetPFRNameProperty(PTR(sfnt, 0x28), a2, a3);
+            return;
+        }
+        GetTTNameProperty(sfnt, a2, a3, (void**)(p + 0x50), (void**)(p + 0x54));
+        return;
+    }
+    tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
+}
+
+// @ 0x008c1f20
+extern "C" void DeleteT2K(char* p, int* out)
+{
+    int r = _setjmp((int*)(PTR(p, 4) + 0x10));
+    *out = r;
+    if (r == 0) {
+        if (I32(p, 0) != (int)0x5a1234a5 || I32(p, 0xa30) != (int)0xa5fedc5a)
+            tsi_Error((tsiMemObject*)PTR(p, 4), 0x2717);
+        Delete_GlyphClass((GlyphClass*)I32(p, 0x104));
+        int bits = I32(p, 0x118);
+        I32(p, 0x104) = 0;
+        if (bits != 0 && I32(p, 0x30) != 0) {
+            char* mem = PTR(p, 4);
+            if (bits == I32(mem, 0x64))
+                I32(mem, 0x9c) = 1;
+            else
+                tsi_DeAllocMem((tsiMemObject*)mem, (void*)bits);
+            I32(p, 0x118) = 0;
+        }
+        if (I32(p, 0x11c) != 0 && I32(p, 0x34) != 0) {
+            tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), (void*)I32(p, 0x11c));
+            I32(p, 0x11c) = 0;
+        }
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), (void*)I32(PTR(p, 0x184), 0xa4));
+        I32(PTR(p, 0x184), 0xa4) = 0;
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x50));
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), PTR(p, 0x54));
+        char* blk = PTR(p, 0x18);
+        if (blk != 0) {
+            tsi_DeAllocMem((tsiMemObject*)PTR(blk, 0), PTR(blk, 0x10));
+            tsi_DeAllocMem((tsiMemObject*)PTR(blk, 0), blk);
+        }
+        tsi_FreeFastMemBlocks(PTR(p, 4));
+        tsi_DeAllocMem((tsiMemObject*)PTR(p, 4), p);
+        return;
+    }
+    tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
+}
+
+// @ 0x008c2070
+extern "C" unsigned short T2K_GetGlyphIndex(char* p, int ch, int* out)
+{
+    int r = _setjmp((int*)(PTR(p, 4) + 0x10));
+    *out = r;
+    if (r == 0)
+        return GetSfntClassGlyphIndex((SfntFont*)I32(p, 0x184), ch);
+    tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
+    return 0;
+}
+
+// @ 0x008c20d0
+extern "C" int FF_GlyphExists(char* p, int ch, unsigned flags, int* out)
+{
+    int result = 0;
+    short s = 0;
+    *out = 0;
+    if ((flags & 8) != 0) {
+        if (ch < I32(PTR(p, 0x184), 0xf0)) {
+            s = (short)ch;
+            result = 1;
+        }
+    } else {
+        int r = _setjmp((int*)(PTR(p, 4) + 0x10));
+        *out = r;
+        if (r == 0) {
+            s = (short)(unsigned short)GetSfntClassGlyphIndex((SfntFont*)I32(p, 0x184), ch);
+            if (s != 0) {
+                I16(p, 0x108) = s;
+                return 1;
+            }
+            char* sfnt = PTR(p, 0x184);
+            result = 0;
+            if (I32(sfnt, 0x20) != 0)
+                result = I32(PTR(sfnt, 0x20), 0x220);
+            if (I32(sfnt, 0x24) != 0 && I32(sfnt, 0x7c) == 0)
+                result = I32(PTR(sfnt, 0x24), 0x51c);
+            if (I32(sfnt, 0x28) != 0) {
+                result = I32(PTR(sfnt, 0x28), 0x1ec);
+                I16(p, 0x108) = s;
+                return result;
+            }
+        } else {
+            tsi_EmergencyShutDown((tsiMemObject*)PTR(p, 4));
+        }
+    }
+    I16(p, 0x108) = s;
+    return result;
 }
