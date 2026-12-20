@@ -545,23 +545,24 @@ void* __cdecl FUN_00ba5e10(TelemetryCreature* obj, int a)
     if (obj == 0)
         return 0;
     void* rec = FUN_00ba5650(obj->FUN_00c0bc00(), a);
-    if (rec == 0)
-        return rec;
-    int planetID = obj->GetPlanetID();
-    RecOf(rec)->mPlanetID = planetID;
-    int kind = 1;
-    float param;
-    if (obj->FUN_00c0c0e0()) {
-        kind = 2;
-        param = obj->mSub.GetParam();
-    } else if (obj->FUN_00c0c100()) {
-        kind = 3;
-        param = obj->mSub.GetParam();
-    } else {
-        param = obj->GetParam();
+    if (rec != 0) {
+        int planetID = obj->GetPlanetID();
+        RecOf(rec)->mPlanetID = planetID;
+        int kind = 1;
+        if (obj->FUN_00c0c0e0()) {
+            kind = 2;
+            float p = obj->mSub.GetParam();
+            RecOf(rec)->mParam = p;
+        } else if (obj->FUN_00c0c100()) {
+            kind = 3;
+            float p = obj->mSub.GetParam();
+            RecOf(rec)->mParam = p;
+        } else {
+            float p = obj->GetParam();
+            RecOf(rec)->mParam = p;
+        }
+        RecOf(rec)->mColorID = kind;
     }
-    RecOf(rec)->mParam = param;
-    RecOf(rec)->mColorID = kind;
     return rec;
 }
 

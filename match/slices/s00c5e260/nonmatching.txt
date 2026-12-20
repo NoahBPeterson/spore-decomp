@@ -1,1 +1,0 @@
-00c5f2c0 107 reward-item handout; MSVC CSEs the inline-vector count test and uses ebp as a zero register, block layout differs (145 bytes)

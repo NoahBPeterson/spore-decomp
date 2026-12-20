@@ -32,3 +32,6 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?resize@LogReporterVector@@QAEXI@Z  00da1010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?quick_sort_impl@@YAXPAUGlyphLayoutInfo_s00da1140@@0HP6A_NABU1@1@Z@Z  00da1140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?assign@AnalysisInfoVector@@QAEXPAUAnalysisInfo@Text@EA@@0H@Z  00da1250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0120@X@@QAEXPAH@Z  00da0120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddCreature@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddOther@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

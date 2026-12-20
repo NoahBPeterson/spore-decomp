@@ -11580,30 +11580,32 @@ void CreatureBase_s00c1_4350::DetachAllBodyEffects()
         return;
     for (;;) {
         uint8_t* inst = (uint8_t*)mpAnimatedCreature->mpInstanceData;
-        void** buckets = *(void***)(inst + 0x17a4);
-        uint32_t index = *(uint32_t*)(inst + 0x17a8);
-        void* cur = buckets[0];
+        void* end = (*(void***)(inst + 0x17a4))[*(uint32_t*)(inst + 0x17a8)];
+        _ReadWriteBarrier();
+        void** pb = *(void***)(inst + 0x17a4);
+        void* cur = *pb;
         if (cur == 0) {
-            void** p = buckets + 1;
+            void** p = pb + 1;
             while (*p == 0)
                 p++;
             cur = *p;
         }
-        if (cur == buckets[index])
+        if (cur == end)
             break;
         uint8_t* inst2 = (uint8_t*)mpAnimatedCreature->mpInstanceData;
         void** b2 = *(void***)(inst2 + 0x17a4);
-        void* c2 = b2[0];
+        void* c2 = *b2;
         if (c2 == 0) {
             void** p = b2 + 1;
             while (*p == 0)
                 p++;
             c2 = *p;
         }
+        void* key = *(void**)c2;
         if (mpAnimatedCreature != 0) {
-            void* rec = ((M*)mpAnimatedCreature->mpInstanceData)->FUN_009cab60(*(void**)c2);
+            void* rec = ((M*)mpAnimatedCreature->mpInstanceData)->FUN_009cab60(key);
             if (rec != 0) {
-                DetachBodyEffect(rec, true);
+                ((void(__thiscall*)(void*, void*, bool))(void(__stdcall*)(void*, bool))DetachBodyEffect)(this, rec, true);
                 ((nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData)->DeleteEffect((nSPCreatureAnim::CreatureEffect*)rec);
             }
         }
@@ -11614,26 +11616,29 @@ void CreatureBase_s00c1_4350::DetachAllBodyEffects()
 void CreatureBase_s00c1_4350::SetBodyEffectParam(uint32_t param)
 {
     uint8_t* inst = (uint8_t*)mpAnimatedCreature->mpInstanceData;
-    void** buckets = *(void***)(inst + 0x17a4);
-    uint32_t index = *(uint32_t*)(inst + 0x17a8);
-    void* cur = buckets[0];
+    void** pb = *(void***)(inst + 0x17a4);
+    void* cur = *pb;
     if (cur == 0) {
-        void** p = buckets + 1;
-        while (*p == 0)
-            p++;
-        cur = *p;
+        pb++;
+        while (*pb == 0)
+            pb++;
+        cur = *pb;
     }
-    void* end = buckets[index];
-    while (cur != end) {
+    _ReadWriteBarrier();
+    void* ends[2];
+    void** eb = *(void***)(inst + 0x17a4) + *(uint32_t*)(inst + 0x17a8);
+    ends[0] = *eb;
+    ends[1] = eb;
+    while (cur != ends[0]) {
         void* inner = *(void**)((char*)*(void**)((char*)cur + 4) + 0x8c);
         if (inner != 0) {
-            if ((*(bool(**)(void*))(*(uint32_t*)inner + 0x10))(inner))
-                (*(void(**)(void*, int, uint32_t, int))(*(uint32_t*)inner + 0x44))(inner, 5, param, 3);
+            if ((*(bool(__thiscall**)(void*))(*(uint32_t*)inner + 0x10))(inner))
+                (*(void(__thiscall**)(void*, int, uint32_t, int))(*(uint32_t*)inner + 0x44))(inner, 5, param, 3);
         }
         cur = *(void**)((char*)cur + 8);
         while (cur == 0) {
-            buckets++;
-            cur = *buckets;
+            pb++;
+            cur = *pb;
         }
     }
 }

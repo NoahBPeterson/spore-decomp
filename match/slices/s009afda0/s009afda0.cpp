@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 #include "types.h"
 #include <math.h>
+#include <intrin.h>
 
 extern const float DAT_01550bec;  // 0x01550bec  (0.7f)
 extern const float DAT_01485378;  // 0x01485378  (0.0f: retail multiplies the folded term by it)
@@ -81,8 +82,10 @@ void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 // UNSIGNED (`cmp ecx,eax; jb`), so a negative quotient scans on past the array instead of
 // stopping at once. A plain bool: retail ends in `xor al,al` / `mov al,1`.
 bool __cdecl FUN_009b00c0(nSPCreatureAnim::creature_instance_data* c, uint32_t mask) {
+  uint32_t i = 0;
   uint32_t count = (uint32_t)(((char*)c->bodies_end - (char*)c->bodies_begin) / 0x468);
-  for (uint32_t i = 0; i < count; i++) {
+  _ReadWriteBarrier();
+  for (; i < count; i++) {
     nSPCreatureAnim::creature_body_instance_data* body =
         (nSPCreatureAnim::creature_body_instance_data*)((char*)c->bodies_begin + i * 0x468);
     if (body->flags154 & mask)

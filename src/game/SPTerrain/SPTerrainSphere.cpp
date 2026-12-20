@@ -5790,7 +5790,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
 void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 {
     if (((cPropertyList_s00f9_77c0*)g_sAppProps)->GetDescription(0x4badc321)) {
-        if (!((SP::cViewer*)this)->BeginUpdate())
+        if (!((SP::cViewer*)(uintptr_t)*(volatile uint32_t*)&a)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuadEnd - mpQuadBegin);
         if ((int)n > 0) {
@@ -5804,7 +5804,7 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
             } while (--cnt);
         }
     } else {
-        if (!((SP::cViewer*)this)->BeginUpdate())
+        if (!((SP::cViewer*)(uintptr_t)*(volatile uint32_t*)&a)->BeginUpdate())
             return;
         uint32_t n = (uint32_t)(mpQuad2End - mpQuad2Begin);
         if ((int)n > 0) {
@@ -5818,7 +5818,7 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
             } while (--cnt);
         }
     }
-    FUN_007c3c10(this);
+    FUN_007c3c10((void*)(uintptr_t)*(volatile uint32_t*)&a);
 }
 
 // @ 0x00f98620
@@ -11103,29 +11103,59 @@ void cTerrainSphere_s00fa_5610::AddPaintDecalsFromModels(void* param)
 // @ 0x00fa6320
 void cTerrainSphere_s00fa_5610::AddEntry8b0(RefObj* obj, void* param)
 {
-    RefObj* local = 0;
+    Entry8_s00fa_5610 e;
+    e.mObj = 0;
     if (obj) {
         obj->AddRef();
-        local = obj;
+        e.mObj = obj;
     }
-    Entry8_s00fa_5610 e = { local, param };
-    ((Entry8Vec*)&mEntries8b0)->push_back(e);
-    if (e.mObj)
-        e.mObj->Release();
+    RefObj* local = e.mObj;
+    e.mParam = param;
+    Entry8Vec* vec = (Entry8Vec*)&mEntries8b0;
+    Entry8_s00fa_5610* end = vec->mpEnd;
+    if (end < vec->mpCapacity) {
+        vec->mpEnd = end + 1;
+        if (end) {
+            end->mObj = local;
+            if (local)
+                local->AddRef();
+            end->mParam = param;
+        }
+    } else {
+        vec->Add(vec->mpEnd, &e);
+        local = e.mObj;
+    }
+    if (local)
+        local->Release();
 }
 
 // @ 0x00fa63d0
 void cTerrainSphere_s00fa_5610::AddEntry8c4(RefObj* obj, void* param)
 {
-    RefObj* local = 0;
+    Entry8_s00fa_5610 e;
+    e.mObj = 0;
     if (obj) {
         obj->AddRef();
-        local = obj;
+        e.mObj = obj;
     }
-    Entry8_s00fa_5610 e = { local, param };
-    ((Entry8Vec*)&mEntries8c4)->push_back(e);
-    if (e.mObj)
-        e.mObj->Release();
+    RefObj* local = e.mObj;
+    e.mParam = param;
+    Entry8Vec* vec = (Entry8Vec*)&mEntries8c4;
+    Entry8_s00fa_5610* end = vec->mpEnd;
+    if (end < vec->mpCapacity) {
+        vec->mpEnd = end + 1;
+        if (end) {
+            end->mObj = local;
+            if (local)
+                local->AddRef();
+            end->mParam = param;
+        }
+    } else {
+        vec->Add(vec->mpEnd, &e);
+        local = e.mObj;
+    }
+    if (local)
+        local->Release();
 }
 
 // @ 0x00fa6480

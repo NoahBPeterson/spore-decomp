@@ -2377,7 +2377,10 @@ int cSPCreatureCitizen::GetToolEffect(uint32_t nToolId)
     cToolOwner* pTool = (cToolOwner*)mpActiveTool;
     if (pTool == nullptr)
         pTool = (cToolOwner*)mpPendingTool;
-    if (pTool != nullptr && pTool->GetOwnerCreature() == this) {
+    bool own = false;
+    if (pTool != nullptr)
+        own = pTool->GetOwnerCreature() == this;
+    if (own) {
         switch (nToolId) {
         case 1:
         case 2:

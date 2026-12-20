@@ -490,7 +490,7 @@ struct cSPDramaManager_s00d4_bc60 {
 
 extern "C" void  __cdecl ApplyFilterConstraints(void* a, char b) throw(...);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70
-void  __fastcall FUN_00fc6f00(void* self, Vec3 pos, float a);// 0x00fc6f00
+void  __fastcall FUN_00fc6f00(void* self, cSPVector3 pos, float a);// 0x00fc6f00
 void  __cdecl FUN_00aca360(void* self, void* o);            // 0x00aca360
 struct RandomLCG {
 };
@@ -2216,14 +2216,14 @@ void SP::cRainStormEvent::TriggerEvent()
     cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
     void* target = pm->mpAnchor24->GetStormTarget();
     if (mpPropList40 != 0) {
-        Property* p = 0;
+        Property* p;
         mpPropList40->FindProperty(0x8de8a7c2, &p);
     }
     Vec3 nest;
     mPos74 = *this->FUN_00d4bbd0(&nest);
     if (mPos74.x != gVec0169e440_s00d4_bc60[0] || mPos74.y != gVec0169e440_s00d4_bc60[1]
         || mPos74.z != gVec0169e440_s00d4_bc60[2]) {
-        FUN_00fc6f00(target, mPos74, mActivationType2c);
+        FUN_00fc6f00(target, *(cSPVector3*)&mPos74, mActivationType2c);
     }
 }
 

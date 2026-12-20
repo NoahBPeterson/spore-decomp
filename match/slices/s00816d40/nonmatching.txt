@@ -1,1 +1,0 @@
-00817670  150  app-property lookups + three window visibility calls not byte-exact

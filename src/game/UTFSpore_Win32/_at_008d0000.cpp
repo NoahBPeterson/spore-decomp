@@ -1757,8 +1757,14 @@ void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare)
 // @ 0x008d41b0
 void TSI::FUN_008d41b0(OwnerNode* node)
 {
+    struct It {
+        void* p;
+        It(void* v) : p(v) {}
+        It(const It& o) : p(o.p) {}
+    };
+    void* a5 = *(void* volatile*)&node;
     OwnerNode* orig = node;
-    FUN_008d4040((void**)&node, (void*)mpNext, (void*)this, (void*)orig, (void*)orig);
+    ((void* (*)(void**, It, It, void*, void*))FUN_008d4040)((void**)&node, It((void*)mpNext), It((void*)this), (void*)orig, a5);
 
     OwnerNode* ins = node;
     OwnerNode* pv = ins->mpPrev;
@@ -1768,7 +1774,7 @@ void TSI::FUN_008d41b0(OwnerNode* node)
     orig->mpNext = ins;
 
     unsigned u = 0;
-    if (mCount != 0) {
+    if (u < (unsigned)mCount) {
         RunRec* r = mRuns;
         do {
             int localA, localB;

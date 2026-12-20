@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SweepQueries.cpp  ??4ShapeCopy@@QAEAAU0@ABU0@@Z  00af6250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SweepQueries.cpp  ?InitWorld2@@YAXPAUWorld@@IPBV?$Vector3Template@M$0A@@fpu@math@rw@@1111M@Z  00af1610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SweepQueries.cpp  _FUN_00af4ea0  00af4ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SweepQueries.cpp  ?RaySphere@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0M0MPAM@Z  00af16f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -376,6 +376,7 @@ extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...);  // 0
 void*  __stdcall FUN_01029940(u32 level);              // 0x01029940 SP::GetSpaceCombatTuning
 float  __cdecl FUN_0102a780(void* self);               // 0x0102a780 GetTurretHealth (thiscall)
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
+extern Obj* gSimUniverse;   // 0x016dc798 (cSimulatorUniverse::sInstance)
 extern "C" void*  __cdecl SpaceGameGet(void) throw(...);                     // 0x01002bd0 SP::SpaceGameGet
 namespace SP { s32    __cdecl GetBuildingCount(u32 key); }                 // 0x00c702f0
 u32    __cdecl FUN_005c65e0(void* self);               // 0x005c65e0 SP::cCivData::GetCities (thiscall)
@@ -1529,13 +1530,9 @@ extern "C" bool __fastcall cEmpireFUN_00c31640(cEmpire* self) throw(...)
     uint player = (uint)SP::GetPlayerEmpireID();
     if (self->mEmpireID == player)
         return false;
-    if (((Obj*)0x16dc798)->m_10107b0(self->mEmpireID) >= 2) {
-        Obj* rels = SP_RelationshipManager();
-        float f = ((RelBook*)rels)->GetRel(self->mEmpireID, player, 0);
-        if (f <= ((StateObj_s00fb_8a00*)GetSpaceRelationshipTuning())->GetF())
-            return true;
-    }
-    return false;
+    return gSimUniverse->m_10107b0(self->mEmpireID) >= 2
+        && ((RelBook*)SP_RelationshipManager())->GetRel(self->mEmpireID, player, 0)
+            <= ((StateObj_s00fb_8a00*)GetSpaceRelationshipTuning())->GetF();
 }
 
 // @ 0x00c316c0

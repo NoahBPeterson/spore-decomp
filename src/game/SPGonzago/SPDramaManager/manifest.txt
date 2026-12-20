@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetVal@DramaManager@G7@@QAEIXZ  00d516a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NXZ  00d4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50b80@cMeteorStrikeEvent_s00d5_0380@SP@@QAEEXZ  00d50b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cRainStormEvent@SP@@QAEXXZ  00d4bc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

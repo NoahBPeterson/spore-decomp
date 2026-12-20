@@ -473,17 +473,12 @@ void fnt_FDEF(fnt_Ctx* ctx)
     ctx->stackTop--;
     fnt_State*   state = ctx->state;
     fnt_FuncDef* fd    = state->funcs + ctx->stackTop[0];
-    uint8        zone  = state->defaultZone;
-    fd->opIdx = zone;
-    fd->offset = (int32)(ctx->ip - (uint8*)state->codeBase[zone]);
+    fd->opIdx = state->defaultZone;
+    fd->offset = (int32)(ctx->ip - (uint8*)state->codeBase[fd->opIdx]);
     uint8* start = ctx->ip;
-    uint32 op = *start;
-    ctx->opcode = op;
-    while (op != 0x2d) {
+    while ((ctx->opcode = *ctx->ip) != 0x2d) {
         ctx->ip++;
         fnt_Skip(ctx);
-        op = *ctx->ip;
-        ctx->opcode = op;
     }
     ctx->ip++;
     fd->length = (uint16)((uint16)(uintptr_t)ctx->ip - (uint16)(uintptr_t)start - 1);

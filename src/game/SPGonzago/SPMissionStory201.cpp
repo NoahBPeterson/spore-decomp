@@ -749,32 +749,30 @@ void Mission::FUN_00c5f280()
 // @ 0x00c5f2c0
 void Mission::FUN_00c5f2c0()
 {
+  struct H {
+    static __forceinline int Count(SomeVec* s) {
+      if ((s->mField10 & 0x30) != 0)
+        return s->mField8;
+      if (s->mField12 == 0)
+        return 0;
+      return 1;
+    }
+    static __forceinline int* Data(SomeVec* s) {
+      if ((s->mField10 & 0x30) != 0)
+        return (int*)s->mpField0;
+      return s->mField12 != 0 ? (int*)s : 0;
+    }
+  };
   void* obj = mpField180;
   SomeVec* v = (SomeVec*)((FnP1)(*(Vtbl**)obj)->p[0x28 / 4])(obj, 0xedcaee05);
 
-  uint16_t mask = (uint16_t)(v->mField10 & 0x30);
-  int count;
-  int* items;
-
-  if (mask != 0) {
-    count = v->mField8;
-    if (count <= 0)
-      return;
-  } else {
-    if (v->mField12 == 0)
-      return;
-    count = 1;
-  }
-
-  if (mask != 0)
-    items = (int*)v->mpField0;
-  else {
-    uint16_t f12 = *(volatile uint16_t*)&v->mField12;
-    items = (f12 != 0) ? (int*)v : 0;
-  }
+  int count = H::Count(v);
+  if (count <= 0)
+    return;
+  int* items = H::Data(v);
 
   Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory());
-  if (inv == 0 || count <= 0)
+  if (!inv || 0 >= count)
     return;
 
   do {

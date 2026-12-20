@@ -594,11 +594,17 @@ void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* a3, const Vector3* a4
 // @ 0x00af16f0
 bool __cdecl RaySphere(const Vector3* p, const Vector3* dir, float scale, const Vector3* center, float radius, float* out)
 {
-    float dx = p->x - center->x;
-    float dy = p->y - center->y;
-    float dz = p->z - center->z;
-    float b = dir->y * dy + dir->z * dz + dir->x * dx;
-    float c = dx * dx + dy * dy + dz * dz - radius * radius;
+    float dz = p->z;
+    float dy = p->y;
+    float dx = p->x;
+    dx -= center->x;
+    dy -= center->y;
+    dz -= center->z;
+    float b = dir->y * dy;
+    b += dir->z * dz;
+    b += dir->x * dx;
+    float c = dx * dx + dy * dy + dz * dz;
+    c -= radius * radius;
     float disc = b * b - c * scale;
     if (c < 0.0f)
     {
@@ -606,22 +612,23 @@ bool __cdecl RaySphere(const Vector3* p, const Vector3* dir, float scale, const 
             *out = 0.0f;
         return true;
     }
-    if (disc < 0.0f)
-        return false;
-    float s = (float)sqrt(disc);
-    float t = -b - s;
-    if (s - b < 0.0f)
-        return false;
-    if (t > scale)
-        return false;
-    if (out)
+    if (!(disc < 0.0f))
     {
-        if (t > 0.0f)
-            *out = t / scale;
-        else
-            *out = 0.0f;
+        float s = (float)sqrt(disc);
+        float t = -b - s;
+        if (!(s - b < 0.0f) && !(t > scale))
+        {
+            if (out)
+            {
+                if (t <= 0.0f)
+                    *out = 0.0f;
+                else
+                    *out = t / scale;
+            }
+            return true;
+        }
     }
-    return true;
+    return false;
 }
 
 // @ 0x00af17f0

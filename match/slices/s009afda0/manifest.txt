@@ -2,3 +2,4 @@
 slices/s009afda0/s009afda0.cpp  ?FUN_009b0720@@YAPAXPAXHPAUcontext_target@nSPCreatureAnim@@0@Z  009b0720  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s009afda0/s009afda0.cpp  ?AddUnique@@YAXPAHPAIH@Z  009b0320  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s009afda0/s009afda0.cpp  ?FUN_009b01e0@@YAMMMM@Z  009b01e0  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE
+slices/s009afda0/s009afda0.cpp  ?FUN_009b00c0@@YA_NPAUcreature_instance_data@nSPCreatureAnim@@I@Z  009b00c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2

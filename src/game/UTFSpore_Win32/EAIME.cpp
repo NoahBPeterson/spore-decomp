@@ -868,18 +868,21 @@ void* __fastcall IMEServerWin32Ctor(void* pThis)
     ((IMECompositionStringDataEx*)(p + 0xc))->Construct();
     ((IMECompositionStringDataEx_s0084_af40*)(p + 0x6c))->Reset();
     *(void**)(p + 0xbc) = (void*)g_13eb394;
+    _ReadWriteBarrier();
     *(int*)(p + 0xc0) = 0;
     *(int*)(p + 0xc4) = 0;
     *(int*)(p + 0xc8) = 0;
     *(int*)(p + 0xcc) = 0;
     *(int*)(p + 0xd0) = 0;
     p[0xd4] = 0;
-    wcsncpy((wchar_t*)(p + 0x1c), L"en-us", 12);
     *(void**)p = (void*)g_141cb78;
     *(void**)(p + 0xbc) = (void*)g_141cb6c;
-    *(wchar_t*)(p + 0x1c + 0x16) = 0;
-    wcsncpy((wchar_t*)(p + 0x78), L"en-us", 12);
-    *(wchar_t*)(p + 0x78 + 0x16) = 0;
+    wchar_t* s1 = (wchar_t*)(p + 0x1c);
+    wcsncpy(s1, L"en-us", 12);
+    s1[11] = 0;
+    wchar_t* s2 = (wchar_t*)(p + 0x78);
+    wcsncpy(s2, L"en-us", 12);
+    s2[11] = 0;
     ImmDisableTextFrameService_s0084b2e0(0xffffffff);
     return p;
 }

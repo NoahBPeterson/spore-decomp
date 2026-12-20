@@ -6625,28 +6625,30 @@ char FUN_00e68630(int cell)
 double FUN_00e695f0(int param_1, ObjRef ref)
 {
     int iVar2 = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* piVar1 = (int*)(param_1 + 0xe0);
+    int* slot;
     switch (iVar2) {
-    case 0: {
-        int* slot = (int*)(param_1 + 0x248);
-        if (*slot != -1) piVar1 = slot;
+    case 0:
+        slot = (int*)(param_1 + 0x248);
+        if (*slot == -1) slot = (int*)(param_1 + 0xe0);
         break;
-    }
-    case 2: {
-        int* slot = (int*)(param_1 + 0x194);
-        if (*slot != -1) piVar1 = slot;
+    case 1:
+        slot = (int*)(param_1 + 0xe0);
         break;
-    }
+    case 2:
+        slot = (int*)(param_1 + 0x194);
+        if (*slot == -1) slot = (int*)(param_1 + 0xe0);
+        break;
     default:
+        slot = (int*)(param_1 + 0xe0);
         break;
     }
     float minus1 = -1.0f;
-    float f = *(float*)((char*)piVar1 + 0xac);
+    float f = *(float*)((char*)slot + 0xac);
     if (f == minus1) {
-        int iVar3 = (int)FUN_00e52910_s00e6_95f0(param_1);
+        int iVar3 = (int)FUN_00e52910(param_1);
         f = *(float*)(iVar3 + 0xa8);
         if (f == minus1 && ref.a != 0) {
-            int iVar4 = (int)FUN_00e679e0_s00e6_95f0(ref);
+            int iVar4 = (int)FUN_00e679e0(*(CellKey*)&ref);
             f = *(float*)(iVar4 + 0x125c);
         }
     }

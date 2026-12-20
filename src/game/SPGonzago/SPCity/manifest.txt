@@ -128,3 +128,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2340@C2X@ns00be2070@@QAEPAUPtrVecD0X@2@XZ  00be2340  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2390@C2X@ns00be2070@@QAEXPAURef60X@2@@Z  00be2390  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2420@C2X@ns00be2070@@QAEXPAX@Z  00be2420  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateAggregationRadius@cSimObject@@QAEXXZ  00bdaea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

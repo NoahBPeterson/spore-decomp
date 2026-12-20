@@ -40,3 +40,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e800@@YGXHH@Z  00b3e800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ModeValue@@YIMPBM@Z  00b3ce80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ModeValueAlt@@YIMPBUModeValues_s00b3bef0@@@Z  00b3cec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?IsAvailable@cSpatialProxy@@QAE_NXZ  00b3dd40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

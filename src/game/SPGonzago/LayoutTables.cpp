@@ -310,10 +310,10 @@ bool __thiscall LayoutTableManager::LookupB(SP::cSPCreatureBase* entity, int key
     if (day > g_zero)
         f = secs / day;
     else
-        f = secs * g_invDay;
+        f = secs * 1.1574074e-05f;
     u8 flag = ((VFlag)(*(void***)((char*)entity + 0xc0))[0x58 / 4])((char*)entity + 0xc0);
-    u32 hash = flag ? 0x2d0c5c76 : 0x20bd87a3;
-    int ms = (int)((f * g_secPerDay) * g_13ec5b4);
+    u32 hash = flag ? 0x2cc85c76 : 0x20bd87a3;
+    int ms = (int)((f * 86400.0f) * 1000.0f);
     return Lookup(&t2, hash, ms, key, out);
 }
 

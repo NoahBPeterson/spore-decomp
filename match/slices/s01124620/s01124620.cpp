@@ -598,6 +598,8 @@ hkResult hkInertiaTensorComputer::computeGeometryVolumeMassProperties(const hkGe
         return HK_FAILURE;
     }
 
+    hkVector4 com;
+    hkMatrix3 inertia;
     hkVector4 shift = InternalInertiaTensorComputer::compShift(geom);
     shift.w = 0.0f;
 
@@ -611,14 +613,10 @@ hkResult hkInertiaTensorComputer::computeGeometryVolumeMassProperties(const hkGe
 
     result.m_volume = itc.m_volume;
 
-    hkVector4 com;
-    hkMatrix3 inertia;
     itc.computeInertialTensorInternal(mass, mass / itc.m_volume, com, inertia);
 
-    result.m_centerOfMass.w = com.w;
-    result.m_centerOfMass.x = com.x - shift.x;
-    result.m_centerOfMass.y = com.y - shift.y;
-    result.m_centerOfMass.z = com.z - shift.z;
+    Sub4(com, shift);
+    Copy4(result.m_centerOfMass, com);
 
     result.m_inertiaTensor = inertia;
     result.m_mass = mass;

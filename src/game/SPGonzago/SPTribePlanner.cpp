@@ -2429,31 +2429,45 @@ cTribePlanData_s00ce_2330* FUN_00ce2930(cTribePlanData_s00ce_2330* pFirst, cTrib
     return pDest;
 }
 
+// EASTL generic_iterator, as uninitialized_copy_impl takes it: class objects passed by value, so retail keeps
+// first/last in their argument slots and returns the result iterator through the hidden return slot.
+template <typename T>
+struct generic_iterator_00ce29c0 {
+    T* mIterator;
+    explicit generic_iterator_00ce29c0(T* x) : mIterator(x) {}
+    generic_iterator_00ce29c0& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+    T* base() const { return mIterator; }
+};
+template <typename A, typename B>
+inline bool operator!=(const generic_iterator_00ce29c0<A>& a, const generic_iterator_00ce29c0<B>& b) { return a.base() != b.base(); }
+
 // @ 0x00ce29c0
-cTribePlanData_s00ce_2330** FUN_00ce29c0(cTribePlanData_s00ce_2330** ppDest, cTribePlanData_s00ce_2330* pFirst, cTribePlanData_s00ce_2330* pLast, cTribePlanData_s00ce_2330* pDest)
+generic_iterator_00ce29c0<cTribePlanData_s00ce_2330> uninitialized_copy_impl_00ce29c0(generic_iterator_00ce29c0<const cTribePlanData_s00ce_2330> first, generic_iterator_00ce29c0<const cTribePlanData_s00ce_2330> last, generic_iterator_00ce29c0<cTribePlanData_s00ce_2330> dest)
 {
-    *ppDest = pDest;
-    while (pFirst != pLast) {
-        cTribePlanData_s00ce_2330* p = *ppDest;
+    generic_iterator_00ce29c0<cTribePlanData_s00ce_2330> cur(dest);
+    for (; first != last; ++first, ++cur) {
+        cTribePlanData_s00ce_2330* p = &*cur;
         if (p != 0) {
-            p->mID = pFirst->mID;
-            p->mState = pFirst->mState;
-            p->mFrequency = pFirst->mFrequency;
-            p->mCheckTime = pFirst->mCheckTime;
-            p->mFoodRequired = pFirst->mFoodRequired;
-            p->mFoodAccumulated = pFirst->mFoodAccumulated;
-            p->mbCheck = pFirst->mbCheck;
-            p->mWorkers.mpBegin = (void**)&p->mWorkers.mSlots[0];
-            p->mWorkers.mpEnd = (void**)&p->mWorkers.mSlots[0];
-            p->mWorkers.mAlloc2 = 0;
-            p->mWorkers.mpCapacityEnd = (void**)&p->mWorkers.mSlots[0] + 8;
-            p->mWorkers.assign(pFirst->mWorkers);
-            p->mpConfiguration = pFirst->mpConfiguration;
+            const cTribePlanData_s00ce_2330& s = *first;
+            p->mID = s.mID;
+            p->mState = s.mState;
+            p->mFrequency = s.mFrequency;
+            p->mCheckTime = s.mCheckTime;
+            p->mFoodRequired = s.mFoodRequired;
+            p->mFoodAccumulated = s.mFoodAccumulated;
+            p->mbCheck = s.mbCheck;
+            WorkerList_s00ce_2330& w = p->mWorkers;
+            void** pSlots = (void**)&w.mSlots[0];
+            w.mpBegin = pSlots;
+            w.mpEnd = pSlots;
+            w.mAlloc2 = 0;
+            w.mpCapacityEnd = pSlots + 8;
+            w.assign(s.mWorkers);
+            p->mpConfiguration = s.mpConfiguration;
         }
-        *ppDest = p + 1;
-        ++pFirst;
     }
-    return ppDest;
+    return cur;
 }
 
 // @ 0x00ce2a50

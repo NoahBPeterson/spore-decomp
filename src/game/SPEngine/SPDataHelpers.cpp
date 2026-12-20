@@ -551,11 +551,11 @@ extern "C" int OpenRecordAsStream(int arg, int* pOut)
     char ok = ((char (__thiscall*)(void*, int, void*, int, int, int, int))VT(rec)[0x34 / 4])
                   (rec, arg, &stream, 1, 6, 1, 0);
     if (ok) {
-        g_15fe7b8 = g_15fe7b8 + 1;
-        int* slot = g_152b5f8.operator[](&g_15fe7b8);
-        slot[0] = stream;
-        slot[1] = 1;
-        int v = ((int (__thiscall*)(void*))VT((void*)stream)[0x18 / 4])((void*)stream);
+        struct Ent { int a; int b; };
+        g_15fe7b8 += 1;
+        Ent tmp = { stream, 1 };
+        *(Ent*)g_152b5f8.operator[](&g_15fe7b8) = tmp;
+        int v = ((int (__thiscall*)(int))((int*)*(int*)stream)[6])(stream);
         *pOut = v;
         return g_15fe7b8;
     }

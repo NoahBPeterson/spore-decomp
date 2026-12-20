@@ -166,13 +166,13 @@ __declspec(noinline) unsigned FUN_00e4fde0(int kind) {
 }
 
 // @ 0x00e4ff50
-char FUN_00e4ff50(char* p) {
-  char c = 0;
+int FUN_00e4ff50(char* p) {
+  int c = 0;
   if (*(int*)(p + 0x108) == FUN_00e4cce0(0x14)) {
-    if (!*(char*)(p + 0x390)) c = (char)1;
+    if (!*(char*)(p + 0x390)) c = 1;
     if (!*(char*)(p + 0x391)) c++;
   } else if (*(int*)(p + 0x108) == FUN_00e4cce0(0x18)) {
-    if (!*(char*)(p + 0x392)) c = (char)1;
+    if (!*(char*)(p + 0x392)) c = 1;
     if (!*(char*)(p + 0x393)) c++;
     if (!*(char*)(p + 0x394)) c++;
     if (!*(char*)(p + 0x395)) c++;

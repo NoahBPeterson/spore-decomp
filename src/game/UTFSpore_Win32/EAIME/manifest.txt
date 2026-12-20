@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Destroy@IMEServerWin32@@QAEPAXI@Z  0084acf0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  @FUN_0084b260@12  0084b260  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?SetIMECandidateListData@IMEServerWin32_s0084_af40@@QAEXPAXIII@Z  0084b390  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?IMEServerWin32Ctor@@YIPAXPAX@Z  0084b2e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

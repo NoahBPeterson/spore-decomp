@@ -34,6 +34,8 @@ struct behavior_stimuli { u32 m0; cHandle* mpTarget; void GetAny(); };   // 0x00
 // @ 0x00d7df80
 float FUN_00d7df80(cCreature* self, int, int, int, behavior_stimuli* stim, bool* flag)
 {
+    struct Pad { char b[0x5a8]; };
+    struct W : Pad, cHandle {};
     cCreature* avatar = SP_NounManager()->GetAvatar();
     avatar->ApplyCombatTarget();
     cOrder* q = self->mpQueueOwner->mQueue.Play(0x400, 0);
@@ -41,17 +43,18 @@ float FUN_00d7df80(cCreature* self, int, int, int, behavior_stimuli* stim, bool*
         cCreature* animal = GetAnimalFromStimulus(q);
         const Vec3* a = self->mSpatial.GetPosition();
         const Vec3* b = avatar->mSpatial.GetPosition();
-        float dz = b->z - a->z;
         float dx = b->x - a->x;
         float dy = b->y - a->y;
-        float d2 = dz * dz + dx * dx + dy * dy;
-        float radius = g_1582e08;
-        bool near = radius * radius > d2;
+        float dz = b->z - a->z;
+        float s = dz * dz;
+        s += dx * dx;
+        s += dy * dy;
+        bool near = s < g_1582e08 * g_1582e08;
         if (animal && !animal->mbBusy && FUN_00d7d020(self) && near) {
             if (stim)
                 stim->GetAny();
             *flag = true;
-            stim->mpTarget = &animal->mHandle;
+            stim->mpTarget = (W*)animal;
             return 1.0f;
         }
     }

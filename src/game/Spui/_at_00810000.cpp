@@ -958,17 +958,17 @@ __declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
 {
     cSPUIMovieRecordUIFull* ui = (cSPUIMovieRecordUIFull*)this;
     if ((char)on) {
+        Prop* p;
+        char al;
         void* props = *(void**)g_15fd918;
         if (props) {
-            Prop* p;
-            char al = 0;
             if (Vb2(props, 0x24, 0x641021a, (int)&p) && p->mType == 1)
                 ui->b35 = *p->GetBool();
             if (Vb2(props, 0x24, 0x456f97a, (int)&p) && p->mType == 1)
                 al = *p->GetBool();
-            if (al == 0 && ui->b35 == 0)
-                return;
         }
+        if (al == 0 && ui->b35 == 0)
+            return;
     }
     Vv2(ui->mW1, 0x7c, 1, on);
     Vv2(ui->mW2, 0x7c, 1, on);

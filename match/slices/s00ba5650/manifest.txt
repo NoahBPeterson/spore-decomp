@@ -25,3 +25,4 @@ slices/s00ba5650/s00ba5650.cpp  ?FUN_00ba58e0@@YAPAXPAUTelemetryObject@@H@Z  00b
 slices/s00ba5650/s00ba5650.cpp  ?FUN_00ba5a60@@YAPAXPAUTelemetryObject@@H@Z  00ba5a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00ba5650/s00ba5650.cpp  ?FUN_00ba5bc0@@YAPAXPAUcEmpire@@H@Z  00ba5bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00ba5650/s00ba5650.cpp  ?FUN_00ba5650@@YAPAXPAHH@Z  00ba5650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00ba5650/s00ba5650.cpp  ?FUN_00ba5e10@@YAPAXPAUTelemetryCreature@@H@Z  00ba5e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

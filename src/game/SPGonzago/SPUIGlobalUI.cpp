@@ -2129,16 +2129,15 @@ Elem24* FUN_00e02da0(Elem24* first, Elem24* last, Elem24* dstEnd)
 // @ 0x00e02e10
 void UIThing::FUN_00e02e10()
 {
-    char c = 0;
+    bool visible = 0;
     void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* x = ((VFP2)(*(void***)w)[0xf0 / 4])(w, 0x615b50d, 1);
-        if (x != 0) {
-            c = ((VFC)(*(void***)x)[0x28 / 4])(x);
-            if ((c & 1) != 0)
-                FUN_00e02580(0);
-        }
+        if (x != 0)
+            visible = ((VFC)(*(void***)x)[0x28 / 4])(x) & 1;
     }
+    if (visible)
+        FUN_00e02580(0);
     if (m10 != 0) {
         ((cSPUILayout*)m10)->Shutdown(1);
         if (m10 != 0) {

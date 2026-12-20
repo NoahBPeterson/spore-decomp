@@ -126,3 +126,4 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ??1Grid_00977600@@QAE@XZ  00977600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SearchCellsForText@WinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NPBGHHHHHPAH1_N@Z  00974c60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SerializeProp@@YA_NPAPAXHH0@Z  00974110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?PlaceAllCellWindows@WinGrid@UTFWinControls@EA@@QAEXXZ  00974b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

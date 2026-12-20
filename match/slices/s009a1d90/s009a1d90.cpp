@@ -1,6 +1,7 @@
 // Slice s009a1d90 (bfs4 #34): animation instance time advance.
-// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 
 typedef unsigned int uint;
 extern const float g_one;     // 0x01485720  1.0f
@@ -20,18 +21,6 @@ extern "C" void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint 
 // ===========================================================================
 extern "C" double FUN_0099bfe0(float f);             // fractional part (slice s0099bf80)
 extern int g_animSerial;                             // 0x0166b260
-#pragma warning(disable:4035)
-__forceinline int FloorToInt(float f) {
-  __asm {
-    movss    xmm0, f
-    cvtss2si eax, xmm0
-    cvtsi2ss xmm1, eax
-    mov      ecx, eax
-    sub      ecx, 1
-    ucomiss  xmm0, xmm1
-    cmovb    eax, ecx
-  }
-}
 struct AnimInst2 {
   AnimData* mpData;     // +0x000
   char pad0[4];
@@ -52,24 +41,25 @@ float FUN_009a1d90(AnimInst2* a, float t, char p3, char p4) {
   a->mTimes.resize(0);
   a->mTime = (double)t;
   float ratio = (float)((double)t / a->mDuration);
+  float r;
   if (a->mDuration <= (double)t) {
-    uint k = (uint)FloorToInt(ratio);
+    uint k = (uint)SseFloorToInt(ratio);
     if (k > a->mLastLoop) {
       a->mLastLoop = k;
-      if (a->mLoop == 0) goto noloop;
-      *(int*)((char*)a->mpData + 0x12c) = g_animSerial;
-      g_animSerial = g_animSerial + 1;
-      a->mNumLoops = a->mNumLoops + 1;
+      if (a->mLoop != 0) {
+        *(int*)((char*)a->mpData + 0x12c) = g_animSerial;
+        g_animSerial = g_animSerial + 1;
+        a->mNumLoops = a->mNumLoops + 1;
+      }
     }
   }
   if (a->mLoop != 0) {
-    t = (float)FUN_0099bfe0(ratio);
+    r = (float)FUN_0099bfe0(ratio);
   } else {
-noloop:
-    t = ratio;
+    r = ratio;
   }
   uint* m = a->mpMask;
-  float scale = (*(float*)((char*)a->mpData + 0x120) - g_one) * t;
+  float scale = (*(float*)((char*)a->mpData + 0x120) - g_one) * r;
   FUN_009a1670((int*)a, scale, p3, p4, m[0], m[1], m[2], m[3]);
-  return t;
+  return r;
 }

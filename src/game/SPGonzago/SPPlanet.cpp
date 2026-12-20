@@ -6795,12 +6795,12 @@ void FUN_00b05410(int first, int last, int depthLimit, int compareArg)
     uint span = (uint)(last - first);
     while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
         int* mid = (int*)make_heap_a((void*)first,
-                                     (void*)(first + (((last - first) >> 2)
-                                                        - ((last - first) >> 31) >> 1) * 4),
+                                     (void*)(first + (((last - first) >> 2) / 2) * 4),
                                      (void*)(last - 4), (void*)compareArg);
         int i = (int)sort_partition_a((void*)first, (void*)last, (void*)*mid, compareArg);
-        --depthLimit;
-        FUN_00b05410(i, last, depthLimit, compareArg);
+        int next = depthLimit - 1;
+        FUN_00b05410(i, last, next, compareArg);
+        depthLimit = next;
         span = (uint)(i - first);
         last = i;
     }
