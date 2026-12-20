@@ -1147,7 +1147,6 @@ AttrRec g_t15b8360[3];
 // ---- items of slice s013a55c0 end
 
 // ---- items of slice s0103a480 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gTradeOrigin[3];                                  // 0x016df53c a zero position passed to FUN_00c731a0
 typedef unsigned int uint;
 struct V14 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
              virtual void z4(); virtual void v14(void*); };
@@ -1278,12 +1277,6 @@ struct Commodity {
     void SetPropertyList_00c877f0(void* list);  // thiscall
 };
 struct VItemRef { virtual void z0(); virtual int AddRef(); };   // AddRef at +4
-struct T540 {
-    char pad0[0x34];
-    int* mBegin;   // +0x34
-    int* mEnd;     // +0x38
-    uint scan(void* p);
-};
 struct HashObj { virtual void z0(); virtual void z1(); virtual void z2(); virtual int v3(uint id); };
 struct V6 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
             virtual void z4(); virtual void z5(); virtual Vec3i* get(); };
@@ -1291,7 +1284,7 @@ struct HPosition { void* get(void* out); };                    // 0x0104be80 (th
 struct TToolMgr { bool createTool(void* key, void** out); };  // 0x0104e340 (thiscall, ret 8)
 void* FUN_00b3d390();                                          // 0x00b3d390 (global getter)
 struct A630 {
-    bool f_0103a630(void* item, int x, int y, int z);
+    bool f_0103a630(void* item, Vec3i pos);
 };
 // one pointer's byte offset from another object's base
 struct PointerOffset {
@@ -1317,16 +1310,10 @@ struct SPTrading {
     char pad0[0x2c];
     void** mBegin;   // +0x2c
     void** mEnd;     // +0x30
-    int handleMessage(int msg, void* arg);
+    int handleMessage(uint msg, void* arg);
 };
 struct Empire { int f_c30c60(); };                      // 0x00c30c60 (thiscall)
 struct RareNoun { bool f_b8d970(); void* f_b8de30(); }; // 0x00b8d970 / 0x00b8de30
-struct Trading34 {
-    char pad0[0x34];
-    int* mBegin;   // +0x34 (0xc-byte elements)
-    int* mEnd;     // +0x38
-    void addRareCommodity(void* p2);
-};
 struct RBTreeT {
     void** find(void** out, const int* k);   // 0x00a21dc0
 };
@@ -2375,16 +2362,21 @@ bool SP::cSPSpaceTrading::IsToolAvailableForTrading(uint32_t toolKey, uint32_t, 
     return false;
 }
 
+static __forceinline bool PlayerHasTradingItem(const uint32_t& item)
+{
+    cSpaceInventory* pInventory = (cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+    ResourceKey id = {item, 0, 0};
+    return pInventory->HasItem(id);
+}
+
 // @ 0x01039990
 int __stdcall SP::HasTradingItems(PropertyList* pList)
 {
-    uint32_t item = 0;
-    bool b3 = !GetPropertyAsKeyInstance(pList, 0x5107706, &item) || PlayerHasItem(item);
-    bool b2 = !GetPropertyAsKeyInstance(pList, 0x5107707, &item) || PlayerHasItem(item);
-    bool b1 = GetPropertyAsKeyInstance(pList, 0x5107707, &item) && PlayerHasItem(item);
-    if (!((b3 && b2) || b1))
-        return 0;
-    return 1;
+    uint32_t item;
+    bool b3 = !GetPropertyAsKeyInstance(pList, 0x5107706, &item) || PlayerHasTradingItem(item);
+    bool b2 = !GetPropertyAsKeyInstance(pList, 0x5107707, &item) || PlayerHasTradingItem(item);
+    bool b1 = GetPropertyAsKeyInstance(pList, 0x5107707, &item) && PlayerHasTradingItem(item);
+    return ((b3 && b2) || b1) ? 1 : 0;
 }
 
 // @ 0x01039ab0
@@ -2630,41 +2622,40 @@ void __stdcall CreateCommodityFromID(void** out, int* id, int count, float cost)
     if (local) local->Release();
 }
 
+struct T540 {
+    char pad0[0x34];
+    Vec<ResourceKey_s0103_c3a0> mKeys;   // +0x34
+    uint scan(void* p);
+};
 // @ 0x0103a540
 uint T540::scan(void* p)
 {
-    int n = ((int)mEnd - (int)mBegin) / 0xc;
+    int n = mKeys.size();
     uint result = 0;
     IUnk* local = 0;
-    int idx = 0;
-    if (n > 0) {
-        int count = n;
-        do {
-            void* e = (void*)((char*)mBegin + idx);
-            void* q = (void*)((V18*)p)->v18();
-            if (*(int*)e == *(int*)q) {
-                PropertyMgr* pm = (PropertyMgr*)PropertyManager();
-                if (local) { IUnk* old = local; local = 0; old->Release(); }
-                pm->Unregister(*(int*)e, 0x34d97fa, &local);
-                if (local) {
-                    Prop* pr;
-                    if (((VProp24*)local)->v24(0x58cbb75, (void**)&pr) && pr->type == 10) {
-                        uint* base = (uint*)pr;
-                        if ((base[4] & 0x30) != 0) base = (uint*)*base;
-                        result = *base | 0xff000000;
-                    }
+    for (int i = 0; i < n; ++i) {
+        ResourceKey_s0103_c3a0* e = &mKeys[i];
+        void* q = (void*)((V18*)p)->v18();
+        if (e->instance == *(uint*)q) {
+            PropertyMgr* pm = (PropertyMgr*)PropertyManager();
+            if (local) { IUnk* old = local; local = 0; old->Release(); }
+            pm->Unregister(mKeys[i].instance, 0x34d97fa, &local);
+            if (local) {
+                Prop* pr;
+                if (((VProp24*)local)->v24(0x58cbb75, (void**)&pr) && pr->type == 10) {
+                    uint* base = (uint*)pr;
+                    if ((base[4] & 0x30) != 0) base = (uint*)*base;
+                    result = *base | 0xff000000;
                 }
             }
-            idx += 0xc;
-            --count;
-        } while (count != 0);
-        if (local) local->Release();
+        }
     }
+    if (local) local->Release();
     return result;
 }
 
 // @ 0x0103a630
-bool A630::f_0103a630(void* item, int x, int y, int z)
+bool A630::f_0103a630(void* item, Vec3i pos)
 {
     if (item == 0) return false;
     Vec3i* pi = (Vec3i*)((HashObj*)(*(void**)((char*)item + 0xc)))->v3(0x707459f0);
@@ -2678,14 +2669,14 @@ bool A630::f_0103a630(void* item, int x, int y, int z)
     IUnk* local = 0;
     if (key.x != kNoKey.instance || key.y != kNoKey.type || key.z != kNoKey.group) {
         if (((TToolMgr*)FUN_00b3d390())->createTool(&key, (void**)&local)) {
-            bool r2 = f_0103a630(item, x, y, z);
+            bool r2 = f_0103a630(item, pos);
             if (local) local->Release();
             return r2;
         }
     }
     if (local) local->Release();
     Vec3i* v = ((V6*)pi)->get();
-    return v->x == x && v->y == y && v->z == z;
+    return v->x == pos.x && v->y == pos.y && v->z == pos.z;
 }
 
 // @ 0x0103a760
@@ -2707,9 +2698,12 @@ uint T760::find(int id)
 }
 
 // @ 0x0103a7d0
-int SPTrading::handleMessage(int msg, void* arg)
+int SPTrading::handleMessage(uint msg, void* arg)
 {
-    if (msg < 0x4445d43 || msg > 0x4445d44) return 0;
+    switch (msg) {
+    case 0x4445d43:
+    case 0x4445d44:
+    {
     int a = *(int*)((char*)arg + 0x10);
     int b = *(int*)((char*)arg + 8);
     int player = (int)GetPlayerEmpire();
@@ -2753,81 +2747,76 @@ int SPTrading::handleMessage(int msg, void* arg)
         count = (int)(mEnd - mBegin);
     } while (i < count);
     return 0;
+    }
+    }
+    return 0;
 }
 
 // @ 0x0103a930
-bool FUN_0103a930(int* list)
+bool FUN_0103a930(Vec<ResourceKey_s0103_c3a0>* list)
 {
-    int n = (list[1] - *list) / 0xc;
-    IUnk* local = 0;
-    int idx = 0;
-    if (n > 0) {
-        int i = 0;
-        int count = n;
-        do {
-            PropertyMgr* pm = (PropertyMgr*)PropertyManager();
-            if (local) { IUnk* old = local; local = 0; old->Release(); }
-            pm->Unregister(*(int*)(*list + idx), 0x34d97fa, &local);
-            int key[3];
-            key[0] = key[1] = key[2] = 0;
-            GetPropertyAsKey(local, 0x34f1a4f, key);
-            if (key[0] == 0x7ecbe6f5) {
-                if (local) local->Release();
-                return true;
-            }
-            ++i;
-            idx += 0xc;
-        } while (i < count);
-        if (local) local->Release();
+    AutoRefCount<PropertyList_s0103_c3a0> props;
+    ResourceKey_s0103_c3a0 key = {0, 0, 0};
+    int n = list->size();
+    for (int i = 0; i < n; ++i) {
+        PropertyManager_Get_s0103_c3a0()->GetPropertyList((*list)[i].instance, 0x34d97fa, props.AsOutParam());
+        GetPropertyAsKey_s0103_c3a0(props.get(), 0x34f1a4f, &key);
+        if (key.instance == 0x7ecbe6f5)
+            return true;
     }
     return false;
 }
 
+struct Vec3_s0103_aa00 {
+    float x, y, z;
+    Vec3_s0103_aa00() {}
+    Vec3_s0103_aa00(const Vec3_s0103_aa00& v) : x(v.x), y(v.y), z(v.z) {}
+};
+Vec3_s0103_aa00 gTradeOrigin;   // 0x016df53c a zero position passed to FUN_00c731a0
+namespace SP { void AddArtifact(void* pSelf, int mode, ResourceKey_s0103_c3a0* key, int charges, int a, Vec3_s0103_aa00 pos, int b); }  // 0x00c731a0
+struct Trading34 {
+    char pad0[0x34];
+    Vec<ResourceKey_s0103_c3a0> mKeys;   // +0x34
+    void addRareCommodity(void* p2);
+};
+
 // @ 0x0103aa00
 void Trading34::addRareCommodity(void* p2)
 {
-    int count = (int)(((char*)mEnd - (char*)mBegin) / 0xc);
-    if (SP::GetCurrentGameMode() != SP::kSpaceMode) return;
-    if (*(int*)((char*)p2 + 0x28) <= 1) return;
-    if (((::cNoun_s00b8_d970*)p2)->FUN_00b8d970()) return;
-    if (GetPlayerEmpire() == 0) return;
-    int e1 = ((Empire*)GetPlayerEmpire())->f_c30c60();
-    if (((::cBioElemSort*)(int)((RareNoun*)p2))->SortBanners() == e1) return;
-    if (!FUN_0103a930((int*)((char*)this + 0x34))) return;
-    IUnk* local = 0;
-    bool found = false;
-    do {
-        int idx = 0;
-        int left = count;
-        while (left > 0) {
-            if (local) { IUnk* old = local; local = 0; old->Release(); }
-            PropertyMgr* pm = (PropertyMgr*)PropertyManager();
-            pm->Unregister(*(int*)((char*)mBegin + idx), 0x34d97fa, &local);
-            int key[3] = { 0, 0, 0 };
-            GetPropertyAsKey(local, 0x34f1a4f, key);
-            if (key[0] == 0x7ecbe6f5) {
-                float chance = 0.0f;
-                void* pr = 0;
-                if (local && ((VProp24*)local)->v24(0x34f1a4e, &pr) &&
-                    *(short*)((char*)pr + 0x12) == 0xd) {
-                    float* f = ((EA::Variant*)pr)->GetFloat();
-                    chance = *f;
+    AutoRefCount<PropertyList_s0103_c3a0> props;
+    ResourceKey_s0103_c3a0 key = {0, 0, 0};
+    int count = mKeys.size();
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && *(int*)((char*)p2 + 0x28) > 1 &&
+        !((::cNoun_s00b8_d970*)p2)->FUN_00b8d970() && GetPlayerEmpire() != 0 &&
+        ((::cBioElemSort*)(int)((RareNoun*)p2))->SortBanners() != ((Empire*)GetPlayerEmpire())->f_c30c60()) {
+        if (!FUN_0103a930(&mKeys)) return;
+        bool found = false;
+        do {
+            int idx = 0;
+            for (int i = 0; i < count; ++i) {
+                PropertyManager_Get_s0103_c3a0()->GetPropertyList(((ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx))->instance, 0x34d97fa, props.AsOutParam());
+                GetPropertyAsKey_s0103_c3a0(props.get(), 0x34f1a4f, &key);
+                if (key.instance == 0x7ecbe6f5) {
+                    float chance;
+                    void* pr;
+                    if (props.get() && ((VProp24*)props.get())->v24(0x34f1a4e, &pr) &&
+                        *(short*)((char*)pr + 0x12) == 0xd) {
+                        float* f = ((EA::Variant*)pr)->GetFloat();
+                        chance = *f;
+                    }
+                    double roll = sMathRandom.RandomDoubleUniform();
+                    if (roll < (double)chance) {
+                        float amt = 0.0f;
+                        GetFloatProperty(props.get(), 0x34f1a49, &amt);
+                        int n = (int)amt;
+                        SP::AddArtifact(p2, 4, (ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx), n, 0, gTradeOrigin, 1);
+                        found = true;
+                    }
                 }
-                double roll = sMathRandom.RandomDoubleUniform();
-                if (roll < (double)chance) {
-                    float amt = 0.0f;
-                    GetFloatProperty(local, 0x34f1a49, &amt);
-                    int n = (int)(amt + (amt >= 0.0f ? 0.5f : -0.5f));
-                    SP::AddArtifact((int)p2, 4, *(int*)((char*)mBegin + idx), n, 0,
-                                  gTradeOrigin[0], gTradeOrigin[1], gTradeOrigin[2], 1);
-                    found = true;
-                }
+                idx += 0xc;
             }
-            idx += 0xc;
-            --left;
-        }
-    } while (!found);
-    if (local) local->Release();
+        } while (!found);
+    }
 }
 
 // @ 0x0103ac40
@@ -2841,7 +2830,8 @@ void* TAC40::find(int* key)
 // @ 0x0103ac70
 bool TSx::f_ac70(int group, bool needInventory)
 {
-    uint n = (uint)(((int)mGroups[group].mKeys.mEnd - (int)mGroups[group].mKeys.mBegin) / 0xc);
+    IntKeyVec& kv = mGroups[group].mKeys;
+    uint n = (uint)(((int)kv.mEnd - (int)kv.mBegin) / 0xc);
     for (uint i = 0; i < n; ++i) {
         int* arr = mGroups[group].mKeys.mBegin + i * 3;
         int key[3];
@@ -3340,12 +3330,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     if (node != 0) {
         do {
             parent = node;
-            less = key->mKey.instance < node->mKey.instance;
-            if (key->mKey.instance == node->mKey.instance) {
-                less = key->mKey.group < node->mKey.group;
-                if (key->mKey.group == node->mKey.group)
-                    less = key->mKey.type < node->mKey.type;
-            }
+            less = (*(ResourceKey_s0103_c3a0*)&key->mKey) < (*(ResourceKey_s0103_c3a0*)&node->mKey);
             node = less ? node->mpNodeLeft : node->mpNodeRight;
         } while (node != 0);
     }
@@ -3360,12 +3345,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
         }
         found = (RBNode*)RBTreeDecrement(parent);
     }
-    bool before = found->mKey.instance < key->mKey.instance;
-    if (found->mKey.instance == key->mKey.instance) {
-        before = found->mKey.group < key->mKey.group;
-        if (found->mKey.group == key->mKey.group)
-            before = found->mKey.type < key->mKey.type;
-    }
+    bool before = (*(ResourceKey_s0103_c3a0*)&found->mKey) < (*(ResourceKey_s0103_c3a0*)&key->mKey);
     if (before) {
         RBNode* inserted = 0;
         FUN_0103b590(tree, &inserted, parent, key, 0);

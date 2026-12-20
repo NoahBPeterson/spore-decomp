@@ -5,3 +5,7 @@ slices/s00ad5ac0/s00ad5ac0.cpp  ??0CmdObjP@@QAE@XZ  00ad68e0  /O2 /MD /Gy /TP /a
 slices/s00ad5ac0/s00ad5ac0.cpp  ??0CmdActor@@QAE@XZ  00ad5d90  /O2 /MD /Gy /TP /arch:SSE
 slices/s00ad5ac0/s00ad5ac0.cpp  ?FUN_00ad6320@@YIPAUVigInfo@@PAU1@@Z  00ad6320  /O2 /MD /Gy /TP /arch:SSE
 slices/s00ad5ac0/s00ad5ac0.cpp  ?ResCtor30@@YIPADPAD@Z  00ad5e40  /O2 /MD /Gy /TP /arch:SSE
+slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdVig2@@UAEXPAX@Z  00ad5fa0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdVig@@UAEXPAX@Z  00ad63e0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdActor@@UAEXPAX@Z  00ad5ac0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00ad5ac0/s00ad5ac0.cpp  ?Execute@CmdObjP@@UAEXPAX@Z  00ad6740  /O2 /MD /Gy /TP /arch:SSE

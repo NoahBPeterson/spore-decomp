@@ -13,7 +13,17 @@ struct BidiRecord
 {
     uint32_t mValue0;   // +0x00
     uint32_t mValue1;   // +0x04
-    uint32_t mLevel;    // +0x08
+    union
+    {
+        uint32_t mLevel;    // +0x08
+        struct
+        {
+            int          mFlags     : 7;
+            int          mClass     : 5;
+            unsigned int mEmbedding : 4;
+            unsigned int mRest      : 16;
+        } mBits;            // +0x08
+    };
 };
 }
 }
@@ -53,96 +63,65 @@ extern const uint32_t gNeutralFinalActionTable[]; // 0x0142fd2c
 namespace EA { namespace Text {
 uint32_t BidiResolveExplicitImpl(uint32_t level, BidiRecord* pRecords, uint32_t count, int dir, int nesting)
 {
-    uint32_t i     = 0;
-    uint32_t bound = count;
-
-    if (count != 0)
+    const int outer = nesting;
+    uint32_t i; for (i = 0; i < count; i++)
     {
-        do
+        BidiRecord* const pRecord = &pRecords[i];
+        int bidiClass = pRecord->mBits.mClass;
+
+        switch (bidiClass)
         {
-            BidiRecord* const pRecord   = &pRecords[i];
-            uint32_t          w         = pRecord->mLevel;
-            int               bidiClass = ((int)(w << 20)) >> 27;
-
-            uint32_t newBound = count;              // bound for the next iteration
-            uint32_t limit    = count;              // loop limit for the next iteration
-
-            switch (bidiClass)
+        case 0x10:
+        case 0x11:
             {
-            case 0xe:
-            case 0xf:
+                const int newLevel = (int)((level + 2) & ~1);
+                ++nesting;
+                if (newLevel <= 0xf)
                 {
-                    const uint32_t newLevel = ((level + 1) & ~(uint32_t)1) + 1;
-                    ++nesting;
-                    if ((int)newLevel > 0xf)
-                    {
-                        pRecord->mLevel = (w & 0xfffff57f) | 0x500;
-                        bidiClass       = 10;
-                        break;
-                    }
-                    pRecord->mLevel = (uint32_t)((newLevel & 0xf) << 12)
-                                    | (w & 0xffff057f) | 0x500;
-                    i += BidiResolveExplicitImpl(newLevel, pRecord + 1, count - i - 1,
-                                                 -(bidiClass != 0xf) & 2, nesting + 1);
+                    pRecord->mBits.mEmbedding = newLevel; pRecord->mBits.mClass = 10;
+                    i += BidiResolveExplicitImpl(newLevel, pRecord + 1, count - i - 1, bidiClass == 0x11 ? 0 : 1, nesting);
                     --nesting;
-                    newBound = count;
+                    continue;
                 }
-                break;
-
-            case 0x10:
-            case 0x11:
-                {
-                    const uint32_t newLevel = (level + 2) & ~(uint32_t)1;
-                    ++nesting;
-                    if ((int)newLevel > 0xf)
-                    {
-                        pRecord->mLevel = (w & 0xfffff57f) | 0x500;
-                        bidiClass       = 10;
-                        break;
-                    }
-                    pRecord->mLevel = (uint32_t)((level + 2 & 0xe) << 12)
-                                    | (w & 0xffff057f) | 0x500;
-                    i += BidiResolveExplicitImpl(newLevel, pRecord + 1, count - i - 1,
-                                                 bidiClass != 0x11, nesting + 1);
-                    --nesting;
-                    newBound = count;
-                }
-                break;
-
-            case 0x12:
-                pRecord->mLevel = (w & 0xfffff57f) | 0x500;
-                bidiClass       = 10;
-                if (nesting > 0)
-                {
-                    newBound = i;
-                    limit    = i;
-                    if ((int)count > nesting)
-                    {
-                        --nesting;
-                        newBound = bound;
-                        limit    = count;
-                    }
-                }
-                break;
-
-            default:
-                break;
+                pRecord->mBits.mClass = 10;
+                bidiClass = 10;
             }
+            break;
 
-            count = limit;
-
-            pRecord->mLevel ^= (uint32_t)(level << 12 ^ pRecord->mLevel) & 0xf000;
+        case 0xe:
+        case 0xf:
             {
-                const uint32_t lvl = pRecord->mLevel;
-                if (dir != 0)
-                    bidiClass = dir;
-                if ((lvl & 0xf80) != 0x500)
-                    pRecord->mLevel = (uint32_t)(bidiClass << 7 ^ lvl) & 0xf80 ^ lvl;
+                const int newLevel = (int)(((level + 1) & ~1) + 1);
+                ++nesting;
+                if (newLevel <= 0xf)
+                {
+                    pRecord->mBits.mEmbedding = newLevel; pRecord->mBits.mClass = 10;
+                    i += BidiResolveExplicitImpl(newLevel, pRecord + 1, count - i - 1, bidiClass == 0xf ? 0 : 2, nesting);
+                    --nesting;
+                    continue;
+                }
+                pRecord->mBits.mClass = 10;
+                bidiClass = 10;
             }
+            break;
 
-            ++i;
-            bound = newBound;
-        } while (i < bound);
+        case 0x12:
+            pRecord->mBits.mClass = 10;
+            bidiClass = 10;
+            if (nesting > 0)
+            {
+                if (outer < nesting)
+                    --nesting;
+                else
+                    count = i;
+            }
+            break;
+        }
+
+        pRecord->mBits.mEmbedding = level;
+        if (dir != 0) bidiClass = dir;
+        if (pRecord->mBits.mClass != 10)
+            pRecord->mBits.mClass = bidiClass;
     }
     return i;
 }

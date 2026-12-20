@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/SPSimulatorColony.cpp  ?OnTick@cColonySimulator@@QAEXHHH@Z  00ff5840  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorColony.cpp  ?DoGrowthSim@cColonySimulator@@QAEXPAX@Z  00ff5720  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorColony.cpp  ?FUN_00ff5410@@YAXPAUCTribe@@PAH1111@Z  00ff5410  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorColony.cpp  ?SP_DetermineCityGrowth@@YAHPAUCCityGrow@@PAH@Z  00ff5510  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

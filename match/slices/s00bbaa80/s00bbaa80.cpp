@@ -743,38 +743,30 @@ void StarGridSiftUpEq0(uint32_t* selfRaw, int slot, int index, char doCmp)
 // ===========================================================================
 // @ 0x00bbb820  grid pass: merge a freeing slot into the freeing list
 // ===========================================================================
-void StarGridResolveEq1(uint32_t* self, int slot, int index, char doCmp)
+void StarGridResolveEq1(uint32_t* selfRaw, int slot, int index, char doCmp)
 {
-    uint32_t count = self[8];
-    uint32_t* all = (uint32_t*)self[9 + slot];
-    int* a = (int*)(self[5] + index * 16);
-    uint32_t* e = all + count * 2;
-    uint32_t* list = all + (int)(short)*(uint16_t*)((char*)a + 8 + slot * 2) * 2;
-
-    for (uint32_t* p = list + 2; p < e; p += 2, list += 2) {
-        if (!(*(float*)(p + 1) < *(float*)(list + 1)))
+    Grid_bbb710* self = (Grid_bbb710*)selfRaw;
+    GridEdge_bbb710* end = self->mpEdges[slot] + self->mnEdges;
+    GridHandle_bbb710* h = &self->mpHandles[index];
+    GridEdge_bbb710* e = self->mpEdges[slot] + h->mMax[slot];
+    GridEdge_bbb710* p = e + 1;
+    for (; p < end; ++p, ++e) {
+        if (!(e->mPos > p->mPos))
             return;
-
-        uint16_t tag = *(uint16_t*)p;
-        if (tag != 0xfffeu) {
-            int* other = (int*)(self[5] + (int)(short)*(uint16_t*)((char*)p + 2) * 16);
-            if (tag == 1) {
-                if (doCmp && StarGridSlotCmp0(self, slot, a, other))
-                    StarIndex_Remove(0, a, other, (StarIndex*)self);
-                *(uint16_t*)((char*)other + 0xc + slot * 2) =
-                    *(uint16_t*)((char*)other + 0xc + slot * 2) - 1;
+        if ((short)p->mTag != -2) {
+            GridHandle_bbb710* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 1) {
+                if (doCmp && StarGridSlotCmp0(self, slot, (int*)h, (int*)other))
+                    FUN_00bbb060((StarIndex*)self, (int*)h, (int*)other);
+                --other->mMin[slot];
             } else {
-                *(uint16_t*)((char*)other + 8 + slot * 2) =
-                    *(uint16_t*)((char*)other + 8 + slot * 2) - 1;
+                --other->mMax[slot];
             }
         }
-
-        *(uint16_t*)((char*)a + 8 + slot * 2) =
-            *(uint16_t*)((char*)a + 8 + slot * 2) + 1;
-
-        uint32_t t0 = list[0], t1 = list[1];
-        list[0] = p[0]; list[1] = p[1];
-        p[0] = t0; p[1] = t1;
+        ++h->mMax[slot];
+        GridEdge_bbb710 t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 

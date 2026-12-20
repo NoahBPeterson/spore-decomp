@@ -1,0 +1,1 @@
+slices/s01058790/s01058790.cpp  ?ActivateTool@cSPPlaceColonyToolStrategy@@QAE_NPAUcSPSpaceToolData@@@Z  01058790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

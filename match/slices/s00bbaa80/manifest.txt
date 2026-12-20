@@ -8,3 +8,4 @@ slices/s00bbaa80/s00bbaa80.cpp  ?StarGridSlotCmp1@@YA_NPAXIPAH1@Z  00bbb000  /O2
 slices/s00bbaa80/s00bbaa80.cpp  ?SetStarterWorldID@StarRecordState@@QAEXI_N@Z  00bbac80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bbaa80/s00bbaa80.cpp  ?StarGridSiftUpEq0@@YAXPAIHHD@Z  00bbb710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bbaa80/s00bbaa80.cpp  ?StarGridSiftDownEq1@@YAXPAIHHD@Z  00bbb600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00bbaa80/s00bbaa80.cpp  ?StarGridResolveEq1@@YAXPAIHHD@Z  00bbb820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

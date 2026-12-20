@@ -3,6 +3,7 @@
 // vector<Key_>/vector<Entry32> operations (erase/DoInsertValue/push_back), an
 // editor-model refresh, a planet-model placement pass and a loop driver.
 #include "types.h"
+#include "sse_helpers.h"
 
 typedef unsigned int size_type;
 
@@ -16,6 +17,14 @@ void operator delete(void* p);
 inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace eastl {
+template <typename T>
+struct PtrBox {
+    T* p;
+};
+template <typename T>
+__forceinline PtrBox<T> MkBox(T* p) { PtrBox<T> b; b.p = p; return b; }
+template <typename T>
+T* uninitialized_move(PtrBox<T> first, T* last, T* dest);
 template <typename T>
 T* uninitialized_move(T* first, T* last, T* dest);
 template <typename T>
@@ -101,6 +110,7 @@ struct Vector {
     A mAllocator;
 
     void DoInsertValue(T* position, const T& value);
+    void FUN_00eef110(const T& value);   // 0x00eef110: out-of-line push_back
 
     size_type GetNewCapacity(size_type currentCapacity) {
         return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
@@ -114,7 +124,7 @@ struct Vector {
     }
 
     // @ 0x00eeee40
-    T* erase(T* position) {
+    __declspec(noinline) T* erase(T* position) {
         T* const pEnd = mpEnd;
         if (position + 1 < pEnd) {
             T* dest = position;
@@ -130,7 +140,7 @@ struct Vector {
     }
 
     // 0x00eef110: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eef110/s00eef110.cpp
-    void push_back(const T& value) {
+    __forceinline void push_back(const T& value) {
         T* pEnd = mpEnd;
         if (pEnd < mpCapacity) {
             mpEnd = pEnd + 1;
@@ -164,7 +174,7 @@ __forceinline void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& va
         const size_type nPrevSize = size_type(v->mpEnd - v->mpBegin);
         const size_type nNewSize = v->GetNewCapacity(nPrevSize);
         T* const pNewData = v->DoAllocate(nNewSize);
-        T* pNewEnd = eastl::uninitialized_move<T>(v->mpBegin, position, pNewData);
+        T* pNewEnd = eastl::uninitialized_move<T>(eastl::MkBox<T>(v->mpBegin), position, pNewData);
         if (pNewEnd)
             ::new ((void*)pNewEnd) T(value);
         T* const pOldEnd = v->mpEnd;
@@ -219,26 +229,46 @@ void FUN_00eef7d0(EditorModelList* list) {
 // ===========================================================================
 
 // ---- shared editor / resource types ---------------------------------------
+struct Vec4 {
+    float x;
+    float y;
+    float z;
+    float w;
+};
+struct ModelTypeEntry {
+    int pad0;
+    uint32_t mTypeId;      // +0x04
+};
+struct CopyT : Vec3 {
+    CopyT() {}
+    CopyT(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct VecT : Vec3 {
+    VecT() {}
+    VecT(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline VecT Mul(const Vec3& v, float s) { return VecT(v.x * s, v.y * s, v.z * s); }
+static __forceinline VecT Add(const Vec3& a, const Vec3& b) { return VecT(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void Assign(Vec3& dst, const Vec3& v) { dst.x = v.x; dst.y = v.y; dst.z = v.z; }
 struct Vec3List {          // 12-byte elements, full EASTL vector layout
     Vec3* mpBegin;         // +0x00
     Vec3* mpEnd;           // +0x04
     Vec3* mpCapacity;      // +0x08
     void* mAllocData[2];   // +0x0c
     uint32_t mExtra;       // +0x14
-    void PushBack(const Vec3& v) {
-        if (mpEnd >= mpCapacity) {
-            // full: the original calls the vector's out-of-line DoInsertValue
-            ((void(__thiscall*)(Vec3List*, Vec3*, const Vec3*))0x4b5ad0)(
-                this, mpEnd, &v);
-        } else {
-            Vec3* slot = mpEnd;
-            mpEnd = (Vec3*)((char*)slot + 12);
+    void FUN_0050f740(Vec3* first, Vec3* last);          // 0x0050f740
+    void FUN_004b5ad0(Vec3* position, const Vec3* v);   // 0x004b5ad0 (DoInsertValue)
+    __forceinline void PushBack(Vec3 v) {
+        Vec3* slot = mpEnd;
+        if (slot < mpCapacity) {
+            mpEnd = slot + 1;
             if (slot)
-                *slot = v;
+                ::new ((void*)slot) VecT(v.x, v.y, v.z);
+        } else {
+            FUN_004b5ad0(slot, &v);
         }
     }
 };
-
 struct ModelRecord {       // 0x34 bytes per editor model
     float mColor;          // +0x00
     char pad04[0x1c - 0x04];
@@ -255,10 +285,7 @@ struct EditorModel {
     ModelRecord* mpRecords;// +0x28
     char pad2c[0x1e8 - 0x2c];
     Vec3 mSurfacePoint;    // +0x1e8
-    float mSurface1;       // +0x1f4
-    float mSurface2;       // +0x1f8
-    float mSurface3;       // +0x1fc
-    float mSurface4;       // +0x200
+    Vec4 mSurfaceFrame;    // +0x1f4
     float mField204;       // +0x204
 };
 
@@ -294,28 +321,23 @@ struct Profile18 {
 };
 
 struct PlanetSurface18 {
-    Vec3* BuildPoint(Vec3* out, const Vec3* pos);   // 0x00b816f0 (ret 8)
-    float* BuildFrame(Vec3* out, const Vec3* pos);  // 0x00b7f190 (ret 8)
+    Vec3* BuildPoint(Vec4* out, const Vec3* pos);   // 0x00b816f0 (ret 8)
+    float* BuildFrame(Vec4* out, const Vec3* pos);  // 0x00b7f190 (ret 8)
 };
 
 // ---- editor model set (0x238-byte records) --------------------------------
-struct ModelSelection {
+struct ModelSelection {    // a model's transform block (0x234 bytes), also the selection itself
     unsigned mFlags0;       // +0x00
     Vec3 mPos;              // +0x04
     Vec3 mDir;              // +0x10
     char pad1c[0x208 - 0x1c];
     unsigned char mbFlag208;// +0x208
+    char pad209[0x234 - 0x209];
 };
 
 struct ModelRec238 {
     unsigned mFlags0;       // +0x00
-    Vec3 mPos;              // +0x04
-    Vec3 mDir;              // +0x10
-    char pad1c[0x208 - 0x1c];
-    unsigned char mbFlag208;// +0x208
-    char pad209[0x20c - 0x209];
-    unsigned char mbFlag20c;// +0x20c
-    char pad20d[0x238 - 0x20d];
+    ModelSelection mXf;     // +0x04
 };
 
 struct ModelSetColl {
@@ -329,35 +351,15 @@ struct ModelSetColl {
 struct ModelSet {
     char pad0[0x10];
     ModelSetColl* mpColl;   // +0x10
+    void* FUN_00f3e8a0(int id);   // 0x00f3e8a0
+    ModelSelection* FUN_00ff3f00();   // 0x00ff3f00
 };
 
-typedef void* (__thiscall* ModelLookupFn)(void*, int);       // 0x00f3e8a0
-typedef void* (__thiscall* GetSelectionFn)(void*);           // 0x00ff3f00
 
 struct ModelMgr {
     char pad0[0x74];
     ModelSet* mpSet;        // +0x74
 };
-
-static ModelRec238* RecordBegin(ModelSetColl* coll) {
-    if (coll->mIndex < 0x3fffffffu)
-        return coll->mpBegin + coll->mIndex;
-    return coll->mpEnd;
-}
-
-// Advance the record iterator; records tagged bit31 are skipped without being
-// touched, and bit30 of the record just left ends the skip run.
-static ModelRec238* NextRecord(ModelRec238* r) {
-    for (;;) {
-        unsigned f = r->mFlags0;
-        ++r;
-        if (f & 0x40000000u)
-            return r;
-        if (r->mFlags0 & 0x80000000u)
-            continue;
-        return r;
-    }
-}
 
 // Masked callees (declarations only).
 // SP::cSPEditorSpeciesManager (this in ecx): GetProfile takes the key to look up on the stack.
@@ -373,7 +375,7 @@ extern "C" void* FUN_00421eb0(ResourceHandle* h);
 extern "C" void FUN_00433210(void* entry, ResEntryVec* out);
 extern "C" void FUN_004e7610(ResEntryVec* in, ResEntryVec* out, float field18);
 extern "C" void* FUN_00eec9c0(void* first, void* last, void* dest);  // uninit_move<Entry32>
-extern "C" Vec3* FUN_0059aed0(Vec3* out, const int* tag, const Vec3* dir);
+extern "C" Vec3* FUN_0059aed0(Vec4* out, const int* tag, const Vec3* dir);
 extern "C" PlanetSurface18* FUN_00b3d350();   // planet-model getter
 extern "C" void FUN_00f47380(void* p);  // operator delete
 
@@ -391,60 +393,77 @@ extern int g_16c7a4c;
 extern int g_16c7aa4;
 extern int g_16c7a58;
 
+struct ValueKey { uint32_t instance, type, group; };
+struct RefEntry { virtual int AddRef(); virtual int Release(); };
+// Smart handle the resource manager writes its result into.
+struct ResourceRef : ResourceHandle {
+    ResourceRef() { mpObj = 0; }
+    ~ResourceRef() { if (mpObj) ((RefEntry*)mpObj)->Release(); }
+    ResourceHandle* put()
+    {
+        if (mpObj) {
+            RefEntry* old = (RefEntry*)mpObj;
+            mpObj = 0;
+            old->Release();
+        }
+        return this;
+    }
+};
+struct EntryVec20 : ResEntryVec {                  // vector plus its allocator, 20 bytes
+    uint32_t mAllocator[2];
+    EntryVec20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~EntryVec20() { if (mpBegin && ((int*)mpBegin)[-1]) FUN_00f47380(mpBegin); }   // 0x004cddd0
+};
+struct RefVec20 : ResEntryVec {                    // vector of counted references, 20 bytes
+    uint32_t mAllocator[2];
+    RefVec20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~RefVec20();                                   // 0x004b5440
+};
+void BuildVerbIcons(ResEntryVec* in, ResEntryVec* out, int kind);   // 0x004e7610
+struct EditorResource { char pad0[0x18]; int mKind; };              // +0x18
+
 // @ 0x00eeebd0
 // Float "editor model value" lookup by resource-key hash.  Four key branches
 // (x100, species scale, profile scale, editor-resource entry scan); falls back
 // to 10.0f.
-float FUN_00eeebd0(int a1, uint32_t key, int a3, float scale) {
-    (void)a3;
-    switch (key) {
-        case 0x476a98c7:
-            return RoundUpToInt(scale * 100.0f);
-
-        case 0x2399be55:
-            return RoundUpToInt(FUN_00bcd420() * scale);
-
-        case 0x2b978c46: {
-            Profile18* profile = (Profile18*)FUN_00401090()->GetProfile(&a1);
-            if (profile) {
-                float v = FUN_004d12a0(FUN_00c028b0(profile, 0)) + profile->mField56c;
-                return RoundUpToInt(v * scale);
+float FUN_00eeebd0(ValueKey key, float scale) {
+    switch (key.type) {
+        case 0x24682294: {
+            // ResourceMan lookup of an editor resource, scan its entry vector
+            // for the record with typeID 0x34d6bd1e and scale its field.
+            ResourceRef handle;
+            ResourceMgr18* mgr = (ResourceMgr18*)FUN_0067dcd0();
+            mgr->Lookup(&key, handle.put(), 0, 0, 0, 0);
+            if (handle.mpObj) {
+                EditorResource* resource = (EditorResource*)FUN_00421eb0(&handle);
+                if (resource) {
+                    EntryVec20 entries;
+                    FUN_00433210(resource, &entries);
+                    RefVec20 icons;
+                    BuildVerbIcons(&entries, &icons, resource->mKind);
+                    int count = int(icons.mpEnd - icons.mpBegin);
+                    for (int i = 0; i < count; ++i) {
+                        EditorResEntry* e = (EditorResEntry*)icons.mpBegin[i];
+                        if (e && e->mTypeId == 0x34d6bd1e)
+                            return (float)SseCeilToInt(e->mScale * scale);
+                    }
+                }
             }
             break;
         }
 
-        case 0x24682294: {
-            // ResourceMan lookup of an editor resource, scan its entry vector
-            // for the record with typeID 0x34d6bd1e and scale its field.
-            ResourceMgr18* mgr = (ResourceMgr18*)FUN_0067dcd0();
-            ResourceHandle handle = {0};
-            mgr->Lookup(&a1, &handle, 0, 0, 0, 0);
-            if (!handle.mpObj)
-                break;
+        case 0x2399be55:
+            return (float)SseCeilToInt(FUN_00bcd420() * scale);
 
-            EditorResEntry* entry = (EditorResEntry*)FUN_00421eb0(&handle);
-            float result = 10.0f;
-            if (entry) {
-                ResEntryVec vec1 = {0, 0, 0};
-                FUN_00433210(entry, &vec1);
-                ResEntryVec vec2 = {0, 0, 0};
-                FUN_004e7610(&vec1, &vec2, entry->mScale);
-                int count = int(vec2.mpEnd - vec2.mpBegin);
-                for (int i = 0; i < count; ++i) {
-                    EditorResEntry* e = (EditorResEntry*)vec2.mpBegin[i];
-                    if (e && e->mTypeId == 0x34d6bd1e) {
-                        result = RoundUpToInt(e->mScale * scale);
-                        break;
-                    }
-                }
-                ((void(__thiscall*)(void*))0x4b5440)(&vec2);
-                ((void(__thiscall*)(void*))0x4cddd0)(&vec1);
-            }
-            // drop the handle's reference
-            void** vt = *(void***)handle.mpObj;
-            ((void(__thiscall*)(void*))vt[1])(handle.mpObj);
-            return result;
+        case 0x2b978c46: {
+            Profile18* profile = (Profile18*)FUN_00401090()->GetProfile((int*)&key);
+            if (profile)
+                return (float)SseCeilToInt((FUN_004d12a0(FUN_00c028b0(profile, 0)) + profile->mField56c) * scale);
+            break;
         }
+
+        case 0x476a98c7:
+            return (float)SseCeilToInt(scale * 100.0f);
     }
     return 10.0f;
 }
@@ -460,43 +479,27 @@ __declspec(noinline) void FUN_00eef170(void* modelRaw, int index) {
     rec->mColor = g_16c7a04;
 
     ModelMgr* mgr = (ModelMgr*)g_16c7aa4;
-    EditorResEntry* type = (EditorResEntry*)((ModelLookupFn)0x00f3e8a0)(
-        mgr->mpSet, model->mId);
+    ModelSet* set = mgr->mpSet;
+    ModelTypeEntry* type = (ModelTypeEntry*)set->FUN_00f3e8a0(model->mId);
     if (type && type->mTypeId == 0x24682294)
         rec->mColor = g_16c7a14;
 
-    // refresh the record's point list (inlined eastl copy over its own range)
-    ((void(__thiscall*)(Vec3List*, Vec3*, Vec3*))0x50f740)(
-        &rec->mPoints, rec->mPoints.mpBegin, rec->mPoints.mpEnd);
-
     const float s = g_16c79f4;
-    Vec3 tmp;
+    Vec3List* pts = &rec->mPoints;
+    pts->FUN_0050f740(pts->mpBegin, pts->mpEnd);
+
+    Vec4 tmp;
     Vec3* d = FUN_0059aed0(&tmp, &g_16c7a4c, &model->mDir);
-    Vec3 p;
-    p.x = model->mBase.x + d->x * s;
-    p.y = model->mBase.y + d->y * s;
-    p.z = model->mBase.z + d->z * s;
+    const CopyT scaled = Mul(*d, s);
+    const CopyT p = Add(model->mBase, scaled);
     rec->mPoints.PushBack(p);
 
     d = FUN_0059aed0(&tmp, &g_16c7a4c, &model->mDir);
-    Vec3 p2;
-    p2.x = model->mBase.x + d->x * s;
-    p2.y = model->mBase.y + d->y * s;
-    p2.z = model->mBase.z + d->z * s;
-    model->mSurfacePoint = p2;
+    const CopyT scaled2 = Mul(*d, s);
+    Assign(model->mSurfacePoint, Add(model->mBase, scaled2));
 
-    // The getter takes no arguments; the two pushed values are the arguments
-    // for the following thiscall (which pops them with ret 8).
-    Vec3 out;
-    PlanetSurface18* surf = FUN_00b3d350();
-    surf->BuildPoint(&out, &model->mSurfacePoint);
-    model->mSurfacePoint = out;
-    surf = FUN_00b3d350();
-    float* frame = surf->BuildFrame(&out, &model->mSurfacePoint);
-    model->mSurface1 = frame[0];
-    model->mSurface2 = frame[1];
-    model->mSurface3 = frame[2];
-    model->mSurface4 = frame[3];
+    model->mSurfacePoint = *FUN_00b3d350()->BuildPoint(&tmp, &model->mSurfacePoint);
+    model->mSurfaceFrame = *(Vec4*)FUN_00b3d350()->BuildFrame(&tmp, &model->mSurfacePoint);
     model->mField204 = model->mField20;
 }
 
@@ -510,27 +513,46 @@ extern "C" void FUN_006a0ae0(void* a, void* b, Key_** outBegin, unsigned* outCou
 extern "C" void* FUN_00ac0d80(void* first, void* last, void* key);
 extern "C" void FUN_006a0ee0(void* a, void* b, int n, void* p);
 
+struct FixedKeyVector : KeyVector {
+    int mPad;
+    Key_ mBuffer[128];
+    void FUN_00eee970(Key_* a, Key_* b, Key_* c);  // 0x00eee970
+    __forceinline Key_* EraseInline(Key_* position) {
+        Key_* const pEnd = mpEnd;
+        if (position + 1 < pEnd) {
+            Key_* dest = position;
+            Key_* src = position + 1;
+            do {
+                *dest = *src;
+                ++src;
+                ++dest;
+            } while (src != pEnd);
+        }
+        --mpEnd;
+        return position;
+    }
+};
+
 void FUN_00eef330(void* param_1, Key_* key) {
-    Key_* begin = 0;
     unsigned count = 0;
+    Key_* begin = 0;
     FUN_006a0ae0(param_1, (void*)g_16c7a58, &begin, &count);
 
-    KeyVector tmp;
-    tmp.mpBegin = tmp.mpEnd = tmp.mpCapacity = 0;
-    tmp.mAllocator.mData[0] = tmp.mAllocator.mData[1] = 0;
-    ((void(__thiscall*)(KeyVector*, Key_*, Key_*, Key_*))0xeee970)(
-        &tmp, begin, begin + count, begin);
+    FixedKeyVector tmp;
+    tmp.mAllocator.mData[1] = tmp.mBuffer;
+    tmp.mpCapacity = tmp.mBuffer + 128;
+    tmp.mpEnd = tmp.mBuffer;
+    tmp.mpBegin = tmp.mBuffer;
+    tmp.FUN_00eee970(begin, begin + count, begin);
 
-    Key_* found = (Key_*)FUN_00ac0d80(tmp.mpBegin, tmp.mpEnd, key);
-    if (found != tmp.mpEnd)
-        tmp.erase(found);
-    else if (size_type(tmp.mpEnd - tmp.mpBegin) == 0x80)
+    Key_* pEnd = tmp.mpEnd;
+    Key_* found = (Key_*)FUN_00ac0d80(tmp.mpBegin, pEnd, key);
+    if (found != pEnd)
+        tmp.EraseInline(found);
+    else if (size_type(pEnd - tmp.mpBegin) == 0x80)
         tmp.erase(tmp.mpBegin);
 
-    if (tmp.mpEnd < tmp.mpCapacity)
-        *tmp.mpEnd++ = *key;
-    else
-        tmp.DoInsertValue(tmp.mpEnd, *key);
+    tmp.push_back(*key);
 
     FUN_006a0ee0(param_1, (void*)g_16c7a58,
                  int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
@@ -594,7 +616,7 @@ void FUN_00eef4b0(EntryVector* vec)
     const ModelTable& table = *(const ModelTable*)&set->mpColl->mpBegin;
     ModelIterator it(table.begin());
     for (ModelRec238* const end = table.end(); end != it.m_current; it.Next())
-        it.m_current->mbFlag20c = 0;
+        it.m_current->mXf.mbFlag208 = 0;
     if (((SelectionOwner*)set)->FUN_00ff3f00())
         ((SelectionOwner*)set)->FUN_00ff3f00()->mbFlag208 = 0;
     ((EntryList*)vec)->Clear();
@@ -604,6 +626,14 @@ void FUN_00eef4b0(EntryVector* vec)
 // Apply the current gadget to every editor model record, then to the selected
 // model; appends transformed entry records to the output vector.
 // ---------------------------------------------------------------------------
+struct Gadget;
+struct ModelObject {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual Gadget* GetGadget(uint32_t id);   // +0x0c
+    int FUN_006c0200();                       // 0x006c0200
+};
 struct Gadget {
     virtual void s0();
     virtual void s1();
@@ -622,13 +652,11 @@ struct Gadget {
     unsigned mFlags50;                        // +0x50
 };
 
-typedef int (__thiscall* ModelReadyFn)(void*);   // 0x006c0200
 extern "C" char FUN_00eedc10(void* a, void* b);
-extern "C" void FUN_00eee530(void* a, void* b);
+extern "C" void FUN_00eee530(void* a);
 extern float g_16c78cc, g_16c78d0, g_16c78d4;
 extern float g_15ac960, g_15ac964, g_15ac968, g_15ac96c;
 
-typedef void* (__thiscall* GetGadgetFn)(void*, int);
 
 // @ 0x00eef570
 void FUN_00eef570(void* modelRaw, EntryVector* vec) {
@@ -637,30 +665,22 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
     ModelMgr* mgr = (ModelMgr*)g_16c7aa4;
     ModelSet* set = mgr->mpSet;
     ModelSetColl* coll = set->mpColl;
+    const ModelTable& table = *(const ModelTable*)&coll->mpBegin;
     if (!modelRaw)
         return;
 
-    int ok = ((ModelReadyFn)0x006c0200)(modelRaw);
-    void** vt = *(void***)modelRaw;
-    Gadget* gadget = (Gadget*)((GetGadgetFn)vt[3])(modelRaw, 0x1186577);
+    ModelObject* object = (ModelObject*)modelRaw;
+    bool ok = object->FUN_006c0200() != 0;
+    Gadget* gadget = object->GetGadget(0x1186577);
     if (!ok || !(gadget->mFlags50 & 0x2000))
         return;
 
-    Vec3 a;
-    a.x = g_16c78cc;
-    a.y = g_16c78d0;
-    a.z = g_16c78d4;
-    float b[4] = {g_15ac960, g_15ac964, g_15ac968, g_15ac96c};
-
-    ModelRec238* begin = RecordBegin(coll);
-    ModelRec238* end = coll->mpEnd;
-    for (ModelRec238* r = begin; r != end; r = NextRecord(r)) {
-        if (!FUN_00eedc10(&r->mPos, gadget))
+    ModelIterator it(table.begin());
+    for (ModelRec238* const end = table.end(); end != it.m_current; it.Next()) {
+        ModelSelection* xf = &it.m_current->mXf;
+        if (!FUN_00eedc10(xf, gadget))
             continue;
-        void* built = gadget->Build(&r->mPos, &r->mDir, &a, b);
-        FUN_00eee530(gadget->Select(built), built);
         Entry32 e;
-        e.mA = (uint32_t)&r->mPos;
         e.mB = g_16c78cc;
         e.mC = g_16c78d0;
         e.mD = g_16c78d4;
@@ -668,18 +688,18 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         e.mF = g_15ac964;
         e.mG = g_15ac968;
         e.mH = g_15ac96c;
-        vec->push_back(e);
-        r->mbFlag208 = 1;
+        void* built = gadget->Build(&xf->mPos, &xf->mDir, &e.mB, &e.mE);
+        e.mA = (uint32_t)xf;
+        FUN_00eee530(gadget->Select(built));
+        vec->FUN_00eef110(e);
+        xf->mbFlag208 = 1;
     }
 
-    if (((GetSelectionFn)0x00ff3f00)(set)) {
-        ModelSelection* sel = (ModelSelection*)((GetSelectionFn)0x00ff3f00)(set);
+    if (set->FUN_00ff3f00()) {
+        ModelSelection* sel = set->FUN_00ff3f00();
         if (!FUN_00eedc10(sel, gadget))
             return;
-        void* built = gadget->Build(&sel->mPos, &sel->mDir, &a, b);
-        FUN_00eee530(gadget->Select(built), built);
         Entry32 e;
-        e.mA = (uint32_t)sel;
         e.mB = g_16c78cc;
         e.mC = g_16c78d0;
         e.mD = g_16c78d4;
@@ -687,7 +707,10 @@ void FUN_00eef570(void* modelRaw, EntryVector* vec) {
         e.mF = g_15ac964;
         e.mG = g_15ac968;
         e.mH = g_15ac96c;
-        vec->push_back(e);
+        void* built = gadget->Build(&sel->mPos, &sel->mDir, &e.mB, &e.mE);
+        e.mA = (uint32_t)sel;
+        FUN_00eee530(gadget->Select(built));
+        vec->FUN_00eef110(e);
         sel->mbFlag208 = 1;
     }
 }

@@ -1,3 +1,5 @@
 # slice s01172e10 -- rw::audio::core MPEG polyphase synthesis helpers
 # Module flags: /vc71 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s01172e10/s01172e10.cpp  ?Clear8@@YAXPAM@Z  01173100  /vc71 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s01172e10/s01172e10.cpp  ?ResampleFir@@YAXPAMHPBM0@Z  01173130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s01172e10/s01172e10.cpp  ?SetWindow@@YAXUWindowRef@@H@Z  01173460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

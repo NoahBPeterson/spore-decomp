@@ -239,13 +239,15 @@ int FUN_00fd4ad0(int* p)
     int* o;
 
     u8 = u3 * u4;
-    p[0x5d] = (int)(u8 >> 2);                  // +0x174
+    unsigned int q = u8 >> 2;
+    p[0x5d] = (int)q;                          // +0x174
     p[0x5f] = (int)(u3 >> 3);                  // +0x17c
     i5 = (int)(u3 + 0x60);
     p[0x5e] = (int)(u4 >> 3);                  // +0x178
     u7 = (u4 + 0x60) * (unsigned int)i5;
     p[0x57] = i5 / 2;                          // +0x15c
     u2 = u7 >> 2;
+
     p[0x56] = i5;                              // +0x158
     p[0x61] = (int)u2;                         // +0x184
     p[0x67] = (int)(u2 + u7);                  // +0x19c
@@ -258,7 +260,7 @@ int FUN_00fd4ad0(int* p)
     p[0x63] = (int)u8;                         // +0x18c
     iw = ((u3 & 0xf) != 0) + 6 + (int)(u3 >> 4);
     p[0x6b] = iw;                              // +0x1ac
-    p[0x64] = (int)((u8 >> 2) + u8);           // +0x190
+    p[0x64] = (int)(q + u8);                   // +0x190
     p[0x65] = 0;                               // +0x194
     p[0x69] = iw * ih;                         // +0x1a4
 
@@ -278,9 +280,10 @@ int FUN_00fd4ad0(int* p)
 
     FUN_00fd5fc0(p[0x52], p + 0x54);             // +0x148, +0x150
     if (FUN_00fd4880(p) != 0) {
-        if (FUN_00fd4a20(p, (int)(u7 + u2 * 2)) != 0)
+        if (FUN_00fd4a20(p, (int)(u7 + u2 * 2)) == 0)
+            FUN_00fd47c0(p);
+        else
             return 1;
-        FUN_00fd47c0(p);
     }
     return 0;
 }

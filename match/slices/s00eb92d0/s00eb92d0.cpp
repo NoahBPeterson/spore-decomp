@@ -614,19 +614,22 @@ bool FUN_00eba340(const Vector3* a, const Vector3* b, Vector3* out)
     return false;
 }
 
+// The original vector class has a user-written copy constructor: all three members are loaded before the first store.
+struct CopiedVector3 : Vector3 { CopiedVector3(const Vector3& v) { x = v.x; y = v.y; z = v.z; } };
+static __forceinline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 // @ 0x00eba480
 float FUN_00eba480(const Vector3* p, int* hit)
 {
-    float h0 = sqrtf(p->x * p->x + (p->y * p->y + p->z * p->z));
+    const float h0 = Length(*p);
+    const CopiedVector3 pos(*p);
 
     RadialRay ray;
-    ray.mPos.x = p->x;
-    ray.mPos.y = p->y;
-    ray.mPos.z = p->z;
+    ray.mPos.x = pos.x;
+    ray.mPos.y = pos.y;
+    ray.mPos.z = pos.z;
     ray.mPos.w = 0.0f;
     ray.mH0 = h0;
     ray.mH1 = 0.0f;
-
     RayHitResult res;
     res.mpNormalOut = 0;
     res.mpDistOut = 0;
@@ -635,7 +638,7 @@ float FUN_00eba480(const Vector3* p, int* hit)
     FUN_00b65b10(&ray, g_167ecd0, 0, 1, 6, &res);
     *hit = res.mStatus;
     if (res.mStatus != 0)
-        return sqrtf(res.mPos.x * res.mPos.x + (res.mPos.y * res.mPos.y + res.mPos.z * res.mPos.z));
+        return Length(*(const Vector3*)&res.mPos);
     return 0.0f;
 }
 

@@ -153,17 +153,26 @@ template void hkSymmetricAgent<hkMultiSphereAgent>::linearCast(const hkCdBody&, 
 // ---------------------------------------------------------------------------------------------------------
 // hkBvAgent
 // ---------------------------------------------------------------------------------------------------------
+// hkCdBody's child constructor and setShape (Havok inlines; the shared hkCdBody has no constructors)
+static inline void hkCdBody_initChild(hkCdBody& body, const hkCdBody* parent)
+{
+	body.m_parent = parent;
+	body.m_motion = parent->m_motion;
+}
+static inline void hkCdBody_setShape(hkCdBody& body, const hkShape* shape, uint32_t key)
+{
+	body.m_shapeKey = key;
+	body.m_shape = shape;
+}
+
 // @ 0x010e6c00
 hkBvAgent::hkBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactMgr* mgr)
 	: hkCollisionAgent(mgr)
 {
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
 	hkCdBody bvBody;
-	bvBody.m_parent = &bodyA;
-	bvBody.m_motion = bodyA.m_motion;
-	const hkShape* boundingVolume = bvShape->m_boundingVolumeShape;
-	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = boundingVolume;
+	hkCdBody_initChild(bvBody, &bodyA);
+	hkCdBody_setShape(bvBody, bvShape->m_boundingVolumeShape, bvBody.m_parent->m_shapeKey);
 	hkCollisionDispatcher* dispatcher = (hkCollisionDispatcher*)input.m_dispatcher;
 	int typeA = bvBody.m_shape->getType();
 	int typeB = bodyB.m_shape->getType();
@@ -227,18 +236,6 @@ void hkBvAgent::createZombie(unsigned short contactPointId)
 {
 	if (m_childAgent)
 		m_childAgent->createZombie(contactPointId);
-}
-
-// hkCdBody's child constructor and setShape (Havok inlines; the shared hkCdBody has no constructors)
-static inline void hkCdBody_initChild(hkCdBody& body, const hkCdBody* parent)
-{
-	body.m_parent = parent;
-	body.m_motion = parent->m_motion;
-}
-static inline void hkCdBody_setShape(hkCdBody& body, const hkShape* shape, uint32_t key)
-{
-	body.m_shapeKey = key;
-	body.m_shape = shape;
 }
 
 // @ 0x010e6cf0

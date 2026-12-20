@@ -48,7 +48,9 @@ struct Vector2 {
     Vector2() {}
     Vector2(const Vector2& v) : x(v.x), y(v.y) {}
 };
-struct Vector3 { float x, y, z; };
+struct Vector3 {
+    float x, y, z;
+};
 
 struct cGlobalParams {
     char pad[0xbc];
@@ -378,18 +380,18 @@ cAnimationCurve* CopyCurveRangeBackward(cAnimationCurve* first, cAnimationCurve*
 }
 
 // ------------------------------------------------------------------ emission modes
-static inline float SampleRateCurve(const sp_vector<float>& rc, double pos)
+static inline float Square(float f) { return f * f; }
+static __forceinline float LerpRef(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float SampleRateCurve(const sp_vector<float>& rc, double pos)
 {
-    uint32_t segments = rc.size() - 1;
+    const uint32_t segments = rc.size() - 1;
     if (segments == 0)
         return rc.mpBegin[0];
-    float u = (float)(pos * (float)segments);
-    int idx = SseTruncToInt(u);
-    float frac = u - (float)idx;
-    if (frac > g_1485378) {
-        const float* p = &rc.mpBegin[idx];
-        return (p[1] - p[0]) * frac + p[0];
-    }
+    const float u = (float)segments * (float)pos;
+    const int idx = SseTruncToInt(u);
+    const float frac = u - (float)idx;
+    if (frac > 0.0f)
+        return LerpRef(rc.mpBegin[idx], rc.mpBegin[idx + 1], frac);
     return rc.mpBegin[idx];
 }
 
@@ -473,7 +475,7 @@ void cMetaParticlesEffect::EmitDefault(float dt)
     else if (mDesc->Flag(9))
         emitScale = mSourceTransform.mScale * mSourceTransform.mScale * emitScale;
     else if (mDesc->Flag(10))
-        emitScale = mSourceTransform.mScale * mSourceTransform.mScale * mSourceTransform.mScale * emitScale;
+        emitScale = mSourceTransform.mScale * Square(mSourceTransform.mScale) * emitScale;
 
     bool retriggered = false;
     do {
@@ -497,20 +499,20 @@ void cMetaParticlesEffect::EmitDefault(float dt)
                 mCurrentCycle = desc->mRateCurveCycles - 1;
                 mParticleSystemTime = (float)desc->mRateCurveCycles - 1e-6f;
             } else if (desc->mEmitRetrigger.x >= g_1485378) {
-                retriggered = true;
                 step = (float)((double)step - (mParticleSystemTime - (double)mCurrentCycle) *
                                                   (double)desc->mRateCurveTime);
                 mParticleSystemTime = (double)mCurrentCycle;
+                retriggered = true;
             }
         }
 
-        float curve = SampleRateCurve(mDesc->mRateCurve, mParticleSystemTime - (double)mCurrentCycle);
-
+        const double& pos = mParticleSystemTime - (double)mCurrentCycle;
+        const float curve = SampleRateCurve(mDesc->mRateCurve, pos);
         mParticlesToGenerate = curve * step * emitScale + mParticlesToGenerate;
         int n = SseFloorToInt(mParticlesToGenerate);
         mParticlesToGenerate = mParticlesToGenerate - (float)n;
-        float sub = step / (float)n;
         float age = dt;
+        float sub = step / (float)n;
         if (n > 0) {
             int i = n;
             do {
@@ -531,6 +533,56 @@ void cMetaParticlesEffect::EmitDefault(float dt)
     } while (dt > g_1485378);
 }
 
+static inline bool TestBit(uint32_t flags, int n) { return (flags >> n) & 1; }
+static __forceinline Vector3 Scaled(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline void Add(Vector3& v, const Vector3& a)
+{
+    const float x = v.x + a.x, y = v.y + a.y, z = v.z + a.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline Vector3 ScaledByValue(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline float RotRow(const float* m, const float& x, const float& y, const float& z)
+{
+    return m[2] * z + m[1] * y + x * m[0];
+}
+// Reads the matrix through the transform: a separate pointer to it changes the first row's load order.
+static __forceinline Vector3 Rotated(const cTransform& t, const Vector3& v)
+{
+    Vector3 r;
+    r.x = RotRow(&t.mRotation[0], v.x, v.y, v.z);
+    r.y = RotRow(&t.mRotation[3], v.x, v.y, v.z);
+    r.z = RotRow(&t.mRotation[6], v.x, v.y, v.z);
+    return r;
+}
+static __forceinline void ToLocalDirection(const cTransform& t, Vector3& v)
+{
+    if (t.mScale != 1.0f) {
+        const float inv = 1.0f / t.mScale;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+    if (t.mFlags & 2)
+        v = Rotated(t, v);
+}
+static __forceinline float Lerp(const Vector2& range, float t) { return (range.y - range.x) * t + range.x; }
+
 // @ 0x00aa1610
 void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
 {
@@ -539,116 +591,87 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
         mPreroll = false;
     }
 
-    if (((mDesc->mFlags >> 31) & 1) && !mDelayedStopActive) {
-        float maxDt = (float)((1.0 - mParticleSystemTime) * (double)mDesc->mRateCurveTime - g_13eb960);
-        if (maxDt > 0.0f) {
-            if (dt > maxDt)
-                dt = maxDt;
-        } else {
+    if (mDesc->Flag(31) && !mDelayedStopActive) {
+        const float maxDt = (float)((1.0 - mParticleSystemTime) * mDesc->mRateCurveTime - g_13eb960);
+        if (maxDt <= 0.0f)
             dt = 0.0f;
-        }
+        else if (dt > maxDt)
+            dt = maxDt;
     }
+    mOverallTime += dt;
 
-    mOverallTime = (double)dt + mOverallTime;
-
-    mCurrentEmitScale = ((mLODEmitScale.y - mLODEmitScale.x) * lerp +
-                         mLODEmitScale.x) * mParamEmitScale;
-    mCurrentSizeScale = ((mLODSizeScale.y - mLODSizeScale.x) * lerp +
-                         mLODSizeScale.x) * mParamSizeScale;
-    mCurrentAlphaScale = ((mLODAlphaScale.y - mLODAlphaScale.x) * lerp +
-                          mLODAlphaScale.x) * mParamAlphaScale;
+    mCurrentEmitScale = Lerp(mLODEmitScale, lerp) * mParamEmitScale;
+    mCurrentSizeScale = Lerp(mLODSizeScale, lerp) * mParamSizeScale;
+    mCurrentAlphaScale = Lerp(mLODAlphaScale, lerp) * mParamAlphaScale;
     mCurrentColorScale = mParamColorScale;
 
-    if ((mDesc->mFlags >> 24) & 1) {
+    if (mDesc->Flag(24)) {
         mAttractorLocation = mDesc->mAttractorOrigin;
         mSourceTransform.TransformVector(&mAttractorLocation);
-        mAttractorIntensity = g_1485720;
+        mAttractorIntensity = 1.0f;
     }
 
-    float ambient = mDesc->mAmbientScale;
-    mDirectionalForcesSum.x = ambient * mGlobalParams->mAmbient.x;
-    mDirectionalForcesSum.y = mGlobalParams->mAmbient.y * ambient;
-    mDirectionalForcesSum.z = mGlobalParams->mAmbient.z * ambient;
-    float wind = mDesc->mWindStrength;
-    mDirectionalForcesSum.x = wind * mGlobalParams->mWind.x + mDirectionalForcesSum.x;
-    mDirectionalForcesSum.y = mGlobalParams->mWind.y * wind + mDirectionalForcesSum.y;
-    mDirectionalForcesSum.z = mGlobalParams->mWind.z * wind + mDirectionalForcesSum.z;
+    mDirectionalForcesSum = Scaled(mGlobalParams->mAmbient, mDesc->mAmbientScale);
+    Vector3& sum = mDirectionalForcesSum;
+    const Vector3 w = ScaledByValue(mGlobalParams->mWind, mDesc->mWindStrength);
+    sum.x += w.x;
+    sum.y += w.y;
+    sum.z += w.z;
+    ToLocalDirection(mRigidTransform, mDirectionalForcesSum);
+    Add(mDirectionalForcesSum, mDesc->mGlobalForcesSum);
 
-    if (mRigidTransform.mScale != g_1485720) {
-        float inv = g_1485720 / mRigidTransform.mScale;
-        mDirectionalForcesSum.x *= inv;
-        mDirectionalForcesSum.y *= inv;
-        mDirectionalForcesSum.z *= inv;
-    }
-
-    if (mRigidTransform.mFlags & 2) {
-        float x = mDirectionalForcesSum.x;
-        float y = mDirectionalForcesSum.y;
-        float z = mDirectionalForcesSum.z;
-        mDirectionalForcesSum.x = mRigidTransform.mRotation[0] * x +
-                                  (mRigidTransform.mRotation[1] * y + mRigidTransform.mRotation[2] * z);
-        mDirectionalForcesSum.y = mRigidTransform.mRotation[3] * x +
-                                  (mRigidTransform.mRotation[4] * y + mRigidTransform.mRotation[5] * z);
-        mDirectionalForcesSum.z = mRigidTransform.mRotation[6] * x +
-                                  (mRigidTransform.mRotation[7] * y + mRigidTransform.mRotation[8] * z);
-    }
-
-    mDirectionalForcesSum.x += mDesc->mGlobalForcesSum.x;
-    mDirectionalForcesSum.y += mDesc->mGlobalForcesSum.y;
-    mDirectionalForcesSum.z += mDesc->mGlobalForcesSum.z;
-
-    if ((mDesc->mFlags >> 19) & 1) {
-        for (int i = 0; i < 2; ++i)
+    if (mDesc->Flag(19)) {
+        for (int i = 0; i < 2; i++)
             mRandomWalkStates[i].AccumulateForce(&mDirectionalForcesSum);
     }
 
     if (mSurfaceStateDataBegin != mSurfaceStateDataEnd && !mSurfaceStateDataValid) {
         for (cSurfaceRec* rec = mSurfaceRecsBegin; rec != mSurfaceRecsEnd; ++rec)
-            rec->mpHandler->h8(rec->mpArg, &mSourceTransform, &mRigidTransform,
-                               mSurfaceStateDataBegin + rec->mOffset);
+            rec->mpHandler->h8(rec->mpArg, &mSourceTransform, &mRigidTransform, mSurfaceStateDataBegin + rec->mOffset);
         mSurfaceStateDataValid = true;
     }
 
-    cMetaParticle* p = mParticles.mpNext;
-    while (p != &mParticles) {
+    cMetaParticle* it = mParticles.mpNext;
+    while (it != &mParticles) {
+        cMetaParticle* const p = it;
         if (UpdateParticle(p, dt)) {
-            p = p->mpNext;
+            it = it->mpNext;
         } else {
-            cMetaParticle* next = p->mpNext;
-            p->mpPrev->mpNext = p->mpNext;
-            p->mpNext->mpPrev = p->mpPrev;
-            p->mpNext = 0;
-            p->mpPrev = 0;
+            cMetaParticle* const prev = it->mpPrev;
+            cMetaParticle* const next = it->mpNext;
+            prev->mpNext = next;
+            next->mpPrev = prev;
+            it->mpNext = 0;
+            it->mpPrev = 0;
+            it = next;
             FreeParticle(p);
             --mParticleCount;
-            p = next;
         }
     }
 
     if (!mDelayedStopActive && !mSuppressEmission) {
-        float local = dt;
+        float emitTime = dt;
         bool waiting = false;
         if (mRetriggerTime > 0.0f) {
-            local = mRetriggerTime - dt;
-            mRetriggerTime = local;
-            if (local > 0.0f)
+            mRetriggerTime -= dt;
+            if (mRetriggerTime > 0.0f)
                 waiting = true;
             else
-                local = -local;
+                emitTime = -mRetriggerTime;
         }
         if (!waiting) {
-            float preroll = mDesc->mPrerollTime;
-            if (preroll > g_13eb960) {
-                preroll -= g_13eb960;
-                if (local > preroll)
-                    local = preroll;
+            if (mDesc->mPrerollTime > g_13eb960) {
+                const float limit = mDesc->mPrerollTime - g_13eb960;
+                if (emitTime > limit)
+                    emitTime = limit;
             }
-            if ((mDesc->mFlags >> 1) & 1)
-                EmitBurst(local);
-            else if (mDesc->mFlags & 1)
-                EmitRate(local);
+            const uint32_t flags = mDesc->mFlags;
+            if (TestBit(flags, 1))
+                EmitBurst(emitTime);
+            else if (TestBit(flags, 0))
+                EmitRate(emitTime);
             else
-                EmitDefault(local);
+                EmitDefault(emitTime);
         }
     }
 
@@ -659,10 +682,9 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
         mIsRunning = false;
         if (mChainSystem != 0)
             mChainSystem->Stop(0);
-        return;
+    } else {
+        if (mDesc->Flag(19))
+            UpdateAge(dt);
+        params->mParticleCount += mParticleCount;
     }
-
-    if ((mDesc->mFlags >> 19) & 1)
-        UpdateAge(dt);
-    params->mParticleCount += mParticleCount;
 }

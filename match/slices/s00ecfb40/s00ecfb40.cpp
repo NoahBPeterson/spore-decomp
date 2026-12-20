@@ -4,6 +4,7 @@
 // vtable slots that these functions touch (retail offsets are noted per field).
 
 #include <intrin.h>
+#include "sse_helpers.h"
 
 typedef unsigned int uint32_t;
 
@@ -182,6 +183,7 @@ struct cPageControls {
     void SetPageId(int id);                 // 0x00ecfdb0
     void OnChanged();                       // 0x00ecfdf0
     void RefreshInner();                    // 0x00ecf940
+    void Rebind();                          // 0x00ecf000
 };
 
 // 0x00ecfe30/70/c0: the eight editable economy values.
@@ -356,49 +358,73 @@ void cVerbTrayPage::Refresh(int)
     }
 }
 
+// The page controls' virtual interface (only the slots this function calls are named).
+struct cPageControlsVirtual {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void SetSelection(int);
+    virtual void Slot13();
+    virtual void SetPairA(void*, int);
+    virtual void SetPairB(void*, int);
+    virtual void SetText(int);
+};
+struct cWindowVirtual {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19(); virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+    virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29(); virtual void Slot30();
+    virtual void SetFlag(int, bool);
+};
+struct SelectionLocals_s00ecfc40 {
+    void* second;
+    void* pairA[3];
+    void* pairB[3];
+    const wchar_t* text[4];
+};
 // @ 0x00ecfc40
 void cPageControls::RefreshFromSelection()
 {
-    if (mPageId == -1)
-        goto tail;
-
-    {
+    if (mPageId != -1) {
         cSelectionServer* server = *(cSelectionServer**)((char*)g_editorSingleton + 0x74);
-        ((Fn1)(*(void***)this)[0x30 / 4])(this, (int)server->Lookup(mPageId));
+        void* first = server->Lookup(mPageId);
+        ((cPageControlsVirtual*)this)->SetSelection((int)first);
 
         server = *(cSelectionServer**)((char*)g_editorSingleton + 0x74);
         cSelectionServer* sel = (cSelectionServer*)server->Lookup(mPageId);
 
-        void* pairA0;
-        void* pairA1;
-        sel->GetPairA(&pairA0, &pairA1);
-        ((Fn2)(*(void***)this)[0x38 / 4])(this, (int)&pairA0, (int)pairA1);
+        SelectionLocals_s00ecfc40 local;
+        sel->GetPairA(&local.pairA[0], &local.second);
+        ((cPageControlsVirtual*)this)->SetPairA(&local.pairA[0], (int)local.second);
 
-        void* pairB0;
-        void* pairB1;
-        sel->GetPairB(&pairB0, &pairB1);
-        ((Fn2)(*(void***)this)[0x3c / 4])(this, (int)&pairB0, (int)pairB1);
+        sel->GetPairB(&local.pairB[0], &local.second);
+        ((cPageControlsVirtual*)this)->SetPairB(&local.pairB[0], (int)local.second);
 
-        const wchar_t* text[3];
-        text[0] = g_emptyString16;
-        text[1] = g_emptyString16;
-        text[2] = g_emptyString16 + 1;
-        sel->FinalizeString((void**)&text[0]);
-        ((Fn1)(*(void***)this)[0x40 / 4])(this, (int)text[0]);
+        local.text[0] = g_emptyString16;
+        local.text[1] = g_emptyString16;
+        local.text[2] = g_emptyString16 + 1;
+        sel->FinalizeString((void**)&local.text[0]);
+        ((cPageControlsVirtual*)this)->SetText((int)local.text[0]);
 
-        ((cTrayBase*)((char*)this - 0x24))->Rebind();
+        Rebind();
 
-        unsigned int span = ((unsigned int)text[2] - (unsigned int)text[0]) & 0xfffffffe;
-        if (span > 2 && text[0])
-            operator_delete((void*)text[0]);
+        int span = ((int)local.text[2] - (int)local.text[0]) & 0xfffffffe;
+        if (span > 2 && local.text[0])
+            operator_delete((void*)local.text[0]);
     }
 
-tail:
-    if (mpLayout) {
-        IWindow* w = mpLayout->FindWindowByID(0x4a1cb6e, true);
-        if (w)
-            ((Fn2)(*(void***)w)[0x7c / 4])(w, 1, mPageId != -1);
-    }
+    IWindow* w = mpLayout->FindWindowByID(0x4a1cb6e, true);
+    if (w)
+        ((cWindowVirtual*)w)->SetFlag(1, mPageId != -1);
     mInitialized = 1;
 }
 
@@ -551,25 +577,30 @@ unsigned int cSmallRef::Load(int id, cSettingsBlock* settings)
     return 1;
 }
 
+// A pointer member read through a null-checked accessor: the value is loaded into a register of its own.
+static __forceinline void* LoadPointer(void* const& member) { return member ? member : (void*)0; }
+struct ColorRGBA_s00ed0030 {
+    float r, g, b, a;
+    ColorRGBA_s00ed0030(float red, float green, float blue, float alpha) { r = red; g = green; b = blue; a = alpha; }
+    operator float*() { return &r; }
+};
+typedef void (__thiscall *SetColorFn_s00ed0030)(void*, unsigned int);
+static __forceinline SetColorFn_s00ed0030* ColorSlot_s00ed0030(void* window) { return (SetColorFn_s00ed0030*)(*(void***)window + 0x5c / 4); }
 // @ 0x00ed0030
 void cEditorPage::Update(int delta)
 {
-    if (mpWinMeter && mpWinFrame && mpWinFrame) {
-        void* win = mpWinFrame;
-        void* meter = ((Fn1P)(*(void***)win)[0xc / 4])(win, (void*)0x10edf11);
+    if (mpWinMeter && mpWinFrame) {
+        void* win = LoadPointer(mpWinFrame);
+        void* meter = win ? ((Fn1P)(*(void***)win)[0xc / 4])(win, (void*)0x10edf11) : 0;
         if (meter) {
-            float pct = mPercent * 100.0f;
-            if (pct < 0.0f)
-                pct = 0.0f;
-            if (pct > 100.0f)
-                pct = 100.0f;
+            float pct = SseClamp(mPercent * 100.0f, 0.0f, 100.0f);
             ((Fn1F)(*(void***)meter)[4 / 4])(meter, pct);
         }
     }
 
     if (mFlag3c) {
         if (!mFlag3d) {
-            mPercent = 0.0f;
+            mTimeCounter = 0;
             mFlag3d = 1;
         }
     }
@@ -578,29 +609,22 @@ void cEditorPage::Update(int delta)
 
     int half = g_complexityMax / 2;
     int v = mTimeCounter;
+    float ratio;
     if (v < half)
-        v = half - v;
+        ratio = (float)(half - v) / (float)half;
     else
-        v = v - half;
-    float ratio = (float)v / (float)half;
-
-    float rgba[4];
-    rgba[0] = g_colorR;
-    rgba[1] = g_colorG;
-    rgba[2] = g_colorB;
-    rgba[3] = ratio;
-    unsigned int color = SP_ColorRGBAToU32(rgba);
+        ratio = (float)(v - half) / (float)half;
 
     void* frame = mpWinFrame;
-    ((Fn1U)(*(void***)frame)[0x5c / 4])(frame, color);
+    (*ColorSlot_s00ed0030(frame))(frame, SP_ColorRGBAToU32(ColorRGBA_s00ed0030(g_colorR, g_colorG, g_colorB, ratio)));
     mTimeCounter += delta;
 
     if (mTimeCounter <= g_complexityMax)
         return;
 
     if (!mFlag3c && !mFlag3e) {
-        unsigned int reset = SP_ColorRGBToU32(&g_colorR);
-        ((Fn1U)(*(void***)frame)[0x5c / 4])(frame, reset);
+        void* frame = mpWinFrame;
+        (*ColorSlot_s00ed0030(frame))(frame, SP_ColorRGBToU32(&g_colorR));
         mFlag3d = 0;
         return;
     }
@@ -707,30 +731,51 @@ cEditorPage::~cEditorPage() throw()
         ((Fn0)(*(void***)mpLayout)[8 / 4])(mpLayout);
 }
 
+// Reference-counted interface pointers held in editor page members: assignment adds a reference to the new
+// object, stores it and releases the old one.
+struct IRefWindow_s00ed0400 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct IRefLayout_s00ed0400 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct IRefData_s00ed0400 {
+    virtual void Destroy(int flags);
+    int mRefCount;
+    void AddRef() { ++mRefCount; }
+    void Release()
+    {
+        int count = --*(volatile int*)&mRefCount;
+        if (count == 0) {
+            mRefCount = 1;
+            _ReadWriteBarrier();
+            Destroy(1);
+        }
+    }
+};
+template <class T>
+static __forceinline void AssignRef_s00ed0400(void*& member, T* value)
+{
+    T* old = (T*)member;
+    if (value != old) {
+        if (value)
+            value->AddRef();
+        member = value;
+        if (old)
+            old->Release();
+    }
+}
 // @ 0x00ed0400
 void cEditorPage::Init(void* parent, void* source)
 {
-    if (source != mpData) {
-        if (source)
-            ++((int*)source)[1];
-        void* old = mpData;
-        mpData = source;
-        if (old && --((int*)old)[1] == 0) {
-            ((int*)old)[1] = 1;
-            ((Fn1)(*(void***)old)[0 / 4])(old, 1);
-        }
-    }
+    AssignRef_s00ed0400(mpData, (IRefData_s00ed0400*)source);
 
     void* mem = EA_Allocate(0x18, g_editorAllocName, 0, 0, 0, 0);
     cConnectionDialog* dialog = mem ? ((cConnectionDialog*)mem)->Construct() : 0;
-    void* oldLayout = mpLayout;
-    if (dialog != oldLayout) {
-        if (dialog)
-            ((Fn0)(*(void***)dialog)[4 / 4])(dialog);
-        mpLayout = dialog;
-        if (oldLayout)
-            ((Fn0)(*(void***)oldLayout)[8 / 4])(oldLayout);
-    }
+    AssignRef_s00ed0400(mpLayout, (IRefLayout_s00ed0400*)dialog);
 
     unsigned int key[3];
     key[0] = 0xc01318c2;
@@ -740,36 +785,15 @@ void cEditorPage::Init(void* parent, void* source)
     ((cSPUILayout*)mpLayout)->SetParentWin((IWindow*)parent, true, 0x5b598fa);
 
     IWindow* win = ((cSPUILayout*)mpLayout)->FindWindowByID(0x330c1ca5, true);
-    if (win != (IWindow*)mpWinSlider) {
-        if (win)
-            ((Fn0)(*(void***)win)[0 / 4])(win);
-        void* old = mpWinSlider;
-        mpWinSlider = win;
-        if (old)
-            ((Fn0)(*(void***)old)[4 / 4])(old);
-    }
+    AssignRef_s00ed0400(mpWinSlider, (IRefWindow_s00ed0400*)win);
     if (mpWinSlider)
         ((Fn2)(*(void***)mpWinSlider)[0x7c / 4])(mpWinSlider, 1, 1);
 
     win = ((cSPUILayout*)mpLayout)->FindWindowByID(0x530c12d0, true);
-    if (win != (IWindow*)mpWinMeter) {
-        if (win)
-            ((Fn0)(*(void***)win)[0 / 4])(win);
-        void* old = mpWinMeter;
-        mpWinMeter = win;
-        if (old)
-            ((Fn0)(*(void***)old)[4 / 4])(old);
-    }
+    AssignRef_s00ed0400(mpWinMeter, (IRefWindow_s00ed0400*)win);
 
     win = ((cSPUILayout*)mpLayout)->FindWindowByID(0x5bad010, true);
-    if (win != (IWindow*)mpWinFrame) {
-        if (win)
-            ((Fn0)(*(void***)win)[0 / 4])(win);
-        void* old = mpWinFrame;
-        mpWinFrame = win;
-        if (old)
-            ((Fn0)(*(void***)old)[4 / 4])(old);
-    }
+    AssignRef_s00ed0400(mpWinFrame, (IRefWindow_s00ed0400*)win);
 
     if (mpWinMeter) {
         float* area = (float*)((Fn0P)(*(void***)mpWinMeter)[0x34 / 4])(mpWinMeter);
@@ -781,28 +805,22 @@ void cEditorPage::Init(void* parent, void* source)
 
     mem = EA_Allocate(0x78, g_editorAllocName, 0, 0, 0, 0);
     cVerbIconRollover* roll = mem ? ((cVerbIconRollover*)mem)->Construct() : 0;
-    if (roll != (cVerbIconRollover*)mpRollover) {
-        if (roll)
-            ((Fn0)(*(void***)roll)[0 / 4])(roll);
-        void* old = mpRollover;
-        mpRollover = roll;
-        if (old)
-            ((Fn0)(*(void***)old)[4 / 4])(old);
-    }
+    AssignRef_s00ed0400(mpRollover, (IRefWindow_s00ed0400*)roll);
     ((Fn0)(*(void***)mpRollover)[0x1c / 4])(mpRollover);
 
     if (mpWinFrame)
         ((Fn1)(*(void***)mpWinFrame)[0x104 / 4])(mpWinFrame, (int)this);
 
+    void* handler = (char*)this + 4;
     void* server = SP_MessageServer();
     mpServer = server;
-    mpHandler = (char*)this + 4;
+    mpHandler = handler;
     mpMsgIds = &g_msgIds;
     mMsgCount = 3;
     mMsgUser = 0;
-    if (server && mpHandler) {
-        for (int i = 0; i < 3; ++i)
-            ((Fn2)(*(void***)server)[0x24 / 4])(server, (int)mpHandler, (int)g_msgIds[i]);
+    if (server && handler) {
+        for (unsigned int i = 0; i < 3; ++i)
+            ((Fn2)(*(void***)server)[0x24 / 4])(server, (int)handler, (int)g_msgIds[i]);
     }
 }
 
@@ -857,105 +875,114 @@ void cEditorPage::Shutdown()
     }
 }
 
+// The same strings and variants with their constructors and destructors.
+struct cWStringValue : public cWString {
+    const char* mAllocatorName;             // 0x0c
+    cWStringValue(const wchar_t* text)
+    {
+        mBegin = 0;
+        mEnd = 0;
+        mCapacity = 0;
+        RangeInitialize(text);
+    }
+    ~cWStringValue()
+    {
+        if ((int)((mCapacity - mBegin) & 0xfffffffe) > 2 && mBegin)
+            operator_delete((void*)mBegin);
+    }
+};
+struct cStringValue {
+    unsigned int mData[5];
+    cStringValue(unsigned int table, unsigned int id, const wchar_t* text);   // 0x006b5770
+    ~cStringValue();                                                          // 0x006b5240
+    const wchar_t* GetText();                                                 // 0x006b55c0
+};
+struct VariantValue : public Variant {
+    VariantValue(const cWString& text);                                       // 0x005a74a0
+    ~VariantValue()
+    {
+        if (mFlags & 4)
+            Destruct(false);
+    }
+};
+struct cRolloverReset { void Reset(); };                                      // 0x00605300
+struct PointValue {
+    float x, y;
+    PointValue() {}
+    PointValue(float ax, float ay) : x(ax), y(ay) {}
+    PointValue(const PointValue& p) : x(p.x), y(p.y) {}
+};
+struct RectValue {
+    float left, top, right, bottom;
+    float GetWidth() const { return right - left; }
+    float GetHeight() const { return bottom - top; }
+    PointValue GetCenter() const { return PointValue((right + left) * 0.5f, (bottom + top) * 0.5f); }
+};
+typedef const RectValue* (__thiscall* GetAreaFn)(void*);
+typedef PointValue* (__thiscall* ToGlobalFn)(void*, PointValue* result, PointValue point);
+struct PropertyValue : public Variant {
+    PropertyValue(const cWString& text);                                      // 0x005a74a0
+    void Clear()
+    {
+        if (mFlags & 4)
+            Destruct(false);
+    }
+};
+struct RectCopy : public RectValue {
+    RectCopy(const RectValue& r) { left = r.left; top = r.top; right = r.right; bottom = r.bottom; }
+};
+static __forceinline cVerbIconRollover* LoadRollover(void* const& member) { return (cVerbIconRollover*)LoadPointer(member); }
 // @ 0x00ed0750
 unsigned char cEditorPage::HandleEvent(int, void* evp)
 {
     int* ev = (int*)evp;
-    if (ev[2] != 10 || ev[3] != 1)
-        return 0;
+    if (ev[2] == 10 && ev[3] == 1) {
+        if ((void*)ev[6] == LoadPointer(mpWinFrame)) {
+            const bool hasRollover = LoadPointer(mpRollover) != 0;
+            if (hasRollover) {
+                cStringValue name(0x81219557, 0x5f110b3, 0);
+                cStringValue desc(0x81219557, 0x5f110b4, 0);
+                cWStringValue label(g_labelFormat);
+                cWStringValue nameText(name.GetText());
+                cWStringValue descText(desc.GetText());
 
-    if (ev[6] != (int)mpWinFrame) {
-        if (mpRollover)
-            Rollover_Reset(mpRollover);
-        return 0;
-    }
-    if (!mpRollover)
-        return 0;
+                PropertyValue property0(nameText);
+                LoadRollover(mpRollover)->SetValue(0x331cc0e, &property0, 1, 0);
+                property0.Clear();
+                PropertyValue property1(label);
+                LoadRollover(mpRollover)->SetValue(0x4d97708, &property1, 1, 0);
+                property1.Clear();
+                PropertyValue property2(descText);
+                LoadRollover(mpRollover)->SetValue(0x331cc0f, &property2, 1, 0);
+                property2.Clear();
+                LoadRollover(mpRollover)->SetVisibility(0x4d97710, 0);
+                ((Fn0)(*(void***)mpRollover)[0x20 / 4])(mpRollover);
+                LoadRollover(mpRollover)->Layout();
 
-    cString name(0x81219557, 0x5f110b3, 0);
-    cString desc(0x81219557, 0x5f110b4, 0);
+                const RectValue* area = ((GetAreaFn)(*(void***)mpWinFrame)[0x38 / 4])(mpWinFrame);
+                void* parent = (void*)((Fn0P)(*(void***)mpWinFrame)[0x10 / 4])(mpWinFrame);
+                PointValue position;
+                ((ToGlobalFn)(*(void***)parent)[0xc0 / 4])(parent, &position, area->GetCenter());
 
-    cWString text0;
-    text0.RangeInitialize(g_labelFormat);
-    cWString text1;
-    text1.RangeInitialize(desc.GetText());
-    cWString text2;
-    text2.RangeInitialize(name.GetText());
+                void* manager = SP_WindowManager();
+                void* mainWindow = (void*)((Fn0P)(*(void***)manager)[4 / 4])(manager);
+                const RectCopy screen = *((GetAreaFn)(*(void***)mainWindow)[0x34 / 4])(mainWindow);
+                const float margin = screen.GetWidth() * 0.025f;
+                float offsetX = margin;
+                const float offsetY = screen.GetHeight() * 0.033333335f;
 
-    Variant v1;
-    v1.mData = 0;
-    v1.mPad[0] = 0;
-    v1.mPad[1] = 0;
-    v1.mPad[2] = 0;
-    v1.mFlags = 0;
-    v1.SetString(&text2);
-    cVerbIconRollover* roll = (cVerbIconRollover*)mpRollover;
-    roll->SetValue(0x331cc0e, &v1, 1, 0);
-    if (v1.mFlags & 4)
-        v1.Destruct(false);
-
-    Variant v2;
-    v2.mData = 0;
-    v2.mPad[0] = 0;
-    v2.mPad[1] = 0;
-    v2.mPad[2] = 0;
-    v2.mFlags = 0;
-    v2.SetString(&text0);
-    roll->SetValue(0x4d97708, &v2, 1, 0);
-    if (v2.mFlags & 4)
-        v2.Destruct(false);
-
-    Variant v3;
-    v3.mData = 0;
-    v3.mPad[0] = 0;
-    v3.mPad[1] = 0;
-    v3.mPad[2] = 0;
-    v3.mFlags = 0;
-    v3.SetString(&text1);
-    roll->SetValue(0x331cc0f, &v3, 1, 0);
-    if (v3.mFlags & 4)
-        v3.Destruct(false);
-
-    roll->SetVisibility(0x4d97710, 0);
-    ((Fn0)(*(void***)roll)[0x20 / 4])(roll);
-    roll->Layout();
-
-    float* frame = (float*)((Fn0P)(*(void***)mpWinFrame)[0x38 / 4])(mpWinFrame);
-    void* slider = (void*)((Fn0P)(*(void***)mpWinFrame)[0x10 / 4])(mpWinFrame);
-    float px = (frame[2] + frame[0]) * 0.5f;
-    float py = (frame[3] + frame[1]) * 0.5f;
-    float point[2];
-    point[0] = 0.0f;
-    point[1] = 0.0f;
-    ((FnV2)(*(void***)slider)[0xc0 / 4])(slider, point, px, py);
-
-    void* wm = SP_WindowManager();
-    void* wmObj = ((Fn0P)(*(void***)wm)[4 / 4])(wm);
-    float* screen = (float*)((Fn0P)(*(void***)wmObj)[0x34 / 4])(wmObj);
-    float dx = (screen[2] - screen[0]) * 0.025f;
-    float dy = (screen[3] - screen[1]) * 0.033333335f;
-
-    IWindow* root = (IWindow*)roll->GetRootWindow();
-    if (root) {
-        float* rr = (float*)((Fn0P)(*(void***)root)[0x38 / 4])(root);
-        if ((rr[2] - rr[0]) * 0.5f < point[0]) {
-            rr = (float*)((Fn0P)(*(void***)root)[0x38 / 4])(root);
-            dx = -(rr[2] - rr[0]) - dx;
+                void* root = LoadRollover(mpRollover)->GetRootWindow();
+                if (root) {
+                    if (position.x > ((GetAreaFn)(*(void***)root)[0x38 / 4])(root)->GetWidth() * 0.5f)
+                        offsetX = -((GetAreaFn)(*(void***)root)[0x38 / 4])(root)->GetWidth() - margin;
+                }
+                LoadRollover(mpRollover)->BeginUpdate();
+                LoadRollover(mpRollover)->SetPositionAndOffset(position.x, position.y, offsetX, offsetY);
+            }
+        } else if (mpRollover) {
+            ((cRolloverReset*)mpRollover)->Reset();
         }
     }
-
-    roll->BeginUpdate();
-    roll->SetPositionAndOffset(point[0], point[1], dx, dy);
-
-    if (((text0.mCapacity - text0.mBegin) & 0xfffffffe) > 2 && text0.mBegin)
-        operator_delete((void*)text0.mBegin);
-    if (((text1.mCapacity - text1.mBegin) & 0xfffffffe) > 2 && text1.mBegin)
-        operator_delete((void*)text1.mBegin);
-    if (((text2.mCapacity - text2.mBegin) & 0xfffffffe) > 2 && text2.mBegin)
-        operator_delete((void*)text2.mBegin);
-
-    desc.Destroy();
-    name.Destroy();
     return 0;
 }
 

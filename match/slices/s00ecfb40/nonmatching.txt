@@ -1,2 +1,0 @@
-0x00ed0030  280  complete; large codegen divergence in the meter/color path (target SSE clamp and float compare sequences); equiv UNSUPPORTED (unresolved g_colorG/g_colorB references)
-0x00ed0750  678  complete; large approximation of the rollover/event geometry path (target 861 bytes, many string/variant temporaries); equiv WEAK 400 valid / 5.8% coverage

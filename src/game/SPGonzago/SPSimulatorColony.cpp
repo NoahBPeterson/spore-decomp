@@ -171,66 +171,52 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
 // @ 0x00ff5510
 int __cdecl SP_DetermineCityGrowth(CCityGrow* param_1, int* param_2)
 {
-    int local_28 = 0;
-    int iStack_24, iStack_20, iStack_1c, iStack_18;
-    int iStack_14, iStack_10, iStack_c, iStack_8, iStack_4;
-    int i = 0;
+    int growth = 0;
+    if (param_1 != 0) {
+        char isFull = ((FnVp0c)((VObj*)&param_1->mpCombatVtbl)->vt[0x58 / 4])(&param_1->mpCombatVtbl);
+        int level = param_1->FUN_00bd8110();
 
-    if (param_1 == 0)
-        return local_28;
+        int homes = 0, entertainment = 0, factories = 0, turrets = 0, other = 0;
+        FUN_00ff5410((CTribe*)param_1, &homes, &entertainment, &factories, &turrets, &other);
+        int total = other + turrets + factories + entertainment + homes;
 
-    char cVar2 = ((FnVp0c)((VObj*)&param_1->mpCombatVtbl)->vt[0x58 / 4])(&param_1->mpCombatVtbl);
-    int uVar3 = param_1->FUN_00bd8110();
+        int wantHomes = 0, wantEntertainment = 0, wantFactories = 0, wantTurrets = 0;
+        FUN_00ff5330(level, &other, &wantHomes, &wantEntertainment, &wantFactories, &wantTurrets);
 
-    iStack_18 = 0;
-    iStack_10 = 0;
-    iStack_8 = 0;
-    iStack_20 = 0;
-    iStack_24 = 0;
-    FUN_00ff5410((CTribe*)param_1, &iStack_18, &iStack_10, &iStack_8, &iStack_20, &iStack_24);
-    int sum = iStack_24 + iStack_20 + iStack_8 + iStack_10 + iStack_18;
-
-    iStack_1c = 0;
-    iStack_14 = 0;
-    iStack_c = 0;
-    iStack_4 = 0;
-    FUN_00ff5330(uVar3, &iStack_24, &iStack_1c, &iStack_14, &iStack_c, &iStack_4);
-
-    if (cVar2 == 0) {
-        if (iStack_20 != iStack_1c) {
-            local_28 = iStack_1c - iStack_20;
-            *param_2 = 0xff10521;
-        } else if (iStack_10 != iStack_14) {
-            *param_2 = 0x1a55e4d;
-            return iStack_14 - iStack_10;
-        } else if (iStack_8 != iStack_c) {
-            *param_2 = 0xecade42;
-            return iStack_c - iStack_8;
-        } else if (iStack_24 != iStack_4) {
-            *param_2 = 0x436f315;
-            return iStack_4 - iStack_24;
-        }
-    } else if (iStack_4 + iStack_c + iStack_14 + iStack_1c + iStack_24 < sum) {
-        if (sum - iStack_20 < iStack_20) {
-            *param_2 = 0x436f315;
-            return -1;
-        }
-        int** members = ((int**)((City_s00c8_e810*)param_1)->GetMembers());
-        int count = (int)(members[1] - members[0]) >> 2;
-        if (count > 0) {
-            do {
-                CNoun120* m = (CNoun120*)((int*)members[0])[i];
-                int t = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
-                if (t != 0x1007ae63) {
-                    *param_2 = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
-                    return -1;
+        if (isFull) {
+            if (wantTurrets + wantFactories + wantEntertainment + wantHomes + other < total) {
+                total -= turrets;
+                if (turrets > total) {
+                    *param_2 = 0x436f315;
+                    growth = -1;
+                } else {
+                    CNoun120*** members = (CNoun120***)((City_s00c8_e810*)param_1)->GetMembers();
+                    int count = (int)(members[1] - members[0]);
+                    for (int i = 0; i < count; ++i) {
+                        CNoun120* m = members[0][i];
+                        if (((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m) != 0x1007ae63) {
+                            *param_2 = ((FnVp0i)((VObj*)m)->vt[0x38 / 4])(m);
+                            growth = -1;
+                            break;
+                        }
+                    }
                 }
-                i++;
-            } while (i < count);
-            return 0;
+            }
+        } else if (homes < wantHomes || homes > wantHomes) {
+            *param_2 = 0xff10521;
+            growth = wantHomes - homes;
+        } else if (entertainment < wantEntertainment || entertainment > wantEntertainment) {
+            *param_2 = 0x1a55e4d;
+            growth = wantEntertainment - entertainment;
+        } else if (factories < wantFactories || factories > wantFactories) {
+            *param_2 = 0xecade42;
+            growth = wantFactories - factories;
+        } else if (turrets < wantTurrets || turrets > wantTurrets) {
+            *param_2 = 0x436f315;
+            growth = wantTurrets - turrets;
         }
     }
-    return local_28;
+    return growth;
 }
 
 // @ 0x00ff5720
