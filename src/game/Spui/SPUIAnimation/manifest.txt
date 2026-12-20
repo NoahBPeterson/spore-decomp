@@ -48,3 +48,7 @@
 ../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7a60  007f7a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ??1cSPUIAnimator_s007f8c20@@UAE@XZ  007f8c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?ClearAll@cSPUIAnimator_s007f8c20@@QAEXXZ  007f8f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  @FUN_007f6d90@12  007f6d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7b30  007f7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@@Z  007f87e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?AnimatorAdvance@@YA_NHHHH@Z  007f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

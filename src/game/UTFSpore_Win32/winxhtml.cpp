@@ -36,6 +36,7 @@ namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsig
 using eastl::intrusive_list_node;
 
 extern "C" __declspec(dllimport) long __cdecl wcstol(const wchar_t* s, wchar_t** end, int base);
+extern "C" __declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);
 
 extern wchar_t gEmptyString16;          // 0x01667bac
@@ -58,8 +59,15 @@ extern const wchar_t* gValSubmit;       // 0x0155014c
 extern const wchar_t* gValReset;        // 0x01550150
 extern const wchar_t* gValImage;        // 0x01550154
 extern const wchar_t* gValHidden;       // 0x01550158
+extern const wchar_t* g_pAttrRows;      // 0x01550130
+extern const wchar_t* g_pAttrCols;      // 0x01550134
 float g_kScrollbarSize = 20.0f;          // 0x013eecd8
 static const float g_kDefaultBorderWidth = 2.0f;     // 0x01470f1c
+extern float g_kRowsToPixels;            // 0x014763b0
+extern float g_kColsToPixels;            // 0x013f6b68
+extern float g_kSelectPadPixels;         // 0x01446660
+extern float g_kOne;                     // 0x01485720
+extern float g_kFormCtrlDefaultSize;     // 0x01473c70
 
 extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0(void) throw(...);   // 0x009512c0
 inline void* operator new(unsigned int, void* p) throw() { return p; }
@@ -410,6 +418,7 @@ struct WinXHTMLRetail : RetailWindowBase, FormControlMgrSlot, EventListenerSlot 
     void SetTooltip(const wchar_t* text);                                         // 0x00992ee0
     void ClearDocument();                                                         // 0x00993390
     void SetScrollPosition(const float* pos);                                     // 0x00993490
+    void GetFormControlSize(EA::XHTML::DOM::FormControl* fc, float* out);           // 0x00993900
 };
 #pragma pack(pop)
 
@@ -591,6 +600,12 @@ void WinXHTMLRetail::SetTooltip(const wchar_t* text)
     }
 }
 
+// @ 0x00992fa0
+const char* __stdcall FUN_00992fa0(int)
+{
+    return "WinXHTML";
+}
+
 // @ 0x00993000
 EA::UTFWinExtras::WinXHTML::~WinXHTML()
 {
@@ -735,7 +750,61 @@ bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
     return true;
 }
 
-// 0x00993490: not byte-exact; the byte-exact version is the lifted one in match/slices/s00993490/s00993490.cpp
+// Interface views for the lifted SetScrollPosition (retail 0x00993490).
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(int, int);
+};
+struct il2c_vc1 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(int, int);
+};
+struct il2c_vc2 {
+    VSLOT16 VSLOT16 VSLOT4
+    virtual void s36();
+};
+
+// @ 0x00993490
+extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    float t1003;
+    int t1005;
+    float t1006;
+    float t1008;
+    int t1010;
+    int t1012;
+    int t1017;
+    int t1019;
+    t1002 = (int)((int)(a4));
+    t1003 = (float)(*(float*)((char*)(t1002)));
+    t1005 = (int)((int)(self));
+    t1006 = (float)(*(float*)((char*)(t1005) + 43188));
+    if (!(t1006 != t1003)) {
+        t1008 = (float)(*(float*)((char*)(t1005) + 43192));
+        if (t1008 == (float)*(float*)((char*)(t1002) + 4)) {
+            return;
+        }
+    }
+    t1010 = (int)(*(int*)((char*)(t1005) + 43168));
+    *(float*)((char*)(t1005) + 43188) = (float)(t1003);
+    *(float*)((char*)(t1005) + 43192) = (float)(*(float*)((char*)(t1002) + 4));
+    if (t1010 != (int)0) {
+        t1012 = (int)(*(float*)((char*)(t1002) + 4));
+        ((il2c_vc0*)(t1010))->s9((int)(t1012), (int)((int)0));
+    }
+    t1017 = (int)(*(int*)((char*)(t1005) + 43148));
+    if (t1017 != (int)0) {
+        t1019 = (int)(*(float*)((char*)(t1002)));
+        ((il2c_vc1*)(t1017))->s9((int)(t1019), (int)((int)0));
+    }
+    ((il2c_vc2*)((t1005 + (int)(4))))->s36();
+    return;
+}
+
+// 0x00993490: not byte-exact; the byte-exact version is the lifted one above (match/slices/s00993490/s00993490.cpp)
 void WinXHTMLRetail::SetScrollPosition(const float* pos)
 {
     if (mScrollPosX != pos[0] || mScrollPosY != pos[1]) {
@@ -876,6 +945,91 @@ void EA::UTFWinExtras::WinXHTML::SetFormControlStyle(EA::XHTML::DOM::FormControl
         }
     }
     win->SetFillColor(ss->mFillColor);
+}
+
+// Interface views for GetFormControlSize (retail 0x00993900).
+struct WinXHTMLMgr3Arg_s00993900 {
+    VSLOT4
+    virtual void SendSizeMsg(WindowIface* dst, const void* msg, int flags);       // 0x10
+};
+struct ComboBoxSizeIface_s00993900 : public EA::COM::IUnknown32 {
+    virtual WindowIface* AsIWindow();                                             // 0x10
+    virtual void _vs14();                                                         // 0x14
+    virtual void SetExtent(int minCol, int minRow, float w, float h);             // 0x18
+    VSLOT4 VSLOT2                                                                 // 0x1c..0x30
+    virtual float* GetBounds();                                                   // 0x34
+};
+
+// @ 0x00993900
+void WinXHTMLRetail::GetFormControlSize(EA::XHTML::DOM::FormControl* formControl, float* out)
+{
+    DomFormControl* fc = AsFormControl(formControl);
+    EA::COM::IUnknown32* ctl = fc->mpControlObj;
+    if (!ctl)
+        return;
+    WindowIface* si = static_cast<WindowIface*>(ctl->AsInterface(ToIID(kIWindowIID)));
+    if (!si)
+        return;
+
+    out[0] = g_kFormCtrlDefaultSize;
+    out[1] = g_kFormCtrlDefaultSize;
+
+    struct { uint32_t mType; int mArg0; } rel = { 0x16, 0 };
+    if (void* mgr = AsWindowIface()->GetManager())
+        static_cast<WinXHTMLMgr3Arg_s00993900*>(mgr)->SendSizeMsg(si, &rel, 0);
+
+    if (fc->mElementType == kDomElementTextarea) {
+        const wchar_t* rows = fc->GetAttrValue(g_pAttrRows);
+        const wchar_t* cols = fc->GetAttrValue(g_pAttrCols);
+        if (rows) {
+            int n = static_cast<int>(wcstol(rows, 0, 0));
+            if (n < 1) n = 1;
+            out[1] = static_cast<float>(n) * g_kRowsToPixels;
+        }
+        if (!cols)
+            return;
+        int n = static_cast<int>(wcstol(cols, 0, 0));
+        if (n < 1) n = 1;
+        out[0] = static_cast<float>(n) * g_kColsToPixels;
+        return;
+    }
+
+    if (fc->mElementType == kDomElementSelect) {
+        ComboBoxSizeIface_s00993900* combo =
+            static_cast<ComboBoxSizeIface_s00993900*>(si->AsInterface(kIWinComboBoxIID));
+        if (!combo)
+            return;
+        combo->SetExtent(-1, -1, 0.0f, 0.0f);
+        float* a = combo->GetBounds();
+        out[0] = a[2] - a[0];
+        float* b = combo->GetBounds();
+        out[1] = b[3] - b[1];
+
+        const wchar_t* sz = fc->GetAttrValue(gAttrSize);
+        if (!sz)
+            return;
+        float f = static_cast<float>(wcstod(sz, 0));
+        if (f > 0.0f) {
+            out[1] = f * g_kSelectPadPixels;
+            out[0] = out[0] + g_kRowsToPixels;
+        }
+        return;
+    }
+
+    const wchar_t* type = fc->GetAttrValue(gAttrType);
+    const wchar_t* sz = fc->GetAttrValue(gAttrSize);
+    if (!sz)
+        return;
+    float f = static_cast<float>(wcstod(sz, 0));
+    if (type && (_wcsicmp(type, gValText) == 0 || _wcsicmp(type, gValPassword) == 0)) {
+        if (f < g_kOne)
+            return;
+        out[0] = f * g_kColsToPixels;
+        return;
+    }
+    if (f < out[0])
+        return;
+    out[0] = f;
 }
 
 // @ 0x00993b70

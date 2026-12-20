@@ -1,5 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??1?$vector_s0059_e360__b@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@QAE@XZ  0059eec0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??$uninitialized_relocate_commit@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@YAPAVcSPEditorVerbIconData_s0059_e360__b@SP@@PAV12@00@Z  0059ed20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??0cSPEditorVerbIconData_s0059_e360__b@SP@@QAE@ABV01@@Z  0059f2a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??$uninitialized_copy_ptr@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@YAPAVcSPEditorVerbIconData_s0059_e360__b@SP@@PAV12@00@Z  0059f700  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??$do_copy@VcSPEditorVerbIconData_s0059_e360__b@SP@@@copy_backward_impl_s0059_f780@eastl@@SAPAVcSPEditorVerbIconData_s0059_e360__b@SP@@PAV23@00@Z  0059f780  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?erase@?$vector_s0059_e360__b@VcSPUILayout@SP@@@eastl@@QAEPAVcSPUILayout@SP@@PAV34@0@Z  0059f4a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ?ScalarDeletingDtor@cSPEditorBlockAbilities_s0059_f510@@QAEPAXE@Z  0059fa50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??4cSPEditorVerbIconData_s0059_e360__b@SP@@QAEAAV01@ABV01@@Z  0059f0e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

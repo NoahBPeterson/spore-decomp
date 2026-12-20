@@ -6970,25 +6970,72 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
     return out;
 }
 
-// 0x00aee0e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aee0e0/s00aee0e0.cpp
-void RegisterPFRecordRead()
+// ---- items of slice s00aee0e0 begin (byte-exact lifter source) ----
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual int s17(int, int, int);
+};
+
+extern "C" int __cdecl FUN_0067dcd0(...);
+extern "C" void* __cdecl FUN_00926020(unsigned int, unsigned int, unsigned int,
+                                      unsigned int, unsigned int, unsigned int);
+extern "C" unsigned char g_013ebc58[];
+extern "C" unsigned char g_013effa8[];
+extern "C" unsigned char g_0145c0e4[];
+extern "C" unsigned char g_0186ca75[];
+
+// @ 0x00aee0e0
+extern "C" void __cdecl FUN_00aee0e0(void)
 {
-    PFRecordRead* rec = (PFRecordRead*)ZoneObject_new(0x2c, "App", 0, 0, 0, 0);
-    if (rec != 0) {
-        rec->vptr = (void*)0x13effa8;
-        _InterlockedExchange((volatile long*)&rec->ref, 0);
-        rec->vptr = (void*)0x145c0e4;
-        rec->field08 = 0;
-        rec->field0c = 0x186ca75;
-        rec->field10 = 0;
-        rec->field14 = 0;
-        rec->field18 = 0;
-        rec->field20 = 0;
-        rec->field24 = 0;
-        rec->field28 = 0;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1013;
+    int t1015;
+    t1002 = (int)((int)0);
+    t1006 = (int)FUN_00926020((unsigned int)((int)44), (unsigned int)((int)g_013ebc58), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002), (unsigned int)(t1002));
+    if (t1006 != t1002) {
+        *(int*)((char*)(t1006)) = (int)((int)g_013effa8);
+        t1007 = (int)((int)0);
+        t1008 = (int)(t1006 + (int)4);
+        _InterlockedExchange((long volatile*)(t1008), (long)(t1007));
+        *(int*)((char*)(t1006)) = (int)((int)g_0145c0e4);
+        *(int*)((char*)(t1006) + 8) = (int)(t1002);
+        *(int*)((char*)(t1006) + 12) = (int)((int)g_0186ca75);
+        *(int*)((char*)(t1006) + 16) = (int)(t1002);
+        *(int*)((char*)(t1006) + 20) = (int)(t1002);
+        *(int*)((char*)(t1006) + 24) = (int)(t1002);
+        *(int*)((char*)(t1006) + 32) = (int)(t1002);
+        *(int*)((char*)(t1006) + 36) = (int)(t1002);
+        *(int*)((char*)(t1006) + 40) = (int)(t1002);
+        t1010 = (int)(t1006);
+    } else {
+        t1010 = (int)((int)0);
     }
-    GetManager()->Register(1, rec, 0);
+    t1013 = (int)FUN_0067dcd0();
+    t1015 = (int)(t1013);
+    ((il2c_vc0*)(t1015))->s17((int)((int)1), (int)(t1010), (int)(t1002));
+    return;
 }
+// ---- items of slice s00aee0e0 end
 
 // @ 0x00aee290
 bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3, void* arg4, cString* outName, void* arg6)
@@ -7348,16 +7395,86 @@ uint32_t* GetBehaviorVectorFromResource(uint32_t* pOut, void* pKey, int a, int b
     return pOut;
 }
 
-// 0x00aeeda0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeeda0/s00aeeda0.cpp
-uint8_t GetBehaviorUnlockFlag(void* pKey)
+// ---- items of slice s00aeeda0 begin (byte-exact lifter source) ----
+struct il2c_vc0_s00ae_eda0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int, int, int, int, int, int);
+};
+struct il2c_vc1_s00ae_eda0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s00ae_eda0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00684610_s00ae_eda0 { int FUN_00684610(unsigned int); };
+struct C_00e39fb0_s00ae_eda0 { int FUN_00e39fb0(unsigned int, unsigned int); };
+
+// @ 0x00aeeda0
+extern "C" bool __stdcall FUN_00aeeda0(int a4, int a8)
 {
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable == nullptr)
-        return 0;
-    uint8_t nFlag = pTable->mbFlag14;
-    ((cPropertyList*)pTable)->Release();
-    return nFlag;
+    int t1000;
+    int v_l16;
+    int v_l12[3];
+    int t1004;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1026;
+    bool t1030;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1038;
+    bool t1039;
+    bool t1044;
+    t1000 = (int)((int)(a4));
+    v_l16 = (int)((int)0);
+    (*(int*)&v_l12[1]) = (int)((int)89840164);
+    (*(int*)&v_l12[2]) = (int)((int)89840163);
+    (*(int*)&v_l12[0]) = (int)(t1000);
+    t1004 = (int)FUN_0067dcd0();
+    t1009 = (int)((int)&v_l16);
+    t1010 = (int)((int)&v_l12);
+    t1011 = (int)(t1004);
+    ((il2c_vc0_s00ae_eda0*)(t1011))->s3((int)(t1010), (int)(t1009), (int)((int)0), (int)((int)0), (int)((int)0), (int)((int)0));
+    t1015 = (int)(v_l16);
+    t1016 = (int)((int)&a8);
+    t1017 = (int)((int)&a4);
+    t1018 = (int)(t1015 + (int)24);
+    t1019 = (int)(t1018);
+    t1020 = (int)((C_00e39fb0_s00ae_eda0*)(t1019))->FUN_00e39fb0((unsigned int)(t1017), (unsigned int)(t1016));
+    t1023 = (int)(t1015 + (int)28);
+    if ((int)*(int*)((char*)(t1020)) == t1023) {
+        if (t1015 != (int)0) {
+            t1026 = (int)(t1015);
+            t1020 = (int)((il2c_vc1_s00ae_eda0*)(t1026))->s1();
+        }
+        t1030 = false;
+        return (bool)(t1030);
+    }
+    t1033 = (int)((int)&a8);
+    t1034 = (int)(t1018);
+    t1035 = (int)((C_00684610_s00ae_eda0*)(t1034))->FUN_00684610((unsigned int)(t1033));
+    t1038 = (int)(v_l16);
+    t1039 = *(bool*)((char*)(t1035) + 20);
+    if (t1038 != (int)0) {
+        t1035 = (int)((il2c_vc2_s00ae_eda0*)(t1038))->s1();
+    }
+    t1044 = t1039;
+    return t1044;
 }
+// ---- items of slice s00aeeda0 end
 
 // @ 0x00aeee50
 void GetBehaviorFlags(uint8_t* pFlags, void* pKey)
@@ -7372,57 +7489,105 @@ void GetBehaviorFlags(uint8_t* pFlags, void* pKey)
     }
 }
 
-// 0x00aeef00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeef00/s00aeef00.cpp
-int CountBehaviorSubRecords(void* pKey)
+// ---- items of slices s00aeef00 / s00aeefc0 begin (byte-exact lifter source) ----
+struct BehaviorResourceKey { unsigned int instance, type, group; };
+struct IBehaviorResource {
+    virtual void AddRef();
+    virtual void Release();                                       // +0x04
+};
+struct IBehaviorResourceManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool GetResource(const BehaviorResourceKey* key, IBehaviorResource** out, int, int, int, int);  // +0x0c
+};
+struct BehaviorRecordList { char pad[0x3c]; char* mpBegin; char* mpEnd; };   // 0xc4-byte records
+struct BehaviorRecordMap {                                        // at the resource +0x18; its end node at +0x1c
+    void** find(void** out, const unsigned int* key);             // 0x00e39fb0
+    BehaviorRecordList* operator[](const unsigned int* key);      // 0x00684610
+};
+struct BehaviorValues { unsigned int v[4]; };                     // the record's +0x50..+0x5c
+struct BehaviorOwner {
+    IBehaviorResourceManager* ResourceManager();                  // 0x0067dcd0 (called with this in ecx)
+    bool MatchesFilter(char* record, void* filter);               // 0x00aed580
+    void ApplyRecord(char* recordPart, void* filter, int, int, void* extra, int);  // 0x00aee290
+};
+
+// @ 0x00aeef00
+extern "C" int __fastcall FUN_00aeef00(BehaviorOwner* self, int unused, unsigned int instance, unsigned int id, void* filter)
 {
-    int nCount = 0;
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        cBehaviorSubRecord* pEntry = (cBehaviorSubRecord*)pTable->mnEntryBegin3c;
-        if (pEntry != (cBehaviorSubRecord*)pTable->mnEntryEnd40) {
+    BehaviorResourceKey key;
+    int count = 0;
+    IBehaviorResource* res = (IBehaviorResource*)count;
+    key.type = 0x55ada24;
+    key.group = 0x55ada23;
+    key.instance = instance;
+    self->ResourceManager()->GetResource(&key, &res, count, count, count, count);
+    IBehaviorResource* r = res;
+    BehaviorRecordMap* map = (BehaviorRecordMap*)((char*)r + 0x18);
+    void* it;
+    if (*map->find(&it, &id) != (char*)r + 0x1c) {
+        BehaviorRecordList* list = (*map)[&id];
+        char* rec = list->mpBegin;
+        if (rec != list->mpEnd) {
             do {
-                if (MatchesBehaviorFilter(pEntry, pKey))
-                    ++nCount;
-                pEntry = (cBehaviorSubRecord*)((uint8_t*)pEntry + 0xc4);
-            } while (pEntry != (cBehaviorSubRecord*)pTable->mnEntryEnd40);
+                if (self->MatchesFilter(rec, filter))
+                    ++count;
+                rec += 0xc4;
+            } while (rec != list->mpEnd);
         }
-        ((cPropertyList*)pTable)->Release();
+        r = res;
     }
-    return nCount;
+    if (r != 0)
+        r->Release();
+    return count;
 }
 
-// 0x00aeefc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeefc0/s00aeefc0.cpp
-uint32_t* GetBehaviorSubRecordValues(uint32_t* pOut, void* pKey, int nWanted, int a)
+// @ 0x00aeefc0
+extern "C" BehaviorValues* __fastcall FUN_00aeefc0(BehaviorOwner* self, int unused, BehaviorValues* out,
+                                                   unsigned int instance, unsigned int id, void* filter,
+                                                   int wanted, void* extra)
 {
-    int nIndex = 0;
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        cBehaviorSubRecord* pEntry = (cBehaviorSubRecord*)pTable->mnEntryBegin3c;
-        if (pEntry != (cBehaviorSubRecord*)pTable->mnEntryEnd40) {
+    BehaviorResourceKey key;
+    int count = 0;
+    IBehaviorResource* res = (IBehaviorResource*)count;
+    key.type = 0x55ada24;
+    key.group = 0x55ada23;
+    key.instance = instance;
+    self->ResourceManager()->GetResource(&key, &res, count, count, count, count);
+    IBehaviorResource* r = res;
+    BehaviorRecordMap* map = (BehaviorRecordMap*)((char*)r + 0x18);
+    void* it;
+    if (*map->find(&it, &id) != (char*)r + 0x1c) {
+        BehaviorRecordList* list = (*map)[&id];
+        char* rec = list->mpBegin;
+        if (rec != list->mpEnd) {
             do {
-                if (MatchesBehaviorFilter(pEntry, pKey)) {
-                    if (nIndex == nWanted) {
-                        if (a != 0)
-                            GatherBehaviorValues((uint8_t*)pEntry + 0x60, pKey, 0, 0, a);
-                        pOut[0] = pEntry->mnValue50;
-                        pOut[1] = pEntry->mnValue54;
-                        pOut[2] = pEntry->mnValue58;
-                        pOut[3] = pEntry->mnValue5c;
-                        ((cPropertyList*)pTable)->Release();
-                        return pOut;
+                if (self->MatchesFilter(rec, filter)) {
+                    if (count == wanted) {
+                        // the wanted-th matching record: apply it and copy its four values out
+                        if (extra != 0)
+                            self->ApplyRecord(rec + 0x60, filter, 0, 0, extra, 0);
+                        *out = *(BehaviorValues*)(rec + 0x50);
+                        if (res != 0)
+                            res->Release();
+                        return out;
                     }
-                    ++nIndex;
+                    ++count;
                 }
-                pEntry = (cBehaviorSubRecord*)((uint8_t*)pEntry + 0xc4);
-            } while (pEntry != (cBehaviorSubRecord*)pTable->mnEntryEnd40);
+                rec += 0xc4;
+            } while (rec != list->mpEnd);
         }
-        ((cPropertyList*)pTable)->Release();
+        r = res;
     }
-    pOut[1] = 0;
-    pOut[2] = 0;
-    pOut[3] = 0;
-    return pOut;
+    out->v[1] = 0;
+    out->v[2] = 0;
+    out->v[3] = 0;
+    if (r != 0)
+        r->Release();
+    return out;
 }
+// ---- items of slices s00aeef00 / s00aeefc0 end
 
 // @ 0x00aef0e0
 void DEBUG_BEHAVIOR_Tick(void* pBehavior, uint32_t nAction, uint32_t* pOutA, uint32_t* pOutB)
@@ -9460,6 +9625,53 @@ float __cdecl FUN_00d7d910(int* pCreature)
 }
 }  // namespace SP
 
+// ---- items of slice s00d7d370 begin (byte-exact lifter source) ----
+namespace SP {
+extern float g_petInteractionRadius;                       // 0x01582f90
+struct cStimuliTarget_s00d7_d980 { void FUN_00d997e0(); };            // 0x00d997e0
+struct cCreatureTimeStamp_s00d7_d980 { int FUN_00c0ee60(); };         // 0x00c0ee60
+struct cCreatureLocative_s00d7_d980 { uint8_t pad00[0xc0]; IPositionVtbl mPositionable; };
+struct cStimuliHeader_s00d7_d980 { int mType; int mTimeStamp; };
+struct cHeldPet_s00d7_d980 { uint8_t pad000[0xb58]; uint32_t mFlags; bool TestFlag(int n) const { return (mFlags >> n) & 1; } };
+struct cPetOffset_s00d7_d980 {
+    float x, y, z;
+    cPetOffset_s00d7_d980() {}
+    cPetOffset_s00d7_d980(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cPetOffset_s00d7_d980(const cPetOffset_s00d7_d980& o) : x(o.x), y(o.y), z(o.z) {}
+    cPetOffset_s00d7_d980 operator-(const cPetOffset_s00d7_d980& o) const { cPetOffset_s00d7_d980 r; r.x = x - o.x; r.y = y - o.y; r.z = z - o.z; return r;}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct cNounMgrObj_s00d7_d980 { void* FUN_00989360(); };            // 0x00989360  reads [this + 0x58]
+struct cTuningObj_s00d7_d980 { void* FUN_00c6acc0(); };            // 0x00c6acc0
+}
+// @ 0x00d7d980
+namespace SP {
+float __cdecl FUN_00d7d980(cCreatureBase_s00d7_d370* pCreature, int mode, int arg3, uint32_t flags,
+                            behavior_stimuli_s00d7_d370* pStimuli, void* pContext)
+{
+    if (!(flags & 0x1000)) {
+        float* pSelf = ((cCreatureLocative_s00d7_d980*)pCreature)->mPositionable.GetPosition();
+        void* pObject = ((cNounMgrObj_s00d7_d980*)FUN_00b3d300())->FUN_00989360();
+        if (pObject) {
+            float* pOther = (float*)((cTuningObj_s00d7_d980*)pObject)->FUN_00c6acc0();
+            if ((*(cPetOffset_s00d7_d980*)pSelf - *(cPetOffset_s00d7_d980*)pOther).LengthSquared() < g_petInteractionRadius * g_petInteractionRadius) {
+                uint32_t id = ((cCreatureBase_s00d7_d370*)((char*)*(int**)((char*)pCreature + 0xb4c) + 8))->PlayIdleAnimation(0x400, 0);
+                char* pAnim = (char*)WatchMemoryBlock(id);
+                if (!pAnim || !((cHeldPet_s00d7_d980*)pAnim)->TestFlag(9)) {
+                    if (pStimuli)
+                        ((cStimuliTarget_s00d7_d980*)pStimuli)->FUN_00d997e0();
+                    *(bool*)pContext = true;
+                    ((cStimuliHeader_s00d7_d980*)pStimuli)->mTimeStamp = ((cCreatureTimeStamp_s00d7_d980*)pCreature)->FUN_00c0ee60();
+                    return 1.0f;
+                }
+            }
+        }
+    }
+    return 0.0f;
+}
+}  // namespace SP
+// ---- items of slice s00d7d370 end
+
 // @ 0x00d7da70
 namespace SP {
 float HOLDING_CREATURE_Decide(void * pCreature, double a2, unsigned int a3, nSPBehaviorTree::behavior_memory_block * a4, bool & a5, nSPBehaviorTree::decider * a6, nSPBehaviorTree::decider_state * a7)
@@ -9821,6 +10033,37 @@ bool FUN_00d7e6e0(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8
 
     return true;
 }
+
+// ---- items of slice s00d7e290 begin (lifter source) ----
+void FUN_00d996e0(void* a, void* b);                     // 0x00d996e0
+static __inline bool ProbeSelfLinked_s00d7_e860(cGameObj* list)
+{
+    return list->mpLink168 != (void*)&list->mpLink168;
+}
+struct cSelfOut_s00d7_e860 { void FUN_00d997e0(); };     // 0x00d997e0 out-record release helper
+// @ 0x00d7e860
+float FUN_00d7e860(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6,
+                    void* a7, cKeySrc* a8)
+{
+    if (a5 != 0)
+        ((cSelfOut_s00d7_e860*)a5)->FUN_00d997e0();
+    *a6 = 1;
+
+    void* e = FUN_00d99420(&a1->mpB4c->mLookup, a8->mKey);
+    FUN_00d996e0(e, a5);
+
+    cOwnerLink* link = &((cGameObjB*)((cSelf*)a1)->FUN_00c04590())->mOwnerLink;
+    a5->m18 = (int32_t)(a1 == link->mpOwner &&
+                        ProbeSelfLinked_s00d7_e860(((cSelf*)a1)->FUN_00c04590()));
+
+    void* r = a5->mpNew;
+    cGameObj* cur = r != 0 ? ((cVtV5c*)r)->v5c(TAG_CREATURE_TARGET) : 0;
+    cGameObj* x = (cGameObj*)FUN_00d99470(cur);
+    if (x != 0 && ((cSelf*)a1)->FUN_00c0b860(x))
+        return 1.0f;
+    return 0.0f;
+}
+// ---- items of slice s00d7e290 end
 
 // @ 0x00d7e910
 float FUN_00d7e910(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6, void* a7, cKeySrc* a8)

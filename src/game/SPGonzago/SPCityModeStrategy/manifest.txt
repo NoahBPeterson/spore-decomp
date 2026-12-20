@@ -35,3 +35,21 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  _CivModeStrategy  00cf74c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?RestoreCursors@cCursorSaveStrategy@@QAEXXZ  00cfb040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SaveCursors@cCursorSaveStrategy@@QAEXXZ  00cfb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf8850@mig_cf_8850@@YGPBDH@Z  00cf8850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf6e30@mig_cf_6e30@@YAIXZ  00cf6e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf8fd0@Owner_s00cf_8fd0@mig_cf_8fd0@@QAEXXZ  00cf8fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf90a0@mig_cf_90a0@@YGHPAUV_s00cf_90a0@1@HHHHHH@Z  00cf90a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf9110@mig_cf_9110@@YGHPAUCivObject_s00cf_9110@1@HHHHHHH@Z  00cf9110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?PlayerCityCountRatio@mig_cf_8e20@@YANXZ  00cf8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SeedIDs@cStageIDs_s00cf_9190@mig_cf_9190@@QAEXXZ  00cf9190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf9310@cCivModeStrategy_s00cf_9310@mig_cf_9310@@QAEXXZ  00cf9310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ??1Manager_s00cf_9a80@mig_cf_9a80@@UAE@XZ  00cf9a80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf84a0@Strat_s00cf_84a0@mig_cf_84a0@@QAEDXZ  00cf84a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?OnVehicleCreated@cCivModeStrategy_s00cf_8ec0@mig_cf_8ec0@@QAEXPAUcVehicle_s00cf_8ec0@2@@Z  00cf8ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?PostFeedbackEvent@cCivModeStrategy_s00cf_9040@mig_cf_9040@@QAEIPAVcCivilization_s00cf_9040@2@IIPBX1HH@Z  00cf9040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?StartTechHint@Strat_s00cf_93b0@mig_cf_93b0@@QAEXXZ  00cf93b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?OnExit@Strat_s00cf_9520@mig_cf_9520@@QAEDXZ  00cf9520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf9870@mig_cf_9870@@YAXXZ  00cf9870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ??0cCivModeStrategy_s00cf_98b0@mig_cf_98b0@@QAE@XZ  00cf98b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?BuildPalettes@cEditorAvatarColors_s00cf_b890@mig_cf_b890@@QAEXXZ  00cfb890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  @FUN_00cfd220@12  00cfd220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

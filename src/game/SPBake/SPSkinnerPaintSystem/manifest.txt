@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?FUN_0051e3d0@D_0051e3d0@@QAEXXZ  0051e3d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  _FUN_00520110  00520110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?FUN_005240e0@D_005240e0@@QAEXHHHHH@Z  005240e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ??4cPaintParticleElem@@QAEAAU0@ABU0@@Z  005218e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?IsRunning@cPaintSystem@nSPSkinner@@QBE_NXZ  00522720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?ResetEditorAOCache@cPaintSystem@nSPSkinner@@QAEXXZ  005227a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

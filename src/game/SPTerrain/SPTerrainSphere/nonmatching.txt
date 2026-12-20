@@ -81,3 +81,6 @@
 00f9f9f0  860  cTerrainSphere::UpdateEffectSurfaces: complete.  The six SetEffect calls (0x2e892928/0x2e892929/0x2e89292b/0x2e89292a/0x3598109/0x4fe7337) with their 0x1c/0x20/0x10-byte event modifiers, SP_App()->v50()->v1c(), FUN_00f717b0(mpPlanet,mpStateMgr,p), em->v20(m924,-1), the three 0xb8-byte cSurfaceDecalManager chains (DecalTypeFastTerrain/FastAndWaterTerrain/FastWater, ids 6/7/8), FUN_006f24a0(G_16c9f50,this+0xc), m111=1 and the final v0c.  Diff is the inlined ref-ptr decal assignment shape and register allocation (ours 1063 vs 1147 bytes).  equiv.py: UNSUPPORTED (0/400 valid, needs a live sphere/effect graph).  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f97c30  0  other: moved from match/slices/s00f977c0/s00f977c0.cpp
 00f97d00  0  other: moved from match/slices/s00f977c0/s00f977c0.cpp
+00fa5440  0  other: moved from match/slices/s00fa47b0/s00fa47b0.cpp
+00fa7450  0  other: moved from match/slices/s00fa7450/s00fa7450.cpp
+00fa74d0  0  other: moved from match/slices/s00fa7450/s00fa7450.cpp

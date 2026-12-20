@@ -3,3 +3,9 @@
 ../src/game/SPCreatureAnim/_at_009b0000.cpp  ?Recompute@creature_part_caps_holder@nSPCreatureAnim@@QAEXXZ  009b3010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 ../src/game/SPCreatureAnim/_at_009b0000.cpp  ?GetCap@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK_N@Z  009b3050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 ../src/game/SPCreatureAnim/_at_009b0000.cpp  ?HasCap@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK@Z  009b30e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?FUN_009b00c0@nSPCreatureAnim@@YA_NPAUcreature_instance_data_s009afda0@1@I@Z  009b00c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?FUN_009b01e0@nSPCreatureAnim@@YAMMMM@Z  009b01e0  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?AddUnique@@YAXPAHPAIH@Z  009b0320  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?FUN_009b0720@nSPCreatureAnim@@YAPAXPAXHPAUcontext_target_s009afda0@1@0@Z  009b0720  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?ChannelWeight@nSPCreatureAnim@@YAMPAMIIPAUAnimState_s009b0cb0@1@PAPAUBoneRec_s009b0cb0@1@@Z  009b0cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009b0000.cpp  ?SimpleTargetOffset@nSPCreatureAnim@@YAXIIPAUAnimState_s009b0cb0@1@PAPAUBoneRec_s009b0cb0@1@PAM@Z  009b0d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

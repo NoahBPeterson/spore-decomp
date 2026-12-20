@@ -41,6 +41,7 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetFlag@DirtyFlag@@QAEX_N@Z  00fa0e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Dirty@DirtyFlag@@QAEXE@Z  00fa0e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?TestFlag@DirtyFlag@@QAE_NE@Z  00fa0e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  @FUN_00fa0f10@8  00fa0f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Initialize@cTerrainSphere@@QAE_N_N@Z  00fa0f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?QuickSort16@@YAXPAUSortRec16@@0HUSortLess16@@@Z  00fa1a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DestroyImpostorRange@@YAPAXPAUImpostorRecord110@@00@Z  00fa1b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -49,6 +50,7 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?NewDecal@cTerrainSphere_s00fa_1bc0@@QAEPAUcTerrainSphereDecal_s00fa_1bc0@@IPBUcSPTransform_s00fa_1bc0@@M@Z  00fa28b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?NewDecalLayer@cTerrainSphere_s00fa_1bc0@@QAEPAUcTerrainSphereDecal_s00fa_1bc0@@IPBUcSPTransform_s00fa_1bc0@@MI@Z  00fa2920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?resize@VecRec20@@QAEXI@Z  00fa4730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  @FUN_00fa5cc0@20  00fa5cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ClearModels@cTerrainSphere_s00fa_5610@@QAEXXZ  00fa5e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?CreateDecal@cTerrainSphere_s00fa_86c0@@QAEHHHHM@Z  00fa9140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ??4Blob110@@QAEAAU0@ABU0@@Z  00fa99c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

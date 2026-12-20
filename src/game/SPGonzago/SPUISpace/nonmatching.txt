@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+010788d0 675 /O2 /MD /Gy /TP /EHs- /GS- /arch:SSE /fp:fast: schedule: complete (lerp of the 2D position toward the target by timer fraction via virtual GetPos/SetPos, then per-entry loop updating the widget flags, values and OnStart/OnStop/Refresh calls); 693 vs 675 bytes, retail computes (fild n * rate) / duration in one x87 chain with a float spill and keeps the position floats at esp+0x28/0x2c, while ours reassociates rate/duration, reorders the duration compare ahead of the position loads, and uses a smaller frame (0x1c vs 0x2c); not proven.
 00433b30 837 FadeController::Update: stack layout of the inlined XformMsg temps (src/msg objects) and frame size differ; control flow and calls match flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007f5eb0 328 complete; channel-lerp expression evaluation order differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00b189c0 585 KeyDownHandler: complete; cl merges the return-true/false exits that the original duplicates, layout shifts flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

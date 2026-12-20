@@ -5068,6 +5068,91 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
     }
 }
 
+// @ 0x00655ed0
+void cSPUIAssetGrid_s0065_53b0::Update(int arg)
+{
+    if (!m10c) {
+        if (mLoadingFeed) {
+            m10c = true;
+            GetAppSystem()->SetFlag(1);
+        }
+    } else if (!mLoadingFeed) {
+        m10c = false;
+        GetAppSystem()->SetFlag(0);
+    }
+    if (m1e5) {
+        int t = 2000;
+        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+            t = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0x1df98401, 2000);
+        if ((unsigned long long)(long long)t < mTimerB.GetElapsedTime()) {
+            FUN_654f50(mpFeed, mpViewState);
+            mTimerB.Restart();
+        }
+    }
+    if (mLoadingFeed && mpFeed) {
+        KeyVec keys;
+        keys.mpBegin = 0;
+        keys.mpEnd = 0;
+        keys.mpCapacity = 0;
+        if (!mpFeed->FUN_642910()) {
+            FeedListItem* f = mpFeed;
+            int n = f->FUN_643060();
+            n += f->FUN_642900();
+            keys.reserve(n);
+            mpFeed->FUN_644040(&keys);
+        }
+        AddEntries(&keys);
+        if (mLoadingFeed) {
+            FeedListItem* f = mpFeed;
+            int n = f->FUN_643060();
+            n += f->FUN_642900();
+            int done = mpFeed->mTotal;
+            FUN_64e880(true, (unsigned)(done * 100) / (unsigned)(done + n));
+        } else {
+            if (mWinFeedFilter.mpObject)
+                mWinFeedFilter.mpObject->SetVisible(true, false);
+            if (mWinFeedHeader.mpObject)
+                mWinFeedHeader.mpObject->SetVisible(true, true);
+        }
+        if (keys.mpBegin && ((int*)keys.mpBegin)[-1] != 0)
+            operator delete[](keys.mpBegin);
+    } else {
+        if (mWinFeedFilter.mpObject)
+            mWinFeedFilter.mpObject->SetVisible(true, false);
+        if (mWinFeedHeader.mpObject)
+            mWinFeedHeader.mpObject->SetVisible(true, true);
+    }
+    if (!mLoadingFeed) {
+        if (mNeedsRefresh)
+            RefreshAssetStates();
+        if (m1e8)
+            FUN_654d00();
+        int t = 0x4b;
+        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+            t = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xb6c69eb8, 0x4b);
+        if ((unsigned long long)(long long)t < mTimerA.GetElapsedTime() && m198 != 0
+            && fabsf(m180 - m184) <= (float)mpScrollFrame->mScrollbar->GetMin()
+            && FUN_64fde0(&m198))
+            mTimerA.Restart();
+        int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
+            AssetView_s0065_53b0* v = e->mView.mpObject;
+            if (v && v->mSelectable) {
+                Vec2 pos(e->mX, e->mY);
+                mGridEntries.mpBegin[i].mView.mpObject->SetPos(pos, true);
+                AssetView_s0065_53b0* v2 = mGridEntries.mpBegin[i].mView.mpObject;
+                v2->OnUpdate(arg, FUN_64e7d0(i));
+            }
+        }
+        if (mFeedFilter)
+            mFeedFilter->FUN_10829f0(arg);
+        if (mSearchBox)
+            mSearchBox->Update(arg);
+        UpdateScrolling(arg);
+    }
+}
+
 // @ 0x00656240
 void* FUN_00656240(void* first, void* last, IntKeyVec keys)
 {

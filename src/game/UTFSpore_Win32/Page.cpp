@@ -911,24 +911,39 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
     }
 }
 
-// 0x008ec0e0: not byte-exact; the byte-exact version is in match/slices/s008ec0e0/s008ec0e0.cpp
+extern "C" unsigned char g_013ebb38[];  // 0x013ebb38 - EASTL allocator.h path
+extern "C" unsigned char g_013f2150[];  // 0x013f2150 - "EASTL"
+extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0 - EASTL allocator
+struct TextStyleCopy_s008ec0e0 { void FUN_008945a0(unsigned int); };  // 0x008945a0
+
+// @ 0x008ec0e0
 EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::AllocNode(
     const EA::Text::TextStyle* pStyle)
 {
-    void* pMem = mpFreeList;
-    if (!pMem) {
-        pMem = operator new[](mnNodeSize, "EASTL", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                          "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                          0xd1);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    t1002 = (int)(*(int*)((char*)((int)(this)) + 28));
+    if (t1002 != (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002)));
+        *(int*)((char*)((int)(this)) + 28) = (int)(t1003);
     } else {
-        mpFreeList = *reinterpret_cast<void**>(pMem);
+        t1004 = (int)(*(int*)((char*)((int)(this)) + 44));
+        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1002 = (int)(t1007);
     }
-    TextStyleHashNode* pNode = 0;
-    if (pMem)
-        pNode = TextStyle_CopyCtor(pMem, pStyle);
-    pNode->mpNext = 0;
-    return pNode;
+    if (t1002 != (int)0) {
+        t1008 = (int)((int)(pStyle));
+        t1009 = (int)(t1002);
+        ((TextStyleCopy_s008ec0e0*)(t1009))->FUN_008945a0((unsigned int)(t1008));
+    }
+    t1013 = (int)(t1002);
+    *(int*)((char*)(t1002) + 632) = (int)((int)0);
+    return (EA::XHTML::Layout::TextStyleHashNode*)(t1013);
 }
 
 // @ 0x008ec130

@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e280@cToolScore_s00c4_e280@@QAEMPAUcPlanetRec_s00c4_e280@@H@Z  00c4e280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e0f0@@YIXPAX0I0@Z  00c4e0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  @FUN_00c4ea70@12  00c4ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c40000.cpp  ?deleting_dtor@cMissionEradicate_s00c4_f920@@QAEPAU1@E@Z  00c4f920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -35,3 +35,11 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?InitAT@AudioEngineAT_00a45130@@QAE_NXZ  00a45130  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ??0AudioSystem_00a459d0@@QAE@XZ  00a459d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR- /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?Play@EapdSystemData@@QAEXPBUEapdGroupParam@@@Z  00a449a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?Engine@cSystemSubobject@Audio@SP@@QAEPAVcAudioSystem@23@XZ  00a42350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?SetTypePriority@cAudioSystem@Audio@SP@@QAEXIM@Z  00a42360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?Update@cAudioSystem@Audio@SP@@QAEXM@Z  00a428a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?ShutdownAudio@cSystemTuning@SP@@QAE_NXZ  00a43050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?NotifyTimeChange@cSystemTuning@SP@@QAEXMM@Z  00a43120  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?DoCommand@cSystemTuning@SP@@QAE_NPAUAudioCommand@2@@Z  00a43300  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?AllocNode@EastlNodeAlloc@SP@@QAEPAXPAX@Z  00a43740  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?CopyNode30@EastlNodeAlloc@SP@@QAEPAXPAX@Z  00a43790  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -10,3 +10,4 @@
 00a45d10 379 EA::Audio::System dtor: every deallocation (EASTL_deallocate, Sub_43c90, Sub_42fe0), virtual release, messaging RemoveHandler and SystemDtor::Destroy reproduced; original carries the /EHa dtor EH frame + per-state stores that our cl does not emit, so 486 bytes differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR-
 00a43580 225 regalloc: R49 (2026-11-17): this/sys esi/edi roles swapped; otherwise structure matches (74 lines, +2 bytes). | Earlier note: AddSymbolList: byte-diff vs retail (equivalent WEAK: 400/400
 00a439b0 144 ApplyPolyphonySettings: byte-diff vs retail (equivalent WEAK: 400/400 valid, 16.9% coverage)
+00a43190 301 SelectAudioObject: byte-diff vs retail (equivalent WEAK: 122/400 valid, 4.4% coverage)
