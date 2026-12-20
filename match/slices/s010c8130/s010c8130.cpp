@@ -452,22 +452,21 @@ uint32_t hkMeshShape::getCollisionFilterInfo(uint32_t key) const
 // @ 0x010c8860
 static void hkMeshShape_includeVertex(const hkTransform& t, const float* vertex, const hkVector4* scaling, hkAabb* aabb)
 {
-    hkVector4 scaled;
+    __declspec(align(16)) hkVector4 scaled;
     scaled.m_x = vertex[0] * scaling->m_x;
     scaled.m_y = vertex[1] * scaling->m_y;
     scaled.m_z = vertex[2] * scaling->m_z;
     scaled.m_w = 0.0f;
-    hkVector4 p;
+    __declspec(align(16)) hkVector4 p;
     p.setTransformedPos(t, scaled);
-    // min part: keep the old value only when strictly less than the new one
-    aabb->m_min.m_x = hkMergeMin(aabb->m_min.m_x, p.m_x);
-    aabb->m_min.m_y = hkMergeMin(aabb->m_min.m_y, p.m_y);
-    aabb->m_min.m_z = hkMergeMin(aabb->m_min.m_z, p.m_z);
-    aabb->m_min.m_w = hkMergeMin(aabb->m_min.m_w, p.m_w);
-    aabb->m_max.m_x = hkMergeMax(aabb->m_max.m_x, p.m_x);
-    aabb->m_max.m_y = hkMergeMax(aabb->m_max.m_y, p.m_y);
-    aabb->m_max.m_z = hkMergeMax(aabb->m_max.m_z, p.m_z);
-    aabb->m_max.m_w = hkMergeMax(aabb->m_max.m_w, p.m_w);
+    aabb->m_min.m_x = (aabb->m_min.m_x < p.m_x) ? aabb->m_min.m_x : p.m_x;
+    aabb->m_min.m_y = (aabb->m_min.m_y < p.m_y) ? aabb->m_min.m_y : p.m_y;
+    aabb->m_min.m_z = (aabb->m_min.m_z < p.m_z) ? aabb->m_min.m_z : p.m_z;
+    aabb->m_min.m_w = (aabb->m_min.m_w < p.m_w) ? aabb->m_min.m_w : p.m_w;
+    aabb->m_max.m_x = (aabb->m_max.m_x > p.m_x) ? aabb->m_max.m_x : p.m_x;
+    aabb->m_max.m_y = (aabb->m_max.m_y > p.m_y) ? aabb->m_max.m_y : p.m_y;
+    aabb->m_max.m_z = (aabb->m_max.m_z > p.m_z) ? aabb->m_max.m_z : p.m_z;
+    aabb->m_max.m_w = (aabb->m_max.m_w > p.m_w) ? aabb->m_max.m_w : p.m_w;
 }
 
 union hkFloatBits { uint32_t u; float f; };
