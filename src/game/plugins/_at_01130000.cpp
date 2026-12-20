@@ -3112,30 +3112,35 @@ int FUN_0113d770(uint32_t* rec)
     return 8;
 }
 
+struct DsBufVtbl_0113d9f0 {
+    void* pad0[11];
+    int (__stdcall* Lock)(void* self, uint32_t offset, uint32_t bytes, void** ptr1, uint32_t* bytes1, void** ptr2, uint32_t* bytes2, uint32_t flags);
+    int (__stdcall* Play)(void* self, uint32_t reserved, uint32_t priority, uint32_t flags);
+    void* pad1[6];
+    int (__stdcall* Unlock)(void* self, void* ptr1, uint32_t bytes1, void* ptr2, uint32_t bytes2);
+};
+struct DsBuf_0113d9f0 { DsBufVtbl_0113d9f0* lpVtbl; };
 // @ 0x0113d9f0
 void Ctx::FUN_0113d9f0()
 {
+    void* ptr1;
+    uint32_t bytes1;
+    int r = -1;
     if (((Ctx*)this)->FUN_0113d930() && g_16e633c != 0 &&
-        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, _mm_cvt_ss2si(_mm_set_ss(F(this, 0x30))), B(this, 0x44) != 0)) {
-        uint8_t* buf = (uint8_t*)P(this, 0x50);
-        uint32_t size = (uint32_t)B(this, 0x89) * W(this, 0x60);
-        void* ptr1;
-        uint32_t bytes1;
-        int r = (Slot<int(__stdcall*)(void*, int, uint32_t, void**, uint32_t*, int, int, int)>(buf, 0xb))
-                (buf, 0, size, &ptr1, &bytes1, 0, 0, 0);
+        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, SseRoundToInt(F(this, 0x30)), B(this, 0x44) != 0)) {
+        r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Lock(((DsBuf_0113d9f0*)P(this, 0x50)), 0, (uint32_t)B(this, 0x89) * W(this, 0x60), &ptr1, &bytes1, 0, 0, 0);
         if (r >= 0) {
-            memset(ptr1, 0, size);
-            r = (Slot<int(__stdcall*)(void*, void*, uint32_t, int, int)>(buf, 0x13))(buf, ptr1, size, 0, 0);
-            if (r >= 0) {
-                r = (Slot<int(__stdcall*)(void*, int, int, int)>(buf, 0xc))(buf, 0, 0, 1);
-                if (r >= 0) {
-                    B(this, 0x9c) = 0;
-                    return;
-                }
-            }
+            memset(ptr1, 0, (uint32_t)B(this, 0x89) * W(this, 0x60));
+            r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Unlock(((DsBuf_0113d9f0*)P(this, 0x50)), ptr1, (uint32_t)B(this, 0x89) * W(this, 0x60), 0, 0);
+            if (r >= 0)
+                r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Play(((DsBuf_0113d9f0*)P(this, 0x50)), 0, 0, 1);
         }
     }
-    ((Ctx*)this)->FUN_0113cf70();
+    if (r < 0) {
+        ((Ctx*)this)->FUN_0113cf70();
+        return;
+    }
+    B(this, 0x9c) = 0;
 }
 
 // @ 0x0113dae0

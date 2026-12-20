@@ -75,3 +75,4 @@
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113d770@@YAHPAI@Z  0113d770  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113db70@Ctx@@QAEXXZ  0113db70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113ca00@Ctx_s0113baf0@@QAEXHPAE@Z  0113ca00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113d9f0@Ctx@@QAEXXZ  0113d9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
