@@ -2363,10 +2363,40 @@ extern "C" void GetTextureStub(void)
     // PARTIAL: cTextureManager::GetTexture (EH, map find + sync/async load).
 }
 
+struct TextureBase_007acd90 { virtual ~TextureBase_007acd90(); int mnField04; };
+struct Texture_007acd90 { virtual void Slot0(); };
+struct TextureInstance_007acd90 : TextureBase_007acd90, Texture_007acd90 {
+    unsigned char mFlags;            // +0x0c
+    bool IsLoaded() const { return !((mFlags >> 2) & 1); }
+};
+struct LoadQueue_007acd90 { void StallUntilLoaded(TextureInstance_007acd90* const& instance); };   // 0x007ac8d0
+struct Mutex_007acd90 {
+    int Lock(const unsigned int& timeout);   // 0x009221b0
+    int Unlock();                    // 0x00922270
+    char mData[0x30];
+};
+struct AutoMutex_007acd90 {
+    Mutex_007acd90& mMutex;
+    AutoMutex_007acd90(Mutex_007acd90& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexAttribute); }
+    ~AutoMutex_007acd90() { mMutex.Unlock(); }
+};
+struct TextureManager_007acd90 {
+    char mPad00[0x20];
+    Mutex_007acd90 mMutex;                  // +0x20
+    char mPad50[0x84];
+    LoadQueue_007acd90 mLoadQueue;          // +0xd4
+    void Stall(TextureInstance_007acd90* instance) { mLoadQueue.StallUntilLoaded(instance); }
+    bool StallUntilLoaded(const Texture_007acd90* texture);
+};
 // @ 0x007acd90
-extern "C" void StallUntilLoadedStub(void)
+bool TextureManager_007acd90::StallUntilLoaded(const Texture_007acd90* texture)
 {
-    // PARTIAL: cTextureManager::StallUntilLoaded (EH).
+    TextureInstance_007acd90* const instance = (TextureInstance_007acd90*)(const TextureInstance_007acd90*)texture;
+    if (instance->mFlags & 1)
+        return instance->IsLoaded();
+    AutoMutex_007acd90 lock(mMutex);
+    Stall(instance);
+    return instance->IsLoaded();
 }
 
 // @ 0x008332a0
