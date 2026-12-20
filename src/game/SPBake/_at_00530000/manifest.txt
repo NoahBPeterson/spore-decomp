@@ -16,3 +16,4 @@
 ../src/game/SPBake/_at_00530000.cpp  ?End@EvalGuard@ns53eda0@@QAEXXZ  0053f4c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??0Big50@ns536d40@@QAE@PAURefTarget@1@PAX@Z  00537c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z  00537c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?PackColor_s533dc0@@YAIPAM@Z  005348e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /EHsc /Isrc/game/include
