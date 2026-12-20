@@ -128,3 +128,8 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9c10@@YAMTArgSlot_da9c10@@IIE@Z  00da9c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9a00@@YAMTArgSlot_da9a00@@IIEPAUbehavior_stimuli@@PAE@Z  00da9a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa640@@YAMPAUCreature_s00da_a530@@IIIPAUbehavior_stimuli_s00da_a530@@PAE@Z  00daa640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00daa9b0@@YAMPAUCreature_s00da_a530@@IIIPAUbehavior_stimuli_s00da_a530@@PAE@Z  00daa9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _FUN_00daab90  00daab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SAVE_BUNDLE_Decide@@YAMPAUCreatureBase_s00db_0d40@@HHHPAUStimuli_s00db_0d40@@PA_N@Z  00db0d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SP_TRIBE_DESTROY_TOOL_Activate@@YADPAVcCreature@@PAX111PAUToolState@@@Z  00dafe60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db0e30@EatState_s00db_0e30@@QAE_ND@Z  00db0e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -33,3 +33,7 @@
 00e3f970  1445  EntryPanel::Refresh complete (list walk + entry creation, reverse layout loop with Interp::Run, current-entry/range update; 47 calls = original, size 1669 vs 1695); regalloc, frame 0x5c vs 0x54, x87 float copy (mFa0) vs movss; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00e400f0 40 regalloc: same calls and clamp; retail keeps the Ref in a stack slot with edi/ebx live across, frame 0x24 vs 0x20
 00e40670  0  other: moved from match/slices/s00e3f970/s00e3f970.cpp
+00e3a8f0  0  other: moved from match/slices/s00e39ab0/s00e39ab0.cpp
+00e3ee30 120 regalloc: same state machine and stores; retail copies key/end into edi/ebp while the address-taken key lives at esp+0x38, and keeps the last shared tail; size 465 vs 472
+00e40250 40 regalloc: same calls, two Ref scopes and the narrow-range widening; retail frame 0x2c with ebx=this, ours 0x24 with esi=this
+00e43830 394 UITimeline subsystem ctor (/O2 /MD /Gy /TP /arch:SSE, no /EHsc): complete; same size (2512), identical instruction multiset and call order (cGonzagoSubsystem, cStringTokenTranslator, 11 Stopwatch ctors, fixed_vector DoInsertValues, LimitStopwatch::SetTimeLimit); only store/push scheduling differs (vptr stores, 0x68/0x88 int/float interleave, Stopwatch arg pushes)

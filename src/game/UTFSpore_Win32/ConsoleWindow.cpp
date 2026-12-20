@@ -412,6 +412,23 @@ void ConsoleWindow::UpdateScrollbarPos()
   sbWin->SetArea(sbRect);
 }
 
+// @ 0x00969e30
+void ConsoleWindow::UpdateScrollbarValue(char invalidate)
+{
+  if (mScrollbar.mpObject != 0) {
+    volatile float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
+    int visibleHeight = SseTruncToInt(viewHeight);
+    int total = mTotalHeight;
+    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+    sb->SetMaximumValue(total, true);
+    sb->SetVisibleRange(visibleHeight, true);
+    sb->SetValue((total - visibleHeight) - mScrollPos, false);
+  }
+  if (invalidate != 0) {
+    AsIWindow()->Invalidate();
+  }
+}
+
 struct ConsoleWindowIWindowLayoutView { uint8_t pad[0x85d]; bool mbLayoutDirty; };
 
 // @ 0x00969ed0

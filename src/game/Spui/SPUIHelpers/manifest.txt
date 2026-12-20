@@ -10,6 +10,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?AttrP1c@@YAPAUF4@@PAUUIWindowInterface@@@Z  00805260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AttrF0c  00805290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AttrF10  008052c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  _FUN_00805310  00805310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _IsSomething  008053b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?AllocCoreBlock@@YAPAXH@Z  008053e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CallVt8@VThunk8@@QAEXHHHHH@Z  00805490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -32,6 +33,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?ResetWindowScale@@YAXPAUUIWindowInterface@@@Z  00806fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _ResetWindowRotation  00807040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SetWindowProgress@@YAXPAUUIWindowInterface@@M@Z  00807430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  @FUN_00807760@8  00807760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?DoErase@@YIXPAUcUIAllocatorObject@@@Z  008077f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateImageFromKeyIds@@YAXIIIPAPAXDHH@Z  00807840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SetWindowImage_00807bb0  00807bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,6 +50,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?ShutdownAlloc@@YAXXZ  00808780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SPUIHelpers_SetButtonImages  00808930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SPUIHelpers_SetWindowSPMaterial  00808ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  @FUN_00808ce0@12  00808ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SPUIHelpers_GetBoundingScreenRect_00808d20  00808d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _UpdateRolloverFrameDefaultSize  00809370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?set894@@YAXE@Z  008098b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

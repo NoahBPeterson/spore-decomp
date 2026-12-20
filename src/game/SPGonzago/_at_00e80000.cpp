@@ -233,6 +233,30 @@ public:
 };
 // ---- items of slice s00e8d0e0 end
 
+// ---- items of slice s00e886a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct IRefObject_s00e8_86a0 {
+  virtual void AddRef();
+  virtual void Release();
+  virtual void Slot2();
+  virtual void* AsInterface(uint32_t id);
+};
+struct TerritoryObject_s00e8_86a0 : IRefObject_s00e8_86a0 {
+  char pad[0x108 - 4];
+  char mOwned;  // +0x108
+};
+struct TerritoryView_s00e8_86a0 {
+  virtual void Slot0();
+  virtual void Slot1();
+  virtual void Slot2();
+  virtual void Slot3();
+  virtual void SetShown(bool v);  // +0x10
+  char pad[0x34 - 4];
+  TerritoryObject_s00e8_86a0* mpObject;  // +0x34
+  void MakeView_740(void* a, void* b, void* c, void* d);  // 0x00e92740
+  void MakeView(void* a, void* b, void* c, void* d);
+};
+// ---- items of slice s00e886a0 end
+
 // @ 0x00e82340
 int __stdcall FUN_00e82340(int* param_1)
 {
@@ -909,6 +933,21 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
         i--;
     }
     return count;
+}
+
+// @ 0x00e886a0
+void TerritoryView_s00e8_86a0::MakeView(void* a, void* b, void* c, void* d) {
+  MakeView_740(a, b, c, d);
+  TerritoryObject_s00e8_86a0* obj = a ? (TerritoryObject_s00e8_86a0*)((IRefObject_s00e8_86a0*)a)->AsInterface(0xed7fc07) : 0;
+  TerritoryObject_s00e8_86a0* old = mpObject;
+  if (obj != old) {
+    if (obj)
+      obj->AddRef();
+    mpObject = obj;
+    if (old)
+      old->Release();
+  }
+  SetShown(mpObject->mOwned == 0);
 }
 
 // @ 0x00e8ded0

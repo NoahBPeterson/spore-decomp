@@ -31,3 +31,4 @@
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?ResetBodyRenderState@@YAXH@Z  009fb8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  _fn_009f9e20  009f9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?AdvanceTimer@@YAXPAXM@Z  009fbb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  ?Init@V3Init_s009feff0@@QAEPAU1@XZ  009feff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

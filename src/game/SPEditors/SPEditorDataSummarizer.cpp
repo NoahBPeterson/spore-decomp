@@ -27,10 +27,19 @@ namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
+struct ResourceKey_s005567e0;
+namespace eastl {
+struct sp_vector_allocator_s005567e0;
+template<typename T, typename A> class vector_s005567e0;
+}
+namespace SP { namespace FunctionalMatch { struct DeclareParam_s005567e0; } }
 namespace SP {
 class cVehicleModelSummarizer {
 public:
     uint32_t GetResType(int arg);
+    bool ExtractParameters(const ResourceKey_s005567e0& key,
+                           eastl::vector_s005567e0<FunctionalMatch::DeclareParam_s005567e0,
+                                                   eastl::sp_vector_allocator_s005567e0>& params);
 };
 }
 namespace SP {
@@ -376,6 +385,83 @@ public:
 };
 }
 
+// Slice-faithful stand-ins for the global-property lookup in ComputeVehicleModelScale.
+namespace SP {
+namespace W1G2_55 {
+
+template <class T> class AutoRef_s005565e0 {
+public:
+    T* mpObject;
+    AutoRef_s005565e0(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRef_s005565e0() { if (mpObject) mpObject->Release(); }
+    AutoRef_s005565e0& operator=(T* p) {
+        if (p != mpObject) {
+            T* const pTemp = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T** AsPPTypeParam() {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+    T* get() const { return mpObject; }
+};
+class Property_s005565e0 {
+public:
+    virtual void v00();
+    uint32_t mPad04[3];
+    uint16_t mFlags;
+    uint16_t mType;
+    float* GetFloat();   // 0x0041ea70
+};
+class cPropertyList_s005565e0 {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t id, Property_s005565e0** pOut);   // +0x24
+};
+class IPropManager_s005565e0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s005565e0** dst);
+    virtual void GetGlobalProperty(uint32_t id, cPropertyList_s005565e0** dst);   // +0x30
+};
+IPropManager_s005565e0* PropertyManager_s005565e0();   // 0x0067de30
+inline float MinF_s005565e0(float a, float b) { return a > b ? b : a; }
+inline float MaxF_s005565e0(float a, float b) { return a > b ? a : b; }
+
+// @ 0x005565e0
+float ComputeVehicleModelScale(float p1, float p2, float p3, float p4)
+{
+    float scale = 20.0f;
+    AutoRef_s005565e0<cPropertyList_s005565e0> prop;
+    PropertyManager_s005565e0()->GetGlobalProperty(0xcc271289, prop.AsPPTypeParam());
+    Property_s005565e0* sub;
+    if (prop.get() && prop.get()->GetProperty(0x6087cb5, &sub) && sub->mType == 0xd)
+        scale = *sub->GetFloat();
+    float result = p1;
+    float lo = p3 > p4 ? MinF_s005565e0(p4, p2) : MinF_s005565e0(p3, p2);
+    float hi = p4 > p3 ? MaxF_s005565e0(p2, p4) : MaxF_s005565e0(p2, p3);
+    if (hi / lo > 20.0f)
+        result = 0.0f;
+    return result;
+}
+
+}  // namespace W1G2_55
+}  // namespace SP
+
 // @ 0x005567c0
 namespace SP {
 uint32_t cVehicleModelSummarizer::GetResType(int arg)
@@ -383,6 +469,204 @@ uint32_t cVehicleModelSummarizer::GetResType(int arg)
     if (!arg)
         return 0x24682294;
     return 0xffffffff;
+}
+}  // namespace SP
+
+// Verbatim slice shapes (renamed with the _s005567e0 suffix) for the vehicle-model summarizer.
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+#include <math.h>
+
+namespace eastl {
+struct allocator_tag_s005567e0 { allocator_tag_s005567e0() {} };
+class allocator_s005567e0 {
+public:
+    allocator_s005567e0() {}
+    allocator_s005567e0(const allocator_tag_s005567e0& tag);
+    const char* mpName;
+    uint32_t mFlags;
+};
+struct sp_vector_allocator_s005567e0 : public allocator_s005567e0 { sp_vector_allocator_s005567e0() {} };
+template<typename T, typename A> struct VectorBase_s005567e0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    A mAllocator;
+    VectorBase_s005567e0() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator() {}
+};
+template<typename T, typename A> class vector_s005567e0 : public VectorBase_s005567e0<T, A> {
+public:
+    vector_s005567e0() { ScratchSlots<1>(); }
+    void push_back(const T& value);             // 0x004e19a0, thiscall ret 4
+};
+}
+
+struct ResourceKey_s005567e0 {
+    uint32_t mInstanceID;
+    uint32_t mTypeID;
+    uint32_t mGroupID;
+};
+
+namespace SP {
+struct ResourceObject_s005567e0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+}
+struct IResourceManager_s005567e0 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual bool GetResource(const ResourceKey_s005567e0& key, SP::ResourceObject_s005567e0** ppResource,
+                             int a, int b, int c, int d);   // 0x0c
+};
+namespace EA { namespace ResourceMan { IResourceManager_s005567e0* GetManager_s005567e0(); }}  // 0x0067dcd0
+
+namespace EA {
+template<typename T> class RefCountTemplate_s005567e0 { public: T mnRefCount; int Release(); };  // 0x00453540
+}
+struct cSummaryBase_s005567e0 { virtual void f(); };
+struct cSummaryData_s005567e0 : public cSummaryBase_s005567e0, public EA::RefCountTemplate_s005567e0<int> {};
+
+template<typename T> struct IntrusivePtr_s005567e0 {
+    T* mpObject;
+    IntrusivePtr_s005567e0() : mpObject(0) {}
+    ~IntrusivePtr_s005567e0() { if (mpObject) mpObject->Release(); }
+};
+template<> struct IntrusivePtr_s005567e0<SP::ResourceObject_s005567e0> {
+    SP::ResourceObject_s005567e0* mpObject;
+    IntrusivePtr_s005567e0() : mpObject(0) {}
+    ~IntrusivePtr_s005567e0() { if (mpObject) mpObject->Release(); }
+    SP::ResourceObject_s005567e0* get() const { return mpObject; }
+    SP::ResourceObject_s005567e0** GetAddressForUpdate();                                  // 0x0041d870
+    SP::ResourceObject_s005567e0** AsPPTypeParam() { return GetAddressForUpdate(); }
+};
+typedef IntrusivePtr_s005567e0<SP::ResourceObject_s005567e0> ResourceObjectPtr_s005567e0;
+
+namespace SP { namespace FunctionalMatch {
+enum eType_s005567e0 { kInteger_s005567e0 = 48342877, kFloat_s005567e0 = 48343039 };
+struct DeclareParam_s005567e0 {
+    unsigned int mParameter;
+    eType_s005567e0 mType;
+    union { int mIntVal; float mFloatVal; };
+    DeclareParam_s005567e0(unsigned int param, float value);      // 0x00558b90, thiscall ret 8
+    DeclareParam_s005567e0(unsigned int param, int value);        // 0x00558bc0, thiscall ret 8
+};
+}}
+
+namespace SP {
+
+struct cCreationResource_s005567e0 {
+    uint32_t pad[0x18 / 4];
+    int mModelType;                                      // +0x18
+    int GetModelType() { ScratchSlots<8>(); return mModelType; }
+    Hash128 GetRequiredValidity(Hash128 available, bool flag);   // 0x004bac30, thiscall ret 0x18
+};
+bool FUN_004f3d60_s005567e0(Hash128 a, Hash128 b);
+
+struct OwnerEntry_s005567e0 { uint32_t mID; float mValue; };
+struct Alloc_s005567e0 { Alloc_s005567e0() {} };
+struct VSet_s005567e0 {
+    OwnerEntry_s005567e0* mpBegin;
+    OwnerEntry_s005567e0* mpEnd;
+    OwnerEntry_s005567e0* mpCapacity;
+    eastl::sp_vector_allocator_s005567e0 mAllocator;       // not initialised by the out-of-line ctor
+    VSet_s005567e0(const Alloc_s005567e0& a);              // 0x00540470, thiscall ret 4
+    ~VSet_s005567e0();                                     // 0x004cddd0, thiscall
+    int size() const { return (int)(mpEnd - mpBegin); }
+    OwnerEntry_s005567e0& operator[](int i) { return mpBegin[i]; }
+};
+void ApplyOwnerEntries_s005567e0(cCreationResource_s005567e0* owner, VSet_s005567e0* out);  // 0x00433210
+
+struct Vector3_s005567e0 {
+    float x, y, z;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct BBox_s005567e0 { Vector3_s005567e0 mMin, mMax; };
+void FUN_00471ec0_s005567e0(BBox_s005567e0* out, cCreationResource_s005567e0* owner, float* pValue);
+float FUN_005565e0_s005567e0(float a, float b, float c, float d);
+
+}  // namespace SP
+
+extern Hash128 kVehicleHash_s005567e0;         // 0x015da9c8 (used as both args)
+extern const float kZeroF_s005567e0;           // 0x01485378
+extern const float kNegOneF_s005567e0;         // 0x013eb1bc
+extern const float kNoValueF_s005567e0;        // 0x015e3c44
+extern const float kScale02F_s005567e0;        // 0x013ec480
+
+// @ 0x005567e0
+namespace SP {
+bool cVehicleModelSummarizer::ExtractParameters(const ResourceKey_s005567e0& key,
+    eastl::vector_s005567e0<DeclareParam_s005567e0, eastl::sp_vector_allocator_s005567e0>& params)
+{
+    IntrusivePtr_s005567e0<cSummaryData_s005567e0> spMeta;
+    IResourceManager_s005567e0* pResourceManager = EA::ResourceMan::GetManager_s005567e0();
+    ResourceObjectPtr_s005567e0 resource;
+    if (!pResourceManager || !pResourceManager->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0))
+        return false;
+
+    cCreationResource_s005567e0* editorResource = (cCreationResource_s005567e0*)resource.get();
+    if (!FUN_004f3d60_s005567e0(editorResource->GetRequiredValidity(kVehicleHash_s005567e0, true), kVehicleHash_s005567e0))
+        return true;
+
+    VSet_s005567e0 stats((Alloc_s005567e0()));
+    ApplyOwnerEntries_s005567e0(editorResource, &stats);
+
+    float fTotalValue = kZeroF_s005567e0;
+    float headSum = kNegOneF_s005567e0;
+    for (int i = 0, num = stats.size(); i < num; i++) {
+        if (stats[i].mValue != kNoValueF_s005567e0) {
+            float currentValue = stats[i].mValue * kScale02F_s005567e0;
+            switch (stats[i].mID) {
+            case 0x11b78a71:
+                params.push_back(DeclareParam_s005567e0(0x429d47d, currentValue));
+                fTotalValue += currentValue;
+                break;
+            case 0x06329468:
+            case 0x06329469:
+            case 0x0632946a:
+            case 0x11b78a72:
+                if (kZeroF_s005567e0 > headSum)
+                    headSum = currentValue;
+                else
+                    headSum += currentValue;
+                fTotalValue += currentValue;
+                break;
+            case 0x11b78a70:
+                params.push_back(DeclareParam_s005567e0(0x429d47e, currentValue));
+                fTotalValue += currentValue;
+                break;
+            }
+        }
+    }
+    if (headSum >= kZeroF_s005567e0)
+        params.push_back(DeclareParam_s005567e0(0x429d47c, headSum));
+    params.push_back(DeclareParam_s005567e0(0x5b950d7, fTotalValue));
+
+    switch (editorResource->GetModelType()) {
+    case 0x9ad7d4aa: case 0xbc1041e6: case 0xf670aa43: case 0x7d433fad:
+        params.push_back(DeclareParam_s005567e0(0x5c96ff0, 0x5c972ea));
+        break;
+    case 0x1f2a25b6: case 0xc15695da: case 0x8f963dcb: case 0x2a5147a9:
+        params.push_back(DeclareParam_s005567e0(0x5c96ff0, 0x5c972ee));
+        break;
+    case 0x1a4e0708: case 0x441cd3e6: case 0x2090a11b: case 0x449c040f:
+        params.push_back(DeclareParam_s005567e0(0x5c96ff0, 0x5c972f1));
+        break;
+    }
+
+    float partTotalVolume = kZeroF_s005567e0;
+    BBox_s005567e0 resourceBBox;
+    ScratchSlots<6>();
+    FUN_00471ec0_s005567e0(&resourceBBox, editorResource, &partTotalVolume);
+    float width = fabs(resourceBBox.mMax[0] - resourceBBox.mMin[0]);
+    float depth = fabs(resourceBBox.mMax[1] - resourceBBox.mMin[1]);
+    float height = fabs(resourceBBox.mMax[2] - resourceBBox.mMin[2]);
+    float volume = width * depth * height;
+    float quotient = partTotalVolume / volume;
+    ScratchSlots<8>();
+    float computed = FUN_005565e0_s005567e0(quotient, width, height, depth);
+    params.push_back(DeclareParam_s005567e0(0x5e62409, computed));
+    params.push_back(DeclareParam_s005567e0(0x5de94ea, resourceBBox.mMax[2]));
+    return true;
 }
 }  // namespace SP
 
@@ -481,6 +765,17 @@ cContentValidationSummarizer::cContentValidationSummarizer()
     vptr = g_vtbl_SummarizerFinal;
 }
 }  // namespace SP
+
+// @ 0x00558060
+struct D_00558060 {
+    void** vtbl;
+    void TakeDown();
+};
+void D_00558060::TakeDown()
+{
+    vtbl = (void**)g_vtbl_SummarizerFinal;
+    vtbl = (void**)g_vtbl_Summarizer;
+}
 
 // @ 0x00558080
 namespace SP {

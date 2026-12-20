@@ -179,6 +179,9 @@ struct EditorSpeciesManager {
 };
 // ---- items of slice s01016540 end
 
+// @ 0x01015f20
+const char* __stdcall FUN_01015f20(int) { return "W"; }
+
 // @ 0x01016540
 struct WalkRef_01016540 { virtual void AddRef(); virtual void Release(); };
 struct WalkObstacle_01016540 {

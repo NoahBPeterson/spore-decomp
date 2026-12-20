@@ -1072,6 +1072,56 @@ void cFieldWalker::ReadRecords(IRecStream* pStream, char* pBase, cTypeDef* pType
     } while (pRecord->mOffset != -1);
 }
 
+struct cPropertyListBase_s00e4_af90 {
+    cPropertyListBase_s00e4_af90();       // 0x008ddff0
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c(uint32_t id);
+    uint32_t mUnk04;           // +0x04
+    uint32_t mUnk08;           // +0x08
+    uint32_t mUnk0c;           // +0x0c
+    uint32_t mUnk10;           // +0x10
+    uint32_t mUnk14;           // +0x14
+    uint32_t mUnk18;           // +0x18
+};
+struct cEditorResource_s00e4_af90 : cPropertyListBase_s00e4_af90 {
+    cEditorResource_s00e4_af90() : mpOwner(0) {}
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c(uint32_t id);
+    void* mpOwner;             // +0x1c
+};
+void* __cdecl operator new(uint32_t size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
+struct IEditorStream {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool Process(uint32_t a, void* pResource, uint32_t b, uint32_t c);  // +0x24
+    bool CreateResource(uint32_t param1, ISimulatorObject** ppOut, uint32_t param3, uint32_t param4);
+};
+
+// @ 0x00e4af90
+bool IEditorStream::CreateResource(uint32_t param1, ISimulatorObject** ppOut, uint32_t param3, uint32_t param4)
+{
+    if (!ppOut)
+        return false;
+    cEditorResource_s00e4_af90* pResource = new (szNameSimulator, 0, 0, 0, 0) cEditorResource_s00e4_af90;
+    *ppOut = (ISimulatorObject*)pResource;
+    if (!pResource)
+        return false;
+    pResource->v00();
+    if (param1) {
+        if (!Process(param1, *ppOut, param3, param4)) {
+            if (*ppOut)
+                (*ppOut)->v08(1);
+            return false;
+        }
+    }
+    return true;
+}
+
 // @ 0x00e4b030
 bool cLoadHook::Load(void* p1, IIdentifiable* p2, uint32_t p3, uint32_t p4)
 {
@@ -1147,6 +1197,44 @@ void cResourceWriteLock::Release()
         ++i;
     } while (i < mNumResources);
     mNumResources = 0;
+}
+
+extern "C" void* __cdecl operator_new(uint32_t size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
+void RBTreeInsert(void* pNew, void* pParent, void* pHeader, int side);  // 0x009216a0
+struct KeyString_s00e4_b280 {
+    char pad[0x14];
+    KeyString_s00e4_b280(const void* pSrc);      // 0x00b20b90
+};
+struct MapNode_s00e4_b280 {
+    MapNode_s00e4_b280* mpRight;         // +0x00
+    MapNode_s00e4_b280* mpLeft;          // +0x04
+    MapNode_s00e4_b280* mpParent;        // +0x08
+    int32_t mColor;           // +0x0c
+    KeyString_s00e4_b280 mKey;           // +0x10
+    uint32_t mPad24;          // +0x24
+};
+struct MapTree_s00e4_b280 {
+    uint32_t mUnk0;           // +0x00
+    cMapNode mAnchor;         // +0x04
+    int32_t mnSize;           // +0x14
+    uint32_t mAllocator;      // +0x18
+    MapNode_s00e4_b280** Insert(MapNode_s00e4_b280** ppOut, MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot);  // 0x00e4b280
+};
+
+// @ 0x00e4b280
+MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot)
+{
+    int32_t side;
+    if (!bRoot && pParent != (MapNode_s00e4_b280*)&mAnchor && *(const int32_t*)pKey >= *(int32_t*)((char*)pParent + 0x10))
+        side = 1;
+    else
+        side = 0;
+    MapNode_s00e4_b280* pNew = (MapNode_s00e4_b280*)operator_new(0x24, g_allocEASTL, 0, 0, g_allocName, 0xd1);
+    new (&pNew->mKey) KeyString_s00e4_b280(pKey);
+    RBTreeInsert(pNew, pParent, (MapNode_s00e4_b280*)&mAnchor, side);
+    ++mnSize;
+    *ppOut = pNew;
+    return ppOut;
 }
 
 // @ 0x00e4b390
@@ -1338,6 +1426,9 @@ void cDescTree::Free(cDescNode* pNode)
         pNode = pNext;
     }
 }
+
+// @ 0x00e4b9e0
+const char* __stdcall FUN_00e4b9e0(int) { return "Hello world"; }
 
 // @ 0x00e4b9f0
 void cMyMagicCommand::OnEndBlock(void* pArg)
