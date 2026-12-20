@@ -200,6 +200,18 @@ struct cSmallB_008f2420 {
 };
 // ---- items of slice s008f2420 end
 
+// ---- items of slice s008f2510 begin
+// Target stays incomplete: the compiler then uses the general pointer-to-member representation
+// (function, this adjustment, vbptr offset, vtable displacement index).
+struct Target_s008f2510;
+struct MemberInvoker_s008f2510 {
+    int mUnk0;
+    int mUnk1;
+    void (Target_s008f2510::*mpFunc)();
+    void Invoke(Target_s008f2510* pObject);
+};
+// ---- items of slice s008f2510 end
+
 // ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Allocator {
@@ -504,6 +516,21 @@ public:
 }
 // ---- items of slice s008fb7e0 end
 
+// ---- items of slice s008fbb90 begin
+struct SubB90_s008fbb90 {
+    int f0;            // +0x00
+    int f4;            // +0x04 (arg1 source at sub+4)
+    int f8;            // +0x08
+    int f12;           // +0x0c cleared
+    void __thiscall FUN_00693230(int arg1, int arg2);  // 0x00693230
+};
+struct ObjB90_s008fbb90 {
+    char pad0[0x3dc];
+    SubB90_s008fbb90 sub;  // +0x3dc; sub+4 = this+0x3e0, sub+8 = this+0x3e4
+    void __thiscall FUN_008fbb90();  // 0x008fbb90
+};
+// ---- items of slice s008fbb90 end
+
 // ---- items of slice s008fc670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
@@ -677,6 +704,12 @@ PropNodeX* PropNodeX::F_8f2440(int a, const uint16_t* str)
     return this;
 }
 }}}  // namespace EA::XHTML::Layout
+
+// @ 0x008f2510
+void MemberInvoker_s008f2510::Invoke(Target_s008f2510* pObject)
+{
+    (pObject->*mpFunc)();
+}
 
 // @ 0x008f95c0
 namespace EA { namespace XHTML { namespace Style {
@@ -857,6 +890,15 @@ bool StyleState::HasBorder() const
     return false;
 }
 }}}  // namespace EA::XHTML::Style
+
+// @ 0x008fbb90
+void __thiscall ObjB90_s008fbb90::FUN_008fbb90()
+{
+    SubB90_s008fbb90* s = (SubB90_s008fbb90*)((char*)this + 0x3dc);
+    int v = s->f8;
+    s->FUN_00693230(s->f4, v);
+    s->f12 = 0;
+}
 
 // @ 0x008fd050
 void HTTPx::SetFlagBool(bool b, float f)

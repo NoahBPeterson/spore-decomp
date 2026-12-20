@@ -947,6 +947,57 @@ IInsertDiscHandle* gpInsertDiscOwner = 0;  // 0x015f4200 (same global, owner vie
 }
 // ---- items of slice s0060b730 end
 
+// ---- items of slice s00600a30 begin (local stand-ins, named for this address)
+extern "C" char g_11ac19c[];     // 0x011ac19c  save-area name
+extern "C" char g_151d9c0[];     // 0x0151d9c0  save-area setting key
+
+struct IObjectTemplateDB_s00600a30 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+  virtual void v5(); virtual void Reset(bool a, bool b);   // +0x1c
+};
+struct ISaveArea_s00600a30 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+  virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+  virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+  virtual void v3c(); virtual void SetValue(const char* key);   // +0x40
+};
+IObjectTemplateDB_s00600a30* ObjectTemplateDB_s00600a30();        // 0x0067cb40
+ISaveArea_s00600a30* __cdecl SP_GetSaveArea_s00600a30(const char* name);  // 0x006b1f90
+struct OnlineTabStub_s00600a30 { void DoMessageTab(); };          // 0x00600260
+struct cSPUISettings_s00600a30 { int mpVtable; void BeginClose(); };  // 0x005ff700
+struct SettingsMsgSink_s00600a30 {
+  char pad[0x14];
+  bool mbClosing;                                    // +0x14
+  char pad2[0x15c - 0x15];
+  OnlineTabStub_s00600a30 mTab;                      // +0x15c
+  void HandleMessage(void* pSender, unsigned int id);
+};
+// ---- items of slice s00600a30 end
+
+// @ 0x00600a30
+void SettingsMsgSink_s00600a30::HandleMessage(void* pSender, unsigned int id)
+{
+  if (id == 0x5107b18u) {
+    mTab.DoMessageTab();
+  } else if (id == 0x5107b1au) {
+    ObjectTemplateDB_s00600a30()->Reset(true, false);
+    mbClosing = true;
+    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
+  } else {
+    SP_GetSaveArea_s00600a30(g_11ac19c)->SetValue(g_151d9c0);
+    mbClosing = true;
+    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
+  }
+}
+
+// @ 0x00601900
+extern "C" void __fastcall FUN_00601d80(unsigned int self);
+
+extern "C" void __fastcall FUN_00601900(unsigned int self)
+{
+  FUN_00601d80(self - 4);
+}
+
 // @ 0x006064c0
 bool IsSporeDisc(const char* root)
 {
@@ -1006,6 +1057,21 @@ void* GetResourceAs30bdee3(const ResourceKey& key)
   return 0;
 }
 
+// @ 0x006066f0
+namespace SP { namespace FunctionalMatch {
+ConstraintNode::~ConstraintNode() {}
+}}  // namespace SP::FunctionalMatch
+
+// @ 0x00606730
+namespace eastl {
+template <typename T>
+T* uninitialized_relocate_commit(T* first, T* last, T* dest) {
+  for (; first != last; ++first, ++dest) first->~T();
+  return dest;
+}
+template ConstraintNode* uninitialized_relocate_commit<ConstraintNode>(ConstraintNode*, ConstraintNode*, ConstraintNode*);
+}  // namespace eastl
+
 // @ 0x00606790
 bool GetArchiveFolder(WStr& path)
 {
@@ -1018,6 +1084,126 @@ bool GetArchiveFolder(WStr& path)
     path += kSlash;
   if (CreateFolder(path.c_str())) return true;
   return false;
+}
+
+// @ 0x00606880
+namespace SP { namespace FunctionalMatch {
+ConstraintNode::ConstraintNode(const ConstraintNode& x) : mConstraint(x.mConstraint), mChildren(x.mChildren) {}
+}}  // namespace SP::FunctionalMatch
+
+// ---- items of slice s006068c0 begin (local stand-ins, named for this address)
+namespace SP {
+class IConfigManager_s006068c0 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+  virtual int GetValue(uint32_t id);                                  // +0x30
+};
+IConfigManager_s006068c0* ConfigManager_s006068c0();                 // 0x67dd30
+}  // namespace SP
+
+namespace EA { namespace DateTime {
+class DateTime_s006068c0 { public:
+  int64_t mnSeconds;
+  DateTime_s006068c0(int timeFrame);                                 // 0x92e3d0
+};
+}}  // namespace EA::DateTime
+
+namespace SP { namespace FunctionalMatch {
+struct ConstraintNode_s006068c0 {
+  uint32_t mParameter; int mType; int mMin, mMax;
+  ConstraintNode_s006068c0(uint32_t parameter, int unused, int min, int max);  // 0x5589c0
+  ConstraintNode_s006068c0(const ConstraintNode_s006068c0& x);                // 0x606880
+};
+}}  // namespace SP::FunctionalMatch
+
+namespace SP {
+class IObjectTemplateDB_s006068c0 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
+  virtual void FindObjects(eastl::vector_s0060_5870<ResourceKey>& keys,
+                           const eastl::vector_s0060_5870<FunctionalMatch::ConstraintNode_s006068c0>& constraints);  // +0x38
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
+  virtual void DeleteObject(const ResourceKey* key);                 // +0x5c
+  PV(24)
+  virtual void GetOldestObjects(int count, eastl::vector_s0060_5870<ResourceKey>& keys, void* area);  // +0x64
+  PV(26) PV(27) PV(28) PV(29)
+  virtual void RemoveObject(const ResourceKey* key, int flags);      // +0x78
+};
+IObjectTemplateDB_s006068c0* ObjectTemplateDB_s006068c0();          // 0x67cb40
+class cAssetFiles_s006068c0 {
+ public:
+  void Load_00550970();                                              // 0x00550970
+  uint32_t GetFileCount();                                           // 0x5508e0
+  const wchar_t* GetFile(uint32_t i);                                // 0x550910
+};
+void DeleteAssetFile_s006068c0(const wchar_t* path);                 // 0x5419c0
+class IDatabase_s006068c0 { public: void GetTotalSize(uint64_t& size); };  // 0x6bc370
+class ISaveAreaInterface_s006068c0 {
+ public:
+  PV(0) PV(1) PV(2)
+  virtual IDatabase_s006068c0* Cast(uint32_t typeID);                // +0xc
+};
+struct cSaveArea_s006068c0 {
+  uint32_t pad0;
+  ISaveAreaInterface_s006068c0 mInterface;                           // +0x4
+};
+cSaveArea_s006068c0* GetSaveArea_s006068c0(const void* id);          // 0x6b1f90
+class cDirectPropertyList_s006068c0 {
+ public:
+  int GetIntProperty(uint32_t id);                                   // 0x6a2660
+};
+extern cDirectPropertyList_s006068c0* sAppProperties_s006068c0;     // 0x15fd918
+}  // namespace SP
+// ---- items of slice s006068c0 end
+
+// @ 0x006068c0
+bool PurgeDownloadedContent()
+{
+  if (SP::ConfigManager_s006068c0()->GetValue(0x626f940) == 1) {
+    int maxAgeDays = SP::ConfigManager_s006068c0()->GetValue(0x626f958);
+    bool archive = SP::ConfigManager_s006068c0()->GetValue(0x626f9c0) == 1;
+    EA::DateTime::DateTime_s006068c0 now(1);
+    int hours = (int)((uint64_t)(now.mnSeconds - 63334831376LL) / 3600);
+    eastl::vector_s0060_5870<SP::FunctionalMatch::ConstraintNode_s006068c0> constraints;
+    constraints.push_back(SP::FunctionalMatch::ConstraintNode_s006068c0(0x61ef9b1, 0, (int)0x80000000, hours - maxAgeDays * 24));
+    eastl::vector_s0060_5870<ResourceKey> keys;
+    SP::ObjectTemplateDB_s006068c0()->FindObjects(keys, constraints);
+    WStr archivePath = {};
+    if (archive) GetArchiveFolder(archivePath);
+    for (ResourceKey* key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
+      SP::cAssetFiles_s006068c0* files = (SP::cAssetFiles_s006068c0*)GetResourceAs30bdee3(*key);
+      files->Load_00550970();
+      uint32_t count = files->GetFileCount();
+      for (uint32_t i = 0; i < count; i++) SP::DeleteAssetFile_s006068c0(files->GetFile(i));
+      SP::ObjectTemplateDB_s006068c0()->DeleteObject(key);
+    }
+  }
+  SP::cSaveArea_s006068c0* area = SP::GetSaveArea_s006068c0((const void*)0x11ac19c);
+  if (area) {
+    SP::IDatabase_s006068c0* db = area->mInterface.Cast(0x6492c5f);
+    if (db) {
+      uint64_t size;
+      db->GetTotalSize(size);
+      uint64_t maxSize = (int64_t)SP::sAppProperties_s006068c0->GetIntProperty(0x685c490) * 0x100000;
+      if (maxSize) {
+        SP::IObjectTemplateDB_s006068c0* otdb = SP::ObjectTemplateDB_s006068c0();
+        bool more;
+        do {
+          if (size <= maxSize) break;
+          eastl::vector_s0060_5870<ResourceKey> oldest;
+          otdb->GetOldestObjects(100, oldest, area);
+          for (ResourceKey* key = oldest.mpBegin; key != oldest.mpEnd; ++key) {
+            if (size > maxSize) {
+              SP::ObjectTemplateDB_s006068c0()->RemoveObject(key, 0);
+              db->GetTotalSize(size);
+            }
+          }
+          more = oldest.size() == 100;
+        } while (more);
+      }
+    }
+  }
+  return true;
 }
 
 // @ 0x00609790

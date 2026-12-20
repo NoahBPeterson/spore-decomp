@@ -416,6 +416,18 @@ static __forceinline void ResetIWinButtonVtable(WinButton* self) {
 
 }  // namespace
 
+// @ 0x00963e90
+const char* __stdcall FUN_00963e90(int)
+{
+    return "ButtonDrawableStandard";
+}
+
+// @ 0x00963ee0
+const char* __stdcall FUN_00963ee0(int)
+{
+    return "ButtonDrawableRadio";
+}
+
 // @ 0x00963f60
 unsigned int WinButton::GetButtonState() const
 {
@@ -518,6 +530,12 @@ bool WinButton::OnMouseUp(int, int, int, uint32_t flags)
         return true;
     }
     return false;
+}
+
+// @ 0x00964850
+const char* __stdcall FUN_00964850(int)
+{
+    return "WinButton";
 }
 
 // @ 0x00964c90

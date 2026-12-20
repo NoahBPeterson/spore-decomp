@@ -393,10 +393,12 @@ struct cMapResABase : GmeRefCount {
     int mType;                                        // +8
     cMapResABase() : mType(4) {}
 };
+// @ 0x007d63e0
 struct cMapResA : cMapResABase, RbMap {               // 0x7d6380 ctor / 0x7d63e0 scalar deleting dtor (map at +0xc)
     cMapResA(const RbMap& m) : RbMap(m) {}
 };
 struct GmeEditorResBase { virtual ~GmeEditorResBase() {} };
+// @ 0x007d6500
 struct cMapResB : GmeEditorResBase, GmeRefCount {                  // 0x7d6440 ctor / 0x7d6500 dtor (map at +0x0c)
     RbMap mMap;                                       // +0x0c
     float mVec[3];                                    // +0x28
@@ -1047,6 +1049,26 @@ void* SerDlg(void* stream, int* vec)
     }
     return stream;
 }
+
+// The object owns an eastl::map at +0x4c (its NukeSubtree is 0x009a9600, declared in
+// symbols/slices/s009a9600.txt) and a node pointer at +0x58; Run() drops that node chain.
+struct Pad4c { char pad[0x4c]; };
+struct S9a9600 {
+    char pad[0xc];
+    void f(void* p); // 0x009a9600
+};
+struct Obj7d06e0 : Pad4c, S9a9600 {
+    void* m58;
+    void Run();
+};
+// @ 0x007d06e0
+void Obj7d06e0::Run()
+{
+    void* arg = m58;
+    S9a9600& base = *this;
+    base.f(arg);
+}
+
 // @ 0x007d06f0
 void Ser6F0(void* stream, char* p)
 {
@@ -1140,6 +1162,28 @@ double __cdecl RandomRange(float a, float b)
     if (v >= hi) v = hi;
     else if (v < lo) v = lo;
     return v;
+}
+
+// ---- items of slice s007d4660 begin
+struct Inner_007d4660 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual void Fwd_007d4660();          // slot 14, offset 0x38
+};
+struct W_007d4660 {
+    char pad_0x3c[0x3c];
+    Inner_007d4660* mInner;              // +0x3c
+    void FUN_007d4660();
+};
+// ---- items of slice s007d4660 end
+
+// @ 0x007d4660
+void W_007d4660::FUN_007d4660() {
+    Inner_007d4660* p = mInner;          // one read, kept in the register across the branch
+    if (p)
+        p->Fwd_007d4660();
 }
 
 // @ 0x007d5a30

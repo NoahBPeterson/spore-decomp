@@ -1179,6 +1179,30 @@ inline OutputIterator copy_s00513930(InputIterator first, InputIterator last, Ou
     return copy_generic_iterator_s00513930<bInputIsGenericIterator, bOutputIsGenericIterator>::do_copy(first, last, result);
 }
 }
+
+// ---- items of slice s00513930 (byte-exact lifted source) begin
+namespace eastl {
+struct Elem0C { uint32_t d[3]; Elem0C() {} };
+template <typename T>
+class vector_s005140a0 { public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];   // +0x0c
+
+    void DoInsertValue(T* position, const T& value);
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T();
+        else
+            DoInsertValue(mpEnd, T());
+    }
+};
+template <> void vector_s005140a0<Elem0C>::DoInsertValue(Elem0C* position, const Elem0C& value);  // 0x004e3e10
+}
+// ---- items of slice s00513930 (byte-exact lifted source) end
+
 // ---- items moved from slices end
 
 // @ 0x004e3e10
@@ -1207,53 +1231,182 @@ void KeyVector::DoInsertValue(Key* position, const Key& value)
     }
 }
 
-// 0x0050f210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050f210/s0050f210.cpp
-Elem100& Elem100::operator=(const Elem100& x)
+// ---- items of slice s0050f210 (byte-exact lifted source) begin
+struct C_0042c750 { void FUN_0042c750(unsigned int, unsigned int, unsigned int); };  // 0x0042c750
+struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };  // 0x004769b0
+#pragma pack(push, 1)
+struct Fr0_0050f210 {
+    char dead0;
+    unsigned char v_l31;
+    char dead1;
+    char dead2;
+    int v_l28;
+    int v_l24;
+    int dead3[4];
+};
+#pragma pack(pop)
+struct D_0050f210 { int FUN_0050f210(int a4); };
+// ---- items of slice s0050f210 end
+
+// @ 0x0050f210
+int D_0050f210::FUN_0050f210(int a4)
 {
-    vec = x.vec;
-    f58 = x.f58;
-    f5c = x.f5c;
-    f60 = x.f60;
-    return *this;
+    Fr0_0050f210 fb;
+    if ((int)this != a4) {
+        ((C_004769b0*)(int)this)->FUN_004769b0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
+        fb.v_l28 = (int)(int)*(int*)(char*)a4;
+        ((C_0042c750*)(int)this)->FUN_0042c750((unsigned int)fb.v_l28, (unsigned int)fb.v_l24, (unsigned int)(int)fb.v_l31);
+    }
+    *(float*)((char*)(int)this + 88) = *(float*)((char*)a4 + 88);
+    *(float*)((char*)(int)this + 92) = *(float*)((char*)a4 + 92);
+    *(float*)((char*)(int)this + 96) = *(float*)((char*)a4 + 96);
+    return (int)this;
 }
 
-// 0x0050f290: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050f290/s0050f290.cpp
-void Vec24Full::DoInsertValues(T24* position, uint32_t n, const T24& value)
+// ---- items of slice s0050f290 (byte-exact lifted source) begin
+struct C_004098a0 { void FUN_004098a0(unsigned int); };  // 0x004098a0
+extern "C" int __cdecl FUN_00424340(...);   // 0x00424340
+extern "C" int __cdecl FUN_0042dee0(...);   // 0x0042dee0
+extern "C" void __cdecl FUN_004b2400(...);  // 0x004b2400
+extern "C" void __cdecl FUN_0050e7b0(...);  // 0x0050e7b0
+extern "C" void __cdecl FUN_00511990(...);  // 0x00511990
+extern "C" int __cdecl FUN_00512000(...);   // 0x00512000
+extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
+struct S6 { int m0; int m1; int m2; int m3; int m4; int m5; };
+struct D_0050f290 { void FUN_0050f290(int a4, int a8, int a12); };
+// ---- items of slice s0050f290 end
+
+// @ 0x0050f290
+void D_0050f290::FUN_0050f290(int a4, int a8, int a12)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) < n) {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
-        T24* const pNewData = nNewSize ? (T24*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T24), 4, 0) : 0;
-        T24* pNewEnd = UninitCopy24(mpBegin, position, pNewData);
-        UninitFillN24(pNewEnd, n, value);
-        pNewEnd = UninitCopy24(position, mpEnd, pNewEnd + n);
-        for (T24* p = mpBegin; p < mpEnd; ++p) {}
-        if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
-            void* q = mpBegin;
-            operator delete[](q);
+    int dead_0_15[2];
+    int v_l8;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    unsigned char v_l66_z;
+    char dead_2_66;
+    int v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l44_b;
+    int v_l40_i;
+    int v_l36_42;
+    int v_l32_j;
+    int dead_1_12[2];
+    int v_l20;
+    unsigned char v_l110_a;
+    char dead_3_d;
+    int v_l108_14;
+    int v_l104_a;
+    int v_l100_34;
+    unsigned char v_l95_o;
+    unsigned char v_l94;
+    unsigned char v_l93;
+    int v_l120_21;
+    int v_l116;
+    int dead_5_b[8];
+    int v_l172_14;
+    int dead_4[12];
+    unsigned char v_l221_31;
+    int v_l220_57;
+    int v_l216_a;
+    int v_l212_c;
+    unsigned char v_l206_29;
+    char dead_6;
+    char dead_8_39;
+    char dead_7;
+    int v_l248;
+    int v_l244_12;
+    int v_l240_25;
+    int v_l236_c;
+    unsigned char v_l229_b;
+    int dead_10_j;
+    char dead_9;
+    int v_l260;
+    int v_l256;
+    int v_l252;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 24)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_004098a0*)(int)&v_l32_j)->FUN_004098a0((unsigned int)a12);
+            v_l60_f = (int)&v_l20;
+            ((C_004098a0*)v_l60_f)->FUN_004098a0((unsigned int)(a12 + 12));
+            v_l36_42 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 24);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l36_42) {
+                v_l92_k = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l88_12 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l84 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a8 * 24));
+                v_l72_l = v_l92_k;
+                v_l76_107 = v_l88_12;
+                v_l80_20 = v_l84;
+                FUN_004b2400((unsigned int)(int)&v_l64_z, (unsigned int)v_l80_20, (unsigned int)v_l76_107, (unsigned int)v_l72_l, (unsigned int)(int)v_l66_z);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 24 + (int)*(int*)((char*)(int)this + 4));
+                v_l94 = (unsigned char)0;
+                v_l93 = (unsigned char)0;
+                v_l95_o = (unsigned char)0;
+                v_l104_a = v_l8;
+                v_l100_34 = v_l8 - a8 * 24;
+                while (v_l100_34 != a4) {
+                    v_l100_34 = v_l100_34 - 24;
+                    v_l104_a = v_l104_a - 24;
+                    *(S6*)v_l104_a = *(S6*)v_l100_34;
+                }
+                v_l108_14 = a4;
+                for (; v_l108_14 != a8 * 24 + a4; v_l108_14 = v_l108_14 + 24) {
+                    *(S6*)v_l108_14 = *(S6*)&v_l32_j;
+                }
+            } else {
+                v_l120_21 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l116 = v_l120_21;
+                FUN_00511990((unsigned int)v_l116, (unsigned int)(a8 - v_l36_42), (unsigned int)(int)&v_l32_j, (unsigned int)(int)v_l110_a);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l36_42) * 24 + (int)*(int*)((char*)(int)this + 4));
+                FUN_0050e7b0((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l36_42 * 24 + (int)*(int*)((char*)(int)this + 4));
+                v_l172_14 = a4;
+                for (; v_l172_14 != v_l8; v_l172_14 = v_l172_14 + 24) {
+                    *(S6*)v_l172_14 = *(S6*)&v_l32_j;
+                }
+            }
         }
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    } else if (n != 0) {
-        const T24 valueSaved(value);
-        const uint32_t nExtra = (uint32_t)(mpEnd - position);
-        if (n < nExtra) {
-            UninitCopy24(mpEnd - n, mpEnd, mpEnd);
-            T24* const pEnd = mpEnd;
-            mpEnd += n;
-            CopyBackward24(position, pEnd - n, pEnd);
-            Fill24(position, position + n, valueSaved);
-        } else {
-            UninitFillN24(mpEnd, n - nExtra, valueSaved);
-            T24* const pEnd = mpEnd;
-            mpEnd += n - nExtra;
-            UninitCopy24(position, pEnd, mpEnd);
-            mpEnd += nExtra;
-            Fill24(position, pEnd, valueSaved);
+    } else {
+        v_l48 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24);
+        v_l56_a = (int)(int)((unsigned int)v_l48 > (unsigned int)0 ? v_l48 << 1 : 1);
+        v_l40_i = (int)(int)((unsigned int)v_l56_a > (unsigned int)(v_l48 + a8) ? v_l56_a : v_l48 + a8);
+        v_l52_w = (int)(int)(v_l40_i != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l40_i * 24), (unsigned int)4, (unsigned int)0) : 0);
+        v_l44_b = (int)(int)FUN_00424340((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l52_w);
+        v_l216_a = v_l44_b;
+        v_l212_c = v_l216_a;
+        FUN_00511990((unsigned int)v_l212_c, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l206_29);
+        v_l248 = a8 * 24 + v_l44_b;
+        v_l244_12 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l221_31 = (unsigned char)0;
+        v_l220_57 = (int)(int)FUN_00512000((unsigned int)a4, (unsigned int)v_l244_12, (unsigned int)v_l248);
+        v_l229_b = (unsigned char)0;
+        v_l240_25 = v_l248;
+        v_l236_c = a4;
+        for (; v_l236_c != v_l244_12; v_l236_c = v_l236_c + 24, v_l240_25 = v_l240_25 + 24) {
         }
+        v_l44_b = v_l220_57;
+        v_l260 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24);
+        v_l256 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l256 != 0) {
+            if ((int)*(int*)((char*)v_l256 - 4) != 0) {
+                v_l252 = v_l256;
+                FUN_00f47380((unsigned int)v_l252);
+            }
+        }
+        *(int*)(char*)(int)this = v_l52_w;
+        *(int*)((char*)(int)this + 4) = v_l44_b;
+        *(int*)((char*)(int)this + 8) = v_l40_i * 24 + v_l52_w;
     }
+    return;
 }
 
 // @ 0x0050f740
@@ -1265,18 +1418,45 @@ T12* Vec12::erase(T12* first, T12* last)
     return first;
 }
 
-// 0x0050f7f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050f7f0/s0050f7f0.cpp
-void __cdecl UninitCopy20(void** out, T20* first, T20* last, T20* dest, uint8_t tag)
+// ---- items of slice s0050f7f0 (byte-exact lifted source) begin
+#pragma pack(push, 1)
+struct Fr0_0050f7f0 {
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+// ---- items of slice s0050f7f0 end
+
+// @ 0x0050f7f0
+extern "C" int __cdecl FUN_0050f7f0(int a4, int a8, int a12, int a16)
 {
-    (void)tag;
-    T20* d = dest;
-    for (T20* p = first; p != last; ++p, ++d) {
-        if (d) {
-            for (int i = 0; i < 5; ++i)
-                ((uint32_t*)d)[i] = ((uint32_t*)p)[i];
+    Fr0_0050f7f0 fb;
+    fb.v_l8 = a16;
+    for (; (int)(unsigned char)il2c_cc_ne(a8, a12) != 0; *(int*)&a8 = a8 + 20, fb.v_l8 = fb.v_l8 + 20) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            fb.v_l20 = a8;
+            *(float*)(char*)fb.v_l12 = *(float*)(char*)fb.v_l20;
+            *(float*)((char*)fb.v_l12 + 4) = *(float*)((char*)fb.v_l20 + 4);
+            *(float*)((char*)fb.v_l12 + 8) = *(float*)((char*)fb.v_l20 + 8);
+            fb.v_l28 = fb.v_l20 + 12;
+            fb.v_l24 = fb.v_l12 + 12;
+            *(float*)(char*)fb.v_l24 = *(float*)(char*)fb.v_l28;
+            *(float*)((char*)fb.v_l24 + 4) = *(float*)((char*)fb.v_l28 + 4);
+            fb.v_l32 = fb.v_l12;
+        } else {
+            fb.v_l32 = 0;
         }
     }
-    *out = d;
+    *(int*)(char*)a4 = fb.v_l8;
+    return a4;
 }
 
 // 0x0050f8b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050f8b0/s0050f8b0_lifted.cpp
@@ -1341,45 +1521,149 @@ extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc
     }
 }
 
-// 0x0050fc30: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050fc30/s0050fc30.cpp
-void Vec100::DoInsertValues(Elem100_s0050_f8b0* position, uint32_t n, const Elem100_s0050_f8b0& value)
+// ---- items of slice s0050fc30 (byte-exact lifted source) begin
+struct C_004c0b80 { int FUN_004c0b80(); };  // 0x004c0b80
+struct C_0050e5f0 { void FUN_0050e5f0(unsigned int); };  // 0x0050e5f0
+extern "C" int __cdecl FUN_00510080(...);   // 0x00510080
+extern "C" int __cdecl FUN_00511810(int a4, int a8, int a12, int a16);  // 0x00511810 (declared again below)
+extern "C" void __cdecl FUN_005117d0(...);  // 0x005117d0
+extern "C" void __cdecl FUN_00511880(...);  // 0x00511880
+extern "C" void __cdecl FUN_00511be0(...);  // 0x00511be0
+extern "C" void __cdecl FUN_00511c80(...);  // 0x00511c80
+extern "C" void __cdecl FUN_00511d00(...);  // 0x00511d00
+extern "C" int __cdecl FUN_00511d50(...);   // 0x00511d50
+#pragma pack(push, 1)
+struct Fr0_0050fc30 {
+    int v_l364;
+    int v_l360;
+    int v_l356;
+    int v_l352;
+    int dead0[8];
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l313;
+    int v_l312;
+    int v_l308;
+    int v_l304;
+    char dead4;
+    char dead5;
+    unsigned char v_l298;
+    int dead6[12];
+    char dead7;
+    int v_l248;
+    int dead8[13];
+    int v_l192;
+    int v_l188;
+    char dead9;
+    char dead10;
+    unsigned char v_l182;
+    int dead11[3];
+    char dead12;
+    char dead13;
+    char dead14;
+    unsigned char v_l166;
+    unsigned char v_l165;
+    int v_l164;
+    int v_l160;
+    int v_l156;
+    int v_l152;
+    int v_l148;
+    int v_l144;
+    char dead15;
+    char dead16;
+    unsigned char v_l138;
+    char dead17;
+    int v_l136;
+    int v_l132;
+    int v_l128;
+    int v_l124;
+    int v_l120;
+    int v_l116;
+    int v_l112;
+    int v_l108;
+    int v_l104;
+    int dead18[20];
+    float v_l20;
+    float v_l16;
+    float v_l12;
+    int v_l8;
+};
+struct Fr1_0050fc30 {
+    int v_l368;
+};
+#pragma pack(pop)
+struct D_0050fc30 { void FUN_0050fc30(int a4, int a8, int a12); };
+// ---- items of slice s0050fc30 end
+
+// @ 0x0050fc30
+void D_0050fc30::FUN_0050fc30(int a4, int a8, int a12)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) < n) {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
-        Elem100_s0050_f8b0* const pNewData = nNewSize ? (Elem100_s0050_f8b0*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem100_s0050_f8b0), 4, 0) : 0;
-        Elem100_s0050_f8b0* pNewEnd = (Elem100_s0050_f8b0*)RelocateCommit(mpBegin, position, pNewData);
-        UninitFillN100(pNewEnd, n, value);
-        pNewEnd = Relocate100(position, mpEnd, pNewEnd + n);
-        RelocateCommit100(position, mpEnd, pNewEnd);
-        if (mpBegin && mpBegin != mFixed) {
-            void* q = mpBegin;
-            operator delete[](q);
+    Fr0_0050fc30 fb;
+    Fr1_0050fc30 fa;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 100)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_0050e5f0*)(int)&fb.v_l108)->FUN_0050e5f0((unsigned int)a12);
+            fb.v_l20 = *(float*)((char*)a12 + 88);
+            fb.v_l16 = *(float*)((char*)a12 + 92);
+            fb.v_l12 = *(float*)((char*)a12 + 96);
+            fb.v_l112 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 100);
+            fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)fb.v_l112) {
+                fb.v_l164 = (int)(int)*(int*)((char*)(int)this + 4);
+                fb.v_l160 = (int)(int)*(int*)((char*)(int)this + 4);
+                fb.v_l156 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a8 * 100));
+                fb.v_l144 = fb.v_l164;
+                fb.v_l148 = fb.v_l160;
+                fb.v_l152 = fb.v_l156;
+                FUN_00511be0((unsigned int)(int)&fb.v_l136, (unsigned int)fb.v_l152, (unsigned int)fb.v_l148, (unsigned int)fb.v_l144, (unsigned int)(int)fb.v_l138);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 100 + (int)*(int*)((char*)(int)this + 4));
+                fb.v_l166 = (unsigned char)0;
+                fb.v_l165 = (unsigned char)0;
+                FUN_00511d00((unsigned int)a4, (unsigned int)(fb.v_l8 - a8 * 100), (unsigned int)fb.v_l8);
+                FUN_005117d0((unsigned int)a4, (unsigned int)(a8 * 100 + a4), (unsigned int)(int)&fb.v_l108);
+            } else {
+                fb.v_l192 = (int)(int)*(int*)((char*)(int)this + 4);
+                fb.v_l188 = fb.v_l192;
+                FUN_00511c80((unsigned int)fb.v_l188, (unsigned int)(a8 - fb.v_l112), (unsigned int)(int)&fb.v_l108, (unsigned int)(int)fb.v_l182);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - fb.v_l112) * 100 + (int)*(int*)((char*)(int)this + 4));
+                FUN_00511790((Elem100_s0050_f8b0*)a4, (Elem100_s0050_f8b0*)fb.v_l8, (Elem100_s0050_f8b0*)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(fb.v_l112 * 100 + (int)*(int*)((char*)(int)this + 4));
+                FUN_005117d0((unsigned int)a4, (unsigned int)fb.v_l8, (unsigned int)(int)&fb.v_l108);
+            }
+            fb.v_l248 = fb.v_l108;
+            for (; (unsigned int)fb.v_l248 < (unsigned int)fb.v_l104; fb.v_l248 = fb.v_l248 + 4) {
+            }
+            ((C_004c0b80*)(int)&fb.v_l108)->FUN_004c0b80();
         }
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    } else if (n != 0) {
-        Elem100_s0050_f8b0 valueSaved(value);
-        const uint32_t nExtra = (uint32_t)(mpEnd - position);
-        if (n < nExtra) {
-            UninitCopy100(mpEnd - n, mpEnd, mpEnd);
-            Elem100_s0050_f8b0* const pEnd = mpEnd;
-            mpEnd += n;
-            CopyBackward100(position, pEnd - n, pEnd);
-            Fill100(position, position + n, valueSaved);
-        } else {
-            UninitFillN100(mpEnd, n - nExtra, valueSaved);
-            Elem100_s0050_f8b0* const pEnd = mpEnd;
-            mpEnd += n - nExtra;
-            FUN_00511790(position, pEnd, mpEnd);
-            mpEnd += nExtra;
-            Fill100(position, pEnd, valueSaved);
+    } else {
+        fb.v_l124 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 100);
+        fb.v_l132 = (int)(int)((unsigned int)fb.v_l124 > (unsigned int)0 ? fb.v_l124 << 1 : 1);
+        fb.v_l116 = (int)(int)((unsigned int)fb.v_l132 > (unsigned int)(fb.v_l124 + a8) ? fb.v_l132 : fb.v_l124 + a8);
+        fb.v_l128 = (int)(int)(fb.v_l116 != 0 ? (int)(int)FUN_00511810((unsigned int)((int)this + 12), (unsigned int)(fb.v_l116 * 100), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l120 = (int)(int)FUN_00510080((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)fb.v_l128);
+        fb.v_l308 = fb.v_l120;
+        fb.v_l304 = fb.v_l308;
+        FUN_00511c80((unsigned int)fb.v_l304, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)fb.v_l298);
+        fb.v_l356 = a8 * 100 + fb.v_l120;
+        fb.v_l352 = (int)(int)*(int*)((char*)(int)this + 4);
+        fb.v_l313 = (unsigned char)0;
+        fb.v_l312 = (int)(int)FUN_00511d50((unsigned int)a4, (unsigned int)fb.v_l352, (unsigned int)fb.v_l356);
+        FUN_00511880((unsigned int)a4, (unsigned int)fb.v_l352, (unsigned int)fb.v_l356);
+        fb.v_l120 = fb.v_l312;
+        fa.v_l368 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 100);
+        fb.v_l364 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l364 != 0) {
+            if (fb.v_l364 != (int)*(int*)((char*)(int)this + 16)) {
+                fb.v_l360 = fb.v_l364;
+                FUN_00f47380((unsigned int)fb.v_l360);
+            }
         }
-        for (Elem100_s0050_f8b0* p = mpBegin; p < mpEnd; ++p) {}
-        FixedVec_Destroy();
+        *(int*)(char*)(int)this = fb.v_l128;
+        *(int*)((char*)(int)this + 4) = fb.v_l120;
+        *(int*)((char*)(int)this + 8) = fb.v_l116 * 100 + fb.v_l128;
     }
+    return;
 }
 
 // @ 0x00510080
@@ -1469,53 +1753,145 @@ void InsertionSortSimpleU32(uint32_t* first, uint32_t* last)
     }
 }
 
-// 0x00510350: not byte-exact; the byte-exact version is the lifted one in match/slices/s00510350/s00510350.cpp
-void Vec12I::insert(T12* position, T12* first, T12* last)
+// ---- items of slice s00510350 (byte-exact lifted source) begin
+extern "C" int __cdecl FUN_00475ef0(...);   // 0x00475ef0
+extern "C" void __cdecl FUN_004797a0(...);  // 0x004797a0
+extern "C" int __cdecl FUN_004b66b0(...);   // 0x004b66b0
+extern "C" int __cdecl FUN_004b6bf0(...);   // 0x004b6bf0
+struct S3 { int m0; int m1; int m2; };
+struct D_00510350 { void FUN_00510350(int a4, int a8, int a12, int a16); };
+// ---- items of slice s00510350 end
+
+// @ 0x00510350
+void D_00510350::FUN_00510350(int a4, int a8, int a12, int a16)
 {
-    if (first != last) {
-        const uint32_t n = (uint32_t)(last - first);
-        if ((uint32_t)(mpCapacity - mpEnd) < n) {
-            const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-            const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-            const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
-            T12* const pNewData = nNewSize ? (T12*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T12), 4, 0) : 0;
-            T12* pNewEnd = (T12*)UninitCopy12a(mpBegin, position, pNewData);
-            pNewEnd = (T12*)UninitCopy12_00475ef0((E12*)first, (E12*)last, (E12*)pNewEnd);
-            pNewEnd = (T12*)UninitCopy12c(position, mpEnd, pNewEnd);
-            for (T12* p = position; p != mpEnd; ++p) {}
-            if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
-                void* q = mpBegin;
-                operator delete[](q);
-            }
-            mpBegin = pNewData;
-            mpEnd = pNewEnd;
-            mpCapacity = pNewData + nNewSize;
-        } else {
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            T12* const pOldEnd = mpEnd;
-            if (n < nExtra) {
-                for (uint32_t i = 0; i < n; ++i)
-                    pOldEnd[i] = pOldEnd[i - n];
-                for (T12* d = pOldEnd, *s = pOldEnd - n; d != position; ) {
-                    --d;
-                    --s;
-                    *d = *s;
+    char dead_0_15;
+    int v_l48_c[2];
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l79_w;
+    unsigned char v_l78_u;
+    unsigned char v_l77_c;
+    int v_l76_d;
+    int v_l72_w;
+    int v_l68_a;
+    int v_l64_b;
+    int v_l60_t;
+    int v_l56_k;
+    unsigned char v_l50;
+    unsigned char v_l91;
+    unsigned char v_l90_a;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l96;
+    int dead_1_36[15];
+    int v_l100;
+    unsigned char v_l203_11;
+    unsigned char v_l202_20;
+    unsigned char v_l201_a;
+    int dead_2[10];
+    int v_l216_26;
+    int v_l212;
+    int v_l208;
+    int v_l328_46;
+    int v_l324_29;
+    unsigned char v_l317_24;
+    int dead_5_16[4];
+    int v_l300_b;
+    int dead_4_35[5];
+    int dead_3[15];
+    int v_l344_11;
+    int v_l340_24;
+    int v_l336_d;
+    int v_l332;
+    if (a8 != a12) {
+        v_l8 = (a12 - a8) / 12;
+        if ((unsigned int)v_l8 <= (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 12)) {
+            v_l16_i = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 12);
+            v_l12_40 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)v_l8 < (unsigned int)v_l16_i) {
+                v_l76_d = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l72_w = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l68_a = (int)(int)((int)*(int*)((char*)(int)this + 4) - v_l8 * 12);
+                v_l56_k = v_l76_d;
+                v_l60_t = v_l72_w;
+                v_l64_b = v_l68_a;
+                FUN_004797a0((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 12 + (int)*(int*)((char*)(int)this + 4));
+                v_l78_u = (unsigned char)0;
+                v_l77_c = (unsigned char)0;
+                v_l79_w = (unsigned char)0;
+                v_l88_12 = v_l12_40;
+                v_l84 = v_l12_40 - v_l8 * 12;
+                while (v_l84 != a4) {
+                    v_l84 = v_l84 - 12;
+                    v_l88_12 = v_l88_12 - 12;
+                    *(S3*)v_l88_12 = *(S3*)v_l84;
                 }
-                mpEnd = pOldEnd + n;
-                for (uint32_t i = 0; i < n; ++i)
-                    position[i] = first[i];
+                v_l90_a = (unsigned char)0;
+                v_l89_41 = (unsigned char)0;
+                v_l91 = (unsigned char)0;
+                v_l100 = a4;
+                v_l96 = a8;
+                for (; v_l96 != a12; v_l100 = v_l100 + 12, v_l96 = v_l96 + 12) {
+                    *(S3*)v_l100 = *(S3*)v_l96;
+                }
             } else {
-                for (uint32_t i = 0; i < n - nExtra; ++i)
-                    pOldEnd[i] = first[i];
-                mpEnd = pOldEnd + (n - nExtra);
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    mpEnd[i] = position[i];
-                mpEnd += nExtra;
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    position[i] = first[i + (n - nExtra)];
+                v_l20_q = a8;
+                v_l20_q = v_l16_i * 12 + v_l20_q;
+                FUN_00475ef0((unsigned int)v_l20_q, (unsigned int)a12, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)((v_l8 - v_l16_i) * 12 + (int)*(int*)((char*)(int)this + 4));
+                FUN_00475ef0((unsigned int)a4, (unsigned int)v_l12_40, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l16_i * 12 + (int)*(int*)((char*)(int)this + 4));
+                v_l216_26 = v_l20_q;
+                v_l202_20 = (unsigned char)0;
+                v_l201_a = (unsigned char)0;
+                v_l203_11 = (unsigned char)0;
+                v_l212 = v_l16_i * 12 + a4;
+                v_l208 = v_l216_26;
+                while (v_l208 != a8) {
+                    v_l208 = v_l208 - 12;
+                    v_l212 = v_l212 - 12;
+                    *(S3*)v_l212 = *(S3*)v_l208;
+                }
             }
+        } else {
+            v_l32_p = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12);
+            v_l40_h = (int)(int)((unsigned int)v_l32_p > (unsigned int)0 ? v_l32_p << 1 : 1);
+            v_l24 = (int)(int)((unsigned int)v_l40_h > (unsigned int)(v_l32_p + v_l8) ? v_l40_h : v_l32_p + v_l8);
+            v_l36_c = (int)(int)(v_l24 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l24 * 12), (unsigned int)4, (unsigned int)0) : 0);
+            v_l28_g = (int)(int)FUN_004b66b0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l36_c);
+            v_l28_g = (int)(int)FUN_00475ef0((unsigned int)a8, (unsigned int)a12, (unsigned int)v_l28_g);
+            v_l332 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l300_b = (int)(int)FUN_004b6bf0((unsigned int)a4, (unsigned int)v_l332, (unsigned int)v_l28_g);
+            v_l317_24 = (unsigned char)0;
+            v_l328_46 = v_l28_g;
+            v_l324_29 = a4;
+            for (; v_l324_29 != v_l332; v_l324_29 = v_l324_29 + 12, v_l328_46 = v_l328_46 + 12) {
+            }
+            v_l28_g = v_l300_b;
+            v_l344_11 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12);
+            v_l340_24 = (int)(int)*(int*)(char*)(int)this;
+            if (v_l340_24 != 0) {
+                if ((int)*(int*)((char*)v_l340_24 - 4) != 0) {
+                    v_l336_d = v_l340_24;
+                    FUN_00f47380((unsigned int)v_l336_d);
+                }
+            }
+            *(int*)(char*)(int)this = v_l36_c;
+            *(int*)((char*)(int)this + 4) = v_l28_g;
+            *(int*)((char*)(int)this + 8) = v_l24 * 12 + v_l36_c;
         }
     }
+    return;
 }
 
 // @ 0x005107d0
@@ -1568,53 +1944,179 @@ void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_0
     }
 }
 
-// 0x00510bc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00510bc0/s00510bc0.cpp
-void Vec24I::insert(T24_s0051_07d0* position, T24_s0051_07d0* first, T24_s0051_07d0* last)
+// ---- items of slice s00510bc0 (byte-exact lifted source) begin
+struct S6_s00510bc0 { int m0; int m1; int m2; int m3; int m4; int m5; };
+struct D_00510bc0 { void FUN_00510bc0(int a4, int a8, int a12, int a16); };
+// ---- items of slice s00510bc0 end
+
+// @ 0x00510bc0
+void D_00510bc0::FUN_00510bc0(int a4, int a8, int a12, int a16)
 {
-    if (first != last) {
-        const uint32_t n = (uint32_t)(last - first);
-        if ((uint32_t)(mpCapacity - mpEnd) < n) {
-            const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-            const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-            const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
-            T24_s0051_07d0* const pNewData = nNewSize ? (T24_s0051_07d0*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T24_s0051_07d0), 4, 0) : 0;
-            T24_s0051_07d0* pNewEnd = (T24_s0051_07d0*)UninitCopy24A(mpBegin, position, pNewData);
-            pNewEnd = (T24_s0051_07d0*)UninitCopy24B(first, last, pNewEnd);
-            pNewEnd = (T24_s0051_07d0*)UninitCopy24C(position, mpEnd, pNewEnd);
-            for (T24_s0051_07d0* p = position; p != mpEnd; ++p) {}
-            if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
-                void* q = mpBegin;
-                operator delete[](q);
-            }
-            mpBegin = pNewData;
-            mpEnd = pNewEnd;
-            mpCapacity = pNewData + nNewSize;
-        } else {
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            T24_s0051_07d0* const pOldEnd = mpEnd;
-            if (n < nExtra) {
-                for (uint32_t i = 0; i < n; ++i)
-                    pOldEnd[i] = pOldEnd[i - n];
-                for (T24_s0051_07d0* d = pOldEnd, *s = pOldEnd - n; d != position; ) {
-                    --d;
-                    --s;
-                    *d = *s;
+    char dead_0_15;
+    int v_l48_c[2];
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l79_w;
+    unsigned char v_l78_u;
+    unsigned char v_l77_c;
+    int v_l76_d;
+    int v_l72_w;
+    int v_l68_a;
+    int v_l64_b;
+    int v_l60_t;
+    int v_l56_k;
+    unsigned char v_l50;
+    unsigned char v_l91;
+    unsigned char v_l90_a;
+    unsigned char v_l89_41;
+    int v_l88_12;
+    int v_l84;
+    int v_l96;
+    int dead_1_36[15];
+    int v_l100;
+    unsigned char v_l203_11;
+    unsigned char v_l202_20;
+    unsigned char v_l201_a;
+    int dead_2[10];
+    int v_l216_26;
+    int v_l212;
+    int v_l208;
+    unsigned char v_l250_d;
+    char dead_7_b;
+    int v_l248_19;
+    int v_l244_66;
+    int v_l240_30;
+    int v_l236_d;
+    unsigned char v_l229_c;
+    int dead_6_14;
+    char dead_5_20;
+    char dead_4_11;
+    char dead_3_10;
+    unsigned char v_l221_a;
+    int v_l220;
+    char dead_9_13;
+    unsigned char v_l297_b;
+    int v_l296_19;
+    int v_l292_19;
+    int v_l288_32;
+    int v_l284_43;
+    int dead_8_14[4];
+    int v_l264_16;
+    int v_l260;
+    int v_l256;
+    int v_l328_46;
+    int v_l324_29;
+    int v_l320_b;
+    int v_l316_31;
+    int v_l312_31;
+    unsigned char v_l305_d;
+    int dead_12_u;
+    char dead_11_x;
+    char dead_10;
+    int v_l332;
+    if (a8 != a12) {
+        v_l8 = (a12 - a8) / 24;
+        if ((unsigned int)v_l8 <= (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 24)) {
+            v_l16_i = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 24);
+            v_l12_40 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)v_l8 < (unsigned int)v_l16_i) {
+                v_l76_d = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l72_w = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l68_a = (int)(int)((int)*(int*)((char*)(int)this + 4) - v_l8 * 24);
+                v_l56_k = v_l76_d;
+                v_l60_t = v_l72_w;
+                v_l64_b = v_l68_a;
+                FUN_004b2400((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 24 + (int)*(int*)((char*)(int)this + 4));
+                v_l78_u = (unsigned char)0;
+                v_l77_c = (unsigned char)0;
+                v_l79_w = (unsigned char)0;
+                v_l88_12 = v_l12_40;
+                v_l84 = v_l12_40 - v_l8 * 24;
+                while (v_l84 != a4) {
+                    v_l84 = v_l84 - 24;
+                    v_l88_12 = v_l88_12 - 24;
+                    *(S6_s00510bc0*)v_l88_12 = *(S6_s00510bc0*)v_l84;
                 }
-                mpEnd = pOldEnd + n;
-                for (uint32_t i = 0; i < n; ++i)
-                    position[i] = first[i];
+                v_l90_a = (unsigned char)0;
+                v_l89_41 = (unsigned char)0;
+                v_l91 = (unsigned char)0;
+                v_l100 = a4;
+                v_l96 = a8;
+                for (; v_l96 != a12; v_l100 = v_l100 + 24, v_l96 = v_l96 + 24) {
+                    *(S6_s00510bc0*)v_l100 = *(S6_s00510bc0*)v_l96;
+                }
             } else {
-                for (uint32_t i = 0; i < n - nExtra; ++i)
-                    pOldEnd[i] = first[i];
-                mpEnd = pOldEnd + (n - nExtra);
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    mpEnd[i] = position[i];
-                mpEnd += nExtra;
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    position[i] = first[i + (n - nExtra)];
+                v_l20_q = a8;
+                v_l20_q = v_l16_i * 24 + v_l20_q;
+                FUN_0050e7b0((unsigned int)v_l20_q, (unsigned int)a12, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)((v_l8 - v_l16_i) * 24 + (int)*(int*)((char*)(int)this + 4));
+                FUN_0050e7b0((unsigned int)a4, (unsigned int)v_l12_40, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l16_i * 24 + (int)*(int*)((char*)(int)this + 4));
+                v_l216_26 = v_l20_q;
+                v_l202_20 = (unsigned char)0;
+                v_l201_a = (unsigned char)0;
+                v_l203_11 = (unsigned char)0;
+                v_l212 = v_l16_i * 24 + a4;
+                v_l208 = v_l216_26;
+                while (v_l208 != a8) {
+                    v_l208 = v_l208 - 24;
+                    v_l212 = v_l212 - 24;
+                    *(S6_s00510bc0*)v_l212 = *(S6_s00510bc0*)v_l208;
+                }
             }
+        } else {
+            v_l32_p = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24);
+            v_l40_h = (int)(int)((unsigned int)v_l32_p > (unsigned int)0 ? v_l32_p << 1 : 1);
+            v_l24 = (int)(int)((unsigned int)v_l40_h > (unsigned int)(v_l32_p + v_l8) ? v_l40_h : v_l32_p + v_l8);
+            v_l36_c = (int)(int)(v_l24 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l24 * 24), (unsigned int)4, (unsigned int)0) : 0);
+            v_l244_66 = (int)(int)*(int*)(char*)(int)this;
+            v_l221_a = (unsigned char)0;
+            v_l220 = (int)(int)FUN_00512000((unsigned int)v_l244_66, (unsigned int)a4, (unsigned int)v_l36_c);
+            v_l229_c = (unsigned char)0;
+            v_l240_30 = v_l36_c;
+            v_l236_d = v_l244_66;
+            for (; v_l236_d != a4; v_l236_d = v_l236_d + 24, v_l240_30 = v_l240_30 + 24) {
+            }
+            v_l28_g = v_l220;
+            v_l292_19 = v_l28_g;
+            v_l288_32 = a12;
+            v_l284_43 = a8;
+            v_l256 = v_l292_19;
+            v_l260 = v_l288_32;
+            v_l264_16 = v_l284_43;
+            FUN_004b2400((unsigned int)(int)&v_l248_19, (unsigned int)v_l264_16, (unsigned int)v_l260, (unsigned int)v_l256, (unsigned int)(int)v_l250_d);
+            v_l28_g = v_l248_19;
+            v_l320_b = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l297_b = (unsigned char)0;
+            v_l296_19 = (int)(int)FUN_00512000((unsigned int)a4, (unsigned int)v_l320_b, (unsigned int)v_l28_g);
+            v_l305_d = (unsigned char)0;
+            v_l316_31 = v_l28_g;
+            v_l312_31 = a4;
+            for (; v_l312_31 != v_l320_b; v_l312_31 = v_l312_31 + 24, v_l316_31 = v_l316_31 + 24) {
+            }
+            v_l28_g = v_l296_19;
+            v_l332 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24);
+            v_l328_46 = (int)(int)*(int*)(char*)(int)this;
+            if (v_l328_46 != 0) {
+                if ((int)*(int*)((char*)v_l328_46 - 4) != 0) {
+                    v_l324_29 = v_l328_46;
+                    FUN_00f47380((unsigned int)v_l324_29);
+                }
+            }
+            *(int*)(char*)(int)this = v_l36_c;
+            *(int*)((char*)(int)this + 4) = v_l28_g;
+            *(int*)((char*)(int)this + 8) = v_l24 * 24 + v_l36_c;
         }
     }
+    return;
 }
 
 // @ 0x00511140
@@ -2130,6 +2632,8 @@ T* vector_s00513930<T>::erase(T* first, T* last)
 template Elem1C* eastl::vector_s00513930<Elem1C>::erase(Elem1C*, Elem1C*);
 // @ 0x00514210
 template Elem18* eastl::vector_s00513930<Elem18>::erase(Elem18*, Elem18*);
+// @ 0x005140a0
+template void eastl::vector_s005140a0<eastl::Elem0C>::push_back();
 // @ 0x00514750
 template unsigned char* eastl::vector_s00513930<unsigned char>::erase(unsigned char*, unsigned char*);
 
@@ -2243,3 +2747,194 @@ extern "C" { SimAttr g_156cb70[14]; }  // 0x0156cb70
 extern "C" { SimAttr g_156cfe0[8]; }  // 0x0156cfe0
 namespace Simulator { uint32_t cStarManager_sGameTimeManagerContainer = 0; }  // 0x01689644
 extern "C" uint32_t cStarManager_sNameCountMap = 0;  // 0x0156c64c
+
+// ---- item moved from slice s01320f20 (byte-exact lifted source) begin
+namespace Simulator {
+// Callbacks used by InitPlanetAttributes, by original address.
+bool Read_00ac87c0(ISerializerReadStream*, void*);            // 0x00ac87c0
+bool Write_00ac87f0(ISerializerWriteStream*, void*);          // 0x00ac87f0
+void ReadText_00694c80(const string8_s0132_49a0&, void*);     // 0x00694c80
+void WriteText_00694c10(char*, void*);                        // 0x00694c10
+void ReadText_00692ff0(const string8_s0132_49a0&, void*);     // 0x00692ff0
+void WriteText_00694ee0(char*, void*);                        // 0x00694ee0
+void ReadText_00693090(const string8_s0132_49a0&, void*);     // 0x00693090
+void WriteText_00694f00(char*, void*);                        // 0x00694f00
+bool Read_00b8db30(ISerializerReadStream*, void*);            // 0x00b8db30
+bool Write_00b8db50(ISerializerWriteStream*, void*);          // 0x00b8db50
+bool Valid_00b8db10();                                        // 0x00b8db10
+bool ToXml_00ac8050(void*, const char*, int);                 // 0x00ac8050
+bool Read_00ac8750(ISerializerReadStream*, void*);            // 0x00ac8750
+bool Write_00ac8780(ISerializerWriteStream*, void*);          // 0x00ac8780
+void WriteText_00694fa0(char*, void*);                        // 0x00694fa0
+bool Read_00b6e3a0(ISerializerReadStream*, void*);            // 0x00b6e3a0
+bool Write_00ac88c0(ISerializerWriteStream*, void*);          // 0x00ac88c0
+void ReadText_006930f0(const string8_s0132_49a0&, void*);     // 0x006930f0
+void WriteText_00695010(char*, void*);                        // 0x00695010
+bool Write_00ac88f0(ISerializerWriteStream*, void*);          // 0x00ac88f0
+void ReadText_006930b0(const string8_s0132_49a0&, void*);     // 0x006930b0
+void WriteText_00694fc0(char*, void*);                        // 0x00694fc0
+bool Read_00bb9cd0(ISerializerReadStream*, void*);            // 0x00bb9cd0
+bool Write_00bb9d00(ISerializerWriteStream*, void*);          // 0x00bb9d00
+void ReadText_00693050(const string8_s0132_49a0&, void*);     // 0x00693050
+void WriteText_00694f60(char*, void*);                        // 0x00694f60
+bool Read_00ae3430(ISerializerReadStream*, void*);            // 0x00ae3430
+bool Write_00ae3450(ISerializerWriteStream*, void*);          // 0x00ae3450
+void ReadText_00693150(const string8_s0132_49a0&, void*);     // 0x00693150
+void WriteText_00695080(char*, void*);                        // 0x00695080
+bool Read_00c95780(ISerializerReadStream*, void*);            // 0x00c95780
+bool Write_00c6adc0(ISerializerWriteStream*, void*);          // 0x00c6adc0
+bool Read_00b04e00(ISerializerReadStream*, void*);            // 0x00b04e00
+bool Write_00c761c0(ISerializerWriteStream*, void*);          // 0x00c761c0
+template<typename T> bool Valid();                            // 0x00b1fbf0
+template<typename T> bool ToXmlT(void*, const char*, int);
+struct TShort_s01320f20{}; struct TU64_s01320f20{}; struct TFloat_s01320f20{}; struct TDouble_s01320f20{};
+struct TU8_s01320f20{}; struct TKey_s01320f20{}; struct TSpecies_s01320f20{}; struct TName_s01320f20{};
+struct TRotAxis_s01320f20{}; struct TStamps_s01320f20{};
+struct AttrSlot_s01320f20 { uint32_t d[15]; };
+extern AttrSlot_s01320f20 sPlanetAttributes[23];              // 0x0156b758
+#define U32_ATTR_P Read4<uint64_t>, Write4<uint64_t>, ReadText_00692ff0, WriteText_00694ee0, Valid<TU64_s01320f20>, ToXmlT<TU64_s01320f20>
+#define S16_ATTR_P Read4<int16_t>, Write4<int16_t>, ReadText_00693090, WriteText_00694f00, Valid<TShort_s01320f20>, ToXmlT<TShort_s01320f20>
+#define FLOAT_ATTR_P Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Valid<TFloat_s01320f20>, ToXmlT<TFloat_s01320f20>
+#define DOUBLE_ATTR_P Read4<double>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TDouble_s01320f20>, ToXmlT<TDouble_s01320f20>
+#define U8_ATTR_P Read_00bb9cd0, Write_00bb9d00, ReadText_00693050, WriteText_00694f60, Valid<TU8_s01320f20>, ToXmlT<TU8_s01320f20>
+#define KEY_ATTR_P Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Valid<TKey_s01320f20>, ToXmlT<TKey_s01320f20>
+#define SPECIES_ATTR_P Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies_s01320f20>, ToXmlT<TSpecies_s01320f20>
+#define ADDP(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&sPlanetAttributes[IDX] = a; }
+
+// @ 0x01322a30
+void InitPlanetAttributes()
+{
+    ADDP(0,  "mKey", 0x04164f8e, 0x184, S16_ATTR_P)
+    ADDP(1,  "name", 0x03d58b9a, 0x18, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, Valid<TName_s01320f20>, ToXmlT<TName_s01320f20>)
+    ADDP(2,  "type", 0x03d58b9e, 0x28, U32_ATTR_P)
+    ADDP(3,  "techLevel", 0x03d58b9f, 0x194, U32_ATTR_P)
+    ADDP(4,  "flags", 0x03d58b99, 0x2c, S16_ATTR_P)
+    ADDP(5,  "orbit", 0x03f6d6ba, 0x30, Read_00b8db30, Write_00b8db50, ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b8db10, ToXml_00ac8050)
+    ADDP(6,  "rotationIsNull", 0x0417a8ca, 0x98, FLOAT_ATTR_P)
+    ADDP(7,  "rotationAxis", 0x0417a8e9, 0x9c, Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Valid<TRotAxis_s01320f20>, ToXmlT<TRotAxis_s01320f20>)
+    ADDP(8,  "rotationPeriod", 0x0417a902, 0xa8, DOUBLE_ATTR_P)
+    ADDP(9,  "ringType", 0x03f6d514, 0xac, U8_ATTR_P)
+    ADDP(10, "gasGiantType", 0x03f6d526, 0xad, U8_ATTR_P)
+    ADDP(11, "mGeneratedTerrainKey", 0x03d58b9b, 0x1a4, KEY_ATTR_P)
+    ADDP(12, "mSpiceGen", 0x03d58b9c, 0x198, KEY_ATTR_P)
+    ADDP(13, "atmosphereScore", 0x0415fbbe, 0xb0, DOUBLE_ATTR_P)
+    ADDP(14, "temperatureScore", 0x0415fbcd, 0xb4, DOUBLE_ATTR_P)
+    ADDP(15, "waterScore", 0x0415fbdf, 0xb8, DOUBLE_ATTR_P)
+    ADDP(16, "numDefenderUFOs", 0x05c19861, 0x124, U32_ATTR_P)
+    ADDP(17, "timeLastBuiltUFOs", 0x05c1a01b, 0x128, DOUBLE_ATTR_P)
+    ADDP(18, "timeCalledReinforcements", 0x05c1a027, 0x12c, DOUBLE_ATTR_P)
+    ADDP(19, "homeWorld", 0x05c1a028, 0x130, FLOAT_ATTR_P)
+    ADDP(20, "plantSpecies", 0x04164f63, 0xbc, SPECIES_ATTR_P)
+    ADDP(21, "animalSpecies", 0x04164f8d, 0xd0, SPECIES_ATTR_P)
+    ADDP(22, "mTerrainStampsToRemove", 0x04164f9e, 0x148, Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TStamps_s01320f20>, ToXmlT<TStamps_s01320f20>)
+}
+}
+// ---- item moved from slice s01320f20 (byte-exact lifted source) end
+
+// ---- item moved from slice s013249a0_g7 (nonmatching: register allocation differs) ----
+namespace Simulator {
+// Additional callbacks for InitSaveGameAttributes, by original address.
+bool FUN_00ba66b0(ISerializerReadStream*, void*);            // 0x00ba66b0
+bool Read_00ba9400(ISerializerReadStream*, void*);           // 0x00ba9400
+bool FUN_00acbbc0(void*, const char*, int);                  // 0x00acbbc0
+bool Read_00ba9470(ISerializerReadStream*, void*);           // 0x00ba9470
+bool FUN_00b26970(ISerializerReadStream*, void*);            // 0x00b26970
+bool FUN_00b26990(ISerializerWriteStream*, void*);           // 0x00b26990
+bool ToXml_00675ca0(void*, const char*, int);                 // 0x00675ca0
+
+// Guard-initialized eastl::basic_string<wchar_t> statics and field-name descriptor.
+extern wchar_t gEmptyString16[2];                            // 0x01667bac
+struct eastl_wstring {
+    wchar_t* mpBegin;   // +0x00
+    wchar_t* mpEnd;     // +0x04
+    wchar_t* mpCap;     // +0x08
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x00423650
+};
+extern "C" int __cdecl atexit(void (__cdecl*)(void));         // 0x011e07ef
+void FUN_013c2f90();                                         // 0x013c2f90
+void FUN_013c2f60();                                         // 0x013c2f60
+extern eastl_wstring g_buildVersionOnSaveStr;                // 0x01689dfc
+extern unsigned int g_buildVersionOnSaveGuard;               // 0x01689e0c
+extern eastl_wstring g_buildVersionOnGenerateStr;            // 0x01689e10
+extern unsigned int g_buildVersionOnGenerateGuard;           // 0x01689e20
+struct FieldNameString { const char* pName; int count; int flag; };
+extern FieldNameString g_fieldNameString;                    // 0x01689db8
+extern int g_fieldNameZerosLo[2];                            // 0x01689dd0
+extern void* g_fieldNameOffsetFn;                            // 0x01689dd8
+extern int g_fieldNameZerosHi[6];                            // 0x01689ddc
+extern int g_fieldNameZeroF4;                                // 0x01689df4
+extern uint32_t cSaveGame_sAttributes[6 * 15];               // 0x01689c50
+extern uint32_t cSaveGame_sBuildVersionOnSave[15];           // 0x01689cc8
+extern uint32_t cSaveGame_sBuildVersionOnGenerate[15];       // 0x01689d04
+extern uint32_t cSaveGame_sTimestampOnSave[15];              // 0x01689d40
+extern uint32_t cSaveGame_sTimestampOnGenerate[15];          // 0x01689d7c
+#define ADDSG(PBASE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&PBASE[(IDX) * 15] = a; }
+
+// @ 0x01325db0
+void InitSaveGameAttributes()
+{
+    ADDSG(cSaveGame_sAttributes, 0,
+        "savedGameVersionOnSave", 0x3f140b6, 4,
+        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
+        AlwaysValid<uint32_t>, ToXml_00675ca0)
+    ADDSG(cSaveGame_sAttributes, 1,
+        "savedGameVersionOnGenerate", 0x3f140b7, 0,
+        FUN_00ba66b0, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
+        AlwaysValid<uint32_t>, ToXml_00675ca0)
+
+    // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
+    g_fieldNameZeroF4 = 0;                          // 0x01689df4
+    {
+        Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
+                    Read_00ba9400, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+        if (!(g_buildVersionOnSaveGuard & 1)) {
+            g_buildVersionOnSaveGuard |= 1;
+            g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
+            g_buildVersionOnSaveStr.mpEnd = gEmptyString16;
+            g_buildVersionOnSaveStr.mpCap = gEmptyString16 + 1;
+            atexit(FUN_013c2f90);
+        }
+        g_buildVersionOnSaveStr.assign(gEmptyString16, gEmptyString16);
+        *(Attribute*)&cSaveGame_sBuildVersionOnSave[0] = a;
+    }
+
+    // buildVersionOnGenerate: second once-initialized wstring static.
+    {
+        Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
+                    Read_00ba9470, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+        if (!(g_buildVersionOnGenerateGuard & 1)) {
+            g_buildVersionOnGenerateGuard |= 1;
+            g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
+            g_buildVersionOnGenerateStr.mpEnd = gEmptyString16;
+            g_buildVersionOnGenerateStr.mpCap = gEmptyString16 + 1;
+            atexit(FUN_013c2f60);
+        }
+        g_buildVersionOnGenerateStr.assign(gEmptyString16, gEmptyString16);
+        *(Attribute*)&cSaveGame_sBuildVersionOnGenerate[0] = a;
+    }
+
+    ADDSG(cSaveGame_sTimestampOnSave, 0,
+        "timestampOnSave", 0x3f140ba, 0x4c,
+        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
+        AlwaysValid<uint32_t>, ToXml_00ac8050)
+    ADDSG(cSaveGame_sTimestampOnGenerate, 0,
+        "timestampOnGenerate", 0x3f140bb, 0x28,
+        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
+        AlwaysValid<uint32_t>, ToXml_00ac8050)
+
+    g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
+    g_fieldNameZerosLo[1] = 0;                      // 0x01689dd4
+    g_fieldNameZerosHi[0] = 0;                      // 0x01689ddc
+    g_fieldNameZerosHi[1] = 0;                      // 0x01689de0
+    g_fieldNameZerosHi[2] = 0;                      // 0x01689de4
+    g_fieldNameZerosHi[3] = 0;                      // 0x01689de8
+    g_fieldNameZerosHi[4] = 0;                      // 0x01689dec
+    g_fieldNameZerosHi[5] = 0;                      // 0x01689df0
+    g_fieldNameString.flag = 0;                     // 0x01689dc0
+    g_fieldNameString.pName = "field_name";         // 0x01689db8
+    g_fieldNameString.count = -1;                   // 0x01689dbc
+    g_fieldNameOffsetFn = (void*)StaticOffset;      // 0x01689dd8
+}
+}

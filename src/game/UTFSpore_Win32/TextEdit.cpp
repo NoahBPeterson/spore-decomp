@@ -63,6 +63,14 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 double iat_floor(double);  // 0x011e0906
 
+// These three scan helpers are spelled void-returning above (they discard the SnapIndex
+// result); MoveCursor needs that index, so reach the same retail functions with this view.
+struct WinTextEditCursorOps_s0098ec70 {
+    unsigned LineNext(unsigned pos);   // 0x0098a820
+    unsigned LinePrev(unsigned pos);   // 0x0098a910
+    unsigned ParaNext(unsigned pos);   // 0x0098a9f0
+};
+
 #pragma intrinsic(sqrt)
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
 #pragma intrinsic(wcslen)
@@ -163,6 +171,7 @@ struct FontServerVtbl {
 TextStyleMgr* GetStyleManager(bool create);                                                                    // 0x00885bd0
 FontServerVtbl* GetFontServer(bool create);                                                                    // 0x00885a60
 void GetMaxFontMetrics(void* fonts, float* ascent, float* descent);                                            // 0x008985b0
+int LineLayoutHitTest(LineLayout* layout, float x, float y, int a, int b, int* out, int c);                     // 0x00897e00
 
 }  // namespace Text
 }  // namespace EA
@@ -456,6 +465,7 @@ struct TextIndexComparator {
 
 const Paragraph* UpperBoundByY(const Paragraph* first, const Paragraph* last, const float& v);                 // 0x0098b650
 const Paragraph* UpperBoundY(const Paragraph* first, const Paragraph* last, const float& v, YPosComparator c); // 0x0098b650
+const Paragraph* UpperBoundByIndex(const Paragraph* first, const Paragraph* last, const uint32_t& v);          // 0x0098b6b0
 const Paragraph* UpperBoundIndex(const Paragraph* first, const Paragraph* last, const uint32_t& v, TextIndexComparator c); // 0x0098b6b0
 
 Paragraph* __cdecl ParagraphMoveUninitialized(const Paragraph* first, const Paragraph* last, Paragraph* dest); // 0x00989740
@@ -680,7 +690,7 @@ public:
     uint32_t GetScrollbarEnabledImpl(uint32_t i);                                                              // 0x009894a0
     int CopyTextRange(void* dst, unsigned idx, unsigned n);                                                    // 0x00989a30
     void SetCursorAndAnchorImpl(unsigned cursorPos, unsigned anchorPos);                                       // 0x00989b00
-    bool GetSelectionBounds(unsigned* start, unsigned* end);                                                   // 0x00989b70
+    __declspec(noinline) bool GetSelectionBounds(unsigned* start, unsigned* end);                              // 0x00989b70
     void SetScrollPosition(const Point2* pt);                                                                  // 0x00989c60
     void SetTextImpl(const wchar_t* str, bool undoable);                                                       // 0x0098a370
     bool ReplaceSelectionImpl(const wchar_t* text, unsigned len, bool undoable);                               // 0x0098a3f0
@@ -699,6 +709,13 @@ public:
     int GetParagraphAtPositionImpl(float y);                                                                   // 0x0098e930
     void GetTextExtent(Point2* out);                                                                           // 0x0098e9a0
     void ScrollToCursorImpl();                                                                                 // 0x0098f120
+
+    // Interface methods migrated from match/slices; kept as named helpers on the interface subobject.
+    int GetTextLengthImpl();                                                                                   // 0x00989a20
+    void* GetScrollbarDrawableImpl(int idx);                                                                   // 0x00989d10
+    int IsScrollbarVisibleImpl(int idx);                                                                       // 0x00989d30
+    void SetBordersImpl(float* r);                                                                             // 0x0098a320
+    bool MoveCursorImpl(int kind, int amount, uint32_t extend);                                                // 0x0098ec70
 };
 #pragma pack(pop)
 
@@ -780,10 +797,12 @@ public:
     void NotifyTextChanged();                                                                                  // 0x009899b0
     bool ValidateChange();                                                                                     // 0x00989a90
     bool OnMouseWheel(int, int, int, int delta);                                                               // 0x00989d70
+    bool OnFocusChange(int flag, void* other);                                                                 // 0x00989e60
     bool OnKeyChar(int unused, unsigned key);                                                                  // 0x00989ec0
     bool DoMessage(void* msg);                                                                                  // 0x00989fe0
     void CreateScrollbar(int idx);                                                                             // 0x0098a090
     void GetLineRange(unsigned idx, int* outBegin, int* outLen);                                               // 0x0098a270
+    void F98A2F0(int flag);                                                                                    // 0x0098a2f0
     __declspec(noinline) unsigned SnapIndex(unsigned pos, int* out);                                           // 0x0098a430
     unsigned FindWordEnd(unsigned pos);                                                                        // 0x0098a4b0
     unsigned FindWordStartPrev(unsigned pos);                                                                  // 0x0098a570
@@ -1118,6 +1137,12 @@ void EA::UTFWinControls::WinTextEdit::NotifyTextChanged()
     AsWindowIface()->Notify(&m);
 }
 
+// @ 0x00989a20
+int EA::UTFWinControls::TextEditIface::GetTextLengthImpl()
+{
+    return static_cast<int>(Owner()->TextLength());
+}
+
 // @ 0x00989a30
 int EA::UTFWinControls::TextEditIface::CopyTextRange(void* dst, unsigned idx, unsigned n)
 {
@@ -1159,6 +1184,14 @@ void EA::UTFWinControls::TextEditIface::SetCursorAndAnchorImpl(unsigned cursorPo
     }
 }
 
+// @ 0x00989b70
+__declspec(noinline) bool EA::UTFWinControls::TextEditIface::GetSelectionBounds(unsigned* start, unsigned* end)
+{
+    *start = MinVal(mCursorIndex, mAnchorIndex);
+    *end = MaxVal(mCursorIndex, mAnchorIndex);
+    return *start != *end;
+}
+
 // @ 0x00989bb0
 void EA::UTFWinControls::IWinTextEdit_s0098_9870::F989BB0(uint32_t flag, char on)
 {
@@ -1193,6 +1226,24 @@ void EA::UTFWinControls::TextEditIface::SetScrollPosition(const Point2* pt)
     }
 }
 
+// @ 0x00989d10
+void* EA::UTFWinControls::TextEditIface::GetScrollbarDrawableImpl(int idx)
+{
+    return mScrollbars[idx].drawable;
+}
+
+// @ 0x00989d30
+int EA::UTFWinControls::TextEditIface::IsScrollbarVisibleImpl(int idx)
+{
+    EA::UTFWinControls::IWinScrollbar* bar = mScrollbars[idx].scrollbar;
+    if (bar) {
+        EA::UTFWin::IWindow* wnd = bar->AsIWindow();
+        if (ToWindowIface(wnd)->GetFlags() & 1)
+            return 1;
+    }
+    return 0;
+}
+
 // @ 0x00989d70
 bool EA::UTFWinControls::WinTextEdit::OnMouseWheel(int, int, int, int delta)
 {
@@ -1205,6 +1256,23 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseWheel(int, int, int, int delta)
     pt.y = MaxVal(pt.y, 0.0f);
     if (pt.x != mScroll.mScrollX || pt.y != mScroll.mScrollY)
         AsScrollVtbl()->SetScrollPosition(&pt);
+    return false;
+}
+
+// @ 0x00989e60
+bool EA::UTFWinControls::WinTextEdit::OnFocusChange(int flag, void* other)
+{
+    if (flag == 0) {
+        WindowIface* win = AsWindowIface();
+        if (other == win) {
+            ShowCaret(true);
+            mCaretTimer.Restart();
+            win->Invalidate();
+            return false;
+        }
+        ShowCaret(false);
+        win->Invalidate();
+    }
     return false;
 }
 
@@ -1397,6 +1465,30 @@ void EA::UTFWinControls::WinTextEdit::GetLineRange(unsigned idx, int* outBegin, 
         *outLen = static_cast<int>(vec[idx + 1]) - v;
     else
         *outLen = total - v;
+}
+
+// @ 0x0098a2f0
+void EA::UTFWinControls::WinTextEdit::F98A2F0(int flag)
+{
+    (void)flag;
+    CreateScrollbar(1);
+    CreateScrollbar(0);
+    CalculateVisibleArea();
+    mDirtyFlags |= 4;
+}
+
+// @ 0x0098a320
+void EA::UTFWinControls::TextEditIface::SetBordersImpl(float* r)
+{
+    mBorders.mLeft = r[0];
+    mBorders.mTop = r[1];
+    mBorders.mRight = r[2];
+    mBorders.mBottom = r[3];
+    WinTextEdit* w = Owner();
+    w->CreateScrollbar(1);
+    w->CreateScrollbar(0);
+    w->CalculateVisibleArea();
+    mDirtyFlags |= 4;
 }
 
 // @ 0x0098a370
@@ -1990,6 +2082,22 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     if (err5)
         SendErrorMessage(5);
     return true;
+}
+
+// @ 0x0098b650
+const EA::UTFWinControls::Paragraph* EA::UTFWinControls::UpperBoundByY(
+    const Paragraph* first, const Paragraph* last, const float& v)
+{
+    YPosComparator cmp;
+    return eastl::upper_bound(first, last, v, cmp);
+}
+
+// @ 0x0098b6b0
+const EA::UTFWinControls::Paragraph* EA::UTFWinControls::UpperBoundByIndex(
+    const Paragraph* first, const Paragraph* last, const uint32_t& v)
+{
+    TextIndexComparator cmp;
+    return eastl::upper_bound(first, last, v, cmp);
 }
 
 // @ 0x0098b700
@@ -3371,6 +3479,158 @@ bool EA::UTFWinControls::WinTextEdit::OnTick()
         timer->Restart();
     }
     return false;
+}
+
+// @ 0x0098ec70
+bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uint32_t extend)
+{
+    WinTextEdit* te = Owner();
+    uint32_t cursor = mCursorIndex;
+    switch (kind) {
+    case 0: {
+        bool forward = true;
+        int n = amount;
+        if (n < 0) {
+            n = -n;
+            forward = false;
+        }
+        EA::Text::TextRun run;
+        run.text = te->mText.mpBegin;
+        run.length = GetTextLength();
+        EA::Text::CharBreakIter it;
+        it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+        it.mBreakState = 0;
+        it.SetPosition(mCursorIndex);
+        while (n > 0) {
+            cursor = forward ? it.GetNextCharBreak() : it.GetPrevCharBreak();
+            --n;
+        }
+        AsIWinTextEdit()->SetCursorIndex(cursor, extend != 0);
+        OwnerWindow()->Invalidate();
+        return true;
+    }
+    case 1:
+        if (amount > 0) {
+            int n = amount;
+            do {
+                --n;
+                if (te->TextLength() <= mCursorIndex)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(te->FindWordEnd(mCursorIndex), extend != 0);
+            } while (n != 0);
+        } else if (amount < 0) {
+            int n = amount;
+            do {
+                ++n;
+                if (mCursorIndex == 0)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(te->FindWordStartPrev(mCursorIndex), extend != 0);
+            } while (n != 0);
+        }
+        return true;
+    case 2: {
+        if (mDirtyFlags & 2)
+            te->RecalculateCursorPosition();
+        const Paragraph* para = te->FindParagraphByTextIndex(mCursorIndex);
+        int line = static_cast<int>(mCursorParaLine) + amount;
+        if (line < 0) {
+            do {
+                if (para <= mParagraphs.mpBegin) {
+                    line = 0;
+                    break;
+                }
+                --para;
+                line += para->mTextLines;
+            } while (line < 0);
+        } else {
+            int lines = para->mTextLines;
+            if (line >= lines) {
+                do {
+                    if (para >= mParagraphs.mpEnd - 1) {
+                        line = para->mTextLines - 1;
+                        break;
+                    }
+                    ++para;
+                    line -= lines;
+                    lines = para->mTextLines;
+                } while (line >= lines);
+            }
+        }
+        te->SetParagraphCache(para);
+        uint32_t lineLen, lineStart;
+        EA::Text::LineLayout* layout = te->LayoutLine(para, static_cast<uint32_t>(line), &lineStart, &lineLen);
+        int unused;
+        int hit = EA::Text::LineLayoutHitTest(layout, mCursorSeekX, 0.0f, 0, 0, &unused, 0);
+        uint32_t idx = para->mTextIndex + static_cast<uint32_t>(hit) + lineStart;
+        if (idx != GetTextLength())
+            idx = te->SnapIndex(idx, 0);
+        if (static_cast<uint32_t>(hit) == lineLen && te->mText.mpBegin[lineStart + lineLen - 1] == L'\n')
+            --idx;
+        AsIWinTextEdit()->SetCursorIndex(idx, extend != 0);
+        mDirtyFlags &= ~2u;
+        return true;
+    }
+    case 3:
+        if (amount > 0) {
+            int n = amount;
+            do {
+                --n;
+                if (te->TextLength() <= mCursorIndex)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->LineNext(mCursorIndex), extend != 0);
+            } while (n != 0);
+        } else if (amount < 0) {
+            int n = amount;
+            do {
+                ++n;
+                if (mCursorIndex == 0)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->LinePrev(mCursorIndex), extend != 0);
+            } while (n != 0);
+        }
+        return true;
+    case 4:
+        if (amount > 0) {
+            int n = amount;
+            do {
+                --n;
+                if (te->TextLength() <= mCursorIndex)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->ParaNext(mCursorIndex), extend != 0);
+            } while (n != 0);
+        } else if (amount < 0) {
+            int n = amount;
+            do {
+                ++n;
+                if (mCursorIndex == 0)
+                    break;
+                AsIWinTextEdit()->SetCursorIndex(te->FindLineStart(mCursorIndex), extend != 0);
+            } while (n != 0);
+        }
+        return true;
+    case 6:
+        AsIWinTextEdit()->SetCursorIndex(cursor - mCursorColumn, extend != 0);
+        return true;
+    case 7: {
+        const Paragraph* para = te->FindParagraphByTextIndex(cursor);
+        te->SetParagraphCache(para);
+        int start, len;
+        te->GetLineRange(mCursorParaLine, &start, &len);
+        uint32_t pos = static_cast<uint32_t>(len + start);
+        if (pos < para->mTextLength)
+            --pos;
+        AsIWinTextEdit()->SetCursorIndex(para->mTextIndex + pos, extend != 0);
+        return true;
+    }
+    case 8:
+        AsIWinTextEdit()->SetCursorIndex(0, extend != 0);
+        return true;
+    case 9:
+        AsIWinTextEdit()->SetCursorIndex(te->TextLength(), extend != 0);
+        return true;
+    default:
+        return false;
+    }
 }
 
 // @ 0x0098f120

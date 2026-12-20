@@ -1,2 +1,3 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/pngrtran.cpp  _FUN_0086de70  0086de70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngrtran.cpp  _png_do_read_transformations  00871d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

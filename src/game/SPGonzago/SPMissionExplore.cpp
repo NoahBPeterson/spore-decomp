@@ -696,8 +696,28 @@ uint32_t cSPMissionExplore::GetVisitCountProperty()
     return 0x74bf58cb;
 }
 
-// skipped 0x00c50f50 (Construct): proven-equivalent in the slice; our third vptr store lands
-// 4 bytes later than retail's (register/scheduling difference, not expressible in C++ here).
+// 0x00c50f50 -- Construct
+// @ 0x00c50f50
+cSPMissionExplore* cSPMissionExplore::Construct()
+{
+    ConstructBase();
+    mExploreMissionState = kVisitPlanet;
+    mbVisitCities = false;
+    mNumCitiesToVisit = 0;
+    mNumVisitedCities = 0;
+    mbCityVisitInfoInitialized = false;
+    tMissionVtblSlots_s00c50f00* vptrs = (tMissionVtblSlots_s00c50f00*)this;
+    vptrs->mpMain = &g_vtblMissionExplore_s00c50f00;
+    mpVtblSecondary = &g_vtblMissionSecondary_s00c50f00;
+    vptrs->mpHandler = &g_vtblMissionHandler_s00c50f00;
+    mVisitRadius = 0.0f;
+    mEffectHeight = 0.0f;
+    mEffectHeightJitter = 0.0f;
+    mCityVisitInfo.mpBegin = 0;
+    mCityVisitInfo.mpEnd = 0;
+    mCityVisitInfo.mpCapacity = 0;
+    return this;
+}
 
 // 0x00c51010 -- Init
 // @ 0x00c51010
@@ -755,8 +775,48 @@ bool cSPMissionExplore::Init()
     return true;
 }
 
-// skipped 0x00c512f0 (InsertAtEnd): slice body compiles 324 bytes, retail 334; the grow
-// path's copy/reserve sequence is not byte-exact in the slice either (no slice manifest row).
+// 0x00c512f0 -- InsertAtEnd
+// @ 0x00c512f0
+void tCityVisitInfoVector::InsertAtEnd(tCityVisitInfo* position, const tCityVisitInfo* value)
+{
+    tCityVisitInfo* end = mpEnd;
+    if (end != mpCapacity) {
+        const tCityVisitInfo* source = value;
+        if (position <= source && source < end)
+            ++source;
+        if (end) {
+            end->mPosition.x = end[-1].mPosition.x;
+            end->mPosition.y = end[-1].mPosition.y;
+            end->mPosition.z = end[-1].mPosition.z;
+            end->mbVisited = end[-1].mbVisited;
+            end->mEffectHeight = end[-1].mEffectHeight;
+        }
+        FUN_00c50ad0_s00c50f00(position, end - 1, end);
+        *position = *source;
+        mpEnd = end + 1;
+        return;
+    }
+
+    uint32_t count = (uint32_t)(end - mpBegin) / sizeof(tCityVisitInfo);
+    uint32_t capacity = count ? count * 2 : 1;
+    tCityVisitInfo* block = capacity
+        ? (tCityVisitInfo*)EASTLAlloc_s00c50f00(capacity * sizeof(tCityVisitInfo), g_allocatorName_s00c50f00, 0, 0, g_allocatorFile_s00c50f00, 0xd1)
+        : 0;
+    tCityVisitInfo* first = (tCityVisitInfo*)FUN_00c50e70_s00c50f00(mpBegin, position, block);
+    if (first) {
+        first->mPosition.x = value->mPosition.x;
+        first->mPosition.y = value->mPosition.y;
+        first->mPosition.z = value->mPosition.z;
+        first->mbVisited = value->mbVisited;
+        first->mEffectHeight = value->mEffectHeight;
+    }
+    tCityVisitInfo* last = (tCityVisitInfo*)FUN_00c50e70_s00c50f00(position, mpEnd, first + 1);
+    if (mpBegin && ((tAllocHeader_s00c50f00*)mpBegin)[-1].mCount != 0)
+        EASTLFreeArray_s00c50f00(mpBegin);
+    mpBegin = block;
+    mpEnd = last;
+    mpCapacity = block + capacity;
+}
 
 // 0x00c51590 -- GetProgressString
 // @ 0x00c51590
@@ -817,11 +877,77 @@ void __cdecl FUN_00c51630(IArchiver2* stream, tCityVisitInfoVector* vector)
     stream->EndRead();
 }
 
-// skipped 0x00c51740 (InitCityEffects): frame/loop-addressing difference; slice 468 bytes
-// vs retail 437 (frame pointer + 16-byte alignment and incremented city-vector base).
+// 0x00c51740 -- InitCityEffects
+// @ 0x00c51740
+void cSPMissionExplore::InitCityEffects()
+{
+    if (!mbCityVisitInfoInitialized) {
+        mbCityVisitInfoInitialized = true;
+        tCityVector_s00c50f00* cities = Cities();
+        int count = (int)(cities->mpEnd - cities->mpBegin);
+        for (int i = 0; i < count; i++) {
+            cCity_s00c50f00* city = cities->mpBegin[i];
+            const Vec3_s00c50f00* position = city->mSpatial.GetPosition();
+            float jitter = mEffectHeightJitter;
 
-// skipped 0x00c51900 (RevertMiniMapIcons): slice body 155 bytes, retail 156; the single
-// differing byte is an instruction-form choice (no matching source shape found).
+            tCityVisitInfo record;
+            record.mPosition.x = position->x;
+            record.mPosition.y = position->y;
+            record.mPosition.z = position->z;
+            record.mbVisited = false;
+
+            double random = g_spRandom_s00c50f00.RandomDouble();
+            float offset = (float)(random * ((double)jitter - (double)-jitter) + (double)-jitter);
+            if (offset < jitter) {
+                if (offset < -jitter)
+                    offset = -jitter;
+            } else {
+                offset = jitter;
+            }
+            record.mEffectHeight = (float)((double)offset + (double)mEffectHeight);
+
+            if (mCityVisitInfo.mpEnd < mCityVisitInfo.mpCapacity) {
+                tCityVisitInfo* slot = mCityVisitInfo.mpEnd++;
+                slot->mPosition.x = record.mPosition.x;
+                slot->mPosition.y = record.mPosition.y;
+                slot->mPosition.z = record.mPosition.z;
+                slot->mbVisited = false;
+                slot->mEffectHeight = record.mEffectHeight;
+            } else {
+                mCityVisitInfo.InsertAtEnd(mCityVisitInfo.mpEnd, &record);
+            }
+        }
+    }
+
+    tCityVector_s00c50f00* cities = Cities();
+    int count = (int)(cities->mpEnd - cities->mpBegin);
+    for (int i = 0; i < count; i++) {
+        cCity_s00c50f00* city = cities->mpBegin[i];
+        tCityVisitInfo* record = FindCityRecord(city);
+        if (record)
+            city->SetVisitEffectActive(!record->mbVisited, record->mEffectHeight);
+    }
+}
+
+// 0x00c51900 -- RevertMiniMapIcons
+// @ 0x00c51900
+void cSPMissionExplore::RevertMiniMapIcons()
+{
+    if (!FUN_010666a0_s00c50f00())
+        return;
+    if (!FUN_010666a0_s00c50f00()->GetWin())
+        return;
+    cMinimapWin_s00c50f00* win = FUN_010666a0_s00c50f00()->GetWin();
+    cGameNounManager_s00c50f00* nounMgr = NounManager_s00c50f00();
+    tCityVector_s00c50f00* cities = nounMgr->GetGameDataVector(g_nounTypeKey0_s00c50f00, g_nounTypeKey1_s00c50f00, g_nounTypeKey2_s00c50f00,
+                                                               g_nounTypeKey3_s00c50f00, g_nounAllocator_s00c50f00);
+    int count = (int)(cities->mpEnd - cities->mpBegin);
+    for (int i = 0; i < count; i++) {
+        cCity_s00c50f00* city = cities->mpBegin[i];
+        win->RemoveIcon(city, 1, 0);
+        FUN_01041d50_s00c50f00(city, win);
+    }
+}
 
 // 0x00c519a0 -- DestroyCityEffects
 struct tCityVecInner_c519a0 {
@@ -931,8 +1057,78 @@ bool IMissionHandler::HandleMessage(uint32_t message, void* data)
     return ((MissionHandlerBase_s00c50f00*)this)->HandleMessage(message, data);
 }
 
-// skipped 0x00c51bb0 (Update): switch/register-scheduling difference; slice 646 bytes vs
-// retail 652 (mission state kept in a callee-saved register and re-tested at each edge).
+// 0x00c51bb0 -- Update
+// @ 0x00c51bb0
+int cSPMissionExplore::Update(uint32_t delta)
+{
+    int result = cSPMission_s00c50f00::Update(delta);
+    if (result != 3)
+        return result;
+    if (mExploreMissionState != kVisitPlanet)
+        return result;
+
+    if (cSPMission_s00c50f00::GetTargetPlanet()) {
+        if (mbVisitCities) {
+            if (GetUniverseContext_s00c50f00())
+                return result;
+            if (cSPMission_s00c50f00::GetTargetPlanet() != GetActivePlanet_s00c50f00())
+                return result;
+
+            float radiusSquared = mVisitRadius * mVisitRadius;
+            cPlayerInventory_s00c50f00* inventory = GetUFOSimulator_s00c50f00()->GetPlayerInventory();
+            Vec3_s00c50f00 player;
+            player.x = inventory->mPlayerPosition.x;
+            player.y = inventory->mPlayerPosition.y;
+            player.z = inventory->mPlayerPosition.z;
+
+            cCity_s00c50f00* city = FUN_00ac9dd0_s00c50f00(NounManager_s00c50f00()->UnkAce2c0(), &player);
+            tCityVisitInfo* record = FindCityRecord(city);
+            if (record && !record->mbVisited) {
+                const Vec3_s00c50f00* cityPosition = city->mSpatial.GetPosition();
+                float height = record->mEffectHeight;
+                Vec3_s00c50f00 direction;
+                Swarm_Normalize_s00c50f00(&direction, cityPosition);
+                float dx = player.x - (cityPosition->x + direction.x * height);
+                float dy = player.y - (cityPosition->y + direction.y * height);
+                float dz = player.z - (cityPosition->z + direction.z * height);
+                if (radiusSquared > dx * dx + dy * dy + dz * dz) {
+                    record->mbVisited = true;
+                    city->SetVisitEffectActive(false, height);
+                    ++mNumVisitedCities;
+                    MarkCityVisitedInMiniMap(city);
+                    cSPMission_s00c50f00::TriggerUIUpdate();
+                }
+            }
+            if ((int)mNumVisitedCities >= (int)mNumCitiesToVisit)
+                ReturnForRewards();
+            return result;
+        }
+
+        if (cSPMission_s00c50f00::GetTargetPlanet() && cSPMission_s00c50f00::GetTargetPlanet()->HasCommContextFlag())
+            ReturnForRewards();
+        return result;
+    }
+
+    if (mExploreType == 0xf0b5943d) {
+        if (GetUniverseContext_s00c50f00())
+            return result;
+        if (!GetActivePlanet_s00c50f00())
+            return result;
+        if (GetActivePlanet_s00c50f00()->UnkC70e00() != 2)
+            return result;
+        ReturnForRewards();
+        return result;
+    }
+    if (mExploreType == 0x7ecbe6f5) {
+        if (GetUniverseContext_s00c50f00())
+            return result;
+        if (!GetActivePlanet_s00c50f00())
+            return result;
+        if (GetActivePlanetRecord_s00c50f00()->UnkBB9d40())
+            ReturnForRewards();
+    }
+    return result;
+}
 
 // 0x00c51e40 -- AbortToRewardState
 // @ 0x00c51e40

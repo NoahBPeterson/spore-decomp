@@ -1470,6 +1470,11 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
     return ok;
 }
 
+// @ 0x00a68aa0  ??1FixedInputManager@@UAE@XZ
+// FixedInputManager::~FixedInputManager() -- compiler-generated (implicit) destructor.
+// It stores InputManagerBase's vtable and calls InputHashtable::~InputHashtable();
+// the implicit definition compiles to the retail bytes, so no explicit body is written.
+
 // @ 0x00a68bf0
 FixedInputManager::FixedInputManager()
 : InputManagerBase(&mFixedInputMap),

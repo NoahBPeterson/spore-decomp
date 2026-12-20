@@ -239,6 +239,15 @@ struct SbitGlyphInfo {           // sbitGlypInfoData, 0x34
     uint8* baseAddr;             // +0x2c
     uint32 bitmapSize;           // +0x30
 };
+struct SbitGlyphRecord_s008c6990 {          // 0x38: one entry of the image 8/9 sub-glyph table
+    uint16 glyphCode;            // +0x00
+    uint8  x;                    // +0x02   destination bit position
+    uint8  y;                    // +0x03   destination row offset
+    SbitGlyphInfo info;          // +0x04
+};
+struct BlocFont_s008c6990 {                // the font object: first member is the memory pool
+    tsiMemObject* mem;           // +0x00
+};
 // ---- items of slice s008c63a0 end
 
 // ---- items of slice s008c6e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -986,6 +995,183 @@ static __declspec(noinline) void PackRows(int width, uint8* dst, int rows, uint8
         }
         src += srcRowBytes;
         dst += dstRowBytes;
+    }
+}
+
+// @ 0x008c6720
+void ScaleBits(tsiMemObject* mem, SbitGlyphInfo* gi, uint8 mode, uint32 flags)
+{
+    uint32 ppemX = gi->ppemX;
+    uint32 oldWidth = gi->bigM.width;
+    uint32 subX = gi->substitutePpemX;
+    uint32 newWidth = (uint32)((int32)(ppemX * oldWidth + (subX >> 1)) / (int32)subX);
+    uint32 ppemY = gi->ppemY;
+    uint32 oldHeight = gi->bigM.height;
+    uint32 subY = gi->substitutePpemY;
+    uint32 newHeight = (uint32)((int32)(ppemY * oldHeight + (subY >> 1)) / (int32)subY);
+
+    if ((flags & 0x3000) != 0) {
+        gi->bigM.horiBearingX = (int16)(gi->bigM.horiBearingX * 3);
+        gi->bigM.vertBearingX = (int16)(gi->bigM.vertBearingX * 3);
+        newWidth *= 3;
+    } else if ((flags & 0xc000) != 0) {
+        gi->bigM.horiBearingY = (int16)(gi->bigM.horiBearingY * 3);
+        gi->bigM.vertBearingY = (int16)(gi->bigM.vertBearingY * 3);
+        newHeight *= 3;
+    }
+
+    int cmp = -1;
+    int which = 0;
+    if ((int)oldHeight < (int)newHeight)
+        cmp = 1;
+    else if ((int)newHeight < (int)oldHeight) {
+        cmp = 0;
+        which = 1;
+    }
+    if (oldWidth == newWidth)
+        which = -1;
+
+    for (int pass = 0; pass < 2; pass++) {
+        if (cmp == pass) {
+            uint32 size = gi->rowBytes * newHeight;
+            uint8* newBuf = (uint8*)tsi_AllocMem(mem, size);
+            CopyRows(gi->baseAddr, (int)gi->rowBytes, newBuf, (int)oldHeight, (int)newHeight);
+            tsi_DeAllocMem(mem, gi->baseAddr);
+            gi->baseAddr = newBuf;
+            gi->bigM.height = (uint16)newHeight;
+            gi->bigM.horiBearingY = (int16)(((int)gi->bigM.horiBearingY * (int)ppemY
+                                             + (int)(subY >> 1)) / (int)subY);
+            gi->bigM.vertBearingY = (int16)(((int)gi->bigM.vertBearingY * (int)ppemY
+                                             + (int)(subY >> 1)) / (int)subY);
+            gi->bigM.vertAdvance = (uint16)(((int)gi->bigM.vertAdvance * (int)ppemY
+                                             + (int)(subY >> 1)) / (int)subY);
+        } else if (which == pass) {
+            int newRowBytes = (mode == 0) ? (int)(newWidth + 7) / 8 : (int)newWidth;
+            uint32 size = newRowBytes * newHeight;
+            uint8* newBuf = (uint8*)tsi_AllocMem(mem, size);
+            PackRows((int)newWidth, newBuf, (int)newHeight, gi->baseAddr, (int)oldWidth,
+                     (int)gi->rowBytes, newRowBytes, mode);
+            tsi_DeAllocMem(mem, gi->baseAddr);
+            gi->baseAddr = newBuf;
+            gi->bigM.width = (uint16)newWidth;
+            gi->rowBytes = newRowBytes;
+            gi->bigM.horiBearingX = (int16)(((int)gi->bigM.horiBearingX * (int)ppemX
+                                             + (int)(subX >> 1)) / (int)subX);
+            gi->bigM.vertBearingX = (int16)(((int)gi->bigM.vertBearingX * (int)ppemX
+                                             + (int)(subX >> 1)) / (int)subX);
+            gi->bigM.horiAdvance = (uint16)(((int)gi->bigM.horiAdvance * (int)ppemX
+                                             + (int)(subX >> 1)) / (int)subX);
+        }
+    }
+    gi->bitmapSize = (uint32)gi->bigM.height * gi->rowBytes;
+}
+
+// @ 0x008c6990
+void ExtractBitMap(BlocFont_s008c6990* font, void* subtable, SbitGlyphInfo* gi, InputStream* in,
+                   int imgOffset, int mode, int level, int maxLevel, uint32 flags)
+{
+    uint8* bitmap = 0;
+    int rowBytes = 0;
+
+    Seek_InputStream(in, (int)(gi->dataOffset + imgOffset));
+    gi->smallMetricsUsed = 0;
+
+    // Cases 8 and 9 share the sub-glyph block below; a flag preserves that order
+    // (read metrics first, then the composite block) with structured control flow.
+    int composite = 0;
+    switch (gi->imageFormat) {
+    case 1:
+        ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        gi->smallMetricsUsed = 1;
+        if (maxLevel != 0)
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+                                  1, &rowBytes, maxLevel, in, gi->bigM.height);
+        break;
+    case 2:
+        ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        gi->smallMetricsUsed = 1;
+        if (maxLevel != 0)
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+                                  0, &rowBytes, maxLevel, in, gi->bigM.height);
+        break;
+    case 5:
+        if (maxLevel != 0)
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+                                  0, &rowBytes, maxLevel, in, gi->bigM.height);
+        break;
+    case 6:
+        ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        if (maxLevel != 0)
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+                                  1, &rowBytes, maxLevel, in, gi->bigM.height);
+        break;
+    case 7:
+        ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        if (maxLevel != 0)
+            bitmap = CreateBitMap(font->mem, (SbitGlyph*)gi, gi->bigM.width, gi->bitDepth, (uint8)mode,
+                                  0, &rowBytes, maxLevel, in, gi->bigM.height);
+        break;
+    case 8:
+        ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        gi->smallMetricsUsed = 1;
+        Seek_InputStream(in, in->pos + 1);
+        composite = 1;
+        break;
+    case 9:
+        ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        composite = 1;
+        break;
+    default:
+        break;
+    }
+
+    if (composite) {
+        uint32 count = (uint16)ReadInt16(in);
+        SbitGlyphRecord_s008c6990* table = (SbitGlyphRecord_s008c6990*)tsi_AllocMem(font->mem, count * 0x38);
+        if ((int)count > 0) {
+            for (uint32 i = 0; i < count; i++) {
+                table[i].glyphCode = (uint16)ReadInt16(in);
+                table[i].x = ReadUnsignedByteMacro(in);
+                table[i].y = ReadUnsignedByteMacro(in);
+            }
+            for (uint32 i = 0; i < count; i++) {
+                FindGlyph_blocClass((blocClass*)font, subtable, (int)gi->substitutePpemY,
+                                    table[i].glyphCode, in, (SbitGlyphRecord*)&table[i].info,
+                                    (int)gi->substitutePpemX);
+            }
+        }
+        if (maxLevel != 0) {
+            if ((uint8)mode == 0)
+                rowBytes = ((int)gi->bigM.width + 7 + (((int)gi->bigM.width + 7) >> 31 & 7)) >> 3;
+            else
+                rowBytes = (int)gi->bigM.width;
+            uint32 size = (uint32)(uint16)gi->bigM.height * (uint32)rowBytes;
+            bitmap = (uint8*)tsi_AllocMem(font->mem, size);
+            gi->bitmapSize = size;
+            if ((int)size > 0)
+                memset(bitmap, 0, size);
+            gi->baseAddr = bitmap;
+            gi->rowBytes = (uint32)rowBytes;
+            if (level + 1 < 0x11 && (int)count > 0) {
+                for (uint32 i = 0; i < count; i++) {
+                    ExtractBitMap(font, subtable, &table[i].info, in, imgOffset, mode,
+                                  level + 1, maxLevel, flags);
+                    MergeBits(gi, &table[i].info, table[i].x, table[i].y, (uint8)mode);
+                    tsi_DeAllocMem(font->mem, table[i].info.baseAddr);
+                    table[i].info.baseAddr = 0;
+                }
+            }
+            tsi_DeAllocMem(font->mem, table);
+        }
+    }
+
+    gi->rowBytes = (uint32)rowBytes;
+    gi->baseAddr = bitmap;
+    if ((uint8)mode != 0xff) {
+        if ((flags & 0xf000) != 0
+            || gi->substitutePpemX != gi->ppemX
+            || gi->substitutePpemY != gi->ppemY)
+            ScaleBits(font->mem, gi, (uint8)mode, flags);
     }
 }
 

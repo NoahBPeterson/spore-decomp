@@ -44,6 +44,7 @@ struct IRefLite;
 extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+bool FUN_00d317e0(int);  // 0x00d317e0  (defined in SPCreatureInputStrategy.cpp)
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
@@ -396,6 +397,84 @@ extern "C" u32 FUN_00d38780() throw(...)
         return 0xfd159d91;
     return 0xb9de15f2;
 }
+
+// items of slice s00d39000 (UI widget flag setter).  Stand-in names carry the address so the real
+// EA::UTFWin::Window header (which defines `Window`, a name listed in tools/ci/no_copies.txt) is not copied.
+namespace port_00d39010 {
+struct Target_s00d39010 {
+    int           m00;
+    unsigned      mnFlags;         // +0x04
+    char          pad08[0x54];
+    unsigned char mnMode;          // +0x5c
+};
+struct Window_s00d39010 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void SetEnabled(bool enabled);               // +0x28
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual void Slot8c();
+    virtual void Slot90();
+    virtual void Slot94();
+    virtual void Slot98();
+    virtual void Slot9c();
+    virtual void Slota0();
+    virtual void Slota4();
+    virtual void Slota8();
+    virtual Target_s00d39010* GetTarget();               // +0xac
+    virtual void Slotb0();
+    virtual void Slotb4();
+    virtual void* Query(unsigned type);                  // +0xb8
+};
+
+// @ 0x00d39010
+void SetWindowEnabled(Window_s00d39010* window, bool enabled)
+{
+    if (window) {
+        window->SetEnabled(enabled);
+        enabled &= FUN_00d317e0((int)window->Query(0x17f243b));
+        Target_s00d39010* const target = window->GetTarget();
+        if (target) {
+            if (enabled)
+                target->mnFlags |= 8;
+            else
+                target->mnFlags &= ~8u;
+            if (enabled)
+                target->mnMode = 2;
+        }
+    }
+}
+}  // namespace port_00d39010
 
 // globals this file uses, with the values the game starts with
 void* g_CreatureMissionManager = 0;  // 0x0169e230

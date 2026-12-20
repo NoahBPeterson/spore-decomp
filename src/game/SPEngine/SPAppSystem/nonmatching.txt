@@ -2,3 +2,48 @@
 007e5f60 56 GetAsyncKeyState result materialisation (cwde+sar 15) not reproduced by any of ~6 source spellings; rest identical
 007e8760 269 complete LoadPlugins; WString copy ctor/EH state stores differ
 007e89c0 286 complete vector<AutoRefCount>::DoInsertValue; EH unwind-state stores differ; difftest WEAK with --alias 0.5 --inputs 600 (197 valid, 45.7% coverage, no mismatch; 0 valid without --alias) after annotating operator_new/operator_delete__/kEastlAllocFile
+011bc410  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
+011bc920  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
+011bcac0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
+011bcef0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
+011bd580  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/ssl_rsa.c TU
+011bd660  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/ssl_rsa.c TU
+011bd6c0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/ssl_rsa.c TU
+011bd7d0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/ssl_rsa.c TU
+011bd900  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream crypto/evp/p_verify.c TU
+011bdaf0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream crypto/evp/p_sign.c TU
+011bdc90  0  migrate: byte-exact in match/slices/s011bdbf0/p5_crpt.cpp, not yet in src/game: verbatim upstream crypto/evp/p5_crpt.c TU
+011be020  0  migrate: byte-exact in match/slices/s011bdbf0/p12_crpt.cpp, not yet in src/game: verbatim upstream crypto/pkcs12/p12_crpt.c TU
+011c0060  0  migrate: byte-exact in match/slices/s011bdbf0/sha256.cpp, not yet in src/game: verbatim upstream crypto/sha/sha256.c TU
+011c4d10  0  migrate: byte-exact in match/slices/s011bdbf0/des_enc.cpp, not yet in src/game: verbatim upstream crypto/des/des_enc.c TU
+011c8c30  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ui/ui_lib.c TU
+011c8e10  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ui/ui_lib.c TU
+011c8e80  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/asn1/a_gentm.c TU
+011c8ff0  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011c90e0  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/asn1/a_utctm.c TU
+011c9210  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011c9330  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011c9490  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011c9630  0  migrate: byte-exact in match/slices/s011c9630/ec_mult.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011c9fc0  0  migrate: byte-exact in match/slices/s011c9630/ec_mult.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011ca400  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011cac10  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011cac20  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011cae60  0  migrate: byte-exact in match/slices/s011cae60/bn_exp2.cpp, not yet in src/game: verbatim upstream crypto/bn/bn_exp2.c TU
+011cb950  0  migrate: byte-exact in match/slices/s011cae60/ec2_mult.cpp, not yet in src/game: verbatim upstream crypto/ec/ec2_mult.c TU
+011cc4d0  0  migrate: byte-exact in match/slices/s011cae60/bn_gf2m.cpp, not yet in src/game: verbatim upstream crypto/bn/bn_gf2m.c TU
+011cc7b0  0  migrate: byte-exact in match/slices/s011cae60/bn_gf2m.cpp, not yet in src/game: verbatim upstream crypto/bn/bn_gf2m.c TU
+011ccc00  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011ccd50  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011ccda0  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011ccde0  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011cce30  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011cce70  0  migrate: byte-exact in match/slices/s011cae60/ecp_mont.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_mont.c TU
+011ccef0  0  migrate: byte-exact in match/slices/s011cae60/ecp_nist.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_nist.c TU
+011cd030  0  migrate: byte-exact in match/slices/s011cae60/ecp_nist.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_nist.c TU
+011cf390  0  migrate: byte-exact in match/slices/s011cf390/conf_def.cpp, not yet in src/game: verbatim upstream crypto/conf/conf_def.c TU
+011cf910  0  migrate: byte-exact in match/slices/s011cf390/conf_def.cpp, not yet in src/game: verbatim upstream crypto/conf/conf_def.c TU
+011d21d0  0  migrate: byte-exact in match/slices/s011cf390/rmd_dgst.cpp, not yet in src/game: verbatim upstream crypto/ripemd/rmd_dgst.c TU
+011d77e0  0  migrate: byte-exact in match/slices/s011cf390/sha_dgst.cpp, not yet in src/game: verbatim upstream crypto/sha/sha_dgst.c TU
+011d8190  0  migrate: byte-exact in match/slices/s011d7de0/p12_key.cpp, not yet in src/game: verbatim upstream crypto/pkcs12/p12_key.c TU
+011db540  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: verbatim upstream crypto/ec/ecp_smpl.c TU

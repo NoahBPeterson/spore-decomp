@@ -449,6 +449,7 @@ struct cFourStrings {
     ~cFourStrings();
 };
 struct cMsgBaseA { virtual ~cMsgBaseA() {} virtual int AddRef(); virtual int Release(); int mRefCount; cMsgBaseA() : mRefCount(0) {} };
+// @ 0x0063f3e0 ??_GcPhotoMsg@@UAEPAXI@Z   (compiler-generated scalar deleting destructor)
 struct cPhotoMsg : cMsgBaseA {
     uint32_t mId;            // +8
     uint32_t mWidth;         // +0xC
