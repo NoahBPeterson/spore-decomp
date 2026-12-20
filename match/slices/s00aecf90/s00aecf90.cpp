@@ -1364,483 +1364,86 @@ void* ServiceObj::Destroy(int flags)
     return this;
 }
 
-// @ 0x00aed580  (379 bytes)
-__declspec(naked) void FUN_00aed580()
-{
-    __asm {
-        _emit 0x83
-        _emit 0xEC
-        _emit 0x28
-        // sub esp, 0x28
-        _emit 0x8B
-        _emit 0x44
-        _emit 0x24
-        _emit 0x30
-        // mov eax, dword ptr [esp + 0x30]
-        _emit 0x8B
-        _emit 0x08
-        // mov ecx, dword ptr [eax]
-        _emit 0x8B
-        _emit 0x50
-        _emit 0x04
-        // mov edx, dword ptr [eax + 4]
-        _emit 0x53
-        // push ebx
-        _emit 0x8B
-        _emit 0x58
-        _emit 0x0C
-        // mov ebx, dword ptr [eax + 0xc]
-        _emit 0x55
-        // push ebp
-        _emit 0x8B
-        _emit 0x68
-        _emit 0x10
-        // mov ebp, dword ptr [eax + 0x10]
-        _emit 0x56
-        // push esi
-        _emit 0x8B
-        _emit 0x74
-        _emit 0x24
-        _emit 0x38
-        // mov esi, dword ptr [esp + 0x38]
-        _emit 0x23
-        _emit 0x4E
-        _emit 0x14
-        // and ecx, dword ptr [esi + 0x14]
-        _emit 0x23
-        _emit 0x56
-        _emit 0x18
-        // and edx, dword ptr [esi + 0x18]
-        _emit 0x23
-        _emit 0x5E
-        _emit 0x20
-        // and ebx, dword ptr [esi + 0x20]
-        _emit 0x23
-        _emit 0x6E
-        _emit 0x24
-        // and ebp, dword ptr [esi + 0x24]
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0x78
-        _emit 0x08
-        // mov edi, dword ptr [eax + 8]
-        _emit 0x23
-        _emit 0x7E
-        _emit 0x1C
-        // and edi, dword ptr [esi + 0x1c]
-        _emit 0x89
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x10
-        // mov dword ptr [esp + 0x10], ecx
-        _emit 0x89
-        _emit 0x54
-        _emit 0x24
-        _emit 0x14
-        // mov dword ptr [esp + 0x14], edx
-        _emit 0x89
-        _emit 0x7C
-        _emit 0x24
-        _emit 0x18
-        // mov dword ptr [esp + 0x18], edi
-        _emit 0x89
-        _emit 0x5C
-        _emit 0x24
-        _emit 0x1C
-        // mov dword ptr [esp + 0x1c], ebx
-        _emit 0x89
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x20
-        // mov dword ptr [esp + 0x20], ebp
-        _emit 0x33
-        _emit 0xC9
-        // xor ecx, ecx
-        _emit 0x83
-        _emit 0x7C
-        _emit 0x8C
-        _emit 0x10
-        _emit 0x00
-        // cmp dword ptr [esp + ecx*4 + 0x10], 0
-        _emit 0x0F
-        _emit 0x85
-        _emit 0x22
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // jne 0xaed6ef
-        _emit 0x41
-        // inc ecx
-        _emit 0x83
-        _emit 0xF9
-        _emit 0x05
-        // cmp ecx, 5
-        _emit 0x72
-        _emit 0xEF
-        // jb 0xaed5c2
-        _emit 0x8B
-        _emit 0x10
-        // mov edx, dword ptr [eax]
-        _emit 0x8B
-        _emit 0x78
-        _emit 0x04
-        // mov edi, dword ptr [eax + 4]
-        _emit 0x8B
-        _emit 0x58
-        _emit 0x08
-        // mov ebx, dword ptr [eax + 8]
-        _emit 0x8B
-        _emit 0x68
-        _emit 0x0C
-        // mov ebp, dword ptr [eax + 0xc]
-        _emit 0x23
-        _emit 0x6E
-        _emit 0x0C
-        // and ebp, dword ptr [esi + 0xc]
-        _emit 0x8B
-        _emit 0x40
-        _emit 0x10
-        // mov eax, dword ptr [eax + 0x10]
-        _emit 0x8B
-        _emit 0x0E
-        // mov ecx, dword ptr [esi]
-        _emit 0x23
-        _emit 0x7E
-        _emit 0x04
-        // and edi, dword ptr [esi + 4]
-        _emit 0x23
-        _emit 0x5E
-        _emit 0x08
-        // and ebx, dword ptr [esi + 8]
-        _emit 0x33
-        _emit 0x7E
-        _emit 0x04
-        // xor edi, dword ptr [esi + 4]
-        _emit 0x33
-        _emit 0x5E
-        _emit 0x08
-        // xor ebx, dword ptr [esi + 8]
-        _emit 0x23
-        _emit 0xD1
-        // and edx, ecx
-        _emit 0x89
-        _emit 0x44
-        _emit 0x24
-        _emit 0x20
-        // mov dword ptr [esp + 0x20], eax
-        _emit 0x8B
-        _emit 0x46
-        _emit 0x10
-        // mov eax, dword ptr [esi + 0x10]
-        _emit 0x21
-        _emit 0x44
-        _emit 0x24
-        _emit 0x20
-        // and dword ptr [esp + 0x20], eax
-        _emit 0x33
-        _emit 0xCA
-        // xor ecx, edx
-        _emit 0x89
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x30
-        // mov dword ptr [esp + 0x30], ebp
-        _emit 0x89
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x1C
-        // mov dword ptr [esp + 0x1c], ebp
-        _emit 0x8B
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x20
-        // mov ebp, dword ptr [esp + 0x20]
-        _emit 0x89
-        _emit 0x54
-        _emit 0x24
-        _emit 0x24
-        // mov dword ptr [esp + 0x24], edx
-        _emit 0x8B
-        _emit 0x54
-        _emit 0x24
-        _emit 0x30
-        // mov edx, dword ptr [esp + 0x30]
-        _emit 0x33
-        _emit 0x56
-        _emit 0x0C
-        // xor edx, dword ptr [esi + 0xc]
-        _emit 0x33
-        _emit 0xE8
-        // xor ebp, eax
-        _emit 0x89
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x10
-        // mov dword ptr [esp + 0x10], ecx
-        _emit 0x89
-        _emit 0x7C
-        _emit 0x24
-        _emit 0x14
-        // mov dword ptr [esp + 0x14], edi
-        _emit 0x89
-        _emit 0x5C
-        _emit 0x24
-        _emit 0x18
-        // mov dword ptr [esp + 0x18], ebx
-        _emit 0x89
-        _emit 0x54
-        _emit 0x24
-        _emit 0x1C
-        // mov dword ptr [esp + 0x1c], edx
-        _emit 0x89
-        _emit 0x6C
-        _emit 0x24
-        _emit 0x20
-        // mov dword ptr [esp + 0x20], ebp
-        _emit 0x33
-        _emit 0xC0
-        // xor eax, eax
-        _emit 0x83
-        _emit 0x7C
-        _emit 0x84
-        _emit 0x10
-        _emit 0x00
-        // cmp dword ptr [esp + eax*4 + 0x10], 0
-        _emit 0x0F
-        _emit 0x85
-        _emit 0xB4
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // jne 0xaed6ef
-        _emit 0x40
-        // inc eax
-        _emit 0x83
-        _emit 0xF8
-        _emit 0x05
-        // cmp eax, 5
-        _emit 0x72
-        _emit 0xEF
-        // jb 0xaed630
-        _emit 0x8B
-        _emit 0x7E
-        _emit 0x78
-        // mov edi, dword ptr [esi + 0x78]
-        _emit 0x2B
-        _emit 0x7E
-        _emit 0x74
-        // sub edi, dword ptr [esi + 0x74]
-        _emit 0x33
-        _emit 0xDB
-        // xor ebx, ebx
-        _emit 0xC1
-        _emit 0xFF
-        _emit 0x02
-        // sar edi, 2
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x27
-        // jle 0xaed677
-        _emit 0x8B
-        _emit 0x4E
-        _emit 0x74
-        // mov ecx, dword ptr [esi + 0x74]
-        _emit 0x8B
-        _emit 0x04
-        _emit 0x99
-        // mov eax, dword ptr [ecx + ebx*4]
-        _emit 0x50
-        // push eax
-        call FUN_01002bd0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00bfc5f0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00fe4180
-        _emit 0x84
-        _emit 0xC0
-        // test al, al
-        _emit 0x0F
-        _emit 0x84
-        _emit 0x7D
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // je 0xaed6ef
-        _emit 0x43
-        // inc ebx
-        _emit 0x3B
-        _emit 0xDF
-        // cmp ebx, edi
-        _emit 0x7C
-        _emit 0xD9
-        // jl 0xaed650
-        _emit 0x8B
-        _emit 0xBE
-        _emit 0xA0
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov edi, dword ptr [esi + 0xa0]
-        _emit 0x2B
-        _emit 0xBE
-        _emit 0x9C
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // sub edi, dword ptr [esi + 0x9c]
-        _emit 0x33
-        _emit 0xDB
-        // xor ebx, ebx
-        _emit 0xC1
-        _emit 0xFF
-        _emit 0x02
-        // sar edi, 2
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x23
-        // jle 0xaed6af
-        _emit 0x8D
-        _emit 0x64
-        _emit 0x24
-        _emit 0x00
-        // lea esp, [esp]
-        _emit 0x8B
-        _emit 0x96
-        _emit 0x9C
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov edx, dword ptr [esi + 0x9c]
-        _emit 0x8B
-        _emit 0x04
-        _emit 0x9A
-        // mov eax, dword ptr [edx + ebx*4]
-        _emit 0x50
-        // push eax
-        call FUN_00feb9f0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00fee930
-        _emit 0x84
-        _emit 0xC0
-        // test al, al
-        _emit 0x74
-        _emit 0x45
-        // je 0xaed6ef
-        _emit 0x43
-        // inc ebx
-        _emit 0x3B
-        _emit 0xDF
-        // cmp ebx, edi
-        _emit 0x7C
-        _emit 0xE1
-        // jl 0xaed690
-        _emit 0x8B
-        _emit 0xBE
-        _emit 0xB4
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov edi, dword ptr [esi + 0xb4]
-        _emit 0x2B
-        _emit 0xBE
-        _emit 0xB0
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // sub edi, dword ptr [esi + 0xb0]
-        _emit 0x33
-        _emit 0xDB
-        // xor ebx, ebx
-        _emit 0xC1
-        _emit 0xFF
-        _emit 0x02
-        // sar edi, 2
-        _emit 0x85
-        _emit 0xFF
-        // test edi, edi
-        _emit 0x7E
-        _emit 0x1F
-        // jle 0xaed6e3
-        _emit 0x8B
-        _emit 0x86
-        _emit 0xB0
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov eax, dword ptr [esi + 0xb0]
-        _emit 0x8B
-        _emit 0x04
-        _emit 0x98
-        // mov eax, dword ptr [eax + ebx*4]
-        _emit 0x50
-        // push eax
-        call FUN_00feb9f0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00fee930
-        _emit 0x84
-        _emit 0xC0
-        // test al, al
-        _emit 0x75
-        _emit 0x11
-        // jne 0xaed6ef
-        _emit 0x43
-        // inc ebx
-        _emit 0x3B
-        _emit 0xDF
-        // cmp ebx, edi
-        _emit 0x7C
-        _emit 0xE1
-        // jl 0xaed6c4
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x5D
-        // pop ebp
-        _emit 0xB0
-        _emit 0x01
-        // mov al, 1
-        _emit 0x5B
-        // pop ebx
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x28
-        // add esp, 0x28
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x5D
-        // pop ebp
-        _emit 0x32
-        _emit 0xC0
-        // xor al, al
-        _emit 0x5B
-        // pop ebx
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x28
-        // add esp, 0x28
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
+// ---------------------------------------------------------------------------
+// 0x00aed580: the same code as 0x00aed580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00aed580 {
+struct Bits160 {
+    unsigned mWord[5];
+    Bits160& operator&=(const Bits160& x)
+    {
+        for (unsigned i = 0; i < 5; i++)
+            mWord[i] &= x.mWord[i];
+        return *this;
     }
+    Bits160& operator^=(const Bits160& x)
+    {
+        for (unsigned i = 0; i < 5; i++)
+            mWord[i] ^= x.mWord[i];
+        return *this;
+    }
+    bool any() const
+    {
+        for (unsigned i = 0; i < 5; i++) {
+            if (mWord[i])
+                return true;
+        }
+        return false;
+    }
+};
+inline Bits160 operator&(const Bits160& a, const Bits160& b) { return Bits160(a).operator&=(b); }
+inline Bits160 operator^(const Bits160& a, const Bits160& b) { return Bits160(a).operator^=(b); }
+struct IdVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    unsigned operator[](int n) const { return mpBegin[n]; }
+};
+struct cTechInfo {
+    bool IsUnlocked();                                              // 0x00fe4180
+};
+struct cTechTree {
+    cTechInfo* Find(unsigned id);                                   // 0x00bfc5f0
+};
+cTechTree* TechTree();                                              // 0x01002bd0
+struct cBadgeManager {
+    bool HasBadge(unsigned id);                                     // 0x00fee930
+};
+cBadgeManager* BadgeManager();                                      // 0x00feb9f0
+struct cToolRequirements {
+    Bits160  mRequired;                 // +0x00
+    Bits160  mForbidden;                // +0x14
+    char     mPad28[0x74 - 0x28];
+    IdVector mTechs;                    // +0x74
+    char     mPad80[0x9c - 0x80];
+    IdVector mBadges;                   // +0x9c
+    char     mPada8[0xb0 - 0xa8];
+    IdVector mForbiddenBadges;          // +0xb0
+};
+
+// @ 0x00aed580
+bool __stdcall CanUse(const cToolRequirements* pReq, const Bits160& flags)
+{
+    if ((flags & pReq->mForbidden).any())
+        return false;
+    if (((flags & pReq->mRequired) ^ pReq->mRequired).any())
+        return false;
+    const int nTechs = pReq->mTechs.size();
+    for (int i = 0; i < nTechs; ++i) {
+        if (!TechTree()->Find(pReq->mTechs[i])->IsUnlocked())
+            return false;
+    }
+    const int nBadges = pReq->mBadges.size();
+    for (int i = 0; i < nBadges; ++i) {
+        if (!BadgeManager()->HasBadge(pReq->mBadges[i]))
+            return false;
+    }
+    const int nForbidden = pReq->mForbiddenBadges.size();
+    for (int i = 0; i < nForbidden; ++i) {
+        if (BadgeManager()->HasBadge(pReq->mForbiddenBadges[i]))
+            return false;
+    }
+    return true;
 }
+}  // namespace port_00aed580
