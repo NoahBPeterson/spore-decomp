@@ -6,6 +6,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
+#include "EA/Text/Typesetter.h"
 #include <new>
 #include <intrin.h>
 struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -18,10 +19,6 @@ struct VObj;
 extern "C" void* FUN_005febd0(VObj*) throw(...);  // 0x005febd0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct TextStyle; } }
-namespace EA { namespace Text {
-struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
-    unsigned int LayoutLine(wchar_t const*, unsigned int, float, float, EA::Text::TextStyle const*);  // 0x0089db20
-}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -96,10 +93,6 @@ struct IMEProxyShutdown { };
 
 struct SubObj {
     void* Get();
-};
-
-struct TS {
-    void* GetLineLayout();
 };
 
 struct IMECompWindow {                 // subobject at +0x20c
@@ -430,10 +423,10 @@ struct TextSize2 {
 extern "C" TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter) throw(...)
 {
     if (text != 0 && len != 0) {
-        TS* ts = (TS*)typesetter;
-        ((EA::Text::Typesetter*)ts)->LayoutLine((wchar_t const*)text, style, 0.0f, 0.0f, (EA::Text::TextStyle const*)len);
-        LineLayout* ll = (LineLayout*)ts->GetLineLayout();
-        return TextSize2(ll->mLineMetrics.mfSpace, ll->mLineMetrics.mfBaseline - ll->mLineMetrics.mfDescent);
+        EA::Text::Typesetter* ts = (EA::Text::Typesetter*)typesetter;
+        ts->LayoutLine((wchar_t const*)text, style, 0.0f, 0.0f, (EA::Text::TextStyle const*)len);
+        EA::Text::LineLayout& ll = ts->GetLineLayout();
+        return TextSize2(ll.mLineMetrics.mfSpace, ll.mLineMetrics.mfBaseline - ll.mLineMetrics.mfDescent);
     }
     return TextSize2(0.0f, 0.0f);
 }

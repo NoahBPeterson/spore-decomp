@@ -96,7 +96,7 @@ struct cSPUILayout_s0060_4890 {
 namespace SPUIHelpers {
 void* __stdcall GetLayoutManager(uint32_t id);  // 0x805070
 }
-struct cSPUILayoutManager_s0060_4890 {
+struct cSPUILayoutManager_s0060_4890 : public cSPUILayoutManager {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
   virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
@@ -142,6 +142,23 @@ class cSPVerbIconRollover_s0060_4890 : public cSPUIPropertyLayout_s0060_4890 {
 };
 // ---- items of slice s00604890 end
 
+typedef IWindow_s0060_4890 VerbIconWindow;
+typedef cSPUILayoutManager_s0060_4890 VerbIconLayoutMgr;
+typedef cSPUIPropertyLayout_s0060_4890 VerbIconPropLayout;
+
+// The real getter takes a world id; the retail call at 0x00605340 emits the
+// no-arg spelling, so forward it here without changing the caller's bytes.
+__declspec(noinline) VerbIconWindow* VerbIconLayoutMgr::GetWorldMainWindow()
+{
+  return (VerbIconWindow*)cSPUILayoutManager::GetWorldMainWindow(0x5b598f6u);
+}
+
+// Same for the base Init (0x00828250): keep the caller's direct-call shape.
+__declspec(noinline) bool VerbIconPropLayout::Init()
+{
+  return ((cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init();
+}
+
 // @ 0x006051d0
 cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890()
 {
@@ -161,7 +178,7 @@ cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890(uint32_t a)
 // @ 0x00605270
 void cSPVerbIconRollover_s0060_4890::Shutdown()
 {
-  IWindow_s0060_4890* const w = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
+  IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
   if (w) {
     if (w->GetParent10()) w->GetParent10()->RemoveChild(w);
   }
@@ -171,7 +188,7 @@ void cSPVerbIconRollover_s0060_4890::Shutdown()
 // @ 0x006052c0
 void cSPVerbIconRollover_s0060_4890::SetVisibility(uint32_t windowID, uint32_t arg2)
 {
-  IWindow_s0060_4890* const w = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(windowID, 1));
+  IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(windowID, 1));
   if (w) w->SetFlag(1, arg2);
 }
 
@@ -180,7 +197,7 @@ bool cSPVerbIconRollover_s0060_4890::Init()
 {
   const bool result = cSPUIPropertyLayout_s0060_4890::Init();
   if (result) {
-    IWindow_s0060_4890* const w = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
+    IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
     if (w) {
       ((CPL*)this)->SetFlag(0);
       cSPUILayoutManager_s0060_4890* const mgr = (cSPUILayoutManager_s0060_4890*)SPUIHelpers::GetLayoutManager(0x5b598f6u);
@@ -219,13 +236,13 @@ extern const float g_1485378;   // 0x01485378
 // @ 0x006053a0
 void cSPVerbIconRollover_s0060_4890::Layout()
 {
-  IWindow_s0060_4890* __restrict root = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
+  IWindow_s0060_4890* __restrict root = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
   if (!root) return;
   float y = 0.0f;
-  IWindow_s0060_4890* const icon = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d982f8u, 1));
+  IWindow_s0060_4890* const icon = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d982f8u, 1));
   if (icon && (icon->GetFlag28() & 1)) {
-    IWindow_s0060_4890* const w3 = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x331cc0eu, 1));
-    IWindow_s0060_4890* const w4 = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d97708u, 1));
+    IWindow_s0060_4890* const w3 = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x331cc0eu, 1));
+    IWindow_s0060_4890* const w4 = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d97708u, 1));
     float h1 = 0.0f, h2 = 0.0f;
     Rect_s0060_53a0 area = *(Rect_s0060_53a0*)icon->GetRect();
     float oldW3 = 0.0f, newW3 = 0.0f, oldW4 = 0.0f, newW4 = 0.0f;
@@ -261,7 +278,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
       root->SetArea(&rect.x0);
     }
   }
-  IWindow_s0060_4890* const w5 = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d97710u, 1));
+  IWindow_s0060_4890* const w5 = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4d97710u, 1));
   if (w5 && (w5->GetFlag28() & 1)) {
     Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w5->GetRect();
     float bottom = rect.y1 - rect.y0;
@@ -271,7 +288,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
     w5->SetArea(&rect.x0);
     y = bottom + g_f1486110;
   }
-  IWindow_s0060_4890* const w6 = ((IWindow_s0060_4890*)((cSPUILayout*)&mLayout)->FindWindowByID(0x331cc0fu, 1));
+  IWindow_s0060_4890* const w6 = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x331cc0fu, 1));
   if (w6 && (w6->GetFlag28() & 1)) {
     ((IWindowText_s0060_53a0*)w6->Cast(0xf15f4bdu))->SetVisible(1);
     Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w6->GetRect();

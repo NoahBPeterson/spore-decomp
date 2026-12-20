@@ -255,7 +255,6 @@ __declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
 
 // Support for the machine-shaped EvalRealFactor (0x0083e160).
 extern "C" void __cdecl FUN_0083ce90(...);            // 0x0083ce90 DiscardWhiteSpace
-struct C_0083dd70 { double FUN_0083dd70(unsigned int); };
 struct C_0083e160 { double FUN_0083e160(unsigned int); };
 
 struct ExprAlloc {
@@ -861,7 +860,7 @@ extern "C" float __fastcall FUN_0083e160(char* self, int edx_unused, float a4)
     (void)edx_unused;
     t1001 = (int)((int)(*(int*)&a4));
     t1004 = (int)((int)(self));
-    t3 = (double)((C_0083dd70*)((int)(self)))->FUN_0083dd70((unsigned int)(t1001));
+    t3 = (double)((cExpression*)((int)(self)))->EvalSignedRealNumber(*(char const**)(t1001));
     *(float*)&(a4) = (float)(t3);
     FUN_0083ce90((unsigned int)(t1001));
     t1011 = (int)(*(int*)((char*)(t1001)));

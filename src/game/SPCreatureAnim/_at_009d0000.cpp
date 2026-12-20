@@ -23,50 +23,25 @@ using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPCreatureAnim/GaitDynamics.h"
+#include "EA/ArgScript/cArguments.h"
 #include "SPCreatureAnim/GaitRecord.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
-namespace nSPCreatureAnim {
-struct GaitStyleBlender {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void BuildStops(int, void*, void*, void*, int*);  // 0x009d24c0
-}; }
 struct HostI {  // defined in SPCreatureAnim/_at_009cfd40.cpp
     bool FUN_009d0c10();  // 0x009d0c10
 };
 void operator delete[](void*);  // 0x00f47380
 namespace nSPCreatureAnim { struct RetailGaitParams; }
 namespace nSPCreatureAnim {
-struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void UpdateFootOffset(nSPCreatureAnim::RetailGaitParams*);  // 0x009d42b0
-    void UpdateOrbit(nSPCreatureAnim::RetailGaitParams*);  // 0x009d46d0
-    void UpdateSwingOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5600
-    void UpdateStanceOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5b50
-}; }
-namespace nSPCreatureAnim {
 struct Solver {  // defined in SPCreatureAnim/creature.cpp
     int FindMinIndex(int*, int*);  // 0x009b57b0
-}; }
-namespace nSPCreatureAnim {
-struct GaitLocomotion {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    float GetTurnFactor(rw::math::fpu::Vector3Template<float, 0>*);  // 0x009d3840
 }; }
 struct PhaseGroup;
 namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
     void DestroyValues(PhaseGroup*, PhaseGroup*);  // 0x009c3240
 };
-namespace nSPCreatureAnim {
-struct FootPair {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void BlendFeet(float*, float*, nSPCreatureAnim::RetailDynamicsFoot*, nSPCreatureAnim::RetailDynamicsFoot*, float, float, float*);  // 0x009cfb00
-}; }
-namespace nSPCreatureAnim {
-struct Host40 {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void ApplyVelocity(float*, void*, float);  // 0x009cfd40
-}; }
-namespace nSPCreatureAnim {
-struct HostBC {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void ComputeFootBounds(float*, float*, float*, float*, float*, float*);  // 0x009cfdc0
-}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double iat_floor(double);  // 0x011e0906
 typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
@@ -698,7 +673,6 @@ struct Ent
     void  FnCeec0(float* out, float v);                                   // 0x009ceec0
     void  FnCf080(Ent* p, float a, float b);                              // 0x009cf080
     void  Fn49b0(Ent* p, float a, float b);                               // 0x009d49b0
-    void  Fn52f0(Ent* p, float a, float b, float c, float d, float e, float f); // 0x009d52f0
 };
 // ---- items of slice s009d5600 end
 
@@ -1285,8 +1259,7 @@ struct Curve760 {
 void  FUN_009dc760(Curve760* c, char* dst);               // 0x009dc760  CopyInto
 
 // The ArgScript argument block.  MainArguments returns the raw 32-bit argument array.
-struct cArguments {
-    u32* MainArguments(int n);                            // 0x00838320
+struct cArguments : EA::ArgScript::cArguments {
 };
 
 // The evaluated float object: picks the +0x98 vtable slot (a thiscall returning float).
@@ -2807,7 +2780,8 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
             float r = t / span;
             float r2 = g_1485378;
             if (r > g_1485378) { r2 = r; if (r > DAT_01485720) r2 = DAT_01485720; }
-            Fn52f0(p, scl, r2, q3, q4, q5, q6);
+            rw::math::fpu::Vector3Template<float, 0> drive = {q4, q5, q6};
+            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateSpin((nSPCreatureAnim::RetailGaitParams*)p, scl, r2, q3, drive);
             ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateStanceOrient((nSPCreatureAnim::RetailGaitParams*)p, r2);
         }
 
@@ -4924,7 +4898,7 @@ void __thiscall Track2_s009d_d6a0::Grids(void* dstp)
 // @ 0x009ddca0
 void Self::Cmd3(cArguments* args)
 {
-    u32* a = args->MainArguments(3);
+    char const* const* a = args->MainArguments(3);
     for (int i = 0; i < 3; ++i) {
         float* d = (float*)(*(u8**)((u8*)mOwner + 4) + 0x7c) + i;
         *d = mEval->Eval((i32)a[i]);
@@ -4934,7 +4908,7 @@ void Self::Cmd3(cArguments* args)
 // @ 0x009ddcf0
 void Self::Cmd4(cArguments* args)
 {
-    u32* a = args->MainArguments(4);
+    char const* const* a = args->MainArguments(4);
     for (int i = 0; i < 4; ++i) {
         float* d = (float*)(*(u8**)((u8*)mOwner + 4) + 0x24) + i;
         *d = mEval->Eval((i32)a[i]);
@@ -4948,7 +4922,7 @@ void Self::CmdTable8(cArguments* args)
     i32 mode = *(i32*)(base + 0xc4);
 
     if (mode == 0) {
-        u32* a = args->MainArguments(6);
+        char const* const* a = args->MainArguments(6);
         u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
                     + *(i32*)(base + 0xd4) - 0x28;
         for (i32 r = 0; r < 3; ++r) {
@@ -4959,7 +4933,7 @@ void Self::CmdTable8(cArguments* args)
             p += 0x10;
         }
     } else if (mode == 1) {
-        u32* a = args->MainArguments(8);
+        char const* const* a = args->MainArguments(8);
         u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
                     + *(i32*)(base + 0xe8) - 0x38;
         for (i32 r = 0; r < 4; ++r) {
@@ -4970,7 +4944,7 @@ void Self::CmdTable8(cArguments* args)
             p += 0x10;
         }
     } else if (mode == 2) {
-        u32* a = args->MainArguments(2);
+        char const* const* a = args->MainArguments(2);
         u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
                     + *(i32*)(base + 0xfc) - 0x1c;
         for (i32 c = 0; c < 2; ++c) {
@@ -4987,7 +4961,7 @@ void Self::CmdTable16(cArguments* args)
     i32 mode = *(i32*)(base + 0xc4);
 
     if (mode == 0) {
-        u32* a = args->MainArguments(3);
+        char const* const* a = args->MainArguments(3);
         u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
                     + *(i32*)(base + 0xd4) - 0x26;
         for (i32 i = 0; i < 3; ++i) {
@@ -4995,7 +4969,7 @@ void Self::CmdTable16(cArguments* args)
             *(u16*)(p + i * 0x10) = (u16)(i32)f;
         }
     } else if (mode == 1) {
-        u32* a = args->MainArguments(4);
+        char const* const* a = args->MainArguments(4);
         u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
                     + *(i32*)(base + 0xe8) - 0x36;
         for (i32 i = 0; i < 4; ++i) {
@@ -5003,7 +4977,7 @@ void Self::CmdTable16(cArguments* args)
             *(u16*)(p + i * 0x10) = (u16)(i32)f;
         }
     } else if (mode == 2) {
-        u32* a = args->MainArguments(1);
+        char const* const* a = args->MainArguments(1);
         u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
                     + *(i32*)(base + 0xfc) - 6;
         float f = mEval->Eval((i32)a[0]);

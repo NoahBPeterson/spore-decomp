@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 namespace EA { namespace Audio { namespace Eapd { bool x_gui_setup(); } } }  // 0x00a4c610
 namespace EA { namespace Audio { namespace Eapd { bool x_coll_all_setup(); } } }  // 0x00a598d0
 namespace EA { namespace Audio { namespace Eapd { bool x_time_setup(); } } }  // 0x00a60470
@@ -113,15 +115,6 @@ extern "C" bool x_menu_setup() throw(...);
 // ---- items of slice s00a510e0 end
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct t_symbol { int s_thing; const char* s_name; };   // 8 bytes: hash, then the name
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
-                        int size, int flags, int a1);                       // 0xa48e50 (6-arg)
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -132,23 +125,16 @@ extern "C" unsigned char __cdecl FUN_00a47f30(void* cls, void* fn) throw(...);  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl class_sethelpsymbol(void* cls, t_symbol helpname);   // 0xa47fc0
+void  __cdecl class_sethelpsymbol(t_class* cls, t_symbol helpname);   // 0xa47fc0
+t_class* spMtofClass = 0;        // 0x167550c
+t_class* spFtomClass = 0;        // 0x1675500
+t_class* spPowtodbClass = 0;     // 0x1675504
+t_class* spRmstodbClass = 0;     // 0x1675510
+t_class* spDbtopowClass = 0;     // 0x1675514
+t_class* spDbtormsClass = 0;     // 0x1675508
 }
 }
 }
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
-}
-}
-}
-void* spMtofClass = 0;           // 0x167550c
-void* spFtomClass = 0;           // 0x1675500
-void* spPowtodbClass = 0;        // 0x1675504
-void* spRmstodbClass = 0;        // 0x1675510
-void* spDbtopowClass = 0;        // 0x1675514
-void* spDbtormsClass = 0;        // 0x1675508
 // ---- items of slice s00a52080 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -198,7 +184,7 @@ bool x_acoustics_setup()
   t_symbol tmp;
   t_symbol help = *gensym(&tmp, "acoustics.pd");
   unsigned char r = 1;
-  void* c;
+  t_class* c;
 
   c = class_new(*gensym(&tmp, "mtof"), (void*)FUN_00a52080, 0, 0x28, 0, 0);
   spMtofClass = c;

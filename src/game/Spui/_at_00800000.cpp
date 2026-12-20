@@ -14,6 +14,7 @@ extern "C" char g_1417bc0[];
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/AllocAligned.h"
 #include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -28,7 +29,7 @@ void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
@@ -59,7 +60,6 @@ struct C_802890 { void* f(void* want); };
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern "C" char g_15446c8;  // 0x015446c8
 extern "C" void*  GetManager_00957f30() throw(...);                         // 0x00957f30
-extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 static const float g_half_1471064 = 0.5f;   // 0x01471064
 static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
 struct WM {
@@ -872,8 +872,8 @@ void ModalBind::Fn(IWin* w)
     if (mgr->w1())
         mgr->w19(0, mgr->w1());
     mgr->w19(0, w);
-    void* alloc = GetDefaultAllocator_009512c0();
-    int* raw = (int*)op_new(0xc, 4, "cDoModalWinProc", alloc);
+    EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
+    int* raw = (int*)AllocAligned(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {
         *(void* volatile*)&raw[1] = (void*)g_13fa72c;

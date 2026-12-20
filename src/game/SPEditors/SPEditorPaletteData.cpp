@@ -27,6 +27,8 @@
 #include "SP/cSPPaletteItemUI.h"
 #include "SP/cSPPaletteItemUISelectable.h"
 #include "cSPUIPropertyLayout.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 #include <new>
 struct IP_005c8480;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -310,10 +312,6 @@ class sp_vector {
   T* end() { return mpEnd; }
 };  // namespace eastl
 }
-struct Property {
-  char pad[0x12];
-  unsigned short mType;  // +0x12
-};
 namespace EA {
 namespace ResourceMan {
 class IResourceManager {
@@ -325,29 +323,13 @@ class IResourceManager {
 }
 EA::ResourceMan::IResourceManager* ResourceManager();  // 0x008de1a0
 namespace SP {
-class cPropertyList_s005c_6340 {
- public:
-  virtual int AddRef();
-  virtual int Release();
-  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-  virtual bool GetProperty(uint32_t id, Property*& result);  // +0x24
-};
+bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-class IPropertyManager {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s005c_6340** result);  // +0x2c
-};
+extern "C" bool GetPropertyAsKeyGroup(cPropertyList const* list, uint32_t id, uint32_t* result) throw(...);     // 0x006a12e0
 }
 namespace SP {
-IPropertyManager* PropertyManager();                                                // 0x0067de30
-}
-namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
-}
-namespace SP {
-extern "C" bool GetPropertyAsKeyGroup(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result) throw(...);     // 0x006a12e0
+                                                // 0x0067de30
 }
 namespace SP {
 enum eModelType_s005c_6340 {};
@@ -377,10 +359,10 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 };
 }
 namespace SP {
-inline bool GetIntProperty(cPropertyList_s005c_6340* list, uint32_t id, int& value) {
-  Property* prop;
-  if (list->GetProperty(id, prop) && prop->mType == 9) {
-    value = *((EA::Variant*)prop)->GetInt();
+inline bool GetIntProperty(cPropertyList* list, uint32_t id, int& value) {
+  EA::Variant const* prop;
+  if (list->GetProperty(id, &prop) && prop->mTypeId == 9) {
+    value = *prop->GetInt();
     return true;
   }
   return false;
@@ -638,8 +620,8 @@ namespace SP {
 bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
 {
   mParam3c = param3c;
-  AutoRefCount_s005c_6340<cPropertyList_s005c_6340> list;
-  IPropertyManager* pm = PropertyManager();
+  AutoRefCount_s005c_6340<cPropertyList> list;
+  cIPropertyManager* pm = SP::PropertyManager();
   pm->GetPropertyList(key.mInstance, key.mGroup, &list.AsOutParam());
   if (list) {
     GetIntProperty(list, 0x332b28b, mThemeIndex);
@@ -652,7 +634,7 @@ bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int p
     mOptionalImageGroupID = optionalImageGroupID;
     mStartupCategory = startupCategory;
     mModelType = modelType;
-    EA::ResourceMan::IResourceManager* rm = ResourceManager();
+    EA::ResourceMan::IResourceManager* rm = ::ResourceManager();
     eastl::sp_vector<EA::ResourceMan::Key> keys;
     EA::ResourceMan::StandardFileFilter filter(0xffffffff, (uint8_t)key.mInstance | 0x406b6b00, 0xb1b104,
                                                0xffffffff);

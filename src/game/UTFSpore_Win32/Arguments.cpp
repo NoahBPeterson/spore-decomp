@@ -17,6 +17,16 @@ extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);     // 0x0052df30 (SP::cError ctor)
 
+// SP::SPVector<unsigned char>::resize is 0x006b73e0, defined in SPEngine/SPStringManager.cpp.  No header declares it,
+// so declare it here to name the real callee.  sp_vector inherits it (empty base) so mArgStorage.resize(len) calls it
+// without changing sp_vector's layout or any call site.
+namespace SP {
+template <class T>
+struct SPVector {
+    void resize(unsigned n);
+};
+}
+
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_TI_cError[];  // 0x014f9174
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -42,12 +52,11 @@ struct cOptionArgInfo {
     char  pad[3];
 };
 template <class T>
-struct sp_vector {
+struct sp_vector : SP::SPVector<unsigned char> {
     T*   mpBegin;      // +0
     T*   mpEnd;        // +4
     T*   mpCapacity;   // +8
     char mAlloc[8];    // +0xc
-    void resize(unsigned n);                       // 0x006b73e0 (char)
     void DoInsertValueP(T* pos, const T& v);       // 0x00690b80 (thiscall ret 8; pointer vector)
     void DoInsertValueO(T* pos, const T& v);       // 0x00838200 (thiscall ret 8; option vector)
     void erase(T* first, T* last) {

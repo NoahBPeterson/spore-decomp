@@ -11,6 +11,7 @@ extern "C" char g_15bbb38[];
 #include "game/types.h"
 #include "rw/audio/core/DecoderRegistry.h"
 #include "rw/audio/core/StreamPool.h"
+#include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -27,11 +28,6 @@ extern "C" int strcmp(const char*, const char*);
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
-    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
-}; } } }
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -73,14 +69,8 @@ class TimerHandle_s0113_88f0 { public:
 namespace rw {
 namespace audio {
 namespace core {
-class System_s0113_88f0 { public:
-    char pad00[0x20]; char* mpCommandBuffer; char pad24[0x90]; unsigned int mCommandIndex; // +0xb4
-void* Alloc(int size, const char* name, int align, int alloc);
-void Free(void* p, int alloc);
+class System_s0113_88f0 : public System { public:
 void RemoveTimer(TimerHandle_s0113_88f0* t);
-int Lock();
-int Unlock();
-DecoderRegistry_s0113_88f0* GetDecoderRegistry();
 };
 }
 }

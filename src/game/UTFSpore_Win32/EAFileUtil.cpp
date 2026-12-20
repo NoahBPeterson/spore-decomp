@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/IO/FileUtil.h"
+#include "EA/IO/FileStream.h"
 
 #include <windows.h>
 #include <direct.h>
@@ -29,7 +30,7 @@ struct FileStream_s00932580 {
     void Construct(const wchar_t* path);   // 0x00931e10
     void Destroy();                        // 0x00931e70
     bool Open(int a, int b, int c, int d); // 0x009318f0
-    void CloseStream();                    // 0x00931a70
+    EA::IO::FileStream mStream;            // real class, so Close resolves to EA::IO::FileStream::Close (0x00931a70)
 };
 
 static inline bool IsPathSeparator(wchar_t c)
@@ -270,7 +271,7 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
         FileStream_s00932580* fs = (FileStream_s00932580*)fsbuf;
         fs->Construct(path);
         if (fs->Open(3, 1, 1, 0)) {
-            fs->CloseStream();
+            fs->mStream.EA::IO::FileStream::Close();
             fs->Destroy();
             return true;
         }

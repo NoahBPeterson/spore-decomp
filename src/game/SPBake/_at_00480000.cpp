@@ -20,6 +20,7 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cSPEditorModel.h"
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/SPEditorManipulationUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
@@ -139,8 +140,7 @@ extern float  g_zeroC;
 extern void*  g_ringVtbl0;
 extern void*  g_ringVtbl1;
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-struct Vector3T {                       // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
+struct Vector3T : cSPVector3 {          // rw::math::fpu::Vector3Template<float,0>
     Vector3T() {}
     Vector3T(const Vector3T& v);        // 0x004098A0, out of line
     float& operator[](int i) { return (&x)[i]; }
@@ -152,14 +152,12 @@ struct cSPVector3_s0048_34d0 : Vector3T {
     cSPVector3_s0048_34d0(const cSPVector3_s0048_34d0& v) : Vector3T(v) {}
     cSPVector3_s0048_34d0(const Vector3T& v) { x = v.x; y = v.y; z = v.z; }
 };
-struct Matrix33T {                      // rw::math::fpu::Matrix33Template<float,0>
-    Vector3T xAxis, yAxis, zAxis;
+struct Matrix33T : rw::math::fpu::Matrix33Template<float,0> {  // copy at 0x0041CB40 is Assign(), not a ctor
     Matrix33T() {}
-    Matrix33T(const Matrix33T& m);      // 0x0041CB40, out of line
 };
 struct cSPMatrix3_s0048_34d0 : Matrix33T {
     cSPMatrix3_s0048_34d0() {}
-    cSPMatrix3_s0048_34d0(const cSPMatrix3_s0048_34d0& m) : Matrix33T(m) {}
+    cSPMatrix3_s0048_34d0(const cSPMatrix3_s0048_34d0& m) { this->Assign(m); }
 };
 Vector3T operator*(const Vector3T& v, const float& s);     // 0x0041DCA0
 Vector3T operator/(const Vector3T& v, const float& s);     // 0x00453880
@@ -167,7 +165,6 @@ Vector3T operator-(const Vector3T& a, const Vector3T& b);  // 0x0041DB10
 Vector3T operator+(const Vector3T& a, const Vector3T& b);  // 0x0041DC10
 extern "C" Vector3T __cdecl Unchecked_idl0(const Vector3T& v, const Matrix33T& m); // 0x0041DAF0 (C-linkage def in SPGonzago/SPBlobShadow.cpp)
 extern "C" float __cdecl VectorLength(const cSPVector3* v) throw(...);            // 0x0040AE50 (C-linkage def in SPBake/SPEditorBaker.cpp)
-cSPVector3_s0048_34d0 Normalize(const Vector3T& v);                   // 0x00436CE0
 struct cSPTransform_s0048_34d0 {                   // 0x38 bytes
     uint16_t mFlags;                    // +0x00
     uint16_t mModificationCount;        // +0x02
@@ -1163,7 +1160,8 @@ void RotationBall_s0048_34d0::Update()
         float blockScale = ((BlockAccessor*)this->mBlock)->GetUniformScale();
         cSPVector3_s0048_34d0 basePos = ((BlockAccessor*)this->mBlock)->GetPosition();
         ScratchSlots<5>();
-        cSPVector3_s0048_34d0 offsetDir = Normalize(this->mOffset);
+        cSPVector3_s0048_34d0 offsetDir;
+        Vector3_Normalize(&offsetDir, &this->mOffset);
         cSPVector3_s0048_34d0 worldDir = Unchecked_idl0(offsetDir, ori);
         cSPMatrix3_s0048_34d0 rotMat;
         BuildOrientation(&rotMat, &worldDir, &g_ballUp);

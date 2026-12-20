@@ -8,6 +8,9 @@
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Variant.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 float kLavaThreshold = 0.85f;
@@ -26,45 +29,8 @@ float g_kMinWaterHeatLow = 0.0f;         // 0x16d6f28  kMinWaterHeatThresholdLow
 float g_kMinWaterHeatHigh = 0.0f;        // 0x16d6f2c  kMinWaterHeatThresholdHigh
 float g_kMaxWater = 0.0f;                // 0x16d6f30  kMaxWater
 float g_kMaxWaterT2 = 0.0f;              // 0x16d6f34  kMaxWaterThreshold2
-class Property {
-public:
-    uint16_t pad[9];
-    uint16_t mnType;              // +0x12  (0xd = float)
-};
-class PropertyList {
-public:
-    virtual int  AddRef();                                       // +0x00
-    virtual int  Release();                                      // +0x04
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-    virtual bool GetProperty(uint32_t propertyID, Property*& result);   // +0x24
-};
-class IPropManager {
-public:
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-virtual void m5();
-virtual void m6();
-virtual void m7();
-virtual void m8();
-virtual void m9();
-virtual void m10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID,
-                                 PropertyList** out);            // +0x2c
-};
-namespace SP {
- IPropManager* PropertyManager();   // 0x0067de30
-}
 struct PropListRef {
-    PropertyList* mpObject;
+    SP::cPropertyList* mpObject;
 };
 extern "C" uint32_t TerraDistClass(float x, float y) throw(...);                       // 0xfc2080
 void     TerraBlend(float* out, float a, float b);               // 0xfc20e0
@@ -184,86 +150,86 @@ float TerraStrengthPick(float a, float b, float radius)
 namespace SP {
 void UpdateTerrainTerraformTuning()
 {
-    Property* p;
+    EA::Variant const* p;
     PropListRef list;
-    IPropManager* pm;
+    SP::cIPropertyManager* pm;
 
     list.mpObject = 0;
     _ReadWriteBarrier();
     pm = SP::PropertyManager();
     if (list.mpObject) {
-        PropertyList* old = list.mpObject;
+        SP::cPropertyList* old = list.mpObject;
         list.mpObject = 0;
         old->Release();
     }
     pm->GetPropertyList(0xa6d1bc70u, 0x2ae0c7eu, &list.mpObject);
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a52a3u, p) && p->mnType == 0xd)
-        g_kLavaThreshold = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a52a3u, &p) && p->mTypeId == 0xd)
+        g_kLavaThreshold = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a52a9u, p) && p->mnType == 0xd)
-        g_kLavaMaxCoverage = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a52a9u, &p) && p->mTypeId == 0xd)
+        g_kLavaMaxCoverage = *p->GetFloat();
 
     if (!list.mpObject) return;
-    list.mpObject->GetProperty(0x32a54beu, p);
+    list.mpObject->GetProperty(0x32a54beu, &p);
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a54beu, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT1 = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a54beu, &p) && p->mTypeId == 0xd)
+        g_kTerraformRadiusT1 = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a5609u, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT2 = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a5609u, &p) && p->mTypeId == 0xd)
+        g_kTerraformRadiusT2 = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a560au, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT3 = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a560au, &p) && p->mTypeId == 0xd)
+        g_kTerraformRadiusT3 = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b09u, p) && p->mnType == 0xd)
-        g_kMinWaterPerfectScore = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a4b09u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterPerfectScore = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b27u, p) && p->mnType == 0xd)
-        g_kMinWaterRadius = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a4b27u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterRadius = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333abe8u, p) && p->mnType == 0xd)
-        g_kMinWaterIceThreshold = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x333abe8u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterIceThreshold = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333af28u, p) && p->mnType == 0xd)
-        g_kMinWaterIceVacuum = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x333af28u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterIceVacuum = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333ade9u, p) && p->mnType == 0xd)
-        g_kMinWaterIceAtmosphere = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x333ade9u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterIceAtmosphere = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333b2c0u, p) && p->mnType == 0xd)
-        g_kMinWaterAtmosphere = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x333b2c0u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterAtmosphere = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x333b6e5u, p) && p->mnType == 0xd)
-        g_kMinWaterVacuumThreshold = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x333b6e5u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterVacuumThreshold = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x3349823u, p) && p->mnType == 0xd)
-        g_kMinWaterHeatLow = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x3349823u, &p) && p->mTypeId == 0xd)
+        g_kMinWaterHeatLow = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x334982bu, p) && p->mnType == 0xd)
-        g_kMinWaterHeatHigh = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x334982bu, &p) && p->mTypeId == 0xd)
+        g_kMinWaterHeatHigh = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b46u, p) && p->mnType == 0xd)
-        g_kMaxWater = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a4b46u, &p) && p->mTypeId == 0xd)
+        g_kMaxWater = *p->GetFloat();
 
     if (!list.mpObject) return;
-    if (list.mpObject->GetProperty(0x32a4b62u, p) && p->mnType == 0xd)
-        g_kMaxWaterT2 = *((EA::Variant*)p)->GetFloat();
+    if (list.mpObject->GetProperty(0x32a4b62u, &p) && p->mTypeId == 0xd)
+        g_kMaxWaterT2 = *p->GetFloat();
 
     if (list.mpObject)
         list.mpObject->Release();

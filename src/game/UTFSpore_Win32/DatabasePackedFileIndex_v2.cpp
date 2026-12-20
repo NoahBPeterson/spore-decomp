@@ -18,6 +18,7 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "SP/SPUILayoutHelpers.h"
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void* FindRaw(void**, unsigned int*);  // 0x00a057f0
 };
@@ -82,7 +83,6 @@ void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
-void __fastcall FUN_009a9600(void* set, void* edx, void* node);   // 0x009a9600 rbtree nuke subtree (this = set)
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
 typedef unsigned int   u32;
@@ -764,7 +764,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
-        FUN_009a9600(p, p, *(void**)n);
+        ((WorldMapStorage*)p)->DoNukeSubtree((eastl::rbtree_node_base*)*(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
         operator delete[](n);
         n = nxt;

@@ -1,3 +1,6 @@
+#include "SP/EditorUtils/ExportContainers.h"
+#include "EA/RefCountTemplate.h"
+
 struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
     Handle* Assign(Handle const*);  // 0x00424f70
 };
@@ -160,7 +163,6 @@ void B_00472b40::FUN_00472b40() { n = 0; b = buf; c = b; e = b + 3584; }
 
 // @ 0x00473460
 struct T_00473460 { char d[12]; };
-void* AL_00473460(void* a, unsigned n, unsigned al, unsigned fl);
 extern "C" T_00473460* UninitCopy12_00475ef0(T_00473460* f, T_00473460* l, T_00473460* d) throw(...);
 struct V_00473460 {
   T_00473460 *b, *e, *c; char al;
@@ -169,7 +171,7 @@ struct V_00473460 {
 V_00473460::V_00473460(const V_00473460& o) {
     int n = (o.e - o.b);
     char pad[44];
-    b = n ? (T_00473460*)AL_00473460(&al, n * sizeof(T_00473460), 4, 0) : 0;
+    b = n ? (T_00473460*)EASTL_Allocate(&al, n * sizeof(T_00473460), 4, 0) : 0;
     e = b; c = b + n;
     e = UninitCopy12_00475ef0(o.b, o.e, b);
 }
@@ -316,8 +318,7 @@ struct FV_0051d0d0 : VB_0051d0d0 { char buf[768]; FV_0051d0d0(); };
 FV_0051d0d0::FV_0051d0d0() : VB_0051d0d0(Al_0051d0d0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 768); }
 
 // @ 0x0051e380
-struct M_0051e380 { void Release(); };
-struct O_0051e380 { char pad[4]; M_0051e380 m; void F(); };
+struct O_0051e380 { char pad[4]; EA::RefCountTemplate<int> m; void F(); };
 void O_0051e380::F() { unsigned unused[3]; m.Release(); }
 
 // @ 0x00522b20

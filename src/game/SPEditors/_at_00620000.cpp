@@ -16,6 +16,7 @@ extern void* gAppearance1520f9c;  // 0x15f5f9c
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "SP/cPollinator.h"
 #include "cSPUILayout.h"
@@ -116,15 +117,12 @@ unsigned int gLinkPrefixLen = 0;   // 0x015f61a4
 #pragma intrinsic(strlen)
 #define PV(n) virtual void pv##n();
 namespace SP {
-class IAppSystem {
+class cIAppSystem {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void OpenURL(const wchar_t* url);  // +0x5c
 };
-}
-namespace SP {
-IAppSystem* AppSystem();  // 0x0067dd00
 }
 namespace SP {
 namespace Pollen {

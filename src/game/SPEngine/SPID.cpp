@@ -16,6 +16,8 @@
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "SP/cSwatch3DView.h"
 #include <math.h>
+#include "eastl/string.h"
+#include "SP/EastlStandIns.h"
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -134,7 +136,7 @@ class basic_string_s005f_7da0 {
 };
 }
 namespace eastl {
-typedef basic_string_s005f_7da0<wchar_t> string16;
+typedef basic_string_s005f_7da0<wchar_t> WideStr16;
 }
 namespace eastl {
 template class basic_string_s005f_7da0<wchar_t>;
@@ -153,7 +155,7 @@ struct pair_s005f_7da0 {
 };
 }
 namespace eastl {
-template struct pair_s005f_7da0<Key_s005f_7da0, string16>;
+template struct pair_s005f_7da0<Key_s005f_7da0, WideStr16>;
 }
 namespace eastl {
 template <typename Value>
@@ -276,11 +278,11 @@ struct kv_pair {  // hash map value_type
 };
 }
 namespace eastl {
-template struct pair_s005f_7da0<string16, Key_s005f_7da0>;
+template struct pair_s005f_7da0<WideStr16, Key_s005f_7da0>;
 }
 namespace eastl {
-// @ 0x005f8390  pair<Key,string16>::pair(const pair&) -- emitted by this instantiation
-template struct pair_s005f_7da0<Key_s005f_7da0, string16>;
+// @ 0x005f8390  pair<Key,WideStr16>::pair(const pair&) -- emitted by this instantiation
+template struct pair_s005f_7da0<Key_s005f_7da0, WideStr16>;
 }
 namespace eastl {
 typedef kv_pair<Key_s005f_7da0, Key_s005f_7da0> KeyKeyPair;
@@ -309,11 +311,11 @@ template KeyKeyMap::insert_return_type KeyKeyMap::DoInsertValue(const KeyKeyPair
 namespace eastl {
 template pair_s005f_7da0<KeyRecordMultiMap::iterator, KeyRecordMultiMap::iterator> KeyRecordMultiMap::equal_range(const Key_s005f_7da0&);
 }
-using eastl::string16;
+using eastl::WideStr16;
 struct KeyRemapHash {
   uint32_t operator()(const Key_s005f_7da0& k) const;
 };
-typedef eastl::kv_pair<string16, Key_s005f_7da0> NameKeyPair;
+typedef eastl::kv_pair<WideStr16, Key_s005f_7da0> NameKeyPair;
 typedef eastl::hashtable_s005f_7da0<NameKeyPair, KeyRemapHash> NameKeyMap;
 typedef eastl::hashtable_s005f_7da0<eastl::KeyKeyPair, KeyRemapHash> RemapKeyMap;
 class cKeyMappingTable {
@@ -341,10 +343,8 @@ typedef unsigned int   uint32;
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) char* __cdecl strchr_s0068_c330(const char* s, int c);
 extern "C" __declspec(dllimport) void* __cdecl memchr_s0068_c330(const void* s, int c, unsigned n);
-void  WStr_Format(void* out, const wchar_t* fmt, ...);                                        // 0x0041E050
 void  Str_Format(void* out, const char* fmt, ...);                                            // 0x00472FE0
 void  Str_AppendFormat(void* out, const char* fmt, ...);                                      // 0x005F9450
-void  StrFormatKey(void* out, const wchar_t* fmt, ...);                                       // 0x004E0850 (cdecl vararg)
 struct ResKey {
     uint32 mInstance;   // +0x00
     uint32 mType;       // +0x04
@@ -845,7 +845,7 @@ extern "C" int __fastcall FUN_0068cd40(char* self, int edx_unused, int a4, int a
     int t1012;
     int t1017;
     t1000 = (int)((int)(a8));
-    t1002 = (int)(t1000);
+    t1002 = t1000;
     t1005 = (int)((int)(self));
     t1008 = (int)strlen((const char*)(t1002));
     t1009 = (int)(t1008 + t1000);
@@ -874,18 +874,20 @@ static inline unsigned WLen(const wchar_t* s)
 // @ 0x0068d0d0
 void SPNameFromKeyW(const ResKey* key, void* out, const wchar_t* name)
 {
-    WStr_Format(out, L"0x%08x", key->mGroup);
+    WStr* pOut = (WStr*)out;
+    ((eastl::string16*)pOut)->sprintf(L"0x%08x", key->mGroup);
     if (name != 0) {
         const wchar_t* pref = L"_";
-        ((WStr*)out)->Insert(*(wchar_t**)out, pref, pref + WLenNonEmpty(pref));
-        ((WStr*)out)->Insert(*(wchar_t**)out, name, name + WLen(name));
+        pOut->Insert(pOut->mpBegin, pref, pref + WLenNonEmpty(pref));
+        pOut->Insert(pOut->mpBegin, name, name + WLen(name));
     }
     void* mgr = SP::ResourceManager();
     uint32 res = ((uint32(__thiscall*)(void*, uint32))(*(void***)mgr)[0x8c / 4])(mgr, key->mType);
+    SP::string* pFmtOut = (SP::string*)out;
     if (res != 0)
-        StrFormatKey(out, L"!0x%08x.%ls", key->mInstance, res);
+        pFmtOut->sprintf((const char*)L"!0x%08x.%ls", key->mInstance, res);
     else
-        StrFormatKey(out, L"!0x%08x.0x%08x", key->mInstance, key->mType);
+        pFmtOut->sprintf((const char*)L"!0x%08x.0x%08x", key->mInstance, key->mType);
 }
 
 // @ 0x0068d1a0

@@ -63,11 +63,6 @@ struct IndexBuffer {
 };
 UShortVec sScratchIndices;  // scratch index list rebuilt for every quad
 namespace SP {
-struct cTerrainSphereDecal_s00fb_39b0 {
-    char GetBBoxForFace(int face, float* out);                     // 0x00fad140
-};
-}
-namespace SP {
 struct cTerrainSphereQuad_s00fb_39b0 {
     char  pad0[0x18];
     int   mChunkRes;                                               // 0x18
@@ -136,12 +131,12 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
 {
     int   chunk  = mChunkRes;
     int   stride = chunk + 3;
-    float bbox[4];
+    EA::RectT<float> bbox;
     int   iRow;
     int   iCol;
     int   base;
 
-    if (((SP::cTerrainSphereDecal_s00fb_39b0*)*param_2)->GetBBoxForFace(mFace, bbox) == 0) {
+    if (((SP::cTerrainSphereDecal*)*param_2)->GetBBoxForFace(mFace, bbox) == 0) {
         return 0;
     }
 
@@ -175,8 +170,8 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
                 float a = ((float)(iCol - 1) / res) * morph + field58;
                 float b = ((float)(iRow - 1) / res) * morph + field5c;
 
-                if (bbox[0] < morph / res + a && a < bbox[2] &&
-                    bbox[1] < morph / res + b && b < bbox[3]) {
+                if (bbox.mLeft < morph / res + a && a < bbox.mRight &&
+                    bbox.mTop < morph / res + b && b < bbox.mBottom) {
                     unsigned int v0 = (unsigned int)(base + iCol);
                     unsigned int v1 = v0 + 1;
                     UShortVec* vec = &sScratchIndices;

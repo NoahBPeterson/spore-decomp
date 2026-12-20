@@ -34,6 +34,7 @@ public:
 static inline int Hi(int64_t v) { return *((const int*)&v + 1); }
 int __cdecl FUN_0092df40(unsigned int year);  // 0x0092df40 (defined below; used by a stub's inline body)
 static inline int Lo(int64_t v);  // 0x0092df80 (defined below; used by a stub's inline body)
+#if _M_IX86_FP == 1  // 0x92df80 is compiled with /arch:SSE; other rows of this file are not
 __declspec(noinline) int DateTime::GetParameter(int which)
 {
     switch (which) {
@@ -80,12 +81,12 @@ __declspec(noinline) int DateTime::GetParameter(int which)
         return 0;
     }
 }
+#endif
 // ---- items of slice s0092d3e0 end
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct DateTime_s0092_e3d0 {
     int64_t mnSeconds;
-    int  GetParameter(int which);   // 0x0092df80
     void Set(int utc);  // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);  // 0x0092e470 (DateTime::Add)
 };
@@ -168,16 +169,17 @@ void SetDateFromTm(const tm* p, DateTime_s0092_e3d0* d)
 // @ 0x0092e470
 void DateTime_s0092_e3d0::Add(int unit, int amount)
 {
+    DateTime* self = (DateTime*)this;
     switch (unit) {
     case 1: {
-        int y = GetParameter(1) + amount;
-        ((DateTime*)this)->SetDate(y, -1, -1, -1, -1, -1);
+        int y = self->GetParameter(1) + amount;
+        self->SetDate(y, -1, -1, -1, -1, -1);
         break;
     }
     case 2: {
         int years = amount / 12;
-        int y = GetParameter(1) + years;
-        amount += GetParameter(2) - years * 12;
+        int y = self->GetParameter(1) + years;
+        amount += self->GetParameter(2) - years * 12;
         if (amount < 1) {
             y--;
             amount += 12;
@@ -185,7 +187,7 @@ void DateTime_s0092_e3d0::Add(int unit, int amount)
             y++;
             amount -= 12;
         }
-        ((DateTime*)this)->SetDate(y, amount, -1, -1, -1, -1);
+        self->SetDate(y, amount, -1, -1, -1, -1);
         break;
     }
     case 5:

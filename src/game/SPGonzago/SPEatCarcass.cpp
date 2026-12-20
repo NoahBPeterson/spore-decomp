@@ -12,6 +12,8 @@
 #include <math.h>
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+#include "Spui/cUIHints.h"
+#include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -193,7 +195,18 @@ namespace SP {
 void* __stdcall FUN_0067cac0(unsigned id);                        // 0x0067cac0
 }
 namespace SP {
-struct HandleObj { void FUN_0067c830(); };                        // 0x0067c830 (thiscall)
+// The slice models the hint id as an argument of FUN_0067cac0 and calls a
+// zero-argument method on the result.  Retail passes that id to cUIHints::TriggerHint;
+// call the real method through a pointer with the slice's call shape so the
+// compiled bytes are unchanged.
+inline void TriggerHintNoArg(cUIHints* p) {
+    union {
+        void (__thiscall cUIHints::*pm)(unsigned int);
+        void (__thiscall *pf)(cUIHints*);
+    } u;
+    u.pm = &cUIHints::TriggerHint;
+    u.pf(p);
+}
 }
 namespace SP {
 extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p) throw(...);                // 0x00d57750
@@ -265,9 +278,18 @@ bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
 class cPlanetModel {
 public:
     void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
-    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
 };
-cPlanetModel* PlanetModel();                                   // 0x00b3d350
+// SP::PlanetModel() returns SP::cPlanetModel*, while the retail surface method is
+// modelled by the ::cPlanetModel stand-in.  Call it through a pointer with the
+// stand-in's call shape so the compiled bytes and reference symbol are unchanged.
+inline void PlanetToSurface(SP::cPlanetModel* pm, Vector3* out, const Vector3* in) {
+    union {
+        void (__thiscall cPlanetModel::*pmf)(Vector3*, const Vector3*);
+        void (__thiscall *pf)(SP::cPlanetModel*, Vector3*, const Vector3*);
+    } u;
+    u.pmf = &cPlanetModel::ToSurface;
+    u.pf(pm, out, in);
+}
 class Stimuli {
 public:
     void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
@@ -509,8 +531,7 @@ bool SP::PUKE_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int,
     st[0] = ((CreatureBase*)self)->PlayAnimation(0x931fdcda, 1, handle);
     bool on = ((self->mFlags.raw >> 9) & 1) != 0;
     if (on) {
-        SP::HandleObj* h = (SP::HandleObj*)SP::FUN_0067cac0(0xec1190b1);
-        h->FUN_0067c830();
+        SP::TriggerHintNoArg((cUIHints*)SP::FUN_0067cac0(0xec1190b1));
     }
     return true;
 }
@@ -715,7 +736,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
-            PlanetModel()->ToSurface(&surface, &spot);
+            PlanetToSurface(SP::PlanetModel(), &surface, &spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "rw/audio/core/DecoderRegistry.h"
 #include "rw/audio/core/StreamPool.h"
+#include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -16,13 +17,6 @@ extern "C" __declspec(dllimport) double __cdecl ceil(double);   // msvcr90!ceil
 typedef unsigned char u8;
 typedef unsigned short u16;
 template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p + off); }
-namespace rw {
-namespace audio {
-namespace core {
-class System_s0113_88f0;
-}
-}
-}
 namespace rw {
 namespace audio {
 namespace core {
@@ -50,21 +44,6 @@ class TimerHandle_s0113_88f0 { public:
 namespace rw {
 namespace audio {
 namespace core {
-class System_s0113_88f0 { public:
-    char pad00[0x20]; char* mpCommandBuffer; char pad24[0x90]; unsigned int mCommandIndex; // +0xb4
-void* Alloc(int size, const char* name, int align, int alloc);
-void Free(void* p, int alloc);
-void RemoveTimer(TimerHandle_s0113_88f0* t);
-int Lock();
-int Unlock();
-DecoderRegistry_s0113_88f0* GetDecoderRegistry();
-};
-}
-}
-}
-namespace rw {
-namespace audio {
-namespace core {
 class Decoder { public:
     char pad00[0x20]; unsigned short mNumChannels;
 char FUN_0114c8c0(char*, unsigned, int, int, void*, int);
@@ -78,7 +57,7 @@ namespace audio {
 namespace core {
 class DecoderRegistry_s0113_88f0 {
     public: int FUN_01133ed0(int);
-    Decoder* DecoderFactory(int, int, int, System_s0113_88f0*);  // 0x01133fc0 (rw::audio::core::DecoderRegistry::DecoderFactory)
+    Decoder* DecoderFactory(int, int, int, System*);  // 0x01133fc0 (rw::audio::core::DecoderRegistry::DecoderFactory)
 };
 }
 }
@@ -116,7 +95,7 @@ int __cdecl FUN_01139500(void* rec)
     A<int>(self, 0x60) = (int)(unsigned int)v;
     unsigned sz = ((unsigned)A<u16>(self, 0x76) * (unsigned)A<int>(self, 0x60) * (unsigned)A<int>(self, 0x4c) + 0xf) & 0xfffffff0u;
     A<int>(self, 0x6c) = (int)sz;
-    void* buf = A<System_s0113_88f0*>(self, 4)->Alloc((int)sz, "rw::audio::core::SampleCapture::mpBuf", 0x10, 0);
+    void* buf = A<System*>(self, 4)->Alloc((unsigned int)sz, "rw::audio::core::SampleCapture::mpBuf", 0x10, 0);
     A<int>(self, 0x78) = (int)buf;
     if (!buf) return 0;
     A<float>(self, 0x5c) = -1.0f;

@@ -10,6 +10,7 @@
 #include "nSPCreatureAnim/creature_body_instance_data.h"
 #include "nSPCreatureAnim/creature_body_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/dynamics_foot.h"
 #include "checkerlib/vector_3.h"
@@ -414,7 +415,12 @@ bool     ComputeEventLocationState(char randomize, uint32_t eventType, uint32_t 
 
 nSPCreatureAnim::creature_effect* AllocateCreatureEffect(
     nSPCreatureAnim::creature_instance_data* creature, uint32_t key, int a, int b); // 0x009cb300
-void __fastcall RefreshEffectWorldState(nSPCreatureAnim::creature_effect* effect);  // 0x009c8900
+// The dev-PDB creature_effect and the retail CreatureEffect share the same 0xac-byte layout; the
+// effect functions are defined on the real class in SPCreatureAnim/creature_spore.cpp.
+static inline nSPCreatureAnim::CreatureEffect* AsCreatureEffect(void* effect)
+{
+    return static_cast<nSPCreatureAnim::CreatureEffect*>(effect);
+}
 void AssignCreatureRef(EA::AutoRefCount<nSPCreatureAnim::creature_instance_data>& ref,
                        nSPCreatureAnim::creature_instance_data* object);            // 0x0099cab0
 void HitCreatureBody(nSPCreatureAnim::creature_instance_data* creature, uint32_t bodyId,
@@ -529,7 +535,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         if (sound == 0)
             return;
         nSPCreatureAnim::creature_effect* ev = owner->AllocateEffect(effectKey, true, 0);
-        ev->Init(sound, posBodyIdx, eventData->mEventId);
+        AsCreatureEffect(ev)->Init(sound, posBodyIdx, eventData->mEventId);
         ev->event_info_valid = true;
         ev->EventTypeAndFlags = eventData->mEventType;
         ev->EventData0I = eventData->mEventValue;
@@ -682,7 +688,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
                     AudioSetEvent5(effect, &posCreature->mIDColor);
 
                 nSPCreatureAnim::creature_effect* ev = owner->AllocateEffect(effectKey, true, 0);
-                ev->Init(effect, posBodyIdx, eventData->mEventId);
+                AsCreatureEffect(ev)->Init(effect, posBodyIdx, eventData->mEventId);
                 ev->event_info_valid = true;
                 ev->EventTypeAndFlags = eventData->mEventType;
                 ev->EventData0I = eventData->mEventValue;
@@ -1038,21 +1044,6 @@ extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_inst
     }
 }
 
-// Retail layout view for nSPCreatureAnim::creature_effect (0xac bytes vs dev 0xb8;
-// local_rot is a 0x10-byte quaternion in retail, placing EventTypeAndFlags at +0x34).
-struct RetailCreatureEffectView {
-    unsigned long        key;               // +0x00
-    unsigned long        id;                // +0x04
-    unsigned long        bidx;              // +0x08
-    checkerlib::vector_3 local_pos;         // +0x0c
-    float                local_rot[4];      // +0x18
-    bool                 allow_dupes;       // +0x28
-    bool                 scale_with_creature; // +0x29
-    float                scale;             // +0x2c
-    bool                 event_info_valid;  // +0x30
-    unsigned long        EventTypeAndFlags; // +0x34 retail (dev +0x40)
-};
-
 // @ 0x009a80e0
 void RefreshCreatureEffects(CreatureEffectContext* ctx)
 {
@@ -1064,10 +1055,10 @@ void RefreshCreatureEffects(CreatureEffectContext* ctx)
             HashIter it = range.first;
             HashNode* lastNode = range.second.mpNode;
             for (; it.mpNode != lastNode; ++it) {
-                nSPCreatureAnim::creature_effect* effect =
-                    static_cast<nSPCreatureAnim::creature_effect*>(it.mpNode->mValue);
-                if ((reinterpret_cast<RetailCreatureEffectView*>(effect)->EventTypeAndFlags & 0x800020) == 0)
-                    RefreshEffectWorldState(effect);
+                nSPCreatureAnim::CreatureEffect* effect =
+                    static_cast<nSPCreatureAnim::CreatureEffect*>(it.mpNode->mValue);
+                if ((effect->event_flags & 0x800020) == 0)
+                    effect->StopAll();
             }
         }
     }

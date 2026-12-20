@@ -67,9 +67,7 @@ template<typename T> class fixed_vector_s0053_2f80 { public:
     void DoFree(T* p, size_t n) { if (p) mAllocator.deallocate(p, n); }
 };
 }
-namespace eastl {
-template<typename T> T* uninitialized_copy_ptr(T* first, T* last, T* result);   // @ 0x4554f0
-}
+void* DoFreeNodes(void*, void*, void*);   // @ 0x4554f0
 namespace eastl {
 template<typename T>
 inline T* copy_backward_impl(T* first, T* last, T* resultEnd)
@@ -103,6 +101,7 @@ namespace eastl {
 template<typename T>
 void fixed_vector_s0053_2f80<T>::DoInsertValue(T* position, const T& value)
 {
+    typedef T* TPtr;
     if (mpEnd != mpCapacity) {
         const T* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
@@ -115,9 +114,9 @@ void fixed_vector_s0053_2f80<T>::DoInsertValue(T* position, const T& value)
         const size_t nPrevSize = size_t(mpEnd - mpBegin);
         const size_t nNewSize = GetNewCapacity(nPrevSize);
         T* const pNewData = DoAllocate(nNewSize);
-        T* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
+        T* pNewEnd = TPtr(DoFreeNodes(mpBegin, position, pNewData));
         ::new(pNewEnd) T(value);
-        pNewEnd = uninitialized_copy_ptr(position, mpEnd, ++pNewEnd);
+        pNewEnd = TPtr(DoFreeNodes(position, mpEnd, ++pNewEnd));
         ScratchSlots<16>();
         DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
@@ -126,9 +125,17 @@ void fixed_vector_s0053_2f80<T>::DoInsertValue(T* position, const T& value)
     }
 }
 }
+struct Pair8 { uint32_t a, b; };
+Pair8* LowerBoundPair(Pair8*, Pair8*, const Pair8*);   // @ 0x5701b0
 namespace eastl {
 template<typename It, typename T, typename Compare>
-It lower_bound(It first, It last, const T& value, Compare compare);              // @ 0x5701b0
+It lower_bound(It first, It last, const T& value, Compare compare)
+{
+    typedef Pair8* P8Ptr;
+    typedef const Pair8* CP8Ptr;
+    typedef It Iter;
+    return Iter(LowerBoundPair(P8Ptr(first), P8Ptr(last), CP8Ptr(&value)));
+}
 }
 namespace eastl {
 template<typename Key, typename T, typename Compare = less_s0053_2f80<Key> >

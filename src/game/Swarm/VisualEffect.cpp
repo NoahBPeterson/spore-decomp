@@ -172,14 +172,10 @@ struct EffectParamsRetail {
 };
 typedef char sizeof_check_EffectParamsRetail[(sizeof(EffectParamsRetail) == 0xd8) ? 1 : -1];
 
-// Retail cVisualEffect::cComponentRec layout (size 0x5c).
-struct ComponentRecLayout {
-    cSPTransform mLocalXform;                                                 // +0x00
-    IComponentMethods* mComponent;                                            // +0x38
-    uint32_t mDescRecIndex;                                                   // +0x3c
-    float mTimeScale;                                                         // +0x40
-    uint32_t mFlags;                                                          // +0x44
-    eastl::VectorBase<int, eastl::sp_vector_allocator> mStateDescIndices;     // +0x48
+// Retail cVisualEffect::cComponentRec (size 0x5c), from the generated header.
+struct ComponentRecLayout : EA::Swarm::cVisualEffect::cComponentRec {
+    uint32_t Flags() const { union { const unsigned char* b; const uint32_t* w; } u; u.b = mFlags; return *u.w; } // +0x44
+    EA::Swarm::cIComponent* Component() const { return mComponent; }          // +0x38
 };
 typedef char sizeof_check_ComponentRecLayout[(sizeof(ComponentRecLayout) == 0x5c) ? 1 : -1];
 
@@ -190,8 +186,8 @@ struct ComponentRecVector {
     void* mAlloc;
     void* mAllocExtra;
 
-    void DestroyRange(ComponentRecLayout* first, ComponentRecLayout* last);   // 0x00a70980
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void DestroyRange(ComponentRecLayout* first, ComponentRecLayout* last);   // 0x00a70980
     inline ComponentRecLayout* erase(ComponentRecLayout* first, ComponentRecLayout* last);
     void clear() { erase(mpBegin, mpEnd); }
 };
@@ -199,6 +195,8 @@ struct ComponentRecVector {
 ComponentRecLayout* CopyComponentRecRange(ComponentRecLayout* first,
                                           ComponentRecLayout* last,
                                           ComponentRecLayout* dst);           // 0x00a71260
+void __stdcall DestroyRange(EA::Swarm::cVisualEffect::cComponentRec* first,
+                            EA::Swarm::cVisualEffect::cComponentRec* last);   // 0x00a70980
 
 // eastl::vector::erase(first, last), inlined.
 inline ComponentRecLayout* ComponentRecVector::erase(ComponentRecLayout* first, ComponentRecLayout* last)
@@ -207,6 +205,11 @@ inline ComponentRecLayout* ComponentRecVector::erase(ComponentRecLayout* first, 
     DestroyRange(pNewEnd, mpEnd);
     mpEnd -= (last - first);
     return first;
+}
+
+__declspec(noinline) void ComponentRecVector::DestroyRange(ComponentRecLayout* first, ComponentRecLayout* last)
+{
+    ::DestroyRange(first, last);
 }
 
 // Primary cIVisualEffect vtable mirror (26 slots) typed with retail cSPTransform / IBoneMethods.
@@ -514,7 +517,7 @@ void VisualEffectRetail::Stop(EA::Swarm::cIVisualEffect::tTransitionType flag)
     ComponentRecLayout* rec = mComponentRecs.mpBegin;
     ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (; rec != end; ++rec)
-        rec->mComponent->Stop(transition);
+        rec->Component()->Stop(transition);
 
     if (transition != 0)
         mFlags &= 0xfffff9ffu;
@@ -633,7 +636,7 @@ void VisualEffectRetail::SetIsVisible(bool visible)
     ComponentRecLayout* rec = mComponentRecs.mpBegin;
     ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (; rec != end; ++rec)
-        rec->mComponent->SetIsVisible(visible);
+        rec->Component()->SetIsVisible(visible);
 }
 
 // @ 0x00a82370
@@ -678,7 +681,7 @@ bool VisualEffectRetail::CheckIfStopped()
         }
         ComponentRecLayout* end = mComponentRecs.mpEnd;
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-            if ((rec->mFlags & 1) == 0) {
+            if ((rec->Flags() & 1) == 0) {
                 if (rec->mComponent->IsRunning())
                     return false;
             }
@@ -705,9 +708,9 @@ void VisualEffectRetail::SelectDescriptionState(int idx)
 {
     ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-        if (!rec->mComponent)
+        if (!rec->Component())
             continue;
-        if (!((rec->mFlags >> 3) & 0x1))
+        if (!((rec->Flags() >> 3) & 0x1))
             continue;
         if (idx < 0)
             continue;
@@ -724,7 +727,7 @@ void VisualEffectRetail::SelectDescriptionState(int idx)
         EA::Swarm::cDescription* desc =
             bundle->mComponentDescs[entry->mCmptType].mpBegin[entry->mDescIndex];
         if (desc)
-            rec->mComponent->SwitchDescription(desc);
+            rec->Component()->SwitchDescription(desc);
     }
 }
 
@@ -735,14 +738,16 @@ void VisualEffectRetail::PrerollEffect(int unused, int* stats)
     float t = mDesc->mTimestepPreroll;
     if (!(t > 0.0f))
         return;
+    union { int* mIntStats; EA::Swarm::cComponentStats* mComponentStats; } statsAlias;
+    statsAlias.mIntStats = stats;
     do {
         float dt = (step > t) ? t : step;
         ComponentRecLayout* end = mComponentRecs.mpEnd;
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-            IComponentMethods* cmpt = rec->mComponent;
+            EA::Swarm::cIComponent* cmpt = rec->Component();
             stats[2]++;
             if (cmpt->IsRunning()) {
-                uint32_t fl = rec->mFlags;
+                uint32_t fl = rec->Flags();
                 float lodLerp;
                 stats[3]++;
                 if (!(fl & 0x80))
@@ -752,7 +757,7 @@ void VisualEffectRetail::PrerollEffect(int unused, int* stats)
                 else
                     lodLerp = 0.0f;
                 float amount = rec->mTimeScale * dt;
-                cmpt->ApplyEffect(amount, lodLerp, stats);
+                cmpt->ApplyEffect(amount, lodLerp, statsAlias.mComponentStats);
             }
         }
         t -= dt;
@@ -792,7 +797,7 @@ void VisualEffectRetail::Start(int param)
         g_swarmRng.SetSeed(mSeed);
     ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
-        rec->mComponent->Start(param);
+        rec->Component()->Start(param);
     if (mNotifyMessageID) {
         EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
@@ -851,9 +856,9 @@ void VisualEffectRetail::ApplyParams()
             continue;
         ComponentRecLayout* end = mComponentRecs.mpEnd;
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-            if (rec->mFlags & 0x20)
+            if (rec->Flags() & 0x20)
                 continue;
-            rec->mComponent->SetFloatParams(
+            rec->Component()->SetFloatParams(
                 i, p->mFloatParamStorage.mpBegin + p->mFloatParams[i].mOffset, p->mFloatParams[i].mCount);
         }
     }
@@ -862,9 +867,9 @@ void VisualEffectRetail::ApplyParams()
             continue;
         ComponentRecLayout* end = mComponentRecs.mpEnd;
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-            if (rec->mFlags & 0x20)
+            if (rec->Flags() & 0x20)
                 continue;
-            rec->mComponent->SetIntParams(
+            rec->Component()->SetIntParams(
                 i, p->mIntParamStorage.mpBegin + p->mIntParams[i].mOffset, p->mIntParams[i].mCount);
         }
         if (i == EA::Swarm::cIVisualEffect::kParamSelectState)
@@ -876,9 +881,9 @@ void VisualEffectRetail::ApplyParams()
             continue;
         ComponentRecLayout* end = mComponentRecs.mpEnd;
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
-            if (rec->mFlags & 0x20)
+            if (rec->Flags() & 0x20)
                 continue;
-            rec->mComponent->SetUnknownParam(i, v);
+            rec->Component()->SetUnknownParam(i, v);
         }
     }
 }
@@ -975,9 +980,9 @@ bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
         }
         ((cRetailEffectParams*)mParams)->UnknownStore(idx, val);
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != mComponentRecs.mpEnd; ++rec) {
-            bool ignoreParams = (rec->mFlags >> 5) & 1;
+            bool ignoreParams = (rec->Flags() >> 5) & 1;
             if (!ignoreParams)
-                any = rec->mComponent->SetUnknownParam(idx, val) || any;
+                any = rec->Component()->SetUnknownParam(idx, val) || any;
         }
         return any;
     }
@@ -1112,8 +1117,8 @@ bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int co
     bool changed = false;
     if (rec != mComponentRecs.mpEnd) {
         do {
-            if (((rec->mFlags >> 5) & 1) == 0) {
-                bool r = rec->mComponent->SetFloatParams(type, data, count);
+            if (((rec->Flags() >> 5) & 1) == 0) {
+                bool r = rec->Component()->SetFloatParams(type, data, count);
                 if (r || changed)
                     changed = true;
             }
@@ -1149,8 +1154,8 @@ bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
     bool changed = false;
     if (rec != mComponentRecs.mpEnd) {
         do {
-            if (((rec->mFlags >> 5) & 1) == 0) {
-                bool r = rec->mComponent->SetIntParams(type, data, count);
+            if (((rec->Flags() >> 5) & 1) == 0) {
+                bool r = rec->Component()->SetIntParams(type, data, count);
                 if (r || changed)
                     changed = true;
             }
@@ -1192,7 +1197,7 @@ void VisualEffectRetail::Shutdown()
     mFlags &= ~0x800u;
     ComponentRecVector& recs = mComponentRecs;
     for (unsigned int i = 0; i < recs.size(); ++i) {
-        IComponentMethods* cmpt = recs.mpBegin[i].mComponent;
+        EA::Swarm::cIComponent* cmpt = recs.mpBegin[i].Component();
         if (cmpt != 0)
             cmpt->Shutdown();
     }

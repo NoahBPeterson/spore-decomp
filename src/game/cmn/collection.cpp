@@ -4,22 +4,13 @@
 
 #include "game/types.h"
 #include "rw/audio/core/Collection.h"
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
-    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
-}; } } }
+#include "rw/audio/core/System.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
 
 // ---- items of slice s01133a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
-class System
-{
-public:
-	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
-};
 struct CollNode
 {
 	CollNode* pnext;    // +0x0
@@ -53,7 +44,7 @@ bool Collection::FUN_01133ad0(int add)
 {
 	Collection* c = this;
 	int count = c->mCapacity + add;
-	CollBlock* blk = (CollBlock*)((System*)g_sys)->Alloc(
+	CollBlock* blk = (CollBlock*)((rw::audio::core::System*)g_sys)->Alloc(
 		count * 0xc + 8, "rw::audio::core::Collection: NodeBlock", 0x10, 0);
 	if (blk == 0)
 		return true;

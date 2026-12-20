@@ -10,6 +10,7 @@
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/COM/IFactory.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "EA/COM/IUnknown32.h"
 #include <new>
 #include <intrin.h>
@@ -120,7 +121,6 @@ struct StylesheetVector {
     Stylesheet** mpPoolBegin;   // 0x10
     void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
     void DoInsertValue(Stylesheet** pos, Stylesheet** value);   // 0x008e3230
-    Stylesheet** erase(Stylesheet** first, Stylesheet** last);  // 0x00e25bd0
 };
 
 struct StackAllocHelper : public StackAllocator {
@@ -1115,8 +1115,15 @@ void* DocumentExt::StylesheetsRebuilt()
 {
     DocumentExt* pThis = this;
     if (pThis->mbDocumentChanged) {
-        StylesheetVector* sheets = (StylesheetVector*)&pThis->mStylesheets;
-        sheets->erase(sheets->mpBegin, sheets->mpEnd);
+        // The vector-of-intrusive-pointers erase at 0x00e25bd0 is declared (as its folded definition) in
+        // EA/Trace/LogReporterVector.h; alias the same pointer in both views so both spellings share the address.
+        typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> LogReporterVector;
+        union {
+            StylesheetVector* sheets;
+            LogReporterVector* logSheets;
+        };
+        sheets = (StylesheetVector*)&pThis->mStylesheets;
+        logSheets->erase(logSheets->mpBegin, logSheets->mpEnd);
         sheets->DoInsertFromIterator(
             sheets->mpEnd,
             (Stylesheet**)pThis->mUserStylesheets.mpBegin,

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Hash/HashString.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl isalnum(int);
@@ -34,7 +35,6 @@ typedef unsigned char uint8;
 typedef signed char int8;
 typedef unsigned int uint32;
 typedef int int32;
-extern "C" uint32 FNV1Hash(const void* data, int len, uint32 seed);  // 0x00932e50
 struct VAlloc {
     virtual void* slot0();                                   // vtable +0x00
     virtual void* slot4();                                   // vtable +0x04
@@ -523,7 +523,7 @@ uint8 TokenReader::MatchString()
     }
     if (FUN_008d5180(this, '"')) {
         int n = (int)(matchText.mpEnd - matchText.mpBegin);
-        mTokenValue = (int)FNV1Hash(*(char* volatile*)&matchText.mpBegin, n, 0x811c9dc5);
+        mTokenValue = (int)EA::Hash::FNV1(*(const uint8_t* volatile*)&matchText.mpBegin, n, 0x811c9dc5);
         Advance();
         return 1;
     }

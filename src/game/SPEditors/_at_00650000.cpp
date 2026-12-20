@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+#include "SP/EastlStandIns.h"
 #include <intrin.h>
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -22,9 +24,7 @@ extern "C" unsigned char g_013ffec8[];
 extern "C" unsigned char g_01526598[];
 extern "C" unsigned char g_01667bac[];
 extern "C" unsigned char g_01667bae[];
-extern "C" void __cdecl FUN_004e0850(...);
 extern "C" void __cdecl FUN_006214c0(...);
-struct C_00997730 { bool FUN_00997730(unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00f47380(...);
 // ---- items of slice s0065c3c0 end
 
@@ -59,7 +59,7 @@ extern "C" bool __fastcall FUN_0065c3c0(char* self, int edx_unused, int a4, int 
         t1004 = (int)((int)(*(int*)g_01526598));
         t1007 = (int)(t1002 + (int)32);
         t1008 = (int)(t1007);
-        ((C_00997730*)(t1008))->FUN_00997730((unsigned int)(t1003), (unsigned int)(t1004), (unsigned int)((int)0), (unsigned int)((int)0));
+        ((EA::UTFWinExtras::cXHTMLFrameSet*)(t1008))->HandleLocationChange((EA::UTFWin::IWindow*)t1003, (const wchar_t*)t1004, 0, false);
         t1012 = (int)((int)&v_l16);
         t1013 = (int)((int)g_01667bac);
         (*(int*)&v_l16[0]) = (int)(t1013);
@@ -69,11 +69,11 @@ extern "C" bool __fastcall FUN_0065c3c0(char* self, int edx_unused, int a4, int 
         t1017 = (int)((int)(a8));
         t1018 = (int)((int)(a4));
         t1019 = (int)((int)&v_l16);
-        FUN_004e0850((unsigned int)(t1019), (unsigned int)((int)g_013ffec8), (unsigned int)(t1018), (unsigned int)(t1017));
+        ((SP::string*)t1019)->sprintf((const char*)g_013ffec8, t1018, t1017);
         t1023 = (int)((*(int*)&v_l16[0]));
         t1024 = (int)(*(int*)((char*)(t1002) + 156));
         t1025 = (int)(t1007);
-        t1030 = ((C_00997730*)(t1025))->FUN_00997730((unsigned int)(t1024), (unsigned int)(t1023), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1030 = ((EA::UTFWinExtras::cXHTMLFrameSet*)(t1025))->HandleLocationChange((EA::UTFWin::IWindow*)t1024, (const wchar_t*)t1023, 0, false);
         t1029 = (int)((*(int*)&v_l16[2]));
         t1031 = (int)((*(int*)&v_l16[0]));
         t1032 = (int)(t1029 - t1031);

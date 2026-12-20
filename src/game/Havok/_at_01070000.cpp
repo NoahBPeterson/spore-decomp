@@ -436,9 +436,8 @@ struct hkBaseSystem_s0107
 	static void initSingletons();
 	static void quitSingletons();
 };
-struct hkSingletonStreambufFactory_s0107 { static void replaceInstance(class hkStreambufFactory_s0107* f); };
 struct hkErrorSingleton_s0107 { static void replaceInstance(hkError_s0107* e); };
-class hkStreambufFactory_s0107 : public hkReferencedObject_s0107
+class hkStreambufFactory : public hkReferencedObject_s0107
 {
 public:
 	virtual hkStreamReader_s0107* openReader(const char* name) = 0;
@@ -455,7 +454,7 @@ public:
 		                                            HK_MEMORY_CLASS_BASE);
 	}
 };
-class hkDefaultStreambufFactory_s0107 : public hkStreambufFactory_s0107
+class hkDefaultStreambufFactory_s0107 : public hkStreambufFactory
 {
 public:
 	virtual hkStreamReader_s0107* openReader(const char* name);
@@ -647,11 +646,12 @@ hkResult hkBaseSystem_s0107::init(hkMemory_s0107* memoryManager, hkThreadMemory*
 		hkMonitorStream_s0107::init();
 		if (memoryManager != 0)
 		{
-			hkMemory_s0107::replaceInstance(memoryManager);
+			hkMemory* hkMemoryInstance = (hkMemory*)memoryManager;
+			hkMemory::replaceInstance(hkMemoryInstance);
 			if (threadMemory == 0)
 			{
 				void* mem = FUN_006abeb0(0x330);
-				hkThreadMemory* tm = mem ? new (mem) hkThreadMemory((hkMemory*)memoryManager, 0) : 0;
+				hkThreadMemory* tm = mem ? new (mem) hkThreadMemory(hkMemoryInstance, 0) : 0;
 				hkThreadMemory::replaceInstance(tm);
 				hkMonitorStream_s0107::init();
 				tm->removeReference();
@@ -661,7 +661,7 @@ hkResult hkBaseSystem_s0107::init(hkMemory_s0107* memoryManager, hkThreadMemory*
 				hkThreadMemory::replaceInstance(threadMemory);
 				hkMonitorStream_s0107::init();
 			}
-			hkSingletonStreambufFactory_s0107::replaceInstance(new hkDefaultStreambufFactory_s0107());
+			hkSingleton<hkStreambufFactory>::replaceInstance(new hkDefaultStreambufFactory_s0107());
 			hkErrorSingleton_s0107::replaceInstance(new hkDefaultError_s0107(errorReportFunction, errorReportObject));
 			initSingletons();
 			g_hkBaseObject_s0107->v2();
@@ -694,7 +694,7 @@ hkResult hkBaseSystem_s0107::quit()
 		hkMonitorStream_s0107::quit();
 		hkThreadMemoryVt_getInstance_s0107().releaseCachedMemory();
 		hkThreadMemory::replaceInstance(0);
-		hkMemory_s0107::replaceInstance(0);
+		hkMemory::replaceInstance(0);
 		g_hkBaseSystemInitialized_s0107 = false;
 	}
 	return HK_SUCCESS;

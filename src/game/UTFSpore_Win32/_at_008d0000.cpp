@@ -16,6 +16,7 @@ extern "C" const float g_13ef574;   // 0x013ef574
 
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/IO/FileUtil.h"
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
@@ -385,11 +386,6 @@ public:
 private:
     unsigned int mImpl[0x2c / 4];                                     // 0x00
 };
-}
-}
-namespace EA {
-namespace IO {
-bool DirectoryExists(const wchar_t* pPath);                           // 0x009322b0
 }
 }
 namespace EA {
@@ -1745,7 +1741,7 @@ bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nRe
     if ((nFlags & 2) == 0 && nType != 3)
         return false;
 
-    bool bExists = EA::IO::DirectoryExists(msDirectory.mpBegin);
+    bool bExists = EA::IO::Directory::Exists(msDirectory.mpBegin);
     switch (nType) {
     case 1:
         if (bExists)
@@ -1774,7 +1770,7 @@ bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nRe
         return false;
     }
 
-    bool bOk = mbRequireDirectoryExists ? EA::IO::DirectoryExists(msDirectory.mpBegin) : true;
+    bool bOk = mbRequireDirectoryExists ? EA::IO::Directory::Exists(msDirectory.mpBegin) : true;
     if (nFlags == 0 || !bOk)
         return false;
     if (mnAccessFlags != 0 && mnAccessFlags != nFlags)

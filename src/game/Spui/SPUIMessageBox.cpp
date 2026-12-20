@@ -12,6 +12,7 @@ extern "C" char g_1418dd4[];
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "EA/RectT.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -45,7 +46,7 @@ typedef unsigned char u8;
 
 struct MsgBoxA {
     char        pad_00[0x0c];
-    cSPUILayout layout;   // +0x0c
+    LayoutHelper layout;   // +0x0c
     void* scalarDtor(u8 flags);
 };
 // copies member by member (a plain struct copy compiles to a different instruction order)
@@ -358,7 +359,7 @@ void* MsgBoxA::scalarDtor(u8 flags)
 {
     *(void**)((char*)this + 0) = (void*)g_1418dd4;
     *(void**)((char*)this + 4) = (void*)g_1418dc4;
-    layout.cSPUILayout::~cSPUILayout();
+    layout.DestroyLayout();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)((char*)this + 0) = (void*)g_13eb938;
     if (flags & 1) operator delete[](this);

@@ -22,6 +22,7 @@ struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllo
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
 struct AutoRefObj;
+struct AutoRefCount;  // defined below; its AsPPTypeParam is the real function at 0x00a16f40
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
@@ -359,7 +360,7 @@ struct CacheRes {
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual char Convert(CacheRes** ppOut);         // +0x14
+    virtual char Convert(AutoRefCount* ppOut);      // +0x14 (out-param slot handed out by AsPPTypeParam)
 };
 
 struct CacheSrc {
@@ -369,11 +370,6 @@ struct CacheSrc {
     virtual void v3();
     virtual void v4();
     virtual char Lookup(void* pKey, CacheRes** ppOut); // +0x14
-};
-
-struct CacheRef {
-    CacheRes* mp;
-    CacheRes** AsPPTypeParam();                     // 0x00a16f40
 };
 
 extern "C" CacheSrc* FUN_008d5d00() throw(...);                    // 0x008d5d00
@@ -389,6 +385,13 @@ struct ResObj {
 
 }  // namespace ResourceMan
 }  // namespace EA
+
+// 0x00a16f40: the real AsPPTypeParam is defined in SPAudio/SPAudioMixMode.cpp (EA::AutoRefCount<T>
+// in include/EA/AutoRefCount.h).  The held pointer aliases the CacheRes* argument slot it clears.
+struct AutoRefCount {
+    EA::ResourceMan::CacheRes* mp;
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
 
 inline RefPairVec::~RefPairVec()
 {
@@ -521,7 +524,7 @@ struct ManagerImpl : ZBase1 {
     EA::ResourceMan::Cache* FindCache(const EA::ResourceMan::Key& key); // 0x008de360
     bool CacheResource(EA::ResourceMan::Resource* resource, bool replace); // 0x008de3b0
     void FlushCacheRaw(void* p, int a);                 // 0x008de400
-    char CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, void** ppOut, char flag); // 0x008de9d0
+    char CheckCacheInternal(EA::ResourceMan::CacheRes* p1, EA::ResourceMan::CacheRes** p2, EA::ResourceMan::CacheRes** ppOut, char flag); // 0x008de9d0
     char WriteResourceImpl(void* pArg2, int a3, void* pArg4, void* pArg5, void* pArg6); // 0x008dead0
     bool SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName); // 0x008e1480
     bool RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio); // 0x008e1d50
@@ -903,12 +906,12 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
 }
 
 // @ 0x008de9d0
-char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, void** ppOut, char flag)
+char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, EA::ResourceMan::CacheRes** p2, EA::ResourceMan::CacheRes** ppOut, char flag)
 {
     typedef char (__thiscall *Slot5)(void*, void*, void*);
     EA::ResourceMan::CacheRes* found;
     EA::ResourceMan::CacheRes* key = p1;
-    void* dst = p2;
+    EA::ResourceMan::CacheRes** dst = p2;
     char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, dst);
     if (!bl) {
         EA::ResourceMan::CacheSrc* src = EA::ResourceMan::FUN_008d5d00();
@@ -922,14 +925,14 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, vo
                 }
                 if (dst) {
                     if (flag) mMutex.Unlock();
-                    EA::ResourceMan::CacheRef& ref = *reinterpret_cast<EA::ResourceMan::CacheRef*>(&p1);
+                    AutoRefCount& ref = *reinterpret_cast<AutoRefCount*>(&p1);
                     ref.mp = 0;
                     EA::ResourceMan::CacheRes* f = found;
                     bl = f->Convert(ref.AsPPTypeParam());
                     if (bl) {
                         EA::ResourceMan::CacheRes* t = ref.mp;
                         ref.mp = 0;
-                        *static_cast<EA::ResourceMan::CacheRes**>(dst) = t;
+                        *dst = t;
                     }
                     if (flag) mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
                     if (ref.mp) ref.mp->Release();

@@ -24,6 +24,7 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cIComponent.h"
 #include "EA/Swarm/cTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <string.h>
 #include "cSPTransform.h"
 #include <intrin.h>
@@ -442,14 +443,8 @@ extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
 typedef uint8_t  uint8;
-struct Matrix3_s00a8_5c00 {
-    float m[9];
-    Matrix3_s00a8_5c00() {}
-    Matrix3_s00a8_5c00(const Matrix3_s00a8_5c00& o);            // 0x0041cb40
-    Matrix3_s00a8_5c00& operator=(const Matrix3_s00a8_5c00& o);
-};
 float gDefaultCenter[3];
-Matrix3_s00a8_5c00 gIdentityOrientation;
+rw::math::fpu::Matrix33Template<float, 0> gIdentityOrientation;
 struct FloatCurve {
     float* mpBegin;
     float* mpEnd;
@@ -1622,7 +1617,7 @@ cDistributeSimulator::cDistributeSimulator(uint32 desc)
     mCenterY = gDefaultCenter[1];
     mCenterZ = gDefaultCenter[2];
     mRadius = DAT_01485720;
-    *(Matrix3_s00a8_5c00*)((char*)this + 0x28) = gIdentityOrientation;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 0x28))->Assign(gIdentityOrientation);
     float one = DAT_01485720;
     mParam54 = one;
     mParam58 = one;

@@ -28,7 +28,6 @@ struct il2c_vc0 { virtual void s0(); virtual int s1(); };   // vtable-backed rel
 struct C_00423080 { void FUN_00423080(unsigned int); };     // 0x00423080
 struct C_00424f10 { int FUN_00424f10(unsigned int); };      // 0x00424f10
 extern "C" int __cdecl FUN_0042a730(...);                   // 0x0042a730
-extern "C" int __cdecl FUN_0042dee0(...);                   // 0x0042dee0
 extern "C" int __cdecl FUN_0047c140(...);                   // 0x0047c140
 extern "C" void __cdecl FUN_0047c8a0(...);                  // 0x0047c8a0
 extern "C" void __cdecl FUN_0047c920(...);                  // 0x0047c920
@@ -504,13 +503,11 @@ struct Str8_s0047_b480 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Str8_s0047_b480* resize(uint n, char c);  // 0x00478930 (Str8::resize)
 };
-struct cSPMatrix3_s0047_b480 {                                     // 0x24 bytes
-    float m[9];
+struct cSPMatrix3_s0047_b480 : rw::math::fpu::Matrix33Template<float, 0> { // 0x24 bytes
     cSPMatrix3_s0047_b480() {}
     // Inline copy ctor: reserves the frame slots the original leaves behind, then
-    // delegates the actual copy to the out-of-line assignment helper.
+    // delegates the actual copy to Matrix33Template<float,0>::Assign @ 0x0041cb40.
     cSPMatrix3_s0047_b480(const cSPMatrix3_s0047_b480& o) { ScratchSlots_s0047_b480<11>(); Assign(o); }
-    void Assign(const cSPMatrix3_s0047_b480& o);                   // 0x0041cb40
 };
 struct cSPTransform_s0047_b480 {                                   // 0x38 bytes
     unsigned short mFlags;                              // +0x00
@@ -1145,7 +1142,7 @@ void D_00478e00::FUN_00478e00(int a4, int a8, int a12)
         v_l700_19 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 668);
         v_l708_21 = (int)(int)((unsigned int)v_l700_19 > (unsigned int)0 ? v_l700_19 << 1 : 1);
         v_l692 = (int)(int)((unsigned int)v_l708_21 > (unsigned int)(v_l700_19 + a8) ? v_l708_21 : v_l700_19 + a8);
-        v_l704_16 = (int)(int)(v_l692 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l692 * 668), (unsigned int)4, (unsigned int)0) : 0);
+        v_l704_16 = (int)(int)(v_l692 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l692 * 668), (unsigned int)4, (unsigned int)0) : 0);
         v_l696_b = (int)(int)FUN_0047c140((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l704_16);
         v_l856_a = v_l696_b;
         v_l852 = v_l856_a;
@@ -1653,7 +1650,7 @@ void D_0047ae60::FUN_0047ae60(int a4, int a8, int a12)
         v_l56_a = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
         v_l64_z = (int)(int)((unsigned int)v_l56_a > (unsigned int)0 ? v_l56_a << 1 : 1);
         v_l48 = (int)(int)((unsigned int)v_l64_z > (unsigned int)(v_l56_a + a8) ? v_l64_z : v_l56_a + a8);
-        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
         v_l52_w = (int)(int)FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l60_f);
         v_l204 = v_l52_w;
         v_l200_36 = v_l204;

@@ -29,10 +29,9 @@ public:
     void OnLayout(int a, int b);                                        // 0x00B267F0
 };
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
-class cSPPlayMode {
+class cSPPlayMode : public SP::cSPPlayMode {
 public:
     void WakeupCreature();                                              // 0x0062A760
-    void FUN_00628810();                                                // 0x00628810
     void SetAllBabySitUp();                                             // 0x00629220
     char pad0[0xc]; cPlayModeUI2* mpUI;                                 // +0xc
     char pad1[0x1d - 0x10]; uint8_t mB1d, mB1e;                         // +0x1d, +0x1e
@@ -77,7 +76,7 @@ public:
         mEditorBaseMode->OnLayout(1, N); \
         if (guid != (uint32_t)-1) { \
             mPlayMode->WakeupCreature(); \
-            mPlayMode->FUN_00628810(); \
+            mPlayMode->ClearMomStates(); \
             mAnim->PlayAnimation(*(uint32_t*)((char*)mEditorBaseMode + 0x364), guid, 1, 1, 0); \
             if (evt != (uint32_t)-1) \
                 mEditorBaseMode->FUN_00574110(evt, -1, 1.0f, 0.0f); \
@@ -89,7 +88,7 @@ public:
 // @ 0x0063b290
 void cSPPlayModeSubModeDance::Init(void* params)
 {
-    cSPPlayModeSubModeBase::Init(params);
+    ((SP::cSPPlayModeSubModeBase*)this)->SP::cSPPlayModeSubModeBase::Init((SP::SubModeParams_t*)params);
     mDanceMovesGUID[0] = 0x3fbce75;
     mDanceMovesGUID[1] = 0x3fbce97;
     mDanceMovesGUID[2] = 0x3fbcea4;
