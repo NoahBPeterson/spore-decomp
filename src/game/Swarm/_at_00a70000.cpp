@@ -1251,15 +1251,9 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
     float u, v;
     ClassifyOrientation(p, &cls, &u, &v);
 
-    int stride = (int)m20;
-    float xf = (float)stride * u;
-    int ix = (int)xf;
-    if (xf < (float)ix)
-        ix -= 1;
-    float yf = (float)stride * v;
-    int iy = (int)yf;
-    if (yf < (float)iy)
-        iy -= 1;
+    const int ix = SseFloorToInt((float)(int)m20 * u);
+    const int iy = SseFloorToInt((float)(int)m20 * v);
+    const int stride = (int)m20;
 
     const uint8_t* q = (const uint8_t*)mpPixels40;
     int idx = (stride * cls + iy) * stride + ix;
