@@ -31,11 +31,6 @@
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/CustomWindow.h"
 #include "EA/Variant.h"
-#include "EA/RefCountTemplate.h"
-#include "SP/PropertyHelpers.h"
-#include "EA/EAString.h"
-#include "SP/StrWriter.h"
-#include "SP/cIPropertyManager.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cCollectableItems.h"
 #include "cISPUICursorAttachment.h"
@@ -73,12 +68,6 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
-namespace eastl {
-template <> inline void vector_s004c_d1b0<void*>::insert(void** position, uint32_t n, void* const& value)
-{
-    ((vp_e770::VectorPtr*)this)->DoInsertValues(position, n, value);
-}
-}
 struct ResKey;
 ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
@@ -313,6 +302,23 @@ namespace App {
 typedef intrusive_ptr<PropertyList_s004d_06e0> PropertyListPtr_s004d_06e0;
 }
 namespace App {
+class cPropertyManager {
+public:
+virtual void _v00();
+virtual void _v04();
+virtual void _v08();
+virtual void _v0c();
+virtual void _v10();
+virtual void _v14();
+virtual void _v18();
+virtual void _v1c();
+virtual void _v20();
+virtual void _v24();
+virtual void _v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s004d_06e0** result);   // 0x2c
+};
+}
+namespace App {
 inline bool GetUInt32_s004d_06e0(const PropertyList_s004d_06e0* pPropList, uint32_t propertyID, uint32_t& value)
 {
     ScratchSlots<1>();
@@ -324,6 +330,7 @@ inline bool GetUInt32_s004d_06e0(const PropertyList_s004d_06e0* pPropList, uint3
     return false;
 }
 }
+App::cPropertyManager* PropertyManager_s004d_06e0();                            // 0x0067DE30
 struct Vector2 {
     float x, y;
     Vector2(const Vector2& v) { x = v.x; y = v.y; }
@@ -493,7 +500,7 @@ struct cSpeciesManager {
     eastl::hashtable_s004d_15c0<SpeciesNode> mSpecies;  // +0xb0
     eastl::hashtable_s004d_15c0<SpeciesNode>& GetSpecies() { return mSpecies; }
 };
-namespace SP { cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+cSpeciesManager* GetSpeciesManagerInstance();  // 0x00401090
 struct cCreatureSummary {
     uint32_t pad000[0x504 / 4];
     EA::ResourceMan::Key mKey;  // +0x504
@@ -614,6 +621,12 @@ struct PropertyListPtr {
     void** AsPPVoidParam();                                         // 0x0041D870: release, return &mpObject
     PropertyList_s004d_2450** AsPPTypeParam() { return (PropertyList_s004d_2450**)AsPPVoidParam(); }
 };
+struct IPropManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual bool GetGlobalPropertyList(uint32_t instanceID, PropertyList_s004d_2450** ppOut);  // slot 12 (+0x30)
+};
 inline void ReadPropertyUInt32(PropertyList_s004d_2450* pList, uint32_t id, uint32_t& dst)
 {
     Property_s004d_2450* prop;
@@ -624,7 +637,7 @@ inline void ReadPropertyFloat(PropertyList_s004d_2450* pList, uint32_t id, float
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropFloat)
-        dst = *((EA::Variant*)prop)->GetFloat();
+        dst = *prop->GetFloat();
 }
 inline void ReadPropertyBool(PropertyList_s004d_2450* pList, uint32_t id, bool& dst)
 {
@@ -633,16 +646,19 @@ inline void ReadPropertyBool(PropertyList_s004d_2450* pList, uint32_t id, bool& 
         dst = *prop->GetBool();
 }
 namespace SP {
-cIPropertyManager* PropertyManager();                                                    // 0x0067DE30
+IPropManager* PropertyManager();                                                        // 0x0067DE30
 }
 namespace SP {
 bool GetPropertyAsFloat(PropertyList_s004d_2450* p, uint32_t id, float* pOut);                     // 0x0040CF10
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(const cPropertyList* p, uint32_t id, uint32_t* pOut);   // 0x006A12A0
+bool GetPropertyAsUint32(PropertyList_s004d_2450* p, uint32_t id, uint32_t* pOut);                 // 0x004AF210
 }
 namespace SP {
 extern "C" bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
+}
+namespace SP {
+bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData);      // 0x006A08B0
 }
 namespace SP {
 bool GetPropertyAsVector3Array(PropertyList_s004d_2450* p, uint32_t id, int* pCount, Vector3** ppData);  // 0x006A0AE0
@@ -866,23 +882,6 @@ struct SpeciesProfile {
 #include "SP/CreatureAbilityStandIns.h"
 extern "C" bool GetPropertyAsKey_006a1250(PropertyList_s004d_92b0* p, uint32_t id, InstanceTypeGroupKey* pOut);  // 0x006A1250
 namespace link_c { extern "C" bool GetPropertyAsText(PropertyList_s004d_92b0* p, uint32_t id, LocalizedString* pOut); }  // 0x006A1360
-// The stand-in Property_s004d_92b0 has the retail EA::Variant layout; read it with the real typed accessors.
-typedef Property_s004d_92b0 AbilityProp_t;
-typedef PropertyList_s004d_92b0 AbilityPropList_t;
-namespace SP {
-inline void GetFloat(AbilityPropList_t* pList, uint32_t id, float& dst)
-{
-    AbilityProp_t* prop;
-    if (pList && pList->GetProperty(id, prop) && prop->mType == EA::Variant::kTypeFloat)
-        dst = *((EA::Variant&)*prop).GetFloat();
-}
-inline void GetInt32(AbilityPropList_t* pList, uint32_t id, int& dst)
-{
-    AbilityProp_t* prop;
-    if (pList && pList->GetProperty(id, prop) && prop->mType == EA::Variant::kTypeInt32)
-        dst = *((EA::Variant&)*prop).GetInt();
-}
-}
 // ---- items of slice s004d92b0 end
 
 // ---- items of slice s004da330 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -891,7 +890,7 @@ uint32_t kFloraEditorModelGroup = 0;      // 0x015d9760
 // ---- items of slice s004da330 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void ResourceManager(unsigned int key);  // 0x004da3a0
+bool ResourceManager(const InstanceTypeGroupKey* key);  // 0x004da3a0: forwards GetResource; bool result is discarded here
 
 // ---- items of slice s004da440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -1215,6 +1214,7 @@ void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sp
 extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
 extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
+CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -1261,9 +1261,6 @@ public:
     T mnRefCount;
 };
 }
-// The real EA::RefCountTemplate<int> matches the stand-in layout; define its out-of-line
-// AddRef inline here with the same body so QueueEvent keeps its exact codegen.
-inline int EA::RefCountTemplate<int>::AddRef() { return mRefCount++ + 1; }
 namespace EA {
 template <class T> class AutoRefCount_s004e_01d0 {
 public:
@@ -1616,7 +1613,7 @@ namespace SP {
 class cTextureInstance_s004e_01d0;
 }
 namespace SP {
-class cEditorEvent : public EA::RefCountTemplate<int> {
+class cEditorEvent : public EA::RefCountTemplate_s004e_01d0<int> {
 public:
     uint32_t mSubType;   // 0x08
     uint32_t mType;      // 0x0C
@@ -3267,6 +3264,8 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
 // ---- items of slice s004cf2c0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
 struct C_004098a0 { void FUN_004098a0(unsigned int); };
 struct C_0041d140 { void FUN_0041d140(unsigned int); };
+extern "C" int __cdecl FUN_0042dee0(...);
+struct C_004c0b80 { int FUN_004c0b80(); };
 struct C_004d08c0 { void FUN_004d08c0(unsigned int); };
 extern "C" void __cdecl FUN_004d0a00(...);
 extern "C" int __cdecl FUN_004d0a40(...);
@@ -3385,13 +3384,13 @@ void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
             v_l232_10 = (int)(int)*(int*)(char*)v_l248_35;
             for (; (unsigned int)v_l232_10 < (unsigned int)*(int*)((char*)v_l248_35 + 4); v_l232_10 = v_l232_10 + 4) {
             }
-            ((StrWriter*)v_l248_35)->Free();
+            ((C_004c0b80*)v_l248_35)->FUN_004c0b80();
         }
     } else {
         v_l76_107 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 52);
         v_l84 = (int)(int)((unsigned int)v_l76_107 > (unsigned int)0 ? v_l76_107 << 1 : 1);
         v_l68_i = (int)(int)((unsigned int)v_l84 > (unsigned int)(v_l76_107 + a8) ? v_l84 : v_l76_107 + a8);
-        v_l80_20 = (int)(int)(v_l68_i != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l68_i * 52), (unsigned int)4, (unsigned int)0) : 0);
+        v_l80_20 = (int)(int)(v_l68_i != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l68_i * 52), (unsigned int)4, (unsigned int)0) : 0);
         v_l72_l = (int)(int)FUN_004d0a40((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l80_20);
         v_l292 = v_l72_l;
         v_l288 = v_l292;
@@ -3966,7 +3965,7 @@ uint32_t GetEditorConfigValue(uint32_t modelType)
 {
     uint32_t nID = SP::Editor::GetConfigFromModelType(modelType);
     App::PropertyListPtr_s004d_06e0 pProp;
-    SP::PropertyManager()->GetPropertyList(nID, gSpeciesEditorConfigGroup, (SP::cPropertyList**)pProp.reset_get());
+    PropertyManager_s004d_06e0()->GetPropertyList(nID, gSpeciesEditorConfigGroup, pProp.reset_get());
     if (pProp) {
         const uint32_t kID = 0x5deb6a5;
         uint32_t val;
@@ -4054,7 +4053,7 @@ void BuildParameters(cCreatureSummary* pSummary, eastl::sp_vector<DeclareParam>&
     if (bArchetypes) {
         EA::ResourceMan::ResourceObject* pDB = 0;
         ScratchSlots<8>();
-        eastl::hashtable_s004d_15c0<SpeciesNode>& species = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetSpecies();
+        eastl::hashtable_s004d_15c0<SpeciesNode>& species = GetSpeciesManagerInstance()->GetSpecies();
         eastl::hashtable_s004d_15c0<SpeciesNode>::iterator it = species.begin();
         eastl::hashtable_s004d_15c0<SpeciesNode>::iterator last = species.end();
         for (; it != last; ++it) {
@@ -4166,9 +4165,9 @@ void LoadSpeciesTuning(bool force)
     if (force || !sSpeciesTuningLoaded) {
         sSpeciesTuningLoaded = true;
 
-        cIPropertyManager* propManager = PropertyManager();
+        IPropManager* propManager = PropertyManager();
         PropertyListPtr propList;
-        if (propManager->GetPropertyList(0x236f18f2, (SP::cPropertyList**)propList.AsPPTypeParam())) {
+        if (propManager->GetGlobalPropertyList(0x236f18f2, propList.AsPPTypeParam())) {
             ReadPropertyUInt32(propList.mpObject, 0x1368995d, gSpeciesSummarizerVersion);
             ReadPropertyUInt32(propList.mpObject, 0xd8f99173, gPlantSummarizerVersion);
             ReadPropertyUInt32(propList.mpObject, 0x7717409a, sTuning_150c884);
@@ -4214,19 +4213,19 @@ void LoadSpeciesTuning(bool force)
             ReadPropertyFloat(propList.mpObject, 0xa597b8c4, sTuning_150c8f8);
             GetPropertyAsFloat(propList.mpObject, 0xa597b8c7, &sTuning_150c8fc);
             GetPropertyAsFloat(propList.mpObject, 0x81275d0a, &sTuning_150c8d0);
-            GetPropertyAsUint32(&(const SP::cPropertyList&)*propList.mpObject, 0x32ca0de1, &sTuning_150c8d8);
+            GetPropertyAsUint32(propList.mpObject, 0x32ca0de1, &sTuning_150c8d8);
             sTuning_150c8d8 *= 1000;
             GetPropertyAsFloat(propList.mpObject, 0x3e7cf53b, &sTuning_150c8dc);
 
             int numItems = 0;
             float* vectors = 0;
-            if (GetPropertyAsFloatArray(&(const SP::cPropertyList&)*propList.get(), 0x0610d73b, &numItems, &vectors)) {
+            if (GetPropertyAsFloatArray(propList.get(), 0x0610d73b, &numItems, &vectors)) {
                 sTuning_15d976c.resize(numItems);
                 for (int i = 0; i < numItems; i++)
                     sTuning_15d976c.mpBegin[i] = vectors[i];
             }
 
-            GetPropertyAsUint32(&(const SP::cPropertyList&)*propList.mpObject, 0x0435d996, &sTuning_150c8e0);
+            GetPropertyAsUint32(propList.mpObject, 0x0435d996, &sTuning_150c8e0);
             sTuning_150c8e0 *= 1000;
             GetPropertyAsFloat(propList.mpObject, 0x5c74d18b, &sTuning_150c904);
 
@@ -5587,21 +5586,21 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     link_c::GetPropertyAsText(propList, 0x1b7c544, &ability->mName);
 
     int iType = 0;
-    SP::GetInt32(propList, 0x1ba8c38, iType);
+    GetInt32(propList, 0x1ba8c38, iType);
     ability->mType = iType;
     int category = 0;
-    SP::GetInt32(propList, 0x1ef3be2, category);
+    GetInt32(propList, 0x1ef3be2, category);
     ability->mCategory = category;
     int socialCategory = 0;
-    SP::GetInt32(propList, 0x743bdd6, socialCategory);
+    GetInt32(propList, 0x743bdd6, socialCategory);
     ability->mSocialCategory = socialCategory;
 
     ability->mbIsSpecial = GetBoolValue(propList, 0x6270927);
     ability->mAdventurerEnergyCost = GetFloatValue(propList, 0x73b88ef, 0.0f);
     ability->mSprintBuff = 2;
-    SP::GetInt32(propList, 0x772e3a5, ability->mSprintBuff);
+    GetInt32(propList, 0x772e3a5, ability->mSprintBuff);
     ability->mAreaOfEffect = 0.0f;
-    SP::GetFloat(propList, 0x7460f10, ability->mAreaOfEffect);
+    GetFloat(propList, 0x7460f10, ability->mAreaOfEffect);
     ability->mReactionAnimation = 0xffffffff;
     GetUInt32_s004d_92b0(propList, 0x75e00b7, ability->mReactionAnimation);
     ability->mReactionDeathAnimation = 0xffffffff;
@@ -5609,7 +5608,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     ability->mReactionLiveAnimation = 0xffffffff;
     GetUInt32_s004d_92b0(propList, 0x7a7ffd9, ability->mReactionLiveAnimation);
     ability->mReactionDuration = 0.0f;
-    SP::GetFloat(propList, 0x75e0100, ability->mReactionDuration);
+    GetFloat(propList, 0x75e0100, ability->mReactionDuration);
 
     ability->mRefresh = GetFloatValue(propList, 0x1b8346e, 5.0f);
     ability->mRefresh = SseMax(ability->mRefresh, 0.1f);
@@ -5656,7 +5655,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     }
     int numEffectPercentages = 0;
     float* pEffectPercentages = 0;
-    if (SP::GetPropertyAsFloatArray(&(const SP::cPropertyList&)*propList, 0x423bc50, &numEffectPercentages, &pEffectPercentages)) {
+    if (GetPropertyAsFloatArray(propList, 0x423bc50, &numEffectPercentages, &pEffectPercentages)) {
         ScratchSlots<3>();
         ability->mCombatEffectPercentages.resize(numEffectPercentages);
         for (int i = 0; i < numEffectPercentages; i++)
@@ -5672,31 +5671,31 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     }
 
     int nKind = 0;
-    SP::GetInt32(propList, 0x21d798c, nKind);
+    GetInt32(propList, 0x21d798c, nKind);
     ability->mEffectKind = nKind;
     }
-    SP::GetFloat(propList, 0x2154c2a, ability->mEffectDuration);
-    SP::GetFloat(propList, 0x4a4ce5a, ability->mEffectDamage);
-    SP::GetFloat(propList, 0x1b8346a, ability->mDamage);
-    SP::GetFloat(propList, 0x558e32a, ability->mRangedDamage);
+    GetFloat(propList, 0x2154c2a, ability->mEffectDuration);
+    GetFloat(propList, 0x4a4ce5a, ability->mEffectDamage);
+    GetFloat(propList, 0x1b8346a, ability->mDamage);
+    GetFloat(propList, 0x558e32a, ability->mRangedDamage);
     ability->mRazeDamage = ability->mDamage * 0.5f;
-    SP::GetFloat(propList, 0x558e337, ability->mRazeDamage);
+    GetFloat(propList, 0x558e337, ability->mRazeDamage);
     GetUInt32_s004d_92b0(propList, 0x35f26c8, ability->mMuzzleEffectID);
     GetUInt32_s004d_92b0(propList, 0x35f26cc, ability->mTrailEffectID);
     GetUInt32_s004d_92b0(propList, 0x35f26d2, ability->mImpactEffectID);
-    SP::GetFloat(propList, 0x51dddd5, ability->mConeDist);
-    SP::GetFloat(propList, 0x51dddda, ability->mConeRadius);
-    SP::GetInt32(propList, 0x4dad031, ability->mVerbIconTriggerKey);
-    SP::GetPropertyAsKeyInstance(&(const SP::cPropertyList&)*propList, 0x626efe0, &ability->mVerbIconImageID);
+    GetFloat(propList, 0x51dddd5, ability->mConeDist);
+    GetFloat(propList, 0x51dddda, ability->mConeRadius);
+    GetInt32(propList, 0x4dad031, ability->mVerbIconTriggerKey);
+    GetPropertyAsKeyInstance(propList, 0x626efe0, &ability->mVerbIconImageID);
     GetPropertyAsKey_006a1250(propList, 0x62f16d8, &ability->mVerbIconGameLayout);
-    SP::GetFloat(propList, 0x1b83470, ability->mRange);
+    GetFloat(propList, 0x1b83470, ability->mRange);
 
     {
     float rangeMin = 0.0f;
     float avatarRangeMin = 0.0f;
-    SP::GetFloat(propList, 0x4a35ee9, rangeMin);
+    GetFloat(propList, 0x4a35ee9, rangeMin);
     if (propList->HasProperty(0x7fb05d2))
-        SP::GetFloat(propList, 0x7fb05d2, avatarRangeMin);
+        GetFloat(propList, 0x7fb05d2, avatarRangeMin);
     else
         avatarRangeMin = rangeMin;
     ability->SetRangeMin(rangeMin, avatarRangeMin);
@@ -5709,7 +5708,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     GetPropertyAsBool(propList, 0x642607a, &ability->mbRushingDoDamage);
     GetPropertyAsFloat(propList, 0x1c291d8, &ability->mEnergyCost);
     GetPropertyAsFloat(propList, 0x3601c39, &ability->mSpeed);
-    SP::GetPropertyAsUint32(&(const SP::cPropertyList&)*propList, 0x73561a8f, &ability->mSpeedGear);
+    GetPropertyAsUint32(propList, 0x73561a8f, &ability->mSpeedGear);
     GetPropertyAsFloat(propList, 0x39f727c, &ability->mDNAPoints);
     GetPropertyAsFloat(propList, 0xf96c61b7, &ability->mLevelMultiplier);
     GetPropertyAsBool(propList, 0x74163bdf, &ability->mbUseForBabyGame);
@@ -6266,7 +6265,7 @@ InstanceTypeGroupKey* GetValidatedSpeciesKey(InstanceTypeGroupKey* out, uint32_t
         result.typeID = ((flora ? 0xffffffffu : 0u) & 0x17f7d701) + 0x2b978c46;
         result.groupID = group;
     }
-    ResourceManager((unsigned)&result);
+    ResourceManager(&result);
     *out = result;
     return out;
 }
@@ -6581,7 +6580,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             while (*pe) pe = pe + 1;
             line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = (CString*)EA::ConvertToString8((eastl::string8*)&tmp, *(const eastl::string16*)&line);
+            CString* r = ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.Dtor();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
@@ -6607,7 +6606,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             while (*pe) pe = pe + 1;
             line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = (CString*)EA::ConvertToString8((eastl::string8*)&tmp, *(const eastl::string16*)&line);
+            CString* r = ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.InlineFree();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));

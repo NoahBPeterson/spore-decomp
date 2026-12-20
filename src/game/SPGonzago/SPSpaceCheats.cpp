@@ -26,8 +26,6 @@ extern "C" char g_1495c98[];
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/GameNounManagerHelpers.h"
-#include "SP/PropertyHelpers.h"
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
@@ -191,6 +189,7 @@ struct cCommandRaidCheat {
 };
 void* FUN_01021260();                                         // 0x1021260  GetActivePlanet
 int   FUN_01021080();                                         // 0x1021080  GetUniverseContext
+int   FUN_01021090();                                         // 0x1021090  GetPlayerEmpireID
 struct cPlanetRecT;
 struct cSpaceGameT;
 struct cStarManagerT;
@@ -199,6 +198,7 @@ struct cUfoSimT;
 struct cPlanetModelT;
 struct cPoolHolderT;
 cSpaceGameT* FUN_01021240();                                  // 0x1021240  cSPMission::IsArchived
+void* FUN_01021300();                                         // 0x1021300  GetPlayerEmpire
 cPoolHolderT* FUN_00fd9c60();                                 // 0xfd9c60
 void* FUN_0102acb0(int a, void* b, void* c);                  // 0x102acb0  CreateUFO
 cStarManagerT* FUN_00b3d2a0();                                // 0xb3d2a0  StarManager
@@ -217,7 +217,8 @@ struct cAutoRefT {                                            // EA::AutoRefCoun
     void* mpObject;
     cAutoRefT& FUN_00b5f950(void* v);                         // 0xb5f950  operator=
 };
-struct cSpaceGameT : SP::cGameNounManager {
+struct cSpaceGameT {
+    void* FUN_00b1fdb0();                                     // 0xb1fdb0  GetAvatar
     void* FUN_00bba790();                                     // 0xbba790  GetPlanetRecords
 };
 struct cPlanetRecT {
@@ -562,7 +563,9 @@ namespace Locale {
 }
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s0102_5840 : public RandomLinearCongruential {
+class RandomLinearCongruential_s0102_5840 {
+public:
+    uint32_t RandomUint32Uniform(uint32_t limit);               // 0x00A68FB0
 };
 }
 }
@@ -1229,10 +1232,16 @@ namespace SP {
 cAllEmpiresFlag* AllEmpiresFlag();                              // 0x01046FC0
 }
 namespace SP {
+class cPropertyList_s0102_5840;
+}
+namespace SP {
+bool GetFloatProperty(cPropertyList_s0102_5840* props, uint32_t id, float& out);   // 0x0040CF10
+}
+namespace SP {
 class cEventManager {
 public:
     char pad0[0x10];
-    const SP::cPropertyList* mpProps;                                     // +0x10
+    cPropertyList_s0102_5840* mpProps;                                     // +0x10
     char pad14[0x48 - 0x14];
     uint64_t mPirateRaidTimeMS;                                 // +0x48
     char pad50[0x60 - 0x50];
@@ -1344,6 +1353,11 @@ cCinematicManager* CinematicManager();          // 0x00B3D4D0
 namespace SP {
 namespace cSPLivingUniverse {
 int GetUniverseContext();                       // 0x01021080
+}
+}
+namespace SP {
+namespace cSPLivingUniverse {
+uint32_t GetPlayerEmpireID();                   // 0x01021090
 }
 }
 namespace SP {
@@ -1605,7 +1619,10 @@ virtual void vf8C();
 }
 namespace EA {
 namespace ArgScript {
-class cArguments_s0102_3fc0 : public cArguments {
+class cArguments_s0102_3fc0 {
+public:
+    int NumArguments();                                         // 0x00837F30
+    const char* operator[](int i);                              // 0x00837F20
 };
 }
 }
@@ -2591,19 +2608,19 @@ void cCommandRaidCheat::Execute(cArguments* args)
                 } while (i < n);
             }
             if (found != 0) {
-                void* nm = ((cPlanetRecT*)found)->FUN_00b8de30()->GetAvatar();
+                void* nm = ((cPlanetRecT*)found)->FUN_00b8de30()->FUN_00b1fdb0();
                 void* emp = FUN_00b3d2a0()->FUN_00ba9370(nm);
                 Mission* mgr = (Mission*)GetMissionManager()->FUN_00fec590(0xbbae6b99, found, emp, 0);
                 void* ev = (mgr != 0) ? mgr->GetEvent((void*)0x3960c0a) : 0;
                 if (ev != 0) {
-                    u32 pe = (u32)SP::GetPlayerEmpire();
+                    u32 pe = (u32)FUN_01021300();
                     cRaidEventT* raid = (cRaidEventT*)ev;
                     raid->FUN_00c5b370((int)pe);
                     raid->FUN_00c47180(found);
                     int n2 = raid->FUN_00c5b530();
                     raid->FUN_00c5b390(n2);
-                    void* av = FUN_01021240()->GetAvatar();
-                    int id = SP::GetPlayerEmpireID();
+                    void* av = FUN_01021240()->FUN_00b1fdb0();
+                    int id = FUN_01021090();
                     if ((int)av != id)
                         raid->mFlag21e = 0;
                     raid->FUN_00c485b0();
@@ -2612,7 +2629,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
         }
 
         if (args->HasFlag("plunder") && gSimUniverse != 0) {
-            void* av = FUN_01021240()->GetAvatar();
+            void* av = FUN_01021240()->FUN_00b1fdb0();
             void* emp = FUN_00b3d2a0()->FUN_00ba9370(av);
             ((cSimulatorUniverseT*)gSimUniverse)->FUN_01012aa0(emp, planet->mRaidID);
         }
@@ -2703,7 +2720,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("capture")) {
         handled = true;
-        CaptureStar(cSPLivingUniverse::GetActiveStarRecord(), SP::GetPlayerEmpireID());
+        CaptureStar(cSPLivingUniverse::GetActiveStarRecord(), cSPLivingUniverse::GetPlayerEmpireID());
     }
 
     if (args->HasFlag("warValue")) {
@@ -2829,7 +2846,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eventID = 0x526e5f3;   // negative relationship event
             amount = (float)fabs(amount);
         }
-        RelationshipManager()->ApplyRelationship(politicalID, SP::GetPlayerEmpireID(), eventID, amount);
+        RelationshipManager()->ApplyRelationship(politicalID, cSPLivingUniverse::GetPlayerEmpireID(), eventID, amount);
         return;
     }
 
@@ -2950,11 +2967,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("dumpEventTimes")) {
         float elapsed = 0.0f;
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x31e761f, elapsed);
+        GetFloatProperty(gpEventManager->mpProps, 0x31e761f, elapsed);
         EA::ArgScript::Output(mpFormatParser, "PirateRaid : %d secs\n", (int)((float)(gpEventManager->mPirateRaidTimeMS / 1000) - elapsed));
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x397a073, elapsed);
+        GetFloatProperty(gpEventManager->mpProps, 0x397a073, elapsed);
         EA::ArgScript::Output(mpFormatParser, "RaidPlunder : %d secs\n", (int)((float)(gpEventManager->mRaidPlunderTimeMS / 1000) - elapsed));
-        SP::GetFloatProperty(gpEventManager->mpProps, 0x4488192, elapsed);
+        GetFloatProperty(gpEventManager->mpProps, 0x4488192, elapsed);
         EA::ArgScript::Output(mpFormatParser, "BioDisaster : %d secs\n", (int)(gpEventManager->mBioDisasterTime - elapsed));
         return;
     }

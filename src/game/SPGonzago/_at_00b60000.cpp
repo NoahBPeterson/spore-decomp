@@ -51,16 +51,8 @@ using SP::cCity;
 #include "SP/cObstacle.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
-#include "SP/GameNounManagerHelpers.h"
-#include "SP/cCityData.h"
-#include "SP/cSPIdentity.h"
-#include "SP/MeshDataFunctions.h"
-#include "SP/cSPCreatureCitizen.h"
-#include "EA/UTFWin/CustomWinProc.h"
-#include "Spui/SPUIHelpers.h"
 #include "SP/cTerrainEditor.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
-typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33f;
 using SP::cPlanet;
 struct VObj;
 void* FUN_00b676e0(VObj*);  // 0x00b676e0
@@ -424,6 +416,7 @@ struct Mesh {
 };
 int FindVertexIndex(Mesh* m, unsigned a, unsigned b, unsigned c, int d);   // 0x0071ddc0
 int FindPairIndex(Mesh* m, int entry, int key);                           // 0x0071e040
+void FindPrimitives(Mesh* m, IntVec3* out, int typeEntry, int start, int aux);   // 0x0071ee10
 struct Base;
 struct Sec;
 struct IOwner {
@@ -897,6 +890,7 @@ struct LabelMgr
 };
 void* __cdecl SP_NounManager();                       // 0x00b3d300
 void* __cdecl SP_App();                               // 0x0067dd10
+int   __cdecl FUN_01021090();                         // 0x01021090  player empire id
 void* __cdecl FUN_00cd40b0();                         // 0x00cd40b0  tribe-mode strategy
 void* __cdecl FUN_00eec990(void*);                    // 0x00eec990
 void* __cdecl FUN_00b6f0c0(int);                      // 0x00b6f0c0
@@ -1016,6 +1010,7 @@ struct Manager {
     float mGlowDecay;                   // 0x24 damage-glow decay rate
     float mRefillRate;                  // 0x28 bar refill rate
     float mDrainRate;                   // 0x2c bar drain rate
+    int GetPriority();                          // 0x00e31100 (thiscall)
 };
 Manager* gManager = 0;               // 0x01687348
 struct Rect {
@@ -1118,8 +1113,9 @@ void  __cdecl FUN_00b693b0(IV* provider, void* target, float width, float alpha)
 void  __cdecl FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
 void  __cdecl SetNumberString(int value, int hi, wchar_t* buf, int count);         // 0x00881ae0
 int   __cdecl WStr_Format(wchar_t* buf, const wchar_t* fmt, ...);                  // 0x0041e050
-void  __cdecl SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag); // 0x00806de0
+void  __cdecl SetTooltipText(IV* win, const wchar_t* text, int a, int b);          // 0x00806de0
 int   __cdecl FUN_00cd5750(void* p);                                               // 0x00cd5750
+int   __cdecl FUN_00a1ad10(void* tribe);                                           // 0x00a1ad10
 struct eastl_string {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAlloc0; int mAlloc1;
     eastl_string& operator=(const wchar_t*);
@@ -1296,8 +1292,11 @@ struct cCreature {                                      // cSPCreatureCitizen-is
     u8  padb44[0xb58 - 0xb44];
     u8  mFlagsB58;                                      // +0xb58
 
+    u8      FUN_00c0b770();                             // 0x00c0b770
+    u8      IsLeader();                                 // 0x00c232d0
     u8      Flag388();                                  // 0x00c0c0e0
     u8      Flag389();                                  // 0x00c0c100
+    int     FUN_00c22dc0();                             // 0x00c22dc0
     cSpeciesInfo* FUN_00c04590();                       // 0x00c04590  Get()
 };
 struct cConvSelf {
@@ -1480,6 +1479,7 @@ struct Terrain {
 };
 struct NounMgr_s00b6_baf0 {
 };
+NounMgr_s00b6_baf0* NounManager();                                         // 0x00B3D300
 struct City {
 };
 struct Rec {
@@ -1763,6 +1763,7 @@ struct ObjC {                                                   // id 0xce9f6639
     virtual bool V53();                                         // +0xd4
 };
 struct ObjB {                                                   // id 0x4f176642
+    int FUN_00c22dc0();                                         // 0x00c22dc0
 };
 struct IWinObj;                                                 // a tooltip/label window (see below)
 struct Obj_s00b6_d3c0 {                                                    // the thing a queue entry refers to
@@ -1813,10 +1814,12 @@ struct Mgr_s00b6_d3c0 {
     __int64 f38;
     char pad40[0x50 - 0x40];
     int f50;                                                    // +0x50
+    int GetPriority();                                          // 0x00e31100 (thiscall)
 };
 extern Mgr_s00b6_d3c0* g_pMgr_s00b6_d3c0;                                             // 0x01687348
 extern const Vec3 kLabelColor;                                  // 0x0156b008
 void  FUN_00b6d1d0(int a);                                      // 0x00b6d1d0 (cdecl)
+int   FUN_00e31100();                                           // 0x00e31100 (cdecl, GetPriority)
 unsigned FUN_00b67c70(Obj_s00b6_d3c0* o);                                  // 0x00b67c70 (cdecl, kind 0..16)
 int   FUN_00b67b90(Obj_s00b6_d3c0* o);                                     // 0x00b67b90 (cdecl)
 int   FUN_00b681d0(Obj_s00b6_d3c0* o);                                     // 0x00b681d0 (cdecl)
@@ -2073,6 +2076,7 @@ struct PropMgr {
   virtual void v11();
   virtual bool GetPropertyList(unsigned int id, PropList** out);  // +0x30
 };
+extern "C" PropMgr* FUN_0067de30();  // @ 0x67de30
 struct StrNode_s00b6_e3d0 : rbtree_node_base {
   unsigned int key;
   const wchar_t* val;
@@ -2235,8 +2239,10 @@ struct Mgr_s00b6_94a0 {
     int     pad18;                          // +0x18
     float   f1c;                            // +0x1c  (label lifetime)
     float   f20;                            // +0x20
+    int     GetPriority();                  // 0x00e31100
 };
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
+void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
 int    __cdecl GetRecorderState();          // 0x00435e90
 void   __cdecl KillSetiEffects(uint32_t id, int state);   // 0x00435ed0
@@ -2452,7 +2458,7 @@ __declspec(noinline) void __cdecl FUN_00b64390(void* a, int* b, int* c)
     prims.mpBegin = 0;
     prims.mpEnd = 0;
     prims.mpCap = 0;
-    SP::FindPrimitives((const SP::cMeshData*)m, (VecInt*)&prims, -1, SP::kMDTriangleList, -1);
+    FindPrimitives(m, (IntVec3*)&prims, -1, 4, -1);
     int n = (int)(prims.mpEnd - prims.mpBegin);
     for (int i = 0; i < n; ++i) {
         Prim14* p = &m->mpPrimBegin[prims.mpBegin[i]];
@@ -2617,7 +2623,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                             prims.mpBegin = 0;
                             prims.mpEnd = 0;
                             prims.mpCap = 0;
-                            SP::FindPrimitives((const SP::cMeshData*)m, (VecInt*)&prims, sub, SP::kMDTriangleList, -1);
+                            FindPrimitives(m, &prims, sub, 4, -1);
                             int nPrims = (int)(prims.mpEnd - prims.mpBegin);
                             for (int k = 0; k < nPrims; k++) {
                                 Prim14* pr = &m->mpPrimBegin[prims.mpBegin[k]];
@@ -2667,8 +2673,15 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
 }
 
 // @ 0x00b653d0
+struct M3_s00b653d0 { void FUN_0041cb40(void*); };                       // Matrix3::Assign (ecx=dest), 0x0041cb40
 struct HkConvexShapeOps_s00b653d0 { u32 FUN_010c1fe0(u32,u32,u32,float*,float); };  // hkConvexVerticesShape ctor, 0x010c1fe0
 struct Dtor_s00b653d0 { void FUN_00453460(); };                           // 0x00453460
+struct Matrix3f_s00b653d0 { float m[9]; };
+struct Obj103_s00b653d0 {
+    int* FUN_00496140(void*, int);                                        // 0x00496140
+    void FUN_00aef570(void*);                                             // 0x00aef570
+    void FUN_01088ae0();                                                  // 0x01088ae0
+};
 struct Obj103b_s00b653d0 { float* FUN_00aef400(); };                     // 0x00aef400
 void __cdecl FUN_010edf70(void*,void*,void*,u32);                         // 0x010edf70
 extern "C" char g_16872f8[];                                              // 0x016872f8
@@ -2681,11 +2694,11 @@ u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
     u32 local_50, local_4c, local_48, local_44, local_40, local_3c;
     u16 local_38; short local_36;
     u32 local_34, local_30, local_2c, local_28;
-    Matrix33f local_24;
+    Matrix3f_s00b653d0 local_24;
 
     local_36 = 0;
     local_38 = 0;
-    local_24.Assign(*(const Matrix33f*)g_16872f8);
+    ((M3_s00b653d0*)&local_24)->FUN_0041cb40((void*)g_16872f8);
     local_38 |= 4;
     local_58 = *(u32*)&p4[1] ^ 0x80000000u;
     local_5c = *(u32*)&p4[0] ^ 0x80000000u;
@@ -2849,9 +2862,9 @@ void __cdecl FUN_00b65820(int param_1, float* param_2)
 float* __cdecl FUN_00b658c0(float* out, int param_2)
 {
     int local[2];
-    int* r0 = ((D961*)param_2)->Find(local, 0);
+    int* r0 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 0);
     if (*r0 == 3) {
-        int* r1 = ((D961*)param_2)->Find(local, 4);
+        int* r1 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 4);
         int obj = *r1;
         if (obj != 0) {
             float* p = ((Obj103b_s00b653d0*)obj)->FUN_00aef400();
@@ -2874,9 +2887,9 @@ float* __cdecl FUN_00b658c0(float* out, int param_2)
 void __cdecl FUN_00b65950(float* out, int param_2)
 {
     int local[2];
-    int* r0 = ((D961*)param_2)->Find(local, 0);
+    int* r0 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 0);
     if (*r0 == 3) {
-        int* r1 = ((D961*)param_2)->Find(local, 4);
+        int* r1 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 4);
         if (*r1 != 0) {
             out[0] = *(float*)0x16e42d0;
             out[1] = *(float*)0x16e42d4;
@@ -3964,7 +3977,7 @@ int FUN_00b68090(Obj* o)
 	}
 	else if (SP::GetCurrentGameMode() == SP::kSpaceMode)
 	{
-		player = SP::GetPlayerEmpireID();
+		player = FUN_01021090();
 	}
 	else
 	{
@@ -4264,7 +4277,7 @@ static void FUN_00b686a0(int* entry)
 // @ 0x00b68720
 int __cdecl FindWindow(unsigned char flags)
 {
-    int key = ((EA::UTFWin::CustomWinProc*)gManager)->EA::UTFWin::CustomWinProc::GetPriority();
+    int key = gManager->GetPriority();
     Obj_s00b6_8720* o;
     while ((o = ((Obj_s00b6_8720*)((cObjectPool*)gManager)->Next((int*)key))) != 0) {
         if (o->mField4 != 0) {
@@ -4289,7 +4302,7 @@ int __cdecl FindWindow(unsigned char flags)
 // @ 0x00b687d0
 extern "C" int __cdecl FindOrCreate_00b687d0(int* value) throw(...)
 {
-    int key = ((EA::UTFWin::CustomWinProc*)gManager)->EA::UTFWin::CustomWinProc::GetPriority();
+    int key = gManager->GetPriority();
     int* o;
     do {
         o = (int*)((Obj_s00b6_8720*)((cObjectPool*)gManager)->Next((int*)key));
@@ -4712,7 +4725,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
 // @ 0x00b69890
 void FUN_00b69890(void)
 {
-    int cookie = ((EA::UTFWin::CustomWinProc*)g_pMgr_s00b6_94a0)->EA::UTFWin::CustomWinProc::GetPriority();
+    int cookie = g_pMgr_s00b6_94a0->GetPriority();
     Label_s00b6_94a0* e = ((Label_s00b6_94a0*)((cObjectPool*)g_pMgr_s00b6_94a0)->Next((int*)&cookie));
     while (e) {
         IV_s00b6_94a0* w = e->mpWidget;
@@ -4753,7 +4766,7 @@ extern "C" void FUN_00b69990(IV_s00b6_94a0* o) throw(...)
     void* trig = SP::TribeRelationshipManager();
     int st = *(int*)((char*)trig + 0x2c);
     if (st == 1 || st == 2) return;
-    Checkable* c = (Checkable*)SP::GonzagoSystem();
+    Checkable* c = (Checkable*)FUN_00b3d230();
     if (c->Check()) {
         IV_s00b6_94a0* wm = (IV_s00b6_94a0*)SP::WindowManager();
         IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int))VT(wm, 0x48))(wm, 1);
@@ -5274,11 +5287,11 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
                                 cString s2(0xc0152a6d, 0x65fc367, 0);
                                 tt += s2.c_str();
                             } else if (((cTribe*)tr)->FUN_00c8f3a0() >= tr->GetMaxPopulation()) {
-                                cString s3(0xc0152a6d, ((SP::cCityData*)tr)->GetSize() < 2 ? 0x65fc368 : 0x65fc369, 0);
+                                cString s3(0xc0152a6d, FUN_00a1ad10((void*)tr) < 2 ? 0x65fc368 : 0x65fc369, 0);
                                 tt += s3.c_str();
                             }
                         }
-                        SetTooltipText((UIWindowInterface*)win, tt.c_str(), (void*)-1, 1);
+                        SetTooltipText(win, tt.c_str(), -1, 1);
                     }
                 }
             }
@@ -5412,12 +5425,12 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
     if (&creature->mName != &name)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->assign(creature->mName.mBegin, creature->mName.mEnd);
 
-    if (((SP::cSPCreatureCitizen*)creature)->IsLeader()) {
+    if (creature->IsLeader()) {
         cString_s00b6_b1a0 s(0xf71fa311, 0x4bd540b, name.mBegin);
         cTextObj* t = StatusDisplay()->r20();
         t->v30(&s, &key, 1);
         result->Construct((unsigned short const*)(s.GetText()));
-    } else if (((SP::cSPCreatureBase*)creature)->IsAdult() == 0) {
+    } else if (creature->FUN_00c0b770() == 0) {
         key = 0xcaa303ac;
         cString_s00b6_b1a0 s(0xad56080c, 0xb32fe522, L"~Baby");
         cTextObj* t = StatusDisplay()->r20();
@@ -5425,7 +5438,7 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
         result->Construct((unsigned short const*)(s.GetText()));
     } else {
         u32 sub = 0;
-        switch (((SP::cSPCreatureCitizen*)creature)->GetSpecializedTool()) {
+        switch (creature->FUN_00c22dc0()) {
         case 1: sub = 0x567d1d3; break;
         case 2: sub = 0x567d1d2; break;
         case 3: sub = 0x567d1d1; break;
@@ -5526,7 +5539,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         case 0x137e8e0:
         {
             int id = obj->GetID();
-            Named* n = ((Named*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(id));
+            Named* n = ((Named*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(id));
             obj->Cast(0x137e8e0);
             if (n)
                 return cVar(n->sub.GetName());
@@ -5548,7 +5561,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             if (h->ma4 == ((Species*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile()))
             {
                 uint32_t k;
-                if (((Terrain*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Check(0x514a219, &k))
+                if (((Terrain*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Check(0x514a219, &k))
                 {
                     if (GetDesiredAvatarHerd(false) == c->m128)
                         return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d1, L"~New Nest").GetText());
@@ -6334,7 +6347,7 @@ static __forceinline int LabelBValue(Obj_s00b6_d3c0* o)
 {
     if (o) {
         ObjB* r = (ObjB*)o->Cast(0x4f176642);
-        if (r) return ((SP::cSPCreatureCitizen*)r)->GetSpecializedTool();
+        if (r) return r->FUN_00c22dc0();
     }
     return 0;
 }
@@ -6411,7 +6424,7 @@ static __forceinline void Label6(Event* e, char flag, Vec2* pos, const WString_s
 void ProcessLabelEvents(float dt)
 {
     if (g_pMgr_s00b6_d3c0->f38 != 0) FUN_00b6d1d0(g_pMgr_s00b6_d3c0->f50);
-    int cookie = ((EA::UTFWin::CustomWinProc*)g_pMgr_s00b6_d3c0)->EA::UTFWin::CustomWinProc::GetPriority();
+    int cookie = g_pMgr_s00b6_d3c0->GetPriority();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (!e->mArmed) continue;
         char flag = e->mFlag;
@@ -6502,7 +6515,7 @@ void ProcessLabelEvents(float dt)
 void FUN_00b6dbd0(float dt)
 {
     // retire the contexts whose label died, drop the slots of the ones that cannot be shown any more
-    int cookie = ((EA::UTFWin::CustomWinProc*)g_pMgr_s00b6_d3c0)->EA::UTFWin::CustomWinProc::GetPriority();
+    int cookie = FUN_00e31100();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e != 0; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (e->mpObj->IsLabelAlive()) {
             RemoveUICtx(e->mKey);
@@ -6532,7 +6545,7 @@ void FUN_00b6dbd0(float dt)
     FUN_00b69890();
 
     // anchor the label windows of the live records
-    cookie = ((EA::UTFWin::CustomWinProc*)g_pMgr_s00b6_d3c0)->EA::UTFWin::CustomWinProc::GetPriority();
+    cookie = FUN_00e31100();
     Event* e;
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
@@ -6572,7 +6585,7 @@ void FUN_00b6dbd0(float dt)
     }
 
     // scroll the visible records so their label windows stay inside the screen
-    cookie = ((EA::UTFWin::CustomWinProc*)g_pMgr_s00b6_d3c0)->EA::UTFWin::CustomWinProc::GetPriority();
+    cookie = FUN_00e31100();
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
             continue;
@@ -6885,7 +6898,7 @@ void InitColorManager()
 {
   if (g_translator == 0 || g_colorMap.mnSize == 0) {
     PropList* list = 0;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm = FUN_0067de30();
     if (list) {
       PropList* t = list;
       list = 0;
