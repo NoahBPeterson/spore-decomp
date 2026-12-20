@@ -23,7 +23,7 @@ uint32_t g_15dea68 = 0;
 uint32_t* g_dec10 = 0;   // 0x015dec10
 extern uint32_t gSoftStateDirty;      // 0x016f9528
 uint32_t g_transformType = 0;       // 0x016f96a0
-void* g_transform = 0;           // 0x016fa380
+void* g_effectsTransform = 0;    // 0x016fa380
 extern float    gTransformLocalCopy[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -288,16 +288,23 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 }
 }  // namespace nSPSkinner
 
+static const bool kCopyTransform_005291f0 = true;
 // @ 0x005291f0
 extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type) throw(...)
 {
     gSoftStateDirty |= 1;
     g_transformType = type;
-    g_transform = gTransformLocalCopy;
-    for (int i = 0; i < 16; ++i)
-        gTransformLocalCopy[i] = ((const float*)m)[i];
+    if (kCopyTransform_005291f0) {
+        g_effectsTransform = gTransformLocalCopy;
+        __m128* d = (__m128*)g_effectsTransform;
+        d[0] = ((const __m128*)m)[0];
+        d[1] = ((const __m128*)m)[1];
+        d[2] = ((const __m128*)m)[2];
+        d[3] = ((const __m128*)m)[3];
+    } else {
+        g_effectsTransform = m;
+    }
 }
-
 // @ 0x00529280
 void StateBits::Set(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
 {
