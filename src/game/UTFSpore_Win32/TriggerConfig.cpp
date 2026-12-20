@@ -111,6 +111,35 @@ extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  S
 extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
 extern "C" void FUN_00895770(TokenReader* t, const char* s);    // 0x00895770  Match<Alternative>
 uint32 gStaticInitFlags;
+
+// @ 0x008d49b0: clear both growable runs back to their base pointers.
+struct Quad16;
+struct Rec20;
+extern "C" Quad16* copy_Quad16(Quad16* dst, Quad16* end, Quad16* src);   // 0x00705250
+extern "C" Rec20*  copy_Rec20(Rec20* dst, Rec20* end, Rec20* src);        // 0x00951bf0
+
+struct ClearTwo {
+    char   pad00[0x04];
+    void*  abase;  // 0x04
+    void*  aend;   // 0x08
+    char   pad0c[0x0c];
+    void*  bbase;  // 0x18
+    void*  bend;   // 0x1c
+
+    void clear();  // 0x008d49b0
+};
+
+// @ 0x008d4c60: free the heap buffer behind an owned string field.
+extern "C" void operator_delete__(void* p);   // 0x00f47380
+
+struct StrField {
+    char  pad00[0x10];
+    char* begin;   // 0x10
+    char  pad14[0x04];
+    char* end;     // 0x18
+
+    void release();  // 0x008d4c60
+};
 // ---- items of slice s008d4520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -160,6 +189,21 @@ void BigObj::push(int key, int* src, uint cnt)
     } else {
         vec.push_back(p, rec);
     }
+}
+
+// @ 0x008d49b0
+void ClearTwo::clear()
+{
+    int a0 = (int)abase;
+    int a1 = (int)aend;
+    copy_Quad16((Quad16*)a1, (Quad16*)a1, (Quad16*)a0);
+    aend = (void*)((int)aend + ((a1 - a0) >> 4) * -0x10);
+    _ReadWriteBarrier();
+
+    int b0 = (int)bbase;
+    int b1 = (int)bend;
+    copy_Rec20((Rec20*)b1, (Rec20*)b1, (Rec20*)b0);
+    bend = (void*)((int)bend + ((b1 - b0) / 0x14) * -0x14);
 }
 
 // @ 0x008d4a10
@@ -250,6 +294,14 @@ extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
     out[0] = a;
     out[1] = a;
     return out;
+}
+
+// @ 0x008d4c60
+void StrField::release()
+{
+    char* b = begin;
+    if (end - b > 1 && b != 0)
+        operator_delete__(b);
 }
 
 // @ 0x008d4c80
@@ -948,6 +1000,29 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
       } while (reader.mScanPos < reader.mScanEnd);
     }
     return true;
+}
+
+// @ 0x008d5c50
+int ParseTriggerConfigText(TriggerMap* pTriggerMap, const char* pBegin, const char* pEnd, char* pPlatformName)
+{
+    TriggerConfigParser parser;
+    parser.mpTriggerMap = pTriggerMap;
+    parser.mpParent = 0;
+    parser.mpPlatformName = pPlatformName;
+    parser.mLineCount = 0;
+    parser.mEntryCount = 0;
+    parser.mToken = 0;
+    parser.mTokenValue = 0;
+    parser.mSymbols.mfMaxLoadFactor = 1.0f;
+    parser.mSymbols.mfGrowthFactor = 2.0f;
+    parser.mSymbols.mnBucketCount = 1;
+    parser.mSymbols.mpBucketArray = gEmptyBucketArray;
+    parser.mSymbols.mnElementCount = 0;
+    parser.mSymbols.mnNextResize = 0;
+    parser.mSkip = false;
+
+    parser.Parse(pBegin, pEnd);
+    return parser.mEntryCount;
 }
 }}  // namespace EA::Input
 

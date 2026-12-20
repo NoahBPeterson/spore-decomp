@@ -22,3 +22,13 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?insertion_sort_elem@@YAXPAX0P6A_NABUCapName@@1@Z@Z  009fcdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?insertion_sort_simple_elem@@YAXPAX0P6A_NABUCapName@@1@Z@Z  009fcef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?partial_sort_elem@@YAXPAX00P6A_NABUCapName@@1@Z@Z  009fd620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  _FUN_009a84f0  009a84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ??0TaggedVectorCopy@tagged_vector@@QAE@ABU01@@Z  009fd7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ??0Vec4_s009fdab0@@QAE@PBIPBURaw4_s009fdab0@@@Z  009fdab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cSetCapabilitiesCommand_s009fe610@@QAEXPAUArgArgs@@@Z  009fe610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?swap_elem@@YAXPAUElem14_s009fcac0@@0@Z  009fcac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cDeformSpecBlockCommand_s009fcb30@@QAEXPAUArgArgs@@@Z  009fcb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?DoInsertValues@DescVec16_s009fcc10@@QAEXPAUDesc16_s009fcc10@@IABU2@@Z  009fcc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?pop_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?make_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?sort_heap_elem@@YAXPAUElem14_s009fcac0@@0P6A_NABU1@1@Z@Z  009fd4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

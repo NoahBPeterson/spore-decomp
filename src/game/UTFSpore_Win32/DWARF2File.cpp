@@ -56,7 +56,7 @@ struct MemStreamBase30 : MemStream {
     void*       mBuf;      // 0x28
     unsigned int mSize;    // 0x2c
     MemStreamBase30() : MemStream(0, 0, "UTF/MemoryStream") { mDoc = 0; mBuf = 0; mSize = 0; }
-    void InitA(DWARF2File* doc);                  // 0x009182d0
+    bool InitA(DWARF2File* doc);                  // 0x009182d0
     bool InitB(void* holder);                     // 0x00918620
 };
 struct DbgSection {
@@ -148,6 +148,7 @@ extern "C" void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned n);  
 struct StrAlloc885fa0 { void Allocate(unsigned int n); };                              // 0x00885fa0 (basic_string: allocate; sets begin, end, capacity)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
+extern "C" void* __cdecl memset(void* dst, int v, unsigned n);
 struct StrBase {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; char* mpPoolBegin;
     StrBase() {}
@@ -301,6 +302,15 @@ struct Holder {
 };
 // ---- items of slice s00919620 end
 
+// @ 0x009181e0
+bool __fastcall ResetFlag(void* self)
+{
+    DWARF2File* doc = (DWARF2File*)self;
+    if (doc->mbInit != 0)
+        doc->mbInit = 0;
+    return true;
+}
+
 // @ 0x00918200
 bool MemStream::ReadVarU64(uint64_t* out)
 {
@@ -339,6 +349,24 @@ bool MemStream::ReadVarS64(int64_t* out)
             *out |= (unsigned long long)(long long)(int)(-1 << shift);
         return true;
     }
+}
+
+// @ 0x009182d0
+bool MemStreamBase30::InitA(DWARF2File* doc)
+{
+    mDoc = doc;
+    int pos = (int)doc->mArangesBegin;
+    unsigned sz = doc->mArangesEnd - pos;
+    mSize = sz;
+    mBuf = FUN_006abeb0(sz);
+    IStream* s = (IStream*)((char*)doc + 4);
+    if (s->SetPosition(pos, 0)) {
+        if (s->Read(mBuf, (int)mSize) == (int)mSize) {
+            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            return true;
+        }
+    }
+    return false;
 }
 
 struct ScanHolder_s00918350 {
@@ -819,6 +847,49 @@ void Parser::F919090(void* a1)
     mSeg = mCur;
 }
 
+// DWARF2 debug section descriptor filled in by DbgSection::Get (0x40 bytes).
+struct SectionDesc {
+    unsigned int pad00[6];
+    unsigned int begin;      // +0x18
+    unsigned int f1c;        // +0x1c
+    unsigned int size;       // +0x20
+    unsigned int pad24[7];
+};
+
+// @ 0x00919110
+unsigned char DWARF2File::Init(void* a1, void* a2)
+{
+    SectionDesc aranges, abbrev, info, line, str;
+
+    if (!mbInit) {
+        ::IStream* st = (::IStream*)((char*)this + 4);
+        st->v3c(a1);
+        if (st->v4c(1, 6, 1, 0)
+            && mDbg.Load(st)
+            && mDbg.Get(".debug_aranges", &aranges)
+            && mDbg.Get(".debug_info", &info)
+            && mDbg.Get(".debug_abbrev", &abbrev)
+            && mDbg.Get(".debug_line", &line)
+            && mDbg.Get(".debug_str", &str)) {
+            mArangesBegin = aranges.begin;
+            mArangesEnd   = aranges.begin + aranges.size;
+            mInfoBegin    = info.begin;
+            mAbbrevBegin  = abbrev.begin;
+            mAbbrevEnd    = abbrev.begin + abbrev.size;
+            mLineBegin    = line.begin;
+            mStrBegin     = str.begin;
+            mSub.InitA(this);
+            mbInit = 1;
+        }
+    }
+    return mbInit;
+}
+
+// @ 0x00919270
+Parser::Parser()
+{
+}
+
 // @ 0x009192c0
 bool Parser::SetField(void* a1, unsigned char tag)
 {
@@ -906,6 +977,13 @@ DWARF2File::DWARF2File()
       mAbbrevBegin(0), mAbbrevEnd(0), mLineBegin(0), mStrBegin(0), f2a0(0), f2a4(0),
       mSub(), mData()
 {
+}
+
+// @ 0x009195c0
+DWARF2File::~DWARF2File()
+{
+    if (mbInit)
+        mbInit = 0;
 }
 
 struct UnitStream_00919620 : MemStream3 {
@@ -1127,4 +1205,37 @@ bool Parser_s0091_9620::F919ca0(void* a1, Ctx* ctx)
     }
     ctx->f238 = sg.c;
     return true;
+}
+
+// @ 0x0091a010
+uint32_t Holder::F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4)
+{
+    if (f280 == 0)
+        return 0;
+    Info_s0091_9620 info;
+    memset(&info, 0, sizeof(info));
+    if (!F919620(a2, &info) || info.size == 0)
+        return 0;
+    uint32_t r;
+    if (flags & 1) {
+        Parser_s0091_9620 p;
+        if (!p.F918ff0(this, &info))
+            return 0;
+        Ctx c;
+        if (!p.F919ca0(a2, &c)) {
+            return 0;
+        }
+        out->a.clear();
+        arg4[0] = (uint32_t)c.f238;
+        r = F919bc0(&c, &out->a) ? 1 : 0;
+    } else {
+        r = 0;
+    }
+    if (flags & 2) {
+        out->b.clear();
+        arg4[1] = 0;
+        if (F919c30(&info, &out->b))
+            r |= 2;
+    }
+    return r;
 }

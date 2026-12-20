@@ -643,25 +643,32 @@ void __thiscall SerCollectionTail::OnUnloadCollection()
     coll->detach_parent();
 }
 
-// 0x00810310: not byte-exact; the byte-exact version is the lifted one in match/slices/s00810310/s00810310.cpp
+// @ 0x00810310
 bool cSPUILayoutObjectCollection::SetVisibility(bool vis)
 {
-    if (!mpParent.mpObject) {
+    if (mpParent.mpObject) {
+        int arg = vis;
+        EA::COM::IUnknown32 **p = mObjects.mpBegin;
+        if (p != mObjects.mpEnd) {
+            do {
+                EA::COM::IUnknown32 *io = *p;
+                p++;
+                IWindowVtbl *q = static_cast<IWindowVtbl *>(
+                    io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+                if (q) {
+                    IWindow *parent = q->GetParent();
+                    if (parent != mpParent.mpObject) {
+                        if (parent)
+                            continue;
+                    }
+                    q->SetFlag(1, vis);
+                }
+            } while (p != mObjects.mpEnd);
+        }
+        SPUIHelpers_UpdateMouseFocus(1);
         mbVisible = vis;
         return true;
     }
-    EA::COM::IUnknown32 **p = mObjects.mpBegin;
-    EA::COM::IUnknown32 **e = mObjects.mpEnd;
-    while (p != e) {
-        EA::COM::IUnknown32 *io = *p++;
-        IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
-        if (!q)
-            continue;
-        IWindow *parent = q->GetParent();
-        if (parent == mpParent.mpObject || parent == 0)
-            q->SetFlag(1, vis);
-    }
-    SPUIHelpers_UpdateMouseFocus(1);
     mbVisible = vis;
     return true;
 }
@@ -1384,25 +1391,46 @@ void cSPUILayoutObjectCollection::attach_parent()
     place_it();
 }
 
-// 0x00811b80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00811b80/s00811b80.cpp
+// @ 0x00811b80
 void cSPUILayoutObjectCollection::OnLoad()
 {
-    attach_parent();
-    if (mpReloadCallback) {
-        typedef void (__cdecl *ReloadFn)(void *, cSPUILayout *, int);
-        reinterpret_cast<ReloadFn>(mpReloadCallback)(mpReloadCallbackContext, mpReloadLayoutContext, 1);
+    int t1003, t1004, t1005, t1009, t1010, t1011, t1015, t1018;
+    int t1023, t1024, t1028, t1029, t1033, t1036;
+    unsigned char t6;
+    int v_l24[3], v_l12[3];
+    int t1025;
+    t1003 = (int)((int)(this)) + 8;
+    t1004 = (int)(t1003 + (int)(-8));
+    t1005 = (int)(t1004);
+    ((cSPUILayoutObjectCollection *)(t1005))->attach_parent();
+    t1009 = (int)(*(int *)((char *)(t1003) + 140));
+    if (t1009 != (int)0) {
+        t1010 = (int)(*(int *)((char *)(t1003) + 136));
+        t1011 = (int)(*(int *)((char *)(t1003) + 144));
+        ((void (__cdecl *)(int, int, int))(t1009))((int)(t1011), (int)(t1010), (int)((int)1));
     }
     FUN_00962be0();
-    if ((mSerFlags & 1) != 0) {
-        SerAutoUpdateVtbl *au = static_cast<SerAutoUpdateVtbl *>(
-        mService->FindPluginImplementing(static_cast<InterfaceId>(0x2fbf2058)));
-        mAutoUpdate = reinterpret_cast<ISerAutoUpdate *>(au);
-        if (au) {
-            Key k;
-            k.mInstance = 0xefbda3ff;
-            k.mType = 0x050f4731;
-            k.mGroup = 0x250fe9a2;
-            au->Register(&k, this);
+    t6 = (unsigned char)((unsigned char)*(unsigned char *)((char *)(t1004) + 32) & (unsigned char)1);
+    if (t6 != (unsigned char)0) {
+        t1018 = (int)(*(int *)((char *)(t1004) + 12));
+        t1015 = (int)((int (__thiscall *)(void *, int))(*(int **)t1018)[0x10 / 4])((void *)t1018, (int)(801054808));
+        *(int *)((char *)(t1004) + 16) = (int)(t1015);
+        if (t1015 != (int)0) {
+            t1023 = (int)(*(int *)((char *)(t1004) + 20));
+            t1024 = (int)(*(int *)((char *)(t1004) + 28));
+            (*(int *)&v_l24[0]) = (int)(t1023);
+            (*(int *)&v_l12[0]) = (int)(t1023);
+            (*(int *)&v_l24[2]) = (int)(t1024);
+            (*(int *)&v_l12[2]) = (int)(t1024);
+            t1025 = (int)(t1004 + (int)8);
+            (*(int *)&v_l24[1]) = (int)(-272784385);
+            (*(int *)&v_l12[1]) = (int)(84887345);
+            t1028 = (int)((int)&v_l24);
+            t1029 = (int)(t1015);
+            ((void (__thiscall *)(void *, int, int))(*(int **)t1029)[0x10 / 4])((void *)t1029, (int)(t1028), (int)(t1025));
+            t1033 = (int)(*(int *)((char *)(t1004) + 16));
+            t1036 = (int)((int)&v_l12);
+            t1015 = (int)((int (__thiscall *)(void *, int, int))(*(int **)t1033)[0x10 / 4])((void *)t1033, (int)(t1036), (int)(t1025));
         }
     }
 }
@@ -1642,6 +1670,48 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
     InsertStringMapNode(out, cand, key, 0);   // member call: this in ecx
     *out = *out;
     reinterpret_cast<u8 *>(out)[4] = 1;
+}
+
+// @ 0x00812990
+// cSPUILayoutCheat scalar deleting destructor (implicit virtual dtor): emitted with the vtable below.
+
+namespace EA { namespace ArgScript {
+class cCommandBase_s00812990 { public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual ~cCommandBase_s00812990();
+    char *mParser;      // +4
+    int   mRefCount;    // +8
+    void *mState;       // +0xc
+};
+}}
+
+// Minimal EASTL-like map; the destructor nukes the tree rooted at +0xc.
+struct LayoutMap_s00812990 {
+    char pad0[0x0c];
+    void *mRoot;         // +0xc
+    char pad1[0x1c - 0x10];
+    void DoNukeSubtree(void *root);
+    ~LayoutMap_s00812990();
+};
+inline LayoutMap_s00812990::~LayoutMap_s00812990() { DoNukeSubtree(mRoot); }
+
+class cSPUILayoutCheat_s00812990 : public EA::ArgScript::cCommandBase_s00812990 { public:
+    LayoutMap_s00812990 mLayouts;                 // +0x10
+    cSPUILayoutCheat_s00812990();
+};
+
+cSPUILayoutCheat_s00812990::cSPUILayoutCheat_s00812990()
+{
+    mParser = 0;
+    mRefCount = 0;
+    mState = 0;
+    *(void **)((char *)this + 0x14) = (char *)this + 0x14;
+    *(void **)((char *)this + 0x18) = (char *)this + 0x14;
+    *(int *)((char *)this + 0x1c) = 0;
+    *(unsigned char *)((char *)this + 0x20) = 0;
+    *(int *)((char *)this + 0x24) = 0;
 }
 
 // @ 0x008124a0

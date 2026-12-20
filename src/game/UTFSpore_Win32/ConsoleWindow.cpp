@@ -326,6 +326,12 @@ bool __stdcall GetComboSize(float* out, unsigned a, unsigned b)
   return false;
 }
 
+// @ 0x00969b80
+const char* __stdcall FUN_00969b80(int)
+{
+  return "ConsoleWindow";
+}
+
 // @ 0x00969b90
 bool ConsoleWindow::Shutdown()
 {

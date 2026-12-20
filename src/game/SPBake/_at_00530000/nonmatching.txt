@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+005348e0  327  PackColor: /Od clamp/pack schedule differs; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc [equiv: PASS]
+00533dc0  2499  complete; /Od name-hash slot order and 16-byte aligned frame differ; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc [equiv: WEAK 304 valid, 27.8% cov]

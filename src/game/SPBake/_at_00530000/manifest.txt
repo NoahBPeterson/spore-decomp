@@ -1,7 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_00530000.cpp  ?insert@?$vector_map_s0053_2f80  005335b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?insert@?$fixed_vector_s0053_2f80  00533740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?insert@?$vector_map_s0053_2f80@IMU?$less_s0053_2f80@I@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  005335b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?insert@?$fixed_vector_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  00533740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?DoInsertValue@?$fixed_vector_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@eastl@@QAEXPAU?$pair_s0053_2f80@IM@2@ABU32@@Z  00533960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ??$median@  00533ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ??$median@U?$pair_s0053_2f80@IM@eastl@@U?$greater_second_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@2@@eastl@@YAABU?$pair_s0053_2f80@IM@0@ABU10@00U?$greater_second_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@0@@Z  00533ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  _CreateSwarmObject  00533ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?ClearFlag@cFlagHolder@@QAEXH@Z  00533d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?push_back@VectorSample@@QAEXABUSample@@@Z  005349f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?DoInsertValue@VectorSample@@QAEXPAUSample@@ABU2@@Z  00534a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /Isrc/game/include

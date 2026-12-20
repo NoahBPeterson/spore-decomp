@@ -3369,6 +3369,133 @@ cParser::cParser()
 {
 }
 
+// The 0x00842b70 destructor needs the slice's exact single-layer base plus fixed-buffer
+// shape: routing it through cCommandStateT changes the emitted destructor.  Stand-in names
+// keep this local type distinct from the real cIfCommand/cArguments/cMetaCommandBase.
+struct cArguments_s00842b70 {
+    char pad[0x28];
+    ~cArguments_s00842b70();                                    // 0x00837fa0
+};
+
+struct cMetaCommandBase_s00842b70 {
+    virtual ~cMetaCommandBase_s00842b70();                      // 0x0083c7c0
+    char pad[0xc];
+};
+
+struct FixedBuf_s00842b70 {
+    void* mpBegin;
+    char pad[0xc];
+    void* mpInline;
+    char pad2[0x14];
+    ~FixedBuf_s00842b70()
+    {
+        if (mpBegin && mpBegin != mpInline)
+            PoolFree(mpBegin);                                  // 0x00f47380
+    }
+};
+
+struct If_s00842b70 : cMetaCommandBase_s00842b70 {
+    FixedBuf_s00842b70 mCondition;                              // +0x10
+    FixedBuf_s00842b70 mBody;                                   // +0x38
+    cArguments_s00842b70 mArgs;                                 // +0x60
+    virtual ~If_s00842b70();
+};
+
+// @ 0x00842b70
+If_s00842b70::~If_s00842b70()
+{
+}
+
+// Description strings for the built-in commands and expression functions.  Kept at the end
+// of the translation unit: adding front-end symbols before an existing function renumber the
+// frame elements its recorded c2force directives name (0x00843320).
+// @ 0x00841100
+const char* __stdcall FUN_00841100(int) { return "Returns true if the given variable exists (has a value)"; }
+
+// @ 0x00841110
+const char* __stdcall FUN_00841110(int) { return "returns true if the given command exists"; }
+
+// @ 0x00841120
+const char* __stdcall FUN_00841120(int) { return "returns minimum accepted script version."; }
+
+// @ 0x00841180
+const char* __stdcall FUN_00841180(int) { return "returns maximum accepted script version."; }
+
+// @ 0x008411e0
+const char* __stdcall FUN_008411e0(int) { return "string comparison."; }
+
+// @ 0x008411f0
+const char* __stdcall FUN_008411f0(int) { return "returns true on a wildcard match."; }
+
+// @ 0x00841850
+const char* __stdcall FUN_00841850(int) { return "Includes the given file"; }
+
+// @ 0x00841860
+const char* __stdcall FUN_00841860(int) { return "Includes the given file, with no error if the file does not exist"; }
+
+// @ 0x00841870
+const char* __stdcall FUN_00841870(int) { return "end a block"; }
+
+// @ 0x008418e0
+const char* __stdcall FUN_008418e0(int) { return "Parse the given argument as a command"; }
+
+// @ 0x008418f0
+const char* __stdcall FUN_008418f0(int) { return "Set the value of a variable"; }
+
+// @ 0x00841950
+const char* __stdcall FUN_00841950(int) { return "Sets a variable with a value restricted to a set of enumerations"; }
+
+// @ 0x00841960
+const char* __stdcall FUN_00841960(int) { return "Sets a variable with a boolean value"; }
+
+// @ 0x00841970
+const char* __stdcall FUN_00841970(int) { return "Sets a variable with an integer value"; }
+
+// @ 0x00841980
+const char* __stdcall FUN_00841980(int) { return "Sets a variable with a floating point value"; }
+
+// @ 0x00841990
+const char* __stdcall FUN_00841990(int) { return "Sets a variable with a RGB or ARGB color value"; }
+
+// @ 0x008419a0
+const char* __stdcall FUN_008419a0(int) { return "Sets a vector2 variable"; }
+
+// @ 0x008419b0
+const char* __stdcall FUN_008419b0(int) { return "Sets a vector3 variable"; }
+
+// @ 0x008419c0
+const char* __stdcall FUN_008419c0(int) { return "Sets a vector4 variable"; }
+
+// @ 0x00841a20
+const char* __stdcall FUN_00841a20(int) { return "Begins a new namespace scope"; }
+
+// @ 0x00841a30
+const char* __stdcall FUN_00841a30(int) { return "Purge variable definitions from the given namespace scope"; }
+
+// @ 0x00841a40
+const char* __stdcall FUN_00841a40(int) { return "Undefine a previously defined macro"; }
+
+// @ 0x00841ad0
+const char* __stdcall FUN_00841ad0(int) { return "Instantiate the given definition"; }
+
+// @ 0x00841b60
+const char* __stdcall FUN_00841b60(int) { return "instantiate the named definition a given number of times"; }
+
+// @ 0x00841bd0
+const char* __stdcall FUN_00841bd0(int) { return "Output the arguments of this command"; }
+
+// @ 0x00841be0
+const char* __stdcall FUN_00841be0(int) { return "Set version of the current script"; }
+
+// @ 0x00841c20
+const char* __stdcall FUN_00841c20(int) { return "output the given string"; }
+
+// @ 0x00842b40
+const char* __stdcall FUN_00842b40(int) { return "Start a conditional block"; }
+
+// @ 0x00844850
+const char* __stdcall FUN_00844850(int) { return "Create a definition block up until enddef"; }
+
 // globals this file uses, with the values the game starts with
 extern "C" char gFalseLiteral[4] = { 48, 0, 0, 0 };  // 0x013fc778
 extern "C" char gTrueLiteral[212] = { 49, 0, 0, 0, 95, 37, 100, 0, 44, 32, 48, 120, 37, 48, 56, 120, 0, 0, 0, 0, 37, 108, 108, 117, 0, 0, 0, 0, 48, 120, 37, 48, 56, 120, 0, 0, 37, 108, 108, 100, 0, 0, 0, 0, 114, 97, 116, 105, 110, 103, 0, 0, 65, 100, 100, 79, 110, 75, 101, 121, 115, 0, 0, 0, 44, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 0, 83, 112, 111, 114, 101, 45, 80, 114, 111, 100, 117, 99, 116, 67, 111, 100, 101, 0, 0, 0, 71, 97, 109, 101, 45, 83, 101, 115, 115, 105, 111, 110, 45, 73, 68, 0, 97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 47, 111, 99, 116, 101, 116, 45, 115, 116, 114, 101, 97, 109, 0, 0, 0, 0, 67, 97, 110, 99, 101, 108, 108, 101, 100, 32, 98, 121, 32, 80, 111, 108, 108, 105, 110, 97, 116, 111, 114, 0, 65, 117, 116, 104, 61, 37, 115, 10, 89, 111, 117, 84, 117, 98, 101, 85, 115, 101, 114, 61, 37, 115, 0, 0, 47, 37, 115, 47, 117, 112, 108, 111, 97, 100, 115, 0 };  // 0x013fc77c
