@@ -172,3 +172,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe260@@YAXPAX@Z  00efe260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?ClampToRadius_00efcbe0@@YAXPAXH@Z  00efcbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?AssetView_RefreshDetails_s3370@@YIXPAX@Z  00ef3e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?ProjectHit@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PAM@Z  00efd830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

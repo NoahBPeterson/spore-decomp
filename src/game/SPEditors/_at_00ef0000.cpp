@@ -10156,9 +10156,15 @@ __declspec(noinline) bool RayHitPlane(const Vector3* plane, Vector3* out)
 __declspec(noinline) void ProjectHit(const Vector3* s, Vector3* hit, float* out)
 {
   if (RayHitPlane(s, hit)) {
-    float dx = hit->x - s->x, dy = hit->y - s->y, dz = hit->z - s->z;
+    Vector3 d;
+    d.x = hit->x - s->x; d.y = hit->y - s->y; d.z = hit->z - s->z;
     float inv = 1.0f / (float)sqrt((double)(s->x * s->x + s->y * s->y + s->z * s->z));
-    *out = (s->x * inv) * dx + (inv * s->z) * dz + (s->y * inv) * dy;
+    Vector3 n;
+    n.x = s->x * inv; n.y = s->y * inv; n.z = inv * s->z;
+    float r = 0.0f;
+    for (int i = 0; i < 3; i++)
+      r += n[(i * 2) % 3] * d[(i * 2) % 3];
+    *out = r;
   }
 }
 

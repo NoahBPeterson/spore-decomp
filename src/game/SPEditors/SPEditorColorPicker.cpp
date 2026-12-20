@@ -1105,10 +1105,20 @@ void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 // @ 0x005a4b80
 void cSPColorSwatch_s005a_4250::SetSelectedColor()
 {
+    typedef n5a4990::IWindow W;
+    struct LocalRect {
+        float left, top, right, bottom;
+        LocalRect() {}
+        LocalRect(const LocalRect& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+        LocalRect(const EA::RectT_s005a_4250& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+    };
+    typedef void (cSPColorSwatch_s005a_4250::*SetAreaFn)(LocalRect, bool);
     mBecomingOwner = true;
-    if (!mOwner.mpObject)
+    EA::AutoRefCount<EA::COM::IUnknown32_s005a_4250>* pOwnerRef = &mOwner;
+    EA::COM::IUnknown32_s005a_4250* pOwner = pOwnerRef->mpObject;
+    if (!pOwner)
         return;
-    cSPColorSwatch_s005a_4250* pOwnerSwatch = ((IColorSwatchHost_s005a_4250*)mOwner.mpObject)->GetSwatch(0x3b26ca5);
+    cSPColorSwatch_s005a_4250* pOwnerSwatch = ((IColorSwatchHost_s005a_4250*)pOwner)->GetSwatch(0x3b26ca5);
     if (!pOwnerSwatch)
         return;
     if (!pOwnerSwatch->mWinRoot.mpObject)
@@ -1118,18 +1128,22 @@ void cSPColorSwatch_s005a_4250::SetSelectedColor()
     if (!mWinRoot->GetParent())
         return;
 
-    EA::RectT_s005a_4250 area = mWinRoot->GetRealArea();
-    float x0 = mWinRoot->ToClient(area.left, area.top).x;
-    float y0 = mWinRoot->ToClient(area.left, area.top).y;
-    float x1 = mWinRoot->ToClient(area.right, area.bottom).x;
-    float y1 = mWinRoot->ToClient(area.right, area.bottom).y;
+    LocalRect area = ((W*)(IWindow_s005a_4250*)mWinRoot)->GetRealArea();
+    LocalRect client;
+    client.left = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToClient(n5a4990::Point(area.left, area.top)).x;
+    client.top = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToClient(n5a4990::Point(area.left, area.top)).y;
+    client.right = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToClient(n5a4990::Point(area.right, area.bottom)).x;
+    client.bottom = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToClient(n5a4990::Point(area.right, area.bottom)).y;
 
-    mWinRoot->GetParent()->DeselectChild(mWinRoot.mpObject);
-    pOwnerSwatch->mWinRoot->GetParent()->SelectChild(mWinRoot.mpObject);
+    mWinRoot->GetParent()->DeselectChild(mWinRoot);
+    pOwnerSwatch->mWinRoot->GetParent()->SelectChild(mWinRoot);
 
-    SetArea(EA::RectT_s005a_4250(mWinRoot->ToScreen(x0, y0).x, mWinRoot->ToScreen(x0, y0).y,
-                                 mWinRoot->ToScreen(x1, y1).x, mWinRoot->ToScreen(x1, y1).y),
-            false);
+    LocalRect screen;
+    screen.left = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToScreen(n5a4990::Point(client.left, client.top)).x;
+    screen.top = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToScreen(n5a4990::Point(client.left, client.top)).y;
+    screen.right = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToScreen(n5a4990::Point(client.right, client.bottom)).x;
+    screen.bottom = ((W*)(IWindow_s005a_4250*)mWinRoot)->ToScreen(n5a4990::Point(client.right, client.bottom)).y;
+    (this->*reinterpret_cast<SetAreaFn>(&cSPColorSwatch_s005a_4250::SetArea))(screen, false);
 }
 
 // @ 0x005a4e20
