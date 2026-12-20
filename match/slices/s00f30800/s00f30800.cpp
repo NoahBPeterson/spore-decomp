@@ -572,20 +572,45 @@ void __stdcall DebugDraw3DTerraformBullseye(float scale)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00f31810
-void __stdcall TerraformUpdate(unsigned lo, unsigned hi)
+// What the impact list holds: two counted references and their payload.
+struct CountedObject
 {
-    unsigned __int64 bits = ((unsigned __int64)hi << 32) | lo;
-    float f = (float)((double)bits * *(float*)&g_13f9428);
-    DebugDraw3DTerraformBullseye(f);
-    ++g_16c8480;
-    if (g_16c8480 > 1 && g_16c84dc.mpBegin != g_16c84dc.mpEnd) {
-        do {
-            PairBlock* e = g_16c84dc.mpEnd - 1;
-            FUN_00f23d20(e->p0, e->p1, &e->payload);
-            g_16c84dc.mpEnd = e;
-            Release(e->p1);
-            Release(e->p0);
-        } while (g_16c84dc.mpBegin != g_16c84dc.mpEnd);
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CountedRef
+{
+    CountedObject* mpObject;
+    __forceinline ~CountedRef() { if (mpObject) mpObject->Release(); }
+};
+struct TerraformImpact
+{
+    CountedRef mFirst;
+    CountedRef mSecond;
+    Payload    mPayload;
+};
+struct TerraformImpactList
+{
+    TerraformImpact* mpBegin;
+    TerraformImpact* mpEnd;
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline TerraformImpact& back() { return *(mpEnd - 1); }
+    __forceinline void pop_back() { --mpEnd; mpEnd->~TerraformImpact(); }
+};
+
+struct TerraformTool { void Update(unsigned __int64 ticks); };
+
+// @ 0x00f31810
+void TerraformTool::Update(unsigned __int64 ticks)
+{
+    ((void(__thiscall*)(void*, float))DebugDraw3DTerraformBullseye)(this, ticks * *(const float*)&g_13f9428);
+    if (++g_16c8480 > 1)
+    {
+        while (!((TerraformImpactList&)g_16c84dc).empty())
+        {
+            TerraformImpact& impact = ((TerraformImpactList&)g_16c84dc).back();
+            FUN_00f23d20(impact.mFirst.mpObject, impact.mSecond.mpObject, &impact.mPayload);
+            ((TerraformImpactList&)g_16c84dc).pop_back();
+        }
     }
 }

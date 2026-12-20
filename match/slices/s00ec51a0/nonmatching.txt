@@ -1,4 +1,2 @@
-00ec51f0 117 schedule: flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 546 WEAK 54.2% (equiv: 349/400 valid, 52/96 insns; MSVC block-reorder puts mState==1 body inline vs original's deferred layout) 12-18: closest form differs in 14 lines: retail computes lea eax,[esi+0x10] where ours adds 0x10 to esi.
 00ec5340 520 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 520 WEAK 21.5% (equiv: 338/400 valid, 62/288 insns; size 810 vs 876)
 00ec56b0 624 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 624 WEAK 24.3% (equiv: 397/400 valid, 55/226 insns; size 686 vs 734)
-00ec5b10 285 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 285 UNSUPPORTED (equiv: unresolved externs EaString_push_back/WStr_Append/WString_Assign/operator_delete)

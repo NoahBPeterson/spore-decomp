@@ -19,3 +19,5 @@ slices/s011ecf70/s011ecf70.cpp  ?EmbeddedStateCleanupShaders@@YIXPAD@Z  011ed910
 slices/s011ecf70/s011ecf70.cpp  ?D3D9GetShaderData@EmbeddedState@graphics@rw@@QAEHF@Z  011edcf0  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?ConvertU32ToStr@stdc@core@rw@@YAPADIPADH@Z  011ed230  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?ConvertI64ToA@stdc@core@rw@@YAPAD_JPADHH@Z  011ed190  /vc71 /O2 /MD /Gy /TP
+slices/s011ecf70/s011ecf70.cpp  ?D3D9SetTransform@EmbeddedState@graphics@rw@@QAEXPBMHH@Z  011edc10  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011ecf70/s011ecf70.cpp  ?GetDeviceState@EmbeddedState@graphics@rw@@QAEXII@Z  011edab0  /vc71 /O2 /MD /Gy /TP

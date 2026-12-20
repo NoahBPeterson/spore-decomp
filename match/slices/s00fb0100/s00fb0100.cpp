@@ -311,39 +311,39 @@ void cTerrainSphereQuad::UpdateBoundsAndDraw(int mode)
     ExpandBounds(outA * base1 + base0, lo * base1 + base0);
 }
 
+struct QuadPoint
+{
+    float x;
+    float y;
+    __forceinline QuadPoint() {}
+    __forceinline QuadPoint(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint operator+(const QuadPoint& a, const QuadPoint& b) { return QuadPoint(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint operator*(const QuadPoint& a, float s) { return QuadPoint(a.x * s, a.y * s); }
+
 // @ 0x00fb0d20
 void cTerrainSphereQuad::TraverseSubdivided(int id, float* rect)
 {
     cTerrainSphereQuad* node = this;
     if (id != node->mId)
         return;
-
-    float cx, cy;
-    for (;;) {
+    do
+    {
         node->UpdateBoundsAndDraw(1);
-
-        cx = (node->mMinX + node->mMaxX) * 0.5f;
-        cy = (node->mMinY + node->mMaxY) * 0.5f;
-
-        if (cx > rect[0]) {            if (cy > rect[1] && node->mChild0 != 0)
+        const QuadPoint center = (*(const QuadPoint*)&node->mMinX + *(const QuadPoint*)&node->mMaxX) * 0.5f;
+        if (center.x > rect[0])
+        {
+            if (center.y > rect[1] && node->mChild0)
                 node->mChild0->TraverseSubdivided(id, rect);
-            if (cy <= rect[3] && node->mChild2 != 0)
+            if (center.y <= rect[3] && node->mChild2)
                 node->mChild2->TraverseSubdivided(id, rect);
         }
-
-        if (rect[2] < cx)
+        if (!(center.x <= rect[2]))
             return;
-
-        if (cy > rect[1] && node->mChild1 != 0)
+        if (center.y > rect[1] && node->mChild1)
             node->mChild1->TraverseSubdivided(id, rect);
-
-        if (rect[3] < cy)
+        if (!(center.y <= rect[3]))
             return;
-
         node = node->mNext;
-        if (node == 0)
-            return;
-        if (node->mId != id)
-            return;
-    }
+    } while (node && id == node->mId);
 }

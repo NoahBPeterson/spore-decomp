@@ -461,34 +461,38 @@ void SetToolMode(int mode)
     RefreshEntries();
 }
 
+struct ToolBoxes { void FUN_0080d710(IWin* panel, int a, char b); };   // 0x0080d710
+struct ToolContext { bool Check(); };                                    // 0x00f25670
+
+extern const unsigned int DAT_013ec468[];   // 0x013ec468
+
 // @ 0x00f0ba10
 void FinishTool()
 {
-    AddBoundingBox_67cad0();
-    FUN_0080d710(g_16c7d90->tool->panel, 0, 1);
+    ((ToolBoxes*)AddBoundingBox_67cad0())->FUN_0080d710(g_16c7d90->tool->panel, 0, 1);
     if (g_16c7d90->tool->state == -1) {
         IWin* w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xceff0000, 1);
         IWin* x = w->FindChild(0xcefa1000, 0);
         float* area = x->GetArea();
         g_16c7d90->tool->panel->SetPos(0.0f, (area[3] - area[1]) * 4.2f);
         Tool*& tool = g_16c7d90->tool;
-        char c = g_16c7d90->ctx->Check();
-        tool->a = c ? 0 : 2;
+        const bool c = ((ToolContext*)g_16c7d90->ctx)->Check();
+        tool->a = ((c ? -1 : 0) & -2) + 2;
         tool->b = 0;
         tool->state = 4;
-        g_16c7d90->tool->panel->SetFlags(-1);
+        tool->panel->SetFlags(-1);
         IWin* y = g_16c7d90->tool->panel->FindChild(0xcefa1100, 1);
-        y->SetImage((const void*)0x13ec468);
+        y->SetImage(DAT_013ec468);
         FUN_00f0aa80();
         WindowManager()->SetWindowList(0, w);
         RefreshEntries();
-        g_16c7d90->tool = 0;
     } else {
         IWin* y = g_16c7d90->tool->panel->FindChild(0xcefa1100, 1);
         g_16c7d90->tool = 0;
         FUN_00f0aa80();
         WindowManager()->SetWindowList(0, y);
     }
+    g_16c7d90->tool = 0;
 }
 
 // ---- 0xf0ac40: collect the avatar's tribe objects and link their referenced objects ----

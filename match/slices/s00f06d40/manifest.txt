@@ -7,3 +7,4 @@ slices/s00f06d40/s00f06d40.cpp  ?FUN_00f079e0@@YAXPAPAUNode@@0@Z  00f079e0  /O2 
 slices/s00f06d40/s00f06d40.cpp  ?FUN_00f07a60@@YAXPAPAUNode@@0@Z  00f07a60  /O2 /MD /Gy /TP
 slices/s00f06d40/s00f06d40.cpp  ?FUN_00f07c10@@YAXPAPAUNode@@HHPAU1@@Z  00f07c10  /O2 /MD /Gy /TP
 slices/s00f06d40/s00f06d40.cpp  ?FUN_00f077c0@@YAXPAUBox@@@Z  00f077c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00f06d40/s00f06d40.cpp  ?FUN_00f07ae0@@YAPAPAUNode@@PAPAU1@00UKindOrder@@@Z  00f07ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

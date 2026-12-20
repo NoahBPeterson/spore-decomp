@@ -743,7 +743,7 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
             if (*(ushort*)e != 0) {
                 do {
                     ushort sz = *(ushort*)(e + 4);
-                    if (sz != 0)
+                    if (sz > 0)
                         p = p + sz + *(ushort*)(e + 2);
                     else
                         p += 4;
@@ -757,15 +757,14 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
         if (flags & 0x20)
             p += 0xc;
         if (flags & 0x3fc0) {
-            int i = 6;
-            do {
-                uint bit = 1u << i;
+            for (int i = 6; (uint)(i - 6) < 8; ++i) {
+                const int shift = i;
+                const uint bit = 1u << shift;
                 if (bit > (flags & 0x3fc0))
                     break;
                 if (flags & bit)
                     p += 4;
-                i++;
-            } while ((uint)(i - 6) < 8);
+            }
         }
         if ((flags & 0x8000) != 0)
             p += 0x11;
@@ -791,44 +790,61 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
         if (hd & 0x80000)
             p += 0x44;
     }
-    p += 4;
-    for (;;) {
-        int k = *(int*)p;
-        p += 4;
-        for (;;) {
-            if (k == (int)key) {
-                *(uint*)p = value;
+    uint* entry = (uint*)(p + 4);
+    uint found;
+    do {
+        found = *entry++;
+        do {
+            if (key == found) {
+                *entry = value;
                 return;
             }
-            k = *(int*)(p + 4);
-            p += 8;
-            if (k == -1)
-                break;
-        }
-        if (*(int*)p == -1)
-            return;
-    }
+            ++entry;
+            found = *entry++;
+        } while (found != 0xffffffff);
+        found = *entry++;
+    } while (found != 0xffffffff);
 }
 
 // ---------------------------------------------------------------------------
 // 0x011edc10: rw::graphics::EmbeddedState::D3D9SetTransform
 // ---------------------------------------------------------------------------
+#include <xmmintrin.h>
+
+// A matrix as four rows, and the replacement of a row's last lane.
+union MatrixRow
+{
+    __m128 v;
+    float  f[4];
+};
+struct AlignedMatrix { MatrixRow mRows[4]; };
+
+static __forceinline void SetW(MatrixRow& row, float w)
+{
+    MatrixRow copy;
+    copy.v = row.v;
+    copy.f[3] = w;
+    row.v = copy.v;
+}
+
 // @ 0x011edc10
 void rw::graphics::EmbeddedState::D3D9SetTransform(const float* m, int slot, int unused)
 {
-    uint flags = m_softStateDirty;
-    Mat4* p = (Mat4*)alignedBase();
-    m_softStateDirty = (flags & 0x8fffffffu) | ((uint)slot << 28);
-    if (flags & 2) {
-        *(void**)p = (void*)m;
+    m_softStateDirty = (m_softStateDirty & 0x8fffffffu) | ((uint)slot << 28);
+    AlignedMatrix* const own = (AlignedMatrix*)alignedBase();
+    if (m_softStateDirty & 2) {
+        *(const void**)own = m;
         return;
     }
-    *p = *(const Mat4*)m;
-    for (int i = 0; i < 4; i++) {
-        Vec4 v = p->r[i];
-        v.w = (i == 3) ? 1.0f : 0.0f;
-        p->r[i] = v;
-    }
+    const AlignedMatrix* const given = (const AlignedMatrix*)m;
+    own->mRows[0].v = given->mRows[0].v;
+    own->mRows[1].v = given->mRows[1].v;
+    own->mRows[2].v = given->mRows[2].v;
+    own->mRows[3].v = given->mRows[3].v;
+    SetW(own->mRows[0], 0.0f);
+    SetW(own->mRows[1], 0.0f);
+    SetW(own->mRows[2], 0.0f);
+    SetW(own->mRows[3], 1.0f);
 }
 
 // ---------------------------------------------------------------------------

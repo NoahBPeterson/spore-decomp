@@ -7,3 +7,4 @@ slices/s00f0ac40/s00f0ac40.cpp  ?resize@RecVec@@QAEXI@Z  00f0b390  /O2 /MD /Gy /
 slices/s00f0ac40/s00f0ac40.cpp  ?SetToolMode@@YAXH@Z  00f0b940  /O2 /MD /Gy /EHsc /TP
 slices/s00f0ac40/s00f0ac40.cpp  ?ShowEntry@@YAXPAUIWin@@@Z  00f0b4d0  /O2 /MD /Gy /EHsc /TP
 slices/s00f0ac40/s00f0ac40.cpp  ?insert_n@RecVec@@QAEXPAURec@@IABU2@@Z  00f0b150  /O2 /MD /Gy /TP /GS-
+slices/s00f0ac40/s00f0ac40.cpp  ?FinishTool@@YAXXZ  00f0ba10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

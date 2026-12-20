@@ -11,6 +11,7 @@
 #include "types.h"
 #include <string.h>
 #include <math.h>
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------- globals
 extern char*  gCellGame;          // 0x016b3c04
@@ -95,7 +96,7 @@ extern "C" int    __cdecl FUN_00e67c40(void* a, void* b);                  // 0x
 extern "C" void   __cdecl FUN_00e56f80(void* a, float* v);                 // 0x00e56f80 face
 extern "C" void   __cdecl FUN_00e6eec0(int a, int b, float c, float d, float e); // 0x00e6eec0 StepCell
 extern "C" int    __cdecl FUN_00e87260(int id, void* p, float f, int* out, int n, int z); // 0x00e87260
-extern "C" int    __cdecl FUN_00e4ee60(void);                             // 0x00e4ee60 SP::sGetSourceLevel
+extern "C" int    __cdecl FUN_00e4ee60(int score);                        // 0x00e4ee60 SP::sGetSourceLevel
 extern "C" char   __cdecl FUN_00e57460(void* a, void* b);                  // 0x00e57460 same group
 extern "C" void   __cdecl FUN_00e70950(void* cell, int param);             // 0x00e70950
 extern "C" void   __cdecl FUN_00e70bc0(void* cell, int param);             // 0x00e70bc0
@@ -345,73 +346,131 @@ have:
     }
 }
 
+// ---------------------------------------------------------------- nearby cells
+// What a cell type looks like at one source level (0xb4 bytes; three of them sit in a layer entry).
+struct cCellLevelRecord
+{
+    int   mId;                       // +0x00  -1 when the level has none of its own
+    char  pad04[0x24];
+    float mNearRadius;               // +0x28
+    float mDeathRadius;              // +0x2c
+    float mNearTime;                 // +0x30
+    float mDeathTime;                // +0x34
+    float mFarRadius;                // +0x38
+    float mFarTime;                  // +0x3c
+};
+
+// Holds the layer entry for as long as it is in use.
+struct cLayerRef
+{
+    int* mpEntry;
+    cLayerRef();                     // 0x00743b50
+    ~cLayerRef();                    // 0x00e82130
+};
+
+struct cCellPoint
+{
+    float x, y, z;
+    cCellPoint() {}
+    cCellPoint(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline cCellPoint operator-(const cCellPoint& other) const { return cCellPoint(x - other.x, y - other.y, z - other.z); }
+    __forceinline cCellPoint& operator-=(const cCellPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+
+// A cell, as far as the functions below use it.
+struct cNearbyCell
+{
+    int        mId;                  // +0x000
+    char       pad04[0x48];
+    cCellPoint mPosition;            // +0x04c
+    float      mRadius;              // +0x058
+    char       pad5c[0xac];
+    int        mLayer;               // +0x108
+    char       pad10c[0x110];
+    float      mNearTimer;           // +0x21c
+    int        mNearSource;          // +0x220
+    char       pad224[8];
+    int        mFarSource;           // +0x22c
+    float      mFarTimer;            // +0x230
+    char       pad234[0x124];
+    int        mLevel;               // +0x358  -1 to use the level of the game
+    int        mGrid;                // +0x35c
+};
+
+// The record of the current source level (the same choice as 0x00e52910).
+// The record of a level, or the common one when the level has none of its own.
+static __forceinline cCellLevelRecord* RecordOr(cCellLevelRecord* record, cCellLevelRecord* other) { return record->mId == -1 ? other : record; }
+static __forceinline cCellLevelRecord* LevelRecord(char* entry)
+{
+    switch (*(int*)(*(char**)(gCellGame + 0x5190) + 0x7c))
+    {
+    case 0:
+        return RecordOr((cCellLevelRecord*)(entry + 0x248), (cCellLevelRecord*)(entry + 0xe0));
+    case 2:
+        return RecordOr((cCellLevelRecord*)(entry + 0x194), (cCellLevelRecord*)(entry + 0xe0));
+    case 1:
+        return (cCellLevelRecord*)(entry + 0xe0);
+    default:
+        return (cCellLevelRecord*)(entry + 0xe0);
+    }
+}
+
+static __forceinline cObjectPool& CellPool() { return *(cObjectPool*)(gCellGame + 0x1c); }
+static __forceinline cNearbyCell* CellFromId(int id)
+{
+    return (cNearbyCell*)CellPool().Get(id);
+}
+
+static __forceinline float GameScale() { return *(float*)(gCellGame + 0x514c); }
+static __forceinline float LevelSize(int level) { return (&gLevelSize)[level]; }
+
+// How large the world of a cell is compared with the one on screen.
+static __forceinline float LevelScale(const cNearbyCell* cell)
+{
+    int level = cell->mLevel;
+    if (level == -1)
+        level = FUN_00e4ee60(*(int*)(*(char**)(gCellGame + 0x5190) + 0x1c));
+    return LevelSize(level) / GameScale();
+}
+
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a < b ? b : a; }
+
 // ---------------------------------------------------------------- 0x00e71ce0
 // For every cell within the pick radius of the avatar (0x00e87260), split into the "near"
 // (0x00e70950) and "far" (0x00e70bc0) announce paths by the 0xe0-record timer.
 // @ 0x00e71ce0
-void FUN_00e71ce0(int* cell, int param2)
+void FUN_00e71ce0(int* self, int source)
 {
-    char ctx[0x18];
-    ((cLayerCtx*)ctx)->Begin();
-    int iVar5 = (int)FUN_00e4cc40(cell[0x42], ctx);
+    cNearbyCell* const cell = (cNearbyCell*)self;
+    cLayerRef layer;
+    const cCellLevelRecord* const record = LevelRecord((char*)FUN_00e4cc40(cell->mLayer, &layer));
+    if (record->mNearRadius == 0.0f && record->mFarRadius == 0.0f)
+        return;
 
-    int* pi;
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        pi = (int*)(iVar5 + 0x248);
-        if (*pi == -1) goto use_default;
-    } else if (mode == 1) {
-        goto use_default;
-    } else if (mode == 2) {
-        pi = (int*)(iVar5 + 0x194);
-        if (*pi == -1) goto use_default;
-    } else {
-        goto use_default;
-    }
-    goto have;
-use_default:
-    pi = (int*)(iVar5 + 0xe0);
-have:
+    const float& radius = LargerOf(record->mNearRadius, record->mFarRadius);
+    const float reach = LevelScale(cell) * radius * gk_13f6bf8;
+    int found[512];
+    const int count = FUN_00e87260(cell->mGrid, &cell->mPosition, reach, found, 512, 0);
+    for (int i = 0; i < count; i++)
     {
-        float* near_t = (float*)(pi + 10);   // +0x28
-        if (near_t[0] == 0.0f && *(float*)(pi + 0xe) == 0.0f) {
-            ((cLayerCtx*)ctx)->End();
-            return;
-        }
-        float* far_t = (float*)(pi + 0xe);
-        if (*(float*)(pi + 0xe) < *near_t || *(float*)(pi + 0xe) == *near_t) far_t = near_t;
-
-        int lvl = cell[0xd6];
-        int iVar3 = (int)cell;
-        if (lvl == -1) lvl = FUN_00e4ee60();
-        float dist = ((float*)(&gLevelSize))[lvl] / *(float*)(gCellGame + 0x514c);
-        int list[512];
-        int cnt = FUN_00e87260(cell[0xd7], cell + 0x13, (dist * *far_t) * gk_13f6bf8,
-                               list, 0x200, 0);
-
-        for (int i = 0; i < cnt; i++) {
-            void* p = ((cObjectPool*)(gCellGame + 0x1c))->Get(list[i]);
-            if (FUN_00e57460(cell, p) && *(int*)p != *cell) {
-                float dx = *(float*)((char*)cell + 0x4c) - *(float*)((char*)p + 0x4c);
-                float dy = *(float*)((char*)cell + 0x50) - *(float*)((char*)p + 0x50);
-                float dz = *(float*)((char*)cell + 0x54) - *(float*)((char*)p + 0x54);
-                float d = (float)sqrt((double)(dz * dz + dy * dy) + (double)(dx * dx))
-                          - *(float*)((char*)cell + 0x58) - *(float*)((char*)p + 0x58);
-                float m = 0.0f;
-                if (0.0f <= d) m = d;
-                if (*(float*)(pi + 10) > m) {
-                    *(int*)((char*)p + 0x220) = param2;
-                    *(float*)((char*)p + 0x21c) = *(float*)(pi + 0xc);
-                    FUN_00e70950(p, param2);
-                } else if (m < *(float*)(pi + 0xe)) {
-                    *(int*)((char*)p + 0x22c) = param2;
-                    *(float*)((char*)p + 0x230) = *(float*)(pi + 0xf);
-                    FUN_00e70bc0(p, param2);
-                }
-                (void)iVar3;
+        cNearbyCell* const other = CellFromId(found[i]);
+        if (FUN_00e57460(cell, other) && other->mId != cell->mId)
+        {
+            const float distance = SseMaxZero((cell->mPosition - other->mPosition).Length() - cell->mRadius - other->mRadius);
+            if (record->mNearRadius > distance)
+            {
+                other->mNearSource = source;
+                other->mNearTimer = record->mNearTime;
+                FUN_00e70950(other, source);
+            }
+            else if (record->mFarRadius > distance)
+            {
+                other->mFarSource = source;
+                other->mFarTimer = record->mFarTime;
+                FUN_00e70bc0(other, source);
             }
         }
-        ((cLayerCtx*)ctx)->End();
     }
 }
 
@@ -419,53 +478,27 @@ have:
 // Like 0x00e71ce0 but keyed on the 0xe0-record's +0x2c timer (all remaining cells of the same
 // layer within the scaled pick radius), emitting the far announce path only.
 // @ 0x00e71f00
-void FUN_00e71f00(int* cell, int param2)
+void FUN_00e71f00(int* self, int source)
 {
-    char ctx[0x18];
-    ((cLayerCtx*)ctx)->Begin();
-    int iVar1 = (int)FUN_00e4cc40(cell[0x42], ctx);
-
-    int* pi;
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        pi = (int*)(iVar1 + 0x248);
-        if (*pi == -1) goto use_default;
-    } else if (mode == 1) {
-        goto use_default;
-    } else if (mode == 2) {
-        pi = (int*)(iVar1 + 0x194);
-        if (*pi == -1) goto use_default;
-    } else {
-        goto use_default;
-    }
-    goto have;
-use_default:
-    pi = (int*)(iVar1 + 0xe0);
-have:
-    if (*(float*)(pi + 0xb) == gk_1485378) {   // +0x2c == 0
-        ((cLayerCtx*)ctx)->End();
+    cNearbyCell* const cell = (cNearbyCell*)self;
+    cLayerRef layer;
+    char* const entry = (char*)FUN_00e4cc40(cell->mLayer, &layer);
+    if (LevelRecord(entry)->mDeathRadius == gk_1485378)
         return;
-    }
 
-    int lvl = cell[0xd6];
-    if (lvl == -1) lvl = FUN_00e4ee60();
-    void* info = FUN_00e52910(iVar1);
-    float scale = ((float*)(&gLevelSize))[lvl] / *(float*)(gCellGame + 0x514c);
-    int list[512];
-    int cnt = FUN_00e87260(cell[0xd7], cell + 0x13,
-                           scale * *(float*)((char*)info + 0x2c) * gk_13f6bf8,
-                           list, 0x200, 0);
-
-    for (int i = 0; i < cnt; i++) {
-        void* p = ((cObjectPool*)(gCellGame + 0x1c))->Get(list[i]);
-        if (cell[0x42] == *(int*)((char*)p + 0x108) && *(int*)p != *cell) {
-            *(int*)((char*)p + 0x220) = param2;
-            void* q = FUN_00e52910(iVar1);
-            *(float*)((char*)p + 0x21c) = *(float*)((char*)q + 0x34);
-            FUN_00e70950(p, param2);
+    int found[512];
+    const float reach = LevelScale(cell) * ((cCellLevelRecord*)FUN_00e52910((int)entry))->mDeathRadius * gk_13f6bf8;
+    const int count = FUN_00e87260(cell->mGrid, &cell->mPosition, reach, found, 512, 0);
+    for (int i = 0; i < count; i++)
+    {
+        cNearbyCell* const other = CellFromId(found[i]);
+        if (cell->mLayer == other->mLayer && other->mId != cell->mId)
+        {
+            other->mNearSource = source;
+            other->mNearTimer = ((cCellLevelRecord*)FUN_00e52910((int)entry))->mDeathTime;
+            FUN_00e70950(other, source);
         }
     }
-    ((cLayerCtx*)ctx)->End();
 }
 
 // ---------------------------------------------------------------- 0x00e72060
@@ -513,44 +546,89 @@ int FUN_00e72060(void* cell)
     return 1;
 }
 
+// ---------------------------------------------------------------- 0x00e72200 types
+struct cCellVector { float x, y, z; };
+struct cCellRotation { float x, y, z, w; };
+extern cCellVector   gCellForward;   // 0x016b3c28
+extern cCellRotation gCellRotation;  // 0x015a7c4c
+
+// A command in the command pool.
+struct cCellCommand
+{
+    int           m_00;
+    int           mNext;             // +0x04
+    char          mDone;             // +0x08
+    char          pad09[0x13];
+    float         mTime;             // +0x1c
+    float         mDuration;         // +0x20
+    int           mKind;             // +0x24
+    int           mSource;           // +0x28
+    int           mTarget;           // +0x2c
+    int           m_30;
+    int           m_34;
+    int           m_38;
+    int           m_3c;
+    float         m_40;
+    float         m_44;
+    cCellVector   mFrom;             // +0x48
+    cCellVector   mTo;               // +0x54
+    cCellRotation mRotation;         // +0x60
+    int           m_70;
+    char          m_74;
+    int           m_78;
+};
+
+static __forceinline int AvatarId() { return *(int*)(gCellGame + 0x411c); }
+static __forceinline cObjectPool& CommandPool() { return *(cObjectPool*)(gCellGame + 0x54); }
+
+// Fills in a command that has no target; returns its handle.
+static __forceinline int QueueCommand(float duration, int kind, int source)
+{
+    const int handle = CommandPool().Alloc();
+    cCellCommand* const command = (cCellCommand*)CommandPool().Get(handle);
+    command->mTime = duration;
+    command->mDuration = duration;
+    command->mKind = kind;
+    command->mSource = source;
+    command->mTarget = 0;
+    command->m_30 = -1;
+    command->m_34 = -1;
+    command->m_38 = 0;
+    command->m_3c = 0;
+    command->m_40 = 0.0f;
+    command->m_44 = 0.0f;
+    command->mFrom = gCellForward;
+    command->mTo = gCellForward;
+    command->mRotation = gCellRotation;
+    command->m_70 = 0;
+    command->m_74 = 0;
+    command->m_78 = 0;
+    command->mNext = 0;
+    command->mDone = 0;
+    return handle;
+}
+
 // ---------------------------------------------------------------- 0x00e72200
 // Toggle the gather cancel flag, or (when clearing) emit the 0x07 "cancel" command for the
 // avatar, hide the modal and release the gather (0x00e59500).
 // @ 0x00e72200
 void FUN_00e72200(char flag)
 {
-    if (flag != 0) {
+    if (flag != 0)
+    {
         *(char*)(gCellGame + 0x51d8) = 1;
         *(char*)(gCellGame + 0x51d9) = flag;
         return;
     }
 
-    int avatar = *(int*)(gCellGame + 0x411c);
-    void* c = ((cObjectPool*)(gCellGame + 0x1c))->Get(avatar);
-    float f = FUN_00e6d200(c, 0, 9, *(int*)((char*)c + 0x1b0));
-
-    cObjectPool* cmdp = (cObjectPool*)(gCellGame + 0x54);
-    int slot = ((cObjectPool*)(gCellGame + 0x54))->Alloc();
-    cCellCmd* cmd = (cCellCmd*)cmdp->Get(slot);
-    cmd->t1c = f; cmd->t20 = f;
-    cmd->kind24 = 7;
-    cmd->src28 = avatar;
-    cmd->arg2c = 0;
-    cmd->arg30 = -1;
-    cmd->arg34 = -1;
-    cmd->arg38 = 0; cmd->arg3c = 0;
-    cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = gFwd_16b3c28; cmd->from4c = gFwd_16b3c2c; cmd->from50 = gFwd_16b3c30;
-    cmd->to54   = gFwd_16b3c28; cmd->to58   = gFwd_16b3c2c; cmd->to5c   = gFwd_16b3c30;
-    cmd->dir60 = gBasis_15a7c4c; cmd->dir64 = gBasis_15a7c50;
-    cmd->dir68 = gBasis_15a7c54; cmd->dir6c = gBasis_15a7c58;
-    cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
-    cmd->x04 = 0; cmd->x08 = 0;
+    void* const avatar = CellPool().Get(AvatarId());
+    const float duration = FUN_00e6d200(avatar, 0, 9, *(int*)((char*)avatar + 0x1b0));
+    const int handle = QueueCommand(duration, 7, AvatarId());
 
     GetTriggerMgr()->SetModal(1);
     *(char*)(gCellUI + 0x936) = 1;
-    *(int*)(gCellGame + 0x5194) = slot;
-    FUN_00e59500(avatar);
+    *(int*)(gCellGame + 0x5194) = handle;
+    FUN_00e59500(AvatarId());
 }
 
 // ---------------------------------------------------------------- 0x00e72360

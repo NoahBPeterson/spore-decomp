@@ -450,37 +450,54 @@ bool FUN_00ebb8b0()
     return false;
 }
 
+// The spatial part of a game object, whose place and heading the waypoints start from.
+struct WpVector
+{
+    float x, y, z;
+    __forceinline WpVector() {}
+    __forceinline WpVector(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+__forceinline WpVector operator*(const WpVector& a, float s) { return WpVector(a.x * s, a.y * s, a.z * s); }
+__forceinline float Dot(const WpVector& a, const WpVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct WpSpatial
+{
+    __forceinline const WpVector& Position() { return *(const WpVector*)((TSlotP)VTSLOT(this, 0x2c))(this); }
+    __forceinline const WpVector& Heading(WpVector* out) { return *(const WpVector*)((TSlotP1)VTSLOT(this, 0x5c))(this, out); }
+};
+struct WpAvatar { char m_pad00[0xc0]; WpSpatial mSpatial; };
+
 // @ 0x00ebb980
 void FUN_00ebb980(int* p1, float* p2)
 {
-    Vector3 local;
-    if (FUN_00b5b800() == (void*)0x1654c05) {
-        int inv = ((SpaceSim*)FUN_00ffbe50())->getPlayerInventory();
-        int* v = ((TSlotP)(VTSLOT((char*)inv + 0x34, 0x2c)))((char*)inv + 0x34);
-        p1[0] = v[0]; p1[1] = v[1]; p1[2] = v[2];
-        float f0 = *(float*)((char*)inv + 0x724) * 1000.0f;
-        float f1 = *(float*)((char*)inv + 0x728) * 1000.0f;
-        float f2 = *(float*)((char*)inv + 0x72c) * 1000.0f;
-        p2[0] = f0; p2[1] = f1; p2[2] = f2;
-        if ((f0 * f0 + f1 * f1) + f2 * f2 < 1.0f) {
-            int* q = ((TSlotP1)(VTSLOT((char*)inv + 0x34, 0x5c)))((char*)inv + 0x34, &local);
-            p2[0] = *(float*)q; p2[1] = *(float*)(q + 1); p2[2] = *(float*)(q + 2);
-        }
+    WpVector* const position = (WpVector*)p1;
+    WpVector* const heading = (WpVector*)p2;
+    WpVector local;
+    if (FUN_00b5b800() == (void*)0x1654c05)
+    {
+        char* const inventory = (char*)((SpaceSim*)FUN_00ffbe50())->getPlayerInventory();
+        WpSpatial* const spatial = (WpSpatial*)(inventory + 0x34);
+        *position = spatial->Position();
+        const WpVector& speed = *(const WpVector*)(inventory + 0x724);
+        const WpVector velocity = speed * 1000.0f;
+        heading->x = velocity.x;
+        heading->y = velocity.y;
+        heading->z = velocity.z;
+        float sum = velocity.x * velocity.x;
+        sum += velocity.y * velocity.y;
+        sum += velocity.z * velocity.z;
+        if (sum < 1.0f)
+            *heading = spatial->Heading(&local);
         return;
     }
-    if (*(int*)(*(char**)&DAT_016c7aa4 + 0xcc) == 2) {
-        int av = ((cGameNounManager*)FUN_00b3d300())->GetAvatar();
-        int* v = ((TSlotP)(VTSLOT((char*)av + 0xc0, 0x2c)))((char*)av + 0xc0);
-        p1[0] = v[0]; p1[1] = v[1]; p1[2] = v[2];
-        int* q = ((TSlotP1)(VTSLOT((char*)av + 0xc0, 0x5c)))((char*)av + 0xc0, &local);
-        p1[0] = q[0]; p1[1] = q[1]; p1[2] = q[2];
+    if (*(int*)(*(char**)&DAT_016c7aa4 + 0xcc) == 2)
+    {
+        WpAvatar* const avatar = (WpAvatar*)((cGameNounManager*)FUN_00b3d300())->GetAvatar();
+        *position = avatar->mSpatial.Position();
+        *heading = avatar->mSpatial.Heading(&local);
         return;
     }
-    int* v = ((PlanetModel*)FUN_00b3d350())->offsetDir(&local);
-    p1[0] = v[0]; p1[1] = v[1]; p1[2] = v[2];
-    p2[0] = DAT_016c73cc;
-    p2[1] = DAT_016c73d0;
-    p2[2] = DAT_016c73d4;
+    *position = *(const WpVector*)((PlanetModel*)FUN_00b3d350())->offsetDir(&local);
+    *heading = *(const WpVector*)&DAT_016c73cc;
 }
 
 // @ 0x00ebbfb0

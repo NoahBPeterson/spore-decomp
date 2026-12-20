@@ -1092,46 +1092,48 @@ void cAppModeSpace::TransitionFromGalaxyToSolar()
     ((cSelf*)&v0)->FUN_00ad92d0();
 }
 
+// An eastl string made from a name, as the simulator takes it.
+struct TargetName
+{
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline TargetName(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((Str16*)this)->RangeInitialize(text); }
+    TargetName(const TargetName& other);
+};
+struct TargetSimulator { bool FUN_0100a7c0(TargetName name, int a, int b); };   // 0x0100a7c0
+struct TargetPoint { float x, y, z; };
+struct TargetTurn { float x, y, z, w; };
+struct TargetEvent
+{
+    int mData[12];
+    TargetEvent(const TargetPoint& point, const TargetTurn& turn);   // 0x00ad79d0
+    ~TargetEvent();                                                  // 0x00ad7ad0
+};
+static __forceinline void* AsTarget(void* object) { return object ? ((V0c*)object)->Query(0x2f9998c) : 0; }
+
 // @ 0x00fdda10
 void FUN_00fdda10(cVector* list, int id1, int id2, void* arg4, void* arg5)
 {
-    void* st = FUN_00b3d4d0();
-    uint32_t mode = ((cDet0*)st)->m2c;
+    const uint32_t mode = ((cDet0*)FUN_00b3d4d0())->m2c;
     if (mode == 1 || mode == 2)
         return;
-
-    void* nm = ((cSelf*)FUN_00b3d300())->FUN_00f67d90();
-    if (((cSelf*)nm)->FUN_00c772c0(arg5))
+    if (((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c772c0(arg5))
         return;
 
-    uint32_t* it = (uint32_t*)list->begin;
-    uint32_t* endp = (uint32_t*)list->end;
-    while (it != endp) {
-        void* e = (void*)*it;
-        if (((cSelf*)e)->FUN_01030e10() == id1 &&
-            ((cSelf*)e)->FUN_00970b30i() == id2 &&
-            ((cSelf*)e)->FUN_00c44c80()) {
-            Str16 name;
-            name.a = 0; name.b = 0; name.c = 0;
-            name.RangeInitialize((const char*)arg4);
-            if (((cSelf*)FUN_01002bd0())->FUN_0100a7c0m(name, (int)(intptr_t)arg5, 0)) {
-                bool keep = false;
-                if (e != 0 && ((V0c*)e)->Query(0x2f9998c) != 0)
-                    keep = true;
-                else if (FUN_00e98ac0(e) != 0)
-                    keep = true;
-                if (keep) {
-                    uint32_t pos[4];
-                    FUN_00fdb0c0(&pos[0]);
-                    uint32_t pa = 0, pb = 0, pc = 0;
-                    ((cSelf*)&pc)->FUN_00ad79d0(&pa, &pb);
-                    uint32_t buf[4];
-                    buf[0] = 0; buf[1] = 0;
-                    ((cSelf*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &buf[0], 0);
-                    ((cSelf*)&buf[0])->FUN_00ad7ad0();
-                }
-            }
+    for (void** it = list->begin; it != list->end; ++it)
+    {
+        void* const object = *it;
+        if (((cSelf*)object)->FUN_01030e10() == id1 && ((cSelf*)object)->FUN_00970b30i() == id2 && ((cSelf*)object)->FUN_00c44c80() &&
+            ((TargetSimulator*)FUN_01002bd0())->FUN_0100a7c0(TargetName((const char*)arg4), (int)arg5, 0) &&
+            (AsTarget(object) || FUN_00e98ac0(object)))
+        {
+            TargetPoint point;
+            FUN_00fdb0c0((uint32_t*)&point);
+            TargetTurn turn;
+            TargetEvent event(point, turn);
+            ((cSelf*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &event, 0);
         }
-        ++it;
     }
 }

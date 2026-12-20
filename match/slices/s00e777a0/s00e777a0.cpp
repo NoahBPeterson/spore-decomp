@@ -228,49 +228,87 @@ bool FUN_00e778b0(int* p)
     return true;
 }
 
-// @ 0x00e77930
-void FUN_00e77930(void* state_esi)
+// A command in the command pool.
+struct cCellRotation { float x, y, z, w; };
+struct cCellVector { float x, y, z; };
+struct cCellCommand
 {
-    cSpawnCell* cell = (cSpawnCell*)state_esi;
-    if (*(char*)((char*)state_esi + 0x60) != 1 &&
-        *(char*)((char*)state_esi + 0x113) == 0 &&
-        *(char*)((char*)state_esi + 0x112) == 0) {
-        FUN_00b3d4d0(1);
-        FUN_00ad7e40(1);
-        gspCellState->mField936 = 1;
-        cSpawnCell* c = (cSpawnCell*)gspCellGame->mCells.Get(cell->mHandle);
-        int r = FUN_00e6d200(c, 0, 0x29, c->mField1b0);
-        float f = (float)r + 1.0f;
-        int h = gspCellGfx->mEffects.Alloc();
-        cSpawnCell* o = (cSpawnCell*)gspCellGfx->mEffects.Get(h);
-        o->mField1c = f;
-        o->mField20 = f;
-        o->mField24 = 0x1e;
-        o->mField28 = cell->mHandle;
-        o->mField2c = 0;
-        o->mField30 = -1;
-        o->mField34 = -1;
-        o->mField38 = 0;
-        o->mField3c = 0;
-        o->mField40 = 0;
-        o->mField44 = 0;
-        *(Vector3*)((char*)o + 0x48) = gCellWorldCenter;
-        *(Vector3*)((char*)o + 0x54) = gCellWorldCenter;
-        *(float*)((char*)o + 0x60) = gField15a7c4c[0];
-        *(float*)((char*)o + 0x64) = gField15a7c4c[1];
-        *(float*)((char*)o + 0x68) = gField15a7c4c[2];
-        *(float*)((char*)o + 0x6c) = gField15a7c4c[3];
-        *(int*)((char*)o + 0x70) = 0;
-        *(char*)((char*)o + 0x74) = 0;
-        *(int*)((char*)o + 0x78) = 0;
-        *(int*)((char*)o + 0x4) = 0;
-        *(char*)((char*)o + 0x8) = 0;
-        cSpawnCell* o2 = (cSpawnCell*)gspCellGfx->mEffects.Get(h);
-        *(void**)((char*)o2 + 4) = (void*)&FUN_00e778b0;
-        gspCellGame->mField5194 = h;
-        *(char*)((char*)state_esi + 1) = 1;
-        FUN_00e598e0((float)r);
-    }
+    int           m_00;
+    bool        (*mpOnDone)(int*);   // +0x04
+    char          mDone;             // +0x08
+    char          pad09[0x13];
+    float         mTime;             // +0x1c
+    float         mDuration;         // +0x20
+    int           mKind;             // +0x24
+    int           mSource;           // +0x28
+    int           mTarget;           // +0x2c
+    int           m_30;
+    int           m_34;
+    int           m_38;
+    int           m_3c;
+    float         m_40;
+    float         m_44;
+    cCellVector   mFrom;             // +0x48
+    cCellVector   mTo;               // +0x54
+    cCellRotation mRotation;         // +0x60
+    int           m_70;
+    char          m_74;
+    int           m_78;
+};
+
+struct cTriggerMgr { void SetModal(int modal); };   // 0x00ad7e40
+cTriggerMgr* GetTriggerMgr();                        // 0x00b3d4d0
+float FUN_00e6d200(void* cell, int a2, int a3, int a4);   // 0x00e6d200
+bool  FUN_00e598e0(int id, float time);              // 0x00e598e0
+
+static __forceinline ObjectPool& CellPool() { return gspCellGame->mCells; }
+static __forceinline cSpawnCell* CellFromId(int id) { return (cSpawnCell*)CellPool().Get(id); }
+static __forceinline ObjectPool& CommandPool() { return *(ObjectPool*)((char*)gspCellGame + 0x54); }
+
+// Fills in a command that has no target; returns its handle.
+static __forceinline int QueueCommand(float duration, int kind, int source)
+{
+    const int handle = CommandPool().Alloc();
+    cCellCommand* const command = (cCellCommand*)CommandPool().Get(handle);
+    command->mTime = duration;
+    command->mDuration = duration;
+    command->mKind = kind;
+    command->mSource = source;
+    command->mTarget = 0;
+    command->m_30 = -1;
+    command->m_34 = -1;
+    command->m_38 = 0;
+    command->m_3c = 0;
+    command->m_40 = 0.0f;
+    command->m_44 = 0.0f;
+    command->mFrom = (const cCellVector&)gCellWorldCenter;
+    command->mTo = (const cCellVector&)gCellWorldCenter;
+    command->mRotation = (const cCellRotation&)gDefaultTransform;
+    command->m_70 = 0;
+    command->m_74 = 0;
+    command->m_78 = 0;
+    command->mpOnDone = 0;
+    command->mDone = 0;
+    return handle;
+}
+
+// @ 0x00e77930
+void FUN_00e77930(void* self)
+{
+    char* const cell = (char*)self;
+    if (cell[0x180] == 1 || cell[0x113] != 0 || cell[0x112] != 0)
+        return;
+
+    GetTriggerMgr()->SetModal(1);
+    gspCellState->mField936 = 1;
+
+    cSpawnCell* const source = CellFromId(*(int*)cell);
+    const float time = FUN_00e6d200((void*)source, 0, 0x29, source->mField1b0);
+    const int handle = QueueCommand(time + 1.0f, 0x1e, *(int*)cell);
+    ((cCellCommand*)CommandPool().Get(handle))->mpOnDone = FUN_00e778b0;
+    gspCellGame->mField5194 = handle;
+    cell[4] = 1;
+    FUN_00e598e0(*(int*)cell, time);
 }
 
 // @ 0x00e77ac0

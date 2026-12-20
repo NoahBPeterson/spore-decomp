@@ -3,3 +3,4 @@ slices/s00fb2ac0/s00fb2ac0.cpp  ?Fill200@@YAXPAUE200@@IPBU1@@Z  00fb2ca0  /O2 /M
 slices/s00fb2ac0/s00fb2ac0.cpp  ?CopyB200@@YAPAUE200@@PAU1@000@Z  00fb2e70  /O2 /MD /Gy /EHsc /TP
 slices/s00fb2ac0/s00fb2ac0.cpp  ?erase@Vec200@@QAEPAUE200@@PAU2@0@Z  00fb3240  /O2 /MD /Gy /EHsc /TP
 slices/s00fb2ac0/s00fb2ac0.cpp  ?insert@Vec28@@QAEXPAUE28@@IPBU2@@Z  00fb3430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fb2ac0/s00fb2ac0.cpp  ?remove@Mgr@@QAEXH@Z  00fb3660  /O2 /MD /Gy /EHsc /TP

@@ -548,31 +548,45 @@ void SP::cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
         resource->Release();
 }
 
+// A new slot: in use, with nothing in it yet.
+struct NewSlot
+{
+    uint32_t mSlotInfo;
+    __forceinline NewSlot() : mSlotInfo(0x80000000) {}
+};
+
+// A cell copied before the deque grows; its destructor is the shared one.
+struct CellInfoCopy
+{
+    uint32_t mData[0x16];
+    CellInfoCopy(const cActiveCellInfo& src);   // 0x00F65260
+    ~CellInfoCopy();                            // 0x00F64230
+};
+
 // @ 0x00f66440
 uint32_t SP::slot_deque::create(const cActiveCellInfo& value)
 {
     uint32_t index = mFreeChain;
-    if (index == kSlotIndexMask) {
-        cActiveCellInfo temp(value);
+    if (index != kSlotIndexMask) {
+        mFreeChain = at(index)->mSlotInfo & kSlotIndexMask;
+        at(index)->mSlotInfo &= ~kSlotUsed;
+        ::new ((void*)&at(index)->mData) cActiveCellInfo(value);
+    } else {
+        const CellInfoCopy temp(value);
         index = size();
         createBlock();
-
-        slot_vector_entry* last = mBlocks.mBlocks.mpEnd[-1] + mBlocks.mBlockPos;
-        last->mSlotInfo = kSlotUsed;
+        ::new ((void*)(mBlocks.mBlocks.mpEnd[-1] + mBlocks.mBlockPos)) NewSlot;
         if (index != 0)
-            at(index - 1)->mSlotInfo &= ~kSlotLast;
-
-        slot_vector_entry* entry = at(index);
-        entry->mSlotInfo |= kSlotLast;
-        entry->mSlotInfo &= ~kSlotUsed;
-        ::new ((void*)&entry->mData) cActiveCellInfo(temp);
-    } else {
-        slot_vector_entry* entry = at(index);
-        mFreeChain = entry->mSlotInfo & kSlotIndexMask;
-        entry->mSlotInfo &= ~kSlotUsed;
-        ::new ((void*)&entry->mData) cActiveCellInfo(value);
+        {
+            const uint32_t last = index - 1;
+            uint32_t& info = at(last)->mSlotInfo;
+            info &= ~kSlotLast;
+        }
+        at(index)->mSlotInfo |= kSlotLast;
+        at(index)->mSlotInfo &= ~kSlotUsed;
+        ::new ((void*)&at(index)->mData) cActiveCellInfo((const cActiveCellInfo&)temp);
     }
-    if (index < mBegin)
+    if (mBegin > index)
         mBegin = index;
     return index;
 }

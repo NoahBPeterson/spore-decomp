@@ -392,55 +392,78 @@ void Vec28::insert(E28* position, unsigned n, const E28* value)
 // ---------------------------------------------------------------------------
 // 0x00fb3660  Mgr::remove(id)
 // ---------------------------------------------------------------------------
+// The layers of a quad: an id, an object and the 64 cells the layer touches.
+struct QuadLayer
+{
+    int   mId;
+    void* mObject;
+    unsigned __int64 mCells;
+};
+static __forceinline QuadLayer* CopyLayers(QuadLayer* first, QuadLayer* last, QuadLayer* out)
+{
+    for (; first != last; ++out, ++first)
+        *out = *first;
+    return out;
+}
+struct QuadLayers
+{
+    QuadLayer* mpBegin;
+    QuadLayer* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline QuadLayer& operator[](int i) { return mpBegin[i]; }
+    __forceinline QuadLayer* erase(QuadLayer* position)
+    {
+        if (position + 1 < mpEnd)
+            CopyLayers(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+};
+struct LayeredQuad
+{
+    char         m_pad00[8];
+    LayeredQuad* mpChildren[4];  // +0x08
+    char         m_pad18[0x79];
+    char         mChanged;       // +0x91
+    char         m_pad92[0xc2];
+    QuadLayers   mLayers;        // +0x154
+    char         m_pad15c[0xc];
+    unsigned __int64 mCells;   // +0x168
+};
+
 // @ 0x00fb3660
 void Mgr::remove(int id)
 {
-    unsigned maskA2 = 0;
-    unsigned maskB2 = 0;
-    int n = (int)((end - begin));
-    int idx = 0;
-    if (n <= 0) return;
-    E16* p = begin;
-    while (p->d[0] != (unsigned)id) {
-        maskA2 |= p->d[2];
-        ++idx;
-        maskB2 |= p->d[3];
-        ++p;
-        if (idx >= n) return;
+    LayeredQuad* const quad = (LayeredQuad*)this;
+    unsigned __int64 cells = 0;
+    const int count = quad->mLayers.size();
+    for (int i = 0; i < count; ++i)
+    {
+        if (quad->mLayers[i].mId == id)
+        {
+            for (int c = 0; c < 4; ++c)
+                if (quad->mpChildren[c])
+                    ((Mgr*)quad->mpChildren[c])->remove(id);
+
+            if (quad->mLayers[i].mObject)
+            {
+                FUN_00762a30(quad->mLayers[i].mObject);
+                quad->mLayers[i].mObject = 0;
+            }
+
+            for (int rest = i + 1; rest < count; ++rest)
+                cells |= quad->mLayers[rest].mCells;
+
+            if (quad->mCells != cells)
+            {
+                quad->mCells = cells;
+                quad->mChanged = 1;
+            }
+            quad->mLayers.erase(&quad->mLayers[i]);
+            return;
+        }
+        cells |= quad->mLayers[i].mCells;
     }
-    for (int k = 0; k < 4; ++k) {
-        if (child[k])
-            ((Mgr*)child[k])->remove(id);
-    }
-    void* o = *(void**)((char*)begin + idx * 16 + 4);
-    if (o) {
-        FUN_00762a30(o);
-        *(void**)((char*)begin + idx * 16 + 4) = 0;
-    }
-    ++idx;
-    if (idx < n) {
-        E16* q = begin + idx;
-        int cnt = n - idx;
-        do {
-            maskA2 |= q->d[2];
-            maskB2 |= q->d[3];
-            ++q;
-            --cnt;
-        } while (cnt);
-    }
-    if (maskA != maskA2 || maskB != maskB2) {
-        maskA = maskA2;
-        maskB = maskB2;
-        dirty = 1;
-    }
-    E16* src = begin + idx;
-    E16* dst = src - 1;
-    while (src < end) {
-        *dst = *src;
-        ++src;
-        ++dst;
-    }
-    end = end - 1;
 }
 
 // ---------------------------------------------------------------------------

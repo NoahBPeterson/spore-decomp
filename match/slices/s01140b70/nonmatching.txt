@@ -1,7 +1,6 @@
 # s01140b70: complete, behavior-equivalent source that is not byte-exact.
 # All built with VC .NET 2003 (/vc71) + /GL /LTCG, so register/schedule differences are expected.
 # Each reason names the flags and the difftest verdict.
-01140b70  263  voice patch setup: loops sub-voices through MIX_playinit/stop/highpass; complete; a volatile int offset = index * 0x84 forces the original `push ecx` frame-scratch slot, preserving caller ecx; difftest WEAK (393/1000 valid inputs, 39.3% coverage, no mismatches). flags /vc71 /O2 /MD /Gy /TP
 01140cb0  581  SNDVOICEI_alloc: voice-slot allocation + sort over the 0x84-byte voice table; complete; difftest PASS 96.0% cov. flags /vc71 /O2 /MD /Gy /TP
 01141020  217  SNDVOICEI_free: leaf; unlink/clear voice slot and its partner; complete; the original's leftover EAX values are now modeled explicitly: (index*0x84)&0xffffff00 on the b==0 path, other*0x84 on the double-free/partner paths, and g_tick on the default path. difftest FAIL-KEPT ecx (1/307 valid inputs mismatched): the original preserves caller ecx via a `push ecx`/`pop ecx` frame-scratch slot, while our single-object /vc71 build uses ecx as scratch; no source-level way to force that save/restore without asm. coverage 50.0%. flags /vc71 /O2 /MD /Gy /TP
 01141270  40  other: proven equivalent (prove.py ddec_layer, L1, 2026-12-17; hint reduction 2). find object by handle and walk its +0x114 list; complete; difftest WEAK 53.8% cov. flags /vc71 /O2 /MD /Gy /TP

@@ -2,3 +2,4 @@ slices/s00f66050/s00f66050.cpp  ?ApplyEffect@cTerrainDistributeEffect@SP@@QAEXHH
 slices/s00f66050/s00f66050.cpp  ??1cDistCellMesh@SP@@QAE@XZ  00f66e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 slices/s00f66050/s00f66050.cpp  ?Shutdown@cTerrainDistributeEffect@SP@@QAEXXZ  00f66770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 slices/s00f66050/s00f66050.cpp  ??1cDistGrid@SP@@QAE@XZ  00f66050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+slices/s00f66050/s00f66050.cpp  ?create@slot_deque@SP@@QAEIABUcActiveCellInfo@2@@Z  00f66440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

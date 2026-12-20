@@ -304,59 +304,75 @@ void cTestScript::HandlerTeardown()
 // ---------------------------------------------------------------------------
 // 0x00EC51F0 -- tick / timeout pump
 // ---------------------------------------------------------------------------
+// The resource keys of the texts the test script shows.
+struct TestTextKey { unsigned int mInstance, mType, mGroup; };
+extern const TestTextKey DAT_015abc04;   // 0x015abc04
+extern const TestTextKey DAT_015abc10;   // 0x015abc10
+
+// The test script as the message box sees it: its callback base is at +0x10.
+struct ITestModalCallback { virtual void OnModalResult(int result) = 0; };
+struct TestScriptHead { virtual void OnScript(); char m_pad04[0xc]; };
+struct TestScriptMessages : TestScriptHead, ITestModalCallback
+{
+	char m_pad14[0x7c];
+	int  mMsgState;   // +0x90
+	__forceinline void Show(int state, const TestTextKey& key) { mMsgState = state; ((void (__cdecl*)(ITestModalCallback*, const TestTextKey*))UI_CalloutMessageBox)(this, &key); }
+};
+
+struct TickTimer : Stopwatch
+{
+	__forceinline void Reset()
+	{
+		mnStartTime = 0;
+		mnTotalElapsed = 0;
+	}
+};
+
 // @ 0x00ec51f0
 void cTestScript::Tick()
 {
-	if (mCount > 0)
+	if (mCount > 0 && --mCount == 0)
 	{
-		if (--mCount == 0)
-		{
-			mFlag24 = 0;
-			GetIdDispatcher()->v10(0x21851ebe);
-		}
+		mFlag24 = 0;
+		GetIdDispatcher()->v10(0x21851ebe);
 	}
 
 	if (mState != 0)
 	{
-		if (mpWindow != NULL)
+		if (mpWindow)
 		{
-			void* wnd = ((cSPUILayout*)mpWindow)->FindWindowByID(0x72993a8, 1);
-			if (wnd != NULL)
+			void* const window = ((cSPUILayout*)mpWindow)->FindWindowByID(0x72993a8, 1);
+			if (window)
 			{
-				float t = SPUIHelpers_GetElapsedSeconds() * gNegTwo;
-				float params[4];
-				params[3] = t;
-				params[0] = 0.0f;
-				params[1] = 0.0f;
-				params[2] = 1.0f;
-				FUN_00808230(wnd, params);
+				float tint[4];
+				tint[3] = SPUIHelpers_GetElapsedSeconds() * -2.0f;
+				tint[0] = 0.0f;
+				tint[1] = 0.0f;
+				tint[2] = 1.0f;
+				FUN_00808230(window, tint);
 			}
 		}
 
-		unsigned long long elapsed = mTimer.GetElapsedTime();
-		if (((uint)(elapsed >> 32) > 0) || ((uint)elapsed > 60000))
+		if (mTimer.GetElapsedTime() > 60000)
 		{
-			mTimer.mnStartTime = 0;
-			mTimer.mnTotalElapsed = 0;
-
-			int s = mState;
-			if (s == 1)
+			((TickTimer&)mTimer).Reset();
+			switch (mState)
 			{
-				if (mFlag30 != 0)
+			case 1:
+				if (mFlag30)
 				{
 					Op4c80();
-					mMsgState = 7;
-					UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc10);
-					return;
+					((TestScriptMessages*)this)->Show(7, DAT_015abc10);
 				}
-				Op4c80();
-				mMsgState = 8;
-				UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc04);
-			}
-			else if (s == 2)
-			{
+				else
+				{
+					Op4c80();
+					((TestScriptMessages*)this)->Show(8, DAT_015abc04);
+				}
+				break;
+			case 2:
 				OpReset(1, 0);
-				return;
+				break;
 			}
 		}
 	}
@@ -365,6 +381,32 @@ void cTestScript::Tick()
 // ---------------------------------------------------------------------------
 // 0x00EC5310 -- message filter (thiscall, ret 8)
 // ---------------------------------------------------------------------------
+// The ids the test script asks the asset directory about, and what it calls there.
+struct TestAssetDirectory
+{
+	bool FUN_0054e530(const TestTextKey* key, unsigned __int64* id, bool create);   // 0x0054e530
+	bool FUN_0054e460(unsigned __int64 id, TestTextKey* key);                       // 0x0054e460
+	bool FUN_0054e740(unsigned __int64 id);                                        // 0x0054e740
+	void FUN_0054ed50(unsigned __int64 id, bool now);                              // 0x0054ed50
+};
+struct TestPollinator
+{
+	char                m_pad00[0x58];
+	TestAssetDirectory* mpDirectory;   // +0x58
+	void FUN_00610c20(unsigned __int64 id);   // 0x00610c20
+	void FUN_006108a0(unsigned __int64 id);   // 0x006108a0
+};
+static __forceinline TestAssetDirectory* TestDirectory() { return ((TestPollinator*)FUN_0067cb30())->mpDirectory; }
+struct TestIdVector
+{
+	unsigned __int64* mpBegin;
+	unsigned __int64* mpEnd;
+	__forceinline bool empty() const { return mpBegin == mpEnd; }
+	__forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+	void FUN_005962b0();                                // 0x005962b0
+	void FUN_00ec4e50(unsigned __int64* position);      // 0x00ec4e50
+};
+
 // @ 0x00ec5310
 char cTestScriptSlotC::Filter(void* unused, int* msg)
 {
@@ -765,124 +807,85 @@ char cTestScript::RequestAsset(void* key, void* a, void* b)
 // ---------------------------------------------------------------------------
 // 0x00EC5B10 -- SP::RelationShipDebugDraw
 // ---------------------------------------------------------------------------
+extern const TestTextKey DAT_015abc94;   // 0x015abc94
+
+void __cdecl operator delete[](void* p);
+
+// The wide strings the test script shows its keys with.
+struct KeyText : EaString
+{
+	int mAllocator;
+	__forceinline KeyText() { mpBegin = &gEmptyString16a; mpEnd = mpBegin; mpCapacity = &gEmptyString16b; }
+	__forceinline ~KeyText() { if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) ::operator delete[](mpBegin); }
+};
+static __forceinline unsigned int TextLength(const wchar_t* text)
+{
+	const wchar_t* end = text;
+	while (*end)
+		++end;
+	return (unsigned int)(end - text);
+}
+struct TestKey { int mGroup, mInstance, mType; };
+struct KeyPanel { char m_pad00[0x44]; EaString mText; };
+
 // @ 0x00ec5b10
 void cTestScript::DebugDraw()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	KeyPanel* const panel = *(KeyPanel**)((char*)gSporeApp + 0x7c);
+	if (panel)
 	{
-		int count = ((int)mVec4cend - (int)mVec4cbegin) / 0xc;
-		EaString text;
-		text.mpBegin = &gEmptyString16a;
-		text.mpEnd = &gEmptyString16a;
-		text.mpCapacity = &gEmptyString16b;
-
-		if (count != 0)
+		KeyText text;
+		for (unsigned int i = 0; i < (unsigned int)((const TestKey*)mVec4cend - (const TestKey*)mVec4cbegin) && i < 8; i++)
 		{
-			unsigned int i = 0;
-			unsigned int off = 0;
-			do
+			KeyText piece;
+			FUN_00eeea50((const TestKey*)mVec4cbegin + i, &piece);
+			if (piece.mpBegin != piece.mpEnd)
 			{
-				if (i >= 0x60)
-					break;
-				EaString piece;
-				piece.mpBegin = &gEmptyString16a;
-				piece.mpEnd = &gEmptyString16a;
-				piece.mpCapacity = &gEmptyString16b;
-				FUN_00eeea50((const void*)((int)mVec4cbegin + off), &piece);
-				if (piece.mpBegin != piece.mpEnd)
-				{
-					if (i != 0)
-						EaString_push_back(&text, 10);
-					WStr_Append(&text, piece.mpBegin, piece.mpEnd);
-				}
-				if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
-					operator_delete__(piece.mpBegin);
-				i++;
-				off += 0xc;
-				count = ((int)mVec4cend - (int)mVec4cbegin) / 0xc;
-			} while (i < (unsigned int)count);
+				if (i != 0)
+					text.push_back(10);
+				text.append(piece.mpBegin, piece.mpEnd);
+			}
 		}
-
-		wchar_t* end = text.mpBegin;
-		while (*end != 0)
-			end++;
-		WString_Assign(&text, text.mpBegin, end);
-
-		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
-			operator_delete__(text.mpBegin);
+		const wchar_t* const shown = text.mpBegin;
+		panel->mText.assign(shown, shown + TextLength(shown));
 	}
-
-show:
-	mMsgState = 5;
-	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc94);
+	((TestScriptMessages*)this)->Show(5, DAT_015abc94);
 }
 
 // ---------------------------------------------------------------------------
 // 0x00EC5C70 -- RelationShipDebugDraw helper
 // ---------------------------------------------------------------------------
+extern const TestTextKey DAT_015abca0;   // 0x015abca0
+
+struct IdPanel { char m_pad00[0x54]; EaString mText; };
+
 // @ 0x00ec5c70
 void cTestScript::DebugDrawHelper()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	IdPanel* const panel = *(IdPanel**)((char*)gSporeApp + 0x7c);
+	if (panel)
 	{
-		int count = ((int)mVec60end - (int)mVec60begin) >> 3;
-		EaString text;
-		text.mpBegin = &gEmptyString16a;
-		text.mpEnd = &gEmptyString16a;
-		text.mpCapacity = &gEmptyString16b;
-
-		if (count > 0)
+		KeyText text;
+		for (unsigned int i = 0; i < (unsigned int)((const unsigned __int64*)mVec60end - (const unsigned __int64*)mVec60begin) && i < 8; i++)
 		{
-			unsigned int i = 0;
-			do
+			TestTextKey key = { 0, 0, 0 };
+			const unsigned __int64 id = ((const unsigned __int64*)mVec60begin)[i];
+			if (TestDirectory()->FUN_0054e460(id, &key))
 			{
-				if (i >= 8)
-					break;
-				unsigned int v0 = *(unsigned int*)((int)mVec60begin + i * 8);
-				unsigned int v1 = *(unsigned int*)((int)mVec60begin + i * 8 + 4);
-				unsigned int key[3];
-				key[0] = 0;
-				key[1] = 0;
-				key[2] = 0;
-				Pollinator* poll = FUN_0067cb30();
-				char ok = FUN_0054e530(POLL_ASSETDIR(poll), &v0, (unsigned long long*)key, false);
-				if (ok != 0)
+				KeyText piece;
+				FUN_00eeea50(&key, &piece);
+				if (piece.mpBegin != piece.mpEnd)
 				{
-					EaString piece;
-					piece.mpBegin = &gEmptyString16a;
-					piece.mpEnd = &gEmptyString16a;
-					piece.mpCapacity = &gEmptyString16b;
-					FUN_00eeea50((const void*)key, &piece);
-					if (piece.mpBegin != piece.mpEnd)
-					{
-						if (i != 0)
-							EaString_push_back(&text, 10);
-						WStr_Append(&text, piece.mpBegin, piece.mpEnd);
-					}
-					if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
-						operator_delete__(piece.mpBegin);
+					if (i != 0)
+						text.push_back(10);
+					text.append(piece.mpBegin, piece.mpEnd);
 				}
-				i++;
-				count = ((int)mVec60end - (int)mVec60begin) >> 3;
-			} while ((int)i < count);
+			}
 		}
-
-		wchar_t* end = text.mpBegin;
-		while (*end != 0)
-			end++;
-		WString_Assign(&text, text.mpBegin, end);
-
-		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
-			operator_delete__(text.mpBegin);
+		const wchar_t* const shown = text.mpBegin;
+		panel->mText.assign(shown, shown + TextLength(shown));
 	}
-
-show:
-	mMsgState = 6;
-	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abca0);
+	((TestScriptMessages*)this)->Show(6, DAT_015abca0);
 }
 
 // ---------------------------------------------------------------------------

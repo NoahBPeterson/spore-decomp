@@ -334,71 +334,104 @@ void RwArenaSubrefsData::releaseBlocks()
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// 011eb1d0 / 011eb2f0: arena block grow helpers. Both clamp the requested count
-// against twice the current one (via the FP round), reallocate the backing store
-// through the object's vtable[1] and memcpy the old contents across.
+// 011eb1d0 / 011eb2f0: a growable table whose storage comes from an arena allocator. Growing takes the
+// requested capacity or twice the current one, whichever is larger, and copies the old items across.
 // ---------------------------------------------------------------------------------------------------------
-// The grow helpers share one body; only the element size (in bytes) differs.
-static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigned int elemBytes)
+// A block of memory: the first part is the block, the other three stay unused here.
+struct MemoryResource
 {
-	unsigned int cur = (unsigned int)self[6];
-	if (requested < cur)
-		return;
+	void* mParts[4];
+};
+struct MemoryRequestPart
+{
+	unsigned int mSize;
+	unsigned int mAlign;
+	MemoryRequestPart(unsigned int size = 0, unsigned int align = 1) : mSize(size), mAlign(align) {}
+};
+struct MemoryRequest
+{
+	MemoryRequestPart mParts[4];
+	MemoryRequest(unsigned int size, unsigned int align) { mParts[0] = MemoryRequestPart(size, align); }
+};
+struct RwArenaAllocator
+{
+	virtual void slot0();
+	virtual void Allocate(MemoryResource* result, const MemoryRequest& request, int flags);
+	virtual void Free(const MemoryResource& resource);
+};
 
-	double dCur = (double)cur;
-	double dReq = (double)requested;
-	double dTwice = dCur + dCur;
-	if (dReq <= dTwice)
-		self[6] = (int)dTwice;
-	else
-		self[6] = (int)requested;
+template <typename T>
+struct RwArenaTable
+{
+	RwArenaAllocator* mAllocator;   // +0x00
+	MemoryResource    mResource;    // +0x04
+	T*                mItems;       // +0x14
+	unsigned int      mCapacity;    // +0x18
+	unsigned int      mCount;       // +0x1c
 
-	void* oldBuf = (void*)self[5];
-
-	unsigned int hdr[4];
-	hdr[0] = (unsigned int)self[1];
-	hdr[1] = (unsigned int)self[2];
-	hdr[2] = (unsigned int)self[3];
-	hdr[3] = (unsigned int)self[4];
-
-	unsigned int desc[8];
-	desc[0] = (unsigned int)self[6] * elemBytes;
-	desc[1] = 4;
-	desc[2] = 0;
-	desc[3] = 1;
-	desc[4] = 0;
-	desc[5] = 1;
-	desc[6] = 0;
-	desc[7] = 1;
-
-	unsigned int out[4];
-	RwArenaBlockAllocator* alloc = (RwArenaBlockAllocator*)self[0];
-	alloc->alloc(out, desc, 0);
-
-	self[1] = (int)out[0];
-	self[2] = (int)out[1];
-	self[3] = (int)out[2];
-	self[4] = (int)out[3];
-	self[5] = (int)out[0];
-
-	if (oldBuf != 0)
+	__forceinline void Grow(unsigned int requested)
 	{
-		unsigned int bytes = (unsigned int)self[7] * elemBytes;
-		memcpy((void*)self[5], (const void*)oldBuf, bytes);
-		((RwArenaBlockAllocator*)self[0])->release(hdr);
+		if (requested < mCapacity)
+			return;
+
+		const float grown = mCapacity * 2.0f;
+		if (requested > grown)
+			mCapacity = requested;
+		else
+			mCapacity = (unsigned int)grown;
+
+		T* const oldItems = mItems;
+		const MemoryResource oldResource = mResource;
+		const MemoryRequest request(mCapacity * sizeof(T), 4);
+		MemoryResource result;
+		mAllocator->Allocate(&result, request, 0);
+		mResource = result;
+		mItems = (T*)mResource.mParts[0];
+		if (oldItems)
+		{
+			memcpy(mItems, oldItems, mCount * sizeof(T));
+			mAllocator->Free(oldResource);
+		}
 	}
-}
+
+	void Reserve(unsigned int capacity);
+	__forceinline void Resize(unsigned int count)
+	{
+		Reserve(count);
+		mCount = count;
+	}
+	__forceinline unsigned int Append(const T& value)
+	{
+		const unsigned int index = mCount;
+		Resize(index + 1);
+		mItems[index] = value;
+		return index;
+	}
+};
+
+struct SubrefRecord
+{
+	unsigned int mA, mB;
+	SubrefRecord() { memset(this, 0, sizeof(*this)); }
+};
+struct SubrefDictEntry
+{
+	unsigned int mA, mB, mC, mD, mE, mF;
+	SubrefDictEntry() { memset(this, 0, sizeof(*this)); }
+};
+template <> __forceinline void RwArenaTable<SubrefRecord>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growRec(capacity); }
+template <> __forceinline void RwArenaTable<SubrefDictEntry>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growDict(capacity); }
 
 // @ 0x11eb1d0
 void RwArenaSubrefsData::growRec(unsigned int requested)
 {
-	RwArenaGrow((int*)this, requested, 8);
+	((RwArenaTable<SubrefRecord>*)this)->Grow(requested);
 }
 
 // @ 0x11eb2f0
 void RwArenaSubrefsData::growDict(unsigned int requested)
 {
-	RwArenaGrow((int*)this, requested, 0x18);
+	((RwArenaTable<SubrefDictEntry>*)this)->Grow(requested);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -445,29 +478,18 @@ int* RwArenaSubrefsData::ctor(int arg)
 // record index used.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb490
+struct ArenaSubreferences
+{
+	RwArenaTable<SubrefRecord>    mRecords;      // +0x00
+	RwArenaTable<SubrefDictEntry> mDictionary;   // +0x20
+};
+
 unsigned int RwArenaSubrefsData::addNew()
 {
-	int* self = (int*)this;
-	unsigned int old = (unsigned int)self[7];
-	unsigned int idx = old + 1;
-	unsigned int zero = 0;
-	((RwArenaSubrefsData*)self)->growRec(idx);
-
-	unsigned int* rec = (unsigned int*)self[5];
-	self[7] = (int)idx;
-	rec[old * 2]     = zero;
-	rec[old * 2 + 1] = zero;
-
-	int* dict = self + 8;
-	unsigned int old2 = (unsigned int)dict[7];
-	unsigned int idx2 = old2 + 1;
-	((RwArenaSubrefsData*)dict)->growDict(idx2);
-
-	unsigned int* d = (unsigned int*)dict[5];
-	dict[7] = (int)idx2;
-	unsigned int* e = (unsigned int*)((char*)d + (old2 * 3) * 8);
-	e[0] = zero; e[1] = zero; e[2] = zero; e[3] = zero; e[4] = zero; e[5] = zero;
-	return old;
+	ArenaSubreferences& self = *(ArenaSubreferences*)this;
+	const unsigned int index = self.mRecords.Append(SubrefRecord());
+	self.mDictionary.Append(SubrefDictEntry());
+	return index;
 }
 
 // ---------------------------------------------------------------------------------------------------------

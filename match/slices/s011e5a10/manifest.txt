@@ -16,3 +16,5 @@ slices/s011e5a10/s011e5a10.cpp  ?unlink@RequestList@@QAEEPAX0@Z  011e5e00  /vc71
 slices/s011e5a10/s011e5a10.cpp  ??0FileSystemState@@QAE@PBDPAXE@Z  011e64f0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e5a10/s011e5a10.cpp  ??0StreamSubObject@@QAE@PAXI@Z  011e5e90  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e5a10/s011e5a10.cpp  ??1StreamSubObject@@QAE@XZ  011e5f20  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e5a10/s011e5a10.cpp  ?insertRequest@StreamQueue@@QAEPAXPAX@Z  011e60b0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e5a10/s011e5a10.cpp  ?queueRequest@StreamQueue@@QAEXPAX@Z  011e6340  /vc71 /O2 /MD /Gy /EHsc /TP

@@ -312,53 +312,37 @@ void hkSweptTransformUtil::freezeMotionState(float time, hkMotionState& ms)
 
 // ================================================================== 0x0120a880
 // void hkSweptTransformUtil::warpTo(const hkVector4&, const hkQuaternion&, hkMotionState&)
+static __forceinline void SetQuad(hkVector4& out, const hkVector4& in)
+{
+    out.f[0] = in.f[0];
+    out.f[1] = in.f[1];
+    out.f[2] = in.f[2];
+    out.f[3] = in.f[3];
+}
+
 // @ 0x0120a880 ?warpTo@hkSweptTransformUtil@@SAXABUhkVector4@@ABUhkQuaternion@@AAUhkMotionState@@@Z
 void hkSweptTransformUtil::warpTo(const hkVector4& p, const hkQuaternion& q,
                                   hkMotionState& ms)
 {
-    hkSweptTransform& s = ms.m_swept;
-
-    ms.m_linearVelocity.f[3] = 0.0f;
-    ms.m_linearVelocity.f[2] = 0.0f;
-    ms.m_linearVelocity.f[1] = 0.0f;
-    ms.m_linearVelocity.f[0] = 0.0f;
-
-    s.m_rotation0.f[0] = q.f[0];
-    s.m_rotation0.f[1] = q.f[1];
-    s.m_rotation0.f[2] = q.f[2];
-    s.m_rotation0.f[3] = q.f[3];
-    s.m_rotation1.f[0] = q.f[0];
-    s.m_rotation1.f[1] = q.f[1];
-    s.m_rotation1.f[2] = q.f[2];
-    s.m_rotation1.f[3] = q.f[3];
+    ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation0, *(const hkVector4*)&q);
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation1, *(const hkVector4*)&q);
     ms.m_transform.m_rotation.set(q);
-    ms.m_transform.m_translation.f[0] = p.f[0];
-    ms.m_transform.m_translation.f[1] = p.f[1];
-    ms.m_transform.m_translation.f[2] = p.f[2];
-    ms.m_transform.m_translation.f[3] = p.f[3];
-
-    float px = s.m_translation.f[0];
-    float py = s.m_translation.f[1];
-    float pz = s.m_translation.f[2];
-    float time0 = s.m_centerOfMass0.f[3];
-
+    SetQuad(*(hkVector4*)&ms.m_transform.m_translation, *(const hkVector4*)&p);
+    const float x = ms.m_swept.m_translation.f[0];
+    const float y = ms.m_swept.m_translation.f[1];
+    const float z = ms.m_swept.m_translation.f[2];
     hkVector4 c;
-    c.f[0] = (px * ms.m_transform.m_rotation.f[0] +
-              (pz * ms.m_transform.m_rotation.f[8] + py * ms.m_transform.m_rotation.f[4])) + p.f[0];
-    c.f[1] = (px * ms.m_transform.m_rotation.f[1] +
-              (pz * ms.m_transform.m_rotation.f[9] + py * ms.m_transform.m_rotation.f[5])) + p.f[1];
-    c.f[2] = (px * ms.m_transform.m_rotation.f[2] +
-              (pz * ms.m_transform.m_rotation.f[10] + py * ms.m_transform.m_rotation.f[6])) + p.f[2];
-    c.f[3] = p.f[3];
-
-    s.m_centerOfMass0.f[0] = c.f[0];
-    s.m_centerOfMass0.f[1] = c.f[1];
-    s.m_centerOfMass0.f[2] = c.f[2];
-    s.m_centerOfMass0.f[3] = c.f[3];
-    s.m_centerOfMass1.f[0] = s.m_centerOfMass0.f[0];
-    s.m_centerOfMass1.f[1] = s.m_centerOfMass0.f[1];
-    s.m_centerOfMass1.f[2] = s.m_centerOfMass0.f[2];
-    s.m_centerOfMass1.f[3] = s.m_centerOfMass0.f[3];
+    c.f[0] = z * ms.m_transform.m_rotation.f[8] + y * ms.m_transform.m_rotation.f[4] + x * ms.m_transform.m_rotation.f[0];
+    c.f[1] = z * ms.m_transform.m_rotation.f[9] + y * ms.m_transform.m_rotation.f[5] + x * ms.m_transform.m_rotation.f[1];
+    c.f[2] = z * ms.m_transform.m_rotation.f[10] + y * ms.m_transform.m_rotation.f[6] + x * ms.m_transform.m_rotation.f[2];
+    hkSweptTransform& s = ms.m_swept;
+    const float time0 = s.m_centerOfMass0.f[3];
+    s.m_centerOfMass0.f[0] = c.f[0] + p.f[0];
+    s.m_centerOfMass0.f[1] = c.f[1] + p.f[1];
+    s.m_centerOfMass0.f[2] = c.f[2] + p.f[2];
+    s.m_centerOfMass0.f[3] = p.f[3];
+    SetQuad(*(hkVector4*)&s.m_centerOfMass1, *(const hkVector4*)&s.m_centerOfMass0);
     s.m_centerOfMass0.f[3] = time0;
     s.m_centerOfMass1.f[3] = 0.0f;
 }
@@ -368,48 +352,26 @@ void hkSweptTransformUtil::warpTo(const hkVector4& p, const hkQuaternion& q,
 // @ 0x0120a9a0 ?warpTo@hkSweptTransformUtil@@SAXABUhkTransform@@AAUhkMotionState@@@Z
 void hkSweptTransformUtil::warpTo(const hkTransform& t, hkMotionState& ms)
 {
-    hkSweptTransform& s = ms.m_swept;
-
-    ms.m_linearVelocity.f[3] = 0.0f;
-    ms.m_linearVelocity.f[2] = 0.0f;
-    ms.m_linearVelocity.f[1] = 0.0f;
-    ms.m_linearVelocity.f[0] = 0.0f;
-
+    ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
     hkQuaternion q;
     q.set(t.m_rotation);
     ms.m_transform.assign(t);
-
-    s.m_rotation0.f[0] = q.f[0];
-    s.m_rotation0.f[1] = q.f[1];
-    s.m_rotation0.f[2] = q.f[2];
-    s.m_rotation0.f[3] = q.f[3];
-    s.m_rotation1.f[0] = q.f[0];
-    s.m_rotation1.f[1] = q.f[1];
-    s.m_rotation1.f[2] = q.f[2];
-    s.m_rotation1.f[3] = q.f[3];
-
-    float px = s.m_translation.f[0];
-    float py = s.m_translation.f[1];
-    float pz = s.m_translation.f[2];
-    float time0 = s.m_centerOfMass0.f[3];
-
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation0, *(const hkVector4*)&q);
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation1, *(const hkVector4*)&q);
+    const float x = ms.m_swept.m_translation.f[0];
+    const float y = ms.m_swept.m_translation.f[1];
+    const float z = ms.m_swept.m_translation.f[2];
     hkVector4 c;
-    c.f[0] = (px * t.m_rotation.f[0] +
-              (py * t.m_rotation.f[4] + pz * t.m_rotation.f[8])) + t.m_translation.f[0];
-    c.f[1] = (px * t.m_rotation.f[1] +
-              (py * t.m_rotation.f[5] + pz * t.m_rotation.f[9])) + t.m_translation.f[1];
-    c.f[2] = (px * t.m_rotation.f[2] +
-              (py * t.m_rotation.f[6] + pz * t.m_rotation.f[10])) + t.m_translation.f[2];
-    c.f[3] = t.m_translation.f[3];
-
-    s.m_centerOfMass0.f[0] = c.f[0];
-    s.m_centerOfMass0.f[1] = c.f[1];
-    s.m_centerOfMass0.f[2] = c.f[2];
-    s.m_centerOfMass0.f[3] = c.f[3];
-    s.m_centerOfMass1.f[0] = s.m_centerOfMass0.f[0];
-    s.m_centerOfMass1.f[1] = s.m_centerOfMass0.f[1];
-    s.m_centerOfMass1.f[2] = s.m_centerOfMass0.f[2];
-    s.m_centerOfMass1.f[3] = s.m_centerOfMass0.f[3];
+    c.f[0] = z * t.m_rotation.f[8] + y * t.m_rotation.f[4] + x * t.m_rotation.f[0];
+    c.f[1] = z * t.m_rotation.f[9] + y * t.m_rotation.f[5] + x * t.m_rotation.f[1];
+    c.f[2] = z * t.m_rotation.f[10] + y * t.m_rotation.f[6] + x * t.m_rotation.f[2];
+    hkSweptTransform& s = ms.m_swept;
+    const float time0 = s.m_centerOfMass0.f[3];
+    s.m_centerOfMass0.f[0] = c.f[0] + t.m_translation.f[0];
+    s.m_centerOfMass0.f[1] = c.f[1] + t.m_translation.f[1];
+    s.m_centerOfMass0.f[2] = c.f[2] + t.m_translation.f[2];
+    s.m_centerOfMass0.f[3] = t.m_translation.f[3];
+    SetQuad(*(hkVector4*)&s.m_centerOfMass1, *(const hkVector4*)&s.m_centerOfMass0);
     s.m_centerOfMass0.f[3] = time0;
     s.m_centerOfMass1.f[3] = 0.0f;
 }
@@ -500,22 +462,21 @@ void hkMotionState::initMotionState(const hkVector4& p, const hkQuaternion& q)
 // @ 0x0120ac90
 float hkMath::hkFloor(float x)
 {
-    int u = *(int*)&x;
-    int e = (int)(((unsigned)u >> 23) & 0xff) - 0x7f;
-    int c = 0x17 - e;
-    int a = c >> 31;
-    int d = ~(((u & 0x7fffffff) - 1) >> 31);
-    u &= d;
-    int na = ~a;
-    int mask = ((int)0xff800000 >> ((na & 0x17) - (na & c))) | a;
-    int t = ~((~mask & u) - 1);
-    t &= (int)0x800000 >> (e & 0x1f);
-    t &= u >> 31;
-    t += u;
-    t &= ~(e >> 31);
-    t &= mask;
-    t |= ((e >> 31) & (u >> 31)) & (int)0xbf800000;
-    return *(float*)&t;
+    union { float f; int i; } value;
+    value.f = x;
+    int bits = value.i;
+    const int exponent = (int)(((unsigned)bits >> 23) & 0xff) - 127;
+    const int shift = 23 - exponent;
+    const int partial = ~(shift >> 31);
+    bits &= ~(((bits & 0x7fffffff) - 1) >> 31);
+    const int mask = ((int)0xff800000 >> ((23 & partial) - (shift & partial))) | ~partial;
+    const int sign = bits >> 31;
+    const int small = exponent >> 31;
+    const int step = ~((~mask & bits) - 1) & (0x00800000 >> exponent) & sign;
+    int result = (step + bits) & ~small & mask;
+    result |= small & sign & 0xbf800000;
+    value.i = result;
+    return value.f;
 }
 
 // ================================================================== 0x0120ad30

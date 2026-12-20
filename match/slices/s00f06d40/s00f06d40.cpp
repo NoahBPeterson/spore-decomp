@@ -180,25 +180,36 @@ void FUN_00f07a60(Node** first, Node** last)
 // ---------------------------------------------------------------------------
 // 0x00f07ae0  choose the minimum of three (heap-based)
 // ---------------------------------------------------------------------------
-// @ 0x00f07ae0
-Node** FUN_00f07ae0(Node** a, Node** b, Node** c)
+// Orders nodes by kind: kind 2 first, then kind 9, then all others.
+static __forceinline int KindRank(const Node* n)
 {
-    Node* x = *a;
-    Node* y = *b;
-    if (Rank(y) < Rank(x)) {
-        Node* z = *c;
-        if (Rank(x) <= Rank(z))
-            return a;
-        if (FUN_00f07770(y, z))
-            return c;
-    } else {
-        Node* z = *c;
-        if (Rank(y) <= Rank(z))
+    if (n->mKind == 2)
+        return 0;
+    return n->mKind == 9 ? 1 : 2;
+}
+
+struct KindOrder
+{
+    int m_unused;
+    __forceinline bool operator()(Node* a, Node* b) const { return KindRank(a) <= KindRank(b); }
+    bool Compare(Node* a, Node* b) const;   // 0x00f07770
+};
+
+// @ 0x00f07ae0
+Node** FUN_00f07ae0(Node** a, Node** b, Node** c, KindOrder compare)
+{
+    if (compare(*a, *b))
+    {
+        if (compare(*b, *c))
             return b;
-        if (FUN_00f07770(x, z))
+        if (((bool(__thiscall*)(const void*, Node*, Node*))FUN_00f07770)(&compare, *a, *c))
             return c;
         return a;
     }
+    if (compare(*a, *c))
+        return a;
+    if (((bool(__thiscall*)(const void*, Node*, Node*))FUN_00f07770)(&compare, *b, *c))
+        return c;
     return b;
 }
 

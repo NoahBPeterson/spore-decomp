@@ -181,26 +181,26 @@ uint8_t FUN_01140a20(int);                            // 0x1140a20
 // @ 0x01140b70
 extern "C" int FUN_01140b70(int index, int a1, int a2, int a3, SndPlayParams* pp)
 {
-    volatile int offset = index * 0x84;
-    SndVoice* v = (SndVoice*)((char*)g_voices + offset);
-    uint8_t n = v->count;
-    int16_t* subp = v->sub;
-    int32_t* f14p = pp->f14;
-    for (int i = 0; i < (int)n; i++) {
-        MIX_playinit(subp[i], v->b22, 0, 0, 0, f14p[i], n, v->f14, -1, -1, pp->b06, i);
-        FUN_011406e0(subp[i]);
+    SndVoice* const voice = &g_voices[index];
+    for (int i = 0; i < voice->count; i++)
+    {
+        MIX_playinit(voice->sub[i], voice->b22, 0, 0, 0, pp->f14[i], voice->count, voice->f14, -1, -1, pp->b06, i);
+        FUN_011406e0(voice->sub[i]);
     }
     FUN_01140890(index);
-    for (int i = 0; i < (int)v->count; i++) {
-        FUN_01156940(v->sub[i], a1);
+    {
+        SndVoice* const current = &g_voices[index];
+        for (int i = 0; i < current->count; i++)
+            FUN_01156940(current->sub[i], a1);
     }
     FUN_01140930(index, a2);
-    for (int i = 0; i < (int)v->count; i++) {
-        MIX_sethighpass(v->sub[i], a3);
+    {
+        SndVoice* const current = &g_voices[index];
+        for (int i = 0; i < current->count; i++)
+            MIX_sethighpass(current->sub[i], a3);
     }
-    for (int i = 0; i < (int)v->count; i++) {
-        FUN_01142900(v->sub[i]);
-    }
+    for (int i = 0; i < voice->count; i++)
+        FUN_01142900(voice->sub[i]);
     return 0;
 }
 

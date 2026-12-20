@@ -1014,58 +1014,75 @@ int Ctl::BuildKeys(u32 handle)
 }
 
 // 011fe180 -- integrate dt, wrap the frame and update the key pointers
+// The place of one track in the keys: the key before the time and the key after it.
+struct TrackCursor { u8* m_before; u8* m_after; };
+struct LinkedKey { float m_time; u32 m_toNext; u32 m_toValue; };
+struct PlayedSet { char m_pad00[0x1c]; u32 m_flags; float m_length; };
+struct TrackShape { u32 m_index; u32 m_size; };
+struct PlayedTracks { TrackShape* Shape(u32 index); };     // 0x011fd860
+struct TrackPlayer
+{
+    char         m_pad00[0x14];
+    u32          m_tracks;    // +0x14
+    u32          m_18;
+    PlayedSet*   m_set;       // +0x1c
+    float        m_time;      // +0x20
+    float        m_speed;     // +0x24
+    TrackCursor* m_cursors;   // +0x28
+};
+
 // @ 0x011fe180
 int Ctl::Advance2(float dt)
 {
-    u8* s = (u8*)this;
-    float step = *(float*)(s + 0x24) * dt;
+    TrackPlayer* const player = (TrackPlayer*)this;
+    const float step = player->m_speed * dt;
     if (step > 0.0f)
     {
-        u32 ctrl = *(u32*)(s + 0x1c);
-        float len = *(float*)(ctrl + 0x20);
-        float f = *(float*)(s + 0x20) + step;
-        u32 n = *(u32*)(s + 0x14);
-        *(float*)(s + 0x20) = f;
-        *(u32*)(s + 0x18) = 0;
-        if (f > len)
+        u32 tracks = player->m_tracks;
+        PlayedSet* const set = player->m_set;
+        const float length = set->m_length;
+        player->m_time += step;
+        player->m_18 = 0;
+        if (player->m_time > length)
         {
-            float r = f - len;
-            while (r > len)
-                r = r - len;
-            *(float*)(s + 0x20) = r;
-            ((Ctl*)s)->BuildKeys(ctrl);
-            *(float*)(s + 0x20) = r;
+            while (player->m_time > length)
+                player->m_time -= length;
+            const float wrapped = player->m_time;
+            BuildKeys((u32)set);
+            player->m_time = wrapped;
         }
-        u32* out = (u32*)*(u32*)(s + 0x28);
-        if ((*(u8*)(ctrl + 0x1c) & 1) == 0)
+
+        if (player->m_set->m_flags & 1)
         {
-            while (n != 0)
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u32* k = (u32*)((Ctl*)ctrl)->KeyOf(n);
-                u32 stride = k[1];
-                u32* e = (u32*)(out[1] + stride - 4);
-                while (*(float*)(s + 0x20) > *(float*)e)
-                    e = (u32*)((u8*)e + stride);
-                out[1] = (u32)e - stride + 4;
-                *out = (u32)e - stride;
-                out += 2;
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                LinkedKey* key = (LinkedKey*)(cursor->m_after + size - 12);
+                while (player->m_time > key->m_time)
+                    key = (LinkedKey*)((u8*)key + key->m_toNext);
+                cursor->m_after = (u8*)key - size + 12;
+                cursor->m_before = (u8*)key + (key->m_toValue - size) + 12;
+                ++cursor;
             }
         }
-        else if (n != 0)
+        else
         {
-            do
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u32* k = (u32*)((Ctl*)ctrl)->KeyOf(n);
-                u32 stride = k[1];
-                u32* e = (u32*)(out[1] + stride - 0xc);
-                while (*(float*)(s + 0x20) > *(float*)e)
-                    e = (u32*)((u8*)e + e[1]);
-                out[1] = (u32)e - stride + 0xc;
-                *out = (u32)e[2] - stride + 0xc + (u32)e;
-                out += 2;
-            } while (n != 0);
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                u8* key = cursor->m_after + size - 4;
+                while (player->m_time > *(const float*)key)
+                    key += size;
+                cursor->m_after = key - size + 4;
+                cursor->m_before = cursor->m_after - size;
+                ++cursor;
+            }
         }
     }
     return 1;
