@@ -29,3 +29,4 @@
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?Stop@cMixMode@Audio@SP@@QAE_N_N@Z  00ea9260  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?AsPPTypeParam@AutoRefCount@@QAEPAU1@XZ  00a16f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixMode.cpp  ?FindNearestMixMode@@YAPAXPAPAXPBMP6A_NPAX@Z@Z  00ea5440  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixMode.cpp  @FUN_00ea55b0@8  00ea55b0  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

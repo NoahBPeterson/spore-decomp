@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?FUN_0047fa30@D_0047fa30@@QAEHXZ  0047fa30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?FUN_0047fc10@D_0047fc10@@QAEXXZ  0047fc10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?cSPEditorHandleDeform_Shutdown@@YIXPAUcSPEditorHandle@@@Z  0047fcb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?QueryInterface@DeformIface@@QAEPAXI@Z  0047fce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?Copy@cModelDeformationHandle@@QAEPAU1@PBU1@@Z  0047fda0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

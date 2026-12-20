@@ -6,6 +6,9 @@
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?GetEncoding@IniFileImpl@@QAEHXZ  00933250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?Init@StackArrayChar256@@QAEPADPADH@Z  009332d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?Resize@?$StackArray@_W$0BAA@@@QAEXI@Z  00933320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?Resize@?$StackArray@D$0BAA@@@QAEXI@Z  00933390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  _FUN_009338e0  009338e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/EAInifile.cpp  ?DoInsertValue@?$rbtree_s00934260@V?$basic_string_s00934260@_WUallocator_s00934260@eastl_00934260@@@eastl_00934260@@V12@U?$less_s00934260@V?$basic_string_s00934260@_WUallocator_s00934260@eastl_00934260@@@eastl_00934260@@@2@U?$use_self_s00934260@V?$basic_string_s00934260@_WUallocator_s00934260@eastl_00934260@@@eastl_00934260@@@2@@eastl_00934260@@QAE?AU?$pair_s00934260@U?$rbtree_iterator_s00934260@V?$basic_string_s00934260@_WUallocator_s00934260@eastl_00934260@@@eastl_00934260@@@eastl_00934260@@_N@2@ABV?$basic_string_s00934260@_WUallocator_s00934260@eastl_00934260@@@2@Utrue_type@2@@Z  00934260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?DeallocateSelf@WideStr@@QAEXXZ  00933960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?eastl_do_move_commit@@YAPAXPAUPairStr@@00@Z  00933a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAInifile.cpp  ?DestroyPairRange@@YGXPAUPairStr@@0@Z  00933df0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

@@ -725,6 +725,27 @@ cLocaleChangeMessage::cLocaleChangeMessage(const FixedString16& id)
 : mLocaleId(id) {}
 }  // namespace App
 
+// @ 0x006963d0
+// Retail's scalar deleting destructor (??_G) of App::cLocaleChangeMessage: release the
+// inline FixedString buffer, restore both base-class vtables, free the object when flagged.
+extern "C" unsigned char g_013eb918[];               // 0x013eb918, LocaleMessageRC vtable
+extern "C" unsigned char g_013f65b4[];               // 0x013f65b4, LocaleRefCountV vtable
+extern "C" void __cdecl FUN_00f47380(unsigned int);  // 0x00f47380, operator delete[]
+extern "C" int __fastcall FUN_006963d0(App::cLocaleChangeMessage* self, int edx_unused, int a4)
+{
+    (void)edx_unused;
+    int begin = reinterpret_cast<int>(self->mLocaleId.mpBegin);
+    int cap = reinterpret_cast<int>(self->mLocaleId.mpCapacity);
+    int byteSpan = (cap - begin) & ~1;
+    if (byteSpan > 2 && begin != 0 && begin != reinterpret_cast<int>(self->mLocaleId.mpPoolBegin))
+        FUN_00f47380(static_cast<unsigned int>(begin));
+    *reinterpret_cast<int*>(reinterpret_cast<char*>(self) + 4) = reinterpret_cast<int>(g_013f65b4);
+    *reinterpret_cast<int*>(self) = reinterpret_cast<int>(g_013eb918);
+    if (a4 & 1)
+        FUN_00f47380(reinterpret_cast<unsigned int>(self));
+    return reinterpret_cast<int>(self);
+}
+
 // 0x006963d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006963d0/s006963d0.cpp
 namespace App {
 cLocaleChangeMessage::~cLocaleChangeMessage()

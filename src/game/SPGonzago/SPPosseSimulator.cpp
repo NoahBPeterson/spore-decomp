@@ -338,6 +338,12 @@ int  __cdecl AddPosseMember(cBehaviorSpaceTurret* pTurret, void* pCreature);   /
 }
 // ---- items of slice s00d53b50 end
 
+// @ 0x00d52c80
+const char* __stdcall FUN_00d52c80(int)
+{
+    return "P";
+}
+
 // @ 0x00d52c90
 extern "C" int __cdecl F52c90(int a, int b)
 {

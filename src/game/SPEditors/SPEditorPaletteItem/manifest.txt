@@ -1,2 +1,3 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorPaletteItem.cpp  ?CheckRejected@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c6730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItem.cpp  ?Init@cSPPaletteItem_s005c_6340@SP@@QAE_NABVKey@ResourceMan@EA@@HI@Z  005c6810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

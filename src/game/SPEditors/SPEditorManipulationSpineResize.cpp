@@ -1094,11 +1094,98 @@ void BlockLimbMap::clear()
 }
 }  // namespace eastl
 
+// Helpers of eastl::quick_sort<float*> (verbatim from slice s005b7460).
+namespace eastl {
+template <typename T>
+inline const T& median(const T& a, const T& b, const T& c)
+{
+  if (a < b) {
+    if (b < c)
+      return b;
+    else if (a < c)
+      return c;
+    else
+      return a;
+  } else if (a < c)
+    return a;
+  else if (b < c)
+    return c;
+  return b;
+}
+
+template <typename RandomAccessIterator, typename T>
+inline RandomAccessIterator get_partition(RandomAccessIterator first, RandomAccessIterator last, T pivotValue)
+{
+  const T pivotCopy(pivotValue);
+  for (;; ++first) {
+    while (*first < pivotCopy)
+      ++first;
+    --last;
+    while (pivotCopy < *last)
+      --last;
+    if (first >= last)
+      return first;
+    const T temp(*first);
+    *first = *last;
+    *last = temp;
+  }
+}
+
+static const int kQuickSortLimit = 28;
+}  // namespace eastl
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// @ 0x005b8410
+namespace eastl {
+template <typename RandomAccessIterator, typename Size>
+void quick_sort_impl(RandomAccessIterator first, RandomAccessIterator last, Size kRecursionCount)
+{
+  while (((last - first) > kQuickSortLimit) && (kRecursionCount > 0)) {
+    const float pivot(eastl::median(*first, *(first + (last - first) / 2), *(last - 1)));
+    _ReadWriteBarrier();
+    const RandomAccessIterator position(eastl::get_partition(first, last, pivot));
+    eastl::quick_sort_impl<RandomAccessIterator, Size>(position, last, --kRecursionCount);
+    last = position;
+  }
+  if (kRecursionCount == 0)
+    eastl::partial_sort<RandomAccessIterator>(first, last, last);
+}
+}  // namespace eastl
+
 // @ 0x005b84f0
 namespace SP {
 cSPEditorManipulationSpineResize::~cSPEditorManipulationSpineResize()
 {}
 }  // namespace SP
+
+// @ 0x005b8560
+namespace eastl {
+template <typename Size>
+inline Size Log2(Size n)
+{
+  int i;
+  for (i = 0; n; ++i)
+    n >>= 1;
+  return i - 1;
+}
+
+template <typename RandomAccessIterator>
+void quick_sort(RandomAccessIterator first, RandomAccessIterator last)
+{
+  if (first != last) {
+    eastl::quick_sort_impl<RandomAccessIterator, int>(first, last, 2 * Log2((int)(last - first)));
+    if ((last - first) > (int)kQuickSortLimit) {
+      eastl::insertion_sort<RandomAccessIterator>(first, first + kQuickSortLimit);
+      eastl::insertion_sort_simple<RandomAccessIterator>(first + kQuickSortLimit, last);
+    } else
+      eastl::insertion_sort<RandomAccessIterator>(first, last);
+  }
+}
+
+template void quick_sort<float*>(float*, float*);
+}  // namespace eastl
 
 // @ 0x005b85d0
 namespace SP {

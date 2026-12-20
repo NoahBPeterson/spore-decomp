@@ -17,6 +17,7 @@ extern "C" char g_143cf5c[];
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "SP/EditorBaseHelpers.h"
+#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -31,8 +32,17 @@ struct SpriteList {
   unsigned int *mCur;    // +0x00
   unsigned int mUsed;    // +0x04
   unsigned int mMax;     // +0x08
+  float mf0c;            // +0x0c  horizontal low
+  float mf10;            // +0x10  vertical low
+  float mf14;            // +0x14  horizontal high
+  float mf18;            // +0x18  vertical high
+  float mCur1[5];        // +0x1c  horizontal current colour
+  float mCur2[5];        // +0x30  vertical current colour
 
-  void Push(const unsigned int *item);   // 0x00917770
+  void Push(const unsigned int *item);                 // 0x00917770
+  void AddX(const float *c);                           // 0x009177b0
+  void AddY(const float *c);                           // 0x00917ac0
+  int  SetColors(const float *colors, int n);          // 0x00917d70
 };
 // ---- items of slice s00916960 end
 
@@ -331,6 +341,287 @@ void SpriteList::Push(const unsigned int *item)
     mCur += 5;
   }
   mUsed += 1;
+}
+
+// @ 0x009177b0
+void SpriteList::AddX(const float *c)
+{
+  float x = c[0];
+  float lo = mf0c;
+  float hi = mf14;
+  float *cur = mCur1;
+  float *src = (float *)c;
+  if (lo <= x) {
+    float cx = cur[0];
+    if (hi < x) {
+      if (cx < lo) {
+        float tmp[5];
+        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
+        Push((const unsigned int *)tmp);
+      }
+      cx = cur[0];
+      if (cx <= hi) {
+        float tmp[5];
+        LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
+        Push((const unsigned int *)tmp);
+      }
+    } else {
+      if (lo <= cx) {
+        if (hi < cx) {
+          float tmp[5];
+          LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
+          Push((const unsigned int *)tmp);
+        }
+      } else {
+        float tmp[5];
+        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
+        Push((const unsigned int *)tmp);
+      }
+      if (mUsed < mMax) {
+        float *dst = (float *)mCur;
+        dst[0] = src[0];
+        dst[1] = src[1];
+        dst[2] = src[2];
+        dst[3] = src[3];
+        dst[4] = src[4];
+        mCur += 5;
+      }
+    }
+  } else {
+    float cx = cur[0];
+    if (hi < cx) {
+      float t = (cx - hi) / (cx - x);
+      float tmp[5];
+      tmp[0] = (x - cur[0]) * t + cur[0];
+      tmp[1] = (src[1] - cur[1]) * t + cur[1];
+      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
+      tmp[3] = (src[3] - cur[3]) * t + cur[3];
+      tmp[4] = (src[4] - cur[4]) * t + cur[4];
+      if (mUsed < mMax) {
+        float *dst = (float *)mCur;
+        dst[0] = tmp[0];
+        dst[1] = tmp[1];
+        dst[2] = tmp[2];
+        dst[3] = tmp[3];
+        dst[4] = tmp[4];
+        mCur += 5;
+      }
+      mUsed += 1;
+    }
+    cx = cur[0];
+    if (!(cx < lo)) {
+      float t = (cx - lo) / (cx - x);
+      float tmp[5];
+      tmp[0] = (x - cur[0]) * t + cur[0];
+      tmp[1] = (src[1] - cur[1]) * t + cur[1];
+      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
+      tmp[3] = (src[3] - cur[3]) * t + cur[3];
+      tmp[4] = (src[4] - cur[4]) * t + cur[4];
+      if (mUsed < mMax) {
+        float *dst = (float *)mCur;
+        dst[0] = tmp[0];
+        dst[1] = tmp[1];
+        dst[2] = tmp[2];
+        dst[3] = tmp[3];
+        dst[4] = tmp[4];
+        mCur += 5;
+      }
+      mUsed += 1;
+    }
+  }
+  cur[0] = src[0];
+  cur[1] = src[1];
+  cur[2] = src[2];
+  cur[3] = src[3];
+  cur[4] = src[4];
+}
+
+// @ 0x00917ac0
+void SpriteList::AddY(const float *c)
+{
+  float y = c[1];
+  float lo = mf10;
+  float hi = mf18;
+  float *src = (float *)c;
+  if (lo <= y) {
+    float cy = mCur2[1];
+    if (y <= hi) {
+      if (lo <= cy) {
+        if (!(cy <= hi)) {
+          float t = (cy - hi) / (cy - y);
+          LerpSpriteRect(mCur2, mCur2, src, t);
+          AddX(mCur2);
+        }
+      } else {
+        float t = (cy - lo) / (cy - y);
+        LerpSpriteRect(mCur2, mCur2, src, t);
+        AddX(mCur2);
+      }
+      cy = mCur2[1];
+      if (!(hi < cy)) {
+        float t = (cy - hi) / (cy - y);
+        LerpSpriteRect(mCur2, mCur2, src, t);
+        AddX(mCur2);
+      }
+    } else {
+      if (cy < lo) {
+        float t = (cy - lo) / (cy - y);
+        LerpSpriteRect(mCur2, mCur2, src, t);
+        AddX(mCur2);
+      }
+      cy = mCur2[1];
+      if (!(hi < cy)) {
+        float t = (cy - hi) / (cy - y);
+        LerpSpriteRect(mCur2, mCur2, src, t);
+        AddX(mCur2);
+      }
+    }
+  } else {
+    float cy = mCur2[1];
+    if (hi < cy) {
+      float t = (cy - hi) / (cy - y);
+      float tmp[5];
+      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
+      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
+      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
+      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
+      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
+      AddX(tmp);
+    }
+    cy = mCur2[1];
+    if (!(cy < lo)) {
+      float t = (cy - lo) / (cy - y);
+      float tmp[5];
+      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
+      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
+      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
+      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
+      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
+      AddX(tmp);
+    }
+  }
+  mCur2[0] = src[0];
+  mCur2[1] = src[1];
+  mCur2[2] = src[2];
+  mCur2[3] = src[3];
+  mCur2[4] = src[4];
+}
+
+// @ 0x00917d70
+int SpriteList::SetColors(const float *colors, int n)
+{
+  const float *cur = (const float *)((const char *)colors + 0x14 * (n - 1));
+  for (int i = 0; i < 5; ++i)
+    mCur2[i] = cur[i];
+  for (int i = 0; i < 5; ++i)
+    mCur1[i] = cur[i];
+  for (int i = 0; i < n; ++i) {
+    AddY(colors);
+    colors = (const float *)((const char *)colors + 0x14);
+  }
+  float cy = mCur2[1];
+  if (cy < mf10 || mf18 < cy)
+    AddY(cur);
+  return (int)mUsed;
+}
+
+// @ 0x00917e10
+int SetupGrad(const float *rect, const float *in, int nIn, float *out, int nOutMax)
+{
+  SpriteList local;
+  local.mf0c = rect[0];
+  local.mf10 = rect[1];
+  local.mf14 = rect[2];
+  local.mf18 = rect[3];
+  float tmp[5];
+  for (int i = 0; i < 5; ++i)
+    tmp[i] = in[i];
+  (void)tmp;
+  local.mCur = (unsigned int *)out;
+  local.mMax = (unsigned int)nOutMax;
+  local.mUsed = 0;
+  return local.SetColors(in, nIn);
+}
+
+// @ 0x00917e70  hue -> channel byte (t in [0,6))
+unsigned char HueToByte(double a, double b, double t)
+{
+    if (t > 6.0)
+        t = t - 6.0;
+    else if (t < 0.0)
+        t = t + 6.0;
+    if (t < 1.0)
+        return (unsigned char)((a + (b - a) * t) * 255.0);
+    if (t < 3.0)
+        return (unsigned char)(b * 255.0);
+    if (t < 4.0)
+        return (unsigned char)((a + (b - a) * (4.0 - t)) * 255.0);
+    return (unsigned char)(a * 255.0);
+}
+
+// @ 0x00917f80  HSL -> RGB byte triple
+void HslToRgb(float h, float s, float l, unsigned char *r, unsigned char *g, unsigned char *b)
+{
+    if (l == 0.0f) {
+        unsigned char v = (unsigned char)SseRoundToInt(s * 255.0f);
+        *b = v;
+        *g = v;
+        *r = v;
+        return;
+    }
+    float c;
+    if (0.5f <= s)
+        c = (s + l) - l * s;
+    else
+        c = (l + 1.0f) * s;
+    float d = s * 2.0f - c;
+    *r = HueToByte((double)d, (double)c, (double)(h + 2.0f));
+    *g = HueToByte((double)d, (double)c, (double)h);
+    *b = HueToByte((double)d, (double)c, (double)(h - 2.0f));
+}
+
+// @ 0x00918090  RGB -> HSL
+void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float *h, float *s, float *l)
+{
+    unsigned char *pm = &g;
+    if (g < r)
+        pm = &r;
+    if (*pm < b)
+        pm = &b;
+    unsigned char mx = *pm;
+    unsigned char *pn = &g;
+    if (r < g)
+        pn = &r;
+    if (b < *pn)
+        pn = &b;
+    unsigned char mn = *pn;
+
+    float sum = (float)(int)((unsigned int)mx + (unsigned int)mn);
+    float dif = (float)(int)((unsigned int)mx - (unsigned int)mn);
+    *s = sum * 0.0019607844f;
+    if (dif == 0.0f) {
+        *l = 0.0f;
+        *h = 0.0f;
+        return;
+    }
+    float lum = sum * 0.0019607844f;
+    if (lum < 0.5f)
+        lum = dif / lum;
+    else
+        lum = dif / (510.0f - sum);
+    *l = lum;
+    if (r == mx) {
+        dif = (float)(int)((unsigned int)g - (unsigned int)b) / dif;
+        *h = dif;
+    } else if (g == mx) {
+        dif = (float)(int)((unsigned int)b - (unsigned int)r) / dif + 2.0f;
+        *h = dif;
+    } else if (b == mx) {
+        dif = (float)(int)((unsigned int)r - (unsigned int)g) / dif + 4.0f;
+        *h = dif;
+    }
+    if (*h < 0.0f)
+        *h = *h + 6.0f;
 }
 
 // @ 0x0091a1d0

@@ -2485,14 +2485,30 @@ void* PaintRendererCtorView::Construct()
     return this;
 }
 
-// 0x0051a930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051a930/s0051a930.cpp
+#pragma pack(push, 1)
+struct PaintRendererDestroyFrame_s0051a930 {
+    int dead0[5];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct TextureJob_s0051a930 { void Release(); };                         // 0x00690120
+struct RenderJob_s0051a930 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+// @ 0x0051a930
 void PaintRendererCtorView::Destroy()
 {
+    PaintRendererDestroyFrame_s0051a930 fb;
     mVtbl = &g_vtblPaintRenderer;
-    if (mTextureJob.mpObject != 0)
-        mTextureJob->GetStatus();
-    if (mRenderJob.mpObject != 0)
-        mRenderJob->Release();
+    fb.v_l8 = (int)this + 820;
+    if (*(int*)(char*)fb.v_l8 != 0)
+        ((TextureJob_s0051a930*)*(int*)(char*)fb.v_l8)->Release();
+    fb.v_l12 = (int)this + 816;
+    if (*(int*)(char*)fb.v_l12 != 0)
+        ((RenderJob_s0051a930*)*(int*)(char*)fb.v_l12)->Release();
     mTextures.Destroy();
     mVtbl = &g_vtblRefCountInt;
 }
@@ -2703,13 +2719,46 @@ void cSkinpaintTextureExtractor::Start()
     }
 }
 
-// 0x0051d010: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051d010/s0051d010.cpp
+// Readable destructor; the byte-exact retail body is the stand-in member below (0x0051d010),
+// which has no base classes to destroy implicitly.
 cSkinpaintTextureExtractor::~cSkinpaintTextureExtractor()
 {
     if (mAutoMsg.mpServer != 0)
         mAutoMsg.RemoveHandler();
     if (mMips.mpObject != 0)
         mMips->Release();
+}
+
+#pragma pack(push, 1)
+struct ExtractorDtorFrame_s0051d010 {
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int dead0[8];
+};
+#pragma pack(pop)
+struct AutoMsgDtor_s0051d010 { void RemoveHandler(); };                  // 0x004039f0
+struct MipsRef_s0051d010 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct D_0051d010_s0051d010 { void FUN_0051d010(); };
+
+// @ 0x0051d010
+void D_0051d010_s0051d010::FUN_0051d010()
+{
+    ExtractorDtorFrame_s0051d010 fb;
+    fb.v_l40 = (int)this + 52;
+    if (*(int*)(char*)fb.v_l40 != 0)
+        ((AutoMsgDtor_s0051d010*)fb.v_l40)->RemoveHandler();
+    fb.v_l44 = (int)this + 48;
+    if (*(int*)(char*)fb.v_l44 != 0)
+        ((MipsRef_s0051d010*)*(int*)(char*)fb.v_l44)->Release();
+    fb.v_l48 = (int)this + 8;
+    *(int*)((char*)fb.v_l48 + 4) = (int)&g_vtblRefCountInt;
+    *(int*)(char*)fb.v_l48 = (int)&g_vtblEditorResource;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtblLocaleChange;
+    *(int*)(char*)(int)this = (int)&g_vtblSkinnerPaintSystem;
 }
 
 // @ 0x0051d090
@@ -2732,17 +2781,41 @@ void BrushCacheIterator::Increment()
     }
 }
 
-// 0x0051d270: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051d270/s0051d270.cpp
+#pragma pack(push, 1)
+struct AutoRefEraseFrame_s0051d270 {
+    int v_l24;
+    int v_l20;
+    int dead0[2];
+    char dead1;
+    unsigned char v_l7;
+    unsigned char v_l6;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+struct ImageDataRef_s0051d270 {
+    virtual void AddRef();
+    virtual void Release();
+};
+extern "C" void __cdecl FUN_00f47380(unsigned int);                      // 0x00f47380
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+// @ 0x0051d270
 SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
 {
-    if (pos + 1 < mpEnd) {
-        char b0 = 0, b1 = 0, b2 = 0;
-        (void)b0; (void)b1; (void)b2;
-        CopyPtrs_0042f530((IRefCounted**)(pos + 1), (IRefCounted**)mpEnd, (IRefCounted**)pos);
+    AutoRefEraseFrame_s0051d270 fb;
+    if ((unsigned int)((char*)pos + 4) < (unsigned int)*(int*)((char*)(int)this + 4)) {
+        fb.v_l20 = (int)*(int*)((char*)(int)this + 4);
+        fb.v_l6 = 0;
+        fb.v_l5 = 0;
+        fb.v_l7 = 0;
+        CopyPtrs_0042f530((IRefCounted**)((unsigned int)((char*)pos + 4)),
+                          (IRefCounted**)fb.v_l20, (IRefCounted**)pos);
     }
-    --mpEnd;
-    if (*mpEnd != 0)
-        (*mpEnd)->Release();
+    *(int*)((char*)(int)this + 4) = (int)*(int*)((char*)(int)this + 4) - 4;
+    fb.v_l24 = (int)*(int*)((char*)(int)this + 4);
+    if (*(int*)(char*)fb.v_l24 != 0)
+        ((ImageDataRef_s0051d270*)*(int*)(char*)fb.v_l24)->Release();
+    il2c_d_FUN_00f47380(fb.v_l24, 0);
     return pos;
 }
 

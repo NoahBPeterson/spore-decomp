@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?FUN_00967860@@YGPBDH@Z  00967860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  _WinComboBox_SetValuesProp  00967890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  _WinComboBox_GetValuesProp  009678f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?InvalidateAll@WinComboBox@@QAEXXZ  00967980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -12,6 +13,8 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnPropValue@WinComboBox@@QAEXI@Z  00967d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetColor@WinComboBoxIface@@QAEXII@Z  00967e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetColor@WinComboBoxIface@@QAEII@Z  00967e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetAlignment@WinComboBoxIface@@QAEXI@Z  00967e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  ?FUN_009680e0@@YGPBDH@Z  009680e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetComponentImage@ComboBoxDrawable@@QAEPAXI@Z  00967f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetComponentImage@ComboBoxDrawableComponentIface@@QAEXIPAUAutoRefCountIface@@@Z  00967f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetDrawable@WinComboBoxIface@@QAEPAXXZ  00968210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,6 +22,7 @@
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??0ComboBoxDrawable@@QAE@XZ  00969000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RemoveValue@WinComboBox@@QAE_NI@Z  00969920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?AddValue@WinComboBox@@QAEXPB_W@Z  00969950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ComboBox.cpp  @FUN_009699d0@16  009699d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?RemoveAllValues@WinComboBox@@QAEXXZ  00969a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetNaturalSize@ComboBoxDrawable@@QAE_NPAMII@Z  00967f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?SetValue@WinComboBox@@QAE_NIPB_W@Z  00969870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

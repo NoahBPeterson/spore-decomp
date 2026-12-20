@@ -3,3 +3,8 @@
 00a4af60  392  complete; linetraverser_next - traverser walk, gobj_getrect calls and line-coordinate math reproduced semantically; register allocation and block layout differ. difftest FAIL (5/14 valid; opaque outconnect pointers fault in the emulator) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a4bd50  21  other: 1041 complete EA::Audio::Eapd::g_canvas_setup; registers the canvas class and installs its widget/selection/draw method table; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; not byte-exact (21 vs 1054 bytes; a one-call stub; the class_new/class_addmethod registration sequence (widget behaviour, drawselect, Tk bindings) is not reproduced)
 00a4bd50  0  other: full body written (g_canvas_setup); retail register/schedule/SEH choices still differ, behaviour follows the retail disassembly
+00a4a870  223  complete; canvas_reflecttitle - 500-byte name buffer, atom_string/strcat loop inlined differently. difftest UNSUPPORTED (str*_i helpers unresolved)
+00a4abb0  213  complete; canvas_free - long teardown sequence; glist_delete loop and editor teardown inlined differently. difftest UNSUPPORTED (strcmp_i unresolved)
+00a4b140  0  other: moved from match/slices/s00a4a500/s00a4a500.cpp
+00a4b540  0  other: moved from match/slices/s00a4b3a0/s00a4b3a0.cpp
+00a4b8c0  0  other: 815 complete EA::Audio::Eapd::canvas_new; creates a canvas object (pd_new of gpCanvasClass), builds the canvas argument structure, resolves the top-level canvas via pd_findbyclass and reads the atomic int/symbol arguments (atom_getint_at / atom_getsymbol_at) for the 5- and 6-argument message forms; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; not byte-exact (176 vs 888 bytes; only the argument-decoding prologue is reproduced, the canvas field initialisation and class binding are not)
