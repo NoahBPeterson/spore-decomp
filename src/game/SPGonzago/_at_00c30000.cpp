@@ -6,6 +6,11 @@
 extern "C" void FUN_013c3880();
 extern "C" char g_1466c14[];
 extern "C" char g_146c56c[];
+extern "C" char g_146c578[];
+extern "C" char g_146c598[];
+extern "C" char g_146c600[];
+extern "C" char g_146c628[];
+extern "C" char g_146c700[];
 extern "C" char g_146c6ec[];
 extern "C" char g_146c774[];
 extern "C" char g_146c790[];
@@ -702,6 +707,7 @@ public:
 class cOrnament : public cGameData {
 public:
     uint8_t mPad134[0x104];         // 0x134
+    cOrnament();                              // 0x00c6f7f0
     void Shutdown();                          // 0x00c6fac0, no-argument thiscall
 };
 class cHitSphere : public cOrnament {
@@ -1873,22 +1879,21 @@ bool cHitSphere::Write(void* pData)
 // @ 0x00c3f4a0
 __declspec(noinline) cHitSphere::cHitSphere()
 {
-    ((SimOrnamentCast*)this)->Construct();
+    CHitSphereVtbls* pVtbls = (CHitSphereVtbls*)this;
+    pVtbls->mpVtbl00 = (void*)g_146c700;
+    pVtbls->mpVtbl04 = (void*)g_146c6ec;
+    pVtbls->mpVtbl34 = (void*)g_146c8e4;
+    pVtbls->mpVtbl70 = (void*)g_146c628;
+    pVtbls->mpVtbl144 = (void*)g_146c600;
+    pVtbls->mpVtbl148 = (void*)g_146c598;
+    pVtbls->mpVtbl210 = (void*)g_146c578;
     mRadius = 1.0f;
-    mMaxScreenSize = 1.0f;
     mMinScreenSize = 0.0f;
+    mMaxScreenSize = 1.0f;
     mMinDistance = 0.0f;
     mMaxDistance = 3.4028234e+38f;
-    mpDelegate = nullptr;
+    *(cGameData* volatile*)&mpDelegate = nullptr;
     mbKeepPinnedToPlanet = false;
-    CHitSphereVtbls* pVtbls = (CHitSphereVtbls*)this;
-    pVtbls->mpVtbl00 = (void*)0x146c700;
-    pVtbls->mpVtbl04 = (void*)0x146c6ec;
-    pVtbls->mpVtbl34 = (void*)0x146c8e4;
-    pVtbls->mpVtbl70 = (void*)0x146c628;
-    pVtbls->mpVtbl144 = (void*)0x146c600;
-    pVtbls->mpVtbl148 = (void*)0x146c598;
-    pVtbls->mpVtbl210 = (void*)0x146c578;
 }
 
 // @ 0x00c3f560

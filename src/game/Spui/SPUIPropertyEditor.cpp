@@ -1249,16 +1249,17 @@ void SP::cPropertyUI::ModifyBool(EA::UTFWin::IWindow* window, bool bArray)
 void PUI81::ProcessToggleButton81(EA::UTFWin::IWindow* w)
 {
   IW81* iw = (IW81*)w;
-  IW81* const t = iw->Slot4();
+  IW81* b = (IW81*)mHolderWindow.mpObject;
   uint32_t id;
-  if (t == (IW81*)mHolderWindow.mpObject)
-    id = iw->GetID();
-  else
+  if (iw->Slot4() != b)
     id = iw->Slot4()->GetID();
+  else
+    id = iw->GetID();
   ARC81 prop;
   PropMgr81* pm = (PropMgr81*)GetPropMgr81();
   pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
-  uint16_t ty = ((Variant81*)((PL81*)prop.p)->GetItem(id))->typeId;
+  Variant81* v = (Variant81*)((PL81*)prop.p)->GetItem(id);
+  uint16_t ty = v->typeId;
   if (ty == 1) ModifyBool(w, false);
   else if ((uint32_t)ty == 0x80000001) ModifyBool((EA::UTFWin::IWindow*)iw->Slot4(), true);
 }

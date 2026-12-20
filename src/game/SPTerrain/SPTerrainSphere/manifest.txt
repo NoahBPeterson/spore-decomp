@@ -103,3 +103,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f97660@cTerrainSphere_s00f96840@SP@@QAEXXZ  00f97660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f97690@cTerrainSphere_s00f96840@SP@@QAEHPAH@Z  00f97690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f976c0@cTerrainSphere_s00f96840@SP@@QAEHPAH0@Z  00f976c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f988f0@@YIXPAUTerrainSphere@@PAXH@Z  00f988f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

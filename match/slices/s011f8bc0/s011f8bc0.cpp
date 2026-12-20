@@ -40,8 +40,10 @@ extern "C" void  __cdecl FUN_011e07ef(void*);        // 0x011e07ef atexit
 extern "C" void* __cdecl FUN_011f8b00(void);         // 0x011f8b00 GetNonD3DDeviceInfo
 void* __cdecl FUN_011f9250(int*, char*);                // 0x011f9250
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);   // msvcr90, IAT slot 0x013cc4a0
-__declspec(noinline) uint32_t Arena_IdToObject_imp(void* arena, uint32_t id); // 0x011e2300 (ecx=arena)
-#define Arena_IdToObject(arena, id) Arena_IdToObject_imp(arena, id)
+struct Arena {
+    uint32_t IdToObject(uint32_t id); // 0x011e2300 (__thiscall, ecx=arena)
+};
+#define Arena_IdToObject(arena, id) (((Arena*)(arena))->IdToObject(id))
 
 extern "C" void* __cdecl memset(void*, int, size_t);  // 0x013cc??? MSVCRT memset
 
@@ -435,16 +437,16 @@ uint32_t f011f94a0(uint32_t param_1)
 // @ 0x011f94f0
 uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 {
-    uint32_t* arena = *(uint32_t**)(param_2 + 0x78);
     uint32_t* block = (uint32_t*)param_1;
-    const uint32_t id = block[2];
+    uint32_t* a = *(uint32_t**)(param_2 + 0x78);
+    block[2] = Arena_IdToObject(a, block[2]);
     uint32_t n = block[4];
     uint32_t i = 0;
-    block[2] = Arena_IdToObject(arena, id);
-    if (n != 0) {
+    if (0 < n) {
         uint32_t* p = block + 9;
         do {
-            *p = Arena_IdToObject(arena, *p);
+            a = *(uint32_t**)(param_2 + 0x78);
+            *p = Arena_IdToObject(a, *p);
             i++;
             p++;
             n = block[4];

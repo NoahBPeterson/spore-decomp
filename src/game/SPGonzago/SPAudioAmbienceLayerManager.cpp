@@ -1678,27 +1678,31 @@ void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const 
 // @ 0x00e9ed00
 bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)
 {
-    if (p == 0) {
+    cAmbienceTag* const pc = *(cAmbienceTag* volatile*)&p;
+    if (pc == 0) {
         return false;
     }
-    cAmbienceTag* q = p;
-    int idx = FUN_00e9db10(&q->mKey8);
+    int idx = FUN_00e9db10(&pc->mKey8);
     InnerVec* v = mMapBegin[idx];
-    void** end = v->mpEnd;
     void** it = v->mpBegin;
-    int n = (int)(end - it);
-    void** w = it;
-    for (int k = 0; k < n; k++, w++) {
-        if (*w == 0) {
-            it[k] = p;
-            return true;
-        }
+    int n = (int)(v->mpEnd - it);
+    int k = 0;
+    if (n > 0) {
+        void** w = it;
+        do {
+            if (*w == 0) {
+                it[k] = pc;
+                return true;
+            }
+            k++;
+            w++;
+        } while (k < n);
     }
     void** cur = v->mpEnd;
     if (cur < v->mpCap) {
         v->mpEnd = cur + 1;
         if (cur != 0) {
-            *cur = p;
+            *cur = pc;
         }
     } else {
         v->DoInsertValue(cur, p);

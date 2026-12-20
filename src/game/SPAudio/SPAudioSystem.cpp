@@ -824,7 +824,7 @@ struct GroupMap {
     struct insert_return { iterator first; bool second; };      // eastl pair<iterator, bool>
     insert_return insertPair(const Playing& value);             // 0x00a44390 as eastl declares it
     struct FalseTag { char c; FalseTag() : c(0) {} };       // eastl false_type passed by value
-    iterator insertPlaying(const Playing& value, FalseTag bForce); // 0x00a43b10
+    insert_return insertPlaying(const Playing& value, FalseTag bForce); // 0x00a43b10
     bool isEnd(const iterator& it) const {
         return mpBucketArray[mnBucketCount] == it.mpNode;
     }
@@ -2116,20 +2116,18 @@ void EapdSystemData::Play(const EapdGroupParam* pGroup)
     if (!mGroups.isEnd(it))
         return;
 
-    unsigned int nSoundName = 0;
+    key = 0;
     if (!pGroup)
         return;
     IConfigurationVtbl* pConfig = pGroup->mpConfig;
     if (!pConfig)
         return;
-    if (!pConfig->GetString(0x4a5b8d2, &nSoundName))
+    if (!pConfig->GetString(0x4a5b8d2, &key))
         return;
 
-    void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
-    int nVoice = 0;
+    void* pSound = (void*)(unsigned int)*GetSoundHandle(key);
     EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
-    if (pAudioAT)
-        nVoice = pAudioAT->GetVoiceHandle();
+    int nVoice = pAudioAT ? pAudioAT->GetVoiceHandle() : 0;
     Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
                        pGroup->mPosition.z);
 

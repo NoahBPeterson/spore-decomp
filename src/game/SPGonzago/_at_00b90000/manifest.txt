@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b909a0@mig_s00b90480@@YAPAHPAH00UContinentId_s00b90480@1@@Z  00b909a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b90c50@mig_s00b90480@@YAXH@Z  00b90c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9f9b0@mig_s00b9f9b0@@YAXPAUSimCtx_f9b0@1@@Z  00b9f9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b98f00@@YA_NPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAPAUNounObject@@@Z  00b98f00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
