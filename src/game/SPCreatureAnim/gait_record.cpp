@@ -3115,35 +3115,40 @@ struct CurveStr0a4 { float __thiscall Lookup(float t, char** out); };
 // @ 0x009dd480
 float __thiscall CurveStr0a4::Lookup(float t, char** out)
 {
-    unsigned n = *(unsigned*)this;
-    const char* b = *(const char**)((char*)this + 4);
-    unsigned i = 0;
+    struct Key {
+        float t;
+        char data[0xa0];
+    };
+    struct Curve {
+        unsigned n;
+        Key* b;
+    };
+    Curve* self = (Curve*)this;
     unsigned prev = 0;
-    if (n != 0) {
-        const float* p = (const float*)b;
+    unsigned i = 0;
+    if (self->n != 0) {
         do {
-            if (!(t >= *p)) break;
+            if (!(t >= self->b[i].t)) break;
             prev = i;
             ++i;
-            p += 0x29;                       // 0xa4 bytes
-        } while (i != n);
-        if (i != 0) {
-            unsigned off = prev * 0xa4;
-            if (i == n) {
-                *out = (char*)b + off + 4;
-                out[1] = (char*)b + off + 4;
-                return 0.0f;
-            }
-            float hi = *(const float*)(b + i * 0xa4);
-            float lo = *(const float*)(b + off);
-            *out = (char*)b + off + 4;
-            out[1] = (char*)b + i * 0xa4 + 4;
-            return (t - lo) / (hi - lo);
-        }
+        } while (i != self->n);
     }
-    *out = (char*)b + 4;
-    out[1] = (char*)b + 4;
-    return 0.0f;
+    if (i == 0) {
+        out[0] = self->b[0].data;
+        out[1] = self->b[0].data;
+        return 0.0f;
+    }
+    if (i == self->n) {
+        out[0] = self->b[prev].data;
+        out[1] = self->b[prev].data;
+        return 0.0f;
+    }
+    float hi = self->b[i].t;
+    float lo = self->b[prev].t;
+    float frac = (t - lo) / (hi - lo);
+    out[0] = self->b[prev].data;
+    out[1] = self->b[i].data;
+    return frac;
 }
 
 // @ 0x009dd630

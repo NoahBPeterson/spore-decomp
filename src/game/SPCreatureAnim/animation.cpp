@@ -456,7 +456,8 @@ typedef unsigned int   uintptr_t;
 // ---- items of slice s009a1ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl _alloca(unsigned int);
-#pragma intrinsic(memset, memcpy)
+extern "C" char* __cdecl strcpy(char*, const char*);
+#pragma intrinsic(memset, memcpy, strcpy)
 namespace nSPCreatureAnim {
 struct animation_body_bind_record_s009a_1ee0                     // 0x10 bytes
 {
@@ -2535,6 +2536,7 @@ struct S9a3220 { bool f(void*, void*, int); };
 
 // @ 0x009a3220
 __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
+  unsigned flags = 0;
   SBindObj* self = (SBindObj*)this;
   SAnimSrc* old = self->src;
   if ((SAnimSrc*)p1 != old) {
@@ -2549,42 +2551,51 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
     if (oldData) ((S9c4cc0*)oldData)->f();
   }
   SAnimSrc* src = self->src;
-  float f = 0.0f;
-  if (src) f = (src->f120 - 1.0f) * src->f11c;
+  float f = src ? (src->f120 - 1.0f) * src->f11c : 0.0f;
   self->dB8 = (double)f;
-  if ((unsigned)((self->vEnd - self->vBegin) / 0x1f0) < src->count) {
+  _ReadWriteBarrier();
+  if ((unsigned)(((char*)self->vEnd - (char*)self->vBegin) / 0x1f0) < src->count) {
     int** vec = &self->vBegin;
     ((S9a2fd0_s009a3220*)vec)->f(src->count);
   }
   self->f14 = (int)(size_t)self->vBegin;
-  unsigned n = src->count;
-  if (n != 0) {
-    unsigned i = 0;
+  unsigned i = 0;
+  unsigned n = self->src->count;
+  if (n > 0) {
     int off = 0;
-    do {
+    for (;;) {
       SAnimElem2* elem = (SAnimElem2*)((char*)(size_t)self->f14 + off);
-      int item = src->items[i];
+      int item = self->src->items[i];
       elem->f00 = item;
       unsigned cnt = ((SAnimSrcEntry*)(size_t)item)->count;
-      int* vEnd = elem->vEnd;
-      int* vBegin = elem->vBegin;
-      unsigned have = (unsigned)((vEnd - vBegin) >> 2);
+      int** pVec = &elem->vBegin;
+      int* vEnd = pVec[1];
+      int* vBegin = pVec[0];
+      unsigned have = (unsigned)(vEnd - vBegin);
       if (cnt > have) {
         int zero = 0;
-        ((S999dd0_s009a3220*)&elem->vBegin)->resize(vEnd, (int)(cnt - have), &zero);
+        ((S999dd0_s009a3220*)pVec)->resize(vEnd, (int)(cnt - have), &zero);
       } else {
+        int* endPtr = pVec[1];
+        unsigned len = (unsigned)((char*)endPtr - (char*)vEnd);
+        _ReadWriteBarrier();
         int* dest = vBegin + cnt;
-        elem->vEnd = dest;
+        memcpy(dest, vEnd, len);
+        pVec[1] -= (vEnd - dest);
       }
-      int* p = elem->vBegin;
       int* e = elem->vEnd;
+      int* p = pVec[0];
       while (p != e) { *p = 0; p++; }
-      off += 0x1f0;
+      unsigned next_i = i + 1;
       elem->f1bc = elem->f10;
-      i++;
-    } while (i < n);
+      i = next_i;
+      off += 0x1f0;
+      if (next_i >= n)
+        break;
+    }
   }
-  self->bAd = (unsigned char)((src->flags >> 3) & 1);
+  self->bAd = (unsigned char)((self->src->flags >> 3) & 1);
+  _ReadWriteBarrier();
   if (p3 == 0) {
     if (self->rec == 0) {
       SBindRec* nrec = (SBindRec*)operator_new_s009a3220(
@@ -2603,12 +2614,10 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
         if (oldRec) ((S99f0b0*)oldRec)->f();
       }
     }
-    int* p = (int*)self->data;
-    int zero = 0;
-    bool temp = false;
-    if (p == 0) { temp = true; p = &zero; }
+    int temp;
+    int* p = self->data ? (int*)self->data : (flags |= 1, temp = 0, &temp);
     FUN_009a1ee0(self->src, *p, self->rec);
-    if (temp && *p) ((S9c26a0_s009a3220*)(size_t)*p)->f();
+    if ((flags & 1) && temp) ((S9c26a0_s009a3220*)(size_t)temp)->f();
   } else {
     SBindRec* oldRec = self->rec;
     if ((SBindRec*)p3 != oldRec) {
@@ -2674,7 +2683,7 @@ struct AnimTree_s009a3c80 {
   AnimNode_s009a3c80 mAnchor;
   unsigned   mnSize;
   const char* mpAllocator;
-  void   FUN_009a4190(int);
+  static void FUN_009a4190(int);
   void** FUN_009a4310(unsigned*);
   void** FUN_009a4390(void*);
 };
@@ -2819,21 +2828,28 @@ int FUN_009a4430(char* filename, int hash, char* name)
 {
     char buffer[0x200];
     if (hash == 0) {
-        if (filename == 0)
-            return 0;
-        FUN_009a9b70(filename, 0x200, buffer, 0);
-        hash = (int)FUN_00932e80(buffer, 0x811c9dc5, 1);
+        if (filename != 0) {
+            FUN_009a9b70(filename, 0x200, buffer, 0);
+            hash = (int)FUN_00932e80(buffer, 0x811c9dc5, 1);
+        }
     }
+    if (hash == 0 && filename == 0)
+        return 0;
 
-    unsigned key = (unsigned)hash;
-    AnimNodeA_s009a3c80* it;
-    ((TreeAFinder_s009a3c80*)g_animTreeA)->Find((void**)&it, &key);
-    AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&g_animTreeA->mAnchor;
+    union {
+        struct { AnimNodeA_s009a3c80* it; unsigned key; } fk;
+        unsigned key2;
+    } u;
+    AnimTree_s009a3c80* tree = g_animTreeA;
+    u.fk.key = (unsigned)hash;
+    ((TreeAFinder_s009a3c80*)tree)->Find((void**)&u.fk.it, &u.fk.key);
+    AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&tree->mAnchor;
     AnimStatic_s009a3c80* data;
     bool stamp = true;
-    if ((it == head) || ((data = (AnimStatic_s009a3c80*)it->mpValue) == 0)) {
+    if ((u.fk.it == head) || ((data = (AnimStatic_s009a3c80*)u.fk.it->mpValue) == 0)) {
         data = (AnimStatic_s009a3c80*)FUN_0099efd0(filename, hash);
-        void** slot = g_animTreeA->FUN_009a4310(&key);
+        u.key2 = (unsigned)hash;
+        void** slot = g_animTreeA->FUN_009a4310(&u.key2);
         void* old = *slot;
         if ((void*)data != old) {
             if (data != 0)
@@ -2845,15 +2861,8 @@ int FUN_009a4430(char* filename, int hash, char* name)
         if (data == 0) {
             stamp = false;
         } else {
-            if (name != 0) {
-                char* dst = data->mFilename;
-                for (;;) {
-                    char c = *name++;
-                    *dst++ = c;
-                    if (c == 0)
-                        break;
-                }
-            }
+            if (name != 0)
+                strcpy(data->mFilename, name);
             g_animByteCount += (unsigned)data->mByteSize;
         }
     }
@@ -2863,7 +2872,7 @@ int FUN_009a4430(char* filename, int hash, char* name)
         g_animSerial += 1;
     }
 
-    g_animTreeA->FUN_009a4190((int)data);
+    AnimTree_s009a3c80::FUN_009a4190((int)data);
     return (int)data;
 }
 

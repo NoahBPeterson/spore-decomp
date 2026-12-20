@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 009fdec0 42 cRemapCommand::Execute: complete arg fetch + remap store; virtual dispatch scheduling differs | difftest WEAK (21 valid, 11.5% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009fdf80 103 cDeformBlocksEnabledCommand::Execute(bool): complete; branch layout differs | difftest WEAK (51 valid, 100% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults) flags: /O2 /MD /Gy / b60 lead: profile probe with /GS- /arch:SSE /fp:fast removes __security_cookie prologue and raises unmasked match from 29/926 to 199/896 (1060B vs 1129B); match binary reader frame and map/vector insert sequences.
+009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults) flags: /O2 /MD /Gy /
