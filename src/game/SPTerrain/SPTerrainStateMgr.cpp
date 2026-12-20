@@ -117,12 +117,31 @@ struct TransformP_s00fbacb0 {
     float mx04, my08, mz0c, mOne10;                     // +0x04..+0x13
     float mMat[9];                                      // +0x14..+0x37
 };
+struct Quaternion_s00fbad70;
 struct TerrainMgr_s00fbacb0 {
     char pad00[0x34];
     Vec3 mPos34;                                        // +0x34
     float mBasis40[9];                                  // +0x40
     void SetPosition(const Vec3& p);                    // 0x00fbacb0
+    void SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q);  // 0x00fbad70
 };
+
+// Stand-ins for 0x00fbad70 (SetFromQuaternion).  The transform laid out by the
+// quaternion setter puts the constant one at +0x14 and the matrix at +0x18,
+// unlike the +0x10/+0x14 layout used by SetPosition.
+struct Quaternion_s00fbad70 { float x, y, z, w; };
+struct Matrix33_s00fbad70 { float m[9]; };
+struct Transform_s00fbad70 {
+    uint16_t field00;                                   // +0x00
+    int16_t counter02;                                  // +0x02
+    float mx04, my08, mz0c;                             // +0x04..+0x0c
+    uint32_t pad10;                                     // +0x10
+    float mOne14;                                       // +0x14
+    Matrix33_s00fbad70 mMat;                            // +0x18..+0x3b
+};
+struct TransformInv_s00fbad70 { void Invert(); };       // 0x0040efa0
+void Matrix3FromQuaternion_s00fbad70(Matrix33_s00fbad70* out, const Vec3* axis,
+                                     const Quaternion_s00fbad70* q);  // 0x0059c190
 
 // The retail-offset stand-in shared by 0x00fbc130 / 0x00fbc770 / 0x00fbcc20 / 0x00fbcd80.
 struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
@@ -222,6 +241,7 @@ struct cTerrainStateMgr_00fbc130 {
     float m620;                                         // +0x620
 
     void UpdateFromDefinition(SP::cPropertyList* def);  // 0x00fbc130
+    void ComputeLightColors(float* out, bool flag);     // 0x00fbc290
     void UpdateLightColors(float t, bool flag);         // 0x00fbc770
     void SetTemperature(float temp);                    // 0x00fbcc20
     void DestroySubObjects();                           // 0x00fbcd80
@@ -960,6 +980,24 @@ struct TerrainRecord {
 };
 typedef char sizeof_check_TerrainRecord[(sizeof(TerrainRecord) == 0x6c) ? 1 : -1];
 
+// Byte-exact copy-assign stand-in for 0x00fbab70: the slice's 0x6c-byte record
+// (five floats, four ref-counted pointers, fifteen dwords then a three-dword tail).
+struct TerrainRecord_s00fbab70 {
+    float mF[5];                                        // +0x00..+0x13
+    IRefCountedObj* mpRef14;                            // +0x14
+    IRefCountedObj* mpRef18;                            // +0x18
+    IRefCountedObj* mpRef1c;                            // +0x1c
+    IRefCountedObj* mpRef20;                            // +0x20
+    uint32_t mTail00;                                   // +0x24
+    uint32_t mTail01, mTail02, mTail03, mTail04;
+    uint32_t mTail05, mTail06, mTail07, mTail08;
+    uint32_t mTail09, mTail10, mTail11, mTail12;
+    uint32_t mTail13, mTail14;                          // +0x5c
+    struct { uint32_t a, b, c; } mVec60;                 // +0x60..+0x6b
+    TerrainRecord_s00fbab70* Assign(const TerrainRecord_s00fbab70& src);
+};
+typedef char sizeof_check_TerrainRecord_s00fbab70[(sizeof(TerrainRecord_s00fbab70) == 0x6c) ? 1 : -1];
+
 struct StateOutputParms {
     uint8_t mRampEnabled;       // +0x00
     union {
@@ -1255,6 +1293,27 @@ void SP::cTerrainStateMgr::StaticInit()
     if (r.p) r.p->Release();
 }
 
+// @ 0x00fbab70
+TerrainRecord_s00fbab70* TerrainRecord_s00fbab70::Assign(const TerrainRecord_s00fbab70& src)
+{
+    mF[0] = src.mF[0];
+    mF[1] = src.mF[1];
+    mF[2] = src.mF[2];
+    mF[3] = src.mF[3];
+    mF[4] = src.mF[4];
+    { IRefCountedObj** po = &mpRef14; IRefCountedObj* n = src.mpRef14; IRefCountedObj* o = *po; if (n != o) { if (n) n->AddRef(); *po = n; if (o) o->Release(); } }
+    { IRefCountedObj* n = src.mpRef18; IRefCountedObj* o = mpRef18; if (n != o) { if (n) n->AddRef(); mpRef18 = n; if (o) o->Release(); } }
+    { IRefCountedObj* n = src.mpRef1c; IRefCountedObj* o = mpRef1c; if (n != o) { if (n) n->AddRef(); mpRef1c = n; if (o) o->Release(); } }
+    { IRefCountedObj* n = src.mpRef20; IRefCountedObj* o = mpRef20; if (n != o) { if (n) n->AddRef(); mpRef20 = n; if (o) o->Release(); } }
+    mTail00 = src.mTail00;
+    mTail01 = src.mTail01; mTail02 = src.mTail02; mTail03 = src.mTail03; mTail04 = src.mTail04;
+    mTail05 = src.mTail05; mTail06 = src.mTail06; mTail07 = src.mTail07; mTail08 = src.mTail08;
+    mTail09 = src.mTail09; mTail10 = src.mTail10; mTail11 = src.mTail11; mTail12 = src.mTail12;
+    mTail13 = src.mTail13; mTail14 = src.mTail14;
+    mVec60 = src.mVec60;
+    return this;
+}
+
 // @ 0x00fbacb0
 void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
 {
@@ -1274,6 +1333,47 @@ void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
 
     ((Matrix33T_s00fbacb0*)&t)->Build((const float*)&mPos34, dir);
     ((Matrix33T_s00fbacb0*)&t)->BuildBasis((float*)&mBasis40);
+}
+
+// @ 0x00fbad70
+void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s00fbad70& q)
+{
+    Transform_s00fbad70 t;
+    t.field00 = 0;
+    t.counter02 = 0;
+    t.pad10 = 0;
+    t.mOne14 = DAT_01485720;
+    ((Matrix33T_s00fbacb0*)&t.mMat)->Assign(&kMatrix3Identity_16d6db0);
+
+    t.field00 |= 4; ++t.counter02;
+    t.mx04 = dir.x; t.my08 = dir.y; t.mz0c = dir.z;
+    Matrix33_s00fbad70 qm;
+    Matrix3FromQuaternion_s00fbad70(&qm, (const Vec3*)&t.mx04, &q);
+
+    t.field00 |= 2; ++t.counter02;
+    ((TransformInv_s00fbad70*)&t)->Invert();
+
+    float inv = 1.0f / sqrtf(t.mx04*t.mx04 + t.my08*t.my08 + t.mz0c*t.mz0c);
+    mPos34.x = t.mx04 * inv;
+    mPos34.y = t.my08 * inv;
+    mPos34.z = t.mz0c * inv;
+
+    Transform_s00fbad70 t2;
+    t2.mx04 = kVector3Zero_16d6710;
+    t2.my08 = kBaseSamplePointY;
+    t2.mz0c = kBaseSamplePointZ;
+    t2.field00 = 0;
+    t2.counter02 = 0;
+    t2.pad10 = 0;
+    t2.mOne14 = DAT_01485720;
+    ((Matrix33T_s00fbacb0*)&t2.mMat)->Assign(&kMatrix3Identity_16d6db0);
+
+    float d2[3];
+    d2[0] = 0.0f; d2[1] = 0.0f; d2[2] = 1.0f;
+    ((Matrix33T_s00fbacb0*)&t2.mMat)->Build((const float*)&mPos34, d2);
+    ((Matrix33T_s00fbacb0*)&t2.mMat)->BuildBasis((float*)&mBasis40);
+
+    (void)qm;
 }
 
 // @ 0x00fbb1a0
@@ -1482,6 +1582,132 @@ void PlanetColor_s00fbb1a0::BuildHeightHistogram()
     }
 }
 
+// Sample the piecewise-linear ramp built from `n` colour stops (12-byte
+// elements) at coordinate `t`.  Helper inlined into SampleRampValue.
+inline float* RampSample_s00fbb7a0(float* out, float t, int i, const float* times, void** ppVerts)
+{
+    const float* v = (const float*)*ppVerts;
+    if (i == 0) {
+        out[0] = v[0];
+        out[1] = v[1];
+        out[2] = v[2];
+        return out;
+    }
+    float t0 = times[i - 1];
+    float t1 = times[i];
+    const float* v0 = v + i * 3 - 3;
+    const float* v1 = v + i * 3;
+    float f = (t - t0) / (t1 - t0);
+    out[0] = v0[0] + (v1[0] - v0[0]) * f;
+    out[1] = v0[1] + (v1[1] - v0[1]) * f;
+    out[2] = v0[2] + (v1[2] - v0[2]) * f;
+    return out;
+}
+
+// @ 0x00fbb7a0
+float* SampleRampValue_s00fbb7a0(float* out, float t, int n, void** ppVerts, float** ppTimes)
+{
+    if (n < 1) {
+        out[0] = kVector3Zero_16d6710;
+        out[1] = kBaseSamplePointY;
+        out[2] = kBaseSamplePointZ;
+        return out;
+    }
+    int i = 0;
+    float* times = (float*)*ppTimes;
+    do {
+        if (t < times[i])
+            return RampSample_s00fbb7a0(out, t, i, times, ppVerts);
+        i++;
+    } while (i < n);
+    const float* last = (const float*)*ppVerts + n * 3 - 3;
+    out[0] = last[0];
+    out[1] = last[1];
+    out[2] = last[2];
+    return out;
+}
+
+// @ 0x00fbb8b0
+bool PlanetColor_s00fbb1a0::ExportRampTexture()
+{
+    mRamp[0][3] = 1.0f;
+    mRamp[0][0] = stop0.r;
+    mRamp[4][3] = 1.0f;
+    mRamp[0][1] = stop0.g;
+    mRamp[0][2] = stop0.b;
+    mRamp[4][0] = stop1.r;
+    mRamp[1][0] = mRamp[0][0];
+    mRamp[4][1] = stop1.g;
+    mRamp[1][1] = mRamp[0][1];
+    mRamp[4][2] = stop1.b;
+    mRamp[1][2] = mRamp[0][2];
+    mRamp[2][0] = mRamp[0][0];
+    mRamp[1][3] = mRamp[0][3];
+    mRamp[2][1] = mRamp[0][1];
+    mRamp[2][2] = mRamp[0][2];
+    mRamp[3][0] = mRamp[0][0];
+    mRamp[2][3] = mRamp[0][3];
+    mRamp[3][1] = mRamp[0][1];
+    mRamp[3][2] = mRamp[0][2];
+    mRamp[5][0] = mRamp[4][0];
+    mRamp[3][3] = mRamp[0][3];
+    mRamp[5][1] = mRamp[4][1];
+    mRamp[5][2] = mRamp[4][2];
+    mRamp[6][0] = mRamp[4][0];
+    mRamp[5][3] = mRamp[4][3];
+    mRamp[6][1] = mRamp[4][1];
+    mRamp[6][2] = mRamp[4][2];
+    mRamp[7][0] = mRamp[4][0];
+    mRamp[6][3] = mRamp[4][3];
+    mRamp[7][1] = mRamp[4][1];
+    mRamp[7][2] = mRamp[4][2];
+    mRamp[7][3] = mRamp[4][3];
+
+    float local[3];
+    ScaleHSL_00fbb1a0(local, Vec3Init(stop1.r, stop1.g, stop1.b), f2c0, f2d8);
+    void* dev = mp328;
+    mRamp[9][0] = local[0];
+    mRamp[9][1] = local[1];
+    mRamp[9][2] = local[2];
+    mRamp[9][3] = 1.0f;
+
+    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
+        void* g = GetGonzago_00fbb1a0();
+        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
+    }
+
+    void* handle = 0;
+    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(2, 0, &handle) == 0)
+        return false;
+
+    uint32_t* tex = (uint32_t*)((char*)handle + 0x3fc02);
+    const float f255 = 255.0f;
+    int y = 0;
+    do {
+        float tmp[3];
+        SampleRampValue_s00fbb7a0(tmp, (float)(uint32_t)y * 0.003921568859368563f,
+                                  (int)((char*)mpVertsEnd - (char*)mpVerts) / 12,
+                                  &mpVerts, &mpTimes);
+        float sb = tmp[2] * f255;
+        float sg = tmp[1] * f255;
+        float sr = tmp[0] * f255;
+        int x = 0x100;
+        do {
+            *((uint8_t*)tex - 2) = (uint8_t)(int)sb;
+            *((uint8_t*)tex - 1) = (uint8_t)(int)sg;
+            *((uint8_t*)tex)     = (uint8_t)(int)sr;
+            *((uint8_t*)tex + 1) = 0xff;
+            tex = (uint32_t*)((char*)tex + 4);
+            x--;
+        } while (x);
+        y++;
+        tex = (uint32_t*)((char*)tex - 0x400 - 0x100 * 4);
+    } while (y < 0x100);
+
+    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    return true;
+}
+
 // @ 0x00fbbc00
 bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
 {
@@ -1557,6 +1783,89 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
     Key_s00fbc130 key2 = { 0, 0, 0 };
     if (GetPropertyAsKey_00fbc130(def, 0x3b5ec4a, &key2))
         m080 = key2.mInstance;
+}
+
+// @ 0x00fbc290
+void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
+{
+    float v = (float)((double)(gLightCountA_00fbc770 - 1) * (double)gLightBlend_00fbc770);
+    int blend = (int)v;
+    float frac = v - (float)(unsigned)blend;
+    CloudImage_00fbc130* img = mpImageMain;
+
+    int w = img->mnWidth;
+    int h1 = img->mnHeight - 1;
+    float fh1 = (float)h1;
+    if (h1 < 0)
+        fh1 = fh1 + 4294967296.0f;
+    float invA = 1.0f - gLightBlend_00fbc770;
+    int col = SseFloorToInt(invA * fh1);
+
+    int w1 = w - 1;
+    float fw1 = (float)w1;
+    if (w1 < 0)
+        fw1 = fw1 + 4294967296.0f;
+    int row = SseFloorToInt(fw1 * m030);
+
+    bool fromImage = false;
+    if (!m264) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
+            uint8_t* data = img->mpData + (col * w + row) * 4;
+            out[2] = (float)data[0] * 0.003921569f;
+            out[1] = (float)data[1] * 0.003921569f;
+            out[0] = (float)data[2] * 0.003921569f;
+            fromImage = true;
+        }
+    }
+    if (!fromImage) {
+        float R = m28c;
+        float G = m290;
+        float B = m294;
+        float h, s, l;
+        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
+        Vec3 rgb;
+        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
+        out[0] = (rgb.x - R) * invA + R;
+        out[1] = (rgb.y - G) * invA + G;
+        out[2] = (rgb.z - B) * invA + B;
+    }
+    out[3] = 1.0f;
+
+    uint8_t* dataA = mpImageA->mpData;
+    int idx = (col * w + row) * 4;
+    out[6] = (float)dataA[idx + 0] * 0.003921569f;
+    out[5] = (float)dataA[idx + 1] * 0.003921569f;
+    out[4] = (float)dataA[idx + 2] * 0.003921569f;
+    out[7] = 1.0f;
+
+    uint8_t* dataB = mpImageB->mpData;
+    out[10] = (float)dataB[idx + 0] * 0.003921569f;
+    out[9] = (float)dataB[idx + 1] * 0.003921569f;
+    out[11] = 1.0f;
+    out[8] = (float)dataB[idx + 2] * 0.003921569f;
+
+    uint8_t* dataC = mpImageC->mpData;
+    int idxC = ((int)(fh1 * gLightBlend_00fbc770) * w + (int)(fw1 * m02c)) * 4;
+    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+
+    int i = blend;
+    float s0 = (m200 * scale) * ((m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3]);
+    out[0] = out[0] * s0;
+    out[1] = s0 * out[1];
+    out[3] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
+    out[2] = s0 * out[2];
+
+    float s1 = (*(float*)&m204 * scale) * ((m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9]);
+    out[4] = out[4] * s1;
+    out[5] = out[5] * s1;
+    out[6] = out[6] * s1;
+    out[7] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
+
+    float s2 = (*(float*)&m208 * scale) * ((m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15]);
+    out[8] = out[8] * s2;
+    out[9] = out[9] * s2;
+    out[10] = out[10] * s2;
+    out[11] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
 }
 
 // @ 0x00fbc770

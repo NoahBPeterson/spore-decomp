@@ -2396,6 +2396,27 @@ bool SP::cSPUIAssetGrid_s0064_eb60::CheckFlag()
 // The compiler emits it for the copy-construction sites below (e.g. the placement-new copies in the
 // sort/uninit-copy helpers); its bytes are fixed by the class layout above (two EA::AutoRefCount members).
 
+// eastl::vector<T, sp_vector_allocator>::DoDestroyValues machinery for SP::cSPAssetGridEntry_s0064_eb60
+namespace port_0064f410 {
+struct sp_vector_allocator_s0064_f410 {};
+
+template <typename T, typename Allocator = sp_vector_allocator_s0064_f410>
+class vector_s0064_f410 { public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+    void DoDestroyValues(T* first, T* last) {
+        for (; first < last; ++first)
+            first->~T();
+    }
+};
+}  // namespace port_0064f410
+
+// @ 0x0064f410
+template void port_0064f410::vector_s0064_f410<SP::cSPAssetGridEntry_s0064_eb60, port_0064f410::sp_vector_allocator_s0064_f410>::DoDestroyValues(
+    SP::cSPAssetGridEntry_s0064_eb60*, SP::cSPAssetGridEntry_s0064_eb60*);
+
 // @ 0x0064f450
 // SP::cSPAssetGridEntry_s0064_eb60::operator=(const cSPAssetGridEntry_s0064_eb60&) -- implicit copy assignment.
 // The compiler emits it where an Entry is assigned (e.g. InsertionSortEntries / PromoteHeapEntries), with the
@@ -3533,6 +3554,59 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
     FUN_650470();
 }
 
+// eastl::make_heap for the 0x20-byte grid entry with a cdecl function-pointer comparator.
+namespace port_006527b0 {
+struct FirstBase {
+    virtual void Slot00() = 0;
+    int mnData04[3];
+};
+struct RefCounted_s0065_27b0 {
+    virtual int AddRef() = 0;
+};
+struct First : FirstBase, RefCounted_s0065_27b0 {
+};
+struct Second : RefCounted_s0065_27b0 {
+};
+struct FirstPtr {
+    First* mpObject;
+    FirstPtr(const FirstPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct SecondPtr {
+    Second* mpObject;
+    SecondPtr(const SecondPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct Key {
+    int mnInstance, mnType, mnGroup;
+};
+struct Pair {
+    int mnFirst, mnSecond;
+};
+struct HeapEntry {
+    int  mnData00;
+    Pair mPair;
+    FirstPtr  mpFirst;                  // +0x0c
+    SecondPtr mpSecond;                 // +0x10
+    float  mfData14, mfData18;
+    bool   mbData1c, mbData1d;
+};
+typedef bool (__cdecl* HeapCompare)(const HeapEntry& a, const HeapEntry& b);
+void __cdecl adjust_heap(HeapEntry* first, int nTop, int nSize, int nPosition, HeapEntry value, HeapCompare compare);  // 0x006516a0
+
+// @ 0x006527b0
+// eastl::make_heap<HeapEntry*, HeapCompare>
+void __cdecl make_heap(HeapEntry* first, HeapEntry* last, HeapCompare compare)
+{
+    const int nSize = (int)(last - first);
+    if (nSize >= 2) {
+        int nParent = ((nSize - 2) >> 1) + 1;
+        do {
+            --nParent;
+            adjust_heap(first, nParent, nSize, nParent, *(first + nParent), compare);
+        } while (nParent != 0);
+    }
+}
+}  // namespace port_006527b0
+
 // @ 0x006528f0
 void StatsGrid::UpdateStatsText()
 {
@@ -3683,6 +3757,59 @@ void GridVec_s0065_25d0::DoInsertValues(GridEntry_s0065_25d0* position, unsigned
         mpCapacity = pNewData + nNewSize;
     }
 }
+
+// eastl::make_heap for the 0x20-byte grid entry with a cdecl function-pointer comparator.
+namespace port_006533d0 {
+struct FirstBase {
+    virtual void Slot00() = 0;
+    int mnData04[3];
+};
+struct RefCounted_s0065_33d0 {
+    virtual int AddRef() = 0;
+};
+struct First : FirstBase, RefCounted_s0065_33d0 {
+};
+struct Second : RefCounted_s0065_33d0 {
+};
+struct FirstPtr {
+    First* mpObject;
+    FirstPtr(const FirstPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct SecondPtr {
+    Second* mpObject;
+    SecondPtr(const SecondPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct Key {
+    int mnInstance, mnType, mnGroup;
+};
+struct Pair {
+    int mnFirst, mnSecond;
+};
+struct HeapEntry {
+    int  mnData00;
+    Pair mPair;
+    FirstPtr  mpFirst;                  // +0x0c
+    SecondPtr mpSecond;                 // +0x10
+    float  mfData14, mfData18;
+    bool   mbData1c, mbData1d;
+};
+typedef bool (__cdecl* HeapCompare)(const HeapEntry& a, const HeapEntry& b);
+void __cdecl adjust_heap(HeapEntry* first, int nTop, int nSize, int nPosition, HeapEntry value, HeapCompare compare);  // 0x006525d0
+
+// @ 0x006533d0
+// eastl::make_heap<HeapEntry*, HeapCompare>
+void __cdecl make_heap(HeapEntry* first, HeapEntry* last, HeapCompare compare)
+{
+    const int nSize = (int)(last - first);
+    if (nSize >= 2) {
+        int nParent = ((nSize - 2) >> 1) + 1;
+        do {
+            --nParent;
+            adjust_heap(first, nParent, nSize, nParent, *(first + nParent), compare);
+        } while (nParent != 0);
+    }
+}
+}  // namespace port_006533d0
 
 // @ 0x006534c0
 GridEntry_s0065_25d0* GridVec_s0065_25d0::erase(GridEntry_s0065_25d0* position)

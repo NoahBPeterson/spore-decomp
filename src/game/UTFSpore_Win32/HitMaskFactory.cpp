@@ -141,6 +141,17 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
     return first;
 }
 
+// @ 0x009570c0
+bool HitMask::Contains(const int* pt)
+{
+    if (pt[0] >= 0 && pt[0] < mWidth && pt[1] >= 0 && pt[1] < mHeight) {
+        unsigned int idx = pt[1] * mWidth + pt[0];
+        const unsigned short* p = FUN_00957080(mRuns.mpBegin, mRuns.mpEnd, &idx);
+        return ((p - mRuns.mpBegin) & 1) != 0;
+    }
+    return false;
+}
+
 static inline unsigned short* CopyU16(const unsigned short* first, const unsigned short* last, unsigned short* dest)
 {
     _DoInsertValue_(dest, (void*)first, (int)((const char*)last - (const char*)first));

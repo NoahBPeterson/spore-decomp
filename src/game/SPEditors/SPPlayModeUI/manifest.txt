@@ -29,6 +29,7 @@
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetEnableNewCreatureButton@cSPPlayModeUI_s0063_54c0@SP@@QAEX_N@Z  00635580  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetEnableTakePictureButton@cSPPlayModeUI_s0063_54c0@SP@@QAEX_N@Z  00635600  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetEnableRecordMovieButton@cSPPlayModeUI_s0063_54c0@SP@@QAEX_N@Z  00635680  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModeUI.cpp  ??_GcSPPlayModeUI_s0063_54c0@SP@@UAEPAXI@Z  00635700  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetUIGroupVisible@cSPPlayModeUI@SP@@QAEXI_N@Z  00635760  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetEditorUIGroupVisible@cSPPlayModeUI_s0063_54c0@SP@@QAEXI_N@Z  00635790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?ToggleUIGroup@cSPPlayModeUI@SP@@QAEXI_N@Z  006357c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

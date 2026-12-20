@@ -3551,6 +3551,34 @@ void* CStub_s00c9_ef20::FUN_00c9f1c0()
     return ((FieldStub*)f)->FUN_00f3f950(this);
 }
 
+void* __cdecl GetCurrentGameMode_s00c9f1e0();   // 0x00b5b800
+void* __cdecl FUN_00befb60_s00c9f1e0(void* p);  // 0x00befb60 ret 4
+
+// @ 0x00c9f1e0
+void* CStub_s00c9_ef20::FUN_00c9f1e0()
+{
+    if (*(int*)((char*)this + 0x614) != 2 && *(int*)((char*)this + 0x618) == 0) {
+        if (GetCurrentGameMode_s00c9f1e0() != (void*)&g_1654c10) {
+            if (*(void**)((char*)this + 0x48) != 0) {
+                _ReadWriteBarrier();
+                VObjStub* c = *(VObjStub**)((char*)this + 0x48);
+                if (c == 0)
+                    return *(void**)((char*)this + 0x658);
+                int r = c->v5c(0x137e8e0);
+                if (r != 0 && *(int*)((char*)r + 0xb1c) == 2)
+                    return *(void**)((char*)this + 0x65c);
+            } else {
+                if (*(void**)((char*)this + 0x44) == 0)
+                    return *(void**)((char*)this + 0x658);
+                int r = (int)FUN_00befb60_s00c9f1e0((char*)this + 0x44);
+                if (r != 0 && *(int*)((char*)r + 0xb1c) == 2)
+                    return *(void**)((char*)this + 0x65c);
+            }
+        }
+    }
+    return *(void**)((char*)this + 0x658);
+}
+
 // @ 0x00c9f250
 int CStub_s00c9_ef20::FUN_00c9f250()
 {
@@ -4297,6 +4325,37 @@ void* __thiscall RefOps::AssignB(RefOps* src)
     mWord04 = src->mWord04; mWord08 = src->mWord08;
     mByte0C = src->mByte0C;
     return this;
+}
+
+extern "C" unsigned char g_01466c38[];
+extern "C" unsigned char g_01570858[];
+struct C_00695b40 { int FUN_00695b40(unsigned int, unsigned int, unsigned int); };  // 0x00695b40
+
+// @ 0x00ca07f0
+extern "C" bool __cdecl FUN_00ca07f0(int a4, int a8)
+{
+    int t1000;
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1007;
+    bool t1012;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1000)));
+    t1004 = (int)(*(int*)((char*)(t1000) + 4));
+    if (t1002 != t1004) {
+        t1006 = (int)((int)(a4));
+        do {
+            t1000 = (int)(*(int*)((char*)(t1002)));
+            if (t1000 != (int)0) {
+                t1007 = (int)(t1006);
+                t1000 = (int)((C_00695b40*)(t1007))->FUN_00695b40((unsigned int)(t1000), (unsigned int)((int)g_01570858), (unsigned int)((int)g_01466c38));
+            }
+            t1002 = (int)(t1002 + (int)4);
+        } while (t1002 != t1004);
+    }
+    t1012 = true;
+    return (bool)(t1012);
 }
 
 struct IRefSort {
@@ -5215,6 +5274,67 @@ struct DistanceCompare_s00ca44f0 {
     DistanceCompare_s00ca44f0(const DistanceCompare_s00ca44f0& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
     bool IsCloser(void* a, void* b);   // 0x00c9f490
 };
+namespace Simulator {
+struct IRecord_s00ca4420 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual EA::IO::IStream* GetStream();   // +0x18
+};
+struct ISerializerWriteStream_s00ca4420 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();                       // +0x1c
+    virtual IRecord_s00ca4420* GetRecord();     // +0x20
+};
+struct DequeIterU32_s00ca4420 {
+    uint32_t*  mpCurrent;
+    uint32_t*  mpBegin;
+    uint32_t*  mpEnd;
+    uint32_t** mpCurrentArrayPtr;
+
+    DequeIterU32_s00ca4420(const DequeIterU32_s00ca4420& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+
+    uint32_t& operator*() const { return *mpCurrent; }
+    DequeIterU32_s00ca4420& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterU32_s00ca4420& x) const { return mpCurrent != x.mpCurrent; }
+};
+struct DequeU32_s00ca4420 {
+    uint32_t     pad0[2];
+    DequeIterU32_s00ca4420 mItBegin;    // +8
+    DequeIterU32_s00ca4420 mItEnd;      // +0x18
+};
+static inline bool WriteValue_s00ca4420(EA::IO::IStream* stream, uint32_t value)
+{
+    return EA::IO::WriteUint32(stream, &value, 1, 0);
+}
+}
+
+// @ 0x00ca4420
+bool Write_00ca4420(Simulator::ISerializerWriteStream_s00ca4420* pStream, void* pData)
+{
+    Simulator::DequeU32_s00ca4420* d = (Simulator::DequeU32_s00ca4420*)pData;
+    uint32_t n = (uint32_t)((d->mItEnd.mpCurrent - d->mItEnd.mpBegin)
+               + (((d->mItEnd.mpCurrentArrayPtr - d->mItBegin.mpCurrentArrayPtr) - 1) << 6)
+               + (d->mItBegin.mpEnd - d->mItBegin.mpCurrent));
+    Simulator::WriteValue_s00ca4420(pStream->GetRecord()->GetStream(), n);
+
+    Simulator::DequeIterU32_s00ca4420 it = d->mItBegin;
+    Simulator::DequeIterU32_s00ca4420 itEnd = d->mItEnd;
+    for (; it != itEnd; ++it)
+    {
+        uint32_t value = *it;
+        Simulator::WriteValue_s00ca4420(pStream->GetRecord()->GetStream(), value);
+    }
+    return pStream->Close();
+}
+
 struct RefArg_s00ca44f0 {
     RefCounted* p;
     RefArg_s00ca44f0(const RefArg_s00ca44f0& o) : p(o.p) { if (p) p->AddRef(); }
@@ -7005,6 +7125,408 @@ void __fastcall FUN_00caa900(cVehicle_s00caa610* this_)
         ((void (__thiscall*)(void*))(*(void***)r)[0xc0 / 4])(r);
     }
 }
+
+// ---- ReadWeaponsFromPropList (slice s00caa610) ------------------------------
+class cRefObj16_s00caa980 {
+public:
+    virtual void v000(); virtual void v004(); virtual void Release();
+};
+struct tSlot16_s00caa980 {
+    cRefObj16_s00caa980* mpObj;         // +0x00
+    u32_s00caa610 mIndex;               // +0x04
+    u32_s00caa610 mParts;               // +0x08
+    u8_s00caa610  mFlags;               // +0x0c
+    u8_s00caa610  pad00d[3];
+};
+class cSlotVector16_s00caa980 {
+public:
+    tSlot16_s00caa980* mpBegin;
+    tSlot16_s00caa980* mpEnd;
+    tSlot16_s00caa980* mpCapacity;
+};
+struct ResourceKey_s00caa980 { u32_s00caa610 m0, m1, m2; };
+struct AutoRefAsset_s00caa980 {
+    void* mpObject;
+    AutoRefAsset_s00caa980() : mpObject(0) {}
+    ~AutoRefAsset_s00caa980() { if (mpObject) ((void (__thiscall*)(void*))(*(void***)mpObject)[1])(mpObject); }
+    void** AsPointer() { if (mpObject) { void* old = mpObject; mpObject = 0; ((void (__thiscall*)(void*))(*(void***)old)[1])(old); } return &mpObject; }
+    void* get() const { return mpObject; }
+    AutoRefAsset_s00caa980& operator=(void* p) { if (p != mpObject) { if (p) ((void (__thiscall*)(void*))(*(void***)p)[0])(p); mpObject = p; } return *this; }
+};
+struct Property_s00caa980 {
+    u32_s00caa610 mType;
+    float* GetFloat() { return (float*)((char*)this + 4); }
+    u32_s00caa610* GetUInt() { return (u32_s00caa610*)((char*)this + 4); }
+};
+struct PropertyList_s00caa980 {
+    char HasProperty(u32_s00caa610 key, Property_s00caa980** out);  // 0x0040cf10-ish
+};
+extern "C" {
+    void* FUN_0067dcd0_s00caa980();                         // 0x0067dcd0
+    void* FUN_0067de30_s00caa980();                         // 0x0067de30
+    void* FUN_00414e10_s00caa980();                         // 0x00414e10
+    void  FUN_00423650_s00caa980();                         // 0x00423650
+    void  FUN_006a1400_s00caa980();                         // 0x006a1400
+    void  FUN_0040cf10_s00caa980();                         // 0x0040cf10
+    void  FUN_006a0ae0_s00caa980();                         // 0x006a0ae0
+    void  FUN_006a07d0_s00caa980();                         // 0x006a07d0
+    void  FUN_0104e340_s00caa980();                         // 0x0104e340
+    void  FUN_00c9f250_s00caa980();                         // 0x00c9f250
+    void  FUN_00ca0e80_s00caa980();                         // 0x00ca0e80
+    void  FUN_00ca7710_s00caa980();                         // 0x00ca7710
+    void* FUN_00b3d390_s00caa980();                         // 0x00b3d390
+    void  FUN_00ca2ae0_s00caa980();                         // 0x00ca2ae0
+    void  FUN_00ceec10_s00caa980();                         // 0x00ceec10
+    void  FUN_00b5b800_s00caa980();                         // 0x00b5b800
+    extern u8_s00caa610 DAT_01654c10_s00caa980;             // 0x01654c10
+    extern float DAT_0157c708_s00caa980;                    // 0x0157c708
+    extern const u32_s00caa610 kWeaponTable_s00caa980[];    // 0x01474968
+    extern const u32_s00caa610 kWeaponParts_s00caa980[];    // 0x0169a1a8
+}
+inline char HasProp_s00caa980(void* pl, u32_s00caa610 key, Property_s00caa980** out) {
+    return ((char (__thiscall*)(void*, u32_s00caa610, Property_s00caa980**))FUN_0040cf10_s00caa980)(pl, key, out);
+}
+inline void GetPropFloat_s00caa980(void* pl, u32_s00caa610 key, float* out) {
+    ((void (__cdecl*)(void*, u32_s00caa610, float*))FUN_0040cf10_s00caa980)(pl, key, out);
+}
+
+// @ 0x00caa980
+void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
+{
+    char* self = (char*)this_;
+    ((void (__thiscall*)(cVehicle_s00caa610*))FUN_00c9f250_s00caa980)(this_);
+    cSlotVector16_s00caa980* slots = (cSlotVector16_s00caa980*)(self + 0xc64);
+    ((tSlot16_s00caa980* (__thiscall*)(cSlotVector16_s00caa980*, tSlot16_s00caa980*, tSlot16_s00caa980*))FUN_00ca0e80_s00caa980)
+        (slots, slots->mpBegin, slots->mpEnd);
+
+    void* propHolder = *(void**)(self + 0xd0);
+    void* propList = propHolder ? *(void**)((char*)propHolder + 0x90) : 0;
+    if (propList == 0)
+        return;
+
+    AutoRefAsset_s00caa980 asset;
+    AutoRefAsset_s00caa980 named;
+    void* mgr = FUN_0067dcd0_s00caa980();
+
+    ResourceKey_s00caa980 key;
+    key.m0 = *(u32_s00caa610*)(self + 0xc4);
+    key.m1 = 0x30bdee3;
+    key.m2 = *(u32_s00caa610*)(self + 0xcc);
+
+    void* meta = 0;
+    if (((char (__thiscall*)(void*, ResourceKey_s00caa980*, void**, int, int, int, int))(*(void***)mgr)[4])
+            (mgr, &key, asset.AsPointer(), 0, 0, 0, 0) &&
+        asset.get() != 0 &&
+        (meta = ((void* (__thiscall*)(void*, u32_s00caa610))(*(void***)asset.get())[4])(asset.get(), 0x30bdee3)) != 0) {
+        named = meta;
+        const wchar_t* name = ((const wchar_t* (__thiscall*)(void*))FUN_00414e10_s00caa980)(meta);
+        int len = 0;
+        while (name[len] != 0)
+            ++len;
+        ((void (__thiscall*)(void*, const wchar_t*, const wchar_t*))FUN_00423650_s00caa980)(self + 0xcc8, name, name + len);
+    } else {
+        ((void (__cdecl*)(void*, u32_s00caa610, void*))FUN_006a1400_s00caa980)(propList, 0x043afa7e, self + 0xcc8);
+    }
+
+    Property_s00caa980* prop;
+    if (HasProp_s00caa980(propList, 0x720be500, &prop) && prop->mType == 0x0d)
+        *(float*)(self + 0xc58) = *prop->GetFloat();
+    if (HasProp_s00caa980(propList, 0x720be501, &prop) && prop->mType == 0x0d)
+        *(float*)(self + 0xc50) = *prop->GetFloat();
+    if (HasProp_s00caa980(propList, 0x720be502, &prop) && prop->mType == 0x0d)
+        *(float*)(self + 0xc54) = *prop->GetFloat();
+    if (HasProp_s00caa980(propList, 0x46d0560, &prop) && prop->mType == 0x0a)
+        *(u32_s00caa610*)(self + 0xd64) = *prop->GetUInt();
+    if (HasProp_s00caa980(propList, 0x46d0572, &prop) && prop->mType == 0x0d)
+        *(float*)(self + 0xd68) = *prop->GetFloat();
+    if (HasProp_s00caa980(propList, 0x5b567d1, &prop) && prop->mType == 0x0a)
+        *(u32_s00caa610*)(self + 0xaf8) = *prop->GetUInt();
+
+    u32_s00caa610 faction = *(u32_s00caa610*)(self + 0xb1c);
+    if (faction == 0)
+        *(u32_s00caa610*)(self + 0x224) = (((u32_s00caa610)(u8_s00caa610)*(u8_s00caa610*)(self + 0xaf8) & 4) | 10) >> 1;
+
+    float mountX, mountZ, mountY;
+    ((void (__thiscall*)(void*, u32_s00caa610, float, float, float, float*, float*, float*))FUN_00ceec10_s00caa980)
+        ((void*)0x169c9c8, faction, *(float*)(self + 0xc50), *(float*)(self + 0xc54), *(float*)(self + 0xc58),
+         &mountX, &mountZ, &mountY);
+
+    void** spVtbl = *(void***)(self + 0x34);
+    *(float*)(self + 0xc5c) = mountX;
+    float spY = ((float (__thiscall*)(void*))spVtbl[0xc8 / 4])(self + 0x34);
+    if (spY == *(float*)(self + 0x218) || mountY < spY)
+        ((void (__thiscall*)(void*, float, int))spVtbl[0xc4 / 4])(self + 0x34, mountY, 0);
+    *(float*)(self + 0x218) = mountY;
+    if (((u32_s00caa610 (__cdecl*)())FUN_00b5b800_s00caa980)() == (u32_s00caa610)&DAT_01654c10_s00caa980)
+        *(float*)(self + 0x218) *= DAT_0157c708_s00caa980;
+
+    float f540 = *(float*)(self + 0x540);
+    float f534 = *(float*)(self + 0x534);
+    *(float*)(self + 0x534) = mountZ;
+    *(float*)(self + 0xb18) = mountZ;
+    float nv;
+    if (f540 == -1.0f) {
+        nv = ((float (__thiscall*)(void*))(*(void***)(self + 0x508))[0x58 / 4])(self + 0x508);
+    } else {
+        float denom = (f534 <= 0.0f) ? 1.0f : f534;
+        nv = (f540 / denom) * mountZ;
+        if (nv > mountZ)
+            nv = ((float (__thiscall*)(void*))(*(void***)(self + 0x508))[0x58 / 4])(self + 0x508);
+    }
+    *(float*)(self + 0x540) = nv;
+
+    AutoRefAsset_s00caa980 propListRef;
+    void* pm = FUN_0067de30_s00caa980();
+    float scale = 1.0f;
+    if (((char (__thiscall*)(void*, void**, int, int, int, int))(*(void***)pm)[4])(pm, propListRef.AsPointer(), 0, 0, 0, 0)) {
+        switch (faction) {
+        case 0: GetPropFloat_s00caa980(propListRef.get(), 0x97e02ab9, &scale); break;
+        case 1: GetPropFloat_s00caa980(propListRef.get(), 0xc930af25, &scale); break;
+        case 2: GetPropFloat_s00caa980(propListRef.get(), 0xc9ce9128, &scale); break;
+        default: break;
+        }
+    }
+    *(float*)(self + 0xc60) = scale;
+
+    int nIter = 0;
+    void* data = 0;
+    if (((char (__cdecl*)(void*, u32_s00caa610, int*, void**))FUN_006a0ae0_s00caa980)(propList, 0xf1fae962, &nIter, &data)) {
+        int count = 0;
+        int* array = 0;
+        if (!((char (__cdecl*)(void*, u32_s00caa610, int*, int**))FUN_006a07d0_s00caa980)(propList, 0x04caccce, &count, &array))
+            count = 0;
+        if (*(u32_s00caa610*)(self + 0xb20) != 0)
+            nIter = 1;
+
+        for (int i = 0; i < nIter; ++i) {
+            u32_s00caa610 weaponID = ((const u32_s00caa610*)data)[i * 3];
+            u32_s00caa610 parts[3] = { weaponID, 0, 0 };
+            if (*(u32_s00caa610*)(self + 0xb20) == 0) {
+                bool matched = false;
+                for (int row = 0; row < 3 && !matched; ++row) {
+                    for (int col = 0; col < 4; ++col) {
+                        const u32_s00caa610* rec = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[row * 4 + col] * 3];
+                        if (rec[0] == weaponID && rec[1] == 0 && rec[2] == 0) {
+                            if (row != (int)faction) {
+                                const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4 + col] * 3];
+                                parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
+                            }
+                            matched = true;
+                            break;
+                        }
+                    }
+                }
+                if (!matched) {
+                    const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4] * 3];
+                    parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
+                }
+            }
+
+            tSlot16_s00caa980* first = slots->mpEnd;
+            if (first < slots->mpCapacity) {
+                slots->mpEnd = first + 1;
+                if (first != 0)
+                    first->mpObj = 0;
+            } else {
+                tSlot16_s00caa980 temp;
+                temp.mpObj = 0;
+                ((void (__thiscall*)(cSlotVector16_s00caa980*, tSlot16_s00caa980*, tSlot16_s00caa980*))FUN_00ca7710_s00caa980)
+                    (slots, first, &temp);
+                if (temp.mpObj != 0)
+                    ((void (__thiscall*)(void*))(*(void***)temp.mpObj)[1])(temp.mpObj);
+            }
+            tSlot16_s00caa980* slot = slots->mpEnd - 1;
+            slot->mIndex = (u32_s00caa610)i;
+            slot->mParts = (i < count) ? (u32_s00caa610)array[i] : 0xffffffffu;
+            slot->mFlags = 0;
+
+            void* tool = 0;
+            if (((char (__thiscall*)(void*, u32_s00caa610*, void**))FUN_0104e340_s00caa980)(FUN_00b3d390_s00caa980(), parts, &tool) && tool != 0) {
+                *(float*)((char*)tool + 0x144) = mountX;
+                *(float*)((char*)tool + 0x148) = scale;
+                *(float*)((char*)tool + 0x14c) = *(float*)(self + 0xc50);
+                *(u32_s00caa610*)((char*)tool + 0x150) = (faction != 2);
+                tSlot16_s00caa980* last = slots->mpEnd - 1;
+                cRefObj16_s00caa980* old = last->mpObj;
+                if ((cRefObj16_s00caa980*)tool != old) {
+                    ((void (__thiscall*)(void*))(*(void***)tool)[0])(tool);
+                    last->mpObj = (cRefObj16_s00caa980*)tool;
+                    if (old != 0)
+                        old->Release();
+                }
+            }
+        }
+    }
+    ((void (__thiscall*)(cVehicle_s00caa610*))FUN_00ca2ae0_s00caa980)(this_);
+}
+
+// ---- cVehicleSpatialView::LoadModel (slice s00caa610) -----------------------
+struct Vec3_s00cab360 { float x, y, z; };
+struct cPropHolder_s00cab360 {
+    u8_s00caa610  pad000[0x04];
+    u32_s00caa610 m_flags004;                 // +0x04
+    u8_s00caa610  pad008[0x4c - 0x08];
+    Vec3_s00cab360 m_scale;                   // +0x4c
+    u8_s00caa610  pad058[0x90 - 0x58];
+    void*         mpPropertyList;             // +0x90
+};
+struct cVehicleSpatialView_s00cab360 {
+    void**                 mpVtbl;            // +0x000
+    u8_s00caa610           pad004[0x9c - 0x04];
+    cPropHolder_s00cab360* m_pPropHolder;     // +0x09c
+    u8_s00caa610           padA0[0xae8 - 0xa0];
+    u32_s00caa610          m_faction;         // +0x0ae8
+    u8_s00caa610           padAEC[0xcdc - 0xaec];
+    u8_s00caa610           m_fieldD10;        // +0x0cdc
+
+    char LoadModel(int modelType);            // 0x00cab360
+};
+extern "C" {
+    void  FUN_00b5b800_s00cab360();            // 0x00b5b800
+    void* FUN_00ca10a0_s00cab360();            // 0x00ca10a0
+    void* FUN_00ca1130_s00cab360();            // 0x00ca1130
+    void  FUN_00c893f0_s00cab360();            // 0x00c893f0
+    void  FUN_00c8a550_s00cab360();            // 0x00c8a550
+    void  FUN_00c9f650_s00cab360();            // 0x00c9f650
+    void  FUN_00caa980_s00cab360();            // 0x00caa980
+    void  FUN_00c9f7c0_s00cab360();            // 0x00c9f7c0
+    void  FUN_006a0ca0_s00cab360(void*, u32_s00caa610, int, void*); // 0x006a0ca0
+    extern Vec3_s00cab360 DAT_0157c714_s00cab360;                    // 0x0157c714
+}
+inline char CallC8a550_s00cab360(void* self, int t) {
+    return ((char (__thiscall*)(void*, int))FUN_00c8a550_s00cab360)(self, t);
+}
+inline void CallC893f0_s00cab360(void* self, Vec3_s00cab360* a, Vec3_s00cab360* b) {
+    ((void (__thiscall*)(void*, Vec3_s00cab360*, Vec3_s00cab360*))FUN_00c893f0_s00cab360)(self, a, b);
+}
+struct cVehicleScaleView_s00cab360 { Vec3_s00cab360 GetModelScale(); };  // 0x00c9f650
+
+// @ 0x00cab360
+char cVehicleSpatialView_s00cab360::LoadModel(int modelType)
+{
+    cVehicleSpatialView_s00cab360* self = this;
+    if (CallC8a550_s00cab360(self, modelType) != 0) {
+        if (((u32_s00caa610 (__cdecl*)())FUN_00b5b800_s00cab360)() != 0x01654c10u) {
+            const Vec3_s00cab360& pa = *(Vec3_s00cab360*)FUN_00ca10a0_s00cab360();
+            Vec3_s00cab360 a;
+            a.x = pa.x; a.y = pa.y; a.z = pa.z;
+            const Vec3_s00cab360& pb = *(Vec3_s00cab360*)FUN_00ca1130_s00cab360();
+            Vec3_s00cab360 b;
+            b.x = pb.x; b.y = pb.y; b.z = pb.z;
+            CallC893f0_s00cab360(self, &b, &a);
+        }
+
+        self->m_pPropHolder->m_flags004 |= 4;
+
+        if (((u32_s00caa610 (__cdecl*)())FUN_00b5b800_s00cab360)() == 0x01654c10u) {
+            self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
+            self->m_pPropHolder->m_flags004 &= 0xfffffffbu;
+            self->m_pPropHolder->m_scale = DAT_0157c714_s00cab360;
+        } else if (((char (__thiscall*)(cVehicleSpatialView_s00cab360*))self->mpVtbl[0x58 / 4])(self) != 0) {
+            self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
+            self->m_pPropHolder->m_flags004 |= 4;
+            cPropHolder_s00cab360* h = self->m_pPropHolder;
+            h->m_scale = ((cVehicleScaleView_s00cab360*)((char*)this - 0x34))->GetModelScale();
+        } else {
+            self->m_pPropHolder->m_flags004 |= 0x800u;
+            self->m_pPropHolder->m_flags004 |= 4;
+            cPropHolder_s00cab360* h = self->m_pPropHolder;
+            h->m_scale = ((cVehicleScaleView_s00cab360*)((char*)this - 0x34))->GetModelScale();
+        }
+
+        if (self->m_pPropHolder->mpPropertyList != 0) {
+            u8_s00caa610 bit = (self->m_faction == 1) ? 1 : 0;
+            FUN_006a0ca0_s00cab360(self->m_pPropHolder->mpPropertyList, 0x4e5f251c, 1, &bit);
+            bit = (bit == 0) ? 1 : 0;
+            FUN_006a0ca0_s00cab360(self->m_pPropHolder->mpPropertyList, 0xd4b5ed03, 1, &bit);
+        }
+
+        u32_s00caa610 w = self->m_pPropHolder->m_flags004;
+        self->m_fieldD10 = (u8_s00caa610)((~(w >> 0x12)) & 1);
+
+        cVehicle_s00caa610* veh = (cVehicle_s00caa610*)((char*)this - 0x34);
+        ((void (__fastcall*)(cVehicle_s00caa610*))FUN_00caa980_s00cab360)(veh);
+        ((void (__thiscall*)(cVehicle_s00caa610*))FUN_00c9f7c0_s00cab360)(veh);
+        return 1;
+    }
+    return 0;
+}
+
+// ---- weapon-slot serializer read (slice s00caa610) -------------------------
+class ISerializer_s00cab0e0 {
+public:
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+    virtual void v010(); virtual void v014(); virtual void v018();
+    virtual void EndItem();                              // +0x1c
+    virtual void* GetWriter();                           // +0x20
+    virtual void v024();
+};
+class ISerializerStream_s00cab0e0 {
+public:
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+    virtual void v010(); virtual void v014();
+    virtual void* GetStream();                           // +0x18
+};
+struct cVarListSerializer_s00cab0e0 {
+    u8_s00caa610 mData[0xa14];
+    cVarListSerializer_s00cab0e0() {}
+    cVarListSerializer_s00cab0e0(void* pObject, void* pList, u32_s00caa610 signature);  // 0x00692f90
+    char Read(void* pStream);                                                           // 0x00693e10
+};
+extern "C" {
+    void FUN_0093a780_s00cab0e0(void* pStream, void* pValue, int nCount, int nZero);  // 0x0093a780
+    void FUN_00692f90_s00cab0e0();                            // 0x00692f90
+    void FUN_00ca77b0_s00cab0e0();                            // 0x00ca77b0  cSlotVector24::Insert
+    void FUN_00ca8860_s00cab0e0();                            // 0x00ca8860  reserve
+}
+
+// @ 0x00cab0e0
+void __cdecl FUN_00cab0e0(ISerializer_s00cab0e0* pSerializer, cSlotVector24_s00caa610* pSlots)
+{
+    pSlots->Erase(pSlots->mpBegin, pSlots->mpEnd);
+
+    int count = 0;
+    ISerializerStream_s00cab0e0* holder = (ISerializerStream_s00cab0e0*)pSerializer->GetWriter();
+    void* stream = holder->GetStream();
+    FUN_0093a780_s00cab0e0(stream, &count, 1, 0);
+    ((void (__thiscall*)(cSlotVector24_s00caa610*, int))FUN_00ca8860_s00cab0e0)(pSlots, count);
+
+    u32_s00caa610 done = 0;
+    if (count != 0) {
+        do {
+            tSlot24_s00caa610 value;
+            value.mpObj = 0;
+
+            cVarListSerializer_s00cab0e0 serializer;
+            ((void (__thiscall*)(cVarListSerializer_s00cab0e0*, void*, void*, u32_s00caa610))FUN_00692f90_s00cab0e0)
+                (&serializer, &value, (void*)0x0157c920, 0x1a80d26);
+            serializer.Read(pSerializer);
+
+            tSlot24_s00caa610* dst = pSlots->mpEnd;
+            if (dst < pSlots->mpCapacity) {
+                pSlots->mpEnd = dst + 1;
+                if (dst != 0) {
+                    dst->mpObj = value.mpObj;
+                    if (value.mpObj != 0)
+                        ((void (__thiscall*)(void*))(*(void***)value.mpObj)[0])(value.mpObj);
+                    dst->mF0 = value.mF0;
+                    dst->mF1 = value.mF1;
+                    dst->mF2 = value.mF2;
+                    dst->mI0 = value.mI0;
+                    dst->mI1 = value.mI1;
+                }
+            } else {
+                ((void (__thiscall*)(cSlotVector24_s00caa610*, tSlot24_s00caa610*, tSlot24_s00caa610*))FUN_00ca77b0_s00cab0e0)
+                    (pSlots, dst, &value);
+            }
+            if (value.mpObj != 0)
+                ((void (__thiscall*)(void*))(*(void***)value.mpObj)[1])(value.mpObj);
+
+            done += 1;
+        } while (done < (u32_s00caa610)count);
+    }
+    pSerializer->EndItem();
+}
 // ---- items of slice s00caa610 end
 
 // ---- items of slice s00cab550 begin
@@ -7099,6 +7621,313 @@ struct VehicleExt_s00cab550 {
     static void DebugChangeWeapons(uint32_t param);  // 0x00cac1a0 (cdecl, no this)
 };
 extern "C" void __cdecl FUN_00caa0c0_s00cab550(CombatantV_s00cab550** begin, CombatantV_s00cab550** end, Vec4_s00cab550 v); // 0xcaa0c0
+
+// ---- cVehicle::TakeDamage (slice s00cab550) --------------------------------
+struct Vec3_s00cab550td { float x, y, z; };
+struct Mat3_s00cab550td { float m[9]; };
+struct XformMsg_s00cab550td {
+    uint16_t mFlags; uint16_t mCount; Vec3_s00cab550td mPos; float mScale; Mat3_s00cab550td mMat;
+    XformMsg_s00cab550td() : mFlags(0), mCount(0), mScale(0.0f) {}
+};
+struct GameData_s00cab550td { char pad[4]; };
+struct GameDataRef_s00cab550td { GameData_s00cab550td* mp; void Assign(GameData_s00cab550td* p); };
+struct IdleAnim_s00cab550td {
+    char pad0[8]; float mDuration; float mDamage; char pad1[0x2c - 0x10];
+    GameDataRef_s00cab550td mSource;                       // +0x2c
+};
+struct IdleHost_s00cab550td {
+    IdleAnim_s00cab550td* PlayIdleAnimation(uint32_t flags, int z);                        // 0x00bc96a0
+    IdleAnim_s00cab550td* StartIdle(uint32_t flags, int z, float dur, GameData_s00cab550td* src); // 0x00bc97f0
+    void FUN_00bc98f0(uint32_t flags, uint32_t mask);
+};
+struct IdleOwner_s00cab550td { char pad[8]; IdleHost_s00cab550td host; };
+struct IEffect_s00cab550td {
+    virtual void v0(); virtual void Release(); virtual void Stop(int arg);
+    virtual void v3(); virtual void v4(); virtual void v5(); virtual void Send(XformMsg_s00cab550td* msg);
+};
+struct EffectRef_s00cab550td { IEffect_s00cab550td* mp; void** AsPPTypeParam(); };
+struct EffectsManager_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual bool CreateEffect(uint32_t id, int z, void** out);
+};
+extern "C" {
+    void* GetEffectsManager_s00cab550td();                 // 0x0067ddd0
+    void* FUN_00b3d240_s00cab550td();                      // 0x00b3d240
+    void* FUN_00b3d260_s00cab550td();                      // 0x00b3d260
+    void* FUN_00c9efc0_s00cab550td();                      // 0x00c9efc0
+    void* FUN_00b3d350_s00cab550td();                      // 0x00b3d350
+    void* FUN_00b3d2c0_s00cab550td();                      // 0x00b3d2c0
+    void* FUN_00b3d300_s00cab550td();                      // 0x00b3d300
+    void* FUN_00b3d480_s00cab550td();                      // 0x00b3d480
+    void* FUN_00b5b800_s00cab550td();                      // 0x00b5b800
+    extern char DAT_01654c10_s00cab550td;                  // 0x01654c10
+    extern char DAT_01654c04_s00cab550td;                  // 0x01654c04
+    extern uint32_t kPurposeA_s00cab550td[];               // 0x01474ed8
+    extern uint32_t kPurposeB_s00cab550td[];               // 0x01474ee4
+    extern uint32_t kPurposeC_s00cab550td[];               // 0x01474ef0
+    extern uint32_t kPurposeD_s00cab550td[];               // 0x01474efc
+    void* FUN_00c0c320_s00cab550td(GameDataRef_s00cab550td* r); // 0x00c0c320
+    void* FUN_0069b440_s00cab550td(Mat3_s00cab550td* dst, const Vec3_s00cab550td* facing, const Vec3_s00cab550td* up); // 0x0069b440
+    Vec3_s00cab550td* FUN_00449c20_s00cab550td(Vec3_s00cab550td* dst, const Vec3_s00cab550td* src); // 0x00449c20
+    void FUN_00e3c7c0_s00cab550td(uint32_t a, int b, const void* key, Vec3_s00cab550td* pos, uint32_t civ, int c, int d); // 0x00e3c7c0
+}
+struct SpawnMgr_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void SpawnEffect(uint32_t id, Vec3_s00cab550td* pos, Vec3_s00cab550td* dir); // 0x60
+};
+struct Civ_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    uint32_t GetPoliticalID();                              // 0x4c
+    char pad40[0x40 - 4]; int mField40;                    // +0x40
+    void RemoveVehicle(void* v);                            // 0x00bf3b50
+    int F_bef950();                                         // 0x00bef950
+};
+struct Ticker_s00cab550td { void Notify(uint32_t v); };     // 0x00dcc300
+struct City_s00cab550td { Civ_s00cab550td* GetCivilization(); }; // 0x00bd9bf0
+struct PlanetModel_s00cab550td { City_s00cab550td* FindCity(const Vec3_s00cab550td* p); }; // 0x00b894a0
+struct RelMgr_s00cab550td {
+    float RecordFoughtEnemyEvent(uint32_t a, uint32_t b, uint32_t c, float d); // 0x00d06270
+};
+struct NounMgr_s00cab550td {
+    Civ_s00cab550td* GetCivByPoliticalID(uint32_t id);      // 0x00b25f40
+    Civ_s00cab550td* GetPlayerCivilization();               // 0x00b25fb0
+    int GetPlayerEmpireOrMinus1();                          // 0x00b1f9d0
+};
+struct Timer_s00cab550td { char pad[0x20]; bool IsRunning(); uint64_t GetElapsedTime(); void Restart(); };
+struct Loco_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual const Vec3_s00cab550td* GetPosition(); // 0x2c
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual bool IsOnView(); // 0x48
+    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual Vec3_s00cab550td* GetDirection(Vec3_s00cab550td* out); // 0x5c
+    virtual void s24(); virtual void s25();
+    virtual const float* GetLocalExtents();                 // 0x68
+    virtual float* GetWorldExtents(float* out);             // 0x6c
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37();
+    virtual const void* GetModelKey();                      // 0x98
+};
+struct Veh_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual bool IsDestroyed();         // 0x2c
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18();
+    virtual uint32_t GetPoliticalID();                      // 0x4c
+    void DestroyVehicle(bool flag, uint32_t id);            // 0x00caa360
+    void F_ca04a0();                                        // 0x00ca04a0
+    void F_ca80e0(int v);                                   // 0x00ca80e0
+    bool F_c9ef20();                                        // 0x00c9ef20
+    void F_c9ef60(int v);                                   // 0x00c9ef60
+};
+struct Combatant_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual GameData_s00cab550td* ToGameData();            // 0xc
+    virtual uint32_t GetPoliticalID();                      // 0x10
+    virtual void s5();
+    virtual void TakeDamage(float damage, uint32_t id, int type, const Vec3_s00cab550td& dir, Combatant_s00cab550td* attacker); // 0x18
+    char pad1[0x2c - 4]; float mMaxHealth; int pad30; int mDamageState; float mHealth;
+    char pad2[0x5e8 - 0x3c]; IdleOwner_s00cab550td* mpIdleOwner; // +0x5e8
+    char pad3[0x614 - 0x5ec]; int mLocomotion; int mPurpose;    // +0x614 / +0x618
+    char pad4[0x6c7 - 0x61c]; bool mFlag6c7; char pad5; bool mFlag6c9; // +0x6c7 / +0x6c9
+    char pad6[0x6d0 - 0x6ca]; Timer_s00cab550td mTimer6d0;      // +0x6d0
+    char pad7[0x710 - 0x6f0]; Timer_s00cab550td mTimer710;      // +0x710
+    char pad8[0x800 - 0x730]; void* mpTrail; int mTrailArg;     // +0x800 / +0x804
+
+    Veh_s00cab550td* Veh() { return (Veh_s00cab550td*)((char*)this - 0x508); }
+    int GetDamageState();                                   // 0x008e7f80
+    void TakeHit(float damage, uint32_t id, int type, const Vec3_s00cab550td& dir, Combatant_s00cab550td* attacker); // 0x00bfcdd0
+    void F_bfc640(int ms);                                  // 0x00bfc640
+    float F_bfc490();                                       // 0x00bfc490
+};
+struct Trail_s00cab550td { void Release(int v); };          // 0x00ff1ff0
+struct AbandonVisualizer_s00cab550td { void MakeCitizensAbandonVehicle(Veh_s00cab550td* v); }; // 0x00d5d360
+struct AbandonOwner_s00cab550td { char pad[0xbc]; AbandonVisualizer_s00cab550td* mpVis; };
+struct BehaviorMgrStub_s00cab550td {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void Remove(void* agent);                        // 0x3c
+};
+
+// @ 0x00cab550
+void Combatant_s00cab550td::TakeDamage(float damage, uint32_t id, int type, const Vec3_s00cab550td& dir, Combatant_s00cab550td* attacker)
+{
+    Civ_s00cab550td* civB = 0;
+    Veh_s00cab550td* veh = Veh();
+    if (veh->IsDestroyed()) return;
+    if (GetDamageState() == 2) return;
+
+    if (FUN_00b5b800_s00cab550td() == &DAT_01654c10_s00cab550td) {
+        int prev = GetDamageState();
+        TakeHit(damage, id, type, dir, attacker);
+        if (attacker != 0) {
+            IdleAnim_s00cab550td* anim = mpIdleOwner->host.PlayIdleAnimation(0x10000, 0);
+            if (anim != 0) {
+                Combatant_s00cab550td* cur = (Combatant_s00cab550td*)FUN_00c0c320_s00cab550td(&anim->mSource);
+                if (!(cur != 0 && cur != attacker && cur->GetDamageState() != 2 &&
+                      !((Veh_s00cab550td*)cur->ToGameData())->IsDestroyed())) {
+                    anim->mSource.Assign(attacker->ToGameData());
+                    anim->mDuration = 10.0f;
+                }
+            } else {
+                IdleAnim_s00cab550td* a = mpIdleOwner->host.StartIdle(0x10000, 0, 10.0f, attacker->ToGameData());
+                if (a != 0) a->mDamage = damage;
+            }
+        }
+        if (GetDamageState() == 2 && prev != 2) {
+            if (FUN_00b5b800_s00cab550td() == &DAT_01654c10_s00cab550td) veh->F_ca04a0();
+            veh->DestroyVehicle(true, id);
+        }
+        return;
+    }
+
+    NounMgr_s00cab550td* nouns = (NounMgr_s00cab550td*)FUN_00b3d300_s00cab550td();
+    Civ_s00cab550td* civA = nouns->GetCivByPoliticalID(id);
+    civB = nouns->GetCivByPoliticalID(veh->GetPoliticalID());
+
+    if (type == 0xf) {
+        if (civA != civB) return;
+        ((Ticker_s00cab550td*)FUN_00c9efc0_s00cab550td())->Notify(kPurposeD_s00cab550td[mPurpose]);
+        veh->F_c9ef60(SseRoundToInt(damage * 1000.0f));
+        return;
+    }
+    if (veh->F_c9ef20()) damage = 0.0f;
+    if (type == 0xe) {
+        ((Ticker_s00cab550td*)FUN_00c9efc0_s00cab550td())->Notify(kPurposeC_s00cab550td[mPurpose]);
+        F_bfc640(SseRoundToInt(damage * 1000.0f));
+        return;
+    }
+    if (type == 4) {
+        if (civA != civB) {
+            ((Ticker_s00cab550td*)FUN_00c9efc0_s00cab550td())->Notify(kPurposeB_s00cab550td[mPurpose]);
+            IdleAnim_s00cab550td* anim = mpIdleOwner->host.PlayIdleAnimation(0x2000, 0);
+            if (anim == 0 || damage > anim->mDuration)
+                mpIdleOwner->host.StartIdle(0x2000, 0, damage, 0);
+        }
+    } else if (type != 0xc && type != 10 && type != 0x10 && civA != 0) {
+        Loco_s00cab550td* loco = (Loco_s00cab550td*)((char*)this - 0x4d4);
+        City_s00cab550td* city = ((PlanetModel_s00cab550td*)FUN_00b3d350_s00cab550td())->FindCity(loco->GetPosition());
+        if ((city == 0 || city->GetCivilization() != civA) && FUN_00b5b800_s00cab550td() == &DAT_01654c04_s00cab550td) {
+            RelMgr_s00cab550td* rel = (RelMgr_s00cab550td*)FUN_00b3d2c0_s00cab550td();
+            if (type == 3)
+                rel->RecordFoughtEnemyEvent(civB->GetPoliticalID(), civA->GetPoliticalID(), 0x526e504u, 1.0f);
+            else
+                rel->RecordFoughtEnemyEvent(civB->GetPoliticalID(), civA->GetPoliticalID(), 0x526e501u, 1.0f);
+            if (civA == nouns->GetPlayerCivilization()) {
+                bool skip = false;
+                if (mTimer710.IsRunning()) {
+                    uint64_t t = mTimer710.GetElapsedTime();
+                    if (t <= 5000) skip = true;
+                }
+                if (!skip && loco->IsOnView()) {
+                    EffectRef_s00cab550td eff;
+                    eff.mp = 0;
+                    if (((EffectsManager_s00cab550td*)GetEffectsManager_s00cab550td())->CreateEffect(0xbe84009d, 0, eff.AsPPTypeParam())) {
+                        XformMsg_s00cab550td msg;
+                        Vec3_s00cab550td epos;
+                        float scale = loco->GetLocalExtents()[5] + 0.2f;
+                        Vec3_s00cab550td nrm;
+                        Vec3_s00cab550td* n = FUN_00449c20_s00cab550td(&nrm, loco->GetPosition());
+                        epos.x = n->x * scale + loco->GetPosition()->x;
+                        epos.y = n->y * scale + loco->GetPosition()->y;
+                        epos.z = n->z * scale + loco->GetPosition()->z;
+                        msg.mFlags |= 4;
+                        msg.mCount = (uint16_t)(msg.mCount + 1);
+                        msg.mPos = epos;
+                        Vec3_s00cab550td dirTmp;
+                        Mat3_s00cab550td mtmp;
+                        const Mat3_s00cab550td* m = (const Mat3_s00cab550td*)FUN_0069b440_s00cab550td(&mtmp, loco->GetDirection(&dirTmp), loco->GetPosition());
+                        msg.mMat = *m;
+                        msg.mFlags |= 2;
+                        msg.mCount = (uint16_t)(msg.mCount + 1);
+                        msg.mCount = (uint16_t)(msg.mCount + 1);
+                        msg.mScale = 4.0f;
+                        eff.mp->Send(&msg);
+                        eff.mp->Stop(0);
+                    }
+                    if (eff.mp != 0) eff.mp->Release();
+                }
+                if (!skip) mTimer710.Restart();
+            }
+        }
+        if (type == 3 && veh->GetPoliticalID() != id) {
+            if (!mFlag6c9) { mFlag6c9 = true; veh->F_ca80e0(0x18); }
+            mTimer6d0.Restart();
+        }
+    }
+
+    int prevState = GetDamageState();
+    bool destroyFlag;
+    int hitType;
+    if (type == 10) {
+        if (veh->GetPoliticalID() != id) return;
+        if (damage > 0.0f && mMaxHealth > mHealth) {
+            ((Ticker_s00cab550td*)FUN_00c9efc0_s00cab550td())->Notify(kPurposeA_s00cab550td[mPurpose]);
+            SpawnMgr_s00cab550td* sm = (SpawnMgr_s00cab550td*)FUN_00b3d240_s00cab550td();
+            Loco_s00cab550td* loco = (Loco_s00cab550td*)((char*)this - 0x4d4);
+            float bx[6];
+            const float* b = loco->GetWorldExtents(bx);
+            Vec3_s00cab550td ctr;
+            ctr.x = (b[0] + b[3]) * 0.5f; ctr.y = (b[4] + b[1]) * 0.5f; ctr.z = (b[5] + b[2]) * 0.5f;
+            Vec3_s00cab550td d;
+            sm->SpawnEffect(0x498da10, &ctr, loco->GetDirection(&d));
+        }
+        destroyFlag = true;
+        hitType = type;
+    } else if (type == 3 || type == 4) {
+        destroyFlag = false;
+        hitType = 1;
+    } else {
+        destroyFlag = true;
+        hitType = type;
+    }
+    TakeHit(damage, id, hitType, dir, 0);
+
+    if (!mFlag6c7 && F_bfc490() <= 0.0f) {
+        mFlag6c7 = true;
+        AbandonOwner_s00cab550td* o = (AbandonOwner_s00cab550td*)FUN_00b3d480_s00cab550td();
+        if (o != 0) o->mpVis->MakeCitizensAbandonVehicle(Veh());
+    }
+
+    if (GetDamageState() != 2 || prevState == 2) return;
+
+    if (GetPoliticalID() == (uint32_t)nouns->GetPlayerEmpireOrMinus1()) {
+        Loco_s00cab550td* loco = (Loco_s00cab550td*)((char*)this - 0x4d4);
+        uint32_t z[3] = { 0, 0, 0 };
+        uint32_t kind;
+        switch (mLocomotion) {
+        case 0: kind = 0xdc72339b; break;
+        case 1: kind = 0xeae0f265; break;
+        case 2: kind = 0xd5296db2; break;
+        default: kind = 0; break;
+        }
+        if (kind != 0)
+            FUN_00e3c7c0_s00cab550td(kind, nouns->GetPlayerCivilization()->F_bef950() + 0x504,
+                loco->GetModelKey(), (Vec3_s00cab550td*)z, nouns->GetPlayerCivilization()->mField40, 0, 0);
+    }
+
+    Veh_s00cab550td* dv = Veh();
+    dv->DestroyVehicle(destroyFlag, id);
+    void* agent = (char*)this + 0xc8;
+    ((BehaviorMgrStub_s00cab550td*)FUN_00b3d260_s00cab550td())->Remove(agent);
+    civB->RemoveVehicle(dv);
+    if (mpTrail != 0) {
+        ((Trail_s00cab550td*)mpTrail)->Release(mTrailArg);
+        mTrailArg = 0;
+    }
+}
 
 // @ 0x00cabe70
 void VehicleExt_s00cab550::FUN_00cabe70()
@@ -7381,6 +8210,7 @@ extern "C" void  FUN_00b3d300_s00cac360();       // 0x00b3d300  NounManager
 extern "C" void  FUN_00c9f380_s00cac360();       // 0x00c9f380  (ecx) -> x87 float
 extern "C" void  FUN_00b3d290_s00cac360();       // 0x00b3d290  () -> void*
 extern "C" void  FUN_00cac740_s00cac360();       // 0x00cac740  (ecx, Vec3, float, float)
+extern "C" void  FUN_00caa980_s00cac710();       // 0x00caa980  cVehicle::ReadWeaponsFromPropList (ecx)
 struct PlanetMdlT_s00cac360 { void FUN_00b88420(); };
 struct NounMgrT_s00cac360 {
     void* FUN_00b21340(u32_s00cac360 a, u32_s00cac360 b, u32_s00cac360 c, u32_s00cac360 d, u32_s00cac360 e);
@@ -7460,6 +8290,131 @@ void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
     }
 }
 
+// @ 0x00cac710
+void __fastcall FUN_00cac710(CVehicle_s00cac360 *v)
+{
+    if (v->m_boolD10 == 0) {
+        CPropFlags_s00cac360 *p = v->m_propD0;
+        if (p != 0) {
+            u8_s00cac360 f = (u8_s00cac360)(p->m_flags >> 0x12);
+            if ((f & 1) == 0) {
+                v->m_boolD10 = 1;
+                ((void (__fastcall *)(CVehicle_s00cac360 *))FUN_00caa980_s00cac710)(v);
+            }
+        }
+    }
+}
+
+// ---- nearest vehicle curve hand-off (slice s00cac360) ----------------------
+extern "C" {
+    void FUN_00c9e960_s00cac740();                          // 0x00c9e960
+    void FUN_00ca0170_s00cac740();                          // 0x00ca0170
+    void FUN_00ac1ff0_s00cac740();                          // 0x00ac1ff0
+    void FUN_00b45c10_s00cac740();                          // 0x00b45c10
+    void FUN_00ac45e0_s00cac740();                          // 0x00ac45e0
+    void FUN_00ac4570_s00cac740();                          // 0x00ac4570
+    void FUN_00f47380_s00cac740();                          // 0x00f47380
+}
+inline void CurveCopy_s00cac740(void* dst, void* src) {
+    ((void (__thiscall*)(void*, void*))FUN_00b45c10_s00cac740)(dst, src);
+}
+inline void PointCopy_s00cac740(void* dst, void* src) {
+    ((void (__thiscall*)(void*, void*))FUN_00ac1ff0_s00cac740)(dst, src);
+}
+inline void CurveInsert_s00cac740(void* c, void* pos, void* val) {
+    ((void (__thiscall*)(void*, void*, void*))FUN_00ac45e0_s00cac740)(c, pos, val);
+}
+inline void CurveErase_s00cac740(void* c, void* first, void* last) {
+    ((void (__thiscall*)(void*, void*, void*))FUN_00ac4570_s00cac740)(c, first, last);
+}
+
+// @ 0x00cac740
+char __fastcall FUN_00cac740_s00cac740(CVehicle_s00cac360 *v, float px, float py, float pz, float a, float b)
+{
+    if (v->m_ptrD24 == 0)
+        return 0;
+
+    CVehicle_s00cac360 *best = 0;
+    float bestDist = 3.402823466e+38f;
+
+    GameDataList_s00cac360 *list = (GameDataList_s00cac360 *)
+        ((NounMgrT_s00cac360*)(((void *(__cdecl *)())FUN_00b3d300_s00cac360)()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
+    for (CVehicle_s00cac360 **it = list->m_begin; it != list->m_end; ++it) {
+        CVehicle_s00cac360 *o = *it;
+        if (o == v || o->m_ptrD24 != v->m_ptrD24 || o->m_factionB1c != v->m_factionB1c)
+            continue;
+        CCurve_s00cac360 *c = (CCurve_s00cac360 *)o->m_steering.FUN_00c41ec0();
+        if (c->m_u5c == 0)
+            continue;
+        Vec3_s00cac360 *gp = (Vec3_s00cac360 *)o->m_steering.FUN_00c421f0();
+        float dx = gp->x - px, dy = gp->y - py, dz = gp->z - pz;
+        float d = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (!((a < d && d < b) || (a == 0.0f && d < 128.0f)))
+            continue;
+        CCurvePoint_s00cac360 *pt = c->m_begin;
+        if (pt == c->m_end)
+            continue;
+        Vec3_s00cac360 cp = pt->m_pos;
+        if (!((char (__thiscall*)(CVehicle_s00cac360*, Vec3_s00cac360*))FUN_00c9e960_s00cac740)(v, &cp))
+            continue;
+        CSteeringSub_s00cac360 *sub = &v->m_steering;
+        Vec3_s00cac360 *sp = ((Vec3_s00cac360 *(__thiscall*)(CSteeringSub_s00cac360*))sub->m_vtbl[0x2c / 4])(sub);
+        float sx = cp.x - sp->x, sy = cp.y - sp->y, sz = cp.z - sp->z;
+        float sd = sqrtf(sx * sx + sy * sy + sz * sz);
+        if (sd < bestDist && sd < 64.0f) {
+            best = o;
+            bestDist = sd;
+        }
+    }
+    if (best == 0)
+        return 0;
+
+    CCurve_s00cac360 *src = (CCurve_s00cac360 *)best->m_steering.FUN_00c41ec0();
+    CCurve_s00cac360 tmp;
+    CurveCopy_s00cac740(&tmp, src);
+    PointCopy_s00cac740(&tmp.m_start, &src->m_start);
+    tmp.m_f50 = src->m_f50; tmp.m_f54 = src->m_f54; tmp.m_f58 = src->m_f58;
+    tmp.m_u5c = src->m_u5c; tmp.m_f60 = src->m_f60; tmp.m_f64 = src->m_f64;
+    tmp.m_f68 = src->m_f68; tmp.m_f6c = src->m_f6c; tmp.m_u70 = src->m_u70;
+
+    if (a == 0.0f) {
+        CCurvePoint_s00cac360 np;
+        np.m_pos.x = px; np.m_pos.y = py; np.m_pos.z = pz;
+        np.m_w = 1.0f; np.m_u10 = 0; np.m_b38 = 0;
+        if (tmp.m_end < tmp.m_cap) {
+            if (tmp.m_end != 0)
+                PointCopy_s00cac740(tmp.m_end, &np);
+            tmp.m_end++;
+        } else {
+            CurveInsert_s00cac740(&tmp, tmp.m_end, &np);
+        }
+    }
+
+    CCurvePoint_s00cac360 *start = tmp.m_begin;
+    CCurvePoint_s00cac360 *chosen = start;
+    float nearDist = 3.402823466e+38f;
+    CSteeringSub_s00cac360 *sub = &v->m_steering;
+    Vec3_s00cac360 *sp = ((Vec3_s00cac360 *(__thiscall*)(CSteeringSub_s00cac360*))sub->m_vtbl[0x2c / 4])(sub);
+    for (CCurvePoint_s00cac360 *p = start; p != tmp.m_end; ++p) {
+        float x = p->m_pos.x, y = p->m_pos.y, z = p->m_pos.z;
+        float dx = x - sp->x, dy = y - sp->y, dz = z - sp->z;
+        float d = dx * dx + dy * dy + dz * dz;
+        if (d < nearDist) {
+            Vec3_s00cac360 cp = p->m_pos;
+            if (((char (__thiscall*)(CVehicle_s00cac360*, Vec3_s00cac360*))FUN_00ca0170_s00cac740)(v, &cp)) {
+                chosen = p;
+                nearDist = d;
+            }
+        }
+    }
+    if (chosen != start)
+        CurveErase_s00cac740(&tmp, start, chosen);
+    ((void (__thiscall*)(CSteeringSub_s00cac360*, CCurve_s00cac360*))sub->m_vtbl[0xdc / 4])(sub, &tmp);
+    if (tmp.m_begin != 0 && ((u32_s00cac360*)tmp.m_begin)[-1] != 0)
+        ((void (__cdecl*)(void*))FUN_00f47380_s00cac740)(tmp.m_begin);
+    return 1;
+}
+
 // @ 0x00cacbe0
 void __fastcall FUN_00cacbe0(CVehicle_s00cac360 *v)
 {
@@ -7475,6 +8430,125 @@ void __fastcall FUN_00cacbe0(CVehicle_s00cac360 *v)
         }
     }
 }
+// ---- community-editor model-key sync (slice s00cac360) --------------------
+struct NounMgrExt_s00cacc60 {
+    virtual void* FUN_00b21340(u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360);
+    virtual void* FUN_00b25f40(int id);
+};
+struct CModelMap_s00cacc60 {
+    u32_s00cac360 m_pad0; u32_s00cac360 m_anchorSelf; u32_s00cac360 m_anchorParent;
+    void* m_root; u32_s00cac360 m_u10; u32_s00cac360 m_u14;
+    void FUN_009a9600(void* child);                         // 0x009a9600
+    void FUN_00bf2c60();                                    // 0x00bf2c60
+    void FUN_00bf9300(u32_s00cac360 key);                   // 0x00bf9300
+    Vec3_s00cac360* FUN_00bf9700(u32_s00cac360 key);        // 0x00bf9700
+    char FUN_00bf2c80(u32_s00cac360 key);                   // 0x00bf2c80
+};
+struct CTreeNode_s00cacc60 { void* m_child; CTreeNode_s00cacc60* m_next; };
+struct CGameObject_s00cacc60 {
+    u8_s00cac360 m_pad0[0x6c]; CModelMap_s00cacc60 m_map;
+    Vec3_s00cac360* FUN_00bf9770(u32_s00cac360 key);        // 0x00bf9770
+    void FUN_00bf4b10(u32_s00cac360 key, Vec3_s00cac360* v); // 0x00bf4b10
+};
+extern "C" {
+    void FUN_00bf4a60_s00cacc60(u32_s00cac360 key, Vec3_s00cac360* v);  // 0x00bf4a60
+    void FUN_00ba5df0_s00cacc60(Vec3_s00cac360* a, Vec3_s00cac360* b); // 0x00ba5df0
+    void* FUN_0067dcd0_s00cacc60();                          // 0x0067dcd0
+    void FUN_00b5b800_s00cac360();                           // 0x00b5b800
+    extern const u32_s00cac360 DAT_01474a28_s00cacc60[];     // 0x01474a28
+    extern const u32_s00cac360 DAT_014749ec_s00cacc60[];     // 0x014749ec
+    extern u8_s00cac360 DAT_01654c05_s00cacc60;              // 0x01654c05
+    extern u8_s00cac360 DAT_0168caf0_s00cacc60[];            // 0x0168caf0
+}
+inline bool VecEq_s00cacc60(const Vec3_s00cac360& a, const Vec3_s00cac360& b) {
+    const u32_s00cac360* pa = (const u32_s00cac360*)&a;
+    const u32_s00cac360* pb = (const u32_s00cac360*)&b;
+    return pa[0] == pb[0] && pa[1] == pb[1] && pa[2] == pb[2];
+}
+
+// @ 0x00cacc60
+char __fastcall FUN_00cacc60_s00cacc60(CVehicle_s00cac360 *v)
+{
+    CSteeringSub_s00cac360 *sub = &v->m_steering;
+    Vec3_s00cac360 pos = *((Vec3_s00cac360 *(__thiscall *)(CSteeringSub_s00cac360 *))sub->m_vtbl[0x98 / 4])(sub);
+
+    int val = ((int (__thiscall *)(CVehicle_s00cac360 *))v->m_vtbl[0x4c / 4])(v);
+    ((NounMgrExt_s00cacc60*)(((void *(__cdecl *)())FUN_00b3d300_s00cac360)()))->FUN_00b25f40(val);
+
+    u32_s00cac360 faction = v->m_factionB1c;
+    u32_s00cac360 model = v->m_modelB20;
+    u32_s00cac360 key;
+    if (((void *(__cdecl *)())FUN_00b5b800_s00cac360)() == (void *)&DAT_01654c05_s00cacc60)
+        key = DAT_01474a28_s00cacc60[faction];
+    else
+        key = DAT_014749ec_s00cacc60[faction + model * 3];
+
+    u32_s00cac360 tab[14] = {
+        0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43,
+        0x2a5147a9, 0x1a4e0708, 0x9ad7d4aa, 0x1f2a25b6,
+        0x449c040f, 0xc0b74287, 0xbc1041e6, 0xc15695da,
+        0x2090a11b, 0x98e03c0d
+    };
+
+    if (((const u32_s00cac360*)&pos)[0] == 0)
+        return 1;
+
+    void *mgr = FUN_0067dcd0_s00cacc60();
+    void **mgrVtbl = *(void ***)mgr;
+    if (((char (__thiscall *)(void *, Vec3_s00cac360 *, int, int, int, int, int))mgrVtbl[3])
+            (mgr, &pos, 0, 0, 0, 0, 0) != 0)
+        return 1;
+
+    CModelMap_s00cacc60 map;
+    map.FUN_00bf2c60();
+    map.FUN_00bf9300(key);
+    Vec3_s00cac360 cur = *map.FUN_00bf9700(key);
+    FUN_00ba5df0_s00cacc60(&pos, &cur);
+
+    for (u8_s00cac360 *p = DAT_0168caf0_s00cacc60; p < DAT_0168caf0_s00cacc60 + 0x54; p += 0x1c) {
+        for (int j = 0; j < 14; j++) {
+            u32_s00cac360 k = tab[j];
+            if (((CModelMap_s00cacc60*)p)->FUN_00bf2c80(k) != 0) {
+                Vec3_s00cac360 *pk = ((CModelMap_s00cacc60*)p)->FUN_00bf9700(k);
+                if (VecEq_s00cacc60(*pk, pos))
+                    FUN_00bf4a60_s00cacc60(k, &cur);
+            }
+        }
+    }
+
+    GameDataList_s00cac360 *list2 = (GameDataList_s00cac360 *)
+        ((NounMgrT_s00cac360*)(((void *(__cdecl *)())FUN_00b3d300_s00cac360)()))->FUN_00b21340(0x00b21080, 0x00d3d420, 0x00b236c0, 0x00b1e500, 0x018c816a);
+    for (CVehicle_s00cac360 **it = list2->m_begin; it != list2->m_end; ++it) {
+        CGameObject_s00cacc60 *o = (CGameObject_s00cacc60 *)*it;
+        if (o->m_map.FUN_00bf2c80(key) != 0) {
+            Vec3_s00cac360 *pk = (Vec3_s00cac360 *)o->FUN_00bf9770(key);
+            if (VecEq_s00cacc60(*pk, pos))
+                o->FUN_00bf4b10(key, &cur);
+        }
+    }
+
+    if (((void *(__cdecl *)())FUN_00b5b800_s00cac360)() == (void *)&DAT_01654c05_s00cacc60) {
+        GameDataList_s00cac360 *list3 = (GameDataList_s00cac360 *)
+            ((NounMgrT_s00cac360*)(((void *(__cdecl *)())FUN_00b3d300_s00cac360)()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
+        for (CVehicle_s00cac360 **it = list3->m_begin; it != list3->m_end; ++it) {
+            CVehicle_s00cac360 *veh = *it;
+            CSteeringSub_s00cac360 *s = &veh->m_steering;
+            Vec3_s00cac360 *pk = ((Vec3_s00cac360 *(__thiscall *)(CSteeringSub_s00cac360 *))s->m_vtbl[0x98 / 4])(s);
+            if (VecEq_s00cacc60(*pk, pos))
+                ((void (__thiscall *)(CSteeringSub_s00cac360 *, Vec3_s00cac360 *))s->m_vtbl[0x94 / 4])(s, &cur);
+        }
+    }
+
+    CTreeNode_s00cacc60 *n = (CTreeNode_s00cacc60 *)map.m_root;
+    while (n != 0) {
+        map.FUN_009a9600(n->m_child);
+        CTreeNode_s00cacc60 *next = n->m_next;
+        ((void (__cdecl *)(void *))FUN_00f47380_s00cac740)(n);
+        n = next;
+    }
+    return 1;
+}
+
 // ---- items of slice s00cac360 end
 
 // @ 0x00cacf40
@@ -9001,6 +10075,319 @@ void FUN_01355f90(void)
         ++e;
     }
     lib_atexit((void (__cdecl*)())0x13c42d0);
+}
+
+unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);   // 0x00932e80
+extern unsigned int g_0169a0f8;   // 0x0169a0f8
+extern unsigned int g_0169a0fc;   // 0x0169a0fc
+
+// @ 0x01357980
+void FUN_01357980()
+{
+    g_0169a0f8 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1);
+}
+
+// @ 0x013579a0
+void FUN_013579a0()
+{
+    g_0169a0fc = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1);
+}
+
+namespace Simulator {
+struct Attribute_s01357f40;
+typedef bool  (*ReadFunction_t_s01357f40)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t_s01357f40)(ISerializerWriteStream_s00ca4420*, void*);
+typedef void  (*ReadTextFunction_t_s01357f40)(const eastl::string8&, void*);
+typedef void  (*WriteTextFunction_t_s01357f40)(char*, void*);
+typedef bool  (*ValidateFunction_t_s01357f40)();
+typedef bool  (*ToXmlFunction_t_s01357f40)(void*, const char*, int);
+typedef void* (*OffsetFunction_t_s01357f40)(Attribute_s01357f40*);
+typedef void  (*SetDefaultFunction_t_s01357f40)(Attribute_s01357f40*);
+void* DefaultOffset_s01357f40(Attribute_s01357f40* pAttr);   // 0x00692ca0
+
+struct Attribute_s01357f40
+{
+    Attribute_s01357f40(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t_s01357f40 pRead, WriteFunction_t_s01357f40 pWrite,
+              ReadTextFunction_t_s01357f40 pReadText, WriteTextFunction_t_s01357f40 pWriteText,
+              ValidateFunction_t_s01357f40 pValidate, ToXmlFunction_t_s01357f40 pToXml,
+              SetDefaultFunction_t_s01357f40 pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset_s01357f40;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+    Attribute_s01357f40(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t_s01357f40 pRead, WriteFunction_t_s01357f40 pWrite,
+              ReadTextFunction_t_s01357f40 pReadText, WriteTextFunction_t_s01357f40 pWriteText,
+              ValidateFunction_t_s01357f40 pValidate, ToXmlFunction_t_s01357f40 pToXml,
+              SetDefaultFunction_t_s01357f40 pSetDefault, int* pDefault, int defaultValue)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset_s01357f40;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        *pDefault = defaultValue;
+        offset = nOffset;
+    }
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;
+    /* 10h */ int field_10;
+    /* 14h */ int field_14;
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t_s01357f40 setDefaultFunction;
+    /* 20h */ OffsetFunction_t_s01357f40 offsetFunction;
+    /* 24h */ ReadFunction_t_s01357f40 readFunction;
+    /* 28h */ WriteFunction_t_s01357f40 writeFunction;
+    /* 2Ch */ ReadTextFunction_t_s01357f40 readTextFunction;
+    /* 30h */ WriteTextFunction_t_s01357f40 writeTextFunction;
+    /* 34h */ ValidateFunction_t_s01357f40 validateFunction;
+    /* 38h */ ToXmlFunction_t_s01357f40 toXmlFunction;
+};
+
+extern int cVehicle_sStanceDefault;   // 0x01699abc
+void SetDefault_00c9f080_s01357f40(Attribute_s01357f40* pAttr);   // 0x00c9f080
+
+template<typename T> bool Read4_s01357f40(ISerializerReadStream* pStream, void* pData);   // 0x00572810
+template<typename T> bool Write4_s01357f40(ISerializerWriteStream_s00ca4420* pStream, void* pData);   // 0x00572840
+template<typename T> void ReadTextInt_s01357f40(const eastl::string8& text, void* pData);   // 0x00693090
+template<typename T> bool AlwaysValid_s01357f40();   // 0x00b1fbf0
+struct Vector3_s01357f40;
+enum VehicleLocomotion_s01357f40 {};
+enum VehiclePurpose_s01357f40 {};
+enum CargoType_s01357f40 {};
+bool Read_00ac8750_s01357f40(ISerializerReadStream*, void*);
+bool Read_00ae3470_s01357f40(ISerializerReadStream*, void*);
+bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*);
+bool Read_00b6e3a0_s01357f40(ISerializerReadStream*, void*);
+bool Read_00bceb00_s01357f40(ISerializerReadStream*, void*);
+bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*);
+bool Read_00bdc650_s01357f40(ISerializerReadStream*, void*);
+bool Read_00ca75e0_s01357f40(ISerializerReadStream*, void*);
+bool Read_00ca9fe0_s01357f40(ISerializerReadStream*, void*);
+bool Read_00cab0e0_s01357f40(ISerializerReadStream*, void*);
+bool Read_00cab210_s01357f40(ISerializerReadStream*, void*);
+bool Write_00ac8780_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ac88c0_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ac88f0_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ae3490_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00bca960_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00bd1780_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00bdd350_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ca0710_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ca0830_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ca7690_s01357f40(ISerializerWriteStream_s00ca4420*, void*);
+void ReadText_00692ff0_s01357f40(const eastl::string8&, void*);
+void ReadText_006930b0_s01357f40(const eastl::string8&, void*);
+void ReadText_006930f0_s01357f40(const eastl::string8&, void*);
+void ReadText_00c2e4e0_s01357f40(const eastl::string8&, void*);
+void WriteText_00692fb0_s01357f40(char*, void*);
+void WriteText_00694ee0_s01357f40(char*, void*);
+void WriteText_00694f00_s01357f40(char*, void*);
+void WriteText_00694fa0_s01357f40(char*, void*);
+void WriteText_00694fc0_s01357f40(char*, void*);
+void WriteText_00695010_s01357f40(char*, void*);
+bool Validate_00ae3310_s01357f40();
+bool Validate_00b6f550_s01357f40();
+bool Validate_00bd0c80_s01357f40();
+bool Validate_00c87090_s01357f40();
+bool Validate_00ca07b0_s01357f40();
+bool Validate_00ca07f0_s01357f40();
+bool Validate_00ca08c0_s01357f40();
+bool ToXml_0057cde0_s01357f40(void*, const char*, int);
+bool ToXml_0057ce00_s01357f40(void*, const char*, int);
+bool ToXml_00675ca0_s01357f40(void*, const char*, int);
+bool ToXml_00ac8050_s01357f40(void*, const char*, int);
+bool ToXml_00acbb80_s01357f40(void*, const char*, int);
+bool ToXml_00acbba0_s01357f40(void*, const char*, int);
+bool ToXml_00c6c390_s01357f40(void*, const char*, int);
+bool ToXml_00ca8470_s01357f40(void*, const char*, int);
+bool ToXml_00ca85c0_s01357f40(void*, const char*, int);
+bool ToXml_00ca8710_s01357f40(void*, const char*, int);
+struct AttrSlot_s01357f40 { uint32_t d[15]; };
+extern AttrSlot_s01357f40 cVehicle_sAttributes_s01357f40[32];   // 0x0157cac8
+inline bool Write_00ca4420_s01357f40(ISerializerWriteStream_s00ca4420* s, void* d) { return Write_00ca4420(s, d); }
+
+#define UINT_ATTR_s01357f40  Read4_s01357f40<uint32_t>, Write4_s01357f40<uint32_t>, ReadTextInt_s01357f40<uint32_t>, WriteText_00694f00_s01357f40, AlwaysValid_s01357f40<uint32_t>, ToXml_00675ca0_s01357f40
+#define INT_ATTR_s01357f40   Read4_s01357f40<int>, Write4_s01357f40<uint32_t>, ReadText_00692ff0_s01357f40, WriteText_00694ee0_s01357f40, AlwaysValid_s01357f40<int>, ToXml_0057cde0_s01357f40
+#define FLOAT_ATTR_s01357f40 Read4_s01357f40<float>, Write_00ac88f0_s01357f40, ReadText_006930b0_s01357f40, WriteText_00694fc0_s01357f40, AlwaysValid_s01357f40<float>, ToXml_00acbb80_s01357f40
+#define BOOL_ATTR_s01357f40  Read_00ac8750_s01357f40, Write_00ac8780_s01357f40, ReadTextInt_s01357f40<uint32_t>, WriteText_00694fa0_s01357f40, AlwaysValid_s01357f40<bool>, ToXml_0057ce00_s01357f40
+#define VEC3_ATTR_s01357f40  Read_00b6e3a0_s01357f40, Write_00ac88c0_s01357f40, ReadText_006930f0_s01357f40, WriteText_00695010_s01357f40, AlwaysValid_s01357f40<Vector3_s01357f40>, ToXml_00acbba0_s01357f40
+#define TIMER_ATTR_s01357f40 Read_00ae3470_s01357f40, Write_00ae3490_s01357f40, ReadText_00c2e4e0_s01357f40, WriteText_00692fb0_s01357f40, Validate_00ae3310_s01357f40, ToXml_00ac8050_s01357f40
+#define ENUM_ATTR_s01357f40(E) Read4_s01357f40<E>, Write4_s01357f40<E>, ReadTextInt_s01357f40<E>, WriteText_00694f00_s01357f40, AlwaysValid_s01357f40<uint32_t>, ToXml_00675ca0_s01357f40
+#define ADD_s01357f40(IDX, ...) { Attribute_s01357f40 a(__VA_ARGS__); *(Attribute_s01357f40*)&cVehicle_sAttributes_s01357f40[IDX] = a; }
+
+// @ 0x01357f40
+void InitVehicleAttributes()
+{
+    ADD_s01357f40(0,  "mLocomotion", 0x02620f95, 0xb1c, ENUM_ATTR_s01357f40(VehicleLocomotion_s01357f40))
+    ADD_s01357f40(1,  "mPurpose", 0x02620f96, 0xb20, ENUM_ATTR_s01357f40(VehiclePurpose_s01357f40))
+    ADD_s01357f40(2,  "mCargoType", 0x02620f97, 0xb28, ENUM_ATTR_s01357f40(CargoType_s01357f40))
+    ADD_s01357f40(3,  "mEvents", 0x02620f9a, 0xb2c, Read_00ca75e0_s01357f40, Write_00ca4420_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00bd0c80_s01357f40, ToXml_00ca8470_s01357f40)
+    ADD_s01357f40(4,  "mCargoUnits", 0x02620f98, 0xb58, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(5,  "mpNearestCity", 0x02620f99, 0xb5c, Read_00ae9e00_s01357f40, Write_00bca960_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00b6f550_s01357f40, ToXml_00ac8050_s01357f40)
+    ADD_s01357f40(6,  "mpWeapon", 0x02620f9b, 0xb60, Read_00bceb00_s01357f40, Write_00bd1780_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00c87090_s01357f40, ToXml_00ac8050_s01357f40)
+    ADD_s01357f40(7,  "mOrders", 0x03b0af2a, 0xb68, Read_00cab0e0_s01357f40, Write_00ca0710_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00ca07b0_s01357f40, ToXml_00ca85c0_s01357f40)
+    ADD_s01357f40(8,  "mpChaseTarget", 0x03b0af74, 0xb7c, Read_00bdc650_s01357f40, Write_00bdd350_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00b6f550_s01357f40, ToXml_00ac8050_s01357f40)
+    ADD_s01357f40(9,  "mIdlePosition", 0x03b0af75, 0xb80, VEC3_ATTR_s01357f40)
+    ADD_s01357f40(10, "mHostileUnits", 0x03b0afe4, 0xb8c, Read_00ca9fe0_s01357f40, Write_00ca7690_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00ca07f0_s01357f40, ToXml_00c6c390_s01357f40)
+    ADD_s01357f40(11, "mUIState", 0x03fea288, 0xc38, UINT_ATTR_s01357f40)
+    ADD_s01357f40(12, "mAcceptableCenter", 0x03b0b02b, 0xc3c, VEC3_ATTR_s01357f40)
+    ADD_s01357f40(13, "mAcceptableMinDist", 0x03b0b02c, 0xc48, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(14, "mAcceptableMaxDist", 0x03b0b02d, 0xc4c, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(15, "mPowerStat", 0x03b0b02e, 0xc50, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(16, "mDefenseStat", 0x03b0b02f, 0xc54, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(17, "mSpeedStat", 0x03b0b030, 0xc58, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(18, "mDamageMultiplier", 0x04179651, 0xc5c, FLOAT_ATTR_s01357f40)
+    ADD_s01357f40(19, "mWeapons", 0x0417967b, 0xc64, Read_00cab210_s01357f40, Write_00ca0830_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00ca08c0_s01357f40, ToXml_00ca8710_s01357f40)
+    ADD_s01357f40(20, "mActiveWeaponIndex", 0x03b0b207, 0xc78, INT_ATTR_s01357f40)
+    ADD_s01357f40(21, "mDefaultWeaponCycleTimeMS", 0x03b0b20b, 0xc7c, UINT_ATTR_s01357f40)
+    ADD_s01357f40(22, "mTimeToCycleWeaponMS", 0x03b0b20e, 0xc80, INT_ATTR_s01357f40)
+    ADD_s01357f40(23, "mTimeSinceLastWeaponFireMS", 0x03b0b211, 0xc84, UINT_ATTR_s01357f40)
+    ADD_s01357f40(24, "mCombatStatusTimer", 0x03b0b271, 0xc88, TIMER_ATTR_s01357f40)
+    ADD_s01357f40(25, "mCombatVoxTimer", 0x04a1cd8a, 0xca8, TIMER_ATTR_s01357f40)
+    ADD_s01357f40(26, "mParkingTimer", 0x041f7573, 0xba0, TIMER_ATTR_s01357f40)
+    ADD_s01357f40(27, "mbDead", 0x041f7574, 0xbcd, BOOL_ATTR_s01357f40)
+    ADD_s01357f40(28, "mbDrone", 0x04cc2134, 0xbce, BOOL_ATTR_s01357f40)
+    ADD_s01357f40(29, "mStance", 0x052d8b08, 0xb24, UINT_ATTR_s01357f40, SetDefault_00c9f080_s01357f40, &cVehicle_sStanceDefault, 0)
+    ADD_s01357f40(30, "mLocomotionHint", 0x05b56c0d, 0xaf8, UINT_ATTR_s01357f40)
+    ADD_s01357f40(31, "mpHitSphere", 0x065bcd6f, 0xcfc, Read_00bd0cb0_s01357f40, Write_00bca960_s01357f40, ReadText_00c2e4e0_s01357f40,
+            WriteText_00692fb0_s01357f40, Validate_00b6f550_s01357f40, ToXml_00ac8050_s01357f40)
+}
+}
+
+namespace Simulator {
+struct Attribute_s0135a150;
+typedef bool  (*ReadFunction_t_s0135a150)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t_s0135a150)(ISerializerWriteStream_s00ca4420*, void*);
+typedef void  (*ReadTextFunction_t_s0135a150)(const eastl::string8&, void*);
+typedef void  (*WriteTextFunction_t_s0135a150)(char*, void*);
+typedef bool  (*ValidateFunction_t_s0135a150)();
+typedef bool  (*ToXmlFunction_t_s0135a150)(void*, const char*, int);
+typedef void* (*OffsetFunction_t_s0135a150)(Attribute_s0135a150*);
+typedef void  (*SetDefaultFunction_t_s0135a150)(Attribute_s0135a150*);
+void* DefaultOffset_s0135a150(Attribute_s0135a150* pAttr);   // 0x00692ca0
+void* StaticOffset_s0135a150(Attribute_s0135a150* pAttr);    // 0x011874d0
+
+struct Attribute_s0135a150
+{
+    Attribute_s0135a150(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t_s0135a150 pRead, WriteFunction_t_s0135a150 pWrite,
+              ReadTextFunction_t_s0135a150 pReadText, WriteTextFunction_t_s0135a150 pWriteText,
+              ValidateFunction_t_s0135a150 pValidate, ToXmlFunction_t_s0135a150 pToXml,
+              SetDefaultFunction_t_s0135a150 pSetDefault = 0)
+    {
+        name = pName; id = nID; pCurrentObject = 0; setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset_s0135a150; readFunction = pRead; writeFunction = pWrite;
+        readTextFunction = pReadText; writeTextFunction = pWriteText; validateFunction = pValidate;
+        toXmlFunction = pToXml; offset = nOffset;
+    }
+    Attribute_s0135a150(const char* pName, uint32_t nID, void* pStatic,
+              ReadFunction_t_s0135a150 pRead, WriteFunction_t_s0135a150 pWrite,
+              ReadTextFunction_t_s0135a150 pReadText, WriteTextFunction_t_s0135a150 pWriteText,
+              ValidateFunction_t_s0135a150 pValidate)
+    {
+        name = pName; id = nID; pCurrentObject = 0; setDefaultFunction = 0;
+        offsetFunction = StaticOffset_s0135a150; readFunction = pRead; writeFunction = pWrite;
+        readTextFunction = pReadText; writeTextFunction = pWriteText; validateFunction = pValidate;
+        toXmlFunction = 0; offset = (uint32_t)pStatic;
+    }
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;
+    /* 10h */ int field_10;
+    /* 14h */ int field_14;
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t_s0135a150 setDefaultFunction;
+    /* 20h */ OffsetFunction_t_s0135a150 offsetFunction;
+    /* 24h */ ReadFunction_t_s0135a150 readFunction;
+    /* 28h */ WriteFunction_t_s0135a150 writeFunction;
+    /* 2Ch */ ReadTextFunction_t_s0135a150 readTextFunction;
+    /* 30h */ WriteTextFunction_t_s0135a150 writeTextFunction;
+    /* 34h */ ValidateFunction_t_s0135a150 validateFunction;
+    /* 38h */ ToXmlFunction_t_s0135a150 toXmlFunction;
+};
+
+struct Vector3_s0135a150;
+class cWeapon_s0135a150;
+class cGameData_s0135a150;
+class cSpatialObject_s0135a150;
+template<typename T> bool Read4_s0135a150(ISerializerReadStream* pStream, void* pData);
+template<typename T> bool Write4_s0135a150(ISerializerWriteStream_s00ca4420* pStream, void* pData);
+template<typename T> bool AlwaysValid_s0135a150();
+template<typename T> void ReadTextInt_s0135a150(const eastl::string8& text, void* pData);
+template<typename T> void WriteTextInt_s0135a150(char* pBuffer, void* pData);
+struct Int_mLastPathPointIndex_s0135a150;
+struct Int_mLastPointReached_s0135a150;
+struct Int_mMotionType_s0135a150;
+struct PathVector_s0135a150;
+bool Read_00b6e3a0_s0135a150(ISerializerReadStream*, void*);
+bool Read_00c41210_s0135a150(ISerializerReadStream*, void*);
+bool Write_00ac88c0_s0135a150(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00ac88f0_s0135a150(ISerializerWriteStream_s00ca4420*, void*);
+bool Write_00c40e80_s0135a150(ISerializerWriteStream_s00ca4420*, void*);
+void ReadText_006930b0_s0135a150(const eastl::string8&, void*);
+void ReadText_006930f0_s0135a150(const eastl::string8&, void*);
+void ReadText_00c2e4e0_s0135a150(const eastl::string8&, void*);
+void WriteText_00692fb0_s0135a150(char*, void*);
+void WriteText_00694fc0_s0135a150(char*, void*);
+void WriteText_00695010_s0135a150(char*, void*);
+bool ToXml_0057cde0_s0135a150(void*, const char*, int);
+bool ToXml_00acbb80_s0135a150(void*, const char*, int);
+bool ToXml_00acbba0_s0135a150(void*, const char*, int);
+bool ToXml_00c41b00_s0135a150(void*, const char*, int);
+struct AttrSlot_s0135a150 { uint32_t d[15]; };
+extern AttrSlot_s0135a150 cDefaultToolProjectile_sAttributes_s0135a150[20];   // 0x0157d890
+extern AttrSlot_s0135a150 cToolBase_sAttributes_s0135a150[6];                 // 0x0157d398
+extern AttrSlot_s0135a150 cPathFollowingLocomotion_sAttributes_s0135a150[10]; // 0x0157d540
+
+#define INTX_ATTR_s0135a150(T) Read4_s0135a150<T>, Write4_s0135a150<int>, ReadTextInt_s0135a150<T>, WriteTextInt_s0135a150<T>, AlwaysValid_s0135a150<T>, ToXmlIntT_s0135a150<T>
+#define INT_ATTR_s0135a150(T) Read4_s0135a150<T>, Write4_s0135a150<int>, ReadTextInt_s0135a150<T>, WriteTextInt_s0135a150<T>, AlwaysValid_s0135a150<T>, ToXml_0057cde0_s0135a150
+#define FLOAT_ATTR_s0135a150  Read4_s0135a150<float>, Write_00ac88f0_s0135a150, ReadText_006930b0_s0135a150, WriteText_00694fc0_s0135a150, AlwaysValid_s0135a150<float>, ToXml_00acbb80_s0135a150
+#define VEC3_ATTR_s0135a150   Read_00b6e3a0_s0135a150, Write_00ac88c0_s0135a150, ReadText_006930f0_s0135a150, WriteText_00695010_s0135a150, AlwaysValid_s0135a150<Vector3_s0135a150>, ToXml_00acbba0_s0135a150
+#define PATH_ATTR_s0135a150   Read_00c41210_s0135a150, Write_00c40e80_s0135a150, ReadText_00c2e4e0_s0135a150, WriteText_00692fb0_s0135a150, AlwaysValid_s0135a150<PathVector_s0135a150>, ToXml_00c41b00_s0135a150
+#define ADD_TO_s0135a150(TABLE, IDX, ...) { Attribute_s0135a150 a(__VA_ARGS__); *(Attribute_s0135a150*)&TABLE[IDX] = a; }
+
+// @ 0x0135a150
+void InitPathFollowingLocomotionAttributes()
+{
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 0, "mPath", 0x0643fc18, 0x10, PATH_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 1, "mLastPathPointIndex", 0x0643fe1a, 0x24, INT_ATTR_s0135a150(Int_mLastPathPointIndex_s0135a150))
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 2, "mDistanceFromLastPoint", 0x0643fe1b, 0x28, FLOAT_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 3, "mCurrentSegmentLength", 0x0643fe1c, 0x2c, FLOAT_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 4, "mLastPointReached", 0x0643fe1d, 0x30, INT_ATTR_s0135a150(Int_mLastPointReached_s0135a150))
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 5, "mToNextPoint", 0x0643fe1e, 0x34, VEC3_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 6, "mMotionType", 0x0643fe1f, 0x40, INT_ATTR_s0135a150(Int_mMotionType_s0135a150))
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 7, "mLowestAltitude", 0x0643fe20, 0x48, FLOAT_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 8, "mHighestAltitude", 0x0643fe21, 0x44, FLOAT_ATTR_s0135a150)
+    ADD_TO_s0135a150(cPathFollowingLocomotion_sAttributes_s0135a150, 9, "mLastSpeed", 0x0643fe22, 0x4c, FLOAT_ATTR_s0135a150)
+}
 }
 
 struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes

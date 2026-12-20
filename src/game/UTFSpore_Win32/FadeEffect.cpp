@@ -42,6 +42,9 @@ void __stdcall BiStateEffect_func84h(int* self, float f)
     ((IEffect_96f080*)self)->SetColor((SseTruncToInt(f) << 24) + 0xffffff);
 }
 
+// @ 0x0096f110
+const char* __stdcall FUN_0096f110(int) { return "FadeEffect"; }
+
 // @ 0x0096f120
 void* __stdcall BasicFactory_FadeEffect_CreateInstance(int unused, int alloc)
 {

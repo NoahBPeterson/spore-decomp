@@ -3,6 +3,7 @@
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01042450@@YA_NXZ  01042450  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01042480@@YAXPAMPBM@Z  01042480  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_010424c0@@YAXPAMPBM@Z  010424c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01042500@@YAXPAMMMM@Z  01042500  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01043150@@YAMPBUCurve_s01042450@@M@Z  01043150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  _FUN_01043c60  01043c60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_010434c0@@YAOPAM0@Z  010434c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

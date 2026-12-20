@@ -16,3 +16,6 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00bab740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baa730@@YAXPAURef_baa730@@0HUKeyLess_baa730@@@Z  00baa730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00babb70@StarVec@@QAEXPAXIPBX@Z  00babb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bab8a0@StarTree_s00ba_b8a0@@QAEXPAPAXPBX@Z  00bab8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00babd30@@YAXPAUSortTriple_s00ba_bd30@@0HP6ADPBU1@1@Z@Z  00babd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac7d0@Manager_s00ba_be70@@QAEPAXXZ  00bac7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
