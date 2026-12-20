@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+00a527b0 118 non-byte-exact; control "use" method; our 62 bytes vs card 142 (following 0xa527f0 body unlisted, over-measured region); body is scan-and-delegate; flags /O2 /MD /Gy /TP /arch:SSE /fp:fas
+00a529e0 136 non-byte-exact; group_new; pd_new/outlet_new and arg shuffle order differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))

@@ -1291,6 +1291,12 @@ void SP::cSPMissionManager::RemoveNewMissionAvailableEventLog()
     }
 }
 
+// @ 0x00feba40
+const char* __stdcall FUN_00feba40(int)
+{
+    return "M";
+}
+
 // @ 0x00feba50
 void SP::cSPMissionManager::FUN_00feba50()
 {
@@ -3419,28 +3425,99 @@ void* spVecF::FUN_00fef570(void* a, void* b)
     return a;
 }
 
-// 0x00fef5d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fef5d0/s00fef5d0.cpp
-void cSPMissionManager_s00fe_f140::ShutdownForGame()
+// ---- items of slice s00fef5d0 begin
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
+struct il2c_vc1 { virtual void s0(); virtual int s1(); };
+struct il2c_vc2 { virtual void s0(); virtual void s1(); };
+struct C_00b227c0 { int FUN_00b227c0(); };
+struct C_00b3d330 { int FUN_00b3d330(); };
+struct C_00c2e4e0 { void FUN_00c2e4e0(); };
+struct C_00fef570 { void FUN_00fef570(unsigned int, unsigned int); };
+extern "C" int __stdcall FUN_00b3d300_s00fef5d0(unsigned int);
+extern "C" int __cdecl FUN_00fef670_s00fef5d0(...);
+extern "C" void __cdecl FUN_00fef6b0_s00fef5d0(...);
+
+// @ 0x00fef5d0
+extern "C" void __fastcall FUN_00fef5d0(char* self, int edx_unused)
 {
-    cSimTicker_s00fe_f140* t = (cSimTicker_s00fe_f140*)FUN_00b3d330();
-    t->FUN_54(this);
-    ((cSerializerUser*)FUN_00fef670())->SetSerializer();
-    FUN_00fef6b0();
-    mReq_20.FUN_00fef570(mReq_20.mpBegin, mReq_20.mpEnd);
-    mReq_34.FUN_00fef570(mReq_34.mpBegin, mReq_34.mpEnd);
-    mReq_48.FUN_00fef570(mReq_48.mpBegin, mReq_48.mpEnd);
-    ((cGameNounManager_s00fe_f140*)FUN_00b3d300())->RemoveNounsWithInterface(0x2aa5ada);
-    if (mpField_c0 != 0) {
-        void* p = mpField_c0;
-        mpField_c0 = 0;
-        ((IRefCount*)p)->Release();
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1014;
+    int t1015;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1042;
+    int t1043;
+    int t1047;
+    int t1052;
+    t1002 = (int)((int)(self));
+    t1005 = (int)((C_00b3d330*)((int)(self)))->FUN_00b3d330();
+    t1007 = (int)(t1005);
+    ((il2c_vc0*)(t1007))->s21((int)(t1002));
+    t1014 = (int)FUN_00fef670_s00fef5d0();
+    t1015 = (int)(t1014);
+    ((C_00c2e4e0*)(t1015))->FUN_00c2e4e0();
+    FUN_00fef6b0_s00fef5d0();
+    t1022 = (int)(*(int*)((char*)(t1002) + 36));
+    t1023 = (int)(*(int*)((char*)(t1002) + 32));
+    t1024 = (int)(t1002 + (int)32);
+    ((C_00fef570*)(t1024))->FUN_00fef570((unsigned int)(t1023), (unsigned int)(t1022));
+    t1028 = (int)(*(int*)((char*)(t1002) + 56));
+    t1029 = (int)(*(int*)((char*)(t1002) + 52));
+    t1030 = (int)(t1002 + (int)52);
+    ((C_00fef570*)(t1030))->FUN_00fef570((unsigned int)(t1029), (unsigned int)(t1028));
+    t1034 = (int)(*(int*)((char*)(t1002) + 76));
+    t1035 = (int)(*(int*)((char*)(t1002) + 72));
+    t1036 = (int)(t1002 + (int)72);
+    ((C_00fef570*)(t1036))->FUN_00fef570((unsigned int)(t1035), (unsigned int)(t1034));
+    t1042 = (int)FUN_00b3d300_s00fef5d0((unsigned int)((int)44718810));
+    t1043 = (int)(t1042);
+    ((C_00b227c0*)(t1043))->FUN_00b227c0();
+    t1047 = (int)(*(int*)((char*)(t1002) + 192));
+    if (t1047 != (int)0) {
+        *(int*)((char*)(t1002) + 192) = (int)((int)0);
+        ((il2c_vc1*)(t1047))->s1();
     }
-    if (mpField_c4 != 0) {
-        void* p = mpField_c4;
-        mpField_c4 = 0;
-        ((IRefCount*)p)->Release();
+    t1052 = (int)(*(int*)((char*)(t1002) + 196));
+    if (t1052 != (int)0) {
+        *(int*)((char*)(t1002) + 196) = (int)((int)0);
+        ((il2c_vc2*)(t1052))->s1();
+        return;
     }
+    return;
 }
+// ---- items of slice s00fef5d0 end
 
 // @ 0x00fef670
 void* FUN_00fef670()
@@ -3464,6 +3541,78 @@ void FUN_00fef6b0()
         sHttpRequest->FUN_00(1);
     sHttpRequest = 0;
 }
+
+// ---- items of slice s01396930 begin
+namespace Simulator {
+struct Attribute_s01396930
+{
+    const char* name;            // 0x00
+    uint32_t id;                 // 0x04
+    uint32_t offset;             // 0x08
+    int field_0C;                // 0x0c  (not initialized by the initializer)
+    int field_10;                // 0x10
+    int field_14;                // 0x14
+    void* pCurrentObject;        // 0x18
+    void* setDefaultFunction;    // 0x1c
+    void* offsetFunction;        // 0x20
+    void* readFunction;          // 0x24
+    void* writeFunction;         // 0x28
+    void* readTextFunction;      // 0x2c
+    void* writeTextFunction;     // 0x30
+    void* validateFunction;      // 0x34
+    void* toXmlFunction;         // 0x38
+};
+}
+extern Simulator::Attribute_s01396930 g_15b4aa0[3];   // 0x015b4aa0
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_00675ca0_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00692fb0_1();
+void __cdecl FUN_00693090_0();
+void __cdecl FUN_00694f00_0();
+void __cdecl FUN_00ac8050_0();
+void __cdecl FUN_00b04e00_0();
+void __cdecl FUN_00b1fbf0_0();
+void __cdecl FUN_00b1fbf0_1();
+void __cdecl FUN_00b1fbf0_2();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c2e4e0_1();
+void __cdecl FUN_00c761c0_0();
+void __cdecl FUN_00eafe40_0();
+void __cdecl FUN_00febfb0_0();
+void __cdecl FUN_00feca60_0();
+
+// @ 0x01396930
+void FUN_01396930()
+{
+    { Simulator::Attribute_s01396930 a;
+      a.name = "mMissionID"; a.id = 0x55344212;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694f00_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00675ca0_0;
+      a.offset = 0x0;
+      g_15b4aa0[0] = a; }
+    { Simulator::Attribute_s01396930 a;
+      a.name = "mRequiredBadgeIDs"; a.id = 0x55344213;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b04e00_0; a.writeFunction = (void*)FUN_00c761c0_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00eafe40_0;
+      a.offset = 0x8;
+      g_15b4aa0[1] = a; }
+    { Simulator::Attribute_s01396930 a;
+      a.name = "mRequiredConditions"; a.id = 0x55344214;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00febfb0_0; a.writeFunction = (void*)FUN_00feca60_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_1; a.writeTextFunction = (void*)FUN_00692fb0_1;
+      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00ac8050_0;
+      a.offset = 0x30;
+      g_15b4aa0[2] = a; }
+}
+// ---- items of slice s01396930 end
 
 // @ 0x01396a80
 namespace Simulator {

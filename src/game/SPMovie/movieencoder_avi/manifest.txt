@@ -2,6 +2,7 @@
 ../src/game/SPMovie/movieencoder_avi.cpp  ?NextDataExpected@MovieEncoder_Avi@movie@rw@@QAEIXZ  00fc9950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?AddAudioSamples@MovieEncoder_Avi@movie@rw@@QAEXPAUAudioSamples@23@@Z  00fc9970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?AddVideoFrame@MovieEncoder_Avi@movie@rw@@QAEXPAX@Z  00fc9a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieencoder_avi.cpp  ??_GMovieEncoder_Avi@movie@rw@@UAEPAXI@Z  00fca0b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?BeginEncoding@MovieEncoder_Avi@movie@rw@@QAEXXZ  00fca0e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?AddAVIIndexEntry@MovieEncoder_Avi@movie@rw@@QAEXPBUAviIndexEntry@23@@Z  00fca160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieencoder_avi.cpp  ?FreeAVIIndexEntries@MovieEncoder_Avi@movie@rw@@QAEXXZ  00fca250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

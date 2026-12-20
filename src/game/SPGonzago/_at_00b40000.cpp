@@ -6824,6 +6824,77 @@ void __cdecl FUN_00b4c850(void* obj, void* arg2)
     }
 }
 
+// ---- byte-exact port of 0x00b4c9a0 (IndexTable::DoInsertValue) ----------------
+namespace port_00b4c9a0 {
+struct Value {
+    unsigned first;
+    int      mnData04[9];
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x28
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct Result {
+    Iterator first;
+    bool     second;
+    Result(Node* pNode, Node** pBucket, bool b) : first(pNode, pBucket), second(b) {}
+};
+struct Rehash {
+    bool     first;
+    unsigned second;
+};
+struct RehashPolicy {
+    Rehash GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; // 0x00921440
+};
+struct KeyHash_s00b4c9a0 { unsigned operator()(unsigned k) const { return k; } };
+struct Tag {};
+// eastl::hashtable
+struct IndexTable_s00b4c9a0 {
+    KeyHash_s00b4c9a0 mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Node* DoFindNode(Node* pNode, const unsigned& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+    Node* DoAllocateNode(const Value& value);                       // 0x00b4c6d0
+    void   DoRehash(unsigned nBucketCount);                         // 0x00b3f100
+    Result DoInsertValue(const Value& value, Tag);
+};
+
+// @ 0x00b4c9a0
+Result IndexTable_s00b4c9a0::DoInsertValue(const Value& value, Tag)
+{
+    const unsigned c = mHash(value.first);
+    unsigned       n = c % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[n], value.first);
+    if (pNode == 0) {
+        const Rehash bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        Node* const  pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return Result(pNodeNew, mpBucketArray + n, true);
+    }
+    return Result(pNode, mpBucketArray + n, false);
+}
+}  // namespace port_00b4c9a0
+
 // @ 0x00b4ca60
 void __fastcall FUN_00b4ca60(void* /*self*/, int /*edx*/, void** arr, uint n)
 {
@@ -7119,6 +7190,126 @@ void Sim_s00b4_c270::d140()
     if (ref != 0) ((RefObj_s00b4_c270*)ref)->Release();
 }
 
+// ---- nonmatching reconstruction of slice s00b4d220 (GB1 ctor / phys helpers) --
+namespace ns00b4d220 {
+typedef unsigned int   u32;
+typedef unsigned short u16;
+typedef unsigned char  u8;
+typedef signed   int   i32;
+
+static inline u32  ld32(char* b, u32 off) { return *(u32*)(b + off); }
+static inline void st32(char* b, u32 off, u32 v) { *(u32*)(b + off) = v; }
+static inline u8   ld8 (char* b, u32 off) { return *(u8*)(b + off); }
+static inline void st8 (char* b, u32 off, u8 v) { *(u8*)(b + off) = v; }
+static inline float ldf(char* b, u32 off) { return *(float*)(b + off); }
+static inline void stf (char* b, u32 off, float v) { *(float*)(b + off) = v; }
+
+struct HkObj {
+    void  aef7e0(const float* v);                            // 0x00aef7e0
+    float* aef400();                                         // 0x00aef400
+    i32*  find961(i32* out, i32 key);                        // 0x00496140 ?Find@D961
+    void  c0dd70(const float* src, float v);                  // 0x00c0dd70
+    void  c41d60(const float* v);                            // 0x00c41d60
+    float* politicalID();                                    // 0x0097e850 (returns this+0x10)
+    void  b4d140();                                          // 0x00b4d140
+    void  b72080(int a, int b);                              // 0x00b72080
+    void  b4b1d0(char* a, char* b);                          // 0x00b4b1d0
+    void  b46ff0();                                          // 0x00b46ff0
+    void  b4d930();                                          // 0x00b4d930
+    void* gonzagoCtor();                                     // 0x00b5b960
+};
+
+typedef float* (HkObj::*PMemGetVec)();                        // vt+0x2c / vt+0x68 return a vec3
+typedef u32    (HkObj::*PMemTagInt)(u32 tag);                 // vt+0xb8 tag query
+typedef float* (HkObj::*PMemGetMatrix)();                     // vt+0x30 returns a transform
+typedef void   (HkObj::*PMemSetVec)(const float* v);          // vt+0x38 set position
+
+static inline PMemGetVec    slotGetVec(u32 a)    { PMemGetVec p;    *(u32*)&p = a; return p; }
+static inline PMemTagInt    slotTagInt(u32 a)    { PMemTagInt p;    *(u32*)&p = a; return p; }
+static inline PMemGetMatrix slotGetMatrix(u32 a) { PMemGetMatrix p; *(u32*)&p = a; return p; }
+static inline PMemSetVec    slotSetVec(u32 a)    { PMemSetVec p;    *(u32*)&p = a; return p; }
+
+void* __cdecl ResourceMan_GetManager(void);                 // 0x0067dcd0
+u8    __cdecl Obj_59ab70(const float* v);                   // 0x0059ab70 (point-in-region test)
+void* __cdecl Obj_bbb500(u32 a, u32 b);                     // 0x00bbbe10 thunk -> 0x00bbb500
+void* __cdecl EAAllocate(u32 size, const char* cat, int a, int b, int c, int d); // 0x00f473a0
+void  __cdecl Obj_b5a410(void);                             // 0x00b5a410
+void  __cdecl Obj_b41020(void);                             // 0x00b41020
+
+extern "C" char g_1461330[];
+extern "C" char g_13eb384[];    // 0x013eb384  base vtable
+extern "C" char g_14611e0[];    // 0x014611e0
+extern "C" char g_1461230[];    // 0x01461230
+extern "C" char g_14611dc[];    // 0x014611dc
+extern "C" char g_154df28[];    // 0x0154df28
+extern "C" char g_1461268[];    // 0x01461268  "Simulator/cPhysics"
+extern "C" float g_f1486110;    // 0x01486110
+extern float g_oneF;                     // 0x01485720  (1.0f)
+extern float g_twoF;                     // 0x01470f1c  (2.0f)
+extern float g_4f;                       // 0x013eecd8
+extern char  g_useSabotage;              // 0x0167ecd8
+extern char* g_physObj;                  // 0x0167ecd0
+extern char* g_physPool;                 // 0x0167eb70
+extern char* g_someGlobal;               // 0x0167eb88
+
+// @ 0x00b4d220
+void* __fastcall FUN_00b4d220(char* self)
+{
+    st32(self, 0, (u32)(size_t)g_13eb384);
+    ((HkObj*)(self + 4))->gonzagoCtor();
+
+    stf(self, 0x34, g_f1486110);
+    stf(self, 0x38, g_4f);
+    st32(self + 4, 0, (u32)(size_t)g_14611e0);
+    st32(self, 0, (u32)(size_t)g_1461230);
+    st32(self, 0x8, (u32)(size_t)g_14611dc);
+    st32(self, 0x20, 2);
+    st8(self, 0x24, 1);
+    st8(self, 0x25, 1);
+    st8(self, 0x27, 1);
+    st8(self, 0x30, 1);
+    st8(self, 0x32, 1);
+    st32(self, 0x3c, 0xffffffffu);
+    st8(self, 0x26, 0);
+    st8(self, 0x28, 0);
+    st8(self, 0x31, 0);
+    stf(self, 0x50, g_oneF);
+    stf(self, 0x54, g_twoF);
+    st32(self, 0x44, (u32)(size_t)g_154df28);
+    st32(self, 0x4c, 0);
+    st32(self, 0x58, 0);
+    char* ring = self + 0x78;
+    st32(self, 0x48, 1);
+    st32(self, 0x60, (u32)(size_t)ring);
+    st32(self, 0x64, (u32)(size_t)ring);
+    st32(self, 0x68, (u32)(size_t)(ring + 0x400));
+    st32(self, 0x74, 0);
+    st32(self, 0x478, 0);
+    char t;
+    ((HkObj*)(self + 0x47c))->b4b1d0(&t, &t);
+    stf(self, 0x14d8, g_oneF);
+    stf(self, 0x14dc, g_twoF);
+    st32(self, 0x14d0, 1);
+    st32(self, 0x14cc, (u32)(size_t)g_154df28);
+    st32(self, 0x14d4, 0);
+    st32(self, 0x14e0, 0);
+    g_someGlobal = 0;
+    Obj_b5a410();
+    ((HkObj*)self)->b4d930();
+    char* pool = (char*)EAAllocate(0xbc, g_1461268, 0, 0, 0, 0);
+    if (pool) { ((HkObj*)pool)->b46ff0(); }
+    else pool = 0;
+    g_physPool = pool;
+    *(u32*)pool = 0;
+    *(u32*)(g_physPool + 4) = (u32)(size_t)Obj_bbb500(0x1000, 0x1000);
+    ((HkObj*)(g_physPool + 8))->b72080(0x3c, 0x800);
+    ((HkObj*)(g_physPool + 0x3c))->b72080(0x138, 0x1000);
+    ((HkObj*)self)->b4d140();
+    Obj_b41020();
+    return self;
+}
+}  // namespace ns00b4d220
+
 // @ 0x00b4d3f0
 void* Blk50::copyFrom(const void* src)
 {
@@ -7254,6 +7445,40 @@ void __fastcall FUN_00b4d770(char* self)
     } while (self);
 }
 
+// ---- support for byte-exact 0x00b4d7a0 / 0x00b4d820 (slice s00b4d220) --------
+extern "C" char g_1461330[];       // 0x01461330  hkSimpleShapePhantom vtable
+extern float g_40f;                // 0x013eecd8
+struct PropertyValue_s00b4d7a0 {
+    unsigned __int64 m_data;
+    PropertyValue_s00b4d7a0(float f) {
+        union { float f; u32 u; } v;
+        v.f = f;
+        m_data = v.u;
+    }
+    PropertyValue_s00b4d7a0(int i) : m_data((__int64)i) {}
+};
+struct HkObj_s00b4d7a0 {
+    void hkAddProperty(u32 a, PropertyValue_s00b4d7a0 v);          // 0x010825a0
+    void hkPhantomCtor(const void* shape, const void* xform, u32 a); // 0x0108c750
+};
+
+// @ 0x00b4d7a0
+void __cdecl FUN_00b4d7a0(char* self, float volume, u8 solid)
+{
+    ((HkObj_s00b4d7a0*)self)->hkAddProperty(2, PropertyValue_s00b4d7a0(volume));
+    ((HkObj_s00b4d7a0*)self)->hkAddProperty(3, powf((volume * 3.0f) / (g_40f * 4.0f), 1.0f / 3.0f));
+    ((HkObj_s00b4d7a0*)self)->hkAddProperty(8, PropertyValue_s00b4d7a0(solid ? 1 : 0));
+}
+
+// @ 0x00b4d820
+void* __fastcall FUN_00b4d820(char* self, int, const void* shape, const void* xform, u32 a)
+{
+    ((HkObj_s00b4d7a0*)self)->hkPhantomCtor(shape, xform, a);
+    *(u32*)(self + 0) = (unsigned)g_1461330;
+    *(u8*)(self + 0x130) = 0;
+    return self;
+}
+
 // @ 0x00b4d850
 void __fastcall FUN_00b4d850(char* self, int, char* c)
 {
@@ -7334,6 +7559,103 @@ extern "C" int __fastcall FUN_00b4d980(char* self, int edx_unused, int a4)
     t1021 = (int)(t1002);
     return (int)(t1021);
 }
+
+// ---- nonmatching reconstruction of slice s00b4d220 (capsule helpers) ---------
+namespace ns00b4d220 {
+
+extern "C" float g_167ecf4[];         // 0x0167ecf4
+
+// @ 0x00b4da40
+u32 __cdecl FUN_00b4da40(float* p)
+{
+    float d1 = p[0x11] - p[0x15];
+    float d2 = p[0x12] - p[0x16];
+    float d3 = p[0x10] - p[0x14];
+    float d4 = p[0x13] - p[0x17];
+
+    float inv = 0.0f;
+    float dot = d1 * d1 + d2 * d2 + d3 * d3;
+    if (dot != 0.0f) inv = 1.0f / (float)sqrtf(dot);
+
+    float e1 = d1 * inv;
+    float e2 = d2 * inv;
+    float e3 = d3 * inv;
+    float e4 = d4 * inv;
+
+    float a1 = p[8]  - p[0xc];
+    float a2 = p[9]  - p[0xd];
+    float a3 = p[10] - p[0xe];
+
+    p[0x28] = (float)sqrtf(a1 * a1 + a2 * a2 + a3 * a3);
+
+    float k = 1.0f / p[0x18] + 1.0f / p[0x19];
+    float s = -(p[0x1a] + 1.0f);
+    float num = (a3 * s) * e3 + (a2 * s) * e2 + (a1 * s) * e1;
+    float den = (p[2] * (p[2] * k) + p[1] * (p[1] * k)) + p[0] * (p[0] * k);
+    p[0x1c] = num / den;
+
+    float j = p[0x1c] * (1.0f / p[0x18]);
+    p[0x20] = j * e1;
+    p[0x21] = j * e2;
+    p[0x22] = j * e3;
+    p[0x23] = j * e4;
+
+    float j2 = -(p[0x1c] * (1.0f / p[0x19]));
+    p[0x24] = j2 * e1;
+    p[0x25] = j2 * e2;
+    p[0x26] = j2 * e3;
+    p[0x27] = j2 * e4;
+
+    if (p[0x22] * e3 + p[0x21] * e2 + p[0x20] * e1 < 0.0f) {
+        p[0x23] = 0.0f; p[0x22] = 0.0f; p[0x21] = 0.0f; p[0x20] = 0.0f;
+    }
+    if (0.0f < p[0x26] * e3 + p[0x25] * e2 + p[0x24] * e1) {
+        p[0x27] = 0.0f; p[0x26] = 0.0f; p[0x25] = 0.0f; p[0x24] = 0.0f;
+    }
+    return p[0x1c] != 0.0f ? 1u : 0u;
+}
+
+// @ 0x00b4dd70
+void __cdecl FUN_00b4dd70(char* obj, char* gamedata)
+{
+    typedef void (__thiscall *Fn)(char*);
+    if (!gamedata) return;
+
+    u32 haveObj = obj ? (((HkObj*)obj)->*(PMemTagInt)slotTagInt(*(u32*)obj + 0xb8))(0x116dd1bu) : 0;
+
+    if (ld8(obj, 0xa4) == 1) {
+        float* m = (((HkObj*)obj)->*(PMemGetVec)slotGetVec(*(u32*)obj + 0x2c))();
+        float v[4];
+        v[0] = m[0]; v[1] = m[1]; v[2] = m[2]; v[3] = 0.0f;
+        ((HkObj*)gamedata)->aef7e0(v);
+    } else {
+        float* p = ((HkObj*)gamedata)->politicalID();
+        float v[3];
+        v[0] = p[0]; v[1] = p[1]; v[2] = p[2];
+        if (Obj_59ab70(v)) {
+            (((HkObj*)obj)->*(PMemSetVec)slotSetVec(*(u32*)obj + 0x38))(v);
+        }
+        st8(obj, 0x77, *(i32*)(gamedata + 0xcc) > 0);
+    }
+
+    u32 tag = (((HkObj*)obj)->*(PMemTagInt)slotTagInt(*(u32*)obj + 0xb8))(0xce9f6639u);
+    st8(obj, 0xa4, 0);
+    if (tag) {
+        float v = ldf(gamedata, 0x140);
+        const float* src = (const float*)(gamedata + 0x100);
+        ((HkObj*)(size_t)tag)->c0dd70(src, v);
+    }
+
+    if (haveObj) {
+        float* p = ((HkObj*)obj)->aef400();
+        float v[3];
+        v[0] = p[0]; v[1] = p[1]; v[2] = p[2];
+        const float* arg = v;
+        if (!Obj_59ab70(v)) arg = (const float*)g_167ecf4;
+        ((HkObj*)(size_t)haveObj)->c41d60(arg);
+    }
+}
+}  // namespace ns00b4d220
 
 // @ 0x00b4dee0
 void __cdecl FUN_00b4dee0(char* self, u8 flag, float* out)

@@ -718,6 +718,9 @@ void SP::cSPBadgeManager::FUN_00fe3cc0(void* pCard)
     }
 }
 
+// @ 0x00fe3d20
+const char* __stdcall FUN_00fe3d20(int) { return "B"; }
+
 // @ 0x00fe3d30
 const wchar_t* __cdecl FUN_00fe3d30(volatile unsigned int nType)
 {

@@ -19,3 +19,5 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5da10@SP@@YA_NPAUMission@1@PAH@Z  00c5da10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Init@cSPRaidEvent@@QAE_NXZ  00c5b600  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?UpdateFromPlanet@cPlanetMission@@QAEXXZ  00c5b280  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  @FUN_00c5b210@12  00c5b210  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?InitRaidPlunderAttributes@Simulator@@YAXXZ  01347830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

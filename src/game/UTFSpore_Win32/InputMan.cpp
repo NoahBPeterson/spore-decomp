@@ -12,6 +12,8 @@ extern "C" __declspec(dllimport) int __stdcall GetKeyboardState(unsigned char* l
 extern "C" __declspec(dllimport) int __stdcall GetCursorPos(void* lpPoint);
 extern "C" __declspec(dllimport) int __stdcall SetCursorPos(int x, int y);
 extern "C" __declspec(dllimport) int __stdcall GetSystemMetrics(int nIndex);
+extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* h, const char* name);
 #include <math.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -80,6 +82,10 @@ struct XINPUT_STATE_ {
     XINPUT_GAMEPAD_ Gamepad;
 };
 extern unsigned long (__stdcall *g_XInputGetState)(unsigned long, XINPUT_STATE_*);        // 0x1667a5c
+extern unsigned long (__stdcall *g_XInputSetState)(unsigned long, void*);                 // 0x1667a60
+extern unsigned long (__stdcall *g_XInputGetCapabilities)(unsigned long, unsigned long, void*); // 0x1667a64
+extern unsigned long (__stdcall *g_XInputGetDSoundAudioDeviceGuids)(unsigned long, void*, void*); // 0x1667a68
+extern bool g_bXInputInitialized;                                                          // 0x1667a71
 namespace EA {
 namespace Input {
 class InputMan;
@@ -952,6 +958,26 @@ bool EA::Input::Mouse::GetButtons(unsigned char* out)
     for (int i = 0; i < 5; ++i)
         out[i] = IsMouseButtonDown(1000 + i);
     return true;
+}
+
+// @ 0x008d3080
+bool InitXInputFunctions()
+{
+    if (!g_bXInputInitialized) {
+        g_bXInputInitialized = true;
+        void* h = LoadLibraryA("xinput9_1_0.dll");
+        if (!h)
+            h = LoadLibraryA("xinput1_1.dll");
+        if (!h)
+            h = LoadLibraryA("xinput9_1_0.dll");
+        if (h) {
+            g_XInputGetState = (unsigned long (__stdcall *)(unsigned long, XINPUT_STATE_*))GetProcAddress(h, "XInputGetState");
+            g_XInputSetState = (unsigned long (__stdcall *)(unsigned long, void*))GetProcAddress(h, "XInputSetState");
+            g_XInputGetCapabilities = (unsigned long (__stdcall *)(unsigned long, unsigned long, void*))GetProcAddress(h, "XInputGetCapabilities");
+            g_XInputGetDSoundAudioDeviceGuids = (unsigned long (__stdcall *)(unsigned long, void*, void*))GetProcAddress(h, "XInputGetDSoundAudioDeviceGuids");
+        }
+    }
+    return g_XInputGetState != 0;
 }
 
 // @ 0x008d3130
