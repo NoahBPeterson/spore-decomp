@@ -739,6 +739,37 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     return;
 }
 
+struct SysGuiBase_008e2c10 {
+    virtual void Slot00();
+    unsigned int mData[17];
+    SysGuiBase_008e2c10(void* document, int type, const wchar_t* name);   // 0x008e5370
+};
+struct SysGui_008e2c10 : SysGuiBase_008e2c10 {
+    virtual void Slot00();
+    SysGui_008e2c10(void* document, const wchar_t* name) : SysGuiBase_008e2c10(document, 9, name) {}
+};
+inline void* operator new(size_t size, StackAllocator& allocator) throw() { return RawAlloc(&allocator, size); }
+struct ObjectElement_008e2c10 {
+    unsigned int mData[17];
+    ObjectElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2b60
+};
+struct FormElement_008e2c10 {
+    unsigned int mData[18];
+    FormElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2990
+};
+struct ControlElement_008e2c10 {
+    unsigned int mData[20];
+    ControlElement_008e2c10(void* document, const wchar_t* name);   // 0x008e2960
+};
+struct PlainElement_008e2c10 {
+    unsigned int mData[17];
+    PlainElement_008e2c10(void* document, const wchar_t* name);   // 0x008e4940
+};
+struct ElementPool_008e2c10 {
+    StackAllocator mAllocator;
+};
+inline void* operator new(size_t size, ElementPool_008e2c10& pool) throw() { return AllocBlock(size, &pool.mAllocator); }
+static inline bool IsTag_008e2c10(const wchar_t* name, const wchar_t* tag) { return _wcsicmp(name, tag) == 0; }
 // @ 0x008e2c10
 void* DocumentExt::CreateElement(const wchar_t* name, const AttrSrc* attrs, unsigned nAttrs, bool convert)
 {
@@ -746,42 +777,25 @@ void* DocumentExt::CreateElement(const wchar_t* name, const AttrSrc* attrs, unsi
         name = AppendWStr(name, -1);
     if (!name)
         return 0;
-    void* e;
-    if (_wcsicmp(name, gTagSysGui) == 0) {
-        e = RawAlloc(&mAllocator, 0x48);
-        if (!e)
-            return 0;
-        new (e) ElemSysGui(this, 9, name);
-        *(void**)e = vtbl_ElemSysGui;
-    } else if (_wcsicmp(name, gTagObject) == 0) {
-        e = AllocBlock(0x44, &mAllocator);
-        if (!e)
-            return 0;
-        e = new (e) D2b6(this, (void*)name);
-    } else if (_wcsicmp(name, gTagForm) == 0) {
-        e = AllocBlock(0x48, &mAllocator);
-        if (!e)
-            return 0;
-        e = new (e) D29b(this, (void*)name);
-    } else if (_wcsicmp(name, gTagInput) == 0 || _wcsicmp(name, gTagButton) == 0 ||
-               _wcsicmp(name, gTagSelect) == 0 || _wcsicmp(name, gTagTextArea) == 0) {
-        e = AllocBlock(0x50, &mAllocator);
-        if (!e)
-            return 0;
-        e = new (e) D29a(this, (void*)name);
-    } else {
-        e = AllocBlock(0x44, &mAllocator);
-        if (!e)
-            return 0;
-        e = new (e) ElemDefault(this, name);
-    }
-    if (e && nAttrs > 0) {
+    Element* element;
+    if (IsTag_008e2c10(name, gTagSysGui))
+        element = (Element*)new (mAllocator) SysGui_008e2c10(this, name);
+    else if (IsTag_008e2c10(name, gTagObject))
+        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) ObjectElement_008e2c10(this, name);
+    else if (IsTag_008e2c10(name, gTagForm))
+        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) FormElement_008e2c10(this, name);
+    else if (IsTag_008e2c10(name, gTagInput) || IsTag_008e2c10(name, gTagButton) || IsTag_008e2c10(name, gTagSelect) || IsTag_008e2c10(name, gTagTextArea))
+        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) ControlElement_008e2c10(this, name);
+    else
+        element = (Element*)new ((ElementPool_008e2c10&)mAllocator) PlainElement_008e2c10(this, name);
+    if (element && nAttrs > 0) {
         do {
-            ((Element*)e)->AppendAttr(CreateDer43(attrs->name, attrs->value, convert));
+            Der43* const attribute = CreateDer43(attrs->name, attrs->value, convert);
+            element->AppendAttr(attribute);
             ++attrs;
         } while (--nAttrs);
     }
-    return e;
+    return element;
 }
 
 // @ 0x008e2dd0
