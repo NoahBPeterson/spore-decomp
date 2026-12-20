@@ -2,3 +2,4 @@
 slices/s0083c900/s0083c900.cpp  ?CeilToFloat@@YAMM@Z  0083ce70  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0083c900/s0083c900.cpp  ?SetCommand@CmdInstaller@@QAEXPBDPAUICommand@@@Z  0083cc30  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0083c900/s0083c900.cpp  ?FindValue@Owner@port_0083ca00@@QAEPAXPBD@Z  0083ca00  /O2 /MD /Gy /TP
+slices/s0083c900/s0083c900.cpp  ?HashmapFileNotifyLookup@port_0083cb70@@YIHPAHHH@Z  0083cb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

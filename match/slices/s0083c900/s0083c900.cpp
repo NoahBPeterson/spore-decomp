@@ -214,26 +214,6 @@ void __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount) {
 }
 
 // ===========================================================================
-// 0x0083cb70  hash_map<string, AutoRefCount<cICommand>>::operator[]
-// ===========================================================================
-// @ 0x0083cb70
-void* HashCmdMap::Lookup(const void* key) {
-    ExprFindIt it;
-    ((ExprHashTable*)this)->find(&it, key);
-    CmdNode* node = (CmdNode*)it.mpNode;
-    if (node != mpBucketArray[mnBucketCount])
-        return (char*)node + 0x10;
-    int* dflt = 0;
-    {
-        CmdPair pair;
-        CmdPair* pv = pair.ctor((const eastl::string8*)key, &dflt);
-        ExprFindIt inserted;
-        ((HashCmdTable*)this)->Insert(&inserted, (const void**)pv, false);
-        return (char*)inserted.mpNode + 0x10;
-    }
-}
-
-// ===========================================================================
 // 0x0083cc30  install a command under (case-insensitive) name
 // ===========================================================================
 // The command installer object: the two values handed to each command's vtable
@@ -683,3 +663,90 @@ void* Owner::FindValue(const char* pName)
     return 0;
 }
 }  // namespace port_0083ca00
+
+// ---------------------------------------------------------------------------
+// 0x0083cb70: the same code as 0x0083cb70, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+namespace port_0083cb70 {
+struct FileChangeNotificationRef {
+    virtual ~FileChangeNotificationRef();
+    char         mNotificationData[0x23c];
+    volatile int mRefCount; // +0x240
+
+    int Release()
+    {
+        int count = --mRefCount;
+        if (count == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+        return count;
+    }
+};
+
+struct FileNotifyRefPtr {
+    FileChangeNotificationRef* p;
+    __forceinline ~FileNotifyRefPtr()
+    {
+        if (p) p->Release();
+    }
+};
+
+struct FileNotifyKeyBuf {
+    int mBegin, mEnd, mCap;
+    __forceinline ~FileNotifyKeyBuf()
+    {
+        if ((mCap - mBegin) > 1 && mBegin)
+            operator delete[]((void*)mBegin);
+    }
+};
+
+struct FileNotifyHashNode {
+    FileNotifyKeyBuf mKey;       // +0x00
+    int              mReserved;  // +0x0c
+    FileNotifyRefPtr mValue;     // +0x10
+    FileNotifyHashNode(const void* key, FileNotifyRefPtr* val);   // 0x0067ee60 thiscall, ret 8
+    __declspec(noinline) ~FileNotifyHashNode();
+};
+struct FileNotifyIter_83ff30 {
+    int node;
+    int bucket;
+    FileNotifyIter_83ff30() {}
+    FileNotifyIter_83ff30(int n, int b) : node(n), bucket(b) {}
+};
+struct FileNotifyPair_83ff30 {
+    FileNotifyIter_83ff30 first;
+    bool second;
+};
+struct HashTag_83ff30 {};
+struct HashmapFileNotifyThis_83ff30 {
+    int  mPad0;       // +0x00
+    int* mpBuckets;   // +0x04
+    int  mnBuckets;   // +0x08
+    FileNotifyIter_83ff30 FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
+    __declspec(noalias) FileNotifyPair_83ff30 FUN_0083c900(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083c900 thiscall, ret 0xc
+    FileNotifyIter_83ff30 end() {
+        int* b = mpBuckets + mnBuckets;
+        return FileNotifyIter_83ff30(*b, (int)b);
+    }
+    FileNotifyPair_83ff30 insert(const FileNotifyHashNode& value) {
+        return FUN_0083c900(value, HashTag_83ff30());
+    }
+};
+
+// @ 0x0083cb70
+int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
+{
+    struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
+    HashmapFileNotifyThis_83ff30* m = (HashmapFileNotifyThis_83ff30*)self;
+    {
+        FileNotifyIter_83ff30 it = m->FUN_007e2ea0((const void*)key);
+        if (it.node != m->end().node)
+            return it.node + 0x10;
+    }
+    ZeroRef zero;
+    return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
+}
+}  // namespace port_0083cb70

@@ -1,3 +1,4 @@
 slices/s00ba9810/s00ba9810.cpp  ?EraseKey@cFeedbackTree@@QAEHI@Z  00baa110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00ba9810/s00ba9810.cpp  ?FUN_00baa810@Swarm@EA@SP@port_00baa810@@YAPAUV3_baa810@1234@PAU51234@0U51234@P6A_NPBU51234@2@Z@Z  00baa810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00ba9810/s00ba9810.cpp  ?uninitialized_fill_n@port_00ba9960@@YAXPAUItemVector@1@IABU21@@Z  00ba9960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+slices/s00ba9810/s00ba9810.cpp  ?uninitialized_copy_impl@port_00ba98b0@@YA?AU?$GenericIterator@PAUItemVector@port_00ba98b0@@@1@U?$GenericIterator@PBUItemVector@port_00ba98b0@@@1@0U21@UTag@1@@Z  00ba98b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

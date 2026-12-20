@@ -568,50 +568,6 @@ void __cdecl DequeOnInsertFront();                                  // 0xc92b70
 void __cdecl DequeOnInsertBack();                                   // 0xabf980
 
 // ---------------------------------------------------------------------------
-// @ 0x00c95660
-cTextureAsyncQueueEntry* __thiscall cTextureAsyncQueue::Insert(DequeIter2* pResult, DequeIter2 pos,
-                                                              const cTextureAsyncQueueEntry& value)
-{
-    if (pos.mpCurrent == pos.mpLast) {
-        // the iterator sits past the end of its block: move to the start of the next one
-        pos.mpBlock = *(void**)pos.mpBlock;
-        pos.mpFirst = pos.mpBlock;
-        pos.mpCurrent = pos.mpBlock;
-        pos.mpLast = (char*)pos.mpBlock + 0x100;
-    }
-
-    const int index = ((int)((char*)mpBlocks - (char*)mpBlockEnd) >> 2) * 0x40
-                    + ((int)((char*)mpEnd - (char*)mpBegin) >> 2) - 0x40
-                    + ((int)((char*)pos.mpCurrent - (char*)pos.mpBlock) >> 2);
-
-    const int lastIndex = ((int)((char*)mpLastBlock - (char*)mpBlockEnd) >> 2) * 0x40
-                        + ((int)((char*)mpBlockBegin - (char*)mpBlocks) >> 2)
-                        + ((int)((char*)mpEnd - (char*)mpBegin) >> 2);
-
-    if (index < lastIndex / 2) {
-        DequeInsertFront((cTextureAsyncQueueEntry*)pos.mpCurrent, &value, mpBegin);
-        DequeOnInsertFront();
-    } else {
-        cTextureAsyncQueueEntry first = *mpBegin;
-        DequeInsertBack((cTextureAsyncQueueEntry*)pos.mpCurrent, &value, mpEnd);
-        DequeOnInsertBack();
-        (void)first;
-    }
-
-    DequeIter2 result;
-    result.mpBlock = mpBegin;
-    result.mpFirst = mpCapacity;
-    result.mpCurrent = mpEnd;
-    result.mpLast = mpBlocks;
-    result += index;
-    pResult->mpBlock = result.mpBlock;
-    pResult->mpCurrent = result.mpCurrent;
-    pResult->mpFirst = result.mpFirst;
-    pResult->mpLast = result.mpLast;
-    return (cTextureAsyncQueueEntry*)pResult;
-}
-
-// ---------------------------------------------------------------------------
 // resource stream reading
 // ---------------------------------------------------------------------------
 struct cResourceReader {
@@ -736,3 +692,122 @@ RecVec* RecVec::assignMove(const RecVec& src)
     return this;
 }
 }  // namespace port_00c94c30
+
+// ---------------------------------------------------------------------------
+// 0x00c95660: the same code as 0x00c95660, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+namespace port_00c95660 {
+struct Allocator { char pad; };
+struct RefCounted {
+    virtual void Delete(unsigned char flags);
+    void AddRef() { _InterlockedExchangeAdd((volatile long*)((char*)this + 4), 1); }
+    void Release() {
+        if (_InterlockedExchangeAdd((volatile long*)((char*)this + 4), -1) == 1) {
+            _InterlockedExchange((volatile long*)((char*)this + 4), 1);
+            Delete(1);
+        }
+    }
+};
+struct TransactionPtr {
+    RefCounted* mpObject;
+    TransactionPtr() : mpObject(0) {}
+    TransactionPtr(const TransactionPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~TransactionPtr() { if (mpObject) mpObject->Release(); }
+    TransactionPtr& operator=(const TransactionPtr& x) {
+        RefCounted* const pNew = x.mpObject;
+        if (pNew != mpObject) {
+            RefCounted* const pOld = mpObject;
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void FUN_007a9a80();   // 0x007a9a80 DequeIterator::operator+=
+extern "C" void FUN_00c92b70();   // 0x00c92b70 deque::pop_front
+extern "C" void FUN_00abf980();   // 0x00abf980 deque::pop_back
+template <class T, int kSubarraySize = 64>
+struct DequeIterator_s0060_ea40 {
+    T* mpCurrent;
+    T* mpBegin;
+    T* mpEnd;
+    T** mpCurrentArrayPtr;
+    DequeIterator_s0060_ea40() {}
+    DequeIterator_s0060_ea40(const DequeIterator_s0060_ea40& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    void SetSubarray(T** p) {
+        mpCurrentArrayPtr = p;
+        mpBegin = *p;
+        mpEnd = mpBegin + kSubarraySize;
+    }
+    DequeIterator_s0060_ea40& operator++() {
+        if (++mpCurrent == mpEnd) {
+            SetSubarray(mpCurrentArrayPtr + 1);
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    DequeIterator_s0060_ea40& operator--() {
+        if (mpCurrent == mpBegin) {
+            SetSubarray(mpCurrentArrayPtr - 1);
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+    DequeIterator_s0060_ea40& operator+=(int n) {  // 0x007a9a80
+        return *((DequeIterator_s0060_ea40*(__thiscall*)(DequeIterator_s0060_ea40*, int))FUN_007a9a80)(this, n);
+    }
+    DequeIterator_s0060_ea40 operator+(int n) const { return DequeIterator_s0060_ea40(*this).operator+=(n); }
+    int operator-(const DequeIterator_s0060_ea40& x) const {
+        return kSubarraySize * ((int)(mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1)
+             + (int)(mpCurrent - mpBegin) + (int)(x.mpEnd - x.mpCurrent);
+    }
+    struct NoRelocTag { NoRelocTag() {} };
+    DequeIterator_s0060_ea40 copy(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);           // 0x00c94e50
+    void copy_backward(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);                      // 0x00bff1b0
+};
+template <class T>
+inline bool operator==(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent == b.mpCurrent; }
+template <class T>
+inline bool operator!=(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent != b.mpCurrent; }
+template <class T, int kSubarraySize = 64>
+struct deque {
+    typedef DequeIterator_s0060_ea40<T, kSubarraySize> iterator;
+    T** mpPtrArray;
+    uint32_t mnPtrArraySize;
+    iterator mItBegin;
+    iterator mItEnd;
+    Allocator mAllocator;
+    enum Side { kSideFront, kSideBack };
+    void DoReallocPtrArray(uint32_t nAdditionalCapacity, Side allocationSide);
+    void erase(iterator first, iterator last);
+    void PushSlow(const T& value, bool bFront);
+    uint32_t size() const { return (uint32_t)(mItEnd - mItBegin); }
+    void pop_front() { ((void(__thiscall*)(deque*))FUN_00c92b70)(this); }  // 0x00c92b70
+    void pop_back() { ((void(__thiscall*)(deque*))FUN_00abf980)(this); }    // 0x00abf980
+    iterator erase(iterator position);  // 0x00c95660
+};
+// @ 0x00c95660
+template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator deque<T, kSubarraySize>::erase(iterator position)
+{
+    int i;
+    {   // itNext's scope ends before the return: retail builds the returned iterator in its stack slot
+        iterator itNext(position);
+        ++itNext;
+        i = (int)(position - mItBegin);
+        if (i < (int)(size() / 2)) {
+            itNext.copy_backward(mItBegin, position, typename iterator::NoRelocTag());
+            pop_front();
+        } else {
+            position.copy(itNext, mItEnd, typename iterator::NoRelocTag());
+            pop_back();
+        }
+    }
+    return mItBegin + i;
+}
+template deque<TransactionPtr>::iterator deque<TransactionPtr>::erase(deque<TransactionPtr>::iterator);
+}  // namespace port_00c95660

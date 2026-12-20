@@ -460,89 +460,6 @@ void State::SetWindow(IObj* np) {
     ((EvBase*)this)->SetValue((int)np);
 }
 
-// @ 0x007fe130
-int State::Refresh() {
-    void** slot = (void**)((char*)this + 0x40);
-    if (*slot != 0) {
-        if (VCallI(*slot, 0x10) == 0 ||
-            (*(int*)((char*)this + 0x44) != 0x7fffffff &&
-             VCallI(*slot, 0x1c) != *(int*)((char*)this + 0x44))) {
-            void* p = *slot;
-            if (p != 0) {
-                *slot = 0;
-                VCallV(p, 4);
-            }
-        }
-    }
-    if (*slot != 0)
-        goto done;
-    {
-        unsigned kind = *(unsigned*)((char*)this + 0x4c);
-        if (kind == 3) {
-            void* w = *(void**)((char*)this + 0x38);
-            void* np = w ? VCallR(w, 0x58) : 0;
-            void* old = *slot;
-            if (np != old) {
-                if (np) VCallV(np, 0);
-                *slot = np;
-                if (old) VCallV(old, 4);
-            }
-            if (VCallI(*slot, 0x10) != 0)
-                goto done;
-            if (*slot != 0) {
-                void* p = *slot;
-                *slot = 0;
-                VCallV(p, 4);
-            }
-        } else if (*(int*)((char*)this + 0x44) == 0x7fffffff) {
-            void* w = *(void**)((char*)this + 0x38);
-            if (w != 0) {
-                void* np = VCallR(w, 0x1c);
-                if (np != 0 && VCallI(np, 0x10) != 0)
-                    ((TC_b5f950*)((char*)this + 0x40))->FUN_b5f950(np);
-            }
-        } else if (kind == 0) {
-            void* w = *(void**)((char*)this + 0x38);
-            if (VCallR(w, 0x1c) != 0) {
-                void* e = VCallR(VCallR(w, 0x1c), 0x14);
-                if (e != 0 && VCallI(e, 4) != 0) {
-                    void* r = VCallR(e, 4);
-                    void* v = ((void*(__thiscall*)(void*, int, int))
-                               (*(void**)((char*)*(void**)r + 0xf0)))(r, *(int*)((char*)this + 0x44), 1);
-                    ((TC_b5f950*)((char*)this + 0x40))->FUN_b5f950(v);
-                }
-            }
-        } else if (kind == 1) {
-            void* w = *(void**)((char*)this + 0x38);
-            if (w != 0) {
-                void* np = VCallR(w, 0x1c);
-                if (np != 0) {
-                    void* it = VCallR(np, 0x10);
-                    while (it != 0) {
-                        if (*slot != 0)
-                            goto done;
-                        if (VCallI(it, 0x1c) == *(int*)((char*)this + 0x44))
-                            ((TC_b5f950*)((char*)this + 0x40))->FUN_b5f950(it);
-                        it = VCallR(it, 0x10);
-                    }
-                }
-            }
-        } else if (kind == 2) {
-            void* w = *(void**)((char*)this + 0x38);
-            if (w != 0) {
-                void* r = VCallR(w, 0x1c);
-                if (r != 0) {
-                    void* v = ((void*(__thiscall*)(void*, int, int))
-                               (*(void**)((char*)*(void**)r + 0xf0)))(r, *(int*)((char*)this + 0x44), 1);
-                    ((TC_b5f950*)((char*)this + 0x40))->FUN_b5f950(v);
-                }
-            }
-        }
-    }
-done:
-    return (int)(intptr_t)*slot;
-}
-
 // @ 0x007fe3f0
 bool State::Activate(int v) {
     char before = VCallB(this, 0x18);
@@ -982,3 +899,116 @@ void* WinEvent::DeletingDtor(unsigned char flags) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x007fe130: the same code as 0x007ffa50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007fe130 {
+struct PredWindow {  // the slots PredState::Refresh calls
+    virtual void AddRef();                              // +0x00
+    virtual void Release();                             // +0x04
+    virtual void v08(); virtual void v0c();
+    virtual PredWindow* GetParent();                    // +0x10
+    virtual PredWindow* GetManager();                   // +0x14
+    virtual void v18();
+    virtual unsigned GetControlID();                    // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4();
+    virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual PredWindow* FindWindowByID(unsigned id, bool recurse);  // +0xf0
+};
+struct PredManager {
+    virtual void m00();
+    virtual PredWindow* GetMainWindow();                // +0x04
+};
+struct PredEvent {
+    virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c(); virtual void e10(); virtual void e14();
+    virtual void e18();
+    virtual PredWindow* GetWindow();                    // +0x1c
+    virtual void e20(); virtual void e24(); virtual void e28(); virtual void e2c(); virtual void e30(); virtual void e34();
+    virtual void e38(); virtual void e3c(); virtual void e40(); virtual void e44(); virtual void e48(); virtual void e4c();
+    virtual void e50(); virtual void e54();
+    virtual PredWindow* GetEventWindow();               // +0x58
+};
+struct PredWindowRef {                                  // EA::AutoRefCount<IWindow>
+    PredWindow* mpObject;
+    void Assign(PredWindow* p);                         // 0x00b5f950 (operator=)
+    void Reset() { if (mpObject) { PredWindow* const p = mpObject; mpObject = 0; p->Release(); } }
+    void Set(PredWindow* p) {
+        if (p != mpObject) {
+            PredWindow* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+    }
+};
+struct PredState {
+    char pad0[0x38];
+    void* mpEvent;            // +0x38
+    unsigned mWinStateQuery;  // +0x3c
+    void* mpQueryWindow;      // +0x40
+    unsigned mQueryWindowId;  // +0x44
+    unsigned mQueryHexParam;  // +0x48
+    unsigned mRelationToWindow; // +0x4c
+    int Refresh();
+};
+
+// @ 0x007fe130
+int PredState::Refresh()
+{
+    PredWindowRef& window = *(PredWindowRef*)&mpQueryWindow;
+
+    if (window.mpObject && (!window.mpObject->GetParent() ||
+        (mQueryWindowId != 0x7fffffff && window.mpObject->GetControlID() != mQueryWindowId)))
+        window.Reset();
+    if (mpQueryWindow == 0) {
+        if (mRelationToWindow == 3) {
+            window.Set(((PredEvent*)mpEvent) ? ((PredEvent*)mpEvent)->GetEventWindow() : 0);
+            if (!window.mpObject->GetParent())
+                window.Reset();
+        } else if (mQueryWindowId == 0x7fffffff) {
+            if (((PredEvent*)mpEvent)) {
+                PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                if (w && w->GetParent())
+                    window.Assign(w);
+            }
+        } else {
+            switch (mRelationToWindow) {
+            case 0:
+                if (((PredEvent*)mpEvent)->GetWindow()) {
+                    PredManager* manager = (PredManager*)((PredEvent*)mpEvent)->GetWindow()->GetManager();
+                    if (manager && manager->GetMainWindow())
+                        window.Assign(manager->GetMainWindow()->FindWindowByID(mQueryWindowId, true));
+                }
+                break;
+            case 1:
+                if (((PredEvent*)mpEvent)) {
+                    PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                    if (w) {
+                        for (w = w->GetParent(); w && !window.mpObject; w = w->GetParent()) {
+                            if (w->GetControlID() == mQueryWindowId)
+                                window.Assign(w);
+                        }
+                    }
+                }
+                break;
+            case 2:
+                if (((PredEvent*)mpEvent)) {
+                    PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                    if (w)
+                        window.Assign(w->FindWindowByID(mQueryWindowId, true));
+                }
+                break;
+            }
+        }
+    }
+    return (int)(intptr_t)window.mpObject;
+}
+}  // namespace port_007fe130

@@ -586,41 +586,6 @@ struct TblA {
     void* DoInsertValue(void* out, const void* v, int tag);     // 0xb51840
 };
 
-// @ 0x00b51780
-RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
-{
-    u32 c3 = key[2];
-    u32 code = key[0] ^ c3;
-    u32 idx = code % bucketCount;
-    NodeA** b = &buckets[idx];
-    NodeA* n = DoFindNode(buckets[idx], key, code);
-    if (n) {
-        NodeA* e = n->next;
-        while (e && key[0] == e->key[0] && key[1] == e->key[1] && c3 == e->key[2])
-            e = e->next;
-        NodeA** pb = b;
-        if (!e) {
-            pb = b + 1;
-            if (!*pb) {
-                do { ++pb; } while (!*pb);
-            }
-            e = *pb;
-        }
-        out->first = n;
-        out->firstBucket = b;
-        out->last = e;
-        out->lastBucket = pb;
-        return out;
-    }
-    NodeA* endn = buckets[bucketCount];
-    NodeA** endb = &buckets[bucketCount];
-    out->first = endn;
-    out->firstBucket = endb;
-    out->last = endn;
-    out->lastBucket = endb;
-    return out;
-}
-
 struct IterA { NodeA* node; NodeA** bucket; };
 
 // @ 0x00b51840
@@ -796,3 +761,56 @@ PairTimerIter PairTimerTable::M_b51640(PairTimerIter i)
 }
 }
 }  // namespace port_00b51640
+
+// ---------------------------------------------------------------------------
+// 0x00b51780: the same code as 0x00b74740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b51780 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+struct Hashtable3 {
+    char         mPad00[4];
+    int*         mpBuckets;               // +0x04
+    unsigned int mBucketCount;            // +0x08
+    int* Find(int* out, unsigned int* key);   // 0xb51780
+    void* FindNode(void* node, int* key, unsigned int hash);  // 0xb4fae0
+};
+
+// @ 0x00b51780
+int* Hashtable3::Find(int* out, unsigned int* key)
+{
+    struct It { int node; int* bucket; };
+    unsigned int* __restrict rk = key;
+    unsigned int h = rk[0] ^ rk[2];
+    unsigned int bi = h % mBucketCount;
+    int* bucket = mpBuckets + bi;
+    void* node = FindNode((void*)*bucket, (int*)key, h);
+    if (node != 0) {
+        unsigned int* p = *(unsigned int**)((char*)node + 0x90);
+        while (p != 0 && rk[0] == p[0] && rk[1] == p[1] && rk[2] == p[2])
+            p = *(unsigned int**)((char*)p + 0x90);
+        int* slot = bucket;
+        if (p == 0) {
+            slot = bucket + 1;
+            while (*slot == 0) slot++;
+            p = (unsigned int*)*slot;
+        }
+        out[0] = (int)node;
+        out[1] = (int)bucket;
+        out[2] = (int)p;
+        ((volatile int*)out)[3] = (int)slot;
+        return out;
+    }
+    It b; b.bucket = mpBuckets + mBucketCount; b.node = *b.bucket;
+    It a; a.bucket = mpBuckets + mBucketCount; a.node = *a.bucket;
+    out[0] = a.node;
+    out[1] = (int)a.bucket;
+    ((volatile int*)out)[2] = b.node;
+    ((volatile int*)out)[3] = (int)b.bucket;
+    return out;
+}
+}
+}
+}
+}  // namespace port_00b51780
