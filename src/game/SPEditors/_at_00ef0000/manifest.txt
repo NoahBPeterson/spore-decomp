@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef24d0@cSim@@QAEEXZ  00ef24d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef38c0@@YIXPAD@Z  00ef38c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef3950@@YIXPAD@Z  00ef3950  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef3b40@@YIPAXPAD@Z  00ef3b40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef3bf0@@YIXPAD@Z  00ef3bf0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef4050@@YIEPAX0HPAD@Z  00ef4050  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  @FUN_00ef4940@8  00ef4940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?HandleMessage@TutorialHandler_s00efc270@@QAE_NHH@Z  00efc270  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?Reset@CToolState@@QAEXXZ  00ef0060  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef00b0@@YAXXZ  00ef00b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef00d0@@YA_NXZ  00ef00d0  /O2 /MD /Gy /TP /Isrc/game/include

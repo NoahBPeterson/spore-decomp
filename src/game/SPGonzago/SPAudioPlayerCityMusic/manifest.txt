@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ??$RandomUint32WeightedChoice@VRandomLinearCongruential@Random@EA@@@Random@EA@@YAIAAVRandomLinearCongruential@01@IQAM@Z  005e8ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?SetPosition@cPlayerCityMusic@Audio@SP@@QAEXPAM@Z  00eacd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?SelectRhythm@cPlayerCityMusic@Audio@SP@@QAE_NI@Z  00eacdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?SelectInstrument@cPlayerCityMusic@Audio@SP@@QAE_NI@Z  00eace30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

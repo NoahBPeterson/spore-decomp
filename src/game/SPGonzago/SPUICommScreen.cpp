@@ -803,32 +803,6 @@ void         FUN_00807690(void* obj, int flag);             // 0x00807690
 void         FUN_008076f0(void* obj);                       // 0x008076f0
 void         SetImageFromKey(cUIWindow* w, int key);        // 0x00e2f5c0
 unsigned int ColorRGBToU32(const void* color);              // 0x00458a40
-void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
-{
-    cCity* src = 0;
-    cCity* other = 0;
-    if (source != 0) {
-        src   = (cCity*)source->FUN_000c(0x901f1362);
-        other = (cCity*)source->FUN_000c(0xee9b2232);
-    }
-
-    mpLayout->FindWindowByID(0x4501222, 1);
-
-    if (src != 0) {
-        SetCivilizationInfo(src);
-        SendSlotMessage(0x58b8f28, src);
-    } else if (other != 0) {
-        SetCityInfoForWindow(other);
-        SendSlotMessage(0x58b8189, other);
-    }
-
-    cCity* dst = target;
-    if (dst == 0) return;
-    if (other != 0 && dst == other) return;
-    if (src != 0 && dst->GetCivilization() == src) return;
-
-    SendSlotMessage(0x58b817b, dst);
-}
 // ---- items of slice s00dd30d0 end
 
 // ---- items of slice s00dd3ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2230,6 +2204,34 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
             FUN_00dd2240(last, mpCity);
         }
     }
+}
+
+// @ 0x00dd3a00
+void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
+{
+    cCity* src = 0;
+    cCity* other = 0;
+    if (source != 0) {
+        src   = (cCity*)source->FUN_000c(0x901f1362);
+        other = (cCity*)source->FUN_000c(0xee9b2232);
+    }
+
+    mpLayout->FindWindowByID(0x4501222, 1);
+
+    if (src != 0) {
+        SetCivilizationInfo(src);
+        SendSlotMessage(0x58b8f28, src);
+    } else if (other != 0) {
+        SetCityInfoForWindow(other);
+        SendSlotMessage(0x58b8189, other);
+    }
+
+    cCity* dst = target;
+    if (dst == 0) return;
+    if (other != 0 && dst == other) return;
+    if (src != 0 && dst->GetCivilization() == src) return;
+
+    SendSlotMessage(0x58b817b, dst);
 }
 
 // @ 0x00dd3b60

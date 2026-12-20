@@ -6662,6 +6662,32 @@ Service_s00ae_d4d0* GetService_s00ae_d4d0()
 }
 // ---- items of slice s00aecf90 (service singleton) end
 
+// ---- items of slice s00aecf90 (service object) begin
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13effb8[];                       // 0x013effb8 base vtable
+extern "C" void __cdecl FUN_00926060(void*);        // 0x00926060 FreeService
+
+// scalar deleting destructor stand-in (ret 4, this in ECX)
+struct ServiceObj_s00ae_d550 {
+    void* m00;                          // +0x00 vtable
+    void* m04;                          // +0x04
+    void* m08;                          // +0x08 owned sub-object
+
+    void* Destroy(int flags);           // 0x00aed550 (ret 4)
+};
+
+// @ 0x00aed550
+void* ServiceObj_s00ae_d550::Destroy(int flags)
+{
+    if (m08 != 0)
+        ((void (__thiscall*)(void*))((void**)*(void**)m08)[1])(m08);
+    *(void**)this = (void*)g_13effb8;   // base vtable
+    if (flags & 1)
+        FUN_00926060(this);
+    return this;
+}
+// ---- items of slice s00aecf90 (service object) end
+
 // @ 0x00aed700
 uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* planet, cSPMission* mission)
 {

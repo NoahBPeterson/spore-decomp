@@ -112,11 +112,14 @@ class CBufferDraw {
   uint32_t mReserved1A8[2];
   uint8_t mbActive;                                                           // +0x1b0
 
+  CBufferDraw();                                                               // 0x006dd310
+  void Init();                                                                 // 0x006dd390
   void IssueDraw(DrawStats* stats);                                           // 0x006dd540
   int Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats); // 0x006dd9b0
   bool LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
                    int indexCount, int* outIndices, DrawStats* stats);        // 0x006ddb40
   void Unlock();                                                              // 0x006dd8b0
+  static void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
 };
 
 CBufferDraw* g_bufferDraw = 0;                                             // 0x01607728
@@ -382,6 +385,27 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
 
   mVertexBuffers[mActiveSlot]->Unlock();
   return false;
+}
+
+struct Vec2_s006ddf80 {
+  float x, y;
+  Vec2_s006ddf80() {}
+  Vec2_s006ddf80(float a, float b) : x(a), y(b) {}
+};
+extern Vec2_s006ddf80 g_defaultOffset_s006ddf80;
+extern Vec2_s006ddf80 g_activeOffset_s006ddf80;
+
+// @ 0x006ddf80
+void FUN_006ddf80(void)
+{
+  CBufferDraw* inst = new ("Graphics/BufferDraw", 0, 0, 0, 0) CBufferDraw();
+  g_bufferDraw = inst;
+  inst->Init();
+  if (_sAppProperties->mpFlags[0x110 / 4] != 0) {
+    g_activeOffset_s006ddf80 = Vec2_s006ddf80(0.5f, -0.5f);
+  } else {
+    g_activeOffset_s006ddf80 = g_defaultOffset_s006ddf80;
+  }
 }
 
 // @ 0x006de020

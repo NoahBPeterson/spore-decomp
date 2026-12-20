@@ -43,6 +43,9 @@ struct HTable28 {  // defined in SPAudio/AudioSystem.cpp
 struct PHTable {  // defined in SPAudio/AudioSystem.cpp
     void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
 };
+struct EmitterRefAssign_s00ac9480 {  // RefPtr::assign, called on the mpEmitter ref slot
+    void Assign(void** src);         // 0x00ac9480
+};
 
 using EA::Audio::Envelope;
 using EA::Audio::Playlist;
@@ -768,6 +771,7 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable, RetailRefCo
     bool Init();                                       // 0x00a1b730
     bool Start(double time);                           // 0x00a1b8a0
     bool Stop(int reason, bool force);                 // 0x00a1bba0
+    bool ShutdownImpl();                               // 0x00a1be10
 
     bool ClearFlag1();                                 // 0x00a1acd0
     void SetInstanceId(uint32_t id);                   // 0x00a1ad20
@@ -786,9 +790,11 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable, RetailRefCo
     bool RemoveCell(RetailAudioSound* target);         // 0x00a1b320
     void PopFrontCell();                               // 0x00a1b390
     bool ContainsGroup(uint32_t target);               // 0x00a1b440
+    bool StartEmitter(float dt);                       // 0x00a1b480
     int PauseImpl(bool pause, uint32_t index, float fade, bool force); // 0x00a1bf50
     void UpdateGainAndDistanceImpl(float param);       // 0x00a1c120
     bool AttachToParent();                             // 0x00a1c290
+    bool CreateEmitter();                              // 0x00a1c2f0
     bool ConfigurePrimitivesImpl();                    // 0x00a1c460
     int TickInternalImpl(int unused, float dt, bool force); // 0x00a1c710
     void UpdatePropertiesFromPrimitivesImpl(bool all); // 0x00a1cf60
@@ -1071,20 +1077,25 @@ void RetailAudioSound::TickImpl(float a, float dt)
     (void)a;
 }
 
-// 0x00a1b320: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a1b320/s00a1b320.cpp
-bool RetailAudioSound::RemoveCell(RetailAudioSound* target)
+// @ 0x00a1b320
+bool __fastcall RemoveCellImpl(RetailAudioSound* self, int, int target)
 {
-    RetailAudioSound** it = mRoutedSounds.mpBegin;
-    while (it != mRoutedSounds.mpEnd) {
-        if (*it == target) {
-            target->SetOwnerSound(0);
-            RetailAudioSound** last = mRoutedSounds.mpEnd - 1;
-            *it = *last;
-            mRoutedSounds.mpEnd = last;
-            target->Release();
-            return true;
-        }
-        ++it;
+    int end = (int)self->mRoutedSounds.mpEnd;
+    int begin = (int)self->mRoutedSounds.mpBegin;
+    if (begin != end) {
+        int t = (int)target;
+        do {
+            int cur = *(int*)begin;
+            if (cur == t) {
+                ((IRetailSoundTickable*)t)->SetOwnerSound(0);
+                int last = (int)self->mRoutedSounds.mpEnd;
+                *(int*)begin = *(int*)(last - 4);
+                self->mRoutedSounds.mpEnd--;
+                ((IRetailSoundTickable*)cur)->Release();
+                return true;
+            }
+            begin += 4;
+        } while (begin != end);
     }
     return false;
 }
@@ -1113,6 +1124,79 @@ bool RetailAudioSound::ContainsGroup(uint32_t target)
         if (*it == target)
             return true;
     }
+    return false;
+}
+
+// Virtual slots used by the lifecycle functions that have no named declaration in the interfaces above.
+template <class Fn> static __forceinline Fn AudioSoundVCall(void* obj, unsigned byteOffset)
+{
+    return (Fn)((*(void***)obj)[byteOffset / 4]);
+}
+
+extern const float g_1486110;               // 0x01486110 (5.0f)
+
+// @ 0x00a1b480
+bool RetailAudioSound::StartEmitter(float dt)
+{
+    UpdateGainAndDistance(dt);
+
+    uint32_t f = mFlags;
+    if (f & 0x20)
+        return true;
+    if ((int)f < 0)
+        return false;
+
+    if (mbLooping != 0) {
+        if (Paused(0xffffffffu, 0))
+            return false;
+    }
+
+    if ((mPositionFlags & 8) != 0 && mStartDelayTime > g_1486110 && mbPauseOnLowGain == 0) {
+        RequestStop(4, 1);
+        return false;
+    }
+
+    IRetailAudioEmitter* em = mpEmitter;
+    if (em == 0) {
+        if (!CreateEmitter()) {
+            RequestStop(4, 0);
+            return false;
+        }
+        em = mpEmitter;
+        if (!AudioSoundVCall<bool(__thiscall*)(void*)>(em, 0x10)(em)) {
+            RequestStop(4, 0);
+            return false;
+        }
+    }
+
+    if (!AudioSoundVCall<bool(__thiscall*)(void*)>(em, 0x48)(em)) {
+        RequestStop(4, 0);
+        return false;
+    }
+
+    AudioSoundVCall<void(__thiscall*)(void*, uint32_t)>(em, 0x24)(em, mInstanceId);
+    float local;
+    if (GetPropertyInternal(0x98ac8996, &local))
+        mEnvelope.mEnvelope[1] = local;
+    mEnvelope.mbStarted = 1;
+    mEnvelope.mElapsedTime = 0.0f;
+    mEnvelope.mPhase = 1;
+    AudioSoundVCall<void(__thiscall*)(void*, int)>(em, 0x3c)(em, 0);
+    if (Paused(0xffffffffu, 1))
+        AudioSoundVCall<void(__thiscall*)(void*, int)>(em, 0x1c)(em, 1);
+    CommitAllProperties();
+    TickInternal(0.0f, 0.0f, 1);
+    if (mFlags & 0x80)
+        return false;
+    if (AudioSoundVCall<bool(__thiscall*)(void*, double)>(em, 0x14)(em, mSampleStartTime)) {
+        float l2;
+        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, float*)>(em, 0x30)(em, 0xba03d0cd, &l2))
+            mCodec.v = (uint32_t)(long long)l2;
+        mStartDelayTime = 0.0f;
+        mFlags |= 0x20;
+        return true;
+    }
+    RequestStop(4, 0);
     return false;
 }
 
@@ -1149,12 +1233,6 @@ void FixedHashHeader::DoFreeNodes(void* buckets, uint32_t count) throw()
         }
         ppBuckets[i] = 0;
     }
-}
-
-// Virtual slots used by Init/Start/Stop that have no named declaration in the interfaces above.
-template <class Fn> static __forceinline Fn AudioSoundVCall(void* obj, unsigned byteOffset)
-{
-    return (Fn)((*(void***)obj)[byteOffset / 4]);
 }
 
 extern "C" __declspec(dllimport) int __cdecl rand(void);
@@ -1373,6 +1451,58 @@ bool RetailAudioSound::Stop(int reason, bool force)
     return FinalStop();
 }
 
+// @ 0x00a1be10
+bool RetailAudioSound::ShutdownImpl()
+{
+    if (mbDirect) {
+        if (mStopReason == 0 || mStopReason == 4)
+            AudioSoundVCall<void(__thiscall*)(void*)>(this, 0xd0)(this);
+        else if (mRoutedSounds.mpBegin != mRoutedSounds.mpEnd)
+            AudioSoundVCall<void(__thiscall*)(void*)>(this, 0xcc)(this);
+        RetailAudioSound* parent = mpParentSound;
+        if (parent != 0)
+            AudioSoundVCall<void(__thiscall*)(void*, void*)>((void*)parent, 0xbc)((void*)parent, this);
+    }
+
+    IRetailAudioEmitter* em = mpEmitter;
+    if (em != 0) {
+        AudioSoundVCall<void(__thiscall*)(void*)>((void*)em, 0x18)((void*)em);
+        AudioSoundVCall<void(__thiscall*)(void*, int)>((void*)em, 0x38)((void*)em, 0);
+        void* e = em;
+        if (e != 0) {
+            mpEmitter = 0;
+            ((IRetailAudioEmitter*)e)->Release();
+        }
+        mFlags &= ~0x20u;
+    }
+
+    IRetailAudioSystem* sys = GetSystemAT();
+    if (sys != 0) {
+        if (mFlags & 8) {
+            _ReadWriteBarrier();
+            mFlags &= ~8u;
+            AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x74)(sys, this);
+        }
+        AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x114)(sys, static_cast<IRetailAudioMixable*>(this));
+        if (mFlags & 0x2000) {
+            _ReadWriteBarrier();
+            mFlags &= ~0x2000u;
+            AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x168)(sys, this);
+        }
+    }
+
+    AudioSoundVCall<void(__thiscall*)(void*)>(this, 0x10)(this);
+    if (mStopReason != 0 || mbLoopPlaylist == 0)
+        sys->PostStopEvent(0x3a129ee, mInstanceId, 0, 0, 0);
+
+    if (mFlags & 0x10) {
+        _ReadWriteBarrier();
+        mFlags &= ~0x10u;
+        Release();
+    }
+    return true;
+}
+
 // @ 0x00a1bf50
 int RetailAudioSound::PauseImpl(bool pause, uint32_t index, float fade, bool force)
 {
@@ -1482,6 +1612,42 @@ bool RetailAudioSound::AttachToParent()
         mFlags |= 8;
     }
     return true;
+}
+
+// @ 0x00a1c2f0
+bool RetailAudioSound::CreateEmitter()
+{
+    IRetailAudioSystem* sys = GetSystemAT();
+    if (sys == 0)
+        return false;
+    uint32_t id = mSampleId;
+    if (id == 0)
+        id = mSoundId;
+
+    bool have = mConfiguration.GetPropertyAsUint32(0x6610c2bd, &mEmitterType);
+    if (!have)
+        have = AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, uint32_t*)>(sys, 0x178)(sys, id, &mEmitterType);
+    if (have) {
+        IRetailAudioEmitter* arc = 0;
+        if (AudioSoundVCall<bool(__thiscall*)(void*, void*, void**)>(sys, 0x180)(
+                sys, (void*)mEmitterType, (void**)&arc)) {
+            struct { uint32_t id; uint32_t type; uint32_t tag; } loc;
+            loc.id = id;
+            loc.type = mEmitterType;
+            loc.tag = 0x21407ee;
+            AudioSoundVCall<void(__thiscall*)(void*, void*)>(arc, 0x28)(arc, &loc);
+            ((IRetailAudioEmitter*)arc)->SetConfiguration(&mConfiguration);
+            uint32_t rt = AudioSoundVCall<uint32_t(__thiscall*)(void*)>(this, 0x54)(this);
+            AudioSoundVCall<void(__thiscall*)(void*, uint32_t)>(arc, 0x24)(arc, rt);
+            if (AudioSoundVCall<bool(__thiscall*)(void*)>(arc, 8)(arc)) {
+                ((EmitterRefAssign_s00ac9480*)&mpEmitter)->Assign((void**)&arc);
+                return true;
+            }
+            if (arc)
+                ((IRetailAudioEmitter*)arc)->Release();
+        }
+    }
+    return false;
 }
 
 // @ 0x00a1c460

@@ -656,6 +656,34 @@ struct Halton3 {
 };
 // ---- items of slice s00a7b370 end
 
+// @ 0x00a72bf0
+// EA::Swarm::cTransform::FixPoint (coined name): shift the offset so that p maps onto itself.
+// The generated cTransform header (which this file uses) does not declare FixPoint, so it is
+// written as a helper taking the transform explicitly; the arithmetic and its order are kept
+// exactly as in the slice (y/z are built as (row2*c + row0*a) then += row1*b).
+namespace EA { namespace Swarm {
+void cTransform_FixPoint(cTransform* self, float* p)
+{
+    float s = self->mScale;
+    float x = p[0];
+    float y = p[1];
+    float z = p[2];
+    float a = x * s;
+    float b = y * s;
+    float c = z * s;
+    float rx = self->mRotation.zAxis.x * c + self->mRotation.yAxis.x * b + self->mRotation.xAxis.x * a;
+    float ry = self->mRotation.zAxis.y * c + self->mRotation.xAxis.y * a;
+    ry += self->mRotation.yAxis.y * b;
+    float rz = self->mRotation.zAxis.z * c + self->mRotation.xAxis.z * a;
+    rz += self->mRotation.yAxis.z * b;
+    self->mTranslation.x += x - rx;
+    self->mTranslation.y += y - ry;
+    self->mTranslation.z += z - rz;
+    self->mFlags |= 4;
+    ++self->mModificationCount;
+}
+}}  // namespace EA::Swarm
+
 // @ 0x00a75000
 namespace EA { namespace Swarm {
 float __stdcall cMapInfo_One(void*)
@@ -859,6 +887,16 @@ int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
     *pu = (u + DAT_01485720) * DAT_01471064;
     *pv = (v + DAT_01485720) * DAT_01471064;
     return cls;
+}
+}}  // namespace EA::Swarm
+
+// @ 0x00a756a0
+namespace EA { namespace Swarm {
+void cMapInfo::SetVec3(float* out, uint32_t a)
+{
+    out[0] = 3.402823466e38f;
+    out[1] = 3.402823466e38f;
+    out[2] = 3.402823466e38f;
 }
 }}  // namespace EA::Swarm
 

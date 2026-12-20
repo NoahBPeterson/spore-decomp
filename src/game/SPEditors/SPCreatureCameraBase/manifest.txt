@@ -8,6 +8,7 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?Zoom@cCreatureCameraBase@SP@@QAEXM@Z  00625270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?RotateLeftRight@cCreatureCameraBase@SP@@QAEXM@Z  006252a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?SetHeightCallback@cCreatureCameraBase_s0062_4fb0@SP@@QAEXPAX0@Z  00625350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?HandleMessage@cCreatureCameraBase_s0062_4fb0@SP@@QAE_NIPAX@Z  00625380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?OnMouseDown@cCreatureCameraBase@SP@@UAE_NIMMI@Z  006254f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?QueryHeight@cCreatureCameraBase_s0062_4fb0@SP@@QAEMPBUcSPVector3_s0062_4fb0@@@Z  00625600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?InitAvatarData@cCreatureCameraDepends_s0062_4fb0@SP@@QAEXXZ  006256a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -24,3 +25,4 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?InitCreatureData@cCreatureCameraBase@SP@@QAEXPAUcAnimatingCreature@2@@Z  00627060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateDesiredLookAt@cCreatureCameraBase@SP@@QAEXXZ  00625a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?GetCurrentCameraPosition@cCreatureCameraBase_s0062_6db0@@QAEXPAM@Z  00626db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ??1cCreatureCameraBase_s0062_75d0@@QAE@XZ  006275d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

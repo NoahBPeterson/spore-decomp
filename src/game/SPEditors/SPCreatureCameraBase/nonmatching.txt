@@ -6,3 +6,4 @@
 006268a0 485 CalculateCameraToWorldMatrix: complete; cTransform field offsets/matrix expression order (x87 vs SSE) differ
 00626ee0 252 UpdateCamera_StandardControl: complete; the field-copy (newPlatformVelocity/quaternion) schedule differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
 00627eb0 343 cCreatureCameraBase::Update; complete, original lerps pre-translate through Vector3 operator temps (different schedule)
+006271f0  233  regalloc: cCreatureCameraBase ctor(IShared*): complete (947 vs 1076 bytes before; base vptr stores, Depends ctor, Matrix3::Assign, every field store, AddRef of the shared object); the vec3/quat copy register rotation and the 0x194/0x196 word-store order differ [equiv: UNSUPPORTED - only the vtable-pointer dwords differ, all other stores equal]

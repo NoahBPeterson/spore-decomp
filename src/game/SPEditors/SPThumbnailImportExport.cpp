@@ -2493,6 +2493,200 @@ template <typename T> basic_string_s005f_7da0<T>& basic_string_s005f_7da0<T>::re
 }
 }  // namespace eastl
 
+// ---- s005f8fe0 map/set stand-ins (moved from match/slices/s005f8fe0) ----
+namespace eastl {
+struct prime_rehash_policy_s005f_8fe0 {
+  float mfMaxLoadFactor;
+  float mfGrowthFactor;
+  uint32 mnNextResize;
+  struct RehashResult {
+    bool first;
+    uint32 second;
+  };
+  RehashResult GetRehashRequired(uint32 nBucketCount, uint32 nElementCount, uint32 nElementAdd);  // 0x00921440
+};
+}
+
+typedef eastl::pair_s005f_8fe0<WStr_s005f_8fe0, Key> PairWK_s005f_8fe0;
+struct NodeWK_s005f_8fe0 {
+  PairWK_s005f_8fe0 mValue;
+  NodeWK_s005f_8fe0* mpNext;
+};
+struct IterWK_s005f_8fe0 {
+  NodeWK_s005f_8fe0* mpNode;
+  NodeWK_s005f_8fe0** mpBucket;
+  IterWK_s005f_8fe0(NodeWK_s005f_8fe0* n, NodeWK_s005f_8fe0** b) : mpNode(n), mpBucket(b) {}
+  IterWK_s005f_8fe0(NodeWK_s005f_8fe0** b) : mpNode(*b), mpBucket(b) {}
+  IterWK_s005f_8fe0(const IterWK_s005f_8fe0& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
+
+struct MapWK_s005f_8fe0 {
+  uint32 mHash;                                       // +0x00
+  NodeWK_s005f_8fe0** mpBucketArray;                  // +0x04
+  uint32 mnBucketCount;                               // +0x08
+  uint32 mnElementCount;                              // +0x0c
+  eastl::prime_rehash_policy_s005f_8fe0 mRehashPolicy;  // +0x10
+  eastl::allocator_s005f_8fe0 mAllocator;             // +0x1c
+
+  __forceinline NodeWK_s005f_8fe0* DoFindNode(NodeWK_s005f_8fe0* pNode, const WStr_s005f_8fe0& k) {
+    for (; pNode; pNode = pNode->mpNext)
+      if (Locale_MakeLocaleAvailable(&k, &pNode->mValue.first)) return pNode;
+    return 0;
+  }
+  __forceinline NodeWK_s005f_8fe0* DoAllocateNode(const PairWK_s005f_8fe0& value) {
+    NodeWK_s005f_8fe0* p = (NodeWK_s005f_8fe0*)mAllocator.allocate(sizeof(NodeWK_s005f_8fe0));
+    if (p) new (p) PairWK_s005f_8fe0(value);
+    p->mpNext = 0;
+    return p;
+  }
+  void DoRehash(uint32 nBucketCount);  // 0x005f85c0
+  IterWK_s005f_8fe0 find(const WStr_s005f_8fe0& k);
+  eastl::pair_s005f_8fe0<IterWK_s005f_8fe0, bool> DoInsertValue(const PairWK_s005f_8fe0& value, eastl::true_type);
+};
+
+struct NodeW_s005f_8fe0 {
+  WStr_s005f_8fe0 mValue;
+  NodeW_s005f_8fe0* mpNext;
+};
+struct IterW_s005f_8fe0 {
+  NodeW_s005f_8fe0* mpNode;
+  NodeW_s005f_8fe0** mpBucket;
+  IterW_s005f_8fe0(NodeW_s005f_8fe0* n, NodeW_s005f_8fe0** b) : mpNode(n), mpBucket(b) {}
+  IterW_s005f_8fe0(NodeW_s005f_8fe0** b) : mpNode(*b), mpBucket(b) {}
+  IterW_s005f_8fe0(const IterW_s005f_8fe0& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
+struct SetWStr_s005f_8fe0 {
+  uint32 mHash;                                       // +0x00
+  NodeW_s005f_8fe0** mpBucketArray;                   // +0x04
+  uint32 mnBucketCount;                               // +0x08
+  uint32 mnElementCount;                              // +0x0c
+  eastl::prime_rehash_policy_s005f_8fe0 mRehashPolicy;  // +0x10
+  eastl::allocator_s005f_8fe0 mAllocator;             // +0x1c
+
+  __forceinline NodeW_s005f_8fe0* DoFindNode(NodeW_s005f_8fe0* pNode, const WStr_s005f_8fe0& k) {
+    for (; pNode; pNode = pNode->mpNext)
+      if (Locale_MakeLocaleAvailable(&k, &pNode->mValue)) return pNode;
+    return 0;
+  }
+  __forceinline NodeW_s005f_8fe0* DoAllocateNode(const WStr_s005f_8fe0& value) {
+    NodeW_s005f_8fe0* p = (NodeW_s005f_8fe0*)mAllocator.allocate(sizeof(NodeW_s005f_8fe0));
+    if (p) new (p) WStr_s005f_8fe0(value);
+    p->mpNext = 0;
+    return p;
+  }
+  void DoRehash(uint32 nBucketCount);  // 0x005f8770
+  eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> DoInsertValue(const WStr_s005f_8fe0& value, eastl::true_type);
+};
+
+// @ 0x005f8fe0
+IterWK_s005f_8fe0 MapWK_s005f_8fe0::find(const WStr_s005f_8fe0& k) {
+  const wchar_t* c = k.mpBegin;
+  uint32 h = 0x811c9dc5u;
+  uint32 ch;
+  while ((ch = (uint32)*c++) != 0) h = (h * 16777619u) ^ ch;
+  const uint32 cnt = mnBucketCount;
+  const uint32 n = h % cnt;
+  NodeWK_s005f_8fe0** const arr = mpBucketArray;
+  NodeWK_s005f_8fe0** const pb = arr + n;
+  NodeWK_s005f_8fe0* pNode = *pb;
+  for (; pNode; pNode = pNode->mpNext)
+    if (Locale_MakeLocaleAvailable(&k, &pNode->mValue.first)) break;
+  return pNode ? IterWK_s005f_8fe0(pNode, pb) : IterWK_s005f_8fe0(arr + cnt);
+}
+
+struct C_005f8690 { void FUN_005f8690(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+
+// @ 0x005f9080
+extern "C" int __cdecl FUN_005f9080(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)((int)&a24);
+    t1003 = (int)((int)&a8);
+    t1004 = (int)(t1001);
+    ((C_005f8690*)(t1004))->FUN_005f8690((unsigned int)(t1003), (unsigned int)(t1002));
+    t1008 = (int)((int)(a16));
+    t1009 = (int)((int)(a8));
+    t1010 = (int)(t1008 - t1009);
+    t1011 = (int)(t1010 & (int)(-2));
+    if (t1011 > (int)2) {
+        if (t1009 != (int)0) {
+            FUN_00f47380((unsigned int)(t1009));
+        }
+    }
+    t1015 = (int)(t1001);
+    return (int)(t1015);
+}
+
+struct C_005f8700 { void FUN_005f8700(unsigned int, unsigned int); };
+
+// @ 0x005f90c0
+extern "C" int __cdecl FUN_005f90c0(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)((int)&a20);
+    t1003 = (int)((int)&a8);
+    t1004 = (int)(t1001);
+    ((C_005f8700*)(t1004))->FUN_005f8700((unsigned int)(t1003), (unsigned int)(t1002));
+    t1008 = (int)((int)(a28));
+    t1009 = (int)((int)(a20));
+    t1010 = (int)(t1008 - t1009);
+    t1011 = (int)(t1010 & (int)(-2));
+    if (t1011 > (int)2) {
+        if (t1009 != (int)0) {
+            FUN_00f47380((unsigned int)(t1009));
+        }
+    }
+    t1015 = (int)(t1001);
+    return (int)(t1015);
+}
+
+// @ 0x005f9100
+eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool> SetWStr_s005f_8fe0::DoInsertValue(const WStr_s005f_8fe0& value, eastl::true_type) {
+  const wchar_t* cp = value.mpBegin;
+  uint32 h = 0x811c9dc5u;
+  uint32 ch;
+  while ((ch = (uint32)*cp++) != 0) h = (h * 16777619u) ^ ch;
+  const uint32 nBuckets = mnBucketCount;
+  uint32 n = h % nBuckets;
+  __assume(n < nBuckets);
+  NodeW_s005f_8fe0** const pBucket = mpBucketArray + n;
+  NodeW_s005f_8fe0* const pNode = DoFindNode(*pBucket, value);
+  if (pNode == 0) {
+    const uint32 nElems = mnElementCount;
+    __assume(nElems != 0xffffffffu);
+    const eastl::prime_rehash_policy_s005f_8fe0::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElems, 1);
+    NodeW_s005f_8fe0* const pNodeNew = DoAllocateNode(value);
+    if (bRehash.first) {
+      n = h % bRehash.second;
+      DoRehash(bRehash.second);
+    }
+    pNodeNew->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNodeNew;
+    ++mnElementCount;
+    return eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool>(IterW_s005f_8fe0(pNodeNew, mpBucketArray + n), true);
+  }
+  return eastl::pair_s005f_8fe0<IterW_s005f_8fe0, bool>(IterW_s005f_8fe0(pNode, pBucket), false);
+}
+
 // @ 0x005f9310
 bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, uint32 b)
 {

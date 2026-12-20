@@ -10,6 +10,7 @@
 ../src/game/SPAudio/AudioSound.cpp  ?ShouldPauseForLowGainImpl@RetailAudioSound@@QAE_NM@Z  00a1af80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?DispatchGetProperty@IRetailAudioMixable@@QAE_NIPAM@Z  00a1b1e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?TickImpl@RetailAudioSound@@QAEXMM@Z  00a1b230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?RemoveCellImpl@@YI_NPAURetailAudioSound@@HH@Z  00a1b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ContainsGroup@RetailAudioSound@@QAE_NI@Z  00a1b440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Set@LerpFloat@@QAEXABMM@Z  00a1b660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?PauseImpl@RetailAudioSound@@QAEH_NIM0@Z  00a1bf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

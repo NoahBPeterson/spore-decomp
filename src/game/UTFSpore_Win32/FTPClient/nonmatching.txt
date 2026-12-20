@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+00688fa0  474  FTPClient::Job cache-path builder complete (localized text via GetTextSource 0x6b1f90 vt[0x28], Reserve/memcpy/NUL copy into a wstring, 0x932ae0 tag call, ConcatW 0x688f00 + Assign 0x42
+006891f0  597  FTPClient::Job::CommitFile complete (same localized-text/copy/ConcatW 0x688f00 sequence, second path wstring from arg1, constant suffix wstring from 0x1403204, IsValidPathPtr 0x931fa0 /

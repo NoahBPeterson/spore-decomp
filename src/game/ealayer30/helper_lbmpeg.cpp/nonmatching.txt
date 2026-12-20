@@ -1,0 +1,2 @@
+01170140 70 frame: CpuHasSSE written as the original does it: a __try/__except around __cpuid (leaf 1, EDX bit 23) and another around _mm_empty, returning bool (al) with the result flag kept in memory
+011702c0 369 complete: CMpegBase::ProcessHeader - decodes one MPEG audio frame header: rejects (h & 0xffe00000) != 0xffe00000, extracts layer (mLayer), padding (mPadding), mode/modeExt, copyright, err

@@ -628,8 +628,9 @@ struct OwnedVec {
     void push_back(const RcPtr& p);         // 0x004e0e80
 };
 
+// @ 0x00430c60 ??_GVecAbility@@UAEPAXI@Z   (compiler-generated scalar deleting destructor)
 struct VecAbility : SimpleAbility, OwnedVec {
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { int u0, u1, u2, u3, u4, u5, u6, u7; EASTL_allocator_deallocate(p); }
 };
 
 struct Item8 { uint32_t a, b; };
@@ -1719,6 +1720,252 @@ void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
     }
 }
 
+// ---- 0x00430e70: four-direction impostor sprite bake (behavioural reconstruction) ----
+// Local stand-ins mirror match/slices/s00430e70; the suffix keeps them out of the headers' classes.
+struct ResourceKey_s00430e70 { uint32_t instance, type, group; };
+struct ModelResource_s00430e70 {
+    void** vtbl;
+    char pad0[0x3c];
+    int refCount;
+    char pad1[0x2c];
+    float boundsMin[3];
+    float boundsMax[3];
+    int Release();                                              // Counted::Release @ 0x0040f360
+};
+struct Transform_s00430e70 {                  // 0x38 bytes: flags, count, position, 3x3 basis
+    uint16_t flags;
+    uint16_t count;
+    float pos[3];
+    float pad;
+    float basis[9];
+    void Construct();                                   // 0x00409930
+};
+struct Mat33_s00430e70 {
+    float m[9];
+    void Set(float a, float b, float c, float d, float e, float f, float g, float h, float i);  // 0x00432c50
+};
+struct Camera_s00430e70 {                     // cViewer, 0x178 bytes
+    char data[0x178];
+    void Construct();                                   // 0x007c3f70
+    bool Init(bool b);                                  // 0x007c4dd0
+    void SetTarget(void* t);                            // 0x007c3cb0
+    void SetRenderType(int type, int z);                // 0x007c3ce0
+    void SetBasis(Transform_s00430e70* xf);             // 0x007c4d00
+    void SetViewWindow(float a, float b);               // 0x007c5440
+    void SetNearClip(float f);                          // 0x007c4ba0
+    void SetFarClip(float f);                           // 0x007c4bc0
+    void SetViewport(int x, int y, int w, int h);       // 0x007c5310
+    bool Update();                                      // 0x007c4fd0
+    void Clear(unsigned flags);                         // 0x007c3c50
+    void FlushEnd();                                    // 0x007c3c10
+    void Destroy();                                     // 0x007c4000
+};
+struct DefaultsBlock_s00430e70 {
+    char d[0x2c];
+    void Construct();                                   // 0x00432830
+};
+struct Variant_s00430e70 {                    // 0x14 bytes: payload, then flags (bit 4 = owns data) and type
+    char data[0x10];
+    uint16_t flags;
+    uint16_t type;
+    Variant_s00430e70* SetKeys(void* keys);             // 0x00422f40
+    Variant_s00430e70* SetFloat(const float* f);        // 0x00428060
+    void Destruct(bool freeIt);                         // 0x0093db80
+};
+extern "C++" {
+bool GetProperty_s00430e70(void* props, uint32_t id, ResourceKey_s00430e70* out);   // 0x006a1250
+void* GetRenderDevice_s00430e70();                                        // 0x0067dda0
+void* GetGraphicsManager_s00430e70();                                     // 0x0067dd50
+void* GetCompositor_s00430e70();                                          // 0x0067ddb0
+void* GetPropertyService_s00430e70();                                     // 0x0067dcd0
+void* GetMessageService_s00430e70();                                      // 0x0067dcc0
+float Vector3_MaxComponent_s00430e70(float* v);                           // 0x0041bf30
+void* NewSpriteTexture_s00430e70(int w, int h);                           // 0x004328d0
+void* NewBakeSprites_s00430e70();                                         // Graphics::BakeSprites::BakeSprites
+void SetSpriteParam_s00430e70(void* tex, float v, int z);                 // 0x011f0440
+void FinishBake_s00430e70(void* tex, float a, float b, void* sprites);    // 0x00430ca0
+void BeginRender_s00430e70();                                             // 0x007618e0
+void EndRender_s00430e70();                                               // 0x007c3ba0
+void* GetVariantKey_s00430e70(uint32_t id, int a, int b = 0);             // 0x006b1f90
+void RegisterSprite_s00430e70(void* sheet, void* key, void* variantKey);  // 0x007b10d0
+}
+#define VC0(o, off) ((void* (__thiscall *)(void*))VSLOT(o, off))(o)
+#define VC1(o, off, a) ((void* (__thiscall *)(void*, void*))VSLOT(o, off))(o, (void*)(a))
+#define VC2(o, off, a, b) ((void* (__thiscall *)(void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b))
+#define VC3(o, off, a, b, c) ((void* (__thiscall *)(void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c))
+#define VC4(o, off, a, b, c, d) ((void* (__thiscall *)(void*, void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c), (void*)(d))
+#define VC7(o, off, a, b, c, d, e, f, g) ((void* (__thiscall *)(void*, void*, void*, void*, void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c), (void*)(d), (void*)(e), (void*)(f), (void*)(g))
+
+// @ 0x00430e70
+void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
+{
+    ModelResource_s00430e70* model = 0;
+    ResourceKey_s00430e70 key = {0, 0, 0};
+    if (GetProperty_s00430e70(props, 0xf9efbb, &key)) {
+        ModelResource_s00430e70* m = (ModelResource_s00430e70*)VC3(resMgr, 0xc, key.instance, key.group, 0);
+        if (m != model) {
+            if (m) m->refCount++;
+            ModelResource_s00430e70* old = model;
+            model = m;
+            if (old) old->Release();
+        }
+    }
+    if (model == 0)
+        return;
+
+    VC1(resMgr, 0x58, model);
+
+    const int kLargeSize = 0x200, kSheetSize = 0x100;
+    void* dev = GetRenderDevice_s00430e70();
+    uint32_t desc0[2], desc1[2];
+    VC7(dev, 0x10, desc0, kLargeSize, kLargeSize, 0x15, 0, 0x46c01b8f, 0);
+    void* largeTarget = VC3(dev, 0x18, desc0[0], desc0[1], 0);
+    VC7(dev, 0x10, desc1, kSheetSize, kSheetSize, 0x15, 0, 0xa1043d28, 0);
+    void* sheetTarget = VC3(dev, 0x18, desc1[0], desc1[1], 0);
+
+    float ext[3];
+    float nx = -model->boundsMin[0];
+    ext[0] = model->boundsMax[0] > nx ? model->boundsMax[0] : nx;
+    float ny = -model->boundsMin[1];
+    ext[1] = model->boundsMax[1] > ny ? model->boundsMax[1] : ny;
+    ext[2] = model->boundsMax[2] * 0.5f;
+    float radius = Vector3_MaxComponent_s00430e70(ext);
+    float orthoSize = radius * 2.0f;
+
+    Camera_s00430e70 camera;
+    camera.Construct();
+    camera.Init(false);
+    BeginRender_s00430e70();
+    camera.SetTarget(largeTarget);
+    DefaultsBlock_s00430e70 defaults;
+    defaults.Construct();
+
+    void* gfx = GetGraphicsManager_s00430e70();
+    VC0(gfx, 0x88);
+
+    void* textures[2] = {0, 0};
+    void* sprites[2] = {0, 0};
+    void* textures2[2] = {0, 0};
+    void* sprites2[2] = {0, 0};
+    uint32_t keysA[6] = {0}, keysB[6] = {0};
+
+    for (int i = 0; i < 2; ++i) {
+        static const int kRenderTypes[2] = {5, 6};
+        Transform_s00430e70 xf;
+        xf.Construct();
+        camera.SetRenderType(kRenderTypes[i], 0);
+        Mat33_s00430e70 basis;
+        basis.Set(1.0f, 0, 0, 0, 0, -1.0f, 0, 1.0f, 0);
+        memcpy(xf.basis, basis.m, sizeof(xf.basis));
+        xf.flags |= 2; xf.count++;
+        xf.pos[0] = 0.0f; xf.pos[1] = 0.0f; xf.pos[2] = orthoSize;
+        xf.flags |= 4; xf.count++;
+        camera.SetBasis(&xf);
+        camera.SetViewWindow(radius, radius);
+        camera.SetNearClip(1.0e-4f);
+        camera.SetFarClip(orthoSize + 1.0f);
+        camera.SetViewport(0, 0, kLargeSize, kLargeSize);
+        if (camera.Update()) { camera.Clear(7); camera.FlushEnd(); }
+        VC0(resMgr, 0x13c);
+        void* comp = GetCompositor_s00430e70();
+        VC4(comp, 0x58, &desc0, &desc1, 0, 0);
+
+        textures[i] = NewSpriteTexture_s00430e70(kSheetSize, kSheetSize);
+        SetSpriteParam_s00430e70(textures[i], 0, 0);
+        sprites[i] = NewBakeSprites_s00430e70();
+        keysA[i * 3] = key.instance;
+        keysA[i * 3 + 1] = 0x2f4e681c;
+        keysA[i * 3 + 2] = (key.group & 0xffff0000) | ((i & 0xff) << 8);
+        FinishBake_s00430e70(textures[i], 0, 0, sprites[i]);
+        if (camera.Update()) { camera.Clear(7); camera.FlushEnd(); }
+
+        // Four orientation passes into the quadrants of the sheet.
+        static const float rot[4][9] = {
+            {1,0,0, 0,1,0, 0,0,1}, {-1,0,0, 0,-1,0, 0,0,1},
+            {0,-1,0, 1,0,0, 0,0,1}, {0,1,0, -1,0,0, 0,0,1}};
+        static const int vp[4][2] = {{0,0},{0x100,0},{0,0x100},{0x100,0x100}};
+        for (int q = 0; q < 4; ++q) {
+            basis.Set(rot[q][0], rot[q][1], rot[q][2], rot[q][3], rot[q][4], rot[q][5], rot[q][6], rot[q][7], rot[q][8]);
+            memcpy(xf.basis, basis.m, sizeof(xf.basis));
+            xf.flags |= 2; xf.count++;
+            if (q == 0) { xf.pos[0] = 0.0f; xf.pos[1] = -radius; xf.pos[2] = radius; xf.flags |= 4; xf.count++; }
+            camera.SetBasis(&xf);
+            camera.SetViewport(vp[q][0], vp[q][1], kSheetSize, kSheetSize);
+            VC0(resMgr, 0x13c);
+        }
+
+        textures2[i] = NewSpriteTexture_s00430e70(kSheetSize, kSheetSize);
+        SetSpriteParam_s00430e70(textures2[i], 0, 0);
+        sprites2[i] = NewBakeSprites_s00430e70();
+        keysB[i * 3] = key.instance;
+        keysB[i * 3 + 1] = 0x2f4e681c;
+        keysB[i * 3 + 2] = (key.group & 0xffff0000) | ((i & 0xff) << 8) | 1;
+        FinishBake_s00430e70(textures2[i], 0, 0, sprites2[i]);
+    }
+
+    VC1(*(void**)model, 0x16c, 0);  // finish with the model
+    model->Release();
+    EndRender_s00430e70();
+    VC0(GetGraphicsManager_s00430e70(), 0x8c);
+
+    for (int i = 0; i < 2; ++i) {
+        void* sA = sprites[i] ? (char*)sprites[i] + 0xc : 0;
+        RegisterSprite_s00430e70(sA, &keysA[i * 3], GetVariantKey_s00430e70(0x11ac1ac, 1));
+        void* sB = sprites2[i] ? (char*)sprites2[i] + 0xc : 0;
+        RegisterSprite_s00430e70(sB, &keysB[i * 3], GetVariantKey_s00430e70(0x11ac1ac, 1));
+    }
+
+    Variant_s00430e70 variant;
+    variant.flags = 0; variant.type = 0;
+    variant.type = 0x20; variant.flags = 2;
+    variant.SetKeys(keysA);
+    VC2(props, 0x14, 0xd124fce7, &variant);
+    if (variant.flags & 4) variant.Destruct(false);
+    variant.flags = 0; variant.type = 0;
+    variant.type = 0x20; variant.flags = 2;
+    variant.SetKeys(keysB);
+    VC2(props, 0x14, 0xd124fce4, &variant);
+    if (variant.flags & 4) variant.Destruct(false);
+    variant.flags = 0; variant.type = 0;
+    variant.type = 0xd; variant.flags = 2;
+    variant.SetFloat(&radius);
+    VC2(props, 0x14, 0x4057881, &variant);
+    if (variant.flags & 4) variant.Destruct(false);
+
+    void* propSvc = GetPropertyService_s00430e70();
+    VC3(propSvc, 0x20, props, 0, GetVariantKey_s00430e70(0x11ac1ac, 0));
+    if (notifyTarget) {
+        void* msg = GetMessageService_s00430e70();
+        VC4(msg, 0x18, notifyTarget, 0, 0, 0);
+    }
+    for (int i = 1; i >= 0; --i) { if (sprites2[i]) VC0(sprites2[i], 4); }
+    for (int i = 1; i >= 0; --i) { if (textures2[i]) VC0(textures2[i], 4); }
+    for (int i = 1; i >= 0; --i) { if (sprites[i]) VC0(sprites[i], 4); }
+    for (int i = 1; i >= 0; --i) { if (textures[i]) VC0(textures[i], 4); }
+    camera.Destroy();
+}
+#undef VC0
+#undef VC1
+#undef VC2
+#undef VC3
+#undef VC4
+#undef VC7
+
+// ---- 0x00432830: sprite-block initializer ----
+extern float g_Zero;   // 0x01485378
+struct SpriteBlock {
+    float f[5];
+    int   i[6];
+    SpriteBlock();
+};
+
+// @ 0x00432830
+SpriteBlock::SpriteBlock()
+{
+    f[0] = g_Zero; f[1] = g_Zero; f[2] = g_Zero; f[3] = g_Zero; f[4] = g_Zero;
+    i[0] = 0; i[1] = 0; i[2] = 0; i[3] = 0; i[4] = 0; i[5] = 0;
+}
+
 // @ 0x004328d0
 SpriteBuffer_s004328d0::SpriteBuffer_s004328d0(int w, int h) : SpriteGrid_s004328d0(w, h)
 {
@@ -2223,6 +2470,101 @@ bool ModelPropUpdateJob::UpdateProps(int)
     return true;
 }
 
+// ---- 0x00755070: model-instance job object constructor ----
+struct E4a {
+    uint32_t v;
+    E4a();    // 0x00743b50
+    ~E4a();   // 0x007a9610
+};
+struct E4b {
+    uint32_t v;
+    E4b();    // 0x00743b50
+    ~E4b();   // 0x00472520
+};
+struct Slot8 {
+    float value;
+    bool a, b, c;
+    Slot8() : value(1.0f), a(true), b(false), c(false) {}
+};
+extern char vtbl_job0[];      // 0x0140d9c4
+extern char vtbl_job4[];      // 0x0140d9c0
+extern char vtbl_jobbase0[];  // 0x013f1ab0
+extern char vtbl_jobbase4[];  // 0x013ef094
+struct JobBase0 {
+    void* vt0;  // +0
+    JobBase0() { vt0 = vtbl_jobbase0; }
+    ~JobBase0();
+};
+struct AtomicLong {
+    volatile long v;
+    AtomicLong() { _InterlockedExchange(&v, 0); }
+};
+struct JobVt4 {
+    void* vt4;  // +4
+    JobVt4() { vt4 = vtbl_jobbase4; }
+};
+struct JobBase4 : JobVt4 {
+    AtomicLong rc;  // +8
+    ~JobBase4();
+};
+// three-pointer containers whose destructors give the original its EH states 3 and 4
+struct Vec3a {
+    uint32_t b, e, c;
+    Vec3a() : b(0), e(0), c(0) {}
+    ~Vec3a();
+};
+struct Vec4a {
+    uint32_t b, e, c, d;
+    Vec4a() : b(0), e(0), c(0), d(0) {}
+    ~Vec4a();
+};
+struct Opaque8 {
+    uint32_t a, b;
+    Opaque8() {}
+    ~Opaque8();
+};
+struct JobObj : JobBase0, JobBase4 {
+    uint32_t m0c, m10, m14, m18, m1c, m20;
+    float m24, m28, m2c, m30;
+    uint32_t m34, m38, m3c, m40;
+    E4a arr44[4];  // +0x44
+    Slot8 slots[6];  // +0x54..0x84
+    Vec3a v84;  // +0x84
+    Opaque8 o90;  // +0x90
+    Vec4a v98;  // +0x98
+    uint32_t pada8[2];
+    bool mb0;
+    char padb1[3];
+    E4b arrb4[4];  // +0xb4
+    bool mc4, mc5;
+    char padc6[2];
+    uint32_t mc8, mcc, md0;
+    uint32_t padd4[2];
+    uint32_t mdc, me0, me4;
+    uint32_t pade8[2];
+    bool mf0;
+    char padf1[3];
+    uint32_t mf4, mf8, mfc, m100, m104, m108;
+    JobObj();
+};
+
+// @ 0x00755070
+JobObj::JobObj() : m0c((vt0 = vtbl_job0, vt4 = vtbl_job4, 0)), m10(0), mb0(false), mc4(false), mc5(false), mc8(0), mcc(0), md0(0),
+                   mdc(0), me0(0), me4(0), mf0(false), mf4(0), mf8(0), mfc(0), m100(0), m104(0), m108(0) {
+    m14 = 0;
+    m34 = 0;
+    m18 = 0;
+    m38 = 0;
+    m1c = 0;
+    m3c = 0;
+    m20 = 0;
+    m40 = 0;
+    m24 = 0.0f;
+    m28 = 0.0f;
+    m2c = 0.0f;
+    m30 = 0.0f;
+}
+
 // @ 0x00755240
 void CreateModelInstanceJob::LoadAsArenaJob(cJob* job)
 {
@@ -2487,6 +2829,80 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
     }
     FUN_006b4b60(loader, (void*)argVal, 0, 0);
 }
+
+// ---- 0x00756030: property-key scan / secondary dispatch ----
+void* GetManager_00756030();                    // 0x0067dd40
+char FUN_00755d40(int a, int b, char c);        // 0x00755d40
+typedef char (__cdecl *PFN_d40_00756030)(int, int, char);
+static inline char Call755d40(int a, int b, char c) {
+    return ((PFN_d40_00756030)FUN_00755d40)(a, b, c);
+}
+#define VTSLOT(p, off) ((*(void***)(p))[((off) / 4)])
+
+// @ 0x00756030
+char FUN_00756030(int param_1, int param_2)
+{
+    void* mgr = GetManager_00756030();
+    int key[3];
+    key[0] = param_1;
+    key[1] = 0xb1b104;
+    key[2] = param_2;
+    void* holder = 0;
+    char ok = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
+                (mgr, (void*)key, &holder, 0, 0, 0, 0);
+    if (ok == 0) {
+        key[1] = 0xe6bce5;
+        if (holder) { void* p = holder; holder = 0; Release0(p); }
+        void* obj2 = 0;
+        char f2 = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
+                    (mgr, (void*)key, &obj2, 0, 0, 0, 0);
+        if (f2 != 0) {
+            char r = Call755d40((int)obj2, key[0], (char)key[1]);
+            if (obj2) Release0(obj2);
+            return r;
+        }
+        if (obj2) Release0(obj2);
+        return 0;
+    }
+    char state = 1;
+    char pc = (char)param_2;
+    void* cur = 0;
+    for (int i = 0; i < 4; i++) {
+        int key2[3];
+        if (GetPropertyAsKey_006a1250(holder, i + 0xf9efbb, (Key*)key2)) {
+            if (cur) { void* p = cur; cur = 0; Release0(p); }
+            char c = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
+                       (mgr, (void*)key2, &cur, 0, 0, 0, 0);
+            if (c != 0) {
+                char r = Call755d40((int)cur, param_1, pc);
+                if (r == 0 || state == 0) state = 0; else state = 1;
+            }
+        }
+    }
+    char fin;
+    bool dispatched = false;
+    if (holder) {
+        int r2 = ((ModelMeshLoader*)holder)->QueryModel(0xe6bce5);
+        if (r2 != 0) {
+            fin = LoadModelTextureSlot(r2, param_1, pc);
+            dispatched = true;
+        }
+    }
+    if (!dispatched) {
+        if (pc == 0) {
+            void* m2 = GetManager_00756030();
+            fin = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VTSLOT(m2, 0x20))
+                     (m2, (void*)holder, 0, (void*)param_1, 0, 0);
+        } else {
+            fin = FUN_006b4b60((void*)holder, (void*)key, 0, 0);
+        }
+    }
+    char out = (fin != 0 && state != 0) ? 1 : 0;
+    if (cur) Release0(cur);
+    if (holder) Release0(holder);
+    return out;
+}
+#undef VTSLOT
 
 // @ 0x00756280
 void BuildModelSlot(int* self, uint32_t value)
