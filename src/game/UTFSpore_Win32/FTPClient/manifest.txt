@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/FTPClient.cpp  ??Hport_00688f00@@YA?AUWString@0@ABU10@0@Z  00688f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

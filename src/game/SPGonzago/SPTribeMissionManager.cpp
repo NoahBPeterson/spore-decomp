@@ -199,6 +199,9 @@ struct TM {
 };
 // ---- items of slice s00cd3480 end
 
+// @ 0x00cd3460
+const char* __stdcall FUN_00cd3460(int) { return "T"; }
+
 // @ 0x00cd3480
 struct StreamIO_cd3480 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();

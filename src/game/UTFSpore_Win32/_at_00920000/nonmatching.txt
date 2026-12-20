@@ -6,3 +6,9 @@
 00920a70  152  hash-table find2: equiv WEAK at --inputs 900 (355 valid, 43.7% cov, no mismatch); node-selection loop is unreachable with generated inputs, so its shape is unverified (169 vs 182) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00920b30  187  complete; EapdSymbolTable::LoadGroups full port; our frame is 0x23c vs retail 0x244 (8 bytes of unused locals missing) and owner/i registers are swapped (207 vs 232); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid, lock imports WaitForSingleObject/GetCurrentThread)
 00920f30  463  complete; FUN_00920f30 path canonicalizer full port (separator run, `:` branch, `.`/`..` collapse, epilogue memmove); control-flow shape and scheduling differ (517 vs 515); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (147 valid, 17.0% cov)
+00921e40  0  other: moved from match/slices/s009215c0/s009215c0.cpp; implicit EAConditionData destructor is emitted out-of-line here (5 bytes) instead of the retail 28-byte three-call sequence
+00921e60  0  other: moved from match/slices/s009215c0/s009215c0.cpp
+009228c0  50   Semaphore::Create: complete; local SemaphoreData layout/schedule differs
+00922940 103  WaitForEnd: complete; schedule differs (191 vs 199); flags /O2 /MD /Gy /EHsc /TP /GS-; difftest WEAK (259 valid, 44.3% cov)
+00922f30 229  Start: complete; inline Alloc-init/AddRef scheduling + shared processor tail (349 vs 364); flags /O2 /MD /Gy /EHsc /TP /GS-; difftest UNSUPPORTED (_beginthreadex)
+009231a0 229  Start2: complete; same as Start (inline Alloc-init/AddRef + shared processor tail); flags /O2 /MD /Gy /EHsc /TP /GS-; difftest UNSUPPORTED (_beginthreadex)

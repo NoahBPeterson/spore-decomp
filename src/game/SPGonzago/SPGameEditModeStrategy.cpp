@@ -566,41 +566,115 @@ void cGameEditInputStrategy::MarkEditorActive()
     gLevelEditorActive = 1;
 }
 
-// 0x00d1bf20: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d1bf20/s00d1bf20.cpp
-bool cGameEditInputStrategy::ActivateEditor()
+// stand-ins for the vtable shapes the lifted ActivateEditor uses (retail has no types)
+struct Iface_vc0_s00d1_bf20 {
+    virtual void s0();
+    virtual void s1();
+};
+struct Iface_vc1_s00d1_bf20 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+};
+struct Iface_vc2_s00d1_bf20 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4(int, int, int);
+};
+struct Iface_vc3_s00d1_bf20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(int);
+};
+extern "C" unsigned char g_00ebb801[];
+extern "C" unsigned char g_01479e3c[];
+extern "C" unsigned char g_01479e60[];
+extern "C" unsigned char g_01479e78[];
+extern "C" unsigned char g_01479e94[];
+struct C_00b11870_s00d1_bf20 { void FUN_00b11870(unsigned int); };
+struct C_00b32220_s00d1_bf20 { int FUN_00b32220(unsigned int); };
+struct C_00b3d230_s00d1_bf20 { int FUN_00b3d230(unsigned int); };
+extern "C" int __cdecl FUN_00b3d250(...);
+extern "C" int __cdecl FUN_00b3d280(...);
+extern "C" int __cdecl FUN_00b3d380(...);
+struct C_00b5cde0_s00d1_bf20 { void FUN_00b5cde0(); };
+struct C_00d15040_s00d1_bf20 { int FUN_00d15040(); };
+struct C_00d1bb60_s00d1_bf20 { int FUN_00d1bb60(); };
+extern "C" int __cdecl FUN_00f473a0(...);
+
+// @ 0x00d1bf20
+extern "C" bool __fastcall FUN_00d1bf20(char* self, int edx_unused)
 {
-    IEditorMode* mode = GetEditorMode(0xebb801);
-    mode->Open();
-
-    cTerrainCameraController* camera = GetTerrainCamera();
-    camera->SetMode(0x5c1c6351);
-    camera->mMode = 0x3e9;
-
-    if (mpEditorMode24 == 0) {
-        void* mem = operator new[](0x118, (const char*)0x1479e94, 0, 0, 0, 0);
-        cGameEditInputStrategy* object = mem
-            ? ((cGameEditInputStrategy*)((cGameEditInputStrategy_s00d1_afe0*)mem)->ConstructFields())
-            : 0;
-        mpEditorMode24 = (IObject*)object;
-        if (object) {
-            ((IEditorMode*)object)->v04();
-            ((IEditorMode*)object)->v10();
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1027;
+    int t1032;
+    int t1040;
+    int t1042;
+    int t1049;
+    int t1051;
+    int t1058;
+    int t1059;
+    int t1062;
+    int t1065;
+    int t1066;
+    bool t1071;
+    t1003 = (int)((int)(self));
+    t1006 = (int)((C_00b3d230_s00d1_bf20*)((int)(self)))->FUN_00b3d230((unsigned int)((int)g_00ebb801));
+    t1007 = (int)(t1006);
+    ((C_00b5cde0_s00d1_bf20*)(t1007))->FUN_00b5cde0();
+    t1013 = (int)FUN_00b3d280();
+    t1014 = (int)(t1013);
+    t1015 = (int)(t1014);
+    ((C_00b11870_s00d1_bf20*)(t1015))->FUN_00b11870((unsigned int)((int)1545364305));
+    *(int*)((char*)(t1014) + 900) = (int)((int)1001);
+    if ((int)*(int*)((char*)(t1003) + 36) == (int)0) {
+        t1021 = (int)FUN_00f473a0((unsigned int)((int)280), (unsigned int)((int)g_01479e94), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1021 != (int)0) {
+            t1022 = (int)(t1021);
+            t1025 = (int)((C_00d1bb60_s00d1_bf20*)(t1022))->FUN_00d1bb60();
+        } else {
+            t1025 = (int)((int)0);
         }
+        *(int*)((char*)(t1003) + 36) = (int)(t1025);
+        t1027 = (int)(t1025);
+        ((Iface_vc0_s00d1_bf20*)(t1027))->s1();
     }
-
-    IEditorUI* ui = GetEditorUI();
-    ui->ShowPanel(0x1479e78, 0, 1);
-    ui->SetPanel(0x1479e60);
-
-    if (mpEditorAux28 == 0) {
-        void* mem = operator new[](0x38, (const char*)0x1479e3c, 0, 0, 0, 0);
-        if (mem)
-            ConstructEditorAux(mem);
-        mpEditorAux28 = (IObject*)mem;
+    t1032 = (int)(*(int*)((char*)(t1003) + 36));
+    ((Iface_vc1_s00d1_bf20*)(t1032))->s4();
+    t1040 = (int)FUN_00b3d250();
+    t1042 = (int)(t1040);
+    ((Iface_vc2_s00d1_bf20*)(t1042))->s4((int)((int)g_01479e78), (int)((int)0), (int)((int)1));
+    t1049 = (int)FUN_00b3d250();
+    t1051 = (int)(t1049);
+    ((Iface_vc3_s00d1_bf20*)(t1051))->s15((int)((int)g_01479e60));
+    if ((int)*(int*)((char*)(t1003) + 40) == (int)0) {
+        t1058 = (int)FUN_00f473a0((unsigned int)((int)56), (unsigned int)((int)g_01479e3c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1058 != (int)0) {
+            t1059 = (int)(t1058);
+            t1062 = (int)((C_00d15040_s00d1_bf20*)(t1059))->FUN_00d15040();
+        } else {
+            t1062 = (int)((int)0);
+        }
+        *(int*)((char*)(t1003) + 40) = (int)(t1062);
     }
-
-    ((SP::cGameTimeManager*)GetEditorController())->IncPauseGate(0x4bf38a7);
-    return true;
+    t1065 = (int)FUN_00b3d380();
+    t1066 = (int)(t1065);
+    ((C_00b32220_s00d1_bf20*)(t1066))->FUN_00b32220((unsigned int)((int)79640743));
+    t1071 = true;
+    return (bool)(t1071);
 }
 
 // @ 0x00d1c010

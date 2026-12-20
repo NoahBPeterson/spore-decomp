@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1000@cCityInputStrategy@@QAEIPAXI@Z  00cf1000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1060@@YGIPAXI@Z  00cf1060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  _FUN_00cf10d0  00cf10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf14d0@cCityInputStrategy@@QAEXXZ  00cf14d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf1540@cCityInputStrategy@@QAEIXZ  00cf1540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?FUN_00cf15e0@@YGIPAXI@Z  00cf15e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -371,6 +371,33 @@ class rbtree_s005e_9440 {
 }
 namespace eastl {
 template <typename K, typename V, typename C, typename E>
+void rbtree_s005e_9440<K, V, C, E>::DoNuke(node_type* pNode) {
+  while (pNode) {
+    DoNuke((node_type*)pNode->mpNodeRight);
+    node_type* const pNodeLeft = (node_type*)pNode->mpNodeLeft;
+    DoFreeNode(pNode);
+    pNode = pNodeLeft;
+  }
+}
+}
+namespace eastl {
+template <typename K, typename V, typename C, typename E>
+typename rbtree_s005e_9440<K, V, C, E>::iterator rbtree_s005e_9440<K, V, C, E>::lower_bound(const key_type& key) {
+  extract_key extractKey;
+  node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+  rbtree_node_base_s005e_9440* pRangeEnd = &mAnchor;
+  while (pCurrent) {
+    if (!mCompare(extractKey(pCurrent->mValue), key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = (node_type*)pCurrent->mpNodeLeft;
+    } else
+      pCurrent = (node_type*)pCurrent->mpNodeRight;
+  }
+  return iterator((node_type*)pRangeEnd);
+}
+}
+namespace eastl {
+template <typename K, typename V, typename C, typename E>
 typename rbtree_s005e_9440<K, V, C, E>::iterator
 rbtree_s005e_9440<K, V, C, E>::DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft) {
   RBTreeSide side;
@@ -490,8 +517,6 @@ typedef WStringSet::base_type WStringTree;
 typedef WStringIntMap::base_type WStringIntTree;
 typedef BufferMap::base_type BufferTree;
 template WStringTree::iterator WStringTree::find(const eastl::wstring&);
-template WStringIntTree::iterator WStringIntTree::lower_bound(const eastl::wstring&);
-template void BufferTree::DoNuke(node_type*);
 // ---- items of slice s005e9440 end
 
 // ---- items of slice s005eb160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -953,6 +978,23 @@ class rbtree_s005e_8470 {
 }
 namespace eastl {
 template <typename K, typename C>
+typename rbtree_s005e_8470<K, C>::iterator rbtree_s005e_8470<K, C>::find_s005e_8470(const K& key) {
+  node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
+  rbtree_node_base_s005e_8470* pRangeEnd = &mAnchor;
+  while (pCurrent) {
+    if (!mCompare(pCurrent->mValue, key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = (node_type*)pCurrent->mpNodeLeft;
+    } else
+      pCurrent = (node_type*)pCurrent->mpNodeRight;
+  }
+  if ((pRangeEnd != &mAnchor) && !mCompare(key, ((node_type*)pRangeEnd)->mValue))
+    return iterator((node_type*)pRangeEnd);
+  return iterator((node_type*)&mAnchor);
+}
+}
+namespace eastl {
+template <typename K, typename C>
 typename rbtree_s005e_8470<K, C>::iterator rbtree_s005e_8470<K, C>::lower_bound(const K& key) {
   node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
   rbtree_node_base_s005e_8470* pRangeEnd = &mAnchor;
@@ -1097,12 +1139,20 @@ inline wchar_t CharToLower(wchar_t c)
 }
 }  // namespace eastl
 
+// @ 0x005e90a0
+template eastl::rbtree_s005e_8470<uint16_t>::iterator eastl::rbtree_s005e_8470<uint16_t>::find_s005e_8470(const uint16_t&)
+;
+
 // @ 0x005e90f0
 template bool eastl::less_s005e_8470<Key2_s005e_8470>::operator()(const Key2_s005e_8470&, const Key2_s005e_8470&) const
 ;
 
 // @ 0x005e9120
 template bool eastl::less_s005e_8470<Key3>::operator()(const Key3&, const Key3&) const
+;
+
+// @ 0x005e9170
+template eastl::wstring_s005e_8470::size_type eastl::wstring_s005e_8470::find_s005e_8470(const wchar_t*, size_t, size_t) const
 ;
 
 // @ 0x005e91c0
@@ -1121,8 +1171,20 @@ template int eastl::wstring_s005e_8470::compare(const wchar_t*, const wchar_t*, 
 template eastl::VectorBase_s005e_8470<uint16_t>::VectorBase_s005e_8470(size_t, const eastl::allocator_s005e_8470&)
 ;
 
+// @ 0x005e9320
+void RandomizeDigits(eastl::wstring_s005e_8470& s) {
+  bool bFirst = true;
+  for (int pos = s.find_s005e_8470(L'#'); pos != -1; pos = s.find_s005e_8470(L'#')) {
+    s[pos] = (wchar_t)(L'0' + (bFirst ? (bFirst = false, gMathRandom.Uniform(9) + 1) : gMathRandom.Uniform(10)));
+  }
+}
+
 // @ 0x005e93a0
 template void eastl::wstring_s005e_8470::AllocateSelf()
+;
+
+// @ 0x005e93c0
+template eastl::rbtree_s005e_8470<Key3>::iterator eastl::rbtree_s005e_8470<Key3>::find_s005e_8470(const Key3&)
 ;
 
 // @ 0x005e9440
@@ -1135,6 +1197,10 @@ template Key3Tree::iterator Key3Tree::DoInsertValueImpl(node_type*, const value_
 
 // @ 0x005e9550
 template eastl::wstring* eastl::uninitialized_relocate_commit<eastl::wstring>(eastl::wstring*, eastl::wstring*, eastl::wstring*)
+;
+
+// @ 0x005e95a0
+template eastl::pair_s005e_9440<Key3Tree::iterator, bool> Key3Tree::DoInsertValue(const value_type&, eastl::true_type)
 ;
 
 // @ 0x005e96a0
@@ -1161,6 +1227,10 @@ template <typename K, typename V, typename C, typename E> typename rbtree_s005e_
 }
 }  // namespace eastl
 
+// @ 0x005e97e0
+template WStringIntTree::iterator WStringIntTree::lower_bound(const eastl::wstring&)
+;
+
 // @ 0x005e9890
 template eastl::pair_s005e_9440<U16Tree::iterator, bool> U16Tree::DoInsertValue(const value_type&, eastl::true_type)
 ;
@@ -1173,16 +1243,48 @@ template WStringTree::iterator WStringTree::DoInsertValueImpl(node_type*, const 
 template eastl::wstring* eastl::copy_backward<eastl::wstring*, eastl::wstring*>(eastl::wstring*, eastl::wstring*, eastl::wstring*)
 ;
 
+// @ 0x005e9a00
+template void eastl::vector_s005e_9440<wchar_t>::DoInsertValue(wchar_t*, const wchar_t&)
+;
+
+// @ 0x005e9b10
+template eastl::pair_s005e_9440<WStringTree::iterator, bool> WStringTree::DoInsertValue(const value_type&, eastl::true_type)
+;
+
+// @ 0x005e9c40
+template Key3Tree::iterator Key3Tree::DoInsertValue(iterator, const value_type&, eastl::true_type)
+;
+
 // @ 0x005e9d50
 template WStringIntTree::iterator WStringIntTree::DoInsertValueImpl(node_type*, const value_type&, bool)
+;
+
+// @ 0x005e9de0
+template eastl::pair_s005e_9440<WStringIntTree::iterator, bool> WStringIntTree::DoInsertValue(const value_type&, eastl::true_type)
+;
+
+// @ 0x005e9f10
+template void WStringTree::insert(const value_type*, const value_type*)
 ;
 
 // @ 0x005e9f50
 template eastl::vector_s005e_9440<bool>::vector_s005e_9440(size_t, const eastl::sp_vector_allocator_s005e_9440&)
 ;
 
+// @ 0x005e9fb0
+template void BufferTree::DoNuke(node_type*)
+;
+
 // @ 0x005ea010
 template void WStringTree::clear()
+;
+
+// @ 0x005ea040
+template uint32_t& Key3Map::operator[](const Key3&)
+;
+
+// @ 0x005ea0d0
+template WStringIntTree::iterator WStringIntTree::DoInsertValue(iterator, const value_type&, eastl::true_type)
 ;
 
 // @ 0x005ea200

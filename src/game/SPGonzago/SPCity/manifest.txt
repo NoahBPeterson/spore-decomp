@@ -109,3 +109,22 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbaa0@CStub@@QAEXXZ  00bdbaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveOwner@SimData@@QAEXXZ  00be0f20  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8aa0@@YIHPAUcCity@@PAX@Z  00bd8aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd70b0@@YIXPAH@Z  00bd70b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7a10@Sim_s00bd70b0@@QAEPAXH@Z  00bd7a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  @FUN_00bd7b90@12  00bd7b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ca0@Sim_s00bd70b0@@QAEHH@Z  00bd7ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7d90@@YIXPAD@Z  00bd7d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7e40@@YIXPAD@Z  00bd7e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ea0@@YIXPAD@Z  00bd7ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8000@@YIXH@Z  00bd8000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd80d0@@YAMPAH@Z  00bd80d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  @FUN_00bda7d0@12  00bda7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  _FUN_00bdf1a0  00bdf1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  @FUN_00bdf7e0@12  00bdf7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?HasLayoutFlag@cCity_s00bd_91e0@@QAE_NH@Z  00bda000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FindFarthestFreeSlot@City_s00bd98c0@@QAEPAUTurretSlot_s00bd98c0@@XZ  00bd98c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2070@C2X@ns00be2070@@QAEXPAXUBoolArgX@2@@Z  00be2070  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2110@C2X@ns00be2070@@QAEXXZ  00be2110  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2340@C2X@ns00be2070@@QAEPAUPtrVecD0X@2@XZ  00be2340  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2390@C2X@ns00be2070@@QAEXPAURef60X@2@@Z  00be2390  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2420@C2X@ns00be2070@@QAEXPAX@Z  00be2420  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

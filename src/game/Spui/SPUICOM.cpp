@@ -40,6 +40,90 @@ extern char g_1543460[], g_1543464[], g_1543468[], g_154346c[], g_1543470[];
 #define REGMSG(g) ((MsgServer*)f_920090())->Reg((g), 0)
 // ---- items of slice s007ffc70 end
 
+// @ 0x008000d0
+const char* __stdcall FUN_008000d0(int) { return "cSPUILaunchScreenWinProc"; }
+
+// @ 0x00800100
+const char* __stdcall FUN_00800100(int) { return "cSPUIAnimatedIconWin"; }
+
+// @ 0x00800130
+const char* __stdcall FUN_00800130(int) { return "cSPUIProgressBarWin"; }
+
+// @ 0x00800160
+const char* __stdcall FUN_00800160(int) { return "cSPUIProgressBarGradientWin"; }
+
+// @ 0x00800190
+const char* __stdcall FUN_00800190(int) { return "cSPUIPopupMenuItemWin"; }
+
+// @ 0x008001c0
+const char* __stdcall FUN_008001c0(int) { return "cSPUIPopupMenuWin"; }
+
+// @ 0x008001f0
+const char* __stdcall FUN_008001f0(int) { return "cSPUIRotateEffect"; }
+
+// @ 0x00800220
+const char* __stdcall FUN_00800220(int) { return "cSPUISwarmEffect"; }
+
+// @ 0x00800250
+const char* __stdcall FUN_00800250(int) { return "cSPUIMaterialEffect"; }
+
+// @ 0x00800280
+const char* __stdcall FUN_00800280(int) { return "cSPUILayerIdWinProc"; }
+
+// @ 0x008002b0
+const char* __stdcall FUN_008002b0(int) { return "cSPUIMaterialWinProc"; }
+
+// @ 0x008002e0
+const char* __stdcall FUN_008002e0(int) { return "cSPUITooltipWinProc"; }
+
+// @ 0x00800310
+const char* __stdcall FUN_00800310(int) { return "cSPUITextWin"; }
+
+// @ 0x00800340
+const char* __stdcall FUN_00800340(int) { return "cSPUIStdDrawableImageInfo"; }
+
+// @ 0x00800370
+const char* __stdcall FUN_00800370(int) { return "cSPUIStdDrawable"; }
+
+// @ 0x008003a0
+const char* __stdcall FUN_008003a0(int) { return "cSPUIVariableWidthDrawable"; }
+
+// @ 0x008003d0
+const char* __stdcall FUN_008003d0(int) { return "cSPUILayoutZoom"; }
+
+// @ 0x00800400
+const char* __stdcall FUN_00800400(int) { return "cSPUIBehaviorEventBase"; }
+
+// @ 0x00800430
+const char* __stdcall FUN_00800430(int) { return "cSPUIBehaviorWinEventBase"; }
+
+// @ 0x00800460
+const char* __stdcall FUN_00800460(int) { return "cSPUIBehaviorWinBoolStateEvent"; }
+
+// @ 0x00800490
+const char* __stdcall FUN_00800490(int) { return "cSPUIBehaviorPredicateWinState"; }
+
+// @ 0x008004c0
+const char* __stdcall FUN_008004c0(int) { return "cSPUIBehaviorActionWinInterpolator"; }
+
+// @ 0x008004f0
+const char* __stdcall FUN_008004f0(int) { return "cSPUIBehaviorActionWinState"; }
+
+// @ 0x00800520
+const char* __stdcall FUN_00800520(int) { return "cSPUIBehaviorTimeFunctionRamp"; }
+
+// @ 0x00800550
+const char* __stdcall FUN_00800550(int) { return "cSPUIBehaviorTimeFunctionSmoothRamp"; }
+
+// @ 0x00800580
+const char* __stdcall FUN_00800580(int) { return "cSPUIBehaviorTimeFunctionDampedPeriodic"; }
+
+// @ 0x008005b0
+const char* __stdcall FUN_008005b0(int) { return "cSPUIBehaviorWinInterpolatorShadeColor"; }
+
+// @ 0x008005e0
+const char* __stdcall FUN_008005e0(int) { return "cSPUIBehaviorWinInterpolatorScale"; }
+
 // @ 0x008005f0
 void f_8005f0()
 {
@@ -77,6 +161,9 @@ void f_8005f0()
     REGMSG(g_1543470);
   }
 }
+
+// @ 0x008008a0
+const char* __stdcall FUN_008008a0(int) { return "cSPUIFrameSequencer"; }
 
 // @ 0x008008b0
 void* __stdcall f_8008b0(int unused, void* alloc)

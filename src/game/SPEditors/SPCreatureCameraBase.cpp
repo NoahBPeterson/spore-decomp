@@ -457,7 +457,7 @@ struct cCreatureCameraBase_s0062_6db0 {
   void UpdateDesiredLookAt();                  // 0x625a90
   void UpdateVelocity();                       // 0x625bf0
   void AimTowardsTarget(bool snap);            // 0x625e70
-  cCreatureCameraBase_s0062_6db0();                       // 0x6271f0
+  cCreatureCameraBase_s0062_6db0(void* pShared);         // 0x6271f0
   ~cCreatureCameraBase_s0062_6db0();                      // 0x6275d0
 };
 static inline cVec3& desiredLookAt(cCreatureCameraBase_s0062_6db0* c) { return *(cVec3*)((char*)c + 0xe8); }
@@ -793,6 +793,40 @@ void cCreatureCameraBase_s0062_4fb0::SetHeightCallback(void* fn, void* pUser)
     *(void**)&mpHeightFn = fn;
     mpHeightUser = pUser;
     mCachedHeight = 0.0f;
+}
+}  // namespace SP
+
+// @ 0x00625380
+namespace SP {
+bool cCreatureCameraBase_s0062_4fb0::HandleMessage(unsigned messageID, void* pMsg)
+{
+    unsigned v = 0;
+    switch (messageID) {
+    case 0x3d72520:
+    case 0x3d7252c:
+    case 0x3d7253e:
+    case 0x3d72548:
+        v = *(unsigned*)((char*)pMsg + 8);
+    }
+    switch (messageID) {
+    case 0x3d72520:
+        mDepends.mAnimCreature = (cAnimatingCreature_s0062_4fb0*)(unsigned)(0 < v);
+        break;
+    case 0x3d7252c:
+        mDepends.mAnimCreature = (cAnimatingCreature_s0062_4fb0*)(0 < v ? 2 : 0);
+        break;
+    case 0x3d7253e:
+        mDepends.mAnimCreature = (cAnimatingCreature_s0062_4fb0*)(0 < v ? 4 : 0);
+        break;
+    case 0x3d72548:
+        mDepends.mAnimCreature = (cAnimatingCreature_s0062_4fb0*)(0 < v ? 5 : 0);
+        break;
+    case 0x3d72502:
+        mDepends.mAnimCreature = (cAnimatingCreature_s0062_4fb0*)3;
+        break;
+    }
+    mCameraInputState = (eCameraInputState)(unsigned)mDepends.mAnimCreature;
+    return false;
 }
 }  // namespace SP
 
@@ -1350,6 +1384,161 @@ void* __cdecl translateTransform(void* dst, void* src, void* outDst)
   ((Thiscall2)Modifier_Accumulate)(dst, src);
   return dst;
 }
+
+namespace {
+struct IShared_s0062_71f0 { virtual void AddRef(); virtual void Release(); };
+extern float gCtorQ0, gCtorQ1, gCtorQ2, gCtorQ3;  // 0x1521a70..0x1521a7c (identity quaternion)
+}
+#define M71F0(T, off) (*(T*)((char*)this + (off)))
+#define U71F0(x) (*(const uint32_t*)&(x))
+// @ 0x006271f0
+cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
+{
+  M71F0(float, 0x154) = 0.017453292f;
+  M71F0(float, 0x158) = 0.004363323f;
+  M71F0(float, 0x15c) = 0.001f;
+  M71F0(float, 0x160) = -0.43633232f;
+  M71F0(float, 0x164) = 0.87266463f;
+  M71F0(float, 0x168) = 5.0f;
+  M71F0(float, 0x174) = 10000.0f;
+  M71F0(float, 0x16c) = 25.0f;
+  M71F0(float, 0x178) = 0.5f;
+  M71F0(float, 0x17c) = 0.5f;
+  M71F0(float, 0x180) = 0.5f;
+  M71F0(int, 0x88) = 0;
+  M71F0(int, 0x8c) = 0;
+  M71F0(int, 0x90) = 0;
+  M71F0(int, 0x94) = 0;
+  M71F0(float, 0x170) = 1.0f;
+  M71F0(float, 0x184) = 1.0f;
+  M71F0(float, 0x188) = 1.0f;
+  M71F0(float, 0x18c) = 30.0f;
+  M71F0(float, 0x190) = 30.0f;
+  M71F0(uint16_t, 0x196) = 0;
+  M71F0(uint16_t, 0x194) = 0;
+  M71F0(float, 0x198) = gT0;
+  M71F0(float, 0x19c) = gT1;
+  M71F0(float, 0x1a0) = gT2;
+  M71F0(float, 0x1a4) = 1.0f;
+  Matrix3_Assign((char*)this + 0x1a8, &gMat3);
+  M71F0(bool, 0x1cc) = true;
+  M71F0(int, 0x1d0) = 0;
+  M71F0(int, 0x1d4) = 0;
+  M71F0(int, 0x1d8) = 0;
+  M71F0(int, 0x1dc) = 0;
+  M71F0(int, 0x1e0) = 0;
+  M71F0(float, 0x1e4) = 0.0f;
+  M71F0(float, 0x1e8) = 0.0f;
+  M71F0(bool, 0x1ec) = false;
+  M71F0(bool, 0x1ed) = false;
+  M71F0(bool, 0x1ee) = false;
+  M71F0(bool, 0x1ef) = false;
+  M71F0(bool, 0x1f0) = true;
+  M71F0(int, 0x1f4) = 0;
+  M71F0(int, 0x1f8) = 0;
+  M71F0(float, 0x1fc) = 0.0f;
+  mpShared = pShared;
+  if (pShared) ((IShared_s0062_71f0*)pShared)->AddRef();
+  M71F0(float, 0x98) = 0.0f;
+  float minDist = M71F0(float, 0x168);
+  M71F0(uint32_t, 0x9c) = U71F0(gT0); M71F0(uint32_t, 0xa0) = U71F0(gT1); M71F0(uint32_t, 0xa4) = U71F0(gT2);
+  M71F0(uint32_t, 0xa8) = U71F0(gT0); M71F0(uint32_t, 0xac) = U71F0(gT1); M71F0(uint32_t, 0xb0) = U71F0(gT2);
+  M71F0(uint32_t, 0xb4) = U71F0(gCtorQ0); M71F0(uint32_t, 0xb8) = U71F0(gCtorQ1); M71F0(uint32_t, 0xbc) = U71F0(gCtorQ2); M71F0(uint32_t, 0xc0) = U71F0(gCtorQ3);
+  M71F0(uint32_t, 0xc4) = U71F0(gT0); M71F0(uint32_t, 0xc8) = U71F0(gT1);
+  uint32_t z = U71F0(gT2);
+  M71F0(float, 0xd8) = minDist;
+  M71F0(uint32_t, 0xcc) = z;
+  M71F0(float, 0xd0) = 0.0f;
+  M71F0(float, 0xd4) = 0.0f;
+  M71F0(uint32_t, 0xdc) = U71F0(gT0); M71F0(uint32_t, 0xe0) = U71F0(gT1); M71F0(uint32_t, 0xe4) = U71F0(gT2);
+  M71F0(uint32_t, 0xe8) = U71F0(gT0); M71F0(uint32_t, 0xec) = U71F0(gT1); M71F0(uint32_t, 0xf0) = U71F0(gT2);
+  M71F0(float, 0xf4) = 0.0f;
+  M71F0(float, 0xf8) = 0.0f;
+  M71F0(uint32_t, 0xfc) = U71F0(gT0); M71F0(uint32_t, 0x100) = U71F0(gT1); M71F0(uint32_t, 0x104) = U71F0(gT2);
+  M71F0(uint32_t, 0x108) = U71F0(gT0); M71F0(uint32_t, 0x10c) = U71F0(gT1); M71F0(uint32_t, 0x110) = U71F0(gT2);
+  M71F0(uint32_t, 0x114) = U71F0(gCtorQ0); M71F0(uint32_t, 0x118) = U71F0(gCtorQ1); M71F0(uint32_t, 0x11c) = U71F0(gCtorQ2);
+  uint32_t w = U71F0(gCtorQ3);
+  M71F0(bool, 0x134) = false;
+  M71F0(uint32_t, 0x120) = w;
+  M71F0(float, 0x124) = 0.0f;
+  M71F0(float, 0x128) = 0.0f;
+  M71F0(float, 0x12c) = 0.0f;
+  M71F0(float, 0x130) = 0.0f;
+}
+#undef U71F0
+#undef M71F0
+
+// Support for the compiler-generated destructor at 0x006275d0: mirror of the slice's class layout.
+void __cdecl RemoveHandler(void* server, void* handler, void** ids, int n, int prio);  // 0x571db0
+struct IUnknown32S { virtual void u0(); virtual void u1(); ~IUnknown32S() {} };
+struct IHandlerS { virtual void h0(); };
+struct IHandlerRCS : IHandlerS { virtual void h0(); ~IHandlerRCS() {} };
+struct cICameraControllerS : IUnknown32S, IHandlerRCS { ~cICameraControllerS() {} };
+struct RefCountVS { virtual void r0(); int mRefCount; RefCountVS() : mRefCount(0) {} ~RefCountVS() {} };
+struct cCreatureCameraDependsS {                                     // size 0x78
+  float avatarX;               // +0x00
+  float avatarY;               // +0x04
+  float avatarZ;               // +0x08
+  uint32_t pad0c[6];
+  float mAvatarMinZ;           // +0x24
+  uint32_t pad28[(0x74 - 0x28) / 4];
+  void* mAnimCreature;         // +0x74
+  cCreatureCameraDependsS();                                         // 0x6281c0
+  ~cCreatureCameraDependsS();                                        // 0xc2e4e0
+};
+struct IShared { virtual void AddRef(); virtual void Release(); };
+struct AutoRefShared {
+  IShared* mpObject;
+  ~AutoRefShared() { if (mpObject) mpObject->Release(); }
+};
+struct AutoHandlerS {
+  void* mpServer;              // +0x00
+  void* mpHandler;             // +0x04
+  void* mpIdArray;             // +0x08
+  int   mnIdArrayCount;        // +0x0c
+  int   mnPriority;            // +0x10
+  ~AutoHandlerS() {
+    if (mpServer) {
+      void* s = mpServer;
+      mpServer = 0;
+      RemoveHandler(s, mpHandler, (void**)mpIdArray, mnIdArrayCount, mnPriority);
+    }
+  }
+};
+struct cCreatureCameraBase_s0062_75d0 : cICameraControllerS, RefCountVS {
+  cCreatureCameraDependsS mDepends;   // +0x10
+  int   mCameraInputState;     // +0x88
+  char  pad8c[0x98-0x8c];
+  float currentPlayerTheta;    // +0x98
+  char  pad9c[0xc4-0x9c];
+  cVec3 desiredLookAtV;        // +0xc4
+  cVec3 desiredPositionV;      // +0xd0
+  cVec3 newPlatformPos;        // +0xdc
+  cVec3 newPlatformVel;        // +0xe8
+  cQuat newPlatformOri;        // +0xf4
+  cQuat currentOri;            // +0x104
+  cQuat newOri2;               // +0x114
+  float desiredPlayerTheta;    // +0x124
+  float desiredPlayerPitch;    // +0x128
+  float desiredPlayerDistance; // +0x12c
+  char  pad130[0x160-0x130];
+  float mThetaMin;             // +0x160
+  float mThetaMax;             // +0x164
+  char  pad168[0x194-0x168];
+  cTransform mCameraToWorld;   // +0x194
+  bool  mTransformNeedsUpdating; // +0x1cc
+  char  pad1cd[0x1d0-0x1cd];
+  AutoHandlerS mMessageRegistration;  // +0x1d0
+  char  pad1e4[0x1ec-0x1e4];
+  bool  mMouseLeft;            // +0x1ec
+  bool  mMouseMiddle;          // +0x1ed
+  bool  mMouseRight;           // +0x1ee
+  bool  mbActive;              // +0x1ef
+  char  pad1f0[0x200-0x1f0];
+  AutoRefShared mpShared;      // +0x200
+};
+// @ 0x006275d0
+__declspec(noinline) void DestroyCam_s0062_75d0(cCreatureCameraBase_s0062_75d0* p) { p->~cCreatureCameraBase_s0062_75d0(); }
 
 // @ 0x00627660
 void cCreatureCameraBase_s0062_6db0::FUN_00627660()

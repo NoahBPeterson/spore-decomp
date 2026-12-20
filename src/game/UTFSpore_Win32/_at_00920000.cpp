@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/Debug/ReportWriter.h"
 #include "fixed_hash_map.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_143d824[];
@@ -634,7 +635,32 @@ bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
     return true;
 }
 
-// 0x00920c20: not byte-exact; the byte-exact version is the lifted one in match/slices/s00920c20/s00920c20.cpp
+// @ 0x00920c20
+extern "C" bool __cdecl FUN_00920c20(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    bool t1004;
+    bool t1005;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(a8));
+    if ((unsigned int)(t1000) < (unsigned int)(t1001)) {
+        do {
+            t1002 = (int)(*(unsigned short*)((char*)(t1000)));
+            if ((unsigned short)(t1002) == (unsigned short)58) {
+                t1005 = true;
+                return (bool)(t1005);
+            }
+            t1003 = (int)((unsigned short)(t1002));
+        } while ((unsigned short)(t1003) != (unsigned short)92 && ((unsigned short)(t1003) != (unsigned short)47 && (t1000 = (int)(t1000 + (int)2), (unsigned int)(t1000) < (unsigned int)(t1001))));
+    }
+    t1004 = false;
+    return (bool)(t1004);
+}
+
+// 0x00920c20: not byte-exact; the byte-exact version is the lifted one above (match/slices/s00920c20/s00920c20.cpp)
 bool HasAltSeparator(wchar_t* first, wchar_t* last)
 {
     for (; first < last; ++first) {
@@ -847,39 +873,99 @@ Range* FUN_00920f30(Range* r, char flag)
     return r;
 }
 
-// 0x00921150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00921150/s00921150.cpp
-Range* FUN_00921150(Range* out, wchar_t* first, wchar_t* last)
+// byte-exact version lifted from match/slices/s00921150/s00921150.cpp
+struct C_00672750 { void FUN_00672750(unsigned int, unsigned int); };  // 0x00672750
+struct C_008e3f10 { void FUN_008e3f10(unsigned int); };               // 0x008e3f10
+
+// @ 0x00921150
+extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
 {
-    if (last == g_pNullStr) {
-        wchar_t* e = first;
-        while (*e != 0)
-            ++e;
-        last = e;
-    }
-    if (first == last)
-        return out;
-    bool alt = first < last && HasAltSeparator(first, last);
-    if (!alt)
-        alt = first < last && (*first == L'\\' || *first == L'/');
-    if (alt) {
-        if (out->begin != out->end) {
-            *out->begin = 0;
-            out->end = out->begin;
-            ((::S_00672750*)out)->f(first, last);
-            return out;
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1033;
+    int t1037;
+    int il2c_f1;
+    int il2c_f2;
+    t1001 = (int)((int)(a12));
+    t1003 = (int)((int)(a8));
+    if (t1001 == (int)g_pNullStr) {
+        t1004 = (int)(t1003);
+        if ((unsigned short)*(unsigned short*)((char*)(t1003)) != (unsigned short)0) {
+            do {
+                t1004 = (int)(t1004 + (int)2);
+            } while ((unsigned short)*(unsigned short*)((char*)(t1004)) != (unsigned short)0);
         }
-    } else if (out->begin == out->end ||
-               (out->end[-1] != L'\\' && out->end[-1] != L'/')) {
-        out->appendChar(L'\\');
+        t1001 = (int)(t1004);
     }
-    ((::S_00672750*)out)->f(first, last);
-    return out;
+    if (t1003 == t1001)
+        return (int)((int)(a4));
+    do {
+        if ((unsigned int)(t1003) < (unsigned int)(t1001)) {
+            t1011 = (int)FUN_00920c20((unsigned int)(t1003), (unsigned int)(t1001));
+            il2c_f1 = 0;
+            il2c_f2 = 0;
+            if ((unsigned char)(t1011) == (unsigned char)0) {
+                if ((unsigned int)(t1001) <= (unsigned int)(t1003))
+                    il2c_f1 = 1;
+                if (il2c_f1 == 0) {
+                    t1014 = (int)(*(unsigned short*)((char*)(t1003)));
+                    if ((unsigned short)(t1014) != (unsigned short)92) {
+                        if ((unsigned short)(t1014) != (unsigned short)47)
+                            il2c_f2 = 1;
+                    }
+                }
+            }
+            if (il2c_f2 == 0) {
+                if (il2c_f1 == 0) {
+                    t1015 = (int)((int)(a4));
+                    t1016 = (int)(*(int*)((char*)(t1015)));
+                    if (t1016 == (int)*(int*)((char*)(t1015) + 4))
+                        break;
+                    t1017 = (int)((int)0);
+                    *(unsigned short*)((char*)(t1016)) = (unsigned short)((unsigned short)(t1017));
+                    t1018 = (int)(*(int*)((char*)(t1015)));
+                    t1019 = (int)(t1015);
+                    *(int*)((char*)(t1015) + 4) = (int)(t1018);
+                    ((C_00672750*)(t1019))->FUN_00672750((unsigned int)(t1003), (unsigned int)(t1001));
+                    return (int)(t1015);
+                }
+            }
+        }
+        t1015 = (int)((int)(a4));
+        t1027 = (int)(*(int*)((char*)(t1015) + 4));
+        if ((int)*(int*)((char*)(t1015)) != t1027) {
+            t1028 = (int)(*(unsigned short*)((char*)(t1027) - 2));
+            if ((unsigned short)(t1028) == (unsigned short)92)
+                break;
+            if ((unsigned short)(t1028) == (unsigned short)47)
+                break;
+        }
+        t1029 = (int)(t1015);
+        ((C_008e3f10*)(t1029))->FUN_008e3f10((unsigned int)((int)92));
+    } while (0);
+    t1033 = (int)(t1015);
+    ((C_00672750*)(t1033))->FUN_00672750((unsigned int)(t1003), (unsigned int)(t1001));
+    t1037 = (int)(t1015);
+    return (int)(t1037);
 }
 
 // @ 0x00921210
 extern "C" void FUN_00921210(void* out, Range* r) throw(...)
 {
-    FUN_00921150((Range*)out, r->begin, r->end);
+    FUN_00921150((int)out, (int)r->begin, (int)r->end);
     FUN_00920f30((Range*)out, 1);
 }
 
@@ -931,6 +1017,59 @@ unsigned GetPrevBucketCount(unsigned bucketCountHint)
 }
 }
 
+// @ 0x00921360
+int RangeMapper::Round1(unsigned key)
+{
+    unsigned* r = LowerBound(g_boundLo, g_boundHi, &key);
+    unsigned v = *r;
+    float f = (float)v;
+    float x = f * scale;
+    limit = SseCeilToInt(x);
+    return (int)v;
+}
+
+// @ 0x009213c0
+int RangeMapper::Round2(int key)
+{
+    float f = (float)(unsigned)key;
+    float t = f / scale;
+    int q = SseTruncToInt(t);
+    unsigned* r = LowerBound(g_boundLo, g_boundHi, (unsigned*)&q);
+    unsigned v = *r;
+    float g = (float)v;
+    float x = g * scale;
+    limit = SseCeilToInt(x);
+    return (int)v;
+}
+
+// @ 0x00921440
+void RangeMapper::Map(unsigned char* out, int a, int b, int c)
+{
+    unsigned n = (unsigned)(c + b);
+    if (n > (unsigned)limit) {
+        if (a == 1)
+            a = 0;
+        float f = (float)n;
+        float q = f / scale;
+        if (q > (float)(unsigned)a) {
+            float t = growth * (float)(unsigned)a;
+            const float* ps = (t > q) ? &t : &q;
+            float sel = *ps;
+            unsigned key = (unsigned)SseTruncToInt(sel);
+            unsigned* r = LowerBound(g_boundLo, g_boundHi, &key);
+            unsigned v = *r;
+            float h = (float)v;
+            limit = SseCeilToInt(h * scale);
+            out[0] = 1;
+            *(int*)(out + 4) = (int)v;
+            return;
+        }
+        limit = SseCeilToInt(scale * (float)(unsigned)a);
+    }
+    *(int*)(out + 4) = 0;
+    out[0] = 0;
+}
+
 // Other translation units spell this same retail helper with stand-in names;
 // provide definitions under those spellings so every caller resolves to it.
 namespace eastl {
@@ -966,3 +1105,669 @@ void* __cdecl Hashtable_PrimeRehash(unsigned n)
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_143d820[4] = { -1, -1, -1, -1 };  // 0x0143d820
+
+// ---- EA::Thread primitives (retail 0x00921e00..0x00923330) ----
+typedef unsigned long DWORD_0092;
+extern "C" __declspec(dllimport) int __stdcall CloseHandle(void*);              // kernel32
+extern "C" __declspec(dllimport) int __stdcall GetThreadPriority(void*);        // kernel32
+extern "C" __declspec(dllimport) int __stdcall SetThreadPriority(void*, int);   // kernel32
+extern "C" __declspec(dllimport) int __stdcall SetThreadIdealProcessor(void*, DWORD_0092); // kernel32
+extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void*, unsigned long); // kernel32
+extern "C" __declspec(dllimport) void __stdcall GetSystemInfo(void*);           // kernel32
+extern "C" __declspec(dllimport) unsigned long __stdcall QueueUserAPC(void*, void*, unsigned long); // kernel32
+extern "C" void FUN_010829f0();                                                  // 0x010829f0
+void* operator_new_6abeb0(unsigned);                                             // 0x006abeb0
+void operator_delete_f47380(void*);                                              // 0x00f47380
+extern "C" long g_016688a8[32];   // ThreadDataLocks  0x016688a8
+extern "C" char g_01667c18[];     // ThreadDataPool   0x01667c18
+extern "C" long g_016688a0;       // ThreadCount      0x016688a0
+extern "C" long g_0154df60;       // DefaultProcessor 0x0154df60
+extern "C" long g_01668928;       // ProcessorCount   0x01668928
+extern "C" long g_0166892c;       // ProcessorCountInit 0x0166892c
+
+// stand-in shapes (header classes with these names are not defined in src/game/include)
+struct EAThreadDynamicData_s00922500 {
+    void*       mhThread;                 // +0x00
+    unsigned    mnThreadId;               // +0x04
+    int         mnStatus;                 // +0x08
+    int         mnReturnValue;            // +0x0c
+    void*       mpStartContext0;          // +0x10
+    void*       mpStartContext1;          // +0x14
+    void*       mpStartContext2;          // +0x18
+    void*       mpBeginThreadUserWrapper; // +0x1c
+    volatile long mnRefCount;             // +0x20
+    char        mName[0x40];              // +0x24
+    static EAThreadDynamicData_s00922500* Alloc(); // 0x00922d30
+};
+struct ThreadParameters_s00922500 {
+    int      mnStackSize;    // +0
+    unsigned mnStackSize2;   // +4
+    int      mnPriority;     // +8
+    int      mnProcessor;    // +0xc
+    void*    mpFunction;     // +0x10
+    const char* mpName;      // +0x14
+};
+struct Thread_s00922500 {
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    EAThreadDynamicData_s00922500* mpData; // +0x00
+    bool SetPriority(int);                 // 0x00922ab0
+    void SetIdealProcessor(int);           // 0x00922c40
+    void SetName(const char*);             // 0x00922b30
+    Status WaitForEnd(const unsigned&, int*); // 0x00922940
+    void* Start(void*, void*, const ThreadParameters_s00922500*, void*);   // 0x00922f30
+    void* Start2(void*, void*, const ThreadParameters_s00922500*, void*);  // 0x009231a0
+};
+unsigned GetThreadTime();                   // 0x0094d340
+void ThreadSleep(unsigned*);                 // 0x00921df0
+extern "C" __declspec(dllimport) int __stdcall ResumeThread(void*); // kernel32
+extern "C" unsigned long __cdecl _beginthreadex(void*, unsigned,
+    unsigned (__stdcall*)(void*), void*, unsigned, unsigned*);
+unsigned __stdcall EAThreadEntryPlain(void*);   // 0x00922e30
+unsigned __stdcall EAThreadEntryWrapped(void*); // 0x009230a0
+struct SystemInfo_s00922c40 {
+    unsigned short wProcessorArchitecture; // +0x00
+    unsigned short wReserved;               // +0x02
+    unsigned long  dwPageSize;              // +0x04
+    void*          lpMinimumApplicationAddress; // +0x08
+    void*          lpMaximumApplicationAddress; // +0x0c
+    unsigned long  dwActiveProcessorMask;   // +0x10
+    unsigned long  dwNumberOfProcessors;    // +0x14
+    unsigned long  dwProcessorType;         // +0x18
+    unsigned long  dwAllocationGranularity; // +0x1c
+    unsigned short wProcessorLevel;         // +0x20
+    unsigned short wProcessorRevision;      // +0x22
+};
+
+// ---- EA::Thread Condition/Semaphore shapes (stand-ins, not defined in src/game/include) ----
+namespace EA { namespace Thread {
+
+struct ThreadName {
+    unsigned char mFlag;   // +0
+    char mName[0x10];      // +1
+    __declspec(noinline) char* Set(unsigned char, const char*); // 0x00921e00
+};
+struct MutexParameters {
+    unsigned char mbIntraProcess;  // +0
+    char mName[0x10];              // +1
+    MutexParameters() {}
+};
+struct ConditionParameters {
+    unsigned char mbIntraProcess;  // +0
+    char mName[0x10];              // +1
+};
+struct SemaphoreParameters {
+    int   mnCount;         // +0
+    bool  mbIntraProcess;  // +4
+    char  mName[0x10];     // +5
+    SemaphoreParameters() {}
+    __declspec(noinline) SemaphoreParameters(int, unsigned, const char*); // 0x009225d0
+};
+struct EAMutexData_s009215c0 {
+    unsigned __int64 mData[4];       // +0x00
+    int              mnLockCount;    // +0x20
+    unsigned char    mbIntraProcess; // +0x24
+    void*            mThreadId;      // +0x28
+};
+struct EASemaphoreData_s009215c0 {
+    void* mhSemaphore;       // +0
+    int   mnCount;           // +4
+    int   mnCancelCount;     // +8
+    bool  mbIntraProcess;    // +0xc
+    __declspec(noinline) ~EASemaphoreData_s009215c0(); // 0x00922610
+};
+template <typename T>
+class AtomicInt_s009215c0 {
+public:
+    volatile T mValue;
+    AtomicInt_s009215c0(T n = 0) { SetValue(n); }
+    void SetValue(T n) { _InterlockedExchange((long*)&mValue, n); }
+};
+class Semaphore_s009215c0 {
+public:
+    EASemaphoreData_s009215c0 mSemaphoreData;  // +0, size 0x10
+    __declspec(noinline) Semaphore_s009215c0(const SemaphoreParameters*, bool); // 0x00922820 (dev spelling)
+    Semaphore_s009215c0(int, bool);    // 0x00922820
+    Semaphore_s009215c0(int);          // 0x00922880
+    bool Init(const SemaphoreParameters*);
+    bool Init(int*);
+    int  Wait(const unsigned&);
+    int  Post(int);
+};
+class Mutex_s009215c0 {
+public:
+    EAMutexData_s009215c0 mMutexData;  // +0, size 0x30
+    __declspec(noinline) Mutex_s009215c0(const MutexParameters*, bool); // 0x009222a0
+    __declspec(noinline) ~Mutex_s009215c0();       // 0x00922130
+    bool Init(const MutexParameters*);
+    int  Lock(const unsigned&);
+    int  Unlock();
+};
+struct EAConditionData_s009215c0 {
+    AtomicInt_s009215c0<int> mnWaitersBlocked;     // +0
+    int            mnWaitersToUnblock;             // +4
+    int            mnWaitersDone;                  // +8
+    Semaphore_s009215c0 mSemaphoreBlockQueue;      // +0x0c
+    Semaphore_s009215c0 mSemaphoreBlockLock;       // +0x1c
+    Mutex_s009215c0     mUnblockLock;              // +0x30
+    __forceinline EAConditionData_s009215c0()
+        : mnWaitersBlocked(0), mnWaitersToUnblock(0), mnWaitersDone(0),
+          mSemaphoreBlockQueue((const SemaphoreParameters*)0, false),
+          mSemaphoreBlockLock((const SemaphoreParameters*)0, false),
+          mUnblockLock((const MutexParameters*)0, false) {}
+};
+class Condition_s009215c0 {
+public:
+    EAConditionData_s009215c0 mConditionData;      // +0, size 0x60
+    Condition_s009215c0(const ConditionParameters*, bool); // 0x00921f00
+    __declspec(noinline) ~Condition_s009215c0();    // 0x00921e40
+    __declspec(noinline) bool Init(const ConditionParameters*); // 0x00921e60
+};
+extern unsigned g_mutexTimeout;   // 0x0143dc58
+extern unsigned g_rwTimeout;      // 0x0143dc64
+
+// @ 0x00921E00
+char* ThreadName::Set(unsigned char flag, const char* src)
+{
+    char* dst = (char*)&mFlag;
+    dst[0] = (char)flag;
+    if (src) {
+        strncpy(dst + 1, src, 0xf);
+        dst[0x10] = 0;
+        return dst;
+    }
+    dst[1] = 0;
+    return dst;
+}
+
+// @ 0x00921E40
+Condition_s009215c0::~Condition_s009215c0()
+{
+    // the member destructors run after this (empty) body: unblock mutex, then
+    // the two semaphores -- exactly the original's 0x30 / 0x1c / 0x0c sequence.
+}
+
+// @ 0x00921E60
+bool Condition_s009215c0::Init(const ConditionParameters* pParameters)
+{
+    if (pParameters) {
+        const char* name = (pParameters->mName[0] != 0) ? pParameters->mName : 0;
+        unsigned char flag = pParameters->mbIntraProcess;
+        SemaphoreParameters q(0, flag, name);
+        SemaphoreParameters r(1, flag, name);
+        ThreadName tn;
+        tn.Set(flag, name);
+        if (mConditionData.mSemaphoreBlockQueue.Init(&q) &&
+            mConditionData.mSemaphoreBlockLock.Init(&r) &&
+            mConditionData.mUnblockLock.Init((const MutexParameters*)&tn))
+            return true;
+    }
+    return false;
+}
+
+// @ 0x00921F00
+Condition_s009215c0::Condition_s009215c0(const ConditionParameters* pParameters, bool bInitialize)
+    : mConditionData()
+{
+    if (pParameters == 0 && bInitialize) {
+        ConditionParameters lDefault;
+        lDefault.mbIntraProcess = true;
+        lDefault.mName[0] = 0;
+        Init(&lDefault);
+        return;
+    }
+    Init(pParameters);
+}
+
+}} // namespace EA::Thread
+
+// @ 0x00922800
+void FUN_00922800(void** p)
+{
+    if (*p != 0)
+        CloseHandle(*p);
+}
+
+struct EASemaphoreData_s00922500 {
+    void* mhSemaphore;     // +0
+    int   mnCount;         // +4
+    int   mnCancelCount;   // +8
+    bool  mbIntraProcess;  // +0xc
+    void  UpdateCancelCount(int); // 0x00922570
+};
+class Semaphore_s00922500 {
+public:
+    EASemaphoreData_s00922500 mSemaphoreData;  // +0
+    bool Init(int*);                            // 0x00922620
+    unsigned Wait(const unsigned&);             // 0x00922690
+    unsigned Post(int);                         // 0x00922740
+    Semaphore_s00922500(int, bool);             // 0x00922820
+    Semaphore_s00922500(int);                   // 0x00922880
+    static Semaphore_s00922500* Create(Semaphore_s00922500*); // 0x009228c0
+};
+struct SemaphoreData_s00922500 {
+    int   mnCount;         // +0
+    bool  mbIntraProcess;  // +4
+    char  mName[0x10];     // +5
+    SemaphoreData_s00922500(int, bool, const char*); // 0x009225d0
+};
+SemaphoreData_s00922500::SemaphoreData_s00922500(int count, bool intra, const char* name)
+{
+    mnCount = count;
+    mbIntraProcess = intra;
+    if (name != 0) {
+        strncpy(mName, name, 0xf);
+        mName[0xf] = 0;
+    } else {
+        mName[0] = 0;
+    }
+}
+
+// @ 0x00922820
+Semaphore_s00922500::Semaphore_s00922500(int count, bool intra)
+{
+    mSemaphoreData.mhSemaphore = 0;
+    mSemaphoreData.mnCount = 0;
+    mSemaphoreData.mnCancelCount = 0;
+    mSemaphoreData.mbIntraProcess = true;
+    if (count == 0 && intra) {
+        struct LocalData_s00922820 {
+            int  mnCount;
+            bool mbIntraProcess;
+            char mName[0x10];
+        } local;
+        local.mnCount = 0;
+        local.mbIntraProcess = true;
+        local.mName[0] = 0;
+        Init((int*)&local);
+    } else {
+        Init((int*)count);
+    }
+}
+
+// @ 0x00922880
+Semaphore_s00922500::Semaphore_s00922500(int count)
+{
+    mSemaphoreData.mhSemaphore = 0;
+    mSemaphoreData.mnCount = 0;
+    mSemaphoreData.mnCancelCount = 0;
+    mSemaphoreData.mbIntraProcess = true;
+    SemaphoreData_s00922500 local(count, true, 0);
+    Init((int*)&local);
+}
+
+// @ 0x009228c0
+Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
+{
+    if (p != 0) {
+        p->mSemaphoreData.mhSemaphore = 0;
+        p->mSemaphoreData.mnCount = 0;
+        p->mSemaphoreData.mnCancelCount = 0;
+        p->mSemaphoreData.mbIntraProcess = true;
+        SemaphoreData_s00922500 local(0, true, 0);
+        p->Init((int*)&local);
+    }
+    return p;
+}
+
+// @ 0x00922940
+Thread_s00922500::Status Thread_s00922500::WaitForEnd(const unsigned& timeout, int* pValue)
+{
+    int* pOut = pValue;
+    while (mpData == 0) {
+        while ((mpData == 0 || mpData->mhThread == 0) && GetThreadTime() < timeout) {
+            unsigned ms = 1;
+            ThreadSleep(&ms);
+        }
+        if (mpData == 0)
+            return kStatusNone;
+        pOut = 0;
+        if (mpData == 0)
+            continue;
+    }
+    if (mpData->mhThread != 0) {
+        unsigned t = timeout;
+        if (t != 0xffffffff && t != 0) {
+            unsigned now = GetThreadTime();
+            t = (now < timeout) ? timeout - now : 0;
+        }
+        unsigned r = WaitForSingleObject(mpData->mhThread, t);
+        if (r == 0x102)
+            return kStatusRunning;
+        CloseHandle(mpData->mhThread);
+        mpData->mhThread = 0;
+        mpData->mnStatus = kStatusComplete;
+    }
+    if (pOut != 0)
+        *pOut = mpData->mnReturnValue;
+    return kStatusComplete;
+}
+
+// @ 0x00922a80
+void* __fastcall FUN_00922a80(void** p)
+{
+    if (*p != 0)
+        return *(void**)*p;
+    return 0;
+}
+
+// @ 0x00922a90
+int __fastcall FUN_00922a90(void** p)
+{
+    if (*p != 0)
+        return GetThreadPriority(*(void**)*p);
+    return (int)0x80000000;
+}
+
+// @ 0x00922ab0
+bool Thread_s00922500::SetPriority(int prio)
+{
+    if (mpData != 0) {
+        bool ok = SetThreadPriority(mpData->mhThread, prio) != 0;
+        while (!ok) {
+            if (prio >= 0xf)
+                return SetThreadPriority(mpData->mhThread, 0xf) != 0;
+            if (prio <= -0xf)
+                return SetThreadPriority(mpData->mhThread, -0xf) != 0;
+            ok = SetThreadPriority(mpData->mhThread, prio) != 0;
+            ++prio;
+        }
+        return ok;
+    }
+    return false;
+}
+
+// @ 0x00922bd0
+void* FUN_00922bd0()
+{
+    void** p = (void**)operator_new_6abeb0(4);
+    if (p != 0) {
+        *p = 0;
+        return p;
+    }
+    return 0;
+}
+
+// @ 0x00922c00
+void* FUN_00922c00(void** p)
+{
+    if (p != 0) {
+        *p = 0;
+        return p;
+    }
+    return 0;
+}
+
+// @ 0x00922c40
+void Thread_s00922500::SetIdealProcessor(int proc)
+{
+    if (mpData == 0)
+        return;
+    if ((g_0166892c & 1) == 0) {
+        g_0166892c |= 1;
+        _InterlockedExchange(&g_01668928, 0);
+    }
+    if (_InterlockedExchangeAdd(&g_01668928, 0) == 0) {
+        SystemInfo_s00922c40 si = {};
+        GetSystemInfo(&si);
+        _InterlockedExchange(&g_01668928, si.dwNumberOfProcessors);
+    }
+    if (proc < 0)
+        proc = 0x20;
+    else if (proc >= _InterlockedExchangeAdd(&g_01668928, 0))
+        proc = proc % _InterlockedExchangeAdd(&g_01668928, 0);
+    SetThreadIdealProcessor(mpData->mhThread, proc);
+}
+
+// @ 0x00922d10
+void __fastcall FUN_00922d10(void*** p)
+{
+    if (*p != 0 && **p != 0)
+        QueueUserAPC((void*)FUN_010829f0, **p, 0);
+}
+
+// @ 0x00922d30
+EAThreadDynamicData_s00922500* EAThreadDynamicData_s00922500::Alloc()
+{
+    for (unsigned i = 0; i < 0x20; i++) {
+        if (_InterlockedCompareExchange(&g_016688a8[i], 1, 0) == 0)
+            return (EAThreadDynamicData_s00922500*)(g_01667c18 + i * 100);
+    }
+    EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)operator_new_6abeb0(0x64);
+    if (p != 0) {
+        p->mhThread = 0;
+        p->mnThreadId = 0;
+        p->mnStatus = 0;
+        p->mnReturnValue = 0;
+        p->mpBeginThreadUserWrapper = 0;
+        _InterlockedExchange(&p->mnRefCount, 0);
+        return p;
+    }
+    return 0;
+}
+
+// @ 0x00922da0
+void FUN_00922da0(void* p)
+{
+    if (p >= (void*)g_01667c18 && p < (void*)(g_01667c18 + 3200)) {
+        int idx = ((char*)p - g_01667c18) / 100;
+        _InterlockedExchange(&g_016688a8[idx], 0);
+        if (*(void**)p != 0)
+            CloseHandle(*(void**)p);
+        return;
+    }
+    if (p != 0) {
+        if (*(void**)p != 0)
+            CloseHandle(*(void**)p);
+        operator_delete_f47380(p);
+    }
+}
+
+// @ 0x00922e10
+void __fastcall FUN_00922e10(void** p)
+{
+    EAThreadDynamicData_s00922500* d = (EAThreadDynamicData_s00922500*)*p;
+    if (d != 0 && _InterlockedDecrement(&d->mnRefCount) == 0)
+        FUN_00922da0(d);
+}
+
+// ---- thread entry helpers (SEH name/exception support) ----
+extern "C" __declspec(dllimport) void __stdcall RaiseException(DWORD_0092, DWORD_0092, DWORD_0092, const DWORD_0092*);
+void SetCurrentThreadHandle(void*, bool);  // 0x00921c50
+#define EXCEPTION_CONTINUE_EXECUTION_0092 (-1)
+
+// @ 0x00922e30
+unsigned __stdcall EAThreadEntryPlain(void* arg)
+{
+    EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)arg;
+    void* pfn = p->mpStartContext0;
+    void* pctx = p->mpStartContext1;
+    SetCurrentThreadHandle(p->mpStartContext2, false);
+    p->mnStatus = 1;
+    if (p->mName[0] != 0) {
+        struct { DWORD_0092 a; const char* b; unsigned c; DWORD_0092 d; } info;
+        info.a = 0x1000;
+        info.b = p->mName;
+        info.c = p->mnThreadId;
+        info.d = 0;
+        __try {
+            RaiseException(0x406d1388, 0, 4, (const DWORD_0092*)&info);
+        } __except (EXCEPTION_CONTINUE_EXECUTION_0092) {
+        }
+    }
+    if (p->mpBeginThreadUserWrapper != 0)
+        p->mnReturnValue = ((unsigned (__cdecl*)(void*, void*))p->mpBeginThreadUserWrapper)(pfn, pctx);
+    else
+        p->mnReturnValue = ((unsigned (__cdecl*)(void*))pfn)(pctx);
+    unsigned r = p->mnReturnValue;
+    SetCurrentThreadHandle(0, false);
+    p->mnStatus = 2;
+    if (_InterlockedDecrement(&p->mnRefCount) == 0)
+        FUN_00922da0(p);
+    return r;
+}
+
+// @ 0x00922f30
+void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
+{
+    EAThreadDynamicData_s00922500* pOld = mpData;
+    if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
+        FUN_00922da0(pOld);
+    EAThreadDynamicData_s00922500* p = EAThreadDynamicData_s00922500::Alloc();
+    if (p != 0) {
+        p->mhThread = 0;
+        p->mnThreadId = 0;
+        p->mnStatus = 0;
+        p->mnReturnValue = 0;
+        p->mpBeginThreadUserWrapper = 0;
+        _InterlockedExchange(&p->mnRefCount, 0);
+    }
+    mpData = p;
+    _InterlockedExchangeAdd(&p->mnRefCount, 1);
+    _InterlockedExchangeAdd(&mpData->mnRefCount, 1);
+    p->mhThread = 0;
+    p->mpStartContext0 = fn;
+    p->mpStartContext1 = arg;
+    p->mpBeginThreadUserWrapper = wrapper;
+    unsigned stackSize = (params != 0) ? params->mnStackSize2 : 0;
+    mpData->mhThread = (void*)_beginthreadex(0, stackSize, EAThreadEntryPlain, mpData, 4,
+                                             (unsigned*)&mpData->mnThreadId);
+    if (mpData->mhThread != 0) {
+        if (params != 0)
+            SetName(params->mpName);
+        mpData->mpStartContext2 = mpData->mhThread;
+        int proc = 0;
+        bool haveProcessor = false;
+        if (params != 0) {
+            if (params->mnPriority != 0)
+                SetPriority(params->mnPriority);
+            proc = params->mnProcessor;
+            if (proc >= 0) {
+                if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
+                    _InterlockedExchangeAdd(&g_016688a0, 1);
+                haveProcessor = true;
+            }
+        }
+        if (!haveProcessor) {
+            proc = (int)g_0154df60;
+            if (proc < 0)
+                proc = _InterlockedExchangeAdd(&g_016688a0, 1) + 1;
+        }
+        SetIdealProcessor(proc);
+        ResumeThread(mpData->mhThread);
+        return mpData->mhThread;
+    }
+    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
+        FUN_00922da0(mpData);
+    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
+        FUN_00922da0(mpData);
+    mpData = 0;
+    return 0;
+}
+
+// @ 0x009230a0
+unsigned __stdcall EAThreadEntryWrapped(void* arg)
+{
+    EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)arg;
+    void* pfn = p->mpStartContext0;
+    void* pctx = p->mpStartContext1;
+    SetCurrentThreadHandle(p->mpStartContext2, false);
+    p->mnStatus = 1;
+    if (p->mName[0] != 0 && p->mhThread != 0) {
+        struct { DWORD_0092 a; const char* b; unsigned c; DWORD_0092 d; } info;
+        info.a = 0x1000;
+        info.b = p->mName;
+        info.c = p->mnThreadId;
+        info.d = 0;
+        __try {
+            RaiseException(0x406d1388, 0, 4, (const DWORD_0092*)&info);
+        } __except (EXCEPTION_CONTINUE_EXECUTION_0092) {
+        }
+    }
+    if (p->mpBeginThreadUserWrapper != 0)
+        p->mnReturnValue = ((unsigned (__cdecl*)(void*, void*))p->mpBeginThreadUserWrapper)(pfn, pctx);
+    else
+        p->mnReturnValue = (*(unsigned (__thiscall**)(void*, void*))((char*)*(void**)pfn + 4))(pfn, pctx);
+    unsigned r = p->mnReturnValue;
+    SetCurrentThreadHandle(0, false);
+    p->mnStatus = 2;
+    if (_InterlockedDecrement(&p->mnRefCount) == 0)
+        FUN_00922da0(p);
+    return r;
+}
+
+// @ 0x009231a0
+void* Thread_s00922500::Start2(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
+{
+    EAThreadDynamicData_s00922500* pOld = mpData;
+    if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
+        FUN_00922da0(pOld);
+    EAThreadDynamicData_s00922500* p = EAThreadDynamicData_s00922500::Alloc();
+    if (p != 0) {
+        p->mhThread = 0;
+        p->mnThreadId = 0;
+        p->mnStatus = 0;
+        p->mnReturnValue = 0;
+        p->mpBeginThreadUserWrapper = 0;
+        _InterlockedExchange(&p->mnRefCount, 0);
+    }
+    mpData = p;
+    _InterlockedExchangeAdd(&p->mnRefCount, 1);
+    _InterlockedExchangeAdd(&mpData->mnRefCount, 1);
+    p->mhThread = 0;
+    p->mpStartContext0 = fn;
+    p->mpStartContext1 = arg;
+    p->mpBeginThreadUserWrapper = wrapper;
+    unsigned stackSize = (params != 0) ? params->mnStackSize2 : 0;
+    mpData->mhThread = (void*)_beginthreadex(0, stackSize, EAThreadEntryWrapped, mpData, 4,
+                                             (unsigned*)&mpData->mnThreadId);
+    if (mpData->mhThread != 0) {
+        if (params != 0)
+            SetName(params->mpName);
+        mpData->mpStartContext2 = mpData->mhThread;
+        int proc = 0;
+        bool haveProcessor = false;
+        if (params != 0) {
+            if (params->mnPriority != 0)
+                SetPriority(params->mnPriority);
+            proc = params->mnProcessor;
+            if (proc >= 0) {
+                if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
+                    _InterlockedExchangeAdd(&g_016688a0, 1);
+                haveProcessor = true;
+            }
+        }
+        if (!haveProcessor) {
+            proc = (int)g_0154df60;
+            if (proc < 0)
+                proc = _InterlockedExchangeAdd(&g_016688a0, 1) + 1;
+        }
+        SetIdealProcessor(proc);
+        ResumeThread(mpData->mhThread);
+        return mpData->mhThread;
+    }
+    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
+        FUN_00922da0(mpData);
+    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
+        FUN_00922da0(mpData);
+    mpData = 0;
+    return 0;
+}
+
+// @ 0x00923310
+void FUN_00923310(void** p)
+{
+    void* d = *p;
+    if (d != 0 && _InterlockedDecrement((volatile long*)((char*)d + 0x20)) == 0)
+        FUN_00922da0(d);
+}
+
+// @ 0x00923330
+void FUN_00923330(void** p)
+{
+    if (p != 0) {
+        void* d = *p;
+        if (d != 0 && _InterlockedDecrement((volatile long*)((char*)d + 0x20)) == 0)
+            FUN_00922da0(d);
+        operator_delete_f47380(p);
+    }
+}

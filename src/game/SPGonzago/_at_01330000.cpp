@@ -6,6 +6,11 @@
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
+#include "EA/Hash/HashString.h"
+
+// hash-id globals initialized by the dynamic initializers below
+extern unsigned int g_0168dc00;   // 0x0168dc00
+extern unsigned int g_0168dc04;   // 0x0168dc04
 
 // unnamed retail callees and globals (address in the comment)
 #include <stdlib.h>
@@ -118,6 +123,11 @@ struct Attribute {
 };
 extern Attribute g_01575468[5];   // 0x01575468  creature state attribute table
 // ---- items of slice s0133ed00 end
+
+// @ 0x01335f10
+void FUN_01335f10() { g_0168dc00 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01335f30
+void FUN_01335f30() { g_0168dc04 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x01335f70
 void FUN_01335f70(void)

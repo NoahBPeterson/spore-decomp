@@ -13,6 +13,7 @@
 #include "cSPColorRGBA.h"
 namespace SP { struct ResourceKey; }
 extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+extern bool g_defaultBool;       // 0x015d115d
 
 namespace SP {
 // Retail helper that copies a text value into a cString (not yet decompiled).
@@ -32,6 +33,24 @@ enum {
 };
 // Variant flag bit meaning "holds an array" (name is a guess).
 const unsigned int kFlagArray = 0x10;
+
+// @ 0x0041e920
+namespace EA {
+struct Variant_s0041e920 : Variant {
+    void* GetStorage() {
+        if (mFlags & 0x30) { return mPointer.mpData; }
+        else if (mTypeId) return this;
+        return 0;
+    }
+    bool* GetBool();
+};
+bool* Variant_s0041e920::GetBool()
+{
+    if (mTypeId == 1 || mTypeId == 0x10) { return (bool*)GetStorage(); }
+    return &g_defaultBool;
+}
+}  // namespace EA
+
 
 // @ 0x006a0920
 namespace SP {

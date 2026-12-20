@@ -16,3 +16,27 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Find@HTStr@@QAE?AUHTStrIter@@PAPAX@Z  00920560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SkipComponentBack@@YAPA_WPA_W0@Z  00920d00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SkipComponent@@YAPA_WPA_W0@Z  00920c60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  _FUN_00920c20  00920c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  _FUN_00921150  00921150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Round1@RangeMapper@@QAEHI@Z  00921360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Round2@RangeMapper@@QAEHH@Z  009213c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Map@RangeMapper@@QAEXPAEHHH@Z  00921440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Set@ThreadName@Thread@EA@@QAEPADEPBD@Z  00921e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ??0Condition_s009215c0@Thread@EA@@QAE@PBUConditionParameters@12@_N@Z  00921f00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922800@@YAXPAPAX@Z  00922800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ??0Semaphore_s00922500@@QAE@H_N@Z  00922820  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ??0Semaphore_s00922500@@QAE@H@Z  00922880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922a80@@YIPAXPAPAX@Z  00922a80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922a90@@YIHPAPAX@Z  00922a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SetPriority@Thread_s00922500@@QAE_NH@Z  00922ab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922bd0@@YAPAXXZ  00922bd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922c00@@YAPAXPAPAX@Z  00922c00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SetIdealProcessor@Thread_s00922500@@QAEXH@Z  00922c40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922d10@@YIXPAPAPAX@Z  00922d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Alloc@EAThreadDynamicData_s00922500@@SAPAU1@XZ  00922d30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922da0@@YAXPAX@Z  00922da0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00922e10@@YIXPAPAX@Z  00922e10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?EAThreadEntryPlain@@YGIPAX@Z  00922e30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?EAThreadEntryWrapped@@YGIPAX@Z  009230a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00923310@@YAXPAPAX@Z  00923310  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00923330@@YAXPAPAX@Z  00923330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

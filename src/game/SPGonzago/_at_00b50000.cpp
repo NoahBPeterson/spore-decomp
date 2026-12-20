@@ -528,6 +528,35 @@ struct TblB {
 };
 // ---- items of slice s00b509b0 end
 
+// ---- stand-ins moved from slice s00b509b0 for 0x00b50f40 (ResLoader::Create) ----
+// cResourceBase_s00b50f40 is a stand-in: the real SP::cResourceBase comes from SP/cResourceBase.h and has a
+// different layout; the retail bytes here use the three-slot vtable and four inline-initialised words below.
+struct cResourceBase_s00b50f40 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~cResourceBase_s00b50f40() {}
+    long rc;                                                    // 4
+    long f8, fc, f10;
+    cResourceBase_s00b50f40() {
+        _InterlockedExchange(&rc, 0);
+        f8 = 0; fc = 0; f10 = 0;
+    }
+};
+struct cHavokResource : cResourceBase_s00b50f40 {
+    RCObj* p14;                                                 // 0x14 owned, deleted through slot 0
+    int*   arr;                                                 // 0x18 owned array (count cookie at -4)
+    int    f1c, f20, f24, f28;
+    cHavokResource() {
+        p14 = 0; arr = 0; f1c = 0; f20 = 0;
+    }
+    virtual ~cHavokResource();
+};
+struct ResLoader {
+    VP4 VP4 VP
+    virtual bool Load(int a0, cHavokResource* res, int a2, int a3);   // 0x24
+    bool Create(int a0, cResourceBase_s00b50f40** out, int a2, int a3);
+};
+
 // ---- items of slice s00b51b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32_s00b5_1b00;
 typedef unsigned char  u8_s00b5_1b00;
@@ -1342,6 +1371,57 @@ struct HkSelectOwner {
 };
 void* g_18c6de8 = 0;  // 0x018c6de8
 // ---- items of slice s00b56fe0 end
+
+// ---- stand-ins moved from slice s00b56fe0 for 0x00b57a50 (FUN_00b57a50) ----
+struct HkStyleNode {
+    uint32_t m_key;      // +0x0
+    void* m_value;       // +0x4
+    HkStyleNode* m_next; // +0x8
+};
+struct HkGlobalHash {
+    char m_pad00[0x4];
+    void** m_buckets;        // +0x4
+    uint32_t m_bucketCount;  // +0x8
+    uint32_t m_size;         // +0xc
+
+    void Begin(HkHashIter* out);                       // 0x00594410
+    void DoFreeNodes(void** buckets, uint32_t count);  // 0x00a1b6c0
+};
+struct HkPtrVector {
+    void** m_begin;  // +0x0
+    void** m_end;    // +0x4
+    void** m_cap;    // +0x8
+};
+struct HkRBTree {
+    char m_pad00[0x4];
+    void* m_sentinel;   // +0x4
+    void* m_sentinel2;  // +0x8
+    void* m_root;       // +0xc
+    uint32_t m_size;    // +0x10
+    uint32_t m_flag;    // +0x14
+    uint32_t m_field18; // +0x18
+    void DoNukeSubtree(void* root);  // 0x00d3b370
+};
+struct HkGameSystem {
+    char m_pad00[0x20];
+    int m_field20;  // +0x20
+};
+HkGlobalHash g_1683e98;  // 0x01683e98
+HkPtrVector g_1569b68;   // 0x01569b68
+HkRBTree g_1686738;      // 0x01686738
+HkPtrVector g_1569c00;   // 0x01569c00
+uint8_t g_167ecdb;       // 0x0167ecdb
+struct HkWorldOps {
+    void FUN_01083110(uint8_t* temp, void* entity);   // 0x01083110 hkWorld::removeEntity (hidden hkBool result, entity)
+};
+struct HkEntityRef {
+    char m_pad00[8];
+    HkWorldOps* m_world;                              // +0x08 the entity's world
+};
+struct HkPhantom_s00b57a50 {
+    char m_pad00[0x8];
+    HkWorld* m_world;  // +0x8
+};
 
 // ---- items of slice s00b5a260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(align(16)) struct HKWorldCinfo {
@@ -2333,6 +2413,23 @@ bool __stdcall IsResourceType(u32 a, u32 b)
 {
     if (a == 0x448ae7e2 && b == 0x448ae7e2)
         return true;
+    return false;
+}
+
+// @ 0x00b50f40
+bool ResLoader::Create(int a0, cResourceBase_s00b50f40** out, int a2, int a3)
+{
+    cHavokResource* r = new ("Simulator/cHavokResource", 0, 0, 0, 0) cHavokResource();
+    if (!r)
+        return false;
+    r->AddRef();
+    if (Load(a0, r, a2, a3)) {
+        *out = r;
+        r->AddRef();
+        r->Release();
+        return true;
+    }
+    r->Release();
     return false;
 }
 
@@ -5688,6 +5785,56 @@ void HkRefOwner::Remove(HkRangeSource* range)
         *ref = 0;
         ((PairTimerTable*)&m_map)->M_b51c20((int*)&key);
     }
+}
+
+// @ 0x00b57a50
+void __cdecl FUN_00b57a50()
+{
+    HkGameSystem* sys = (HkGameSystem*)FUN_00b3d310();
+    if (sys->m_field20 != 0 || DAT_0167ecd0 == 0)
+        return;
+
+    HkHashIter it;
+    g_1683e98.Begin(&it);
+    HkStyleNode* endNode =
+        (HkStyleNode*)g_1683e98.m_buckets[g_1683e98.m_bucketCount];
+    HkStyleNode* node = (HkStyleNode*)it.m_node;
+    uint8_t temp;
+    while (node != endNode) {
+        if (node->m_value != 0)
+            ((HkEntityRef*)node->m_value)->m_world->FUN_01083110(&temp, node->m_value);
+        node->m_value = 0;
+        node = node->m_next;
+        while (node == 0) {
+            it.m_bucket = (char*)it.m_bucket + 4;
+            node = *(HkStyleNode**)it.m_bucket;
+        }
+    }
+
+    g_1683e98.DoFreeNodes(g_1683e98.m_buckets, g_1683e98.m_bucketCount);
+    g_1683e98.m_size = 0;
+
+    for (void** p = g_1569b68.m_begin; p != g_1569b68.m_end; ++p) {
+        if (*p != 0)
+            ((HkEntityRef*)*p)->m_world->FUN_01083110(&temp, *p);
+    }
+    g_1569b68.m_end = g_1569b68.m_begin;
+
+    g_1686738.DoNukeSubtree(g_1686738.m_root);
+    g_1686738.m_sentinel = &g_1686738.m_sentinel;
+    g_1686738.m_sentinel2 = &g_1686738.m_sentinel;
+    g_1686738.m_root = 0;
+    g_1686738.m_size = 0;
+    g_1686738.m_flag = 0;
+    g_1686738.m_field18 = 0;
+
+    for (void** p = g_1569c00.m_begin; p != g_1569c00.m_end; ++p) {
+        HkPhantom_s00b57a50* phantom = (HkPhantom_s00b57a50*)*p;
+        if (phantom != 0)
+            phantom->m_world->RemovePhantom(phantom);
+    }
+    g_1569c00.m_end = g_1569c00.m_begin;
+    g_167ecdb = 0;
 }
 
 // @ 0x00b57bf0

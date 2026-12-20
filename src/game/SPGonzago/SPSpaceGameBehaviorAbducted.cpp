@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+#include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern char DAT_016ded38[];
@@ -964,3 +965,1101 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 // globals this file uses, with the values the game starts with
 char DAT_016ded38[1472];  // 0x016ded38
 uint DAT_016df328 = 0;  // 0x016df328
+
+// ---- items of slice s010317d0 begin (types kept at their retail offsets) ----
+typedef void* P;  // slice-local pointer alias
+
+// Stand-in for the cInteraction base (vptr only, ctor at 0x00abf320). A dedicated name
+// avoids redefining SP::cInteraction from SP/cInteraction.h.
+struct cInteraction_s010326d0 {
+    cInteraction_s010326d0();                     // 0x00abf320
+    virtual void AddRef();
+    virtual void Release();
+    virtual ~cInteraction_s010326d0();            // 0x00abf190
+    bool AttachTarget(void* target);              // 0x00abf640
+};
+
+// EA allocator header (word before a block) and release path.
+struct AllocBlockHeader_s010317d0 { uint32_t mRefCount; };
+void FreeAllocBlock_s010317d0(void* block);       // 0x00f47380
+
+struct AllocRef_s010317d0 {
+    void* mpObject;
+    ~AllocRef_s010317d0()
+    {
+        void* p = mpObject;
+        if (p != 0 && ((AllocBlockHeader_s010317d0*)p)[-1].mRefCount != 0)
+            FreeAllocBlock_s010317d0(p);
+    }
+};
+
+// eastl::rbtree anchor at +0x80 of the behaviour.
+struct RBNodeBase_s010317d0 {
+    RBNodeBase_s010317d0* mpNodeRight;   // +0x00
+    RBNodeBase_s010317d0* mpNodeLeft;    // +0x04
+    RBNodeBase_s010317d0* mpNodeParent;  // +0x08
+    union {
+        uint32_t mColorWord;             // +0x0c
+        struct {
+            uint8_t mColor;
+            uint8_t mPad[3];
+        };
+    };
+};
+
+struct AgentMap_s010317d0 {
+    uint32_t mField80;                    // +0x00
+    RBNodeBase_s010317d0 mAnchor;         // +0x04
+    uint32_t mnSize;                      // +0x14
+    uint32_t mField98;                    // +0x18
+
+    void Init();
+    void DoNukeSubtree(RBNodeBase_s010317d0* node);  // 0x009a9600
+    ~AgentMap_s010317d0() { DoNukeSubtree(mAnchor.mpNodeParent); }
+};
+
+// Paged entity table: EntityBlock[id >> 7][id & 0x7f].
+struct EntitySlot_s010317d0 {
+    uint32_t mFlags;                      // +0x00
+    void* mpObject;                       // +0x04
+};
+
+struct IEntity_s010317d0 {
+    virtual void v00();
+    virtual void* GetInterface(uint id);  // slot 1 (+0x04)
+};
+
+struct BeamOwner_s010317d0 {
+    char pad[0x114];
+    P mpRef;                              // +0x114
+};
+
+struct Beam_s010317d0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsFinished();            // slot 0x2c/4
+    char pad[0x134 - 4];
+    BeamOwner_s010317d0* mpOwner;         // +0x134
+    void GetEndPoints(Vec3* a, Vec3* b);   // 0x00cb8ba0
+};
+
+struct SpatialObj_s010317d0 {
+    char pad04[0x77 - 4];
+    uint8_t b77;
+    char pad78[0x1f0 - 0x78];
+    uint32_t f1f0;
+    virtual void AddRef();                // slot 0x00
+    virtual void Release();               // slot 0x04
+    virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual Vec3* GetPosition();          // slot 0x2c
+    virtual void v0c();
+    virtual float GetScale();             // slot 0x34
+    virtual void SetPosition(Vec3* pos);  // slot 0x38
+    virtual void SetOrientation(P q);     // slot 0x3c
+    virtual void SetScale(float s);       // slot 0x40
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16();
+    virtual Vec3* GetUp(Vec3* out);       // slot 0x5c
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d();
+    virtual P QueryInterface(uint id);    // slot 0xb8
+    virtual void v2e(); virtual void v2f(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void ApplyLocomotion(void* request);  // slot 0xdc
+    void SetLocomotion(P loco);           // 0x00c421b0
+    Vec3* GetVelocity();                  // 0x00d20610
+};
+
+struct AgentRef_s010317d0 {
+    SpatialObj_s010317d0* mpObject;
+    ~AgentRef_s010317d0()
+    {
+        if (mpObject != 0)
+            mpObject->Release();
+    }
+};
+
+void AgentMap_s010317d0::Init()
+{
+    RBNodeBase_s010317d0* a = &mAnchor;
+    a->mpNodeLeft = 0;
+    a->mpNodeParent = 0;
+    a->mColorWord = 0;
+    mAnchor.mpNodeLeft = a;
+    a->mpNodeRight = a;
+    a->mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+}
+
+extern void* g_vtbl4_cSPSpaceGameBehaviorAbducted;  // 0x01499724 (second interface vftable)
+
+struct cSPSpaceGameBehaviorAbducted : cInteraction_s010326d0 {
+    void* mpVtbl4;                        // +0x04
+    uint32_t mField08;                    // +0x08
+    EntitySlot_s010317d0** mpEntityBlocks;  // +0x0c
+    uint32_t mPad10[5];                   // +0x10
+    uint32_t mEntityId;                   // +0x24 (0x3fffffff = none)
+    uint32_t mPad28[(0x74 - 0x28) / 4];   // +0x28
+    uint8_t mState;                       // +0x74
+    uint8_t mPad75[3];
+    uint32_t mField78;                    // +0x78
+    uint32_t mField7c;                    // +0x7c
+    AgentMap_s010317d0 mMap;              // +0x80
+    AgentRef_s010317d0 mAgent;            // +0x9c
+
+    cSPSpaceGameBehaviorAbducted();       // 0x010326d0
+    virtual ~cSPSpaceGameBehaviorAbducted();  // 0x01032730 (scalar deleting dtor)
+
+    void RefreshAgent();                  // 0x01032330
+    bool AddAgent(void* agent);           // 0x010323d0
+};
+
+static const uint32_t kInvalidEntity_s010317d0 = 0x3fffffff;
+
+// @ 0x010326d0
+cSPSpaceGameBehaviorAbducted::cSPSpaceGameBehaviorAbducted()
+    : mpVtbl4(&g_vtbl4_cSPSpaceGameBehaviorAbducted),
+      mState(1),
+      mField78(0),
+      mField7c(0)
+{
+    mMap.Init();
+    mAgent.mpObject = 0;
+}
+
+// @ 0x01032730
+cSPSpaceGameBehaviorAbducted::~cSPSpaceGameBehaviorAbducted()
+{
+    mpVtbl4 = &g_vtbl4_cSPSpaceGameBehaviorAbducted;
+}
+
+// @ 0x01032330
+void cSPSpaceGameBehaviorAbducted::RefreshAgent()
+{
+    if (mEntityId == kInvalidEntity_s010317d0)
+        return;
+    _ReadWriteBarrier();
+
+    EntitySlot_s010317d0* slot = &mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f];
+    IEntity_s010317d0* entity = (IEntity_s010317d0*)slot->mpObject;
+    if (entity == 0)
+        return;
+
+    Beam_s010317d0* beam = (Beam_s010317d0*)entity->GetInterface(0x24630ce);
+    if (beam == 0 || beam->mpOwner == 0)
+        return;
+
+    SpatialObj_s010317d0* agent;
+    void* ownerRef = beam->mpOwner->mpRef;
+    if (ownerRef != 0)
+        agent = (SpatialObj_s010317d0*)((SpatialObj_s010317d0*)ownerRef)->QueryInterface(0xb033b403);
+    else
+        agent = 0;
+
+    SpatialObj_s010317d0* old = mAgent.mpObject;
+    if (agent == old)
+        return;
+    if (agent != 0)
+        agent->AddRef();
+    mAgent.mpObject = agent;
+    if (old != 0)
+        old->Release();
+}
+// ---- items of slice s010317d0 end
+
+// ---- more slice s010317d0 declarations (used by the non-byte-exact moves) ----
+struct Vec3_s010317d0 { float x, y, z; };
+struct Matrix3_s010317d0 { float m[9]; };
+struct Quat4_s010317d0 { float q[4]; };
+
+struct PlantIface_s010317d0 {
+    char pad[0x660];
+    float mScale;                                       // +0x660
+    P GetSpeciesKey();                                  // 0x00c3e290 (ecx+0x650)
+};
+struct Species_s010317d0 {
+    P GetScaleKey();                                    // 0x00b8f860
+};
+struct PlantSpeciesMgr_s010317d0 {
+    Species_s010317d0* GetSpeciesFromID(P id);          // 0x00b90410
+};
+PlantSpeciesMgr_s010317d0* PlantSpeciesManager_s010317d0();  // 0x00b3d420
+
+struct PlanetModelT_s010317d0 {
+    float GetRadiusAt(const Vec3* pos);                 // 0x00b7ef70
+    void  Func_b81630(Vec3* out, const Vec3* in);       // 0x00b81630
+    Vec3* Func_b82110(Vec3* out, const Vec3* from, const Vec3* dir);  // 0x00b82110
+    float GetWaterHeight();                             // 0x00b7e390
+    P     BuildSurfaceOrientation2(Matrix3_s010317d0* out, const Vec3* pos,
+                                   const Vec3* up);      // 0x00b7f250
+};
+PlanetModelT_s010317d0* PlanetModel_s010317d0();        // 0x00b3d350
+
+struct cLocomotionRequest_s010317d0 {
+    AllocRef_s010317d0 mRef;                            // +0x00
+    uint32_t mField04, mField08, mField0c, mField10;
+    Vec3_s010317d0 mOffset;                             // +0x14
+    float mField20;                                     // +0x20
+    uint32_t mField24;
+    uint8_t mPad28[0x24];
+    uint8_t mField4c;
+    uint8_t mPad4d[3];
+    float mField50, mField54, mField58;
+    uint32_t mField5c;
+    float mField60, mField64, mField68, mField6c;
+    uint32_t mField70;
+    cLocomotionRequest_s010317d0();                     // 0x00ac9850
+};
+
+struct LocoCtx_s010317d0 {
+    Vec3_s010317d0 vel;
+    float f0c;
+    float dt;                                           // +0x10
+    SpatialObj_s010317d0* obj;                          // +0x14
+};
+
+void normalized_safe_s010317d0(Vec3_s010317d0* out, const Vec3_s010317d0* v);  // 0x00449c20
+void FUN_00afa0c0_s010317d0(Matrix3_s010317d0* out, const Vec3_s010317d0* a,
+                            const Vec3_s010317d0* b, const Vec3_s010317d0* c);
+P FUN_0046d660_s010317d0(const Vec3_s010317d0* a, const Matrix3_s010317d0* m);
+P FUN_00c64ad0_s010317d0(Quat4_s010317d0* out, P in);
+P FUN_01030e20_s010317d0(SpatialObj_s010317d0* o);
+void FUN_00c41d60_s010317d0(SpatialObj_s010317d0* obj, Vec3_s010317d0* v);  // 0x00c41d60
+
+extern Vec3_s010317d0 g_016ded38_s010317d0;             // 0x016ded38 (event origin)
+extern float g_kEpsilon_s010317d0;                      // 0x013ec4b8 (1e-8f)
+extern float g_kStepScale_s010317d0;                    // 0x013eecd8 (20.0f)
+extern float g_kScaleUnset_s010317d0;                   // 0x013eb1bc (-1.0f)
+extern float g_kWaterScale_s010317d0;                   // 0x01485548 (1.5f)
+extern float g_2_0f_s010317d0;                          // 0x01470f1c (2.0f)
+extern float g_kGrowRate_s010317d0;                     // 0x01470f1c
+extern float g_kAnimRate_s010317d0;                     // 0x013ec4b4
+extern float g_kRequestRate_s010317d0;                  // 0x014996fc
+
+struct cDropToGroundLocomotion_s010317d0 {
+    void Execute(LocoCtx_s010317d0* ctx);               // ret 4
+};
+
+// @ 0x01031ef0
+void cDropToGroundLocomotion_s010317d0::Execute(LocoCtx_s010317d0* ctx)
+{
+    SpatialObj_s010317d0* obj = ctx->obj;
+    Vec3* pos = obj->GetPosition();
+    Vec3* vel = obj->GetVelocity();
+
+    float inv = 1.0f / sqrtf(((pos->z * pos->z + pos->y * pos->y) + pos->x * pos->x)
+                             + g_kEpsilon_s010317d0);
+    float step = ctx->dt * g_kStepScale_s010317d0;
+    ctx->vel.x = vel->x - pos->x * inv * step;
+    ctx->vel.y = vel->y - pos->y * inv * step;
+    ctx->vel.z = vel->z - pos->z * inv * step;
+
+    PlanetModelT_s010317d0* pm = PlanetModel_s010317d0();
+    if (pm != 0) {
+        Matrix3_s010317d0 orient;
+        Vec3 up;
+        obj->SetOrientation(pm->BuildSurfaceOrientation2(&orient, pos, obj->GetUp(&up)));
+    }
+
+    PlantIface_s010317d0* plant = 0;
+    bool scaled = false;
+    if (obj != 0) {
+        plant = (PlantIface_s010317d0*)obj->QueryInterface(0x2dd8c33);
+        if (plant != 0) {
+            float s = plant->mScale;
+            if (s <= 0.0f || 1.0f <= s) {
+                plant->mScale = g_kScaleUnset_s010317d0;
+            } else {
+                float grown = ctx->dt + s;
+                plant->mScale = (grown > 1.0f) ? 1.0f : grown;
+            }
+            scaled = true;
+        }
+    }
+
+    if (!scaled && obj != 0) {
+        PlantIface_s010317d0* other = (PlantIface_s010317d0*)obj->QueryInterface(0xaeb336b4);
+        if (other != 0) {
+            Species_s010317d0* species = PlantSpeciesManager_s010317d0()->GetSpeciesFromID(other->GetSpeciesKey());
+            float target = 1.0f;
+            P scaleKey = species->GetScaleKey();
+            if (scaleKey == (P)0x29c388a)
+                target = g_kWaterScale_s010317d0;
+            else if (scaleKey == (P)0x3a8be428)
+                target = g_2_0f_s010317d0;
+
+            float current = obj->GetScale();
+            if (current != target) {
+                float grown = ctx->dt * target + current;
+                obj->SetScale((grown > target) ? target : grown);
+            }
+        }
+    }
+
+    float water = PlanetModel_s010317d0()->GetWaterHeight();
+    Vec3* cur = obj->GetPosition();
+    float radius = PlanetModel_s010317d0()->GetRadiusAt(cur);
+    float dist = sqrtf((cur->x * cur->x + cur->y * cur->y) + cur->z * cur->z);
+
+    if (radius > dist) {
+        obj->f1f0 = 0;
+    } else if (water > dist) {
+        obj->f1f0 = 6;
+    } else {
+        return;
+    }
+
+    obj->SetLocomotion(0);
+    {
+        Vec3 snapped;
+        Vec3* here = obj->GetPosition();
+        PlanetModel_s010317d0()->Func_b81630(&snapped, here);
+        obj->SetPosition(&snapped);
+    }
+    {
+        cLocomotionRequest_s010317d0 request;
+        request.mOffset = g_016ded38_s010317d0;
+        request.mField20 = 1.0f;
+        request.mField60 = g_kGrowRate_s010317d0;
+        request.mField64 = g_kAnimRate_s010317d0;
+        request.mField68 = g_kRequestRate_s010317d0;
+        obj->ApplyLocomotion(&request);
+    }
+    FUN_00c41d60_s010317d0(obj, &g_016ded38_s010317d0);
+
+    if (plant != 0)
+        plant->mScale = g_kScaleUnset_s010317d0;
+}
+
+// ---- end more slice s010317d0 declarations ----
+
+// ---- slice s010317d0: AddAgent support types ----
+void* operator_new_s010317d0(uint size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+
+struct LocomotionHolder_s010317d0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b();
+    virtual void v3c(); virtual void v3d();
+    virtual void ApplyRequest(cLocomotionRequest_s010317d0* request);  // slot 0xdc
+    void SetLocomotion(void* loco);                     // 0x00c421b0
+    void FUN_00c44040();                                // 0x00c44040
+};
+
+struct cAbductionBeamLocomotion_s010323d0 {
+    cAbductionBeamLocomotion_s010323d0(Beam_s010317d0* beam, bool tractor);  // 0x01030e80
+    void* operator new(uint size, const char* name)
+    {
+        return operator_new_s010317d0(size, name, 0, 0, 0, 0);
+    }
+};
+
+struct cSPCreatureBase_s010323d0 {
+    uint8_t mPad04[0xbc];                               // +0x04
+    LocomotionHolder_s010317d0 mLoco;                   // +0xc0
+    void InterruptAnimation(uint anim, int a, int b);   // 0x00c12310
+    void PlayAnimation(uint anim, int a, int b);        // 0x00c12190
+    void Detach(int mode);                              // slot 0x9c
+};
+
+struct cSPPlantAgent_s010323d0 {
+    uint8_t mPad04[0x30];                               // +0x04
+    LocomotionHolder_s010317d0 mLoco;                   // +0x34
+    uint8_t mPad38[0x528 - 0x38];                       // +0x38
+    uint8_t mbAbducted;                                 // +0x528
+};
+
+struct IAudioSystem_s010323d0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void* GetEffectHandle();                    // slot 0x20
+};
+IAudioSystem_s010323d0* GetSystemAT_s010323d0();       // 0x00a206f0
+void KillSetiEffects_s010323d0(uint id, void* handle);  // 0x00435ed0
+
+// @ 0x010323d0
+bool cSPSpaceGameBehaviorAbducted::AddAgent(void* agent)
+{
+    bool result = AttachTarget(agent);
+    if (mEntityId == kInvalidEntity_s010317d0)
+        return result;
+
+    EntitySlot_s010317d0* slot = &mpEntityBlocks[mEntityId >> 7][mEntityId & 0x7f];
+    IEntity_s010317d0* entity = (IEntity_s010317d0*)slot->mpObject;
+    if (entity == 0)
+        return result;
+
+    Beam_s010317d0* beam = (Beam_s010317d0*)entity->GetInterface(0x24630ce);
+    if (beam == 0)
+        return result;
+
+    bool fadeIn = (mField7c != 1);
+    bool applyRequest = false;
+
+    if (agent != 0) {
+        cSPCreatureBase_s010323d0* creature =
+            (cSPCreatureBase_s010323d0*)((IEntity_s010317d0*)agent)->GetInterface(0xce9f6639);
+        if (creature != 0) {
+            creature->InterruptAnimation(0x3cc7eab, -1, 0);
+            creature->PlayAnimation(0x3cc7eb4, 1, -1);
+            creature->mLoco.FUN_00c44040();
+            creature->mLoco.SetLocomotion(new ("Simulator/cAbductionBeamLocomotion")
+                cAbductionBeamLocomotion_s010323d0(beam, fadeIn));
+
+            cLocomotionRequest_s010317d0 request;
+            request.mOffset = g_016ded38_s010317d0;
+            request.mField20 = 1.0f;
+            request.mField60 = g_kGrowRate_s010317d0;
+            request.mField64 = g_kAnimRate_s010317d0;
+            request.mField68 = g_kRequestRate_s010317d0;
+            creature->mLoco.ApplyRequest(&request);
+
+            creature->Detach(1);
+            return result;
+        }
+
+        cSPPlantAgent_s010323d0* plant =
+            (cSPPlantAgent_s010323d0*)((IEntity_s010317d0*)agent)->GetInterface(0xaeb336b4);
+        if (plant == 0) {
+            plant = (cSPPlantAgent_s010323d0*)((IEntity_s010317d0*)agent)->GetInterface(0x283d961);
+            if (plant != 0) {
+                plant->mLoco.SetLocomotion(new ("Simulator/cAbductionBeamLocomotion")
+                    cAbductionBeamLocomotion_s010323d0(beam, fadeIn));
+                applyRequest = true;
+            }
+        } else {
+            plant->mbAbducted = 1;
+            plant->mLoco.FUN_00c44040();
+            plant->mLoco.SetLocomotion(new ("Simulator/cAbductionBeamLocomotion")
+                cAbductionBeamLocomotion_s010323d0(beam, fadeIn));
+            applyRequest = true;
+        }
+
+        if (applyRequest) {
+            cLocomotionRequest_s010317d0 request;
+            plant->mLoco.ApplyRequest(&request);
+        }
+    }
+
+    if (!fadeIn)
+        return result;
+
+    IAudioSystem_s010323d0* audio = GetSystemAT_s010323d0();
+    if (audio != 0)
+        KillSetiEffects_s010323d0(0x66f9a5ae, audio->GetEffectHandle());
+    else
+        KillSetiEffects_s010323d0(0x66f9a5ae, 0);
+    return result;
+}
+
+// ---- slice s01032bc0: Action support types ----
+struct Range_s01032bc0 { P* blocks; uint idx; int c; int d; int e; int f; };  // 6-dword iterator
+
+struct Tc_s01032bc0 {
+    void __thiscall m_00abf010(P agentList, P filter);                        // 0x00abf010
+    void __thiscall m_00abeb20();                                             // 0x00abeb20
+    P    __thiscall m_008414c0();                                             // 0x008414c0
+    void __thiscall m_00b81630(Vec3* out, const Vec3* pos);                   // 0x00b81630
+    void __thiscall m_00cb8ba0(Vec3* a, Vec3* b);                             // 0x00cb8ba0
+    P    __thiscall m_00a1ad60();                                             // 0x00a1ad60
+    void __thiscall m_00b225d0(P noun);                                       // 0x00b225d0
+    int  __thiscall m_00885c90();                                             // 0x00885c90
+    void __thiscall m_00dd8640(uint a, uint b, int c, int d, int e, int f);   // 0x00dd8640
+    P    __thiscall m_00c0bc00();                                             // 0x00c0bc00
+    P    __thiscall m_00c463d0();                                             // 0x00c463d0
+    P    __thiscall m_00ac0cb0(P a, P b, int c, int d);                       // 0x00ac0cb0
+    bool __thiscall m_00c73ea0(P species);                                    // 0x00c73ea0
+    void __thiscall m_00c74690(P a, int b, int c);                            // 0x00c74690
+    P    __thiscall m_00c3e1e0(P out);                                        // 0x00c3e1e0
+    P    __thiscall m_00b90410(P species);                                    // 0x00b90410
+    void __thiscall m_01016540(P a, int b);                                   // 0x01016540
+    void __thiscall m_00c12310(uint id, int a, int b);                        // 0x00c12310
+    void __thiscall m_00c421b0(P locomotion);                                 // 0x00c421b0
+    void __thiscall m_00c14750(int a);                                        // 0x00c14750
+    void __thiscall m_00aca360(P arg);                                        // 0x00aca360
+    void __thiscall m_00b2d910(P arg);                                        // 0x00b2d910
+    void __thiscall m_00c82400(P a, P pos, int flag);                         // 0x00c82400
+    void __thiscall m_00c81ab0(P a, P pos, int flag);                         // 0x00c81ab0
+    P    __thiscall m_00ce6950();                                             // 0x00ce6950
+    P    __thiscall m_00f67d90();                                             // 0x00f67d90
+    char __thiscall m_00c830b0(P arg);                                        // 0x00c830b0
+    void __thiscall m_00c830d0(P arg, int v);                                 // 0x00c830d0
+    P    __thiscall m_00bfc5f0();                                             // 0x00bfc5f0
+    void __thiscall m_00fe5430(int a, int b);                                 // 0x00fe5430
+    P    __thiscall m_00ad2620(P out);                                        // 0x00ad2620
+    P    __thiscall m_00b8dad0();                                             // 0x00b8dad0
+    P    __thiscall m_00ace2c0();                                             // 0x00ace2c0
+    P    __thiscall m_00bd81f0();                                             // 0x00bd81f0
+    void __thiscall m_00ff0350(float f);                                      // 0x00ff0350
+    P    __thiscall m_00c31a00(int a);                                        // 0x00c31a00
+    void __thiscall m_00fffdd0(int a, uint b);                                // 0x00fffdd0
+    void __thiscall m_0103fe90(int a, P b);                                   // 0x0103fe90
+    bool __thiscall m_00c74ca0();                                             // 0x00c74ca0
+    int  __thiscall m_0103ac40(P a);                                          // 0x0103ac40
+    void __thiscall m_00c389c0(int a, int b);                                 // 0x00c389c0
+    bool __thiscall m_0104e340(P a, P b);                                     // 0x0104e340
+    P    __thiscall m_01005180(int a);                                        // 0x01005180
+    void __thiscall m_007eb820(int a);                                        // 0x007eb820
+    void __thiscall m_00421c80(int a);                                        // 0x00421c80
+    void __thiscall m_00421cf0();                                             // 0x00421cf0
+};
+#define A_FUN_00abf010(r,a,b)          (((Tc_s01032bc0*)(r))->m_00abf010(a,b))
+#define A_FUN_00abeb20(r)              (((Tc_s01032bc0*)(r))->m_00abeb20())
+#define A_FUN_008414c0(r)              (((Tc_s01032bc0*)(r))->m_008414c0())
+#define A_FUN_00b81630(r,a,b)          (((Tc_s01032bc0*)(r))->m_00b81630(a,b))
+#define A_GetEndPoints(r,a,b)          (((Tc_s01032bc0*)(r))->m_00cb8ba0(a,b))
+#define A_GetPlayerInventory(r)        (((Tc_s01032bc0*)(r))->m_00a1ad60())
+#define A_RemoveNoun(r,a)              (((Tc_s01032bc0*)(r))->m_00b225d0(a))
+#define A_FUN_00885c90(r)              (((Tc_s01032bc0*)(r))->m_00885c90())
+#define A_PostFeedbackEvent(r,a,b,c,d,e,f) (((Tc_s01032bc0*)(r))->m_00dd8640(a,b,c,d,e,f))
+#define A_FUN_00c0bc00(r)              (((Tc_s01032bc0*)(r))->m_00c0bc00())
+#define A_FUN_00c463d0(r)              (((Tc_s01032bc0*)(r))->m_00c463d0())
+#define A_MakeInventoryItemFromSpecies(r,a,b,c,d) (((Tc_s01032bc0*)(r))->m_00ac0cb0(a,b,c,d))
+#define A_SetSpeciesAsScanned(r,a)     (((Tc_s01032bc0*)(r))->m_00c73ea0(a))
+#define A_FUN_00c74690(r,a,b,c)        (((Tc_s01032bc0*)(r))->m_00c74690(a,b,c))
+#define A_FUN_00c3e1e0(r,a)            (((Tc_s01032bc0*)(r))->m_00c3e1e0(a))
+#define A_GetSpeciesFromID(r,a)        (((Tc_s01032bc0*)(r))->m_00b90410(a))
+#define A_RemoveHighLODPlant(r,a,b)    (((Tc_s01032bc0*)(r))->m_01016540(a,b))
+#define A_InterruptAnimation(r,a,b,c)  (((Tc_s01032bc0*)(r))->m_00c12310(a,b,c))
+#define A_FUN_00c421b0(r,a)            (((Tc_s01032bc0*)(r))->m_00c421b0(a))
+#define A_FUN_00c14750(r,a)            (((Tc_s01032bc0*)(r))->m_00c14750(a))
+#define A_FUN_00aca360(r,a)            (((Tc_s01032bc0*)(r))->m_00aca360(a))
+#define A_FUN_00b2d910(r,a)            (((Tc_s01032bc0*)(r))->m_00b2d910(a))
+#define A_SetSimAnimalAt(r,a,b,c)      (((Tc_s01032bc0*)(r))->m_00c82400(a,b,c))
+#define A_SetSimPlantAt(r,a,b,c)       (((Tc_s01032bc0*)(r))->m_00c81ab0(a,b,c))
+#define A_FUN_00ce6950(r)              (((Tc_s01032bc0*)(r))->m_00ce6950())
+#define A_GetCurrentTerrainSphere(r)   (((Tc_s01032bc0*)(r))->m_00f67d90())
+#define A_FUN_00c830b0(r,a)            (((Tc_s01032bc0*)(r))->m_00c830b0(a))
+#define A_FUN_00c830d0(r,a,b)          (((Tc_s01032bc0*)(r))->m_00c830d0(a,b))
+#define A_FUN_00bfc5f0(r)              (((Tc_s01032bc0*)(r))->m_00bfc5f0())
+#define A_FUN_00fe5430(r,a,b)          (((Tc_s01032bc0*)(r))->m_00fe5430(a,b))
+#define A_FUN_00ad2620(r,a)            (((Tc_s01032bc0*)(r))->m_00ad2620(a))
+#define A_FUN_00b8dad0(r)              (((Tc_s01032bc0*)(r))->m_00b8dad0())
+#define A_FUN_00ace2c0(r)              (((Tc_s01032bc0*)(r))->m_00ace2c0())
+#define A_FUN_00bd81f0(r)              (((Tc_s01032bc0*)(r))->m_00bd81f0())
+#define A_FUN_00ff0350(r,a)            (((Tc_s01032bc0*)(r))->m_00ff0350(a))
+#define A_FUN_00c31a00(r,a)            (((Tc_s01032bc0*)(r))->m_00c31a00(a))
+#define A_FUN_00fffdd0(r,a,b)          (((Tc_s01032bc0*)(r))->m_00fffdd0(a,b))
+#define A_CollectSpicePile(r,a,b)      (((Tc_s01032bc0*)(r))->m_0103fe90(a,b))
+#define A_IsRare(r)                    (((Tc_s01032bc0*)(r))->m_00c74ca0())
+#define A_FUN_0103ac40(r,a)            (((Tc_s01032bc0*)(r))->m_0103ac40(a))
+#define A_FUN_00c389c0(r,a,b)          (((Tc_s01032bc0*)(r))->m_00c389c0(a,b))
+#define A_CreateToolFromToolID(r,a,b)  (((Tc_s01032bc0*)(r))->m_0104e340(a,b))
+#define A_FUN_01005180(r,a)            (((Tc_s01032bc0*)(r))->m_01005180(a))
+#define A_FUN_007eb820(r,a)            (((Tc_s01032bc0*)(r))->m_007eb820(a))
+#define A_MsgConstruct(r,a)            (((Tc_s01032bc0*)(r))->m_00421c80(a))
+#define A_MsgDestruct(r)               (((Tc_s01032bc0*)(r))->m_00421cf0())
+
+// cdecl callees
+P GetActivePlanet_s01032bc0();        // 0x01021260
+P PlanetModel_s01032bc0();            // 0x00b3d350
+P GetUFOSimulator_s01032bc0();        // 0x00ffbe50
+P SpaceGameGet_s01032bc0();           // 0x01002bd0
+P GetRecorderState_s01032bc0();       // 0x00435e90
+void KillSetiEffects_s01032bc0(uint id, P rec);  // 0x00435ed0
+P EA_Messaging_GetServer_s01032bc0(); // 0x00883860
+P MessageServer_s01032bc0();          // 0x0067dcc0
+P NounManager_s01032bc0();            // 0x00b3d300
+P StarManager_s01032bc0();            // 0x00b3d2a0
+P EventLog_s01032bc0();               // 0x00b3d3e0
+P FUN_00b3d450_s01032bc0();           // 0x00b3d450
+P FUN_00b3d420_s01032bc0();           // 0x00b3d420
+P FUN_01015df0_s01032bc0();           // 0x01015df0
+void FUN_01058660_s01032bc0(P creature, int flag);  // 0x01058660
+void FUN_010527f0_s01032bc0(P a, uint b, int c);   // 0x010527f0
+P FUN_00b3d240_s01032bc0();           // 0x00b3d240
+P FUN_00b3d480_s01032bc0();           // 0x00b3d480
+P FUN_00b3d3b0_s01032bc0();           // 0x00b3d3b0
+void SetZooMarker_s01032bc0(P low, P a, P pos, P noun);  // 0x01043fd0
+bool FUN_004eb930_s01032bc0(P a, P b); // 0x004eb930
+P FUN_00ac9dd0_s01032bc0(P a, P b);   // 0x00ac9dd0
+P GetPlayerEmpire_s01032bc0();        // 0x01021300
+P FUN_00b3d3d0_s01032bc0();           // 0x00b3d3d0
+bool FUN_005f78f0_s01032bc0(P a, P b); // 0x005f78f0
+P FUN_00b3d390_s01032bc0();           // 0x00b3d390
+void FUN_00c878d0_s01032bc0(Vec3 key, P out);  // 0x00c878d0
+void RemoveArtifact_s01032bc0(P low, P a, uint count);  // 0x00c71160
+P InterfaceCastArtifact_s01032bc0(P noun);     // 0x01030e40
+extern uint g_Msg_vtbl_s01032bc0;
+extern P g_spaceTokenTranslator_s01032bc0;     // 0x016e0d08
+extern char DAT_016ded44[];                    // 0x016ded44
+void* operator_new_s01032bc0(uint size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+
+struct Msg_s01032bc0 {
+    P vtbl; int rc; P data0; int pad0; uint data1; uint pad[8]; int tail0; int pad1; int tail1;
+};
+struct Buf16_s01032bc0 { int a, b, c, d; };
+
+struct IMover_s01032bc0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual Vec3* GetPosition();       // +0x2c
+    virtual void v12(); virtual void v13();
+    virtual void GetFacing(Vec3* out); // +0x38
+};
+struct IFlag_s01032bc0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+    virtual int GetId();               // +0x4c
+};
+struct ICreature_s01032bc0 { char pad[0x5dc]; int damageState; };  // +0x5dc
+struct IObject_s01032bc0 {
+    virtual void v0(); virtual void Release0();
+    virtual void Release();            // +0x8
+};
+struct IItem_s01032bc0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual P GetKind(int a, int b);   // +0x18
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual bool PutBack(P item, int a, int b);  // +0x80
+};
+
+struct Abducted_s01032bc0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual bool IsAgentDone(P agent);      // +0x3c
+    virtual void v16();
+    virtual void RemoveAgent(Range_s01032bc0 r);  // +0x44 (iterator by value)
+    uint pad0[2];                           // +0x04
+    P** targetBlocks;                       // +0x0c
+    uint pad1[5];                           // +0x10
+    uint targetFree;                        // +0x24
+    uint pad2;                              // +0x28
+    uint agentList[6];                      // +0x2c
+    uint agentFree;                         // +0x44
+    uint pad3[11];                          // +0x48
+    bool isAbducting;                       // +0x74
+    char pad4[3];
+    int state;                              // +0x78
+    int nextState;                          // +0x7c
+
+    bool Action();
+    void AdjustRelationship();
+    bool OnAgentHitsGround(P agent, bool beam, bool flag);
+};
+
+static inline P EntryAt_s01032bc0(P* blocksPtr, uint idx)
+{
+    P* blocks = *(P**)blocksPtr;
+    return *(P*)((char*)blocks[idx >> 7] + 4 + (idx & 0x7f) * 8);
+}
+
+// @ 0x01032bc0
+bool Abducted_s01032bc0::Action()
+{
+    if (agentFree == 0x3fffffff) return false;
+
+    Abducted_s01032bc0* self = this;
+    struct AgentFilter { Abducted_s01032bc0* owner; int flag; };
+    AgentFilter filter;
+    filter.owner = self;
+    filter.flag = 0;
+    Range_s01032bc0 it;
+    A_FUN_00abf010(&it, (P)agentList, (P)&filter);
+    if ((uint)it.c + it.d == (uint)it.idx + (uint)it.blocks) return true;
+
+    // beam projectile of the first target
+    P beam = 0;
+    bool beamOk = false;
+    if (targetFree != 0x3fffffff) {
+        P* t = (P*)((char*)targetBlocks[targetFree >> 7] + 4 + (targetFree & 0x7f) * 8);
+        P obj = *t;
+        if (obj) {
+            beam = ((P(__thiscall*)(P, uint))(*(P**)obj)[1])(obj, 0x24630ce);
+            if (beam && ((char(__thiscall*)(P))(*(P**)beam)[0x2c / 4])(beam) == 0)
+                beamOk = true;
+        }
+    }
+    if (!beamOk) nextState = 2;
+    bool changed2 = false;
+    if (state != nextState) {
+        if (nextState == 2) changed2 = true;
+        state = nextState;
+    }
+
+    P planet = GetActivePlanet_s01032bc0();
+    if (!planet) return false;
+    P low = *(P*)((char*)planet + 0x13c);
+    P cube = A_FUN_008414c0(planet);
+    P model = PlanetModel_s01032bc0();
+
+    while ((uint)it.c + it.d != (uint)it.idx + (uint)it.blocks) {
+        P entry = EntryAt_s01032bc0((P*)it.blocks, it.idx);
+        bool remove = (entry == 0);
+        if (!remove) {
+            typedef P (__thiscall *QI)(P, uint);
+            QI qi = (QI)(*(P**)entry)[2];
+            P flagO   = qi(entry, 0x4f176642);
+            P creature = qi(entry, 0xce9f6639);
+            P plant   = qi(entry, 0xaeb336b4);
+            P artifact = qi(entry, 0x283d961);
+            IMover_s01032bc0* mover = (IMover_s01032bc0*)qi(entry, 0x116dd1b);
+            IFlag_s01032bc0* flag = (IFlag_s01032bc0*)flagO;
+
+            if ((!creature && !plant && !artifact) || !mover) {
+                remove = true;
+            } else {
+                if (changed2) {
+                    P* loco = (P*)operator_new_s01032bc0(0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);
+                    if (loco) {
+                        loco[2] = (P)0x013ec458;
+                        loco[3] = 0;
+                        loco[0] = (P)0x01499590;
+                        loco[2] = (P)0x01499580;
+                        loco[4] = 0;
+                    }
+                    A_FUN_00c421b0((P)mover, (P)loco);
+                    if (creature) {
+                        A_InterruptAnimation(creature, 0x3cc7ebb, -1, 0);
+                        ((void(__thiscall*)(P, int))(*(P**)creature)[0x9c / 4])(creature, 0);
+                    }
+                }
+
+                switch (state) {
+                case 0: {
+                    if (!beam) break;
+                    Vec3 endA, endB;
+                    A_GetEndPoints(beam, &endA, &endB);
+                    Vec3* pos = mover->GetPosition();
+                    float dx = pos->x - endA.x, dz = pos->z - endA.z, dy = pos->y - endA.y;
+                    if (!(dx * dx + dz * dz + dy * dy < 6.0f)) break;
+
+                    P item = 0;
+                    P ufo = GetUFOSimulator_s01032bc0();
+                    if (ufo) {
+                        P inv = A_GetPlayerInventory(GetUFOSimulator_s01032bc0());
+                        P invp = inv ? (P)((char*)inv + 0x34) : 0;
+                        P owner = *(P*)((char*)*(P*)((char*)beam + 0x134) + 0x114);
+                        if (owner == invp) {
+                            P sg = SpaceGameGet_s01032bc0();
+                            P playerInv = 0;
+                            if (sg && (playerInv = A_GetPlayerInventory(sg)) != 0) {
+                                KillSetiEffects_s01032bc0(0x9fbe154b, GetRecorderState_s01032bc0());
+                                if (creature) {
+                                    Msg_s01032bc0 m; A_MsgConstruct(&m.rc, 0); m.data0 = entry;
+                                    ((void(__thiscall*)(P, uint, P, int))(*(P**)EA_Messaging_GetServer_s01032bc0())[0x14 / 4])
+                                        (EA_Messaging_GetServer_s01032bc0(), 0x3029f11, &m.rc, 0);
+                                    bool big = ((ICreature_s01032bc0*)creature)->damageState != 2;
+                                    bool done = false;
+                                    if (flag) {
+                                        int id = A_FUN_00885c90(StarManager_s01032bc0());
+                                        if (flag->GetId() == id) {
+                                            A_PostFeedbackEvent(EventLog_s01032bc0(), 0x49256302, 0x131a9f54, 0, 0, 1, 0);
+                                            A_MsgDestruct(&m);
+                                            done = true;
+                                        }
+                                    }
+                                    if (!done) {
+                                        if (big) {
+                                            P tool = 0;
+                                            P slot = A_FUN_00c463d0(&tool);
+                                            item = A_MakeInventoryItemFromSpecies(FUN_00b3d450_s01032bc0(), slot,
+                                                                                 A_FUN_00c0bc00(creature), 1, flag != 0);
+                                            if (item) {
+                                                if (flag) {
+                                                    *(int*)((char*)item + 0x20) = flag->GetId();
+                                                    A_MsgDestruct(&m);
+                                                    done = true;
+                                                } else {
+                                                    P kind = ((IItem_s01032bc0*)item)->GetKind(0, 0);
+                                                    if (!A_SetSpeciesAsScanned(planet, kind)) {
+                                                        FUN_01058660_s01032bc0(creature, 1);
+                                                        P k2 = ((IItem_s01032bc0*)item)->GetKind(1, 1);
+                                                        A_FUN_00c74690(planet, k2, 1, 0);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (!done) A_MsgDestruct(&m);
+                                    }
+                                } else if (plant) {
+                                    P noun = plant;
+                                    Buf16_s01032bc0 tmp;
+                                    P species = A_GetSpeciesFromID(FUN_00b3d420_s01032bc0(), A_FUN_00c3e1e0(noun, (P)&tmp));
+                                    if (species) {
+                                        P slot = A_FUN_00c463d0(&item);
+                                        ((void(__thiscall*)(P, P))(*(P**)species)[0x24 / 4])(species, slot);
+                                        A_RemoveHighLODPlant(FUN_01015df0_s01032bc0(), noun, 0);
+                                        P k = ((IItem_s01032bc0*)item)->GetKind(1, 1);
+                                        A_FUN_00c74690(planet, k, 1, 1);
+                                    }
+                                }
+                            }
+                            if (item) {
+                                if (!((IItem_s01032bc0*)playerInv)->PutBack(item, 0, 1))
+                                    FUN_010527f0_s01032bc0(*(P*)((char*)beam + 0x134), 0xb24b77da, 1);
+                            }
+                            if (item) ((IObject_s01032bc0*)item)->Release();
+                            self->AdjustRelationship();
+                            item = 0;
+                        }
+                    }
+                    self->RemoveAgent(it);
+                    if (creature) ((void(__thiscall*)(P, int))(*(P**)creature)[0xc8 / 4])(creature, 0);
+                    if (plant) {
+                        Msg_s01032bc0 m; A_MsgConstruct(&m.rc, 0); m.data0 = entry;
+                        ((void(__thiscall*)(P, uint, P, int))(*(P**)EA_Messaging_GetServer_s01032bc0())[0x14 / 4])
+                            (EA_Messaging_GetServer_s01032bc0(), 0x3029f11, &m.rc, 0);
+                        A_FUN_00b2d910(FUN_00b3d3b0_s01032bc0(), plant);
+                        A_MsgDestruct(&m);
+                    }
+                    if (artifact) {
+                        P art = InterfaceCastArtifact_s01032bc0(artifact);
+                        if (art) {
+                            switch (*(int*)((char*)art + 0x658)) {
+                            case 7:
+                                A_FUN_00c31a00(GetPlayerEmpire_s01032bc0(), *(uint*)((char*)art + 0x638));
+                                A_FUN_00fffdd0(GetUFOSimulator_s01032bc0(), 0, *(uint*)((char*)art + 0x638));
+                                break;
+                            case 2:
+                                if (GetUFOSimulator_s01032bc0()) {
+                                    P inv = A_GetPlayerInventory(GetUFOSimulator_s01032bc0());
+                                    P invp = inv ? (P)((char*)inv + 0x34) : 0;
+                                    P owner = *(P*)((char*)*(P*)((char*)beam + 0x134) + 0x114);
+                                    if (owner == invp) {
+                                        Buf16_s01032bc0 tmp;
+                                        if (FUN_005f78f0_s01032bc0(A_FUN_00ad2620(art, &tmp), DAT_016ded44) &&
+                                            *(uint*)((char*)art + 0x638) != 0) {
+                                            P tool = 0;
+                                            P toolSlot = A_FUN_00c463d0(&tool);
+                                            if (A_CreateToolFromToolID(FUN_00b3d390_s01032bc0(), toolSlot, A_FUN_00ad2620(art, &tmp))) {
+                                                A_FUN_00c389c0(A_GetPlayerInventory(GetUFOSimulator_s01032bc0()), 5, 1);
+                                                *(int*)((char*)tool + 0x7c) = *(int*)((char*)art + 0x638);
+                                                IItem_s01032bc0* pi = (IItem_s01032bc0*)A_GetPlayerInventory(SpaceGameGet_s01032bc0());
+                                                pi->PutBack(tool, 0, 1);
+                                                P ui = A_FUN_01005180(SpaceGameGet_s01032bc0(), 0xf);
+                                                A_FUN_007eb820(ui, 9);
+                                                P* kind = (P*)((P(__thiscall*)(P))(*(P**)tool)[0x18 / 4])(tool);
+                                                *(P*)(*(char**)((char*)ui + 0xc) + 0x1c) = *kind;
+                                                *(int*)(*(char**)((char*)ui + 0xc) + 0x20) = 3;
+                                                *(P*)((char*)g_spaceTokenTranslator_s01032bc0 + 0x14) = tool;
+                                                A_PostFeedbackEvent(EventLog_s01032bc0(), 0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
+                                            }
+                                            if (tool) ((IObject_s01032bc0*)tool)->Release();
+                                        }
+                                    }
+                                }
+                                break;
+                            case 5:
+                                if (GetUFOSimulator_s01032bc0()) {
+                                    P inv = A_GetPlayerInventory(GetUFOSimulator_s01032bc0());
+                                    P invp = inv ? (P)((char*)inv + 0x34) : 0;
+                                    P owner = *(P*)((char*)*(P*)((char*)beam + 0x134) + 0x114);
+                                    if (owner == invp) {
+                                        Buf16_s01032bc0 tmp;
+                                        P tool = 0;
+                                        Vec3 key = *(Vec3*)A_FUN_00ad2620(art, &tmp);
+                                        FUN_00c878d0_s01032bc0(key, A_FUN_00c463d0(&tool));
+                                        if (tool) {
+                                            IItem_s01032bc0* pi = (IItem_s01032bc0*)A_GetPlayerInventory(SpaceGameGet_s01032bc0());
+                                            pi->PutBack(tool, 0, 1);
+                                            if (tool) ((IObject_s01032bc0*)tool)->Release();
+                                        }
+                                    }
+                                }
+                                break;
+                            case 4:
+                                if (GetUFOSimulator_s01032bc0()) {
+                                    P inv = A_GetPlayerInventory(GetUFOSimulator_s01032bc0());
+                                    P invp = inv ? (P)((char*)inv + 0x34) : 0;
+                                    P owner = *(P*)((char*)*(P*)((char*)beam + 0x134) + 0x114);
+                                    if (owner == invp) {
+                                        A_CollectSpicePile(FUN_00b3d3d0_s01032bc0(), 1, art);
+                                        if (A_IsRare(art)) {
+                                            Buf16_s01032bc0 tmp;
+                                            if (A_FUN_0103ac40(FUN_00b3d3d0_s01032bc0(), A_FUN_00ad2620(art, &tmp)) != 1)
+                                                A_FUN_00c389c0(A_GetPlayerInventory(GetUFOSimulator_s01032bc0()), 7, 1);
+                                        }
+                                    }
+                                }
+                                break;
+                            }
+                            Msg_s01032bc0 m; A_MsgConstruct(&m.rc, 0); m.data0 = entry;
+                            ((void(__thiscall*)(P, uint, P, int))(*(P**)EA_Messaging_GetServer_s01032bc0())[0x14 / 4])
+                                (EA_Messaging_GetServer_s01032bc0(), 0x3029f11, &m.rc, 0);
+                            Buf16_s01032bc0 tmp;
+                            RemoveArtifact_s01032bc0(low, A_FUN_00ad2620(art, &tmp), *(uint*)((char*)art + 0x638));
+                            A_MsgDestruct(&m);
+                        }
+                        A_RemoveNoun(NounManager_s01032bc0(), artifact);
+                    }
+                    break;
+                }
+                case 1: {
+                    Vec3* pos = mover->GetPosition();
+                    Vec3 up;
+                    A_FUN_00b81630(model, &up, pos);
+                    float dx = pos->x - up.x, dy = pos->y - up.y, dz = pos->z - up.z;
+                    if (!(dx * dx + dz * dz + dy * dy < 1.0f) &&
+                        !(pos->y * pos->y + pos->z * pos->z + pos->x * pos->x <=
+                          up.y * up.y + up.z * up.z + up.x * up.x))
+                        break;
+                    bool hit = true;
+                    if (creature) {
+                        if (!flag) {
+                            hit = self->OnAgentHitsGround(entry, isAbducting, false);
+                            if (hit) {
+                                A_FUN_00c14750(creature, 1);
+                                int before = (int)(((int*)low)[0xd4 / 4] - ((int*)low)[0xd0 / 4]) / 12;
+                                Vec3 v; mover->GetFacing(&v);
+                                ((void(__thiscall*)(P, uint, P, P))(*(P**)FUN_00b3d240_s01032bc0())[0x60 / 4])
+                                    (FUN_00b3d240_s01032bc0(), 0x2818ee0, &v, DAT_016ded38);
+                                if (*(uint*)((char*)low + 0x2c) & 0x800)
+                                    SetZooMarker_s01032bc0(low, A_FUN_00c0bc00(creature), pos, creature);
+                                A_FUN_00aca360(FUN_00b3d480_s01032bc0(), creature);
+                                A_SetSimAnimalAt(cube, A_FUN_00c0bc00(creature), pos, 1);
+                                if (!A_SetSpeciesAsScanned(planet, A_FUN_00c0bc00(creature)))
+                                    FUN_01058660_s01032bc0(creature, 0);
+                                A_FUN_00c74690(planet, A_FUN_00c0bc00(creature), 1, 0);
+                                if (!(*(uint*)((char*)low + 0x2c) & 0x800)) {
+                                    int after = (int)(((int*)low)[0xd4 / 4] - ((int*)low)[0xd0 / 4]) / 12;
+                                    if (before != after) {
+                                        char cnt = (char)(after / 3);
+                                        P key = A_FUN_00ce6950(low);
+                                        P sphere = A_GetCurrentTerrainSphere(NounManager_s01032bc0());
+                                        if (A_FUN_00c830b0(sphere, key) < cnt) {
+                                            A_FUN_00c830d0(A_GetCurrentTerrainSphere(NounManager_s01032bc0()), key, cnt);
+                                            P owner = A_FUN_00bfc5f0(SpaceGameGet_s01032bc0());
+                                            if (owner) A_FUN_00fe5430(owner, 10, 1);
+                                            ((void(__thiscall*)(P, uint, int, int))(*(P**)MessageServer_s01032bc0())[0x14 / 4])
+                                                (MessageServer_s01032bc0(), 0xf46092d5, 0, 0);
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            hit = self->OnAgentHitsGround(entry, isAbducting, false);
+                            if (hit) {
+                                A_FUN_00c14750(creature, 1);
+                                Vec3 v; mover->GetFacing(&v);
+                                ((void(__thiscall*)(P, uint, P, P))(*(P**)FUN_00b3d240_s01032bc0())[0x60 / 4])
+                                    (FUN_00b3d240_s01032bc0(), 0x2818ee0, &v, DAT_016ded38);
+                                A_FUN_00aca360(FUN_00b3d480_s01032bc0(), creature);
+                            }
+                        }
+                    }
+                    if (plant) {
+                        Buf16_s01032bc0 tmp;
+                        P species = A_GetSpeciesFromID(FUN_00b3d420_s01032bc0(), A_FUN_00c3e1e0(plant, (P)&tmp));
+                        Vec3 sp = *(Vec3*)((P(__thiscall*)(P))(*(P**)species)[0x18 / 4])(species);
+                        hit = self->OnAgentHitsGround(entry, isAbducting, false);
+                        if (!hit) {
+                            A_RemoveNoun(NounManager_s01032bc0(), plant);
+                        } else {
+                            Vec3 v; mover->GetFacing(&v);
+                            ((void(__thiscall*)(P, uint, P, P))(*(P**)FUN_00b3d240_s01032bc0())[0x60 / 4])
+                                (FUN_00b3d240_s01032bc0(), 0x2818ee0, &v, DAT_016ded38);
+                            A_SetSimPlantAt(cube, &sp, pos, 1);
+                            A_FUN_00c74690(planet, &sp, 1, 0);
+                        }
+                    }
+                    if (artifact) {
+                        Vec3 v; mover->GetFacing(&v);
+                        ((void(__thiscall*)(P, uint, P, P))(*(P**)FUN_00b3d240_s01032bc0())[0x60 / 4])
+                            (FUN_00b3d240_s01032bc0(), 0x2818ee0, &v, DAT_016ded38);
+                        P art = InterfaceCastArtifact_s01032bc0(artifact);
+                        if (art && *(int*)((char*)art + 0x658) == 4) {
+                            Buf16_s01032bc0 tmp;
+                            if (FUN_004eb930_s01032bc0(A_FUN_00b8dad0(low), A_FUN_00ad2620(art, (P)&tmp))) {
+                                P mgr = ((P(__thiscall*)(P))(*(P**)*(P*)((char*)art + 0x34))[0x2c / 4])((char*)art + 0x34);
+                                P x = FUN_00ac9dd0_s01032bc0(A_FUN_00ace2c0(NounManager_s01032bc0()), mgr);
+                                if (x) {
+                                    uint cnt = *(uint*)((char*)art + 0x638);
+                                    A_FUN_00ff0350(A_FUN_00bd81f0(x), (float)cnt);
+                                }
+                            }
+                        }
+                        if (!(art && *(int*)((char*)art + 0x658) == 4))
+                            A_RemoveNoun(NounManager_s01032bc0(), artifact);
+                    }
+                    if (self->IsAgentDone(entry)) self->RemoveAgent(it);
+                    Msg_s01032bc0 m; m.rc = 0; m.vtbl = (P)0x013eb844; m.data0 = entry; m.data1 = hit;
+                    ((void(__thiscall*)(P, uint, P, int))(*(P**)EA_Messaging_GetServer_s01032bc0())[0x14 / 4])
+                        (EA_Messaging_GetServer_s01032bc0(), 0x3029f12, &m.rc, 0);
+                    A_MsgDestruct(&m);
+                    break;
+                }
+                case 2: {
+                    Vec3* pos = mover->GetPosition();
+                    Vec3 up;
+                    A_FUN_00b81630(model, &up, pos);
+                    float dx = pos->x - up.x, dy = pos->y - up.y, dz = pos->z - up.z;
+                    if (!(dx * dx + dz * dz + dy * dy < 1.0f) &&
+                        !(pos->y * pos->y + pos->z * pos->z + pos->x * pos->x <=
+                          up.y * up.y + up.z * up.z + up.x * up.x))
+                        break;
+                    self->AdjustRelationship();
+                    Vec3 v; mover->GetFacing(&v);
+                    if (creature) self->OnAgentHitsGround(entry, isAbducting, true);
+                    if (plant) {
+                        if (!self->OnAgentHitsGround(entry, isAbducting, true)) {
+                            A_RemoveNoun(NounManager_s01032bc0(), plant);
+                        } else {
+                            mover->GetFacing(&v);
+                            ((void(__thiscall*)(P, uint, P, P))(*(P**)FUN_00b3d240_s01032bc0())[0x60 / 4])
+                                (FUN_00b3d240_s01032bc0(), 0x2818ee0, &v, DAT_016ded38);
+                            if (!isAbducting) {
+                                Buf16_s01032bc0 tmp;
+                                P sp0 = A_GetSpeciesFromID(FUN_00b3d420_s01032bc0(), A_FUN_00c3e1e0(plant, (P)&tmp));
+                                Vec3 sp = *(Vec3*)((P(__thiscall*)(P))(*(P**)sp0)[0x18 / 4])(sp0);
+                                A_SetSimPlantAt(cube, &sp, pos, 1);
+                                A_FUN_00c74690(planet, &sp, 1, 0);
+                            }
+                        }
+                    }
+                    if (artifact) {
+                        mover->GetFacing(&v);
+                        P art = InterfaceCastArtifact_s01032bc0(artifact);
+                        if (art && *(int*)((char*)art + 0x658) == 4) {
+                            Buf16_s01032bc0 tmp;
+                            if (FUN_004eb930_s01032bc0(A_FUN_00b8dad0(low), A_FUN_00ad2620(art, (P)&tmp))) {
+                                P mgr = ((P(__thiscall*)(P))(*(P**)*(P*)((char*)art + 0x34))[0x2c / 4])((char*)art + 0x34);
+                                P x = FUN_00ac9dd0_s01032bc0(A_FUN_00ace2c0(NounManager_s01032bc0()), mgr);
+                                if (x) {
+                                    uint cnt = *(uint*)((char*)art + 0x638);
+                                    A_FUN_00ff0350(A_FUN_00bd81f0(x), (float)cnt);
+                                }
+                            }
+                        }
+                    }
+                    if (self->IsAgentDone(entry)) self->RemoveAgent(it);
+                    break;
+                }
+                }
+            }
+        }
+        if (remove) self->RemoveAgent(it);
+        A_FUN_00abeb20(&it);
+    }
+    return true;
+}
+
