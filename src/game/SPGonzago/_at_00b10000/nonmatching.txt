@@ -42,24 +42,6 @@
 00b18e70  0  migrate: byte-exact in match/slices/s00b181d0/s00b181d0.cpp, not yet in src/game: the slice's ICursor/GetSelectedObj/GetGameTerrainCursor call chain and exact vtable slot layout are not reproduced in this translation unit
 00b18f70  0  migrate: byte-exact in match/slices/s00b181d0/s00b181d0.cpp, not yet in src/game: cPropertyList/gAppProperties relocation and the FUN_008d3200 call are not yet reproduced here
 00b19180  0  migrate: byte-exact in match/slices/s00b181d0/s00b181d0.cpp, not yet in src/game: IHolder48/IObjA/Timer28 stack layout and the RequestAction timer argument are not yet reproduced here
-00b19440  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the InputHandler vtable and cInput stand-ins are not yet reproduced here
-00b194d0  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the InputHandler vtable and cInput stand-ins are not yet reproduced here
-00b195f0  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the InputHandler vtable and cInput stand-ins are not yet reproduced here
-00b196a0  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the InputHandler vtable and cInput stand-ins are not yet reproduced here
-00b197b0  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: CursorPos/Fn30 and the cInput slot layout are not yet reproduced here
-00b19810  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: CursorPos/Fn30 and the cInput slot layout are not yet reproduced here
-00b198f0  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the slice's string8 layout is not yet reproduced here
-00b1a290  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: the slice's String/NameMap stand-ins are not yet reproduced here
-00b1a350  0  migrate: byte-exact in match/slices/s00b19440/s00b19440.cpp, not yet in src/game: Elem38Vector and its allocator calls are not yet reproduced here
-00b1a7b0  0  migrate: byte-exact in match/slices/s00b1a7b0/s00b1a7b0.cpp, not yet in src/game: Elem38Vector and its allocator calls are not yet reproduced here
-00b1a900  0  migrate: byte-exact in match/slices/s00b1a7b0/s00b1a7b0.cpp, not yet in src/game: Elem38Vector/Elem38 layouts are not yet reproduced here
-00b1aca0  0  migrate: byte-exact in match/slices/s00b1a7b0/s00b1a7b0.cpp, not yet in src/game: IntVecMap/IntVecNode layouts are not yet reproduced here
-00b1b830  0  migrate: byte-exact in match/slices/s00b1a7b0/s00b1a7b0.cpp, not yet in src/game: IntVecMap layout and its EASTL destruction calls are not yet reproduced here
-00b1c080  0  migrate: byte-exact in match/slices/s00b1b980/s00b1b980.cpp, not yet in src/game: cStateMachineHost and its StrIntMap layout are not yet reproduced here
-00b1c220  0  migrate: byte-exact in match/slices/s00b1b980/s00b1b980.cpp, not yet in src/game: StrIntMap/string8 stand-ins are not yet reproduced here
-00b1c480  0  migrate: byte-exact in match/slices/s00b1b980/s00b1b980.cpp, not yet in src/game: cStateMachineHost layout and its subtree destruction are not yet reproduced here
-00b1c540  0  migrate: byte-exact in match/slices/s00b1b980/s00b1b980.cpp, not yet in src/game: cStateMachineHost layout and its virtual slot calls are not yet reproduced here
-00b1c580  0  migrate: byte-exact in match/slices/s00b1b980/s00b1b980.cpp, not yet in src/game: NameMap/String stand-ins and gNames relocation are not yet reproduced here
 00b1db60  0  other: moved from match/slices/s00b1d870/s00b1d870.cpp
 00b1dbd0  0  other: moved from match/slices/s00b1d870/s00b1d870.cpp
 00b1dc60  427  complete PaintSystemHost::InitTransition (seven {tag,id0,id1,id2} rows at 0x0145d5c0 feed mEffects[0x3c..0x8c] through PropertyManager slot 0x2c, the world row 0x01568448 is gated by IsWorldLayoutFlagSet(2) into mWorldEffects, then effects-manager slot 0x4c looks up 0x05e5284a "TransitionEffectWorld", window allocator 0x009512d0(0x20c,4,"UI/cTransitionBlockingWin") places a TransitionWindow into mpBlockingWin, and the manager slot 0xd8 gets its face after the position/flag vcalls); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; 427 diff / 497 vs 534 bytes -- the row table, the id guards, the vcall slots and the window-construction sequence all match, but the original addresses the slots arithmetically (`mov ecx,[eax+edx*4]` with the flat slot index kept on the stack) and spills `this` to [esp+4] before the PropertyManager call, while cl strength-reduces the same index expression to a pointer walk with a down-counter and keeps `this` in esi, which also shifts the frame from 0x24 to 0x20; equiv: UNSUPPORTED (reaches the undefined engine symbol ?AddRef@RCObj@@UAEHXZ; 217 valid inputs, 50.5% coverage before that)

@@ -854,12 +854,6 @@ void /* PRIVATE */ png_handle_gAMA(png_structp png_ptr, png_infop info_ptr, png_
 // work/third_party/src/libpng-1.2.25/pngrutil.c, compiled as C (/TC) with the
 // published library.  They stay in their OSS slice; Spore's own source never
 // copies third-party code (see THIRD_PARTY.md and AGENTS.md's OSS rule).
-// @ 0x00873a60   png_handle_cHRM
-// @ 0x008745a0   png_handle_tRNS
-// @ 0x00874860   png_handle_bKGD
-// @ 0x00874a80   png_handle_hIST
-// @ 0x00874c00   png_handle_pHYs
-// @ 0x00874d20   png_handle_oFFs
 // @ 0x00875100   png_handle_sCAL
 
 // ---- items of slice s008752b0 begin (local stand-ins kept byte-layout-exact)

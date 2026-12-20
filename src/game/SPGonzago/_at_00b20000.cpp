@@ -2473,7 +2473,6 @@ ObjectIterator_s00b2a8d0 FindObject(ObjectMap_s00b2a8d0* objects, uint32_t idLow
     return FindMatchingObject(ObjectIterator_s00b2a8d0(objects->mAnchor.mpNodeLeft), ObjectIterator_s00b2a8d0(&objects->mAnchor), idLow, idHigh);
 }
 
-// @ 0x00b2afb0
 SP::cTerrainDistributeInfo_s00b2afb0::~cTerrainDistributeInfo_s00b2afb0() {}
 
 // @ 0x00b2aff0

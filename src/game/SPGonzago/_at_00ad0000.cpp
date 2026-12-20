@@ -2408,27 +2408,16 @@ ActorInfo::ActorInfo()
 } // namespace s00ad4b60
 
 // ---- remaining assigned functions: source/rows migrated from match/slices ----
-// @ 0x00ad3f10
 // @ 0x00ad3f70
 // @ 0x00ad4550
 // @ 0x00ad4a10
 // @ 0x00ad4b60
-// @ 0x00ad5590
 // @ 0x00ad5670
-// @ 0x00ad5900
-// @ 0x00ad59e0
 // @ 0x00ad5ac0
-// @ 0x00ad5d90
-// @ 0x00ad5e40
 // @ 0x00ad5ec0
-// @ 0x00ad5f40
 // @ 0x00ad5fa0
-// @ 0x00ad6240
-// @ 0x00ad6320
 // @ 0x00ad63e0
-// @ 0x00ad66c0
 // @ 0x00ad6740
-// @ 0x00ad68e0
 // @ 0x00ad6960
 // @ 0x00ad6b00
 // @ 0x00ad6bc0

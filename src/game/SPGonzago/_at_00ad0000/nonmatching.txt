@@ -3,26 +3,15 @@
 00ad33d0  1618  complete scripted move-action update (!arrive near-goal check, teleport path, navigation-goal path); same ordered calls/vslots; call count 58 vs 59, frame 0xf8 vs 0xec, goal ctor variants called on one shared slot via NoInit tag
 00ad3c30  270  COMPLETE notification submission (/O2 /MD /Gy /TP /arch/SSE /fp:fast /GS-). Allocates summarizer/message/resource, installs vtables, posts through AddMessage, releases all three references. Diff is register colouring and scheduling only.
 00ad3e90  0  other: moved from s00ad3e90
-00ad3f10  0  migrate: byte-exact in s00ad3f10, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad4550  600  FUN_00ad4550 (cdecl, int* param_1 + char param_2): complete, equiv WEAK (217 valid inputs, 18.4% coverage, no mismatch). Reproduces the whole callback; diff is MSVC register allocation, local-slot ordering and scheduling only.
 00ad4a10  214  FUN_00ad4a10 (cdecl, no args) = GetActionInventory(): complete; 329 B both. Diff is register allocation and instruction scheduling only.
 00ad4b60  1795  complete cinematic/scripted-action target resolver (9-way switch on target kind); residual is register colouring and a duplicated AutoRefCount slot reload. 2604 vs 2676 bytes. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ad5590  0  migrate: byte-exact in s00ad5ac0, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad5670  456 addActor Execute: full reconstruction; all calls, offsets and vtable slots agree; residual is register colouring plus option-flag test shapes. 607 vs 642 bytes.
-00ad5900  0  migrate: byte-exact in s00ad5ac0, not yet in src/game: combined-file stand-in type collisions not yet resolved
-00ad59e0  0  migrate: byte-exact in s00ad5ac0, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad5ac0  0  other: moved from s00ad5ac0
-00ad5d90  0  migrate: byte-exact in s00ad5ec0, not yet in src/game: combined-file stand-in type collisions not yet resolved
-00ad5e40  0  migrate: byte-exact in s00ad5ec0, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad5ec0  0  other: moved from s00ad5ec0
-00ad5f40  0  migrate: byte-exact in s00ad5ec0, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad5fa0  0  other: moved from s00ad5ec0
-00ad6240  0  migrate: byte-exact in s00ad6960, not yet in src/game: combined-file stand-in type collisions not yet resolved
-00ad6320  0  migrate: byte-exact in s00ad6960, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad63e0  0  other: moved from s00ad6960
-00ad66c0  0  migrate: byte-exact in s00ad6960, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad6740  0  other: moved from s00ad6960
-00ad68e0  0  migrate: byte-exact in s00ad6960, not yet in src/game: combined-file stand-in type collisions not yet resolved
 00ad7200  0  other: moved from s00ad6960/s00ad6960.cpp
 00ad9090  0  other: moved from match/slices/s00ad8b10/s00ad8b10.cpp
 00ad9200  0  other: moved from match/slices/s00ad8b10/s00ad8b10.cpp

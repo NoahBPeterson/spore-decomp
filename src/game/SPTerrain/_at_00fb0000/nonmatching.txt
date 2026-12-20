@@ -23,28 +23,4 @@
 00fb3880  0  other: moved from match/slices/s00fb2ac0/s00fb2ac0.cpp (no slice row)
 00fb75b0  0  other: moved from match/slices/s00fb6630/s00fb6630.cpp
 00fb9fc0  0  other: moved from match/slices/s00fb9420/s00fb9420.cpp (no slice row)
-00fb05e0  0  migrate: byte-exact in match/slices/s00fb0100/s00fb0100.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb0650  0  migrate: byte-exact in match/slices/s00fb0100/s00fb0100.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb0d20  0  migrate: byte-exact in match/slices/s00fb0100/s00fb0100.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb2290  0  migrate: byte-exact in match/slices/s00fb1c10/s00fb1c10.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb29f0  0  migrate: byte-exact in match/slices/s00fb1c10/s00fb1c10.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb2ca0  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb2e70  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb3240  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb3430  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb3660  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb37d0  0  migrate: byte-exact in match/slices/s00fb2ac0/s00fb2ac0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb3e20  0  migrate: byte-exact in match/slices/s00fb39b0/s00fb39b0.cpp, not yet in src/game: its definition is not present in the merged file
-00fb4340  0  migrate: byte-exact in match/slices/s00fb39b0/s00fb39b0.cpp, not yet in src/game: its definition is not present in the merged file
-00fb4c10  0  migrate: byte-exact in match/slices/s00fb43b0/s00fb43b0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb5090  0  migrate: byte-exact in match/slices/s00fb43b0/s00fb43b0.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb6630  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb66d0  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb6cd0  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb6e00  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb71c0  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb73d0  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb7530  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb7640  0  migrate: byte-exact in match/slices/s00fb6630/s00fb6630.cpp, not yet in src/game: its namespace-qualified definition is not present in the merged file
-00fb7720  0  migrate: byte-exact in match/slices/s00fb7720/s00fb7720.cpp, not yet in src/game: its definition is not present in the merged file
 00fb78f0  0  migrate: byte-exact in match/slices/s00fb7720/s00fb7720.cpp, not yet in src/game: its definition is not present in the merged file

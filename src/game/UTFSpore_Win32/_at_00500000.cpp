@@ -2745,7 +2745,6 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
 }
 } // namespace eastl
 
-// @ 0x00506a40 ??1TextureSetData  (compiler-generated array destructor of mTextures)
 
 // ---- more verbatim byte-exact reconstructions ----
 struct Disposable_s005066d0_exact { ~Disposable_s005066d0_exact(); };   // 0x00528e20
