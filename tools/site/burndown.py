@@ -90,6 +90,12 @@ def count_rows(text):
     return {"rows": rows}
 
 
+def _key(sha, kind):
+    """the cache key of a blob read as `kind`: the same bytes can be a source file and a row file (an empty file is
+    both), and the two readings differ, so row-file readings are kept apart"""
+    return "r:" + sha if kind == "rows" else sha
+
+
 def count_blob(text, generated):
     """what one file contributes: readability counts, record definitions {name: has filler}, cast targets, markers,
     and for integration the FUN_ and data addresses its code names and the functions it defines under a FUN_ name"""
@@ -180,7 +186,8 @@ class Burndown:
             try:
                 d = json.load(open(cache))
                 if d.get("version") == VERSION:
-                    self.blobs = d.get("blobs", {})
+                    # drop row-file readings cached under a bare blob id before row keys were kept apart
+                    self.blobs = {k: v for k, v in d.get("blobs", {}).items() if k.startswith("r:") or "rows" not in v}
                     if d.get("agg") == AGG:
                         self.days = d.get("days", {})
             except ValueError:
@@ -194,7 +201,7 @@ class Burndown:
             os.replace(tmp, self.cache_path)
 
     def read_blobs(self, shas):
-        need = [s for s in shas if s[0] not in self.blobs]   # (blob, kind) pairs, cached by blob
+        need = [s for s in shas if _key(*s) not in self.blobs]   # (blob, kind) pairs, cached by blob and kind
         for k in range(0, len(need), 2000):
             part = need[k:k + 2000]
             out = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, capture_output=True, check=True,
@@ -204,7 +211,7 @@ class Burndown:
                 hdr_end = out.index(b"\n", i)
                 size = int(out[i:hdr_end].split()[2])
                 text = out[hdr_end + 1:hdr_end + 1 + size].decode("utf-8", "replace")
-                self.blobs[sha] = count_rows(text) if generated == "rows" else count_blob(text, generated)
+                self.blobs[_key(sha, generated)] = count_rows(text) if generated == "rows" else count_blob(text, generated)
                 i = hdr_end + 1 + size + 1
 
     @staticmethod
@@ -291,7 +298,7 @@ class Burndown:
         defs = collections.defaultdict(set)
         names = collections.defaultdict(set)
         for _path, sha in rowfiles:
-            for src, sym, va, fl in self.blobs[sha]["rows"]:
+            for src, sym, va, fl in self.blobs[_key(sha, "rows")]["rows"]:
                 flags[src][fl] += 1
                 defs[sym].add(src)
                 names[va].add(sym.lower())
@@ -316,7 +323,7 @@ class Burndown:
         todo = [day for day in sorted(last) if last[day] not in self.days]
         blobs = set()
         for day in todo:
-            blobs |= {s for s, _k in self.tree(last[day])[2] if s not in self.blobs}
+            blobs |= {_key(s, k) for s, k in self.tree(last[day])[2] if _key(s, k) not in self.blobs}
         total, start = len(blobs), time.time()
         if todo:
             print("burndown: %d of %d days to count, %d blobs to read" % (len(todo), len(last), total), flush=True)
