@@ -56,79 +56,22 @@
 00ecc550  136  regalloc: (2026-12-19) 5 diff lines left: the registers of the indirect tail jump. Earlier: (2026-12-19) more shapes tried, closest has 9 diff lines. Earlier: property-refresh: complete; the +0x40 call takes no argument in retail - FUN_00eed920(r, self+0x80) is a two-argument __cdecl helper, so the address is pushed for the helper before the vcall and `add esp,8` cleans both - which our source now reproduces; only the `mov byte [esi+0x78],1` placement (before `push eax` vs after `mov ecx,esi`) and the final Done tail-call register pick (eax/edx vs edx/eax) differ. equivalence WEAK (19% coverage) 12-18: typed virtual calls for the +0x40 slot put the +0x78 store where retail has it; only the final tail call registers are left (retail jmp edx, ours jmp eax). prove.py does not handle a tail jump through a register.
 00eca920  0  other: moved from match/slices/s00ec9e20/s00ec9e20.cpp
 00ecb1f0  0  other: moved from match/slices/s00ecad70/s00ecad70.cpp
-00ecc920  0  migrate: byte-exact in match/slices/s00ecbb10/s00ecbb10.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecc960  0  other: moved from match/slices/s00ecbb10/s00ecbb10.cpp
 00ecca30  0  other: moved from match/slices/s00ecbb10/s00ecbb10.cpp
-00eccaf0  0  migrate: byte-exact in match/slices/s00eccaf0/s00eccaf0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00eccb20  0  migrate: byte-exact in match/slices/s00eccaf0/s00eccaf0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00eccb70  0  migrate: byte-exact in match/slices/s00eccaf0/s00eccaf0.cpp, not yet in src/game: its forward goto was rewritten as if/else, changing the branch layout
-00eccbf0  0  migrate: byte-exact in match/slices/s00eccaf0/s00eccaf0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00eccce0 992 info-line Variant getter: kind dispatch 0x7971b38 / 0x64a8a82 / 0x7a02ed0 / 0x7a02ee0, EString temporaries (0xeccbf0) with assign 0x672880 / move 0x672750, Variant fill 0xecc8b0 + operator= 0x542b80, window alloc 0x9512d0 + icon, Variant::Construct 0x93dd80; complete but rebuilt from an inferred frame layout, so register allocation and per-case block order differ; equiv FAIL (5/5 mismatched: fault, invalid read at eip=009289f4 where the original returns)
 00ecd0c0 1752 complete rollover info-line update (error branch 3 descriptors + 2 strings; creature-stance branch 3 descriptors + ints); stack slot order of the descriptor locals and store schedule differ; flags /O2 /MD /Gy /TP /arch/SSE
-00ecda00  0  migrate: byte-exact in match/slices/s00eccaf0/s00eccaf0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecda80  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecdb30  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecdb50  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecdb90  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecdbb0  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecdc20  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecdd70  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecde60  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece010  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece110  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece200  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ece270  0  other: moved from match/slices/s00ecda80/s00ecda80.cpp
 00ece320  0  other: moved from match/slices/s00ecda80/s00ecda80.cpp
-00ece410  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ece4d0  498  complete; 594-byte message dispatcher rebuilt (named MsgArgs payload, slot-0x14 sink calls, slot 0/4 release calls); equiv UNSUPPORTED (only 0/400 inputs valid (discards: fake-arity=397, fault(read)=3))
-00ece730  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece790  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece7f0  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece870  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece8c0  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece8f0  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece920  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ece990  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ecefc0  0  migrate: byte-exact in match/slices/s00eceab0/s00eceab0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecf150  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
-00ecf320  0  migrate: byte-exact in match/slices/s00eceab0/s00eceab0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ec5e80   844  SP::cTestScript::Dispatch: the six-state driver is reconstructed (states 0..5, the find/anchor/resource passes, sort/unique, message post) but reaches only 524 of 965 bytes; MSVC splits the state-4 body across a hot/cold layout and hoists the state-4 locals into an aligned frame the source cannot express. equiv: FAIL (5/33 valid inputs, first exhausts the instruction budget; coverage 3.3%)
 00ec6250   476  schedule: SP::cTestScript::HandleMessage has both inbound messages implemented end to end (0x68cd252: eastl::find + FUN_00eeee40 + ResourceMan key build FUN_00f2b4f0/FUN_00540520 + auth key compare; 0x1dd7bda9: vtable[0x10] key check, FUN_00ec48c0 buffer test, FUN_00ec4f00/FUN_00ec4d30/FUN_00ec4e50 erase loop, mState++ then Dispatch), but MSVC lays the 0x1dd7bda9 body inline and jumps (je at 0xec6262) over it to the 0x68cd252 body, while our source's else-if order makes 0x68cd252 fall through (jne layout). That also leaves this in esi (retail edi) and a 0xc frame (retail 0x14), so every branch displacement differs; size 599 vs 598. Next: reorder the two cases and force the 0x14 frame by keeping the 3-word key and the zeroed temp block live together.
 00ec66a0   234  SP::cTestScript::OnAuth: adopt/release of the ref-counted auth object, the AuthManager polls (vtable 0x58 / 0x24), the buffer clear and the CalloutMessageBox fallback are all present; not byte-exact because MSVC keeps the object in ebx across the two vtable calls where the source reloads it; 237 vs 290 bytes. equiv: FAIL (5/5 valid inputs, ours faults where the original returns)
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).
 00ec7770 234  popup-menu item builder reconstructed: item pop, AddMenuItem, the 0xcdfb1002, 0xcdfb1003, 0xcdfb1004 and 0xcdfb1005 children, 3-way mode switch, SetText and the final item release (333 vs 356).
 00ec92b0  433  complete behavior-dialog builder (layout lookup, window property calls, id label loop); equiv: UNSUPPORTED (unresolved refs ??2@YAPAXI@Z, ?cSPUILayout_FindWindowByID). flags /O2 /MD /Gy /EHsc /TP
-00ec64b0  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec67d0  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec6820  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec68d0  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec6d00  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec6d70  0  migrate: byte-exact in match/slices/s00ec5e80/s00ec5e80.cpp, not yet in src/game: local stand-in types and member layout differ from the headers here
-00ec6e00  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec74e0  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec7950  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec7a80  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec7b90  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec7d00  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec7f40  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec8970  0  migrate: byte-exact in match/slices/s00ec7d00/s00ec7d00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ec8d20  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec8e50  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec90c0  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9140  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec94d0  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9530  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec95f0  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9640  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9690  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec96f0  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9820  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec98d0  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9a80  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9ae0  0  migrate: byte-exact in match/slices/s00ec9ae0/s00ec9ae0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9b30  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9c70  0  migrate: byte-exact in match/slices/s00ec8d20/s00ec8d20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-00ec9e20  0  migrate: byte-exact in match/slices/s00ec9e20/s00ec9e20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00eca010  0  migrate: byte-exact in match/slices/s00ec9e20/s00ec9e20.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecf6d0  0  migrate: byte-exact in match/slices/s00eceab0/s00eceab0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
@@ -142,4 +85,3 @@
 00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecfc40  0  other: moved from match/slices/s00ecfb40/s00ecfb40.cpp
-00ec7640  0  migrate: byte-exact in match/slices/s00ec6e00/s00ec6e00.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes

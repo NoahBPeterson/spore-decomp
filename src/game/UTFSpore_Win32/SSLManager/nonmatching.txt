@@ -9,7 +9,3 @@
 01182870 0 migrate: byte-exact in match/slices/s01182870/oss_s23_clnt.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path
 011831f0 0 migrate: byte-exact in match/slices/s01182870/oss_ssl_algs.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path
 011835c0 0 other: moved from match/slices/s011b1520/s011b1520.cpp
-01190020 0 migrate: byte-exact in match/slices/s01189d60/pem_pem_oth.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path
-011900e0 0 migrate: byte-exact in match/slices/s01189d60/pem_pem_lib.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path
-011905e0 0 migrate: byte-exact in match/slices/s01189d60/pem_pem_lib.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path
-01190790 0 migrate: byte-exact in match/slices/s01189d60/pem_pem_lib.cpp, not yet in src/game: third-party OpenSSL C unit built /TC from work/third_party with a scratch include path

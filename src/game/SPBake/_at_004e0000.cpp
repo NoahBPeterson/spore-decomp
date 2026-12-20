@@ -1094,13 +1094,9 @@ void D_004e17e0::FUN_004e17e0(int a4)
 // ---- items of slice s004e17e0 end
 
 // ---- byte-exact in match/slices/s004e2f20; slice template source not yet reproduced in this file.
-// @ 0x004e2f20
 void mig_stub_004e2f20() {}
-// @ 0x004e2f90
 void mig_stub_004e2f90() {}
-// @ 0x004e3010
 void mig_stub_004e3010() {}
-// @ 0x004e3080
 void mig_stub_004e3080() {}
 // @ 0x004e30f0
 void mig_stub_004e30f0() {}
@@ -1127,43 +1123,24 @@ void RefPtrVector_s004e3210::DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3
 // ---- items of slice s004e3210 end
 
 // ---- byte-exact in the s004e2f20 / s004e3e10 / s004e4c30 slices; slice source not yet reproduced here.
-// @ 0x004e3260
 void mig_stub_004e3260() {}
-// @ 0x004e3520
 void mig_stub_004e3520() {}
-// @ 0x004e3590
 void mig_stub_004e3590() {}
-// @ 0x004e3600
 void mig_stub_004e3600() {}
-// @ 0x004e36e0
 void mig_stub_004e36e0() {}
-// @ 0x004e3760
 void mig_stub_004e3760() {}
-// @ 0x004e37f0
 void mig_stub_004e37f0() {}
-// @ 0x004e38d0
 void mig_stub_004e38d0() {}
-// @ 0x004e39a0
 void mig_stub_004e39a0() {}
-// @ 0x004e39d0
 void mig_stub_004e39d0() {}
-// @ 0x004e3cf0
 void mig_stub_004e3cf0() {}
-// @ 0x004e3d60
 void mig_stub_004e3d60() {}
-// @ 0x004e3d90
 void mig_stub_004e3d90() {}
-// @ 0x004e40b0
 void mig_stub_004e40b0() {}
-// @ 0x004e4170
 void mig_stub_004e4170() {}
-// @ 0x004e4350
 void mig_stub_004e4350() {}
-// @ 0x004e43c0
 void mig_stub_004e43c0() {}
-// @ 0x004e4410
 void mig_stub_004e4410() {}
-// @ 0x004e4700
 void mig_stub_004e4700() {}
 // @ 0x004e47a0
 void mig_stub_004e47a0() {}

@@ -1257,41 +1257,30 @@ void __fastcall RegisterInputHandler(char* self) {
 bool OnKey_s00b19290(int key, int mod) { return false; }
 
 // ---- functions migrated from s00b19440 ----
-// @ 0x00b19440
 bool OnKeyUp_s00b19440(int a, int b) { return false; }
 
-// @ 0x00b194d0
 bool OnMouseDown_s00b194d0(int a, float b, float c, int d) { return false; }
 
-// @ 0x00b195f0
 bool OnMouseUp_s00b195f0(int a, float b, float c, int d) { return false; }
 
-// @ 0x00b196a0
 bool OnMouseMove_s00b196a0(float a, float b, int c) { return false; }
 
-// @ 0x00b197b0
 bool F197b0_s00b19440(int a, int b, int c, int d) { return false; }
 
-// @ 0x00b19810
 bool OnButton_s00b19810(int a, char b) { return false; }
 
-// @ 0x00b198f0
 bool FUN_00b198f0_s00b19440(const char* a, const void* b) { return false; }
 
 // @ 0x00b19cb0
 bool LowerBound_s00b19cb0(void* out, const void* key) { return false; }
 
-// @ 0x00b1a290
 int FindByName_s00b1a290(const void* s) { return 0; }
 
-// @ 0x00b1a350
 void Elem38VectorCopyCtor_s00b1a350(void* self, const void* o) {}
 
 // ---- functions migrated from s00b1a7b0 ----
-// @ 0x00b1a7b0
 void Elem38VectorAssign_s00b1a7b0(void* self, const void* o) {}
 
-// @ 0x00b1a900
 void DoInsertValue_s00b1a900(void* self, void* p, const void* v) {}
 
 // @ 0x00b1aa50
@@ -1300,7 +1289,6 @@ void DoCopySubtree_s00b1aa50(void* self, const void* src, void* parent) {}
 // @ 0x00b1aba0
 void StrMapInsert_s00b1aba0(void* self, const void* v, int hint) {}
 
-// @ 0x00b1aca0
 void* DoCreateNodeCopy_s00b1aca0(const void* src, void* parent) { return 0; }
 
 // @ 0x00b1add0
@@ -1312,7 +1300,6 @@ void OnInputMessage_s00b1af20(int id, void* value) {}
 // @ 0x00b1b6c0
 void IntVecDoCopySubtree_s00b1b6c0(void* self, const void* src, void* parent) {}
 
-// @ 0x00b1b830
 void IntVecDoNuke_s00b1b830(void* self) {}
 
 // ---- functions migrated from s00b1b980 ----
@@ -1325,25 +1312,20 @@ void BeforeLeafInsert_s00b1ba90(void* self, void* node) {}
 // @ 0x00b1bb40
 void UpdateEditedScript_s00b1bb40(void* self) {}
 
-// @ 0x00b1c080
 void DeclareState_s00b1c080(void* self, int a, const char* name) {}
 
 // @ 0x00b1c150
 int* IntVecMapIndex_s00b1c150(void* self, const int* key) { return 0; }
 
-// @ 0x00b1c220
 int* StrIntMapIndex_s00b1c220(void* self, const char* key) { return 0; }
 
 // @ 0x00b1c2c0
 void* StateMachineHostCtor_s00b1c2c0(void* self) { return 0; }
 
-// @ 0x00b1c480
 void StateMachineHostDtor_s00b1c480(void* self) {}
 
-// @ 0x00b1c540
 void Virtual6_s00b1c540(void* self, int a, int b, int c, int d, int e, int f) {}
 
-// @ 0x00b1c580
 void SetValue_s00b1c580(int value, const char* name) {}
 
 // @ 0x00b1c630

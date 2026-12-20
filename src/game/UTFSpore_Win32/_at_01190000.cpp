@@ -103,55 +103,38 @@ struct S_s0119a6c0 { int a, b, c; void* f; };
 extern "C" void FUN_011b8e10(void* p);
 extern "C" void __cdecl fn_0119a6c0(S_s0119a6c0* p) { FUN_011b8e10(p->f); }
 
-// @ 0x0119b890  -- from match/slices/s0119b890/s0119b890.cpp (v3_pci.c parser)
 void process_pci_value_s0119b890(void);
 
-// @ 0x0119bcd0  -- from match/slices/s0119b890/s0119b890.cpp (v3_pci.c)
 void r2i_pci_s0119bcd0(void);
 
-// @ 0x0119bfd0  -- from match/slices/s0119b890/s0119b890.cpp (v3_pcons.c)
 void v2i_POLICY_CONSTRAINTS_s0119bfd0(void);
 
-// @ 0x0119c170  -- from match/slices/s0119b890/s0119b890.cpp (v3_info.c)
 void i2v_AUTHORITY_INFO_ACCESS_s0119c170(void);
 
-// @ 0x0119c2e0  -- from match/slices/s0119b890/s0119b890.cpp (v3_info.c)
 void v2i_AUTHORITY_INFO_ACCESS_s0119c2e0(void);
 
-// @ 0x0119c5b0  -- from match/slices/s0119b890/s0119b890.cpp (v3_sxnet.c)
 void SXNET_add_id_INTEGER_s0119c5b0(void);
 
-// @ 0x0119c730  -- from match/slices/s0119b890/s0119b890.cpp (v3_sxnet.c)
 void sxnet_v2i_s0119c730(void);
 
-// @ 0x0119c890  -- from match/slices/s0119b890/s0119b890.cpp (v3_extku.c)
 void v2i_EXTENDED_KEY_USAGE_s0119c890(void);
 
-// @ 0x0119ca30  -- from match/slices/s0119b890/s0119b890.cpp (v3_crld.c)
 void v2i_crld_s0119ca30(void);
 
-// @ 0x0119ea00  -- from match/slices/s0119dd40/s0119dd40.cpp
 void gen_ip_s0119ea00(void);
 
-// @ 0x0119ebb0  -- from match/slices/s0119dd40/s0119dd40.cpp
 void ia5string_dup_s0119ebb0(void);
 
-// @ 0x0119ec80  -- from match/slices/s0119dd40/s0119dd40.cpp
 void gen_conf_method_s0119ec80(void);
 
-// @ 0x0119f650  -- from match/slices/s0119dd40/s0119dd40.cpp
 void gname_alloc_s0119f650(void);
 
-// @ 0x0119f6a0  -- from match/slices/s0119dd40/s0119dd40.cpp
 int ssl3_new_s0119f6a0(int idx);
 
-// @ 0x0119f950  -- from match/slices/s0119f820/ssl_s3_lib.cpp (ssl/s3_lib.c)
 extern "C" long __cdecl ssl3_ctrl(void* s, int cmd, long larg, void* parg);
 
-// @ 0x0119fbf0  -- from match/slices/s0119f820/ssl_s3_lib.cpp (ssl/s3_lib.c)
 extern "C" long __cdecl ssl3_callback_ctrl(void* s, int cmd, void (*fp)(void));
 
-// @ 0x0119fc80  -- from match/slices/s0119f820/ssl_s3_lib.cpp (ssl/s3_lib.c)
 extern "C" long __cdecl ssl3_ctx_ctrl(void* ctx, int cmd, long larg, void* parg);
 
 // @ 0x0119fee0  -- from match/slices/s0119f820/ssl_s3_lib.cpp (ssl/s3_lib.c)
@@ -160,20 +143,16 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #else  /* /TC: the OpenSSL translation units that produced the retail bytes */
 
 #ifdef MIG_SSL_CIPH
-// @ 0x01193740
 // @ 0x01193a90
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/ssl_ciph.c"
 #endif
 
 #ifdef MIG_SSL_CERT
-// @ 0x01194940
 // @ 0x01194d60
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/ssl_cert.c"
 #endif
 
 #ifdef MIG_X_NAME
-// @ 0x01194fc0
-// @ 0x01195090
 // @ 0x01195230
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/x_name.c"
 #endif
@@ -189,7 +168,6 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #endif
 
 #ifdef MIG_BF_BUFF
-// @ 0x01196a90
 // @ 0x01196d20
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/bio/bf_buff.c"
 #endif
@@ -215,7 +193,6 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #endif
 
 #ifdef MIG_A_DUP
-// @ 0x011990c0
 // @ 0x01199140
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/a_dup.c"
 #endif
@@ -226,38 +203,26 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #endif
 
 #ifdef MIG_A_OBJECT
-// @ 0x01199390
-// @ 0x01199870
-// @ 0x01199930
 // @ 0x01199a40
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/a_object.c"
 #endif
 
 #ifdef MIG_ASN1_LIB
-// @ 0x01199cb0
-// @ 0x01199d70
-// @ 0x01199e70
-// @ 0x0119a0e0
 // @ 0x0119a180
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/asn1_lib.c"
 #endif
 
 #ifdef MIG_DIGEST
-// @ 0x0119a2e0
 // @ 0x0119a510
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/evp/digest.c"
 #endif
 
 #ifdef MIG_A_INT
-// @ 0x0119a850
-// @ 0x0119a9c0
-// @ 0x0119ab00
 // @ 0x0119abd0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/a_int.c"
 #endif
 
 #ifdef MIG_A_BITSTR
-// @ 0x0119acf0
 // @ 0x0119adf0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/asn1/a_bitstr.c"
 #endif
@@ -273,8 +238,6 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #endif
 
 #ifdef MIG_V3_NCONS
-// @ 0x0119b480
-// @ 0x0119b610
 // @ 0x0119b6e0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/x509v3/v3_ncons.c"
 #endif
@@ -285,12 +248,6 @@ extern "C" void* __cdecl ssl3_get_cipher_by_char(const unsigned char* p);
 #endif
 
 #ifdef MIG_V3_ALT
-// @ 0x0119dd40
-// @ 0x0119df30
-// @ 0x0119e010
-// @ 0x0119e1c0
-// @ 0x0119e2a0
-// @ 0x0119e520
 // @ 0x0119e630
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/crypto/x509v3/v3_alt.c"
 #endif

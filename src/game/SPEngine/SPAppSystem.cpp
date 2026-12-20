@@ -2145,13 +2145,10 @@ void ObjAE::FUN_007eaef0() {
 // bodies are not yet reproduced in src/game; see the migrate rows in
 // nonmatching.txt.  The declarations keep the real names for future work.
 
-// @ 0x011bc410
 extern "C" int __cdecl tls1_change_cipher_state(void) { return 0; }
 
-// @ 0x011bc920
 extern "C" int __cdecl tls1_setup_key_block(void) { return 0; }
 
-// @ 0x011bcac0
 extern "C" int __cdecl tls1_enc(void) { return 0; }
 
 // @ 0x011bcef0
@@ -2160,19 +2157,14 @@ extern "C" int __cdecl tls1_mac(void) { return 0; }
 extern "C" void __cdecl FUN_011bd440(...);
 
 
-// @ 0x011bd580
 extern "C" int __cdecl ssl_set_pkey(void) { return 0; }
 
-// @ 0x011bd660
 extern "C" int __cdecl SSL_use_PrivateKey(void) { return 0; }
 
-// @ 0x011bd6c0
 extern "C" int __cdecl ssl_set_cert(void) { return 0; }
 
-// @ 0x011bd7d0
 extern "C" int __cdecl SSL_use_certificate(void) { return 0; }
 
-// @ 0x011bd900
 extern "C" int __cdecl EVP_VerifyFinal(void) { return 0; }
 
 // @ 0x011bdaf0
@@ -2191,7 +2183,6 @@ typedef struct {
 } RIPEMD160_Holder_s011bdbf0;
 
 
-// @ 0x011bdc90
 extern "C" int __cdecl PKCS5_PBE_keyivgen(void) { return 0; }
 
 // @ 0x011be020
@@ -2212,10 +2203,8 @@ extern "C" void __cdecl FUN_011c6c40(...);
 extern "C" void __cdecl FUN_011da930(...);
 
 
-// @ 0x011c0060
 extern "C" void __cdecl SHA256_Final(void) { }
 
-// @ 0x011c4d10
 extern "C" void __cdecl DES_encrypt1(void) { }
 
 // @ 0x011c5230
@@ -2474,19 +2463,15 @@ template<class HsT> __forceinline HsT& hs_bind_s011c8bf0(HsT& x) { HsT& r = x; r
 // OpenSSL functions below are compiled verbatim from upstream in their slices;
 // see the migrate rows in nonmatching.txt until their bodies land here.
 
-// @ 0x011c8c30
 extern "C" int __cdecl UI_set_result(void) { return 0; }
 
-// @ 0x011c8e10
 extern "C" void* __cdecl UI_new(void) { return 0; }
 
-// @ 0x011c8e80
 extern "C" int __cdecl ASN1_GENERALIZEDTIME_check(void) { return 0; }
 
 // @ 0x011c8ff0
 extern "C" int __cdecl ASN1_UTCTIME_set_string(void) { return 0; }
 
-// @ 0x011c90e0
 extern "C" int __cdecl ASN1_UTCTIME_check(void) { return 0; }
 
 // @ 0x011c9210
@@ -2498,10 +2483,8 @@ extern "C" void* __cdecl ec_pre_comp_new(void) { return 0; }
 
 extern "C" unsigned char g_014f23a4[]; extern "C" int __cdecl FUN_011815d0(...); extern "C" int __cdecl FUN_011c9390(int a4);   // 0x011c9390: open-source library code, built from its published source
 
-// @ 0x011c9490
 extern "C" void* __cdecl compute_wNAF(void) { return 0; }
 
-// @ 0x011c9630
 extern "C" void* __cdecl ec_wNAF_mul(void) { return 0; }
 
 // @ 0x011c9fc0
@@ -2542,30 +2525,6 @@ extern "C" void* ECDSA_OpenSSL(void);
 // @ 0x011cac20
 extern "C" void* ECDSA_METHOD_new(void* meth);
 
-// @ 0x011cae60
-// BN_mod_exp2_mont: byte-exact in match/slices/s011cae60/bn_exp2.cpp (verbatim upstream C); see nonmatching.txt.
-// @ 0x011cb950
-// ec_GF2m_montgomery_point_multiply: byte-exact in match/slices/s011cae60/ec2_mult.cpp; see nonmatching.txt.
-// @ 0x011cc4d0
-// BN_GF2m_mod: byte-exact in match/slices/s011cae60/bn_gf2m.cpp; see nonmatching.txt.
-// @ 0x011cc7b0
-// BN_GF2m_mod_mul: byte-exact in match/slices/s011cae60/bn_gf2m.cpp; see nonmatching.txt.
-// @ 0x011ccc00
-// ec_GFp_mont_group_set_curve: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011ccd50
-// ec_GFp_mont_field_mul: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011ccda0
-// ec_GFp_mont_field_sqr: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011ccde0
-// ec_GFp_mont_field_encode: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011cce30
-// ec_GFp_mont_field_decode: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011cce70
-// ec_GFp_mont_field_set_to_one: byte-exact in match/slices/s011cae60/ecp_mont.cpp; see nonmatching.txt.
-// @ 0x011ccef0
-// ec_GFp_nist_group_set_curve: byte-exact in match/slices/s011cae60/ecp_nist.cpp; see nonmatching.txt.
-// @ 0x011cd030
-// ec_GFp_nist_field_mul: byte-exact in match/slices/s011cae60/ecp_nist.cpp; see nonmatching.txt.
 
 // @ 0x011cd0f0
 int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
@@ -2898,20 +2857,8 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
 
 
 
-// @ 0x011cf390
-// def_load_bio: byte-exact in match/slices/s011cf390/conf_def.cpp (verbatim upstream C); see nonmatching.txt.
-// @ 0x011cf910
-// def_load: byte-exact in match/slices/s011cf390/conf_def.cpp; see nonmatching.txt.
 
 
-// @ 0x011d21d0
-// RIPEMD160_Final: byte-exact in match/slices/s011cf390/rmd_dgst.cpp; see nonmatching.txt.
-// @ 0x011d77e0
-// SHA_Final: byte-exact in match/slices/s011cf390/sha_dgst.cpp; see nonmatching.txt.
-// @ 0x011d8190
-// PKCS12_key_gen_asc: byte-exact in match/slices/s011d7de0/p12_key.cpp; see nonmatching.txt.
-// @ 0x011db540
-// ec_GFp_simple_group_set_curve: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp; see nonmatching.txt.
 
 
 extern "C" void __cdecl FUN_011def30(int a4);   // 0x011def30: open-source library code, built from its published source

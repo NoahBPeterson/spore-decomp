@@ -115,13 +115,9 @@ extern "C" {
     void*   __cdecl BIO_push(void* a, void* b);                                            // 0x01177040
     int     __cdecl BIO_int_ctrl(void* b, int cmd, long larg, int iarg);                   // 0x011772e0
     void*   __cdecl BIO_s_mem(const char* file, void* x);                                  // 0x0117b240 BIO_new_file
-    // @ 0x01190020  PEM_ASN1_read_bio (byte-exact only in its OpenSSL slice; declared here)
     void*   __cdecl PEM_ASN1_read_bio(void* fn, const char* name, void* bp, void* x, void* cb, void* u); // 0x01190020
-    // @ 0x011900e0  PEM_def_callback (byte-exact only in its OpenSSL slice; declared here)
     void    __cdecl PEM_def_callback(char* buf, int num, int rwflag, void* userdata);
-    // @ 0x011905e0  PEM_do_header (byte-exact only in its OpenSSL slice; declared here)
     int     __cdecl PEM_do_header(void* info, unsigned char* data, long* plen, void* cb, void* u);
-    // @ 0x01190790  load_iv (byte-exact only in its OpenSSL slice; declared here)
     int     __cdecl load_iv(unsigned long* iv, const char* buf, int len);
     // @ 0x01182870  ssl23_connect (byte-exact only in its OpenSSL slice; declared here)
     int     __cdecl ssl23_connect(void* s);

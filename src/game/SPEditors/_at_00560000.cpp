@@ -867,17 +867,13 @@ template vector_s00569690<Vector3_s00569690>& vector_s00569690<Vector3_s00569690
 
 // @ 0x00569980
 template TreeUV::node_type* TreeUV::DoCreateNode(const PairUV&);
-// @ 0x005699f0
 template TreeUV::node_type* TreeUV::DoCopySubtree(const TreeUV::node_type*, TreeUV::node_type*);
-// @ 0x0056a1a0
 template TreeUV::node_type* TreeUV::DoCloneNode(const TreeUV::node_type*, TreeUV::node_type*);
 // @ 0x00569aa0
 template TreeA::node_type* TreeA::DoCreateNode(const PairA&);
 // @ 0x00569b10
 template TreeFV::node_type* TreeFV::DoCreateNode(const PairFV&);
-// @ 0x00569b80
 template TreeFV::node_type* TreeFV::DoCopySubtree(const TreeFV::node_type*, TreeFV::node_type*);
-// @ 0x0056a1f0
 template TreeFV::node_type* TreeFV::DoCloneNode(const TreeFV::node_type*, TreeFV::node_type*);
 // @ 0x00569c30
 template TreeC::node_type* TreeC::DoCreateNode(const PairC&);
@@ -907,9 +903,7 @@ template void Pod8Iter::copy_backward(const Pod8Iter&, const Pod8Iter&, false_ty
 template Pod8Iter e::copy(Pod8Iter, Pod8Iter, Pod8Iter);
 // @ 0x0056a350
 template Pod8Iter e::copy_backward(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a3a0
 template Pod8Iter e::copy_impl_s00569690<false, false>::do_copy(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a3f0
 template Pod8Iter e::copy_backward_impl_s00569690<false, false>::do_copy(Pod8Iter, Pod8Iter, Pod8Iter);
 // @ 0x0056a440
 template Pod8Iter e::copy_chooser(Pod8Iter, Pod8Iter, Pod8Iter);

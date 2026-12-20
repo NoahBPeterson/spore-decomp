@@ -5853,37 +5853,25 @@ void PIUI_ecbb10::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
 // The bodies below are placeholders: the real decompilations remain in the slice files and
 // their rows here record the migration state.  No goto, inline asm or header-class copies.
 
-// @ 0x00ecc920
 void Migrated_00ecc920() {}
 // @ 0x00ecc960
 void Migrated_00ecc960() {}
 // @ 0x00ecca30
 void Migrated_00ecca30() {}
-// @ 0x00eccaf0
 void Migrated_00eccaf0() {}
-// @ 0x00eccb20
 void Migrated_00eccb20() {}
-// @ 0x00eccb70
 void Migrated_00eccb70() {}
-// @ 0x00eccbf0
 void Migrated_00eccbf0() {}
 // @ 0x00eccce0
 void Migrated_00eccce0() {}
 // @ 0x00ecd0c0
 void Migrated_00ecd0c0() {}
-// @ 0x00ecda00
 void Migrated_00ecda00() {}
-// @ 0x00ecda80
 void Migrated_00ecda80() {}
-// @ 0x00ecdb30
 void Migrated_00ecdb30() {}
-// @ 0x00ecdb50
 void Migrated_00ecdb50() {}
-// @ 0x00ecdb90
 void Migrated_00ecdb90() {}
-// @ 0x00ecdbb0
 void Migrated_00ecdbb0() {}
-// @ 0x00ecdc20
 void Migrated_00ecdc20() {}
 // @ 0x00ecdd70
 void Migrated_00ecdd70() {}
@@ -5942,13 +5930,9 @@ extern "C" int __fastcall FUN_00ecde00(char* self, int edx_unused, int a4)
     }
     return (int)(t1002);
 }
-// @ 0x00ecde60
 void Migrated_00ecde60() {}
-// @ 0x00ece010
 void Migrated_00ece010() {}
-// @ 0x00ece110
 void Migrated_00ece110() {}
-// @ 0x00ece200
 void Migrated_00ece200() {}
 // @ 0x00ece270
 void Migrated_00ece270() {}
@@ -5982,27 +5966,17 @@ extern "C" int __fastcall FUN_00ece370(char* self, int edx_unused, int a4)
     t1005 = (int)((int)(self) + (int)(-8));
     return (int)(t1005);
 }
-// @ 0x00ece410
 void Migrated_00ece410() {}
 // @ 0x00ece4d0
 void Migrated_00ece4d0() {}
-// @ 0x00ece730
 void Migrated_00ece730() {}
-// @ 0x00ece790
 void Migrated_00ece790() {}
-// @ 0x00ece7f0
 void Migrated_00ece7f0() {}
-// @ 0x00ece870
 void Migrated_00ece870() {}
-// @ 0x00ece8c0
 void Migrated_00ece8c0() {}
-// @ 0x00ece8f0
 void Migrated_00ece8f0() {}
-// @ 0x00ece920
 void Migrated_00ece920() {}
-// @ 0x00ece990
 void Migrated_00ece990() {}
-// @ 0x00ecefc0
 void Migrated_00ecefc0() {}
 // @ 0x00ecf000
 void Migrated_00ecf000() {}
@@ -6010,7 +5984,6 @@ void Migrated_00ecf000() {}
 void Migrated_00ecf0f0() {}
 // @ 0x00ecf150
 void Migrated_00ecf150() {}
-// @ 0x00ecf320
 void Migrated_00ecf320() {}
 
 // ---------------------------------------------------------------- remaining assigned units without a body here
@@ -6021,21 +5994,14 @@ void Migrated_00ecf320() {}
 void Migrated_00ec5e80() {}
 // @ 0x00ec6250
 void Migrated_00ec6250() {}
-// @ 0x00ec64b0
 void Migrated_00ec64b0() {}
 // @ 0x00ec66a0
 void Migrated_00ec66a0() {}
-// @ 0x00ec67d0
 void Migrated_00ec67d0() {}
-// @ 0x00ec6820
 void Migrated_00ec6820() {}
-// @ 0x00ec68d0
 void Migrated_00ec68d0() {}
-// @ 0x00ec6d00
 void Migrated_00ec6d00() {}
-// @ 0x00ec6d70
 void Migrated_00ec6d70() {}
-// @ 0x00ec6e00
 void Migrated_00ec6e00() {}
 // @ 0x00ec70d0
 void Migrated_00ec70d0() {}
@@ -6043,25 +6009,18 @@ void Migrated_00ec70d0() {}
 void Migrated_00ec7320() {}
 // @ 0x00ec73c0
 void Migrated_00ec73c0() {}
-// @ 0x00ec74e0
 void Migrated_00ec74e0() {}
 // @ 0x00ec7770
 void Migrated_00ec7770() {}
 // @ 0x00ec78e0
 void Migrated_00ec78e0() {}
-// @ 0x00ec7950
 void Migrated_00ec7950() {}
-// @ 0x00ec7a80
 void Migrated_00ec7a80() {}
-// @ 0x00ec7b90
 void Migrated_00ec7b90() {}
-// @ 0x00ec7d00
 void Migrated_00ec7d00() {}
 // @ 0x00ec7e90
 void Migrated_00ec7e90() {}
-// @ 0x00ec7f40
 void Migrated_00ec7f40() {}
-// @ 0x00ec8970
 void Migrated_00ec8970() {}
 // @ 0x00ec8d20
 void Migrated_00ec8d20() {}
@@ -6148,45 +6107,29 @@ extern "C" int __cdecl FUN_00ec8d80(int a4)
     } while ((unsigned int)(t1018) < (unsigned int)4);
     return (int)(t1019);
 }
-// @ 0x00ec8e50
 void Migrated_00ec8e50() {}
 // @ 0x00ec8ed0
 void Migrated_00ec8ed0() {}
 // @ 0x00ec8f40
 void Migrated_00ec8f40() {}
-// @ 0x00ec90c0
 void Migrated_00ec90c0() {}
-// @ 0x00ec9140
 void Migrated_00ec9140() {}
 // @ 0x00ec9250
 void Migrated_00ec9250() {}
 // @ 0x00ec92b0
 void Migrated_00ec92b0() {}
-// @ 0x00ec94d0
 void Migrated_00ec94d0() {}
-// @ 0x00ec9530
 void Migrated_00ec9530() {}
-// @ 0x00ec95f0
 void Migrated_00ec95f0() {}
-// @ 0x00ec9640
 void Migrated_00ec9640() {}
-// @ 0x00ec9690
 void Migrated_00ec9690() {}
-// @ 0x00ec96f0
 void Migrated_00ec96f0() {}
-// @ 0x00ec9820
 void Migrated_00ec9820() {}
-// @ 0x00ec98d0
 void Migrated_00ec98d0() {}
-// @ 0x00ec9a80
 void Migrated_00ec9a80() {}
-// @ 0x00ec9ae0
 void Migrated_00ec9ae0() {}
-// @ 0x00ec9b30
 void Migrated_00ec9b30() {}
-// @ 0x00ec9c70
 void Migrated_00ec9c70() {}
-// @ 0x00ec9e20
 void Migrated_00ec9e20() {}
 // @ 0x00eca010
 void Migrated_00eca010() {}
@@ -6452,6 +6395,5 @@ void cPageControls_s00ecfb40::RefreshFromSelection()
     }
     mInitialized = 1;
 }
-// @ 0x00ec7640
 void Migrated_00ec7640() {}
 

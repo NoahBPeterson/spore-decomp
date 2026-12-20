@@ -17,78 +17,54 @@
 #ifndef __cplusplus
 
 // s0119f820: ssl/s3_lib.c (lib_cblock copy).
-// @ 0x011a0030  ssl3_get_req_cert_type
-// @ 0x011a00a0  ssl3_shutdown
-// @ 0x011a0130  ssl3_renegotiate
-// @ 0x011a0160  ssl3_renegotiate_check
-// @ 0x011a01d0  ssl3_write
 // @ 0x011a0290  ssl3_read_internal
 #ifdef MIG_A_LIB
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_lib.c"
 #endif
 
 // s0119f820: ssl/s23_lib.c (lib_cblock copy).
-// @ 0x011a0380  ssl23_get_cipher
-// @ 0x011a03e0  ssl23_read
-// @ 0x011a0450  ssl23_peek
 // @ 0x011a04d0  ssl23_write
 #ifdef MIG_A_23LIB
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s23_lib.c"
 #endif
 
 // s0119f820: ssl/s3_pkt.c (lib_cblock copy, record layer).
-// @ 0x011a0540  ssl3_read_n
-// @ 0x011a0720  ssl3_do_compress
-// @ 0x011a0770  ssl3_write_pending
-// @ 0x011a0860  ssl3_do_change_cipher_spec
 // @ 0x011a0930  ssl3_send_alert
 #ifdef MIG_A_PKT
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_pkt.c"
 #endif
 
 // s011a09c0: record layer from the same vendored ssl/s3_pkt.c TU.
-// @ 0x011a09c0  ssl3_get_record
-// @ 0x011a0d80  do_ssl3_write
 // @ 0x011a0ff0  ssl3_read_bytes
 #ifdef MIG_S011A09C0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_pkt.c"
 #endif
 
 // s011a1700: ssl/s3_pkt.c (ssl3_dispatch_alert, ssl3_write_bytes).
-// @ 0x011a1700  ssl3_dispatch_alert
 // @ 0x011a1990  ssl3_write_bytes
 #ifdef MIG_C_PKT
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_pkt.c"
 #endif
 
 // s011a1700: ssl/s3_both.c (cert chain, message, buffers).
-// @ 0x011a1f60  ssl3_output_cert_chain
-// @ 0x011a2250  ssl3_get_message
 // @ 0x011a2610  ssl3_setup_buffers
 #ifdef MIG_C_BOTH
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_both.c"
 #endif
 
 // s011a3700: ssl/s3_clnt.c (verify, cert/algorithm check, key exchange).
-// @ 0x011a3700  ssl3_send_client_verify
-// @ 0x011a3a60  ssl3_check_cert_and_algorithm
 // @ 0x011a3cf0  ssl3_get_key_exchange
 #ifdef MIG_D_CLNT
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_clnt.c"
 #endif
 
 // s011a2780: ssl/s3_clnt.c client-hello translation unit.
-// @ 0x011a2780  ssl3_client_hello
-// @ 0x011a2980  ssl3_get_server_hello
-// @ 0x011a2d60  ssl3_get_server_certificate
-// @ 0x011a3170  ssl3_get_server_done
 // @ 0x011a31d0  ssl3_send_client_key_exchange
 #ifdef MIG_E_CLNT
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_clnt.c"
 #endif
 
 // s011a4600: ssl/s3_clnt.c certificate-request and ssl3_connect.
-// @ 0x011a4600  ssl3_get_certificate_request
 // @ 0x011a48f0  ssl3_connect
 #ifdef MIG_F_CLNT
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_clnt.c"
@@ -101,13 +77,6 @@
 #endif
 
 // s011a5310: ssl/s3_enc.c cipher-state and record protection.
-// @ 0x011a5310  ssl3_change_cipher_state
-// @ 0x011a5760  ssl3_cleanup_key_block
-// @ 0x011a57c0  ssl3_enc
-// @ 0x011a5900  ssl3_init_finished_mac
-// @ 0x011a5950  ssl3_finish_mac
-// @ 0x011a5ad0  ssl3_generate_master_secret
-// @ 0x011a5d40  ssl3_setup_key_block
 // @ 0x011a5f20  ssl3_mac
 #ifdef MIG_G_ENC
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_enc.c"
@@ -121,18 +90,12 @@
 #endif
 
 // s011a61c0: ssl/s3_srvr.c server-hello / certificate-request / key-exchange.
-// @ 0x011a61c0  ssl3_get_client_hello
-// @ 0x011a67a0  ssl3_send_server_hello
-// @ 0x011a6940  ssl3_send_certificate_request
 // @ 0x011a6b60  ssl3_get_client_key_exchange
 #ifdef MIG_I_SRVR_61C0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_srvr.c"
 #endif
 
 // s011a7070 / s011a7920: ssl/s3_srvr.c certificate / key-exchange builders.
-// @ 0x011a7070  ssl3_get_cert_verify
-// @ 0x011a7340  ssl3_get_client_certificate
-// @ 0x011a7770  ssl3_send_server_certificate
 // @ 0x011a7920  ssl3_send_server_key_exchange
 #ifdef MIG_J_SRVR_81E0
 #include "../../../work/third_party/build/openssl-0.9.8g-d2110920/ssl/s3_srvr.c"

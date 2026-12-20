@@ -5,7 +5,6 @@
 00506590  0  migrate: byte-exact in match/slices/s00506590/s00506590.cpp, not yet in src/game: stand-in names and /Od temporaries differ
 005066d0  0  migrate: byte-exact in match/slices/s00505850/s00505850.cpp, not yet in src/game: Cleanup rewritten with Disposable stand-in
 00506760  486  temporaries/inline layout of insert(value_type(id, TextureSet())) and registry getter differ
-00506a40  0  migrate: byte-exact in match/slices/s00506760/s00506760.cpp, not yet in src/game: stand-in array destructor
 00506aa0  0  migrate: byte-exact in match/slices/s00506760/s00506760.cpp, not yet in src/game: stand-in constructor
 00506b30  0  migrate: byte-exact in match/slices/s00506760/s00506760.cpp, not yet in src/game: stand-in constructor
 00506b80  0  migrate: byte-exact in match/slices/s00506760/s00506760.cpp, not yet in src/game: stand-in set_max_load_factor
