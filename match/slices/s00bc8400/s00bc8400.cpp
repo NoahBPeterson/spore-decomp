@@ -273,28 +273,6 @@ void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned
 }
 
 // ===========================================================================
-// @ 0x00bc8750
-bool __thiscall GridMask::FitsMask(unsigned m1, unsigned m2)
-{
-    char* b = (char*)this;
-    unsigned a = *(unsigned*)(b + 8) & m1;
-    unsigned d = *(unsigned*)(b + 0xc) & m2;
-    if (a != *(unsigned*)(b + 0) || d != *(unsigned*)(b + 4))
-        return false;
-    if (*(b + 0x10) != 0) {
-        if (((*(unsigned*)(b + 0x18) & m1) | (*(unsigned*)(b + 0x1c) & m2)) == 0)
-            return false;
-    }
-    if (*(b + 0x20) != 0) {
-        unsigned c = *(unsigned*)(b + 0x28);
-        unsigned e = *(unsigned*)(b + 0x2c);
-        if ((c & m1) == c && (e & m2) == e)
-            return false;
-    }
-    return true;
-}
-
-// ===========================================================================
 // @ 0x00bc87b0  (cdecl: caller does add esp,0x18)
 void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5)
 {
@@ -594,3 +572,25 @@ bool __cdecl Grid_HasValidIndex(cGridQueue* q)
     unsigned n = (unsigned)Grid_VisitNode(q, &count, &limit);
     return n <= 6 && limit <= 0x10;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bc8750: the same code as 0x00bc8750, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc8750 {
+struct FlagFilter {
+    unsigned __int64 mnRequired;
+    unsigned __int64 mnMask;           // +0x08
+    bool mbAny;                         // +0x10
+    unsigned __int64 mnAny;            // +0x18
+    bool mbNone;                        // +0x20
+    unsigned __int64 mnNone;           // +0x28
+    bool Matches(unsigned __int64 nFlags);
+};
+
+// @ 0x00bc8750
+bool FlagFilter::Matches(unsigned __int64 nFlags)
+{
+    const bool bResult = (nFlags & mnMask) == mnRequired && (!mbAny || (nFlags & mnAny) != 0) && (!mbNone || (nFlags & mnNone) != mnNone);
+    return bResult;
+}
+}  // namespace port_00bc8750

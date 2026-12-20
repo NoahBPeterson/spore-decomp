@@ -2,3 +2,4 @@ slices/s00da8630/s00da8630.cpp  ?f00da9330@@YAOHHHHHH@Z  00da9330  /O2 /MD /Gy /
 slices/s00da8630/s00da8630.cpp  ?f00da9360@@YAOHHHHHH@Z  00da9360  /O2 /MD /Gy /TP /arch:SSE
 slices/s00da8630/s00da8630.cpp  ?ScoreMissingRole@port_00da94c0@@YAMPAUCitizen@1@HHHPAUActionData@1@PA_N@Z  00da94c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00da8630/s00da8630.cpp  ?IN_HUT_IN_DANGER_Decide@@YAOHNHHHHH@Z  00da9020  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast
+slices/s00da8630/s00da8630.cpp  ?ScoreReturn@port_00da8e20@@YAMAAUCreature@1@HHHPAUTarget@1@PA_N@Z  00da8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

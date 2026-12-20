@@ -166,12 +166,6 @@ void FUN_00da8c40(int self)
     (void)self;
 }
 
-// @ 0x00da8e20
-void FUN_00da8e20(int self)
-{
-    (void)self;
-}
-
 // @ 0x00da8630
 void FUN_00da8630(int self)
 {
@@ -351,3 +345,81 @@ float __cdecl ScoreMissingRole(Citizen* pCitizen, int, int, int nFlags, ActionDa
     return 0.0f;
 }
 }  // namespace port_00da94c0
+
+// ---------------------------------------------------------------------------
+// 0x00da8e20: the same code as 0x00da8e20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00da8e20 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline float DistanceSquared(const Vector3& a, const Vector3& b) { const Vector3 d = a - b; return d.x * d.x + d.y * d.y + d.z * d.z; }
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+};
+struct Object;
+struct ObjectVector {
+    Object** mpBegin;
+    Object** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    Object*& operator[](int n) { return mpBegin[n]; }
+};
+struct Tribe {
+    char mPad00[0x120];
+    char mSpatial[4];                   // +0x120
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    ObjectVector* GetMembers();                                     // 0x00c97020
+};
+struct Creature {
+    char mPad00[0xc0];
+    char mSpatial[4];                   // +0xc0
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    Tribe* GetTribe();                                              // 0x00c22f50
+};
+struct PlanetModel {
+    Vector3 GetPoint(Object* const& pObject);                       // 0x00b815a0
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+inline void* operator new(unsigned, void* p) { return p; }
+struct Target {
+    int     mnData00[3];
+    Vector3 mvPoint;                    // +0x0c
+    int     mnKind;                     // +0x18
+    Target();                                                       // 0x00d997e0
+    void Construct();                                               // 0x00d997e0
+};
+
+// @ 0x00da8e20
+float __cdecl ScoreReturn(Creature& creature, int, int, int, Target* pTarget, bool* pValid)
+{
+    Tribe* const pTribe = creature.GetTribe();
+    ObjectVector& members = *pTribe->GetMembers();
+    if (members.mpBegin != members.mpEnd) {
+        Vector3 vPoint = GetPlanetModel()->GetPoint(*members.mpBegin);
+        if (DistanceSquared(creature.Spatial().GetPosition(), vPoint) < 900.0f)
+            vPoint = pTribe->Spatial().GetPosition();
+        new (pTarget) Target;
+        pTarget->mvPoint = vPoint;
+        pTarget->mnKind = 2;
+        *pValid = true;
+        return 1.0f;
+    }
+    return 0.0f;
+}
+}  // namespace port_00da8e20

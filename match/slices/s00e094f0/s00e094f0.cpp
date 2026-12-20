@@ -410,33 +410,6 @@ void __cdecl FUN_00e09bf0(cGameObject* obj)
     }
 }
 
-// --------------------------------------------------------------------------- 0x00e09ca0
-// Cell index for (row, col): a plain stride*row+col walk for the uniform grid, and the merged-row
-// walk (two row-table entries per merged row) when the grid has a row table.
-// @ 0x00e09ca0
-int32_t cGrid::CellStart(int32_t row, int32_t col)
-{
-    if (mRowBegin == mRowEnd) {
-        return mData[mStride * row + col];
-    }
-    int32_t sum = 0;
-    int32_t extra = 0;
-    uint32_t twice = 0;
-    if (row >= 2) {
-        uint32_t n = ((uint32_t)(row - 2) >> 1) + 1;
-        sum = mRowBegin[row] * (int32_t)n;
-        twice = n + n;
-    }
-    if (twice < row) {
-        extra = mRowBegin[row];
-    }
-    int32_t index = sum;
-    index += sum;
-    index += extra;
-    index += col;
-    return mData[index];
-}
-
 // --------------------------------------------------------------------------- 0x00e0a390
 // Build the grid owner: reset the vtable, the element vector, the row table, the cell metrics and
 // the message handler slot.
@@ -701,3 +674,36 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
     g_bSpyglassActive = false;
     GetMessageServer()->v5(0x06202731, 0, 0);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e09ca0: the same code as 0x00e09ca0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e09ca0 {
+struct Cell;
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    int operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct Grid {
+    char      mPad00[0x18];
+    Cell**    mpCells;                  // +0x18
+    char      mPad1c[0x10];
+    int       mnWidth;                  // +0x2c
+    IntVector mWidths;                  // +0x30
+    Cell* GetCell(int nRow, unsigned nColumn);
+};
+
+// @ 0x00e09ca0
+Cell* Grid::GetCell(int nRow, unsigned nColumn)
+{
+    if (mWidths.empty())
+        return mpCells[mnWidth * nRow + nColumn];
+    unsigned nIndex = 0;
+    for (unsigned i = 0; i < nRow; ++i)
+        nIndex += mWidths[nRow];
+    return mpCells[nColumn + nIndex];
+}
+}  // namespace port_00e09ca0

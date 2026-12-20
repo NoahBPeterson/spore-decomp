@@ -509,32 +509,6 @@ void KeyCollector::CollectKeys(KeyVector* pOut)
     }
 }
 
-// @ 0x00de7590
-void* FeedbackMap::FindOrInsertKey(const Key* pKey)
-{
-    FeedbackNode* pNode = 0;
-    FindKey(&pNode, pKey);
-
-    bool bInsert = false;
-    if (pNode == (FeedbackNode*)&mAnchor) {
-        bInsert = true;
-    } else if (pKey->a != pNode->mKey.a) {
-        bInsert = pKey->a < pNode->mKey.a;
-    } else if (pKey->c != pNode->mKey.c) {
-        bInsert = pKey->c < pNode->mKey.c;
-    } else {
-        bInsert = pKey->b < pNode->mKey.b;
-    }
-
-    if (bInsert) {
-        Key keyCopy = *pKey;
-        FeedbackNode* pOut = 0;
-        InsertKey(&pOut, pNode, &keyCopy, pNode);
-        pNode = pOut;
-    }
-    return &pNode->mpValue;
-}
-
 // @ 0x00de7630
 Handler** IntMap::Slot(int* pKey)
 {
@@ -675,3 +649,72 @@ void Directory::RemoveMember(void* const& pMember)
         RemoveFromGroup((Group*)((int*)it.mpNode + 7), pMember);
 }
 }  // namespace port_00de74c0
+
+// ---------------------------------------------------------------------------
+// 0x00de7590: the same code as 0x00de7590, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00de7590 {
+struct Key {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+};
+struct Mapped {
+    int a, b, c;
+    Mapped() : a(0), b(0), c(0) {}
+};
+struct Less {
+    bool operator()(const Key& a, const Key& b) const
+    {
+        if (a.mnInstance != b.mnInstance)
+            return a.mnInstance < b.mnInstance;
+        if (a.mnGroup != b.mnGroup)
+            return a.mnGroup < b.mnGroup;
+        return a.mnType < b.mnType;
+    }
+};
+struct Pair {
+    Key    first;
+    Mapped second;
+    Pair(const Key& a, const Mapped& b) : first(a), second(b) {}
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct Node : NodeBase {
+    Pair mValue;                        // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    Iterator(NodeBase* p) : mpNode((Node*)p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+};
+struct InsertTag {
+    bool mbValue;
+    InsertTag(bool b) : mbValue(b) {}
+};
+struct KeyMap {
+    Less     mCompare;
+    NodeBase mAnchor;                   // +0x04
+    Iterator end() { return Iterator(&mAnchor); }
+    __declspec(noalias) Iterator lower_bound(const Key& key);                       // 0x00c7f560
+    __declspec(noalias) Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag);  // 0x00de6900
+    Iterator insert(Iterator position, const Pair& value) { return DoInsertValue(position, value, InsertTag(false)); }
+    Mapped& operator[](const Key& key);
+};
+
+// @ 0x00de7590
+Mapped& KeyMap::operator[](const Key& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || mCompare(key, it->first))
+        it = insert(it, Pair(key, Mapped()));
+    return it->second;
+}
+}  // namespace port_00de7590

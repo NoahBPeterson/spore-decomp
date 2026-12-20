@@ -371,38 +371,6 @@ void FUN_00c8ec60(void** pBegin, void** pEnd, void** ppObject)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00c8ecb0
-// ---------------------------------------------------------------------------
-// @ 0x00c8ecb0
-void FUN_00c8ecb0(void** pOut, void** pCurrent, void** pBegin, void** pEnd,
-                  void** pBlockIt, void** pStop, void* pA7, void* pA8,
-                  void* pUnused9, void** ppValue)
-{
-    if (pCurrent != pStop) {
-        for (;;) {
-            if (*pCurrent == *ppValue)
-                break;
-
-            ++pCurrent;
-            if (pCurrent == pEnd) {
-                ++pBlockIt;
-                pCurrent = (void**)*pBlockIt;
-                pEnd = pCurrent + 0x40;
-                pBegin = pCurrent;
-            }
-
-            if (pCurrent == pStop)
-                break;
-        }
-    }
-
-    pOut[2] = pEnd;
-    pOut[3] = pBlockIt;
-    pOut[0] = pCurrent;
-    pOut[1] = pBegin;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00c8ed30
 // ---------------------------------------------------------------------------
 // @ 0x00c8ed30
@@ -1026,3 +994,40 @@ void cTribe::FUN_00c8fb50()
 
     mfField2C8 = 0.0f;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c8ecb0: the same code as 0x00c8ecb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c8ecb0 {
+template <typename T>
+struct DequeIterator {
+    T*  mpCurrent;
+    T*  mpBegin;
+    T*  mpEnd;
+    T** mpCurrentArrayPtr;
+    DequeIterator(const DequeIterator& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator() {}
+    T& operator*() const { return *mpCurrent; }
+    bool operator!=(const DequeIterator& x) const { return !(mpCurrent == x.mpCurrent); }
+    DequeIterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+};
+struct Tribe;
+template <typename InputIterator, typename T>
+InputIterator find(InputIterator first, InputIterator last, const T& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
+}
+
+// @ 0x00c8ecb0
+template DequeIterator<Tribe*> find<DequeIterator<Tribe*>, Tribe*>(DequeIterator<Tribe*> first, DequeIterator<Tribe*> last, Tribe* const& value);
+}  // namespace port_00c8ecb0

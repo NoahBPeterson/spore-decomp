@@ -353,24 +353,6 @@ char Mission::FUN_00c2fc00(int param)
     return 1;
 }
 
-// @ 0x00c2fc10
-void Mission::FUN_00c2fc10()
-{
-    int* self = (int*)this;
-    int* prof = (int*)((ThiscallStub*)FUN_00401090((char*)self + 0x80))->FUN_004df550();
-    if (prof != 0) {
-        int b = prof[0x508 / 4];
-        void* mgr = FUN_0067dd60();
-        ResKey key;
-        key.f0 = prof[0x504 / 4];
-        key.f1 = 0x2f7d0004;
-        key.f2 = prof[0x50c / 4];
-        key.f3 = b & 0;   // zero, but keeps the 0x508 load live
-        int img = ((int(__thiscall*)(void*, ResKey))(*(void***)mgr)[0x1c / 4])(mgr, key);
-        ((ImageRes*)((char*)this + 0xc8))->Set((void*)img);
-    }
-}
-
 // @ 0x00c2fc80
 void Mission::FUN_00c2fc80()
 {
@@ -865,3 +847,56 @@ void Mission::FUN_00c30890()
     void* sphere = GetCurrentTerrainSphere(SP_NounManager());
     ((ThiscallStub*)sphere)->FUN_00c7a7d0(member);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c2fc10: the same code as 0x00c2fc10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c2fc10 {
+struct ResourceKey {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+};
+struct Profile {
+    char        mPad00[0x504];
+    ResourceKey mImageKey;              // +0x504
+};
+struct SpeciesManager {
+    Profile* GetProfile(const ResourceKey& key);                    // 0x004df550
+};
+SpeciesManager* GetSpeciesManager();                                // 0x00401090
+struct Image;
+struct ResourceManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual Image* GetImage(ResourceKey key, int n) = 0;            // +0x1c
+};
+ResourceManager* GetResourceManager();                              // 0x0067dd60
+struct ImagePtr {
+    Image* mpObject;
+    void operator=(Image* p);                                       // 0x00576650
+};
+struct Mission {
+    char        mPad00[0x80];
+    ResourceKey mSpeciesKey;            // +0x80
+    char        mPad8c[0x3c];
+    ImagePtr    mImage;                 // +0xc8
+    void UpdateImage();
+};
+
+// @ 0x00c2fc10
+void Mission::UpdateImage()
+{
+    Profile* const pProfile = GetSpeciesManager()->GetProfile(mSpeciesKey);
+    if (pProfile) {
+        ResourceKey key = pProfile->mImageKey;
+        key.mnType = 0x2f7d0004;
+        mImage = GetResourceManager()->GetImage(key, 0);
+    }
+}
+}  // namespace port_00c2fc10

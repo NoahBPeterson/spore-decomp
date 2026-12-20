@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 # (no byte-exact functions in this slice yet; build flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
+slices/s00d8f7a0/s00d8f7a0.cpp  ?StartAttack@port_00d8f930@@YA_NAAUCreature@1@HHHHPAUAttackState@1@@Z  00d8f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

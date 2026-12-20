@@ -929,27 +929,6 @@ void cSpaceInventoryItem::Duplicate(cSpaceInventoryItem** pDst)
     *pDst = pNew;
 }
 
-// Creates the multi-delivery item bound to the given key.
-// @ 0x00c878d0
-void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst)
-{
-    cSpaceInventoryItem* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
-    if (pItem == 0) {
-        *pDst = 0;
-        return;
-    }
-    pItem->mItemType = kItemMultiDeliveryObject;
-    pItem->SetItemID(key);
-    VObj174* pPropList = 0;
-    VObj174* pPropertyManager = SP_PropertyManager();
-    if (pPropList) { VObj174* pOld = pPropList; pPropList = 0; pOld->Release(); }
-    pPropertyManager->v02c(key.mInstanceID, 0x37d494e, &pPropList);
-    pItem->SetPropList((cPropertyList*)pPropList);
-    pItem->AddRef();
-    if (pPropList) pPropList->Release();
-    *pDst = pItem;
-}
-
 // @ 0x00c879a0
 bool cSpaceInventoryItem::Read(void* pStream)
 {
@@ -993,3 +972,80 @@ cSpaceInventory::cSpaceInventory()
     mInventoryItems.mpCapacity = 0;
     mMaxItemCountPerItem = -1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c878d0: the same code as 0x00c878d0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c878d0 {
+typedef unsigned int size_t;
+void* __cdecl operator new[](size_t n, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+inline void* operator new(size_t n, const char* pName, int a, unsigned b, const char* c, int d) { return operator new[](n, pName, a, b, c, d); }
+inline void* operator new(size_t, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+struct Image {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct ImagePtr {
+    Image* mpObject;
+    ImagePtr() : mpObject(0) {}
+    ~ImagePtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Image** AsParameter()
+    {
+        if (mpObject) {
+            Image* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ImageManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool Find(unsigned nId, unsigned nType, Image** ppImage) = 0;  // +0x2c
+};
+ImageManager* GetImageManager();                                    // 0x0067de30
+struct Item {
+    virtual void Slot00();
+    virtual void Initialize();                                      // +0x04
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void SetId(const unsigned& nId);                         // +0x14
+    char mPad04[0x10];
+    int  mnKind;                        // +0x14
+    char mPad18[0x64];
+    Item();                                                         // 0x00c87660
+    void SetImage(Image* p);                                        // 0x00c877f0
+};
+
+// @ 0x00c878d0
+void __cdecl CreateItem(Item** ppItem, unsigned nId)
+{
+    Item* const pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) Item;
+    if (pItem) {
+        pItem->mnKind = 5;
+        pItem->SetId(nId);
+        ImagePtr image;
+        GetImageManager()->Find(nId, 0x37d494e, image.AsParameter());
+        pItem->SetImage(image.mpObject);
+        pItem->Initialize();
+    }
+    *ppItem = pItem;
+}
+}  // namespace port_00c878d0

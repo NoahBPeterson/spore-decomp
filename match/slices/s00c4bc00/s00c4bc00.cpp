@@ -124,12 +124,6 @@ void __fastcall FUN_00c4bf10(cSPMissionBase* this_, int unused)
     (void)this_;
 }
 
-// @ 0xc4bf80 cSPMissionBiosphere::GetPlanetCount
-int __thiscall cSPMissionBiosphere::GetPlanetCount()
-{
-    return 0;
-}
-
 // @ 0xc4c090 FUN_00c4c090
 void __fastcall FUN_00c4c090(cSPMissionBase* this_, int unused)
 {
@@ -232,3 +226,102 @@ Vector3 __cdecl GetNearestPoint(const PointVector& points, const Vector3& vPosit
     return vResult;
 }
 }  // namespace port_00c4bdc0
+
+// ---------------------------------------------------------------------------
+// 0x00c4bf80: the same code as 0x00c4bf80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4bf80 {
+struct Property {
+    char  mPad00[0x12];
+    short mnType;                       // +0x12
+    int* GetInt();                                                  // 0x0041e990
+};
+struct PropertyList {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual bool GetProperty(unsigned nId, Property*& pProperty) = 0;  // +0x24
+};
+struct ListPtr {
+    PropertyList* mpObject;
+    ListPtr() : mpObject(0) {}
+    ~ListPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    void Assign(PropertyList* p)
+    {
+        if (p != mpObject) {
+            PropertyList* const pOld = mpObject;
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+    }
+    void reset()
+    {
+        PropertyList* const p = mpObject;
+        mpObject = 0;
+        if (p)
+            p->Release();
+    }
+    PropertyList** operator&()
+    {
+        if (mpObject) {
+            PropertyList* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool GetList(unsigned nId, unsigned nGroup, PropertyList** ppList) = 0;  // +0x2c
+};
+PropertyManager* GetPropertyManager();                              // 0x0067de30
+static inline const int& max(const int& a, const int& b) { return a < b ? b : a; }
+static inline void GetInt(PropertyList* pList, unsigned nId, int& nValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nId, pProperty) && pProperty->mnType == 9)
+        nValue = *pProperty->GetInt();
+}
+
+// @ 0x00c4bf80
+int __cdecl GetLevel(int nValue)
+{
+    int nLevel = 1;
+    ListPtr pList;
+    PropertyManager* const pManager = GetPropertyManager();
+    pManager->GetList(0x311cc10f, 0x2ae1a8e, &pList);
+    if (pList.mpObject) {
+        int nFirst = 0x38;
+        int nStep = 10000;
+        GetInt(pList.mpObject, 0x4935a7f, nFirst);
+        GetInt(pList.mpObject, 0x4935a80, nStep);
+        if (nStep > 0) {
+            if (nValue - nFirst > 0)
+                nLevel = max(0, nStep - nFirst + nValue - 1) / nStep + 1;
+        }
+    }
+    return nLevel;
+}
+}  // namespace port_00c4bf80
