@@ -1,0 +1,56 @@
+009a0df0  0  migrate: byte-exact row ?Reset@SlotReset@@QAEXXZ lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a0e70  0  migrate: byte-exact row ?push_back@Vec8@@QAEXPBUU64Pair@@@Z lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a0eb0  0  migrate: byte-exact row ?AddRecordCountedS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a0f10  787  AddBindRecord: complete/behaviourally equivalent; original static custom convention (ecx=this, eax=c, 6 stack args, ret 0x18) vs our BindObj member (ecx=this, c as 7th stack arg, ret 0x1c); equiv fresh FAIL 5/5 valid on esp +0x1c vs +0x20, and edx also differs; cannot read eax without asm, FAIL-KEPT
+009a1250  404  EmitVariant: original static custom convention (this in EDI); register allocation differs
+009a1470  115  GenerateVariantsRecurse: calls EmitVariant with EDI-this convention; branch layout; difftest WEAK (134 valid, 88.7% coverage, no mismatch; many inputs hit the budget). Deep path untested: EmitVariant calls InitChannel 0x0099c7b0, whose original takes esi/edx registers that ours cannot pass
+009a15a0  169  channel sample scan: x87 uint->float compare schedule and spills; the slice's goto found was rewritten as break + flag (no goto here)
+009a1770  0  migrate: byte-exact row ?resize@Vec8b@@QAEXI@Z lives in slices/s009a0d60/s009a0d60.cpp; moved as Vec8b_s009a1770 to avoid the DUPLICATE with SPGraphicsLightingManager.cpp, not re-verified
+009a17d0  0  other: moved from match/slices/s009a0d60/s009a0d60.cpp
+009a18a0  0  migrate: byte-exact row ?CopyAssign@SlotObj@@QAEPAU1@PBU1@@Z lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a1960  17  schedule: 4 diff lines left. The float stores go through a pointer to the tail that starts at +0x1d4, and the destructor part uses the element itself; retail does sub eax,edi / push eax (the memcpy size) before the first three float stores, ours after them. Inline clear()/erase() wrappers lose the tail pointer (32 lines)
+009a1a60  0  migrate: byte-exact row ?GenerateVariantsS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a1ad0  0  migrate: byte-exact row ?FUN_009a1ad0@@YAXPAD@Z lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
+009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)
+009a1c60  272  per-key variant lists: entry pointer induction var and spill layout; difftest PASS with --ignore-abi (the checker's "ecx read at entry" is the lea ecx,[ecx] alignment nop at 009a1c7d; declaration is right): 375 valid / 1000 inputs, 73.7% coverage; equiv still UNSUPPORTED (ecx false positive from alignment nop; not fixable by declaration)
+009a2c90  0  migrate: byte-exact row ?FUN_009a2c90@@YAMHMHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a2cc0  0  migrate: byte-exact row ?FUN_009a2cc0@@YA_NPAXH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a2d50  0  migrate: byte-exact row ?f@S9a2d50@@QAEXHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a2f80  0  migrate: byte-exact row ?f@S9a2f80@@QAEHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a2fd0  0  migrate: byte-exact row ?f@S9a2fd0@@QAEXI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a34a0  0  migrate: equivalent/byte-exact row ?f@S9a34a0@@QAEPAU1@XZ lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3630  0  migrate: byte-exact row ?f@S9a3630@@QAEHXZ lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3680  0  migrate: byte-exact row ?FUN_009a3680@@YA_NHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a36a0  0  migrate: byte-exact row ?FUN_009a36a0@@YAXPAHHHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a36f0  0  migrate: byte-exact row ?FUN_009a36f0@@YAXPAHHHHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3760  0  migrate: byte-exact row ?f@S9a3760@@QAEPAHPAHPAI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved as RbNode9a2c90/RbTree9a2c90 to avoid a name clash with s009a9600's templates, not re-verified
+009a37a0  0  migrate: byte-exact row ?FUN_009a37a0@@YAHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a37e0  0  migrate: byte-exact row ?FUN_009a37e0@@YAHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3820  0  migrate: byte-exact row ?f@S9a3820@@QAEPAHPAHPAI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved as RbNode9a2c90/RbTree9a2c90 to avoid a name clash with s009a9600's templates, not re-verified
+009a3890  0  migrate: byte-exact row ?f@S9a3890@@QAEPAXPAH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a38f0  0  migrate: byte-exact row _FUN_009a38f0 lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3980  0  other: moved from match/slices/s009a2c90/s009a2c90.cpp
+009a3a10  0  migrate: byte-exact row ?f@S9a3a10@@QAEXPAHHPAID@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a3b10  0  migrate: byte-exact row ?DoInsertValue@AnimTree@@QAE?AUInsertResult@1@ABUAnimKey@@UAnimUnique@@@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
+009a9640  0  migrate: byte-exact row ?f@S9a9640@@QAEXXZ lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
+009a9680  0  migrate: byte-exact row @FUN_009a9680@8 lives in slices/s009a9680/s009a9680.cpp (the s009a9600 Shutdown is not byte-exact); moved the lifted version verbatim here, not re-verified
+009a9920  0  migrate: byte-exact row ?Init@cSPUILayoutManager@@QAE_NXZ lives in slices/s009a9600/s009a9600.cpp; moved verbatim here (Shutdown left declared, not defined, to avoid a second definition), not re-verified
+009a9b70  0  migrate: byte-exact row ?FUN_009a9b70@@YAKPBDKPADPAPAD@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
+009a9b90  0  migrate: byte-exact row ?f@S9a9b90@@QAEPAU1@H@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
+009a9bc0  0  migrate: byte-exact row ?FUN_009a9bc0@@YG_NPAI0@Z lives in slices/s009a9600/s009a9600.cpp; moved verbatim here, not re-verified
+009aaab0  103  migrate: BuildBaked (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): frame size 0x24 vs 0x20, float temp placement (from slices/s009aa590/s009aa590.cpp)
+009a9c00  0  other: moved from slices/s009a9600/s009a96000.cpp (skeleton, 1949 bytes)
+009aa440  0  other: moved from slices/s009a9600/s009a9600.cpp (proved-equivalent in the slice; kept verbatim here)
+009ac530  134  schedule: W4 12-16: the store + cvttss2si-from-stack is the reviewed SseTruncToInt from sse_helpers.h. Wrapping it as `(uint8_t)SseTruncToInt(f)` takes this from 61 to 16 diff lines (best attempt in W4p3/9ac530_best.cpp). Left: load scheduling. Retail loads v[0] before the 1.0 constant in the >=0 branch; in the else branch it loads 254 after the half - v*half subtraction. Unchanged by local order, a v[0] local, a split temp, operand order, direct globals (66), a loop form (67), or flags /arch:SSE2, /Ob2, /GS-
+009ac690  230  regalloc: W4 12-15: rewritten (in W4p3/9ac690_best.cpp, not shipped): `time` reused as the scaled and clamped value with 0.0f literal, `time = (float)(mpData->mFrames - 1) * time`, lo/hi walked in place, last = frames - 1, and `hi < frames ? hi : last`. Code shape is right, but 109 lines vs 142 because cl keeps mpData in ebx all the way through. Retail loads mpData into eax for the scale and float part, then reloads it (`mov ecx,[ecx]`) and re-reads mFrames into ebp after the x87 block. A float& clamp helper and an inline frame helper with references do not break the CSE
+009ac7a0  410  complete; QuatFromVectors: x87 evaluation order and sret/local frame differ
+009acac0  3724  COMPLETE baked_animation::Evaluate (frame lerp + pose/delta accumulation, all 6 calls); /arch:SSE /fp:fast scheduling and frame size (0x90 vs 0x9c) differ; difftest PASS (291 valid, 99.9% coverage) after moving the 0x0099cba0/0x0099c310/0x0099ce40 annotations onto the declaration lines
+009adb30  543  complete FUN_009adb30; blends two skeletal samples (via FUN_009ac300/FUN_009ac460) into a 3-vector (esi input) and a quaternion (param_2) via FUN_0099cae0; extra args arrive in esi/edi; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED 0/400 (esi/edi register inputs are not reproducible in source, all inputs fault-read); not byte-exact
+009add80  539  complete FUN_009add80; quaternion/vector transform composition (checkerlib::QuaternionVectorTransform x2) writing 4-float (esi) and 3-float (edi) outputs; extra args in ecx/eax/esi/edi; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (original reads eax at entry, custom register ABI); not byte-exact
+009adfd0  451  complete FUN_009adfd0; accumulates a weighted quaternion/vector into a state object at unaff_ESI+0x280, blends against the previous orientation; extra args in ecx/eax/esi; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED 0/400 (esi register input not reproducible); not byte-exact
+009ae240  246  complete FUN_009ae240; recursive tree walk packing bone frames (FUN_009ac640) with a bit-set test; FUN_009ac640 is __stdcall (ret 8), declaration fixed; 4 stack args; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS (304 valid, 82.4% cov); not byte-exact (size 224 vs 269)
+009ae4b0  317  complete FUN_009ae4b0; recursive pack; real body is Pack4b0::Pack (thiscall) with a free __fastcall FUN_009ae4b0 wrapper for the other callers; fixes q/out array order, b=this, q=local_10 and sums from local_20; the 009adb30/009adfd0 esi/edi register-ABI is handled by unannotated noinline LocalBlend/LocalAccum copies (call trace tolerated as inline calls); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (164 valid, 88.1% cov; replay first difference None); not byte-exact (size 282 vs 216)
+009ae590  469  complete FUN_009ae590; recomputes a transform subtree (FUN_009ae450/FUN_0099c1a0/FUN_009adfd0) and recurses; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (175 valid, 27.9% coverage); not byte-exact
+009ae7e0  n/a  large /O2 terrain/spatial update (5566 B) using a static-helper register convention (context in EDI); all branches/callees reproduced but code size/schedule differ, so chk.py cannot size-match it flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+009afda0  0  other: moved from match/slices/s009afda0/s009afda0.cpp (none status in the slice; source kept verbatim)
+009afe90  0  other: moved from match/slices/s009afda0/s009afda0.cpp (none status in the slice; source kept verbatim)

@@ -13,6 +13,7 @@ extern "C" char g_14a181c[];
 #include <new>
 #include <string.h>
 #include "hkThreadMemory.h"
+class hkBool_s0108_0040;
 class hkGenericConstraintDataScheme;
 class hkpContactMgrFactory;
 struct hkGenericConstraintData_s008d_c790 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -30,6 +31,7 @@ namespace hkMath
 	template <typename T> T max2(T a, T b);
 	template <> float max2<float>(float a, float b);
 	float acos(float x);   // 0x01082160 (name guessed: clamped arc cosine)
+	hkBool_s0108_0040 equal(float a, float b, float eps);   // 0x01080e40
 }
 // ---- items of slice s010813d0 end
 
@@ -756,6 +758,7 @@ public:
     hkArray_s0108_a3f0<void*>        m_motors;      // +0x34
 
     hkGenericConstraintDataScheme_s0108_a3f0();
+    ~hkGenericConstraintDataScheme_s0108_a3f0();   // 0x0108a980
 };
 hkGenericConstraintDataScheme_s0108_a3f0::hkGenericConstraintDataScheme_s0108_a3f0()
 {
@@ -1497,6 +1500,17 @@ class hkClassEnum;
 class hkClassMember
 {
 public:
+    enum Type
+    {
+        TYPE_VOID = 0, TYPE_BOOL, TYPE_CHAR, TYPE_INT8, TYPE_UINT8, TYPE_INT16, TYPE_UINT16, TYPE_INT32,
+        TYPE_UINT32, TYPE_INT64, TYPE_UINT64, TYPE_REAL, TYPE_VECTOR4, TYPE_QUATERNION, TYPE_MATRIX3,
+        TYPE_ROTATION, TYPE_QSTRANSFORM, TYPE_MATRIX4, TYPE_TRANSFORM, TYPE_ZERO, TYPE_POINTER,
+        TYPE_FUNCTIONPOINTER, TYPE_ARRAY, TYPE_INPLACEARRAY, TYPE_ENUM, TYPE_STRUCT, TYPE_SIMPLEARRAY,
+        TYPE_HOMOGENEOUSARRAY, TYPE_VARIANT
+    };
+    int getCstyleArraySize() const;   // 0x01080cd0
+    int getSizeInBytes() const;       // 0x01080ce0
+    int getAlignment() const;         // 0x01080db0
     const char* getName() const { return m_name; }
     const char* m_name;               // 0x00
     const hkClass* m_class;           // 0x04
@@ -1548,6 +1562,177 @@ public:
     hkPlainReferencedObject() { m_referenceCount = 1; }
 };
 // ---- items of slices s0107f4a0 / s01080450 end
+
+// ---- items of slices s01080450 (part 2) / s010813d0 begin (stand-ins, suffixed so copy_check stays quiet)
+// Local views of the slice headers (match/slices/s0107e670/hk31_base.h and
+// match/slices/s010eb310/hk31_math.h).  Only the functions below use them.
+typedef unsigned __int64 hkUint64_s0108_0cc0;
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
+extern "C" char g_0149d274[];
+extern "C" unsigned char g_016e4178[];
+extern "C" int __fastcall FUN_0093b6c0(void* self);   // 0x0093b6c0 (hkClass::getObjectSize)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+class hkStreamWriter : public hkReferencedObject_s0108_0040
+{
+public:
+    enum SeekWhence { STREAM_SET = 0, STREAM_CUR = 1, STREAM_END = 2 };
+    virtual hkBool_s0108_0040 isOk() const = 0;                          // 2
+    virtual int write(const void* buf, int nbytes) = 0;                   // 3
+    virtual void flush();                                                 // 4
+    virtual hkBool_s0108_0040 seekTellSupported() const;                  // 5
+    virtual hkResult seek(int offset, SeekWhence whence);                 // 6
+    virtual int tell() const;                                             // 7
+};
+
+class hkBufferedStreamWriter : public hkStreamWriter
+{
+public:
+    hkBufferedStreamWriter(hkStreamWriter* s, int bufSize);               // 0x01080c30
+    hkBufferedStreamWriter(void* buf, int bufSize, hkBool_s0108_0040 nullTerminate); // 0x01080b70
+    virtual ~hkBufferedStreamWriter();                                    // 0x01080bd0
+    virtual hkBool_s0108_0040 isOk() const;
+    virtual int write(const void* buf, int nbytes);
+    virtual void flush();
+    virtual hkBool_s0108_0040 seekTellSupported() const;
+    virtual hkResult seek(int offset, SeekWhence whence);
+    virtual int tell() const;
+    int flushBuffer();                                                    // 0x01080950
+
+    hkStreamWriter* m_stream;   // 0x08
+    char* m_buf;                // 0x0c
+    int m_current;              // 0x10
+    int m_bufSize;              // 0x14
+    bool m_ownBuf;              // 0x18
+};
+
+struct hkClassMemberTypeProperties_s0108_0ce0
+{
+    hkInt16_s0108_0040 m_size;    // 0x00
+    hkInt16_s0108_0040 m_align;   // 0x02
+    const char* m_name;           // 0x04
+    int m_pad;                    // 0x08
+};
+extern "C" const hkClassMemberTypeProperties_s0108_0ce0 g_0149d2d0[];   // 0x0149d2d0, stride 12
+
+struct hkRefDtor_s0108_0890 { virtual void dtor(int flags); };   // hkReferencedObject vtable slot 0
+
+typedef double hkX87Real_s0108_0450;
+typedef float hkReal_s0108_0450;
+
+class hkTransform_s0108_0450;
+class hkRotation_s0108_13d0;
+class hkTransform_s0108_13d0;
+
+class hkVector4_s0108_0450
+{
+public:
+    float x, y, z, w;
+    hkBool_s0108_0040 isOk3() const;                       // 0x010812b0
+    hkBool_s0108_0040 isNormalized3(float epsilon) const;  // 0x010812f0
+    void setTransformedPos(const hkTransform_s0108_0450& t, const hkVector4_s0108_0450& p); // 0x01081360
+    void setTransformedInversePos(const hkTransform_s0108_13d0& t, const hkVector4_s0108_0450& v); // 0x010813d0
+    void setRotatedInverseDir(const hkRotation_s0108_13d0& r, const hkVector4_s0108_0450& v);      // 0x01081440
+    void setRotatedDir(const hkRotation_s0108_13d0& r, const hkVector4_s0108_0450& v);              // 0x010814a0
+};
+
+class hkTransform_s0108_0450
+{
+public:
+    float m[16];
+    void setInverse(const hkTransform_s0108_0450& t);                                       // 0x01080e70
+    void setMul(const hkTransform_s0108_0450& a, const hkTransform_s0108_0450& b);           // 0x01080ef0
+    void setMulInverseMul(const hkTransform_s0108_0450& a, const hkTransform_s0108_0450& b); // 0x010810f0
+};
+
+class hkTransform_s0108_13d0
+{
+public:
+    hkVector4_s0108_0450 m_rot[3];
+    hkVector4_s0108_0450 m_trans;
+};
+
+class hkMatrix3_s0108_13d0
+{
+public:
+    float m_el[12];
+    void transpose();                                                                    // 0x01081520
+    hkBool_s0108_0040 isApproximatelyEqual(const hkMatrix3_s0108_13d0& m, hkReal_s0108_0450 eps) const; // 0x010815a0
+    void setCrossSkewSymmetric(const hkVector4_s0108_0450& v);                            // 0x010817c0
+    hkResult invert(hkReal_s0108_0450 epsilon);                                           // 0x01081810
+    void invertSymmetric();                                                               // 0x01081990
+    void add(const hkMatrix3_s0108_13d0& m);                                              // 0x01081ad0
+    void sub(const hkMatrix3_s0108_13d0& m);                                              // 0x01081b40
+    void mul(hkReal_s0108_0450 scale);                                                    // 0x01081bb0
+    void setMul(const hkMatrix3_s0108_13d0& a, const hkMatrix3_s0108_13d0& b);             // 0x01081db0
+    void mul(const hkMatrix3_s0108_13d0& m);                                              // 0x010820b0
+};
+class hkRotation_s0108_13d0 : public hkMatrix3_s0108_13d0
+{
+public:
+    __declspec(noinline) void setTranspose(const hkRotation_s0108_13d0& r);               // 0x01081550
+    void setMulInverse(const hkMatrix3_s0108_13d0& a, const hkRotation_s0108_13d0& b);     // 0x01081f20
+};
+
+__declspec(align(16)) struct hkVector4A_s0108_0e70
+{
+    float x, y, z, w;
+    __forceinline void setNeg4(const float* v) { x = -v[0]; y = -v[1]; z = -v[2]; w = -v[3]; }
+    __forceinline void setRotatedDir(const float* r, const hkVector4A_s0108_0e70& v)
+    {
+        x = v.z * r[8]  + v.y * r[4] + v.x * r[0];
+        y = v.z * r[9]  + v.y * r[5] + v.x * r[1];
+        z = v.z * r[10] + v.y * r[6] + v.x * r[2];
+    }
+};
+
+static __forceinline bool hkColumnDiffers_s0108_15a0(const hkReal_s0108_0450* a, const hkReal_s0108_0450* b, hkReal_s0108_0450 eps)
+{
+    hkX87Real_s0108_0450 d0 = (hkX87Real_s0108_0450)a[0] - b[0];
+    hkX87Real_s0108_0450 d1 = (hkX87Real_s0108_0450)a[1] - b[1];
+    hkX87Real_s0108_0450 d2 = (hkX87Real_s0108_0450)a[2] - b[2];
+    hkX87Real_s0108_0450 d3 = (hkX87Real_s0108_0450)a[3] - b[3];
+    float a0 = (float)fabs(d0);
+    hkX87Real_s0108_0450 a1 = fabs(d1);
+    float a2 = (float)fabs(d2);
+    float a3 = (float)fabs(d3);
+    bool x = (eps < a0);
+    bool y = (eps < a1);
+    bool z = (eps < a2);
+    bool w = (eps < a3);
+    int mask = (z << 1) | (y << 2) | (-x << 3) | w;
+    return (mask & 0xe) != 0;
+}
+
+#define HK_MATRIX3_COFACTORS_s0108 \
+    volatile float c0 = m_el[5] * m_el[10] - m_el[6] * m_el[9]; \
+    volatile float c1 = m_el[8] * m_el[6] - m_el[4] * m_el[10]; \
+    volatile float c2 = m_el[4] * m_el[9] - m_el[5] * m_el[8]; \
+    hkX87Real_s0108_0450 r10 = (hkX87Real_s0108_0450)m_el[9] * m_el[2] - (hkX87Real_s0108_0450)m_el[10] * m_el[1]; \
+    volatile float r11 = m_el[10] * m_el[0] - m_el[8] * m_el[2]; \
+    volatile float r12 = m_el[8] * m_el[1] - m_el[9] * m_el[0]; \
+    volatile float r20 = m_el[6] * m_el[1] - m_el[5] * m_el[2]; \
+    volatile float r21 = m_el[4] * m_el[2] - m_el[6] * m_el[0]; \
+    volatile float r22 = m_el[5] * m_el[0] - m_el[4] * m_el[1]; \
+    hkX87Real_s0108_0450 det = ((hkX87Real_s0108_0450)c1 * m_el[1] + (hkX87Real_s0108_0450)c2 * m_el[2]) + (hkX87Real_s0108_0450)c0 * m_el[0];
+
+#define HK_MATRIX3_WRITE_INVERSE_s0108 \
+    hkX87Real_s0108_0450 inv = 1.0 / det; \
+    m_el[0] = (float)(c0 * inv); \
+    m_el[1] = (float)(c1 * inv); \
+    m_el[2] = (float)(c2 * inv); \
+    float zero = (float)(0.0 * inv); \
+    m_el[3] = zero; \
+    m_el[4] = (float)(r10 * inv); \
+    m_el[5] = (float)(r11 * inv); \
+    m_el[6] = (float)(r12 * inv); \
+    m_el[7] = zero; \
+    m_el[8] = (float)(r20 * inv); \
+    m_el[9] = (float)(r21 * inv); \
+    m_el[10] = (float)(r22 * inv); \
+    m_el[11] = zero;
+// ---- items of slices s01080450 (part 2) / s010813d0 end
 
 // @ 0x01080040
 int hkMemoryStreamReader::read(void* buf, int nbytes)
@@ -1700,6 +1885,59 @@ hkBool_s0108_0040 hkClass::isSuperClass(const hkClass& k) const
         c = c->m_parent;
     }
     return true;
+}
+
+// In the slice getAlignment lives in a different translation unit from getNumMembers/getMember, so its
+// calls to them are out-of-line. These shims preserve that shape here without changing the real methods
+// (getMemberByName, in the same TU as them, still inlines them as retail does).
+class hkClass_s0108_0db0
+{
+public:
+    __declspec(noinline) int getNumMembers() const;
+    __declspec(noinline) const hkClassMember& getMember(int i) const;
+    const char* m_name;
+    const hkClass* m_parent;
+    int m_objectSize;
+    int m_numImplementedInterfaces;
+    const hkClassEnum* m_declaredEnums;
+    int m_numDeclaredEnums;
+    const hkClassMember* m_declaredMembers;
+    int m_numDeclaredMembers;
+    const void* m_defaults;
+};
+__declspec(noinline) int hkClass_s0108_0db0::getNumMembers() const
+{
+    return ((const hkClass*)this)->getNumMembers();
+}
+__declspec(noinline) const hkClassMember& hkClass_s0108_0db0::getMember(int i) const
+{
+    return ((const hkClass*)this)->getMember(i);
+}
+
+// @ 0x01080db0
+int hkClassMember::getAlignment() const
+{
+    const hkClass_s0108_0db0* cls = (const hkClass_s0108_0db0*)m_class;
+    if (m_type == TYPE_ENUM)
+        return (int)(m_flags >> 3);
+    if (m_type == TYPE_ZERO)
+        return g_0149d2d0[m_subtype].m_align;
+    if (m_type == TYPE_STRUCT)
+    {
+        int align = 1;
+        int i = 0;
+        if (cls->getNumMembers() > 0)
+        {
+            do
+            {
+                if (cls->getMember(i).getAlignment() > align)
+                    align = cls->getMember(i).getAlignment();
+                i++;
+            } while (i < cls->getNumMembers());
+        }
+        return align;
+    }
+    return g_0149d2d0[m_type].m_align;
 }
 
 // @ 0x01080330
@@ -1947,6 +2185,674 @@ int hkBufferedStreamReader::tell() const
     if (t >= 0)
         return (m_current - m_end) + t;
     return -1;
+}
+
+// @ 0x01080830
+hkBufferedStreamReader::hkBufferedStreamReader(hkStreamReader* s, int bufSize)
+{
+    m_stream = s;
+    m_buf = (char*)hkMemory_s0108_0040::s_instance->alignedAllocate(0x40, bufSize, HK_MEMORY_CLASS_STREAM_s0108_0040);
+    m_current = 0;
+    m_end = 0;
+    m_bufSize = bufSize;
+    m_markPos = -1;
+    m_markLimit = -1;
+    m_stream->addReference();
+}
+
+// @ 0x01080890
+extern "C" int __fastcall FUN_01080890(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1008;
+    int t1009;
+    unsigned char t7;
+    int t1014;
+    int t1015;
+    int t1020;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    *(int*)((char*)(t1002)) = (int)((int)g_0149d274);
+    if ((unsigned short)*(unsigned short*)((char*)(t1003) + 4) != (unsigned short)0) {
+        *(unsigned short*)((char*)(t1003) + 6) -= (unsigned short)1;
+        if ((unsigned short)*(unsigned short*)((char*)(t1003) + 6) == (unsigned short)0) {
+            ((hkRefDtor_s0108_0890*)(t1003))->dtor((int)((int)1));
+        }
+    }
+    t1008 = (int)((int)(*(int*)g_016e4178));
+    t1009 = (int)(*(int*)((char*)(t1002) + 12));
+    ((hkMemory_s0108_0040*)(t1008))->alignedDeallocate((void*)(t1009));
+    t7 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002)) = (int)((int)g_13ef094);
+    if (t7 != (unsigned char)0) {
+        t1014 = (int)(*(unsigned short*)((char*)(t1002) + 4));
+        t1015 = (int)(*(int*)g_016e4178);
+        ((hkMemory_s0108_0040*)(t1015))->deallocateChunk((void*)(t1002), (int)(t1014), (int)((int)23));
+    }
+    t1020 = (int)(t1002);
+    return (int)(t1020);
+}
+
+// @ 0x010808f0
+int hkStreamReader::skip(int nbytes)
+{
+    char scratch[512];
+    int left = nbytes;
+    while (left != 0)
+    {
+        int chunk = (left > 0x200) ? 0x200 : left;
+        int n = read(scratch, chunk);
+        if (n == 0)
+            break;
+        left -= n;
+    }
+    return nbytes - left;
+}
+
+// @ 0x01080950
+int hkBufferedStreamWriter::flushBuffer()
+{
+    if (m_stream != 0)
+    {
+        int n = m_current;
+        int done = 0;
+        if (n > 0)
+        {
+            do
+            {
+                int w = m_stream->write(m_buf + done, n - done);
+                done += w;
+                if (w == 0)
+                    return done;
+            } while (done < n);
+        }
+        m_current = 0;
+        return done;
+    }
+    return 0;
+}
+
+// @ 0x010809a0
+int hkBufferedStreamWriter::write(const void* buf, int nbytes)
+{
+    const char* cmem = (const char*)buf;
+    int left = nbytes;
+    int space = m_bufSize - m_current;
+    while (left > space)
+    {
+        hkString::memCpy(m_buf + m_current, cmem, space);
+        cmem += space;
+        m_current += space;
+        left -= space;
+        int filled = m_current;
+        if (flushBuffer() != filled)
+            return nbytes - left;
+        space = m_bufSize - m_current;
+    }
+    hkString::memCpy(m_buf + m_current, cmem, left);
+    m_current += left;
+    return nbytes;
+}
+
+// @ 0x01080a60
+void hkBufferedStreamWriter::flush()
+{
+    flushBuffer();
+    if (m_stream != 0)
+        m_stream->flush();
+}
+
+// @ 0x01080a80
+hkBool_s0108_0040 hkBufferedStreamWriter::isOk() const
+{
+    return m_stream != 0 ? m_stream->isOk() : hkBool_s0108_0040(m_current != m_bufSize);
+}
+
+// @ 0x01080ac0
+hkBool_s0108_0040 hkBufferedStreamWriter::seekTellSupported() const
+{
+    return m_stream->seekTellSupported();
+}
+
+// @ 0x01080ae0
+hkResult hkBufferedStreamWriter::seek(int offset, SeekWhence whence)
+{
+    if (m_stream != 0)
+    {
+        flushBuffer();
+        return m_stream->seek(offset, whence);
+    }
+    int absOffset = -1;
+    switch (whence)
+    {
+        case 0: absOffset = offset; break;
+        case 1: absOffset = m_current + offset; break;
+        case 2: absOffset = m_current - offset; break;
+    }
+    hkResult res = HK_SUCCESS;
+    if (absOffset < 0)
+    {
+        absOffset = 0;
+        res = HK_FAILURE;
+    }
+    else if (absOffset > m_bufSize)
+    {
+        absOffset = m_bufSize;
+        res = HK_FAILURE;
+    }
+    m_current = absOffset;
+    return res;
+}
+
+// @ 0x01080b50
+int hkBufferedStreamWriter::tell() const
+{
+    int t = m_stream->tell();
+    if (t >= 0)
+        return m_current + t;
+    return -1;
+}
+
+// @ 0x01080b70
+hkBufferedStreamWriter::hkBufferedStreamWriter(void* buf, int bufSize, hkBool_s0108_0040 nullTerminate)
+{
+    m_stream = 0;
+    m_buf = (char*)buf;
+    m_current = 0;
+    int cap = bufSize - 1;
+    if (!nullTerminate)
+        cap = bufSize;
+    m_bufSize = cap;
+    m_ownBuf = false;
+    if (nullTerminate)
+        hkString::memSet(buf, 0, bufSize);
+}
+
+// @ 0x01080bd0
+hkBufferedStreamWriter::~hkBufferedStreamWriter()
+{
+    flushBuffer();
+    if (m_stream != 0)
+        m_stream->flush();
+    if (m_stream != 0)
+        m_stream->removeReference();
+    if (m_ownBuf)
+        hkMemory_s0108_0040::s_instance->alignedDeallocate(m_buf);
+}
+
+// @ 0x01080c30
+hkBufferedStreamWriter::hkBufferedStreamWriter(hkStreamWriter* s, int bufSize)
+{
+    m_stream = s;
+    m_ownBuf = true;
+    if (m_stream != 0)
+        m_stream->addReference();
+    void* buf = hkMemory_s0108_0040::s_instance->alignedAllocate(0x40, bufSize, HK_MEMORY_CLASS_STREAM_s0108_0040);
+    m_bufSize = bufSize;
+    m_buf = (char*)buf;
+    m_current = 0;
+}
+
+// @ 0x01080cc0
+hkUint64_s0108_0cc0 hkGetCurrentThreadId()
+{
+    return (hkUint64_s0108_0cc0)GetCurrentThreadId();
+}
+
+// @ 0x01080cd0
+int hkClassMember::getCstyleArraySize() const
+{
+    return m_cArraySize;
+}
+
+// @ 0x01080ce0
+int hkClassMember::getSizeInBytes() const
+{
+    int result = -1;
+    switch (m_type)
+    {
+    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+    case 12: case 13: case 14: case 15: case 16: case 17: case 18:
+    case TYPE_POINTER: case TYPE_FUNCTIONPOINTER: case TYPE_ARRAY:
+    case TYPE_SIMPLEARRAY: case TYPE_HOMOGENEOUSARRAY: case TYPE_VARIANT:
+    {
+        int n = m_cArraySize ? m_cArraySize : 1;
+        result = g_0149d2d0[m_type].m_size * n;
+        break;
+    }
+    case TYPE_ZERO:
+        result = g_0149d2d0[m_subtype].m_size;
+        break;
+    case TYPE_ENUM:
+    {
+        int n = m_cArraySize ? m_cArraySize : 1;
+        result = (int)m_flags * n / 8;
+        break;
+    }
+    case TYPE_STRUCT:
+    {
+        int n = m_cArraySize ? m_cArraySize : 1;
+        result = FUN_0093b6c0((void*)m_class) * n;
+        break;
+    }
+    }
+    return result;
+}
+
+// @ 0x01080e40
+hkBool_s0108_0040 hkMath::equal(float a, float b, float eps)
+{
+    hkBool_s0108_0040 result = hkBool_s0108_0040(false);
+    if (fabsf(a - b) < eps)
+        result = hkBool_s0108_0040(true);
+    else
+        result = hkBool_s0108_0040(false);
+    return result;
+}
+
+// @ 0x01080e70
+void hkTransform_s0108_0450::setInverse(const hkTransform_s0108_0450& t)
+{
+    ((hkRotation_s0108_13d0*)m)->setTranspose(*(const hkRotation_s0108_13d0*)t.m);
+    hkVector4A_s0108_0e70 tr;
+    tr.setNeg4(&t.m[12]);
+    ((hkVector4A_s0108_0e70*)&m[12])->setRotatedDir(m, tr);
+    m[15] = 0.0f;
+}
+
+// @ 0x01080ef0
+void hkTransform_s0108_0450::setMul(const hkTransform_s0108_0450& A, const hkTransform_s0108_0450& B)
+{
+    float a0 = A.m[0], a1 = A.m[1], a2 = A.m[2];
+    float a4 = A.m[4], a5 = A.m[5], a6 = A.m[6];
+    float a8 = A.m[8], a9 = A.m[9], a10 = A.m[10];
+    float b0, b1, b2;
+
+    b0 = B.m[0]; b1 = B.m[1]; b2 = B.m[2];
+    m[0] = (a8 * b2 + a4 * b1) + a0 * b0;
+    m[1] = (a5 * b1 + a9 * b2) + a1 * b0;
+    m[2] = (a10 * b2 + a6 * b1) + a2 * b0;
+    m[3] = 0.0f;
+
+    b0 = B.m[4]; b1 = B.m[5]; b2 = B.m[6];
+    m[4] = (a8 * b2 + a4 * b1) + a0 * b0;
+    m[5] = (a5 * b1 + a9 * b2) + a1 * b0;
+    m[6] = (a10 * b2 + a6 * b1) + a2 * b0;
+    m[7] = 0.0f;
+
+    b0 = B.m[8]; b1 = B.m[9]; b2 = B.m[10];
+    m[8] = (a8 * b2 + a4 * b1) + a0 * b0;
+    m[9] = (a5 * b1 + a9 * b2) + a1 * b0;
+    m[10] = (a10 * b2 + a6 * b1) + a2 * b0;
+    m[11] = 0.0f;
+
+    b0 = B.m[12]; b1 = B.m[13]; b2 = B.m[14];
+    m[12] = (a8 * b2 + a4 * b1) + a0 * b0;
+    m[13] = (a5 * b1 + a9 * b2) + a1 * b0;
+    m[14] = (a10 * b2 + a6 * b1) + a2 * b0;
+    m[15] = 0.0f;
+
+    m[12] = *(volatile float*)&m[12] + A.m[12];
+    m[13] = A.m[13] + *(volatile float*)&m[13];
+    m[14] = A.m[14] + *(volatile float*)&m[14];
+    m[15] = A.m[15] + *(volatile float*)&m[15];
+}
+
+// @ 0x010810f0
+void hkTransform_s0108_0450::setMulInverseMul(const hkTransform_s0108_0450& A, const hkTransform_s0108_0450& B)
+{
+    float a0 = A.m[0], a1 = A.m[1], a2 = A.m[2];
+    float a4 = A.m[4], a5 = A.m[5], a6 = A.m[6];
+    float a8 = A.m[8], a9 = A.m[9], a10 = A.m[10];
+    float b0, b1, b2;
+
+    b0 = B.m[0]; b1 = B.m[1]; b2 = B.m[2];
+    m[0] = (a2 * b2 + a1 * b1) + a0 * b0;
+    m[1] = (a6 * b2 + a5 * b1) + a4 * b0;
+    m[2] = (a10 * b2 + a9 * b1) + a8 * b0;
+    m[3] = 0.0f;
+
+    b0 = B.m[4]; b1 = B.m[5]; b2 = B.m[6];
+    m[4] = (a2 * b2 + a1 * b1) + a0 * b0;
+    m[5] = (a6 * b2 + a5 * b1) + a4 * b0;
+    m[6] = (a10 * b2 + a9 * b1) + a8 * b0;
+    m[7] = 0.0f;
+
+    b0 = B.m[8]; b1 = B.m[9]; b2 = B.m[10];
+    m[8] = (a2 * b2 + a1 * b1) + a0 * b0;
+    m[9] = (a6 * b2 + a5 * b1) + a4 * b0;
+    m[10] = (a10 * b2 + a9 * b1) + a8 * b0;
+    m[11] = 0.0f;
+
+    float d0 = B.m[12] - A.m[12];
+    float d1 = B.m[13] - A.m[13];
+    float d2 = B.m[14] - A.m[14];
+    m[12] = (d1 * A.m[1] + d2 * A.m[2]) + d0 * A.m[0];
+    m[13] = (d2 * A.m[6] + d1 * A.m[5]) + d0 * A.m[4];
+    m[14] = (d2 * A.m[10] + d1 * A.m[9]) + d0 * A.m[8];
+    m[15] = 0.0f;
+}
+
+// @ 0x010812b0
+__declspec(noinline) hkBool_s0108_0040 hkVector4_s0108_0450::isOk3() const
+{
+    const float* v = &x;
+    int i = 0;
+    do
+    {
+        union { float value; uint32_t bits; } component;
+        component.value = v[i];
+        if ((component.bits & 0x7f800000) == 0x7f800000)
+            return false;
+        i++;
+    } while (i < 3);
+    return true;
+}
+
+// @ 0x010812f0
+hkBool_s0108_0040 hkVector4_s0108_0450::isNormalized3(float epsilon) const
+{
+    if (isOk3())
+    {
+        const float lengthSquared = x * x + y * y + z * z;
+        hkBool_s0108_0040 result;
+        if (fabsf(lengthSquared - 1.0f) < epsilon)
+            result = hkBool_s0108_0040(true);
+        else
+            result = hkBool_s0108_0040(false);
+        return result;
+    }
+    return false;
+}
+
+// @ 0x01081360
+void hkVector4_s0108_0450::setTransformedPos(const hkTransform_s0108_0450& t, const hkVector4_s0108_0450& p)
+{
+    float a = p.x;
+    float b = p.y;
+    float c = p.z;
+    x = ((c * t.m[8] + b * t.m[4]) + a * t.m[0]) + t.m[12];
+    y = ((c * t.m[9] + b * t.m[5]) + a * t.m[1]) + t.m[13];
+    z = ((c * t.m[10] + b * t.m[6]) + a * t.m[2]) + t.m[14];
+    _ReadWriteBarrier();
+    w = 0.0f;
+}
+
+// @ 0x010813d0
+void hkVector4_s0108_0450::setTransformedInversePos(const hkTransform_s0108_13d0& t, const hkVector4_s0108_0450& v)
+{
+    float dx = v.x - t.m_trans.x;
+    float dy = v.y - t.m_trans.y;
+    float dz = v.z - t.m_trans.z;
+    x = (dz * t.m_rot[0].z + dy * t.m_rot[0].y) + dx * t.m_rot[0].x;
+    y = (dz * t.m_rot[1].z + dy * t.m_rot[1].y) + dx * t.m_rot[1].x;
+    static_cast<volatile float&>(z) = (dz * t.m_rot[2].z + dy * t.m_rot[2].y) + dx * t.m_rot[2].x;
+    static_cast<volatile float&>(w) = 0.0f;
+}
+
+// @ 0x01081440
+void hkVector4_s0108_0450::setRotatedInverseDir(const hkRotation_s0108_13d0& r, const hkVector4_s0108_0450& v)
+{
+    const float* m = r.m_el;
+    float vx = v.x, vy = v.y, vz = v.z;
+    x = (vz * m[2] + vy * m[1]) + vx * m[0];
+    y = (vz * m[6] + vy * m[5]) + vx * m[4];
+    static_cast<volatile float&>(z) = (vz * m[10] + vy * m[9]) + vx * m[8];
+    static_cast<volatile float&>(w) = 0.0f;
+}
+
+// @ 0x010814a0
+void hkVector4_s0108_0450::setRotatedDir(const hkRotation_s0108_13d0& r, const hkVector4_s0108_0450& v)
+{
+    const float* m = r.m_el;
+    float vx = v.x, vy = v.y, vz = v.z;
+    x = (vz * m[8] + vy * m[4]) + vx * m[0];
+    y = (vz * m[9] + vy * m[5]) + vx * m[1];
+    static_cast<volatile float&>(z) = (vz * m[10] + vy * m[6]) + vx * m[2];
+    static_cast<volatile float&>(w) = 0.0f;
+}
+
+// @ 0x01081520
+void hkMatrix3_s0108_13d0::transpose()
+{
+    uint32_t* words = reinterpret_cast<uint32_t*>(m_el);
+    const uint32_t word1 = words[1];
+    const float element4 = m_el[4];
+    words[4] = word1;
+    _ReadWriteBarrier();
+    m_el[1] = element4;
+    _ReadWriteBarrier();
+    const uint32_t word2 = words[2];
+    const float element8 = m_el[8];
+    words[8] = word2;
+    _ReadWriteBarrier();
+    m_el[2] = element8;
+    _ReadWriteBarrier();
+    const uint32_t word6 = words[6];
+    const float element9 = m_el[9];
+    words[9] = word6;
+    _ReadWriteBarrier();
+    m_el[6] = element9;
+    _ReadWriteBarrier();
+}
+
+// @ 0x01081550
+void hkRotation_s0108_13d0::setTranspose(const hkRotation_s0108_13d0& r)
+{
+    uint32_t* d = (uint32_t*)m_el;
+    const uint32_t* s = (const uint32_t*)r.m_el;
+    d[0] = s[0];
+    d[5] = s[5];
+    d[10] = s[10];
+    d[3] = 0;
+    d[7] = 0;
+    d[11] = 0;
+    d[1] = s[4];
+    d[4] = s[1];
+    d[2] = s[8];
+    d[8] = s[2];
+    d[6] = s[9];
+    d[9] = s[6];
+}
+
+// @ 0x010815a0
+hkBool_s0108_0040 hkMatrix3_s0108_13d0::isApproximatelyEqual(const hkMatrix3_s0108_13d0& m, hkReal_s0108_0450 eps) const
+{
+    if (hkColumnDiffers_s0108_15a0(&m_el[0], &m.m_el[0], eps))
+        return hkBool_s0108_0040(false);
+    if (hkColumnDiffers_s0108_15a0(&m_el[4], &m.m_el[4], eps))
+        return hkBool_s0108_0040(false);
+    if (hkColumnDiffers_s0108_15a0(&m_el[8], &m.m_el[8], eps))
+        return hkBool_s0108_0040(false);
+    return hkBool_s0108_0040(true);
+}
+
+// @ 0x010817c0
+void hkMatrix3_s0108_13d0::setCrossSkewSymmetric(const hkVector4_s0108_0450& v)
+{
+    float negativeY = -v.y;
+    float vz = v.z;
+    m_el[0] = 0.0f;
+    m_el[1] = vz;
+    m_el[3] = 0.0f;
+    m_el[2] = negativeY;
+    float vx = v.x;
+    vz = v.z;
+    m_el[5] = 0.0f;
+    m_el[7] = 0.0f;
+    m_el[4] = -vz;
+    m_el[6] = vx;
+    vx = v.x;
+    m_el[8] = v.y;
+    m_el[9] = -vx;
+    m_el[10] = 0.0f;
+    m_el[11] = 0.0f;
+}
+
+// @ 0x01081810
+hkResult hkMatrix3_s0108_13d0::invert(hkReal_s0108_0450 epsilon)
+{
+    HK_MATRIX3_COFACTORS_s0108
+    hkX87Real_s0108_0450 eps3 = ((hkX87Real_s0108_0450)epsilon * epsilon) * epsilon;
+    if (!(eps3 < fabs(det)))
+        return HK_FAILURE;
+    HK_MATRIX3_WRITE_INVERSE_s0108
+    float t;
+    t = m_el[4]; m_el[4] = m_el[1]; m_el[1] = t;
+    t = m_el[8]; m_el[8] = m_el[2]; m_el[2] = t;
+    t = m_el[9]; m_el[9] = m_el[6]; m_el[6] = t;
+    return HK_SUCCESS;
+}
+
+// @ 0x01081990
+void hkMatrix3_s0108_13d0::invertSymmetric()
+{
+    HK_MATRIX3_COFACTORS_s0108
+    if (1.69406589e-21f > det)
+        det = 1.69406589e-21f;
+    HK_MATRIX3_WRITE_INVERSE_s0108
+}
+
+// @ 0x01081ad0
+void hkMatrix3_s0108_13d0::add(const hkMatrix3_s0108_13d0& m)
+{
+    m_el[0] = m.m_el[0] + m_el[0];
+    m_el[1] = m.m_el[1] + m_el[1];
+    m_el[2] = m.m_el[2] + m_el[2];
+    m_el[3] = m.m_el[3] + m_el[3];
+    m_el[4] = m.m_el[4] + m_el[4];
+    m_el[5] = m.m_el[5] + m_el[5];
+    m_el[6] = m.m_el[6] + m_el[6];
+    m_el[7] = m.m_el[7] + m_el[7];
+    const float element8 = static_cast<const volatile float&>(m_el[8]);
+    m_el[8] = element8 + m.m_el[8];
+    m_el[9] = m.m_el[9] + m_el[9];
+    m_el[10] = m.m_el[10] + m_el[10];
+    m_el[11] = m.m_el[11] + m_el[11];
+}
+
+// @ 0x01081b40
+void hkMatrix3_s0108_13d0::sub(const hkMatrix3_s0108_13d0& m)
+{
+    m_el[0] = m_el[0] - m.m_el[0];
+    m_el[1] = m_el[1] - m.m_el[1];
+    m_el[2] = m_el[2] - m.m_el[2];
+    m_el[3] = m_el[3] - m.m_el[3];
+    m_el[4] = m_el[4] - m.m_el[4];
+    m_el[5] = m_el[5] - m.m_el[5];
+    m_el[6] = m_el[6] - m.m_el[6];
+    m_el[7] = m_el[7] - m.m_el[7];
+    m_el[8] = m_el[8] - m.m_el[8];
+    m_el[9] = m_el[9] - m.m_el[9];
+    m_el[10] = m_el[10] - m.m_el[10];
+    m_el[11] = m_el[11] - m.m_el[11];
+}
+
+// @ 0x01081bb0
+void hkMatrix3_s0108_13d0::mul(hkReal_s0108_0450 scale)
+{
+    m_el[0] = scale * m_el[0];
+    m_el[1] = scale * m_el[1];
+    m_el[2] = scale * m_el[2];
+    m_el[3] = scale * m_el[3];
+    m_el[4] = scale * m_el[4];
+    m_el[5] = scale * m_el[5];
+    m_el[6] = scale * m_el[6];
+    m_el[7] = scale * m_el[7];
+    m_el[8] = scale * m_el[8];
+    m_el[9] = scale * m_el[9];
+    m_el[10] = scale * m_el[10];
+    m_el[11] = scale * m_el[11];
+}
+
+// @ 0x01081c30
+extern "C" void hkMatrix3_setMulMat3Mat3(hkMatrix3_s0108_13d0* out, const hkMatrix3_s0108_13d0* a, const hkMatrix3_s0108_13d0* b)
+{
+    float a0 = a->m_el[0], a1 = a->m_el[1], a2 = a->m_el[2];
+    float a4 = a->m_el[4], a5 = a->m_el[5], a6 = a->m_el[6];
+    float a8 = a->m_el[8], a9 = a->m_el[9], a10 = a->m_el[10];
+    float b0 = b->m_el[0], b2 = b->m_el[2], b1 = b->m_el[1];
+    out->m_el[0] = b0 * a0 + (a4 * b1 + a8 * b2);
+    out->m_el[1] = b0 * a1 + (a5 * b1 + a9 * b2);
+    out->m_el[2] = b0 * a2 + (a6 * b1 + a10 * b2);
+    out->m_el[3] = 0.0f;
+    b2 = b->m_el[6]; b0 = b->m_el[4]; b1 = b->m_el[5];
+    out->m_el[4] = b0 * a0 + (a4 * b1 + a8 * b2);
+    out->m_el[5] = b0 * a1 + (a5 * b1 + a9 * b2);
+    out->m_el[6] = b0 * a2 + (a6 * b1 + a10 * b2);
+    out->m_el[7] = 0.0f;
+    b0 = b->m_el[8]; b1 = b->m_el[9]; b2 = b->m_el[10];
+    out->m_el[8] = b0 * a0 + (a4 * b1 + a8 * b2);
+    out->m_el[9] = b0 * a1 + (a5 * b1 + a9 * b2);
+    out->m_el[10] = b0 * a2 + (a6 * b1 + a10 * b2);
+    out->m_el[11] = 0.0f;
+}
+
+// @ 0x01081db0
+void hkMatrix3_s0108_13d0::setMul(const hkMatrix3_s0108_13d0& a, const hkMatrix3_s0108_13d0& b)
+{
+    float a2 = a.m_el[2];
+    float a0 = a.m_el[0];
+    float a1 = a.m_el[1];
+    float a5 = a.m_el[5];
+    float a4 = a.m_el[4];
+    float a8 = a.m_el[8];
+    float a6 = a.m_el[6];
+    float a9 = a.m_el[9];
+    float a10 = a.m_el[10];
+    float b0 = b.m_el[0];
+    float b2 = b.m_el[2];
+    float b1 = b.m_el[1];
+    m_el[0] = b0 * a0 + (a4 * b1 + a8 * b2);
+    m_el[1] = b0 * a1 + (a5 * b1 + a9 * b2);
+    m_el[2] = b0 * a2 + (a6 * b1 + a10 * b2);
+    m_el[3] = 0.0f;
+    b2 = b.m_el[6];
+    b0 = b.m_el[4];
+    b1 = b.m_el[5];
+    m_el[4] = b0 * a0 + (a4 * b1 + a8 * b2);
+    m_el[5] = b0 * a1 + (a5 * b1 + a9 * b2);
+    m_el[6] = b0 * a2 + (a6 * b1 + a10 * b2);
+    m_el[7] = 0.0f;
+    b0 = b.m_el[8];
+    b1 = b.m_el[9];
+    b2 = b.m_el[10];
+    m_el[8] = b0 * a0 + (a4 * b1 + a8 * b2);
+    m_el[9] = b0 * a1 + (a5 * b1 + a9 * b2);
+    m_el[10] = b0 * a2 + (a6 * b1 + a10 * b2);
+    m_el[11] = 0.0f;
+}
+
+// @ 0x01081f20
+void hkRotation_s0108_13d0::setMulInverse(const hkMatrix3_s0108_13d0& a, const hkRotation_s0108_13d0& b)
+{
+    float b0 = b.m_el[0], b5 = b.m_el[5], b1 = b.m_el[1], b4 = b.m_el[4], b8 = b.m_el[8];
+    float b10 = b.m_el[10], b2 = b.m_el[2], b9 = b.m_el[9], b6 = b.m_el[6];
+    float a0 = a.m_el[0], a1 = a.m_el[1], a2 = a.m_el[2];
+    float a4 = a.m_el[4], a5 = a.m_el[5], a6 = a.m_el[6];
+    float a8 = a.m_el[8], a9 = a.m_el[9], a10 = a.m_el[10];
+    m_el[0] = b0 * a0 + (b4 * a4 + a8 * b8);
+    m_el[1] = b0 * a1 + (b4 * a5 + a9 * b8);
+    m_el[2] = b0 * a2 + (b4 * a6 + b8 * a10);
+    m_el[3] = 0.0f;
+    m_el[4] = b1 * a0 + (b5 * a4 + b9 * a8);
+    m_el[5] = b1 * a1 + (b5 * a5 + b9 * a9);
+    m_el[6] = b1 * a2 + (b5 * a6 + b9 * a10);
+    m_el[7] = 0.0f;
+    m_el[8] = b2 * a0 + (b10 * a8 + b6 * a4);
+    m_el[9] = b2 * a1 + (b10 * a9 + b6 * a5);
+    m_el[10] = b2 * a2 + (b10 * a10 + b6 * a6);
+    m_el[11] = 0.0f;
+}
+
+// @ 0x010820b0
+void hkMatrix3_s0108_13d0::mul(const hkMatrix3_s0108_13d0& m)
+{
+    __declspec(align(16)) hkMatrix3_s0108_13d0 tmp;
+    tmp.setMul(*this, m);
+    for (int i = 0; i < 12; ++i)
+        m_el[i] = tmp.m_el[i];
 }
 
 // @ 0x01082910
@@ -3324,4 +4230,1982 @@ void hkWheelConstraintData::getRuntimeInfo(chkHkBool valid, hkConstraintRuntimeI
     }
     info->m_sizeOfAll  = 0;
     info->m_sizeOfThis = 0;
+}
+
+// ---- migrated from slice s01088410 lifted source (byte-exact) -------------------------------------------------------
+
+// @ 0x01088410
+extern "C" int __fastcall FUN_01088410(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    t1001 = (int)((int)(self));
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002)));
+    *(int*)((char*)(t1001)) = (int)(t1003);
+    t1004 = (int)(*(int*)((char*)(t1002) + 4));
+    *(int*)((char*)(t1001) + 4) = (int)(t1004);
+    t1005 = (int)(*(int*)((char*)(t1002) + 8));
+    *(int*)((char*)(t1001) + 8) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1002) + 12));
+    *(int*)((char*)(t1001) + 12) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1002) + 16));
+    *(int*)((char*)(t1001) + 16) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1002) + 20));
+    *(int*)((char*)(t1001) + 20) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1002) + 24));
+    *(int*)((char*)(t1001) + 24) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1002) + 28));
+    *(int*)((char*)(t1001) + 28) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1002) + 32));
+    *(int*)((char*)(t1001) + 32) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1002) + 36));
+    *(int*)((char*)(t1001) + 36) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1002) + 40));
+    *(int*)((char*)(t1001) + 40) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1002) + 44));
+    *(int*)((char*)(t1001) + 44) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1002) + 48));
+    *(int*)((char*)(t1001) + 48) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1002) + 52));
+    *(int*)((char*)(t1001) + 52) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1002) + 56));
+    *(int*)((char*)(t1001) + 56) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1002) + 60));
+    *(int*)((char*)(t1001) + 60) = (int)(t1018);
+    return (int)(t1001);
+}
+
+// ---- migrated from slice s010888c0 lifted source (byte-exact) -------------------------------------------------------
+
+struct C_01088410 { void FUN_01088410(unsigned int); };
+struct C_01088480 { void FUN_01088480(unsigned int); };
+
+// @ 0x010888c0
+extern "C" int __fastcall FUN_010888c0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    unsigned short t1020;
+    unsigned short t1021;
+    int t1023;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    ((C_01088410*)((int)(self)))->FUN_01088410((unsigned int)(t1002));
+    t1008 = (int)(t1002 + (int)64);
+    t1009 = (int)(t1004 + (int)64);
+    ((C_01088480*)(t1009))->FUN_01088480((unsigned int)(t1008));
+    t1013 = (int)(*(int*)((char*)(t1002) + 144));
+    *(int*)((char*)(t1004) + 144) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1002) + 148));
+    *(int*)((char*)(t1004) + 148) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1002) + 152));
+    *(int*)((char*)(t1004) + 152) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1002) + 156));
+    *(int*)((char*)(t1004) + 156) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1002) + 160));
+    *(int*)((char*)(t1004) + 160) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1002) + 164));
+    *(int*)((char*)(t1004) + 164) = (int)(t1018);
+    t1019 = (int)(*(int*)((char*)(t1002) + 168));
+    *(int*)((char*)(t1004) + 168) = (int)(t1019);
+    t1020 = (unsigned short)(*(unsigned short*)((char*)(t1002) + 172));
+    *(unsigned short*)((char*)(t1004) + 172) = (unsigned short)(t1020);
+    t1021 = (unsigned short)(*(unsigned short*)((char*)(t1002) + 174));
+    *(unsigned short*)((char*)(t1004) + 174) = (unsigned short)(t1021);
+    t1023 = (int)(t1004);
+    return (int)(t1023);
+}
+
+// ---- migrated from slice s0108bff0 lifted source (byte-exact) -------------------------------------------------------
+
+struct C_01082590 { int FUN_01082590(); };
+
+// @ 0x0108bff0
+extern "C" void __fastcall FUN_0108bff0(char* self, int edx_unused)
+{
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    t1005 = (int)((int)(self));
+    t1006 = (int)(t1005 + (int)16);
+    t1007 = (int)(t1006);
+    int& t1007_r = t1007;
+    t1008 = (int)((int)2);
+    do {
+        t1009 = (int)(*(int*)((char*)(t1007_r)));
+        if (t1009 == (int)0) {
+            t1010 = (int)(*(int*)((char*)(t1005) + 20));
+            t1011 = (int)(t1010 ^ (int)*(int*)((char*)(t1006)));
+            t1012 = (int)(t1011 ^ t1009);
+            if (t1012 != (int)0) {
+                t1012 = (int)(*(int*)((char*)(t1012) + 8));
+                if (t1012 != (int)0) {
+                    t1013 = (int)(*(int*)((char*)(t1012) + 52));
+                    *(int*)((char*)(t1007_r)) = (int)(t1013);
+                    t1012 = (int)((C_01082590*)(t1013))->FUN_01082590();
+                }
+            }
+        }
+        t1007_r = (int)(t1007_r + (int)4);
+        t1008 = (int)(t1008 - (int)1);
+    } while (t1008 != (int)0);
+    return;
+}
+
+// ---- migrated from slice s0108a3f0 (byte-exact) --------------------------------------------------------------------
+
+// @ 0x0108a980
+hkGenericConstraintDataScheme_s0108_a3f0::~hkGenericConstraintDataScheme_s0108_a3f0()
+{
+    // compiler-generated from the four hkArray members
+}
+
+// @ 0x0108ae30
+hkLimitedHingeConstraintData::hkLimitedHingeConstraintData()
+{
+    m_minAngle               = -3.1415927f;
+    m_maxAngle               =  3.1415927f;
+    m_maxFrictionTorque      =  0.0f;
+    m_angularLimitsTauFactor =  1.0f;
+    m_basisA.m_pivot.setZero();
+    m_basisA.m_axle.setZero();
+    m_basisA.m_perpToAxle1.setZero();
+    m_basisA.m_perpToAxle2.setZero();
+    m_basisB.m_pivot.setZero();
+    m_basisB.m_axle.setZero();
+    m_basisB.m_perp2FreeAxis.setZero();
+}
+
+// ---- migrated from slice s010878b0 -----------------------------------------------------------------------------
+typedef double hkX87Real_s0108_78b0;
+static inline hkX87Real_s0108_78b0 hkX87Sqrt_s0108_78b0(hkX87Real_s0108_78b0 v) { return sqrt(v); }
+class hkVector4_s0108_78b0 { public: float x, y, z, w; };
+class hkQuaternion_s0108_78b0 { public: float x, y, z, w;
+    void setMul(const hkQuaternion_s0108_78b0& a, const hkQuaternion_s0108_78b0& b);
+    void normalize(); };
+class hkMatrix3_s0108_78b0 { public: hkVector4_s0108_78b0 m_col[3]; };
+class hkRotation_s0108_78b0 : public hkMatrix3_s0108_78b0 { public: void set(const hkQuaternion_s0108_78b0& q); };
+class hkTransform_s0108_78b0 { public: float m[16]; };
+class hkSweptTransform_s0108_78b0 { public:
+    hkVector4_s0108_78b0 m_centerOfMass0, m_centerOfMass1;
+    hkQuaternion_s0108_78b0 m_rotation0, m_rotation1;
+    hkVector4_s0108_78b0 m_centerOfMassLocal;
+    hkSweptTransform_s0108_78b0& operator=(const hkSweptTransform_s0108_78b0& o); };
+class hkStepInfo_s0108_78b0 { public: float m_startTime, m_invDeltaTime, m_deltaTime, m_endTime; };
+class hkMotionState_s0108_78b0 { public:
+    hkTransform_s0108_78b0 m_transform;
+    hkSweptTransform_s0108_78b0 m_sweptTransform;
+    hkVector4_s0108_78b0 m_deltaAngle;
+    float m_objectRadius, m_maxLinearVelocity, m_maxAngularVelocity;
+    unsigned short m_deactivationClass, m_deactivationCounter;
+    hkMotionState_s0108_78b0& operator=(const hkMotionState_s0108_78b0& o);
+    void initMotionState(const hkVector4_s0108_78b0& pos, const hkQuaternion_s0108_78b0& rot); };
+extern void warpTo_s0108_78b0(const hkVector4_s0108_78b0& pos, const hkQuaternion_s0108_78b0& rot,
+                              hkMotionState_s0108_78b0& ms);   // 0x0120a880
+class hkBaseObject_s0108_78b0 { public: virtual ~hkBaseObject_s0108_78b0() {} };
+class hkReferencedObject_s0108_78b0 : public hkBaseObject_s0108_78b0 {
+public: unsigned short m_memSizeAndFlags, m_referenceCount; };
+class hkMotion_s0108_78b0 : public hkReferencedObject_s0108_78b0 {
+public: int m_solverData; };
+class hkRigidMotion_s0108_78b0 : public hkMotion_s0108_78b0 { public:
+    hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& position, const hkQuaternion_s0108_78b0& rotation);
+    void setPositionAndRotation(const hkVector4_s0108_78b0& pos, const hkQuaternion_s0108_78b0& rot);
+    void setDeactivationClass(unsigned short c);
+    void applyLinearImpulse(const hkVector4_s0108_78b0& imp);
+    void step(const hkStepInfo_s0108_78b0& si);
+    float getMass() const;
+    unsigned int m_pad0c;
+    hkMotionState_s0108_78b0 m_motionState;
+    float m_massInv, m_particleMinInertiaDiagInv, m_linearDamping, m_angularDamping;
+    hkVector4_s0108_78b0 m_linearVelocity, m_angularVelocity; };
+
+// @ 0x01088310
+void hkRigidMotion_s0108_78b0::setPositionAndRotation(const hkVector4_s0108_78b0& pos, const hkQuaternion_s0108_78b0& rot)
+{
+    warpTo_s0108_78b0(pos, rot, m_motionState);
+}
+
+// @ 0x01088350
+void hkRigidMotion_s0108_78b0::setDeactivationClass(unsigned short c)
+{
+    m_motionState.m_deactivationClass = c;
+}
+
+// @ 0x010883c0
+void hkRigidMotion_s0108_78b0::applyLinearImpulse(const hkVector4_s0108_78b0& imp)
+{
+    const volatile float& massInv = m_massInv;
+    float mInv = massInv;
+    m_linearVelocity.x = (float)(mInv * imp.x + m_linearVelocity.x);
+    m_linearVelocity.y = (float)(mInv * imp.y + m_linearVelocity.y);
+    m_linearVelocity.z = (float)(mInv * imp.z + m_linearVelocity.z);
+    m_linearVelocity.w = (float)(mInv * imp.w + m_linearVelocity.w);
+}
+
+// @ 0x01088480
+hkSweptTransform_s0108_78b0& hkSweptTransform_s0108_78b0::operator=(const hkSweptTransform_s0108_78b0& o)
+{
+    unsigned int* d = reinterpret_cast<unsigned int*>(this);
+    const unsigned int* r = reinterpret_cast<const unsigned int*>(&o);
+    d[0] = r[0]; d[1] = r[1]; d[2] = r[2]; d[3] = r[3]; d[4] = r[4];
+    d[5] = r[5]; d[6] = r[6]; d[7] = r[7]; d[8] = r[8]; d[9] = r[9];
+    d[10] = r[10]; d[11] = r[11]; d[12] = r[12]; d[13] = r[13]; d[14] = r[14];
+    d[15] = r[15]; d[16] = r[16]; d[17] = r[17]; d[18] = r[18]; d[19] = r[19];
+    return *this;
+}
+
+// @ 0x01088500
+hkRigidMotion_s0108_78b0::hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& position, const hkQuaternion_s0108_78b0& rotation)
+{
+    m_solverData = 0;
+    m_linearVelocity.x = 0.0f; m_linearVelocity.y = 0.0f; m_linearVelocity.z = 0.0f; m_linearVelocity.w = 0.0f;
+    m_angularVelocity.x = 0.0f; m_angularVelocity.y = 0.0f; m_angularVelocity.z = 0.0f; m_angularVelocity.w = 0.0f;
+    m_motionState.initMotionState(position, rotation);
+    m_linearDamping = 0.0f;
+    m_angularDamping = 0.0f;
+}
+
+// @ 0x01088570
+void hkRigidMotion_s0108_78b0::step(const hkStepInfo_s0108_78b0& stepInfo)
+{
+    hkMotionState_s0108_78b0& ms = m_motionState;
+    hkSweptTransform_s0108_78b0& st = ms.m_sweptTransform;
+    memcpy(&st.m_centerOfMass0, &st.m_centerOfMass1, sizeof(hkVector4_s0108_78b0));
+    st.m_centerOfMass0.w = stepInfo.m_startTime;
+    {
+        hkX87Real_s0108_78b0 lenSq = ((hkX87Real_s0108_78b0)m_linearVelocity.x * m_linearVelocity.x
+                           + (hkX87Real_s0108_78b0)m_linearVelocity.y * m_linearVelocity.y)
+                          + (hkX87Real_s0108_78b0)m_linearVelocity.z * m_linearVelocity.z;
+        hkX87Real_s0108_78b0 maxSq = (hkX87Real_s0108_78b0)ms.m_maxLinearVelocity * ms.m_maxLinearVelocity;
+        if (lenSq > maxSq) {
+            hkX87Real_s0108_78b0 f = (hkX87Real_s0108_78b0)ms.m_maxLinearVelocity / hkX87Sqrt_s0108_78b0(lenSq);
+            m_linearVelocity.x = (float)(f * m_linearVelocity.x);
+            m_linearVelocity.y = (float)(f * m_linearVelocity.y);
+            m_linearVelocity.z = (float)(f * m_linearVelocity.z);
+            m_linearVelocity.w = (float)(f * m_linearVelocity.w);
+        }
+    }
+    {
+        hkX87Real_s0108_78b0 dt = stepInfo.m_deltaTime;
+        st.m_centerOfMass1.x = (float)(dt * m_linearVelocity.x + st.m_centerOfMass1.x);
+        st.m_centerOfMass1.y = (float)(dt * m_linearVelocity.y + st.m_centerOfMass1.y);
+        st.m_centerOfMass1.z = (float)(dt * m_linearVelocity.z + st.m_centerOfMass1.z);
+        st.m_centerOfMass1.w = (float)(dt * m_linearVelocity.w + st.m_centerOfMass1.w);
+    }
+    st.m_centerOfMass1.w = stepInfo.m_endTime;
+    hkQuaternion_s0108_78b0 q;
+    memcpy(&q, &st.m_rotation1, sizeof(hkQuaternion_s0108_78b0));
+    memcpy(&st.m_rotation0, &st.m_rotation1, sizeof(hkQuaternion_s0108_78b0));
+    hkX87Real_s0108_78b0 hdt = (hkX87Real_s0108_78b0)stepInfo.m_deltaTime * 0.5f;
+    float hx = (float)(hdt * m_angularVelocity.x);
+    float hy = (float)(hdt * m_angularVelocity.y);
+    hkX87Real_s0108_78b0 hzReg = hdt * m_angularVelocity.z;
+    float hz = (float)hzReg;
+    hkX87Real_s0108_78b0 sum = hzReg * hz;
+    sum = sum + (hkX87Real_s0108_78b0)hy * hy;
+    sum = sum + (hkX87Real_s0108_78b0)hx * hx;
+    float len2 = (float)(sum * 0.40528470277786255f);
+    hkX87Real_s0108_78b0 limit = (hkX87Real_s0108_78b0)ms.m_maxAngularVelocity * stepInfo.m_deltaTime;
+    if (0.8999999761581421f < limit) limit = 0.8999999761581421f;
+    float limitSq = (float)(limit * limit);
+    if (!(len2 <= limitSq)) {
+        hkX87Real_s0108_78b0 f = limit / hkX87Sqrt_s0108_78b0((hkX87Real_s0108_78b0)len2);
+        m_angularVelocity.x = (float)(f * m_angularVelocity.x);
+        m_angularVelocity.y = (float)(f * m_angularVelocity.y);
+        m_angularVelocity.z = (float)(f * m_angularVelocity.z);
+        m_angularVelocity.w = (float)(f * m_angularVelocity.w);
+        len2 = limitSq;
+        hx = (float)(hx * f);
+        hy = (float)(hy * f);
+        hz = (float)(hz * f);
+    }
+    hkX87Real_s0108_78b0 l2 = len2;
+    hkX87Real_s0108_78b0 l2sq = l2 * l2;
+    hkX87Real_s0108_78b0 t = 1.0f - l2 * 0.8229479789733887f;
+    t = t - l2sq * 0.1305290013551712f;
+    t = t - (l2sq * l2) * 0.04440800100564957f;
+    hkQuaternion_s0108_78b0 h;
+    h.x = hx; h.y = hy; h.z = hz;
+    h.w = (float)t;
+    q.setMul(h, q);
+    q.normalize();
+    ms.m_deltaAngle.x = hx + hx;
+    ms.m_deltaAngle.y = hy + hy;
+    ms.m_deltaAngle.z = hz + hz;
+    ms.m_deltaAngle.w = h.w + h.w;
+    ms.m_deltaAngle.w = (float)(hkX87Sqrt_s0108_78b0((hkX87Real_s0108_78b0)len2) * 3.1415927410125732f);
+    memcpy(&st.m_rotation1, &q, sizeof(hkQuaternion_s0108_78b0));
+    reinterpret_cast<hkRotation_s0108_78b0*>(&ms.m_transform)->set(st.m_rotation1);
+    hkX87Real_s0108_78b0 cx = st.m_centerOfMassLocal.x;
+    hkX87Real_s0108_78b0 cy = st.m_centerOfMassLocal.y;
+    hkX87Real_s0108_78b0 cz = st.m_centerOfMassLocal.z;
+    const float* m = ms.m_transform.m;
+    volatile float r0 = (float)((cz * m[8] + cy * m[4]) + cx * m[0]);
+    volatile float r1 = (float)((cz * m[9] + cy * m[5]) + cx * m[1]);
+    hkX87Real_s0108_78b0 r2 = (cz * m[10] + cy * m[6]) + cx * m[2];
+    ms.m_transform.m[12] = st.m_centerOfMass1.x - r0;
+    ms.m_transform.m[13] = st.m_centerOfMass1.y - r1;
+    ms.m_transform.m[14] = (float)(st.m_centerOfMass1.z - r2);
+    memcpy(&ms.m_transform.m[15], &st.m_centerOfMass1.w, sizeof(float));
+}
+
+// ---- migrated from slice s0108c140 -----------------------------------------------------------------------------
+class hkVector4_c140 { public: float x, y, z, w; };
+class hkAabb_c140 { public: hkVector4_c140 m_min, m_max; };
+class hkMatrix3_c140 { public: hkVector4_c140 m_col[3]; };
+class hkRotation_c140 : public hkMatrix3_c140 {};
+class hkTransform_c140 { public: hkVector4_c140 m_rot[3], m_trans; };
+class hkMotionState_c140 { public:
+    hkTransform_c140 m_transform;
+    hkVector4_c140 m_centerOfMass0, m_centerOfMass1, m_rotation0, m_rotation1, m_centerOfMassLocal, m_deltaAngle;
+    float m_objectRadius, m_maxLinearVelocity, m_maxAngularVelocity;
+    unsigned short m_deactivationClass, m_deactivationCounter; };
+class hkBool_c140 { public: char m_bool; hkBool_c140(){} hkBool_c140(char b):m_bool(b){} };
+class hkShape_c140 { public:
+    virtual ~hkShape_c140() {}
+    virtual int getType() const { return 0; }
+    virtual void getAabb(const hkTransform_c140&, float, hkAabb_c140&) const {} };
+class hkTypedBroadPhaseHandle_c140 { public: unsigned int m_id; char m_type; char m_ownerOffset; unsigned short m_objectQualityType; unsigned int m_collisionFilterInfo; };
+class hkCdBody_c140 { public: const hkShape_c140* m_shape; unsigned int m_shapeKey; void* m_motion; void* m_parent; };
+class hkCollidable_c140 : public hkCdBody_c140 { public:
+    int m_ownerOffset; hkTypedBroadPhaseHandle_c140 m_broadPhaseHandle; float m_allowedPenetrationDepth; };
+class hkLinkedCollidable_c140 : public hkCollidable_c140 { public: hkArray<int> m_collisionEntries; };
+class hkWorld_c140;
+class hkPhantom_c140;
+struct hkCollidableRemovedEvent_c140 { hkPhantom_c140* m_phantom; const hkCollidable_c140* m_collidable; hkBool_c140 m_collidableRemoved; };
+class hkPhantomOverlapListener_c140 { public:
+    virtual void collidableAddedCallback(void* event);
+    virtual void collidableRemovedCallback(const hkCollidableRemovedEvent_c140& event); };
+class hkStatisticsCollector_c140 { public:
+    virtual void beginObject(const char*, int, const void*);
+    virtual void addArray(const char*, int, const void*, int, int);
+    virtual void endObject(); };
+class hkFinishLoadedObjectFlag_c140 { public: int m_finishing; };
+class hkBaseObject_c140 { public: virtual ~hkBaseObject_c140() {} };
+class hkReferencedObject_c140 : public hkBaseObject_c140 { public: unsigned short m_memSizeAndFlags, m_referenceCount; };
+class hkWorldObject_c140 : public hkReferencedObject_c140 { public:
+    hkWorld_c140* m_world; void* m_userData; char* m_name; char m_multithreadLock[8];
+    hkLinkedCollidable_c140 m_collidable; hkArray<int> m_properties;
+    hkWorldObject_c140() {}
+    hkWorldObject_c140(hkFinishLoadedObjectFlag_c140 f) {}
+    void copyProperties(const hkWorldObject_c140* other) {} };
+class hkPhantom_c140 : public hkWorldObject_c140 { public:
+    hkArray<hkPhantomOverlapListener_c140*> m_overlapListeners;
+    hkArray<void*> m_phantomListeners;
+    hkPhantom_c140() {}
+    hkPhantom_c140(hkFinishLoadedObjectFlag_c140 f) {}
+    void fireCollidableAdded(const hkCollidable_c140* c) {}
+    void fireCollidableRemoved(const hkCollidable_c140* c, hkBool_c140 removed) {}
+    void updateBroadPhase(const hkAabb_c140& aabb) {}
+    void calcContentStatistics(hkStatisticsCollector_c140* c) const {} };
+class hkShapePhantom_c140 : public hkPhantom_c140 { public:
+    hkMotionState_c140 m_motionState;
+    hkShapePhantom_c140() {}
+    hkShapePhantom_c140(const hkShape_c140* shape, const hkTransform_c140& transform)
+        { m_motionState.m_transform = transform; }
+    hkShapePhantom_c140(hkFinishLoadedObjectFlag_c140 f) {}
+    void deallocateInternalArrays() {} };
+struct hkCollisionDetail_c140 { hkCollidable_c140* m_collidable; };
+struct hkCdPointCollector_c140;
+struct hkCdBodyPairCollector_c140;
+struct hkLinearCastInput_c140;
+class hkSimpleShapePhantom_c140 : public hkShapePhantom_c140 { public:
+    hkArray<hkCollisionDetail_c140> m_collisionDetails;
+    hkSimpleShapePhantom_c140() {}
+    hkSimpleShapePhantom_c140(const hkShape_c140* shape, const hkTransform_c140& transform, unsigned int filter);
+    hkSimpleShapePhantom_c140(hkFinishLoadedObjectFlag_c140 f) {}
+    ~hkSimpleShapePhantom_c140();
+    void calcStatistics(hkStatisticsCollector_c140* c) const;
+    void addOverlappingCollidable(hkCollidable_c140* c);
+    hkBool_c140 isOverlappingCollidableAdded(hkCollidable_c140* c);
+    void removeOverlappingCollidable(hkCollidable_c140* c);
+    hkSimpleShapePhantom_c140* clone() const;
+    void deallocateInternalArrays();
+    void setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
+        hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector);
+    void getClosestPoints(hkCdPointCollector_c140& collector);
+    void getPenetrations(hkCdBodyPairCollector_c140& collector);
+    static void finishLoadedObject(void* p, int finishing); };
+struct hkCdPointCollector_c140 {};
+struct hkCdBodyPairCollector_c140 { bool m_earlyOut; };
+struct hkLinearCastInput_c140 { hkVector4_c140 m_to; float m_maxExtraPenetration, m_startPointTolerance; };
+struct hkAgentFunc_c140 {
+    void (*m_getClosestPointFunc)(const hkCollidable_c140&, const hkCollidable_c140&, void*, hkCdPointCollector_c140&);
+    void (*m_getPenetrationsFunc)(const hkCollidable_c140&, const hkCollidable_c140&, void*, hkCdBodyPairCollector_c140&);
+    void (*m_linearCastFunc)(const hkCollidable_c140&, const hkCollidable_c140&, void*, hkCdPointCollector_c140&, hkCdPointCollector_c140*);
+};
+struct hkCollisionDispatcher_c140 {
+    unsigned char m_agent2TypesDiscrete[32][32];
+    hkAgentFunc_c140 m_agent2Func[256];
+};
+struct hkProcessCollisionInput_c140 {
+    hkCollisionDispatcher_c140* m_dispatcher;
+    void* m_filter; float m_tolerance; int m_createPredictiveAgents; void* m_config;
+};
+struct hkLinearCastCollisionInput_c140 {
+    hkCollisionDispatcher_c140* m_dispatcher; void* m_filter; float m_tolerance;
+    int m_createPredictiveAgents; hkVector4_c140 m_path; float m_maxExtraPenetration;
+    float m_cachedPathLength; void* m_config;
+};
+struct hkWorldObjectFinishLoadedView_c140 { void FinishLoaded(hkFinishLoadedObjectFlag_c140 flag); };
+struct hkSimpleVtblView_c140 { void* m_vtbl; };
+extern "C" char g_149e3b8[];
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+// @ 0x0108c140
+void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
+    hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector)
+{
+    m_motionState.m_transform.m_trans = position;
+    hkAabb_c140 aabb;
+    float tolerance = input.m_startPointTolerance;
+    m_collidable.m_shape->getAabb(m_motionState.m_transform, tolerance, aabb);
+    hkVector4_c140 d;
+    d.x = input.m_to.x - position.x; d.y = input.m_to.y - position.y;
+    d.z = input.m_to.z - position.z; d.w = input.m_to.w - position.w;
+    aabb.m_min.x = ((0.0f < d.x) ? 0.0f : d.x) + aabb.m_min.x;
+    aabb.m_min.y = ((0.0f < d.y) ? 0.0f : d.y) + aabb.m_min.y;
+    aabb.m_min.z = ((0.0f < d.z) ? 0.0f : d.z) + aabb.m_min.z;
+    aabb.m_min.w = ((0.0f < d.w) ? 0.0f : d.w) + aabb.m_min.w;
+    aabb.m_max.x = aabb.m_max.x + ((0.0f > d.x) ? 0.0f : d.x);
+    aabb.m_max.y = aabb.m_max.y + ((0.0f > d.y) ? 0.0f : d.y);
+    aabb.m_max.z = aabb.m_max.z + ((0.0f > d.z) ? 0.0f : d.z);
+    aabb.m_max.w = aabb.m_max.w + ((0.0f > d.w) ? 0.0f : d.w);
+    updateBroadPhase(aabb);
+}
+
+// @ 0x0108c430
+void hkSimpleShapePhantom_c140::getClosestPoints(hkCdPointCollector_c140& collector)
+{
+    hkCollisionDispatcher_c140* dispatcher = 0;
+    for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
+    {
+        hkCollisionDetail_c140& detail = m_collisionDetails.m_data[i];
+        int typeOther = detail.m_collidable->m_shape->getType();
+        int typeThis = m_collidable.m_shape->getType();
+        dispatcher->m_agent2Func[dispatcher->m_agent2TypesDiscrete[typeThis][typeOther]].m_getClosestPointFunc(
+            m_collidable, *detail.m_collidable, 0, collector);
+    }
+}
+
+// @ 0x0108c4c0
+void hkSimpleShapePhantom_c140::getPenetrations(hkCdBodyPairCollector_c140& collector)
+{
+    hkCollisionDispatcher_c140* dispatcher = 0;
+    for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
+    {
+        const hkCollidable_c140* other = m_collisionDetails.m_data[i].m_collidable;
+        int typeOther = other->m_shape->getType();
+        dispatcher->m_agent2Func[dispatcher->m_agent2TypesDiscrete[m_collidable.m_shape->getType()][typeOther]].m_getPenetrationsFunc(
+            m_collidable, *other, 0, collector);
+        if (collector.m_earlyOut) return;
+    }
+}
+
+// @ 0x0108c550
+hkBool_c140 hkSimpleShapePhantom_c140::isOverlappingCollidableAdded(hkCollidable_c140* c)
+{
+    for (int i = 0; i < m_collisionDetails.m_size; ++i)
+        if (m_collisionDetails.m_data[i].m_collidable == c) return hkBool_c140(true);
+    return hkBool_c140(false);
+}
+
+// @ 0x0108c590
+void hkSimpleShapePhantom_c140::removeOverlappingCollidable(hkCollidable_c140* c)
+{
+    if (c->m_shape != 0)
+    {
+        for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
+        {
+            if (m_collisionDetails.m_data[i].m_collidable == c)
+            {
+                fireCollidableRemoved(c, hkBool_c140(true));
+                m_collisionDetails.m_data[i] = m_collisionDetails.m_data[--m_collisionDetails.m_size];
+                return;
+            }
+        }
+        hkCollidableRemovedEvent_c140 event;
+        event.m_collidable = c; event.m_phantom = this; event.m_collidableRemoved = hkBool_c140(false);
+        for (int i = m_overlapListeners.m_size - 1; i >= 0; --i)
+        {
+            hkPhantomOverlapListener_c140* l = m_overlapListeners.m_data[i];
+            if (l != 0) l->collidableRemovedCallback(event);
+        }
+    }
+}
+
+// @ 0x0108c620
+void hkSimpleShapePhantom_c140::addOverlappingCollidable(hkCollidable_c140* c)
+{
+    if (c->m_shape != 0)
+    {
+        fireCollidableAdded(c);
+        hkCollisionDetail_c140 detail; detail.m_collidable = c;
+        hkArray<hkCollisionDetail_c140>& a = m_collisionDetails;
+        if (a.m_size == (a.m_capacityAndFlags & HK_ARRAY_FLAG_MASK)) hkArrayUtil::_reserveMore(&a, sizeof(hkCollisionDetail_c140));
+        a.m_data[a.m_size] = detail;
+        ++a.m_size;
+    }
+}
+
+// @ 0x0108c670
+void hkSimpleShapePhantom_c140::calcStatistics(hkStatisticsCollector_c140* c) const
+{
+    c->beginObject("SimplePhantm", 2, this);
+    hkShapePhantom_c140::calcContentStatistics(c);
+    if ((m_collisionDetails.m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
+        c->addArray("OverlapPtr", 8, m_collisionDetails.m_data,
+                    m_collisionDetails.m_size * sizeof(hkCollidable_c140*),
+                    (m_collisionDetails.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * sizeof(hkCollidable_c140*));
+    c->endObject();
+}
+
+// @ 0x0108c700
+void hkSimpleShapePhantom_c140::finishLoadedObject(void* p, int finishing)
+{
+    if (p != 0)
+    {
+        hkFinishLoadedObjectFlag_c140 f; f.m_finishing = 1;
+        hkSimpleShapePhantom_c140* self = (hkSimpleShapePhantom_c140*)p;
+        ((hkWorldObjectFinishLoadedView_c140*)self)->FinishLoaded(f);
+        self->m_overlapListeners.m_data = 0; self->m_overlapListeners.m_size = 0;
+        _ReadWriteBarrier();
+        self->m_overlapListeners.m_capacityAndFlags = (int)0x80000000;
+        self->m_phantomListeners.m_data = 0; self->m_phantomListeners.m_size = 0;
+        self->m_phantomListeners.m_capacityAndFlags = (int)0x80000000;
+        ((hkSimpleVtblView_c140*)self)->m_vtbl = (void*)g_149e3b8;
+        self->m_collisionDetails.m_data = 0; self->m_collisionDetails.m_size = 0;
+        self->m_collisionDetails.m_capacityAndFlags = (int)0x80000000;
+    }
+}
+
+// @ 0x0108c750
+hkSimpleShapePhantom_c140::hkSimpleShapePhantom_c140(const hkShape_c140* shape, const hkTransform_c140& transform, unsigned int filter)
+    : hkShapePhantom_c140(shape, transform)
+{
+    m_collidable.m_broadPhaseHandle.m_collisionFilterInfo = filter;
+}
+
+// @ 0x0108c790
+hkSimpleShapePhantom_c140::~hkSimpleShapePhantom_c140()
+{
+    _ReadWriteBarrier();
+    if ((m_collisionDetails.m_capacityAndFlags & (int)0x80000000) == 0)
+        getThreadMemory()->deallocateChunk(m_collisionDetails.m_data,
+            (m_collisionDetails.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 4, 0x14);
+}
+
+// @ 0x0108c7e0
+hkSimpleShapePhantom_c140* hkSimpleShapePhantom_c140::clone() const
+{
+    hkSimpleShapePhantom_c140* p = new hkSimpleShapePhantom_c140(m_collidable.m_shape, m_motionState.m_transform,
+                                       m_collidable.m_broadPhaseHandle.m_collisionFilterInfo);
+    p->m_overlapListeners = m_overlapListeners;
+    p->m_phantomListeners = m_phantomListeners;
+    p->copyProperties(this);
+    return p;
+}
+
+// @ 0x0108c950
+void hkSimpleShapePhantom_c140::deallocateInternalArrays()
+{
+    if (m_collisionDetails.m_size == 0)
+    {
+        if (m_collisionDetails.m_capacityAndFlags >= 0)
+            getThreadMemory()->deallocateChunk(m_collisionDetails.m_data,
+                (m_collisionDetails.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 4, 0x14);
+        m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0;
+        m_collisionDetails.m_capacityAndFlags = (m_collisionDetails.m_capacityAndFlags & (int)0xc0000000) | (int)0x80000000;
+    }
+    hkShapePhantom_c140::deallocateInternalArrays();
+}
+
+// @ 0x0108c9d0
+extern "C" void* __fastcall hkSimpleShapePhantom_scalar_deleting_dtor_c140(void* self, int flags)
+{
+    if (flags & 1) operator delete(self);
+    return self;
+}
+
+// ---- more of slice s0108c140: constraint contact manager, moving surface, rigid body ------------------------------
+struct hkConstraintInfo_c140 { int m_maxSizeOfJacobians, m_sizeOfJacobians, m_sizeOfSchemas, m_numSolverResults; };
+class hkConstraintInstance_c140 : public hkReferencedObject_c140 { public:
+    void* m_owner; void* m_data; void* m_entities[2]; };
+class hkConstraintOwner_c140 { public:
+    virtual void co0(); virtual void co1(); virtual void co2();
+    virtual void addConstraintInfo(hkConstraintInstance_c140* c, hkConstraintInfo_c140& delta);
+    char m_pad[0x18]; hkWorld_c140* m_world; };
+class hkCriticalSection_c140 { public:
+    char m_cs[24]; unsigned __int64 m_owner;
+    void enterVoid();
+    void leave() {} };
+struct hkWorld_c140_full { char pad[0xac]; hkCriticalSection_c140* m_modifyConstraintCriticalSection; };
+class hkDynamicsContactMgr_c140 : public hkReferencedObject_c140 { public: hkWorld_c140* m_world; };
+class hkSimpleConstraintContactMgr_c140 : public hkDynamicsContactMgr_c140 { public:
+    unsigned short m_reservedContactPoints, m_pad0e;
+    int m_type; char m_pad14[0x28];
+    float m_invMassScaleA, m_invMassScaleB; char m_pad44[8];
+    int m_numContactPoints; char m_pad50[0x28];
+    hkConstraintInstance_c140 m_constraint; };
+extern int g_contactMgrTypeNormal;    // 0x016e4518
+extern int g_contactMgrTypeScaled;    // 0x016e43e0
+
+// @ 0x0108ca40
+void hkResponseModifier_setInvMassScalingForContact(hkDynamicsContactMgr_c140* manager, void* bodyA, void* bodyB,
+                                                    float factorA, float factorB)
+{
+    hkSimpleConstraintContactMgr_c140* mgr = (hkSimpleConstraintContactMgr_c140*)manager;
+    if (mgr->m_type == g_contactMgrTypeNormal)
+    {
+        hkConstraintInstance_c140* ci = &mgr->m_constraint;
+        float scaleA = factorA, scaleB = factorB;
+        if (bodyA != ci->m_entities[0]) { float t = scaleA; scaleA = scaleB; scaleB = t; }
+        mgr->m_invMassScaleB = scaleB; mgr->m_invMassScaleA = scaleA;
+        hkConstraintOwner_c140* owner = (hkConstraintOwner_c140*)ci->m_owner;
+        if (owner != 0)
+        {
+            hkCriticalSection_c140* cs = ((hkWorld_c140_full*)owner->m_world)->m_modifyConstraintCriticalSection;
+            hkConstraintInfo_c140 delta;
+            delta.m_sizeOfJacobians = 0x40; delta.m_sizeOfSchemas = 0x20;
+            if (cs != 0) { cs->enterVoid(); owner->addConstraintInfo(ci, delta); cs->leave(); }
+            else owner->addConstraintInfo(ci, delta);
+        }
+        mgr->m_type = g_contactMgrTypeScaled;
+    }
+}
+
+// @ 0x0108d070
+int hkSimpleConstraintContactMgr_reserveContactPoints(hkSimpleConstraintContactMgr_c140* self, int numPoints)
+{
+    if (self->m_numContactPoints + (int)self->m_reservedContactPoints + numPoints > 0xfe) return 0;
+    self->m_reservedContactPoints = (unsigned short)(unsigned char)((unsigned char)self->m_reservedContactPoints + (unsigned char)numPoints);
+    return 1;
+}
+
+typedef double hkX87Real_c140;
+static inline hkX87Real_c140 hkX87Sqrt_c140(hkX87Real_c140 v) { return sqrt(v); }
+class hkConstraintData_c140 : public hkReferencedObject_c140 { public: unsigned int m_userData; };
+struct hkJacobianBlock_c140 { char m_data[0x14]; };
+class hkContactPoint_c140 { public: hkVector4_c140 m_separatingNormal; char m_rest[0x20 - 0x10]; };
+class hkSimpleContactConstraintData_c140 : public hkConstraintData_c140 { public:
+    hkArray<unsigned char> m_contactPointIds; char m_pad18[8];
+    hkArray<hkContactPoint_c140> m_contactPoints;
+    const hkVector4_c140* m_pointer2c; float m_float30; int m_pad34;
+    hkArray<hkJacobianBlock_c140> m_array38;
+    ~hkSimpleContactConstraintData_c140();
+    void getConstraintInfo(hkConstraintInfo_c140& info) const {}
+    void buildJacobian(void* in, void* out) {} };
+class hkMovingSurfaceConstraintData_c140 : public hkSimpleContactConstraintData_c140 { public:
+    void getConstraintInfo(hkConstraintInfo_c140& info) const;
+    void buildJacobian(void* in, void* out);
+    void toiCollisionResponseBeginCallback(const hkContactPoint_c140& cp, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB);
+    void toiCollisionResponseEndCallback(const hkContactPoint_c140& cp, float t, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB); };
+
+// @ 0x0108cb20
+hkSimpleContactConstraintData_c140::~hkSimpleContactConstraintData_c140()
+{
+    if (m_array38.m_capacityAndFlags >= 0)
+        getThreadMemory()->deallocateChunk(m_array38.m_data,
+            (m_array38.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 0x14, 0x14);
+    if (m_contactPoints.m_capacityAndFlags >= 0)
+        getThreadMemory()->deallocateChunk(m_contactPoints.m_data,
+            (m_contactPoints.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) << 5, 0x14);
+    if (m_contactPointIds.m_capacityAndFlags >= 0)
+        getThreadMemory()->deallocateChunk(m_contactPointIds.m_data,
+            m_contactPointIds.m_capacityAndFlags & HK_ARRAY_FLAG_MASK, 0x14);
+}
+
+// @ 0x0108cbb0
+void hkMovingSurfaceConstraintData_c140::getConstraintInfo(hkConstraintInfo_c140& info) const
+{
+    hkSimpleContactConstraintData_c140::getConstraintInfo(info);
+    info.m_sizeOfSchemas += 0x20;
+    info.m_sizeOfJacobians += 0x20;
+}
+
+#define HK_MOVING_SURFACE_TANGENT_C140 \
+    const hkVector4_c140* V = m_pointer2c; \
+    float s = m_float30; \
+    hkX87Real_c140 xs = (hkX87Real_c140)V->x * s; \
+    hkX87Real_c140 ys = (hkX87Real_c140)V->y * s; \
+    volatile float zs = (float)((hkX87Real_c140)V->z * s); \
+    volatile float ws = (float)((hkX87Real_c140)V->w * s); \
+    hkX87Real_c140 d = ((hkX87Real_c140)zs * cp.m_separatingNormal.z + ys * cp.m_separatingNormal.y) + xs * cp.m_separatingNormal.x; \
+    volatile float Ty = (float)(d * ys); \
+    volatile float Tz = (float)((hkX87Real_c140)zs * d); \
+    volatile float Tw = (float)((hkX87Real_c140)ws * d); \
+    volatile float Rx = (float)(xs - d * xs); \
+    hkX87Real_c140 Ry = ys - (float)Ty; \
+    hkX87Real_c140 Rz = (hkX87Real_c140)zs - (float)Tz; \
+    volatile float Rw = (float)((hkX87Real_c140)ws - (float)Tw);
+
+// @ 0x0108cbe0
+void hkMovingSurfaceConstraintData_c140::toiCollisionResponseBeginCallback(const hkContactPoint_c140& cp, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
+{
+    HK_MOVING_SURFACE_TANGENT_C140
+    velB.x = (float)(Rx + velB.x);
+    velB.y = (float)(Ry + velB.y);
+    velB.z = (float)(Rz + velB.z);
+    velB.w = (float)((hkX87Real_c140)Rw + velB.w);
+}
+
+// @ 0x0108ccc0
+void hkMovingSurfaceConstraintData_c140::toiCollisionResponseEndCallback(const hkContactPoint_c140& cp, float t, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
+{
+    HK_MOVING_SURFACE_TANGENT_C140
+    velB.x = (float)((hkX87Real_c140)velB.x - Rx);
+    velB.y = (float)((hkX87Real_c140)velB.y - Ry);
+    velB.z = (float)((hkX87Real_c140)velB.z - Rz);
+    velB.w = (float)((hkX87Real_c140)velB.w - Rw);
+}
+
+// @ 0x0108cdb0
+void hkMovingSurfaceConstraintData_c140::buildJacobian(void* in, void* out)
+{
+    const hkContactPoint_c140& cp = m_contactPoints.m_data[0];
+    const hkVector4_c140& n = cp.m_separatingNormal;
+    const hkVector4_c140* V = m_pointer2c;
+    float s = m_float30;
+    float dp = (float)(((hkX87Real_c140)n.x * V->x + (hkX87Real_c140)n.z * V->z) + (hkX87Real_c140)n.y * V->y);
+    float Rx = (float)((hkX87Real_c140)V->x - (hkX87Real_c140)n.x * dp);
+    hkX87Real_c140 Ry = (hkX87Real_c140)V->y - (hkX87Real_c140)n.y * dp;
+    hkX87Real_c140 Rz = (hkX87Real_c140)V->z - (hkX87Real_c140)n.z * dp;
+    float Rw = (float)((hkX87Real_c140)V->w - (hkX87Real_c140)n.w * dp);
+    hkVector4_c140 w;
+    w.x = -(float)((hkX87Real_c140)Rx * s); w.y = -(float)(Ry * s);
+    w.z = -(float)(Rz * s); w.w = -(float)((hkX87Real_c140)Rw * s);
+}
+
+class hkMotion_c140 : public hkReferencedObject_c140 { public: int m_solverData; };
+class hkRigidMotion_c140 : public hkMotion_c140 { public:
+    int m_pad0c; hkMotionState_c140 m_motionState;
+    float m_massInv, m_particleMinInertiaDiagInv, m_linearDamping, m_angularDamping;
+    hkVector4_c140 m_linearVelocity, m_angularVelocity; };
+class hkEntity_c140 : public hkWorldObject_c140 { public: hkMotion_c140* m_motion; };
+class hkRigidBody_c140 : public hkEntity_c140 { public:
+    void getPointVelocity(const hkVector4_c140& p, hkVector4_c140& out) const; };
+
+// @ 0x0108cf90
+void hkRigidBody_c140::getPointVelocity(const hkVector4_c140& p, hkVector4_c140& out) const
+{
+    const hkRigidMotion_c140* motion = (const hkRigidMotion_c140*)m_motion;
+    const hkVector4_c140& com = motion->m_motionState.m_centerOfMass1;
+    const hkVector4_c140& w = motion->m_angularVelocity;
+    hkVector4_c140 r;
+    r.x = p.x - com.x; r.y = p.y - com.y; r.z = p.z - com.z;
+    const float ny = w.z * r.x - w.x * r.z;
+    const float nz = w.x * r.y - w.y * r.x;
+    out.x = w.y * r.z - w.z * r.y; out.y = ny; out.z = nz; out.w = 0.0f;
+    const hkVector4_c140& v = motion->m_linearVelocity;
+    out.x += v.x; out.y += v.y; out.z += v.z; out.w += v.w;
+}
+
+typedef unsigned short hkContactPointId_c140;
+struct hkContactPointConfirmedEvent_c140 {
+    void* m_collidableA; void* m_collidableB; void* m_callbackFiredFrom;
+    hkContactPoint_c140* m_contactPoint; void* m_contactPointMaterial;
+    float m_rotateNormal; float m_projectedVelocity; int m_type;
+    hkSimpleContactConstraintData_c140* m_contactData;
+    hkContactPointId_c140 getContactPointId() const; };
+
+// @ 0x0108d040
+hkContactPointId_c140 hkContactPointConfirmedEvent_c140::getContactPointId() const
+{
+    if (m_type == 0) return 0xffff;
+    const hkSimpleContactConstraintData_c140* data = m_contactData;
+    int index = (int)((const char*)m_contactPoint - (const char*)data->m_contactPoints.m_data) >> 5;
+    int i = data->m_contactPointIds.m_size - 1;
+    for (; i >= 0; --i)
+        if ((int)data->m_contactPointIds.m_data[i] == index) return (hkContactPointId_c140)i;
+    return (hkContactPointId_c140)i;
+}
+
+// ---- migrated from slice s0108b2f0 (byte-exact) --------------------------------------------------------------------
+
+// @ 0x0108bfd0
+void hkConstraintInstance_s0108_b2f0::entityRemovedCallback(hkEntity_s0108_b2f0* entity)
+{
+    if (!m_world)
+        return;
+    hkWorldOperationUtil_removeConstraintImmediately((hkWorld_s0108_a3f0*)entity->m_world,
+                                                     (hkConstraintChainInstance*)this, 1);
+}
+
+// ---- migrated from slice s0108b2f0: solver support types ---------------------------------------------------------
+extern const float kZero_b2f0n;   // 0x01485378
+extern const float kPi_b2f0n;     // 0x0149e210
+extern const float kTwoPi_b2f0n;  // 0x01446dec
+struct hkSolverResults_b2f0n { float m_impulseApplied, m_internalSolverData; };
+static inline void setRotatedDir_b2f0n(hkVector4_s0108_b2f0& d, const hkRotation_s0108_b2f0& r,
+                                       const hkVector4_s0108_b2f0& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    d.x = (vz * r.m_col[2].x + vy * r.m_col[1].x) + vx * r.m_col[0].x;
+    d.y = (vz * r.m_col[2].y + vy * r.m_col[1].y) + vx * r.m_col[0].y;
+    d.z = (vz * r.m_col[2].z + vy * r.m_col[1].z) + vx * r.m_col[0].z;
+    d.w = 0.0f;
+}
+struct hkLimitedHingeRuntime_b2f0n { hkSolverResults_b2f0n m_solverResults[7]; float m_previousAngle; }; // +0x38
+struct hkLimitedHingeBasisA_b2f0n { hkVector4_s0108_b2f0 m_pivot, m_axle, m_perpToAxle1, m_perpToAxle2; };
+struct hkLimitedHingeBasisB_b2f0n { hkVector4_s0108_b2f0 m_pivot, m_axle, m_perp2FreeAxis; };
+class hkLimitedHingeConstraintData_b2f0n : public hkConstraintData_s0108_b2f0 { public:
+    float m_minAngle, m_maxAngle, m_maxFrictionTorque, m_angularLimitsTauFactor; // +0xc..+0x18
+    hkLimitedHingeBasisA_b2f0n m_basisA; // +0x20
+    hkLimitedHingeBasisB_b2f0n m_basisB; // +0x60
+    void buildJacobian(const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out);
+};
+struct hk1dAngularBilateralConstraintInfo_b2f0n {
+    hkVector4_s0108_b2f0 m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
+struct hk1dAngularLimitInfo_b2f0n {
+    hkVector4_s0108_b2f0 m_constrainedDofW; float m_min, m_max, m_computedAngle, m_tau; };
+struct hk1dAngularFrictionInfo_b2f0n {
+    const hkVector4_s0108_b2f0* m_constrainedDofW; hkSolverResults_b2f0n* m_lastSolverResults;
+    float m_maxFrictionTorque; int m_numFriction; };
+extern "C" void hkBeginConstraints_b2f0n(const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out,
+                                         hkSolverResults_b2f0n* sr, int solverResultStriding);   // 0x010aa080
+extern "C" void hk1dAngularBilateralConstraintBuildJacobian_b2f0n(const hk1dAngularBilateralConstraintInfo_b2f0n& info,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out); // 0x010aa1e0
+extern "C" void hk1dAngularFrictionBuildJacobian_b2f0n(const hk1dAngularFrictionInfo_b2f0n& info,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out); // 0x010aa3c0
+extern "C" void hk1dAngularLimitBuildJacobian_b2f0n(const hk1dAngularLimitInfo_b2f0n& info,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out); // 0x010ab0e0
+extern "C" void hkBallSocketBuildJacobian_b2f0n(const hkVector4_s0108_b2f0& pivotA, const hkVector4_s0108_b2f0& pivotB,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out); // 0x010ab2d0
+
+// @ 0x0108b2f0
+void hkLimitedHingeConstraintData_b2f0n::buildJacobian(const hkConstraintQueryIn_s0108_b2f0& in,
+                                                       hkConstraintQueryOut_s0108_b2f0& out)
+{
+    hkLimitedHingeRuntime_b2f0n* runtime = (hkLimitedHingeRuntime_b2f0n*)in.m_constraintRuntime;
+    hkBeginConstraints_b2f0n(in, out, runtime->m_solverResults, 8);
+
+    const hkTransform_s0108_b2f0& tA = *in.m_transformA;
+    hkRotation_s0108_b2f0 rotA;
+    setRotatedDir_b2f0n(rotA.m_col[0], tA.m_rotation, m_basisA.m_axle);
+    hkVector4_s0108_b2f0 perp1AW;
+    setRotatedDir_b2f0n(perp1AW, tA.m_rotation, m_basisA.m_perpToAxle1);
+    hkVector4_s0108_b2f0 perp2AW;
+    setRotatedDir_b2f0n(perp2AW, tA.m_rotation, m_basisA.m_perpToAxle2);
+    hkVector4_s0108_b2f0 pivotAW;
+    setRotatedDir_b2f0n(pivotAW, tA.m_rotation, m_basisA.m_pivot);
+    pivotAW.addTranslation(tA.m_translation);
+    rotA.m_col[1] = perp1AW;
+    rotA.m_col[2] = perp2AW;
+
+    const hkTransform_s0108_b2f0& tB = *in.m_transformB;
+    hkVector4_s0108_b2f0 axleBW;
+    setRotatedDir_b2f0n(axleBW, tB.m_rotation, m_basisB.m_axle);
+    hkVector4_s0108_b2f0 perp2FreeBW;
+    setRotatedDir_b2f0n(perp2FreeBW, tB.m_rotation, m_basisB.m_perp2FreeAxis);
+    hkVector4_s0108_b2f0 pivotBW;
+    setRotatedDir_b2f0n(pivotBW, tB.m_rotation, m_basisB.m_pivot);
+    pivotBW.addTranslation(tB.m_translation);
+
+    {
+        hk1dAngularBilateralConstraintInfo_b2f0n ang;
+        ang.m_zeroErrorAxisAinW = perp2AW;
+        ang.m_constrainedDofW = perp1AW;
+        ang.m_perpZeroErrorAxisBinW = axleBW;
+        hk1dAngularBilateralConstraintBuildJacobian_b2f0n(ang, in, out);
+    }
+    {
+        hk1dAngularBilateralConstraintInfo_b2f0n ang;
+        ang.m_zeroErrorAxisAinW = perp1AW;
+        ang.m_constrainedDofW = perp2AW;
+        ang.m_perpZeroErrorAxisBinW.x = -axleBW.x;
+        ang.m_perpZeroErrorAxisBinW.y = -axleBW.y;
+        ang.m_perpZeroErrorAxisBinW.z = -axleBW.z;
+        ang.m_perpZeroErrorAxisBinW.w = -axleBW.w;
+        hk1dAngularBilateralConstraintBuildJacobian_b2f0n(ang, in, out);
+    }
+
+    hk1dAngularLimitInfo_b2f0n limit;
+    limit.m_constrainedDofW = rotA.m_col[0];
+    limit.m_min = m_minAngle;
+    limit.m_max = m_maxAngle;
+    limit.m_tau = in.m_tau * m_angularLimitsTauFactor;
+
+    const hkVector4_s0108_b2f0& p = perp2FreeBW;
+    const hkVector4_s0108_b2f0& a = axleBW;
+    typedef double X87_b2f0n;
+    const float cosPart = (float)((X87_b2f0n)p.y * perp1AW.y + ((X87_b2f0n)p.z * perp1AW.z + (X87_b2f0n)p.x * perp1AW.x));
+    const float sinPart = (float)(((X87_b2f0n)p.z * a.x - (X87_b2f0n)p.x * a.z) * perp1AW.y +
+        (((X87_b2f0n)p.x * a.y - (X87_b2f0n)p.y * a.x) * perp1AW.z + ((X87_b2f0n)p.y * a.z - (X87_b2f0n)p.z * a.y) * perp1AW.x));
+    float angle = hkMath::atan2fApproximation(cosPart, sinPart);
+    if (runtime->m_previousAngle - angle > kPi_b2f0n)
+        angle = angle + kTwoPi_b2f0n;
+    else if (angle - runtime->m_previousAngle > kPi_b2f0n)
+        angle = angle - kTwoPi_b2f0n;
+    limit.m_computedAngle = angle;
+    runtime->m_previousAngle = angle;
+    hk1dAngularLimitBuildJacobian_b2f0n(limit, in, out);
+
+    hkBallSocketBuildJacobian_b2f0n(pivotAW, pivotBW, in, out);
+
+    if (m_maxFrictionTorque != kZero_b2f0n)
+    {
+        hk1dAngularFrictionInfo_b2f0n friction;
+        friction.m_constrainedDofW = &rotA.m_col[0];
+        friction.m_lastSolverResults = &runtime->m_solverResults[6];
+        friction.m_maxFrictionTorque = m_maxFrictionTorque;
+        friction.m_numFriction = 1;
+        hk1dAngularFrictionBuildJacobian_b2f0n(friction, in, out);
+    }
+}
+
+struct hkBallSocketChainRuntime_b2f0n { hkSolverResults_b2f0n m_solverResults[4]; };
+struct hkIntArray_b2f0n {
+    int32_t* m_data; int32_t m_size; int32_t m_capacityAndFlags;
+    void pushBack(int32_t value);
+    void deallocate();
+};
+extern "C" void hkArrayUtil_reserveMore_b2f0n(void* a, int elemSize);   // hkArray<T>::reserveMore
+struct hkStabilizedBallSocketInfo_b2f0n {
+    hkVector4_s0108_b2f0 m_pivotAinW, m_pivotBinW, m_axisAinW;
+    hkSolverResults_b2f0n* m_solverResults; };
+extern "C" void _hkStabilizedBallSocketConstraintBuildJacobian_b2f0n(const hkStabilizedBallSocketInfo_b2f0n& info,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, hkConstraintQueryOut_s0108_b2f0& out); // 0x010acbf0
+extern "C" void hkVector4Util_normalize_b2f0n(hkVector4_s0108_b2f0& v); // 0x00c2e4e0
+extern "C" int hkConstraintBuildJacobianAndSetData_b2f0n(hkConstraintQueryOut_s0108_b2f0& out,
+                                         const hkConstraintQueryIn_s0108_b2f0& in, int32_t numRowsAdded,
+                                         int32_t firstSolverResult, int32_t* bodyIndices, int32_t bodyIndexBase,
+                                         int32_t rowTriple0, int32_t rowTriple1, int32_t rowTriple2); // 0x010ad020
+
+void hkIntArray_b2f0n::pushBack(int32_t value)
+{
+    if (m_size == (m_capacityAndFlags & 0x3fffffff))
+        hkArrayUtil_reserveMore_b2f0n(this, 4);
+    m_data[m_size++] = value;
+}
+void hkIntArray_b2f0n::deallocate()
+{
+    if (m_capacityAndFlags < 0) return;
+    hkThreadMemory_s0108_b2f0* mem = (hkThreadMemory_s0108_b2f0*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
+    mem->deallocateChunk(m_data, (uint32_t)(m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
+}
+
+// @ 0x0108bba0
+void hkBallSocketChainData::buildJacobian(const hkConstraintQueryIn_s0108_b2f0& in,
+                                          hkConstraintQueryOut_s0108_b2f0& out)
+{
+    hkBallSocketChainRuntime_b2f0n* runtime = (hkBallSocketChainRuntime_b2f0n*)in.m_constraintRuntime;
+    hkBeginConstraints_b2f0n(in, out, runtime->m_solverResults, 8);
+
+    hkConstraintInstance_s0108_b2f0* instance = (hkConstraintInstance_s0108_b2f0*)in.m_constraintInstance;
+    const int32_t numLinks = instance->m_numChainEntities - 1;
+    const int32_t firstSolverResult = out.m_numSolverResults;
+
+    hkIntArray_b2f0n bodyIndices;
+    bodyIndices.m_data = 0;
+    bodyIndices.m_size = 0;
+    bodyIndices.m_capacityAndFlags = 0;
+    bodyIndices.pushBack(instance->m_chainEntities[0]->m_motion->m_solverBodyIndex);
+
+    const int32_t anchorBase = (int32_t)((size_t)in.m_bodyA
+                                        - (size_t)instance->m_chainEntities[0]->m_motion->m_solverBodyIndex);
+
+    hkBallSocketConstraintInfo* pLink = m_chain.m_data;
+    for (int32_t link = 0; link < numLinks; ++link, ++pLink)
+    {
+        hkEntity_s0108_b2f0* entityB = instance->m_chainEntities[link + 1];
+        const hkTransform_s0108_b2f0& transformA = instance->m_chainEntities[link]->m_motion->m_transform;
+        const hkTransform_s0108_b2f0& transformB = entityB->m_motion->m_transform;
+        bodyIndices.pushBack(entityB->m_motion->m_solverBodyIndex);
+
+        hkVector4_s0108_b2f0 pivotAinW, pivotBinW;
+        setRotatedDir_b2f0n(pivotAinW, transformA.m_rotation, pLink->m_pivotA);
+        pivotAinW.addTranslation(transformA.m_translation);
+        setRotatedDir_b2f0n(pivotBinW, transformB.m_rotation, pLink->m_pivotB);
+        pivotBinW.addTranslation(transformB.m_translation);
+
+        hkStabilizedBallSocketInfo_b2f0n socket;
+        socket.m_pivotAinW = pivotAinW;
+        socket.m_pivotBinW = pivotBinW;
+        socket.m_axisAinW = transformA.m_rotation.m_col[1];
+        hkVector4Util_normalize_b2f0n(socket.m_axisAinW);
+        socket.m_solverResults = runtime->m_solverResults + link * 4;
+        _hkStabilizedBallSocketConstraintBuildJacobian_b2f0n(socket, in, out);
+
+        out.m_numSolverResults += 4;
+    }
+
+    hkConstraintBuildJacobianAndSetData_b2f0n(out, in, out.m_numSolverResults - firstSolverResult, firstSolverResult,
+                                              bodyIndices.m_data, anchorBase,
+                                              (int32_t)instance->m_dynamics, (int32_t)instance->m_field20,
+                                              (int32_t)(size_t)instance->m_runtime);
+    bodyIndices.deallocate();
+}
+
+// ---- migrated from slice s0108d0b0 ------------------------------------------------------------------------------
+// x87 fistp dword, round-to-nearest-even, integer indefinite on NaN/out-of-range.
+static inline int32_t hkFistp_d0b0(float f)
+{
+    union { float f; uint32_t u; } bits; bits.f = f; uint32_t u = bits.u;
+    uint32_t biased = (u >> 23) & 0xff;
+    if (biased == 0xff) return (int32_t)0x80000000;
+    int32_t exp = (int32_t)biased - 127;
+    if (exp < -1) return 0;
+    uint32_t m = (u & 0x7fffffu) | 0x800000u;
+    int32_t shift = 23 - exp; uint32_t val;
+    if (shift > 0) {
+        val = m >> shift; uint32_t frac = m & ((1u << shift) - 1u); uint32_t half = 1u << (shift - 1);
+        if (frac > half || (frac == half && (val & 1u))) ++val;
+    } else {
+        if (exp > 30) return (int32_t)0x80000000;
+        val = m << (-shift);
+    }
+    if (u & 0x80000000u) return (int32_t)(val > 0x80000000u ? 0x80000000u : 0u - val);
+    return (int32_t)val;
+}
+static inline float hkSqrtScaled_d0b0(float a, float b, float scale)
+{
+    return (float)(sqrt((double)a * (double)b) * (double)scale);
+}
+template <typename T> class hkArray_d0b0 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
+class hkVector4_d0b0 { public: float m_x, m_y, m_z, m_w; };
+class hkContactPoint_d0b0 { public: hkVector4_d0b0 m_position, m_separatingNormal; };
+class hkContactPointMaterial_d0b0 { public:
+    uint32_t m_userData; uint16_t m_friction; uint8_t m_restitution, m_maxImpulse, m_flags, m_pad[3]; };
+class hkContactPointProperties_d0b0 { public:
+    uint32_t m_impulse[2]; hkContactPointMaterial_d0b0 m_material; };
+class hkReferencedObject_d0b0 { public:
+    hkReferencedObject_d0b0() : m_referenceCount(1) {}
+    virtual ~hkReferencedObject_d0b0() {}
+    uint16_t m_memSizeAndFlags; uint16_t m_referenceCount; };
+class hkCdBody_d0b0 { public:
+    void* m_shape; uint32_t m_shapeKey; void* m_motion; const hkCdBody_d0b0* m_parent; };
+class hkCollidable_d0b0 : public hkCdBody_d0b0 { public: int32_t m_ownerOffset; };
+static inline uint8_t* hkCdBody_getRootOwner_d0b0(const hkCdBody_d0b0* b)
+{
+    while (b->m_parent) b = b->m_parent;
+    return (uint8_t*)b + ((const hkCollidable_d0b0*)b)->m_ownerOffset;
+}
+class hkEntity_d0b0 { public:
+    void* m_vptr; uint8_t m_pad0[0x36 - 4]; int16_t m_objectQualityType; uint8_t m_pad1[0x64 - 0x38];
+    float m_friction; float m_restitution; uint8_t m_pad2[0x96 - 0x6c];
+    uint16_t m_processContactCallbackDelay; uint8_t m_pad3[0x9c - 0x98];
+    void* m_contactListenersData; int32_t m_numContactListeners;
+    void getPointVelocity(const hkVector4_d0b0& p, hkVector4_d0b0& out) const; };
+class hkCriticalSection_d0b0 { public:
+    uint8_t m_win32CriticalSection[0x18]; uint32_t m_owner; int32_t m_recursion;
+    void enter();
+    inline void leave() { m_owner = 0xffffffffu; m_recursion = -1; hkLeaveCriticalSection_d0b0(this); }
+    static void hkLeaveCriticalSection_d0b0(void* cs); };
+extern void hkLeaveCriticalSection_d0b0(void* cs);
+class hkWorld_d0b0 { public:
+    uint8_t m_pad0[0x78]; void* m_collisionInput; uint8_t m_pad1[4];
+    void* m_collisionDispatcher; uint8_t m_pad2[4];
+    int32_t m_pendingOperationsCount; int32_t m_criticalOperationsLockCount; uint8_t m_pad3[4];
+    uint8_t m_pendingOperationsInProgress; uint8_t m_pad4[0xac - 0x95];
+    hkCriticalSection_d0b0* m_criticalSection;
+    void queueOperation(const struct hkWorldOperationQueued_d0b0& op);
+    void attemptToExecutePendingOperations(); };
+struct hkContactPointAddedEvent_d0b0 {
+    const hkCollidable_d0b0* m_bodyA; const hkCollidable_d0b0* m_bodyB; int32_t m_type; void* m_callbackFiredFrom;
+    hkContactPoint_d0b0* m_contactPoint; hkContactPointMaterial_d0b0* m_material; float m_projectedVelocity;
+    int32_t m_rejected; void* m_mgr; uint16_t m_contactPointId; uint16_t m_nextSkipDelay; };
+struct hkContactPointRemovedEvent_d0b0 {
+    uint16_t m_contactPointId; uint16_t m_pad02; hkContactPointMaterial_d0b0* m_material;
+    hkEntity_d0b0* m_bodyA; hkEntity_d0b0* m_bodyB; void* m_callbackFiredFrom; void* m_mgr; };
+extern void __cdecl hkWorldCallbackUtil_fireContactPointAdded_d0b0(hkWorld_d0b0*, hkContactPointAddedEvent_d0b0&);
+extern void __cdecl hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(hkEntity_d0b0*, hkContactPointAddedEvent_d0b0&);
+extern void __cdecl hkWorldCallbackUtil_fireContactPointRemoved_d0b0(hkWorld_d0b0*, hkContactPointRemovedEvent_d0b0&);
+extern void __cdecl hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(hkEntity_d0b0*, hkContactPointRemovedEvent_d0b0&);
+extern void __cdecl hkWorld_addConstraintCritical_d0b0(hkWorld_d0b0*, void*, int);
+extern void __cdecl hkWorld_removeConstraintCritical_d0b0(hkWorld_d0b0*, void*, int);
+class hkConstraintInstance_d0b0 { public:
+    virtual ~hkConstraintInstance_d0b0();
+    uint16_t m_memSizeAndFlags; uint16_t m_referenceCount; uint32_t m_pad08[1];
+    void* m_data; hkEntity_d0b0* m_entityA; hkEntity_d0b0* m_entityB; uint32_t m_pad18[4];
+    hkConstraintInstance_d0b0(int priority);
+    void setPriority(int priority); };
+struct hkSimpleContactConstraintData_d0b0 {
+    virtual void vslot0(); virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual void vslot4(); virtual void vslot5(); virtual void vslot6(); virtual void vslot7(); virtual void vslot8();
+    virtual void vslot9(); virtual void vslot10();
+    uint16_t m_pad04; uint32_t m_pad08[1];
+    hkArray_d0b0<uint8_t> m_idToIndex;      // +0x0c
+    uint32_t m_pad18[2];
+    hkArray_d0b0<hkContactPoint_d0b0> m_contactPoints; // +0x20
+    uint32_t m_pad2c[3];
+    hkArray_d0b0<hkContactPointProperties_d0b0> m_properties; // +0x38
+    uint32_t m_pad44[8];
+    hkSimpleContactConstraintData_d0b0(hkConstraintInstance_d0b0*);
+    ~hkSimpleContactConstraintData_d0b0();
+    uint16_t allocateContactPoint(hkContactPoint_d0b0**, hkContactPointProperties_d0b0**);
+    void freeContactPoint(uint16_t); };
+struct hkSimpleConstraintContactMgr_d0b0 : hkReferencedObject_d0b0 {
+    hkWorld_d0b0* m_world;                       // +0x08
+    uint16_t m_reservedContactPoints;            // +0x0c
+    uint16_t m_skipNextNprocessCallbacks;        // +0x0e
+    hkSimpleContactConstraintData_d0b0 m_contactConstraintData; // +0x10
+    hkConstraintInstance_d0b0 m_constraint;      // +0x74
+    virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual void removeContactPoint(uint16_t id);
+    virtual void vslot5(); virtual void vslot6(); virtual void vslot7();
+    virtual hkContactPointProperties_d0b0* getContactPointProperties(uint16_t id);
+    hkSimpleConstraintContactMgr_d0b0(hkWorld_d0b0*, hkEntity_d0b0*, hkEntity_d0b0*);
+    ~hkSimpleConstraintContactMgr_d0b0();
+    int addToi(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b, const void* input,
+               hkContactPoint_d0b0& cp, float toi, float projectedVelocity, hkContactPointMaterial_d0b0& material);
+    uint16_t addContactPoint(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b, const void* input,
+                             hkContactPoint_d0b0& cp);
+    hkContactPoint_d0b0* getContactPoint(uint16_t id);
+    void processContact(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b, const void* input, void* data);
+    void calcStatistics(void* collector) const;
+    void thunkData9(); void thunkData10(); };
+
+// @ 0x0108d0b0
+int hkSimpleConstraintContactMgr_d0b0::addToi(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b,
+        const void* input, hkContactPoint_d0b0& cp, float toi, float projectedVelocity,
+        hkContactPointMaterial_d0b0& material)
+{
+    hkEntity_d0b0* bodyA = (hkEntity_d0b0*)hkCdBody_getRootOwner_d0b0(&a);
+    hkEntity_d0b0* bodyB = (hkEntity_d0b0*)hkCdBody_getRootOwner_d0b0(&b);
+    float friction = hkSqrtScaled_d0b0(bodyB->m_friction, bodyA->m_friction, 256.0f);
+    material.m_friction = (uint16_t)hkFistp_d0b0(friction);
+    float restitution = hkSqrtScaled_d0b0(bodyB->m_restitution, bodyA->m_restitution, 128.0f);
+    material.m_restitution = (uint8_t)hkFistp_d0b0(restitution);
+    hkContactPointAddedEvent_d0b0 ev;
+    ev.m_bodyA = &a; ev.m_bodyB = &b; ev.m_type = 0; ev.m_contactPoint = &cp;
+    ev.m_material = &material; ev.m_projectedVelocity = projectedVelocity; ev.m_rejected = 0; ev.m_mgr = this;
+    *(float*)&ev.m_contactPointId = toi;
+    hkWorldCallbackUtil_fireContactPointAdded_d0b0(m_world, ev);
+    if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyA, ev);
+    if (bodyB->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyB, ev);
+    return ev.m_rejected;
+}
+
+// @ 0x0108d1c0
+uint16_t hkSimpleConstraintContactMgr_d0b0::addContactPoint(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b,
+        const void* input, hkContactPoint_d0b0& cp)
+{
+    if ((int)((uint32_t)m_reservedContactPoints + m_contactConstraintData.m_properties.m_size) >= 0xff) return 0xffff;
+    hkEntity_d0b0* bodyA = (hkEntity_d0b0*)hkCdBody_getRootOwner_d0b0(&a);
+    hkEntity_d0b0* bodyB = (hkEntity_d0b0*)hkCdBody_getRootOwner_d0b0(&b);
+    if (m_contactConstraintData.m_properties.m_size == 0)
+    {
+        hkCriticalSection_d0b0* cs = m_world->m_criticalSection;
+        if (!cs) hkWorld_addConstraintCritical_d0b0(m_world, &m_constraint, 1);
+        else {
+            cs->enter(); hkWorld_addConstraintCritical_d0b0(m_world, &m_constraint, 1);
+            m_world->m_criticalSection->leave();
+        }
+    }
+    hkContactPoint_d0b0* newCp; hkContactPointProperties_d0b0* newProps;
+    uint16_t id = m_contactConstraintData.allocateContactPoint(&newCp, &newProps);
+    *newCp = cp;
+    hkVector4_d0b0 velA, velB;
+    bodyA->getPointVelocity(cp.m_position, velA);
+    bodyB->getPointVelocity(cp.m_position, velB);
+    double dx = (double)velA.m_x - (double)velB.m_x;
+    double dy = (double)velA.m_y - (double)velB.m_y;
+    double dz = (double)velA.m_z - (double)velB.m_z;
+    float projectedVelocity = (float)((dz * (double)cp.m_separatingNormal.m_z + dy * (double)cp.m_separatingNormal.m_y)
+                                      + dx * (double)cp.m_separatingNormal.m_x);
+    float friction = hkSqrtScaled_d0b0(bodyB->m_friction, bodyA->m_friction, 256.0f);
+    newProps->m_material.m_friction = (uint16_t)hkFistp_d0b0(friction);
+    float restitution = hkSqrtScaled_d0b0(bodyB->m_restitution, bodyA->m_restitution, 128.0f);
+    newProps->m_material.m_restitution = (uint8_t)hkFistp_d0b0(restitution);
+    newProps->m_impulse[0] = 0;
+    hkContactPointAddedEvent_d0b0 ev;
+    ev.m_bodyA = &a; ev.m_bodyB = &b; ev.m_type = 1; ev.m_contactPoint = &cp;
+    ev.m_material = &newProps->m_material; ev.m_projectedVelocity = projectedVelocity;
+    ev.m_rejected = 0; ev.m_mgr = this; ev.m_contactPointId = id; ev.m_nextSkipDelay = 0;
+    hkWorldCallbackUtil_fireContactPointAdded_d0b0(m_world, ev);
+    if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyA, ev);
+    if (bodyB->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(bodyB, ev);
+    if (ev.m_rejected == 1) { removeContactPoint(id); return 0xffff; }
+    m_skipNextNprocessCallbacks = ev.m_nextSkipDelay;
+    return id;
+}
+
+// @ 0x0108d420
+void hkSimpleConstraintContactMgr_d0b0::removeContactPoint(uint16_t id)
+{
+    hkEntity_d0b0* bodyB = (hkEntity_d0b0*)m_constraint.m_entityB;
+    hkEntity_d0b0* bodyA = (hkEntity_d0b0*)m_constraint.m_entityA;
+    hkContactPointRemovedEvent_d0b0 ev;
+    hkContactPointProperties_d0b0* props = m_contactConstraintData.m_properties.m_data
+        + m_contactConstraintData.m_idToIndex.m_data[id];
+    ev.m_material = props ? &props->m_material : 0;
+    ev.m_contactPointId = id; ev.m_bodyA = bodyA; ev.m_bodyB = bodyB; ev.m_mgr = this;
+    if (ev.m_contactPointId != 0xffff) {
+        hkContactPointProperties_d0b0* p = getContactPointProperties(id);
+        ev.m_material = p ? &p->m_material : 0;
+    }
+    hkWorldCallbackUtil_fireContactPointRemoved_d0b0(m_world, ev);
+    if (bodyA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(bodyA, ev);
+    if (bodyB->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(bodyB, ev);
+    m_contactConstraintData.freeContactPoint(id);
+    if (m_contactConstraintData.m_properties.m_size == 0)
+    {
+        hkCriticalSection_d0b0* cs = m_world->m_criticalSection;
+        if (!cs) hkWorld_removeConstraintCritical_d0b0(m_world, &m_constraint, 1);
+        else {
+            cs->enter(); hkWorld_removeConstraintCritical_d0b0(m_world, &m_constraint, 1);
+            m_world->m_criticalSection->leave();
+        }
+    }
+}
+
+hkConstraintInstance_d0b0::~hkConstraintInstance_d0b0() {}
+hkSimpleContactConstraintData_d0b0::~hkSimpleContactConstraintData_d0b0() {}
+
+// @ 0x0108d550
+hkContactPoint_d0b0* hkSimpleConstraintContactMgr_d0b0::getContactPoint(uint16_t id)
+{
+    return m_contactConstraintData.m_contactPoints.m_data + m_contactConstraintData.m_idToIndex.m_data[id];
+}
+
+// @ 0x0108d570
+hkContactPointProperties_d0b0* hkSimpleConstraintContactMgr_d0b0::getContactPointProperties(uint16_t id)
+{
+    return m_contactConstraintData.m_properties.m_data + m_contactConstraintData.m_idToIndex.m_data[id];
+}
+
+// ---- processContact support (slice s0108d0b0) ----
+struct hkProcessCollisionPoint_d0b0 { hkContactPoint_d0b0 m_cp; uint16_t m_id; uint16_t m_pad22; uint32_t m_pad24[3]; };
+struct hkProcessCollisionData_d0b0 {
+    hkProcessCollisionPoint_d0b0* m_firstFree; uint8_t m_pad[0x2c]; hkProcessCollisionPoint_d0b0 m_points[1]; };
+struct hkContactProcessEvent_d0b0 {
+    const hkCollidable_d0b0* m_bodyA; const hkCollidable_d0b0* m_bodyB; void* m_callbackFiredFrom;
+    void* m_collisionData; hkContactPointProperties_d0b0* m_props[256]; void* m_mgr; };
+extern void __cdecl hkWorldCallbackUtil_fireContactProcess_d0b0(hkWorld_d0b0*, hkContactProcessEvent_d0b0&);
+extern void __cdecl hkEntityCallbackUtil_fireContactProcessInternal_d0b0(hkEntity_d0b0*, hkContactProcessEvent_d0b0&);
+static inline uint8_t* hkCollidable_getOwner_d0b0(const hkCollidable_d0b0* c)
+{ return (uint8_t*)c + c->m_ownerOffset; }
+
+// @ 0x0108d590
+void hkSimpleConstraintContactMgr_d0b0::processContact(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b,
+        const void* input, void* data)
+{
+    hkProcessCollisionData_d0b0& cd = *(hkProcessCollisionData_d0b0*)data;
+    uint16_t skip = m_skipNextNprocessCallbacks;
+    m_skipNextNprocessCallbacks = (uint16_t)(skip - 1);
+    if (skip == 0) {
+        hkEntity_d0b0* ownerB = (hkEntity_d0b0*)hkCollidable_getOwner_d0b0(&b);
+        hkEntity_d0b0* ownerA = (hkEntity_d0b0*)hkCollidable_getOwner_d0b0(&a);
+        uint16_t delay = ownerB->m_processContactCallbackDelay;
+        if (ownerA->m_processContactCallbackDelay < ownerB->m_processContactCallbackDelay)
+            delay = ownerA->m_processContactCallbackDelay;
+        m_skipNextNprocessCallbacks = delay;
+
+        hkContactProcessEvent_d0b0 ev;
+        ev.m_bodyA = &a;
+        ev.m_bodyB = &b;
+        ev.m_collisionData = &cd;
+        ev.m_mgr = this;
+        hkContactPointProperties_d0b0** out = ev.m_props;
+        const uint8_t* ids = m_contactConstraintData.m_idToIndex.m_data;
+        hkContactPointProperties_d0b0* props = m_contactConstraintData.m_properties.m_data;
+        for (hkProcessCollisionPoint_d0b0* p = cd.m_points; p < cd.m_firstFree; ++p)
+            *out++ = props + ids[p->m_id];
+
+        hkWorldCallbackUtil_fireContactProcess_d0b0(m_world, ev);
+        if (ownerA->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactProcessInternal_d0b0(ownerA, ev);
+        if (ownerB->m_numContactListeners != 0) hkEntityCallbackUtil_fireContactProcessInternal_d0b0(ownerB, ev);
+    }
+
+    for (hkProcessCollisionPoint_d0b0* p = cd.m_points; p < cd.m_firstFree; ++p) {
+        hkContactPoint_d0b0* dst = m_contactConstraintData.m_contactPoints.m_data
+            + m_contactConstraintData.m_idToIndex.m_data[p->m_id];
+        *dst = p->m_cp;
+    }
+}
+
+// @ 0x0108d850
+struct hkSimpleConstraintContactMgrFactory_d0b0 : hkReferencedObject_d0b0 {
+    hkWorld_d0b0* m_world;
+    hkSimpleConstraintContactMgrFactory_d0b0(hkWorld_d0b0* world);
+    virtual void calcStatistics(void* collector) const;
+    virtual hkSimpleConstraintContactMgr_d0b0* createContactMgr(const hkCollidable_d0b0& a,
+            const hkCollidable_d0b0& b, const void* input);
+};
+hkSimpleConstraintContactMgrFactory_d0b0::hkSimpleConstraintContactMgrFactory_d0b0(hkWorld_d0b0* world)
+{
+    m_world = world;
+}
+
+// @ 0x0108d8a0
+struct hkDynamicsCpIdMgr_d0b0 { hkArray_d0b0<uint8_t> m_ids; void getAllUsedIds(hkArray_d0b0<uint16_t>& out) const; };
+extern "C++" void hkArrayUtil_reserveMore(void* array, int elemSize);   // @ 0x0107f530
+void hkDynamicsCpIdMgr_d0b0::getAllUsedIds(hkArray_d0b0<uint16_t>& out) const
+{
+    for (int i = 0; i < m_ids.m_size; ++i) {
+        if (m_ids.m_data[i] != 0xff) {
+            if (out.m_size == (out.m_capacityAndFlags & 0x3fffffff))
+                hkArrayUtil_reserveMore(&out, 2);
+            out.m_data[out.m_size] = (uint16_t)i;
+            out.m_size++;
+        }
+    }
+}
+
+class hkStatisticsCollector_d0b0 { public:
+    virtual ~hkStatisticsCollector_d0b0() {}
+    virtual void beginObject(const char*, int, const void*);
+    virtual void addArray(const char*, int, const void*, int, int);
+    virtual void vslot3(); virtual void vslot4(); virtual void vslot5();
+    virtual void endObject(); };
+
+// @ 0x0108d900
+void hkSimpleConstraintContactMgr_d0b0::calcStatistics(void* collector) const
+{
+    hkStatisticsCollector_d0b0* c = (hkStatisticsCollector_d0b0*)collector;
+    c->beginObject(0, 8, this);
+    if (m_contactConstraintData.m_properties.m_capacityAndFlags >= 0)
+        c->addArray("Props", 8, m_contactConstraintData.m_properties.m_data,
+                    m_contactConstraintData.m_properties.m_size * 0x14,
+                    (m_contactConstraintData.m_properties.m_capacityAndFlags & 0x3fffffff) * 0x14);
+    if (m_contactConstraintData.m_contactPoints.m_capacityAndFlags >= 0)
+        c->addArray("ContactPts", 8, m_contactConstraintData.m_contactPoints.m_data,
+                    m_contactConstraintData.m_contactPoints.m_size << 5,
+                    (m_contactConstraintData.m_contactPoints.m_capacityAndFlags & 0x3fffffff) << 5);
+    if (m_contactConstraintData.m_idToIndex.m_capacityAndFlags >= 0)
+        c->addArray("ContactIds", 8, m_contactConstraintData.m_idToIndex.m_data,
+                    m_contactConstraintData.m_idToIndex.m_size,
+                    m_contactConstraintData.m_idToIndex.m_capacityAndFlags & 0x3fffffff);
+    c->endObject();
+}
+
+class hkCollisionDispatcher_d0b0 { public:
+    uint8_t m_pad[0x19d4]; int8_t m_collisionQualityMatrix[8][8]; uint8_t m_pad2[0x1a4c - 0x19d4 - 64];
+    struct { uint16_t m_constraintPriority; uint8_t m_rest[0x3c - 2]; } m_collisionQualityInfo[1]; };
+
+// @ 0x0108d9a0
+hkSimpleConstraintContactMgr_d0b0::hkSimpleConstraintContactMgr_d0b0(hkWorld_d0b0* world, hkEntity_d0b0* bodyA, hkEntity_d0b0* bodyB)
+    : m_contactConstraintData(&m_constraint), m_constraint(1)
+{
+    m_constraint.m_data = &m_contactConstraintData;
+    m_constraint.m_entityA = bodyA;
+    m_constraint.m_entityB = bodyB;
+    m_world = world;
+    m_skipNextNprocessCallbacks = 0;
+    m_reservedContactPoints = 0;
+    m_contactConstraintData.m_pad04 = 0;
+    m_constraint.m_memSizeAndFlags = 0;
+    hkCollisionDispatcher_d0b0* d = (hkCollisionDispatcher_d0b0*)world->m_collisionDispatcher;
+    int quality = d->m_collisionQualityMatrix[(uint16_t)bodyA->m_objectQualityType][(uint16_t)bodyB->m_objectQualityType];
+    m_constraint.setPriority(d->m_collisionQualityInfo[quality].m_constraintPriority);
+}
+
+// @ 0x0108da30
+void hkSimpleConstraintContactMgr_d0b0::thunkData9()  { m_contactConstraintData.vslot9(); }
+
+// @ 0x0108da40
+void hkSimpleConstraintContactMgr_d0b0::thunkData10() { m_contactConstraintData.vslot10(); }
+
+// @ 0x0108da50
+hkSimpleConstraintContactMgr_d0b0::~hkSimpleConstraintContactMgr_d0b0()
+{
+    if (m_contactConstraintData.m_properties.m_size != 0)
+        hkWorld_removeConstraintCritical_d0b0(m_world, &m_constraint, 1);
+    m_constraint.m_entityA = 0;
+    m_constraint.m_entityB = 0;
+    m_constraint.m_data = 0;
+}
+
+class hkMemory_d0b0 { public:
+    virtual ~hkMemory_d0b0() {}
+    virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual void* allocateChunk(int nbytes, int memoryClass); };
+extern hkMemory_d0b0* g_hkMemory_d0b0;    // 0x016e4178
+
+// @ 0x0108dab0
+hkSimpleConstraintContactMgr_d0b0*
+hkSimpleConstraintContactMgrFactory_d0b0::createContactMgr(const hkCollidable_d0b0& a, const hkCollidable_d0b0& b, const void* input)
+{
+    hkEntity_d0b0* ownerA = (hkEntity_d0b0*)hkCollidable_getOwner_d0b0(&a);
+    hkEntity_d0b0* ownerB = (hkEntity_d0b0*)hkCollidable_getOwner_d0b0(&b);
+    void* mem = g_hkMemory_d0b0->allocateChunk(0x9c, 0x1f);
+    ((hkReferencedObject_d0b0*)mem)->m_memSizeAndFlags = 0x9c;
+    return new (mem) hkSimpleConstraintContactMgr_d0b0(m_world, ownerA, ownerB);
+}
+
+// ---- phantom / shape support (slice s0108d0b0) ----
+struct hkCollisionInput_d0b0 { uint8_t m_pad[8]; float m_tolerance; };
+struct hkWorldOperationQueued_d0b0 { uint8_t m_type; void* m_object; void* m_arg; };
+class hkTransform_d0b0 { public: hkVector4_d0b0 m_rot[3], m_trans; void setTransform(const hkTransform_d0b0& t); };
+class hkMotionState_d0b0 { public: uint8_t m_pad[0x40]; void setTransform(const hkTransform_d0b0& t); };
+class hkAabb_d0b0 { public: hkVector4_d0b0 m_min, m_max; };
+class hkShape_d0b0 : public hkReferencedObject_d0b0 { public:
+    virtual void vslot1(); virtual void vslot2();
+    virtual void getAabb(const hkTransform_d0b0& t, float tolerance, hkAabb_d0b0& out) const;
+    void setTransform(const hkTransform_d0b0& t); };
+class hkBool_d0b0 { public:
+    hkBool_d0b0(bool b) : m_bool(b ? 1 : 0) {}
+    operator bool() const { return m_bool != 0; }
+private: char m_bool; };
+class hkPhantom_d0b0;
+extern void __cdecl hkWorldOperationUtil_removePhantomBP_d0b0(hkWorld_d0b0*, hkPhantom_d0b0*);
+extern void __cdecl hkWorldOperationUtil_addPhantomBP_d0b0(hkWorld_d0b0*, hkPhantom_d0b0*);
+extern void __cdecl hkWorldCallbackUtil_firePhantomShapeSet_d0b0(hkWorld_d0b0*, hkPhantom_d0b0*);
+class hkPhantom_d0b0 : public hkReferencedObject_d0b0 { public:
+    hkWorld_d0b0* m_world; uint32_t m_pad0c[4]; hkShape_d0b0* m_shape; uint32_t m_pad20;
+    hkMotionState_d0b0* m_motionState; uint32_t m_pad28[1]; int32_t m_ownerOffset;
+    uint8_t m_pad30[0x58 - 0x30];
+    hkArray_d0b0<void*> m_overlapListeners; hkArray_d0b0<void*> m_phantomListeners;
+    hkPhantom_d0b0(hkShape_d0b0* shape, int kind); hkPhantom_d0b0(int finishLoaded);
+    void updateBroadPhase(const hkAabb_d0b0& aabb);
+    void firePhantomShapeSet();
+    int fireCollidableAdded(const void* collidable);
+    void fireCollidableRemoved(const void* collidable, hkBool_d0b0);
+    void calcContentStatistics(hkStatisticsCollector_d0b0* c) const; };
+class hkShapePhantom_d0b0 : public hkPhantom_d0b0 { public:
+    hkTransform_d0b0 m_transform;
+    hkShapePhantom_d0b0(hkShape_d0b0* shape, const hkTransform_d0b0& t);
+    void setTransform(const hkTransform_d0b0& t);
+    void setPosition(const hkVector4_d0b0& p, float extraTolerance);
+    virtual void calcAabb(hkAabb_d0b0& out);
+    virtual int setShape(hkShape_d0b0* shape); };
+class hkAabbPhantom_d0b0 : public hkPhantom_d0b0 { public:
+    hkAabb_d0b0 m_aabb;
+    hkArray_d0b0<void*> m_overlappingCollidables;
+    hkAabbPhantom_d0b0(const hkAabb_d0b0& aabb, uint32_t collisionFilterInfo);
+    hkAabbPhantom_d0b0(int finishLoaded);
+    virtual hkAabb_d0b0& calcAabb(hkAabb_d0b0& out);
+    void setAabb(const hkAabb_d0b0& aabb);
+    virtual hkBool_d0b0 isOverlappingCollidableAdded(const void* c);
+    virtual void removeOverlappingCollidable(void* c);
+    virtual void addOverlappingCollidable(void* c);
+    virtual void calcStatistics(hkStatisticsCollector_d0b0* c) const; };
+
+// @ 0x0108db50
+void hkShapePhantom_d0b0::setTransform(const hkTransform_d0b0& t)
+{
+    ((hkMotionState_d0b0*)&m_transform)->setTransform(t);
+    if (m_world) {
+        hkAabb_d0b0 aabb;
+        float halfTol = ((hkCollisionInput_d0b0*)m_world->m_collisionInput)->m_tolerance * 0.5f;
+        m_shape->getAabb(t, halfTol, aabb);
+        updateBroadPhase(aabb);
+    }
+}
+
+// @ 0x0108dbb0
+void hkShapePhantom_d0b0::setPosition(const hkVector4_d0b0& p, float extraTolerance)
+{
+    m_transform.m_trans = p;
+    if (m_world) {
+        hkAabb_d0b0 aabb;
+        float tol = (float)((double)((hkCollisionInput_d0b0*)m_world->m_collisionInput)->m_tolerance * 0.5
+                    + (double)extraTolerance);
+        m_shape->getAabb(m_transform, tol, aabb);
+        updateBroadPhase(aabb);
+    }
+}
+
+// @ 0x0108dc20
+void hkShapePhantom_d0b0::calcAabb(hkAabb_d0b0& out)
+{
+    float halfTol = ((hkCollisionInput_d0b0*)m_world->m_collisionInput)->m_tolerance * 0.5f;
+    m_shape->getAabb(m_transform, halfTol, out);
+}
+
+// @ 0x0108dc50
+int hkShapePhantom_d0b0::setShape(hkShape_d0b0* shape)
+{
+    if (m_world && m_world->m_criticalOperationsLockCount != 0) {
+        hkWorldOperationQueued_d0b0 op;
+        op.m_type = 5;
+        op.m_object = this;
+        op.m_arg = shape;
+        m_world->queueOperation(op);
+        return 0;
+    }
+    if (m_world) {
+        m_world->m_criticalOperationsLockCount++;
+        hkWorldOperationUtil_removePhantomBP_d0b0(m_world, this);
+    }
+    hkShape_d0b0* old = m_shape;
+    if (old && old->m_memSizeAndFlags != 0) {
+        if (--old->m_referenceCount == 0)
+            delete old;
+    }
+    m_shape = shape;
+    if (shape->m_memSizeAndFlags != 0) shape->m_referenceCount++;
+    if (m_world) hkWorldCallbackUtil_firePhantomShapeSet_d0b0(m_world, this);
+    firePhantomShapeSet();
+    if (m_world) {
+        hkWorldOperationUtil_addPhantomBP_d0b0(m_world, this);
+        hkWorld_d0b0* w = m_world;
+        if (--w->m_criticalOperationsLockCount == 0 && w->m_pendingOperationsCount != 0
+            && w->m_pendingOperationsInProgress == 0)
+            w->attemptToExecutePendingOperations();
+    }
+    return 1;
+}
+
+// @ 0x0108dd40
+hkShapePhantom_d0b0::hkShapePhantom_d0b0(hkShape_d0b0* shape, const hkTransform_d0b0& t)
+    : hkPhantom_d0b0(shape, 2)
+{
+    m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    m_phantomListeners.m_data = 0; m_phantomListeners.m_size = 0; m_phantomListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    m_ownerOffset = -28;
+    m_motionState = (hkMotionState_d0b0*)&m_transform;
+    ((hkMotionState_d0b0*)&m_transform)->setTransform(t);
+}
+
+// @ 0x0108dd90
+hkAabb_d0b0& hkAabbPhantom_d0b0::calcAabb(hkAabb_d0b0& out)
+{
+    const uint32_t* src = (const uint32_t*)&m_aabb;
+    uint32_t* dst = (uint32_t*)&out;
+    for (int i = 0; i < 8; i++) dst[i] = src[i];
+    return out;
+}
+
+// @ 0x0108dde0
+void hkAabbPhantom_d0b0::setAabb(const hkAabb_d0b0& aabb)
+{
+    m_aabb.m_min.m_x = aabb.m_min.m_x;
+    hkAabb_d0b0& target = m_aabb;
+    target.m_min.m_y = aabb.m_min.m_y;
+    target.m_min.m_z = aabb.m_min.m_z;
+    target.m_min.m_w = aabb.m_min.m_w;
+    target.m_max.m_x = aabb.m_max.m_x;
+    target.m_max.m_y = aabb.m_max.m_y;
+    target.m_max.m_z = aabb.m_max.m_z;
+    target.m_max.m_w = aabb.m_max.m_w;
+    updateBroadPhase(target);
+}
+
+// @ 0x0108de30
+hkBool_d0b0 hkAabbPhantom_d0b0::isOverlappingCollidableAdded(const void* c)
+{
+    for (int i = 0; i < m_overlappingCollidables.m_size; ++i)
+        if (m_overlappingCollidables.m_data[i] == c) return hkBool_d0b0(true);
+    return hkBool_d0b0(false);
+}
+
+static __forceinline int hkIndexOf_d0b0_de70(void* const* data, int size, const void* t)
+{
+    for (int i = 0; i < size; ++i) if (data[i] == t) return i;
+    return -1;
+}
+
+// @ 0x0108de70
+void hkAabbPhantom_d0b0::removeOverlappingCollidable(void* c)
+{
+    int idx = hkIndexOf_d0b0_de70(m_overlappingCollidables.m_data, m_overlappingCollidables.m_size, c);
+    fireCollidableRemoved(c, idx >= 0);
+    if (idx >= 0)
+        m_overlappingCollidables.m_data[idx] = m_overlappingCollidables.m_data[--m_overlappingCollidables.m_size];
+}
+
+// @ 0x0108dee0
+void hkAabbPhantom_d0b0::addOverlappingCollidable(void* c)
+{
+    if (fireCollidableAdded(c) == 0) {
+        hkArray_d0b0<void*>& a = m_overlappingCollidables;
+        if (a.m_size == (a.m_capacityAndFlags & 0x3fffffff))
+            hkArrayUtil_reserveMore(&a, 4);
+        a.m_data[a.m_size] = c;
+        a.m_size++;
+    }
+}
+
+// @ 0x0108df30
+void hkAabbPhantom_d0b0::calcStatistics(hkStatisticsCollector_d0b0* c) const
+{
+    c->beginObject("AabbPhantom", 2, this);
+    calcContentStatistics(c);
+    if ((m_overlappingCollidables.m_capacityAndFlags & 0x80000000) == 0)
+        c->addArray("OvrlpCollPtr", 8, m_overlappingCollidables.m_data,
+                    m_overlappingCollidables.m_size << 2,
+                    (m_overlappingCollidables.m_capacityAndFlags & 0x3fffffff) * 4);
+    c->endObject();
+}
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct hkFinishLoadedObjectFlag_d0b0 { int m_finishing; };
+struct hkWorldObjectFinishLoadedView_d0b0 { void FinishLoaded(hkFinishLoadedObjectFlag_d0b0 flag); };
+extern "C" char g_149e51c[];
+struct hkAabbPhantomVtblView_d0b0 { void* m_vtbl; };
+
+// @ 0x0108df90
+void hkAabbPhantom_constructFinishLoaded(hkAabbPhantom_d0b0* self)
+{
+    if (self == 0)
+        return;
+    hkFinishLoadedObjectFlag_d0b0 flag;
+    flag.m_finishing = 1;
+    ((hkWorldObjectFinishLoadedView_d0b0*)self)->FinishLoaded(flag);
+    self->m_overlapListeners.m_data = 0;
+    self->m_overlapListeners.m_size = 0;
+    _ReadWriteBarrier();
+    self->m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    self->m_phantomListeners.m_data = 0;
+    self->m_phantomListeners.m_size = 0;
+    self->m_phantomListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    ((hkAabbPhantomVtblView_d0b0*)self)->m_vtbl = g_149e51c;
+    self->m_overlappingCollidables.m_data = 0;
+    self->m_overlappingCollidables.m_size = 0;
+    self->m_overlappingCollidables.m_capacityAndFlags = (int32_t)0x80000000;
+}
+
+// @ 0x0108dfe0
+hkAabbPhantom_d0b0::hkAabbPhantom_d0b0(const hkAabb_d0b0& aabb, uint32_t collisionFilterInfo)
+    : hkPhantom_d0b0((hkShape_d0b0*)0, 2)
+{
+    m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    m_phantomListeners.m_data = 0; m_phantomListeners.m_size = 0; m_phantomListeners.m_capacityAndFlags = (int32_t)0x80000000;
+    m_ownerOffset = -28;
+    m_overlappingCollidables.m_data = 0; m_overlappingCollidables.m_size = 0;
+    m_overlappingCollidables.m_capacityAndFlags = (int32_t)0x80000000;
+    m_aabb = aabb;
+    ((uint32_t*)this)[0x0e] = collisionFilterInfo;
+}
+
+// ---- remaining slices: e080 / d0b0 / eb30 / f3e0 / f400 / fb10 ----
+extern "C" char g_149e34c[];
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue_e550(unsigned long);
+extern unsigned long g_hkThreadMemoryTls_e550;
+class hkThreadMemoryE550 { public: void deallocateChunk(void*, int, int); };
+class hkPhantomListenerE550 { public: virtual void vslot4(); };
+extern void hkWorldObject_dtor_e550(void*);
+
+// @ 0x0108e550
+struct hkPhantomE550 {
+    void* m_vptr; uint16_t m_memSizeAndFlags; uint16_t m_referenceCount;
+    void* m_world; uint8_t m_pad[0x4c];
+    hkArray_s0108_e080<void*> m_overlapListeners;
+    hkArray_s0108_e080<void*> m_phantomListeners;
+    ~hkPhantomE550();
+};
+hkPhantomE550::~hkPhantomE550()
+{
+    m_vptr = g_149e34c;
+    for (int i = m_phantomListeners.m_size - 1; i >= 0; --i) {
+        void* l = m_phantomListeners.m_data[i];
+        if (l) ((hkPhantomListenerE550*)l)->vslot4();
+    }
+    if (m_phantomListeners.m_capacityAndFlags >= 0) {
+        void* tls = TlsGetValue_e550(g_hkThreadMemoryTls_e550);
+        ((hkThreadMemoryE550*)tls)->deallocateChunk(m_phantomListeners.m_data,
+            (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+    }
+    if (m_overlapListeners.m_capacityAndFlags >= 0) {
+        void* tls = TlsGetValue_e550(g_hkThreadMemoryTls_e550);
+        ((hkThreadMemoryE550*)tls)->deallocateChunk(m_overlapListeners.m_data,
+            (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+    }
+    hkWorldObject_dtor_e550(this);
+}
+
+extern void hkWorld_broadPhaseBusy_e680(void*);
+extern void hkWorld_enterBroadPhase_e680(void*);
+extern unsigned hkWorld_numCollidables_e680(void*);
+extern void hkBroadPhaseNotify_e680(void*);
+struct HK_BroadPhaseMsg_e680 { int m_kind; void* m_self; const void* m_aabb; };
+
+// @ 0x0108e680
+void hkPhantom_d0b0::updateBroadPhase(const hkAabb_d0b0& aabb)
+{
+    hkWorld_d0b0* world = m_world;
+    if (world == 0)
+        return;
+    if ((world->m_criticalOperationsLockCount & 0x8c) != 0) {
+        HK_BroadPhaseMsg_e680 msg;
+        msg.m_kind = 0x11;
+        msg.m_self = this;
+        msg.m_aabb = &aabb;
+        hkBroadPhaseNotify_e680(&msg);
+        return;
+    }
+    hkWorld_enterBroadPhase_e680(world);
+    unsigned n = hkWorld_numCollidables_e680(world);
+    (void)n;
+    hkWorldOperationUtil_addPhantomBP_d0b0(world, this);
+}
+
+struct hkBoolE970 { unsigned char m_bool; };
+struct WheelBoolE970 { unsigned char m_bool; WheelBoolE970() {} };
+struct WheelAxisE970 { float x, y, z, w; };
+static float WheelAbsE970(float v) { return (float)fabs(v); }
+static __forceinline float WheelLengthSquaredE970(const WheelAxisE970& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float WheelDotE970(const WheelAxisE970& a, const WheelAxisE970& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+extern "C" WheelBoolE970 __cdecl WheelEqualE970(float, float, float);
+struct hkWheelConstraintDataE970 {
+    float m_pad04[7]; float m_ref[8]; float m_axisA[4], m_axisB[4], m_axisC[4], m_axisD[4], m_vecE[4];
+    float m_min, m_max; char m_pad98[4];
+    virtual hkBoolE970 isValid() const;
+};
+
+// @ 0x0108e970
+hkBoolE970 hkWheelConstraintDataE970::isValid() const
+{
+    hkBoolE970 result;
+    if (!(WheelAbsE970(WheelDotE970(*(const WheelAxisE970*)m_axisD, *(const WheelAxisE970*)m_axisC)) < 1e-05f)) {
+        result.m_bool = 0; return result;
+    }
+    if (!(WheelAbsE970(WheelDotE970(*(const WheelAxisE970*)m_axisA, *(const WheelAxisE970*)m_axisB)) < 1e-05f)) {
+        result.m_bool = 0; return result;
+    }
+    if (!(WheelAbsE970(WheelLengthSquaredE970(*(const WheelAxisE970*)m_axisD) - 1.0f) < 1e-05f)) {
+        result.m_bool = 0; return result;
+    }
+    if (!(WheelAbsE970(WheelLengthSquaredE970(*(const WheelAxisE970*)m_axisA) - 1.0f) < 1e-05f)) {
+        result.m_bool = 0; return result;
+    }
+    if (!(WheelAbsE970(WheelLengthSquaredE970(*(const WheelAxisE970*)m_axisC) - 1.0f) < 1e-05f)) {
+        result.m_bool = 0; return result;
+    }
+    if (!WheelEqualE970(WheelLengthSquaredE970(*(const WheelAxisE970*)m_ref), 1.0f, 1e-05f).m_bool) {
+        result.m_bool = 0; return result;
+    }
+    if (!WheelEqualE970(WheelLengthSquaredE970(*(const WheelAxisE970*)m_vecE), 1.0f, 1e-05f).m_bool) {
+        result.m_bool = 0; return result;
+    }
+    if (m_min > m_max) {
+        result.m_bool = 0; return result;
+    }
+    result.m_bool = 1;
+    return result;
+}
+
+// @ 0x0108eb30
+struct hkWheelConstraintDataEb30 {
+    float m_pad04[7]; float m_ref[8]; float m_axisA[4], m_axisB[4], m_axisC[4], m_axisD[4], m_vecE[4];
+    float m_min, m_max; char m_pad98[4];
+    virtual void buildJacobian(void* in, void* out);
+};
+extern void hkWheelBeginConstraintsEb30(void*, void*);
+extern void hkWheelEndConstraintsEb30(void*, void*);
+void hkWheelConstraintDataEb30::buildJacobian(void* in, void* out)
+{
+    hkWheelBeginConstraintsEb30(in, out);
+    hkWheelEndConstraintsEb30(in, out);
+}
+
+extern "C" unsigned char g_014a1838_f3e0[];
+struct C_01098140_f3e0 { void FUN_01098140(unsigned int, unsigned int); };
+
+// @ 0x0108f3e0
+extern "C" int __fastcall FUN_0108f3e0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1009;
+    t1000 = (int)((int)(a8));
+    t1003 = (int)((int)(self));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(t1003);
+    ((C_01098140_f3e0*)(t1005))->FUN_01098140((unsigned int)(t1004), (unsigned int)(t1000));
+    *(int*)((char*)(t1003)) = (int)((int)g_014a1838_f3e0);
+    t1009 = (int)(t1003);
+    return (int)(t1009);
+}
+
+extern void* kVtbl14a1838_f400[];
+struct S_0108f400_f400 { void* vtbl; short f4; short f6; };
+
+// @ 0x0108f400
+void FUN_0108f400(S_0108f400_f400* p)
+{
+    if (p) {
+        p->f6 = 1;
+        p->vtbl = kVtbl14a1838_f400;
+    }
+}
+
+// @ 0x0108f420
+struct hkStabilizedBoxMotionF420 {
+    void* m_vptr; uint8_t m_body[0x200];
+    void applyAccumulator(void* stepInfo, void* prevAcc);
+};
+extern void hkSphereMotion_applyAccumulator_f420(void*, void*, void*);
+void hkStabilizedBoxMotionF420::applyAccumulator(void* stepInfo, void* prevAcc)
+{
+    hkSphereMotion_applyAccumulator_f420(this, stepInfo, prevAcc);
+}
+
+struct hkVector4F950 { float x, y, z, w; };
+struct hkTransformF950 { hkVector4F950 m_rot[3], m_trans; };
+struct hkConstraintQueryInF950 {
+    uint8_t m_pad[0x10]; hkTransformF950* m_transformA; hkTransformF950* m_transformB;
+    void* m_constraintRuntime; void* m_constraintInstance; float m_rhsFactor, m_virtMassFactor; };
+struct hkConstraintQueryOutF950 { uint8_t m_pad[0x20]; void* m_jacobians; void* m_jacobianSchemas; };
+struct hk1dLinearBilateralConstraintInfoF950 {
+    hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; };
+extern const hkVector4F950 g_identityBasis_015b9b20_f950;
+extern "C" void _hkBeginConstraintsF950(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, void*, int);
+extern "C" void hk1dLinearBilateralConstraintBuildJacobianF950(const hk1dLinearBilateralConstraintInfoF950&,
+        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+extern "C" void _hkReplacePreviousRhsF950(float, const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, int);
+static __forceinline void Copy4F950(hkVector4F950& out, const hkVector4F950& in)
+{ out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
+static __forceinline void Sub4F950(hkVector4F950& out, const hkVector4F950& a, const hkVector4F950& b)
+{ out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; out.w = a.w - b.w; }
+static __forceinline float NormalizeWithLengthF950(hkVector4F950& v)
+{
+    float lengthSquared = v.z * v.z;
+    lengthSquared += v.y * v.y;
+    lengthSquared += v.x * v.x;
+    const float length = sqrtf(lengthSquared);
+    const float inverse = 1.0f / length;
+    v.x *= inverse; v.y *= inverse; v.z *= inverse; v.w *= inverse;
+    return length;
+}
+struct hkStiffSpringConstraintDataF950 {
+    void* m_vptr; uint32_t m_pad[1]; float m_springLength;
+    hkVector4F950 m_pivotInA, m_pivotInB;
+    virtual void buildJacobian(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+};
+
+// @ 0x0108f950
+void hkStiffSpringConstraintDataF950::buildJacobian(const hkConstraintQueryInF950& in, hkConstraintQueryOutF950& out)
+{
+    _hkBeginConstraintsF950(in, out, in.m_constraintRuntime, 8);
+    hk1dLinearBilateralConstraintInfoF950 lin;
+    lin.m_pivotA = *(const hkVector4F950*)((const char*)in.m_transformA + 0x30);
+    lin.m_pivotB = *(const hkVector4F950*)((const char*)in.m_transformB + 0x30);
+    hkVector4F950 direction;
+    Sub4F950(direction, lin.m_pivotA, lin.m_pivotB);
+    float length = NormalizeWithLengthF950(direction);
+    if (length > 0.0f) Copy4F950(lin.m_constrainedDofW, direction);
+    else { Copy4F950(lin.m_constrainedDofW, g_identityBasis_015b9b20_f950); length = 0.0f; }
+    hk1dLinearBilateralConstraintBuildJacobianF950(lin, in, out);
+    _hkReplacePreviousRhsF950(m_springLength - length, in, out, 1);
+}
+
+struct hkConstraintInfoFaa0 { int m_numSolverResults, m_sizeOfSchema, m_sizeOfRuntime, m_numSolverResults2; };
+struct hkStiffSpringChainDataFaa0 {
+    void* m_vptr; uint8_t m_pad[8]; void* m_infosData; int m_infosSize, m_infosCapacity;
+    float m_tau, m_damping, m_cfm;
+    virtual void getConstraintInfo(hkConstraintInfoFaa0& info) const;
+};
+
+// @ 0x0108faa0
+void hkStiffSpringChainDataFaa0::getConstraintInfo(hkConstraintInfoFaa0& info) const
+{
+    info.m_sizeOfSchema = 0;
+    info.m_numSolverResults2 = 0;
+    info.m_numSolverResults = 0;
+    info.m_sizeOfRuntime = 0x18;
+    int n = m_infosSize;
+    info.m_sizeOfRuntime = n * 4 + 0x2c;
+    info.m_sizeOfSchema = (n * 0x40 + 0x13) & ~0xf;
+    info.m_numSolverResults2 = n;
+}
+
+struct hkArrayFb10 { void* m_data; int m_size; int m_capacityAndFlags; };
+extern "C" char g_14a195c[];
+extern "C" char g_13ef094[];
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue_fb10(unsigned long);
+extern unsigned long g_hkThreadMemoryTls_fb10;
+class hkThreadMemoryFb10 { public: void deallocateChunk(void*, int, int); };
+class hkMemoryFb10 { public: static hkMemoryFb10* s_instance; void deallocateChunk(void*, int, int); void* allocateChunk(int, int); };
+struct hkStiffSpringChainDataFb10 {
+    void* m_vptr; uint16_t m_memSizeAndFlags; uint16_t m_referenceCount;
+    hkArrayFb10 m_atoms;
+    void* scalarDeletingDtor(unsigned int flags);
+};
+
+// @ 0x0108fb10
+void hkStiffSpringChainData_ctor(hkStiffSpringChainDataFb10* self)
+{
+    if (self != 0) {
+        self->m_referenceCount = 1;
+        self->m_vptr = g_14a195c;
+        self->m_atoms.m_data = 0;
+        self->m_atoms.m_size = 0;
+        self->m_atoms.m_capacityAndFlags = (int)0x80000000;
+    }
+}
+
+// @ 0x0108fb40
+void* hkStiffSpringChainDataFb10::scalarDeletingDtor(unsigned int flags)
+{
+    m_vptr = g_14a195c;
+    _ReadWriteBarrier();
+    if ((m_atoms.m_capacityAndFlags & 0x80000000u) == 0) {
+        hkThreadMemoryFb10* tm = (hkThreadMemoryFb10*)TlsGetValue_fb10(g_hkThreadMemoryTls_fb10);
+        tm->deallocateChunk((void*)m_atoms.m_data, (m_atoms.m_capacityAndFlags & 0x3fffffff) * 0x30, 0x14);
+    }
+    m_vptr = g_13ef094;
+    if (flags & 1) {
+        int n = (int)(uint16_t)m_memSizeAndFlags;
+        hkMemoryFb10::s_instance->deallocateChunk(this, n, 0x29);
+    }
+    return this;
+}
+
+// @ 0x0108fba0
+void hkStiffSpringChainDataFb10_buildJacobian(hkStiffSpringChainDataFb10* self, void* in, void* out)
+{
+    (void)self;
+    extern void _hkBeginConstraintsFb10(void*, void*, void*, int);
+    extern void _hkEndConstraintsFb10(void*, void*);
+    _hkBeginConstraintsFb10(in, out, 0, 8);
+    _hkEndConstraintsFb10(in, out);
+}
+
+extern "C" const float g_identityPos_016e42d0_fb10[4];
+extern "C" const float g_identityQuat_015b9b50_fb10[4];
+extern "C" char g_149df90_fb10[];
+struct hkVector4Ff50 { float x, y, z, w; };
+struct hkQuaternionFf50 { float x, y, z, w; };
+struct hkSphereMotionFf50 { hkSphereMotionFf50(const hkVector4Ff50&, const hkQuaternionFf50&); };
+struct hkMotionFf50 { void* m_vptr; uint8_t m_pad[0xe8]; };
+extern void hkString_memCpy_fb10(char*, const char*, int);
+struct hkStabilizedSphereMotionExFf50 {
+    void* m_vptr; uint16_t m_memSizeAndFlags; uint16_t m_referenceCount; uint8_t m_body[0xe8];
+    hkMotionFf50* clone() const;
+};
+
+// @ 0x0108ff50
+hkMotionFf50* hkStabilizedSphereMotionExFf50::clone() const
+{
+    hkStabilizedSphereMotionExFf50* p = (hkStabilizedSphereMotionExFf50*)hkMemoryFb10::s_instance->allocateChunk(0xf0, 0x2b);
+    p->m_memSizeAndFlags = 0xf0;
+    new (p) hkSphereMotionFf50(*(const hkVector4Ff50*)&g_identityPos_016e42d0_fb10,
+                                *(const hkQuaternionFf50*)&g_identityQuat_015b9b50_fb10);
+    p->m_vptr = g_149df90_fb10;
+    hkString_memCpy_fb10((char*)p + 8, (const char*)this + 8, 0xe8);
+    return (hkMotionFf50*)p;
+}
+
+// @ 0x0108ffc0
+void hkStabilizedSphereMotionEx_applyAccumulator(void* self, void* stepInfo, void* prevAcc)
+{
+    hkSphereMotion_applyAccumulator_f420(self, stepInfo, prevAcc);
 }
