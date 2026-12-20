@@ -10,3 +10,4 @@
 0093e220 65 complete; SetDouble (type 0xe, fld/fstp copy): Construct call restored; equiv PASS; flags /O2 /MD /Gy /EHsc /TP; ax-vs-dx scheduling differs
 0093e470 165 regalloc: 26 differing lines left with eastl's hashtable insert; retail also reserves one more stack word. Earlier: complete; EASTL hashtable insert (rehash on grow + node alloc)
 0093e5f0 8348 complete EA::Variant default type proc (destruct/construct/convert matrix); flags /O2 /MD /Gy /TP /arch:SSE /GS-; register choice (esi/edi), shared temp slots (frame 0x174 vs 0x3ac) and block merging differ
+00939d40 690 regalloc: constants now name their retail addresses (g_143ea90 g_13ef548 g_13ec5b4 g_13f1f0c g_1485720), signed int64 to double like retail; cl does the float math on x87 where retail uses SSE (needs /fp:fast flags for the whole file)

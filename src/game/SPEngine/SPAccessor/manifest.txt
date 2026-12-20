@@ -28,3 +28,6 @@
 ../src/game/SPEngine/SPAccessor.cpp  _StatusDisplay  0067de40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  _IDGenerator_0067de60  0067de60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  _OnlineSystem  0067de90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?TextureManager@SP@@YA_NHHHH@Z  00fba2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?FUN_00b32970@@YAXIH@Z  00b32970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?FUN_00b32b20@@YAXXZ  00b32b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

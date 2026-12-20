@@ -35,3 +35,13 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ??0PFRecordWrite@@QAE@IIABVKey@ResourceMan@EA@@PAUDatabasePackedFile@@@Z  008dcea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetManager@DatabaseDirectoryFiles_s008d_62f0@ResourceMan@EA@@QAE_N_NPAVManager_s008d_62f0@23@0@Z  008d62f0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?DoInsertValue@RecordVector_008d4520@@QAEXPAURecord_008d4520@@ABU2@@Z  008d4520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?Shutdown@InputMan@Input@EA@@QAE_NXZ  008d20c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetConfig@InputMan@Input@EA@@QAEXHM@Z  008d2110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?GetDeviceByType@InputMan@Input@EA@@QAEPAXHI@Z  008d2250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetDeviceChangeCallback@InputMan@Input@EA@@QAEPAXPAXH0@Z  008d2290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FireDeviceChangeCallback@InputMan@Input@EA@@QAEXHH@Z  008d22b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetPollCompletionCallback@InputMan@Input@EA@@QAEPAXPAXH0@Z  008d22d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?SetEventCallback@InputMan@Input@EA@@QAEPAXIPAX0@Z  008d22f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FireEventCallback@InputMan@Input@EA@@QAEXPAX@Z  008d2310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4680@@YAXPAUGlyphKey_8d4680@@0HUGlyphLess_8d4680@@@Z  008d4680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  @FUN_008d6410@8  008d6410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

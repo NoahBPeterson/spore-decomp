@@ -6,3 +6,4 @@
 0113b810 162 complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (400 valid, 100% cov); float pi constant (3.1415927f) + sign-bit negation match; residual diff is /LTCG scheduling
 0113baf0 37 complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (207 valid, 100% cov); cl reloads the list head instead of cmp [mem],0
 0113ba30  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py
+0113e110  139  Dac_CmdA (rate selector, indexes 0x15bf51c) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (373 valid, 17.4% coverage)

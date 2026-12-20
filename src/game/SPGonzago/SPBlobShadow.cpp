@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include "EA/ArgScript/cArguments.h"
 #include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "cSPVector3.h"
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
@@ -194,6 +195,22 @@ struct MapValue<K, M, false> {
 };
 template <class K, class M> struct MapValuePadded { enum { value = 1 }; };
 template <> struct MapValuePadded<uint32_t, float> { enum { value = 0 }; };
+
+// items for the HashMap<ThreadedPtr, int> instantiation at 0x0041d1f0
+struct ThreadedObject_s0041d1f0 {
+    void* mVtbl;
+    long  mnRefCount;
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();
+};
+struct ThreadedPtr {
+    ThreadedObject_s0041d1f0* mp;
+    ThreadedPtr() : mp(0) {}
+    ThreadedPtr(const ThreadedPtr& o) { mp = o.mp; if (mp) mp->AddRef(); }
+    ~ThreadedPtr() { InlineScratch<3>(); if (mp) mp->Release(); }
+};
+template <> struct MapValuePadded<ThreadedPtr, int> { enum { value = 0 }; };
+
 template <class K, class M>
 struct HashMap {
     typedef MapValue<K, M, (MapValuePadded<K, M>::value != 0)> value_type;
@@ -400,6 +417,9 @@ FlagObject::FlagObject(void* arg)
 {
     Setup(0, FlagTag(), FlagTag(), FlagTag(), FlagTag(), FlagTag(), arg);
 }
+
+// @ 0x0041d1f0 ??A?$HashMap@UThreadedPtr@@H@@QAEAAHABUThreadedPtr@@@Z
+template struct HashMap<ThreadedPtr, int>;
 
 // @ 0x0041d2c0 ??A?$HashMap@IM@@QAEAAMABI@Z
 template struct HashMap<uint32_t, float>;
@@ -726,15 +746,24 @@ extern "C" rw::math::fpu::Matrix33Template<float, 0>* __cdecl Matrix3_Transposed
     return out;
 }
 
-// 0x00537d90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00537d90/s00537d90_lifted.cpp
-void cSPSkinPaintParticleEffect::InitParticles(void* a, void* b, void* c)
+// byte-exact form of 0x00537d90 (lifted from retail's machine code)
+struct C_00434040_s00537d90 { int FUN_00434040(); };
+struct C_00537dc0_s00537d90 { void FUN_00537dc0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00537d90 {
+    int dead0[12];
+    int v_l60[14];
+};
+#pragma pack(pop)
+
+struct D_00537d90 { void FUN_00537d90(int a4, int a8, int a12); };
+// @ 0x00537d90
+void D_00537d90::FUN_00537d90(int a4, int a8, int a12)
 {
-    (void)a;
-    (void)b;
-    (void)c;
-    cSPTransform t;
-    mTransform = t;
-    mFlag = false;
+    Fr0_00537d90 fb;
+    ((C_00537dc0_s00537d90*)((int)this + 12))->FUN_00537dc0((unsigned int)((C_00434040_s00537d90*)(int)&fb.v_l60)->FUN_00434040());
+    *(unsigned char*)((char*)(int)this + 68) = (unsigned char)0;
+    return;
 }
 
 // @ 0x00537dc0 ??4cSPTransform@@QAEAAU0@ABU0@@Z
@@ -757,4 +786,53 @@ cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 bool Host_00537ea0::IsUsable()
 {
     return !mFlag44 || ((cPaintSystemBusyView*)GetMgrInline())->IsEffectRunning();
+}
+
+// byte-exact 0x00537f40: EA::Swarm::cTransform::PreTransformBy
+struct V3_538 { float v[3]; };
+struct M9_538 { float m[9]; };
+V3_538* MulVecFloat(V3_538* out, const V3_538& a, const float& s);   // 0x0041dca0
+V3_538* MulVecMat(V3_538* out, const V3_538& a, const M9_538& b);    // 0x0041daf0
+void VecAdd(V3_538* dst, const V3_538& src);                          // 0x0041ddb0
+M9_538* MulMat(M9_538* out, const M9_538& a, const M9_538& b);        // 0x0041de20
+
+// @ 0x00537f40 ?PreTransformBy@cTransform@Swarm@EA@@QAEXABU123@@Z
+void EA::Swarm::cTransform::PreTransformBy(const EA::Swarm::cTransform& x)
+{
+    struct PreTemps { M9_538 mm; V3_538 v2; V3_538 v; };
+    PreTemps t;
+    VecAdd((V3_538*)&mTranslation,
+           *MulVecMat(&t.v2, *MulVecFloat(&t.v, *(const V3_538*)&x.mTranslation, mScale),
+                      *(const M9_538*)&mRotation));
+    *(M9_538*)&mRotation = *MulMat(&t.mm, *(const M9_538*)&x.mRotation, *(const M9_538*)&mRotation);
+    mScale = mScale * x.mScale;
+    mFlags |= x.mFlags;
+    mModificationCount++;
+}
+
+// byte-exact 0x00538000: lifted copy constructor
+struct C_0041cb40_s00538000 { void FUN_0041cb40(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00538000 {
+    int dead0[11];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00538000 { int FUN_00538000(int a4); };
+// @ 0x00538000
+int D_00538000::FUN_00538000(int a4)
+{
+    Fr0_00538000 fb;
+    *(unsigned short*)(char*)(int)this = (unsigned short)(unsigned short)*(unsigned short*)(char*)a4;
+    *(unsigned short*)((char*)(int)this + 2) = (unsigned short)(unsigned short)*(unsigned short*)((char*)a4 + 2);
+    fb.v_l12 = a4 + 4;
+    fb.v_l8 = (int)this + 4;
+    *(float*)(char*)fb.v_l8 = *(float*)(char*)fb.v_l12;
+    *(float*)((char*)fb.v_l8 + 4) = *(float*)((char*)fb.v_l12 + 4);
+    *(float*)((char*)fb.v_l8 + 8) = *(float*)((char*)fb.v_l12 + 8);
+    *(float*)((char*)(int)this + 16) = *(float*)((char*)a4 + 16);
+    ((C_0041cb40_s00538000*)((int)this + 20))->FUN_0041cb40((unsigned int)(a4 + 20));
+    return (int)this;
 }

@@ -5,6 +5,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_149c85c[];
 extern "C" char g_149c894[];
+extern "C" char g_149c8b0[];
+extern "C" char g_149c8dc[];
+extern "C" char g_13ef094[];
 
 #include "game/types.h"
 #include <malloc.h>
@@ -108,6 +111,10 @@ template<class KEY> inline int hkPointerMapBase<KEY>::findIndex(KEY k) const
 }
 template<> void hkPointerMapBase<unsigned long>::FUN_0107e5b0(int numElements);
 template<> void hkPointerMapBase<unsigned __int64>::FUN_0107e5d0(int numElements);
+// Explicit specializations defined further down (migrated from match/slices).
+template<> Dummy* hkPointerMapBase<unsigned __int64>::findKey(unsigned __int64 k) const;
+template<> void hkPointerMapBase<unsigned __int64>::insert(unsigned __int64 k, unsigned __int64 v);
+template<> void hkPointerMapBase<unsigned __int64>::resizeTable(int newSize);
 template class hkPointerMapBase<unsigned long>;
 template class hkPointerMapBase<unsigned __int64>;
 extern void* g_hkStreambufFactorySingleton;   // 0x016e42b4
@@ -368,6 +375,16 @@ public:
 	hkBool_s0107 m_ownsFile;                           // 0x0c
 	void* scalar_deleting_dtor(unsigned char flags);
 };
+// The stdio reader's layout: hkReferencedObject (0x00..0x07), m_markPos (0x08),
+// m_file (0x0c), m_ok (0x10).
+class hkStdioStreamReader_s0107 : public hkSeekableStreamReader_s0107
+{
+public:
+	hkStdioStreamReader_s0107(const char* name);                 // 0x0107e700
+	void* scalar_deleting_dtor(unsigned char flags);              // 0x0107e7e0
+	FILE* m_file;                                                 // 0x0c
+	hkBool_s0107 m_ok;                                            // 0x10
+};
 class hkBufferedStreamWriter_s0107 : public hkStreamWriter_s0107
 {
 public:
@@ -395,7 +412,10 @@ public:
 	hkOstream_s0107& operator<<(char c);
 	__declspec(noinline) hkOstream_s0107& operator<<(const char* s);
 	hkOstream_s0107& operator<<(int i);
+	hkOstream_s0107& operator<<(unsigned int u);       // 0x0107eed0
 	void printf(const char* fmt, ...);
+	void* scalar_deleting_dtor(unsigned int flags);    // 0x0107f000
+	static void operator delete(void* p);
 	hkStreamWriter_s0107* m_writer;                    // 0x08
 };
 class hkError_s0107 : public hkReferencedObject_s0107
@@ -464,6 +484,7 @@ class hkUnknownBaseObject_s0107 { public: virtual void v0(); virtual void v1(); 
 extern hkUnknownBaseObject_s0107* g_hkBaseObject_s0107;                   // 0x016e417c
 extern bool g_hkBaseSystemInitialized_s0107;                             // 0x016e4180
 extern hkReferencedObject_s0107* g_hkStreambufFactoryInstance_s0107;     // 0x016e42b4
+extern hkSingletonInitNode_s0107* g_hkSingletonInitList;                 // 0x016e429c
 extern "C" void* __cdecl FUN_006abeb0(unsigned int size);                 // 0x006abeb0
 
 // hkThreadMemory::getInstance() is a header inline in the slice TU; the local header here
@@ -610,6 +631,180 @@ static inline int hkPoolRowForSize_s0107(int n)
 	return row;
 }
 
+// hkArray<T> stand-in used by the singleton init/quit functions.
+template<class T> class hkArray_s0107ea10
+{
+public:
+	enum { CAPACITY_MASK = 0x3FFFFFFF, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
+	T* m_data;
+	int m_size;
+	int m_capacityAndFlags;
+	hkArray_s0107ea10() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
+	~hkArray_s0107ea10()
+	{
+		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
+			hkThreadMemory_getInstance_s0107().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+	}
+	void pushBack(const T& t)
+	{
+		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
+		m_data[m_size++] = t;
+	}
+};
+
+inline void hkCriticalSection_s0107::leave()
+{
+	m_owner = (hkUint64_s0107)-1;
+	LeaveCriticalSection(m_cs);
+}
+
+// @ 0x0107e0f0
+extern "C" unsigned char g_016e4178[];
+extern "C" void __cdecl Fn_0107f470(void* dst, int val, int size);
+struct HkMem_s0107e0f0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void* Alloc(int size, int align);
+};
+struct Obj_s0107e0f0 {
+    void* m0;
+    int m4;
+    int m8;
+    Obj_s0107e0f0* Match_0107e0f0();
+};
+Obj_s0107e0f0* Obj_s0107e0f0::Match_0107e0f0() {
+    HkMem_s0107e0f0* mem = *(HkMem_s0107e0f0**)g_016e4178;
+    m0 = mem->Alloc(0x100, 0x14);
+    Fn_0107f470(m0, 0, 0x100);
+    m4 = 0;
+    m8 = 0xf;
+    Fn_0107f470(m0, 0, 0x100);
+    m4 = 0;
+    return this;
+}
+
+// @ 0x0107e140
+struct HkPtrMap_s0107e140 {
+    void* mpData;
+    unsigned int mSize;
+    int mHashMod;
+    void FreeTable();
+};
+void HkPtrMap_s0107e140::FreeTable()
+{
+    ((hkMemory_s0107*)g_hkMemory)->deallocateChunk(mpData, (mHashMod + 1) * 16, 0x14);
+}
+
+// @ 0x0107e160
+template<> void hkPointerMapBase<unsigned __int64>::insert(unsigned __int64 k, unsigned __int64 v)
+{
+    if (mCount * 2 > mMask)
+        resizeTable(mMask * 2 + 2);
+
+    const unsigned __int64 mask = mMask;
+    unsigned __int64 i;
+    for (i = ((k >> 4) * 0x9e3779b1u) & mask; mTable[i] != 0 && mTable[i] != k; i = (i + 1) & mask)
+        ;
+    mCount += mTable[i] != k;
+    mTable[i] = k;
+    mTable[mMask + 1 + i] = v;
+}
+
+// @ 0x0107e240
+template<> Dummy* hkPointerMapBase<unsigned __int64>::findKey(unsigned __int64 k) const
+{
+    unsigned __int64 mask = (unsigned __int64)mMask;
+    unsigned __int64 idx = ((k >> 4) * (unsigned __int64)0x9e3779b1ul) & mask;
+    while (mTable[idx] != 0) {
+        if (mTable[idx] == k)
+            return (Dummy*)(int)idx;
+        idx = (idx + 1) & mask;
+    }
+    return (Dummy*)(mMask + 1);
+}
+
+// @ 0x0107e4a0
+template<> void hkPointerMapBase<unsigned __int64>::resizeTable(int newSize)
+{
+    unsigned __int64* old = mTable;
+    int oldCount = mMask + 1;
+    unsigned __int64* nt = (unsigned __int64*)hkMemory_s0107::s_instance->allocateChunk(newSize * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
+    mTable = nt;
+    Fn_0107f470(nt, 0, newSize * (int)sizeof(unsigned __int64));
+    mCount = 0;
+    mMask = newSize - 1;
+    for (int i = 0; i < oldCount; ++i) {
+        unsigned __int64 k = old[i];
+        if (k != 0)
+            insert(k, old[oldCount + i]);
+    }
+    hkMemory_s0107::s_instance->deallocateChunk(old, oldCount * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
+}
+
+// ---- lifted openReader (0x0107e670) ---------------------------------------------------------------
+struct il2c_vc0_s0107e670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+struct il2c_vc1_s0107e670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual int s5(int);
+};
+struct il2c_vc2_s0107e670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+struct il2c_vc3_s0107e670 { virtual void s0(int); };
+extern "C" unsigned char g_016e4178[];
+struct C_0107e700 { int FUN_0107e700(unsigned int); };
+struct C_01080830 { int FUN_01080830(unsigned int, unsigned int); };
+
+// @ 0x0107e670
+extern "C" int __stdcall FUN_0107e670(int a4)
+{
+    int t1000, t1005, t1006, t1007, t1010, t1011, t1013, t1014, t1017, t1018;
+    int t1023, t1024, t1027, t1028, t1030, t1034, t1037;
+    t1000 = (int)((int)(*(int*)g_016e4178));
+    t1005 = (int)((il2c_vc0_s0107e670*)(t1000))->s4((int)((int)20), (int)((int)23));
+    t1006 = (int)((int)(a4));
+    t1007 = (int)(t1005);
+    *(unsigned short*)((char*)(t1005) + 4) = (unsigned short)((int)20);
+    t1010 = (int)((C_0107e700*)(t1007))->FUN_0107e700((unsigned int)(t1006));
+    t1011 = (int)(t1010);
+    t1013 = (int)((int)&a4);
+    t1014 = (int)(t1011);
+    t1017 = (int)((il2c_vc1_s0107e670*)(t1014))->s5((int)(t1013));
+    if ((unsigned char)*(unsigned char*)((char*)(t1017)) == (unsigned char)0) {
+        t1018 = (int)((int)(*(int*)g_016e4178));
+        t1023 = (int)((il2c_vc2_s0107e670*)(t1018))->s4((int)((int)36), (int)((int)23));
+        t1024 = (int)(t1023);
+        *(unsigned short*)((char*)(t1023) + 4) = (unsigned short)((int)36);
+        t1027 = (int)((C_01080830*)(t1024))->FUN_01080830((unsigned int)(t1011), (unsigned int)((int)4096));
+        t1028 = (int)(t1027);
+        if ((unsigned short)*(unsigned short*)((char*)(t1011) + 4) != (unsigned short)0) {
+            *(unsigned short*)((char*)(t1011) + 6) -= (unsigned short)1;
+            if ((unsigned short)*(unsigned short*)((char*)(t1011) + 6) == (unsigned short)0) {
+                t1030 = (int)(t1011);
+                ((il2c_vc3_s0107e670*)(t1030))->s0((int)((int)1));
+            }
+        }
+        t1034 = (int)(t1028);
+        return (int)(t1034);
+    }
+    t1037 = (int)(t1011);
+    return (int)(t1037);
+}
+
+// @ 0x0107e700
+hkStdioStreamReader_s0107::hkStdioStreamReader_s0107(const char* name) : m_ok(true)
+{
+	m_file = fopen(name, "rb");
+	m_ok = (m_file != 0);
+}
+
 // @ 0x0107e740
 hkResult hkSeekableStreamReader_s0107::setMark(int markLimit)
 {
@@ -621,6 +816,27 @@ hkResult hkSeekableStreamReader_s0107::setMark(int markLimit)
 hkResult hkSeekableStreamReader_s0107::rewindToMark()
 {
 	return seek(m_markPos, STREAM_SET);
+}
+
+// @ 0x0107e7e0
+void* hkStdioStreamReader_s0107::scalar_deleting_dtor(unsigned char flags)
+{
+	*(void**)this = (void*)g_149c8b0;
+	if (m_file)
+		fclose(m_file);
+	*(void**)this = (void*)g_13ef094;
+	if (flags & 1)
+		hkReferencedObject_s0107::operator delete(this);
+	return this;
+}
+
+// @ 0x0107e820
+hkStreamWriter_s0107* hkDefaultStreambufFactory_s0107::openWriter(const char* name)
+{
+	hkStreamWriter_s0107* writer = new hkStdioStreamWriter_s0107(name);
+	hkStreamWriter_s0107* result = new hkBufferedStreamWriter_s0107(writer, 0x1000);
+	writer->removeReference();
+	return result;
 }
 
 // @ 0x0107e910
@@ -635,6 +851,71 @@ __declspec(noinline) void hkStdioStreamWriter_s0107::close()
 hkBool_s0107 hkStdioStreamWriter_s0107::isOk() const
 {
 	return m_file != 0;
+}
+
+// @ 0x0107e9a0
+void* hkStdioStreamWriter_s0107::scalar_deleting_dtor(unsigned char flags)
+{
+	*(void**)this = (void*)g_149c8dc;
+	close();
+	*(void**)this = (void*)g_13ef094;
+	if (flags & 1)
+		hkReferencedObject_s0107::operator delete(this);
+	return this;
+}
+
+// @ 0x0107ea10
+void hkBaseSystem_s0107::initSingletons()
+{
+	hkArray_s0107ea10<hkSingletonInitNode_s0107*> deferred;
+	hkSingletonInitNode_s0107** link = &g_hkSingletonInitList;
+	hkSingletonInitNode_s0107* node = g_hkSingletonInitList;
+	if (node)
+	{
+		do
+		{
+			if (*node->m_value == 0)
+			{
+				hkReferencedObject_s0107* instance = node->m_func();
+				if (instance != 0)
+				{
+					*node->m_value = instance;
+					link = &node->m_next;
+					node = node->m_next;
+				}
+				else
+				{
+					deferred.pushBack(node);
+					node = node->m_next;
+					(*link)->m_next = 0;
+					*link = node;
+				}
+			}
+			else
+			{
+				link = &node->m_next;
+				node = node->m_next;
+			}
+		} while (node != 0);
+
+		while (deferred.m_size != 0)
+		{
+			int i = deferred.m_size;
+			while (--i >= 0)
+			{
+				hkSingletonInitNode_s0107* n = deferred.m_data[i];
+				hkReferencedObject_s0107* instance = n->m_func();
+				if (instance != 0)
+				{
+					*n->m_value = instance;
+					*link = n;
+					deferred.m_size -= 1;
+					link = &n->m_next;
+					deferred.m_data[i] = deferred.m_data[deferred.m_size];
+				}
+			}
+		}
+	}
 }
 
 // @ 0x0107eb20
@@ -676,6 +957,31 @@ hkResult hkBaseSystem_s0107::init(hkMemory_s0107* memoryManager, hkThreadMemory*
 	return HK_SUCCESS;
 }
 
+// @ 0x0107ec20
+void hkBaseSystem_s0107::quitSingletons()
+{
+	struct
+	{
+		hkArray_s0107ea10<hkSingletonInitNode_s0107*> a;
+		hkSingletonInitNode_s0107* storage[128];
+	} nodes;
+	nodes.a.m_data = nodes.storage;
+	nodes.a.m_size = 0;
+	nodes.a.m_capacityAndFlags = (int)0x80000080;
+
+	for (hkSingletonInitNode_s0107* n = g_hkSingletonInitList; n != 0; n = n->m_next)
+		nodes.a.pushBack(n);
+
+	int i = nodes.a.m_size - 1;
+	while (i >= 0)
+	{
+		hkReferencedObject_s0107* obj = (hkReferencedObject_s0107*)*nodes.a.m_data[i]->m_value;
+		obj->removeReference();
+		*nodes.a.m_data[i]->m_value = 0;
+		i = i - 1;
+	}
+}
+
 // @ 0x0107ed00
 hkResult hkBaseSystem_s0107::quit()
 {
@@ -698,6 +1004,15 @@ hkResult hkBaseSystem_s0107::quit()
 		g_hkBaseSystemInitialized_s0107 = false;
 	}
 	return HK_SUCCESS;
+}
+
+// @ 0x0107edb0
+void hkErrorMessage(const char* message)
+{
+	char buf[512];
+	hkOstream_s0107 stream(buf, 512, true);
+	stream << message;
+	hkError_s0107::s_instance->message(3, 0x2636fe25, buf, ".\\error\\hkError.cpp", 0x1b);
 }
 
 // @ 0x0107ee10
@@ -729,6 +1044,15 @@ hkOstream_s0107& hkOstream_s0107::operator<<(int i)
 	return *this;
 }
 
+// @ 0x0107eed0
+hkOstream_s0107& hkOstream_s0107::operator<<(unsigned int u)
+{
+	char buf[1024];
+	hkString::snprintf(buf, 0x400, "%u", u);
+	m_writer->write(buf, hkString::strLen(buf));
+	return *this;
+}
+
 // Retail calls the local _vsnprintf import thunk directly.
 extern "C" int __cdecl FUN_0107f380(char* buffer, size_t count, const char* format, va_list arguments);
 
@@ -754,6 +1078,53 @@ hkOstream_s0107::~hkOstream_s0107()
 {
 	if (m_writer)
 		m_writer->removeReference();
+}
+
+// @ 0x0107f000
+struct HkMem_s0107f000 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void Dealloc(void* p, int size, int align);
+};
+struct HkRef_s0107f000 {
+    virtual ~HkRef_s0107f000();
+    short m4;
+    short m6;
+    void removeReference() {
+        if (m4 != 0) {
+            if (--m6 == 0)
+                delete this;
+        }
+    }
+};
+struct Base_s0107f000 {
+    short m4;
+    short m6;
+    virtual ~Base_s0107f000() {}
+};
+struct Obj_s0107f000 : public Base_s0107f000 {
+    HkRef_s0107f000* m8;
+    virtual ~Obj_s0107f000() {
+        if (m8)
+            m8->removeReference();
+    }
+    void operator delete(void* p) {
+        Obj_s0107f000* self = (Obj_s0107f000*)p;
+        int size = (unsigned short)self->m4;
+        HkMem_s0107f000* mem = *(HkMem_s0107f000**)g_016e4178;
+        mem->Dealloc(p, size, 0x17);
+    }
+    void* ScalarDtor(unsigned int flags);
+};
+void* Obj_s0107f000::ScalarDtor(unsigned int flags) {
+    this->Obj_s0107f000::~Obj_s0107f000();
+    if (flags & 1) {
+        operator delete(this);
+    }
+    return this;
 }
 
 // @ 0x0107f050
@@ -861,6 +1232,12 @@ void hkString::snprintf(char* buf, int n, const char* fmt, ...)
 	va_start(args, fmt);
 	_vsnprintf(buf, n, fmt, args);
 	va_end(args);
+}
+
+// @ 0x0107f3d0
+int hkString::strCmp(const char* a, const char* b)
+{
+	return ::strcmp(a, b);
 }
 
 // @ 0x0107f420
@@ -973,6 +1350,63 @@ void hkArrayUtil_s0107::_reduce(void* array, int elemSize, void* inplaceStorage,
 	a->m_capacityAndFlags = (int)(((hkUint32_s0107)a->m_capacityAndFlags & 0x40000000U) | flag | (hkUint32_s0107)newCapacity);
 }
 
+// @ 0x0107f6c0
+hkPoolMemory_s0107::~hkPoolMemory_s0107()
+{
+	while (m_pageList != 0)
+	{
+		hkUint8_s0107* page = m_pageList;
+		m_pageList = *(hkUint8_s0107**)page;
+		g_alignedFree_15b9a38(page);
+	}
+	DeleteCriticalSection(m_lock.m_cs);
+}
+
+// @ 0x0107f720
+void* hkPoolMemory_s0107::allocate(int nbytes, int cl)
+{
+	hkUint32_s0107* h = (hkUint32_s0107*)allocateChunk(nbytes + 0x10, cl);
+	h[1] = (hkUint32_s0107)nbytes;
+	h[2] = (hkUint32_s0107)cl;
+	h[0] = 0x2345656;
+	return h + 4;
+}
+
+// @ 0x0107f750
+void hkPoolMemory_s0107::deallocate(void* p)
+{
+	if (p != 0)
+	{
+		hkUint32_s0107* h = (hkUint32_s0107*)p - 4;
+		h[0] = 0xdeadbeef;
+		deallocateChunk(h, (int)h[1] + 0x10, (int)h[2]);
+	}
+}
+
+// @ 0x0107f780
+void* hkPoolMemory_s0107::alignedAllocate(int alignment, int nbytes, int cl)
+{
+	char* base = (char*)allocateChunk(alignment + nbytes + 0x10, cl);
+	hkUlong_s0107 aligned = ((hkUlong_s0107)base + 0xf + (hkUlong_s0107)alignment) & ~((hkUlong_s0107)alignment - 1);
+	hkUint32_s0107* h = (hkUint32_s0107*)aligned;
+	h[-3] = (hkUint32_s0107)(alignment + nbytes);
+	h[-2] = (hkUint32_s0107)cl;
+	h[-4] = 0x2345656;
+	h[-1] = (hkUint32_s0107)(aligned - (hkUlong_s0107)base);
+	return (void*)aligned;
+}
+
+// @ 0x0107f7d0
+void hkPoolMemory_s0107::alignedDeallocate(void* p)
+{
+	if (p != 0)
+	{
+		hkUint32_s0107* h = (hkUint32_s0107*)p;
+		h[-4] = 0xdeadbeef;
+		deallocateChunk((char*)p - h[-1], (int)h[-3] + 0x10, (int)h[-2]);
+	}
+}
+
 // @ 0x0107f820
 void hkCriticalSection_s0107::enter()
 {
@@ -1045,6 +1479,159 @@ hkPoolMemory_s0107::hkPoolMemory_s0107()
 	m_stats.m_inUseBytes = 0;
 	m_stats.m_pageSize = 0x2000;
 	m_stats.m_pageAlignment = 0x40;
+}
+
+// Pops one block from size class `row`, refilling the row from a fresh 0x2040-byte page when its free list is empty.
+__forceinline void* hkPoolMemory_s0107::_allocateFromRow(int row)
+{
+	m_rowCounts[row] = m_rowCounts[row] + 1;
+	m_stats.m_inUseBytes = m_stats.m_inUseBytes + m_rowSizes[row];
+	void** head = (void**)m_freeLists[row];
+	void* result;
+	if (head != 0)
+	{
+		m_freeLists[row] = *head;
+		result = head;
+	}
+	else
+	{
+		int sz = m_rowSizes[row];
+		if (row < 0xd)
+		{
+			int off = sz;
+			if ((hkUlong_s0107)(m_pageCur + sz) > (hkUlong_s0107)m_pageEnd)
+			{
+				hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
+				*(hkUint8_s0107**)page = m_pageList;
+				m_pageList = page;
+				hkUint8_s0107* start = page + 0x40;
+				m_pageStart = start;
+				m_pageCur = start;
+				m_pageEnd = start + 0x2000;
+				m_stats.m_numPages = m_stats.m_numPages + 1;
+			}
+			result = m_pageCur;
+			hkUint8_s0107* p = (hkUint8_s0107*)result + sz;
+			m_pageCur = p;
+			int saved = m_rowCounts[row];
+			while (off < 0x100 && (hkUlong_s0107)(p + sz) < (hkUlong_s0107)m_pageEnd)
+			{
+				m_rowCounts[row] = m_rowCounts[row] - 1;
+				*(void**)p = m_freeLists[row];
+				m_freeLists[row] = p;
+				p = m_pageCur + sz;
+				off += sz;
+				m_pageCur = p;
+			}
+			m_rowCounts[row] = saved;
+		}
+		else
+		{
+			hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
+			if (m_pageList != 0)
+			{
+				*(hkUint8_s0107**)page = *(hkUint8_s0107**)m_pageList;
+				*(hkUint8_s0107**)m_pageList = page;
+			}
+			else
+			{
+				*(hkUint8_s0107**)page = 0;
+				m_pageList = page;
+			}
+			m_stats.m_numPages = m_stats.m_numPages + 1;
+			int saved = m_rowCounts[row];
+			result = page + 0x40;
+			hkUint8_s0107* p = (hkUint8_s0107*)result + sz;
+			if (sz < 0x2000)
+			{
+				int off = (int)(p - (hkUint8_s0107*)result);
+				do
+				{
+					m_rowCounts[row] = m_rowCounts[row] - 1;
+					*(void**)p = m_freeLists[row];
+					m_freeLists[row] = p;
+					off += sz;
+					p += sz;
+				} while (off < 0x2000);
+			}
+			m_rowCounts[row] = saved;
+		}
+	}
+	return result;
+}
+
+// @ 0x0107fbe0
+void* hkPoolMemory_s0107::allocateChunk(int nbytes, int cl)
+{
+	m_lock.enter();
+	void* result;
+	if (nbytes < 0x2001)
+	{
+		int row;
+		if (nbytes < 0x201)
+			row = (int)m_sizeToRow[nbytes];
+		else
+			row = m_bigSizeToRow[(nbytes - 1) >> 10];
+		result = _allocateFromRow(row);
+	}
+	else
+	{
+		int total = m_stats.m_bigBlockBytes + nbytes;
+		m_stats.m_numBigBlocks = m_stats.m_numBigBlocks + 1;
+		m_stats.m_bigBlockBytes = total;
+		if (m_stats.m_peakBigBlockBytes < total)
+			m_stats.m_peakBigBlockBytes = total;
+		result = _aligned_malloc(nbytes, 0x40);
+	}
+	m_lock.leave();
+	return result;
+}
+
+// @ 0x0107fdd0
+void* hkPoolMemory_s0107::allocateChunkByRow(int row, int cl)
+{
+	m_lock.enter();
+	void* result = _allocateFromRow(row);
+	m_lock.leave();
+	return result;
+}
+
+// @ 0x0107ff60
+void hkPoolMemory_s0107::deallocateChunk(void* p, int nbytes, int cl)
+{
+	m_lock.enter();
+	if (p != 0)
+	{
+		if (nbytes < 0x2001)
+		{
+			int row;
+			if (nbytes < 0x201)
+				row = (int)m_sizeToRow[nbytes];
+			else
+				row = m_bigSizeToRow[(nbytes - 1) >> 10];
+			m_stats.m_inUseBytes = m_stats.m_inUseBytes - m_rowSizes[row];
+			m_rowCounts[row] = m_rowCounts[row] - 1;
+			*(void**)p = m_freeLists[row];
+			m_freeLists[row] = p;
+		}
+		else
+		{
+			m_stats.m_bigBlockBytes = m_stats.m_bigBlockBytes - nbytes;
+			g_alignedFree_15b9a38(p);
+		}
+	}
+	m_lock.leave();
+}
+
+// @ 0x0107fff0
+void hkPoolMemory_s0107::deallocateChunkByRow(void* p, int row, int cl)
+{
+	m_lock.enter();
+	m_stats.m_inUseBytes = m_stats.m_inUseBytes - m_rowSizes[row];
+	m_rowCounts[row] = m_rowCounts[row] - 1;
+	*(void**)p = m_freeLists[row];
+	m_freeLists[row] = p;
+	m_lock.leave();
 }
 
 // globals this file uses, with the values the game starts with

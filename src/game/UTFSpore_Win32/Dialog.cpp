@@ -481,6 +481,9 @@ void BltEdgeTiled(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::
 using namespace EA::UTFWin;
 using namespace EA::UTFWinControls;
 
+// @ 0x0096b350
+const char* __stdcall FUN_0096b350(int) { return "DialogDrawable"; }
+
 // @ 0x0096b380
 void __fastcall WinDialog_UpdateLayoutAndSerialize(WinDialog* this_)
 {
@@ -720,6 +723,9 @@ void ImageTable::SetBlitMode(unsigned mode)
 // @ 0x0096bb70
 void ImageTable::GetBlitMode(void** out)
 { *out = (void*)mBlitMode; }
+
+// @ 0x0096bcc0
+const char* __stdcall FUN_0096bcc0(int) { return "WinDialog"; }
 
 // @ 0x0096bd00
 void __fastcall WinDialog_Shutdown(WinDialog* this_)

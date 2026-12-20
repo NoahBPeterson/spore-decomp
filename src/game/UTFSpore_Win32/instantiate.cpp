@@ -1224,6 +1224,26 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
     return found.value() + 1;
 }
 
+// ---------------------------------------------------------------------------
+// eastl::vector<unsigned int>::push_back (0x00454860)
+// ---------------------------------------------------------------------------
+struct SimpleVectorU32 {
+    unsigned int* mpBegin;     // +0x00
+    unsigned int* mpEnd;       // +0x04
+    unsigned int* mpCapacity;  // +0x08
+    void DoInsertValue(unsigned int* pos, const unsigned int& v);              // 0x004558a0
+    void push_back(const unsigned int& v);
+};
+
+// @ 0x00454860
+void SimpleVectorU32::push_back(const unsigned int& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new((void*)mpEnd++) unsigned int(v);
+    else
+        DoInsertValue(mpEnd, v);
+}
+
 // @ 0x004558a0
 void SpUIntVector::DoInsertValue(unsigned* position, const unsigned& value)
 {
@@ -2303,6 +2323,42 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
         *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 12 + (int)*(int*)(char*)(int)this);
     }
     return *this;
+}
+
+// ---------------------------------------------------------------------------
+// ChartRowVector destructor (0x0050e290), byte-exact lifted form.
+// ---------------------------------------------------------------------------
+struct C_004c0b80 { void FUN_004c0b80(); };                                    // 0x004c0b80
+struct C_0050f070 { int FUN_0050f070(); };                                     // 0x0050f070
+extern "C" void __cdecl FUN_00f47380(...);                                     // 0x00f47380
+#pragma pack(push, 1)
+struct Fr0_0050e290 {
+    int dead0[3];
+    int v_l28;
+    int v_l24;
+    int dead1[3];
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+struct D_0050e290 { void FUN_0050e290(); };
+
+// @ 0x0050e290
+void D_0050e290::FUN_0050e290()
+{
+    Fr0_0050e290 fb;
+    fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l24 = (int)(int)*(int*)(char*)(int)this;
+    for (; (unsigned int)fb.v_l24 < (unsigned int)fb.v_l28; fb.v_l24 = fb.v_l24 + 100) {
+        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+        }
+        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        il2c_d_FUN_00f47380(fb.v_l24, 0);
+    }
+    ((C_0050f070*)(int)this)->FUN_0050f070();
+    return;
 }
 
 // 0x0050e290: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050e290/s0050e290.cpp

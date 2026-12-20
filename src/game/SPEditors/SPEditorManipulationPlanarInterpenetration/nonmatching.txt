@@ -1,2 +1,3 @@
 # va  diff-bytes  reason
 005b4340 1419 PlanarInter::DoOnMouseMove: complete; x87 vs SSE scheduling of the normalize/dot math and register allocation differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+005b4b40  0  other: moved from match/slices/s005b4170/s005b4170.cpp
