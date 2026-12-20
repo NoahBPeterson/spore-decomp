@@ -385,22 +385,6 @@ void* cCommunityEditor::CreateOneShotEffect(int id, float x, float y, float z)
     return effect;
 }
 
-// @ 0x00d0bbd0
-void cCommunityEditor::FUN_00d0bbd0(void** effectOut, float x, float y, float z)
-{
-    EffectsManager()->GetEffect(mEffectID, 0, effectOut);
-    if (*effectOut) {
-        V3 pos;
-        pos.x = x; pos.y = y; pos.z = z;
-        EffectTransform t;
-        t.m.Assign((const Matrix33*)0x0169d5f0);
-        const Matrix33* orient = PlanetModel()->BuildSurfaceOrientation(&pos, &pos);
-        Matrix3FromQuaternion(&t.m, (const Quat*)orient);
-        ((cEffect*)*effectOut)->ApplyOrientation(&t);
-        ((cEffect*)*effectOut)->Release();
-    }
-}
-
 // @ 0x00d0bcf0
 void cCommunityEditor::SetSelectedObject(cSpatialObject* o)
 {
@@ -554,3 +538,106 @@ void __cdecl PostEditorBehaviorMessage3(uint32_t a, uint32_t msgID)
         MessageServer()->PostMSG(msg->mMessageID, msg, 0);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d0bbd0: the same code as 0x00d0bbd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d0bbd0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3(const Vector3& v)
+    {
+        x = v.x;
+        y = v.y;
+        z = v.z;
+    }
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+    Vector3& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
+    bool operator==(const Vector3& v) const { return x == v.x && y == v.y && z == v.z; }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct Quaternion {
+    float x, y, z, w;
+};
+struct Matrix3 {
+    float m[3][3];
+    Matrix3() {}
+    Matrix3(const Matrix3& m);                                      // 0x0041cb40
+};
+extern const Vector3 gvZero;                                        // 0x0169d614
+extern const Matrix3 gIdentity;                                     // 0x0169d5f0
+struct Transform {
+    unsigned short mnFlags;
+    unsigned short mnCount;             // +0x02
+    Vector3        mvOffset;
+    float          mfScale;
+    Matrix3        mRotation;
+    Transform() : mnFlags(0), mnCount(0), mvOffset(gvZero), mfScale(1.0f), mRotation(gIdentity) {}
+    void SetRotation(const Matrix3& m)
+    {
+        mRotation = m;
+        mnFlags |= 2;
+        ++mnCount;
+    }
+    void SetOffset(const Vector3& v)
+    {
+        mvOffset = v;
+        mnFlags |= 4;
+        ++mnCount;
+    }
+};
+Matrix3 __cdecl ToMatrix(const Quaternion& q);                      // 0x0059c190
+struct PlanetModel {
+    Quaternion GetOrientation(const Vector3& v);                    // 0x00b7f190
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+struct Effect {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Start(int n) = 0;                                  // +0x08
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void SetTransform(const Transform& transform) = 0;      // +0x18
+};
+struct EffectPtr {
+    Effect* mpObject;
+};
+struct EffectsManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool Create(unsigned nId, unsigned nGroup, Effect** ppEffect) = 0;  // +0x2c
+};
+EffectsManager* GetEffectsManager();                                // 0x0067ddd0
+struct EffectOwner {
+    char     mPad00[0x27c];
+    unsigned mnEffect;                  // +0x27c
+    void StartEffect(Vector3 vPosition, EffectPtr& effect);
+};
+
+// @ 0x00d0bbd0
+void EffectOwner::StartEffect(Vector3 vPosition, EffectPtr& effect)
+{
+    GetEffectsManager()->Create(mnEffect, 0, &effect.mpObject);
+    if (effect.mpObject) {
+        Transform transform;
+        transform.SetRotation(ToMatrix(GetPlanetModel()->GetOrientation(vPosition)));
+        transform.SetOffset(vPosition);
+        effect.mpObject->SetTransform(transform);
+        effect.mpObject->Start(0);
+    }
+}
+}  // namespace port_00d0bbd0
