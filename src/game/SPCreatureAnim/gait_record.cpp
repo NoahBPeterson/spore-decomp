@@ -3400,7 +3400,7 @@ void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& valu
 }  // namespace
 
 // ---- moved from match/slices/s009e5070/s009e5070.cpp ------------------------------------
-namespace {
+namespace s009e_59b0 {
 struct ByteVec_s9e59b0 {
     char* b; char* e; char* cap; int alloc[2];
     struct EA { EA() {} };
@@ -3478,7 +3478,9 @@ void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
     }
     return g;
 }
+}  // namespace s009e_59b0
 
+namespace {
 struct GaitSource_s9e5070 { unsigned Count(); };
 struct GaitOwner_s9e5070 { void* BuildGaits(void* g); };
 uint32 HashName(const char* s, uint32 basis, int one);  // 0x00932e80
