@@ -1,4 +1,11 @@
 # va  diff-bytes  reason
+010c4390  0  havok-equivalent: hkTriangleShape::getCollisionSpheres, proved equivalent in slices/s010c3860/s010c3860.cpp (not byte-exact in src/game)
+010c5560  0  havok-equivalent: hkTransformShape::getMaximumProjection, proved equivalent in slices/s010c54b0/s010c54b0.cpp (x87 schedule differs)
+010c5650  451  hkTransformShape::castRay: complete (monitor TtrcTransform enter, transform ray endpoints to shape-local space, child->castRay, rotate hit normal back, monitor leave). Scheduling/frame differ (451 vs 475). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).
+010c5830  427  hkTransformShape::castRayWithCollector: complete (monitor enter, to-local, world = setMul(body.m_transform, m_transform), build sub hkCdBody, child->castRayWithCollector, monitor leave). Scheduling/frame differ (427 vs 444). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).
+010c5a20  659  regalloc: (2026-12-19) 202 diff lines left: the vector part matches; retail keeps the height values on the x87 stack (frame 0x64), ours moves them through memory (frame 0x44). Earlier: hkStorageSampledHeightFieldShape::collideSpheres: complete (per-sphere grid lookup, triangle height interpolation, scaled+normalised normal, w = (sy*cy - h)*m_sy2 - s->w). cl 13.10 x87 scheduling and register allocation differ throughout (659 vs 737). Eq FAIL (first mismatch eax, a code-pointer differing by 1 = harness caller-frame artifact; all data outputs agree).
+010c5de0  0  other: moved from match/slices/s010c54b0/s010c54b0.cpp
+010c5f50  219  hkStorageMeshShape::addSubpart: complete (allocates a 0x48-byte subpart storage, appends to m_subparts/m_storage, copies vertices/indices/material-indices/materials honouring the 8/16-bit and stride variants, fills the material fallback). The element-copy loop body is factored into the out-of-line helper hkStorageMeshShape_addSubpartElements that the original inlined, so the emitted size is far smaller (219 vs 1311). Eq WEAK/FAIL (few valid inputs survive the harness write-faults; the observed mismatches are in uninitialised memory-pool dwords).
 010c0220 0 havok-equivalent
 010c0910 0 havok-equivalent
 010c0af0  1127  hkBoxShape::castRay (/O2 /MD /Gy /TP /vc71): complete slab ray/box test; equiv PASS (87.2% cov). Not byte-exact: x87 schedule + loop register allocation differ (ours 1285 vs orig 1164 bytes)
@@ -19,3 +26,4 @@
 010cf470 701 complete; difftest FAIL (same inlined-body gap). Static getClosestPoints; identical to 010cf0d0 apart from the ABI. flags: /O2 /MD /Gy /EHsc /TP
 010cf8d0 663 complete; difftest FAIL (fault in setMulInverseMul under synthetic body). processCollision body emitted at 780 bytes vs 922: same transform/vector scheduling and matrix-store ordering gap, no same-size symbol. flags: /O2 /MD /Gy /EHsc /TP
 010cae40 0 schedule: complete body (child spheres transformed by m_transform, 4x unrolled); x87 ordering differs
+010c67d0  0  other: moved from match/slices/s010c6490/s010c6490.cpp
