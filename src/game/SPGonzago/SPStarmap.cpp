@@ -26,11 +26,18 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "EA/Variant.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 
 // unnamed retail callees and globals (address in the comment)
 // still called as FUN_ from the two goto functions (0x01046160, 0x010463b0), which may not be edited
@@ -56,6 +63,12 @@ public:
 // ---- items of slice s01045200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kAllocatorFile[];                       // 0x013ebb38 "…/EASTL/allocator.h"
 extern float gMatrixDefault;        // 0x016e0690
+// retail's matrix literal lives at gMatrixDefault; reinterpret it as the RenderWare matrix the
+// real Assign takes so the relocation still lands on 0x016e0690.
+static const rw::math::fpu::Matrix33Template<float, 0>& MatrixDefault()
+{
+    return *(const rw::math::fpu::Matrix33Template<float, 0>*)&gMatrixDefault;
+}
 float gVisualPosX = 0.0f;           // 0x016e06b4
 float gVisualPosY = 0.0f;           // 0x016e06b8
 float gVisualPosZ = 0.0f;           // 0x016e06bc
@@ -245,8 +258,6 @@ class cStarMap {
   void BuildVisual(VisualCtx* ctx, void* object);
   void Init();                 // SP::cStarMap::Init
 };
-void*  StarManager(cStarRecord* rec);                     // 0x00b3d2a0
-void   FUN_00b3d2a0(PtrVector* vec);                      // 0x00b3d2a0
 int    FUN_00baf460(PtrVector* vec);                      // 0x00baf460
 void*  FUN_00ba6dc0(void* mgr, cStarRecord* rec);         // 0x00ba6dc0
 void*  FUN_00ba6d80(void* mgr, cStarRecord* rec);         // 0x00ba6d80
@@ -311,36 +322,28 @@ float g_1488874 = 0.1f;      // 0x01488874
 extern float g_1499dac;      // 0x01499dac
 float g_1465544 = 500.0f;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
-void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
 void*  __cdecl FUN_00ffbe50();                                        // 0x00ffbe50
 float  __cdecl FUN_00ffbfd0(void* a);                                 // 0x00ffbfd0
 void*  __cdecl FUN_01021240(void* a, void* b);                        // 0x01021240
 void*  __cdecl FUN_005c65e0(void* a);                                 // 0x005c65e0
-void*  __cdecl FUN_00b3d2a0(void* a);                                 // 0x00b3d2a0
 void*  __cdecl FUN_00bb1080(void* a);                                 // 0x00bb1080
 bool   __cdecl FUN_01044bf0(void* a, void* b);                        // 0x01044bf0
-void*  __cdecl FUN_0067ddd0();                                        // 0x0067ddd0
 void*  __cdecl FUN_01045200(void* a, void* b, void* c);               // 0x01045200
 void   __cdecl FUN_01045490(void* a, void* b, void* c, void* d);      // 0x01045490
 void*  __cdecl FUN_00feb0f0(void* a);                                 // 0x00feb0f0
 namespace SP { void*  __cdecl Renderer(); }                                        // 0x0067dd50
 void   __cdecl FUN_01045b90(void* a, int b, int c);                   // 0x01045b90
-void   __cdecl FUN_01045a60(void* a, void* b, int c);                 // 0x01045a60
 void*  __cdecl FUN_00996460(void* a);                                 // 0x00996460
 bool   __cdecl FUN_00bb9af0(void* a, int b);                          // 0x00bb9af0
 void*  __cdecl FUN_01045120(void* a, void* b, void* c);               // 0x01045120
 void*  __cdecl FUN_00ba6f20(void* a);                                 // 0x00ba6f20
 void   __cdecl FUN_004e0880(void* a, int b);                          // 0x004e0880
 void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455660
-void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
 bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
-void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
-void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
 bool   __cdecl FUN_00d01f20(void* a, void* b, void* c);               // 0x00d01f20
 bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
 void*  __cdecl FUN_00ba9370(void* a);                                 // 0x00ba9370
-void*  __cdecl FUN_00c308d0(void* a);                                 // 0x00c308d0
 void*  __cdecl FUN_00bba790(void* a);                                 // 0x00bba790
 int    __cdecl FUN_00b8dab0(void* a);                                 // 0x00b8dab0
 bool   __cdecl FUN_00fee3d0(void* a, void* b, void* c);               // 0x00fee3d0
@@ -481,7 +484,7 @@ void cPropView::Bind(void* candv, uint32_t key, uint32_t propKey)
     }
 
     h.mField10 |= 2;
-    void* d = FUN_0067ddd0();
+    void* d = ::SP::EffectsManager();
     if (h.mpObj != 0) {
         void* p = h.mpObj;
         h.mpObj = 0;
@@ -571,13 +574,12 @@ struct ItemVec { CItem** b; CItem** e; };
 struct CEmpire {
   char pad[0x70];
   uint32_t key;
-  ItemVec* GetStars();               // 0xc308d0
   bool FUN_00c31bc0(CEmpire* o);     // 0xc31bc0
   CItem* FUN_00c30c60();             // 0xc30c60
   void GetColor(float* out);         // 0xc32cd0
-  int GetAvatar();                   // 0xb1fdb0
   float* GetCities();                // 0x5c65e0
 };
+static ItemVec* EmpireStars(CEmpire* e) { return (ItemVec*)&((SP::cEmpire*)e)->GetStars(); }  // 0xc308d0
 struct EmpNode { char pad[0x14]; CEmpire* empire; };
 struct EmpireMap { int a; int sentinel; EmpNode* leftmost; };
 struct TradeMgr {
@@ -602,10 +604,8 @@ CSingleton* g_Singleton = 0;      // 0x16e00d4
 void* __cdecl operator_new6(size_t n, const char* tag, int a, int b, int c, int d);   // 0xf473a0
 void  __cdecl operator_delete_arr(void* p);        // 0xf47380
 void* __cdecl RBTreeIncrement(void* n);            // 0x921580
-CStarManager* __cdecl StarManager();               // 0xb3d2a0
-IEffectsManager* __cdecl EffectsManager();         // 0x67ddd0
-CEmpire* __cdecl GetPlayerEmpire();                // 0x1021300
-int __cdecl GetPlayerEmpireID();                   // 0x1021090
+static CStarManager* ViewStarManager() { return (CStarManager*)::SP::StarManager(); }  // 0xb3d2a0
+static IEffectsManager* ViewEffectsMgr() { return (IEffectsManager*)::SP::EffectsManager(); }  // 0x67ddd0
 void* __cdecl Memcpy(void* d, void* s, int n);     // 0x11e0744
 extern CFlagSrc g_FlagSrc;                         // 0x16e0688
 struct FVec {
@@ -640,7 +640,7 @@ struct CStarMap {
     uint8_t flags = 0;
     if (force || FUN_01044bf0(obj)) {
       flags |= 2;
-      IEffectsManager* mgr = EffectsManager();
+      IEffectsManager* mgr = ViewEffectsMgr();
       effect.reset();
       if (mgr->Create(hash, 0, &effect.p)) {
         effect.p->Init(0);
@@ -893,12 +893,10 @@ struct cProperty {
     void* mpVtable;                                        // +0x00
     uint8_t mPad04[0x0e];                                  // +0x04
     uint16_t mType;                                        // +0x12
-    bool Query(uint32_t id, cProperty** out) {
-        return ((bool (__thiscall*)(cProperty*, uint32_t, cProperty**))
+    bool Query(uint32_t id, EA::Variant** out) {
+        return ((bool (__thiscall*)(cProperty*, uint32_t, EA::Variant**))
             ((void**)mpVtable)[0x24 / 4])(this, id, out);
     }
-    int* GetInt();                                         // 0x0041e990
-    float* GetFloat();                                     // 0x0041ea70
 };
 }
 namespace SP {
@@ -914,21 +912,21 @@ namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
-cPropertyManager_s0104_4360* __cdecl PropertyManager();               // 0x0067de30
 }
 namespace SP {
 void __cdecl FUN_00feb060(const void* table);              // 0x00feb060
 }
 namespace SP {
-cBannerList* __cdecl StarManager_s0104_4360();                        // 0x00b3d2a0
+static cBannerList* BannerStarManager() { return (cBannerList*)::SP::StarManager(); }  // 0x00b3d2a0
 }
 namespace SP {
 float __cdecl FUN_00c8c5d0(int index, float* out);         // 0x00c8c5d0
 }
+struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {
     void* mpVtable;                                        // +0x00
-    cPlayerInventory* GetPlayerInventory();                // 0x00a1ad60
+    ::cSPPlayerInventory* GetPlayerInventory();              // 0x00a1ad60
     float GetMaxZ();                                       // 0x00ffbfd0
 };
 }
@@ -1221,10 +1219,10 @@ void cStarMap_s0104_4360::SerializeSlots(cIOStream* stream)
 namespace SP {
 bool __stdcall UpdateMiniCaptureBar(cMiniCaptureHost* self, float value)
 {
-    cBannerList* list = StarManager_s0104_4360();
+    cBannerList* list = BannerStarManager();
     int index = list->FindEntry(*(uint32_t*)&value);
     float ratio = -1.0f;
-    StarManager_s0104_4360()->Reset();
+    BannerStarManager()->Reset();
     long long id = self->mpView->GetId();
     if ((uint32_t)id == 0xff8bbb2b && (uint32_t)(id >> 32) == 0xffffffff)
         ratio = FUN_00c8c5d0(index, &ratio);
@@ -1308,21 +1306,21 @@ void cStarMap_s0104_4360::Init()
     mVisualCount = 0;
     FUN_00feb060(&gBannerName);
     cProperty* property = 0;
-    cPropertyManager_s0104_4360* manager = PropertyManager();
+    cPropertyManager_s0104_4360* manager = (cPropertyManager_s0104_4360*)::SP::PropertyManager();
     if (property) {
         property->mpVtable = 0;
     }
     manager->GetProperty(0xddb63e53, 0x2ae0c7e, &property);
     if (!property)
         return;
-    cProperty* value = 0;
+    EA::Variant* value = 0;
     if (property->Query(0x2ba603e, &value)) {
-        if (value->mType == 9)
+        if (value->mTypeId == 9)
             mTravelTrailLength = *value->GetInt();
     }
-    cProperty* zoom = 0;
+    EA::Variant* zoom = 0;
     if (property->Query(0x54030ee, &zoom)) {
-        if (zoom->mType == 0xd)
+        if (zoom->mTypeId == 0xd)
             mZoomRequestHeight = *zoom->GetFloat();
     }
     ((void (__thiscall*)(cProperty*))((void**)property->mpVtable)[1])(property);
@@ -1622,10 +1620,7 @@ struct StarMgr_1045200 {
   void GetOrActivatePlanet(Civ_1045200* civ, PlanetVis_1045200** ppOut);    // 0x00bb59b0
 };
 StarMgr_1045200* StarManager_1045200();                                       // 0x00b3d2a0
-struct Matrix3_1045200 {
-  float m[9];
-  Matrix3_1045200& Assign(const void* src);                                  // 0x0041cb40 (thiscall)
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3_1045200;
 
 // @ 0x01045200
 void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
@@ -1666,7 +1661,7 @@ void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
   block.mPos.y = gVisualPosY;
   block.mPos.z = gVisualPosZ;
   block.mScale = kRealOne;
-  block.mMatrix.Assign(&gMatrixDefault);
+  block.mMatrix.Assign(MatrixDefault());
   block.mFlags |= 4;
   block.mCount = (int16_t)(block.mCount + 1);
 
@@ -2075,7 +2070,7 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
   visited.mpEnd = 0;
   visited.mpCap = 0;
 
-  FUN_00b3d2a0(&visited);
+  ::SP::StarManager();
   if (FUN_00baf460(&visited) != 0) {
     for (void** p = visited.mpBegin; p != visited.mpEnd; ++p) {
       cStarRecord* rec = (cStarRecord*)*p;
@@ -2130,7 +2125,7 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
 void cPropView::Pump_01046160(uint32_t key)
 {
     void* w = FUN_01002bd0();
-    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(w);
+    void* g = ((SP::cSPSimulatorSpaceGame*)w)->GetPlayerInventory();
     if (g == 0)
         return;
     if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
@@ -2152,7 +2147,7 @@ void cPropView::Pump_01046160(uint32_t key)
 
     void* r = FUN_01021240(&req, &vec);
     void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
+    void* t = ::SP::StarManager();
     ((void(__thiscall*)(void*))FUN_00bb1080)(t);
 
     void** it  = vec.mFirst;
@@ -2184,7 +2179,7 @@ void cPropView::Pump_01046160(uint32_t key)
 
     keep:
         h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
+        void* d = ::SP::EffectsManager();
         if (h.mpObj != 0) {
             void* p = h.mpObj;
             h.mpObj = 0;
@@ -2237,7 +2232,7 @@ done:
 void cPropView::Pump_010463b0(uint32_t key)
 {
     void* w = FUN_01002bd0();
-    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(w);
+    void* g = ((SP::cSPSimulatorSpaceGame*)w)->GetPlayerInventory();
     if (g == 0)
         return;
     if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
@@ -2259,7 +2254,7 @@ void cPropView::Pump_010463b0(uint32_t key)
 
     void* r = FUN_01021240(&req, &vec);
     void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
+    void* t = ::SP::StarManager();
     ((void(__thiscall*)(void*))FUN_00bb1080)(t);
 
     void** it  = vec.mFirst;
@@ -2291,7 +2286,7 @@ void cPropView::Pump_010463b0(uint32_t key)
         }
 
         h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
+        void* d = ::SP::EffectsManager();
         if (h.mpObj != 0) {
             void* p = h.mpObj;
             h.mpObj = 0;
@@ -2322,7 +2317,7 @@ void cPropView::Pump_010463b0(uint32_t key)
         if (sel != 0) {
             float* ca = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)(mi);
             float* cb = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)
-                            (((void*(__thiscall*)(void*))FUN_00ba6f20)(FUN_00b3d2a0(mi)));
+                            (((void*(__thiscall*)(void*))FUN_00ba6f20)(::SP::StarManager()));
 
             VecF32 tmp;
             tmp.mFirst = 0;
@@ -2354,7 +2349,7 @@ void cPropView::Pump_010463b0(uint32_t key)
             PushF32(&tmp, va.y);
             PushF32(&tmp, va.z);
 
-            float* pd = (float*)FUN_00b3d2a0(mi);
+            float* pd = (float*)::SP::StarManager();
             PushF32(&tmp, pd[0]);
             PushF32(&tmp, pd[1]);
             PushF32(&tmp, pd[2]);
@@ -2390,11 +2385,11 @@ done:
 void cPropView::Pump_010468f0(uint32_t key)
 {
     // ---- phase 1: scan the game-data view list for the best renderable ----
-    void* a = FUN_00feb9f0();
+    void* a = ::SP::GetMissionManager();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
         void* ctx = SP::RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
-        void* e2  = FUN_01021090();
+        void* e1  = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        void* e2  = (void*)::SP::GetPlayerEmpireID();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
                         (((void*(__cdecl*)())FUN_01021240)());
 
@@ -2409,11 +2404,11 @@ void cPropView::Pump_010468f0(uint32_t key)
             if (item != e2
                 && ((bool(__thiscall*)(void*, void*))FUN_00c7a710)(e1, item)
                 && !((bool(__thiscall*)(void*, void*, void*))FUN_00d01f20)(ctx, item, e2)) {
-                void* o = ((void*(__thiscall*)(void*))FUN_00ba9370)(FUN_00b3d2a0(item));
+                void* o = ((void*(__thiscall*)(void*))FUN_00ba9370)(::SP::StarManager());
                 if (o != 0
                     && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
-                    void*        tag = FUN_00feb9f0();
-                    cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
+                    void*        tag = ::SP::GetMissionManager();
+                    cContainer*  cnt = (cContainer*)&((SP::cEmpire*)o)->GetStars();
                     float        best = g_1499dac;
                     void*        bestObj = 0;
 
@@ -2461,7 +2456,7 @@ void cPropView::Pump_010468f0(uint32_t key)
 
     void* r = FUN_01021240(&req, &vec);
     void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
+    void* t = ::SP::StarManager();
     ((void(__thiscall*)(void*))FUN_00bb1080)(t);
 
     for (void** it = vec.mFirst; it != vec.mLast; ++it) {
@@ -2534,8 +2529,7 @@ cPropView::~cPropView()
 
     while (mList.mSize != 0) {
         void* h = mList.mpHead;
-        ((void(__thiscall*)(void*, void*, int))FUN_01045a60)
-            (this, ((cNode*)h)->mpField18, 1);
+        ((cStarMap*)this)->RemoveVisual((VEffect*)((cNode*)h)->mpField18, true);
     }
 
     ((void(__thiscall*)(void*))FUN_00996460)(&mSub1);
@@ -2637,18 +2631,18 @@ void CStarMap::Helper47300(uint32_t which)
 // @ 0x01047850
 void CStarMap::FilterHelperEmpires(int mode)
 {
-  CEmpire* player = GetPlayerEmpire();
-  EmpireMap* empires = StarManager()->FUN_00ba6430();
+  CEmpire* player = (CEmpire*)::SP::GetPlayerEmpire();
+  EmpireMap* empires = ViewStarManager()->FUN_00ba6430();
   EmpNode* node = empires->leftmost;
-  TradeMgr* trade = StarManager()->FUN_00ba6490();
+  TradeMgr* trade = ViewStarManager()->FUN_00ba6490();
   void* end = &empires->sentinel;
 
   if (node != end) {
     do {
       CEmpire* empire = node->empire;
-      ItemVec* stars = empire->GetStars();
+      ItemVec* stars = EmpireStars(empire);
       bool allied = player->FUN_00c31bc0(empire);
-      if (g_FlagSrc.FUN_00feb0b0(empire) && (empire->GetStars()->e - empire->GetStars()->b) != 0) {
+      if (g_FlagSrc.FUN_00feb0b0(empire) && (EmpireStars(empire)->e - EmpireStars(empire)->b) != 0) {
         bool go = false;
         if (mode == 0) { if (empire == player) go = true; }
         else if (mode == 1 && empire != player) go = true;
@@ -2694,19 +2688,19 @@ void CStarMap::FilterHelperEmpires(int mode)
     if (tn != tend) {
       do {
         TradeNode* t = (TradeNode*)tn;
-        CEmpire* a = StarManager()->FUN_00ba6d80(t->idA);
-        CEmpire* b = StarManager()->FUN_00ba6d80(t->idB);
+        CEmpire* a = ViewStarManager()->FUN_00ba6d80(t->idA);
+        CEmpire* b = ViewStarManager()->FUN_00ba6d80(t->idB);
         float colorA[3], colorB[3];
-        StarManager()->GetEmpireByID(a->GetAvatar())->GetColor(colorA);
-        StarManager()->GetEmpireByID(b->GetAvatar())->GetColor(colorB);
-        if (a->GetAvatar() == GetPlayerEmpireID()) {
+        ViewStarManager()->GetEmpireByID((int)((SP::cGameNounManager*)a)->GetAvatar())->GetColor(colorA);
+        ViewStarManager()->GetEmpireByID((int)((SP::cGameNounManager*)b)->GetAvatar())->GetColor(colorB);
+        if ((int)((SP::cGameNounManager*)a)->GetAvatar() == ::SP::GetPlayerEmpireID()) {
           float tmp[3];
           tmp[0] = colorA[0]; tmp[1] = colorA[1]; tmp[2] = colorA[2];
           colorA[0] = colorB[0]; colorA[1] = colorB[1]; colorA[2] = colorB[2];
           colorB[0] = tmp[0]; colorB[1] = tmp[1]; colorB[2] = tmp[2];
           CEmpire* t2 = a; a = b; b = t2;
         }
-        float w = trade->SystemHasTradeRouteWithPlayer(a->key, a->GetAvatar());
+        float w = trade->SystemHasTradeRouteWithPlayer(a->key, (int)((SP::cGameNounManager*)a)->GetAvatar());
         if (w > 0.0f) {
           int dummy = 0;
           if (w >= 100.0f) {

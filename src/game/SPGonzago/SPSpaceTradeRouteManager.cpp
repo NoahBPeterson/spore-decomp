@@ -27,6 +27,8 @@ extern "C" char g_1499a30[];
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
 struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
 };
@@ -222,13 +224,6 @@ extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-struct IMessageServer {
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
-    virtual void SendMSG(uint32_t id, void* msg, void* target);              // +0x14
-    VSLOT(6) VSLOT(7) VSLOT(8)
-    virtual void AddHandler(void* pHandler, uint32_t msgID);                 // +0x24
-};
-IMessageServer* MessageServer();                                             // 0x0067dcc0
 struct IRefSlot { VSLOT(0) virtual int Release(); };
 struct MessageBase0 { virtual ~MessageBase0() {} };
 struct MessageBase1 : MessageBase0 {
@@ -1510,13 +1505,12 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
     msg.SetValue(1, star2);
     msg.SetValue(2, politicalID1);
     msg.SetValue(3, politicalID2);
-    MessageServer()->SendMSG(msg.mMessageID, &msg, 0);
+    SP::MessageServer()->MessageSend(msg.mMessageID, &msg, 0);
 }
 
 void FUN_00572810();
 void FUN_00572840();
 void FUN_00675ca0();
-void FUN_00692ca0();
 void FUN_00693090();
 void FUN_006930b0();
 void FUN_00694f00();
@@ -1573,7 +1567,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55271b4;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row0_00572810;
     rec.mpFn28     = (void*)&Row0_00572840;
     rec.mpFn2c     = (void*)&Row0_00693090;
@@ -1587,7 +1581,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55271ba;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row1_00572810;
     rec.mpFn28     = (void*)&Row1_00572840;
     rec.mpFn2c     = (void*)&Row1_00693090;
@@ -1601,7 +1595,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55271c0;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row2_00572810;
     rec.mpFn28     = (void*)&Row2_00572840;
     rec.mpFn2c     = (void*)&Row2_00693090;
@@ -1615,7 +1609,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55271c4;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row3_00572810;
     rec.mpFn28     = (void*)&Row3_00572840;
     rec.mpFn2c     = (void*)&Row3_00693090;
@@ -1629,7 +1623,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x5540e28;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row4_00572810;
     rec.mpFn28     = (void*)&Row4_00572840;
     rec.mpFn2c     = (void*)&Row4_00693090;
@@ -1643,7 +1637,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x5540e44;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row5_00572810;
     rec.mpFn28     = (void*)&Row5_00572840;
     rec.mpFn2c     = (void*)&Row5_00693090;
@@ -1657,7 +1651,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55271c7;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row6_00572810;
     rec.mpFn28     = (void*)&Row6_00ac88f0;
     rec.mpFn2c     = (void*)&Row6_006930b0;
@@ -1671,7 +1665,7 @@ void FUN_013a5c20(void)
     rec.mHash      = 0x55555c7;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row7_00572810;
     rec.mpFn28     = (void*)&Row7_00ac88f0;
     rec.mpFn2c     = (void*)&Row7_006930b0;

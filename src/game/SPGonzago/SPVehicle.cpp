@@ -68,7 +68,19 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "EA/Variant.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/SlotMessage.h"
+#include "SP/MathHelpers.h"
+#include "cSPTransform.h"
 #include "cSPVector3.h"
+
+namespace ContainerWriter {
+inline void String::RangeInitialize(const wchar_t* text) {
+    ((cWString*)this)->RangeInitialize(text);
+}
+}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cGameNounManager;
@@ -259,9 +271,6 @@ struct CivMgrStub_s00c9_ef20 {
     void FUN_00cf8d60(void* self, bool changed, u32 flags);  // 0x00cf8d60 ret 0xc
     u8   FUN_00cf7830(void* a);                             // 0x00cf7830 ret 4
 };
-struct ToolStub {
-    u8 FUN_00bfc5d0();                                      // 0x00bfc5d0
-};
 struct XStub {
     u8 FUN_00c004c0(int a);                                 // 0x00c004c0 ret 4
 };
@@ -320,14 +329,6 @@ struct Vec3 {
     Vec3& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
     void SetFrom(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
-struct VStub {
-    void FUN_00c3f160(void* a, float f);                    // 0x00c3f160 ret 8
-};
-struct TimerStub {
-    u8   IsRunning();                                       // 0x00feba90
-    u64  GetElapsedTime();                                  // 0x00bc3190
-    void Restart();                                         // 0x00bc3130
-};
 struct LocoStub {  // the locomotive sub-object (vptr only)
     virtual void v00();
     virtual void v04();
@@ -370,14 +371,24 @@ struct cAttachment {
         cAttachmentFlags mFlagsView;        // +0x08
     };
 };
+extern "C" {
+struct cHitSphere {
+    void SetSphere(const cSPVector3& position, float radius);   // 0x00c3f160
+};
+}
+struct VStub {
+    void FUN_00c3f160(void* a, float f) {                    // 0x00c3f160 ret 8
+        ((cHitSphere*)this)->SetSphere(*(const cSPVector3*)a, f);
+    }
+};
 struct VehicleFields : VObjStub {  // the vehicle object as these functions see it (vptr at +0)
     char pad04[0x30];
     LocoStub mLoco;  // +0x34
     char pad38[0x1e0];
     float mF218;  // +0x218
     char pad21c[0x2ec];
-    ToolStub mCombatant;  // +0x508
-    char pad509[0x5e7];
+    SP::cCombatant mCombatant;  // +0x508
+    char pad5d0[0x520];
     cAttachment* mpAttach;  // +0xaf0
     char padaf4[0x28];
     int mMode;  // +0xb1c
@@ -407,8 +418,7 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     VStub* mpVCC8;  // +0xcc8
     int* mpICCC;  // +0xccc
     char padcd0[0x8];
-    TimerStub mTimerCD8;  // +0xcd8
-    char padCD9[0x1f];
+    SP::cSPTimer mTimerCD8;  // +0xcd8
     u32 mCF8;  // +0xcf8
 };
 typedef char VehicleFields_mLoco_at_34[offsetof(VehicleFields, mLoco) == 0x34 ? 1 : -1];
@@ -706,15 +716,6 @@ virtual void v54();
     void  FormatName(cString* out);         // 0x00c9e5a0
     bool  IsLocalPlayer();                  // 0x00c9e690
 };
-struct cCombatant : Vt21 {
-    virtual void Slot54();
-    virtual float GetFraction();            // +0x58
-    uint32_t pad04[(0x38 - 4) / 4];         // +0x04
-    float    mValue;                        // +0x38
-
-    bool  Write(void* ar);                  // 0x00bfc4a0
-    float GetValue();                       // 0x00bfc490
-};
 struct cChild5d0 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00abf740
 struct cChild638 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00ac0320
 struct cChild650 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00c7d050
@@ -731,6 +732,17 @@ virtual void y14();
 virtual void y18();
 virtual void y1c();
     virtual cArchiveStream* Slot20();       // +0x20
+};
+struct cCombatant : Vt21 {
+    virtual void Slot54();
+    virtual float GetFraction();            // +0x58
+    uint32_t pad04[(0x38 - 4) / 4];         // +0x04
+    float    mValue;                        // +0x38
+
+    bool  Write(void* ar) {  // 0x00bfc4a0
+        return ((const SP::cCombatant*)this)->SP::cCombatant::Write(*(SP::cIObjectDatabaseOStream*)ar);
+    }
+    float GetValue();                       // 0x00bfc490
 };
 struct cVehicle : Vt05 {
     virtual void* Slot14();                 // +0x14
@@ -847,8 +859,9 @@ extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f66
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
 extern "C" void  __cdecl FUN_00b4c600(void*, void*, float);         // 0x00b4c600
+extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);          // 0x00b3d290
 extern "C" char  __fastcall FUN_00feba90(void*);                    // 0x00feba90 IsRunning
-extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d310
+
 float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
@@ -1251,14 +1264,12 @@ bool GetPropertyAsTransformArray(uint32_t list, uint32_t name, void* out, uint32
 void Transform_Ctor(void* transform);                           // 0x00409930
 void AssignTransformOps(void* transform, const void* src);      // 0x00537dc0
 void LocalToWorldTransform(const void* self, void* out);        // 0x00c897e0
-void FUN_0044d4f0(void* transform);                             // 0x0044d4f0
 void FUN_00b7e3b0(void* self, Vector3* out, const Vector3* in); // 0x00b7e3b0
 void MatOwner_SetB(void* self, const Vector3* p, const Vector3* q);   // 0x006ba840
 Vector3* DirectionToSurfacePosition(cPlanetModel_s00ca_3030* pm, Vector3* out, const Vector3* in);  // 0x00b815a0
 void cNavigationGoal_InitToward(void* goal, const Vector3* p, const Vector3* dir, float a, float b);  // 0x00ad2a50
 struct cGroundLayer { void addInterpolated(const void* desc, float blend); };   // 0x00ac7680
 bool cGameData_Read(cGameData_s00ca_3030* self, void* stream);             // 0x00b18600
-bool FUN_00bfc540(void* stream);                                // 0x00bfc540
 bool FUN_00c43c10(void* self, void* stream);                    // 0x00c43c10
 void cVarListSerializer_Ctor(void* self, cGameData_s00ca_3030* data, const void* schema, uint32_t id);  // 0x00692f90
 bool cVarListSerializer_Read(void* self, void* stream);         // 0x00693e10
@@ -1643,7 +1654,6 @@ struct EastlString {
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
 extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
-void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
 char __cdecl FUN_00c9e8e0(int a, void* b);
@@ -1780,8 +1790,8 @@ struct Self72a0 {
 
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
-extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
-extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
+
+
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
 extern "C" float DAT_01485720;   // 0x01485720  _HK_REAL_ONE
@@ -2643,7 +2653,11 @@ struct SimStepProvider {
     uint8_t pad00[0x10];
     float mStep;                                                    // +0x10
 };
-RwVector3 normalized_safe(const RwVector3& v);                                // 0x00449c20
+__forceinline RwVector3 NormSafe(const RwVector3& v) {  // 0x00449c20
+    RwVector3 out;
+    SP::normalized_safe(&out, &v);
+    return out;
+}
 struct SimSpawnOut {
     RwVector3    mPos;                                                   // +0x00
     uint8_t pad0c[0x50 - 0x0c];
@@ -2753,7 +2767,11 @@ inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a, const Vector3_s
 inline Vector3_s00cb_02f0 operator*(const Vector3_s00cb_02f0& a, float s) { return Vector3_s00cb_02f0(a.x * s, a.y * s, a.z * s); }
 inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a) { return Vector3_s00cb_02f0(-a.x, -a.y, -a.z); }
 extern Vector3_s00cb_02f0 kZeroVector_s00cb_02f0;                 // 0x0169A37C
-Vector3_s00cb_02f0 normalized_safe(const Vector3_s00cb_02f0& v);                                  // 0x00449C20
+__forceinline Vector3_s00cb_02f0 NormSafe(const Vector3_s00cb_02f0& v) {  // 0x00449c20
+    Vector3_s00cb_02f0 out;
+    SP::normalized_safe((RwVector3*)&out, (const RwVector3*)&v);
+    return out;
+}
 float SignedAngle(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, const Vector3_s00cb_02f0& axis); // 0x006994A0
 struct cPlanetModel_s00cb_02f0 {
     Vector3_s00cb_02f0 IntersectRay(const Vector3_s00cb_02f0& origin, const Vector3_s00cb_02f0& dir);         // 0x00B82110
@@ -3748,7 +3766,7 @@ void CStub_s00c9_ef20::FUN_00c9f5c0()
     u32 flags = 0;
     if (mLoco.v50())
         flags = 1;
-    if (mCombatant.FUN_00bfc5d0() || mLoco.v24())
+    if (mCombatant.GetIsHighlighting() || mLoco.v24())
         flags |= 2;
     bool changed = flags != mFlagsC38;
     if (changed)
@@ -3761,7 +3779,7 @@ float* CStub_s00c9_ef20::FUN_00c9f650(Vec3& out)
 {
     int id = ((VObjStub*)this)->v4c();
     void* nm = SP_NounManager(id);
-    int e = ((NounStub*)nm)->FUN_00b25f40();
+    int e = (int)((SP::cGameNounManager*)nm)->GetCivilizationById(id);
     if (e != 0) {
         out.x = *(float*)(e + 0xc4);
         out.y = *(float*)(e + 0xc8);
@@ -3926,7 +3944,7 @@ void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
 void CStub::FUN_00c9fc60(void* p)
 {
     ((VecThing*)this)->Set3((float*)p);
-    TimerStub* timer = *(TimerStub**)&mTimerCD8;
+    SP::cSPTimer* timer = *(SP::cSPTimer**)&mTimerCD8;
     if (timer != 0)
         ((SP::cCityData_s00fe_ff80*)timer)->SetKey((SP::cInt3 const*)p);
     if (mpVCC8 != 0) {
@@ -4263,9 +4281,9 @@ void __thiscall Obj::ProcessEA()
                 d[1] = (ey * inv2) * g_157d284;
                 d[2] = (ez * inv2) * g_157d284;
 
-                void* blk = FUN_00b3d310(r, d, 0);
+                void* blk = ((void* (__cdecl*)(void*, const void*, void*))SP::GonzagoPhysics)(r, d, 0);
                 FUN_00b452f0(blk);
-                void* blk2 = FUN_00b3d310(s34, r, (void*)0x40000000);
+                void* blk2 = ((void* (__cdecl*)(void*, const void*, void*))SP::GonzagoPhysics)(s34, r, (void*)0x40000000);
                 FUN_00b4c600(blk2, r, g_1470f1c);
             }
         }
@@ -5055,7 +5073,7 @@ Vector3* cGameDataSub::GetGameDataOwner(Vector3* out)
         transform.mModificationCount = (uint16_t)(transform.mModificationCount + 1);
     }
 
-    FUN_0044d4f0(&v);
+    ((cSPTransform*)&transform)->TransformPoint(*(cSPVector3*)&v);
     out->x = v.x;
     out->y = v.y;
     out->z = v.z;
@@ -5197,7 +5215,7 @@ uint8_t cGameData_s00ca_3030::FUN_00ca3660(SP::cIObjectDatabaseIStream* stream)
     EA::IO::ReadInt32(s2, &mReadValue, 1, 0);
     uint8_t ok = 0;
     if (cGameData_Read(this, stream)) {
-        if (FUN_00bfc540(stream)) {
+        if (((SP::cCombatant*)&mSub)->Read(*stream)) {
             if (FUN_00c43c10(&mSpatial, stream))
                 ok = 1;
         }
@@ -5579,12 +5597,7 @@ struct Noun_s00ca6630 : RefObj_s00ca6630 {
     virtual void s2();
     virtual RefObj_s00ca6630* Cast(uint32_t id);   // +0xc
 };
-struct Property_s00ca6630 {
-    char pad[0x12];
-    uint16_t type;                       // +0x12 (10 = uint, 13 = float)
-    float*    GetFloat();                // 0x0041ea70
-    uint32_t* GetUInt();                 // 0x0041ea00
-};
+typedef EA::Variant Property_s00ca6630;
 struct PropertyList_s00ca6630 {
     virtual void AddRef();
     virtual void Release();              // +4
@@ -5647,7 +5660,9 @@ struct TemplateDB_s00ca6630 {
     virtual void Register(ResourceKey_s00ca6630* key, int one);                                      // +0x58
 };
 struct NounMgr_s00ca6630 {
-    Noun_s00ca6630* CreateNoun(uint32_t id);                              // 0x00b20c60, ret 4
+    Noun_s00ca6630* CreateNoun(uint32_t id) {  // 0x00b20c60
+        return (Noun_s00ca6630*)((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)id);
+    }
 };
 struct LocoTable_s00ca6630 {
     void Lookup(uint32_t loco, float x, float y, float z, float* c, float* b, float* a);   // 0x00ceec10, ret 0x1c
@@ -5672,10 +5687,7 @@ struct HitSphere_s00ca6630 : RefObj_s00ca6630 {
     void SetRange(float lo, float hi);                          // 0x00c3f1b0, ret 8
     void Attach(Vehicle_s00ca6630* v);                                    // 0x00c3f2d0, ret 4
 };
-struct Timer_s00ca6630 {
-    uint32_t pad[8];
-    void Restart();                                             // 0x00bc3130
-};
+typedef SP::cSPTimer Timer_s00ca6630;
 struct BtData_s00ca6630 { char pad[0x5fc]; uint32_t flags; };
 struct Vehicle_s00ca6630 {
     char pad0[0x34];
@@ -5730,13 +5742,13 @@ static __forceinline uint32_t FistpToUInt_s00ca6630(float f) { return (uint32_t)
 static __forceinline void ReadUInt_s00ca6630(PropRef_s00ca6630& l, uint32_t id, uint32_t& out)
 {
     Property_s00ca6630* p;
-    if (l.p && l.p->GetProperty(id, p) && p->type == 10)
-        out = *p->GetUInt();
+    if (l.p && l.p->GetProperty(id, p) && p->mTypeId == 10)
+        out = *p->GetUint32();
 }
 static __forceinline void ReadFloat_s00ca6630(PropRef_s00ca6630& l, uint32_t id, float& out)
 {
     Property_s00ca6630* p;
-    if (l.p && l.p->GetProperty(id, p) && p->type == 13)
+    if (l.p && l.p->GetProperty(id, p) && p->mTypeId == 13)
         out = *p->GetFloat();
 }
 
@@ -5758,7 +5770,7 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
         float cycle = 2.0f;
         if (list.p) {
             Property_s00ca6630* p;
-            if (list.p->GetProperty(0x3a36e7c, p) && p->type == 13)
+            if (list.p->GetProperty(0x3a36e7c, p) && p->mTypeId == 13)
                 cycle = *p->GetFloat();
         }
         mDefaultWeaponCycleTimeMS = FistpToUInt_s00ca6630(cycle * 1000.0f);
@@ -5948,7 +5960,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
 
         ((SP::cSPTimer*)&mTimer1)->Restart();
         mBcc = 1;
-        FUN_00421cf0(&msg);
+        ((SlotMessage*)&msg)->Destruct();
     }
 
     if (SP::GetCurrentGameMode() == 0x1654c10) {
@@ -6480,7 +6492,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(RwVector3* a, float b, float c
 
     void* p = ((void*(__thiscall*)(void*, uint32_t))VF(this, 0xc / 4))(this, 0x17f243b);
     if (p) {
-        FUN_01021300();
+        SP::GetPlayerEmpire();
         ((void(__thiscall*)(void*))VF(p, 0x4c / 4))(p);
     }
 
@@ -6498,7 +6510,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(RwVector3* a, float b, float c
     void* r = ((Slot2CFn)VF(&mpVtbl034, 0x2c / 4))(
         &mpVtbl034, a, b, c, &mU4EC, &mpVtbl108, (mUbc8 == 1) ? 1 : 0, mUd24);
 
-    void* r2 = FUN_00b3d290((void*)nm, r);
+    void* r2 = ((void* (__cdecl*)(void*, void*))SP::GamePathManager)((void*)nm, r);
     ((RcObj*)r2)->FUN_00ac65d0();
 
     mUbc8 = 0;
@@ -6991,7 +7003,6 @@ struct cVehicle_s00caa610 {
 #define VFN_s00caa610(o)  (*(void***)(o))
 extern "C" {
     void* SP_NounManager_s00caa610();                                 // 0x00b3d300
-    void* FUN_00b25f40_s00caa610(void* mgr, int id);                  // 0x00b25f40
     void* FUN_00b3d240_s00caa610();                                   // 0x00b3d240
     void* FUN_00b3d260_s00caa610();                                   // 0x00b3d260
     void  FUN_00befd80_s00caa610(float fRadius, int a);               // 0x00befd80
@@ -7003,7 +7014,7 @@ extern "C" {
 }
 inline void  CallB225d0_s00caa610(void* mgr, void* noun) { ((void (__thiscall*)(void*, void*))FUN_00b225d0_s00caa610)(mgr, noun); }
 inline float CallC9e7c0f_s00caa610(void* self)           { return ((float (__thiscall*)(void*))FUN_00c9e7c0_s00caa610)(self); }
-inline void* CallB25f40_s00caa610(void* mgr, int id)     { return ((void* (__thiscall*)(void*, int))FUN_00b25f40_s00caa610)(mgr, id); }
+inline void* CallB25f40_s00caa610(void* mgr, int id)     { return ((SP::cGameNounManager*)mgr)->GetCivilizationById(id); }
 inline void  CallBefd80_s00caa610(void* noun, float f, char c) { ((void (__thiscall*)(void*, float, char))FUN_00befd80_s00caa610)(noun, f, c); }
 inline void  CallFf1ff0_s00caa610(void* self, int v)     { ((void (__thiscall*)(void*, int))FUN_00ff1ff0_s00caa610)(self, v); }
 inline void  CallBf3c50_s00caa610(void* noun, void* veh) { ((void (__thiscall*)(void*, void*))FUN_00bf3c50_s00caa610)(noun, veh); }
@@ -7571,10 +7582,7 @@ struct Vec18_s00cab550 {
     Elem18_s00cab550* cap;     // +0x08
     void FUN_00ca9b70(Elem18_s00cab550* pos, Elem18_s00cab550* value);
 };
-struct IdleHost_s00cab550 {
-    IdleHost_s00cab550* FUN_00bc97f0(uint32_t flags, int z, float dur, void* src); // 0x00bc97f0 (ret 0x10)
-    void FUN_00bc98f0(uint32_t flags, uint32_t mask);                          // 0x00bc98f0 (ret 8)
-};
+typedef Stimuli IdleHost_s00cab550;
 struct IdleOwner_s00cab550 {
     char pad[8];
     IdleHost_s00cab550 host;                             // +0x8
@@ -7594,7 +7602,7 @@ struct CombatantV_s00cab550 {
     char pad2[0x5e8 - 0x3c];
     IdleOwner_s00cab550* mpIdleOwner;                    // +0x5e8
 
-    int  GetDamageState();                     // 0x008e7f80 (returns [this+0x34])
+    int  GetDamageState() { return ((SP::cCombatant*)this)->GetDamageState(); }  // 0x008e7f80
     float F_bfc400();                          // 0x00bfc400 (NodeValue)
 };
 struct VehicleExt_s00cab550 {
@@ -7968,9 +7976,9 @@ void VehicleExt_s00cab550::FUN_00cabe70()
         v.z = pos->z;
         v.w = f;
         FUN_00caa0c0_s00cab550(mobjBegin, mobjEnd, v);
-        mpIdle->host.FUN_00bc97f0(8, 0, 4.0f, 0);
+        mpIdle->host.Add(8, 0, 4.0f, 0);
     } else {
-        mpIdle->host.FUN_00bc98f0(8, 0);
+        mpIdle->host.ClearAll(8, 0);
     }
 }
 
@@ -8058,7 +8066,7 @@ struct VecGameData_s00cab550 {
     GameDataObj_s00cab550** begin;
     GameDataObj_s00cab550** end;
 };
-struct RandomLCG_s00cab550 { uint32_t FUN_00a68fb0(uint32_t max); };
+struct RandomLCG_s00cab550 : EA::Random::RandomLinearCongruential {};
 struct cGameNounManager_s00cab550 {
     VecGameData_s00cab550* FUN_00b21340(void* f1, void* f2, void* f3, void* f4, void* f5);
 };
@@ -8088,7 +8096,7 @@ void VehicleExt_s00cab550::DebugChangeWeapons(uint32_t param)
             if (v->begin[i]->f_b20 == 0) {
                 uint32_t idx = param;
                 if (param >= 0x30)
-                    idx = g_1601760_s00cab550.FUN_00a68fb0(0x30);
+                    idx = g_1601760_s00cab550.RandomUint32Uniform(0x30);
 
                 ToolDesc_s00cab550 desc;
                 const ToolDesc_s00cab550* src = &g_169a1a8_s00cab550[idx];
@@ -8208,14 +8216,14 @@ struct GameDataList_s00cac360 {
 extern "C" void  FUN_00b3d350_s00cac360();       // 0x00b3d350  PlanetModel
 extern "C" void  FUN_00b3d300_s00cac360();       // 0x00b3d300  NounManager
 extern "C" void  FUN_00c9f380_s00cac360();       // 0x00c9f380  (ecx) -> x87 float
-extern "C" void  FUN_00b3d290_s00cac360();       // 0x00b3d290  () -> void*
+
 extern "C" void  FUN_00cac740_s00cac360();       // 0x00cac740  (ecx, Vec3, float, float)
 extern "C" void  FUN_00caa980_s00cac710();       // 0x00caa980  cVehicle::ReadWeaponsFromPropList (ecx)
 struct PlanetMdlT_s00cac360 { void FUN_00b88420(); };
 struct NounMgrT_s00cac360 {
     void* FUN_00b21340(u32_s00cac360 a, u32_s00cac360 b, u32_s00cac360 c, u32_s00cac360 d, u32_s00cac360 e);
 };
-struct WeaponListT_s00cac360 { int FUN_008e7f80(); };
+typedef SP::cCombatant WeaponListT_s00cac360;
 struct AStarT_s00cac360 { void FUN_00ac4ef0(void* node); };
 
 // @ 0x00cac360
@@ -8232,7 +8240,7 @@ void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
         CVehicle_s00cac360 *v = list->m_begin[i];
         if (((char (__thiscall *)(CVehicle_s00cac360 *))v->m_vtbl[0x2c / 4])(v) != 0)
             continue;
-        if (((WeaponListT_s00cac360*)(&v->m_weaponList508))->FUN_008e7f80() == 2)
+        if (((WeaponListT_s00cac360*)(&v->m_weaponList508))->GetDamageState() == 2)
             continue;
 
         CSteeringSub_s00cac360 *sub = &v->m_steering;
@@ -8426,7 +8434,7 @@ void __fastcall FUN_00cacbe0(CVehicle_s00cac360 *v)
             ((void (__thiscall *)(void *, float, int))vtbl[0xc4 / 4])(self,
                     ((float (__thiscall *)(CVehicle_s00cac360 *))FUN_00c9f380_s00cac360)(v), 0);
             void* __restrict sub108 = &v->m_subObject108;
-            ((AStarT_s00cac360 *)((void *(__cdecl *)(void))FUN_00b3d290_s00cac360)())->FUN_00ac4ef0(sub108);
+            ((AStarT_s00cac360 *)SP::GamePathManager())->FUN_00ac4ef0(sub108);
         }
     }
 }
@@ -8846,7 +8854,7 @@ extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, boo
     tmp.x -= pos->x;
     tmp.y -= pos->y;
     tmp.z -= pos->z;
-    b->mVel = normalized_safe(tmp);
+    b->mVel = NormSafe(tmp);
     a->mFlags &= ~0xbu;
 }
 
@@ -8881,7 +8889,11 @@ inline Vector3_s00cae280 operator-(const Vector3_s00cae280& a, const Vector3_s00
 inline Vector3_s00cae280 operator*(const Vector3_s00cae280& a, float s) { return Vector3_s00cae280(a.x * s, a.y * s, a.z * s); }
 inline Vector3_s00cae280 operator-(const Vector3_s00cae280& a) { return Vector3_s00cae280(-a.x, -a.y, -a.z); }
 struct Quaternion_s00cae280 { float x, y, z, w; };
-Vector3_s00cae280 normalized_safe_s00cae280(const Vector3_s00cae280& v);                                   // 0x00449c20
+__forceinline Vector3_s00cae280 NormSafe280(const Vector3_s00cae280& v) {  // 0x00449c20
+    Vector3_s00cae280 out;
+    SP::normalized_safe((RwVector3*)&out, (const RwVector3*)&v);
+    return out;
+}
 bool operator!=(const Vector3_s00cae280& a, const Vector3_s00cae280& b);                         // 0x0041dd30
 float Dot3_s00cae280(const Vector3_s00cae280& v);                                                // 0x004885d0 (squared length)
 Vector3_s00cae280 RotateTowards_s00cae280(const Vector3_s00cae280& from, const Vector3_s00cae280& to, float t);      // 0x00b0fd00
@@ -9038,7 +9050,7 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
     } else if (((flags >> 2) & 1) != 0 || !hasMode || nearGoal) {
         accel *= 2.0f;
     } else {
-        Vector3_s00cae280 dir = normalized_safe_s00cae280(distToGoal > 1.5258789e-05f ? toGoal : params->mVelocity);
+        Vector3_s00cae280 dir = NormSafe280(distToGoal > 1.5258789e-05f ? toGoal : params->mVelocity);
         if (pathEmpty) {
             switch (goal->mMode) {
             case 1:
@@ -9053,7 +9065,7 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
                 desiredVelocity = dir * maxSpeed;
                 break;
             case 3: {
-                Vector3_s00cae280 up = normalized_safe_s00cae280(goal->mTarget);
+                Vector3_s00cae280 up = NormSafe280(goal->mTarget);
                 Vector3_s00cae280 side = goal->mFacing.Cross(up);
                 if (side.Dot(dir) > 0.0f)
                     side = -side;
@@ -9064,10 +9076,10 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
                         aim = goal->mTarget + side * (radius * 2.0f);
                     else
                         aim = goal->mTarget - goal->mFacing * (distToNext * 0.5f);
-                    Vector3_s00cae280 tangent = CircleTangentPoint_s00cae280(center, radius, pos, normalized_safe_s00cae280(aim - pos));
+                    Vector3_s00cae280 tangent = CircleTangentPoint_s00cae280(center, radius, pos, NormSafe280(aim - pos));
                     if (tangent != kZeroVector_s00cae280) {
                         Vector3_s00cae280 toTangent = tangent - pos;
-                        dir = normalized_safe_s00cae280(toTangent);
+                        dir = NormSafe280(toTangent);
                         distToNext = (tangent - goal->mTarget).Length() + toTangent.Length();
                     }
                 }
@@ -9080,9 +9092,9 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
             }
         } else {
             float goalRadius = 1.0f > speedRatio ? 1.0f : speedRatio;
-            Vector3_s00cae280 up = normalized_safe_s00cae280(goal->mTarget);
+            Vector3_s00cae280 up = NormSafe280(goal->mTarget);
             Vector3_s00cae280 toFirst = *goal->mpBegin - goal->mTarget;
-            Vector3_s00cae280 along = normalized_safe_s00cae280(toFirst - up * up.Dot(toFirst));
+            Vector3_s00cae280 along = NormSafe280(toFirst - up * up.Dot(toFirst));
             Vector3_s00cae280 side = along.Cross(up);
             if (side.Dot(dir) > 0.0f)
                 side = -side;
@@ -9093,10 +9105,10 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
                     aim = goal->mTarget + side * (goalRadius * 2.0f);
                 else
                     aim = goal->mTarget - along * (distToGoal * 0.5f);
-                Vector3_s00cae280 tangent = CircleTangentPoint_s00cae280(center, goalRadius, pos, normalized_safe_s00cae280(aim - pos));
+                Vector3_s00cae280 tangent = CircleTangentPoint_s00cae280(center, goalRadius, pos, NormSafe280(aim - pos));
                 if (tangent != kZeroVector_s00cae280) {
                     Vector3_s00cae280 toTangent = tangent - pos;
-                    dir = normalized_safe_s00cae280(toTangent);
+                    dir = NormSafe280(toTangent);
                     distToGoal = (tangent - goal->mTarget).Length() + toTangent.Length();
                 }
             }
@@ -9108,7 +9120,7 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
             if (stopDistance > distToNext && Dot3_s00cae280(goal->mFacing) > 1.5258789e-05f)
                 newFacing = goal->mFacing;
             else if (desiredVelocity.SquaredLength() > 1.5258789e-05f)
-                newFacing = normalized_safe_s00cae280(desiredVelocity);
+                newFacing = NormSafe280(desiredVelocity);
 
             float angle = acosf(SseClamp(newFacing.Dot(facing), -1.0f, 1.0f));
             if (angle > 1.5258789e-05f) {
@@ -9121,8 +9133,8 @@ void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params)
             } else {
                 facing = newFacing;
             }
-            facing = normalized_safe_s00cae280(facing);
-            Vector3_s00cae280 up = normalized_safe_s00cae280(pos);
+            facing = NormSafe280(facing);
+            Vector3_s00cae280 up = NormSafe280(pos);
             Quaternion_s00cae280 q = QuaternionFromFacingAndUp_s00cae280(facing, up);
             Quaternion_s00cae280 orientation;
             if (owner->mbB1C == 0)
@@ -9367,7 +9379,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     }
     else if (altitude > 0.0f) {
         float descent = Min(altitude, 5.0f) * 0.2f;
-        steer = normalized_safe(steer - up * descent);
+        steer = NormSafe(steer - up * descent);
     }
 
     steer = TurnTowards(facing, steer, pFlyer->mTurnRate, params->mDeltaTime);

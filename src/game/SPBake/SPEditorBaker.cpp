@@ -44,6 +44,8 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "EA/LimitStopwatch.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/IO/FileStream.h"
+#include "SP/StrWriter.h"
+#include "SP/MeshDataFunctions.h"
 #include "EA/IO/MemoryStream.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
@@ -177,11 +179,9 @@ template <class T> struct SimplePtr {
             mpObject->Release();
     }
 };
-struct DefaultRefCounted_s0040_1b80 {
-    int Release();  // 0x00453540
+struct DefaultRefCounted_s0040_1b80 : EA::RefCountTemplate<int> {
 };
-struct Object690120 {
-    int Release();  // 0x00690120
+struct Object690120 : SP::cJob {
 };
 struct AtomicRefCounted {
     void* vftable;
@@ -406,11 +406,8 @@ struct PreloadSource {
     uint32_t pad00[0x98 / 4];
     vector<PreloadItem, 7> items;
 };
-struct LoadHandle {
-    void AddRef();  // 0x0068F950
-    void Release();  // 0x00690120
-    void Cancel(bool b);  // 0x00692400
-    int GetState();  // 0x0068F970
+struct LoadHandle : SP::cJob {
+    int GetState() { return GetStatus(); }  // 0x0068F970
 };
 template <>
 struct intrusive_ptr_s0040_2470<LoadHandle> {
@@ -599,7 +596,6 @@ struct BlockDataCache {                   // 0x24 bytes, ctor 0x00928cd0
     unsigned int mData[9];
 };
 extern "C" void* FUN_00928ad0();
-extern "C" void FUN_00f47410(int);
 template <class T> struct RefPtr_s0040_2cc0 {
     RefPtr_s0040_2cc0() : mpObject(0) {}
     T* mpObject;
@@ -704,7 +700,7 @@ template <class T> struct intrusive_ptr_s0040_35d0 {
 namespace Resource_s0040_35d0 {
  struct ThreadedObject { int Release(); }; 
 }
-struct RefObject690 { int Release(); };   // released via 0x00690120
+struct RefObject690 : SP::cJob {};   // released via SP::cJob::Release
 struct DefaultRefCounted {
     virtual ~DefaultRefCounted() {}
     int mnRefCount;
@@ -1772,16 +1768,13 @@ public:
         mnRefCount = mnRefCount + 1;
         return count;
     }
-    int Release();                      // 0x00453540
     void Unload();                      // 0x0055bee0
+
+    int Release();                      // 0x00453540
 
     int mnRefCount;
 };
-class BakeJob {
-public:
-    int AddRef();                       // 0x0068f950
-    int Release();                      // 0x00690120
-    void Cancel(int reason);            // 0x00692400
+class BakeJob : public SP::cJob {
 };
 class IVirtualRefCounted_s0040_5000 {
 public:
@@ -4910,9 +4903,7 @@ extern RwVector3 g_AxisB_s0040_7280;                     // 0x015d13ac
 
 // ---- items of slice s00411b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace A {
-struct Owned_s0041_1b90 {
-    void __thiscall AddRef();       // 0x0068f950
-    void __thiscall Release();      // 0x00690120
+struct Owned_s0041_1b90 : SP::cJob {
 };
 }
 namespace A {
@@ -5749,10 +5740,9 @@ struct Editor_s0040_aeb0 {
     void ProcessCurrentPart(void* arg);
     void ProcessSkipped(void* arg);             // 0x0040d2d0
 };
-int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
 extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
-void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
+
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
 void  __cdecl FUN_006c1ae0(void* baker, void* param);                 // 0x006c1ae0
@@ -6360,10 +6350,9 @@ struct Preloader_s0041_11e0 {
 };
 }
 namespace ResetSel {
-struct Obj330 {
+struct Obj330 : SP::cJob {
     void Release(int);     // 0x00692400
-    void Free();           // 0x00690120
-    int AddRef();          // 0x0068f950
+    void Free() { SP::cJob::Release(); }
 };
 }
 namespace ResetSel {
@@ -7151,8 +7140,8 @@ struct ThreadedHolder {
 
 // ---- items of slice s004157d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void    __cdecl FUN_00471830(void* a, void* b);  // 0x00471830
-extern int     __fastcall FUN_0068f950(void* self);     // 0x0068f950 (cJob::AddRef)
-extern int     __fastcall FUN_00690120(void* self);     // 0x00690120 (cJob::Release)
+inline int __fastcall JobAddRef(void* self) { return ((SP::cJob*)self)->AddRef(); }     // 0x0068f950
+extern int __fastcall FUN_00690120(void* self);     // 0x00690120
 extern void*   g_AppProperties;                         // 0x015fd918
 struct MsgKey {                 // the incoming message key triple
     uint32_t mKey0;             // +0x00
@@ -7249,7 +7238,7 @@ inline void* Msg_s0041_57d0::operator new(unsigned size, const char* name)
     do { \
         if ((src) != (dst).p) { \
             Target_s0041_57d0* old_ = (dst).p; \
-            if (src) FUN_0068f950(src); \
+            if (src) JobAddRef(src); \
             (dst).p = (src); \
             if (old_) FUN_00690120(old_); \
         } \
@@ -7542,7 +7531,7 @@ void BlockLoader::Update()
 
 // @ 0x00403240
 EditorBlockData::EditorBlockData()
-: mCache(0, -1, FUN_00928ad0, FUN_00f47410, "Editor/BlockData"),
+: mCache(0, -1, FUN_00928ad0, (void (*)(int))f_47410, "Editor/BlockData"),
       mFlagC0(true), mFieldC4(0), mFlag258((ScratchSlots<8>(), false)), mFlag259(false), mFlag2C4(false),
       mWatch1138(5, 0), mWatch1150(5, 0), mFlag1180(false)
 {}
@@ -9435,7 +9424,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     if (Helper::WrapBuild(v25, v24, &baked, ((EditorRefSlot*)&v26)->GetParam(), flagsVec.GetRaw(), &nInst)) {
         int cost = 0;
         if (!baked.empty()) {
-            cost = FUN_0071dd80((int)((RefVecWrap*)&baked)->AtVal(0), 5);
+            cost = SP::GetEltCount((const SP::cMeshData*)((RefVecWrap*)&baked)->AtVal(0), (SP::tMDElementClass)5);
         }
         if (*v10 + cost <= 0x40) {
             if (*(uint32_t*)((char*)this + 0x10f4) == 0) {
@@ -9481,7 +9470,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     v22->push_back(nInst);
     v13->push_back(*(const uint8_t*)&v12);
 
-    if (v26.mpObject != 0 && FUN_0071dd80((int)v28, 5) > 0) {
+    if (v26.mpObject != 0 && SP::GetEltCount((const SP::cMeshData*)v28, (SP::tMDElementClass)5) > 0) {
         VRefAuto b(v26);
         FUN_006c1ae0(b.mpObject, v26.GetParam());
         v30->push_back(&Elem7cIf(nInst, Helper::PtrGet(v26), flagsVec.Get()));
@@ -9510,7 +9499,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
             streamB.Init(&v28->mEntries.mpBegin[streamIdxB].mBlock);
 
             for (int i = 0, streamCount = (int)streamA.mCount; i < streamCount; i++) {
-                Material* data212 = (Material*)((MaterialManager*)FUN_0067dd70())->GetMaterial(streamB.Slot(i));
+                Material* data212 = (Material*)((MaterialManager*)SP::MaterialManager())->GetMaterial(streamB.Slot(i));
                 int shader244 = Helper::GetShaderData(data212, 0x217);
                 int material = Helper::GetShaderData(data212, 0x244);
 
@@ -11229,7 +11218,7 @@ bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
         static __forceinline void AssignJob(Target_s0041_57d0* src, TRef_s0041_57d0& dst) {
             if (src != dst.p) {
                 Target_s0041_57d0* old = dst.p;
-                if (src) FUN_0068f950(src);
+                if (src) JobAddRef(src);
                 dst.p = src;
                 if (old) FUN_00690120(old);
             }
@@ -11787,10 +11776,10 @@ void D_00417fe0::FUN_00417fe0()
     ((C_0041eb80_s0041_7fe0*)((int)this + 8))->FUN_0041eb80();
     fa.v_l104 = (int)this + 4;
     if ((int)*(int*)(char*)fa.v_l104 != 0) {
-        ((C_00453540_s0041_7fe0*)(int)((int)*(int*)(char*)fa.v_l104 + 4))->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)((int)*(int*)(char*)fa.v_l104 + 4))->Release();
     }
     if ((int)*(int*)(char*)(int)this != 0) {
-        ((C_00690120_s0041_7fe0*)(int)*(int*)(char*)(int)this)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)(int)this)->Release();
     }
     return;
 }
@@ -11855,18 +11844,18 @@ void D_00418240::FUN_00418240()
     fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l24;
     for (; (unsigned int)fb.v_l20 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l20 = fb.v_l20 + 4) {
     }
-    ((C_004c0b80_s0041_8240*)fb.v_l24)->FUN_004c0b80();
+    ((StrWriter*)fb.v_l24)->Free();
     ((C_00420920_s0041_8240*)((int)this + 2680))->FUN_00420920();
     fb.v_l52 = (int)this + 2400;
     fb.v_l36 = (int)(int)*(int*)(char*)fb.v_l52;
     for (; (unsigned int)fb.v_l36 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l36 = fb.v_l36 + 4) {
     }
-    ((C_004c0b80_s0041_8240*)fb.v_l52)->FUN_004c0b80();
+    ((StrWriter*)fb.v_l52)->Free();
     fb.v_l72 = (int)this + 2284;
     fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l72;
     for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l72 + 4); fb.v_l56 = fb.v_l56 + 4) {
     }
-    ((C_004c0b80_s0041_8240*)fb.v_l72)->FUN_004c0b80();
+    ((StrWriter*)fb.v_l72)->Free();
     fb.v_l92 = (int)this + 1364;
     fb.v_l76 = (int)(int)*(int*)(char*)fb.v_l92;
     for (; (unsigned int)fb.v_l76 < (unsigned int)*(int*)((char*)fb.v_l92 + 4); fb.v_l76 = fb.v_l76 + 56) {

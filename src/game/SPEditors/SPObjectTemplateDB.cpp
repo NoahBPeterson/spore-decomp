@@ -33,6 +33,10 @@
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
 #include "SP/cObstacleManager.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/Random/RandomLinearCongruential.h"
+inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned int seed) { SetSeed(seed); }
+#include "EA/IO/IStream.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
@@ -165,12 +169,12 @@ struct ResourceKey {
 };
 namespace EA {
 namespace IO {
-struct IStream_s0055_80e0;
+struct IStream_s0055_80e0 : IStream {};
 }
 }
 namespace EA {
 namespace IO {
-bool ReadInt32(IStream_s0055_80e0* pIS, int32_t* value, size_t count, int endian);
+bool ReadInt32(IStream* pIS, int32_t* value, size_t count, int endian);
 }
 }
 namespace EA {
@@ -284,6 +288,7 @@ struct ResourceObject {
     virtual int AddRef();
     virtual int Release();
 };
+int ResourceObject::AddRef() { return ((SP::cJob*)this)->AddRef(); }
 }
 namespace SP {
 class cResourceBase_s0055_80e0 : public ResourceObject { public:
@@ -398,6 +403,7 @@ struct PropertyList {
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8();
     virtual bool GetProperty(uint32_t id, Property*& prop);   // +0x24
+    operator const SP::cPropertyList*() const { return (const SP::cPropertyList*)this; }
 };
 struct IPropertyManager {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -414,6 +420,7 @@ public:
     void** AsPPVoidParam();
     T** AsPP() { return (T**)AsPPVoidParam(); }
     operator T*() const { return mpObject; }
+    operator const SP::cPropertyList*() const { return (const SP::cPropertyList*)mpObject; }
     T* operator->() const { return mpObject; }
 };
 }
@@ -435,6 +442,7 @@ public:
     T* operator->() const { return mpObject; }
 };
 struct IRefObj { virtual void v0(); virtual int AddRef(); virtual int Release(); };
+int IRefObj::AddRef() { return ((SP::cJob*)this)->AddRef(); }
 struct cResBase1 : IRefObj {
     int mnRefCount;
     virtual ~cResBase1() {}
@@ -510,15 +518,24 @@ struct IResourceManager_s0055_98b0 {
     virtual void v16();
     virtual bool RegisterFactory(bool add, IRefObj* factory, uint32_t a3);   // +0x44
 };
-struct ICheatManager;
 namespace SP {
-ICheatManager* CheatManager();            // 0x0067de20
+// SP::CheatManager (0x0067de20) is declared in SP/Accessor.h to return SP::cICheatManager*.
+// Define it here with the vtable slots the byte-exact callers use.
+class cICheatManager {
+public:
+    virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3();
+    virtual void c4(); virtual void c5(); virtual void c6();
+    virtual void Remove(const char* name);   // +0x1c
+};
+cICheatManager* CheatManager();   // 0x0067de20
 }
 namespace SP {
-IPropertyManager* PropertyManager();      // 0x0067de30
+class cIPropertyManager;
+cIPropertyManager* PropertyManager();      // 0x0067de30
+inline IPropertyManager* PropertyManagerForOTDB() { return (IPropertyManager*)PropertyManager(); }
 }
 namespace SP {
-bool GetPropertyAsUint32(PropertyList* list, uint32_t id, uint32_t* value);   // 0x004af210
+bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* value);   // 0x004af210
 }
 namespace SP {
 bool IsPillRecordStale(uint32_t instanceID, int expectedValue);              // 0x00558bf0
@@ -688,7 +705,7 @@ struct AssetParam {            // 12 bytes: id, value type, value (int or float)
 struct ExtraParam { uint32_t a, b; float c; };
 namespace EA {
 namespace IO {
-struct IStream_s0055_beb0;
+struct IStream_s0055_beb0 : IStream {};
 }
 }
 namespace EA {
@@ -698,13 +715,13 @@ bool WriteUint32(IStream_s0055_beb0* s, const uint32_t* v, uint32_t count, int e
 }
 namespace EA {
 namespace IO {
-bool ReadInt32(IStream_s0055_beb0* s, void* v, uint32_t count, int endian);               // 0x0093a780
+bool ReadInt32(IStream* s, int* v, uint32_t count, int endian);               // 0x0093a780
 }
 }
 using EA::IO::IStream_s0055_beb0;
 inline bool WriteU32(IStream_s0055_beb0* s, uint32_t value) { return EA::IO::WriteUint32(s, &value, 1, 0); }
 inline bool WriteF32(IStream_s0055_beb0* s, float value) { return EA::IO::WriteUint32(s, (uint32_t*)&value, 1, 0); }
-inline bool ReadI32(IStream_s0055_beb0* s, void* dst) { return EA::IO::ReadInt32(s, dst, 1, 0); }
+inline bool ReadI32(IStream_s0055_beb0* s, void* dst) { return EA::IO::ReadInt32(s, (int*)dst, 1, 0); }
 struct IRecord {   // an open record (stream owner)
     virtual void v0();
     virtual int AddRef();
@@ -898,11 +915,20 @@ struct MsgData {
     MsgArg args[2];
     MsgArg& operator[](int i) { return args[i]; }
 };
+namespace EA { namespace Messaging {
+// SP::MessageServer (0x0067dcc0) returns EA::Messaging::Server* (SP/Accessor.h).
+class Server {
+public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual void Post(uint32_t id, void* data, int flag);   // +0x14
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void RemoveHandler(void* handler, uint32_t id, int pri);  // +0x2c
+};
+}}
 namespace SP {
-ICheatManager_s0055_beb0* CheatManager_s0055_beb0();            // 0x0067de20
-}
-namespace SP {
-IMessageServer_s0055_beb0* MessageServer();          // 0x0067dcc0
+EA::Messaging::Server* MessageServer();   // 0x0067dcc0
 }
 namespace EA {
 namespace Messaging {
@@ -923,7 +949,7 @@ struct U32Set_s0055_beb0 {
     uint32_t pad[5];
     void insert(void* pairOut, const uint32_t* v);    // 0x00554020
 };
-struct Rng { uint32_t seed; uint32_t RandomUint32Uniform(uint32_t n); };   // 0x00a68fb0
+struct Rng : EA::Random::RandomLinearCongruential { Rng() : RandomLinearCongruential(0) {} };   // 0x00a68fb0
 struct ClearableTable { uint32_t pad[0x20]; void Clear(); };              // 0x00564cd0
 namespace SP {
 class cSPObjectTemplateDB_s0055_beb0 : public cISPObjectTemplateDB_s0055_beb0, public cIMatchTuning_s0055_beb0, public IHandlerRC_s0055_beb0 {
@@ -1934,7 +1960,9 @@ public:
     virtual void MessageSend(uint32_t messageID, void* pData);
 };
 namespace SP {
-IConfigManager* ConfigManager();
+class cIConfigManager;
+cIConfigManager* ConfigManager();   // 0x0067dd30
+inline IConfigManager* ConfigManagerForOTDB() { return (IConfigManager*)ConfigManager(); }
 }
 namespace SP {
 IMessageManager* MessageManager();
@@ -3042,8 +3070,7 @@ struct RefIface_s0055_9110 {
     IRef_s0055_9110* mp;
     RefIface_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
 };
-struct Job_s0055_9110 {
-    int AddRef();   // 0x0068f950
+struct Job_s0055_9110 : SP::cJob {
 };
 struct RefJob_s0055_9110 {
     Job_s0055_9110* mp;
@@ -3319,13 +3346,9 @@ uint64_t StrtoU64(const char* pString, char** ppStringEnd, int nBase);  // 0x009
 }
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s0055_aac0 {
+class RandomLinearCongruential_s0055_aac0 : public EA::Random::RandomLinearCongruential {
 public:
-    RandomLinearCongruential_s0055_aac0(uint32_t nSeed) { SetSeed(nSeed); }
-    void SetSeed(uint32_t nSeed);  // 0x00936090 (EA::Random::RandomLinearCongruential::SetSeed)
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
-    uint32_t RandomUint32Uniform(uint32_t nLimit);  // 0x00A68FB0
-    uint32_t mnSeed;
+    RandomLinearCongruential_s0055_aac0(uint32_t nSeed) : RandomLinearCongruential(nSeed) {}
 };
 }
 }
@@ -3364,11 +3387,9 @@ void Output(cIParser_s0055_aac0* pParser, const char* pFormat, ...);
 }
 namespace EA {
 namespace ArgScript {
-class cArguments_s0055_aac0 {
+class cArguments_s0055_aac0 : public EA::ArgScript::cArguments {
 public:
     bool HasArgument(const char* pName);                          // 0x00837EE0
-    const char** OptionArguments(const char* pName, int count);   // 0x00838330
-    bool HasFlag(const char* pName);  // 0x008380b0 (EA::ArgScript::cArguments::HasFlag)
 };
 }
 }
@@ -3808,7 +3829,8 @@ virtual void v0b();
 };
 }
 namespace SP {
-IAssetFilterMgr* FUN_0067dcd0();             // ResourceMan::GetManager
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+inline IAssetFilterMgr* FUN_0067dcd0() { return (IAssetFilterMgr*)ResourceManager(); }
 }
 namespace SP {
 struct TimeStamp {                           // 8-byte timestamp value
@@ -5260,7 +5282,7 @@ namespace SP {
 bool cSPObjectTemplateDB_s0055_98b0::Init()
 {
     g_pOTDBService = GetOTDBService();
-    ICheatManager* pCheatManager = CheatManager();
+    SP::cICheatManager* pCheatManager = CheatManager();
     if (pCheatManager)
         new ("Editor/OTDB", 0, 0, 0, 0) cOTDBCheat();
 
@@ -5294,7 +5316,7 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
         AddSummarizer(new cSummarizerB());
 
         EA::AutoRefCount_s0055_98b0<PropertyList> ok(0);
-        PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, ok.AsPP());
+        PropertyManagerForOTDB()->GetPropertyList(0x21d4b8c, 0x21403e6, ok.AsPP());
         Property* w;
         if (ok.mpObject && ok->GetProperty(0x4598a6f, w)) {
             uint32_t* k = (uint32_t*)w->GetValue();
@@ -5310,7 +5332,7 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
         }
 
         mAssets.Rebuild();
-        PropertyManager()->GetPropertyList(0x52f1b79, 0x21403e6, ok.AsPP());
+        PropertyManagerForOTDB()->GetPropertyList(0x52f1b79, 0x21403e6, ok.AsPP());
         Property* u;
         if (ok.mpObject && ok->GetProperty(0x52f1c91, u)) {
             bool a = false;
@@ -5326,7 +5348,7 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
                 RefPtr<IRefObj> pAsset;
                 if (mAssets.Find(assetID, pAsset.AsPP())) {
                     RefPtr<PropertyList> pAssetProps;
-                    PropertyManager()->GetPropertyList(assetID, 0x21403e6, pAssetProps.AsPP());
+                    PropertyManagerForOTDB()->GetPropertyList(assetID, 0x21403e6, pAssetProps.AsPP());
                     Property* pParams;
                     if (pAssetProps.mpObject && pAssetProps->GetProperty(0x52f2304, pParams)) {
                         LoadAssetParameters(pAsset.mpObject, pParams->GetItemCount(), pParams->GetValue(), a);
@@ -5402,7 +5424,7 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
 {
     bool bDoGetParams = false;
     ResourceKey_s0055_aac0 checkKey;
-    const char** va;
+    const char* const* va;
 
     if (args.HasArgument("get_key_params") && (va = args.OptionArguments("get_key_params", 1)) != 0) {
         if (SPKeyFromName(checkKey, va[0], 0, 0))
@@ -5586,7 +5608,7 @@ cSummarizerFinal_s0055_beb0::cSummarizerFinal_s0055_beb0()
 // @ 0x0055bfb0
 bool SP::cSPObjectTemplateDB_s0055_beb0::Shutdown()
 {
-    ICheatManager_s0055_beb0* manager = SP::CheatManager_s0055_beb0();
+    SP::cICheatManager* manager = SP::CheatManager();
     if (manager)
         manager->Remove("otdb_test");
     IMessageServer_s0055_beb0* pMessageServer = EA::Messaging::GetServer_s0055_beb0();
@@ -7215,25 +7237,25 @@ struct D_00561220 { void FUN_00561220(int a4); };
 void D_00561220::FUN_00561220(int a4)
 {
     Fr0_00561220 fb;
-    fb.v_l8 = (int)((C_005631e0_s00561220*)(int)this)->FUN_005631e0((unsigned int)(a4 + 8));
+    fb.v_l8 = (int)((C_005631e0_s00561220*)this)->FUN_005631e0(a4 + 8);
     if (fb.v_l8 != -1) {
         fb.v_l28 = 0;
         fb.v_l24 = 0;
         fb.v_l20 = 0;
-        ((C_004e19a0_s00561220*)(int)&fb.v_l28)->FUN_004e19a0((unsigned int)((C_00558bc0_s00561220*)(int)&fb.v_l44)->FUN_00558bc0((unsigned int)63736241, (unsigned int)(int)*(int*)(char*)a4));
+        ((C_004e19a0_s00561220*)&fb.v_l28)->FUN_004e19a0((unsigned int)((C_00558bc0_s00561220*)(int)&fb.v_l44)->FUN_00558bc0((unsigned int)63736241, (unsigned int)(int)*(int*)(char*)a4));
         if ((int)*(int*)((char*)a4 + 4) > 0) {
             ((C_0055d230_s00561220*)(int)this)->FUN_0055d230((unsigned int)fb.v_l8, (unsigned int)(int)&fb.v_l28);
-            FUN_00560f20((unsigned int)(a4 + 8), (unsigned int)(int)&fb.v_l28, (unsigned int)1);
-            ((il2c_vc0_s00561220*)(int)FUN_0067dcc0())->s5(105798618, a4, 0);
+            FUN_00560f20((unsigned int)(a4 + 8), (unsigned int)(int)&fb.v_l28, 1);
+            ((il2c_vc0_s00561220*)SP::MessageServer())->s5(105798618, a4, 0);
         } else {
             ((C_0055d790_s00561220*)(int)this)->FUN_0055d790((unsigned int)fb.v_l8, (unsigned int)(int)&fb.v_l28);
             FUN_00560f20((unsigned int)(a4 + 8), (unsigned int)(int)&fb.v_l28, (unsigned int)0);
-            ((il2c_vc1_s00561220*)(int)FUN_0067dcc0())->s5(105798618, a4, 0);
+            ((il2c_vc1_s00561220*)SP::MessageServer())->s5(105798618, a4, 0);
         }
         fb.v_l56 = fb.v_l28;
         for (; (unsigned int)fb.v_l56 < (unsigned int)fb.v_l24; fb.v_l56 = fb.v_l56 + 12) {
         }
-        ((C_005156b0_s00561220*)(int)&fb.v_l28)->FUN_005156b0();
+        ((C_005156b0_s00561220*)&fb.v_l28)->FUN_005156b0();
     }
     return;
 }
@@ -7443,7 +7465,7 @@ void cSPObjectTemplateDB_s0056_1970::DecreasePopulation(int index)
 {
     AssetInfo& assetEntry = mAssetList[index];
     eastl::vector_set_s0056_1970<uint32_t> groupList(assetEntry.mGroupIDs);
-    bool disabled = ConfigManager()->GetInt(0x5de7b4a) != 0;
+    bool disabled = ConfigManagerForOTDB()->GetInt(0x5de7b4a) != 0;
     uint32_t* pos = groupList.begin();
     uint32_t* itEnd = groupList.end();
     for (; pos != itEnd; ++pos) {
@@ -7477,7 +7499,7 @@ void cSPObjectTemplateDB_s0056_1970::DecreasePopulation(int index)
 namespace SP {
 void cSPObjectTemplateDB_s0056_1970::CheckForMinPopulations()
 {
-    if (ConfigManager()->GetInt(0x5de7b4a) == 0) {
+    if (ConfigManagerForOTDB()->GetInt(0x5de7b4a) == 0) {
         for (CountMap::iterator iter = mPopulationCount.begin(), last = mPopulationCount.end(); iter != last; ++iter) {
             eastl::pair_s0056_1970<uint32_t, uint32_t>& entry = *iter;
             CountMap::iterator itRefill = mRefillCount.find(entry.first);

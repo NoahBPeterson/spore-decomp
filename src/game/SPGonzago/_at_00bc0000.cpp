@@ -61,6 +61,10 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+#include "rw/audio/core/CopyPlugInConfigs.h"
+#include "EA/EAString.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 #include "Simulator/cSpatialObject.h"
@@ -91,9 +95,6 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
 }; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
 };
@@ -392,7 +393,6 @@ struct Property_s00bc0740 {
     uint16_t GetType() const { return mnType; }
     void* GetValuePtr() { if (mnFlags & 0x30) return mpData; else if (mnType != 0) return this; return 0; }
     float* GetValueFloat() { if (mnType == 13 || mnType == 0x10) return (float*)GetValuePtr(); return (float*)&kDefaultFloatValue_s00bc0740; }
-    float* GetFloat();   // 0x0041ea70
 };
 struct cPropertyList_s00bc0740 {
     virtual int AddRef(); virtual int Release();
@@ -408,7 +408,7 @@ struct PropertyListPtr_s00bc0740 {
 static inline bool GetFloatOutOfLine_s00bc0740(cPropertyList_s00bc0740* pl, uint32_t id, float& v)
 {
     Property_s00bc0740* p;
-    if (pl && pl->GetProperty(id, p) && p->GetType() == 13) { v = *p->GetFloat(); return true; }
+    if (pl && pl->GetProperty(id, p) && p->GetType() == 13) { v = *((EA::Variant*)p)->GetFloat(); return true; }
     return false;
 }
 static inline bool GetFloat_s00bc0740(cPropertyList_s00bc0740* pl, uint32_t id, float& v)
@@ -471,7 +471,7 @@ struct cGameNounManager_s00bc0740 {
     void* GetPlanetGameData();   // 0x00ace2c0
 };
 cGameNounManager_s00bc0740* NounManager_s00bc0740();   // 0x00b3d300
-namespace SP { uint32_t GetCurrentGameMode(); }   // 0x00b5b800
+#include "SP/GameMode.h"
 struct cPlanetObject_s00bc0740 {
     char pad0[0x0c]; Vector3_s00bc0740 mPosition;   // +0x0c
     char pad18[0x90 - 0x18]; cPropertyList_s00bc0740* mpPropList;   // +0x90
@@ -609,10 +609,7 @@ class cAvatar_s00bc0740 {
 public:
     void ApplyTool(void* item, int mode);   // 0x00ffa900
 };
-class cSpaceGame_s00bc0740 {
-public:
-    cAvatar_s00bc0740* GetAvatar();   // 0x00b1fdb0
-};
+class cSpaceGame_s00bc0740 { };
 namespace SP {
     class cSPLivingUniverse_s00bc0740 {
     public:
@@ -677,6 +674,7 @@ void  FUN_00af0d40(void* out);                                  // 0x00AF0D40
 void  FUN_00bc0740(void* base, int a, int b, int c,
                    uint32_t v0, uint32_t v1, uint32_t v2);      // 0x00BC0740
 void  FUN_00bc0840(void* a, void* b);                           // 0x00BC0840
+void* FUN_00b3d450(int hash);                                   // 0x00B3D450
 struct Record12 { uint32_t mType; uint32_t mGroup; uint32_t mInstance; };
 void  DoNukeSubtree(void* key);                                 // 0x009A9600
 struct HeapCompare {
@@ -713,10 +711,7 @@ struct RcMapNode { void FUN_00af0d40(void* out); };             // 0x00AF0D40
 struct RcKeyAccessor { };        // 0x0103DE50
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x1021260
 void  __stdcall FUN_00bc0180(void* a);                          // 0x00BC0180
-void* PlanetModel();                                            // 0x00B3D350
 void* GetSetting9();                                            // 0x00401090
-void* FUN_008414c0(void* a);                                    // 0x008414C0
-void* FUN_00b3d450(int hash);                                   // 0x00B3D450
 void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2) throw(...);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
@@ -732,7 +727,6 @@ struct RcAc10a0      { void* FUN_00ac10a0(); };                               //
 struct RcCamera      { void* GetTargetOrientation(void* out); };              // 0x00B137D0
 struct RcKeyVec      { void  DoInsertKey(void* end, void* key); };            // 0x004E3E10
 extern "C" void* GetSystemAT() throw(...);                                   // 0x00A206F0
-void  FUN_00572020(void* a, int b);                             // 0x00572020
 extern "C" void  Start3dSoundByName_00571f80(void* name, void* handle, float f1, float f2, float f3) throw(...); // 0x00571F80
 extern "C" void  AudioSetListener3(void* handle, float f1, float f2, float f3) throw(...); // 0x009FBC50
 struct RcSimPlanet  { unsigned char IsRotationNull();           // 0x00C708F0
@@ -900,8 +894,6 @@ struct Cam {                                              // App()->vf50()->vf1c
     virtual void v0();
 };
 struct Mgr { virtual void v0(); };
-struct App1 { virtual void v0(); };
-App1* __cdecl App();                                       // 0x0067dd10 SP::App
 struct PosHelper : V3 {                                   // 0xb16dc0 / 0xb17790
     PosHelper(Cam* c);  // 0x00b16dc0
     void __thiscall f17790(int a);  // 0x00b17790
@@ -937,8 +929,8 @@ struct C {
     C* __thiscall ctor(void* arg);
     void __thiscall update(float dt);
 };
+void* __stdcall PlanetModel(void* a, V3* b, int c);   // retail passes three arguments at 0x00bc3c20; real SP::PlanetModel() takes none
 struct PM { void __thiscall f00b82970(); };
-void* __stdcall PlanetModel(void* a, V3* b, int c);          // SP::PlanetModel (0x00b3d350)
 struct LNode {
     LNode* next; uint32_t pad4; int key;
     char pad[0x7d8 - 0xc];
@@ -960,9 +952,8 @@ struct Elem98 {
     void* buf[32];
     void __thiscall assign(const Elem98* src);              // FUN_00bc3f50
 };
-struct A12 { int a, b, c; };
+struct A12 : rw::audio::core::PlugInConfig { };
 void __cdecl FUN_00512050(A12** out, A12* first, A12* last, A12* dst, const A12* src);   // retail passes the caller's `first` as the unused 5th argument
-A12* __cdecl FUN_00a11310(A12* first, A12* last, A12* dst);
 A12* __cdecl copy_backward12(A12* first, A12* last, A12* destEnd);   // 0x00abced0
 A12* __cdecl copy12(const A12* first, const A12* last, A12* dst);    // 0x00b84c80
 struct VecA12 {
@@ -1300,13 +1291,9 @@ void ElemVecOps::destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last)
 extern const float kAngleScale;                    // 0x0168ab34 (runtime-initialised)
 typedef unsigned short char16;
 extern const char16 gEmptyString16[1];                              // 0x01667bac
-struct string16 {
-    char16* mpBegin;
-    char16* mpEnd;
-    char16* mpCapacity;
-    uint32_t mAllocator;
+struct string16 : eastl::string16 {
     string16() {
-        mpBegin = mpEnd = (char16*)gEmptyString16;
+        mpBegin = mpEnd = (wchar_t*)gEmptyString16;
         mpCapacity = mpBegin + 1;
     }
     ~string16() {
@@ -1316,11 +1303,7 @@ struct string16 {
         }
     }
 };
-struct string8 {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    uint32_t mAllocator;
+struct string8 : eastl::string8 {
     ~string8() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
@@ -1329,7 +1312,6 @@ struct string8 {
     }
     const char* c_str() const { return mpBegin; }
 };
-string8 ConvertToString8(const string16& s);                        // 0x0093c570 EA::ConvertToString8
 struct fixed_string32_s00bc_5730 {                                             // fixed_string<char, 32>
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator; char* mpBuffer;
     char mBuffer[32];
@@ -1884,7 +1866,6 @@ virtual void slot16();
 virtual void slot17();
     virtual void GetVector(int id, IntVec* out);   // vtbl +0x48
 };
-extern "C" PropMgr_s00bc_74d0* __cdecl FUN_0067de30_s00bc_74d0();        // 0x0067de30 SP::PropertyManager
 struct WEHash {
     int   pad00;         // 0x00
     int** mBuckets;      // 0x04
@@ -2435,7 +2416,6 @@ void FUN_00bca990(void* a1, char* list);               // 0x00bca990
 bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 struct VarListSerializer_s00bca040 {
     VarListSerializer_s00bca040* Ctor(void* owner, void* desc, unsigned id);   // 0x00692f90
-    char Serialize(void* stream);                                              // 0x00692900
 };
 struct OrderEntry16 { u32 a, b, c, d; };
 struct OrderVector16 { OrderEntry16* mpBegin; OrderEntry16* mpEnd; OrderEntry16* mpCapacity; };
@@ -2659,7 +2639,6 @@ struct CGameDataOps {
 };
 struct CSpatialOps {
     void Ctor();                                                                // 0x00c89630
-    bool Write(void* stream);                                                   // 0x00c88a90
     void DtorBody();                                                            // 0x00c8a420
 };
 struct cSpatialObjectPart {     // 0xd4 bytes, cAnimalTrap +0x34..+0x107
@@ -2735,7 +2714,6 @@ void Matrix3Assign(Matrix3* self, const void* src);                             
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* up, const Vector3* facing); // 0x0069b440
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 extern "C" void* SpeciesArchetypes() throw(...);                                                           // 0x00d1e660
-void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
 void* GetChieftain(void* tribe);                                                // 0x00c8fd30
 // ---- items of slice s00bcb0b0 end
 
@@ -3212,7 +3190,7 @@ int cPlanetCoverage_s00bc0740::UseTool(cPlanet_s00bc0740* planet)
             if (canUse)
                 player->Spend(cost);
             cSpaceGame_s00bc0740* game = SpaceGameGet_s00bc0740();
-            cAvatar_s00bc0740* avatar = game->GetAvatar();
+            cAvatar_s00bc0740* avatar = (cAvatar_s00bc0740*)((SP::cGameNounManager*)game)->GetAvatar();
             avatar->ApplyTool(item, -1);
             ++count;
             --total;
@@ -3389,7 +3367,7 @@ void FUN_00bc1a50(void* first, void* last)
 // @ 0x00bc1b10
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) throw(...)
 {
-    void* ctx = FUN_008414c0(community);
+    void* ctx = ((SP::cSPOLDPaletteItemUIDragAndBuy*)community)->GetPaletteItem();
     void* mgr = SP::PlantSpeciesManager();
     void* owner = *(void**)((char*)community + 0x13c);
 
@@ -3491,7 +3469,7 @@ void CityDisplayOwner::Activate(void* pPlanet, void* pFlag)
         float f2 = ((RcDisplay*)pPlanet)->FUN_00c70a20(0);
         float f3 = ((RcDisplay*)pPlanet)->FUN_00c709d0(f2);
         ((RcDisplay*)this)->FUN_00bbcf00(pPlanet, f3);
-        ((cPlanetModel_s00b8_bb70*)PlanetModel())->AddResourceNodes();
+        ((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->AddResourceNodes();
     }
 }
 
@@ -3529,7 +3507,7 @@ void __fastcall FUN_00bc2180(SoundSlots* self, int, int i)
     if (i != 0) {
         void* h = self->mSlots[i].mpHandle;
         if (h != 0) {
-            FUN_00572020(h, 0);
+            PostSoundMessage((uint32_t)h, 0);
             self->mSlots[i].mpHandle = 0;
         }
         self->mSlots[i].mDistance = FLT_MAX_;
@@ -3885,8 +3863,8 @@ C* __thiscall C::ctor(void* arg)
 // @ 0x00bc3700
 void __thiscall C::update(float dt)
 {
-    App1* app = App();
-    Mgr* mgr = (Mgr*)(*(void* (__thiscall**)(App1*))(*(char**)app + 0x50))(app);
+    SP::cIApp* app = SP::App();
+    Mgr* mgr = (Mgr*)(*(void* (__thiscall**)(SP::cIApp*))(*(char**)app + 0x50))(app);
     Cam* cam = (Cam*)(*(void* (__thiscall**)(Mgr*))(*(char**)mgr + 0x1c))(mgr);
     ((cViewerOps*)cam)->SetBasisPtr(&h2cc);
     ((SP::cViewer*)cam)->SetNearClip(f310);
@@ -4084,9 +4062,9 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
     if (sz == 0) cap = 1;
     if (cap <= n + sz) cap = n + sz;
     A12* nb = cap ? (A12*)operator new[](cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
-    A12* p = FUN_00a11310(mpBegin, pos, nb);
+    A12* p = (A12*)CopyPlugInConfigs(mpBegin, pos, nb);
     FUN_00512050(&out, (A12*)first, (A12*)last, p, first);
-    A12* ne = FUN_00a11310(pos, mpEnd, out);
+    A12* ne = (A12*)CopyPlugInConfigs(pos, mpEnd, out);
     freeBuf(mpBegin);
     mpBegin = nb;
     mpEnd = ne;
@@ -4684,8 +4662,11 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
         return false;
 
     out->mValue0 = PropUInt32(list.mpObject, 0x048665c7, 0);
-    if (GetPropertyAsString16(list.mpObject, 0x04ab07c9, name))
-        out->mName = ConvertToString8(name).c_str();
+    if (GetPropertyAsString16(list.mpObject, 0x04ab07c9, name)) {
+        string8 name8;
+        EA::ConvertToString8(&name8, name);
+        out->mName = name8.c_str();
+    }
 
     out->mLists.resize(count);
     for (int k = 0; k < count; ++k) {
@@ -4794,7 +4775,8 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
     out->mFourCC = 0;
     string16 code;
     if (GetPropertyAsString16(list.mpObject, 0x057fb0b6, code)) {
-        string8 code8 = ConvertToString8(code);
+        string8 code8;
+        EA::ConvertToString8(&code8, code);
         char buf[256];
         strcpy(buf, code8.c_str());
         out->mFourCC = ((((uint32_t)(uint8_t)buf[3] << 8 | (uint8_t)buf[2]) << 8 |
@@ -5248,7 +5230,7 @@ void WE::FUN_00bc74d0(uint count)
 
 // @ 0x00bc7570
 void __cdecl FUN_00bc7570(int propId, WE* self)
-{    PropMgr_s00bc_74d0* pm = FUN_0067de30_s00bc_74d0();
+{    PropMgr_s00bc_74d0* pm = (PropMgr_s00bc_74d0*)SP::PropertyManager();
     struct LocalIntVec : IntVec {
         int alloc[2];
     } list;
@@ -7074,7 +7056,7 @@ char cAgentOrder::Serialize(cOutStream* stream)
 
     char ser[0xa14];
     ((VarListSerializer_s00bca040*)ser)->Ctor(this, &g_156d2a8, 0x1a80d26);
-    char ok = ((VarListSerializer_s00bca040*)ser)->Serialize(stream);
+    char ok = ((SP::cVarListSerializer*)ser)->Serialize(*(SP::cIObjectDatabaseOStream*)stream);
     {
         IRefCount_s00bc_a040* old = mSource;
         if (keep != old) {
@@ -7976,7 +7958,7 @@ bool cAnimalTrap::Write(SP::cIObjectDatabaseOStream* stream)
 {
     TrapWriteUint32_bcbad0(stream->GetRecord()->GetStream(), 0x61494bd);
     bool ok = ((CGameDataOps*)this)->Write(stream)
-           && ((CSpatialOps*)&mSpatial)->Write(stream);
+           && ((SP::cSpatialObject*)&mSpatial)->SP::cSpatialObject::Write(*stream);
     SP::cVarListSerializer ser(this, &s_serializerGeneric, 0x1a80d26);
     if (ok && ser.Serialize(*stream))
         return true;
@@ -8091,7 +8073,7 @@ void cAnimalTrap::Update()
                               (obj, 0xd0036e08);
             if (!found)
                 continue;
-            void* chief = GetChieftain(GetPlayerTribe(SP::NounManager()));
+            void* chief = GetChieftain(SP::NounManager()->GetPlayerTribe());
             void* tool = (void*)((char*)found + 0x5a8);
             void* chiefTool = chief ? (void*)((char*)chief + 0x5a8) : 0;
             SP::NounManager();

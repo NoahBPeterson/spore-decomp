@@ -64,6 +64,9 @@ using EA::AutoRefCount;
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWinProc.h"
 using EA::UTFWin::IWindow;
+namespace eastl {
+template <> __declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t*, const wchar_t*);
+}
 #include "SP/cGameTimeManager.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::LimitStopwatch;
@@ -163,7 +166,6 @@ public:
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
     void FUN_00634af0();                                                // 0x00634AF0
     void FUN_00635350(bool v, int a);                                   // 0x00635350
-    void FUN_00636320(bool v);                                          // 0x00636320
     void FUN_006353e0(bool v);                                          // 0x006353E0
     void FUN_00635380();                                                // 0x00635380
     public: void EnablePhotoViewerButton(bool);  // 0x00636320
@@ -396,7 +398,6 @@ struct IConfigManager {
 IConfigManager* GetConfigManager_s0063_ba50();                 // 0x0067DD30
 struct cSPPlayModeUI_s0063_ba50 {
     void FUN_00635350(int a, int b);                // 0x00635350
-    void FUN_00636320(int a);                       // 0x00636320
     void FUN_006353e0(int a);                       // 0x006353e0
     void FUN_00635380();                            // 0x00635380
     void SetEnabled(uint32_t id, bool on);          // 0x00634EF0
@@ -2635,9 +2636,9 @@ void FUN_0063b9a0()
 void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 {
     mUI->FUN_00635350(v, 0);
-    mUI->FUN_00636320(v);
+    mUI->EnablePhotoViewerButton(v);
     mUI->FUN_006353e0(v);
-    mUI->SetEnabled(0x3a8ede4, v);
+    ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, v);
     if (v) mUI->FUN_00635380();
 }
 
@@ -3343,12 +3344,12 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ToggleRecordingIndicator(char b)
         RecordEvent2(0xcb4ad069, s ? s->v8() : 0);
         FUN_0063cd30();
     }
-    IWindow_s0063_caf0* w = mUI->FindPlayModeUIWindow(0x42cadb8);
+    EA::UTFWin::IWindow* w = ((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x42cadb8);
     if (w)
-        w->SetCaption(EA::ConvertToString16_s0063_caf0(gRecordingStopped, -1).c_str());
+        w->SetText(EA::ConvertToString16_s0063_caf0(gRecordingStopped, -1).c_str());
     mb22c0 = false;
-    mUI->SetUIGroupVisible(0x3f434ac, false);
-    mUI->SetUIGroupVisible(0x3fc1740, true);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x3f434ac, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x3fc1740, true);
     if (mb22c1)
         ((cSPPlayModeSubModeMovie*)this)->FUN_0063b760();
 }
@@ -3884,11 +3885,11 @@ void Simulator::cScenarioYouTube::FUN_00f04bd0()
 
     IMovieSystem_s00f0_4140* ms = (IMovieSystem_s00f0_4140*)SP::MovieSystem();
     const wchar_t* p1 = ms->GetTitle();
-    mStr54.Assign(p1, p1 + eastl::CharStrlen(p1));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr54)->assign(p1, p1 + eastl::CharStrlen(p1));
 
     ISaveArea_s00f0_4140* sa = (ISaveArea_s00f0_4140*)SP_GetSaveArea(0x11ac197);
     const wchar_t* p2 = sa->GetName();
-    mStr64.Assign(p2, p2 + eastl::CharStrlen(p2));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr64)->assign(p2, p2 + eastl::CharStrlen(p2));
 
     mBool78 = true;
     mBool79 = true;
@@ -4037,14 +4038,14 @@ void Movie::LayoutYouTube()
     int pos = text.find((const wchar_t*)marker.mpBegin, 0);
     if (pos != -1) {
         const wchar_t* textEnd = (const wchar_t*)text.mpEnd;
-        ((EaStr16NoAlias_00f05110*)&before)->assign((const wchar_t*)text.mpBegin, textEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign((const wchar_t*)text.mpBegin, textEnd);
         ((WString*)&text)->Erase(pos, (int)(textEnd - (const wchar_t*)text.mpBegin));
         ((EaStr16NoAlias_00f05110*)&before)->Erase(0, pos + ((int)(marker.mpEnd - marker.mpBegin) >> 1));
         if (((int)(text.mpEnd - text.mpBegin) & ~1) != 0) {
-            ((EaStr16NoAlias_00f05110*)&after)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
             iconFirst = false;
         } else {
-            ((EaStr16NoAlias_00f05110*)&after)->assign((const wchar_t*)before.mpBegin, (const wchar_t*)before.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign((const wchar_t*)before.mpBegin, (const wchar_t*)before.mpEnd);
         }
     }
 
@@ -4452,11 +4453,11 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
     FourStringsLocal strings;
     char tmpA[0x10];
 
-    EA::UTFWin::IWindow* wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d50, 1);
+    EA::UTFWin::IWindow* wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d50, 1);
     ConvertToString8Impl(tmpA, wnd->GetText(), 0xffffffff);
     sprintfA(&strings.s[0], "%s", *((void**) tmpA));
 
-    wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d78, 1);
+    wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d78, 1);
     {
         Str8Scoped tmpB;
         char* r = (char*) ConvertToString8Impl(&tmpB, wnd->GetText(), 0xffffffff);
@@ -4465,7 +4466,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
     }
 
     if ((int)(*((char**) (tmpA + 4)) - *((char**) tmpA)) == 0 || !FindParentDir2(*(EStr8_s00f0_5ee0*) tmpA)) {
-        wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
+        wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
         wnd->SetFlag(1, false);
         FUN_00809db0(GetHandlerSub(), (void const*)(g_15ad4a4 + 0x30));
         mDialog = 0xe;
@@ -4473,7 +4474,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
     }
     sprintfA(&strings.s[1], "%s", *((void**) tmpA));
 
-    wnd = (EA::UTFWin::IWindow*) ((SP::cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
+    wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
     {
         Str8Scoped tmpB;
         char* r = (char*) ConvertToString8Impl(&tmpB, wnd->GetText(), 0xffffffff);
@@ -4618,13 +4619,13 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
 // @ 0x00f065d0
 void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowUploadProgressDialog()
 {
-    void* w = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x5650568, 1);
+    void* w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650568, 1);
     ((FnWin2) VT(w, 0x7c))(w, 1, 0);
     mDialog = 0;
-    w = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x5650498, 1);
+    w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650498, 1);
     void* s = (*(FnR0*) ((char*) (*(void**) w) + 0x3c))(w);
     sprintfA((char*) this + 0x8c, "%ls", s);
-    w = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x5650500, 1);
+    w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650500, 1);
     s = (*(FnR0*) ((char*) (*(void**) w) + 0x3c))(w);
     sprintfA((char*) this + 0x9c, "%ls", s);
     CreateConnectingDialog();
@@ -4636,7 +4637,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowSendVideoURLDialog()
 {
     SP::cString_s00f0_5ee0 tmp;
     if (!CheckRecordingPreconditions()) {
-        void* w = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
+        void* w = ((cSPUILayout*) mUI)->FindWindowByID(0x3f67620, 1);
         ((FnWin2) VT(w, 0x7c))(w, 1, 0);
         FUN_00809db0(GetHandlerSub(), (void const*)((int)g_15ad4a4));
         mDialog = 10;
