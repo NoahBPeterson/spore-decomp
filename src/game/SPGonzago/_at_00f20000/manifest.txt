@@ -77,3 +77,10 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f217c0@@YAHPAHPAX@Z  00f217c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20be0@@YA?AV?$Vector3Template@M$0A@@fpu@math@rw@@PAUV24@@HV1234@@Z  00f20be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?fn25a40@@YA_NPAUAssetKey3@@PAI@Z  00f25a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  _FUN_00f217a0  00f217a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f22930@@YAXPAUVerb_s00f2_2930@@PAUOwner_s00f2_2930@@@Z  00f22930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f22aa0@@YAXPAH0@Z  00f22aa0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f22d50@@YAXPAH0@Z  00f22d50  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f23000@@YAXPAH0@Z  00f23000  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f233b0@@YAXPAH0@Z  00f233b0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f23cd0@@YADPAH0@Z  00f23cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

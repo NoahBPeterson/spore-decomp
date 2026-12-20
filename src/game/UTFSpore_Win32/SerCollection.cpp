@@ -5,6 +5,7 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
+#include "eastl/string.h"
 struct PtrVec {  // defined in Spui/SPUILayout.cpp
     void swap(PtrVec&);  // 0x00811a20
 };
@@ -125,7 +126,6 @@ struct SerScope {                 // eastl::hashtable member (alloc, buckets, co
     if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
-struct WStrRaw { wchar_t* b; wchar_t* e; wchar_t* c; };
 struct IListener {
   virtual void AddRef();
   virtual void Release();
@@ -136,9 +136,6 @@ struct IListener {
 };
 struct SpVecDtor {
   void __thiscall Destroy();   // 0x007a41a0
-};
-struct WStrOps {
-  void __thiscall Assign(void* other);  // 0x57cb60
 };
 struct ISvcAutoUpdate {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -158,7 +155,7 @@ struct SerCollection_s0099_9110 : IListener {
   SerScope              mExports;   // +0x3c
   SpVec                 mObjects;   // +0x5c
   char                  pad6c[4];   // +0x6c
-  WStrRaw               mName;      // +0x70
+  eastl::string16       mName;      // +0x70
   ~SerCollection_s0099_9110();
   void Shutdown();  // 0x009991e0 (SerCollection::Shutdown)
   bool Reload();  // 0x00999250 (SerCollection::Reload)
@@ -239,8 +236,8 @@ SerCollection_s0099_9110::~SerCollection_s0099_9110()
   }
   ((IClearSlot*)(void*)this)->Clear();
   SerCollection_RemoveAll((char*)this);
-  if (((int)((char*)mName.c - (char*)mName.b) & -2) > 2 && mName.b != 0)
-    operator delete[](mName.b);
+  if (((int)((char*)mName.mpCapacity - (char*)mName.mpBegin) & -2) > 2 && mName.mpBegin != 0)
+    operator delete[](mName.mpBegin);
   if (mObjects.b != 0 && ((int*)mObjects.b)[-1] != 0)
     operator delete[](mObjects.b);
   mExports.destroy();
@@ -285,14 +282,14 @@ bool SerCollection_s0099_9110::Reload()
           mService->Callback(0x4fbd0004);
           VF(stream, 0x24, void(__thiscall*)(void*))(stream);
         } else {
-          WStrRaw str;
-          str.b = g_emptyWStr;
-          str.e = g_emptyWStr;
-          str.c = g_emptyWStr + 1;
-          VF(mgr, 0x7c, void(__thiscall*)(void*, Key*, WStrRaw*))(mgr, &mKey, &str);
-          if (str.b != str.e)
-            ((WStrOps*)&mName)->Assign(&str);
-          int r = VF(mService, 0x18, int(__thiscall*)(void*, void*, wchar_t*, void*, uint))(mService, reader, mName.b, this, mSerFlags);
+          eastl::string16 str;
+          str.mpBegin = g_emptyWStr;
+          str.mpEnd = g_emptyWStr;
+          str.mpCapacity = g_emptyWStr + 1;
+          VF(mgr, 0x7c, void(__thiscall*)(void*, Key*, eastl::string16*))(mgr, &mKey, &str);
+          if (str.mpBegin != str.mpEnd)
+            mName.assign(str);
+          int r = VF(mService, 0x18, int(__thiscall*)(void*, void*, wchar_t*, void*, uint))(mService, reader, mName.mpBegin, this, mSerFlags);
           if (r == 0) {
             VF(stream, 0x24, void(__thiscall*)(void*))(stream);
             ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));

@@ -264,11 +264,14 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
 extern "C" Viewer*      __cdecl Renderer_0067dd50() throw(...);                        // 0x67dd50
-ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
-EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
+typedef ModelMgr*   ModelMgrPtr;
+typedef EffectsMgr* EffectsMgrPtr;
+typedef SceneA*     SceneAPtr;
+ModelMgr*    __cdecl GetModelManager() { return ModelMgrPtr(SP::ModelManager()); }                  // 0x67dd80
+EffectsMgr*  __cdecl GetEffectsManager() { return EffectsMgrPtr(SP::EffectsManager()); }                // 0x67ddd0
 extern "C" LightMgr*    __cdecl EffectsRenderer() throw(...);                      // 0x67de00
 extern "C" NameMgr*     __cdecl ShadowWorld() throw(...);                       // 0x67cb20
-SceneA*      __cdecl GetSceneA();                        // 0xb3d470
+SceneA*      __cdecl GetSceneA() { return SceneAPtr(SP::SpaceGfx()); }                        // 0xb3d470
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
 extern PropList* g_Props;                                // 0x15fd918

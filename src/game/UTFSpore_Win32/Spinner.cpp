@@ -400,6 +400,18 @@ class WinSpinner_s0098_5ad0 : public Window, public IWinSpinner_s0098_5ad0 { pub
 }
 // ---- items of slice s00985ad0 end
 
+// ---- GetClassNameById (shape clones of GetName@AnimationCurveFactory; PDB names) ----
+namespace EA { namespace UTFWinControls {
+struct BasicFactory_SpinnerDrawable { const char* GetClassNameById(int); };
+struct BasicFactory_WinSpinner { const char* GetClassNameById(int); };
+}}
+
+// @ 0x00985c70
+const char* EA::UTFWinControls::BasicFactory_SpinnerDrawable::GetClassNameById(int) { return "SpinnerDrawable"; }
+
+// @ 0x00986190
+const char* EA::UTFWinControls::BasicFactory_WinSpinner::GetClassNameById(int) { return "WinSpinner"; }
+
 // @ 0x00986360
 void* EA::UTFWinControls::IWinSpinner_s0098_5ad0::GetDrawable()
 {

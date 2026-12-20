@@ -53,6 +53,53 @@ extern "C" char    kVtblTerrainBrushDesc[];                           // 0x0148d
 extern "C" char    gEmptyString[];                                    // 0x01667bac
 extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src, uint32 bytes);  // 0x011e0744
 
+// ---- declarations for functions migrated in from slices ----
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" char g_13ef094[];                                        // 0x013ef094  GmeRefCount vtable (brush state dtor)
+// s00f49cf0: brush-effect registrar vtables and command-name globals
+extern "C" char kVtblBrushRibbon_s00f49cf0[];       // 0x0148def0
+extern "C" char kVtblBrushIntensity_s00f49cf0[];    // 0x0148df3c
+extern "C" char kVtblBrushSize_s00f49cf0[];         // 0x0148df54
+extern "C" char kVtblBrushSpacing_s00f49cf0[];      // 0x0148df6c
+extern "C" char kVtblBrushLife_s00f49cf0[];         // 0x0148df84
+extern "C" char kVtblBrushRate_s00f49cf0[];         // 0x0148df9c
+extern "C" char kVtblBrushTexture_s00f49cf0[];      // 0x0148dfb4
+extern "C" char kVtblBrushFilter_s00f49cf0[];       // 0x0148dfd8
+extern "C" char kVtblBrushCond_s00f49cf0[];         // 0x0148dff0
+extern "C" char kVtblBrushFractalCond_s00f49cf0[];  // 0x0148e008
+extern "C" char kVtblBrushCondRange_s00f49cf0[];    // 0x0148e020
+extern "C" char kVtblBrushGradientCondRange_s00f49cf0[]; // 0x0148e038
+extern "C" char kVtblBrushRotate_s00f49cf0[];       // 0x0148e050
+extern "C" void* gBrushRibbonName_s00f49cf0;        // 0x015b09f8 "ribbon"
+extern "C" void* gBrushIntensityName_s00f49cf0;     // 0x015b09bc "intensity"
+extern "C" void* gBrushIntensity255Name_s00f49cf0;  // 0x015b09c0 "intensity255"
+extern "C" void* gBrushSizeName_s00f49cf0;          // 0x015b09c4 "size"
+extern "C" void* gBrushSpacingName_s00f49cf0;       // 0x015b09ec "spacing"
+extern "C" void* gBrushLifeName_s00f49cf0;          // 0x015b09cc "life"
+extern "C" void* gBrushRateName_s00f49cf0;          // 0x015b09d0 "rate"
+extern "C" void* gBrushTextureName_s00f49cf0;       // 0x015b09d4 "texture"
+extern "C" void* gBrushFilterName_s00f49cf0;        // 0x015b09d8 "filter"
+extern "C" void* gBrushCondName_s00f49cf0;          // 0x015b09dc "cond"
+extern "C" void* gBrushFractalCondName_s00f49cf0;   // 0x015b09e8 "fractalCond"
+extern "C" void* gBrushFractalCondRangeName_s00f49cf0; // 0x015b09f0 "fractalCondRange"
+extern "C" void* gBrushCondRangeName_s00f49cf0;     // 0x015b09e0 "condRange"
+extern "C" void* gBrushGradientCondRangeName_s00f49cf0; // 0x015b09e4 "gradientCondRange"
+extern "C" void* gBrushRotateName_s00f49cf0;        // 0x015b09f4 "rotate"
+// s00f4aaf0: brush-effect command / read helpers
+extern "C" char kVtblBrushEffectCmd_s00f4aaf0[];    // 0x0148decc
+extern "C" void FUN_00b51bc6();                     // 0x00b51bc6 (stored at +0x38)
+extern "C" void* gBrushEffectName0_s00f4aaf0;       // 0x015b099c "brushEffect"
+extern "C" void* gBrushEffectName1_s00f4aaf0;       // 0x015b09a0
+extern "C" void* gBrushEffectName2_s00f4aaf0;       // 0x015b09a4
+extern "C" void* gBrushEffectName3_s00f4aaf0;       // 0x015b09a8
+extern "C" char kVtblGroupBrushCmd_s00f4aaf0[];     // 0x0148deb0
+struct Stream_s00f4adf0;
+void ReadRaw8_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b);  // 0x0093a800
+void ReadInt32_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b); // 0x0093a780
+void ReadByte_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a);         // 0x0093a6c0
+void ReadBool_s00f4adf0(Stream_s00f4adf0* s, void* dst);                // 0x0093ac80
+void ReadFloat2_s00f4adf0(Stream_s00f4adf0* s, void* dst);              // 0x007d27d0
+
 struct BrushString {
     typedef uint32 size_type;
     enum { npos = -1 };
@@ -222,6 +269,8 @@ struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
     cTerrainBrushDescription();                                       // 0x00f49040
     cTerrainBrushDescription(const cTerrainBrushDescription& o);      // 0x00f4a810
     cTerrainBrushDescription& operator=(const cTerrainBrushDescription& o); // 0x00f4a5d0
+    ~cTerrainBrushDescription();                                      // 0x00f48b00
+    cTerrainBrushDescription* Construct(const cTerrainBrushDescription& src);  // 0x00f4a810
 };
 typedef char sizeof_check_cTerrainBrushDescription[(sizeof(cTerrainBrushDescription) == 0x108) ? 1 : -1];
 
@@ -248,6 +297,8 @@ struct cEffectsParser {
     virtual void   v40();                               // +0xa0
     virtual Vec2f* ParseVec2(Vec2f* out, const char* s);// +0xa4
     virtual Vec3f* ParseVec3(Vec3f* out, const char* s);// +0xa8
+    void* GetInheritedDescription(char** args, int argc, int mask);  // 0x00a6f090
+    void  Install(void* name, int mask, void* desc);                 // 0x00a6f9c0
 };
 
 struct cBrushCommandDesc {
@@ -297,6 +348,119 @@ struct cBrushVecCommand       : cBrushSubCommand { void Execute(cArguments* args
 struct cBrushFloatsCommand    : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a130
 struct cBrushSizeCommand      : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a3b0
 struct cBrushVaryCommand      : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a4c0
+
+// ---- stand-ins for functions migrated in from slices ----
+// s00f47ed0: cTerrainBrushState destructor (0x00f48b00)
+inline void ReleaseBlock_s00f48b00(void* p)
+{
+    if (p != 0 && *(int*)((char*)p - 4) != 0)
+        operator delete[](p);
+}
+struct cTerrainBrushState_s00f48b00 {
+    void* vtbl;                              // +0x00
+    char pad00[0x2c - 4];                    // +0x04
+    void* field2c;                           // +0x2c
+    char pad2c[0x40 - 0x30];                 // +0x30
+    void* field40;                           // +0x40
+    char pad40[0x88 - 0x44];                 // +0x44
+    void* field88;                           // +0x88
+    ~cTerrainBrushState_s00f48b00();
+};
+
+// s00f49b30: brush-effect registrar (0x00f49cf0)
+#define VFN_s00f49cf0(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
+typedef void  (__thiscall *TC_vpp_s00f49cf0)(void*, void*, void*);
+struct cCommandBase_s00f49cf0 {
+    void* vt;        // +0x00
+    void* parser;    // +0x04
+    int   f08;       // +0x08
+    void* state;     // +0x0c
+    cCommandBase_s00f49cf0();                              // 0x0083c800
+    void OnRegister(void* p, void* s);                     // 0x0083c780
+    void SetUserData(void* p);                             // 0x00fd9450
+    void* operator new(unsigned int, const char*, int, int, int, int);
+};
+#define CMD_CLASS_s00f49cf0(NAME, VT) \
+    struct NAME : cCommandBase_s00f49cf0 { NAME() : cCommandBase_s00f49cf0() { vt = (void*)VT; } };
+CMD_CLASS_s00f49cf0(cCmdRibbon_s00f49cf0, kVtblBrushRibbon_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdIntensity_s00f49cf0, kVtblBrushIntensity_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdIntensity255_s00f49cf0, kVtblBrushIntensity_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdSize_s00f49cf0, kVtblBrushSize_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdSpacing_s00f49cf0, kVtblBrushSpacing_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdLife_s00f49cf0, kVtblBrushLife_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdRate_s00f49cf0, kVtblBrushRate_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdTexture_s00f49cf0, kVtblBrushTexture_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdFilter_s00f49cf0, kVtblBrushFilter_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdCond_s00f49cf0, kVtblBrushCond_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdFractalCond_s00f49cf0, kVtblBrushFractalCond_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdFractalCondRange_s00f49cf0, kVtblBrushFractalCond_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdCondRange_s00f49cf0, kVtblBrushCondRange_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdGradientCondRange_s00f49cf0, kVtblBrushGradientCondRange_s00f49cf0)
+CMD_CLASS_s00f49cf0(cCmdRotate_s00f49cf0, kVtblBrushRotate_s00f49cf0)
+struct cBrushEffectRegistrar_s00f49cf0 : cCommandBase_s00f49cf0 {
+    char  pad10[0x20];   // +0x10
+    void* f30;           // +0x30
+    void* f34;           // +0x34
+    char  stbuf[0x110];  // +0x38  embedded state
+    void* f148;          // +0x148
+    void OnRegister(cArguments* parser, void* state);      // 0x00f49cf0
+};
+
+// s00f4aaf0: brush-effect command / read helpers
+struct NString_s00f4aaf0 {
+    void* mpBegin;  void* mpEnd;  void* mpCapacity;  uint32 mAlloc;
+    void assign(const void* first, const void* last);      // 0x00454cb0
+};
+struct AppPropsFields_s00f4aaf0 {
+    void* vtbl;                  // +0x00
+    void* mComponent;            // +0x04
+    uint32 pad08[10];            // +0x08..+0x30
+    cEffectsParser* mParser;     // +0x30
+    uint32 pad34;                // +0x34
+    uint32 mStateID;             // +0x38
+    uint32 pad3c;                // +0x3c
+    AppPropsFields_s00f4aaf0();  // 0x0083cdd0
+};
+struct cBrushEffectBase_s00f4aaf0 : AppPropsFields_s00f4aaf0 {
+    cBrushEffectBase_s00f4aaf0() { vtbl = (void*)kVtblBrushEffectCmd_s00f4aaf0; mStateID = (uint32)(uintptr_t)FUN_00b51bc6; }
+};
+struct cBrushEffectCommand_s00f4aaf0 : cBrushEffectBase_s00f4aaf0 {
+    cBrushEffectCommand_s00f4aaf0();
+    cTerrainBrushDescription mDesc;  // +0x40
+    void* pad148;                    // +0x148
+    uint32 pad14c;                   // +0x14c
+    NString_s00f4aaf0 mDescName;     // +0x150
+    void Execute(cArguments*);       // 0x00f4aaf0
+    void Build(char whenZero);       // 0x00f4abc0
+};
+struct Registrar_s00f4ac10 {
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
+    virtual void v4();
+    virtual void RegisterKey(void* key, void* cmd);     // +0x14
+    virtual void RegisterGroup(void* key, void* cmd);   // +0x18
+};
+struct cCmdBase_s00f4ac10 {
+    void* vtbl;  void* parser;  int f08;  void* state;
+};
+struct cGroupBrushCommand_s00f4ac10 : cCmdBase_s00f4ac10 {
+    cGroupBrushCommand_s00f4ac10() { vtbl = &kVtblGroupBrushCmd_s00f4aaf0; }
+};
+struct Stream_s00f4adf0 {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void Read(void* dst, int size);    // slot 12 (0x30)
+};
+
+// @ 0x00f48b00
+// cTerrainBrushState destructor: releases three heap blocks then resets the vptr.
+cTerrainBrushState_s00f48b00::~cTerrainBrushState_s00f48b00()
+{
+    ReleaseBlock_s00f48b00(field88);
+    ReleaseBlock_s00f48b00(field40);
+    ReleaseBlock_s00f48b00(field2c);
+    *(void**)this = (void*)g_13ef094;
+}
 
 // @ 0x00f48b80
 void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
@@ -715,6 +879,76 @@ void cBrushCondRangeCommand::Execute(cArguments* args)
     mDesc->mDesc.mGradientCondOp = 0;
 }
 
+// @ 0x00f49cf0
+void cBrushEffectRegistrar_s00f49cf0::OnRegister(cArguments* parser, void* state)
+{
+    this->f30 = state ? (void*)((char*)state - 0xc) : 0;
+    cCommandBase_s00f49cf0::OnRegister(parser, state);
+    this->f148 = this->f30;
+    this->SetUserData(this->stbuf);
+
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRibbon", 0, 0, 0, 0) cCmdRibbon_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRibbonName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushIntensity", 0, 0, 0, 0) cCmdIntensity_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushIntensityName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushIntensity255", 0, 0, 0, 0) cCmdIntensity255_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushIntensity255Name_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushSize", 0, 0, 0, 0) cCmdSize_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushSizeName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushSpacing", 0, 0, 0, 0) cCmdSpacing_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushSpacingName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushLife", 0, 0, 0, 0) cCmdLife_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushLifeName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRate", 0, 0, 0, 0) cCmdRate_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRateName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushTexture", 0, 0, 0, 0) cCmdTexture_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushTextureName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFilter", 0, 0, 0, 0) cCmdFilter_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFilterName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushCond", 0, 0, 0, 0) cCmdCond_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushCondName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFractalCond", 0, 0, 0, 0) cCmdFractalCond_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFractalCondName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFractalCondRange", 0, 0, 0, 0) cCmdFractalCondRange_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFractalCondRangeName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushCondRange", 0, 0, 0, 0) cCmdCondRange_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushCondRangeName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushGradientCondRange", 0, 0, 0, 0) cCmdGradientCondRange_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushGradientCondRangeName_s00f49cf0, c);
+    }
+    {
+        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRotate", 0, 0, 0, 0) cCmdRotate_s00f49cf0;
+        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRotateName_s00f49cf0, c);
+    }
+}
+
 // @ 0x00f49c50
 void cBrushVecCommand::Execute(cArguments* args)
 {
@@ -876,4 +1110,105 @@ cTerrainBrushDescription::cTerrainBrushDescription(const cTerrainBrushDescriptio
       mRibbonNumTextureStrips(o.mRibbonNumTextureStrips), mRibbonNumSkip(o.mRibbonNumSkip),
       mRibbonCap(o.mRibbonCap)
 {
+}
+
+// @ 0x00f4aaf0
+void cBrushEffectCommand_s00f4aaf0::Execute(cArguments* args)
+{
+    int argc;
+    const char* const* main = args->MainArguments(&argc, 1, 3);
+    const char* s = *main;
+    const char* e = s + strlen(s);
+    mDescName.assign(s, e);
+    mDesc = cTerrainBrushDescription();
+    if (argc > 1) {
+        void* found = mParser->GetInheritedDescription(const_cast<char**>(main), argc, 0x20);
+        if (found)
+            mDesc = *(cTerrainBrushDescription*)found;
+    }
+    mDesc.mWaterLevelIsZero = false;
+    if (args->OptionArguments("waterLevelIsZero", 0))
+        mDesc.mWaterLevelIsZero = true;
+    void** vt = *(void***)mComponent;
+    ((void (__thiscall*)(void*, void*))vt[0x8c / 4])(mComponent, this);
+}
+
+// @ 0x00f4abc0
+void cBrushEffectCommand_s00f4aaf0::Build(char whenZero)
+{
+    if (whenZero == 0) {
+        cTerrainBrushDescription* d =
+            (cTerrainBrushDescription*)operator new(0x108,
+                "Terrain/TerrainBrushDescription/cTerrainBrushDescription", 0, 0, 0, 0);
+        void* p = d ? d->Construct(mDesc) : 0;
+        mParser->Install(mDescName.mpBegin, 0x20, p);
+    }
+}
+
+// @ 0x00f4ac10
+void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10* groups, Registrar_s00f4ac10* commands)
+{
+    cBrushEffectCommand_s00f4aaf0* c =
+        new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
+    commands->RegisterKey(gBrushEffectName2_s00f4aaf0, c);
+
+    c = new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
+    commands->RegisterKey(gBrushEffectName3_s00f4aaf0, c);
+
+    groups->RegisterGroup(gBrushEffectName0_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(gBrushEffectName2_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(gBrushEffectName1_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(gBrushEffectName3_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+}
+
+// @ 0x00f4adf0
+void ReadTerrainBrushDesc(Stream_s00f4adf0* stream, int, void* obj)
+{
+    char* p = (char*)obj;
+    stream->Read(p + 0x08, 0x0c);
+    ReadRaw8_s00f4adf0(stream, p + 0x18, 1, 0);
+    ReadByte_s00f4adf0(stream, p + 0x20, 1);
+    ReadBool_s00f4adf0(stream, p + 0x21);
+    ReadInt32_s00f4adf0(stream, p + 0x24, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x28, 1, 0);
+    ReadFloat2_s00f4adf0(stream, p + 0x2c);
+    ReadFloat2_s00f4adf0(stream, p + 0x40);
+    ReadBool_s00f4adf0(stream, p + 0x54);
+    ReadInt32_s00f4adf0(stream, p + 0x58, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x5c, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x60, 1, 0);
+    stream->Read(p + 0x64, 8);
+    ReadInt32_s00f4adf0(stream, p + 0x6c, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x70, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x74, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x78, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0x7c, 1, 0);
+    ReadBool_s00f4adf0(stream, p + 0x80);
+    ReadBool_s00f4adf0(stream, p + 0x81);
+    ReadByte_s00f4adf0(stream, p + 0x82, 1);
+    ReadByte_s00f4adf0(stream, p + 0x83, 1);
+    ReadInt32_s00f4adf0(stream, p + 0x84, 1, 0);
+    ReadFloat2_s00f4adf0(stream, p + 0x88);
+    ReadInt32_s00f4adf0(stream, p + 0x9c, 1, 0);
+    ReadByte_s00f4adf0(stream, p + 0xa0, 1);
+    ReadInt32_s00f4adf0(stream, p + 0xa4, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xa8, 1, 0);
+    ReadByte_s00f4adf0(stream, p + 0xac, 1);
+    ReadInt32_s00f4adf0(stream, p + 0xb0, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xb4, 1, 0);
+    ReadByte_s00f4adf0(stream, p + 0xb8, 1);
+    ReadInt32_s00f4adf0(stream, p + 0xbc, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xc0, 1, 0);
+    ReadByte_s00f4adf0(stream, p + 0xc4, 1);
+    ReadInt32_s00f4adf0(stream, p + 0xc8, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xcc, 1, 0);
+    ReadBool_s00f4adf0(stream, p + 0xd0);
+    stream->Read(p + 0xd4, 0x0c);
+    stream->Read(p + 0xe0, 0x0c);
+    ReadBool_s00f4adf0(stream, p + 0xec);
+    ReadInt32_s00f4adf0(stream, p + 0xf0, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xf4, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xf8, 1, 0);
+    ReadInt32_s00f4adf0(stream, p + 0xfc, 1, 0);
+    ReadBool_s00f4adf0(stream, p + 0x100);
 }

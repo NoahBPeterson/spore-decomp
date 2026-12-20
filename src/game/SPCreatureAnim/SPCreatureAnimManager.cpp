@@ -444,11 +444,25 @@ struct AnimBody
 	unsigned char m_field168d;  // +0x168d
 
 	// thiscall members of the physics body itself (ecx = this)
+	void FUN_009b3b20(void* a, void* b, int c);             // 0x009b3b20
+	void FUN_009b3920(const float* pos, const float* quat); // 0x009b3920
 };
 struct Mgr193
 {
 	char pad00[0x1c];
 	void* m_field1c;   // +0x1c
+};
+struct Node50
+{
+	char pad00[0x50];
+	void* m_field50;   // +0x50
+};
+struct SceneTarget   // object returned by the scene chain virtual call
+{
+	char pad00[0x10];
+	unsigned char m_field10;   // +0x10
+	char pad11[0x12 - 0x11];
+	unsigned short m_kind;     // +0x12
 };
 struct LookupEntry
 {
@@ -479,6 +493,7 @@ struct cAnimatingCreature_s00a0_3da0
 	Mgr193* m_scene190;         // +0x190
 
 	void FUN_00a04550(int index, const float* value);  // 0x00a04550 (cAnimatingCreature::FUN_00a04550)
+	void FUN_00a047d0(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::FUN_00a047d0)
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
 	bool FUN_00a04940(int id);  // 0x00a04940 (cAnimatingCreature::FUN_00a04940)
@@ -499,7 +514,9 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 #define g_transformPtr        (*(void**)0x16fa380)
 #define g_transformLocal      ((float*)0x16fa4f0)
 #define g_posNegate           (*(const uint32_t*)0x13eb8b0)
+#define g_sceneKindDefault    (*(const unsigned char*)0x15d115d)
 #define g_minusOne            (*(const float*)&g_13eb1bc)
+#define g_blendConst          (*(const double*)0x1448b20)
 #define g_uintToFloat         (*(const float*)0x13f4fd0)
 static void AssignModel(RenderInst* inst, IUnknown_s00a0_3da0* model)
 {
@@ -2200,6 +2217,7 @@ struct XC {
     void* FUN_009a34a0();
     void  FUN_009a3220(uint, uint, uint);
     void  FUN_00a00670(bool, int);
+    void  FUN_00a00490();
     void  FUN_009ff440();
     uint  FUN_009aa8a0(uint, uint, uint);
     void  FUN_009abe90(uint, uint, uint, uint);
@@ -3912,6 +3930,18 @@ void __cdecl ResolveGoalPair(GoalPair* out, QueuedBlender_s009f_fa00* b, uint32_
     out->first = a;
 }
 
+// @ 0x009ffe80
+int __cdecl SetGoalField8c(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_8c = v;
+    if (p.second) p.second->field_8c = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
 // @ 0x009ffee0
 int __cdecl SetGoalFieldA0(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
 {
@@ -3924,6 +3954,54 @@ int __cdecl SetGoalFieldA0(QueuedBlender_s009f_fa00* b, uint32_t handle, float v
     return 1;
 }
 
+// @ 0x009fff40
+int __cdecl SetGoalField70(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_70 = v;
+    if (p.second) p.second->field_70 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x009fff90
+int __cdecl SetGoalField74(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_74 = v;
+    if (p.second) p.second->field_74 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x009fffe0
+int __cdecl SetGoalField78(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_78 = v;
+    if (p.second) p.second->field_78 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a00030
+int __cdecl SetGoalFieldBC(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_bc = v;
+    if (p.second) p.second->field_bc = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
 // @ 0x00a00080
 int __cdecl SetGoalFieldD8(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
 {
@@ -3931,6 +4009,30 @@ int __cdecl SetGoalFieldD8(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
     ResolveGoalPair(&p, b, handle);
     if (p.first)  p.first->field_d8 = v;
     if (p.second) p.second->field_d8 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a000d0
+int __cdecl SetGoalFieldC8(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_c8 = v;
+    if (p.second) p.second->field_c8 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a00130
+int __cdecl SetGoalFieldDC(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_dc = v;
+    if (p.second) p.second->field_dc = v;
     if (p.first == 0 && p.second == 0)
         return 0;
     return 1;
@@ -4272,6 +4374,28 @@ void QueuedBlender_s00a0_0980::Activate(uint i, char force)
         ((XC*)&c->mAnimBaked)->FUN_009a9b90(r);
     }
     mNewlyActivated[i] = true;
+}
+
+// @ 0x00a00f10
+void QueuedBlender_s00a0_0980::Deactivate(uint idx)
+{
+    if (idx < 0x10) {
+        uint v = mActive[idx];
+        if (v < 0x10) {
+            mActive[idx] = 0xffffffffu;
+            AnimCommand* c = &mCommands[v];
+            if (v != mDefault) {
+                ((XC*)c)->FUN_00a00490();
+            } else {
+                if (c->mAnim != 0)
+                    FUN_009a1ad0((GoalObj*)c->mAnim);
+                c->mTransition = 0.0f;
+                c->mStatus = 0;
+            }
+        }
+    }
+    if (idx == mPrimary)
+        ((XC*)this)->FUN_009ff440();
 }
 
 // @ 0x00a00f90
@@ -4841,6 +4965,9 @@ void* __thiscall RootThunk::RootOnly(void* p)
     return RootSlot(p);
 }
 
+// @ 0x00a02d90
+const char* __stdcall FUN_00a02d90(int) { return "Toggle creature blocks mode."; }
+
 // @ 0x00a02da0
 void BuildBoxVertices_00a02da0(float *out,float *m,float *pos,float *lo,float *hi, float color)
 {
@@ -5388,6 +5515,34 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 	                    m2 == 2,
 	                    m1 > 0,
 	                    flag);
+}
+
+// @ 0x00a047d0
+void cAnimatingCreature_s00a0_3da0::FUN_00a047d0(unsigned char param2)
+{
+	AnimBody* body = m_body;
+
+	body->FUN_009b3b20(m_frame04, m_frame10, 0);
+	body->FUN_009b3920(&body->m_px, &body->m_qw);
+	FUN_009bc580((CreatureInst*)body, param2 ? (float)g_blendConst : 0.0f);
+
+	Mgr193* m193 = m_scene190;
+	Node50* node = (Node50*)m193->m_field1c;
+	void* obj = node->m_field50;
+	SceneTarget* target = (SceneTarget*)((void*(__thiscall*)(void*, uint32_t))((void**)*(void***)obj)[0x28 / 4])(obj, 0xe0e98b25);
+
+	unsigned short kind = target->m_kind;
+	if (kind == 1 || kind == 0x10)
+	{
+		if (target->m_field10 & 0x30)
+			FUN_00a04630(this, *(unsigned char*)*(void**)target, 0);
+		else
+			FUN_00a04630(this, *(unsigned char*)(size_t)(-(int)(kind != 0) & (int)target), 0);
+	}
+	else
+	{
+		FUN_00a04630(this, g_sceneKindDefault, 0);
+	}
 }
 
 // @ 0x00a048b0

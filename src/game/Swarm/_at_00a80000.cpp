@@ -24,6 +24,7 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cIComponent.h"
 #include "EA/Swarm/cTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <string.h>
 #include "cSPTransform.h"
 #include <intrin.h>
@@ -442,14 +443,8 @@ extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
 typedef uint8_t  uint8;
-struct Matrix3_s00a8_5c00 {
-    float m[9];
-    Matrix3_s00a8_5c00() {}
-    Matrix3_s00a8_5c00(const Matrix3_s00a8_5c00& o);            // 0x0041cb40
-    Matrix3_s00a8_5c00& operator=(const Matrix3_s00a8_5c00& o);
-};
 float gDefaultCenter[3];
-Matrix3_s00a8_5c00 gIdentityOrientation;
+rw::math::fpu::Matrix33Template<float, 0> gIdentityOrientation;
 struct FloatCurve {
     float* mpBegin;
     float* mpEnd;
@@ -1566,32 +1561,33 @@ void cDistributeSimulator::Deactivate(int unused)
     }
 }
 
-// 0x00a86050: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a86050/s00a86050.cpp
+// @ 0x00a86050
 bool cDistributeSimulator::SetParams(int msg, float* p, int a3)
 {
-    switch (msg) {
-    case 4:
-        mParam78 = p[0];
-        return true;
-    case 0xc: {
-        float num = p[4] - p[1];
+    if (msg != 4) {
+        if (msg != 0xc) {
+            if (msg != 0x101) {
+                return false;
+            }
+            mParam54 = p[1];
+            mParam5c = p[2];
+            mParam58 = p[4];
+            mParam60 = p[5];
+            return true;
+        }
         float denom = p[3] - p[0];
-        mParam74 = num / denom;
+        float num = p[4] - p[1];
+        cDistributeDescInit* desc = mDesc;
+        float ratio = num / denom;
         mParam50 = 0.0f;
-        if ((mDesc->mMask & 1) != 0)
+        mParam74 = ratio;
+        if ((desc->mMask & 1) != 0)
             mParam70 = denom;
         mParam7c = 1;
         return true;
     }
-    case 0x101:
-        mParam54 = p[1];
-        mParam5c = p[2];
-        mParam58 = p[4];
-        mParam60 = p[5];
-        return true;
-    default:
-        return false;
-    }
+    mParam78 = p[0];
+    return true;
 }
 
 // @ 0x00a860e0
@@ -1622,7 +1618,7 @@ cDistributeSimulator::cDistributeSimulator(uint32 desc)
     mCenterY = gDefaultCenter[1];
     mCenterZ = gDefaultCenter[2];
     mRadius = DAT_01485720;
-    *(Matrix3_s00a8_5c00*)((char*)this + 0x28) = gIdentityOrientation;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 0x28))->Assign(gIdentityOrientation);
     float one = DAT_01485720;
     mParam54 = one;
     mParam58 = one;
@@ -1759,29 +1755,59 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
         (*(void(__thiscall**)(cIRefObj*))(*(uint32*)mpRef88 + 8))(mpRef88);
 }
 
-// 0x00a870b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a870b0/s00a870b0.cpp
+// @ 0x00a870b0
+struct C_00537dc0_s00a870b0 { void FUN_00537dc0(unsigned int); };   // 0x00537dc0
+struct il2c_vc0_s00a870b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual int s5(int);
+};
+extern "C" int __cdecl FUN_007d5590(...);   // 0x007d5590 (CopyElem38)
 void __thiscall SimOps::Apply(void* a2, void* a3)
 {
-    if (Fld<unsigned char>(this, 0x7c) != 0)
-        return;
-    TransOps tmp;
-    TransOps* dst = (TransOps*)((char*)this + 0x14);
-    TransOps* r = (TransOps*)CopyElem38(&tmp, a2, a3);
-    dst->Assign(r);
-    if (((Fld<unsigned>(Fld<void*>(this, 0x0c), 0x08) >> 2) % 2) == 0)
-        return;
-    TransOps* other = Fld<TransOps*>(this, 0x90);
-    if (other == 0)
-        return;
-    other->Assign(dst);
-    float f = *Fld<float*>(Fld<void*>(this, 0x0c), 0x48) * Fld<float>(this, 0x68);
-    RefcThing* t = Fld<RefcThing*>(this, 0x90);
-    t->flags |= 1;
-    t->count++;
-    f *= t->f10;
-    t->f10 = f;
-    Fld<RefcThing*>(this, 0x90)->f48 = *Fld<float*>(Fld<void*>(this, 0x0c), 0x34) * Fld<float>(this, 0x6c);
-    Fld<Notifier*>(this, 0x8c)->Notify(Fld<RefcThing*>(this, 0x90));
+    int t1002, t1003, t1004, t1006, t1007, t1010, t1011, t1015, t1016, t1017, t1018;
+    unsigned char t7;
+    int t1022, t1023, t1025, t1028, t1029, t1031, t1033, t1035;
+    float t1024, t1026, t1027, t1030, t1032;
+    int v_l56[14];
+    t1002 = (int)((int)(this));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 124) == (unsigned char)0) {
+        t1003 = (int)((int)(a3));
+        t1004 = (int)((int)(a2));
+        t1006 = (int)((int)&v_l56);
+        t1007 = (int)(t1002 + (int)20);
+        t1010 = (int)FUN_007d5590((unsigned int)(t1006), (unsigned int)(t1004), (unsigned int)(t1003));
+        t1011 = (int)(t1007);
+        ((C_00537dc0_s00a870b0*)(t1011))->FUN_00537dc0((unsigned int)(t1010));
+        t1015 = (int)(*(int*)((char*)(t1002) + 12));
+        t1016 = (int)(*(int*)((char*)(t1015) + 8));
+        t1017 = (int)((unsigned int)(t1016) >> (int)2);
+        t7 = (unsigned char)((unsigned char)(t1017) & (unsigned char)1);
+        if (t7 != (unsigned char)0) {
+            t1018 = (int)(*(int*)((char*)(t1002) + 144));
+            if (t1018 != (int)0) {
+                ((C_00537dc0_s00a870b0*)(t1018))->FUN_00537dc0((unsigned int)(t1007));
+                t1022 = (int)(*(int*)((char*)(t1002) + 12));
+                t1023 = (int)(*(int*)((char*)(t1022) + 72));
+                t1024 = (float)(*(float*)((char*)(t1023)));
+                t1025 = (int)(*(int*)((char*)(t1002) + 144));
+                t1026 = (float)(t1024 * (float)*(float*)((char*)(t1002) + 104));
+                *(unsigned short*)((char*)(t1025)) |= (unsigned short)1;
+                *(unsigned short*)((char*)(t1025) + 2) += (unsigned short)1;
+                t1027 = (float)(t1026 * (float)*(float*)((char*)(t1025) + 16));
+                *(float*)((char*)(t1025) + 16) = (float)(t1027);
+                t1028 = (int)(*(int*)((char*)(t1002) + 12));
+                t1029 = (int)(*(int*)((char*)(t1028) + 52));
+                t1030 = (float)(*(float*)((char*)(t1029)));
+                t1031 = (int)(*(int*)((char*)(t1002) + 144));
+                t1032 = (float)(t1030 * (float)*(float*)((char*)(t1002) + 108));
+                *(float*)((char*)(t1031) + 72) = (float)(t1032);
+                t1033 = (int)(*(int*)((char*)(t1002) + 140));
+                t1035 = (int)(*(int*)((char*)(t1002) + 144));
+                t1015 = (int)((il2c_vc0_s00a870b0*)(t1033))->s5((int)(t1035));
+            }
+        }
+    }
+    return;
 }
 
 // @ 0x00a871e0
@@ -2103,6 +2129,56 @@ void __thiscall SimVector58::Resize(unsigned n)
         return;
     }
     EraseRange(mpBegin + n, mpEnd);
+}
+
+// @ 0x00a87fb0
+extern "C" void FUN_007ed920(void*, void*);   // 0x007ed920 (IO read helper)
+extern "C" void FUN_00a87f50(void*, void*);   // 0x00a87f50 (IO read helper)
+extern "C" void FUN_00a87fb0(void* stream, int version, int base)
+{
+    int tmp;
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, &tmp, 1, 0);
+    *(uint32_t*)((char*)base + 8) = (uint32_t)tmp & 0xffff;
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x10), 1, 0);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x14), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x18), 1, 0);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x1c), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x20), 1, 0);
+    char* b = (char*)base + 0x24;
+    EA::IO::ReadUint16((EA::IO::IStream*)stream, (unsigned short*)b, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(b + 0x10), 1, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, b + 0x14, 0x24);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, b + 4, 0xc);
+    ReadIntVector(stream, (void*)((char*)base + 0x60));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x74), 1, 0);
+    ReadIntVector(stream, (void*)((char*)base + 0x78));
+    ReadIntVector(stream, (void*)((char*)base + 0x8c));
+    ReadIntVector(stream, (void*)((char*)base + 0xa0));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xb4), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xb8), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xbc), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc0), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc4), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc8), 1, 0);
+    FUN_007ed920(stream, (void*)((char*)base + 0xcc));
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, (void*)((char*)base + 0xe0), 0xc);
+    ReadIntVector(stream, (void*)((char*)base + 0xec));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x100), 1, 0);
+    FUN_00a87f50(stream, (void*)((char*)base + 0x104));
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x118), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x120), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x128), 1, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, (void*)((char*)base + 0x130), 8);
+    FUN_00a85b00((EA::IO::IStream*)stream, (cCurveKeyIO*)((char*)base + 0x138));
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x158), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x15c), 1, 0);
+    if (version > 3) {
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x160), 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x164), 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x168), 1, 0);
+        ReadIntVector(stream, (void*)((char*)base + 0x16c));
+    }
 }
 
 // globals this file uses, with the values the game starts with

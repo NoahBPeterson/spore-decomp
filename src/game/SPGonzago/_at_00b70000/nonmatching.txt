@@ -65,3 +65,7 @@
 00b7d170 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
 00b7d390 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
 00b7d7b0 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
+00b7d0d0 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
+00b7d3e0 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
+00b7d750 0 other: moved from match/slices/s00b7cc60/s00b7cc60.cpp
+00b7daf0   777 SP::cPlanetRegistry::FUN_00b7daf0: complete; registry state-mask guards, universe/active-planet branch, property HasResource/OpenProperties/StoreProperties path with AutoRefCount releas

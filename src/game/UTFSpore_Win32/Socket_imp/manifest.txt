@@ -57,3 +57,5 @@
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Close@SocketSecondaryView@@QAE_NXZ  0094e4a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Shutdown@SocketISocketView@@QAE_NH@Z  0094ea10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerNameRaw@SocketISocketView@@QAE_NPAXPAI@Z  0094d550  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  @FUN_0094ea90@8  0094ea90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy@ResObj94@@QAEPAXH@Z  0094eae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

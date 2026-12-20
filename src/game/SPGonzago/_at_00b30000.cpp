@@ -1772,6 +1772,700 @@ void RefPair_Sort(void* base, void* mid, void* end, void* key)
     FUN_00b363f0(base, mid, key);
 }
 
+// ---- items of slice s00b37210 begin (editor console / cEditorRes / cEditorLayer)
+#include "EA/ArgScript/cArguments.h"
+
+typedef unsigned int uint_s00b37210;
+typedef unsigned int uint;
+extern wchar_t gEmptyString16[];                         // 0x01667bac
+void* __cdecl EAAllocate6(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void  __cdecl opdel(void* p);                            // 0x00f47380
+bool  __cdecl eStringEq(const void* str, const char* text);   // 0x00555020
+void* __cdecl eStringAssign(void* self, const char* first, const char* last); // 0x00454cb0
+
+struct eString_s00b37210 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+
+    eString_s00b37210() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    eString_s00b37210(const char* p)
+    {
+        const char* e = p;
+        while (*e)
+            ++e;
+        unsigned len = (unsigned)(e - p);
+        if (len + 1 > 1) {
+            char* b = (char*)EAAllocate6(len + 1, "Simulator", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            memcpy(b, p, len);
+            b[len] = 0;
+            mpBegin = b;
+            mpEnd   = b + len + 1;
+            mpCap   = b + len + 1;
+        } else {
+            char* b = (char*)gEmptyString16;
+            mpBegin = b;
+            mpEnd   = b + 1;
+            mpCap   = b + 1;
+        }
+    }
+    __declspec(noinline) eString_s00b37210& assign(const char* first, const char* last)
+    {
+        eStringAssign(this, first, last);
+        return *this;
+    }
+};
+static bool strEq_s00b37210(const eString_s00b37210& s, const char* text) { return eStringEq(&s, text); }
+
+struct cEditorGame_s00b37210 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void gv1c(int value, int flag);                 // +0x1c
+    virtual void v20();
+    virtual void gv24(int enabled);                         // +0x24
+    virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void gv78();                                    // +0x78
+};
+cEditorGame_s00b37210* __cdecl GetEditorGame();            // 0x00b3d240
+int __cdecl ParseIntArg(const char* s);                     // 0x00b214e0
+
+// @ 0x00b37210
+void __stdcall EditorConsoleCommand(EA::ArgScript::cArguments* args)
+{
+    int n = args->NumArguments();
+    if (n <= 1)
+        return;
+
+    eString_s00b37210 cmd(args->operator[](1));
+
+    if (strEq_s00b37210(cmd, "dump"))
+        GetEditorGame()->gv78();
+
+    if (strEq_s00b37210(cmd, "views") && n > 2) {
+        const char* p = args->operator[](2);
+        const char* e = p;
+        while (*e)
+            ++e;
+        cmd.assign(p, e);
+
+        int value = -1;
+        if (strEq_s00b37210(cmd, "off")) {
+            if (n > 3)
+                value = ParseIntArg(args->operator[](3));
+            GetEditorGame()->gv1c(value, 0);
+        }
+        if (strEq_s00b37210(cmd, "on")) {
+            if (n > 3)
+                value = ParseIntArg(args->operator[](3));
+            GetEditorGame()->gv1c(value, 1);
+        }
+    }
+
+    if (strEq_s00b37210(cmd, "updates") && n > 2) {
+        const char* p = args->operator[](2);
+        const char* e = p;
+        while (*e)
+            ++e;
+        cmd.assign(p, e);
+
+        int enabled = 1;
+        if (strEq_s00b37210(cmd, "off"))
+            enabled = 0;
+        GetEditorGame()->gv24(enabled);
+    }
+
+    if (cmd.mpEnd - cmd.mpBegin > 1 && cmd.mpBegin)
+        opdel(cmd.mpBegin);
+}
+
+// byte-exact helpers for 0x00b37440
+struct RefObj_s00b37210 {
+    virtual void v00();
+    virtual void Release();           // +0x04
+    virtual void v08();               // +0x08
+};
+struct EaVector_s00b37210 {
+    void* mpBegin;                    // +0x00
+    void* mpEnd;                      // +0x04
+    char  pad08[8];                   // +0x08
+    void* mpCap;                      // +0x10
+    void destroy(void* begin, void* end);            // 0x00b36130
+};
+struct EaHashtable_s00b37210 {
+    void*  mSelf;                     // +0x00
+    void** mpBuckets;                 // +0x04
+    unsigned int mBucketCount;        // +0x08
+    unsigned int mCount;              // +0x0c
+    void freeNodes(void* a, unsigned b);              // 0x004e3590
+    void find(void** out, const unsigned int* key);    // 0x005538f0
+    void* end() { return mpBuckets + mBucketCount; }
+};
+struct IntrusiveList_s00b37210 {
+    void* mpNext;
+    void* mpPrev;
+    ~IntrusiveList_s00b37210();        // 0x00620230
+};
+struct cGonzagoSubsystem_s00b37210 {
+    void ctor();                      // 0x00b5b960
+    void dtor();                      // 0x00b5b9a0
+    char data[0x100];
+};
+struct TreeOps_s00b37210 {
+    void erase(void* key);            // 0x00b36360
+    void insert(void* key, void* value, int flag);   // 0x00b37180
+    void nuke(void* node);            // 0x009a9600
+};
+struct cEditorRes {
+    void  dtor();                     // 0x00b37440
+    cEditorRes* ctor();               // 0x00b379f0
+};
+extern void* vt_editor_0[];
+extern void* vt_editor_4[];
+extern void* vt_sub_0[];
+extern void* vt_sub_4[];
+extern void* vt_final_4[];
+extern void* vt_final_0[];
+extern float gOne_s00b37210;          // 0x01485720
+extern float gTwo_s00b37210;          // 0x01470f1c
+extern char g_154df28[];              // 0x0154df28
+extern char g_013f1ab0[];             // VT_CTOR_0  0x013f1ab0
+extern char g_013eb384[];             // VT_CTOR_4  0x013eb384
+
+// @ 0x00b37440
+void __thiscall cEditorRes::dtor()
+{
+    struct LocalTree {
+        void* d[3];
+        void* mpRoot;
+        ~LocalTree() { ((TreeOps_s00b37210*)this)->nuke(mpRoot); }
+    };
+
+    char* self = (char*)this;
+
+    *(void**)self         = vt_editor_0;
+    *(void**)(self + 4)   = vt_editor_4;
+    *(void**)(self + 8)   = vt_sub_0;
+    *(void**)(self + 0xc) = vt_sub_4;
+
+    EaVector_s00b37210* vec = (EaVector_s00b37210*)(self + 0x110);
+    vec->destroy(vec->mpBegin, vec->mpEnd);
+    if (vec->mpBegin && vec->mpBegin != vec->mpCap)
+        opdel(vec->mpBegin);
+
+    if (*(RefObj_s00b37210**)(self + 0x108))
+        (*(RefObj_s00b37210**)(self + 0x108))->Release();
+    if (*(RefObj_s00b37210**)(self + 0xe8))
+        (*(RefObj_s00b37210**)(self + 0xe8))->Release();
+    if (*(RefObj_s00b37210**)(self + 0xe4))
+        (*(RefObj_s00b37210**)(self + 0xe4))->Release();
+
+    ((LocalTree*)(self + 0xc8))->~LocalTree();
+
+    if (*(RefObj_s00b37210**)(self + 0xc4))
+        (*(RefObj_s00b37210**)(self + 0xc4))->v08();
+
+    void* p = *(void**)(self + 0xac);
+    if (p && *(int*)((char*)p - 4) != 0)
+        opdel(p);
+
+    EaHashtable_s00b37210* ht = (EaHashtable_s00b37210*)(self + 0x8c);
+    ht->freeNodes(ht->mpBuckets, ht->mBucketCount);
+    ht->mCount = 0;
+    if (ht->mBucketCount > 1)
+        opdel(ht->mpBuckets);
+
+    if (*(RefObj_s00b37210**)(self + 0x88))
+        (*(RefObj_s00b37210**)(self + 0x88))->Release();
+
+    p = *(void**)(self + 0x2c);
+    if (p && p != *(void**)(self + 0x3c))
+        opdel(p);
+
+    ((IntrusiveList_s00b37210*)(self + 0x24))->~IntrusiveList_s00b37210();
+    ((cGonzagoSubsystem_s00b37210*)(self + 8))->dtor();
+
+    *(void**)(self + 4) = vt_final_4;
+    *(void**)self       = vt_final_0;
+}
+
+// @ 0x00b379f0
+cEditorRes* cEditorRes::ctor()
+{
+    char* self = (char*)this;
+    *(void**)self        = (void*)g_013f1ab0;  // VT_CTOR_0
+    *(void**)(self + 4)  = (void*)g_013eb384;   // VT_CTOR_4
+    ((cGonzagoSubsystem_s00b37210*)(self + 8))->ctor();
+    *(void**)self        = vt_editor_0;         // VT_GME_0
+    *(void**)(self + 4)  = vt_editor_4;         // VT_GME_4
+    *(void**)(self + 8)  = vt_sub_0;            // VT_SUB_0
+    *(void**)(self + 0xc)= vt_sub_4;            // VT_SUB_4
+
+    float one = gOne_s00b37210;
+    *(void**)(self + 0x24) = self + 0x24;
+    *(void**)(self + 0x28) = self + 0x24;
+
+    *(void**)(self + 0x3c) = self + 0x44;
+    *(void**)(self + 0x30) = self + 0x44;
+    *(void**)(self + 0x2c) = self + 0x44;
+    *(void**)(self + 0x34) = self + 0x84;
+
+    *(int*)(self + 0x84)  = -1;
+    *(int*)(self + 0x88)  = 0;
+    *(float*)(self + 0x9c) = one;
+    *(float*)(self + 0xa0) = gTwo_s00b37210;
+    *(int*)(self + 0x98)  = 0;
+    *(int*)(self + 0xa4)  = 0;
+    *(int*)(self + 0x94)  = 1;
+    *(void**)(self + 0x90) = (void*)g_154df28;
+    *(int*)(self + 0xac)  = 0;
+    *(int*)(self + 0xb0)  = 0;
+    *(int*)(self + 0xb4)  = 0;
+    *(char*)(self + 0xc0) = 0;
+    *(int*)(self + 0xc4)  = 0;
+    *(int*)(self + 0xd0)  = 0;
+    *(int*)(self + 0xd4)  = 0;
+    *(int*)(self + 0xd8)  = 0;
+    *(int*)(self + 0xd4)  = 0;
+    *(char*)(self + 0xd8) = 0;
+    *(int*)(self + 0xdc)  = 0;
+
+    *(void**)(self + 0xcc) = self + 0xcc;
+    *(void**)(self + 0xd0) = self + 0xcc;
+
+    *(int*)(self + 0xe4)  = 0;
+    *(int*)(self + 0xe8)  = 0;
+    *(int*)(self + 0xec)  = 0;
+    *(int*)(self + 0xfc)  = 0;
+    *(int*)(self + 0x100) = 0;
+    *(int*)(self + 0x104) = 0;
+    *(int*)(self + 0x108) = 0;
+    *(char*)(self + 0x10c) = 0;
+    *(char*)(self + 0x10d) = 0;
+    *(char*)(self + 0x10e) = 0;
+    *(char*)(self + 0x10f) = 0;
+
+    *(void**)(self + 0x120) = self + 0x128;
+    *(void**)(self + 0x114) = self + 0x128;
+    *(void**)(self + 0x110) = self + 0x128;
+    *(void**)(self + 0x118) = self + 0x1a8;
+    return this;
+}
+
+// ---- editor layer (0x00b378d0 / 0x00b37b70 / 0x00b37c60)
+struct Link_s00b37210 {
+    Link_s00b37210* mpNext;
+    Link_s00b37210* mpPrev;
+};
+struct LayerObject_s00b37210 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool Match(uint id);          // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void Notify(bool on);         // +0x18
+};
+struct LayerArg_s00b37210 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool Match(uint id);          // +0x0c
+    virtual void v10();
+    virtual void Notify(int flag);        // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual unsigned Key();               // +0x38
+    char  mPad04[0x10];                   // +0x04 .. +0x13
+    void* mpResult;                       // +0x14
+};
+struct LayerNode_s00b37210 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual LayerObject_s00b37210* GetObject();  // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void Notify(bool on);         // +0x18
+    Link_s00b37210 mLink;                 // +0x04
+};
+struct cEditorLayer {
+    void AddObject(void* arg);            // 0x00b37b70
+    void SpawnEffect(uint key, const void* a, const void* b, int idA, int idB, int arg6); // 0x00b37c60
+    virtual void v00(); virtual void v04();
+    virtual void gv08(uint id, bool on);  // +0x08
+};
+static LayerNode_s00b37210* NodeFromLink_s00b37210(Link_s00b37210* l)
+{
+    return l ? (LayerNode_s00b37210*)((char*)l - 4) : 0;
+}
+extern "C" unsigned char g_167ea50;       // 0x0167ea50
+void* __cdecl mapLowerBound(void* map, void* end, unsigned int* key, unsigned char flag); // 0x00d01260
+void* __cdecl rbIncrement(void* node);    // 0x00921580
+
+struct LayerTree_s00b37210 {
+    void* mpUnk0;      // +0x00
+    void* mpHeaderA;   // +0x04
+    void* mpHeaderB;   // +0x08
+    void* mpRoot;      // +0x0c
+    unsigned char mColor; // +0x10
+    int   mSize;       // +0x14
+    bool erase(uint* key);                       // 0x00b36360
+    void insert(void* out, uint* key, int hint); // 0x00b37180
+};
+struct LayerTreeNuker_s00b37210 { void f(void* node); };  // 0x009a9600
+struct LayerTreeOut_s00b37210 { bool mCreated; };
+
+// @ 0x00b378d0
+void __thiscall cEditorLayer::gv08(uint id, bool on)
+{
+    LayerTree_s00b37210* tree = (LayerTree_s00b37210*)((char*)this + 0xc8);
+
+    LayerTreeOut_s00b37210 result;
+    if (on)
+        tree->erase(&id);
+    else {
+        result.mCreated = false;
+        tree->insert(&result, &id, *(int*)&result);
+    }
+
+    Link_s00b37210* head = (Link_s00b37210*)((char*)this + 0x24);
+    LayerNode_s00b37210* node = NodeFromLink_s00b37210(head->mpNext);
+    LayerNode_s00b37210* end  = NodeFromLink_s00b37210(head);
+
+    if (id == (uint)-1) {
+        if (on) {
+            ((LayerTreeNuker_s00b37210*)tree)->f(tree->mpRoot);
+            void* self = (char*)tree + 4;
+            tree->mpHeaderA = self;
+            tree->mpHeaderB = self;
+            tree->mpRoot    = 0;
+            tree->mColor    = 0;
+            tree->mSize     = 0;
+        }
+        *(unsigned char*)((char*)this + 0xc1) = on;
+
+        while (node != end) {
+            node->Notify(on);
+            node = NodeFromLink_s00b37210(node->mLink.mpNext);
+        }
+        return;
+    }
+
+    while (node != end) {
+        LayerObject_s00b37210* obj = node->GetObject();
+        if (obj->Match(id))
+            node->Notify(on);
+        node = NodeFromLink_s00b37210(node->mLink.mpNext);
+    }
+}
+
+struct MapItem_s00b37210 {
+    virtual void v00();
+    virtual void v04();
+    virtual LayerObject_s00b37210* Create(LayerArg_s00b37210* arg);  // +0x08
+};
+
+// @ 0x00b37b70
+void cEditorLayer::AddObject(void* argp)
+{
+    LayerArg_s00b37210* arg = (LayerArg_s00b37210*)argp;
+    char* base = (char*)this;
+    int ok = *(char*)(base + 0xc1);
+
+    if (ok) {
+        void* sentinel = base + 0xcc;
+        void* node = *(void**)(base + 0xd0);
+        while (node != sentinel) {
+            if (arg->Match(*(uint*)((char*)node + 0x10))) {
+                ok = 0;
+                break;
+            }
+            node = rbIncrement(node);
+        }
+    }
+
+    arg->Key();
+    uint key = arg->Key();
+    void* it = mapLowerBound((void*)0x0167ea3c, (void*)0x0167ea40, &key, g_167ea50);
+    if (it == (void*)0x0167ea40)
+        return;
+    if (key < *(uint*)it)
+        return;
+
+    MapItem_s00b37210* item = *(MapItem_s00b37210**)((char*)it + 4);
+    LayerObject_s00b37210* obj = item->Create(arg);
+    if (!obj)
+        return;
+
+    Link_s00b37210* link = (Link_s00b37210*)((char*)obj + 4);
+    link->mpPrev = *(Link_s00b37210**)(base + 0x28);
+    link->mpNext = (Link_s00b37210*)(base + 0x24);
+    ((Link_s00b37210*)(base + 0x24))->mpPrev = link;
+    link->mpPrev->mpNext = link;
+    arg->mpResult = obj;
+    obj->Notify(ok);
+}
+
+// ---- SpawnEffect helpers (0x00b37c60)
+struct Quat_s00b37210 { float x, y, z, w; };
+struct Mat33_s00b37210 {
+    float m[9];
+    Mat33_s00b37210& Matrix3Assign(const void* src);        // 0x0041cb40
+};
+struct EffectsManager_s00b37210 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateEffect(uint res, uint id, void** out);   // +0x2c
+};
+EffectsManager_s00b37210* __cdecl GetEffectsManager_s00b37210();   // 0x0067ddd0
+void* __cdecl GetPlanetModel_s00b37210();                          // 0x00b3d350
+struct PlanetModelOps_s00b37210 {
+    Quat_s00b37210& BuildSurfaceOrientation(Quat_s00b37210* out, const Vec3* v);                 // 0x00b7f190
+    Quat_s00b37210& BuildSurfaceOrientation2(Quat_s00b37210* out, const Vec3* a, const Vec3* b); // 0x00b7f250
+    Vec3& DirectionToSurfacePosition(Vec3* out, const Vec3* dir) const;                           // 0x00b815a0
+};
+Mat33_s00b37210& __cdecl Matrix3FromQuaternion_s00b37210(Mat33_s00b37210* out, const Quat_s00b37210* q); // 0x0059c190
+void* __stdcall LayerHelper3B5B80(void* out, int id);                 // 0x00b35b80
+void  __cdecl FormatString(wchar_t* dst, const wchar_t* fmt, int a, const wchar_t* b); // 0x0041e050
+void  __cdecl BuildCheatMessage(double value, void* buf, int a, int b, int c);         // 0x008822e0
+
+struct EffectRef_s00b37210 {
+    virtual void v00();
+    virtual void Release();               // +0x04
+    virtual void v08(int flag);           // +0x08
+};
+struct EffectTarget_s00b37210 {
+    virtual void v00(); virtual void v04();
+    virtual void v08(int flag);           // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void Notify(void* msg);       // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c();
+    virtual void gv40(int cmd, void* data, int n);   // +0x40
+    virtual void gv44(int cmd, void* data, int n);   // +0x44
+    virtual void v48();
+    virtual void gv4c(int cmd, void* data);          // +0x4c
+    int  mPad4;                           // +0x04
+    uint mRes;                            // +0x08
+    uint mId;                             // +0x0c
+};
+struct XformMsg_s00b37210 {
+    unsigned short mFlags;
+    short          mCount;
+    Vec3           mPos;
+    float          mW;
+    Mat33_s00b37210 mRot;
+    void XformMsgCtor();                  // 0x00434040
+};
+struct CheatObject2_s00b37210 {
+    void ctor();                          // 0x0057a6d0
+    virtual void v00();
+    virtual void Release();               // +0x04
+    wchar_t mText[8];                     // +0x0c
+};
+
+// @ 0x00b37c60
+void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA, int idB, int arg6)
+{
+    const Vec3* a = (const Vec3*)ap;
+    const Vec3* b = (const Vec3*)bp;
+    char* base = (char*)this;
+    (void)arg6;
+
+    EaHashtable_s00b37210* ht = (EaHashtable_s00b37210*)(base + 0x8c);
+    void* it = 0;
+    ht->find(&it, &key);
+    if (it == ht->end())
+        return;
+
+    EffectTarget_s00b37210* target = (EffectTarget_s00b37210*)it;
+
+    EffectsManager_s00b37210* fx = GetEffectsManager_s00b37210();
+    EffectRef_s00b37210* ref = 0;
+    if (ref)
+        ref->Release();
+
+    if (!fx->CreateEffect(target->mRes, target->mId, (void**)&ref))
+        return;
+
+    Quat_s00b37210 q;
+    q.x = *(float*)0x0167e9f8;
+    q.y = *(float*)0x0167e9fc;
+    q.w = 1.0f;
+    q.z = *(float*)0x0167ea00;
+
+    Mat33_s00b37210 mat;
+    mat.Matrix3Assign((void*)0x0167ea08);
+
+    Vec3 v = *a;
+    XformMsg_s00b37210 msg;
+    msg.mFlags |= 4;
+    msg.mCount++;
+    msg.mPos = v;
+    msg.mW = 0.0f;
+
+    if (b->x == *(float*)0x0167e9a4 &&
+        b->y == *(float*)0x0167e9a8 &&
+        b->z == *(float*)0x0167e9ac)
+        ((PlanetModelOps_s00b37210*)GetPlanetModel_s00b37210())->BuildSurfaceOrientation(&q, a);
+    else
+        ((PlanetModelOps_s00b37210*)GetPlanetModel_s00b37210())->BuildSurfaceOrientation2(&q, a, b);
+
+    Matrix3FromQuaternion_s00b37210(&mat, &q);
+    msg.mRot = mat;
+    msg.mFlags |= 2;
+    msg.mCount += 2;
+
+    target->Notify(&msg);
+
+    if (idA != -1) {
+        char tmp[16];
+        LayerHelper3B5B80(&tmp, idA);
+        target->gv44(5, &tmp, 3);
+    }
+
+    if (key == 0x1b55d9a) {
+        Vec3 sum;
+        sum.x = a->x + b->x;
+        sum.y = a->y + b->y;
+        sum.z = a->z + b->z;
+        target->gv40(9, &sum, 1);
+        target->gv44(10, &sum, 1);
+    }
+
+    target->v08(0);
+
+    if (idB != -1) {
+        wchar_t buf[64];
+        memset(buf, 0, sizeof(buf));
+        BuildCheatMessage((double)idA, buf, 0x28, 0, 0);
+
+        CheatObject2_s00b37210* cheat = (CheatObject2_s00b37210*)EAAllocate6(0x1c, "Simulator", 0, 0, 0, 0);
+        if (cheat) {
+            cheat->ctor();
+            cheat->v00();
+        }
+        FormatString(cheat->mText, L"%lc%ls", 0x2b, buf);
+        target->gv4c(8, cheat);
+        if (cheat)
+            cheat->Release();
+    }
+
+    if (key == 0x147e293) {
+        Vec3 dir;
+        ((PlanetModelOps_s00b37210*)GetPlanetModel_s00b37210())->DirectionToSurfacePosition(&dir, a);
+
+        float len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
+        float root = sqrtf(len2);
+        float inv = 1.0f / root;
+        Vec3 add;
+        add.x = dir.x * inv + dir.x;
+        add.y = dir.y * inv + dir.y;
+        add.z = dir.z * inv + dir.z;
+
+        float dx = a->x - add.x;
+        float dy = a->y - add.y;
+        float dz = a->z - add.z;
+        if (dx * dx + dy * dy + dz * dz < 16.0f) {
+            if (ref)
+                ref->Release();
+            ref = 0;
+
+            EffectsManager_s00b37210* fx2 = GetEffectsManager_s00b37210();
+            if (fx2->CreateEffect(0xf740edd5u, 0, (void**)&ref)) {
+                XformMsg_s00b37210 msg2;
+                msg2.XformMsgCtor();
+                msg2.mFlags |= 4;
+                msg2.mCount++;
+                msg2.mPos = dir;
+
+                Quat_s00b37210 q2;
+                ((PlanetModelOps_s00b37210*)GetPlanetModel_s00b37210())->BuildSurfaceOrientation(&q2, a);
+                Matrix3FromQuaternion_s00b37210(&mat, &q2);
+                msg2.mRot = mat;
+                msg2.mFlags |= 2;
+                msg2.mCount++;
+
+                target->Notify(&msg2);
+                if (ref)
+                    ref->v08(0);
+            }
+        }
+    }
+
+    if (ref)
+        ref->Release();
+}
+
+// ---- 0x00b37720: eastl::fixed_vector<Element>::InsertRange
+namespace port_00b37720 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mFirst, mSecond; };
+struct ElementIterator { Element* mIterator; ElementIterator() : mIterator(0) {} };
+struct FalseType {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, FalseType);
+Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest);
+Element* CopyBackward(const Element* first, const Element* last, Element* resultEnd);
+Element* Copy(const Element* first, const Element* last, Element* dest);
+static __forceinline Element* UninitializedCopy(const Element* first, const Element* last, Element* dest)
+{
+    FalseType tag;
+    const ElementIterator i(UninitializedCopyImpl(first, last, dest, tag));
+    return i.mIterator;
+}
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocatorName;
+    Element* mpPoolBegin;   // +0x10
+    void InsertRange(Element* position, const Element* first, const Element* last, FalseType);
+};
+
+// @ 0x00b37720
+void ElementVector::InsertRange(Element* position, const Element* first, const Element* last, FalseType)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Element* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const Element* const iTemp = first + nExtra;
+                UninitializedCopy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+            Element* pNewEnd = UninitializedCopyPtr(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopyPtr(position, mpEnd, pNewEnd);
+            if (mpBegin && mpBegin != mpPoolBegin)
+                Deallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00b37720
+
+// ---- items of slice s00b37210 end
+
 // @ 0x00b375f0  eastl vector<AnalysisInfo>::operator=
 // EA::Text::AnalysisInfo (generated header) is the 0xc-byte element the OSS copy helpers use.
 using EA::Text::AnalysisInfo;
@@ -1794,6 +2488,11 @@ AnalysisVector& AnalysisVector::assign(const AnalysisVector& src)
     return VectorCopy::assign(*this, src, &AnalysisVector::AllocateAndCopy,
                               vecCopy, vecUninitCopy, opdel);
 }
+
+// ---- note: 0x00b38190 / 0x00b38d00 (intrusive-list walks into an eastl::map) need the full
+// EASTL <map> inline implementation to reproduce their byte-exact tree code.  This file compiles
+// against src/game/include/eastl/map.h (a layout-only stub with no insert/lower_bound/operator[]),
+// so those two cannot be byte-exact here and remain in match/slices.
 
 // @ 0x00b38260
 void Vec8Ins::FUN_00b38260(const Vec8Pair* p)
@@ -1933,6 +2632,393 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
     if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator_delete(hits.mpBegin);
     return result;
 }
+
+// ---- item of slice s00b38e50: cGameViewManager::GetHoveredObject (0x00b38e50)
+// Nonmatching: complete behaviour; only stack-slot scheduling differs from retail.
+namespace port_00b38e50 {
+
+enum { kGameCreature = 0x1654C01, kGameTribe = 0x1654C02, kScenarioMode = 0x1654C10 };
+enum { kTypeGameData = 0x17F243B, kTypeSpatialObject = 0x1186577,
+       kType189e11f = 0x189E11F, kTypeHitSphere = 0x2E71A5A, kPickGroupId = 0x7AA969B };
+
+// COM-style object: AddRef/Release at slots 0/1, Cast(TYPE) at slot 3.
+struct Object {
+    virtual int AddRef();
+    virtual int Release();
+    VP
+    virtual void* Cast(u32 type);   // 0xc
+};
+struct cGameData : Object {
+    VP4 VP VP VP
+    virtual bool IsDestroyed();      // 0x2c
+    VP VP
+    virtual int GetPickGroup();      // 0x38
+};
+struct cSpatialObject : Object {
+    VP4 VP
+    virtual bool IsRolloverSuppressed();                 // 0x24
+    VP
+    virtual void* GetRolloverLight(float scale, int b);  // 0x2c
+    char pad[0x6f - 4];
+    bool mbPickable;                                     // 0x6f
+};
+struct Model {
+    char pad[0x44];
+    u32 mGroupBits[2];   // 0x44
+    char pad4c[0x18];
+    Object* mpOwner;     // 0x64
+};
+struct cHitSphere_s00b38e50 {
+    char pad[0x24c];
+    Object* mpOwner;   // 0x24c
+};
+static __forceinline bool TestBit(const u32* words, u32 n)
+{
+    if (n < 64)
+        return (words[n >> 5] & (1u << (n & 31))) != 0;
+    return false;
+}
+struct PickHit_s00b38e50 { Model* model; float t; };
+struct PickInfo { Model* model; float t; Vec3 start; Vec3 end; bool flag; };
+void __cdecl operator_delete_array(void* p);   // 0x00F47380
+struct InsertTag {};
+struct PickHitVector {
+    PickHit_s00b38e50* mpBegin;
+    PickHit_s00b38e50* mpEnd;
+    PickHit_s00b38e50* mpCapacity;
+    u32 mOverflowAllocator;
+    PickHit_s00b38e50* mpPoolBegin;
+    u32 mPad14;
+    PickHit_s00b38e50 mBuffer[16];
+
+    PickHitVector() { mpPoolBegin = mBuffer; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 16; }
+    ~PickHitVector() { if (mpBegin && mpBegin != mpPoolBegin) operator_delete_array(mpBegin); }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    PickHit_s00b38e50* begin() { return mpBegin; }
+    PickHit_s00b38e50* end() { return mpEnd; }
+    void push_back(const PickHit_s00b38e50& v);                                              // 0x00B38260
+    void DoInsertFromIterator(PickHit_s00b38e50* pos, PickHit_s00b38e50* first, PickHit_s00b38e50* last, InsertTag);   // 0x00B37720
+    void insert(PickHit_s00b38e50* pos, PickHit_s00b38e50* first, PickHit_s00b38e50* last) { DoInsertFromIterator(pos, first, last, InsertTag()); }
+};
+struct cIModelWorld_s00b38e50 {
+    virtual int AddRef();
+    virtual int Release();
+    VP4 VP4 VP VP
+    virtual void Raycast(const Vec3& start, const Vec3& end, PickHitVector& hits, Filter& filter, float radius);   // 0x30
+};
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(T* p)
+    {
+        if (p != mpObject) { T* const t = mpObject; if (p) p->AddRef(); mpObject = p; if (t) t->Release(); }
+        return *this;
+    }
+    T* get() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct cCamera { void GetPickRay(Vec3* start, Vec3* end); };   // 0x007C46F0
+struct cCameraOwner { VP4 VP VP VP virtual cCamera* GetCamera(); };  // 0x1c
+struct cApp { VP16 VP4 virtual cCameraOwner* GetCameraManager(); };  // 0x50
+struct cModelManager_s00b38e50 { VP4 VP4 VP virtual u32 GetGroupIndex(u32 id, int b); };  // 0x28
+struct cLightingManager_s00b38e50 { VP16 VP16 VP16 VP virtual void SetRolloverLight(void* light); };  // 0xc8
+struct cEditorThing { VP16 VP16 VP4 VP4 VP VP VP virtual Model* GetModel(); };  // 0xac
+struct cScenarioPlayTarget { Object* GetEditTarget(); };  // 0x00F3D880
+struct cScenarioModeData {
+    char pad[0x74];
+    cScenarioPlayTarget* mp74;   // 0x74
+    char pad78[0xcc - 0x78];
+    int mMode;                   // 0xcc
+};
+extern cScenarioModeData* g_pScenarioMode;   // 0x016C7AA4
+struct cSomeGameState { bool IsBusy(); };    // 0x00AC80F0
+
+cApp* App();                                     // 0x0067DD10
+unsigned GetCurrentGameMode();                   // 0x00B5B800
+int GetUniverseContext();                        // 0x01021080
+cIModelWorld_s00b38e50* GonzagoModelWorld();               // 0x00B3D520
+cModelManager_s00b38e50* ModelManager();                   // 0x0067DD80
+cLightingManager_s00b38e50* LightingManager();             // 0x0067DE00
+int __cdecl IsPickBlocker(Object* o);            // 0x00B18E20
+cGameData* GetTutorialObject();                  // 0x00EFE5A0
+bool __cdecl ScenarioTutorials_HasObjectByKey(cGameData* o);  // 0x00EFE610
+bool IsUIModal();                                // 0x00DD1230
+bool IsUIBusy();                                 // 0x00E09540
+cSomeGameState* GetSomeGameState();              // 0x00B3D4D0
+extern const Vec3 kInvalidPosition;              // 0x0167E9A4
+struct PickPriority { u32 mType; int mKind; int mPriority; };
+typedef void (__cdecl* RolloverCallback)(cSpatialObject* object, bool rolledOver);
+typedef bool (__cdecl* PickFilterCallback)(PickInfo* info);
+
+struct cGameViewManager {
+    VP4 VP4 VP4
+    virtual Object* GetHoveredObject();                 // 0x30
+    VP
+    virtual Vec3 GetWorldPosition(int a, Vec3 fallback);   // 0x38
+    char pad4[0x88 - 4];
+    AutoRefCount<Object> mHoveredObject;                // 0x88
+    char pad8c[0xac - 0x8c];
+    PickPriority* mPickPrioritiesBegin;                 // 0xac
+    PickPriority* mPickPrioritiesEnd;                   // 0xb0
+    char padb4[0xe4 - 0xb4];
+    cIModelWorld_s00b38e50* mpSecondaryWorld;                     // 0xe4
+    char pade8[0xfc - 0xe8];
+    RolloverCallback mpObjectRolledOverCallback;        // 0xfc
+    PickFilterCallback mpFilterPickedObjectCallback;    // 0x100
+};
+
+// @ 0x00b38e50
+Object* cGameViewManager::GetHoveredObject()
+{
+    if (!App()) { mHoveredObject = 0; return 0; }
+
+    unsigned mode = GetCurrentGameMode();
+    bool isScenarioPlay, isCreatureOrTribe;
+    if (mode == kScenarioMode && g_pScenarioMode->mMode == 1) {
+        isScenarioPlay = true;
+        isCreatureOrTribe = false;
+    } else {
+        isScenarioPlay = false;
+        isCreatureOrTribe = (mode == kGameCreature || mode == kGameTribe);
+    }
+
+    bool isContext1 = false;
+    float maxRayLength = FLT_MAX;
+    int context = GetUniverseContext();
+    switch (context) {
+    case 0: maxRayLength = isScenarioPlay ? 5000.0f : 1000.0f; break;
+    case 1: maxRayLength = 3000.0f; isContext1 = true; break;
+    case 2: maxRayLength = 50.0f; break;
+    }
+
+    Object* best = 0;
+    cGameData* bestGameData = 0;
+    cHitSphere_s00b38e50* bestHitSphere = 0;
+
+    Vec3 start, end;
+    cCamera* camera = App()->GetCameraManager()->GetCamera();
+    camera->GetPickRay(&start, &end);
+    Vec3 dir;
+    dir.x = end.x - start.x;
+    dir.y = end.y - start.y;
+    dir.z = end.z - start.z;
+    float rayLength = sqrtf(dir.z * dir.z + dir.y * dir.y + dir.x * dir.x);
+    if (rayLength > maxRayLength) {
+        const float s = maxRayLength / rayLength;
+        end.x = dir.x * s + start.x;
+        end.y = dir.y * s + start.y;
+        end.z = dir.z * s + start.z;
+        rayLength = maxRayLength;
+    }
+
+    float maxPickDistance = FLT_MAX;
+    if (context == 0) {
+        Vec3 p = GetWorldPosition(0, kInvalidPosition);
+        if (p.x != kInvalidPosition.x || p.y != kInvalidPosition.y || p.z != kInvalidPosition.z) {
+            const float dx = p.x - start.x;
+            const float dy = p.y - start.y;
+            const float dz = p.z - start.z;
+            maxPickDistance = sqrtf(dz * dz + dy * dy + dx * dx) + 1.0f;
+        }
+    }
+
+    PickHitVector hits;
+    float bestDistance = maxPickDistance;
+    int bestPriority = 10000;
+    AutoRefCount<cIModelWorld_s00b38e50> world(GonzagoModelWorld());
+    const u32 groupBit = ModelManager()->GetGroupIndex(kPickGroupId, 0);
+    bool done = false;
+
+    if (isScenarioPlay) {
+        if (!world)
+            done = true;
+        if (!done) {
+            Object* target = g_pScenarioMode->mp74->GetEditTarget();
+            if (target) {
+                PickHit_s00b38e50 hit;
+                hit.t = 1e-4f;
+                hit.model = ((cEditorThing*)target->Cast(kTypeSpatialObject))->GetModel();
+                hits.push_back(hit);
+            } else {
+                Filter filter;
+                filter.w0 = 0; filter.w1 = 0; filter.w2 = 0; filter.w3 = 0;
+                filter.e = 0; filter.type = 3; filter.z = 1;
+                world->Raycast(start, end, hits, filter, 0.0f);
+            }
+
+            PickInfo info;
+            info.start = start;
+            info.end = end;
+            info.flag = false;
+            const u32 count = hits.size();
+            for (u32 i = 0; i < count; i++) {
+                Model* model = hits.mpBegin[i].model;
+                const float t = hits.mpBegin[i].t;
+                if (!model || !model->mpOwner)
+                    continue;
+                Object* owner = model->mpOwner;
+                if (!owner)
+                    continue;
+                cGameData* gameData = (cGameData*)owner->Cast(kTypeGameData);
+                if (!gameData)
+                    continue;
+                cSpatialObject* spatial = (cSpatialObject*)gameData->Cast(kTypeSpatialObject);
+                if (gameData->IsDestroyed() || !spatial->mbPickable)
+                    continue;
+                info.model = model;
+                info.t = t;
+                if (!mpFilterPickedObjectCallback || !mpFilterPickedObjectCallback(&info))
+                    continue;
+
+                const bool inGroup = TestBit(model->mGroupBits, groupBit);
+                int priority = inGroup ? 100 : 1000;
+                if (gameData == GetTutorialObject() || ScenarioTutorials_HasObjectByKey(gameData))
+                    priority = 100;
+                const float distance = t * rayLength;
+                if ((inGroup || distance < maxPickDistance) &&
+                    (priority < bestPriority || (priority == bestPriority && distance < bestDistance))) {
+                    bestDistance = distance;
+                    bestPriority = priority;
+                    best = model->mpOwner;
+                }
+            }
+        }
+    } else {
+        if (world) {
+            Filter filter;
+            filter.w0 = 0; filter.w1 = 0; filter.w2 = 0; filter.w3 = 0;
+            filter.e = 0; filter.type = 3; filter.z = 1;
+            world->Raycast(start, end, hits, filter, 0.0f);
+        }
+        if (context == 1 || context == 2) {
+            PickHitVector secondaryHits;
+            Filter filter;
+            filter.w0 = 0; filter.w1 = 0; filter.w2 = 0; filter.w3 = 0;
+            filter.e = 0; filter.type = 0; filter.z = 1;
+            mpSecondaryWorld->Raycast(start, end, secondaryHits, filter, 0.0f);
+            hits.insert(hits.end(), secondaryHits.begin(), secondaryHits.end());
+        }
+
+        const u32 count = hits.size();
+        if (count == 0)
+            done = true;
+        if (!done) {
+            PickInfo info;
+            info.start = start;
+            info.end = end;
+            info.flag = false;
+            for (u32 i = 0; i < count; i++) {
+                Model* model = hits.mpBegin[i].model;
+                const float t = hits.mpBegin[i].t;
+                if (!model)
+                    continue;
+                Object* owner = model->mpOwner;
+                if (!owner)
+                    continue;
+
+                bool fromHitSphere = false;
+                cGameData* gameData = (cGameData*)owner->Cast(kTypeGameData);
+                cSpatialObject* spatial = (cSpatialObject*)owner->Cast(kTypeSpatialObject);
+                void* other = owner->Cast(kType189e11f);
+                cHitSphere_s00b38e50* hitSphere = (cHitSphere_s00b38e50*)owner->Cast(kTypeHitSphere);
+                if (hitSphere && hitSphere->mpOwner) {
+                    owner = hitSphere->mpOwner;
+                    fromHitSphere = true;
+                }
+                if (spatial && !spatial->mbPickable && !other)
+                    continue;
+                if (gameData && gameData->IsDestroyed())
+                    continue;
+                if (IsPickBlocker(owner)) {
+                    best = owner;
+                    break;
+                }
+
+                int priority = 10000;
+                for (PickPriority* p = mPickPrioritiesBegin; p != mPickPrioritiesEnd; ++p) {
+                    if (p->mKind == 1 && fromHitSphere)
+                        continue;
+                    if (p->mKind == 2 && !fromHitSphere)
+                        continue;
+                    if (owner->Cast(p->mType)) {
+                        priority = p->mPriority;
+                        break;
+                    }
+                }
+                if (isCreatureOrTribe && priority == 10000)
+                    continue;
+                if (priority > bestPriority)
+                    continue;
+                if (mpFilterPickedObjectCallback) {
+                    info.model = model;
+                    info.t = t;
+                    if (!mpFilterPickedObjectCallback(&info))
+                        continue;
+                }
+
+                const float distance = t * rayLength;
+                bool better;
+                if (isContext1 && best && gameData && bestGameData &&
+                    gameData->GetPickGroup() == bestGameData->GetPickGroup()) {
+                    if (hitSphere) {
+                        if (!bestHitSphere)
+                            continue;
+                        better = priority < bestPriority || !best;
+                    } else if (bestHitSphere)
+                        better = true;
+                    else
+                        better = priority < bestPriority || !best;
+                } else
+                    better = priority < bestPriority || !best;
+                const bool closer = distance < bestDistance;
+                if (!TestBit(model->mGroupBits, groupBit) && !(distance < maxPickDistance))
+                    continue;
+                if (isCreatureOrTribe) {
+                    if (!better)
+                        continue;
+                } else if (!better && !(priority == bestPriority && closer))
+                    continue;
+
+                bestDistance = distance;
+                bestPriority = priority;
+                best = owner;
+                bestGameData = gameData;
+                bestHitSphere = hitSphere;
+            }
+        }
+    }
+
+    if (best) {
+        cSpatialObject* spatial = (cSpatialObject*)best->Cast(kTypeSpatialObject);
+        if (spatial && best != mHoveredObject.get()) {
+            if (context == 1) {
+                cLightingManager_s00b38e50* lighting = LightingManager();
+                lighting->SetRolloverLight(spatial->GetRolloverLight(0.75f, 1));
+            }
+            if ((unsigned)(GetCurrentGameMode() - kGameCreature) > 1) {
+                if (IsUIModal() || IsUIBusy() || GetSomeGameState()->IsBusy())
+                    done = true;
+            }
+            if (!done && mpObjectRolledOverCallback) {
+                mpObjectRolledOverCallback(spatial, true);
+                if (isScenarioPlay && !spatial->IsRolloverSuppressed())
+                    best = mHoveredObject.get();
+            }
+        }
+    }
+
+    if (mHoveredObject.get()) {
+        cSpatialObject* old = (cSpatialObject*)mHoveredObject.get()->Cast(kTypeSpatialObject);
+        if (old && best != mHoveredObject.get() && mpObjectRolledOverCallback)
+            mpObjectRolledOverCallback(old, false);
+    }
+    mHoveredObject = best;
+    return best;
+}
+
+}  // namespace port_00b38e50
 
 static inline bool InSet(const unsigned int& key)
 {
@@ -2569,6 +3655,49 @@ void B::Setup()
     w->Release();
 }
 
+// ---- game-mode dependent scalar selection (slice s00b3bef0)
+struct ModeValues_s00b3bef0 {
+    uint8_t pad00[0x10];
+    float a;        // +0x10
+    uint8_t pad14[4];
+    float b;        // +0x18
+    uint8_t pad1c[4];
+    float c;        // +0x20
+    uint8_t pad24[4];
+    float d;        // +0x28
+};
+extern float g_01465544;                                             // 0x01465544
+
+// @ 0x00b3ce80
+float __fastcall ModeValue(const float* self)
+{
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCreatureMode)
+        return self[0];
+    if (mode == SP::kTribeMode)
+        return self[1];
+    if (mode == SP::kCivMode)
+        return self[2];
+    if (mode == SP::kSpaceMode)
+        return self[3];
+    return 1.0f;
+}
+
+// @ 0x00b3cec0
+float __fastcall ModeValueAlt(const ModeValues_s00b3bef0* self)
+{
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCreatureMode)
+        return self->a;
+    if (mode == SP::kTribeMode)
+        return self->b;
+    if (mode == SP::kCivMode)
+        return self->c;
+    if (mode == SP::kSpaceMode)
+        return self->d;
+    return g_01465544;
+}
+
 // @ 0x00b3cf00
 float C101::M_cf00()
 {
@@ -2923,6 +4052,80 @@ void FUN_00b3e5e0(void* self)
                 q->Avoid(self);
         }
     }
+}
+
+// ---- planet-model surface projection used by 0x00b3e620
+struct Quat_s00b3dfa0 { float x, y, z, w; };
+extern const Vector3_s00b3dfa0 g_invalid_s00b3dfa0;          // 0x0167eb8c
+extern const Vector3_s00b3dfa0 g_default_s00b3dfa0;          // 0x015696a4
+struct PlanetModel_s00b3dfa0 {
+    Vector3_s00b3dfa0* ProjectToSurface(Vector3_s00b3dfa0* out, const Vector3_s00b3dfa0* in,
+                                        int a3, int a4, int a5, int a6); // 0x00b82df0
+    float GetHeight(float* out, int a2);                     // 0x00b7e430
+    Quat_s00b3dfa0* BuildSurfaceOrientation(Quat_s00b3dfa0* out, const Vector3_s00b3dfa0* v,
+                                           const Quat_s00b3dfa0* q);     // 0x00b7f1f0
+    Quat_s00b3dfa0* BuildPitchedSurfaceOrientation(Quat_s00b3dfa0* out, const Vector3_s00b3dfa0* v,
+                                                   const Quat_s00b3dfa0* q, float f); // 0x00b7f2b0
+    Quat_s00b3dfa0* BuildSurfaceNormalOrientation(Quat_s00b3dfa0* out, const Vector3_s00b3dfa0* v,
+                                                  const Quat_s00b3dfa0* q, float f); // 0x00b7f320
+};
+PlanetModel_s00b3dfa0* __cdecl PlanetModel_s00b3dfa0_Get();  // 0x00b3d350
+void __cdecl RebuildStaticCollision_s00b3dfa0();             // 0x00b5a750
+
+// @ 0x00b3e620
+void FUN_00b3e620(void* self_, int mode, int a3, int a4, int a5, int a6)
+{
+    VObj_s00b3dfa0* self = (VObj_s00b3dfa0*)self_;
+
+    Vector3_s00b3dfa0 v;
+    Vector3_s00b3dfa0* pv = self->GetPos();
+    v.x = pv->x;
+    v.y = pv->y;
+    v.z = pv->z;
+    if (v.x == g_invalid_s00b3dfa0.x && v.y == g_invalid_s00b3dfa0.y && v.z == g_invalid_s00b3dfa0.z) {
+        v.x = g_default_s00b3dfa0.x;
+        v.y = g_default_s00b3dfa0.y;
+        v.z = g_default_s00b3dfa0.z;
+    }
+
+    PlanetModel_s00b3dfa0* pm = PlanetModel_s00b3dfa0_Get();
+    Vector3_s00b3dfa0 outv;
+    Vector3_s00b3dfa0* res = pm->ProjectToSurface(&outv, &v, a3, a4, a5, a6);
+    v = *res;
+    self->SetPos(&v);
+
+    if (mode != 0) {
+        if ((unsigned char)a4 != 0 || (unsigned char)a5 != 0) {
+            float h;
+            if (0.0f < pm->GetHeight(&h, 1))
+                mode = 1;
+        }
+    }
+
+    Quat_s00b3dfa0 q;
+    Quat_s00b3dfa0* pq = (Quat_s00b3dfa0*)self->GetQuat();
+    q.x = pq->x;
+    q.y = pq->y;
+    q.z = pq->z;
+    q.w = pq->w;
+
+    Quat_s00b3dfa0 r;
+    if (mode == 1)
+        r = *pm->BuildSurfaceOrientation(&r, &v, &q);
+    else if (mode == 2)
+        r = *pm->BuildPitchedSurfaceOrientation(&r, &v, &q, 1.0f);
+    else if (mode == 3)
+        r = *pm->BuildSurfaceNormalOrientation(&r, &v, &q, 1.0f);
+    else
+        return;
+
+    self->SetQuat(&r);
+}
+
+// @ 0x00b3e800
+void __stdcall FUN_00b3e800(int, int)
+{
+    RebuildStaticCollision_s00b3dfa0();
 }
 
 // @ 0x00b3e810

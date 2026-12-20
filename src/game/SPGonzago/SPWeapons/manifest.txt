@@ -33,6 +33,7 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb63e0@@YAXPAX@Z  00cb63e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb64c0@@YAEPAX@Z  00cb64c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb64e0@@YAXPAX@Z  00cb64e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  _FUN_00cb6500  00cb6500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb6960@@YAXPAX0M00PAUCtxObj@@0D@Z  00cb6960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?SP_CombatLineTest@@YAXPAX0M00PAUCtxObj@@0@Z  00cb69e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?DestroyRefs@GameObject@@QAEXXZ  00cb6ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -75,3 +76,8 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5090@@YGXPIAUVector3@@@Z  00cb5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8dd0@cCulturalProjectile_s00cb_7e50@@QAEPAXXZ  00cb8dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Write@CDefaultToolProjectile@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00cb5330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbb4c0@@YAXPAUObj@@PAURefList_s00cbb020@@@Z  00cbb4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ??$WriteTree@U?$Set@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00cbb590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbb6f0@cGameData_s00cb_b020@Simulator@@QAEXXZ  00cbb6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?InitDefaultToolProjectileAttributes@Simulator@@YAXXZ  0135a630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?InitToolBaseAttributes@Simulator@@YAXXZ  01359ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

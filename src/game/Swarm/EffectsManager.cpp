@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "EA/Swarm/cGlobalParams.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
@@ -774,7 +775,6 @@ extern "C" unsigned char g_016768f0[];
 extern "C" unsigned char g_016768f4[];
 extern "C" unsigned char g_01676930[];
 extern "C" unsigned char g_01676998[];
-struct C_0041cb40_s00a6cdb0 { int FUN_0041cb40(unsigned int); };
 struct C_0045dca0_s00a6cdb0 { void FUN_0045dca0(unsigned int); };
 extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
 {
@@ -819,7 +819,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     *(int*)((char*)(t1004) + 24) = (int)(t1005);
     ((C_0045dca0_s00a6cdb0*)(t1007))->FUN_0045dca0((unsigned int)((int)g_01676930));
     t1011 = (int)(t1004 + (int)92);
-    ((C_0041cb40_s00a6cdb0*)(t1011))->FUN_0041cb40((unsigned int)((int)g_01676998));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(t1011))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01676998);
     t1015 = (float)((float)0);
     *(float*)((char*)(t1004) + 128) = (float)(t1015);
     *(float*)((char*)(t1004) + 132) = (float)(t1015);

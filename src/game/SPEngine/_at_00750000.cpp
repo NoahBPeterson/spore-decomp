@@ -429,17 +429,7 @@ struct JobManager_00756650 {
     virtual void Lock();   // +0x20
     virtual void Unlock();   // +0x24
 };
-struct Job_00756650 {
-    void (*mpCallback)();   // +0x00
-    void* mpCallbackData;   // +0x04
-    int mData08[4];
-    unsigned int mnThreadAffinity;   // +0x18
-    int mnSlot;   // +0x1c
-    void AddRef();   // 0x0068f950
-    void Release();   // 0x00690120
-    void Resume();   // 0x006909b0
-    void AddWeakDependency(Job_00756650* job);   // 0x006913c0
-    bool Continuation(JobFunction_00756650 function, void* data);   // 0x0068f9f0
+struct Job_00756650 : cJob {
     void SetOwner(void* owner);   // 0x0068f9b0
     void SetCallback(void (*callback)(), void* data)
     {
@@ -500,7 +490,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
     if (!((JobManager_00756650*)SP::GetJobManager())->CreateJob(job.AsPointer()))
         return false;
     job->SetCallback(&FUN_00755d30, this);
-    job->mnThreadAffinity = 0x80000000u;
+    job->mThreadAffinity = 0x80000000u;
     job->SetOwner(this);
     job->Resume();
     *(JobRef_00756650*)out = JobRef_00756650(job);
@@ -693,6 +683,174 @@ void FUN_00756fc0(RefVector* a, RefVector* b) {
       i++;
     } while (i < (unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
   }
+}
+
+// ---- items of slice s007571a0 (EnsureFront, front hooks, 0x58 object) ----
+// intrusive reference-count protocol (refcount is the int at object+4)
+struct RCObj;
+struct RCObj {
+    virtual ~RCObj() {}
+    void AddRef() { _InterlockedIncrement(&refcount); }
+    void Release() {
+        long c = _InterlockedDecrement(&refcount);
+        if (c == 0) {
+            _InterlockedExchange(&refcount, 1);
+            delete this;
+        }
+    }
+    volatile long refcount;                    // +0x04
+};
+extern int g_vtbl_13ef094[];
+extern int g_vtbl_13eb8d0[];
+// one refcounted vector slot (this == &slot[0])
+struct RCSlot {
+    RCObj* p;
+    void Assign(RCObj** src);       // 0x006df280
+};
+// vector of intrusive pointers {begin,end,cap}
+struct RCArray {
+    RCObj** mBegin;
+    RCObj** mEnd;
+    RCObj** mCap;
+    void Resize(unsigned n);                  // 0x0041ee90
+    void Insert(RCObj** pos, RCObj** src);    // 0x00424430
+};
+// The big job/model object.  A base at +4 (its destructor restores the base vtable) and two
+// intrusive-pointer members at +0xc / +0x10 whose destructors run the Release protocols.
+struct C0755base0 { unsigned m00; };                     // +0x00
+struct C0755base4 {                                      // +0x04
+    void* mpVtbl;
+    ~C0755base4() { mpVtbl = (void*)&g_vtbl_13eb8d0; }
+};
+struct C0755ref {                                        // +0x0c: object released through slot 1
+    void* mpObject;
+    ~C0755ref() {
+        if (mpObject) ((void (__thiscall*)(void*))(*(void***)mpObject)[1])(mpObject);
+    }
+};
+struct C0755rc {                                         // +0x10: EA-style refcounted pointer
+    RCObj* mpObject;
+    ~C0755rc() { if (mpObject) mpObject->Release(); }
+};
+struct C0755 : C0755base0, C0755base4 {
+    void* mp08;      // +0x08
+    C0755ref m0c;    // +0x0c
+    C0755rc  m10;    // +0x10
+    char pad14[0x84 - 0x14];
+    RCArray mVec;    // +0x84
+    char pad90[0x98 - 0x90];
+    RCObj* mp98;     // +0x98
+    RCObj* mp9c;     // +0x9c
+    char padA0[0xb0 - 0xa0];
+    bool mbB0;       // +0xb0
+    char padB1[0xc4 - 0xb1];
+    bool mbC4;       // +0xc4
+    bool mbC5;       // +0xc5
+    char padC6[0x104 - 0xc6];
+    RCObj* mp104;    // +0x104
+    RCObj* mp108;    // +0x108
+    bool EnsureFront(void* arg);
+    ~C0755();
+};
+// small 0x58 value produced by the two paths of FUN_007571a0.
+struct C0058 {
+    void* vptr;      // +0x00
+    long refcount;   // +0x04
+    void* p08;       // +0x08
+    void* p0c;       // +0x0c
+    void* p10;       // +0x10
+    void* p14;       // +0x14 (left untouched)
+    void* p18;       // +0x18 (left untouched)
+    void* p1c;       // +0x1c
+    void* p20;       // +0x20
+    void* p24;       // +0x24
+    void* p28;       // +0x28 (left untouched)
+    void* p2c;       // +0x2c (left untouched)
+    void* p30;       // +0x30
+    void* p34;       // +0x34
+    void* p38;       // +0x38
+    void* p3c;       // +0x3c (left untouched)
+    void* p40;       // +0x40 (left untouched)
+    void* p44;       // +0x44
+    void* p48;       // +0x48
+    void* p4c;       // +0x4c
+    char pad50[0x58 - 0x50];
+};
+// owning reference used by both factory paths (refcount at +4, dtor through vtable[0]).
+struct AutoRefC {
+    RCObj* p;
+    explicit AutoRefC(void* q) : p((RCObj*)q) {
+        if (p) _InterlockedIncrement(&p->refcount);
+    }
+    ~AutoRefC() {
+        if (p && _InterlockedDecrement(&p->refcount) == 0) {
+            _InterlockedExchange(&p->refcount, 1);
+            ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
+        }
+    }
+};
+extern "C" void  __cdecl FUN_007391f0(void* vec, void* p);        // push into vector
+extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hook A
+extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
+extern "C" void* __fastcall FUN_0040d160(void* p);                  // 0x58 factory ctor
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);  // operator new
+
+// @ 0x00757d10
+void __fastcall FUN_00757d10(int* self) {
+    self[1] = (int)g_vtbl_13ef094;
+}
+
+// @ 0x007581a0
+C0755::~C0755() {}
+
+// @ 0x007571a0
+bool C0755::EnsureFront(void* arg) {
+    (void)arg;
+    RCArray* v = &this->mVec;
+    FUN_00756fc0((RefVector*)v, (RefVector*)v);
+    bool empty = (v->mBegin == v->mEnd);
+    unsigned count = (unsigned)(v->mEnd - v->mBegin);
+    if (count > 1) {
+        C0058* p = (C0058*)FUN_00f473a0(0x58, "Graphics", 0, 0, 0, 0);
+        if (p) {
+            p->vptr = g_vtbl_13ef094;
+            _InterlockedExchange(&p->refcount, 0);
+            p->vptr = g_vtbl_13eb8d0;
+            p->p08 = 0;
+            p->p0c = 0;
+            p->p10 = 0;
+            p->p1c = 0;
+            p->p20 = 0;
+            p->p24 = 0;
+            p->p30 = 0;
+            p->p34 = 0;
+            p->p38 = 0;
+            p->p44 = 0;
+            p->p48 = 0;
+            p->p4c = 0;
+        }
+        AutoRefC hold(p);
+        FUN_007391f0(v, p);
+        v->Resize(1);
+        ((RCSlot*)v->mBegin)->Assign(&hold.p);
+    } else if (empty) {
+        C0058* p = (C0058*)FUN_00f473a0(0x58, "Graphics", 0, 0, 0, 0);
+        if (p) p = (C0058*)FUN_0040d160(p);
+        AutoRefC hold(p);
+        if (v->mEnd < v->mCap) {
+            RCObj** slot = v->mEnd;
+            v->mEnd = slot + 1;
+            if (slot) {
+                *slot = (RCObj*)p;
+                if (p) _InterlockedIncrement(&p->refcount);
+            }
+        } else {
+            v->Insert(v->mEnd, &hold.p);
+        }
+    }
+    FUN_007361e0(*(void**)v->mBegin);
+    if (!this->mbC5) FUN_00734970(*(void**)v->mBegin);
+    return true;
 }
 
 // ---- items of slice s0075a550 (verbatim; no canonical class) ----
@@ -913,6 +1071,38 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
     return false;
 }
 
+// @ 0x0075d6a0
+bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels, bool paletted)
+{
+    if (sprite && pixels) {
+        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+
+        Stream st;
+        PngInfo info;
+        FUN_011e073e(&info, 0, sizeof(info));
+        info.width = width;
+        info.height = height;
+        info.bpp = sprite->GetDepth();
+        if (paletted) {
+            if (sprite->format == 0x15)
+                info.colorType = 8;
+        } else {
+            info.colorType = 0;
+        }
+
+        fs->Open(3, 2, 1, 0);
+        st.AttachB(fs);
+        if (st.OpenByIdB(4, 1)) {
+            bool ok = st.ReadB((int)&info, (int)pixels, (int)(info.bpp * info.width) / 8);
+            st.CloseB();
+            fs->Close();
+            return ok;
+        }
+        return true;
+    }
+    return false;
+}
+
 // @ 0x0075d870
 extern bool DoManagerUpdate(void*, int, int, int, int, char);   // 0x0075d6a0
 bool UpdateViaManager(int param_1)
@@ -927,4 +1117,12 @@ bool UpdateViaManager(int param_1)
     if (a != 0 && b != 0 && *mgr != 0)
         return DoManagerUpdate(mgr, a, d, c, b, e);
     return true;
+}
+
+// @ 0x0075d920
+typedef void (*FactoryFn)(void*);
+extern FactoryFn GetFactory();   // 0x011f9240
+void CallFactory(void* arg)
+{
+    GetFactory()(arg);
 }

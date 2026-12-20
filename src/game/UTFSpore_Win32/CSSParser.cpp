@@ -35,6 +35,34 @@ __declspec(dllimport) int    __cdecl tolower(int);
 __declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
 
 void StyleState_SetBackgroundImage();                                         // 0x008f2810
+void FUN_008f2720();                                                           // 0x008f2720
+void FUN_008f2810();                                                           // 0x008f2810
+void FUN_008f2830();                                                           // 0x008f2830
+void FUN_008f28f0();                                                           // 0x008f28f0
+void FUN_008f2900();                                                           // 0x008f2900
+void FUN_008f2cb0();                                                           // 0x008f2cb0
+void FUN_008f2cc0();                                                           // 0x008f2cc0
+void FUN_008f2cd0();                                                           // 0x008f2cd0
+void FUN_008f2700();                                                           // 0x008f2700
+void FUN_008f2740();                                                           // 0x008f2740
+void FUN_008f2760();                                                           // 0x008f2760
+void FUN_008f2780();                                                           // 0x008f2780
+void FUN_008f27a0();                                                           // 0x008f27a0
+void FUN_008f27e0();                                                           // 0x008f27e0
+void FUN_008f27f0();                                                           // 0x008f27f0
+void FUN_008f2840();                                                           // 0x008f2840
+void FUN_008f2860();                                                           // 0x008f2860
+void FUN_008f2880();                                                           // 0x008f2880
+void FUN_008f28a0();                                                           // 0x008f28a0
+void FUN_008f28c0();                                                           // 0x008f28c0
+void FUN_008fb8a0();                                                           // 0x008fb8a0
+void FUN_008f2910();                                                           // 0x008f2910
+void FUN_008f2940();                                                           // 0x008f2940
+void FUN_008f2970();                                                           // 0x008f2970
+void FUN_008f2990();                                                           // 0x008f2990
+void FUN_008f29b0();                                                           // 0x008f29b0
+void FUN_008f2a20();                                                           // 0x008f2a20
+void FUN_008f2a90();                                                           // 0x008f2a90
 extern char    gAttrDashVtable[];                                             // 0x01439a48
 extern char    gPropFunc0Vtable[];                                            // 0x01439a54
 extern char    gPropFuncURLVtable[];                                          // 0x01439a60
@@ -2468,6 +2496,1256 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 }  // namespace Style
 }  // namespace XHTML
 }  // namespace EA
+
+// Replica of the s008f55f0 slice's local types, so its functions compile with the same
+// type shapes (the game's main tree uses richer stand-ins).
+struct StackAllocator5 {
+    bool AllocateNewBlock(unsigned int nSize);
+    unsigned int mnDefaultBlockSize;
+    void* mpCurrentBlock;
+    char* mpCurrentBlockEnd;
+    char* mpCurrentObjectBegin;
+    char* mpCurrentObjectEnd;
+};
+inline void* operator new(unsigned int nSize, StackAllocator5* a) {
+    nSize = (nSize + 7) & ~7u;
+    if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin - (int)nSize) < 0) {
+        if (!a->AllocateNewBlock(nSize))
+            return 0;
+    }
+    char* p = a->mpCurrentObjectBegin;
+    a->mpCurrentObjectBegin = p + nSize;
+    a->mpCurrentObjectEnd = a->mpCurrentObjectBegin;
+    return p;
+}
+
+namespace s008f55f0 {
+
+extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
+
+extern const char gPseudoClassTable[];
+extern const char gFontWeightTable[];
+extern const char gFontSizeTable[];
+extern const float kPercentScale;
+
+struct String5 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void* mpAllocName;
+    void push_back(wchar_t c);
+    void Empty() {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+    void swap(String5& x) {
+        wchar_t* t;
+        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
+        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
+        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+    }
+};
+
+struct Reader5 {
+    wchar_t* mScanPos;
+    wchar_t* mScanEnd;
+    int mLineBegin;
+    int mCurrentLine;
+    String5 mMatchText;
+    int mResult;
+    bool MatchEscape();
+};
+
+struct Selector5 {
+    Selector5() : mpNext(0) {}
+    virtual void Matches() {}
+    virtual int GetLength() { return 0; }
+    Selector5* mpNext;
+};
+struct TypeSelector5 : Selector5 { TypeSelector5(const wchar_t* n) : mName(n) {} virtual void Matches() {} const wchar_t* mName; };
+struct IdSelector5 : Selector5 { IdSelector5(const wchar_t* n) : mName(n) {} virtual void Matches() {} const wchar_t* mName; };
+struct PseudoSelector5 : Selector5 { PseudoSelector5(int k) : mKind(k) {} virtual void Matches() {} int mKind; };
+struct AttrExistsSelector5 : Selector5 { AttrExistsSelector5(const wchar_t* n) : mName(n) {} virtual void Matches() {} const wchar_t* mName; };
+struct ClassSelector5 : Selector5 { ClassSelector5(const wchar_t* n) : mName(n) {} virtual void Matches() {} const wchar_t* mName; };
+struct AttrEqualsSelector5 : Selector5 { AttrEqualsSelector5(const wchar_t* n, const wchar_t* v) : mName(n), mValue(v) {} virtual void Matches() {} const wchar_t* mName; const wchar_t* mValue; };
+struct AttrIncludesSelector5 : Selector5 { AttrIncludesSelector5(const wchar_t* n, const wchar_t* v) : mName(n), mValue(v) {} virtual void Matches() {} const wchar_t* mName; const wchar_t* mValue; };
+struct AttrDashSelector5 : Selector5 { AttrDashSelector5(const wchar_t* n, const wchar_t* v) : mName(n), mValue(v) {} virtual void Matches() {} const wchar_t* mName; const wchar_t* mValue; };
+struct ChildSelector5 : Selector5 { ChildSelector5(Selector5* c) : mChild(c) {} virtual void Matches() {} Selector5* mChild; };
+struct DescendantSelector5 : Selector5 { DescendantSelector5(Selector5* c) : mChild(c) {} virtual void Matches() {} Selector5* mChild; };
+
+struct SelectorList5 {
+    SelectorList5() : mpFirst(0), mpLast(0) {}
+    Selector5* mpFirst;
+    Selector5* mpLast;
+    void AppendInline(Selector5* p) {
+        if (mpLast) { mpLast->mpNext = p; mpLast = p; }
+        else { mpFirst = p; mpLast = p; }
+    }
+    void swap(SelectorList5& o) {
+        Selector5* t = mpFirst; mpFirst = o.mpFirst; o.mpFirst = t;
+        t = mpLast; mpLast = o.mpLast; o.mpLast = t;
+    }
+};
+
+struct Property5 { virtual void Apply(void*) {} Property5* mpNext; };
+struct PropertyList5 { void Add(Property5* p) { p->mpNext = mpFirst; mpFirst = p; } Property5* mpFirst; };
+struct Setter5 { Setter5(uint32_t fn) { mWords[0]=fn; mWords[1]=0; mWords[2]=0; mWords[3]=0; } uint32_t mWords[4]; };
+struct Length5 { float mValue; int mUnits; };
+
+struct SelectorGroup5 { SelectorGroup5() : mpField0(0), mpField4(0) {} void* mpField0; void* mpField4; };
+struct RuleNode5 {
+    RuleNode5(Selector5* s, SelectorGroup5* g) : mpNext(0), mpSelector(s), mpGroup(g), mLength(0) {}
+    void* mpNext; Selector5* mpSelector; SelectorGroup5* mpGroup; int mLength;
+};
+struct Stylesheet5 { void AppendNode(void* pNode); };
+
+Property5* CreatePropertyFunc_f5(StackAllocator5*, Setter5, float);
+Property5* CreatePropertyFunc_u5(StackAllocator5*, Setter5, unsigned);
+Property5* CreatePropertyFunc_L5(StackAllocator5*, Setter5, Length5);
+Property5* CreatePropertyFunc_v5(StackAllocator5*, Setter5);
+uint32_t MakeColor5(uint32_t a, uint32_t r, uint32_t g, uint32_t b);
+inline int ClampChannel5(float v) { return (int)v; }
+
+class Parser55 {
+public:
+    bool MatchColor(unsigned* pColor);
+    bool ParseSelector(SelectorList5* pList);
+    void* ParseSelectorList(Stylesheet5* pSheet);
+    bool ParseFontWeight(PropertyList5* pList);
+    bool ParseFontSize(PropertyList5* pList);
+
+    void Advance();
+    wchar_t* TokenValue();
+    bool SkipSpace();
+    bool MatchToken(int token);
+    bool MatchKeyword(const wchar_t* pKeyword);
+    void Error(unsigned int code);
+    void SkipRestOfRule();
+    bool MatchSymbol(const void* pTable, int* pValue);
+    bool MatchSymbolPseudo(const void* pTable, unsigned* pValue);
+    bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
+    bool MatchSymbolFontSize(const void* pTable, float* pValue);
+    bool MatchLength(Length5* pLength);
+    bool ParseSimpleSelector(SelectorList5* pList);
+    void Consume() { mTokenValue.swap(mReader.mMatchText); Advance(); }
+
+    wchar_t* mpSourceURI;
+    Reader5 mReader;
+    int mToken;
+    int mTokenLine;
+    unsigned int mTokenLineStart;
+    unsigned int mTokenPos;
+    String5 mTokenValue;
+    void* mpErrorListener;
+    StackAllocator5* mAllocator;
+};
+
+// @ 0x008f55f0
+bool Parser55::MatchColor(unsigned* pColor)
+{
+    if (mToken == 6) {
+        mReader.mMatchText.Empty();
+        int nDigits = 0;
+        do {
+            if (mReader.mScanPos >= mReader.mScanEnd)
+                break;
+            wchar_t ch = *mReader.mScanPos;
+            if (ch - L'0' <= 9 || ch - L'a' <= 5 || ch - L'A' <= 5) {
+                mReader.mMatchText.push_back(ch);
+                mReader.mScanPos += 1;
+                nDigits++;
+            } else {
+                break;
+            }
+        } while (nDigits < 6);
+        unsigned long value = wcstoul(mReader.mMatchText.mpBegin, 0, 16);
+        int nChars = (int)(mReader.mMatchText.mpEnd - mReader.mMatchText.mpBegin);
+        switch (nChars) {
+        case 3:
+            *pColor = ((((((value & 0xf00) << 4) + (value & 0xf0)) << 4) + (value & 0xf)) * 0x11) | 0xff000000;
+            break;
+        case 4:
+            *pColor = (((((((value & 0xf000) << 4) + (value & 0xf00)) << 4) + (value & 0xf0)) << 4) +
+                       (value & 0xf)) * 0x11;
+            break;
+        case 6:
+            *pColor = (unsigned)(value | 0xff000000);
+            break;
+        case 8:
+            break;
+        default:
+            Error(0x23b0003);
+            Advance();
+            return false;
+        }
+        Advance();
+        return true;
+    }
+
+    if (!MatchKeyword(L"rgb"))
+        return MatchSymbolPseudo(gPseudoClassTable, pColor);
+
+    if (!MatchToken(0xb)) {
+        Error(0x23b0003);
+        return false;
+    }
+
+    float channels[3];
+    int i = 0;
+    do {
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+        if (mToken == 4) {
+            float v = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            Advance();
+            if (mToken == 0x18) {
+                mTokenValue.swap(mReader.mMatchText);
+                Advance();
+                v *= kPercentScale;
+            }
+            channels[i] = v;
+            i++;
+            SkipSpace();
+            if (mToken != 0x13)
+                break;
+            mTokenValue.swap(mReader.mMatchText);
+            Advance();
+        }
+    } while (i < 3);
+
+    SkipSpace();
+    if (i != 3 || !MatchToken(0xc)) {
+        Error(0x23b0003);
+        return false;
+    }
+
+    *pColor = MakeColor5(0xff, (unsigned char)ClampChannel5(channels[0]),
+                         (unsigned char)ClampChannel5(channels[1]),
+                         (unsigned char)ClampChannel5(channels[2]));
+    return true;
+}
+
+// @ 0x008f5f70
+bool Parser55::ParseSelector(SelectorList5* pList)
+{
+    SkipSpace();
+    if (!ParseSimpleSelector(pList))
+        return false;
+
+    bool syntaxError = false;
+    for (;;) {
+        bool bSpace = false;
+        if (mToken == 2) {
+            do {
+                mTokenValue.Empty();
+                Advance();
+            } while (mToken == 2);
+            bSpace = true;
+        }
+
+        if (mToken == 0x15) {
+            Consume();
+            while (mToken == 2) {
+                mTokenValue.Empty();
+                Advance();
+            }
+            SelectorList5 child;
+            if (!ParseSimpleSelector(&child)) { syntaxError = true; break; }
+            child.swap(*pList);
+            pList->AppendInline(new (mAllocator) ChildSelector5(child.mpFirst));
+            continue;
+        }
+
+        if (mToken == 0x14) {
+            Consume();
+            while (mToken == 2) {
+                mTokenValue.Empty();
+                Advance();
+            }
+            SelectorList5 sibling;
+            if (!ParseSimpleSelector(&sibling)) { syntaxError = true; break; }
+            continue;
+        }
+
+        if (!bSpace)
+            break;
+
+        SelectorList5 descendant;
+        if (!ParseSimpleSelector(&descendant))
+            break;
+        descendant.swap(*pList);
+        pList->AppendInline(new (mAllocator) DescendantSelector5(descendant.mpFirst));
+    }
+    if (syntaxError) {
+        Error(0x23b000a);
+        return false;
+    }
+    return true;
+}
+
+// @ 0x008f61f0
+void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
+{
+    SelectorGroup5* pGroup = 0;
+    SelectorList5 list;
+    if (!ParseSelector(&list))
+        return 0;
+
+    for (;;) {
+        if (pGroup == 0)
+            pGroup = new (mAllocator) SelectorGroup5();
+
+        RuleNode5* pNode = new (mAllocator) RuleNode5(list.mpFirst, pGroup);
+        for (Selector5* pSel = list.mpFirst; pSel != 0; pSel = pSel->mpNext)
+            pNode->mLength += pSel->GetLength();
+        pSheet->AppendNode(pNode);
+
+        if (mToken != 0x13)
+            return pGroup;
+
+        Consume();
+        list.mpFirst = 0;
+        list.mpLast = 0;
+        if (!ParseSelector(&list)) {
+            Error(0x23b000a);
+            SkipRestOfRule();
+            return 0;
+        }
+    }
+}
+
+// @ 0x008f6420
+bool Parser55::ParseFontWeight(PropertyList5* pList)
+{
+    float weight;
+    if (mToken == 4) {
+        weight = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+        Advance();
+        pList->Add(CreatePropertyFunc_f5(mAllocator, Setter5(0x8f2740), weight));
+        return true;
+    }
+    if (MatchSymbolWeight(gFontWeightTable, (unsigned*)&weight)) {
+        unsigned bits = *(const unsigned*)&weight;
+        pList->Add(CreatePropertyFunc_u5(mAllocator, Setter5(0x8f2760), bits));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f64f0
+bool Parser55::ParseFontSize(PropertyList5* pList)
+{
+    Length5 length = { 0.0f, 0 };
+    if (MatchLength(&length)) {
+        pList->Add(CreatePropertyFunc_L5(mAllocator, Setter5(0x8f2780), length));
+        return true;
+    }
+
+    if (MatchSymbolFontSize(gFontSizeTable, &length.mValue)) {
+        unsigned bits = *(const unsigned*)&length.mValue;
+        pList->Add(CreatePropertyFunc_u5(mAllocator, Setter5(0x8fb8a0), bits));
+        return true;
+    }
+
+    uint32_t setter;
+    if (MatchKeyword(L"larger")) {
+        setter = 0x8fb9a0;
+    } else if (MatchKeyword(L"smaller")) {
+        setter = 0x8fb9c0;
+    } else {
+        return false;
+    }
+    pList->Add(CreatePropertyFunc_v5(mAllocator, Setter5(setter)));
+    return true;
+}
+
+}  // namespace s008f55f0
+
+// Replica of the s008f6620 slice's local types, so the byte-exact functions from that slice
+// compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
+namespace s008f6620 {
+
+extern "C" const char gTableBgRepeat[];
+extern "C" const char gTableFontStyle[];
+extern "C" const char gTableFontWeight[];
+extern "C" const char gTableFontSize[];
+extern "C" const char gTableVAlign[];
+extern "C" const char gTableTextDecor[];
+
+struct Length2 {
+    Length2() {}
+    Length2(float value, int units) : mValue(value), mUnits(units) {}
+    float mValue;
+    int   mUnits;
+};
+
+class Property2 {
+public:
+    virtual void Apply(void* pState);
+    Property2* mpNext;
+};
+
+class PropertyList2 {
+public:
+    void Add(Property2* p) {
+        p->mpNext = mpFirst;
+        mpFirst = p;
+    }
+    Property2* mpFirst;
+};
+
+class StackAllocator2 {
+public:
+    StackAllocator2() {}
+    bool AllocateNewBlock(unsigned int nSize);
+    void* Allocate(unsigned int nSize) {
+        if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin - (int)nSize) < 0) {
+            if (!AllocateNewBlock(nSize))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + nSize;
+        mpCurrentObjectEnd = p + nSize;
+        return p;
+    }
+    unsigned int mnDefaultBlockSize;
+    void* mpCurrentBlock;
+    char* mpCurrentBlockEnd;
+    char* mpCurrentObjectBegin;
+    char* mpCurrentObjectEnd;
+    char mPad[0x14];
+};
+
+struct Setter2 {
+    Setter2(uint32_t fn) {
+        mWords[0] = fn;
+        mWords[1] = 0;
+        mWords[2] = 0;
+        mWords[3] = 0;
+    }
+    uint32_t mWords[4];
+};
+
+struct PropertyFuncU2 : Property2 {
+    Setter2 mpSetter;
+    unsigned mValue;
+};
+
+Property2* CreatePropertyFunc_f2(StackAllocator2* a, Setter2 s, float value);
+Property2* CreatePropertyFunc_u2(StackAllocator2* a, Setter2 s, unsigned value);
+Property2* CreatePropertyFunc_L2(StackAllocator2* a, Setter2 s, Length2 value);
+Property2* CreatePropertyFunc_u162(StackAllocator2* a, Setter2 s, unsigned short c1, unsigned short c2);
+Property2* CreatePropertyFunc_LI2(StackAllocator2* a, Setter2 s, Length2 value, int edge);
+
+struct String2 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mpAllocName;
+    void swap(String2& x) {
+        wchar_t* t;
+        t = mpBegin;    mpBegin = x.mpBegin;       x.mpBegin = t;
+        t = mpEnd;      mpEnd = x.mpEnd;           x.mpEnd = t;
+        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+    }
+    void Empty() {
+        if (mpBegin != mpEnd) {
+            *mpBegin = L'\0';
+            mpEnd = mpBegin;
+        }
+    }
+};
+
+struct Reader2 {
+    wchar_t* mScanPos;
+    wchar_t* mScanEnd;
+    int      mLineBegin;
+    int      mCurrentLine;
+    String2  mMatchText;
+    int      mResult;
+};
+
+class Parser2 {
+public:
+    bool ParseStretch(PropertyList2* pList);
+    bool ParseColor(PropertyList2* pList);
+    bool ParseBackgroundColor(PropertyList2* pList);
+    bool ParseWordSpacing(PropertyList2* pList);
+    bool ParseLetterSpacing(PropertyList2* pList);
+    bool ParseVerticalAlign(PropertyList2* pList);
+    bool ParseTextIndent(PropertyList2* pList);
+    bool ParseLineHeight(PropertyList2* pList);
+    bool ParseMarginEdge(PropertyList2* pList, int edge);
+    void ParseMargin(PropertyList2* pList);
+    bool ParsePaddingEdge(PropertyList2* pList, int edge);
+    void ParseFont(PropertyList2* pList);
+    bool ParseBackgroundPosition(PropertyList2* pList);
+    bool ParseBackground(PropertyList2* pList);
+    bool ParseTextDecoration(PropertyList2* pList);
+
+    void Advance();
+    bool SkipSpace();
+    bool MatchKeyword(const wchar_t* pKeyword);
+    void Error(unsigned int code);
+    bool MatchColor(unsigned* pColor);
+    __declspec(noalias) bool MatchLength(Length2* pLength);
+    bool MatchSymbolBgRepeat(const void* pTable, float* pValue);
+    bool MatchSymbolVAlign(const void* pTable, unsigned* pValue);
+    bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
+    bool MatchSymbolSize(const void* pTable, Length2* pValue);
+    bool MatchSymbolFontSize(const void* pTable, unsigned* pValue);
+    bool MatchSymbolTextDecor(const void* pTable, unsigned* pValue);
+    void ParseFontFamily(PropertyList2* pList);
+    bool ParseBackgroundImage(PropertyList2* pList);
+    bool ParseBackgroundRepeat(PropertyList2* pList);
+    bool ParseBackgroundAttachment(PropertyList2* pList);
+    void SetEdgeProperties(PropertyList2* pList, const Length2* pLengths, int nCount, Setter2 s);
+
+    wchar_t* mpSourceURI;
+    Reader2  mReader;
+    int      mToken;
+    int      mTokenLine;
+    unsigned int mTokenLineStart;
+    unsigned int mTokenPos;
+    String2  mTokenValue;
+    void*    mpErrorListener;
+    StackAllocator2* mAllocator;
+};
+
+// @ 0x008f6620
+bool Parser2::ParseStretch(PropertyList2* pList)
+{
+    float value = 1.0f;
+    if (MatchSymbolBgRepeat(gTableBgRepeat, &value)) {
+        pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2((int)FUN_008f27a0), value));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f66a0
+void Parser2::ParseFont(PropertyList2* pList)
+{
+    unsigned style;
+    if (MatchSymbolWeight(gTableFontStyle, &style)) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2700), style));
+        SkipSpace();
+    }
+    if (mToken == 3 && wcscmp(L"normal", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 0));
+        SkipSpace();
+    } else if (MatchKeyword(L"small-caps")) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2720), 1));
+        SkipSpace();
+    }
+    unsigned weight;
+    Length2 len;
+    len.mValue = 0.0f;
+    len.mUnits = 0;
+    if (MatchSymbolSize(gTableFontWeight, &len)) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f2760), len.mUnits));
+    } else {
+        bool hasLength = MatchLength(&len);
+        if (hasLength && len.mUnits == 0) {
+            pList->Add(CreatePropertyFunc_f2(mAllocator, Setter2((int)FUN_008f2740), len.mValue));
+            SkipSpace();
+        } else if (!hasLength) {
+            SkipSpace();
+        }
+        if (MatchLength(&len)) {
+            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2780), len));
+        } else {
+            if (MatchSymbolFontSize(gTableFontSize, &weight))
+                pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008fb8a0), weight));
+            else
+                Error(0x23b0022);
+        }
+    }
+    SkipSpace();
+    if (mToken == 0x17) {
+        mTokenValue.swap(mReader.mMatchText);
+        Advance();
+        if (MatchLength(&len))
+            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len));
+        else
+            Error(0x23b0022);
+    }
+    SkipSpace();
+    ParseFontFamily(pList);
+}
+
+// @ 0x008f69a0
+bool Parser2::ParseColor(PropertyList2* pList)
+{
+    unsigned color;
+    if (MatchColor(&color)) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f27e0), color));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f6a00
+bool Parser2::ParseBackgroundColor(PropertyList2* pList)
+{
+    unsigned color;
+    if (MatchColor(&color)) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)FUN_008f27f0), color));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f6eb0
+bool Parser2::ParseWordSpacing(PropertyList2* pList)
+{
+    Length2 len(0.0f, 0);
+    Property2* p;
+    if (MatchLength(&len)) {
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2880), len);
+    } else if (MatchKeyword(L"normal")) {
+        len.mValue = 0.0f;
+        len.mUnits = 10;
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2880), len);
+    } else {
+        return false;
+    }
+    pList->Add(p);
+    return true;
+}
+
+// @ 0x008f6f50
+bool Parser2::ParseLetterSpacing(PropertyList2* pList)
+{
+    Length2 len(0.0f, 0);
+    Property2* p;
+    if (MatchLength(&len)) {
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f28a0), len);
+    } else if (MatchKeyword(L"normal")) {
+        len.mValue = 0.0f;
+        len.mUnits = 10;
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f28a0), len);
+    } else {
+        return false;
+    }
+    pList->Add(p);
+    return true;
+}
+
+// @ 0x008f7130
+bool Parser2::ParseVerticalAlign(PropertyList2* pList)
+{
+    Length2 len;
+    len.mValue = 0.0f;
+    len.mUnits = 0;
+    if (MatchLength(&len)) {
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2910), len));
+        return true;
+    }
+    if (MatchSymbolVAlign(gTableVAlign, (unsigned*)&len.mValue)) {
+        pList->Add(CreatePropertyFunc_u2(mAllocator, Setter2((int)&FUN_008f2940), *(unsigned*)&len.mValue));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f72e0
+bool Parser2::ParseTextIndent(PropertyList2* pList)
+{
+    Length2 len(0.0f, 0);
+    if (MatchLength(&len)) {
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2970), len));
+        return true;
+    }
+    if (MatchKeyword(L"inherit")) {
+        len.mValue = 0.0f;
+        len.mUnits = 11;
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2970), len));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f7380
+bool Parser2::ParseLineHeight(PropertyList2* pList)
+{
+    Length2 len(1.0f, 10);
+    Property2* p;
+    if (MatchLength(&len)) {
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len);
+    } else if (MatchKeyword(L"inherit")) {
+        len.mValue = 0.0f;
+        len.mUnits = 11;
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len);
+    } else if (MatchKeyword(L"normal")) {
+        p = CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2990), len);
+    } else {
+        return false;
+    }
+    pList->Add(p);
+    return true;
+}
+
+// @ 0x008f7430
+bool Parser2::ParseMarginEdge(PropertyList2* pList, int edge)
+{
+    Length2 len;
+    len.mValue = 0.0f;
+    len.mUnits = 10;
+    if (mToken == 3 && wcscmp(L"auto", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+    } else if (!MatchLength(&len)) {
+        return false;
+    }
+    pList->Add(CreatePropertyFunc_LI2(mAllocator, Setter2((int)FUN_008f29b0), len, edge));
+    return true;
+}
+
+// @ 0x008f7500
+void Parser2::ParseMargin(PropertyList2* pList)
+{
+    Length2 lengths[4] = { Length2(0.0f, 0), Length2(0.0f, 0),
+                           Length2(0.0f, 0), Length2(0.0f, 0) };
+    int count = 0;
+    for (; count < 4; count++) {
+        if (mToken == 3 && wcscmp(L"auto", mReader.mMatchText.mpBegin) == 0) {
+            Advance();
+            lengths[count].mValue = 0.0f;
+            lengths[count].mUnits = 10;
+        } else if (!MatchLength(&lengths[count])) {
+            break;
+        }
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+    SetEdgeProperties(pList, lengths, count, Setter2((int)FUN_008f29b0));
+}
+
+// @ 0x008f7610
+bool Parser2::ParsePaddingEdge(PropertyList2* pList, int edge)
+{
+    Length2 len;
+    len.mValue = 0.0f;
+    len.mUnits = 0;
+    if (MatchLength(&len)) {
+        pList->Add(CreatePropertyFunc_LI2(mAllocator, Setter2((int)FUN_008f2a20), len, edge));
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f6ad0
+bool Parser2::ParseBackgroundPosition(PropertyList2* pList)
+{
+    Length2 x;
+    Length2 y;
+    if (MatchLength(&x)) {
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2840), x));
+        if (MatchLength(&y))
+            pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2860), y));
+        return true;
+    }
+    bool bFound = false;
+    x = Length2(0.0f, 13);
+    y = Length2(0.0f, 13);
+    for (int i = 0; i < 2; i++) {
+        bool bHandled = false;
+        if (mToken == 3) {
+            if (wcscmp(L"left", mReader.mMatchText.mpBegin) == 0) {
+                Advance();
+                x = Length2(0.0f, 9);
+                bHandled = true;
+            } else if (wcscmp(L"right", mReader.mMatchText.mpBegin) == 0) {
+                Advance();
+                x = Length2(100.0f, 9);
+                bHandled = true;
+            }
+        }
+        if (!bHandled) {
+            if (MatchKeyword(L"top")) {
+                y = Length2(0.0f, 9);
+            } else if (MatchKeyword(L"bottom")) {
+                y = Length2(100.0f, 9);
+            } else if (MatchKeyword(L"center")) {
+                if (x.mUnits == 13)
+                    x = Length2(50.0f, 9);
+                if (y.mUnits == 13)
+                    y = Length2(50.0f, 9);
+            } else {
+                break;
+            }
+        }
+        bFound = true;
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+    if (x.mUnits != 13)
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2840), x));
+    if (y.mUnits != 13)
+        pList->Add(CreatePropertyFunc_L2(mAllocator, Setter2((int)FUN_008f2860), y));
+    return bFound;
+}
+
+// @ 0x008f6da0
+bool Parser2::ParseBackground(PropertyList2* pList)
+{
+    bool bFound = false;
+    for (;;) {
+        unsigned color;
+        if (MatchColor(&color)) {
+            void* pMem = mAllocator->Allocate(sizeof(PropertyFuncU2));
+            if (pMem) {
+                PropertyFuncU2* pFunc = (PropertyFuncU2*)pMem;
+                pFunc->mpSetter = Setter2((int)FUN_008f27f0);
+                pFunc->mValue = color;
+            }
+            pList->Add((Property2*)pMem);
+        } else if (!ParseBackgroundImage(pList) && !ParseBackgroundRepeat(pList) &&
+                   !ParseBackgroundAttachment(pList) && !ParseBackgroundPosition(pList)) {
+            return bFound;
+        }
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+        bFound = true;
+    }
+}
+
+// @ 0x008f6ff0
+bool Parser2::ParseTextDecoration(PropertyList2* pList)
+{
+    unsigned flags = 0;
+    short none = 0;
+    while (mToken == 3) {
+        unsigned value;
+        if (MatchSymbolTextDecor(gTableTextDecor, &value)) {
+            Advance();
+            flags |= value;
+        } else if (wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+            Advance();
+            flags = 0;
+            none = -1;
+        } else {
+            break;
+        }
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+    if ((short)flags != 0 || none != 0) {
+        pList->Add(CreatePropertyFunc_u162(mAllocator, Setter2((int)FUN_008f28c0),
+                                            (unsigned short)flags, (unsigned short)none));
+    }
+    return true;
+}
+
+}  // namespace s008f6620
+
+// Replica of the s008f7690 slice's local types, so the byte-exact functions from that slice
+// compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
+namespace s008f7690 {
+
+struct Length3 {
+    Length3() : mValue(0.0f), mUnits(0) {}
+    Length3(float value, int units) : mValue(value), mUnits(units) {}
+    float mValue;
+    int   mUnits;
+};
+
+struct Property3b { Property3b* mpNext; };
+struct PropertyList3b {
+    void Add(Property3b* p) { p->mpNext = mpFirst; mpFirst = p; }
+    Property3b* mpFirst;
+};
+
+struct Setter4 {
+    Setter4(uint32_t fn) {
+        mWords[0] = fn;
+        mWords[1] = 0;
+        mWords[2] = 0;
+        mWords[3] = 0;
+    }
+    uint32_t mWords[4];
+};
+
+struct MatchText3 {
+    const wchar_t* mpBegin;
+    char mRest[0xc];
+};
+
+class Parser7690 {
+public:
+    void ParsePadding(PropertyList3b* pList);
+    void Advance();
+    __declspec(noalias) bool MatchLength(Length3* pLength);
+    bool SetEdgePropertiesLength3(PropertyList3b* pList, Length3* values, int n, Setter4 s);
+
+    wchar_t* mpSourceURI;
+    char mReaderStream[0x10];
+    MatchText3 mMatchText;
+    int mReaderResult;
+    int mToken;
+    int mPad2c;
+    int mPad30;
+    void* mPad34;
+    wchar_t* mpTokenValueBegin;
+    wchar_t* mpTokenValueEnd;
+    char mTokenValueRest[0xc];
+    void* mAllocator;
+};
+
+// @ 0x008f7690
+void Parser7690::ParsePadding(PropertyList3b* pList)
+{
+    Length3 values[4];
+    int n = 0;
+    do {
+        if (!MatchLength(&values[n]))
+            break;
+        while (mToken == 2) {
+            wchar_t* pBegin = mpTokenValueBegin;
+            if (pBegin != mpTokenValueEnd) {
+                *pBegin = L'\0';
+                mpTokenValueEnd = mpTokenValueBegin;
+            }
+            Advance();
+        }
+        ++n;
+    } while (n < 4);
+    SetEdgePropertiesLength3(pList, values, n, Setter4((int)FUN_008f2a20));
+}
+
+}  // namespace s008f7690
+
+// Replica of the s008f43f0 slice's local types, so the byte-exact functions from that slice
+// compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
+namespace s008f43f0 {
+
+struct PropCtx3 {
+    void* mpFn;
+    void* mpCtx;
+    void* mpArg0;
+    void* mpArg1;
+    PropCtx3(void* fn, void* ctx, void* arg0, void* arg1)
+    {
+        mpFn = fn; mpCtx = ctx; mpArg0 = arg0; mpArg1 = arg1;
+    }
+};
+
+struct Property3 {
+    void* mpVtable;
+    Property3* mpNext;
+    void* mpSetter;
+    void* mpContext;
+    void* mpArg0;
+    void* mpArg1;
+};
+
+struct Alloc3 {
+    void* Allocate(unsigned int size);  // inlined pool bump
+};
+
+Property3* CreatePropertyFunc_uint3(Alloc3* a, PropCtx3 ctx, unsigned int value);  // 0x008f33a0
+Property3* CreateURLPropertyFunc3(Alloc3* a, PropCtx3 ctx, void* url);            // 0x008f25f0
+Property3* CreatePropertyFunc_void3(Alloc3* a, PropCtx3 ctx);                     // 0x008f2550
+Property3* CreatePropertyFunc_uint_EdgeIndex3(Alloc3* a, PropCtx3 ctx, unsigned int value, int index);  // 0x008f3410
+
+struct String3 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+
+    void Empty()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+    void swap(String3& o)
+    {
+        wchar_t* t;
+        t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
+        t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
+        t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
+    }
+};
+
+struct Reader3 {
+    wchar_t* mScanPos;
+    wchar_t* mScanEnd;
+    wchar_t* mLineBegin;
+    int mCurrentLine;
+    String3 mMatchText;
+    int mResult;
+    int mPad20;
+};
+
+class Parser3 {
+public:
+    char SkipSpace();
+    void Advance();
+    char MatchIdent(const wchar_t* p);
+    bool MatchURL();
+    wchar_t* TokenValue();
+    bool ParseFontVariant(Property3** pList);
+    bool ParseCounterReset(Property3** pList);
+    bool ParseCounterIncrement(Property3** pList);
+    bool ParseBackgroundAttachment(Property3** pList);
+    bool ParseListStyleImage(Property3** pList);
+    bool ParseListStylePosition(Property3** pList);
+    bool ParseDirection(Property3** pList);
+    bool ParseTextOverflow(Property3** pList);
+
+    int mPad00;
+    Reader3 mReader;
+    int mToken;
+    int mTokenLine;
+    wchar_t* mTokenLineStart;
+    wchar_t* mTokenPos;
+    String3 mTokenValue;
+    int mPad44;
+    void* mpErrorListener;
+    Alloc3* mAllocator;
+    String3 mExtra;
+    int mPad5c;
+    int mDefaultUnits;
+};
+
+// @ 0x008f47e0
+bool Parser3::ParseFontVariant(Property3** pList)
+{
+    unsigned int v;
+    if (mToken == 3 && wcscmp(L"normal", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        v = 0;
+    } else if (MatchIdent(L"small-caps")) {
+        v = 1;
+    } else {
+        return false;
+    }
+
+    Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2720, 0, 0, 0), v);
+    p->mpNext = *pList;
+    *pList = p;
+    return true;
+}
+
+// @ 0x008f4930
+bool Parser3::ParseBackgroundAttachment(Property3** pList)
+{
+    if (mToken == 3 && wcscmp(L"scroll", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2830, 0, 0, 0), 0);
+        p->mpNext = *pList;
+        *pList = p;
+    } else if (MatchIdent(L"fixed")) {
+        Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2830, 0, 0, 0), 1);
+        p->mpNext = *pList;
+        *pList = p;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+// @ 0x008f49e0
+bool Parser3::ParseListStyleImage(Property3** pList)
+{
+    if (MatchURL()) {
+        Property3* p = CreateURLPropertyFunc3(mAllocator, PropCtx3((void*)FUN_008f2cc0, 0, 0, 0), TokenValue());
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+
+    if (MatchIdent(L"none")) {
+        Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2cb0, 0, 0, 0), 0);
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f4aa0
+bool Parser3::ParseListStylePosition(Property3** pList)
+{
+    if (mToken == 3 && wcscmp(L"inside", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2cd0, 0, 0, 0), 0);
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+
+    if (MatchIdent(L"outside")) {
+        Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2cd0, 0, 0, 0), 1);
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008f4fc0
+bool Parser3::ParseDirection(Property3** pList)
+{
+    unsigned int v;
+    if (mToken == 3 && wcscmp(L"ltr", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        v = 0;
+    } else if (MatchIdent(L"rtl")) {
+        v = 1;
+    } else if (MatchIdent(L"inherit")) {
+        v = 2;
+    } else {
+        return false;
+    }
+
+    Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f28f0, 0, 0, 0), v);
+    p->mpNext = *pList;
+    *pList = p;
+    return true;
+}
+
+// @ 0x008f5080
+bool Parser3::ParseTextOverflow(Property3** pList)
+{
+    unsigned int v;
+    if (mToken == 3 && wcscmp(L"clip", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        v = 1;
+    } else if (MatchIdent(L"ellipsis")) {
+        v = 2;
+    } else if (MatchIdent(L"ellipsis-word")) {
+        v = 2;
+    } else {
+        return false;
+    }
+
+    Property3* p = CreatePropertyFunc_uint3(mAllocator, PropCtx3((void*)FUN_008f2900, 0, 0, 0), v);
+    p->mpNext = *pList;
+    *pList = p;
+    return true;
+}
+
+// @ 0x008f4b80
+bool Parser3::ParseCounterReset(Property3** pList)
+{
+    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbb90, 0, 0, 0));
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+
+    if (MatchIdent(L"inherit"))
+        return true;
+
+    for (;;) {
+        if (mToken == 3) {
+            mTokenValue.swap(mReader.mMatchText);
+        } else if (mToken == 5) {
+            mTokenValue.swap(mReader.mMatchText);
+        } else {
+            return true;
+        }
+        Advance();
+
+        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
+        unsigned int cbName = nChars * 2;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
+        memcpy(name, mTokenValue.mpBegin, cbName);
+        *(wchar_t*)((char*)name + cbName) = 0;
+
+        float f = 1.0f;
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+        if (mToken == 4) {
+            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            Advance();
+        }
+
+        Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
+            mAllocator, PropCtx3((void*)0x8fca70, 0, 0, 0), (unsigned int)name, (int)f);
+        p->mpNext = *pList;
+        *pList = p;
+
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+}
+
+// @ 0x008f4da0
+bool Parser3::ParseCounterIncrement(Property3** pList)
+{
+    if (mToken == 3 && wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
+        Advance();
+        Property3* p = CreatePropertyFunc_void3(mAllocator, PropCtx3((void*)0x8fbbc0, 0, 0, 0));
+        p->mpNext = *pList;
+        *pList = p;
+        return true;
+    }
+
+    if (MatchIdent(L"inherit"))
+        return true;
+
+    for (;;) {
+        if (mToken == 3) {
+            mTokenValue.swap(mReader.mMatchText);
+        } else if (mToken == 5) {
+            mTokenValue.swap(mReader.mMatchText);
+        } else {
+            return true;
+        }
+        Advance();
+
+        unsigned int nChars = (unsigned int)(mTokenValue.mpEnd - mTokenValue.mpBegin);
+        unsigned int cbName = nChars * 2;
+        wchar_t* name = (wchar_t*)mAllocator->Allocate((cbName + 9) & 0xfffffff8);
+        memcpy(name, mTokenValue.mpBegin, cbName);
+        *(wchar_t*)((char*)name + cbName) = 0;
+
+        float f = 1.0f;
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+        if (mToken == 4) {
+            f = (float)wcstod(mReader.mMatchText.mpBegin, 0);
+            Advance();
+        }
+
+        Property3* p = CreatePropertyFunc_uint_EdgeIndex3(
+            mAllocator, PropCtx3((void*)0x8fca90, 0, 0, 0), (unsigned int)name, (int)f);
+        p->mpNext = *pList;
+        *pList = p;
+
+        while (mToken == 2) {
+            mTokenValue.Empty();
+            Advance();
+        }
+    }
+}
+
+}  // namespace s008f43f0
 
 // globals this file uses, with the values the game starts with
 extern "C" { char gTokStart[4]; }  // 0x01667b04

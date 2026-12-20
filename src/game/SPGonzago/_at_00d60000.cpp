@@ -78,7 +78,6 @@ struct cDramaManager {
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
 extern "C" void*  BuildingTarget(void* pCreature) throw(...);  // 0x00d99500 (defined in _at_00d990a0.cpp)
-cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
     u32  mAnimId;                             // +0x0c
@@ -118,7 +117,9 @@ public:
 
     char  mPad04[0xc0 - 4];                   // +0x04
     Loco  mLoco;                              // +0xc0
-    char  mPadc4[0xb4c - 0xc4];               // +0xc4
+    char  mPadc4[0x5a8 - 0xc4];               // +0xc4
+    u32   mTargetHandle;                      // +0x5a8
+    char  mPad5ac[0xb4c - 0x5ac];             // +0x5ac
     cBehaviorTreeData* mpBTree;               // +0xb4c
     char  mPadb50[0xb58 - 0xb50];             // +0xb50
     u32   mFlagsB58;                          // +0xb58
@@ -412,13 +413,13 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    ((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
     cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
-    c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
+    c->v84(tc != 0 ? &tc->mTargetHandle : 0, 1, 0);
     ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
 
     st[0] = 0;
@@ -469,6 +470,54 @@ void* Pool::Alloc(IRef** object)
       o->AddRef();
   }
   return block;
+}
+
+struct il2c_vc0_s00d652a0 { virtual void s0(); };
+struct C_00926650 { int FUN_00926650(unsigned int, unsigned int); };
+
+// @ 0x00d652a0
+extern "C" int __fastcall FUN_00d652a0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1016;
+    int t1018;
+    int t1019;
+    int il2c_f1;
+    t1002 = (int)((int)(self) + (int)8);
+    il2c_f1 = 0;
+    do {
+        if ((int)*(int*)((char*)(t1002) + 16) != (int)0) {
+            il2c_f1 = 1;
+            break;
+        }
+        t1003 = (int)(t1002);
+        t1004 = (int)((C_00926650*)(t1003))->FUN_00926650((unsigned int)((int)0), (unsigned int)((int)0));
+    } while ((unsigned char)(t1004) != (unsigned char)0);
+    if (il2c_f1 != 0) {
+        t1018 = (int)(*(int*)((char*)(t1002) + 16));
+        t1019 = (int)(*(int*)((char*)(t1018)));
+        *(int*)((char*)(t1002) + 16) = (int)(t1019);
+        t1007 = (int)(t1018);
+    } else {
+        t1007 = (int)((int)0);
+    }
+    t1008 = (int)(t1007 + (int)8);
+    if (t1008 != (int)0) {
+        t1009 = (int)((int)(a4));
+        t1010 = (int)(*(int*)((char*)(t1009)));
+        *(int*)((char*)(t1008)) = (int)(t1010);
+        if (t1010 != (int)0) {
+            ((il2c_vc0_s00d652a0*)(t1010))->s0();
+        }
+    }
+    t1016 = (int)(t1007);
+    return (int)(t1016);
 }
 
 // @ 0x00d652f0

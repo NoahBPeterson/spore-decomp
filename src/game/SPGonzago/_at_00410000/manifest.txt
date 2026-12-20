@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00410000.cpp  ??0RefVector@@QAE@ABU0@@Z  0041eae0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??1RefVector@@QAE@XZ  0041eb80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00410000.cpp  ??4RefVector@@QAEAAU0@ABU0@@Z  0041ebe0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?resize@RefVector@@QAEXI@Z  0041ee90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?push_back@RefVector@@QAEXABURef@@@Z  0041ef20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ??4?$Vec@UElem16@@@@QAEAAU0@ABU0@@Z  0041efb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

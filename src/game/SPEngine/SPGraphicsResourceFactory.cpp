@@ -49,6 +49,7 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+#include "SPGonzago/SPBlobShadow.h"
 #include "cSPUILayeredObject.h"
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
@@ -225,7 +226,6 @@ void __fastcall FUN_00d018d0(void* vec, int, void* b, void* e);
 void __fastcall FUN_005402c0(void* vec, int, void** pair);
 char __fastcall FUN_00768650(void* self, int, void* stream, void* obj, uint32_t p4);
 void __fastcall FUN_004535d0(void* slot, int, void* o);
-void __fastcall FUN_0041d8b0(void* slot, int, void* o);
 void __fastcall FUN_0041ef20(void* vec, int, cThreadedRefObj** o);
 void* __fastcall FUN_0077d1d0(void* p, int);
 char __fastcall FUN_007679f0(void* self, int, void* stream, void* info, uint32_t p4);
@@ -999,9 +999,6 @@ struct IResMgr {
     virtual bool m4(void* key, LocalAutoRefCount* hA, LocalAutoRefCount* hB, int, int, int, int, int);
 };
 struct NodeFC { int Type(); };
-struct JobC {
-    bool Continuation(void* fn, void* ctx);                                     // 0x0068f9f0
-};
 struct TerrainSphere {
     uint8_t mHead[0x100];
     RefObj* handle;
@@ -2893,7 +2890,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             if (hB.p == 0 && handle != 0) {
                 int t = ((NodeFC*)handle)->Type();
                 ((SP::cJob*)job)->AddWeakDependency((SP::cJob*)t);
-                return ((JobC*)job)->Continuation((void*)0x767340, this);
+                return ((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))0x767340, this);
             }
             vec.push_back(hB);
             if (hB.p) FUN_006ac0a0(2, hB.p);
@@ -3576,7 +3573,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         if (flag) {
             void* mem = operator new[](0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
             void* ob = mem ? FUN_0077d1d0(mem, 0) : 0;
-            FUN_0041d8b0(&info.p, 0, ob);
+            ((ThreadedRef*)&info)->Assign((BlobShadowThreadedObject*)ob);
             if (!FUN_007679f0(this, 0, stream, info.p, version)) {
                 FreeMatNames(names);
                 return false;

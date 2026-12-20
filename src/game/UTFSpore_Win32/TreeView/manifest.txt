@@ -41,3 +41,9 @@
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?InitTreeViewSerProperties@@YAXXZ  01300e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?SetFlag@TreeNode@UTFWinControls@EA@@QAEXI_N@Z  00991490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TreeView.cpp  ?ChildRemoveAll@TreeNode@UTFWinControls@EA@@QAEXXZ  00991600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?GetClassNameById@BasicFactory_TreeNode@UTFWinControls@EA@@SGPBDH@Z  0098f2f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?GetClassNameById@BasicFactory_TreeExpanderDrawable@UTFWinControls@EA@@SGPBDH@Z  0098f320  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?GetClassNameById@BasicFactory_WinTreeView@UTFWinControls@EA@@SGPBDH@Z  0098f790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?InvalidateLayout@WindowOps@UTFWin@EA@@UAEXXZ  009917b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?SetBorders@IWinTreeView@UTFWinControls@EA@@QAEXPBV?$RectT@M@3@@Z  009917f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TreeView.cpp  ?ClearSelection@IWinTreeView@UTFWinControls@EA@@UAEHXZ  00991860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

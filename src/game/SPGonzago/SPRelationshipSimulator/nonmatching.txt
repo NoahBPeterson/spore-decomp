@@ -1,4 +1,9 @@
 # va  diff-bytes  reason
+00d01110  0  other: moved from match/slices/s00d00ee0/s00d00ee0.cpp
+00d04d10  0  other: moved from match/slices/s00d04750/s00d04750.cpp
+00d05140  0  other: moved from match/slices/s00d04750/s00d04750.cpp
+00d053e0  271  manager reset (map/vector/bit-vector clears, global class-tree reset); inlined resets and pointer arithmetic differ (equiv PASS, 100% coverage) -- moved from match/slices/s00d04750/s00d04750.cpp
+00d04e90  3  frame: byte-exact in its slice but compiles 3 bytes shorter here (251 vs 254) with identical source; moved from match/slices/s00d04750/s00d04750.cpp
 00d01bb0 414 Complete cRelationshipManager::GetDebugString; residual is String temp/EH layout and register assignment
 00d02050 353 personality calculation: byte layout differs (483 vs 500) and ecx is clobbered where the original leaves it untouched on malformed relationship records; 42 valid inputs, 60.6% coverage
 00d03b10 11 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 11 bytes - subtree release; only the hoisting of the node's sub-object address (lea before the child test instead of inside the loop) differs.

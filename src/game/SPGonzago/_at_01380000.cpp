@@ -495,6 +495,56 @@ struct PropertyDesc {
 };
 // ---- items of slice s0138d560 end
 
+// ---- dynamic initializers that register a named tweak and store its id (slices s013860c0, s01387340) ----
+extern "C" unsigned int g_016c6ab4;   // 0x016c6ab4
+extern "C" unsigned int g_016c6ab8;   // 0x016c6ab8
+extern "C" unsigned int g_016c7118;   // 0x016c7118
+extern "C" unsigned int g_016c711c;   // 0x016c711c
+extern "C" unsigned int g_016c75e4;   // 0x016c75e4
+extern "C" unsigned int g_016c75e8;   // 0x016c75e8
+extern "C" unsigned int g_016c75f8;   // 0x016c75f8
+extern "C" unsigned int g_016c75fc;   // 0x016c75fc
+extern "C" unsigned int g_016c77ec;   // 0x016c77ec
+extern "C" unsigned int g_016c7a58;   // 0x016c7a58
+extern "C" unsigned int g_016c7a68;   // 0x016c7a68
+extern "C" unsigned int g_016c7a6c;   // 0x016c7a6c
+extern "C" unsigned int g_016c83a4;   // 0x016c83a4
+extern "C" unsigned int g_016c83a8;   // 0x016c83a8
+extern "C" unsigned int g_016c83ac;   // 0x016c83ac
+extern "C" unsigned int g_016c83b0;   // 0x016c83b0
+extern "C" unsigned int g_016c83b4;   // 0x016c83b4
+extern "C" unsigned int g_016c83b8;   // 0x016c83b8
+extern "C" unsigned int g_016c83bc;   // 0x016c83bc
+extern "C" unsigned int g_016c83c0;   // 0x016c83c0
+extern "C" unsigned int g_016c83c4;   // 0x016c83c4
+extern "C" unsigned int g_016c83c8;   // 0x016c83c8
+extern "C" unsigned int g_016c83cc;   // 0x016c83cc
+extern "C" unsigned int g_016c83d0;   // 0x016c83d0
+extern "C" unsigned int g_016c83d4;   // 0x016c83d4
+extern "C" unsigned int g_016c83d8;   // 0x016c83d8
+extern "C" unsigned int g_016c83dc;   // 0x016c83dc
+extern "C" unsigned int g_016c8404;   // 0x016c8404
+extern "C" unsigned int g_016c8408;   // 0x016c8408
+
+// @ 0x013860c0
+void FUN_013860c0() { g_016c6ab4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x013860e0
+void FUN_013860e0() { g_016c6ab8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+// @ 0x01387340
+void FUN_01387340() { g_016c7118 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01387360
+void FUN_01387360() { g_016c711c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+// @ 0x01388160
+void FUN_01388160() { g_016c75e4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01388180
+void FUN_01388180() { g_016c75e8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+// @ 0x013881d0
+void FUN_013881d0() { g_016c75f8 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x013881f0
+void FUN_013881f0() { g_016c75fc = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+// @ 0x01388690
+void FUN_01388690() { g_016c77ec = EA::Hash::FNV1_String8("ScenarioEditModeBehaviorChatter", 0x811c9dc5, 1); }
+
 // @ 0x01388f50
 namespace Simulator {
 void InitMyCaptainLevels()
@@ -508,6 +558,35 @@ void InitMyCaptainLevels()
     atexit(FUN_013c8c90);
 }
 }  // namespace Simulator
+
+// ---- IntTweak "DefaultOfflineSporePoints" initializer (slice s01388fa0) ----
+extern "C" char g_0148af2c[];            // 0x0148af2c, the tweak's name string
+extern "C" unsigned char g_01481da0[];   // 0x01481da0, the tweak's vtable
+extern "C" unsigned char g_016c7a2c[];   // 0x016c7a2c
+extern "C" unsigned char g_016c7a30[];   // 0x016c7a30
+extern "C" unsigned char g_016c7a34[];   // 0x016c7a34
+extern "C" unsigned char g_016c7a38[];   // 0x016c7a38
+extern "C" void g_013c8ca0();            // 0x013c8ca0, the atexit callback
+
+// @ 0x01388fa0
+extern "C" void __cdecl FUN_01388fa0(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148af2c, 0x811c9dc5, 1);
+    *(int*)g_016c7a30 = hash;
+    int head = (int)Simulator::g_myCaptainLevelsHead;
+    *(int*)g_016c7a34 = head;
+    Simulator::g_myCaptainLevelsHead = (Simulator::MyCaptainLevels*)g_016c7a2c;
+    *(int*)g_016c7a2c = (int)g_01481da0;
+    *(int*)g_016c7a38 = 0;
+    atexit(g_013c8ca0);
+}
+
+// @ 0x01389040
+void FUN_01389040() { g_016c7a58 = EA::Hash::FNV1_String8("scenarioCaptainAdventureHistory", 0x811c9dc5, 1); }
+// @ 0x013890e0
+void FUN_013890e0() { g_016c7a68 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x01389100
+void FUN_01389100() { g_016c7a6c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x01389390
 namespace Simulator {
@@ -537,6 +616,41 @@ void InitHeadArray()
   }
   atexit(&AtExit013c9140);
 }
+
+// @ 0x01389e40
+void FUN_01389e40() { g_016c83a4 = EA::Hash::FNV1_String8("useEffect", 0x811c9dc5, 1); }
+// @ 0x01389e60
+void FUN_01389e60() { g_016c83a8 = EA::Hash::FNV1_String8("explodeEffect", 0x811c9dc5, 1); }
+// @ 0x01389e80
+void FUN_01389e80() { g_016c83ac = EA::Hash::FNV1_String8("powerupExplodeStrength", 0x811c9dc5, 1); }
+// @ 0x01389ea0
+void FUN_01389ea0() { g_016c83b0 = EA::Hash::FNV1_String8("useEffect_onPlayer", 0x811c9dc5, 1); }
+// @ 0x01389ec0
+void FUN_01389ec0() { g_016c83b4 = EA::Hash::FNV1_String8("useEffect_onNPC", 0x811c9dc5, 1); }
+// @ 0x01389ee0
+void FUN_01389ee0() { g_016c83b8 = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1); }
+// @ 0x01389f00
+void FUN_01389f00() { g_016c83bc = EA::Hash::FNV1_String8("powerupModel", 0x811c9dc5, 1); }
+// @ 0x01389f20
+void FUN_01389f20() { g_016c83c0 = EA::Hash::FNV1_String8("powerupDuration", 0x811c9dc5, 1); }
+// @ 0x01389f40
+void FUN_01389f40() { g_016c83c4 = EA::Hash::FNV1_String8("powerupAmount", 0x811c9dc5, 1); }
+// @ 0x01389f60
+void FUN_01389f60() { g_016c83c8 = EA::Hash::FNV1_String8("powerupModelTriggered", 0x811c9dc5, 1); }
+// @ 0x01389f80
+void FUN_01389f80() { g_016c83cc = EA::Hash::FNV1_String8("powerupDoorColor", 0x811c9dc5, 1); }
+// @ 0x01389fa0
+void FUN_01389fa0() { g_016c83d0 = EA::Hash::FNV1_String8("powerupModelOpen", 0x811c9dc5, 1); }
+// @ 0x01389fc0
+void FUN_01389fc0() { g_016c83d4 = EA::Hash::FNV1_String8("powerupModelExit", 0x811c9dc5, 1); }
+// @ 0x01389fe0
+void FUN_01389fe0() { g_016c83d8 = EA::Hash::FNV1_String8("collisionEffect", 0x811c9dc5, 1); }
+// @ 0x0138a000
+void FUN_0138a000() { g_016c83dc = EA::Hash::FNV1_String8("usesObjectRadiusForExplosion", 0x811c9dc5, 1); }
+// @ 0x0138a020
+void FUN_0138a020() { g_016c8404 = EA::Hash::FNV1_String8("mineWarningRadius", 0x811c9dc5, 1); }
+// @ 0x0138a040
+void FUN_0138a040() { g_016c8408 = EA::Hash::FNV1_String8("mineWarning", 0x811c9dc5, 1); }
 
 // @ 0x0138a250
 void InitServerIdAttributes()

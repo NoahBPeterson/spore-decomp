@@ -12,3 +12,7 @@
 ../src/game/SPGonzago/SPOrnament.cpp  ?Dtor_00c40720@cInteractiveOrnament_s00c4_04c0@@QAEXXZ  00c40720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?F8db30@@YAXPAUIOObject@@PAUVec0C@@@Z  00c8db30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?Write@cInteractiveOrnament@@QAE_NPAX@Z  00c40270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  @FUN_00c40150@12  00c40150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  @FUN_00c8deb0@8  00c8deb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  @FUN_00c8df60@8  00c8df60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?FUN_01339a30@@YAXXZ  01339a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -211,6 +211,9 @@ class AnimationPath2DFactory {
 };
 }
 
+// @ 0x009513a0
+const char* __stdcall AnimationPath2DFactory_GetName(int) { return "AnimationPath2D"; }
+
 // @ 0x009513d0
 bool InitArray8(int* out, int src, int, int* allocator)
 {
@@ -325,6 +328,36 @@ template <typename T> __declspec(noinline) generic_iterator<T> uninitialized_cop
   for (; first.mIterator != last.mIterator; ++first, ++currentDest)
     ::new (&*currentDest) T(*first);
   return currentDest;
+}
+}  // namespace eastl
+
+// Stand-ins so eastl::copy<Math::Vector3> compiles to retail's byte-exact copy loop.
+namespace eastl {
+struct Point2D_s00951800 {
+  float x, y;
+  Point2D_s00951800() {}
+  Point2D_s00951800(const Point2D_s00951800& o) : x(o.x), y(o.y) {}
+  Point2D_s00951800& operator=(const Point2D_s00951800& o) { x = o.x; y = o.y; return *this; }
+};
+struct PathPoint_s00951800 {
+  float t;
+  Point2D_s00951800 p;
+  PathPoint_s00951800(const PathPoint_s00951800& o) : t(o.t), p(o.p) {}
+  PathPoint_s00951800& operator=(const PathPoint_s00951800& o) { t = o.t; p = o.p; return *this; }
+};
+__forceinline PathPoint_s00951800* copy_path_s00951800(const PathPoint_s00951800* first, const PathPoint_s00951800* last, PathPoint_s00951800* result) {
+  for (; first != last; ++result, ++first)
+    *result = *first;
+  return result;
+}
+
+// @ 0x00951800  eastl::copy<Math::Vector3>
+template <>
+__declspec(noinline) Math::Vector3* copy(const Math::Vector3* first, const Math::Vector3* last, Math::Vector3* result) {
+  return reinterpret_cast<Math::Vector3*>(copy_path_s00951800(
+      reinterpret_cast<const PathPoint_s00951800*>(first),
+      reinterpret_cast<const PathPoint_s00951800*>(last),
+      reinterpret_cast<PathPoint_s00951800*>(result)));
 }
 }  // namespace eastl
 

@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1439a3c[];
+extern "C" char g_1439a30[];
 
 #include <wchar.h>
 #pragma intrinsic(wcslen)
@@ -191,6 +192,13 @@ public:
 }
 }
 // ---- items of slice s008f16c0 end
+
+// ---- items of slice s008f2420 begin
+struct cSmallB_008f2420 {
+    void** vtbl; int mnRef; int mA; int mB;
+    cSmallB_008f2420* Init(int a, int b);   // @ 0x008f2420
+};
+// ---- items of slice s008f2420 end
 
 // ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -646,6 +654,16 @@ bool TextItemX::F_8f23d0(void* owner, void* unused)
     return false;
 }
 }}}  // namespace EA::XHTML::Layout
+
+// @ 0x008f2420
+cSmallB_008f2420* cSmallB_008f2420::Init(int a, int b)
+{
+    mnRef = 0;
+    vtbl = (void**)g_1439a30;
+    mA = a;
+    mB = b;
+    return this;
+}
 
 // @ 0x008f2440
 namespace EA { namespace XHTML { namespace Layout {

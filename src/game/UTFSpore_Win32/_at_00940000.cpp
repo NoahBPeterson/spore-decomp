@@ -12,6 +12,7 @@ extern "C" char g_1667bad[];
 #include <stdlib.h>
 #include "EA/Sockets/Address.h"
 #include "EA/Sockets/NameLookup.h"
+#include "EA/Thread/Mutex.h"
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 
 // unnamed retail callees and globals (address in the comment)
@@ -138,15 +139,18 @@ struct CacheNode {
     CacheNode* left;      // +0x00
     CacheNode* right;     // +0x04
     CacheNode* parent;    // +0x08
+    unsigned   color;     // +0x0c
     char*      str;       // +0x10  (key: string begin)
     char*      strEnd;    // +0x14
+    char*      strCap;    // +0x18
+    unsigned   mAlloc;    // +0x1c
     unsigned   value;     // +0x20
     unsigned   deadline;  // +0x24
 };
-struct MutexLike {
-    EAMutexData mData;
+// Inherits Unlock (0x922270) from EA::Thread::Mutex; the by-value Lock below
+// keeps this receiver's own calling convention at the retail boundary.
+struct MutexLike : public EA::Thread::Mutex {
     void Lock(unsigned id);                         // 0x9221b0
-    void Unlock();                                  // 0x922270
     MutexLike(const void* name, bool recursive);    // 0x9222a0
     ~MutexLike();                                   // 0x922130
 };
@@ -171,6 +175,7 @@ struct LayoutCache {
     unsigned int  Resolve(const char* name);                                       // 0x0094d270
     unsigned int* FindCached(const char* name);                            // 0x0094d0e0 cached address of name, or 0
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
+    void*         Ctor();                                                          // 0x0094d230
     LayoutTree*   Tree() { return reinterpret_cast<LayoutTree*>(&mCacheEntryMap); }
 };
 extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
@@ -178,14 +183,23 @@ void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
 void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
+struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
 // eastl::rbtree<string,...> embedded at LayoutCache+0x0c.
 struct LayoutTree {
     struct InsertResult { CacheNode* mpNode; bool mbInserted;
         InsertResult(CacheNode* p, bool b) : mpNode(p), mbInserted(b) {} };
+    struct Iterator { CacheNode* mpNode; Iterator(CacheNode* pNode) : mpNode(pNode) {} };
     struct TrueType {};
-    InsertResult FindInsert(const void* pKey, TrueType bUnique); // 0x0094ce40
+
+    unsigned    m0;            // +0x00
+    CacheNode*  mpHeader[1];   // +0x04 header node (left/right/parent follow)
+    CacheNode*  mpBegin;       // +0x08 leftmost node
+    CacheNode*  mpRoot;        // +0x0c root node
+    unsigned    m10[3];        // +0x10 .. +0x18
+
+    InsertResult FindInsert(const LayoutKey* pKey, TrueType bUnique); // 0x0094ce40
+    Iterator DoInsertValueImpl(CacheNode* pPosition, const LayoutKey* pKey, bool bRight); // 0x0094cdb0
 };
-struct LayoutKey { const char* mpBegin; const char* mpEnd; };
 void* __cdecl EAThread_GetThreadTime();                     // 0x0094d340
 void* __cdecl FUN_00e847f0_(void* a, void* b);              // 0x00e847f0
 struct Owner {                   // the owning Socket seen from -8
@@ -194,9 +208,10 @@ struct Owner {                   // the owning Socket seen from -8
 };
 
 // Mutex used by the SSL stream helpers (EA::Thread::Mutex at 0x9221b0/0x922270).
-struct Mutex94_s0094eb50 {
+// Unlock (0x922270) is inherited from the real EA::Thread::Mutex; this derived
+// name is kept for the exported Fn0094eb50 signature and its by-pointer Lock.
+struct Mutex94_s0094eb50 : public EA::Thread::Mutex {
     int Lock(const void* p);                        // 0x009221b0
-    int Unlock();                                   // 0x00922270
 };
 extern "C" int g_lockArg;                           // 0x0143fe18
 
@@ -344,6 +359,55 @@ __declspec(noinline) bool Sockets_IPIsValid(const char* cp)   // retail calls it
     return inet_addr(cp) != (unsigned long)-1;
 }
 
+// eastl::Compare for char strings (0x005f7870) and the inlined string ordering.
+#pragma intrinsic(memcmp)
+__declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
+{
+    return memcmp(p1, p2, n);
+}
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+void* __cdecl eastl_RBTreeDecrement(void* node);      // 0x009215c0
+bool  __cdecl FUN_00812210(void* keyA, void* keyB);   // 0x00812210
+
+// @ 0x0094ce40
+// eastl rbtree's find-or-insert lower_bound walk: compare the string key with
+// each node, then either step to the predecessor or insert at the lower bound.
+LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
+{
+    CacheNode* pCurrent = mpRoot;
+    CacheNode* pLowerBound = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(pKey->mpBegin, pKey->mpEnd, pCurrent->str, pCurrent->strEnd) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->right : pCurrent->left;
+    }
+
+    CacheNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mpBegin)
+            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+        else {
+            const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
+            return InsertResult(it.mpNode, true);
+        }
+    }
+    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
+        const Iterator it(DoInsertValueImpl(pParent, pKey, false));
+        return InsertResult(it.mpNode, true);
+    }
+    return InsertResult(pLowerBound, false);
+}
+
 // @ 0x0094cf40
 LayoutCache::~LayoutCache()
 {
@@ -418,6 +482,28 @@ unsigned int* LayoutCache::FindCached(const char* name)
         RBTree1_eraseSys(&it, it);
     mMutex.Unlock();
     return 0;
+}
+
+// @ 0x0094d230
+extern "C" void FUN_009222a0();     // MutexLike constructor (0x9222a0)
+void* LayoutCache::Ctor()
+{
+    char* s = (char*)this;
+    *(int*)(s + 0x00) = 0;
+    *(unsigned*)(s + 0x04) = 0x2710;
+    *(unsigned*)(s + 0x08) = 0x1b7740;
+    *(volatile unsigned*)(s + 0x14) = 0;
+    volatile void** anchor = (volatile void**)(s + 0x10);
+    anchor[2] = 0;
+    anchor[3] = 0;
+    *(int*)(s + 0x18) = 0;
+    *(unsigned char*)(s + 0x1c) = 0;
+    *(int*)(s + 0x20) = 0;
+    anchor[0] = (void*)anchor;
+    *(void**)(s + 0x14) = (void*)anchor;
+    void* mutex = s + 0x28;
+    ((void(__thiscall*)(void*, const void*, int))FUN_009222a0)(mutex, 0, 1);
+    return s;
 }
 
 // @ 0x0094d270

@@ -15,6 +15,10 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "EA/DateTime/DateTime.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Messaging/Server.h"
 #include "EA/IO/FileUtil.h"
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
@@ -117,9 +121,6 @@ class IMessageServer {
 };
 }
 namespace SP {
-EA::IMessageServer* MessageServer();          // 0x0067dcc0
-}
-namespace SP {
 namespace Pollen {
 struct String8 {
   char* mpBegin;
@@ -174,7 +175,7 @@ namespace SP {
 namespace Pollen {
 struct D18 {
   char pad[8];
-  D18(int v);
+  D18(EA::DateTime::TimeFrame v) { ((EA::DateTime::DateTime*)pad)->Set(v); }
 };
 }
 }
@@ -440,7 +441,6 @@ struct PollinatorRequest {
   uint32_t mRefCount;   // +0x08
   char     mPayload[0x214 - 0x0c];  // +0x0c
 };
-void* __cdecl MessageServer_s0061_ecf0();                                                      // 0x67dcc0
 static inline void** Vt(void* p) { return *(void***)p; }
 typedef bool (__thiscall *FBool_V)(void*);
 typedef bool (__thiscall *FBool_VI)(void*, int);
@@ -701,19 +701,6 @@ struct IPropertyList {
 }
 namespace SP {
 namespace Pollen {
-struct IPropertyManager {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual void GetPropertyList(uint32_t group, uint32_t id, IPropertyList** ppList);  // +0x2c
-};
-}
-}
-namespace SP {
-namespace Pollen {
-IPropertyManager* PropertyManager();  // 0x0067de30
-}
-}
-namespace SP {
-namespace Pollen {
 extern "C" bool GetDirString(uint32_t id, void* dst, int flag) throw(...);
 }
 }
@@ -905,13 +892,13 @@ IPollenObject* IPollenObject::InitEvent(IPollenObject* a, IPollenObject* b)
 // @ 0x0061e250
 namespace SP { namespace Pollen {
 O96::O96(void* a, const void* b)
-: m0c(a), m10(0), m14(0), m18(1), m20(b) {}
+: m0c(a), m10(0), m14(0), m18(EA::DateTime::kTimeFrameUTC), m20(b) {}
 }}  // namespace SP::Pollen
 
 // @ 0x0061e2c0
 namespace SP { namespace Pollen {
 O96::O96(void* a, int b, int c, const void* d)
-: m0c(a), m10(b), m14(c), m18(1), m20(d) {}
+: m0c(a), m10(b), m14(c), m18(EA::DateTime::kTimeFrameUTC), m20(d) {}
 }}  // namespace SP::Pollen
 
 // @ 0x0061e330
@@ -1603,8 +1590,8 @@ void cFeedManager::Init()
 {
   mFlag69 = 1;
   EA::Messaging::IHandler_s0061_ecf0* h = this;
-  MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
-  MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
+  MsgListener(SP::MessageServer(), h, 0x44db12e, -9999);
+  MsgListener(SP::MessageServer(), h, 0x685f4af, -9999);
   if (((cFeedManager_s00a9_adf0*)this)->CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
   StartJob();
 }
@@ -1649,23 +1636,23 @@ bool cPollinatorPoller::Init()
   mUnk34 = 0;
   mpSelf = this;
   SetCallback((void*)0x00ed1cf0, this, 0);
-  AutoRefCount_s0061_fbd0<IPropertyList> props;
+  AutoRefCount_s0061_fbd0<SP::cPropertyList> props;
   PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, &props.AsOutParam());
   if (props.mpObject) {
-    IPropertyValue* value;
-    if (props.mpObject->GetProperty(0x609d3a2, &value) && value->mType == 10) mnTimeoutSecs = *((EA::Variant*)value)->GetUint32();
+    EA::Variant const* value;
+    if (props.mpObject->GetProperty(0x609d3a2, &value) && value->mTypeId == 10) mnTimeoutSecs = *value->GetUint32();
   }
   uint32_t secs = 300;
   if (props.mpObject) {
-    IPropertyValue* value;
-    if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mType == 10) secs = *((EA::Variant*)value)->GetUint32();
+    EA::Variant const* value;
+    if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mTypeId == 10) secs = *value->GetUint32();
   }
   SetPeriod(secs * 1000);
   if (GetDirString(0x60ba02f, mBuffer, 0)) {
-    EA::Messaging::IHandler_s0061_e250* h = (EA::Messaging::IHandler_s0061_e250*)mHandler;
-    MessageServer()->AddListener(h, 0x44db12e);
-    MessageServer()->AddListener(h, 0x60ba744);
-    MessageServer()->AddListener(h, 0x685f4af);
+    EA::Messaging::IHandler* h = (EA::Messaging::IHandler*)mHandler;
+    MessageServer()->AddHandler(h, 0x44db12e);
+    MessageServer()->AddHandler(h, 0x60ba744);
+    MessageServer()->AddHandler(h, 0x685f4af);
     WorkItemRef item;
     if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
       item.mp->mpFunc = (void*)WorkFn_61fad0;

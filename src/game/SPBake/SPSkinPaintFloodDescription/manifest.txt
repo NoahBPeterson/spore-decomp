@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Create@cSPSkinPaintFloodDescription_s0053_4cf0@nSPSkinner@@SAPAU12@PAVIStream@IO@EA@@H@Z  005354a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Write@cSPSkinPaintFloodDescription_s0053_4cf0@nSPSkinner@@SAXPBU12@PAVIStream@IO@EA@@@Z  00535700  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?SWARM_SPSkinPaintFloodAddCommands@@YAXPAUcICommandList@?A0x5ce1dae8@@0@Z  00535720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?SWARM_SPSkinPaintFloodAddCommands@@YAXPAUcICommandList@?A0x0555e090@@0@Z  00535720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??0cPaintVarEvalList_s0053_4cf0@nSPSkinner@@QAE@ABU01@@Z  00535c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??0Vec16@@QAE@ABU0@@Z  00535d00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??4T16@@QAEAAU0@ABU0@@Z  00537330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

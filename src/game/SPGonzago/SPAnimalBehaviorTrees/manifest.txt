@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Destroy@ServiceObj_s00ae_d550@@QAEPAXH@Z  00aed550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?GetService_s00ae_d4d0@@YAPAUService_s00ae_d4d0@@XZ  00aed4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7b290@@YA_NPAX0@Z  00d7b290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?IsDanceFinisher@SP@@YAMPAVcEditorGameObject@1@@Z  00d7a260  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

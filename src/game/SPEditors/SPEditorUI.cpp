@@ -1595,6 +1595,12 @@ void SP::cSPEditorUI_s005d_bd20::SetLoadDialogOptions(bool bUseDialog, int sourc
     mbLoadDialogOption = bFlag;
 }
 
+// @ 0x005dc310
+IWindow_s005d_bd20* EmitFindWindowByID(SP::cSPEditorUI_s005d_bd20* pUI, uint32_t id);
+#pragma inline_depth(0)
+IWindow_s005d_bd20* EmitFindWindowByID(SP::cSPEditorUI_s005d_bd20* pUI, uint32_t id) { return pUI->FindWindowByID(id); }
+#pragma inline_depth(254)
+
 // @ 0x005dc340
 void SP::cSPEditorUI_s005d_bd20::SetWindowVisibility(uint32_t id, bool bVisible)
 {

@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/IO/FileStream.h"
+#include "EA/IO/FileUtil.h"
 #include "EA/ResourceMan/PFHoleTable.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/IStream.h"
@@ -321,8 +322,6 @@ struct DatabasePackedFile : DBase1 {
     void Dispose();                                       // 0x8d8650
     bool Sync();                                          // 0x8d8b30
     bool FreeSpace(int pos, int size, int flag);          // 0x8d84d0
-    bool AllocSpace(int* pOut, int size);                 // 0x8d84a0
-    bool WriteRecordRaw(const void* buf, int pos, int size);   // 0x8d90e0
     bool ReadAt(void* dst, int pos, int size);            // 0x8d9050
     bool Decompress(int a, void* b, int c, int d, int e); // 0x8d8820
 
@@ -356,9 +355,7 @@ private:
 };
 } }
 extern "C" char  __cdecl FUN_00932580(void* buf, void* a);
-extern "C" char  __cdecl FUN_00931ff0(void* buf, void* path, int a);
 extern "C" char  __cdecl IO_File_Exists(void* buf);
-extern "C" char  __cdecl IO_File_Remove(const wchar_t* path);   // 0x00931fd0
 extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
 extern "C" char  __cdecl ReadRecordRaw(void* p0, void* p1, void* p2, void* p3);
 struct SortNode { char d[0xc]; unsigned key; };
@@ -619,7 +616,6 @@ extern "C" char  __cdecl CreateTempFile(wchar_t* name, const wchar_t* dir, const
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
-extern "C" char  __cdecl IO_File_Remove_s008d_c1a0(const wchar_t* path);                // 0x931fd0
 struct IAllocator {
     virtual void a0();                          // +0x00
     virtual void a1();                          // +0x04
@@ -1608,9 +1604,9 @@ bool DatabasePackedFile::WriteIndexRecord()
                 if (!ok) {
                     relocated = false;
                 } else {
-                    int pos = 0;
+                    long pos = 0;
                     IdxPos() = 0;
-                    ok = AllocSpace(&pos, mHeaderBlock.f[9]);
+                    ok = ((EA::ResourceMan::DatabasePackedFile*)this)->AllocateSpace(pos, mHeaderBlock.f[9]);
                     IdxPos() = pos;
                     if (!ok) {
                         mHeaderBlock.f[8] = 0;
@@ -1650,7 +1646,7 @@ void DatabasePackedFile::InitializeHoleTable()
         HoleA().Reset(0);
         HoleA().Insert(0, 0x60);
         if (mActive.mExtent & 8) {
-            WriteRecordRaw(kBusy, 0, 4);
+            ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(kBusy, 0, 4);
             mbFlag330 = true;
             mbIndexHasChanged = true;
             return;
@@ -1959,7 +1955,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
             int nAccess = mnAccessFlags;
             mActive.mExtent = (int)(nExtent & 0xfffffffe);
             if (((TFb0)(*(void***)this)[0x1c / 4])(this)) {
-                if (FUN_00931ff0(szPath, mPath.mpBegin, 1) == 0) {
+                if (EA::IO::File::Move(szPath, mPath.mpBegin, 1) == 0) {
                     ((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
                     cResult = 0;
                 } else {
@@ -1969,7 +1965,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
             mActive.mExtent = (int)nExtent;
         }
         if (IO_File_Exists(szPath) != 0)
-            IO_File_Remove(szPath);
+            EA::IO::File::Remove(szPath);
     }
     return cResult != 0;
 }
@@ -3306,7 +3302,7 @@ void PFRecordWrite::DeleteTempFile()
         fs->Close();
         wchar_t path[260];
         fs->GetPath(path, 0x104);
-        IO_File_Remove_s008d_c1a0(path);
+        EA::IO::File::Remove(path);
     }
 }
 

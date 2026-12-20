@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/Spui/_at_007f0000.cpp  ?FUN_007fd200@D_007fd200@@QAEXHH@Z  007fd200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  _FUN_007fd390  007fd390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?ReadSerItem@@YA_NPAUSerBuffer@@PAUC53@@PAUSerItem14@@@Z  007fd430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?SetParams@cSPUIBehaviorTimeFunctionRamp@@QAEXMMM@Z  007fd4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?v22@cSPUIBehaviorTimeFunctionRamp@@UAEMM@Z  007fd4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

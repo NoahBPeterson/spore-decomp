@@ -1,6 +1,8 @@
 // Functions near 0x00b20fb0 whose own source file is not known yet.
 #include <intrin.h>
 #include "types.h"
+#include "EA/COM/ClassId.h"
+#include "SP/cGameData.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/EditorPropertyListTypes.h"
 
@@ -20,7 +22,7 @@ struct cGameNounManager {
   uint8_t mUnused00[0x74];
   void*   mPrimaryNoun;                                   // +0x74
 
-  void* CreateNoun(int id);                               // 0x00b20c60
+  cGameData* CreateNoun(EA::COM::ClassId id);             // 0x00b20c60
   void  FUN_00b20fb0();                                   // 0x00b20fb0
 };
 
@@ -40,7 +42,7 @@ struct tGameDataVectorT {
 void SP::cGameNounManager::FUN_00b20fb0()
 {
   if (mPrimaryNoun == 0) {
-    void* noun = CreateNoun(0x2c21781);
+    void* noun = CreateNoun((EA::COM::ClassId)0x2c21781);
     void* old  = mPrimaryNoun;
     if (noun != old) {
       if (noun)

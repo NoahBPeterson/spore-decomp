@@ -88,3 +88,17 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?Activate@EventActivateSubobject@@QAE_NE@Z  007fb480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?ValidateDamped@DampedTimeFunction@@QAE_NXZ  007fd890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?DispatchWinMsg@BehaviorWinProcDispatcher@@QAE_NPAVIRefCount@COM@EA@@PAUWinEventMsg@@@Z  007fc600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007f9fe0@D_007f9fe0@@QAE_NXZ  007f9fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fa060@D_007fa060@@QAE_NXZ  007fa060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?f@C_7fc860@@QAEXHH@Z  007fc860  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?f@C_7fb0e0@@QAEXPAUSerItem_s007fb0e0@@@Z  007fb0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?f@C_7fb220@@QAEXPAUSerItem_s007fb0e0@@@Z  007fb220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?GetSerializationInfo@cSPUIPluginProc@@UAEXAAUSerInfo@UTFWin@EA@@@Z  007fbed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fc690@D_007fc690@@QAE_NH@Z  007fc690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fc790@D_007fc790@@QAE_NH@Z  007fc790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  _FUN_007fd2d0  007fd2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v22@cSPUIBehaviorTimeFunctionSmoothRamp@@UAEMM@Z  007fd5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ??0cSPUIBehaviorTimeFunctionDampedPeriodic@@QAE@_N@Z  007fd610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v12@cSPUIBehaviorTimeFunctionDampedPeriodic@@UAEX_N@Z  007fd6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?init_164b414@@YAXXZ  012f6d50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?init_154273c@@YAXXZ  012f6d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

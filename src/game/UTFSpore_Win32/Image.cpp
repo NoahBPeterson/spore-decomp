@@ -30,7 +30,6 @@ struct Ext {
     void  r2db_dtor();                                       // 0x00952F80 Renderable2DBuilder::~Renderable2DBuilder
     void  iba0();                                            // 0x00951BA0
 };
-int __fastcall Mutex_Unlock(void*);                          // 0x00922270
 struct VTab {
     virtual void  v00();
     virtual void  v04();
@@ -98,6 +97,9 @@ unsigned g_imageTableGuard_166b188 = 0;
 ImageTable* g_imageTablePtr_166b130 = 0;
 extern "C" void __cdecl ImageTableAtExit();  // 0x013c1110 the table's atexit destructor
 
+// @ 0x00957840
+const char* __stdcall FUN_00957840(int) { return "Image"; }
+
 // @ 0x00957b00
 void* __cdecl GetGlobalImageTable()
 {
@@ -120,10 +122,11 @@ void* __cdecl GetGlobalImageTable()
 // @ 0x00957bb0
 void ImageTable::Add(void* obj, uchar k)
 {
-    ((EA::Thread::Mutex*)this)->Lock((*(unsigned int const*)(g_14405d0)));
+    EA::Thread::Mutex* const pMutex = (EA::Thread::Mutex*)this;
+    pMutex->Lock((*(unsigned int const*)(g_14405d0)));
     ((SimpleVec*)&begin)->push_back((unsigned)obj + (unsigned)k);
     ((VTab*)obj)->v00();
-    Mutex_Unlock(this);
+    pMutex->Unlock();
 }
 
 // @ 0x00957c20
@@ -207,12 +210,13 @@ char __fastcall Fn00957c40(void* self)
 {
     PendingTable_00957c40* const table = (PendingTable_00957c40*)self;
     FixedEntryVector_00957c40 pending;
-    ((EA::Thread::Mutex*)self)->Lock((*(unsigned int const*)(g_14405d0)));
+    EA::Thread::Mutex* const pMutex = (EA::Thread::Mutex*)self;
+    pMutex->Lock((*(unsigned int const*)(g_14405d0)));
     if (!table->mEntries.empty()) {
         pending.assign(table->mEntries.begin(), table->mEntries.end());
         table->mEntries.clear();
     }
-    Mutex_Unlock(self);
+    pMutex->Unlock();
     unsigned* it = pending.begin();
     unsigned* const end = pending.end();
     for (; it != end; ++it) {

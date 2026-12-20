@@ -8,12 +8,15 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/cIConfigManager.h"
+#include "SP/SlotMessage.h"
 #include "SP/cISPEditorNameProvider.h"
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPEditorPageControls.h"
 #include "SP/cSPEditorPaintLikeThis.h"
 #include "SP/cSPNameGuard.h"
 #include "SP/cSPPaletteCategoryUI.h"
+#include "SP/Accessor.h"
 #include <new>
 #include <string.h>
 #include "EA/Messaging/AutoHandler.h"
@@ -37,6 +40,9 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
+extern "C" char g_13f7c8c[];  // 0x013f7c8c
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -216,25 +222,10 @@ class IHandlerRC_s005c_0c00 : public IHandler_s005c_0c00 {
 }
 namespace EA {
 namespace Messaging {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void PostMSG(uint32_t messageID, void* data, void* source);  // +0x14
-  PV(6) PV(7) PV(8)
-  virtual void AddHandler(IHandler_s005c_0c00* handler, uint32_t messageID);      // +0x24
-};
-}
-}
-namespace EA {
-namespace Messaging {
-}
-}
-namespace EA {
-namespace Messaging {
 class AutoHandler_s005c_0c00 {
  public:
-  IMessageServer* mpServer;    // +0x0
-  IHandler_s005c_0c00* mpHandler;         // +0x4
+  Server* mpServer;    // +0x0
+  IHandler* mpHandler;         // +0x4
   const uint32_t* mpIdArray;   // +0x8
   unsigned int mnIdArrayCount; // +0xc
   int mnPriority;              // +0x10
@@ -242,12 +233,12 @@ class AutoHandler_s005c_0c00 {
   ~AutoHandler_s005c_0c00() { RemoveHandlers(); }
   void RemoveHandlers() {
     if (mpServer) {
-      IMessageServer* const pServer = mpServer;
+      Server* const pServer = mpServer;
       mpServer = 0;
-      EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
-  void AddHandlers(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority) {
+  void AddHandlers(Server* server, IHandler* handler, const uint32_t* ids, unsigned int count, int priority) {
     mpServer = server;
     mpHandler = handler;
     mpIdArray = ids;
@@ -278,20 +269,13 @@ struct cDirectPropertyList_s005c_0c00 {
 };
 extern cDirectPropertyList_s005c_0c00* sAppProperties;
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
-}
-namespace SP {
 class IConfigManager {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual void SetValue(uint32_t id, int value);  // +0x2c
-  virtual int GetValue(uint32_t id);              // +0x30
-  PV(13) PV(14)
-  virtual void Save();                            // +0x3c
+  virtual int GetValue(uint32_t id);  // +0x30
+   virtual void Save();  // +0x34
 };
-}
-namespace SP {
-IConfigManager* ConfigManager();
 }
 namespace SP {
 class cPropertyList_s005c_0c00 {
@@ -341,11 +325,7 @@ class cSPUIAssetBrowserCallback_s005c_0c00 {
   virtual void OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key);
 };
 }
-namespace SP {
-namespace cSPUIAssetBrowser {
-void Launch(uint32_t type, cSPUIAssetBrowserCallback_s005c_0c00* callback, uint32_t flags);
-}
-}
+void __cdecl Launch(uint32_t type, uint32_t callback, uint32_t flags);  // 0x0064bc50
 namespace SP {
 class cISPPaletteItemUI_s005c_0c00 {
  public:
@@ -506,6 +486,7 @@ struct BehaviorMessage : public MessageData {
   BehaviorMessage() { _InterlockedExchange(&mRefCount, 0); }
   virtual ~BehaviorMessage();  // SlotMessage::Destruct (0x00421cf0)
 };
+__declspec(noinline) BehaviorMessage::~BehaviorMessage() { ((SlotMessage*)this)->Destruct(); }
 }
 namespace SP {
 struct PaintMessageFields {
@@ -592,7 +573,7 @@ namespace SP {
 void cSPEditorPaintLikeThis_s005c_0c00::LaunchSporepedia()
 {
   uint32_t type = sAppProperties->mpValues->mbGalacticAdventures ? 0x1701f8d6 : 0x55cace93;
-  cSPUIAssetBrowser::Launch(type, this, 0xad0e52);
+  Launch(type, (uint32_t)(cSPUIAssetBrowserCallback_s005c_0c00*)this, 0xad0e52);
 }
 }  // namespace SP
 
@@ -604,7 +585,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005c_0c00* wind
     return cSPPaletteItemUI_s005c_0c00::HandleUIMessage(window, message);
   const EA::UTFWin::Message_s005c_0c00* msg = (const EA::UTFWin::Message_s005c_0c00*)message;
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
-    if (sAppProperties->mpValues->mbGalacticAdventures && ConfigManager()->GetValue(0x604a561)) {
+    if (sAppProperties->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
       mShowingHint = 1;
       FUN_00809db0(g_SporepediaHintA, g_SporepediaHintB);
       return true;
@@ -669,6 +650,19 @@ void cSPEditorPaintLikeThis_s005c_0c00::Shutdown()
 }
 }  // namespace SP
 
+// @ 0x005c1280
+namespace SP {
+cPaletteItemMessage* ConstructPaletteItemMessage(cPaletteItemMessage* p) { return new (p) cPaletteItemMessage(); }
+}  // namespace SP
+
+// @ 0x005c12c0
+namespace SP {
+class cPaletteItemMessageD_s005c_0c00 : public cPaletteItemMessage {
+ public:
+  ~cPaletteItemMessageD_s005c_0c00() {}
+};
+}  // namespace SP
+
 // @ 0x005c1340
 namespace SP {
 void cSPEditorPaintLikeThis_s005c_0c00::OnAssetBrowserSelection(const EA::ResourceMan::Key_s005c_0c00& key)
@@ -680,7 +674,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::OnAssetBrowserSelection(const EA::Resour
   msg.mType = key.mType;
   msg.mPaintGroup = mPaintGroupId;
   msg.mpWindow = mWinThumbnail;
-  MessageServer()->PostMSG(0x57a4bc9, &msg, 0);
+  MessageServer()->MessageSend(0x57a4bc9, &msg, 0);
   if (key.mInstance)
     Release5();
 }
@@ -695,7 +689,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaletteItemMessage()
   msg.mMessageID = 0xb2e18705;
   if (mModelToPaintLikePaletteItem)
     msg.mpObject = (IWindow_s005c_0c00*)mModelToPaintLikePaletteItem->mIface.Cast(0xee3f516e);
-  MessageServer()->PostMSG(msg.mMessageID, &msg, 0);
+  MessageServer()->MessageSend(msg.mMessageID, &msg, 0);
 }
 }  // namespace SP
 
@@ -708,7 +702,209 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
   pData->mItemID = GetPaletteItem()->mID;
   pData->mGroup = mPaintGroupId;
   pData->mpWindow = mWinThumbnail;
-  MessageServer()->PostMSG(msg.mID, &msg, 0);
+  MessageServer()->MessageSend(msg.mID, &msg, 0);
+}
+}  // namespace SP
+
+// ---- helpers for SetModel / HandleMessage / Init (from slice s005c0c00) ----
+namespace EA {
+namespace ResourceMan {
+class IResourceManager_s005c_0c00 {
+ public:
+  PV(0) PV(1) PV(2)
+  virtual bool GetResource(const Key_s005c_0c00& key, void* result, int a, int b, int c, int d);
+};
+IResourceManager_s005c_0c00* GetManager_s005c_0c00();
+}  // namespace ResourceMan
+}  // namespace EA
+
+namespace eastl {
+class wstring_s005c_0c00 {
+ public:
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  wstring_s005c_0c00(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+  ~wstring_s005c_0c00() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      EASTL_allocator_deallocate(mpBegin);
+  }
+  void RangeInitialize(const wchar_t* p);
+  __declspec(noalias) void AllocateSelf(unsigned int n);
+};
+__declspec(noinline) void wstring_s005c_0c00::RangeInitialize(const wchar_t* s) {
+  const wchar_t* e = s;
+  while (*e != 0)
+    ++e;
+  unsigned int len = (unsigned int)(e - s);
+  unsigned int nSize = len * 2;
+  AllocateSelf(len + 1);
+  memcpy(mpBegin, s, nSize);
+  mpEnd = (wchar_t*)((char*)mpBegin + nSize);
+  *mpEnd = 0;
+}
+}  // namespace eastl
+
+namespace SP {
+struct cSPEditorStrings_s005c_0c00 {
+  char pad[0x1c];
+  const wchar_t* mpModelName;
+  void SetModelName(const wchar_t* name);
+};
+extern cSPEditorStrings_s005c_0c00* g_EditorStrings_s005c_0c00;
+struct cSPModelResource_s005c_0c00 { const wchar_t* GetName(); };
+class IPropertyManager_s005c_0c00 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+  virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, class cPropertyList_s005c_0c00*& result);
+};
+IPropertyManager_s005c_0c00* PropertyManager_s005c_0c00();
+static inline void* CastIface_s005c_0c00(IWindow_s005c_0c00* w, uint32_t id) { return w ? w->Cast(id) : 0; }
+void* TooltipAlloc_s005c_0c00(unsigned int size, unsigned int align, const char* name, void* allocator);
+void* GetUIAllocator_s005c_0c00();
+struct LayoutKey_s005c_0c00 : EA::ResourceMan::Key {
+  LayoutKey_s005c_0c00(unsigned int i, unsigned int t, unsigned int g) {
+    mType = t;
+    mGroup = g;
+    mInstance = i;
+  }
+};
+static const uint32_t sPaintLikeThisMessages_s005c_0c00[2] = {0x57a4bc9, 0x604efa1};
+}  // namespace SP
+
+// @ 0x005c1570
+namespace SP {
+void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005c_0c00& key)
+{
+  if (mModelChosen && key.mInstance == 0)
+    return;
+  mModelKey = key;
+  if (key.mInstance) {
+    mModelToPaintLikePaletteItem->Init(&mModelKey, 0, 0);
+    mModelChosen = true;
+    if (mWinRolloverCatcher)
+      mWinRolloverCatcher->SetFlag(1, true);
+    if (mBtnLoadTray) {
+      mBtnLoadTray->SetFlag(1, false);
+      mBtnLoadTray->SetFlag(2, false);
+    }
+    if (mWinRoot)
+      mWinRoot->SetFlag(1, true);
+    if (mWinLoadHighlight)
+      mWinLoadHighlight->SetFlag(1, true);
+    SetImage(mModelKey);
+    if (mTooltip) {
+      eastl::wstring_s005c_0c00 oldName(g_EditorStrings_s005c_0c00->mpModelName);
+      cString text;
+      EA::ResourceMan::Key_s005c_0c00 resKey = mModelKey;
+      resKey.mType = 0x30bdee3;
+      EA::AutoRefCount_s005c_0c00<cPropertyList_s005c_0c00> resource;
+      EA::ResourceMan::IResourceManager_s005c_0c00* rm = EA::ResourceMan::GetManager_s005c_0c00();
+      if (rm->GetResource(resKey, &resource.AsOutParam(), 0, 0, 0, 0)) {
+        cSPModelResource_s005c_0c00* model = (cSPModelResource_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)resource.mpObject, 0x30bdee3);
+        cSPEditorStrings_s005c_0c00* strings = g_EditorStrings_s005c_0c00;
+        strings->SetModelName(model->GetName());
+      }
+      text.Load(0xc0152a6d, 0x5af4a05, 0);
+      cSPUITooltipWinProc_s005c_0c00* tip = (cSPUITooltipWinProc_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)mTooltip.mpObject, 0x3796ce5);
+      tip->SetText(text.c_str(), (void*)-1, 1);
+      g_EditorStrings_s005c_0c00->SetModelName(oldName.mpBegin);
+    }
+  } else {
+    mModelChosen = false;
+    if (mWinRolloverCatcher)
+      mWinRolloverCatcher->SetFlag(1, false);
+    if (mBtnLoadTray) {
+      mBtnLoadTray->SetFlag(1, true);
+      mBtnLoadTray->SetFlag(2, true);
+    }
+    if (mWinRoot)
+      mWinRoot->SetFlag(1, false);
+    if (mWinLoadHighlight)
+      mWinLoadHighlight->SetFlag(1, false);
+    if (mTooltip) {
+      cString text;
+      text.Load(0xc0152a6d, 0x5af4a04, 0);
+      cSPUITooltipWinProc_s005c_0c00* tip = (cSPUITooltipWinProc_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)mTooltip.mpObject, 0x3796ce5);
+      tip->SetText(text.c_str(), (void*)-1, 1);
+    }
+    SetIsSelected(false);
+  }
+}
+}  // namespace SP
+
+// @ 0x005c1870
+namespace SP {
+bool cSPEditorPaintLikeThis_s005c_0c00::HandleMessage(uint32_t messageID, void* message)
+{
+  if (messageID == 0x57a4bc9) {
+    ModelChosenMessage* msg = (ModelChosenMessage*)message;
+    if (msg->mpWindow == mWinThumbnail) {
+      EA::ResourceMan::Key_s005c_0c00 key(msg->mInstance, msg->mType, msg->mGroup);
+      if (msg->mPaintGroup == mPaintGroupId || msg->mPaintGroup == 0xffffffff)
+        SetModel(key);
+    }
+    return false;
+  }
+  if (sAppProperties->mpValues->mbGalacticAdventures && messageID == 0x604efa1) {
+    uint32_t button = ((uint32_t*)message)[2];
+    if (button == 0x1510d07)
+      return false;
+    if (mShowingHint == 1) {
+      switch (button) {
+        case 0x5107b17:
+          ((IConfigManager*)ConfigManager())->SetValue(0x604a561, 0);
+          ((IConfigManager*)ConfigManager())->Save();
+        case 0x5107b1a:
+          mShowingHint = 0;
+          break;
+      }
+      LaunchSporepedia();
+    }
+    return false;
+  }
+  return cSPPaletteItemUIOneClickPaint_s005c_0c00::HandleMessage(messageID, message);
+}
+}  // namespace SP
+
+// @ 0x005c1960
+namespace SP {
+void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IWindow_s005c_0c00* parent, int a, void* palette)
+{
+  if (parent) {
+    if (palette)
+      mModelType = ((uint32_t*)palette)[0x2c / 4];
+    mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
+    mLayout->Init(LayoutKey_s005c_0c00(0x6d7fbf32, 0x510a95b, 0x40464100), true, 0x5b598fa);
+    mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
+    mBtnLoadMain = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x4a1cb70, true);
+    mWinRolloverCatcher = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x4a1cb6d, true);
+    mBtnLoadTray = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5ca82b7, true);
+    mWinRoot = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cab74a, true);
+    mWinBackground = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cb24da, true);
+    mWinLoadHighlight = (IWindow_s005c_0c00*)mLayout->FindWindowByID(0x5cb2c81, true);
+    cSPPaletteItemUIOneClickPaint_s005c_0c00::Init(info, mBtnLoadMain, a, palette);
+    mAutoHandler.AddHandlers(MessageServer(), (EA::Messaging::IHandler*)(EA::Messaging::IHandlerRC_s005c_0c00*)this, sPaintLikeThisMessages_s005c_0c00, 2, 0);
+    const EA::ResourceMan::Key_s005c_0c00& infoKey = info->mKey;
+    PropertyManager_s005c_0c00()->GetPropertyList(infoKey.mInstance, infoKey.mGroup, mPropList.AsOutParam());
+    EA::ResourceMan::Key_s005c_0c00 emptyKey(0, 0, 0);
+    SetModel(emptyKey);
+    cString text;
+    text.Load(0xc0152a6d, 0x5af4a04, 0);
+    void* mem = TooltipAlloc_s005c_0c00(0x68, 4, "UI/Tooltip", GetUIAllocator_s005c_0c00());
+    mTooltip = mem ? new (mem) cSPUITooltipWinProc_s005c_0c00(L"Tooltips", 0x3754e6c, text.c_str(), (float*)&emptyKey, 0,
+                                                   (const wchar_t*)g_13f7c8c, 0)
+                   : 0;
+    mBtnLoadMain->AddWinProc(mTooltip);
+    mBtnLoadTray->AddWinProc(mTooltip);
+    mBtnLoadTray->AddWinProc(this);
+    mWinRolloverCatcher->AddWinProc(this);
+    mReadyForMessages = true;
+    mModelToPaintLikePaletteItem = new ("Editor", 0, 0, 0, 0) cSPPaletteItem_s005c_0c00();
+    mModelToPaintLikePaletteItem->Init(&infoKey, 0, 0);
+    mWinThumbnail = (IWindow_s005c_0c00*)(cSPPaletteItem_s005c_0c00*)mModelToPaintLikePaletteItem;
+  }
 }
 }  // namespace SP
 

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/Spui/SPUIStdDrawable.cpp  ?QueryInterface@cSPUIStdDrawableImageInfo_s00830430@@QAEPAXI@Z  00830430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStdDrawable.cpp  @FUN_008310a0@12  008310a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?FillDefaults@@YAXPAUcDropShadowDescriptor@UTFWin@EA@@PBU123@@Z  00830380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?CreateImageInfo@ComFactoryRegistry@@QAEPAUStdDrawableImageInfo@@IPAV?$AutoRefCount@UStdDrawableImageInfo@@@COM@EA@@HH@Z  008304c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStdDrawable.cpp  ?RefreshImageInfoShadows@@YAXPAUStdDrawableImageInfo@@@Z  008306a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

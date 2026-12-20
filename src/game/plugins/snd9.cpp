@@ -60,7 +60,6 @@ namespace audio {
 namespace core {
 class System_s0113_88f0 { public:
     char pad00[0x20]; char* mpCommandBuffer; char pad24[0x90]; unsigned int mCommandIndex; // +0xb4
-void* Alloc(int size, const char* name, int align, int alloc);
 void Free(void* p, int alloc);
 void RemoveTimer(TimerHandle_s0113_88f0* t);
 int Lock();
@@ -201,7 +200,7 @@ bool __cdecl FUN_01138ec0(void* self)
         ((TimerHandle_01138ec0*)((char*)self + 0x24))->Construct();
     }
     A<u8>(self, 0x68) = 0;
-    void* buf = A<System_s0113_88f0*>(self, 4)->Alloc(0x1800, "rw::audio::core::Snd9Service::mpMixBufStart", 0x80, 0);
+    void* buf = A<System*>(self, 4)->Alloc(0x1800, "rw::audio::core::Snd9Service::mpMixBufStart", 0x80, 0);
     A<int>(self, 0x3c) = (int)buf;
     if (!buf) return false;
     A<int>(self, 0x40) = (int)((char*)buf + 0x400);

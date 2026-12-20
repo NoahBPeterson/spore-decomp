@@ -890,6 +890,57 @@ uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
     return best;
 }
 
+// Expand a 565 endpoint to 888 with the low bits replicated (used by the block mapper).
+static inline uint32_t Expand565_s007ad810(uint32_t c)
+{
+    uint8_t r5 = (uint8_t)((c >> 11) << 3);
+    uint32_t r = (c >> 13 & 7) | r5 | 0xffffff00u;
+    uint8_t g6 = (uint8_t)((c >> 5) << 2);
+    uint32_t rg = (r << 8) | (c >> 9 & 3) | g6;
+    uint8_t b5 = (uint8_t)(c << 3);
+    return (rg << 8) | (c >> 2 & 7) | b5;
+}
+
+// @ 0x007ad810
+// Original: LTCG custom register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax).
+// Written here with an all-stack cdecl signature, so the bytes cannot match; behaviour is the same.
+// The cache is a 256-entry array of keys preceded by a count in the first dword.
+extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels, uint32_t threshold)
+{
+    uint32_t key = c1 << 16 | c0;
+    int n = (int)map[0];
+    int i = 0;
+    if (0 < n) {
+        do {
+            if (map[1 + i] == key)
+                return 0x7fffffff;
+            i++;
+        } while (i < (int)map[0]);
+        n = (int)map[0];
+    }
+    if (n < 0x100) {
+        map[1 + n] = key;
+        map[0] = (uint32_t)(n + 1);
+    }
+    __declspec(align(8)) uint32_t colors[2];
+    colors[0] = Expand565_s007ad810(c1);
+    colors[1] = Expand565_s007ad810(c0);
+    uint32_t err = 0;
+    int a = 0;
+    do {
+        int b = 0;
+        do {
+            err += TryMapPixel(*pixels, colors);
+            if (threshold < err)
+                return err;
+            b++;
+            pixels++;
+        } while (b < 4);
+        a++;
+    } while (a < 4);
+    return err;
+}
+
 // Sum of the two 32-bit lanes of a pmaddwd result.
 static inline uint32_t LaneSum(__m64 d)
 {
@@ -1521,6 +1572,40 @@ Endpoint* CopyBackwardEndpointRange(Endpoint* first, Endpoint* last, Endpoint* d
     return dest;
 }
 
+// @ 0x007af490
+// eadxt: compress `nblocks` 4x4 blocks of 32-bit pixels (rows `stride` bytes apart) into DXT blocks.
+// flags: 0x100 = DXT3 explicit alpha, 0x200 = DXT5 interpolated alpha, nonzero = punch-through/alpha
+// mapping; quality < 10 uses the fast endpoint mapper, otherwise the endpoint search.
+void __cdecl eadxt(void* dstVoid, const void* srcVoid, int stride, int count, int mode, int quality)
+{
+    uint8_t* dst = (uint8_t*)dstVoid;
+    const uint8_t* src = (const uint8_t*)srcVoid;
+    uint32_t flags = (uint32_t)mode;
+    for (int i = 0; i < count; ++i) {
+        uint32_t block[16];
+        EndpointColors mm;
+        ExtractAlphaMinMaxMMX(src, stride, (__m64*)block, mm.v);
+        if (flags & 0x100) {
+            PackAlpha4BitBlock((const uint8_t*)block, dst, 0x10);
+            dst += 8;
+        } else if (flags & 0x200) {
+            InterpolatedAlphaBlock((int)(mm.v[1] >> 24), (int)(mm.v[0] >> 24), (const uint8_t*)block, dst);
+            dst += 8;
+        }
+        if (quality < 10 && flags != 0) {
+            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8) != 0)
+                RefineMinMaxColors(block, mm.v);
+            MapDXTBlock(block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
+        } else {
+            uint32_t e0, e1;
+            mm.findendpoints(block, &e0, &e1, (int)flags, quality);
+            MapBlock(block, dst, e0, e1, (int)flags);
+        }
+        src += 0x10;
+        dst += 8;
+    }
+}
+
 // @ 0x007af720
 bool DxtImage::WriteStream(int unused)
 {
@@ -1789,9 +1874,57 @@ bool cRowJobData::StepUp(CJob* job)
     return job->Continuation((void*)&StepMipmapCallback, this);
 }
 
-// 0x007b02f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007b02f0/s007b02f0.cpp
-SP::cTexturePreload::~cTexturePreload()
-{}
+// Material/vector vtables and the reference-release helper used by the lifted destructor.
+extern "C" unsigned char g_013eb938[];                                       // @ 0x013eb938
+extern "C" unsigned char g_013ef094[];                                       // @ 0x013ef094
+extern "C" unsigned char g_0140fc28[];                                       // @ 0x0140fc28
+extern "C" unsigned char g_0140fc2c[];                                       // @ 0x0140fc2c
+struct C_0070f520 { int FUN_0070f520(unsigned int, unsigned int); };         // @ 0x0070f520
+extern "C" int __cdecl FUN_00f47380(...);                                    // @ 0x00f47380
+
+// @ 0x007b02f0
+extern "C" void __fastcall FUN_007b02f0(char* self, int edx_unused)
+{
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1022;
+    t1002 = (int)((int)(self));
+    t1004 = (int)(t1002 + (int)32);
+    *(int*)((char*)(t1002)) = (int)((int)g_0140fc2c);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_0140fc28);
+    t1005 = (int)(*(int*)((char*)(t1004) + 4));
+    t1006 = (int)(*(int*)((char*)(t1004)));
+    t1007 = (int)(t1004);
+    ((C_0070f520*)(t1007))->FUN_0070f520((unsigned int)(t1006), (unsigned int)(t1005));
+    t1011 = (int)(*(int*)((char*)(t1004)));
+    if (t1011 != (int)0) {
+        if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1011));
+        }
+    }
+    t1015 = (int)(*(int*)((char*)(t1002) + 16));
+    t1016 = (int)(*(int*)((char*)(t1002) + 12));
+    t1017 = (int)(t1002 + (int)12);
+    t1018 = (int)(t1017);
+    ((C_0070f520*)(t1018))->FUN_0070f520((unsigned int)(t1016), (unsigned int)(t1015));
+    t1022 = (int)(*(int*)((char*)(t1017)));
+    if (t1022 != (int)0) {
+        if ((int)*(int*)((char*)(t1022) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1022));
+        }
+    }
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    return;
+}
 
 // @ 0x007b03e0
 ImageVector* ImageVector::ScalarDelete(unsigned int flags)
@@ -2332,6 +2465,15 @@ bool TexPreload::MoveReady()
         self->mQueue.pop_back();
     }
     return true;
+}
+
+// @ 0x007b1af0
+void TexPreload::Push(SP::cTextureInstance* raw)
+{
+    if (raw) {
+        RefPtr<SP::cTextureInstance> t(raw);
+        mQueue.push_back(raw, t);
+    }
 }
 
 // @ 0x007b1bb0

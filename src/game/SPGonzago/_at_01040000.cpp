@@ -20,6 +20,8 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
@@ -138,13 +140,12 @@ struct cItemOwner {
     }
 };
 }
-namespace SP {
-struct cPlayerInventory {
-    cItemOwner* mpOwner;                                   // +0x00
+// cSPPlayerInventory is forward-declared in SP/cSPSimulatorSpaceGame.h; this gives it its layout.
+struct cSPPlayerInventory {
+    SP::cItemOwner* mpOwner;                               // +0x00
     uint32_t mPad04[0x30 / 4];                             // +0x04
-    cEmbeddedSource mKeySource;                            // +0x34
+    SP::cEmbeddedSource mKeySource;                        // +0x34
 };
-}
 namespace SP {
 struct cLocatedNoun {
     uint32_t mPad00[0x120 / 4];                            // +0x00
@@ -206,9 +207,6 @@ struct cTriggerMgr {
 };
 }
 namespace SP {
-cGameNounManager_s0104_4360* __cdecl NounManager();                   // 0x00b3d300
-}
-namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
@@ -219,9 +217,6 @@ Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* fa
                                               const Vector3* up); // 0x0069b600
 }
 namespace SP {
-cTriggerMgr* __cdecl GetTriggerMgr();                      // 0x00b3d4d0
-}
-namespace SP {
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
@@ -230,22 +225,16 @@ namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
 }
 namespace SP {
-void* __cdecl GameTimeManager();                           // 0x00b3d3d0
+class cGameTimeManager;
+cGameTimeManager* __cdecl GameTimeManager();               // 0x00b3d380
 }
 namespace SP {
 extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
-struct cSPSimulatorSpaceGame {
-    void* mpVtable;                                        // +0x00
-    cPlayerInventory* GetPlayerInventory();                // 0x00a1ad60
-    float GetMaxZ();                                       // 0x00ffbfd0
-};
-}
-namespace SP {
 static __forceinline bool TravelToSystem(uint32_t actionId)
 {
-    cGameNounManager_s0104_4360* nouns = NounManager();
+    cGameNounManager_s0104_4360* nouns = (cGameNounManager_s0104_4360*)NounManager();
     NounQueryResult* result = nouns->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0,
         (void*)0x00b1e500, (void*)0x018c43e8);
@@ -253,7 +242,7 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
         return false;
 
     void* simulator = GetUFOSimulator();
-    cPlayerInventory* inventory = ((cSPSimulatorSpaceGame*)simulator)->GetPlayerInventory();
+    cSPPlayerInventory* inventory = ((cSPSimulatorSpaceGame*)simulator)->GetPlayerInventory();
     void* key = inventory->mKeySource.GetKey();
     cLocatedNoun* noun = (cLocatedNoun*)FUN_00ac9310(&result->mVector, key, 0);
     if (!noun)
@@ -302,7 +291,7 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
     CamInfo info;
     cActionTarget target;
     info.init(noun->mPositionSource.GetPosition(), &orientation);
-    GetTriggerMgr()->PostAction(actionId, &target, 0);
+    ((cTriggerMgr*)TribeRelationshipManager())->PostAction(actionId, &target, 0);
     return true;
 }
 }
@@ -310,71 +299,9 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t kEmptyString16[];                          // 0x013ec468 (L"")
-struct Property
-{
-	uint8_t pad[0x12];
-	uint16_t mType;                                            // +0x12
-	int* GetInt();                                             // 0x0041e990
-};
-struct cPropertyList
-{
-	virtual int AddRef();                                      // +0x00
-	virtual int Release();                                     // +0x04
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-	virtual bool GetProperty(uint32_t hash, Property** out);   // +0x24
-};
-namespace EA {
-template <typename T>
-class AutoRefCount_s0104_9040
-{
-public:
-	T* mpObject;
-	AutoRefCount_s0104_9040() : mpObject(0) {}
-	~AutoRefCount_s0104_9040() { if (mpObject) mpObject->Release(); }
-	T* operator->() const { return mpObject; }
-	operator T*() const { return mpObject; }
-	AutoRefCount_s0104_9040& operator=(T* p)
-	{
-		if (p != mpObject)
-		{
-			T* const old = mpObject;
-			if (p)
-				p->AddRef();
-			mpObject = p;
-			if (old)
-				old->Release();
-		}
-		return *this;
-	}
-};  // namespace EA
-}
-class cPropertyManager
-{
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-	virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID,
-	                             EA::AutoRefCount_s0104_9040<cPropertyList>& out);   // +0x2c
-};
-cPropertyManager* PropertyManager();                          // 0x0067de30
 struct cTerraformTuning
 {
-	EA::AutoRefCount_s0104_9040<cPropertyList> mPropList;                 // +0x00
+	EA::AutoRefCount<SP::cPropertyList> mPropList;                 // +0x00
 	void Init();                                               // 0x01049a20
 	int GetMaxBuildingsForT1Colony();                          // 0x01049e70
 	int GetMaxBuildingsForT2Colony();                          // 0x01049eb0
@@ -764,7 +691,7 @@ bool __cdecl FUN_01044920()
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
             if (inventory->HasItem(gInterplanetaryDriveItemId) && !((char*)GetUFOSimulator())[0x20]) {
-                SubsystemVec* vec = NounManager()->GetSubsystemVec(g_142db2a);
+                SubsystemVec* vec = ((cGameNounManager_s0104_4360*)NounManager())->GetSubsystemVec(g_142db2a);
                 ISubsystem_1044920** it = (ISubsystem_1044920**)vec->mpBegin;
                 ISubsystem_1044920** last = (ISubsystem_1044920**)vec->mpEnd;
                 for (; it != last; ++it) {
@@ -782,7 +709,7 @@ bool __cdecl FUN_01044920()
 // @ 0x01049a20
 void cTerraformTuning::Init()
 {
-	PropertyManager()->GetPropertyList(0xa6d1bc70, 0x2ae0c7e, mPropList = 0);
+	SP::PropertyManager()->GetPropertyList(0xa6d1bc70, 0x2ae0c7e, mPropList.AsPPTypeParam());
 }
 
 // @ 0x01049f50

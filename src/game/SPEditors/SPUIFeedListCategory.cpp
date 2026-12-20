@@ -5,6 +5,9 @@
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "eastl/sort.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
@@ -157,7 +160,7 @@ struct IWindow {
 struct AudioAT {
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
     virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
-    virtual void* Slot20();                           // 0x20
+    virtual uint32_t Slot20();                        // 0x20
 };
 
 struct WindowManager {
@@ -175,7 +178,6 @@ struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
-void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 extern "C" void* __cdecl FUN_005c2570(void* p) throw(...);                          // 0x005c2570 interface_cast
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
 // bases per SP/cSPUIFeedListCategory.h: EA::Messaging::IHandlerRC (+0), EA::UTFWin::IWinProc (+4)
@@ -241,7 +243,6 @@ static void AssignRef(AutoRefCountT& slot, FeedItem* p) {
 // ---- items of slice s00663be0 end
 
 // ---- items of slice s00664c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
 extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
 extern "C" void  FUN_00b2af00(int* a, int* b);
 extern "C" void  FUN_006664f0(void* p);
@@ -250,7 +251,6 @@ extern "C" void __fastcall FUN_00669410(void* item);   // 0x00669410 (thiscall, 
 extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
 extern "C" void  FUN_00665000(void*, void*, void*);
 extern "C" void  FUN_00665050(void*, void*, void*);
-extern "C" void  FUN_00664ad0(void*, int, int, int);
 extern "C" char  GetPropertyAsText(void* obj, int k, void* out) throw(...);
 extern "C" char  FUN_006a0ae0(void* obj, int k, void** ptr, int* count);
 typedef void(__thiscall* FnP)(void*);
@@ -497,9 +497,9 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
     bool nv = (m98 == 0);
     m98 = nv;
     void* at = GetSystemAT();
-    void* r = at ? ((AudioAT*)at)->Slot20() : 0;
+    uint32_t r = at ? ((AudioAT*)at)->Slot20() : 0;
     uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
-    SP_KillSetiEffects(id, r);
+    RecordEvent2(id, r);
     if (m7c) {
         IWindow* b = (IWindow*)FUN_005c2570(&m7c);
         b->SetStateFlag(4, nv);
@@ -879,8 +879,15 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     _ReadWriteBarrier();
     void* a = *(void**)(p + 0xd4);
     if (a) (*(FnP)Vslot(a, 8))(a);
-    void* h = *(void**)(p + 0xbc);
-    if (h) { *(void**)(p + 0xbc) = 0; EA_Messaging_RemoveHandler(h, *(void**)(p + 0xc0), *(void**)(p + 0xc4), *(void**)(p + 0xc8), *(void**)(p + 0xcc)); }
+    EA::Messaging::Server* h = *(EA::Messaging::Server**)(p + 0xbc);
+    if (h) {
+        *(void**)(p + 0xbc) = 0;
+        EA::Messaging::IHandler* a = *(EA::Messaging::IHandler**)(p + 0xc0);
+        unsigned int const* b = *(unsigned int const**)(p + 0xc4);
+        unsigned int c = *(unsigned int*)(p + 0xc8);
+        int d = *(int*)(p + 0xcc);
+        EA::Messaging::RemoveHandler(h, a, b, c, d);
+    }
     a = *(void**)(p + 0xb8); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) operator delete[](a);
     ((C_00ae6970*)(p + 0x88))->Run();
@@ -1037,7 +1044,7 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
 
 
 // @ 0x00665210
-void FUN_00665210(void* first, void* mid, void* last, void* cmp)
+void FUN_00665210(AutoRefCountT* first, AutoRefCountT* mid, AutoRefCountT* last, void* cmp)
 {
     FUN_00665000(first, mid, cmp);
     while (mid < last) {
@@ -1054,9 +1061,9 @@ void FUN_00665210(void* first, void* mid, void* last, void* cmp)
             }
         }
         if (less) {
-            FUN_00664ad0(first, 0, ((char*)mid - (char*)first) >> 2, 0);
+            adjust_heap(first, 0, ((char*)mid - (char*)first) >> 2, 0, *mid, AlphabeticalFeedSort());
         }
-        mid = (char*)mid + 4;
+        ++mid;
     }
     FUN_00665050(first, mid, cmp);
 }

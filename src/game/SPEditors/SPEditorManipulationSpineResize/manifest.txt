@@ -7,7 +7,9 @@
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?DoOnMouseDown@cSPEditorManipulationSpineResize@SP@@QAE_NMMH@Z  005b8230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?DoNukeSubtree@BlockLimbMap@eastl@@QAEXPAUrbtree_node_s005b_7460@2@@Z  005b8250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?clear@BlockLimbMap@eastl@@QAEXXZ  005b8310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$quick_sort_impl@PAMH@eastl@@YAXPAM0H@Z  005b8410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??1cSPEditorManipulationSpineResize@SP@@UAE@XZ  005b84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ??$quick_sort@PAM@eastl@@YAXPAM0@Z  005b8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?HighlightDeleteBlockers@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE_NPAVcSPEditorBlock_s005b_85d0@2@@Z  005b8f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?Update@cSPEditorManipulationSpineResize_s005b_85d0@SP@@UAEXM@Z  005b9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GetPileList@cSPEditorManipulationSpineResize_s005b_ccc0@SP@@QAE?AUcSPEditorPileList@@XZ  005bdc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

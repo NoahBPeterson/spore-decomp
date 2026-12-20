@@ -21,6 +21,7 @@ extern "C" char g_140e698[];
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
@@ -497,9 +498,8 @@ extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b)
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
-struct Matrix3 {
-    float rows[9];
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+static inline void AssignMatrix(Matrix3& dst, const Matrix3& src) throw() { dst.Assign(src); }
 struct TransformPose {
     short flags;                                              // +0x00
     short id;                                                 // +0x02
@@ -590,10 +590,7 @@ extern "C" float DAT_01485720;                           // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
-struct Matrix3_s0077_6730 {
-    float m[9];
-    void Assign(const Matrix3_s0077_6730* src) throw();   // 0x41cb40
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3_s0077_6730;
 struct Xform {
     uint16_t a, b;
     float    pos[3];
@@ -960,13 +957,7 @@ struct ArenaObject {
 extern D3DDevice* g_d3dDevice;                  // 0x016f89d0
 extern VertexDescriptor* g_vertexDescriptor;    // 0x016f65a0
 DrawState* g_drawState = 0;                  // 0x016f65b8
-struct EAIOStream;
-namespace EA {
-namespace IO {
-int ReadInt32(void* stream, void* data, int count, int flags);
-}
-}
-int gfxRead(void* stream, void* data, int count);                        // 0x0093a6c0
+typedef EA::IO::IStream EAIOStream;
 struct cShaderBase_s0077_76f0;
 extern void* ShaderConstruct(cShaderBase_s0077_76f0* self, void* key, unsigned int flags,
                              unsigned int geom, unsigned int elem,
@@ -983,7 +974,7 @@ struct cShaderBase_s0077_76f0 {
     unsigned char m_pad14[0x28];      // +0x14
     int m_refCount;                   // +0x3c
     unsigned char m_pad40[4];         // +0x40
-    unsigned int m_nameFlags;         // +0x44
+    int32_t m_nameFlags;              // +0x44
 
     bool Write(EAIOStream* io);  // 0x00777760 (cShaderBase::Write)
     bool Read(EAIOStream* io, void* key, unsigned int reserved);
@@ -1357,6 +1348,27 @@ void uninit_fill_n30(Elem30* dest, unsigned int n, const Elem30& value)
     for (; n > 0; --n, ++currentDest)
         ::new (currentDest) Elem30C((const Elem30C&)value);
 }
+
+// ---- items migrated from slice s0076ed30 ----
+#include "eastl/memory.h"
+// the 0xa8 render-target job record (float flavour)
+// @ 0x0076f7c0
+struct __declspec(align(16)) JobRecordF {
+    char  c;            // +0x00
+    float a, b, d;      // +0x04
+    __m128 v[8];        // +0x10
+    float x, y, z, w, p, q;  // +0x90
+    JobRecordF(const JobRecordF& o);
+};
+JobRecordF::JobRecordF(const JobRecordF& o)
+{
+    c = o.c; a = o.a; b = o.b; d = o.d;
+    for (int i = 0; i < 8; ++i) v[i] = o.v[i];
+    x = o.x; y = o.y; z = o.z; w = o.w; p = o.p; q = o.q;
+}
+
+// @ 0x00770140
+template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);
 
 // @ 0x00770180
 __declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare)
@@ -1895,7 +1907,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
         pose.qy = g_poseQuatY;
         pose.qz = g_poseQuatZ;
         pose.qw = g_realOne;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&pose.matrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_bindMatrix)));
+        pose.matrix.Assign(*(const Matrix3*)g_bindMatrix);
 
         Elem7c elem;
         Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
@@ -1978,7 +1990,7 @@ void ShaderPreviewB::Destroy()
 cShaderPreviewA::cShaderPreviewA() : scaleFlags(0), pad17a(0), v17c(g_vec3)
 {
     scale = 1.0f;
-    mat.Assign(&g_identity3);
+    AssignMatrix(mat, g_identity3);
     f1b8 = 1.0f;
     res1b0 = 0; res1b4 = 0;
     mode1bc = -1;
@@ -2003,7 +2015,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
-        xf.m.Assign(&g_identityB);
+        AssignMatrix(xf.m, g_identityB);
         ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
         ((cViewerOps*)viewer)->SetBasisPtr(&xf);
@@ -2283,11 +2295,11 @@ bool cShaderPreviewB::SetSlot(int mode, uint32_t k0, uint32_t k1, int* pNext)
 bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserved)
 {
     (void)reserved;
-    unsigned int geom;
-    unsigned int flags;
-    unsigned int elem;
-    unsigned int vs;
-    unsigned int ps;
+    int32_t geom;
+    int32_t flags;
+    int32_t elem;
+    int32_t vs;
+    int32_t ps;
     EA::IO::ReadInt32(io, &geom, 1, 0);
     EA::IO::ReadInt32(io, &flags, 1, 0);
     EA::IO::ReadInt32(io, &elem, 1, 0);
@@ -2316,7 +2328,7 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
             buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)kEastlAllocFile, 0xd1);
         memset(buf, 0x20, (unsigned int)len);
         buf[len] = 0;
-        gfxRead(io, buf, len);
+        EA::IO::ReadBytes(io, buf, len);
         if (cap > 1 && buf)
             operator delete[](buf);
     }
@@ -2559,6 +2571,248 @@ void FUN_00777f80(int a, int b, int hard)
 int tableLookup(unsigned short idx)
 {
     return g_table1631ef0[idx];
+}
+
+// ---- items migrated from slice s00778060 ----
+#include "sse_helpers.h"
+// ---- shader-constant source globals ----
+extern float* g_shConstA;   // 0x16f6db0  used fields +4..+0x10
+struct ShConstB { float v; int i; };
+extern ShConstB* g_shConstB;// 0x16f6db4
+extern float* g_shConstC;   // 0x16f6db8  four raw dwords
+extern float* g_shConstD;   // 0x16f6dd8  pointer to 4 floats
+extern int*   g_shConstE;   // 0x16f6de4  { int v; unsigned char flag; }
+struct ShConst12 { int d[8]; float f[4]; };
+extern ShConst12* g_shConstF;// 0x16f6df4
+extern float  g_defConst[4];// 0x1539ff8
+
+// @ 0x00778060  Matrix4 invert; flags bit2 = copy through, (flags&3)==3 = affine special case
+float* FUN_00778060(float* out, const float* m, unsigned flags) {
+    if (flags & 4) {
+        for (int i = 0; i < 16; ++i)
+            out[i] = m[i];
+        return out;
+    }
+    if ((flags & 3) == 3) {
+        float a0 = m[0], a1 = m[1], a2 = m[2];
+        float b0 = m[4], b1 = m[5], b2 = m[6];
+        float c0 = m[8], c1 = m[9], c2 = m[10];
+        float t0 = m[12], t1 = m[13], t2 = m[14];
+        out[0] = a0;  out[1] = b0;  out[2]  = c0;  out[3]  = c0;
+        out[4] = a1;  out[5] = b1;  out[6]  = c1;  out[7]  = c0;
+        out[8] = a2;  out[9] = b2;  out[10] = c2;  out[11] = c0;
+        out[12] = -(a0 * t0 + a1 * t1 + a2 * t2);
+        out[13] = -(b0 * t0 + b1 * t1 + b2 * t2);
+        out[14] = -(c0 * t0 + c1 * t1 + c2 * t2);
+        return out;
+    }
+    float i0  =  m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    float i4  = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    float i8  =  m[4]*m[9]*m[15]  - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    float i12 = -m[4]*m[9]*m[14]  + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    float det = m[0]*i0 + m[1]*i4 + m[2]*i8 + m[3]*i12;
+    float id = 1.0f / det;
+    out[0]  = i0 * id;
+    out[1]  = (-m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10]) * id;
+    out[2]  = ( m[1]*m[6]*m[15]  - m[1]*m[7]*m[14]  - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7]  - m[13]*m[3]*m[6])  * id;
+    out[3]  = (-m[1]*m[6]*m[11]  + m[1]*m[7]*m[10]  + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7]   + m[9]*m[3]*m[6])   * id;
+    out[4]  = i4 * id;
+    out[5]  = ( m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10]) * id;
+    out[6]  = (-m[0]*m[6]*m[15]  + m[0]*m[7]*m[14]  + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7]  + m[12]*m[3]*m[6])  * id;
+    out[7]  = ( m[0]*m[6]*m[11]  - m[0]*m[7]*m[10]  - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7]   - m[8]*m[3]*m[6])   * id;
+    out[8]  = i8 * id;
+    out[9]  = (-m[0]*m[9]*m[15]  + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9])  * id;
+    out[10] = ( m[0]*m[5]*m[15]  - m[0]*m[7]*m[13]  - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7]  - m[12]*m[3]*m[5])  * id;
+    out[11] = (-m[0]*m[5]*m[11]  + m[0]*m[7]*m[10]  + m[4]*m[1]*m[11] - m[4]*m[3]*m[10] - m[8]*m[1]*m[7]   + m[8]*m[3]*m[5])   * id;
+    out[12] = i12 * id;
+    out[13] = ( m[0]*m[9]*m[14]  - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9])  * id;
+    out[14] = (-m[0]*m[5]*m[14]  + m[0]*m[6]*m[13]  + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6]  + m[12]*m[2]*m[5])  * id;
+    out[15] = ( m[0]*m[5]*m[10]  - m[0]*m[6]*m[9]   - m[4]*m[1]*m[10] + m[4]*m[2]*m[9]  + m[8]*m[1]*m[6]   - m[8]*m[2]*m[5])   * id;
+    return out;
+}
+
+// @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
+struct ShElem { int pad0; unsigned short idx; unsigned short pad6; void* val; };
+struct ShaderDataVec {
+    char pad00[8];
+    ShElem** begin;   // +0x08
+    ShElem** end;     // +0x0c
+    void Push();
+};
+
+void ShaderDataVec::Push() {
+    if (begin == end)
+        return;
+    int i = 0;
+    if (g_shaderStackTop > 0) {
+        int n = (int)(end - begin);
+        if (n > 0) {
+            do {
+                ShElem* elem = begin[i];
+                unsigned short idx = elem->idx;
+                void* val = elem->val;
+                g_shaderStack[g_shaderStackTop].key = idx;
+                g_shaderStack[g_shaderStackTop].value = (int)g_shaderData[idx];
+                g_shaderData[idx] = val;
+                ++g_shaderStackTop;
+                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
+                ++i;
+            } while (i < n);
+        }
+    } else {
+        int n = (int)(end - begin);
+        if (n > 0) {
+            do {
+                ShElem* elem = begin[i];
+                unsigned short idx = elem->idx;
+                g_shaderData[idx] = elem->val;
+                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
+                ++i;
+            } while (i < n);
+        }
+    }
+    g_softStateUpdated |= 8;
+}
+
+// @ 0x00778c50  set one float4 constant from g_shConstA
+void FUN_00778c50(unsigned reg, unsigned p2, int isVS) {
+    float* p = g_shConstA;
+    if (p) {
+        float v[4];
+        v[0] = p[1];
+        v[1] = p[2];
+        v[2] = p[3];
+        v[3] = p[4];
+        if (isVS)
+            SETVS(g_pDevice, reg, v, 1);
+        else
+            SETPS(g_pDevice, reg, v, 1);
+    }
+}
+
+// @ 0x00778cc0  set one float4 constant from g_shConstB (fractional part)
+void FUN_00778cc0(unsigned reg, unsigned p2, int isVS) {
+    ShConstB* p = g_shConstB;
+    if (p) {
+        float f = p->v;
+        int i = SseFloorToInt(f);
+        float a = (float)(unsigned)p->i;
+        float b = p->v;
+        float v[4];
+        v[0] = b;
+        v[1] = a;
+        v[2] = 0.0f;
+        v[3] = b - (float)i;
+        if (isVS)
+            SETVS(g_pDevice, reg, v, 1);
+        else
+            SETPS(g_pDevice, reg, v, 1);
+    }
+}
+
+// @ 0x00778d70  set one float4 constant from g_shConstC
+void FUN_00778d70(unsigned reg, unsigned p2, int isVS) {
+    float* p = g_shConstC;
+    if (p) {
+        float v[4];
+        v[0] = p[0];
+        v[1] = p[1];
+        v[2] = p[2];
+        v[3] = p[3];
+        if (isVS)
+            SETVS(g_pDevice, reg, v, 1);
+        else
+            SETPS(g_pDevice, reg, v, 1);
+    }
+}
+
+// @ 0x00778de0  set one float4 constant from g_shConstD or the default constant
+void FUN_00778de0(unsigned reg, unsigned p2, int isVS) {
+    if (g_shConstD) {
+        if (isVS)
+            SETVS(g_pDevice, reg, g_shConstD, 1);
+        else
+            SETPS(g_pDevice, reg, g_shConstD, 1);
+    } else {
+        float v[4];
+        v[0] = g_defConst[0];
+        v[1] = g_defConst[1];
+        v[2] = g_defConst[2];
+        v[3] = g_defConst[3];
+        if (isVS)
+            SETVS(g_pDevice, reg, v, 1);
+        else
+            SETPS(g_pDevice, reg, v, 1);
+    }
+}
+
+// @ 0x00778ea0  set three float4 constants from g_shConstF
+void FUN_00778ea0(unsigned reg, unsigned p2, int isVS) {
+    ShConst12* p = g_shConstF;
+    if (p) {
+        ShConst12 v;
+        v.d[0] = p->d[0];
+        v.d[1] = p->d[1];
+        v.d[2] = p->d[2];
+        v.d[3] = p->d[3];
+        v.d[4] = p->d[4];
+        v.d[5] = p->d[5];
+        v.d[6] = p->d[6];
+        v.d[7] = p->d[7];
+        v.f[0] = p->f[0];
+        v.f[1] = p->f[1];
+        v.f[2] = p->f[2];
+        v.f[3] = p->f[3];
+        if (isVS)
+            SETVS(g_pDevice, reg, (const float*)&v, 3);
+        else
+            SETPS(g_pDevice, reg, (const float*)&v, 3);
+    }
+}
+
+// @ 0x00778ab0  upload skinning-bone matrix rows as vertex/pixel shader constants
+struct ConstG { int n; float* p; };
+extern ConstG* g_shConstG;  // 0x16f6da8
+
+void FUN_00778ab0(unsigned startReg, int count, int isVS) {
+    float buf[64] = {0};
+    ConstG* g = g_shConstG;
+    int n = g->n;
+    float* src = g->p;
+    while (count != 0) {
+        int chunk = count < 0x11 ? count : 0x10;
+        int copyN = n < chunk ? n : chunk;
+        for (int i = 0; i < copyN; ++i)
+            buf[i] = src[i];
+        for (int i = copyN; i < chunk; ++i)
+            buf[i] = 0.0f;
+        if (isVS)
+            SETVS(g_pDevice, startReg, buf, chunk);
+        else
+            SETPS(g_pDevice, startReg, buf, chunk);
+        startReg += chunk;
+        count -= chunk;
+        n -= chunk;
+        src += chunk;
+    }
+}
+
+// @ 0x00778f50  set one float4 constant from g_shConstE
+void FUN_00778f50(unsigned reg, unsigned p2, int isVS) {
+    int* p = g_shConstE;
+    if (p) {
+        float v[4];
+        float f1 = *(unsigned char*)((char*)p + 4) ? DAT_01485720 : 0.0f;
+        float f0 = (float)p[0];
+        v[0] = f0;
+        v[1] = f1;
+        v[2] = 0.0f;
+        v[3] = 0.0f;
+        if (isVS)
+            SETVS(g_pDevice, reg, v, 1);
+        else
+            SETPS(g_pDevice, reg, v, 1);
+    }
 }
 
 // @ 0x00778fd0
@@ -3355,6 +3609,324 @@ extern "C" void* __cdecl FUN_0077d710(DescObj* desc) throw(...)
         return state;
     }
     }
+}
+
+// ---- items migrated from slice s0077d800 ----
+void __cdecl operator_delete__(void* p) throw();   // 0x00f47380
+struct U32Vec {
+    unsigned* begin;   // +0
+    unsigned* end;     // +4
+    unsigned* cap;     // +8
+    void DoInsertValue(unsigned* pos, unsigned* val);   // 0x004558a0
+};
+extern void __cdecl copy_impl_r(void* a, void* b, void* c);  // 0x00705250
+struct Vec16 {
+    char pad[0x14];
+    void Grow(void* a, unsigned b, void* c);   // 0x0077d510
+};
+struct Vec8Thing {
+    char pad[8];
+    int  FUN_0077d970(unsigned val);
+    void FUN_0077d800(void* first, void* last);
+    void FUN_0077d9c0(unsigned n, void* val);
+};
+
+// @ 0x0077d9c0
+void Vec8Thing::FUN_0077d9c0(unsigned n, void* val) {
+    int p = (int)this;
+    int end = *(int*)(p + 4);
+    int cur = (end - *(int*)(p)) >> 4;
+    if (n > (unsigned)cur) {
+        ((Vec16*)p)->Grow((void*)end, n - cur, val);
+        return;
+    }
+    int dest = n * 0x10 + *(int*)(p);
+    copy_impl_r((void*)end, (void*)end, (void*)dest);
+    *(int*)(p + 4) = *(int*)(p + 4) + (((end - dest) >> 4) * -0x10);
+}
+
+struct Float3 { float x, y, z; };
+struct CamThing {
+    char pad[0x180];
+    void FUN_0077ef60(float* v);
+};
+
+// @ 0x0077ef60
+void CamThing::FUN_0077ef60(float* v) {
+    char* th = (char*)this;
+    float f = 1.0f - (*(float*)(th + 0x16c) * v[2] +
+                      *(float*)(th + 0x168) * v[1] +
+                      *(float*)(th + 0x164) * v[0]);
+    if (f > *(float*)(th + 0x20c))
+        *(Float3*)(th + 0x164) = *(Float3*)v;
+    *(Float3*)(th + 0x170) = *(Float3*)v;
+}
+
+// A 16-byte-stride EASTL vector with inline storage.
+struct Vec4_77d800 {
+  char*  begin;    // +0x00
+  char*  end;      // +0x04
+  char*  cap;      // +0x08
+  char   pad0c[4]; // +0x0c
+  char*  inlineCap;// +0x10  == this+0x20
+  void Assign(char* first, char* last, void* unused);
+};
+extern "C" char* __stdcall FUN_0077d6c0_va(unsigned count, char* first, char* last);   // 0x0077d6c0
+extern "C" char* UninitCopy_va(char* first, char* last, char* dst);                    // 0x00706ab0
+
+struct Elem_77d8c0 {
+  virtual ~Elem_77d8c0();
+};
+extern "C" void* __cdecl memcpy_vd(void*, const void*, size_t);    // 0x011e0744
+
+struct ElemPtrVec_77d8c0 {
+  Elem_77d8c0** mpBegin;   // +0x00
+  Elem_77d8c0** mpEnd;     // +0x04
+  Elem_77d8c0** mpCapacity;// +0x08
+  int size() const { return (int)(mpEnd - mpBegin); }
+  Elem_77d8c0** erase(Elem_77d8c0** first, Elem_77d8c0** last) {
+    memcpy_vd(first, last, (char*)mpEnd - (char*)last);
+    mpEnd -= (last - first);
+    return first;
+  }
+  void clear() { erase(mpBegin, mpEnd); }
+  ~ElemPtrVec_77d8c0() {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator_delete__(mpBegin);
+  }
+};
+
+struct ElemBase_77d8c0 {
+  virtual ~ElemBase_77d8c0() {}
+  int m04;
+};
+
+// @ 0x0077d8c0  (168 bytes) EH destructor: release every element, reset the vector, restore the base vftable.
+struct ElemVec_77d8c0 : ElemBase_77d8c0 {
+  ElemPtrVec_77d8c0 mElems;   // +0x08
+  ~ElemVec_77d8c0();
+};
+
+ElemVec_77d8c0::~ElemVec_77d8c0() {
+  int n = mElems.size();
+  for (int i = 0; i < n; ++i)
+    delete mElems.mpBegin[i];
+  mElems.clear();
+}
+
+struct InlineVectorStorage100 {
+  char* begin;
+  char* end;
+  char* cap;
+  unsigned mAllocator;
+  char* inlineCap;
+  InlineVectorStorage100(char* storage) {
+    inlineCap = storage;
+  }
+  ~InlineVectorStorage100() {
+    if (begin && begin != inlineCap)
+      operator_delete__(begin);
+  }
+};
+struct Inline100_77e260 : InlineVectorStorage100 {
+  char pad14[4];
+  char buf[0x100];
+  Inline100_77e260(unsigned count, void* value);
+};
+
+// @ 0x0077e260
+Inline100_77e260::Inline100_77e260(unsigned count, void* value)
+    : InlineVectorStorage100(buf) {
+  char* storage = inlineCap;
+  end = storage;
+  begin = storage;
+  cap = storage + sizeof(buf);
+  ((Vec8Thing*)this)->FUN_0077d9c0(count, value);
+}
+
+// @ 0x0077e2c0  (471 bytes) EH ctor: vector with a 0x40-byte inline buffer at +0x20, assign range.
+struct Inline40_77e2c0 {
+  char* begin;    // +0x00
+  char* end;      // +0x04
+  char* cap;      // +0x08
+  char  pad0c[4]; // +0x0c
+  char* inlineCap;// +0x10  == this+0x20
+  char  pad14[0xc]; // +0x14
+  char  buf[0x40];  // +0x20
+  void* Ctor(void* a, char* b);
+};
+void* Inline40_77e2c0::Ctor(void* a, char* b) {
+  char* inl = (char*)this + 0x20;
+  this->inlineCap = inl;
+  this->end = inl;
+  this->begin = inl;
+  this->cap = inl + 0x40;
+  ((Vec4_77d800*)this)->Assign((char*)a, b, b);
+  return this;
+}
+
+// @ 0x0077e4a0  (560 bytes) set up the normalization shader constants and apply them.
+extern unsigned* g_matrixActive;      // 0x016f85ac -> Matrix44Affine* ActiveState
+extern int       g_matrixType;        // 0x016f8b50
+extern void*     g_d3d9Device;        // 0x016f89d0
+extern unsigned  g_shaderState_cn;    // 0x016f6e0c
+
+extern "C" void* FUN_00778060_cn(void* out, void* src, int type);       // 0x00778060
+extern "C" void __fastcall FUN_0041cb40_cn(void* self, int, const void* src);  // 0x0041cb40
+extern "C" void __fastcall FUN_006b92d0_cn(void* self, int, const void* src);  // 0x006b92d0
+extern "C" void  RemoveNormConsts_cn(int n, void* p);                   // 0x00783830
+extern "C" void  thunk_7864c0_cn(void* a, int b, void* c, void* d);     // 0x00795eb0
+extern "C" void  ApplyNormConsts_cn(int n, void* p);                    // 0x00783590
+
+struct Matrix44Affine_cn { float m[16]; };
+struct Matrix33_cn { char m[0x34]; };
+
+static Matrix44Affine_cn& g_normalizationMat  = *(Matrix44Affine_cn*)0x01632c90;
+static Matrix33_cn&       g_normalizationMat33 = *(Matrix33_cn*)0x01632c90;
+static Matrix44Affine_cn& g_normalizationRows = *(Matrix44Affine_cn*)0x01633b90;
+
+void FUN_0077e4a0(unsigned reg, unsigned p2, int isVS) {
+  unsigned state = g_shaderState_cn;
+  if (state == 0 || *(unsigned char*)(state + 1) < 4)
+    return;
+
+  g_normalizationMat = *(Matrix44Affine_cn*)g_matrixActive;
+  Matrix33_cn scratch;
+  Matrix44Affine_cn* inv =
+      (Matrix44Affine_cn*)FUN_00778060_cn(&scratch, &g_normalizationMat, g_matrixType);
+  g_normalizationMat = *inv;
+
+  float n0 = *(float*)0x01632bfc;
+  float n1 = *(float*)0x01632c00;
+  float n2 = *(float*)0x01632c04;
+  g_inverseTransform = (const float*)&g_normalizationMat33;
+
+  struct { short a, b; float x, y, z, w; } rows;
+  rows.x = n0; rows.y = n1; rows.z = n2;
+  rows.a = 0; rows.b = 0;
+  rows.w = 1.0f;
+
+  Matrix33_cn assigned;
+  FUN_0041cb40_cn(&assigned, 0, (void*)0x01632d7c);
+  FUN_006b92d0_cn(&rows, 0, &g_normalizationMat33);
+  ++rows.b;
+  rows.w = 1.0f;
+
+  Inline40_77e2c0 vec;
+  vec.Ctor((void*)(state + 0x30), (char*)(state + 0x70));
+
+  RemoveNormConsts_cn(2, vec.begin);
+  Matrix33_cn basis;
+  thunk_7864c0_cn(&basis, 2, vec.begin, (void*)0x01633b80);
+  ApplyNormConsts_cn(2, (void*)0x01633b80);
+
+  const float s = *(float*)0x0140e87c;
+  for (int i = 0; i < 12; ++i)
+    g_normalizationRows.m[i] *= s;
+
+  void* dev = g_d3d9Device;
+  void** vt = *(void***)dev;
+  if (isVS != 0)
+    ((void(__thiscall*)(void*, unsigned))vt[0x178 / 4])(dev, reg);
+  else
+    ((void(__thiscall*)(void*, unsigned, void*, int))vt[0x1b4 / 4])(dev, reg, (void*)0x01633b80, 4);
+
+  if (vec.begin != 0 && vec.begin != vec.inlineCap)
+    operator_delete__(vec.begin);
+}
+
+// @ 0x0077e6d0  registers the whole rw shader-constant table: SetShaderDef(id, a, b, c, setter),
+// then records each constant's size (bytes) in g_table1631ef0 (0x01631ef0).
+typedef void (__cdecl *ShFn)();
+extern void __cdecl SetShaderDef(int id, ShFn a, ShFn b, ShFn c, ShFn setter);   // 0x011f4270
+extern void __cdecl ShNoOp();                    // 0x00c2e4e0 (ret)
+extern void __cdecl ShResolveTwo();              // 0x011fb1c0
+extern void __cdecl ShUnresolveTwo();            // 0x011fb1f0
+extern void __cdecl ShNoOp2();                   // 0x011fb220
+extern void __cdecl F777e10(); extern void __cdecl F777e30();
+extern void __cdecl F777cb0(); extern void __cdecl F777d60();
+extern void __cdecl SkinBones();      extern void __cdecl SkinWeights();    extern void __cdecl UvTweak();
+extern void __cdecl ExpandAmount();   extern void __cdecl RatePair();       extern void __cdecl F77da20();
+extern void __cdecl TransformBasis(); extern void __cdecl F77daf0();        extern void __cdecl SunDir();
+extern void __cdecl Flag();           extern void __cdecl Color();          extern void __cdecl F777e50();
+extern void __cdecl F777e90();        extern void __cdecl BoneMatrix3();    extern void __cdecl LightRows();
+extern void __cdecl LightRowsXform(); extern void __cdecl ArrayA();         extern void __cdecl F77e320();
+extern void __cdecl Normalization();  extern void __cdecl FocusDistance();  extern void __cdecl F77dbc0();
+extern void __cdecl F77dc90();        extern void __cdecl ViewportRatios(); extern void __cdecl F777ed0();
+extern void __cdecl F779790();        extern void __cdecl Projector();      extern void __cdecl ArrayB();
+extern void __cdecl F77dd60();        extern void __cdecl CameraLight();    extern void __cdecl F77de30();
+extern void __cdecl DirectionBasis(); extern void __cdecl TransformBlock(); extern void __cdecl F77af70();
+extern void __cdecl LightBlock();     extern void __cdecl F777f00();        extern void __cdecl F777f40();
+extern void __cdecl F77df00();        extern void __cdecl F77dfd0();        extern void __cdecl F77cd50();
+extern void __cdecl F778fd0();        extern void __cdecl F779030();        extern void __cdecl F779130();
+extern void __cdecl F77cb40();        extern void __cdecl F77e0a0();        extern void __cdecl F77e170();
+extern void __cdecl F777f80();        extern void __cdecl F77c8b0();
+
+void __cdecl FUN_0077e6d0() {
+    SetShaderDef(0x200, F777e10, F777e30, F777e30, SkinBones);
+    memset(g_table1631ef0, 0, 0xd00);
+    SetShaderDef(4, ShResolveTwo, ShUnresolveTwo, ShUnresolveTwo, F777cb0);
+    SetShaderDef(3, ShNoOp2, ShNoOp2, ShNoOp2, F777d60);
+    SetShaderDef(0x201, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x201] = 8;
+    SetShaderDef(0x202, ShNoOp, ShNoOp, ShNoOp, SkinWeights);   g_table1631ef0[0x202] = 0x14;
+    SetShaderDef(0x203, ShNoOp, ShNoOp, ShNoOp, UvTweak);   g_table1631ef0[0x203] = 8;
+    SetShaderDef(0x204, ShNoOp, ShNoOp, ShNoOp, ExpandAmount);   g_table1631ef0[0x204] = 0x10;
+    SetShaderDef(0x205, ShNoOp, ShNoOp, ShNoOp, RatePair);   g_table1631ef0[0x205] = 0x14;
+    SetShaderDef(0x206, ShNoOp, ShNoOp, ShNoOp, F77da20);   g_table1631ef0[0x206] = 0x100;
+    SetShaderDef(0x207, 0, 0, 0, 0);
+    SetShaderDef(0x208, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x208] = 8;
+    SetShaderDef(0x209, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x209] = 4;
+    SetShaderDef(0x20a, ShNoOp, ShNoOp, ShNoOp, TransformBasis);   g_table1631ef0[0x20a] = 0x40;
+    SetShaderDef(0x20b, ShNoOp, ShNoOp, ShNoOp, F77daf0);   g_table1631ef0[0x20b] = 0x40;
+    SetShaderDef(0x20c, ShNoOp, ShNoOp, ShNoOp, SunDir);   g_table1631ef0[0x20c] = 0x10;
+    SetShaderDef(0x20d, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x20d] = 0x64;
+    SetShaderDef(0x20e, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x20e] = 8;
+    SetShaderDef(0x20f, ShNoOp, ShNoOp, ShNoOp, Flag);   g_table1631ef0[0x20f] = 8;
+    SetShaderDef(0x210, ShNoOp, ShNoOp, ShNoOp, Color);   g_table1631ef0[0x210] = 0x14;
+    SetShaderDef(0x211, ShNoOp, ShNoOp, ShNoOp, F777e50);   g_table1631ef0[0x211] = 0x14;
+    SetShaderDef(0x212, ShNoOp, ShNoOp, ShNoOp, F777e90);   g_table1631ef0[0x212] = 0x20;
+    SetShaderDef(0x213, ShNoOp, ShNoOp, ShNoOp, BoneMatrix3);   g_table1631ef0[0x213] = 0x30;
+    SetShaderDef(0x214, 0, 0, 0, LightRows);
+    SetShaderDef(0x215, 0, 0, 0, LightRowsXform);
+    SetShaderDef(0x216, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x216] = 1;
+    SetShaderDef(0x217, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x217] = 1;
+    SetShaderDef(0x219, 0, 0, 0, ArrayA);
+    SetShaderDef(0x21a, 0, 0, 0, F77e320);
+    SetShaderDef(0x254, 0, 0, 0, Normalization);
+    SetShaderDef(0x21b, 0, 0, 0, FocusDistance);
+    SetShaderDef(0x21c, ShNoOp, ShNoOp, ShNoOp, F77dbc0);   g_table1631ef0[0x21c] = 0x20;
+    SetShaderDef(0x21e, ShNoOp, ShNoOp, ShNoOp, F77dc90);   g_table1631ef0[0x21e] = 0x10;
+    SetShaderDef(0x21f, 0, 0, 0, ViewportRatios);
+    SetShaderDef(0x220, ShNoOp, ShNoOp, ShNoOp, F777ed0);   g_table1631ef0[0x220] = 0x10;
+    SetShaderDef(0x221, 0, 0, 0, F779790);
+    SetShaderDef(0x222, 0, 0, 0, Projector);
+    SetShaderDef(0x223, ShNoOp, ShNoOp, ShNoOp, ArrayB);   g_table1631ef0[0x223] = 0xa4;
+    SetShaderDef(0x224, ShNoOp, ShNoOp, ShNoOp, F77dd60);   g_table1631ef0[0x224] = 0x98;
+    SetShaderDef(0x225, 0, 0, 0, CameraLight);
+    SetShaderDef(0x226, ShNoOp, ShNoOp, ShNoOp, F77de30);   g_table1631ef0[0x226] = 0x10;
+    SetShaderDef(0x23e, 0, 0, 0, DirectionBasis);
+    SetShaderDef(0x227, 0, 0, 0, TransformBlock);
+    SetShaderDef(0x228, 0, 0, 0, F77af70);
+    SetShaderDef(0x229, 0, 0, 0, LightBlock);
+    SetShaderDef(0x24b, 0, 0, 0, F777f00);
+    SetShaderDef(0x252, 0, 0, 0, F777f40);
+    SetShaderDef(0x22d, ShNoOp, ShNoOp, ShNoOp, F77df00);   g_table1631ef0[0x22d] = 0x10;
+    SetShaderDef(0x22e, ShNoOp, ShNoOp, ShNoOp, F77dfd0);   g_table1631ef0[0x22e] = 0x10;
+    SetShaderDef(0x22f, ShNoOp, ShNoOp, ShNoOp, F77cd50);   g_table1631ef0[0x22f] = 0x3fcc;
+    SetShaderDef(0x230, ShNoOp, ShNoOp, ShNoOp, F778fd0);   g_table1631ef0[0x230] = 4;
+    SetShaderDef(0x231, ShNoOp, ShNoOp, ShNoOp, F779030);   g_table1631ef0[0x231] = 0xc;
+    SetShaderDef(0x232, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x232] = 1;
+    SetShaderDef(0x237, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x237] = 1;
+    SetShaderDef(0x23b, ShNoOp, ShNoOp, ShNoOp, F779130);   g_table1631ef0[0x23b] = 0x60;
+    SetShaderDef(0x244, ShNoOp, ShNoOp, ShNoOp, 0);   g_table1631ef0[0x244] = 1;
+    SetShaderDef(0x22e, ShNoOp, ShNoOp, ShNoOp, F77cb40);   g_table1631ef0[0x22e] = 0x10;
+    SetShaderDef(0x245, ShNoOp, ShNoOp, ShNoOp, ShNoOp);   g_table1631ef0[0x245] = 0xc;
+    SetShaderDef(0x246, ShNoOp, ShNoOp, ShNoOp, ShNoOp);   g_table1631ef0[0x246] = 0x14;
+    SetShaderDef(0x247, ShNoOp, ShNoOp, ShNoOp, F77e0a0);   g_table1631ef0[0x247] = 0x10;
+    SetShaderDef(0x248, ShNoOp, ShNoOp, ShNoOp, F77e170);   g_table1631ef0[0x248] = 0x10;
+    SetShaderDef(0x255, ShNoOp, ShNoOp, ShNoOp, F777f80);   g_table1631ef0[0x255] = 0x20;
+    SetShaderDef(0x256, ShNoOp, ShNoOp, ShNoOp, F77c8b0);
+    g_table1631ef0[0x256] = 0x10;
 }
 
 // @ 0x0077f020

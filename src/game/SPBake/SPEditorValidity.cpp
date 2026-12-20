@@ -1387,6 +1387,7 @@ inline bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key
 }
 }
 struct Elem16_s004f_6630 { uint32_t mData[4]; };
+Elem16_s004f_6630* __cdecl uninitialized_copy_ptr(Elem16_s004f_6630* first, Elem16_s004f_6630* last, Elem16_s004f_6630* dest);  // 0x004FDCB0
 struct Elem16Vector {
     Elem16_s004f_6630* mpBegin;
     Elem16_s004f_6630* mpEnd;
@@ -4145,6 +4146,21 @@ Bits* Bits::Flip()
     return this;
 }
 
+// @ 0x004f6630
+void Elem16Vector::reserve(size_t n)
+{
+    if (n > (size_t)(mpCapacity - mpBegin)) {
+        Elem16_s004f_6630* const pNewData = DoAllocate(n);
+        uninitialized_copy_ptr(mpBegin, mpEnd, pNewData);
+        ScratchSlots_s004f_6630<8>();
+        DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
+        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = mpBegin + n;
+    }
+}
+
 // @ 0x004f6720
 Elem16Vector& UIntMap::operator[](const uint32_t& key)
 {
@@ -4162,6 +4178,24 @@ inline PriorityEntry* find(PriorityEntry* first, PriorityEntry* last, const T& v
         ++first;
     return first;
 }
+EA::ResourceMan::Key* adjacent_find(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);  // 0x004f6c30
+
+// @ 0x004f6830
+EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last)
+{
+    first = adjacent_find(first, last);
+    if (first != last) {
+        EA::ResourceMan::Key* dest(first);
+        ScratchSlots_s004f_6630<1>();
+        for (++first; first != last; ++first) {
+            if (!(*dest == *first))
+                *++dest = *first;
+        }
+        return ++dest;
+    }
+    return last;
+}
+
 // @ 0x004f68f0
 extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type) throw(...)
 {    PriorityEntry* id;
@@ -4202,6 +4236,46 @@ int __stdcall _E366(int x)
     if (x == 4) return 0xfa14571d;
     return 0;
 }
+
+// ---- items of slice s01244f50 begin (packed-colour global initializers)
+extern "C" char g_15daccc[];                 // 0x015daccc
+extern "C" char g_15dacd0[];                 // 0x015dacd0
+extern "C" char g_15dabd0[];                 // 0x015dabd0
+extern "C" char g_15dabd4[];                 // 0x015dabd4
+struct PackedColor_s01250330 {
+    uint32_t low : 8;
+    uint32_t g : 8;
+    uint32_t r : 8;
+    uint32_t unused : 6;
+    uint32_t kind : 2;
+
+    PackedColor_s01250330(uint32_t rv, uint32_t gv)
+    {
+        *(uint32_t*)this = 0;
+        kind = 1;
+        r = rv;
+        g = gv;
+    }
+};
+
+// @ 0x01250330
+void init_15dacc8()
+{
+    PackedColor_s01250330 c(0x62, 0x60);
+    *(uint32_t*)&g_15dacc8 = 0xa077208c;
+    *(uint32_t*)g_15daccc = 0;
+    *(uint32_t*)g_15dacd0 = *(uint32_t*)&c;
+}
+
+// @ 0x012503b0
+void init_15dabcc()
+{
+    PackedColor_s01250330 c(0x62, 0x60);
+    *(uint32_t*)&g_15dabcc = 0x6b2c0771;
+    *(uint32_t*)g_15dabd0 = 0;
+    *(uint32_t*)g_15dabd4 = *(uint32_t*)&c;
+}
+// ---- items of slice s01244f50 end
 
 // globals this file uses, with the values the game starts with
 namespace SP { namespace EditorValidity { ValidityBits sBits80c; } }  // 0x015da80c

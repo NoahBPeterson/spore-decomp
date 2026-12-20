@@ -55,6 +55,9 @@ namespace nSPCreatureAnim {
 float gWiggleTimerMax = 0.1f;                // 0x01550ab4
 float gWiggleTickInterval = 1.0f / 60.0f;    // 0x01550c30
 float gHitWiggleFadeWindow;                  // 0x0166c018
+float gHitWiggleHoldTime;                    // 0x01550ad0 hold time after a body hit
+float gHitWiggleScale;                       // 0x01550ac8 hit wiggle velocity scale
+float gRootWiggleTime;                       // 0x01550acc root wiggle timer
 }
 
 // ---- items of slice s009b3180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2380,6 +2383,9 @@ class vector_3_s009b_b360 { public:
 namespace checkerlib {
 }
 using checkerlib::vector_3_s009b_b360;
+namespace checkerlib {
+vector_3_s009b_b360* QuaternionVectorTransform(vector_3_s009b_b360* out, const Vector4* q, const vector_3_s009b_b360* v);  // 0x0099c1a0
+}
 namespace nSPCreatureAnim {
 struct creature_static_data_s009b_b360 {
     uint32_t pad000[0x3f4 / 4];
@@ -2451,6 +2457,11 @@ struct creature_instance_data_s009b_b360 {
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
     void HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
 };
+}
+namespace nSPCreatureAnim {
+bool CreateWiggle(creature_static_data_s009b_b360* sd, unsigned long bidx, void* wiggle, int a4, uint32_t a5, int a6, int a7, int a8, int a9);  // 0x009ba4c0
+void FUN_009ba590(creature_static_data_s009b_b360* sd, void* wiggle);  // 0x009ba590
+void GoalStateInit(creature_instance_data_s009b_b360* c, goal_state_s009b_b360* st, int flag);  // 0x009ba7d0
 }
 // ---- items of slice s009bb360 end
 
@@ -5993,6 +6004,48 @@ void creature_instance_data_s009b_a4c0::UpdateGoalSpring(goal_state* st, int nSt
 }
 }  // namespace nSPCreatureAnim
 
+// @ 0x009bb360
+namespace nSPCreatureAnim {
+void creature_instance_data_s009b_b360::UpdateHitWiggles(int nSteps, float dt, float t, float rate)
+{
+    float step = (float)nSteps * dt;
+    if (hit_time > 0.0f) {
+        if (step > 0.0f) {
+            creature_static_data_s009b_b360* sd = static_data;
+            hit_time -= step;
+            if (!sd->dead) {
+                if (root_time > 0.0f) {
+                    root_time -= step;
+                } else {
+                    root_time = 0.0f;
+                    if (hold_time > 0.0f) {
+                        hold_time -= step;
+                        _ReadWriteBarrier();
+                        float k = hit_len / gHitWiggleHoldTime * gHitWiggleScale * step;
+                        vector_3_s009b_b360 dv;
+                        dv.x = hit_dir.x * k;
+                        dv.y = hit_dir.y * k;
+                        dv.z = hit_dir.z * k;
+                        root_goal.vel.x += dv.x;
+                        root_goal.vel.y += dv.y;
+                        root_goal.vel.z += dv.z;
+                    } else {
+                        hold_time = 0.0f;
+                    }
+                }
+            }
+        }
+        UpdateGoalSpring(&hit_goal, nSteps, dt, t, rate);
+        if (!static_data->dead)
+            UpdateGoalSpring(&root_goal, nSteps, dt, t, rate);
+    } else {
+        hit_time = 0.0f;
+        hit_goal.initialized = 0;
+        root_goal.initialized = 0;
+    }
+}
+}  // namespace nSPCreatureAnim
+
 // @ 0x009bb4f0
 namespace nSPCreatureAnim {
 void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
@@ -6034,6 +6087,64 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
             off += 0x2c;
         } while (--left);
     }
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009bb680
+namespace nSPCreatureAnim {
+void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3,
+                                                bool a4, float a5)
+{
+    unsigned long b = bidx;
+    int count = (int)((char*)Bodies.mpEnd - (char*)Bodies.mpBegin) / 0x2bc;
+    if (b >= (unsigned long)count) return;
+    if (a4 && hit_goal.initialized) {
+        if (hit_goal.def->bidx != b) return;
+    }
+    if (!hit_goal.initialized) {
+        if (CreateWiggle(static_data, b, &hit_wiggle, 1, a3, 0, 1, 0, 0)) {
+            FUN_009ba590(static_data, &hit_wiggle);
+            GoalStateInit(this, &hit_goal, 0);
+            GoalStateInit(this, &root_goal, 0);
+            int n = (int)((char*)states_end - (char*)states_begin) / 0x2c;
+            if (n > 0) {
+                int left = n;
+                unsigned int off = 0;
+                do {
+                    goal_state_s009b_b360* gs = (goal_state_s009b_b360*)((char*)states_begin + off);
+                    creature_body_instance_data_s009b_b360* body =
+                        &Bodies.mpBegin[gs->def->bidx];
+                    vector_3_s009b_b360 bodyPos = body->pos;
+                    gs->vel.x = 0.0f;
+                    gs->vel.y = 0.0f;
+                    gs->vel.z = 0.0f;
+                    vector_3_s009b_b360 out;
+                    vector_3_s009b_b360* pr = checkerlib::QuaternionVectorTransform(&out, &orientation, &bodyPos);
+                    gs->pos.x = position.x + pr->x;
+                    gs->pos.y = pr->y + position.y;
+                    gs->pos.z = pr->z + position.z;
+                    gs->prev.x = gs->pos.x;
+                    gs->prev.y = gs->pos.y;
+                    gs->prev.z = gs->pos.z;
+                    off += 0x2c;
+                } while (--left);
+            }
+        }
+    }
+    hit_len = (float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+    float scale = 1.0f
+        / ((float)sqrt(dir.x * dir.x + (dir.y * dir.y + dir.z * dir.z)) + 1e-08f);
+    vector_3_s009b_b360 d;
+    d.x = dir.x * scale;
+    d.y = scale * dir.y;
+    d.z = dir.z * scale;
+    hit_dir = d;
+    hit_goal.vel.x += dir.x;
+    hit_goal.vel.y += dir.y;
+    hit_goal.vel.z += dir.z;
+    hit_time = a5;
+    hold_time = gHitWiggleHoldTime;
+    root_time = gRootWiggleTime;
 }
 }  // namespace nSPCreatureAnim
 
@@ -7236,7 +7347,17 @@ struct sp_goal_vector {
 
     void reserve(uint32_t n);                // 0x009c0b00
 };
+// eastl::vector<creature_body_static_data>: the per-body static tables.
+struct sp_body_static_vector {
+    creature_body_static_data_s009b_fc20* mpBegin;       // +0x00
+    creature_body_static_data_s009b_fc20* mpEnd;         // +0x04
+    creature_body_static_data_s009b_fc20* mpEndCapacity; // +0x08
+
+    sp_body_static_vector* Ctor(size_t n, const void* allocator);   // 0x009c0bb0
+    sp_body_static_vector* CtorCopy(sp_body_static_vector* pSrc);   // 0x009c0c50
+};
 }
+void __cdecl CopyRange(void* pResultSlot, void* first, void* last, void* dest, void* pSourceVector);  // 0x009be710
 // ---- items of slice s009bfc20 end
 
 // @ 0x009c0b00
@@ -7258,6 +7379,54 @@ void nSPCreatureAnim::sp_goal_vector::reserve(uint32_t n)
     mpBegin = pNew;
     mpEnd = (goal_entry*)((int32_t)pNew + count * 0x30);
     mpEndCapacity = (goal_entry*)((int32_t)pNew + (int32_t)n * 0x30);
+}
+
+// @ 0x009c0bb0
+nSPCreatureAnim::sp_body_static_vector* nSPCreatureAnim::sp_body_static_vector::Ctor(size_t n, const void* allocator)
+{
+    (void)allocator;
+    creature_body_static_data_s009b_fc20 builder;
+    uint32_t value;
+    creature_body_static_data_s009b_fc20* pNew = (n != 0)
+        ? (creature_body_static_data_s009b_fc20*)EastlAllocDebug(
+              n * sizeof(creature_body_static_data_s009b_fc20), EASTL_ALLOC_NAME, 0, 0,
+              EASTL_ALLOC_FILE, EASTL_ALLOC_LINE)
+        : 0;
+    int32_t bytes = (int32_t)n * 0x468;
+    mpEndCapacity = (creature_body_static_data_s009b_fc20*)((int32_t)pNew + bytes);
+    mpBegin = pNew;
+    mpEnd = pNew;
+    value = builder.Build();
+    creature_body_static_data_s009b_fc20* p = mpBegin;
+    for (size_t remaining = n; remaining > 0; ) {
+        if (p != 0)
+            p->SetFromBuilt(value);
+        --remaining;
+        ++p;
+    }
+    mpEnd = (creature_body_static_data_s009b_fc20*)((int32_t)mpBegin + bytes);
+    return this;
+}
+
+// @ 0x009c0c50
+nSPCreatureAnim::sp_body_static_vector* nSPCreatureAnim::sp_body_static_vector::CtorCopy(sp_body_static_vector* pSrc)
+{
+    sp_body_static_vector* pRangeSource = static_cast<sp_body_static_vector* volatile&>(pSrc);
+    int32_t count = ((int32_t)pRangeSource->mpEnd - (int32_t)pRangeSource->mpBegin) / 0x468;
+    creature_body_static_data_s009b_fc20* pNew = (count != 0)
+        ? (creature_body_static_data_s009b_fc20*)EastlAllocDebug(
+              count * 0x468, EASTL_ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, EASTL_ALLOC_LINE)
+        : 0;
+    int32_t bytes = count * 0x468;
+    creature_body_static_data_s009b_fc20* pCapacity = (creature_body_static_data_s009b_fc20*)((int32_t)pNew + bytes);
+    mpBegin = pNew;
+    mpEnd = pNew;
+    mpEndCapacity = pCapacity;
+    creature_body_static_data_s009b_fc20* pLast = pRangeSource->mpEnd;
+    creature_body_static_data_s009b_fc20* pFirst = pRangeSource->mpBegin;
+    CopyRange(&pSrc, pFirst, pLast, pNew, static_cast<sp_body_static_vector* volatile&>(pSrc));
+    mpEnd = reinterpret_cast<creature_body_static_data_s009b_fc20*>(pSrc);
+    return this;
 }
 
 // @ 0x009c0f60

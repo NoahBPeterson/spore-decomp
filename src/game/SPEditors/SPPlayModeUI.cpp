@@ -1389,6 +1389,10 @@ void SP::cSPPlayModeUI_s0063_54c0::SetEnableRecordMovieButton(bool b)
     SET_ENABLE_BODY(0x3fc1740, )
 }
 
+// @ 0x00635700 ??_GcSPPlayModeUI@SP@@UAEPAXI@Z
+// Out-of-line ctor only to force the vtable and the compiler-generated scalar deleting destructor (??_G).
+SP::cSPPlayModeUI_s0063_54c0::cSPPlayModeUI_s0063_54c0() {}
+
 // @ 0x00635760
 void SP::cSPPlayModeUI::SetUIGroupVisible(unsigned int id, bool b)
 {

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "EA/UTFWin/AllocAligned.h"
+#include "EA/EAString.h"
 #include "game/types.h"
 #include "EA/CommandLine.h"
 #include "EA/Variant.h"
@@ -156,7 +158,7 @@ int EAMain(CommandLine* cmdLine) throw();
 void __cdecl operator delete[](void* p);                            // 0x00f47380
 void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);    // 0x00f473a0
-void* operator new(unsigned size, unsigned align, const char* pName, void* alloc);                                   // 0x009512d0
+inline void* operator new(unsigned int size, void* p) throw() { return p; }
 struct EASTLAllocator {};                                           // empty allocator (name stripped in retail)
 struct WString_s00f4_7ed0 {                                                    // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;
@@ -172,7 +174,6 @@ struct WString_s00f4_7ed0 {                                                    /
         ((cWString*)this)->RangeInitialize(p);
     }
     ~WString_s00f4_7ed0() { DeallocateSelf(); }
-    int sprintf(const wchar_t* format, ...);                        // 0x0041e050
     void operator+=(const wchar_t* p);                              // 0x00599bb0
     void DeallocateSelf()
     {
@@ -205,7 +206,13 @@ struct NString {                                                    // eastl::ba
     void append(const char* b, const char* e);                      // 0x00455d60
     void append(const char* p);                                     // 0x0060c4e0
 };
-NString* __cdecl ConvertToString8(NString* out, const WString_s00f4_7ed0* in);   // 0x0093c570
+// Reinterpret a local stand-in's pointer as the real class the accessor or string function declares; the layouts agree.
+template <class T, class U> static inline T* AsRetail(U* p)
+{
+    union { U* mFrom; T* mTo; } u;
+    u.mFrom = p;
+    return u.mTo;
+}
 template <> EA::Variant::Variant(const WString_s00f4_7ed0& s);   // 0x005a74a0
 struct IAppObj;
 struct IProfiler {
@@ -523,17 +530,17 @@ namespace SP { ITerrainSystem* CreateTerrainSystem() throw(...); }              
 extern "C" void* FUN_00fc1e10() throw(...);                                                   // 0x00fc1e10
 extern "C" IGonzago* FUN_00b5e020() throw(...);                                          // 0x00b5e020
 extern "C" IGonzago** FUN_00b3d220() throw(...);                                      // 0x00b3d220
-IAppObj* App();                                                     // 0x0067dd10
+static inline IAppObj* App() { return AsRetail<IAppObj>(SP::App()); }
 ICanvas* Canvas();                                                  // 0x0067dcf0
-IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
+static inline IMessageServer* MessageServer_s00f4_7ed0() { return AsRetail<IMessageServer>(SP::MessageServer()); }
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
 namespace SP { IMovie* CreateMovieSystem() throw(...); }                                             // 0x00fd8140
 extern "C" void* FUN_00fd8140() throw(...);                                                       // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                               // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                       // 0x009512c0
 extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
 extern "C" IObj67dde0* FUN_0067dde0() throw(...);                                             // 0x0067dde0
-IObj67dd20* Fn67dd20();                                             // 0x0067dd20
+static inline IObj67dd20* Fn67dd20() { return AsRetail<IObj67dd20>(SP::StateManager()); }
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
 extern "C" void __cdecl GetDirString(unsigned id, WString_s00f4_7ed0* out, int a) throw(...);       // 0x00688830
 struct DemoFlag { bool v; };
@@ -650,7 +657,6 @@ EditorRef& EditorRef::operator=(IEditorSystem* p)
 }
 
 // Callees of the app-wide frame resync fan-out (addresses in the comments).
-extern void* __cdecl cdecl_f67dd10();       // 0x0067dd10 (App)
 extern void __cdecl cdecl_fddde80(void*);   // 0x00fddde80
 extern void __cdecl cdecl_f57f3e0(void*);   // 0x00f57f3e0
 extern void __cdecl cdecl_feb2e70(void*);   // 0x00feb2e70
@@ -659,7 +665,7 @@ extern void __cdecl cdecl_fef1950(void*);   // 0x00fef1950
 // @ 0x00f47550
 void f_47550()
 {
-    void* a = cdecl_f67dd10();
+    void* a = SP::App();
     cdecl_fddde80(a);
     cdecl_f57f3e0(a);
     cdecl_feb2e70(a);
@@ -843,7 +849,6 @@ struct IFrameLimiter {
 IFrameLimiter* GetFrameLimiter();                                   // 0x0068f4d0
 struct ThreadTime { int mMS; };
 void __cdecl ThreadSleep(const ThreadTime& time);                   // 0x00921df0 EA::Thread::ThreadSleep
-IMessageServer* MessageServer_s00f4_7ed0();                         // 0x0067dcc0
 
 // @ 0x00f47930
 void cSporeApp::Update()
@@ -1074,7 +1079,7 @@ void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
     CommandLine* cmdLine = gCommandLine;
     if (cmdLine->FindSwitch(L"shipDirs", 0, 0, 0) == -1 && cmdLine->FindSwitch(L"bp1", 0, 0, 0) != -1) {
         WString_s00f4_7ed0 relative;
-        relative.sprintf(L"%hs", "../BP1Data/");
+        AsRetail<eastl::string16>(&relative)->sprintf(L"%hs", "../BP1Data/");
         const wchar_t* rel = relative.mpBegin;
         wchar_t path[0x104];
         EA::IO::FUN_009309b0(path, rel, SP::GetDataDir(), 4);
@@ -1200,7 +1205,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         mMovieSystem->Fn04();
         SetMovieGlobal(mMovieSystem);
     }
-    mUIMainWin = new(8, "UI/MainWin", GetDefaultAllocator_009512c0()) cSPUIMainWin();
+    mUIMainWin = new (AllocAligned(sizeof(cSPUIMainWin), 8, "UI/MainWin", GetDefaultAllocator_009512c0())) cSPUIMainWin();
     ((IMainWin_s0077_f010*)mUIMainWin.mpObject)->SetMode(3);
     mUIMainWin.mpObject->Fn18();
     ((SPUIMainWin*)mUIMainWin.mpObject)->SetFocusObj((IFocusTarget*)app);
@@ -1258,7 +1263,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         script.RangeInitialize(gSinclude, gSinclude + 10);
         {
             NString narrow;
-            NString* conv = ConvertToString8(&narrow, &cheatFile);
+            eastl::string8* conv = EA::ConvertToString8(AsRetail<eastl::string8>(&narrow), *AsRetail<eastl::string16>(&cheatFile));
             script.append(conv->mpBegin, conv->mpEnd);
         }
         script.append("\"");

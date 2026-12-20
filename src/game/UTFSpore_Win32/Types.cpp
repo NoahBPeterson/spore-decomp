@@ -118,7 +118,7 @@ extern "C" char __cdecl MatInvertFull(void* pv, void* ov)
     return true;
 }
 
-// 0x0095f090: not byte-exact; the byte-exact version is the lifted one in match/slices/s0095f090/s0095f090.cpp
+// 0x0095f090: this named form is not byte-exact; FUN_0095f090 below is the byte-exact version
 CM* CM::SetAxes(float* a, float* b, float* c)
 {
     void* self = this;
@@ -126,6 +126,28 @@ CM* CM::SetAxes(float* a, float* b, float* c)
     ((float*)self)[4] = b[0]; ((float*)self)[5] = b[1]; ((float*)self)[6] = b[2]; ((float*)self)[7] = b[3];
     ((float*)self)[8] = c[0]; ((float*)self)[9] = c[1]; ((float*)self)[10] = c[2]; ((float*)self)[11] = c[3];
     return this;
+}
+
+// @ 0x0095f090
+extern "C" int __fastcall FUN_0095f090(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int* out = (int*)self;
+    const int* a = (const int*)a4;
+    const int* b = (const int*)a8;
+    const int* c = (const int*)a12;
+    out[0]  = a[0];
+    out[1]  = a[1];
+    out[2]  = a[2];
+    out[3]  = a[3];
+    out[4]  = b[0];
+    out[5]  = b[1];
+    out[6]  = b[2];
+    out[7]  = b[3];
+    out[8]  = c[0];
+    out[9]  = c[1];
+    out[10] = c[2];
+    out[11] = c[3];
+    return (int)self;
 }
 
 struct __declspec(align(16)) Row_0095f0f0 {

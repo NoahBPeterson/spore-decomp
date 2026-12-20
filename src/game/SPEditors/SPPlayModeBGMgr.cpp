@@ -27,6 +27,9 @@
 using SP::cString;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cIAppStateManager.h"
+#include "SP/cPropertyList.h"
 struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
     void FUN_0045ae10(int, int);  // 0x0045ae10
 };
@@ -43,6 +46,8 @@ using EA::COM::IRefCount;
 using SP::cSPPlayModeBGInfo;
 using SP::cIGonzagoSubsystem;
 using SP::cGonzagoSubsystem;
+using SP::cPropertyList;
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const * list, unsigned int key, unsigned int * out); }  // 0x006a12a0
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
@@ -145,25 +150,18 @@ struct Effect {
 };
 struct ResourceKey { uint32_t instance, type, group; };
 extern char g_cSPPlayModeBGInfo_vtbl[]; // 0x014774b0
-struct PropertyList;
 struct Property {
     uint16_t pad[9];
     uint16_t type;   // +0x12
     int* GetInt();
 };
-struct PropertyList : IRefCount {
-    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
-    virtual void s7();
-    virtual bool GetProperty(uint32_t id, Property** out);   // vtbl +0x24
-};
 struct PropertyManager_ {
     virtual int a0(); virtual int a1(); virtual int a2(); virtual int a3(); virtual int a4();
     virtual int a5(); virtual int a6(); virtual int a7();
-    virtual void GetPropertyList(uint32_t instance, uint32_t group, AutoRef<PropertyList>* out); // +0x20 (unused here)
+    virtual void GetPropertyList(uint32_t instance, uint32_t group, AutoRef<cPropertyList>* out); // +0x20 (unused here)
     virtual void a9(); virtual void a10();
-    virtual void GetPropertyListEx(uint32_t instance, uint32_t group, AutoRef<PropertyList>* out); // +0x2c
+    virtual void GetPropertyListEx(uint32_t instance, uint32_t group, AutoRef<cPropertyList>* out); // +0x2c
 };
-void GetPropertyAsKeyInstance(PropertyList* props, uint32_t id, uint32_t* out);  // cdecl
 struct KeyFilterBase {
     virtual void v0();
     int a;
@@ -211,7 +209,6 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     uint32_t mbChangeInitiated;                   // +0x40
     uint8_t  mb44;                                // +0x44
 
-    __declspec(noinline) void ShowBGThumbnails();  // 0x0062f6e0 (cSPPlayModeBGMgr::ShowBGThumbnails)
     bool HandleButton(uint32_t id);
     void Shutdown();  // 0x0062f920 (cSPPlayModeBGMgr::Shutdown)
     __declspec(noinline) void LoadBackground(const ResourceKey* key);  // 0x0062f9f0 (cSPPlayModeBGMgr::LoadBackground)
@@ -331,12 +328,11 @@ virtual void s61();
 virtual void s62();
 virtual void s63();
 };
-IFat* GetPlayModeFacade();                         // 0x0067dd20
 struct ISimTicker {
     char SmoothTickToggle();   // 0x00801400
     void Enable(char enable);  // 0x010829f0
 };
-ISimTicker* SimTicker();       // 0x00b3d330
+namespace SP { class cSPSimTicker : public ISimTicker {}; }
 class WindowSerializable : public RCObj {
 };
 class WindowFace : public IFat {
@@ -570,7 +566,7 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
         if (mPageCount < mLightingWorld) {
             mPageCount = mPageCount + 1;
             ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
-            ShowBGThumbnails();
+            ((SP::cSPPlayModeBGMgr*)this)->ShowBGThumbnails();
             ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
@@ -579,7 +575,7 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
         if (mPageCount > 0) {
             mPageCount = mPageCount - 1;
             ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
-            ShowBGThumbnails();
+            ((SP::cSPPlayModeBGMgr*)this)->ShowBGThumbnails();
             ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
@@ -627,12 +623,12 @@ void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
 // @ 0x0062f9f0
 void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
 {
-    AutoRef<PropertyList> props;
+    AutoRef<cPropertyList> props;
     uint32_t entry = 0, thumb = 0, lighting = 0;
     uint32_t order = (uint32_t)-1;
     PropertyManager_* mgr = (PropertyManager_*)SP::PropertyManager();
     if (props.mpObject) {
-        PropertyList* t = props.mpObject;
+        cPropertyList* t = props.mpObject;
         props.mpObject = 0;
         t->Release();
     }
@@ -648,13 +644,13 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
             info = 0;
         }
         AutoRef<cSPPlayModeBGInfo> ref(info);
-        GetPropertyAsKeyInstance(props.mpObject, 0x3fd7424, &entry);
-        GetPropertyAsKeyInstance(props.mpObject, 0x3febc27, &thumb);
-        GetPropertyAsKeyInstance(props.mpObject, 0x56bf5d7, &lighting);
+        SP::GetPropertyAsKeyInstance(props.mpObject, 0x3fd7424, &entry);
+        SP::GetPropertyAsKeyInstance(props.mpObject, 0x3febc27, &thumb);
+        SP::GetPropertyAsKeyInstance(props.mpObject, 0x56bf5d7, &lighting);
         {
             Property* prop;
-            typedef bool (__thiscall* GetPropFn)(PropertyList*, uint32_t, Property**);
-            PropertyList* pl = props.mpObject;
+            typedef bool (__thiscall* GetPropFn)(cPropertyList*, uint32_t, Property**);
+            cPropertyList* pl = props.mpObject;
             if (pl) {
                 GetPropFn fn = (*(GetPropFn**)pl)[9];
                 if (fn(pl, 0x40e7f66, &prop) && prop->type == 9)
@@ -727,7 +723,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
     else
         mUIPtr->SetUIGroupVisible(0x47ed4c0, false);
     ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
-    ShowBGThumbnails();
+    ((SP::cSPPlayModeBGMgr*)this)->ShowBGThumbnails();
     mUIPtr->SetUIGroupVisible(0x459b0f0, true);
     mUIPtr->SetUIGroupVisible(0x459b298, false);
     mUIPtr->SetUIGroupVisible(0x459b2d8, false);
@@ -739,31 +735,31 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
 int ChangeEnvironmentMode(int fromMode, int toMode)
 {
     if (toMode == 0x01654c08)
-        return GetPlayModeFacade()->s14("LoadGame");
+        return SP::StateManager()->StateIDFromName("LoadGame");
     if (fromMode == 0x01654c06) {
         switch (toMode) {
-        case 0x01654c00: return GetPlayModeFacade()->s14("CellGameFromLevelEditor");
-        case 0x01654c01: return GetPlayModeFacade()->s14("CreatureGameFromLevelEditor");
-        case 0x01654c02: return GetPlayModeFacade()->s14("TribeGameFromLevelEditor");
-        case 0x01654c04: return GetPlayModeFacade()->s14("CivilisationGameFromLevelEditor");
-        case 0x01654c05: return GetPlayModeFacade()->s14("SpaceGameFromLevelEditor");
+        case 0x01654c00: return SP::StateManager()->StateIDFromName("CellGameFromLevelEditor");
+        case 0x01654c01: return SP::StateManager()->StateIDFromName("CreatureGameFromLevelEditor");
+        case 0x01654c02: return SP::StateManager()->StateIDFromName("TribeGameFromLevelEditor");
+        case 0x01654c04: return SP::StateManager()->StateIDFromName("CivilisationGameFromLevelEditor");
+        case 0x01654c05: return SP::StateManager()->StateIDFromName("SpaceGameFromLevelEditor");
         }
     }
     if (toMode == 0x00dbdba1) {
         switch (fromMode) {
-        case 0x01654c00: return GetPlayModeFacade()->s14("CellEditor");
-        case 0x01654c01: return GetPlayModeFacade()->s14("CreatureEditor");
-        case 0x01654c02: return GetPlayModeFacade()->s14("HutEditor");
-        case 0x01654c04: return GetPlayModeFacade()->s14("BuildingEditor");
-        case 0x01654c05: return GetPlayModeFacade()->s14("PlanetEditor");
+        case 0x01654c00: return SP::StateManager()->StateIDFromName("CellEditor");
+        case 0x01654c01: return SP::StateManager()->StateIDFromName("CreatureEditor");
+        case 0x01654c02: return SP::StateManager()->StateIDFromName("HutEditor");
+        case 0x01654c04: return SP::StateManager()->StateIDFromName("BuildingEditor");
+        case 0x01654c05: return SP::StateManager()->StateIDFromName("PlanetEditor");
         }
     } else if (toMode == 0x01654c06) {
         switch (fromMode) {
-        case 0x01654c00: return GetPlayModeFacade()->s14("LevelEditorFromCellGame");
-        case 0x01654c01: return GetPlayModeFacade()->s14("LevelEditorFromCreatureGame");
-        case 0x01654c02: return GetPlayModeFacade()->s14("LevelEditorFromTribeGame");
-        case 0x01654c04: return GetPlayModeFacade()->s14("LevelEditorFromCivilisationGame");
-        case 0x01654c05: return GetPlayModeFacade()->s14("LevelEditorFromSpaceGame");
+        case 0x01654c00: return SP::StateManager()->StateIDFromName("LevelEditorFromCellGame");
+        case 0x01654c01: return SP::StateManager()->StateIDFromName("LevelEditorFromCreatureGame");
+        case 0x01654c02: return SP::StateManager()->StateIDFromName("LevelEditorFromTribeGame");
+        case 0x01654c04: return SP::StateManager()->StateIDFromName("LevelEditorFromCivilisationGame");
+        case 0x01654c05: return SP::StateManager()->StateIDFromName("LevelEditorFromSpaceGame");
         }
     }
     EAString modeName;
@@ -783,7 +779,7 @@ int ChangeEnvironmentMode(int fromMode, int toMode)
     case 0x01654c05: modeName.append("FromSpaceGame"); break;
     case 0x01654c08: modeName.append("FromLoadGame"); break;
     }
-    int nResult = GetPlayModeFacade()->s14(modeName.c_str());
+    int nResult = SP::StateManager()->StateIDFromName(modeName.c_str());
     modeName.Release();
     return nResult;
 }
@@ -794,11 +790,11 @@ bool PaintSystemHost::SetPlayMode(int mode)
     if (mode == -2)
         mode = m24;
     if (mode != m20) {
-        const char bTickerEnabled = SimTicker()->SmoothTickToggle();
-        SimTicker()->Enable(0);
-        GetPlayModeFacade()->s10(ChangeEnvironmentMode(m20, mode));
+        const char bTickerEnabled = SP::SimTicker()->SmoothTickToggle();
+        SP::SimTicker()->Enable(0);
+        SP::StateManager()->SwitchToState(ChangeEnvironmentMode(m20, mode));
         mb28 = true;
-        SimTicker()->Enable(bTickerEnabled);
+        SP::SimTicker()->Enable(bTickerEnabled);
     }
     return true;
 }

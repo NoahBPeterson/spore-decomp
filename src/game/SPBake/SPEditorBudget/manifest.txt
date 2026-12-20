@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPEditorBudget.cpp  ?FUN_00457840@D_00457840@@QAEXXZ  00457840  /Od /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?Shutdown@cSPEditorBudget@SP@@QAEXXZ  004581d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?HandleMessage@cSPEditorBudget@@QAE_NHPAH@Z  004579a0  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?Init@cSPEditorBudget@@QAEXPBXPAVcSPEditorEconomy@SP@@GPAUIWinX@@PB_W@Z  00457af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

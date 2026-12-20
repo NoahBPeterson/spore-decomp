@@ -142,3 +142,9 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440f60@D_00440f60@mig_00440f60@@QAEHXZ  00440f60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044eea0@D_0044eea0@mig_0044eea0@@QAEXXZ  0044eea0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?BuildNewPhysicsShape@cSPEditorBlock_s00452080@SP@mig_00452080@@QAEPAVhkRigidBody_s00452080@3@XZ  00452080  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044ede0@D_0044ede0@mig_0044ede0@@QAEXXZ  0044ede0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044e980@D_0044e980@mig_0044e980@@QAEXH@Z  0044e980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044f240@D_0044f240@mig_0044f240@@QAEHXZ  0044f240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043eef0@D_0043eef0@mig_0043eef0@@QAEHH@Z  0043eef0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?CreateRotationRingHandle@cSPEditorBlock@mig_004410d0@@QAEXHIIIIIIIII@Z  004410d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440c00@D_00440c00@mig_00440c00@@QAEXM@Z  00440c00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

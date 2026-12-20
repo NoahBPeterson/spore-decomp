@@ -1,0 +1,1 @@
+01136cc0 254 regalloc: 2026-12-19: 87 diff lines at best; the running total and the core pointer take other registers. Earlier: complete EaLayer3DecBase::CreateInstance: aligned running total ((total+15)&~15)+0x2e0 per core, Alloc, operator_new, thiscall ctor, back-pointer; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK 195/400 valid 42.2% cov (no mismatches; <200 valid).

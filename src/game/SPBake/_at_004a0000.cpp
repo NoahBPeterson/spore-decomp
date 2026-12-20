@@ -6,6 +6,8 @@
 #include "cSPVector3.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "EA/RefCountTemplate.h"
 
 // unnamed retail callees and globals (address in the comment)
 #include <new>
@@ -67,10 +69,10 @@ struct Big34 {
         uint32_t unused[14];
     }
 };
-struct Matrix36 { float m[9]; Matrix36(const Matrix36& other); }; // 0x0041cb40
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix36; // 0x0041cb40 is Matrix33Template<float,0>::Assign
 struct M36 : Matrix36 {
     // The retail derived copy retains this unused inline frame after its base copy.
-    M36(const M36& other) : Matrix36(other) { uint32_t unused[11]; }
+    M36(const M36& other) { Matrix36::Assign(other); uint32_t unused[11]; }
 };
 static inline const unsigned int& max_alt(const unsigned int& a, const unsigned int& b)
 {
@@ -247,9 +249,6 @@ extern void __fastcall FUN_004fd940(void* self);                         // 0x00
 }
 namespace SP {
 extern void __fastcall WString_FreeBuffer(void* str);                    // 0x004237d0
-}
-namespace SP {
-extern void __fastcall FUN_453540_Release(void* obj);                    // 0x00453540
 }
 namespace SP {
 extern void __fastcall FUN_004453eb0_vector_dtor(void* vec);             // 0x004453eb0
@@ -749,26 +748,46 @@ cSPEditorModel_s004a_b690::cSPEditorModel_s004a_b690()
 }
 }  // namespace SP
 
-// 0x004aba00: not byte-exact; the byte-exact version is the lifted one in match/slices/s004aba00/s004aba00.cpp
+// ---- items of slice s004aba00 begin (frame shaping for the /Od lifted teardown)
+#pragma pack(push, 1)
+struct Fr0_s004aba00 {
+    int dead0[4];
+    int v_l76;
+    int dead1[12];
+    int v_l24;
+    int dead2[3];
+    int v_l8;
+};
+struct Fr1_s004aba00 {
+    int dead0[1];
+};
+#pragma pack(pop)
+// ---- items of slice s004aba00 end
+
+// @ 0x004aba00
 namespace SP {
 void cSPEditorModel_s004a_b690::ModelTeardown()
 {
-    *(void**)this = &g_vtbl_model_a;
-    *(void**)((char*)this + 4) = &g_vtbl_model_b;
+    Fr0_s004aba00 fb;
+    Fr1_s004aba00 fa;
+    *(int*)(char*)(int)this = (int)&g_vtbl_model_a;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_model_b;
     ((SP::cSPEditorModel*)this)->Clear();
-    char* v = (char*)this + 0xc8;
-    for (uint32_t i = *(uint32_t*)v; i < *(uint32_t*)(v + 4); i += 0x18) {
+    fb.v_l24 = (int)this + 200;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 24) {
     }
-    FUN_004fd940(v);
-    WString_FreeBuffer((char*)this + 0x7c);
-    WString_FreeBuffer((char*)this + 0x6c);
-    WString_FreeBuffer((char*)this + 0x5c);
-    void** rc = (void**)((char*)this + 0x30);
-    if (*rc != 0) {
-        FUN_453540_Release(*rc);
+    FUN_004fd940((void*)fb.v_l24);
+    WString_FreeBuffer((char*)this + 124);
+    WString_FreeBuffer((char*)this + 108);
+    WString_FreeBuffer((char*)this + 92);
+    fb.v_l76 = (int)this + 48;
+    if ((int)*(int*)(char*)fb.v_l76 != 0) {
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l76)->Release();
     }
-    FUN_004453eb0_vector_dtor((char*)this + 0x18);
-    *(void**)((char*)this + 4) = &g_vtbl_ability;
+    FUN_004453eb0_vector_dtor((void*)((int)this + 24));
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_ability;
+    return;
 }
 }  // namespace SP
 

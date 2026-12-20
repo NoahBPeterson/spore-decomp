@@ -1,0 +1,710 @@
+// src/game/UTFSpore_Win32/EATextBmpFont.cpp -- EA::Text bitmap font support.
+// Function bodies migrated from match/slices; stand-in types by retail address
+// are used where the EAText module has no canonical header declaration.
+#include "types.h"
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <intrin.h>
+
+// ---------------------------------------------------------------------------
+// Globals and out-of-line callees used by the functions below (addresses are
+// the retail ones, spelled the way the EAText module spells them).
+// ---------------------------------------------------------------------------
+extern "C" const char g_013ebb38[];
+extern "C" const char g_013f2150[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+extern "C" unsigned char g_014279b0[];
+extern "C" float g_13f0e84;
+extern "C" float g_1485720;
+extern "C" float g_1470f1c;
+extern "C" char g_154df28[];
+extern "C" char g_14279b0[];
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" void FUN_0084dc70(void* pThis);
+
+#define RF(T, off) (*(T*)((char*)this + (off)))
+
+// Retail-layout BmpFont stand-ins used by SetAllocator (0x00885d60).
+struct RBmpFont_s00885d60 {
+    char mPad[0x1d8];
+    void FontSetAllocator(void* a);
+    void SetAllocator(void* a);
+};
+
+// Stand-ins for GetGlyphIds (0x00886000) and IsCharSupported (0x00886100).
+typedef uint16_t GlyphId_s00886000;
+static const GlyphId_s00886000 kGlyphIdZeroWidth_s00886000 = 0;
+struct RCharNode_s00886000 {
+    RCharNode_s00886000* mpRight;
+    RCharNode_s00886000* mpLeft;
+    RCharNode_s00886000* mpParent;
+    int color;
+    uint16_t key;
+    GlyphId_s00886000 glyph;
+};
+bool IsCharZeroWidth_s00886000(uint16_t c);
+struct RBmpFont_s00886000 {
+    char mPad[0x1bc];
+    RCharNode_s00886000 mEndNode;
+    bool IsCharSupported(uint16_t c, unsigned script);
+    int GetGlyphIds(const uint16_t* chars, uint32_t n, GlyphId_s00886000* out, bool useRepl, int stride);
+};
+struct Bitset_s00886100 { bool test(unsigned script); };
+struct CMapIt_s00886100 {
+    void* p;
+    bool operator!=(const CMapIt_s00886100& o) const { return p != o.p; }
+};
+struct CMap_s00886100 {
+    CMapIt_s00886100 find(unsigned c);
+    CMapIt_s00886100 end();
+};
+
+// eastl::basic_string<char> as retail lays it out.
+struct RetailString8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    static const unsigned& Max(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
+    void set_capacity(unsigned n);
+    void reserve(unsigned n)
+    {
+        n = Max(n, (unsigned)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned)(mpCapacity - mpBegin))
+            set_capacity(n + 1);
+    }
+    RetailString8& append(unsigned n, char c);
+};
+
+// BmpFont constructor (0x00886b70) stand-ins.
+struct TreeNode {
+    TreeNode* mpNodeRight;
+    TreeNode* mpNodeLeft;
+    TreeNode* mpNodeParent;
+    char mColor;
+};
+struct HashMapRT {
+    void* mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned mnNextResize;
+    void* mpAllocator;
+    int mAllocatorExtra;
+};
+struct FontRT {
+    void* vtbl;
+    int m04;
+    void* mpCoreAllocator;
+    FontRT(void* pAllocator);
+};
+struct BmpFontRT : FontRT {
+    char mPad0[0x48 - 0x0c];
+    unsigned short mFamily0;
+    char mPad1[0x88 - 0x4a];
+    float mF88;
+    void* m8c;
+    float mF90;
+    float mF94;
+    int m98, m9c, mA0, mA4;
+    float mA8, mAC;
+    int mB0;
+    unsigned mB4;
+    int mB8;
+    void* mBC;
+    char mPad2[0x12c - 0xc0];
+    void* mMap1Buckets;
+    int mMap1Count;
+    int mMap1Size;
+    float mMap1Load, mMap1Grow;
+    int mMap1Next;
+    void* mMap1Alloc;
+    int mMap1Extra;
+    int mMap1Policy;
+    void* mMap2Buckets;
+    int mMap2Count;
+    int mMap2Size;
+    float mMap2Load, mMap2Grow;
+    int mMap2Next;
+    void* mMap2Alloc;
+    int mMap2Extra;
+    int mMap2Policy;
+    TreeNode mTree1Anchor;
+    int mTree1Size;
+    void* mTree1Alloc;
+    int mTree1Extra;
+    void* mVecBegin;
+    void* mVecEnd;
+    void* mVecCap;
+    char mPad4[4];
+    void* mVecBuf;
+    char mPad5[4];
+    char mVecStorage[0x10];
+    char mPad6[0x1bc - 0x1b8];
+    TreeNode mTree2Anchor;
+    int mTree2Size;
+    void* mTree2Alloc;
+    int mTree2Extra;
+    int m1d8;
+    unsigned char m1dc;
+    BmpFontRT(void* pAllocator);
+};
+
+// vector<unsigned>::DoInsertValues helpers.
+struct VectorAllocator_s00886de0 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned size);
+};
+struct WordVector {
+    unsigned *mpBegin, *mpEnd, *mpCapacity;
+    VectorAllocator_s00886de0* mpAllocator;
+    void*            mpArena;
+    void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);
+};
+extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);
+static __forceinline unsigned* CopyWords(const unsigned* first, const unsigned* last, unsigned* dest)
+{
+    return (unsigned*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline unsigned* UninitCopyWords(const unsigned* first, const unsigned* last, unsigned* dest)
+{
+    unsigned* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline unsigned* CopyWordsBackward(const unsigned* first, const unsigned* last, unsigned* destEnd)
+{
+    return (unsigned*)MoveWordsImpl(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(unsigned* first, unsigned* last, const unsigned& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(unsigned* first, unsigned n, const unsigned& value)
+{
+    const unsigned temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// TextFont::Close supporting containers.
+struct GlyphMetricsMap {
+    unsigned mAllocator;
+    void** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    char mRehashPolicy[0x24 - 0x10];
+    void DoFreeNodes(void** pNodeArray, unsigned n);
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct GlyphPtrMap {
+    unsigned mAllocator;
+    void** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    char mRehashPolicy[0x24 - 0x10];
+    void DoFreeNodes(void** pNodeArray, unsigned n);
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct KerningMap {
+    unsigned mAllocator;
+    TreeNode mAnchor;
+    unsigned mnSize;
+    char mPad[0x20 - 0x18];
+    void DoNukeSubtree(void* pNode);
+    void clear() {
+        DoNukeSubtree(mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct CharGlyphMap {
+    unsigned mAllocator;
+    TreeNode mAnchor;
+    unsigned mnSize;
+    void DoNukeSubtree(void* pNode);
+    void clear() {
+        DoNukeSubtree(mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct PtrArray {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    void clear() {
+        int* first = mpBegin;
+        int* last = mpEnd;
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+};
+struct TextFont {
+    char mPad0[0x48];
+    unsigned short mFamily0;
+    char mPad1[0x128 - 0x4a];
+    GlyphMetricsMap mGlyphMetricsMap;
+    GlyphPtrMap mGlyphPtrMap;
+    KerningMap mKerningMap;
+    PtrArray mArray;
+    char mPad2[0x1b8 - 0x19c];
+    CharGlyphMap mCharGlyphMap;
+    bool Close();
+};
+
+// eastl::basic_string<char> with the fixed buffer pointer at +0x10.
+struct basic_string_s00887090 {
+    char*       mpBegin;
+    char*       mpEnd;
+    char*       mpCapacity;
+    unsigned    mPad0c;
+    char*       mpPoolBegin;
+
+    basic_string_s00887090(const basic_string_s00887090& x);
+    ~basic_string_s00887090()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpPoolBegin)
+            delete mpBegin;
+    }
+    void resize(unsigned n);
+    void swap(basic_string_s00887090& x);
+    void reserve(unsigned n);
+};
+
+// Lifted teardown of the object whose vtable pointer is 0x014279b0.
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int, int);
+};
+struct C_00885e20 { void FUN_00885e20(unsigned int, unsigned int); };
+struct C_00885f20 { void FUN_00885f20(unsigned int); };
+struct C_00885f60 { void FUN_00885f60(unsigned int); };
+struct C_00886fc0 { void FUN_00886fc0(); };
+struct C_0088b560 { void FUN_0088b560(); };
+struct C_008de7f0 { void FUN_008de7f0(unsigned int, unsigned int); };
+struct il2c_m1_00887160 {
+    __forceinline void f() {
+        int t1007;
+        t1007 = (int)(*(int*)((char*)this + 12));
+        ((C_00885f60*)((int)this))->FUN_00885f60((unsigned int)(t1007));
+    }
+};
+struct il2c_m2_00887160 {
+    __forceinline void f() {
+        int t1016;
+        t1016 = (int)(*(int*)((char*)this + 12));
+        ((C_00885f20*)((int)this))->FUN_00885f20((unsigned int)(t1016));
+    }
+};
+struct il2c_m3_00887160 {
+    __forceinline void f() {
+        int t1021;
+        int t1022;
+        int t1028;
+        int t1029;
+        int t1032;
+        int t1033;
+        int t13;
+        t1021 = (int)(*(int*)((char*)this + 8));
+        t1022 = (int)(*(int*)((char*)this + 4));
+        ((C_008de7f0*)((int)this))->FUN_008de7f0((unsigned int)(t1022), (unsigned int)(t1021));
+        t1028 = (int)(*(int*)((char*)((int)this) + 8));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)(t1028) > (unsigned int)1) {
+            t1029 = (int)(*(int*)((char*)((int)this) + 28));
+            t13 = (int)(t1028 * (int)4);
+            t1032 = (int)(t13 + (int)4);
+            t1033 = (int)(*(int*)((char*)((int)this) + 4));
+            ((il2c_vc0*)(t1029))->s3((int)(t1033), (int)(t1032));
+        }
+    }
+};
+struct il2c_m4_00887160 {
+    __forceinline void f() {
+        int t1037;
+        int t1038;
+        int t1044;
+        int t1045;
+        int t1048;
+        int t1049;
+        int t21;
+        t1037 = (int)(*(int*)((char*)this + 8));
+        t1038 = (int)(*(int*)((char*)this + 4));
+        ((C_00885e20*)((int)this))->FUN_00885e20((unsigned int)(t1038), (unsigned int)(t1037));
+        t1044 = (int)(*(int*)((char*)((int)this) + 8));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)(t1044) > (unsigned int)1) {
+            t1045 = (int)(*(int*)((char*)((int)this) + 28));
+            t21 = (int)(t1044 * (int)4);
+            t1048 = (int)(t21 + (int)4);
+            t1049 = (int)(*(int*)((char*)((int)this) + 4));
+            ((il2c_vc1*)(t1045))->s3((int)(t1049), (int)(t1048));
+        }
+    }
+};
+struct il2c_m5_00887160 {
+    __forceinline void f() {
+        int t1012;
+        t1012 = (int)(*(int*)((char*)this));
+        if (t1012 != (int)0) {
+            if (t1012 != (int)*(int*)((char*)this + 16)) {
+                FUN_00f47380((unsigned int)(t1012));
+            }
+        }
+    }
+};
+
+// eastl::basic_string<wchar_t>::operator+=(wchar_t).
+namespace eastl {
+class allocator_s00887510 {
+public:
+    const char* mpName;
+};
+template <typename T, typename Allocator = allocator_s00887510>
+class basic_string_s00887510 {
+public:
+    void push_back(T c);
+    basic_string_s00887510& operator+=(T c);
+
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+};
+}
+
+// Open (0x00887f80) stand-ins.
+namespace EA { namespace IO {
+class IStream_s00887f80 {
+public:
+    unsigned GetAccessFlags();
+};
+static const unsigned kAccessFlagRead = 1;
+}}
+
+struct GlyphMap_s00887f80 {
+    void insert(void* value);
+};
+struct BmpFont_s00887f80 {
+    char mPad0[0x128];
+    GlyphMap_s00887f80 mBmpGlyphMetricsMap;
+    GlyphMap_s00887f80 mPolygonGlyphMap;
+    char mPad1[0x2d8 - 0x170];
+    bool ReadBmpFontInfo(EA::IO::IStream_s00887f80* pStream);
+    bool ReadBmpTexture(EA::IO::IStream_s00887f80* pStream, uint32_t nTextureIndex);
+    void SetupSupportedScriptSet();
+    bool Close();
+    bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount);
+};
+
+// ---------------------------------------------------------------------------
+// Functions, in retail address order.
+// ---------------------------------------------------------------------------
+
+// @ 0x00885d60
+void RBmpFont_s00885d60::SetAllocator(void* a)
+{
+    FontSetAllocator(a);
+    RF(void*, 0x144) = a;
+    RF(void*, 0x168) = a;
+    RF(void*, 0x188) = a;
+    RF(void*, 0x1d0) = a;
+}
+
+// @ 0x00885fa0
+extern "C" void __fastcall FUN_00885fa0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1007;
+    int t1008;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if ((unsigned int)(t1002) > (unsigned int)1) {
+        t1007 = (int)FUN_00f473a0((unsigned int)(t1002), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)(209));
+        *(int*)((char*)(t1004)) = (int)(t1007);
+        *(int*)((char*)(t1004) + 4) = (int)(t1007);
+        t1008 = (int)(t1007 + t1002);
+        *(int*)((char*)(t1004) + 8) = (int)(t1008);
+        return;
+    }
+    *(int*)((char*)(t1004)) = (int)((int)g_01667bac);
+    *(int*)((char*)(t1004) + 4) = (int)((int)g_01667bac);
+    *(int*)((char*)(t1004) + 8) = (int)((int)g_01667bad);
+    return;
+}
+
+// @ 0x00886000
+int RBmpFont_s00886000::GetGlyphIds(const uint16_t* pCharArray, uint32_t nCharArrayCount,
+                                    GlyphId_s00886000* pGlyphIdArray, bool bUseReplacementGlyph,
+                                    int nGlyphIdStride)
+{
+    const uint16_t* pChar    = pCharArray;
+    const uint16_t* pCharEnd = pCharArray + nCharArrayCount;
+    GlyphId_s00886000* pGlyphId = pGlyphIdArray;
+    while (pChar < pCharEnd) {
+        RCharNode_s00886000* pEnd = &RF(RCharNode_s00886000, 0x1bc);
+        RCharNode_s00886000* pCurrent = RF(RCharNode_s00886000*, 0x1c4);
+        RCharNode_s00886000* pRangeEnd = pEnd;
+        while (pCurrent) {
+            if (!(pCurrent->key < *pChar)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        if (pRangeEnd == pEnd || *pChar < pRangeEnd->key)
+            pRangeEnd = pEnd;
+        if (pRangeEnd != &RF(RCharNode_s00886000, 0x1bc))
+            *pGlyphId = pRangeEnd->glyph;
+        else if (IsCharZeroWidth_s00886000(*pChar))
+            *pGlyphId = kGlyphIdZeroWidth_s00886000;
+        else if (bUseReplacementGlyph)
+            *pGlyphId = RF(GlyphId_s00886000, 0x14);
+        pGlyphId = (GlyphId_s00886000*)((char*)pGlyphId + nGlyphIdStride);
+        pChar++;
+    }
+    return pGlyphId - pGlyphIdArray;
+}
+
+// @ 0x00886100
+bool RBmpFont_s00886000::IsCharSupported(uint16_t c, unsigned script)
+{
+    if (c < 0x0080)
+        return true;
+    if (script < 0x1f) {
+        if (script != 0x1e && script != 0 && script != 0x15)
+            return RF(Bitset_s00886100, 0x18).test(script);
+    } else {
+        if (script != (unsigned)-1)
+            return RF(Bitset_s00886100, 0x18).test(script);
+        if (c == 0xffff)
+            return true;
+    }
+    CMap_s00886100& cm = RF(CMap_s00886100, 0x1b8);
+    return cm.find(c) != cm.end();
+}
+
+// @ 0x00886200
+RetailString8& RetailString8::append(unsigned n, char c)
+{
+    const unsigned size = (unsigned)(mpEnd - mpBegin);
+    const unsigned capacity = (unsigned)((mpCapacity - mpBegin) - 1);
+    if (size + n > capacity)
+        reserve(RetailString8::Max(capacity > 8 ? 2 * capacity : 8, size + n));
+    if (n > 0) {
+        memset(mpEnd + 1, (unsigned char)c, n - 1);
+        *mpEnd = c;
+        mpEnd += n;
+        *mpEnd = 0;
+    }
+    return *this;
+}
+
+// @ 0x00886780
+void FUN_00886780() {}
+
+// @ 0x00886b70
+BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
+{
+    vtbl = (void*)g_14279b0;
+    mB4 = 0xff000000;
+    mF88 = 0.0f;
+    mF90 = g_13f0e84;
+    const float one = g_1485720;
+    const float growth = g_1470f1c;
+    mF94 = one;
+    mA8 = one;
+    mAC = one;
+    m8c = 0; m98 = 0; m9c = 0; mA0 = 0; mA4 = 0;
+    mB0 = -1; mB8 = -1;
+    mFamily0 = 0;
+    mBC = 0;
+    _ReadWriteBarrier();
+    mMap1Load = one; mMap1Grow = growth;
+    mMap1Alloc = mpCoreAllocator;
+    mMap1Extra = 0; mMap1Count = 1; mMap1Size = 0; mMap1Next = 0;
+    mMap1Buckets = g_154df28;
+    _ReadWriteBarrier();
+    mMap2Alloc = mpCoreAllocator;
+    mMap2Load = one; mMap2Grow = growth;
+    mMap2Extra = 0; mMap2Count = 1; mMap2Size = 0; mMap2Next = 0;
+    mMap2Buckets = g_154df28;
+    _ReadWriteBarrier();
+    mTree1Anchor.mpNodeLeft = 0; mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0;
+    mTree1Alloc = mpCoreAllocator; mTree1Extra = 0;
+    _ReadWriteBarrier();
+    mTree1Anchor.mpNodeParent = 0; mTree1Anchor.mColor = 0; mTree1Size = 0;
+    mTree1Anchor.mpNodeRight = &mTree1Anchor; mTree1Anchor.mpNodeLeft = &mTree1Anchor;
+    _ReadWriteBarrier();
+    mVecBuf = mVecBegin = mVecEnd = mVecStorage;
+    mVecCap = mVecStorage + 0x10;
+    _ReadWriteBarrier();
+    mTree2Anchor.mpNodeLeft = 0; mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0;
+    mTree2Alloc = mpCoreAllocator; mTree2Extra = 0;
+    _ReadWriteBarrier();
+    mTree2Anchor.mpNodeRight = &mTree2Anchor; mTree2Anchor.mpNodeLeft = &mTree2Anchor;
+    mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0; mTree2Size = 0; m1d8 = 0; m1dc = 1;
+    FUN_0084dc70(&mTree2Anchor);
+}
+
+// @ 0x00886de0
+void WordVector::DoInsertValues(unsigned* position, unsigned n, const unsigned& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const unsigned temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            unsigned* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        unsigned* const pNewData = nNewSize ? (unsigned*)mpAllocator->Allocate(nNewSize * sizeof(unsigned), 0, mpArena) : 0;
+        unsigned* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(unsigned));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00886fc0
+bool TextFont::Close()
+{
+    mFamily0 = 0;
+    mGlyphMetricsMap.clear();
+    mGlyphPtrMap.clear();
+    mKerningMap.clear();
+    mArray.clear();
+    mCharGlyphMap.clear();
+    return true;
+}
+
+// eastl allocation with a name, flags and the allocating file and line.
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
+                     const char* file, int line);
+inline void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
+                          const char* file, int line)
+{ return operator new[](size, pName, flags, debugFlags, file, line); }
+inline void operator delete(void*, const char*, int, unsigned int, const char*, int) {}
+
+// @ 0x00887090
+void basic_string_s00887090::reserve(unsigned n)
+{
+    if (n != 0xffffffffu && n > (unsigned)(mpEnd - mpBegin))
+    {
+        char* pNew = (char*)operator new[](n, g_013f2150, 0, 0, g_013ebb38, 0xd1);
+        unsigned size = (unsigned)(mpEnd - mpBegin);
+        memcpy(pNew, mpBegin, size);
+        char* pEnd = pNew + size;
+        *pEnd = 0;
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpPoolBegin)
+            delete mpBegin;
+        mpBegin = pNew;
+        mpCapacity = pNew + n;
+        mpEnd = pEnd;
+        return;
+    }
+    if (n < (unsigned)(mpEnd - mpBegin))
+        resize(n);
+    basic_string_s00887090 temp(*this);
+    swap(temp);
+}
+
+// @ 0x00887160
+extern "C" void __fastcall FUN_00887160(char* self, int edx_unused)
+{
+    int t1003;
+    int t1053;
+    t1003 = (int)((int)(self));
+    *(int*)((char*)(t1003)) = (int)((int)g_014279b0);
+    ((C_00886fc0*)((int)(self)))->FUN_00886fc0();
+    ((il2c_m1_00887160*)((int)(t1003 + (int)440)))->f();
+    ((il2c_m5_00887160*)((int)(t1003 + (int)400)))->f();
+    ((il2c_m2_00887160*)((int)(t1003 + (int)368)))->f();
+    ((il2c_m3_00887160*)((int)(t1003 + (int)332)))->f();
+    ((il2c_m4_00887160*)((int)(t1003 + (int)296)))->f();
+    t1053 = (int)(t1003);
+    ((C_0088b560*)(t1053))->FUN_0088b560();
+    return;
+}
+
+// @ 0x00887510
+template <typename T, typename Allocator>
+eastl::basic_string_s00887510<T, Allocator>& eastl::basic_string_s00887510<T, Allocator>::operator+=(T c)
+{
+    push_back(c);
+    return *this;
+}
+template class eastl::basic_string_s00887510<wchar_t, eastl::allocator_s00887510>;
+
+// @ 0x00887f80
+bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount)
+{
+    bool bReturnValue = false;
+
+    if (pStreamArray[0] && (pStreamArray[0]->GetAccessFlags() & EA::IO::kAccessFlagRead))
+    {
+        if (ReadBmpFontInfo(pStreamArray[0]))
+        {
+            for (uint32_t i = 1; i < streamCount; i++)
+            {
+                if (!ReadBmpTexture(pStreamArray[i], i - 1))
+                {
+                    bReturnValue = false;
+                    Close();
+                    return bReturnValue;
+                }
+            }
+
+            SetupSupportedScriptSet();
+
+            memset(&bReturnValue, 0, sizeof(bReturnValue));
+            mBmpGlyphMetricsMap.insert(0);
+            mPolygonGlyphMap.insert(0);
+
+            return true;
+        }
+    }
+
+    Close();
+    return bReturnValue;
+}

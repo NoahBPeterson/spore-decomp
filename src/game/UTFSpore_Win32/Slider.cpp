@@ -154,6 +154,12 @@ class BasicFactory_SliderDrawable { public:
 }
 // ---- items of slice s00985ad0 end
 
+// @ 0x00983b00
+const char* __stdcall FUN_00983b00(int) { return "SliderDrawable"; }
+
+// @ 0x009840d0
+const char* __stdcall FUN_009840d0(int) { return "WinSlider"; }
+
 // @ 0x00984a70
 namespace EA { namespace UTFWinControls {
 void __thiscall SliderDrawable::Paint(UTFWin::RenderContext_s0098_4a70* ctx, const float* rc, const DrawState* st)

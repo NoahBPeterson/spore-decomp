@@ -172,6 +172,9 @@ using EA::UTFWinControls::WatchGraph;
 using EA::UTFWinControls::IWindow;
 // ---- items of slice s009913d0 end
 
+// @ 0x00991f80
+const char* __stdcall FUN_00991f80(int) { return "WatchGraph"; }
+
 // @ 0x00991f90
 void EA::UTFWinControls::WatchGraph::Clear()
 {
@@ -305,38 +308,62 @@ bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
     return true;
 }
 
-// 0x00992480: not byte-exact; the byte-exact version is the lifted one in match/slices/s00992480/s00992480_lifted.cpp
-u8 __fastcall WatchGraph_OnTick(char* self, int)
+struct il2c_vc0_s00992480 {
+    virtual void s0();
+    virtual double s1();
+};
+// @ 0x00992480
+extern "C" bool __fastcall FUN_00992480(char* self, int)
 {
-    // Rings the history buffer: for each live history node, sample the graph value into the ring
-    // at index mRingIndex (self+0x224), then advance the ring and repaint.
-    char* head = (char*)ld32(self, 0x20c);
-    char* node = head ? head - 4 : 0;
-    char* end  = (self + 0x20c) ? self + 0x20c - 4 : 0;
-    while (node != end) {
-        if (ld32(node, 0x14) != 0) {
-            float v = (*(float(__fastcall**)(char*))(*(u32*)node + 4))(node);
-            float* dest = (float*)ld32(node, 0x14);
-            dest[ld32(self, 0x224)] = v;
+    int t1004 = (int)self;
+    int t1005 = *(int*)((char*)t1004 + 524);
+    int t1006 = t1004 + 524;
+    int t1007;
+    if (t1005 != 0)
+        t1007 = t1005 - 4;
+    else
+        t1007 = 0;
+    for (;;) {
+        int t1008;
+        if (t1006 != 0)
+            t1008 = t1006 - 4;
+        else
+            t1008 = 0;
+        if (t1007 == t1008)
+            break;
+        if (*(int*)((char*)t1007 + 20) != 0) {
+            int t1011 = t1007;
+            double t6 = (double)((il2c_vc0_s00992480*)t1011)->s1();
+            int t1015 = *(int*)((char*)t1004 + 548);
+            int t1016 = *(int*)((char*)t1007 + 20);
+            *(float*)((char*)t1016 + t1015 * 4) = (float)t6;
         }
-        char* next = (char*)ld32(node, 4);
-        node = next ? next - 4 : 0;
+        int t1017 = *(int*)((char*)t1007 + 4);
+        if (t1017 == 0)
+            t1007 = 0;
+        else
+            t1007 = t1017 - 4;
     }
-    u32 idx = ld32(self, 0x224) + 1;
-    st32(self, 0x224, idx);
-    if (idx >= ld32(self, 0x220)) st32(self, 0x224, 0);
-    (*(void(__fastcall**)(char*))(*(u32*)(self + 4) + 0x90))(self + 4);
-    return 1;
+    *(int*)((char*)t1004 + 548) += 1;
+    int t1018 = *(int*)((char*)t1004 + 548);
+    if ((unsigned int)t1018 >= (unsigned int)*(int*)((char*)t1004 + 544))
+        *(int*)((char*)t1004 + 548) = 0;
+    ((IWindow*)(t1004 + 4))->w36();
+    return true;
 }
 
-// 0x00992550: not byte-exact; the byte-exact version is the lifted one in match/slices/s00992550/s00992550.cpp
-void* __fastcall WatchGraph_scalarDtor(char* self, int, u8 flags)
+struct C_00620230_s00992550 { void __thiscall FUN_00620230(); };
+struct C_00962740_s00992550 { void __thiscall FUN_00962740(); };
+// @ 0x00992550
+extern "C" int __fastcall FUN_00992550(char* self, int, int a4)
 {
-    st32(self, 0, 0x1446078u);            // vtbl WatchGraph
-    st32(self, 4, 0x1445f58u);
+    *(void**)self = &g_vtbl_1446078;
+    *(void**)(self + 4) = &g_vtbl_1445f58;
     ((WatchGraph*)self)->Clear();
-    IntrusiveList_dtor(self + 0x20c);
-    Obj962740_f(self);
-    if (flags & 1) MultiHeapObject_delete(self);
-    return self;
+    ((C_00620230_s00992550*)(self + 0x20c))->FUN_00620230();
+    ((C_00962740_s00992550*)self)->FUN_00962740();
+    unsigned char t4 = (unsigned char)((unsigned char)a4 & (unsigned char)1);
+    if (t4 != 0)
+        MultiHeapObject_delete(self);
+    return (int)self;
 }

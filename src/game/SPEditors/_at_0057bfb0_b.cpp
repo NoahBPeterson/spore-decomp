@@ -23,8 +23,8 @@ extern wchar_t gEmptyString16[2];   // 0x01667BAC
 extern char    gEmptyString8[1];
 
 template <typename T> struct EmptyStr;
-template <> struct EmptyStr<wchar_t> { static wchar_t* Get() { return gEmptyString16; } };
-template <> struct EmptyStr<char>    { static char*    Get() { return (char*)gEmptyString16; } };
+template <> struct EmptyStr<wchar_t> { static wchar_t* Get() { return ContainerWriter::gEmptyString; } };
+template <> struct EmptyStr<char>    { static char*    Get() { return (char*)ContainerWriter::gEmptyString; } };
 
 template <typename T>
 inline size_t CharStrlen(const T* p) { const T* q = p; while (*q) ++q; return (size_t)(q - p); }
@@ -549,3 +549,41 @@ public:
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Int32Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Int32Type::Value*, const wchar_t*);
 // @ 0x0057c940 ??$WriteTypedValue@U?$ValueType@_N@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPB_NPB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::BoolType>(ContainerWriter::Writer*, const char*, const ContainerWriter::BoolType::Value*, const wchar_t*);
+
+// The real functions behind the ContainerWriter stand-ins, defined after the instantiations above so they do not
+// change how those byte-exact templates are compiled. eastl::basic_string here mangles to the header's string8/string16,
+// and the UTF-8 to UTF-16 conversion is EAString.obj, the load-save helpers are SPEngine/SPLoadSaveHelp.obj.
+void FormatUInt32(eastl::basic_string<char>& dest, void* pData);   // 0x00694ee0
+void FormatBool8(eastl::basic_string<char>& dest, void* pData);    // 0x00694fa0
+namespace EA {
+eastl::string16* ConvertToString16(eastl::string16* pOut, const eastl::basic_string<char>& s);   // 0x0093c6d0
+}
+
+#pragma optimize("", off)
+namespace ContainerWriter {
+__declspec(noinline) String ConvertToString16(const String8& text)
+{
+    eastl::string16 out;
+    EA::ConvertToString16(&out, (const eastl::basic_string<char>&)text);
+    String result(kSharedEmpty);
+    result.mpBegin = out.mpBegin;
+    result.mpEnd = out.mpEnd;
+    result.mpCapacity = out.mpCapacity;
+    out.mpBegin = 0;
+    out.mpEnd = 0;
+    out.mpCapacity = 0;
+    return result;
+}
+}
+#pragma optimize("", on)
+
+template <> __declspec(noinline) void ContainerWriter::ValueType<int>::ToString(String8* text, const int* value)
+{
+    int n = *value;
+    FormatUInt32((eastl::basic_string<char>&)*text, &n);
+}
+template <> __declspec(noinline) void ContainerWriter::ValueType<bool>::ToString(String8* text, const bool* value)
+{
+    bool b = *value;
+    FormatBool8((eastl::basic_string<char>&)*text, &b);
+}

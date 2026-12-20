@@ -21,6 +21,7 @@
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Messaging/Server.h"
 #include "EA/Variant.h"
 #include "EA/IO/FileUtil.h"
 #include "eastl/allocator.h"
@@ -64,6 +65,8 @@ extern "C" char g_14f9174[];                                                  //
 static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
 void* operator new[](size_t size);
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // EA::ArgScript named-new
+void  operator delete(void* p, const char* name, int a, int b, int c, int d);   // matching placement delete
 void  operator delete(void* p);
 void  operator delete[](void* p) throw();   // 0x00f47380
 
@@ -166,15 +169,12 @@ static inline void ReleaseObj(RefObj* p) {
     if (p) p->r2();
 }
 
-struct ICheatMgr {
+namespace SP { class cICheatManager {
+public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual void RemoveCheat(const char* name);
-};
-ICheatMgr* CheatManager();                                                     // 0x0067de20
-struct cMessageServer;
-cMessageServer* MessageServer();                                               // 0x0067dcc0
-void* EffectsManager();                                                        // 0x0067ddd0
+}; }
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
 extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
@@ -443,13 +443,6 @@ struct AMMsgVec {
     void grow(cActionMessage* pos, const cActionMessage* value);    // 0x007e32c0
 };
 
-struct cMessageServer {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {}
-    virtual void v3() {} virtual void v4() {}
-    virtual void Send(uint32_t id, void* msg, void* a) {}          // +0x14 slot 5
-    virtual void Post(uint32_t id, void* msg, void* a, void* b) {} // +0x18 slot 6
-};
-
 struct StateChangeMessage : MessageRC {
     uint32_t mOld;        // +0x08
     uint32_t mUnused0c;   // +0x0c
@@ -475,6 +468,8 @@ struct cTransitionCommand : cStateBlockCmdBase {
     uint32_t mFrom;            // +0x34
     uint32_t mTo;              // +0x38
     void Execute(cArguments* args);   // 0x007e34f0
+    void BaseOnRegister(void* a, void* childState);   // 0x0083c780
+    void OnRegister(void* a, void* childState);       // 0x007e1b60
     void OnEndBlock(char arg);
 };
 struct cStateCommand : cStateBlockCmdBase {
@@ -576,7 +571,7 @@ bool cAppStateManager::Shutdown()
         EA::Messaging::RemoveHandler(s, mAutoMessages.mpHandler, mAutoMessages.mpIdArray, mAutoMessages.mnIdArrayCount, mAutoMessages.mnPriority);
     }
     if (mCheatName) {
-        ::CheatManager()->RemoveCheat(mCheatName);
+        SP::CheatManager()->RemoveCheat(mCheatName);
         mCheatName = 0;
     }
     if (mFileParser.mpObject) {
@@ -746,6 +741,65 @@ AutoRef* FUN_007e1b00(AutoRef* first, AutoRef* last, AutoRef* dst)
     return dst;
 }
 
+// OnRegister (0x007e1b60) installs one empty sub-command per ArgScript keyword.  The
+// command classes below are stand-ins for the retail command vtables.
+struct CmdEntry_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdExit_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdGotoState_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdMessage_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdEffect_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdKillEffect_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdEffectFlag_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdMode_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdDescription_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdCheat_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdLoadResource_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdLighting_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdCamera_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdBoolProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdIntProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+struct CmdFloatProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
+
+extern void* g_kEntry;    // 0x0153f5f8
+extern void* g_kExit;     // 0x0153f5fc
+extern void* g_kGoto;     // 0x0153f600
+extern void* g_kMessage;  // 0x0153f604
+extern void* g_kEffect;   // 0x0153f608
+extern void* g_kKill;     // 0x0153f60c
+extern void* g_kEffFlag;  // 0x0153f610
+extern void* g_kMode;     // 0x0153f614
+extern void* g_kDesc;     // 0x0153f618
+extern void* g_kCheat;    // 0x0153f61c
+extern void* g_kLoad;     // 0x0153f620
+extern void* g_kLight;    // 0x0153f624
+extern void* g_kCam;      // 0x0153f628
+extern void* g_kBool;     // 0x0153f62c
+extern void* g_kInt;      // 0x0153f630
+extern void* g_kFloat;    // 0x0153f634
+
+// @ 0x007e1b60
+void cTransitionCommand::OnRegister(void* a, void* childState)
+{
+    mMgr = childState ? (cAppStateManager*)((char*)childState - 0x10) : 0;
+    BaseOnRegister(a, childState);
+    ((cCommandStateView*)this)->AddCommand(g_kEntry,    new ("ArgScript/Entry",0,0,0,0) CmdEntry_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kExit,     new ("ArgScript/Exit",0,0,0,0) CmdExit_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kGoto,     new ("ArgScript/GotoState",0,0,0,0) CmdGotoState_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kMessage,  new ("ArgScript/Message",0,0,0,0) CmdMessage_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kEffect,   new ("ArgScript/Effect",0,0,0,0) CmdEffect_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kKill,     new ("ArgScript/KillEffect",0,0,0,0) CmdKillEffect_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kEffFlag,  new ("ArgScript/EffectFlag",0,0,0,0) CmdEffectFlag_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kMode,     new ("ArgScript/Mode",0,0,0,0) CmdMode_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kDesc,     new ("ArgScript/Description",0,0,0,0) CmdDescription_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kCheat,    new ("ArgScript/Cheat",0,0,0,0) CmdCheat_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kLoad,     new ("ArgScript/LoadResource",0,0,0,0) CmdLoadResource_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kLight,    new ("ArgScript/Lighting",0,0,0,0) CmdLighting_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kCam,      new ("ArgScript/Camera",0,0,0,0) CmdCamera_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kBool,     new ("ArgScript/BoolProp",0,0,0,0) CmdBoolProp_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kInt,      new ("ArgScript/IntProp",0,0,0,0) CmdIntProp_s007e1b60());
+    ((cCommandStateView*)this)->AddCommand(g_kFloat,    new ("ArgScript/FloatProp",0,0,0,0) CmdFloatProp_s007e1b60());
+}
+
 // @ 0x007e20a0
 bool cModeManager::LoadConfigFile(const wchar_t* path, ICommandLine* cmd, bool flag)
 {
@@ -819,6 +873,88 @@ char const * SP::cAppStateManager::CurrentStateName() const
     return "";
 }
 
+// eastl::vector<SP::cAppStateManager::cActionMessage>::~vector (0x007e24b0).  Kept in the
+// slice's template form: the out-of-line element destructor and the inline refcount
+// release are what give retail's code its exact shape.
+namespace port_007e24b0 {
+
+struct sp_vector_allocator_s007e24b0 {
+  uint32_t mData[2];
+  void deallocate(void* p) {
+    if (p && ((uint32_t*)p)[-1])
+      operator delete[](p);
+  }
+};
+
+template <typename T, typename A = sp_vector_allocator_s007e24b0>
+class VectorBase_s007e24b0 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  A mAllocator;
+  ~VectorBase_s007e24b0() { mAllocator.deallocate(mpBegin); }
+};
+
+template <typename T, typename A = sp_vector_allocator_s007e24b0>
+class vector_s007e24b0 : public VectorBase_s007e24b0<T, A> {
+ public:
+  ~vector_s007e24b0();
+  void DoDestroyValues(T* first, T* last) {
+    for (; first < last; ++first)
+      first->~T();
+  }
+};
+
+namespace EA {
+template <typename T>
+class AutoRefCount {
+ public:
+  T* mpObject;
+  ~AutoRefCount() { if (mpObject) ReleaseObject(); }
+  void ReleaseObject();
+};
+}
+
+class RefCountedObject {
+ public:
+  virtual void i00();
+  virtual void i04();
+  virtual void i08();
+};
+
+namespace EA {
+template <typename T>
+void AutoRefCount<T>::ReleaseObject() {
+  if (mpObject)
+    ((RefCountedObject*)mpObject)->i08();
+}
+}
+
+namespace SP {
+template <int> class MessageBasicRC;
+class cAppStateManager_s007e24b0 {
+ public:
+  struct cActionMessage {
+    EA::AutoRefCount<MessageBasicRC<5> > mMessage;
+    unsigned int mFlags;
+    ~cActionMessage();
+  };
+};
+}
+
+SP::cAppStateManager_s007e24b0::cActionMessage::~cActionMessage() {}
+
+// @ 0x007e24b0
+template <typename T, typename A>
+vector_s007e24b0<T, A>::~vector_s007e24b0() {
+  DoDestroyValues(this->mpBegin, this->mpEnd);
+}
+
+template vector_s007e24b0<SP::cAppStateManager_s007e24b0::cActionMessage, sp_vector_allocator_s007e24b0>::~vector_s007e24b0();
+
+}  // namespace port_007e24b0
+
 // eastl::vector of 8-byte elements, copy constructor (0x007e2520). The allocation and the
 // uninitialized-copy helper are out of line; the base destructor is the unwind funclet.
 struct Pair8_s007e2520 { unsigned int a, b; };
@@ -856,6 +992,352 @@ void cDescriptionCommand::Execute(cArguments* args)
 
 // @ 0x007e2680
 __declspec(noinline) cActionsLocal::~cActionsLocal() {}
+
+// Owner::SetCurrent (0x007e2700): pick the factory's object, notify the owner's
+// selection map, and update the previously-selected slot when there is one.
+namespace port_007e2700 {
+struct Node_s007e2700 {
+    unsigned first;
+    int      second;                // +0x04
+    Node_s007e2700* mpNext;
+};
+struct Iterator_s007e2700 {
+    Node_s007e2700*  mpNode;
+    Node_s007e2700** mpBucket;
+    explicit Iterator_s007e2700(Node_s007e2700** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator_s007e2700(Node_s007e2700* pNode, Node_s007e2700** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator_s007e2700(const Iterator_s007e2700& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node_s007e2700* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator_s007e2700& a, const Iterator_s007e2700& b) { return a.mpNode != b.mpNode; }
+struct IndexMap_s007e2700 {
+    int    mnHash;
+    Node_s007e2700** mpBucketArray;           // +0x04
+    int    mnBucketCount;                     // +0x08
+    __declspec(noinline) Iterator_s007e2700 find(const unsigned& key)                      // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node_s007e2700* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator_s007e2700(pNode, mpBucketArray + n) : Iterator_s007e2700(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator_s007e2700 end() { return Iterator_s007e2700(mpBucketArray + mnBucketCount); }
+};
+struct Factory_s007e2700 { int* Get(int nType); };                            // 0x00838320
+struct Entry_s007e2700 {
+    int mnData00[19];
+    int mnCurrent;                  // +0x4c
+};
+struct Selection_s007e2700 {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual int GetIndex(int nId) = 0;                              // +0x38
+    int      mnData04[30];
+    unsigned mnCurrent;                 // +0x7c
+    int      mnData80[9];
+    Entry_s007e2700*   mpEntries;             // +0xa4
+    int      mnDataA8[4];
+    IndexMap_s007e2700 mIndices;              // +0xb8
+};
+struct Owner_s007e2700 {
+    int        mnData00[3];
+    Selection_s007e2700* mpSelection;         // +0x0c
+    void SetCurrent(Factory_s007e2700* pFactory);
+};
+
+// @ 0x007e2700
+void Owner_s007e2700::SetCurrent(Factory_s007e2700* pFactory)
+{
+    const int* const pId = pFactory->Get(1);
+    const int nCurrent = mpSelection->GetIndex(*pId);
+    if (mpSelection->mnCurrent != (unsigned)-1) {
+        const Iterator_s007e2700 it = mpSelection->mIndices.find(mpSelection->mnCurrent);
+        if (it != mpSelection->mIndices.end())
+            mpSelection->mpEntries[it->second].mnCurrent = nCurrent;
+    }
+    mpSelection->mnCurrent = nCurrent;
+}
+}  // namespace port_007e2700
+
+// Transition-map hashtable destructor (0x007e27a0).
+namespace port_007e27a0 {
+struct allocator_s007e27a0 { const char* mpName; };
+template <typename T> struct use_first_s007e27a0 {};
+template <typename T> struct equal_to_s007e27a0 {};
+template <typename K, typename V> struct pair_s007e27a0 { K first; V second; };
+struct prime_rehash_policy_s007e27a0 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+};
+template <typename V> struct hash_node_s007e27a0 {
+    V mValue;
+    hash_node_s007e27a0* mpNext;
+};
+struct cTransitionHash_s007e27a0 {};
+template <typename K, typename V, typename A, typename E, typename P, typename H>
+class hashtable_s007e27a0 {
+public:
+    typedef hash_node_s007e27a0<V> node_type;
+    ~hashtable_s007e27a0();
+    void clear() {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void DoFreeNodes(node_type** pBucketArray, uint32_t nBucketCount);   // 0x006a85b0
+    void DoFreeBuckets(node_type** pBucketArray, uint32_t nBucketCount) {
+        if (nBucketCount > 1) {
+            operator delete(pBucketArray);
+        }
+    }
+    uint32_t mFunctors;
+    node_type** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    prime_rehash_policy_s007e27a0 mRehashPolicy;
+    A mAllocator;
+};
+
+// @ 0x007e27a0
+template <typename K, typename V, typename A, typename E, typename P, typename H>
+hashtable_s007e27a0<K, V, A, E, P, H>::~hashtable_s007e27a0()
+{
+    clear();
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+}
+
+typedef pair_s007e27a0<unsigned int, unsigned int> TransitionKey_s007e27a0;
+typedef pair_s007e27a0<const TransitionKey_s007e27a0, unsigned int> TransitionValue_s007e27a0;
+template hashtable_s007e27a0<TransitionKey_s007e27a0, TransitionValue_s007e27a0, allocator_s007e27a0,
+                             use_first_s007e27a0<TransitionValue_s007e27a0>, equal_to_s007e27a0<TransitionKey_s007e27a0>,
+                             cTransitionHash_s007e27a0>::~hashtable_s007e27a0();
+}  // namespace port_007e27a0
+
+// cAppStateManager::SwitchToState (0x007e27d0): report whether the state has actions.
+namespace port_007e27d0 {
+class allocator_s007e27d0 { public: const char* mpName; };
+template <typename T> struct use_first_s007e27d0 {};
+template <typename T> struct hash_s007e27d0 {};
+template <typename T> struct equal_to_s007e27d0 {};
+template <typename K, typename V> struct pair_s007e27d0 { K first; V second; };
+struct prime_rehash_policy_s007e27d0 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+};
+template <typename V> struct hash_node_s007e27d0 {
+    V mValue;
+    hash_node_s007e27d0* mpNext;
+};
+template <typename V> struct hashtable_iterator_s007e27d0 {
+    hash_node_s007e27d0<V>* mpNode;
+    hash_node_s007e27d0<V>** mpBucket;
+};
+template <typename V>
+inline bool operator!=(const hashtable_iterator_s007e27d0<V>& a, const hashtable_iterator_s007e27d0<V>& b)
+{
+    return a.mpNode != b.mpNode;
+}
+template <typename K, typename V, typename A, typename E, typename P, typename H>
+class hashtable_s007e27d0 {
+public:
+    typedef hash_node_s007e27d0<V> node_type;
+    typedef hashtable_iterator_s007e27d0<V> const_iterator;
+    const_iterator find(const K& key) const;                         // external
+    const_iterator end() const
+    {
+        const_iterator it;
+        it.mpNode = mpBucketArray[mnBucketCount];
+        it.mpBucket = mpBucketArray + mnBucketCount;
+        return it;
+    }
+    uint32_t mFunctors;
+    node_type** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    prime_rehash_policy_s007e27d0 mRehashPolicy;
+    A mAllocator;
+};
+template <typename K, typename V, typename H = hash_s007e27d0<K>, typename P = equal_to_s007e27d0<K>, typename A = allocator_s007e27d0>
+class hash_map_s007e27d0 : public hashtable_s007e27d0<K, pair_s007e27d0<const K, V>, A, use_first_s007e27d0<pair_s007e27d0<const K, V> >, P, H> {};
+struct SwitchMgr_s007e27d0 {
+    void* vftable;                                  // +0x00
+    uint8_t mUnknown004[0xb8 - 4];                  // +0x04
+    hash_map_s007e27d0<unsigned int, int> mStateActionsMap;          // +0xb8
+
+    bool SwitchToState(unsigned int stateID);       // 0x007e27d0
+};
+
+// @ 0x007e27d0
+bool SwitchMgr_s007e27d0::SwitchToState(unsigned int stateID)
+{
+    hash_map_s007e27d0<unsigned int, int>::const_iterator it = mStateActionsMap.find(stateID);
+    bool found = it != mStateActionsMap.end();
+    return found;
+}
+}  // namespace port_007e27d0
+
+// MessageSender::SendMessages (0x007e2810): post/send each queued item, then the
+// end-of-block message.
+namespace port_007e2810 {
+struct Handler_s007e2810 {
+    virtual void Slot00() = 0;
+};
+struct MessageServer_s007e2810 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Send(unsigned nMessage, void* pData, Handler_s007e2810* pHandler) = 0;               // +0x14
+    virtual void Post(unsigned nMessage, void* pData, int nFlags, Handler_s007e2810* pHandler) = 0;    // +0x18
+};
+MessageServer_s007e2810* GetMessageServer_s007e2810();                                  // 0x0067dcc0
+struct Message_s007e2810 {
+    int      mnData00[12];
+    unsigned mnId;                      // +0x30
+};
+struct Item_s007e2810 {
+    Message_s007e2810*      mpMessage;
+    unsigned char mnFlags;
+};
+struct ItemVector_s007e2810 {
+    Item_s007e2810* mpBegin;
+    Item_s007e2810* mpEnd;
+    Item_s007e2810* mpCapacity;
+    int   mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const Item_s007e2810& operator[](unsigned n) const { return mpBegin[n]; }
+    Item_s007e2810& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct ItemList_s007e2810 {
+    int        mnData00[5];
+    ItemVector_s007e2810 mItems;                  // +0x14
+    int        mnData24[11];
+};
+struct ListVector_s007e2810 {
+    ItemList_s007e2810* mpBegin;
+    ItemList_s007e2810* mpEnd;
+    ItemList_s007e2810* mpCapacity;
+    int       mAllocator;
+    ItemList_s007e2810& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct MapNode_s007e2810 {
+    int mnKey;
+    int mnIndex;
+};
+struct MapIterator_s007e2810 {
+    MapNode_s007e2810*  mpNode;
+    MapNode_s007e2810** mpBucket;
+    MapIterator_s007e2810(MapNode_s007e2810* p, MapNode_s007e2810** pp) : mpNode(p), mpBucket(pp) {}
+    bool operator!=(const MapIterator_s007e2810& x) const { return mpNode != x.mpNode; }
+};
+struct Map_s007e2810 {
+    int       mnData00;
+    MapNode_s007e2810** mpBucketArray;
+    unsigned  mnBucketCount;
+    __declspec(noalias) MapIterator_s007e2810 find(const int& nKey);                              // 0x00645ed0
+    MapIterator_s007e2810 end() { return MapIterator_s007e2810(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+struct Root_s007e2810 {
+    virtual void Slot00() = 0;
+};
+struct MessageSender_s007e2810 : Root_s007e2810, Handler_s007e2810 {
+    int        mnData08[3];
+    int        mnType;                  // +0x14
+    int        mnData18[35];
+    ListVector_s007e2810 mLists;                  // +0xa4
+    int        mnDatab4;
+    Map_s007e2810        mMap;                    // +0xb8
+    __forceinline void Dispatch(unsigned nMessage, void* pData, Handler_s007e2810* pHandler)
+    {
+        MessageServer_s007e2810* const pServer = GetMessageServer_s007e2810();
+        switch (mnType) {
+        case 0:
+            pServer->Post(nMessage, pData, 0, pHandler);
+            break;
+        case 1:
+            pServer->Send(nMessage, pData, pHandler);
+            break;
+        }
+    }
+    void SendMessages(int nKey);
+};
+
+// @ 0x007e2810
+void MessageSender_s007e2810::SendMessages(int nKey)
+{
+    const MapIterator_s007e2810 it = mMap.find(nKey);
+    GetMessageServer_s007e2810();
+    if (it != mMap.end()) {
+        const ItemList_s007e2810& list = mLists[it.mpNode->mnIndex];
+        for (unsigned i = 0; i < list.mItems.size(); ++i) {
+            if (list.mItems[i].mnFlags & 1)
+                Dispatch(list.mItems[i].mpMessage->mnId, list.mItems[i].mpMessage, 0);
+            else
+                Dispatch(list.mItems[i].mpMessage->mnId, list.mItems[i].mpMessage, this);
+        }
+    }
+    Dispatch(0xcef220df, 0, this);
+}
+}  // namespace port_007e2810
+
+// eastl hashtable find for an 8-byte key (0x007e2960).
+namespace port_007e2960 {
+typedef unsigned int u32_s007e2960;
+struct HFunctorBase_s007e2960 {
+    u32_s007e2960 muWord;
+    u32_s007e2960 hash(uint64_t k) const { return (u32_s007e2960)k ^ (u32_s007e2960)(k >> 32); }
+};
+struct HNode_s007e2960 {
+    uint64_t mKey;     // +0x00
+    u32_s007e2960      mnField8; // +0x08
+    HNode_s007e2960*   mpNext;   // +0x0c
+};
+struct HIter_s007e2960 {
+    HNode_s007e2960*  mpNode;    // +0x00
+    HNode_s007e2960** mppBucket; // +0x04
+    HIter_s007e2960(HNode_s007e2960* pNode, HNode_s007e2960** pBucket) : mpNode(pNode), mppBucket(pBucket) {}
+    HIter_s007e2960(HNode_s007e2960** pBucket) : mpNode(*pBucket), mppBucket(pBucket) {}
+};
+struct HTable_s007e2960 {
+    u32_s007e2960   mCodeBase;         // +0x00
+    HNode_s007e2960** mpBucketArray;   // +0x04
+    u32_s007e2960   mnBucketCount;     // +0x08
+    u32_s007e2960   mnElementCount;    // +0x0c
+
+    HNode_s007e2960* DoFindNode(HNode_s007e2960* pNode, const uint64_t& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (((const u32_s007e2960*)&k)[0] == ((const u32_s007e2960*)&pNode->mKey)[0] && ((const u32_s007e2960*)&k)[1] == ((const u32_s007e2960*)&pNode->mKey)[1])
+                return pNode;
+        }
+        return 0;
+    }
+    HIter_s007e2960 find(const uint64_t& key) const;   // 0x007e2960
+};
+
+// @ 0x007e2960
+HIter_s007e2960 HTable_s007e2960::find(const uint64_t& key) const
+{
+    const u32_s007e2960 n = ((const HFunctorBase_s007e2960*)this)->hash(key) % mnBucketCount;
+    HNode_s007e2960* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? HIter_s007e2960(pNode, mpBucketArray + n) : HIter_s007e2960(mpBucketArray + mnBucketCount);
+}
+}  // namespace port_007e2960
 
 // @ 0x007e29d0
 void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
@@ -933,13 +1415,13 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
 void cAppStateManagerOps::PerformActionsView(int idx)
 {
     cActions* actions = &mActionsList[idx];
-    MessageServer();
+    SP::MessageServer();
     for (unsigned i = 0; i < actions->mEntryMessages.size(); ++i) {
         cActionMessage* entry = &actions->mEntryMessages[i];
         int* msg = *(int**)&entry->mMessage;
         if (entry->mFlags & 1) {
             volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = MessageServer();
+            void* msgServer = SP::MessageServer();
             switch (mDispatchMethod) {
             case 0: {
                 void (__thiscall* fn)(void*, int, int*, int, int) = (void (__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6];
@@ -954,7 +1436,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         } else {
             volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = MessageServer();
+            void* msgServer = SP::MessageServer();
             switch (mDispatchMethod) {
             case 0: {
                 void (__thiscall* fn)(void*, int, int*, int, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6];
@@ -969,7 +1451,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         }
     }
-    void* em = EffectsManager();
+    void* em = SP::EffectsManager();
     if (em) {
         for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
@@ -982,7 +1464,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
         BehaviorMessage* msg = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
         SetMessageString8(msg, 0, actions->mDescription.mpBegin);
         msg->field10 = (int)this;
-        void* ms = MessageServer();
+        void* ms = SP::MessageServer();
         switch (mDispatchMethod) {
         case 0:
             ((void(__thiscall*)(void*, int, void*, int, int))(*(void***)ms)[6])(ms, 0xe11331, msg, 0, 0);
@@ -1213,7 +1695,7 @@ struct UintVecView {
     void push_back(uint32_t value) {
         uint32_t* e = mpEnd;
         if (e >= mpCapacity) {
-            ((::SpUIntVector*)this)->DoInsertValue(e, (*(unsigned int const*)(&value)));
+            ((::SpUIntVector*)this)->DoInsertValue(e, value);
             return;
         }
         mpEnd = e + 1;
@@ -1236,11 +1718,11 @@ static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, 
     m->field08 = mgr->mCurrentState;
     m->field10 = next;
     m->field18 = (int)mgr;
-    cMessageServer* srv = MessageServer();
+    EA::Messaging::Server* srv = SP::MessageServer();
     if (mgr->mDispatchMethod == 0)
-        srv->Post(id, m, 0, 0);
+        srv->MessagePost(id, (EA::Messaging::IMessageRC*)m, 0, 0);
     else if (mgr->mDispatchMethod == 1)
-        srv->Send(id, m, 0);
+        srv->MessageSend(id, m, 0);
 }
 
 // @ 0x007e3b40
@@ -1662,6 +2144,20 @@ SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
 // @ 0x007e4f40
 void FUN_007e4f40(void* a, void* b)
 { (void)a; (void)b; }
+
+// Scalar deleting destructor for an option-carrying command (0x007e51c0).
+struct cArgSpecStub_s007e51c0 {
+    uint32_t raw[7];
+    ~cArgSpecStub_s007e51c0();    // 0x00405050: EA::ArgScript::cArgumentSpec::~cArgumentSpec
+};
+struct cOptionCommand_s007e51c0 : public EA::ArgScript::cCommandBase {
+    void* pad0c;
+    void* pad10;
+    cArgSpecStub_s007e51c0 mOptions;   // +0x14
+};
+// @ 0x007e51c0
+void* ForceOptionCommand_s007e51c0() { return new cOptionCommand_s007e51c0(); }
+void ForceOptionCommandDel_s007e51c0(cOptionCommand_s007e51c0* p) { delete p; }
 
 // Member initialisers for SP::cAppStateManager::cAppStateManager(): eastl::basic_string, eastl::vector and
 // eastl::hashtable have no constructors in our headers, so the constructor writes their empty states itself.

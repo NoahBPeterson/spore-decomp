@@ -6,6 +6,28 @@
 #include "EA/UTFWinControls/WinGrid.h"
 #include <math.h>
 
+// Callees and relocated globals used by the layout/factory functions below (address in the name).
+extern "C" {
+    int    __cdecl FUN_009512c0();                                                 // 0x009512c0
+    void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);   // 0x009512d0
+}
+extern "C" char g_13fa72c[];
+extern "C" char g_14426a0[];
+extern "C" char g_14436f8[];
+extern "C" char g_14436dc[];
+extern "C" char g_14436c0[];
+extern "C" char g_1443780[];
+extern "C" char g_14437e8[];
+extern "C" char g_14437cc[];
+extern "C" char g_14437b0[];
+extern "C" char g_1443870[];
+
+// @ 0x0097e7c0
+const char* __stdcall FUN_0097e7c0(int) { return "ProportionalLayout"; }
+
+// @ 0x0097e890
+const char* __stdcall FUN_0097e890(int) { return "SimpleLayout"; }
+
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct INode {                                   // object reached via a window's slot 4
 virtual void v0();
@@ -71,4 +93,110 @@ void __fastcall FUN_0097e8a0(AreaHolder* self, int unused, INode* node, float* r
 void ZoomBase::SetStyleWindow(int p)
 {
     FUN_0097e8a0((AreaHolder*)this, 0, (INode*)p, *(float**)((char*)&p + 4));
+}
+
+// ---- layout/factory functions migrated from s0097e1f0 (stand-in types by address)
+
+// flags byte lives at +4 of the layout object
+struct LayoutFlags_s0097e920 {
+    void* mVptr;                                 // +0
+    unsigned char mFlags;                        // +4
+    char pad[3];
+};
+
+// @ 0x0097e920
+void __fastcall Layout_Grow(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
+{
+    if ((self->mFlags & 8) != 0) {
+        b[2] = (a[2] - a[0]) + b[2];
+        if ((self->mFlags & 4) == 0)
+            b[0] = (a[2] - a[0]) + b[0];
+    }
+    if ((self->mFlags & 2) != 0) {
+        b[3] = (a[3] - a[1]) + b[3];
+        if ((self->mFlags & 1) == 0)
+            b[1] = (a[3] - a[1]) + b[1];
+    }
+}
+
+// @ 0x0097e990
+bool __fastcall Layout_Shrink(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
+{
+    if ((self->mFlags & 8) != 0) {
+        b[2] = b[2] - (a[2] - a[0]);
+        if ((self->mFlags & 4) == 0)
+            b[0] = b[0] - (a[2] - a[0]);
+    }
+    if ((self->mFlags & 2) != 0) {
+        b[3] = b[3] - (a[3] - a[1]);
+        if ((self->mFlags & 1) == 0)
+            b[1] = b[1] - (a[3] - a[1]);
+    }
+    return true;
+}
+
+// @ 0x0097ea70
+void __fastcall Layout_ScaleUp(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
+{
+    b[0] = (a[2] - a[0]) * *(float*)((char*)self + 4) + b[0];
+    b[2] = (a[2] - a[0]) * *(float*)((char*)self + 0xc) + b[2];
+    b[1] = (a[3] - a[1]) * *(float*)((char*)self + 8) + b[1];
+    b[3] = (a[3] - a[1]) * *(float*)((char*)self + 0x10) + b[3];
+}
+
+// @ 0x0097eae0
+bool __fastcall Layout_ScaleDown(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
+{
+    b[0] = b[0] - (a[2] - a[0]) * *(float*)((char*)self + 4);
+    b[2] = b[2] - (a[2] - a[0]) * *(float*)((char*)self + 0xc);
+    b[1] = b[1] - (a[3] - a[1]) * *(float*)((char*)self + 8);
+    b[3] = b[3] - (a[3] - a[1]) * *(float*)((char*)self + 0x10);
+    return true;
+}
+
+// @ 0x0097eb90  EA::UTFWinControls::BasicFactory_ProportionalLayout::CreateInstance
+struct BasicFactory_Prop_s0097eb90 { void* CreateInstance(int unused, int grp); };
+void* BasicFactory_Prop_s0097eb90::CreateInstance(int unused, int grp)
+{
+    char* p;
+
+    if (grp == 0)
+        grp = FUN_009512c0();
+    p = (char*)FUN_009512d0(0x20, 4, (const char*)g_1443780, grp);
+    if (p != 0) {
+    *(void* volatile*)(p + 4) = (void*)g_13fa72c;
+    *(int*)(p + 8) = 0;
+    *(void* volatile*)(p + 0xc) = (void*)g_14426a0;
+    *(void**)p = (void*)g_14436f8;
+    *(void**)(p + 4) = (void*)g_14436dc;
+    *(void**)(p + 0xc) = (void*)g_14436c0;
+    *(float*)(p + 0x1c) = 0.0f;
+    *(float*)(p + 0x18) = 0.0f;
+    *(float*)(p + 0x14) = 0.0f;
+    *(float*)(p + 0x10) = 0.0f;
+    return p;
+    }
+    return 0;
+}
+
+// @ 0x0097ec00  EA::UTFWinControls::BasicFactory_SimpleLayout::CreateInstance
+struct BasicFactory_Simple_s0097ec00 { void* CreateInstance(int unused, int grp); };
+void* BasicFactory_Simple_s0097ec00::CreateInstance(int unused, int grp)
+{
+    char* p;
+
+    if (grp == 0)
+        grp = FUN_009512c0();
+    p = (char*)FUN_009512d0(0x14, 4, (const char*)g_1443870, grp);
+    if (p != 0) {
+    *(void* volatile*)(p + 4) = (void*)g_13fa72c;
+    *(int*)(p + 8) = 0;
+    *(void* volatile*)(p + 0xc) = (void*)g_14426a0;
+    *(void**)p = (void*)g_14437e8;
+    *(void**)(p + 4) = (void*)g_14437cc;
+    *(void**)(p + 0xc) = (void*)g_14437b0;
+    *(unsigned char*)(p + 0x10) = 5;
+    return p;
+    }
+    return 0;
 }

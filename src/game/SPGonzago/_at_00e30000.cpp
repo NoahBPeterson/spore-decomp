@@ -2336,16 +2336,47 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
     return pOut;
 }
 
-// 0x00e36890: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e36890/s00e36890.cpp
-void* cUITimedTooltip::DestroyDeleting(bool bDelete)
+// ---- items of slice s00e36890 begin (lifted C++, byte-exact)
+struct VC0_s00e36890 {
+    virtual void s0();
+    virtual void s1();
+};
+struct VC1_s00e36890 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+extern "C" unsigned char g_013ef094[];      // 0x013ef094  base vtable restored by the dtor
+extern "C" unsigned char g_01481c80[];      // 0x01481c80  cUITimedTooltip vtable
+extern "C" void __cdecl FUN_00f47380(...);   // 0x00f47380  operator delete[]
+template<class T> __forceinline T& hs_bind_s00e36890(T& x) { T& r = x; return r; }
+// ---- items of slice s00e36890 end
+
+// @ 0x00e36890
+extern "C" int __fastcall FUN_00e36890(char* self, int edx_unused, int a4)
 {
-    if (m_pWindow != nullptr)
-        m_pWindow->Release();
-    if (m_pLayout != nullptr)
-        m_pLayout->Release2();
-    if (bDelete)
-        operator delete[](this);
-    return this;
+    int t1002;
+    int t1003;
+    int t1009;
+    unsigned char t5;
+    int t1018;
+    t1002 = (int)((int)(self));
+    *(int*)((char*)(hs_bind_s00e36890(t1002))) = (int)((int)g_01481c80);
+    t1003 = (int)(*(int*)((char*)(t1002) + 16));
+    if (t1003 != (int)0) {
+        ((VC0_s00e36890*)(t1003))->s1();
+    }
+    t1009 = (int)(*(int*)((char*)(t1002) + 12));
+    if (t1009 != (int)0) {
+        ((VC1_s00e36890*)(t1009))->s2();
+    }
+    t5 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    if (t5 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)(t1002));
+    }
+    t1018 = (int)(t1002);
+    return (int)(t1018);
 }
 
 // @ 0x00e368e0

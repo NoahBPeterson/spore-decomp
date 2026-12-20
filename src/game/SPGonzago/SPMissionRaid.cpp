@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f5c04[];
 extern "C" char g_146f688[];
+extern "C" unsigned char g_01576bc8[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -1351,6 +1352,7 @@ struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
 extern AttrSlot cUFO_sAttributes[17];   // 0x01576bc8
+extern AttrSlot cRaidPlunderEvent_sAttributes[8];   // 0x015769a8
 }
 namespace Simulator {
 template<typename T> bool ToXmlUInt(void* pData, const char* pName, int depth);
@@ -1375,6 +1377,9 @@ namespace Simulator {
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cUFO_sAttributes[IDX] = a; }
+}
+namespace Simulator {
+#define ADD_PLUNDER(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cRaidPlunderEvent_sAttributes[IDX] = a; }
 }
 namespace Simulator {
 struct Vec3Tag;
@@ -1495,17 +1500,68 @@ void TurretOwner_s00bd_15a0::ConfigureTurretWeapons(void* pTuning)
     }
 }
 
-// 0x00c5b210: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c5b210/s00c5b210.cpp
-bool cPlanetMission::Read(void* pData)
-{
-    bool bBase = ReadMissionBase(pData);
-    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)0x01576bc8, 0x1a80d26);
-    bool bFields = serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pData) != 0;
-    bool bOk = bBase && bFields;
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual int s15();
+};
+struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+struct C_00693e10 { int FUN_00693e10(unsigned int); };
+struct C_00c44ad0 { int FUN_00c44ad0(unsigned int); };
 
-    if (((ISerializer*)pData)->GetType() < 0x210014u)
-        mTargetId = *(int*)((uint8_t*)this + 0x8c);
-    return bOk;
+// @ 0x00c5b210
+extern "C" bool __fastcall FUN_00c5b210(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1009;
+    int v_l2580[645];
+    unsigned char t1010;
+    int t1014;
+    int t1015;
+    bool t1018;
+    int t1021;
+    int t1022;
+    bool t1027;
+    t1003 = (int)((int)(a4));
+    t1005 = (int)((int)(self));
+    t1006 = (int)((C_00c44ad0*)((int)(self)))->FUN_00c44ad0((unsigned int)(t1003));
+    t1009 = (int)((int)&v_l2580);
+    t1010 = (unsigned char)((unsigned char)(t1006));
+    ((C_00692f90*)(t1009))->FUN_00692f90((unsigned int)(t1005), (unsigned int)((int)g_01576bc8), (unsigned int)((int)27790630));
+    t1014 = (int)((int)&v_l2580);
+    t1015 = (int)((C_00693e10*)(t1014))->FUN_00693e10((unsigned int)(t1003));
+    do {
+        if ((unsigned char)(t1015) != (unsigned char)0) {
+            if (t1010 != (unsigned char)0) {
+                t1018 = true;
+                break;
+            }
+        }
+        t1018 = false;
+    } while (0);
+    t1021 = (int)(t1003);
+    t1022 = (int)((il2c_vc0*)(t1021))->s15();
+    if ((unsigned int)(t1022) < (unsigned int)2162708) {
+        t1022 = (int)(*(int*)((char*)(t1005) + 140));
+        *(int*)((char*)(t1005) + 560) = (int)(t1022);
+    }
+    t1027 = t1018;
+    return t1027;
 }
 
 // @ 0x00c5b280
@@ -2984,6 +3040,21 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
 }
 }  // namespace SP
 
+// @ 0x01347830
+namespace Simulator {
+void InitRaidPlunderAttributes()
+{
+    ADD_PLUNDER(0, "mPendingUFOKey",       0x05ed0eec, 0x1f0, ReadKey_00ae3430, Write_00ae3450, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, AlwaysValid<ResourceKey>, Simulator::ToXmlResourceKey)
+    ADD_PLUNDER(1, "mNumBombers",          0x06450543, 0x204, Read4<int>, Write4<int>, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_PLUNDER(2, "mNumFighters",         0x06450548, 0x208, Read4<int>, Write4<int>, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_PLUNDER(3, "mNumPirates",          0x0645054d, 0x200, Read4<int>, Write4<int>, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_PLUNDER(4, "mBackgroundShipsList", 0x0648d08e, 0x214, Read_00c5cff0, Write_00c5b3d0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c5bb80, ToXml_00f29650)
+    ADD_PLUNDER(5, "mCanStart",            0x06492614, 0x1fc, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
+    ADD_PLUNDER(6, "mStolenSpiceFraction", 0x0679f2eb, 0x210, Read4<float>, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, AlwaysValid<float>, Simulator::ToXmlFloat)
+    ADD_PLUNDER(7, "mDamageRemainderUFO",  0x06b7d725, 0x20c, Read4<float>, FUN_00ac88f0, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, AlwaysValid<float>, Simulator::ToXmlFloat)
+}
+}  // namespace Simulator
+
 // @ 0x01347b70
 namespace Simulator {
 void InitUFOAttributes()
@@ -3010,3 +3081,4 @@ void InitUFOAttributes()
 
 // globals this file uses, with the values the game starts with
 namespace Simulator { AttrSlot cUFO_sAttributes[17]; }  // 0x01576bc8
+namespace Simulator { AttrSlot cRaidPlunderEvent_sAttributes[8]; }  // 0x015769a8

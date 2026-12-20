@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "nSPSkinner/cPaintSystem.h"
 #include "sse_helpers.h"
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
@@ -117,7 +118,7 @@ struct Sampler {
 };
 struct RootA {                                                           // vtbl 0x013eb394
     virtual void ra();                                                   // 0x00404430
-    virtual void r1() = 0;
+    virtual bool r1(unsigned int, void*) = 0;  // retail slot at 0x005219d0: cPaintSystem::HandleMessage
     RootA() {}
 };
 struct Base0 : RootA {                                                   // vtbl 0x013eb384
@@ -180,7 +181,7 @@ struct __declspec(novtable) SimBaseP : SimBase {
 };
 struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1c74 / 0x013f1c70
     virtual void ra();                                    // 0x0051e3a0
-    virtual void r1();                                    // 0x005219d0
+    virtual bool r1(unsigned int, void*);                  // 0x005219d0: cPaintSystem::HandleMessage
     virtual void r2();                                    // 0x0051e340
     virtual void r3();                                    // 0x0051e380
     PtrZ f0c, f10, f14, f18, f1c;
@@ -345,6 +346,14 @@ void ThreadedRes::dtor()
 PaintSystemObj::PaintSystemObj()
 : v3c(Tag()), v80(Tag())
 {
+}
+
+// @ 0x005219d0
+bool PaintSystemObj::r1(unsigned int id, void* msg)
+{
+    union { PaintSystemObj* src; nSPSkinner::cPaintSystem* dst; } u;
+    u.src = this;
+    return u.dst->nSPSkinner::cPaintSystem::HandleMessage(id, msg);
 }
 
 // @ 0x0051e340

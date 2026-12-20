@@ -28,8 +28,7 @@ struct il2c_vc0 { virtual void s0(); virtual int s1(); };   // vtable-backed rel
 struct C_00423080 { void FUN_00423080(unsigned int); };     // 0x00423080
 struct C_00424f10 { int FUN_00424f10(unsigned int); };      // 0x00424f10
 extern "C" int __cdecl FUN_0042a730(...);                   // 0x0042a730
-extern "C" int __cdecl FUN_0042dee0(...);                   // 0x0042dee0
-extern "C" int __cdecl FUN_0047c140(...);                   // 0x0047c140
+extern "C" int __cdecl FUN_0047c140(int a4, int a8, int a12); // 0x0047c140
 extern "C" void __cdecl FUN_0047c8a0(...);                  // 0x0047c8a0
 extern "C" void __cdecl FUN_0047c920(...);                  // 0x0047c920
 extern "C" void __cdecl FUN_0047b290(...);                  // 0x0047b290
@@ -104,6 +103,7 @@ struct vector {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void reserve(uint32_t n);
     void resize(uint32_t n);
+    void resize(uint32_t n, const T& v);
 };
 template<class T, int A>
 vector<T,A>& vector<T,A>::operator=(const vector& x)
@@ -148,6 +148,15 @@ void vector<T,A>::resize(uint32_t n)
 {
     if (n > size()) {
         insert(mpEnd, n - size(), T());
+        ScratchSlots<ResizeHoles<T>::N>();
+    } else
+        erase(mpBegin + n, mpEnd);
+}
+template<class T, int A>
+void vector<T,A>::resize(uint32_t n, const T& v)
+{
+    if (n > size()) {
+        insert(mpEnd, n - size(), v);
         ScratchSlots<ResizeHoles<T>::N>();
     } else
         erase(mpBegin + n, mpEnd);
@@ -504,13 +513,11 @@ struct Str8_s0047_b480 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Str8_s0047_b480* resize(uint n, char c);  // 0x00478930 (Str8::resize)
 };
-struct cSPMatrix3_s0047_b480 {                                     // 0x24 bytes
-    float m[9];
+struct cSPMatrix3_s0047_b480 : rw::math::fpu::Matrix33Template<float, 0> { // 0x24 bytes
     cSPMatrix3_s0047_b480() {}
     // Inline copy ctor: reserves the frame slots the original leaves behind, then
-    // delegates the actual copy to the out-of-line assignment helper.
+    // delegates the actual copy to Matrix33Template<float,0>::Assign @ 0x0041cb40.
     cSPMatrix3_s0047_b480(const cSPMatrix3_s0047_b480& o) { ScratchSlots_s0047_b480<11>(); Assign(o); }
-    void Assign(const cSPMatrix3_s0047_b480& o);                   // 0x0041cb40
 };
 struct cSPTransform_s0047_b480 {                                   // 0x38 bytes
     unsigned short mFlags;                              // +0x00
@@ -753,6 +760,93 @@ BasicString* BasicString::assign(const char* first, const char* last)
     return this;
 }
 
+// ---- items of slice s00455d60 begin (byte-exact lift) ----
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" void __cdecl FUN_011e0744(...);
+struct D_00455d60 { int FUN_00455d60(int a4, int a8); };
+// @ 0x00455d60
+int D_00455d60::FUN_00455d60(int a4, int a8)
+{
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l68_m;
+    int v_l64_o;
+    int v_l60_k;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int v_l72;
+    if (a4 != a8) {
+        v_l8 = (int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this);
+        v_l12_40 = a8 - a4;
+        v_l16_i = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) - 1);
+        if ((unsigned int)(v_l8 + v_l12_40) > (unsigned int)v_l16_i) {
+            v_l36_i = v_l8 + v_l12_40;
+            v_l40 = (int)(int)((unsigned int)v_l16_i > (unsigned int)8 ? v_l16_i << 1 : 8);
+            v_l44_e = (int)(int)((unsigned int)v_l40 < (unsigned int)v_l36_i ? (int)&v_l36_i : (int)&v_l40);
+            v_l24 = (int)(int)((int)*(int*)(char*)v_l44_e + 1);
+            v_l48_y = (int)(int)FUN_00f473a0((unsigned int)v_l24, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+            v_l28 = v_l48_y;
+            v_l20_q = v_l28;
+            v_l56_b = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l52 = (int)(int)*(int*)(char*)(int)this;
+            FUN_011e0744((unsigned int)v_l28, (unsigned int)v_l52, (unsigned int)(v_l56_b - v_l52));
+            v_l20_q = v_l56_b - v_l52 + v_l28;
+            FUN_011e0744((unsigned int)v_l20_q, (unsigned int)a4, (unsigned int)(a8 - a4));
+            v_l20_q = a8 - a4 + v_l20_q;
+            *(unsigned char*)(char*)v_l20_q = (unsigned char)0;
+            if ((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) > 1) {
+                v_l68_m = (int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this);
+                v_l64_o = (int)(int)*(int*)(char*)(int)this;
+                if (v_l64_o != 0) {
+                    v_l60_k = v_l64_o;
+                    FUN_00f47380((unsigned int)v_l60_k);
+                }
+            }
+            *(int*)(char*)(int)this = v_l28;
+            *(int*)((char*)(int)this + 4) = v_l20_q;
+            *(int*)((char*)(int)this + 8) = v_l28 + v_l24;
+        } else {
+            v_l32 = a4;
+            v_l32 = v_l32 + 1;
+            v_l72 = (int)(int)((int)*(int*)((char*)(int)this + 4) + 1);
+            FUN_011e0744((unsigned int)v_l72, (unsigned int)v_l32, (unsigned int)(a8 - v_l32));
+            *(unsigned char*)((char*)(int)*(int*)((char*)(int)this + 4) + v_l12_40) = (unsigned char)0;
+            *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)(unsigned char)*(unsigned char*)(char*)a4;
+            *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + v_l12_40);
+        }
+    }
+    return (int)this;
+}
+// ---- items of slice s00455d60 end
+
+// ---- items of slice s00472fe0 begin (byte-exact lift) ----
+struct BasicString8 {
+    char* mpBegin;
+    char* mpEnd;
+    BasicString8* append_sprintf_va_list(const char* fmt, void* args);   // 0x00475930
+};
+// @ 0x00472fe0
+BasicString8* __cdecl FUN_00472fe0(BasicString8* self, const char* fmt, ...)
+{
+    char* args = (char*)(&fmt + 1);
+    self->mpEnd = self->mpBegin;
+    self->append_sprintf_va_list(fmt, args);
+    args = 0;
+    return self;
+}
+// ---- items of slice s00472fe0 end
+
 // 0x00455d60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00455d60/s00455d60.cpp
 int* StringAppend(int* self, const char* first, const char* last)
 {
@@ -789,12 +883,33 @@ int* StringAppend(int* self, const char* first, const char* last)
 template void vector<Pair8, 4>::resize(uint32_t)
 ;
 
+// ---- byte-exact lifts from slice s00473e40 ----
+struct PairIF { int first; float second; };
+struct Matrix44_s00474740 { float m[16]; Matrix44_s00474740() {} };
+// @ 0x00474070
+template void vector<PairIF, 4>::resize(uint32_t)
+;
+// @ 0x004740f0
+template void vector<PairIF, 4>::resize(uint32_t, const PairIF&)
+;
+
 // @ 0x004742e0
 template vector_s0047_3e40<Elem16, 4>::vector_s0047_3e40(const vector_s0047_3e40<Elem16, 4>&)
 ;
 
+// @ 0x004743d0
+template void vector<Elem16, 4>::resize(uint32_t)
+;
+// @ 0x00474450
+template void vector<Elem16, 4>::resize(uint32_t, const Elem16&)
+;
+
 // @ 0x004744d0
 template void vector_s0047_3e40<Elem16, 4>::reserve(uint32_t)
+;
+
+// @ 0x00474740
+template void vector<Matrix44_s00474740, 4>::resize(uint32_t)
 ;
 
 // @ 0x004751a0
@@ -820,6 +935,81 @@ void Vec32::resize(uint n)
         ScratchSlots_s0047_4bd0<11>();
         Erase32(mpBegin + n * 0x20, mpEnd);
     }
+}
+
+// ---- byte-exact lift from slice s00475930 ----
+extern "C" unsigned char g_01667bac[];
+struct C_00478930 { void FUN_00478930(unsigned int); };
+extern "C" int __cdecl FUN_00938400(...);
+struct D_00475930 { int FUN_00475930(int a4, int a8); };
+// @ 0x00475930
+int D_00475930::FUN_00475930(int a4, int a8)
+{
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l8 = (int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this);
+    if ((int)*(int*)(char*)(int)this == (int)g_01667bac) {
+        v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l12_40 = (int)(int)FUN_00938400((unsigned int)v_l28, (unsigned int)0, (unsigned int)a4, (unsigned int)a8);
+    } else {
+        v_l36_i = (int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4));
+        v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l12_40 = (int)(int)FUN_00938400((unsigned int)v_l32, (unsigned int)v_l36_i, (unsigned int)a4, (unsigned int)a8);
+    }
+    if (v_l12_40 >= (int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4))) {
+        ((C_00478930*)(int)this)->FUN_00478930((unsigned int)(v_l8 + v_l12_40));
+        v_l40 = (int)(int)((int)*(int*)(char*)(int)this + v_l8);
+        v_l12_40 = (int)(int)FUN_00938400((unsigned int)v_l40, (unsigned int)(v_l12_40 + 1), (unsigned int)a4, (unsigned int)a8);
+    } else {
+        if (v_l12_40 < 0) {
+            v_l20_q = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) << 1);
+            v_l24 = 7;
+            v_l44_e = (int)(int)((unsigned int)v_l24 < (unsigned int)v_l20_q ? (int)&v_l20_q : (int)&v_l24);
+            v_l16_i = (int)(int)*(int*)(char*)v_l44_e;
+            for (; v_l12_40 < 0 && (unsigned int)v_l16_i < (unsigned int)1000000; v_l16_i = v_l16_i << 1) {
+                ((C_00478930*)(int)this)->FUN_00478930((unsigned int)v_l16_i);
+                v_l48_y = (int)(int)((int)*(int*)(char*)(int)this + v_l8);
+                v_l12_40 = (int)(int)FUN_00938400((unsigned int)v_l48_y, (unsigned int)(v_l16_i + 1 - v_l8), (unsigned int)a4, (unsigned int)a8);
+            }
+        }
+    }
+    if (v_l12_40 >= 0) {
+        *(int*)((char*)(int)this + 4) = (int)(int)((int)((int)*(int*)(char*)(int)this + v_l8) + v_l12_40);
+    }
+    return (int)this;
+}
+
+// ---- byte-exact lift from slice s00475ab0 ----
+#pragma pack(push, 1)
+struct Fr0_00475ab0 {
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_00475ab0 { void FUN_00475ab0(int a4); };
+// @ 0x00475ab0
+void D_00475ab0::FUN_00475ab0(int a4)
+{
+    Fr0_00475ab0 fb;
+    if ((unsigned int)a4 > (unsigned int)1) {
+        fb.v_l8 = (int)(int)FUN_00f473a0((unsigned int)a4, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        *(int*)(char*)(int)this = fb.v_l8;
+        *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)(int)this;
+        *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + a4);
+    } else {
+        *(int*)(char*)(int)this = (int)g_01667bac;
+        *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)(int)this;
+        *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 1);
+    }
+    return;
 }
 
 // 0x00475930: not byte-exact; the byte-exact version is the lifted one in match/slices/s00475930/s00475930.cpp
@@ -1145,7 +1335,7 @@ void D_00478e00::FUN_00478e00(int a4, int a8, int a12)
         v_l700_19 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 668);
         v_l708_21 = (int)(int)((unsigned int)v_l700_19 > (unsigned int)0 ? v_l700_19 << 1 : 1);
         v_l692 = (int)(int)((unsigned int)v_l708_21 > (unsigned int)(v_l700_19 + a8) ? v_l708_21 : v_l700_19 + a8);
-        v_l704_16 = (int)(int)(v_l692 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l692 * 668), (unsigned int)4, (unsigned int)0) : 0);
+        v_l704_16 = (int)(int)(v_l692 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l692 * 668), (unsigned int)4, (unsigned int)0) : 0);
         v_l696_b = (int)(int)FUN_0047c140((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l704_16);
         v_l856_a = v_l696_b;
         v_l852 = v_l856_a;
@@ -1653,7 +1843,7 @@ void D_0047ae60::FUN_0047ae60(int a4, int a8, int a12)
         v_l56_a = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
         v_l64_z = (int)(int)((unsigned int)v_l56_a > (unsigned int)0 ? v_l56_a << 1 : 1);
         v_l48 = (int)(int)((unsigned int)v_l64_z > (unsigned int)(v_l56_a + a8) ? v_l64_z : v_l56_a + a8);
-        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
         v_l52_w = (int)(int)FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l60_f);
         v_l204 = v_l52_w;
         v_l200_36 = v_l204;
@@ -1854,6 +2044,194 @@ Str8_s0047_b480* Str8_s0047_b480::resize(uint n, char c)
     return this;
 }
 
+// ---- byte-exact lift from slice s0047c010 ----
+#pragma pack(push, 1)
+struct Fr0_0047c010 {
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int dead0[1];
+    int v_l8;
+};
+#pragma pack(pop)
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+// @ 0x0047c010
+extern "C" int __cdecl FUN_0047c010(int a4, int a8, int a12)
+{
+    Fr0_0047c010 fb;
+    fb.v_l16 = a12;
+    fb.v_l20 = a8;
+    fb.v_l24 = a4;
+    fb.v_l56 = fb.v_l16;
+    fb.v_l52 = fb.v_l20;
+    fb.v_l48 = fb.v_l24;
+    fb.v_l28 = fb.v_l56;
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l48, fb.v_l52) != 0; fb.v_l48 = fb.v_l48 + 4, fb.v_l28 = fb.v_l28 + 4) {
+        fb.v_l36 = fb.v_l28;
+        fb.v_l32 = fb.v_l36;
+        if (fb.v_l32 != 0) {
+            fb.v_l40 = fb.v_l48;
+            *(int*)(char*)fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l40;
+            if ((int)*(int*)(char*)fb.v_l32 != 0) {
+                fb.v_l44 = (int)(int)*(int*)(char*)fb.v_l32;
+                *(int*)((char*)fb.v_l44 + 64) = (int)(int)((int)*(int*)((char*)fb.v_l44 + 64) + 1);
+            }
+            fb.v_l60 = fb.v_l32;
+        } else {
+            fb.v_l60 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l28;
+    return fb.v_l8;
+}
+
+// ---- byte-exact lift from slice s0047c0d0 ----
+#pragma pack(push, 1)
+struct Fr0_0047c0d0 {
+    int v_l24;
+    int v_l20;
+    int dead0[2];
+    int v_l8;
+};
+#pragma pack(pop)
+// @ 0x0047c0d0
+extern "C" void __cdecl FUN_0047c0d0(int a4, int a8, int a12)
+{
+    Fr0_0047c0d0 fb;
+    fb.v_l24 = a4;
+    for (; fb.v_l24 != a8; fb.v_l24 = fb.v_l24 + 4) {
+        fb.v_l20 = (int)(int)*(int*)(char*)a12;
+        if (fb.v_l20 != (int)*(int*)(char*)fb.v_l24) {
+            fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+            if (fb.v_l20 != 0) {
+                *(int*)((char*)fb.v_l20 + 64) = (int)(int)((int)*(int*)((char*)fb.v_l20 + 64) + 1);
+            }
+            *(int*)(char*)fb.v_l24 = fb.v_l20;
+            if (fb.v_l8 != 0) {
+                ((C_0040f360*)fb.v_l8)->FUN_0040f360();
+            }
+        }
+    }
+    return;
+}
+
+// ---- byte-exact lift from slice s0047c140 ----
+struct C_0047bbf0_s0047c140 { int FUN_0047bbf0(unsigned int); };
+extern "C" void __cdecl FUN_0047c980(...);
+#pragma pack(push, 1)
+struct Fr0_0047c140 {
+    int v_l60;
+    int dead0[6];
+    int v_l32;
+    int v_l28;
+    int dead1[2];
+    int v_l16;
+    char dead2;
+    char dead3;
+    char dead4;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+// @ 0x0047c140
+extern "C" int __cdecl FUN_0047c140(int a4, int a8, int a12)
+{
+    Fr0_0047c140 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l32 = a12;
+    fb.v_l28 = a4;
+    for (; fb.v_l28 != a8; fb.v_l28 = fb.v_l28 + 668, fb.v_l32 = fb.v_l32 + 668) {
+        fb.v_l16 = fb.v_l32;
+        if (fb.v_l16 != 0) {
+            fb.v_l60 = (int)((C_0047bbf0_s0047c140*)fb.v_l16)->FUN_0047bbf0((unsigned int)fb.v_l28);
+        } else {
+            fb.v_l60 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l32;
+    FUN_0047c980((unsigned int)a4, (unsigned int)a8, (unsigned int)a12);
+    return fb.v_l8;
+}
+
+// ---- byte-exact lift from slice s0047c1c0 ----
+#pragma pack(push, 1)
+struct Fr0_0047c1c0 {
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+// @ 0x0047c1c0
+extern "C" int __cdecl FUN_0047c1c0(int a4, int a8, int a12)
+{
+    Fr0_0047c1c0 fb;
+    for (; a4 != a8; *(int*)&a4 = a4 + 16, *(int*)&a12 = a12 + 16) {
+        fb.v_l8 = a12;
+        if (fb.v_l8 != 0) {
+            *(float*)(char*)fb.v_l8 = *(float*)(char*)a4;
+            *(float*)((char*)fb.v_l8 + 4) = *(float*)((char*)a4 + 4);
+            *(float*)((char*)fb.v_l8 + 8) = *(float*)((char*)a4 + 8);
+            *(float*)((char*)fb.v_l8 + 12) = *(float*)((char*)a4 + 12);
+            fb.v_l12 = fb.v_l8;
+        } else {
+            fb.v_l12 = 0;
+        }
+    }
+    return a12;
+}
+
+// ---- byte-exact lift from slice s0047c240 ----
+struct C_00401b80 { void FUN_00401b80(unsigned int); };
+extern "C" void __cdecl FUN_0047d3f0(...);
+#pragma pack(push, 1)
+struct Fr0_0047c240 {
+    int v_l40;
+    int dead0[1];
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l29;
+    int v_l28;
+    int v_l24;
+    int dead4[1];
+    int v_l16;
+    char dead5;
+    char dead6;
+    char dead7;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+// @ 0x0047c240
+extern "C" int __cdecl FUN_0047c240(int a4, int a8, int a12)
+{
+    Fr0_0047c240 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l28 = a12;
+    fb.v_l24 = a4;
+    for (; fb.v_l24 != a8; fb.v_l24 = fb.v_l24 + 16, fb.v_l28 = fb.v_l28 + 16) {
+        fb.v_l16 = fb.v_l28;
+        if (fb.v_l16 != 0) {
+            ((C_00401b80*)fb.v_l16)->FUN_00401b80((unsigned int)fb.v_l24);
+            fb.v_l40 = fb.v_l16;
+        } else {
+            fb.v_l40 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l28;
+    fb.v_l29 = (unsigned char)0;
+    FUN_0047d3f0((unsigned int)a4, (unsigned int)a8, (unsigned int)a12);
+    return fb.v_l8;
+}
+
 // 0x0047c010: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047c010/s0047c010.cpp
 Counted_s0047_b480** CopyRefs(Counted_s0047_b480** first, Counted_s0047_b480** last, Counted_s0047_b480** dest)
 {
@@ -1998,6 +2376,58 @@ void string::RangeInitialize(const char* pBegin, const char* pEnd)
     EASTL_memmove(ptr, pBegin, (uint32_t)(pEnd - pBegin));
     mpEnd = ptr + (pEnd - pBegin);
     *mpEnd = 0;
+}
+
+// ---- byte-exact lift from slice s0047d570 ----
+#pragma optimize("y", off)
+struct C_00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); };
+struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
+struct C_00530670 { int FUN_00530670(); };
+template<class T> __forceinline T il2c_k(T v) { return v; }
+struct D_0047d570 { void FUN_0047d570(int a4); };
+// @ 0x0047d570
+void D_0047d570::FUN_0047d570(int a4)
+{
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int dead_0_15;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int dead_1[3];
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    if (il2c_k(1) != 0) {
+        v_l24 = (int)(int)*(int*)(char*)(int)this;
+        *(int*)(char*)(int)this = (int)(int)*(int*)(char*)a4;
+        *(int*)(char*)a4 = v_l24;
+        v_l36_i = a4 + 4;
+        v_l32 = (int)this + 4;
+        v_l28 = (int)(int)*(int*)(char*)v_l32;
+        *(int*)(char*)v_l32 = (int)(int)*(int*)(char*)v_l36_i;
+        *(int*)(char*)v_l36_i = v_l28;
+        v_l48_y = a4 + 8;
+        v_l44_e = (int)this + 8;
+        v_l40 = (int)(int)*(int*)(char*)v_l44_e;
+        *(int*)(char*)v_l44_e = (int)(int)*(int*)(char*)v_l48_y;
+        *(int*)(char*)v_l48_y = v_l40;
+    } else {
+        v_l20_q = 0;
+        v_l16_i = 0;
+        v_l12_40 = 0;
+        ((C_0047d390*)(int)&v_l20_q)->FUN_0047d390((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        if (a4 != (int)this) {
+            ((C_00454cb0*)(int)this)->FUN_00454cb0((unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+        }
+        if ((int)&v_l20_q != a4) {
+            ((C_00454cb0*)a4)->FUN_00454cb0((unsigned int)v_l20_q, (unsigned int)v_l16_i);
+        }
+        ((C_00530670*)(int)&v_l20_q)->FUN_00530670();
+    }
+    return;
 }
 
 // @ 0x005306c0

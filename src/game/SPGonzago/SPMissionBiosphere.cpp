@@ -1200,5 +1200,106 @@ void cBiosphereHandler_s00c4_cb90::DispatchMessage(u32 msg, void* arg)
     HandleMessage(msg, arg);
 }
 
+// @ 0x0133e850
+namespace Simulator {
+// Serializer attribute record for the biosphere mission's attribute table at 0x01575128
+// (migrated from slice s0133ba60; stand-in for the game's Simulator::Attribute).
+struct string8_s0133e850;
+struct ResourceKey_s0133e850;
+class ISerializerReadStream_s0133e850;
+class ISerializerWriteStream_s0133e850;
+struct Attribute_s0133e850;
+
+typedef bool (*ReadFunction_t)(ISerializerReadStream_s0133e850*, void*);
+typedef bool (*WriteFunction_t)(ISerializerWriteStream_s0133e850*, void*);
+typedef void (*ReadTextFunction_t)(const string8_s0133e850&, void*);
+typedef void (*WriteTextFunction_t)(char*, void*);
+typedef bool (*ValidateFunction_t)();
+typedef bool (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute_s0133e850*);
+typedef void (*SetDefaultFunction_t)(Attribute_s0133e850*);
+
+void* DefaultOffset_00692ca0(Attribute_s0133e850* pAttr);
+
+struct Attribute_s0133e850
+{
+    // Member attribute: offset is relative to the current object.
+    Attribute_s0133e850(const char* pName, uint32_t nID, uint32_t nOffset,
+        ReadFunction_t pRead, WriteFunction_t pWrite,
+        ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+        ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+        SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset_00692ca0;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;   // not initialized
+    /* 10h */ int field_10;   // not initialized
+    /* 14h */ int field_14;   // not initialized
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+
+struct AttrSlot { uint32_t d[15]; };
+extern AttrSlot cSPMissionBiosphere_sAttributes[10];   // 0x01575128
+
+bool ReadInt32_00572810(ISerializerReadStream_s0133e850*, void*);
+bool WriteInt32_00572840(ISerializerWriteStream_s0133e850*, void*);
+void ReadText_00692ff0(const string8_s0133e850&, void*);
+void WriteText_00694ee0(char*, void*);
+bool AlwaysValid_00b1fbf0();
+bool ToXml_0057cde0(void*, const char*, int);
+bool Read_00ae3470(ISerializerReadStream_s0133e850*, void*);
+bool Write_00ae3490(ISerializerWriteStream_s0133e850*, void*);
+void ReadText_00c2e4e0(const string8_s0133e850&, void*);
+void WriteText_00692fb0(char*, void*);
+bool Validate_00ae3310();
+bool ToXml_00ac8050(void*, const char*, int);
+
+#define BIO_INT_ATTR ReadInt32_00572810, WriteInt32_00572840, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid_00b1fbf0, ToXml_0057cde0
+// Whole-object attribute (cGonzagoTimer and other by-value class members).
+#define BIO_OBJ_ATTR Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae3310, ToXml_00ac8050
+#define BIO_ADD(IDX, ...) { Attribute_s0133e850 a(__VA_ARGS__); *(Attribute_s0133e850*)&cSPMissionBiosphere_sAttributes[IDX] = a; }
+
+void InitMissionBiosphereAttributes()
+{
+    BIO_ADD(0, "mBiosphereMissionState",  0x0437456f, 0x1f0, BIO_INT_ATTR)
+    BIO_ADD(1, "mInitialTerraformScore",  0x0686fae9, 0x1f4, BIO_INT_ATTR)
+    BIO_ADD(2, "mInitialNumPlants",       0x0686fb14, 0x1f8, BIO_INT_ATTR)
+    BIO_ADD(3, "mInitialNumAnimals",      0x0686fb22, 0x1fc, BIO_INT_ATTR)
+    BIO_ADD(4, "mCurrentBiosphereRow",    0x0686fd4f, 0x200, BIO_INT_ATTR)
+    BIO_ADD(5, "mMaxNumDiseasedCreatures", 0x043b48ea, 0x204, BIO_INT_ATTR)
+    BIO_ADD(6, "mNumDiseasedKills",       0x043b4913, 0x208, BIO_INT_ATTR)
+    BIO_ADD(7, "mMaxNumHealthyKills",     0x043b491e, 0x20c, BIO_INT_ATTR)
+    BIO_ADD(8, "mNumHealthyKills",        0x043b4928, 0x210, BIO_INT_ATTR)
+    BIO_ADD(9, "mCollapseTimer",          0x0686fd9a, 0x218, BIO_OBJ_ATTR)
+}
+
+#undef BIO_ADD
+#undef BIO_OBJ_ATTR
+#undef BIO_INT_ATTR
+}  // namespace Simulator
+
 // globals this file uses, with the values the game starts with
 extern "C" char g_13f01bc[192] = { 37, 0, 100, 0, 0, 0, 0, 0, 98, 0, 108, 0, 111, 0, 99, 0, 107, 0, 115, 0, 0, 0, 0, 0, 122, 0, 99, 0, 111, 0, 114, 0, 112, 0, 115, 0, 99, 0, 111, 0, 114, 0, 101, 0, 0, 0, 0, 0, 112, 0, 114, 0, 111, 0, 112, 0, 101, 0, 114, 0, 116, 0, 105, 0, 101, 0, 115, 0, 0, 0, 0, 0, 102, 0, 111, 0, 114, 0, 109, 0, 97, 0, 116, 0, 118, 0, 101, 0, 114, 0, 115, 0, 105, 0, 111, 0, 110, 0, 0, 0, 115, 0, 112, 0, 111, 0, 114, 0, 101, 0, 109, 0, 111, 0, 100, 0, 101, 0, 108, 0, 0, 0, 0, 0, 48, 0, 0, 0, 116, 0, 114, 0, 117, 0, 101, 0, 0, 0, 0, 0, 105, 0, 110, 0, 102, 0, 0, 0, 45, 0, 105, 0, 110, 0, 102, 0, 0, 0, 0, 0, 110, 0, 97, 0, 110, 0, 0, 0, 45, 0, 110, 0, 97, 0, 110, 0, 0, 0, 0, 0, 102, 0, 97, 0, 108, 0, 115, 0, 101, 0, 0, 0 };  // 0x013f01bc

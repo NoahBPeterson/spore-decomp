@@ -20,6 +20,9 @@ extern void FUN_00852ff0(void*);           // 0x00852ff0
 typedef unsigned char  UINT8;
 typedef unsigned short UINT16;
 typedef short          JCOEF;
+typedef JCOEF          JBLOCK[64];
+typedef JBLOCK*        JBLOCKROW;
+typedef JBLOCKROW*     JBLOCKARRAY;
 typedef unsigned int   JDIMENSION;
 typedef unsigned char  JOCTET;
 typedef int            boolean;
@@ -59,7 +62,7 @@ struct jpeg_memory_mgr {
     void*  (*request_virt_barray)(void*, int, int, unsigned, unsigned, unsigned);
     void   (*realize_virt_arrays)(void*);                    // +0x18
     void*  (*access_virt_sarray)(void*, void*, unsigned, unsigned, int);
-    void*  (*access_virt_barray)(void*, void*, unsigned, unsigned, int);
+    JBLOCKARRAY (*access_virt_barray)(void*, void*, unsigned, unsigned, int);
     void   (*free_pool)(void*, int);
     void   (*self_destruct)(void*);
     long   max_memory_to_use;
@@ -93,15 +96,15 @@ struct jpeg_component_info {
     JDIMENSION downsampled_width;              // +0x24
     JDIMENSION downsampled_height;             // +0x28
     int component_needed;                      // +0x2c
-    int MCU_width;                             // +0x30
-    int MCU_height;                            // +0x34
-    int MCU_blocks;                            // +0x38
-    int MCU_sample_width;                      // +0x3c
-    int last_col_width;                        // +0x40
-    int last_row_height;                       // +0x44
-    struct JQUANT_TBL* quant_table;            // +0x48
-    void* dct_table;                           // +0x4c
-    int pad_50;                                // +0x50
+    int pad_30;                                // +0x30
+    int MCU_width;                             // +0x34
+    int MCU_height;                            // +0x38
+    int MCU_blocks;                            // +0x3c
+    int MCU_sample_width;                      // +0x40
+    int last_col_width;                        // +0x44
+    int last_row_height;                       // +0x48
+    struct JQUANT_TBL* quant_table;            // +0x4c
+    void* dct_table;                           // +0x50
 };
 struct jpeg_compress_struct;
 struct jpeg_c_main_controller {
@@ -129,7 +132,7 @@ struct jpeg_marker_writer {
 };
 struct jpeg_entropy_encoder {
     void    (*start_pass)(struct jpeg_compress_struct*, boolean);           // +0x00
-    boolean (*encode_mcu)(struct jpeg_compress_struct*, JCOEF***);          // +0x04
+    boolean (*encode_mcu)(struct jpeg_compress_struct*, JCOEF (**)[64]);    // +0x04
     void    (*finish_pass)(struct jpeg_compress_struct*);                   // +0x08
 };
 struct jpeg_compress_struct {
@@ -203,10 +206,82 @@ void jinit_c_prep_controller(j_compress_ptr, boolean);// 0x00856cf0
 void jinit_forward_dct(j_compress_ptr);               // 0x00852260
 void jinit_phuff_encoder(j_compress_ptr);             // 0x00856750
 void jinit_huff_encoder(j_compress_ptr);              // 0x00852f90
-void jinit_c_coef_controller(j_compress_ptr, boolean);// 0x00850e30
 void jinit_c_main_controller(j_compress_ptr, boolean);// 0x008531b0
 void jinit_marker_writer(j_compress_ptr);             // 0x00854290
 // ---- items of slice s00852860 end
+
+// ---- items of slice s00850930 (jccoefct.c / jccolor.c coefficient + color helpers)
+typedef long           INT32;
+typedef void*          j_common_ptr;
+typedef unsigned char  JSAMPLE;
+typedef JSAMPLE*       JSAMPROW;
+typedef JSAMPROW*      JSAMPARRAY;
+typedef JSAMPARRAY*    JSAMPIMAGE;
+#define MAX_COMPONENTS 10
+#define C_MAX_BLOCKS_IN_MCU 10
+#define SIZEOF sizeof
+#define MAXJSAMPLE 255
+#define CENTERJSAMPLE 128
+#define SCALEBITS 16
+#define ONE_HALF   ((INT32) 1 << (SCALEBITS-1))
+#define CBCR_OFFSET ((INT32) CENTERJSAMPLE << SCALEBITS)
+#define FIX(x) ((INT32) ((x) * (1L<<SCALEBITS) + 0.5))
+#define R_Y_OFF 0
+#define G_Y_OFF (1*(MAXJSAMPLE+1))
+#define B_Y_OFF (2*(MAXJSAMPLE+1))
+#define R_CB_OFF (3*(MAXJSAMPLE+1))
+#define G_CB_OFF (4*(MAXJSAMPLE+1))
+#define B_CB_OFF (5*(MAXJSAMPLE+1))
+#define G_CR_OFF (6*(MAXJSAMPLE+1))
+#define B_CR_OFF (7*(MAXJSAMPLE+1))
+#define TABLE_SIZE (8*(MAXJSAMPLE+1))
+
+struct jpeg_forward_dct_s00850930 {
+    void (*forward_DCT)(j_compress_ptr, jpeg_component_info*,
+                        JSAMPARRAY, JBLOCKROW, JDIMENSION, JDIMENSION, JDIMENSION);
+};
+struct jpeg_color_converter_s00850930 {
+    void (*start_pass)(j_compress_ptr);
+    void (*color_convert)(j_compress_ptr, JSAMPARRAY, JSAMPIMAGE, JDIMENSION, int);
+};
+typedef struct {
+    struct jpeg_c_coef_controller pub;
+    JDIMENSION iMCU_row_num;
+    JDIMENSION mcu_ctr;
+    int MCU_vert_offset;
+    int MCU_rows_per_iMCU_row;
+    JBLOCKROW MCU_buffer[C_MAX_BLOCKS_IN_MCU];
+    void* whole_image[MAX_COMPONENTS];
+} my_coef_controller_s00850930;
+typedef my_coef_controller_s00850930* my_coef_ptr_s00850930;
+typedef struct {
+    struct jpeg_color_converter_s00850930 pub;
+    INT32* rgb_ycc_tab;
+} my_color_converter_s00850930;
+typedef my_color_converter_s00850930* my_cconvert_ptr_s00850930;
+typedef struct {
+    struct jpeg_c_main_controller pub;
+    JDIMENSION cur_iMCU_row;
+    JDIMENSION rowgroup_ctr;
+    boolean suspended;
+    J_BUF_MODE pass_mode;
+    UINT8** buffer[MAX_COMPONENTS];
+} my_main_controller_s00852860;
+typedef my_main_controller_s00852860* my_main_ptr_s00852860;
+
+extern "C" INT32 jround_up(long a, long b); // 0x00866860
+extern "C" void jzero_far(void* p, int n);  // 0x008668f0
+static void start_iMCU_row_s00850930(j_compress_ptr cinfo);
+static boolean compress_data_s00850930(j_compress_ptr cinfo, JSAMPIMAGE input_buf);
+extern "C" boolean compress_first_pass(j_compress_ptr cinfo, JSAMPIMAGE input_buf);
+extern "C" boolean compress_output(j_compress_ptr cinfo, JSAMPIMAGE input_buf);
+extern "C" void start_pass_coef(j_compress_ptr cinfo, J_BUF_MODE pass_mode);
+extern "C" void jinit_c_coef_controller(j_compress_ptr cinfo, boolean need_full_buffer);
+extern "C" void rgb_ycc_start(j_compress_ptr cinfo);
+static void start_pass_main_s00852860(j_compress_ptr cinfo, J_BUF_MODE pass_mode);
+static void process_data_simple_main_s00852860(j_compress_ptr cinfo, UINT8** input_buf,
+                                               JDIMENSION* in_row_ctr, JDIMENSION in_rows_avail);
+// ---- items of slice s00850930 end
 
 // ---- items of slice s008544e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cTerrainExport;
@@ -351,6 +426,162 @@ extern "C" void jpeg_finish_compress2(int* cinfo, int a2) throw(...)
     cinfo[4] = (cinfo[0x2a] != 0) + 0x65;
 }
 
+static void start_iMCU_row_s00850930(j_compress_ptr cinfo)
+{
+    my_coef_ptr_s00850930 coef = (my_coef_ptr_s00850930) cinfo->coef;
+
+    if (cinfo->comps_in_scan > 1) {
+        coef->MCU_rows_per_iMCU_row = 1;
+    } else {
+        if (coef->iMCU_row_num < (cinfo->total_iMCU_rows-1))
+            coef->MCU_rows_per_iMCU_row = cinfo->cur_comp_info[0]->v_samp_factor;
+        else
+            coef->MCU_rows_per_iMCU_row = cinfo->cur_comp_info[0]->last_row_height;
+    }
+
+    coef->mcu_ctr = 0;
+    coef->MCU_vert_offset = 0;
+}
+
+// @ 0x00850930
+extern "C" boolean compress_output(j_compress_ptr cinfo, JSAMPIMAGE input_buf)
+{
+    my_coef_ptr_s00850930 coef = (my_coef_ptr_s00850930) cinfo->coef;
+    JDIMENSION MCU_col_num;
+    int blkn, ci, xindex, yindex, yoffset;
+    JDIMENSION start_col;
+    JBLOCKARRAY buffer[MAX_COMPS_IN_SCAN];
+    JBLOCKROW buffer_ptr;
+    jpeg_component_info *compptr;
+
+    for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+        compptr = cinfo->cur_comp_info[ci];
+        buffer[ci] = (*cinfo->mem->access_virt_barray)
+            ((void*) cinfo, coef->whole_image[compptr->component_index],
+             coef->iMCU_row_num * compptr->v_samp_factor,
+             (JDIMENSION) compptr->v_samp_factor, FALSE);
+    }
+
+    for (yoffset = coef->MCU_vert_offset; yoffset < coef->MCU_rows_per_iMCU_row;
+         yoffset++) {
+        for (MCU_col_num = coef->mcu_ctr; MCU_col_num < cinfo->MCUs_per_row;
+             MCU_col_num++) {
+            blkn = 0;
+            for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+                compptr = cinfo->cur_comp_info[ci];
+                start_col = MCU_col_num * compptr->MCU_width;
+                for (yindex = 0; yindex < compptr->MCU_height; yindex++) {
+                    buffer_ptr = buffer[ci][yindex+yoffset] + start_col;
+                    for (xindex = 0; xindex < compptr->MCU_width; xindex++) {
+                        coef->MCU_buffer[blkn++] = buffer_ptr++;
+                    }
+                }
+            }
+            if (! (*cinfo->entropy->encode_mcu) (cinfo, coef->MCU_buffer)) {
+                coef->MCU_vert_offset = yoffset;
+                coef->mcu_ctr = MCU_col_num;
+                return FALSE;
+            }
+        }
+        coef->mcu_ctr = 0;
+    }
+    coef->iMCU_row_num++;
+    start_iMCU_row_s00850930(cinfo);
+    return TRUE;
+}
+
+// @ 0x00850d40
+extern "C" void start_pass_coef(j_compress_ptr cinfo, J_BUF_MODE pass_mode)
+{
+    my_coef_ptr_s00850930 coef = (my_coef_ptr_s00850930) cinfo->coef;
+
+    coef->iMCU_row_num = 0;
+    start_iMCU_row_s00850930(cinfo);
+
+    switch (pass_mode) {
+    case JBUF_PASS_THRU:
+        if (coef->whole_image[0] != NULL)
+            ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+        coef->pub.compress_data = compress_data_s00850930;
+        break;
+    case JBUF_SAVE_AND_PASS:
+        if (coef->whole_image[0] == NULL)
+            ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+        coef->pub.compress_data = compress_first_pass;
+        break;
+    case JBUF_CRANK_DEST:
+        if (coef->whole_image[0] == NULL)
+            ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+        coef->pub.compress_data = compress_output;
+        break;
+    default:
+        ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+        break;
+    }
+}
+
+// @ 0x00850e30
+extern "C" void jinit_c_coef_controller(j_compress_ptr cinfo, boolean need_full_buffer)
+{
+    my_coef_ptr_s00850930 coef;
+
+    coef = (my_coef_ptr_s00850930)
+        (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_IMAGE,
+                                   sizeof(my_coef_controller_s00850930));
+    cinfo->coef = (struct jpeg_c_coef_controller *) coef;
+    coef->pub.start_pass = start_pass_coef;
+
+    if (need_full_buffer) {
+        int ci;
+        jpeg_component_info *compptr;
+
+        for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components;
+             ci++, compptr++) {
+            coef->whole_image[ci] = (*cinfo->mem->request_virt_barray)
+                ((j_common_ptr) cinfo, JPOOL_IMAGE, FALSE,
+                 (JDIMENSION) jround_up((long) compptr->width_in_blocks,
+                                        (long) compptr->h_samp_factor),
+                 (JDIMENSION) jround_up((long) compptr->height_in_blocks,
+                                        (long) compptr->v_samp_factor),
+                 (JDIMENSION) compptr->v_samp_factor);
+        }
+    } else {
+        JBLOCKROW buffer;
+        int i;
+
+        buffer = (JBLOCKROW)
+            (*cinfo->mem->alloc_large) ((j_common_ptr) cinfo, JPOOL_IMAGE,
+                                        C_MAX_BLOCKS_IN_MCU * 128);
+        for (i = 0; i < C_MAX_BLOCKS_IN_MCU; i++) {
+            coef->MCU_buffer[i] = buffer + i;
+        }
+        coef->whole_image[0] = NULL;
+    }
+}
+
+// @ 0x00850f30
+extern "C" void rgb_ycc_start(j_compress_ptr cinfo)
+{
+    my_cconvert_ptr_s00850930 cconvert = (my_cconvert_ptr_s00850930) cinfo->cconvert;
+    INT32 * rgb_ycc_tab;
+    INT32 i;
+
+    cconvert->rgb_ycc_tab = rgb_ycc_tab = (INT32 *)
+        (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_IMAGE,
+                                    (TABLE_SIZE * 4));
+
+    for (i = 0; i <= MAXJSAMPLE; i++) {
+        rgb_ycc_tab[i+R_Y_OFF] = FIX(0.29900) * i;
+        rgb_ycc_tab[i+G_Y_OFF] = FIX(0.58700) * i;
+        rgb_ycc_tab[i+B_Y_OFF] = FIX(0.11400) * i     + ONE_HALF;
+        rgb_ycc_tab[i+R_CB_OFF] = (-FIX(0.16874)) * i;
+        rgb_ycc_tab[i+G_CB_OFF] = (-FIX(0.33126)) * i;
+        rgb_ycc_tab[i+B_CB_OFF] = FIX(0.50000) * i    + CBCR_OFFSET + ONE_HALF-1;
+        rgb_ycc_tab[i+G_CR_OFF] = (-FIX(0.41869)) * i;
+        rgb_ycc_tab[i+B_CR_OFF] = (-FIX(0.08131)) * i;
+    }
+}
+
 // @ 0x00852ff0
 void jinit_compress_master(j_compress_ptr cinfo)
 {
@@ -380,6 +611,142 @@ void jinit_compress_master(j_compress_ptr cinfo)
     (*cinfo->mem->realize_virt_arrays)((void*)cinfo);
 
     (*cinfo->marker->write_file_header)(cinfo);
+}
+
+static boolean compress_data_s00850930(j_compress_ptr cinfo, JSAMPIMAGE input_buf)
+{
+    my_coef_ptr_s00850930 coef = (my_coef_ptr_s00850930) cinfo->coef;
+    JDIMENSION MCU_col_num;
+    JDIMENSION last_MCU_col = cinfo->MCUs_per_row - 1;
+    JDIMENSION last_iMCU_row = cinfo->total_iMCU_rows - 1;
+    int blkn, bi, ci, yindex, yoffset, blockcnt;
+    JDIMENSION ypos, xpos;
+    jpeg_component_info *compptr;
+
+    for (yoffset = coef->MCU_vert_offset; yoffset < coef->MCU_rows_per_iMCU_row;
+         yoffset++) {
+        for (MCU_col_num = coef->mcu_ctr; MCU_col_num <= last_MCU_col;
+             MCU_col_num++) {
+            blkn = 0;
+            for (ci = 0; ci < cinfo->comps_in_scan; ci++) {
+                compptr = cinfo->cur_comp_info[ci];
+                blockcnt = (MCU_col_num < last_MCU_col) ? compptr->MCU_width
+                                                        : compptr->last_col_width;
+                xpos = MCU_col_num * compptr->MCU_sample_width;
+                ypos = yoffset * DCTSIZE;
+                for (yindex = 0; yindex < compptr->MCU_height; yindex++) {
+                    if (coef->iMCU_row_num < last_iMCU_row ||
+                        yoffset+yindex < compptr->last_row_height) {
+                        ((jpeg_forward_dct_s00850930*)cinfo->fdct)->forward_DCT
+                            (cinfo, compptr, input_buf[ci], coef->MCU_buffer[blkn],
+                             ypos, xpos, (JDIMENSION) blockcnt);
+                        if (blockcnt < compptr->MCU_width) {
+                            jzero_far((void*) coef->MCU_buffer[blkn + blockcnt],
+                                      (compptr->MCU_width - blockcnt) * 128);
+                            for (bi = blockcnt; bi < compptr->MCU_width; bi++) {
+                                coef->MCU_buffer[blkn+bi][0][0] = coef->MCU_buffer[blkn+bi-1][0][0];
+                            }
+                        }
+                    } else {
+                        jzero_far((void*) coef->MCU_buffer[blkn],
+                                  compptr->MCU_width * 128);
+                        for (bi = 0; bi < compptr->MCU_width; bi++) {
+                            coef->MCU_buffer[blkn+bi][0][0] = coef->MCU_buffer[blkn-1][0][0];
+                        }
+                    }
+                    blkn += compptr->MCU_width;
+                    ypos += DCTSIZE;
+                }
+            }
+            if (! (*cinfo->entropy->encode_mcu) (cinfo, coef->MCU_buffer)) {
+                coef->MCU_vert_offset = yoffset;
+                coef->mcu_ctr = MCU_col_num;
+                return FALSE;
+            }
+        }
+        coef->mcu_ctr = 0;
+    }
+    coef->iMCU_row_num++;
+    start_iMCU_row_s00850930(cinfo);
+    return TRUE;
+}
+
+static void process_data_simple_main_s00852860(j_compress_ptr cinfo, UINT8** input_buf,
+                                               JDIMENSION* in_row_ctr, JDIMENSION in_rows_avail)
+{
+    my_main_ptr_s00852860 main = (my_main_ptr_s00852860)cinfo->main;
+
+    while (main->cur_iMCU_row < cinfo->total_iMCU_rows) {
+        if (main->rowgroup_ctr < DCTSIZE)
+            (*cinfo->prep->pre_process_data)(cinfo, input_buf, in_row_ctr,
+                                             in_rows_avail, main->buffer,
+                                             &main->rowgroup_ctr,
+                                             (JDIMENSION)DCTSIZE);
+
+        if (main->rowgroup_ctr != DCTSIZE)
+            return;
+
+        if (!(*cinfo->coef->compress_data)(cinfo, main->buffer)) {
+            if (!main->suspended) {
+                (*in_row_ctr)--;
+                main->suspended = TRUE;
+            }
+            return;
+        }
+        if (main->suspended) {
+            (*in_row_ctr)++;
+            main->suspended = FALSE;
+        }
+        main->cur_iMCU_row++;
+        main->rowgroup_ctr = 0;
+    }
+}
+
+static void start_pass_main_s00852860(j_compress_ptr cinfo, J_BUF_MODE pass_mode)
+{
+    my_main_ptr_s00852860 main = (my_main_ptr_s00852860)cinfo->main;
+
+    if (cinfo->raw_data_in)
+        return;
+
+    main->cur_iMCU_row = 0;
+    main->rowgroup_ctr = 0;
+    main->suspended = FALSE;
+    main->pass_mode = pass_mode;
+
+    if (pass_mode == JBUF_PASS_THRU)
+        main->pub.process_data = process_data_simple_main_s00852860;
+    else
+        ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+}
+
+// @ 0x008531b0
+void jinit_c_main_controller(j_compress_ptr cinfo, boolean need_full_buffer)
+{
+    my_main_ptr_s00852860 main;
+    int ci;
+    struct jpeg_component_info* compptr;
+
+    main = (my_main_ptr_s00852860)
+        (*cinfo->mem->alloc_small)((void*)cinfo, JPOOL_IMAGE,
+                                   sizeof(my_main_controller_s00852860));
+    cinfo->main = (struct jpeg_c_main_controller*)main;
+    main->pub.start_pass = start_pass_main_s00852860;
+
+    if (cinfo->raw_data_in)
+        return;
+
+    if (need_full_buffer) {
+        ERREXIT(cinfo, JERR_BAD_BUFFER_MODE);
+    } else {
+        for (ci = 0, compptr = cinfo->comp_info;
+             ci < cinfo->num_components; ci++, compptr++) {
+            main->buffer[ci] = (UINT8**)(*cinfo->mem->alloc_sarray)
+                ((void*)cinfo, JPOOL_IMAGE,
+                 compptr->width_in_blocks * DCTSIZE,
+                 (JDIMENSION)(compptr->v_samp_factor * DCTSIZE));
+        }
+    }
 }
 
 // @ 0x00854db0

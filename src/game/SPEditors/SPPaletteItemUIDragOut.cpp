@@ -2,6 +2,7 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/EditorAccessors.h"
 
 // Local stand-ins for the types below. The names keep their slice suffix because the
 // mangled names in manifest.txt spell them, so renaming them would change the symbols.
@@ -215,9 +216,7 @@ class cEditorUI {
   ::cSPUIPropertyLayout_s005e_e480* GetPropertyLayout();  // 0x0113ae10
 };
 }
-namespace SP {
-cEditorUI* GetEditorUI();  // 0x00401020
-}
+class ::SP::cSPSwatchManager : public ::SP::cEditorUI {};
 class cSPUIPropertyLayout_s005e_e480 {
  public:
   void SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content,
@@ -307,12 +306,14 @@ cSPPaletteItemUIDrag::cSPPaletteItemUIDrag()
 }
 }  // namespace SP
 
+// @ 0x005ee590  cSPPaletteItemUIDrag scalar deleting dtor (compiler-generated ??_G from ~cSPPaletteItemUIDrag)
+
 // @ 0x005ee5e0
 namespace SP {
 void cSPPaletteItemUIDrag::Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info)
 {
   if (item && window) {
-    mSwatch = GetEditorUI()->CreateSwatch(0);
+    mSwatch = SwatchManager()->CreateSwatch(0);
     mSwatch->Init(&item->mItemKey, window, true, 0, true, 0, -1);
     cSPPaletteItemUI_s005e_e480::Init(item, window, a, info);
   }
@@ -324,7 +325,7 @@ namespace SP {
 void cSPPaletteItemUIDrag::Shutdown()
 {
   if (mSwatch) {
-    GetEditorUI()->RemoveContent(mSwatch);
+    SwatchManager()->RemoveContent(mSwatch);
     mSwatch = 0;
   }
   cSPPaletteItemUI_s005e_e480::Shutdown();

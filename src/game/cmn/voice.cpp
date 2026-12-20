@@ -26,15 +26,10 @@ public:
 	int  FUN_00ff35d0(void);         // 0x00ff35d0
 	void FUN_0112ccc0(int, void*);   // 0x0112ccc0  __thiscall, ret 8
 };
-class Voice
-{
-public:
-	void Release(void);              // 0x0112e950
-};
 // ---- items of slice s01132ad0 end
 
 // @ 0x0112e950
-void rw::audio::core::Voice::Release()
+__declspec(noinline) void rw::audio::core::Voice::Release()
 {
     System* s = *(System**)((int)this + 0x10);
     char* cmd = s->mpCommandBuffer + s->mCommandIndex;
@@ -78,7 +73,7 @@ int __cdecl FUN_011330f0(void)
 {
 	SndSysObj* sys = (SndSysObj*)g_sysObj;
 	sys->Lock();
-	((Voice*)g_voice)->Release();
+	((rw::audio::core::Voice*)g_voice)->Release();
 	sys->Unlock();
 	return 0;
 }

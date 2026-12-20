@@ -95,7 +95,6 @@ struct MarkerWString_008eb250 : MarkerWString {
         mpCapacity = gEmptyString_008eb250 + 1;
     }
 };
-void WStr_Format(MarkerWString* pStr, const wchar_t* pFmt, ...);                        // 0x0041e050
 
 namespace EA {
 namespace XHTML {
@@ -441,7 +440,7 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
         pStr->Assign(kStr_Circle);
         return;
     case 4:
-        WStr_Format(pStr, kStr_DecimalFmt, index);
+        pStr->sprintf(kStr_DecimalFmt, index);
         return;
     case 5:
     case 6:

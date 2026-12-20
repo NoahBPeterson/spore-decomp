@@ -36,7 +36,6 @@ struct CopyRecordInfo {
 };
 // DatabasePackedFile members the header names differently or has at other addresses.
 struct PackedFileRaw {
-    bool ReadRaw(const EA::ResourceMan::Key& key, void* data, unsigned int size);                  // 0x008d9170
     bool WriteRaw(const EA::ResourceMan::Key& key, const void* data, unsigned int size, unsigned int a, unsigned int b); // 0x008da920
 };
 extern "C" char __cdecl FUN_008ddb90(EA::ResourceMan::Database* destination, const EA::ResourceMan::Key* key, void* data, unsigned int size, int flag); // 0x008ddb90
@@ -51,7 +50,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
     if (source->GetDatabaseType() == 0x2a43bd44 && destination->GetDatabaseType() == 0x2a43bd44) {
         if (source->OpenRecord(key, 0, 1, 6, 0, reinterpret_cast<RecordInfo*>(&info))) {
             void* data = g_16c8b44->Alloc(info.mnSize, 0, 0, 0, 0, 0);
-            if (reinterpret_cast<PackedFileRaw*>(source)->ReadRaw(key, data, info.mnSize) &&
+            if (static_cast<DatabasePackedFile*>(source)->ReadRecordRaw(key, data, info.mnSize) &&
                 reinterpret_cast<PackedFileRaw*>(destination)->WriteRaw(key, data, info.mnSize, info.mnSizeDecompressed, info.mnFlags)) {
                 if (!deleteSource)
                     source->DeleteRecord(key);

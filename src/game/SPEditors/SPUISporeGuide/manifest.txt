@@ -4,6 +4,12 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672910@@YAPAXPAX00@Z  00672910  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?CopyUninitializedDetokenizerStrings@@YA?AV?$generic_iterator@PAV?$fixed_string@_W$0CA@$00@eastl@@X@eastl@@V12@00@Z  00672c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??0Record_s0067_2cf0@@QAE@ABU0@@Z  00672cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672db0@@YAPAURec58_s0067_2db0@@PAU1@00@Z  00672db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?token_action_replace@Detokenizer_s0067_2f70@@QAEXPAUTVar@@PBQB_W@Z  00672f70  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?DoAssignFromIterator@DetokStringVector_s0067_31e0@@QAEXPBUDetokString_s0067_31e0@@0H@Z  006731e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?DoAssignFromIterator@cActionVector_s0067_3570@@QAEXPBUcAction_s0067_3570@@0H@Z  00673570  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ??0cVar@detok_s0067_3870@@QAE@ABV01@@Z  00673870  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  @FUN_00673b00@16  00673b00  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  _FillN_00674170  00674170  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?MoveAssignBackward@@YAPAUEStr@@PAU1@00@Z  006742f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?UninitCopy@@YAPAUEStr@@PAU1@00@Z  00674340  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

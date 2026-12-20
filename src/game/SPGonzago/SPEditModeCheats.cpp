@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/Hash/HashString.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 
@@ -96,12 +97,6 @@ struct cNoun {
     int32_t       mValueCount;                              // +0x118
     int32_t       mValues[64];                              // +0x11c
 };
-struct cGameNounManager {
-    void* mpVTable;                                         // +0x00
-    uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
-    void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void* CreateNoun(uint32_t nType);                       // 0x00b22640
-};
 struct cParser;
 struct cArguments;
 struct cArgumentSpec {
@@ -111,14 +106,6 @@ struct cArgumentSpec {
     void  Done();                                           // 0x00405050
     const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
 };
-void __cdecl ArgScript_ConstructSpec(cArgumentSpec* pSpec, const char* pComment,
-                                     const char* pTypeSpec, void* pTypeValue, const char* pTypeName,
-                                     const char* pIdSpec, void* pIdValue, const char* pIdDesc,
-                                     const char* pDefSpec, void* pDefValue, const char* pDefName,
-                                     const char* pGroupSpec, void* pGroupValue, const char* pGroupName,
-                                     const char* pPosSpec, void* pPosValue, const char* pPosName,
-                                     const char* pOrientSpec, void* pOrientValue, const char* pOrientName,
-                                     int32_t nTerm);        // 0x0083bcd0
 struct cArguments {
     uint8_t mPad00[0x40];                                   // +0x00 .. +0x3f
 
@@ -216,10 +203,8 @@ struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
 };
-void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x00932e80
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
-cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
 extern Vector3      gDefaultPosition;                         // 0x0169d620
 extern Vector4      gDefaultOrientation;                      // 0x0169d62c
@@ -268,7 +253,7 @@ extern Vector4      gDefaultOrientation;                      // 0x0169d62c
 // @ 0x00d14460
 const char* cCommandGameplayMarker::Description(int32_t nFlags)
 {
-    return mArgSpec.HelpString(kCommandName, nFlags);
+    return ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->HelpString(kCommandName, (EA::ArgScript::tHelpType)nFlags);
 }
 
 // @ 0x00d144d0
@@ -299,14 +284,14 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
             return pEntry->mpValue;
         ++pEntry;
     }
-    return FNVHash(pName, 0x811c9dc5, 1);
+    return (void*)EA::Hash::FNV1_String8(pName, 0x811c9dc5, 1);
 }
 
 // @ 0x00d14650
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        ((SP::cGameNounManager*)SP_GetNounManager())->RemoveNoun((SP::cGameData*)mpGameplayMarker);
+        SP::NounManager()->RemoveNoun((SP::cGameData*)mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;
@@ -376,7 +361,7 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
 
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
-    cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
+    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x036be27e);
     if (pNoun)
         pNoun = (cNoun*)pNoun->v00c(0x036be278);
 
@@ -422,7 +407,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
-    cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
+    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x036be27e);
     if (pNoun)
         pNoun = (cNoun*)pNoun->v00c(0x036be278);
 
@@ -488,11 +473,11 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 void* cCommandGameplayMarker::Init()
 {
     ((cMetaCommandBase*)this)->Init();
-    mpVTable = (void*)g_14799b0;
+    mpVTable = g_14799b0;
     mArgSpec.Init(true);
     mArguments.Init();
     mpGameplayMarker = 0;
-    ArgScript_ConstructSpec(&mArgSpec, "Creates a gameplay marker",
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec("Creates a gameplay marker",
                             "<type:int>", &mType, "type",
                             "<id:int>", &mID, (const char*)g_13fc890,
                             "<definitionId:int>", &mDefinitionID, "definitionId",
@@ -521,14 +506,14 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
 void* cCommandGameplayMarkerTemplate::Init(const Vector3* pAlpha, const Vector3* pBeta)
 {
     cCommandGameplayMarker::Init();
-    mpVTable = (void*)g_1479a6c;
+    mpVTable = g_1479a6c;
     mAlphaVector.x = pAlpha->x;
     mAlphaVector.y = pAlpha->y;
     mAlphaVector.z = pAlpha->z;
     mBetaVector.x = pBeta->x;
     mBetaVector.y = pBeta->y;
     mBetaVector.z = pBeta->z;
-    ArgScript_ConstructSpec(&mArgSpec, "Creates a gameplay marker",
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec("Creates a gameplay marker",
                             "<type:int>", &mType, "type",
                             "<id:int>", &mID, (const char*)g_13fc890,
                             "<definitionId:int>", &mDefinitionID, "definitionId",

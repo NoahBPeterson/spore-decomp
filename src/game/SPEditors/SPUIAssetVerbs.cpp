@@ -20,6 +20,9 @@ void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
+extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0: EASTL array allocation
+extern "C" char g_013fa29c[];  // 0x013fa29c: "Sporepedia", the layout allocation tag
+extern "C" unsigned char g_015261e4[];  // 0x015261e4: resource group id used by the layout key
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
 
@@ -139,7 +142,6 @@ struct Panel {
   char pad28[4];
   IWindow* m2c;
   int m30;
-  void FUN_00656830(int i);
   __forceinline void ShowPair(uint32_t a, uint32_t b) {
     IWindow* w1 = m14->FindWindowByID(a, true);
     IWindow* w2 = m14->FindWindowByID(b, true);
@@ -440,20 +442,19 @@ cSPUIAssetVerbs* __fastcall cSPUIAssetVerbs_ctor(cSPUIAssetVerbs* self)
     return self;
 }
 
-// 0x00656b80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00656b80/s00656b80.cpp
+// @ 0x00656b80
 void cSPUIAssetVerbs::Init(void* parent)
 {
     AssignWin(&mWinParent, parent);
-    void* p = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+    void* p = (void*)FUN_00f473a0(0x18, (unsigned int)g_013fa29c, 0, 0, 0, 0);
     void* layout;
     if (p) layout = cSPUILayout_Ctor(p);
     else layout = 0;
     AssignLayout(&mLayout, layout);
-    int g = *(int*)0x15261e4;
     EA::ResourceMan::Key key;
     key.mInstance = 0xba5ee251;
-    key.mType = 0x510a95b;
-    key.mGroup = g;
+    key.mType = cSPUILayout::kTypeID;
+    key.mGroup = *(unsigned int*)g_015261e4;
     ((cSPUILayout*)mLayout)->Init(key, true, 0x5b598fa);
     ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)mWinParent, true, 0x5b598fa);
     ((cSPUILayout*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&ReloadCallback, this);
@@ -484,7 +485,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
       for (int i = 0; i < 6; i++) {
         if (g_ControlIDs[i] == id) {
           idx = i;
-          FUN_00656830(i);
+          ((cSPUIAssetVerbs*)this)->SetVerbButtonEnabled(i);
         }
       }
     }

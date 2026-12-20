@@ -375,14 +375,37 @@ typedef struct GlyphClass {
     int16 ymax;             // +0x72
     int32 x74;              // +0x74
 } GlyphClass;
+struct HeadLike {                      // font->head (+0x30)
+    uint8 pad00[0x0a];
+    int16 yMinLike;                    // +0x0a
+    int16 yMaxLike;                    // +0x0c
+};
+struct MaxLimits {                     // font->limits (+0x54)
+    uint8 pad00[0x0a];
+    uint16 maxPoints;                  // +0x0a
+    uint16 maxContours;                // +0x0c
+};
 typedef struct T2KSFont {
-    uint8 pad00[0x2c];
+    uint8 pad00[4];
+    uint16 (*GetAdvance)(void* userData, int glyphIndex);   // +0x04
+    void* userData;                    // +0x08
+    uint8 pad0c[0x2c - 0x0c];
     void* sloc;                        // +0x2c
-    uint8 pad30[0xdc - 0x30];
+    HeadLike* head;                    // +0x30
+    uint8 pad34[0x54 - 0x34];
+    MaxLimits* limits;                 // +0x54
+    uint8 pad58[0xc0 - 0x58];
+    int32 xScale;                      // +0xc0
+    int32 yScale;                      // +0xc4
+    int useNativeHints;                // +0xc8
+    int strokeGlyph;                   // +0xcc
+    int greyScaleLevel;                // +0xd0
+    int32 currentCoordinate;           // +0xd4
+    uint32 padd8;                      // +0xd8
     InputStream* in;                   // +0xdc
-    uint8 pade0[0xe8 - 0xe0];
-    tsiMemObject_s008c_aba0* mem;                 // +0xe8
-    uint8 padec[0xf0 - 0xec];
+    uint32 pade0[2];                   // +0xe0
+    tsiMemObject_s008c_aba0* mem;      // +0xe8
+    uint32 padec;                      // +0xec
     int32 numGlyphs;                   // +0xf0
 } T2KSFont;
 typedef struct StrokeState_s008c_aba0 {
@@ -411,6 +434,10 @@ extern void Delete_GlyphClass(GlyphClass* g);                                // 
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
 extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...);
+extern "C" void Delete_InputStream(InputStream* in, int* errCode);            // 0x008cc5d0
+extern "C" uint16 GetUPEM(T2KSFont* t);                                       // 0x008ceb70
+extern "C" void glyph_AllocContours(GlyphClass* t, int32 contours);           // 0x008afd50
+extern "C" uint32 ReadDeltaXYValue(InputStream* in, int16* a, int16* b);      // 0x008af670
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {
@@ -1140,6 +1167,39 @@ uint32 ReadLowUnsignedNumber(InputStream* in)
     return acc | ((uint32)b << shift);
 }
 
+// @ 0x008cb520
+// Grow the point arrays so that `count` points fit, copying the existing points.
+static __declspec(noinline) void AllocatePointSpaceIfNeeded(GlyphClass* g, int32 count)
+{
+    if (count > g->pointCount32) {
+        void* oldBase = g->x50;
+        int16* oldOox = g->oox;
+        int16* oldOoy = g->ooy;
+        uint8* oldOn = g->onCurve;
+        int n;
+        int16* newOox;
+        int16* newOoy;
+        uint8* newOn;
+        tsiMemObject_s008c_aba0* mem;
+        int i;
+        AllocGlyphPointMemory(g, count + 0x20);
+        n = g->pointCount + 4;
+        newOox = g->oox;
+        newOoy = g->ooy;
+        newOn = g->onCurve;
+        for (i = 0; i < n; i++) {
+            newOox[i] = oldOox[i];
+            newOoy[i] = oldOoy[i];
+            newOn[i] = oldOn[i];
+        }
+        mem = g->mem;
+        if (oldBase == mem->base54)
+            mem->flag8c = 1;
+        else
+            tsi_DeAllocMem(mem, oldBase);
+    }
+}
+
 // @ 0x008cb5e0
 InputStream* GetGlyphStream(T2KSFont* font, int glyphIndex, int* len)
 {
@@ -1157,4 +1217,249 @@ InputStream* GetGlyphStream(T2KSFont* font, int glyphIndex, int* len)
     }
     *len = length;
     return stream;
+}
+
+// @ 0x008cb7f0
+GlyphClass* BuildGlyphT2KS(T2KSFont* font, GlyphClass* g, int glyphIndex, uint16* advanceOut, int16* upemOut,
+                           int arg6, int depth)
+{
+    tsiMemObject_s008c_aba0* mem = font->mem;
+    int16* ooy = 0;
+    int16* oox = 0;
+    int np = 0;
+    int streamLen;
+    InputStream* in = GetGlyphStream(font, glyphIndex, &streamLen);
+
+    if (streamLen == 0) {
+        if (g == 0) {
+            g = New_EmptyGlyph(mem, 0, 0, 0, 0);
+            ooy = g->ooy;
+            oox = g->oox;
+        }
+    } else {
+        uint16 nums[4];
+        ff_Read4Numbers(in, nums);
+        uint32 countC = nums[2];
+        uint32 countB = nums[1];
+        uint32 countA = nums[0];
+        if (depth > 0 && (nums[0] != 0 || nums[1] != 0 || nums[2] != 0)) {
+            countC = 0;
+            countB = 0;
+            countA = 0;
+        }
+
+        if (countA != 0) {
+            int nextDepth = depth + 1;
+            do {
+                uint16 aw;
+                int16 upem;
+                uint32 id = ReadLowUnsignedNumber(in);
+                g = BuildGlyphT2KS(font, g, id, &aw, &upem, arg6, nextDepth);
+                countA--;
+            } while (countA != 0);
+        }
+
+        if ((countB & 0xffff) != 0) {
+            int nextDepth = depth + 1;
+            countB &= 0xffff;
+            do {
+                int16 dy;
+                int16 dx;
+                int r = ReadDeltaXYValue(in, &dx, &dy);
+                dx = (int16)(r + dx * 2);
+                int base = (g == 0) ? 0 : (int)g->pointCount;
+                uint16 aw;
+                int16 upem;
+                uint32 id = ReadLowUnsignedNumber(in);
+                g = BuildGlyphT2KS(font, g, id, &aw, &upem, arg6, nextDepth);
+                int16* ox = g->oox;
+                int16* oy = g->ooy;
+                if (base < g->pointCount) {
+                    int16* py = oy + base;
+                    int16* px = ox + base;
+                    int n = g->pointCount - base;
+                    do {
+                        *px = (int16)(*px + (int16)dx);
+                        *py = (int16)(*py + (int16)dy);
+                        px++;
+                        py++;
+                        n--;
+                    } while (n != 0);
+                }
+                countB--;
+            } while (countB != 0);
+        }
+
+        if ((countC & 0xffff) != 0) {
+            int nextDepth = depth + 1;
+            countC &= 0xffff;
+            do {
+                int16 sx;
+                int16 tx;
+                int r1 = ReadDeltaXYValue(in, &tx, &sx);
+                tx = (int16)(r1 + tx * 2);
+                int16 sy;
+                int16 ty;
+                int r2 = ReadDeltaXYValue(in, &ty, &sy);
+                ty = (int16)(r2 + ty * 2);
+                int32 fx = util_FixDiv((int16)ty + 0x100, 0x100);
+                int32 fy = util_FixDiv((int16)sy + 0x100, 0x100);
+                int base = (g == 0) ? 0 : (int)g->pointCount;
+                uint16 aw;
+                int16 upem;
+                uint32 id = ReadLowUnsignedNumber(in);
+                g = BuildGlyphT2KS(font, g, id, &aw, &upem, arg6, nextDepth);
+                if (base < g->pointCount) {
+                    int16* px = g->oox + base;
+                    int16* py = g->ooy + base;
+                    int n = g->pointCount - base;
+                    int mulX = (int16)((fx + 8) >> 4);
+                    int mulY = (int16)((fy + 8) >> 4);
+                    do {
+                        *px = (int16)((*px * mulX + 0x800) >> 12) + (int16)tx;
+                        *py = (int16)((*py * mulY + 0x800) >> 12) + (int16)sx;
+                        px++;
+                        py++;
+                        n--;
+                    } while (n != 0);
+                }
+                countC--;
+            } while (countC != 0);
+        }
+
+        if (g == 0)
+            g = New_EmptyGlyph(mem, 0, 0, 0, 0);
+        oox = g->oox;
+        ooy = g->ooy;
+        glyph_AllocContours(g, (uint16)(g->contourCountMax + nums[3]));
+        int contours = nums[3];
+        int16 pos = g->pointCount;
+        int k = 0;
+        if (contours != 0) {
+            do {
+                uint16 pair[2];
+                ff_Read2Numbers(in, pair);
+                g->sp[g->contourCountMax] = pos;
+                g->ep[g->contourCountMax] = pair[0] + pos;
+                pos = g->ep[g->contourCountMax] + 1;
+                g->contourCountMax++;
+                if (contours <= k + 1)
+                    break;
+                g->sp[g->contourCountMax] = pos;
+                g->ep[g->contourCountMax] = pair[1] + pos;
+                pos = g->ep[g->contourCountMax] + 1;
+                k += 2;
+                g->contourCountMax++;
+            } while (k < contours);
+        }
+
+        np = g->pointCount;
+        int remaining = pos - np;
+        if (remaining > 0) {
+            AllocatePointSpaceIfNeeded(g, remaining + np);
+            uint8* onCurve = g->onCurve;
+            oox = g->oox;
+            ooy = g->ooy;
+            uint32 xAcc = 0, yAcc = 0;
+            g->hintLength = 0;
+            uint32 minX = 0x7fff;
+            uint32 maxY = 0xffff8001;
+            int16* oyp = ooy + np;
+            int oxDelta = (int)oox - (int)ooy;
+            do {
+                int16 a, b;
+                uint8 flag = (uint8)ReadDeltaXYValue(in, &a, &b);
+                xAcc += b;
+                yAcc += a;
+                onCurve[np] = flag;
+                if ((int16)xAcc < (int16)minX)
+                    minX = xAcc & 0xffff;
+                if ((int16)maxY < (int16)yAcc)
+                    maxY = yAcc & 0xffff;
+                *(int16*)((int)oyp + oxDelta) = (int16)xAcc;
+                np++;
+                *oyp = (int16)yAcc;
+                oyp++;
+                remaining--;
+            } while (remaining != 0);
+            g->xmin = (int16)minX;
+            g->ymax = (int16)maxY;
+        }
+    }
+
+    if (depth == 0) {
+        g->xmin = g->xmin << 3;
+        g->ymax = g->ymax << 3;
+    }
+
+    int upem = GetUPEM(font) & 0xffff;
+    uint16 aw = font->GetAdvance(font->userData, glyphIndex);
+    int16 ymaxSaved = g->ymax;
+    int16 xminSaved = g->xmin;
+    ooy[np] = 0;
+    oox[np] = g->xmin - xminSaved;
+    ooy[np + 1] = 0;
+    int16 left = oox[np];
+    int16 right = (int16)(aw + left);
+    oox[np + 1] = right;
+    ooy[np + 2] = g->ymax + ((int16)upem - ymaxSaved);
+    int16 mid = (int16)((right + left) >> 1);
+    oox[np + 2] = mid;
+    ooy[np + 3] = ooy[np + 2] - (int16)upem;
+    oox[np + 3] = mid;
+    *advanceOut = aw;
+    *upemOut = (int16)upem;
+
+    if (depth == 0 && np >= 0) {
+        int16* py = ooy;
+        int16* px = oox;
+        int n = np + 1;
+        do {
+            *px = *px << 3;
+            *py = *py << 3;
+            py++;
+            px++;
+            n--;
+        } while (n != 0);
+    }
+
+    g->pointCount = (int16)np;
+    Delete_InputStream(in, 0);
+
+    if (depth == 0) {
+        int32 v = util_FixMul(font->currentCoordinate, (int)font->head->yMaxLike - (int)font->head->yMinLike);
+        v = v + font->head->yMinLike;
+        if (font->greyScaleLevel == 0 && font->yScale > 0) {
+            v = util_FixMul(v * 2, font->yScale);
+            uint32 target = (v + 0x20) & 0xffffffc0;
+            if ((int)target < 0x40)
+                target = 0x40;
+            v = util_FixDiv((int)target / 2, font->yScale);
+            int32 got = util_FixMul(v * 2, font->yScale);
+            while (got < (int)target) {
+                v++;
+                got = util_FixMul(v * 2, font->yScale);
+            }
+        }
+        int16* yy = g->ooy;
+        if (g->contourCountMax > 0) {
+            int last = g->ep[g->contourCountMax - 1];
+            int i = 0;
+            if (last >= 0) {
+                do {
+                    yy[i] = yy[i] + (int16)v;
+                    i++;
+                } while (i <= last);
+            }
+        }
+        if (font->useNativeHints != 0)
+            ApplyHintsToStrokeGlyph(g, font->xScale, font->yScale, font->greyScaleLevel == 0, v);
+        if (font->strokeGlyph != 0)
+            g = ff_glyph_StrokeGlyph(g, v, 0, 1, 1);
+        if ((int)font->limits->maxPoints < (int)g->pointCount)
+            font->limits->maxPoints = g->pointCount;
+        if ((int)font->limits->maxContours < (int)g->contourCountMax)
+            font->limits->maxContours = g->contourCountMax;
+    }
+    return g;
 }

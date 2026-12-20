@@ -16,6 +16,7 @@ extern void* gAppearance1520f9c;  // 0x15f5f9c
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "SP/cPollinator.h"
 #include "cSPUILayout.h"
@@ -116,15 +117,12 @@ unsigned int gLinkPrefixLen = 0;   // 0x015f61a4
 #pragma intrinsic(strlen)
 #define PV(n) virtual void pv##n();
 namespace SP {
-class IAppSystem {
+class cIAppSystem {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void OpenURL(const wchar_t* url);  // +0x5c
 };
-}
-namespace SP {
-IAppSystem* AppSystem();  // 0x0067dd00
 }
 namespace SP {
 namespace Pollen {
@@ -691,6 +689,25 @@ void __stdcall w_624ab0(float a, float b)
 {
     ((void (__cdecl*)(float, float))&SP::DifferenceBetweenAnglesRad)(a, b);
 }
+
+// interface with 21 leading virtuals so SetRange sits at vtable slot +0x54
+struct ISlot54 {
+    virtual void pv0();  virtual void pv1();  virtual void pv2();  virtual void pv3();
+    virtual void pv4();  virtual void pv5();  virtual void pv6();  virtual void pv7();
+    virtual void pv8();  virtual void pv9();  virtual void pv10(); virtual void pv11();
+    virtual void pv12(); virtual void pv13(); virtual void pv14(); virtual void pv15();
+    virtual void pv16(); virtual void pv17(); virtual void pv18(); virtual void pv19();
+    virtual void pv20();
+    virtual void SetRange(float lo, float hi);   // +0x54
+    void W624b00(float v);
+    void W624b30(float c, float r);
+};
+
+// @ 0x00624b00
+void ISlot54::W624b00(float v) { SetRange(-v, v); }
+
+// @ 0x00624b30
+void ISlot54::W624b30(float c, float r) { SetRange(c - r, c + r); }
 
 // @ 0x00624b80
 float __stdcall w_624b80(float m)

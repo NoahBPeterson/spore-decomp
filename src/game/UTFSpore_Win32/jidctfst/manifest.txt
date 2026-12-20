@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/jidctfst.cpp  _jpeg_idct_ifast  008618c0  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast

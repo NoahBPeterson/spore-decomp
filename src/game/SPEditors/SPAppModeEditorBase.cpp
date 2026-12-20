@@ -8322,6 +8322,38 @@ void __stdcall UpdateAllItems(cItemList* list)
     }
 }
 
+// @ 0x00572260
+namespace SP {
+struct cSporeGuide_s0057_2260 { char pad0[0x1c]; bool mbActive; void Show(); };  // 0x0064ab20
+void cAppModeEditorBase_s0057_18f0::ShowTutorial()
+{
+    if (((cSporeGuide_s0057_2260*)SporeGuide())->mbActive) {
+        ((cSporeGuide_s0057_2260*)SporeGuide())->Show();
+        return;
+    }
+    if (((cSPUIAssetBrowser_s0057_18f0*)AssetBrowser())->CanSporepediaShowSporeGuide()) {
+        ((cSPUIAssetBrowser_s0057_18f0*)AssetBrowser())->ShowSporeGuide();
+        return;
+    }
+    if (WindowManager_s0057_18f0()->IsModal())
+        return;
+    switch (mEditorMode) {
+    case 0:
+        if (mTutorialPartMode)
+            cSPUIAssetBrowser_s0057_18f0::LaunchSporeGuide(mTutorialPartMode);
+        break;
+    case 1:
+        if (mTutorialPaintMode)
+            cSPUIAssetBrowser_s0057_18f0::LaunchSporeGuide(mTutorialPaintMode);
+        break;
+    case 2:
+        if (mTutorialPlayMode)
+            cSPUIAssetBrowser_s0057_18f0::LaunchSporeGuide(mTutorialPlayMode);
+        break;
+    }
+}
+}  // namespace SP
+
 // @ 0x005722f0
 namespace SP {
 void cAppModeEditorBase_s0057_18f0::InitBrain(uint32_t region)
@@ -8508,6 +8540,15 @@ int BlockPtrVector::GetSize()
 {
     return mpEnd - mpBegin;
 }
+
+// @ 0x00572ca0
+const char* __stdcall FUN_00572ca0(int) { return "increases your DNA points\n"; }
+
+// @ 0x00572cb0
+const char* __stdcall FUN_00572cb0(int) { return "toggle the background on/off in the editors (use with Ctrl-H for taking screen shots)\n"; }
+
+// @ 0x00572cc0
+const char* __stdcall FUN_00572cc0(int) { return "Export the current creature as a collada file (.dae)\n"; }
 
 // @ 0x00572cd0
 const char* cEditorLimitsCheat::GetDescription(int mode) const
@@ -10056,23 +10097,51 @@ void SP::cAppModeEditorBase_s0057_7130::SetSomeBlock(int param)
         DoSomeOther(0, -1);
 }
 
-// 0x00577520: not byte-exact; the byte-exact version is the lifted one in match/slices/s00577520/s00577520.cpp
-void SP::cAppModeEditorBase_s0057_7130::UpdateBlockState()
-{
-    void* p = Ref<void*>(this, 0xcc);
-    if (p != 0) {
-        unsigned bits = Ref<unsigned>(p, 0xdc8);
-        unsigned flag = (bits >> 1) & 1;
-        if (flag != 0)
-            DoSomeOther(0, -1);
-    }
+struct C_0047e6c0 { int FUN_0047e6c0(); };
+struct C_00573c00 { int FUN_00573c00(unsigned int, unsigned int); };
+struct C_00573d70 { int FUN_00573d70(unsigned int, unsigned int); };
 
-    if (Ref<void*>(this, 0xe4) != 0) {
-        void* r = ((ObjE4*)Ref<void*>(this, 0xe4))->SomeCall();
-        if (r == 0 ||
-            ((Ref<unsigned>(((ObjE4*)Ref<void*>(this, 0xe4))->SomeCall(), 0xdc8) >> 1) & 1) != 0)
-            ((SP::cAppModeEditorBase_s0057_3520*)this)->SetRolloverHandle(0, 1);
+// @ 0x00577520
+extern "C" int __fastcall FUN_00577520(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    unsigned char t2;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1014;
+    int t1015;
+    unsigned char t11;
+    int t1016;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 204));
+    if (t1003 != (int)0) {
+        t1004 = (int)(*(int*)((char*)(t1003) + 3528));
+        t1003 = (int)((unsigned int)(t1004) >> (int)1);
+        t2 = (unsigned char)((unsigned char)(t1003) & (unsigned char)1);
+        if (t2 != (unsigned char)0) {
+            t1003 = (int)((C_00573c00*)((int)(self)))->FUN_00573c00((unsigned int)((int)0), (unsigned int)((int)(-1)));
+        }
     }
+    t1007 = (int)(*(int*)((char*)(t1002) + 228));
+    if (t1007 != (int)0) {
+        t1008 = (int)((C_0047e6c0*)(t1007))->FUN_0047e6c0();
+        if (t1008 != (int)0) {
+            t1011 = (int)(*(int*)((char*)(t1002) + 228));
+            t1003 = (int)((C_0047e6c0*)(t1011))->FUN_0047e6c0();
+            t1014 = (int)(*(int*)((char*)(t1003) + 3528));
+            t1015 = (int)((unsigned int)(t1014) >> (int)1);
+            t11 = (unsigned char)((unsigned char)(t1015) & (unsigned char)1);
+            if (t11 == (unsigned char)0) {
+                return (int)(t1003);
+            }
+        }
+        t1016 = (int)(t1002);
+        t1003 = (int)((C_00573d70*)(t1016))->FUN_00573d70((unsigned int)((int)0), (unsigned int)((int)1));
+    }
+    return (int)(t1003);
 }
 
 // @ 0x00577580
@@ -10401,6 +10470,35 @@ void SP::cAppModeEditorBase_s0057_94b0::SetCurrentConfig(uint32_t id, ResKeyFor5
         saved->Release();
 }
 
+// @ 0x005799a0
+struct Variant_s0057_99a0 {
+    uint32_t data[4];
+    uint16_t flags;
+    uint16_t type;
+    Variant_s0057_99a0(const bool& b) : flags(0), type(0) {
+        type = 1;
+        flags = 2;
+        Store((bool*)&b);
+    }
+    void Store(bool* p);        // 0x00422e20
+    void Free(int a);           // 0x0093db80
+    ~Variant_s0057_99a0() { if (flags & 4) Free(0); }
+};
+struct IPrefs_s0057_99a0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetProperty(uint32_t id, const Variant_s0057_99a0& v);      // +0x14
+};
+extern IPrefs_s0057_99a0* g_sAppPreferences_s0057_99a0;   // 0x015fd91c
+int GetSaveArea_s0057_99a0(uint32_t id);                  // 0x006b1f90
+void SaveResource_s0057_99a0(void* res, int area, char flag);  // 0x006b1d50
+void SavePreferenceSomething()
+{
+    IPrefs_s0057_99a0* prefs = g_sAppPreferences_s0057_99a0;
+    Variant_s0057_99a0 v(true);
+    prefs->SetProperty(0x7be27a2, v);
+    SaveResource_s0057_99a0(prefs, GetSaveArea_s0057_99a0(0x11ac192), 0);
+}
+
 // @ 0x00579a20
 bool SP::cAppModeEditorBase_s0057_94b0::HasSameMask()
 {
@@ -10444,6 +10542,29 @@ void cWString::RangeInitialize(const wchar_t* s)
     *mpEnd = 0;
 }
 
+// @ 0x00579af0
+struct cWString_s0057_9af0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    int find(const wchar_t* s, uint32_t pos);   // 0x579af0
+};
+wchar_t* SearchWide(wchar_t* b, wchar_t* e, const wchar_t* sb, const wchar_t* se);  // 0x005497e0
+int cWString_s0057_9af0::find(const wchar_t* s, uint32_t pos)
+{
+    const wchar_t* p = s;
+    while (*p != 0)
+        ++p;
+    uint32_t n = (uint32_t)(p - s);
+    wchar_t* en = mpEnd;
+    wchar_t* b = mpBegin;
+    if (pos <= (uint32_t)(en - b)) {
+        wchar_t* r = SearchWide(b + pos, en, s, s + n);
+        if (r != en)
+            return (int)(r - b);
+    }
+    return -1;
+}
+
 // @ 0x00579c60
 cString8& cString8::operator=(const cString8& other)
 {
@@ -10479,6 +10600,63 @@ struct CheatObject : ICmd_0057_9c80, GmeRefCount_0057_9c80 {
 CheatObject::CheatObject()
     : f0c(0), f10(0), f14(-1), f18(0), f1c(0), f20(0), f24(), f34(0), f38(0), f44(0), f45(0)
 {
+}
+
+// The deleting destructor at 0x579ce0 is reached through the GmeRefCount subobject
+// (this = object + 4), so it is modelled on a class that starts at that subobject.
+extern "C" void __cdecl EA_Free(void* p);                    // 0x00f47380
+struct FreeBuf_s0057_9ce0 {
+    void* p;
+    ~FreeBuf_s0057_9ce0() { if (p && ((int*)p)[-1]) EA_Free(p); }
+};
+struct CheatSub : GmeRefCount_0057_9c80 {
+    FreeBuf_s0057_9ce0 a8;                     // object +0x0c
+    int b, c, d, e;
+    FreeBuf_s0057_9ce0 b20;                    // object +0x20
+    virtual ~CheatSub() {}          // 0x579ce0 (scalar deleting form)
+};
+
+// @ 0x00579ce0
+CheatSub* g_keepCheatSub = new CheatSub;
+
+// @ 0x00579d40
+struct DirectPropertyList_s0057_9d40 {
+    bool GetBool(uint32_t id);                    // 0x006a25a0
+    void SetBoolProperty(int id, bool v);         // 0x006a17e0
+};
+extern DirectPropertyList_s0057_9d40* g_sAppProps_s0057_9d40;   // 0x015fd918
+int __cdecl Output_s0057_9d40(void* stream, const char* fmt, ...);   // 0x00841000
+typedef void* (__thiscall *VFnGet_s0057_9d40)(void*);
+typedef bool  (__thiscall *VFnB1_s0057_9d40)(void*, void*);
+struct CheatCmd {
+    char pad0[4];
+    void* mParser;                                // +0x04
+    char pad8[8];
+    void* mMode;                                  // +0x10
+    void Execute(EA::ArgScript::cArguments* args);   // 0x579d40
+};
+void CheatCmd::Execute(EA::ArgScript::cArguments* args)
+{
+    int count;
+    const char* const* argv = args->MainArguments(&count, 0, 1);
+    void* app = SP::App();
+    void* mode = mMode;
+    if (((VFnGet_s0057_9d40)(*(void***)app)[0x2c / 4])(app) == mode &&
+        !((SP::cAppModeEditorBase_s0057_94b0*)mode)->HasSameMask()) {
+        bool prev = g_sAppProps_s0057_9d40->GetBool(0x677d3ea);
+        bool v;
+        if (count > 0)
+            v = ((VFnB1_s0057_9d40)(*(void***)mParser)[0x94 / 4])(mParser, (void*)argv[0]);
+        else
+            v = !prev;
+        g_sAppProps_s0057_9d40->SetBoolProperty(0x677d3ea, v);
+        if (v)
+            Output_s0057_9d40(mParser, "Editor limits are disabled. Freedom!\n");
+        else
+            Output_s0057_9d40(mParser, "Editor limits are enabled. Creations will be pollinated\n");
+        return;
+    }
+    Output_s0057_9d40(mParser, "The freedom cheat can only be run from within the non-game editors.\n");
 }
 
 // @ 0x00579e20
@@ -13258,6 +13436,25 @@ void cAppModeEditorBase_s0058_5330::OnKeyUp(int a, int b)
     SetModeModifiers();
 }
 
+// @ 0x00585890
+bool cAppModeEditorBase_s0058_5330::OnKeyUp(uint32_t key, uint32_t mods)
+{
+    Input()->OnKeyUp(key, mods);
+    SetModeModifiers();
+    if (mQueuedAnim == 2) {
+        typedef void (__thiscall *Fn)(void*, uint32_t, uint32_t);
+        Fn fn = *(Fn*)(*(char**)mLightingWorld + 0x20);
+        fn(mLightingWorld, key, mods);
+    }
+    SetModeModifiers();
+    switch (key) {
+    case 0x10: case 0x11: case 0x12:
+        mCurrentMouseDown = mods;
+        break;
+    }
+    return false;
+}
+
 // @ 0x005858f0
 void FUN_005858f0()
 {}
@@ -14375,8 +14572,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         if (idx < 6) {
             char* ld = M(char*, 0x1cc);
             if (ld && ld[0x6e]) {
-                char* o = *(char**)((char*)this + idx * 20 + 0x508);
-                o[0xb] = 1;
+                (*(char**)((char*)this + idx * 20 + 0x508))[0xb] = 1;
             }
         }
         M(int, 0x188)--;
@@ -14427,6 +14623,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         if (!isRedoFlag) {
             ul->Resize(M(int, 0x188));
             ((LocalStateVec*)((char*)this + 0x160))->Resize(M(int, 0x188));
+            __assume(ul != 0);
         }
         if (postMsg) {
             void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
@@ -14437,7 +14634,16 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         }
         if (isRedoFlag && M(void*, 0x78)) ((EditorUI_s0058_9ce0*)M(void*, 0x78))->EnableRedoButton(true);
         if (e2) e2->Release();
-        RcRelease_s0058_9ce0(res);
+        {
+            RcSub* sub = (RcSub*)((char*)res + 4);
+            int c = (*(volatile int*)&sub->cnt += -1);
+            if (c == 0) {
+                _ReadWriteBarrier();
+                sub->cnt = 1;
+                _ReadWriteBarrier();
+                ((void(__thiscall*)(void*, int))sub->vt[0])(sub, 1);
+            }
+        }
         if (entry) entry->Release();
         }   // s3, s2, s1 destruct here
         if (ls) ls->Release();

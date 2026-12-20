@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00ad6f10@CArgCmd2@@QAEPAXE@Z  00ad6f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fe89f0@@YGPBDH@Z  00fe89f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?sIndexFromAction@SP@@YAHQBD@Z  00fe8aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?SetWeightsForAction@cEmpireGrowthSim_s00fe_8630@@QAEXHHHPBUBrush@@@Z  00fe8b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fe8c50@@YAXPAXHH@Z  00fe8c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -240,7 +240,51 @@ struct DebugConsole_s008320d0 {
   char pad10[0x200]; // +0x010..+0x210
   void* mpText;      // +0x210
   DebugConsole_s008320d0* Ctor();  // 0x008320d0
+  bool SetTextProperty(struct PropOut_s00832010 *out, int kind, const struct StrVal_s00832010 *val);  // 0x00832010
+  void Dtor();       // 0x00832160
 };
+
+// ---- items of slice s00831810 (text property) begin
+extern "C" unsigned __cdecl wcslen(const wchar_t *);
+#pragma intrinsic(wcslen)
+
+struct PropOut_s00832010 { uint32_t pad0; uint32_t *mpSlot; };   // *mpSlot receives the text pointer
+struct StrVal_s00832010 { uint32_t mInstance; uint32_t pad4; uint32_t mTable; };
+struct SPString_s00832010 {                                       // SP::cString (retail size 0x14)
+  uint32_t raw[5];
+  SPString_s00832010(unsigned table, unsigned instance, const wchar_t *text);  // 0x006b5770
+  ~SPString_s00832010();                                          // 0x006b5240
+  const wchar_t *GetText();                                       // 0x006b55c0
+};
+struct FixedBufAlloc_s00832010 {
+  void Free(void *p);                                             // 0x004bcab0
+  void *Malloc(unsigned size, unsigned align);                    // 0x004bfc40
+};
+
+// @ 0x00832010
+bool DebugConsole_s008320d0::SetTextProperty(PropOut_s00832010 *out, int kind, const StrVal_s00832010 *val)
+{
+  if (kind == 0x12) {
+    SPString_s00832010 s(val->mTable, val->mInstance, 0);
+    FixedBufAlloc_s00832010 *fba = (FixedBufAlloc_s00832010 *)((char *)this + 0xc);
+    fba->Free(mpText);
+    const wchar_t *t = s.GetText();
+    unsigned len = wcslen(t);
+    mpText = fba->Malloc(len * 2 + 2, 4);
+    const wchar_t *src = s.GetText();
+    wchar_t *dst = (wchar_t *)mpText;
+    wchar_t c;
+    do {
+      c = *src;
+      *dst = c;
+      ++src;
+      ++dst;
+    } while (c != 0);
+    *out->mpSlot = (uint32_t)mpText;
+    return true;
+  }
+  return false;
+}
 
 // @ 0x008320d0
 DebugConsole_s008320d0* DebugConsole_s008320d0::Ctor()
@@ -272,4 +316,32 @@ DebugConsole_s008320d0* DebugConsole_s008320d0::Ctor()
   }
   self->mpText = 0;
   return self;
+}
+
+// ---- items of slice s00831810 (console destructor) begin
+struct FixedBufInfo_s00832160 {
+  uint32_t mSize;      // +0x00
+  uint32_t mCapacity;  // +0x04
+  uint32_t mOffset;    // +0x08
+  uint32_t mLink;      // +0x0c
+  uint32_t mSignature; // +0x10
+};
+struct FixedBufferAllocator_s00832160 {
+  FixedBufInfo_s00832160 *mpInfo;  // +0x00
+  void Free(void *p);              // 0x004bcab0
+  void destroy_shared();           // 0x004bca10
+};
+
+// @ 0x00832160
+void DebugConsole_s008320d0::Dtor()
+{
+  FixedBufferAllocator_s00832160 *alloc = reinterpret_cast<FixedBufferAllocator_s00832160 *>(&mpAlloc);
+  vptr0 = (void*)g_141a830;
+  vptr4 = (void*)g_141a82c;
+  alloc->Free(mpText);
+  if (alloc->mpInfo != 0 && (alloc->mpInfo->mSignature & 0x40000000) != 0)
+    alloc->destroy_shared();
+  alloc->mpInfo = 0;
+  vptr4 = (void*)g_13ef094;
+  vptr0 = (void*)g_13eb938;
 }

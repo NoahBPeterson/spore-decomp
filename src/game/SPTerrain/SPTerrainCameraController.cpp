@@ -697,6 +697,48 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
     }
 }
 
+// @ 0x00b10340
+void cTerrainCameraController_s00b1_0200::FUN_00b10340(float a, float b, float c)
+{
+    if (fabsf(m15c - a) > 0.0f && a != m15c)
+    {
+        m15c = a;
+        m150 = m154;
+        m144 = true;
+    }
+    if (fabsf(m138 - b) > 0.0f)
+    {
+        float v = b;
+        if (v <= m2ac) v = m2ac;
+        if (v >= m2b0) v = m2b0;
+        if (v != m138)
+        {
+            m138 = v;
+            m12c = m130;
+            m120 = true;
+        }
+    }
+    float x = c > g_kMinInterpTime ? c : g_kMinInterpTime;
+    if (fabsf(x - m114) > 0.0f && x != m114)
+    {
+        m114 = x;
+        m108 = m10c;
+        mfc = true;
+    }
+}
+
+// @ 0x00b10470
+void cTerrainCameraController_s00b1_0200::FUN_00b10470(float v)
+{
+    float& cur = m15c;
+    if (fabsf(m15c - v) > 0.0f && v != cur)
+    {
+        m15c = v;
+        m150 = m154;
+        m144 = true;
+    }
+}
+
 // @ 0x00b104c0
 void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float v)
 {

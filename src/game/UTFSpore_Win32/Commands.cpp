@@ -14,6 +14,7 @@
 #include "EA/ArgScript/cEnumSpec.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
+#include "EA/AutoRefCount.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { inline cICommand::cICommand() {} } }
 
@@ -86,6 +87,113 @@ struct AppPropsFields {
     AppPropsFields* VectorDtor(unsigned char flags); // 0x0083ce20
 };
 // ---- items of slice s0083c900 end
+
+// ---- support for the flood-effect command functions moved from slice s00534cf0 ----
+// Stand-in names carry a slice address so they never collide with a class a header defines.
+inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{ return operator new[](size, name, flags, debugFlags, file, line); }
+
+extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
+
+namespace EA { namespace ArgScript {
+struct cIParser_s535880 {
+    virtual ~cIParser_s535880();
+#define PADV535880(n) virtual void Pad535880_##n();
+    PADV535880(1) PADV535880(2) PADV535880(3) PADV535880(4)
+    virtual void AddBlock(const char*, void*);
+    virtual void AddCommand(const char*, void*);
+    PADV535880(7) PADV535880(8) PADV535880(9) PADV535880(10)
+    PADV535880(11) PADV535880(12) PADV535880(13) PADV535880(14)
+    PADV535880(15) PADV535880(16) PADV535880(17) PADV535880(18)
+    PADV535880(19) PADV535880(20) PADV535880(21) PADV535880(22)
+    PADV535880(23) PADV535880(24) PADV535880(25) PADV535880(26)
+    PADV535880(27) PADV535880(28) PADV535880(29) PADV535880(30)
+    PADV535880(31) PADV535880(32) PADV535880(33) PADV535880(34)
+    virtual void PushBlock(void* cmd);
+#undef PADV535880
+};
+} }
+
+struct cSPSkinPaintFloodDescription_s535880;
+struct cEffectsParser_s535880 {
+    virtual ~cEffectsParser_s535880();
+    unsigned char mData[8];
+    cSPSkinPaintFloodDescription_s535880* GetInheritedDescription(const char* const* args, unsigned numArgs, int type);  // 0x00a6f090
+    void SetDescription(const char* name, int type, cSPSkinPaintFloodDescription_s535880* desc);  // 0x00a6f9c0
+};
+
+struct cSPSkinPaintFloodDescription_s535880 {
+    virtual ~cSPSkinPaintFloodDescription_s535880();  // +0x00 vptr
+    int mnRefCount;                                   // +0x04
+    int AddRef() { return mnRefCount++ + 1; }
+    int Release()                                     // 0x00453540 (declined inline)
+    {
+        int n = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (n != 0)
+            return n;
+        mnRefCount = 1;
+        delete this;
+        return 0;
+    }
+    struct EvalList { char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc; };
+    EvalList mEvalList;                               // +0x08
+    cSPSkinPaintFloodDescription_s535880();
+    cSPSkinPaintFloodDescription_s535880(const cSPSkinPaintFloodDescription_s535880& x);
+};
+
+struct SPSkinString_s535880 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    const char* c_str() const { return mpBegin; }
+    SPSkinString_s535880& assign(const char* pBegin, const char* pEnd);  // 0x00454cb0
+    SPSkinString_s535880& assign(const char* p) { return assign(p, p + strlen(p)); }
+};
+
+struct cSPSkinPaintFloodEffectBlockCommand_s535880 {
+    void** vtbl;                                                       // +0x00
+    EA::ArgScript::cIParser_s535880* mParser;                          // +0x04
+    int mRefCount;                                                     // +0x08
+    void* mChildState;                                                 // +0x0c
+    unsigned int mCommands[8];                                         // +0x10
+    cEffectsParser_s535880* mState;                                    // +0x30
+    int mStateID;                                                      // +0x34
+    EA::AutoRefCount<cSPSkinPaintFloodDescription_s535880> mpDesc;     // +0x38
+    SPSkinString_s535880 mName;                                        // +0x3c
+    void* mpEvalList;                                                  // +0x4c
+    int mCurrentModifier;                                              // +0x50
+
+    void ParseLine(const EA::ArgScript::cArguments& args);
+    void OnEndBlock(bool cancelled);
+};
+
+// @ 0x00535880
+void cSPSkinPaintFloodEffectBlockCommand_s535880::ParseLine(const EA::ArgScript::cArguments& args)
+{
+    int numArgs;
+    const char* const* argv = args.MainArguments(&numArgs, 1, 3);
+    if ((int)numArgs > 1) {
+        cSPSkinPaintFloodDescription_s535880* parent =
+            (cSPSkinPaintFloodDescription_s535880*)mState->GetInheritedDescription(argv, (unsigned)numArgs, 0x27);
+        mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880(*parent);
+    } else
+        mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880();
+    mName.assign(argv[0]);
+    mCurrentModifier = 0xff;
+    mpEvalList = &mpDesc->mEvalList;
+    mParser->PushBlock(this);
+}
+
+// @ 0x00535a60
+void cSPSkinPaintFloodEffectBlockCommand_s535880::OnEndBlock(bool cancelled)
+{
+    if (!cancelled) {
+        cSPSkinPaintFloodDescription_s535880* desc = mpDesc.mpObject;
+        const char* name = mName.c_str();
+        mState->SetDescription(name, 0x27, desc);
+    }
+    mpDesc = 0;
+    mpEvalList = 0;
+}
 
 // @ 0x0083c750
 extern char g_0141b5ac[];
@@ -287,15 +395,29 @@ EA::ArgScript::cBlockCommandBase::~cBlockCommandBase()
         operator delete[](commands->mpBucketArray);
 }
 
-// 0x0083ce20: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083ce20/s0083ce20.cpp
-AppPropsFields* AppPropsFields::VectorDtor(unsigned char flags)
+// ---- support for the lifted vector-dtor moved from slice s0083ce20 ----
+extern "C" unsigned char g_0141b5e4[];  // 0x0141b5e4
+struct C_0083cad0_s83ce20 { void FUN_0083cad0(unsigned int, unsigned int); };  // 0x0083cad0
+
+// @ 0x0083ce20
+extern "C" int __fastcall FUN_0083ce20(char* self, int edx_unused, int a4)
 {
-    vtbl = vtbl_AppProps;
-    mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
-    mTable.mnElementCount = 0;
-    if (mTable.mnBucketCount > 1)
-        operator delete[](mTable.mpBucketArray);
-    if (flags & 1)
-        operator delete[](this);
-    return this;
+    int t1003 = (int)self;
+    int t1004 = t1003 + 16;
+    *(int*)t1003 = (int)g_0141b5e4;
+    int t1005 = *(int*)(t1004 + 8);
+    int t1006 = *(int*)(t1004 + 4);
+    int t1007 = t1004;
+    ((C_0083cad0_s83ce20*)t1007)->FUN_0083cad0((unsigned int)t1006, (unsigned int)t1005);
+    *(int*)(t1004 + 12) = (int)0;
+    if ((unsigned int)*(int*)(t1004 + 8) > (unsigned int)1) {
+        int t1011 = *(int*)(t1004 + 4);
+        FUN_00f47380((unsigned int)t1011);
+    }
+    unsigned char t6 = (unsigned char)((unsigned char)a4 & (unsigned char)1);
+    if (t6 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)t1003);
+    }
+    int t1018 = t1003;
+    return (int)t1018;
 }

@@ -10,6 +10,7 @@ extern "C" char DAT_01485720[];  // 0x01485720
 
 #include "game/types.h"
 #include <math.h>
+#include "EA/UTFWin/CustomDrawable.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include <intrin.h>
@@ -21,12 +22,11 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Ctx96 {
+struct Ctx96 : public EA::UTFWin::CustomDrawable {
     char pad[0x50];
     void a(float* p, float f);       // 0x96f1b0
     void b(float* p);                // 0x96f1f0
-    int  q(int iid);                 // 0x96f240
-    int  FUN_00951240(int iid);      // 0x951240 base AsInterface (thiscall)
+    int  q(EA::COM::InterfaceId iid); // 0x96f240
     int  s(unsigned flags);          // 0x96f280
 };
 // ---- items of slice s0096e3a0 end
@@ -77,16 +77,31 @@ void Ctx96::b(float* p)
         this, p[0], p[1], p[2], p[3]);
 }
 
-// 0x0096f240: not byte-exact; the byte-exact version is the lifted one in match/slices/s0096f240/s0096f240.cpp
-int Ctx96::q(int iid)
+// @ 0x0096f240
+struct C_00951240 { int FUN_00951240(unsigned int); };
+extern "C" int __fastcall FUN_0096f240(char* self, int edx_unused, int a4)
 {
-    switch (iid) {
-    case 0x30d54ac:
-        return (int)this;
-    case (int)0xeec58382:
-        return this ? (int)this + 4 : 0;
+    int t1000;
+    int t5;
+    int t1002;
+    int t1003;
+    int t1004;
+    t1000 = (int)((int)(a4));
+    if (t1000 != (int)51205292) {
+        if (t1000 != (int)(-289045630)) {
+            *(int*)&(a4) = (int)(t1000);
+            t5 = (int)((C_00951240*)((int)(self)))->FUN_00951240((unsigned int)((int)(a4)));
+            return (int)(t5);
+        }
+        if ((int)(self) != (int)0) {
+            t1002 = (int)((int)(self) + (int)4);
+            return (int)(t1002);
+        }
+        t1003 = (int)((int)0);
+        return (int)(t1003);
     }
-    return FUN_00951240(iid);
+    t1004 = (int)((int)(self));
+    return (int)(t1004);
 }
 
 // @ 0x0096f280
@@ -127,6 +142,9 @@ int Ctx96::s(unsigned flags)
     }
     return (int)(self + 0x0c);
 }
+
+// @ 0x0096f3b0
+const char* __stdcall FUN_0096f3b0(int) { return "FrameDrawable"; }
 
 // @ 0x0096f3f0
 namespace EA { namespace UTFWinControls {

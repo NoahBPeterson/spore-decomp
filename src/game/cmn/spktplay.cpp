@@ -6,6 +6,7 @@
 unsigned gStreamTable[32];
 
 #include "game/types.h"
+#include "rw/audio/core/System.h"
 void FUN_01133460();  // 0x01133460
 void FUN_01133450();  // 0x01133450
 
@@ -18,7 +19,6 @@ extern unsigned char g_16e7c1c;   // 0x16e7c1c
 #define Ap(a)  (*(void**)(a))
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
 void  __cdecl Sub_11432a0(int a);                      // 0x11432a0
-void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
 // ---- items of slice s0113ec90 end
 
 // @ 0x0113f5c0
@@ -246,7 +246,7 @@ int F_0113f9b0(int index)
             int* p = o + 0x18;
             do {
                 if (*p != 0) {
-                    Sys16_Free(Ap(0x16e61a8), v, (void*)*p, 0);
+                    ((rw::audio::core::System*)Ap(0x16e61a8))->Free(Ap(p), 0);
                     *p = 0;
                 }
                 i++;

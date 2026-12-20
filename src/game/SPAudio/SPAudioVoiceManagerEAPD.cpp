@@ -417,13 +417,17 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
 SPAudioVoiceManagerEAPD::SPAudioVoiceManagerEAPD()
 {}
 
-// 0x00a46690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a46690/s00a46690.cpp
-int __stdcall AtomCheckPtr(int* p, unsigned int n)
+// @ 0x00a46690
+extern "C" int __stdcall FUN_00a46690(int p, unsigned int n)
 {
-    if (p != 0) {
-        if (n == 0)
-            return 0;
-        *p = 0x3f51892;
-    }
-    return 1;
+    int result = 0;
+    do {
+        if (p != 0) {
+            if (n <= (unsigned int)result)
+                break;
+            *(int*)p = 0x3f51892;
+        }
+        result = 1;
+    } while (0);
+    return result;
 }

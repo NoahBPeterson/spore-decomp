@@ -375,6 +375,7 @@ struct cHexPointGenerator_s00af_c640 {
     PointVector_s00af_c640 mPoints; // +0x50
 
     void Generate(float startDist);
+    void GenerateRing(int ringCount);
 };
 
 static inline cSPVector3 Mul_s00af_c640(const cSPVector3& v, float s)
@@ -456,6 +457,96 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
         cur.x = ring[5].x + cur.x;
         cur.y = ring[5].y + cur.y;
         cur.z = ring[5].z + cur.z;
+        for (int j = 0; j < 6; ++j) {
+            if (i > 0) {
+                cSPVector3 d = ring[j];
+                for (int m = i; m != 0; --m) {
+                    const cSPVector3* p = &cur;
+                    cSPVector3 pt;
+                    if (!mbFlat) {
+                        float inv = InvLength_s00af_c640(cur.x, cur.y, cur.z);
+                        float sc = mScale;
+                        cSPVector3 sd;
+                        sd.x = (cur.x * inv) * sc;
+                        sd.y = (cur.y * inv) * sc;
+                        sd.z = (cur.z * inv) * sc;
+                        cSPVector3 surf = SP::PlanetModel()->DirectionToSurfacePosition(cur);
+                        pt.x = sd.x + surf.x;
+                        pt.y = surf.y + sd.y;
+                        pt.z = surf.z + sd.z;
+                        p = &pt;
+                    }
+                    mPoints.push_back(PointElem_s00af_c640(false, 0, 0, *p));
+                    cur.x = d.x + cur.x;
+                    cur.y = d.y + cur.y;
+                    cur.z = d.z + cur.z;
+                }
+            }
+        }
+    }
+}
+
+// @ 0x00afcc80
+// Appends ringCount more hexagon rings to the point vector: advances mMaxRadius by ringCount cells
+// and starts at the last fully generated ring (floor of the old radius), keeping whatever points the
+// vector already holds (no clear, no mCount reset).
+void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
+{
+    const cSPVector3* pc = &g_167aec4;
+    if (!mbFlat) pc = &mDirection;
+    cSPVector3 center = *pc;
+
+    cSPVector3 normal;
+    const cSPVector3* pn;
+    if (!mbFlat) {
+        float inv = InvLength_s00af_c640(mDirection.x, mDirection.y, mDirection.z);
+        normal.x = mDirection.x * inv;
+        normal.y = mDirection.y * inv;
+        normal.z = mDirection.z * inv;
+        pn = &normal;
+    } else {
+        pn = &g_167af18;
+    }
+    cSPVector3 up = *pn;
+
+    cSPVector3 side;
+    side.x = up.y * mAxis.z - up.z * mAxis.y;
+    side.y = up.z * mAxis.x - up.x * mAxis.z;
+    side.z = up.x * mAxis.y - up.y * mAxis.x;
+
+    float edge = mCellRadius * 2.0f;
+    float invEdge = 1.0f / edge;
+    int oldRings = SseFloorToInt((mMaxRadius - mCellRadius) * invEdge + 1.0f);
+
+    float newMax = (float)ringCount * edge + mMaxRadius;
+    mMaxRadius = newMax;
+    int newRings = SseFloorToInt((newMax - mCellRadius) * invEdge + 1.0f);
+    int numRings = (newRings < oldRings + 1) ? oldRings + 1 : newRings;
+
+    float angle = 0.0f;
+    float step = g_167af14 * 0.16666667f;
+    cSPVector3 ring[6];
+    for (int k = 0; k < 6; ++k) {
+        float s = (float)sin(angle);
+        cSPVector3 sv = Mul_s00af_c640(side, s);
+        float c = (float)cos(angle);
+        cSPVector3 av = Mul_s00af_c640(mAxis, c);
+        ring[k].x = (av.x + sv.x) * edge;
+        ring[k].y = (av.y + sv.y) * edge;
+        ring[k].z = (av.z + sv.z) * edge;
+        angle = step + angle;
+    }
+
+    float kf = (float)(oldRings - 1);
+    cSPVector3 cur;
+    cur.x = ring[4].x * kf + center.x;
+    cur.y = ring[4].y * kf + center.y;
+    cur.z = ring[4].z * kf + center.z;
+
+    for (int i = oldRings; i < numRings; ++i) {
+        cur.x = ring[4].x + cur.x;
+        cur.y = ring[4].y + cur.y;
+        cur.z = ring[4].z + cur.z;
         for (int j = 0; j < 6; ++j) {
             if (i > 0) {
                 cSPVector3 d = ring[j];

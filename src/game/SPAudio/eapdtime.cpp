@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
@@ -28,19 +29,6 @@ struct t_class;
 struct t_clock;
 struct t_inlet;
 struct t_outlet;
-
-struct t_symbol {
-    uint32_t    mHash;    // +0x00
-    const char* mpName;   // +0x04
-};
-
-struct t_atom {           // 0x0c bytes
-    int a_type;           // +0x00
-    union {
-        float    w_float;   // +0x04
-        t_symbol w_symbol;  // +0x04
-    } a_w;
-};
 
 struct t_outconnect {     // 0x08 bytes
     t_outconnect* oc_next;  // +0x00
@@ -141,9 +129,9 @@ t_class* spPipeClass = 0;      // 0x016757fc
 t_class* spDelayClass = 0;     // 0x01675800
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
-t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
+t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
-t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
+t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2, int a3);             // 0x00a48f00
 bool      class_addcreator(void* fn, t_symbol name, int a1, int a2);           // 0x00a48e00
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
@@ -247,7 +235,7 @@ void* delay_new(float f)
 bool delay_setup()
 {
     t_symbol sym;
-    spDelayClass = class_new7(*gensym(&sym, "delay"), (void*)delay_new, (void*)metro_free,
+    spDelayClass = class_new(*gensym(&sym, "delay"), (void*)delay_new, (void*)metro_free,
                               sizeof(t_delay), 0, 5, 0);
     bool ok = spDelayClass != 0;
     ok &= 1;
@@ -319,7 +307,7 @@ void metro_free(t_metro* x)
 bool metro_setup()
 {
     t_symbol sym;
-    spMetroClass = class_new7(*gensym(&sym, "metro"), (void*)metro_new, (void*)metro_free,
+    spMetroClass = class_new(*gensym(&sym, "metro"), (void*)metro_new, (void*)metro_free,
                               sizeof(t_metro), 0, 5, 0);
     bool ok = spMetroClass != 0;
     ok &= 1;
@@ -482,7 +470,7 @@ void* line_new(float f0, float f1)
 bool line_setup()
 {
     t_symbol sym;
-    spLineClass = class_new8(*gensym(&sym, "line"), (void*)line_new, (void*)metro_free,
+    spLineClass = class_new(*gensym(&sym, "line"), (void*)line_new, (void*)metro_free,
                              sizeof(t_line), 0, 5, 5, 0);
     bool ok = spLineClass != 0;
     ok &= 1;
@@ -550,7 +538,7 @@ void* timer_new()
 bool timer_setup()
 {
     t_symbol sym;
-    spTimerClass = class_new7(*gensym(&sym, "timer"), (void*)timer_new, 0,
+    spTimerClass = class_new(*gensym(&sym, "timer"), (void*)timer_new, 0,
                               sizeof(t_timer), 0, 5, 0);
     bool ok = spTimerClass != 0;
     ok &= 1;
@@ -768,7 +756,7 @@ bool pipe_setup()
     t_symbol* sym;
 
     sym = gensym(&s, "pipe");
-    spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
+    spPipeClass = class_new(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
     bool ok = spPipeClass != 0;
     ok &= 1;
     ok &= FUN_00a47f70((S_00a47f70*)spPipeClass, (void*)pipe_list);

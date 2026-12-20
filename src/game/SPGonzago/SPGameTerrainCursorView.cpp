@@ -210,6 +210,49 @@ char cGameTerrainCursorView::GetFlag()
     return cFlags;
 }
 
+// @ 0x00e8d790
+cGameTerrainCursorView::~cGameTerrainCursorView()
+{
+    Frame* pFrame = mpFrame;
+    mpVtbl = vtbl_gameTerrainCursorView;
+    if (pFrame != nullptr) {
+        ((cDispatchObject*)pFrame)->Call(0x16c, (void*)0);
+        pFrame = mpFrame;
+        if (pFrame != nullptr) {
+            mpFrame = nullptr;
+            if (pFrame->mnRefCount < 2) {
+                ((cDispatchObject*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
+            } else {
+                pFrame->mnRefCount = pFrame->mnRefCount - 1;
+            }
+        }
+    }
+
+    if (mpFrame != nullptr) {
+        cSPUILayoutManager* pLayout = GetLayoutManager();
+        void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
+        if (pWindow != nullptr)
+            ((cDispatchObject*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
+        if (mpFrame != nullptr) {
+            Frame* pOld = mpFrame;
+            mpFrame = nullptr;
+            ((cDispatchObject*)pOld)->Call(0x04);
+        }
+    }
+    if (mpFrame != nullptr)
+        ((cDispatchObject*)mpFrame)->Call(0x04);
+
+    pFrame = mpFrame;
+    if (pFrame != nullptr) {
+        if (pFrame->mnRefCount < 2)
+            ((cDispatchObject*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
+        else
+            pFrame->mnRefCount = pFrame->mnRefCount - 1;
+    }
+    if (mpAnimated != nullptr)
+        ((cDispatchObject*)mpAnimated)->Call(0x04);
+}
+
 // @ 0x00e8d880
 void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
 {

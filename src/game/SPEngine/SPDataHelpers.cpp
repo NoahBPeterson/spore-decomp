@@ -11,6 +11,7 @@
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -125,7 +126,6 @@ int  __cdecl BN_dec2bn(void** a, const char* str);                              
 int  __cdecl FUN_0117a150(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa); // 0x0117a150 (RSA_verify)
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
-bool __cdecl GetPropertyAsUint32(cPropertyList*, uint32_t id, uint32_t* out);      // 0x004af210
 struct ResKey { uint32_t instance, type, group; };
 bool __cdecl GetBoolProperty(cPropertyList*, uint32_t id, bool* out);             // 0x00407190
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
@@ -189,8 +189,8 @@ bool ReadPropRecords(void* src, int dflt) {
                 pl.Assign(new ("App", 0, 0, 0, 0) cPropertyList());
                 ok = ((bool (__thiscall*)(void*, void*))VT(pl.p)[0x3c / 4])(pl.p, RecStream(r1.p));
                 ResKey K = {0, 0, 0};
-                GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
-                if (!GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
+                SP::GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
+                if (!SP::GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
                     if (SP::GetPropertyAsKey_006a1250(pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
                         key = K.instance;
                 }
@@ -229,7 +229,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                     uint32_t u32 = 0;
                                     WStrL S1;
                                     WStrL S2;
-                                    if (GetPropertyAsUint32(&plB, 0x6ef59e8, &u32) &&
+                                    if (SP::GetPropertyAsUint32(&plB, 0x6ef59e8, &u32) &&
                                         SP::GetPropertyAsString16(&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
                                         SP::GetPropertyAsString16(&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
@@ -1017,7 +1017,7 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
     path.append(L"Preload.package");
     FUN_00685770(manager, path.c_str(), preloadLevel);
 
-    g_propList->GetDescription(0xce1c9372);
+    g_propList->BoolProp(0xce1c9372);
     const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
     const int directoryPriority = priority + 100;
     if (EA::IO::Directory::Exists(directory)) {

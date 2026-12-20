@@ -11,6 +11,7 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
+#include "SP/Accessor.h"
 #include <math.h>
 #include <string.h>
 #include <new>
@@ -141,12 +142,8 @@ struct cSPEditorBlock_s005b_ccc0 {
     char Unk43bbc0(int a);                                 // @ 0x0043bbc0
     void DetachFrom(cSPEditorBlock_s005b_ccc0* b);                    // @ 0x00438a40 (called on the parent)
 };
-struct IAnimEvent {                 // cSPEditorAnimatedEventInfo (refcounted message)
-    virtual void v0();
-    virtual int AddRef();           // +4
-    virtual int Release();          // +8
+struct IAnimEvent : SP::cSPEditorAnimatedEventInfo {   // refcounted message; the event post is the real member
     IAnimEvent* Construct();        // @ 0x0059d960
-    void MessagePost(uint32_t id, int a, void* obj, int b, int c, float d, int e, int f, float g);   // @ 0x0059d840
 };
 namespace EditorUtils {
     void DeleteInvalidBlocks(int count, int flag);                     // 0x004a6f10
@@ -179,10 +176,7 @@ virtual void v21();
     virtual cViewer_s005b_ccc0* GetViewer();    // +0x58
 };
 namespace SP {
-    cIAppViewer* App();              // 0x0067dd10
-}
-namespace SP {
-    inline cViewer_s005b_ccc0* GetViewer() { return App()->GetViewer(); }
+    inline cViewer_s005b_ccc0* GetViewer() { return ((cIAppViewer*)App())->GetViewer(); }
 }
 namespace SP {
 struct cLimb { void Unk48a4c0(); };   // @ 0x0048a4c0
@@ -539,12 +533,8 @@ extern "C" const float G_015eabf4[9];     // 0x015eabf4  orientation basis table
 extern "C" void* memcpy(void*, const void*, unsigned int);  // 0x011e0744
 typedef unsigned int uint;
 typedef unsigned char uchar;
-void FUN_00454280(void* a, void* b);                 // 0x00454280
-int  FUN_00435d40();                                 // 0x00435d40  Entity::HasAnyBlockFlag
 int  FUN_004a6270(void* block);                      // 0x004a6270  SP::EditorUtils::IsLimbPart
-void FUN_00454ee0(void* end, void* value);           // 0x00454ee0
 int  FUN_004accf0();                                 // 0x004accf0  cSPEditorModel::GetBlockCount
-void* FUN_004accb0(uint i);                          // 0x004accb0  cSPEditorModel::GetBlock
 char FUN_004adaa0();                                 // 0x004adaa0
 float FUN_004adb00();                                // 0x004adb00
 float FUN_004adb40();                                // 0x004adb40
@@ -576,7 +566,7 @@ struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
   void* mLimbsBegin;              // +0x24
   void* mLimbsEnd;                // +0x28
   void* mLimbsCap;                // +0x2c
-  void* mModel;                   // +0x30
+  SP::cSPEditorModel* mModel;     // +0x30
   void* mOrigPosBegin;            // +0x38 (heading used by 005be500)
   float mOrigPlanar_x;            // +0x48
   float mOrigPlanar_y;            // +0x4c
@@ -607,9 +597,8 @@ struct s005b_df70_Blk {
   bool HasAnyBlockFlag();                          // 0x00435d40
   cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
 };
-struct s005b_df70_Model {
+struct s005b_df70_Model : SP::cSPEditorModel {
   int GetBlockCount();                             // 0x004accf0
-  s005b_df70_Blk* GetBlock(unsigned int i);        // 0x004accb0
 };
 struct s005b_df70_Spine {
   void CalcVertebraPhysicsBoundingBox(float scale, const cSPTransform& xf, cSPBoundingBox& box); // 0x005ce680
@@ -640,7 +629,9 @@ bool cSPEditorManipulationTranslateCreature::OnMouseUp(int, int, int, int)
     evt = mem ? ((IAnimEvent*)mem)->Construct() : 0;
     if (evt)
         evt->AddRef();
-    evt->MessagePost(0xd77440ff, 0, mModel.mpObject, 0, 0, 0.0f, 0, -1, 1.0f);
+    evt->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)0xd77440ff,
+        0, (SP::cSPEditorModel*)mModel.mpObject,
+        0, false, 0.0f, false, -1, 1.0f);
     if (evt)
         evt->Release();
     return false;
@@ -785,7 +776,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
   int count = (*(SP::s005b_df70_Model**)((char*)this + 0x1c))->GetBlockCount();
   for (int i = 0; i < count; ++i) {
     SP::s005b_df70_Model* m = *(SP::s005b_df70_Model**)((char*)this + 0x1c);
-    EA::AutoRefCount_s005b_eaf0<SP::s005b_df70_Blk> blk(m->GetBlock((uint)i));
+    EA::AutoRefCount_s005b_eaf0<SP::s005b_df70_Blk> blk((SP::s005b_df70_Blk*)m->GetBlock((uint)i));
     if (blk->HasAnyBlockFlag() && (unsigned char)FUN_004a6270(blk) == 0) {
       SP::s005b_df70_Blk* key = blk;
       int _d1 = count, _d2 = count, _d3 = count, _d4 = count, _d5 = count, _d6 = count, _d7 = count;
@@ -974,7 +965,7 @@ uint cSPEditorManipulationTranslateCreature_s005b_dca0::fn5e500(float param_2, f
 
   int blocks = FUN_004accf0();
   for (int i = 0; i < blocks; ++i) {
-    char* blk = (char*)FUN_004accb0((uint)i);
+    char* blk = (char*)mModel->GetBlock((uint)i);
     *(uint*)(blk + 0x54) = *(uint*)(blk + 0x48);
     *(uint*)(blk + 0x58) = *(uint*)(blk + 0x4c);
     *(uint*)(blk + 0x5c) = *(uint*)(blk + 0x50);

@@ -1,4 +1,27 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_010c0000.cpp  ?getFirstVertex@hkConvexTranslateShape_s010c0060@@UBEXAAVhkVector4_s010c0060@@@Z  010c0060  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkConvexTranslateShape_s010c0060@@UBEPBVhkSphere_s010c0060@@PAV2@@Z  010c00a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ??_GhkConvexTranslateShape_s010c0060@@UAEPAXI@Z  010c0110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkConvexTranslateShape_s010c0060@@UBEXABVhkTransform_s010c0060@@MAAVhkAabb_s010c0060@@@Z  010c0160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkBoxShape_s010c0060@@UBEXPAVhkStatisticsCollector_s010c0060@@@Z  010c0360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?calcAabb@hkAabbUtil_s010c0060@@SAXABVhkTransform_s010c0060@@ABVhkVector4_s010c0060@@MAAVhkAabb_s010c0060@@@Z  010c03a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getFirstVertex@hkBoxShape_s010c0060@@UBEXAAVhkVector4_s010c0060@@@Z  010c0640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkBoxShape_s010c0060@@UBEXABVhkTransform_s010c0060@@MAAVhkAabb_s010c0060@@@Z  010c0660  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getSupportingVertex@hkBoxShape_s010c0060@@UBEXABVhkVector4_s010c0060@@AAVhkCdVertex_s010c0060@@@Z  010c0690  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?convertVertexIdsToVertices@hkBoxShape_s010c0060@@UBEXPBGHPAVhkCdVertex_s010c0060@@@Z  010c0780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getMaximumProjection@hkConvexShape_s010c0f80@@UBEMABVhkVector4_s010c0f80@@@Z  010c0f80  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkConvexShape_s010c0f80@@UBEXABUhkShapeRayCastInput_s010c0f80@@ABVhkCdBody_s010c0f80@@AAVhkRayHitCollector_s010c0f80@@@Z  010c0fc0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheresInfo@hkConvexVerticesShape_s010c0f80@@UBEXAAUhkCollisionSpheresInfo@hkSphereRepShape_s010c0f80@@@Z  010c1080  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getFirstVertex@hkConvexVerticesShape_s010c0f80@@UBEXAAVhkVector4_s010c0f80@@@Z  010c1090  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkConvexVerticesShape_s010c0f80@@UBEPBVhkSphere_s010c0f80@@PAV2@@Z  010c10c0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getOriginalVertices@hkConvexVerticesShape_s010c0f80@@QBEXAAV?$hkArray_s010c0f80@VhkVector4_s010c0f80@@@@@Z  010c1910  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?copyVertexData@hkConvexVerticesShape_s010c19a0@@QAEXPBMHH@Z  010c19a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkConvexVerticesShape_s010c19a0@@UBEXABVhkTransform_s010c19a0@@MAAVhkAabb_s010c19a0@@@Z  010c1c60  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkConvexVerticesShape_s010c19a0@@UBEXPAVhkStatisticsCollector_s010c19a0@@@Z  010c1f40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?f1fe0@hkConvexVerticesShape_s010c19a0@@QAEPAV1@PBXHHPBV?$hkArray_s010c19a0@UhkVector4_s010c19a0@@@@M@Z  010c1fe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ??1hkConvexVerticesShape_s010c19a0@@UAE@XZ  010c21c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?assign@hkConvexVerticesShapeAssign_s010c19a0@@QAEXPBX@Z  010c2230  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?addCdPoint@hkAllCdPointCollector_s010c19a0@@UAEXABUhkCdPoint_s010c19a0@@@Z  010c2310  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?sortPoints@hkAllCdPointCollector_s010c2570@@QAEXXZ  010c2570  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkSphereShape_s010c3770@@QAE@M@Z  010c3770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?sortHits@hkAllRayHitCollector_s010cc160@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

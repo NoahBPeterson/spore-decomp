@@ -9,6 +9,8 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624a40@@YGXMMM@Z  00624a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624a70@@YGXHHH@Z  00624a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624ab0@@YGXMM@Z  00624ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?W624b00@ISlot54@@QAEXM@Z  00624b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?W624b30@ISlot54@@QAEXMM@Z  00624b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624b80@@YGMM@Z  00624b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624bc0@@YGMMM@Z  00624bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624c10@@YGMPBM@Z  00624c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

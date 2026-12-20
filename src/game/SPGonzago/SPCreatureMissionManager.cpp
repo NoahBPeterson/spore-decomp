@@ -8,6 +8,7 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/MissionMgr.h"
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, const unsigned int*, unsigned int, int); } }  // 0x0093aa70
@@ -67,7 +68,7 @@ public:
     virtual void slot_3();
     virtual void slot_4();
     virtual void slot_5();
-    virtual void* GetStream();                                // slot 6, +0x18
+    virtual EA::IO::IStream* GetStream();                     // slot 6, +0x18
 };
 class cMissionObjectDatabaseStream {
 public:
@@ -88,7 +89,7 @@ class cSPMissionManagerBase {
 public:
     void  InitBase();                          // 0x00b70820   base ctor
     void  TermBase();                          // 0x00b705a0   base dtor
-    bool  WriteBase(void* stream);             // 0x00b6f570
+    bool  WriteBase(void* stream);
     bool  ReadBase(void* stream);              // 0x00b6f5e0
     void  RefreshCards();                      // 0x00b6f760
     void  FUN_b70070();                        // 0x00b70070
@@ -96,6 +97,11 @@ public:
     void  NotifyAll();                         // 0x00b6f7d0
     void  FUN_b6f650(void* a, void* b);        // 0x00b6f650
 };
+__declspec(noinline) bool cSPMissionManagerBase::WriteBase(void* stream)
+{
+    ((MissionMgr*)this)->Write((SP::cIObjectDatabaseOStream*)stream);
+    return true;
+}
 class cSPCreatureMissionManager : public cSPMissionManagerBase {
 public:
     void*  mpVtbl00;                       // +0x00
@@ -118,6 +124,7 @@ public:
     u8     mPad79[3];                      // +0x79
     cARC   mSpeciesMission;                // +0x7c
 public:
+    void* AsInterface(unsigned id);                               // 0x00d00510
     cSPCreatureMissionManager* Init();                            // 0x00d37cf0
     bool  Write(void* stream);                                    // 0x00d37d80
     bool  Read(void* stream);                                     // 0x00d37e10
@@ -130,6 +137,25 @@ public:
     void  SweepDeadMissions(void* unused);                        // 0x00d38530
 };
 // ---- items of slice s00d377f0 end
+
+// @ 0x00d00510
+void* cSPCreatureMissionManager::AsInterface(unsigned id)
+{
+    switch (id) {
+    case 0x179c807:
+        return ((char*)this - 8) != 0 ? (void*)this : 0;
+    case 0x54361546:
+    case 0x11416b8:
+        return (char*)this - 8;
+    case 0xee3f516e:
+        return ((char*)this - 8) != 0 ? (void*)this : 0;
+    default:
+        return 0;
+    }
+}
+
+// @ 0x00d37cd0
+const char* __stdcall FUN_00d37cd0(int) { return "C"; }
 
 // @ 0x00d37cf0
 cSPCreatureMissionManager* cSPCreatureMissionManager::Init()
@@ -152,8 +178,8 @@ bool cSPCreatureMissionManager::Write(void* stream)
 {
     cMissionStreamHolder* __restrict holder = static_cast<cMissionObjectDatabaseStream*>(stream)->GetStreamHolder();
     u32 key = 0x1406729e;
-    void* out = holder->GetStream();
-    EA::IO::WriteUint32((EA::IO::IStream*)out, &key, 1, 0);
+    EA::IO::IStream* out = holder->GetStream();
+    EA::IO::WriteUint32(out, &key, 1, 0);
     bool ok = WriteBase(stream);
     SP::cVarListSerializer ser((char*)this - 8, &gCreatureMissionSerializer,
         SP::cVarListSerializer::kSignature);
@@ -167,8 +193,8 @@ bool cSPCreatureMissionManager::Read(void* stream)
 {
     cMissionStreamHolder* __restrict holder = static_cast<cMissionObjectDatabaseStream*>(stream)->GetStreamHolder();
     u32 key;
-    void* in = holder->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)in, (int*)&key, 1, 0);
+    EA::IO::IStream* in = holder->GetStream();
+    EA::IO::ReadInt32(in, (int*)&key, 1, 0);
     bool ok = ReadBase(stream);
     SP::cVarListSerializer ser((char*)this - 8, &gCreatureMissionSerializer,
         SP::cVarListSerializer::kSignature);

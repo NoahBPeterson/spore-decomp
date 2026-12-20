@@ -20,6 +20,7 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 struct Mat4 {  // defined in SPEngine/_at_007c2ab0_b.cpp
     void CopyMat4(Mat4 const*);  // 0x007c3b70
 };
@@ -97,6 +98,98 @@ struct Renderer {
 };
 extern "C" Renderer* GraphicsSystem_0067dda0() throw(...);          // 0x0067dda0
 struct Basis3 { };  // 0x006b9440
+
+// ---- cCreatureCamera stand-in and readouts for SetTransform (0x00d2a980)
+
+extern float g_158280c;             // 0x0158280c
+extern float g_15827ec;             // 0x015827ec
+extern float g_147a31c;             // 0x0147a31c
+extern float g_147a2fc;             // 0x0147a2fc
+extern int   g_169df74;             // 0x0169df74
+extern float g_169df70;             // 0x0169df70
+extern unsigned char g_169de85;     // 0x0169de85
+float __cdecl FUN_005b4f20(float);   // 0x005b4f20
+
+struct IGameInputManager_s00d2_980 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual bool IsKeyDown(int);                                 // +0x18
+};
+IGameInputManager_s00d2_980* __cdecl GameInputManager();         // 0x00b3d250
+
+struct Vec3_s00d2_980 { float x, y, z; };
+struct Quat_s00d2_980 { float x, y, z, w; };
+
+namespace SP {
+struct cCreatureCamera_s00d2_980 {
+    void FUN_00d27300();                    // 0x00d27300
+    void ManageAutoCameraMovement(float);   // 0x00d22300
+    void FUN_00d24550();                    // 0x00d24550
+    void FUN_00d209b0();                    // 0x00d209b0
+    void ApplyPlayerRequests();             // 0x00d26790
+    void FUN_00d20f00();                    // 0x00d20f00
+    void FUN_00d26030();                    // 0x00d26030
+    void ApplyPlayerDeltas(bool);           // 0x00d27a70
+    void UpdateDesiredLookAt();             // 0x00d28900
+    void FUN_00d29ca0();                    // 0x00d29ca0
+    void FUN_00d20c70();                    // 0x00d20c70
+    void FUN_00d22f30();                    // 0x00d22f30
+    void FUN_00d27810(int);                 // 0x00d27810
+    void FUN_00d23840();                    // 0x00d23840
+    float FUN_00d20620(float);              // 0x00d20620
+    void FUN_00d28300(float);               // 0x00d28300  (free-look camera update)
+    void SetTransform(float);               // 0x00d2a980
+    void UpdateCamera_StandardControl(float); // 0x00d2a630
+
+    char  pad00[0x1c];
+    float mDt;                 // +0x1c
+    float mOsc;                // +0x20
+    char  pad24[0x38 - 0x24];
+    Vec3_s00d2_980 m38;        // +0x38
+    char  pad44[0x48 - 0x44];
+    Vec3_s00d2_980 m48;        // +0x48
+    Vec3_s00d2_980 m54;        // +0x54
+    Quat_s00d2_980 m60;        // +0x60
+    char  pad70[0xb8 - 0x70];
+    Vec3_s00d2_980 mB8;        // +0xb8
+    char  padC4[0x104 - 0xc4];
+    bool  mb104;               // +0x104
+    bool  mb105;               // +0x105
+    char  pad106[0x114 - 0x106];
+    Vec3_s00d2_980 m114;       // +0x114
+    char  pad120[0x13c - 0x120];
+    Vec3_s00d2_980 m13C;       // +0x13c
+    Vec3_s00d2_980 m148;       // +0x148
+    Quat_s00d2_980 m154;       // +0x154
+    bool  mb164;               // +0x164
+    char  pad165[0x174 - 0x165];
+    float m174;                // +0x174
+    float m178;                // +0x178
+    float m17c;                // +0x17c
+    char  pad180[0x1e8 - 0x180];
+    int   mI1E8;               // +0x1e8
+    int   mI1EC;               // +0x1ec
+    char  pad1f0[0x208 - 0x1f0];
+    float m208;                // +0x208
+    float m20C;                // +0x20c
+    float m210;                // +0x210
+    float m214;                // +0x214
+    float m220;                // +0x220
+    char  pad224[0x299 - 0x224];
+    bool  mCamReverse;         // +0x299
+    char  pad29a[0x2b1 - 0x29a];
+    bool  mb2b1;               // +0x2b1
+    bool  mb2b2;               // +0x2b2
+    bool  mb2b3;               // +0x2b3
+    bool  mb2b4;               // +0x2b4
+    char  pad2b5[0x2b8 - 0x2b5];
+    float m2b8;                // +0x2b8
+    unsigned m2bc;             // +0x2bc
+    char  pad2c0[0x314 - 0x2c0];
+    bool  mb314;               // +0x314
+    bool  mb315;               // +0x315
+};
+}
 
 // ---- Havok / Physics local types (no clean header or /Od codegen sensitive)
 #pragma pack(push, 4)
@@ -404,6 +497,115 @@ void EditorModelVector::DoInsertValue(EditorModelRef* position, const EditorMode
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00d2a980
+void SP::cCreatureCamera_s00d2_980::SetTransform(float dt)
+{
+    float f = mb315 ? (dt + m2b8) : 0.0f;
+    m2b8 = f;
+
+    switch (mI1E8) {
+    case 1:
+        m174 = m174 - g_one * dt;
+        g_169de85 = 1;
+        break;
+    case 2:
+        m174 = g_one * dt + m174;
+        g_169de85 = 1;
+        break;
+    case 3:
+        m17c = (g_one - dt) * m17c;
+        break;
+    case 4:
+        m17c = (dt + g_one) * m17c;
+        break;
+    case 5: {
+        g_169de85 = 1;
+        float e = (float)exp((double)(dt / g_15827ec) * (double)-0.30103f);
+        float v = (m20C - m178) * (1.0f - e) + m178;
+        m178 = SseClamp(v, m208, m20C);
+        break;
+    }
+    case 6: {
+        g_169de85 = 1;
+        float e = (float)exp((double)(dt / g_15827ec) * (double)-0.30103f);
+        float v = (m208 - m178) * (1.0f - e) + m178;
+        m178 = SseClamp(v, m208, m20C);
+        break;
+    }
+    case 7: {
+        bool bl = true;
+        if ((g_169df74 & 1) == 0) {
+            g_169df74 |= 1;
+            g_169df70 = g_one;
+        }
+        float theta = m174;
+        float g = FUN_005b4f20(-theta);
+        float v = g_169df70 * dt;
+        float cl = SseClamp(g, -v, v);
+        if (fabsf(cl) <= g_147a31c) {
+            m174 = 0.0f;
+        } else {
+            m174 = cl + theta;
+            bl = false;
+        }
+        float dx = m114.x - m48.x;
+        float dy = m114.y - m48.y;
+        float dz = m114.z - m48.z;
+        float dist = sqrtf((dx * dx + dz * dz) + dy * dy);
+        float d2 = FUN_00d20620(dist);
+        float hi = m20C * dt;
+        float lo2 = -(fabsf(m208) * dt);
+        float c2 = SseClamp(d2 - m178, lo2, hi);
+        if (fabsf(c2) <= g_147a31c) {
+            m178 = d2;
+        } else {
+            m178 = c2 + m178;
+            bl = false;
+        }
+        m38 = mB8;
+        if (bl)
+            mI1E8 = 0;
+        break;
+    }
+    }
+
+    if (((m2bc >> 18) & 1) == 0 || ((m2bc >> 17) & 1) == 0)
+        m17c = SseClamp(m17c, m210, m214);
+    else
+        m17c = SseClamp(m17c, m220, g_147a2fc);
+
+    bool rev = mCamReverse;
+    bool changed = (mb104 != rev);
+    mb105 = changed;
+    mb104 = rev;
+
+    IGameInputManager_s00d2_980* im = GameInputManager();
+    if (im != 0) {
+        if (mb2b1) {
+            if (im->IsKeyDown(1) || im->IsKeyDown(2)) {
+                if (!mb315) {
+                    mb2b4 = false;
+                    mb2b1 = false;
+                }
+            }
+            mb2b2 = true;
+        }
+        mb2b3 = true;
+        mb2b4 = true;
+        if (mb314)
+            g_169de85 = 1;
+    }
+
+    if (mI1EC >= 0) {
+        if (mI1EC <= 1) {
+            UpdateCamera_StandardControl(dt);
+        } else if (mI1EC == 2) {
+            FUN_00d28300(dt);
+            return;
+        }
     }
 }
 

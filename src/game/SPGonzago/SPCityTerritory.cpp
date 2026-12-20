@@ -48,6 +48,7 @@ namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+inline SP::cIObjectDatabaseOStream& DbStream(void* s) { return *(SP::cIObjectDatabaseOStream*)s; }
 
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s00bea930 end
@@ -102,7 +103,6 @@ struct GameDataBase {                       // cGameData
 };
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
-    bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
 };
 struct VarListSerializer {                  // cVarListSerializer
@@ -228,7 +228,7 @@ void cCityTerritory::UpdateRadius()
 bool cCityTerritory::Write(void* stream)
 {
     bool a = ((GameDataBase*)this)->Write(stream);
-    bool b = ((SpatialBase*)sub34)->Write(stream);
+    bool b = ((SP::cSpatialObject*)sub34)->SP::cSpatialObject::Write(DbStream(stream));
     if (b && a)
         return true;
     return false;
@@ -309,7 +309,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     EAIO_WriteUint32(out, &id, 1, 0);
     if (((GameDataBase*)self)->Write(stream)) {
         *ok = 1;
-        if (!((SpatialBase*)(self + 0x34))->Write(stream)) *ok = 0;
+        if (!((SP::cSpatialObject*)(self + 0x34))->SP::cSpatialObject::Write(DbStream(stream))) *ok = 0;
     } else {
         *ok = 0;
     }
@@ -329,7 +329,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     } while (rows != 0);
     ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
     if (*ok) {
-        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
+        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize(DbStream(stream)))
             return true;
     }
     return false;

@@ -14,10 +14,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
-extern "C" void FUN_013c3880();
 extern "C" char g_1466c14[];
 extern "C" char g_146c56c[];
-extern "C" char g_146c6ec[];
 extern "C" char g_146c774[];
 extern "C" char g_146c790[];
 extern "C" char g_146c7f8[];
@@ -267,7 +265,7 @@ public:
 class cSpatialObject {
     const void* mVTable;
 public:
-    bool Write(void* data); // 0x00c88a90
+    bool Write(void* data) { return ((SP::cSpatialObject*)this)->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)data); } // 0x00c88a90
     bool Read(void* data); // 0x00c88b00
 };
 class cModel {

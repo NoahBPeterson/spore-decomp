@@ -5,12 +5,11 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
     void SetSoundProperty(bool);  // 0x00ea3040
 };
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void SetGlobalProperty(int, float);  // 0x005ca880
 extern "C" void RecursiveButtonSelect(void*, void*) throw(...);  // 0x00ea03e0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
@@ -18,14 +17,6 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 // ---- items of slice s00ea4330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
 namespace Audio {
-}
-}
-namespace SP {
-namespace Audio {
-struct cCityMusicNoteEditor {
-    void LoopMelody();  // 0x00ea3120
-    void Shutdown();  // 0x00ea3ed0
-};
 }
 }
 namespace SP {
@@ -229,18 +220,13 @@ struct cCityMusicEditor {
 // ---- items of slice s00ea4610 end
 
 // ---- items of slice s00ea4af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IFace {
-    virtual void AddRef();
-    virtual void Release();
-};
-struct Player {
-    void Set(IFace* p); // 0x00ea2d50
+struct IFace : SP::Audio::cCityMusicNoteEditor::cPlayerCityMusic {
 };
 struct Viewer {
     char mPad[0xd4];
     IFace* mpMusic;     // +0xd4
     char mPadD8[0xdc - 0xd8];
-    Player* mpPlayer;   // +0xdc
+    SP::Audio::cCityMusicNoteEditor* mpPlayer;   // +0xdc
     void SetMusic(IFace* p);
 };
 // ---- items of slice s00ea4af0 end
@@ -264,14 +250,13 @@ struct Obj {
     Player_s00ea_4b40* mpPlayer;  // +0xdc
     Pair mPair;        // +0xe0
     char mPadE8[0xf8 - 0xe8];
-    void* mpF8;
-    void* mpFc;
-    void* mp100;
-    void* mp104;
-    void* mp108;
+    EA::Messaging::Server* mpF8;
+    EA::Messaging::IHandler* mpFc;
+    const unsigned int* mp100;
+    unsigned int mp104;
+    int mp108;
     void FUN_00ea4b40();
 };
-void Free5(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
 // ---- items of slice s00ea4b40 end
 
 // ---- items of slice s00ea4bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -589,7 +574,7 @@ void Viewer::SetMusic(IFace* p)
         if (old)
             old->Release();
     }
-    mpPlayer->Set(p);
+    mpPlayer->SetMusic(p);
     ((cCityMusicEditor*)this)->UpdatePulseWindows();
 }
 
@@ -598,13 +583,13 @@ void Obj::FUN_00ea4b40()
 {
     ((SP::Audio::cCityMusicViewer*)this)->SetNoteSounds(0);
     if (mpF8) {
-        void* a = mpF8;
-        void* b = mpFc;
-        void* c = mp100;
-        void* d = mp104;
-        void* e = mp108;
+        EA::Messaging::Server* a = mpF8;
+        EA::Messaging::IHandler* b = mpFc;
+        const unsigned int* c = mp100;
+        unsigned int d = mp104;
+        int e = mp108;
         mpF8 = 0;
-        Free5(a, b, c, d, e);
+        EA::Messaging::RemoveHandler(a, b, c, d, e);
     }
     mPair.Both(mPair.mpA, mPair.mpB);
     ((SP::Audio::cCityMusicNoteEditor*)mpPlayer)->Shutdown();
@@ -619,6 +604,194 @@ void Obj::FUN_00ea4b40()
 Object_s00ea_4bd0::~Object_s00ea_4bd0()
 {
     ((Obj*)this)->FUN_00ea4b40();
+}
+
+// ---- items moved from slice s00ea4cb0 (viewer Follow) ----
+#define PV_CB0_A(a, b) a##b
+#define PV_CB0(a, b) PV_CB0_A(a, b)
+#define PVCB0 virtual void PV_CB0(pv_cb0_, __COUNTER__)();
+#define PVCB0x2 PVCB0 PVCB0
+#define PVCB0x4 PVCB0x2 PVCB0x2
+#define PVCB0x8 PVCB0x4 PVCB0x4
+#define PVCB0x16 PVCB0x8 PVCB0x8
+
+struct IWnd_s00ea_4cb0 {
+    virtual void AddRef();                        // 0x00
+    virtual void Release();                       // 0x04
+    PVCB0                                         // 0x08
+    virtual void* GetChild(unsigned int id);       // 0x0c
+    virtual IWnd_s00ea_4cb0* Slot10();            // 0x10
+    PVCB0x4 PVCB0                                 // 0x14..0x24
+    virtual void  Slot28(int a, int b);           // 0x28
+    PVCB0x16 PVCB0x4                              // 0x2c..0x78
+    virtual void  Slot7c(int a, int b);           // 0x7c
+    PVCB0x4 PVCB0x2                               // 0x80..0x94
+    virtual void  Slot98();                       // 0x98
+    PVCB0x8 PVCB0x4                               // 0x9c..0xc8
+    virtual void  SlotCC(void** out);             // 0xcc
+    virtual void  SlotD0(void** out);             // 0xd0
+    PVCB0x4 PVCB0                                 // 0xd4..0xe4
+    virtual void  SlotE8(void* p);                // 0xe8
+    PVCB0                                         // 0xec
+    virtual void* SlotF0(unsigned int id, int a);  // 0xf0
+    PVCB0x4                                       // 0xf4..0x100
+    virtual void  Slot104(void* p);               // 0x104
+    virtual void  Slot108(void* p);               // 0x108
+};
+
+struct IRefCount_s00ea_4cb0 {
+    virtual void AddRef();                        // 0x00
+    virtual void Release();                       // 0x04
+};
+
+struct PulseBase_s00ea_4cb0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    void* mp08;                                   // +0x08
+    PulseBase_s00ea_4cb0() : mp08(0) {}
+};
+
+struct cWindowPulse_s00ea_4cb0 : IRefCount_s00ea_4cb0, PulseBase_s00ea_4cb0 {
+    IWnd_s00ea_4cb0* mpWindow;                    // +0x0c
+    float mF10;                                   // +0x10
+    cWindowPulse_s00ea_4cb0() : mpWindow(0), mF10(1.0f) {}
+    static void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+};
+
+struct PulseRef_s00ea_4cb0 {
+    cWindowPulse_s00ea_4cb0* mpPulse;             // +0x00
+    PulseRef_s00ea_4cb0& operator=(cWindowPulse_s00ea_4cb0* p)
+    {
+        cWindowPulse_s00ea_4cb0* old = mpPulse;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpPulse = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+
+struct PulseVec_s00ea_4cb0 {
+    PulseRef_s00ea_4cb0* mpBegin;                 // +0x00
+    PulseRef_s00ea_4cb0* mpEnd;                   // +0x04
+    PulseRef_s00ea_4cb0* mpCap;                   // +0x08
+    void insert(PulseRef_s00ea_4cb0* pos, unsigned int n, PulseRef_s00ea_4cb0* value); // 0x00ea1220
+    void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last);                 // 0x00e25bd0
+};
+
+struct cCityMusicNoteEditor_s00ea_4cb0 {
+    void FUN_00ea3f10();                          // 0x00ea3f10
+};
+
+struct Viewer_s00ea_4cb0 {
+    char mPad00[0x18];
+    int  mCount18;                                // +0x18
+    char mPad1c[0xd8 - 0x1c];
+    void* mpMusic;                                // +0xd8
+    cCityMusicNoteEditor_s00ea_4cb0* mpNoteEditor; // +0xdc
+    PulseVec_s00ea_4cb0 mPulses;                  // +0xe0
+    void Refresh();                               // 0x00ea4610
+    void Follow();
+};
+// ---- items moved from slice s00ea4cb0 end
+
+// @ 0x00ea4cb0
+void Viewer_s00ea_4cb0::Follow()
+{
+    PulseVec_s00ea_4cb0& v = mPulses;
+    unsigned int n = (unsigned int)(v.mpEnd - v.mpBegin);
+    for (unsigned int i = 0; i < n; ++i) {
+        cWindowPulse_s00ea_4cb0* e = v.mpBegin[i].mpPulse;
+        if (e->mpWindow) {
+            e->mpWindow->Slot108(e);
+            e->mpWindow->Slot98();
+        }
+        IWnd_s00ea_4cb0* w = e->mpWindow;
+        if (w) {
+            e->mpWindow = 0;
+            w->Release();
+        }
+        if (e->mpWindow) {
+            e->mpWindow->Slot104(e);
+            e->mpWindow->Slot98();
+            IWnd_s00ea_4cb0* r = e->mpWindow->Slot10();
+            r->SlotE8(e->mpWindow);
+        }
+    }
+
+    unsigned int count = (unsigned int)mCount18 + 2;
+    if (count > (unsigned int)(v.mpEnd - v.mpBegin)) {
+        PulseRef_s00ea_4cb0 empty;
+        empty.mpPulse = 0;
+        v.insert(v.mpEnd,
+                       count - (unsigned int)(v.mpEnd - v.mpBegin),
+                       &empty);
+    } else {
+        v.erase(v.mpBegin + count, v.mpEnd);
+    }
+
+    for (unsigned int i = 0; i < count; ++i) {
+        cWindowPulse_s00ea_4cb0* pNew = new ("Audio", 0, 0, 0, 0) cWindowPulse_s00ea_4cb0;
+        v.mpBegin[i] = pNew;
+    }
+
+    mpNoteEditor->FUN_00ea3f10();
+    Refresh();
+}
+
+// ---- items moved from slice s00ea4e60 ----
+struct V3i_s00ea_4e60 { int a, b, c; };
+struct Ev_s00ea_4e60 {
+    char mPad0[8];
+    int m8;
+    char mPadC[4];
+    int m10;
+    char mPad14[4];
+    int m18;
+};
+struct Sub_s00ea_4e60 {
+    bool Take(V3i_s00ea_4e60 v);                  // 0x00eb14c0
+};
+struct Track_s00ea_4e60;
+struct Viewer_s00ea_4e60 {
+    char mPad00[0xc];
+    Sub_s00ea_4e60 mSub;                          // +0x0c
+    char mPad0d[0xd4 - 0x0c - 1];
+    Track_s00ea_4e60* mpMusic;                    // +0xd4
+    void Refresh();                               // 0x00ea4610
+    void Follow();                                // 0x00ea4cb0
+    bool FUN_00ea4e60(int id, void* arg);
+};
+// ---- items moved from slice s00ea4e60 end
+
+// @ 0x00ea4e60
+bool Viewer_s00ea_4e60::FUN_00ea4e60(int id, void* arg)
+{
+    bool ok = false;
+    switch (id) {
+    case 0x00f62def: {
+        Ev_s00ea_4e60* ev = (Ev_s00ea_4e60*)arg;
+        V3i_s00ea_4e60 v;
+        v.a = ev->m18;
+        v.b = ev->m8;
+        v.c = ev->m10;
+        ok = mSub.Take(v);
+        if (ok)
+            Follow();
+        break;
+    }
+    case 0x0510b72f:
+        ok = mpMusic == arg;
+        if (ok)
+            Refresh();
+        break;
+    }
+    return ok;
 }
 
 // ---- items moved from slice s00ea4f00 (viewer SetMusic) ----

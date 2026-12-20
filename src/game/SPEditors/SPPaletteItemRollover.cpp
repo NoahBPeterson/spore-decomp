@@ -5,20 +5,13 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+#include "cSPUIPropertyLayout.h"
 #include <new>
 struct CPL {  // defined in Spui/_at_00820000.cpp
     CPL();  // 0x008286d0, defined in Spui/SPUIPropertyLayout.cpp
+    ~CPL();  // 0x00828670, defined in Spui/SPUIPropertyLayout.cpp
     void SetKey(wchar_t const*, int);  // 0x00827fc0
     void SetFlag(bool);  // 0x00828020
-};
-
-// Declaration-only base view. No object or vtable is emitted here.
-class cSPUIPropertyLayout {
- public:
-  virtual bool Shutdown();  // 0x00828be0; ECX receiver, AL result, no stack arguments.
-  void SetRootWindowId(unsigned int id);     // 0x00c87bc0
-  uint8_t Init();           // 0x00828250
-  ~cSPUIPropertyLayout();   // 0x00828670
 };
 
 // Embedded layout object at +0x0c (vtable at +0).
@@ -118,7 +111,7 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
 {
   if (!mFieldB8)
     return 1;
-  const uint8_t initResult = ((cSPUIPropertyLayout*)this)->Init();
+  const bool initResult = ((cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init();
   if (!initResult)
     return initResult;
 
@@ -221,7 +214,7 @@ void* cSPPaletteItemRollover_s005e_cf80::ScalarDeletingDtor(unsigned int flags)
   cRefObj3* p0 = (cRefObj3*)mFieldB0;
   if (p0 != 0)
     p0->Release();
-  ((cSPUIPropertyLayout*)this)->~cSPUIPropertyLayout();
+  ((CPL*)this)->~CPL();
   if (flags & 1)
     operator delete(this);
   return this;

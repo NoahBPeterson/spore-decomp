@@ -192,6 +192,86 @@ bool __stdcall FUN_00fc19a0(int unused)
     return true;
 }
 
+// Declarations shared by the cTerrainSystem destructor (0x00fc1ae0) and
+// constructor (0x00fc1c00).
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char g_1491318[];   // 0x01491318
+extern "C" char g_1491314[];   // 0x01491314
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// The property subobject at +0x18 of cTerrainSystem (SP::cPropertyInfo<float>):
+// its setter is the external 0x0075e6d0. The real cDirectPropertyList header is
+// used for the property list pointer; only the subobject itself needs a stand-in.
+struct TerrainField_s00fc1c00 {
+    float mValue;                                    // +0x00
+    SP::cDirectPropertyList* mProps;                 // +0x04
+    int mTag;                                        // +0x08
+    int mZero;                                       // +0x0c
+    void FUN_0075e6d0(SP::cDirectPropertyList* props);  // 0x0075e6d0
+};
+
+// Virtual-call shapes used by the destructor (0x00fc1ae0).
+struct VtblTwo_s00fc1ae0 { virtual void v0(); virtual void v1(); };
+struct VtblFour_s00fc1ae0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); };
+struct RefCounted_s00fc1ae0 { virtual void Release(int flag); int mRefCount; };
+struct CountedHolder_s00fc1ae0 { int mPad0; RefCounted_s00fc1ae0 mRef; };
+struct PropertyList_s00fc1ae0 { virtual void v0(); virtual void v1(); };
+struct TerrainField_s00fc1ae0 {
+    float mValue;                                    // +0x00
+    PropertyList_s00fc1ae0* mProps;                  // +0x04
+    int mTag;                                        // +0x08
+    int mZero;                                       // +0x0c
+    void __thiscall Set(PropertyList_s00fc1ae0* props);  // 0x0075e6d0
+};
+struct cTerrainSystem_s00fc1ae0 {
+    int mVtable0;                                    // +0x00
+    int mVtable1;                                    // +0x04
+    int mField08;                                    // +0x08
+    VtblFour_s00fc1ae0* mObj0c;                      // +0x0c
+    CountedHolder_s00fc1ae0* mObj10;                 // +0x10
+    VtblTwo_s00fc1ae0* mObj14;                       // +0x14
+    TerrainField_s00fc1ae0 mField;                   // +0x18
+};
+
+inline int ReleaseTerrainReference(RefCounted_s00fc1ae0* object)
+{
+    int result = --*(volatile int*)&object->mRefCount;
+    if (result == 0) {
+        object->mRefCount = 1;
+        _ReadWriteBarrier();
+        object->Release(1);
+    }
+    return result;
+}
+
+// @ 0x00fc1ae0
+void __fastcall FUN_00fc1ae0(int* p) {
+    cTerrainSystem_s00fc1ae0* s = (cTerrainSystem_s00fc1ae0*)p;
+    s->mVtable0 = (int)g_1491318;
+    s->mVtable1 = (int)g_1491314;
+    _ReadWriteBarrier();
+    if (s->mField.mProps) s->mField.mProps->v1();
+    if (s->mObj14) s->mObj14->v1();
+    if (s->mObj10) {
+        RefCounted_s00fc1ae0* rc = &s->mObj10->mRef;
+        ReleaseTerrainReference(rc);
+    }
+    if (s->mObj0c) s->mObj0c->v3();
+    s->mVtable0 = (int)g_13eb938;
+    _ReadWriteBarrier();
+    s->mVtable1 = (int)g_13ef094;
+}
+
+// @ 0x00fc1b60
+void __stdcall FUN_00fc1b60(float* out, int a, int b, int c, int d) {
+    (void)a; (void)b; (void)c; (void)d;
+    out[0] = 0.0f; out[1] = 0.0f; out[2] = 0.0f;
+}
+
 // @ 0x00fc1ba0
 void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
 {
@@ -206,23 +286,6 @@ void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
     if (sys->mObj0c)
         ((cTerrainEditor_s00fc1d0*)sys->mObj0c)->Enable(arg);
 }
-
-// Declarations used by the cTerrainSystem constructor (0x00fc1c00).
-extern "C" char g_13ef094[];   // 0x013ef094
-extern "C" char g_1491318[];   // 0x01491318
-extern "C" char g_1491314[];   // 0x01491314
-namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
-
-// The property subobject at +0x18 of cTerrainSystem (SP::cPropertyInfo<float>):
-// its setter is the external 0x0075e6d0. The real cDirectPropertyList header is
-// used for the property list pointer; only the subobject itself needs a stand-in.
-struct TerrainField_s00fc1c00 {
-    float mValue;                                    // +0x00
-    SP::cDirectPropertyList* mProps;                 // +0x04
-    int mTag;                                        // +0x08
-    int mZero;                                       // +0x0c
-    void FUN_0075e6d0(SP::cDirectPropertyList* props);  // 0x0075e6d0
-};
 
 // @ 0x00fc1c00
 int* __fastcall FUN_00fc1c00(int* p) {

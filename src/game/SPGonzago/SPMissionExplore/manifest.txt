@@ -10,3 +10,14 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50e70@@YAPAURec20f@@PAU1@00@Z  00c50e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50e00@@YAXPAVcIObjectDatabaseOStream@SP@@PAURec20fVec@@@Z  00c50e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ??$WriteVector@U?$List@U?$Object@UtCityVisitInfo@SP@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUtCityVisitInfo@SP@@@0@@Z  00c51440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?GetVisitCountProperty@cSPMissionExplore@SP@@QAEIXZ  00c50f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?Init@cSPMissionExplore@SP@@QAE_NXZ  00c51010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?GetProgressString@cSPMissionExplore@SP@@QAEPAUWString_s00c50f00@2@PAU32@@Z  00c51590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?GetTagString@cSPMissionExplore@SP@@QAE_NHPAUWString_s00c50f00@2@@Z  00c515c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c51630@SP@@YAXPAUIArchiver2@1@PAUtCityVisitInfoVector@1@@Z  00c51630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?DestroyCityEffects@cSPMissionExplore@SP@@QAEXXZ  00c519a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?OnAccept@cSPMissionExplore@SP@@QAEXXZ  00c51a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?ShutdownSystems@cSPMissionExplore@SP@@QAEXXZ  00c51aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?ReturnForRewards@cSPMissionExplore@SP@@QAEXXZ  00c51ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?HandleMessage@IMissionHandler@SP@@UAE_NIPAX@Z  00c51b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?AbortToRewardState@cSPMissionExplore@SP@@QAEXXZ  00c51e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

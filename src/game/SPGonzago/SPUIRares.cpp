@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/CustomWinProc.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "Spui/SPUIHelpers.h"
@@ -62,7 +63,6 @@ public:
     virtual void v0c();          // +0x0c
 };
 void*  PropertyManager_67de30();
-void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
 void   KillSetiEffects_435ed0(void* a, int id);
 extern "C" void*  GetSystemAT() throw(...);
 class cString12;
@@ -149,15 +149,14 @@ public:
     void*       m44;            // +0x44
     Sub48       m48;            // +0x48
     void*       mpSFV;          // +0xb8
-    void*       mpMsgServer;    // +0xbc
-    void*       mpIdentity;     // +0xc0
-    int         mMsgId;         // +0xc4
-    int         mC8;            // +0xc8
-    int         mCC;            // +0xcc
+    EA::Messaging::Server*   mpMsgServer;    // +0xbc
+    EA::Messaging::IHandler* mpIdentity;     // +0xc0
+    unsigned int const*      mMsgId;         // +0xc4
+    unsigned int             mC8;            // +0xc8
+    int                      mCC;            // +0xcc
     CFeedList*  mpFeedList;     // +0xd0
     CFeedItem*  mpSelected;     // +0xd4
 
-    void OnWinProcAdd_010829f0(int arg);
     void Show_00e18860(int arg);
     void SetText_00e18890(void* text);
 
@@ -314,7 +313,9 @@ void cEmpire::Destroy_01064990()
 // @ 0x01064a00
 void cEmpire::OnWinProcAdd_01064a00(int arg)
 {
-    OnWinProcAdd_010829f0(arg);
+    EA::UTFWin::CustomWinProc* base = (EA::UTFWin::CustomWinProc*)this;
+    EA::UTFWin::IWindow* win = (EA::UTFWin::IWindow*)arg;
+    base->CustomWinProc::OnAdd(win);
     if (mb40 != 0)
         ((cSPUIFeedList*)mpFeedList)->FUN_00663350(arg);
 }
@@ -352,13 +353,13 @@ cEmpire::~cEmpire()
         ((RefObj*)mpFeedList)->Release();
     if (mpMsgServer != 0)
     {
-        void* srv = mpMsgServer;
-        void* a = mpIdentity;
-        void* b = (void*)mMsgId;
-        void* c = (void*)mC8;
-        void* d = (void*)mCC;
+        EA::Messaging::Server* srv = mpMsgServer;
+        EA::Messaging::IHandler* a = mpIdentity;
+        unsigned int const* b = mMsgId;
+        unsigned int c = mC8;
+        int d = mCC;
         mpMsgServer = 0;
-        RemoveHandler_571db0(srv, a, b, c, d);
+        EA::Messaging::RemoveHandler(srv, a, b, c, d);
     }
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();

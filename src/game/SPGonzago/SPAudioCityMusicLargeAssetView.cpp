@@ -94,18 +94,10 @@ class cSPUIWinProc_s00ea_1900 : public ILargeAssetView_s00ea_1900, public IWinPr
 public:
     uint8_t mPad0c[0x08];                   // 0x0c
 };
-class cSPUILayout_s00ea_1900 {
+class cSPUILayout_s00ea_1900 : public cSPUILayout {
 public:
-    virtual void v00();                                 // 0x00
-    virtual void AddRef();                              // 0x04
-    virtual void Release();                             // 0x08
-    virtual int GetRefCount() const;                    // 0x0c
     cSPUILayout_s00ea_1900* Construct();                // 0x810000 (cSPUILayout ctor)
-    bool Init(const void* pKey, int a, uint32_t flags);  // 0x008120d0 (cSPUILayout::Init)
-    IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    IWindow* FindWindowByID(uint32_t nId);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
-    void SetVisibility(bool bVisible);  // 0x00810590 (cSPUILayout::SetVisibility)
 };
 class cSPAssetData : public IRefCounted {
 public:
@@ -196,6 +188,7 @@ struct cPlayerCityMusicAlloc {
 struct cCityMusicViewerAlloc {
     cCityMusicViewer* Construct_00ea4a10();   // 0x00ea4a10 (thiscall ctor, returns this)
 };
+extern "C" char g_13eb938[];   // 0x013eb938
 extern "C" char g_13ec458[];   // 0x013ec458
 extern "C" char g_14426a0[];   // 0x014426a0
 extern "C" char g_1487214[];   // 0x01487214
@@ -269,29 +262,91 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     ((Viewer*)mpViewer)->SetMusic((IFace*)mpMusic);
 }
 
-// 0x00ea1a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea1a30/s00ea1a30.cpp
-cCityMusicLargeAssetView_s00ea_1900::~cCityMusicLargeAssetView_s00ea_1900()
+// ---- items of slice s00ea1a30 begin (lifted, byte-exact)
+template<class HsT> __forceinline HsT& hs_bind_s00ea1a30(HsT& x) { HsT& r = x; return r; }
+struct il2c_vc0_s00ea1a30 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct il2c_vc1_s00ea1a30 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc3_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc4_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc5_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc6_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc7_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc8_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc9_s00ea1a30 { virtual void s0(); virtual int  s1(); };
+struct il2c_vc10_s00ea1a30 { virtual void s0(); virtual void s1(); virtual int s2(); };
+// ---- items of slice s00ea1a30 end
+
+// @ 0x00ea1a30
+extern "C" int __fastcall FUN_00ea1a30(char* self, int edx_unused)
 {
-    if (mpViewer != nullptr)
-        mpViewer->Release();
-    if (mpMusic != nullptr)
-        mpMusic->Release();
-    if (mpAssetData != nullptr)
-        mpAssetData->Release();
-    if (mpWindow2c != nullptr)
-        mpWindow2c->Release();
-    if (mpWindow28 != nullptr)
-        mpWindow28->Release();
-    if (mpWindow24 != nullptr)
-        mpWindow24->Release();
-    if (mpWindow20 != nullptr)
-        mpWindow20->Release();
-    if (mpWindow1c != nullptr)
-        mpWindow1c->Release();
-    if (mpWindow18 != nullptr)
-        mpWindow18->Release();
-    if (mpLayout != nullptr)
-        ((cSPUILayout*)mpLayout)->Shutdown(0);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1010;
+    int t1016;
+    int t1017;
+    int t1022;
+    int t1027;
+    int t1032;
+    int t1037;
+    int t1042;
+    int t1047;
+    int t1052;
+    int t1057;
+    t1002 = (int)((int)(self));
+    *(int*)((char*)(hs_bind_s00ea1a30(t1002))) = (int)((int)g_1487240);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_1487224);
+    *(int*)((char*)(t1002) + 8) = (int)((int)g_1487214);
+    t1003 = (int)(*(int*)((char*)(t1002) + 60));
+    if (t1003 != (int)0) {
+        t1004 = (int)(t1003 + (int)4);
+        ((il2c_vc0_s00ea1a30*)(t1004))->s2();
+    }
+    t1010 = (int)(*(int*)((char*)(t1002) + 56));
+    if (t1010 != (int)0) {
+        ((il2c_vc1_s00ea1a30*)(t1010))->s1();
+    }
+    t1016 = (int)(*(int*)((char*)(t1002) + 48));
+    if (t1016 != (int)0) {
+        t1017 = (int)(t1016 + (int)16);
+        t1016 = (int)((il2c_vc2_s00ea1a30*)(t1017))->s1();
+    }
+    t1022 = (int)(*(int*)((char*)(t1002) + 44));
+    if (t1022 != (int)0) {
+        t1016 = (int)((il2c_vc3_s00ea1a30*)(t1022))->s1();
+    }
+    t1027 = (int)(*(int*)((char*)(t1002) + 40));
+    if (t1027 != (int)0) {
+        t1016 = (int)((il2c_vc4_s00ea1a30*)(t1027))->s1();
+    }
+    t1032 = (int)(*(int*)((char*)(t1002) + 36));
+    if (t1032 != (int)0) {
+        t1016 = (int)((il2c_vc5_s00ea1a30*)(t1032))->s1();
+    }
+    t1037 = (int)(*(int*)((char*)(t1002) + 32));
+    if (t1037 != (int)0) {
+        t1016 = (int)((il2c_vc6_s00ea1a30*)(t1037))->s1();
+    }
+    t1042 = (int)(*(int*)((char*)(t1002) + 28));
+    if (t1042 != (int)0) {
+        t1016 = (int)((il2c_vc7_s00ea1a30*)(t1042))->s1();
+    }
+    t1047 = (int)(*(int*)((char*)(t1002) + 24));
+    if (t1047 != (int)0) {
+        t1016 = (int)((il2c_vc8_s00ea1a30*)(t1047))->s1();
+    }
+    t1052 = (int)(*(int*)((char*)(t1002) + 20));
+    if (t1052 != (int)0) {
+        t1016 = (int)((il2c_vc9_s00ea1a30*)(t1052))->s1();
+    }
+    t1057 = (int)(*(int*)((char*)(t1002) + 16));
+    if (t1057 != (int)0) {
+        t1016 = (int)((il2c_vc10_s00ea1a30*)(t1057))->s2();
+    }
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_13eb938);
+    *(int*)((char*)(t1002) + 8) = (int)((int)g_13ec458);
+    return (int)(t1016);
 }
 
 // @ 0x00ea1b00
@@ -478,10 +533,10 @@ void cCityMusicLargeAssetView_s00ea_1900::InitLayout()
     }
 
     {
-        uint32_t key[3];
-        key[0] = 0x72959eb5u;
-        key[1] = 0x510a95bu;
-        key[2] = 0x40464100u;
+        EA::ResourceMan::Key key;
+        key.mInstance = 0x72959eb5u;
+        key.mType = 0x510a95bu;
+        key.mGroup = 0x40464100u;
         mpLayout->Init(key, 1, 0x5b598fau);
     }
     ((cSPUILayout*)mpLayout)->SetParentWin(mpParentWindow, 1, 0x5b598fau);

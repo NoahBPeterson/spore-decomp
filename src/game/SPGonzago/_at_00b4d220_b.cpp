@@ -1,5 +1,6 @@
 // Functions near 0x00b4d220 whose own source file is not known yet.
 #include "types.h"
+#include "SP/Accessor.h"
 #include <math.h>
 
 typedef unsigned int   u32;
@@ -64,20 +65,18 @@ static inline PMemGetType   slotGetType(u32 a)   { PMemGetType p;   *(u32*)&p = 
 static inline PMemReleaseRes slotRelease(u32 a)  { PMemReleaseRes p;*(u32*)&p = a; return p; }
 static inline PMemAlloc     slotAlloc(u32 a)     { PMemAlloc p;     *(u32*)&p = a; return p; }
 
-void* __cdecl ResourceMan_GetManager(void);                 // 0x0067dcd0
-
 // @ 0x00b4d720
 void __cdecl FUN_00b4d720(void)
 {
     typedef void* (__thiscall *FindFn)(void* self, u32 tag, int id);
     typedef u32   (__thiscall *TypeFn)(void* self);
     typedef void  (__thiscall *ReleaseFn)(void* self, int a, void* obj, int b);
-    void* mgr = ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     void* obj = ((FindFn)(*(void***)mgr)[0x48 / 4])(mgr, 0x448ae7e2u, -1);
     if (obj) {
         u32 type = ((TypeFn)(*(void***)obj)[0x18 / 4])(obj);
         if (type == 0x532db75u) {
-            void* mgr2 = ResourceMan_GetManager();
+            void* mgr2 = SP::ResourceManager();
             ((ReleaseFn)(*(void***)mgr2)[0x44 / 4])(mgr2, 0, obj, 0);
         }
     }

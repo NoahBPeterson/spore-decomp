@@ -15,6 +15,7 @@ using eastl::sp_vector_allocator;
 #include "eastl/vector.h"
 using eastl::vector;
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
@@ -93,16 +94,15 @@ struct StringVector {
 inline Vector3 operator*(const Vector3& v, float s) { return Vector3(s * v.x, s * v.y, s * v.z); }
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-struct Matrix3 {
-    float m[3][3];
+struct Matrix3 : rw::math::fpu::Matrix33Template<float, 0> {
     Matrix3() {}
-    Matrix3(const Matrix3& o);                                 // 0x0041cb40
+    Matrix3(const Matrix3& o) { this->Assign(o); }              // 0x0041cb40
 };
 inline Vector3 operator*(const Vector3& v, const Matrix3& r)
 {
-    return Vector3(v.x * r.m[0][0] + v.y * r.m[1][0] + v.z * r.m[2][0],
-                   v.x * r.m[0][1] + v.y * r.m[1][1] + v.z * r.m[2][1],
-                   v.x * r.m[0][2] + v.y * r.m[1][2] + v.z * r.m[2][2]);
+    return Vector3(v.x * r.xAxis[0] + v.y * r.yAxis[0] + v.z * r.zAxis[0],
+                   v.x * r.xAxis[1] + v.y * r.yAxis[1] + v.z * r.zAxis[1],
+                   v.x * r.xAxis[2] + v.y * r.yAxis[2] + v.z * r.zAxis[2]);
 }
 extern const Vector3 kVector3Zero;                             // 0x01676c5c
 extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
@@ -248,14 +248,18 @@ bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a7
 struct RandomLinearCongruential_s00a7_3110 {
 };
 extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                       // 0x016778dc
-struct cFormatParser;
+typedef EA::ArgScript::cIParser cFormatParser;
 extern "C" void __cdecl Output_00841000(cFormatParser* p, const char* fmt, ...) throw(...);   // 0x00841000 EA::ArgScript::Output_00841000
-struct cArguments_s00a7_3110 {
-};
+typedef EA::ArgScript::cArguments cArguments_s00a7_3110;
 struct cArgumentSpec_s00a7_3110 {
-    void Parse(const cArguments_s00a7_3110& args, cFormatParser* parser); // 0x0083b9d0
     unsigned int pad[(0x70) / 4];
     unsigned int mFlags;                                       // +0x70 (cheat +0x98)
+};
+struct cArgumentSpecStore_s00a7_3110 {
+    char mData[0xc8];
+    cArgumentSpecStore_s00a7_3110(bool respectHelp) {
+        ((EA::ArgScript::cArgumentSpec*)this)->cArgumentSpec::cArgumentSpec(respectHelp);
+    }
 };
 struct cEffectCheat {
     enum tFlags {
@@ -299,7 +303,7 @@ struct cEffectCheat {
     vector<int> mIntParams;                        // +0x190
 
     bool Flag(int bit) const { return ((mArgSpec.mFlags >> bit) & 1) != 0; }
-    void ParseLine(const cArguments_s00a7_3110& args);
+    void ParseLine(const EA::ArgScript::cArguments& args);
 };
 static const char kDebug[] = "debug";              // 0x0140b5d4
 namespace EA {
@@ -316,20 +320,10 @@ class cCommandBase_s00a7_3110 {
     virtual const char* Description(int) const;
     virtual void OnRegister(void*, void*);
     virtual int AddRef();
-    virtual int Release();  // 0x0083c760 (EA::ArgScript::cCommandBase::Release)
+    virtual int Release() { return ((EA::ArgScript::cCommandBase*)this)->cCommandBase::Release(); }  // 0x0083c760
     virtual ~cCommandBase_s00a7_3110();
     void* mParser;                                             // +0x04
     int mRefCount;                                             // +0x08
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cArgumentSpec_s00a7_3110 {
- public:
-    cArgumentSpec_s00a7_3110(bool respectHelp);                           // 0x0083a9f0
-    int ConstructSpec(const char* name, const char* spec, ...);  // 0x0083bcd0
-    char mData[0xc8];                                          // real spec object
 };
 }
 }
@@ -348,7 +342,7 @@ class cEffectsManagerCheat_s00a7_3110 : public EA::ArgScript::cCommandBase_s00a7
 
     unsigned int mPad0c;                                       // +0x0c
     cEffectsManager* mManager;                                 // +0x10
-    EA::ArgScript::cArgumentSpec_s00a7_3110 mArgSpec;                     // +0x14 (0xc8)
+    cArgumentSpecStore_s00a7_3110 mArgSpec;                     // +0x14 (0xc8)
     unsigned int mWorldID;                                     // +0xdc
     bool mShowBounds;                                          // +0xe0
     bool mShowSurfaces;                                        // +0xe1
@@ -946,7 +940,7 @@ bool __cdecl OpenEffects(const char* pName)
 }  // namespace port_00a72f70
 
 // @ 0x00a73110
-void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
+void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
 {
     mEffectName = 0;
     mModel = kDebug;
@@ -960,7 +954,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
     mFloatParams.mpEnd = mFloatParams.mpBegin;
     mIntParams.mpEnd = mIntParams.mpBegin;
 
-    mArgSpec.Parse(args, mpFormatParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&args, mpFormatParser);
 
     cIEffectWorld* world = mManager->GetWorld(mWorldName);
     cITerrainQuery* terrain = mManager->GetTerrainQuery(0, 0);
@@ -1117,7 +1111,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
             mTestEffects[mID]->Start(0);
     }
 
-    if (((EA::ArgScript::cArguments*)&args)->NumArguments() < 2 || Flag(kStop)) {
+    if (args.NumArguments() < 2 || Flag(kStop)) {
         if (Flag(kHard))
             mTestEffects[mID]->Stop(1);
         else if (Flag(kSoft))
@@ -1134,7 +1128,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 EA::Swarm::cEffectsManagerCheat_s00a7_3110::cEffectsManagerCheat_s00a7_3110(EA::Swarm::cEffectsManager* manager)
 : mManager(manager), mArgSpec(true)
 {
-    mArgSpec.ConstructSpec(
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec(
         "Used to control the effect manager and global effect settings.",
         ":worldState", &gActive, &gZeroValue,
         "Used for querying and controlling the effects manager.",

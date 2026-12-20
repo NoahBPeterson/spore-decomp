@@ -8,6 +8,7 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "EA/Text/Font.h"
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
@@ -61,7 +62,6 @@ int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* 
 struct cCommandBaseCtor { void ctor(); };                                       // 0x0083c800
 struct cAppPropsFields  { void ctor(); };                                       // 0x0083cdd0
 struct cBlockCommandBaseHelper { void BaseOnRegister(void* parser, void* state); }; // 0x0083c780
-struct cTextFontUserData { void SetUserData(void* data); };                     // 0x00fd9450
 struct cEffectsParser {
     void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
 };
@@ -508,7 +508,7 @@ void cTerrainDistributeCommand::OnRegister(void* parser, char* state)
     mState = (state != 0) ? (cEffectsParser*)(state - 0xc) : 0;
     ((cBlockCommandBaseHelper*)this)->BaseOnRegister(parser, state);
     mUserData.mpEffectsParser = mState;
-    ((cTextFontUserData*)this)->SetUserData(&mUserData);
+    ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(&mUserData);
 
     EA::ArgScript::cIBlockCommand* self = (EA::ArgScript::cIBlockCommand*)this;
     void* o;

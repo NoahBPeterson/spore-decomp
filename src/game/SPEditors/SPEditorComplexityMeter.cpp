@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -38,11 +39,6 @@ extern float    g_highlightRGB[3];     // @ 0x0150f738
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-namespace EA {
-namespace Messaging {
-int RemoveHandler(void* server, void* owner, void* userData, int n, int flags);   // @ 0x00571db0
-}
-}
 namespace SP {
 class cString_s005a_6e60 {
 public:
@@ -166,10 +162,10 @@ public:
     bool  f3d;           // +0x3d
     char  pad3e[2];      // +0x3e
     cSPVerbIconRollover_s005a_6e60* f40;  // +0x40  rollover layout
-    void* f44;           // +0x44  message server
-    void* f48;           // +0x48  handler owner
-    void* f4c;           // +0x4c  handler id list
-    int   f50;           // +0x50
+    EA::Messaging::Server* f44;   // +0x44  message server
+    EA::Messaging::IHandler* f48; // +0x48  handler owner
+    unsigned int const* f4c;      // +0x4c  handler id list
+    unsigned int f50;    // +0x50
     int   f54;           // +0x54
 
     cSPEditorComplexityMeter_s005a_6e60();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::cSPEditorComplexityMeter_s005a_6e60)
@@ -209,7 +205,7 @@ SP::cSPEditorComplexityMeter_s005a_6e60::~cSPEditorComplexityMeter_s005a_6e60()
 {
     _ReadWriteBarrier();
     if (f44 != 0) {
-        void* server = f44;
+        EA::Messaging::Server* server = f44;
         f44 = 0;
         EA::Messaging::RemoveHandler(server, f48, f4c, f50, f54);
     }
@@ -328,8 +324,8 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWi
         f18->OnOwner(this);
 
     f44 = SP::MessageServer();
-    f48 = (void*)((char*)this + 4);
-    f4c = (void*)g_handlers;
+    f48 = (EA::Messaging::IHandler*)((char*)this + 4);
+    f4c = g_handlers;
     f50 = 2;
     f54 = 0;
 
@@ -347,10 +343,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
         IComplexityBar* bar = (IComplexityBar*)f18->FindWindowByID(0x10edf11);
         if (bar != 0) {
             float pct = f34 * 100.0f;
-            if (pct < 0.0f)
-                pct = 0.0f;
-            if (pct > 100.0f)
-                pct = 100.0f;
+            pct = SseClamp(pct, 0.0f, 100.0f);
             bar->SetPercent(pct);
         }
     }
@@ -364,24 +357,28 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
 
     {
         int half = g_stepTime / 2;
-        int dist = (f38 < half) ? (half - f38) : (f38 - half);
-        float ratio = (float)dist / (float)half;
+        float ratio;
+        if (f38 < half)
+            ratio = (float)(half - f38) / (float)half;
+        else
+            ratio = (float)(f38 - half) / (float)half;
 
+        IWindow_s005a_6e60* w = f18;
+        typedef void (__thiscall *SetColorFn)(IWindow_s005a_6e60*, uint32_t);
         SP::cSPColorRGBA rgba;
         rgba.r = g_highlightRGB[0];
+        SetColorFn* slot = (SetColorFn*)(*(char**)w + 0x5c);
         rgba.g = g_highlightRGB[1];
         rgba.b = g_highlightRGB[2];
         rgba.a = ratio;
-        f18->SetColor(ColorRGBAToU32((float const*)&rgba));
+        (*slot)(w, ColorRGBAToU32((float const*)&rgba));
 
         f38 += delta;
         if (f38 > g_stepTime) {
             if (!f3c) {
-                SP::cSPColorRGB rgb;
-                rgb.r = g_highlightRGB[0];
-                rgb.g = g_highlightRGB[1];
-                rgb.b = g_highlightRGB[2];
-                f18->SetColor(SP::ColorRGBToU32(&rgb));
+                IWindow_s005a_6e60* w2 = f18;
+                SetColorFn* slot2 = (SetColorFn*)(*(char**)w2 + 0x5c);
+                (*slot2)(w2, SP::ColorRGBToU32((SP::cSPColorRGB*)g_highlightRGB));
                 f3d = false;
                 return;
             }

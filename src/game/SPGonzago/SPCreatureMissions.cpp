@@ -335,6 +335,7 @@ public:
     void  FUN_00c2f590();
     void  FUN_00c2f5f0();
     char  FUN_00c2f690();
+    void  GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields);
 };
 struct ImageKey { unsigned int mA; unsigned int mB; unsigned int mC; };
 // ---- items of slice s00c2e420 end
@@ -538,6 +539,13 @@ unsigned char MissionStub::FUN_00c2e6c0(int param_2)
     unsigned char c = ser2.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     c &= b;
     return c;
+}
+
+// @ 0x00c2e740
+void MissionStub::GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
+{
+    SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)&g_tbl_1572618, 0x1a80d26);
+    s.GetFields(*fields);
 }
 
 // @ 0x00c2e780

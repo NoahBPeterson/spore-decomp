@@ -640,6 +640,7 @@ struct cMemoryBlock {
     u8              pad01c[0x04];
     cMemoryBlockSlot mSlots_20[0x21];                    // +0x20 .. 0x1ac
     cSPCreatureBase_s00d9_bee0* mpOwner;                            // +0x1ac
+    u32             mField_1b0;                          // +0x1b0
 };
 struct cBehaviorTree {
     void*            mpVtbl;                             // +0x00
@@ -693,6 +694,9 @@ struct CONJURE_FOOD_out {
     int   mState;                                        // +0x00
     void* mAnimHandle;                                   // +0x04
     int   mField_08;                                     // +0x08
+    int   mField_0c;                                     // +0x0c
+    char  pad10[0x08];                                   // +0x10 .. +0x17
+    float mf18;                                          // +0x18
 };
 struct cFloatVec {
     u8    pad00[0x10];
@@ -2332,6 +2336,45 @@ char S::FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* s
   return 1;
 }
 
+// @ 0x00d9d420
+float FUN_00d9d420(cSPCreatureBase_s00d9_bee0* pCreature)
+{
+    void* pRecord = pCreature->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
+    if (pRecord) {
+        cSPCreatureBase_s00d9_bee0* pTarget = (cSPCreatureBase_s00d9_bee0*)FUN_00d994c0(FUN_00d999d0((int)pRecord));
+        if (!pTarget) {
+            FUN_00da6270((Creature*)pCreature, 0x15);
+        } else {
+            cMemoryBlock* pBlock = pCreature->mpTree_b4c->mpBlock_600;
+            if (pBlock && pBlock->mpOwner == 0 && pBlock->mField_1b0 == 0) {
+                const Vec3* pTargetPos = pTarget->mLoco_c0.GetPosition();
+                const Vec3* pPos = pCreature->mLoco_c0.GetPosition();
+                float dx = pPos->x - pTargetPos->x;
+                float dy = pPos->y - pTargetPos->y;
+                float dz = pPos->z - pTargetPos->z;
+                float myDist = dx * dx + dy * dy;
+                myDist += dz * dz;
+                for (unsigned int i = 0; i < pBlock->mCount; ++i) {
+                    cMemoryBlockSlot* pMember = &pBlock->mSlots_20[i];
+                    if (pMember->mbUsed) {
+                        cSPCreatureBase_s00d9_bee0* pMem = (cSPCreatureBase_s00d9_bee0*)pMember->mpObject;
+                        if (pMem == pCreature)
+                            continue;
+                        const Vec3* pOther = pMem->mLoco_c0.GetPosition();
+                        float ox = pOther->x - pTargetPos->x;
+                        float oy = pOther->y - pTargetPos->y;
+                        float oz = pOther->z - pTargetPos->z;
+                        if (myDist > ox * ox + oy * oy + oz * oz)
+                            return 0.0f;
+                    }
+                }
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
+}
+
 // @ 0x00d9d570
 void __cdecl FUN_00d9d570(void* owner)
 {
@@ -2339,6 +2382,64 @@ void __cdecl FUN_00d9d570(void* owner)
   int arr = *(int*)(*(int*)(self + 0xb4c) + 0x600);
   if (arr != 0 && *(int*)(arr + 0x1ac) == (int)self) *(int*)(arr + 0x1ac) = 0;
   FUN_00bcb430(*(void**)(self + 0xb4c));
+}
+
+// @ 0x00d9d5b0
+char FUN_00d9d5b0(cSPCreatureBase_s00d9_bee0* self, CONJURE_FOOD_out* block)
+{
+    void* h = self->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
+    if (h == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
+    int x = FUN_00d994c0(FUN_00d999d0((int)h));
+    if (x == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
+    self->FUN_84((void*)(x + 0x5a8), 1, 2);
+    cMemoryBlock* mb = self->mpTree_b4c->mpBlock_600;
+    mb->mpOwner = self;
+    for (u32 i = 0; i < mb->mCount; ++i) {
+        cMemoryBlockSlot* s = &mb->mSlots_20[i];
+        if (s->mbUsed) {
+            cSPCreatureBase_s00d9_bee0* other = (cSPCreatureBase_s00d9_bee0*)s->mpObject;
+            if (other != self) {
+                cBehaviorTree* t = other->mpTree_b4c;
+                t->PopFront();
+                t->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
+            }
+        }
+    }
+    cCombatTarget* ct = (cCombatTarget*)self->mCombatPart_34.FUN_00cee330();
+    if (ct == 0) {
+        block->mAnimHandle = self->PlayAnimation(0x2c39200, 1, self->mStealthTime_fc8);
+        block->mState = 1;
+        block->mField_08 = 0;
+        return 1;
+    }
+    if (ct->mType_12c != 5) {
+        u32 mask = self->mStealthTime_fc8;
+        void* slot = self->FindSlotByCombatant((int)((u8*)ct + 0x34), 0);
+        if (slot != 0) mask = *(u32*)slot;
+        block->mAnimHandle = self->PlayAnimation(0x4ffb325, 1, (int)mask);
+        block->mState = 0;
+        block->mField_08 = 0;
+        return 1;
+    }
+    cSPCreatureBase_s00d9_bee0* tgt = self->GetTargetAsCreature();
+    const Vec3* pt = tgt->mLoco_c0.GetPosition();
+    const Vec3* ps = self->mLoco_c0.GetPosition();
+    float d0 = pt->x - ps->x;
+    float d1 = pt->y - ps->y;
+    float d2 = pt->z - ps->z;
+    float inv = 1.0f / ((d2 * d2 + (d1 * d1 + d0 * d0)) + g_13ec4b8);
+    Vec3 nf;
+    nf.x = inv * d0;
+    nf.y = inv * d1;
+    nf.z = inv * d2;
+    cSPCreatureBase_s00d9_bee0* tgt2 = self->GetTargetAsCreature();
+    float r2 = tgt2->mLoco_c0.GetRadius();
+    float r1 = self->mLoco_c0.GetRadius();
+    float spd = (r1 + r2) + g_1485720;
+    FUN_00c1c5c0(self, 2, (void*)pt, &nf, spd, spd);
+    block->mState = 2;
+    block->mField_08 = 0;
+    return 1;
 }
 
 // @ 0x00d9d800
@@ -2491,6 +2592,40 @@ void __cdecl FUN_00d9db30(void* src, void* end, void* dst)
     s += 0x20;
     d += 0x20;
   }
+}
+
+extern "C" int  FUN_00d9c020();        // 0x00d9c020 CalculateGroupContribution (thiscall via cast)
+extern "C" void FUN_00c0b970();        // 0x00c0b970
+// @ 0x00d9dba0
+char __cdecl FUN_00d9dba0(cSPCreatureBase_s00d9_bee0* self, int, int, int, int, CONJURE_FOOD_out* blk)
+{
+    int zero = 0;
+    if (blk != 0) blk->mAnimHandle = (void*)zero;
+    float scale = g_1485720;
+    blk->mField_08 = zero;
+    blk->mField_0c = -1;
+    blk->mf18 = scale;
+    int h = (int)self->mpTree_b4c->mStimuli_08.Play(0x10000, 0);
+    if (h != 0) {
+        cSPCreatureBase_s00d9_bee0* nw = (cSPCreatureBase_s00d9_bee0*)ExtinguishTarget((cSPCreatureBase*)FUN_00d999d0((int)h));
+        int old = (int)blk->mAnimHandle;
+        if ((int)nw != old) {
+            if (nw != 0) nw->AddRef();
+            blk->mAnimHandle = (void*)nw;
+            if (old != 0) ((IRefCount*)old)->Release();
+        }
+        int cur = (int)blk->mAnimHandle;
+        if (cur != 0) {
+            self->FUN_84((void*)(cur + 0x5a8), 1, 2);
+            ((int (__thiscall*)(void*, void*))FUN_00d9c020)(blk, self);
+            blk->mState = zero;
+            self->mpTree_b4c->mStimuli_08.ClearAll(0x10000, 0);
+            ((void (__thiscall*)(void*, float))FUN_00c0b970)(self, 0.0f);
+            self->mFlags_b58 |= 0x20;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // @ 0x00d9dc80

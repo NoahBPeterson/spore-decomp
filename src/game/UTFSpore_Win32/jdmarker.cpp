@@ -574,3 +574,18 @@ int32_t FUN_0085b460(Reader* o)
     st->p = p + 1;
     return 1;
 }
+
+// IJG libjpeg 6a jdmarker.c, as linked into SporeApp.exe (the release plus the retail
+// read_dht line from tools/ci/oss/jpeg-6a-retail.patch).  The published source is kept
+// in work/ by tools/ci/setup_oss.sh; it is not copied into the repository.  The nine
+// functions below are byte-exact against the retail image with these per-row flags.
+// @ 0x0085bb90
+// @ 0x0085bd10
+// @ 0x0085bff0
+// @ 0x0085c230
+// @ 0x0085c330
+// @ 0x0085c3e0
+// @ 0x0085c500
+// @ 0x0085c5b0
+// @ 0x0085c9f0
+#include "../../../work/third_party/build/jpeg-6a-retail/jdmarker.c"

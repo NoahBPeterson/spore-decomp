@@ -13,6 +13,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cEffectParams.h"
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
@@ -52,9 +53,7 @@ S2C* CopyRange12C0(S2C*, S2C*, S2C*);  // 0x007d12c0
 struct RdVec;
 void* ReadVec(void*, RdVec*);  // 0x007d10d0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 #pragma intrinsic(sin, cos)
@@ -75,6 +74,18 @@ extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8
 extern const char* kModelSplitterFuzzyModeCommands[];    // 0x0153d7e8
 extern const char* kSplitCommandsEnum[];                 // 0x0153d820
 extern void* g_cmdGameModel;                             // 0x0153d644
+extern void* g_cmdName;                                  // 0x0153d648
+extern void* g_cmdSize;                                  // 0x0153d64c
+extern void* g_cmdColor;                                 // 0x0153d650
+extern void* g_cmdAlpha;                                 // 0x0153d654
+extern void* g_cmdAnimate;                               // 0x0153d658
+extern void* g_cmdWorld;                                 // 0x0153d65c
+extern void* g_cmdPersist;                               // 0x0153d660
+extern void* g_cmdGroups;                                // 0x0153d664
+extern void* g_cmdOptions;                               // 0x0153d668
+extern void* g_cmdPickLevel;                             // 0x0153d66c
+extern void* g_cmdSplitter;                              // 0x0153d670
+extern void* g_cmdSplit;                                 // 0x0153d674
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
@@ -119,9 +130,6 @@ struct TreeThing {
 struct RBTreeW {
     void* Insert(void* out, void* parent, int* value, char flag);
 };
-
-void* __cdecl ReadI32_93a780(void* stream, void* p, int n, int endian);   // 0x0093a780
-void* __cdecl ReadU8_93a6c0(void* stream, void* p, int n);                // 0x0093a6c0
 
 struct RBTreeFind {
     void* DoInsert(void* out, const int* key, int value);  // 0x007d0850
@@ -424,9 +432,29 @@ struct cGameModelEffectCommand : cCommandBase {
     void* mField30;               // +0x30
     GameModelState mGameModelState; // +0x34
     eastl::string8 mDescName;     // +0xc8
+    void OnRegister(void* parser, void* childState); // 0x007d1f20
     void OnEndBlock(char b);      // 0x007d2ee0
     void Execute(cArguments& args); // 0x007d41f0
 };
+
+// The block-command base as retail lays it out: AddCommand is vtable slot 5 (+0x18).
+// cCommandBase from the header places a different function at that slot, so a stand-in
+// is used for this call site.
+struct BlockCommandBase_s007d1f20 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void AddCommand(void* key, void* cmd);  // +0x18
+    void* mParser;             // +0x04
+    int mRefCount;             // +0x08
+    void* mChildState;         // +0x0c
+    char  mCommands[0x20];     // +0x10
+};
+
+// Sub-command types registered by OnRegister that have no other definition in this file.
+struct cGameModelSizeCommand_s007d1f20 : cCommandBase { void* mState; };
+struct cGameModelColorCommand_s007d1f20 : cCommandBase { void* mState; };
+struct cGameModelPersistCommand_s007d1f20 : cCommandBase { void* mState; };
+struct cGameModelOptionsCommand_s007d1f20 : cCommandBase { void* mState; };
+struct cGameModelPickLevelCommand_s007d1f20 : cCommandBase { void* mState; };
 
 namespace eastl {
 extern wchar_t gEmptyString16[2];
@@ -440,9 +468,6 @@ struct ResourceKey { uint32_t a, b, c; };
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
 namespace ArgScript {
 extern "C" uint32_t ParseEnum(const char* value, const char** table) throw(...);                  // 0x00840bb0
-}
-namespace IO {
-bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
 }
 }
 
@@ -535,9 +560,10 @@ struct AnimCurve {                      // size 0x2c
 void  FloatVecAssign(void* dst, void* src);
 void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
+void __fastcall EffectCommandInit(void* self, int, void* parser, void* childState);  // 0x0083c780
+void __fastcall SetUserData(void* self, int, void* state);                           // 0x00fd9450
 
-bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
-extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);                  // 0x007d27d0
+extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -733,12 +759,12 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 // @ 0x007d0c80
 void ReadC80(void* stream, S68* dst)
 {
-    EA::IO::ReadBytes((EA::IO::IStream*)stream, dst, 1);
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&dst->f4, 1, 0);
     IStream* s = (IStream*)stream;
+    EA::IO::ReadBytes(s, dst, 1);
+    EA::IO::ReadInt32(s, (int*)&dst->f4, 1, 0);
     ModelTransform* t = &dst->t8;
-    EA::IO::ReadUint16((EA::IO::IStream*)stream, (unsigned short*)t, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&t->mData[4], 1, 0);
+    EA::IO::ReadUint16(s, (unsigned short*)t, 1, 0);
+    EA::IO::ReadInt32(s, (int*)&t->mData[4], 1, 0);
     s->Read(&t->mData[5], 0x24);
     s->Read(&t->mData[1], 0xc);
     Read_007d0c10(stream, (RBTreeFind*)&dst->t4c);
@@ -773,14 +799,15 @@ cGameModelDescription::cGameModelDescription()
 // @ 0x007d10d0
 void* ReadVec(void* stream, RdVec* vec)
 {
-    unsigned count;
-    ReadI32_93a780(stream, &count, 1, 0);
+    int count;
+    IStream* s = (IStream*)stream;
+    EA::IO::ReadInt32(s, &count, 1, 0);
     ((::Vec8*)vec)->resize(count);
     for (unsigned i = 0; i < count; ++i) {
         RdElem* e = &vec->mpBegin[i];
-        ReadI32_93a780(stream, &e->a, 1, 0);
-        ReadU8_93a6c0(stream, &e->b, 1);
-        ReadU8_93a6c0(stream, &e->c, 1);
+        EA::IO::ReadInt32(s, &e->a, 1, 0);
+        EA::IO::ReadBytes(s, &e->b, 1);
+        EA::IO::ReadBytes(s, &e->c, 1);
     }
     return stream;
 }
@@ -1110,6 +1137,27 @@ void cGameModelWorldCommand::Execute(cArguments& args)
     mState->mDesc.mWorldID = key.a;
 }
 
+// @ 0x007d1f20
+void cGameModelEffectCommand::OnRegister(void* parser, void* childState)
+{
+    mField30 = childState ? (void*)((char*)childState - 0xc) : 0;
+    EffectCommandInit(this, 0, parser, childState);
+    SetUserData(this, 0, &mGameModelState);
+    BlockCommandBase_s007d1f20* self = (BlockCommandBase_s007d1f20*)this;
+    self->AddCommand(g_cmdName,      new ("ArgScript/GameModelName",     0,0,0,0) cGameModelNameCommand());
+    self->AddCommand(g_cmdSize,      new ("ArgScript/GameModelSize",     0,0,0,0) cGameModelSizeCommand_s007d1f20());
+    self->AddCommand(g_cmdColor,     new ("ArgScript/GameModelColor",    0,0,0,0) cGameModelColorCommand_s007d1f20());
+    self->AddCommand(g_cmdAlpha,     new ("ArgScript/GameModelAlpha",    0,0,0,0) cGameModelAlphaCommand());
+    self->AddCommand(g_cmdAnimate,   new ("ArgScript/GameModelAnimate",  0,0,0,0) cGameModelAnimateCommand());
+    self->AddCommand(g_cmdWorld,     new ("ArgScript/GameModelWorld",    0,0,0,0) cGameModelWorldCommand());
+    self->AddCommand(g_cmdPersist,   new ("ArgScript/GameModelPersist",  0,0,0,0) cGameModelPersistCommand_s007d1f20());
+    self->AddCommand(g_cmdGroups,    new ("ArgScript/GameModelGroups",   0,0,0,0) cGameModelFlagsCommand());
+    self->AddCommand(g_cmdOptions,   new ("ArgScript/GameModelOptions",  0,0,0,0) cGameModelOptionsCommand_s007d1f20());
+    self->AddCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel",0,0,0,0) cGameModelPickLevelCommand_s007d1f20());
+    self->AddCommand(g_cmdSplitter,  new ("ArgScript/GameModelSplitter", 0,0,0,0) cGameModelDeformCommand());
+    self->AddCommand(g_cmdSplit,     new ("ArgScript/GameModelSplit",    0,0,0,0) cGameModelSplitterCommand());
+}
+
 // @ 0x007d2330
 void cGameModelDeformCommand::Execute(cArguments& args)
 {
@@ -1257,7 +1305,7 @@ Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 }
 
 // @ 0x007d27d0
-extern "C" void* ReadIntVector(void* stream, void* vec) throw(...)
+extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);
@@ -1628,27 +1676,85 @@ template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& 
     }
 }
 
-// 0x007d35b0
+// Out-of-line assign helpers, one per vector element type (addresses below).
+struct C_0050d4e0_s007d35b0 { void FUN_0050d4e0(unsigned int); };  // 0x0050d4e0
+struct C_007d2f90_s007d35b0 { void FUN_007d2f90(unsigned int); };  // 0x007d2f90
+struct C_007f1ac0_s007d35b0 { void FUN_007f1ac0(unsigned int); };  // 0x007f1ac0
+struct C_007d30d0_s007d35b0 { void FUN_007d30d0(unsigned int); };  // 0x007d30d0
+
+// @ 0x007d35b0
 cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
 {
-    cGameModelDescription* self = this;
-    self->mStateID = src ? src->mStateID : 0;
-    self->mFlags = src->mFlags;
-    self->mSize = src->mSize;
-    self->mCX = src->mCX; self->mCY = src->mCY; self->mCZ = src->mCZ;
-    self->mAlpha = src->mAlpha;
-    self->mInstanceID = src->mInstanceID;
-    self->mGroupID = src->mGroupID;
-    self->mWorldID = src->mWorldID;
-    self->mAnimationCurves.AssignCopy(src->mAnimationCurves);
-    self->mModelSplitters.AssignCopy(src->mModelSplitters);
-    self->mSplitControllers.AssignCopy(src->mSplitControllers);
-    FloatVecAssign(&self->mGroups, &src->mGroups);
-    self->mFlagsToSet = src->mFlagsToSet;
-    self->mPickLevel = src->mPickLevel;
-    self->mOverrideSet = src->mOverrideSet;
-    self->field88 = src->field88;
-    return self;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1020;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1034;
+    unsigned char t1035;
+    unsigned char t1036;
+    int t1037;
+    int t1039;
+    t1002 = (int)src;
+    t1004 = (int)this;
+    if (t1002 != 0)
+        t1005 = t1002 + 8;
+    else
+        t1005 = 0;
+    t1006 = *(int*)t1005;
+    *(int*)(t1004 + 8) = t1006;                 // mStateID
+    t1007 = *(int*)(t1002 + 12);                // mFlags
+    *(int*)(t1004 + 12) = t1007;
+    *(float*)(t1004 + 16) = *(float*)(t1002 + 16);  // mSize
+    t1008 = *(int*)(t1002 + 20);                // mCX
+    *(int*)(t1004 + 20) = t1008;
+    t1009 = *(int*)(t1002 + 24);                // mCY
+    *(int*)(t1004 + 24) = t1009;
+    t1010 = *(int*)(t1002 + 28);                // mCZ
+    *(int*)(t1004 + 28) = t1010;
+    *(float*)(t1004 + 32) = *(float*)(t1002 + 32);  // mAlpha
+    t1011 = *(int*)(t1002 + 36);                // mInstanceID
+    *(int*)(t1004 + 36) = t1011;
+    t1012 = *(int*)(t1002 + 40);                // mGroupID
+    *(int*)(t1004 + 40) = t1012;
+    t1013 = *(int*)(t1002 + 44);                // mWorldID
+    t1014 = t1002 + 48;
+    *(int*)(t1004 + 44) = t1013;
+    t1015 = t1004 + 48;                         // mAnimationCurves
+    ((C_007d2f90_s007d35b0*)t1015)->FUN_007d2f90((unsigned int)t1014);
+    t1019 = t1002 + 68;                         // mModelSplitters
+    t1020 = t1004 + 68;
+    ((C_007f1ac0_s007d35b0*)t1020)->FUN_007f1ac0((unsigned int)t1019);
+    t1024 = t1002 + 88;                         // mSplitControllers
+    t1025 = t1004 + 88;
+    ((C_007d30d0_s007d35b0*)t1025)->FUN_007d30d0((unsigned int)t1024);
+    t1029 = t1002 + 108;                        // mGroups
+    t1030 = t1004 + 108;
+    ((C_0050d4e0_s007d35b0*)t1030)->FUN_0050d4e0((unsigned int)t1029);
+    t1034 = *(int*)(t1002 + 128);               // mFlagsToSet
+    *(int*)(t1004 + 128) = t1034;
+    t1035 = *(unsigned char*)(t1002 + 132);     // mPickLevel
+    *(unsigned char*)(t1004 + 132) = t1035;
+    t1036 = *(unsigned char*)(t1002 + 133);     // mOverrideSet
+    *(unsigned char*)(t1004 + 133) = t1036;
+    t1037 = *(int*)(t1002 + 136);               // field88
+    *(int*)(t1004 + 136) = t1037;
+    t1039 = t1004;
+    return (cGameModelDescription*)t1039;
 }
 
 // @ 0x007d3770
@@ -1798,7 +1904,7 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
         EA::IO::ReadInt32(stream, (int32_t*)&e->mA, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mB, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mC, 1, 0);
-        ReadBytes(stream, &e->mMode, 1);
+        EA::IO::ReadBytes(stream, &e->mMode, 1);
     }
     return stream;
 }
@@ -1846,27 +1952,28 @@ void cGameModelEffectCommand::Execute(cArguments& args)
 void __cdecl ReadDescription(void* stream, int version, cGameModelDescription* desc)
 {
     int value;
-    EA::IO::ReadInt32(stream, &value, 1, 0);
+    IStream* s = (IStream*)stream;
+    EA::IO::ReadInt32(s, &value, 1, 0);
     desc->mFlags = (uint32_t)value & 0x3f;
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mSize, 1, 0);
-    ((IStream*)stream)->Read(&desc->mCX, 0xc);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mAlpha, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mInstanceID, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mGroupID, 1, 0);
-    EA::IO::ReadInt32(stream, (int32_t*)&desc->mWorldID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mSize, 1, 0);
+    s->Read(&desc->mCX, 0xc);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mAlpha, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mInstanceID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mGroupID, 1, 0);
+    EA::IO::ReadInt32(s, (int32_t*)&desc->mWorldID, 1, 0);
 
-    ReadAnimationCurves((IStream*)stream, (AnimVec*)&desc->mAnimationCurves);
+    ReadAnimationCurves(s, (AnimVec*)&desc->mAnimationCurves);
     ReadVec(stream, (RdVec*)&desc->mModelSplitters);
     sub_7d4190(stream, &desc->mSplitControllers);
     sub_53bc90(stream, &desc->mGroups);
 
-    EA::IO::ReadInt32(stream, &value, 1, 0);
+    EA::IO::ReadInt32(s, &value, 1, 0);
     desc->mFlagsToSet = (uint32_t)value;
-    ReadBytes(stream, &desc->mPickLevel, 1);
-    ReadBytes(stream, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes(s, &desc->mPickLevel, 1);
+    EA::IO::ReadBytes(s, &desc->mOverrideSet, 1);
 
     if (version >= 8) {
-        EA::IO::ReadInt32(stream, (int32_t*)&desc->field88, 1, 0);
+        EA::IO::ReadInt32(s, (int32_t*)&desc->field88, 1, 0);
     } else {
         desc->mFlags &= ~4u;
         desc->field88 = 0;

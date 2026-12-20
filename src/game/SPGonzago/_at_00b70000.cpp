@@ -7505,6 +7505,192 @@ WStr_s00b7_cc60* WStr_s00b7_cc60::copy(const WStr_s00b7_cc60* src)
     return this;
 }
 
+// ---- items required by the functions moved in from s00b7cc60 / s00b7daf0 ----
+// copy a range of WStr elements
+int* __cdecl FUN_00b7d0d0(int* begin, int* end, int* dst);
+void __fastcall FUN_00b7d3e0(int p);
+void __stdcall FUN_00b7d750(int head, void** payload);
+void* operator_new(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+
+// game-mode class (cGonzagoSubsystem-derived) and helpers, from s00b7daf0
+extern void* gVt_s00b7daf0_a;
+extern void* gVt_s00b7daf0_b;   // 0x01465320
+extern void* gVt_s00b7daf0_c;   // 0x014652d0
+extern void* gVt_s00b7daf0_d;   // 0x014652c8
+struct CGZSub_s00b7daf0 {
+    void __thiscall CGZSubInit();
+    void __thiscall CGZSubDtor();
+};
+struct Gm_s00b7daf0 {
+    void*    vt0;       // +0x00
+    char     sub[0x1c]; // +0x04 cGonzagoSubsystem
+    void*    listNext;  // +0x20
+    void*    listPrev;  // +0x24
+    int      f28;       // +0x28
+    int      f2c;       // +0x2c
+    char     f30;       // +0x30
+    uint8_t  f31;       // +0x31
+    char     pad32[2];
+    void*    f34;       // +0x34
+    Gm_s00b7daf0*  __thiscall ctor();
+    Gm_s00b7daf0*  __thiscall dtor(char del);
+    void __thiscall FUN_00b7dec0();
+};
+struct GmList_s00b7daf0 { void __thiscall FUN_00b7d710(); };   // 0x00b7d710 (list at +0x20)
+struct GmSec_s00b7daf0 { void __thiscall FUN_00b7e070(); };
+struct GmListNode_s00b7daf0 { GmListNode_s00b7daf0* next; GmListNode_s00b7daf0* prev; };
+struct GmPropList_s00b7daf0 {
+    virtual int AddRef();                          // +0x00
+    virtual int Release();                         // +0x04
+};
+struct GmPropRef_s00b7daf0 {
+    GmPropList_s00b7daf0* p;
+    GmPropRef_s00b7daf0() : p(0) {}
+    ~GmPropRef_s00b7daf0() { if (p) p->Release(); }
+    GmPropList_s00b7daf0** AsPPTypeParam() { *this = 0; return &p; }
+    GmPropRef_s00b7daf0& operator=(GmPropList_s00b7daf0* o) {
+        if (p != o) {
+            GmPropList_s00b7daf0* old = p;
+            p = o;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct GmPropManager_s00b7daf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool OpenProperties(uint32_t instance, uint32_t group, GmPropList_s00b7daf0** out); // +0x2c
+};
+struct TerrainEd_s00b7dec0 {
+    bool __thiscall FUN_00f678a0();                // 0x00f678a0
+    bool __thiscall FUN_00f678c0();                // 0x00f678c0
+    void __thiscall ResetEditor();                 // 0x00f6bc10
+    void __thiscall FUN_00f67890(int);             // 0x00f67890
+    void __thiscall FUN_00f678b0(int);             // 0x00f678b0
+};
+struct Vis_s00b7dec0 {
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
+    virtual void f20(); virtual void f24(); virtual void f28(); virtual void f2c();
+    virtual void f30(); virtual void f34(); virtual void f38(); virtual void f3c();
+    virtual void Refresh();                        // +0x40
+};
+struct Obj34_s00b7dec0 {
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
+    virtual void f20(); virtual void f24(); virtual void f28(); virtual void f2c();
+    virtual void f30(); virtual void f34(); virtual void f38(); virtual void f3c();
+    virtual void f40(); virtual void f44(); virtual void f48(); virtual void f4c();
+    virtual void f50(); virtual void f54(); virtual void f58(); virtual void f5c();
+    virtual void f60(); virtual void f64(); virtual void f68(); virtual void f6c();
+    virtual void f70(); virtual void f74(); virtual void f78(); virtual void f7c();
+    virtual void f80(); virtual void f84(); virtual void f88(); virtual void f8c();
+    virtual void f90(); virtual void f94(); virtual void f98(); virtual void f9c();
+    virtual void fa0(); virtual void fa4(); virtual void fa8(); virtual void fac();
+    virtual void fb0(); virtual void fb4(); virtual void fb8(); virtual void fbc();
+    virtual void Shutdown();                       // +0xc0
+};
+struct PlanetModel_s00b7dec0 {
+    char pad00[0x24];
+    Vis_s00b7dec0* mpVis;                          // +0x24
+    void __thiscall Shutdown();                    // 0x00b8c0f0
+};
+void* __cdecl SP_TerrainEditor_s00b7dec0();        // 0x00f48a70
+void* __cdecl SP_MessageServer_s00b7daf0();
+void* __cdecl SP_App_s00b7daf0();                  // 0x0067dd10
+extern void* g_16c9e5c;                            // 0x016c9e5c
+
+// planet registry / impostor property setup (from s00b7daf0)
+void* __cdecl SP_GetUniverseContext();             // 0x01021080
+void* __cdecl SP_GetActivePlanet();                // 0x01021260
+bool  __cdecl SP_GetPropertyAsKey(void*, uint32_t, void*); // 0x006a1250
+extern uint32_t g_156b588_s00b7daf0;               // 0x0156b588
+struct cTerrainMapSet_s00b7daf0;
+struct ISphere_s00b7daf0 {
+  virtual void a(); virtual void b(); virtual void c();
+  virtual cTerrainMapSet_s00b7daf0* GetMap();          // slot 0xc
+};
+struct cPlanetModel_s00b7daf0 {
+  char  pad00[0x20];
+  void*    mpSphere;      // +0x20
+  ISphere_s00b7daf0* mpISphere;     // +0x24
+};
+struct PlanetCtx_s00b7daf0 {
+    uint32_t instance;   // +0x00
+    uint32_t groupA;     // +0x04
+    uint32_t state;      // +0x08
+};
+struct CtxSource_s00b7daf0 {
+    PlanetCtx_s00b7daf0* __thiscall GetCtx();      // 0x00c713e0
+};
+struct ListNode_s00b7daf0 {
+    ListNode_s00b7daf0* next;      // +0x00
+    ListNode_s00b7daf0* prev;      // +0x04
+    void*     obj;       // +0x08
+};
+struct ListHead_s00b7daf0 {
+    ListNode_s00b7daf0* next;      // +0x00
+    ListNode_s00b7daf0* prev;      // +0x04
+    void __thiscall push_back(ListHead_s00b7daf0* self, void** obj);   // 0x00b7d750
+};
+struct IPlanet_s00b7daf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46();
+    virtual void AddRef();        // +0xbc
+    virtual void Release();       // +0xc0
+};
+struct cPropertyList_s00b7daf0 {
+    virtual void AddRef();                         // +0x00
+    virtual void Release();                        // +0x04
+    char pad08[0x34];                              // +0x08..0x37
+    cPropertyList_s00b7daf0(const char* name);     // 0x006a1b90
+    void __thiscall SetParent(cPropertyList_s00b7daf0* parent); // 0x006a1710
+};
+struct PropRef_s00b7daf0 {
+    cPropertyList_s00b7daf0* p;                    // +0x00
+    PropRef_s00b7daf0() : p(0) {}
+    PropRef_s00b7daf0(cPropertyList_s00b7daf0* obj); // 0x00572660
+    cPropertyList_s00b7daf0** AsPPTypeParam();      // 0x00a16f40
+    ~PropRef_s00b7daf0() { if (p) p->Release(); }
+    cPropertyList_s00b7daf0* operator->() const { return p; }
+    operator cPropertyList_s00b7daf0*() const { return p; }
+};
+struct PropKey_s00b7daf0 {
+    uint32_t f0;   // +0x00 instance
+    uint32_t f4;   // +0x04 group
+    uint32_t f8;   // +0x08
+};
+struct IPropertyManager_s00b7daf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09();
+    virtual bool HasResource(uint32_t instance, uint32_t group);                    // +0x28
+    virtual bool OpenProperties(uint32_t instance, uint32_t group, cPropertyList_s00b7daf0** out); // +0x2c
+    virtual void v12();
+    virtual void StoreProperties(cPropertyList_s00b7daf0* list, uint32_t instance, uint32_t group); // +0x34
+};
+inline IPropertyManager_s00b7daf0* PMgr_s00b7daf0() { return (IPropertyManager_s00b7daf0*)SP_PropertyManager(); }
+struct cPlanetRegistry_s00b7daf0 {
+    char     pad00[0x20];
+    ListHead_s00b7daf0 mList;        // +0x20
+    char     pad28[0x0c];
+    IPlanet_s00b7daf0* mCurrent;     // +0x34
+    void __thiscall FUN_00b7daf0(IPlanet_s00b7daf0* planet);
+};
+ListNode_s00b7daf0** __cdecl FUN_00d61ce0(ListNode_s00b7daf0**, ListNode_s00b7daf0*, ListNode_s00b7daf0*, void**); // 0x00d61ce0
+
 int* FUN_00b7d000(int* src, int* end, int* dst)
 {
     if (src == end)
@@ -7540,6 +7726,20 @@ int* FUN_00b7d000(int* src, int* end, int* dst)
         src += 6;
         dst += 6;
     } while (src != end);
+    return dst;
+}
+
+// @ 0x00b7d0d0
+int* FUN_00b7d0d0(int* begin, int* end, int* dst)
+{
+    while (begin != end) {
+        if (begin != dst)
+            ((WStr_s00b7_cc60*)dst)->assign((const void*)begin[0], (const void*)begin[1]);
+        dst[4] = begin[4];
+        dst[5] = begin[5];
+        begin += 6;
+        dst += 6;
+    }
     return dst;
 }
 
@@ -7623,6 +7823,13 @@ void __fastcall FUN_00b7d390(int* p)
     p[1] = p[1] - n * 0x18;
 }
 
+// @ 0x00b7d3e0
+void __fastcall FUN_00b7d3e0(int p)
+{
+    IV_s00b7_cc60* srv = (IV_s00b7_cc60*)SP_MessageServer();
+    ((void(__thiscall*)(IV_s00b7_cc60*, int, int))VT(srv, 0x20))(srv, p - 4, 0x29ffa8d);
+}
+
 // @ 0x00b7d420
 bool ServerObj::OnPieMsg(int msg, int arg)
 {
@@ -7690,6 +7897,24 @@ void __stdcall FUN_00b7d580(int p)
     pm = (IV_s00b7_cc60*)SP_PropertyManager();
     ((void(__thiscall*)(IV_s00b7_cc60*, void*))VT(pm, 0x38))(pm, h2);
     if (h2) { ((void(__thiscall*)(void*))VT(h2, 4))(h2); ((void(__thiscall*)(void*))VT(h2, 4))(h2); }
+}
+
+// @ 0x00b7d750
+void __stdcall FUN_00b7d750(int head, void** payload)
+{
+    ListNode* n = (ListNode*)operator_new(0xc, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    if ((char*)n + 8 != 0) {
+        void* pv = *payload;
+        n->mpPayload = pv;
+        if (pv)
+            ((void(__thiscall*)(void*))VT(pv, 0xbc))(pv);
+    }
+    ListNode* lst = (ListNode*)head;
+    n->mpPrev = lst;
+    n->mpNext = lst->mpNext;
+    lst->mpNext->mpPrev = n;
+    lst->mpNext = n;
 }
 
 // @ 0x00b7d7b0
@@ -7811,6 +8036,157 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
         break;
     }
     }
+}
+
+// @ 0x00b7daf0
+void __thiscall cPlanetRegistry_s00b7daf0::FUN_00b7daf0(IPlanet_s00b7daf0* planet) {
+  if (((CtxSource_s00b7daf0*)planet)->GetCtx()->instance == 0)
+    return;
+  if (((CtxSource_s00b7daf0*)planet)->GetCtx()->state == 0)
+    return;
+
+  PlanetCtx_s00b7daf0* ctx = ((CtxSource_s00b7daf0*)planet)->GetCtx();
+  uint32_t key = ctx->instance;
+  uint32_t s1 = (ctx->state & 0xffff28ff) | 0x2800;
+  uint32_t s2 = (s1 & 0xe7ffffff) | 0x7000000;
+  s1 &= 0xe0ffffff;
+
+  if (SP_GetUniverseContext() != 0 || SP_GetActivePlanet() != (void*)planet) {
+    if (PMgr_s00b7daf0()->HasResource(key, s1) &&
+        PMgr_s00b7daf0()->HasResource(key, s2)) {
+      PropRef_s00b7daf0 propsA;
+      PMgr_s00b7daf0()->OpenProperties(key, s1, propsA.AsPPTypeParam());
+      PropRef_s00b7daf0 propsB;
+      PMgr_s00b7daf0()->OpenProperties(0x752f1cd8, g_156b588_s00b7daf0, propsB.AsPPTypeParam());
+      if (propsA && propsB) {
+        PropKey_s00b7daf0 k1 = { 0, 0, 0 };
+        PropKey_s00b7daf0 k2 = { 0, 0, 0 };
+        bool ok1 = SP_GetPropertyAsKey(propsA, 0xf9efbb, &k1);
+        bool ok2 = SP_GetPropertyAsKey(propsB, 0xf9efbb, &k2);
+        if (ok1 && ok2 && k1.f0 != k2.f0)
+          return;
+      }
+    }
+  } else {
+    if (SP_PlanetModel() && ((cPlanetModel_s00b7daf0*)SP_PlanetModel())->mpISphere)
+      ((cPlanetModel_s00b7daf0*)SP_PlanetModel())->mpISphere->c();
+  }
+
+  if (mCurrent == planet)
+    return;
+  ListNode_s00b7daf0* found;
+  if (*FUN_00d61ce0(&found, mList.next, (ListNode_s00b7daf0*)&mList, (void**)&planet) != (ListNode_s00b7daf0*)&mList)
+    return;
+
+  PropRef_s00b7daf0 props;
+  PMgr_s00b7daf0()->OpenProperties(0x752f1cd8, g_156b588_s00b7daf0, props.AsPPTypeParam());
+
+  if (!PMgr_s00b7daf0()->HasResource(key, s1)) {
+    cPropertyList_s00b7daf0* list = new ("Terrain/PlanetImpostor/ImpostorPropertyList", 0, 0, 0, 0)
+        cPropertyList_s00b7daf0("PlanetImpostor");
+    PropRef_s00b7daf0 ref(list);
+    if (props != 0)
+      ref->SetParent(props);
+    PMgr_s00b7daf0()->StoreProperties(ref, key, s1);
+  }
+
+  if (!PMgr_s00b7daf0()->HasResource(key, s2)) {
+    cPropertyList_s00b7daf0* list = new ("Terrain/PlanetImpostor/AtmospherePropertyList", 0, 0, 0, 0)
+        cPropertyList_s00b7daf0("PlanetImpostorAtmosphere");
+    PropRef_s00b7daf0 ref(list);
+    if (props != 0)
+      ref->SetParent(props);
+    PMgr_s00b7daf0()->StoreProperties(ref, key, s2);
+  }
+
+  if (planet)
+    planet->AddRef();
+  mList.push_back(&mList, (void**)&planet);
+  if (planet)
+    planet->Release();
+}
+
+// @ 0x00b7dec0
+void __thiscall Gm_s00b7daf0::FUN_00b7dec0() {
+  PlanetModel_s00b7dec0* pm = (PlanetModel_s00b7dec0*)SP_PlanetModel();
+  Vis_s00b7dec0* vis = pm->mpVis;
+  if (((TerrainEd_s00b7dec0*)SP_TerrainEditor_s00b7dec0())->FUN_00f678a0() ||
+      ((TerrainEd_s00b7dec0*)SP_TerrainEditor_s00b7dec0())->FUN_00f678c0()) {
+    ((TerrainEd_s00b7dec0*)SP_TerrainEditor_s00b7dec0())->ResetEditor();
+    ((TerrainEd_s00b7dec0*)SP_TerrainEditor_s00b7dec0())->FUN_00f67890(0);
+    ((TerrainEd_s00b7dec0*)SP_TerrainEditor_s00b7dec0())->FUN_00f678b0(0);
+  }
+  if (vis)
+    vis->Refresh();
+  else if (g_16c9e5c)
+    ((Vis_s00b7dec0*)g_16c9e5c)->Refresh();
+  f2c = 0;
+  _ReadWriteBarrier();
+  if (f34 != 0) {
+    Obj34_s00b7dec0* p = (Obj34_s00b7dec0*)f34;
+    f34 = 0;
+    p->Shutdown();
+  }
+  if (f31 != 0) pm->Shutdown();
+  f31 = 0;
+  GmListNode_s00b7daf0* l = (GmListNode_s00b7daf0*)((char*)this + 0x20);
+  ((GmList_s00b7daf0*)l)->FUN_00b7d710();
+  l->next = l;
+  l->prev = l;
+}
+
+// @ 0x00b7df80
+Gm_s00b7daf0* __thiscall Gm_s00b7daf0::ctor() {
+  *(void**)this = &gVt_s00b7daf0_a;
+  ((CGZSub_s00b7daf0*)((char*)this + 4))->CGZSubInit();
+  *(void**)this = &gVt_s00b7daf0_b;
+  *(void**)((char*)this + 4) = &gVt_s00b7daf0_c;
+  *(void**)((char*)this + 8) = &gVt_s00b7daf0_d;
+  _ReadWriteBarrier();
+  GmListNode_s00b7daf0* head = (GmListNode_s00b7daf0*)&listNext;
+  head->next = head;
+  head->prev = head;
+  f2c = 0;
+  f31 = 0;
+  f34 = 0;
+  GmPropRef_s00b7daf0 props;
+  ((GmPropManager_s00b7daf0*)SP_PropertyManager())->OpenProperties(0x5f848353, 0x243ad2b, props.AsPPTypeParam());
+  return this;
+}
+
+// @ 0x00b7e010
+Gm_s00b7daf0* __thiscall Gm_s00b7daf0::dtor(char del) {
+  *(void**)this = &gVt_s00b7daf0_b;
+  *(void**)((char*)this + 4) = &gVt_s00b7daf0_c;
+  *(void**)((char*)this + 8) = &gVt_s00b7daf0_d;
+  _ReadWriteBarrier();
+  if (f34) (*(void(__thiscall*)(void*))((*(void***)f34)[0xc0 / 4]))(f34);
+  ((GmList_s00b7daf0*)((char*)this + 0x20))->FUN_00b7d710();
+  ((CGZSub_s00b7daf0*)((char*)this + 4))->CGZSubDtor();
+  *(void**)this = &gVt_s00b7daf0_a;
+  if (del & 1) operator_delete__(this);
+  return this;
+}
+
+// @ 0x00b7e070
+void __thiscall GmSec_s00b7daf0::FUN_00b7e070() {
+  Gm_s00b7daf0* b = (Gm_s00b7daf0*)((char*)this - 4);
+  b->FUN_00b7dec0();
+  void* ms = SP_MessageServer_s00b7daf0();
+  (*(void(__thiscall*)(void*, void*, int, int))((*(void***)ms)[0x2c / 4]))(ms, b, 0x29ffa8d, 0xffffd8f1);
+}
+
+// @ 0x00b7e0b0
+void __cdecl FUN_00b7e0b0(void* self) {
+  void* app = SP_App_s00b7daf0();
+  int v = 4;
+  switch ((*(int(__thiscall*)(void*))((*(void***)app)[0x38 / 4]))(app)) {
+    case 0x1654c02: v = 1; break;
+    case 0x1654c04: v = 2; break;
+    case 0x1654c05: v = 3; break;
+    case 0x1654c01: case 0x1654c06: case 0x1654c10: v = 0; break;
+  }
+  (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, v);
 }
 
 #include "eastl/memory.h"

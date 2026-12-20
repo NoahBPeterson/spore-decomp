@@ -2132,6 +2132,115 @@ void* __thiscall PlayerPlanetData::Construct()
   return s;
 }
 
+// ---- items of slice s00c75320 begin (byte-exact lift; local stand-ins kept by address)
+struct il2c_vc0_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct il2c_vc2_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct il2c_vc4_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc5_s00c75320 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+extern "C" unsigned char g_01578d18[];   // 0x01578d18 serializer table
+struct C_00692900 { int FUN_00692900(unsigned int); };
+struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0093aa70(...);      // 0x0093aa70
+struct C_00b18590 { int FUN_00b18590(unsigned int); };
+extern "C" int __cdecl FUN_00b6f0c0(...);        // 0x00b6f0c0
+// ---- items of slice s00c75320 end
+
+// @ 0x00c75320
+extern "C" bool __fastcall FUN_00c75320(char* self, int edx_unused, int a4)
+{
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int v_l2584;
+    int t1015;
+    int t1018;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1030;
+    int t1032;
+    int t1035;
+    int t1039;
+    int t1043;
+    int t1045;
+    int t1046;
+    int t1050;
+    int t1052;
+    int t1058;
+    int t1059;
+    int t1062;
+    int v_l2580[645];
+    unsigned char t1063;
+    int t1067;
+    int t1068;
+    bool t1073;
+    bool t1077;
+    t1007 = (int)((int)(self));
+    t1008 = (int)((int)(a4));
+    t1009 = (int)((il2c_vc0_s00c75320*)(t1008))->s8();
+    t1013 = (int)(t1009);
+    il2c_vc1_s00c75320* __restrict rq1 = (il2c_vc1_s00c75320*)(t1009);
+    v_l2584 = (int)((int)46274285);
+    t1015 = (int)rq1->s6();
+    t1018 = (int)((int)&v_l2584);
+    FUN_0093aa70((unsigned int)(t1015), (unsigned int)(t1018), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1024 = (int)g_01687968;
+    t1025 = (int)((int)(a4));
+    t1026 = (int)((il2c_vc2_s00c75320*)(t1025))->s8();
+    t1030 = (int)(t1026);
+    il2c_vc3_s00c75320* __restrict rq2 = (il2c_vc3_s00c75320*)(t1026);
+    v_l2584 = (int)(t1024);
+    t1032 = (int)rq2->s6();
+    t1035 = (int)((int)&v_l2584);
+    FUN_0093aa70((unsigned int)(t1032), (unsigned int)(t1035), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1039 = (int)FUN_00b6f0c0((unsigned int)((int)87932145));
+    t1043 = (int)(t1039);
+    t1045 = (int)((int)(a4));
+    t1046 = (int)((il2c_vc4_s00c75320*)(t1045))->s8();
+    t1050 = (int)(t1046);
+    t1052 = (int)((il2c_vc5_s00c75320*)(t1050))->s6();
+    FUN_0093aa70((unsigned int)(t1052), (unsigned int)(t1043), (unsigned int)((int)3), (unsigned int)((int)0));
+    t1058 = (int)(t1007);
+    t1059 = (int)((C_00b18590*)(t1058))->FUN_00b18590((unsigned int)((int)(a4)));
+    t1062 = (int)((int)&v_l2580);
+    t1063 = (unsigned char)((unsigned char)(t1059));
+    ((C_00692f90*)(t1062))->FUN_00692f90((unsigned int)(t1007), (unsigned int)((int)g_01578d18), (unsigned int)((int)27790630));
+    if (t1063 != (unsigned char)0) {
+        t1067 = (int)((int)&v_l2580);
+        t1068 = (int)((C_00692900*)(t1067))->FUN_00692900((unsigned int)((int)(a4)));
+        if ((unsigned char)(t1068) != (unsigned char)0) {
+            t1073 = true;
+            return (bool)(t1073);
+        }
+    }
+    t1077 = false;
+    return (bool)(t1077);
+}
+
 // @ 0x00c75460
 bool cPlanet::LoadPlanetAsset()
 {
@@ -3974,6 +4083,130 @@ void cPlayer::SetBanModePickPriorities(uint32_t nMode, tUintVec* pVec)
     }
 }
 
+// ---- items of slice s00c79e20 begin (byte-exact lift; local stand-ins kept by address)
+struct il2c_vc0_s00c79e20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual int s36();
+};
+struct il2c_vc1_s00c79e20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
+};
+struct il2c_vc2_s00c79e20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual void s45(); virtual int s46(int);
+};
+extern "C" unsigned char g_01654c02[];              // 0x01654c02
+extern "C" int __cdecl FUN_00b3d300(...);           // 0x00b3d300
+extern "C" int __cdecl FUN_00b5b800(...);           // 0x00b5b800
+struct C_00bfc5f0 { int FUN_00bfc5f0(); };
+struct C_00c227d0 { int FUN_00c227d0(unsigned int); };
+struct C_00c227e0 { int FUN_00c227e0(); };
+struct C_00db5b30 { void FUN_00db5b30(unsigned int); };
+// ---- items of slice s00c79e20 end
+
+// @ 0x00c79e20
+extern "C" void __fastcall FUN_00c79e20(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1003;
+    int t1006;
+    int t2;
+    int t1007;
+    int t3;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1024;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1044;
+    int t1049;
+    t1001 = (int)((int)(a4));
+    if ((unsigned int)(t1001) <= (unsigned int)9) {
+        t1003 = (int)(*(int*)((char*)((int)(self)) + 4412));
+        t1006 = (int)((int)(a8));
+        t2 = (int)(t1001 << (int)2);
+        t1007 = (int)(t1001 + t2);
+        t3 = (int)(t1007 << (int)2);
+        t1008 = (int)(t1003 + t3);
+        ((C_00db5b30*)(t1008))->FUN_00db5b30((unsigned int)(t1006));
+        t1012 = (int)(*(int*)((char*)(t1006)));
+        t1013 = (int)(*(int*)((char*)(t1006) + 4));
+        *(int*)&(a8) = (int)(t1013);
+        t1016 = (int)FUN_00b5b800();
+        if (t1016 == (int)g_01654c02) {
+            t1019 = (int)FUN_00b3d300();
+            t1020 = (int)(t1019);
+            t1016 = (int)((C_00bfc5f0*)(t1020))->FUN_00bfc5f0();
+            if (t1016 != (int)0) {
+                t1024 = (int)(t1016);
+                t1016 = (int)((il2c_vc0_s00c79e20*)(t1024))->s36();
+                t1029 = (int)(*(int*)((char*)(t1016)));
+                t1030 = (int)(*(int*)((char*)(t1016) + 4));
+                if (t1029 != t1030) {
+                    do {
+                        t1031 = (int)(*(int*)((char*)(t1029)));
+                        if (t1031 != (int)0) {
+                            t1016 = (int)((il2c_vc1_s00c79e20*)(t1031))->s3((int)((int)1326933570));
+                            t1036 = (int)(t1016);
+                            if (t1036 != (int)0) {
+                                t1037 = (int)(t1036);
+                                t1016 = (int)((C_00c227e0*)(t1037))->FUN_00c227e0();
+                                if (t1016 == (int)(a4)) {
+                                    t1040 = (int)(t1036);
+                                    t1016 = (int)((C_00c227d0*)(t1040))->FUN_00c227d0((unsigned int)((int)(-1)));
+                                }
+                            }
+                        }
+                        t1029 = (int)(t1029 + (int)4);
+                    } while (t1029 != t1030);
+                    t1013 = (int)((int)(a8));
+                }
+                t1001 = (int)((int)(a4));
+            }
+        }
+        if (t1012 != t1013) {
+            do {
+                t1044 = (int)(*(int*)((char*)(t1012)));
+                if (t1044 != (int)0) {
+                    t1016 = (int)((il2c_vc2_s00c79e20*)(t1044))->s46((int)((int)1326933570));
+                    if (t1016 != (int)0) {
+                        t1049 = (int)(t1016);
+                        t1016 = (int)((C_00c227d0*)(t1049))->FUN_00c227d0((unsigned int)(t1001));
+                    }
+                }
+                t1012 = (int)(t1012 + (int)4);
+            } while (t1012 != t1013);
+        }
+    }
+    return;
+}
+
 // @ 0x00c79f20
 void cPlayer::FUN_00c79f20(cPlayerInner* pObj)
 {
@@ -4690,6 +4923,37 @@ void cPlayer_s00c7_a1f0::NatOp(uint32_t index, void* arg)
 }
 }  // namespace SP
 
+// ---- items of slice s00c7ada0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cBannerHost_s00c7_ada0 { int32_t GetBannerValue(); };   // 0x00ba6d80
+void* __stdcall StarManager_s00c7_ada0(uint32_t handle);       // 0x00b3d2a0
+// ---- items of slice s00c7ada0 end
+
+// @ 0x00c7ada0
+void SP::cPlayer::UpdatePlayerCaptureProgressDecay()
+{
+    SP::cPlayer_s00c7_a1f0* p = (SP::cPlayer_s00c7_a1f0*)this;
+    cTimerElem* begin = p->mCaptureBegin;
+    if (begin == p->mCaptureEnd)
+        return;
+
+    do {
+        cSPTimerView* timer = (cSPTimerView*)((char*)begin + 8);
+        uint64_t elapsed = timer->GetElapsedTime();
+        float seconds = (float)elapsed * 0.001f;
+        cTuningView* tuning = (cTuningView*)GetSpaceCombatTuning();
+        int32_t decayTime = tuning->GetCaptureDecayTimeS();
+        if (!(seconds > (float)decayTime))
+            return;
+        uint32_t handle = begin->mKey;
+        int32_t value = ((cBannerHost_s00c7_ada0*)StarManager_s00c7_ada0(handle))->GetBannerValue();
+        FUN_00c8c9d0(value);
+        if ((cTimerElem*)((char*)begin + 0x28) < p->mCaptureEnd)
+            eastlCopyImpl((char*)begin + 0x28, p->mCaptureEnd, begin);
+        p->mCaptureEnd = (cTimerElem*)((char*)p->mCaptureEnd - 0x28);
+        ((cGonzagoTimer_s00c7_a1f0*)((char*)p->mCaptureEnd + 8))->Dtor();
+    } while (begin != p->mCaptureEnd);
+}
+
 // @ 0x00c7ae80
 namespace SP {
 void cPlayer_s00c7_a1f0::FUN_00c7ae80(cStarRecordRefView* star)
@@ -5179,6 +5443,95 @@ void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
         p->Release();
     }
     pm->GetProperty(0x2ca2581, 0x2ae0c7e, &mpRef11F4);
+}
+
+// ---- items of slice s00c7c6d0 begin (byte-exact lift; local stand-ins kept by address)
+struct il2c_vc0_s00c7c6d0 { virtual void s0(); };
+struct il2c_vc1_s00c7c6d0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00c7c6d0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3_s00c7c6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+extern "C" unsigned char g_01472dac[];                // 0x01472dac
+struct C_00597e00 { int FUN_00597e00(); };
+struct C_00599440 { void FUN_00599440(unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_0067de30(...);             // 0x0067de30
+extern "C" void __cdecl FUN_0091ff50(...);            // 0x0091ff50
+struct C_00b18550 { void FUN_00b18550(unsigned int); };
+struct C_00c751e0 { void FUN_00c751e0(); };
+struct C_00c7c4a0 { void FUN_00c7c4a0(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);             // 0x00f473a0
+// ---- items of slice s00c7c6d0 end
+
+// @ 0x00c7c6d0
+extern "C" void __fastcall FUN_00c7c6d0(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1004;
+    int t1008;
+    int t1012;
+    int t1018;
+    int t1019;
+    int t1022;
+    int t1023;
+    int t1025;
+    int t1028;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1043;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1052;
+    int t1061;
+    t1000 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    ((C_00b18550*)((int)(self)))->FUN_00b18550((unsigned int)(t1000));
+    t1008 = (int)(t1004 + (int)4344);
+    FUN_0091ff50((unsigned int)(t1008));
+    t1012 = (int)(t1004 + (int)4412);
+    ((C_00c7c4a0*)(t1012))->FUN_00c7c4a0((unsigned int)((int)10));
+    t1018 = (int)FUN_00f473a0((unsigned int)((int)28076), (unsigned int)((int)g_01472dac), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    if (t1018 != (int)0) {
+        t1019 = (int)(t1018);
+        t1022 = (int)((C_00597e00*)(t1019))->FUN_00597e00();
+        t1023 = (int)(t1022);
+    } else {
+        t1023 = (int)((int)0);
+    }
+    t1025 = (int)(*(int*)((char*)(t1004) + 4328));
+    if (t1023 != t1025) {
+        if (t1023 != (int)0) {
+            t1028 = (int)(t1023);
+            ((il2c_vc0_s00c7c6d0*)(t1028))->s0();
+        }
+        *(int*)((char*)(t1004) + 4328) = (int)(t1023);
+        if (t1025 != (int)0) {
+            t1034 = (int)(t1025);
+            ((il2c_vc1_s00c7c6d0*)(t1034))->s1();
+        }
+    }
+    t1038 = (int)g_0150d6dc;
+    t1039 = (int)(*(int*)((char*)(t1004) + 4328));
+    ((C_00599440*)(t1039))->FUN_00599440((unsigned int)((int)(-1386870772)), (unsigned int)((int)1247560851), (unsigned int)(t1038));
+    t1043 = (int)(t1004);
+    *(int*)((char*)(t1004) + 4332) = (int)((int)0);
+    ((C_00c751e0*)(t1043))->FUN_00c751e0();
+    t1049 = (int)FUN_0067de30();
+    t1050 = (int)(*(int*)((char*)(t1004) + 4596));
+    t1051 = (int)(t1004 + (int)4596);
+    t1052 = (int)(t1049);
+    if (t1050 != (int)0) {
+        *(int*)((char*)(t1051)) = (int)((int)0);
+        ((il2c_vc2_s00c7c6d0*)(t1050))->s1();
+    }
+    t1061 = (int)(t1052);
+    ((il2c_vc3_s00c7c6d0*)(t1061))->s11((int)((int)46802305), (int)((int)44960894), (int)(t1051));
+    return;
 }
 
 // @ 0x00c7c7c0

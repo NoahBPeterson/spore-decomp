@@ -864,7 +864,6 @@ namespace EA { namespace Text {
 struct ResizeStr { void resize(uint32_t n); };   // 0x00898a30
 struct ResizeAnalysis { void resize(uint32_t n); };   // 0x0089bc00
 struct ResizeGlyph { void resize(uint32_t n); };   // 0x00893480
-struct ResizeGlyphInfo { void resize(uint32_t n); };   // 0x0089bd50
 struct ResizeGlyphLayout { void resize(uint32_t n); };   // 0x0089bdb0
 struct ResizeUInt { void resize(uint32_t n); };   // 0x00887240
 }}
@@ -915,7 +914,7 @@ void Typesetter::FinalizeLine()
     if (curLen != len) {
         uint32_t gi = GlyphIndexOf(mLineLayout, len);
         ((ResizeGlyph&)mLineLayout.mGlyphArray).resize(gi);
-        ((ResizeGlyphInfo&)mLineLayout.mGlyphInfoArray).resize(gi);
+        ((ResizableVec<GlyphInfo>&)mLineLayout.mGlyphInfoArray).resize(gi);
         ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(gi);
         ((ResizeUInt&)mLineLayout.mCharIndexArray).resize(gi);
         ((ResizeStr&)mLineLayout.mCharArray).resize(len);
@@ -1966,6 +1965,1562 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
     if (va == 1) outY = ((height - total) * 0.5f) + y;
     else if (va == 2) outY = total + y;
     return 0;
+}
+
+// ---- moved from match/slices (EATextTypesetter) -------------------------------
+
+namespace ns00897d60 {
+struct GlyphLayoutInfo_s00897d60 {
+    uint32_t pad0;
+    float    mfX;
+    uint32_t pad1;
+    float    mfAdvance;
+    uint32_t pad2[4];
+};
+struct WideString_s00897d60 {
+    const uint16_t* mpBegin;
+    const uint16_t* mpEnd;
+    const uint16_t* mpCapacity;
+};
+struct UintVec_s00897d60 {
+    const uint32_t* mpBegin;
+    const uint32_t* mpEnd;
+    const uint32_t* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct GlyphLayoutVec_s00897d60 {
+    const GlyphLayoutInfo_s00897d60* mpBegin;
+    const GlyphLayoutInfo_s00897d60* mpEnd;
+    const GlyphLayoutInfo_s00897d60* mpCapacity;
+};
+struct LineLayoutBase_s00897d60 {
+    void*    mpCoreAllocator;
+    WideString_s00897d60 mCharArray;
+    char     pad10[0x2c - 0x10];
+    uint16_t* mpGlyphBegin;
+    uint16_t* mpGlyphEnd;
+    uint16_t* mpGlyphCapacity;
+    uint32_t pad38;
+    char     pad3c[0x54 - 0x3c];
+    GlyphLayoutVec_s00897d60 mGlyphLayoutInfoArray;
+    char     pad60[0x68 - 0x60];
+    UintVec_s00897d60 mGlyphIndexArray;
+    char     pad74[0x90 - 0x74];
+    uint32_t mnLength;
+    uint32_t mnTrimmedLength;
+    float    mfWidth;
+    float    mfWidthAlt;
+    void FUN_00897d60();
+};
+extern float g_1485378;   // 0x01485378
+// @ 0x00897d60
+void LineLayoutBase_s00897d60::FUN_00897d60()
+{
+    LineLayoutBase_s00897d60* const self = this;
+    uint32_t n = self->mnLength;
+    if (n > 0) {
+        const uint16_t* p = self->mCharArray.mpBegin + n - 1;
+        do {
+            uint16_t c = *p;
+            if (c != 0x20 && c != 0xa0 && c != 0x3000)
+                break;
+            --n;
+            --p;
+        } while (n > 0);
+    }
+    self->mnTrimmedLength = n;
+    if (n < self->mGlyphIndexArray.size())
+        n = self->mGlyphIndexArray.mpBegin[n];
+    else
+        n = (uint32_t)(self->mpGlyphEnd - self->mpGlyphBegin);
+    float x;
+    if (n != 0) {
+        const GlyphLayoutInfo_s00897d60* info = self->mGlyphLayoutInfoArray.mpBegin + (n - 1);
+        float advance = info->mfAdvance;
+        x = info->mfX;
+        if (advance > g_1485378)
+            x = x + advance;
+    } else {
+        x = 0.0f;
+    }
+    self->mfWidthAlt = x;
+}
+} // namespace ns00897d60
+
+// @ 0x00897f90
+extern "C" void __fastcall FUN_00897f90(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+{
+    char* il2c_v1;
+    char* il2c_v0;
+    float t1002;
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1029;
+    int t4;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1030;
+    unsigned char t7;
+    int t1034;
+    float t1035;
+    int t1036;
+    int t1037;
+    int t17;
+    float t16;
+    int t12;
+    float t1039;
+    (void)edx_unused;
+    t1002 = (float)0;
+    *(float*)((char*)((int)(a12))) = t1002;
+    *(float*)((char*)((int)(a12)) + 4) = t1002;
+    il2c_v0 = (char*)((int)(self)) + 84;
+    t1005 = (int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0);
+    t1006 = (int)(t1005 >> (int)5);
+    if (t1006 == (int)0) {
+        return;
+    }
+    il2c_v1 = (char*)((int)(self)) + 104;
+    t1010 = (int)(*(int*)(il2c_v1 + 4) - *(int*)il2c_v1);
+    t1012 = (int)(t1010 >> (int)2);
+    if ((unsigned int)((int)(a4)) < (unsigned int)(t1012)) {
+        t1013 = (int)(*(int*)((char*)((int)(self)) + 104));
+        t1014 = (int)(*(int*)((char*)(t1013) + ((int)(a4))*4));
+    } else {
+        t1015 = (int)(*(int*)((char*)((int)(self)) + 48));
+        t1016 = (int)(t1015 - (int)*(int*)((char*)((int)(self)) + 44));
+        t1014 = (int)(t1016 >> (int)1);
+    }
+    if ((unsigned int)(t1014) >= (unsigned int)(t1006)) {
+        t1014 = (int)(t1006 + (int)(-1));
+        a8 = (int)((int)1);
+    }
+    t1020 = (int)(*(int*)((char*)((int)(self)) + 84));
+    t1021 = (int)(*(int*)((char*)((int)(self)) + 64));
+    t1022 = (int)(t1014);
+    t1023 = (int)(t1022 * (int)32);
+    t1024 = (int)(t1023 + t1020);
+    t1029 = (int)(t1024);
+    t4 = (int)(t1014 * (int)8);
+    t1026 = (int)(t1021 + t4);
+    if (a8 == (int)1) {
+        t1027 = (int)(t1006 * (int)32);
+        t1028 = (int)(t1027 + t1020);
+        t1029 = (int)(t1024 + (int)32);
+        t1030 = (int)(t1026 + (int)8);
+        if ((unsigned int)(t1029) < (unsigned int)(t1028)) {
+            for (;;) {
+                t7 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1030)) & (unsigned char)224);
+                if (t7 != (unsigned char)0) {
+                    t1029 = (int)(t1029 + (int)32);
+                    t1030 = (int)(t1030 + (int)8);
+                    if ((unsigned int)(t1029) < (unsigned int)(t1028)) {
+                        continue;
+                    }
+                }
+                break;
+            }
+        }
+        t1029 = (int)(t1029 - (int)32);
+    }
+    *(float*)((char*)((int)(a12))) = *(float*)((char*)(t1029) + 4);
+    *(float*)((char*)((int)(a12)) + 4) = *(float*)((char*)(t1029) + 8);
+    if (a8 != (int)1) {
+        return;
+    }
+    t1034 = (int)(*(int*)((char*)(t1026)));
+    t1035 = *(float*)((char*)(t1024) + 12);
+    t1036 = (int)(t1034);
+    t1037 = (int)((unsigned int)(t1036) >> (int)8);
+    t17 = (int)(t1037 & (int)7);
+    t16 = t1035;
+    if (t17 != (int)0) {
+        t12 = (int)(t1034 & (int)2048);
+        if (t12 != (int)0) {
+            t16 = (float)((t16 / ((unsigned int)(t17))));
+        }
+    }
+    t1039 = *(float*)((char*)((int)(a12)));
+    *(float*)((char*)((int)(a12))) = (t1039 + t16);
+    return;
+}
+
+namespace ns00898390 {
+struct Rec_s00898390 { float f[8]; };
+struct IntVec_s00898390 {
+    char* begin;
+    char* end;
+    int size() const { return (end - begin) >> 2; }
+    int& operator[](int i) { return ((int*)begin)[i]; }
+};
+struct ShortVec_s00898390 {
+    char* begin;
+    char* end;
+    int size() const { return (end - begin) >> 1; }
+};
+struct S898390 {
+    char     pad_000[0x444];
+    ShortVec_s00898390 mVec444;
+    char     pad_44c[0x46c - 0x44c];
+    Rec_s00898390* mp46C;
+    char     pad_470[0x480 - 0x470];
+    IntVec_s00898390 mVec480;
+    float get(int idx);
+};
+// @ 0x00898390
+float S898390::get(int idx)
+{
+    if (idx != 0) {
+        int v;
+        if ((unsigned)idx < (unsigned)mVec480.size())
+            v = mVec480[idx];
+        else
+            v = mVec444.size();
+        if ((unsigned)v > 0)
+            v--;
+        Rec_s00898390* p = mp46C;
+        return p[v].f[3] + p[v].f[1];
+    }
+    return 0.0f;
+}
+} // namespace ns00898390
+
+namespace ns00898ce0 {
+namespace eastl {
+struct fixed_pool_s00898ce0 {
+    void* mpHead;
+    void* mpReserved;
+    void* mpNext;
+    void* mpCapacity;
+    size_t mnNodeSize;
+    void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset); // 0x00921260
+};
+template <size_t kSize, size_t kNode, size_t kAlign>
+struct fixed_node_allocator_s00898ce0 {
+    fixed_pool_s00898ce0 mPool;
+    fixed_node_allocator_s00898ce0(void* buf) {
+        mPool.mpHead = 0;
+        mPool.init(buf, kSize, kNode, kAlign, 0);
+        mPool.mpNext = buf;
+        mPool.mpCapacity = (char*)buf + kSize;
+        mPool.mnNodeSize = kNode;
+    }
+    fixed_node_allocator_s00898ce0(const fixed_node_allocator_s00898ce0& x) {
+        char* p = (char*)x.mPool.mpHead;
+        mPool.mpHead = 0;
+        mPool.init(p, kSize, kNode, kAlign, 0);
+        mPool.mpNext = p;
+        mPool.mpCapacity = p + kSize;
+        mPool.mnNodeSize = kNode;
+    }
+};
+struct ListNodeBase_s00898ce0 {
+    ListNodeBase_s00898ce0* mpNext;
+    ListNodeBase_s00898ce0* mpPrev;
+};
+struct ListBase_s00898ce0 {
+    ListNodeBase_s00898ce0 mNode;
+    fixed_node_allocator_s00898ce0<0x100, 0x10, 4> mAllocator;
+    ListBase_s00898ce0(const fixed_node_allocator_s00898ce0<0x100, 0x10, 4>& a)
+        : mNode(), mAllocator(a)
+    {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+};
+} // namespace eastl
+struct Report_s00898ce0 : eastl::ListBase_s00898ce0 {
+    char mBuf[0x100];
+    Report_s00898ce0();
+};
+// @ 0x00898ce0
+Report_s00898ce0::Report_s00898ce0()
+    : eastl::ListBase_s00898ce0(eastl::fixed_node_allocator_s00898ce0<0x100, 0x10, 4>(mBuf))
+{
+}
+} // namespace ns00898ce0
+
+namespace ns00898e60 {
+struct ICoreAllocator_s00898e60 {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Alloc(unsigned int size, unsigned int alignment, unsigned int flags);
+    virtual void  Free(void* p, unsigned int size);
+};
+struct WString_s00898e60 {
+    wchar_t*        mpBegin;
+    wchar_t*        mpEnd;
+    wchar_t*        mpCapacity;
+    ICoreAllocator_s00898e60* mpAllocator;
+    unsigned int    mFlags;
+    WString_s00898e60(const WString_s00898e60& x);
+    ~WString_s00898e60();
+    void RangeInitialize(const wchar_t* first, const wchar_t* last);
+    void assign(const wchar_t* first, const wchar_t* last);
+    void swap(WString_s00898e60& other);
+    WString_s00898e60& operator=(const WString_s00898e60& x)
+    {
+        if (this != &x)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void DeallocateSelf()
+    {
+        int n = (int)(mpCapacity - mpBegin);
+        if ((n > 1) && mpBegin)
+            mpAllocator->Free(mpBegin, n * sizeof(wchar_t));
+    }
+};
+inline WString_s00898e60::WString_s00898e60(const WString_s00898e60& x)
+    : mpBegin(0), mpEnd(0), mpCapacity(0), mpAllocator(x.mpAllocator), mFlags(x.mFlags)
+{
+    RangeInitialize(x.mpBegin, x.mpEnd);
+}
+inline WString_s00898e60::~WString_s00898e60()
+{
+    DeallocateSelf();
+}
+template <typename T>
+inline void Swap_s00898e60(T& a, T& b)
+{
+    const T tmp(a);
+    a = b;
+    b = tmp;
+}
+// @ 0x00898e60
+void WString_s00898e60::swap(WString_s00898e60& other)
+{    if (mpAllocator == other.mpAllocator && mFlags == other.mFlags) {
+        Swap_s00898e60(mpBegin, other.mpBegin);
+        Swap_s00898e60(mpEnd, other.mpEnd);
+        Swap_s00898e60(mpCapacity, other.mpCapacity);
+    } else {
+        char raw[5 * 4];
+        WString_s00898e60& temp = *(WString_s00898e60*)raw;
+        temp.mFlags = mFlags;
+        temp.mpAllocator = mpAllocator;
+        temp.mpBegin = 0; temp.mpEnd = 0; temp.mpCapacity = 0;
+        temp.RangeInitialize(mpBegin, mpEnd);
+        if (&other != this)
+            assign(other.mpBegin, other.mpEnd);
+        wchar_t* p = temp.mpBegin;
+        if (&temp != &other)
+            other.assign(p, temp.mpEnd);
+        int n = (int)(temp.mpCapacity - p);
+        if ((n > 1) && p)
+            temp.mpAllocator->Free(p, n * sizeof(wchar_t));
+    }}
+} // namespace ns00898e60
+
+namespace ns00898f30 {
+typedef unsigned int u32_s00898f30;
+void* __cdecl FUN_00f473a0(u32_s00898f30 size, const char* pName, int a, int b, const char* pFile, int line);
+struct RBValue_s00898f30 { u32_s00898f30 a, b, c, d; };
+struct RBNode_s00898f30 {
+    RBNode_s00898f30* mpNext;
+    u32_s00898f30 mPad04[3];
+    RBValue_s00898f30 mValue;
+};
+struct RBTree_s00898f30 {
+    u32_s00898f30 mPad00[0x18 / 4];
+    RBNode_s00898f30* mpFreeList;
+    u32_s00898f30 mPad1c[0x28 / 4 - 0x1c / 4];
+    u32_s00898f30 mNodeSize;
+    RBNode_s00898f30* DoCreateNode(const RBValue_s00898f30* pValue);
+};
+// @ 0x00898f30
+RBNode_s00898f30* RBTree_s00898f30::DoCreateNode(const RBValue_s00898f30* pValue)
+{
+    RBNode_s00898f30* node = mpFreeList;
+    if (node != 0) {
+        mpFreeList = node->mpNext;
+    } else {
+        u32_s00898f30 nSize = mNodeSize;
+        node = (RBNode_s00898f30*)FUN_00f473a0(
+            nSize, "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+    }
+    if (&node->mValue != 0)
+        node->mValue = *pValue;
+    return node;
+}
+} // namespace ns00898f30
+
+namespace ns00898fc0 {
+namespace VectorCopy {
+    struct Tag { Tag() {} };
+    template<class T> struct CopyIterator { T* current; explicit CopyIterator(T* position) : current(position) {} };
+    template<class T>
+    inline T* constructRange(T* first, T* last, T* dest,
+                             CopyIterator<T> (*construct)(CopyIterator<T>, CopyIterator<T>, CopyIterator<T>, Tag))
+    {
+        const CopyIterator<T> end(construct(CopyIterator<T>(first), CopyIterator<T>(last), CopyIterator<T>(dest), Tag()));
+        return end.current;
+    }
+}
+struct AnalysisInfo_s00898fc0 { int m[3]; };
+struct VectorAllocator_s00898fc0 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned size);
+};
+struct AnalysisInfoVector_s00898fc0 {
+    AnalysisInfo_s00898fc0 *mpBegin, *mpEnd, *mpCapacity;
+    VectorAllocator_s00898fc0* mpAllocator;
+    AnalysisInfo_s00898fc0* DoAllocateAndCopy(unsigned n, AnalysisInfo_s00898fc0* first, AnalysisInfo_s00898fc0* last);
+    AnalysisInfoVector_s00898fc0& assign(const AnalysisInfoVector_s00898fc0& x);
+};
+AnalysisInfo_s00898fc0* CopyInfo_s00898fc0(AnalysisInfo_s00898fc0* first, AnalysisInfo_s00898fc0* last, AnalysisInfo_s00898fc0* dest);
+VectorCopy::CopyIterator<AnalysisInfo_s00898fc0> UninitCopyInfo_s00898fc0(VectorCopy::CopyIterator<AnalysisInfo_s00898fc0> first, VectorCopy::CopyIterator<AnalysisInfo_s00898fc0> last,
+                                                       VectorCopy::CopyIterator<AnalysisInfo_s00898fc0> dest, VectorCopy::Tag);
+// @ 0x00898fc0
+AnalysisInfoVector_s00898fc0& AnalysisInfoVector_s00898fc0::assign(const AnalysisInfoVector_s00898fc0& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            AnalysisInfo_s00898fc0* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            if (mpBegin)
+                mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(AnalysisInfo_s00898fc0));
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyInfo_s00898fc0(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            VectorCopy::constructRange(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd, UninitCopyInfo_s00898fc0);
+        } else {
+            CopyInfo_s00898fc0(x.mpBegin, x.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+} // namespace ns00898fc0
+
+namespace ns00899110 {
+typedef unsigned int u32_s00899110;
+struct cRecord8_s00899110 { u32_s00899110 mField00; u32_s00899110 mField04; };
+typedef char cRecord8_size_check_s00899110[(sizeof(cRecord8_s00899110) == 8) ? 1 : -1];
+struct cRecordAllocator_s00899110 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, u32_s00899110 n);
+};
+struct CopyIter_s00899110 { cRecord8_s00899110* mpCurrent; CopyIter_s00899110(cRecord8_s00899110* p) : mpCurrent(p) {} };
+struct FalseType_s00899110 { FalseType_s00899110() {} };
+cRecord8_s00899110* __cdecl FUN_00ac4440(cRecord8_s00899110* first, cRecord8_s00899110* last, cRecord8_s00899110* result);
+CopyIter_s00899110 __cdecl FUN_0076ffd0_s00899110(CopyIter_s00899110 first, CopyIter_s00899110 last, CopyIter_s00899110 result, FalseType_s00899110);
+struct cRecordVector8_s00899110 {
+    cRecord8_s00899110* mBegin;
+    cRecord8_s00899110* mEnd;
+    cRecord8_s00899110* mCapacity;
+    cRecordAllocator_s00899110* mpAllocator;
+    cRecord8_s00899110* DoReallocate(u32_s00899110 nCount, cRecord8_s00899110* pFirst, cRecord8_s00899110* pLast);
+    cRecordVector8_s00899110& operator=(const cRecordVector8_s00899110& x);
+};
+// @ 0x00899110
+cRecordVector8_s00899110& cRecordVector8_s00899110::operator=(const cRecordVector8_s00899110& x)
+{
+    if (&x != this) {
+        const u32_s00899110 nNewSize = (u32_s00899110)(x.mEnd - x.mBegin);
+        if (nNewSize > (u32_s00899110)(mCapacity - mBegin)) {
+            cRecord8_s00899110* const pNewData = DoReallocate(nNewSize, x.mBegin, x.mEnd);
+            if (mBegin != 0) {
+                mpAllocator->Free(mBegin, (u32_s00899110)(mCapacity - mBegin) * sizeof(cRecord8_s00899110));
+            }
+            mBegin = pNewData;
+            mCapacity = pNewData + nNewSize;
+        } else if (nNewSize > (u32_s00899110)(mEnd - mBegin)) {
+            FUN_00ac4440(x.mBegin, x.mBegin + (mEnd - mBegin), mBegin);
+            FUN_0076ffd0_s00899110(CopyIter_s00899110(x.mBegin + (mEnd - mBegin)), CopyIter_s00899110(x.mEnd), CopyIter_s00899110(mEnd), FalseType_s00899110());
+        } else {
+            FUN_00ac4440(x.mBegin, x.mEnd, mBegin);
+        }
+        mEnd = mBegin + nNewSize;
+    }
+    return *this;
+}
+} // namespace ns00899110
+
+namespace ns008991f0 {
+typedef unsigned int u32_s008991f0;
+struct cRecord20_s008991f0 {
+    u32_s008991f0 mField00; u32_s008991f0 mField04; u32_s008991f0 mField08; u32_s008991f0 mField0c;
+    u32_s008991f0 mField10; u32_s008991f0 mField14; u32_s008991f0 mField18; u32_s008991f0 mField1c;
+};
+typedef char cRecord20_size_check_s008991f0[(sizeof(cRecord20_s008991f0) == 0x20) ? 1 : -1];
+struct cRecordAllocator_s008991f0 {
+    void* m_vtbl; void* mField04; void* mField08; void* mField0c; void* mField10;
+};
+struct cRecordVector_s008991f0 {
+    cRecord20_s008991f0* mBegin;
+    cRecord20_s008991f0* mEnd;
+    cRecord20_s008991f0* mCapacity;
+    cRecordAllocator_s008991f0* mpAllocator;
+    u32_s008991f0 mField10;
+    cRecordVector_s008991f0* Grow(u32_s008991f0 nCount, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast);
+};
+void __cdecl FUN_00c06600(cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst);
+struct CopyTag_s008991f0 {};
+void __cdecl FUN_00c04920(void* pRet, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst, CopyTag_s008991f0 tag);
+// @ 0x008991f0
+cRecordVector_s008991f0* __fastcall FUN_008991f0(cRecordVector_s008991f0* pThis, void* edxUnused, const cRecordVector_s008991f0* pOther)
+{
+    (void)edxUnused;
+    if (pOther == pThis)
+        return pThis;
+    u32_s008991f0 nOther = (u32_s008991f0)(pOther->mEnd - pOther->mBegin);
+    u32_s008991f0 nCap = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
+    if (nOther > nCap) {
+        cRecord20_s008991f0* pNew = (cRecord20_s008991f0*)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
+        if (pThis->mBegin != 0) {
+            u32_s008991f0 nOld = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
+            void** vtbl = *(void***)pThis->mpAllocator;
+            ((void (__thiscall*)(cRecordAllocator_s008991f0*, cRecord20_s008991f0*, u32_s008991f0))vtbl[0x0c / 4])(
+                pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
+        }
+        pThis->mBegin = pNew;
+        pThis->mCapacity = pNew + nOther;
+    } else if (nOther > (u32_s008991f0)(pThis->mEnd - pThis->mBegin)) {
+        FUN_00c06600(pOther->mBegin, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pThis->mBegin);
+        int tmp;
+        CopyTag_s008991f0 tag;
+        FUN_00c04920(&tmp, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, tag);
+    } else {
+        FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
+    }
+    pThis->mEnd = pThis->mBegin + nOther;
+    return pThis;
+}
+} // namespace ns008991f0
+
+template <class T> inline void* operator new(unsigned, T* p) { return p; }
+template <class T> inline void operator delete(void*, T*) {}
+
+struct LineRange_s008992d0 { int mA, mB, mC; };
+struct VectorAllocator_s008992d0 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned size);
+};
+LineRange_s008992d0* UninitCopyImpl_s008992d0(LineRange_s008992d0* first, LineRange_s008992d0* last, LineRange_s008992d0* dest);
+static __forceinline LineRange_s008992d0* UninitMove_s008992d0(LineRange_s008992d0* first, LineRange_s008992d0* last, LineRange_s008992d0* dest) { return UninitCopyImpl_s008992d0(first, last, dest); }
+static __forceinline LineRange_s008992d0* CopyBackward_s008992d0(LineRange_s008992d0* first, LineRange_s008992d0* last, LineRange_s008992d0* destEnd)
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+struct LineRangeVector_s008992d0 {
+    LineRange_s008992d0 *mpBegin, *mpEnd, *mpCapacity;
+    VectorAllocator_s008992d0* mpAllocator;
+    void* mpArena;
+    void DoInsertValue(LineRange_s008992d0* position, const LineRange_s008992d0& value);
+};
+// @ 0x008992d0
+void LineRangeVector_s008992d0::DoInsertValue(LineRange_s008992d0* position, const LineRange_s008992d0& value)
+{
+    if (mpEnd != mpCapacity) {
+        const LineRange_s008992d0* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ::new (mpEnd) LineRange_s008992d0(*(mpEnd - 1));
+        CopyBackward_s008992d0(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        LineRange_s008992d0* const pNewData = nNewSize ? (LineRange_s008992d0*)mpAllocator->Allocate(nNewSize * sizeof(LineRange_s008992d0), 0, mpArena) : 0;
+        LineRange_s008992d0* pNewEnd = UninitMove_s008992d0(mpBegin, position, pNewData);
+        if (pNewEnd)
+            ::new (pNewEnd) LineRange_s008992d0(value);
+        pNewEnd = UninitMove_s008992d0(position, mpEnd, ++pNewEnd);
+        if (mpBegin)
+            mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(LineRange_s008992d0));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+struct TypesetterItem_s00899590 { int m[11]; };
+struct VectorAllocator_s00899590 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned size);
+};
+TypesetterItem_s00899590* UninitCopyImpl_s00899590(TypesetterItem_s00899590* first, TypesetterItem_s00899590* last, TypesetterItem_s00899590* dest);
+static __forceinline TypesetterItem_s00899590* UninitMove_s00899590(TypesetterItem_s00899590* first, TypesetterItem_s00899590* last, TypesetterItem_s00899590* dest) { return UninitCopyImpl_s00899590(first, last, dest); }
+static __forceinline TypesetterItem_s00899590* CopyBackward_s00899590(TypesetterItem_s00899590* first, TypesetterItem_s00899590* last, TypesetterItem_s00899590* destEnd)
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+struct TypesetterItemVector_s00899590 {
+    TypesetterItem_s00899590 *mpBegin, *mpEnd, *mpCapacity;
+    VectorAllocator_s00899590* mpAllocator;
+    void* mpArena;
+    void DoInsertValue(TypesetterItem_s00899590* position, const TypesetterItem_s00899590& value);
+};
+// @ 0x00899590
+void TypesetterItemVector_s00899590::DoInsertValue(TypesetterItem_s00899590* position, const TypesetterItem_s00899590& value)
+{
+    if (mpEnd != mpCapacity) {
+        const TypesetterItem_s00899590* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ::new (mpEnd) TypesetterItem_s00899590(*(mpEnd - 1));
+        CopyBackward_s00899590(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        TypesetterItem_s00899590* const pNewData = nNewSize ? (TypesetterItem_s00899590*)mpAllocator->Allocate(nNewSize * sizeof(TypesetterItem_s00899590), 0, mpArena) : 0;
+        TypesetterItem_s00899590* pNewEnd = UninitMove_s00899590(mpBegin, position, pNewData);
+        if (pNewEnd)
+            ::new (pNewEnd) TypesetterItem_s00899590(value);
+        pNewEnd = UninitMove_s00899590(position, mpEnd, ++pNewEnd);
+        if (mpBegin)
+            mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(TypesetterItem_s00899590));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+namespace ns008997f0_g8_moved {
+struct ICoreAllocator_s008997f0_g8 {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Alloc(unsigned int size, unsigned int alignment, unsigned int flags);
+    virtual void  Free(void* p, unsigned int size);
+};
+struct RefCounted_s0089a6b0 {
+    virtual void Slot0();
+    virtual void Slot4();
+    virtual void AddRef();
+};
+struct RBValue_s0089a6b0 {
+    RefCounted_s0089a6b0* mpPtr;
+    RBValue_s0089a6b0(const RBValue_s0089a6b0& x) : mpPtr(x.mpPtr) { if (mpPtr) mpPtr->AddRef(); }
+};
+struct RBNode_s0089a6b0 {
+    RBNode_s0089a6b0* mpRight;
+    RBNode_s0089a6b0* mpLeft;
+    RBNode_s0089a6b0* mpParent;
+    unsigned char mColor;
+    unsigned char mPad[3];
+    RBValue_s0089a6b0 mValue;
+};
+void* EAOperatorNew_s0089a6b0(unsigned int size, const char* name, int flags, int alignment, const char* file, int line);
+struct RBTree_s0089a6b0 {
+    unsigned char mPad0[0x18];
+    RBNode_s0089a6b0* mpFreeList;
+    unsigned char mPad1[0x0c];
+    unsigned int  mNodeSize;
+    __declspec(noinline) RBNode_s0089a6b0* DoCreateNode(const RBValue_s0089a6b0* pValue);
+    RBNode_s0089a6b0* DoCreateNodeInline(const RBValue_s0089a6b0* pValue);
+    RBNode_s0089a6b0* DoCopySubtree(RBNode_s0089a6b0* pNodeSource, RBNode_s0089a6b0* pNodeDest);
+};
+RBNode_s0089a6b0* RBTree_s0089a6b0::DoCreateNode(const RBValue_s0089a6b0* pValue)
+{
+    RBNode_s0089a6b0* node = mpFreeList;
+    if (node)
+        mpFreeList = node->mpRight;
+    else
+        node = (RBNode_s0089a6b0*)EAOperatorNew_s0089a6b0(mNodeSize, "EASTL", 0, 0, "allocator", 0xd1);
+    new (&node->mValue) RBValue_s0089a6b0(*pValue);
+    return node;
+}
+inline RBNode_s0089a6b0* RBTree_s0089a6b0::DoCreateNodeInline(const RBValue_s0089a6b0* pValue)
+{
+    RBNode_s0089a6b0* node = mpFreeList;
+    if (node)
+        mpFreeList = node->mpRight;
+    else {
+        unsigned int size = mNodeSize;
+        node = (RBNode_s0089a6b0*)EAOperatorNew_s0089a6b0(size, "EASTL", 0, 0, "allocator", 0xd1);
+    }
+    new (&node->mValue) RBValue_s0089a6b0(*pValue);
+    return node;
+}
+// @ 0x0089a6b0
+RBNode_s0089a6b0* RBTree_s0089a6b0::DoCopySubtree(RBNode_s0089a6b0* pNodeSource, RBNode_s0089a6b0* pNodeDest)
+{
+    RBNode_s0089a6b0* pNewNodeRoot = DoCreateNode(&pNodeSource->mValue);
+    pNewNodeRoot->mpRight  = 0;
+    pNewNodeRoot->mpLeft   = 0;
+    pNewNodeRoot->mpParent = pNodeDest;
+    pNewNodeRoot->mColor   = pNodeSource->mColor;
+    if (pNodeSource->mpRight)
+        pNewNodeRoot->mpRight = DoCopySubtree(pNodeSource->mpRight, pNewNodeRoot);
+    RBNode_s0089a6b0* pNewNodeLeft;
+    for (pNodeSource = pNodeSource->mpLeft, pNodeDest = pNewNodeRoot;
+         pNodeSource;
+         pNodeSource = pNodeSource->mpLeft, pNodeDest = pNewNodeLeft)
+    {
+        pNewNodeLeft = DoCreateNodeInline(&pNodeSource->mValue);
+        pNewNodeLeft->mpRight  = 0;
+        pNewNodeLeft->mpLeft   = 0;
+        pNewNodeLeft->mpParent = pNodeDest;
+        pNewNodeLeft->mColor   = pNodeSource->mColor;
+        pNodeDest->mpLeft = pNewNodeLeft;
+        if (pNodeSource->mpRight)
+            pNewNodeLeft->mpRight = DoCopySubtree(pNodeSource->mpRight, pNewNodeLeft);
+    }
+    return pNewNodeRoot;
+}
+
+struct AnalysisInfo_s008997f0_g8 { unsigned int mData[3]; };
+struct GlyphLayoutInfo_s008997f0_g8 { unsigned int mData[8]; };
+struct Iter12_g8_moved { AnalysisInfo_s008997f0_g8* mpCurrent; Iter12_g8_moved() : mpCurrent(0) {} };
+struct Iter32_g8_moved { GlyphLayoutInfo_s008997f0_g8* mpCurrent; Iter32_g8_moved() : mpCurrent(0) {} };
+Iter12_g8_moved AIUninitCopyImpl12_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, const void* tag);
+void AIFillN12_g8_moved(AnalysisInfo_s008997f0_g8* dest, unsigned int n, const AnalysisInfo_s008997f0_g8* value);
+void AIFill12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, const AnalysisInfo_s008997f0_g8* value);
+void AICopyBackward12_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest);
+AnalysisInfo_s008997f0_g8* AICopyRaw12_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest);
+struct AINotTrivial_g8_moved {};
+Iter12_g8_moved AIUninitCopyImpl12b_g8_moved(const AnalysisInfo_s008997f0_g8* first, const AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest, AINotTrivial_g8_moved);
+static __forceinline AnalysisInfo_s008997f0_g8* AIUninitCopy_g8_moved(AnalysisInfo_s008997f0_g8* first, AnalysisInfo_s008997f0_g8* last, AnalysisInfo_s008997f0_g8* dest)
+{
+    AINotTrivial_g8_moved tag;
+    const Iter12_g8_moved i(AIUninitCopyImpl12b_g8_moved(first, last, dest, tag));
+    return i.mpCurrent;
+}
+Iter32_g8_moved AIUninitCopyImpl32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest, AINotTrivial_g8_moved);
+static __forceinline GlyphLayoutInfo_s008997f0_g8* AIUninitCopy_g8_moved(GlyphLayoutInfo_s008997f0_g8* first, GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest)
+{
+    AINotTrivial_g8_moved tag;
+    const Iter32_g8_moved i(AIUninitCopyImpl32_g8_moved(first, last, dest, tag));
+    return i.mpCurrent;
+}
+void AICopyBackward32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest);
+void AIFill32_g8_moved(GlyphLayoutInfo_s008997f0_g8* first, GlyphLayoutInfo_s008997f0_g8* last, const GlyphLayoutInfo_s008997f0_g8* value);
+void AIFillN32_g8_moved(GlyphLayoutInfo_s008997f0_g8* dest, unsigned int n, const GlyphLayoutInfo_s008997f0_g8* value);
+GlyphLayoutInfo_s008997f0_g8* AICopyRaw32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest);
+void AICopy32_g8_moved(const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, GlyphLayoutInfo_s008997f0_g8* dest);
+static __forceinline void AICopyBackward_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, AnalysisInfo_s008997f0_g8* d) { AICopyBackward12_g8_moved(f, l, d); }
+static __forceinline void AICopyBackward_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, GlyphLayoutInfo_s008997f0_g8* d) { AICopyBackward32_g8_moved(f, l, d); }
+static __forceinline void AIFill_g8_moved(AnalysisInfo_s008997f0_g8* f, AnalysisInfo_s008997f0_g8* l, const AnalysisInfo_s008997f0_g8* v) { AIFill12_g8_moved(f, l, v); }
+static __forceinline void AIFill_g8_moved(GlyphLayoutInfo_s008997f0_g8* f, GlyphLayoutInfo_s008997f0_g8* l, const GlyphLayoutInfo_s008997f0_g8* v) { AIFill32_g8_moved(f, l, v); }
+static __forceinline void AIFillN_g8_moved(AnalysisInfo_s008997f0_g8* d, unsigned int n, const AnalysisInfo_s008997f0_g8* v) { AIFillN12_g8_moved(d, n, v); }
+static __forceinline void AIFillN_g8_moved(GlyphLayoutInfo_s008997f0_g8* d, unsigned int n, const GlyphLayoutInfo_s008997f0_g8* v) { AIFillN32_g8_moved(d, n, v); }
+static __forceinline AnalysisInfo_s008997f0_g8* AICopyRaw_g8_moved(const AnalysisInfo_s008997f0_g8* f, const AnalysisInfo_s008997f0_g8* l, AnalysisInfo_s008997f0_g8* d) { return AICopyRaw12_g8_moved(f, l, d); }
+static __forceinline GlyphLayoutInfo_s008997f0_g8* AICopyRaw_g8_moved(const GlyphLayoutInfo_s008997f0_g8* f, const GlyphLayoutInfo_s008997f0_g8* l, GlyphLayoutInfo_s008997f0_g8* d) { return AICopyRaw32_g8_moved(f, l, d); }
+template <class V, class T>
+static __forceinline void AIDoInsertValues_g8_moved(V* self, T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                AIUninitCopy_g8_moved(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                AICopyBackward_g8_moved(position, pEnd - n, pEnd);
+                AIFill_g8_moved(position, position + n, &temp);
+            } else {
+                AIFillN_g8_moved(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                AIUninitCopy_g8_moved(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                AIFill_g8_moved(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Alloc(nNewSize * sizeof(T), 0, self->mFlags) : 0;
+        T* pNewEnd = AICopyRaw_g8_moved(self->mpBegin, position, pNewData);
+        AIFillN_g8_moved(pNewEnd, n, &value);
+        pNewEnd = AICopyRaw_g8_moved(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            self->mpAllocator->Free(self->mpBegin, (unsigned int)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+struct VecAnalysis_g8_moved {
+    AnalysisInfo_s008997f0_g8* mpBegin;
+    AnalysisInfo_s008997f0_g8* mpEnd;
+    AnalysisInfo_s008997f0_g8* mpCapacity;
+    ICoreAllocator_s008997f0_g8* mpAllocator;
+    unsigned int mFlags;
+    void DoInsertValues(AnalysisInfo_s008997f0_g8* position, unsigned int n, const AnalysisInfo_s008997f0_g8& value);
+};
+// @ 0x00899900
+void VecAnalysis_g8_moved::DoInsertValues(AnalysisInfo_s008997f0_g8* position, unsigned int n, const AnalysisInfo_s008997f0_g8& value)
+{
+    AIDoInsertValues_g8_moved(this, position, n, value);
+}
+struct VecGlyph_g8_moved {
+    GlyphLayoutInfo_s008997f0_g8* mpBegin;
+    GlyphLayoutInfo_s008997f0_g8* mpEnd;
+    GlyphLayoutInfo_s008997f0_g8* mpCapacity;
+    ICoreAllocator_s008997f0_g8* mpAllocator;
+    unsigned int mFlags;
+    void InsertRange(GlyphLayoutInfo_s008997f0_g8* position, const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, AINotTrivial_g8_moved tag);
+};
+static __forceinline void AIInsertRange_g8_moved(VecGlyph_g8_moved* v, GlyphLayoutInfo_s008997f0_g8* position, GlyphLayoutInfo_s008997f0_g8* first, GlyphLayoutInfo_s008997f0_g8* last)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned)(last - first);
+        if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+            const unsigned int nExtra = (unsigned)(v->mpEnd - position);
+            GlyphLayoutInfo_s008997f0_g8* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                AIUninitCopy_g8_moved(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                AICopyBackward_g8_moved(position, pEnd - n, pEnd);
+                AICopy32_g8_moved(first, last, position);
+            } else {
+                GlyphLayoutInfo_s008997f0_g8* const iTemp = first + nExtra;
+                AIUninitCopy_g8_moved(iTemp, last, pEnd);
+                v->mpEnd += n - nExtra;
+                AIUninitCopy_g8_moved(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                AICopyBackward_g8_moved(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            GlyphLayoutInfo_s008997f0_g8* const pNewData = nNewSize ? (GlyphLayoutInfo_s008997f0_g8*)v->mpAllocator->Alloc(nNewSize * sizeof(GlyphLayoutInfo_s008997f0_g8), 0, v->mFlags) : 0;
+            GlyphLayoutInfo_s008997f0_g8* pNewEnd = AICopyRaw_g8_moved(v->mpBegin, position, pNewData);
+            pNewEnd = AIUninitCopy_g8_moved(first, last, pNewEnd);
+            pNewEnd = AICopyRaw_g8_moved(position, v->mpEnd, pNewEnd);
+            if (v->mpBegin)
+                v->mpAllocator->Free(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(GlyphLayoutInfo_s008997f0_g8));
+            v->mpBegin = pNewData;
+            v->mpEnd = pNewEnd;
+            v->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+// @ 0x0089a370
+void VecGlyph_g8_moved::InsertRange(GlyphLayoutInfo_s008997f0_g8* position, const GlyphLayoutInfo_s008997f0_g8* first, const GlyphLayoutInfo_s008997f0_g8* last, AINotTrivial_g8_moved)
+{
+    AIInsertRange_g8_moved(this, position, const_cast<GlyphLayoutInfo_s008997f0_g8*>(first), const_cast<GlyphLayoutInfo_s008997f0_g8*>(last));
+}
+
+struct WString_s008997f0_g8 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    ICoreAllocator_s008997f0_g8* mpAllocator;
+    unsigned int mFlags;
+    WString_s008997f0_g8(const WString_s008997f0_g8& x);
+    ~WString_s008997f0_g8();
+    void RangeInitialize(const wchar_t* first, const wchar_t* last);
+    void resize(unsigned int n);
+    void swap(WString_s008997f0_g8& other);
+    void set_capacity(unsigned int n);
+    wchar_t* DoAllocate(unsigned int n) { return (wchar_t*)mpAllocator->Alloc(n * sizeof(wchar_t), 0, mFlags); }
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+    {
+        memcpy(dest, first, (unsigned int)(last - first) * sizeof(wchar_t));
+        return dest + (last - first);
+    }
+    void DeallocateSelf()
+    {
+        int n = (int)(mpCapacity - mpBegin);
+        if ((n > 1) && mpBegin)
+            mpAllocator->Free(mpBegin, n * sizeof(wchar_t));
+    }
+};
+inline WString_s008997f0_g8::WString_s008997f0_g8(const WString_s008997f0_g8& x)
+    : mpBegin(0), mpEnd(0), mpCapacity(0), mpAllocator(x.mpAllocator), mFlags(x.mFlags)
+{
+    RangeInitialize(x.mpBegin, x.mpEnd);
+}
+inline WString_s008997f0_g8::~WString_s008997f0_g8()
+{
+    DeallocateSelf();
+}
+// @ 0x008997f0
+void WString_s008997f0_g8::set_capacity(unsigned int n)
+{
+    if ((n != (unsigned int)-1) && (n > (unsigned int)(mpEnd - mpBegin))) {
+        wchar_t* pNewBegin = DoAllocate(n);
+        wchar_t* pNewEnd   = CharStringUninitializedCopy(mpBegin, mpEnd, pNewBegin);
+        *pNewEnd = 0;
+        DeallocateSelf();
+        mpBegin    = pNewBegin;
+        mpEnd      = pNewEnd;
+        mpCapacity = pNewBegin + n;
+        return;
+    }
+    if (n < (unsigned int)(mpEnd - mpBegin))
+        resize(n);
+    WString_s008997f0_g8 temp(*this);
+    swap(temp);
+}
+} // namespace ns008997f0_g8_moved
+
+namespace ns008997f0_moved {
+typedef uint32_t u32_s008997f0;
+void* UninitCopy8_s008997f0(void* first, void* last, void* out);
+void  GrowFill8_s008997f0(void* end, void* n, const void* value);
+void  CopyBackward8_s008997f0(void* first, void* last, void* outEnd);
+void  SeqCopy8_s008997f0(void* result, void* first, void* last, void* x, void* y);
+void  Copy8_s008997f0(void* result, void* first, void* last, void* outEnd, const void* value);
+void* MoveElements8_s008997f0(void* first, void* last, void* out);
+void* E16UninitCopy_s008997f0(void* result, void* first, void* last, void* src, void* a);
+void  E16FillN_s008997f0(void* out, void* n, const void* value, void* a);
+void  E16CopyBackward_s008997f0(void* first, void* last, void* outEnd);
+void  E16Fill_s008997f0(void* first, void* last, const void* value);
+void* E16MoveElements_s008997f0(void* first, void* last, void* out);
+void* E16Allocate_s008997f0(void* n);
+void  E16Deallocate_s008997f0(void* p);
+struct EastlVecBase_s008997f0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    void* mpAlloc[4];
+};
+struct EastlAllocVt_s008997f0 {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Allocate(void* n, void* zero, void* arena);
+    virtual void  Deallocate(void* p, void* n);
+};
+static inline void* VecAllocate(EastlVecBase_s008997f0* v, unsigned bytes)
+{
+    void* alloc = v->mpAlloc[0];
+    EastlAllocVt_s008997f0* vt = *(EastlAllocVt_s008997f0**)alloc;
+    return vt->Allocate((void*)bytes, 0, v->mpAlloc[3]);
+}
+static inline void VecDeallocate(EastlVecBase_s008997f0* v, void* p, unsigned bytes)
+{
+    void* alloc = v->mpAlloc[0];
+    EastlAllocVt_s008997f0* vt = *(EastlAllocVt_s008997f0**)alloc;
+    vt->Deallocate(p, (void*)bytes);
+}
+struct T8_s008997f0 { u32_s008997f0 a, b; };
+struct E16_s008997f0 { u32_s008997f0 a, b, c, d; };
+struct AnalysisInfo_s008997f0 { u32_s008997f0 a, b, c; };
+struct Vec8_s008997f0 : EastlVecBase_s008997f0 {
+    void DoInsertValueN(T8_s008997f0* position, unsigned count, const T8_s008997f0* value);
+};
+struct TypedAlloc_s008997f0 {
+    virtual void  Slot0();
+    virtual void  Slot4();
+    virtual void* Allocate(unsigned n, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned n);
+};
+template <class T> struct TypedVec_s008997f0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    TypedAlloc_s008997f0* mpAllocator;
+    void* mpArena;
+};
+struct T8It_s008997f0 { T8_s008997f0* mpCurrent; T8It_s008997f0() : mpCurrent(0) {} };
+struct T8NotTrivial_s008997f0 {};
+T8It_s008997f0 T8UninitCopyImpl(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest, T8NotTrivial_s008997f0);
+T8_s008997f0* T8UninitCopyPtr(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest);
+void T8CopyBackward(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* resultEnd);
+void T8Fill(T8_s008997f0* first, T8_s008997f0* last, const T8_s008997f0* value);
+void T8UninitFillN(T8_s008997f0* dest, unsigned n, const T8_s008997f0* value);
+static __forceinline T8_s008997f0* TUninitCopy(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest)
+{
+    T8NotTrivial_s008997f0 tag;
+    const T8It_s008997f0 i(T8UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline T8_s008997f0* TUninitCopyPtr(T8_s008997f0* const& first, T8_s008997f0* const& last, T8_s008997f0* dest) { return T8UninitCopyPtr(first, last, dest); }
+static __forceinline void TCopyBackward(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* d) { T8CopyBackward(first, last, d); }
+static __forceinline void TFill(T8_s008997f0* first, T8_s008997f0* last, const T8_s008997f0* v) { T8Fill(first, last, v); }
+static __forceinline void TUninitFillN(T8_s008997f0* dest, unsigned n, const T8_s008997f0* v) { T8UninitFillN(dest, n, v); }
+template <class T>
+static __forceinline void TPlacementFillN(T* dest, unsigned n, const T& value)
+{
+    for (; n > 0; --n, ++dest)
+        if (dest)
+            *dest = value;
+}
+template <class T>
+static __forceinline void TDoInsertValues(TypedVec_s008997f0<T>* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                TUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                TCopyBackward(position, pEnd - n, pEnd);
+                TFill(position, position + n, &temp);
+            } else {
+                TUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                TUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                TFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Allocate(nNewSize * sizeof(T), 0, self->mpArena) : 0;
+        T* pNewEnd = TUninitCopyPtr(self->mpBegin, position, pNewData);
+        TPlacementFillN(pNewEnd, n, value);
+        pNewEnd = TUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            self->mpAllocator->Deallocate(self->mpBegin, (unsigned)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+// @ 0x00899ae0
+void Vec8_s008997f0::DoInsertValueN(T8_s008997f0* position, unsigned count, const T8_s008997f0* value)
+{
+    TDoInsertValues((TypedVec_s008997f0<T8_s008997f0>*)this, position, count, *value);
+}
+
+struct FalseTag_s008997f0 {};
+struct Iter12_s008997f0 { AnalysisInfo_s008997f0* mpCurrent; Iter12_s008997f0(AnalysisInfo_s008997f0* p = 0) : mpCurrent(p) {} };
+Iter12_s008997f0 UninitCopyImpl12(Iter12_s008997f0 first, Iter12_s008997f0 last, Iter12_s008997f0 result, FalseTag_s008997f0 tag);
+AnalysisInfo_s008997f0* UninitCopyPtr12(const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* out);
+AnalysisInfo_s008997f0* CopyBackward12(const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* out);
+AnalysisInfo_s008997f0* Copy12(const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* out);
+struct Vec12_s008997f0 : EastlVecBase_s008997f0 {
+    void InsertRange(AnalysisInfo_s008997f0* position, const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, FalseTag_s008997f0 tag);
+    AnalysisInfo_s008997f0*& Begin() { return (AnalysisInfo_s008997f0*&)mpBegin; }
+};
+struct RangeAllocator_s008997f0 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);
+    virtual void  Deallocate(void* p, unsigned size);
+};
+struct RangeVec12_s008997f0 { AnalysisInfo_s008997f0 *mpBegin, *mpEnd, *mpCapacity; RangeAllocator_s008997f0* mpAllocator; void* mpArena; };
+struct RangeIt12_s008997f0 { AnalysisInfo_s008997f0* mpCurrent; RangeIt12_s008997f0() : mpCurrent(0) {} };
+struct RangeTag12_s008997f0 {};
+RangeIt12_s008997f0 RangeUninitCopyImpl(const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest, RangeTag12_s008997f0);
+AnalysisInfo_s008997f0* RangeUninitCopyPtrImpl(AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest);
+AnalysisInfo_s008997f0* RangeCopyBackward(AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest);
+AnalysisInfo_s008997f0* RangeCopy(AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest);
+static __forceinline AnalysisInfo_s008997f0* RangeUninitCopy(AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest)
+{
+    RangeTag12_s008997f0 tag;
+    const RangeIt12_s008997f0 i(RangeUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline AnalysisInfo_s008997f0* RangeUninitCopyPtr(AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last, AnalysisInfo_s008997f0* dest) { return RangeUninitCopyPtrImpl(first, last, dest); }
+static __forceinline void InsertRange12(RangeVec12_s008997f0* v, AnalysisInfo_s008997f0* position, AnalysisInfo_s008997f0* first, AnalysisInfo_s008997f0* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            AnalysisInfo_s008997f0* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                RangeUninitCopy(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                RangeCopyBackward(position, pEnd - n, pEnd);
+                RangeCopy(first, last, position);
+            } else {
+                AnalysisInfo_s008997f0* const iTemp = first + nExtra;
+                RangeUninitCopy(iTemp, last, pEnd);
+                v->mpEnd += n - nExtra;
+                RangeUninitCopy(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                RangeCopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AnalysisInfo_s008997f0* const pNewData = nNewSize ? (AnalysisInfo_s008997f0*)v->mpAllocator->Allocate(nNewSize * sizeof(AnalysisInfo_s008997f0), 0, v->mpArena) : 0;
+            AnalysisInfo_s008997f0* pNewEnd = RangeUninitCopyPtr(v->mpBegin, position, pNewData);
+            pNewEnd = RangeUninitCopy(first, last, pNewEnd);
+            pNewEnd = RangeUninitCopyPtr(position, v->mpEnd, pNewEnd);
+            if (v->mpBegin)
+                v->mpAllocator->Deallocate(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(AnalysisInfo_s008997f0));
+            v->mpBegin = pNewData;
+            v->mpEnd = pNewEnd;
+            v->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+// @ 0x00899fb0
+void Vec12_s008997f0::InsertRange(AnalysisInfo_s008997f0* position, const AnalysisInfo_s008997f0* first, const AnalysisInfo_s008997f0* last, FalseTag_s008997f0)
+{
+    InsertRange12((RangeVec12_s008997f0*)this, position, const_cast<AnalysisInfo_s008997f0*>(first), const_cast<AnalysisInfo_s008997f0*>(last));
+}
+
+struct Iter8_s008997f0 { T8_s008997f0* mpCurrent; Iter8_s008997f0(T8_s008997f0* p = 0) : mpCurrent(p) {} };
+Iter8_s008997f0 CopyIter8(Iter8_s008997f0 first, Iter8_s008997f0 last, Iter8_s008997f0 result, FalseTag_s008997f0 tag);
+T8_s008997f0* UninitCopyPtr8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
+void CopyBackwardPtr8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
+T8_s008997f0* DoCopy8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
+struct Vec8Range_s008997f0 : EastlVecBase_s008997f0 {
+    void InsertRange(T8_s008997f0* position, const T8_s008997f0* first, const T8_s008997f0* last, FalseTag_s008997f0 tag);
+};
+struct RangeVec8_s008997f0 { T8_s008997f0 *mpBegin, *mpEnd, *mpCapacity; RangeAllocator_s008997f0* mpAllocator; void* mpArena; };
+struct RangeIt8_s008997f0 { T8_s008997f0* mpCurrent; RangeIt8_s008997f0() : mpCurrent(0) {} };
+struct RangeTag8_s008997f0 {};
+RangeIt8_s008997f0 RangeUninitCopyImpl8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest, RangeTag8_s008997f0);
+T8_s008997f0* RangeUninitCopyPtrImpl8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
+T8_s008997f0* RangeCopyBackward8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
+T8_s008997f0* RangeCopy8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
+static __forceinline T8_s008997f0* RangeUninitCopy8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest)
+{
+    RangeTag8_s008997f0 tag;
+    const RangeIt8_s008997f0 i(RangeUninitCopyImpl8(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline T8_s008997f0* RangeUninitCopyPtr8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest) { return RangeUninitCopyPtrImpl8(first, last, dest); }
+static __forceinline void InsertRange8(RangeVec8_s008997f0* v, T8_s008997f0* position, T8_s008997f0* first, T8_s008997f0* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            T8_s008997f0* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                RangeUninitCopy8(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                RangeCopyBackward8(position, pEnd - n, pEnd);
+                RangeCopy8(first, last, position);
+            } else {
+                T8_s008997f0* const iTemp = first + nExtra;
+                RangeUninitCopy8(iTemp, last, pEnd);
+                v->mpEnd += n - nExtra;
+                RangeUninitCopy8(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                RangeCopyBackward8(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T8_s008997f0* const pNewData = nNewSize ? (T8_s008997f0*)v->mpAllocator->Allocate(nNewSize * sizeof(T8_s008997f0), 0, v->mpArena) : 0;
+            T8_s008997f0* pNewEnd = RangeUninitCopyPtr8(v->mpBegin, position, pNewData);
+            pNewEnd = RangeUninitCopy8(first, last, pNewEnd);
+            pNewEnd = RangeUninitCopyPtr8(position, v->mpEnd, pNewEnd);
+            if (v->mpBegin)
+                v->mpAllocator->Deallocate(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(T8_s008997f0));
+            v->mpBegin = pNewData;
+            v->mpEnd = pNewEnd;
+            v->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+// @ 0x0089a1b0
+void Vec8Range_s008997f0::InsertRange(T8_s008997f0* position, const T8_s008997f0* first, const T8_s008997f0* last, FalseTag_s008997f0)
+{
+    InsertRange8((RangeVec8_s008997f0*)this, position, const_cast<T8_s008997f0*>(first), const_cast<T8_s008997f0*>(last));
+}
+} // namespace ns008997f0_moved
+
+// ---- moved from match/slices (EATextTypesetter), final batch ------------------
+
+namespace port_0089a7d0_moved {
+struct Value {
+    int mnData[4];
+};
+bool __cdecl IsLess(const Value& a, const Value& b);                // 0x008859f0
+struct Compare {
+    bool operator()(const Value& a, const Value& b) const { return IsLess(a, b); }
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct Node : NodeBase {
+    Value mValue;                       // +0x10
+};
+enum Side { kSideLeft, kSideRight };
+NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);          // 0x009215c0
+void __cdecl RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, Side side);  // 0x009216a0
+struct Iterator {
+    Node* mpNode;
+    Iterator(Node* p) : mpNode(p) {}
+};
+struct Result {
+    Iterator first;
+    bool     second;
+    Result(const Iterator& a, bool b) : first(a), second(b) {}
+};
+struct Tree {
+    Compare  compare;
+    NodeBase mAnchor;                   // +0x04
+    int      mnSize;                    // +0x14
+    Node* DoCreateNode(const Value& value);                         // 0x00898f30
+    __forceinline Node* DoInsertValueImpl(Node* pParent, const Value& value)
+    {
+        Side side;
+        if (pParent == &mAnchor || compare(value, pParent->mValue))
+            side = kSideLeft;
+        else
+            side = kSideRight;
+        Node* const pNode = DoCreateNode(value);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNode;
+    }
+    Result DoInsertValue(const Value& value, int);
+};
+// @ 0x0089a7d0
+Result Tree::DoInsertValue(const Value& value, int)
+{
+    Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+    Node* pLowerBound = (Node*)&mAnchor;
+    bool bLess = true;
+    while (pCurrent) {
+        bLess = compare(value, pCurrent->mValue);
+        pLowerBound = pCurrent;
+        if (bLess)
+            pCurrent = (Node*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (Node*)pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bLess) {
+        if (pLowerBound != (Node*)mAnchor.mpNodeLeft) {
+            pLowerBound = (Node*)RBTreeDecrement(pLowerBound);
+        } else {
+            return Result(DoInsertValueImpl(pLowerBound, value), true);
+        }
+    }
+    if (compare(pLowerBound->mValue, value))
+        return Result(DoInsertValueImpl(pParent, value), true);
+    return Result(Iterator(pLowerBound), false);
+}
+}  // namespace port_0089a7d0_moved
+
+namespace port_0089ac80_moved {
+typedef unsigned int size_t;
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
+#pragma function(memcpy)
+struct ICoreAllocator_s0089ac80 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void* Alloc(size_t nSize, const char* pName, unsigned nFlags) = 0;  // +0x08
+    virtual void Free(void* p, size_t nSize) = 0;                   // +0x0c
+};
+struct Allocator {
+    ICoreAllocator_s0089ac80* mpCoreAllocator;
+    unsigned        mnFlags;
+    void* allocate(size_t n) { return mpCoreAllocator->Alloc(n, 0, mnFlags); }
+    void deallocate(void* p, size_t n) { mpCoreAllocator->Free(p, n); }
+};
+static inline const size_t& Max(const size_t& a, const size_t& b) { return a < b ? b : a; }
+static inline short* Copy(const short* first, const short* last, short* result)
+{
+    return (short*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+static inline short* CopyBackward(const short* first, const short* last, short* resultEnd)
+{
+    return (short*)memmove(resultEnd - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+struct TextVector {
+    short*    mpBegin;
+    short*    mpEnd;
+    short*    mpCapacity;
+    Allocator mAllocator;               // +0x0c
+    size_t GetNewCapacity(size_t n) const { return n ? 2 * n : 1; }
+    short* DoAllocate(size_t n) { return n ? (short*)mAllocator.allocate(n * sizeof(short)) : 0; }
+    void DoFree(short* p, size_t n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(short));
+    }
+    void DoInsertFromIterator(short* position, const short* first, const short* last, int);
+};
+// @ 0x0089ac80
+void TextVector::DoInsertFromIterator(short* position, const short* first, const short* last, int)
+{
+    if (first != last) {
+        const size_t n = (size_t)(last - first);
+        if (n <= (size_t)(mpCapacity - mpEnd)) {
+            const size_t nExtra = (size_t)(mpEnd - position);
+            short* const pEnd = mpEnd;
+            if (n < nExtra) {
+                Copy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const short* const iTemp = first + nExtra;
+                Copy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                Copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const size_t nPrevious = (size_t)(mpEnd - mpBegin);
+            const size_t nGrow = nPrevious ? 2 * nPrevious : 1;
+            const size_t nNeeded = nPrevious + n;
+            const size_t nNew = nGrow > nNeeded ? nGrow : nNeeded;
+            short* const pNew = DoAllocate(nNew);
+            short* pNewEnd = Copy(mpBegin, position, pNew);
+            pNewEnd = Copy(first, last, pNewEnd);
+            pNewEnd = Copy(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                mAllocator.deallocate(mpBegin, (size_t)(mpCapacity - mpBegin) * sizeof(short));
+            mpBegin = pNew;
+            mpEnd = pNewEnd;
+            mpCapacity = pNew + nNew;
+        }
+    }
+}
+}  // namespace port_0089ac80_moved
+
+namespace ns0089ae20 {
+struct Rec16 {
+    unsigned int m0;
+    unsigned int m4;
+    unsigned int m8;
+    unsigned int mC;
+};
+typedef char Rec16SizeCheck[sizeof(Rec16) == 16 ? 1 : -1];
+typedef unsigned int size_type;
+void* __cdecl ClearRange16(void* first, void* last, void* destEnd);   // 0x00705250
+void  __cdecl EastlFree(void* p);                                    // 0x00f47380
+struct CopyTag {};
+struct GenIt16 {
+    Rec16* mIterator;
+    GenIt16(Rec16* p) : mIterator(p) {}
+    Rec16* base() const { return mIterator; }
+};
+GenIt16 __cdecl UninitializedCopy(GenIt16 first, GenIt16 last, GenIt16 dest, CopyTag tag);
+inline Rec16* uninitialized_copy_ptr(Rec16* first, Rec16* last, Rec16* result)
+{
+    CopyTag t;
+    const GenIt16 i(UninitializedCopy(GenIt16(first), GenIt16(last), GenIt16(result), t));
+    return i.base();
+}   // 0x007f1890
+struct Allocator16 {
+    unsigned int mA;
+    unsigned int mB;
+    const char*  mpName;
+    const char*  mpFile;
+    int          mLine;
+};
+struct Vec16 {
+    Rec16*     mpBegin;
+    Rec16*     mpEnd;
+    Rec16*     mpCapacity;
+    Allocator16 mAllocator;
+    void assign(Rec16* first, Rec16* last, int tag);   // 0x0089AE20  ret 0xc
+    Rec16* DoAssign(size_type n, Rec16* first, Rec16* last);     // 0x0089A510
+};
+// @ 0x0089ae20
+void Vec16::assign(Rec16* first, Rec16* last, int tag)
+{
+    const size_type n = (size_type)(last - first);
+    if (n > (size_type)(mpCapacity - mpBegin)) {
+        Rec16* p = DoAssign(n, first, last);
+        Rec16* b = mpBegin;
+        if (b != 0 && b != (Rec16*)mAllocator.mB)
+            EastlFree(b);
+        mpBegin = p;
+        mpEnd = mpCapacity = p + n;
+    } else if (n <= (size_type)(mpEnd - mpBegin)) {
+        mpEnd = (Rec16*)ClearRange16(first, last, mpBegin);
+    } else {
+        Rec16* mid = first + (size_type)(mpEnd - mpBegin);
+        ClearRange16(first, mid, mpBegin);
+        mpEnd = uninitialized_copy_ptr(mid, last, mpEnd);
+    }
+}
+} // namespace ns0089ae20
+
+namespace ns0089b080 {
+extern "C" void* __cdecl memset(void* dst, int c, unsigned size);
+#pragma intrinsic(memset)
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned size);   // 0x011e0744
+template <class T> struct TrivialVec {
+    T*    mpBegin;
+    T*    mpEnd;
+    T*    mpCapacity;
+    void* mAllocator[2];
+    void clear()
+    {
+        T* first = mpBegin;
+        T* last = mpEnd;
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
+struct VecD018d0 {
+    int*  mpBegin;
+    int*  mpEnd;
+    int*  mpCapacity;
+    void* mAllocator[2];
+    void FUN_00d018d0(int* first, int* last);   // 0x00d018d0 (erase)
+    void clear() { FUN_00d018d0(mpBegin, mpEnd); }
+};
+struct Vec899420 {
+    int*  mpBegin;
+    int*  mpEnd;
+    int*  mpCapacity;
+    void* mAllocator[2];
+    void FUN_00899420(int* first, int* last);   // 0x00899420 (erase)
+};
+struct Obj0089b080 {
+    char  pad0[0x2c];
+    TrivialVec<short> m2c;
+    VecD018d0 m40;
+    Vec899420 m54;
+    TrivialVec<int> m68;
+    TrivialVec<int> m7c;
+    int   mHandles[6];
+    void Clear();
+};
+// @ 0x0089b080
+void Obj0089b080::Clear()
+{
+    m2c.clear();
+    m40.clear();
+    m54.FUN_00899420(m54.mpBegin, m54.mpEnd);
+    m68.clear();
+    m7c.clear();
+    memset(mHandles, 0, sizeof(mHandles));
+}
+} // namespace ns0089b080
+
+struct C_0089a5d0_s0089b300 { void FUN_0089a5d0(); };
+// @ 0x0089b300
+extern "C" int __fastcall FUN_0089b300(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(t1002 + (int)976);
+    ((C_0089a5d0_s0089b300*)(t1003))->FUN_0089a5d0();
+    t1007 = (int)(*(int*)((char*)(t1002) + 980));
+    t1008 = (int)(t1007 - (int)44);
+    *(int*)((char*)(t1008)) = (int)((int)3);
+    t1009 = (int)(*(int*)((char*)(t1002) + 1036));
+    *(int*)((char*)(t1008) + 4) = (int)(t1009);
+    t1010 = (int)((int)1);
+    *(int*)((char*)(t1008) + 8) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1002) + 956));
+    *(int*)((char*)(t1008) + 12) = (int)(t1011);
+    *(int*)((char*)(t1002) + 1032) += t1010;
+    t1012 = (int)(*(int*)((char*)(t1008) + 8));
+    *(int*)((char*)(t1002) + 1036) += t1012;
+    if ((int)*(int*)((char*)(t1002) + 1044) == (int)2) {
+        *(int*)((char*)(t1002) + 1044) = (int)((int)0);
+    }
+    return (int)(t1012);
+}
+
+namespace ns0089d2b0 {
+struct RunInfo { uint32_t mScript; int mnBidiLevel; uint32_t mnCharBegin; uint32_t mnCharEnd; };
+struct ForwardTag {};
+RunInfo* CopyRuns(RunInfo* first, RunInfo* last, RunInfo* dest);   // 0x00705250 eastl::copy
+struct RunVec {
+    RunInfo* mpBegin;
+    RunInfo* mpEnd;
+    RunInfo* mpCapacity;
+    uint32_t pad0;
+    RunInfo* mpPoolBegin;
+    uint32_t pad1;
+    RunInfo mBuffer[4];
+    RunVec& operator=(const RunVec& o);
+    void DoAssign(const RunInfo* first, const RunInfo* last, struct ForwardTag tag);   // 0x0089ae20
+};
+// @ 0x0089d2b0
+RunVec& RunVec::operator=(const RunVec& o)
+{
+    if (this != &o) {
+        RunInfo* first = mpBegin;
+        RunInfo* last = mpEnd;
+        CopyRuns(last, mpEnd, first);
+        mpEnd -= (last - first);
+        ForwardTag tag;
+        DoAssign(o.mpBegin, o.mpEnd, tag);
+    }
+    return *this;
+}
+} // namespace ns0089d2b0
+
+struct MapCopy_0089d300 {
+    char pad[0xe0];
+    void AssignFrom(const MapCopy_0089d300* src);   // 0x0089bb70
+};
+struct BufCopy_0089d300 {
+    char pad[0x278];
+    void CopyFrom(const BufCopy_0089d300* src);     // 0x00894280
+};
+struct Obj_0089d300 {
+    int   m00;
+    int   m04;
+    int   m08;
+    int   m0c;
+    int   m10;
+    MapCopy_0089d300 mMap;
+    unsigned char mF4;
+    char  pad_f5[0xf8 - 0xf5];
+    BufCopy_0089d300 mBuf;
+    unsigned char m370;
+    unsigned char m371;
+    char  pad_372[2];
+    float m374;
+    unsigned char m378;
+    unsigned char m379;
+    unsigned char m37a;
+    Obj_0089d300* AssignFrom(const Obj_0089d300* src);
+};
+// @ 0x0089d300
+Obj_0089d300* Obj_0089d300::AssignFrom(const Obj_0089d300* src)
+{
+    m00 = src->m00;
+    m04 = src->m04;
+    m08 = src->m08;
+    m10 = src->m10;
+    m0c = src->m0c;
+    mMap.AssignFrom(&src->mMap);
+    mF4 = src->mF4;
+    mBuf.CopyFrom(&src->mBuf);
+    m370 = src->m370;
+    m371 = src->m371;
+    m374 = src->m374;
+    m378 = src->m378;
+    m379 = src->m379;
+    m37a = src->m37a;
+    return this;
 }
 
 // @ 0x011e0906

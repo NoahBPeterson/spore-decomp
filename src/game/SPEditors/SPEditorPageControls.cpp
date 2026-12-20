@@ -9,6 +9,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+#include "eastl/string.h"
 #include "SP/cSPEditorPageControls.h"
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUILayout.h"
@@ -37,27 +38,18 @@ const uint32_t kWindowFlagVisible = 1;          // IWindow::SetFlag flag for vis
 // Local stand-ins for the canonical classes (the canonical headers do not yet match the retail layout).
 // TODO(rewrite): replace these with the canonical classes once the headers match retail.
 namespace eastl {
-class wstring {
+class wstring : public basic_string<wchar_t, allocator> {
  public:
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  int mAllocator;
   wstring() {
     mpEnd = mpBegin = gEmptyString;
     mpCapacity = mpBegin + 1;
   }
-  wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   ~wstring() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
       operator delete[](mpBegin);
   }
-  void RangeInitialize(const wchar_t* p);
   wstring& trim();
-  void sprintf(const wchar_t* fmt, ...);
   wstring& assign(const wchar_t* first, const wchar_t* last);  // WString_Assign (0x00423650)
-  const wchar_t* c_str() const { return mpBegin; }
-  bool empty() const { return mpEnd == mpBegin; }
 };
 }  // namespace eastl
 
@@ -107,7 +99,7 @@ class IWinProc_s005b_fb90;
 
 namespace EA {
 namespace UTFWin {
-class IWindow_s005b_fb90 {
+class IWindow_s005b_fb90 : public EA::UTFWin::IWindow {
  public:
   virtual int AddRef();
   virtual int Release();
@@ -209,19 +201,6 @@ class IHandler_s005b_fb90 {
 
 using EA::UTFWin::IWindow_s005b_fb90;
 
-class cSPUILayout_s005b_fb90 {
- public:
-  virtual void pv0();
-  virtual int AddRef();
-  virtual int Release();
-  cSPUILayout_s005b_fb90();
-  IWindow_s005b_fb90* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init(const EA::ResourceMan::Key& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
-  void SetParentWin(IWindow_s005b_fb90* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
-  void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  char pad[0x18 - 4];
-};
-
 namespace SP {
 struct UIMessage {
   uint32_t pad0;
@@ -249,15 +228,16 @@ class cSPPaletteCategoryUI_s005b_fb90 {
 
 class cSPEditorPageControls_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90, public EA::Messaging::IHandler_s005b_fb90, public EA::RefCountVTemplate_s005b_fb90<int> {
  public:
-  EA::AutoRefCount_s005b_fb90<cSPUILayout_s005b_fb90> mLayout;               // +0x10
+  EA::AutoRefCount_s005b_fb90<cSPUILayout> mLayout;                          // +0x10
   EA::AutoRefCount_s005b_fb90<cSPPaletteCategoryUI_s005b_fb90> mCategoryUI;  // +0x14
-  EA::AutoRefCount_s005b_fb90<IWindow_s005b_fb90> mWinPageNumberText;        // +0x18
-  EA::AutoRefCount_s005b_fb90<IWindow_s005b_fb90> mWinRoot;                  // +0x1c
+  EA::AutoRefCount<EA::UTFWin::IWindow> mWinPageNumberText;                  // +0x18
+  EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;                            // +0x1c
   int mCurrentPage;                                                          // +0x20
   int mPageCount;                                                            // +0x24
 
   cSPEditorPageControls_s005b_fb90();
   ~cSPEditorPageControls_s005b_fb90();
+  operator EA::UTFWin::IWinProc*() { return reinterpret_cast<EA::UTFWin::IWinProc*>(this); }
   virtual int AddRef();
   virtual int Release();
   void Init(IWindow_s005b_fb90* parent, cSPPaletteCategoryUI_s005b_fb90* categoryUI);  // 0x005c0840 (SP::cSPEditorPageControls::Init)
@@ -284,12 +264,12 @@ namespace SP {
 void cSPEditorPageControls_s005b_fb90::Init(IWindow_s005b_fb90* parent, cSPPaletteCategoryUI_s005b_fb90* categoryUI)
 {
   if (parent && categoryUI) {
-    mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
+    mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
     mLayout->Init(EA::ResourceMan::Key(kLayoutKeyInstance, kLayoutKeyType, kLayoutKeyGroup), true, kLayoutParentID);
     mLayout->SetParentWin(parent, true, kLayoutParentID);
     mWinRoot = mLayout->FindWindowByID(kWinRootID, true);
     if (mWinRoot)
-      mWinRoot->AddWinProc(this);
+      mWinRoot->AddProc(*this);
     mCategoryUI = categoryUI;
     mWinPageNumberText = mLayout->FindWindowByID(kWinPageNumberTextID, true);
   }
@@ -301,7 +281,7 @@ namespace SP {
 void cSPEditorPageControls_s005b_fb90::Shutdown()
 {
   if (mWinRoot) {
-    mWinRoot->RemoveWinProc(this);
+    mWinRoot->RemoveProc(*this);
     mWinRoot = 0;
   }
   if (mLayout) {
@@ -357,7 +337,7 @@ void cSPEditorPageControls_s005b_fb90::Update(float deltaTime)
     if (mCurrentPage != currentPage || mPageCount != visiblePages) {
       eastl::wstring text;
       text.sprintf(L"%i/%i", currentPage + 1, visiblePages);
-      mWinPageNumberText->SetCaption(text.c_str());
+      mWinPageNumberText->SetText(text.c_str());
       mCurrentPage = currentPage;
       mPageCount = visiblePages;
     }

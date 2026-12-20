@@ -10,6 +10,7 @@
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
 #include "SP/MeshDataFunctions.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -81,11 +82,7 @@ struct RCArray {
   void DoInsertValue(RCObj** end, RCObj** src);   // 0x006ec4a0
 };
 
-struct M3 {
-  float m[9];
-  void Assign(const M3* src);  // 0x0041cb40
-};
-extern M3 g_m3MorphIdentity;   // 0x0162f16c
+extern rw::math::fpu::Matrix33Template<float, 0> g_m3MorphIdentity;   // 0x0162f16c
 
 struct At6 {
   RCObj* p;
@@ -264,17 +261,17 @@ struct MorphBlendModel {
 struct Val38 {
   unsigned short w00, w02;
   float f04, f08, f0c, f10;
-  M3 m14;
+  rw::math::fpu::Matrix33Template<float, 0> m14;
 };
 
 struct Val7e20 {
   uint16_t w00;              // +0x00
   uint16_t w02;              // +0x02
   float f04, f08, f0c, f10;  // +0x04..+0x10
-  M3 m14;                    // +0x14
+  rw::math::fpu::Matrix33Template<float, 0> m14;   // +0x14
   uint16_t w38, w3a;         // +0x38..+0x3a
   float f3c, f40, f44, f48;  // +0x3c..+0x48
-  M3 m4c;                    // +0x4c
+  rw::math::fpu::Matrix33Template<float, 0> m4c;   // +0x4c
   int i70;                   // +0x70
   RCObj* p74;                // +0x74
   RCObj* p78;                // +0x78
@@ -514,14 +511,14 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
   this->f08 = g_morphDefaultY;
   this->f0c = g_morphDefaultZ;
   this->f10 = g_morphDefaultW;
-  this->m14.Assign(&g_m3MorphIdentity);
+  this->m14.Assign(g_m3MorphIdentity);
   this->w38 = src->w00;
   this->w3a = src->w02;
   this->f3c = src->f04;
   this->f40 = src->f08;
   this->f44 = src->f0c;
   this->f48 = src->f10;
-  this->m4c.Assign(&src->m14);
+  this->m4c.Assign(src->m14);
   this->i70 = -1;
   this->p74 = a2;
   if (a2) ((void (__thiscall*)(RCObj*))(*(void***)a2)[0])(a2);
@@ -964,19 +961,17 @@ struct BlendPoint_00759280 {
     float x, y, z;
     BlendPoint_00759280(const BlendPoint_00759280& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct BlendMatrix_00759280 {
-    float m[9];
-    BlendMatrix_00759280(const BlendMatrix_00759280& other);   // 0x0041cb40
-};
 extern "C" const BlendPoint_00759280 g_162f028;   // 0x0162f028
-extern "C" const BlendMatrix_00759280 g_162f16c;   // 0x0162f16c
+extern "C" const rw::math::fpu::Matrix33Template<float, 0> g_162f16c;   // 0x0162f16c
 struct BlendTransform_00759280 {
     unsigned short mnFlags;   // +0x00
     unsigned short mnCount;   // +0x02
     BlendPoint_00759280 mPosition;   // +0x04
     float mfScale;   // +0x10
-    BlendMatrix_00759280 mRotation;   // +0x14
-    BlendTransform_00759280() : mnFlags(0), mnCount(0), mPosition(g_162f028), mfScale(1.0f), mRotation(g_162f16c) {}
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
+    BlendTransform_00759280() : mnFlags(0), mnCount(0), mPosition(g_162f028), mfScale(1.0f) {
+        mRotation.Assign(g_162f16c);
+    }
 };
 struct BlendParts_00759280 {
     void* mpBegin;
@@ -1044,6 +1039,229 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
     operator delete[](self->b.begin);
   if (self->a.begin && ((int*)self->a.begin)[-1] != 0)
     operator delete[](self->a.begin);
+}
+
+// ---- EASTL vector<Elem14> / vector<Elem50> instantiations (moved from slices/s00759540) ----
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);   // 0x00f473a0
+extern "C" void __cdecl FUN_00f47380(void* p);   // 0x00f47380
+extern "C" void* __cdecl FUN_00758e20(void* first, void* last, void* dest);   // 0x00758e20
+extern "C" void __fastcall FUN_00759420(void* self);   // 0x00759420
+
+struct InsertBuffer_s00759540 {
+  int *mpBegin, *mpEnd, *mpCapacity;
+  int mAllocator[2];
+  InsertBuffer_s00759540(const InsertBuffer_s00759540& o);   // 0x0050d440
+  ~InsertBuffer_s00759540() { if (mpBegin && mpBegin[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct InsertVec_s00759540 { InsertBuffer_s00759540 *mpBegin, *mpEnd, *mpCapacity; };
+struct InsertIter_s00759540 { InsertBuffer_s00759540* mpCurrent; InsertIter_s00759540() : mpCurrent(0) {} };
+struct InsertTag_s00759540 {};
+InsertIter_s00759540 InsertUninitCopy14_s00759540(const InsertBuffer_s00759540* first, const InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest, InsertTag_s00759540);   // 0x00758860
+void InsertUninitFillN14_s00759540(InsertBuffer_s00759540* dest, unsigned n, const InsertBuffer_s00759540* value, InsertTag_s00759540);   // 0x00758950
+void InsertCopyBackward14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* destEnd);   // 0x00758b20
+void InsertFill14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, const InsertBuffer_s00759540* value);   // 0x00758f40
+static __forceinline InsertBuffer_s00759540* InsertUninitMove14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest)
+{
+  return (InsertBuffer_s00759540*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertBuffer_s00759540* UninitCopyTail14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest)
+{
+  InsertTag_s00759540 tag;
+  const InsertIter_s00759540 i(InsertUninitCopy14_s00759540(first, last, dest, tag));
+  return i.mpCurrent;
+}
+static __forceinline void UninitFillTail14_s00759540(InsertBuffer_s00759540* dest, unsigned n, const InsertBuffer_s00759540* value)
+{
+  InsertTag_s00759540 tag;
+  InsertUninitFillN14_s00759540(dest, n, value, tag);
+}
+static __forceinline InsertBuffer_s00759540* UninitMoveTail14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest) { return InsertUninitMove14_s00759540(first, last, dest); }
+static __forceinline void InsertValues14_s00759540(InsertVec_s00759540* v, InsertBuffer_s00759540* position, unsigned n, const InsertBuffer_s00759540& value)
+{
+  if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+    if (n > 0) {
+      const InsertBuffer_s00759540 temp = value;
+      const unsigned nExtra = (unsigned)(v->mpEnd - position);
+      InsertBuffer_s00759540* const pEnd = v->mpEnd;
+      if (n < nExtra) {
+        UninitCopyTail14_s00759540(pEnd - n, pEnd, pEnd);
+        v->mpEnd += n;
+        InsertCopyBackward14_s00759540(position, pEnd - n, pEnd);
+        InsertFill14_s00759540(position, position + n, &temp);
+      } else {
+        UninitFillTail14_s00759540(pEnd, n - nExtra, &temp);
+        v->mpEnd += n - nExtra;
+        UninitCopyTail14_s00759540(position, pEnd, v->mpEnd);
+        v->mpEnd += nExtra;
+        InsertFill14_s00759540(position, pEnd, &temp);
+      }
+    }
+  } else {
+    const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+    const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    InsertBuffer_s00759540* const pNewData = nNewSize ? (InsertBuffer_s00759540*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer_s00759540), g_GraphicsTag, 0, 0, g_EASTLAllocFile, 0xd1) : 0;
+    InsertBuffer_s00759540* pNewEnd = UninitMoveTail14_s00759540(v->mpBegin, position, pNewData);
+    UninitFillTail14_s00759540(pNewEnd, n, &value);
+    pNewEnd += n;
+    pNewEnd = UninitMoveTail14_s00759540(position, v->mpEnd, pNewEnd);
+    if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+      FUN_00f47380(v->mpBegin);
+    v->mpBegin = pNewData;
+    v->mpEnd = pNewEnd;
+    v->mpCapacity = pNewData + nNewSize;
+  }
+}
+
+struct Elem14_s00759540 { int* begin; int* end; int* cap; int a, b; };   // stride 0x14
+struct Elem14Vec_s00759540 {
+  Elem14_s00759540* mBegin; Elem14_s00759540* mEnd; Elem14_s00759540* mCap; int x, y;
+  void InsertN(void* pos, unsigned n, void* val);
+};
+
+// @ 0x00759540
+void Elem14Vec_s00759540::InsertN(void* posv, unsigned n, void* valv)
+{
+  InsertValues14_s00759540((InsertVec_s00759540*)this, (InsertBuffer_s00759540*)posv, n, *(const InsertBuffer_s00759540*)valv);
+}
+
+struct EmptyElem14_s007597d0 {
+  int* begin; int* end; int* cap; int a, b;
+  EmptyElem14_s007597d0() : begin(0), end(0), cap(0) {}
+  ~EmptyElem14_s007597d0() { begin = 0; }
+};
+struct Elem14Vector_s007597d0 {
+  EmptyElem14_s007597d0* mpBegin; EmptyElem14_s007597d0* mpEnd; EmptyElem14_s007597d0* mpCapacity;
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  void Resize(unsigned n);
+  void DoInsertValues(EmptyElem14_s007597d0* position, unsigned n, const EmptyElem14_s007597d0& value);   // 0x00759540
+  EmptyElem14_s007597d0* erase(EmptyElem14_s007597d0* first, EmptyElem14_s007597d0* last);   // 0x007594f0
+};
+
+// @ 0x007597d0
+void Elem14Vector_s007597d0::Resize(unsigned n)
+{
+  if (n > (unsigned)(mpEnd - mpBegin))
+    DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), EmptyElem14_s007597d0());
+  else
+    erase(mpBegin + n, mpEnd);
+}
+
+struct Elem50_s00759540 { char m[0x50]; };   // stride 0x50
+struct Elem50Vec_s00759540 {
+  Elem50_s00759540* mBegin; Elem50_s00759540* mEnd; Elem50_s00759540* mCap; int x, y;
+  Elem50_s00759540* EraseN(Elem50_s00759540* first, Elem50_s00759540* last);
+  void InsertN(Elem50_s00759540* pos, unsigned n, Elem50_s00759540* val);
+  void ResizeN(unsigned n);
+};
+
+// @ 0x007598f0
+Elem50_s00759540* Elem50Vec_s00759540::EraseN(Elem50_s00759540* first, Elem50_s00759540* last)
+{
+  Elem50_s00759540* p = (Elem50_s00759540*)FUN_00758e20(last, mEnd, first);
+  while (p < mEnd) {
+    FUN_00759420(p);
+    p = (Elem50_s00759540*)((char*)p + 0x50);
+  }
+  mEnd = (Elem50_s00759540*)((char*)mEnd + ((char*)last - (char*)first));
+  return first;
+}
+
+struct InsertBuffer50_s00759540 {
+  char m[0x50];
+  InsertBuffer50_s00759540(const InsertBuffer50_s00759540& o);   // 0x00758b60
+  ~InsertBuffer50_s00759540();   // 0x00759420
+  static void* operator new(size_t, void* q) throw() { return q; }
+};
+struct InsertVec50_s00759540 { InsertBuffer50_s00759540 *mpBegin, *mpEnd, *mpCapacity; };
+struct InsertIter50_s00759540 { InsertBuffer50_s00759540* mpCurrent; InsertIter50_s00759540() : mpCurrent(0) {} };
+struct InsertTag50_s00759540 {};
+__declspec(noinline) InsertIter50_s00759540 InsertUninitCopy50_s00759540(const InsertBuffer50_s00759540* first, const InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* dest, InsertTag50_s00759540)
+{
+  InsertIter50_s00759540 cur;
+  cur.mpCurrent = dest;
+  for (; first != last; ++first, ++cur.mpCurrent) {
+    InsertBuffer50_s00759540* const p = cur.mpCurrent;
+    new (p) InsertBuffer50_s00759540(*first);
+  }
+  return cur;
+}
+void InsertUninitFillN50_s00759540(InsertBuffer50_s00759540* dest, unsigned n, const InsertBuffer50_s00759540* value, InsertTag50_s00759540);   // 0x00758d10
+void InsertCopyBackward50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* destEnd);   // 0x00758e80
+void InsertFill50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, const InsertBuffer50_s00759540* value);   // 0x00758f70
+InsertBuffer50_s00759540* InsertUninitMove50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* dest);   // 0x00758d90
+InsertBuffer50_s00759540* InsertDestroyMoved50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* dest);   // 0x00759790
+static __forceinline InsertBuffer50_s00759540* UninitCopyTail50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* dest)
+{
+  InsertTag50_s00759540 tag;
+  const InsertIter50_s00759540 i(InsertUninitCopy50_s00759540(first, last, dest, tag));
+  return i.mpCurrent;
+}
+static __forceinline void UninitFillTail50_s00759540(InsertBuffer50_s00759540* dest, unsigned n, const InsertBuffer50_s00759540* value)
+{
+  InsertTag50_s00759540 tag;
+  InsertUninitFillN50_s00759540(dest, n, value, tag);
+}
+static __forceinline InsertBuffer50_s00759540* UninitMoveTail50_s00759540(InsertBuffer50_s00759540* first, InsertBuffer50_s00759540* last, InsertBuffer50_s00759540* dest)
+{
+  InsertBuffer50_s00759540* const result = InsertUninitMove50_s00759540(first, last, dest);
+  InsertDestroyMoved50_s00759540(first, last, dest);
+  return result;
+}
+
+static __forceinline void InsertValues50_s00759540(InsertVec50_s00759540* v, InsertBuffer50_s00759540* position, unsigned n, const InsertBuffer50_s00759540& value)
+{
+  if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+    if (n > 0) {
+      const InsertBuffer50_s00759540 temp = value;
+      const unsigned nExtra = (unsigned)(v->mpEnd - position);
+      InsertBuffer50_s00759540* const pEnd = v->mpEnd;
+      if (n < nExtra) {
+        UninitCopyTail50_s00759540(pEnd - n, pEnd, pEnd);
+        v->mpEnd += n;
+        InsertCopyBackward50_s00759540(position, pEnd - n, pEnd);
+        InsertFill50_s00759540(position, position + n, &temp);
+      } else {
+        UninitFillTail50_s00759540(pEnd, n - nExtra, &temp);
+        v->mpEnd += n - nExtra;
+        UninitCopyTail50_s00759540(position, pEnd, v->mpEnd);
+        v->mpEnd += nExtra;
+        InsertFill50_s00759540(position, pEnd, &temp);
+      }
+    }
+  } else {
+    const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+    const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    InsertBuffer50_s00759540* const pNewData = nNewSize ? (InsertBuffer50_s00759540*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer50_s00759540), g_GraphicsTag, 0, 0, g_EASTLAllocFile, 0xd1) : 0;
+    InsertBuffer50_s00759540* pNewEnd = UninitMoveTail50_s00759540(v->mpBegin, position, pNewData);
+    UninitFillTail50_s00759540(pNewEnd, n, &value);
+    pNewEnd = UninitMoveTail50_s00759540(position, v->mpEnd, pNewEnd + n);
+    if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+      FUN_00f47380(v->mpBegin);
+    v->mpBegin = pNewData;
+    v->mpEnd = pNewEnd;
+    v->mpCapacity = pNewData + nNewSize;
+  }
+}
+
+// @ 0x00759950
+void Elem50Vec_s00759540::InsertN(Elem50_s00759540* pos, unsigned n, Elem50_s00759540* val)
+{
+  InsertValues50_s00759540((InsertVec50_s00759540*)this, (InsertBuffer50_s00759540*)pos, n, *(const InsertBuffer50_s00759540*)val);
+}
+
+// @ 0x00759ba0
+void Elem50Vec_s00759540::ResizeN(unsigned n)
+{
+  unsigned have = (unsigned)((char*)mEnd - (char*)mBegin) / 0x50;
+  if (have < n) {
+    Elem50_s00759540 value = {};
+    InsertN(mEnd, n - have, &value);
+    FUN_00759420(&value);
+  } else {
+    EraseN(mBegin + n, mEnd);
+  }
 }
 
 // the 0x70-byte mesh-cache object built by the 0x00759c80 constructor
@@ -1334,6 +1552,39 @@ bool MorphWeightList::CopyTo(RCArray* out)
   return true;
 }
 
+// ---- ClassX destruction view (moved from slices/s0075a550) ----
+extern "C" void __cdecl eastl_dealloc(void* p);   // 0x00f47380
+extern "C" void __cdecl eastl_dealloc_nothrow_s0075a550(void* p) throw();   // 0x00f47380
+struct CXVec_s0075a550 { void* d[5]; ~CXVec_s0075a550(); };   // 0x0041eb80
+struct CXVecOps_s0075a550 { void DestroyRange(void* b, void* e) throw(); };   // 0x01023030
+struct CXVecVec_s0075a550 {
+  void* mBegin; void* mEnd; void* mCap; void* d[2];
+  ~CXVecVec_s0075a550()
+  {
+    ((CXVecOps_s0075a550*)this)->DestroyRange(mBegin, mEnd);
+    if (mBegin && ((int*)mBegin)[-1] != 0) eastl_dealloc_nothrow_s0075a550(mBegin);
+  }
+};
+struct CXSub_s0075a550 { char d[0x14]; void Destroy(); };   // 0x00759880
+struct CXBaseA_s0075a550 { virtual void a0(); };
+struct CXBaseB_s0075a550 { virtual void b0(); ~CXBaseB_s0075a550() {} };
+struct ClassXDtorView_s0075a550 : CXBaseA_s0075a550, CXBaseB_s0075a550 {
+  uint32_t       m08;      // +0x08
+  CXVec_s0075a550   vec0;     // +0x0c
+  CXVec_s0075a550   vec20;    // +0x20
+  CXVecVec_s0075a550 vec34;   // +0x34
+  CXSub_s0075a550   sub48;    // +0x48
+  void*          p5c;      // +0x5c
+  ~ClassXDtorView_s0075a550();
+};
+
+// @ 0x0075a550
+ClassXDtorView_s0075a550::~ClassXDtorView_s0075a550()
+{
+  if (p5c && ((int*)p5c)[-1] != 0) eastl_dealloc(p5c);
+  sub48.Destroy();
+}
+
 // @ 0x0075a620
 void* MorphDrawOwner::New70()
 {
@@ -1341,4 +1592,4 @@ void* MorphDrawOwner::New70()
 }
 
 // globals this file uses, with the values the game starts with
-M3 g_m3MorphIdentity;  // 0x0162f16c
+rw::math::fpu::Matrix33Template<float, 0> g_m3MorphIdentity;  // 0x0162f16c

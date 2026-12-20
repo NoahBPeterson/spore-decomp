@@ -2968,6 +2968,24 @@ struct VecIter_a9d0 {
 };
 // ---- items of slice s00799cc0 end
 
+struct VCtor16 { VCtor16 *c0(int *); };
+
+// @ 0x00799cc0
+VCtor16 *VCtor16::c0(int *param_2)
+{
+    int *param_1 = (int *)this;
+    param_1[0] = (int)&V_13ebc60;
+    param_1[1] = 0;
+    param_1[2] = 4;
+    *(float *)(param_1 + 3) = *(float *)param_2;
+    *(float *)(param_1 + 4) = *(float *)(param_2 + 1);
+    *(float *)(param_1 + 5) = *(float *)(param_2 + 2);
+    *(float *)(param_1 + 6) = *(float *)(param_2 + 3);
+    _ReadWriteBarrier();
+    param_1[0] = (int)&V_140f580;
+    return this;
+}
+
 // @ 0x0079a0d0
 SplitState *SplitState::combine(const SplitSource *src)
 {
@@ -3056,6 +3074,48 @@ void *SplitElem20Vector::reserve(unsigned int count)
     mEnd = fresh + used * 20;
     mCapacityEnd = fresh + count * 20;
     return mCapacityEnd;
+}
+
+// @ 0x0079a5a0
+int FUN_0079a5a0(int param_1, int param_2)
+{
+    int iVar1;
+    switch (param_1) {
+    case 0:
+        iVar1 = FUN_00f473a0(0x1c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor *)iVar1)->c3((const float *)param_2);
+        break;
+    case 1:
+        iVar1 = FUN_00f473a0(0x1c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor16 *)iVar1)->c0((int *)param_2);
+        break;
+    case 2:
+        iVar1 = FUN_00f473a0(0x28, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor *)iVar1)->c4((const float *)param_2);
+        break;
+    }
+    return 0;
+}
+
+// @ 0x0079a630
+int FUN_0079a630(int param_1, int param_2)
+{
+    int iVar1;
+    switch (param_1) {
+    case 0:
+        iVar1 = FUN_00f473a0(0x20, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor *)iVar1)->c0((const float *)param_2);
+        break;
+    case 1:
+        iVar1 = FUN_00f473a0(0x20, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor *)iVar1)->c2((const float *)param_2);
+        break;
+    case 2:
+        iVar1 = FUN_00f473a0(0x2c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor *)iVar1)->c1((const float *)param_2);
+        break;
+    }
+    return 0;
 }
 
 // @ 0x0079a710
@@ -3150,6 +3210,7 @@ int *FUN_0079ac10(int param_1, int param_2)
     return 0;
 }
 
+// @ 0x0079ac70
 void SplitInner::destroy()
 {
     SplitInner *const self = this;

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cDataSerializerGeneric.h"
 #include <float.h>
 #include <stdlib.h>
 namespace Simulator { class ISerializerWriteStream; }
@@ -313,6 +314,49 @@ void InitCommodityNodeAttributes()
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
 }  // namespace Simulator
+
+// Dynamic initializer of a 2-record serializer attribute table (0x3c-byte stride).
+// The callbacks live outside this file and are named by their addresses.
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_00675ca0_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00693090_0();
+void __cdecl FUN_00694f00_0();
+void __cdecl FUN_00b1fbf0_0();
+void __cdecl FUN_00b1fbf0_1();
+void __cdecl FUN_00b1fbf0_2();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c7e9f0_0();
+void __cdecl FUN_00cd44e0_0();
+typedef bool (__cdecl* SerReadFn)(SP::cIObjectDatabaseIStream&, void*);
+typedef bool (__cdecl* SerWriteFn)(SP::cIObjectDatabaseOStream&, void*);
+typedef void (__cdecl* SerStringFn)(eastl::basic_string<char, eastl::allocator>&, void*);
+typedef void (__cdecl* SerWideFn)(void*, void*);
+typedef void* (__cdecl* SerBinderFn)(SP::cDataSerializerGeneric*);
+extern SP::cDataSerializerGeneric g_1570e20[2];   // 0x01570e20
+
+// @ 0x01333010
+void FUN_01333010()
+{
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mOwner"; a.mId = 0x052aae6b;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)FUN_00692ca0;
+      a.mpReadFunc = (SerReadFn)FUN_00572810_0; a.mpWriteFunc = (SerWriteFn)FUN_00572840_0;
+      a.mpReadStringFunc = (SerStringFn)FUN_00693090_0; a.mpWriteStringFunc = (SerStringFn)FUN_00694f00_0;
+      a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_0; a.mpReserved38 = (void*)FUN_00675ca0_0;
+      a.mData[0] = 0x0;
+      g_1570e20[0] = a; }
+    { SP::cDataSerializerGeneric a;
+      a.mpStaticFieldName = "mMineState"; a.mId = 0x052aae70;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)FUN_00692ca0;
+      a.mpReadFunc = (SerReadFn)FUN_00c7e9f0_0; a.mpWriteFunc = (SerWriteFn)FUN_00cd44e0_0;
+      a.mpReadStringFunc = (SerStringFn)FUN_00c2e4e0_0; a.mpWriteStringFunc = (SerStringFn)FUN_00692fb0_0;
+      a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_1; a.mpReserved38 = (void*)FUN_00b1fbf0_2;
+      a.mData[0] = 0x4;
+      g_1570e20[1] = a; }
+}
 
 // globals this file uses, with the values the game starts with
 namespace Simulator { AttrSlot cCommodityNode_sAttributes[15]; }  // 0x01570a60

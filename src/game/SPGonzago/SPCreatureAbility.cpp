@@ -7,6 +7,7 @@
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cCombatant.h"
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -110,7 +111,6 @@ struct IVtblSlot8 {
     virtual cSpatialObject* Slot8();                 // 0x08, no stack arguments
 };
 struct NounMgr {
-    void* GetCurrentTerrainSphere();             // 0x00f67d90
 };
 struct Community {
     void* GetLeader();                           // 0x00c00650
@@ -255,7 +255,6 @@ struct cCreatureBase {
     void  FUN_00c03c20(int a);                               // 0x00c03c20
     void  FUN_00c03190(unsigned int a, unsigned int b, float c, int d, int e, int f, int g); // 0x00c03190
     int   FUN_00c0c120();                                    // 0x00c0c120
-    int   FUN_00c0c130();                                    // 0x00c0c130
     void  SetSprinting(int on);                              // 0x00c1ad10
     void  SetStealthed(int a, int b);                        // 0x00c1aed0
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
@@ -299,7 +298,6 @@ struct cAbilityItem {
     unsigned char mByte51;                     // 0x51
 };
 struct cAbilityOwner {
-    int GetFileCount();                        // 0x008e7f80
 };
 struct SpatialVec {
     void** mpBegin;                            // +0x00
@@ -336,7 +334,6 @@ struct AbilityCreature {
     float          mRangeE58;                  // 0xe58
     unsigned char  FUN_00c0e0c0(int id);       // 0x00c0e0c0
     unsigned char  FUN_00c0c0e0();             // 0x00c0c0e0
-    int            FUN_00c22dc0();             // 0x00c22dc0
 };
 struct cGameNounManager_s00d1_f650 {
 };
@@ -429,7 +426,7 @@ void* __cdecl FUN_00d1e610(void)
 // @ 0x00d1e670
 void __cdecl FUN_00d1e670(void)
 {
-    Sphere* s = (Sphere*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    Sphere* s = (Sphere*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (s) {
         s->FUN_00c77320(0x5ff7927);
         s->FUN_00c77320(0x5ff7928);
@@ -592,7 +589,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     // ---- 0x0d, 0x52 : stealth toggle ------------------------------------
     case 0x0d:
     case 0x52: {
-        if (self->FUN_00c0c130() != 0) {
+        if (((SP::cSPCreatureBase*)self)->IsStealthed() != 0) {
             self->SetStealthed(0, 0);
             cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
@@ -612,8 +609,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x10: {
         ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
-        cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+        SP::cTerrainSphere* sphere =
+            ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fa);
         return;
     }
@@ -694,8 +691,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x1e: case 0x1f: case 0x20: case 0x21:
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
-        cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+        SP::cTerrainSphere* sphere =
+            ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fe);
         if (((SP::cSPCreatureBase*)self)->GetTargetObject() == 0)
             break;
@@ -965,7 +962,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                     ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                     return 15;
                 }
-                int      tool = ((AbilityCreature*)found)->FUN_00c22dc0();
+                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
                 unsigned want;
                 if (tool == 4)
                     want = 3;
@@ -1007,12 +1004,12 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                 void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
                 if (other == 0)
                     continue;
-                if (((cAbilityOwner*)other)->GetFileCount() == 2)
+                if (((SP::cCombatant*)other)->GetDamageState() == 2)
                     continue;
                 CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
                 if (model->mTypeId1d8 != 0x5218bb3u)
                     continue;
-                int      tool = ((AbilityCreature*)found)->FUN_00c22dc0();
+                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
                 unsigned want;
                 if (tool == 1)
                     want = 0;
@@ -1082,7 +1079,7 @@ void F_d1fe00(unsigned int abilitySlot)
                     continue;
                 if (found->mpModelBC->mTypeId1d8 != 0xb46e8803u)
                     continue;
-                int      tool = found->FUN_00c22dc0();
+                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
                 unsigned want;
                 if (tool == 4)
                     want = 3;
@@ -1124,11 +1121,11 @@ void F_d1fe00(unsigned int abilitySlot)
                 void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
                 if (other == 0)
                     continue;
-                if (((cAbilityOwner*)other)->GetFileCount() == 2)
+                if (((SP::cCombatant*)other)->GetDamageState() == 2)
                     continue;
                 if (found->mpModelBC->mTypeId1d8 != 0x5218bb3u)
                     continue;
-                int      tool = found->FUN_00c22dc0();
+                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
                 unsigned want;
                 if (tool == 1)
                     want = 0;
@@ -1193,7 +1190,7 @@ float F_d200a0(int range)
         AbilityCreature* found = (AbilityCreature*)((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
         if (found == 0)
             continue;
-        int tool = found->FUN_00c22dc0() - 1;
+        int tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool() - 1;
         if ((unsigned)tool > 5)
             continue;
         if (target != tool)

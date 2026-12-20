@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -240,12 +241,14 @@ static t_symbol gGensymScratch;
 extern "C" t_text*   pd_checkobject_00a4a1c0(void* x) throw(...);                                           // 0x00a4a1c0
 extern "C" void      pd_bind(t_gobj* x, t_symbol s) throw(...);                                    // 0x00a67620
 extern "C" void      sys_vgui_00a671b0(t_gobj* x, t_symbol s) throw(...);                                  // 0x00a671b0
-void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 0x00a487f0
-void      pd_typedmess(t_text* x, t_symbol s, int argc, t_atom* argv);       // 0x00a48100
-void*     zgetfn(t_gobj* x, t_symbol s);                                     // 0x00a488d0
+void      pd_vmess(t_class** x, t_symbol s, const char* fmt, ...);           // 0x00a487f0
+void      pd_typedmess(t_class** x, t_symbol s, int argc, t_atom* argv);     // 0x00a48100
+void*     zgetfn(t_class** x, t_symbol s);                                    // 0x00a488d0
+// An EAPd object starts with its class pointer; these APIs take that pointer typed as t_class**.
+typedef t_class** t_pd_ptr;
+static __forceinline t_pd_ptr asPd(t_gobj* x) { return (t_pd_ptr)x; }
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
 extern "C" void      pd_send_symbol(t_symbol dest, t_symbol s) throw(...);                         // 0x00a67250
-t_symbol* gensym(t_symbol* out, const char* name);                           // 0x00a675f0
 t_symret gensym(const char* name);                                           // the same function, returning by value
 
 t_binbuf* binbuf_new();                                                      // 0x00a46c20
@@ -381,7 +384,7 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
     }
     {
         t_symbol* sp = gensym(&scratch, "editmode");
-        pd_vmess(glist_getcanvas(gl), *sp, "i", 1);
+        pd_vmess(asPd(glist_getcanvas(gl)), *sp, "i", 1);
     }
     a.a_type = A_SYMBOL;
     a.a_w.a_symbol = *gensym(&scratch, "comment");
@@ -452,7 +455,7 @@ void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
         EA::Audio::Eapd::binbuf_addtext(b, 1, argv);
     {
         t_symbol sym = *gensym(&gGensymScratch, "editmode");
-        pd_vmess(gl, sym, "i", 1);
+        pd_vmess(asPd(gl), sym, "i", 1);
     }
     glist_noselect(gl);
     int lx = 0, ly = 0;
@@ -976,7 +979,7 @@ void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
     outlet_new(x, x->a_atom.a_type == A_FLOAT ? s_float : s_symbol);
     inlet_new(x, x, s_, s_);
     t_symbol em;
-    pd_vmess(glist, *gensym(&em, "editmode"), "i", 1);
+    pd_vmess(asPd(glist), *gensym(&em, "editmode"), "i", 1);
     glist_noselect(glist);
     int lx = 0, ly = 0;
     EA::Audio::Eapd::canvas_getlastxy(glist, &lx, &ly);
@@ -1082,10 +1085,10 @@ int text_click(t_text* x, t_glist* glist, int xpos, int ypos, int shift, int alt
     if (type == T_OBJECT) {
         t_symbol tmp;
         t_symbol* s = gensym(&tmp, "click");
-        if (zgetfn(x, *s) == 0)
+        if (zgetfn(asPd(x), *s) == 0)
             return 0;
         if (doit != 0) {
-            pd_vmess(x, *s, "fffff", (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
+            pd_vmess(asPd(x), *s, "fffff", (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
             return 1;
         }
     }
@@ -1112,7 +1115,7 @@ void text_save(t_text* x, t_binbuf* b)
     if (type == T_OBJECT) {
         t_symbol* s = gensym(&tmp, "saveto");
         bool useSaveTo = false;
-        if (zgetfn(x, *s) != 0) {
+        if (zgetfn(asPd(x), *s) != 0) {
             if (x->g_pd != gpCanvasClass ||
                 (!canvas_isopen((t_glist*)x) && !canvas_istable((t_glist*)x))) {
                 useSaveTo = true;
@@ -1274,7 +1277,7 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
             vec2[0].a_type == A_SYMBOL && !strcmp(vec2[0].a_w.a_symbol.mpName, "pd")) {
             t_symbol tmp;
             t_symbol* s = gensym(&tmp, "rename");
-            pd_typedmess(x, *s, natom2 - 1, vec2 + 1);
+            pd_typedmess(asPd(x), *s, natom2 - 1, vec2 + 1);
             binbuf_free(x->te_binbuf);
             x->te_binbuf = b;
         }

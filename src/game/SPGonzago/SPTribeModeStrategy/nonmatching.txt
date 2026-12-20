@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+00cd8070  1285  complete (all 21 message cases); same calls/order, frame and slots; cl keeps the shared hut/pop-destroyed tail in the other case and 16-aligns the two loops (original does not) [flags /O2 /MD /Gy /TP /arch:SSE /fp:fast]
 00cde2f0 466 FUN_00cde2f0: size 704 vs 693; equiv UNSUPPORTED (only 0/400 inputs valid; fault(read)=178, fault(write)=115, fake-arity=90)
 00cdcf70 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00cdcb10 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /GS-

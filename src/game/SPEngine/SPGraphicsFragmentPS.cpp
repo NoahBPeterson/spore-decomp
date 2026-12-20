@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
@@ -67,7 +68,6 @@ namespace IO {
 bool __cdecl WriteUint32(IStream* s, const uint32_t* v, uint32_t count, int endian);  // 0x0093aa70
 bool __cdecl WriteUint16(IStream* s, const uint16_t* v, uint32_t count, int endian);  // 0x0093a9d0
 bool __cdecl WriteCString(IStream* s, const char* p, int count, int endian);          // 0x0093adb0
-bool __cdecl ReadInt32(IStream* s, void* p, int n, int endian);                       // 0x0093a780
 bool __cdecl ReadBytes(IStream* s, void* p, unsigned n);                              // 0x0093a6c0
 }
 }
@@ -108,7 +108,7 @@ struct FragDecl {
   uint16_t mSourceID;    // +0x12
   uint16_t mNumConst;    // +0x14
   uint16_t mOffset;      // +0x16
-  uint32_t mFlags;       // +0x18
+  int32_t mFlags;       // +0x18
 
   FragDecl() {
     mDecl.mpBegin = g_emptyStr;
@@ -201,25 +201,25 @@ struct OwnedString8 : eastl::string8 {
 };
 
 struct cPixelFragmentInfo {
-  uint32_t mFlags;           // +0x00
+  int32_t mFlags;           // +0x00
   OwnedString8 mStr1;        // +0x04
   OwnedString8 mStr2;        // +0x14
   FragDeclVector mDecls;     // +0x24
   uint32_t mField30;         // +0x30
   uint32_t mField34;         // +0x34
-  uint32_t mField38;         // +0x38
-  uint32_t mField3C;         // +0x3c
+  int32_t mField38;         // +0x38
+  int32_t mField3C;         // +0x3c
   uint8_t mField40;          // +0x40
   uint8_t mField41;          // +0x41
   uint16_t mField42;         // +0x42
   ImgRef mImage;             // +0x44
-  uint32_t mField48;         // +0x48
-  uint32_t mField4C;         // +0x4c
-  uint32_t mField50;         // +0x50
-  uint32_t mField54;         // +0x54
-  uint32_t mField58;         // +0x58
-  uint32_t mField5C;         // +0x5c
-  uint32_t mField60;         // +0x60
+  int32_t mField48;         // +0x48
+  int32_t mField4C;         // +0x4c
+  int32_t mField50;         // +0x50
+  int32_t mField54;         // +0x54
+  int32_t mField58;         // +0x58
+  int32_t mField5C;         // +0x5c
+  int32_t mField60;         // +0x60
 
   cPixelFragmentInfo();                                       // 0x006fafe0
   cPixelFragmentInfo(int) : mFlags(0) {
@@ -263,8 +263,8 @@ struct PSEntry {
   uint32_t mTick;            // +0x24
   int mCount;                // +0x28
   FragDecl* mpFrag[32];      // +0x2c
-  uint32_t mFlags0[32];      // +0xac
-  uint32_t mFlags;           // +0x12c
+  union { uint32_t mFlags0[32]; int32_t mFlags0I[32]; };  // +0xac
+  int32_t mFlags;           // +0x12c
 };
 
 struct PSTable {
@@ -1158,7 +1158,7 @@ extern "C" void ReadShaderCache(EA::IO::IStream* s) throw(...)
   int n = (int)(g_psTable.mpEnd - g_psTable.mpBegin);
   for (int i = 0; i < n; i++) {
     PSEntry* e = &g_psTable.mpBegin[i];
-    unsigned sz;
+    int32_t sz;
     EA::IO::ReadBytes(s, e, 0x20);
     EA::IO::ReadInt32(s, &sz, 1, 0);
     e->mpPS = 0;
@@ -1177,7 +1177,7 @@ extern "C" void ReadShaderCache(EA::IO::IStream* s) throw(...)
       EA::IO::ReadInt32(s, &decls[j].mFlags, 1, 0);
       e->mpFrag[j] = &decls[j];
     }
-    EA::IO::ReadInt32(s, e->mFlags0, e->mCount, 0);
+    EA::IO::ReadInt32(s, e->mFlags0I, e->mCount, 0);
     EA::IO::ReadInt32(s, &e->mFlags, 1, 0);
   }
 }
@@ -1249,21 +1249,21 @@ void ReadFragmentTable(EA::IO::IStream* io)
     EA::IO::ReadBytes(io, &rec->mField41, 1);
     EA::IO::ReadInt32(io, &rec->mFlags, 1, 0);
 
-    uint32_t n1 = 0;
+    int32_t n1 = 0;
     if (EA::IO::ReadInt32(io, &n1, 1, 0) != 0)
       ReadIntoStringField(io, rec->mStr1, n1);
 
-    uint32_t n2 = 0;
+    int32_t n2 = 0;
     if (EA::IO::ReadInt32(io, &n2, 1, 0) != 0)
       ReadIntoStringField(io, rec->mStr2, n2);
 
-    uint32_t cnt = 0;
+    int32_t cnt = 0;
     EA::IO::ReadInt32(io, &cnt, 1, 0);
     rec->mDecls.resize(cnt);
     if (cnt != 0) {
       FragDecl* elem = rec->mDecls.mpBegin;
       for (uint32_t k = 0; k < cnt; ++k, ++elem) {
-        uint32_t ln = 0;
+        int32_t ln = 0;
         if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
           ReadIntoStringField(io, elem->mDecl, ln);
         EA::IO::ReadUint16(io, &elem->mDataID, 1, 0);
@@ -1300,7 +1300,7 @@ void ReadFragmentTable(EA::IO::IStream* io)
     EA::IO::ReadInt32(io, &rec->mField60, 1, 0);
 
     if ((rec->mFlags & 2) != 0) {
-      uint32_t hl = 0;
+      int32_t hl = 0;
       EA::IO::ReadInt32(io, &hl, 1, 0);
       char* dst;
       char* dstEnd;

@@ -15,6 +15,7 @@ extern "C" char g_146cbc8[];
 extern "C" char g_146cbb8[];
 extern "C" char g_146cb50[];
 extern "C" char g_146c56c[];
+extern "C" char g_013f94d4[];            // 0x013f94d4
 
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -29,6 +30,7 @@ extern "C" char g_146c56c[];
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseOStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cCombatant.h"
 #include "SP/cInterCityRoad.h"
@@ -539,7 +541,6 @@ class cSpatialObject_s00c8_c9d0 {
 public:
     cSpatialObject_s00c8_c9d0();                                   // 0x00c89630
     virtual ~cSpatialObject_s00c8_c9d0();                          // 0x00c8a420
-    bool Write(cOutStream* pStream);                    // 0x00c88a90
     void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
@@ -637,11 +638,6 @@ inline const T& tMax(const T& a, const T& b)
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float DAT_01471064;      // 0x01471064
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, void* pData, unsigned int uCount, int nFlags);
-}
-}
 struct IOObject {
 virtual void  v00();
 virtual void v01();
@@ -649,9 +645,14 @@ virtual void v02();
 virtual void v03();
 virtual void  v04();
 virtual void v05();
-    virtual void* v06();                 // +0x18 -> EA::IO stream
+    virtual EA::IO::IStream* v06();      // +0x18 -> EA::IO stream
     virtual void  v07();                 // +0x1c -> finish hook
     virtual IOObject* v08();             // +0x20 -> reader/writer
+};
+// a 3-vector read as three 32-bit ints by EA::IO::ReadInt32
+union Vector3Ints {
+    Vector3     mVector;
+    int32_t     mInts[3];
 };
 struct Vec0C {
     uint8_t* mBegin;                     // +0x00
@@ -789,21 +790,39 @@ extern "C" void*   copy_refs_005f4e10(void* pFirst, void* pLast, void* pOut) thr
 extern const Vector3  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
-// 0x00c40150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c40150/s00c40150.cpp
-void* cInteractiveOrnamentCast(void* pObject, void* pType)
+struct C_00c3f850_s00c40150 { int FUN_00c3f850(unsigned int); };  // 0x00c3f850
+
+// @ 0x00c40150
+extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int a4)
 {
-    if (pType == (void*)0x13f94d4) {
-        if (pObject != nullptr)
-            return (uint8_t*)pObject + 0x5c;
-        return nullptr;
+    int t1000;
+    int t6;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    t1000 = (int)((int)(a4));
+    if (t1000 != (int)g_013f94d4) {
+        if (t1000 != (int)60969241) {
+            if (t1000 != (int)137786407) {
+                *(int*)&(a4) = (int)(t1000);
+                t6 = (int)((C_00c3f850_s00c40150*)((int)(self)))->FUN_00c3f850((unsigned int)((int)(a4)));
+                return (int)(t6);
+            }
+            if ((int)(self) != (int)0) {
+                t1002 = (int)((int)(self) + (int)304);
+                return (int)(t1002);
+            }
+        } else {
+            t1003 = (int)((int)(self));
+            return (int)(t1003);
+        }
+    } else if ((int)(self) != (int)0) {
+        t1004 = (int)((int)(self) + (int)368);
+        return (int)(t1004);
     }
-    if (pType == (void*)0x3a25119)
-        return pObject;
-    if (pType != (void*)0x8367427)
-        return CastHitSphereBase(pObject);
-    if (pObject != nullptr)
-        return (uint8_t*)pObject + 0x4c;
-    return nullptr;
+    t1005 = (int)((int)0);
+    return (int)(t1005);
 }
 
 // @ 0x00c40200
@@ -997,6 +1016,102 @@ void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
     }
 }
 
+struct Key_s00c40ab0 { u32 w[3]; };                                  // 0x0c bytes
+struct SpVecKey_s00c40ab0 {                                          // eastl vector of Key
+    Key_s00c40ab0* mBegin;
+    Key_s00c40ab0* mEnd;
+    Key_s00c40ab0* mCap;
+    void DoInsertKey(Key_s00c40ab0* pos, const Key_s00c40ab0* v);    // 0x004e3e10
+};
+struct PropList_s00c40ab0 {
+    bool  Has(i32 hash);
+    void* Find(i32 hash);
+    void  Reserve(i32 hash, i32* count, void** data);
+};
+struct Prop_s00c40ab0 {
+    i32 GetInt();
+    u8  GetBool();
+};
+
+// @ 0x00c40ab0
+u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 a, u32 b)
+{
+    if (!cInteractableObject_s00c4_04c0::InitFromDefinition(def, a, b))
+        return 0;
+    PropList_s00c40ab0* props = *(PropList_s00c40ab0**)((u8*)def + 0xc);
+    if (!props->Has(0x3a39c47))
+        return 0;
+    void* propObj = props->Find(0x3a39c47);
+    uint16_t kind = *(uint16_t*)((u8*)propObj + 0x12);
+    void* keyObj;
+    if (kind == 9 || kind == 0x10) {
+        if ((*(u8*)((u8*)propObj + 0x10) & 0x30) != 0)
+            keyObj = *(void**)propObj;
+        else
+            keyObj = (kind != 0) ? propObj : 0;
+    } else {
+        keyObj = (void*)0x15d1160;
+    }
+    FUN_00c3f9a0(*(void**)keyObj);
+
+    switch (mType_110) {
+    case 1:
+    case 3:
+        mState_88 = 2;
+        break;
+    case 2:
+        mState_88 = 1;
+        break;
+    case 6:
+        mState_88 = 4;
+        break;
+    }
+
+    if (props->Has(0x3cc94df)) {
+        i32 v = ((Prop_s00c40ab0*)props->Find(0x3cc94df))->GetInt();
+        mLifetime_240 = v * 1000;
+        if (mLifetime_240 <= 0)
+            mFlags_238 &= 0xfffffffd;
+        else
+            mFlags_238 |= 2;
+    }
+    if (props->Has(0x3cc9447)) {
+        u8 v = ((Prop_s00c40ab0*)props->Find(0x3cc9447))->GetBool();
+        if (v == 0)
+            mFlags_84 |= 0x200;
+        else
+            mFlags_84 &= 0xfffffdff;
+    }
+    if (props->Has(0x553ecca)) {
+        mByte_a3 = ((Prop_s00c40ab0*)props->Find(0x553ecca))->GetBool();
+    }
+    if (props->Has((i32)0xe0361a31)) {
+        i32 count = 0;
+        void* data = 0;
+        props->Reserve((i32)0xe0361a31, &count, &data);
+        SpVecKey_s00c40ab0* vec = (SpVecKey_s00c40ab0*)&mKeys_24c;
+        i32 i = 0;
+        i32 off = 0;
+        while (i < count) {
+            Key_s00c40ab0* src = (Key_s00c40ab0*)(off + (u8*)data);
+            Key_s00c40ab0* end = vec->mEnd;
+            if (end < vec->mCap) {
+                vec->mEnd = (Key_s00c40ab0*)((u8*)end + 0xc);
+                if (end != 0) {
+                    end->w[0] = src->w[0];
+                    end->w[1] = src->w[1];
+                    end->w[2] = src->w[2];
+                }
+            } else {
+                vec->DoInsertKey(end, src);
+            }
+            i++;
+            off += 0xc;
+        }
+    }
+    return 1;
+}
+
 // @ 0x00c68e30
 cMovableDestructibleOrnament::cMovableDestructibleOrnament()
 {
@@ -1050,11 +1165,12 @@ bool cTotemPole::Write(cOutStream* pStream)
 {
     TotemWriteUint32_c8d330(pStream->v20()->v18(), 0x055cf8e3);
     tVarListBlock_c8d330 frame;
-    bool bOk = cGameData_s00c8_c9d0::Write(pStream) && cSpatialObject_s00c8_c9d0::Write(pStream);
+    bool bOk = cGameData_s00c8_c9d0::Write(pStream)
+        && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write((SP::cIObjectDatabaseOStream&)*pStream);
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
     {
-        if (((SP::cVarListSerializer*)&frame.mSerializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream))))
+        if (((SP::cVarListSerializer&)frame.mSerializer).Serialize((SP::cIObjectDatabaseOStream&)*pStream))
             return true;
     }
     return false;
@@ -1164,26 +1280,26 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
     pVec->erase(pVec->mBegin, pVec->mEnd);
     typedef IOObject* (__thiscall* GetReaderMethod)(IOObject*);
     GetReaderMethod getReader = (*(GetReaderMethod**)pStream)[8];
-    unsigned int nCount = 0;
+    int32_t nCount = 0;
     IOObject* pReader = getReader(pStream);
-    void* pIO = pReader->v06();
+    EA::IO::IStream* pIO = pReader->v06();
     EA::IO::ReadInt32(pIO, &nCount, 1, 0);
     pVec->DoResize(nCount);
     for (unsigned int i = 0; i < nCount; ++i) {
-        Vector3 tmp;
+        Vector3Ints tmp;
         IOObject* pElementReader = pStream->v08();
-        void* pElementIO = pElementReader->v06();
-        EA::IO::ReadInt32(pElementIO, &tmp, 3, 0);
+        EA::IO::IStream* pElementIO = pElementReader->v06();
+        EA::IO::ReadInt32(pElementIO, tmp.mInts, 3, 0);
         Vector3* pSlot = (Vector3*)pVec->mEnd;
         if (pSlot < (Vector3*)pVec->mCap) {
             pVec->mEnd = (uint8_t*)(pSlot + 1);
             if (pSlot != 0) {
-                pSlot->x = tmp.x;
-                pSlot->y = tmp.y;
-                pSlot->z = tmp.z;
+                pSlot->x = tmp.mVector.x;
+                pSlot->y = tmp.mVector.y;
+                pSlot->z = tmp.mVector.z;
             }
         } else {
-            pVec->DoInsertValue((uint8_t*)pSlot, tmp);
+            pVec->DoInsertValue((uint8_t*)pSlot, tmp.mVector);
         }
     }
     pStream->v07();
@@ -1290,25 +1406,53 @@ __declspec(noinline) void Vec0C::resize(unsigned int n, const Vector3& rValue)
     erase(mBegin + n * 12, mEnd);
 }
 
-// 0x00c8deb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8deb0/s00c8deb0.cpp
-void __fastcall TP_RemoveOwner(TotemPole* pSelf)
+struct il2c_vc0_s00c8deb0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct C_005f3680_s00c8d { void FUN_005f3680(unsigned int, unsigned int); };  // 0x005f3680
+extern "C" int __cdecl FUN_005f4e10(...);                                     // 0x005f4e10
+struct C_00c8b2e0_s00c8deb0 { void FUN_00c8b2e0(); };                         // 0x00c8b2e0
+
+// @ 0x00c8deb0
+extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
 {
-    MWModel** pBegin = pSelf->mModels.mBegin;
-    MWModel** pEnd = pSelf->mModels.mEnd;
-    MWModel** pNewEnd = (MWModel**)copy_refs_005f4e10(pEnd, pEnd, pBegin);
-    pSelf->mModels.DestroyValues(pNewEnd, pSelf->mModels.mEnd);
-    unsigned int nCount = (unsigned int)(pEnd - pBegin);
-    pSelf->mModels.mEnd -= nCount;
-    {
-        void* pOwner = *(void**)((char*)pSelf + 0x2c);
-        if (pOwner != 0) {
-            *(void**)((char*)pSelf + 0x2c) = 0;
-            typedef void (__thiscall *ReleaseFn)(void*);
-            void** pVtbl = *(void***)pOwner;
-            ((ReleaseFn)pVtbl[1])(pOwner);
-        }
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1031;
+    t1005 = (int)((int)(self));
+    t1006 = (int)(*(int*)((char*)(t1005) + 264));
+    t1007 = (int)(*(int*)((char*)(t1005) + 268));
+    t1008 = (int)(t1005 + (int)264);
+    t1009 = (int)FUN_005f4e10((unsigned int)(t1007), (unsigned int)(t1007), (unsigned int)(t1006));
+    t1012 = (int)(*(int*)((char*)(t1008) + 4));
+    t1013 = (int)(t1008);
+    ((C_005f3680_s00c8d*)(t1013))->FUN_005f3680((unsigned int)(t1009), (unsigned int)(t1012));
+    t1017 = (int)(t1007 - t1006);
+    t1018 = (int)(t1017 >> (int)2);
+    t1019 = (int)(-t1018);
+    t1020 = (int)(t1019 + t1019);
+    t1021 = (int)(t1020 + t1020);
+    *(int*)((char*)(t1008) + 4) += t1021;
+    t1022 = (int)(*(int*)((char*)(t1005) + 44));
+    if (t1022 != (int)0) {
+        *(int*)((char*)(t1005) + 44) = (int)((int)0);
+        ((il2c_vc0_s00c8deb0*)(t1022))->s1();
     }
-    ((Simulator::cSpatialObject*)&pSelf->mSpatial)->sub_b2e0();
+    t1031 = (int)(t1005 + (int)52);
+    ((C_00c8b2e0_s00c8deb0*)(t1031))->FUN_00c8b2e0();
+    return;
 }
 
 // @ 0x00c8df10
@@ -1322,30 +1466,95 @@ bool TotemPole::PostDataLoad(unsigned int nID)
     return bRet;
 }
 
-// 0x00c8df60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8df60/s00c8df60.cpp
-void __fastcall TP_ResetModels(SpatialBody* pSelf)
+struct il2c_vc0_s00c8df60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51();
+    virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55();
+    virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63();
+    virtual void s64(); virtual void s65(); virtual void s66(); virtual void s67();
+    virtual void s68(); virtual void s69(); virtual void s70(); virtual void s71();
+    virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75();
+    virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83();
+    virtual void s84(); virtual void s85(); virtual void s86(); virtual void s87();
+    virtual void s88(); virtual void s89(); virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc1_s00c8df60 {
+    virtual void s0();
+    virtual void s1();
+};
+struct C_00c898f0_s00c8df60 { void FUN_00c898f0(); };                 // 0x00c898f0
+
+// @ 0x00c8df60
+extern "C" void __fastcall FUN_00c8df60(char* self, int edx_unused)
 {
-    ModelList* pList = &pSelf->mModels;
-    for (MWModel** p = pSelf->mModels.mBegin; p != pSelf->mModels.mEnd; ++p) {
-        MWModel* pModel = *p;
-        if (pModel != 0) {
-            ((void(__thiscall*)(void*, int))(*(void***)pModel)[0x16c / 4])(pModel, 0);
-            void* pOwner = pModel->mpOwner;
-            if (pOwner != 0) {
-                pModel->mpOwner = 0;
-                typedef void (__thiscall *ReleaseFn)(void*);
-                ((ReleaseFn)(*(void***)pOwner)[1])(pOwner);
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1008;
+    int v_l4;
+    int t1009;
+    int t1010;
+    int t1016;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1027;
+    int t1028;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1039;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 216));
+    t1006 = (int)(*(int*)((char*)(t1004) + 212));
+    t1008 = (int)(t1004 + (int)212);
+    v_l4 = (int)(t1005);
+    if (t1006 != t1005) {
+        do {
+            t1009 = (int)(*(int*)((char*)(t1006)));
+            if (t1009 != (int)0) {
+                t1010 = (int)(*(int*)((char*)(t1009)));
+                ((il2c_vc0_s00c8df60*)(t1010))->s91((int)(t1009), (int)((int)0));
+                t1016 = (int)(*(int*)((char*)(t1009) + 100));
+                if (t1016 != (int)0) {
+                    *(int*)((char*)(t1009) + 100) = (int)((int)0);
+                    ((il2c_vc1_s00c8df60*)(t1016))->s1();
+                }
             }
-        }
+            t1006 = (int)(t1006 + (int)4);
+        } while (t1006 != v_l4);
     }
-    {
-        MWModel** pB = pList->mBegin;
-        MWModel** pE = pList->mEnd;
-        MWModel** pW = (MWModel**)copy_refs_005f4e10(pE, pE, pB);
-        pList->DestroyValues(pW, pList->mEnd);
-        pList->mEnd = (MWModel**)((char*)pList->mEnd + ((char*)pB - (char*)pE));
-    }
-    ((cSO*)pSelf)->funcA4h();
+    t1022 = (int)(*(int*)((char*)(t1008)));
+    t1023 = (int)(*(int*)((char*)(t1008) + 4));
+    t1024 = (int)FUN_005f4e10((unsigned int)(t1023), (unsigned int)(t1023), (unsigned int)(t1022));
+    t1027 = (int)(*(int*)((char*)(t1008) + 4));
+    t1028 = (int)(t1008);
+    ((C_005f3680_s00c8d*)(t1028))->FUN_005f3680((unsigned int)(t1024), (unsigned int)(t1027));
+    t1032 = (int)(t1023 - t1022);
+    t1033 = (int)(t1032 >> (int)2);
+    t1034 = (int)(-t1033);
+    t1035 = (int)(t1034 + t1034);
+    t1036 = (int)(t1035 + t1035);
+    *(int*)((char*)(t1008) + 4) += t1036;
+    t1039 = (int)(t1004);
+    ((C_00c898f0_s00c8df60*)(t1039))->FUN_00c898f0();
+    return;
 }
 
 // @ 0x00c8e000
@@ -1396,6 +1605,113 @@ unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
         pSelf->mbFlag_74 = 1;
     }
     return 1;
+}
+
+namespace Simulator {
+
+struct Attribute
+{
+    const char* name;            // 0x00
+    uint32_t id;                 // 0x04
+    uint32_t offset;             // 0x08
+    int field_0C;                // 0x0c  (not initialized by the initializer)
+    int field_10;                // 0x10
+    int field_14;                // 0x14
+    void* pCurrentObject;        // 0x18
+    void* setDefaultFunction;    // 0x1c
+    void* offsetFunction;        // 0x20
+    void* readFunction;          // 0x24
+    void* writeFunction;         // 0x28
+    void* readTextFunction;      // 0x2c
+    void* writeTextFunction;     // 0x30
+    void* validateFunction;      // 0x34
+    void* toXmlFunction;         // 0x38
+};
+
+} // namespace Simulator
+
+extern Simulator::Attribute g_1573d38[6];   // 0x01573d38
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572810_1();
+void __cdecl FUN_00572810_2();
+void __cdecl FUN_00572810_3();
+void __cdecl FUN_00572810_4();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_006930b0_0();
+void __cdecl FUN_006930b0_1();
+void __cdecl FUN_006930b0_2();
+void __cdecl FUN_006930b0_3();
+void __cdecl FUN_006930b0_4();
+void __cdecl FUN_00694fc0_0();
+void __cdecl FUN_00694fc0_1();
+void __cdecl FUN_00694fc0_2();
+void __cdecl FUN_00694fc0_3();
+void __cdecl FUN_00694fc0_4();
+void __cdecl FUN_00ac8050_0();
+void __cdecl FUN_00ac88f0_0();
+void __cdecl FUN_00ac88f0_1();
+void __cdecl FUN_00ac88f0_2();
+void __cdecl FUN_00ac88f0_3();
+void __cdecl FUN_00ac88f0_4();
+void __cdecl FUN_00aca060_0();
+void __cdecl FUN_00acbb80();
+void __cdecl FUN_00b1fbf0();
+void __cdecl FUN_00b6f550_0();
+void __cdecl FUN_00bca960_0();
+void __cdecl FUN_00c2e4e0_0();
+
+// @ 0x01339a30
+void FUN_01339a30()
+{
+    { Simulator::Attribute a;
+      a.name = "mRadius"; a.id = 0x03e82d14;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x238;
+      g_1573d38[0] = a; }
+    { Simulator::Attribute a;
+      a.name = "mMinScreenSize"; a.id = 0x03e82d15;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_1;
+      a.readTextFunction = (void*)FUN_006930b0_1; a.writeTextFunction = (void*)FUN_00694fc0_1;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x23c;
+      g_1573d38[1] = a; }
+    { Simulator::Attribute a;
+      a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00ac88f0_2;
+      a.readTextFunction = (void*)FUN_006930b0_2; a.writeTextFunction = (void*)FUN_00694fc0_2;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x240;
+      g_1573d38[2] = a; }
+    { Simulator::Attribute a;
+      a.name = "mMinDistance"; a.id = 0x03e82d17;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_3; a.writeFunction = (void*)FUN_00ac88f0_3;
+      a.readTextFunction = (void*)FUN_006930b0_3; a.writeTextFunction = (void*)FUN_00694fc0_3;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x244;
+      g_1573d38[3] = a; }
+    { Simulator::Attribute a;
+      a.name = "mMaxDistance"; a.id = 0x03e82d18;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_4; a.writeFunction = (void*)FUN_00ac88f0_4;
+      a.readTextFunction = (void*)FUN_006930b0_4; a.writeTextFunction = (void*)FUN_00694fc0_4;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x248;
+      g_1573d38[4] = a; }
+    { Simulator::Attribute a;
+      a.name = "mpDelegate"; a.id = 0x03e82d19;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)FUN_00ac8050_0;
+      a.offset = 0x24c;
+      g_1573d38[5] = a; }
 }
 
 // globals this file uses, with the values the game starts with

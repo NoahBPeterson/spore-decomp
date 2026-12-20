@@ -502,33 +502,129 @@ void CInput::F_ccfc20(void* arg)
         operator delete[](vec.mpBegin);
 }
 
-// 0x00ccfcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ccfcf0/s00ccfcf0.cpp
-void CInput::F_ccfcf0(void* vec, int key, void* a, void* b)
+// @ 0x00ccfcf0
+extern "C" void __fastcall FUN_00ccfcf0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
 {
-    if (((CMgr*)this)->M_e9b0(vec, key, a, b) != 0)
-        return;
-
-    F_ccfc20((void*)key);
-
-    switch (key) {
-    case 0:  { RecordEvent2(GetRecorderState(), 0xa1f51624); return; }
-    case 1:  { RecordEvent2(GetRecorderState(), 0xcfd23998); return; }
-    case 2:  { RecordEvent2(GetRecorderState(), 0x35988437); return; }
-    case 5:  { RecordEvent2(GetRecorderState(), 0x0cc04a90); return; }
-    case 7:  { RecordEvent2(GetRecorderState(), 0x0b14abee); return; }
-    case 8:  case 15: { RecordEvent2(GetRecorderState(), 0x53eb2296); return; }
-    case 9:  case 21: { RecordEvent2(GetRecorderState(), 0x2f154034); return; }
-    case 10: { RecordEvent2(GetRecorderState(), 0xf3991445); return; }
-    case 11: { RecordEvent2(GetRecorderState(), 0xbfc0a391); return; }
-    case 12: { RecordEvent2(GetRecorderState(), 0xebf31cbe); return; }
-    case 13: { RecordEvent2(GetRecorderState(), 0x3c9af58a); return; }
-    case 14: { RecordEvent2(GetRecorderState(), 0xebb53b1a); return; }
-    case 20: { RecordEvent2(GetRecorderState(), 0xc30c84c5); return; }
-    case 24: { RecordEvent2(GetRecorderState(), 0x76796a51); return; }
-    case 25: { RecordEvent2(GetRecorderState(), 0x92bcb575); return; }
-    case 26: { RecordEvent2(GetRecorderState(), 0xf1cc1ac4); return; }
-    case 27: { RecordEvent2(GetRecorderState(), 0x8a8e072b); }
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1015;
+    int t1023;
+    int t1031;
+    int t1039;
+    int t1047;
+    int t1055;
+    int t1063;
+    int t1071;
+    int t1079;
+    int t1087;
+    int t1095;
+    int t1103;
+    int t1111;
+    int t1119;
+    int t1127;
+    int t1135;
+    int t1143;
+    t1000 = (int)((int)(a16));
+    t1001 = (int)((int)(a4));
+    t1003 = (int)((int)(a8));
+    t1006 = (int)((int)(self));
+    t1007 = (int)((int)(a12));
+    t1008 = (int)((int)(t1006));
+    t1009 = (int)((CMgr*)(t1008))->M_e9b0((void*)(t1001), (int)(t1003), (void*)(t1007), (void*)(t1000));
+    if (t1009 == (int)0) {
+        t1012 = (int)(t1006);
+        ((CInput*)(t1012))->F_ccfc20((void*)(t1003));
+        switch ((unsigned int)(t1003)) {
+          case 3:
+          case 4:
+          case 6:
+          case 16:
+          case 17:
+          case 18:
+          case 19:
+          case 22:
+          case 23:
+            return;
+          case 0:
+            t1015 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-1577773532)), (unsigned int)(t1015));
+            return;
+          case 1:
+            t1023 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-808306280)), (unsigned int)(t1023));
+            return;
+          case 2:
+            t1031 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)899187767), (unsigned int)(t1031));
+            return;
+          case 5:
+            t1039 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)213928592), (unsigned int)(t1039));
+            return;
+          case 7:
+            t1047 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)185904110), (unsigned int)(t1047));
+            return;
+          case 8:
+          case 15:
+            t1055 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)1407918742), (unsigned int)(t1055));
+            return;
+          case 9:
+          case 21:
+            t1063 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)789921844), (unsigned int)(t1063));
+            return;
+          case 10:
+            t1071 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-208071611)), (unsigned int)(t1071));
+            return;
+          case 11:
+            t1079 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-1077894255)), (unsigned int)(t1079));
+            return;
+          case 12:
+            t1087 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-336388930)), (unsigned int)(t1087));
+            return;
+          case 13:
+            t1095 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)1016788362), (unsigned int)(t1095));
+            return;
+          case 14:
+            t1103 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-340444390)), (unsigned int)(t1103));
+            return;
+          case 20:
+            t1111 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-1022589755)), (unsigned int)(t1111));
+            return;
+          case 24:
+            t1119 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)1987668561), (unsigned int)(t1119));
+            return;
+          case 25:
+            t1127 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-1833126539)), (unsigned int)(t1127));
+            return;
+          case 26:
+            t1135 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-238282044)), (unsigned int)(t1135));
+            return;
+          case 27:
+            t1143 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)((int)(-1970403541)), (unsigned int)(t1143));
+          default:
+            break;
+        }
     }
+    return;
 }
 
 // @ 0x00ccff40

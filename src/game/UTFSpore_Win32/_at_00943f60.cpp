@@ -25,6 +25,22 @@ class Mutex { public:
 };
 }}
 
+// eastl::FixedString<64>::assign(const char*) (retail 0x00943570) is defined in HTTPClient.cpp.
+// No src/game/include header declares this class, so declare it here exactly as the definer does.
+namespace eastl {
+template <int N>
+struct FixedString {
+    char* mpBegin;                 // +0x00
+    char* mpEnd;                   // +0x04
+    char* mpCapacity;              // +0x08
+    int   mnAllocPad;              // +0x0c
+    char* mpSelf;                  // +0x10
+    char  mBuffer[N];              // +0x14
+
+    FixedString* assign(const char* s);   // 0x00943570
+};
+}
+
 namespace EA { namespace Internet {
 
 extern const int kLockTimeout;        // 0x0143F214
@@ -144,36 +160,12 @@ struct sso_string {
     void DeallocateSelf();                             // 0x00919a40
 };
 
-struct StrStub {
-    char* mpBegin;                 // +0x00
-    char* mpEnd;                   // +0x04
-    char* mpCapacity;              // +0x08
-    int   mPad0c;                  // +0x0c
-    char* mpSelf;                  // +0x10
-    char  mBuffer[0x40];           // +0x14 (total 0x54)
-
-    void init() {
-        char* b = mBuffer;
-        mpSelf = b;
-        mpEnd = b;
-        mpBegin = b;
-        mpCapacity = b + 0x40;
-        *b = 0;
-    }
-    void Destroy() {
-        char* b = mpBegin;
-        if ((int)(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
-            operator_delete__(b);
-    }
-    StrStub* assign(const char* s);   // 0x00943570
-};
-
 }  // namespace eastl
 
 typedef eastl::basic_string<char>         HeapString;
 typedef eastl::sso_string<0x200>          SsoString200;
 typedef eastl::sso_string<0x10>           SsoString10;
-typedef eastl::StrStub                    HeaderString;
+typedef ::eastl::FixedString<0x40>        HeaderString;
 
 extern "C" void* __cdecl eastl_allocate(u32 size, const char* name, int a, int b,
                                         const char* file, int line);   // 0x00f473a0

@@ -9,6 +9,8 @@ extern "C" char g_14996d4[];
 #include <math.h>
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
+#include "SP/cGameNounManager.h"
+#include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 namespace SP { class cPropertyList; }
@@ -45,10 +47,6 @@ virtual void q7();
     virtual bool GetProperty(uint id, void** out);       // +0x24
 };
 using SP::cPropertyList;
-bool GetPropertyAsIntArray(cPropertyList* list, uint id, int* count, int** data);       // 0x006a07d0
-struct cEmpire;
-struct Tribe { };                    // 0x00fe42a0
-struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
 extern "C" void* SpaceGameGet() throw(...);                                   // 0x01002bd0
 struct VtableDtor2 {
     virtual void e00();
@@ -129,7 +127,7 @@ int cSPSpaceEconomyTuning::GetTradeCaptureOfferPrice(int index)
     cPropertyList* pl = mPropList;
     int  count = 0;
     int* data = 0;
-    if (GetPropertyAsIntArray(pl, 0x55565b4, &count, &data))
+    if (SP::GetPropertyAsInt32Array(pl, 0x55565b4, &count, &data))
         return data[index];
     return 0;
 }
@@ -226,7 +224,7 @@ extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...)
 {
     float value = DAT_01485720;
     if (props) {
-        int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
+        int tribe = ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
         float a = 0.0f;
         float b = 0.0f;
         float* dataA = 0;
@@ -280,7 +278,7 @@ int cSPSpaceEconomyTuning::GetPeaceOfferPrice(int index, cEmpire* e)
     cPropertyList* pl = mPropList;
     int  count = 0;
     int* data = 0;
-    if (GetPropertyAsIntArray(pl, 0x5655ab5, &count, &data)) {
+    if (SP::GetPropertyAsInt32Array(pl, 0x5655ab5, &count, &data)) {
         void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         float scaled = (float)data[index] * f;

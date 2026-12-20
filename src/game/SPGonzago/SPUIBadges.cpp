@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 #include "EA/Allocator/GlobalOperators.h"
 struct VObj;
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
@@ -20,8 +24,7 @@ extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
-void* __cdecl FUN_00bfc5f0(void* self);                // 0x00bfc5f0 cGameData::SetGameDataOwner2
+extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);          // 0x01002bd0 SP::SpaceGameGet
 s32   __cdecl FUN_00fe4150(void* self, void* noun);    // 0x00fe4150 cSPBadgeManager::GetBadgeState
 void* __cdecl FUN_00fe41c0(void* self, void* noun);    // 0x00fe41c0 cSPBadgeManager::GetReplacement
 void* __cdecl FUN_00fe47a0(void* self, void* noun, void* a);  // 0x00fe47a0 GetBadgeDescription
@@ -43,8 +46,6 @@ namespace SP { void* __cdecl MissionUI(); }                          // 0x00b3d3
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
 s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
-void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
-u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0
 void  __cdecl FUN_00c77bf0(void* self, u32 id);        // 0x00c77bf0
 void* __cdecl FUN_0067caf0();                          // 0x0067caf0 SP::GameViewB
 void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::AddLayer
@@ -54,7 +55,6 @@ void  __cdecl FUN_00666630(void* self, void* a, void* b);  // 0x00666630 CFeed::
 void __fastcall FUN_010634b0(void* self, void* edx, void* w, int key, int unused); // 0x010634b0
 void __fastcall FUN_010635d0(void* self);              // 0x010635d0
 void __fastcall FUN_01063740(void* self, void* edx, int id); // 0x01063740
-void* __cdecl FUN_00435ed0(void* a, u32 b);            // 0x00435ed0 KillSetiEffects
 void __fastcall FUN_01063a10(void* self, void* edx, void* arg1);
 extern char g_01400244[];  // 0x01400244
 extern char g_015b8fa0[];  // 0x015b8fa0
@@ -137,7 +137,7 @@ void* __fastcall FUN_01063360(void* self, void* /*edx*/)
 void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int /*unused*/)
 {
   (void)self;
-  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  void* tribe = SpaceGameGet()->GetPlayerTribe();
   int first = ((int (__thiscall*)(void*, int, int))FUN_00fe45f0)(tribe, key, 0);
   u32 n = ((u32 (__thiscall*)(void*, int))FUN_00fe4660)(tribe, key);
   u32 half = n < 5 ? (5 - n) >> 1 : 0;
@@ -175,7 +175,7 @@ void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int /*
 void __fastcall FUN_010635d0(void* self)
 {
   char* p = (char*)self;
-  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  void* tribe = SpaceGameGet()->GetPlayerTribe();
   u8 flag = 1;
   for (int off = 0; off < 0x28; off += 4) {
     void* item = ((void* (__thiscall*)(void*, void*))FUN_00662960)(
@@ -232,7 +232,7 @@ void __fastcall FUN_01063740(void* self, void* /*edx*/, int id)
   void* w2 = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fc9978, true);
   (*(void (__thiscall**)(void*, int, int))((char*)*(void**)w2 + 0x7c))(w2, 1, 1);
 
-  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  void* tribe = SpaceGameGet()->GetPlayerTribe();
   void* wImg = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fc9a70, true);
   BadgeResKey key;
   FUN_00807bb0(wImg,
@@ -294,8 +294,8 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
   char* p = (char*)self;
   void* noun = arg1;
 
-  void* game = SpaceGameGet();
-  void* badges = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(game);
+  SP::cGameNounManager* game = SpaceGameGet();
+  void* badges = game->GetPlayerTribe();
 
   void* used = (*(void* (__thiscall**)(void*))(*(void***)noun + 0x1c / 4))(noun);
   void* key = used;
@@ -409,8 +409,8 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
     } else {
       soundKey = 0;
     }
-    FUN_00435ed0((void*)0x806318da, (u32)soundKey);
-    void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+    RecordEvent2(0x806318da, (u32)soundKey);
+    void* tribe = SpaceGameGet()->GetPlayerTribe();
     if (tribe == 0) {
       return false;
     }
@@ -510,9 +510,9 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
         srv, h, 0xb3d53f95);
   }
 
-  char* sphere = (char*)((void* (__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
+  cHashTableD* sphere = (cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
   if (sphere != 0) {
-    if (((u8 (__thiscall*)(void*, u32))FUN_00c772c0)(sphere, 0x65e5039) == 0) {
+    if (sphere->Contains(0x65e5039) == 0) {
       ((void(__thiscall*)(void*, u32))FUN_00c77bf0)(sphere, 0x65e5039);
       BadgeResKey key;
       key.instanceID = 0x38536a10;

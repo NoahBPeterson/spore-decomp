@@ -579,6 +579,7 @@ struct AutoRefCount {
     u32  mPtr;
     void operator=(void* p);
 };
+#pragma pack(push, 1)
 struct OrderSub39 {
     u32          mField00;                 // +0x39 +0x00
     u8           pad_04[0xc];
@@ -597,6 +598,7 @@ struct OrderRec {
     u32          mField7c;                 // +0x7c
     u8           pad_80[0x2c];
 };
+#pragma pack(pop)
 struct BehaviorStimuli {
     u32   mField00;                        // +0x00
     void* mField04;                        // +0x04
@@ -731,6 +733,8 @@ extern f32 g_scale15;  // 0x014007f4
 extern f32 g_1473c70;
 extern f32 g_1486110;
 extern f32 g_14774d0;
+extern i32 g_15d1164;                       // 0x015d1164
+struct ObjR_s00da84f0 { u8 pad_00[0x08]; i32 mField08; };
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
@@ -1206,6 +1210,28 @@ f32 FUN_00da8430(Creature* p)
         }
     }
     return 0.0f;
+}
+
+// @ 0x00da84f0
+long double FUN_00da84f0(Creature* p)
+{
+    OrderRec* q = p->mpAgentOrders->FirstPending();
+    if (q == 0 || q->mField00 != 0x16)
+        return 0;
+    OrderSub39* r = &q->mSub39;
+    u16 s = r->mField12;
+    i32* src;
+    if (s == 10 || s == 0x10) {
+        if ((r->mByte10 & 0x30) != 0)
+            src = (i32*)r->mField00;
+        else
+            src = (s != 0) ? (i32*)r : (i32*)0;
+    } else {
+        src = &g_15d1164;
+    }
+    ObjR_s00da84f0* o = (ObjR_s00da84f0*)p->V_b4((void*)*src);
+    bool on = o != 0 && o->mField08 == 0x39;
+    return on ? _HK_REAL_ONE : 0.0f;
 }
 
 // @ 0x00da8580

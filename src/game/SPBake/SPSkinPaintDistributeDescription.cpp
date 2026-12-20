@@ -13,17 +13,7 @@ extern "C" double __cdecl cos(double);
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "EA/RefCountTemplate.h"
-namespace EA {
-template <>
-class RefCountTemplate<int> {
- public:
-  RefCountTemplate() : mRefCount(0) {}
-  virtual ~RefCountTemplate() {}
-  int AddRef();
-  int Release();
-  int mRefCount;
-};
-}  // namespace EA
+template struct EA::RefCountTemplate<int>;
 #include "EA/IO/IStream.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -81,7 +71,7 @@ inline void operator delete(void*, void*) {}
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void operator delete(void* p);                                           // 0x00f47380
+void operator delete(void* p) throw();                                   // 0x00f47380
 
 bool ReadInt32(IStream* s, int32_t* p, uint32_t count, int endian);             // 0x0093a780
 bool ReadUint32(IStream* s, uint32_t* p, uint32_t count, int endian);           // 0x0093a780
@@ -350,7 +340,6 @@ struct cSPSkinPaintDistributeEffectCommand
     cSPSkinPaintDistributeDescription mDesc;        // +0x38
     EffectString mDescName;                         // +0x8c
     cSPSkinPaintDistributeEffectCommand();
-    ~cSPSkinPaintDistributeEffectCommand();
     void OnRegister(cIParser* parser, ArgScriptStateBase* state);
     virtual void Execute(cArguments* args);
     virtual void OnEndBlock(bool error);
@@ -393,7 +382,7 @@ struct cSPSkinPaintDistributeInlineCommand : EA::ArgScript::cCommandT<EA::Swarm:
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...);    // defined at 0x005302b0
 IStream* WriteString(IStream* stream, EffectString* str);   // defined at 0x005305c0
-void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistributeDescription* d); // defined at 0x005300d0
+extern "C" void __cdecl FUN_005300d0(int, int, int); // defined at 0x005300d0
 void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescription* d);            // defined at 0x00530310
 
 // @ 0x0052e9d0
@@ -401,7 +390,7 @@ cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* str
 {
     cSPSkinPaintDistributeDescription* const p =
         new ("Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription();
-    ReadDistributeDescription(stream, version, p);
+    FUN_005300d0((int)stream, version, (int)p);
     return p;
 }
 
@@ -409,6 +398,15 @@ cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* str
 cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
 {
 }
+
+// @ 0x0052ec00
+// (compiler-generated destructor of the retail vptr base; forced out of line the same way)
+#pragma auto_inline(off)
+void rwForceEmit_RefCountTemplate_int_dtor(EA::RefCountTemplate<int>* p)
+{
+    p->~RefCountTemplate<int>();
+}
+#pragma auto_inline(on)
 
 // @ 0x0052ec20
 void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription* d, IStream* stream)
@@ -432,6 +430,18 @@ void cSPSkinPaintDistributeEffectCommand::OnRegister(cIParser* parser, ArgScript
                     new ("ArgScript/SPSkinPaintDistributeLimit", 0, 0, 0, 0) cSPSkinPaintDistributeLimitCommand());
     RegisterCommand(kDistributeRegionKeyword,
                     new ("ArgScript/SPSkinPaintDistributeRegion", 0, 0, 0, 0) cSPSkinPaintDistributeRegionCommand());
+}
+
+// @ 0x0052ef40
+void cSPSkinPaintDistributeParticleCommand::Execute(cArguments* args)
+{
+    const char* const* ppArgs = args->MainArguments(1);
+    EA::Swarm::cEffectsParser* pEffects = mState->mState;
+    int result = pEffects->FindComponent(ppArgs[0], 0x26);
+    if (result < 0)
+        throw cError("unknown particle type '%s'\n", ppArgs[0]);
+    else
+        mState->mDesc.mParticleDescId = result;
 }
 
 // @ 0x0052efc0
@@ -648,9 +658,14 @@ cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription(
 }
 
 // @ 0x0052fd80
-cSPSkinPaintDistributeEffectCommand::~cSPSkinPaintDistributeEffectCommand()
+// cSPSkinPaintDistributeEffectCommand destructor (implicit): the forcing function below makes the compiler emit it out
+// of line. A user-written ~X() {} would add an entry vtable store that retail lacks.
+#pragma auto_inline(off)
+void rwForceEmit_cSPSkinPaintDistributeEffectCommand_dtor(cSPSkinPaintDistributeEffectCommand* p)
 {
+    p->~cSPSkinPaintDistributeEffectCommand();
 }
+#pragma auto_inline(on)
 
 // @ 0x0052fe20
 void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
@@ -685,35 +700,66 @@ void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
     }
 }
 
-// 0x005300d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005300d0/s005300d0_lifted.cpp
-void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistributeDescription* d)
+// Machine-shaped frame and call targets of the byte-exact retail reader (lifted from
+// match/slices/s005300d0/s005300d0_lifted.cpp).  Kept verbatim: the packed scratch frame and
+// the integer temporaries are what make cl emit retail's exact instruction stream.
+struct il2c_vc0_s005300d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+extern "C" void __cdecl FUN_005302b0(...);
+struct C_00530b70_s005300d0 { void FUN_00530b70(unsigned int); };
+struct C_00530c80_s005300d0 { int FUN_00530c80(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0093a780(...);
+extern "C" int __cdecl FUN_0093ac80(...);
+#pragma pack(push, 1)
+struct Fr0_005300d0 {
+    int v_l76;
+    int v_l72;
+    int dead0[8];
+    int v_l36;
+    int dead1[5];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+// @ 0x005300d0
+extern "C" void __cdecl FUN_005300d0(int a4, int a8, int a12)
 {
-    ReadString_005302b0(stream, &d->mEffect);
-    ReadInt32(stream, &d->mParticleDescId, 1, 0);
-    ReadFloat32(stream, &d->mSpacing, 1, 0);
-    ReadUint32(stream, &d->mLimit, 1, 0);
-    ReadUint32(stream, &d->mRegionFlags, 1, 0);
-    ReadFloat32(stream, &d->mBackCutoff, 1, 0);
-    ReadFloat32(stream, &d->mBellyCutoff, 1, 0);
-    stream->Read(&d->mSpineRange.x, 8);
-    EA::IO::ReadBool8(stream, &d->mInvertRegions);
-    EA::IO::ReadBool8(stream, &d->mCenterOnly);
-    EA::IO::ReadBool8(stream, &d->mExtraCover);
-    EA::IO::ReadBool8(stream, &d->mNonRandom);
-    if (version < 2) {
-        d->mParticleSelect.erase(d->mParticleSelect.mpBegin, d->mParticleSelect.mpEnd);
-        d->mParticleSelectIndependent = false;
+    Fr0_005300d0 fb;
+    FUN_005302b0((unsigned int)a4, (unsigned int)(a12 + 8));
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 24), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 28), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 32), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 36), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 40), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 44), (unsigned int)1, (unsigned int)0);
+    ((il2c_vc0_s005300d0*)a4)->s12(a12 + 48, 8);
+    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 56));
+    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 57));
+    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 58));
+    FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 59));
+    if (a8 < 2) {
+        fb.v_l36 = a12 + 60;
+        ((C_00530c80_s005300d0*)fb.v_l36)->FUN_00530c80((unsigned int)(int)*(int*)(char*)fb.v_l36, (unsigned int)(int)*(int*)((char*)fb.v_l36 + 4));
+        *(unsigned char*)((char*)a12 + 80) = (unsigned char)0;
     } else {
-        int count;
-        ReadInt32(stream, &count, 1, 0);
-        d->mParticleSelect.resize(count);
-        for (int i = 0; i < count; ++i) {
-            ParticleSelectEntry* p = d->mParticleSelect.mpBegin + i;
-            ReadInt32(stream, &p->first, 1, 0);
-            ReadFloat32(stream, &p->second, 1, 0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(int)&fb.v_l8, (unsigned int)1, (unsigned int)0);
+        ((C_00530b70_s005300d0*)(a12 + 60))->FUN_00530b70((unsigned int)fb.v_l8);
+        fb.v_l12 = 0;
+        for (; fb.v_l12 < fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+            fb.v_l72 = (int)(int)((int)*(int*)((char*)a12 + 60) + (fb.v_l12 << 3));
+            FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l72, (unsigned int)1, (unsigned int)0);
+            fb.v_l76 = (int)(int)((int)((int)*(int*)((char*)a12 + 60) + (fb.v_l12 << 3)) + 4);
+            FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l76, (unsigned int)1, (unsigned int)0);
         }
-        EA::IO::ReadBool8(stream, &d->mParticleSelectIndependent);
+        FUN_0093ac80((unsigned int)a4, (unsigned int)(a12 + 80));
     }
+    return;
 }
 
 // @ 0x005302b0

@@ -33,7 +33,7 @@ struct t_symbol {
 using EA::Audio::Eapd::t_symbol;
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
-int class_addmethod(void* c, void* fn, ...);
+namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0); } } }  // 0x00a48a30
 extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
 extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
 void* outlet_new(void* x, const char* type, void* sel);
@@ -95,8 +95,7 @@ byte loadbang_setup()
                                         0, 0x28, 8, 0);
     byte ok = (g_loadbangClass_16756a8 != 0) & 1;
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "loadbang");
-    ok = ok & class_addmethod(g_loadbangClass_16756a8, (void*)bang_bang,
-                              (void*)s2->s_name, s2->s_thing, 0);
+    ok = ok & EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)g_loadbangClass_16756a8, (void*)bang_bang, *s2, 0);
     return ok;
 }
 
@@ -226,8 +225,7 @@ byte cputime_setup()
     byte ok = (g_cputimeClass_167569c != 0) & 1;
     ok = ok & FUN_00a47f10(g_cputimeClass_167569c, (void*)cputime_bang);
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "bang2");
-    ok = ok & class_addmethod(g_cputimeClass_167569c, (void*)cputime_bang2,
-                              (void*)s2->s_name, s2->s_thing, 0);
+    ok = ok & EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)g_cputimeClass_167569c, (void*)cputime_bang2, *s2, 0);
     return ok;
 }
 

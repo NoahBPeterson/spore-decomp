@@ -12,6 +12,7 @@
 #include "SP/cSPEditorHandle.h"
 #include "SP/cSPEditorHandleDeform.h"
 #include "SP/cSPEditorTrianglePinningInfo.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
@@ -25,8 +26,6 @@ void operator delete[](void*);  // 0x00f47380
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
 };
-struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPEditorTuning; }
@@ -114,7 +113,7 @@ virtual void v18();
     cMWModel* mOverdrawModel;              // +0x18
     char pad1c[0x34];
 
-    int Init(cSPEditorBlock* block, bool b, u32 a, u32 c);   // 0x47db30 (returns self)
+    void Init(cSPEditorBlock* block, bool b, u32 a, u32 c);  // 0x47db30
 };
 struct cSPEditorBlock {
     char pad0[0x10];
@@ -200,7 +199,6 @@ static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 extern Vector3* Vec3_Sub(Vector3* out, void* a, void* b);                       // FUN_0041db10
 extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
 extern Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);              // FUN_0047ff90
-extern Vector3* Vec3_Normalize(Vector3* out, Vector3* v);                          // FUN_00436ce0
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -329,52 +327,99 @@ struct MatOut {
 };
 // ---- items of slice s00481f00 end
 
-// 0x0047fa30: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047fa30/s0047fa30.cpp
-void* __fastcall cSPEditorHandleDeform_Ctor(cSPEditorHandle* self)
+// ---- byte-exact lifted source from slice s0047fa30 begin
+extern "C" unsigned char g_013ef25c[];  // 0x013ef25c
+extern "C" unsigned char g_013ef270[];  // 0x013ef270
+extern "C" unsigned char g_01471064[];  // 0x01471064
+extern "C" unsigned char g_015d4fd8[];  // 0x015d4fd8
+extern "C" unsigned char g_015d4fdc[];  // 0x015d4fdc
+extern "C" unsigned char g_015d4fe0[];  // 0x015d4fe0
+extern "C" unsigned char g_01667bac[];  // 0x01667bac
+#pragma pack(push, 1)
+struct Fr0_0047fa30 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int dead0[1];
+};
+#pragma pack(pop)
+struct D_0047fa30 { int FUN_0047fa30(); };
+// @ 0x0047fa30
+int D_0047fa30::FUN_0047fa30()
 {
-    cSPEditorHandle_BaseCtor(self);
-    *(void**)self = (void*)0x13ef270;
-    self->mRefCountVft = (void*)0x13ef25c;
-    Transform_Ctor((char*)self + 0x54);
-    cSPEditorHandleDeform_s0047_f520* d = (cSPEditorHandleDeform_s0047_f520*)self;
-    d->mPinningType = 0x95f07f3d;
-    d->mAxisToIgnore = 0;
-    d->mSymmetricHandle = 0;
-    d->mSetPickData = 0;
-    d->mpSoundBegin = 0;
-    d->mpSoundEnd = 0;
-    d->mpSoundCap = 0;
-    d->mpSoundBegin = gEmptyString;
-    d->mpSoundEnd = d->mpSoundBegin;
-    d->mpSoundCap = d->mpSoundBegin + 1;
-    for (int off = 0; off < 3; off++) {
-        Vector3* v = (Vector3*)((char*)d + 0x12c + off * 0xc);
-        v->x = kDeformVec0;
-        v->y = kDeformVec1;
-        v->z = kDeformVec2;
-    }
-    d->mPreviewDelta = kPreviewDelta;
-    TrianglePinningInfo_Ctor((char*)self + 0x188);
-    d->mDoNotPlaceHandle = 0;
-    return self;
+    Fr0_0047fa30 fb;
+    cSPEditorHandle_BaseCtor((void*)(int)this);
+    *(int*)(char*)(int)this = (int)g_013ef270;
+    *(int*)((char*)(int)this + 4) = (int)g_013ef25c;
+    fb.v_l12 = (int)this + 80;
+    Transform_Ctor((void*)(fb.v_l12 + 4));
+    *(int*)((char*)(int)this + 172) = -1779400899;
+    *(int*)((char*)(int)this + 176) = 0;
+    *(int*)((char*)(int)this + 180) = 0;
+    *(unsigned char*)((char*)(int)this + 280) = (unsigned char)0;
+    fb.v_l16 = (int)this + 284;
+    *(int*)(char*)fb.v_l16 = 0;
+    *(int*)((char*)fb.v_l16 + 4) = 0;
+    *(int*)((char*)fb.v_l16 + 8) = 0;
+    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
+    *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
+    fb.v_l20 = (int)this + 300;
+    *(float*)(char*)fb.v_l20 = (float)*(float*)g_015d4fd8;
+    *(float*)((char*)fb.v_l20 + 4) = (float)*(float*)g_015d4fdc;
+    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)g_015d4fe0;
+    fb.v_l24 = (int)this + 312;
+    *(float*)(char*)fb.v_l24 = (float)*(float*)g_015d4fd8;
+    *(float*)((char*)fb.v_l24 + 4) = (float)*(float*)g_015d4fdc;
+    *(float*)((char*)fb.v_l24 + 8) = (float)*(float*)g_015d4fe0;
+    fb.v_l28 = (int)this + 324;
+    *(float*)(char*)fb.v_l28 = (float)*(float*)g_015d4fd8;
+    *(float*)((char*)fb.v_l28 + 4) = (float)*(float*)g_015d4fdc;
+    *(float*)((char*)fb.v_l28 + 8) = (float)*(float*)g_015d4fe0;
+    *(float*)((char*)(int)this + 388) = (float)*(float*)g_01471064;
+    TrianglePinningInfo_Ctor((void*)((int)this + 392));
+    *(unsigned char*)((char*)(int)this + 469) = (unsigned char)0;
+    return (int)this;
 }
+// ---- byte-exact lifted source from slice s0047fa30 end
 
-// 0x0047fc10: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047fc10/s0047fc10.cpp
-void __fastcall cSPEditorHandleDeform_Dtor(cSPEditorHandle* self)
+// ---- byte-exact lifted source from slice s0047fc10 begin
+#pragma pack(push, 1)
+struct Fr0_0047fc10 {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_0047fc10 { void FUN_0047fc10(); };
+// @ 0x0047fc10
+void D_0047fc10::FUN_0047fc10()
 {
-    *(void**)self = (void*)0x13ef270;
-    self->mRefCountVft = (void*)0x13ef25c;
-    cSPEditorHandleDeform_s0047_f520* d = (cSPEditorHandleDeform_s0047_f520*)self;
-    cSPEditorHandleDeform_Shutdown(self);
-    void* held = d->mTriangleInfo.mpRef4;
-    if (held)
-        ((IRefCounted*)held)->Release();
-    if (d->mpSoundCap - d->mpSoundBegin > 1) {
-        if (d->mpSoundBegin)
-            operator delete[](d->mpSoundBegin);
+    Fr0_0047fc10 fb;
+    *(int*)(char*)(int)this = (int)g_013ef270;
+    *(int*)((char*)(int)this + 4) = (int)g_013ef25c;
+    cSPEditorHandleDeform_Shutdown((cSPEditorHandle*)(int)this);
+    fb.v_l8 = (int)this + 396;
+    if ((int)*(int*)(char*)fb.v_l8 != 0) {
+        ((IRefCounted*)(int)*(int*)(char*)fb.v_l8)->Release();
     }
-    cSPEditorHandle_BaseDtor(self);
+    fb.v_l24 = (int)this + 284;
+    if ((int)((int)*(int*)((char*)fb.v_l24 + 8) - (int)*(int*)(char*)fb.v_l24) > 1) {
+        fb.v_l20 = (int)(int)((int)*(int*)((char*)fb.v_l24 + 8) - (int)*(int*)(char*)fb.v_l24);
+        fb.v_l16 = (int)(int)*(int*)(char*)fb.v_l24;
+        if (fb.v_l16 != 0) {
+            fb.v_l12 = fb.v_l16;
+            operator delete[]((void*)fb.v_l12);
+        }
+    }
+    cSPEditorHandle_BaseDtor((void*)(int)this);
+    return;
 }
+// ---- byte-exact lifted source from slice s0047fc10 end
 
 // @ 0x0047fcb0
 void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self)
@@ -449,8 +494,8 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
                     Vector3 dir;
                     *(Vec3POD*)&tmp = *(Vec3POD*)Mat3_TransformDir(&dir, &m.v, (Vector3*)&tmp);
                     {
-                        Vector3 nrm;
-                        mVec12c = *Vec3_Normalize(&nrm, (Vector3*)&tmp);
+                        cSPVector3 nrm;
+                        mVec12c = *Vector3_Normalize(&nrm, (cSPVector3 const*)&tmp);
                     }
                 }
             }

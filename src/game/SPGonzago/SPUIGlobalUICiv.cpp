@@ -1559,6 +1559,83 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, TypedValue<Uint32Type> > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
+// ---- items of slice s00bab8a0 (star-tree lower_bound + recursive node destroy) ----
+#include <intrin.h>
+// Shared stand-ins for the moved functions of slice s00bab8a0 (suffix _s00ba_b8a0).
+extern "C" char g_1466058[];                 // 0x01466058
+extern "C" char g_1466050[];                 // 0x01466050
+extern "C" char g_1466040[];                 // 0x01466040
+extern "C" char g_13eb394[];                 // 0x013eb394
+extern "C" char g_13eb428[];                 // 0x013eb428
+void* EAAlloc_s00ba_b8a0(int nSize, const char* pName, int a, int b, const char* pFile, int nLine); // 0x00f473a0
+void  EAFree_s00ba_b8a0(void* pMem);                                                                 // 0x00f47380
+
+struct VtblObj_s00ba_b8a0 { void C0(); void C1(void*); void C2(void*, void*); char R1(void*); };
+typedef void (VtblObj_s00ba_b8a0::*PMF0_s00ba_b8a0)();
+inline void VCall_s00ba_b8a0(void* pObj, u32 nOff)
+{
+    (((VtblObj_s00ba_b8a0*)pObj)->*(*(PMF0_s00ba_b8a0*)((u8*)*(void**)pObj + nOff)))();
+}
+
+void* LowerBound4_s00ba_b8a0(void* pBegin, void* pEnd, const void* pValue, u8 flag);   // 0x00ba95f0
+int   CompareKey8_s00ba_b8a0(u32 a0, u32 a1, u32 b0, u32 b1);                          // 0x005e9260
+
+struct StarTree_s00ba_b8a0 {
+    void* mpBegin;      // +0x00
+    void* mpEnd;        // +0x04
+    u8    mGap08[0xc];  // +0x08
+    u8    mFlag;        // +0x14
+    void FUN_00bab8a0(void** pRange, const void* pKey);
+};
+
+// @ 0x00bab8a0
+void StarTree_s00ba_b8a0::FUN_00bab8a0(void** pRange, const void* pKey)
+{
+    void* pEnd = mpEnd;
+    void* pNode = LowerBound4_s00ba_b8a0(mpBegin, pEnd, pKey, mFlag);
+    if (pNode != pEnd &&
+        CompareKey8_s00ba_b8a0(((const u32*)pKey)[0], ((const u32*)pKey)[1],
+                               ((u32*)pNode)[0], ((u32*)pNode)[1]) >= 0) {
+        pRange[0] = pNode;
+        pRange[1] = (u8*)pNode + 0x10;
+    } else {
+        pRange[0] = pNode;
+        pRange[1] = pNode;
+    }
+}
+
+struct TreeNode_s00ba_ba60 {
+    TreeNode_s00ba_ba60* mpChild;   // +0x00
+    TreeNode_s00ba_ba60* mpNext;    // +0x04
+    u8        mGap08[0xc];
+    void**    mpElemsBegin; // +0x14
+    void**    mpElemsEnd;   // +0x18
+    u8        mGap1c[0x14];
+    void*     mpBuffer30;   // +0x30
+};
+
+struct TreeNodes_s00ba_ba60 {
+    void FUN_00baba60(TreeNode_s00ba_ba60* pNode);
+};
+
+// @ 0x00baba60
+void TreeNodes_s00ba_ba60::FUN_00baba60(TreeNode_s00ba_ba60* pNode)
+{
+    while (pNode) {
+        FUN_00baba60(pNode->mpChild);
+        if (pNode->mpBuffer30)
+            EAFree_s00ba_b8a0(pNode->mpBuffer30);
+        TreeNode_s00ba_ba60* pNext = pNode->mpNext;
+        for (void** pp = pNode->mpElemsBegin; pp < pNode->mpElemsEnd; ++pp)
+            if (*pp)
+                VCall_s00ba_b8a0(*pp, 0x04);                    // Release
+        if (pNode->mpElemsBegin && ((u32*)pNode->mpElemsBegin)[-1] != 0)
+            EAFree_s00ba_b8a0(pNode->mpElemsBegin);
+        EAFree_s00ba_b8a0(pNode);
+        pNode = pNext;
+    }
+}
+
 // ---- items of slice s00bab8a0 (star manager vector insert) ----
 // Eastl-style vector of 4-byte smart pointers (0x14 bytes incl. allocator); the stand-ins below mirror the
 // slice s00bab8a0's reconstruction of eastl::vector<StarRef>::insert(position, n, value).
@@ -1649,6 +1726,455 @@ struct StarVec {
 void StarVec::FUN_00babb70(void* pPos, u32 n, const void* pValue)
 {
     ((StarVector_s00ba_bb70*)this)->Insert((StarRef_s00ba_bb70*)pPos, n, *(const StarRef_s00ba_bb70*)pValue);
+}
+
+// ---- items of slice s00bab8a0 (star-manager teardown / growth) ----
+#pragma warning(disable: 4189 4244 4311 4312)
+
+// thiscall sub-object / algorithm callees (ecx = the sub-object)
+struct CalleeVec_s00ba_b8a0 {
+    void FUN_00ae6970();                                        // 0x00ae6970
+    void FUN_00d0c930(void* a);                                 // 0x00d0c930
+    void FUN_009a9600(void* a);                                 // 0x009a9600
+    void FUN_006a4950(void* a, void* b);                        // 0x006a4950
+    void FUN_00547e50(void* a, void* b);                        // 0x00547e50
+    void FUN_00ba8340(void* a, void* b);                        // 0x00ba8340
+    void FUN_01038250();                                        // 0x01038250
+    void FUN_00b5b9a0();                                        // 0x00b5b9a0
+    void FUN_004558a0(void* a, void* b);                        // 0x004558a0
+    void FUN_00b96600(void* a, void* b);                        // 0x00b96600
+};
+struct AllocObj_s00ba_b8a0 { void FUN_00c8b640(); };            // 0x00c8b640
+struct cStar_s00ba_c7d0 { cStar_s00ba_c7d0(); };                // 0x00c8b640 (Simulator::cStar::cStar)
+inline void* operator new(size_t, void* p) throw() { return p; }
+#define SUB_s00ba_b8a0(o, off) ((CalleeVec_s00ba_b8a0*)((u8*)(o) + (off)))
+
+void* MemMove_s00ba_b8a0(void* pDst, const void* pSrc, u32 nBytes);    // 0x011e0744
+void* CopyImpl_s00ba_b8a0(void* pFirst, void* pLast, void* pResult);  // 0x006782c0
+void  Free5_s00ba_b8a0(void* a, void* b, void* c, void* d, void* e);   // 0x00571db0
+void* MessageServer_s00ba_b8a0();                                      // 0x006abf00
+void* PropertyServer_s00ba_b8a0();                                     // 0x0067de30
+void* TheManager_s00ba_b8a0();                                         // 0x0067dcd0
+
+// 0x00babd30 -- introsort loop over 12-byte {float,float,uint} triples.
+struct SortTriple_s00ba_bd30 {   // 12 bytes
+    float mKey; float mValue; u32 mIndex;
+    SortTriple_s00ba_bd30(const SortTriple_s00ba_bd30& o) : mKey(o.mKey), mValue(o.mValue), mIndex(o.mIndex) {}
+};
+typedef char (*SortPred12_s00ba_bd30)(const SortTriple_s00ba_bd30*, const SortTriple_s00ba_bd30*);
+SortTriple_s00ba_bd30* __cdecl FUN_00baa810_s00ba_bd30(SortTriple_s00ba_bd30* pBegin, SortTriple_s00ba_bd30* pEnd, SortTriple_s00ba_bd30 pivot, SortPred12_s00ba_bd30 pPred); // 0x00baa810
+void __cdecl FUN_00ba9810_s00ba_bd30(SortTriple_s00ba_bd30* pBegin, SortTriple_s00ba_bd30* pMid, SortTriple_s00ba_bd30* pEnd, SortPred12_s00ba_bd30 pPred); // 0x00ba9810
+
+// @ 0x00babd30
+void FUN_00babd30(SortTriple_s00ba_bd30* pBegin, SortTriple_s00ba_bd30* pEnd, int nDepth, SortPred12_s00ba_bd30 pPred)
+{
+    while (pEnd - pBegin > 0x1c && nDepth > 0) {
+        SortTriple_s00ba_bd30* pMid  = pBegin + (pEnd - pBegin) / 2;
+        SortTriple_s00ba_bd30* pLast = pEnd - 1;
+        const SortTriple_s00ba_bd30* pPivot;
+        if (pPred(pBegin, pMid))
+            pPivot = pPred(pMid, pLast) ? pMid : (pPred(pBegin, pLast) ? pLast : pBegin);
+        else
+            pPivot = pPred(pBegin, pLast) ? pBegin : (pPred(pMid, pLast) ? pLast : pMid);
+        SortTriple_s00ba_bd30* pCut = FUN_00baa810_s00ba_bd30(pBegin, pEnd, *pPivot, pPred);
+        --nDepth;
+        FUN_00babd30(pCut, pEnd, nDepth, pPred);
+        pEnd = pCut;
+    }
+    if (nDepth == 0)
+        FUN_00ba9810_s00ba_bd30(pBegin, pEnd, pEnd, pPred);
+}
+
+// SPVector<AutoRefCount<T>>: erase(first,last) inlined as a CopyImpl call over
+// [last, end), a Release of every element from the copied position to the old
+// end, then "end -= last - first".
+struct RefVec_s00ba_b8a0 {
+    void** pBegin;      // +0x00
+    void** pEnd;        // +0x04
+    void** pCap;        // +0x08
+    void Clear()
+    {
+        void** pB = pBegin;
+        void** pE = pEnd;
+        u32    n  = (u32)(pE - pB);
+        void** pNew = (void**)CopyImpl_s00ba_b8a0(pE, pE, pB);
+        for (void** p = pNew; p < pE; ++p)
+            if (*p)
+                VCall_s00ba_b8a0(*p, 0x04);            // Release
+        pEnd -= n;
+    }
+};
+
+// SPVector<unsigned int>: POD elements, so erase() only copies and rewinds.
+struct U32Vec_s00ba_b8a0 {
+    u32* pBegin;        // +0x00
+    u32* pEnd;          // +0x04
+    u32* pCap;          // +0x08
+    void DoInsertValue(u32* pPos, const u32& value);   // 0x004558a0
+    void Clear()
+    {
+        u32* pB = pBegin;
+        u32* pE = pEnd;
+        u32  n  = (u32)(pE - pB);
+        MemMove_s00ba_b8a0(pB, pE, (u32)(pEnd - pE) * 4);   // copy [last,end) == empty
+        pEnd -= n;
+    }
+};
+
+struct VecRows_s00ba_b8a0 { void** mpBegin; void** mpEnd; void** mpCap; u32 mAlloc[2]; }; // 0x14
+struct Ctr12_s00ba_b8a0   { void* mpA; void* mpB; void* mpC; void* mpD; };                // 0x10
+
+// One grid cell: two smart-pointer vectors at +0x84 and +0x98.
+struct GridElem_s00ba_b8a0 {
+    u8     mGap00[0x84];   // +0x00
+    RefVec_s00ba_b8a0 mVec84;         // +0x84
+    u8     mGap90[0x08];   // +0x90
+    RefVec_s00ba_b8a0 mVec98;         // +0x98
+};
+
+// ---- message-server event plumbing ---------------------------------------
+struct EventKey_s00ba_b8a0 {          // listener/event key passed to the message server
+    void* mpVtbl;          // +0x00  (0x013eb428)
+    u32   mTag;            // +0x04  (0x05220cb8)
+};
+struct EventNode_s00ba_b8a0 {         // intrusive circular-list node
+    EventNode_s00ba_b8a0* pNext;      // +0x00
+    EventNode_s00ba_b8a0* pPrev;      // +0x04
+    void*      pValue;     // +0x08
+};
+struct MsgServer_s00ba_b8a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20();
+    virtual void Query(void* pList, void* pEvent);   // +0x24
+    virtual void Fire(void* pEvent);                 // +0x28
+};
+struct PendingVec_s00ba_b8a0 {        // vector of 12-byte pending entries
+    void* pBegin;          // +0x00
+    void* pEnd;            // +0x04
+    void* pCap;            // +0x08
+};
+struct PendingSource_s00ba_b8a0 {     // the object at Manager::mp224
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20();
+    virtual void Finish();                           // +0x24
+    virtual void s28(); virtual void s2c();
+    virtual void Collect(PendingVec_s00ba_b8a0* pOut, int nFlag);   // +0x30
+    virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void Visit(void* pEntry);                // +0x40
+};
+struct GlobalMgr_s00ba_b8a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void Dispatch(void* pValue, int a, void* pSrc, int b, int c);  // +0x20
+};
+struct PropertyRef_s00ba_b8a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20();
+    virtual char Read(u32 key, void** pOut);         // +0x24
+};
+struct PropertyMgr_s00ba_b8a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20();
+    virtual void s24();                               // +0x24
+    virtual void s28();
+    virtual char Resolve(u32 id, u32 key, void** pOut);   // +0x2c
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44();
+    virtual void Query(u32 key, void** pOut);        // +0x48
+};
+
+// The star-manager.  Only the fields the teardown passes touch are named.
+struct Manager_s00ba_be70 {
+    void*   mpVtbl;         // +0x000
+    void*   mpVtbl4;        // +0x004
+    u8      mGap08[0x14];   // +0x008
+    void*   mpVtbl1c;       // +0x01c
+    Ctr12_s00ba_b8a0   mCtr20;         // +0x020
+    u8      mGap30[0x0c];   // +0x030
+    void*   mpBuf3c;        // +0x03c
+    u8      mGap40[0x10];   // +0x040
+    void*   mpBuf50;        // +0x050
+    u8      mGap54[0x18];   // +0x054
+    void*   mp6c;           // +0x06c
+    void*   mp70;           // +0x070
+    void*   mp74;           // +0x074
+    u8      mGap78[0x28];   // +0x078
+    U32Vec_s00ba_b8a0  mIdsA0;         // +0x0a0
+    u8      mGapAc[0x08];   // +0x0ac
+    void*   mpB4;           // +0x0b4
+    void*   mpB8;           // +0x0b8
+    void*   mpBc;           // +0x0bc
+    void*   mpC0;           // +0x0c0
+    void*   mpC4;           // +0x0c4
+    void**  mpGrid;         // +0x0c8  rows, stride 0x14
+    void**  mpGridEnd;      // +0x0cc
+    u8      mGapD0[0x0c];   // +0x0d0
+    VecRows_s00ba_b8a0 mRowsDc;        // +0x0dc
+    VecRows_s00ba_b8a0 mRowsF0;        // +0x0f0
+    VecRows_s00ba_b8a0 mRows104;       // +0x104
+    VecRows_s00ba_b8a0 mRows118;       // +0x118
+    Ctr12_s00ba_b8a0   mCtr12c;        // +0x12c
+    u8      mGap13c[0x0c];  // +0x13c
+    void*   mp148;          // +0x148
+    void*   mp14c;          // +0x14c
+    Ctr12_s00ba_b8a0   mCtr150;        // +0x150
+    u8      mGap160[0x0c];  // +0x160
+    Ctr12_s00ba_b8a0   mCtr16c;        // +0x16c
+    u8      mGap17c[0x08];  // +0x17c
+    void*   mp184;          // +0x184
+    u8      mGap188[0x08];  // +0x188
+    void*   mp190;          // +0x190
+    Ctr12_s00ba_b8a0   mCtr194;        // +0x194  (only +0x1a0/+0x1a4 used)
+    void*   mp1a4;          // +0x1a4
+    u8      mGap1a8[0x34];  // +0x1a8
+    void*   mp1dc;          // +0x1dc
+    u8      mSub1e0[0x24];  // +0x1e0..+0x203
+    void*   mp204;          // +0x204
+    void*   mp208;          // +0x208
+    void*   mp20c;          // +0x20c
+    u8      mGap210[0x10];  // +0x210
+    void*   mp220;          // +0x220
+    void*   mp224;          // +0x224
+    void*   mp228;          // +0x228
+
+    void FUN_00babe70();
+    void FUN_00bac150();
+    void FUN_00bac3a0();
+    void FUN_00bac620(int v);
+    void* FUN_00bac7d0();
+};
+
+// @ 0x00babe70
+void Manager_s00ba_be70::FUN_00babe70()
+{
+    mpVtbl   = (void*)g_1466058;
+    mpVtbl4  = (void*)g_1466050;
+    mpVtbl1c = (void*)g_1466040;
+    _ReadWriteBarrier();
+
+    if (mp228) VCall_s00ba_b8a0((u8*)mp228 + 4, 0x04);
+    if (mp224) VCall_s00ba_b8a0((u8*)mp224 + 4, 0x04);
+    if (mp220) VCall_s00ba_b8a0(mp220, 0x04);
+
+    SUB_s00ba_b8a0(this, 0x208)->FUN_006a4950(mp208, mp20c);
+    if (mp208 && ((u32*)mp208)[-1] != 0)
+        EAFree_s00ba_b8a0(mp208);
+
+    if (mp204) VCall_s00ba_b8a0((u8*)mp204 + 8, 0x0c);
+
+    SUB_s00ba_b8a0(this, 0x1e0)->FUN_01038250();
+
+    if (mp1dc) VCall_s00ba_b8a0(mp1dc, 0x04);
+    if (mp1a4) VCall_s00ba_b8a0(mp1a4, 0x04);
+    if (mCtr194.mpD) VCall_s00ba_b8a0(mCtr194.mpD, 0x04);
+
+    SUB_s00ba_b8a0(this, 0x184)->FUN_009a9600(mp190);
+
+    SUB_s00ba_b8a0(this, 0x16c)->FUN_00547e50(mCtr16c.mpA, mCtr16c.mpB);
+    if (mCtr16c.mpA)
+        EAFree_s00ba_b8a0(mCtr16c.mpA);
+
+    SUB_s00ba_b8a0(this, 0x150)->FUN_00d0c930(mCtr150.mpD);
+    if (mp14c) VCall_s00ba_b8a0(mp14c, 0x04);
+    if (mp148) VCall_s00ba_b8a0(mp148, 0x04);
+
+    SUB_s00ba_b8a0(this, 0x12c)->FUN_00d0c930(mCtr12c.mpD);
+
+    SUB_s00ba_b8a0(this, 0x118)->FUN_00ae6970();
+    SUB_s00ba_b8a0(this, 0x104)->FUN_00ae6970();
+    SUB_s00ba_b8a0(this, 0xf0)->FUN_00ae6970();
+    SUB_s00ba_b8a0(this, 0xdc)->FUN_00ae6970();
+
+    SUB_s00ba_b8a0(this, 0xc8)->FUN_00ba8340(mpGrid, mpGridEnd);
+    if (mpGrid && ((u32*)mpGrid)[-1] != 0)
+        EAFree_s00ba_b8a0(mpGrid);
+
+    if (mpB4) {
+        void* pB4 = mpB4;
+        mpB4 = 0;
+        Free5_s00ba_b8a0(pB4, mpB8, mpBc, mpC0, mpC4);
+    }
+    if (mIdsA0.pBegin && ((u32*)mIdsA0.pBegin)[-1] != 0)
+        EAFree_s00ba_b8a0(mIdsA0.pBegin);
+
+    if (((int)((u8*)mp74 - (u8*)mp6c) & -2) > 2 && mp6c)
+        EAFree_s00ba_b8a0(mp6c);
+    if (mpBuf50 && ((u32*)mpBuf50)[-1] != 0)
+        EAFree_s00ba_b8a0(mpBuf50);
+    if (mpBuf3c && ((u32*)mpBuf3c)[-1] != 0)
+        EAFree_s00ba_b8a0(mpBuf3c);
+
+    SUB_s00ba_b8a0(this, 0x20)->FUN_009a9600(mCtr20.mpD);
+    mpVtbl1c = (void*)g_13eb394;
+    SUB_s00ba_b8a0(this, 0)->FUN_00b5b9a0();
+}
+
+// @ 0x00bac150
+void Manager_s00ba_be70::FUN_00bac150()
+{
+    EventKey_s00ba_b8a0 event;
+    event.mpVtbl = (void*)g_13eb428;
+    event.mTag   = 0x5220cb8;
+
+    u32 rowOffset = 0;
+    for (u32 i = 0; i < (u32)((int)((u8*)mpGridEnd - (u8*)mpGrid) / 0x14); ++i) {
+        VecRows_s00ba_b8a0* pRow = (VecRows_s00ba_b8a0*)((u8*)mpGrid + rowOffset);
+        for (u32 j = 0; j < (u32)(pRow->mpEnd - pRow->mpBegin); ++j) {
+            GridElem_s00ba_b8a0* pElem = (GridElem_s00ba_b8a0*)pRow->mpBegin[j];
+            pElem->mVec84.Clear();
+            pElem->mVec98.Clear();
+        }
+        rowOffset += 0x14;
+    }
+
+    ((MsgServer_s00ba_b8a0*)MessageServer_s00ba_b8a0())->Fire(&event);
+
+    if (mp224) {
+        PendingVec_s00ba_b8a0 pending;
+        pending.pBegin = 0;
+        pending.pEnd   = 0;
+        pending.pCap   = 0;
+        ((PendingSource_s00ba_b8a0*)mp224)->Collect(&pending, 0);
+        for (u32 k = 0; k < (u32)(((int)((u8*)pending.pEnd - (u8*)pending.pBegin)) / 0xc); ++k)
+            ((PendingSource_s00ba_b8a0*)mp224)->Visit((u8*)pending.pBegin + k * 0xc);
+        ((PendingSource_s00ba_b8a0*)mp224)->Finish();
+        if (pending.pBegin && ((u32*)pending.pBegin)[-1] != 0)
+            EAFree_s00ba_b8a0(pending.pBegin);
+    }
+}
+
+// @ 0x00bac3a0
+void Manager_s00ba_be70::FUN_00bac3a0()
+{
+    EventKey_s00ba_b8a0 event;
+    event.mpVtbl = (void*)g_13eb428;
+    event.mTag   = 0x5220cb8;
+
+    EventNode_s00ba_b8a0 list;
+    list.pNext = &list;
+    list.pPrev = &list;
+
+    ((MsgServer_s00ba_b8a0*)MessageServer_s00ba_b8a0())->Query(&list, &event);
+
+    while (list.pNext != &list) {
+        EventNode_s00ba_b8a0* pNode = list.pNext;
+        ((GlobalMgr_s00ba_b8a0*)TheManager_s00ba_b8a0())->Dispatch(pNode->pValue, 0, mp224, 0, 0);
+        pNode->pPrev->pNext = pNode->pNext;
+        pNode->pNext->pPrev = pNode->pPrev;
+        if (pNode->pValue)
+            VCall_s00ba_b8a0(pNode->pValue, 0x04);             // Release
+        EAFree_s00ba_b8a0(pNode);
+    }
+
+    ((PendingSource_s00ba_b8a0*)mp224)->Finish();
+
+    u32 rowOffset = 0;
+    for (u32 i = 0; i < (u32)((int)((u8*)mpGridEnd - (u8*)mpGrid) / 0x14); ++i) {
+        VecRows_s00ba_b8a0* pRow = (VecRows_s00ba_b8a0*)((u8*)mpGrid + rowOffset);
+        for (u32 j = 0; j < (u32)(pRow->mpEnd - pRow->mpBegin); ++j) {
+            GridElem_s00ba_b8a0* pElem = (GridElem_s00ba_b8a0*)pRow->mpBegin[j];
+            pElem->mVec84.Clear();
+            pElem->mVec98.Clear();
+        }
+        rowOffset += 0x14;
+    }
+
+    ((MsgServer_s00ba_b8a0*)MessageServer_s00ba_b8a0())->Fire(&event);
+
+    ((PendingSource_s00ba_b8a0*)mp224)->Finish();
+
+    EventNode_s00ba_b8a0* pNode = list.pNext;
+    while (pNode != &list) {
+        EventNode_s00ba_b8a0* pNext = pNode->pNext;
+        if (pNode->pValue)
+            VCall_s00ba_b8a0(pNode->pValue, 0x04);             // Release
+        EAFree_s00ba_b8a0(pNode);
+        pNode = pNext;
+    }
+}
+
+// 0x00bac620 -- enumerate the property-id list returned by the property server
+// and grow the +0xa0 vector with one element per id.
+// @ 0x00bac620
+void Manager_s00ba_be70::FUN_00bac620(int nType)
+{
+    U32Vec_s00ba_b8a0& ids = mIdsA0;
+
+    if (ids.pBegin != ids.pEnd)
+        return;                                     // only when the vector is empty
+
+    ids.Clear();
+
+    U32Vec_s00ba_b8a0 props;
+    props.pBegin = 0;
+    props.pEnd   = 0;
+    props.pCap   = 0;
+
+    ((PropertyMgr_s00ba_b8a0*)PropertyServer_s00ba_b8a0())->Query(0xe38475d9, (void**)&props);
+
+    for (u32 i = 0; i < (u32)(props.pEnd - props.pBegin); ++i) {
+        u8  b0 = 0;
+        u8  b1;
+        void* pRef = 0;
+
+        char ok = ((PropertyMgr_s00ba_b8a0*)PropertyServer_s00ba_b8a0())->Resolve(props.pBegin[i], 0xe38475d9, &pRef);
+        if (ok && pRef) {
+            void* pVal;
+            if (((PropertyRef_s00ba_b8a0*)pRef)->Read(0xea288a88, &pVal)
+                && *(u16*)((u8*)pVal + 0x12) == 1) {
+                void* pD = pVal;
+                if (*(u8*)((u8*)pVal + 0x10) & 0x30)
+                    pD = *(void**)pVal;
+                b0 = *(u8*)pD;
+            }
+            void* pVal2;
+            if (((PropertyRef_s00ba_b8a0*)pRef)->Read(0xb57908c6, &pVal2)
+                && *(u16*)((u8*)pVal2 + 0x12) == 1) {
+                void* pD = pVal2;
+                if (*(u8*)((u8*)pVal2 + 0x10) & 0x30)
+                    pD = *(void**)pVal2;
+                b1 = *(u8*)pD;
+            }
+        }
+
+        if (!ok || (b1 == (u8)nType && b0 == 0)) {
+            if (ids.pEnd < ids.pCap) {
+                u32* pSlot = ids.pEnd;
+                ids.pEnd = pSlot + 1;
+                if (pSlot)
+                    *pSlot = props.pBegin[i];
+            } else {
+                ids.DoInsertValue(ids.pEnd, props.pBegin[i]);
+            }
+        }
+
+        if (pRef)
+            VCall_s00ba_b8a0(pRef, 0x04);                      // Release
+    }
+
+    if (props.pBegin && ((u32*)props.pBegin)[-1] != 0)
+        EAFree_s00ba_b8a0(props.pBegin);
+}
+
+// @ 0x00bac7d0
+void* Manager_s00ba_be70::FUN_00bac7d0()
+{
+    void* pObj = new (EAAlloc_s00ba_b8a0(0x50, "Simulator/cStar", 0, 0, 0, 0)) cStar_s00ba_c7d0;
+
+    u8* pVec = (u8*)this + 0x3c;
+    void** __restrict pEnd = *(void***)(pVec + 4);
+    if (pEnd < *(void***)(pVec + 8)) {
+        *(void***)(pVec + 4) = pEnd + 1;
+        if (pEnd)
+            *pEnd = pObj;
+    } else {
+        SUB_s00ba_b8a0(pVec, 0)->FUN_00b96600(pEnd, &pObj);
+    }
+    return pObj;
 }
 
 // @ 0x00bac830

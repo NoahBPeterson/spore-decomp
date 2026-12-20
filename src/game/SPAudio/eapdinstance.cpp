@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include "game/types.h"
 #include <intrin.h>
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
@@ -102,7 +104,6 @@ extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
 extern "C" void      glist_getname(PgSymbol* out, void* glist) throw(...);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
-PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
 extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
@@ -281,6 +282,7 @@ public:
     StlAllocator mAlloc;        // +0x0c
 
     AnyGroup* Init(void* owner);                                     // 0x00a52f70
+    bool      Init(uint32_t* sym, void* a3, void* a4, uint32_t a5);  // 0x00a52ff0
     void      Destroy();                                             // 0x00a52af0
 };
 
@@ -587,7 +589,7 @@ public:
     PatchHashTable* Construct(const FixedHashtableAllocator* name); // 0x00a665f0
     void            PatchMapInit(const char* name);                 // 0x00a666e0
     PatchMapNode**  AllocBuckets(uint32_t n);                       // 0x00a65830
-    PatchMapNode**  Rehash16(uint32_t newCount);                    // 0x00a658b0
+    void            Rehash16(uint32_t newCount);                    // 0x00a658b0
     PatchMapNode*   AllocNode(const CursorValue* value);            // 0x00a65c70
     CursorLink*     InsertIfAbsent(const CursorValue* value);       // 0x00a66170
 };
@@ -605,7 +607,7 @@ public:
 
     void              InstanceMapInit(const char* name);                                             // 0x00a66260
     InstanceMapNode** AllocBuckets20(uint32_t n);                                                    // 0x00a65960
-    InstanceMapNode** Rehash20(uint32_t newCount);                                                   // 0x00a659e0
+    void              Rehash20(uint32_t newCount);                                                   // 0x00a659e0
     void*             Find(InstanceMapIter* out, const uint32_t* key);                               // 0x00a3b2c0
     InstanceMapIter*  EraseNode(InstanceMapIter* out, InstanceMapNode* node, InstanceMapNode** bkt); // 0x00a65b10
 };
@@ -641,70 +643,79 @@ void* FixedPool::AllocPooled()
     return mOverflowAllocator.mpVtbl->Alloc(&mOverflowAllocator, mnNodeSize);
 }
 
-PatchMapNode** PatchHashTable::Rehash16(uint32_t newCount)
+struct PoolLink_s00a658b0 { PoolLink_s00a658b0* mpNext; };
+struct Pool_s00a658b0 {
+    PoolLink_s00a658b0* mpHead;
+    __forceinline void deallocate(void* p)
+    {
+        ((PoolLink_s00a658b0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_s00a658b0*)p;
+    }
+};
+// @ 0x00a658b0
+void PatchHashTable::Rehash16(uint32_t newCount)
 {
-    PatchMapNode** newBuckets = AllocBuckets(newCount);
-    uint32_t i = 0;
-    if (mnBucketCount > i)
-    {
-        do
-        {
-            PatchMapNode* node = mpBucketArray[i];
-            while (node)
-            {
-                uint32_t h = node->mKey % newCount;
-                PatchMapNode* next = node->mpNext;
-                mpBucketArray[i] = next;
-                node->mpNext = newBuckets[h];
-                newBuckets[h] = node;
-                node = mpBucketArray[i];
-            }
-            ++i;
-        } while (i < mnBucketCount);
+    void** const pNewBucketArray = (void**)AllocBuckets(newCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        void* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = *(uint32_t*)pNode % newCount;
+            mpBucketArray[i] = (PatchMapNode*)*(void**)((char*)pNode + 0x10);
+            *(void**)((char*)pNode + 0x10) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
+        }
     }
-    PatchMapNode** old = mpBucketArray;
-    if (mnBucketCount > 1 && old != mAlloc.mpBucketBuffer)
-    {
+    void** const pOld = (void**)mpBucketArray;
+    if (mnBucketCount > 1 && pOld != (void**)mAlloc.mpBucketBuffer) {
         --mAlloc.mnCurrentSize;
-        if (old >= mAlloc.mpPoolBegin && old < mAlloc.mpPoolEnd)
-        {
-            FreeListNode* slot = static_cast<FreeListNode*>(static_cast<void*>(old));
-            slot->mpNext = mAlloc.mpHead;
-            mAlloc.mpHead = slot;
-        }
-        else
-        {
-            mAlloc.mOverflowAllocator.Free(old);
+        if (pOld >= (void**)mAlloc.mpPoolBegin && pOld < (void**)mAlloc.mpPoolEnd) {
+            reinterpret_cast<Pool_s00a658b0*>(&mAlloc.mpHead)->deallocate(pOld);
+        } else {
+            typedef void (__thiscall* Fn)(void*, void*);
+            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, pOld);
         }
     }
-    mpBucketArray = newBuckets;
     mnBucketCount = newCount;
-    return old;
+    mpBucketArray = (PatchMapNode**)pNewBucketArray;
 }
 
-InstanceMapNode** InstanceHashTable::Rehash20(uint32_t newCount)
-{
-    InstanceMapNode** newBuckets = AllocBuckets20(newCount);
-    InstanceMapNode** old = mpBucketArray;
-    if (mnBucketCount > 1 && old != mAlloc.mpBucketBuffer)
+struct PoolLink_s00a659e0 { PoolLink_s00a659e0* mpNext; };
+struct Pool_s00a659e0 {
+    PoolLink_s00a659e0* mpHead;
+    __forceinline void deallocate(void* p)
     {
-        --mAlloc.mnCurrentSize;
-        if (old >= mAlloc.mpPoolBegin && old < mAlloc.mpPoolEnd)
-        {
-            FreeListNode* slot = static_cast<FreeListNode*>(static_cast<void*>(old));
-            slot->mpNext = mAlloc.mpHead;
-            mAlloc.mpHead = slot;
-        }
-        else
-        {
-            mAlloc.mOverflowAllocator.Free(old);
+        ((PoolLink_s00a659e0*)p)->mpNext = mpHead;
+        mpHead = (PoolLink_s00a659e0*)p;
+    }
+};
+// @ 0x00a659e0
+void InstanceHashTable::Rehash20(uint32_t newCount)
+{
+    void** const pNewBucketArray = (void**)AllocBuckets20(newCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        void* pNode;
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = *(uint32_t*)pNode % newCount;
+            mpBucketArray[i] = (InstanceMapNode*)*(void**)((char*)pNode + 0x14);
+            *(void**)((char*)pNode + 0x14) = pNewBucketArray[nNewBucketIndex];
+            pNewBucketArray[nNewBucketIndex] = pNode;
         }
     }
-    mpBucketArray = newBuckets;
+    void** const pOld = (void**)mpBucketArray;
+    if (mnBucketCount > 1 && pOld != (void**)mAlloc.mpBucketBuffer) {
+        --mAlloc.mnCurrentSize;
+        if (pOld >= (void**)mAlloc.mpPoolBegin && pOld < (void**)mAlloc.mpPoolEnd) {
+            reinterpret_cast<Pool_s00a659e0*>(&mAlloc.mpHead)->deallocate(pOld);
+        } else {
+            typedef void (__thiscall* Fn)(void*, void*);
+            ((Fn)(*(void***)&mAlloc.mOverflowAllocator)[3])(&mAlloc.mOverflowAllocator, pOld);
+        }
+    }
     mnBucketCount = newCount;
-    return old;
+    mpBucketArray = (InstanceMapNode**)pNewBucketArray;
 }
 
+// @ 0x00a64f80
 InputHashTableBase* InputHashTableBase::Construct(const StlAllocator* nameSlot)
 {
     mnElementCount          = 0;
@@ -719,6 +730,7 @@ InputHashTableBase* InputHashTableBase::Construct(const StlAllocator* nameSlot)
     return this;
 }
 
+// @ 0x00a65360
 AnyGroup* Instance::CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5)
 {
     (void)a4;
@@ -738,6 +750,12 @@ AnyGroup* Instance::CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5)
         group = 0;
     if (group == 0)
         return group;
+
+    if (!group->Init(sym, a3, a4, a5)) {
+        group->Destroy();
+        mAlloc.Free(group);
+        return 0;
+    }
 
     GroupHashNode pair;
     pair.mKey    = key;
@@ -969,7 +987,7 @@ bool InputChannel::MakeSymbolHandler(const char* name)
 {
     bool ok = false;
     if (mType == 1) {
-        PgSymbol sym;
+        t_symbol sym;
         gensym(&sym, name);
         CallbackManager* sys = FUN_00a67ce0();
         CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolToAll);

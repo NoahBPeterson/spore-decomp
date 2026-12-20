@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -24,29 +25,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 struct t_class;
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {
-    int a_type;                 // +0
-    union {
-        float    w_float;       // +4
-        t_symbol w_symbol;      // +4
-    } a_w;
-};
 }
 }
 }
@@ -146,7 +124,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addmethod3(t_class* c, void* fn, t_symbol name,
+bool class_addmethod(t_class* c, void* fn, t_symbol name,
                       int a1, int a2, int a3);                           // 0xa48ad0
 }
 }
@@ -427,9 +405,9 @@ bool g_function_setup()
     ok &= spFunctionClass != 0;
     ok &= FUN_00a47f30((S_00a47f30*)spFunctionClass, (void*)function_float);
     sym = gensym(&s, "inrange");
-    ok &= class_addmethod3(spFunctionClass, (void*)function_inrange, *sym, 1, 1, 0);
+    ok &= class_addmethod(spFunctionClass, (void*)function_inrange, *sym, 1, 1, 0);
     sym = gensym(&s, "outrange");
-    ok &= class_addmethod3(spFunctionClass, (void*)function_outrange, *sym, 1, 1, 0);
+    ok &= class_addmethod(spFunctionClass, (void*)function_outrange, *sym, 1, 1, 0);
     class_setsavefn(spFunctionClass, (void*)function_save);
     return ok;
 }

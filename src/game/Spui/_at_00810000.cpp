@@ -29,7 +29,9 @@ extern "C" char g_164d858[];
 #include "cSPUILayout.h"
 #include "cSPUIMessageBox.h"
 #include "SP/cString.h"
+#include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include <new>
 #include <math.h>
 #include "EA/Text/LineLayout.h"
@@ -343,8 +345,6 @@ class cSPUILayoutCheat_s0081_24a0 : public CmdBaseCtor { public:
 extern "C" Canvas* SP_Canvas();        // 0x0067dcf0
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct WorldSource { void* GetWorld(); void SetTarget(void*, int); };  // 0x00805070 / 0x00810620
-void* __stdcall FUN_00805070(int);                                     // 0x00805070
 
 extern "C" void  SPUIHelpers_BeginModal(void*, void*, int);            // 0x008099a0
 typedef unsigned int      u32;
@@ -421,7 +421,6 @@ struct CalloutMessageBox {
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
 extern "C" void* StatusDisplay() throw(...);
-extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
     ((void(__thiscall*)(void*))(*(void***)p)[off / 4])(p);
@@ -443,8 +442,11 @@ struct MsgBoxB {
     void* mW1;         // +0x14
     void* mW2;         // +0x18
     void* mW3;         // +0x1c
-    void* mHandler;    // +0x20
-    u32   hA, hB, hC, hD; // +0x24..0x30
+    EA::Messaging::Server* mHandler;    // +0x20
+    EA::Messaging::IHandler* hA;        // +0x24
+    unsigned int const* hB;             // +0x28
+    unsigned int hC;                    // +0x2c
+    int hD;                             // +0x30
     void  teardown();
 };
 struct MsgBoxD {
@@ -546,11 +548,11 @@ struct Str16 {
     u32   pad;      // +0xc
 };
 struct cSPUIMovieRecordUIFull : cSPUIMovieRecordUI {
-    void*      mHandler;       // +0x20
-    void*      mHandlerUser;   // +0x24
-    const u32* mHandlerIds;    // +0x28
-    int        mHandlerCount;  // +0x2c
-    int        mHandlerFlags;  // +0x30
+    EA::Messaging::Server* mHandler;       // +0x20
+    EA::Messaging::IHandler* mHandlerUser; // +0x24
+    unsigned int const* mHandlerIds;       // +0x28
+    unsigned int mHandlerCount;            // +0x2c
+    int        mHandlerFlags;               // +0x30
     u8         b34;            // +0x34
     u8         b35;            // +0x35
     char       pad_36[2];      // +0x36
@@ -590,18 +592,11 @@ static inline char Vb2c(void* p, int off, int a, int b) {
 
 // ---- items of slice s00817cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma float_control(precise, off, push)   // fast-math codegen (inline fsqrt, SSE scalar)
-struct WStr {                       // eastl::basic_string<wchar_t, eastl::allocator>
-    unsigned short* mpBegin;        // +0
-    unsigned short* mpEnd;          // +4
-    unsigned short* mpCapacity;     // +8
-    int             mAllocator;     // +0xc
-};
-WStr* __cdecl WStr_Format(WStr* s, const wchar_t* fmt, ...);   // 0x0041e050
-struct DateTime {
-    u32 mLow;
-    u32 mHigh;
-    void Set(int);                  // 0x0092e3d0
-    int  GetParameter(int);         // 0x0092df80
+typedef eastl::basic_string<wchar_t, eastl::allocator> WStr;
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
+struct DateTime : EA::DateTime::DateTime {
+    int GetParameter(int);          // 0x0092df80
+    DateTime() : EA::DateTime::DateTime(EA::DateTime::kTimeFrameLocal) {}
 };
 struct PieMenuTimeText {
     char  pad_00[0x38];
@@ -917,7 +912,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
     void* win = layout.FindWindowByID(0x6318e78, 1);
     void* wm = SP::WindowManager();
     if (win) {
-        WorldSource* world = (WorldSource*)((WorldSource*)FUN_00805070(0x5b598f7))->GetWorld();
+        void* world = GetLayoutManagerW()->GetWorldMainWindow(0x5b598f7);
         if (b5c && Vi0(win, 0x10) == 0)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
@@ -951,9 +946,9 @@ void MsgBoxB::teardown()
         if (mLayout) { void* q = mLayout; mLayout = 0; Vv0(q, 0x08); }
     }
     if (mHandler) {
-        void* h = mHandler;
+        EA::Messaging::Server* h = mHandler;
         mHandler = 0;
-        EA_Messaging_RemoveHandler((int)h, hA, hB, hC, hD);
+        EA::Messaging::RemoveHandler(h, hA, hB, hC, hD);
     }
 }
 
@@ -1032,8 +1027,8 @@ bool cSPUIMovieRecordUIHandler::OnMsg(u32 id, u32)
 // @ 0x008178b0
 void cSPUIMovieRecordUIFull::reload(int arg)
 {    (void)arg;
-    void* user = this ? (void*)((char*)this + 4) : 0;
-    void* server = SP::MessageServer();
+    EA::Messaging::IHandler* user = this ? (EA::Messaging::IHandler*)((char*)this + 4) : 0;
+    EA::Messaging::Server* server = SP::MessageServer();
     mHandler = server;
     mHandlerUser = user;
     mHandlerIds = gMsgIds;
@@ -1124,10 +1119,10 @@ void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
     FreeStrW(&p->s58);
     FreeStrW(&p->s48);
     if (p->mHandler) {
-        void* h = p->mHandler;
+        EA::Messaging::Server* h = p->mHandler;
         p->mHandler = 0;
-        EA_Messaging_RemoveHandler((int)h, (int)p->mHandlerUser, (int)p->mHandlerIds,
-                                   p->mHandlerCount, p->mHandlerFlags);
+        EA::Messaging::RemoveHandler(h, p->mHandlerUser, p->mHandlerIds,
+                                     p->mHandlerCount, p->mHandlerFlags);
     }
     if (p->mW3) Vv0(p->mW3, 0x04);
     if (p->mW2) Vv0(p->mW2, 0x04);
@@ -1174,14 +1169,13 @@ bool CellNameSrc::getName(const wchar_t* key, EString* out)
 void PieMenuTimeText::UpdateTimeText()
 {
     DateTime now;
-    now.Set(2);
-    WStr_Format(&m48, L"%04u", now.GetParameter(1));
+    m48.sprintf(L"%04u", now.GetParameter(1));
     mp38 = m48.mpBegin;
-    WStr_Format(&m58, L"%02u", now.GetParameter(2));
+    m58.sprintf(L"%02u", now.GetParameter(2));
     mp3c = m58.mpBegin;
-    WStr_Format(&m68, L"%02u", now.GetParameter(6));
+    m68.sprintf(L"%02u", now.GetParameter(6));
     mp40 = m68.mpBegin;
-    WStr_Format(&m78, L"%02u-%02u-%02u",
+    m78.sprintf(L"%02u-%02u-%02u",
                 now.GetParameter(8), now.GetParameter(9), now.GetParameter(10));
     mp44 = m78.mpBegin;
 }

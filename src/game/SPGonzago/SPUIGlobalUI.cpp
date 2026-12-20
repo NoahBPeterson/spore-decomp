@@ -1275,40 +1275,95 @@ char FUN_00e014a0_impl()
     return 0;
 }
 
-// 0x00e01570: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e01570/s00e01570.cpp
-void* PodObj::Copy(void* o)
+struct il2c_vc0_s00e01570 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00e01570 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x00e01570
+extern "C" int __fastcall FUN_00e01570(char* self, int edx_unused, int a4)
 {
-    void* s = this;
-    *(uint32_t*)s = *(uint32_t*)o;
-    *((uint32_t*)s + 1) = *((uint32_t*)o + 1);
-    *((uint32_t*)s + 2) = *((uint32_t*)o + 2);
-    *((uint32_t*)s + 3) = *((uint32_t*)o + 3);
-    *((uint8_t*)s + 0x10) = *((uint8_t*)o + 0x10);
-    *((uint8_t*)s + 0x11) = *((uint8_t*)o + 0x11);
-    *((uint8_t*)s + 0x12) = *((uint8_t*)o + 0x12);
-    *((uint8_t*)s + 0x13) = *((uint8_t*)o + 0x13);
-    *((uint8_t*)s + 0x14) = *((uint8_t*)o + 0x14);
-    *((uint32_t*)s + 6) = *((uint32_t*)o + 6);
-    *((uint32_t*)s + 7) = *((uint32_t*)o + 7);
-    *((uint32_t*)s + 8) = *((uint32_t*)o + 8);
-    *((uint8_t*)s + 0x24) = *((uint8_t*)o + 0x24);
-    *((uint32_t*)s + 10) = *((uint32_t*)o + 10);
-    *((uint8_t*)s + 0x2c) = *((uint8_t*)o + 0x2c);
-    *((uint32_t*)s + 0xc) = *((uint32_t*)o + 0xc);
-    *((uint32_t*)s + 0xd) = *((uint32_t*)o + 0xd);
-    *((uint32_t*)s + 0xe) = *((uint32_t*)o + 0xe);
-    *((uint32_t*)s + 0xf) = *((uint32_t*)o + 0xf);
-    *((uint32_t*)s + 0x10) = *((uint32_t*)o + 0x10);
-    uint32_t r = *((uint32_t*)o + 0x10);
-    if (r != 0) {
-        (*(void(__thiscall**)(uint32_t))(*(uint32_t*)r + 4))(r);
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1030;
+    int t1037;
+    (void)edx_unused;
+    t1002 = (int)((int)(self));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1004)));
+    *(int*)((char*)(t1002)) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1004) + 4));
+    *(int*)((char*)(t1002) + 4) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1004) + 8));
+    *(int*)((char*)(t1002) + 8) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1004) + 12));
+    *(int*)((char*)(t1002) + 12) = (int)(t1008);
+    t1009 = (int)(*(unsigned char*)((char*)(t1004) + 16));
+    *(unsigned char*)((char*)(t1002) + 16) = (unsigned char)((unsigned char)(t1009));
+    t1010 = (int)(*(unsigned char*)((char*)(t1004) + 17));
+    *(unsigned char*)((char*)(t1002) + 17) = (unsigned char)((unsigned char)(t1010));
+    t1011 = (int)(*(unsigned char*)((char*)(t1004) + 18));
+    *(unsigned char*)((char*)(t1002) + 18) = (unsigned char)((unsigned char)(t1011));
+    t1012 = (int)(*(unsigned char*)((char*)(t1004) + 19));
+    *(unsigned char*)((char*)(t1002) + 19) = (unsigned char)((unsigned char)(t1012));
+    t1013 = (int)(*(unsigned char*)((char*)(t1004) + 20));
+    *(unsigned char*)((char*)(t1002) + 20) = (unsigned char)((unsigned char)(t1013));
+    t1014 = (int)(*(int*)((char*)(t1004) + 24));
+    *(int*)((char*)(t1002) + 24) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1004) + 28));
+    *(int*)((char*)(t1002) + 28) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1004) + 32));
+    *(int*)((char*)(t1002) + 32) = (int)(t1016);
+    t1017 = (int)(*(unsigned char*)((char*)(t1004) + 36));
+    *(unsigned char*)((char*)(t1002) + 36) = (unsigned char)((unsigned char)(t1017));
+    t1018 = (int)(*(int*)((char*)(t1004) + 40));
+    *(int*)((char*)(t1002) + 40) = (int)(t1018);
+    t1019 = (int)(*(unsigned char*)((char*)(t1004) + 44));
+    *(unsigned char*)((char*)(t1002) + 44) = (unsigned char)((unsigned char)(t1019));
+    t1020 = (int)(*(int*)((char*)(t1004) + 48));
+    *(int*)((char*)(t1002) + 48) = (int)(t1020);
+    t1021 = (int)(*(int*)((char*)(t1004) + 52));
+    *(int*)((char*)(t1002) + 52) = (int)(t1021);
+    t1022 = (int)(*(int*)((char*)(t1004) + 56));
+    *(int*)((char*)(t1002) + 56) = (int)(t1022);
+    t1023 = (int)(*(int*)((char*)(t1004) + 60));
+    *(int*)((char*)(t1002) + 60) = (int)(t1023);
+    t1024 = (int)(*(int*)((char*)(t1004) + 64));
+    *(int*)((char*)(t1002) + 64) = (int)(t1024);
+    if (t1024 != (int)0) {
+        ((il2c_vc0_s00e01570*)(t1024))->s1();
     }
-    *((uint32_t*)s + 0x11) = *((uint32_t*)o + 0x11);
-    uint32_t r2 = *((uint32_t*)o + 0x11);
-    if (r2 != 0) {
-        (*(void(__thiscall**)(uint32_t))(*(uint32_t*)r2 + 4))(r2);
+    t1030 = (int)(*(int*)((char*)(t1004) + 68));
+    *(int*)((char*)(t1002) + 68) = (int)(t1030);
+    if (t1030 != (int)0) {
+        ((il2c_vc1_s00e01570*)(t1030))->s1();
     }
-    return s;
+    t1037 = (int)(t1002);
+    return (int)(t1037);
 }
 
 
@@ -1353,20 +1408,55 @@ void* NetObj::Ctor()
     return self;
 }
 
-// 0x00e016f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e016f0/s00e016f0.cpp
-void* NetObj::DelDtor(unsigned int flags)
+struct il2c_vc0_s00e016f0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00e016f0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147f0bc[];
+extern "C" unsigned char g_0147f0cc[];
+extern "C" unsigned char g_0147f0dc[];
+extern "C" void __cdecl FUN_00f47380(...);
+
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+
+// @ 0x00e016f0
+extern "C" int __fastcall FUN_00e016f0(char* self, int edx_unused, int a4)
 {
-    void* self = this;
-    *(void**)self = (void*)0x147f0dc;
-    *(void**)((char*)self + 4) = (void*)0x147f0cc;
-    *(void**)((char*)self + 0xc) = (void*)0x147f0bc;
-    *(void**)((char*)self + 0xc) = (void*)0x13eb394;
-    *(void**)((char*)self + 4) = (void*)0x13ec458;
-    *(void**)self = (void*)0x13eb938;
-    if (flags & 1) {
-        operator delete[](self);
+    int t1002;
+    int t1003;
+    int t1009;
+    unsigned char t5;
+    int t1018;
+    (void)edx_unused;
+    t1002 = (int)((int)(self));
+    *(int*)((char*)(hs_bind(t1002))) = (int)((int)g_0147f0dc);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_0147f0cc);
+    *(int*)((char*)(t1002) + 12) = (int)((int)g_0147f0bc);
+    t1003 = (int)(*(int*)((char*)(t1002) + 48));
+    if (t1003 != (int)0) {
+        ((il2c_vc0_s00e016f0*)(t1003))->s1();
     }
-    return self;
+    t1009 = (int)(*(int*)((char*)(t1002) + 44));
+    if (t1009 != (int)0) {
+        ((il2c_vc1_s00e016f0*)(t1009))->s1();
+    }
+    t5 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002) + 12) = (int)((int)g_013eb394);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_013ec458);
+    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    if (t5 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)(t1002));
+    }
+    t1018 = (int)(t1002);
+    return (int)(t1018);
 }
 
 // @ 0x00e01750
@@ -2371,54 +2461,172 @@ bool cSPUIGlobalUI_s00e0_33d0::Init(int param)
     return ok;
 }
 
-// 0x00e03740: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e03740/s00e03740.cpp
-bool cSPUIGlobalUI_s00e0_33d0::Shutdown()
+struct il2c_vc0_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc1_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc4_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc5_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00e03740 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8(int);
+};
+
+extern "C" unsigned char g_0169e3e8[];
+extern "C" void __cdecl FUN_00571db0(...);
+struct C_0067ca40_s00e03740 { void FUN_0067ca40(); };
+extern "C" int __cdecl FUN_0067de40(...);
+struct C_00811ad0_s00e03740 { void FUN_00811ad0(unsigned int); };
+struct C_00e02e10_s00e03740 { void FUN_00e02e10(); };
+
+// @ 0x00e03740
+extern "C" bool __fastcall FUN_00e03740(char* self, int edx_unused)
 {
-    if (this->mpLayout != 0) {
-        ((TC_VI)0x00811ad0)(this->mpLayout, 1);
-        cSPUILayout_s00e0_33d0* p = this->mpLayout;
-        if (p != 0) {
-            this->mpLayout = 0;
-            ((TFnV)VT(p, 8))(p);
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1009;
+    int t1015;
+    int t1019;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1041;
+    int t1042;
+    int t1048;
+    int t1050;
+    int t1054;
+    int t1055;
+    int t1058;
+    int t1062;
+    int t1065;
+    int t1068;
+    int t1070;
+    int t1074;
+    int t1077;
+    int t1079;
+    int t1083;
+    int t1085;
+    bool t1090;
+    (void)edx_unused;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    t1005 = (int)((int)0);
+    if (t1003 != t1005) {
+        ((C_00811ad0_s00e03740*)(t1003))->FUN_00811ad0((unsigned int)((int)1));
+        t1009 = (int)(*(int*)((char*)(t1002) + 8));
+        if (t1009 != t1005) {
+            *(int*)((char*)(t1002) + 8) = (int)(t1005);
+            ((il2c_vc0_s00e03740*)(t1009))->s2();
         }
     }
-    if (this->mpOptions != 0) {
-        FUN_00e02e10(this->mpOptions);
-        cSPUIGlobalOptions_s00e0_33d0* p = this->mpOptions;
-        if (p != 0) {
-            this->mpOptions = 0;
-            ((TFnV)VT(p, 4))(p);
+    t1015 = (int)(*(int*)((char*)(t1002) + 4));
+    if (t1015 != t1005) {
+        ((C_00e02e10_s00e03740*)(t1015))->FUN_00e02e10();
+        t1019 = (int)(*(int*)((char*)(t1002) + 4));
+        if (t1019 != t1005) {
+            *(int*)((char*)(t1002) + 4) = (int)(t1005);
+            ((il2c_vc1_s00e03740*)(t1019))->s1();
         }
     }
     FUN_00dd14b0();
     FUN_00e097c0();
-
-    if (this->mpHandler != 0) {
-        void* h = this->mpHandler;
-        this->mpHandler = 0;
-        ((TC_VIIII)0x00571db0)(h, (int)this->mpHandlerThis, this->miHandlerTag,
-                               this->miHandlerCount, this->miHandlerExtra);
+    t1031 = (int)(*(int*)((char*)(t1002) + 84));
+    if (t1031 != t1005) {
+        t1032 = (int)(*(int*)((char*)(t1002) + 100));
+        t1033 = (int)(*(int*)((char*)(t1002) + 96));
+        t1034 = (int)(*(int*)((char*)(t1002) + 92));
+        t1035 = (int)(*(int*)((char*)(t1002) + 88));
+        *(int*)((char*)(t1002) + 84) = (int)(t1005);
+        FUN_00571db0((unsigned int)(t1031), (unsigned int)(t1035), (unsigned int)(t1034), (unsigned int)(t1033), (unsigned int)(t1032));
     }
-
-    FUN_0067cac0();
-    ((TC_V)0x0067ca40)(FUN_0067cac0());
-
-    void* a = StatusDisplay();
-    void* b = ((TFnP)VT(a, 0x20))(a);
-    ((TFnVI)VT(b, 0x20))(b, (int)g_pTranslator_s00e0_33d0);
-    g_pTranslator_s00e0_33d0 = 0;
-
-    if (StatusDisplay() != 0) {
-        void* c = StatusDisplay();
-        void* d = ((TFnP)VT(c, 0x20))(c);
-        if (d != 0) {
-            void* p = (this != 0) ? (void*)((char*)this + 0x10) : 0;
-            void* e = StatusDisplay();
-            void* f = ((TFnP)VT(e, 0x20))(e);
-            ((TFnVI)VT(f, 0x20))(f, (int)p);
+    t1041 = (int)FUN_0067cac0();
+    t1042 = (int)(t1041);
+    ((C_0067ca40_s00e03740*)(t1042))->FUN_0067ca40();
+    t1048 = (int)FUN_0067de40();
+    t1050 = (int)(t1048);
+    t1054 = (int)((il2c_vc2_s00e03740*)(t1050))->s8();
+    t1055 = (int)((int)(*(int*)g_0169e3e8));
+    t1058 = (int)(t1054);
+    ((il2c_vc3_s00e03740*)(t1058))->s8((int)(t1055));
+    *(int*)g_0169e3e8 = (int)(t1005);
+    t1062 = (int)(t1002 + (int)12);
+    t1065 = (int)FUN_0067de40();
+    if (t1065 != (int)0) {
+        t1068 = (int)FUN_0067de40();
+        t1070 = (int)(t1068);
+        t1065 = (int)((il2c_vc4_s00e03740*)(t1070))->s8();
+        if (t1065 != (int)0) {
+            if (t1062 != t1005) {
+                t1074 = (int)(t1062 + (int)4);
+            } else {
+                t1074 = (int)((int)0);
+            }
+            t1077 = (int)FUN_0067de40();
+            t1079 = (int)(t1077);
+            t1083 = (int)((il2c_vc5_s00e03740*)(t1079))->s8();
+            t1085 = (int)(t1083);
+            t1065 = (int)((il2c_vc6_s00e03740*)(t1085))->s8((int)(t1074));
         }
     }
-    return true;
+    t1090 = true;
+    return (bool)(t1090);
 }
 
 // eastl string16 copy through the member's address: RangeInitialize = AllocateSelf(n + 1),

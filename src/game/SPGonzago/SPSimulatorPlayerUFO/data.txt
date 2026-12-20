@@ -5,3 +5,4 @@
 015b624c gLastHudInfoA
 015b6220 gUFOTuning
 016dc018 gUFOEffectTransform
+01488874 kFallbackDist

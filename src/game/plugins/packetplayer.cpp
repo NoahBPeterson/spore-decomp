@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/audio/core/System.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
@@ -40,7 +41,6 @@ struct Ctx {
 
     // callees (other TUs) - declared, mapped by address
     void     PlugInInit16();                 // 0x114f4f0  PlugIn::Initialize<Pan3D>
-    void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0
     void     RemoveTimer(void*);             // 0x112dad0
     void     SysLock();                      // 0x112c600
@@ -225,7 +225,6 @@ struct System_0113be10 {
     Scheduler_0113be10 mScheduler;   // +0x60
     char mPad64[0x5c];
     float mfRate;                    // +0xc0
-    void* Allocate(unsigned int size, const char* name, unsigned int alignment, int flags);   // 0x0112c820
 };
 union Attribute_0113be10 {
     float mfValue;
@@ -233,6 +232,7 @@ union Attribute_0113be10 {
 };
 struct PlugPlace_0113be10 {};
 inline void* operator new(size_t, PlugPlace_0113be10* where) throw() { return where; }
+inline void* operator new(size_t, uint8_t* where) throw() { return where; }
 struct Packet_0113be10 {
     void* mpData;
     int mnSize;
@@ -276,11 +276,11 @@ struct PacketPlayer_0113be10 {
 bool FUN_0113be10(uint8_t* p)
 {
     PacketPlayer_0113be10* const player = (PacketPlayer_0113be10*)p;
-    new ((PlugPlace_0113be10*)p) PacketPlayer_0113be10;
+    new (p) PacketPlayer_0113be10;
     player->mpAttributes = player->mAttributes;
     player->mbActive = false;
     player->mnOffset = (unsigned short)((((unsigned int)player + 0x177) & ~7u) - (unsigned int)player);
-    player->mpRequests = player->mpSystem->Allocate(8, "PacketPlayer RequestExternal array", 0x10, 0);
+    player->mpRequests = ((rw::audio::core::System*)player->mpSystem)->Alloc(8, "PacketPlayer RequestExternal array", 0x10, 0);
     bool failed = true;
     if (player->mpRequests) {
         const unsigned char channels = player->mnChannels;

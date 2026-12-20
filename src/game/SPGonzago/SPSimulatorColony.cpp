@@ -1,5 +1,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cSPTimer.h"
+#include "SP/cGonzagoTimer.h"
+#include "SP/cCombatant.h"
 struct H_01029b50 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x01029b50
 };
@@ -20,10 +23,6 @@ struct City_s00c8_e810 {  // defined in SPGonzago/SmallFunctions.cpp
     Vec* GetMembers();  // 0x00c8e810
 };
 void operator delete[](void*);  // 0x00f47380
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-}; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void NotifySectionObject();  // 0x00bd9e50
 };
@@ -56,16 +55,12 @@ struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
 typedef int   (__thiscall *FnVp0i)(void*);
 typedef char  (__thiscall *FnVp0c)(void*);
-struct CFileCountHolder {
-    int mValue;                      // +0x00
-    int __thiscall GetFileCount();   // 0x008e7f80
-};
 struct CNoun120 {
     void** mpVtbl;                          // +0x000
     char   pad04[0x120 - 0x04];
-    CFileCountHolder mFileCount120;         // +0x120
-    char   pad124[0x588 - 0x124];
-    CFileCountHolder mFileCount588;         // +0x588
+    SP::cCombatant mFileCount120;           // +0x120
+    char   pad1e8[0x588 - 0x1e8];
+    SP::cCombatant mFileCount588;           // +0x588
 };
 struct CTribe {
     void** mpVtbl;                          // +0x000
@@ -75,12 +70,9 @@ struct CTribe {
 
     int** __thiscall GetMembers();          // 0x00c8e810
 };
-struct cGonzagoTimer {
-    void __thiscall ctor();                    // 0x00b63890
+struct cGonzagoTimer : SP::cSPTimer {  // real timer base; retail dtor at 0x00b638b0
     void __thiscall dtor();                    // 0x00b638b0
-    void __thiscall Start();                   // 0x00bc30f0
-    long long __thiscall GetElapsedTime();     // 0x00bc3190
-    char pad[0x40];
+    char pad[0x20];                            // retail size 0x40
 };
 struct cColonySimulator {
     void* mpVtbl;                            // +0x00
@@ -150,7 +142,7 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
     int n = (int)(members[1] - members[0]);
     for (int i = 0; i < n; ++i) {
         CNoun120* m = (CNoun120*)((int*)members[0])[i];
-        if (m->mFileCount120.GetFileCount() == 2)
+        if (m->mFileCount120.GetDamageState() == 2)
             continue;
         switch (((FnVp0i)((VObj*)((int*)members[0])[i])->vt[0x38 / 4])((void*)((int*)members[0])[i])) {
         case 0xff10521:
@@ -171,7 +163,7 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
     int n2 = (int)(param_1->mAgentsEnd - param_1->mAgents);
     for (int j = 0; j < n2; ++j) {
         CNoun120* a = param_1->mAgents[j];
-        if (a->mFileCount588.GetFileCount() != 2)
+        if (a->mFileCount588.GetDamageState() != 2)
             (*param_5)++;
     }
 }
@@ -304,7 +296,7 @@ void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 
     long long elapsed = mTimer.GetElapsedTime();
     if ((unsigned long long)elapsed > (unsigned long long)interval) {
-        ((SP::cSPTimer*)&mTimer)->Restart();
+        mTimer.Restart();
         int n = (vec[1] - vec[0]) >> 2;
         for (int i = 0; i < n; ++i) {
             int* city = (int*)((int*)vec[0])[i];

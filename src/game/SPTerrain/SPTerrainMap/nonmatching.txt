@@ -20,3 +20,4 @@
 00f8fa90 39 Simulator dense-grid dtor; vtbl 0x1490030, empty fill, mpEnd += (begin-end), delete begin, vtbl 0x13ef094. Not byte-exact: push order vs `mov esi,ecx` and this-register allocation. flags /O2 /MD /Gy /EHsc /TP. difftest: PASS 292/400 valid, 100% coverage.
 00f8fbd0 55 Simulator dense-grid deleting dtor; body of 00f8fa90 + `if (flag&1) delete this`, returns `this` (ret 4). Not byte-exact: this-register allocation and push order. flags /O2 /MD /Gy /EHsc /TP. difftest: PASS 256/400 valid, 100% coverage.
 00f8fe60 4492 complete (6-face cube-map edge/corner blend + border copy-back); 5648 vs 6759 B: x87/SSE scheduling of the inline Direction4c unpack, frame/loop-pointer layout differ
+00f72e00 1118 complete Sim::FUN_00f72e00(float radius, uint32_t, float* point, float* outNormal, void* block, int, int): inverse-transform the point (param_4) into the block's space, classify it again

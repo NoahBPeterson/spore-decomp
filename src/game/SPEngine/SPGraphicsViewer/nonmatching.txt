@@ -4,3 +4,4 @@
 007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
 007c5350 0 other: moved from slices/s007c4be0/s007c4be0.cpp
+00d2a980 1063 cCreatureCamera::SetTransform(float): complete source (mode dispatch on +0x1ec, transform compose, callees); 1332 bytes; diff plateaus at 1063/1332; equiv FAIL (5/5 valid mismatch: object-state divergence at this+0x104 / pool 0x40010104, adversarial garbage reads); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

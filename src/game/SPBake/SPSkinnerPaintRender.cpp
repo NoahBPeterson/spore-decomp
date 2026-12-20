@@ -32,7 +32,9 @@
 #include "SP/cMaterial.h"
 #include "SP/cMaterialManager.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/cRuntimeCreatureBlock.h"
+#include "SP/SpeciesTuningStandIns.h"
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
 #include "SP/cStaticBuffer.h"
@@ -185,6 +187,7 @@ public:
     virtual void v40();
     virtual bool IsMultiCore();                                      // +0x44
 };
+inline IAppSystem* RetailAppSystem() { return (IAppSystem*)SP::AppSystem(); }
 
 struct JobDesc {
     int mPriority;          // +0x00
@@ -721,7 +724,6 @@ namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out) throw(...); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
-void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
 
@@ -738,8 +740,8 @@ struct cRetailCreatureResource : public SP::cResourceBase {
 struct PreloadTexInst {
     rw::graphics::Raster* mRaster;
     unsigned char mFlags;
-    int mRefCount;
-    inline void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
+    volatile long mRefCount;
+    inline void AddRef() { _InterlockedIncrement(&mRefCount); }
 };
 
 struct PreloadTexRef {
@@ -1356,7 +1358,7 @@ void cJobBase::Run(int, int, int, int)
 {
     nSPSkinner::cPaintMaterial* material = PaintMaterialOf(PaintSystem());
     if (material && material->mComponents[0]) {
-        int nSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 4 : 1;
+        int nSteps = RetailAppSystem()->IsMultiCore() ? 4 : 1;
         for (int i = 0; !mbDone && i < nSteps; ++i)
             mbDone = Step();
         if (!mbDone) {
@@ -1638,7 +1640,7 @@ bool cPaintRenderJob::RenderInternal()
 namespace nSPSkinner {
 bool cPaintRenderJob::Render()
 {
-    if (((IAppSystem*)SP::AppSystem())->IsMultiCore()) {
+    if (RetailAppSystem()->IsMultiCore()) {
         for (int i = 0; i < 0xc || mStage != 0; ++i) {
             if (RenderInternal())
                 return true;
@@ -1753,7 +1755,7 @@ bool cPaintDilateJob::Render()
         return false;
     }
 
-    int maxSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 8 : 2;
+    int maxSteps = RetailAppSystem()->IsMultiCore() ? 8 : 2;
     int capN = MinRef(mPasses - mStage + 1, maxSteps);
     RTTBufferOps_3c0* srcBuf = buf;
     RTTBufferOps_3c0* target = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[2]);
@@ -2029,8 +2031,8 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
         key = 0xf1cf8a9d;
     AutoPropListRef_f10 propList;
     if (reinterpret_cast<RetailPropertyManager_f10*>(SP::PropertyManager())->GetPropertyList(key, groupKey, &propList)) {
-        GetFloatProperty(propList.mpObject, prop0, &fParam0);
-        GetFloatProperty(propList.mpObject, prop1, &fParam1);
+        SP::GetFloatProperty(propList.mpObject, prop0, fParam0);
+        SP::GetFloatProperty(propList.mpObject, prop1, fParam1);
     }
     for (int i = 0; i < 2; i++) {
         RTTBufferOps_f10* cur;
@@ -2054,7 +2056,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
             SP::cPropertyList* blockProps = skin->mBlockProps[j].get();
             if ((block->mFlags & 1) == 0) {
                 float c = kOne;
-                GetFloatProperty(blockProps, 0xd669e3c7, &c);
+                SP::GetFloatProperty(blockProps, 0xd669e3c7, c);
                 uint8_t ci = SseSaturate255ToByteInPlace(c);
                 uint32_t color = ci;
                 color = (color << 24) | (color << 16) | (color << 8) | color;
@@ -2483,14 +2485,30 @@ void* PaintRendererCtorView::Construct()
     return this;
 }
 
-// 0x0051a930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051a930/s0051a930.cpp
+#pragma pack(push, 1)
+struct PaintRendererDestroyFrame_s0051a930 {
+    int dead0[5];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct TextureJob_s0051a930 { void Release(); };                         // 0x00690120
+struct RenderJob_s0051a930 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+// @ 0x0051a930
 void PaintRendererCtorView::Destroy()
 {
+    PaintRendererDestroyFrame_s0051a930 fb;
     mVtbl = &g_vtblPaintRenderer;
-    if (mTextureJob.mpObject != 0)
-        mTextureJob->GetStatus();
-    if (mRenderJob.mpObject != 0)
-        mRenderJob->Release();
+    fb.v_l8 = (int)this + 820;
+    if (*(int*)(char*)fb.v_l8 != 0)
+        ((TextureJob_s0051a930*)*(int*)(char*)fb.v_l8)->Release();
+    fb.v_l12 = (int)this + 816;
+    if (*(int*)(char*)fb.v_l12 != 0)
+        ((RenderJob_s0051a930*)*(int*)(char*)fb.v_l12)->Release();
     mTextures.Destroy();
     mVtbl = &g_vtblRefCountInt;
 }
@@ -2693,7 +2711,7 @@ int TextureExtractorMsgRef::AddRef()
 void cSkinpaintTextureExtractor::Start()
 {
     int hole;
-    mAutoMsg.AddHandler(SP::MessageServer(), this, kTextureExtractorMessageIDs, 3);
+    ((Connector*)&mAutoMsg)->Init(SP::MessageServer(), (int)this, (int)kTextureExtractorMessageIDs, 3);
     if (mSourceRaster != 0) {
         GetTextureManager()->ExtractTextureAsync(mSourceRaster, 0, 1, 0);
     } else {
@@ -2701,13 +2719,46 @@ void cSkinpaintTextureExtractor::Start()
     }
 }
 
-// 0x0051d010: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051d010/s0051d010.cpp
+// Readable destructor; the byte-exact retail body is the stand-in member below (0x0051d010),
+// which has no base classes to destroy implicitly.
 cSkinpaintTextureExtractor::~cSkinpaintTextureExtractor()
 {
     if (mAutoMsg.mpServer != 0)
         mAutoMsg.RemoveHandler();
     if (mMips.mpObject != 0)
         mMips->Release();
+}
+
+#pragma pack(push, 1)
+struct ExtractorDtorFrame_s0051d010 {
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int dead0[8];
+};
+#pragma pack(pop)
+struct AutoMsgDtor_s0051d010 { void RemoveHandler(); };                  // 0x004039f0
+struct MipsRef_s0051d010 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct D_0051d010_s0051d010 { void FUN_0051d010(); };
+
+// @ 0x0051d010
+void D_0051d010_s0051d010::FUN_0051d010()
+{
+    ExtractorDtorFrame_s0051d010 fb;
+    fb.v_l40 = (int)this + 52;
+    if (*(int*)(char*)fb.v_l40 != 0)
+        ((AutoMsgDtor_s0051d010*)fb.v_l40)->RemoveHandler();
+    fb.v_l44 = (int)this + 48;
+    if (*(int*)(char*)fb.v_l44 != 0)
+        ((MipsRef_s0051d010*)*(int*)(char*)fb.v_l44)->Release();
+    fb.v_l48 = (int)this + 8;
+    *(int*)((char*)fb.v_l48 + 4) = (int)&g_vtblRefCountInt;
+    *(int*)(char*)fb.v_l48 = (int)&g_vtblEditorResource;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtblLocaleChange;
+    *(int*)(char*)(int)this = (int)&g_vtblSkinnerPaintSystem;
 }
 
 // @ 0x0051d090
@@ -2730,17 +2781,41 @@ void BrushCacheIterator::Increment()
     }
 }
 
-// 0x0051d270: not byte-exact; the byte-exact version is the lifted one in match/slices/s0051d270/s0051d270.cpp
+#pragma pack(push, 1)
+struct AutoRefEraseFrame_s0051d270 {
+    int v_l24;
+    int v_l20;
+    int dead0[2];
+    char dead1;
+    unsigned char v_l7;
+    unsigned char v_l6;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+struct ImageDataRef_s0051d270 {
+    virtual void AddRef();
+    virtual void Release();
+};
+extern "C" void __cdecl FUN_00f47380(unsigned int);                      // 0x00f47380
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+// @ 0x0051d270
 SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
 {
-    if (pos + 1 < mpEnd) {
-        char b0 = 0, b1 = 0, b2 = 0;
-        (void)b0; (void)b1; (void)b2;
-        CopyPtrs_0042f530((IRefCounted**)(pos + 1), (IRefCounted**)mpEnd, (IRefCounted**)pos);
+    AutoRefEraseFrame_s0051d270 fb;
+    if ((unsigned int)((char*)pos + 4) < (unsigned int)*(int*)((char*)(int)this + 4)) {
+        fb.v_l20 = (int)*(int*)((char*)(int)this + 4);
+        fb.v_l6 = 0;
+        fb.v_l5 = 0;
+        fb.v_l7 = 0;
+        CopyPtrs_0042f530((IRefCounted**)((unsigned int)((char*)pos + 4)),
+                          (IRefCounted**)fb.v_l20, (IRefCounted**)pos);
     }
-    --mpEnd;
-    if (*mpEnd != 0)
-        (*mpEnd)->Release();
+    *(int*)((char*)(int)this + 4) = (int)*(int*)((char*)(int)this + 4) - 4;
+    fb.v_l24 = (int)*(int*)((char*)(int)this + 4);
+    if (*(int*)(char*)fb.v_l24 != 0)
+        ((ImageDataRef_s0051d270*)*(int*)(char*)fb.v_l24)->Release();
+    il2c_d_FUN_00f47380(fb.v_l24, 0);
     return pos;
 }
 

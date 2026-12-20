@@ -70,6 +70,9 @@ void S_967320::m(float v)
         FF(this, 8) = v;
 }
 
+// @ 0x00967370
+const char* __stdcall FUN_00967370(int) { return "CascadeEffect"; }
+
 // @ 0x009673b0
 uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
 {

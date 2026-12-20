@@ -3,4 +3,6 @@
 00cee340 0 other: moved from slices/s00cedff0/s00cedff0.cpp
 00cee3d0 0 other: moved from slices/s00cedff0/s00cedff0.cpp
 00ceedb0 0 other: moved from slices/s00cedff0/s00cedff0.cpp
+00cee4a0 0 other: moved from match/slices/s00cedff0/s00cedff0.cpp
+00cee820 0 other: moved from match/slices/s00cedff0/s00cedff0.cpp
 00ceee30 406 regalloc: relationship predicate, complete. Typing city/civ with a virtual GetPoliticalID, returning float 0.0f / 1.0f, keeping the RelationshipManager result in a local and putting the `!Slot58()` arm first gives the retail size (406) and layout without inline asm. What still differs: retail keeps civ in edi and cityID / the loop element in esi (swapped here), and in the loop calls the city getter before the element getter. Tried either operand order, local IDs (402 bytes), an inline equality helper, declaration moves; c2force `reg civ edi` fixes the registers but not the call order.

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPMissionFetch.cpp  ?AddMessageHandlers@cSPMissionExplore@SP@@QAEXXZ  00c51f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?RemoveMessageHandlers@cSPMissionExplore@SP@@QAEXXZ  00c52000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetTagValue@cSPMissionFetch@@QAE_NHPAX@Z  00c52080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetConversationGroupID@cSPMissionFetch@@QAEHXZ  00c520d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?GetProgressTextID@cSPMissionFetch@@QAEHXZ  00c52130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -17,3 +19,4 @@
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?clear@cFetchSampleVector@@QAEXXZ  00c53a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?ReadFetchSamples@@YAXPAVcSerializer@@AAVcFetchSampleVector@@@Z  00c53ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?UpdateDuration@cSPMissionFetch@@QAEHXZ  00c528a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?FUN_01342b00@@YAXXZ  01342b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

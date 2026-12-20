@@ -39,6 +39,9 @@ struct PHTable {
     HashIter find(const u32& key) const;   // 0x00645ed0
     HashIter begin() const;                // 0x00594410
     HashIter erase(HashIter it);           // 0x00d2c9f0
+    struct InsRet { HashIter it; u32 inserted; InsRet() {} };  // pair<iterator,bool>, hidden return buffer
+    struct Tag { Tag() {} };                   // one-byte eastl dispatch tag
+    InsRet Insert(const void* pair, Tag tag);  // 0x00a136f0
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
     void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
@@ -411,6 +414,237 @@ bool Group::HasProperty(u32 id)
     PHTable* t = &mRegisters;
     PHNode* end = t->mpBuckets[t->mnBucketCount];
     return t->find(id).node != end;
+}
+
+// ---- ref-counted objects held by the group's hash tables (slot 0 AddRef, slot 1 Release) ----
+struct RefObj {
+    virtual void AddRef();              // slot 0
+    virtual void Release();             // slot 1
+    virtual u32  GetId();               // slot 2
+};
+struct Mixee : RefObj {
+    virtual void SetProp(u32 id, float value, int flag);     // slot 3
+    virtual void v4(); virtual void v5();
+    virtual void Bind(u32 id, void* agg);                    // slot 6
+    virtual void Unbind(u32 id, void* agg);                  // slot 7
+};
+struct Prop : RefObj {
+    virtual void v3();
+    virtual void v4();                                       // slot 4
+    virtual void v5();
+    virtual u32 GetKey();                                    // slot 6
+    virtual float GetValue();                                // slot 7
+    void SetId(u32 id);                                      // 0x00fccdd0
+    void SetValue(float v);                                  // 0x00a16fd0
+    Prop* Init(void* owner);                                 // 0x00a17100
+};
+struct Agg {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual u32 GetKey();                                    // slot 6
+};
+struct AggSub {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual int IsConnected();                               // slot 6
+};
+template <class T> struct RefHold {
+    T* p;
+    RefHold(T* v) : p(v) { p->AddRef(); }
+    ~RefHold() { p->Release(); }
+};
+template <class T> struct RefPair {
+    u32 key; T* value;
+    RefPair(u32 k, T* v) : key(k), value(v) { value->AddRef(); }
+    ~RefPair() { if (value) value->Release(); }
+};
+void __cdecl FUN_00a136f0(void* table, const void* pair, int unused);  // 0x00a136f0 node insert
+void* __cdecl FUN_00a17090(u32 size);  // 0x00a17090 operator new
+
+// cNodeList::erase(iterator) with the iterator passed as a class (copy ctor)
+struct HashIterC_s00a13b40 {
+    PHNode* node; PHNode** bucket;
+    HashIterC_s00a13b40(const HashIter& o) : node(o.node), bucket(o.bucket) {}
+    HashIterC_s00a13b40(const HashIterC_s00a13b40& o) : node(o.node), bucket(o.bucket) {}
+};
+struct PHTableC_s00a13b40 {
+    HashIter* EraseC(HashIter* out, HashIterC_s00a13b40 it);   // 0x00d2c9f0
+};
+
+// @ 0x00a13840
+bool Group::DisconnectPrimitive(u32 id, void* prim)
+{
+    PHTable* t = &mAggregates;
+    HashIter it = t->find(id);
+    if (it.node == t->mpBuckets[t->mnBucketCount])
+        return false;
+
+    void* reg = it.node->value;
+    void** sub = (void**)((char*)reg + 4);
+    ((void (__thiscall*)(void*, void*))(*(void***)sub)[5])(sub, prim);
+    if (((int (__thiscall*)(void*))(*(void***)sub)[6])(sub) == 0) {
+        ((void (__thiscall*)(void*, int))(*(void***)reg)[11])(reg, 0);
+
+        PHTable* mt = &mMixees;
+        it = mt->begin();
+        PHNode* n = it.node;
+        PHNode** bucket = it.bucket;
+        PHNode* end = mt->mpBuckets[mt->mnBucketCount];
+        while (n != end) {
+            void* v = n->value;
+            ((void (__thiscall*)(void*, void*, void*))(*(void***)v)[7])(v, prim, reg);
+            n = n->next;
+            if (!n) { do { n = *++bucket; } while (!n); }
+        }
+    }
+    return true;
+}
+
+// @ 0x00a138f0
+bool Group::Subscribe(void* mp)
+{
+    Mixee* m = (Mixee*)mp;
+    u32 id = m->GetId();
+    PHTable* t = &mMixees;
+    HashIter it = t->find(id);
+    if (it.node != t->mpBuckets[t->mnBucketCount])
+        return false;
+
+    {
+        RefHold<Mixee> hold(m);
+        RefPair<Mixee> pair(m->GetId(), m);
+        t->Insert(&pair, PHTable::Tag());
+    }
+
+    // tell the new mixee about every connected aggregate
+    PHNode** b = mAggregates.mpBuckets;
+    PHNode* n = b[0];
+    if (!n) { ++b; while (!*b) ++b; n = *b; }
+    PHNode* end = mAggregates.mpBuckets[mAggregates.mnBucketCount];
+    while (n != end) {
+        Agg* agg = (Agg*)n->value;
+        AggSub* sub = (AggSub*)((char*)agg + 4);
+        if (sub->IsConnected() != 0)
+            m->Bind(agg->GetKey(), agg);
+        n = n->next;
+        if (!n) { do { n = *++b; } while (!n); }
+    }
+
+    // push the current value of every registered property to the new mixee
+    PHNode** rb = mRegisters.mpBuckets;
+    PHNode* rn = rb[0];
+    if (!rn) { ++rb; while (!*rb) ++rb; rn = *rb; }
+    PHNode* rend = mRegisters.mpBuckets[mRegisters.mnBucketCount];
+    while (rn != rend) {
+        Prop* v = (Prop*)rn->value;
+        u32 key = v->GetKey();
+        void* sys = GetSystemAT();
+        if (((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, key) == 0)
+            m->SetProp(key, v->GetValue(), 1);
+        rn = rn->next;
+        if (!rn) { do { rn = *++rb; } while (!rn); }
+    }
+
+    if (mPauseCount != 0)
+        m->SetProp(0xb85523e5, 1.0f, 1);
+    return true;
+}
+
+// @ 0x00a13b40
+bool Group::Unsubscribe(void* m)
+{
+    u32 id = ((u32 (__thiscall*)(void*))(*(void***)m)[2])(m);
+    PHTable* t = &mMixees;
+    HashIter it = t->find(id);
+    if (it.node == t->mpBuckets[t->mnBucketCount])
+        return false;
+    ((PHTableC_s00a13b40*)t)->EraseC(&it, it);
+
+    PHTable* at = &mAggregates;
+    PHNode** b = mAggregates.mpBuckets;
+    PHNode* n = b[0];
+    if (!n) { ++b; while (!*b) ++b; n = *b; }
+    it.node = at->mpBuckets[at->mnBucketCount];
+    while (n != it.node) {
+        Agg* v = (Agg*)n->value;
+        void** slot = &(*(void***)m)[7];
+        ((void (__thiscall*)(void*, u32, void*))*slot)(m, v->GetKey(), v);
+        n = n->next;
+        if (!n) { do { n = *++b; } while (!n); }
+    }
+
+    if (mPauseCount > 0)
+        ((void (__thiscall*)(void*, u32, float, int))(*(void***)m)[3])(m, 0xb85523e5, 0.0f, 1);
+    return true;
+}
+
+// @ 0x00a13c40
+bool Group::Empty(u32 id, void* m)
+{
+    PHTable* t = &mMixees;
+    HashIter it = t->find(id);
+    if (it.node == t->mpBuckets[t->mnBucketCount])
+        return false;
+
+    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
+    struct Pair { u32 key; void* value; } pair;
+    pair.key = ((u32 (__thiscall*)(void*))(*(void***)m)[2])(m);
+    ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
+    pair.value = m;
+    FUN_00a136f0(t, &pair, 0);
+    t->erase(it);
+    return true;
+}
+
+// @ 0x00a13d50
+void Group::SetProperty(u32 id, float value, bool flag)
+{
+    union { float f; u32 u; } bits;
+    bits.f = value;
+    u32 mag = bits.u & 0x7fffffffu;
+    if (mag != 0 && ((bits.u + 0xff800000u) & 0x7f800000u) >= 0x7f000000u && mag - 1 >= 0x7fffffu)
+        return;                      // infinity and NaN are rejected (zero, denormals and normals pass)
+
+    if (id == 0xb85523e5) {
+        Pause(value != 0.0f);
+        return;
+    }
+
+    PHTable* t = &mRegisters;
+    HashIter it = t->find(id);
+    if (it.node != t->mpBuckets[t->mnBucketCount]) {
+        ((Prop*)it.node->value)->SetValue(value);
+        return;
+    }
+
+    void* mem = FUN_00a17090(0x1c);
+    Prop* p = 0;
+    if (mem)
+        p = ((Prop*)mem)->Init(this);
+    p->v4();
+    p->SetId(id);
+    p->SetValue(value);
+    {
+        RefHold<Prop> hold(p);
+        RefPair<Prop> pair(id, p);
+        t->Insert(&pair, PHTable::Tag());
+    }
+
+    void* sys = GetSystemAT();
+    if (((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, id) != 0) {
+        ((void (__thiscall*)(void*, u32, void*))(*(void***)this)[6])(this, id, p);
+        return;
+    }
+
+    PHTable* mt = &mMixees;
+    HashIter bit = mt->begin();
+    PHNode* n = bit.node;
+    PHNode** bucket = bit.bucket;
+    PHNode* end = mt->mpBuckets[mt->mnBucketCount];
+    while (n != end) {
+        Mixee* v = (Mixee*)n->value;
+        v->SetProp(id, p->GetValue(), 1);
+        n = n->next;
+        if (!n) { do { n = *++bucket; } while (!n); }
+    }
 }
 
 // @ 0x00a13fc0

@@ -1,3 +1,4 @@
 # source  symbol  va  flags
+../src/game/Spui/_at_00830000.cpp  _FUN_00830080  00830080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00830000.cpp  ?SetThing@W20@@QAE_NPAX@Z  008300e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00830000.cpp  ?GetSerializationInfo@TooltipHelper@@UAEXAAUSerInfo@UTFWin@EA@@@Z  00835fa0  /Od /MD /Gy /TP /Isrc/game/include

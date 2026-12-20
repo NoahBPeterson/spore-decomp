@@ -29,6 +29,7 @@ extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw
 #include <string.h>
 #include "EA/AutoRefCount.h"
 #include "EA/SharedLibrary.h"
+#include "eastl/string.h"
 #include "EA/SharedLibraryRegistry.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -164,6 +165,13 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
 #pragma intrinsic(__rdtsc)
+extern "C" char g_143e9d8[];    // 0x0143e9d8 (SharedLibraryRegistry vftable)
+extern "C" char g_143ea00[];    // 0x0143ea00 (SharedLibrary vftable)
+extern "C" wchar_t g_1667bac[]; // 0x01667bac (empty-path sentinel)
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0x00f473a0
+extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 namespace EA {
 namespace Thread {
 class Mutex_s0093_6090 {
@@ -198,14 +206,13 @@ struct ILibraryCommand {
 namespace EA {
 }
 namespace EA {
-struct WPathString {
-    wchar_t* mpBegin;     // +0x00
-    wchar_t* mpEnd;       // +0x04
-    wchar_t* mpCapacity;  // +0x08
-    uint32_t mAllocator;  // +0x0c (stateless EAIOPathStringCoreAllocator)
+// The retail path string is eastl::basic_string<wchar_t> (0x10 bytes: three pointers plus
+// the allocator).  Deriving from the real class lets the copy assignment resolve to the
+// real out-of-line `assign(const basic_string&)` at 0x0057cb60, while the stand-in's own
+// copy ctor (0x0056e2d0) and append (0x005c3d90) keep their original symbols.
+struct WPathString : public eastl::basic_string<wchar_t> {
     WPathString(const WPathString& other);          // 0x0056e2d0
     WPathString& append(const wchar_t* s);          // 0x005c3d90
-    WPathString& operator=(const WPathString& o);   // 0x0057cb60
     __forceinline void DeallocateSelfInline() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
@@ -253,13 +260,11 @@ struct ObjectVector {
     void Destruct();   // 0x005c7f10 (equiv t3)
     void push_back_impl(void* value);
     void insert_pair(void* pos, void* value);   // 0x009a0c50 (8-byte elements)
+    void insert_slot(void* pos, void* value);   // 0x00936a20 (4-byte elements)
 };
 }
 namespace EA {
 extern "C" void* gpRegistryMutexName;   // 0x0143e98c
-}
-EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b) {
-    Construct(a, b);
 }
 extern "C" void* gpSharedLibraryRegistry = 0;   // 0x01669948
 extern "C" const char kDefaultSharedLibraryVersionInfo[];   // 0x0143e990
@@ -654,6 +659,171 @@ EA::SharedLibraryRegistry::~SharedLibraryRegistry()
     (void)0;
 }
 
+// @ 0x00936760
+bool EA::SharedLibraryRegistry::RemoveLibrary(EA::SharedLibrary* lib, bool flag)
+{
+    if (lib != 0 && GetMainLibrary() == lib)
+        return false;
+    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
+    EA::SharedLibrary** begin = (EA::SharedLibrary**)mSharedLibraries.mpBegin;
+    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
+    EA::SharedLibrary** it = begin;
+    while (it < end && *it != lib)
+        it++;
+    if (it >= end) {
+        mMutex.Unlock();
+        return false;
+    }
+    if (flag)
+        (*it)->Reload(1);
+    EA::SharedLibrary* last = end[-1];
+    EA::SharedLibrary* old = *it;
+    if (last != old) {
+        if (last != 0)
+            last->AddRef();
+        *it = last;
+        if (old != 0)
+            old->Release();
+    }
+    mSharedLibraries.mpEnd = (EA::AutoRefCount<EA::SharedLibrary>*)((char*)mSharedLibraries.mpEnd - 4);
+    EA::SharedLibrary* tail = *(EA::SharedLibrary**)mSharedLibraries.mpEnd;
+    if (tail != 0)
+        tail->Release();
+    mMutex.Unlock();
+    return true;
+}
+
+// Types of the lifted 0x00936820 implementation (kept machine-shaped: the bytes are the match).
+struct il2c_vc0 { virtual void s0(); virtual void s1(); };
+struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); };
+extern "C" unsigned char g_0143e98c[]; // 0x0143e98c, same object as gpRegistryMutexName
+struct C_009221b0 { void FUN_009221b0(unsigned int); };
+struct C_00922270 { void FUN_00922270(); };
+
+// @ 0x00936820
+extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a8)
+{
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1018;
+    int t1022;
+    int t1023;
+    int v_l8;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int v_l4;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1042;
+    int t1045;
+    int t1049;
+    int t1054;
+    t1004 = (int)((int)(self));
+    if ((int)(a4) == (int)0) {
+        t1005 = (int)(t1004 + (int)32);
+        t1006 = (int)(t1005);
+        ((C_009221b0*)(t1006))->FUN_009221b0((unsigned int)((int)g_0143e98c));
+        t1010 = (int)(*(int*)((char*)(t1004) + 12));
+        t1011 = (int)(t1010 - (int)*(int*)((char*)(t1004) + 8));
+        t1012 = (int)(t1005);
+        t1013 = (int)(t1011 >> (int)2);
+        ((C_00922270*)(t1012))->FUN_00922270();
+        t1018 = (int)(t1013);
+        return (int)(t1018);
+    }
+    t1022 = (int)(t1004 + (int)32);
+    t1023 = (int)(t1022);
+    v_l8 = (int)(t1022);
+    ((C_009221b0*)(t1023))->FUN_009221b0((unsigned int)((int)g_0143e98c));
+    t1027 = (int)(*(int*)((char*)(t1004) + 12));
+    t1028 = (int)(t1027 - (int)*(int*)((char*)(t1004) + 8));
+    t1029 = (int)((int)(a8));
+    t1030 = (int)(t1028 >> (int)2);
+    v_l4 = (int)(t1030);
+    *(int*)&(a8) = (int)(t1030);
+    if ((unsigned int)(t1030) >= (unsigned int)(t1029)) {
+        *(int*)&(a8) = (int)(t1029);
+    }
+    t1031 = (int)((int)0);
+    if ((unsigned int)((int)(a8)) > (unsigned int)(t1031)) {
+        do {
+            t1032 = (int)(*(int*)((char*)(t1004) + 8));
+            t1033 = (int)((int)(a4));
+            t1034 = (int)(*(int*)((char*)(t1032) + (t1031)*4));
+            t1035 = (int)(*(int*)((char*)(t1033) + (t1031)*4));
+            if (t1034 != t1035) {
+                if (t1034 != (int)0) {
+                    t1038 = (int)(t1034);
+                    ((il2c_vc0*)(t1038))->s1();
+                }
+                t1042 = (int)((int)(a4));
+                *(int*)((char*)(t1042) + (t1031)*4) = (int)(t1034);
+                if (t1035 != (int)0) {
+                    t1045 = (int)(t1035);
+                    ((il2c_vc1*)(t1045))->s2();
+                }
+            }
+            t1031 = (int)(t1031 + (int)1);
+        } while ((unsigned int)(t1031) < (unsigned int)((int)(a8)));
+        t1022 = (int)(v_l8);
+        t1030 = (int)(v_l4);
+    }
+    t1049 = (int)(t1022);
+    ((C_00922270*)(t1049))->FUN_00922270();
+    t1054 = (int)(t1030);
+    return (int)(t1054);
+}
+
+// The registry's own layout for the constructor and scalar deleting destructor: it mirrors the
+// retail object (vptr, vector at +8, mutex at +0x20) without redefining any header class.
+namespace EA {
+struct ObjectVector_s009368f0 {
+    void* mpBegin;   // +0x00
+    void* mpEnd;     // +0x04
+    void* mpCap;     // +0x08
+    ObjectVector_s009368f0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void Destruct();   // 0x005c7f10
+};
+class SharedLibraryRegistry_s009368f0 {
+public:
+    virtual void v0();
+    int m04;                                  // +0x04
+    ObjectVector_s009368f0 mSharedLibraries;  // +0x08
+    int m14, m18, m1c;                        // +0x14 .. +0x1c
+    Thread::Mutex_s0093_6090 mMutex;          // +0x20
+    SharedLibraryRegistry_s009368f0();           // 0x009368f0
+    void* scalar_deleting_destructor(uint8_t f); // 0x00936920
+};
+}
+
+// @ 0x009368f0
+EA::SharedLibraryRegistry_s009368f0::SharedLibraryRegistry_s009368f0()
+{
+    mMutex.Construct(0, 1);
+}
+
+// @ 0x00936920
+void* EA::SharedLibraryRegistry_s009368f0::scalar_deleting_destructor(uint8_t f)
+{
+    *(void**)this = (void*)g_143e9d8;
+    mMutex.Destroy();
+    mSharedLibraries.Destruct();
+    if (f & 1)
+        EASTL_allocator_deallocate(this);
+    return this;
+}
+
 // @ 0x00936950
 bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
 {
@@ -672,7 +842,7 @@ bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
                     temp.DeallocateSelfInline();
                     return true;
                 }
-                p = temp;
+                p.assign(temp);
                 ((WideStr*)&temp)->DeallocateSelf();
             }
         }
@@ -732,6 +902,25 @@ bool EA::SharedLibrary_s0093_6090::Register(void* fn, void* user)
     return true;
 }
 
+// @ 0x00936c80
+EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b)
+{
+    *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
+    _InterlockedExchange((volatile long*)&mnRefCount, 0);  // AtomicInt assignment
+    *(void**)this = (void*)g_143ea00;   // SharedLibrary vftable
+    mHandle = 0;
+    _ReadWriteBarrier();
+    mpPathBegin = g_1667bac;
+    mpPathEnd = g_1667bac;
+    mpPathCap = g_1667bac + 1;
+    _ReadWriteBarrier();
+    mHandlerBegin = 0;
+    mHandlerEnd = 0;
+    mHandlerCap = 0;
+    mMutex.Construct(0, 1);
+    Register((void*)a, (void*)b);
+}
+
 // @ 0x00936ce0
 EA::SharedLibrary_s0093_6090::~SharedLibrary_s0093_6090()
 {
@@ -747,12 +936,111 @@ EA::SharedLibrary_s0093_6090::~SharedLibrary_s0093_6090()
     *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
 }
 
+// @ 0x00936d50
+bool EA::SharedLibraryRegistry::Init(bool (__cdecl *fn)(char const *, void *, void *, void *, void *, void *), void *user)
+{
+    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
+    if (mSharedLibraries.mpBegin == mSharedLibraries.mpEnd) {
+        EA::SharedLibrary* lib = new ("UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0) EA::SharedLibrary(fn, user);
+        if (lib != 0)
+            lib->AddRef();
+        if (mSharedLibraries.mpEnd < mSharedLibraries.mpCapacity) {
+            EA::AutoRefCount<EA::SharedLibrary>* slot = (EA::AutoRefCount<EA::SharedLibrary>*)mSharedLibraries.mpEnd;
+            mSharedLibraries.mpEnd = slot + 1;
+            if (slot != 0) {
+                *(EA::SharedLibrary**)slot = lib;
+                if (lib != 0)
+                    lib->AddRef();
+            }
+        } else {
+            ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &lib);
+        }
+        if (lib != 0)
+            lib->Release();
+    }
+    mMutex.Unlock();
+    return true;
+}
+
 // @ 0x00936e10
 bool EA::SharedLibraryRegistry::Shutdown()
 {
     RemoveAllLibraries(1);
     mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
     mSharedLibraries.erase(mSharedLibraries.mpBegin, mSharedLibraries.mpEnd);
+    mMutex.Unlock();
+    return true;
+}
+
+// @ 0x00936e50
+EA::SharedLibrary* EA::SharedLibraryRegistry::AddLibrary(wchar_t const *path, bool flag)
+{
+    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
+    EA::SharedLibrary** begin = (EA::SharedLibrary**)mSharedLibraries.mpBegin;
+    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
+    for (EA::SharedLibrary** it = begin; it < end; it++) {
+        EA::SharedLibrary* cur = *it;
+        wchar_t const *name = cur->GetPath();
+        if (name != 0 && path != 0 && wcscmp(name, path) == 0) {
+            mMutex.Unlock();
+            return cur;
+        }
+    }
+    mMutex.Unlock();
+    EA::SharedLibrary* nu = new ("UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0)
+        EA::SharedLibrary((bool (__cdecl *)(char const *, void *, void *, void *, void *, void *))0, (void *)0);
+    if (nu != 0)
+        nu->SetPath(path, flag);
+    if (nu != 0)
+        nu->AddRef();
+    if (flag && !nu->IsLoaded()) {
+        nu->Release();
+        return 0;
+    }
+    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
+    if (mSharedLibraries.mpEnd < mSharedLibraries.mpCapacity) {
+        EA::AutoRefCount<EA::SharedLibrary>* slot = (EA::AutoRefCount<EA::SharedLibrary>*)mSharedLibraries.mpEnd;
+        mSharedLibraries.mpEnd = slot + 1;
+        if (slot != 0) {
+            *(EA::SharedLibrary**)slot = nu;
+            if (nu != 0)
+                nu->AddRef();
+        }
+    } else {
+        ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &nu);
+    }
+    mMutex.Unlock();
+    if (nu != 0)
+        nu->Release();
+    return nu;
+}
+
+// @ 0x00937010
+bool EA::SharedLibraryRegistry::AddLibrary(EA::SharedLibrary *lib)
+{
+    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
+    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
+    for (EA::SharedLibrary** it = (EA::SharedLibrary**)mSharedLibraries.mpBegin; it < end; it++) {
+        if (*it == lib) {
+            mMutex.Unlock();
+            return true;
+        }
+    }
+    EA::SharedLibrary* p = lib;
+    if (lib != 0)
+        lib->AddRef();
+    if (mSharedLibraries.mpEnd < mSharedLibraries.mpCapacity) {
+        EA::AutoRefCount<EA::SharedLibrary>* slot = (EA::AutoRefCount<EA::SharedLibrary>*)mSharedLibraries.mpEnd;
+        mSharedLibraries.mpEnd = slot + 1;
+        if (slot != 0)
+            *(EA::SharedLibrary**)slot = lib;
+        if (lib != 0)
+            lib->AddRef();
+    } else {
+        ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &p);
+    }
+    if (p != 0)
+        p->Release();
     mMutex.Unlock();
     return true;
 }

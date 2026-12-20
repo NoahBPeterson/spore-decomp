@@ -1,5 +1,6 @@
 // Functions near 0x00cf8d70 whose own source file is not known yet.
 #include "types.h"
+#include "SP/Accessor.h"
 
 #define PV(n) virtual void pv##n();
 
@@ -65,8 +66,6 @@ struct SporeApp {
     virtual CameraProvider* GetCameraProvider(); // +0x50
 };
 
-SporeApp* __cdecl GetSporeApp(); // 0x0067DD10
-
 struct cSPUIGlobalUI {
     void ShowOptionWindows(char show); // 0x00e042d0
 };
@@ -98,8 +97,6 @@ struct cRangeOut {
     uint32_t mArg;
 };
 
-bool __cdecl FUN_00d09660(void* track);
-
 void __cdecl ForEachNode(
     cRangeOut* out,
     uint32_t* first,
@@ -114,7 +111,7 @@ void cCivModeStrategy::SetCameraTrackObject(
 )
 {
     CameraInterface* cameraInterface =
-        GetSporeApp()
+        ((SporeApp*)SP::App())
             ->GetCameraProvider()
             ->GetInterface(0xE3057616);
 

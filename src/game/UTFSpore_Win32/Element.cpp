@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/UTFWin/CustomWinProc.h"
+#include "cSPUILayeredObject.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class StackAllocator; } }
 void* AllocBlock(unsigned int, EA::Allocator::StackAllocator*);  // 0x008e2540
@@ -35,11 +37,9 @@ extern "C" const u16* g_pAttrTarget;    // 0x0154c610  -> L"target"
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 void* Fn8e25d0(void* p, void* s, int f);                 // 0x008e25d0
 void* Fn8e2650(void* self, void* a, void* b, int convert); // 0x008e2650
-u32   Fnfc7e50(void* n);                                 // 0x00fc7e50  Node::Type (free spelling)
 void  Fn8e52e0(void* node);                              // 0x008e52e0  Node::~Node (thiscall)
 void  Fn620230(void* list);                              // 0x00620230  IntrusiveList::~IntrusiveList (thiscall)
 void  Fn1154f90(void* p);                                // 0x01154f90
-void  Fn10829f0(void* self, void* v);                    // 0x010829f0
 void* Fn8e52b0(void* self, void* doc, int type);         // 0x008e52b0  Node::Init (thiscall)
 struct Node;
 struct Element;
@@ -49,7 +49,7 @@ struct Node {                 // sizeof 0x18
     void* link0;              // 0x04
     void* link1;              // 0x08
     u32   mnType;             // 0x0c
-    void* mpDocument;         // 0x10  Document*
+    EA::UTFWin::CustomWinProc* mpDocument; // 0x10  the document/window-proc object
     void* mpParent;           // 0x14  Element*
     int      Type();                                // 0x00fc7e50
     Element* AsElement();                           // 0x008e52f0
@@ -277,7 +277,7 @@ Element* Element::FindChildNodeByName(const u16* name, Node* start)
         it.mpNode = static_cast<Node_008e4480*>(((Node_008e4480*)start)->mpNext);
     for (; it.mpNode != static_cast<Node_008e4480*>(pAnchor); it.mpNode = static_cast<Node_008e4480*>(it.mpNode->mpNext)) {
         Node_008e4480* n = it.mpNode;
-        if (((u32 (__thiscall*)(void*))Fnfc7e50)(n) == 1) {
+        if (((::cSPUILayeredObject*)n)->GetWindow() == (::EA::UTFWin::IWindow*)1) {
             Element* e = (Element*)n;
             if (wcscmp((const wchar_t*)name, (const wchar_t*)e->mpName) == 0)
                 return e->AsElement();
@@ -352,7 +352,7 @@ int Element::SetAttrValue(const u16* name, const u16* value, u8 removeOrAdd)
                 value = (const u16*)((void* (__thiscall*)(void*, void*, int))Fn8e25d0)(doc, (void*)value, -1);
             }
             if (value != 0) {
-                ((void (__thiscall*)(void*, void*))Fn10829f0)(self->mpDocument, a->mpValue);
+                self->mpDocument->EA::UTFWin::CustomWinProc::OnAdd((::EA::UTFWin::IWindow*)a->mpValue);
                 a->mpValue = (u16*)value;
             }
             notify = true;

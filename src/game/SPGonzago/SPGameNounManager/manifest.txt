@@ -44,6 +44,13 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?resize@ByteString@@QAEXI@Z  00b20610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?InitGameNounManagerExAttributes@Simulator@@YAXXZ  0131ad80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?MarkFeedback@GameDataBig@@QAEXPAUcGameData@@@Z  00b201a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b1fa70@@YGPBDH@Z  00b1fa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b1fad0@@YGPBDH@Z  00b1fad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b1fb30@@YGPBDH@Z  00b1fb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b1fba0@@YGPBDH@Z  00b1fba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FindIndex@port_00b214e0@@YAHPBD@Z  00b214e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  @FUN_00b21340@28  00b21340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  @FUN_00b25e80@8  00b25e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b25ee0@cGameNounManager_s00b2_5c30@@QAEXXZ  00b25ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b25c30@cGameNounManager_s00b2_5c30@@QAEPAVcGameData_s00b2_5c30@@XZ  00b25c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?GetCivilizationById@cGameNounManager@SP@@QAEPAVcCivilization@2@I@Z  00b25f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

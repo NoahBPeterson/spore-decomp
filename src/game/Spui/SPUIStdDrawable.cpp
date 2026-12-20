@@ -13,6 +13,9 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <intrin.h>
 #include <stddef.h>
+#include <string.h>
+#include <math.h>
+#include "sse_helpers.h"
 double iat_floor(double);  // 0x011e0906
 
 using EA::COM::AutoRefCount;
@@ -120,6 +123,13 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
 };
 typedef char sizeof_check_StdDrawableImageInfo[(sizeof(StdDrawableImageInfo) == 0x98) ? 1 : -1];
 
+// QueryInterface/AsInterface stand-in: single vptr + pad, as the lifted slice saw the object.
+struct cSPUIStdDrawableImageInfo_s00830430 {
+    void *vptr;        // +0x00
+    char  pad[0x94];
+    void *QueryInterface(unsigned id);   // 0x00830430
+};
+
 // Raw vptr view for non-matching constructors / manual vptr restoration.
 struct ImageInfoVptrs {
     void *vptr0;
@@ -209,6 +219,21 @@ void FillDefaults(cDropShadowDescriptor *dst, const cDropShadowDescriptor *src)
     if (dst->mSizeY == g_shadowDefaults.mSizeY) dst->mSizeY = src->mSizeY;
     if (dst->mSmoothness == g_shadowDefaults.mSmoothness) dst->mSmoothness = src->mSmoothness;
     if (dst->mSaturation == g_shadowDefaults.mSaturation) dst->mSaturation = src->mSaturation;
+}
+
+// @ 0x00830430
+void *cSPUIStdDrawableImageInfo_s00830430::QueryInterface(unsigned id)
+{
+    switch (id) {
+    case 0x5400186:
+    case 0xee3f516e:
+    case 0xeec58382:
+        return this;
+    case 0xae9cb0fa:
+        return this;
+    default:
+        return 0;
+    }
 }
 
 // @ 0x008304c0
@@ -596,7 +621,7 @@ void *StdDrawableImageInfo::ScalarDtor(unsigned int flags)
     return this;
 }
 
-// 0x008310a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008310a0/s008310a0.cpp
+// Readable member copy used throughout this file; the byte-exact retail version is FUN_008310a0 below.
 void StdDrawableImageInfo::CopyFrom(const StdDrawableImageInfo *src)
 {
     mpImage = src->mpImage.mpObject;
@@ -612,6 +637,91 @@ void StdDrawableImageInfo::CopyFrom(const StdDrawableImageInfo *src)
     mIconOffset = src->mIconOffset;
     mShadowStroke = src->mShadowStroke;
     mShadowHalo = src->mShadowHalo;
+}
+
+// Virtual-call views used by the lifted assignment operator (slots 0 = AddRef, 1 = Release).
+struct ImageInfoVc0_s008310a0 { virtual void s0(); };
+struct ImageInfoVc1_s008310a0 { virtual void s0(); virtual void s1(); };
+struct ImageInfoVc2_s008310a0 { virtual void s0(); };
+struct ImageInfoVc3_s008310a0 { virtual void s0(); virtual void s1(); };
+
+// @ 0x008310a0
+extern "C" int __fastcall FUN_008310a0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1017;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1031;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1043;
+    int t1047;
+    int t1048;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)(*(int*)((char*)(t1002) + 12));
+    t1006 = (int)((int)(self));
+    t1008 = (int)(*(int*)((char*)(t1006) + 12));
+    if (t1004 != t1008) {
+        if (t1004 != (int)0) {
+            t1011 = (int)(t1004);
+            ((ImageInfoVc0_s008310a0*)(t1011))->s0();
+        }
+        *(int*)((char*)(t1006) + 12) = (int)(t1004);
+        if (t1008 != (int)0) {
+            t1017 = (int)(t1008);
+            ((ImageInfoVc1_s008310a0*)(t1017))->s1();
+        }
+    }
+    t1021 = (int)(*(int*)((char*)(t1002) + 16));
+    t1022 = (int)(*(int*)((char*)(t1006) + 16));
+    if (t1021 != t1022) {
+        if (t1021 != (int)0) {
+            t1025 = (int)(t1021);
+            ((ImageInfoVc2_s008310a0*)(t1025))->s0();
+        }
+        *(int*)((char*)(t1006) + 16) = (int)(t1021);
+        if (t1022 != (int)0) {
+            t1031 = (int)(t1022);
+            ((ImageInfoVc3_s008310a0*)(t1031))->s1();
+        }
+    }
+    t1035 = (int)(*(int*)((char*)(t1002) + 20));
+    *(int*)((char*)(t1006) + 20) = (int)(t1035);
+    t1036 = (int)(*(int*)((char*)(t1002) + 24));
+    *(int*)((char*)(t1006) + 24) = (int)(t1036);
+    t1037 = (int)(*(int*)((char*)(t1002) + 28));
+    *(int*)((char*)(t1006) + 28) = (int)(t1037);
+    t1038 = (int)(*(int*)((char*)(t1002) + 32));
+    *(int*)((char*)(t1006) + 32) = (int)(t1038);
+    t1039 = (int)(*(int*)((char*)(t1002) + 36));
+    *(int*)((char*)(t1006) + 36) = (int)(t1039);
+    *(float*)((char*)(t1006) + 40) = (float)(*(float*)((char*)(t1002) + 40));
+    t1040 = (int)(t1002 + (int)72);
+    t1041 = (int)(t1006 + (int)72);
+    *(float*)((char*)(t1006) + 44) = (float)(*(float*)((char*)(t1002) + 44));
+    t1043 = (int)(t1006);
+    *(float*)((char*)(t1006) + 48) = (float)(*(float*)((char*)(t1002) + 48));
+    *(float*)((char*)(t1006) + 52) = (float)(*(float*)((char*)(t1002) + 52));
+    *(float*)((char*)(t1006) + 56) = (float)(*(float*)((char*)(t1002) + 56));
+    *(float*)((char*)(t1006) + 60) = (float)(*(float*)((char*)(t1002) + 60));
+    *(float*)((char*)(t1006) + 64) = (float)(*(float*)((char*)(t1002) + 64));
+    *(float*)((char*)(t1006) + 68) = (float)(*(float*)((char*)(t1002) + 68));
+    memcpy((void*)(t1041), (const void*)(t1040), (unsigned int)((int)40));
+    t1047 = (int)(t1002 + (int)112);
+    t1048 = (int)(t1006 + (int)112);
+    memcpy((void*)(t1048), (const void*)(t1047), (unsigned int)((int)40));
+    return (int)(t1043);
 }
 
 // @ 0x00831170
@@ -812,6 +922,224 @@ void SPUIStdDrawable::SetImageIcon(unsigned int index, Image *img)
         v = 1;
     mbHasUserDefaults = v;
     EnsureImageInfo0();
+}
+
+// ---- helpers for cSPUIStdDrawable::Draw (lifted from s00831810) ----
+struct Canvas_s00831810 { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
+struct RefImage_s00831810 { virtual void AddRef(); virtual void Release(); };
+struct ARef_s00831810 {
+    RefImage_s00831810 *p;
+    ~ARef_s00831810() { if (p) p->Release(); }
+};
+struct DropShadowDesc_s00831810 {
+    uint32_t mSize, mStrength, mQuality;
+    float mOffsetX, mOffsetY, mSizeX, mSizeY, mSmoothness, mSaturation;
+    uint32_t mColor;
+    void SetStrength(uint32_t s);   // 0x00830150 (other TU)
+};
+extern "C" void __cdecl CopyWithQualityAdjustment(DropShadowDesc_s00831810 *dst, const DropShadowDesc_s00831810 *src, int quality); // 0x96e3a0
+
+struct StdImageInfo_s00831810 {
+    void *vt0, *vt4;
+    int mRef;
+    ARef_s00831810 mpImage;          // +0x0c
+    ARef_s00831810 mpImageIcon;      // +0x10
+    uint32_t mImageColor, mImageIconColor, mIconDrawMode;   // +0x14..
+    uint32_t mShadowStrokeMode, mShadowHaloMode;            // +0x20, +0x24
+    float mBgScale[2], mBgOffset[2], mIconScale[2], mIconOffset[2];
+    DropShadowDesc_s00831810 mShadowStroke;   // +0x48
+    DropShadowDesc_s00831810 mShadowHalo;     // +0x70
+    StdImageInfo_s00831810();                 // 0x00830810 (other TU)
+};
+
+inline int FloatToInt_s00831810(float f)
+{
+    return (int)X87RoundToInt64(f);
+}
+
+struct RenderContext_s00831810 { Canvas_s00831810 *Begin2D(int flag); };   // 0x95bc10
+struct DrawParams_s00831810 { uint32_t flags; uint32_t f4; uint32_t color; uint32_t fc; };
+struct RectF_s00831810 {
+    float l, t, r, b;
+    bool operator==(const RectF_s00831810 &o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
+    float Width() const { return r - l; }
+    float Height() const { return b - t; }
+    RectF_s00831810 &operator=(const RectF_s00831810 &o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
+};
+
+extern "C" void __cdecl DrawStdButton(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
+extern "C" void __cdecl DrawFocusRect(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
+
+struct DrawLayerPass_s00831810 {
+    StdImageInfo_s00831810 *info;
+    RefImage_s00831810 *image;
+    uint32_t color;
+    uint32_t isIcon;
+    DropShadowDesc_s00831810 *shadow;
+    bool enabled;
+};
+
+struct StdDrawable_s00831810 {
+    char pad0[0x50];
+    float mFocusWidth;          // +0x50
+    char pad54[0x138 - 0x54];
+    DrawParams_s00831810 mDrawParams;     // +0x138
+    RectF_s00831810 mDrawArea;            // +0x148
+    float mOOWidth, mOOHeight;  // +0x158
+    void FillInfo(uint32_t flags, StdImageInfo_s00831810 *out);                                    // 0x831410
+    void DrawLayer(Canvas_s00831810 *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
+    void Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
+};
+
+// @ 0x00831810
+void StdDrawable_s00831810::Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
+{
+    Canvas_s00831810 *canvas = ctx->Begin2D(0);
+    canvas->SetValue(-1);
+    mDrawParams = *params;
+    StdImageInfo_s00831810 info;
+    FillInfo(mDrawParams.flags, &info);
+    if (!(mDrawArea == *area)) {
+        mDrawArea = *area;
+        mOOWidth = 1.0f / mDrawArea.Width() + 1e-6f;
+        mOOHeight = 1.0f / mDrawArea.Height() + 1e-6f;
+    }
+    if (info.mpImage.p == 0 && info.mpImageIcon.p == 0) {
+        DrawStdButton(canvas, &mDrawArea, params->color, params->flags & 0xf, 3.0f);
+        if (params->flags & 0x10)
+            DrawFocusRect(canvas, &mDrawArea, -1, mFocusWidth);
+        return;
+    }
+    DrawLayerPass_s00831810 passes[6];
+    passes[0].info = &info; passes[0].image = info.mpImage.p; passes[0].color = info.mImageColor;
+    passes[0].isIcon = 0; passes[0].shadow = &info.mShadowHalo;
+    passes[0].enabled = false;
+    if (info.mShadowHaloMode == 1 || info.mShadowHaloMode == 2) passes[0].enabled = true;
+    passes[1].info = &info; passes[1].image = info.mpImage.p; passes[1].color = info.mImageColor;
+    passes[1].isIcon = 0; passes[1].shadow = &info.mShadowStroke;
+    passes[1].enabled = false;
+    if (info.mShadowStrokeMode == 1 || info.mShadowStrokeMode == 2) passes[1].enabled = true;
+    passes[2].info = &info; passes[2].image = info.mpImage.p; passes[2].color = info.mImageColor;
+    passes[2].isIcon = 0; passes[2].shadow = 0; passes[2].enabled = true;
+    passes[3].info = &info; passes[3].image = info.mpImageIcon.p; passes[3].color = info.mImageIconColor;
+    passes[3].isIcon = 1; passes[3].shadow = &info.mShadowHalo;
+    passes[3].enabled = false;
+    if (info.mShadowHaloMode == 1 || info.mShadowHaloMode == 3) passes[3].enabled = true;
+    passes[4].info = &info; passes[4].image = info.mpImageIcon.p; passes[4].color = info.mImageIconColor;
+    passes[4].isIcon = 1; passes[4].shadow = &info.mShadowStroke;
+    passes[4].enabled = false;
+    if (info.mShadowStrokeMode == 1 || info.mShadowStrokeMode == 3) passes[4].enabled = true;
+    passes[5].info = &info; passes[5].image = info.mpImageIcon.p; passes[5].color = info.mImageIconColor;
+    passes[5].isIcon = 1; passes[5].shadow = 0; passes[5].enabled = true;
+
+    for (int off = 0; off < 6 * (int)sizeof(DrawLayerPass_s00831810); off += sizeof(DrawLayerPass_s00831810)) {
+        DrawLayerPass_s00831810 &p = *(DrawLayerPass_s00831810 *)((char *)passes + off);
+        if (p.image == 0 || !p.enabled)
+            continue;
+        if (p.shadow == 0) {
+            DrawLayer(canvas, &mDrawArea, p.info, p.color, p.isIcon);
+            continue;
+        }
+        DropShadowDesc_s00831810 d;
+        d.mSize = 0; d.mStrength = 2; d.mQuality = 3;
+        d.mOffsetX = 0.0f; d.mOffsetY = 0.0f; d.mSizeX = 0.0f; d.mSizeY = 0.0f;
+        d.mColor = 0;
+        d.SetStrength(2);
+        CopyWithQualityAdjustment(&d, p.shadow, 1);
+        float offX = d.mOffsetX, offY = d.mOffsetY;
+        float negX = -d.mSizeX, negY = -d.mSizeY;
+        float cenX = (negX + d.mSizeX) * 0.5f;
+        float cenY = (negY + d.mSizeY) * 0.5f;
+        uint32_t rgb = d.mColor & 0xffffff;
+        float maxR2 = ((d.mSizeX - cenX) * (d.mSizeX - cenX) + (d.mSizeY - cenY) * (d.mSizeY - cenY)) + 1.0f;
+        float dist = (float)sqrt((double)(d.mSizeX * d.mSizeX + d.mSizeY * d.mSizeY)) + 1.0f;
+        for (float x = negX; x <= d.mSizeX; x += 1.0f) {
+            for (float y = negY; y <= d.mSizeY; y += 1.0f) {
+                float dx = (float)floor((double)(x + offX));
+                float dy = (float)floor((double)(y + offY));
+                if (dx != 0.0f || dy != 0.0f) {
+                    RectF_s00831810 r;
+                    r.l = mDrawArea.l + dx;
+                    r.t = mDrawArea.t + dy;
+                    r.r = mDrawArea.r + dx;
+                    r.b = mDrawArea.b + dy;
+                    float a = (d.mSaturation / dist) *
+                              (1.0f - ((x - cenX) * (x - cenX) + (y - cenY) * (y - cenY)) / maxR2) + d.mSmoothness;
+                    if (0.0f <= a) {
+                        if (1.0f < a)
+                            a = 1.0f;
+                    } else {
+                        a = 0.0f;
+                    }
+                    a = a * 255.0f;
+                    uint32_t alpha = FloatToInt_s00831810(a);
+                    DrawLayer(canvas, &r, p.info, (alpha << 24) + rgb, p.isIcon);
+                }
+            }
+        }
+    }
+}
+
+// ---- ResetImages helpers (lifted from s00831810) ----
+struct ShadowDesc_s00831ef0 {
+    uint32_t mode1, mode2, f8, fc, f10;
+    float    s14, s18, s1c, s20;
+    uint32_t f24;
+    void SetMode1(int mode);   // 0x00830280 (other TU)
+    void SetMode2(int mode);   // 0x00830150 (other TU)
+};
+struct ImageInfo2_s00831ef0 {
+    void *vptr0, *vptr4;
+    uint32_t r8;
+    void *mpImage, *mpIcon;
+    char  pad[0x84];
+    void CopyFrom(const ImageInfo2_s00831ef0 *src);   // 0x008310a0 (other TU)
+};
+extern "C" void __cdecl FUN_00987900();           // 0x987900
+
+struct DebugConsole_s00831ef0 {
+    void *mImageInfos[8]; // +0x114
+    uint8_t mbHasUserDefaults; // +0x134
+    char  pad135[0xdb];  // +0x135..+0x210
+    void  ResetImages();      // 0x00831ef0
+};
+
+// @ 0x00831ef0
+void DebugConsole_s00831ef0::ResetImages()
+{
+    FUN_00987900();
+    for (int i = 0; i < 8; ++i) {
+        void *p = mImageInfos[i];
+        if (p == 0) {
+            void *def = (char *)this + 0x7c;
+            void *old = mImageInfos[i];
+            if (def != old) {
+                if (def)
+                    ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
+                mImageInfos[i] = def;
+                if (old)
+                    ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+            }
+        } else {
+            ((ShadowDesc_s00831ef0 *)((char *)p + 0x70))->SetMode1(*(int *)((char *)p + 0x70));
+            ((ShadowDesc_s00831ef0 *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
+            ((ShadowDesc_s00831ef0 *)((char *)p + 0x48))->SetMode1(*(int *)((char *)p + 0x48));
+            ((ShadowDesc_s00831ef0 *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
+        }
+    }
+    mbHasUserDefaults = 0;
+    void *def = (char *)this + 0x7c;
+    if (mImageInfos[0] == 0) {
+        void *old = mImageInfos[0];
+        if (def != old) {
+            if (def)
+                ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
+            mImageInfos[0] = def;
+            if (old)
+                ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+        }
+    }
+    ((ImageInfo2_s00831ef0 *)def)->CopyFrom((const ImageInfo2_s00831ef0 *)mImageInfos[0]);
 }
 
 // @ 0x012fdfe0

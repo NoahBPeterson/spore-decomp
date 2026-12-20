@@ -16,12 +16,14 @@ extern "C" char g_1436ab8[];
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
+void operator delete(void*);    // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA { namespace Allocator {
 struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
 struct AutoRefObj;
+struct AutoRefCount;  // defined below; its AsPPTypeParam is the real function at 0x00a16f40
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
@@ -37,6 +39,7 @@ struct V_008de1c0;                                                       // defi
 void FUN_008de1c0(int a, V_008de1c0* p);                                 // 0x008de1c0
 struct RBNode;                                                           // defined in red_black_tree.cpp
 RBNode* RBTreeIncrement(RBNode* node);                                   // 0x00921580
+RBNode* RBTreeDecrement(RBNode* node);                                   // 0x009215c0
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
 extern char vtbl_ZBase[];                                                // 0x13effb8
@@ -49,6 +52,94 @@ extern "C" char g_13ebb38[];                                            // 0x013
 extern "C" char g_13f2150[];                                            // 0x013f2150
 extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
                                     const char* pFile, int nLine);       // 0x00f473a0
+extern "C" int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);     // msvcr90 import
+extern void (*g_154c468)(const void*, void*, void*, int, int);            // 0x0154c468
+
+namespace EA { namespace ResourceMan { struct ResObj; } }
+
+// Vtable shape used by the lifted 0x008de7f0 node-free helper.
+struct il2c_vc0_s008de7f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int  s3(int, int);   // +0x0c
+};
+
+// COM release shape: vtable slot +0x08 = Release().
+struct ResourceRelease_s008df0b0 {
+    virtual void s0(); virtual void s1(); virtual void Release();   // +0x08
+};
+
+// AutoRefCount<Resource> whose reset releases through vtable slot +0x08.
+struct ResourceRef_s008df0b0 {
+    ResourceRelease_s008df0b0* mpResource;
+    ResourceRef_s008df0b0() : mpResource(0) {}
+    ~ResourceRef_s008df0b0() { if (mpResource) mpResource->Release(); }
+    void** Reset();                                     // 0x00c463d0
+};
+
+// COM resource with vtable slot +0x24 = Finish().
+struct FinishObj_s008df0b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void Finish();           // +0x24
+};
+
+// Intrusive circular list node / anchor used by the database collectors.
+struct CNode_s008e00b0 {
+    CNode_s008e00b0* mpNext;    // +0x00
+    CNode_s008e00b0* mpPrev;    // +0x04
+    void*            mpData;    // +0x08
+};
+
+static void IntrPushBack_s008e00b0(CNode_s008e00b0* pAnchor, CNode_s008e00b0* pNode)
+{
+    pNode->mpNext = pAnchor;
+    pNode->mpPrev = pAnchor->mpPrev;
+    pAnchor->mpPrev->mpNext = pNode;
+    pAnchor->mpPrev = pNode;
+}
+
+struct AllocList_s008e00b0 {
+    void*                          mpNext;      // +0x00
+    void*                          mpPrev;      // +0x04
+    EA::Allocator::ICoreAllocator* mpAllocator; // +0x08
+    const char*                    mpName;      // +0x0c
+};
+
+struct WStringAsgn_s008e01c0 {
+    void assign(const void* pBegin, const void* pEnd);    // 0x00423650
+};
+
+struct NameNode_s008dfba0 {
+    uint32         mType;    // +0x00
+    const wchar_t* mpName;   // +0x04
+    char           pad08[0xc];
+    NameNode_s008dfba0* mpNext; // +0x14
+};
+
+// Shape of a change-notification set node (listener + key) for 0x008e04a0.
+namespace eastl_shim { struct RbNode; }
+struct ChangeInfo_s008e04a0 {
+    void*                mpListener;  // +0x00
+    EA::ResourceMan::Key mKey;        // +0x04
+};
+
+struct ChangeTrueType_s008e04a0 {};
+
+struct ChangeIter_s008e04a0 {
+    eastl_shim::RbNode* mpNode;
+    explicit ChangeIter_s008e04a0(eastl_shim::RbNode* p) : mpNode(p) {}
+};
+
+inline bool operator==(const ChangeIter_s008e04a0& a, const ChangeIter_s008e04a0& b) { return a.mpNode == b.mpNode; }
+inline bool operator!=(const ChangeIter_s008e04a0& a, const ChangeIter_s008e04a0& b) { return a.mpNode != b.mpNode; }
+
+struct ChangeInsertResult_s008e04a0 {
+    ChangeIter_s008e04a0 first;
+    bool                 second;
+    ChangeInsertResult_s008e04a0(const ChangeIter_s008e04a0& i, bool b) : first(i), second(b) {}
+};
 
 // 3-dword-key node of the fixed-capacity map inserted at 0x008dfcd0.
 struct HashNode12_s008dfcd0 {
@@ -74,6 +165,8 @@ struct RehashResult_s008e0390 {
 
 // thiscall node-pair constructor used by insertNode20.
 struct NodeCtorProxy_s008e0390 { void ctor20(void* pKey); };  // 0x005f8390
+// thiscall node constructor used by insertNode18.
+struct NodeCtorProxy_s008e02b0 { void ctor18(void* pKey); };  // 0x00688700
 
 // Intrusive-refcount payload whose +0x04 field is bumped by AutoRefVec::pushBack.
 struct AtomicRefCountedObject_s008e1690 {
@@ -214,6 +307,9 @@ struct HashTable {
             CoreFreeRaw(mpAllocator, mpBucketArray, mnBucketCount * 4 + 4);
     }
 
+    void** find(void** ppOut, const uint32* pKey);          // 0x00AEA1B0
+    void** findFixed(void** ppOut, const uint32* pKey);     // 0x00645ED0
+    void** findString(void** ppOut, const uint32* pKey);    // 0x00A3B2C0
     void** findKey(void** ppOut, const void* pKey);         // 0x008DB3D0
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390 (out-param spelling)
     HashInsert18Result insertNode20(void* pKey, void* p3);  // 0x008E0390 (sret spelling)
@@ -224,7 +320,12 @@ struct HashTable {
     void DoRehash1(uint32 n);                               // 0x008de530
     void DoRehash2(uint32 n);                               // 0x008de5e0
     void DoRehash3(uint32 n);                               // 0x008de690
+    void DoRehashKey(uint32 n);                             // 0x00888500
     void DoFreeNodes(void** pBucketArray, uint32 n);        // 0x008de7f0
+    void DoFreeNodes18(void** pBucketArray, uint32 n);      // 0x008e06d0
+    HashInsert18Result insertNode18(void* pKey, void* p3);  // 0x008e02b0
+    HashInsert18Result insertNode1c(void* pKey, void* p3);  // 0x008e0550
+    int eraseKey(uint32* pKey);                             // 0x008e0630
     void** HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra); // 0x008ded00
     EA::ResourceMan::WString* KeyNameOperatorIndex(EA::ResourceMan::Key* pKey); // 0x008e0eb0
     void* eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0f50
@@ -280,6 +381,17 @@ struct ChangeSet {
     void** LowerBound(void** ppOut, const uint32* pKey);    // 0x008de450
     void   DoFreeNodes(RbNode* node);                       // 0x008de4f0
     void*  DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag); // 0x008dee90
+
+    ChangeIter_s008e04a0 find(const ChangeInfo_s008e04a0& value);                 // 0x008de450
+    ChangeIter_s008e04a0 erase(ChangeIter_s008e04a0 position);                    // 0x008d93a0
+    ChangeInsertResult_s008e04a0 DoInsertValue(const ChangeInfo_s008e04a0& value,
+                                               ChangeTrueType_s008e04a0 tag);    // 0x008dfde0
+    void* DoInsertValue(void* pOut, const void* pValue, void* pUnused);         // 0x008dfde0 (3-arg spelling)
+    ChangeIter_s008e04a0 end() { return ChangeIter_s008e04a0(&mAnchor); }
+    ChangeInsertResult_s008e04a0 insert(const ChangeInfo_s008e04a0& value)
+    {
+        return DoInsertValue(value, ChangeTrueType_s008e04a0());
+    }
 };
 }  // namespace eastl_shim
 
@@ -359,7 +471,7 @@ struct CacheRes {
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual char Convert(CacheRes** ppOut);         // +0x14
+    virtual char Convert(AutoRefCount* ppOut);      // +0x14 (out-param slot handed out by AsPPTypeParam)
 };
 
 struct CacheSrc {
@@ -369,11 +481,6 @@ struct CacheSrc {
     virtual void v3();
     virtual void v4();
     virtual char Lookup(void* pKey, CacheRes** ppOut); // +0x14
-};
-
-struct CacheRef {
-    CacheRes* mp;
-    CacheRes** AsPPTypeParam();                     // 0x00a16f40
 };
 
 extern "C" CacheSrc* FUN_008d5d00() throw(...);                    // 0x008d5d00
@@ -389,6 +496,13 @@ struct ResObj {
 
 }  // namespace ResourceMan
 }  // namespace EA
+
+// 0x00a16f40: the real AsPPTypeParam is defined in SPAudio/SPAudioMixMode.cpp (EA::AutoRefCount<T>
+// in include/EA/AutoRefCount.h).  The held pointer aliases the CacheRes* argument slot it clears.
+struct AutoRefCount {
+    EA::ResourceMan::CacheRes* mp;
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
 
 inline RefPairVec::~RefPairVec()
 {
@@ -521,10 +635,33 @@ struct ManagerImpl : ZBase1 {
     EA::ResourceMan::Cache* FindCache(const EA::ResourceMan::Key& key); // 0x008de360
     bool CacheResource(EA::ResourceMan::Resource* resource, bool replace); // 0x008de3b0
     void FlushCacheRaw(void* p, int a);                 // 0x008de400
-    char CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, void** ppOut, char flag); // 0x008de9d0
+    char CheckCacheInternal(EA::ResourceMan::CacheRes* p1, EA::ResourceMan::CacheRes** p2, EA::ResourceMan::CacheRes** ppOut, char flag); // 0x008de9d0
     char WriteResourceImpl(void* pArg2, int a3, void* pArg4, void* pArg5, void* pArg6); // 0x008dead0
     bool SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName); // 0x008e1480
     bool RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio); // 0x008e1d50
+
+    // resource/factory lookup, moved from match/slices/s008df050
+    __declspec(noinline)
+    char GetResourceInternal(char bFlag, EA::ResourceMan::Key* pKey, void* p3, int a4,
+                             void* pFactory, void** ppFound, EA::ResourceMan::Key* pKeyOut); // 0x008df0b0
+    char GetResource(int a1, int a2, int a3, int a4, int a5, int a6);       // 0x008df430
+    char GetResourceAsync(EA::ResourceMan::Key* pKey, void** ppOut, void* p3, int a4,
+                          void* a5, void* pFactory, void* p7, EA::ResourceMan::Key* pKeyOut); // 0x008df460
+    char ReloadResource(EA::ResourceMan::Key* pKey, void* p2, int a4, void* pFactory, int* p5); // 0x008df7a0
+    char GetPrivateResource(int a1, int a2, int a3, int a4, int a5, int a6); // 0x008df940
+    int  FindTextStyleType(int nType);                     // 0x008df970
+    void* FindResourceFactory(EA::ResourceMan::Key* pKey, EA::ResourceMan::Key* pOut,
+                              EA::ResourceMan::Factory* pFac); // 0x008df9b0
+    EA::ResourceMan::Factory* FindFactory(uint32 nType, int nFilter); // 0x008dfb20
+    uint32 GetTypeFromTypename(const wchar_t* pName);       // 0x008dfba0
+    const wchar_t* GetTypenameFromType(uint32 nType);       // 0x008dfc60
+
+    // database/factory collectors, moved from match/slices/s008dff30
+    int  Fn8dff30(CNode_s008e00b0* pList, uint32 nKey);     // 0x008dff30
+    int  GetDatabaseList(AllocList_s008e00b0* pList, int nFilter); // 0x008e00b0
+    int  Fn8e0140(CNode_s008e00b0* pList);                 // 0x008e0140
+    void GetNameFromKey(EA::ResourceMan::Key* pKey, void* pOut); // 0x008e01c0
+    bool RegisterChangeNotification(bool bAdd, void* pListener, EA::ResourceMan::Key key); // 0x008e04a0
 };
 
 static void FreeWStringBuffer(void* pBegin, void* pEnd)
@@ -809,6 +946,36 @@ void HashTable::DoFreeNodes(void** pBucketArray, uint32 n)
     }
 }
 
+// @ 0x008de7f0
+extern "C" void __fastcall FUN_008de7f0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1011;
+    t1002 = (int)((int)0);
+    t1004 = (int)((int)(self));
+    if ((unsigned int)((int)(a8)) > (unsigned int)(t1002)) {
+        t1006 = (int)((int)(a4));
+        do {
+            t1008 = (int)(*(int*)((char*)(t1006) + (t1002)*4));
+            if (t1008 != (int)0) {
+                do {
+                    t1009 = (int)(*(int*)((char*)(t1004) + 28));
+                    t1011 = (int)(t1008);
+                    t1008 = (int)(*(int*)((char*)(t1008) + 8));
+                    ((il2c_vc0_s008de7f0*)(t1009))->s3((int)(t1011), (int)((int)12));
+                } while (t1008 != (int)0);
+            }
+            *(int*)((char*)(t1006) + (t1002)*4) = (int)((int)0);
+            t1002 = (int)(t1002 + (int)1);
+        } while ((unsigned int)(t1002) < (unsigned int)((int)(a8)));
+    }
+    return;
+}
+
 struct Iter_008de840 {
     AutoRefObj* mp;
     Iter_008de840(const Iter_008de840& o) : mp(o.mp) {}
@@ -903,12 +1070,12 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
 }
 
 // @ 0x008de9d0
-char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, void** ppOut, char flag)
+char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, EA::ResourceMan::CacheRes** p2, EA::ResourceMan::CacheRes** ppOut, char flag)
 {
     typedef char (__thiscall *Slot5)(void*, void*, void*);
     EA::ResourceMan::CacheRes* found;
     EA::ResourceMan::CacheRes* key = p1;
-    void* dst = p2;
+    EA::ResourceMan::CacheRes** dst = p2;
     char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, dst);
     if (!bl) {
         EA::ResourceMan::CacheSrc* src = EA::ResourceMan::FUN_008d5d00();
@@ -922,14 +1089,14 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, vo
                 }
                 if (dst) {
                     if (flag) mMutex.Unlock();
-                    EA::ResourceMan::CacheRef& ref = *reinterpret_cast<EA::ResourceMan::CacheRef*>(&p1);
+                    AutoRefCount& ref = *reinterpret_cast<AutoRefCount*>(&p1);
                     ref.mp = 0;
                     EA::ResourceMan::CacheRes* f = found;
                     bl = f->Convert(ref.AsPPTypeParam());
                     if (bl) {
                         EA::ResourceMan::CacheRes* t = ref.mp;
                         ref.mp = 0;
-                        *static_cast<EA::ResourceMan::CacheRes**>(dst) = t;
+                        *dst = t;
                     }
                     if (flag) mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
                     if (ref.mp) ref.mp->Release();
@@ -1206,6 +1373,433 @@ extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, 
     return dest;
 }
 
+// helpers moved with the ResourceMan lookup functions
+extern "C" void* __cdecl MakeTypeParam(int a, int b, int c, int d);        // 0x00c463d0
+void* ChangeGetSource();                                                   // 0x008d5d00
+
+struct CachedObj_s008df0b0 {
+    void*                       vt;
+    EA::ResourceMan::Key        mKey;    // +0x08
+};
+
+struct CachedRef_s008df0b0 {
+    EA::ResourceMan::CacheRes* mp;
+    CachedRef_s008df0b0() : mp(0) {}
+    ~CachedRef_s008df0b0() { if (mp) mp->Release(); }
+};
+
+#define RM_VF(p, idx, sig) ((sig)(*(void***)(p))[(idx) / 4])
+
+// @ 0x008df0b0
+__declspec(noinline)
+char ManagerImpl::GetResourceInternal(char bFlag, EA::ResourceMan::Key* pKey, void* p3, int a4,
+                                      void* pFactory, void** ppFound, EA::ResourceMan::Key* pKeyOut)
+{
+    typedef EA::ResourceMan::Factory* (__thiscall* FnVf30)(void*, EA::ResourceMan::Key*, EA::ResourceMan::Key*, void*);
+    typedef EA::ResourceMan::Factory* (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
+    typedef EA::ResourceMan::Factory* (__thiscall* FnVf48)(void*, uint32, uint32);
+    typedef void                     (__thiscall* FnVf6C)(void*, void*, int);
+    typedef char                     (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void*, int, int, int, int);
+    typedef char                     (__thiscall* FnVf1C)(void*, void*, void*, int, uint32);
+    typedef void                     (__thiscall* FnRelease)(void*);
+#define pfnFindFactory   RM_VF(this, 0x30, FnVf30)
+#define pfnCreateFactory RM_VF(this, 0x58, FnVf58)
+#define pfnPickFactory   RM_VF(this, 0x48, FnVf48)
+
+    char result = 0;
+    if (bFlag) {
+        result = CheckCacheInternal(reinterpret_cast<EA::ResourceMan::CacheRes*>(pKeyOut ? (void*)pKeyOut : (void*)pKey),
+                                    reinterpret_cast<EA::ResourceMan::CacheRes**>(p3), 0, 0);
+        if (result) return result;
+    }
+    EA::ResourceMan::Key key = *pKey;
+    EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pFactory);
+    if (!pFac) {
+        if (pKeyOut) {
+            pFac = pfnCreateFactory(this, &key);
+        } else {
+            pKeyOut = pKey;
+            pFac = pfnFindFactory(this, pKey, &key, 0);
+        }
+        if (!pFac) return result;
+    }
+    if (!p3) {
+        if (pKeyOut) {
+            if (!ppFound && !pfnPickFactory(this, key.mType, pKeyOut->mType)) return result;
+            return RM_VF(pFac, 0x34, FnVf34)(pFac, &key, 0, 1, 6, 1, 0);
+        }
+        if (!pfnFindFactory(this, pKey, &key, pFac)) return 0;
+        if (!pfnPickFactory(this, key.mType, pKey->mType)) return 0;
+        return 1;
+    }
+    ResourceRef_s008df0b0 resRef;
+    char bOk = 0;
+    EA::ResourceMan::Factory* pFound = reinterpret_cast<EA::ResourceMan::Factory*>(ppFound);
+    EA::ResourceMan::Key* pUse;
+    if (pKeyOut) {
+        pUse = pKeyOut;
+        if (!pFound) {
+            pFound = pfnPickFactory(this, key.mType, pKeyOut->mType);
+            if (!pFound) return result;
+        }
+        bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, resRef.Reset(), 1, 3, 1, 0);
+    } else {
+        pUse = pKey;
+        void* it[2];
+        mResourceToRecordMap.find(it, &pKey->mType);
+        void* pNode = it[0];
+        if (pNode == mResourceToRecordMap.mpBucketArray[mResourceToRecordMap.mnBucketCount]) {
+            if (!pFound) pFound = pfnPickFactory(this, key.mType, key.mType);
+            if (pFound)
+                bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, resRef.Reset(), 1, 3, 1, 0);
+        } else {
+            uint32* pCur = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 4);
+            uint32* pEnd = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 8);
+            for (; pCur != pEnd; ++pCur) {
+                key.mType = *pCur;
+                EA::ResourceMan::Factory* pCand = pFound;
+                if (!pCand) {
+                    pCand = pfnPickFactory(this, key.mType, pKey->mType);
+                    if (!pCand) continue;
+                }
+                if (resRef.mpResource) { ResourceRelease_s008df0b0* t = resRef.mpResource; resRef.mpResource = 0; t->Release(); }
+                bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, &resRef.mpResource, 1, 3, 1, 0);
+                if (bOk) { pFound = pCand; break; }
+            }
+        }
+    }
+    if (bOk) {
+        void* const pRes = resRef.mpResource;
+        result = RM_VF(pFound, 0x1c, FnVf1C)(pFound, pRes, p3, a4, pUse->mType);
+        reinterpret_cast<FinishObj_s008df0b0*>(pRes)->Finish();
+        if (result) {
+            CachedObj_s008df0b0** ppObj = reinterpret_cast<CachedObj_s008df0b0**>(p3);
+            (*ppObj)->mKey = *pUse;
+            if (bFlag) {
+                CachedRef_s008df0b0 cached;
+                mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+                EA::ResourceMan::CacheRes* const cachedKey = reinterpret_cast<EA::ResourceMan::CacheRes*>(pUse);
+                if (CheckCacheInternal(cachedKey,
+                        reinterpret_cast<EA::ResourceMan::CacheRes**>(reinterpret_cast<AutoRefCount*>(&cached)->AsPPTypeParam()), 0, 1)) {
+                    RM_VF(*ppObj, 4, FnRelease)(*ppObj);
+                    *reinterpret_cast<EA::ResourceMan::CacheRes**>(ppObj) = cached.mp;
+                    cached.mp = 0;
+                } else {
+                    RM_VF(this, 0x6c, FnVf6C)(this, *ppObj, 1);
+                }
+                mMutex.Unlock();
+            }
+        }
+    }
+    return result;
+#undef pfnFindFactory
+#undef pfnCreateFactory
+#undef pfnPickFactory
+}
+
+// @ 0x008df430
+char ManagerImpl::GetResource(int a1, int a2, int a3, int a4, int a5, int a6)
+{
+    return GetResourceInternal(1, reinterpret_cast<EA::ResourceMan::Key*>(a1), reinterpret_cast<void*>(a2), a3,
+                               reinterpret_cast<void*>(a4), reinterpret_cast<void**>(a5), reinterpret_cast<EA::ResourceMan::Key*>(a6));
+}
+
+// @ 0x008df460
+char ManagerImpl::GetResourceAsync(EA::ResourceMan::Key* pKey, void** ppOut, void* p3, int a4,
+                                   void* a5, void* pFactory, void* p7, EA::ResourceMan::Key* pKeyOut)
+{
+    typedef void*  (__thiscall* FnVf30)(void*, EA::ResourceMan::Key*, EA::ResourceMan::Key*, void*);
+    typedef void*  (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
+    typedef void*  (__thiscall* FnVf48)(void*, uint32, uint32);
+    typedef char   (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void*, int, int, int, int);
+    typedef char   (__thiscall* FnVf10)(void*, void*, void*, void*, void*, void*, int);
+    typedef void   (__thiscall* FnRelease)(void*);
+
+    void* pCache = 0;
+    void* pCacheKey = pKeyOut ? (void*)pKeyOut : (void*)pKey;
+    char result = CheckCacheInternal(reinterpret_cast<EA::ResourceMan::CacheRes*>(pCacheKey),
+                                     reinterpret_cast<EA::ResourceMan::CacheRes**>(p3),
+                                     reinterpret_cast<EA::ResourceMan::CacheRes**>(&pCache), 0);
+    if (result) {
+        if (!ppOut) return result;
+        *ppOut = pCache;
+        return result;
+    }
+    EA::ResourceMan::Key key = *pKey;
+    EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pFactory);
+    EA::ResourceMan::Key* pOutKey = pKeyOut;
+    void* pFactoryFound = pFactory;
+    bool bSkip = false;
+    if (!pFac) {
+        if (!pKeyOut) {
+            pFac = reinterpret_cast<EA::ResourceMan::Factory*>(RM_VF(this, 0x30, FnVf30)(this, pKey, &key, 0));
+            pOutKey = pKey;
+        } else {
+            pFac = reinterpret_cast<EA::ResourceMan::Factory*>(RM_VF(this, 0x58, FnVf58)(this, &key));
+        }
+        if (!pFac) bSkip = true;
+    }
+    if (!bSkip) {
+        if (!a4) {
+            if (!pOutKey) {
+                if (!RM_VF(this, 0x30, FnVf30)(this, pKey, &key, pFac)) {
+                    result = 0;
+                    bSkip = true;
+                } else {
+                    result = RM_VF(this, 0x48, FnVf48)(this, key.mType, (uint32)-1) != 0;
+                    bSkip = true;
+                }
+            } else {
+                if (!a5 && !RM_VF(this, 0x48, FnVf48)(this, pOutKey->mType, (uint32)-1)) {
+                    bSkip = true;
+                } else {
+                    result = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, 0, 1, 6, 1, 0);
+                    bSkip = true;
+                }
+            }
+        } else {
+            mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+            void* pLookup = pKeyOut ? (void*)pKeyOut : (void*)&key;
+            result = CheckCacheInternal(reinterpret_cast<EA::ResourceMan::CacheRes*>(pLookup),
+                                        reinterpret_cast<EA::ResourceMan::CacheRes**>(p3), 0, 1);
+            if (!result) {
+                char bOk = 0;
+                if (!pKeyOut) {
+                    void* pNode;
+                    mResourceToRecordMap.find(&pNode, &pKey->mType);
+                    if (pNode == mResourceToRecordMap.mpBucketArray[mResourceToRecordMap.mnBucketCount]) {
+                        if (a5 || ((a5 = RM_VF(this, 0x48, FnVf48)(this, key.mType, key.mType)), a5 != 0)) {
+                            void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
+                            bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                        }
+                    } else {
+                        AutoRefObj* pBegin = *reinterpret_cast<AutoRefObj**>(reinterpret_cast<uint32*>(pNode) + 1);
+                        AutoRefObj* pEnd = *reinterpret_cast<AutoRefObj**>(reinterpret_cast<uint32*>(pNode) + 2);
+                        for (; pBegin != pEnd; ++pBegin) {
+                            uint32 nType = reinterpret_cast<uint32>(pBegin->mpObject);
+                            if (a5 || ((a5 = RM_VF(this, 0x48, FnVf48)(this, nType, pKey->mType)), a5 != 0)) {
+                                void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
+                                bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                                if (bOk) break;
+                            }
+                        }
+                    }
+                } else {
+                    if (!a5) {
+                        a5 = RM_VF(this, 0x48, FnVf48)(this, pOutKey->mType, (uint32)-1);
+                        if (!a5) {
+                            mMutex.Unlock();
+                            bSkip = true;
+                        }
+                    }
+                    if (!bSkip) {
+                        void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
+                        bOk = RM_VF(pFac, 0x34, FnVf34)(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                    }
+                }
+                if (!bSkip && bOk) {
+                    void* pSrc = ChangeGetSource();
+                    if (pSrc == 0) {
+                        result = 0;
+                    } else {
+                        result = RM_VF(pSrc, 0x10, FnVf10)(pSrc, a5, p3, (void*)a4, p7, pKeyOut, 1) ? 1 : 0;
+                    }
+                }
+            }
+            mMutex.Unlock();
+        }
+    }
+    if (pCache) RM_VF(pCache, 0, FnRelease)(pCache);
+    (void)pFactoryFound;
+    return result;
+}
+
+// @ 0x008df7a0
+char ManagerImpl::ReloadResource(EA::ResourceMan::Key* pKey, void* p2, int a4, void* pFactory, int* p5)
+{
+    typedef void*  (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
+    typedef void*  (__thiscall* FnVf48)(void*, uint32, uint32);
+    typedef char   (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void**, int, int, int, int);
+    typedef char   (__thiscall* FnVf24)(void*, void*, void*, int, void*);
+    typedef void   (__thiscall* FnVf24v)(void*);
+    typedef void   (__thiscall* FnRelease)(void*);
+
+    char bInit = 0;
+    char bFound = 0;
+    void* pRef = 0;
+    void* pOwner = p5;
+    if (!pFactory)
+        pFactory = RM_VF(this, 0x58, FnVf58)(this, pKey);
+    void* it[2];
+    mResourceToRecordMap.find(it, &pKey->mType);
+    bool bCleanup = false;
+    if (it[0] == mResourceToRecordMap.mpBucketArray[mResourceToRecordMap.mnBucketCount]) {
+        if (!pOwner) {
+            pOwner = RM_VF(this, 0x48, FnVf48)(this, pKey->mType, *reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc));
+            if (!pOwner) bCleanup = true;
+        }
+        if (!bCleanup) {
+            if (pRef) { void* t = pRef; pRef = 0; RM_VF(t, 0, FnRelease)(t); }
+            bInit = RM_VF(pFactory, 0x34, FnVf34)(pFactory, pKey, &pRef, 1, 3, 1, 0);
+        }
+    } else {
+        EA::ResourceMan::Key key = *pKey;
+        uint32* pEnd = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(it[0]) + 8);
+        for (uint32* pCur = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(it[0]) + 4); pCur != pEnd; ++pCur) {
+            key.mType = *pCur;
+            void* pFound = pOwner;
+            if (!pOwner) {
+                pFound = RM_VF(this, 0x48, FnVf48)(this, key.mType, *reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc));
+                if (!pFound) continue;
+            }
+            if (pRef) { void* t = pRef; pRef = 0; RM_VF(t, 0, FnRelease)(t); }
+            bInit = RM_VF(pFactory, 0x34, FnVf34)(pFactory, &key, &pRef, 1, 3, 1, 0);
+            if (bInit) { pOwner = pFound; break; }
+        }
+    }
+    if (pOwner && bInit && !bCleanup) {
+        bFound = RM_VF(pOwner, 0x24, FnVf24)(pOwner, pRef, p2, a4,
+                                              reinterpret_cast<void*>(*reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc)));
+        RM_VF(pRef, 0x24, FnVf24v)(pRef);
+    }
+    if (pRef) RM_VF(pRef, 0, FnRelease)(pRef);
+    return bFound;
+}
+
+// @ 0x008df940
+char ManagerImpl::GetPrivateResource(int a1, int a2, int a3, int a4, int a5, int a6)
+{
+    return GetResourceInternal(0, reinterpret_cast<EA::ResourceMan::Key*>(a1), reinterpret_cast<void*>(a2), a3,
+                               reinterpret_cast<void*>(a4), reinterpret_cast<void**>(a5), reinterpret_cast<EA::ResourceMan::Key*>(a6));
+}
+
+// @ 0x008df970
+int ManagerImpl::FindTextStyleType(int nType)
+{
+    HashTable* pMap = &mTable78;
+    void* it[2];
+    int result = nType;
+    void** ppNode = pMap->findFixed(it, reinterpret_cast<const uint32*>(&nType));
+    if (*ppNode != pMap->mpBucketArray[pMap->mnBucketCount])
+        result = *reinterpret_cast<int*>(reinterpret_cast<char*>(*ppNode) + 4);
+    return result;
+}
+
+// @ 0x008df9b0
+void* ManagerImpl::FindResourceFactory(EA::ResourceMan::Key* pKey, EA::ResourceMan::Key* pOut,
+                                       EA::ResourceMan::Factory* pFac)
+{
+    typedef void* (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
+    typedef char  (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void*, int, int, int, int);
+    struct FactoryEntry_s008df9b0 { FactoryEntry_s008df9b0* mpNext; EA::ResourceMan::Factory* mpFactory; };
+    struct TypeVec_s008df9b0 { uint32* mpBegin; uint32* mpEnd; };
+
+    HashTable* pMap = &mResourceToRecordMap;
+    void* it[2];
+    pMap->find(it, &pKey->mType);
+    void* pNode = it[0];
+    if (pNode == pMap->mpBucketArray[pMap->mnBucketCount]) {
+        if (!pFac) {
+            pFac = reinterpret_cast<EA::ResourceMan::Factory*>(RM_VF(this, 0x58, FnVf58)(this, pKey));
+        } else if (!RM_VF(pFac, 0x34, FnVf34)(pFac, pKey, 0, 1, 6, 1, 0)) {
+            pFac = 0;
+        }
+        if (pFac && pOut) *pOut = *pKey;
+        return pFac;
+    }
+    EA::ResourceMan::Key key = *pKey;
+    TypeVec_s008df9b0* pTypes = reinterpret_cast<TypeVec_s008df9b0*>(reinterpret_cast<char*>(pNode) + 4);
+    if (pFac) {
+        uint32* pEnd = pTypes->mpEnd;
+        for (uint32* pCur = pTypes->mpBegin; pCur != pEnd; ++pCur) {
+            key.mType = *pCur;
+            if (RM_VF(pFac, 0x34, FnVf34)(pFac, &key, 0, 1, 6, 1, 0)) {
+                if (pOut) *pOut = key;
+                return pFac;
+            }
+        }
+        return 0;
+    }
+    for (FactoryEntry_s008df9b0* pEntry = *reinterpret_cast<FactoryEntry_s008df9b0**>(mpDatabaseList);
+         pEntry; pEntry = pEntry->mpNext) {
+        uint32* pCur = pTypes->mpBegin;
+        uint32* pEnd = pTypes->mpEnd;
+        EA::ResourceMan::Factory* pCand = pEntry->mpFactory;
+        for (; pCur != pEnd; ++pCur) {
+            key.mType = *pCur;
+            if (RM_VF(pCand, 0x34, FnVf34)(pCand, &key, 0, 1, 6, 1, 0)) {
+                if (pOut) *pOut = key;
+                return pCand;
+            }
+        }
+    }
+    return 0;
+}
+
+// @ 0x008dfb20
+EA::ResourceMan::Factory* ManagerImpl::FindFactory(uint32 nType, int nFilter)
+{
+    typedef char (__thiscall* FnVf30)(void*, uint32, int);
+
+    HashTable* pMap = &mTypeToFactoryMap;
+    void* it[2];
+    void** ppNode = pMap->find(it, &nType);
+    void* pNode = *ppNode;
+    int filter = nFilter;
+    if (nType == (uint32)filter) filter = -1;
+    if (pNode != pMap->mpBucketArray[pMap->mnBucketCount]) {
+        AutoRefObj* pBegin = *reinterpret_cast<AutoRefObj**>(reinterpret_cast<uint32*>(pNode) + 1);
+        AutoRefObj* pEnd = *reinterpret_cast<AutoRefObj**>(reinterpret_cast<uint32*>(pNode) + 2);
+        for (; pBegin != pEnd; ++pBegin) {
+            EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pBegin->mpObject);
+            if (filter == -1 || RM_VF(pFac, 0x30, FnVf30)(pFac, nType, filter)) return pFac;
+        }
+    }
+    return 0;
+}
+
+// @ 0x008dfba0
+uint32 ManagerImpl::GetTypeFromTypename(const wchar_t* pName)
+{
+    mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+    NameNode_s008dfba0** ppBucket = reinterpret_cast<NameNode_s008dfba0**>(mTableB0.mpBucketArray);
+    NameNode_s008dfba0* pNode = *ppBucket;
+    if (!pNode) {
+        do { ++ppBucket; } while (*ppBucket == 0);
+        pNode = *ppBucket;
+    }
+    while (pNode != reinterpret_cast<NameNode_s008dfba0*>(mTableB0.mpBucketArray[mTableB0.mnBucketCount])) {
+        if (_wcsicmp(pNode->mpName, pName) == 0) {
+            uint32 result = pNode->mType;
+            mNameMutex.Unlock();
+            return result;
+        }
+        pNode = pNode->mpNext;
+        if (!pNode) {
+            do { ++ppBucket; pNode = *ppBucket; } while (!pNode);
+        }
+    }
+    mNameMutex.Unlock();
+    return 0xffffffff;
+}
+
+// @ 0x008dfc60
+const wchar_t* ManagerImpl::GetTypenameFromType(uint32 nType)
+{
+    mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+    HashTable* pMap = &mTableB0;
+    void* it[2];
+    void** ppNode = pMap->findString(it, &nType);
+    void* pNode = it[0];
+    if (pNode != pMap->mpBucketArray[pMap->mnBucketCount]) {
+        const wchar_t* pResult = reinterpret_cast<const wchar_t*>((reinterpret_cast<void**>(pNode))[1]);
+        mNameMutex.Unlock();
+        return pResult;
+    }
+    mNameMutex.Unlock();
+    return 0;
+}
+
 // @ 0x008dfcd0
 void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
 {
@@ -1245,6 +1839,335 @@ void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
     *(reinterpret_cast<void**>(pOut) + 1) = &mpBucketArray[idx];
     *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 8) = 1;
     return pOut;
+}
+
+// @ 0x008dfde0
+void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void* pUnused)
+{
+    struct ChangeInfo_s008dfde0 { EA::ResourceMan::Key mKey; int mnPriority; };
+    (void)pUnused;
+    const ChangeInfo_s008dfde0* pVal = static_cast<const ChangeInfo_s008dfde0*>(pValue);
+    ChangeSet* pSet = this;
+    RbNode* pParent = &mAnchor;
+    char bLess = 1;
+    RbNode* pIter = mAnchor.mpNodeParent;
+    if (pIter) {
+        do {
+            pParent = pIter;
+            const ChangeInfo_s008dfde0* rhs =
+                reinterpret_cast<const ChangeInfo_s008dfde0*>(reinterpret_cast<char*>(pIter) + 0x10);
+            bool less;
+            if (pVal->mnPriority != rhs->mnPriority)
+                less = rhs->mnPriority < pVal->mnPriority;
+            else if (pVal->mKey.mInstance != rhs->mKey.mInstance)
+                less = pVal->mKey.mInstance < rhs->mKey.mInstance;
+            else if (pVal->mKey.mType != rhs->mKey.mType)
+                less = pVal->mKey.mType < rhs->mKey.mType;
+            else
+                less = pVal->mKey.mGroup < rhs->mKey.mGroup;
+            bLess = less;
+            pIter = bLess ? pIter->mpNodeLeft : pIter->mpNodeRight;
+        } while (pIter);
+    }
+    RbNode* pNext = pParent;
+    if (bLess) {
+        if (pParent == mAnchor.mpNodeLeft) {
+            void* pNode = (void*)pValue;
+            pSet->DoInsertValueImpl(&pNode, reinterpret_cast<char*>(pParent), (void*)pValue, 0);
+            *(void**)pOut = pNode;
+            *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 1;
+            return pOut;
+        }
+        pNext = reinterpret_cast<RbNode*>(RBTreeDecrement(reinterpret_cast<RBNode*>(pParent)));
+    }
+    const ChangeInfo_s008dfde0* nextInfo =
+        reinterpret_cast<const ChangeInfo_s008dfde0*>(reinterpret_cast<char*>(pNext) + 0x10);
+    bool nextLess;
+    if (nextInfo->mnPriority != pVal->mnPriority)
+        nextLess = nextInfo->mnPriority < pVal->mnPriority;
+    else if (nextInfo->mKey.mInstance != pVal->mKey.mInstance)
+        nextLess = nextInfo->mKey.mInstance < pVal->mKey.mInstance;
+    else if (nextInfo->mKey.mType != pVal->mKey.mType)
+        nextLess = nextInfo->mKey.mType < pVal->mKey.mType;
+    else
+        nextLess = nextInfo->mKey.mGroup < pVal->mKey.mGroup;
+    if (nextLess) {
+        void* pNode = (void*)pValue;
+        pSet->DoInsertValueImpl(&pNode, reinterpret_cast<char*>(pParent), (void*)pValue, 0);
+        *(void**)pOut = pNode;
+        *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 1;
+        return pOut;
+    }
+    *(void**)pOut = pNext;
+    *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 0;
+    return pOut;
+}
+
+// @ 0x008dff30
+int ManagerImpl::Fn8dff30(CNode_s008e00b0* pList, uint32 nKey)
+{
+    typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
+    int nCount = 0;
+    if (nKey == 0xffffffffu) {
+        uint32* pSlot = reinterpret_cast<uint32*>(mTypeToFactoryMap.mpBucketArray);
+        uint32 node = *pSlot;
+        if (node == 0) {
+            do { ++pSlot; } while (*pSlot == 0);
+            node = *pSlot;
+        }
+        uint32 end = reinterpret_cast<uint32>(mTypeToFactoryMap.mpBucketArray[mTypeToFactoryMap.mnBucketCount]);
+        while (node != end) {
+            uint32* pNode = reinterpret_cast<uint32*>(node);
+            AutoRefObj* pIt = reinterpret_cast<AutoRefObj*>(pNode[1]);
+            AutoRefObj* pLast = reinterpret_cast<AutoRefObj*>(pNode[2]);
+            while (pIt != pLast) {
+                EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
+                ++nCount;
+                CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
+                    EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+                if (pNew) pNew->mpData = pFac;
+                IntrPushBack_s008e00b0(pList, pNew);
+                ++pIt;
+            }
+            node = pNode[6];
+            if (node == 0) {
+                do { ++pSlot; node = *pSlot; } while (node == 0);
+            }
+        }
+    } else {
+        void* it[2];
+        HashTable* pMap = &mTypeToFactoryMap;
+        pMap->find(it, &nKey);
+        if (it[0] != pMap->mpBucketArray[pMap->mnBucketCount]) {
+            uint32* pNode = reinterpret_cast<uint32*>(it[0]);
+            AutoRefObj* pIt = reinterpret_cast<AutoRefObj*>(pNode[1]);
+            AutoRefObj* pLast = reinterpret_cast<AutoRefObj*>(pNode[2]);
+            for (; pIt != pLast; ++pIt) {
+                EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
+                ++nCount;
+                CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
+                    EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+                if (pNew) pNew->mpData = pFac;
+                IntrPushBack_s008e00b0(pList, pNew);
+            }
+        }
+    }
+    (void)sizeof(FnVf34);
+    return nCount;
+}
+
+// @ 0x008e00b0
+int ManagerImpl::GetDatabaseList(AllocList_s008e00b0* pList, int nFilter)
+{
+    typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
+    int nCount = 0;
+    for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.mpNext;
+         pNode; pNode = pNode->mpNext) {
+        void* pDB = pNode->mpValue;
+        if (nFilter != 0) {
+            if (!RM_VF(pDB, 0x34, FnVf34)(pDB, nFilter, 0, 1, 6, 1, 0))
+                continue;
+        }
+        ++nCount;
+        if (pList != 0) {
+            CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
+                CORE_ALLOC_RAW(pList->mpAllocator, 0xc, pList->mpName));
+            ::new ((void*)&pNew->mpData) void*(pDB);
+            IntrPushBack_s008e00b0(reinterpret_cast<CNode_s008e00b0*>(pList), pNew);
+        }
+    }
+    return nCount;
+}
+
+// @ 0x008e0140
+int ManagerImpl::Fn8e0140(CNode_s008e00b0* pList)
+{
+    typedef void (__thiscall* FnVf0)(void*);
+    int nCount = 0;
+    uint32* pIt = reinterpret_cast<uint32*>(mFactories.mpBegin);
+    uint32* pEnd = reinterpret_cast<uint32*>(mFactories.mpEnd);
+    for (; pIt != pEnd; pIt += 2) {
+        void* pFac = reinterpret_cast<void*>(*pIt);
+        ++nCount;
+        if (pList != 0) {
+            CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
+                EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+            if (&pNew->mpData) pNew->mpData = pFac;
+            IntrPushBack_s008e00b0(pList, pNew);
+        }
+    }
+    (void)sizeof(FnVf0);
+    return nCount;
+}
+
+// @ 0x008e01c0
+void ManagerImpl::GetNameFromKey(EA::ResourceMan::Key* pKey, void* pOut)
+{
+    mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+    HashTable* pMap = &mKeyNameMap;
+    void* it[2];
+    pMap->findKey(it, pKey);
+    if (it[0] == pMap->mpBucketArray[pMap->mnBucketCount]) {
+        g_154c468(pKey, pOut, this, 0, 0);
+        mNameMutex.Unlock();
+        return;
+    }
+    char* pSrc = reinterpret_cast<char*>(it[0]) + 0xc;
+    if (pSrc != pOut) {
+        reinterpret_cast<WStringAsgn_s008e01c0*>(pOut)->assign(
+            *reinterpret_cast<void**>(pSrc), *reinterpret_cast<void**>(reinterpret_cast<char*>(pSrc) + 4));
+    }
+    mNameMutex.Unlock();
+}
+
+// @ 0x008e02b0
+HashInsert18Result HashTable::insertNode18(void* pKey, void* p3)
+{
+    HashInsert18Result result;
+    (void)p3;
+    uint32 nKey = *static_cast<uint32*>(pKey);
+    uint32 idx = nKey % mnBucketCount;
+    char* pSlot = reinterpret_cast<char*>(mpBucketArray) + idx * 4;
+    uint32 node = *reinterpret_cast<uint32*>(pSlot);
+    while (node) {
+        if (nKey == *reinterpret_cast<uint32*>(node)) break;
+        node = *reinterpret_cast<uint32*>(reinterpret_cast<char*>(node) + 0x14);
+    }
+    if (node == 0) {
+        RehashResult_s008e0390 pol;
+        mRehash.GetRehashRequired(reinterpret_cast<RehashResult*>(&pol), mnBucketCount, mnElementCount, 1);
+        void* pNew = CORE_ALLOC_RAW(mpAllocator, 0x18, mpName);
+        if (pNew) reinterpret_cast<NodeCtorProxy_s008e02b0*>(pNew)->ctor18(pKey);
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x14) = 0;
+        if (pol.mbGrew) {
+            idx = nKey % pol.mnBucketCount;
+            DoRehash2(pol.mnBucketCount);
+        }
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x14) = mpBucketArray[idx];
+        mpBucketArray[idx] = pNew;
+        ++mnElementCount;
+        result.node = pNew;
+        result.bucket = &mpBucketArray[idx];
+        result.inserted = 1;
+        return result;
+    }
+    result.node = reinterpret_cast<void*>(node);
+    result.bucket = reinterpret_cast<void**>(pSlot);
+    result.inserted = 0;
+    return result;
+}
+
+// @ 0x008e04a0
+bool ManagerImpl::RegisterChangeNotification(bool bAdd, void* pListener, EA::ResourceMan::Key key)
+{
+    bool result = false;
+    if (pListener) {
+        ChangeInfo_s008e04a0 info;
+        info.mpListener = pListener;
+        info.mKey = key;
+        ChangeIter_s008e04a0 it = mFunctionInfoSet.find(info);
+        if (bAdd) {
+            if (it == mFunctionInfoSet.end()) {
+                mFunctionInfoSet.insert(info);
+                result = true;
+            }
+        } else if (it != mFunctionInfoSet.end()) {
+            mFunctionInfoSet.erase(it);
+            result = true;
+        }
+    }
+    return result;
+}
+
+// @ 0x008e0550
+HashInsert18Result HashTable::insertNode1c(void* pKey, void* p3)
+{
+    HashInsert18Result result;
+    (void)p3;
+    uint32 nKey = *static_cast<uint32*>(pKey);
+    uint32 idx = nKey % mnBucketCount;
+    char* pSlot = reinterpret_cast<char*>(mpBucketArray) + idx * 4;
+    uint32 node = *reinterpret_cast<uint32*>(pSlot);
+    while (node) {
+        if (nKey == *reinterpret_cast<uint32*>(node)) break;
+        node = *reinterpret_cast<uint32*>(reinterpret_cast<char*>(node) + 0x18);
+    }
+    if (node == 0) {
+        RehashResult_s008e0390 pol;
+        mRehash.GetRehashRequired(reinterpret_cast<RehashResult*>(&pol), mnBucketCount, mnElementCount, 1);
+        void* pNew = CORE_ALLOC_RAW(mpAllocator, 0x1c, mpName);
+        if (pNew) reinterpret_cast<AutoRefVecOwner*>(pNew)->AssignRange(reinterpret_cast<AutoRefVecOwner*>(pKey));
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x18) = 0;
+        if (pol.mbGrew) {
+            idx = nKey % pol.mnBucketCount;
+            DoRehashKey(pol.mnBucketCount);
+        }
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x18) = mpBucketArray[idx];
+        mpBucketArray[idx] = pNew;
+        ++mnElementCount;
+        result.node = pNew;
+        result.bucket = &mpBucketArray[idx];
+        result.inserted = 1;
+        return result;
+    }
+    result.node = reinterpret_cast<void*>(node);
+    result.bucket = reinterpret_cast<void**>(pSlot);
+    result.inserted = 0;
+    return result;
+}
+
+// @ 0x008e0630
+int HashTable::eraseKey(uint32* pKey)
+{
+    int nBefore = static_cast<int>(mnElementCount);
+    uint32 nKey = *pKey;
+    uint32 idx = nKey % mnBucketCount;
+    void** pSlot = &mpBucketArray[idx];
+    while (*pSlot != 0) {
+        uint32* node = reinterpret_cast<uint32*>(*pSlot);
+        if (nKey == *node) break;
+        pSlot = reinterpret_cast<void**>(node + 6);
+    }
+    while (*pSlot != 0) {
+        uint32* node = reinterpret_cast<uint32*>(*pSlot);
+        if (*pKey != *node) break;
+        *pSlot = reinterpret_cast<void*>(node[6]);
+        uint32* pBegin = reinterpret_cast<uint32*>(node[1]);
+        if (pBegin) {
+            EA::Allocator::ICoreAllocator* pAlloc = reinterpret_cast<EA::Allocator::ICoreAllocator*>(node[4]);
+            uint32 nBytes = (reinterpret_cast<uint32*>(node[3]) - pBegin) * 4;
+            CoreFreeRaw(pAlloc, pBegin, nBytes);
+        }
+        CoreFreeRaw(mpAllocator, node, 0x1c);
+        --mnElementCount;
+    }
+    return nBefore - static_cast<int>(mnElementCount);
+}
+
+struct HashNode18_s008e06d0 {
+    uint32                       mKey;       // +0x00
+    EA::ResourceMan::WString     mValue;     // +0x04
+    uint32                       mUnknown10; // +0x10
+    HashNode18_s008e06d0*        mpNext;     // +0x14
+};
+
+// @ 0x008e06d0
+void HashTable::DoFreeNodes18(void** pBucketArray, uint32 nCount)
+{
+    for (uint32 i = 0; i < nCount; ++i) {
+        HashNode18_s008e06d0* p = reinterpret_cast<HashNode18_s008e06d0*>(pBucketArray[i]);
+        while (p) {
+            HashNode18_s008e06d0* const pNode = p;
+            p = pNode->mpNext;
+            void* pBegin = pNode->mValue.mpBegin;
+            uint32 nEnd = reinterpret_cast<uint32>(pNode->mValue.mpCap);
+            int nBytes = static_cast<int>(nEnd - reinterpret_cast<uint32>(pBegin)) & static_cast<int>(0xfffffffeu);
+            if (nBytes > 2 && pBegin)
+                operator delete(pBegin);
+            CoreFreeRaw(mpAllocator, pNode, 0x18);
+        }
+        pBucketArray[i] = 0;
+    }
 }
 
 // @ 0x008dfed0

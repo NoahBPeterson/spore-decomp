@@ -5,13 +5,13 @@
 #include "game/types.h"
 #include "SP/Audio/cMixMode.h"
 #include "SP/Audio/cMixModeManager.h"
+#include "SP/SPUISpaceFuncs.h"
 #include <string.h>
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
-void* __cdecl  KillSetiEffects(void*, void*);          // 0x00435ed0  (2-arg call site)
 extern "C" bool  __cdecl  PauseSound(u32, int) throw(...);                   // 0x00a37290
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn0)(void*);
@@ -261,7 +261,7 @@ void cMixModeManager_s00ea_8f90::RegisterSound(u32 id)
     u32 handle = 0;
     if (sys != 0)
         handle = ((Fnu0) VT(sys, 0x24))(sys);
-    KillSetiEffects((void*) (size_t) id, (void*) (size_t) handle);
+    RecordEvent2(id, handle);
 
     SoundNode value;
     value.key = id;

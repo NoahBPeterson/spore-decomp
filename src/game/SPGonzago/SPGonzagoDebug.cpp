@@ -15,6 +15,8 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
+#include "EA/Swarm/SerializeHelpers.h"
+#include "eastl/string.h"
 #include <xmmintrin.h>
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
@@ -63,26 +65,6 @@ namespace IO {
 void WriteUint16(void* writer, void* src, int n, int flags);
 }
 }
-namespace EA {
-namespace ArgScript {
-class cArguments_s007e_c220;
-}
-}
-namespace EA {
-namespace ArgScript {
-void** MainArguments(cArguments_s007e_c220* self, int n);
-}
-}
-namespace EA {
-namespace ArgScript {
-void** OptionArguments(cArguments_s007e_c220* self, const char* name, int n);
-}
-}
-namespace EA {
-namespace ArgScript {
-bool HasFlag(cArguments_s007e_c220* self, const char* name);
-}
-}
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 static float ArgToFloat(void* iface, void* arg) {
   typedef float(__thiscall * F0)(void*, void*);
@@ -101,7 +83,12 @@ struct Vec3Vec {
 };
 struct SwarmEffect {
   virtual ~SwarmEffect();
-  uint32_t f04, f08, f0c, f10, f14, f18, f1c, f20, f24;
+  uint32_t f04, f08;
+  union {
+    struct { uint32_t f0c, f10, f14, f18; };
+    eastl::basic_string<wchar_t> mStr;   // +0xc: the anonymous text-effect name
+  };
+  uint32_t f1c, f20, f24;
   float f28;
   uint32_t f2c, f30, f34;
   float f38, f3c, f40;
@@ -131,7 +118,6 @@ struct cError_s007e_c220 {
   unsigned int mData[4];                    // sizeof 0x10, as retail's cError
   cError_s007e_c220(const char* fmt, ...);  // 0x0052DF30 (variadic: cdecl, this on the stack)
 };
-void WStr_Format(void* dst, const void* fmt, int arg);  // 0x0041E050
 struct EffGuard {
   SwarmEffect* p;
   ~EffGuard() {
@@ -140,9 +126,6 @@ struct EffGuard {
       ((void(__thiscall*)(void*, int))VSLOT(p, 0))(p, 1);
     }
   }
-};
-struct ArgsOps {
-  char HasFlag(const char* name);                            // 0x8380b0
 };
 struct EffParserOps {
   void AddAnonDescription(void* args, int a, void* eff, int b);   // 0xa6fd40
@@ -211,17 +194,55 @@ SwarmEffect::SwarmEffect()
   *(void**)this = g_1414388;   // retail's vtable
 }
 
-// 0x007ec660: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ec660/s007ec660.cpp
-SwarmEffect::~SwarmEffect()
+// unnamed retail callee and global used by 0x007ec660 (address in the name)
+extern "C" int __cdecl FUN_00f47380(...);   // 0x00f47380 (operator delete)
+extern "C" unsigned char g_013ef094[];     // 0x013ef094
+
+// @ 0x007ec660
+extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
 {
-  if (f6c && *(int*)(f6c - 4)) operator delete((void*)f6c);
-  if (f58 && *(int*)(f58 - 4)) operator delete((void*)f58);
-  if (f44 && *(int*)(f44 - 4)) operator delete((void*)f44);
-  if (f0c && (int)((f14 - f0c) & 0xfffffffe) > 2) operator delete((void*)f0c);
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 108));
+    if (t1003 != (int)0) {
+        if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1003));
+        }
+    }
+    t1007 = (int)(*(int*)((char*)(t1002) + 88));
+    if (t1007 != (int)0) {
+        if ((int)*(int*)((char*)(t1007) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1007));
+        }
+    }
+    t1011 = (int)(*(int*)((char*)(t1002) + 68));
+    if (t1011 != (int)0) {
+        if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1011));
+        }
+    }
+    t1015 = (int)(*(int*)((char*)(t1002) + 12));
+    t1016 = (int)(*(int*)((char*)(t1002) + 20));
+    t1017 = (int)(t1016 - t1015);
+    t1018 = (int)(t1017 & (int)(-2));
+    if (t1018 > (int)2) {
+        if (t1015 != (int)0) {
+            t1015 = (int)FUN_00f47380((unsigned int)(t1015));
+        }
+    }
+    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    return (int)(t1015);
 }
 
 // @ 0x007ec6d0
-extern "C" void WriteSwarmEffect(void* writer, char* e)
+extern "C" void WriteSwarmEffect(EA::IO::IStream* writer, char* e)
 {
   uint32_t t = *(uint32_t*)(e + 8);
   EA::IO::WriteUint32(writer, &t, 1, 0);
@@ -240,9 +261,8 @@ extern "C" void WriteSwarmEffect(void* writer, char* e)
   uint32_t zero = 0;
   EA::IO::WriteUint32(writer, &zero, 1, 0);
   WriteVec3Vec(writer, (Vec3Vec*)(e + 0x44));
-  extern void WritePlane(void*, void*);  // 0x007D0250
-  WritePlane(writer, e + 0x58);
-  WritePlane(writer, e + 0x6c);
+  Ser250(writer, (const eastl::vector<float>*)(e + 0x58));
+  Ser250(writer, (const eastl::vector<float>*)(e + 0x6c));
 }
 
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of
@@ -303,18 +323,18 @@ void GroupModelCommand::Execute(void* args)
 {
   void* subArgs;
   GroupModelCommand* cmd = this;
-  ArgsOps* A = (ArgsOps*)args;
-  void** p = ((void**)((EA::ArgScript::cArguments*)A)->MainArguments((int*)&subArgs, 0, 0x7fffffff));
+  EA::ArgScript::cArguments* A = (EA::ArgScript::cArguments*)args;
+  void** p = ((void**)A->MainArguments((int*)&subArgs, 0, 0x7fffffff));
   if (subArgs == 0) {
     SwarmEffect* eff = (SwarmEffect*)operator new(0x80, (const char*)0x13f1fdc, 0, 0, 0, 0);
     if (eff) new ((void*)eff) SwarmEffect();  // 0x007EC5E0
     if (eff) ++eff->f04;
     {
       EffGuard guard = {eff};
-      void** opt = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x1408a34, 1));
+      void** opt = ((void**)A->OptionArguments((const char*)0x1408a34, 1));
       if (!opt) throw cError_s007e_c220("Need at least -string for anonymous text effect");
-      WStr_Format((char*)eff + 0xc, (const void*)0x13f3da0, (int)*opt);
-      void** q = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x13f293c, 1));
+      eff->mStr.sprintf((const wchar_t*)0x13f3da0, (int)*opt);
+      void** q = ((void**)A->OptionArguments((const char*)0x13f293c, 1));
       if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
       if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
       ((EffParserOps*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);

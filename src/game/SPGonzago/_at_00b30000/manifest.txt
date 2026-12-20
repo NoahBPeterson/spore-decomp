@@ -35,4 +35,9 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?PickSegment@@YG_NPAUThing@@PAUVec3@@11@Z  00b35bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b385d0@SortCmp@@QBE_NPAURefPair_s00b3_8190@@0@Z  00b385d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetInverseMass@cSpatialProxy@@QAEMXZ  00b3dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?dtor@cEditorRes@@QAEXXZ  00b37440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?InsertRange@ElementVector@port_00b37720@@QAEXPAUElement@2@PBU32@1UFalseType@2@@Z  00b37720  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e800@@YGXHH@Z  00b3e800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?ModeValue@@YIMPBM@Z  00b3ce80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?ModeValueAlt@@YIMPBUModeValues_s00b3bef0@@@Z  00b3cec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?IsAvailable@cSpatialProxy@@QAE_NXZ  00b3dd40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

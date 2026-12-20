@@ -18,6 +18,9 @@
 #include "EA/Text/TextStyle.h"
 void operator delete[](void*);  // 0x00f47380
 
+#define EASTL_ALLOC_FILE \
+  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
 // ---- items of slice s008a0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class IVectorAllocator {
  public:
@@ -83,6 +86,17 @@ class CVectorEntryArray {
   void Insert(CVectorEntry* pPos, const CVectorEntry& value);   // 0x008a1a10
 };
 }
+namespace SP {
+struct CInlineBuffer {
+  char mPad00[8];
+  void* mpData;          // +0x08
+  char mPad0c[0x18 - 0x0c];
+  void* mpInlineData;    // +0x18
+  char mPad1c[0x60 - 0x1c];
+};
+CInlineBuffer* DestroyInlineBuffers(CInlineBuffer* pFirst, CInlineBuffer* pLast,
+                                    CInlineBuffer* pDest);   // 0x008a1b30
+}
 namespace EA {
 namespace Text {
 class OTFClassDef;
@@ -146,7 +160,7 @@ struct ArabicLayout {
 };
 }
 }
-// ---- items of slice s008a1a10 end
+// ---- items of slice s008a1a10 end (FeatureLookup primitives follow below)
 
 // ---- items of slice s008a2a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -441,6 +455,10 @@ struct LookupPtrVector {
     OTFLookup** mpPoolBegin;                // +0x10
     int mnPad14;                            // +0x14
     OTFLookup* mpBuffer[16];                // +0x18 (inline pool, 0x40 bytes)
+
+    // eastl::vector<OTFLookup*>::DoAssignFromIterator (0x008a1db0).  The third argument is the
+    // iterator-category tag, passed by value.
+    void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, uint32_t nContext);
 };
 }
 }
@@ -450,6 +468,9 @@ struct FeatureLookup {
     uint32_t mFeatureTag;                   // +0x00
     uint32_t mGlyphFlags;                   // +0x04
     LookupPtrVector mLookupPtrArray;        // +0x08 (retail OTFLookupPtrArray16)
+
+    FeatureLookup() {}                      // inline default construction in resize
+    FeatureLookup(const FeatureLookup& other);   // 0x008a24c0
 };
 }
 }
@@ -502,6 +523,105 @@ struct FeatureLookupRange {
     FeatureLookup* mpBegin;   // +0x00
     FeatureLookup* mpEnd;     // +0x04
 };
+
+// ---- s008a1a10 stand-ins: the FeatureLookup (copy/fill/move) primitives ----
+inline OTFLookup** MoveLookups(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, OTFLookup** ppDest);
+inline void ClearLookups(LookupPtrVector& arr)
+{
+  OTFLookup** const pLast = arr.mpEnd;
+  OTFLookup** const pFirst = arr.mpBegin;
+  MoveLookups(pLast, arr.mpEnd, pFirst);
+  arr.mpEnd = pFirst + (arr.mpEnd - pLast);
+}
+FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                  FeatureLookup* pDest);                 // 0x008a2380
+FeatureLookup* CopyFeatureLookupsBackward(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                          FeatureLookup* pDest);         // 0x008a2420
+
+struct LookupIterator {
+  FeatureLookup* mpCurrent;    // +0x00
+};
+struct ConstLookupIterator {
+  const FeatureLookup* mpCurrent; // +0x00
+  ConstLookupIterator() {}
+  explicit ConstLookupIterator(const FeatureLookup* p) : mpCurrent(p) {}
+};
+LookupIterator* UninitializedCopyLookups(LookupIterator* pOut, ConstLookupIterator pFirst,
+                                         ConstLookupIterator pLast, FeatureLookup* pDest);  // 0x008a2500
+void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
+                        const FeatureLookup* pValue);                    // 0x008a2570
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct GenericIter_008a2600 {
+  FeatureLookup* mpIterator;
+  explicit GenericIter_008a2600(FeatureLookup* p) : mpIterator(p) {}
+  FeatureLookup& operator*() const { return *mpIterator; }
+  GenericIter_008a2600& operator++() { ++mpIterator; return *this; }
+};
+void UninitializedFillLookups(FeatureLookup* pDest, uint32_t nCount,
+                              const FeatureLookup* pValue);              // 0x008a2600
+FeatureLookup* UninitializedMoveLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                        FeatureLookup* pDest);           // 0x008a2660
+
+struct LookupFalseTag_8a2660 { LookupFalseTag_8a2660() {} };
+struct LookupFixedVecV_8a2660 {
+  OTFLookup** mpBegin;
+  OTFLookup** mpEnd;
+  OTFLookup** mpCapacity;
+  struct Alloc {             // fixed_vector_allocator: constructed on the inline pool
+    void*       mpAllocName;
+    OTFLookup** mpPoolBegin;
+    int         mnPad14;
+    explicit Alloc(OTFLookup** pool) : mpPoolBegin(pool) {}
+  } mAllocator;
+  OTFLookup*  mpBuffer[16];
+  void DoAssignFromIterator(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, LookupFalseTag_8a2660);  // 0x008a1db0
+  LookupFixedVecV_8a2660(const LookupFixedVecV_8a2660& x) : mAllocator(mpBuffer)
+  {
+    mpEnd = mpBuffer;
+    mpBegin = mpBuffer;
+    mpCapacity = mpBuffer + 16;
+    DoAssignFromIterator(x.mpBegin, x.mpEnd, LookupFalseTag_8a2660());
+  }
+};
+struct FeatureLookupMoveV_8a2660 {
+  uint32_t mFeatureTag;
+  uint32_t mGlyphFlags;
+  LookupFixedVecV_8a2660 mLookupPtrArray;
+};
+inline void* operator new(size_t, FeatureLookupMoveV_8a2660* p) { return p; }
+inline OTFLookup** MoveLookups(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, OTFLookup** ppDest)
+{
+  return (OTFLookup**)memcpy(ppDest, ppFirst, (uint32_t)(ppLast - ppFirst) * sizeof(OTFLookup*));
+}
+inline FeatureLookup* ConstructLookup(FeatureLookup* pDest, const FeatureLookup& other)
+{
+  return ::new ((void*)pDest) FeatureLookup(other);
+}
+void* AllocateFeatureLookups(uint32_t nCount);
+
+struct LookupTag {};
+struct LookupResult { FeatureLookup* mpCurrent; LookupResult() : mpCurrent(0) {} };
+LookupResult LookupUninitCopy(const FeatureLookup* pFirst, const FeatureLookup* pLast, FeatureLookup* pDest, LookupTag);   // 0x008a2500
+void LookupUninitFillN(FeatureLookup* pDest, uint32_t nCount, const FeatureLookup* pValue, LookupTag);   // 0x008a2600
+static __forceinline void AppendLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast, FeatureLookup* pDest)
+{
+  LookupTag tag;
+  const LookupResult result(LookupUninitCopy(pFirst, pLast, pDest, tag));
+}
+static __forceinline void AppendLookupValues(FeatureLookup* pDest, uint32_t nCount, const FeatureLookup* pValue)
+{
+  LookupTag tag;
+  LookupUninitFillN(pDest, nCount, pValue, tag);
+}
+static __forceinline FeatureLookup* RelocateLookups(FeatureLookup* pFirst, FeatureLookup* pLast, FeatureLookup* pDest)
+{
+  FeatureLookup* const pEnd = UninitializedMoveLookups(pFirst, pLast, pDest);
+  SP::DestroyInlineBuffers((SP::CInlineBuffer*)pFirst, (SP::CInlineBuffer*)pLast, (SP::CInlineBuffer*)pDest);
+  return pEnd;
+}
 }
 }
 namespace EA {
@@ -572,11 +692,9 @@ namespace Text {
 class Typesetter_s008a_2a00 {
 public:
     void PlaceGeneralGlyphCluster(unsigned charIndex, unsigned charCount);
-    void SetGlyphLayoutInfo(GlyphLayoutInfo_s008a_2a00& info, float x, const GlyphMetrics_s008a_2a00& metrics);   // 0x00897830
     void GetObjectMetrics(unsigned index, GlyphMetrics_s008a_2a00& metrics);                          // 0x00898300
-    unsigned GetGlyphsForChar(const Char* pChar, unsigned count, const AnalysisInfo_s008a_2a00* pAnalysisInfo,
-                              GlyphId* pGlyphIdArray, unsigned& glyphIdCount,
-                              const Char* pFallbackOptions, unsigned fallbackOptionCount);  // 0x00897790
+                              
+                              
     Item_s008a_2a00* GetScheduleItemFromCharIndex(unsigned charIndex, bool lineRelative);             // 0x008982c0
     void ShapeGeneral(unsigned iCharBegin, unsigned iCharEnd);                             // 0x008a3430
     void AppendArabicGlyphCluster(unsigned iCharBegin, unsigned charCount,
@@ -694,6 +812,23 @@ void CVectorEntryArray::Insert(CVectorEntry* pPos, const CVectorEntry& value)
   mpBegin = pNew;
   mpEnd = (CVectorEntry*)pNewEnd;
   mpCap = pNew + nNewCap;
+}
+}  // namespace SP
+
+// @ 0x008a1b30
+// Releases the heap block of every 0x60-byte record in [pFirst, pLast) and returns the advanced
+// destination cursor.
+namespace SP {
+CInlineBuffer* DestroyInlineBuffers(CInlineBuffer* pFirst, CInlineBuffer* pLast,
+                                    CInlineBuffer* pDest)
+{
+  while (pFirst != pLast) {
+    if (pFirst->mpData != 0 && pFirst->mpData != pFirst->mpInlineData)
+      FreeRawBlock(pFirst->mpData);
+    ++pFirst;
+    ++pDest;
+  }
+  return pDest;
 }
 }  // namespace SP
 
@@ -820,6 +955,222 @@ void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPo
 }
 }}  // namespace EA::Text
 
+// @ 0x008a2380
+// Forwards one FeatureLookup: the tag and flags are copied, the lookup array is emptied and
+// refilled from the source through the assign helper.
+namespace EA { namespace Text {
+FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                  FeatureLookup* pDest)
+{
+  while (pFirst != pLast) {
+    pDest->mFeatureTag = pFirst->mFeatureTag;
+    pDest->mGlyphFlags = pFirst->mGlyphFlags;
+    if (&pDest->mLookupPtrArray != &pFirst->mLookupPtrArray) {
+      ClearLookups(pDest->mLookupPtrArray);
+      pDest->mLookupPtrArray.AssignRange(pFirst->mLookupPtrArray.mpBegin,
+                                         pFirst->mLookupPtrArray.mpEnd, (uint32_t)pDest);
+    }
+    ++pFirst;
+    ++pDest;
+  }
+
+  return pDest;
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2420
+// The same forward copy run backwards over [pFirst, pLast) onto pDest.
+namespace EA { namespace Text {
+inline OTFLookup** MoveLookups_008a2420(OTFLookup* const* ppFirst, OTFLookup* const* ppLast,
+                                        OTFLookup** ppDest)
+{
+  return (OTFLookup**)memcpy(ppDest, ppFirst, (uint32_t)((const char*)ppLast - (const char*)ppFirst));
+}
+inline void ClearLookups_008a2420(LookupPtrVector& arr)
+{
+  OTFLookup** const pLast = arr.mpEnd;
+  OTFLookup** const pFirst = arr.mpBegin;
+  MoveLookups_008a2420(pLast, arr.mpEnd, pFirst);
+  arr.mpEnd -= (pLast - pFirst);
+}
+FeatureLookup* CopyFeatureLookupsBackward(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                          FeatureLookup* pDest)
+{
+  while (pLast != pFirst) {
+    --pLast;
+    --pDest;
+    pDest->mFeatureTag = pLast->mFeatureTag;
+    pDest->mGlyphFlags = pLast->mGlyphFlags;
+    if (&pDest->mLookupPtrArray != &pLast->mLookupPtrArray) {
+      ClearLookups_008a2420(pDest->mLookupPtrArray);
+      pDest->mLookupPtrArray.AssignRange(pLast->mLookupPtrArray.mpBegin,
+                                         pLast->mLookupPtrArray.mpEnd, (uint32_t)pDest);
+    }
+  }
+
+  return pDest;
+}
+}}  // namespace EA::Text
+
+// @ 0x008a24c0
+// Copy constructor: the lookup array starts on its own inline pool and takes a copy of
+// other's lookups through the assign helper.
+namespace EA { namespace Text {
+FeatureLookup::FeatureLookup(const FeatureLookup& other)
+{
+  mFeatureTag = other.mFeatureTag;
+  mGlyphFlags = other.mGlyphFlags;
+  LookupPtrVector& lookupArray = mLookupPtrArray;
+  lookupArray.mpPoolBegin = lookupArray.mpBuffer;
+  lookupArray.mpEnd = lookupArray.mpBuffer;
+  lookupArray.mpBegin = lookupArray.mpBuffer;
+  lookupArray.mpCapacity = lookupArray.mpBegin + 16;
+  // The assign helper takes an empty iterator-category object by value, so the argument slot is
+  // an uninitialised temporary that the frame overlays on the dead `other` parameter slot.
+  uint32_t nContext;
+  mLookupPtrArray.AssignRange(other.mLookupPtrArray.mpBegin, other.mLookupPtrArray.mpEnd, nContext);
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2500
+// uninitialized_copy of [pFirst, pLast) onto pDest, handing the advanced cursor back through pOut.
+namespace EA { namespace Text {
+LookupIterator* UninitializedCopyLookups(LookupIterator* pOut, ConstLookupIterator pFirst,
+                                         ConstLookupIterator pLast, FeatureLookup* pDest)
+{  pOut->mpCurrent = pDest;
+
+  while (pFirst.mpCurrent != pLast.mpCurrent) {
+    if (pOut->mpCurrent != 0) {
+      const FeatureLookup* pSrc = pFirst.mpCurrent;
+      ConstructLookup(pOut->mpCurrent, *pSrc);
+    }
+    ++pOut->mpCurrent;
+    ++pFirst.mpCurrent;
+  }
+
+  return pOut;}
+}}  // namespace EA::Text
+
+// @ 0x008a2570
+// Assigns a FeatureLookup value to every record in [pFirst, pLast).
+namespace EA { namespace Text {
+void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
+                        const FeatureLookup* pValue)
+{
+  while (pFirst != pLast) {
+    pFirst->mFeatureTag = pValue->mFeatureTag;
+    pFirst->mGlyphFlags = pValue->mGlyphFlags;
+    if (&pFirst->mLookupPtrArray != &pValue->mLookupPtrArray) {
+      memcpy(pFirst->mLookupPtrArray.mpBegin, pFirst->mLookupPtrArray.mpEnd, 0);
+      pFirst->mLookupPtrArray.mpEnd = pFirst->mLookupPtrArray.mpBegin;
+      pFirst->mLookupPtrArray.AssignRange(pValue->mLookupPtrArray.mpBegin,
+                                          pValue->mLookupPtrArray.mpEnd, (uint32_t)pFirst);
+    }
+    ++pFirst;
+  }
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2600
+// uninitialized_fill_n: nCount FeatureLookups constructed from pValue at pDest.
+namespace EA { namespace Text {
+void UninitializedFillLookups(FeatureLookup* pDest, uint32_t nCount,
+                              const FeatureLookup* pValue)
+{
+  uint32_t nTag;
+  GenericIter_008a2600 currentDest(pDest);
+  for (; nCount > 0; --nCount, ++currentDest) {
+    FeatureLookup* p = &*currentDest;
+    if (p != 0) {
+      p->mFeatureTag = pValue->mFeatureTag;
+      p->mGlyphFlags = pValue->mGlyphFlags;
+      LookupPtrVector& lookupArray = p->mLookupPtrArray;
+      lookupArray.mpPoolBegin = lookupArray.mpBuffer;
+      _ReadWriteBarrier();
+      lookupArray.mpEnd = lookupArray.mpBuffer;
+      lookupArray.mpBegin = lookupArray.mpBuffer;
+      lookupArray.mpCapacity = lookupArray.mpBegin + 16;
+      lookupArray.AssignRange(pValue->mLookupPtrArray.mpBegin, pValue->mLookupPtrArray.mpEnd, nTag);
+    }
+  }
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2660
+// uninitialized_move of [pFirst, pLast) onto pDest; returns the advanced destination.
+namespace EA { namespace Text {
+FeatureLookup* UninitializedMoveLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
+                                        FeatureLookup* pDest)
+{
+  for (; pFirst != pLast; ++pFirst, ++pDest)
+    ::new ((FeatureLookupMoveV_8a2660*)pDest) FeatureLookupMoveV_8a2660(*(const FeatureLookupMoveV_8a2660*)pFirst);
+  return pDest;
+}
+}}  // namespace EA::Text
+
+// @ 0x008a26d0
+// Erases [pFirst, pLast): the tail is copied down, the vacated records destroyed and the end
+// pointer pulled back.  Returns pFirst (the new logical end of the erased range).
+namespace EA { namespace Text {
+FeatureLookup* FeatureLookupVector::erase(FeatureLookup* pFirst, FeatureLookup* pLast)
+{
+  FeatureLookup* const pNewEnd = CopyFeatureLookups(pLast, mpEnd, pFirst);
+  DoDestroyValues(pNewEnd, mpEnd);
+  mpEnd -= pLast - pFirst;
+  return pFirst;
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2720
+// Inserts nCount copies of value in front of pPosition, growing (doubling) when the inline pool
+// is full.
+namespace EA { namespace Text {
+void* AllocateFeatureLookups(uint32_t nCount)
+{
+  return operator new[](nCount * sizeof(FeatureLookup), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1);
+}
+void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
+                                 const FeatureLookup& value)
+{
+  if (nCount <= (uint32_t)(mpCapacity - mpEnd)) {
+    if (nCount > 0) {
+      const FeatureLookup temp(value);
+      const uint32_t nExtra = (uint32_t)(mpEnd - pPosition);
+      FeatureLookup* const pEnd = mpEnd;
+      if (nCount < nExtra) {
+        AppendLookups(pEnd - nCount, pEnd, pEnd);
+        mpEnd += nCount;
+        CopyFeatureLookupsBackward(pPosition, pEnd - nCount, pEnd);
+        FillFeatureLookups(pPosition, pPosition + nCount, &temp);
+      } else {
+        AppendLookupValues(pEnd, nCount - nExtra, &temp);
+        mpEnd += nCount - nExtra;
+        AppendLookups(pPosition, pEnd, mpEnd);
+        mpEnd += nExtra;
+        FillFeatureLookups(pPosition, pEnd, &temp);
+      }
+      if (temp.mLookupPtrArray.mpBegin != 0 &&
+          temp.mLookupPtrArray.mpBegin != temp.mLookupPtrArray.mpPoolBegin)
+        SP::FreeRawBlock(temp.mLookupPtrArray.mpBegin);
+    }
+  } else {
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    const uint32_t nNewSize = nGrowSize > nPrevSize + nCount ? nGrowSize : nPrevSize + nCount;
+    FeatureLookup* const pNewData = nNewSize ? (FeatureLookup*)AllocateFeatureLookups(nNewSize) : 0;
+    FeatureLookup* pNewEnd = RelocateLookups(mpBegin, pPosition, pNewData);
+    AppendLookupValues(pNewEnd, nCount, &value);
+    pNewEnd += nCount;
+    pNewEnd = RelocateLookups(pPosition, mpEnd, pNewEnd);
+    if (mpBegin != 0 && (void*)mpBegin != (void*)mpPoolBegin)
+      SP::FreeRawBlock(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
+}}  // namespace EA::Text
+
 // @ 0x008a2950
 namespace EA { namespace Text {
 void FeatureLookupVector::resize(uint32_t nSize)
@@ -905,8 +1256,12 @@ void Typesetter_s008a_2a00::ShapeArabic(unsigned iCharBegin, unsigned iCharEnd)
                  c < charClusterSize; c += charsEaten) {
                 GlyphId pGlyphIdArray[32];
 
-                charsEaten = GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pAnalysisInfo,
-                                              pGlyphIdArray + glyphCount, glyphCount, 0, 0);
+                union { void* pThisRaw; EA::Text::Typesetter* pThisReal; };
+                pThisRaw = this;
+                union { const void* pInfoRaw; const EA::Text::AnalysisInfo* pInfoReal; };
+                pInfoRaw = pAnalysisInfo;
+                charsEaten = pThisReal->GetGlyphsForChar(pCharCluster + c, charClusterSize - c, pInfoReal,
+                                                         pGlyphIdArray + glyphCount, glyphCount, 0, 0);
 
                 AppendArabicGlyphCluster(iCharBegin, charCount, pCharCluster + c, charsEaten,
                                          pGlyphIdArray + glyphCountPrev, glyphCount - glyphCountPrev,
@@ -959,7 +1314,13 @@ void Typesetter_s008a_2a00::PlaceGeneralGlyphCluster(unsigned charIndex, unsigne
         else
             GetObjectMetrics(glyphIndex, metrics);
 
-        SetGlyphLayoutInfo(layoutInfo, mfPenX, metrics);
+        union { void* pThisRaw; EA::Text::Typesetter* pThisReal; };
+        pThisRaw = this;
+        union { void* pInfoRaw; EA::Text::GlyphLayoutInfo* pInfoReal; };
+        pInfoRaw = &layoutInfo;
+        union { const void* pMetricsRaw; const EA::Text::GlyphMetrics* pMetricsReal; };
+        pMetricsRaw = &metrics;
+        pThisReal->SetGlyphLayoutInfo(*pInfoReal, mfPenX, *pMetricsReal);
 
         if ((glyphInfo.mBits & 0xe0) == 0)
             metrics.mfHAdvanceX = metrics.mfHAdvanceX + fLetterSpacing;

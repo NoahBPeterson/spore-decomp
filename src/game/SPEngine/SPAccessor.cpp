@@ -413,3 +413,556 @@ void* SP::OnlineSystem()
 {
     return gOnlineSystem;
 }
+
+// ===========================================================================
+// Functions migrated from match/slices (appended in address order).
+// ===========================================================================
+
+
+// ---- support for 0x00b322c0 (slice s00b318d0) ----
+// The slice's structs use MSVC's default 8-byte packing; this file is under pack(4).
+#pragma pack(push, 8)
+#include "sse_helpers.h"
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*);
+void  __cdecl operator_delete__(void* p);                    // 00f47380
+struct AppSystemObj_s00b318d0;
+AppSystemObj_s00b318d0* __cdecl SP_AppSystem();              // 0067dd00
+
+struct Stopwatch_s00b318d0 {
+    unsigned __int64 mnStartTime;          // 0167e908
+    unsigned __int64 mnTotalElapsedTime;   // 0167e910
+    int   mnUnits;                         // 0167e918
+    float mfCoeff;                         // 0167e91c
+    __int64 GetElapsedTimeFloat();         // 0093a3a0
+    void SetUnits(int units);              // 0093a1a0
+    void Stop();                           // 0093a2e0
+    __forceinline void StartIfStopped()
+    {
+        if (mnStartTime == 0) {
+            if (mnUnits == 1) {
+                unsigned __int64 t = __rdtsc();
+                ((unsigned int*)&mnStartTime)[1] = (unsigned int)(t >> 32);
+                ((unsigned int*)&mnStartTime)[0] = (unsigned int)t;
+            } else {
+                __int64 t;
+                QueryPerformanceCounter(&t);
+                mnStartTime = t;
+            }
+        }
+    }
+    __forceinline void RestartIfRunning()
+    {
+        if (mnStartTime != 0) {
+            if (mnUnits == 1) {
+                mnStartTime = __rdtsc();
+                mnTotalElapsedTime = 0;
+                return;
+            }
+            __int64 counter;
+            QueryPerformanceCounter(&counter);
+            mnStartTime = (unsigned __int64)counter;
+            mnTotalElapsedTime = 0;
+            return;
+        }
+        mnStartTime = 0;
+        mnTotalElapsedTime = 0;
+    }
+    __forceinline void Restart()
+    {
+        if (mnUnits == 1) {
+            unsigned __int64 t = __rdtsc();
+            ((unsigned int*)&mnStartTime)[1] = (unsigned int)(t >> 32);
+            ((unsigned int*)&mnStartTime)[0] = (unsigned int)t;
+        } else {
+            __int64 t;
+            QueryPerformanceCounter(&t);
+            mnStartTime = t;
+        }
+        mnTotalElapsedTime = 0;
+    }
+};
+extern Stopwatch_s00b318d0 sBaseTimer;                       // 0167e908
+#include "SP/cGameTimeManager.h"
+
+struct cGonzagoSubsystemBase_s00b318d0 {
+    virtual int  AddRef();                  // 0x00c6a960
+    virtual int  Release();                 // 0x007b86e0
+    virtual void s02();                     // 0x00b31bc0
+    virtual void s03();                     // 0x00c2e4e0
+    virtual void s04();                     // 0x00b31f30
+    virtual void s05();                     // 0x00b5b930
+    virtual void s06();                     // 0x00b5b900
+    virtual void s07();                     // 0x00fc7e50
+    virtual void s08();                     // 0x007f54d0
+    virtual void s09();                     // 0x00b5b840
+    virtual void s10();                     // 0x00b31ae0
+    virtual void s11();                     // 0x00b31740
+    virtual void s12();                     // 0x010829f0
+    virtual void s13();                     // 0x00b31f40
+    virtual void s14();                     // 0x00b267f0
+    virtual void s15();                     // 0x00b267f0
+    virtual void s16();                     // 0x00b5b880
+    virtual void s17();                     // 0x00b5b8a0
+    virtual void s18();                     // 0x00b5b8c0
+    virtual void s19();                     // 0x00b5b8e0
+};
+struct cRefCountBase_s00b318d0 { virtual ~cRefCountBase_s00b318d0(); int mnRefCount; };
+struct cGonzagoSubsystem_s00b318d0 : cGonzagoSubsystemBase_s00b318d0, cRefCountBase_s00b318d0 {
+    int mPre, mPost, mCurTrans, mPhase;
+    cGonzagoSubsystem_s00b318d0();
+    ~cGonzagoSubsystem_s00b318d0();
+};
+struct MapNode_s00b318d0 { MapNode_s00b318d0* right; MapNode_s00b318d0* left; MapNode_s00b318d0* parent; char color; unsigned key; unsigned val; };
+struct MapIter_s00b318d0 { MapNode_s00b318d0* mpNode; MapIter_s00b318d0(const MapIter_s00b318d0& o) : mpNode(o.mpNode) {} };
+struct PauseMap_s00b318d0 {
+    int       mpad4c;
+    MapNode_s00b318d0*  mRight;
+    MapNode_s00b318d0*  mLeft;
+    MapNode_s00b318d0*  mParent;
+    union { char mColor; int mColorDw; };
+    int       mnSize;
+    int       mpad64;
+    PauseMap_s00b318d0() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode_s00b318d0*)&mRight; mLeft = (MapNode_s00b318d0*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
+    ~PauseMap_s00b318d0() { DoNuke(mParent); }
+    MapIter_s00b318d0   find(const unsigned& key);                // 00e5c780
+    unsigned& operator[](const unsigned& key);          // 00643a40
+    void      DoNuke(MapNode_s00b318d0* n);                       // 009a9600
+    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mRight; }
+};
+struct tPauseGate_s00b318d0 {
+    int      count;
+    unsigned bits;
+};
+struct PauseGateVec_s00b318d0 {
+    tPauseGate_s00b318d0* mpBegin; tPauseGate_s00b318d0* mpEnd; tPauseGate_s00b318d0* mpCap;
+    PauseGateVec_s00b318d0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    unsigned size() const { return mpEnd - mpBegin; }
+    tPauseGate_s00b318d0& operator[](unsigned n) { return mpBegin[n]; }
+    void Realloc(tPauseGate_s00b318d0* at, const unsigned* v);     // 00b534c0
+    void push_back_zero()
+    {
+        if (mpEnd < mpCap) {
+            tPauseGate_s00b318d0* p = mpEnd++;
+            if (p) p->bits = 0;
+        } else {
+            unsigned z = 0;
+            Realloc(mpEnd, &z);
+        }
+    }
+};
+struct tPauseBits_s00b318d0 { unsigned v; };
+struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
+    float             mTimeFlowRates[4];                    // +0x1c
+    unsigned __int64  mBaseTimeElapsed;                     // +0x30
+    unsigned __int64  mTimeAtStartOfFrame;                  // +0x38
+    float             mTimeFlowRate;                        // +0x40
+    int               mTimeFlowSetting;                     // +0x44
+    unsigned          mCachedPauseState;                    // +0x48
+    PauseMap_s00b318d0          mPauseGateIndexMap;                   // +0x4c
+    PauseGateVec_s00b318d0      mPauseGates;                          // +0x68
+
+    cGameTimeManager_s00b318d0();
+    virtual ~cGameTimeManager_s00b318d0() {}
+    void   UpdateTimeAtStartOfFrame();
+    void   Serialize(void* stream);
+    unsigned CeilScaledTime(unsigned v);
+    void   UpdatePauseState();
+    int    GetPauseGateCount(unsigned id);
+    void   ClearPauseGates();
+    void   RegisterPauseGate(unsigned id, tPauseBits_s00b318d0 bits, const char* name);
+    int    IncPauseGate(unsigned id);
+    int    DecPauseGate(unsigned id);
+    bool   TogglePauseGate(unsigned id);
+    void   SetTimeFlowRate(float rate);
+    void   RegisterDefaultPauseGates();
+    void   SetTimeFlowSetting(int idx);
+};
+
+// 0x00b322c0 (cGameTimeManager::SetTimeFlowRate) stays in
+// match/slices/s00b318d0/s00b318d0.cpp: every faithful form tried here builds a
+// 205-byte body against retail's 295, so it is not moved into this object.
+#pragma pack(pop)
+
+// ---- support for 0x00fba2f0 (slice s00fb9420) ----
+int* __cdecl FUN_0067dd60();                                // 0x0067dd60
+namespace SP { bool TextureManager(int, int, int, int); }
+struct Arg12_s00fb9420 { int a, b, c; };
+struct ITextureMgr_s00fb9420 {
+    virtual int v0();
+    virtual int v1();
+    virtual int v2();
+    virtual int v3();
+    virtual int v4();
+    virtual int v5();
+    virtual int v6();
+    virtual int v7(Arg12_s00fb9420 s, int z);
+    virtual int v8();
+    virtual int v9();
+    virtual int v10();
+    virtual int v11();
+    virtual int v12();
+    virtual void v13(void* o);
+};
+struct IResOwner_s00fb9420 { bool GetImageResource(int res); };
+
+// @ 0x00fba2f0
+bool SP::TextureManager(int param_1, int param_2, int param_3, int param_4) {
+    ITextureMgr_s00fb9420* o = (ITextureMgr_s00fb9420*)FUN_0067dd60();
+    // The three dwords at &param_2 ARE the 12-byte aggregate for the virtual call.
+    int r = o->v7(*(Arg12_s00fb9420*)&param_2, 0);
+    if (r != 0) {
+        ((IResOwner_s00fb9420*)param_1)->GetImageResource(r);
+        return true;
+    }
+    return false;
+}
+
+// ---- support for 0x00b32970 / 0x00b32b20 (slice s00b328e0) ----
+typedef unsigned int u32_s00b328e0;
+struct Obj_s00b328e0 {
+    void FUN_00b7dec0();
+    void FUN_00ac7080();
+    void FUN_00ac4f50();
+    void FUN_00ac1500();
+    void FUN_00acd210();
+    void FUN_00ad0bd0();
+    void FUN_00ad2560(u32_s00b328e0 mode);
+    void FUN_00ae7de0();
+    void FUN_00af0f30();
+    void FUN_00af1020();
+    void FUN_00ae7df0(u32_s00b328e0 mode);
+    void FUN_00aeb680(u32_s00b328e0 mode);
+    void FUN_00aeb700();
+    void FUN_00b0c190(u32_s00b328e0 unload);
+    void FUN_00b0c520(u32_s00b328e0 key);
+    void FUN_00b26320();
+    void FUN_00b26600();
+    void FUN_00b267c0(u32_s00b328e0 mode);
+    void FUN_00b2f680(u32_s00b328e0 mode);
+    void FUN_00b2f710();
+    void FUN_00b33d00();
+    void FUN_00b33d40(u32_s00b328e0 mode);
+    void FUN_00b33dd0();
+    void FUN_00b4b7b0();
+    void FUN_00b3d7a0();
+    void FUN_00b79a50();
+    void FUN_00b79aa0();
+    void FUN_00b7f390(u32_s00b328e0 mode);
+    void FUN_00b8d2f0();
+    void FUN_00b8ff60();
+    void FUN_00b90480();
+    void FUN_00ba3310();
+    void FUN_00ba70b0();
+    void FUN_00ba8160(u32_s00b328e0 mode);
+    void FUN_00bad810();
+    void FUN_00bb7620();
+    void FUN_00bb8b20();
+    void FUN_00bbfe80();
+    void FUN_00bc20e0(u32_s00b328e0 subject);
+    void FUN_00bc8040();
+    void FUN_00bc8200();
+    void FUN_00bc83f0();
+    void FUN_00bcb700();
+    void FUN_00c2e4e0();
+    void FUN_00cd56e0();
+    void FUN_00cf8fd0();
+    void FUN_00d392f0();
+    void FUN_00dd6d70();
+    void FUN_00dd8da0(u32_s00b328e0 visible);
+    void FUN_00e15a10(u32_s00b328e0 mode);
+    void FUN_00e180d0();
+    void FUN_00e18340();
+    void FUN_00fdbee0();
+    void FUN_00fdc710();
+    void FUN_00fe0160();
+    void FUN_00fe0570();
+    void FUN_00fe19a0();
+    Obj_s00b328e0* FUN_00ac79d0();
+    void FUN_00ac7a40(u32_s00b328e0 container);
+};
+Obj_s00b328e0* FUN_0067caa0();                             // 0x0067caa0
+Obj_s00b328e0* FUN_0067dcc0();                             // 0x0067dcc0
+Obj_s00b328e0* FUN_00b3d240();
+Obj_s00b328e0* FUN_00b3d260();
+Obj_s00b328e0* FUN_00b3d290();
+Obj_s00b328e0* FUN_00b3d2a0();
+Obj_s00b328e0* FUN_00b3d2b0();
+Obj_s00b328e0* FUN_00b3d300();
+Obj_s00b328e0* FUN_00b3d310();
+Obj_s00b328e0* FUN_00b3d340();
+Obj_s00b328e0* FUN_00b3d350();
+Obj_s00b328e0* FUN_00b3d360();
+Obj_s00b328e0* FUN_00b3d370();
+Obj_s00b328e0* FUN_00b3d3b0();
+Obj_s00b328e0* FUN_00b3d3c0();
+Obj_s00b328e0* FUN_00b3d3e0();
+Obj_s00b328e0* FUN_00b3d400();
+Obj_s00b328e0* FUN_00b3d410();
+Obj_s00b328e0* FUN_00b3d420();
+Obj_s00b328e0* FUN_00b3d430();
+Obj_s00b328e0* FUN_00b3d440();
+Obj_s00b328e0* FUN_00b3d480();
+Obj_s00b328e0* FUN_00b3d490();
+Obj_s00b328e0* FUN_00b3d4a0();
+Obj_s00b328e0* FUN_00b3d4c0();
+Obj_s00b328e0* FUN_00bc8000();
+Obj_s00b328e0* FUN_00af13b0();
+void FUN_00ba51f0();
+void FUN_00e3c760();
+void FUN_00bcb700();
+void FUN_01022460();
+void FUN_01021960(int mode);
+void FUN_010219b0(int a, int b);
+struct Window_s00b328e0 {
+    u8 pad00[0x28d];
+    u8 mWindowClosed;
+};
+struct WindowManager_s00b328e0 {
+    virtual void*  FUN_00(void);
+    virtual char*  FUN_04(void);
+};
+struct VObj_s00b328e0 { };
+static inline void* vcall0_s00b328e0(void* p, int slot)
+{
+    typedef void* (VObj_s00b328e0::*PMF)();
+    PMF f;
+    *(void**)&f = ((void**)*(void***)p)[slot / 4];
+    return (((VObj_s00b328e0*)p)->*f)();
+}
+static inline void vcall3_s00b328e0(void* p, int slot, u32_s00b328e0 a, u32_s00b328e0 b, u32_s00b328e0 c)
+{
+    typedef void (VObj_s00b328e0::*PMF)(u32_s00b328e0, u32_s00b328e0, u32_s00b328e0);
+    PMF f;
+    *(void**)&f = ((void**)*(void***)p)[slot / 4];
+    (((VObj_s00b328e0*)p)->*f)(a, b, c);
+}
+enum {
+    kMode01_s00b328e0 = 0x1654c01,
+    kMode02_s00b328e0 = 0x1654c02,
+    kMode04_s00b328e0 = 0x1654c04,
+    kMode05_s00b328e0 = 0x1654c05,
+    kNoMode_s00b328e0 = 0xdbdba1
+};
+
+// @ 0x00b32970
+void FUN_00b32970(u32_s00b328e0 fromMode, int mode)
+{
+    vcall0_s00b328e0(FUN_0067dd60(), 0x18);
+
+    if (FUN_00b3d3e0() != 0) {
+        FUN_00b3d3e0()->FUN_00dd8da0(1);
+        if (fromMode != kNoMode_s00b328e0)
+            FUN_00b3d3e0()->FUN_00dd6d70();
+    }
+
+    u32_s00b328e0 event;
+    switch (mode) {
+    case kMode01_s00b328e0: event = 0x26b05664; break;
+    case kMode02_s00b328e0: event = 0x24947c07; break;
+    case kMode04_s00b328e0: event = 0x2ab05c28; break;
+    case kMode05_s00b328e0: event = 0x2887b6de; break;
+    default:
+        return;
+    }
+
+    vcall3_s00b328e0(FUN_0067dcc0(), 0x14, 0x6579712, event, 0);
+}
+
+// @ 0x00b32b20
+void FUN_00b32b20()
+{
+    char* p = ((WindowManager_s00b328e0*)FUN_0067caa0())->FUN_04();
+    Window_s00b328e0* win = p ? (Window_s00b328e0*)(p - 4) : 0;
+    win->mWindowClosed = 0;
+
+    FUN_00ba51f0();
+    FUN_00e3c760();
+    FUN_00b3d430()->FUN_00bbfe80();
+    FUN_00b3d480()->FUN_00acd210();
+    FUN_00b3d480()->FUN_00ad0bd0();
+    vcall0_s00b328e0(FUN_00b3d2b0(), 0x64);
+    FUN_00b3d420()->FUN_00b8ff60();
+    FUN_00b3d240()->FUN_00b33dd0();
+    FUN_00b3d3e0()->FUN_00dd6d70();
+    FUN_00b3d300()->FUN_00b26600();
+    vcall0_s00b328e0(FUN_00b3d310(), 0x10);
+    FUN_00b3d4c0()->FUN_00ba3310();
+    FUN_00b3d440()->FUN_00b0c190(1);
+    FUN_00b3d350()->FUN_00b8d2f0();
+
+    FUN_01022460();
+    FUN_01021960(-1);
+    FUN_010219b0(0, 0);
+
+    FUN_00b3d2a0()->FUN_00ba70b0();
+    FUN_00bc8000()->FUN_00bc8040();
+    FUN_00af13b0()->FUN_00af0f30();
+    FUN_00b3d2a0()->FUN_00bad810();
+    FUN_00b3d2a0()->FUN_00bb8b20();
+    FUN_00b3d2a0()->FUN_00bb7620();
+    FUN_00bcb700();
+    FUN_00b3d340()->FUN_00b267c0(0);
+}
+
+// ---- support for 0x00b338f0 / 0x00b33970 (slice s00b335d0) ----
+typedef unsigned int u32_s00b335d0;
+void* __cdecl SP_ObjectTemplateDB();
+struct TFn0_s00b335d0 { void f(); };                       // 0x00b28c20
+struct TFn1_s00b335d0 { void f(); };                       // 0x00bb8b20
+struct TFn2_s00b335d0 { int f(); };                        // 0x00bb9b80
+struct StarManager_s00b335d0 {
+    char  mPad[0xf0];
+    int*  mpBegin;                    // +0xf0
+    int*  mpEnd;                      // +0xf4
+};
+struct SingletonOps_s00b335d0 {
+    void FUN_00dd6d70();
+    void FUN_00e30680();
+    void FUN_00b225b0();
+    void FUN_00b28990();
+    void FUN_01035900();
+    void FUN_00e15b70();
+    void FUN_00b1dfc0();
+    void FUN_00fdf8e0();
+    void FUN_00e44200(int);
+    void FUN_00b72640(void*);
+    void FUN_00bc20e0(void*);
+    void FUN_010829f0(int);
+};
+#define VSLOT_s00b335d0(p, off, T) ((T)(*(void***)(p))[(off) / 4])
+#define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
+#define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
+void __cdecl FUN_00b32a10(void*, void*);
+void __cdecl FUN_00b328e0(void*);
+void __cdecl FUN_00b33540();
+void __cdecl FUN_00b33130(void*);
+void __cdecl FUN_00b33030(void*);
+void __cdecl FUN_00b32e80(void*);
+void __cdecl FUN_00b32ce0(void*);
+void __cdecl FUN_00b334e0();
+void __cdecl FUN_00b33350(void*);
+void __cdecl FUN_00b330e0(void*);
+void __cdecl FUN_00b32f60(void*);
+void __cdecl FUN_00b32dd0(void*);
+void __cdecl FUN_00b32aa0(void*);
+void __cdecl FUN_00b32c60(void*);
+void __cdecl FUN_006b2350();
+void __cdecl FUN_006ad800(int);
+void __cdecl FUN_00bca6f0();
+void* __cdecl FUN_00b3d250();
+void* __cdecl FUN_00b3d4f0();
+void* __cdecl FUN_00b3d4b0();
+void* __cdecl FUN_00b3d470();
+void* __cdecl FUN_00b3d320();
+void* __cdecl FUN_00b3d330();
+void* __cdecl FUN_00fd9c60();
+void __cdecl FUN_00d00440();
+void __cdecl FUN_00e15b60();
+void __cdecl FUN_00b5a390();
+void __cdecl FUN_00b18dd0();
+extern "C" int __cdecl FUN_00b32890(int);                  // 0x00b32890
+extern void* g_015e4ef0;                                   // 0x015e4ef0
+static bool IsFrontState_s00b335d0(int v)
+{
+    switch (v) {
+    case 0x1654c00:
+    case 0x1654c01:
+    case 0x1654c02:
+    case 0x1654c04:
+    case 0x1654c05:
+    case 0x1654c10:
+        return true;
+    default:
+        return false;
+    }
+}
+static volatile int g_stateArg_s00b335d0;
+static volatile int g_stateNext_s00b335d0;
+
+// @ 0x00b338f0
+void __cdecl FUN_00b338f0()
+{
+    void* a = (void*)FUN_00b3d340();
+    ((TFn0_s00b335d0*)a)->f();
+    StarManager_s00b335d0* sm = (StarManager_s00b335d0*)FUN_00b3d2a0();
+    ((TFn1_s00b335d0*)sm)->f();
+    StarManager_s00b335d0* sm2 = (StarManager_s00b335d0*)FUN_00b3d2a0();
+    int count = (int)(sm2->mpEnd - sm2->mpBegin);
+    for (int i = 0; i < count; i++) {
+        int* db = (int*)SP_ObjectTemplateDB();
+        int obj = sm2->mpBegin[i];
+        int v = ((TFn2_s00b335d0*)(void*)obj)->f();
+        typedef void (__thiscall* Fn)(void*, int);
+        (*(Fn)(*(char**)db + 0x60))(db, v);
+    }
+}
+
+// @ 0x00b33970
+void __cdecl FUN_00b33970(void* from, void* to)
+{
+    int fromv = (int)from;
+    int tov = (int)to;
+    u8 dl = IsFrontState_s00b335d0(fromv);
+    u8 cl = IsFrontState_s00b335d0(tov);
+
+    u8 f1c = (dl && tov == 0xdbdba1);
+    u8 f20 = (cl && fromv == 0xdbdba1);
+    u8 f0f = (fromv == 0x2ccd1d2 && tov == 0xdbdba1);
+    u8 f10 = (fromv == 0xdbdba1 && tov == 0x2ccd1d2);
+    u8 f16 = (tov == 0x1654c08);
+    u8 f17 = (fromv == 0x1654c08);
+
+    u8 f12 = 0;
+    if (dl && cl) {
+        // The original calls FUN_00b32890 with its argument in eax; the
+        // plain C++ call is equivalent here (this function is nonmatching).
+        g_stateArg_s00b335d0 = fromv;
+        g_stateNext_s00b335d0 = FUN_00b32890(g_stateArg_s00b335d0);
+        f12 = (tov == g_stateNext_s00b335d0);
+    }
+    u8 f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl)
+             || (fromv == 0x1654c11 && tov == 0x1654c00);
+    u8 f14 = (dl && tov == 0x2ccd1d2);
+    u8 f15 = (dl && tov == -1);
+    u8 f11 = (fromv == 0x1654c05 && tov == 0x1654c10);
+
+    FUN_00b32a10(from, to);
+    FUN_00b328e0(to);
+    ((SingletonOps_s00b335d0*)FUN_00b3d410())->FUN_00e44200(0);
+    ((SingletonOps_s00b335d0*)FUN_00b3d3c0())->FUN_00b72640(to);
+    TCV_s00b335d0(FUN_00b18dd0)(FUN_00b3d250());
+    if (fromv == -1)
+        FUN_00b338f0();
+    if (f1c) {
+        if (fromv != 0x1654c00) {
+            void* o = (void*)FUN_00b3d240();
+            VSLOT_s00b335d0(o, 0x18, void(__thiscall*)(void*))(o);
+        }
+        TCV_s00b335d0(FUN_00e15b60)(FUN_00b3d400());
+    }
+    if (f20) {
+        if (tov != 0x1654c00) {
+            void* o = (void*)FUN_00b3d240();
+            VSLOT_s00b335d0(o, 0x14, void(__thiscall*)(void*))(o);
+        }
+    }
+    if (f0f)
+        VSLOT_s00b335d0(g_015e4ef0, 0x58, void(__thiscall*)(void*))(g_015e4ef0);
+    if (f10)
+        VSLOT_s00b335d0(g_015e4ef0, 0x54, void(__thiscall*)(void*))(g_015e4ef0);
+    if (f11)
+        FUN_00b334e0();
+    if (f16)
+        FUN_00b33350(from);
+    if (f17)
+        FUN_00b330e0(to);
+    if (f12)
+        FUN_00b32f60(from);
+    if (f13)
+        FUN_00b32dd0(to);
+    if (f14)
+        FUN_00b32aa0(from);
+    if (f15)
+        FUN_00b32c60(from);
+}

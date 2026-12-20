@@ -9,6 +9,7 @@
 #include "SP/cISPEditorAbilityProvider.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
+#include "SP/Accessor.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorEconomy.h"
 #include "SP/cString.h"
@@ -33,28 +34,6 @@ public:
     virtual ~RefCountTemplate_s0059_e360() {}
 protected:
     T mnRefCount;   // +0x4
-};
-}
-namespace EA {
-template <typename T>
-class AutoRefCount_s0059_e360 {
-public:
-    T* mpObject;
-    AutoRefCount_s0059_e360() : mpObject(0) {}
-    AutoRefCount_s0059_e360(T* p) : mpObject(p) { if (p) p->AddRef(); }
-    AutoRefCount_s0059_e360(const AutoRefCount_s0059_e360& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount_s0059_e360() { if (mpObject) mpObject->Release(); }
-    T** AsPPTypeParam()
-    {
-        if (mpObject) {
-            T* const pTemp = mpObject;
-            mpObject = 0;
-            pTemp->Release();
-        }
-        return &mpObject;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
 };
 }
 namespace eastl {
@@ -101,32 +80,11 @@ public:
     }
 };
 }
-namespace App {
-struct Property {
-    char     pad_0[0x12];
-    uint16_t mnType;           // +0x12
-};
-}
 namespace SP {
 class cString_s0059_e360 {
 public:
     void Load(uint32_t tableID, uint32_t instanceID, int flags);   // 0x006B54B0
     uint32_t pad[5];
-};
-}
-namespace SP {
-class cPropertyList_s0059_e360 {
-public:
-    virtual void AddRef();
-    virtual void Release();
-virtual void Unk2();
-virtual void Unk3();
-virtual void Unk4();
-virtual void Unk5();
-virtual void Unk6();
-virtual void Unk7();
-virtual void Unk8();
-    virtual bool GetProperty(uint32_t propID, App::Property*& prop);   // slot 9
 };
 }
 namespace SP {
@@ -136,26 +94,6 @@ public:
 }
 namespace SP {
 extern cDirectPropertyList_s0059_e360* sAppProperties;   // 0x015FD918
-}
-namespace SP {
-class cPropertyManager_s0059_e360 {
-public:
-virtual void Unk0();
-virtual void Unk1();
-virtual void Unk2();
-virtual void Unk3();
-virtual void Unk4();
-virtual void Unk5();
-virtual void Unk6();
-virtual void Unk7();
-virtual void Unk8();
-virtual void Unk9();
-virtual void Unk10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s0059_e360** ppList);   // slot 11
-};
-}
-namespace SP {
-cPropertyManager_s0059_e360* PropertyManager();   // 0x0067DE30
 }
 namespace SP {
 class cComplexityManager {
@@ -187,24 +125,24 @@ virtual void Unk23();
 virtual void Unk24();
 virtual void Unk25();
 virtual void Unk26();
-    virtual float GetComplexity(cPropertyList_s0059_e360* propList);   // slot 27
+    virtual float GetComplexity(cPropertyList* propList);   // slot 27
 };
 }
 namespace SP {
 cComplexityManager* ComplexityManager();   // 0x00401010
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s0059_e360* list, uint32_t propID, uint32_t* pValue);   // 0x006A12A0
+bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t propID, uint32_t* pValue);   // 0x006A12A0
 }
 namespace SP {
-extern "C" bool TryGetUIntProperty(cPropertyList_s0059_e360* list, uint32_t propID, uint32_t* pValue) throw(...);         // 0x00410370
+extern "C" bool TryGetUIntProperty(cPropertyList* list, uint32_t propID, uint32_t* pValue) throw(...);         // 0x00410370
 }
 namespace SP {
-inline bool GetPropertyInt(cPropertyList_s0059_e360* list, uint32_t propID, int& value)
+inline bool GetPropertyInt(cPropertyList const* list, uint32_t propID, int& value)
 {
-    App::Property* prop;
-    if (list && list->GetProperty(propID, prop) && prop->mnType == 9) {
-        value = *((EA::Variant*)prop)->GetInt();
+    EA::Variant const* prop;
+    if (list && list->GetProperty(propID, &prop) && prop->mTypeId == EA::Variant::kTypeInt32) {
+        value = *prop->GetInt();
         return true;
     }
     return false;
@@ -280,7 +218,7 @@ public:
 int SP::cSPEditorAppEconomy_s0059_e360::CanAffordWithReason(const ResourceKey& key, SP::cCantAffordReason* pReason)
 {
     bool limited = !((SP::cDirectPropertyList*)SP::sAppProperties)->BoolProp(0x677d3ea);
-    EA::AutoRefCount_s0059_e360<SP::cPropertyList_s0059_e360> propList;
+    EA::AutoRefCount<SP::cPropertyList> propList;
     SP::PropertyManager()->GetPropertyList(key.instanceID, key.groupID, propList.AsPPTypeParam());
 
     {

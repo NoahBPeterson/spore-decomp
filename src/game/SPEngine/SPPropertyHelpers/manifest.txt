@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetBool@Variant_s0041e920@EA@@QAEPA_NXZ  0041e920  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  _GetPropertyAsVector2Array_006a0920  006a0920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  _GetPropertyAsVector2  006a10c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  _GetPropertyAsVector3  006a1110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+#include "SP/cStarManager.h"
 #include "SP/GonzagoSystems.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
@@ -17,7 +18,6 @@ extern "C" float f010307a0(void*, unsigned int, unsigned int) throw(...);  // 0x
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
-void* __stdcall FUN_00baf700(void* param);              // 0x00baf700 (SP::cStarManager tuning lookup)
 static const float gMillisecondsPerSecond = 1000.0f;     // 0x013ec5b4 1000.0f
 static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
@@ -348,7 +348,7 @@ __declspec(noinline) void* __stdcall FUN_00b3d2a0(void* param)
 
 __declspec(noinline) void* __thiscall tHost::FUN_00baf700()
 {
-    return ::FUN_00baf700(this);
+    return ((SP::cStarManager*)this)->GetEmpirePersonalityTuning((SP::cEmpire const*)this);
 }
 
 // @ 0x01040820

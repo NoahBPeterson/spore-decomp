@@ -78,31 +78,20 @@ struct Obj6 {
     virtual void v11();
 };
 struct Ref {
-    char pad0[0xc];
-    Obj6* mp0c;             // +0x0c
-    char pad10[0x1c - 0x10];
-    uint8_t mb1c;           // +0x1c
-    uint8_t mb1d;           // +0x1d
+    virtual ~Ref() {}       // vtable 0x013effb8: only the deleting dtor
+    int mRef4;      // +0x04
+    int m8;         // +0x08
+    union { int m12; Obj6* mp0c; };  // +0x0c
+    int v10, v14, v18;      // +0x10,14,18
+    uint8_t mb1c, mb1d;     // +0x1c,0x1d
     char pad1e[2];
     int mnRef;              // +0x20
+    Ref(int a, int b) { _InterlockedExchange((volatile long*)&mRef4, 0); m8 = a; m12 = b; }
     bool Test();
     bool Release();
 };
-struct BaseV {
-    virtual ~BaseV() {}     // vtable 0x013effb8: only the deleting dtor
-    int mRef4;      // +0x04
-    int m8;         // +0x08
-    int m12;        // +0x0c
-    BaseV(int a, int b) { _InterlockedExchange((volatile long*)&mRef4, 0); m8 = a; m12 = b; }
-    void ForceRelease();    // 0x008e2300
-    static void operator delete(void* p);   // 0x00926060
-};
-struct DerV : BaseV {
+struct DerV : Ref {
     virtual void bv0();
-    int v10, v14, v18;      // +0x10,14,18
-    uint8_t b1c, b1d;       // +0x1c,0x1d
-    char pad1e[2];
-    int mRef20;             // +0x20
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
@@ -1600,22 +1589,22 @@ bool Ref::Release()
 // @ 0x008e2350
 DerV::~DerV()
 {
-    if (_InterlockedExchangeAdd((volatile long*)&mRef20, 0) != 0) {
-        _InterlockedExchange((volatile long*)&mRef20, 1);
-        ForceRelease();
+    if (_InterlockedExchangeAdd((volatile long*)&mnRef, 0) != 0) {
+        _InterlockedExchange((volatile long*)&mnRef, 1);
+        Release();
     }
 }
 
 // @ 0x008e2380
 DerV::DerV(int a, int b, const int* c, uint8_t d, uint8_t e)
-: BaseV(a, b)
+: Ref(a, b)
 {
     v10 = c[0];
     v14 = c[1];
     v18 = c[2];
-    b1c = d;
-    b1d = e;
-    _InterlockedExchange((volatile long*)&mRef20, 1);
+    mb1c = d;
+    mb1d = e;
+    _InterlockedExchange((volatile long*)&mnRef, 1);
 }
 
 // @ 0x008e2460
@@ -1685,21 +1674,73 @@ void StylesheetQueue::Fn8e42e0(void* arg)
     ((DocumentExt*)sub)->SetAt(id, (EA::COM::IUnknown32*)arg);
 }
 
-// 0x008e49e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008e49e0/s008e49e0.cpp
-void Element::CollectText(void* wstr)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct C_00429580 { void FUN_00429580(unsigned int, unsigned int); };
+struct C_00fc7e50 { int FUN_00fc7e50(); };
+
+// @ 0x008e49e0
+extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
 {
-    Element* self = this;
-    void* end = (char*)self + 0x18;
-    IntList* list = (IntList*)end;
-    for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-        if (Fnfc7e50(n) == 1) {
-            ((void (__thiscall*)(Node*, void*))(*(void***)n)[0x8 / 4])(n, wstr);
-        } else if (Fnfc7e50(n) == 2) {
-            u16* b = *(u16**)((char*)n + 0x18);
-            u16* e = (u16*)((char*)b + *(u32*)((char*)n + 0x1c) * 2);
-            Fn429580(wstr, b, e);
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1019;
+    int t1022;
+    int t1023;
+    int t10;
+    int t1024;
+    int t1025;
+    int t1029;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 24));
+    t1005 = (int)((int)(self) + (int)24);
+    if (t1001 != (int)0) {
+        t1006 = (int)(t1001 + (int)(-4));
+    } else {
+        t1006 = (int)((int)0);
+    }
+    t1007 = (int)((int)(a4));
+    for (;;) {
+        if (t1005 != (int)0) {
+            t1008 = (int)(t1005 + (int)(-4));
+        } else {
+            t1008 = (int)((int)0);
+        }
+        if (t1006 == t1008) {
+            break;
+        }
+        t1009 = (int)(t1006);
+        t1010 = (int)((C_00fc7e50*)(t1009))->FUN_00fc7e50();
+        t1013 = (int)(t1006);
+        if (t1010 == (int)1) {
+            ((il2c_vc0*)(t1013))->s2((int)(t1007));
+        } else {
+            t1019 = (int)((C_00fc7e50*)(t1013))->FUN_00fc7e50();
+            if (t1019 == (int)2) {
+                t1022 = (int)(*(int*)((char*)(t1006) + 24));
+                t1023 = (int)(*(int*)((char*)(t1006) + 28));
+                t10 = (int)(t1023 << (int)1);
+                t1024 = (int)(t1022 + t10);
+                t1025 = (int)(t1007);
+                ((C_00429580*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
+            }
+        }
+        t1029 = (int)(*(int*)((char*)(t1006) + 4));
+        if (t1029 != (int)0) {
+            t1006 = (int)(t1029 + (int)(-4));
+        } else {
+            t1006 = (int)((int)0);
         }
     }
+    return (int)(t1008);
 }
 
 // @ 0x008e4b10
@@ -1951,10 +1992,19 @@ void __stdcall ScrollbarStyleGet(EA::XHTML::Layout::Vec2* out)
     *(int*)&out->y = *(int*)(p + 0x244);
 }
 
-// 0x008ee720: not byte-exact; the byte-exact version is the lifted one in match/slices/s008ee720/s008ee720.cpp
-void EA::XHTML::Layout::RenderingContext_s008e_dc30::SubStyleSet(void* a, void* b)
+struct C_0089b250 { int FUN_0089b250(unsigned int, unsigned int, unsigned int, unsigned int); };
+
+// @ 0x008ee720
+extern "C" void __fastcall FUN_008ee720(char* self, int edx_unused, int a4, int a8)
 {
-    ((EA::XHTML::Layout::Typesetter_s008e_dc30*)((char*)this + 4))->AddLineBreak(b, a);
+    int t1000;
+    int t1001;
+    int t1003;
+    t1000 = (int)((int)(a8));
+    t1001 = (int)((int)(a4));
+    t1003 = (int)((int)(self) + (int)4);
+    ((C_0089b250*)(t1003))->FUN_0089b250((unsigned int)(t1001), (unsigned int)(t1000), (unsigned int)((int)0), (unsigned int)((int)0));
+    return;
 }
 
 // @ 0x008ee740

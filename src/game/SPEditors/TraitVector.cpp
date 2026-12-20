@@ -113,16 +113,14 @@ struct FeatureVector {
     void*    mpEnd;                     // +4
     void*    mpCapacity;                // +8
     uint32_t mAllocator;                // +0xc
-    float add(const void* key, float weight);   // 0x00571790 (thiscall ret 8)
 };
 struct Elem12 {                         // entry of a cFeatureVector: 8-byte key + float
     Key1c key;                          // +0
     float f;                            // +8
 };
 struct TraitData {                      // object holding two cFeatureVector members
-    FeatureVector mBase;                // +0
-    char          pad[0x1c - 0x10];     // +0x10
-    FeatureVector mExtra;               // +0x1c
+    cFeatureVector mBase;               // +0
+    cFeatureVector mExtra;              // +0x1c
     float Intersect(FeatureVector* lhs, FeatureVector* rhs);   // 0x005704c0 (ret 8)
     void  Blend(bool positive, FeatureVector* src, uint32_t amount);   // 0x005708d0 (ret 0xc)
 };
@@ -186,8 +184,6 @@ extern "C" unsigned char g_015e4a20[];   // 0x015e4a20 (g_rigBlockSet.mpEnd)
 struct C_00555980_s005704c0 { void FUN_00555980(unsigned int, unsigned int); };
 struct C_005715d0_s005704c0 { int FUN_005715d0(unsigned int); };
 struct C_00571610_s005704c0 { int FUN_00571610(unsigned int); };
-struct C_005716c0_s005704c0 { int FUN_005716c0(); };
-struct C_005716e0_s005704c0 { int FUN_005716e0(); };
 
 // @ 0x005704c0
 float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
@@ -232,10 +228,10 @@ float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
     int v_l192_29;
     int v_l188;
     int dead_3[3];
-    v_l8 = ((C_005716c0_s005704c0*)a4)->FUN_005716c0();
-    v_l20_q = ((C_005716c0_s005704c0*)a8)->FUN_005716c0();
-    v_l12_40 = ((C_005716e0_s005704c0*)a4)->FUN_005716e0();
-    v_l16_i = ((C_005716e0_s005704c0*)a8)->FUN_005716e0();
+    v_l8 = (int)((cFeatureVector*)a4)->begin();
+    v_l20_q = (int)((cFeatureVector*)a8)->begin();
+    v_l12_40 = (int)((cFeatureVector*)a4)->end();
+    v_l16_i = (int)((cFeatureVector*)a8)->end();
     v_l24 = (float)*(float*)g_01485378;
     while (v_l8 != v_l12_40 && v_l20_q != v_l16_i) {
         for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((C_005715d0_s005704c0*)v_l8)->FUN_005715d0((unsigned int)v_l20_q) != 0); v_l8 = v_l8 + 12) {
@@ -325,17 +321,17 @@ void TraitData::Blend(bool positive, FeatureVector* vec, uint32_t amount)
     float n30 = 1.0f;
     if (!positive)
         n30 = -n30;
-    Elem12* p30 = (Elem12*)((cFeatureVector*)vec)->begin();
-    Elem12* v = (Elem12*)((cFeatureVector*)vec)->end();
+    Key12* p30 = ((cFeatureVector*)vec)->begin();
+    Key12* v = ((cFeatureVector*)vec)->end();
     for (; p30 != v; ++p30) {
-        mBase.add(p30, n30);
+        mBase.add(*p30, n30);
     }
-    ((cFeatureVector*)&mExtra)->clear();
-    Elem12* t32 = (Elem12*)((cFeatureVector*)&mBase)->begin();
-    Elem12* t21 = (Elem12*)((cFeatureVector*)&mBase)->end();
+    mExtra.clear();
+    Key12* t32 = mBase.begin();
+    Key12* t21 = mBase.end();
     for (; t32 != t21; ++t32) {
-        Elem12* b = t32;
-        mExtra.add(b, amount / b->f);
+        Key12* b = t32;
+        mExtra.add(*b, amount / b->mC);
     }
 }
 
@@ -445,7 +441,7 @@ float cFeatureVector::add(const Key12& key, float value)
     }
 }
 
-// 0x00571840 (byte-exact lifted version: match/slices/s00571840/s00571840.cpp)
+// 0x00571840 (hand-written spelling, kept for cFeatureVector::add above)
 InsertResult cFeatureVector::insertValue(const Key12& value)
 {
     Key12* pBegin = mpBegin;
@@ -454,6 +450,51 @@ InsertResult cFeatureVector::insertValue(const Key12& value)
     if (pos != mpEnd && !(value < *pos))
         return InsertResult(pos, false);
     return InsertResult(insert(pos, value), true);
+}
+
+// Byte-exact source lifted from retail's machine code (match/slices/s00571840/s00571840.cpp).
+struct C_005715d0_s00571840 { int FUN_005715d0(unsigned int); };
+struct C_005718f0_s00571840 { int FUN_005718f0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00571c40(...);
+#pragma pack(push, 1)
+struct Fr0_s00571840 {
+    int dead0[3];
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead1;
+    char dead2;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00571840_s00571840 { int FUN_00571840(int a4, int a8); };
+// @ 0x00571840
+int D_00571840_s00571840::FUN_00571840(int a4, int a8)
+{
+    Fr0_s00571840 fb;
+    fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l24 = (int)(int)*(int*)(char*)(int)this;
+    fb.v_l8 = (int)(int)FUN_00571c40((unsigned int)fb.v_l24, (unsigned int)fb.v_l20, (unsigned int)a8, (unsigned int)(int)*(unsigned char*)((char*)(int)this + 20));
+    fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
+    if (fb.v_l8 != fb.v_l28) {
+        fb.v_l32 = fb.v_l8;
+        if ((int)(unsigned char)((C_005715d0_s00571840*)a8)->FUN_005715d0((unsigned int)fb.v_l32) == 0) {
+            fb.v_l9 = (unsigned char)0;
+            *(int*)(char*)a4 = fb.v_l8;
+            *(unsigned char*)((char*)a4 + 4) = (unsigned char)(unsigned char)fb.v_l9;
+            return (a4);
+        }
+    }
+    fb.v_l10 = (unsigned char)1;
+    fb.v_l16 = (int)((C_005718f0_s00571840*)(int)this)->FUN_005718f0((unsigned int)fb.v_l8, (unsigned int)a8);
+    *(int*)(char*)a4 = fb.v_l16;
+    *(unsigned char*)((char*)a4 + 4) = (unsigned char)(unsigned char)fb.v_l10;
+    return (a4);
 }
 
 // @ 0x005718f0

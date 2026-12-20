@@ -32,6 +32,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/CustomDrawable.h"
+#include "SP/GameNounManagerHelpers.h"
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -217,7 +219,6 @@ struct WindowVt {
     virtual void GetMaxSize(float& w, float& h);                       // +0x9c  slot 39
     virtual void UpdateLayout(int mode);                               // +0xa0  slot 40
 
-    bool Window_Initialize();       // 0x00b1fbf0
     void Window_InvalidateLayout(); // 0x009609b0
     void Window_Shutdown();         // 0x00961e80
     void WindowCtor();              // 0x00962a10
@@ -345,7 +346,12 @@ public:
 
     void* AsInterface(uint32_t type);                                    // 0x0096ba00
     bool  GetNaturalSize(Vec2* dst, int state, int index);               // 0x0096ba30
-    void* BaseAsInterface(uint32_t type);                                // 0x00951240
+    void* BaseAsInterface(uint32_t type)
+    {
+        using EA::UTFWin::CustomDrawable;
+        CustomDrawable* pBase = reinterpret_cast<CustomDrawable*>(this);
+        return pBase->CustomDrawable::AsInterface(static_cast<EA::COM::InterfaceId>(type));
+    }
     DialogDrawable();                                                     // 0x0096e000
     void  CreateRenderables(DialogRenderContext*, const RectF*, const DrawParam*); // 0x0096d6d0
 };
@@ -475,6 +481,9 @@ void BltEdgeTiled(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::
 using namespace EA::UTFWin;
 using namespace EA::UTFWinControls;
 
+// @ 0x0096b350
+const char* __stdcall FUN_0096b350(int) { return "DialogDrawable"; }
+
 // @ 0x0096b380
 void __fastcall WinDialog_UpdateLayoutAndSerialize(WinDialog* this_)
 {
@@ -485,7 +494,7 @@ void __fastcall WinDialog_UpdateLayoutAndSerialize(WinDialog* this_)
 // @ 0x0096b3a0
 bool __fastcall WinDialog_Init(WinDialog* this_)
 {
-    if (this_->Window_Initialize()) {
+    if (SP::AlwaysTrue()) {
         this_->UpdateLayout(1);
         return true;
     }
@@ -714,6 +723,9 @@ void ImageTable::SetBlitMode(unsigned mode)
 // @ 0x0096bb70
 void ImageTable::GetBlitMode(void** out)
 { *out = (void*)mBlitMode; }
+
+// @ 0x0096bcc0
+const char* __stdcall FUN_0096bcc0(int) { return "WinDialog"; }
 
 // @ 0x0096bd00
 void __fastcall WinDialog_Shutdown(WinDialog* this_)
@@ -1456,9 +1468,12 @@ void IWinDialog::AutoSize()
 DialogDrawable::DialogDrawable()
 {
     // Retain the base-interface transitions before installing the derived tables.
-    reinterpret_cast<void* volatile&>(mVtable1) = g_13fa72c;
-    reinterpret_cast<uint32_t volatile&>(mRefCount) = 0;
-    reinterpret_cast<void* volatile&>(mVtable2) = g_14095cc;
+    void* volatile& vtable1 = mVtable1;
+    uint32_t volatile& refCount = mRefCount;
+    void* volatile& vtable2 = mVtable2;
+    vtable1 = g_13fa72c;
+    refCount = 0;
+    vtable2 = g_14095cc;
     mVtable0 = g_1441df8;
     mVtable1 = g_1441de0;
     mVtable2 = g_1441db8;

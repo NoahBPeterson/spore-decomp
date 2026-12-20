@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/IO/StreamAdapter.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -31,23 +32,8 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 inline void* operator new(size_t, void* p) throw() { return p; }
 void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0 matching delete
 namespace EA {
-namespace IO {
-void ReadInt32(void* r, void* d, int n, int f);
-}
-}
-namespace EA {
-namespace IO {
-void ReadTriple(void* r, void* d, int n, int f);   // 0x0093A800
-}
-}
-namespace EA {
 namespace ArgScript {
 class cArguments_s007e_e060;
-}
-}
-namespace EA {
-namespace ArgScript {
-void** MainArguments(cArguments_s007e_e060* self, int n);
 }
 }
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -59,7 +45,7 @@ static void* ArgToVec3(void* iface, void* dst, void* arg) {
   typedef void*(__thiscall * F0)(void*, void*);
   return ((F0)VSLOT(iface, 0xb0))(dst, arg);
 }
-static void ReadBytes(void* r, void* p, int n) {
+static void ReadStreamBytes(void* r, void* p, int n) {
   typedef void(__thiscall *F0)(void*, void*, int);
   ((F0)VSLOT(r, 0x30))(r, p, n);
 }
@@ -80,7 +66,7 @@ namespace SP {
 struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   // Retail vtable 0x01453948 (folded with other description types).
   Vector3 mSeedPoint;               // +0x8
-  float mSliceSpacing;            // +0x14
+  union { float mSliceSpacing; int32_t mSliceSpacingBits; }; // +0x14
   Vector3 mColor;                   // +0x18
   float mAlpha;                   // +0x24
   uint64_t mResourceID;           // +0x28
@@ -177,13 +163,6 @@ namespace ArgScript {
 }
 namespace EA {
 namespace ArgScript {
-  class cArguments_s007e_ed10 { public:
-    void* MainArguments(int* out, int a, int b);                 // 0x00838020
-  };
-}
-}
-namespace EA {
-namespace ArgScript {
   class cCommandBase_s007e_ed10 { public:
     cCommandBase_s007e_ed10();                                              // 0x0083c800
   };
@@ -207,7 +186,7 @@ struct AppPropsFields {
   AppPropsFields();                                              // 0x0083cdd0
 };
 struct cVolumeSetCommand {
-  virtual void Execute(EA::ArgScript::cArguments_s007e_ed10* args);
+  virtual void Execute(EA::ArgScript::cArguments* args);
 };
 // ---- items of slice s007eed10 end
 
@@ -233,23 +212,64 @@ SP::cVolumeDescription::cVolumeDescription()
   }
 }
 
-// 0x007ee630: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ee630/s007ee630.cpp
-extern "C" void* VolumeRead(int* reader)
+// @ 0x007ee630  read a volume description from a stream (lifted byte-exact form)
+struct StreamRead_s007ee630 {
+  virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+  virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+  virtual void s12(int, int);   // vtable +0x30: read raw bytes
+};
+struct VolumeCtor_s007ee630 { int Construct(); };  // 0x007ee540: cVolumeDescription ctor returns this
+extern "C" unsigned char g_013f1fdc[];             // 0x013f1fdc: "Swarm" allocator tag
+extern "C" int __cdecl FUN_00f473a0(...);          // 0x00f473a0
+extern "C" void __cdecl FUN_0093a780(...);         // 0x0093a780: EA::IO::ReadInt32
+extern "C" void __cdecl FUN_0093a800(...);         // 0x0093a800: EA::IO::ReadUint64
+extern "C" int __cdecl FUN_007ee630(int a4)
 {
-  SP::cVolumeDescription* v = (SP::cVolumeDescription*)operator new(0xf0, "Swarm", 0, 0, 0, 0);
-  if (v) new (v) SP::cVolumeDescription();
-  ReadBytes(reader, (char*)v + 8, 0xc);
-  EA::IO::ReadInt32(reader, (char*)v + 0x14, 1, 0);
-  EA::IO::ReadTriple(reader, (char*)v + 0x28, 1, 0);
-  int p = (int)v + 0x3c;
-  int n = 8;
-  do {
-    ReadBytes(reader, (void*)(p - 0xc), 0xc);
-    ReadBytes(reader, (void*)p, 0xc);
-    p += 0x18;
-    --n;
-  } while (n != 0);
-  return v;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1021;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t1040;
+    int t1047;
+    t1007 = (int)FUN_00f473a0((unsigned int)((int)240), (unsigned int)((int)g_013f1fdc), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    if (t1007 != (int)0) {
+        t1008 = (int)(t1007);
+        t1011 = (int)((VolumeCtor_s007ee630*)(t1008))->Construct();
+        t1012 = (int)(t1011);
+    } else {
+        t1012 = (int)((int)0);
+    }
+    t1013 = (int)((int)(a4));
+    t1016 = (int)(t1012 + (int)8);
+    t1017 = (int)(t1013);
+    ((StreamRead_s007ee630*)(t1017))->s12((int)(t1016), (int)((int)12));
+    t1021 = (int)(t1012 + (int)20);
+    FUN_0093a780((unsigned int)(t1013), (unsigned int)(t1021), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1025 = (int)(t1012 + (int)40);
+    FUN_0093a800((unsigned int)(t1013), (unsigned int)(t1025), (unsigned int)((int)1), (unsigned int)((int)0));
+    t1029 = (int)(t1012 + (int)60);
+    t1030 = (int)((int)8);
+    do {
+        t1033 = (int)(t1029 + (int)(-12));
+        t1034 = (int)(t1013);
+        ((StreamRead_s007ee630*)(t1034))->s12((int)(t1033), (int)((int)12));
+        t1040 = (int)(t1013);
+        ((StreamRead_s007ee630*)(t1040))->s12((int)(t1029), (int)((int)12));
+        t1029 = (int)(t1029 + (int)24);
+        t1030 = (int)(t1030 - (int)1);
+    } while (t1030 != (int)0);
+    t1047 = (int)(t1012);
+    return (int)(t1047);
 }
 
 // @ 0x007ee6d0  copy six floats (user element-copy callback, thiscall ecx=dst)
@@ -278,15 +298,34 @@ void VolumeCmd::Color(EA::ArgScript::cArguments_s007e_e060* args)
   Vector3* r = ((Vector3*(__thiscall*)(void*, Vector3*, void*))vt[0xb0 / 4])(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
   mParams->mColor = *r;}
 
-// 0x007ee7b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ee7b0/s007ee7b0.cpp
-extern "C" void VolumeMaterialCommand(int* self, EA::ArgScript::cArguments_s007e_e060* args)
+// @ 0x007ee780  "slicespacing" command
+void VolumeCmd::SliceSpacing(EA::ArgScript::cArguments_s007e_e060* args)
 {
+  void** vt = *(void***)mArgConverter;
   char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  void* arg = (void*)const_cast<char*>(*p);
-  uint32_t h = EA::Hash::FNV1_String8((const char*)arg, 0x811c9dc5, 1);
-  int dst = *(int*)((char*)self + 0xc);
-  *(uint32_t*)(dst + 0x30) = h;
-  *(uint32_t*)(dst + 0x34) = 0;
+  mParams->mSliceSpacing = ((float(__thiscall*)(void*, void*))vt[0x98 / 4])(mArgConverter, (void*)const_cast<char*>(*p));
+}
+
+// @ 0x007ee7b0  "material" command: hash the resource name (lifted byte-exact form)
+struct ArgList_s007ee7b0 { int FUN_00838320(unsigned int); };  // 0x00838320: cArguments::MainArguments(1)
+extern "C" int __cdecl FUN_00932e80(...);   // 0x00932e80: EA::Hash::FNV1_String8
+extern "C" void __fastcall FUN_007ee7b0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1011;
+    t1002 = (int)((int)(self));
+    t1003 = (int)((int)(a4));
+    t1006 = (int)((ArgList_s007ee7b0*)(t1003))->FUN_00838320((unsigned int)((int)1));
+    t1007 = (int)(*(int*)((char*)(t1006)));
+    t1010 = (int)FUN_00932e80((unsigned int)(t1007), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1011 = (int)(*(int*)((char*)(t1002) + 12));
+    *(int*)((char*)(t1011) + 48) = (int)(t1010);
+    *(int*)((char*)(t1011) + 52) = (int)((int)0);
+    return;
 }
 
 // @ 0x007ee7f0
@@ -350,7 +389,7 @@ void VolumeRegistrar::Register(char flag)
 }
 
 // @ 0x007eed10
-void cVolumeSetCommand::Execute(EA::ArgScript::cArguments_s007e_ed10* args)
+void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
 {
   int count;
   char** a = (char**)args->MainArguments(&count, 2, 8);
@@ -443,24 +482,75 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments_s007e_ed10* args)
   }
 }
 
-// 0x007ef080: not byte-exact; the byte-exact version is the lifted one in match/slices/s007ef080/s007ef080.cpp
+// @ 0x007ef080  cVolumeEffectCommand::Execute (lifted byte-exact form)
+struct EffectCmdVtbl_s007ef080 {
+  virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+  virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+  virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+  virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+  virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+  virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+  virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+  virtual void s32(); virtual void s33(); virtual void s34(); virtual int  s35(int); // vtable +0x8c
+};
+struct EffectString_s007ef080 { void FUN_00454cb0(unsigned int, unsigned int); };         // 0x00454cb0: BasicString::assign
+struct VolumeCtor_s007ef080 { int FUN_007ee540(); };                                      // 0x007ee540
+struct DescInit_s007ef080 { void FUN_007ee7f0(unsigned int); };                            // 0x007ee7f0
+struct ArgParse_s007ef080 { int FUN_00838020(unsigned int, unsigned int, unsigned int); }; // 0x00838020
+struct InheritedA_s007ef080 { int FUN_00a6f090(unsigned int, unsigned int, unsigned int); };// 0x00a6f090
+extern "C" size_t strlen(const char*);
 void cVolumeEffectCommand::Execute(void* args)
 {
-  int count = 0;
-  char** a = (char**)((EA::ArgScript::cArguments_s007e_ed10*)args)->MainArguments(&count, 1, 3);
-  const char* s = a[0];
-  const char* e = s;
-  while (*e != 0) ++e;
-  ((BasicString*)((char*)this + 0x130))->assign(s, e);
-  SP::cVolumeDescription_s007e_ed10 tmp;
-  void* t = &tmp;
-  mVolumeState.InitDesc(t);
-  if (count > 1) {
-    void* inh = ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)(*(void**)((char*)this + 0x30)))->GetInheritedA((int)(a), count, (void*)(0x28)));
-    if (inh) mVolumeState.InitDesc(inh);
-  }
-  void* mgr = *(void**)((char*)this + 4);
-  ((void(__thiscall*)(void*, void*))VSLOT(mgr, 0x8c))(mgr, this);
+    int t1003;
+    int v_l244;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1020;
+    int v_l240[60];
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t1038;
+    t1003 = (int)((int)&v_l244);
+    t1005 = (int)((int)(this));
+    t1006 = (int)((int)(args));
+    t1009 = (int)((ArgParse_s007ef080*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)3));
+    t1010 = (int)(t1009);
+    t1011 = (int)(*(int*)((char*)(t1010)));
+    t1012 = (int)(t1011);
+    t1014 = (int)strlen((const char*)(t1012));
+    t1015 = (int)(t1014 + t1011);
+    t1016 = (int)(t1005 + (int)304);
+    ((EffectString_s007ef080*)(t1016))->FUN_00454cb0((unsigned int)(t1011), (unsigned int)(t1015));
+    t1020 = (int)((int)&v_l240);
+    t1023 = (int)((VolumeCtor_s007ef080*)(t1020))->FUN_007ee540();
+    t1024 = (int)(t1005 + (int)64);
+    t1025 = (int)(t1024);
+    ((DescInit_s007ef080*)(t1025))->FUN_007ee7f0((unsigned int)(t1023));
+    t1029 = (int)(v_l244);
+    if (t1029 > (int)1) {
+        t1030 = (int)(*(int*)((char*)(t1005) + 48));
+        t1033 = (int)((InheritedA_s007ef080*)(t1030))->FUN_00a6f090((unsigned int)(t1010), (unsigned int)(t1029), (unsigned int)((int)40));
+        if (t1033 != (int)0) {
+            t1034 = (int)(t1024);
+            ((DescInit_s007ef080*)(t1034))->FUN_007ee7f0((unsigned int)(t1033));
+        }
+    }
+    t1038 = (int)(*(int*)((char*)(t1005) + 4));
+    ((EffectCmdVtbl_s007ef080*)(t1038))->s35((int)(t1005));
+    return;
 }
 
 struct VolumeEffectId { unsigned int mId; VolumeEffectId(unsigned int id) : mId(id) {} };

@@ -10,7 +10,6 @@ using SP::cMWModel;
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-using SP::cSPEditorHandle;
 using SP::cSPEditorHandleBallConnector;
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -28,9 +27,11 @@ virtual void v8();
 virtual void v9();
     virtual u32 GetGroupID(u32 name, int flag);   // slot 0x28
 };
-struct cSPEditorHandle;
 struct cSPEditorBlock;
-struct Bitset64_0047f720 {
+struct cSPEditorHandle {
+    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);   // 0x0047db30
+};
+struct ModelGroupBits {
     u32 mWord[2];
     __forceinline u32& DoGetWord(u32 i) { return mWord[i >> 5]; }
     __forceinline void set(u32 i, bool val = true) {
@@ -54,13 +55,13 @@ static void SetGroupBit(cMWModel* m, u32 bit)
 // @ 0x0047f720
 void cSPEditorHandleBallConnector::Init(SP::cSPEditorBlock* param)
 {
-    this->cSPEditorHandle::Init(param, true, 0, 0);   // 0x0047db30, called directly
+    ((::cSPEditorHandle*)this)->Init((::cSPEditorBlock*)param, true, 0, 0);   // 0x0047db30, called directly
     if (!this->mBlock)
         return;
     if (this->mModel)
-        ((Bitset64_0047f720*)this->mModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
+        ((ModelGroupBits*)this->mModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
     if (this->mOverdrawModel) {
-        ((Bitset64_0047f720*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x22fff11, 0));
-        ((Bitset64_0047f720*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
+        ((ModelGroupBits*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x22fff11, 0));
+        ((ModelGroupBits*)this->mOverdrawModel->mGroups)->set(((ModelManagerIface*)SP::ModelManager())->GetGroupID(0x900c6cdd, 0));
     }
 }

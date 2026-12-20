@@ -413,17 +413,18 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
     return true;
 }
 
-// 0x0093c210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0093c210/s0093c210.cpp
-void* FUN_0093c210(void* self, unsigned char flags)
+// @ 0x0093c210
+extern "C" int __fastcall FUN_0093c210(char* self, int edx_unused, int a4)
 {
-    *(void**)self = (void*)&g_vtbl_gfar;
-    EA::IO::SharedPointer_s0093_b9e0* p = (EA::IO::SharedPointer_s0093_b9e0*)((void**)self)[1];
-    if (p != 0)
-        EA::IO::SharedRelease(p);
-    *(void**)self = (void*)&g_vtbl_gfar;
-    if (flags & 1)
+    EA::IO::GraphicsFactoryAsyncRequest* request = (EA::IO::GraphicsFactoryAsyncRequest*)self;
+    EA::IO::SharedPointer_s0093_b9e0* data = request->mpData;
+    request->mpVtbl = (void*)&g_vtbl_gfar_b;
+    EA::IO::SharedRelease(data);
+    unsigned char flags = (unsigned char)((unsigned char)a4 & (unsigned char)1);
+    request->mpVtbl = (void*)&g_vtbl_gfar;
+    if (flags != (unsigned char)0)
         operator delete[](self);
-    return self;
+    return (int)self;
 }
 
 // @ 0x0093c270

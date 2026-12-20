@@ -8,6 +8,7 @@
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 
@@ -227,7 +228,13 @@ struct IModelManager {
     virtual uint32_t GetGroupBit(uint32_t key, int arg);  // +0x28
 };
 
-IModelManager* SP_ModelManager();                         // 0x0067dd80
+// The accessor returns SP::cIModelManager; the vtable slot used below is the
+// model manager's group-bit lookup.  Keep the interface view in one place.
+static inline IModelManager* GetModelManager()
+{
+    typedef IModelManager* Iface;
+    return Iface(SP::ModelManager());
+}
 
 template <class T>
 struct sp_vector {
@@ -287,7 +294,7 @@ struct creature_mesh_instance_data {
     sp_vector<body_mesh_data> BodyMeshes;              // +0x28
 
     creature_mesh_instance_data* ctor();               // 0x009c8200
-    __declspec(noinline) void Clear();                 // 0x009c7ff0
+    __declspec(noinline) int Clear();                  // 0x009c7ff0
     bool Bind(creature_instance_data* c, cIModelWorld* w, void* unused,
               ResKey* key, bool eye_lookat);           // 0x009c8050
     bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat); // 0x009c8230
@@ -303,7 +310,6 @@ void   MoveBoneRangeOut(void* out, const void* a2, void* a3, void* a4, const voi
 void   MoveMeshRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c6500
 void            FillMeshRange(void* dst, uint32_t n, const void* src, const void* a4); // 0x009c6560
 body_mesh_data* CopyMeshRange(const void* first, const void* last, void* dst);         // 0x009c65b0
-void*  DestroyMeshRange(const void* first, const void* last, void* dst);         // 0x009c6600
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
@@ -916,12 +922,12 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
             : 0;
         body_mesh_data* pOldBegin = mpBegin;
         body_mesh_data* pNewEnd = CopyMeshRange(pOldBegin, pos, buf);
-        DestroyMeshRange(pOldBegin, pos, buf);
+        DestroyRange(pOldBegin, pos, buf);
         ((FillMeshFn)FillMeshRange)(pNewEnd, n, src, FalseTag());
         body_mesh_data* pTail = pNewEnd + n;
         body_mesh_data* pOldEnd = mpEnd;
         body_mesh_data* pRes = CopyMeshRange(pos, pOldEnd, pTail);
-        DestroyMeshRange(pos, pOldEnd, pTail);
+        DestroyRange(pos, pOldEnd, pTail);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
             operator delete[](mpBegin);
         mpEnd = pRes;
@@ -1054,7 +1060,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     if (!p9) bmodel->flags |= 2; else bmodel->flags &= ~2u;
                     if (p9) bmodel->flags |= 4; else bmodel->flags &= ~4u;
                     bool low = 1.0f > a;
-                    uint32_t bit = SP_ModelManager()->GetGroupBit(0x420b420, 0);
+                    uint32_t bit = GetModelManager()->GetGroupBit(0x420b420, 0);
                     if (bit < 0x40) {
                         uint32_t mask = 1u << (bit & 31);
                         if (low) bmodel->groups[bit >> 5] |= mask;
@@ -1110,7 +1116,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
         if (!p9) m->flags |= 2; else m->flags &= ~2u;
         if (!p9) m->flags &= ~4u; else m->flags |= 4;
         bool low = 1.0f > a;
-        uint32_t bit = SP_ModelManager()->GetGroupBit(0x420b420, 0);
+        uint32_t bit = GetModelManager()->GetGroupBit(0x420b420, 0);
         if (bit < 0x40) {
             uint32_t mask = 1u << (bit & 31);
             if (low) m->groups[bit >> 5] |= mask;
@@ -1157,17 +1163,32 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
     }
 }
 
-// 0x009c7ff0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009c7ff0/s009c7ff0_lifted.cpp
-void creature_mesh_instance_data::Clear()
+// Stand-in that keeps the retail thiscall shape of the range-destroy call at 0x009c67e0.
+struct BodyMeshRelease_s009c7ff0 { void FUN_009c67e0(unsigned int first, unsigned int last); };
+
+// @ 0x009c7ff0
+int creature_mesh_instance_data::Clear()
 {
-    force_not_in_world = false;
-    creature = 0;
-    mesh_lo.Clear();
-    body_mesh_data* b = BodyMeshes.mpBegin;
-    body_mesh_data* e = BodyMeshes.mpEnd;
-    void* first = ElemInitCopyB(e, e, b);
-    ElemDestroy(static_cast<uint32_t*>(first), reinterpret_cast<uint32_t*>(e));
-    BodyMeshes.mpEnd += BodyMeshes.mpBegin - BodyMeshes.mpEnd;
+    int t1003 = (int)this;
+    int t1005 = t1003 + 8;
+    *(unsigned char*)(t1003 + 36) = (unsigned char)0;
+    *(int*)t1003 = (int)0;
+    ((MeshHandle*)t1005)->Clear();
+    int t1011 = t1003 + 40;
+    int t1009 = *(int*)t1011;
+    int t1010 = *(int*)(t1011 + 4);
+    int t1012 = (int)ElemInitCopyB((void*)t1010, (void*)t1010, (void*)t1009);
+    int t1015 = *(int*)(t1011 + 4);
+    int t1016 = t1011;
+    ((BodyMeshRelease_s009c7ff0*)t1016)->FUN_009c67e0((unsigned int)t1012, (unsigned int)t1015);
+    int t1020 = t1010 - t1009;
+    int t1027 = t1020 / -20;
+    int t8 = t1027 << 2;
+    int t1028 = t1027 + t8;
+    int t1029 = t1028 + t1028;
+    int t1030 = t1029 + t1029;
+    *(int*)(t1011 + 4) += t1030;
+    return t1027;
 }
 
 // @ 0x009c8050

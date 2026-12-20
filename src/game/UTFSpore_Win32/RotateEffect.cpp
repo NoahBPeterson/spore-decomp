@@ -82,6 +82,9 @@ class BasicFactory_RotateEffect { public:
 }
 // ---- items of slice s00980760 end
 
+// @ 0x00980ca0
+const char* __stdcall FUN_00980ca0(int) { return "RotateEffect"; }
+
 // @ 0x00980cf0
 void EA::UTFWinControls::RotateEffect::SetRotation(void* unused, XCM* cm, float deg)
 {

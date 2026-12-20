@@ -18,6 +18,7 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
+#include "SP/EditorAccessors.h"
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -110,7 +111,6 @@ bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
 extern "C" float VectorLength(const Vector3F& v) throw(...);                     // 0x0040ae50
 bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
-void* EditorTuning();                                      // 0x00401070
 
 inline float Length(const Vector3F& v) { return VectorLength(v); }
 inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -686,7 +686,7 @@ Vector3F* RetailRotationRing::GetPropListKey(Vector3F* out)
         uint8_t mPad[0xa8];
         Vector3F mKey;
     };
-    const TuningKey* tuning = static_cast<const TuningKey*>(EditorTuning());
+    const TuningKey* tuning = reinterpret_cast<const TuningKey*>(EditorTuning());
     *out = tuning->mKey;
     return out;
 }

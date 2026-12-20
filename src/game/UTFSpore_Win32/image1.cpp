@@ -163,6 +163,9 @@ int ImageDrawable_GetWidth(void* self)
     return result;
 }
 
+// @ 0x0097d1f0
+const char* __stdcall FUN_0097d1f0(int) { return "ImageDrawable"; }
+
 // @ 0x0097d270
 void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* rc, int unused)
 {

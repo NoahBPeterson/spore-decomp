@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00450000.cpp  ?InitLayoutWidget@Budget2@@QAEPAXXZ  00458c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?PreloadLayout@SPUIHelpers@@YA_NI@Z  00458c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00458d80@@YAXXZ  00458d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00458de0@@YAXI@Z  00458de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00458e00@@YAHH@Z  00458e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00458eb0@@YAHH@Z  00458eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

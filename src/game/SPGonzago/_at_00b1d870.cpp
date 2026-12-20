@@ -2,6 +2,7 @@
 #include "types.h"
 #include "SP/cCelestialBody.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/GonzagoSystems.h"
 using SP::cCelestialBody;
 namespace SP { class cTerrainSphere; }
 struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -37,8 +38,6 @@ struct SubObj {
 
 struct TerrainSphere {
 };
-struct cTerrainEditor { };
-cTerrainEditor* SP_NounManager();   // 0x00b3d300
 
 struct TerrainMgr {
     char pad00[0x20];
@@ -52,7 +51,7 @@ struct TerrainMgr {
 int TerrainMgr::Fn1(int id, bool flag) {
     int idx = 1;
     if (flag) {
-        cTerrainEditor* te = SP_NounManager();
+        SP::cGameNounManager* te = SP::NounManager();
         TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
         if (s)
             idx = ((::cTerrainSphere_s00c7_5420*)s)->GetIndex();
@@ -68,7 +67,7 @@ int TerrainMgr::Fn1(int id, bool flag) {
 int TerrainMgr::Fn2() {
     void* id = mId;
     int idx = 1;
-    cTerrainEditor* te = SP_NounManager();
+    SP::cGameNounManager* te = SP::NounManager();
     TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
     if (s)
         idx = ((::cTerrainSphere_s00c7_5420*)s)->GetIndex();

@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUIProgressBar.cpp  ?FUN_00e28920@@YAXMPAIPAH0PAM@Z  00e28920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

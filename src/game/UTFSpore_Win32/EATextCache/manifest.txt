@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?DoRehash@WinHashtable_88aac0@port_0088aac0@@QAEXI@Z  0088aac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?GetGlyphTextureInfo@GlyphCache@@QAE_NUGlyphInfoKey@@PAUGlyphTextureInfo@@@Z  0088aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?LocateOrInsert@ParamTable@Eapd@Audio@EA@port_0088af80@@QAEPAUParamPair@2345@PBVSymbol@2345@@Z  0088af80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?Shutdown@GlyphCache@RT@@QAEHXZ  0088b000  /O2 /MD /Gy /TP /GS- /arch:SSE
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?Add@Holder@@QAE_NHFPBUMapValue@@@Z  0088b0a0  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/EATextCache.cpp  ?Add@GlyphCache_0088b100@@QAE_NIGIIIIIPAUGlyphTextureInfo_0088b100@@@Z  0088b100  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
+../src/game/UTFSpore_Win32/EATextCache.cpp  ??1GlyphCache@RT@@UAE@XZ  0088b450  /O2 /MD /GS- /GR- /TP /Iscratch_s0088b250_inc

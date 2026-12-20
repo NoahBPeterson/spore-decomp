@@ -138,6 +138,10 @@ void FUN_00efe260();  // 0x00efe260
 void* f_00eec0d0(void*);  // 0x00eec0d0
 void UpdateMouseFocus(int);  // 0x00804f50
 
+// surface/noun query helpers (slice s00eff790)
+extern float   g_0148b6e0;                 // 0x0148b6e0 FLT_MAX
+void* __fastcall FUN_00ff3f00(void*);      // 0x00ff3f00 (manager pointer in ecx)
+
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
 extern void*   gSimulator;        // 0x016c7aa4 (simulator pointer variable)
@@ -985,6 +989,103 @@ struct UI_s00f0_31a0 {
 extern "C" __declspec(noinline) bool __cdecl GetYTPrompt()
 {
     return ((SP::cSPPlayModeSubModeMovie*)0)->GetYTPrompt();
+}
+
+// A surface node of the 0x238-stride array the nearest-surface walk scans.
+// mFlags bit 0x40000000 marks the end of a run; a negative next key ends it too.
+struct cSurfacePoint_s00f0_01b0 {
+    uint32_t mFlags;                                    // +0x00
+    uint32_t mKey;                                      // +0x04
+    float    mX;                                        // +0x08 unit normal / direction
+    float    mY;                                        // +0x0c
+    float    mZ;                                        // +0x10
+    uint8_t  mRest[0x238 - 0x14];
+};
+
+// @ 0x00f001b0
+void* __cdecl FUN_00f001b0(int a, void* b)
+{
+    char* mgr = (char*)*(void**)((char*)gSimulator + 0x74);
+    if (a == -2)
+        return FUN_00ff3f00(mgr);
+    char* base = *(char**)(mgr + 0x10);
+    const float* pos = (const float*)b;
+    float best = g_0148b6e0;
+    void* result = 0;
+    cSurfacePoint_s00f0_01b0* e;
+    if (*(uint32_t*)(base + 0x2c24) < 0x3fffffff)
+        e = (cSurfacePoint_s00f0_01b0*)(*(uint32_t*)(base + 0x2c24) * 0x238 + *(int*)(base + 0x2c10));
+    else
+        e = *(cSurfacePoint_s00f0_01b0**)(base + 0x2c14);
+    cSurfacePoint_s00f0_01b0* end = *(cSurfacePoint_s00f0_01b0**)(base + 0x2c14);
+    if (end != e) {
+        do {
+            if (e->mKey == (uint32_t)a) {
+                float inv = (float)(1.0 / sqrt((double)e->mX * e->mX +
+                                               (double)e->mY * e->mY +
+                                               (double)e->mZ * e->mZ));
+                float dx = e->mX * inv - pos[0];
+                float dy = e->mY * inv - pos[1];
+                float dz = e->mZ * inv - pos[2];
+                float d = (dz * dz + dy * dy) + dx * dx;
+                if (d < best) {
+                    best = d;
+                    result = &e->mKey;
+                }
+            }
+            uint32_t v;
+            do {
+                v = e->mFlags;
+                ++e;
+                if ((v >> 0x1e) & 1)
+                    break;
+            } while ((int)e->mFlags < 0);
+        } while (end != e);
+    }
+    return result;
+}
+
+// @ 0x00f002d0
+uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
+{
+    char* mgr = (char*)*(void**)((char*)gSimulator + 0x74);
+    uint32_t* r = (uint32_t*)FUN_00ff3f00(mgr);
+    if (r == p)
+        return p;
+    char* base = *(char**)(mgr + 0x10);
+    bool b = false;
+    uint32_t* first = 0;
+    uint32_t* e;
+    if (*(uint32_t*)(base + 0x2c24) < 0x3fffffff)
+        e = (uint32_t*)(*(uint32_t*)(base + 0x2c24) * 0x238 + *(int*)(base + 0x2c10));
+    else
+        e = *(uint32_t**)(base + 0x2c14);
+    uint32_t* end = *(uint32_t**)(base + 0x2c14);
+    if (end != e) {
+        do {
+            uint32_t* q = e + 1;
+            if (e[1] == *p) {
+                if (q == p) {
+                    b = true;
+                } else {
+                    if (b)
+                        return q;
+                    if (first == 0)
+                        first = q;
+                }
+            }
+            uint32_t v;
+            do {
+                v = *e;
+                e += 0x8e;
+                if ((v >> 0x1e) & 1)
+                    break;
+            } while ((int)*e < 0);
+        } while (end != e);
+        if (first != 0)
+            return first;
+    }
+    return p;
 }
 
 // @ 0x00f00380  surface query (s00eff790): reselect and aim the tutorial target.
@@ -3239,6 +3340,7 @@ struct cScenarioYouTube {
     void  FUN_00f041a0();
     void  FUN_00f043d0();
     void  FUN_00f044d0();
+    void* FUN_00f046e0(unsigned flags);
     void* FUN_00f04740();
 };
 }
@@ -3334,6 +3436,19 @@ int FUN_00f04530(char flag)
     if (pOther) pOther->Release();
     pTok->mpVtbl->v08(pTok);
     return (int)created;
+}
+
+// @ 0x00f046e0
+void* cScenarioYouTube::FUN_00f046e0(unsigned flags)
+{
+    if (mpMsgHandler)
+        mpMsgHandler->Release();
+    if (mpRef10)
+        mpRef10->Release();
+    mpVtbl0 = (void*)g_13ef094;
+    if (flags & 1)
+        operator delete(this);
+    return this;
 }
 
 // @ 0x00f04740

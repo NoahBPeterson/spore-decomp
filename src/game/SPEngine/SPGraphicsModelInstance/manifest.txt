@@ -32,6 +32,7 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?CopyPairs@@YAPAUcRefPair@@PAU1@00@Z  0073c410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ReleasePairs@@YAPAUcRefPair@@PAU1@00@Z  0073c450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Notify@cModelAnimData@SP@@QAEXPAUcNotifyOther@2@@Z  0073bab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Release@RefHolderC@@QAEXXZ  0073bdc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetAnimationResource@cModelAnimData@SP@@QAEXPAUcIRefCount@@@Z  00742cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ValidateA@@YI_NPAD@Z  0073fe80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Test@cBBoxTest@@QAEHPBUcBBoxAligned@@@Z  0073f110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -2439,6 +2439,123 @@ void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
 }
 }  // namespace SP
 
+// ---- items moved from slice s00f68d50 (LoadBuffersForQuadBrush) ----
+namespace TE {
+struct Vec3_s00f68d50 { float x, y, z; };
+struct cBrushHeightInfo_s00f68d50;   // opaque
+struct cBrushTextureInfo_s00f68d50 {
+    char pad00[0x2c];
+    Vec4 mTexturePlane;         // +0x2c
+    char pad3c[4];              // +0x3c
+    Vec3_s00f68d50 mZeroUVLoc;  // +0x40
+    Vec3_s00f68d50 mDirectionU; // +0x4c
+    float mScaleU;              // +0x58
+    Vec3_s00f68d50 mDirectionV; // +0x5c
+    float mScaleV;              // +0x68
+};
+struct IQuadBufferAllocator_s00f68d50 {
+    virtual void v0();
+    virtual bool AllocBuffers(void** vbuf, int stride, int nv, void** ibuf, int ni, int flag);  // +0x04
+};
+struct QuadVertex_s00f68d50 {             // 0x2c bytes
+    float mX, mY;               // +0x00 (positions, written by TessellateBrush)
+    char pad08[8];
+    float mA, mB, mC, mD;       // +0x10 (brush vertex data)
+    uint32_t mColor;            // +0x20
+    float mU, mV;               // +0x24
+};
+uint32_t __cdecl ColorRGBToU32_s00f68d50(const Vec3_s00f68d50* color);   // 0x00458a40
+struct TerrainEditorStub_s00f68d50 {
+    char pad00[0x204];
+    IQuadBufferAllocator_s00f68d50* mQuadBufferAllocator;   // +0x204
+
+    bool LoadBuffersForQuadBrush(const Vec3_s00f68d50* verts, int numVerts, int face,
+                                 const cBrushHeightInfo_s00f68d50& heightInfo,
+                                 const cBrushTextureInfo_s00f68d50& texInfo, int numSubdiv);
+    void TessellateBrush(void* vbuf, void* ibuf, const Vec3_s00f68d50* verts, int numVerts, int numSubdiv,
+                         int nv, int ni);                                          // 0x00f687f0
+    void GetBrushVertexData(const cBrushHeightInfo_s00f68d50& heightInfo, const cBrushTextureInfo_s00f68d50& texInfo,
+                            float* out);                                           // 0x00f675b0
+};
+}
+
+// @ 0x00f68d50
+bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d50* verts, int numVerts, int face,
+                                                 const cBrushHeightInfo_s00f68d50& heightInfo,
+                                                 const cBrushTextureInfo_s00f68d50& texInfo, int numSubdiv)
+{
+    int n = numVerts - 2;
+    int ni = 3 * n;
+    int nv = numVerts;
+    for (int i = 0; i < numSubdiv; ++i) {
+        nv += 3 * n;
+        ni = 12 * n;
+        n *= 4;
+    }
+
+    QuadVertex_s00f68d50* vbuf = 0;
+    void* ibuf = 0;
+    if (!mQuadBufferAllocator->AllocBuffers((void**)&vbuf, 0x2c, nv, &ibuf, ni, 1))
+        return false;
+
+    TessellateBrush(vbuf, ibuf, verts, numVerts, numSubdiv, nv, ni);
+
+    float a[3];
+    float sign = (face & 1) ? -1.0f : 1.0f;
+    a[0] = sign;
+    a[1] = 1.0f;
+    a[2] = sign;
+    const unsigned char* axes = gCubeFaceAxes[face >> 1];
+    unsigned char ia = axes[0];
+    unsigned char ib = axes[1];
+    unsigned char ic = axes[2];
+    float f0 = a[ia];
+    float f1 = a[ib];
+    float f2 = a[ic];
+    a[2] = 1.0f;
+
+    float axisOut[4];
+    GetBrushVertexData(heightInfo, texInfo, axisOut);
+
+    Vec4 plane = texInfo.mTexturePlane;
+    Vec3_s00f68d50 zeroUV = texInfo.mZeroUVLoc;
+    Vec3_s00f68d50 dirU = texInfo.mDirectionU;
+    Vec3_s00f68d50 dirV = texInfo.mDirectionV;
+
+    float t;    // deliberately left uninitialized, as in the original
+    for (int i = 0; i < nv; ++i) {
+        QuadVertex_s00f68d50* v = &vbuf[i];
+        a[0] = v->mX;
+        a[1] = 1.0f - v->mY;
+        float nx = (a[ia] * 2.0f - 1.0f) * f0;
+        float ny = (a[ib] * 2.0f - 1.0f) * f1;
+        float nz = (a[ic] * 2.0f - 1.0f) * f2;
+        float inv = (float)(1.0 / sqrt((double)nx * (double)nx
+                                       + ((double)nz * (double)nz + (double)ny * (double)ny)));
+        nx *= inv;
+        ny *= inv;
+        nz *= inv;
+        float denom = nx * plane.x + nz * plane.z + ny * plane.y;
+        if (denom != 0.0f)
+            t = -((plane.x * 0.0f + plane.y * 0.0f + plane.z * 0.0f + plane.w) / denom);
+        float dx = nx * t - zeroUV.x;
+        float dy = ny * t - zeroUV.y;
+        float dz = nz * t - zeroUV.z;
+        v->mU = (dx * dirU.x + dz * dirU.z + dy * dirU.y) / texInfo.mScaleU;
+        v->mV = 1.0f - (dx * dirV.x + dz * dirV.z + dy * dirV.y) / texInfo.mScaleV;
+        v->mA = axisOut[0];
+        v->mB = axisOut[1];
+        v->mC = axisOut[2];
+        v->mD = axisOut[3];
+        Vec3_s00f68d50 color;
+        color.x = nx * 0.5f + 0.5f;
+        color.y = ny * 0.5f + 0.5f;
+        color.z = nz * 0.5f + 0.5f;
+        v->mColor = ColorRGBToU32_s00f68d50(&color);
+    }
+    return true;
+}
+
 // ---- items moved from slice s00f68d50 (SynthesizeAboveTextureDecal / QuadQueueEmpty) ----
 namespace TE {
 extern unsigned int g_softStateDirty;      // 0x016f9528
@@ -2585,6 +2702,40 @@ bool TE::TerrainEditorStub_s00f691d0::SynthesizeAboveTextureDecal(ILayer_s00f691
 bool TE::TerrainEditorStub_s00f699a0::QuadQueueEmpty()
 {
     return gQuadNodeList.mpNext == &gQuadNodeList;
+}
+
+namespace TE {
+struct RectF_s00f699b0 { float mLeft, mTop, mRight, mBottom; };
+struct TerrainEditorStub_s00f699b0 : TerrainEditorStub_s00f699a0 {
+    char pad00[0x78];
+    bool mGPUDirtyFace[6];                 // +0x78
+    char pad7e[0x80 - 0x7e];
+    RectF_s00f699b0 mCPUDirtyRect[6];      // +0x80
+    RectF_s00f699b0 mBrushDirtyRect[6];    // +0xe0
+    char pad140[0x1ce - 0x140];
+    bool mCapturingPlanetToImpostor;       // +0x1ce
+    bool IsAllWorkDone();
+};
+}
+
+// @ 0x00f699b0
+bool TE::TerrainEditorStub_s00f699b0::IsAllWorkDone()
+{
+    if (!QuadQueueEmpty())
+        return false;
+    if (mCapturingPlanetToImpostor)
+        return false;
+    for (int i = 0; i < 6; ++i) {
+        if (mGPUDirtyFace[i])
+            return false;
+        const RectF_s00f699b0& cpu = mCPUDirtyRect[i];
+        if (cpu.mLeft != cpu.mRight && cpu.mTop != cpu.mBottom)
+            return false;
+        const RectF_s00f699b0& brush = mBrushDirtyRect[i];
+        if (brush.mLeft != brush.mRight && brush.mTop != brush.mBottom)
+            return false;
+    }
+    return true;
 }
 
 // @ 0x00f69a30
@@ -2956,6 +3107,18 @@ void cTerrainEditor_s00f6_9a30::Destroy()
     mpVtblHandler = (void*)0x013eb938;
 }
 
+// @ 0x00f6a6a0
+void cTerrainEditor_s00f6_9a30::DrawBrush(u32 a1, u32 a2, void* a3, void* a4, u32 a5)
+{
+    if (!BuildBrush((void*)a1, a2, (u32)a3, (u32)a4))
+        return;
+    ApplyRaster((int)a2, (void*)a5);
+    UpdateRange(a3);
+    FUN_00777ae0(0x241, 0, 0);
+    FUN_00777ae0(0x23c, 0, 0);
+    DrawRaster((int)a2, (u32)a3, a4, a5);
+}
+
 // @ 0x00f6a710
 void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrushShaderState* q)
 {
@@ -2998,6 +3161,16 @@ void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrush
         out = 0;
     }
     FUN_00777ae0(0x23c, out, 0);
+}
+
+// @ 0x00f6a8d0
+void cTerrainEditor_s00f6_9a30::TextureMapQuadRTT(u32 a1, u32 a2, int a3, void* a4, u32 a5, void* a6, u32 a7)
+{
+    if (!TextureMapQuad(a1, a2, (u32)a3, a4, a5, a6))
+        return;
+    ApplyRaster(a3, (void*)a7);
+    SetBrushShaderData((cBrushShaderParams*)a4, (cBrushShaderState*)a5);
+    DrawRaster(a3, (u32)a4, (void*)a5, a7);
 }
 
 // @ 0x00f6a960
@@ -3535,6 +3708,192 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
     return true;
 }
 }  // namespace TE
+
+// ---- items moved from slice s00f6c600 / s00f6c800 (RenderQuads / RenderFace) ----
+namespace SP {
+struct cTerrainSphere_s00f6_c800 {
+    void m00f97530(int face, const float* rect);            // 0x00f97530
+};
+}
+
+struct IResolver_s00f6_c800 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void Select(unsigned int id);                   // +0x34
+};
+IResolver_s00f6_c800* __cdecl GetResolver_s00f6_c800();      // 0x0067dd60
+
+struct BrushRaw_s00f6_c800 {
+    unsigned int d[0x1f];                                   // 0x7c bytes
+};
+
+struct ImgDesc_s00f6_c800 {
+    char* mpRes;                                            // +0x00
+    char  pad[0x74];
+    ImgDesc_s00f6_c800() : mpRes(0) {}
+    ImgDesc_s00f6_c800& Assign(const unsigned int* rec);    // 0x00f6b330
+};
+
+struct TexVector_s00f6_c600 {
+    void* mpBegin;
+    void* mpCur;
+    void* mpEnd;
+    TexVector_s00f6_c600() { memset(this, 0, sizeof(*this)); }
+    void Fill(void* polys);                                 // 0x00f6b730
+};
+struct TexVector_s00f6_c800 {
+    void* mpBegin;
+    void* mpCur;
+    void* mpEnd;
+    TexVector_s00f6_c800() : mpBegin(0), mpCur(0), mpEnd(0) {}
+    void Fill(void* polys);                                 // 0x00f6b730
+};
+
+struct QuadSource_s00f6_c600 {
+    BrushRaw_s00f6_c800 mRaw;                               // +0x00
+    int      mFace;                                         // +0x7c
+    ImgDesc_s00f6_c800 mDesc80;                             // +0x80
+    int      mLod;                                          // +0xf8
+    float    mRect[4];                                      // +0xfc
+    unsigned int m10c;                                      // +0x10c
+    char     mVec110[0x0c * 0x10];                          // +0x110
+    unsigned int m1d0;                                      // +0x1d0
+    TexVector_s00f6_c600 mTex1d4;                           // +0x1d4
+    char     mPad1e0[8];                                    // +0x1e0
+
+    void Release();                                         // 0x00f6b2d0
+};
+struct QuadSource_s00f6_c800 {
+    BrushRaw_s00f6_c800 mRaw;                               // +0x00
+    int      mFace;                                         // +0x7c
+    ImgDesc_s00f6_c800 mDesc80;                             // +0x80
+    float    mf8;                                           // +0xf8
+    float    mRect[4];                                      // +0xfc
+    unsigned int m10c;                                      // +0x10c
+    char     mVec110[0x0c * 0x10];                          // +0x110
+    unsigned int m1d0;                                      // +0x1d0
+    TexVector_s00f6_c800 mTex1d4;                           // +0x1d4
+    char     mPad1e0[8];                                    // +0x1e0
+
+    void Release();                                         // 0x00f6b2d0
+};
+
+struct ListHead_s00f6_c800 {
+    void PushFront(const void* arg);                        // 0x00f6bd20
+};
+extern ListHead_s00f6_c800 g_15b0e48;                       // 0x015b0e48
+
+int __cdecl SelectLod(float* rect);                         // 0x00f676f0
+extern const float g_1488874;                               // 0x01488874
+extern const float g_13fff7c;                               // 0x013fff7c
+extern const float g_1485544;                               // 0x01485544 (0.75f)
+
+struct cTerrainEditor_s00f6_c600 {
+    char pad0[0x74];
+    SP::cTerrainSphere_s00f6_c800* mpSphere;               // +0x74
+    char pad78[0x160 - 0x78];
+    int  mQuadCount;                                        // +0x160
+    char pad164[0x1cc - 0x164];
+    char mUseDirectDraw;                                    // +0x1cc
+    char mUseDefaultLod;                                    // +0x1cd
+
+    void MergeRectA(int face, const float* rect);                                           // 0x00f67900
+    void TextureMapQuadRTT(const void* verts, int n, int face, const BrushRaw_s00f6_c800* target,
+                            const unsigned int* res, int lod, int extra);                    // 0x00f6a8d0
+    void RenderQuads(const BrushRaw_s00f6_c800* target, const void* verts, int n, int face,
+                      const unsigned int* res, const float* rect, bool flag, int extra);     // 0x00f6c600
+};
+struct cTerrainEditor_s00f6_c800 {
+    char pad0[0x74];
+    SP::cTerrainSphere_s00f6_c800* mpSphere;               // +0x74
+    char pad78[0x1cc - 0x78];
+    char mUseDirectDraw;                                    // +0x1cc
+
+    void MergeRectA(int face, const float* rect);                                           // 0x00f67900
+    void DrawBrush(void* polys, int face, const BrushRaw_s00f6_c800* target, const unsigned int* res, int extra);   // 0x00f6a6a0
+    void RenderFace(void* polys, int face, const BrushRaw_s00f6_c800* target, const unsigned int* res,
+                     const float* rect, bool flag, int extra);                               // 0x00f6c800
+};
+
+template <class T> inline const T& LargerOf_s00f6_c600(const T& a, const T& b) { return (a < b) ? b : a; }
+
+// @ 0x00f6c600
+void cTerrainEditor_s00f6_c600::RenderQuads(const BrushRaw_s00f6_c800* target, const void* verts, int n, int face,
+                                             const unsigned int* res, const float* rect, bool flag, int extra)
+{
+    if (flag && mpSphere)
+        mpSphere->m00f97530(face, rect);
+    if (mUseDirectDraw) {
+        if (*res != 0)
+            GetResolver_s00f6_c800()->Select(*res);
+        MergeRectA(face, rect);
+        float h;
+        float w;
+        w = rect[2] - rect[0];
+        h = rect[3] - rect[1];
+        float m = LargerOf_s00f6_c600(w, h);
+        int lod;
+        if (m < g_1488874)
+            lod = 0;
+        else if (m < g_13fff7c)
+            lod = 1;
+        else if (m < g_1485544)
+            lod = 2;
+        else
+            lod = 3;
+        TextureMapQuadRTT(verts, n, face, target, res, lod, extra);
+    } else {
+        QuadSource_s00f6_c600 q;
+        q.mFace = face;
+        q.mRect[0] = rect[0];
+        q.mRect[1] = rect[1];
+        q.mRect[2] = rect[2];
+        q.mRect[3] = rect[3];
+        q.mRaw = *target;
+        q.mDesc80.Assign(res);
+        if (mUseDefaultLod)
+            q.mLod = 1;
+        else
+            q.mLod = SelectLod((float*)rect);
+        q.m10c = n;
+        q.m1d0 = 0;
+        memcpy(q.mVec110, verts, n * 12);
+        g_15b0e48.PushFront(&q);
+        q.Release();
+    }
+    mQuadCount += n - 2;
+}
+
+// @ 0x00f6c800
+void cTerrainEditor_s00f6_c800::RenderFace(void* polys, int face, const BrushRaw_s00f6_c800* target,
+                                            const unsigned int* res, const float* rect, bool flag, int extra)
+{
+    if (flag) {
+        if (mpSphere)
+            mpSphere->m00f97530(face, rect);
+    }
+    if (mUseDirectDraw) {
+        if (*res != 0)
+            GetResolver_s00f6_c800()->Select(*res);
+        MergeRectA(face, rect);
+        DrawBrush(polys, face, target, res, extra);
+        return;
+    }
+    QuadSource_s00f6_c800 q;
+    q.mFace = face;
+    q.mRaw = *target;
+    q.mDesc80.Assign(res);
+    q.mRect[0] = rect[0];
+    q.mRect[1] = rect[1];
+    q.mRect[2] = rect[2];
+    q.mRect[3] = rect[3];
+    q.mTex1d4.Fill(polys);
+    q.m10c = 0;
+    g_15b0e48.PushFront(&q);
+    q.Release();
+}
 
 // @ 0x00f6e120
 void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int numPolys, const SP::cRibbonBrushPoly* polys, int extra)

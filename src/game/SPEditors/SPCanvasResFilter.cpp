@@ -367,6 +367,9 @@ cBuddyModeFilter::cBuddyModeFilter()
 : mbInited(false) {}
 }}  // namespace SP::Pollen
 
+// @ 0x00609540  (cCanvasResFilter scalar deleting destructor, emitted with the vtable)
+// @ 0x00609580  (cBuddyModeFilter scalar deleting destructor, emitted with the vtable)
+
 // @ 0x006095d0
 namespace SP { namespace Pollen {
 bool cBuddyModeFilter::UpdateHeaderString()

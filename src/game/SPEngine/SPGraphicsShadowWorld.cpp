@@ -813,6 +813,7 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
+void  __fastcall FUN_00781c30(E36* self, int dummy, E36 arg);
 extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst) throw(...);
 extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst) throw(...);
 extern "C" void  Func_00782470(E36* first, E36* last, E36* dst) throw(...);
@@ -1759,6 +1760,22 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
     } else {
         FUN_00782860(vec, 0, end, src);
     }
+}
+
+// @ 0x00782b30
+void __fastcall FUN_00782B30(int p)
+{
+    E36 arg = {};
+    arg.p0 = *(void**)(p + 0x10);
+    FUN_00781a60(&arg.v, 0, (const Vec12*)(p + 0x14));
+    arg.a = *(int*)(p + 0x21c);
+    arg.b = *(unsigned char*)(p + 4);
+    arg.c = *(int*)(p + 0x218);
+
+    E36 tmp;
+    FUN_00781c30(&tmp, 0, arg);
+    FUN_00782A60((E36Vec*)(p + 0x28), 0, &tmp);
+    tmp.v.Destroy();
 }
 
 // globals this file uses, with the values the game starts with

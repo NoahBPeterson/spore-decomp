@@ -6,6 +6,7 @@
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/IO/FileStream.h"
+#include "EA/IO/FileUtil.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/IO/MemoryStream.h"
@@ -22,7 +23,6 @@ namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
-extern "C" char __cdecl IO_File_Remove_s008dcbf0(const wchar_t* path);  // 0x00931fd0
 extern char vtbl_ZoneObject_PFRecordRead[];   // 0x013effa8
 extern char vtbl_ZoneObject_PFRecordWrite[];  // 0x013effb8
 extern char vtbl_PFRecordRead_base[];         // 0x0140a2e0
@@ -33,6 +33,36 @@ extern char vtbl_PFRecordRead_IStream[];      // 0x014368c4
 using EA::ResourceMan::Key;
 using EA::ResourceMan::DatabasePackedFile;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
+
+// Refcounted property-list resource chain. The compiler-generated scalar deleting
+// destructor at 0x004c0210 is keyed by the PropertyList class below: the inlined
+// empty-dtor chain stores the vtables, then the deleting flag picks the free at 0x00926060.
+struct EditorResource_004c0210 {
+    virtual void v0();
+    virtual void v1();
+    virtual ~EditorResource_004c0210() {}
+    void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); }
+};
+struct Triple_004c0210 { int a, b, c; Triple_004c0210() { a = 0; b = 0; c = 0; } };
+struct AtomicInt_004c0210 {
+    volatile long v;
+    AtomicInt_004c0210() { _InterlockedExchange(&v, 0); }
+};
+struct BakeSprites_004c0210 : EditorResource_004c0210 {
+    virtual void v0();
+    virtual void v1();
+};
+struct PropertyList_004c0210 : BakeSprites_004c0210 {
+    AtomicInt_004c0210 mRefCount;
+    Triple_004c0210 mList;
+    virtual void v0();
+    virtual void v1();
+    virtual ~PropertyList_004c0210() {}
+    PropertyList_004c0210();   // defined to key the class (emits the vtable and the deleting dtor)
+};
+
+// @ 0x004c0210
+PropertyList_004c0210::PropertyList_004c0210() {}
 
 struct MemoryStreamOps : public EA::IO::MemoryStream {
     void Construct(const char* name);           // 0x0093bd50
@@ -262,7 +292,7 @@ void PFRecordWriteOps::DeleteTempFile()
         fs->Close();
         wchar_t path[260];
         fs->GetPath(path, 0x104);
-        IO_File_Remove_s008dcbf0(path);
+        EA::IO::File::Remove(path);
     }
 }
 

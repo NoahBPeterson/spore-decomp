@@ -1217,6 +1217,40 @@ namespace Simulator {
 }
 // ---- items of slice s0137ef90 end
 
+// ---- items of slice s005e8470 begin (RandomUint32WeightedChoice<RandomLinearCongruential>)
+namespace EA { namespace Random {
+template <typename Random>
+inline double RandomDoubleUniform(Random& r, double limit) {
+  const double value = r.RandomDoubleUniform() * limit;
+  return (value >= limit) ? limit : ((value < 0) ? 0 : value);
+}
+// @ 0x005e8ec0
+template <typename Random>
+uint32_t RandomUint32WeightedChoice(Random& r, uint32_t nLimit, float weights[]) {
+  if (nLimit >= 2) {
+    float weightSum = 0;
+    for (uint32_t i = 0; i < nLimit; i++) {
+      const float weight = weights[i];
+      if (weight > 0) weightSum += weight;
+    }
+    if (weightSum > 0) {
+      float value = (float)RandomDoubleUniform(r, weightSum);
+      for (uint32_t j = 0; j < nLimit; j++) {
+        const float weight = weights[j];
+        if (weight > 0) {
+          if (value < weight) return j;
+          value -= weight;
+        }
+      }
+    } else
+      return r.RandomUint32Uniform(nLimit);
+  }
+  return nLimit - 1;
+}
+template uint32_t RandomUint32WeightedChoice<RandomLinearCongruential>(RandomLinearCongruential&, uint32_t, float[]);
+} }
+// ---- items of slice s005e8470 end
+
 // @ 0x00eacd50
 void SP::Audio::cPlayerCityMusic::SetPosition(float* p)
 {

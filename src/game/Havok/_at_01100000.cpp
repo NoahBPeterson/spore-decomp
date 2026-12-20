@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "ShapeKeyList.h"
+#include "hkThreadMemory.h"
 #include <math.h>
 #include <emmintrin.h>
 #include <stddef.h>
@@ -1643,7 +1644,6 @@ struct hkThreadMemory_s01104760 {
     void**   m_freeListHead;          // +0x68
     uint8_t  m_pad6c[0xac - 0x6c];
     int      m_numFreeElements;       // +0xac
-    void     deallocateChunk(void* p, int size, int memClass);   // 0x0107db10
     void     deallocateChunkToSizeClass(void* p, int sizeIndex, int memClass);
 };
 struct hkArrayUtil { static void __cdecl _reserveMore(void* array, int elemSize); };
@@ -1917,7 +1917,7 @@ extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
         case 1:
             deallocateSector01104760(sector);
             if (track->m_sectorsCapacityAndFlags >= 0) {
-                hkThreadMemory_s01104760* mem = (hkThreadMemory_s01104760*)TlsGetValue(g_hkThreadMemoryTls);
+                hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
                 mem->deallocateChunk(track->m_sectorsData,
                                      (track->m_sectorsCapacityAndFlags & 0x3fffffff) << 2, 0x14);
             }

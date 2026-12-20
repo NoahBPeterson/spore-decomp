@@ -104,13 +104,6 @@ struct VectorOps {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-void* __fastcall ScrollGlobalList(void* a);                      // 0x008976a0
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
 void  __fastcall Scroll_SetViewport(void* self, int, float a, float b, float c); // 0x00897640
 }
 }
@@ -119,20 +112,6 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 int   __fastcall Scroll_GetState(void* self, int);               // 0x0089cf10
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-int   __fastcall Scroll_GetState2(void* self, int);              // 0x00897680
-}
-}
-}
-namespace EA {
-namespace XHTML {
-namespace Layout {
-void  __fastcall Scroll_Begin(void* self, int);                  // 0x0089d9a0
 }
 }
 }
@@ -468,17 +447,19 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
 // @ 0x008ee4a0
 char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
 {
-    EA::XHTML::Layout::ScrollGlobalList(this);
+    EA::Text::Typesetter* ts = (EA::Text::Typesetter*)this;
+    char* bytes = (char*)arg;
+    ts->GetLineLayout();
     EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
-    if (EA::XHTML::Layout::Scroll_GetState2(this, 0) != 2) {
+    if (ts->GetLineState() != 2) {
         for (;;) {
-            EA::XHTML::Layout::Scroll_Begin(this, 0);
-            float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
-            float b = iat_floor(*(double*)((char*)arg + 0xa4));
+            ts->FinalizeLine();
+            float a = EA::XHTML::Layout::DblToFlt(*(double*)(bytes + 0xa0));
+            float b = iat_floor(*(double*)(bytes + 0xa4));
             float newExtra = mExtra55c + (a - b);
             if (mY53c < 0.0f || newExtra > mY53c) {
                 mExtra55c = newExtra;
-                mCount560 += (*(int*)((char*)arg + 8) - *(int*)((char*)arg + 4)) >> 1;
+                mCount560 += (*(int*)(bytes + 8) - *(int*)(bytes + 4)) >> 1;
                 EA::XHTML::Layout::FloatEntry** head = &mpFloatHeadB7c;
                 char changed = 0;
                 while (*head) {
@@ -494,13 +475,13 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
                     RefreshMargins();
                 EA::XHTML::Layout::Scroll_SetViewport(this, 0, mExtra55c, mW54c, mMarginY558 - mMarginX554);
                 EA::XHTML::Layout::Scroll_Stop(this, 0, 0);
-                if (EA::XHTML::Layout::Scroll_GetState2(this, 0) != 2)
+                if (ts->GetLineState() != 2)
                     continue;
                 break;
             }
             float local = mExtra55c;
             int r = *(int*)EA::XHTML::Layout::Page_Rect(arg, 0, mX530, mY53c, 0, 1, 0, 0, &local);
-            if ((unsigned)r >= *(unsigned*)((char*)arg + 0x90))
+            if ((unsigned)r >= *(unsigned*)(bytes + 0x90))
                 break;
             int n = (mVecEnd568 - mVecBegin564) / 3;
             if (n == 0)
@@ -511,7 +492,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
                 break;
             int base = mCount560;
             int v = it[-1].mIndex - it[-1].mExtra;
-            EA::XHTML::Layout::RectHitTest(*(void**)((char*)arg), 0, (float)(base + v + r), 0.0f, 0, 0, 0);
+            EA::XHTML::Layout::RectHitTest(*(void**)bytes, 0, (float)(base + v + r), 0.0f, 0, 0, 0);
             return 1;
         }
     }

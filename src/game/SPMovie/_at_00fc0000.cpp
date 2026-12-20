@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/Thread/Thread.h"
 #include <new>
 #include <intrin.h>
 #include <string.h>
@@ -283,9 +284,7 @@ struct VideoRenderableManager_s00fc94f0 {
     VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i);
 };
 struct Semaphore_s00fc94f0 { int Post(int count); };
-struct Thread_s00fc94f0 {
-    int GetStatus(int* pStatus) const;
-};
+struct Thread_s00fc94f0 : EA::Thread::Thread {};
 struct MovieDecoder_s00fc94f0 {
     ICoreAllocator_s00fc94f0* mAllocator;                    // +0x00
     IVideoDecoder_s00fc94f0* mVideoDecoder;                  // +0x04

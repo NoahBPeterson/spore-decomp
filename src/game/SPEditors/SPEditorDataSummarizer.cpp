@@ -13,6 +13,11 @@
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Variant.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/RefCountTemplate.h"
 namespace SP { namespace Pollen {
 struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     __int64 GetAuthorServerID();  // 0x005508a0
@@ -47,19 +52,6 @@ public:
 extern char g_vtbl_Summarizer[];        // 0x013ec458
 extern char g_vtbl_ScalarDeleting[];    // 0x013f0958
 extern char g_vtbl_SummarizerFinal[];   // 0x013f4274
-class Property {
-public:
-    uint16_t pad[9];
-    uint16_t mnType;                 // +0x12 (9 = int32)
-};
-class PropertyList {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6(); virtual void v7(); virtual void v8();
-    virtual bool GetProperty(uint32_t propertyID, Property*& result);  // +0x24
-};
 template <class T> class intrusive_ptr {
 public:
     intrusive_ptr(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
@@ -67,7 +59,7 @@ public:
     T* get() const { return mpObject; }
     // Releases the current reference and hands out the raw slot (0x0041d870).
     T** AsOutParam();
-    T** Out() { return AsOutParam(); }
+    SP::cPropertyList** Out() { return (SP::cPropertyList**)AsOutParam(); }
     __forceinline intrusive_ptr& operator=(T* pObject)
     {
         if (pObject != mpObject) {
@@ -105,19 +97,19 @@ union GroupBits {
         uint32_t top : 2;       // bits 30..31
     };
 };
-class PropertyManager {
+class PropertyList {
 public:
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** ppDst); // +0x2c
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t propertyID, EA::Variant const*& result);  // +0x24
 };
-PropertyManager* PropertyManager_Get();                                  // 0x0067de30
 inline void ReadIntProperty(PropertyList* p33, uint32_t id, int& result)
 {
-    Property* pProp;
-    if (p33 && p33->GetProperty(id, pProp) && pProp->mnType == 9)
-        result = *((EA::Variant*)pProp)->GetInt();
+    EA::Variant const* pProp;
+    if (p33 && p33->GetProperty(id, pProp) && pProp->mTypeId == 9)
+        result = *pProp->GetInt();
 }
 inline ResourceKey MakeSuffixKey(const int& count, uint32_t type, uint32_t kind, uint32_t sub)
 {
@@ -313,11 +305,6 @@ struct IResourceManager {
     virtual void v14(); virtual void v15();
     virtual DatabasePackedFile_s0055_80e0* FindDatabase(const EA::ResourceMan::Key& key);
 };
-namespace EA {
-namespace ResourceMan {
- IResourceManager* GetManager(); 
-}
-}
 namespace SP {
 struct ResourceObject {
     virtual int AddRef();
@@ -336,11 +323,8 @@ struct cResourceBase_s0055_80e0 : public ResourceObject {
 namespace SP {
 struct cCreationResource;
 }
-namespace EA {
-template<typename T> struct RefCountTemplate_s0055_80e0 { T mnRefCount; int Release(); };
-}
 struct cSummaryBase { virtual void f(); };
-struct cSummaryData : public cSummaryBase, public EA::RefCountTemplate_s0055_80e0<int> {};
+struct cSummaryData : public cSummaryBase, public EA::RefCountTemplate<int> {};
 struct Hash128 { uint32_t mData[4]; };
 extern Hash128 kCategoryCreature;
 extern Hash128 kCategoryBuilding;
@@ -354,7 +338,7 @@ template<> struct IntrusivePtr<SP::ResourceObject> {
     ~IntrusivePtr() { if (mpObject) mpObject->Release(); }
     SP::ResourceObject* get() const { return mpObject; }
     SP::ResourceObject** GetAddressForUpdate();
-    SP::ResourceObject** AsPPTypeParam() { return GetAddressForUpdate(); }
+    EA::ResourceMan::Resource** AsPPTypeParam() { return (EA::ResourceMan::Resource**)GetAddressForUpdate(); }
 };
 typedef IntrusivePtr<SP::ResourceObject> ResourceObjectPtr;
 struct cSummaryRecord {
@@ -425,7 +409,7 @@ c557c90::c557c90()
 {
     const uint32_t h = 0x280852f1;
     intrusive_ptr<PropertyList> p33(0);
-    PropertyManager_Get()->GetPropertyList(h, 0x2ae0c7e, p33.Out());
+    SP::PropertyManager()->GetPropertyList(h, 0x2ae0c7e, p33.Out());
     if (p33.get()) {
         uint32_t n9 = 0x4ea8a07;
         int count = 0;
@@ -455,7 +439,7 @@ c557c90::c557c90()
         mKey7 = MakeSuffixKey(v20, 0x24682294, 0x64, 0x62);
     }
     p33 = 0;
-    PropertyManager_Get()->GetPropertyList(0xcdf8d12f, 0x2ae0c7e, p33.Out());
+    SP::PropertyManager()->GetPropertyList(0xcdf8d12f, 0x2ae0c7e, p33.Out());
     const uint32_t elem = 0x195e035;
     SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(p33.get()), elem, (EA::ResourceMan::Key*)&mKeyA);
 }
@@ -520,32 +504,20 @@ struct ResourceKey_s005580e0 {
     uint32_t mGroupID;
     ResourceKey_s005580e0() : mInstanceID(0), mTypeID(0), mGroupID(0) {}
 };
-struct Property_s005580e0 {
-    char pad0[0x12];
-    uint16_t mnType;
-    int32_t* GetValueInt32();
-};
 struct PropertyList_s005580e0 {
     virtual int AddRef();
     virtual int Release();
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
     virtual void v07(); virtual void v08();
-    virtual bool GetProperty(uint32_t propertyID, Property_s005580e0*& pProperty) const;  // +0x24
+    virtual bool GetProperty(uint32_t propertyID, EA::Variant*& pProperty) const;  // +0x24
 };
-struct IPropertyManager_s005580e0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s005580e0** ppList);  // +0x2c
-};
-IPropertyManager_s005580e0* PropertyManager_5580();
 bool GetPropertyAsKey_5580(const PropertyList_s005580e0* pList, uint32_t propertyID, ResourceKey_s005580e0& key);
 inline void GetPropertyInt32_5580(PropertyList_s005580e0* pList, uint32_t propertyID, int32_t& value)
 {
-    Property_s005580e0* pProperty;
+    EA::Variant* pProperty;
     ScratchSlots<1>();
-    if (pList && pList->GetProperty(propertyID, pProperty) && pProperty->mnType == 9)
-        value = *pProperty->GetValueInt32();
+    if (pList && pList->GetProperty(propertyID, pProperty) && pProperty->mTypeId == 9)
+        value = *pProperty->GetInt();
 }
 template<typename T> struct IntrusivePtr_s005580e0 {
     T* mpObject;
@@ -553,9 +525,9 @@ template<typename T> struct IntrusivePtr_s005580e0 {
     ~IntrusivePtr_s005580e0() { if (mpObject) mpObject->Release(); }
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
-    T** operator&() {
+    SP::cPropertyList** operator&() {
         if (mpObject) { T* const pTemp = mpObject; mpObject = 0; pTemp->Release(); }
-        return &mpObject;
+        return (SP::cPropertyList**)&mpObject;
     }
 };
 
@@ -563,7 +535,7 @@ template<typename T> struct IntrusivePtr_s005580e0 {
 namespace SP {
 bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel) {
     IntrusivePtr_s005580e0<PropertyList_s005580e0> pPropList;
-    PropertyManager_5580()->GetPropertyList(instanceID, kPropGroupID, &pPropList);
+    SP::PropertyManager()->GetPropertyList(instanceID, kPropGroupID, &pPropList);
     bool ret = false;
     if (pPropList) {
         ResourceKey_s005580e0 firstKey;
@@ -593,7 +565,7 @@ namespace SP {
 bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::ResourceMan::Key& key, eastl::vector_s0055_80e0<DeclareParam_s0055_80e0, eastl::sp_vector_allocator_s0055_80e0>& params)
 {
     IntrusivePtr<cSummaryData> spSummary;
-    IResourceManager* pResMngr = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* pResMngr = SP::ResourceManager();
     ResourceObjectPtr pResourceObject;
     if (!pResMngr || !pResMngr->GetResource(key, pResourceObject.AsPPTypeParam(), 0, 0, 0, 0))
         return false;
@@ -610,7 +582,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         EA::ResourceMan::Key summaryKey = pCreation->mKey;
         summaryKey.mType = 0x30bdee3;
         ResourceObjectPtr pSummaryResource(0);
-        if (EA::ResourceMan::GetManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             cSummaryRecord* pRecord = (cSummaryRecord*)QueryB((Unknown**)&pSummaryResource);
             if (((SP::Pollen::PollinatorAssetMetadata*)pRecord)->GetAuthorServerID() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
                 creatureModel = false;

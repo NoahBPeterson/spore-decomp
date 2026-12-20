@@ -7,6 +7,7 @@
 #include "EA/Stopwatch.h"
 #include "SP/Accessor.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 
@@ -26,8 +27,6 @@ extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x0148852
 #define nullptr 0
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
 void  operator_delete__(void* pMemory);                         // 0x00f47380
-void GetPropertyAsUint32(void* pList, uint32_t nKey, uint32_t* pValue);        // 0x004af210
-void GetPropertyT(void* pList, uint32_t nKey, int32_t* pValue);              // 0x0040cf10
 void GetPropertyAsUint32Array(void* pList, uint32_t nKey, int32_t* pCount,
                               uint32_t** ppValues);                         // 0x006a0840
 struct R00eb1460 { void resize_00eb1460(unsigned int n, const unsigned& v); }; // 0x00eb1460
@@ -129,29 +128,29 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
     }
 
     if (nKeyA == g_nResourceKeyA && nKeyB == g_nResourceKeyB && nKeyC == g_nResourceKeyC) {
-        void* pList = mTribeSource.mpObject;
+        cPropertyList* pList = (cPropertyList*)mTribeSource.mpObject;
         int32_t nCount = 0;
 
-        GetPropertyAsUint32(pList, 0x75b15a06, &mNumAmbiences);
-        GetPropertyAsUint32(pList, 0x8fe7e6ba, &mNumRhythms);
-        GetPropertyAsUint32(pList, 0xbafd17bb, &mNumInstruments);
-        GetPropertyAsUint32(pList, 0x6679061f, &mMaxAmbienceLayers);
-        GetPropertyAsUint32(pList, 0xed9e0342, &mMinNotes);
-        GetPropertyAsUint32(pList, 0x81279214, &mMaxNotes);
-        SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
-        GetPropertyT(pList, 0x5f8dca10, (int32_t*)&mfBeatIncrement);
-        GetPropertyT(pList, 0xf01da328, (int32_t*)&mfMaxBeats);
-        GetPropertyAsUint32(pList, 0x7f7bb0f6, &mMouseWheelIncrement);
-        GetPropertyAsUint32(pList, 0x4400b86d, (uint32_t*)&mpBeatDistSizesBegin);
-        GetPropertyAsUint32(pList, 0x4a20e21d, (uint32_t*)&mpBeatDistSizesEnd);
-        GetPropertyAsUint32(pList, 0x6fa7fdac, &mDegreeTransitions[0]);
-        GetPropertyAsUint32(pList, 0xddd19567, &mDegreeTransitions[1]);
-        GetPropertyAsUint32(pList, 0xd861c661, &mDegreeTransitions[2]);
+        SP::GetPropertyAsUint32(pList, 0x75b15a06, &mNumAmbiences);
+        SP::GetPropertyAsUint32(pList, 0x8fe7e6ba, &mNumRhythms);
+        SP::GetPropertyAsUint32(pList, 0xbafd17bb, &mNumInstruments);
+        SP::GetPropertyAsUint32(pList, 0x6679061f, &mMaxAmbienceLayers);
+        SP::GetPropertyAsUint32(pList, 0xed9e0342, &mMinNotes);
+        SP::GetPropertyAsUint32(pList, 0x81279214, &mMaxNotes);
+        SP::GetPropertyAsFloatArray(pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
+        SP::GetFloatProperty(pList, 0x5f8dca10, mfBeatIncrement);
+        SP::GetFloatProperty(pList, 0xf01da328, mfMaxBeats);
+        SP::GetPropertyAsUint32(pList, 0x7f7bb0f6, &mMouseWheelIncrement);
+        SP::GetPropertyAsUint32(pList, 0x4400b86d, (uint32_t*)&mpBeatDistSizesBegin);
+        SP::GetPropertyAsUint32(pList, 0x4a20e21d, (uint32_t*)&mpBeatDistSizesEnd);
+        SP::GetPropertyAsUint32(pList, 0x6fa7fdac, &mDegreeTransitions[0]);
+        SP::GetPropertyAsUint32(pList, 0xddd19567, &mDegreeTransitions[1]);
+        SP::GetPropertyAsUint32(pList, 0xd861c661, &mDegreeTransitions[2]);
         GetPropertyAsUint32Array(pList, 0x24adc124, &nCount, &mpDegreeSuggestions[0]);
 
         for (int32_t i = 0; i < 7; ++i) {
             nCount = 0;
-            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, g_nDegreeFloatKeys[i], &nCount, &mpDegreeNotes[i + 1]);
+            SP::GetPropertyAsFloatArray(pList, g_nDegreeFloatKeys[i], &nCount, &mpDegreeNotes[i + 1]);
         }
 
         for (int32_t i = 0; i < 7; ++i) {

@@ -116,3 +116,9 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValueF32@VecF32@@QAEXPAMABM@Z  004ce310  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004cf2c0@D_004cf2c0@@QAEXHHH@Z  004cf2c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?DoInsertValuesE8@VecE8@@QAEXPAUElem8@@IABU2@@Z  004cef00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004cd0c0@D_004cd0c0@@QAEHH@Z  004cd0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004cf770@D_004cf770@@QAEXHHH@Z  004cf770  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004d44e0@D_004d44e0@@QAEXXZ  004d44e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004d4ad0@D_004d4ad0@@QAEXXZ  004d4ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ??A?$hash_map_s004e_01d0@IUcSpeciesArchetype_s004e_01d0@SP@@U?$hash_s004e_01d0@I@eastl@@Vallocator_s004e_01d0@4@@eastl@@QAEAAUcSpeciesArchetype_s004e_01d0@SP@@ABI@Z  004e0600  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cSpeciesSummarizer@SP@@UBEII@Z  005bf080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

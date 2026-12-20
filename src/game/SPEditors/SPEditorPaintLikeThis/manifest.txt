@@ -12,3 +12,7 @@
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OnAssetBrowserSelection@cSPEditorPaintLikeThis_s005c_0c00@SP@@UAEXABUKey_s005c_0c00@ResourceMan@EA@@@Z  005c1340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?SendPaletteItemMessage@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c13b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?SendPaintMessage@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c14f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??0cPaletteItemMessage@SP@@QAE@XZ  005c1280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cPaletteItemMessage@SP@@UAE@XZ  005c12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?SetModel@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXABUKey_s005c_0c00@ResourceMan@EA@@@Z  005c1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Init@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXPAVcSPPaletteInfo_s005c_0c00@2@PAVIWindow_s005c_0c00@UTFWin@EA@@HPAX@Z  005c1960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

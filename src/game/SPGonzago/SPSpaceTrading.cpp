@@ -2323,6 +2323,12 @@ void __stdcall SP::MapRareToSpiceKey(ResourceKey* pKey)
     }
 }
 
+// @ 0x01039720
+const char* __stdcall FUN_01039720(int)
+{
+    return "cNPCStore";
+}
+
 // @ 0x01039730
 void SP::cSPSpaceTrading::RegisterMessages()
 {
@@ -3843,6 +3849,24 @@ cNPCStore_s0103_c3a0::~cNPCStore_s0103_c3a0()
     mInventoryAges.~InventoryAges();
     mNPCInventory.~ItemVec_s0103_c3a0();
     mTimer.~cGonzagoTimer_s0103_c3a0();
+}
+
+extern "C" unsigned char g_013eb938[];   // 0x013eb938
+extern "C" unsigned char g_013ef094[];   // 0x013ef094
+
+// @ 0x0103d090
+extern "C" void __fastcall FUN_0103d090(char* self, int edx_unused)
+{
+    cNPCStore_s0103_c3a0* pStore = (cNPCStore_s0103_c3a0*)self;
+    if (pStore->mSpiceCost.mpBegin && pStore->mSpiceCost.mpBegin != pStore->mSpiceCost.mpPoolBegin)
+        operator delete[](pStore->mSpiceCost.mpBegin);
+    if (pStore->mSpiceID.mpBegin && pStore->mSpiceID.mpBegin != pStore->mSpiceID.mpPoolBegin)
+        operator delete[](pStore->mSpiceID.mpBegin);
+    pStore->mInventoryAges.~InventoryAges();
+    pStore->mNPCInventory.~ItemVec_s0103_c3a0();
+    pStore->mTimer.~cGonzagoTimer_s0103_c3a0();
+    *(void**)((char*)self + 8) = (void*)g_013eb938;
+    *(void**)self = (void*)g_013ef094;
 }
 
 // @ 0x0103d110

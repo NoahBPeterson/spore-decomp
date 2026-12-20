@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsModelManager.cpp  @FUN_00747ac0@12  00747ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?AddOccluder@MW6@@QAEHPAHM@Z  00750780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapGt@@YAXPAUFKP@@0I@Z  00748010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapLt@@YAXPAUFKP@@0I@Z  007480c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SortHeapGt@@YAXPAUFKP@@0I@Z  00748060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

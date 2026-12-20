@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/ResourceMan/Key.h"
+#include "EA/DateTime/DateTime.h"
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
 #include "EA/Messaging/IHandler.h"
@@ -26,6 +27,7 @@
 #include "SP/cTextureAsyncQueueEntry.h"
 #include "SP/Feed/FeedDescription.h"
 #include "SP/Pollen/cAssetDirectory.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/Pollen/cSnapshotUploadTransaction.h"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "SP/Pollen/cYouTubeAuthenticationTransaction.h"
@@ -47,13 +49,6 @@ void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, 
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace SP {
-namespace Pollen {
-struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
-    void PurgePendingAssets();  // 0x005502b0
-    bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
-}; } }
 struct VecBits {  // defined in SPGonzago/_at_00470000.cpp
     void reserve(unsigned int);  // 0x004756f0
 };
@@ -91,7 +86,6 @@ extern const char kJobResultMessageType[];  // 0x0164d214
 // ---- items of slice s0060c780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
-inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" void* FUN_006158b0(size_t n) throw(...);
 void* FUN_00615a90(size_t n);
 void* FUN_00615af0(size_t n);
@@ -885,9 +879,9 @@ struct cTxFeedGet : public ITx {
     cTxFeedGet* Construct(U64FixedVec20* pIds);              // 0x0061c5e0 (ret 4)
 };
 void* __cdecl PoolAllocFeedGet(uint32_t size);               // 0x006158e0
-struct __declspec(align(8)) DateTime {  // EA::DateTime::DateTime
-    u64 mTime;
-    void FUN_0092e3d0(int);                  // Set(0x0092e3d0)
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame) {}
+struct __declspec(align(8)) DateTime : EA::DateTime::DateTime {
+    DateTime(EA::DateTime::TimeFrame tf) : EA::DateTime::DateTime(tf) {}
     void FUN_0092e470(int unit, int value);  // Add(0x0092e470)
 };
 struct AppProps2 { char pad[0x118]; int mBlocked; };
@@ -895,11 +889,8 @@ struct AppProps { char pad[0x3c]; AppProps2* mpState; };
 extern AppProps* gpAppProps;  // 0x015fd918
 namespace SP {
 namespace Pollen {
-class cAssetDirectory_s0061_2270 { public:
+class cAssetDirectory_s0061_2270 : public PollinatorAssetDirectory { public:
     void Flush();  // 0x0054efb0
-    bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
-    bool IsPending(u64 serverId) const;  // 0x0054e740
-    bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
 }
 }
@@ -1046,21 +1037,6 @@ class cPollinator_s0061_2270 { public:
 namespace SP {
 extern "C" cPollinator_s0061_2270* Pollinator_0067cb30() throw(...);  // 0x0067cb30
 }
-struct cMessageServer {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-    virtual void SetHandlerPriority(void* pHandler, uint32_t id, int priority);  // +0x2c
-};
-cMessageServer* GetMessageServer();  // 0x0067dcc0
 struct FloodHandler {
     void* mVtbl;
     int mnFlood;  // cheat + 0x14
@@ -1265,22 +1241,6 @@ deque_s0060_d860<T, N>::~deque_s0060_d860() {
 }
 namespace SP {
 namespace Pollen {
-class cAssetMetadata_s0060_d860 { public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v2();
-    virtual void* Cast(uint32_t typeID);  // +0xc
-    void SetAssetId(uint64_t id);      // 0x00551af0 (not virtual)
-};
-}
-}
-namespace SP {
-namespace Pollen {
-bool GetAssetMetadata(const EA::ResourceMan::Key& key, cAssetMetadata_s0060_d860** ppMetadata);  // 0x00552450
-}
-}
-namespace SP {
-namespace Pollen {
 class cAssetDirectory_s0060_d860 { public:
     bool GetLocalKey(uint64_t serverId, EA::ResourceMan::Key* pKey) const;                       // 0x0054e460
     bool GetServerId(const EA::ResourceMan::Key& key, uint64_t* pServerId, bool bLoad) const;    // 0x0054e530
@@ -1349,19 +1309,6 @@ struct BehaviorMessage : public MessageData, public MessageBase {
     uint32_t pad3c;
     BehaviorMessage() : MessageData(0x656435b), mField38(0) {}
 };
-struct cMessageServer_s0060_d860 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-    virtual void PostMessage(uint32_t id, void* pMsg, int a, int b);   // +0x18
-virtual void s7();
-virtual void s8();
-    virtual void RegisterHandler(void* pHandler, uint32_t id);          // +0x24
-};
-cMessageServer_s0060_d860* GetMessageServer_s0060_d860();  // 0x0067dcc0
 // ---- items of slice s0060d860 end
 
 // ---- items of slice s00611860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1637,17 +1584,6 @@ struct cFeedManager {
 }
 namespace SP {
 extern "C" cFeedManager* EditorModelCache() throw(...);                                     // 0x0061df20
-}
-namespace SP {
-struct IMessageServer_s0061_1860 {
-    PV4 PV_s0061_1860
-    virtual void PostMSG(uint32_t id, void* a, void* b);         // +0x14
-    PV8
-    virtual void Update();                                       // +0x38
-};
-}
-namespace SP {
-IMessageServer_s0061_1860* MessageServer_s0061_1860();                                 // 0x0067dcc0
 }
 namespace SP {
 struct cAppPropertiesData { uint32_t pad[0x118 / 4]; int mbOffline; };  // +0x118
@@ -2113,7 +2049,7 @@ void cPollinator::UpdateProperty(uint32_t id, const EA::ResourceMan::Key& key)
 {
     if (mpAsssetDirectory) {
         uint64_t serverId = (uint64_t)-1;
-        Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
+        Pollen::PollinatorAssetMetadata* pMetadata = 0;
         if (Pollen::GetAssetMetadata(key, &pMetadata)) serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if (serverId != (uint64_t)-1) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
@@ -2130,7 +2066,7 @@ void cPollinator::UpdateProperty(uint32_t id, const EA::ResourceMan::Key& key)
 namespace SP {
 void cPollinator::UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, EA::Variant* v)
 {
-    Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
+    Pollen::PollinatorAssetMetadata* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*key, &pMetadata)) {
         EA::U64Pair serverId = *((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if ((serverId.hi & serverId.lo) != 0xffffffff) {
@@ -2188,7 +2124,7 @@ void PostBehaviorFloat(float value)
 {
     BehaviorMessage* pMsg = new ("Pollinator", 0, 0, 0, 0) BehaviorMessage();
     pMsg->mValue = value;
-    GetMessageServer_s0060_d860()->PostMessage(0x656435b, pMsg, 0, 0);
+    SP::MessageServer()->MessagePost(0x656435b, (EA::Messaging::IMessageRC*)pMsg, 0, 0);
 }
 
 // @ 0x0060e5b0
@@ -2241,12 +2177,12 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::PushSlow(con
 // Stand-ins for the resource manager and transaction types HandlePollinateRequest and UpdateAssetVariant use.
 struct IResourceManager_s0060_ee90 {
     PV(0) PV(1) PV(2)
-    virtual bool GetResource(const ResourceKey& key, SP::Pollen::cAssetMetadata_s0060_d860** ppResource,
+    virtual bool GetResource(const ResourceKey& key, SP::Pollen::PollinatorAssetMetadata** ppResource,
                              uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0xc
     PV4
-    virtual void WriteResource(SP::Pollen::cAssetMetadata_s0060_d860* pResource, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0x20
+    virtual void WriteResource(SP::Pollen::PollinatorAssetMetadata* pResource, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0x20
     PV8 PV8 PV2
-    virtual void CacheResource(SP::Pollen::cAssetMetadata_s0060_d860* pResource, int bCache);  // +0x6c
+    virtual void CacheResource(SP::Pollen::PollinatorAssetMetadata* pResource, int bCache);  // +0x6c
 };
 IResourceManager_s0060_ee90* __cdecl GetManager_s0060_ee90();  // 0x0067dcd0
 struct cImportExport_s0060_ee90 {
@@ -2254,7 +2190,7 @@ struct cImportExport_s0060_ee90 {
 };
 cImportExport_s0060_ee90* __stdcall GetImportExport(const ResourceKey* pKey);  // 0x005f7930
 struct AssetUploadMem {
-    cITransaction* Construct(SP::Pollen::cAssetMetadata_s0060_d860* pMetadata, void* pAssetDirectory,
+    cITransaction* Construct(SP::Pollen::PollinatorAssetMetadata* pMetadata, void* pAssetDirectory,
                              bool a, bool b, uint32_t c);  // 0x00615d30 (cAssetUploadTransaction::cAssetUploadTransaction)
 };
 void* __cdecl AllocAssetUpload(size_t size);  // 0x00615810
@@ -2310,7 +2246,7 @@ namespace SP {
 void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key* pKey, uint64_t value)
 {
     if (!mpAsssetDirectory) return;
-    Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
+    Pollen::PollinatorAssetMetadata* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
         const uint64_t serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
@@ -2808,7 +2744,7 @@ void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* 
             message.mbHandled = bHandled;
             AutoRefCount<cITransaction> transaction(active.mpTransaction.mpObject);
             message.mpTransaction = transaction.mpObject;
-            MessageServer_s0061_1860()->PostMSG(0x1dd7bda9, &message, 0);
+            SP::MessageServer()->MessageSend(0x1dd7bda9, &message, 0);
         }
         mActiveTransactions.erase(pNode);
     }
@@ -3008,7 +2944,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
             pFeedManager->Init();
             while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
                 ProcessTransactionQueue();
-                MessageServer_s0061_1860()->Update();
+                SP::MessageServer()->ProcessQueue();
                 EA::Thread::ThreadSleep(EA::Thread::ThreadTime(250));
             }
         }
@@ -3150,7 +3086,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
             if (mTransactionQueue.Add(new Pollen::cTransaction6166e0(pMsg->mA, pMsg->mB), false))
                 break;
         }
-        MessageServer_s0061_1860()->PostMSG(0x60ba744, 0, 0);
+        SP::MessageServer()->MessageSend(0x60ba744, 0, 0);
         break;
     case 0x632d709: {
         UIntPair* it = mAssetStatus.mpBegin;
@@ -3191,10 +3127,10 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     if (!mbEnabled) return;
     if (gpAppProps->mpState->mBlocked != 0) return;
 
-    DateTime dt;
-    dt.FUN_0092e3d0(1);
+    DateTime dt(EA::DateTime::kTimeFrameUTC);
+    dt.Set(EA::DateTime::kTimeFrameUTC);
     dt.FUN_0092e470(9, -mRefreshInterval);
-    const u64 now = dt.mTime;
+    const u64 now = dt.mnSeconds;
 
     JobRecord* const pEndB = (JobRecord*)mpRecordsBEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsB; r != pEndB; ++r) {
@@ -3241,7 +3177,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
             ((VecBits*)&ids)->reserve(results.size());
             for (uint32_t i = 0; i < results.size(); ++i) {
                 u64 id;
-                if (mpAsssetDirectory->GetServerId(&results.mpBegin[i], &id, false)) ids.push_back(id);
+                if (mpAsssetDirectory->GetServerId(results.mpBegin[i], &id, false)) ids.push_back(id);
             }
             U64FixedVec20 batch;
             const uint32_t n = (uint32_t)ids.size();
@@ -3272,8 +3208,8 @@ bool FloodHandler::HandleMessage(uint32_t id, void* pMessage)
             return true;
         }
         FloodHandler* const pCheat = ((uint32_t)this - 0x10) ? this : 0;
-        FloodHandler* const& pHandler = pCheat; cMessageServer* const pServer = GetMessageServer();
-        pServer->SetHandlerPriority(pHandler, 0x269c832, -9999);
+        FloodHandler* const& pHandler = pCheat; EA::Messaging::Server* const pServer = SP::MessageServer();
+        pServer->RemoveHandler((EA::Messaging::IHandler*)pHandler, 0x269c832, -9999);
         pPollinator->ProcessTransactionTick();
     }
     return true;

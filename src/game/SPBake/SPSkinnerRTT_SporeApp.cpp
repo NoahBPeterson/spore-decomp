@@ -7,14 +7,14 @@ extern "C" char g_16f91e0[];
 extern "C" char g_16fa38c[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "nSPSkinner/cRTTBuffer.h"
 #include "SP/cRenderTargetRectID.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
-struct VertexRange;
-int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
+#include "SP/SpeciesTuningStandIns.h"
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cRenderTargetRectID;
 
@@ -51,7 +51,6 @@ virtual void v17();
     virtual void v18(cRenderTargetRectID id, const char* name);                                    // +0x48
 };
 extern "C" RwDevice* GraphicsSystem_0067dda0() throw(...);                 // 0x0067dda0
-void FreeObj(void* p);                 // 0x00f47410
 void SetRenderState(int state, uint32_t value);       // 0x00529350
 struct VPi {
     bool FUN_011f3d40(uint32_t a, uint32_t b);         // 0x011f3d40
@@ -227,7 +226,8 @@ namespace nSPSkinner {
 void cRTTBuffer_s0052_88f0::Destroy()
 {
     GraphicsSystem_0067dda0()->v05(mRTTRect);
-    FreeObj(mCamera);
+    typedef void (__cdecl* FreeCameraFn)(void*);
+    ((FreeCameraFn)&f_47410)(mCamera);
 }
 }  // namespace nSPSkinner
 
@@ -304,16 +304,26 @@ void StateBits::Set(unsigned char a, unsigned char b, unsigned char c, unsigned 
     mFlags = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
 }
 
-// 0x005292d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005292d0/s005292d0.cpp
-void DrawCtx::Draw(float* v, float w)
+// declarations for the byte-exact 0x005292d0 body (kept machine-shaped to preserve its bytes)
+struct C_011f3d40 { int FUN_011f3d40(unsigned int, unsigned int); };   // 0x011f3d40
+template<class T> __forceinline T il2c_k(T v) { return v; }
+extern "C" unsigned char g_015dea68[];       // 0x015dea68 (redeclared below at 0x00529bf0)
+extern "C" void __cdecl FUN_00529350(...);   // 0x00529350 (redeclared below at 0x00529bf0)
+struct D_005292d0 { void FUN_005292d0(int a4, float a8); };
+// @ 0x005292d0
+void D_005292d0::FUN_005292d0(int a4, float a8)
 {
-    SetRenderState(0xa8, writemask & g_15dea68);
-    float local[4];
-    local[0] = v[0];
-    local[1] = v[1];
-    local[2] = v[2];
-    local[3] = w;
-    mVertexProcessor->FUN_011f3d40((uint32_t)(uintptr_t)local, 1);
+    float v_l8;
+    float v_l20_j;
+    float v_l16;
+    float v_l12;
+    FUN_00529350((unsigned int)168, (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) & *(int*)g_015dea68));
+    v_l20_j = *(float*)((char*)a4 + (il2c_k(0) << 2));
+    v_l16 = *(float*)((char*)a4 + (il2c_k(1) << 2));
+    v_l12 = *(float*)((char*)a4 + (il2c_k(2) << 2));
+    v_l8 = (float)a8;
+    ((C_011f3d40*)(int)*(int*)(char*)(int)this)->FUN_011f3d40((unsigned int)(int)(int)&v_l20_j, (unsigned int)1);
+    return;
 }
 
 // @ 0x00529350
@@ -341,8 +351,7 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 }
 
 // @ 0x00529520
-extern "C" unsigned char g_015dec08[];
-extern "C" void __cdecl FUN_004cdd70(...);
+extern "C" VertexRange g_015dec08;
 extern "C" int __cdecl FUN_011fd790(...);
 extern "C" void __cdecl FUN_011fd7b0(...);
 struct C_005293a0 { int FUN_005293a0(); };
@@ -364,8 +373,8 @@ int D_00529520::FUN_00529520(int a4)
     fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
     *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
     FUN_011fd7b0((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
-    *(int*)g_015dec08 = a4 * 3;
-    FUN_004cdd70((unsigned int)(a4 * 3), (unsigned int)(int)g_015dec08);
+    g_015dec08.mIndex = a4 * 3;
+    LockVertexRange((unsigned int)(a4 * 3), &g_015dec08);
     return a4;
 }
 

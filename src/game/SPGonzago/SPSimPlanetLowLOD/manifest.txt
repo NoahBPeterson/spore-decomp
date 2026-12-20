@@ -27,3 +27,5 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7ed00@CS@@QAEXPAH0@Z  00c7ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e1c0@@YG_NPAH0@Z  00c7e1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7f4c0@@YIHPAX0PAH@Z  00c7f4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_01352280@@YAXXZ  01352280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_01352370@@YAXXZ  01352370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -28,13 +28,25 @@ extern void __cdecl S_90bb20();                 // 0x0090bb20  attlist6
 extern void __cdecl S_90bc10();                 // 0x0090bc10  entity1
 extern void __cdecl S_90be40();                 // 0x0090be40  entity2
 extern void __cdecl S_90c240();                 // 0x0090c240  internalSubset
-extern void __cdecl S_90c3d0();                 // 0x0090c3d0  externalSubset1
+extern void __cdecl S_90c3d0();                 // 0x0090c3d0  externalSubset1 / condSect0
+extern void __cdecl S_90af70();                 // 0x0090af70  prolog2
+extern void __cdecl S_90c530();                 // 0x0090c530  doctype3
+extern void __cdecl S_90c570();                 // 0x0090c570  doctype2
+extern void __cdecl S_90c6b0();                 // 0x0090c6b0  doctype0
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 extern "C" void __cdecl FUN_0090aff0();         // 0x0090aff0  doctype5 (outside this file)
 extern "C" void __cdecl FUN_0090c1a0();         // 0x0090c1a0  element0 (outside this file)
 extern "C" unsigned char g_0143ad68[];          // "ATTLIST" 0x0143ad68
+extern "C" unsigned char g_0143ad78[];          // "DOCTYPE" 0x0143ad78
 extern "C" unsigned char g_0143ad80[];          // "ELEMENT" 0x0143ad80
 extern "C" unsigned char g_0143ad9c[];          // "ENTITY"  0x0143ad9c
+
+// expat's XmlNameMatchesAscii macro: enc->nameMatchesAscii is at +0x1c and
+// enc->minBytesPerChar at +0x44 (see the canonical encoding header).
+#define XmlNameMatchesAscii(enc, ptr1, end1, ptr2) \
+    (((int (__cdecl*)(int*, const char*, const char*, const char*))((int*)(enc))[7])( \
+        (int*)(enc), (ptr1), (end1), (const char*)(ptr2)))
+#define MinBytesPerChar(enc)  (((int*)(enc))[17])
 
 // ---- items of slice s0090b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* const g_CDATA_kw[8];      // 0x0154dc1c
@@ -92,6 +104,46 @@ static int __cdecl common(int* p, int tok)
 }
 // ---- items of slice s0090b310 end
 
+// @ 0x0090b040
+int __cdecl entity5(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0xb;
+    case 0x11:
+        *p = p[4] ? (int)&S_90c240 : (int)&S_90c3d0;
+        return 0xf;
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b0e0
+int __cdecl condSect1(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0;
+    case 0x19:
+        *p = (int)&S_90c3d0;
+        p[3] += 1;
+        return 0;
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b120
+int __cdecl condSect2(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0;
+    case 0x19:
+        *p = (int)&S_90c3d0;
+        return 0x3a;
+    }
+    return common(p, tok);
+}
+
 // @ 0x0090b160
 int __cdecl declClose(int* p, int tok)
 {
@@ -129,6 +181,23 @@ int __cdecl notation3(int* p, int tok)
         *p = (int)&declClose;
         p[2] = 0x11;
         return 0x13;
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b2a0
+int __cdecl notation4(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0x11;
+    case 0x1b:
+        *p = (int)&declClose;
+        p[2] = 0x11;
+        return 0x13;
+    case 0x11:
+        *p = p[4] ? (int)&S_90c240 : (int)&S_90c3d0;
+        return 0x14;
     }
     return common(p, tok);
 }
@@ -673,4 +742,72 @@ extern "C" int __cdecl FUN_0090c240(int a4, int a8, int a12, int a16, int a20)
         *(int*)((char*)((int)(a4))) = (int)((int)&S_90e31100);
         return (int)(((int)((int)(-1))));
     }
+}
+
+// @ 0x0090c4e0
+int __cdecl externalSubset(int* state, int tok, const char* ptr, const char* end, int* enc)
+{
+    *state = (int)&S_90c3d0;
+    if (tok == 0xc)
+        return 0x39;
+    return ((int (__cdecl*)(int*, int, const char*, const char*, int*))S_90c3d0)
+        (state, tok, ptr, end, enc);
+}
+
+// @ 0x0090c510
+void __cdecl XmlPrologStateInitExternalEntity(int* state)
+{
+    *state = (int)&externalSubset;
+    state[4] = 0;
+    state[3] = 0;
+}
+
+// @ 0x0090c5b0
+int __cdecl doctype1(int* state, int tok, const char* ptr, const char* end, int* enc)
+{
+    switch (tok) {
+    case 0xf:
+        return 0x3;
+    case 0x19:
+        *state = (int)&S_90c240;
+        return 0x7;
+    case 0x11:
+        *state = (int)&S_90af70;
+        return 0x8;
+    case 0x12:
+        if (XmlNameMatchesAscii(enc, ptr, end, kStr_SYSTEM)) {
+            *state = (int)&S_90c530;
+            return 0x3;
+        }
+        if (XmlNameMatchesAscii(enc, ptr, end, kStr_PUBLIC)) {
+            *state = (int)&S_90c570;
+            return 0x3;
+        }
+        break;
+    }
+    return common(state, tok);
+}
+
+// @ 0x0090c700
+int __cdecl prolog1(int* state, int tok, const char* ptr, const char* end, int* enc)
+{
+    switch (tok) {
+    case 0xf:
+        return 0;
+    case 0xb:
+        return 0x37;
+    case 0xd:
+        return 0x38;
+    case 0xe:
+        return 0;
+    case 0x10:
+        if (!XmlNameMatchesAscii(enc, ptr + 2 * MinBytesPerChar(enc), end, g_0143ad78))
+            break;
+        *state = (int)&S_90c6b0;
+        return 0x3;
+    case 0x1d:
+        *state = (int)&S_90e31100;
+        return 0x2;
+    }
+    return common(state, tok);
 }

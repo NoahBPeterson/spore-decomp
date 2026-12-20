@@ -61,6 +61,12 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
+extern "C" int  FUN_006dde90(int, int, int, int);  // 0x006dde90
+extern "C" void FUN_006ddee0();  // 0x006ddee0
+struct RenderSet { char FUN_006f4170(); };  // 0x006f4170
+extern "C" char FUN_006ddcc0(int, int, void*, void*);  // 0x006ddcc0
+extern "C" void FUN_006ddd40(int, void*, void*);  // 0x006ddd40
+extern "C" void __cdecl FUN_00ac2060(...);  // 0x00ac2060
 
 using rw::core::arena::Arena;
 using rw::graphics::CompiledState;
@@ -2462,6 +2468,31 @@ struct Owner1950 {
 __declspec(noinline) Node18* __stdcall Alloc18(Node18* src);
 // ---- items of slice s006f1770 end
 
+// @ 0x006e6710
+void GetPair(int type, int* out1, int* out2)
+{
+    switch (type) {
+    case 0:
+        *out1 = 3; *out2 = 2; break;
+    case 2:
+        *out1 = 3; *out2 = 6; break;
+    case 3:
+        *out1 = 3; *out2 = 7; break;
+    case 4:
+        *out1 = 3; *out2 = 8; break;
+    case 5:
+        *out1 = 2; *out2 = 0; break;
+    case 6:
+        *out1 = 2; *out2 = 2; break;
+    case 7:
+        *out1 = 2; *out2 = 3; break;
+    case 8:
+        *out1 = 4; *out2 = 2; break;
+    default:
+        *out1 = 3; *out2 = 2; break;
+    }
+}
+
 // @ 0x006e6840
 void __stdcall GetLayout(int type, unsigned char* out)
 {
@@ -2556,6 +2587,50 @@ void ShaderHost::SetMode(int mode, int value)
     }
 }
 
+// @ 0x006e6a20
+int ShaderHost::ComputeSize(int a, int b, int c)
+{
+    switch (*(int*)((char*)this + 0x164)) {
+    case 0:
+    case 2:
+    case 3:
+    case 4: {
+        int r = FUN_006dde90(a * 4, b, c, *(int*)((char*)this + 0x368));
+        int q = (r + (r >> 31 & 3)) >> 2;
+        *(int*)((char*)this + 0x160) = q * 4;
+        return q;
+    }
+    case 5:
+    case 6:
+    case 7: {
+        int r = FUN_006dde90(a, b, c, *(int*)((char*)this + 0x368));
+        *(int*)((char*)this + 0x160) = r;
+        return r;
+    }
+    case 8: {
+        int r = FUN_006dde90(a * 2, b, c, *(int*)((char*)this + 0x368));
+        int q = (r - (r >> 31)) >> 1;
+        *(int*)((char*)this + 0x160) = q * 2;
+        return q;
+    }
+    default:
+        return 0;
+    }
+}
+
+// @ 0x006e6b40
+int ShaderHost::ResetCounter()
+{
+    FUN_006ddee0();
+    *(int*)((char*)this + 0x160) = 0;
+    if (*(int*)((char*)this + 0x164) != 0) {
+        *(int*)((char*)this + 0x374) = *(int*)((char*)this + 0x374) + 1;
+        return 0;
+    }
+    *(int*)((char*)this + 0x370) = *(int*)((char*)this + 0x370) + 1;
+    return 0;
+}
+
 // @ 0x006e6b70
 void ShaderHost::SetParams(int a, int b, char c1, char c2, char c3)
 {
@@ -2580,6 +2655,29 @@ void ShaderHost::CallIface(int v)
     IManager* o = *(IManager**)((char*)this + 0x25c);
     VirtualFn3 fn = (VirtualFn3)((void**)o->vtbl)[0xa8 / 4];
     fn(o, 0, v, 0);
+}
+
+// @ 0x006e6c60
+bool ShaderHost::IsDone()
+{
+    RenderSet* p = *(RenderSet**)((char*)this + 0x35c);
+    if (p != 0) {
+        char r = p->FUN_006f4170();
+        return r == 0;
+    }
+    return false;
+}
+
+// @ 0x006e6c80
+void ShaderHost::TailVirtual()
+{
+    void* p = *(void**)((char*)this + 0);
+    if (p != 0) {
+        void* self = (char*)p + 8;
+        typedef void(__thiscall* Fn)(void*);
+        Fn fn = (Fn)((void**)(*(void**)self))[0xc / 4];
+        fn(self);
+    }
 }
 
 // @ 0x006e6ca0
@@ -2617,6 +2715,97 @@ void SortPairsB(uint32_t* begin, uint32_t* end)
             --q;
         }
         *q = val;
+    }
+}
+
+// ordered so that the smallest key is on top: operator< compares keys in reverse
+struct HeapEntry_6e6d40 {
+    uint32_t key;
+    uint32_t value;
+    bool operator<(const HeapEntry_6e6d40& x) const { return key > x.key; }
+};
+// @ 0x006e6d40
+void FUN_006e6d40(HeapEntry_6e6d40* first, int topPosition, int position, HeapEntry_6e6d40 value)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x006e6d90 ?FillSix@FillBBox@@QAEXXZ
+struct FillVec3 {
+    float x, y, z;
+    FillVec3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct FillBBox {
+    FillVec3 mn, mx;
+    void FillSix();
+};
+void FillBBox::FillSix()
+{
+    float v = g1533c74;
+    mn = FillVec3(v, v, v);
+    float nv = -v;
+    mx = FillVec3(nv, nv, nv);
+}
+
+// @ 0x006e6e90
+void AbsArray9(const float* in, float* out)
+{
+    for (int i = 0; i < 9; ++i) {
+        out[i] = fabsf(in[i]);
+    }
+}
+
+// @ 0x006e6ee0
+// Six basis rows are expanded from the 6-float source matrix `m` into a
+// 24-float table, then 6 output records (0x10 bytes each) are emitted.
+void BuildMatrix4x4(float* m, void* a2, int a3, void* a4)
+{
+    float tab[24];
+    tab[0]  = m[0];
+    tab[1]  = m[1];
+    tab[2]  = m[2];
+    tab[3]  = m[3];
+    tab[4]  = m[4];
+    tab[5]  = m[5];
+    tab[6]  = tab[1];
+    tab[7]  = tab[2];
+    tab[8]  = tab[0];
+    tab[9]  = tab[2];
+    tab[10] = tab[3];
+    tab[11] = tab[4];
+    tab[12] = tab[2];
+    tab[13] = tab[0];
+    tab[14] = tab[1];
+    tab[15] = tab[3];
+    tab[16] = tab[1];
+    tab[17] = tab[5];
+    tab[18] = tab[0];
+    tab[19] = tab[4];
+    tab[20] = tab[5];
+    tab[21] = tab[3];
+    tab[22] = tab[4];
+    tab[23] = tab[5];
+
+    char ok = FUN_006ddcc0(0, 0x18, (void*)&m, tab);
+    if (ok != 0) {
+        static const int kRows[6] = { 0, 1, 2, 3, 4, 5 };
+        float* out = m;
+        for (int r = 0; r < 6; ++r) {
+            int base = kRows[r] * 3;
+            out[0] = tab[base + 0];
+            out[1] = tab[base + 1];
+            out[2] = tab[base + 2];
+            *(int*)(out + 3) = a3;
+            out += 4;
+        }
+        FUN_006ddd40(1, a2, a4);
     }
 }
 
@@ -4937,6 +5126,51 @@ void __stdcall f990(char* p1, char* p2)
             }
         }
     }
+}
+
+// @ 0x006eb9d0
+extern "C" int __cdecl FUN_006eb9d0(int a4, int a8, int a12)
+{
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1021;
+    t1001 = (int)((int)(a8));
+    t1003 = (int)((int)(a4));
+    t1004 = (int)(t1001);
+    t1005 = (int)(t1004 - t1003);
+    t1006 = (int)(t1005 >> (int)3);
+    if (t1006 > (int)1) {
+        t1008 = (int)((int)8);
+        t1009 = (int)(t1001 + (int)(-8));
+        t1011 = (int)(t1008 - t1003);
+        do {
+            t1012 = (int)(*(int*)((char*)(t1003)));
+            t1013 = (int)(*(int*)((char*)(t1009)));
+            t1014 = (int)(*(int*)((char*)(t1009) + 4));
+            *(int*)((char*)(t1009)) = (int)(t1012);
+            t1015 = (int)(*(int*)((char*)(t1003) + 4));
+            *(int*)((char*)(t1009) + 4) = (int)(t1015);
+            t1016 = (int)((int)(a12));
+            t1017 = (int)(t1006 - (int)1);
+            FUN_00ac2060((unsigned int)(t1003), (unsigned int)((int)0), (unsigned int)(t1017), (unsigned int)((int)0), (unsigned int)(t1013), (unsigned int)(t1014), (unsigned int)(t1016));
+            t1009 = (int)(t1009 - (int)8);
+            t1021 = (int)(t1011 + t1009);
+            t1006 = (int)(t1021 >> (int)3);
+        } while (t1006 > (int)1);
+    }
+    return (int)(t1006);
 }
 
 // 0x006eb9d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006eb9d0/s006eb9d0.cpp

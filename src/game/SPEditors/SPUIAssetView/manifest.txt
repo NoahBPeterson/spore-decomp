@@ -27,3 +27,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_006596b0@G_s0065_96b0@@QAEXXZ  006596b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_00659a20@cSPUIAssetView_s0065_a070@@QAEXXZ  00659a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Update@cSPUIAssetView_s0065_a070@@QAEXI_N@Z  0065a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?LoadLayout@cSPUIAssetView_s0065_a070@@QAEXXZ  0065a070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

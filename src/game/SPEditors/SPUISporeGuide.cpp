@@ -16,6 +16,10 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "EA/EAString.h"
+#include "EA/UTFWinExtras/WinXHTML.h"
+inline void* operator new(unsigned int, void* storage);  // placement new, defined below (used by GuidePage::Init)
 struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
     S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
@@ -54,10 +58,6 @@ struct EString {
 // cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
 struct FrameSet {
   void Ctor(int a); void Dtor(); void Release();
-};
-// UTFWinExtras::WinXHTML (the frame GuidePage keeps at +0x6c); both members are thiscall.
-struct WinXHTML {
-  void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
 };
 void* FUN_006723e0(VObj* pObject);  // 0x006723e0, defined in SPEditors/SmallFunctions.cpp
 void operator_delete_(void* p);
@@ -195,7 +195,6 @@ struct TString {                     // SP::cString, 0x14 bytes
 };
 extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
-TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
 inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
 struct Detokenizer_s0067_4640 {
     char    pad0[0x60];
@@ -381,23 +380,31 @@ bool GuidePage::Init(void* a)
     mFrame = fr;
     if (old) ((FnV1)((VObj*)old)->vt[1])(old);
   }
-  cSPUILayout layout;
-  if (!mFrame)
+  char layoutStorage[sizeof(cSPUILayout)];
+  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
+  layoutView.base = new (layoutStorage) cSPUILayout;
+  cSPUILayout* layout = layoutView.base;
+  if (!mFrame) {
+    layoutView.helper->DestroyLayout();
     return false;
-  if (!layout.Init(g_1529058, false, 0x5b598fa))
+  }
+  if (!layout->Init(g_1529058, false, 0x5b598fa)) {
+    layoutView.helper->DestroyLayout();
     return false;
-  void* w = layout.FindWindowByID(0x4ab5e70, true);
+  }
+  void* w = layout->FindWindowByID(0x4ab5e70, true);
   if (w) {
     void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
     if (p2) {
       void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      void* dr = FUN_006723e0((VObj*)d);
+      EA::UTFWinControls::IScrollbarDrawable* dr = (EA::UTFWinControls::IScrollbarDrawable*)FUN_006723e0((VObj*)d);
       if (dr) {
-        ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
+        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetScrollbarDrawable(EA::UTFWinExtras::WinXHTML::kScrollbarVertical, dr);
         ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
       }
     }
   }
+  layoutView.helper->DestroyLayout();
   return true;
 }
 
@@ -439,6 +446,32 @@ void* FUN_00672910(void* first, void* last, void* dst)
     } while (first != last);
   }
   return dst;
+}
+
+struct VecHolder_s0067_2960 { void Dtor(); };    // 0x005c7f10
+struct DetokBase_s0067_2960 { void BaseDtor(); }; // 0x005725a0
+struct CDetok_s0067_2960 {
+    void* vt;          // +0x00
+    char  pad4[0x18];  // +0x04
+    char  strs[0x40];  // +0x1c, four 0x10-byte fixed strings
+    void* m5c;         // +0x5c
+    void  Destroy();
+};
+
+// @ 0x00672960
+void CDetok_s0067_2960::Destroy()
+{
+    *(void**)this = (void*)0x1400f40;
+    char* p = (char*)this + 0x5c;
+    for (int i = 3; i >= 0; --i) {
+        char* beg = *(char**)(p - 0x10);
+        char* cap = *(char**)(p - 8);
+        p -= 0x10;
+        if ((int)((cap - beg) & 0xfffffffe) > 2 && beg)
+            operator_delete_(beg);
+    }
+    ((VecHolder_s0067_2960*)((char*)this + 8))->Dtor();
+    ((DetokBase_s0067_2960*)this)->BaseDtor();
 }
 
 // @ 0x006729d0
@@ -528,6 +561,40 @@ Record_s0067_2cf0::Record_s0067_2cf0(const Record_s0067_2cf0& other)
     mValue = other.mValue;
 }
 
+struct FixedStringBase32_s0067_2db0 {
+    wchar_t* mpBegin;      // +0x00
+    wchar_t* mpEnd;        // +0x04
+    wchar_t* mpCapacity;   // +0x08
+    int      mAllocator;   // +0x0c
+    wchar_t* mpPoolBegin;  // +0x10
+    FixedStringBase32_s0067_2db0(wchar_t* p) : mpPoolBegin(p) {}
+};
+struct FixedString32_s0067_2db0 : FixedStringBase32_s0067_2db0 {
+    wchar_t  mBuffer[32];  // +0x14
+    void __thiscall Assign(const wchar_t* b, const wchar_t* e);   // 0x00672750
+    FixedString32_s0067_2db0(const FixedString32_s0067_2db0& x) : FixedStringBase32_s0067_2db0(mBuffer) {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
+        *mpBegin = 0;
+        Assign(x.mpBegin, x.mpEnd);
+    }
+};
+struct Rec58_s0067_2db0 {
+    FixedString32_s0067_2db0 mName;  // +0x00, 0x54 bytes
+    int                      mValue; // +0x54
+};
+
+// @ 0x00672db0
+Rec58_s0067_2db0* FUN_00672db0(Rec58_s0067_2db0* first, Rec58_s0067_2db0* last, Rec58_s0067_2db0* dest)
+{
+    for (; first != last; ++first, ++dest) {
+        if (dest) {
+            new (dest) Rec58_s0067_2db0(*first);
+        }
+    }
+    return dest;
+}
+
 // @ 0x00672f00
 DetokenizerAction** CopyUninitializedDetokenizerActions( DetokenizerAction** result, DetokenizerActionIterator first, DetokenizerActionIterator last, DetokenizerAction* destination)
 {
@@ -535,6 +602,483 @@ DetokenizerAction** CopyUninitializedDetokenizerActions( DetokenizerAction** res
     for (; first != last; ++first, ++*result)
         new (static_cast<void*>(*result)) DetokenizerAction(*first.mIterator);
     return result;
+}
+
+struct TWStr_s0067_2f70 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+};
+struct Detokenizer_s0067_2f70 {
+    char pad0[0x84];                    // vptr, base padding, props, state, temp, scratch
+    TWStr_s0067_2f70 mText;             // +0x84
+    void*             mpTextResult;     // +0x94
+    void Detokenize(const wchar_t* text, void* out);   // 0x006b5bd0
+    void token_action_replace(TVar* var, const wchar_t* const* args);
+};
+struct EmptyStr_s0067_2f70 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    EmptyStr_s0067_2f70()
+    {
+        mpBegin    = gEmptyWStr;
+        mpEnd      = gEmptyWStr;
+        mpCapacity = gEmptyWStr + 1;
+    }
+    ~EmptyStr_s0067_2f70()
+    {
+        wchar_t* p = mpBegin;
+        int n = (int)((char*)mpCapacity - (char*)p);
+        if (((n & ~1) > 2) && p)
+            operator delete[](p);
+    }
+};
+struct VarStr_s0067_2f70 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void append(const wchar_t* first, const wchar_t* last);   // 0x00672750
+};
+
+// @ 0x00672f70
+void Detokenizer_s0067_2f70::token_action_replace(TVar* var, const wchar_t* const* args)
+{
+    EmptyStr_s0067_2f70 s;
+    Detokenize(*args, &s);
+    VarStr_s0067_2f70* d = (VarStr_s0067_2f70*)((char*)var + 0x58);
+    const wchar_t* sb = s.mpBegin;
+    if (d->mpBegin != sb) {
+        if (d->mpBegin != d->mpEnd) {
+            *d->mpBegin = 0;
+            d->mpEnd = d->mpBegin;
+        }
+        const wchar_t* p = sb;
+        while (*p)
+            ++p;
+        d->append(sb, sb + (p - sb));
+    }
+    Detokenize(mText.mpBegin, mpTextResult);
+}
+
+struct DetokString_s0067_31e0 { char data[0x54]; };
+struct DetokStringVector_s0067_31e0 {
+    DetokString_s0067_31e0* mpBegin;
+    DetokString_s0067_31e0* mpEnd;
+    DetokString_s0067_31e0* mpCapacity;
+    int   mAllocator;
+    void* mpPoolBegin;                                                        // +0x10: the fixed buffer
+    DetokString_s0067_31e0* DoRealloc(unsigned int n, const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last);   // 0x00673120
+    void DoDestroyValues(DetokString_s0067_31e0* first, DetokString_s0067_31e0* last);                                           // 0x00672d70
+    void DoAssignFromIterator(const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last, int tag);
+};
+struct cAction_s0067_3570 { char data[0x58]; };
+struct cActionVector_s0067_3570 {
+    cAction_s0067_3570* mpBegin;
+    cAction_s0067_3570* mpEnd;
+    cAction_s0067_3570* mpCapacity;
+    int   mAllocator;
+    void* mpPoolBegin;
+    cAction_s0067_3570* DoRealloc(unsigned int n, const cAction_s0067_3570* first, const cAction_s0067_3570* last);   // 0x00673180
+    void DoDestroyValues(cAction_s0067_3570* first, cAction_s0067_3570* last);                                       // 0x00672d30
+    void DoAssignFromIterator(const cAction_s0067_3570* first, const cAction_s0067_3570* last, int tag);
+};
+struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
+template <class P> struct GenIt_6731e0 {
+    P mIterator;
+    explicit GenIt_6731e0(P p) : mIterator(p) {}
+};
+extern "C" void* __cdecl FUN_00672c90(void* first, void* last, void* dest);
+extern "C" void __cdecl FUN_00f47380(...);   // 0x00f47380
+GenIt_6731e0<DetokString_s0067_31e0*> __cdecl FUN_00672c30(GenIt_6731e0<const DetokString_s0067_31e0*> first, GenIt_6731e0<const DetokString_s0067_31e0*> last, GenIt_6731e0<DetokString_s0067_31e0*> dest, TrivialTag_6731e0);   // 0x00672c30
+GenIt_6731e0<cAction_s0067_3570*> __cdecl FUN_00672f00(GenIt_6731e0<const cAction_s0067_3570*> first, GenIt_6731e0<const cAction_s0067_3570*> last, GenIt_6731e0<cAction_s0067_3570*> dest, TrivialTag_6731e0);   // 0x00672f00
+inline DetokString_s0067_31e0* UCP_6731e0(const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last, DetokString_s0067_31e0* result)
+{
+    const GenIt_6731e0<DetokString_s0067_31e0*> i(FUN_00672c30(GenIt_6731e0<const DetokString_s0067_31e0*>(first), GenIt_6731e0<const DetokString_s0067_31e0*>(last), GenIt_6731e0<DetokString_s0067_31e0*>(result), TrivialTag_6731e0()));
+    return i.mIterator;
+}
+inline cAction_s0067_3570* UCP_673570(const cAction_s0067_3570* first, const cAction_s0067_3570* last, cAction_s0067_3570* result)
+{
+    const GenIt_6731e0<cAction_s0067_3570*> i(FUN_00672f00(GenIt_6731e0<const cAction_s0067_3570*>(first), GenIt_6731e0<const cAction_s0067_3570*>(last), GenIt_6731e0<cAction_s0067_3570*>(result), TrivialTag_6731e0()));
+    return i.mIterator;
+}
+
+// @ 0x006731e0
+void DetokStringVector_s0067_31e0::DoAssignFromIterator(const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last, int)
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        DetokString_s0067_31e0* const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        DetokString_s0067_31e0* const pNewEnd = (DetokString_s0067_31e0*)FUN_00672910((void*)first, (void*)last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        const DetokString_s0067_31e0* const pMid = first + (mpEnd - mpBegin);
+        FUN_00672910((void*)first, (void*)pMid, mpBegin);
+        mpEnd = UCP_6731e0(pMid, last, mpEnd);
+    }
+}
+
+// @ 0x00673570
+void cActionVector_s0067_3570::DoAssignFromIterator(const cAction_s0067_3570* first, const cAction_s0067_3570* last, int)
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        cAction_s0067_3570* const pNewData = DoRealloc(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        cAction_s0067_3570* const pNewEnd = (cAction_s0067_3570*)FUN_00672c90((void*)first, (void*)last, mpBegin);
+        DoDestroyValues(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        const cAction_s0067_3570* const pMid = first + (mpEnd - mpBegin);
+        FUN_00672c90((void*)first, (void*)pMid, mpBegin);
+        mpEnd = UCP_673570(pMid, last, mpEnd);
+    }
+}
+
+namespace detok_s0067_3870 {
+
+void* EAAllocate(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
+void  EAFree(void* p); // 0x00f47380
+inline void* operator new(unsigned int, void* p) { return p; }
+
+namespace std {
+struct input_iterator_tag {};
+struct bidirectional_iterator_tag {};
+struct random_access_iterator_tag_s0067_3870 : bidirectional_iterator_tag {};
+template <class T> struct iterator_traits;
+template <class T> struct iterator_traits<T*> {
+    typedef T value_type; typedef int difference_type; typedef T* pointer; typedef T& reference;
+    typedef random_access_iterator_tag_s0067_3870 iterator_category;
+};
+}
+
+template <int ES, int N, int ALIGN, int OFF, bool OV> class fixed_vector_allocator_s0067_3870;
+#define FIXED_ALLOC_3870(ES, N) \
+    template <> class fixed_vector_allocator_s0067_3870<ES, N, 4, 0, true> { \
+    public: \
+        int   mPad0; void* mpBegin; int mPad1; char mBuffer[ES * N]; \
+        unsigned capacity() const { return N; } \
+        void deallocate(void* p, unsigned) { if (p) EAFree(p); } \
+    }
+FIXED_ALLOC_3870(88, 8);
+FIXED_ALLOC_3870(84, 8);
+#undef FIXED_ALLOC_3870
+
+class allocator_s0067_3870 {
+public:
+    int mPad;
+    void deallocate(void* p, unsigned n) { if (((int)(n & ~1) > 2) && p) EAFree(p); }
+};
+
+template <class T, class A> class basic_string {
+public:
+    T* mpBegin; T* mpEnd; T* mpCapacity; A mAllocator;
+    basic_string() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~basic_string() {
+        T* pBegin = mpBegin;
+        int n = (int)((char*)mpCapacity - (char*)pBegin);
+        if (((n & ~1) > 2) && pBegin) mAllocator.deallocate(pBegin, (unsigned)n);
+    }
+};
+
+template <class T, int N, bool B> class fixed_string {
+public:
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    struct Alloc { int pad; T* mpBegin; T mBuffer[N]; } mAlloc;
+    fixed_string() {
+        T* p = mAlloc.mBuffer; mAlloc.mpBegin = p; mpEnd = p; mpBegin = p; mpCapacity = p + N; *p = 0;
+    }
+    fixed_string(const fixed_string& x) {
+        T* p = mAlloc.mBuffer; mAlloc.mpBegin = p; _ReadWriteBarrier();
+        mpCapacity = p + N; mpEnd = p; mpBegin = p; *p = 0;
+        assign(x.mpBegin, x.mpEnd);
+    }
+    ~fixed_string() {
+        int n = (int)((char*)mpCapacity - (char*)mpBegin);
+        if (((n & ~1) > 2) && mpBegin && (mpBegin != mAlloc.mpBegin)) EAFree(mpBegin);
+    }
+    void assign(const T* first, const T* last);
+    fixed_string& operator=(const fixed_string& x) {
+        if (this != &x) {
+            if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
+            assign(x.mpBegin, x.mpEnd);
+        }
+        return *this;
+    }
+};
+template <class T, int N, bool B>
+__declspec(noinline) void fixed_string<T, N, B>::assign(const T* first, const T* last)
+{
+    (void)first; (void)last; if (mpBegin) *mpBegin = 0;
+}
+
+template <int B, class Tag> struct copy_impl {
+    template <class II, class OI> static OI do_copy(II first, II last, OI result) {
+        for (; first != last; ++first, ++result) *result = *first;
+        return result;
+    }
+};
+template <int B, class Tag> struct copy_backward_impl {
+    template <class II, class OI> static OI do_copy(II first, II last, OI result) {
+        while (last != first) { --last; --result; *result = *last; }
+        return result;
+    }
+};
+template <int B, class Tag> struct uninitialized_move_impl {
+    template <class F, class D> static D do_move_start(F first, F last, D dest) {
+        typedef typename std::iterator_traits<F>::value_type value_type;
+        for (; first != last; ++first, ++dest) ::new((void*)&*dest) value_type(*first);
+        return dest;
+    }
+    template <class F, class D> static D do_move_commit(F first, F last, D dest) {
+        typedef typename std::iterator_traits<F>::value_type value_type;
+        for (; first != last; ++first, ++dest) (*first).~value_type();
+        return dest;
+    }
+};
+template <class Iterator, class Container = void> class generic_iterator {
+public:
+    Iterator mIterator;
+    generic_iterator() {}
+    generic_iterator(const Iterator& x) : mIterator(x) {}
+    generic_iterator(const generic_iterator& x) : mIterator(x.mIterator) {}
+    Iterator base() const { return mIterator; }
+    generic_iterator& operator=(const generic_iterator& x) { mIterator = x.mIterator; return *this; }
+};
+template <int B, class Tag> struct uninitialized_copy_impl {
+    template <class II, class F> static generic_iterator<F> do_copy(II first, II last, F dest) {
+        typedef typename std::iterator_traits<II>::value_type value_type;
+        generic_iterator<F> result(dest);
+        for (; first != last; ++first, ++result.mIterator) ::new((void*)&*result.mIterator) value_type(*first);
+        return result;
+    }
+};
+template <class First, class Last, class Result> inline Result uninitialized_copy_ptr(First first, Last last, Result result) {
+    return uninitialized_copy_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(first, last, result).base();
+}
+
+template <class T, class A> class vector {
+public:
+    typedef unsigned int size_type;
+    T* mpBegin; T* mpEnd; T* mpCapacity; A mAllocator;
+    vector() {
+        mAllocator.mpBegin = mAllocator.mBuffer;
+        T* p = (T*)mAllocator.mBuffer; mpEnd = p; mpBegin = p; mpCapacity = p + mAllocator.capacity();
+    }
+    ~vector() {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((void*)mpBegin != mAllocator.mpBegin)) EAFree(mpBegin);
+    }
+    size_type size() const { return (size_type)(mpEnd - mpBegin); }
+    size_type capacity() const { return (size_type)(mpCapacity - mpBegin); }
+    void DoFree(T* p, size_type) { if (p && ((void*)p != mAllocator.mpBegin)) EAFree(p); }
+    __forceinline T* erase(T* first, T* last) {
+        T* position = copy_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    template <class It> void assign(It first, It last) { DoAssignFromIterator(first, last, std::random_access_iterator_tag_s0067_3870()); }
+    T* DoAllocate(size_type n) {
+        if (n == 0) return 0;
+        return (T*)EAAllocate((unsigned)(n * sizeof(T)), "Editor", 0, 0,
+                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    template <class It> T* DoRealloc(size_type n, It first, It last) {
+        T* p = DoAllocate(n); uninitialized_copy_ptr(first, last, p); return p;
+    }
+    template <class It> void DoAssignFromIterator(It first, It last, std::random_access_iterator_tag_s0067_3870) {
+        const size_type n = (size_type)(last - first);
+        if (n > capacity()) {
+            T* pNewData = DoRealloc(n, first, last);
+            DoDestroyValues(mpBegin, mpEnd); DoFree(mpBegin, capacity());
+            mpBegin = pNewData; mpEnd = mpBegin + n; mpCapacity = mpEnd;
+        } else if (n <= size()) {
+            T* pNewEnd = copy_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(first, last, mpBegin);
+            DoDestroyValues(pNewEnd, mpEnd); mpEnd = pNewEnd;
+        } else {
+            It position = first + size();
+            copy_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(first, position, mpBegin);
+            mpEnd = uninitialized_copy_ptr(position, last, mpEnd);
+        }
+    }
+    void DoInsertValue(T* position, const T& value) {
+        if (mpEnd != mpCapacity) {
+            const T* pValue = &value;
+            if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+            ::new((void*)mpEnd) T(*(mpEnd - 1));
+            copy_backward_impl<0, std::random_access_iterator_tag_s0067_3870>::do_copy(position, mpEnd - 1, mpEnd);
+            *position = *pValue; ++mpEnd;
+        } else {
+            const size_type nPosSize = (size_type)(position - mpBegin);
+            const size_type nPrevSize = size();
+            const size_type nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+            T* const pNewData = DoAllocate(nNewSize);
+            T* pNewEnd = uninitialized_move_impl<0, std::random_access_iterator_tag_s0067_3870>::do_move_start(mpBegin, position, pNewData);
+            uninitialized_move_impl<0, std::random_access_iterator_tag_s0067_3870>::do_move_commit(mpBegin, position, pNewData);
+            ::new((void*)pNewEnd) T(value); ++pNewEnd;
+            T* pNewEnd2 = uninitialized_move_impl<0, std::random_access_iterator_tag_s0067_3870>::do_move_start(position, mpEnd, pNewEnd);
+            uninitialized_move_impl<0, std::random_access_iterator_tag_s0067_3870>::do_move_commit(position, mpEnd, pNewEnd);
+            DoFree(mpBegin, capacity());
+            mpBegin = pNewData; mpEnd = pNewEnd2; mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void DoDestroyValues(T* first, T* last);
+};
+template <class T, class A> void vector<T, A>::DoDestroyValues(T* first, T* last) {
+    for (; first < last; ++first) first->~T();
+}
+template <class T, int N, bool B> class fixed_vector : public vector<T, fixed_vector_allocator_s0067_3870<sizeof(T), N, 4, 0, B> > {
+public:
+    typedef vector<T, fixed_vector_allocator_s0067_3870<sizeof(T), N, 4, 0, B> > base_type;
+    fixed_vector() {}
+    fixed_vector(const fixed_vector& x) : base_type() {
+        this->DoAssignFromIterator(x.mpBegin, x.mpEnd, std::random_access_iterator_tag_s0067_3870());
+    }
+    fixed_vector& operator=(const fixed_vector& x) {
+        if (this != &x) { this->erase(this->mpBegin, this->mpEnd); this->assign(x.mpBegin, x.mpEnd); }
+        return *this;
+    }
+};
+
+class cVar {
+public:
+    class cAction {
+    public:
+        fixed_string<wchar_t, 32, true> mString;   // +0x00
+        int                             mX;        // +0x54
+        cAction() {}
+    };
+    int                                                             mId;       // +0x00
+    fixed_string<wchar_t, 32, true>                                 mName;     // +0x04
+    fixed_string<wchar_t, 32, true>                                 mValue;    // +0x58
+    fixed_vector<cAction, 8, true>                                  mActions;  // +0xac
+    fixed_vector<fixed_string<wchar_t, 32, true>, 8, true>          mStrings;  // +0x384
+    cVar(const cVar& x);
+};
+
+} // namespace detok_s0067_3870
+
+// @ 0x00673870
+__declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)
+    : mId(x.mId), mName((_ReadWriteBarrier(), x.mName)), mValue(x.mValue), mActions(x.mActions), mStrings(x.mStrings)
+{
+}
+
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00673670(...);
+struct C_00673870_s0067_3b00 { void FUN_00673870(unsigned int); };
+struct C_00673940_s0067_3b00 { void FUN_00673940(unsigned int); };
+extern "C" int __cdecl FUN_006739d0(...);
+extern "C" void __cdecl FUN_00673a50(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+
+struct il2c_m1_00673b00 {
+    __forceinline void f() {
+        int t1064;
+        t1064 = (int)(*(int*)((char*)this));
+        if (t1064 != (int)0) {
+            if (t1064 != (int)*(int*)((char*)this + 16)) {
+                FUN_00f47380((unsigned int)(t1064));
+            }
+        }
+    }
+};
+
+// @ 0x00673b00
+extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1033;
+    int t1069;
+    int t1035;
+    int t1070;
+    int t1042;
+    int t1043;
+    int t1047;
+    int t1052;
+    int t1056;
+    int t1057;
+    int t1071;
+    int t1072;
+    int t1073;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)1596);
+            }
+        }
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-1596));
+            ((C_00673870_s0067_3b00*)(t1004))->FUN_00673870((unsigned int)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-1596));
+        FUN_00673a50((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        t1018 = (int)((int)(a4));
+        ((C_00673940_s0067_3b00*)(t1018))->FUN_00673940((unsigned int)(t1008));
+        *(int*)((char*)(t1003) + 4) += (int)1596;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1033 = (int)(t1025 / (int)1596);
+    if (t1033 != (int)0) {
+        t1069 = (int)(t1033 + t1033);
+    } else {
+        t1069 = (int)((int)1);
+    }
+    if (t1069 != (int)0) {
+        t1035 = (int)(t1069 * (int)1596);
+        t1070 = (int)FUN_00f473a0((unsigned int)(t1035), (unsigned int)((int)g_013eb430), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+    } else {
+        t1070 = (int)((int)0);
+    }
+    t1042 = (int)(*(int*)((char*)(t1003)));
+    t1043 = (int)FUN_006739d0((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1070));
+    t1047 = (int)(t1043);
+    FUN_00673670((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1070));
+    if (t1047 != (int)0) {
+        t1052 = (int)(t1047);
+        ((C_00673870_s0067_3b00*)(t1052))->FUN_00673870((unsigned int)((int)(a8)));
+    }
+    t1057 = (int)(t1047 + (int)1596);
+    t1056 = (int)(*(int*)((char*)(t1003) + 4));
+    t1072 = (int)FUN_006739d0((unsigned int)((int)(a4)), (unsigned int)(t1056), (unsigned int)(t1057));
+    FUN_00673670((unsigned int)((int)(a4)), (unsigned int)(t1056), (unsigned int)(t1057));
+    ((il2c_m1_00673b00*)(t1003))->f();
+    t1071 = (int)(t1069 * (int)1596);
+    t1073 = (int)(t1071 + t1070);
+    *(int*)((char*)(t1003)) = (int)(t1070);
+    *(int*)((char*)(t1003) + 4) = (int)(t1072);
+    *(int*)((char*)(t1003) + 8) = (int)(t1073);
+    return;
 }
 
 // @ 0x00673c50
@@ -741,7 +1285,11 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             token = colon + 1;
         str74.append(token);
         TCStr narrow;
-        ConvertToString8T(&narrow, &str74);
+        union { TCStr* from; eastl::string8* to; } narrowView;
+        union { const TWStr* from; const eastl::string16* to; } wideView;
+        narrowView.from = &narrow;
+        wideView.from = &str74;
+        EA::ConvertToString8(narrowView.to, *wideView.to);
         TArgs args(narrow.mpBegin);
         TArgList list;
         list.mpBegin = 0; list.mpEnd = 0; list.mpCap = 0;

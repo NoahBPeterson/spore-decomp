@@ -3,7 +3,7 @@
 
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char* a, const char* b, unsigned int n);
-extern "C" char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
+extern "C" __declspec(dllimport) char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
 #pragma function(memset)
 
 struct JpegCommon;
@@ -27,7 +27,13 @@ struct JpegBackingStore {
     void (*read_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address, int file_offset, int byte_count); // +0x00
     void (*write_backing_store)(JpegCommon* cinfo, JpegBackingStore* info, void* buffer_address, int file_offset, int byte_count); // +0x04
     void (*close_backing_store)(JpegCommon* cinfo, JpegBackingStore* info); // +0x08
+    void* temp_file;                                                // +0x0c
 };
+
+extern "C" __declspec(dllimport) void* __cdecl tmpfile(void);         // CRT
+extern "C" void __cdecl read_backing_store(JpegCommon*, JpegBackingStore*, void*, int, int);   // 0x00862d90
+extern "C" void __cdecl write_backing_store(JpegCommon*, JpegBackingStore*, void*, int, int);  // 0x00862e00
+extern "C" void __cdecl close_backing_store(JpegCommon*, JpegBackingStore*);                   // 0x00862e70
 
 struct JpegVirtArray {
     void** mem_buffer;                                              // +0x00
@@ -53,12 +59,14 @@ struct JpegPoolHeader {
 };
 
 struct JpegMemoryMgr {
-    unsigned int mReserved[12];                                     // +0x00..+0x2c
+    unsigned int mReserved[11];                                     // +0x00..+0x2b
+    int max_memory_to_use;                                          // +0x2c
     JpegPoolHeader* small_list[2];                                  // +0x30
     JpegPoolHeader* large_list[2];                                  // +0x38
     JpegVirtArray* virt_sarray_list;                                // +0x40
     JpegVirtArray* virt_barray_list;                                // +0x44
     int total_space_allocated;                                      // +0x48
+    unsigned int last_rowsperchunk;                                 // +0x4c
 };
 
 struct JpegCommon {
@@ -80,13 +88,35 @@ static int& gGimexArgbFlag = *reinterpret_cast<int*>(0x01650394);
 
 extern "C" unsigned char g_013cc550[];
 
+extern "C" void __cdecl FUN_008638c0(...);   // 0x008638c0 (FreePool)
+extern "C" void __cdecl FUN_00c2e4e0(...);   // 0x00c2e4e0
+
 // @ 0x00862d60
-extern "C" void __cdecl FUN_00862d60(int a4, int a8)
+extern "C" void __cdecl FUN_00862d60(int a4, int a8, ...)
 {
     int t1000;
     t1000 = (int)((int)(a8));
     ((int (__cdecl*)(...))(*(int*)g_013cc550))(t1000);
     return;
+}
+
+// @ 0x00862d80
+extern "C" long __cdecl jpeg_mem_available(JpegCommon* cinfo, long min_bytes_needed, long max_bytes_needed, long already_allocated)
+{
+    return cinfo->mem->max_memory_to_use - already_allocated;
+}
+
+// @ 0x00862e80
+extern "C" void __cdecl jpeg_open_backing_store(JpegCommon* cinfo, JpegBackingStore* info, long total_bytes_needed)
+{
+    if ((info->temp_file = tmpfile()) == 0) {
+        cinfo->err->msg_code = 62;
+        strncpy(reinterpret_cast<char*>(&cinfo->err->msg_parm), "", 80);
+        cinfo->err->error_exit(cinfo);
+    }
+    info->read_backing_store = read_backing_store;
+    info->write_backing_store = write_backing_store;
+    info->close_backing_store = close_backing_store;
 }
 
 static const unsigned int gFirstPoolSlop[2] = { 1600, 16000 };
@@ -378,6 +408,25 @@ void FreePool(JpegCommon* cinfo, int pool_id)
         pool->total_space_allocated -= n;
         q = nxt;
     }
+}
+
+// @ 0x008639b0
+extern "C" void __cdecl FUN_008639b0(int a4)
+{
+    int t1002;
+    int t1003;
+    int t1010;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)((int)1);
+    do {
+        FUN_008638c0((unsigned int)(t1002), (unsigned int)(t1003));
+        t1003 = (int)(t1003 - (int)1);
+    } while (t1003 >= (int)0);
+    t1010 = (int)(*(int*)((char*)(t1002) + 4));
+    FUN_00862d60((unsigned int)(t1002), (unsigned int)(t1010), (unsigned int)((int)80));
+    *(int*)((char*)(t1002) + 4) = (int)((int)0);
+    FUN_00c2e4e0((unsigned int)(t1002));
+    return;
 }
 
 // @ 0x00863b10

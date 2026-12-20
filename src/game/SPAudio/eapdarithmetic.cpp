@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 #include <math.h>
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
@@ -27,16 +28,17 @@ struct t_symbol {
     uint32_t    mHash;    // +0
     const char* mpName;   // +4
 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
+// gensym returns its symbol by value through a hidden pointer (non-POD).
 struct t_symret : t_symbol {
     t_symret() {}
     t_symret(const t_symret& o) { mHash = o.mHash; mpName = o.mpName; }
 };
+__declspec(noinline) t_symret gensym(const char* name)
+{
+    t_symret r;
+    gensym(&r, name);
+    return r;
+}
 }
 }
 }
@@ -44,13 +46,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 enum { A_NULL = 0, A_DEFFLOAT = 5 };
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symret  gensym(const char* s);                                                        // 0xa675f0
 }
 }
 }
@@ -917,7 +912,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 #define MATHOP(cls, name, pfx, size)                                                         \
-    cls = class_new(gensym(name), (void*)pfx##_new, 0, size, 0, A_NULL);              \
+    cls = class_new(gensym(name), (void*)pfx##_new, 0, size, 0, A_NULL); \
     ok &= (cls != 0);                                                                        \
     ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)pfx##_float);                                         \
     class_sethelpsymbol(cls, math_sym);
@@ -931,13 +926,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 t_class* spClipClass = 0;     // 0x1675578
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_symbol* gensym(t_symbol* out, const char* s);                        // 0xa675f0
 }
 }
 }

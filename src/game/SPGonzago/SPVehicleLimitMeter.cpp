@@ -7,6 +7,7 @@
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
+#include "SP/cSPIdentity.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const char   kEditorAllocName[];// 0x013eb430
@@ -48,19 +49,14 @@ struct IRefS {
 struct Civ;
 struct Civ {
 };
-struct ResKey { uint a, b, c; };
-struct cSPUILayout_s00d1_df40 {
-    bool  Init(const ResKey* key, int flag, uint id);  // 0x008120d0
-};
 struct ConnectionDialog {
     void* ctor();                                      // 0x00810000
 };
 struct Wrapper {
-    cSPUILayout_s00d1_df40* mpLayout;                             // +0x04
+    cSPUILayout* mpLayout;                             // +0x04
     cCity*       mpCity;                               // +0x08
 };
 extern "C" int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);   // 0x009399c0
-uint  __cdecl FUN_00b6f0c0(uint id);                // 0x00b6f0c0
 uint  __cdecl SP_ColorRGBToU32(uint rgb);           // 0x00458a40
 extern const char   kEditorAllocName[];// 0x013eb430
 // ---- items of slice s00d1df40 end
@@ -76,7 +72,7 @@ void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
     int b1 = ((cCivilization*)civ)->FUN_00bf0c60(1, -1, -1, 0);
     int a2 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(2);
     int b2 = ((cCivilization*)civ)->FUN_00bf0c60(2, -1, -1, 0);
-    cSPUILayout_s00d1_df40* layout = self->mpLayout;
+    cSPUILayout* layout = self->mpLayout;
     wchar_t buf[32];
     IWin* w;
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256701, 1);
@@ -104,15 +100,15 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
     void* old = wself->mpLayout;
     if (d != old) {
         if (d) ((IRefS*)d)->Slot4();
-        wself->mpLayout = (cSPUILayout_s00d1_df40*)d;
+        wself->mpLayout = (cSPUILayout*)d;
         if (old) ((IRefS*)old)->Slot8();
     }
-    cSPUILayout_s00d1_df40* layout = wself->mpLayout;
-    ResKey key;
-    key.a = 0x996e6398;
-    key.b = 0x0510a95b;
-    key.c = 0x40464100;
-    if (!layout->Init(&key, 1, 0x5b598fa))
+    cSPUILayout* layout = wself->mpLayout;
+    EA::ResourceMan::Key key;
+    key.mInstance = 0x996e6398;
+    key.mType = 0x0510a95b;
+    key.mGroup = 0x40464100;
+    if (!layout->Init(key, 1, 0x5b598fa))
         return false;
     ((cSPUILayout*)layout)->SetParentWin((EA::UTFWin::IWindow*)param_2, 1, 0x5b598fa);
     IWin* w;
@@ -121,7 +117,7 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
         float* r = w->Slot34();
         w->Slot64(-(r[2] - r[0]), 0.0f);
     }
-    uint color = SP_ColorRGBToU32(FUN_00b6f0c0(0x53dbcf1));
+    uint color = SP_ColorRGBToU32((uint)&SP::cSPIdentity::GetIDColor(0x53dbcf1));
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256751, 1); if (w) w->Slot5c(color);
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256752, 1); if (w) w->Slot5c(color);
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256755, 1); if (w) w->Slot5c(color);

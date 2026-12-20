@@ -37,9 +37,8 @@ struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
 struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
     bool CreateToolFromToolID(Key const*, cSPSpaceToolData_s0104_e060**);  // 0x0104e340
 };
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+#include "EA/Messaging/AutoHandler.h"
+#include "EA/Messaging/HandlerHelpers.h"
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s0107c1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -52,13 +51,10 @@ struct Vec3
 struct CNoun;
 struct CTool;
 struct CPlanet;
-struct CInventory;
 struct CIntVector;
 struct CToolManager;
-struct CNounManager;
 struct CUIEventLog;
 struct CSpaceTokenTranslator;
-struct SimGame;
 struct CNoun
 {
     virtual void vfn00();   // slot 0
@@ -86,7 +82,7 @@ struct CTool
     /* 004h */ uint8_t mPad_004[0x7c - 0x04];
     /* 07ch */ uint32_t mField_7c;      // last id used, mirrored to the translator
 };
-struct CInventory
+struct cSPPlayerInventory
 {
 virtual void d00();
 virtual void d01();
@@ -136,17 +132,10 @@ struct CToolManager
 {
     void CollectSpicePile(int nA, CNoun* pNoun);                   // 0x0103fe90 (thiscall, ret 8)
 };
-struct CNounManager
-{
-};
 struct CPlanet
 {
     /* 000h */ uint8_t mPad_000[0x13c];
     /* 13ch */ void*   mField_13c;
-};
-struct SimGame
-{
-    CInventory* GetPlayerInventory();   // 0x00a1ad60
 };
 struct CSpaceTokenTranslator
 {
@@ -169,12 +158,11 @@ struct cWalkAroundInputStrategy
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
-extern "C" SimGame*       SpaceGameGet() throw(...);                          // 0x01002bd0
-CNounManager*  GetNounManager();                        // 0x00b3d300
+extern "C" SP::cSPSimulatorSpaceGame* SpaceGameGet() throw(...);              // 0x01002bd0
 CPlanet*       GetActivePlanet();                       // 0x01021260
 extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
-CUIEventLog* EventLog();                                // 0x00b3d3e0
+static inline CUIEventLog* EventLog() { return (CUIEventLog*)SP::EventLog(); }
 
 // Cross-file definitions, spelled exactly as the files that define them do.
 struct W3 { int x, y, z; };
@@ -275,35 +263,11 @@ using ::AutoRefCount_s0107_b260;
 }
 namespace EA {
 namespace Messaging {
-class IHandler_s0107_b260 {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3)
-};
-}
-}
-namespace EA {
-namespace Messaging {
-class Server_s0107_b260 {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8)
-    virtual void AddHandler(IHandler_s0107_b260* pHandler, uint32_t nMessageId); // +0x24
-};
-}
-}
-namespace EA {
-namespace Messaging {
-void RemoveHandler(Server_s0107_b260* pServer, IHandler_s0107_b260* pHandler, uint32_t* pIds,
-                   uint32_t nIdCount, int32_t nPriority); // 0x00571db0
-}
-}
-namespace EA {
-namespace Messaging {
 class AutoHandler_s0107_b260 {
 public:
-    Server_s0107_b260* mpServer;            // +0x00
-    IHandler_s0107_b260* mpHandler;         // +0x04
-    uint32_t* mpIdArray;         // +0x08
+    EA::Messaging::Server* mpServer;        // +0x00
+    EA::Messaging::IHandler* mpHandler;     // +0x04
+    unsigned int* mpIdArray;       // +0x08
     uint32_t mnIdArrayCount;     // +0x0c
     int32_t mnPriority;          // +0x10
     AutoHandler_s0107_b260()
@@ -312,10 +276,10 @@ public:
     ~AutoHandler_s0107_b260()
     {
         if (mpServer != 0) {
-            Server_s0107_b260* pServer = mpServer;
+            EA::Messaging::Server* pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount,
-                          mnPriority);
+            EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount,
+                                          mnPriority);
         }
     }
 };
@@ -520,7 +484,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 RemoveArtifact(pPlanet->mField_13c, pos, mField_11c->mField_638);
             }
 
-            ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)mField_11c);
+            SP::NounManager()->RemoveNoun((SP::cGameData*)mField_11c);
 
             CNoun* pOld = mField_11c;
             if (pOld != 0)

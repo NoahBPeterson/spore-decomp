@@ -5593,6 +5593,103 @@ void SP::cSPSwatch::OnModelLoad()
     ((ThisCallExterns*)s)->FUN_005f3cf0();
 }
 
+namespace EA { namespace Messaging {
+class Server_s005f_6ae0 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005f_5f20* handler);  // +0x14
+  PV(6) PV(7) PV(8)
+  virtual void AddHandler(IHandler_s005f_5f20* handler, uint32_t messageID);  // +0x24
+  PV(10)
+  virtual void RemoveHandler(IHandler_s005f_5f20* handler, uint32_t messageID, int priority);  // +0x2c
+};
+Server_s005f_6ae0* MessageServer_s005f_6ae0();  // 0x0067dcc0
+} }
+namespace SP {
+struct cSPPaletteInfo_s005f_6ae0 {
+  PV(0)
+  virtual int AddRef();   // +0x04
+  virtual int Release();  // +0x08
+  char pad0c[0x10];
+  cSPPaletteItemRollover_s005f_2780* mRollover;  // +0x14
+};
+class cSPPaletteSwatch_s005f_6ae0 : public cSPSwatch_s005f_5f20 {
+ public:
+  EA::AutoRefCount_s005f_5f20<cSPPaletteInfo_s005f_6ae0> mInfo;  // +0x17c
+  void OnRolloverEnd2();  // 0x005f6ae0
+};
+}
+// @ 0x005f6ae0
+void SP::cSPPaletteSwatch_s005f_6ae0::OnRolloverEnd2()
+{
+  EA::Messaging::Server_s005f_6ae0* server = EA::Messaging::MessageServer_s005f_6ae0();
+  if (server)
+    server->RemoveHandler(this, 0x3150c27, 0xffffd8f1);
+  cSPPaletteItemRollover_s005f_2780* rollover = SwatchManager()->GetSwatchRollover();
+  if (rollover) {
+    if (mInfo->mRollover)
+      rollover = mInfo->mRollover;
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->ResetRollover();
+  }
+  Shutdown();
+}
+
+namespace SP {
+class cLayered_s005f_6b40 {
+ public:
+  PV(0)
+  virtual int AddRef();   // +0x04
+  virtual int Release();  // +0x08
+};
+template <typename T>
+class ModelVec_s005f_6b40 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  void DoDestroyValues(T* first, T* last);
+  ~ModelVec_s005f_6b40() {
+    DoDestroyValues(mpBegin, mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+};
+class cSwatch3DView_s005f_6b40 {
+ public:
+  bool mVisible;                                                                        // +0x00
+  EA::AutoRefCount_s005f_5f20<cLayered_s005f_6b40> mLayeredObject;                       // +0x04
+  ModelVec_s005f_6b40<EA::AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> > mModels;        // +0x08
+  uint32_t pad14, pad18;
+  void* mAnimWorld;                                                                     // +0x1c
+  IWindow_s005f_5f20* mWindow;                                                          // +0x20
+  cSwatchRenderer_s005f_5f20* mRenderer;                                                // +0x24
+  void* mCamera;                                                                        // +0x28
+  cSwatchTexture_s005f_5f20* mTexture;                                                  // +0x2c
+  ~cSwatch3DView_s005f_6b40();                                                          // 0x005f6b40
+};
+}
+// @ 0x005f6b40
+SP::cSwatch3DView_s005f_6b40::~cSwatch3DView_s005f_6b40()
+{
+  if (mRenderer)
+    ((SP::cSwatch3DView_s005f_5f20*)this)->Shutdown();
+  cSwatchTexture_s005f_5f20* texture = mTexture;
+  if (texture)
+    ((cSPUIModelsAndEffectsRenderer*)texture)->Release();
+  SP::cRefVt* camera = (SP::cRefVt*)mCamera;
+  if (camera)
+    camera->Vt4();
+  SP::cRefVt* renderer = (SP::cRefVt*)mRenderer;
+  if (renderer)
+    renderer->Vt4();
+  SP::cRefVt* window = (SP::cRefVt*)mWindow;
+  if (window)
+    window->Vt4();
+  SP::cAnimWorld* animWorld = (SP::cAnimWorld*)mAnimWorld;
+  if (animWorld)
+    animWorld->Release();
+}
+
 // @ 0x005f6bd0
 SP::cSPSwatch::cSPSwatch()
 {
@@ -5702,6 +5799,7 @@ class IWindow_s005f_6df0 {
   virtual void SetShadeColor(uint32_t color);
   PV10_s005f_6df0(w)
   virtual void SetVisible(bool visible);
+  void* GetDrawable();  // 0x0093b6c0
 };
 class IWinProc_s005f_6df0 {
  public:
@@ -5732,6 +5830,10 @@ class Stopwatch_s005f_6df0 {
   int mnUnits;
   float mfStopwatchCyclesToUnitsCoefficient;
   Stopwatch_s005f_6df0(int units, bool bStartImmediately);  // 0x0093a560
+  void Restart();                                // 0x00571e80
+  void Stop();                                   // 0x0093a2e0
+  uint64_t GetElapsedTime() const;               // 0x0093a5e0
+  bool IsRunning() const { return mnStartTime != 0; }
 };
 }  // namespace EA_s005f_6df0
 
@@ -5819,8 +5921,29 @@ class cSPUIRenderTarget_s005f_6df0 {
   virtual void SetVisible(bool visible);
 };
 struct Point2D_s005f_6df0 { float x, y; };
+inline void Interpolate(Point2D_s005f_6df0& cur, const Point2D_s005f_6df0& target, float t) {
+  cur.x = (target.x - cur.x) * t + cur.x;
+  cur.y = (target.y - cur.y) * t + cur.y;
+}
+namespace SPUIHelpers {
+void SetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float alpha);             // 0x00804fc0
+float GetWindowAlpha(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window);                         // 0x00805040
+void SetWindowScale(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, float scale);             // 0x00808210
+void SetWindowSPMaterial(EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window, uint32_t material, int flags);  // 0x00808ad0
+struct Rect { float x1, y1, x2, y2; };
+void GetWindowArea(Rect* area, EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window);               // 0x00805fe0
+}
+float AngleDifference(float a, float b);                       // 0x00699730
+float RotateAngleTowards(float from, float to, float step);    // 0x0069b840
+uint32_t GetAudioContext();                                    // 0x00435e90
+void PlayAudioEvent(uint32_t id, uint32_t context);            // 0x00435ed0
+void SizeViewportToWindowAndRemainOnScreen(void* drawable, EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window,
+                                            float scale, Point2D_s005f_6df0 center);  // 0x005f2390
 struct cSPMatrix3_s005f_6df0 { float m[9]; };
-struct Color_s005f_6df0 { uint8_t b, g, r, a; };
+struct Color_s005f_6df0 {
+  uint8_t b, g, r, a;
+  float GetAlpha() const { return (float)a / 255.0f; }
+};
 class cSwatch3DView_s005f_6df0 {
  public:
   bool mVisible;                                                                                                     // +0x00
@@ -5832,6 +5955,17 @@ class cSwatch3DView_s005f_6df0 {
   EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIRenderTarget_s005f_6df0> mRenderTarget;                                   // +0x28
   EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIModelsAndEffectsRenderer_s005f_6df0> mRenderer;                           // +0x2c
   ~cSwatch3DView_s005f_6df0();  // 0x005f6b40
+  void Update(int deltaTime);  // 0x005f3810
+  void Hide() {
+    if (mLayeredObject) mLayeredObject->SetVisible(false);
+    if (mRenderer) mWindow->SetVisible(false);
+    mVisible = false;
+  }
+  void* GetDrawable() {
+    if (mLayeredObject) return mLayeredObject->GetDrawable();
+    if (mRenderer) return mRenderer.mpObject->GetDrawable();
+    return 0;
+  }
 };
 
 class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s005f_6df0,
@@ -5911,11 +6045,91 @@ class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s
   virtual void OnHide();                       // +0x70
   virtual bool IsShown();                      // +0x74
   void ReleaseModelWindow();                   // 0x005f68a0
+  void Update(int deltaTime);
+  bool IsModelVisible();                                                              // 0x005f2180
+  void LoadModel(const EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0& key);  // 0x005f5b40
+  void OnModelLoad();                                                                 // 0x005f69a0
+  void FrameModel();                                                                  // 0x005f3cf0
 };
 
 // @ 0x005f6df0 ??1cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ
 cSPSwatch_s005f_6df0::~cSPSwatch_s005f_6df0() {
   if (mBaseWindow) ReleaseModelWindow();
+}
+
+// @ 0x005f6f40
+void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
+  if (!mModelWindow || !mBaseWindow) return;
+  m3DView.Update(deltaTime);
+  if (NeedsLayout()) DoLayout();
+  UpdateSwatch(deltaTime);
+
+  float t = (float)(uint32_t)deltaTime * 0.012f;
+  if (t > 1.0f) t = 1.0f;
+
+  Interpolate(mActualViewportCenter, mTargetViewportCenter, t);
+  const float dy = mTargetViewportCenter.y - mActualViewportCenter.y;
+  const float dx = mTargetViewportCenter.x - mActualViewportCenter.x;
+  if (sqrtf(dy * dy + dx * dx) < 1.0f) {
+    mActualViewportCenter.x = mTargetViewportCenter.x;
+    mActualViewportCenter.y = mTargetViewportCenter.y;
+  }
+
+  if (mAllowRotation) {
+    mActualAngle = RotateAngleTowards(mActualAngle, mTargetAngle, AngleDifference(mTargetAngle, mActualAngle) * t);
+  } else {
+    mActualAngle = 0.0f;
+    mTargetAngle = 0.0f;
+  }
+  if (AngleDifference(mActualAngle, mTargetAngle) < 0.01f) mActualAngle = mTargetAngle;
+
+  mActualViewportScale = (mTargetViewportScale - mActualViewportScale) * t + mActualViewportScale;
+  if (fabsf(mActualViewportScale - mTargetViewportScale) < 0.01f) mActualViewportScale = mTargetViewportScale;
+
+  const bool shown = IsShown();
+  if (shown && !mModelLoadStarted && !mModelLoaded && !mNeverLoadModel) {
+    LoadModel(mModelKey);
+    if (mModel && !mAnimatingCreature) mModel->mpWorld->UpdateModel(mModel);
+  }
+  if (mModel && mModel->IsLoaded() && !mModelLoaded) OnModelLoad();
+  if (mModelLoaded && !mHasBeenFramed) FrameModel();
+
+  const bool visible = (IsModelVisible() && shown) ? true : false;
+  if (visible != m3DView.mVisible) {
+    if (visible)
+      OnShow();
+    else
+      OnHide();
+  } else if (mModelWindow) {
+    if (mCurrentWindowAlpha != SPUIHelpers::GetWindowAlpha(mModelWindow)) SPUIHelpers::SetWindowAlpha(mModelWindow, mCurrentWindowAlpha);
+  }
+  if (mHideModelWindow) SPUIHelpers::SetWindowAlpha(mModelWindow, 0.0f);
+
+  UpdateRotation();
+
+  if (mCurrentMaterial != mTargetMaterial) {
+    mCurrentMaterial = mTargetMaterial;
+    if (mModelWindow && !mHideModelWindow) SPUIHelpers::SetWindowSPMaterial(mModelWindow, mCurrentMaterial, 0);
+  }
+  if (*(uint32_t*)&mCurrentShadeColor != *(uint32_t*)&mTargetShadeColor) {
+    *(uint32_t*)&mCurrentShadeColor = *(uint32_t*)&mTargetShadeColor;
+    if (mModelWindow && !mHideModelWindow) mModelWindow->SetShadeColor(*(uint32_t*)&mCurrentShadeColor);
+  }
+  if (mCurrentWindowAlpha != mTargetWindowAlpha) {
+    mCurrentWindowAlpha = mTargetWindowAlpha;
+    if (mModelWindow && !mHideModelWindow) {
+      const float alpha = mCurrentShadeColor.GetAlpha();
+      SPUIHelpers::SetWindowAlpha(mModelWindow, alpha * mCurrentWindowAlpha);
+    }
+  }
+  if (mCurrentModelAlpha != mTargetModelAlpha) {
+    mCurrentModelAlpha = mTargetModelAlpha;
+    if (mTargetModelAlpha != 0.0f) return;
+  } else {
+    if (mCurrentModelAlpha != 0.0f) return;
+    if (!m3DView.mVisible) return;
+  }
+  m3DView.Hide();
 }
 
 class cSPAnimatedSwatch_s005f_6df0 : public cSPSwatch_s005f_6df0 {
@@ -5936,6 +6150,7 @@ class cSPAnimatedSwatch_s005f_6df0 : public cSPSwatch_s005f_6df0 {
 
   cSPAnimatedSwatch_s005f_6df0();
   virtual ~cSPAnimatedSwatch_s005f_6df0();
+  void Update(int deltaTime);
 };
 
 // @ 0x005f7380 ??0cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ
@@ -5946,6 +6161,63 @@ cSPAnimatedSwatch_s005f_6df0::cSPAnimatedSwatch_s005f_6df0()
       mbUnknown198(true),
       mbPaintApplied(false),
       mGlowTimer(0, false) {}
+
+// @ 0x005f7400
+cSPAnimatedSwatch_s005f_6df0::~cSPAnimatedSwatch_s005f_6df0() {}
+
+// @ 0x005f7490
+void SP_s005f_6df0::cSPAnimatedSwatch_s005f_6df0::Update(int deltaTime) {
+  if (!mBaseWindow || !mModelWindow) return;
+  if (m3DView.GetDrawable())
+    SizeViewportToWindowAndRemainOnScreen(m3DView.GetDrawable(), mModelWindow, mActualViewportScale, mActualViewportCenter);
+
+  if (mGlowWindow && mFlashWindow) {
+    if (!mGlowTimer.IsRunning() && mbPlayingGlow) {
+      SPUIHelpers::SetWindowAlpha(mBaseWindow, 0.0f);
+      SPUIHelpers::Rect area;
+      SPUIHelpers::GetWindowArea(&area, mBaseWindow);
+      if ((area.x1 + area.x2) * 0.5f > 0.0f) {
+        mGlowTimer.Restart();
+        PlayAudioEvent(0xfd91ff9d, GetAudioContext());
+      }
+    }
+    if (mGlowTimer.IsRunning()) {
+      const float elapsed = (float)mGlowTimer.GetElapsedTime() * 0.0005f;
+      if (elapsed < 0.5f) {
+        const float u = elapsed * 2.0f;
+        SPUIHelpers::SetWindowAlpha(mBaseWindow, 0.0f);
+        SPUIHelpers::SetWindowAlpha(mGlowWindow, u);
+        SPUIHelpers::SetWindowScale(mGlowWindow, u * u * (1.2f - 0.25f) + 0.25f);
+        SPUIHelpers::SetWindowAlpha(mFlashWindow, 1.0f - u);
+      } else if (elapsed < 1.0f) {
+        const float u = (elapsed - 0.5f) * 2.0f;
+        const float alpha = mCurrentShadeColor.GetAlpha();
+        SPUIHelpers::SetWindowAlpha(mBaseWindow, alpha * u);
+        SPUIHelpers::SetWindowAlpha(mGlowWindow, (1.0f - u) * (1.0f - 0.65f) + 0.65f);
+        SPUIHelpers::SetWindowScale(mGlowWindow, (1.0f - u * u) * (1.2f - 0.9f) + 0.9f);
+        SPUIHelpers::SetWindowAlpha(mFlashWindow, 0.0f);
+      } else {
+        mbPlayingGlow = false;
+        SPUIHelpers::SetWindowAlpha(mBaseWindow, mCurrentShadeColor.GetAlpha());
+        SPUIHelpers::SetWindowAlpha(mGlowWindow, 0.65f);
+        SPUIHelpers::SetWindowScale(mGlowWindow, 0.9f);
+        SPUIHelpers::SetWindowAlpha(mFlashWindow, 0.0f);
+        mGlowTimer.Stop();
+      }
+    }
+  }
+
+  cSPSwatch_s005f_6df0::Update(deltaTime);
+
+  cMWModel_s005f_6df0* model = mModel;
+  if (mpPaintTheme && mpPaintTheme->mpTheme && !mbPaintApplied && model && model->IsLoaded()) {
+    model->mVolatileFlags &= ~2u;
+    model->mVolatileFlags |= 8u;
+    model->mLODMode = 7;
+    mpPaintTheme->mpTheme->Apply(model, model->mpWorld, 0, 0);
+    mbPaintApplied = true;
+  }
+}
 
 }  // namespace SP_s005f_6df0
 }  // namespace mig005f_6df0

@@ -100,11 +100,17 @@ struct cCivModeStrategy {
 };
 }
 
+// @ 0x00cedfe0
+const char* __stdcall FUN_00cedfe0(int) { return "Creates a trade route between player's city and all other cities in the world."; }
+
 // @ 0x00cedff0
 void cCommandToggleShowPaths::Execute(void *args)
 {
     ((SP::cVehicleView *)this)->ToggleShowPaths();  // 0x00e94a00
 }
+
+// @ 0x00cee000
+const char* __stdcall FUN_00cee000(int) { return "Toggle whether or not to show vehicle path-planning paths"; }
 
 // @ 0x00cee010
 void cCommandSetVehicleWeapons::Execute(void *args)
@@ -117,6 +123,9 @@ void cCommandSetVehicleWeapons::Execute(void *args)
         ((void(__cdecl *)(void *))FUN_00cac1a0)(pResult);
     }
 }
+
+// @ 0x00cee050
+const char* __stdcall FUN_00cee050(int) { return "vwep {weapon number} changes all vehicles in game to given weapon"; }
 
 // @ 0x00cee060
 cCityGameCheatManager::~cCityGameCheatManager()

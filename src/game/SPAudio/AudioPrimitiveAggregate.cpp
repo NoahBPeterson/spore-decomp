@@ -7,6 +7,7 @@
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/PrimitiveAggregate.h"
 #include "EA/Audio/ResponseCurve.h"
+#include "EA/Trace/LogReporterVector.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_freeList_6d900;
@@ -200,14 +201,14 @@ struct S106Obj : S106Base0, S106Base1, S106Base2 {
 extern "C" char  g_014426a0;      // 0x014426a0 PA_Agg base vtable
 extern "C" float g_01553084;      // 0x01553084 PAggX default value
 struct IPrimVec_s00a36d60 {
-    void* mpBegin;    // +0x00
-    void* mpEnd;      // +0x04
-    void* mpCapacity; // +0x08
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpBegin;    // +0x00
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpEnd;      // +0x04
+    EA::AutoRefCount<EA::Trace::ILogReporter>* mpCapacity; // +0x08
     void* m0c;        // +0x0c
     void* m10;        // +0x10
     void* m14;        // +0x14
     u8    mBuf[0x28]; // +0x18
-    void  erase(void* first, void* last); // 0x00e25bd0
+    void  push_back(const void* v);   // 0x00a36ce0
 };
 struct PAggX_s00a36d60 {
     void*    vtbl0;      // +0x00
@@ -228,6 +229,18 @@ struct PAggX_s00a36d60 {
     PAggX_s00a36d60(int arg);
 };
 // ---- items of slice s00a36d60 end
+
+// Stand-in view of the aggregate through its second base (object+0x04), used by PushBack.
+struct AggSub_s00a36e80 {
+    void*    vtbl;       // +0x00 (object+0x04)
+    u8       pad1[8];
+    IPrimVec_s00a36d60 mVec;   // +0x0c (object+0x10) 0x40 bytes -> +0x4c
+    bool     mbDirty;    // +0x4c (object+0x50)
+    u8       pad3[7];
+    int      mModify;    // +0x54 (object+0x58)
+
+    void  PushBack(IPrimitive* p);   // 0x00a36e80
+};
 
 // @ 0x00a16a40
 void PAgg::SetEnabled(bool b)
@@ -534,7 +547,8 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
     vtbl0 = &g_01453140;
     vtbl1 = &g_01453124;
     vtbl2 = &g_01453120;
-    void** buf = (void**)((char*)&mVec + 0x18);
+    EA::AutoRefCount<EA::Trace::ILogReporter>* buf =
+        (EA::AutoRefCount<EA::Trace::ILogReporter>*)((char*)&mVec + 0x18);
     mVec.m10 = buf;
     mVec.mpEnd = buf;
     mVec.mpBegin = buf;
@@ -546,7 +560,20 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
     mValue = g_01553084;
     mb64 = false;
     m68 = arg;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    ((::eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, ::eastl::sp_vector_allocator>*)&mVec)->erase(
+        mVec.mpBegin, mVec.mpEnd);
+}
+
+// @ 0x00a36e80
+void AggSub_s00a36e80::PushBack(IPrimitive* p)
+{
+    if (p)
+        p->v00();
+    mVec.push_back((const void*)&p);
+    if (p)
+        p->v04();
+    --mModify;
+    mbDirty = true;
 }
 
 // globals this file uses, with the values the game starts with

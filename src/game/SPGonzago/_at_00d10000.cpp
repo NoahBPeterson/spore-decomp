@@ -7,6 +7,8 @@
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "EA/Allocator/GlobalOperators.h"
@@ -137,7 +139,6 @@ struct cGameData {
 };
 void* __cdecl FUN_0059aed0(float* out, const float* def, void* m); // 0x0059aed0
 int   __cdecl WriteUint32(void* s, const void* p, int n, int f);   // 0x0093aa70
-int   __cdecl ReadInt32(void* s, void* p, int n, int f);           // 0x0093a780
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 typedef void   (__thiscall *VFn1) (void*, void*);
@@ -291,14 +292,10 @@ struct IdVec {                            // grow-able uint32 vector
 };
 extern char g_1654c01;                           // 0x01654c01  game-mode tag
 extern char g_1654c02;                           // 0x01654c02
-void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerrainSphere
 // ---- items of slice s00d1e930 end
 
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_gameModeTribe2;    // 0x01654c02
-struct cGameNounManager_s00d1_f650 {
-    void* GetPlayerTribe();                    // 0x00bfc5f0
-};
 struct cTribe {
     cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
@@ -404,7 +401,7 @@ char cRotationBall::Read(void* stream)
     void* impl = (*(VFnR)VSLOT(stream, 0x20))(stream);
     int tag = 0;
     void* iface = (*(VFnR)VSLOT(impl, 0x18))(impl);
-    ReadInt32(iface, &tag, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)iface, &tag, 1, 0);
     ((cGameData*)this)->Read(stream);
     void* obj = 0;
     (*(VFn2)VSLOT(stream, 0x28))(stream, (void*)0x179c807, &obj);
@@ -796,9 +793,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 {
     uint32_t tag = *(uint32_t*)(param_1 + 8);
 
-    void* terr = SP::NounManager();
-    cTerrainEditor* sphere = (cTerrainEditor*)
-        ((void*(__thiscall*)(void*)) FUN_00f67d90)(terr);
+    SP::cTerrainEditor* terr = (SP::cTerrainEditor*)SP::NounManager();
+    cTerrainEditor* sphere = (cTerrainEditor*)terr->GetCurrentTerrainSphere();
 
     uint32_t foundA = 0;
     uint32_t foundB = 0;
@@ -877,7 +873,7 @@ extern "C" unsigned char F_d1fa20(int* p) throw(...)
     if (p[3] == 4)
         return FUN_00d1f400(p);
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
+        cTribe* tribe = (cTribe*)SP::NounManager()->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) ? 1 : 0;
         case 6:  return tribe->GetToolOfType(5) ? 1 : 0;

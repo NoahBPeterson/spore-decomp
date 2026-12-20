@@ -1201,6 +1201,50 @@ void SP::cPropertyUI::PopulatePropsGrid(unsigned int x)
   if (vec.b && ((int*)vec.b)[-1]) Dealloc81(vec.b);
 }
 
+// @ 0x0081ed10
+void SP::cPropertyUI::ModifyBool(EA::UTFWin::IWindow* window, bool bArray)
+{
+  IW81* w = (IW81*)window;
+  ARC81 btn;
+  ARC81 prop;
+  ARC81 cur;
+  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
+  pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
+  if (!bArray) {
+    btn = w ? w->QI(0x8ed27e7a) : 0;
+    bool bv = (btn.p->GetFlags() & 4) != 0;
+    Variant81 v;
+    v.Assign(&bv);
+    ((PL81*)prop.p)->SetValue(w->GetID(), &v);
+  } else {
+    Variant81* iv = (Variant81*)((PL81*)prop.p)->GetItem(w->GetID());
+    bool* base = (iv->flags & 0x30) ? *(bool**)iv : (iv->typeId ? (bool*)iv : 0);
+    bool* out = base;
+    void* t1;
+    void* t2;
+    char* n = *w->Begin(&t1);
+    if (n != *w->End(&t2)) {
+      do {
+        IW81* c = (IW81*)NODE_ELEM81(n);
+        if (c->GetID()) {
+          cur = (IW81*)NODE_ELEM81(n);
+          btn = cur.p ? cur.p->QI(0x8ed27e7a) : 0;
+          *out++ = (btn.p->GetFlags() & 4) == 4;
+        }
+        n = *(char**)n;
+      } while (n != *w->End(&t2));
+    }
+    Variant81 v;
+    v.f0 = (uint32_t)base;
+    v.f4 = 1;
+    v.f8 = 1;
+    v.flags = 0x22;
+    v.typeId = 1;
+    ((PL81*)prop.p)->SetValue(w->GetID(), &v);
+  }
+  ReloadPropResource();
+}
+
 // @ 0x0081f020
 void PUI81::ProcessToggleButton81(EA::UTFWin::IWindow* w)
 {

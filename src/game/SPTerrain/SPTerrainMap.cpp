@@ -6,6 +6,7 @@
 #include <math.h>
 #include <float.h>
 #include <string.h>
+#include "SP/Accessor.h"
 #include "SP/cCubeMapCoord.h"
 #include "SP/cCubeMapIndex.h"
 #include "SP/cTerrainMapBase.h"
@@ -394,7 +395,6 @@ static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0
 Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern void* EffectsManager();                    // 0x0067ddd0
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
@@ -657,7 +657,7 @@ struct IEffectManager {
 
 static inline IEffect* LookupTerrainEffect(unsigned int key)
 {
-    IEffectManager* mgr = static_cast<IEffectManager*>(EffectsManager());
+    IEffectManager* mgr = reinterpret_cast<IEffectManager*>(SP::EffectsManager());
     return mgr->LookupEffect(key, 0);
 }
 
@@ -1451,6 +1451,108 @@ Vec4f* CCubeQuery::DirToTerrainColor(Vec4f* out, const Vec4f* dir)
     out->z = b;
     out->w = 1.0f;
     return out;
+}
+
+// ---- Terrain-contact helper on the simulator owner (0x00f72e00) ----
+struct Sim_s00f72e00 {
+    char                    m00[0xc];   // +0x00
+    float                   m0c;        // +0x0c
+    float                   m10;        // +0x10
+    float                   m14;        // +0x14
+    cTerrainMap<uint16_t>*  m18;        // +0x18
+
+    char FUN_00f72e00(float param_2, uint32_t param_3, float* param_4, float* param_5, void* param_6, int arg6);
+};
+
+// @ 0x00f72e00
+char Sim_s00f72e00::FUN_00f72e00(float param_2, uint32_t, float* param_4, float* param_5, void* param_6raw, int)
+{
+    Xform* b = static_cast<Xform*>(param_6raw);
+    Vec3f blk;
+    cCubeMapCoord uv;
+    float local_28, local_24, local_20, local_1c, local_18, local_14, local_10, local_8;
+    float fVar2, fVar3, fVar4, fVar5, fVar6;
+
+    fVar5 = param_4[0];
+    fVar6 = param_4[1];
+    fVar4 = param_4[2];
+    fVar3 = fVar6;
+    fVar2 = fVar5;
+    if ((b->flags & 2) != 0) {
+        fVar2 = (b->m[3] * fVar6 + b->m[6] * fVar4) + b->m[0] * fVar5;
+        fVar3 = (b->m[4] * fVar6 + b->m[7] * fVar4) + b->m[1] * fVar5;
+        fVar4 = (b->m[5] * fVar6 + b->m[8] * fVar4) + b->m[2] * fVar5;
+        blk.z = fVar4;
+        local_28 = fVar2;
+        local_24 = fVar3;
+        local_20 = fVar4;
+    }
+    fVar5 = b->scale;
+    blk.x = b->t.x + fVar5 * fVar2;
+    local_14 = (b->t.z + fVar5 * fVar4) + 1e-06f;
+    blk.y = b->t.y + fVar5 * fVar3;
+    fVar4 = sqrtf(blk.x * blk.x + (blk.y * blk.y + local_14 * local_14));
+    fVar6 = fabsf(blk.x);
+    fVar3 = fabsf(blk.y);
+    fVar5 = fabsf(local_14);
+    if ((fVar5 < fVar6) || (fVar5 < fVar3)) {
+        if (fVar3 < fVar6) {
+            uv.mU = (blk.y / blk.x + 1.0f) * 0.5f;
+            uv.mV = (local_14 / fVar6 + 1.0f) * 0.5f;
+            uv.mFace = 2;
+            if (blk.x < 0.0f)
+                uv.mFace = 3;
+        } else {
+            uv.mU = (local_14 / blk.y + 1.0f) * 0.5f;
+            uv.mV = (blk.x / fVar3 + 1.0f) * 0.5f;
+            if (blk.y < 0.0f)
+                uv.mFace = 5;
+            else
+                uv.mFace = 4;
+        }
+    } else {
+        uv.mU = (blk.x / local_14 + 1.0f) * 0.5f;
+        uv.mV = (blk.y / fVar5 + 1.0f) * 0.5f;
+        if (local_14 < 0.0f)
+            uv.mFace = 1;
+        else
+            uv.mFace = 0;
+    }
+    local_10 = m10 * m18->GetFloat(&uv);
+    if (local_10 <= m14)
+        local_10 = m14;
+    param_2 = ((b->heightBias + m0c) + local_10) + param_2;
+    if (fVar4 < param_2) {
+        fVar4 = 1.0f / fVar4;
+        fVar5 = fVar4 * blk.x;
+        fVar6 = fVar4 * blk.y;
+        local_20 = local_14 * fVar4;
+        blk.x = fVar5 * param_2;
+        blk.y = fVar6 * param_2;
+        blk.z = local_20 * param_2;
+        local_8 = local_20;
+        if ((b->scale != 1.0f) || ((b->flags & 6) != 0)) {
+            local_28 = fVar5;
+            local_24 = fVar6;
+            local_1c = blk.x;
+            local_18 = blk.y;
+            local_14 = blk.z;
+            b->InverseTransformPoint(&blk);
+            if ((b->flags & 2) != 0) {
+                fVar5 = (b->m[2] * local_20 + b->m[1] * local_24) + b->m[0] * local_28;
+                fVar6 = (b->m[5] * local_20 + b->m[4] * local_24) + b->m[3] * local_28;
+                local_8 = (b->m[8] * local_20 + b->m[7] * local_24) + b->m[6] * local_28;
+            }
+        }
+        param_4[0] = blk.x;
+        param_4[1] = blk.y;
+        param_4[2] = blk.z;
+        param_5[0] = fVar5;
+        param_5[1] = fVar6;
+        param_5[2] = local_8;
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00f73260
@@ -2343,6 +2445,70 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
 // Names below match the slice spellings; the manifest symbol is fixed by the check.
 typedef unsigned char  u8;
 typedef unsigned short u16;
+typedef unsigned int   u32;
+
+// ---- Simulator compact-vector constructors (vtbl + six zeroed words) ----
+struct SimVecHead_s00f8ee70 {
+    void* m00;      // +0x00  vftable
+    int   m04;      // +0x04
+    int   m08;      // +0x08
+    int   m0c;      // +0x0c
+    int   m10;      // +0x10
+    int   m14;      // +0x14
+    int   m18;      // +0x18
+};
+
+// @ 0x00f8ee70
+extern "C" void* __fastcall FUN_00f8ee70(SimVecHead_s00f8ee70* self)
+{
+    self->m04 = 0;
+    self->m08 = 0;
+    self->m0c = 0;
+    self->m00 = (void*)kTerrainMapFloatVtbl;
+    self->m10 = 0;
+    self->m14 = 0;
+    self->m18 = 0;
+    return self;
+}
+
+// @ 0x00f8ee90
+extern "C" void* __fastcall FUN_00f8ee90(SimVecHead_s00f8ee70* self)
+{
+    self->m04 = 0;
+    self->m08 = 0;
+    self->m0c = 0;
+    self->m00 = (void*)kTerrainMapShortVtbl;
+    self->m10 = 0;
+    self->m14 = 0;
+    self->m18 = 0;
+    return self;
+}
+
+// @ 0x00f8eeb0
+extern "C" void* __fastcall FUN_00f8eeb0(SimVecHead_s00f8ee70* self)
+{
+    self->m04 = 0;
+    self->m08 = 0;
+    self->m0c = 0;
+    self->m00 = (void*)kTerrainMapByteVtbl;
+    self->m10 = 0;
+    self->m14 = 0;
+    self->m18 = 0;
+    return self;
+}
+
+// @ 0x00f8eed0
+extern "C" void* __fastcall FUN_00f8eed0(SimVecHead_s00f8ee70* self)
+{
+    self->m04 = 0;
+    self->m08 = 0;
+    self->m0c = 0;
+    self->m00 = (void*)kTerrainMapVec3Vtbl;
+    self->m10 = 0;
+    self->m14 = 0;
+    self->m18 = 0;
+    return self;
+}
 
 // 4-byte grow helper: allocate n*4 bytes and copy [first,last).
 // @ 0x00f8eef0
@@ -2429,6 +2595,15 @@ static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const 
         self->mpEnd = pNewEnd;
         self->mpCap = pNewData + nNewSize;
     }
+}
+
+struct Vec4_s00f8ef50 { u32* mpBegin; u32* mpEnd; u32* mpCap; };
+
+// @ 0x00f8ef50
+extern "C" void __fastcall FUN_00f8ef50(Vec4_s00f8ef50* self, void*, u32* pos,
+                                         unsigned int n, const u32* pvalue)
+{
+    InsertWords(self, pos, n, *pvalue);
 }
 
 struct Vec2_s00f8f130 { u16* mpBegin; u16* mpEnd; u16* mpCap; };

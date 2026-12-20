@@ -8,6 +8,7 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
@@ -227,7 +228,7 @@ virtual void j0();
 virtual void j1();
 virtual void j2();
 virtual void j3();
-    virtual bool BeginJob(cJob** pOut);      // slot 4  / +0x10
+    virtual bool BeginJob(SP::cJob** pOut);  // slot 4  / +0x10
 virtual void j5();
 virtual void j6();
 virtual void j7();
@@ -391,7 +392,7 @@ Job6B::~Job6B()
 // @ 0x006b4490
 bool Job6B::Prepare(JobCtx6* c)
 {
-  void* data = ((void*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
+  unsigned char* data = ((unsigned char*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
   m50 = strm.Size();
   m54 = 0;
   m48 = 0;
@@ -409,7 +410,7 @@ bool Job6B::Prepare(JobCtx6* c)
       if (a) {
         svc = a;
         if (a->Check(&m10, m50))
-          ok = a->Pack(data, m50, &m48, &m4c, &m54) != 0;
+          ok = ((EA::ResourceMan::DatabasePackedFile*)a)->ShouldRecordBeCompressed(data, m50, (void*&)m48, m4c, m54) != 0;
       }
     }
     if (!svc && m1c.p) {
@@ -612,10 +613,10 @@ bool JobBaseB::Complete()
         return true;
     JobMgr* mgr = (JobMgr*)SP::GetJobManager();
     mgr->Lock();
-    cJob* job1 = 0;
+    SP::cJob* job1 = 0;
     if (!mgr->BeginJob(&job1)) {
         if (job1)
-            ((SP::cJob*)job1)->Release();
+            job1->Release();
         mgr->Unlock();
         return false;
     }
@@ -628,37 +629,37 @@ bool JobBaseB::Complete()
     else
         pair = false;
     if (pair) {
-        cJob* job2 = 0;
+        SP::cJob* job2 = 0;
         if (!mgr->BeginJob(&job2)) {
             if (job2)
-                ((SP::cJob*)job2)->Release();
+                job2->Release();
             if (job1)
-                ((SP::cJob*)job1)->Release();
+                job1->Release();
             mgr->Unlock();
             return false;
         }
         job2->mThreadAffinity = 0x80000000;
-        job2->mpCallback = (void*)&FUN_006b4710;
+        job2->mpCallback = &FUN_006b4710;
         job2->mpCallbackData = self;
-        job2->SetResult(self);
-        ((SP::cJob*)job1)->AddDependency((SP::cJob*)job2);
+        ((cJob*)job2)->SetResult(self);
+        job1->AddDependency(job2);
         job1->mThreadAffinity = 4;
-        job1->mpCallback = (void*)&FUN_006b4720;
+        job1->mpCallback = &FUN_006b4720;
         job1->mpCallbackData = self;
-        job1->SetResult(self);
-        job2->GetStatus();
+        ((cJob*)job1)->SetResult(self);
+        job2->Resume();
         if (job2)
-            ((SP::cJob*)job2)->Release();
+            job2->Release();
     } else {
         job1->mThreadAffinity = 4;
-        job1->mpCallback = (void*)&FUN_006b4b50;
+        job1->mpCallback = &FUN_006b4b50;
         job1->mpCallbackData = self;
-        job1->SetResult(self);
+        ((cJob*)job1)->SetResult(self);
     }
-    FUN_006b47a0(job1);
-    job1->GetStatus();
+    FUN_006b47a0((cJob*)job1);
+    job1->Resume();
     if (job1)
-        ((SP::cJob*)job1)->Release();
+        job1->Release();
     mgr->Unlock();
     return true;
 }

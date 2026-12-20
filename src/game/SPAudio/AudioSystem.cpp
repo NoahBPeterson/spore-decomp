@@ -343,6 +343,7 @@ struct AR {
         return *this;
     }
 };
+// @ 0x00a22580  AR::operator= (out of line instance emitted by taking its address)
 AR& (AR::*g_arAssign)(const AR&) = &AR::operator=;
 struct RefBaseA22 {
     virtual void v0();
@@ -5839,6 +5840,89 @@ int __cdecl WorkerThread(WorkerCtx* self)
     return 0;
 }
 
+// ---------------------------------------------------------------------------
+// Property list / shared holder / manager helpers (slice s00a22220)
+// ---------------------------------------------------------------------------
+extern "C" char g_13ebcdc[];   // PropBaseA22 vtable, 0x013ebcdc
+extern "C" char g_1452aac[];   // PropListA22 vtable, 0x01452aac
+struct PropBaseA22 {
+    void* vt;
+    volatile long rc;
+    PropBaseA22() { vt = g_13ebcdc; _InterlockedExchange(&rc, 0); }
+};
+#pragma pack(push, 4)
+struct PropValA22 {
+    u32    f14, f18, f1c;
+    double d20;
+    PropValA22() : d20(0.0) { f14 = 0; f18 = 0; }
+};
+#pragma pack(pop)
+struct PropListA22 : PropBaseA22 {
+    u32    f08, f0c, f10;
+    PropValA22 val;
+    u32    f28;
+    PropListA22();
+};
+
+namespace EA { namespace Trace {
+class ITracerBase {
+public:
+    virtual ~ITracerBase() {}
+};
+} }
+struct SharedHolder : EA::Trace::ITracerBase {
+    u32       mUnidentified[9];   // +0x04 .. +0x27
+    SharedRef mShared;            // +0x28
+};
+SharedHolder gSharedHolder;       // forces the implicit ~SharedHolder (0x00a22b20) into the vtable
+
+template<class T> struct AutoRef {
+    T* p;
+    AutoRef() : p(0) {}
+    AutoRef(T* q) : p(q) { if (p) p->AddRef(); }
+    ~AutoRef() { if (p) p->Release(); }
+};
+
+struct IRC {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct IZ : IRC {
+    virtual void z2(); virtual bool Ready();                  // +0xc
+    virtual void z4(); virtual void z5(); virtual void z6(); virtual void z7();
+    virtual void z8(); virtual void z9(); virtual void z10();
+    virtual void SetOwner(IRC* r);                            // +0x2c
+    virtual void z12(); virtual void z13(); virtual void z14(); virtual void z15();
+    virtual void SetKey(int k);                               // +0x40
+    virtual void z17(); virtual void z18(); virtual void z19();
+    virtual void SetId(int id);                               // +0x50
+};
+struct Mgr {
+    void** vt;
+    u8   pad04[0x95 - 4];
+    u8   paused;                                              // +0x95
+    u8   pad96[0x157438 - 0x96];
+    SNode soundList;                                          // +0x157438
+
+    bool SetPaused(int a, bool b);
+    bool AttachEffect(int key, int id, IRC* ref, IZ** out);
+    bool FindObject2(int a, IZ** out, int c);
+    bool FindByName(Snd* self, Snd** out);
+    bool PickBest(int a, int b, bool onlyActive, Snd** out);
+    bool PickNearest(int a, int b, bool onlyActive, Snd** from, Snd** out);
+};
+
+typedef bool (__thiscall* SndFlagFn)(Snd*, int, int);
+typedef void (__thiscall* SndSetFn)(Snd*, bool, int, float, int);
+typedef void (__thiscall* SndFn80)(Snd*, int, int);
+typedef float (__thiscall* SndFloatFn)(Snd*);
+typedef void (__thiscall* SndAddRef)(Snd*);
+
+struct ISvc_s00a22fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual bool Lookup(Query*, AutoRef<IZ>*, int, int, int, int);   // +0xc
+};
+
 // @ 0x00a22b00
 int __stdcall MakeKeyPair(int* out, int)
 {
@@ -5848,6 +5932,8 @@ int __stdcall MakeKeyPair(int* out, int)
     }
     return 2;
 }
+
+// @ 0x00a22b20  SharedHolder::~SharedHolder (implicit; emitted through gSharedHolder's vtable)
 
 // @ 0x00a22b90
 bool __stdcall LoadShared(IStream_* stream, Item* item, int, int)
@@ -5877,6 +5963,169 @@ bool __stdcall LoadShared(IStream_* stream, Item* item, int, int)
         }
     }
     return ok;
+}
+
+// @ 0x00a22cf0
+PropListA22::PropListA22() : f08(0), f0c(0), f10(0), f28(0)
+{
+    vt = g_1452aac;
+}
+
+// @ 0x00a22d50
+bool Mgr::SetPaused(int a, bool b)
+{
+    if (b) {
+        if (paused != 0)
+            return false;
+    } else {
+        if (paused == 0)
+            return false;
+    }
+    paused = b;
+    Snd* s   = Snd::FromNode(soundList.next);
+    Snd* end = Snd::FromNode(&soundList);
+    while (s != end) {
+        VCALL(SndSetFn, s, 0x1c)(s, b, 0, -1.0f, 1);
+        if (!s->Check())
+            VCALL(SndFn80, s, 0x80)(s, 3, a);
+        s = Snd::FromNode(s->node.next);
+    }
+    return true;
+}
+
+// @ 0x00a22df0
+bool Mgr::AttachEffect(int key, int id, IRC* ref, IZ** out)
+{
+    void* existing = VCALL(void* (__thiscall*)(Mgr*, int), this, 0x1d4)(this, id);
+    IRC* nullRef = 0;
+    if (existing != nullRef)
+        return false;
+    AutoRef<IRC> r(ref);
+    if (r.p == 0)
+        VCALL(void (__thiscall*)(Mgr*, int, AutoRef<IRC>*, int), this, 0x138)(this, key, &r, 0x21407ee);
+    AutoRef<IZ> z;
+    if (!VCALL(bool (__thiscall*)(Mgr*, AutoRef<IZ>*), this, 0x1b0)(this, &z))
+        return false;
+    z.p->SetOwner(r.p);
+    z.p->SetKey(key);
+    z.p->SetId(id);
+    if (!z.p->Ready())
+        return false;
+    if (out) {
+        z.p->AddRef();
+        *out = z.p;
+    }
+    return true;
+}
+
+// @ 0x00a22fa0
+bool __stdcall FindObject(int a, IZ** out, int c)
+{
+    Query q;
+    q.key = 0x2b9f662;
+    q.c = c;
+    q.a = a;
+    AutoRef<IZ> r;
+    ISvc_s00a22fa0* svc = (ISvc_s00a22fa0*)GetObjectError();
+    if (r.p) {
+        IZ* old = r.p;
+        r.p = 0;
+        old->Release();
+    }
+    if (!svc->Lookup(&q, &r, 0, 0, 0, 0))
+        return false;
+    if (out) {
+        r.p->AddRef();
+        *out = r.p ? (IZ*)((char*)r.p + 0x14) : 0;
+    }
+    return true;
+}
+
+// @ 0x00a23090
+bool Mgr::FindObject2(int a, IZ** out, int c)
+{
+    Query q;
+    q.key = 0x2b9f662;
+    q.c = c;
+    q.a = a;
+    AutoRef<IZ> r;
+    if (!VCALL(bool (__thiscall*)(Mgr*, Query*, AutoRef<IZ>*), this, 0x18c)(this, &q, &r))
+        return false;
+    if (out) {
+        r.p->AddRef();
+        *out = r.p ? (IZ*)((char*)r.p + 0x14) : 0;
+    }
+    return true;
+}
+
+// @ 0x00a23160
+bool Mgr::FindByName(Snd* self, Snd** out)
+{
+    if (out == 0)
+        return false;
+    Snd* s   = Snd::FromNode(soundList.next);
+    Snd* end = Snd::FromNode(&soundList);
+    while (s != end) {
+        if (s != self) {
+            if (VCALL(bool (__thiscall*)(Snd*, Snd*), self, 0xc4)(self, s)) {
+                VCALL(SndAddRef, s, 0)(s);
+                *out = s;
+                return true;
+            }
+        }
+        s = Snd::FromNode(s->node.next);
+    }
+    return false;
+}
+
+// @ 0x00a231e0
+bool Mgr::PickBest(int a, int b, bool onlyActive, Snd** out)
+{
+    double best = 1000000000000.0;
+    Snd* found = 0;
+    Snd* s   = Snd::FromNode(soundList.next);
+    Snd* end = Snd::FromNode(&soundList);
+    while (s != end) {
+        if ((!onlyActive || !VCALL(SndFlagFn, s, 0x20)(s, -1, 0)) &&
+            *(int*)((char*)s + 0x38) == a && *(int*)((char*)s + 0x3c) != b) {
+            double d = VCALL(SndFloatFn, s, 0x4c)(s);
+            if (!(d >= best)) {
+                best = d;
+                found = s;
+            }
+        }
+        s = Snd::FromNode(s->node.next);
+    }
+    if (found && out) {
+        VCALL(SndAddRef, found, 0)(found);
+        *out = found;
+    }
+    return found != 0;
+}
+
+// @ 0x00a232a0
+bool Mgr::PickNearest(int a, int b, bool onlyActive, Snd** from, Snd** out)
+{
+    Snd* s = *from;
+    Snd* found = 0;
+    float best = 0.0f;
+    Snd* end = Snd::FromNode(&soundList);
+    while (s != end) {
+        if ((!onlyActive || !VCALL(SndFlagFn, s, 0x20)(s, -1, 0)) &&
+            *(int*)((char*)s + 0x38) == a && *(int*)((char*)s + 0x3c) != b) {
+            float d = VCALL(SndFloatFn, s, 0x84)(s);
+            if (best < d) {
+                best = d;
+                found = s;
+            }
+        }
+        s = Snd::FromNode(s->node.next);
+    }
+    if (found && out) {
+        VCALL(SndAddRef, found, 0)(found);
+        *out = found;
+    }
+    return found != 0;
 }
 
 // @ 0x00a23360
@@ -8103,31 +8352,63 @@ bool Sys_s00a2_90b0::UnregisterKey(void* key)
     return true;
 }
 
-// 0x00a291b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a291b0/s00a291b0.cpp
-void Sys_s00a2_90b0::ClearUnregTable()
+// @ 0x00a291b0
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+};
+struct C_00a24480 { int FUN_00a24480(unsigned int, unsigned int); };
+
+extern "C" void __fastcall FUN_00a291b0(char* self, int edx_unused)
 {
-    HTable_s00a2_90b0* t = &mUnregTable;
-    HNode** bucket = (HNode**)t->mpBuckets;
-    HNode* node = *bucket;
-    if (!node) {
-        ++bucket;
-        while (!*bucket)
-            ++bucket;
-        node = *bucket;
-    }
-    HNode* end = (HNode*)t->mpBuckets[t->mnBuckets];
-    while (node != end) {
-        ((Obj_s00a2_90b0*)node->value)->v05();
-        node = node->next;
-        if (!node) {
-            ++bucket;
-            while (!*bucket)
-                ++bucket;
-            node = *bucket;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1017;
+    int t1018;
+    int t1019;
+    t1005 = (int)(*(int*)((char*)((int)(self)) + 5112));
+    t1006 = (int)(*(int*)((char*)(t1005)));
+    if (t1006 == (int)0) {
+        t1005 = (int)(t1005 + (int)4);
+        if ((int)*(int*)((char*)(t1005)) == t1006) {
+            do {
+                t1005 = (int)(t1005 + (int)4);
+            } while ((int)*(int*)((char*)(t1005)) == (int)0);
         }
+        t1006 = (int)(*(int*)((char*)(t1005)));
     }
-    t->FreeBuckets(t->mpBuckets, t->mnBuckets);
-    t->mnElements = 0;
+    t1007 = (int)(*(int*)((char*)((int)(self)) + 5116));
+    t1008 = (int)((int)(self) + (int)5108);
+    t1009 = (int)(*(int*)((char*)(t1008) + 4));
+    t1010 = (int)(*(int*)((char*)(t1009) + (t1007)*4));
+    if (t1006 != t1010) {
+        do {
+            t1011 = (int)(*(int*)((char*)(t1006) + 4));
+            ((il2c_vc0*)(t1011))->s5();
+            t1006 = (int)(*(int*)((char*)(t1006) + 8));
+            if (t1006 == (int)0) {
+                do {
+                    t1006 = (int)(*(int*)((char*)(t1005) + 4));
+                    t1005 = (int)(t1005 + (int)4);
+                } while (t1006 == (int)0);
+            }
+        } while (t1006 != t1010);
+    }
+    t1017 = (int)(*(int*)((char*)(t1008) + 8));
+    t1018 = (int)(*(int*)((char*)(t1008) + 4));
+    t1019 = (int)(t1008);
+    ((C_00a24480*)(t1019))->FUN_00a24480((unsigned int)(t1018), (unsigned int)(t1017));
+    *(int*)((char*)(t1008) + 12) = (int)((int)0);
+    return;
 }
 
 // @ 0x00a29230
@@ -8570,6 +8851,24 @@ int SmallStubs::GetOrInsert(int* key)
     Insert(inserted, &k, tag);
     return inserted[0] + 4;
 }
+
+// @ 0x00a2a210 ??0?$FixedHashMap@$0MI@$0M@$0MJ@U?$HashTable@$0MI@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<200, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a310 ??0?$FixedHashMap@$0JMEA@$0M@$0PKB@U?$HashTable@$0JMEA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<40000, 12, 4001>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a410 ??0?$FixedHashMap@$09$0M@$0L@U?$HashTable@$09$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<10, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a570 ??0?$FixedHashMap@$0DOI@$07$0DOJ@U?$HashTable@$0DOI@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<1000, 8>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a670 ??0?$FixedHashMap@$0GE@$07$0GF@U?$HashTable@$0GE@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<100, 8>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a770 ??0?$FixedHashMap@$0CHBA@$0M@$0DOJ@U?$HashTable@$0CHBA@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<10000, 12, 1001>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a2a870 ??0?$FixedHashMap@$0GE@$0M@$0GF@U?$HashTable@$0GE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
 template FixedHash::FixedHashMap<100, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);

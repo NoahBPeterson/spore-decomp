@@ -3,27 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern int  spSendGameClass;              // 0x0166eeec
 
 // ---- items of slice s00a3ec00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int  spSendGameClass;              // 0x0166eeec
-namespace EA {
-namespace Audio {
-namespace Eapd {
-int*  __cdecl gensym(void* out, const void* name);                                   // 0x00a675f0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-int   __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
-                        int size, int a6, int a7, int a8);                           // 0x00a48ea0
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -39,14 +25,14 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv);  // 0x00a
 
 // @ 0x00a3f000
 extern "C" bool SendGame_Register(void) throw(...)
-{    int buf[2];
-    int* p = EA::Audio::Eapd::gensym(buf, "sendgame");   // "sendgame"
-    int cls = EA::Audio::Eapd::class_new((void*)p[0], (void*)p[1],
-                                         (void*)sendgame_new, 0, 0x30, 0, 6, 0);
-    spSendGameClass = cls;
+{    EA::Audio::Eapd::t_symbol sym;
+    EA::Audio::Eapd::t_symbol* p = EA::Audio::Eapd::gensym(&sym, "sendgame");   // "sendgame"
+    union { int i; EA::Audio::Eapd::t_class* pClass; } cls;
+    cls.pClass = EA::Audio::Eapd::class_new(*p, (void*)sendgame_new, 0, 0x30, 0, 6, 0);
+    spSendGameClass = cls.i;
     bool ok = spSendGameClass != 0;
     ok &= 1;
-    bool r = EA::Audio::Eapd::FUN_00a47f90((void*)cls, (void*)sendgame_anything);
+    bool r = EA::Audio::Eapd::FUN_00a47f90((void*)cls.i, (void*)sendgame_anything);
     r &= ok;
     return r;
 }

@@ -11,6 +11,7 @@
 #include "SP/cObjectDatabase.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/cEmpire.h"
 #include "SP/cMarker.h"
@@ -27,6 +28,7 @@ using SP::cSpatialObject;
 #include "SP/GonzagoSystems.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/MathHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef cSPVector3 Vector3;
 struct Elem44;
@@ -114,7 +116,6 @@ inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.
 struct PodVec3 {    // trivially copyable (integer-register copies)
     float x, y, z;
 };
-struct cRandomGlobal { float RandomDouble(); };        // 0x009360d0 (thiscall)
 struct cRoad
 {
     void RemoveInt(int value);
@@ -340,7 +341,7 @@ virtual void v17();
 // ---- items of slice s00c41360 end
 
 // ---- items of slice s00c41dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
+struct Vec3 : RwVector3 { };
 float SegmentDistance(const Vec3* p, const Vec3* a, const Vec3* b);
 // ---- items of slice s00c41dc0 end
 
@@ -810,7 +811,6 @@ struct SteeringData {       // SP::tSteeringData
 };
 
 extern float kEpsilon;      // 0x013ec4b8 (1e-8)
-Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);                     // 0x00449c20
 float __cdecl PointSegmentDistance(const Vec3* p, const Vec3* a, const Vec3* b, int* region); // 0x00698ca0
 float __cdecl Dot3(const Vec3* a, const Vec3* b);                             // 0x00455cc0
 
@@ -835,7 +835,7 @@ inline float DotVec(const Vec3& a, const Vec3& b)
 inline Vec3 Normalized(const Vec3& v)
 {
     Vec3 o;
-    normalized_safe(&o, &v);
+    SP::normalized_safe(&o, &v);
     return o;
 }
 
@@ -969,8 +969,7 @@ extern "C" float g_13ec480;
 extern "C" float g_1486374;
 extern "C" float g_13eb8c8;
 extern "C" float g_1485ac0;
-struct RandomLCG { double RandomDoubleUniform(); };   // 0x009360d0
-extern "C" RandomLCG g_167ec50;
+extern "C" EA::Random::RandomLinearCongruential g_167ec50;
 struct C_00c89630 { void FUN_00c89630(); };
 struct C_00ac14d0 { void FUN_00ac14d0(); };
 struct BigObj {
@@ -1036,10 +1035,8 @@ struct il2c_vc1 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual int s6();
 };
-struct C_00692900 { int FUN_00692900(unsigned int); };
 struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
 struct C_00b48e40 { void FUN_00b48e40(unsigned int, unsigned int); };
-struct C_00c88a90 { void FUN_00c88a90(unsigned int); };
 typedef int (__cdecl* Fun00c42310)(IdLookupSource*);
 // ---- items of slice s00c448a0 end
 
@@ -1094,11 +1091,11 @@ bool Loco::Within(float a, float b)
 }
 
 // @ 0x00c420f0
-extern "C" float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b) throw(...)
+extern "C" float __cdecl FUN_00c420f0(EA::Random::RandomLinearCongruential* r, float a, float b) throw(...)
 {
-    float r1 = r->RandomDouble();
-    float r2 = r->RandomDouble();
-    float r3 = r->RandomDouble();
+    float r1 = r->RandomDoubleUniform();
+    float r2 = r->RandomDoubleUniform();
+    float r3 = r->RandomDoubleUniform();
     return (r3 + r2 + r1) * (b - a) * g_OneThird + a;
 }
 
@@ -1317,8 +1314,8 @@ OutVec* __stdcall EvaluateForces(OutVec* out, SteeringData* sd)
                     if (region == 0) {
                         SVec ab = Sub3(b, a);
                         Vec3 n1, n2;
-                        Vec3* p1 = normalized_safe(&n1, &a);
-                        Vec3* p2 = normalized_safe(&n2, &ab);
+                        RwVector3* p1 = SP::normalized_safe(&n1, &a);
+                        RwVector3* p2 = SP::normalized_safe(&n2, &ab);
                         v.x = (p2->y * p1->z - p2->z * p1->y) * dist;
                         v.y = (p1->x * p2->z - p2->x * p1->z) * dist;
                         v.z = (p2->x * p1->y - p1->x * p2->y) * dist;
@@ -1976,7 +1973,7 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
 }
 
 // @ 0x00c448a0
-extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, int a4)
+extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObjectDatabaseOStream* a4)
 {
     int t1003;
     int t1004;
@@ -2013,11 +2010,11 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, int a4)
     t1028 = (int)((int)&v_l2584);
     FUN_0093aa70((void*)(t1025), (const void*)(t1028), (unsigned int)1, (int)0);
     t1032 = (int)((int)(t1003));
-    ((C_00c88a90*)(t1032))->FUN_00c88a90((unsigned int)((int)(a4)));
+    ((SP::cSpatialObject*)(t1032))->SP::cSpatialObject::Write(*a4);
     t1036 = (int)((int)&v_l2580);
     ((C_00692f90*)(t1036))->FUN_00692f90((unsigned int)(t1003), (unsigned int)((int)g_01574258), (unsigned int)27790630);
     t1040 = (int)((int)&v_l2580);
-    ((C_00692900*)(t1040))->FUN_00692900((unsigned int)((int)(a4)));
+    ((SP::cVarListSerializer*)(t1040))->Serialize(*a4);
     return;
 }
 

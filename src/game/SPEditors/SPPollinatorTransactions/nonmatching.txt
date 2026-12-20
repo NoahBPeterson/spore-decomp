@@ -1,5 +1,6 @@
 # va  diff-bytes  reason
 00617010 235 regalloc: cTxThumbnail::ConstructRequest complete; retail keeps the feed doc in ebx and the entry begin pointer in edi (mov edi,[ebx+0x64]; sub edi,[ebx+0x60], then add ecx,[ebx+0x60] for the entry); cl 15 keeps the doc in eax and recomputes [eax+0x60], so every register shifts and the end pointer is loaded first. A named `char* begin` local produced the same bytes. flags: /O2 /MD /Gy /TP
+00617130  623  frame: cFeedAssetTx::HandleResult; complete; dir/ok live in different registers and our frame is 0x14 where retail's is 0x18 (one 4-byte slot missing).
 006175c0 345 RemoveFeedFromAll (cdecl, hash-set walk): complete; iterator/begin() register choice and key zero-init scheduling differ flags: /O2 /MD /Gy /TP /GS-
 006181c0 104 YouTubeAuthentication ConstructRequest: complete; vptr reload/register assignment around the AddField vcalls (shared Release tail) flags: /O2 /MD /Gy /TP
 006184c0 112 YouTubeVideoURL ConstructRequest: same shape as 006181c0 (multipart body) flags: /O2 /MD /Gy /TP

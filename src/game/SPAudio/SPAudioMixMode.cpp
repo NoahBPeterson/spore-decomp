@@ -5,6 +5,7 @@
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 #include <intrin.h>
 #include <string.h>
 #include <stddef.h>
@@ -14,6 +15,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cObstacleManager.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameNounManagerHelpers.h"
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -99,15 +101,10 @@ struct Server;
 Server* GetServer();                                                                  // 0x00883860
 extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
-void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
-void* GetPlayerEmpire();                                                              // 0x01021300
 extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
-struct PackedFileRef {
-    u32 GetAccessFlags();   // 0x00ff0420
-};
 struct DbHandleRef {
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
@@ -669,11 +666,11 @@ void Prim::Update0(float dt, u32 id)
     void* app = SP::App();
     if (vt::call0<u32>(app, 0x38) != 0x1654c05)
         return;
-    LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
+    LivingUniverse* lu = (LivingUniverse*)::SP::GetActiveStarID();
     if (lu == 0)
         return;
     void* avatar = ((SP::cGameNounManager*)lu->mpNounMgr)->GetAvatar();
-    EmpireObj* empire = (EmpireObj*)GetPlayerEmpire();
+    EmpireObj* empire = (EmpireObj*)::SP::GetPlayerEmpire();
     void* owner = empire->mpAvatar;
     bool isOwner = (avatar == owner);
     *(bool*)&this->m24 = isOwner;
@@ -711,6 +708,49 @@ Prim* Prim::Ctor0()
     p->m34 = 0;
     p->m44 = *(float*)&kFiveFloat;
     return p;
+}
+
+// lifted by il2c_lift + l2c_search (ref@t1003); CI scorer MATCH; corpus status nonmatching/residual
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01486110[];
+extern "C" unsigned char g_0148737c[];
+extern "C" unsigned char g_0148738c[];
+extern "C" unsigned char g_01487a48[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+
+// @ 0x00ea55b0
+extern "C" int __fastcall FUN_00ea55b0(char* self, int edx_unused)
+{
+    float t1001;
+    int t1003;
+    int t1004;
+    float t1005;
+    int t1006;
+    t1001 = (float)((float)0);
+    t1003 = (int)((int)(self));
+    int& t1003_r = t1003;
+    *(int*)((char*)(t1003_r) + 4) = (int)((int)g_013eb384);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013ef094);
+    t1004 = (int)((int)0);
+    *(int*)((char*)(t1003_r) + 12) = (int)(t1004);
+    *(float*)((char*)(t1003_r) + 20) = (float)(t1001);
+    t1005 = (float)((float)(*(float*)g_01486110));
+    *(unsigned char*)((char*)(t1003_r) + 16) = (unsigned char)((int)1);
+    *(int*)((char*)(t1003_r) + 24) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 28) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 32) = (int)(t1004);
+    *(int*)((char*)(t1003_r)) = (int)((int)g_0148738c);
+    *(int*)((char*)(t1003_r) + 4) = (int)((int)g_0148737c);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_01487a48);
+    t1006 = (int)((int)g_01667bac);
+    *(int*)((char*)(t1003_r) + 36) = (int)(t1006);
+    *(int*)((char*)(t1003_r) + 40) = (int)(t1006);
+    *(int*)((char*)(t1003_r) + 44) = (int)((int)g_01667bad);
+    *(int*)((char*)(t1003_r) + 52) = (int)(t1004);
+    *(float*)((char*)(t1003_r) + 68) = (float)(t1005);
+    return (int)(t1003_r);
 }
 
 // @ 0x00ea5650
@@ -1046,7 +1086,8 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((PackedFileRef*)((CmdQueue*)(size_t)h)->BeginRead())->GetAccessFlags();
+            u32 flags = ((::EA::ResourceMan::DatabasePackedFile*)((CmdQueue*)(size_t)h)->BeginRead())
+                          ->::EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);

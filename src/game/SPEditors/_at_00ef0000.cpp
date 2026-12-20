@@ -786,6 +786,7 @@ extern "C" void* __fastcall FUN_00f391c0_r(void*);                              
 extern "C" void  __fastcall FUN_00ec4650_f(void*);                                    // 0xec4650 (thiscall, no args)
 extern "C" int   __fastcall FUN_00ff3f00_f(void*);                                    // 0xff3f00 (thiscall, no args)
 extern "C" int   __cdecl LAB_00ef2330(void);                                          // 0xef2330
+extern "C" void  __fastcall FUN_00ec51a0_f(void*);                                    // 0xec51a0 (thiscall, no args)
 namespace SP { void* __cdecl GonzagoPhysics(void); }        // 0xb3d310
 extern "C" void* __cdecl GetController_00675250(void) throw(...);        // 0x675250  AchievementsController
 extern "C" void* __cdecl FUN_0067dcd0(void);        // 0x67dcd0  GetManager
@@ -911,6 +912,7 @@ struct cSim {
     void FUN_00ef1ca0(void);                 // 0xef1ca0
     void FUN_00ef1e00(void);                 // 0xef1e00
     u8   FUN_00ef2370(int);                 // 0xef2370
+    u8   FUN_00ef24d0(void);                 // 0xef24d0
     u8   FUN_00ef25a0(void);                 // 0xef25a0
 };
 #define SETREF(slotExpr, sz, nm, ctor, suboff, addoff, reloff)                          \
@@ -5001,6 +5003,41 @@ u8 cSim::FUN_00ef2370(int unused)
     return 1;
 }
 
+// @ 0x00ef24d0
+u8 cSim::FUN_00ef24d0(void)
+{
+    char* self = (char*)this;
+    void* h = *(void**)(self + 0x94);
+    if (h) {
+        *(void**)(self + 0x94) = 0;
+        RemoveHandler(h, *(int*)(self + 0x98), *(int*)(self + 0x9c), *(int*)(self + 0xa0), *(int*)(self + 0xa4));
+    }
+    void* ms = FUN_0067dcc0();
+    VFN(ms, 0x30, TC_viii)(ms, (int)&LAB_00ef2330, 0x212d3e7, 0xffffd8f1);
+    void* a = StatusDisplay();
+    void* b = VFN(a, 0x20, TC_p)(a);
+    VFN(b, 0x20, TC_vp)(b, *(void**)(self + 0x7c));
+    if (*(void**)(self + 0x7c)) {
+        void* r = *(void**)(self + 0x7c);
+        *(void**)(self + 0x7c) = 0;
+        VFN(r, 8, TC_v)(r);
+    }
+    FUN_00ec51a0_f(*(void**)(self + 0x1c));
+    if (*(void**)(self + 0x1c)) {
+        void* r = *(void**)(self + 0x1c);
+        *(void**)(self + 0x1c) = 0;
+        VFN(r, 8, TC_v)(r);
+    }
+    void* mgr = FUN_0067dcd0();
+    VFN(mgr, 0x44, TC_vpii)(mgr, 0, G_16c7b30, 0);
+    if (G_16c7b30) {
+        void* r = G_16c7b30;
+        G_16c7b30 = 0;
+        VFN(r, 8, TC_v)(r);
+    }
+    return 1;
+}
+
 // @ 0x00ef25a0
 u8 cSim::FUN_00ef25a0(void)
 {
@@ -5412,6 +5449,386 @@ void PlayMode::TickFull(int ms)
     ((Field18*)this->mpField18)->F32440(0);
 }
 
+// callees and vtables of match/slices/s00ef3370 (AssetView message-handler family)
+extern "C" void __fastcall FUN_00659e30(void*);              // 0x00659e30 base cleanup
+extern "C" void __fastcall FUN_006593c0(void*);              // 0x006593c0
+extern "C" void __fastcall FUN_006580b0(void*);              // 0x006580b0
+extern "C" void FUN_00657f70(void);                          // 0x00657f70 base ctor (this in ecx, no stack args)
+extern "C" void __fastcall FUN_006582f0(void*, void*, int, int, int, int);  // 0x006582f0
+extern "C" void  __cdecl FUN_00f47380(void*);                // 0x00f47380 EA free
+extern "C" void* __cdecl FUN_0067cb30(void);                 // 0x0067cb30 cAssetDirectory host
+extern "C" char g_148b1b0[];                                 // 0x0148b1b0
+extern "C" char g_148b19c[];                                 // 0x0148b19c
+extern "C" char g_148b194[];                                 // 0x0148b194
+extern "C" char g_148b208[];                                 // 0x0148b208
+
+// callees of the IMsgHandler dispatch at 0x00ef3370
+extern int  __fastcall FUN_00985e40(void*);                  // 0x00985e40
+extern unsigned __fastcall FUN_00ebbf60(unsigned);           // 0x00ebbf60
+extern void* __cdecl FUN_00401030(void);                     // 0x00401030
+extern char __fastcall FUN_00ed8130(void*, void*);           // 0x00ed8130
+extern char __cdecl FUN_004bbe20(int, int);                  // 0x004bbe20
+extern unsigned __fastcall FUN_00a16f40(void**);             // 0x00a16f40
+extern char __cdecl FUN_00552450(int*, unsigned);            // 0x00552450
+extern char __fastcall FUN_00550970(void*);                  // 0x00550970
+extern int  __fastcall FUN_00ed4e30(void*);                  // 0x00ed4e30
+extern void* __cdecl FUN_00b1fdb0(void*);                    // 0x00b1fdb0
+extern void* __cdecl FUN_0067cb40(void);                     // 0x0067cb40
+extern void  __cdecl FUN_00571db0_3370(void*, int, int, int, int); // 0x00571db0
+extern char  __fastcall FUN_00f2b270(void*, void*, int);      // 0x00f2b270
+extern void  __fastcall FUN_00ed6b00(void*);                 // 0x00ed6b00
+extern void  __fastcall FUN_00ed6a10(void*);                 // 0x00ed6a10
+extern void  __fastcall FUN_00f039a0_3370(int);              // 0x00f039a0
+extern void  __fastcall FUN_00eff790_3370(int);              // 0x00eff790
+extern unsigned __fastcall FUN_00ef1ca0_3370(void*);         // 0x00ef1ca0
+extern void  __fastcall FUN_00f31c20(void*, void*, int);      // 0x00f31c20
+extern unsigned __fastcall FUN_00f37b20(void*);              // 0x00f37b20
+extern void  __fastcall FUN_00f37a40(void*, void*, int*, int); // 0x00f37a40
+extern void  __fastcall FUN_004e39a0(void*, void*, void*, void*); // 0x004e39a0
+extern void  __fastcall FUN_004e39d0(void*, void*, void*, void*); // 0x004e39d0
+extern void  __fastcall FUN_00606880(void*, void*, void*);   // 0x00606880
+extern void  __fastcall FUN_006066f0(void*);                 // 0x006066f0
+extern void* __fastcall Constraint_ctor_eq(void*, void*, int, int, int); // 0x00558960
+extern void* __fastcall Constraint_ctor_ne(void*, void*, int, int, int); // 0x00558a20
+extern "C" int DAT_015acc30_3370;                            // 0x015acc30
+struct Constraint_s3370 { int pad[9]; };                     // 0x24 bytes
+struct ConstraintVec_s3370 { Constraint_s3370 *begin, *end, *cap; };
+struct Tri3_s3370 { int a, b, c; };                          // 12-byte record
+struct RefPtr_s3370 {
+    void* mpObj;
+    void Release() {
+        if (mpObj) ((void (__thiscall*)(void*))(*(void***)mpObj)[1])(mpObj);
+    }
+    void* Query(unsigned id) {
+        return ((void* (__thiscall*)(void*, unsigned))(*(void***)mpObj)[3])(mpObj, id);
+    }
+};
+
+// @ 0x00ef3370
+char __fastcall FUN_00ef3370(void* self, void* dummy, unsigned msg, int* param_3)
+{
+    (void)dummy;
+    int* vec;
+    int* it;
+    int* end;
+    char found;
+    unsigned uVar4;
+    ConstraintVec_s3370 list;
+    Constraint_s3370 src1, src2, src3;
+    void* db;
+    void* mgr;
+    int n, i, key;
+    char* s = (char*)self;
+
+    switch (msg) {
+    case 0x074baf67:
+        if ((FUN_00985e40(*(void**)(s + 0x10)) == 1) &&
+            (param_3[2] == 0 || param_3[2] == 2)) {
+            FUN_00ebbf60(*(unsigned*)(s + 0x6c));
+            return 0;
+        }
+        break;
+    case 0x05132389:
+        if (*(int*)(s + 0xc8) == 1) {
+            void* ab = FUN_00401030();
+            if (ab == 0 || *(char*)((char*)ab + 0x1c) == 0) {
+                vec = (int*)*param_3;
+                it = (int*)*vec;
+                end = (int*)vec[1];
+                while (it != end) {
+                    void* data = *(void**)(s + 0x10);
+                    if (data != 0 && FUN_00ed8130(data, (void*)it) != 0)
+                        break;
+                    it += 3;
+                }
+            }
+        }
+        break;
+    case 0x04249453:
+        key = param_3[6];
+        if (FUN_004bbe20(param_3[2], 0) != 0) {
+            found = (param_3[8] != 0);
+            if (found == 0) {
+                RefPtr_s3370 tp;
+                tp.mpObj = 0;
+                uVar4 = FUN_00a16f40(&tp.mpObj);
+                if ((FUN_00552450(&key, uVar4) != 0) && (FUN_00550970(tp.mpObj) != 0))
+                    found = 1;
+                tp.Release();
+                if (found == 0)
+                    break;
+            }
+            if (*(char*)(s + 0xa4) == 0) {
+                void* srv = FUN_0067dcc0();
+                uVar4 = ((unsigned (__fastcall*)(void*, void*, int, int, int, int))
+                             (*(void***)srv)[6])(srv, 0, 0x07fb11b4, 0, 0, 0);
+                *(char*)(s + 0xa4) = 1;
+                return 0;
+            }
+        }
+        break;
+    case 0x0462c656:
+        if (FUN_00ed4e30(*(void**)(s + 0x10)) == 0x07eaf739) {
+            *(char*)&DAT_015acc30_3370 = 1;
+            return 0;
+        }
+        break;
+    case 0x073e8559: {
+        void* avatar = (void*)FUN_00b1fdb0(FUN_00b3d300());
+        if (avatar != 0) {
+            *(char*)((char*)avatar + 0x131) = 0;
+            return 0;
+        }
+        break;
+    }
+    case 0x07fb11b4:
+        db = FUN_0067cb40();
+        list.begin = 0;
+        list.end = 0;
+        list.cap = 0;
+        Constraint_ctor_eq(&src1, 0, 0x02dd90af, 0, 0x366a930d);
+        if (list.end < list.cap) {
+            Constraint_s3370* e = list.end;
+            list.end = e + 1;
+            if (e != 0) FUN_00606880(e, 0, &src1);
+        } else {
+            FUN_004e39d0(&list, 0, list.end, &src1);
+        }
+        FUN_006066f0(&src1);
+        Constraint_ctor_eq(&src2, 0, 0x54a32960, 0, 1);
+        if (list.end < list.cap) {
+            Constraint_s3370* e = list.end;
+            list.end = e + 1;
+            if (e != 0) FUN_00606880(e, 0, &src2);
+        } else {
+            FUN_004e39d0(&list, 0, list.end, &src2);
+        }
+        FUN_006066f0(&src2);
+        Constraint_ctor_ne(&src3, 0, 0x03cc89b1, 0, 0x913b23be);
+        if (list.end < list.cap) {
+            Constraint_s3370* e = list.end;
+            list.end = e + 1;
+            if (e != 0) FUN_00606880(e, 0, &src3);
+        } else {
+            FUN_004e39d0(&list, 0, list.end, &src3);
+        }
+        FUN_006066f0(&src3);
+        {
+            ConstraintVec_s3370 out;
+            out.begin = 0;
+            out.end = 0;
+            out.cap = 0;
+            ((void (__fastcall*)(void*, void*, void*, void*))
+                 (*(void***)db)[0xe])(db, 0, &out, &list);
+            n = (int)((char*)out.end - (char*)out.begin) / 0xc;
+            for (i = 0; i < n; i++) {
+                void* elem = (char*)out.begin + i * 0xc;
+                RefPtr_s3370 found;
+                found.mpObj = 0;
+                mgr = FUN_0067dcd0();
+                if (((unsigned (__fastcall*)(void*, void*, void*, void**, int, int, int, int))
+                         (*(void***)mgr)[3])(mgr, 0, elem, &found.mpObj, 0, 0, 0, 0) != 0) {
+                    if (found.mpObj != 0) {
+                        void* q = found.Query(0xe742574a);
+                        if ((q != 0) && (FUN_00f2b270(q, 0, 0x800) != 0)) {
+                            ((void (__thiscall*)(void*, void*, int))(*(void***)db)[0x1d])(db, elem, 0);
+                            ((void (__thiscall*)(void*, void*))(*(void***)db)[0x1c])(db, elem);
+                        }
+                    }
+                    found.Release();
+                }
+            }
+            *(char*)(s + 0xa4) = 0;
+            if ((out.begin != 0) && (((int*)out.begin)[-1] != 0))
+                FUN_00f47380(out.begin);
+            FUN_004e39a0(&list, 0, list.begin, list.end);
+            if ((list.begin != 0) && (((int*)list.begin)[-1] != 0))
+                FUN_00f47380(list.begin);
+        }
+        break;
+    case 0x86a4609d:
+        if (*(int*)(s + 0xc8) == 1) {
+            FUN_00ed6b00(*(void**)(s + 0x10));
+            FUN_00f039a0_3370(1);
+            FUN_00eff790_3370(0);
+            FUN_00ed6a10(*(void**)(s + 0x10));
+            if (param_3 != (int*)1) {
+                FUN_00ef1ca0_3370(&DAT_015acc30_3370);
+                return 0;
+            }
+        }
+        break;
+    case 0xc054b3c0:
+        FUN_00f31c20(*(void**)(s + 0x14), 0, 0);
+        if (param_3[2] == 0) {
+            FUN_00f37b20(*(void**)(s + 0x14));
+            return 0;
+        }
+        FUN_00f37a40(*(void**)(s + 0x14), 0, param_3, 0);
+        return 0;
+    default:
+        break;
+    }
+    return 0;
+}
+
+// @ 0x00ef38c0
+void __fastcall FUN_00ef38c0(char* self)
+{
+    int h = *(int*)(self + 0x10c);
+    if (h != 0) {
+        *(int*)(self + 0x10c) = 0;
+        RemoveHandler(h, *(int*)(self + 0x110), *(int*)(self + 0x114),
+                      *(int*)(self + 0x118), *(int*)(self + 0x11c));
+    }
+    int h2 = *(int*)(self + 0x120);
+    if (h2 != 0) {
+        void* q = (void*)(h2 + 0x10);
+        *(int*)(self + 0x120) = 0;
+        ((void (__thiscall*)(void*))(*(void***)q)[1])(q);
+    }
+    FUN_00659e30(self);
+}
+
+// @ 0x00ef3950
+void __fastcall FUN_00ef3950(char* self)
+{
+    int* p;
+    p = *(int**)(self + 0x124);
+    if (p != 0) { *(int**)(self + 0x124) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x128);
+    if (p != 0) { *(int**)(self + 0x128) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x12c);
+    if (p != 0) { ((void (__thiscall*)(void*, int, int))(*(void***)p)[0x1f])(p, 1, 0); }
+    p = *(int**)(self + 0x12c);
+    if (p != 0) { *(int**)(self + 0x12c) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x130);
+    if (p != 0) { *(int**)(self + 0x130) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x134);
+    if (p != 0) { *(int**)(self + 0x134) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x138);
+    if (p != 0) { *(int**)(self + 0x138) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x13c);
+    if (p != 0) { *(int**)(self + 0x13c) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x140);
+    if (p != 0) { *(int**)(self + 0x140) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x144);
+    if (p != 0) { *(int**)(self + 0x144) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    p = *(int**)(self + 0x148);
+    if (p != 0) { *(int**)(self + 0x148) = 0; ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
+    FUN_006593c0(self);
+}
+
+// @ 0x00ef3b40
+void* __fastcall FUN_00ef3b40(char* self)
+{
+    FUN_00657f70();
+    *(void**)(self + 0x108) = (void*)g_13eb394;
+    _ReadWriteBarrier();
+    *(void**)self = (void*)g_148b1b0;
+    *(void**)(self + 4) = (void*)g_148b19c;
+    *(void**)(self + 0x108) = (void*)g_148b194;
+    *(int*)(self + 0x10c) = 0;
+    _ReadWriteBarrier();
+    *(int*)(self + 0x110) = 0;
+    *(int*)(self + 0x114) = 0;
+    *(int*)(self + 0x118) = 0;
+    *(int*)(self + 0x11c) = 0;
+    *(int*)(self + 0x120) = 0;
+    *(int*)(self + 0x124) = 0;
+    *(int*)(self + 0x128) = 0;
+    *(int*)(self + 0x12c) = 0;
+    *(int*)(self + 0x130) = 0;
+    *(int*)(self + 0x134) = 0;
+    *(int*)(self + 0x138) = 0;
+    *(int*)(self + 0x13c) = 0;
+    *(int*)(self + 0x140) = 0;
+    *(int*)(self + 0x144) = 0;
+    *(int*)(self + 0x148) = 0;
+    return self;
+}
+
+// @ 0x00ef3bf0
+void __fastcall FUN_00ef3bf0(char* self)
+{
+    int* p;
+    void* q;
+    int h;
+    *(void**)self = (void*)g_148b1b0;
+    *(void**)(self + 4) = (void*)g_148b19c;
+    *(void**)(self + 0x108) = (void*)g_148b194;
+    _ReadWriteBarrier();
+    p = *(int**)(self + 0x148);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x144);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x140);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x13c);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x138);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x134);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x130);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x12c);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x128);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x124);
+    if (p != 0) ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+    p = *(int**)(self + 0x120);
+    if (p != 0) { q = (void*)((char*)p + 0x10); ((void (__thiscall*)(void*))(*(void***)q)[1])(q); }
+    h = *(int*)(self + 0x10c);
+    if (h != 0) {
+        *(int*)(self + 0x10c) = 0;
+        RemoveHandler(h, *(int*)(self + 0x110), *(int*)(self + 0x114),
+                      *(int*)(self + 0x118), *(int*)(self + 0x11c));
+    }
+    *(void**)(self + 0x108) = (void*)g_13eb394;
+    FUN_006580b0(self);
+}
+
+// @ 0x00ef3d20
+void __fastcall FUN_00ef3d20(char* self, void* dummy, int a, int b, int c, int d)
+{
+    (void)dummy;
+    int* p90;
+    int* obj;
+    int* old;
+    void* handler;
+    void* srv;
+
+    ((void (__thiscall*)(void*, int, int, int, int))FUN_006582f0)(self, a, b, c, d);
+
+    p90 = *(int**)(self + 0x90);
+    if (p90 != 0) {
+        obj = (int*)((int (__thiscall*)(void*, int))(*(void***)((char*)p90 + 0x10))[3])((char*)p90 + 0x10, 0x8d021ce9);
+    } else {
+        obj = 0;
+    }
+
+    old = *(int**)(self + 0x120);
+    if (obj != old) {
+        if (obj != 0)
+            ((void (__thiscall*)(void*))(*(void***)((char*)obj + 0x10))[0])((char*)obj + 0x10);
+        *(int**)(self + 0x120) = obj;
+        if (old != 0)
+            ((void (__thiscall*)(void*))(*(void***)((char*)old + 0x10))[1])((char*)old + 0x10);
+    }
+
+    handler = (self != 0) ? (void*)(self + 0x108) : 0;
+    srv = FUN_0067dcc0();
+    *(void**)(self + 0x10c) = srv;
+    *(void**)(self + 0x110) = handler;
+    *(void**)(self + 0x114) = (void*)g_148b208;
+    *(int*)(self + 0x118) = 1;
+    *(int*)(self + 0x11c) = 0;
+    if ((srv != 0) && (handler != 0))
+        ((void (__thiscall*)(void*, void*, int))(*(void***)srv)[9])(srv, handler, 0x9818ab6c);
+}
+
 // @ 0x00ef3930
 void __stdcall FUN_00ef3930(int *__restrict param_1)
 {
@@ -5534,6 +5951,40 @@ void __fastcall AssetView_RefreshDetails_s3370(void* self)
         ((void (__thiscall*)(void*, int, int))(*(void***)p)[0x1f])(p, 1, 1);
         cString_dtor_s3370(textbuf);
     }
+}
+
+// stand-ins for match/slices/s00ef3370 0x00ef4050
+struct KeyOwner_s4050 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual const void* GetKey();                     // +0x40
+};
+struct AssetDirectory_s4050 {
+    bool GetServerId(const void* key, unsigned __int64* out, bool b) const;  // 0x0054e530
+};
+
+// @ 0x00ef4050
+unsigned char __fastcall FUN_00ef4050(void* self, void* dummy, int magic, char* param_3)
+{
+    (void)dummy;
+    if (magic != 0x9818ab6c)
+        return 0;
+    if (param_3 == 0)
+        return 0;
+    KeyOwner_s4050* h = *(KeyOwner_s4050**)((char*)self + 0x18);
+    if (h == 0)
+        return 0;
+    AssetDirectory_s4050* dir = *(AssetDirectory_s4050**)((char*)FUN_0067cb30() + 0x58);
+    unsigned __int64 id;
+    if (dir->GetServerId(h->GetKey(), &id, false) &&
+        ((int*)&id)[0] == *(int*)(param_3 + 8) &&
+        ((int*)&id)[1] == *(int*)(param_3 + 0xc) &&
+        *param_3 != 0) {
+        AssetView_RefreshDetails_s3370((char*)self - 0x108);
+    }
+    return 0;
 }
 
 // @ 0x00ef40d0
@@ -5786,88 +6237,231 @@ bool __fastcall FUN_00ef46f0(cAssetPanel* self, void* dummy, void* context, Msg*
     return false;
 }
 
-// 0x00ef4940: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ef4940/s00ef4940.cpp
-void __fastcall FUN_00ef4940(cAssetPanel* self)
-{
-    void* p;
-    int i;
+// @ 0x00ef4940
+// stand-ins for the lifted (byte-exact) version in match/slices/s00ef4940/s00ef4940.cpp
+struct il2c_vc_s4940 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int  s4();
+    V4                      // s5 .. s8
+    virtual int  s9();
+    V16 V16 V16 V8          // s10 .. s65
+    virtual void s66(int);
+};
+struct C_006566f0_s4940 { void FUN_006566f0(); };              // 0x006566f0
+struct C_00834e30_s4940 { void FUN_00834e30(); };              // 0x00834e30
+struct C_00f47040_s4940 { void FUN_00f47040(); };              // 0x00f47040
 
-    if (self->mC0 == 0) {
-        return;
-    }
-    p = self->mpVerbs98;
-    if (p != 0) {
-        cSPUIAssetVerbs_Shutdown(p);
-        p = self->mpVerbs98;
-        if (p != 0) {
-            self->mpVerbs98 = 0;
-            WndRelease(p);
+extern "C" void __fastcall FUN_00ef4940(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1009;
+    int t1015;
+    int t1019;
+    int t1025;
+    int t1031;
+    int t1036;
+    int t1037;
+    int t1042;
+    int t1044;
+    int t1049;
+    int t1054;
+    int t1055;
+    int t1060;
+    int t1062;
+    int t1067;
+    int t1071;
+    int t1077;
+    int t1081;
+    int t1087;
+    int t1093;
+    int t1099;
+    int t1105;
+    int t1111;
+    int t1117;
+    int t1123;
+    int t1129;
+    int t1135;
+    int t1141;
+    int t1147;
+    int t1154;
+    int t1155;
+    int t1156;
+    int t1161;
+    int t1166;
+    int t1173;
+    int t1178;
+    int t1183;
+    int t1188;
+    int t1193;
+    t1003 = (int)((int)(self));
+    t1004 = (int)((int)0);
+    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 192) != (unsigned char)(t1004)) {
+        t1005 = (int)(*(int*)((char*)(t1003) + 152));
+        if (t1005 != t1004) {
+            ((C_006566f0_s4940*)(t1005))->FUN_006566f0();
+            t1009 = (int)(*(int*)((char*)(t1003) + 152));
+            if (t1009 != t1004) {
+                *(int*)((char*)(t1003) + 152) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1009))->s1();
+            }
         }
-    }
-    p = self->mpVerbs94;
-    if (p != 0) {
-        FUN_00f47040(p);
-        p = self->mpVerbs94;
-        if (p != 0) {
-            self->mpVerbs94 = 0;
-            WndRelease(p);
+        t1015 = (int)(*(int*)((char*)(t1003) + 148));
+        if (t1015 != t1004) {
+            ((C_00f47040_s4940*)(t1015))->FUN_00f47040();
+            t1019 = (int)(*(int*)((char*)(t1003) + 148));
+            if (t1019 != t1004) {
+                *(int*)((char*)(t1003) + 148) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1019))->s1();
+            }
         }
-    }
-    if (self->mpWin38 != 0) {
-        WndHookEvent(self->mpWin38, self);
-    }
-    if (self->mpWin40 != 0) {
-        p = WndGetChild(self->mpWin40);
-        if (p != 0) {
-            WndHookEvent(p, self);
+        t1025 = (int)(*(int*)((char*)(t1003) + 56));
+        if (t1025 != t1004) {
+            ((il2c_vc_s4940*)(t1025))->s66((int)(t1003));
         }
-    }
-    if (self->mpWin44 != 0) {
-        p = WndGetChild(self->mpWin44);
-        if (p != 0) {
-            WndHookEvent(p, self);
+        t1031 = (int)(*(int*)((char*)(t1003) + 64));
+        if (t1031 != t1004) {
+            t1036 = (int)((il2c_vc_s4940*)(t1031))->s4();
+            if (t1036 != (int)0) {
+                t1037 = (int)(*(int*)((char*)(t1003) + 64));
+                t1042 = (int)((il2c_vc_s4940*)(t1037))->s4();
+                t1044 = (int)(t1042);
+                ((il2c_vc_s4940*)(t1044))->s66((int)(t1003));
+            }
         }
-    }
-    p = self->mpZoomAC;
-    if (p != 0) {
-        TextZoomName_Shutdown(p);
-        p = self->mpZoomAC;
-        if (p != 0) {
-            self->mpZoomAC = 0;
-            WndReleaseVt8(p);
+        t1049 = (int)(*(int*)((char*)(t1003) + 68));
+        if (t1049 != t1004) {
+            t1054 = (int)((il2c_vc_s4940*)(t1049))->s4();
+            if (t1054 != (int)0) {
+                t1055 = (int)(*(int*)((char*)(t1003) + 68));
+                t1060 = (int)((il2c_vc_s4940*)(t1055))->s4();
+                t1062 = (int)(t1060);
+                ((il2c_vc_s4940*)(t1062))->s66((int)(t1003));
+            }
         }
-    }
-    p = self->mpZoomB0;
-    if (p != 0) {
-        TextZoomName_Shutdown(p);
-        p = self->mpZoomB0;
-        if (p != 0) {
-            self->mpZoomB0 = 0;
-            WndReleaseVt8(p);
+        t1067 = (int)(*(int*)((char*)(t1003) + 172));
+        if (t1067 != t1004) {
+            ((C_00834e30_s4940*)(t1067))->FUN_00834e30();
+            t1071 = (int)(*(int*)((char*)(t1003) + 172));
+            if (t1071 != t1004) {
+                *(int*)((char*)(t1003) + 172) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1071))->s2();
+            }
         }
+        t1077 = (int)(*(int*)((char*)(t1003) + 176));
+        if (t1077 != t1004) {
+            ((C_00834e30_s4940*)(t1077))->FUN_00834e30();
+            t1081 = (int)(*(int*)((char*)(t1003) + 176));
+            if (t1081 != t1004) {
+                *(int*)((char*)(t1003) + 176) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1081))->s2();
+            }
+        }
+        t1087 = (int)(*(int*)((char*)(t1003) + 56));
+        if (t1087 != t1004) {
+            *(int*)((char*)(t1003) + 56) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1087))->s1();
+        }
+        t1093 = (int)(*(int*)((char*)(t1003) + 60));
+        if (t1093 != t1004) {
+            *(int*)((char*)(t1003) + 60) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1093))->s1();
+        }
+        t1099 = (int)(*(int*)((char*)(t1003) + 64));
+        if (t1099 != t1004) {
+            *(int*)((char*)(t1003) + 64) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1099))->s1();
+        }
+        t1105 = (int)(*(int*)((char*)(t1003) + 68));
+        if (t1105 != t1004) {
+            *(int*)((char*)(t1003) + 68) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1105))->s1();
+        }
+        t1111 = (int)(*(int*)((char*)(t1003) + 72));
+        if (t1111 != t1004) {
+            *(int*)((char*)(t1003) + 72) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1111))->s1();
+        }
+        t1117 = (int)(*(int*)((char*)(t1003) + 76));
+        if (t1117 != t1004) {
+            *(int*)((char*)(t1003) + 76) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1117))->s1();
+        }
+        t1123 = (int)(*(int*)((char*)(t1003) + 80));
+        if (t1123 != t1004) {
+            *(int*)((char*)(t1003) + 80) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1123))->s1();
+        }
+        t1129 = (int)(*(int*)((char*)(t1003) + 84));
+        if (t1129 != t1004) {
+            *(int*)((char*)(t1003) + 84) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1129))->s1();
+        }
+        t1135 = (int)(*(int*)((char*)(t1003) + 88));
+        if (t1135 != t1004) {
+            *(int*)((char*)(t1003) + 88) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1135))->s1();
+        }
+        t1141 = (int)(*(int*)((char*)(t1003) + 168));
+        ((il2c_vc_s4940*)(t1141))->s9();
+        t1147 = (int)(*(int*)((char*)(t1003) + 168));
+        if (t1147 != t1004) {
+            *(int*)((char*)(t1003) + 168) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1147))->s1();
+        }
+        t1154 = (int)(t1003 + (int)108);
+        t1155 = (int)((int)4);
+        do {
+            t1156 = (int)(*(int*)((char*)(t1154) - 16));
+            if (t1156 != t1004) {
+                *(int*)((char*)(t1154) - 16) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1156))->s1();
+            }
+            t1161 = (int)(*(int*)((char*)(t1154)));
+            if (t1161 != t1004) {
+                *(int*)((char*)(t1154)) = (int)(t1004);
+                ((il2c_vc_s4940*)(t1161))->s1();
+            }
+            t1154 = (int)(t1154 + (int)4);
+            t1155 = (int)(t1155 - (int)1);
+        } while (t1155 != (int)0);
+        t1166 = (int)(*(int*)((char*)(t1003) + 124));
+        if (t1166 != t1004) {
+            *(int*)((char*)(t1003) + 124) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1166))->s1();
+        }
+        t1173 = (int)(*(int*)((char*)(t1003) + 128));
+        if (t1173 != t1004) {
+            *(int*)((char*)(t1003) + 128) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1173))->s1();
+        }
+        t1178 = (int)(*(int*)((char*)(t1003) + 132));
+        if (t1178 != t1004) {
+            *(int*)((char*)(t1003) + 132) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1178))->s1();
+        }
+        t1183 = (int)(*(int*)((char*)(t1003) + 136));
+        if (t1183 != t1004) {
+            *(int*)((char*)(t1003) + 136) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1183))->s1();
+        }
+        t1188 = (int)(*(int*)((char*)(t1003) + 140));
+        if (t1188 != t1004) {
+            *(int*)((char*)(t1003) + 140) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1188))->s1();
+        }
+        t1193 = (int)(*(int*)((char*)(t1003) + 144));
+        if (t1193 != t1004) {
+            *(int*)((char*)(t1003) + 144) = (int)(t1004);
+            ((il2c_vc_s4940*)(t1193))->s1();
+        }
+        *(unsigned char*)((char*)(t1003) + 192) = (unsigned char)((unsigned char)(t1004));
     }
-    ResetWindow(&self->mpWin38);
-    ResetWindow(&self->mpWin3C);
-    ResetWindow(&self->mpWin40);
-    ResetWindow(&self->mpWin44);
-    ResetWindow(&self->mpWin48);
-    ResetWindow(&self->mpWin4C);
-    ResetWindow(&self->mpWin50);
-    ResetWindow(&self->mpWin54);
-    ResetWindow(&self->mpWin58);
-    WndGetHash(self->mpObjA8);
-    ResetWindow(&self->mpObjA8);
-    for (i = 0; i < 4; ++i) {
-        ResetWindow(&self->mpWinA[i]);
-        ResetWindow(&self->mpWinB[i]);
-    }
-    ResetWindow(&self->mpWin7C);
-    ResetWindow(&self->mpWin80);
-    ResetWindow(&self->mpWin84);
-    ResetWindow(&self->mpWin88);
-    ResetWindow(&self->mpWin8C);
-    ResetWindow(&self->mpWin90);
-    self->mC0 = 0;
+    return;
 }
 
 // @ 0x00ef4bd0
@@ -7863,22 +8457,37 @@ void CEditor_s00ef_7d90::FUN_00ef8860()
 // @ 0x00ef8940
 int CEditor_s00ef_7d90::FUN_00ef8940(int mode)
 {
+    struct Node { int key; Node* next; };
+    struct It {
+        Node* node;
+        Node** bucket;
+        It(Node* n, Node** b) : node(n), bucket(b) {}
+        It(Node** b) : node(*b), bucket(b) {}
+    };
+    struct Table {
+        int pad;
+        Node** buckets;
+        unsigned count;
+        char rest[0x14c - 12];
+        It end() { return It(buckets + count); }
+        __forceinline It find(const int& k) {
+            unsigned n = (unsigned)k % count;
+            Node* p = buckets[n];
+            while (p && k != p->key)
+                p = p->next;
+            return p ? It(p, buckets + n) : It(buckets + count);
+        }
+    };
     int count = 0;
     if (mode == 0)
         count = 0xc;
     else if (mode == 1)
         count = 5;
-    char* base = (char*)this + mode * 0x14c + 0x4a8;
-    int stride = *(int*)(base + 8);
-    int* buckets = (int*)*(int*)((char*)this + mode * 0x14c + 0x4ac);
-    int* ref = (int*)buckets[stride];
     int diff = 0;
+    It e = ((Table*)((char*)this + 0x4a8))[mode].end();
+    Table* t = (Table*)((char*)this + mode * 0x14c + 0x4a8);
     for (int u = 0; u < count; ++u) {
-        int* p = *(int**)((char*)buckets + (u % stride) * 4);
-        while (p && u != *p)
-            p = (int*)p[1];
-        int* found = p ? p : *(int**)((char*)buckets + stride * 4);
-        if (found != ref)
+        if (t->find(u).node != e.node)
             ++diff;
     }
     return diff;
@@ -8733,6 +9342,105 @@ bool CUI::f_efc120(int param_2, int param_3)
         ((CUI*)d4)->f_efbe40(a, b);
     }
     return false;
+}
+
+// stand-ins for match/slices/s00efc270 (callees as real __thiscall members, no edx write)
+struct TutorialHandler_s00efc270 {
+    bool HandleMessage(int tag, int arg);   // 0x00efc270
+    void Hint(int a, int b);                // 0x00efbbe0
+    void Hide();                            // 0x00ef8860
+    void Begin();                           // 0x00efbf60
+    bool Seen(int id);                      // 0x00ef8820
+    void Show(int a, int b);                // 0x00efbe40
+    bool Busy();                            // 0x00ef8440
+    void SetPaused(bool on);                // 0x00ef8ed0
+};
+struct ToolHolder_s00efc270 { void* Current(); };   // 0x00985e40
+extern bool __cdecl FUN_00ef7280_s00efc270(void);   // 0x00ef7280 (bool-returning view)
+
+// @ 0x00efc270
+bool TutorialHandler_s00efc270::HandleMessage(int tag, int arg)
+{
+    char* const self = (char*)this;
+    int sv;
+    void* sim = (*(ToolHolder_s00efc270**)((char*)g_16c7aa4 + 0x14))->Current();
+    switch ((unsigned)tag) {
+    case 0x539a4ce:
+        if (*(int*)(self + 0x30) != -1) {
+            *(char*)(self + 0x3d) = 1;
+            return 0;
+        }
+        break;
+    case 0x4519b5f:
+        SetPaused(!FUN_00ef7280_s00efc270());
+        return 0;
+    case 0x539a4cf:
+        if (*(char*)(self + 0x3f) != 0) {
+            if (*(char*)(self + 0x3d) != 0) {
+                *(char*)(self + 0x3e) = 1;
+                *(char*)(self + 0x3d) = 0;
+            }
+            *(char*)(self + 0x3f) = 0;
+            return 0;
+        }
+        break;
+    case 0x743b6fa:
+        Hint(0x8c, 0x8d);
+        return 0;
+    case 0x74baf67: {
+        sv = *(int*)((char*)arg + 8);
+        if ((int)sim != sv && *(char*)((char*)sv + (int)self + 0x38) == 0)
+            Hide();
+        switch (sv) {
+        case 0:
+            Begin();
+            if (Seen(2) == 0 && g_16c7b50[0] == 0) {
+                Hide();
+                Show(0, 0);
+                g_16c7b50[0] = 1;
+            }
+            return 0;
+        case 1:
+            Hint(9, 0xa);
+            Hint(0x6f, 0x70);
+            Hint(0x26, 0x27);
+            return 0;
+        case 2:
+            Begin();
+            if (Seen(0x87) == 0 && g_16c7b50[1] == 0) {
+                Hide();
+                Show(0, 1);
+                g_16c7b50[1] = 1;
+            }
+            return 0;
+        }
+        return 0;
+    }
+    case 0x7956d8a:
+        if (*(int*)((char*)arg + 8) == (int)0xd23c5170) {
+            Hint(0xa8, 0xa9);
+            *(char*)(self + 0x3c) = 1;
+        } else {
+            *(char*)(self + 0x3c) = 0;
+        }
+        return 0;
+    case 0x7a12a49:
+        if (Busy() == 0) {
+            Hint(0x1d, 0x1e);
+            return 0;
+        }
+        return 0;
+    case 0x7bb7345:
+        Hint(0xf, 0x10);
+        return 0;
+    case 0x7bb7346:
+        Hint(0x11, 0x12);
+        return 0;
+    case 0x7bb7347:
+        Hint(0x13, 0x14);
+        return 0;
+    }
+    return 0;
 }
 
 // @ 0x00efc4c0

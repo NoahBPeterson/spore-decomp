@@ -4,6 +4,7 @@
 #include <new>
 #include "SP/cGameData.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 using SP::cGameData;
@@ -159,6 +160,9 @@ extern "C" float g_13eb960;
 extern "C" void *FUN_00b3d2c0();
 extern "C" void *FUN_00b3d300();
 extern "C" void *FUN_00b25ca0();
+extern "C" void  FUN_004e7460();
+extern "C" char  FUN_007f2240();
+extern "C" float g_169cc0c;  extern "C" float g_169cc58;
 
 struct BundleObj_s00cee2c0 {
     u8     m_pad00[0x18];
@@ -197,6 +201,12 @@ struct VecObj_s00cee340 {
 };
 struct RngT_s00cee340 { u32 FUN_00a68fb0(u32 n); };
 
+struct Obj290_s00cee290 {
+    u8  m_pad00[0x1c];
+    int m_field1c;    // +0x1c
+    float m_field20;  // +0x20
+};
+
 namespace SP {
 struct cGameBundle_s00cee380 {
     char  mPad[0x134];
@@ -222,6 +232,85 @@ struct cGameBundleContainer_s00cee380 {
     void** m_vtbl00;
     BundleList_s00cee380 mBundleList;
     float GetTotalAmount() const;
+};
+}
+
+// Stand-ins for FUN_00cee540 / RemoveItem: the slice's cGameBundle/cSpatialObject layouts.
+namespace SP {
+struct cSPVector3_s00cee540 { float x, y, z; };
+struct cSpatialObject_s00cee540 {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+    virtual void Slot04(); virtual void Slot05(); virtual void Slot06(); virtual void Slot07();
+    virtual void Slot08(); virtual void Slot09(); virtual void Slot10();
+    virtual const cSPVector3_s00cee540& GetPosition() const;
+};
+struct cGameBundle_s00cee540 {
+    char mPad00[0x34];                            // +0x00 .. +0x33
+    cSpatialObject_s00cee540 mSpatialObject;      // +0x34
+    char mPad38[0xe8];                            // +0x38 .. +0x11f
+    int  mField120;                               // +0x120
+    int  mField124;                               // +0x124
+    void* mpContainer;                            // +0x128
+    int  mType;                                   // +0x12c
+    int  mDisplayType;                            // +0x130
+    float mAmountInBundle;                        // +0x134
+};
+struct BundleList_s00cee540 {
+    cGameBundle_s00cee540** mpBegin;
+    cGameBundle_s00cee540** mpEnd;
+    cGameBundle_s00cee540** mpCap;
+    void* mAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    typedef cGameBundle_s00cee540* const* const_iterator;
+    const_iterator begin() const { return mpBegin; }
+    const_iterator end() const { return mpEnd; }
+    cGameBundle_s00cee540* front() const { return *mpBegin; }
+};
+struct cGameBundleContainer_s00cee540 {
+    void** m_vtbl00;
+    BundleList_s00cee540 mBundleList;
+    cGameBundle_s00cee540* FUN_00cee540(const cSPVector3_s00cee540& position, float minAmount) const;
+};
+}
+
+// Stand-in for RemoveItem (0x00cee650): the slice's cGameBundle/AutoRefCount/vector layouts.
+extern "C" void FUN_006782c0();
+namespace SP {
+struct cGameData_s00cee650 { virtual int AddRef(); virtual int Release(); };
+struct cGameBundle_s00cee650 : cGameData_s00cee650 {
+    char mPad04[0x130 - 0x04];                    // +0x04 .. +0x12f
+    float mAmountInBundle;                        // +0x134
+    void FUN_00c36270();
+};
+struct AutoRefCount_s00cee650 {
+    cGameBundle_s00cee650* mpObject;
+    ~AutoRefCount_s00cee650() { if (mpObject) mpObject->Release(); }
+    operator cGameBundle_s00cee650*() const { return mpObject; }
+    cGameBundle_s00cee650* operator->() const { return mpObject; }
+};
+struct BundleList_s00cee650 {
+    AutoRefCount_s00cee650* mpBegin;
+    AutoRefCount_s00cee650* mpEnd;
+    AutoRefCount_s00cee650* mpCap;
+    void* mAllocator;
+    u32   mAllocatorReserved;
+    bool empty() const { return mpBegin == mpEnd; }
+    typedef AutoRefCount_s00cee650* iterator;
+    iterator begin() const { return mpBegin; }
+    iterator end() const { return mpEnd; }
+    AutoRefCount_s00cee650& front() const { return *mpBegin; }
+    void erase(iterator position)
+    {
+        if (position + 1 < mpEnd)
+            ((void(__cdecl *)(iterator, iterator, iterator))FUN_006782c0)(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~AutoRefCount_s00cee650();
+    }
+};
+struct cGameBundleContainer_s00cee650 {
+    void** m_vtbl00;
+    BundleList_s00cee650 mBundleList;
+    void RemoveItem(cGameBundle_s00cee650* bundle);
 };
 }
 
@@ -269,6 +358,7 @@ struct AutoRefCountData_s00cee7a0 {
             ((int(__thiscall *)(void *))(*(void ***)mpObject)[1])(mpObject);
     }
 };
+// @ 0x00cee890 is the compiler-generated scalar deleting destructor (??_G) of this class
 struct cGameBundleContainer_s00cee7a0 {
     BundleList_s00cee7a0 mBundleList;       // +0x04 (after the virtual's vptr at +0x00)
     AutoRefCountData_s00cee7a0 mpOwner;     // +0x18
@@ -283,6 +373,7 @@ struct Vec3_s00cee7e0 {
     void **mpEnd;     // +0x08
     void **mpCap;     // +0x0c
     void FUN_00e25bd0(void** first, void** last);
+    void FUN_00aea5d0(void** pos, void** val);
 };
 struct VecObj18_s00cee7e0 {
     void **m_vtbl00;  // +0x00
@@ -291,6 +382,8 @@ struct VecObj18_s00cee7e0 {
     u32    m_field14; // +0x14
     void  *m_owner18; // +0x18
 };
+
+struct RefT_s00cee820 { void FUN_00c36230(void* o); };
 
 struct ObjT_s00cee920 { double FUN_00bd7d00(); };
 struct ObjT_s00ceed50 { double FUN_00bd7d00(); };
@@ -402,6 +495,25 @@ cBuildingTuning::cBuildingTuning()
 }  // namespace SP
 extern "C" float gMassThreshold = 0.0f;  // 0x015d9930
 
+// @ 0x00cee270
+void __stdcall FUN_00cee270(void *p)
+{
+    u8 *base = (u8 *)p;
+    u8 *o = *(u8 **)(base + 0x34);
+    void **fn;
+
+    base += 0x34;
+    fn = *(void ***)(o + 0x84);
+    ((void(__thiscall *)(void *))fn)(base);
+}
+
+// @ 0x00cee290
+float __fastcall FUN_00cee290(Obj290_s00cee290 *o, void *edx)
+{
+    (void)edx;
+    return (float)((float)o->m_field1c * o->m_field20);
+}
+
 // @ 0x00cee2c0
 void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a, float b, float c, u32 d)
 {
@@ -471,6 +583,61 @@ void __fastcall FUN_00cee3d0(void *self, void *edx, void *stream)
     ((SerT_s00cee3d0*)(&frame.m_ser))->FUN_00692900(stream);
 }
 
+// @ 0x00cee4a0
+void *__fastcall FUN_00cee4a0(VecObj_s00cee340 *v, void *edx, float *p)
+{
+    void *best = 0;
+    float bestDist = 3.402823466e+38f;
+    void **it;
+    void **end;
+    (void)edx;
+
+    it = v->mpBegin;
+    end = v->mpEnd;
+    while (it != end) {
+        void *obj = *it;
+        float *pos = ((float *(__thiscall *)(void *))(*(void ***)((u8 *)obj + 0x34))[0x2c / 4])
+                        ((u8 *)obj + 0x34);
+        float d = ((p[0] - pos[0]) * (p[0] - pos[0]) +
+                   (p[1] - pos[1]) * (p[1] - pos[1])) +
+                  (p[2] - pos[2]) * (p[2] - pos[2]);
+        if (!best || d < bestDist) {
+            best = obj;
+            bestDist = d;
+        }
+        ++it;
+    }
+    return best;
+}
+
+// @ 0x00cee540
+// The closest bundle with mField120 == 0, or failing that the closest one holding more than minAmount.
+SP::cGameBundle_s00cee540* SP::cGameBundleContainer_s00cee540::FUN_00cee540(const cSPVector3_s00cee540& position, float minAmount) const
+{
+    float closestDistance = 3.402823466e+38f;
+    float fallbackDistance = 3.402823466e+38f;
+    cGameBundle_s00cee540* closest = 0;
+    cGameBundle_s00cee540* fallback = 0;
+    for (BundleList_s00cee540::const_iterator it = mBundleList.begin(); it != mBundleList.end(); ++it) {
+        cGameBundle_s00cee540* bundle = *it;
+        const cSPVector3_s00cee540& p = bundle->mSpatialObject.GetPosition();
+        float dx = position.x - p.x;
+        float dy = position.y - p.y;
+        float dz = position.z - p.z;
+        float distance = dx * dx + dy * dy + dz * dz;
+        if (bundle->mField120) {
+            if (bundle->mAmountInBundle > minAmount && (!fallback || distance < fallbackDistance)) {
+                fallback = bundle;
+                fallbackDistance = distance;
+            }
+        } else if (!closest || distance < closestDistance) {
+            closest = bundle;
+            closestDistance = distance;
+        }
+    }
+    return closest ? closest : fallback;
+}
+
 // @ 0x00cee630
 void *__fastcall FUN_00cee630(VecObj18_s00cee630 *o, void *edx)
 {
@@ -481,6 +648,25 @@ void *__fastcall FUN_00cee630(VecObj18_s00cee630 *o, void *edx)
     o->m_vec.mpCap = 0;
     o->m_owner18 = 0;
     return o;
+}
+
+// @ 0x00cee650
+void SP::cGameBundleContainer_s00cee650::RemoveItem(cGameBundle_s00cee650* bundle)
+{
+    if (mBundleList.empty())
+        return;
+    if (bundle) {
+        bundle->FUN_00c36270();
+        for (BundleList_s00cee650::iterator it = mBundleList.begin(); it != mBundleList.end(); ++it) {
+            if (*it == bundle) {
+                mBundleList.erase(it);
+                return;
+            }
+        }
+    } else {
+        mBundleList.front()->FUN_00c36270();
+        mBundleList.erase(mBundleList.begin());
+    }
 }
 
 // @ 0x00cee7a0
@@ -505,6 +691,34 @@ void __fastcall FUN_00cee7e0(VecObj18_s00cee7e0 *o, void *edx)
         ((void(__thiscall *)(void *))(*(void ***)p)[1])(p);
     }
     o->m_vec.FUN_00e25bd0(o->m_vec.mpBegin, o->m_vec.mpEnd);
+}
+
+// @ 0x00cee820
+void __fastcall FUN_00cee820(VecObj18_s00cee7e0 *o, void *edx, void *value)
+{
+    void *v;
+    void **end;
+    (void)edx;
+
+    ((RefT_s00cee820*)value)->FUN_00c36230(o);
+    v = value;
+    if (v)
+        ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
+
+    end = o->m_vec.mpEnd;
+    if (end < o->m_vec.mpCap) {
+        o->m_vec.mpEnd = end + 1;
+        if (end) {
+            *end = v;
+            if (v)
+                ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
+        }
+    } else {
+        o->m_vec.FUN_00aea5d0(end, &v);
+    }
+
+    if (v)
+        ((void(__thiscall *)(void *))(*(void ***)v)[1])(v);
 }
 
 // @ 0x00cee8e0
@@ -575,6 +789,59 @@ void __stdcall FUN_00ceea90(float a, float *out)
     *out = v;
     if (v <= 0.0f)
         *out = 0.0f;
+}
+
+// @ 0x00ceead0
+float __stdcall FUN_00ceead0(void *a, int b, float c)
+{
+    float r = ((float)pow((double)b, 0.5) * 0.5f + c * 5.0f) * 30.0f;
+    if (r < 1.0f)
+        r = 1.0f;
+    return r;
+}
+
+// @ 0x00ceeb20
+float __stdcall FUN_00ceeb20(void *a, int b, float c)
+{
+    float v;
+    (void)a;
+
+    v = (((c + 0.5f) * 600.0f) / ((float)b + 40.0f)) * 2.0f + 1.0f;
+    if (v < 1.0f)
+        v = 1.0f;
+    return v;
+}
+
+// @ 0x00ceeb80
+float __stdcall FUN_00ceeb80(float a, float b, float c)
+{
+    float v;
+
+    v = ((g_169cc0c * b) * (c + 3.0f)) * 0.2f;
+    if (c == 1.0f)
+        v = (v * 2.0f) * 0.33333334f;
+    if (a > 4000.0f)
+        a = 4000.0f;
+    v = v - a;
+    if (v < 2000.0f)
+        v = 2000.0f;
+    else if (v > 16000.0f)
+        v = 16000.0f;
+    return v;
+}
+
+// @ 0x00ceec10
+void __stdcall FUN_00ceec10(u32 a1, float a2, float a3, float a4, u32 a5, u32 a6, u32 a7)
+{
+    ((void(__cdecl *)(u32, float, float, float, u32, u32, u32))FUN_004e7460)
+            (a1, a2, a3, a4, a5, a6, a7);
+}
+
+// @ 0x00ceec50
+int __stdcall FUN_00ceec50(void *unused)
+{
+    (void)unused;
+    return SseRoundToInt(g_169cc58);
 }
 
 // @ 0x00ceed50

@@ -1,0 +1,22 @@
+00fd0120 544 /O2 /MD /Gy /TP /arch:SSE equiv=UNSUPPORTED(0/400 valid,fault(read)) per-macroblock reconstruction driver (quantiser + 6 predictor row writes through 0xfcfc70); the harness cannot resolve
+00fd0390 29 /O2 /MD /Gy /TP /arch:SSE equiv=UNSUPPORTED(custom register ABI) rdtsc/cpuid snapshot: retail is a hand-written asm leaf (`push ecx; push ebx; push esi; push edi; pushal; cpuid; rdtsc; mov
+00fd0410 168 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 4-tap horizontal MMX filter: instructions line up (pmullw/paddsw/psraw/packuswb/movd) but retail keeps the last pixel group in an 
+00fd04f0 175 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 4-tap vertical MMX filter; same kernel shape, retail's row pointers advance at different points.
+00fd05c0 240 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 2-tap horizontal MMX filter (psrlq 8 form); cl keeps a different pixel group live across the two movd stores.
+00fd0650 217 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 2-tap MMX pair filter; the two 4-pixel groups are interleaved differently by cl.
+00fd06d0 225 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 2-tap MMX filter using punpckhbw to process 8 pixels; cl's register schedule for the lo/hi halves differs.
+00fd0a00 186 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 4-tap SSE horizontal filter (movdq2q/movq store); cl emits the loads in a different order than retail's 4 vignetted taps.
+00fd0aa0 167 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 4-tap SSE vertical filter; same shape, row pointer advance order differs.
+00fd0b40  165  schedule: 16-pixel two-row accumulate filter; retail's loop body filters row0 then row1 straight through (k1/k2 hoisted in xmm1/xmm2, bias read as a memory operand, the 5th argument use
+00fd0c00 109 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 2-tap SSE horizontal filter; retail keeps everything in xmm with no frame, cl emits an aligned-stack frame and register-numbered a
+00fd0c60 118 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,eax) 2-tap SSE vertical filter; same aligned-frame difference as 0c00.
+00fd0d20  393  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete SSE2 row/grid blit selector (7 args, packed/unpacked 0x40/0x20 tile tables, 0x100 stack buffer, 8x8 unpack loop). 328 diff, 378 v
+00fd0f10 1777 flags /O2 /MD /Gy /TP; complete (8x8 MMX IDCT written with MMX intrinsics: dequant multiply, column pass with 4x4 transposes, row pass with rounding and shift; 1542 vs 1777 B, 0 calls). 
+00fd1610  1034  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete 4-tap MMX filter (dequant 4 sparse rows, sparse column pass, two sparse row passes using the 0x016d91a0 IDCT table). 2882 diff, 
+00fd1a20  55  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; regalloc: logic reads as fixed (quick check: emulator PASS on random inputs, same stores and same xor mask; `_mm_packs_pi16(src[0], src[1])`
+00fd1a60  75  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete MMX residual+prediction add (punpcklbw/hbw, paddsw, packuswb, 8 rows). 83 diff, 83 vs 75 B. difftest PASS (306 valid, 100% cov); h
+00fd1f70  1942  vp6_filter_row_sse2_a: complete SSE2 8x8 inverse DCT (hand-written On2 VP6 kernel reproduced with SSE2 intrinsics).  Stages: 8x pmullw dequant of m*h into the 64-word block; full 8-tap
+00fd2470  993  vp6_filter_row_sse2_b: complete SSE2 sparse 4-tap inverse DCT (the kernel installed in p_vp6_filter_[2..10], i.e. when 2-10 coefficients are coded).  Same dequant (only the four coded r
+00fd28e0  55  frame: vp6_store_row_dc: signature fixed 2026-12-10 to the retail four arguments (unused, dst, src, stride) called through the table at 0x016d9690; the mask is the named global g_15b3bb0
+00fd2920  66  frame: vp6_add_rows_8: signature fixed 2026-12-10 to the retail five arguments (unused, dst, pred, residual, stride) called through the table at 0x016d9584. Loop checked against the card
+00fd2a30  629  FUN_00fd2a30 (cdecl, byte* param_1 + void* param_2): complete, equiv PASS (222 valid inputs, 71.7% coverage, no mismatch; flags /O2 /MD /Gy /EHsc /TP /arch:SSE). Original 710 B, ours 69

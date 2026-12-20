@@ -4,6 +4,8 @@
 #include "game/types.h"
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
+#include "rw/math/fpu/VectorTemplates.h"
+using rw::math::fpu::Matrix33Template;
 #include "SP/cPropertyList.h"
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
@@ -13,6 +15,9 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float g_const_zero = 0.0f;   // 0x015d4578 (equiv t3)
 extern float g_const_one;
+extern "C" unsigned char g_015d4578[];   // 0x015d4578 zero Vector3
+extern "C" unsigned char g_015d457c[];   // 0x015d457c
+extern "C" unsigned char g_015d4580[];   // 0x015d4580
 extern void* vtbl_13ef1c0[];   // cSPEditorHandle vtable (0x013ef1c0)
 extern void* vtbl_13ef1ac[];   // its refcount vtable (0x013ef1ac)
 
@@ -91,14 +96,13 @@ typedef uint32_t u32;
 typedef uint16_t u16;
 typedef int16_t  i16;
 struct Vec3 { float x, y, z; };
-struct Mat3 { float m[9]; Mat3* Assign(const void* src); };   // Assign 0x41cb40
 struct cMWModel_s0047_f520 {
     char pad0[8];
     u16 mFlags;      // +8
     i16 mCount;      // +10
     Vec3 mPos;       // +0xc
     char pad18[4];   // +0x18
-    Mat3 mBasis;     // +0x1c
+    Matrix33Template<float, 0> mBasis;     // +0x1c
     char pad40[4];   // +0x40
     u32 mGroups[2];  // +0x44
 };
@@ -144,22 +148,25 @@ struct cSPEditorBlock_s0047_f520 {
     void* mp18;                            // +0x18
     char pad1c[0x48 - 0x1c];
     Vec3 mPosition;                        // +0x48
+    char pad54[0x0c];                      // +0x54
+    Matrix33Template<float, 0> mBasis;     // +0x60
     void GetTransform(cSPTransformOps* out);   // 0x4362a0
 };
 struct BallConnectorIface { void* QueryInterface(u32 id); };
 
-// 0x0047e600: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047e600/s0047e600.cpp
+// @ 0x0047e600
 void* cSPEditorHandle::GetPosition(void* out)
 {
     if (this->mBlock) {
-        ((float*)out)[0] = this->mBlock->mPosX;
-        ((float*)out)[1] = this->mBlock->mPosY;
-        ((float*)out)[2] = this->mBlock->mPosZ;
-    } else {
-        ((float*)out)[0] = g_const_zero;
-        ((float*)out)[1] = g_const_zero;
-        ((float*)out)[2] = g_const_zero;
+        char* pos = (char*)this->mBlock + 0x48;
+        *(float*)out = *(float*)pos;
+        *(float*)((char*)out + 4) = *(float*)(pos + 4);
+        *(float*)((char*)out + 8) = *(float*)(pos + 8);
+        return out;
     }
+    *(float*)out = *(float*)g_015d4578;
+    *(float*)((char*)out + 4) = *(float*)g_015d457c;
+    *(float*)((char*)out + 8) = *(float*)g_015d4580;
     return out;
 }
 
@@ -230,20 +237,20 @@ void __fastcall cSPEditorHandle_UpdateModelTransforms(cSPEditorHandle_s0047_f520
         i16 count;
         Vec3 pos;
         u32 pad10;
-        Mat3 rot;
+        Matrix33Template<float, 0> rot;
         __forceinline void SetPos(const Vec3& p) {
             pos = p;
             flags |= 4;
             ++count;
         }
-        __forceinline void SetRot(const Mat3& r) {
+        __forceinline void SetRot(const Matrix33Template<float, 0>& r) {
             rot = r;
             flags |= 2;
             ++count;
         }
     };
     struct H {
-        static __forceinline void AssignMat(Mat3& dst, const void* src) {
+        static __forceinline void AssignMat(Matrix33Template<float, 0>& dst, const Matrix33Template<float, 0>& src) {
             dst.Assign(src);
         }
         static __forceinline cMWModel_s0047_f520* Model(cSPEditorHandle_s0047_f520* s) {
@@ -257,9 +264,9 @@ void __fastcall cSPEditorHandle_UpdateModelTransforms(cSPEditorHandle_s0047_f520
         }
     };
     Vec3 pos;
-    Mat3 rot;
+    Matrix33Template<float, 0> rot;
     self->GetHandlePosition(&pos);
-    H::AssignMat(rot, (char*)self->mBlock + 0x60);
+    H::AssignMat(rot, self->mBlock->mBasis);
     if (H::Model(self)) {
         H::Transform(H::Model(self))->SetPos(pos);
         H::Transform(H::Model(self))->SetRot(rot);

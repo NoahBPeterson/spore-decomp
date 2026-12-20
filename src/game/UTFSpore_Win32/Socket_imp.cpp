@@ -1083,18 +1083,53 @@ int __fastcall RefCount_AddRef_M4(int* p)
     return _InterlockedIncrement(reinterpret_cast<volatile long*>(p - 1));
 }
 
-// 0x0094ea90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0094ea90/s0094ea90.cpp
-int __fastcall RefCount_Release_M8(int* self)
+struct il2c_vc0_s0094ea90 {
+    virtual void s0(int);
+};
+
+// @ 0x0094ea90
+extern "C" int __fastcall FUN_0094ea90(char* self, int edx_unused)
 {
-    RefObj* p = reinterpret_cast<RefObj*>(self - 2);
-    int n = _InterlockedExchangeAdd(reinterpret_cast<volatile long*>(&p->mnRefCount), -1);
-    n--;
-    if (n == 0) {
-        _InterlockedExchange(reinterpret_cast<volatile long*>(&p->mnRefCount), 1);
-        if (p)
-            p->Destroy(1);
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1008;
+    int t1010;
+    t1001 = (int)((int)(self) + (int)(-8));
+    t1002 = (int)(t1001 + (int)4);
+    t1004 = (int)(t1002);
+    t1008 = (int)_InterlockedDecrement((long volatile*)(t1004));
+    if (t1008 == (int)0) {
+        t1010 = (int)((int)1);
+        _InterlockedExchange((long volatile*)(t1002), (long)(t1010));
+        if (t1001 != (int)0) {
+            ((il2c_vc0_s0094ea90*)(t1001))->s0((int)((int)1));
+        }
+        t1008 = (int)((int)0);
     }
-    return n;
+    return (int)(t1008);
+}
+
+struct ResObj94 {
+    void* Destroy(int flags);
+};
+
+void __cdecl operator_delete__(void*) throw();  // 0x00f47380
+
+// @ 0x0094eae0
+void* ResObj94::Destroy(int flags)
+{
+    void** p = (void**)this;
+    p[0x20] = g_13eb938;
+    p[0] = g_143fbd8;
+    p[2] = g_143fb00;
+    if ((int)p[3] != -1 && *((char*)this + 0x7e) == 0)
+        reinterpret_cast<SocketISocketView*>(p + 2)->CloseRaw();
+    p[2] = g_13eb938;
+    p[0] = g_13fb19c;
+    if (flags & 1)
+        operator_delete__(this);
+    return this;
 }
 
 // globals this file uses, with the values the game starts with

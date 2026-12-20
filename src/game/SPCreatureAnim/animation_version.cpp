@@ -15,6 +15,9 @@ struct EventPropEntry {
 extern "C" void     operator_new__(void* p, int a, int b);          // 0x011e073e (lib_crt placement init)
 extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);       // 0x009a4660
 extern "C" EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
+extern "C" void     __cdecl FUN_00801c00(...);                          // 0x00801c00 (also the bitmask 0x801c00)
+extern "C" unsigned char g_015507a8[];                                  // 0x015507a8 (event property table base)
+extern "C" unsigned char g_015507ac[];                                  // 0x015507ac (values array base = table + 4)
 
 namespace nSPCreatureAnim {
 namespace converters {
@@ -186,37 +189,81 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
     }
 }
 
-// 0x009a85c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a85c0/s009a85c0.cpp
-int* FindEventPropertyEntry(uint32_t* event, uint32_t* outCount) // 0x009a85c0
+// @ 0x009a85c0
+// lifted byte-exact from match/slices/s009a85c0/s009a85c0.cpp
+extern "C" int __cdecl FUN_009a85c0(int a4, int a8)
 {
-    uint32_t key = *event & 0x100003;
-    if (key == 0) {
-        key = event[1];
-    } else if (key == 1) {
-        key = 0x746f6f72;
-    } else {
-        if (outCount != 0) *outCount = 0;
-        return 0;
-    }
-
-    uint32_t mode = *event & 0x801c00;
-    if ((mode == 0x1800) || (mode == 0x1c00))
-        key = event[2];
-
-    for (int i = 0; i < 20; ++i) {
-        if (g_eventPropTable[i].key == key) {
-            if (outCount != 0) {
-                uint32_t c = 0;
-                while (c < 6 && g_eventPropTable[i].values[c] != 0)
-                    ++c;
-                *outCount = c;
-            }
-            return g_eventPropTable[i].values;
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t9;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t10;
+    int t1018;
+    int t13;
+    int t1019;
+    int t1020;
+    int t14;
+    int t1021;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000)));
+    t1002 = (int)(t1001);
+    t1003 = (int)(t1002 & (int)1048579);
+    switch ((unsigned int)(t1003)) {
+      case 1:
+        t1007 = (int)((int)1953460082);
+        do {
+            break;
+          case 0:
+            t1007 = (int)(*(int*)((char*)(t1000) + 4));
+        } while (0);
+        t1008 = (int)(t1001 & (int)&FUN_00801c00);
+        if (t1008 == (int)6144 || t1008 == (int)7168) {
+            t1007 = (int)(*(int*)((char*)(t1000) + 8));
         }
+        t1009 = (int)((int)0);
+        t1010 = (int)((int)0);
+        do {
+            if ((int)*(int*)((char*)(t1010) + (int)g_015507a8) == t1007) {
+                t1014 = (int)((int)(a8));
+                if (t1014 != (int)0) {
+                    t9 = (int)(t1009 << (int)3);
+                    t1015 = (int)(t9);
+                    t1016 = (int)((int)0);
+                    t1017 = (int)(t1015 - t1009);
+                    t10 = (int)(t1017 << (int)2);
+                    t1018 = (int)(t10 + (int)g_015507ac);
+                    while ((int)*(int*)((char*)(t1018)) != (int)0 && (t1016 = (int)(t1016 + (int)1), t1018 = (int)(t1018 + (int)4), (unsigned int)(t1016) < (unsigned int)6)) {
+                    }
+                    *(int*)((char*)(t1014)) = (int)(t1016);
+                }
+                t13 = (int)(t1009 << (int)3);
+                t1019 = (int)(t13);
+                t1020 = (int)(t1019 - t1009);
+                t14 = (int)(t1020 << (int)2);
+                t1021 = (int)(t14 + (int)g_015507ac);
+                return (int)(t1021);
+            }
+            t1010 = (int)(t1010 + (int)28);
+            t1009 = (int)(t1009 + (int)1);
+        } while ((unsigned int)(t1010) < (unsigned int)560);
     }
-
-    if (outCount != 0) *outCount = 0;
-    return 0;
+    t1011 = (int)((int)(a8));
+    if (t1011 != (int)0) {
+        *(int*)((char*)(t1011)) = (int)((int)0);
+    }
+    t1012 = (int)((int)0);
+    return (int)(t1012);
 }
 
 // @ 0x009a8670

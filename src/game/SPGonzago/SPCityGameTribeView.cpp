@@ -24,6 +24,7 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "Simulator/cSpatialObject.h"
+#include "SP/GonzagoAccessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSpatialObject;
@@ -68,7 +69,6 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
 extern const Vector3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quaternion* q);     // 0x0059c190
-void*  GonzagoModelWorld();                                     // 0x00b3d520
 namespace SP {
 class cSpatialObjectView;
 }
@@ -225,12 +225,8 @@ class cSpatialObjectView {
     cTribeView* CreateTribeView(cTribe_s00e9_3c60* iface);              // 0x00e93c60
     void   SetupTribeView(void* a, void* b, void* c, void* d); // 0x00e93d70
 
-    bool   GetEffect(uint32_t id);                           // 0x00c88910
-    bool   IsEffectActive(uint32_t id);                      // 0x00c88940
     void*  CreateEffect(uint32_t id, int a, uint32_t id2);   // 0x00c8b130
-    void   RemoveEffect(uint32_t id);                        // 0x00c8b1a0
     void   SetEffectFloatB(uint32_t id, float f);            // 0x00c8a020
-    void   SetEffectX(uint32_t id);                          // 0x00c8b210
 };
 }
 namespace SP {
@@ -353,6 +349,9 @@ inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 }
 // ---- items of slice s00e92ca0 end
 
+// The dev-build view and the retail spatial object are one object; reach its retail-side effect helpers by name.
+static inline Simulator::cSpatialObject* SpatialObjectOf(SP::cSpatialObjectView* p) { return (Simulator::cSpatialObject*)p; }
+
 // @ 0x00e93b80
 cTribeView_s00e9_2ca0::cTribeView_s00e9_2ca0()
 : mbDrawPerimeter(false), mbTransition(false), mTransitionEnd(0)
@@ -384,7 +383,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
     cTribe_s00e9_3c60* tribe = (cTribe_s00e9_3c60*)t->GetTribe();
     if (tribe)
         mColor = SP::cSPIdentity::GetIDColor((unsigned int)tribe->mpObj_234);
-    if (ModelKeyIsSet((const uint32_t*)t->mSpatial.GetVec3())) view->Slot28(iface, GonzagoModelWorld(), t->mSpatial.GetVec3(), &mColor); else view->Slot28(iface, GonzagoModelWorld(), &mModel_24, &mColor);
+    if (ModelKeyIsSet((const uint32_t*)t->mSpatial.GetVec3())) view->Slot28(iface, SP::GonzagoModelWorld(), t->mSpatial.GetVec3(), &mColor); else view->Slot28(iface, SP::GonzagoModelWorld(), &mModel_24, &mColor);
     return view;
 }
 }  // namespace SP
@@ -459,9 +458,10 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
     }
     bool active = (*(bool (__thiscall**)(void*))((char*)param_2->mpTribe_120 + 0x58))(param_2->mpTribe_120);
     cSpatialObjectView* obj = mpObject;
+    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)obj;
     if (active != 0)
     {
-        if (obj->GetEffect(0x50b2c616) == 0)
+        if (sp->HasEffect(0x50b2c616) == 0)
         {
             obj->CreateEffect(0x50b2c616, 0, 0x44c5ccd5);
             return;
@@ -469,8 +469,8 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
     }
     else
     {
-        if (obj->GetEffect(0x50b2c616))
-            ((Simulator::cSpatialObject*)obj)->DestroyEffect(0x50b2c616, 1);
+        if (sp->HasEffect(0x50b2c616))
+            sp->DestroyEffect(0x50b2c616, 1);
     }
 }
 }  // namespace SP
@@ -481,6 +481,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 {
     int mode = ((SP::cCityData*)param_2)->GetSize();
     uint32_t id;
+    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)mpObject;
     if (mode == 0)
         id = 0x79610ed9;
     else if (mode == 1)
@@ -488,15 +489,15 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     else
         id = 0x4ae13146;
 
-    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || mpObject->IsEffectActive(id))
+    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || sp->EffectIsRunning(id))
     {
-        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && mpObject->IsEffectActive(id))
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(id, 1);
+        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && sp->EffectIsRunning(id))
+            sp->DestroyEffect(id, 1);
     }
     else
     {
-        mpObject->RemoveEffect(id);
-        void* e = ((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
+        sp->sub_b1a0((void*)id);
+        void* e = sp->FindEntry(id);
         Vector3 off = kDefaultOffset;
         Matrix3 rot(kDefaultRotationMatrix);
         const Vector3* pos = param_2->mSpatial.GetPosition();
@@ -583,8 +584,8 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
                 id2 = 0x47604335;
             else
                 id2 = 0xa4f54965;
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(id2, 1);
-            mpObject->SetEffectX(id2);
+            sp->DestroyEffect(id2, 1);
+            sp->sub_b210((void*)id2);
         }
         else
         {
@@ -671,11 +672,11 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
     if (param_2->mByte_218 == 0 && param_2->mInt_21c < 1)
     {
         ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
-        if (mpObject->GetEffect(0x50b2c615))
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c615, 1);
-        if (mpObject->GetEffect(0x50b2c617))
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
+            SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c615, 1);
+        if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
         {
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c617, 1);
+            SpatialObjectOf(mpObject)->DestroyEffect(0x50b2c617, 1);
             return;
         }
     }
@@ -685,19 +686,19 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
         uint32_t id;
         if (param_2->mByte_218 == 0)
         {
-            if (mpObject->GetEffect(0x50b2c617))
+            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c617))
                 return;
             mpObject->CreateEffect(0x50b2c617, 0, 0x55d8efe6);
             id = 0x50b2c617;
         }
         else
         {
-            if (mpObject->GetEffect(0x50b2c615))
+            if (SpatialObjectOf(mpObject)->HasEffect(0x50b2c615))
                 return;
             mpObject->CreateEffect(0x50b2c615, 0, 0xe0a5a6c2);
             id = 0x50b2c615;
         }
-        cEffectsView* e = (cEffectsView*)((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
+        cEffectsView* e = (cEffectsView*)SpatialObjectOf(mpObject)->FindEntry(id);
         if (e != 0)
         {
             Vector3 pos;
@@ -723,6 +724,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
 namespace SP {
 void cTribeView::HandleSimulationUpdate(void* a, void* b)
 {
+    Simulator::cSpatialObject* sp = (Simulator::cSpatialObject*)mpObject;
     bool sel = mpObject->Slot88();
     HandleSimulationUpdateBase(a, b);
     cTribe_s00e9_3c60* iface = mpObject ? mpObject->AsInterface(0xee02c7) : 0;
@@ -779,16 +781,16 @@ void cTribeView::HandleSimulationUpdate(void* a, void* b)
     }
     if ((tribe->mFlags_170 & 0x800) != 0)
     {
-        if (mpObject->GetEffect(0x5de3b92) == 0)
+        if (sp->HasEffect(0x5de3b92) == 0)
         {
             mpObject->CreateEffect(0x5de3b92, 0, 0x56192017);
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x5de3b92, kOneThousandTwentyFour);
+            sp->F00(0x5de3b92, kOneThousandTwentyFour);
             mpObject->SetEffectFloatB(0x5de3b92, kTwenty);
         }
         tribe->mFlags_170 &= 0xfffff7ff;
         return;
     }
-    if (mpObject->GetEffect(0x5de3b92))
-        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x5de3b92, 1);
+    if (sp->HasEffect(0x5de3b92))
+        sp->DestroyEffect(0x5de3b92, 1);
 }
 }  // namespace SP

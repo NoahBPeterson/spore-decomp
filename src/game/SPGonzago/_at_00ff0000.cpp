@@ -21,6 +21,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cSpatialObject.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
+#include "SP/cTerrainEditor.h"
 #include "SP/cTribe.h"
 #include "SP/cTribeData.h"
 #include "SP/cVarListSerializer.h"
@@ -413,9 +414,6 @@ struct cColonySimulator {
     void* __thiscall scalarDeletingDtor(char flags);           // 0x00ff5810
     void __thiscall DoGrowthSim(void* city);                   // 0x00ff5720
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
-};
-struct CNounManagerC {
-    void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
 };
 struct CObjB8E7D0 {
 };
@@ -931,7 +929,7 @@ void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
     ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)param_1);
     ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
-        ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
     }
     CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
     FUN_01041c30(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));

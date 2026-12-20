@@ -7,3 +7,5 @@
 ../src/game/SPBake/_at_004e0000.cpp  ?Allocate@NodeAlloc@@QAEPAUKey5@@PBU2@@Z  004e8d30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?UpdateEntry6a10@@YAXPAUEntryOwner@@PAUIconVec@@@Z  004e6a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?BuildVerbCapabilities@@YAXPAUIconVec@@PAUVerbFlags@@@Z  004e5d00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004e0000.cpp  _FUN_004e8c80  004e8c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004e0000.cpp  ?FUN_004e8f70@D_004e8f70@@QAEHXZ  004e8f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -80,6 +80,8 @@ class cSPEditorAnimationManager_s0059_d300 : public EA::RefCountVTemplate_s0059_
 public:
     __declspec(noinline) cSPEditorAnimationManager_s0059_d300(); // 0x0059dac0
     // scalar deleting destructor ??_G is emitted from this inline destructor
+// @ 0x0059db00
+    virtual ~cSPEditorAnimationManager_s0059_d300() {}
     void Init();                                      // 0x0059db40
     bool GetAnimation(AnimRequest* req, AnimResult* out, AnimContext* ctx);  // 0x0059dc70
     AnimVecS mAnimations;                             // +0xc

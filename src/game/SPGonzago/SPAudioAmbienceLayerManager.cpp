@@ -878,6 +878,140 @@ public:
 };
 // ---- items moved from slice s00e9d300 end
 
+// ---- items moved from slice s00e9d300 begin (manager messaging, cheat and message handling)
+struct cMessageSource_s00e9_da00 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+};
+class cAmbienceMessageHandler_s00e9_da00 {
+public:
+    virtual bool HandleMessage(uint32_t msgId, void* msg);   // 0x00e9dfa0 (ret 8)
+};
+struct cMessageServer_s00e9_da00 {
+    PV4 PV4
+    virtual void v20();
+    virtual void Subscribe(void* target, uint32_t id);   // +0x24 (ret 8)
+};
+cMessageServer_s00e9_da00* GetMessageServer_s00e9_df00();   // 0x00883860
+struct ResponseCurve_s00e9_da00 { float GetOutputValue(float in) const; };   // 0x00a1a110
+class cAmbienceLayerManager_s00e9_da00 : public cMessageSource_s00e9_da00, public cAmbienceMessageHandler_s00e9_da00 {
+public:
+    virtual void Enable(bool enabled);                    // +0x10 (0x00e9da00)
+    virtual void OnStartup();                             // +0x14
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual bool ShowPosition(void* obj, float x, float y, float z, void* owner);  // +0x28
+    virtual bool SetTagValue(int value);                  // +0x2c
+
+    float GetAmbientSphereRadius();                       // 0x00e9da20
+    void  SetSamplePosition(const Vector3* p);            // 0x00e9da50
+    bool  StopLayerForMode(int mode);                     // 0x00e9dac0
+    bool  Startup();                                      // 0x00e9df00
+
+    uint32_t pad08[3];
+    cMessageServer_s00e9_da00* mpMsgServer;               // +0x14
+    void*            mpMsgTarget;                         // +0x18
+    const uint32_t*  mpMsgIds;                            // +0x1c
+    int              mnMsgIdCount;                        // +0x20
+    int              mnMsgPriority;                       // +0x24
+    int              mNumSamplePoints;                    // +0x28
+    cObjectVector_s00e9_dcc0** mpFaceLists;               // +0x2c
+    uint32_t pad30[0x38 / 4];
+    cAmbienceTag_s00e9_dd80** mTagArrayBegin;             // +0x68
+    cAmbienceTag_s00e9_dd80** mTagArrayEnd;               // +0x6c
+    uint32_t pad70[3];
+    cAmbienceTag_s00e9_dd80** mTagIterator;               // +0x7c
+    uint32_t pad80[7];
+    Vector3          mSamplePosition;                     // +0x9c
+    uint32_t padA8[1];
+    bool             mbPositionChanged;                   // +0xac
+    uint8_t padAD[3];
+    cAmbienceLayer_s00e9_dd20** mLayersBegin;             // +0xb0
+    cAmbienceLayer_s00e9_dd20** mLayersEnd;               // +0xb4
+    uint32_t padB8[3];
+    cAmbienceTag_s00e9_dd80** mActiveTagsBegin;           // +0xc4
+    cAmbienceTag_s00e9_dd80** mActiveTagsEnd;             // +0xc8
+    uint32_t padCC[3];
+    float            mfSampleRadius;                      // +0xd8
+    uint32_t padDC[4];
+    ResponseCurve_s00e9_da00 mRadiusCurve;                // +0xec
+    uint32_t padF0[0x1b2];                                // +0xf0..+0x7b8
+    bool             mbDebugDraw;                         // +0x7b8
+    uint8_t pad7B9[0x10];
+    uint32_t         mEnableFlags;                        // +0x7cc
+    uint32_t pad7D0[1];
+    cAmbienceTag_s00e9_dd80** mTagRangeBegin;             // +0x7d4
+    cAmbienceTag_s00e9_dd80** mTagRangeEnd;               // +0x7d8
+};
+
+struct cAudioSystem_s00e9_de00 {
+    PV4 PV4
+    virtual void v20();
+    virtual cAmbienceLayerManager_s00e9_da00* GetAmbienceLayerManager();   // +0x24
+};
+cAudioSystem_s00e9_de00* AudioSystem_s00e9_de00();   // 0x0067cb00
+
+class cArguments_s00e9_de00 {
+public:
+    bool HasFlag(const char* name);                                    // 0x008380b0 (ret 4)
+    bool HasArgument(const char* name);                                // 0x00837ee0 (ret 4)
+    void** OptionArguments(const char* name, void* out, int a, int b);  // 0x00838130 (ret 0x10)
+};
+class cCommandBase_s00e9_de00 {
+public:
+    cCommandBase_s00e9_de00();                                // 0x0083c800
+    virtual void Execute(cArguments_s00e9_de00* args);        // +0x00
+};
+class cAmbienceCheat_s00e9_de00 : public cCommandBase_s00e9_de00 {
+public:
+    void Execute(cArguments_s00e9_de00* args);                // 0x00e9de00
+};
+
+#define VIRT4_s00e9_dfa0(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
+struct cPTypeParam_s00e9_dfa0;
+struct cAudioSystemBase_s00e9_dfa0 {
+    VIRT4_s00e9_dfa0(a) VIRT4_s00e9_dfa0(b) VIRT4_s00e9_dfa0(c) VIRT4_s00e9_dfa0(d) VIRT4_s00e9_dfa0(e)
+    virtual bool ResolveParam(void* source, cPTypeParam_s00e9_dfa0* param);   // +0x14
+};
+#undef VIRT4_s00e9_dfa0
+struct cAudioParamInterface_s00e9_dfa0 {
+    virtual void v00();
+    virtual void Release();                               // +0x04
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual bool GetSourceValue(void* handle, void* out);  // +0x2c
+    virtual void v0c(); virtual void v0d();
+    virtual bool GetMixValue(void* handle, void* out);     // +0x34
+};
+struct cAutoRefSlot_s00e9_dfa0 {
+    cAudioParamInterface_s00e9_dfa0* mpObject;             // +0x00
+    cPTypeParam_s00e9_dfa0* AsPPTypeParam(uint32_t typeId);  // 0x00a16f40 (ret 4)
+};
+struct cAudioParamPair_s00e9_dfa0 { void* mpFirst; void* mpSecond; void* mpThird; };
+struct cPlanetModel_s00e9_dfa0 {
+    bool IsReady();                                                    // 0x00b7ec40
+    void DirectionToSurfacePosition(Vector3* out, const Vector3* dir);  // 0x00b815a0 (ret 8)
+};
+struct cAmbienceMessage_s00e9_dfa0 {                      // message payload
+    uint32_t pad00[4];
+    void*    mpSource;                             // +0x10
+    uint32_t pad14;
+    void*    mpOwner;                              // +0x18
+    uint32_t pad1c[5];
+    float    mfX;                                  // +0x30
+    uint32_t pad34;
+    float    mfY;                                  // +0x38
+    uint32_t pad3c;
+    float    mfZ;                                  // +0x40
+    uint32_t pad44[(0x88 - 0x44) / 4];
+    uint32_t mFlags;                               // +0x88
+};
+extern const uint32_t kAmbienceMsgIds[14];   // 0x01487100
+extern void* g_015a8b70;                     // audio parameter source handle
+extern void* g_015a8b6c;                     // audio parameter expected id
+extern void* g_015a8b74;                     // audio parameter source handle 2
+extern char sz_13ec47c[];                    // 0x013ec47c (shared empty string)
+// ---- items moved from slice s00e9d300 end (messaging)
+
 // ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
 struct IUnknown32_s00e9_e8f0 {
     virtual void v00();
@@ -955,6 +1089,50 @@ void Ctx40::FUN_005439d0(int* attrs)
             break;
         }
     }
+}
+
+// @ 0x00e9da00
+void cAmbienceLayerManager_s00e9_da00::Enable(bool enabled)
+{
+    if (enabled)
+        mEnableFlags &= ~8u;
+    else
+        mEnableFlags |= 8u;
+}
+
+// @ 0x00e9da20
+float cAmbienceLayerManager_s00e9_da00::GetAmbientSphereRadius()
+{
+    return mRadiusCurve.GetOutputValue(mfSampleRadius);
+}
+
+// returns the shared empty string at 0x013ec47c (mov eax, imm32; ret 4)
+// @ 0x00e9da40
+const char* __stdcall FUN_00e9da40(int) { return sz_13ec47c; }
+
+// @ 0x00e9da50
+void cAmbienceLayerManager_s00e9_da00::SetSamplePosition(const Vector3* p)
+{
+    mbPositionChanged = mSamplePosition.x != p->x
+                     || mSamplePosition.y != p->y
+                     || mSamplePosition.z != p->z;
+    mSamplePosition = *p;
+}
+
+// @ 0x00e9dac0
+bool cAmbienceLayerManager_s00e9_da00::StopLayerForMode(int mode)
+{
+    cAmbienceLayer_s00e9_dd20** end = mLayersEnd;
+    for (cAmbienceLayer_s00e9_dd20** it = mLayersBegin; it != end; ++it)
+    {
+        cAmbienceLayer_s00e9_dd20* layer = *it;
+        if (layer->GetGameMode() == mode)
+        {
+            layer->Stop();
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00e9db10
@@ -1056,6 +1234,177 @@ void cLayerVector_s00e9_ddc0::ClearAndFree()
     }
     if (mpBegin != 0)
         operator delete[](mpBegin);
+}
+
+// @ 0x00e9de00
+void cAmbienceCheat_s00e9_de00::Execute(cArguments_s00e9_de00* args)
+{
+    cArguments_s00e9_de00* a = args;
+    if (a->HasFlag("help"))
+        return;
+
+    if (a->HasFlag("dbg"))
+    {
+        cAmbienceLayerManager_s00e9_da00* mgr = AudioSystem_s00e9_de00()->GetAmbienceLayerManager();
+        mgr->mbDebugDraw = !mgr->mbDebugDraw;
+        return;
+    }
+
+    if (a->HasArgument("dbglayer"))
+    {
+        cArguments_s00e9_de00* out;
+        const char* text = *(const char**)a->OptionArguments("dbglayer", &out, 1, 0x7fffffff);
+        uint32_t key = EA::Hash::FNV1_String8(text, 0x811c9dc5, 1);
+        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->StopLayerForMode(key);
+        return;
+    }
+
+    if (a->HasArgument("enable"))
+        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->Enable(true);
+
+    if (a->HasArgument("disable"))
+        AudioSystem_s00e9_de00()->GetAmbienceLayerManager()->Enable(false);
+}
+
+// @ 0x00e9df00
+bool cAmbienceLayerManager_s00e9_da00::Startup()
+{
+    OnStartup();
+
+    cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
+    cMessageServer_s00e9_da00* server = GetMessageServer_s00e9_df00();
+
+    mpMsgServer = server;
+    mpMsgTarget = target;
+    mpMsgIds = kAmbienceMsgIds;
+    mnMsgIdCount = 14;
+    mnMsgPriority = 0;
+
+    if (server != 0 && target != 0)
+    {
+        const uint32_t* pId = kAmbienceMsgIds;
+        const uint32_t* pEnd = kAmbienceMsgIds + 14;
+        while (pId != pEnd)
+        {
+            server->Subscribe(target, *pId);
+            ++pId;
+        }
+    }
+
+    if (SP::CheatManager() != 0)
+    {
+        cAmbienceCheat_s00e9_de00* cheat = (cAmbienceCheat_s00e9_de00*)operator new[](0x10, "Audio", 0, 0, 0, 0);
+        if (cheat != 0)
+            new (cheat) cAmbienceCheat_s00e9_de00();
+    }
+    return false;
+}
+
+// @ 0x00e9dfa0
+bool cAmbienceMessageHandler_s00e9_da00::HandleMessage(uint32_t msgId, void* msg)
+{
+    cAmbienceLayerManager_s00e9_da00* mgr = static_cast<cAmbienceLayerManager_s00e9_da00*>(this);
+    cAmbienceMessage_s00e9_dfa0* m = (cAmbienceMessage_s00e9_dfa0*)msg;
+
+    if (msgId < 0x279a67d)
+    {
+        if (msgId != 0x279a67c)
+        {
+            if (msgId > 0x20c089c)
+            {
+                if (msgId != 0x279a5da)
+                    return false;
+                mgr->mEnableFlags &= ~4u;
+                return false;
+            }
+            if (msgId == 0x20c089c)
+            {
+                cPlanetModel_s00e9_dfa0* planet = (cPlanetModel_s00e9_dfa0*)SP::PlanetModel();
+                if (planet == 0)
+                    return false;
+                if (!planet->IsReady())
+                    return false;
+                Vector3 dir;
+                dir.x = m->mfX;
+                dir.y = m->mfY;
+                dir.z = m->mfZ;
+                Vector3 out;
+                planet->DirectionToSurfacePosition(&out, &dir);
+                mgr->SetSamplePosition(&out);
+                return false;
+            }
+            if (msgId == 0xff0ec1)
+            {
+                if (((m->mFlags >> 1) & 1) == 0)
+                    return false;
+
+                void* source = m->mpSource;
+                if (source == 0)
+                    return false;
+
+                cAutoRefSlot_s00e9_dfa0 slot;
+                slot.mpObject = 0;
+                cPTypeParam_s00e9_dfa0* param = slot.AsPPTypeParam(0x21407ee);
+                if (!((cAudioSystemBase_s00e9_dfa0*)GetSystemAT())->ResolveParam(source, param))
+                {
+                    if (slot.mpObject != 0)
+                        slot.mpObject->Release();
+                    return false;
+                }
+
+                cAudioParamInterface_s00e9_dfa0* iface = slot.mpObject;
+                cAudioParamPair_s00e9_dfa0 pair;
+                pair.mpFirst = 0;
+                pair.mpSecond = 0;
+                pair.mpThird = 0;
+                if (!iface->GetMixValue(g_015a8b70, &pair))
+                {
+                    if (iface != 0)
+                        iface->Release();
+                    return false;
+                }
+                if (pair.mpFirst != g_015a8b6c)
+                {
+                    if (iface != 0)
+                        iface->Release();
+                    return false;
+                }
+
+                void* value = 0;
+                if (!iface->GetSourceValue(g_015a8b74, &value))
+                {
+                    if (iface != 0)
+                        iface->Release();
+                    return false;
+                }
+
+                bool shown = mgr->ShowPosition(value, m->mfX, m->mfY, m->mfZ, m->mpOwner);
+                if (iface != 0)
+                    iface->Release();
+                return shown;
+            }
+            if (msgId != 0xff0ed1)
+                return false;
+            return mgr->SetTagValue(((int*)msg)[2]);
+        }
+        mgr->mEnableFlags |= 4u;
+        return false;
+    }
+
+    if (msgId == 0x279a680 || msgId == 0x281d424)
+    {
+        mgr->mEnableFlags |= 4u;
+        return false;
+    }
+    if (msgId != 0x60e4e46e)
+        return false;
+
+    uint32_t mode = SP::GetCurrentGameMode();
+    if (mode == 0x1654c01 || mode == 0x1654c10)
+        mgr->mfSampleRadius = 0.0f;
+    else
+        mgr->mfSampleRadius = ((float*)msg)[2] / ((float*)msg)[4];
+    return false;
 }
 
 // @ 0x00e9e220

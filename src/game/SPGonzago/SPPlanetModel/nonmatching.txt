@@ -41,6 +41,10 @@
 00b7efe0  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
 00b7f1f0  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
 00b7f250  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
+00b7f2b0  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
+00b7f320  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
+00b7f390  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
+00b82470   350  cPlanetModel::ProjectRay: complete; proj-ray struct build + x87 distance scheduling differ (SSE/x87 mix)
 00b82620   753  cPlanetModel::ProjectOpt: complete; snap/tail handling and water-probe branch scheduling differ
 00b82970   404  cPlanetModel::SnapB: complete; radial-ray struct build and length expression scheduling differ
 00b82b40   530  cPlanetModel::SnapA: complete; radial-ray + water clamp branch layout differ

@@ -67,7 +67,7 @@ struct ReportWriter {
 
     // out-of-line members
     void WriteStackMemoryView(DWORD esp, unsigned n);          // 0x91fe60
-    void WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
+    bool WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
     void WriteSystemInfo();                                    // 0x91ef30
     void WriteApplicationInfo();                               // 0x91f300
     void WriteModuleList();                                    // 0x91f7c0

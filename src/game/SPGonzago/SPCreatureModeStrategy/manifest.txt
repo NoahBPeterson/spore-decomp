@@ -82,3 +82,6 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bdb0@@YAXD@Z  00d3bdb0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RemoveByMask@cPropertyMaskStrategy@@QAEXPAVcPropertyMap@@I@Z  00d3b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SwitchToMode@cCreatureModeStrategy_s00d3_a830@@QAEXH@Z  00d3af00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d3b480  00d3b480  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RegisterCreatureModeModule@@YA_NXZ  00d3a7f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d40930@@YAXXZ  00d40930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

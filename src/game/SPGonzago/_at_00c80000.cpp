@@ -40,6 +40,8 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cSPPaletteItem.h"
+#include "EA/IO/StreamAdapter.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cStarManager;
@@ -407,7 +409,7 @@ virtual void v008();
 virtual void v00c();
 virtual void     v010();
 virtual void v014();
-virtual VObj174* v018();
+virtual EA::IO::IStream* v018();
 virtual VObj174* v01c();
 virtual VObj174* v020();
 virtual void v024();
@@ -458,11 +460,6 @@ void  __fastcall FUN_00b48770_tc(void* self);   // 0x00b48770
 namespace EA {
 namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);  // 0x0093aa70
-}
-}
-namespace EA {
-namespace IO {
-bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);          // 0x0093a780
 }
 }
 struct cCommunity {
@@ -797,7 +794,7 @@ public:
     float   mf748;                  // +0x748
 
 };
-class cCity {
+class cCity : public SP::cSPPaletteItem {
 public:
     uint8_t mPad00[0x24];           // +0x000
     int32_t mn24;                   // +0x024 population
@@ -805,7 +802,6 @@ public:
     int32_t mn38;                   // +0x038 owning empire
     float   mf3c;                   // +0x03c
 
-    int32_t GetPopulation();                            // 0x00ff35d0
     void    SetPopulation(int32_t nAmount, void* pOwner); // 0x00ff1da0
 };
 class cCivData {
@@ -835,7 +831,6 @@ public:
 
     tPtrVector* GetRelatedPlanets();        // 0x00bba790
 };
-cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
@@ -942,7 +937,7 @@ void SpatialA::SetValue(float v)
 // @ 0x00c885b0
 extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData) throw(...)
 {
-    VObj174* pIo = pObj->v020()->v018();
+    EA::IO::IStream* pIo = pObj->v020()->v018();
     EA::IO::WriteUint32(pIo, pData, 3, 0);
     pIo = pObj->v020()->v018();
     EA::IO::WriteUint32(pIo, pData + 3, 3, 0);
@@ -950,9 +945,9 @@ extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData) throw(...)
 }
 
 // @ 0x00c88610
-extern "C" VObj174* FUN_00c88610(VObj174* pObj, uint32_t* pData) throw(...)
+extern "C" VObj174* FUN_00c88610(VObj174* pObj, int* pData) throw(...)
 {
-    VObj174* pIo = pObj->v020()->v018();
+    EA::IO::IStream* pIo = pObj->v020()->v018();
     EA::IO::ReadInt32(pIo, pData, 3, 0);
     pIo = pObj->v020()->v018();
     EA::IO::ReadInt32(pIo, pData + 3, 3, 0);
@@ -1489,13 +1484,13 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 else
                 {
                     cCity* pCity = pCiv->mpCityBegin[k];
-                    int32_t nCur = pCity->GetPopulation();
+                    int32_t nCur = pCity->GetItemType();
                     int32_t nCut = (int32_t)((float)nCur * fCityRatio);
-                    int32_t nNew = pCity->GetPopulation() - nCut;
-                    if (pCity->GetPopulation() - nNew < nCityMin)
-                        nNew = pCity->GetPopulation() - nCityMin;
+                    int32_t nNew = pCity->GetItemType() - nCut;
+                    if (pCity->GetItemType() - nNew < nCityMin)
+                        nNew = pCity->GetItemType() - nCityMin;
                     if (nNew > 0)
-                        pCity->SetPopulation(pCity->GetPopulation() - nNew, pPlanet);
+                        pCity->SetPopulation(pCity->GetItemType() - nNew, pPlanet);
                 }
             }
         }
@@ -1547,7 +1542,7 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
         nRemaining = nCount - nMin;
 
     void* pAvatar = ((SP::cGameNounManager*)pPlanet)->GetAvatar();
-    EmpireRemoveT* pEmpire = (EmpireRemoveT*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID((unsigned int)(pAvatar));
+    EmpireRemoveT* pEmpire = (EmpireRemoveT*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)(pAvatar));
 
     for (int32_t i = 0; i < nCount; ++i)
     {

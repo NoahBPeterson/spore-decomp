@@ -8,6 +8,8 @@ extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
 #include "SP/Accessor.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -263,7 +265,6 @@ struct HostileEntry {
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
-    void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
@@ -276,7 +277,7 @@ struct RcSlot {                                                 // a released ef
     virtual void Release4();                                    // vtable +0x04
 virtual void _v2();
 virtual void _v3();
-    virtual char IsActive();                                    // vtable +0x10
+    virtual int IsActive();                                     // vtable +0x10
 virtual void _v5();
 virtual void _v6();
 virtual void _v7();
@@ -311,7 +312,7 @@ virtual void _v7();
 virtual void _v8();
 virtual void _v9();
 virtual void _v10();
-    virtual char AddSlot(unsigned id, int zero, void** slot);   // vtable +0x2c
+    virtual int AddSlot(int id, int zero, int slot);             // vtable +0x2c
 };
 struct RcTimer {                                                // SP::cGonzagoTimer
     void Dtor();                                                // 0x00B638B0
@@ -660,29 +661,64 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
     return false;
 }
 
-// 0x00bfcc80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bfcc80/s00bfcc80_lifted.cpp
-void* __fastcall FUN_00bfcc80(cCombatant* self, int, unsigned param_2)
+extern "C" int __cdecl FUN_0067ddd0(...);                                    // 0x0067ddd0
+
+// @ 0x00bfcc80
+extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
 {
-    unsigned i = 0;
-    void** slot = self->mSlotsBc;
-    while (*slot != 0 && ((RcSlot*)*slot)->IsActive()) {
-        ++i;
-        ++slot;
-        if (i > 2)
-            return 0;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1016;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t6;
+    int t7;
+    int found;
+    t1003 = (int)((int)(self));
+    t1005 = (int)((int)0);
+    t1006 = (int)(t1003 + (int)188);
+    found = 0;
+    do {
+        t1008 = (int)(*(int*)((char*)(t1006)));
+        if (t1008 == (int)0 || (t1011 = (int)((RcSlot*)(t1008))->IsActive(), (unsigned char)(t1011) == (unsigned char)0)) {
+            found = 1;
+            break;
+        }
+        t1005 = (int)(t1005 + (int)1);
+        t1006 = (int)(t1006 + (int)4);
+    } while ((unsigned int)(t1005) < (unsigned int)3);
+    if (found != 0) {
+        if ((unsigned int)(t1005) < (unsigned int)3) {
+            t1018 = (int)FUN_0067ddd0();
+            t1021 = (int)(*(int*)((char*)(t1003) + (t1005)*4 + 188));
+            t6 = (int)(t1005 << (int)2);
+            t7 = (int)(t1003 + t6);
+            t1022 = (int)(t7 + (int)188);
+            t1023 = (int)(t1018);
+            if (t1021 != (int)0) {
+                *(int*)((char*)(t1022)) = (int)((int)0);
+                ((RcSlot*)(t1021))->Release4();
+            }
+            t1029 = (int)((int)(a4));
+            t1032 = (int)(t1023);
+            t1033 = (int)((RcEffectMgr*)(t1032))->AddSlot((int)(t1029), (int)((int)0), (int)(t1022));
+            if ((unsigned char)(t1033) != (unsigned char)0) {
+                t1036 = (int)(*(int*)((char*)(t1022)));
+                return (int)(t1036);
+            }
+        }
     }
-    if (i > 2)
-        return 0;
-    RcEffectMgr* mgr = (RcEffectMgr*)SP::EffectsManager();
-    void** cur = self->mSlotsBc + i;
-    RcSlot* old = (RcSlot*)*cur;
-    if (old != 0) {
-        *cur = 0;
-        old->Release4();
-    }
-    if (mgr->AddSlot(param_2, 0, cur) == 0)
-        return 0;
-    return *cur;
+    t1016 = (int)((int)0);
+    return (int)(t1016);
 }
 
 // @ 0x00bfcd00
@@ -739,9 +775,9 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
+                void* inv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
@@ -865,13 +901,7 @@ struct SlotMsg_s00bfd0d0 {
     int mPad34;
     int mF38;                   // +0x38
     int mPad3c;
-    void Destruct();            // 0x00421cf0
 };
-struct cMessageServer_s00bfd0d0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void Post(unsigned int id, void* msg, int flag);   // +0x14
-};
-extern "C" cMessageServer_s00bfd0d0* __cdecl FUN_0067dcc0();            // 0x0067dcc0
 extern "C" char __cdecl FUN_00b18740(void* obj);              // 0x00b18740 IsDestroyedCheck
 extern "C" char g_13eb90c[];                                  // 0x013eb90c
 extern "C" char g_13eb844[];                                  // 0x013eb844
@@ -892,8 +922,8 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
         msg.mF38 = 0;
         msg.mpOwner = this;
         msg.mF10 = 0;
-        FUN_0067dcc0()->Post(0x1622184, &msg, 0);
-        msg.Destruct();
+        SP::MessageServer()->MessageSend(0x1622184, &msg, 0);
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 

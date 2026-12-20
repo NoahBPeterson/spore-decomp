@@ -13,8 +13,10 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
-using SP::cSPUIFeedListCategory;
 #include "SP/SPUILayoutHelpers.h"
+template <int> struct FeedListCategoryTag {}; struct cSPUIFeedListCategory : FeedListCategoryTag<(0)> {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void Shutdown();  // 0x00663e50
+};
 struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void* Ctor();  // 0x00664c90
 };

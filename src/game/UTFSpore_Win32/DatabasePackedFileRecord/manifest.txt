@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp  ??_GPropertyList_004c0210@@UAEPAXI@Z  004c0210  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp  ?GetSize0@PFRecordReadIstream@@QAEHXZ  008dc3c0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp  ?IStreamDestroy@PFRecordReadImpl@@QAEXXZ  008dca00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileRecord.cpp  ?IStreamAddRef@PFRecordReadImpl@@QAE_NXZ  008dca50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

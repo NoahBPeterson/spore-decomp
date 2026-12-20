@@ -253,6 +253,15 @@ struct WideFixedStr {
     void SwapHeap(WideFixedStr* other);   // 0x004c2ad0
 };
 }
+// Helpers for the lifted 0x004c2100 / 0x004c2ad0 bodies (thiscall stubs by address).
+struct C_0042f280_s004c_2100 { void FUN_0042f280(unsigned int); };             // 0x0042f280
+struct C_004c0b80_s004c_2100 { int FUN_004c0b80(); };                          // 0x004c0b80
+struct C_004c2740_s004c_2100 { void FUN_004c2740(unsigned int); };             // 0x004c2740
+struct C_0042f920_s004c_2ad0 { void FUN_0042f920(unsigned int, unsigned int); }; // 0x0042f920
+struct D_004c2100_s004c_2100 { void FUN_004c2100(int a4); };                     // 0x004c2100
+struct D_004c2ad0_s004c_2ad0 { void FUN_004c2ad0(int a4); };                     // 0x004c2ad0
+__forceinline bool il2c_cc_e(int a, int b) { return a == b; }
+template<class T> __forceinline T il2c_k(T v) { return v; }
 // ---- items of slice s004c2100 end
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -387,12 +396,15 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 // ---- items of slice s00472b80 end
 
 // ---- items of slice s004c0410 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct C_004c1c80_s004c_09e0 { void FUN_004c1c80(unsigned int); };  // 0x004c1c80 (thiscall stub)
 extern wchar_t gEmptyString16;                                      // 0x01667bac
 int Vsnprintf16(int16_t* pDest, uint32_t n, const wchar_t* fmt, char* args);  // @ 0x939950
 struct BasicString16 {
     uint16_t* mpBegin;     // +0
     uint16_t* mpEnd;       // +4
     uint16_t* mpCapacity;  // +8
+    void erase(uint16_t* first, uint16_t* last);                      // @ 0x0042e2f0
+    void AppendN(unsigned int n, wchar_t c);                          // @ 0x004c1ff0
     void resize(uint32_t n);                                          // @ 0x4c1c80
     BasicString16* sprintf_va_list(const wchar_t* fmt, char* args);  // @ 0x4c09e0
 };
@@ -813,32 +825,60 @@ template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(Quaterni
                                                                           const Matrix33Template<float, 0>*, float);
 } } }  // namespace rw::math::fpu
 
-// 0x004c09e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c09e0/s004c09e0.cpp
+// @ 0x004c09e0
 BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
 {
-    const int nOldSize = (int)(((char*)mpEnd - (char*)mpBegin) >> 1);
-    int n = (mpBegin == (uint16_t*)&gEmptyString16)
-        ? Vsnprintf16((int16_t*)mpEnd, 0, fmt, args)
-        : Vsnprintf16((int16_t*)mpEnd, (uint32_t)(((char*)mpCapacity - (char*)mpEnd) >> 1), fmt, args);
-    if (n < (int)(((char*)mpCapacity - (char*)mpEnd) >> 1)) {
-        if (n < 0) {
-            // not even the current size fits: double the capacity until it does (or give up)
-            const int nMin = 7;
-            int nTry0 = nOldSize * 2;
-            int nTry = (nMin < nTry0) ? nTry0 : nMin;
-            while (n < 0 && (uint32_t)nTry < 1000000u) {
-                resize((uint32_t)nTry);
-                n = Vsnprintf16((int16_t*)mpBegin + nOldSize, (uint32_t)((nTry + 1) - nOldSize), fmt, args);
-                nTry = nTry * 2;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1);
+    if ((int)*(int*)(char*)(int)this == (int)&gEmptyString16) {
+        v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l28, (uint32_t)0, fmt, args);
+    } else {
+        v_l36_i = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) >> 1);
+        v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l32, (uint32_t)v_l36_i, fmt, args);
+    }
+    if (v_l12_40 >= (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) >> 1)) {
+        ((C_004c1c80_s004c_09e0*)(int)this)->FUN_004c1c80((unsigned int)(v_l8 + v_l12_40));
+        v_l40 = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 1));
+        v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l40, (uint32_t)(v_l12_40 + 1), fmt, args);
+    } else {
+        if (v_l12_40 < 0) {
+            v_l20_q = (int)(int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1) << 1);
+            v_l24 = 7;
+            v_l44_e = (int)(int)((unsigned int)v_l24 < (unsigned int)v_l20_q ? (int)&v_l20_q : (int)&v_l24);
+            v_l16_i = (int)(int)*(int*)(char*)v_l44_e;
+            for (; v_l12_40 < 0 && (unsigned int)v_l16_i < (unsigned int)1000000; v_l16_i = v_l16_i << 1) {
+                ((C_004c1c80_s004c_09e0*)(int)this)->FUN_004c1c80((unsigned int)v_l16_i);
+                v_l48_y = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 1));
+                v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l48_y, (uint32_t)(v_l16_i + 1 - v_l8), fmt, args);
             }
         }
-    } else {
-        resize((uint32_t)(nOldSize + n));
-        n = Vsnprintf16((int16_t*)mpBegin + nOldSize, (uint32_t)(n + 1), fmt, args);
     }
-    if (n >= 0)
-        mpEnd = mpBegin + nOldSize + n;
+    if (v_l12_40 >= 0) {
+        *(int*)((char*)(int)this + 4) = (int)(int)((int)((int)*(int*)(char*)(int)this + (v_l8 << 1)) + (v_l12_40 << 1));
+    }
     return this;
+}
+
+// @ 0x004c1c80
+void BasicString16::resize(unsigned int n)
+{
+    unsigned int len = mpEnd - mpBegin;
+    if (n < len)
+        erase(mpBegin + n, mpEnd);
+    else if (n > len)
+        AppendN(n - len, 0);
 }
 
 // @ 0x004c0b80
@@ -897,16 +937,70 @@ WideFixedStr_s004c_10e0* WideFixedStr_s004c_10e0::AppendN(uint32_t n, uint16_t c
 }
 }  // namespace eastl
 
-// 0x004c2100: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c2100/s004c2100_lifted.cpp
-void VectorSwap4(uint32_t* a, uint32_t* b)
+// @ 0x004c2100
+void D_004c2100_s004c_2100::FUN_004c2100(int a4)
 {
-    if (&a[3] == &b[3]) {
-        uint32_t t0 = a[0]; a[0] = b[0]; b[0] = t0;
-        uint32_t t1 = a[1]; a[1] = b[1]; b[1] = t1;
-        uint32_t t2 = a[2]; a[2] = b[2]; b[2] = t2;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int dead_0_15[4];
+    int v_l60_b;
+    int v_l56_d;
+    int v_l52_i;
+    int v_l48_i;
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int dead_3[3];
+    int v_l160_37;
+    int dead_2_17[3];
+    int dead_1[15];
+    if (il2c_k(0) != 0) {
+        v_l32_p = (int)(int)*(int*)(char*)(int)this;
+        *(int*)(char*)(int)this = (int)(int)*(int*)(char*)a4;
+        *(int*)(char*)a4 = v_l32_p;
+        v_l44 = a4 + 4;
+        v_l40_w = (int)this + 4;
+        v_l36 = (int)(int)*(int*)(char*)v_l40_w;
+        *(int*)(char*)v_l40_w = (int)(int)*(int*)(char*)v_l44;
+        *(int*)(char*)v_l44 = v_l36;
+        v_l56_d = a4 + 8;
+        v_l52_i = (int)this + 8;
+        v_l48_i = (int)(int)*(int*)(char*)v_l52_i;
+        *(int*)(char*)v_l52_i = (int)(int)*(int*)(char*)v_l56_d;
+        *(int*)(char*)v_l56_d = v_l48_i;
     } else {
-        // PARTIAL: element-wise copy through a temporary buffer.
+        if ((int)(unsigned char)il2c_cc_e((int)this + 12, a4 + 12) != 0) {
+            v_l60_b = (int)(int)*(int*)(char*)(int)this;
+            *(int*)(char*)(int)this = (int)(int)*(int*)(char*)a4;
+            *(int*)(char*)a4 = v_l60_b;
+            v_l72_e = a4 + 4;
+            v_l68_6 = (int)this + 4;
+            v_l64 = (int)(int)*(int*)(char*)v_l68_6;
+            *(int*)(char*)v_l68_6 = (int)(int)*(int*)(char*)v_l72_e;
+            *(int*)(char*)v_l72_e = v_l64;
+            v_l84_i = a4 + 8;
+            v_l80_d = (int)this + 8;
+            v_l76 = (int)(int)*(int*)(char*)v_l80_d;
+            *(int*)(char*)v_l80_d = (int)(int)*(int*)(char*)v_l84_i;
+            *(int*)(char*)v_l84_i = v_l76;
+        } else {
+            ((C_0042f280_s004c_2100*)(int)&v_l28_g)->FUN_0042f280((unsigned int)(int)this);
+            ((C_004c2740_s004c_2100*)(int)this)->FUN_004c2740((unsigned int)a4);
+            ((C_004c2740_s004c_2100*)a4)->FUN_004c2740((unsigned int)(int)&v_l28_g);
+            v_l160_37 = v_l28_g;
+            for (; (unsigned int)v_l160_37 < (unsigned int)v_l24; v_l160_37 = v_l160_37 + 4) {
+            }
+            ((C_004c0b80_s004c_2100*)(int)&v_l28_g)->FUN_004c0b80();
+        }
     }
+    return;
 }
 
 // @ 0x004c26d0
@@ -1020,6 +1114,22 @@ struct Fr1_s004c_29c0 {
     int dead0[1];
 };
 #pragma pack(pop)
+// Frame of the lifted 0x004c2ad0 body (the slice's Fr0_004c2ad0).
+#pragma pack(push, 1)
+struct Fr0_s004c_2ad0 {
+    int dead0[4];
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int dead1[3];
+};
+#pragma pack(pop)
 // ---- items of slice s004c29c0 end
 
 // @ 0x004c29c0
@@ -1051,10 +1161,35 @@ void eastl::WideFixedStr::SetCapacity(uint32_t a4)
     return;
 }
 
-// 0x004c2ad0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c2ad0/s004c2ad0.cpp
-void WideFixedStr_SwapHeap(eastl::WideFixedStr* self, eastl::WideFixedStr* other)
+// @ 0x004c2ad0
+void D_004c2ad0_s004c_2ad0::FUN_004c2ad0(int a4)
 {
-    (void)self; (void)other;
+    Fr0_s004c_2ad0 fb;
+    if ((int)(unsigned char)il2c_cc_e((int)this + 12, a4 + 12) != 0) {
+        fb.v_l28 = (int)(int)*(int*)(char*)(int)this;
+        *(int*)(char*)(int)this = (int)(int)*(int*)(char*)a4;
+        *(int*)(char*)a4 = fb.v_l28;
+        fb.v_l40 = a4 + 4;
+        fb.v_l36 = (int)this + 4;
+        fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l36;
+        *(int*)(char*)fb.v_l36 = (int)(int)*(int*)(char*)fb.v_l40;
+        *(int*)(char*)fb.v_l40 = fb.v_l32;
+        fb.v_l52 = a4 + 8;
+        fb.v_l48 = (int)this + 8;
+        fb.v_l44 = (int)(int)*(int*)(char*)fb.v_l48;
+        *(int*)(char*)fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l52;
+        *(int*)(char*)fb.v_l52 = fb.v_l44;
+    } else {
+        ((C_0042f7e0_s004c_29c0*)(int)&fb.v_l24)->FUN_0042f7e0((unsigned int)(int)this);
+        if (a4 != (int)this) {
+            ((C_0042f920_s004c_2ad0*)(int)this)->FUN_0042f920((unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+        }
+        if ((int)&fb.v_l24 != a4) {
+            ((C_0042f920_s004c_2ad0*)a4)->FUN_0042f920((unsigned int)fb.v_l24, (unsigned int)fb.v_l20);
+        }
+        ((C_004292a0_s004c_29c0*)(int)&fb.v_l24)->FUN_004292a0();
+    }
+    return;
 }
 
 // @ 0x004e1c70

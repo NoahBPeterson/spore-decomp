@@ -26,6 +26,7 @@ unsigned int F_d1fb30(unsigned int);  // 0x00d1fb30
 int GetRecorderState();  // 0x00435e90
 void SelectAbility(int);  // 0x00d48b00
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
@@ -437,8 +438,7 @@ void FUN_00d491b0(char param)
     // Call through the original slice's argument order while naming the real functions.
     typedef char (__cdecl *tSetWindowIconImage)(UIWindowInterface*, void*, int);
     ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)w, img, 0);
-    typedef void (__cdecl *tSetTooltipText)(UIWindowInterface*, void*, int, int);
-    ((tSetTooltipText)&SetTooltipText)((UIWindowInterface*)w, (void*)x->mText.GetText(), -1, 1);
+    SetTooltipText((UIWindowInterface*)w, x->mText.GetText(), (void*)-1, 1);
 }
 
 // @ 0x00d49270

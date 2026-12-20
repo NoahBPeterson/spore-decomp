@@ -22,7 +22,13 @@
 #include "SP/cFragmentShader.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-using SP::cFragmentShader;
+// The real cFragmentShader::Release is the global one defined in SPEngine/SPGraphicsFragmentShader.cpp (0x006fd300);
+// the generated header only declares SP::cFragmentShader, so name the global class here for the Release casts below.
+extern "C++" {
+struct cFragmentShader {
+    int Release();                                              // 0x006fd300
+};
+}
 struct TextureRefPtr;
 namespace EA { namespace IO { class IStream; } }
 struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
@@ -175,7 +181,7 @@ void* __cdecl MemCopyThunk(void* dst, void* src, size_t n);
 void __cdecl CopyBackwardIntrusive(void*, void*, void*);
 int __cdecl ReadInt32Stub(void*, void*, int, int);
 int __cdecl ReadInt32(void* stream, int* out, int count, int endian);
-int __cdecl ReadUInt16(void* stream, void* out, int count, int endian);  // 0x0093a700
+inline void ReadUInt16(void* stream, void* out, int count, int endian) { EA::IO::ReadUint16((EA::IO::IStream*)stream, (uint16_t*)out, count, endian); }  // 0x0093a700
 int __cdecl ReadExact(void* stream, void* buf, int size);
 void __cdecl ShaderAWrite(void*, int*);
 void __cdecl ShaderBWrite(void*, int*);
@@ -246,7 +252,7 @@ struct Stream {
     int Read(void* dst, int n) { return ((int(__fastcall*)(Stream*, int, void*, int))vtbl[12])(this, 0, dst, n); }
 };
 void WriteUint32(Stream* s, const uint32_t* v, uint32_t n, int flags);
-void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags);
+inline void WriteUint16(Stream* s, const uint32_t* v, uint32_t n, int flags) { EA::IO::WriteUint16((EA::IO::IStream*)s, (const uint16_t*)v, n, flags); }
 bool ReadUint32(Stream* s, uint32_t* v, uint32_t n, int flags);
 
 typedef void(__cdecl* SpriteDispatchFn)(unsigned short, unsigned short, int);
@@ -1904,8 +1910,6 @@ bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database * stream)
 }
 
 // 0x0070f0d0, thiscall (ecx = the manager, one stack argument); the dummy edx parameter keeps __fastcall's layout
-extern "C" int __cdecl FUN_0093aa70(void* io, const void* data, int count, int endian);   // 0x0093aa70 EA::IO::WriteUint32
-extern "C" int __cdecl FUN_0093a9a0(void* io, const void* data, int size);                // 0x0093a9a0 EA::IO::WriteBytes
 extern "C" char __fastcall FUN_006e6100(void* shader, int, void* io);                     // 0x006e6100 SP::cDirectShader::Write
 extern "C" char __fastcall FUN_006fcf90(void* shader, int, void* io);                     // 0x006fcf90 cFragmentShader::Write
 extern "C" void __stdcall FUN_006ff170(void* io);                                         // 0x006ff170 SP::cVertexFragmentTable::Write
@@ -1929,37 +1933,37 @@ char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
             ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
         return 0;
     }
-    void* s = ((void*(__thiscall*)(void*))vt[0x18 / 4])(stream);
+    EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))vt[0x18 / 4])(stream);
     char result = 1;
-    int seven = 7;
-    FUN_0093aa70(s, &seven, 1, 0);
+    uint32_t seven = 7;
+    EA::IO::WriteUint32(s, &seven, 1, 0);
     char* base = (char*)self;
     void*** shadersA = (void***)(base + 0x98);
     int cnt = (*(int*)(base + 0x9c) - *(int*)(base + 0x98)) >> 2;
-    FUN_0093aa70(s, &cnt, 1, 0);
+    EA::IO::WriteUint32(s, (const uint32_t*)&cnt, 1, 0);
     for (int i = 0; i < cnt; i++)
     {
         void* sh = (*shadersA)[i];
-        int id = *(int*)((char*)sh + 0x38);
-        FUN_0093aa70(s, &id, 1, 0);
+        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
+        EA::IO::WriteUint32(s, &id, 1, 0);
         if (!FUN_006e6100((*shadersA)[i], 0, s))
             result = 0;
     }
     int cnt2 = (*(int*)(base + 0xf0) - *(int*)(base + 0xec)) >> 2;
-    FUN_0093aa70(s, &cnt2, 1, 0);
+    EA::IO::WriteUint32(s, (const uint32_t*)&cnt2, 1, 0);
     for (int j = 0; j < cnt2; j++)
     {
         void* sh = (*(void***)(base + 0xec))[j];
-        int id = *(int*)((char*)sh + 0x38);
-        FUN_0093aa70(s, &id, 1, 0);
+        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
+        EA::IO::WriteUint32(s, &id, 1, 0);
         if (!FUN_006fcf90((*(void***)(base + 0xec))[j], 0, s))
             result = 0;
     }
     FUN_006ff170(s);
     WriteShaderCache(s);
     int sz = *(int*)(base + 0x124) - *(int*)(base + 0x120);
-    FUN_0093aa70(s, &sz, 1, 0);
-    FUN_0093a9a0(s, *(void**)(base + 0x120), sz);
+    EA::IO::WriteUint32(s, (const uint32_t*)&sz, 1, 0);
+    EA::IO::StreamWrite(s, *(void**)(base + 0x120), sz);
     ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
     if (ref != 0)
         ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);

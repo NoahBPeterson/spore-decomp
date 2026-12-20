@@ -59,3 +59,15 @@
 ../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewA@@QAE@XZ  00776730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077c8b0@@YAXIIH@Z  0077c8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  _FUN_0077d710  0077d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ??$uninitialized_copy@UJobRecordF@@@eastl@@YA?AU?$generic_iterator@UJobRecordF@@@0@U10@00@Z  00770140  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778c50@@YAXIIH@Z  00778c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778cc0@@YAXIIH@Z  00778cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778d70@@YAXIIH@Z  00778d70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778de0@@YAXIIH@Z  00778de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778ea0@@YAXIIH@Z  00778ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00778f50@@YAXIIH@Z  00778f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ??1ElemVec_77d8c0@@UAE@XZ  0077d8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d9c0@Vec8Thing@@QAEXIPAX@Z  0077d9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ??0Inline100_77e260@@QAE@IPAX@Z  0077e260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077e6d0@@YAXXZ  0077e6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077ef60@CamThing@@QAEXPAM@Z  0077ef60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,3 @@
 # va  diff-bytes  reason
 005c0c00 80 OnPaintThemeSelected: themeID kept in edi instead of reloaded from the stack
+005c1870 0 other: moved from match/slices/s005c0c00/s005c0c00.cpp

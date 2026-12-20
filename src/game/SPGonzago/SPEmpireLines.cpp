@@ -4,6 +4,9 @@
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/cEmpire.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cSPCreatureAnimal; }
 struct cTribeList;
 struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -16,8 +19,6 @@ namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-void* GetPlayerEmpire();                          // 0x01021300
-void GetPlayerEmpireID();                               // 0x01021090
 struct IUniverseCtx { bool FUN_010449e0(); };
 IUniverseCtx* __stdcall FUN_01046fc0(int which);          // 0x01046fc0
 struct ViewerHolder {
@@ -68,9 +69,7 @@ struct QuadVert
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
 void* FUN_00ffbe50();                                  // 0x00ffbe50
-void* __stdcall FUN_00b3d3f0(void* avatar);            // 0x00b3d3f0
 void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
-void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
@@ -95,7 +94,6 @@ struct COps_s00fe_b120
     void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
     u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
-    void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00c8b360();                  // 0x00c8b360
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
@@ -137,11 +135,11 @@ void __fastcall FUN_00feb060(ViewerHolder* self)
 // @ 0x00feb0b0
 bool __stdcall FUN_00feb0b0(uint32_t empireID)
 {
-    GetPlayerEmpireID();
+    SP::GetPlayerEmpireID();
     if (((IUniverseCtx*)FUN_01046fc0(1))->FUN_010449e0())
         return true;
     if (((IUniverseCtx*)FUN_01046fc0(0))->FUN_010449e0()) {
-        if (empireID == (uint32_t)(size_t)GetPlayerEmpire())
+        if (empireID == (uint32_t)(size_t)SP::GetPlayerEmpire())
             return true;
     }
     return false;
@@ -269,7 +267,7 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
 // @ 0x00feb510
 void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
 {
-    void** stars = (void**)MOPS_s00fe_b120(empire)->FUN_00c308d0();
+    void** stars = (void**)&((SP::cEmpire*)empire)->GetStars();
     void** other = (void**)((cCivilization_s00be_f6c0*)MOPS_s00fe_b120(empire))->GetTribes();
     i32 count = ((char*)stars[1] - (char*)stars[0]) >> 2;
     bool drew = false;
@@ -355,7 +353,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
         atexit(FUN_013ca260);
     }
 
-    SpaceQuery box;
+    volatile SpaceQuery box;
     box.a = 0x1fff;
     box.b = 0x20;
     box.c = 0;
@@ -368,7 +366,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     MOPS_s00fe_b120((void*)0x16dabfc)->FUN_00e25bd0((void*)*(u32*)0x16dac00,
                                          (void*)*(u32*)0x16dabfc);
 
-    void* rec = FUN_01021230(&box, (void*)0x16dabfc);
+    void* rec = (void*)SP::GetActiveStarID();
     void* r2 = MOPS_s00fe_b120(rec)->FUN_00c8b360();
     void* sm = FUN_00b3d2a0(r2);
     MOPS_s00fe_b120(sm)->FUN_00bb1080();
@@ -432,7 +430,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
 
         if (draw)
         {
-            if (MOPS_s00fe_b120(FUN_00b3d3f0((void*)id))->FUN_00e18c70() == 0)
+            if (MOPS_s00fe_b120(SP::MissionUI())->FUN_00e18c70() == 0)
                 DrawEmpire(emp, mesh);
         }
     }

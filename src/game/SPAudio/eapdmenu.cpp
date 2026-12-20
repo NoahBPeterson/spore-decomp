@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/EapdClass.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
@@ -38,20 +39,10 @@ t_class* gpMenuClass;             // 0x01675834
 namespace Eapd {
 }
 namespace Eapd {
-t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
-                    int size, int a5, int a6, int a7);                // 0x00a48ea0
-}
-namespace Eapd {
 extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);                     // 0x00a47f30
 }
 namespace Eapd {
 extern "C" byte      FUN_00a47f70(t_class* c, void* fn) throw(...);                        // 0x00a47f70
-}
-namespace Eapd {
-bool      class_addmethod_m(t_class* c, void* fn, t_symbol name, int a4, int a5); // 0x00a48a80 (trailing free method)
-}
-namespace Eapd {
-bool      class_addmethod(t_class* c, void* fn, t_symbol name, int a4);   // 0x00a48a30
 }
 namespace Eapd {
 void* menu_new(int argc, t_atom* argv);                               // 0x00a618c0
@@ -77,17 +68,17 @@ void  menu_clear(TX* x);                                              // 0x00a61
 namespace Eapd {
 extern "C" byte x_menu_setup(void) throw(...)
 {
-    t_symbol s;
-    t_symbol* p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "menu");
-    gpMenuClass = class_new(*p, (void*)menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
+    EA::Audio::Eapd::t_symbol s;
+    EA::Audio::Eapd::t_symbol* p = EA::Audio::Eapd::gensym(&s, "menu");
+    gpMenuClass = (Eapd::t_class*)EA::Audio::Eapd::class_new(*p, (void*)menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
     byte ok = gpMenuClass != 0;
     ok &= 1;
     ok &= FUN_00a47f30(gpMenuClass, (void*)menu_float);
     ok &= FUN_00a47f70(gpMenuClass, (void*)menu_list);
-    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "append");
-    ok &= class_addmethod_m(gpMenuClass, (void*)menu_append, *p, 9, 0);
-    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "clear");
-    ok &= class_addmethod(gpMenuClass, (void*)menu_clear, *p, 0);
+    p = EA::Audio::Eapd::gensym(&s, "append");
+    ok &= EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)gpMenuClass, (void*)menu_append, *p, 9, 0);
+    p = EA::Audio::Eapd::gensym(&s, "clear");
+    ok &= EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)gpMenuClass, (void*)menu_clear, *p, 0);
     return ok;
 }
 }  // namespace Eapd
