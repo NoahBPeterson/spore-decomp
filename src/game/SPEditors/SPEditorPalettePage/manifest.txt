@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPEditorPalettePage.cpp  ?Run@C_005c7f10@@QAEXXZ  005c7f10  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEditors/SPEditorPalettePage.cpp  ?Init@cSPPalettePage_s005c_7500@SP@@QAE_NABVKey_s005c_7500@ResourceMan@EA@@IIIH@Z  005c8ad0  /O2 /MD /Gy /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SPEditorPalettePage.cpp  @FUN_005c7f50@8  005c7f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPEditorPalettePage.cpp  ??_GcSPPalettePage_s005c_7500@SP@@UAEPAXI@Z  005c8440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

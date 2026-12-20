@@ -17,3 +17,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?ReadAnimationStaticDataFromStreamWrapper@@YAPAXPAUstream_wrapper@@PBDI@Z  0099ed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a4430@nSPCreatureAnim@@YAHPADH0@Z  009a4430  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S9a3220@@QAE_NPAX0H@Z  009a3220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a3c80@AnimTree_s009a3c80@nSPCreatureAnim@@QAEXPAX@Z  009a3c80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

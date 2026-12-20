@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/Dialog.cpp  ?FUN_0096b350@@YGPBDH@Z  0096b350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?WinDialog_UpdateLayoutAndSerialize@@YIXPAVWinDialog@UTFWinControls@EA@@@Z  0096b380  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?WinDialog_Init@@YI_NPAVWinDialog@UTFWinControls@EA@@@Z  0096b3a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?SetFlags@IWinDialog@UTFWinControls@EA@@QAEXH@Z  0096b400  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -19,6 +20,7 @@
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?GetBackground@ImageTable@UTFWinControls@EA@@QAEXPAPAX@Z  0096bb50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?SetBlitMode@ImageTable@UTFWinControls@EA@@QAEXI@Z  0096bb60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?GetBlitMode@ImageTable@UTFWinControls@EA@@QAEXPAPAX@Z  0096bb70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Dialog.cpp  ?FUN_0096bcc0@@YGPBDH@Z  0096bcc0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?WinDialog_Shutdown@@YIXPAVWinDialog@UTFWinControls@EA@@@Z  0096bd00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?SetValue@DialogState@UTFWinControls@EA@@QAEXPAX@Z  0096bd60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?GetValue@DialogState@UTFWinControls@EA@@QAEPAXXZ  0096bdb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

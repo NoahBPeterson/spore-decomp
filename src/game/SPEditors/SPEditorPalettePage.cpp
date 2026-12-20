@@ -305,6 +305,55 @@ void C_005c7f10::Run()
         operator delete[](b);
 }
 
+extern "C" unsigned char g_013f1ab0[];  // 0x013f1ab0
+extern "C" unsigned char g_013f828c[];  // 0x013f828c
+extern "C" unsigned char g_013f829c[];  // 0x013f829c
+extern "C" unsigned char g_01485720[];  // 0x01485720 (1.0f)
+
+// @ 0x005c7f50
+extern "C" int __fastcall FUN_005c7f50(char* self, int edx_unused)
+{
+    float t1001;
+    int t1003;
+    int t1004;
+    float t1005;
+    t1001 = (float)((float)0);
+    t1003 = (int)((int)(self));
+    int& t1003_r = t1003;
+    t1004 = (int)((int)0);
+    *(int*)((char*)(t1003_r) + 4) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013f1ab0);
+    *(float*)((char*)(t1003_r) + 20) = (float)(t1001);
+    *(float*)((char*)(t1003_r) + 24) = (float)(t1001);
+    *(float*)((char*)(t1003_r) + 28) = (float)(t1001);
+    *(float*)((char*)(t1003_r) + 32) = (float)(t1001);
+    *(float*)((char*)(t1003_r) + 36) = (float)(t1001);
+    *(float*)((char*)(t1003_r) + 40) = (float)(t1001);
+    t1005 = (float)((float)(*(float*)g_01485720));
+    *(int*)((char*)(t1003_r)) = (int)((int)g_013f829c);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013f828c);
+    *(int*)((char*)(t1003_r) + 12) = (int)((int)(-671062521));
+    *(int*)((char*)(t1003_r) + 16) = (int)(t1004);
+    *(unsigned char*)((char*)(t1003_r) + 44) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003_r) + 45) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003_r) + 72) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003_r) + 73) = (unsigned char)((unsigned char)(t1004));
+    *(unsigned char*)((char*)(t1003_r) + 74) = (unsigned char)((unsigned char)(t1004));
+    *(float*)((char*)(t1003_r) + 76) = (float)(t1005);
+    *(int*)((char*)(t1003_r) + 80) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 84) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 88) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 92) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 96) = (int)((int)(-1));
+    *(int*)((char*)(t1003_r) + 100) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 104) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 108) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 112) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 116) = (int)(t1004);
+    *(int*)((char*)(t1003_r) + 120) = (int)(t1004);
+    return (int)(t1003_r);
+}
+
 // @ 0x005c7ff0
 namespace SP {
 void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName, const EA::ResourceMan::Key_s005c_7500& moduleName, uint32_t thumbnailGroupID)
@@ -390,6 +439,11 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
       oldItem->Release();
   }
 }
+}  // namespace SP
+
+// @ 0x005c8440
+namespace SP {
+cSPPalettePage_s005c_7500::~cSPPalettePage_s005c_7500() {}
 }  // namespace SP
 
 // @ 0x005c85d0

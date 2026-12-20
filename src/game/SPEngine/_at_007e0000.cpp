@@ -377,6 +377,9 @@ void MyVector8::resize(unsigned n)
     }
 }
 
+// @ 0x007e1610
+const char* __stdcall FUN_007e1610(int) { return "returns true if the given definition exists"; }
+
 // @ 0x007ef2a0
 void CTrack::Slot0(void* a, void* b, int)
 {

@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_004a0000.cpp  ?AllocNode@DequeBase@@QAEPAXXZ  004ab320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?DequeAlloc@DequeBase@@QAEXI@Z  004ab350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?ModelTeardown@cSPEditorModel_s004a_b690@SP@@QAEXXZ  004aba00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?GetRootSpine@cSPEditorModel_s004a_c610@SP@@QAEPAVcSPEditorBlock_s004a_c610@2@XZ  004ac610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?GetUnmatchedSpine@cSPEditorModel_s004a_c610@SP@@QAEPAVcSPEditorBlock_s004a_c610@2@XZ  004ac710  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?RemoveBlock@cSPEditorModel_s004a_c610@SP@@QAEXPAVcSPEditorBlock_s004a_c610@2@_N1@Z  004ac8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

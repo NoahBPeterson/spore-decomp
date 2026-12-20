@@ -32,6 +32,249 @@ bool  TerraPaint(float* a, float* b, float* normal, float* out);      // 0xfc287
 extern "C" float TerraScatter(float* p) throw(...);                                        // 0xfc2ab0
 void  TerraSmooth(float* items, int* count, float* normal);          // 0xfc2c70
 
+// ---------------------------------------------------------------------------
+// 0x00fc10d0..0x00fc18c0 -- cSetCloudTypeStep step / constructors / dtor.
+// Ported from match/slices/s00fc10d0/s00fc10d0.cpp; the stand-in types below
+// carry exactly the member offsets that slice uses.
+// ---------------------------------------------------------------------------
+extern "C" char g_1490b80[];
+extern "C" char g_1491270[];
+extern "C" char g_149127c[];
+extern "C" char g_1491288[];
+
+void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
+void* __cdecl FUN_0067dd50();                             // 0x0067dd50 command/scheduler accessor
+void* __cdecl FUN_006f43e0(int, int, int);                // 0x006f43e0 copy_intrusive(first, last, dest)
+void  __cdecl operator_del(void*);                        // 0x00f47380
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+
+// 8-byte element of the per-state cycle vector: one 64-bit rdtsc counter.
+struct SStepCycles {
+    unsigned int mLo;
+    unsigned int mHi;
+};
+
+struct VecBase { void DestroyRange(int* first, int* last); };  // 0x0070f520
+
+struct CPointerVector {
+    void** mpBegin; void** mpEnd; void** mpCap;
+    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void Clear() {
+        void** last = mpEnd;
+        void** first = mpBegin;
+        void** kept = (void**)FUN_006f43e0((int)last, (int)last, (int)first);
+        ((VecBase*)this)->DestroyRange((int*)kept, (int*)mpEnd);
+        mpEnd -= last - first;
+    }
+};
+
+struct CStepCycleVector {
+    SStepCycles* mpBegin; SStepCycles* mpEnd; SStepCycles* mpCap;
+    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value);  // 0x00a6aaa0
+    void erase(SStepCycles* first, SStepCycles* last) {
+        SStepCycles* end = mpEnd;
+        TerraVectorInsert(first, last, (uint32_t)((char*)end - (char*)last));
+        mpEnd -= last - first;
+    }
+    void Resize(unsigned int count) { SStepCycles zero = SStepCycles(); Resize(count, zero); }
+    void Resize(unsigned int count, const SStepCycles& value) {
+        if ((unsigned int)(mpEnd - mpBegin) < count)
+            insert_n(mpEnd, count - (unsigned int)(mpEnd - mpBegin), &value);
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+};
+
+struct CCloudTypeStep {
+    void* mpVtable;
+    unsigned char mDone;
+    unsigned char mPad05[3];
+    int mState;
+    int mField0c;
+    float mField10;
+    int mField14;
+    CPointerVector mVec18;
+    int mField24;
+    int mField28;
+    CStepCycleVector mCycles;
+    int mField38;
+    int mField3c;
+    int mField40;
+};
+
+struct CTerrainSphereVtbl {
+    void* mpSlots[0x36];
+    char (__thiscall* mIsIdle)(void* self);                          // +0xd8
+};
+struct CTerrainSphere {
+    CTerrainSphereVtbl* mpVtable;
+    void CollectTextures(int* value0, float* value1, float param);   // 0x00f9ee90
+    void RebuildSurface();                                           // 0x00f9a610
+    void SetParameter(float param);                                  // 0x00f9ef70
+    void PrepareClouds();                                            // 0x00f9eda0
+    void SetCloudType();                                             // 0x00f9a590
+    void FinishStep();                                               // 0x00f96d40
+};
+struct CTerrainEditorSteps {
+    void* mpVtable;
+    void* mpILayer;
+    bool UpdateCPUFromGPU(float param);                              // 0x00f6bd70
+    bool QuadQueueEmpty();                                           // 0x00f699a0
+};
+struct CCommandSinkVtbl {
+    void* mpSlots[0x1e];
+    void (__thiscall* mSubmit)(void* self, void* layer, int zero, void* request);  // +0x78
+};
+struct CCommandSink { CCommandSinkVtbl* mpVtable; };
+struct CCommandRequest {
+    int mField00; int mField04; char mField08; char mPad09[3];
+    int mField0c; int mField10; int mField14; int mField18; int mField1c;
+    int mField20; int mField24; int mField28;
+    void* Init();                                                    // 0x00517240
+};
+struct FixedVectorHolder {
+    int mVtable0;
+    int mPad04[5];
+    int mVecBegin;
+    int mVecEnd;
+    int mPad20[3];
+    int mVec2Begin;
+};
+
+// @ 0x00fc10d0
+char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, CTerrainSphere* sphere, float param) {
+    (void)dummy;
+    if (step->mDone)
+        return 1;
+
+    CTerrainEditorSteps* editor = (CTerrainEditorSteps*)SP_TerrainEditor();
+    unsigned __int64 start = __rdtsc();
+    bool advance = true;
+
+    switch (step->mState) {
+    case 0:
+        if (!sphere->mpVtable->mIsIdle(sphere))
+            advance = false;
+        break;
+    case 1:
+        sphere->CollectTextures(&step->mField0c, &step->mField10, param);
+        break;
+    case 2: {
+        void* layer = editor ? editor->mpILayer : 0;
+        CCommandSink* sink = (CCommandSink*)FUN_0067dd50();
+        CCommandRequest request;
+        void* requestPtr = request.Init();
+        sink->mpVtable->mSubmit(sink, layer, 0, requestPtr);
+        break;
+    }
+    case 3:
+    case 6:
+        if (!editor->QuadQueueEmpty())
+            advance = false;
+        break;
+    case 4:
+        editor->UpdateCPUFromGPU(param);
+        sphere->RebuildSurface();
+        break;
+    case 5:
+        sphere->SetParameter(param);
+        break;
+    case 7: {
+        void* layer = editor ? editor->mpILayer : 0;
+        CCommandSink* sink = (CCommandSink*)FUN_0067dd50();
+        CCommandRequest request;
+        void* requestPtr = request.Init();
+        sink->mpVtable->mSubmit(sink, layer, 0, requestPtr);
+        break;
+    }
+    case 8:
+        editor->UpdateCPUFromGPU(param);
+        sphere->RebuildSurface();
+        break;
+    case 9:
+        sphere->PrepareClouds();
+        break;
+    case 10:
+        sphere->SetCloudType();
+        break;
+    case 11:
+        sphere->FinishStep();
+        step->mDone = 1;
+        break;
+    }
+
+    step->mCycles.mpBegin[step->mState].mLo += (unsigned int)(__rdtsc() - start);
+    if (step->mDone)
+        ++step->mField40;
+    if (advance)
+        ++step->mState;
+    return step->mDone;
+}
+
+// @ 0x00fc16b0
+CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step) {
+    step->mVec18.Init();
+    step->mCycles.Init();
+    step->mField40 = 0;
+    step->mpVtable = (void*)g_1491270;
+    step->mCycles.Resize(12);
+    step->mDone = 0;
+    step->mState = 0;
+    step->mField0c = 0;
+    step->mField10 = 0.0f;
+    step->mField14 = 0;
+    step->mVec18.Clear();
+    return step;
+}
+
+// @ 0x00fc1780
+int __fastcall FUN_00fc1780(int p, int dummy, char del) {
+    FixedVectorHolder* h = (FixedVectorHolder*)p;
+    (void)dummy;
+    h->mVtable0 = (int)g_1490b80;
+    int v = h->mVec2Begin;
+    if (v && *(int*)(v - 4)) operator_del((void*)v);
+    ((VecBase*)&h->mVecBegin)->DestroyRange((int*)h->mVecBegin, (int*)h->mVecEnd);
+    v = h->mVecBegin;
+    if (v && *(int*)(v - 4)) operator_del((void*)v);
+    if (del & 1) operator_del((void*)p);
+    return p;
+}
+
+// @ 0x00fc17e0
+CCloudTypeStep* __fastcall FUN_00fc17e0(CCloudTypeStep* step) {
+    step->mVec18.Init();
+    step->mCycles.Init();
+    step->mField40 = 0;
+    step->mpVtable = (void*)g_149127c;
+    step->mCycles.Resize(16);
+    step->mDone = 0;
+    step->mState = 0;
+    step->mField0c = 0;
+    step->mField10 = 0.0f;
+    step->mField14 = 0;
+    step->mVec18.Clear();
+    return step;
+}
+
+// @ 0x00fc18c0
+CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step) {
+    step->mVec18.Init();
+    step->mCycles.Init();
+    step->mField40 = 0;
+    step->mpVtable = (void*)g_1491288;
+    step->mCycles.Resize(16);
+    step->mDone = 0;
+    step->mState = 0;
+    step->mField0c = 0;
+    step->mField10 = 0.0f;
+    step->mField14 = 0;
+    step->mVec18.Clear();
+    return step;
+}
+
 // @ 0x00fc27e0
 void RasterState::Assign(EmbeddedState_s00fc_2080* st, uint32_t stage, uint32_t value)
 {

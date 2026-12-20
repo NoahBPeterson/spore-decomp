@@ -13,6 +13,7 @@
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedVector@$0BAA@@@QAE@I@Z  0041d0c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@RangeOwner@@QAEAAU1@ABU1@@Z  0041d140  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0FlagObject@@QAE@PAX@Z  0041d1a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??A?$HashMap@UThreadedPtr@@H@@QAEAAHABUThreadedPtr@@@Z  0041d1f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??A?$HashMap@IM@@QAEAAMABI@Z  0041d2c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedBuffer@$0CAA@@@QAE@XZ  0041d360  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedBuffer@$0KA@@@QAE@XZ  0041d3c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -44,5 +45,8 @@
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??9fpu@math@rw@@YA_NABV?$Vector3Template@M$0A@@012@0@Z  0041dd30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  _NotEqual  0041dd90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  _Matrix3_Transposed  0041ded0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?FUN_00537d90@D_00537d90@@QAEXHHH@Z  00537d90  /Od /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?IsUsable@Host_00537ea0@@QAE_NXZ  00537ea0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??4cSPTransform@@QAEAAU0@ABU0@@Z  00537dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?PreTransformBy@cTransform@Swarm@EA@@QAEXABU123@@Z  00537f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?FUN_00538000@D_00538000@@QAEHH@Z  00538000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

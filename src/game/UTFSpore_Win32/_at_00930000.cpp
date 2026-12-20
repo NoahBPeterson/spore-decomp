@@ -1381,6 +1381,145 @@ RandomMersenneTwister_s0093_6090* RandomMersenneTwister_s0093_6090::SetSeed(uint
 }
 }}  // namespace EA::Random
 
+// Globals used by GetCPUFrequency (0x00939d40), from slice s00939a60.
+extern "C" uint64_t mnStopwatchFrequency;                    // 0x0154eae8
+extern "C" uint64_t mnCPUFrequency;                          // 0x0154eaf0
+extern "C" uint64_t mnStopwatchCycleReadingOverhead;         // 0x016699a0
+extern "C" uint64_t mnCPUCycleReadingOverhead;               // 0x016699a8
+extern "C" float mfStopwatchCyclesToNanosecondsCoefficient;  // 0x01669958
+extern "C" float mfStopwatchCyclesToMicrosecondsCoefficient; // 0x01669974
+extern "C" float mfStopwatchCyclesToMillisecondsCoefficient; // 0x0166996c
+extern "C" float mfStopwatchCyclesToSecondsCoefficient;      // 0x01669980
+extern "C" float mfStopwatchCyclesToMinutesCoefficient;      // 0x0166995c
+extern "C" float mfStopwatchUnitsToCyclesNanoseconds;        // 0x01669970
+extern "C" float mfStopwatchUnitsToCyclesMicroseconds;       // 0x01669988
+extern "C" float mfStopwatchUnitsToCyclesMilliseconds;       // 0x0166998c
+extern "C" float mfStopwatchUnitsToCyclesSeconds;            // 0x01669960
+extern "C" float mfStopwatchUnitsToCyclesMinutes;            // 0x0166999c
+extern "C" float mfCPUCyclesToNanosecondsCoefficient;        // 0x01669950
+extern "C" float mfCPUCyclesToMicrosecondsCoefficient;       // 0x01669968
+extern "C" float mfCPUCyclesToMillisecondsCoefficient;       // 0x01669954
+extern "C" float mfCPUCyclesToSecondsCoefficient;            // 0x0166997c
+extern "C" float mfCPUCyclesToMinutesCoefficient;            // 0x01669994
+extern "C" float mfCPUUnitsToCyclesNanoseconds;              // 0x01669978
+extern "C" float mfCPUUnitsToCyclesMicroseconds;             // 0x01669984
+extern "C" float mfCPUUnitsToCyclesMilliseconds;             // 0x01669990
+extern "C" float mfCPUUnitsToCyclesSeconds;                  // 0x01669998
+extern "C" float mfCPUUnitsToCyclesMinutes;                  // 0x01669964
+extern "C" const float g_143ea90;   // 1e9 (nanoseconds per second)
+extern "C" const float g_13ef548;   // 1e6
+extern "C" const float g_13ec5b4;   // 1e3
+extern "C" const float g_13f1f0c;   // 1/60
+extern "C" const float g_1485720;   // 1.0f
+
+// EA::Stopwatch module initialiser: calibrates the CPU (rdtsc) frequency, then
+// derives the cycles<->time coefficients for both the QPC and rdtsc clocks.
+// @ 0x00939d40
+void GetCPUFrequency() {
+    if (mnStopwatchFrequency >= 2)
+        return;
+
+    void* hProcess = GetCurrentProcess();
+    unsigned prioClass = GetPriorityClass(hProcess);
+    void* hThread = GetCurrentThread();
+    int threadPrio = GetThreadPriority(hThread);
+    SetPriorityClass(hProcess, 0x100);
+    SetThreadPriority(hThread, 0xf);
+
+    mnCPUFrequency = 0;
+    for (int i = 0; i < 5; ++i) {
+        uint64_t qpc;
+        QueryPerformanceCounter((LARGE_INTEGER*)&qpc);
+        uint64_t tsc = __rdtsc();
+        double ratio = (double)tsc / (double)qpc;
+        if (ratio > 0.98 && ratio < 1.02) {
+            QueryPerformanceFrequency((LARGE_INTEGER*)&mnCPUFrequency);
+            break;
+        }
+    }
+
+    if (mnCPUFrequency == 0) {
+        uint64_t qpcFreq;
+        QueryPerformanceFrequency((LARGE_INTEGER*)&qpcFreq);
+        uint64_t qpc0;
+        QueryPerformanceCounter((LARGE_INTEGER*)&qpc0);
+        uint64_t tsc0 = __rdtsc();
+        double elapsed;
+        uint64_t tsc1;
+        do {
+            SleepEx(50, 1);
+            uint64_t qpc1;
+            QueryPerformanceCounter((LARGE_INTEGER*)&qpc1);
+            tsc1 = __rdtsc();
+            elapsed = (double)(qpc1 - qpc0) / (double)qpcFreq;
+        } while (elapsed < 0.25);
+        mnCPUFrequency = (uint64_t)(int64_t)((double)(tsc1 - tsc0) / elapsed);
+    }
+
+    QueryPerformanceFrequency((LARGE_INTEGER*)&mnStopwatchFrequency);
+    SetPriorityClass(hProcess, prioClass);
+    SetThreadPriority(hThread, threadPrio);
+
+    {
+        float base = (float)(1.0 / (double)(int64_t)mnStopwatchFrequency);
+        float nano = base * g_143ea90;
+        float micro = base * g_13ef548;
+        float milli = base * g_13ec5b4;
+        float secs = base;
+        float mins = base * g_13f1f0c;
+        mfStopwatchCyclesToNanosecondsCoefficient = nano;
+        mfStopwatchCyclesToMicrosecondsCoefficient = micro;
+        mfStopwatchCyclesToMillisecondsCoefficient = milli;
+        mfStopwatchCyclesToSecondsCoefficient = secs;
+        mfStopwatchCyclesToMinutesCoefficient = mins;
+        mfStopwatchUnitsToCyclesNanoseconds = g_1485720 / nano;
+        mfStopwatchUnitsToCyclesMicroseconds = g_1485720 / micro;
+        mfStopwatchUnitsToCyclesMilliseconds = g_1485720 / milli;
+        mfStopwatchUnitsToCyclesSeconds = g_1485720 / secs;
+        mfStopwatchUnitsToCyclesMinutes = g_1485720 / mins;
+    }
+
+    uint64_t qpcOverhead = 0xffffffffffffffffull;
+    for (int j = 0; j < 8; ++j) {
+        uint64_t a, b;
+        QueryPerformanceCounter((LARGE_INTEGER*)&a);
+        QueryPerformanceCounter((LARGE_INTEGER*)&b);
+        uint64_t d = b - a;
+        if (d < qpcOverhead)
+            qpcOverhead = d;
+    }
+    mnStopwatchCycleReadingOverhead = qpcOverhead;
+
+    {
+        float base = (float)(1.0 / (double)(int64_t)mnCPUFrequency);
+        float nano = base * g_143ea90;
+        float micro = base * g_13ef548;
+        float milli = base * g_13ec5b4;
+        float secs = base;
+        float mins = base * g_13f1f0c;
+        mfCPUCyclesToNanosecondsCoefficient = nano;
+        mfCPUCyclesToMicrosecondsCoefficient = micro;
+        mfCPUCyclesToMillisecondsCoefficient = milli;
+        mfCPUCyclesToSecondsCoefficient = secs;
+        mfCPUCyclesToMinutesCoefficient = mins;
+        mfCPUUnitsToCyclesNanoseconds = g_1485720 / nano;
+        mfCPUUnitsToCyclesMicroseconds = g_1485720 / micro;
+        mfCPUUnitsToCyclesMilliseconds = g_1485720 / milli;
+        mfCPUUnitsToCyclesSeconds = g_1485720 / secs;
+        mfCPUUnitsToCyclesMinutes = g_1485720 / mins;
+    }
+
+    uint64_t tscOverhead = 0xffffffffffffffffull;
+    for (int j = 0; j < 8; ++j) {
+        uint64_t a = __rdtsc();
+        uint64_t b = __rdtsc();
+        uint64_t d = b - a;
+        if (d < tscOverhead)
+            tscOverhead = d;
+    }
+    mnCPUCycleReadingOverhead = tscOverhead;
+}
+
 // @ 0x0093a610
 namespace EA { namespace IO {
 uint32_t StreamCopy(IStream* pSource, IStream* pDestination, uint32_t nSize)

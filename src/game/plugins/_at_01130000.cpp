@@ -268,6 +268,15 @@ static inline float NegF(float x)
 #define XNEG(v) _mm_xor_ps(_mm_set_ss(v), _mm_set_ss(g_negmask))
 // ---- items of slice s0113a8b0 end
 
+// @ 0x011376a0
+char __stdcall FUN_011376a0(uint8_t param_1)
+{
+    int v = param_1;
+    if (v != 4 && v != 0)
+        return 1;
+    return 0;
+}
+
 // @ 0x01138d00
 namespace rw { namespace audio { namespace core {
 void AudioObj::F_d00()
@@ -405,19 +414,42 @@ int __cdecl FUN_01139230(void* rec)
 }
 }}}  // namespace rw::audio::core
 
-// 0x01139260: not byte-exact; the byte-exact version is the lifted one in match/slices/s01139260/s01139260.cpp
-namespace rw { namespace audio { namespace core {
-bool __cdecl FUN_01139260(void* p)
+extern "C" unsigned char g_014b0e5c[];                 // 0x014b0e5c  vtable
+
+// @ 0x01139260
+extern "C" bool __cdecl FUN_01139260(int a4)
 {
-    if (p) { *(void**)p = (void*)0x14b0e5c; A<int>(p, 0x38) = 0; A<int>(p, 0x3c) = 0; A<u8>(p, 0x40) = 0; }
-    A<float>(p, 0x5c) = g_one; A<float>(p, 0x28) = g_one;
-    A<u8>(p, 0x60) = 0;
-    A<int>(p, 0xc) = (int)((char*)p + 0x28);
-    A<float>(p, 0x44) = 0.0f; A<float>(p, 0x48) = 0.0f; A<float>(p, 0x4c) = 0.0f;
-    A<float>(p, 0x50) = 0.0f; A<float>(p, 0x54) = 0.0f; A<float>(p, 0x58) = 0.0f;
-    return true;
+    int t1000;
+    int t1001;
+    float t1002;
+    float t1003;
+    int t1004;
+    bool t1005;
+    t1000 = (int)((int)(a4));
+    int& t1000_r = t1000;
+    t1001 = (int)((int)0);
+    if (t1000_r != t1001) {
+        *(int*)((char*)(t1000_r)) = (int)((int)g_014b0e5c);
+        *(int*)((char*)(t1000_r) + 56) = (int)(t1001);
+        *(int*)((char*)(t1000_r) + 60) = (int)(t1001);
+        *(unsigned char*)((char*)(t1000_r) + 64) = (unsigned char)((unsigned char)(t1001));
+    }
+    t1002 = (float)((float)(DAT_01485720));
+    *(float*)((char*)(t1000_r) + 92) = (float)(t1002);
+    *(float*)((char*)(t1000_r) + 40) = (float)(t1002);
+    t1003 = (float)((float)0);
+    *(unsigned char*)((char*)(t1000_r) + 96) = (unsigned char)((unsigned char)(t1001));
+    t1004 = (int)(t1000_r + (int)40);
+    *(int*)((char*)(t1000_r) + 12) = (int)(t1004);
+    *(float*)((char*)(t1000_r) + 68) = (float)(t1003);
+    *(float*)((char*)(t1000_r) + 72) = (float)(t1003);
+    *(float*)((char*)(t1000_r) + 76) = (float)(t1003);
+    *(float*)((char*)(t1000_r) + 80) = (float)(t1003);
+    *(float*)((char*)(t1000_r) + 84) = (float)(t1003);
+    *(float*)((char*)(t1000_r) + 88) = (float)(t1003);
+    t1005 = true;
+    return (bool)(t1005);
 }
-}}}  // namespace rw::audio::core
 
 // @ 0x011392c0
 namespace rw { namespace audio { namespace core {
@@ -709,22 +741,36 @@ uint32_t FUN_0113a8b0(uint32_t* rec)
     return sizeof(ImpulseRequest_0113a8b0);
 }
 
-// 0x0113aa50: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113aa50/s0113aa50.cpp
-void Ctx::FUN_0113aa50(int param_2, uint32_t* param_3)
+// @ 0x0113aa50
+extern "C" int __fastcall FUN_0113aa50(char* self, int edx_unused, int a4, int a8)
 {
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    uint32_t off = W(sys, 0xb4);
-    uint32_t* q = (uint32_t*)(W(sys, 0x20) + off);
-    if (param_2 == 0) {
-        W(sys, 0xb4) = off + 0xc;
-        q[0] = (uint32_t)&FUN_0113a8b0;
-        q[1] = (uint32_t)this;
-        q[2] = param_3[0];
-    } else {
-        W(sys, 0xb4) = off + 8;
-        q[0] = (uint32_t)&rw::audio::core::FUN_0113a770;
-        q[1] = (uint32_t)this;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 32));
+    t1004 = (int)(*(int*)((char*)(t1001) + 180));
+    t1005 = (int)(t1002 + t1004);
+    if ((int)(a4) == (int)0) {
+        t1006 = (int)(t1004 + (int)12);
+        *(int*)((char*)(t1001) + 180) = (int)(t1006);
+        t1007 = (int)((int)(a8));
+        *(int*)((char*)(t1005)) = (int)((int)&FUN_0113a8b0);
+        *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+        t1008 = (int)(*(int*)((char*)(t1007)));
+        *(int*)((char*)(t1005) + 8) = (int)(t1008);
+        return (int)(t1007);
     }
+    t1010 = (int)(t1004 + (int)8);
+    *(int*)((char*)(t1001) + 180) = (int)(t1010);
+    *(int*)((char*)(t1005)) = (int)((int)&rw::audio::core::FUN_0113a770);
+    *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+    return (int)(t1001);
 }
 
 // @ 0x0113aae0
@@ -787,25 +833,45 @@ bool FUN_0113ac40(uint8_t* p)
     return true;
 }
 
-// 0x0113ac60: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113ac60/s0113ac60.cpp
-void Ctx::FUN_0113ac60(int param_2, uint32_t* param_3)
+// @ 0x0113ac60
+extern "C" int __fastcall FUN_0113ac60(char* self, int edx_unused, int a4, int a8)
 {
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    uint32_t off = W(sys, 0xb4);
-    uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
-    if (param_2 == 0) {
-        W(sys, 0xb4) = off + 0x18;
-        W(q, 4) = (uint32_t)this;
-        W(q, 0) = (uint32_t)&FUN_0113abd0;
-        W(q, 8) = param_3[0];
-        W(q, 0xc) = param_3[1];
-        W(q, 0x10) = param_3[2];
-        W(q, 0x14) = param_3[3];
-    } else {
-        W(sys, 0xb4) = off + 8;
-        W(q, 0) = (uint32_t)&FUN_0113ac20;
-        W(q, 4) = (uint32_t)this;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1013;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 32));
+    t1004 = (int)(*(int*)((char*)(t1001) + 180));
+    t1005 = (int)(t1002 + t1004);
+    if ((int)(a4) == (int)0) {
+        t1006 = (int)(t1004 + (int)24);
+        *(int*)((char*)(t1001) + 180) = (int)(t1006);
+        *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+        t1007 = (int)((int)(a8));
+        *(int*)((char*)(t1005)) = (int)((int)&FUN_0113abd0);
+        t1008 = (int)(*(int*)((char*)(t1007)));
+        *(int*)((char*)(t1005) + 8) = (int)(t1008);
+        t1009 = (int)(*(int*)((char*)(t1007) + 4));
+        *(int*)((char*)(t1005) + 12) = (int)(t1009);
+        t1010 = (int)(*(int*)((char*)(t1007) + 8));
+        *(int*)((char*)(t1005) + 16) = (int)(t1010);
+        t1011 = (int)(*(int*)((char*)(t1007) + 12));
+        *(int*)((char*)(t1005) + 20) = (int)(t1011);
+        return (int)(t1005);
     }
+    t1013 = (int)(t1004 + (int)8);
+    *(int*)((char*)(t1001) + 180) = (int)(t1013);
+    *(int*)((char*)(t1005)) = (int)((int)&FUN_0113ac20);
+    *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+    return (int)(t1005);
 }
 
 // @ 0x0113ae30
@@ -862,13 +928,22 @@ uint32_t FUN_0113af70(uint8_t* rec)
     return 8;
 }
 
-// 0x0113af90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113af90/s0113af90.cpp
-void Ctx::FUN_0113af90()
+struct C_0112c850 { int FUN_0112c850(unsigned int, unsigned int); };  // System::Free, 0x0112c850
+
+// @ 0x0113af90
+extern "C" void __fastcall FUN_0113af90(char* self, int edx_unused)
 {
-    if (W(this, 0x90) != 0) {
-        ((rw::audio::core::System*)P(this, 4))->Free((void*)W(this, 0x8c), 0);
-        W(this, 0x90) = 0;
+    int t1002;
+    int t1003;
+    int t1004;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 144) != (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 140));
+        t1004 = (int)(*(int*)((char*)(t1002) + 4));
+        ((C_0112c850*)(t1004))->FUN_0112c850((unsigned int)(t1003), (unsigned int)((int)0));
+        *(int*)((char*)(t1002) + 144) = (int)((int)0);
     }
+    return;
 }
 
 // @ 0x0113afc0
@@ -899,22 +974,36 @@ uint32_t FUN_0113b000(uint8_t* rec)
     return 0xc;
 }
 
-// 0x0113b290: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113b290/s0113b290.cpp
-void Ctx::FUN_0113b290(int param_2, uint32_t* param_3)
+// @ 0x0113b290
+extern "C" int __fastcall FUN_0113b290(char* self, int edx_unused, int a4, int a8)
 {
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    uint32_t off = W(sys, 0xb4);
-    uint32_t* q = (uint32_t*)(W(sys, 0x20) + off);
-    if (param_2 == 0) {
-        W(sys, 0xb4) = off + 0xc;
-        q[0] = (uint32_t)&FUN_0113b000;
-        q[1] = (uint32_t)this;
-        q[2] = param_3[0];
-    } else {
-        W(sys, 0xb4) = off + 8;
-        q[0] = (uint32_t)&FUN_0113af70;
-        q[1] = (uint32_t)this;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 32));
+    t1004 = (int)(*(int*)((char*)(t1001) + 180));
+    t1005 = (int)(t1002 + t1004);
+    if ((int)(a4) == (int)0) {
+        t1006 = (int)(t1004 + (int)12);
+        *(int*)((char*)(t1001) + 180) = (int)(t1006);
+        t1007 = (int)((int)(a8));
+        *(int*)((char*)(t1005)) = (int)((int)&FUN_0113b000);
+        *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+        t1008 = (int)(*(int*)((char*)(t1007)));
+        *(int*)((char*)(t1005) + 8) = (int)(t1008);
+        return (int)(t1007);
     }
+    t1010 = (int)(t1004 + (int)8);
+    *(int*)((char*)(t1001) + 180) = (int)(t1010);
+    *(int*)((char*)(t1005)) = (int)((int)&FUN_0113af70);
+    *(int*)((char*)(t1005) + 4) = (int)((int)(self));
+    return (int)(t1001);
 }
 
 // @ 0x0113b330
@@ -1096,14 +1185,28 @@ bool FUN_0113b910(uint8_t* p, float* params)
     return true;
 }
 
-// 0x0113b9d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113b9d0/s0113b9d0.cpp
-void Ctx::FUN_0113b9d0()
+struct C_0112dad0 { void FUN_0112dad0(unsigned int); };  // System::RemoveTimer, 0x0112dad0
+
+// @ 0x0113b9d0
+extern "C" int __fastcall FUN_0113b9d0(char* self, int edx_unused)
 {
-    if (B(this, 0x169) != 0)
-        ((Ctx*)P(this, 4))->RemoveTimer((char*)this + 0x30);
-    uint32_t a = W(this, 0x48);
-    if (a != 0)
-        ((rw::audio::core::System*)P(this, 4))->Free((void*)a, 0);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    t1002 = (int)((int)(self));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 361) != (unsigned char)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 4));
+        t1004 = (int)(t1002 + (int)48);
+        ((C_0112dad0*)(t1003))->FUN_0112dad0((unsigned int)(t1004));
+    }
+    t1008 = (int)(*(int*)((char*)(t1002) + 72));
+    if (t1008 != (int)0) {
+        t1009 = (int)(*(int*)((char*)(t1002) + 4));
+        t1008 = (int)((C_0112c850*)(t1009))->FUN_0112c850((unsigned int)(t1008), (unsigned int)((int)0));
+    }
+    return (int)(t1008);
 }
 
 // @ 0x0113ba30
@@ -1134,3 +1237,330 @@ uint32_t FUN_0113baf0(uint32_t* rec)
 void* g_p15bbb20 = 0;  // 0x015bbb20
 void* g_pTimerList = 0;  // 0x016e6288
 void* g_pTimerList2 = 0;  // 0x016e628c
+
+// ---- plug-in attribute command handlers and Dac plug-ins (slices s0113dc00, s0113e4e0) ----
+
+// other-TU callables (address in the comment)
+void __fastcall Sub_1154eb0(void* self);                                       // 0x01154eb0
+void __fastcall Sub_1153b00(void* self);                                       // 0x01153b00
+void __cdecl Func_c620(void* self, int extra);                                 // 0x0113c620
+int  __cdecl Plugin_GetSizeFir64(int channels, int a);                         // 0x01153770
+void* __cdecl Plugin_CreateFir64(void* sys, int channels, int a, void* buf);   // 0x01153790
+int  __cdecl FUN_0113d770(unsigned int* record);                              // 0x0113d770
+
+// globals by address
+extern uint8_t  g_16e6304;      // 0x016e6304
+extern uint8_t  g_16e6305;      // 0x016e6305
+extern uint8_t  g_16e6306;      // 0x016e6306
+extern int      g_16e6308[];    // 0x016e6308
+extern float    g_16e631c[];    // 0x016e631c
+extern float    g_16e6320[];    // 0x016e6320
+extern uint8_t  g_16e633c;      // 0x016e633c
+extern int      g_15bf51c[];    // 0x015bf51c
+extern uint8_t  g_14c2fa0[];    // 0x014c2fa0
+extern int      g_16e7b9c;      // 0x016e7b9c
+extern uint8_t  g_16e7ba0[];    // 0x016e7ba0
+extern int      g_16e7ba8;      // 0x016e7ba8
+extern float    g_013f1f04;     // 0x013f1f04
+extern float    g_14c8a98;      // 0x014c8a98
+extern float    g_14c8a9c;      // 0x014c8a9c
+
+struct System_s0113e200 {
+    char pad00[0x08];
+    double mSystemTime;               // +0x08
+    char pad10[0x20 - 0x10];
+    char* mpCommandBuffer;            // +0x20
+    char pad24[0xb4 - 0x24];
+    unsigned int mCommandIndex;       // +0xb4
+    char padb8[0x100 - 0xb8];
+    void Queue2(void* fn, void* obj); // 0x00a16170
+};
+
+struct Dac_s0113e110 {
+    char pad[0x100];
+    void Func_d9f0();                 // 0x0113d9f0
+    void Func_dae0(int a);            // 0x0113dae0
+    void Func_db70();                 // 0x0113db70
+    void Func_cea0();                 // 0x0113cea0
+    void PostCmd(int cmd, void* val); // 0x0113e340
+};
+
+struct Cmd_s0113e340 {
+    void* fn;   // +0x00
+    void* obj;  // +0x04
+    int   val;  // +0x08
+};
+
+struct C_01153b00 { void FUN_01153b00(); };  // 0x01153b00
+
+// @ 0x0113e110
+int Dac_CmdA(int arg)
+{
+    Dac_s0113e110* self = *(Dac_s0113e110**)((char*)arg + 4);
+    if (g_16e633c == 0) {
+        *(float*)((char*)self + 0x28) = 1.0f;
+        return 0xc;
+    }
+    int tbl[4] = { 3, 2, 1, 0 };
+    float v = *(float*)((char*)arg + 8);
+    int found = 0;
+    for (int i = 0; i < 4; i++) {
+        if (v == (float)tbl[i]) { found = i; break; }
+    }
+    unsigned char b = 0;
+    if (found < 4) {
+        do {
+            if (b) break;
+            unsigned cnt = g_16e633c;
+            int j = 0;
+            if ((int)cnt > 0) {
+                int key = tbl[found];
+                do {
+                    if (key == g_16e6308[j]) {
+                        *(float*)((char*)self + 0x28) = (float)key;
+                        b = 1;
+                        break;
+                    }
+                    j++;
+                } while (j < (int)cnt);
+            }
+            found++;
+        } while (found < 4);
+    }
+    float f = *(float*)((char*)self + 0x28);
+    int idx = SseRoundToInt(f);
+    g_16e6305 = g_14c2fa0[idx];
+    self->Func_db70();
+    return 0xc;
+}
+
+// Takes the first supported rate that is at least the requested one, or the last one.
+static __forceinline void PickRate(Dac_s0113e110* self, const float& wanted)
+{
+    const unsigned char count = g_16e6306;
+    for (int i = 0; i < count; ++i)
+    {
+        if (g_16e6320[i] >= wanted)
+        {
+            *(float*)((char*)self + 0x30) = g_16e6320[i];
+            return;
+        }
+    }
+    *(float*)((char*)self + 0x30) = g_16e631c[count];
+}
+
+// @ 0x0113e200
+int Dac_CmdB(int arg)
+{
+    Dac_s0113e110* self = *(Dac_s0113e110**)((char*)arg + 4);
+    if (g_16e6306 != 0)
+    {
+        PickRate(self, *(float*)((char*)arg + 8));
+        System_s0113e200* sys = *(System_s0113e200**)((char*)self + 4);
+        const float rate = *(float*)((char*)self + 0x30);
+        const float period = 256.0f / rate;
+        *(float*)((char*)sys + 0xc0) = rate;
+        *(float*)((char*)sys + 0xbc) = period;
+        *(float*)((char*)sys + 0x98) = period;
+        self->Func_db70();
+    }
+    return 0xc;
+}
+
+// @ 0x0113e280
+int Dac_CmdStart(int arg)
+{    Dac_s0113e110* self = *(Dac_s0113e110**)((char*)arg + 4);
+    if (g_16e7b9c == 0) {
+        g_16e6304 = 1;
+        *(int*)((char*)self + 0x5c) = 0;
+        System_s0113e200* sys = *(System_s0113e200**)((char*)self + 4);
+        *(double*)((char*)self + 0x80) = sys->mSystemTime + 10.0;
+        *(float*)((char*)self + 0x58) = 1000.0f;
+        *(double*)((char*)self + 0x70) = sys->mSystemTime + 1.0;
+        *(int*)((char*)self + 0x68) = 5;
+        self->Func_d9f0();
+        g_16e7b9c = 1;
+        Sub_1154eb0(g_16e7ba0);
+        g_16e7ba8 = 1;
+    }
+    return 8;
+}
+
+// @ 0x0113e300
+int Dac_CmdStop(int arg)
+{
+    if (g_16e7b9c == 0) {
+        Dac_s0113e110* self = *(Dac_s0113e110**)((char*)arg + 4);
+        int v = *(int*)((char*)arg + 8);
+        self->Func_dae0(v);
+        Sub_1154eb0(g_16e7ba0);
+        g_16e7ba8 = 1;
+    }
+    return 0xc;
+}
+
+// @ 0x0113e340
+void Dac_s0113e110::PostCmd(int cmd, void* val)
+{
+    System_s0113e200* const sys = *(System_s0113e200**)((char*)this + 4);
+    if (cmd == 0)
+    {
+        float* const query = (float*)val;
+        ((int*)query)[2] = g_15bf51c[SseRoundToInt(query[0])];
+        query[1] = 0.0f;
+        const int count = g_16e633c;
+        for (int i = 0; i < count; i++)
+        {
+            if (query[0] == (float)g_16e6308[i])
+            {
+                query[1] = 1.0f;
+                return;
+            }
+        }
+    }
+    else if (cmd == 1)
+    {
+        Cmd_s0113e340* const entry = (Cmd_s0113e340*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdA;
+        entry->val = *(int*)val;
+    }
+    else if (cmd == 2)
+    {
+        Cmd_s0113e340* const entry = (Cmd_s0113e340*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdB;
+        entry->val = *(int*)val;
+    }
+    else if (cmd == 3)
+    {
+        Cmd_s0113e340* const entry = (Cmd_s0113e340*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0x8;
+        entry->fn = (void*)&Dac_CmdStart;
+        entry->obj = this;
+    }
+    else if (cmd == 4)
+    {
+        Cmd_s0113e340* const entry = (Cmd_s0113e340*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdStop;
+        entry->val = (int)*(float*)val;
+    }
+    else if (cmd == 5)
+        sys->Queue2((void*)&FUN_0113d770, this);
+    else if (cmd == 6)
+        Func_cea0();
+}
+
+// @ 0x0113e4e0
+extern "C" bool __cdecl FUN_0113e4e0(int a4)
+{
+    int t1001;
+    int t1002;
+    float t1006;
+    float t1007;
+    int t1008;
+    float t1009;
+    float t1010;
+    float t1011;
+    float t1012;
+    float t1013;
+    bool t1014;
+    t1001 = (int)((int)(a4));
+    int& t1001_r = t1001;
+    if (t1001_r != (int)0) {
+        t1002 = (int)(t1001_r + (int)80);
+        *(int*)((char*)(t1001_r)) = (int)((int)g_vtbl_014bc0fc);
+        ((C_01153b00*)(t1002))->FUN_01153b00();
+    }
+    t1006 = (float)((float)(DAT_01485720));
+    t1007 = (float)((float)(g_013f1f04));
+    t1008 = (int)(t1001_r + (int)40);
+    *(int*)((char*)(t1001_r) + 12) = (int)(t1008);
+    *(float*)((char*)(t1001_r) + 48) = (float)(t1006);
+    *(float*)((char*)(t1008)) = (float)(t1007);
+    t1009 = (float)((float)(g_14c8a98));
+    *(float*)((char*)(t1001_r) + 56) = (float)(t1009);
+    t1010 = (float)((float)(g_14c8a9c));
+    *(float*)((char*)(t1001_r) + 72) = (float)(t1006);
+    *(float*)((char*)(t1001_r) + 164) = (float)(t1006);
+    *(float*)((char*)(t1001_r) + 64) = (float)(t1010);
+    *(float*)((char*)(t1001_r) + 160) = (float)(t1007);
+    t1011 = (float)((float)(g_14c8a98));
+    *(float*)((char*)(t1001_r) + 168) = (float)(t1011);
+    t1012 = (float)((float)(g_14c8a9c));
+    *(float*)((char*)(t1001_r) + 176) = (float)(t1006);
+    t1013 = (float)((float)0);
+    *(float*)((char*)(t1001_r) + 172) = (float)(t1012);
+    *(float*)((char*)(t1001_r) + 180) = (float)(t1013);
+    *(int*)((char*)(t1001_r) + 184) = (int)((int)0);
+    t1014 = true;
+    return (bool)(t1014);
+}
+
+// @ 0x0113e5d0
+extern "C" bool Plugin_InitB(void* self)
+{
+    Func_c620(self, 0x28);
+    void* tgt = *(void**)((char*)self + 8);
+    *(float*)((char*)self + 0x28) = 1000000.0f;
+    *(float*)((char*)self + 0xac) = 1000000.0f;
+    *(float*)((char*)self + 0x30) = 1000000.0f;
+    *(float*)((char*)self + 0xb0) = 1000000.0f;
+    float f = 1000.0f - *(float*)((char*)self + 0x18) + *(float*)((char*)tgt + 0x28);
+    *(float*)((char*)tgt + 0x28) = f;
+    *(float*)((char*)self + 0x18) = 1000.0f;
+    return 1;
+}
+
+// @ 0x0113e670
+extern "C" int Plugin_SizeA(void* self)
+{
+    int n = Plugin_GetSizeFir64(*(unsigned char*)((char*)self + 8), 0x40);
+    return n + 0xd0;
+}
+
+struct FirPluginC_s0113e690 {
+    void* mVtbl;                  // +0x00
+    void* mSystem;                // +0x04
+    FirPluginC_s0113e690* mVoice; // +0x08
+    float* mParams;               // +0x0c
+    char pad10[4];
+    float m14;                    // +0x14
+    float mLatency;               // +0x18
+    char pad1c[5];
+    unsigned char mChannels;      // +0x21
+    char pad22[6];
+    float m28;                    // +0x28
+    char pad2c[4];
+    float m30;                    // +0x30
+    char pad34[0xc4 - 0x34];
+    float mC4;                    // +0xc4
+    float mC8;                    // +0xc8
+    unsigned short mFirOffset;    // +0xcc
+};
+
+// @ 0x0113e690
+bool Plugin_InitC(void* p)
+{
+    FirPluginC_s0113e690* self = (FirPluginC_s0113e690*)p;
+    if (self != 0)
+        self->mVtbl = g_vtbl_014bc0fc;
+    self->m28 = 1000000.0f;
+    self->mC4 = 1000000.0f;
+    self->m30 = 1000000.0f;
+    self->mC8 = 1000000.0f;
+    self->mParams = &self->m28;
+    self->m14 = 32.0f;
+    FirPluginC_s0113e690* voice = self->mVoice;
+    voice->m28 = 64.0f - self->mLatency + voice->m28;
+    self->mLatency = 64.0f;
+    Plugin_GetSizeFir64(self->mChannels, 0x40);
+    char* fir = (char*)(((unsigned)self + 0xd7) & ~7u);
+    Plugin_CreateFir64(self->mSystem, self->mChannels, 0x40, fir);
+    self->mFirOffset = (unsigned short)(fir - (char*)self);
+    return true;
+}

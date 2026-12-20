@@ -323,6 +323,51 @@ unsigned int gDefaultCameraStringInit = 0;    // 0x01636258
 extern "C" void DestroyDefaultCameraString();    // 0x013bfff0
 extern "C" int __cdecl atexit(void (__cdecl* fn)()); // 0x011e07ef
 
+// @ 0x007c6480
+struct CtrlNode_s007c6480 { int id; int key; CtrlNode_s007c6480* next; };
+int cCameraManager::ControllerIDByIndex(int idx)
+{
+    const char* map = (const char*)this + 0x60;
+    CtrlNode_s007c6480** bk = *(CtrlNode_s007c6480***)(map + 4);
+    CtrlNode_s007c6480* end = bk[*(int*)(map + 8)];
+    CtrlNode_s007c6480* n = *bk;
+    while (!n) n = *++bk;
+    while (n != end) {
+        if (n->key == idx) return n->id;
+        n = n->next;
+        while (!n) n = *++bk;
+    }
+    return 0;
+}
+
+// @ 0x007c64e0
+struct WStr16_s007c64e0 {
+    wchar_t* b;
+    wchar_t* e;
+    wchar_t* c;
+    int alloc;
+    ~WStr16_s007c64e0() {
+        if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b);
+    }
+};
+extern "C" void __cdecl ConvertToString16_s007c64e0(WStr16_s007c64e0* out, const char* s, int len);   // 0x0093c5a0
+extern "C" int __cdecl EqualWStr16_s007c64e0(const WStr16_s007c64e0* a, const WStr16_s007c64e0* b);   // 0x0087d9a0
+int cCameraManager::ControllerIDByName(void* name)
+{
+    WStr16_s007c64e0 name16;
+    ConvertToString16_s007c64e0(&name16, (const char*)name, -1);
+    int found = 0;
+    WStr16_s007c64e0* begin = (WStr16_s007c64e0*)mNamesBegin;
+    int count = (int)((WStr16_s007c64e0*)mNamesEnd - begin);
+    for (int i = 0; i < count; i++) {
+        if (EqualWStr16_s007c64e0(&name16, begin + i) & 0xff) {
+            found = i;
+            break;
+        }
+    }
+    return ((int(__thiscall*)(cCameraManager*, int))((void**)vftable)[0x50 / 4])(this, found);
+}
+
 // @ 0x007c65a0
 void* VariantGetTPTR()
 {
@@ -691,6 +736,96 @@ void cCameraManager_s007c_6750::RegisterController(int id, void* controller, con
         ((NamesVec_s007c_7270*)(void*)&mNamesBegin)->push_back(&ws);
     }
     (*(void (__thiscall**)(void*, void*))((*(void***)controller)[4]))(controller, this);
+}
+
+// @ 0x007c74a0
+extern "C" void FUN_00f47380(void*);   // 0x00f47380 (C-linkage deallocator, does not throw)
+struct IMsgHandlerBase_s007c74a0 { virtual ~IMsgHandlerBase_s007c74a0() {} virtual void h1(); };
+struct GmeRefCountBase_s007c74a0 {
+    GmeRefCountBase_s007c74a0() : mRefCount(0) {}
+    virtual ~GmeRefCountBase_s007c74a0() {}
+    int mRefCount;
+};
+struct CheatStr_s007c74a0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAlloc;
+    ~CheatStr_s007c74a0() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
+};
+struct HTStr_s007c74a0 {
+    u8    mEmpty[4];
+    int   mpBucketArray;
+    u32   mnBucketCount;
+    u32   mnElementCount;
+    float mfLoadFactor;
+    float mfGrowthFactor;
+    int   mnUnk18;
+    int   mnUnk1c;
+    void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x007c7050 (thiscall, ret 8)
+    ~HTStr_s007c74a0() {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
+    }
+};
+struct HTPlain_s007c74a0 {
+    u8    mEmpty[4];
+    int   mpBucketArray;
+    u32   mnBucketCount;
+    u32   mnElementCount;
+    float mfLoadFactor;
+    float mfGrowthFactor;
+    int   mnUnk18;
+    int   mnUnk1c;
+    void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
+    ~HTPlain_s007c74a0() {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
+    }
+    int* OperatorIndex(const void* key);   // 0x007c3a90 (thiscall, ret 4)
+};
+struct RefVec_s007c74a0 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    u8     mAlloc[8];
+    void Destroy();   // 0x00a23920 (thiscall)
+    void AddControllerRef(void** controller);   // 0x007e9350 (thiscall, ret 4)
+};
+struct NamesVec_s007c74a0 {
+    int*  mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    u32   mAlloc;
+    void DoDestroyValues(void* first, void* last);   // 0x0084aad0 (thiscall, ret 8)
+    void push_back(const void* item);   // 0x00553f10 (thiscall, ret 4)
+};
+struct cCameraManager_s007c74a0 : public IMsgHandlerBase_s007c74a0, public GmeRefCountBase_s007c74a0 {
+    bool mInitialized;
+    u8   pad0d[3];
+    CheatStr_s007c74a0 mCheatName;
+    HTStr_s007c74a0 mControllerNameIDMap;
+    HTPlain_s007c74a0 mControllerTypeIDMap;
+    HTPlain_s007c74a0 mControllerIDMap;
+    RefVec_s007c74a0 mControllers;
+    NamesVec_s007c74a0 mControllerNames;
+    int  mUnkA4;
+    int  mIndexA8;
+    int  mUnkAC;
+    u32  mPropModCount;
+    virtual ~cCameraManager_s007c74a0();   // 0x7c74a0
+    cCameraManager_s007c74a0();            // 0x7c75e0
+};
+cCameraManager_s007c74a0::~cCameraManager_s007c74a0()
+{
+    mControllerNames.DoDestroyValues(mControllerNames.mpBegin, mControllerNames.mpEnd);
+    int* names = mControllerNames.mpBegin;
+    if (names && names[-1])
+        FUN_00f47380(names);
+    mControllers.Destroy();
 }
 
 extern char gEmptyStr8_007c75e0[];
