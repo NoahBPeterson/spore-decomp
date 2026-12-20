@@ -2618,24 +2618,27 @@ float AnimDyn::FUN_009d3950(Obj2* p, float dt, int x)
 // @ 0x009d3a20
 float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
 {
-    float sScale = (sInvSqrtScaleGuard & 1) ? sInvSqrtScale
-                                      : (sInvSqrtScaleGuard |= 1, sInvSqrtScale = 1.0f / sqrtf(DAT_01551500));
+    if ((sInvSqrtScaleGuard & 1) == 0) {
+        sInvSqrtScaleGuard |= 1;
+        sInvSqrtScale = (float)(1.0 / sqrt((double)DAT_01551500));
+    }
 
-    // lo = per-axis extent, hi = pose term; the two branches differ only in the lo term
-    // (sqrt(f70)*sqrt(|v|^2) vs sqrt(f70)*f08) and the retail keeps both on the x87 stack.
-    float sum = (p->b2d5 != 0)
-        ? sqrtf(p->f70) * f08 + fabsf(f64 * 0.31830987f)
-        : sqrtf(p->f70) * sqrtf(f4c * f4c + f50 * f50 + f54 * f54) + fabsf(f64 * 0.31830987f);
-
-    float q = sum + sScale;
-    float d = 1.0f / (q * q);
+    float d;
+    if (p->b2d5 != 0) {
+        double a0 = fabsf(f64 * 0.31830987f);
+        double b0 = sqrt((double)p->f70) * f08;
+        d = (float)(1.0 / (((a0 + b0) + sInvSqrtScale) * ((a0 + b0) + sInvSqrtScale)));
+    } else {
+        double a0 = sqrt((double)f4c * f4c + ((double)f50 * f50 + (double)f54 * f54)) * sqrt((double)p->f70);
+        double b0 = fabsf(f64 * 0.31830987f);
+        d = (float)(1.0 / (((a0 + b0) + sInvSqrtScale) * ((a0 + b0) + sInvSqrtScale)));
+    }
 
     float r1 = FUN_009d3950(p, a, x);
     float r2 = ((Locomotion*)this)->GetStepRate((MoveObj*)p, a, b);
     float m = eastl_max(r1, r2);
-    float n = eastl_max(m, d);
-    float v = f80 * n;
-    return eastl_max(v, 0.1f);
+    m = f80 * eastl_max(m, d);
+    return eastl_max(m, 0.1f);
 }
 
 // @ 0x009d3b50

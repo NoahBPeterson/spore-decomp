@@ -4211,41 +4211,20 @@ bool nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
 // @ 0x009b57b0
 int nSPCreatureAnim::Solver::FindMinIndex(int* from, int* to)
 {
-    Solver* self = this;
-    int* base = self->mOrderPairs;
-    unsigned int n = (unsigned int)(to - base) >> 3;
-    unsigned int i = (unsigned int)((from - base) >> 3) + 1;
-    if (i <= n) {
-        unsigned int rem = (n - i) + 1;
-        if (3 < rem) {
-            while (rem > 3) {
-                int* p = (int*)(base + i * 8);
-                if (*(float*)(*(int*)(p - 4) + 0x114) <= *(float*)(*from + 0x114) &&
-                    *(float*)(*from + 0x114) != *(float*)(*(int*)(p - 4) + 0x114))
-                    from = p - 4;
-                if (*(float*)(*(int*)(p - 2) + 0x114) <= *(float*)(*from + 0x114) &&
-                    *(float*)(*from + 0x114) != *(float*)(*(int*)(p - 2) + 0x114))
-                    from = p - 2;
-                if (*(float*)(*(int*)(p + 0) + 0x114) <= *(float*)(*from + 0x114) &&
-                    *(float*)(*from + 0x114) != *(float*)(*(int*)(p + 0) + 0x114))
-                    from = p;
-                if (*(float*)(*(int*)(p + 2) + 0x114) <= *(float*)(*from + 0x114) &&
-                    *(float*)(*from + 0x114) != *(float*)(*(int*)(p + 2) + 0x114))
-                    from = p + 2;
-                p = p + 8;
-                i += 4;
-                rem -= 4;
-            }
-        }
-        while (i <= n) {
-            int* p = (int*)((char*)base + i * 8);
-            if (*(float*)(*(int*)(p + 0) + 0x114) <= *(float*)(*from + 0x114) &&
-                *(float*)(*from + 0x114) != *(float*)(*(int*)(p + 0) + 0x114))
-                from = p;
-            i += 1;
+    struct OrderPair {
+        int ptr;
+        int pad;
+    };
+    OrderPair* cur = (OrderPair*)from;
+    OrderPair* base = (OrderPair*)this->mOrderPairs;
+    unsigned int n = (unsigned int)((OrderPair*)to - base);
+    unsigned int i = (unsigned int)(cur - base) + 1;
+    for (; i <= n; ++i) {
+        if (*(float*)(base[i].ptr + 0x114) < *(float*)(cur->ptr + 0x114)) {
+            cur = &base[i];
         }
     }
-    return (int)((from - base) >> 3);
+    return (int)(cur - base);
 }
 
 // @ 0x009b58b0

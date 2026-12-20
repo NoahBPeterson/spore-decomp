@@ -401,7 +401,7 @@ struct PartList
 
 	// thiscall members of the part list itself (ecx = this)
 	void FUN_009c6fc0(void* mgrpart, float a, float b, float c, float d,
-	                  int e, int f, unsigned char g);   // 0x9c6fc0
+	                  bool e, bool f, unsigned char g);   // 0x9c6fc0
 };
 struct RenderInst
 {
@@ -492,6 +492,7 @@ struct cAnimatingCreature_s00a0_3da0
 	void FUN_00a04cc0(unsigned char value);  // 0x00a04cc0 (cAnimatingCreature::FUN_00a04cc0)
 };
 extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) throw(...);              // 0x00a04590
+struct BlendCall_s00a0_4630 { static __declspec(noalias) float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out); };
 void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, unsigned char param3);  // 0x00a04630
 #define g_softStateDirty      (*(uint32_t*)0x16f9528)
 #define g_transformType       (*(uint32_t*)0x16f96a0)
@@ -5323,31 +5324,44 @@ extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) 
 void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, unsigned char param3)
 {
 	AnimBody* body = self->m_body;
-	if (body->m_parts == 0)
+	PartList* parts = body->m_parts;
+	if (parts == 0)
 	{
-		RenderInst* inst = self->m_inst;
-		if (inst != 0)
+		if (self->m_inst != 0)
 		{
-			inst->m_x = body->m_px;
-			inst->m_y = body->m_py;
-			inst->m_z = body->m_pz;
-			inst->m_flags |= 4;
-			inst->m_dirty++;
+			struct Vec3i { uint32_t x, y, z; };
+			struct Mat3 { float m[9]; };
+			struct InstXform {
+				unsigned short flags;
+				signed short dirty;
+				Vec3i pos;
+				float scale;
+				Mat3 basis;
+			};
 
-			uint32_t quat[4];
-			quat[0] = *(uint32_t*)&body->m_qw ^ g_posNegate;
-			quat[1] = *(uint32_t*)&body->m_qx ^ g_posNegate;
-			quat[2] = *(uint32_t*)&body->m_qy ^ g_posNegate;
-			quat[3] = *(uint32_t*)&body->m_qz;
+			InstXform* t = (InstXform*)&self->m_inst->m_flags;
+			t->pos.x = *(uint32_t*)&body->m_px;
+			t->pos.y = *(uint32_t*)&body->m_py;
+			t->pos.z = *(uint32_t*)&body->m_pz;
+			t->flags |= 4;
+			t->dirty++;
+
+			float quat[4];
+			quat[0] = -body->m_qw;
+			quat[1] = -body->m_qx;
+			quat[2] = -body->m_qy;
+			quat[3] = body->m_qz;
 
 			float local[9];
-			float* mat = FUN_009a46a0(local, (const float*)quat);
-			for (int i = 0; i < 9; i++)
-				inst->m_basis[i] = mat[i];
-			inst->m_flags |= 2;
-			inst->m_dirty++;
-			inst->m_scale = body->m_scale;
-			inst->m_dirty++;
+			float* mat = FUN_009a46a0(local, quat);
+			InstXform* t2 = (InstXform*)&self->m_inst->m_flags;
+			t2->basis = *(Mat3*)mat;
+			t2->flags |= 2;
+			t2->dirty++;
+
+			InstXform* t3 = (InstXform*)&self->m_inst->m_flags;
+			t3->scale = body->m_scale;
+			t3->dirty++;
 		}
 		return;
 	}
@@ -5358,22 +5372,22 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 	blend[2] = self->m_blendZ;
 	blend[3] = self->m_blendW;
 	unsigned char flag = self->m_flag84;
-	int mode = self->m_mode54;
-	if (mode == 4)
-		mode = self->m_mode50;
-	char* mgrpart = (char*)self->m_scene190 + 0x68;
 	if (param2)
 	{
 		flag = 0;
-		typedef float* (*BlendFn)(cAnimatingCreature_s00a0_3da0*, float*);
-		BlendFn volatile blendFn = &FUN_00a04590;
-		blendFn(self, blend);
+		BlendCall_s00a0_4630::FUN_00a04590(self, blend);
 	}
 	float d = param3 ? 0.0f : blend[3];
-
-	body->m_parts->FUN_009c6fc0(mgrpart,
-	                            blend[0], blend[1], blend[2], d,
-	                            mode == 2, mode > 0 ? 1 : 0, flag);
+	int mode = self->m_mode54;
+	int m1 = mode;
+	if (mode == 4) m1 = self->m_mode50;
+	int m2 = mode;
+	if (mode == 4) m2 = self->m_mode50;
+	parts->FUN_009c6fc0((char*)self->m_scene190 + 0x68,
+	                    blend[0], blend[1], blend[2], d,
+	                    m2 == 2,
+	                    m1 > 0,
+	                    flag);
 }
 
 // @ 0x00a048b0
@@ -7648,8 +7662,9 @@ bool __cdecl FUN_00a09740(void* obj, Job_s00a0_8b00** out)
     Job_s00a0_8b00* job = 0;
     JobMgr_s00a0_9740* mgr = (JobMgr_s00a0_9740*)FUN_0068f4d0();
     if (job != 0) {
+        Job_s00a0_8b00* tmp = job;
         job = 0;
-        job->Release();
+        tmp->Release();
     }
     if (!mgr->j4((void**)&job)) {
         if (job != 0)
@@ -7657,8 +7672,9 @@ bool __cdecl FUN_00a09740(void* obj, Job_s00a0_8b00** out)
         return false;
     }
 
-    job->f00 = (void*)&FUN_00a07e40;
-    job->f04 = obj;
+    Job_s00a0_8b00* p = job;
+    p->f00 = (void*)&FUN_00a07e40;
+    p->f04 = obj;
     job->f18 = 4;
     job->Arm();
 
