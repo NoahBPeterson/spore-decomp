@@ -975,6 +975,8 @@ void cSPPaletteItemRollover_s005c_6340::Shutdown()
 }
 }  // namespace SP
 
+// @ 0x005c7370  cSPPaletteItemUI scalar deleting dtor (compiler-generated ??_G from ~cSPPaletteItemUI_s005c_6340)
+
 // @ 0x005c73d0
 namespace SP {
 void cSPPaletteItemUI_s005c_6340::Trigger()

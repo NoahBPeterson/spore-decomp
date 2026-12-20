@@ -15,6 +15,8 @@
 ../src/game/Spui/SPUILayers.cpp  ?RemoveAllModels@cSPUILayeredObject@@QAEXXZ  0080ea50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?RemoveAllObjects@cSPUILayerManager@@QAEXXZ  0080f8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?ShiftWindowLayers@@YGXPAXHE@Z  0080dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?GetLayerId@LayeredObject@@QAEHXZ  0080dd50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayers.cpp  ?dtor@LayeredObject@@QAEXXZ  0080ead0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?Init@cSPUIModelsAndEffectsRenderer@@QAEXIIPAVcILightingWorld@SP@@@Z  0080fa00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?GetModelWorld@cSPUIModelsAndEffectsRenderer@@QAEPAVcIModelWorld@SP@@XZ  0080db70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayers.cpp  ?GetEffectsWorld@cSPUIModelsAndEffectsRenderer@@QAEPAVcIEffectsWorld@Swarm@EA@@XZ  0080db90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

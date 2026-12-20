@@ -983,6 +983,10 @@ public:
     virtual void s20(); virtual void s21(); virtual void s22();
     virtual void* Query(uint32_t id);                               // 0x5c
 };
+class cObjB48 {
+public:
+    void Tick(float fTime);                                          // 0x00bca350
+};
 class cSPCreatureBase {
 public:
     uint32_t vptr;
@@ -996,16 +1000,32 @@ public:
     int mState;                      // +0x2b0
     char pad2b4[0xb20 - 0x2b4];
     SpeciesData* mpSpecies;          // +0xb20
-    char padb24[0xbb0 - 0xb24];
+    char padb24[0xb48 - 0xb24];
+    cObjB48* mpB48;                  // +0xb48
+    char padb4c[0xb5e - 0xb4c];
+    uint8_t mbB5E;                   // +0xb5e
+    char padb5f[0xb63 - 0xb5f];
+    uint8_t mbB63;                   // +0xb63
+    char padb64[0xbb0 - 0xb64];
     bool mbBB0;                      // +0xbb0
     char padbb1[0xe7c - 0xbb1];
     IQueryTarget* mpTargetHolder;    // +0xe7c
+    char pade80[0xf80 - 0xe80];
+    uint32_t mnF80;                  // +0xf80
+    char padf84[0xfa4 - 0xf84];
+    uint32_t mnFA4;                  // +0xfa4
+    char padfa8[4];
 
     float FUN_00c0ce80(int a, int b);                               // 0x00c0ce80 (ret 8)
     void ApplyWave(float f);                                     // 0x00c15dc0 (ret 4)
     void FUN_00c18b40(int arg);                                     // 0x00c18b40 (ret 4)
     void InterruptAnimation(uint32_t id, int a, int b);             // 0x00c12310 (ret 0xc)
     void FUN_00c1b020(int arg);
+    void FUN_00c1cdd0(int n);                                       // 0x00c1cdd0
+    void FUN_00c1aad0(int n);                                       // 0x00c1aad0
+    void FUN_00c201a0(uint8_t a, uint32_t b, uint32_t c);           // 0x00c201a0
+    void FUN_00c0c200(float f);                                     // 0x00c0c200
+    void FUN_00c213d0(int nElapsed);                                // 0x00c213d0
 };
 struct TargetCreature {
     char pad[0xc0];
@@ -3355,7 +3375,10 @@ struct cCurvePoint {
     int          mField08;    // +0x08
     int          mField0c;    // +0x0c
     int          mField10;    // +0x10
-    int          mField14;    // +0x14   (deliberately not initialized)
+    union {
+        int          mField14;   // +0x14   (deliberately not initialized)
+        float        mf14;       // +0x14   float view used by the inventory reader
+    };
     union {
         unsigned char mByte18;   // +0x18  low byte: "initialised" flag
         float         mField18;  // +0x18  full slot: sampled curve limit
@@ -3382,9 +3405,32 @@ public:
 
     void  PushBackDefault();                                          // 0x00c1f650
     __declspec(noalias) void  InsertValue(cCurvePoint* pos, const cCurvePoint& value);    // 0x00c1b990
+    void  FUN_00c1b990(cCurvePoint* pos, cCurvePoint* value);          // 0x00c1b990
+    void  FUN_00c19aa0(uint32_t nCount);                               // 0x00c19aa0
     cCurvePoint* erase(cCurvePoint* first, cCurvePoint* last);        // 0x00ac4570
     void* FUN_00c144b0(void* a, void* b);                             // 0x00c144b0
     void  fn(void* a, void* b, void* c, int count);                   // 0x00b96360
+    __forceinline void push_back(const cCurvePoint& v) {
+        cCurvePoint* p = mpEnd;
+        if (p < mpCapacity) {
+            mpEnd = p + 1;
+            if (p != 0) {
+                p->mIndex = v.mIndex;
+                p->mField04 = v.mField04;
+                p->mField08 = v.mField08;
+                p->mField0c = v.mField0c;
+                p->mField10 = v.mField10;
+                p->mf14 = v.mf14;
+                p->mByte18 = v.mByte18;
+                p->mField1c = v.mField1c;
+                p->mpRef20 = v.mpRef20;
+                if (v.mpRef20 != 0)
+                    (*(void(__thiscall**)(void*))(*(char**)v.mpRef20 + 0xbc))(v.mpRef20);
+            }
+        } else {
+            FUN_00c1b990(p, (cCurvePoint*)&v);
+        }
+    }
 };
 class cCurveHolder : public cCurvePointVector {
 public:
@@ -8128,32 +8174,87 @@ bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
   return false;
 }
 
-// 0x00c0ccc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c0ccc0/s00c0ccc0.cpp
-char __cdecl FUN_00c0ccc0(float* p, float dt)
+// 0x00c0ccc0: byte-exact, lifted from retail (match/slices/s00c0ccc0/s00c0ccc0.cpp).
+struct il2c_vc0_s00c0ccc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
+struct il2c_vc1_s00c0ccc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11(); };
+struct il2c_vc2_s00c0ccc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(); };
+struct il2c_vc3_s00c0ccc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(float, int, int, int, int); };
+extern "C" unsigned char g_0168d910[];
+
+// @ 0x00c0ccc0
+extern "C" bool __cdecl FUN_00c0ccc0(int a4, float a8)
 {
-  TransitionState* s = (TransitionState*)p;
-  TransitionObject* pre = (TransitionObject*)s->m3c;
-  void* obj = pre ? (void*)(*(void*(__thiscall*)(void*, int))((*(void***)pre)[0xc/4]))(pre, 0xce9f6639) : 0;
-  TransitionObject* o = (TransitionObject*)obj;
-  char c = (*(char(__thiscall*)(void*))((*(void***)o)[0x2c/4]))(o);
-  if (c == 0 && o->mB5e == 0 && o->m135 != 0) {
-    if (s->m4 >= s->m0) {
-      void* ent = 0;
-      if (s->m40 != 0) ent = FUN_00c0c320(&s->m40);
-      int u = -1;
-      if (ent) u = (*(int(__thiscall*)(void*))((*(void***)ent)[0x10/4]))(ent);
-      void* vt = *(void**)o->mSub5a8;
-      float f = s->m8 * s->m0;
-      (*(void(__thiscall*)(void*, float, int, int, void*, void*))((*(void***)vt)[0x18/4]))(
-          o->mSub5a8, f, u, 7, (void*)0x168d910, ent);
-      s->m4 = 0.0f;
-      return 1;
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1010;
+    int t1013;
+    int t1014;
+    float t1017;
+    float t1018;
+    float t1019;
+    float v_l4;
+    int t1021;
+    int t1022;
+    int t1027;
+    int t1028;
+    float t1032;
+    float t1038;
+    bool t1041;
+    float t1044;
+    bool t1046;
+    bool t1050;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002) + 60));
+    if (t1003 != (int)0) {
+        t1007 = (int)((il2c_vc0_s00c0ccc0*)(t1003))->s3((int)((int)(-828414407)));
+        t1010 = (int)(t1007);
     } else {
-      s->m4 += dt;
-      return 1;
+        t1010 = (int)((int)0);
     }
-  }
-  return 0;
+    t1013 = (int)(t1010);
+    t1014 = (int)((il2c_vc1_s00c0ccc0*)(t1013))->s11();
+    if ((unsigned char)(t1014) == (unsigned char)0) {
+        if ((unsigned char)*(unsigned char*)((char*)(t1010) + 2910) == (unsigned char)(t1014)) {
+            if ((unsigned char)*(unsigned char*)((char*)(t1010) + 309) != (unsigned char)(t1014)) {
+                t1017 = (float)(*(float*)((char*)(t1002)));
+                t1018 = (float)(*(float*)((char*)(t1002) + 4));
+                t1019 = (float)(*(float*)((char*)(t1002) + 8));
+                v_l4 = (float)(t1017);
+                *(float*)&(a4) = (float)(t1019);
+                if (t1018 >= t1017) {
+                    t1021 = (int)((int)0);
+                    t1022 = (int)(t1002 + (int)64);
+                    do {
+                        if ((int)*(int*)((char*)(t1002) + 64) != t1021) {
+                            t1022 = (int)FUN_00c0c320((void*)(unsigned int)(t1022));
+                            t1021 = (int)(t1022);
+                            if (t1021 != (int)0) {
+                                t1027 = (int)(t1021);
+                                t1028 = (int)((il2c_vc2_s00c0ccc0*)(t1027))->s4();
+                                t1019 = (float)((*(float*)&a4));
+                                break;
+                            }
+                            t1019 = (float)((*(float*)&a4));
+                        }
+                        t1028 = (int)(t1022 | (int)(-1));
+                    } while (0);
+                    t1032 = (float)(t1019 * v_l4);
+                    ((il2c_vc3_s00c0ccc0*)((t1010 + (int)(1448))))->s6((float)(t1032), (int)(t1028), (int)((int)7), (int)((int)g_0168d910), (int)(t1021));
+                    t1038 = (float)((float)0);
+                    *(float*)((char*)(t1002) + 4) = (float)(t1038);
+                    t1041 = true;
+                    return (bool)(t1041);
+                }
+                t1044 = (float)(t1018 + (float)(a8));
+                *(float*)((char*)(t1002) + 4) = (float)(t1044);
+                t1046 = true;
+                return (bool)(t1046);
+            }
+        }
+    }
+    t1050 = false;
+    return (bool)(t1050);
 }
 
 // @ 0x00c0cdb0
@@ -15840,3 +15941,459 @@ void InitCreatureBaseAttributes()
     }
 }
 }  // namespace Simulator
+
+// 0x00c11410: byte-exact, lifted from retail (match/slices/s00c11410/s00c11410_lifted.cpp).
+extern "C" unsigned char g_01485548[];
+extern "C" unsigned char g_01485720[];
+struct C_00c0d050 { int FUN_00c0d050(float); };
+
+// @ 0x00c11410
+extern "C" int __fastcall FUN_00c11410(char* self, int edx_unused, float a4, int a8)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    unsigned char t3;
+    unsigned char t5;
+    float t1010;
+    float t1011;
+    float t1013;
+    float t1014;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(t1002 + (int)(-192));
+    t1006 = (int)((C_00c0d050*)(t1003))->FUN_00c0d050((float)((float)(a4)));
+    *(int*)((char*)(t1002) + 3800) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1002) + 2712));
+    t1008 = (int)(t1007);
+    t1009 = (int)((unsigned int)(t1008) >> (int)9);
+    t3 = (unsigned char)((unsigned char)(t1009) & (unsigned char)1);
+    if (t3 == (unsigned char)0) {
+        t1007 = (int)((unsigned int)(t1007) >> (int)8);
+        t5 = (unsigned char)((unsigned char)(t1007) & (unsigned char)1);
+        if (t5 == (unsigned char)0) {
+            t1010 = (float)((float)(*(float*)g_01485720));
+            t1011 = (float)(t1010 * (float)(a4));
+            *(float*)((char*)(t1002) + 480) = (float)(t1011);
+            return (int)(t1007);
+        }
+    }
+    t1013 = (float)((float)(*(float*)g_01485548));
+    t1014 = (float)(t1013 * (float)(a4));
+    *(float*)((char*)(t1002) + 480) = (float)(t1014);
+    return (int)(t1007);
+}
+
+// 0x00c0fe30: byte-exact, lifted from retail (match/slices/s00c0fe30/s00c0fe30.cpp).
+struct il2c_vc0_s00c0fe30 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); };
+struct il2c_vc1_s00c0fe30 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); };
+template<class HsT> __forceinline HsT& hs_bind_s00c0fe30(HsT& x) { HsT& r = x; return r; }
+
+// @ 0x00c0fe30
+extern "C" int __fastcall FUN_00c0fe30(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    unsigned char t1010;
+    int t1011;
+    int t1012;
+    int t1014;
+    int t1017;
+    int t1023;
+    int t1028;
+    t1000 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1000)));
+    *(int*)((char*)(hs_bind_s00c0fe30(t1004))) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1000) + 4));
+    *(int*)((char*)(t1004) + 4) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1000) + 8));
+    *(int*)((char*)(t1004) + 8) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1000) + 12));
+    *(int*)((char*)(t1004) + 12) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1000) + 16));
+    *(int*)((char*)(t1004) + 16) = (int)(t1009);
+    *(float*)((char*)(t1004) + 20) = (float)(*(float*)((char*)(t1000) + 20));
+    t1010 = (unsigned char)(*(unsigned char*)((char*)(t1000) + 24));
+    *(unsigned char*)((char*)(t1004) + 24) = (unsigned char)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1000) + 28));
+    *(int*)((char*)(t1004) + 28) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1004) + 32));
+    t1014 = (int)(*(int*)((char*)(t1000) + 32));
+    if (t1014 != t1012) {
+        if (t1014 != (int)0) {
+            t1017 = (int)(t1014);
+            ((il2c_vc0_s00c0fe30*)(t1017))->s47();
+        }
+        *(int*)((char*)(t1004) + 32) = (int)(t1014);
+        if (t1012 != (int)0) {
+            t1023 = (int)(t1012);
+            ((il2c_vc1_s00c0fe30*)(t1023))->s48();
+        }
+    }
+    t1028 = (int)(t1004);
+    return (int)(t1028);
+}
+
+// 0x00c1fe80: byte-exact, lifted from retail (match/slices/s00c1fe80/s00c1fe80.cpp).
+struct il2c_vc0_s00c1fe80 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); };
+struct il2c_vc1_s00c1fe80 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00c1fe80 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); };
+extern "C" void __cdecl FUN_00572020(unsigned int, unsigned int);
+struct C_00abf710 { void FUN_00abf710(); };
+struct C_00ac0450 { void FUN_00ac0450(); };
+struct C_00ac4570 { void FUN_00ac4570(unsigned int, unsigned int); };
+struct C_00bc9fe0 { void FUN_00bc9fe0(); };
+struct C_00bcb3d0 { void FUN_00bcb3d0(); };
+struct C_00c13340 { void FUN_00c13340(); };
+struct C_00c144b0 { void FUN_00c144b0(unsigned int, unsigned int); };
+struct C_00c19940 { void FUN_00c19940(unsigned int); };
+struct C_00cee7e0 { void FUN_00cee7e0(); };
+
+// @ 0x00c1fe80
+extern "C" void __fastcall FUN_00c1fe80(char* self, int edx_unused)
+{
+    int t1004;
+    int t1006;
+    int t1010;
+    int t1014;
+    int t1020;
+    int t1027;
+    int t1031;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1048;
+    int t1052;
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1071;
+    int t1072;
+    int t1073;
+    int t1077;
+    int t1084;
+    int t27;
+    int t1085;
+    int t1086;
+    int t1087;
+    t1004 = (int)((int)(self));
+    t1006 = (int)(t1004 + (int)88);
+    ((C_00abf710*)(t1006))->FUN_00abf710();
+    t1010 = (int)(t1004 + (int)1424);
+    ((C_00ac0450*)(t1010))->FUN_00ac0450();
+    t1014 = (int)(t1004 + (int)52);
+    ((C_00cee7e0*)(t1014))->FUN_00cee7e0();
+    t1020 = (int)(t1004);
+    ((il2c_vc0_s00c1fe80*)(t1020))->s47();
+    FUN_00c0d3a0((void*)(t1004));
+    t1027 = (int)(*(int*)((char*)(t1004) + 2892));
+    ((C_00bcb3d0*)(t1027))->FUN_00bcb3d0();
+    t1031 = (int)(*(int*)((char*)(t1004) + 2888));
+    ((C_00bc9fe0*)(t1031))->FUN_00bc9fe0();
+    t1035 = (int)(*(int*)((char*)(t1004) + 3012));
+    t1036 = (int)(*(int*)((char*)(t1004) + 3008));
+    t1037 = (int)(t1004 + (int)3008);
+    ((C_00ac4570*)(t1037))->FUN_00ac4570((unsigned int)(t1036), (unsigned int)(t1035));
+    t1041 = (int)(*(int*)((char*)(t1004) + 2896));
+    t1042 = (int)((int)0);
+    if (t1041 != t1042) {
+        *(int*)((char*)(t1004) + 2896) = (int)(t1042);
+        ((il2c_vc1_s00c1fe80*)(t1041))->s1();
+    }
+    t1048 = (int)(*(int*)((char*)(t1004) + 2924));
+    *(int*)((char*)(t1004) + 2904) = (int)(t1042);
+    if (t1048 != t1042) {
+        FUN_00572020((unsigned int)(t1048), (unsigned int)(t1042));
+        *(int*)((char*)(t1004) + 2924) = (int)(t1042);
+    }
+    t1052 = (int)(t1004);
+    *(int*)((char*)(t1004) + 3644) = (int)((int)(-1));
+    ((C_00c13340*)(t1052))->FUN_00c13340();
+    t1056 = (int)(*(int*)((char*)(t1004) + 3708));
+    if (t1056 != t1042) {
+        *(int*)((char*)(t1004) + 3708) = (int)(t1042);
+        ((il2c_vc2_s00c1fe80*)(t1056))->s25();
+    }
+    t1062 = (int)(t1004);
+    *(int*)((char*)(t1004) + 2932) = (int)(t1042);
+    ((C_00c19940*)(t1062))->FUN_00c19940((unsigned int)(t1042));
+    t1066 = (int)(*(int*)((char*)(t1004) + 3648));
+    t1067 = (int)(*(int*)((char*)(t1004) + 3652));
+    t1068 = (int)(t1004 + (int)3648);
+    t1071 = (int)FUN_00c0ff80((void*)(t1067), (void*)(t1067), (void*)(t1066));
+    t1072 = (int)(*(int*)((char*)(t1068) + 4));
+    t1073 = (int)(t1068);
+    ((C_00c144b0*)(t1073))->FUN_00c144b0((unsigned int)(t1071), (unsigned int)(t1072));
+    t1077 = (int)(t1067 - t1066);
+    t1084 = (int)(t1077 / (int)(-36));
+    t27 = (int)(t1084 << (int)3);
+    t1085 = (int)(t1084 + t27);
+    t1086 = (int)(t1085 + t1085);
+    t1087 = (int)(t1086 + t1086);
+    *(int*)((char*)(t1068) + 4) += t1087;
+    FUN_00c29b00((void*)(t1004));
+    return;
+}
+
+// 0x00c0af90: byte-exact, moved from match/slices/s00c0acd0/s00c0acd0.cpp.
+extern "C" char g_157a1f8[];
+extern "C" char g_1574258[];
+
+// @ 0x00c0af90
+int SP::cLocomotiveObject::GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allocator>& fields)
+{
+    SP::cVarListSerializer first(this, (SP::cDataSerializerGeneric*)g_157a1f8, 0x1a80d26);
+    int n = first.GetFields(fields);
+    SP::cVarListSerializer second(this, (SP::cDataSerializerGeneric*)g_1574258, 0x1a80d26);
+    return second.GetFields(fields) + n;
+}
+
+// 0x00c19cb0: byte-exact, moved from match/slices/s00c19b60/s00c19b60.cpp.
+struct AnimRow {
+    uint8_t mData[0x3c];
+};
+void __cdecl FillAnimRows(int* pCount, int a2, int a3, void* rows, int count);
+struct CAnimTable {
+    AnimRow* AllocRows(int count, int a2, int a3);     // 0x00c19cb0
+};
+
+// @ 0x00c19cb0
+AnimRow* CAnimTable::AllocRows(int count, int a2, int a3)
+{
+    AnimRow* rows = count
+        ? (AnimRow*)operator new(count * (int)sizeof(AnimRow), "Simulator", 0, 0,
+              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+              0xd1)
+        : 0;
+    _ReadWriteBarrier();
+    FillAnimRows(&count, a2, a3, rows, count);
+    return rows;
+}
+
+// 0x00c19b60: byte-exact, moved from match/slices/s00c19b60/serialize_00c19b60.cpp.
+extern "C" unsigned char g_013f58ac[];
+extern "C" void  __cdecl FUN_0056e2d0(void* dst, const void* src);
+extern "C" void  __cdecl FUN_00579a90(void* self, int n);
+extern "C" void  __cdecl FUN_00f47380(void* p);
+extern "C" char  __cdecl FUN_00ac8050(void* ser, const wchar_t* name, void* elem);
+typedef void (__thiscall* WStrCopyCtor)(void* dst, const void* src);
+typedef void (__thiscall* WStrRangeInit)(void* self, int n);
+struct WStr
+{
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStr() { begin = 0; end = 0; cap = 0; ((WStrRangeInit)FUN_00579a90)(this, 0); }
+    __forceinline ~WStr() { if (((char*)cap - (char*)begin & ~1) > 2 && begin) FUN_00f47380(begin); }
+};
+struct WStrKey
+{
+    wchar_t* begin;
+    wchar_t* end;
+    wchar_t* cap;
+    void*    alloc;
+    __forceinline WStrKey(const WStr& other) { ((WStrCopyCtor)FUN_0056e2d0)(this, &other); }
+};
+WStr __cdecl FUN_0093c5a0(int name, int n);
+
+// @ 0x00c19b60
+unsigned char __cdecl FUN_00c19b60(void** serializer, int name, void** list)
+{
+    bool ok = true;
+    if (list[0] != list[1]) {
+        WStrKey key = name != 0 ? FUN_0093c5a0(name, -1) : WStr();
+        void** writer = *(void** volatile*)&serializer;
+        const wchar_t* nm = key.begin;
+        _ReadWriteBarrier();
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))
+                (writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer))
+                (writer, (const wchar_t*)g_013f58ac);
+        char* it = (char*)list[0];
+        char* end = (char*)list[1];
+        for (; it != end; it += 0x24) {
+            ok = ok && FUN_00ac8050(writer, 0, it) != 0;
+        }
+        if (nm != key.end)
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))
+                (writer, nm);
+        else
+            (*(void(__thiscall**)(void**, const wchar_t*))(*(char**)writer + 4))
+                (writer, (const wchar_t*)g_013f58ac);
+        if (((char*)key.cap - (char*)nm & ~1) > 2 && nm)
+            FUN_00f47380((void*)nm);
+    }
+    return ok;
+}
+
+// 0x00c1a270: byte-exact, moved from match/slices/s00c1a270/s00c1a270.cpp.
+struct IQueryObject_s00c1a270 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void* Query(uint32_t key);
+};
+struct cAnimEventRow_s00c1a270 {
+    uint32_t mKey;
+    uint32_t mValue;
+    uint32_t mExtra;
+};
+class CCM_s00c1a270 {
+public:
+    bool e2c0(void* obj);
+    bool e070(void* obj);
+    char pad0000[0xb54];
+    char* mpInner;
+};
+struct cHitEvent {
+    void* mpCreature;
+    uint32_t mId;
+    uint32_t mAppliedMask;
+    char pad0c[0x30];
+    union {
+        IQueryObject_s00c1a270* mpTarget;
+        IQueryObject_s00c1a270* volatile mpTargetReload;
+    };
+    union {
+        IQueryObject_s00c1a270* mpSource;
+        IQueryObject_s00c1a270* volatile mpSourceReload;
+    };
+};
+void FUN_00c1a110(uint32_t key, uint32_t value, void* ccm, void* source, uint32_t id);
+extern const uint32_t kAnimEventKinds[3];
+
+// @ 0x00c1a270
+bool __cdecl FUN_00c1a270(cHitEvent* ev)
+{
+    if (ev->mpTarget != 0) {
+        IQueryObject_s00c1a270* target = ev->mpTargetReload;
+        void* ccm = target ? target->Query(0xce9f6639) : 0;
+        IQueryObject_s00c1a270* src = ev->mpSourceReload;
+        void* source = src ? src->Query(0x1186577) : 0;
+        uint32_t id = ev->mId;
+
+        if (ccm != 0 && (source != 0 || id != 0)) {
+            void* creature = ev->mpCreature;
+            if (creature != 0 && !((CCM_s00c1a270*)ccm)->e2c0(creature)) {
+                if (((CCM_s00c1a270*)ccm)->e070(creature)) {
+                    uint32_t mask = ev->mAppliedMask;
+                    char* inner = ((CCM_s00c1a270*)ccm)->mpInner;
+                    uint32_t count = *(uint32_t*)(inner + 0x14c);
+                    cAnimEventRow_s00c1a270* rows = (cAnimEventRow_s00c1a270*)(inner + 0x8c);
+                    for (int i = 0; i < 3; ++i) {
+                        if (mask & (1u << i))
+                            continue;
+                        uint32_t kind = kAnimEventKinds[i];
+                        for (uint32_t j = 0; j < count; ++j) {
+                            if (rows[j].mKey == kind) {
+                                mask |= (1u << i);
+                                FUN_00c1a110(kind, rows[j].mValue, ccm, source, id);
+                            }
+                        }
+                    }
+                    ev->mAppliedMask = mask;
+                }
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// 0x00c21260: byte-exact, moved from match/slices/s00c21090/s00c21090.cpp.
+typedef void* (__thiscall **FnPtr_c21260)(void*);
+typedef void  (__thiscall **FnVoid_c21260)(void*);
+void __cdecl EA_IO_ReadInt32(void* pStream, int* pValue, uint32_t n, int f);
+void __cdecl CCurvePoint_Read(void* pStream, void* pPoint);
+
+// @ 0x00c21260
+void FUN_00c21260(void* pStream, cCurvePointVector* pVec)
+{    struct LocalStream {
+        virtual void v00() {}
+        virtual void v04() {}
+        virtual void v08() {}
+        virtual void v0c() {}
+        virtual void v10() {}
+        virtual void v14() {}
+        virtual void v18() {}
+        virtual void v1c() {}
+        virtual void* v20() { return 0; }
+    };
+
+    cCurvePoint* pBeg = pVec->mpBegin;
+    cCurvePoint* pEnd = pVec->mpEnd;
+    void* pRet = FUN_00c0ff80(pEnd, pEnd, pBeg);
+    pVec->FUN_00c144b0((cCurvePoint*)pRet, pVec->mpEnd);
+    pVec->mpEnd -= (pEnd - pBeg);
+
+    int nCount = 0;
+    void* pReader = ((LocalStream*)pStream)->v20();
+    void* pStream2 = (*(FnPtr_c21260)(*(char**)pReader + 0x18))(pReader);
+    EA_IO_ReadInt32(pStream2, &nCount, 1, 0);
+    pVec->FUN_00c19aa0((uint32_t)nCount);
+
+    for (uint32_t i = 0; i < (uint32_t)nCount; ++i) {
+        cCurvePoint point;
+        CCurvePoint_Read(pStream, &point);
+        pVec->push_back(point);
+    }
+
+    (*(FnVoid_c21260)(*(char**)pStream + 0x1c))(pStream);
+}
+
+// 0x00c213d0: byte-exact, moved from match/slices/s00c21090/s00c21090.cpp.
+typedef void  (__thiscall **FnVoidI_c213d0)(void*, int);
+typedef bool  (__thiscall **FnBool_c213d0)(void*);
+extern float g_13f9428;
+
+// @ 0x00c213d0
+void cSPCreatureBase::FUN_00c213d0(int nElapsed)
+{
+    mnF80 += (uint32_t)nElapsed;
+    if (mbB63) {
+        char* p = (char*)this;
+        (*(FnVoidI_c213d0)(*(char**)p + 0xc8))(p, 1);
+        return;
+    }
+    float f = (float)(uint32_t)nElapsed;
+    f *= g_13f9428;
+    mpB48->Tick(f);
+    FUN_00c1cdd0(nElapsed);
+    FUN_00c1aad0(nElapsed);
+    char* loco = (char*)this + 0xc0;
+    if ((*(FnBool_c213d0)(*(char**)loco + 0x58))(loco)) {
+        uint8_t b = (uint8_t)((mnFA4 >> 5) & 1);
+        FUN_00c201a0(b, 0xe55dc391, 0x35052b7);
+    }
+    (*(FnVoidI_c213d0)(*(char**)this + 0x6c))(this, nElapsed);
+    if (!mbB5E)
+        FUN_00c0c200(f);
+}
+
+// @ 0x00c08350  (source: match/slices/s00c08350/s00c08350.cpp)
+// @ 0x00c0acd0  (source: match/slices/s00c0acd0/s00c0acd0.cpp)
+// @ 0x00c0bc20  (source: match/slices/s00c0acd0/s00c0acd0.cpp)
+// @ 0x00c1a270  (source: match/slices/s00c1a270/s00c1a270.cpp)
+// @ 0x00c19e30  (source: match/slices/s00c19b60/s00c19b60.cpp)
+// @ 0x00c1a110  (source: match/slices/s00c19b60/s00c19b60.cpp)
+// @ 0x00c1e750  (source: match/slices/s00c1e750/s00c1e750.cpp)
+// @ 0x00c21090  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c21260  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c213d0  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c214a0  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c21bf0  (source: match/slices/s00c21090/s00c21090.cpp)

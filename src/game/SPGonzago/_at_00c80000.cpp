@@ -906,6 +906,47 @@ public:
 
 typedef unsigned short u16;
 
+// ---- items of slice s00c448a0 (stand-ins for WriteEntryList)
+struct cWriteStream_s00c87c00 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06();
+    virtual void* EndList();                                     // +0x1c
+    virtual void* GetArchive();                                  // +0x20
+    virtual void v09(); virtual void v0a();
+    virtual void WritePointer(void* p);                          // +0x2c
+};
+struct cArchive_s00c87c00 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void* GetStream();                // +0x18
+};
+struct cWriteSub_s00c87c00 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void* GetWritable(int id);                           // +0xc
+};
+struct cHolderEntry_s00c87c00 { char pad[0xc]; cWriteSub_s00c87c00 mSub; };
+struct cEntryList_s00c87c00 { cHolderEntry_s00c87c00** mpBegin; cHolderEntry_s00c87c00** mpEnd; };
+#define STREAM_IO_00c87c00(st) ((void*)((cArchive_s00c87c00*)(st)->GetArchive())->GetStream())
+
+// ?WriteEntryList@@YAPAXAAUcWriteStream@@AAUcEntryList@@@Z
+// @ 0x00c87c00
+void* __cdecl WriteEntryList(cWriteStream_s00c87c00& stref, cEntryList_s00c87c00& list)
+{
+    cWriteStream_s00c87c00* st = &stref;
+    u32 n = (u32)(list.mpEnd - list.mpBegin);
+    void* w = STREAM_IO_00c87c00(st);
+    EA::IO::WriteUint32(w, &n, 1, 0);
+    cHolderEntry_s00c87c00** it = list.mpBegin;
+    cHolderEntry_s00c87c00** end = list.mpEnd;
+    for (; it != end; ++it) {
+        cHolderEntry_s00c87c00* e = *it;
+        void* arg = 0;
+        if (e)
+            arg = e->mSub.GetWritable(0x179c807);
+        st->WritePointer(arg);
+    }
+    return st->EndList();
+}
+
 // @ 0x00c88480
 void Ser::Inc(int a)
 { (void)a; mBC++; }

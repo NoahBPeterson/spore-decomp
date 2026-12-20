@@ -1,6 +1,7 @@
 #include "sort_heap_by_position.h"
 #include "write_container.h"
 #include "vector_copy.h"
+#include "assign_vector.h"
 // src/game/SPGonzago/SPPlanet.cpp -- migrated from slice(s) s00c6f6e0, s00b0b3d0, s00b0a590, s00b08670, s00b07980, s00b06e10, s00b05980, s00b03820, s0134f690, s01315a50, s00c73cb0, s00c72c60, s00b0c190, s00b09570, s00b047b0, s00b02830, s00b01690, s00b00520, s00afef10, s00ac0180 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -4108,6 +4109,12 @@ void Simulator::cFruit::AddTime(int32_t nUnused, int32_t nDelta)
         mnTimer -= nDelta;
 }
 
+// @ 0x00aff7c0
+const char* __stdcall FUN_00aff7c0(int)
+{
+    return "cTreeData";
+}
+
 // @ 0x00aff7e0
 bool LoadRotation(cOutStream* pStream, RotSerial* pRotation)
 {
@@ -4433,16 +4440,22 @@ bool WriteTreeClumps(TreeClumpArchive* archive, cTreeClumpVector* pVector)
     return true;
 }
 
-// 0x00b00560: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b00560/s00b00560.cpp
-void TreeClumpArrayFree(cTreeClumpVector* pVector)
+// @ 0x00b00560
+extern "C" void __fastcall FUN_00b00560(char* self, int edx_unused)
 {
-    cTreeClump** pEnd = pVector->mpEnd;
-    for (cTreeClump** pCur = pVector->mpBegin; pCur < pEnd; ++pCur)
-        (*pCur)->v08(0);
-
-    int* pBase = (int*)pVector->mpBegin;
-    if (pBase != nullptr && pBase[-1] != 0)
-        operator_delete__(pBase);
+    cTreeClump* pBegin = *(cTreeClump**)(self);
+    cTreeClump* pEnd = *(cTreeClump**)(self + 4);
+    if ((unsigned int)pBegin < (unsigned int)pEnd) {
+        do {
+            pBegin->v08(0);
+            pBegin = (cTreeClump*)((char*)pBegin + 0x80);
+        } while ((unsigned int)pBegin < (unsigned int)pEnd);
+    }
+    char* pStorage = *(char**)(self);
+    if (pStorage != 0) {
+        if (*(int*)(pStorage - 4) != 0)
+            operator delete[](pStorage);
+    }
 }
 
 // @ 0x00b006f0
@@ -5234,41 +5247,41 @@ void GridOwner::Rebuild()
     }
 }
 
-// 0x00b02350: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b02350/s00b02350.cpp
-void GridEntryOps::SetEntry(void* obj, u8 add)
+struct HierGridRebuild_s00b0_2350 { void Rebuild(); };                 // 0x00b02120 (thiscall)
+struct HierGridCreateEntry_s00b0_2350 { u32 Create(float, u32, u32); };  // 0x00703d50 (thiscall)
+struct HierGridRemoveEntry_s00b0_2350 { void Remove(u32); };             // 0x00702da0 (thiscall)
+
+// @ 0x00b02350
+extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int a8)
 {
-    u8* self = (u8*)this;
-    u8* o = (u8*)obj;
-    if (o == 0) {
-        return;
-    }
-    u32 grid = *(u32*)(self + 0x16500);
-    if (grid == 0) {
-        return;
-    }
-    if (*(u32*)(grid + 0x24) == *(u32*)(grid + 0x28)) {
-        GridRebuildProxy(self);
-    }
-    if (add == 0) {
-        i32 idx = *(i32*)(o + 0x78);
-        if (idx < 0) {
-            return;
+    u8* obj = (u8*)a8;
+    u8* pSelf = (u8*)self;
+    if (obj != 0) {
+        u8* grid = *(u8**)(pSelf + 0x16500);
+        if (grid != 0) {
+            u32 nUsed = *(u32*)(grid + 0x24);
+            if (nUsed == *(u32*)(grid + 0x28))
+                ((HierGridRebuild_s00b0_2350*)pSelf)->Rebuild();
+            if ((u8)a4 != 0) {
+                if (*(int*)(obj + 0x78) != -1)
+                    return;
+                u8* g2 = *(u8**)(pSelf + 0x16500);
+                u32 nUsed2 = *(u32*)(g2 + 0x24);
+                if (nUsed2 == *(u32*)(g2 + 0x28))
+                    return;
+                u32 key = ((HierGridCreateEntry_s00b0_2350*)g2)->Create(*(float*)(obj + 0x6c), (u32)(obj + 16), (u32)obj);
+                *(u32*)(obj + 0x78) = key;
+                return;
+            }
+            int idx = *(int*)(obj + 0x78);
+            if (idx >= 0) {
+                u8* g3 = *(u8**)(pSelf + 0x16500);
+                u32 nUsed3 = *(u32*)(g3 + 0x24);
+                if (nUsed3 != *(u32*)(g3 + 0x28))
+                    ((HierGridRemoveEntry_s00b0_2350*)g3)->Remove((u32)idx);
+                *(u32*)(obj + 0x78) = 0xffffffff;
+            }
         }
-        u32 g = *(u32*)(self + 0x16500);
-        if (*(u32*)(g + 0x24) != *(u32*)(g + 0x28)) {
-            SP_HierGridStub_Remove((void*)g, (u32)idx);
-        }
-        *(u32*)(o + 0x78) = 0xffffffff;
-    } else {
-        if (*(i32*)(o + 0x78) != -1) {
-            return;
-        }
-        u32 g = *(u32*)(self + 0x16500);
-        if (*(u32*)(g + 0x24) == *(u32*)(g + 0x28)) {
-            return;
-        }
-        u32 r = SP_cHierGrid_CreateEntry((void*)g, o + 0x10, *(f32*)(o + 0x6c));
-        *(u32*)(o + 0x78) = r;
     }
 }
 
@@ -7370,6 +7383,27 @@ void ModelList::F06cd0()
     }
 }
 
+struct BigVec_s00b0_7050 {
+    typedef BigElem80 Value;
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+
+    Value* AllocateAndCopy(unsigned n, Value* first, Value* last);   // 0x00b053b0
+    void DestroyRange(Value* first, Value* last);                    // 0x00affc90
+    static void Free(void* data);                                    // 0x00f47380
+    static Value* Copy(Value* first, Value* last, Value* dest);      // 0x00b03f10
+    static VectorAssignment::Iterator<Value> UninitializedCopy(
+        Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x00b037e0
+    BigVec_s00b0_7050& Assign(const BigVec_s00b0_7050& x);
+};
+
+// @ 0x00b07050
+BigVec_s00b0_7050& BigVec_s00b0_7050::Assign(const BigVec_s00b0_7050& x)
+{
+    return VectorAssignment::assign(*this, x);
+}
+
 void* __cdecl destroy_range_big_s06(void* src, void* end, void* dst); // 0x00b03f10 (slice view: declared only)
 // @ 0x00b07140
 void* cBigVector::Erase(void* first, void* last)
@@ -7399,6 +7433,108 @@ void __cdecl CopyGlyphRuns(cGlyphRun* dst, cGlyphRun* end, const cGlyphRun* src)
             dst->mValue20 = src->mValue20;
             ++dst;
         } while (dst != end);
+    }
+}
+
+// Items of slice s00b07310: the 56-byte transform records and the scale constant.
+struct Xf56_s00b0_7310 { char d[0x38]; };
+extern "C" Xf56_s00b0_7310* __cdecl FUN_00f339d0(Xf56_s00b0_7310* first, Xf56_s00b0_7310* last, Xf56_s00b0_7310* dest); // 0x00f339d0
+extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRadiusScale = 1.5f)
+
+// @ 0x00b07310
+void __fastcall cFruitGroup_Reset(cFruitGroup* self)
+{
+    self->m4c = -1;
+    self->m54 = 0;
+    memcpy(self->mRot, g_matrixIdentity, 0x24);
+    self->f68 = g_HK_REAL_ONE;
+    self->f5c = g_zero3a[0];
+    self->f60 = g_zero3a[1];
+    self->f64 = g_zero3a[2];
+    self->m58 = 0;
+    self->m90 = 0;
+    self->m50 = 0x3a8be428;
+    if (self->m1cc != 0) {
+        self->m1cc = 0;
+        void* p = self->m1d0;
+        if (p != 0) {
+            ((void(__thiscall*)(void*, int))*(void**)(*(int*)p + 0xc))(p, 1);
+            p = self->m1d0;
+            if (p != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+            }
+        }
+        int mode = self->m1cc;
+        if (mode == 1) {
+            void* em = SP_EffectsManager();
+            void* q = self->m1d0;
+            if (q != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+            }
+            ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
+                (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
+        } else if (mode == 2) {
+            void* em = SP_EffectsManager();
+            void* q = self->m1d0;
+            if (q != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+            }
+            ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
+                (em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
+        }
+        if (self->m1d0 != 0) {
+            u8 msg[0x38];
+            ((Op_s00b0_2830*)msg)->M44040();
+            *(u32*)(msg + 4) = *(u32*)((char*)self + 0x5c);
+            *(u32*)(msg + 8) = *(u32*)((char*)self + 0x60);
+            *(u32*)(msg + 0xc) = *(u32*)((char*)self + 0x64);
+            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
+            *(u16*)(msg + 0) |= 4;
+            f32 scale = *(f32*)((char*)self + 0x68) * g_1485548;
+            for (int i = 0; i < 9; i++) {
+                *(u32*)(msg + 0x14 + i * 4) = *(u32*)((char*)self + 0x6c + i * 4);
+            }
+            u16 w = *(u16*)(msg + 2);
+            *(u16*)(msg + 0) |= 2;
+            w = (u16)(w + 1);
+            w = (u16)(w + 1);
+            *(u16*)(msg + 2) = w;
+            *(f32*)(msg + 0x10) = scale;
+            void* target = (void*)self->m1d0;
+            (*(void(__thiscall**)(void*, u8*))((char*)vtbl(target) + 0x18))(target, msg);
+            void* t2 = (void*)self->m1d0;
+            (*(void(__thiscall**)(void*, int))((char*)vtbl(t2) + 8))(t2, 0);
+        }
+    }
+    {
+        void* p = self->m1d0;
+        if (p != 0) {
+            self->m1d0 = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+        }
+    }
+    {
+        Xf56_s00b0_7310* first = (Xf56_s00b0_7310*)self->ma4;
+        Xf56_s00b0_7310* last = (Xf56_s00b0_7310*)self->ma8;
+        FUN_00f339d0(last, last, first);
+        self->ma8 = (void*)((char*)self->ma8 - ((char*)last - (char*)first));
+    }
+    _ReadWriteBarrier();
+    {
+        int* first = (int*)self->m19c;
+        int* last = (int*)self->m1a0;
+        FUN_011e0744(first, last, (u32)((char*)self->m1a0 - (char*)last));
+        self->m1a0 = (void*)((char*)self->m1a0 - ((char*)last - (char*)first));
+    }
+    {
+        void* p = At<void*>(self, 0x2c);
+        if (p != 0) {
+            At<void*>(self, 0x2c) = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+        }
     }
 }
 

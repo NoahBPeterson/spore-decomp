@@ -3,8 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" unsigned char g_0140d204[];  // 0x0140d204  float scale constant
+int FUN_0113fdd0(int a, int ch, int val);  // 0x0113fdd0
+int FUN_0113ff00(int a, int val);  // 0x0113ff00
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
 void FUN_01133460();  // 0x01133460
@@ -503,3 +507,51 @@ void FUN_0112eb70(int id, int p)
     FUN_0112eab0(p);
 }
 }}}  // namespace rw::audio::core
+
+// @ 0x0112f080
+extern "C" int __cdecl FUN_0112f080(int a4, int a8, int a12)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    float t1003;
+    float t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1011;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000) + 12));
+    t1002 = (int)((int)(a8));
+    t1003 = (float)(*(float*)((char*)(t1001) + (t1002)*4));
+    t1004 = (float)(t1003 * (float)(*(float*)g_0140d204));
+    *(float*)&(a4) = (float)(t1004);
+    t1005 = (int)SseRoundToInt((float)((*(float*)&a4)));
+    t1006 = (int)((int)(a12));
+    t1007 = (int)(*(int*)((char*)(t1006) + 164));
+    FUN_0113fdd0((unsigned int)(t1007), (unsigned int)(t1002), (unsigned int)(t1005));
+    t1011 = (int)((int)0);
+    return (int)(t1011);
+}
+
+// @ 0x0112f230
+extern "C" int __cdecl FUN_0112f230(int a4, int a8)
+{
+    int t1000;
+    float t1001;
+    float t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1009;
+    t1000 = (int)((int)(a4));
+    t1001 = (float)(*(float*)((char*)(t1000)));
+    t1002 = (float)(t1001 * (float)(*(float*)g_0140d204));
+    *(float*)&(a4) = (float)(t1002);
+    t1003 = (int)SseRoundToInt((float)((*(float*)&a4)));
+    t1004 = (int)((int)(a8));
+    t1005 = (int)(*(int*)((char*)(t1004) + 164));
+    FUN_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
+    t1009 = (int)((int)0);
+    return (int)(t1009);
+}

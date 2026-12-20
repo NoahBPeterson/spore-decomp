@@ -1,2 +1,8 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/deflate.cpp  ?FUN_00866eb0@@YAXPAUBuf@@@Z  00866eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  ?lm_init@@YAXPAUinternal_state@@@Z  008677b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  ?fill_window@@YAXPAUinternal_state@@@Z  00867a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  ?deflate_stored@@YA?AW4block_state@@PAUinternal_state@@H@Z  00867b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  _deflate_fast  00867d60  /O2 /arch:SSE /MD /Gy /TC /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  _deflate_slow  008680d0  /O2 /arch:SSE /MD /Gy /TC /Isrc/game/include
+../src/game/UTFSpore_Win32/deflate.cpp  _deflateInit2_  008685e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

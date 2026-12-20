@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00b324f0 876 complete; token translator (^p / prop_file / tuning_float / tuning_int / br); wstring helpers are local stubs flags: /O2 /MD /Gy /TP /arch:SSE /GS-
-00b322c0 90 other: moved from match/slices/s00b318d0/s00b318d0.cpp; faithful body compiles to 205 bytes here vs 295 retail, so it stays in the slice
 00b338f0 0 other: moved from match/slices/s00b335d0/s00b335d0.cpp
 00b33970 693 complete; front-end state dispatcher (second half): same tag tests, matching sequence of transition managers, viewer slot 0x58/0x54 hooks, and per-state helpers.  Frame/register schedule differs (681 vs 693).  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, random state pointers fault on dereference).
