@@ -2786,104 +2786,114 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
     me4 = 0;
     ((SP::cAppModeEditorBase_s0057_18f0*)app)->StopFade();
     Key12 loc;
-    if (cmd != 0x103 && cmd != 0x107) {
-        switch (sv) {
-        case 1:
-            msaved = saved;
-            me4 = 1;
-            // fall through
-        case 0: {
-            bool ok = app->FUN_00574d60();
-            if (cmd == 0x101) {
-                if (app->m4b1 != 0 || !ok) {
-                    if (!me4) {
-                        ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(0x101, 0);
-                        return;
-                    }
+    bool arm = cmd == 0x103 || cmd == 0x107;
+    if (arm) {
+        if (sv == 3 || sv == 4) {
+            FUN_005dec10(cmd);
+            return;
+        }
+        mc8 = g1519970.a;
+        FUN_00809db0(mb4, &g1519970);
+        return;
+    }
+    switch (sv) {
+    case 3:
+        FUN_005dec10(cmd);
+        return;
+    case 4: {
+        bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd);
+        if (ld) {
+            FUN_005dca00(saved);
+            mcc = 0;
+            return;
+        }
+        FUN_005dec10(cmd);
+        return;
+    }
+    case 2: {
+        bool ld = cmd == 0x101 || ((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd);
+        if (ld) {
+            FUN_005dca00(saved);
+            mcc = 0;
+            return;
+        }
+        {
+            Key12 k;
+            switch (cmd) {
+            case 0x100: k = g15199d0; break;
+            case 0x104: k = g1519a00; break;
+            default: k = g1519994; break;
+            }
+            mc8 = k.a;
+            Key16 tmp;
+            Key16* m = app->GetMask(&tmp);
+            FUN_005dc190(saved, *m, k);
+            return;
+        }
+    }
+    case 1:
+        msaved.a = saved.a;
+        msaved.b = saved.b;
+        msaved.c = saved.c;
+        me4 = 1;
+        msaved.d = saved.d;
+        // fall through
+    case 0: {
+        bool ok = app->FUN_00574d60();
+        if (cmd == 0x101) {
+            if (app->m4b1 != 0 || !ok) {
+                if (me4) {
                     mc8 = FUN_005dd860(msaved);
                     me5 = 0;
                     return;
                 }
-                mc8 = g1519964.a;
-                FUN_00809db0(mb4, &g1519964);
+                ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(0x101, 0);
                 return;
             }
-            if (ma0 == 0 && app->m4b1 == 0 && ok) {
-                bool c = ((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd);
+            mc8 = g1519964.a;
+            FUN_00809db0(mb4, &g1519964);
+            return;
+        }
+        if (ma0 == 0 && app->m4b1 == 0 && ok) {
+            bool c = ((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd);
+            if (c) {
                 loc = g1519a3c;
-                if (!c) {
-                    loc = g15199dc;
-                    if (cmd != 0x100) {
-                        loc = g1519a0c;
-                        if (cmd != 0x104)
-                            loc = g15199a0;
-                    }
-                }
             } else {
-                if (((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd)) {
-                    if (!me4) {
-                        ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(cmd, ok);
-                        return;
-                    }
+                switch (cmd) {
+                case 0x100: loc = g15199dc; break;
+                case 0x104: loc = g1519a0c; break;
+                default: loc = g15199a0; break;
+                }
+            }
+        } else {
+            if (((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd)) {
+                if (me4) {
                     mc8 = FUN_005dd860(msaved);
                     me5 = ok;
                     return;
                 }
-                if (!ok) {
-                    loc = g15199c4;
-                    if (cmd != 0x100) {
-                        loc = g15199f4;
-                        if (cmd != 0x104)
-                            loc = g1519988;
-                    }
-                } else {
-                    loc = g15199b8;
-                    if (cmd != 0x100) {
-                        loc = g15199e8;
-                        if (cmd != 0x104)
-                            loc = g151997c;
-                    }
+                ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(cmd, ok);
+                return;
+            }
+            if (ok) {
+                switch (cmd) {
+                case 0x100: loc = g15199b8; break;
+                case 0x104: loc = g15199e8; break;
+                default: loc = g151997c; break;
+                }
+            } else {
+                switch (cmd) {
+                case 0x100: loc = g15199c4; break;
+                case 0x104: loc = g15199f4; break;
+                default: loc = g1519988; break;
                 }
             }
-            mc8 = loc.a;
-            FUN_00809db0(mb4, &loc);
-            return;
         }
-        case 2:
-            if (cmd != 0x101 && !((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd)) {
-                Key12 k;
-                k = g1519994;
-                if (cmd == 0x100) k = g15199d0;
-                else if (cmd == 0x104) k = g1519a00;
-                mc8 = k.a;
-                Key16 tmp;
-                Key16* m = app->GetMask(&tmp);
-                FUN_005dc190(saved, *m, k);
-                return;
-            }
-            FUN_005dca00(saved);
-            mcc = 0;
-            return;
-        case 3:
-            FUN_005dec10(cmd);
-            return;
-        case 4:
-            if (cmd != 0x101 && !((SP::cSPEditorUI_s005d_bd20*)this)->IsLoadDialog(cmd)) {
-                FUN_005dec10(cmd);
-                return;
-            }
-            FUN_005dca00(saved);
-            mcc = 0;
-            return;
-        }
+        mc8 = loc.a;
+        FUN_00809db0(mb4, &loc);
         return;
     }
-    if (sv == 3 || sv == 4) {
-        FUN_005dec10(cmd);
-        return;
     }
-    mc8 = g1519970.a;
-    FUN_00809db0(mb4, &g1519970);
 }
 
 // @ 0x005df8d0

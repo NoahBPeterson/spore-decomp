@@ -5907,16 +5907,16 @@ void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
 {
     if (index < 0 || index >= (int)mTextureParticleSets.size())
         return;
-    cTextureParticleSet& p = mTextureParticleSets[index];
-    if (p.mActive == active)
+    cTextureParticleSet* base = mTextureParticleSets.mpBegin;
+    if (base[index].mActive == active)
         return;
-    p.mActive = active;
+    base[index].mActive = active;
     if (!active)
         return;
-    if (p.mInActiveList)
+    if (base[index].mInActiveList)
         return;
     mActiveTextureParticleSets.push_back((unsigned short)index);
-    p.mInActiveList = 1;
+    base[index].mInActiveList = 1;
 }
 
 // @ 0x006ed340
