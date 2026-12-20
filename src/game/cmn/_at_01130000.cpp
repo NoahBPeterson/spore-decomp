@@ -704,62 +704,63 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 	return -9;
 }
 
+struct RequestStream_01132e70 {
+    int QueueFile(const char* name, __int64 offset, void* callback, int user);   // 0x011e69d0
+    int QueueMem(const void* data, int size, void* callback, int user);          // 0x011e6aa0
+};
+struct StreamLock_01132e70 {
+    StreamLock_01132e70() { FUN_01133450(); }
+    ~StreamLock_01132e70() { FUN_01133460(); }
+};
+struct Line_01132e70 {
+    int mPad00[2];
+    int mnRequest;                   // +0x08
+    int mnId;                        // +0x0c
+    int mPad10[4];
+    volatile int mnUser;             // +0x20
+};
+struct Stream_01132e70 {
+    int mnRequest;         // +0x00
+    RequestStream_01132e70* mpStream;       // +0x04
+    int mPad08[2];
+    volatile int mnPosition;         // +0x10
+    char mPad14[0x100];
+    int mLines[3];                   // +0x114
+    int mFreeLines[2];               // +0x120
+    int mnFreeLines;                 // +0x128
+};
 // @ 0x01132e70
 int __cdecl SNDSTRMI_queue(uint32_t id, int a2, int a3, int a4, int a5)
 {
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	FUN_01133450();
-
-	if ((int)(uint32_t)g_numStreams <= (int)id || (int)id < 0)
-	{
-		FUN_01133460();
-		return -8;
-	}
-	SNDSTREAMSTATE* st = g_streamStates[id];
-	if (st == 0)
-	{
-		FUN_01133460();
-		return -8;
-	}
-	if (st->m_128 == 0)
-	{
-		FUN_01133460();
-		return -13;
-	}
-
-	if (a5 == 0)
-	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueFile(a3, a4, a4 >> 31,
-		                                                   (void*)&SNDSTRMI_parsedata, 0);
-	}
-	else if (a5 == 1)
-	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueMem(a3, a4, (void*)&SNDSTRMI_parsedata, 0);
-	}
-	else
-	{
-		st->m_stream = a4;
-	}
-
-	if (st->m_stream == 0)
-	{
-		FUN_01133460();
-		return -1;
-	}
-
-	int node = FUN_01141200(st->m_list120);
-	SNDMEMI_alloc((void*)node, 0x28);
-	FUN_011411d0(st->m_list114, (void*)node);
-	*(int*)(node + 8) = st->m_stream;
-	st->m_position += 0x100;
-	if (st->m_position < 0)
-		st->m_position = 0;
-	*(uint32_t*)(node + 0xc) = (uint32_t)st->m_position | id;
-	*(int*)(node + 0x20) = a2;
-	int r = *(int*)(node + 0xc);
-	FUN_01133460();
-	return r;
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    StreamLock_01132e70 lock;
+    const int index = (int)id;
+    Stream_01132e70* stream = 0;
+    if (index < g_numStreams && index >= 0)
+        stream = (Stream_01132e70*)g_streamStates[index];
+    if (!stream)
+        return -8;
+    if (stream->mnFreeLines == 0)
+        return -13;
+    if (a5 == 0)
+        stream->mnRequest = stream->mpStream->QueueFile((const char*)a3, a4, (void*)&SNDSTRMI_parsedata, 0);
+    else if (a5 == 1)
+        stream->mnRequest = stream->mpStream->QueueMem((const void*)a3, a4, (void*)&SNDSTRMI_parsedata, 0);
+    else
+        stream->mnRequest = a4;
+    if (stream->mnRequest == 0)
+        return -1;
+    Line_01132e70* const line = (Line_01132e70*)FUN_01141200(stream->mFreeLines);
+    SNDMEMI_alloc((void*)line, 0x28);
+    FUN_011411d0(stream->mLines, (void*)line);
+    line->mnRequest = stream->mnRequest;
+    stream->mnPosition += 0x100;
+    if (stream->mnPosition < 0)
+        stream->mnPosition = 0;
+    line->mnId = stream->mnPosition | index;
+    line->mnUser = a2;
+    return line->mnId;
 }
 
 // @ 0x01132f90
