@@ -19,3 +19,4 @@
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?Layout@cSPHoverTitle@Pollen@SP@@QAEXXZ  00623830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?FocusNextControl@cXHTMLWin@Pollen@SP@@QAE_NXZ  006233f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?GetFormControlValue@cXHTMLWin_s0062_3f90@@QAEXPAUFormControl@@PAUWString@@@Z  006248d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ?CreateFormControl@cXHTMLWin_s0062_3f90@@QAEXPAUFormControl@@@Z  00624080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -752,11 +752,11 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
 void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
 {
     if (mode == 0 && qb->field_FA0 == -1) {
-        int i = qb->field_FA4;
+        unsigned int i = qb->field_FA4;
         if (i >= 16) {
             mode = 1;
         } else if (qb->field_F0C[i] < 16) {
-            int v = qb->field_F0C[i];
+            unsigned int& v = qb->field_F0C[i];
             if (v == qb->field_FA8 || *(int*)((char*)qb + v * 0xf0 + 0xc8) == 3)
                 mode = 1;
         }
@@ -764,64 +764,65 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
 
     switch (mode) {
     case 0: {
-        int n = qb->field_F9C + 1;
-        n = n % 16;
-        if (n < 0)
-            n += 16;
-        if (qb->field_FA0 >= 16) {
+        int nx = qb->field_F9C + 1;
+        int n;
+        if (nx >= 0) {
+            n = nx % 16;
+        } else {
+            int m = (-nx) % 16;
+            if (m != 0) m = 16 - m;
+            n = m;
+        }
+        if (qb->field_FA0 >= 16)
             qb->field_FA0 = n;
-            qb->field_F9C = n;
-            qb->field_F4C[n] = index;
-            return;
-        }
-        if (qb->field_FA0 != n) {
-            qb->field_F9C = n;
-            qb->field_F4C[n] = index;
-        }
+        else if (qb->field_FA0 == n)
+            break;
+        qb->field_F9C = n;
+        qb->field_F4C[n] = index;
         break;
     }
     case 1: {
-        if (qb->field_FA4 < 16) {
-            int a = qb->field_F0C[qb->field_FA4];
+        unsigned int a_idx = qb->field_FA4;
+        if (a_idx < 16) {
+            unsigned int a = qb->field_F0C[a_idx];
             if (a < 16) {
                 anim_query* qA = &qb->queries[a];
                 anim_query* qB = &qb->queries[index];
                 q_swap(qB, qA);
                 if (qA->field_C0 == 0) {
-                    int cur = qb->field_F0C[qb->field_FA4];
-                    int old = qb->field_FA8;
+                    bool isDef = (qb->field_F0C[qb->field_FA4] == qb->field_FA8);
                     qb->field_F0C[qb->field_FA4] = -1;
-                    if (cur != old || idle)
+                    if (!isDef || idle)
                         ((AnimGoal_s009f_fa00*)qA)->Reset();
                 }
             }
         }
-        int i;
-        for (i = 0; i < 16; ++i)
-            if (qb->field_F0C[i] == -1)
-                break;
-        if (i < 16) {
-            qb->field_F0C[i] = index;
-            qb->field_FA4 = i;
-            if (idle) {
-                unsigned int old = qb->field_FA8;
-                if (old < 16 && old != (unsigned int)index) {
-                    if (qb->queries[old].Test())
-                        ((AnimGoal_s009f_fa00*)&qb->queries[old])->Stop(1, 0);
+        for (int i = 0; i < 16; ++i) {
+            if (qb->field_F0C[i] == -1) {
+                qb->field_F0C[i] = index;
+                qb->field_FA4 = i;
+                if (idle) {
+                    unsigned int old = qb->field_FA8;
+                    if (old < 16 && old != (unsigned int)index) {
+                        if (qb->queries[old].Test())
+                            ((AnimGoal_s009f_fa00*)&qb->queries[old])->Stop(1, 0);
+                    }
+                    qb->field_FA8 = index;
                 }
-                qb->field_FA8 = index;
+                ((QueuedBlender_s00a0_0980*)qb)->ClearQueued();
+                return;
             }
         }
         ((QueuedBlender_s00a0_0980*)qb)->ClearQueued();
         break;
     }
     case 2: {
-        int i;
-        for (i = 0; i < 16; ++i)
-            if (qb->field_F0C[i] == -1)
-                break;
-        if (i < 16)
-            qb->field_F0C[i] = index;
+        for (int i = 0; i < 16; ++i) {
+            if (qb->field_F0C[i] == -1) {
+                qb->field_F0C[i] = index;
+                return;
+            }
+        }
         break;
     }
     }

@@ -3147,38 +3147,32 @@ void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
 // @ 0x010d0070
 void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
-    void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
-    hkAgent44* node = (hkAgent44*)mem;
-    const hkCdBody* body = &bodyB;
-    const uint32_t invalid = 0xffffffff;
-    volatile hkAgent44* v = node;
-    v->m_contactMgr = mgr;
-    v->m_size = 0x2c;
-    v->m_flags = 1;
-    v->m_vtable = (void*)0x014a4508;
-    v->m_id1c = invalid;
-    v->m_id20 = invalid;
-    v->m_id24 = invalid;
-    v->m_id28 = invalid;
-    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)body->m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
+    extern char hkAgent44_vtbl_14a4508[];
+    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
+    node->m_contactMgr = mgr;
+    node->m_size = 0x2c;
+    node->m_flags = 1;
+    node->m_vtable = hkAgent44_vtbl_14a4508;
+    for (int i = 0; i < 8; i++)
+        ((uint16_t*)&node->m_id1c)[i] = 0xffff;
+    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)bodyB.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
     return node;
 }
 
 // @ 0x010d00d0
 void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
-    void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
-    hkAgent44* node = (hkAgent44*)mem;
+    extern char hkAgent44_vtbl_14a4508[];
+    extern char hkAgent44_vtbl_14a453c[];
+    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     node->m_contactMgr = mgr;
     node->m_size = 0x2c;
     node->m_flags = 1;
-    node->m_vtable = (void*)0x014a4508;
-    node->m_id1c = 0xffffffff;
-    node->m_id20 = 0xffffffff;
-    node->m_id24 = 0xffffffff;
-    node->m_id28 = 0xffffffff;
+    node->m_vtable = hkAgent44_vtbl_14a4508;
+    for (int i = 0; i < 8; i++)
+        ((uint16_t*)&node->m_id1c)[i] = 0xffff;
     hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)bodyA.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
-    node->m_vtable = (void*)0x014a453c;
+    node->m_vtable = hkAgent44_vtbl_14a453c;
     return node;
 }
 

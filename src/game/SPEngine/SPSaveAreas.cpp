@@ -396,6 +396,7 @@ extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
 extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache) throw(...);              // 0x006b00a0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
+void __cdecl operator delete(void*, const char*, int, int, int, int);   // placement delete matching the 6-argument operator new above (retail's EH state for the new-expression)
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s006b27f0 end
 
@@ -963,31 +964,29 @@ struct LStr_006b3430 : cWString {
 // @ 0x006b3050
 extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
-    WStrA dir(SP::GetDirFromID(id));
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    struct Guard {
+        DbPackedFile* p;
+        Guard(DbPackedFile* x) : p(x) { if (p) { p->ref.AddRef(); } }
+        ~Guard() { if (p) { p->ref.Release(); } }
+    };
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    DbPackedFile* files = new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0);
-    if (files) {
-        files->ref.AddRef();
-    }
-    if (files) {
-        ((EA::ResourceMan::DatabasePackedFile*)files)->SetHoleUse(0x12, g_13eb95c);
-        files->Open(0);
-        ((IRef6*)files)->Release();
-        if (((DbService*)files)->Start(3, 6, 0)) {
-            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
-                *outFile = (IRef6*)files;
-                files->ref.AddRef();
-                files->ref.Release();
+    Guard files(new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0));
+    if (files.p) {
+        ((EA::ResourceMan::DatabasePackedFile*)files.p)->SetHoleUse(0x12, g_13eb95c);
+        files.p->Open(0);
+        ((IRef6*)files.p)->Release();
+        if (((DbService*)files.p)->Start(3, 6, 0)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files.p, 1000)) {
+                *outFile = (IRef6*)files.p;
+                files.p->ref.AddRef();
                 return true;
             }
-            ((DbService*)files)->Stop();
+            ((DbService*)files.p)->Stop();
         }
-        ((DbService*)files)->Shutdown();
-    }
-    if (files) {
-        files->ref.Release();
+        ((DbService*)files.p)->Shutdown();
     }
     return false;
 }
@@ -995,31 +994,29 @@ extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* su
 // @ 0x006b3240
 extern "C" bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
-    WStrA dir(SP::GetDirFromID(id));
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    struct Guard {
+        DbXFile* p;
+        Guard(DbXFile* x) : p(x) { if (p) { p->ref.AddRef(); } }
+        ~Guard() { if (p) { p->ref.Release(); } }
+    };
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    DbXFile* files = new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0);
-    if (files) {
-        files->ref.AddRef();
-    }
-    if (files) {
-        ((DatabasePackedFile*)files)->SetHoleOptions(0x12, g_13eb95c);
-        files->Open(0);
-        ((IRef6*)files)->Release();
-        if (((DbService*)files)->Start(3, 6, 0)) {
-            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
-                *outFile = (IRef6*)files;
-                files->ref.AddRef();
-                files->ref.Release();
+    Guard files(new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0));
+    if (files.p) {
+        ((DatabasePackedFile*)files.p)->SetHoleOptions(0x12, g_13eb95c);
+        files.p->Open(0);
+        ((IRef6*)files.p)->Release();
+        if (((DbService*)files.p)->Start(3, 6, 0)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files.p, 1000)) {
+                *outFile = (IRef6*)files.p;
+                files.p->ref.AddRef();
                 return true;
             }
-            ((DbService*)files)->Stop();
+            ((DbService*)files.p)->Stop();
         }
-        ((DbService*)files)->Shutdown();
-    }
-    if (files) {
-        files->ref.Release();
+        ((DbService*)files.p)->Shutdown();
     }
     return false;
 }

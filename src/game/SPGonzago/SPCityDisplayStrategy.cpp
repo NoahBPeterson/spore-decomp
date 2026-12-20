@@ -2586,7 +2586,8 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
 Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator::cCivModeStrategy* a)
 {
     cDisplayStrategy::Ctor();
-    mpIHandlerVtbl = (void*)g_13eb394;
+    void* volatile* ih = &mpIHandlerVtbl;
+    *ih = (void*)g_13eb394;
     mpVtbl = (void*)g_1477fa8;
     mpIHandlerVtbl = (void*)g_1477fa0;
     mbGodModeActive = 0;
@@ -2598,7 +2599,8 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     mAutoHandler.mpIdArray = 0;
     mAutoHandler.mnIdArrayCount = 0;
     mAutoHandler.mnPriority = 0;
-    mpMode = a;
+    Simulator::cCivModeStrategy** pm = &mpMode;
+    *pm = a;
     mpGlobalCivUI = 0;
     mDebugAIPage = 0;
     mPosses[0] = 0;
@@ -2609,7 +2611,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     VehiclePosseMap* pMap = mVehiclePosseMaps;
     int n = 3;
     do {
-        *(int*)&pMap->mAnchor.mColor = 0;
+        { struct Z4 { int a; }; Z4 z = Z4(); *(Z4*)&pMap->mAnchor.mColor = z; }
         pMap->mAnchor.mpNodeRight = &pMap->mAnchor;
         pMap->mAnchor.mpNodeLeft = &pMap->mAnchor;
         pMap->mAnchor.mpNodeParent = 0;
@@ -2623,10 +2625,8 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     mpTargetingReticle = 0;
     mpErrorReticle = 0;
     mpExtraReticle = 0;
-    mpSelectionStreamers[0] = 0;
-    mpSelectionStreamers[1] = 0;
-    mpSelectionStreamers[3] = 0;
-    mpSelectionStreamers[4] = 0;
+    for (int i = 0; i < 5; ++i)
+        if (i != 2) mpSelectionStreamers[i] = 0;
 
     void* ms = SP::MessageServer();
     EA::Messaging::IHandler* handler = (EA::Messaging::IHandler*)&mpIHandlerVtbl;
@@ -2638,7 +2638,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     if (ms != 0 && handler != 0) {
         // Kept as a byte-stepped walk over gHandledMessageIds: indexing the array changed the loop's offsets that
         // unmatched_check compares with retail (it walks by 4 up to 0xc), so the walk keeps retail's shape.
-        int off = 0;
+        unsigned int off = 0;
         do {
             unsigned int id = *(unsigned int*)((char*)gHandledMessageIds + off);
             typedef void(__thiscall* Sub)(void*, void*, unsigned int);
@@ -2648,25 +2648,19 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
     }
 
     float c = g_146138c;
-    void* el = SP::EventLog();
     gActiveCityDisplayStrategy = this;
-    ((EventLogObj*)el)->Apply(0.0f, c);
+    ((EventLogObj*)SP::EventLog())->Apply(0.0f, c);
 
     cSelectionEffectStreamer* o0 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o0 != 0) o0->mpVtbl = (void*)g_1477e30;
-    mpSelectionStreamers[0] = o0;
+    mpSelectionStreamers[0] = o0 ? (o0->mpVtbl = (void*)g_1477e30, o0) : 0;
     cSelectionEffectStreamer* o1 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o1 != 0) o1->mpVtbl = (void*)g_1477e30;
-    mpSelectionStreamers[1] = o1;
+    mpSelectionStreamers[1] = o1 ? (o1->mpVtbl = (void*)g_1477e30, o1) : 0;
     cSelectionEffectStreamer* o2 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o2 != 0) o2->mpVtbl = (void*)g_1477e30;
-    mpSelectionStreamers[2] = o2;
+    mpSelectionStreamers[2] = o2 ? (o2->mpVtbl = (void*)g_1477e30, o2) : 0;
     cSelectionEffectStreamer* o3 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o3 != 0) o3->mpVtbl = (void*)g_1477e30;
-    mpSelectionStreamers[3] = o3;
+    mpSelectionStreamers[3] = o3 ? (o3->mpVtbl = (void*)g_1477e30, o3) : 0;
     cSelectionEffectStreamer* o4 = (Simulator::cSelectionEffectStreamer*)operator new[](0x18, "Simulator/cSelectionEffectStreamer", 0, 0, 0, 0);
-    if (o4 != 0) o4->mpVtbl = (void*)g_1477e30;
-    mpSelectionStreamers[4] = o4;
+    mpSelectionStreamers[4] = o4 ? (o4->mpVtbl = (void*)g_1477e30, o4) : 0;
 
     mAudioIds[0] = 0;
     mAudioIds[1] = 0;

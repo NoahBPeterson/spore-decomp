@@ -1148,60 +1148,60 @@ StrPair::StrPair()
 // @ 0x00919ca0
 bool Parser_s0091_9620::F919ca0(void* a1, Ctx* ctx)
 {
+    struct H {
+        static __forceinline bool hdr(Parser_s0091_9620* p, void* a1, Seg_s0091_9620* sg, uint32_t* pc) {
+            if (p->Read(&p->f34, 2) != 2 || p->f34 != 2) return false;
+            if (p->Read(&p->f38, 4) != 4) return false;
+            if (p->Read(&p->f3c, 1) != 1) return false;
+            if (p->Read(&p->f3d, 1) != 1) return false;
+            if (p->Read(&p->f3e, 1) != 1) return false;
+            if (p->Read(&p->f3f, 1) != 1) return false;
+            if (p->Read(&p->f40, 1) != 1) return false;
+            if (!p->SetPosition(p->f40 - 1, 1)) return false;
+            if (p->Read(pc, 1) != 1) return false;
+            while ((uint8_t)*pc != 0) {
+                while ((uint8_t)*pc != 0) {
+                    if (p->Read(pc, 1) != 1) return false;
+                }
+                if (p->Read(pc, 1) != 1) return false;
+            }
+            p->f8c = p->GetPosition(0);
+            if (!p->F919750(a1, sg)) return false;
+            if (!p->SetPosition(p->f8c, 0)) return false;
+            return true;
+        }
+    };
     ctx->a.clear();
     ctx->b.clear();
     ctx->f228 = 0;
     ctx->f230 = 0;
     ctx->f238 = 0;
     if (!SetPosition(0, 0)) return false;
-    if (Read(&f34, 2) != 2 || f34 != 2) return false;
-    if (Read(&f38, 4) != 4) return false;
-    if (Read(&f3c, 1) != 1) return false;
-    if (Read(&f3d, 1) != 1) return false;
-    if (Read(&f3e, 1) != 1) return false;
-    if (Read(&f3f, 1) != 1) return false;
-    if (Read(&f40, 1) != 1) return false;
-    if (!SetPosition(f40 - 1, 1)) return false;
+    Seg_s0091_9620 sg;
     uint32_t ch;
-    if (Read(&ch, 1) != 1) return false;
-    while ((uint8_t)ch != 0) {
+    if (!H::hdr(this, a1, &sg, &ch)) return false;
+    uint64_t t = 0;
+    uint64_t tmp;
+    for (uint32_t i = 0; i < sg.b; i++) {
+        ctx->a.clear();
         do {
             if (Read(&ch, 1) != 1) return false;
+            if ((uint8_t)ch == 0) break;
+            ctx->a.AppendRet(ch);
         } while ((uint8_t)ch != 0);
-        if (Read(&ch, 1) != 1) return false;
-    }
-    f8c = GetPosition(0);
-    Seg_s0091_9620 sg;
-    if (!F919750(a1, &sg)) return false;
-    if (!SetPosition(f8c, 0)) return false;
-    uint64_t t = 0;
-    uint32_t i = 0;
-    if (sg.b > 0) {
-        do {
-            ctx->a.clear();
-            do {
-                if (Read(&ch, 1) != 1) return false;
-                if ((uint8_t)ch == 0) break;
-                ctx->a.AppendRet(ch);
-            } while ((uint8_t)ch != 0);
-            if (!F918200(&t)) return false;
-            if (!F918200(&ctx->f228)) return false;
-            if (!F918200(&ctx->f230)) return false;
-            i++;
-        } while (i < sg.b);
+        if (!F918200(&tmp)) return false;
+        if (!F918200(&ctx->f228)) return false;
+        if (!F918200(&ctx->f230)) return false;
+        t = tmp;
     }
     if (!SetPosition(f40 + 10, 0)) return false;
-    i = 0;
-    if (t > 0) {
+    for (uint32_t i = 0; i < t; i++) {
+        ctx->b.clear();
         do {
-            ctx->b.clear();
-            do {
-                if (Read(&ch, 1) != 1) return false;
-                if ((uint8_t)ch == 0) break;
-                ctx->b.AppendRet(ch);
-            } while ((uint8_t)ch != 0);
-            i++;
-        } while (i < t);
+            if (Read(&ch, 1) != 1) return false;
+            if ((uint8_t)ch == 0) break;
+            ctx->b.AppendRet(ch);
+        } while ((uint8_t)ch != 0);
     }
     ctx->f238 = sg.c;
     return true;

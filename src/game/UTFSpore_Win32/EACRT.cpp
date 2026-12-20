@@ -30,7 +30,7 @@ extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e074
 // ---- items of slice s0092d3e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, int type);
 extern "C" __declspec(dllimport) unsigned short __cdecl towupper(unsigned short c);
-extern "C" int*     __cdecl _errno();                               // msvcr90!_errno
+extern "C" __declspec(dllimport) int* __cdecl _errno();                               // msvcr90!_errno
 extern "C" __declspec(dllimport) char* __cdecl _ltoa(long value, char* buffer, int radix);
 extern "C" double   __cdecl fabs(double x);
 extern "C" double   __cdecl log10(double x);
@@ -267,95 +267,83 @@ __declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, un
 // @ 0x0092d3e0
 extern "C" uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group) throw(...)
 {
-    const wchar_t* s = nptr;
-    wchar_t c = *s;
-    wchar_t sign = L'+';
     uint64_t number = 0;
+    const wchar_t* p = nptr;
+    wchar_t c;
+    wchar_t sign = L'+';
     bool bDigits = false;
     bool bOver = false;
+    int keepEnd = 0;
+    if (keepEnd)                    // never taken: keeps endptr in its stack slot
+        EastlInsert(&endptr, 0, 0);
 
-    while (iswctype(c, 8)) {        // _SPACE
-        ++s;
-        c = *s;
-    }
+    c = *p++;
+    while (iswctype(c, 8))          // _SPACE
+        c = *p++;
     if (c == L'-' || c == L'+') {
         sign = c;
-        c = s[1];
-        ++s;
+        c = *p++;
     }
-    if ((int)base < 0 || base == 1 || base > 36) {
+    if ((int)base < 0 || base == 1 || (int)base > 36) {
         if (endptr)
             *endptr = nptr;
         return 0;
-    }
-    if (base == 0) {
-        if (c != L'0') {
+    } else if (base == 0) {
+        if (c != L'0')
             base = 10;
-        } else if (s[1] == L'x' || s[1] == L'X') {
+        else if (*p == L'x' || *p == L'X')
             base = 16;
-            c = s[2];
-            s += 2;
-        } else {
+        else
             base = 8;
+    }
+    if (base == 16) {
+        if (c == L'0' && (*p == L'x' || *p == L'X')) {
+            ++p;
+            c = *p++;
         }
-    } else if (c == L'0' && (s[1] == L'x' || s[1] == L'X')) {
-        c = s[2];
-        s += 2;
     }
 
-    uint64_t maxQuot = ~(uint64_t)0 / base;
-    uint64_t maxRem  = ~(uint64_t)0 % base;
+    const uint64_t maxQuot = ~(uint64_t)0 / (int)base;
+    const uint64_t maxRem  = ~(uint64_t)0 % (int)base;
 
     for (;;) {
-        uint64_t digit;
-        if (iswctype(c, 4)) {           // _DIGIT
-            digit = (uint64_t)(unsigned int)c - L'0';
-        } else if (iswctype(c, 0x103)) { // _HEX
-            digit = (uint64_t)(unsigned int)towupper(c) - (L'A' - 10);
-        } else {
+        unsigned int digit;
+        if (iswctype(c, 4))             // _DIGIT
+            digit = (unsigned int)(c - L'0');
+        else if (iswctype(c, 0x103))    // _ALPHA
+            digit = (unsigned int)(towupper(c) - L'A' + 10);
+        else
             break;
-        }
         if (digit >= base)
             break;
         bDigits = true;
-        if (number < maxQuot || (number == maxQuot && digit <= maxRem)) {
-            number = number * base + digit;
-        } else {
+        if (number < maxQuot || (number == maxQuot && (uint64_t)digit <= maxRem))
+            number = number * (int)base + digit;
+        else
             bOver = true;
-        }
-        c = *s;
-        ++s;
+        c = *p++;
     }
-    --s;
+    --p;
 
     if (!bDigits) {
-        s = nptr;
-    } else if (bOver) {
-        if (group != 0) {
+        if (endptr)
+            p = nptr;
+    } else if (bOver
+               || (group == 0
+                   && ((sign == L'-' && number > (uint64_t)0x8000000000000000ull)
+                       || (sign == L'+' && number > (uint64_t)0x7fffffffffffffffull)))) {
+        if (group != 0)
             number = ~(uint64_t)0;
-        } else if (sign == L'-') {
+        else if (sign == L'-')
             number = (uint64_t)0x8000000000000000ull;
-        } else {
+        else
             number = (uint64_t)0x7fffffffffffffffull;
-        }
         *_errno() = 0x22;               // ERANGE
-    } else if (group == 0) {
-        if (sign == L'-') {
-            if (number > (uint64_t)0x8000000000000000ull) {
-                number = (uint64_t)0x8000000000000000ull;
-                *_errno() = 0x22;
-            }
-        } else if (sign == L'+') {
-            if (number > (uint64_t)0x7fffffffffffffffull) {
-                number = (uint64_t)0x7fffffffffffffffull;
-                *_errno() = 0x22;
-            }
-        }
     }
     if (endptr)
-        *endptr = s;
-    if (sign == L'-')
-        number = (uint64_t)(-(int64_t)number);
+        *endptr = p;
+    if (sign == L'-')               // stored back to memory before the return, as retail
+        *(volatile uint64_t*)&number = (uint64_t)(-(int64_t)number);
     return number;
 }
 
