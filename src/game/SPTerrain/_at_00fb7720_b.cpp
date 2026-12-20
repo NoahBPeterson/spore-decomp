@@ -45,6 +45,15 @@ void SampleTileA(uint8_t* dst, uint8_t* src, int row);
 // @ 0x00fb7f00  bilinear sample into a 256x256 tile (variant C)
 
 // @ 0x00fb8060  replicate rows into the 3x3 neighbourhood of a tile
+void __cdecl FUN_00fb8060(unsigned char* pixels, int x)
+{
+    for (int i = 1; i < 64; i++) {
+        for (int y = 0; y < 256 - i * 4; y++) {
+            for (int c = 0; c < 4; c++)
+                pixels[((255 - y) * 256 + x + i) * 4 + c] = pixels[((255 - y - i * 4) * 256 + x) * 4 + c];
+        }
+    }
+}
 
 // @ 0x00fb8100  build the full quad tile set (large)
 
