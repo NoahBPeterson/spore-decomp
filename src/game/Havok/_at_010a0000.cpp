@@ -633,6 +633,8 @@ public:
     virtual hkStepResult stepDeltaTime(hkWorld_s010a_32c0* world, hkReal physicsDeltaTime, hkReal frameDeltaTime);
     hkReal m_frameDeltaTime;                // +0x10
     int    m_simulationStep;                // +0x10 (slot reused: frame delta, then the half-step flag)
+    void restartFromStepFailure(hkWorld_s010a_32c0* world, hkStepInfo_s010a_32c0& stepInfo);   // 0x0109A200
+    hkStepResult recoverFromStepFailure(hkWorld_s010a_32c0* world, int result);    // 0x010A31C0
 };
 class hkSimulationIsland_s010a_32c0;
 class hkRigidBody_s010a_32c0;
@@ -711,6 +713,7 @@ public:
     int                               m_broadPhaseQuerySize;        // +0x2e4
     int                               m_broadPhaseUpdateSize;       // +0x2e8
     hkInt8                            m_contactPointGeneration;     // +0x2ec
+    void updateCollisionFilterOnWorld(int updateMode, int updateShapeCollections);   // 0x010869E0
 };
 // hkContactMgr: only its vtable is needed; removeAgent tail-calls slot 6 (vtable+0x18).
 class hkContactMgr
@@ -2524,6 +2527,220 @@ void hkSimulationIsland_s010a_22b0::calcStatistics(hkStatisticsCollector* collec
     collector->endAddObject();
 }
 
+// @ 0x010a24b0
+void hkSimulationIsland_s010a_22b0::addAction(hkAction_s010a_22b0* action)
+{
+    m_actions.pushBack((void*)action);
+    *(hkSimulationIsland_s010a_22b0**)((char*)action + 0xc) = this;
+}
+
+// @ 0x010a24f0
+hkSimulationIsland_s010a_22b0::~hkSimulationIsland_s010a_22b0()
+{
+}
+
+struct hkCollisionEntry_s010a_2590 { void* m_agentEntry; hkCollidable_s010a_22b0* m_partner; };   // 8 bytes
+template <typename T, int N>
+struct hkInplaceArrayPOD_s010a_2590
+{
+    T* m_data; int m_size; int m_capacity; T m_storage[N];
+    T& operator[](int i) { return m_data[i]; }
+};
+
+// @ 0x010a2590
+hkBool_s010a_22b0 hkSimulationIsland_s010a_22b0::isFullyConnected(hkUnionFind& islandLinks)
+{
+    for (int i = 0; i < m_entities.m_size; i++)
+    {
+        hkCollidable_s010a_22b0* collidable = (hkCollidable_s010a_22b0*)((char*)m_entities.m_data[i] + 0x1c);
+        for (int j = 0; j < collidable->m_numPairs; j++)
+        {
+            hkEntity_s010a_22b0* other = ((hkCollisionEntry_s010a_2590*)collidable->m_pairsData)[j].m_partner->getEntity();
+            if (!other->m_fixed)
+            {
+                islandLinks.addEdge(i, other->m_storageIndex);
+                if (islandLinks.isFullyConnected())
+                    return hkBool_s010a_22b0(true);
+            }
+        }
+    }
+
+    for (int i = 0; i < m_entities.m_size; i++)
+    {
+        hkEntity_s010a_22b0* entity = m_entities.m_data[i];
+        for (int j = 0; j < (int)entity->m_constraintsMaster[1]; j++)
+        {
+            hkConstraintInstanceInternal* master = (hkConstraintInstanceInternal*)entity->m_constraintsMaster[0];
+            hkConstraintInstanceInternal& instance = master[j];
+            hkEntity_s010a_22b0* entityA = instance.m_entityA;
+            if (!entityA->m_fixed)
+            {
+                hkEntity_s010a_22b0* entityB = instance.m_entityB;
+                if (!entityB->m_fixed)
+                {
+                    islandLinks.addEdge(entityA->m_storageIndex, entityB->m_storageIndex);
+                    if (islandLinks.isFullyConnected())
+                        return hkBool_s010a_22b0(true);
+                }
+            }
+        }
+    }
+
+    {
+        hkInplaceArray<hkEntity_s010a_22b0*, 10> linkedEntities;
+        linkedEntities.m_data = linkedEntities.m_storage;
+        linkedEntities.m_size = 0;
+        linkedEntities.m_capacity = 10 | (int)0x80000000;
+        for (int i = 0; i < m_actions.m_size; i++)
+        {
+            hkAction_s010a_22b0* const& action = (hkAction_s010a_22b0* const&)m_actions.m_data[i];
+            if (!action)
+                continue;
+            linkedEntities.m_size = 0;
+            action->getEntities(linkedEntities);
+
+            int j = 0;
+            int first = -1;
+            do
+            {
+                if (j >= linkedEntities.m_size)
+                    break;
+                if (!linkedEntities[j]->m_fixed)
+                    first = j;
+                j++;
+            } while (first == -1);
+            if (first != -1)
+            {
+                for (; j < linkedEntities.m_size; j++)
+                {
+                    if (!linkedEntities[j]->m_fixed)
+                    {
+                        islandLinks.addEdge(linkedEntities[first]->m_storageIndex, linkedEntities[j]->m_storageIndex);
+                        if (islandLinks.isFullyConnected())
+                            return hkBool_s010a_22b0(true);
+                    }
+                }
+            }
+        }
+    }
+
+    return islandLinks.isFullyConnected();
+}
+
+struct hkCollisionDispatcherTail_s010a_2810
+{
+    uint8_t m_pad0000[0x1bf8];
+    int     m_numBytesPerSector;        // +0x1bf8
+    int     m_agentSize;                // +0x1bfc
+};
+
+// @ 0x010a2810
+hkSimulationIsland_s010a_22b0::hkSimulationIsland_s010a_22b0(hkWorld_s010a_22b0* world)
+{
+    m_world = world;
+    m_dirtyListIndex = 0xffff;
+    m_maxSizeOfJacobians = 0;
+    m_sumSizeOfJacobians = 0;
+    m_sumSizeOfSchemas = 0;
+    m_sumSizeOfMotions = 0;
+    m_sumNumSolverResults = 0;
+    m_highFrequencyDeactivationCounter = 0;
+    m_lowFrequencyDeactivationCounter = 0;
+    m_splitCheckRequested = 0;
+    m_actionListCleanupNeeded = 0;
+    m_active = 1;
+    m_isInActiveIslandsArray = 1;
+    m_multiThreadLock.m_threadId = 0xffffffd1;
+    m_multiThreadLock.m_lockCount = 0;
+    m_timeSinceLastHighFrequencyCheck = 0;
+    m_timeSinceLastLowFrequencyCheck = 0;
+
+    m_entities.m_size = 0;
+    m_entities.m_capacity = 0x80000001;
+    m_entities.m_data = m_entities.m_storage;
+
+    hkCollisionDispatcherTail_s010a_2810* dispatcher = (hkCollisionDispatcherTail_s010a_2810*)world->m_collisionDispatcher;
+    const int sectorSize = dispatcher->m_numBytesPerSector;
+    const int agentSize = dispatcher->m_agentSize;
+    m_agentTrack.m_agentSize = (unsigned short)agentSize;
+    m_agentTrack.m_sectorSize = (unsigned short)sectorSize;
+
+    m_agentTrack.m_sectors.m_data = m_agentTrack.m_sectors.m_storage;
+    m_agentTrack.m_sectors.m_size = 0;
+    m_agentTrack.m_sectors.m_capacity = 0x80000001;
+    m_agentTrack.m_bytesUsedInLastSector = (unsigned int)(sectorSize & 0xffff);
+
+    m_actions.m_data = 0;
+    m_actions.m_size = 0;
+    m_actions.m_capacity = (int)0x80000000;
+    m_timeOfDeactivation = -10.0f;
+}
+
+// @ 0x010a28f0
+void hkDefaultWorldMaintenanceMgr::init(hkWorld_s010a_22b0* world)
+{
+    world->m_currentTime = m_worldTimeOffset;
+    world->m_timeOfNextFrame = m_worldTimeOffset;
+    world->m_timeOfLastPsi = m_worldTimeOffset;
+    world->m_timeOfNextPsi = m_worldTimeOffset;
+}
+
+// @ 0x010a2910
+hkDefaultWorldMaintenanceMgr::hkDefaultWorldMaintenanceMgr()
+{
+    m_worldTimeOffset = 33.0f;
+    m_worldTimeResetDelay = 63.0f;
+}
+
+void FUN_010a38c0(hkSimulationIsland_s010a_22b0* island, hkReal startTime, hkReal endTime, hkProcessCollisionInput_s010a_22b0* collisionInput);   // 0x010a38c0
+void FUN_010a00e0(hkWorld_s010a_22b0* world, hkSimulationIsland_s010a_22b0* island);   // 0x010a00e0
+
+// @ 0x010a2960
+void hkDefaultWorldMaintenanceMgr::resetWorldTime(hkWorld_s010a_22b0* world, hkStepInfo_s010a_22b0& stepInfo)
+{
+    const hkReal deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
+    hkStepInfo_s010a_22b0& worldStep = world->m_dynamicsStepInfo.m_stepInfo;
+    worldStep.m_startTime = m_worldTimeOffset;
+    worldStep.m_endTime = deltaTime + m_worldTimeOffset;
+    worldStep.m_deltaTime = deltaTime;
+    worldStep.m_invDeltaTime = 1.0f / deltaTime;
+
+    const hkReal advance = worldStep.m_startTime - stepInfo.m_startTime;
+    world->m_currentTime += advance;
+    world->m_timeOfNextFrame += advance;
+    world->m_timeOfLastPsi = worldStep.m_startTime;
+    world->m_timeOfNextPsi = worldStep.m_endTime;
+
+    for (int i = 0; i < world->m_activeSimulationIslands.m_size; i++)
+    {
+        hkSimulationIsland_s010a_22b0* island = world->m_activeSimulationIslands.m_data[i];
+        for (int j = 0; j < island->m_entities.m_size; j++)
+            island->m_entities.m_data[j]->m_motion->m_time += advance;
+    }
+
+    for (int i = 0; i < world->m_activeSimulationIslands.m_size; i++)
+        FUN_010a38c0(world->m_activeSimulationIslands.m_data[i], stepInfo.m_endTime,
+                     worldStep.m_endTime, world->m_collisionInput);
+
+    world->m_simulation->simSlot13(world, advance);
+
+    stepInfo = worldStep;
+    world->m_collisionInput->m_stepInfo = worldStep;
+}
+
+// @ 0x010a2a70
+void hkDefaultWorldMaintenanceMgr::checkDeactivation(hkWorld_s010a_22b0* world, const hkStepInfo_s010a_22b0& stepInfo)
+{
+    if (!world->m_wantDeactivation)
+        return;
+    for (int i = world->m_activeSimulationIslands.m_size - 1; i >= 0; i--)
+    {
+        hkSimulationIsland_s010a_22b0* island = world->m_activeSimulationIslands.m_data[i];
+        if (island->shouldDeactivate(stepInfo))
+            FUN_010a00e0(world, island);
+    }
+}
+
 // @ 0x010a2ac0
 void hkDefaultWorldMaintenanceMgr::performMaintenance(hkWorld_s010a_22b0* world, hkStepInfo_s010a_22b0& stepInfo)
 {
@@ -2540,6 +2757,52 @@ void hkDefaultWorldMaintenanceMgr::performMaintenance(hkWorld_s010a_22b0* world,
     hkMonitorStream_startTimer("StCheckDeact");
     checkDeactivation(world, stepInfo);
     hkMonitorStream_endTimer(g_monitorStreamEndMarker);
+}
+
+// @ 0x010a2c60
+hkBroadPhaseBorder::~hkBroadPhaseBorder()
+{
+    for (int i = 0; i < 6; i++)
+    {
+        if (m_phantoms[i])
+        {
+            m_phantoms[i]->removeReference();
+            m_phantoms[i] = 0;
+        }
+    }
+}
+
+// @ 0x010a2cb0
+void hkBroadPhaseBorder::maxPositionExceededCallback(hkEntity_s010a_22b0* entity)
+{
+    switch (m_behaviour)
+    {
+    case BROAD_PHASE_BORDER_RAISE_ERROR:
+        ((hkRigidBody_s010a_22b0*)entity)->setMotionType(7, 1, 0);
+        break;
+    case BROAD_PHASE_BORDER_CLAMP:
+        ((hkRigidBody_s010a_22b0*)entity)->setMotionType(7, 1, 0);
+        break;
+    case BROAD_PHASE_BORDER_REMOVE_ENTITY:
+        m_world->removeEntity(&entity, entity);
+        break;
+    }
+}
+
+// @ 0x010a2d30
+void hkBroadPhaseBorder::deactivate()
+{
+    if (!m_world)
+        return;
+    m_world->removePhantomBatch(m_phantoms, 6);
+    for (int i = 0; i < 6; i++)
+    {
+        m_phantoms[i]->removeOverlapListener((hkCollidableListener*)this);
+        m_phantoms[i]->removeReference();
+        m_phantoms[i] = 0;
+    }
+    ((hkWorldDeletionListener_s010a_22b0*)this)->worldDeletedCallback(m_world);
+    m_world = 0;
 }
 
 // @ 0x010a2db0
@@ -2592,6 +2855,42 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
     hkAabb_set(aabb, minX, minY, minZ, maxX, maxY, minZ);
     m_phantoms[5] = PhantomFactory::create(aabb, this);
     ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[5]);
+}
+
+// @ 0x010a31c0
+hkStepResult hkHalfstepSimulation::recoverFromStepFailure(hkWorld_s010a_32c0* world, int result)
+{
+    if (result == HK_STEP_RESULT_MEMORY_FAILURE)
+        return stepDeltaTime(world, 0, m_frameDeltaTime);
+
+    const hkReal endTime = world->m_timeOfNextPsi;
+    const hkReal startTime = world->m_timeOfLastPsi;
+    hkStepInfo_s010a_32c0 stepInfo;
+    stepInfo.m_startTime = startTime;
+    stepInfo.m_endTime = endTime;
+    stepInfo.m_deltaTime = endTime - startTime;
+    if (stepInfo.m_deltaTime == 0.0f)
+        stepInfo.m_invDeltaTime = 0;
+    else
+        stepInfo.m_invDeltaTime = 1.0f / stepInfo.m_deltaTime;
+
+    world->updateCollisionFilterOnWorld(0, 1);
+    if (hkMemory_s010a_32c0::s_instance->m_numUsedChunks == 1)
+        return HK_STEP_RESULT_BUSY;
+
+    restartFromStepFailure(world, stepInfo);
+    if (hkMemory_s010a_32c0::s_instance->m_numUsedChunks == 1)
+        return HK_STEP_RESULT_BUSY;
+
+    m_simulationStep = 0;
+    world->m_currentTime = (world->m_timeOfNextPsi + world->m_timeOfLastPsi) * 0.5f;
+    return stepDeltaTime(world, 0, m_frameDeltaTime);
+}
+
+// @ 0x010a32a0
+hkHalfstepSimulation::hkHalfstepSimulation()
+{
+    m_simulationStep = 0;
 }
 
 // @ 0x010a32c0
@@ -2694,6 +2993,12 @@ struct hkDispatcherTables_010a3780
     struct { char m_type; char pad[0x3b]; } m_agents[1];   // +0x1a24
 };
 
+// @ 0x010a3760
+hkEntityEntityBroadPhaseListener::hkEntityEntityBroadPhaseListener(hkWorld_s010a_32c0* world)
+{
+    m_world = world;
+}
+
 // @ 0x010a3780
 void hkEntityEntityBroadPhaseListener::addCollisionPair(const hkBroadPhasePair& pair)
 {
@@ -2707,6 +3012,18 @@ void hkEntityEntityBroadPhaseListener::addCollisionPair(const hkBroadPhasePair& 
         input[0xc] = tables->m_agents[quality].m_type;
         hkWorldAgentUtil::addAgent((hkLinkedCollidable*)collidableA, (hkLinkedCollidable*)collidableB, *(const hkProcessCollisionInput*)input);
     }
+}
+
+extern "C" void* FUN_010fbb30(void* collA, void* collB);   // hkAgentNnTrack_findAgent, 0x010fbb30
+
+// @ 0x010a37e0
+void hkEntityEntityBroadPhaseListener::removeCollisionPair(const hkBroadPhasePair& pair)
+{
+    hkLinkedCollidable* collA = (hkLinkedCollidable*)((const char*)pair.m_a + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_a)->m_ownerOffset);
+    hkLinkedCollidable* collB = (hkLinkedCollidable*)((const char*)pair.m_b + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_b)->m_ownerOffset);
+    hkAgentNnEntry* entry = (hkAgentNnEntry*)FUN_010fbb30(collA, collB);
+    if (entry != 0)
+        hkWorldAgentUtil::removeAgent(entry);
 }
 
 // @ 0x010a3810
@@ -2738,6 +3055,22 @@ static __forceinline hkEntity_s010a_32c0* hkGetEntity_010a3920(const hkLinkedCol
 static __forceinline hkBool_s010a_32c0 hkIsFixed_010a3920(const hkEntity_s010a_32c0* e)
 {
     return *(const hkBool_s010a_32c0*)((const char*)e + 0x99);
+}
+
+struct hkTransform_s010a_38c0 { char m_pad[0x40]; };
+extern "C" void FUN_010fba90(hkAgentNnEntry* entry, hkReal time, const hkTransform_s010a_38c0* oldTransform, const hkTransform_s010a_38c0* newTransform);   // 0x010fba90
+
+// @ 0x010a38c0
+void hkWorldAgentUtil_warpTime(hkSimulationIsland_s010a_32c0* island, hkReal time, const hkTransform_s010a_38c0& oldTransform, const hkTransform_s010a_38c0& newTransform)
+{
+    for (int i = 0; i < island->m_agentTrack.m_numSectors; )
+    {
+        char* sector = island->m_agentTrack.m_sectorData[i];
+        i++;
+        char* end = (i == island->m_agentTrack.m_numSectors) ? sector + island->m_agentTrack.m_bytesUsedInLastSector : sector + island->m_agentTrack.m_sectorSize;
+        for (char* agent = sector; agent < (char*)end; agent += ((hkAgentNnEntry*)agent)->m_size)
+            FUN_010fba90((hkAgentNnEntry*)agent, time, &oldTransform, &newTransform);
+    }
 }
 
 // @ 0x010a3920
@@ -2825,6 +3158,13 @@ void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
     contactMgr->destroy();
 }
 
+// @ 0x010a3a70
+void hkConstraintData_s010a_32c0::addInstance(hkConstraintInstance_s010a_32c0* /*instance*/, void* runtime, int sizeOfRuntime) const
+{
+    if (runtime != 0)
+        memset(runtime, 0, sizeOfRuntime);
+}
+
 // @ 0x010a3a90
 extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010a_32c0& axisA, const hkVector4_s010a_32c0& axisB, const hkVector4_s010a_32c0& ref0, const hkVector4_s010a_32c0& ref1, hkVector4_s010a_32c0& axisOut, hkReal& angleOut) throw(...)
 {
@@ -2856,6 +3196,16 @@ extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010
             + ((axis.x * crossZ - crossX * axis.z) * ref0.y + (crossY * axis.z - crossZ * axis.y) * ref0.x));
 
     axisOut = axis;
+}
+
+// @ 0x010a3c10
+void hkMassChangerConstraintData::getConstraintInfo(hkConstraintInfo& info) const
+{
+    hkConstraintData_s010a_32c0::getConstraintInfo(info);
+    int sizeOfSchemas = info.m_sizeOfSchemas + 0x20;
+    int sizeOfJacobians = info.m_sizeOfJacobians + 0x40;
+    info.m_sizeOfSchemas = sizeOfSchemas;
+    info.m_sizeOfJacobians = sizeOfJacobians;
 }
 
 // @ 0x010a3c40
@@ -2907,6 +3257,42 @@ void hkMassChangerConstraintData::buildJacobian(const hkConstraintQueryIn& in, h
     *velA = savedA;
     *velB = savedB;
     hkSetInvMassBuildJacobian(savedA, savedB, const_cast<hkConstraintQueryIn&>(in), out);
+}
+
+// @ 0x010a3e30
+struct hkConstraintRuntime_s010a_3e30 { int m_sizeOfExternalRuntime; int m_numSolverResults; };
+class hkSimpleContactConstraintData_s010a_3e30
+{
+public:
+    virtual void getRuntimeInfo(hkBool_s010a_32c0 /*wantRuntime*/, hkConstraintRuntime_s010a_3e30& info) const;   // 0x010a3e30
+};
+
+void hkSimpleContactConstraintData_s010a_3e30::getRuntimeInfo(hkBool_s010a_32c0 /*wantRuntime*/, hkConstraintRuntime_s010a_3e30& info) const
+{
+    info.m_sizeOfExternalRuntime = 0;
+    info.m_numSolverResults = 0;
+}
+
+// @ 0x010a3e70
+void hkConstraintData_s010a_32c0::getConstraintInfo(hkConstraintInfo& info) const
+{
+    info.m_maxSizeOfJacobians = 0;
+    info.m_sizeOfJacobians = 0;
+    info.m_numSolverResults = 0;
+    info.m_sizeOfSchemas = 0x18;
+
+    const int n = m_numSolverElemTemps;
+    const int n30 = n * 0x30;
+    info.m_maxSizeOfJacobians = n30 + 0x80;
+    info.m_sizeOfJacobians = (n + 2) * 0x30;
+    info.m_sizeOfSchemas = n * 4 + 0x30;
+    info.m_numSolverResults = n + 2;
+    if (n >= 2)
+    {
+        info.m_sizeOfJacobians += 0x20;
+        info.m_sizeOfSchemas += 4;
+        info.m_numSolverResults += 1;
+    }
 }
 
 // @ 0x010a3ed0
