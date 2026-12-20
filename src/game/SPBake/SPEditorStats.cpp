@@ -228,7 +228,7 @@ struct VerbFlags {
 };
 struct AllocTag { AllocTag() {} };
 struct sp_vector_allocator {
-    uint32_t m;
+    uint32_t m[2];
     sp_vector_allocator(const AllocTag&);   // 0x00429360
 };
 struct IdVec {
@@ -238,12 +238,34 @@ struct IdVec {
     int* mpCap;
     sp_vector_allocator mAlloc;
     IdVec() : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(AllocTag()) {}
+    explicit IdVec(const AllocTag& tag) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(tag) {}
     int* begin() { return mpBegin; }
     int* end() { return mpEnd; }
     ~IdVec() { DoDestroy(mpBegin, mpEnd); DoFree(); }
     static void DoDestroy(int* first, int* last) { for (; first < last; ++first) first->~T(); }
-    void DoFree();                          // 0x00425990
-    void push_back(const int& v);      // 0x00454860
+    void DoInsertValue(int* pos, const int& v);
+    void DoFree() {                         // 0x00425990
+        if (mpBegin) {
+            unsigned int n = ((unsigned int)(mpCap - mpBegin)) * sizeof(int);
+            (void)n;
+            int* p = mpBegin;
+            if (*(p - 1)) {
+                int* q = p;
+                operator delete[](q);
+            }
+        }
+    }
+    void push_back(const int& v) {          // 0x00454860
+        if (mpEnd < mpCap) {
+            int* p = mpEnd++;
+            if (p) {
+                int* q = p;
+                *q = v;
+            }
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
 };
 template <class It, class T> inline It find(It first, It last, const T& v) {
     while (first != last && *first != v) ++first;
@@ -781,25 +803,20 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
 void Collect6720(VerbOwner* owner, IconVec* out)
 {
     VerbFlags flags;
-    IdVec seen;
-    int i = 0;
-    int n = owner->GetCount();
-    for (; i < n; ++i) {
+    IdVec seen((AllocTag()));
+    for (int i = 0, n = owner->GetCount(); i < n; ++i) {
         int verb = ((int)((SP::cSPEditorModel*)owner)->GetBlock(i));
-        if (find(seen.begin(), seen.end(), verb) == seen.end()) {
-            if (IsCreatureVerbEnabled((VerbHost*)verb)) {
-                seen.push_back(verb);
-                if (((VerbData*)verb)->GetAbilityA() != 0) {
-                    int a = ((VerbData*)verb)->GetAbilityA();
-                    seen.push_back(a);
-                } else if (((VerbData*)verb)->GetAbilityB() != 0) {
-                    int b = ((VerbData*)verb)->GetAbilityB();
-                    seen.push_back(b);
-                }
-                AutoRefCount<SP::cPropertyList> pl;
-                SP::PropertyManager()->GetPropertyList(((VerbData*)verb)->GetPropID(), ((VerbData*)verb)->GetGroupID(), pl.AsPPVoidParam());
-                AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
-            }
+        if (find(seen.begin(), seen.end(), verb) != seen.end())
+            continue;
+        if (IsCreatureVerbEnabled((VerbHost*)verb)) {
+            seen.push_back(verb);
+            if (((VerbData*)verb)->GetAbilityA() != 0)
+                seen.push_back(((VerbData*)verb)->GetAbilityA());
+            else if (((VerbData*)verb)->GetAbilityB() != 0)
+                seen.push_back(((VerbData*)verb)->GetAbilityB());
+            AutoRefCount<SP::cPropertyList> pl;
+            SP::PropertyManager()->GetPropertyList(((VerbData*)verb)->GetPropID(), ((VerbData*)verb)->GetGroupID(), pl.AsPPVoidParam());
+            AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
         }
     }
     BuildVerbCapabilities(out, &flags);

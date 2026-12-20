@@ -1327,12 +1327,27 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_b4b0::Init(SP::cIModelWorld_s005
 // @ 0x0059c190
 Matrix33T& Matrix3FromQuaternion(Matrix33T& result, const Quaternion& q)
 {
-    float x = q.x, y = q.y, z = q.z, w = q.w;
+    float xx = q.x * q.x;
+    float yy = q.y * q.y;
+    float zz = q.z * q.z;
+    float xy = q.x * q.y;
+    float xz = q.x * q.z;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
     Matrix33T tmp;
-    tmp.xAxis = Vector3M(1.0f - (z * z + y * y) * 2.0f, (w * z + y * x) * 2.0f, (z * x - w * y) * 2.0f);
-    tmp.yAxis = Vector3M((y * x - w * z) * 2.0f, 1.0f - (z * z + x * x) * 2.0f, (w * x + z * y) * 2.0f);
-    tmp.zAxis = Vector3M((w * y + z * x) * 2.0f, (z * y - w * x) * 2.0f, 1.0f - (y * y + x * x) * 2.0f);
-    return result = tmp;
+    tmp.xAxis.x = 1.0f - 2.0f * (yy + zz);
+    tmp.xAxis.y = 2.0f * (xy + wz);
+    tmp.xAxis.z = 2.0f * (xz - wy);
+    tmp.yAxis.x = 2.0f * (xy - wz);
+    tmp.yAxis.y = 1.0f - 2.0f * (xx + zz);
+    tmp.yAxis.z = 2.0f * (yz + wx);
+    tmp.zAxis.x = 2.0f * (xz + wy);
+    tmp.zAxis.y = 2.0f * (yz - wx);
+    tmp.zAxis.z = 1.0f - 2.0f * (xx + yy);
+    result = tmp;
+    return result;
 }
 
 // @ 0x0059c2f0

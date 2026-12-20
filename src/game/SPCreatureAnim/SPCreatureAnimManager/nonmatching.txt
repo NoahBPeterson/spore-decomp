@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00a01b50 125 anim_qb::EnableAnim; argument-evaluation register scheduling differs flags: /O2 /MD /Gy /EHsc /TP
-00a01cd0 572 anim_qb::UpdateQuery; complete/behaviourally equivalent (PASS 595 valid, 77.3% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a01f40 1081 anim_qb::Update complete: per-frame query activation/blend update (arg4 tested as a byte; GetScale/Evaluate emitted as one outer call expression so the callee-pops cleanup matches); x87 codegen/register allocation and loop scheduling differ; equiv PASS (235 valid inputs, 99.0% coverage); Flags /O2 /MD /Gy /EHsc /TP /arch:SSE
 00a02530  476  RaySlab complete: ray/box slab test (t = (half[ax] - o·m + p·m) * (-1/denom), inclusive 1e-6 epsilon, tNear=+FLT_MAX/tFar=-FLT_MAX, normals -m0/-m1/-m2, return (tNear-tFar)>1e-6); x87 codegen/register allocation differs; equiv PASS (399 valid inputs, 97.4% coverage); Flags /O2 /MD /Gy /EHsc /TP /arch:SSE
 00a02da0 3137 complete, compiles to 3302 bytes; original builds 24 9-float vertices via struct-copy temporaries (movss/mov edx round trips) that plain stores don't reproduce; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest PASS after fixing the flags (default x87 build rounded sums once in extended precision, 1 ulp off the original's per-op SSE single rounding)

@@ -2403,7 +2403,8 @@ template <int N> struct Bits_s004ccb70 {
         else
             mWord[i >> 5] &= ~(1u << (i % 32));
     }
-    bool test(uint32_t i) const { return (mWord[i >> 5] & (1u << (i % 32))) != 0; }
+    __forceinline uint32_t getWord(uint32_t i) const { return mWord[i >> 5]; }
+    bool test(uint32_t i) const { if (i < (uint32_t)N) return ((1u << (i % 32)) & getWord(i)) != 0; return false; }
 };
 
 struct Vector3_s004ccb70 {
@@ -2426,11 +2427,11 @@ template <class T> struct Vec_s004ccb70 {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    uint64_t mAllocator;                             // eastl::sp_vector_allocator
+    uint32_t mAllocator[2];                          // eastl::sp_vector_allocator
     T* begin() const { return mpBegin; }
     T* end() const { return mpEnd; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    bool empty() const { return mpBegin == mpEnd; }
+    bool empty() const;                              // 0x00526430
     T& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
@@ -2445,7 +2446,7 @@ struct NodeWeightVector_s004ccb70 {
     NodeWeight_s004ccb70* mpEnd;
     NodeWeight_s004ccb70* mpCapacity;
     NodeWeightAllocator_s004ccb70 mAllocator;
-    NodeWeightVector_s004ccb70() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag_s004ccb70()) {}
+    NodeWeightVector_s004ccb70(const AllocTag_s004ccb70& tag = AllocTag_s004ccb70()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(tag) {}
     ~NodeWeightVector_s004ccb70();                   // 0x004CDDD0
     bool empty() const;                              // 0x00526430
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -2454,7 +2455,7 @@ struct NodeWeightVector_s004ccb70 {
 struct Surface_s004ccb70 {
     virtual void AddRef();
     virtual void Release();
-    virtual void GetNodeWeights(const Vector3_s004ccb70& pos, Vec_s004ccb70<NodeWeight_s004ccb70>* out);  // 0x004F9570
+    void GetNodeWeights(const Vector3_s004ccb70& pos, Vec_s004ccb70<NodeWeight_s004ccb70>* out);  // 0x004F9570
 };
 struct Mesh_s004ccb70 {};
 
@@ -2509,11 +2510,13 @@ Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
         Block_s004ccb70** last = mOrderedBlocks.end();
         for (; it != last; ++it) {
             Block_s004ccb70* block = *it;
+            struct P1 { static __forceinline void S() { unsigned s[1]; } };
+            P1::S();
             if (block->mFlags.test(10) && block->mFlags.test(7)) {
                 Vector3_s004ccb70 center = GetBlockCenter(block);
                 float radius = GetBlockRadius(block);
-                Vector3_s004ccb70 diff = Vector3_s004ccb70(center - pos);
-                float distance = VectorLength(diff) - radius;
+                struct V3Box { Vector3_s004ccb70 v; __forceinline V3Box(const Vector3_s004ccb70& a) : v(a) {} __forceinline operator const Vector3_s004ccb70&() const { return v; } };
+                float distance = VectorLength(V3Box(center - pos)) - radius;
                 if (distance < minDistance) {
                     pBest = block;
                     minDistance = distance;
@@ -2522,6 +2525,8 @@ Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
         }
         return pBest;
     }
+    struct P2 { static __forceinline void S() { unsigned s[1]; } };
+    P2::S();
     return indirect ? mOrderedBlocks[mNodeBlockMap[nodeIndex]] : mOrderedBlocks[nodeIndex];
 }
 }  // namespace skinpart_s004ccb70

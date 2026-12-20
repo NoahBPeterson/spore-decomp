@@ -122,3 +122,4 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FUN_004d4ad0@D_004d4ad0@@QAEXXZ  004d4ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??A?$hash_map_s004e_01d0@IUcSpeciesArchetype_s004e_01d0@SP@@U?$hash_s004e_01d0@I@eastl@@Vallocator_s004e_01d0@4@@eastl@@QAEAAUcSpeciesArchetype_s004e_01d0@SP@@ABI@Z  004e0600  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetResType@cSpeciesSummarizer@SP@@UBEII@Z  005bf080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetBlockAt@SkinPart_s004ccb70@skinpart_s004ccb70@@QAEPAUBlock_s004ccb70@2@UVector3_s004ccb70@2@@Z  004ccb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -5852,6 +5852,26 @@ extern void* __cdecl FUN_00ef38a0_s3370(void* p);
 extern unsigned char __fastcall cPropertyBag_GetFloat_s3370(void* self, void* dummy, int key, float* out);
 extern unsigned char __fastcall cPropertyBag_GetInt32_s3370(void* self, void* dummy, int key, int* out);
 extern int DAT_015ee298;
+struct CtorSprintf_s3370 {};
+struct WStr_s3370 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAlloc;
+    WStr_s3370(CtorSprintf_s3370, const wchar_t* fmt, ...); // 0x00473020
+    ~WStr_s3370(); // 0x00933960
+};
+struct cStr_s3370 {
+    int p[5];
+    cStr_s3370(); // 0x006b5060
+    ~cStr_s3370(); // 0x006b5240
+    bool Load(unsigned tableID, unsigned instanceID, const wchar_t* def); // 0x006b54b0
+    const wchar_t* GetText(); // 0x006b55c0
+};
+struct cPropBag_s3370 {
+    bool GetFloat(unsigned key, float* out); // 0x006135d0
+    bool GetInt32(unsigned key, int* out); // 0x00613660
+};
 
 // @ 0x00ef3a60
 void __fastcall AssetView_Refresh_s3370(void* self)
@@ -5892,64 +5912,50 @@ void __fastcall AssetView_RefreshDetails_s3370(void* self)
     int* ph = *(int**)(s + 0x120);
     if (ph == 0)
         return;
-    int hash = ((int (__fastcall*)(void*))(*(void***)ph)[9])(ph);
-    if (hash == 0x24720859)
+    if (((int (__thiscall*)(void*))(*(void***)ph)[9])(ph) == 0x24720859)
         return;
 
     if (*(int*)(s + 0x128) != 0) {
-        void* sv = (void*)((int (__fastcall*)(void*))(*(void***)ph)[0x10])(ph);
-        sv = FUN_00eed8c0_s3370(sv);
-        char wbuf[0x18];
-        wbuf[0] = 0;
-        eastl_wstring_ctor_s3370(wbuf, 0, 0, (void*)0x013f01bc, sv);
-        int* wnd = *(int**)(s + 0x128);
-        ((void (__fastcall*)(void*, void*))(*(void***)wnd)[0x20])(wnd, (void*)wbuf);
-        wnd = *(int**)(s + 0x128);
-        ((void (__thiscall*)(void*, int, int))(*(void***)wnd)[0x1f])(wnd, 1, 1);
-        eastl_wstring_free_s3370(wbuf);
+        void* sv = FUN_00eed8c0_s3370((void*)((int (__thiscall*)(void*))(*(void***)*(int**)(s + 0x120))[0x10])(*(int**)(s + 0x120)));
+        WStr_s3370 wbuf(CtorSprintf_s3370(), L"%d", sv);
+        ((void (__thiscall*)(void*, void*))(*(void***)*(int**)(s + 0x128))[0x20])(*(int**)(s + 0x128), wbuf.mpBegin);
+        ((void (__thiscall*)(void*, int, int))(*(void***)*(int**)(s + 0x128))[0x1f])(*(int**)(s + 0x128), 1, 1);
     }
 
-    void* img = (void*)((int (__fastcall*)(void*))(*(void***)ph)[0x27])(ph);
+    cPropBag_s3370* img = (cPropBag_s3370*)((int (__thiscall*)(void*))(*(void***)*(int**)(s + 0x120))[0x27])(*(int**)(s + 0x120));
     float f = 0.0f;
     int n = 0;
     int cnt = 3;
     if (img == 0)
         return;
-    if (cPropertyBag_GetFloat_s3370(img, 0, 0x190e18aa, &f) == 0)
+    if (!img->GetFloat(0x190e18aa, &f))
         return;
-    if (cPropertyBag_GetInt32_s3370(img, 0, 0x35c95bc4, &n) == 0)
+    if (!img->GetInt32(0x35c95bc4, &n))
         return;
-    if (cPropertyBag_GetInt32_s3370(img, 0, 0x11576eea, &cnt) == 0)
+    if (!img->GetInt32(0x11576eea, &cnt))
         return;
     {
         void* res = FUN_00ec3ca0_s3370(f);
         void* tray = FUN_00ef38a0_s3370(s + 0x130);
         if (tray != 0) {
-            ((void (__fastcall*)(void*, void*))(*(void***)((char*)tray + 0x20c))[5])
-                ((char*)tray + 0x20c, res);
+            ((void (__thiscall*)(void*, void*))(*(void***)((char*)tray + 0x20c))[5])((char*)tray + 0x20c, res);
         }
         *(int*)(DAT_015ee298 + 0x60) = n;
-
-        char textbuf[0x18];
-        cString_ctor_s3370(textbuf);
-        cString_Load_s3370(textbuf, 0, 0x6f5943eb, 0x2100001, (void*)0x0148b244);
+        cStr_s3370 textbuf;
+        textbuf.Load(0x6f5943eb, 0x2100001, L"*number of times played*");
         int* label = *(int**)(s + 0x134);
         if (label != 0) {
-            ((void (__fastcall*)(void*, void*))(*(void***)label)[0x20])(label, cString_GetText_s3370(textbuf));
+            void** slot = (*(void***)label) + 0x20;
+            ((void (__thiscall*)(void*, const wchar_t*))(*slot))(label, textbuf.GetText());
         }
-        {
-            void* slider = FUN_00ef38a0_s3370(s + 0x138);
-            if ((slider != 0) && (cnt >= 1)) {
-                char* sub = (char*)slider + 0x20c;
-                int maxv = ((int (__fastcall*)(void*))(*(void***)sub)[4])(sub);
-                if (cnt <= maxv) {
-                    ((void (__fastcall*)(void*, int))(*(void***)sub)[5])(sub, cnt - 1);
-                }
+        void* slider = FUN_00ef38a0_s3370(s + 0x138);
+        if (slider != 0 && cnt >= 1) {
+            int maxv = ((int (__thiscall*)(void*))(*(void***)((char*)slider + 0x20c))[4])((char*)slider + 0x20c);
+            if (cnt <= maxv) {
+                ((void (__thiscall*)(void*, int))(*(void***)((char*)slider + 0x20c))[5])((char*)slider + 0x20c, cnt - 1);
             }
         }
-        p = *(int**)(s + 0x12c);
-        ((void (__thiscall*)(void*, int, int))(*(void***)p)[0x1f])(p, 1, 1);
-        cString_dtor_s3370(textbuf);
+        ((void (__thiscall*)(void*, int, int))(*(void***)*(int**)(s + 0x12c))[0x1f])(*(int**)(s + 0x12c), 1, 1);
     }
 }
 
@@ -9805,7 +9811,7 @@ float __cdecl FUN_00efcb40(void* self)
 }
 
 // @ 0x00efcbe0
-void __cdecl FUN_00efcbe0(void* self, int arg)
+static void __cdecl ClampToRadius_00efcbe0(void* self, int arg)
 {
     void* eax = SP::App();
     eax = ((void*(__thiscall*)(void*))((*(void***)eax)[0x14]))(eax);
@@ -9815,23 +9821,20 @@ void __cdecl FUN_00efcbe0(void* self, int arg)
     void* edi = ((FN1_i_s00ef_c270)((*(void***)eax)[3]))(eax, 0x11966ed);
     if (edi == 0)
         return;
-    float v[3];
-    v[0] = ((float*)self)[0];
-    v[1] = ((float*)self)[1];
-    v[2] = ((float*)self)[2];
+    Vec3* s = (Vec3*)self;
+    Vec3 v;
+    v.x = s->x;
+    v.y = s->y;
+    v.z = s->z;
     if (g_15ad344 != 0) {
-        float outA[3];
-        float coords[3];
-        f_00eec2b0((float*)&coords, (float*)&v, 0, (int*)&outA, 1);
-        float d1 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-        float d2 = outA[0] * outA[0] + outA[1] * outA[1] + outA[2] * outA[2];
-        if (d2 > d1) {
-            v[0] = outA[0];
-            v[1] = outA[1];
-            v[2] = outA[2];
-        }
+        Vec3 out;
+        int flag;
+        f_00eec2b0(&out.x, &v.x, 0, &flag, 1);
+        float len = sqrtf(s->z * s->z + s->y * s->y + s->x * s->x);
+        if (len < sqrtf(out.x * out.x + out.z * out.z + out.y * out.y))
+            v = out;
     }
-    FUN_00b13bb0(edi, 0, v, arg);
+    ((PluginObj*)edi)->FUN_00b13bb0(&v.x, arg);
 }
 
 // @ 0x00efccd0
@@ -9851,7 +9854,7 @@ void __fastcall FUN_00efccd0(char* p)
         }
         float v[3];
         v[0] = vx; v[1] = vy; v[2] = vz;
-        FUN_00efcbe0(v, 0);
+        ClampToRadius_00efcbe0(v, 0);
     }
 }
 
@@ -10381,22 +10384,33 @@ int __cdecl FUN_00efe240()
 }
 
 // @ 0x00efe260
-void __cdecl FUN_00efe260()
+static void __cdecl FUN_00efe260(void* obj)
 {
     int* p = g_15ad298_s00ef_dee0;
-    ((FN0_i)((*(void***)p)[8]))(p);
+    ((void (__thiscall*)(void*, void*))((*(void***)p)[8]))(p, obj);
     SceneState* g = g_016c7b88_s00ef_dee0;
     void* q = g->mFocus.mpObj;
     if (q != 0) {
         g->mFocus.mpObj = 0;
         ((FN0_i)((*(void***)q)[1]))(q);
     }
-    void* r = FUN_00eebf80((void*)0);
+    void** slot = &g_016c7b88_s00ef_dee0->mpHover;
+    void* old = *slot;
+    if (obj != old) {
+        if (obj != 0)
+            ((FN0_i)((*(void***)obj)[0]))(obj);
+        *slot = obj;
+        if (old != 0)
+            ((FN0_i)((*(void***)old)[1]))(old);
+    }
+    uint8_t flag = obj ? *((uint8_t*)FUN_00b18e00((VObj*)obj) + 0x6e) : 0;
+    *((uint8_t*)g_016c7b88_s00ef_dee0 + 0xa4) = flag;
+    void* r = FUN_00eebf80(obj);
     cScenarioNode* node = g_16c7aa4->mpField14;
-    if (r != 0 && fabsf(*(float*)((char*)r + 0x220)) > g_1488874)
-        node->f_ed54b0(r);
-    else
+    if (r == 0 || fabs(*(float*)((char*)r + 0x220)) <= g_1488874)
         node->f_ed4e90();
+    else
+        node->f_ed54b0(r);
 }
 
 // @ 0x00efe310
@@ -10410,8 +10424,7 @@ void __cdecl FUN_00efe310(int flag)
     void* o = (void*)((FN1_ir)((*(void***)b)[3]))(b, 0x11966ed);
     if (o == 0)
         return;
-    void* sim = g_16c7aa4->mpFieldD4;
-    ((FN2_ii)((*(void***)sim)[4]))(sim, 0xf, 0x10);
+    ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0xf, 0x10);
     ((PluginObj*)o)->FUN_00b0f950(flag);
     void* l = (void*)g_15ad298_s00ef_dee0;
     ((FN0_i)((*(void***)l)[14]))(l);
@@ -10421,31 +10434,30 @@ void __cdecl FUN_00efe310(int flag)
 
     if ((char)flag != 0) {
         g->mField_b0.FUN_0093a480(200, 1);
-        g = g_016c7b88_s00ef_dee0;
-        g->mField_a5 = 0;
-        g->mFieldA8 = *(int*)((char*)vp + 8);
-        g->mFieldAc = *(int*)((char*)vp + 0xc);
+        g_016c7b88_s00ef_dee0->mField_a5 = 0;
+        g_016c7b88_s00ef_dee0->mFieldA8 = *(int*)((char*)vp + 8);
+        g_016c7b88_s00ef_dee0->mFieldAc = *(int*)((char*)vp + 0xc);
         return;
     }
 
-    int dx = g->mFieldA8 - *(int*)((char*)vp + 8);
-    int dy = g->mFieldAc - *(int*)((char*)vp + 0xc);
-    if (g->mField_a5 != 0 || (dx < 0 ? -dx : dx) > 2 || (dy < 0 ? -dy : dy) > 2) {
-        if ((g->mField_b0.mLo | g->mField_b0.mHi) == 0)
+    if (g->mField_a5 != 0
+        || abs(g->mFieldA8 - *(int*)((char*)vp + 8)) > 2
+        || abs(g->mFieldAc - *(int*)((char*)vp + 0xc)) > 2) {
+        if (*(__int64*)&g->mField_b0 == 0)
             return;
-        if (g->mField_b0.FUN_005ff1c0() != 0)
+        if (((EA::LimitStopwatch_s005f_e1d0*)&g->mField_b0)->IsTimeUp())
             return;
     }
 
-    if (FUN_00efc930() != 0) {
+    Vec3 v;
+    if (FUN_00efc930(&v)) {
         ((PluginObj*)o)->FUN_00b148c0(0.0f, 0.0f, 0.0f, 0.0f);
         FUN_00efcbe0(0);
     }
-    g = g_016c7b88_s00ef_dee0;
-    g->mField_a5 = 1;
-    g->mFieldAc = 0;
-    g->mFieldA8 = 0;
-    g->mField_b0.FUN_0093a2e0();
+    g_016c7b88_s00ef_dee0->mField_a5 = 1;
+    g_016c7b88_s00ef_dee0->mFieldAc = 0;
+    g_016c7b88_s00ef_dee0->mFieldA8 = 0;
+    g_016c7b88_s00ef_dee0->mField_b0.FUN_0093a2e0();
 }
 
 struct EfeLayout { virtual void f0(); virtual void f1(); virtual void f2(); virtual void* FindWindow(uint32_t id); };
@@ -10862,13 +10874,13 @@ void UI_s00ef_ee60::f_efee60(void* p)
         e = p;
     if (b5) {
         b5 = 0;
-        FUN_00efe260();
+        FUN_00efe260(e);
         FwdC6E0(e);
         return;
     }
     if (none) {
         pGame->F45970();
-        FUN_00efe260();
+        FUN_00efe260(e);
         if (e) {
             void* r = (void*)((FN1_pi)((*(void***)e)[3]))(e, 0x74e0069);
             if (r) *(uint8_t*)((char*)r + 0x12b) = 0;
