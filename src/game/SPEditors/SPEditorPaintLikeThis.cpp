@@ -910,3 +910,110 @@ void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IW
 
 // globals this file uses, with the values the game starts with
 namespace SP { char g_SporepediaHintB[940]; }  // 0x015eb84c
+
+// ---- items of slice s005c6340 for Cast (verbatim stand-ins, so the base Cast inlines exactly as in the slice)
+namespace SP {
+class IUnknown32_s005c6a70 {
+ public:
+  ~IUnknown32_s005c6a70() {}
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual void* Cast(uint32_t typeID) const = 0;
+};
+class IWinProc_s005c6a70 : public IUnknown32_s005c6a70 {
+ public:
+  virtual int GetEventFlags();
+  virtual bool DoMessage(int window, int message);
+};
+class RefCountVTemplate_s005c6a70 {
+ public:
+  RefCountVTemplate_s005c6a70() : mRefCount(0) {}
+  virtual ~RefCountVTemplate_s005c6a70() {}
+  virtual int AddRef();
+  virtual int Release();
+  int mRefCount;  // +0x4
+};  // +0x8
+class IHandler_s005c6a70 {
+ public:
+  virtual bool HandleMessageS(uint32_t id, void* msg) = 0;
+};
+class IHandlerRC_s005c6a70 : public IHandler_s005c6a70 {
+ public:
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+};
+class cISPPaletteItemUI_s005c6a70 {
+ public:
+  enum eItemUIInterfaceID { kItemUIUnknown = -1 };
+  cISPPaletteItemUI_s005c6a70() : mInterfaceID(kItemUIUnknown) {}
+  virtual ~cISPPaletteItemUI_s005c6a70() {}
+  virtual void Init(int item, int window, int a, int b) = 0;
+  virtual void Shutdown() = 0;
+  virtual void pv3();
+  virtual int* GetTarget();
+  virtual void pv5();
+  virtual void pv6();
+  virtual void OnRollover() = 0;
+  virtual void OffRollover() = 0;
+  virtual void OnMouseDown();
+  virtual void OnMouseUp();
+  virtual void pv11(); virtual void pv12(); virtual void pv13(); virtual void pv14();
+  virtual void Select();
+  virtual void Deselect();
+  int mPaletteItem;   // +0x4
+  int mInterfaceID;   // +0x8
+};  // +0xc
+class cSPPaletteItemUI_s005c6a70 : public cISPPaletteItemUI_s005c6a70, public IWinProc_s005c6a70, public RefCountVTemplate_s005c6a70 {
+ public:
+  cSPPaletteItemUI_s005c6a70();
+  ~cSPPaletteItemUI_s005c6a70();
+  virtual void Init(int item, int window, int a, int b);
+  virtual void Shutdown();
+  virtual void OnRollover();
+  virtual void OffRollover();
+  void Trigger();
+  virtual int AddRef();
+  virtual int Release();
+  virtual void* Cast(uint32_t typeID) const;  // 0x005c6a30 (SP::cSPPaletteItemUI::Cast), inlined into 0x005c6a70
+  virtual bool DoMessage(int window, int message);
+  bool mIsRolledOver;  // +0x18
+  int mWinRoot;        // +0x1c
+};
+class cSPPaletteItemUISelectable_s005c6a70 : public cSPPaletteItemUI_s005c6a70, public IHandlerRC_s005c6a70 {
+ public:
+  cSPPaletteItemUISelectable_s005c6a70();
+  virtual void Init(int item, int window, int a, int b, uint32_t group);
+  virtual void Shutdown();
+  virtual void* Cast(uint32_t typeID) const;  // 0x005c6a70 (SP::cSPPaletteItemUISelectable::Cast)
+  virtual void SetIsSelected(bool selected);
+  virtual bool HandleMessageS(uint32_t id, void* msg);
+  virtual int AddRef();
+  virtual int Release();
+  bool mSelected;                // +0x24
+  unsigned int mSelectionGroup;  // +0x28
+};
+// base Cast, defined before the derived one so it inlines: same body as the slice's cSPPaletteItemUI::Cast
+void* cSPPaletteItemUI_s005c6a70::Cast(uint32_t typeID) const
+{
+  switch ((int)typeID) {
+    case 0x4785a3d:
+    case 0x4784b27:
+      return (cSPPaletteItemUI_s005c6a70*)this;
+    case (int)0xee3f516e:
+    case 0x2f009dd0:
+      return (IWinProc_s005c6a70*)this;
+  }
+  return 0;
+}
+}
+// ---- items of slice s005c6340 end
+
+// @ 0x005c6a70
+namespace SP {
+void* cSPPaletteItemUISelectable_s005c6a70::Cast(uint32_t typeID) const
+{
+  if (typeID == 0x47a9a1c)
+    return (cSPPaletteItemUISelectable_s005c6a70*)this;
+  return cSPPaletteItemUI_s005c6a70::Cast(typeID);
+}
+}  // namespace SP

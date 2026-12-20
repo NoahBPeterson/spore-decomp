@@ -95,3 +95,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?HotSpotWeight@mig_c9ae30@@YAXPBUVector3@1@M@Z  00c9ae30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?at@HotSpotMap@mig_c9aa10@@QAEPAUHotSpot@2@PBI@Z  00c9aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?HotSpotMap_Read@mig_c9ab30@@YA_NPAUISerializerReadStream@1@PAUHotSpotMap@1@@Z  00c9ab30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?PromoteChieftain@cTribe_s00c8_fbb0@SP@@QAEXPAVcCitizenCreature_s00c8_fd50@2@@Z  00c8fd50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
