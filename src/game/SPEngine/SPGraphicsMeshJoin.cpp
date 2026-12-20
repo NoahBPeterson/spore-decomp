@@ -3528,6 +3528,700 @@ void FUN_007368a0(int* param_1)
     (void)param_1;
 }
 
+// ---- callee declarations and stand-in types for the functions moved from match/slices ----
+extern "C" void EA_dealloc(void* p); // 0x00f47380 (also declared above; used by the release() helpers)
+extern "C" void BuildGroupIndices(void* self, void* vec, int a, int b, int c);  // 0x0071ec20
+extern "C" void ResetGroupStream(void* self, int n, void* begin);               // 0x00738610
+extern "C" void InitStream15(void* stream);                                     // 0x007200f0
+void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
+extern "C" void ClearStream(void* stream);                                      // 0x007200f0
+extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
+extern "C" void __fastcall VecAssign735dd0(void* dst, int, void* src);          // 0x00735dd0
+extern "C" void __fastcall VecAssign738d10(void* dst, int, void* src);          // 0x00738d10
+extern "C" void __fastcall VecAssign715120(void* dst, int, void* src);          // 0x00715120
+extern "C" void __fastcall VecAssign735260(void* dst, int, void* src);          // 0x00735260
+extern void* __cdecl SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+extern int __cdecl FindStream(void* out, int k0, int k1, int k2, int flags);     // 0x0071ddc0
+extern int __cdecl FindBatch(void* out, void* ids);                              // 0x00731fa0
+extern void __cdecl Finalize(void* p);                                           // 0x00720070
+extern void __cdecl CopyPayload(void* src, void* dst, int off);                  // 0x0071fce0
+extern void __cdecl FixupIndices(void* s, int a, int b, int c);                   // 0x00732040
+extern void __cdecl CopyBatchA(int srcCount, void* dst, int a, int b);           // 0x0071ff50
+extern void __cdecl CopyBatchB(void* src, void* dst, int a, int b);              // 0x0071fe10
+void CopySlot15(const uint8_t* src, uint8_t* dst);                               // 0x007201d0
+struct EltArray_s73a110;
+void UpdateStreamSet(uint32_t count, int selector, EltArray_s73a110* a, EltArray_s73a110* b,
+                     EltArray_s73a110* c, EltArray_s73a110* d, EltArray_s73a110* e, EltArray_s73a110* f,
+                     EltArray_s73a110* g, EltArray_s73a110* h, uint8_t* verts);  // 0x00731e70
+
+// ScatterGroup / NormalizeGroup stand-ins (Slice s007389c0).
+struct GroupStream_s389c0 { int count; float* data; short span; unsigned short stride; void* ref; };
+struct GroupEntry_s389c0 { int pad00, pad04, total, pad0c; GroupStream_s389c0 stream; };
+struct GroupOuter_s389c0 { char pad00[8]; GroupEntry_s389c0* entries; };
+struct IntVec_s389c0 { int* begin; int* end; int* capacity; void release(); };
+inline void IntVec_s389c0::release() { if (begin != 0 && begin[-1] != 0) EA_dealloc(begin); }
+struct IndexList_s38e90 { char pad00[0x14]; int* begin; int* end; };
+struct GroupIn_s38e90 {
+    char pad00[8]; void* begin08; void* end0c; char pad10[0x0c];
+    IndexList_s38e90* lists; IndexList_s38e90* listsEnd;
+};
+static void NormalizeStream_s38e90(char* entriesBase, int sel)
+{
+    if (sel < 0) return;
+    int* hdr = (int*)(entriesBase + sel * 0x20);
+    unsigned n = (unsigned)hdr[0];
+    unsigned short stride = *(unsigned short*)((char*)hdr + 0xa);
+    char* data = (char*)hdr[1];
+    for (unsigned i = 0; i < n; ++i) {
+        float* p = (float*)(data + i * stride);
+        float x = p[0], y = p[1], z = p[2];
+        float s = 1.0f / sqrtf(x * x + y * y + z * z + 1e-08f);
+        p[0] = x * s; p[1] = y * s; p[2] = z * s;
+    }
+}
+
+// MeshBuildSort stand-ins (Slice s007391f0).
+struct IRefCount_s391f0 { virtual int AddRef(); virtual int Release(); };
+struct IdEntry_s391f0 { short lo; short hi; };
+struct IdVec_s391f0 {
+    IdEntry_s391f0* begin; IdEntry_s391f0* end; IdEntry_s391f0* cap;
+    int pad0c; IdEntry_s391f0* inlinePtr; IdEntry_s391f0 buf[6];
+    void __thiscall DoAssign(IdEntry_s391f0* first, IdEntry_s391f0* last, int n);
+    ~IdVec_s391f0() { if (begin && begin != inlinePtr) operator_delete__(begin); }
+};
+struct VertEntry_s391f0 { int count; int pad4; short fmt; short pad0a; int pad0c; };
+struct VertVec_s391f0 {
+    VertEntry_s391f0* begin; VertEntry_s391f0* end; VertEntry_s391f0* cap;
+    int pad0c; VertEntry_s391f0* inlinePtr; int pad14; VertEntry_s391f0 buf[3];
+    VertVec_s391f0() { begin = end = buf; cap = buf + 3; inlinePtr = buf; }
+    ~VertVec_s391f0();
+    void __thiscall Resize(int n);
+};
+struct Payload_s391f0 { int count; char* data; short fmt; unsigned short stride; IRefCount_s391f0* ref; };
+struct SrcStream_s391f0 { int k0, k1, k2, type; Payload_s391f0 payload; };
+struct OutStream_s391f0 { int k0, k1, k2, k3; Payload_s391f0 payload; };
+struct Batch_s391f0 {
+    int base, kind; short fmt, fmtB; IRefCount_s391f0* ref; int count;
+    IdVec_s391f0 ids; VertVec_s391f0 verts;
+    Batch_s391f0() { base = 0; kind = 0; fmt = 0; fmtB = 0; ref = 0; count = 0;
+        ids.begin = ids.end = ids.buf; ids.cap = ids.buf + 6; ids.inlinePtr = ids.buf; }
+    ~Batch_s391f0() { if (ref) ref->Release(); }
+};
+struct Range_s391f0 { int a, b, c, d, e; };
+struct Part_s391f0 {
+    char pad0[8]; SrcStream_s391f0* streams; SrcStream_s391f0* streamsEnd;
+    char pad10[0xc]; Batch_s391f0* batches; Batch_s391f0* batchesEnd;
+    char pad24[0xc]; Range_s391f0* ranges; Range_s391f0* rangesEnd;
+};
+struct PartList_s391f0 { Part_s391f0** begin; Part_s391f0** end; };
+struct OutRangeVec_s391f0 { Range_s391f0* begin; Range_s391f0* end; Range_s391f0* cap; void __thiscall DoInsertValue(Range_s391f0* pos, Range_s391f0* v); };
+struct OutStreamVec_s391f0 { OutStream_s391f0* begin; OutStream_s391f0* end; void __thiscall Insert(OutStream_s391f0* pos, OutStream_s391f0* value); };
+struct OutBatchVec_s391f0 { Batch_s391f0* begin; Batch_s391f0* end; void __thiscall PushBack(Batch_s391f0* value); };
+struct OutMesh_s391f0 {
+    char pad0[8]; OutStreamVec_s391f0 streams; char pad10[0xc];
+    OutBatchVec_s391f0 batches; char pad24[0xc]; OutRangeVec_s391f0 ranges;
+};
+struct PartStat_s391f0 { int pad0; int v8, base8; int v5, base5; int v9, base9; };
+struct PartStatArray_s391f0 {
+    PartStat_s391f0* data;
+    PartStatArray_s391f0(int n, char* alloc);
+    ~PartStatArray_s391f0() { if (data && ((int*)data)[-1]) operator_delete__(data); }
+};
+struct IntVec_s391f0 { int* begin; int* end; int* cap; void __thiscall DoInsertValues(int* pos, int n, const int& v); };
+struct BatchMap_s391f0 {
+    int outIdx, off, off2, count; IntVec_s391f0 remap; int pad1c, pad20;
+    void ResizeRemap(int n) {
+        int cur = remap.end - remap.begin;
+        if (n > cur) { int zero = 0; remap.DoInsertValues(remap.end, n - cur, zero); }
+        else remap.end = remap.begin + n;
+    }
+};
+struct BatchMapArray_s391f0 {
+    BatchMap_s391f0* begin; BatchMap_s391f0* end;
+    BatchMapArray_s391f0(int n, char* alloc);
+    ~BatchMapArray_s391f0() {
+        for (BatchMap_s391f0* p = begin; p < end; p++)
+            if (p->remap.begin && ((int*)p->remap.begin)[-1]) operator_delete__(p->remap.begin);
+        if (begin && ((int*)begin)[-1]) operator_delete__(begin);
+    }
+};
+struct StreamPair_s391f0 { int idx; int off; };
+template <class T> static inline T imax_s391f0(const T& a, const T& b) { return (a < b) ? b : a; }
+
+// ModelUpdatePass stand-ins (Slice s0073a110).
+struct StreamSlot_s73a110 { int32_t mType, mField04, mSelector, mField0C; uint8_t mPayload[0x10]; };
+struct SampledModel_s73a110 { char pad0[8]; StreamSlot_s73a110* mpSlots; };
+struct MeshBuffers_s73a110 {
+    char pad0[8]; StreamSlot_s73a110* mpSlots; StreamSlot_s73a110* mpSlotsEnd;
+    void AssignModel(SampledModel_s73a110* model);
+};
+struct EltArray_s73a110 {
+    int32_t mNumElts; uint8_t* mData; uint16_t mEltSize, mEltStride; void* mDataRC;
+    void Assign(const uint8_t* payload);
+};
+
+// ---- moved from match/slices/s00737b40: animation-group rebuild helpers ----
+struct ModelOuter_s7387f0 {
+    char pad0[8];
+    void* partBegin; void* partEnd; void* partCap;
+    int f14; int f18;
+    void* grpBegin; void* grpEnd; void* grpCap;
+    char pad28[0x14];
+};
+extern "C" void IndexAddFive(void* self, void* vec, int id);                 // slice IndexAdd5 0x0071ECC0
+extern "C" void IndexAddGroupAnim(void* self, void* vec, int a, int b, int c); // slice IndexAddGroup 0x0071EC20
+// C++ linkage (the slice defines PartInit in-file): assumed throwing under /EHsc, so the compiler emits
+// the SEH cleanup frame that unwinds the local IntVec destructor around the calls.
+void PartInitAnim(ModelOuter_s7387f0* self, int count, int* indices);        // slice PartInit 0x00738610
+extern "C" void EA_dealloc(void* p);                                        // 0x00F47380
+
+struct IntVec_s7387f0 {
+    int* begin; int* end; int* cap;
+    int alloc[2];
+    IntVec_s7387f0() : begin(0), end(0), cap(0) {}
+    ~IntVec_s7387f0() { if (begin && *(int*)((char*)begin - 4)) EA_dealloc(begin); }
+};
+
+// @ 0x007387F0
+void AddAnimGroupsA(ModelOuter_s7387f0* self)
+{
+    IntVec_s7387f0 v;
+    IndexAddFive(self, &v, 5);
+    IndexAddFive(self, &v, 6);
+    IndexAddFive(self, &v, 9);
+    IndexAddGroupAnim(self, &v, 9, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 10, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 11, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 12, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 13, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 16, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 17, 0, 0xe);
+    PartInitAnim(self, (int)(v.end - v.begin), v.begin);
+}
+
+// @ 0x00738900
+void AddAnimGroupsB(ModelOuter_s7387f0* self)
+{
+    IntVec_s7387f0 v;
+    IndexAddGroupAnim(self, &v, 3, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 0xe, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 4, 0, 0xe);
+    IndexAddGroupAnim(self, &v, 0xf, 0, 0xe);
+    PartInitAnim(self, (int)(v.end - v.begin), v.begin);
+}
+
+// @ 0x007389C0
+void ScatterGroup(GroupOuter_s389c0* self, int count)
+{
+    IntVec_s389c0 idx;
+    idx.begin = 0;
+    idx.end = 0;
+    idx.capacity = 0;
+
+    BuildGroupIndices(self, &idx, 10, 0, 0xe);
+
+    if (count < 2) {
+        ResetGroupStream(self, (int)(idx.end - idx.begin), idx.begin);
+        idx.release();
+        return;
+    }
+
+    const int nIdx = (int)(idx.end - idx.begin);
+    for (int gi = 0; gi < nIdx; ++gi) {
+        GroupEntry_s389c0* entry = (GroupEntry_s389c0*)((char*)self->entries + idx.begin[gi] * 0x20);
+        const int total = entry->total;
+        GroupStream_s389c0* st = &entry->stream;
+
+        if ((unsigned)(total - 1) >= 4 || count >= total)
+            continue;
+
+        void* ref = st->ref;
+        if (ref != 0)
+            (*(void (__thiscall**)(void*))*(void**)ref)(ref);
+
+        st->span = (short)(count * 4);
+        InitStream15(st);
+
+        const int rows = st->count;
+        for (int r = 0; r < rows; ++r) {
+            if (count >= total)
+                continue;
+
+            const unsigned short stride = st->stride;
+            float* src = (float*)((char*)st->data + r * stride);
+            int k = count;
+            for (; k < total; ++k) {
+                float* dst = (float*)((char*)st->data + r * stride + k * 4);
+                dst[-1] += src[k - count];
+            }
+        }
+
+        entry->total = total + (count - total);
+
+        if (ref != 0)
+            (*(void (__thiscall**)(void*, int))(*(void***)ref)[1])(ref, 1);
+    }
+
+    idx.release();
+}
+
+// ---- moved from match/slices/s007389c0: eastl::vector<0x8c-byte element>::operator= ----
+struct E8c_s738d10 { char d[0x8c]; };
+struct E8cGI_s738d10 {
+    E8c_s738d10* mpCurrent;
+    E8cGI_s738d10() : mpCurrent(0) {}
+    explicit E8cGI_s738d10(E8c_s738d10* p) : mpCurrent(p) {}
+};
+struct E8cNotTrivial_s738d10 {};
+struct E8cVec_s738d10 {
+    E8c_s738d10* mpBegin; E8c_s738d10* mpEnd; E8c_s738d10* mpCapacity;
+    E8c_s738d10* DoRealloc(unsigned n, E8c_s738d10* first, E8c_s738d10* last);
+    void DestroyRange(E8c_s738d10* first, E8c_s738d10* last);
+};
+extern "C" E8cGI_s738d10 E8cUninitCopyImpl(E8cGI_s738d10 first, E8cGI_s738d10 last,
+                                          E8cGI_s738d10 dest, E8cNotTrivial_s738d10 tag); // 0x0071F200
+extern "C" E8c_s738d10* E8cCopyRange(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest); // 0x0071F410
+
+static __forceinline E8c_s738d10* E8cUninitCopy(E8c_s738d10* first, E8c_s738d10* last, E8c_s738d10* dest)
+{
+    E8cNotTrivial_s738d10 tag;
+    const E8cGI_s738d10 i(E8cUninitCopyImpl(E8cGI_s738d10(first), E8cGI_s738d10(last), E8cGI_s738d10(dest), tag));
+    return i.mpCurrent;
+}
+
+template <class V>
+static __forceinline void E8cAssign(V* self, const V& x)
+{
+    if (&x != self) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+            E8c_s738d10* const pNewData = self->DoRealloc(n, x.mpBegin, x.mpEnd);
+            self->DestroyRange(self->mpBegin, self->mpEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                EASTL_allocator_deallocate(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpCapacity = self->mpBegin + n;
+        } else if (n > (unsigned)(self->mpEnd - self->mpBegin)) {
+            E8cCopyRange(x.mpBegin, x.mpBegin + (self->mpEnd - self->mpBegin), self->mpBegin);
+            E8cUninitCopy(x.mpBegin + (self->mpEnd - self->mpBegin), x.mpEnd, self->mpEnd);
+        } else {
+            E8c_s738d10* const position = E8cCopyRange(x.mpBegin, x.mpEnd, self->mpBegin);
+            self->DestroyRange(position, self->mpEnd);
+        }
+        self->mpEnd = self->mpBegin + n;
+    }
+}
+
+struct VecB_s738d10 {
+    char* begin; char* end; char* capacity;
+    VecB_s738d10& assign(const VecB_s738d10& x);
+};
+
+// @ 0x00738D10
+VecB_s738d10& VecB_s738d10::assign(const VecB_s738d10& x)
+{
+    E8cAssign((E8cVec_s738d10*)this, *(const E8cVec_s738d10*)&x);
+    return *this;
+}
+
+// ---- moved from match/slices/s007389c0: FourVecs::operator= ----
+struct SubVec_s738e50 {
+    void* begin; void* end; void* cap;
+    int alloc[2];
+    SubVec_s738e50& operator=(const SubVec_s738e50& x);
+};
+struct FourVecs_s738e50 {
+    char pad0[8];
+    SubVec_s738e50 m8;
+    SubVec_s738e50 m1c;
+    SubVec_s738e50 m30;
+    SubVec_s738e50 m44;
+    FourVecs_s738e50& operator=(const FourVecs_s738e50& x);
+};
+
+// @ 0x00738E50
+FourVecs_s738e50& FourVecs_s738e50::operator=(const FourVecs_s738e50& x)
+{
+    this->m8 = x.m8;
+    this->m1c = x.m1c;
+    this->m30 = x.m30;
+    this->m44 = x.m44;
+    return *this;
+}
+
+extern "C" const int g_140d4fc[]; // selector id table used by NormalizeGroup (0x0140d4fc)
+extern "C" const int g_140d518[]; // selector kind table used by NormalizeGroup (0x0140d518)
+
+// @ 0x00738E90
+void NormalizeGroup(void* param_1, void* param_2, void* param_3, GroupIn_s38e90* param_4)
+{
+    int sel[7];
+    SelectStreams(param_3, 7, &sel[0], g_140d4fc, 0, g_140d518, 0);
+
+    GroupIn_s38e90* g = param_4;
+
+    if (g->begin08 == g->end0c) {
+        VecAssign735dd0((char*)g + 8, 0, (char*)param_3 + 8);
+        VecAssign738d10((char*)g + 0x1c, 0, (char*)param_3 + 0x1c);
+        VecAssign715120((char*)g + 0x30, 0, (char*)param_3 + 0x30);
+        VecAssign735260((char*)g + 0x44, 0, (char*)param_3 + 0x44);
+
+        void*  entriesV = g->begin08;
+        int*   entries  = (int*)entriesV;
+        const int count = (int)(((char*)g->listsEnd - (char*)g->lists) / 0x8c);
+        for (int li = 0; li < count; ++li) {
+            IndexList_s38e90* list = (IndexList_s38e90*)((char*)g->lists + li * 0x8c);
+            int* p = list->begin;
+            while (p != list->end) {
+                const int type = entries[*(short*)p * 8];
+                if (type == 0xb || type == 0xc || type == 0xd ||
+                    type == 0xe || type == 0x10 || type == 0x11) {
+                    for (int* q = p + 1; q != list->end; ++q)
+                        q[-1] = q[0];
+                    list->end = (int*)((char*)list->end - 4);
+                } else {
+                    ++p;
+                }
+            }
+        }
+
+        if (sel[3] >= 0 && sel[0] >= 0)
+            ClearStream((char*)entriesV + sel[0] * 0x20 + 0x10);
+        if (sel[4] >= 0 && sel[1] >= 0)
+            ClearStream((char*)entriesV + sel[1] * 0x20 + 0x10);
+        if (sel[5] >= 0 && sel[2] >= 0)
+            ClearStream((char*)entriesV + sel[2] * 0x20 + 0x10);
+    }
+
+    MergeGroup(param_3, g, sel[0], sel[6], sel[3], 0xc, param_2, param_1);
+    MergeGroup(param_3, g, sel[1], sel[6], sel[4], 0xd, param_2, param_1);
+    MergeGroup(param_3, g, sel[2], sel[6], sel[5], 0xe, param_2, param_1);
+
+    NormalizeStream_s38e90((char*)g->begin08 + 0x10, sel[1]);
+    NormalizeStream_s38e90((char*)g->begin08 + 0x10, sel[2]);
+}
+
+// @ 0x007391F0
+void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
+{
+    char allocTag;
+
+    int nParts = parts->end - parts->begin;
+    int totalStreams = 0;
+    for (int i = 0; i < nParts; i++)
+        totalStreams += parts->begin[i]->streamsEnd - parts->begin[i]->streams;
+
+    PartStatArray_s391f0 stat(nParts, &allocTag);
+    {
+        int acc8 = 0, acc5 = 0, acc9 = 0;
+        int nP = parts->end - parts->begin;
+        PartStat_s391f0* st = stat.data;
+        for (int i = 0; i < nP; i++, st++) {
+            st->v5 = 0;
+            st->v8 = 0;
+            Part_s391f0* part = parts->begin[i];
+            int nS = part->streamsEnd - part->streams;
+            for (int k = 0; k < nS; k++) {
+                SrcStream_s391f0* src = &parts->begin[i]->streams[k];
+                if (FindStream(out, src->k0, src->k1, src->k2, 0xe) < 0) {
+                    OutStreamVec_s391f0* ov = &out->streams;
+                    int pos = 0;
+                    if ((int)((char*)ov->end - (char*)ov->begin) & 0xffffffe0) {
+                        OutStream_s391f0* e = ov->begin;
+                        do {
+                            if (e->k0 > src->k0) break;
+                            if (e->k0 == src->k0) {
+                                if (e->k1 > src->k1) break;
+                                if (e->k1 == src->k1 && e->k2 > src->k2) break;
+                            }
+                            pos++;
+                            e++;
+                        } while (pos < ov->end - ov->begin);
+                    }
+                    OutStream_s391f0 tmp;
+                    tmp.k0 = src->k0; tmp.k1 = src->k1; tmp.k2 = src->k2; tmp.k3 = src->type;
+                    tmp.payload.count = 0;
+                    tmp.payload.data = 0;
+                    tmp.payload.fmt = 0;
+                    tmp.payload.stride = 0;
+                    tmp.payload.ref = 0;
+                    ov->Insert(ov->begin + pos, &tmp);
+                    if (tmp.payload.ref) tmp.payload.ref->Release();
+                    ov->begin[pos].payload.fmt = (short)src->payload.fmt;
+                }
+                int type = src->type;
+                if (type == 8) {
+                    if (st->v8 == 0) st->v8 = src->payload.count;
+                } else if (type == 5) {
+                    if (st->v5 == 0) st->v5 = src->payload.count;
+                } else if (type == 9 && st->v9 == 0) {
+                    st->v9 = src->payload.count;
+                }
+            }
+            st->base8 = acc8;  acc8 += st->v8;
+            st->base5 = acc5;  acc5 += st->v5;
+            st->base9 = acc9;  acc9 += st->v9;
+        }
+    }
+
+    StreamPair_s391f0* map;
+    StreamPair_s391f0* mapEnd;
+    if (totalStreams) {
+        map = (StreamPair_s391f0*)SporeNew(totalStreams * 8, "Graphics", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    } else {
+        map = 0;
+    }
+    mapEnd = map + totalStreams;
+    {
+        StreamPair_s391f0* p = map;
+        for (int n = totalStreams; n != 0; n--, p++) {
+            if (p) { p->idx = 0; p->off = 0; }
+        }
+    }
+    {
+        int n = 0;
+        int nP = parts->end - parts->begin;
+        for (int i = 0; i < nP; i++) {
+            int nS = parts->begin[i]->streamsEnd - parts->begin[i]->streams;
+            for (int k = 0; k < nS; k++) {
+                SrcStream_s391f0* src = &parts->begin[i]->streams[k];
+                int idx = FindStream(out, src->k0, src->k1, src->k2, 0xe);
+                map[n].idx = idx;
+                map[n].off = out->streams.begin[idx].payload.count;
+                out->streams.begin[idx].payload.count += src->payload.count;
+                n++;
+            }
+        }
+    }
+
+    int totalBatches = 0;
+    for (int i = 0; i < nParts; i++) {
+        Part_s391f0* p = parts->begin[i];
+        totalBatches += (p->batchesEnd - p->batches);
+    }
+    BatchMapArray_s391f0 bmap(totalBatches, &allocTag);
+    {
+        int nP = parts->end - parts->begin;
+        int streamBase = 0;
+        int bi = 0;
+        for (int i = 0; i < nP; i++) {
+            int nB = parts->begin[i]->batchesEnd - parts->begin[i]->batches;
+            for (int j = 0; j < nB; j++, bi++) {
+                Batch_s391f0* b = &parts->begin[i]->batches[j];
+                IdVec_s391f0 ids;
+                ids.begin = ids.end = ids.buf;
+                ids.inlinePtr = ids.buf;
+                ids.cap = ids.buf + 6;
+                ids.DoAssign(b->ids.begin, b->ids.end, nP);
+                int nIds = ids.end - ids.begin;
+                for (int k = 0; k < nIds; k++)
+                    ids.begin[k].lo = (short)map[ids.begin[k].lo + streamBase].idx;
+                int ib = FindBatch(out, &ids);
+                if (ib < 0) {
+                    ib = out->batches.end - out->batches.begin;
+                    {
+                        Batch_s391f0 tmp;
+                        out->batches.PushBack(&tmp);
+                    }
+                    Batch_s391f0* nb = out->batches.end - 1;
+                    nb->count = 0;
+                    IdVec_s391f0* dst = &nb->ids;
+                    if (dst != &ids) {
+                        dst->end = dst->begin;
+                        dst->DoAssign(ids.begin, ids.end, nP);
+                    }
+                    nb->verts.Resize(ids.end - ids.begin);
+                    int m = dst->end - dst->begin;
+                    for (int k = 0; k < m; k++) dst->begin[k].hi = (short)k;
+                }
+                Batch_s391f0* d = &out->batches.begin[ib];
+                BatchMap_s391f0* bm = &bmap.begin[bi];
+                bm->outIdx = ib;
+                bm->count = d->count;
+                d->count += b->count;
+                bm->ResizeRemap(b->ids.end - b->ids.begin);
+                int nI = b->ids.end - b->ids.begin;
+                for (int k = 0; k < nI; k++)
+                    bm->remap.begin[k] = map[b->ids.begin[k].lo + streamBase].off;
+                bm->off = d->base;
+                d->base += b->base;
+                bm->off2 = bm->count;
+            }
+            streamBase += parts->begin[i]->streamsEnd - parts->begin[i]->streams;
+        }
+    }
+
+    {
+        int nS = out->streams.end - out->streams.begin;
+        for (int i = 0; i < nS; i++) Finalize(&out->streams.begin[i].payload);
+        int nB = out->batches.end - out->batches.begin;
+        for (int i = 0; i < nB; i++) {
+            Batch_s391f0* b = &out->batches.begin[i];
+            b->fmt = (b->count & 0xffff0000) ? 4 : 2;
+            Finalize(b);
+            int nI = b->ids.end - b->ids.begin;
+            for (int k = 0; k < nI; k++) {
+                VertEntry_s391f0* entry = b->verts.begin + b->ids.begin[k].hi;
+                entry->count = b->count;
+                entry->fmt = (out->streams.begin[b->ids.begin[k].lo].payload.count & 0xffff0000) ? 4 : 2;
+                Finalize(b->verts.begin + b->ids.begin[k].hi);
+            }
+        }
+    }
+
+    {
+        int nP = parts->end - parts->begin;
+        int n = 0;
+        PartStat_s391f0* st = stat.data;
+        for (int i = 0; i < nP; i++, st++) {
+            int nS = parts->begin[i]->streamsEnd - parts->begin[i]->streams;
+            int streamBase = n;
+            for (int k = 0; k < nS; k++, n++) {
+                Payload_s391f0* src = &parts->begin[i]->streams[k].payload;
+                if (map[n].idx < 0) continue;
+                OutStream_s391f0* dst = &out->streams.begin[map[n].idx];
+                CopyPayload(src, &dst->payload, map[n].off);
+                if (st->base5 > 0 && dst->k0 == 9) {
+                    FixupIndices(dst, st->base5 * 3, map[n].off, src->count + map[n].off);
+                } else if (dst->k2 == 0x10) {
+                    int first = map[n].off;
+                    int last = src->count + first;
+                    for (int v = first; v < last; v++) {
+                        char* vert = dst->payload.data + dst->payload.stride * v;
+                        *(int*)(vert + 8) += st->base8;
+                        *(int*)(vert + 0x10) += st->base5;
+                        *(int*)(vert + 0x18) += st->base9;
+                        if (*(int*)(vert + 4) == 0) *(int*)(vert + 4) = st->v8;
+                        if (*(int*)(vert + 0xc) == 0) *(int*)(vert + 0xc) = st->v5;
+                        if (*(int*)(vert + 0x14) == 0) *(int*)(vert + 0x14) = st->v9;
+                    }
+                }
+            }
+            (void)streamBase;
+        }
+    }
+
+    {
+        int nP = parts->end - parts->begin;
+        int bi = 0;
+        for (int i = 0; i < nP; i++) {
+            int nB = parts->begin[i]->batchesEnd - parts->begin[i]->batches;
+            for (int j = 0; j < nB; j++, bi++) {
+                Batch_s391f0* sb = &parts->begin[i]->batches[j];
+                BatchMap_s391f0* bm = &bmap.begin[bi];
+                if (bm->outIdx < 0) continue;
+                Batch_s391f0* db = &out->batches.begin[bm->outIdx];
+                if (sb->kind == 0) CopyBatchA(sb->count, db, bm->off, bm->off2);
+                else CopyBatchB(sb, db, bm->off, bm->off2);
+                int nI = sb->ids.end - sb->ids.begin;
+                if (sb->verts.begin == sb->verts.end) {
+                    for (int k = 0; k < nI; k++)
+                        CopyBatchA(sb->count, db->verts.begin + db->ids.begin[k].hi,
+                                   bm->count, bm->remap.begin[k]);
+                } else {
+                    for (int k = 0; k < nI; k++)
+                        CopyBatchB(sb->verts.begin + sb->ids.begin[k].hi,
+                                   db->verts.begin + db->ids.begin[k].hi,
+                                   bm->count, bm->remap.begin[k]);
+                }
+            }
+        }
+    }
+
+    {
+        int nP = parts->end - parts->begin;
+        int batchBase = 0;
+        int indexBase = 0;
+        PartStat_s391f0* st = stat.data;
+        for (int i = 0; i < nP; i++, st++) {
+            Part_s391f0* part = parts->begin[i];
+            int nR = part->rangesEnd - part->ranges;
+            int maxIdx = -1;
+            for (int r = 0; r < nR; r++) {
+                Range_s391f0* src = &parts->begin[i]->ranges[r];
+                Range_s391f0 tmp;
+                tmp.a = src->a;
+                tmp.e = src->e;
+                BatchMap_s391f0* bm = &bmap.begin[src->b + batchBase];
+                if (bm->outIdx >= 0) {
+                    tmp.b = bm->outIdx;
+                    tmp.c = src->c + bm->off;
+                    tmp.d = src->d + bm->off;
+                    maxIdx = imax_s391f0(maxIdx, src->e);
+                    tmp.e = src->e + indexBase;
+                    OutRangeVec_s391f0* rv = &out->ranges;
+                    if (rv->end < rv->cap) {
+                        Range_s391f0* p = rv->end++;
+                        if (p) *p = tmp;
+                    } else {
+                        rv->DoInsertValue(rv->end, &tmp);
+                    }
+                }
+            }
+            batchBase += parts->begin[i]->batchesEnd - parts->begin[i]->batches;
+            if (st->v8 == 0) indexBase += maxIdx + 1;
+            else indexBase += st->v8;
+        }
+    }
+}
+
+// @ 0x0073A110
+bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s73a110* buffers)
+{
+    int out[5];
+    const int ids[5]   = { 1, 2, 3, 9, 10 };
+    const int kinds[5] = { 3, 0, 0, 0, 0 };
+    SelectStreams(model, 5, out, ids, 0, kinds, 0);
+
+    if (out[0] < 0 || out[3] < 0)
+        return false;
+
+    StreamSlot_s73a110* modelSlots = model->mpSlots;
+    EltArray_s73a110*   selected0  = (EltArray_s73a110*)(modelSlots[out[0]].mPayload);
+
+    EltArray_s73a110 a = { 0, 0, 0, 0, 0 };
+    EltArray_s73a110 b = { 0, 0, 0, 0, 0 };
+    EltArray_s73a110 c = { 0, 0, 0, 0, 0 };
+    EltArray_s73a110 d = { 0, 0, 0, 0, 0 };
+    EltArray_s73a110 e = { 0, 0, 0, 0, 0 };
+    if (out[1] >= 0)
+        a.Assign(modelSlots[out[1]].mPayload);
+    if (out[2] >= 0)
+        b.Assign(modelSlots[out[2]].mPayload);
+
+    if (buffers->mpSlots == buffers->mpSlotsEnd) {
+        buffers->AssignModel(model);
+        CopySlot15((const uint8_t*)selected0, buffers->mpSlots[out[0]].mPayload);
+        if (out[1] >= 0)
+            CopySlot15((const uint8_t*)&a, buffers->mpSlots[out[1]].mPayload);
+        if (out[2] >= 0)
+            CopySlot15((const uint8_t*)&b, buffers->mpSlots[out[2]].mPayload);
+    }
+
+    StreamSlot_s73a110* bufferSlots = buffers->mpSlots;
+    EltArray_s73a110* selected3 = (EltArray_s73a110*)(bufferSlots[out[0]].mPayload);
+    if (out[1] >= 0)
+        c.Assign(bufferSlots[out[1]].mPayload);
+    if (out[2] >= 0)
+        d.Assign(bufferSlots[out[2]].mPayload);
+
+    int selector = 1;
+    if (out[4] >= 0) {
+        e.Assign(modelSlots[out[4]].mPayload);
+        int fmt = modelSlots[out[4]].mSelector;
+        if ((unsigned)(fmt - 1) <= 3)
+            selector = fmt;
+        else if (fmt == 10)
+            selector = 4;
+    }
+
+    UpdateStreamSet((uint32_t)selector, modelSlots[out[3]].mSelector,
+                    (EltArray_s73a110*)modelSlots[out[3]].mPayload, &e, selected0,
+                    selected3, &a, &c, &b, &d, verts);
+    return true;
+}
+
 // @ 0x0073a4b0
 void QuadricVectorResize(void* self, uint32_t n)
 {

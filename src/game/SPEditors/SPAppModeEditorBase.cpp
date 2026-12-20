@@ -2324,7 +2324,61 @@ struct cEditorLaunchData_0057_94b0 {
     cEditorLaunchData_0057_94b0();                // 0x005a9080
 };
 
-void cAppModeEditorBase_s0057_94b0::SwitchToEditorCamera() {}
+// @ 0x005798f0
+struct IRefCounted_s005798f0 { virtual void AddRef(); virtual void Release(); };
+struct IPropManager_s005798f0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual void SetCameraProps(void* props);      // +0x2c
+};
+IPropManager_s005798f0* PropertyManager_s005798f0();  // 0x0067de30
+extern int g_cameraPropGroup_s005798f0;               // 0x0150cdd4
+bool GetPropertyAsKeyInstance_s005798f0(IRefCounted_s005798f0* list, uint32_t id, uint32_t* out);  // 0x006a12a0
+struct ICameraMgr_s005798f0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void SetKey(uint32_t key);             // +0x34
+};
+struct IAppCam_s005798f0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual ICameraMgr_s005798f0* GetCameraMgr();    // +0x50
+};
+IAppCam_s005798f0* AppCam_s005798f0();              // 0x0067dd10
+typedef void (__thiscall *VFnSet_s005798f0)(void*, void*);
+typedef void* (__thiscall *VFnLoad_s005798f0)(void*, int, void**);
+void cAppModeEditorBase_s0057_94b0::SwitchToEditorCamera()
+{
+    IRefCounted_s005798f0** slot = (IRefCounted_s005798f0**)((char*)this + 0x24);
+    if (*slot) {
+        IRefCounted_s005798f0* old = *slot;
+        *slot = 0;
+        old->Release();
+    }
+    IPropManager_s005798f0* pm = PropertyManager_s005798f0();
+    if (*slot) {
+        IRefCounted_s005798f0* old = *slot;
+        *slot = 0;
+        old->Release();
+    }
+    void* r = ((VFnLoad_s005798f0)(*(void***)this)[0x44 / 4])(this, g_cameraPropGroup_s005798f0, (void**)slot);
+    void** pvt = *(void***)pm;
+    ((VFnSet_s005798f0)pvt[0x2c / 4])(pm, r);
+    IRefCounted_s005798f0* list = *slot;
+    if (list) {
+        uint32_t key;
+        if (GetPropertyAsKeyInstance_s005798f0(list, 0x300db745, &key)) {
+            if (AppCam_s005798f0()) {
+                if (AppCam_s005798f0()->GetCameraMgr())
+                    AppCam_s005798f0()->GetCameraMgr()->SetKey(key);
+            }
+        }
+    }
+}
 void cAppModeEditorBase_s0057_94b0::SavePreferenceSomething() {}
 bool cAppModeEditorBase_s0057_94b0::SomeFinder() { return false; }
 void cAppModeEditorBase_s0057_94b0::CheatCommand(void*) {}
@@ -5962,6 +6016,8 @@ public:
     char pad[0x1000];
 
     void FUN_00589ce0(const wchar_t* path);              // 0x00589ce0
+    void FUN_00572220(void* model);                      // 0x00572220
+    void FUN_0057bfb0();                                 // 0x0057bfb0
     void LoadModelInternal(void* model);                  // 0x0058a1e0
     void LoadModel(int mode, int a, int b);               // 0x0058a350
     void Undo(char postMsg, char isRedoFlag);             // 0x0058a5a0
@@ -15588,6 +15644,61 @@ void SP::cAppModeEditorBase_s0058_9ce0::FUN_00589ce0(const wchar_t* path)
     }
 }
 
+// ---- items of slice s00589ce0 (LoadModelInternal helpers) begin
+struct ModelHook_s0058a1e0 { void FUN_004ae0f0(); };   // 0x004AE0F0
+struct PaintTheme_s0058a1e0 { void ReadFromAsset(void* model); };   // 0x004B2800
+// ---- items of slice s00589ce0 (LoadModelInternal helpers) end
+
+// @ 0x0058a1e0
+float __cdecl CalculateModelSize_0058a1e0(void* model);   // 0x0048ca10
+int   __cdecl CountModelParts_0058a1e0(void* model);      // 0x0048cc20
+void  __cdecl PlayEditorSound_0058a1e0(uint a, uint b, float v, int z);   // 0x00435f40
+void SP::cAppModeEditorBase_s0058_9ce0::LoadModelInternal(void* model)
+{
+    uint8_t saveable = 0;
+    if (model) {
+        FUN_00572220(model);
+        PrepareAppForNewModel(model);
+        ((EditorUIEx*)M(void*, 0x78))->FUN_005dd1d0();
+        ModelMem* m = M(ModelMem*, 0x98);
+        uint val = m->f58;
+        uint* f = M(uint*, 0x334);
+        uint* l = M(uint*, 0x338);
+        uint* p = f;
+        for (; p != l && *p != val; ++p) {}
+        if (p == l && (size_t)(l - f) == 1) {
+            if ((uintptr_t)l & 0x100) saveable = 1;
+            else if ((uintptr_t)l & 0x200) saveable = 1;
+            else saveable = 1;
+            m->f58 = *f;
+            M(uint8_t, 0x4b0) = 0;
+        }
+        if (M(uint8_t, 0x20e)) {
+            float sz = CalculateModelSize_0058a1e0(M(void*, 0x98));
+            PlayEditorSound_0058a1e0(0x1d6253c0, 0xdef22b96, sz, 0);
+            if (M(uint8_t, 0x20e)) {
+                int cnt = CountModelParts_0058a1e0(M(void*, 0x98));
+                PlayEditorSound_0058a1e0(0x1d6253c0, 0x5ee38119, (float)cnt, 0);
+            }
+        }
+        ((ModelHook_s0058a1e0*)M(void*, 0x98))->FUN_004ae0f0();
+        ResetEconomy();
+        char* ld = M(char*, 0x1cc);
+        if (ld && ld[0x64]) FUN_0057bfb0();
+        InitializeUndoList();
+        if (M(void*, 0x2a0)) ((PaintTheme_s0058a1e0*)M(void*, 0x2a0))->ReadFromAsset(M(void*, 0x98));
+    }
+    if (sAppProperties_s0058_9ce0->GetDescription(0x677d3ea)) {
+        ModelMem* m = M(ModelMem*, 0x98);
+        if (m->f58 == 0xdfad9f51 && M(uint, 0x2a8) == 0x2b978c46) {
+            m->f58 = 0x9ea3031a;
+            saveable = 1;
+        }
+    }
+    M(uint8_t, 0x4b3) = saveable;
+    ((EditorUIEx*)M(void*, 0x78))->UpdateUIBasedOnModelSaveability();
+}
+
 // @ 0x0058a350
 void SP::cAppModeEditorBase_s0058_9ce0::LoadModel(int mode, int a, int b)
 {
@@ -15752,6 +15863,61 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         if (ls) ls->Release();
     }
     if (M(void*, 0x78)) ((EditorUI_s0058_9ce0*)M(void*, 0x78))->EnableUndoButton(M(int, 0x188) != 1);
+}
+
+// @ 0x0058a950
+void SP::cAppModeEditorBase_s0058_9ce0::Redo()
+{
+    int count = (M(int, 0x178) - M(int, 0x174)) >> 2;
+    if (M(int, 0x188) < count) {
+        int i = ++M(int, 0x188);
+        LocalState* ls = ((LocalState**)M(void*, 0x160))[i - 1];
+        if (ls) ls->AddRef();
+
+        {
+        NameProvider_s0058_9ce0* np = (NameProvider_s0058_9ce0*)((char*)this + 0xc);
+        WStr s1(np->GetA());
+        WStr s2(np->GetB());
+        WStr s3(np->GetC());
+        uint8_t savedFlag = M(uint8_t, 0x4b4);
+        UndoEntry* entry = ((UndoEntry**)M(void*, 0x174))[M(int, 0x188) - 1];
+        if (entry) entry->AddRef();
+
+        void* rawRes = operator new[](0xe0, "Editor", 0, 0, 0, 0);
+        EditorResource* res = rawRes ? ((EditorResource*)rawRes)->Init() : 0;
+        if (res) res->mRefCount++;
+        res->CopyFrom(entry);
+        ModelMem* mm = M(ModelMem*, 0x98);
+        res->mKey = mm->key;
+        PrepareAppForNewModel(res);
+
+        np->SetA(s1.mb);
+        np->SetB(s2.mb);
+        np->SetC(s3.mb);
+        M(uint8_t, 0x4b4) = savedFlag;
+        SetLocalState(ls);
+
+        UndoEntry* e2 = ((UndoEntry**)M(void*, 0x174))[M(int, 0x188) - 1];
+        if (e2) e2->AddRef();
+        Out16 tmp;
+        uint mt = ((ModelObj*)M(void*, 0x98))->GetModelThing();
+        Out16* r = SomeSetup(&tmp, e2, mt, 1);
+        M(uint, 0x48) = r->w[0];
+        M(uint, 0x4c) = r->w[1];
+        M(uint, 0x50) = r->w[2];
+        M(uint, 0x54) = r->w[3];
+        ((EditorUI_s0058_9ce0*)M(void*, 0x78))->UpdateUIBasedOnModelSaveability();
+        if (M(void*, 0x78)) ((EditorUI_s0058_9ce0*)M(void*, 0x78))->EnableUndoButton(true);
+        if (e2) e2->Release();
+        RcRelease_s0058_9ce0(res);
+        if (entry) entry->Release();
+        }
+        if (ls) ls->Release();
+    }
+    if (M(void*, 0x78)) {
+        int cnt = (M(int, 0x178) - M(int, 0x174)) >> 2;
+        ((EditorUI_s0058_9ce0*)M(void*, 0x78))->EnableRedoButton(M(int, 0x188) != cnt);
+    }
 }
 
 // @ 0x0058ac10
@@ -17610,3 +17776,157 @@ bool __fastcall cAppModeEditorBase_Redo(cStarManager* self)
         operator delete[](const_cast<wchar_t*>(buffer));
     return ok;
 }
+
+// ---- items of slice s01244f50 (/O2) begin
+// Reflection field descriptors for the editor's serializable variables.
+struct FieldDesc_s01277f40 {
+    const char* name;     // +0x00
+    uint32_t    hash;     // +0x04
+    uint32_t    editorId; // +0x08
+    uint32_t    pad0c;    // +0x0c
+    uint32_t    pad10;    // +0x10
+    uint32_t    pad14;    // +0x14
+    uint32_t    zero0;    // +0x18
+    uint32_t    zero1;    // +0x1c
+    uint32_t    offset;   // +0x20
+    void*       f24;      // +0x24
+    void*       f28;      // +0x28
+    void*       f2c;      // +0x2c
+    void*       f30;      // +0x30
+    void*       f34;      // +0x34
+    void*       f38;      // +0x38
+};
+void FUN_00692ca0();   // 0x00692ca0
+void FUN_00572810();   // 0x00572810
+void FUN_00572840();   // 0x00572840
+void FUN_00692ff0();   // 0x00692ff0
+void FUN_00694ee0();   // 0x00694ee0
+void FUN_0057cde0();   // 0x0057cde0
+void FUN_00b1fbf0();   // 0x00b1fbf0
+void FUN_00b1fbf0_i(); // 0x00b1fbf0 (folded alias)
+void FUN_005767f0();   // 0x005767f0
+void FUN_00c2e4e0();   // 0x00c2e4e0
+void FUN_00692fb0();   // 0x00692fb0
+void FUN_0057efa0();   // 0x0057efa0
+void FUN_00576880();   // 0x00576880
+void FUN_00572880();   // 0x00572880
+extern "C" FieldDesc_s01277f40 g_150d100[8];   // 0x0150d100
+
+// @ 0x01277f40
+void init_150d100()
+{
+    FieldDesc_s01277f40 r;
+
+    r.name     = "mNumEditorEntries";
+    r.hash     = 0x5344d71;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00572810;
+    r.f28      = (void*)&FUN_00572840;
+    r.f2c      = (void*)&FUN_00692ff0;
+    r.f30      = (void*)&FUN_00694ee0;
+    r.f34      = (void*)&FUN_00b1fbf0_i;
+    r.f38      = (void*)&FUN_0057cde0;
+    r.editorId = 0x4ec;
+    g_150d100[0] = r;
+
+    r.name     = "mActionStatus";
+    r.hash     = 0x5344d70;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x4d8;
+    g_150d100[1] = r;
+
+    r.name     = "mNumEditorEntriesByEditor";
+    r.hash     = 0x63bdb1a;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00576880;
+    r.f28      = (void*)&FUN_00572880;
+    r.f2c      = (void*)&FUN_00692ff0;
+    r.f30      = (void*)&FUN_00694ee0;
+    r.f34      = (void*)&FUN_00b1fbf0_i;
+    r.f38      = (void*)&FUN_0057cde0;
+    r.editorId = 0x4f0;
+    g_150d100[2] = r;
+
+    r.name     = "mActionStatusByEditor [kEditorTypeCell]";
+    r.hash     = 0x63bdb1b;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x508;
+    g_150d100[3] = r;
+
+    r.name     = "mActionStatusByEditor [kEditorTypeCreature]";
+    r.hash     = 0x63bdb1c;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x51c;
+    g_150d100[4] = r;
+
+    r.name     = "mActionStatusByEditor [kEditorTypeBuilding]";
+    r.hash     = 0x63bdb1d;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x530;
+    g_150d100[5] = r;
+
+    r.name     = "mActionStatusByEditor [kEditorTypeVehicle]";
+    r.hash     = 0x63bdb1e;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x544;
+    g_150d100[6] = r;
+
+    r.name     = "mActionStatusByEditor [kEditorTypeAccessories]";
+    r.hash     = 0x63bdb1f;
+    r.zero0    = 0;
+    r.zero1    = 0;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x558;
+    g_150d100[7] = r;
+}
+// ---- items of slice s01244f50 (/O2) end
