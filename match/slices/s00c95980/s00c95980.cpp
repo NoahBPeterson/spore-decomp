@@ -278,15 +278,6 @@ void cTribe::RemoveCreature(void* pCreature, uchar bRemove) {
 }
 
 // ===========================================================================
-// 0x00c96150  cTribe::AddTool_6150
-// ===========================================================================
-// @ 0x00c96150
-bool cTribe::AddTool_6150(void* pTool) {
-    (void)pTool;
-    return mpTools_2d4 != 0;
-}
-
-// ===========================================================================
 // 0x00c962b0  cTribe::UpdateHut_62b0
 // ===========================================================================
 // @ 0x00c962b0
@@ -762,3 +753,99 @@ Tool* Tribe::CreateTool(int nToolType)
     return pTool;
 }
 }  // namespace port_00c95fe0
+
+// ---------------------------------------------------------------------------
+// 0x00c96150: the same code as 0x00c96150, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c96150 {
+void __cdecl FreeArray(void* p);                                    // 0x00f47380
+inline void* operator new(unsigned, void* p) { return p; }
+struct Tool {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int GetGroup();                                                 // 0x00c9d110
+};
+struct ToolPtr {
+    Tool* mpObject;
+    ToolPtr(Tool* p) : mpObject(p)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ToolPtr(const ToolPtr& x) : mpObject(x.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~ToolPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct ToolVector {
+    ToolPtr*    mpBegin;
+    ToolPtr*    mpEnd;
+    ToolPtr*    mpCapacity;
+    const char* mpName;
+    int         mnFlags;
+    ToolVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ToolVector()
+    {
+        ToolPtr* const last = mpEnd;
+        for (ToolPtr* p = mpBegin; p < last; ++p)
+            p->~ToolPtr();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FreeArray(mpBegin);
+    }
+    __declspec(noalias) void DoInsertValue(ToolPtr* position, const ToolPtr& x);        // 0x00aea5d0
+    void push_back(const ToolPtr& x)
+    {
+        if (mpEnd < mpCapacity) {
+            ToolPtr* const p = mpEnd++;
+            if (p)
+                new (p) ToolPtr(x);
+        } else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct Random {
+    int GetInt(int nLimit);                                         // 0x00a68fb0
+};
+extern Random gRandom;                                              // 0x01601760
+struct ToolInfo {
+    int mnData00[4];
+    int mnGroup;                        // +0x10
+};
+ToolInfo* __cdecl GetToolInfo(int nKind);                           // 0x00c9cec0
+struct Tribe {
+    char   mPad00[0x36c];
+    Tool** mpFirst;                     // +0x36c
+    Tool** mpLast;                      // +0x370
+    Tool* FindTool(int nKind);                                      // 0x00c8f6e0
+    Tool* PickTool(int nKind);
+};
+
+// @ 0x00c96150
+Tool* Tribe::PickTool(int nKind)
+{
+    Tool* pResult = 0;
+    const int nGroup = GetToolInfo(nKind)->mnGroup;
+    if (nGroup != 1 && nGroup != 2) {
+        if (nKind == 7)
+            return FindTool(8);
+        if (nKind == 8)
+            return FindTool(7);
+    } else {
+        ToolVector tools;
+        for (Tool** it = mpFirst; it != mpLast; ++it) {
+            Tool* const p = *it;
+            if (nGroup == p->GetGroup())
+                tools.push_back(ToolPtr(p));
+        }
+        const int nCount = (int)(tools.mpEnd - tools.mpBegin);
+        pResult = nCount > 0 ? tools.mpBegin[gRandom.GetInt(nCount)].mpObject : 0;
+    }
+    return pResult;
+}
+}  // namespace port_00c96150
