@@ -3208,9 +3208,10 @@ struct Blk_s0044_bcf0 {
 
     Blk_s0044_bcf0* Child() { return m3e0; }
     bool GetFlag(unsigned int n) const {
+        unsigned int w;   // declared before r: the unoptimized build gives it the higher stack slot
         bool r;
         if (n < 60u) {
-            unsigned int w = mFlags[n / 32];
+            w = mFlags[n / 32];
             r = (w & (1u << (n % 32))) != 0;
         } else {
             r = false;

@@ -4,5 +4,4 @@
 0043d240  233  F3d240 - model-transform branch approximated (transform compose omitted)
 0043fc20  371   F3fc20 - transform/euler chain (FUN_004adb40/00/00) approximated
 0044bcf0  -  incomplete skeleton (826-byte /Od method)
-0044c0e0  -  incomplete skeleton (386-byte /Od method)
 0044c270  -  incomplete skeleton (470-byte /Od method)
