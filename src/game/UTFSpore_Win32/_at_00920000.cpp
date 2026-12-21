@@ -2263,7 +2263,7 @@ int FUN_009267f0(uint32 v)
 }
 
 // interned-string pool
-extern "C" uint32 __fastcall FUN_00926190(void* self, int, const char* s);    // 0x00926190
+extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190
 extern "C" void   FUN_011e0744(void* dst, const char* s, uint32 count);       // 0x011e0744
 extern "C" char   DAT_013ec47c;                                                // 0x013ec47c
 extern "C" void*  FUN_006abeb0(uint32 size);                                  // 0x006abeb0
@@ -2297,7 +2297,7 @@ void* StringPool::Intern(const char* s)
         return 0;
     if (s[0] == '\0')
         return &DAT_013ec47c;
-    uint32 hash = FUN_00926190(this, 0, s);
+    uint32 hash = FUN_00926190(s);
     uint32 len = 0;
     do {
         ++len;
@@ -2311,7 +2311,7 @@ void* StringPool::Intern(const char* s)
     StrNode* node = *slot;
     StrNode* found = 0;
     while (node != 0) {
-        if (node->mHash == hash && Equals(s, (const char*)node->mpStr, len)) {
+        if (hash == node->mHash && Equals(s, (const char*)node->mpStr, len)) {
             found = node;
             break;
         }

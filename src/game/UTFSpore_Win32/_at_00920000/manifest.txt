@@ -87,3 +87,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00929450@BigFile_s00928b00@mig_00928b00@@QAEXXZ  00929450  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ??0CommandLine_s0092abb0@mig_0092abb0@@QAE@XZ  0092b1d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Reset0@FileWatcher_s0092f220@mig_0092f220@@QAEPAFXZ  0092fcc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Intern@StringPool@Allocator@EA@@QAEPAXPBD@Z  00926460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
