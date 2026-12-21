@@ -2049,52 +2049,60 @@ uint32_t CNode_s00ec30e0::Compare(Holder_s00ec30e0* a, Holder_s00ec30e0* b, bool
     char* pb = (char*)QueryInterface_ec30e0(b, 0x13d55dc8);
     int va = pa ? VC0_ec30e0(pa, 0x9c) : 0;
     int vb = pb ? VC0_ec30e0(pb, 0x9c) : 0;
-    if (va == 0)
-        return vb != 0;
-    if (vb == 0)
-        return 0xffffffff;
-    switch (key) {
-    case 0x190e18aa: {
-        float x = 0.0f;
-        float y = 0.0f;
-        char ca = ((PropBag_s00ec30e0*)va)->GetFloat(0x190e18aa, &x);
-        char cb = ((PropBag_s00ec30e0*)vb)->GetFloat(key, &y);
-        if (ca) {
-            if (!cb)
-                return 0xffffffff;
-            if (!ascending) {
-                if (x == y)
-                    return 0;
-                return x <= y ? 1 : 0xffffffff;
-            }
-            if (x == y)
+    if (va != 0) {
+        if (vb != 0) {
+            switch ((int)key) {
+            default:
                 return 0;
-            return x < y ? 0xffffffff : 1;
-        }
-        return cb != 0;
-    }
-    case 0x11576eea:
-    case 0x35c95bc4:
-    case 0x5bd7a6a4: {
-        int x = 0;
-        int y = 0;
-        char ca = ((PropBag_s00ec30e0*)va)->GetInt32(key, &x);
-        char cb = ((PropBag_s00ec30e0*)vb)->GetInt32(key, &y);
-        if (ca) {
-            if (!cb)
-                return 0xffffffff;
-            if (!ascending) {
-                if (x != y)
-                    return x <= y ? 0xffffffff : 1;
-            } else if (x != y) {
-                return y <= x ? 0xffffffff : 1;
+            case 0x190e18aa: {
+                float x = 0.0f;
+                float y = 0.0f;
+                char ca = ((PropBag_s00ec30e0*)va)->GetFloat(0x190e18aa, &x);
+                char cb = ((PropBag_s00ec30e0*)vb)->GetFloat(key, &y);
+                if (ca) {
+                    if (cb) {
+                        if (ascending) {
+                            if (x == y)
+                                return 0;
+                            if (x < y)
+                                return 0xffffffff;
+                            return 1;
+                        }
+                        if (x == y)
+                            return 0;
+                        return x > y ? 0xffffffff : 1;
+                    }
+                    return 0xffffffff;
+                }
+                return cb != 0;
+            }
+            case 0x11576eea:
+            case 0x35c95bc4:
+            case 0x5bd7a6a4: {
+                int x = 0;
+                int y = 0;
+                char ca = ((PropBag_s00ec30e0*)va)->GetInt32(key, &x);
+                char cb = ((PropBag_s00ec30e0*)vb)->GetInt32(key, &y);
+                if (ca) {
+                    if (!cb)
+                        return 0xffffffff;
+                    if (ascending) {
+                        if (x == y)
+                            return 0;
+                        return x >= y ? 1 : 0xffffffff;
+                    }
+                    if (x == y)
+                        return 0;
+                    return x <= y ? 1 : 0xffffffff;
+                }
+                return cb != 0;
+            }
             }
             return 0;
         }
-        return cb != 0;
+        return 0xffffffff;
     }
-    }
-    return 0;
+    return vb != 0;
 }
 
 // ---------------------------------------------------------------- s00ec40b0
