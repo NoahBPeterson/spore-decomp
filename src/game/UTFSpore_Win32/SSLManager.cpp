@@ -812,6 +812,9 @@ void* __fastcall SSLManager_DeletingDtor(EA::SSL::SSLManager* self, int, char fl
     return self;
 }
 
+// The certificate verify callback: returns its first argument (the linker folded it with the other identity functions).
+int __cdecl VerifyCallback_00e4a9c0(int preverifyOk, void* storeContext);   // 0x00e4a9c0
+
 // @ 0x0094fed0
 bool EA::SSL::SSLManager::Init()
 {
@@ -823,7 +826,8 @@ bool EA::SSL::SSLManager::Init()
         if (p != 0) {
             *(void**)p = (void*)g_143ff24;
             p->mpSSLManager = this;
-        }
+        } else
+            p = 0;
         mpFileSystemDefault = p;
         mpFileSystem = p;
     }
@@ -846,21 +850,26 @@ bool EA::SSL::SSLManager::Init()
     void* ctx = mpDriverContext;
     if (ctx == 0) {
         void* t;
-        if (mMode == kModeClient)
+        switch (mMode) {
+        case kModeClient:
             t = SSLv23_client_method();
-        else if (mMode == kModeServer)
+            break;
+        case kModeServer:
             t = SSLv23_server_method();
-        else
+            break;
+        default:
             t = SSLv23_method();
+            break;
+        }
         ctx = SSL_CTX_new((SSL_METHOD*)t);
     }
     if (ctx != 0) {
         mpDriverContext = ctx;
         if (mMode == kModeServer || mMode == kModeGeneric) {
-            SSL_CTX_set_verify(ctx, 1, (void*)0x00E4A9C0);
-            SSL_CTX_set_tmp_dh_callback(ctx, (void*)0x0094EB70);
+            SSL_CTX_set_verify(ctx, 1, (void*)VerifyCallback_00e4a9c0);
+            SSL_CTX_set_tmp_dh_callback(ctx, (void*)tmp_dh_callback);
         } else {
-            SSL_CTX_set_verify(ctx, 3, (void*)0x00E4A9C0);
+            SSL_CTX_set_verify(ctx, 3, (void*)VerifyCallback_00e4a9c0);
         }
         SSL_CTX_set_purpose(ctx, 4);
         SSL_CTX_ctrl(ctx, 0x20, 0x1100fff, 0);
