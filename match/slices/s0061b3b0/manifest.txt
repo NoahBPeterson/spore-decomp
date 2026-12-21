@@ -1,2 +1,3 @@
 # byte-exact functions
 slices/s0061b3b0/s0061b3b0.cpp  ?Destroy@cContentValidationTransaction@Pollen@SP@@QAEXXZ  0061bf50  /O2 /MD /Gy /TP /arch:SSE
+slices/s0061b3b0/s0061b3b0.cpp  ??4?$sp_vector@UItem@eastl_0061c070@@@eastl_0061c070@@QAEAAV01@ABV01@@Z  0061c070  /O2 /MD /Gy /TP /arch:SSE /fp:fast
