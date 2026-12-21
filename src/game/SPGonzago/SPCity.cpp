@@ -81,6 +81,7 @@ using SP::cDirectPropertyList;
 #include "SP/cPlanetRecord.h"
 #include "SP/cITerrainSphere.h"
 #include <intrin.h>
+#include "types.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
@@ -7881,6 +7882,19 @@ void cCity_s00bd_91e0::ClearCultureState()
             pReleased->Release();
     }
     mMessiahTimer.Stop();
+}
+
+// @ 0x00bda6a0
+extern "C" bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue) throw(...)
+{
+    const int32_t* pEnd = (const int32_t*)pVec->mpEnd;
+    const int32_t* pIter = (const int32_t*)pVec->mpBegin;
+    while (pIter != pEnd) {
+        if (*pIter == *pValue)
+            break;
+        ++pIter;
+    }
+    return pIter != pEnd;
 }
 
 // @ 0x00bda6d0
