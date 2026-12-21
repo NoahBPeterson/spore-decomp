@@ -1,4 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00d50000.cpp  ?GetEntry@CTribe@@QAEPAUCEntry@@H@Z  00d576b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d50000.cpp  ?SeedCitizenTool@@YAXPAUCCitizen@@@Z  00d576d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00d50000.cpp  ?FindSlot@cPanel@@QAEHPAUcObject@@@Z  00d58130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

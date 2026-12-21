@@ -35,7 +35,6 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac7eb0@COrder@@QAEXPAU1@0@Z  00ac7eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac7f80@COrder@@QAEXXZ  00ac7f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?scalarDtor@GonzagoSub@@QAEPAXE@Z  00ac7fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acde20@@YAXPAUReader_00acde20@@PAUVec_00acde20@@@Z  00acde20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?run@CAStar@@QAEHI@Z  00ac68e0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?findPath@CAStar@@QAEEPAX000MM@Z  00ac6960  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?findPathFast@CAStar@@QAEXPAX0000H0@Z  00ac6a10  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

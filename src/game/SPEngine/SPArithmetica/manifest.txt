@@ -6,6 +6,8 @@
 ../src/game/SPEngine/SPArithmetica.cpp  ?Create@VFactory@@QAE_NPAX000@Z  007f1ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?SetVar@VarMap@@QAEXPBDM@Z  007f25c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?ArithReadWrapper@@YGXPAX0HH@Z  007f29e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?push_back@Vec4@@QAEXABM@Z  007f2a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPArithmetica.cpp  ?push_back@VecU@@QAEXABI@Z  007f2a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  _UninitCopy16  007f1890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?assign@PairVec@@QAEAAU1@ABU1@@Z  007f1ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPArithmetica.cpp  ?assign@ENameVec@@QAEAAU1@ABU1@@Z  007f1fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

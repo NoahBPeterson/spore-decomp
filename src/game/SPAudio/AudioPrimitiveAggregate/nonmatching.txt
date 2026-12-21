@@ -3,4 +3,5 @@
 00a367a0 401 EA::Audio::PrimitiveAggregate::CalculateAggregate: complete aggregation (min/max/product/average/last/first selected by mode key); mode dispatch and frame differ (428 vs 492 bytes, raw masked diff 465); difftest WEAK (400 valid, 21.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a36ad0 285 S106::vecInsert: complete EASTL vector insert (in-place move vs grow via 0xf473a0/0x11e0744); grow path and thiscall-vs-dummy shapes differ (330 vs 422 bytes, raw masked diff 377); difftest WEAK (95 valid, 57.0% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a36d60  131  PAggX::PAggX ctor: complete; original has EH-guarded ctor shape, ours is a flat ctor (no EH frame). difftest PASS. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00a36e10  0  other: moved from match/slices/s00a36d60/s00a36d60.cpp
 00a36e80  0  other: moved from match/slices/s00a36d60/s00a36d60.cpp

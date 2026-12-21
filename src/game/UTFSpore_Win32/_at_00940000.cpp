@@ -596,26 +596,6 @@ extern "C" void __cdecl Socket_CloseRaw(unsigned s) throw(...)
     closesocket(s);
 }
 
-struct Blob36 {
-    int mFirst;
-    char mFlag;
-    char mRest[31];
-};
-struct Holder54 {
-    char pad[0x54];
-    Blob36 mBlob;       // +0x54
-    void Set(int value, int unused);
-};
-
-// @ 0x0094d390
-void Holder54::Set(int value, int unused)
-{
-    Blob36 tmp;
-    tmp.mFirst = value;
-    tmp.mFlag = 0;
-    mBlob = tmp;
-}
-
 // @ 0x0094eb50
 // Lock the mutex when flag has bit 0 set, otherwise unlock it.
 int __cdecl Fn0094eb50(int flag, Mutex94_s0094eb50* m)
@@ -623,28 +603,6 @@ int __cdecl Fn0094eb50(int flag, Mutex94_s0094eb50* m)
     if (flag & 1)
         return m->Lock(&g_lockArg);
     return m->Unlock();
-}
-
-struct Mutex {
-    void Lock(unsigned int timeout);   // 0x009221b0
-    void Unlock();                     // 0x00922270
-};
-struct MutexTable {
-    char pad[0x154];
-    Mutex** mpMutexes;   // +0x154
-};
-extern "C" MutexTable* g_166aaa8;   // 0x0166aaa8
-extern "C" char g_143fe18[];        // 0x0143fe18
-
-// @ 0x0094f0f0
-extern "C" void __cdecl FUN_0094f0f0(int flags, int index)
-{
-    Mutex* m = g_166aaa8->mpMutexes[index];
-    if (flags & 1) {
-        m->Lock((unsigned int)g_143fe18);
-    } else {
-        m->Unlock();
-    }
 }
 
 // globals this file uses, with the values the game starts with

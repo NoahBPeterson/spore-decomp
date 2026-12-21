@@ -76,6 +76,7 @@ struct Semaphore
     __declspec(noinline) char Init(const void* name);   // 0x011ed400
     __declspec(noinline) int  Wait(unsigned int* timeout);   // 0x011ed470
     __declspec(noinline) int  Post(int count);      // 0x011ed520
+    __declspec(noinline) Semaphore* ctor0(int a, char b);   // 0x011ed5d0
 };
 
 struct StreamList { void teardown(); };
@@ -88,6 +89,7 @@ struct ThreadObj
     int   mField4;            // +0x04
     int   mField8;            // +0x08
 
+    __declspec(noinline) ThreadObj* ctor(int a, char b);          // 0x011ec390
     __declspec(noinline) char ctorStream(const char* name);       // 0x011ec2f0
     __declspec(noinline) int  condWait(Mutex* m, unsigned int* timeout);  // 0x011ec410
     __declspec(noinline) char condSignal(char all);               // 0x011ec4e0
@@ -241,6 +243,29 @@ char ThreadObj::ctorStream(const char* name)
         }
     }
     return 0;
+}
+
+// @ 0x011ec390
+ThreadObj* ThreadObj::ctor(int a, char b)
+{    _InterlockedExchange((volatile long*)this, 0);
+    this->mField4 = 0;
+    this->mField8 = 0;
+    ((Semaphore*)((char*)this + 0x0c))->ctor0(0, 0);
+    ((Semaphore*)((char*)this + 0x1c))->ctor0(0, 0);
+    ((Mutex*)((char*)this + 0x2c))->ctor0(0, 0);
+    // Default intra-process stream name when a == 0 && b != 0.
+    if (a == 0 && b)
+    {
+        RwwString nm;
+        nm.m_flag = 1;
+        nm.m_buf[0] = 0;
+        this->ctorStream((const char*)&nm);
+    }
+    else
+    {
+        this->ctorStream((const char*)a);
+    }
+    return this;
 }
 
 // @ 0x011ec410

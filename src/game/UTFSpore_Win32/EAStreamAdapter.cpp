@@ -173,6 +173,28 @@ bool ReadBytes(IStream* pStream, void* pData, uint32_t nSize)
 }
 }}  // namespace EA::IO
 
+// @ 0x0093a700
+namespace EA { namespace IO {
+bool ReadUint16(IStream* pStream, uint16_t* pData, uint32_t count, int endianSource)
+{
+    if (endianSource != 1)
+        pStream->GetAccessFlags();
+    if (pStream->GetState())
+        return false;
+    bool ok = false;
+    if (pStream->Read(pData, count * 2) == count * 2) {
+        if (endianSource != 1) {
+            while (count--) {
+                *pData = _byteswap_ushort(*pData);
+                ++pData;
+            }
+        }
+        ok = true;
+    }
+    return ok;
+}
+}}  // namespace EA::IO
+
 // @ 0x0093a780
 namespace EA { namespace IO {
 bool ReadInt32(IStream* pStream, int32_t* pData, uint32_t count, int endianSource)

@@ -89,6 +89,9 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c135f0@@YIXPAUCCreature@@PAXH@Z  00c135f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c141b0@@YAPAXPAUIStream@@PAH@Z  00c141b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PlayAnimationWithTarget@CreatureBase_s00c1_4350@@QAEHIPAXH@Z  00c14910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c14940@24  00c14940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?InterruptAnimationWithTarget@CreatureBase@@QAEHIPAXH@Z  00c14990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c149c0@24  00c149c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetGlobalNameList@@YAPAXXZ  00c14a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?OnStartSwimming@CreatureBase_s00c1_4350@@QAEXXZ  00c14e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c15920@cSPCreatureBase_s00c1_5310@@QAEMXZ  00c15920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -155,11 +158,13 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CountValid@Simulator_cCreatureBase@@QAEHXZ  00c0f570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindNextValid@Simulator_cCreatureBase@@QAEIH@Z  00c0f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?IsSlotEmpty@Simulator_cCreatureBase@@QAE_NI@Z  00c0f510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c0f490@8  00c0f490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindByCombatant@Simulator_cCreatureBase@@QAEIH@Z  00c0f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c15d50@cSPCreatureBase_s00c1_5310@@QAEEIII@Z  00c15d50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?IsFull@Simulator_cCreatureBase@@QAE_NXZ  00c0f5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetTime@cSPCreatureBase@SP@@SANXZ  00c0e480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c06750@@YAPAXPADPAXMEE@Z  00c06750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c15150@16  00c15150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?DetachAllBodyEffects@CreatureBase_s00c1_4350@@QAEXXZ  00c151b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SetBodyEffectParam@CreatureBase_s00c1_4350@@QAEXI@Z  00c15270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  _FUN_00c0ccc0  00c0ccc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -172,3 +177,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1a270@@YA_NPAUcHitEvent@@@Z  00c1a270  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c21260@@YAXPAXPAVcCurvePointVector@@@Z  00c21260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c213d0@cSPCreatureBase@@QAEXH@Z  00c213d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c13340@8  00c13340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

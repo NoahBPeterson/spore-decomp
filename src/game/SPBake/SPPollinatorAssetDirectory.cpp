@@ -1425,6 +1425,47 @@ bool SP::Pollen::PollinatorAssetMetadata::ParseTagString(const wchar_t* tagText)
     }
 }
 
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+extern "C" unsigned char g_013f027c[];
+#pragma pack(push, 1)
+struct Fr0_00550cf0 {
+    int v_l24;
+    int v_l20;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l13;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00550cf0 { void FUN_00550cf0(int a4); };
+// @ 0x00550cf0
+void D_00550cf0::FUN_00550cf0(int a4)
+{
+    Fr0_00550cf0 fb;
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 172);
+    fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 176);
+    fb.v_l13 = (unsigned char)1;
+    while (fb.v_l8 != fb.v_l12) {
+        fb.v_l20 = fb.v_l8;
+        if ((int)fb.v_l13 == 0) {
+            fb.v_l24 = (int)g_013f027c;
+            while ((int)*(unsigned short*)(char*)fb.v_l24 != 0) {
+                fb.v_l24 = fb.v_l24 + 2;
+            }
+            ((::WStr_s0042_92a0*)a4)->Append((unsigned short const*)((unsigned int)(int)g_013f027c), (unsigned short const*)((unsigned int)((fb.v_l24 - (int)g_013f027c >> 1 << 1) + (int)g_013f027c)));
+        }
+        ((::WStr_s0042_92a0*)a4)->Append((unsigned short const*)((unsigned int)(int)*(int*)(char*)fb.v_l20), (unsigned short const*)((unsigned int)(int)*(int*)((char*)fb.v_l20 + 4)));
+        fb.v_l13 = (unsigned char)0;
+        fb.v_l8 = fb.v_l8 + 16;
+    }
+    return;
+}
+
 // 0x00550cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00550cf0/s00550cf0.cpp
 void SP::Pollen::PollinatorAssetMetadata::GetTagString(PollenString16* outText)
 {
@@ -1842,6 +1883,58 @@ uint32_t SP::Pollen::LocalKeyMapInsertTable::Erase(const uint64_t& key)
         }
         return nElementCountSaved - mnElementCount;
     }
+}
+
+void operator delete[](void*);  // 0x00f47380
+#pragma pack(push, 1)
+struct Fr0_00552c20 {
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_00552c20 { int FUN_00552c20(int a4, int a8, int a12); };
+// @ 0x00552c20
+int D_00552c20::FUN_00552c20(int a4, int a8, int a12)
+{
+    Fr0_00552c20 fb;
+    fb.v_l32 = a12;
+    fb.v_l28 = a8;
+    fb.v_l16 = fb.v_l28;
+    fb.v_l12 = fb.v_l32;
+    fb.v_l16 = (int)(int)*(int*)((char*)fb.v_l16 + 24);
+    while (fb.v_l16 == 0) {
+        fb.v_l12 = fb.v_l12 + 4;
+        fb.v_l16 = (int)(int)*(int*)(char*)fb.v_l12;
+    }
+    fb.v_l20 = a8;
+    fb.v_l8 = (int)(int)*(int*)(char*)a12;
+    if (fb.v_l8 == fb.v_l20) {
+        *(int*)(char*)a12 = (int)(int)*(int*)((char*)fb.v_l8 + 24);
+    } else {
+        fb.v_l24 = (int)(int)*(int*)((char*)fb.v_l8 + 24);
+        while (fb.v_l24 != fb.v_l20) {
+            fb.v_l8 = fb.v_l24;
+            fb.v_l24 = (int)(int)*(int*)((char*)fb.v_l8 + 24);
+        }
+        *(int*)((char*)fb.v_l8 + 24) = (int)(int)*(int*)((char*)fb.v_l24 + 24);
+    }
+    fb.v_l36 = fb.v_l20;
+    operator delete[]((void*)fb.v_l36);
+    *(int*)((char*)(int)this + 12) = (int)(int)((int)*(int*)((char*)(int)this + 12) - 1);
+    fb.v_l44 = fb.v_l12;
+    fb.v_l40 = fb.v_l16;
+    *(int*)(char*)a4 = fb.v_l40;
+    *(int*)((char*)a4 + 4) = fb.v_l44;
+    return a4;
 }
 
 // 0x00552c20: not byte-exact; the byte-exact version is the lifted one in match/slices/s00552c20/s00552c20.cpp

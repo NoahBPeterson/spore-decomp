@@ -206,6 +206,31 @@ inline void ReadIntProp(cPropertyList_s005e_5470* list, uint32_t id, int* out)
 }
 // ---- items of slice s005e4db0 end
 
+// ---- items of slice s005e4190 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace SP {
+class cIconVerbHelper {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual void Slot7(int v);  // +0x1c
+  uint32_t pad04[4];          // +0x04..0x13
+  int mUnknown14;             // +0x14
+  uint32_t pad18[0x19];       // +0x18..0x7b
+  int mUnknown7c;             // +0x7c
+  void SetIndex(int v);
+};
+}
+// ---- items of slice s005e4190 end
+
+// @ 0x005e4d60
+namespace SP {
+void cIconVerbHelper::SetIndex(int v)
+{
+  mUnknown7c = v;
+  if (mUnknown14 == -1)
+    return Slot7(v + 0x31);
+}
+}  // namespace SP
+
 // @ 0x005e4db0
 namespace SP {
 float GetLevelForType(const CreatureStats* obj, int type)

@@ -113,8 +113,8 @@ struct Damped {
     char  mbCeilingMode;         // +0x48
     char  pad49[3];
     unsigned mPeriodicType;      // +0x4c
-    float v25(float t);          // @ 0x007fd840
-    bool  v24();                 // @ 0x007fd890
+    float v25(float t);
+    bool  v24();
 };
 struct SerItem { void* type; void* base; unsigned count; void* extra; };
 // ---- items of slice s007fd840 end
@@ -256,7 +256,7 @@ class cSPUIBehaviorTimeFunction_s007f_c880__o2 : public PrimBase, public RefCoun
     float mWorkTimeFrom;          // +0x40
     float mWorkTimeTo;            // +0x44
 
-    float Ease(float t);          // @ 0x007fae90 (non-virtual)
+    float Ease(float t);          // 0x007fae90 (non-virtual)
     void  SetParams(float duration, float pre, float post);
     cSPUIBehaviorTimeFunction_s007f_c880__o2();
     // base virtuals referenced out of line
@@ -267,9 +267,9 @@ class cSPUIBehaviorTimeFunction_s007f_c880__o2 : public PrimBase, public RefCoun
 };
 class cSPUIBehaviorTimeFunctionRamp : public cSPUIBehaviorTimeFunction_s007f_c880__o2 { public:
     cSPUIBehaviorTimeFunctionRamp();
-    virtual float v22(float t);   // @ 0x007fd4e0
-    virtual bool  v24();          // @ 0x007fd540
-    void SetParams(float duration, float pre, float post); // @ 0x007fd4a0
+    virtual float v22(float t);   // 0x007fd4e0
+    virtual bool  v24();          // 0x007fd540
+    void SetParams(float duration, float pre, float post); // 0x007fd4a0
 };
 class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction_s007f_c880__o2 { public:
     bool  mbCeilingMode;          // +0x48
@@ -279,8 +279,8 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 
     cSPUIBehaviorTimeFunctionDampedPeriodic(bool ceiling);
     void  SetParams(float duration, float pre, float post, float freq, float damping, int periodicType);
-    virtual void  v12(bool param);          // @ 0x007fd6b0
-    virtual bool  v15();                    // @ 0x007fd700
+    virtual void  v12(bool param);          // 0x007fd6b0
+    virtual bool  v15();                    // 0x007fd700
     virtual float v22(float t);             // 0x007fd790
 };
 // ---- items of slice s007fc880_o2 end
@@ -481,28 +481,6 @@ extern "C" void __cdecl FUN_010edf11(...);
 struct C_0095f960 { int FUN_0095f960(unsigned int); };
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 end
-
-// @ 0x007f2a10
-void Vec4::push_back(const float& v) {
-  float* p = e;
-  if (p < c) {
-    e = p + 1;
-    if (p) *p = v;
-  } else {
-    SlowPush(p, &v);
-  }
-}
-
-// @ 0x007f2a40
-void VecU::push_back(const uint32_t& v) {
-  uint32_t* p = e;
-  if (p < c) {
-    e = p + 1;
-    if (p) *p = v;
-  } else {
-    SlowPush(p, &v);
-  }
-}
 
 // @ 0x007f53c0
 int Obj::M53C0(void* p)
@@ -785,88 +763,6 @@ bool Obj::M5A60(void* ctx)
     return true;
 }
 
-// @ 0x007f5bd0
-bool Obj::M5BD0(void* out, int, int)
-{
-    *(float*)out = *(float*)((char*)this + 0xc);
-    *(float*)((char*)out + 4) = *(float*)((char*)this + 0x10);
-    return true;
-}
-struct AnimatedIconWinBase0 { virtual void v0(); };
-struct AnimatedIconWinBase4 { virtual void v4(); };
-struct AnimatedIconWindowBase : AnimatedIconWinBase0, AnimatedIconWinBase4 {
-    char pad[0x204];
-    AnimatedIconWindowBase();          // 0x00962a10
-};
-struct AnimatedIconSeqBase {
-    virtual void vseq();
-    AnimatedIconSeqBase() {}
-};
-struct AnimatedIconTimeBase {
-    virtual void vtime();
-    AnimatedIconTimeBase() {}
-};
-struct AnimatedIconPtr {
-    void* mpObject;
-    AnimatedIconPtr() : mpObject(0) {}
-};
-struct AnimatedIconStopwatch {
-    char pad[0x18];
-    AnimatedIconStopwatch(int units, bool start);   // 0x0093a560
-};
-struct AnimatedIconSequencer {
-    char pad[0x60];
-    AnimatedIconSequencer();                        // 0x00804e20
-};
-
-class cSPUIAnimatedIconWin : public AnimatedIconWindowBase,
-                             public AnimatedIconSeqBase,
-                             public AnimatedIconTimeBase {
-public:
-    float                 mfScale;          // +0x214
-    int                   m218;             // +0x218
-    int                   m21c;             // +0x21c
-    int                   m220;             // +0x220
-    int                   m224;             // +0x224
-    int                   mnCurrentFrame;   // +0x228
-    bool                  mbSequenceActive; // +0x22c
-    int                   mnFrameCount;     // +0x230
-    int                   mnFrameWidth;     // +0x234
-    int                   mnFrameHeight;    // +0x238
-    int                   mnColumns;        // +0x23c
-    int                   mnRows;           // +0x240
-    int                   m244;             // +0x244
-    AnimatedIconPtr       mpIcon;           // +0x248
-    int                   m24c;             // +0x24c
-    AnimatedIconStopwatch mStopwatch;       // +0x250
-    AnimatedIconSequencer mSequencer;       // +0x268
-
-    virtual void v0();
-    virtual void v4();
-    virtual void vseq();
-    virtual void vtime();
-
-    cSPUIAnimatedIconWin();
-};
-
-// @ 0x007f5c20
-cSPUIAnimatedIconWin::cSPUIAnimatedIconWin()
-    : mfScale(1.0f)
-    , m218(0)
-    , m21c(0)
-    , m220(1)
-    , mnCurrentFrame(1)
-    , mbSequenceActive(false)
-    , mnFrameCount(0)
-    , mnFrameWidth(0)
-    , mnFrameHeight(0)
-    , mnColumns(1)
-    , mnRows(0)
-    , mpIcon()
-    , mStopwatch(4, false)
-    , mSequencer()
-{}
-
 // @ 0x007f9340
 void* SPUICreateAnimationSequence(void** p, void** out)
 {
@@ -890,89 +786,6 @@ void* SPUICreateAnimationSequence(void** p, void** out)
 }
 
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
-
-struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
-
-struct Obj_007fbe80 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void Slot11();
-};
-// @ 0x007fbe80
-void FUN_007fbe80(Obj_007fbe80* p)
-{
-    p->Slot11();
-}
-
-// @ 0x007fcf40
-void* Vec8::Emplace(void* pos, void* value)
-{
-    int n = (Elem_7fcf40*)pos - (Elem_7fcf40*)b;
-    if (pos != e || e == c) {
-        ((Pair8Vector*)this)->Insert((Pair8*)pos, (Pair8*)value);
-    } else {
-        void* mem = FUN_008ac360(8, (*(Elem_7fcf40**)&e)++);
-        mem ? (*(Elem_7fcf40*)mem = *(Elem_7fcf40*)value, (Elem_7fcf40*)mem) : 0;
-    }
-    return (Elem_7fcf40*)b + n;
-}
-
-// @ 0x007fcff0
-extern "C" void RefCountRelease(void* p) throw(...)
-{
-    if (p == 0)
-        return;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
-        VCallV(p, 0xa0);
-        f_50e200(n);
-        VCallV(p, 4);
-    }
-}
-
-// @ 0x007fd090
-VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
-{
-    void* found = LowerBound(key);
-    if (found != End() && !Less(*key, *(unsigned*)found))
-        return InsertResult(found, false);
-    ScratchSlots_007fd090<2>();
-    return InsertResult(Emplace(found, key), true);
-}
-
-// @ 0x007fd140
-extern "C" void RefCountAdd(void* p) throw(...)
-{
-    if (p == 0)
-        return;
-    int c = 1;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n == 0) {
-        void* v = p;
-        int cc = c;
-        unsigned char res[8];
-        ((VecMap8*)0)->FindInsert((void**)res, (unsigned*)&v);
-        VCallV(p, 0);
-    } else {
-        *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
-        c = *(int*)((char*)n + 4);
-    }
-    if (c == 1)
-        VCallV(p, 0x9c);
-}
 
 // ---- items of slice s007fd200 begin (byte-exact, lifted) ----
 struct il2c_vc0_s007fd200 {
@@ -1014,36 +827,6 @@ extern "C" int __cdecl FUN_007fd140(...);
 struct D_007fd200 { void FUN_007fd200(int a4, int a8); };
 // ---- items of slice s007fd200 end
 
-// @ 0x007fd200
-void D_007fd200::FUN_007fd200(int a4, int a8)
-{
-    int v_l8;
-    int v_l16;
-    int v_l12;
-    v_l8 = (int)(int)*(int*)((char*)(int)this + 16);
-    v_l12 = (int)(int)(~a4 & (int)*(int*)((char*)(int)this + 16));
-    if ((int)(unsigned char)a8 != 0) {
-        v_l12 = v_l12 | a4;
-    }
-    if (v_l8 == v_l12) {
-    } else {
-        *(int*)((char*)(int)this + 16) = v_l12;
-        v_l16 = (int)(int)((int)*(int*)((char*)(int)this + 56) != 0 ? (int)(int)((il2c_vc0_s007fd200*)(int)*(int*)((char*)(int)this + 56))->s7() : 0);
-        if (v_l16 != 0) {
-            if (((v_l8 ^ v_l12) & 1) != 0) {
-                if ((int)(unsigned char)(int)((il2c_vc1_s007fd200*)(int)(int)*(int*)((char*)(int)this + 56))->s21() != 0) {
-                    if ((int)((int)*(int*)((char*)(int)this + 16) & 1) != 0) {
-                        FUN_007fd140((unsigned int)v_l16);
-                    } else {
-                        FUN_007fcff0((unsigned int)v_l16);
-                    }
-                }
-            }
-        }
-    }
-    return;
-}
-
 // ---- items of slice s007fd390 begin (byte-exact, lifted) ----
 struct il2c_vc0_s007fd390 {
     virtual int s0(int, int);
@@ -1051,139 +834,6 @@ struct il2c_vc0_s007fd390 {
 extern "C" unsigned char g_01415b14[];
 struct C_007f53c0 { int FUN_007f53c0(unsigned int); };
 // ---- items of slice s007fd390 end
-
-// @ 0x007fd390
-extern "C" bool __cdecl FUN_007fd390(int a4, int a8, int a12, int a16)
-{
-    int v_l8;
-    int v_l16;
-    int v_l12;
-    v_l12 = (int)((C_007f53c0*)a8)->FUN_007f53c0((unsigned int)a12);
-    v_l8 = (int)((il2c_vc0_s007fd390*)a16)->s0((int)(int)((int)*(int*)((char*)a12 + 20) << 2), 4);
-    if (v_l8 != 0) {
-        *(int*)((char*)a4 + 4) = v_l8;
-        *(int*)((char*)a4 + 8) = (int)(int)*(int*)((char*)a12 + 20);
-        *(int*)(char*)a4 = (int)g_01415b14;
-        v_l16 = 0;
-        for (; (unsigned int)v_l16 < (unsigned int)*(int*)((char*)a12 + 20); v_l16 = v_l16 + 1, v_l12 = v_l12 + 4, v_l8 = v_l8 + 4) {
-            *(int*)(char*)v_l8 = (int)(int)*(int*)(char*)v_l12;
-        }
-        return (unsigned char)1;
-    }
-        return (unsigned char)0;
-}
-
-// @ 0x007fd430
-bool ReadSerItem(SerBuffer* p, C53* self, SerItem14* item)
-{
-    p->type = g_ser_type_7fd430;
-    p->base = self->M(item);
-    p->count = item->count;
-    return true;
-}
-
-// @ 0x007fd4a0
-void cSPUIBehaviorTimeFunctionRamp::SetParams(float duration, float pre, float post)
-{
-    v09();
-    mParamPreDelayFactor = pre;
-    mParamPostDelayFactor = post;
-    mParamDuration = duration;
-    v24();
-}
-
-// @ 0x007fd4e0
-float cSPUIBehaviorTimeFunctionRamp::v22(float t)
-{
-    float r = 0.0f;
-    if (mWorkTimeFrom <= t) {
-        if (mTime <= mWorkTimeTo)
-            r = (t - mWorkTimeFrom) / (mWorkTimeTo - mWorkTimeFrom);
-        else
-            r = 1.0f;
-    }
-    return r;
-}
-
-// @ 0x007fd540
-bool cSPUIBehaviorTimeFunctionRamp::v24()
-{
-    if (mParamDuration >= 0.0f && mParamDuration < 1.52587890625e-05f)
-        mParamDuration = 1.52587890625e-05f;
-    return cSPUIBehaviorTimeFunction_s007f_c880__o2::v24();
-}
-
-// @ 0x007fd650
-void cSPUIBehaviorTimeFunctionDampedPeriodic::SetParams(float duration, float pre, float post, float freq, float damping, int periodicType)
-{
-    if (periodicType != -1)
-        mPeriodicType = periodicType;
-    v09();
-    mParamPreDelayFactor = pre;
-    mParamPostDelayFactor = post;
-    mParamFrequency = freq;
-    mParamDamping = damping;
-    mParamDuration = duration;
-    v24();
-    mbInitialized = true;
-}
-
-// @ 0x007fd700
-bool cSPUIBehaviorTimeFunctionDampedPeriodic::v15()
-{
-    if (mParamDamping < 0.0f)
-        return cSPUIBehaviorTimeFunction_s007f_c880__o2::v15();
-    float t = mTime;
-    float wf = mWorkTimeFrom;
-    if (wf < t) {
-        float e = expf(-(t - wf) * mParamDamping);
-        if (e < 0.001f) {
-            return mTime > mParamDuration;
-        }
-    }
-    return false;
-}
-
-// @ 0x007fd790
-float cSPUIBehaviorTimeFunctionDampedPeriodic::v22(float t)
-{
-    float f5 = 1.0f;
-    float f1 = 0.0f;
-    float local = t - mWorkTimeFrom;
-    if (local > 0.0f) {
-        if (mParamDamping > 0.0f) {
-            f5 = expf(-(mParamDamping * local));
-        } else if (mParamDamping < 0.0f && t > mWorkTimeTo) {
-            local = mWorkTimeTo - mWorkTimeFrom;
-        }
-        float v = v25(local);
-        f1 = 1.0f - v * f5;
-    }
-    return f1;
-}
-
-// @ 0x007fd840
-float Damped::v25(float t)
-{
-    float r = 1.0f;
-    if (mPeriodicType - 1 == 0)
-        r = cosf(mParamFrequency * gAngularFrequencyScale * t);
-    if (mbCeilingMode)
-        r = (r + 1.0f) * 0.5f;
-    return r;
-}
-
-extern "C" char g_1415dd0[];
-// @ 0x007fda80
-bool SerReadA(SerItem* out, void* src)
-{
-    IObj* p = *(IObj**)((char*)src + 4);
-    VCallV(p, 0x14);
-    out->base = p;
-    out->count = 1;
-    out->type = g_1415dd0;   // retail stores this address (the type descriptor), not 0
-    return true;
-}
 
 // @ 0x007fe690
 bool SerLoadVector2(SerBuffer* p, void* self, SerItem14* item)

@@ -14,6 +14,7 @@ extern "C" unsigned char g_01511161[];  // 0x00816b90 result sentinel
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/RectT.h"
 #include "EA/ResourceMan/Key.h"
@@ -39,6 +40,10 @@ namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const
 struct UIWindowInterface;
 extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 void UpdateMouseFocus(int);  // 0x00804f50
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);  // 0x013cc2b8
+extern "C" int64_t __fastcall FUN_0093a510(void* self);                            // 0x0093a510 (timer GetDelta, this in ECX)
+extern "C" void SPUIHelpers_BeginModal(void*, void*, int);                         // 0x008099a0
+cSPUILayoutManager* GetLayoutManagerW();                                           // 0x00805070
 
 // unnamed retail callees and globals (address in the comment)
 
@@ -207,6 +212,9 @@ static inline int   Vi0(void* p, int off) {
 static inline char  Vb1(void* p, int off, int a) {
     return ((char(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
 }
+static inline bool  Vb1Bool(void* p, int off, int a) {
+    return ((bool(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
+}
 
 struct CalloutMessageBox {
     char        pad_00[0x0c];
@@ -225,7 +233,7 @@ struct CalloutMessageBox {
     u8          b70;
 
     bool  sub816990();
-    void  sub816a20(int, int, int, int);
+    bool  sub816a20(int, int, int, int);
     void  sub816b20(int id, int owner);
     bool  sub816b90(int id, void* msg);
     void* sub816ca0();
@@ -266,6 +274,40 @@ bool CalloutMessageBox::sub816990()
     }
     layout.Shutdown(0);
     UpdateMouseFocus(1);
+    return true;
+}
+
+// @ 0x00816a20
+bool CalloutMessageBox::sub816a20(int, int, int, int)
+{
+    {
+        char* timer = (char*)this + 0x38;
+        if (FUN_0093a510(timer) > 0) {
+            if (*(uint64_t*)timer == 0) {
+                if (*(int*)(timer + 0x10) == 1) {
+                    *(uint64_t*)timer = __rdtsc();
+                } else {
+                    int64_t now;
+                    QueryPerformanceCounter(&now);
+                    *(int64_t*)timer = now;
+                }
+            }
+        }
+    }
+    mResult = 0x1510d07;
+    void* win = layout.FindWindowByID(0x6318e78, 1);
+    void* wm = SP::WindowManager();
+    if (win) {
+        void* world = GetLayoutManagerW()->GetWorldMainWindow(0x5b598f7);
+        if (b5c && Vi0(win, 0x10) == 0)
+            Vv1(world, 0xd8, (int)win);
+        Vv2(win, 0x7c, 1, 1);
+        if (b5c) {
+            AnchorWindowToWindow_00807340((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
+        }
+        if (!Vb1Bool(wm, 0x80, (int)win))
+            SPUIHelpers_BeginModal(win, mpCallback, 0);
+    }
     return true;
 }
 

@@ -25,3 +25,7 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _InsertionSortCR_Body  006dede0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PartialSortKeyGT@@YAXPAPAUSortKeyObj@@00USortKeyGreater@@@Z  006df470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _AdjustHeapCR_Body  006dea60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de4e0@@YAXHHHH@Z  006de4e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FUN_006de530@@YAXHHHH@Z  006de530  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AssignRefPtr@RefPtr@@QAEAAU1@PBU1@@Z  006df280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ??1Elem16VecView_6df3b0@@QAE@XZ  006df3b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

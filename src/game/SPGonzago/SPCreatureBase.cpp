@@ -1209,6 +1209,7 @@ virtual void s43();
     bool IsUpper() const { return (mFlags >> 9) & 1; }
     float F00c0ce80(int a, int b);                                      // 0x00c0ce80 (ret 8)
     uint ChooseAbility(AbilityMask* mask, Creature* target, float dist, bool flag);   // 0x00c1de20
+    void Func_c17350(int, int);                                      // 0x00c17350
 };
 float GetScale(int zero, Creature* c);                                  // 0x00d38a30 (cdecl)
 const uint kCombatantTypeId = 0x018eb45e;
@@ -5081,6 +5082,10 @@ struct CreatureBase {
     int PlayAnimation(uint32_t id, bool stopCurrent, int slotArg);
     // 00c122c0
     void PlayAnimationRange(uint32_t id, float a, float b);
+    // 00c12310
+    int  InterruptAnimation(uint32_t id, int arg2, int arg3);
+    // 00c14990
+    int  InterruptAnimationWithTarget(uint32_t id, void* target, int arg4);
 
     cSpatialObject_s00c1_1410& GetSpatial() { return mSpatial; }
 };
@@ -9381,6 +9386,95 @@ bool Simulator_cCreatureBase::TraceTo(const Vec3* pFrom, const Vec3* pTo, Vec3* 
     return __builtin_sqrtf(fToHit) <= __builtin_sqrtf(fToEnd);
 }
 
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+};
+
+// @ 0x00c0f490
+extern "C" void __fastcall FUN_00c0f490(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1011;
+    int t1016;
+    int t1021;
+    int t1026;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 44));
+    t1005 = (int)((int)0);
+    *(int*)((char*)(t1002) + 4) = (int)(t1005);
+    if (t1003 != t1005) {
+        ((il2c_vc0*)(t1003))->s3((int)(t1005));
+        t1011 = (int)(*(int*)((char*)(t1002) + 44));
+        if (t1011 != t1005) {
+            *(int*)((char*)(t1002) + 44) = (int)(t1005);
+            ((il2c_vc1*)(t1011))->s1();
+        }
+    }
+    t1016 = (int)(*(int*)((char*)(t1002) + 48));
+    if (t1016 != t1005) {
+        ((il2c_vc2*)(t1016))->s3((int)(t1005));
+        t1021 = (int)(*(int*)((char*)(t1002) + 48));
+        if (t1021 != t1005) {
+            *(int*)((char*)(t1002) + 48) = (int)(t1005);
+            ((il2c_vc3*)(t1021))->s1();
+        }
+    }
+    t1026 = (int)(*(int*)((char*)(t1002) + 40));
+    if (t1026 != t1005) {
+        *(int*)((char*)(t1002) + 40) = (int)(t1005);
+        ((il2c_vc4*)(t1026))->s25();
+        return;
+    }
+    return;
+}
+
 // 0x00c0f490: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c0f490/s00c0f490.cpp
 void Simulator_cCreatureBase::ResetCombatants()
 {
@@ -10752,41 +10846,54 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
     }
 }
 
-// 0x00c13340: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c13340/s00c13340_lifted.cpp
-void __fastcall FUN_00c13340(DestructOwner* self, void* edx)
+// @ 0x00c13340
+extern "C" void __fastcall FUN_00c13340(char* self, int edx_unused)
 {
-    (void)edx;
-    Rec34* rec = self->mRecs;
-    for (int i = 4; i != 0; --i, ++rec) {
-        IEffect* p;
-        p = rec->mpFirst;
-        rec->mp00 = 0;
-        if (p) {
-            p->Stop(0);
-            p = rec->mpFirst;
-            if (p) {
-                rec->mpFirst = 0;
-                p->Release();
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1015;
+    int t1020;
+    int t1025;
+    int t1030;
+    t1004 = (int)((int)(self));
+    t1006 = (int)(t1004 + (int)3804);
+    t1007 = (int)((int)4);
+    t1008 = (int)((int)0);
+    do {
+        t1009 = (int)(*(int*)((char*)(t1006)));
+        *(int*)((char*)(t1006) - 40) = (int)(t1008);
+        if (t1009 != t1008) {
+            ((il2c_vc0*)(t1009))->s3((int)(t1008));
+            t1015 = (int)(*(int*)((char*)(t1006)));
+            if (t1015 != t1008) {
+                *(int*)((char*)(t1006)) = (int)(t1008);
+                ((il2c_vc1*)(t1015))->s1();
             }
         }
-        p = rec->mpSecond;
-        if (p) {
-            p->Stop(0);
-            p = rec->mpSecond;
-            if (p) {
-                rec->mpSecond = 0;
-                p->Release();
+        t1020 = (int)(*(int*)((char*)(t1006) + 4));
+        if (t1020 != t1008) {
+            ((il2c_vc2*)(t1020))->s3((int)(t1008));
+            t1025 = (int)(*(int*)((char*)(t1006) + 4));
+            if (t1025 != t1008) {
+                *(int*)((char*)(t1006) + 4) = (int)(t1008);
+                ((il2c_vc3*)(t1025))->s1();
             }
         }
-        p = rec->mpThird;
-        if (p) {
-            rec->mpThird = 0;
-            p->Detach();
+        t1030 = (int)(*(int*)((char*)(t1006) - 4));
+        if (t1030 != t1008) {
+            *(int*)((char*)(t1006) - 4) = (int)(t1008);
+            ((il2c_vc4*)(t1030))->s25();
         }
-    }
-    self->mC04 = 0;
-    self->mC08 = 0;
-    self->mC0C = 0;
+        t1006 = (int)(t1006 + (int)52);
+        t1007 = (int)(t1007 - (int)1);
+    } while (t1007 != (int)0);
+    *(int*)((char*)(t1004) + 3076) = (int)(t1008);
+    *(int*)((char*)(t1004) + 3080) = (int)(t1008);
+    *(int*)((char*)(t1004) + 3084) = (int)(t1008);
+    return;
 }
 
 // @ 0x00c133d0
@@ -11387,6 +11494,124 @@ int CreatureBase_s00c1_4350::PlayAnimationWithTargetObj(uint32_t id, void* targe
     return h;
 }
 
+struct il2c_vc0_s00c14940 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+
+// @ 0x00c14940
+extern "C" int __fastcall FUN_00c14940(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1016;
+    int t1017;
+    t1000 = (int)((int)(a16));
+    t1004 = (int)((int)(self));
+    t1005 = (int)((int)(a4));
+    t1006 = (int)(t1004);
+    t1009 = (int)((CreatureBase*)(t1006))->PlayAnimation((unsigned int)(t1005), (unsigned int)((int)1), (unsigned int)(t1000));
+    t1010 = (int)((int)(a8));
+    t1011 = (int)(t1009);
+    if (t1010 != (int)0) {
+        t1016 = (int)((il2c_vc0_s00c14940*)(t1010))->s46((int)((int)(-297840274)));
+        if (t1016 != (int)0) {
+            t1017 = (int)((int)(a12));
+            SP_AddSetAnimationTargetModifierA((CB*)(t1004), (void*)(t1011), (void*)(t1016), (void*)(t1017));
+        }
+        t1009 = (int)(t1011);
+    }
+    return (int)(t1009);
+}
+
+// @ 0x00c14990
+int CreatureBase::InterruptAnimationWithTarget(uint32_t id, void* target, int arg4)
+{
+    int h = InterruptAnimation(id, arg4, 0);
+    AddSetAnimationTargetModifier3((CreatureBase_s00c1_4350*)this, h, target);
+    return h;
+}
+
+// @ 0x00c149c0
+extern "C" int __fastcall FUN_00c149c0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1016;
+    int t1017;
+    t1000 = (int)((int)(a16));
+    t1004 = (int)((int)(self));
+    t1005 = (int)((int)(a4));
+    t1006 = (int)((int)(t1004));
+    t1009 = (int)((cSPCreatureBase_s00c1_2310*)(t1006))->InterruptAnimation((unsigned int)(t1005), (unsigned int)(t1000), (unsigned int)((int)0));
+    t1010 = (int)((int)(a8));
+    t1011 = (int)(t1009);
+    if (t1010 != (int)0) {
+        t1016 = (int)((il2c_vc0_s00c14940*)(t1010))->s46((int)((int)(-297840274)));
+        if (t1016 != (int)0) {
+            t1017 = (int)((int)(a12));
+            SP_AddSetAnimationTargetModifierA((CB*)(t1004), (void*)(t1011), (void*)(t1016), (void*)(t1017));
+        }
+        t1009 = (int)(t1011);
+    }
+    return (int)(t1009);
+}
+
 // 0x00c149c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c149c0/s00c149c0.cpp
 int CreatureBase_s00c1_4350::InterruptAnimationWithTargetObj(uint32_t id, void* target, int slotArg)
 {
@@ -11670,6 +11895,47 @@ bool CreatureBase_s00c1_4350::DetachBodyEffectById(void* handle, void* effectId)
     DetachBodyEffect(rec, effectId != 0);
     ((nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData)->DeleteEffect((nSPCreatureAnim::CreatureEffect*)rec);
     return true;
+}
+
+struct C_009cab60 { };
+struct C_00c12080 { void FUN_00c12080(unsigned int, unsigned int); };  // 0x00c12080; defined in _at_00c15150.cpp
+
+// @ 0x00c15150
+extern "C" bool __fastcall FUN_00c15150(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1017;
+    bool t1022;
+    bool t1025;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 2900));
+    if (t1004 != (int)0) {
+        t1005 = (int)((int)(a4));
+        t1006 = (int)(*(int*)((char*)(t1004) + 380));
+        t1007 = (int)(t1006);
+        t1004 = ((int)((nSPCreatureAnim::RetailCreatureInstanceData*)(int)((C_009cab60*)(t1007)))->FindFirstEffect((unsigned int)(t1005)));
+        t1010 = (int)(t1004);
+        if (t1010 != (int)0) {
+            t1011 = (int)((int)(a8));
+            t1012 = (int)(t1003);
+            ((C_00c12080*)(t1012))->FUN_00c12080((unsigned int)(t1010), (unsigned int)(t1011));
+            t1016 = (int)(*(int*)((char*)(t1003) + 2900));
+            t1017 = (int)(*(int*)((char*)(t1016) + 380));
+            ((nSPCreatureAnim::RetailCreatureInstanceData*)(t1017))->DeleteEffect((nSPCreatureAnim::CreatureEffect*)(t1010));
+            t1022 = true;
+            return (bool)(t1022);
+        }
+    }
+    t1025 = false;
+    return (bool)(t1025);
 }
 
 // @ 0x00c151b0
@@ -12248,6 +12514,14 @@ extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, uint32_
         return true;
     }
     return false;
+}
+
+// @ 0x00c17350
+// TextStyleRemove is defined (with this C name) in SPCreatureBase.cpp; this member spelling is
+// the one used by the caller in this file.  Keep both names pointing at the same function.
+__declspec(noinline) void Creature::Func_c17350(int a, int b)
+{
+    TextStyleRemove((cTextStyleManager*)this, 0, (uint32_t)a, (void*)b);
 }
 
 // @ 0x00c17420

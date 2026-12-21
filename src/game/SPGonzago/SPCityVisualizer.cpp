@@ -3165,6 +3165,46 @@ void FUN_00acda30(int* self, int* p)
     (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
 }
 
+// @ 0x00acde20
+struct Stream_00acde20;
+struct Source_00acde20 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual Stream_00acde20* GetStream(); };
+struct Reader_00acde20 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual Stream_00acde20* GetStream(); virtual void EndEntry(); virtual Source_00acde20* GetSource(); };
+extern "C" int __cdecl ReadInt32_00acde20(Stream_00acde20* s, void* dst, int count, int flags);
+struct Obj_00acde20 { virtual void AddRef(); virtual void Release(); };
+extern void* gVft_00acde20[];
+struct Elem_00acde20 {
+    char mFlag;
+    Obj_00acde20* mObj;
+    Elem_00acde20() : mObj(0) {}
+    Elem_00acde20(const Elem_00acde20& o) : mFlag(o.mFlag), mObj(o.mObj) { if (mObj) mObj->AddRef(); }
+    ~Elem_00acde20() { if (mObj) mObj->Release(); }
+    virtual void Read(Reader_00acde20* r);
+};
+struct Vec_00acde20 {
+    Elem_00acde20* mBegin; Elem_00acde20* mEnd; Elem_00acde20* mCap;
+    void Erase(Elem_00acde20* a, Elem_00acde20* b);
+    void Reserve(unsigned int n);
+    void InsertGrow(Elem_00acde20* pos, const Elem_00acde20& e);
+    void push_back(const Elem_00acde20& e) {
+        if (mEnd < mCap) { Elem_00acde20* p = mEnd; ++mEnd; if (p) new (p) Elem_00acde20(e); }
+        else InsertGrow(mEnd, e);
+    }
+};
+void FUN_00acde20(Reader_00acde20* reader, Vec_00acde20* vec)
+{
+    vec->Erase(vec->mBegin, vec->mEnd);
+    unsigned int count = 0;
+    Stream_00acde20* stream = reader->GetSource()->GetStream();
+    ReadInt32_00acde20(stream, &count, 1, 0);
+    vec->Reserve(count);
+    for (unsigned int i = 0; i < count; i++) {
+        Elem_00acde20 e;
+        ((void (__thiscall*)(Elem_00acde20*, Reader_00acde20*))(*(void***)&e)[2])(&e, reader);
+        vec->push_back(e);
+    }
+    reader->EndEntry();
+}
+
 // @ 0x00acdff0
 struct Src_00acdff0 {
     virtual void* v0(unsigned int id) = 0;
@@ -6486,6 +6526,42 @@ void __fastcall FUN_00d58080(void* self, void* /*edx*/)
     off += 0x1c;
     ++outer;
   } while (outer < (*(int*)(p + 0xbc0) - *(int*)(p + 0xbbc)) / 0x1c);
+}
+
+// ---- items of slice s00d58130 begin (local stand-ins; cActionCircle renamed to avoid the header class)
+struct cObject {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual cObject* Query(unsigned int id);
+};
+struct tSlot_s00d58130 { cObject* GetObject(); };                 // 0x00fcc210
+struct cActionCircle_s00d58130 {
+    char pad[0x50];
+    char* mpBegin;      // +0x50
+    char* mpEnd;        // +0x54
+    tSlot_s00d58130* SlotAt(unsigned int i);                      // 0x00af9ff0
+};
+struct cPanel {
+    char pad[0xaf0];
+    struct cCircleHolder* mpCircle;                     // +0xaf0
+    int FindSlot(cObject* target);
+};
+struct cCircleHolder { cActionCircle_s00d58130* Get(); };         // 0x00bd7f40
+// ---- items of slice s00d58130 end
+
+// @ 0x00d58130
+int cPanel::FindSlot(cObject* target)
+{
+    cActionCircle_s00d58130* circle = mpCircle->Get();
+    int n = (circle->mpEnd - circle->mpBegin) / 24;
+    for (int i = 0; i < n; ++i) {
+        cObject* o = circle->SlotAt(i)->GetObject();
+        cObject* q = o ? o->Query(0x0e9cb8ba) : 0;
+        if (target == q)
+            return i;
+    }
+    return -1;
 }
 
 // @ 0x00d581b0

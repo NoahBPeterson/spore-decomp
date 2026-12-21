@@ -1128,6 +1128,12 @@ void RegList::Add(cResourceBase* obj)
     }
 }
 
+// @ 0x006ad580
+void __fastcall FUN_006ad580(RegTableOwner* p, int)
+{
+    p->~RegTableOwner();
+}
+
 // @ 0x006ad590
 bool FUN_006ad590(char* a, bool flag)
 {

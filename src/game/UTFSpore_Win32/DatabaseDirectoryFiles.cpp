@@ -519,6 +519,36 @@ BackgroundRecordLoad::BackgroundRecordLoad(void* pOwner, const EA::ResourceMan::
     _InterlockedExchange(&mnRefCount, 0);
 }
 
+// Declarations needed by 0x008d6140 (copied from _at_008d0000.cpp)
+extern void* gVtbl13effb8;                                             // 0x013effb8
+extern "C" void  ZoneObject_delete(void* pObject) throw(...);                                // 0x00926060
+namespace EA {
+namespace IO {
+class FileStream_s008d_5340 {
+public:
+    void Construct(const char* pPath);                                // 0x00931da0 (in-place FileStream construction)
+    ~FileStream_s008d_5340();                                                    // 0x00931e70
+    void* mpVtbl;                                                     // +0x00
+};
+}
+}
+
+// @ 0x008d6140
+void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
+{
+    mpVtbl = &gVtbl14366c8;
+    reinterpret_cast<EA::IO::FileStream_s008d_5340*>(&mStream)->mpVtbl = &gVtbl1436678;
+    if (_InterlockedExchangeAdd(&mnRefCount, 0) != 0) {
+        void* pOwner = mpOwner;
+        reinterpret_cast<void (__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(pOwner))[0x3c / 4])(pOwner, this);
+    }
+    reinterpret_cast<EA::IO::FileStream_s008d_5340*>(&mStream)->~FileStream_s008d_5340();
+    mpVtbl = &gVtbl13effb8;
+    if (nFlags & 1)
+        ZoneObject_delete(this);
+    return this;
+}
+
 // @ 0x008d61a0
 unsigned int __stdcall GetRecordListAccessFlags(EA::ResourceMan::DDFRecordListData* pRecordData)
 {

@@ -820,99 +820,6 @@ void ArrayOwner::Init(void* alloc) {
   mAlloc = alloc;
 }
 
-struct FreeRecord_s011eab70 {
-	void* mPtr;
-	unsigned int mZero0, mZero1, mZero2;
-	FreeRecord_s011eab70() { unsigned int* const words = (unsigned int*)this; for (int i = 0; i < 4; ++i) words[i] = 0; }
-};
-struct FreeInterface_s011eab70 {
-	virtual void Slot0();
-	virtual void Slot1();
-	virtual void Free(const FreeRecord_s011eab70& record);
-};
-static __forceinline void Release_s011eab70(void* allocator, void* ptr)
-{
-	FreeInterface_s011eab70* const target = (FreeInterface_s011eab70*)allocator;
-	FreeRecord_s011eab70 record;
-	record.mPtr = ptr;
-	target->Free(record);
-}
-struct ArrayRecord_s011eab70 {
-	void* mPtr;
-	unsigned int mZero0, mZero1, mZero2;
-	ArrayRecord_s011eab70(void* p) { unsigned int* const words = &mZero0; for (int i = 0; i < 3; ++i) words[i] = 0; mPtr = p; }
-};
-struct ArrayInterface_s011eab70 {
-	virtual void Slot0();
-	virtual void Slot1();
-	virtual void Free(const ArrayRecord_s011eab70& record);
-};
-// @ 0x011eab70
-void ArrayOwner::Clear() {
-  if (mCount == 0)
-    return;
-
-  for (uint32_t i = 0; i < mCount; ++i)
-    Release_s011eab70(mAlloc, mArray[i]);
-
-  ArrayInterface_s011eab70* const target = (ArrayInterface_s011eab70*)mAlloc;
-  target->Free(ArrayRecord_s011eab70(mArray));
-  mCount = 0;
-}
-
-struct MapHeader {
-  char*      mBase;      // +0x00  string storage
-  char*      mCursor;    // +0x04  next free byte
-  uint32_t*  mOffsets;   // +0x08  one offset per entry (-1 = empty)
-  uint16_t*  mSlots;     // +0x0c  hash slot -> entry (-1 = empty)
-  uint16_t   mSize;      // +0x10  slot/entry count
-  uint16_t   mFree;      // +0x12  remaining entries
-  uint16_t   mNext;      // +0x14  next entry index to scan
-};
-
-struct StringMap {
-  MapHeader* mData;      // +0x00
-
-  void Insert(const char* str, uint16_t index);          // 0x011eaca0
-  bool Find(const char* str, uint16_t* out);             // 0x011eadb0
-};
-
-// @ 0x011eaca0
-void StringMap::Insert(const char* str, uint16_t index) {
-  MapHeader* const data = mData;
-  const uint32_t size = data->mSize;
-  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % size);
-  while (data->mSlots[slot] != 0xffff) {
-    if (strcmp(str, data->mBase + data->mOffsets[data->mSlots[slot]]) == 0)
-      return;
-    slot = (slot + 1) % size;
-  }
-
-  const uint32_t length = strlen(str);
-  data->mSlots[slot] = index;
-  mData->mOffsets[index] = mData->mCursor - mData->mBase;
-  strcpy(mData->mCursor, str);
-  mData->mCursor += length + 1;
-  --mData->mFree;
-}
-
-// @ 0x011eadb0
-bool StringMap::Find(const char* str, uint16_t* out) {
-  MapHeader* const data = mData;
-  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % data->mSize);
-  const uint32_t first = slot;
-  *out = data->mSlots[slot];
-  while (*out != 0xffff) {
-    if (strcmp(str, mData->mBase + mData->mOffsets[*out]) == 0)
-      return true;
-    slot = (slot + 1) % mData->mSize;
-    if (first == slot)
-      return false;
-    *out = mData->mSlots[slot];
-  }
-  return false;
-}
-
 // ------------------------------------------------------------------ rw::core::arena subreferences / handles
 extern "C" void* g_rwAllocFn;                              // 0x016f4ae4  rw::core::stdc alloc callback
 extern "C" void* g_rwFreeFn;                               // 0x016f4aec  rw::core::stdc free callback
@@ -938,7 +845,6 @@ struct RwArenaBlockAllocator
 struct RwArenaSubrefsData
 {
 	void releaseBlocks();            // 0x011eb180
-	int* ctor(int arg);              // 0x011eb410
 	void growRec(unsigned int requested);   // 0x011eb1d0
 	void growDict(unsigned int requested);  // 0x011eb2f0
 };
@@ -974,42 +880,6 @@ void RwArenaSubrefsData::releaseBlocks()
 		++j;
 		++q;
 	}
-}
-
-// @ 0x011eb410
-// subreference-container constructor -- clears both 0x20-byte sub-tables
-// (8 dwords each) and pre-grows 8-byte / 0x18-byte element stores via the grow helpers.
-int* RwArenaSubrefsData::ctor(int arg)
-{
-	int* self = (int*)this;
-	int  zero = 0;
-	self[0] = arg;
-	self[1] = zero;
-	self[2] = zero;
-	self[3] = zero;
-	self[4] = zero;
-	self[1] = zero;
-	self[5] = zero;
-	self[6] = zero;
-	self[7] = zero;
-	((RwArenaSubrefsData*)self)->growRec(0x10);
-	((RwArenaSubrefsData*)self)->growRec(0);
-	self[7] = zero;
-
-	int* s2 = self + 8;
-	s2[0] = arg;
-	s2[1] = zero;
-	s2[2] = zero;
-	s2[3] = zero;
-	s2[4] = zero;
-	s2[1] = zero;
-	s2[5] = zero;
-	s2[6] = zero;
-	s2[7] = zero;
-	((RwArenaSubrefsData*)s2)->growDict(0x10);
-	((RwArenaSubrefsData*)s2)->growDict(0);
-	s2[7] = zero;
-	return self;
 }
 
 // build a 4-entry table of allocated handles from {size, style} pairs.
@@ -1192,29 +1062,6 @@ struct ThreadObj
 };
 
 extern ThreadObj g_016f4e18;                         // 0x016f4e18
-
-// @ 0x011ec390
-ThreadObj* ThreadObj::ctor(int a, char b)
-{    _InterlockedExchange((volatile long*)this, 0);
-    this->mField4 = 0;
-    this->mField8 = 0;
-    ((Semaphore*)((char*)this + 0x0c))->ctor0(0, 0);
-    ((Semaphore*)((char*)this + 0x1c))->ctor0(0, 0);
-    ((Mutex*)((char*)this + 0x2c))->ctor0(0, 0);
-    // Default intra-process stream name when a == 0 && b != 0.
-    if (a == 0 && b)
-    {
-        RwwString nm;
-        nm.m_flag = 1;
-        nm.m_buf[0] = 0;
-        this->ctorStream((const char*)&nm);
-    }
-    else
-    {
-        this->ctorStream((const char*)a);
-    }
-    return this;
-}
 
 // @ 0x011ec5d0
 void ThreadObj::threadCleanup(char force)

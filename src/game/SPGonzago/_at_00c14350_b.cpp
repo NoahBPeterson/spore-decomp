@@ -146,24 +146,10 @@ void   FUN_00c0cff0(CreatureBase* self, int a);                                 
 
 cContentValidationSummarizer* GetContentValidationSummarizer();
 
-// @ 0x00c14530  DestroyPool
-
-// @ 0x00c14990
-int CreatureBase::InterruptAnimationWithTarget(uint32_t id, void* target, int arg4)
-{
-    int h = InterruptAnimation(id, arg4, 0);
-    SP_AddSetAnimationTargetModifierB(this, h, target);
-    return h;
-}
-
 struct Str {
     char* mpBegin;   // +0x00
     char* mpEnd;     // +0x04
     char* mpCap;     // +0x08
     void assign(const char* first, const char* last);   // 0x00423650 (basic_string<char>)
 };
-
-// @ 0x00c14a60  GetGlobalNameList
-
-// @ 0x00c14aa0  ReadGameData
 

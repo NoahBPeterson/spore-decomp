@@ -74,47 +74,12 @@ struct GenIter {
 // @ 0x00612a90: destroys [first,last) and returns dest advanced by the same count.
 __declspec(noinline) PropPair* DestructRange(PropPair* first, PropPair* last, PropPair* dest);
 
-// @ 0x00612d50: copy-constructs [first,last) into raw storage at dest, returns the end.
-__declspec(noinline) PropPair* UninitializedCopy(const PropPair* first, const PropPair* last, PropPair* dest);
-
 struct CGenIter {
     const PropPair* mIterator;
     CGenIter() {}
     CGenIter(const PropPair* p) : mIterator(p) {}
     CGenIter(const CGenIter& x) : mIterator(x.mIterator) {}
 };
-// @ 0x00612e00
-GenIter UninitializedCopyIter(CGenIter first, CGenIter last, GenIter dest) {
-    GenIter result(dest);
-    for (; first.mIterator != last.mIterator; ) {
-        if (result.mIterator) {
-            PropPair* __restrict const dst = result.mIterator;
-            dst->first = first.mIterator->first;
-            EA::Variant& dstVar = dst->second;
-            const EA::Variant& srcVar = first.mIterator->second;
-            dstVar.mFlags = 0;
-            dstVar.mTypeId = 0;
-            dstVar = srcVar;
-        }
-        if ((uint32_t)first.mIterator & 0x100) {
-            ++result.mIterator;
-            ++first.mIterator;
-        } else if ((uint32_t)first.mIterator & 0x200) {
-            ++result.mIterator;
-            ++first.mIterator;
-        } else {
-            ++result.mIterator;
-            ++first.mIterator;
-        }
-    }
-    return result;
-}
-
-// @ 0x00612db0: eastl::lower_bound over pair<uint32,Variant> with map_value_compare<less>.
-const PropPair* LowerBound(const PropPair* first, const PropPair* last, const uint32_t& value);
-
-// @ 0x00612ad0: copy [first,last) of Elem16 into raw storage (a, b copied, p add-ref'd).
-
 namespace eastl {
 struct PropVector {
     PropPair* mpBegin;

@@ -55,6 +55,253 @@ void __cdecl nSPCreatureAnim::MirrorSagittalContextTarget(uint32_t* src, uint32_
   dst[0] = (dst[0] & 0xffff1fff) | g;
 }
 
+// ---- items of slice s009b1d80 begin
+namespace nSPCreatureAnim {
+
+// stand-ins from slice s009b1d80 (no canonical header defines these)
+struct Elem_s009b1d80;
+
+struct Mgr_s009b1d80 {
+    uint8_t pad000[0x384];
+    char* base384;
+    char* end388;
+};
+
+struct Msg_s009b1d80 {
+    uint32_t code;
+    uint32_t f04;
+    int      handle;
+};
+
+struct Arr_s009b1d80 {
+    bool FUN_009b30e0(int handle);
+};
+
+struct Elem_s009b1d80 {
+    uint8_t pad000[0x150];
+    uint8_t pad150[0x04];
+    uint8_t flags154;
+    uint8_t pad155[0x1f8 - 0x155];
+    int     f1f8;
+    int     f1fc;
+    uint8_t pad200[0x204 - 0x200];
+    int     f204;
+    int     f208;
+    int     f20c;
+    int     f210;
+    Elem_s009b1d80* f214;
+    uint8_t pad218[0x468 - 0x218];
+};
+
+extern "C" void FUN_009b0320(int* arr, uint32_t* count, int value);
+extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
+
+static __inline void push_unique(int* arr, uint32_t* count, int value)
+{
+    uint32_t c = *count;
+    uint32_t k = 0;
+    if (c != 0) {
+        do {
+            if (arr[k] == value) return;
+            k++;
+        } while (k < c);
+    }
+    arr[c] = value;
+    ++*count;
+}
+
+// @ 0x009b1d80
+void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_s009b1d80* param_4, Msg_s009b1d80* param_5)
+{
+    Elem_s009b1d80* elem = param_4;
+    int* out = param_1;
+    uint32_t* count = param_2;
+    int n = (int)((param_3->end388 - param_3->base384) / 0x468);
+    int first = elem->f1f8;
+
+    switch (param_5->code & 0x801c00) {
+    case 0x800: {
+        int i = elem->f1fc;
+        if (i >= 0 && i < n) {
+            --*count;
+            int a = i; int b = i; int c = 0;
+            do {
+                if (i >= n) break;
+                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+                if (e->flags154 & 8) break;
+                b = a; a = i; i = e->f1fc; c++;
+            } while (i >= 0);
+            if (c >= 3) FUN_009b0320(out, count, b);
+            else FUN_009b0320(out, count, a);
+        }
+        return;
+    }
+    case 0x400: {
+        int i = first;
+        if (i >= 0 && i < n) {
+            --*count;
+            int a = i; int b = i; int c = 0;
+            do {
+                if (i >= n) break;
+                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+                if (e->flags154 & 8) break;
+                if (c % 2 != 0) {
+                    b = a;
+                    a = ((Elem_s009b1d80*)(param_3->base384 + a * 0x468))->f1fc;
+                }
+                i = e->f1fc; c++;
+            } while (i >= 0);
+            if (c % 2 == 0) a = b;
+            FUN_009b0320(out, count, a);
+        }
+        return;
+    }
+    case 0xc00: {
+        int i = elem->f1fc;
+        if (i >= 0 && i < n) {
+            --*count;
+            int a = i;
+            do {
+                if (i >= n) break;
+                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+                if (e->flags154 & 8) break;
+                a = i; i = e->f1fc;
+            } while (i >= 0);
+            FUN_009b0320(out, count, a);
+        }
+        return;
+    }
+    case 0x1000: {
+        int i = elem->f1fc;
+        if (i >= 0 && i < n) {
+            --*count;
+            do {
+                if (i >= n) break;
+                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+                if (e->flags154 & 8) break;
+                i = e->f1fc;
+            } while (i >= 0);
+            FUN_009b0320(out, count, i);
+        }
+        return;
+    }
+    case 0x1400: {
+        int i = elem->f1fc;
+        if (i >= 0) {
+            for (;;) {
+                if (i >= n) return;
+                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+                if (e->flags154 & 8) return;
+                uint32_t c = *count;
+                uint32_t k = 0;
+                bool found = false;
+                if (c != 0) {
+                    do {
+                        if (out[k] == i) { found = true; break; }
+                        k++;
+                    } while (k < c);
+                }
+                if (!found) {
+                    out[c] = i;
+                    ++*count;
+                }
+                i = e->f1fc;
+                if (i < 0) return;
+            }
+        }
+        return;
+    }
+    case 0x1800: {
+        --*count;
+        Elem_s009b1d80* t = elem;
+        Elem_s009b1d80* p = elem->f214;
+        if (p != 0 && p->f210 == elem->f210) {
+            t = p;
+        } else if (((Arr_s009b1d80*)((char*)elem + 0x150))->FUN_009b30e0(param_5->handle)) {
+            FUN_009b0320(out, count, elem->f1f8);
+        }
+        int i = t->f204;
+        int end = t->f20c + i;
+        if (i == end) return;
+        int off = i * 0x468;
+        do {
+            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + off);
+            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
+                push_unique(out, count, i);
+            }
+            i++; off += 0x468;
+        } while (i != end);
+        return;
+    }
+    case 0x800000: {
+        --*count;
+        Elem_s009b1d80* t = elem;
+        Elem_s009b1d80* p = elem->f214;
+        if (p != 0 && p->f210 == elem->f210) t = p;
+        FUN_009b05b0(t, out, count);
+        return;
+    }
+    case 0x1c00:
+    case 0x800400: {
+        --*count;
+        Elem_s009b1d80* p = elem->f214;
+        if (p == 0) return;
+        Elem_s009b1d80* g = p->f214;
+        if (g == 0) return;
+        int next = g->f1f8;
+        int prev = elem->f1fc;
+        bool deep = ((param_5->code & 0x801c00) == 0x800400);
+        if (next == -1) return;
+        for (;;) {
+            int i = next;
+            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
+                push_unique(out, count, i);
+            }
+            int r0 = e->f204;
+            int r1 = e->f208 + r0;
+            int cur = r0;
+            if (r0 != r1) {
+                int off = r0 * 0x468;
+                do {
+                    if (cur != prev) {
+                        Elem_s009b1d80* f = (Elem_s009b1d80*)(param_3->base384 + off);
+                        if (((Arr_s009b1d80*)((char*)f + 0x150))->FUN_009b30e0(param_5->handle)) {
+                            push_unique(out, count, cur);
+                        }
+                        if (deep) {
+                            int s0 = f->f204;
+                            int s1 = f->f20c + s0;
+                            int j = s0;
+                            if (s0 != s1) {
+                                int off2 = s0 * 0x468;
+                                do {
+                                    Elem_s009b1d80* h = (Elem_s009b1d80*)(param_3->base384 + off2);
+                                    if (((Arr_s009b1d80*)((char*)h + 0x150))->FUN_009b30e0(param_5->handle)) {
+                                        push_unique(out, count, j);
+                                    }
+                                    j++; off2 += 0x468;
+                                } while (j != s1);
+                            }
+                        }
+                    }
+                    cur++; off += 0x468;
+                } while (cur != r1);
+            }
+            Elem_s009b1d80* link = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
+            prev = i;
+            next = link->f1fc;
+            if (next == -1) return;
+        }
+    }
+    default:
+        return;
+    }
+}
+
+}  // namespace nSPCreatureAnim
+// ---- items of slice s009b1d80 end
+
 // ---- items of slice s009b2340 begin
 namespace nSPCreatureAnim {
 

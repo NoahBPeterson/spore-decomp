@@ -1073,21 +1073,6 @@ bool PrimitiveAggregate_s00a3_5d20::ShouldUpdate(u32 b)
 }
 }}  // namespace EA::Audio
 
-// @ 0x00a36e10
-bool PAggX_s00a3_6d60::UpdatePrimitives()
-{
-    void** end = (void**)mVec.mpEnd;
-    for (void** it = (void**)mVec.mpBegin; it != end; ++it) {
-        IPrimitive_s00a3_6d60* e = (IPrimitive_s00a3_6d60*)*it;
-        int a = ((int (__thiscall*)(void*))((*(void***)e)[0x30 / 4]))(e);
-        int b = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
-        if (a == b)
-            e->v14();
-    }
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
-    return true;
-}
-
 // @ 0x00a370d0
 PRespX_s00a3_6d60::~PRespX_s00a3_6d60()
 {
@@ -2038,29 +2023,6 @@ int EA::Audio::Mixer::FindByName(int key)
     return a;
 }
 
-// @ 0x00a3d690
-void TrackVec::Dtor()
-{
-    void* i = mStr.mpBegin;
-    if (1 < (int)((char*)mStr.mpCapacity - (char*)i) && i != 0) operator delete[](i);
-    Erase(mpBegin, mpEnd);
-    int b = (int)mpBegin;
-    if (b != 0 && *(int*)(b - 4) != 0) operator delete[]((void*)b);
-}
-
-// @ 0x00a3db50
-TrackCopy::TrackCopy(const TrackCopy& src)
-    : TrackCopyBase_00a3db50(src.size(), src.mAllocator)
-{
-    const generic_iterator_00a3db50<TrackCopyElem_00a3db50> i(
-        FUN_00a3d810_00a3db50(
-            generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpBegin),
-            generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpEnd),
-            generic_iterator_00a3db50<TrackCopyElem_00a3db50>(mpBegin),
-            false_type_00a3db50()));
-    mpEnd = i.base();
-}
-
 // ---- items of slice s00a3dbd0 begin (stand-ins for pixie_read) ----------------
 extern int DAT_0166eedc;          // 0x0166eedc "list" selector symbol
 extern int DAT_0166eee0;          // 0x0166eee0 "list" selector symbol
@@ -2146,94 +2108,6 @@ struct Pixie_s00a3dbd0 {          // 0x34
     PixieSlot_s00a3dbd0* FindByName(int key);    // 0x00a3d480
 };
 // ---- items of slice s00a3dbd0 end
-
-// @ 0x00a3dbd0
-void pixie_read(int self, int sym, int b, int argc, int* argv) {
-    (void)sym; (void)b;
-    if (argc < 1 || argc == 2) return;
-    if (argv[0] != 1 && argv[0] != 2) return;
-    if (argc > 1) {
-        if ((argv[3] != 1 && argv[3] != 2) || argv[6] != 1) return;
-    }
-    Pixie_s00a3dbd0* px = *(Pixie_s00a3dbd0**)(self + 0x28);
-    PixieSlot_s00a3dbd0* slotA = 0;
-    PixieSlot_s00a3dbd0* slotB = 0;
-    float frac = 0.0f;
-    if (argv[0] == 1) {
-        float a = *(float*)&argv[1];
-        float fl = (float)floor((double)a);
-        slotA = px->FindByIndex((int)fl);
-        if (fl != a) {
-            frac = a - fl;
-            slotB = px->FindByIndex((int)fl + 1);
-        }
-    } else {
-        slotA = px->FindByName(argv[2]);
-    }
-    if (argc > 1 && slotB == 0 && frac == _DAT_01485378) {
-        if (argv[3] == 1) {
-            slotB = px->FindByIndex((int)(float)floor((double)*(float*)&argv[4]));
-        } else {
-            slotB = px->FindByName(argv[5]);
-        }
-        frac = *(float*)&argv[7];
-    }
-    if (slotA == 0 && slotB == 0) return;
-    if (slotA != 0 && slotB != 0) {
-        if (frac == _DAT_01485378) {
-            slotB = 0;
-        } else if (frac == _DAT_01485720) {
-            slotA = slotB;
-            slotB = 0;
-        }
-    }
-    if (slotA == 0) {
-        EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
-        return;
-    }
-    if (slotB == 0) {
-        for (tItem_s00a3dbd0* it = slotA->mItems.mpBegin; it != slotA->mItems.mpEnd; ++it) {
-            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
-                                         (int)(it->v.mpEnd - it->v.mpBegin), it->v.mpBegin);
-        }
-    } else {
-        int nA = (int)(slotA->mItems.mpEnd - slotA->mItems.mpBegin);
-        int nB = (int)(slotB->mItems.mpEnd - slotB->mItems.mpBegin);
-        if (nA != nB) return;
-        VecAtom_s00a3dbd0 out;
-        out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-        tItem_s00a3dbd0* bIt = slotB->mItems.mpBegin;
-        for (tItem_s00a3dbd0* aIt = slotA->mItems.mpBegin; aIt != slotA->mItems.mpEnd; ++aIt, ++bIt) {
-            int nAtomsA = (int)(aIt->v.mpEnd - aIt->v.mpBegin);
-            int nAtomsB = (int)(bIt->v.mpEnd - bIt->v.mpBegin);
-            if (nAtomsA != nAtomsB) {
-                out.~VecAtom_s00a3dbd0();
-                return;
-            }
-            out.erase(out.mpBegin, out.mpEnd);
-            int cnt = nAtomsA > 2 ? nAtomsA : 2;
-            out.resize(cnt);
-            Atom_s00a3dbd0* o = out.mpBegin;
-            Atom_s00a3dbd0* pa = aIt->v.mpBegin;
-            Atom_s00a3dbd0* pb = bIt->v.mpBegin;
-            for (; pa != aIt->v.mpEnd; ++pa, ++pb, ++o) {
-                if (pa->a_type != pb->a_type) {
-                    out.~VecAtom_s00a3dbd0();
-                    return;
-                }
-                o->a_type = pa->a_type;
-                o->w0 = pa->w0;
-                o->w1 = pa->w1;
-                if (pa->a_type == 1)
-                    o->w0.f = pa->w0.f + (pb->w0.f - pa->w0.f) * frac;
-            }
-            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
-                                         cnt, out.mpBegin);
-        }
-        out.~VecAtom_s00a3dbd0();
-    }
-    EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
-}
 
 // @ 0x00a3eef0
 int sendgame_new(int a, int b)
@@ -2369,25 +2243,6 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         }
         gOutletRecursionDepth = gOutletRecursionDepth - 1;
     }
-}
-
-// ---- items of slice s00a3fdc0 begin (stand-ins for the 0x00a3fdc0 forwarder) --------
-struct Obj28_00a3fdc0 {
-    void Fwd_00a3fd70();                        // 0xa3fd70 (__thiscall, no args)
-};
-
-extern void Fun_00a49650(void* a, int b);       // 0xa49650 (__cdecl, 2 args)
-
-struct Holder_00a3fdc0 {
-    char pad_0x28[0x28];
-    void* f28;
-};
-// ---- items of slice s00a3fdc0 end
-
-// @ 0x00a3fdc0
-void FUN_00a3fdc0(Holder_00a3fdc0* p) {
-    ((Obj28_00a3fdc0*)p->f28)->Fwd_00a3fd70();
-    Fun_00a49650(p->f28, 0x34);
 }
 
 // globals this file uses, with the values the game starts with

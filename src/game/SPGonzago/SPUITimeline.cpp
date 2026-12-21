@@ -3008,6 +3008,44 @@ uint32_t __cdecl GetGameModeHash()
     }
 }
 
+// @ 0x00e36cd0
+bool cUITimedTooltip::UpdateA()
+{    EA::Stopwatch_s00e3_6150& sw = m_sw418;
+    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold430
+        && ((cSPUIAnimator*)m_pAnimator458)->Empty();
+    if (result) {
+        ((EA::Stopwatch*)&sw)->Stop();
+    }
+    return result;
+}
+
+// @ 0x00e36d30
+bool cUITimedTooltip::UpdateB()
+{    EA::Stopwatch_s00e3_6150& sw = m_sw3f8;
+    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold410;
+    if (result) {
+        ((EA::Stopwatch*)&sw)->Stop();
+    }
+    return result;
+}
+
+// @ 0x00e36d80
+bool cUITimedTooltip::UpdateC()
+{    EA::Stopwatch_s00e3_6150& sw = m_sw438;
+    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold450;
+    if (result) {
+        ((EA::Stopwatch*)&sw)->Stop();
+    }
+    return result;
+}
+
+// @ 0x00e36de0
+void cUITimedTooltip::ResetState()
+{
+    m_nMode3f0 = 9;
+    m_bFlag454 = false;
+}
+
 // @ 0x00e36e20
 bool cUITimedTooltip::UpdateD()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw4c8;

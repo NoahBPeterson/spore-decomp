@@ -564,6 +564,72 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
         mVec.mpBegin, mVec.mpEnd);
 }
 
+// stand-ins for PAggX::UpdatePrimitives, copied verbatim from _at_00a30000.cpp so it builds to the same bytes
+struct IPrimVec_s00a3_6d60 {
+    void* mpBegin;   // +0x00
+    void* mpEnd;     // +0x04
+    void* mpCapacity;// +0x08
+    void* m0c;       // +0x0c
+    void* m10;       // +0x10
+    void* m14;       // +0x14
+    u8    mBuf[0x28];// +0x18
+    void  push_back(const void* v);          // 0x00a36ce0
+    void  erase(void* first, void* last);    // 0x00e25bd0
+};
+
+struct IPrimitive_s00a3_6d60 {
+    virtual void  v00();                 // +0x00 AddRef
+    virtual int   v04();                 // +0x04 Release
+    virtual void  v08();
+    virtual void* v0c(u32);
+    virtual bool  v10();
+    virtual void  v14();
+    virtual void  v18();
+    virtual float v1c();
+    virtual bool  v20(int);
+    virtual void  v24(int);
+    virtual void  v28(float value, int mod);
+    virtual void  v2c(int);
+    virtual int   v30();
+    virtual void  v34();
+    virtual void  v38();
+};
+
+struct PAggX_s00a3_6d60 {
+    void*    vtbl0;      // +0x00
+    void*    vtbl1;      // +0x04
+    void*    vtbl2;      // +0x08
+    int      mRefCount;  // +0x0c
+    IPrimVec_s00a3_6d60 mVec;       // +0x10  (0x40 bytes -> ends at +0x50)
+    bool  mbDirty;    // +0x50
+    u8    pad51[3];
+    u32   mMethod;    // +0x54
+    int   mModify;    // +0x58
+    u32   m5c;        // +0x5c
+    float mValue;     // +0x60
+    bool  mb64;       // +0x64
+    u8    pad65[3];
+    int   m68;        // +0x68
+
+    PAggX_s00a3_6d60(int arg);
+    bool  UpdatePrimitives();       // 0xa36e10
+};
+
+// @ 0x00a36e10
+bool PAggX_s00a3_6d60::UpdatePrimitives()
+{
+    void** end = (void**)mVec.mpEnd;
+    for (void** it = (void**)mVec.mpBegin; it != end; ++it) {
+        IPrimitive_s00a3_6d60* e = (IPrimitive_s00a3_6d60*)*it;
+        int a = ((int (__thiscall*)(void*))((*(void***)e)[0x30 / 4]))(e);
+        int b = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
+        if (a == b)
+            e->v14();
+    }
+    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    return true;
+}
+
 // @ 0x00a36e80
 void AggSub_s00a36e80::PushBack(IPrimitive* p)
 {

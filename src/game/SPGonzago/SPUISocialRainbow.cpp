@@ -471,6 +471,32 @@ bool cSPUISocialRainbow::HasAnim(int i, char flag)
         return r || ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)mpAnimRef, (unsigned int)(i + 0x567c0c2));
     return r;}
 
+// @ 0x00e31b30
+void F0e31b30(void* unused, unsigned int* raw, EA::Variant* out)
+{
+    char* base;
+    if ((raw[4] & 0x30) != 0)
+        base = (char*)*raw;
+    else
+        base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (char*)raw : 0;
+    *out = *(float*)(base + 0x94);
+}
+
+// @ 0x00e31b70
+bool F0e31b70(void* unused, unsigned int* raw, int v)
+{
+    unsigned int base;
+    if ((raw[4] & 0x30) != 0)
+        base = *raw;
+    else
+        base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (unsigned int)raw : 0;
+    if (v == 0)
+        *(char*)(base + 0x9c) = 0;
+    else if (v == 1)
+        *(char*)(base + 0x9c) = 1;
+    return true;
+}
+
 // @ 0x00e31bb0
 void cSPUISocialRainbow::GetRoundBounds(int a, int b, float* o1, float* o2)
 {

@@ -27,6 +27,8 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/GonzagoSystems.h"
 #include "SP/SpeciesTuningStandIns.h"
 #include "SP/cTerrainEditor.h"
+#include <intrin.h>
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cTerrainEditor;
 using SP::cGameNounManager;
 using EA::Variant;
@@ -79,6 +81,7 @@ struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
 }; }
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using SP::cCommunity;
@@ -766,6 +769,299 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
 }
 
+// ---- declarations used by the functions moved from _at_00d10000.cpp
+void operator delete[](void*);  // 0x00f47380
+struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void set(int, int);  // 0x00c79f00
+};
+namespace SP { class cIPropertyManager; }
+namespace SP { cIPropertyManager* PropertyManager(); }  // 0x0067de30
+void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
+char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
+char  FUN_00685520(int);                                     // 0x00685520 cdecl
+void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
+void __cdecl FUN_00d1f160(uint32_t, uint32_t*, int, void**);  // 0x00d1f160 cdecl
+__declspec(noinline) void __cdecl FUN_00d1f250(void**, uint32_t); // 0x00d1f250 cdecl
+void* g_169de30[3];   // 0x0169de30
+void* g_169de3c[2];   // 0x0169de3c
+void* g_169de44[2];   // 0x0169de44
+void* g_169de4c[6];   // 0x0169de4c
+void* g_169de64[6];   // 0x0169de64
+struct RCObj {
+    virtual void vf0(int arg);      // vtable[0]  (destroy/release with a flag)
+    int mRef;                       // +0x04
+};
+static inline void rc_release(RCObj* p)
+{
+    if (p == 0) return;
+    int n = p->mRef;
+    p->mRef = --n;
+    if (n == 0) {
+        p->mRef = 1;
+        p->vf0(1);
+    }
+}
+struct PropList {
+    virtual void vf0(int arg);      // vtable[0]
+    virtual void vf1();             // vtable[1]  (release)
+};
+struct AbilitySet {
+    RCObj* mArr00[3];   // +0x00
+    RCObj* mArr0c[2];   // +0x0c
+    RCObj* mArr14[2];   // +0x14
+    RCObj* mArr1c[6];   // +0x1c
+    RCObj* mArr34[6];   // +0x34
+    void destroy();
+};
+struct cTerrainEditor_s00d1_f400 {
+    char  _p000[0x10fc];
+    void* mpListA;                        // +0x10fc
+    void* mpListB;                        // +0x1100
+    bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
+};
+struct IdVec {                            // grow-able uint32 vector
+    uint32_t* mpBegin;                    // +0x00
+    uint32_t* mpEnd;                      // +0x04
+    uint32_t* mpCap;                      // +0x08
+};
+
+// @ 0x00d1f070
+void AbilitySet::destroy()
+{    RCObj** p = mArr34 + 6;
+    for (int i = 5; i >= 0; i--) {
+        RCObj* obj = *--p;
+        if (obj != 0) {
+            int n = (*(volatile int*)&obj->mRef += -1);
+            if (n == 0) {
+                obj->mRef = 1;
+                _ReadWriteBarrier();
+                obj->vf0(1);
+            }
+        }
+    }
+    p = mArr1c + 6;
+    for (int i = 5; i >= 0; i--) {
+        RCObj* obj = *--p;
+        if (obj != 0) {
+            int n = (*(volatile int*)&obj->mRef += -1);
+            if (n == 0) {
+                obj->mRef = 1;
+                _ReadWriteBarrier();
+                obj->vf0(1);
+            }
+        }
+    }
+    p = mArr14 + 2;
+    for (int i = 1; i >= 0; i--) {
+        RCObj* obj = *--p;
+        if (obj != 0) {
+            int n = (*(volatile int*)&obj->mRef += -1);
+            if (n == 0) {
+                obj->mRef = 1;
+                _ReadWriteBarrier();
+                obj->vf0(1);
+            }
+        }
+    }
+    p = mArr0c + 2;
+    for (int i = 1; i >= 0; i--) {
+        RCObj* obj = *--p;
+        if (obj != 0) {
+            int n = (*(volatile int*)&obj->mRef += -1);
+            if (n == 0) {
+                obj->mRef = 1;
+                _ReadWriteBarrier();
+                obj->vf0(1);
+            }
+        }
+    }
+    p = mArr00 + 3;
+    for (int i = 2; i >= 0; i--) {
+        RCObj* obj = *--p;
+        if (obj != 0) {
+            int n = (*(volatile int*)&obj->mRef += -1);
+            if (n == 0) {
+                obj->mRef = 1;
+                _ReadWriteBarrier();
+                obj->vf0(1);
+            }
+        }
+    }}
+
+// @ 0x00d1f160
+void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
+{
+    void* local4 = 0;
+    void* pm = SP::PropertyManager();
+
+    for (int n = count; n != 0; n--) {
+        if (local4 != 0) {
+            PropList* t = (PropList*)local4;
+            local4 = 0;
+            t->vf1();
+        }
+
+        ((void(__thiscall*)(void*, uint32_t, uint32_t, void**))
+             (*(void***)pm)[0x2c / 4])(pm, *data, id, &local4);
+
+        if (local4 != 0) {
+            RCObj* nc = (RCObj*)operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0);
+            if (nc != 0)
+                FUN_004d3760(nc);
+
+            RCObj* old = (RCObj*)arr[0];
+            if (nc != old) {
+                if (nc != 0)
+                    nc->mRef++;
+                arr[0] = nc;
+                if (old != 0)
+                    rc_release(old);
+            }
+
+            FUN_004d92b0(arr[0], local4);
+        }
+
+        data++;
+        arr++;
+    }
+
+    if (local4 != 0) {
+        PropList* t = (PropList*)local4;
+        t->vf1();
+    }
+}
+
+// @ 0x00d1f250
+void __cdecl FUN_00d1f250(void** arr, uint32_t count)
+{
+    for (uint32_t i = 0; i < count; i++) {
+        RCObj* p = (RCObj*)arr[i];
+        if (p != 0) {
+            arr[i] = 0;
+            int n = (*static_cast<volatile int*>(&p->mRef) += -1);
+            if (n == 0) {
+                p->mRef = 1;
+                _ReadWriteBarrier();
+                p->vf0(1);
+            }
+        }
+    }
+}
+
+// @ 0x00d1f2a0
+void __cdecl FUN_00d1f2a0(void)
+{
+    uint32_t a[6];
+
+    a[0] = 0x6282938f; a[1] = 0xe10f1680; a[2] = 0x042592a5;
+    FUN_00d1f160(0xdd91ac58, a, 3, g_169de30);
+
+    a[0] = 0x93f63c50; a[1] = 0x854f28cd;
+    FUN_00d1f160(0xdd91ac58, a, 2, g_169de3c);
+
+    if (FUN_00685520(2)) {
+        a[0] = 0x672b9a9f; a[1] = 0x0f27ecc2;
+        FUN_00d1f160(0xdd91ac58, a, 2, g_169de44);
+    }
+
+    a[0] = 0x6282938f; a[1] = 0xe10f1680; a[2] = 0x042592a5;
+    a[3] = 0x5a93b784; a[4] = 0xe5aa4c4d; a[5] = 0xdf4f5863;
+    FUN_00d1f160(0xc85c1f8b, a, 6, g_169de4c);
+
+    a[0] = 0xb522e3ee; a[1] = 0x515b7e25; a[2] = 0x166a2770;
+    a[3] = 0xc60fc2ec; a[4] = 0xec13fdbe; a[5] = 0x2b2f0629;
+    FUN_00d1f160(0xc85c1f8b, a, 6, g_169de64);
+}
+
+// @ 0x00d1f3c0
+void __cdecl FUN_00d1f3c0(void)
+{
+    FUN_00d1f250(g_169de30, 3);
+    FUN_00d1f250(g_169de3c, 2);
+    FUN_00d1f250(g_169de44, 2);
+    FUN_00d1f250(g_169de4c, 6);
+    FUN_00d1f250(g_169de64, 6);
+}
+
+// @ 0x00d1f400
+bool __cdecl FUN_00d1f400(uint32_t param_1)
+{
+    uint32_t tag = *(uint32_t*)(param_1 + 8);
+
+    SP::cTerrainEditor* terr = (SP::cTerrainEditor*)SP::NounManager();
+    cTerrainEditor_s00d1_f400* sphere = (cTerrainEditor_s00d1_f400*)terr->GetCurrentTerrainSphere();
+
+    uint32_t foundA = 0;
+    uint32_t foundB = 0;
+    IdVec vec;
+    vec.mpBegin = 0; vec.mpEnd = 0; vec.mpCap = 0;
+
+    uint32_t nameA;
+    uint32_t nameB;
+
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kTribeMode:
+        nameA = 0x5ff7baf;
+        nameB = 0x5ff7bb6;
+        FUN_00555e80(sphere->mpListA, &vec);
+        FUN_00555e80(sphere->mpListB, &vec);
+        break;
+    case SP::kCreatureMode:
+        nameA = 0x5ff7927;
+        nameB = 0x5ff7928;
+        FUN_00555e80(sphere->mpListA, &vec);
+        break;
+    default:
+        if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
+            operator delete[](vec.mpBegin);
+        return false;
+    }
+
+    bool okA = ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA);
+    if (okA == 0 || ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB) == 0) {
+        uint32_t n;
+        uint32_t flags = 0;
+        switch (SP::GetCurrentGameMode()) {
+        case SP::kTribeMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
+            for (uint32_t i = 0; i < n; i++) {
+                int id = (int)vec.mpBegin[i];
+                if (id < -0x11f3edc6) {
+                    if (id == -0x11f3edc7)         flags |= 0x200000;
+                    else if (id == -0x49d6a8dc)    flags |= 0x800000;
+                    else if (id == -0x3867e9cf)    flags |= 0x1000000;
+                    else if (id == -0x1a0caa4d)    flags |= 0x100000;
+                } else if (id == 0x27cb4512)       flags |= 0x2000000;
+                else if (id == 0x5961d110)         flags |= 0x400000;
+            }
+            break;
+        case SP::kCreatureMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
+            for (uint32_t i = 0; i < n; i++) {
+                uint32_t id = vec.mpBegin[i];
+                if (id == 0xe4237bd6)          flags |= 0x20000;
+                else if (id == 0x03419db6)     flags |= 0x40000;
+                else if (id == 0x630ad0eb)     flags |= 0x80000;
+            }
+            break;
+        }
+        foundA = flags;
+        foundB = 0;
+        ((S_00c79f00*)sphere)->set(nameA, flags);
+        ((S_00c79f00*)sphere)->set(nameB, foundB);
+    }
+
+    // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.
+    unsigned long long bits = (unsigned long long)foundB
+                            | ((unsigned long long)foundA << 32);
+    unsigned long long mask = 1ULL << tag;
+    bool result = (bits & mask) != 0;
+
+    if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
+        operator delete[](vec.mpBegin);
+    return result;
+}
+
 // @ 0x00d1f650
 extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId) throw(...)
 {
@@ -911,6 +1207,30 @@ extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId) throw(...
         return 9;
     }
     return 0;
+}
+
+// @ 0x00d1fa20
+class cTool;
+struct cTribe_s00d1_fa20 {
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
+};
+extern "C" unsigned char F_d1fa20(int* p) throw(...)
+{
+    if (p[3] == 4)
+        return FUN_00d1f400(p);
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        cTribe_s00d1_fa20* tribe = (cTribe_s00d1_fa20*)SP::NounManager()->GetPlayerTribe();
+        switch (p[2]) {
+        case 5:  return tribe->GetToolOfType(4) ? 1 : 0;
+        case 6:  return tribe->GetToolOfType(5) ? 1 : 0;
+        case 7:  return tribe->GetToolOfType(6) ? 1 : 0;
+        case 0x3a: return tribe->GetToolOfType(1) ? 1 : 0;
+        case 0x3b: return tribe->GetToolOfType(2) ? 1 : 0;
+        case 0x2b: return tribe->GetToolOfType(3) ? 1 : 0;
+        default: return 0;
+        }
+    }
+    return 1;
 }
 
 // @ 0x00d1fb30
