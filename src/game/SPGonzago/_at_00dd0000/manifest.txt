@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  _GalaxyStarLinks  00dd9190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddf300@@YGXPAUcTransform@Swarm@EA@@@Z  00ddf300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  @FUN_00ddfaa0@12  00ddfaa0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ??0InterfaceState_00ddf990@@QAE@PAUcDispatchObject@@@Z  00ddf990  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
