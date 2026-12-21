@@ -1,1 +1,2 @@
 slices/s01050070/s01050070.cpp  ?FUN_01050a60@@YIMPAUcSPToolManager@@@Z  01050a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01050070/s01050070.cpp  ?InsertValues@ElementVector@port_00cdb6a0@port_01050850@@QAEXPAUElement@23@IABU423@@Z  01050850  /O2 /MD /Gy /TP
