@@ -684,7 +684,7 @@ struct cCamView {
     void FUN_00d26bb0();
     void FUN_00d26c90();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
-    void FUN_00d270a0(Vector3* pOut);
+    Vector3 FUN_00d270a0();
     void FUN_00d271d0(Vector3* pOut);
     void FUN_00d272e0();
 };
@@ -2834,26 +2834,30 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     SELF(this)->FUN_00d26c90();
 }
 
+// The rotation of a vector by the camera's matrix, returned by value.
+static inline Vec_00d25ca0 Rotate_00d270a0(const Mat3& m, const Vector3& v)
+{
+    return Vec_00d25ca0(m.r0c0 * v.x + m.r1c0 * v.y + m.r2c0 * v.z,
+                        m.r0c1 * v.x + m.r1c1 * v.y + m.r2c1 * v.z,
+                        m.r0c2 * v.x + m.r1c2 * v.y + m.r2c2 * v.z);
+}
 // @ 0x00d270a0
-void cCamView::FUN_00d270a0(Vector3* pOut)
+Vector3 cCamView::FUN_00d270a0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    Vector3 t;
-    t.x = gCameraZeroVec.x;
-    t.y = gCameraZeroVec.y;
-    t.z = gCameraZeroVec.z;
-    pOut->x = t.x; pOut->y = t.y; pOut->z = t.z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * t.x + mMat274.r1c0 * t.y + mMat274.r2c0 * t.z;
-        float ry = mMat274.r0c1 * t.x + mMat274.r1c1 * t.y + mMat274.r2c1 * t.z;
-        float rz = mMat274.r0c2 * t.x + mMat274.r1c2 * t.y + mMat274.r2c2 * t.z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    float s = mF270;
-    pOut->x = s * pOut->x + mF264;
-    pOut->y = s * pOut->y + mF268;
-    pOut->z = pOut->z * s + mF26c;
+    const float x = gCameraZeroVec.x, y = gCameraZeroVec.y, z = gCameraZeroVec.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x = mF270 * r.x + mF264;
+    r.y = mF270 * r.y + mF268;
+    r.z = r.z * mF270 + mF26c;
+    return r;
 }
 
 // @ 0x00d271d0
