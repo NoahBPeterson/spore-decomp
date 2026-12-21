@@ -158,123 +158,6 @@ static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
 	return _mm_add_ps(_mm_mul_ps(q0, w0), _mm_mul_ps(q1, w1));
 }
 
-// @ 0x01200010
-void SampleTrackKeys(float* out, const char* const* keys, int timeOffset, float t, const KeyFormat* fmt,
-                     const TrackInfo* info)
-{
-	const char* a = keys[0];
-	const char* b = keys[1];
-	const uint32_t flags = info->flags;
-	const float timeA = *(const float*)(a + timeOffset);
-	const float u = (t - timeA) / (*(const float*)(b + timeOffset) - timeA);
-	const __m128 uv = Splat_ts(u);
-
-	if (fmt->mode == 0)
-	{
-		if ((uint8_t)flags)
-		{
-			_mm_store_ps(out, Slerp_ts(_mm_load_ps((const float*)a), _mm_load_ps((const float*)b), uv));
-			a += 16;
-			b += 16;
-			out += 4;
-		}
-		if ((uint8_t)(flags >> 8))
-		{
-			const __m128 va = _mm_load_ps((const float*)a);
-			const __m128 vb = _mm_load_ps((const float*)b);
-			_mm_store_ps(out, _mm_add_ps(va, _mm_mul_ps(_mm_sub_ps(vb, va), uv)));
-		}
-		return;
-	}
-
-	if ((uint8_t)flags)
-	{
-		__declspec(align(16)) float q0[4];
-		__declspec(align(16)) float q1[4];
-		fmt->readQuat(q0, a);
-		fmt->readQuat(q1, b);
-		_mm_store_ps(out, Slerp_ts(_mm_load_ps(q0), _mm_load_ps(q1), uv));
-		a += fmt->keyStride;
-		b += fmt->keyStride;
-		out += 4;
-	}
-	if ((uint8_t)(flags >> 8))
-	{
-		float v;
-		fmt->readScalar(&v, a);
-		const float ax = v;
-		fmt->readScalar(&v, a + fmt->componentStride);
-		const float ay = v;
-		fmt->readScalar(&v, a + fmt->componentStride + fmt->componentStride);
-		const float az = v;
-		fmt->readScalar(&v, b);
-		const float bx = v;
-		fmt->readScalar(&v, b + fmt->componentStride);
-		const float by = v;
-		fmt->readScalar(&v, b + fmt->componentStride + fmt->componentStride);
-		const float bz = v;
-		out[0] = info->scaleX * (ax + (bx - ax) * u) + info->biasX;
-		out[1] = info->scaleY * (ay + (by - ay) * u) + info->biasY;
-		out[2] = info->scaleZ * (az + (bz - az) * u) + info->biasZ;
-	}
-}
-
-// @ 0x01200830
-int SetFloatValue(float* dst, float v)
-{
-	*dst = v;
-	return 1;
-}
-
-// @ 0x01200850
-void CopyDword(unsigned int* dst, const unsigned int* src)
-{
-	*dst = *src;
-}
-
-// @ 0x01200860
-int CopyVec4(__m128* dst, const __m128* src)
-{
-	*dst = *src;
-	return 1;
-}
-
-// @ 0x01200880
-void CopyVec4Void(__m128* dst, const __m128* src)
-{
-	*dst = *src;
-}
-
-// Retail keeps the +0x20 relocation base in a register (`push esi; mov esi,[edx+0x20]`), which only the
-// Toolkit 2003 compiler emits.
-// @ 0x01200890
-void Unbase3(Rel3* p, Base20Ctx* ctx)
-{
-	int d = (int)p - (int)ctx->mpBase;
-	p->mV2 = p->mV2 - d;
-	p->mV0 = p->mV0 - d;
-	p->mV1 = p->mV1 - d;
-}
-
-// @ 0x012008b0
-void Rebase3(Rel3* p, void* from)
-{
-	int d = (int)p - (int)from;
-	p->mV2 += d;
-	p->mV0 += d;
-	p->mV1 += d;
-}
-
-// @ 0x012008d0
-int Rebase3FromBase(Rel3* p, ArenaCtx* ctx)
-{
-	int d = (int)p - (int)ctx->mpBase;
-	p->mV2 += d;
-	p->mV0 += d;
-	p->mV1 += d;
-	return 1;
-}
-
 // Fixup wrapper destructor: releases the wrapped object through its secondary operator table and
 // then runs the recorded callback slot.  cl 13.10 has no usable __thiscall on function pointers, so the
 // stored release slot is declared __fastcall (first argument in ecx), the register routing the original
@@ -300,16 +183,6 @@ struct FixupHolder
 	void Finish();
 };
 
-// @ 0x01200940
-void FixupHolder::Finish()
-{
-	RelObj* obj = mpObj;
-	int refs = obj->mRefs;
-	if (!refs)
-		obj->mpVt->s0c(obj);
-	mpFn(0, this);
-}
-
 // Context carrying an arena-owning object at +0x1c; that object holds the arena at its +0x78.
 struct ArenaHost
 {
@@ -321,44 +194,6 @@ struct WorldCtx
 	unsigned char pad00[0x1c];
 	ArenaHost* mpHost;               // +0x1c
 };
-
-// @ 0x01200960
-WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
-{
-	rec->mpLink = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpLink);
-	rec->mpData8 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData8);
-	rec->mpDataC = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpDataC);
-	rec->mpData10 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData10);
-	return ctx;
-}
-
-// @ 0x012009c0
-void FixupToPointers(Fixup4* rec, int unknown, ArenaCtx* ctx)
-{
-	int linkId = (int)rec->mpLink;
-	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)linkId);
-	int data8Id = (int)rec->mpData8;
-	rec->mpData8 = ctx->mpArena->IdToObject((unsigned int)data8Id);
-	int dataCId = (int)rec->mpDataC;
-	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)dataCId);
-	int data10Id = (int)rec->mpData10;
-	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)data10Id);
-}
-
-// @ 0x01200a10
-int InitFixup4(Fixup4* rec, ArenaCtx* ctx)
-{
-	int linkId = (int)rec->mpLink;
-	rec->mpFn = (void*)FixupCallback;
-	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)linkId);
-	int data8Id = (int)rec->mpData8;
-	rec->mpData8 = ctx->mpArena->IdToObject((unsigned int)data8Id);
-	int dataCId = (int)rec->mpDataC;
-	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)dataCId);
-	int data10Id = (int)rec->mpData10;
-	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)data10Id);
-	return 1;
-}
 
 // Fixup record with an inline table of 8-byte id/aux entries.
 struct FixupTable
@@ -2301,7 +2136,6 @@ static __forceinline __m128 Reciprocal2(__m128 x)
     return r;
 }
 
-
 // @ 0x012045a0
 int Tree::m012045a0(unsigned* out)
 {
@@ -2488,7 +2322,6 @@ static __forceinline __m128 SetZ(__m128 v, __m128 s)
     return _mm_shuffle_ps(v, r, 0x24);              // (v0, v1, s0, v3)
 }
 
-
 static __forceinline __m128 Vector4(float x, float y, float z, float w)
 {
     Vec4Access a;
@@ -2541,7 +2374,6 @@ static __forceinline __m128 Normalize3(__m128 d)
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     return _mm_mul_ps(d, r);
 }
-
 
 struct CapsuleQuery;
 
@@ -2904,7 +2736,6 @@ int SphereVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* ou
     return 1;
 }
 
-
 // @ 0x01206b20
 void SphereVolumeInstance_GetBBox(const void* src, const void* a, const void* b, void* out)
 {    (void)a; (void)b;
@@ -2928,7 +2759,6 @@ void SphereVolumeInstance_GetIntervals(const __m128* dir, const __m128* pts, uin
         SphereVolumeInstance_GetInterval(dir, &pts[i], &out[i * 4]);
     }
 }
-
 
 // @ 0x01206c10
 int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
@@ -2954,7 +2784,6 @@ int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
     *(void**)(o + 0x9c) = (void*)(void (*)(void*, void*))&FUN_011fb220;
     return 1;
 }
-
 
 // @ 0x01206cd0
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir,
@@ -3065,7 +2894,6 @@ int rwcVolumeRelocateFixupReturnOne(void* a, void* b)
     FUN_012057f0((char*)a + 0x10, b);
     return 1;}
 
-
 // @ 0x01207180
 int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out)
 {
@@ -3091,7 +2919,6 @@ int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB*
     out->mx = dst.mx;
     return 1;
 }
-
 
 static __forceinline float AbsBits(float x)
 {
@@ -3423,7 +3250,6 @@ struct BoxTransform {
     __m128 m_row2;                                      // +0x20
     __m128 m_row3;                                      // +0x30
 };
-
 
 // @ 0x01207f30
 int BoxVolume::CreateInstance(void* outv, const void* transformv) const

@@ -23,3 +23,11 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?Fixup@Interpolator_s011fe2c0@oldanimation@rw@@SAHPAV123@PAVFrameTable@23@@Z  011fe680  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?GetResourceSize@Interpolator_s011fe2c0@oldanimation@rw@@QAEIXZ  011fe650  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?FindObjectByKey@@YAPAURegObj@@H@Z  01200800  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?SetFloatValue@@YAHPAMM@Z  01200830  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?CopyDword@@YAXPAIPBI@Z  01200850  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?CopyVec4@@YAHPAU__m128@@PBU1@@Z  01200860  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?CopyVec4Void@@YAXPAU__m128@@PBU1@@Z  01200880  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Rebase3@@YAXPAURel3@@PAX@Z  012008b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Finish@FixupHolder@@QAEXXZ  01200940  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?FixupToPointers@@YAXPAUFixup4@@HPAUArenaCtx@@@Z  012009c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?InitFixup4@@YAHPAUFixup4@@PAUArenaCtx@@@Z  01200a10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
