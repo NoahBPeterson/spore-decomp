@@ -1161,8 +1161,8 @@ void Ctx::FUN_0113b750(int idx, float a, float b)
     float inv = 1.0f / (cb * sa - sb * ca);
     uint8_t* e = (uint8_t*)this + idx * 0x10;
     F(e, 0x7c) = inv * cb;
-    F((uint8_t*)this + (idx + 8) * 0x10, 0) = NegF(inv * sb);
-    F(e, 0x84) = NegF(inv * ca);
+    ((float(*)[4])((char*)this + 0x80))[idx][0] = -(inv * sb);
+    F(e, 0x84) = -(inv * ca);
     F(e, 0x88) = inv * sa;
 }
 
