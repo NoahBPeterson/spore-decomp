@@ -5,3 +5,4 @@ slices/s00f28680/s00f28680.cpp  ?fn292c0@@YAXPAUE34@@H0@Z  00f292c0  /O2 /MD /Gy
 slices/s00f28680/s00f28680.cpp  ?fn29410@@YADPAUISer@@PBDPAH@Z  00f29410  /O2 /MD /Gy /TP
 slices/s00f28680/s00f28680.cpp  ?insert@Vec38@@QAEXPADI0@Z  00f28e40  /O2 /MD /Gy /TP
 slices/s00f28680/s00f28680.cpp  ?erase@CellVector@port_00f28dd0@@QAEPAUCell@2@PAU32@0@Z  00f28dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f28680/s00f28680.cpp  ?DoInsertValue@EntryVector@port_00849e30@port_00f29030@@QAEXPAUEntry@23@ABU423@@Z  00f29030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

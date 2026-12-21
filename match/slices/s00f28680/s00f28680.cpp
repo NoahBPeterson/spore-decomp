@@ -430,42 +430,6 @@ void Vec38::insert(char* pos, uint count, char* value) {
   E38DoInsertValues(this, (E38*)pos, count, (const E38*)value);
 }
 
-// @ 0x00f29030
-void Vec38::insertOne(char* pos, char* value) {
-  E38* stop = e;
-  if (stop != c) {
-    char* v = value;
-    if (v >= pos && v < (char*)stop) v += 0x38;
-    if (stop != 0) *stop = *(E38*)((char*)stop - 0x38);
-    E38* p = e;
-    E38* q = (E38*)((char*)p - 0x38);
-    while ((char*)q != pos) {
-      q = (E38*)((char*)q - 0x38);
-      p = (E38*)((char*)p - 0x38);
-      *p = *q;
-    }
-    *(E38*)pos = *(E38*)v;
-    e = (E38*)((char*)e + 0x38);
-    return;
-  }
-  uint used = (uint)(((char*)e - (char*)b) / 0x38);
-  uint want = used ? used * 2 : 1;
-  E38* buf;
-  if (want != 0) {
-    buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
-                             (const char*)g_13ebb38, 0xd1);
-  } else {
-    buf = 0;
-  }
-  E38* p = (E38*)FUN_00f25ea0(b, pos, buf);
-  if (p != 0) *p = *(E38*)value;
-  E38* p2 = (E38*)FUN_00f25ea0(pos, e, p + 1);
-  if (b != 0 && *(int*)((char*)b - 4) != 0) FUN_00f47380(b);
-  e = p2;
-  b = buf;
-  c = buf + want;
-}
-
 // 0x18-byte element (6 dwords).
 struct E18 { int w[6]; };
 
@@ -648,3 +612,62 @@ Cell* CellVector::erase(Cell* first, Cell* last)
     return first;
 }
 }  // namespace port_00f28dd0
+
+// ---------------------------------------------------------------------------
+// 0x00f29030: the same code as 0x00849e30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00f29030 {
+namespace port_00849e30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl Deallocate(void* p);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+// SP::cBuildingData: 0x38 bytes, copied as 14 words
+struct Entry { int mData[14]; };
+Entry* UninitializedCopy(Entry* first, Entry* last, Entry* dest);
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;       // +0x00
+    Entry* mpEnd;         // +0x04
+    Entry* mpCapacity;    // +0x08
+    void DoInsertValue(Entry* position, const Entry& value);
+};
+
+// @ 0x00f29030
+void EntryVector::DoInsertValue(Entry* position, const Entry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Entry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        // move_backward with its first copy peeled off
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        Entry* src = mpEnd - 1;
+        Entry* dest = mpEnd;
+        while (src != position) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
+        *position = *pValue;
+        ++mpEnd;
+        return;
+    }
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Entry* const pNewData = nNewSize != 0 ? (Entry*)Allocate(nNewSize * sizeof(Entry), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    Entry* const pOldBegin = mpBegin;
+    Entry* pNewEnd = UninitializedCopy(pOldBegin, position, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = value;
+    Entry* const pOldEnd = mpEnd;
+    pNewEnd = UninitializedCopy(position, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        Deallocate(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
+}
+}
+}  // namespace port_00f29030
