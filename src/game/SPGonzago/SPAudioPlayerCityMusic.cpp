@@ -2746,32 +2746,31 @@ void* __cdecl FUN_00eaffc0(MusicRingCursor first, MusicRingCursor finish, char* 
     return dest;
 }
 
+struct MusicResourceKey { u32 type, instance, group; };
+
 // @ 0x00eb0050
-void __cdecl FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2, char* sLast, void* dCont, char* dCur)
+MusicRingCursor* __cdecl FUN_00eb0050(MusicRingCursor* out, MusicRingCursor first, MusicRingCursor last, MusicRingCursor dest)
 {
-    if (sCur != sLast)
-    {
-        do
-        {
-            *(u32*)(dCur + 8)    = *(u32*)(sCur + 8);
-            *(u32*)(dCur + 0xc)  = *(u32*)(sCur + 0xc);
-            *(u32*)(dCur + 0x10) = *(u32*)(sCur + 0x10);
-            *(u32*)(dCur + 0x14) = *(u32*)(sCur + 0x14);
-            *(u32*)(dCur + 0x18) = *(u32*)(sCur + 0x18);
-            ((Vec4f*)(dCur + 0x1c))->Assign(*(const Vec4f*)(sCur + 0x1c));
-            ((Vec4f*)(dCur + 0x30))->Assign(*(const Vec4f*)(sCur + 0x30));
-            ((Vec4f*)(dCur + 0x44))->Assign(*(const Vec4f*)(sCur + 0x44));
-            ((Vec4f*)(dCur + 0x58))->Assign(*(const Vec4f*)(sCur + 0x58));
-            dCur += 0x6c;
-            if (dCur == *(char**)((char*)dCont + 4))
-                dCur = *(char**)dCont;
-            sCur += 0x6c;
-            if (sCur == *(char**)((char*)sCont + 4))
-                sCur = *(char**)sCont;
-        } while (sCur != sLast);
+    while (first.position != last.position) {
+        ResMusic* src = (ResMusic*)first.position;
+        ResMusic* dst = (ResMusic*)dest.position;
+        *(MusicResourceKey*)&dst->mField08 = *(const MusicResourceKey*)&src->mField08;
+        dst->mField14 = src->mField14;
+        dst->mField18 = src->mField18;
+        dst->mVec1c.Assign(src->mVec1c);
+        dst->mVec30.Assign(src->mVec30);
+        dst->mVec44.Assign(src->mVec44);
+        dst->mVec58.Assign(src->mVec58);
+        dest.position += sizeof(ResMusic);
+        if (dest.position == dest.ring[1])
+            dest.position = dest.ring[0];
+        first.position += sizeof(ResMusic);
+        if (first.position == first.ring[1])
+            first.position = first.ring[0];
     }
-    out[1] = dCur;
-    out[0] = dCont;
+    out->position = dest.position;
+    out->ring = dest.ring;
+    return out;
 }
 
 // @ 0x00eb0120
