@@ -87,13 +87,6 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685620@@YAPAXPAX0PB_W@Z  00685620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685710@@YA_NHPAPAX@Z  00685710  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685980@@YIXPAX@Z  00685980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685a30@@YGXPAD0@Z  00685a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ??0NamePair@@QAE@ABU0@@Z  00685a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?FUN_00685cd0@@YAPADPAD00@Z  00685cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ??1VariantVec@@QAE@XZ  00685ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?FUN_00686080@@YGXPAD0@Z  00686080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?CopyElems@@YAPAUElem@@PAU1@00@Z  006860e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00680000.cpp  ?CopyBackElems@@YAPAUElem@@PAU1@00@Z  00686150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00686240@@YAXXZ  00686240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?GetElemWStr@@YA_NHPAUWStr@@@Z  00686250  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FillElems@@YAXPAUElem@@0ABU1@@Z  00686290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
