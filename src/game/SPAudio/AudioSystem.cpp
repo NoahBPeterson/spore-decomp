@@ -5136,29 +5136,19 @@ void ElemList::splice(SndIter_s00a2_3360 position, ElemList& /*x*/, SndIter_s00a
 }
 
 // @ 0x00a21310
-void __stdcall erase_00a21310(void* dest, void* holder)
+void ElemList::spliceAll(SndIter_s00a2_3360 position, ElemList& x)
 {
-    char* eax_p = (char*)holder;
-    unsigned edx = *(unsigned*)eax_p;
-    if (edx == (unsigned)holder) return;
-    char* ecx_p = (char*)dest;
-    char* ebx_p = (char*)(ecx_p + 0x14);
-    unsigned c = *(unsigned*)ebx_p;
-    char* ebp_p = (c != 0) ? (char*)(c - 0x10) : (char*)0;
-    char* esi_0 = (edx != 0) ? (char*)(edx - 0x10) : (char*)0;
-    unsigned c2 = *(unsigned*)(eax_p + 4);
-    char* edi_p = (c2 != 0) ? (char*)(c2 - 0x10) : (char*)0;
-    char* edx2 = (esi_0 != 0) ? (char*)(esi_0 + 0x10) : (char*)0;
-    *(unsigned*)(ebp_p + 0x10) = (unsigned)edx2;
-    unsigned edx3 = (unsigned)dest;
-    char* ecx2 = (char*)(ebp_p + 0x10);
-    *(unsigned*)(esi_0 + 0x14) = (unsigned)ecx2;
-    char* ecx3 = (char*)(edi_p + 0x10);
-    edx3 += 0x10;
-    *(unsigned*)ecx3 = edx3;
-    *(unsigned*)ebx_p = (unsigned)ecx3;
-    *(unsigned*)eax_p = (unsigned)eax_p;
-    *(unsigned*)(eax_p + 4) = (unsigned)eax_p;
+    if (x.anchor.next != &x.anchor) {
+        Snd_s00a2_3360& next       = *position.mpNode;
+        Snd_s00a2_3360& prev       = *static_cast<Snd_s00a2_3360*>(next.prev);
+        Snd_s00a2_3360& insertPrev = *static_cast<Snd_s00a2_3360*>(x.anchor.next);
+        Snd_s00a2_3360& insertNext = *static_cast<Snd_s00a2_3360*>(x.anchor.prev);
+        prev.next       = &insertPrev;
+        insertPrev.prev = &prev;
+        insertNext.next = &next;
+        next.prev       = &insertNext;
+        x.anchor.prev = x.anchor.next = &x.anchor;
+    }
 }
 
 // @ 0x00a21390

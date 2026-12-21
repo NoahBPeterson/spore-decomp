@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a21310  96  layout: 2026-12-19: 29 differing lines left at best; retail tests for an empty list before it saves any register. Earlier: complete; eastl list erase; fixed bogus 3rd param 'target' -> a1, cdecl->__stdcall; equiv PASS (226 valid, 91.7% coverage)
