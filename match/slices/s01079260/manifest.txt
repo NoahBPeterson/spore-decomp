@@ -2,3 +2,4 @@
 slices/s01079260/s01079260.cpp  ?F1079890@UISpace@@QAEXI@Z  01079890  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s01079260/s01079260.cpp  ?F1079f90@UISpace@@QAEXXZ  01079f90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s01079260/s01079260.cpp  ?F1079d10@UISpace@@QAEPAUINode@@PAUcSPUILayout@@I@Z  01079d10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s01079260/s01079260.cpp  ?InsertValues@ElementVector@port_00b0af40@port_01079a60@@QAEXPAUElement@23@IABU423@@Z  01079a60  /O2 /MD /Gy /TP /arch:SSE
