@@ -5884,6 +5884,11 @@ float FUN_00b685e0(Obj* o)
 		return 0.0f;
 	case 0x3a25119:
 		return 0.0f;
+	// Retail's decision tree has one more case above 0x4f176642 whose compare the compiler dropped (it ends in the
+	// same code as the default), so only its position is known; the tribe noun, the companion of the city case
+	// 0xee9b2232, is the one that fits.
+	case 0x4f396a66:
+		return 0.0f;
 	default:
 		return 0.0f;
 	}
