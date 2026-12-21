@@ -2359,26 +2359,50 @@ bool cMixMode::Stop(bool flag)
 
 // @ 0x00ea9320
 namespace SP { namespace Audio {
-cMixMode::cMixMode(cMixModeManager* mgr, Key key)
+// The mix mode as a real class: an interface, a second interface (vtable 0x013eb384) and the counted state base
+// (vtable 0x013ef094) that also holds the dirty flag, the value and the configuration.
+struct ModeIface_00ea9320 { virtual void a0(); };
+struct ModeGB1_00ea9320 { virtual void b0(); };
+struct ModeState_00ea9320 {
+    virtual void c0();
+    int mnRefCount;   // +0x0c
+    bool mbDirty;   // +0x10
+    float mValue;   // +0x14
+    void* mpConfig;   // +0x18
+    ModeState_00ea9320() : mnRefCount(0), mbDirty(true), mValue(0.0f), mpConfig(0) {}
+};
+struct Sounds_00ea9320 {
+    void* mBegin;
+    void* mEnd;
+    void* mCap;
+    int   mPad[2];
+    Sounds_00ea9320() : mBegin(0), mEnd(0), mCap(0) {}
+};
+struct __declspec(novtable) ModeBase_00ea9320 : ModeIface_00ea9320, ModeGB1_00ea9320, ModeState_00ea9320 {
+    int m1c;   // +0x1c
+    int m20;   // +0x20
+    ModeBase_00ea9320() : m1c(0), m20(0) {}
+};
+struct MixMode_00ea9320 : ModeBase_00ea9320 {
+    cMixModeManager* mManager;   // +0x24
+    Key mKey;   // +0x28
+    Sounds_00ea9320 mA;   // +0x34
+    Sounds_00ea9320 mB;   // +0x48
+    Sounds_00ea9320 mC;   // +0x5c
+    bool mb70;      // +0x70
+    bool mbRunning; // +0x71
+    MixMode_00ea9320(cMixModeManager* mgr, Key key);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
+}}  // namespace SP::Audio
+
+// @ 0x00ea9320
+namespace SP { namespace Audio {
+MixMode_00ea9320::MixMode_00ea9320(cMixModeManager* mgr, Key key)
+    : ModeBase_00ea9320(), mManager(mgr), mKey(key), mb70(false), mbRunning(false)
 {
-    mVtbl1 = (void*)vtbl_GB1;
-    mVtbl2 = (void*)vtbl_GmeRefCount;
-    m0c = 0;
-    mbDirty = true;
-    mValue = 0.0f;
-    mpConfig = 0;
-    mManager = mgr;
-    mKey = key;
-    m1c = 0;
-    m20 = 0;
-    mVtbl0 = (void*)vtbl_CMixMode0;
-    mVtbl1 = (void*)vtbl_CMixMode4;
-    mVtbl2 = (void*)vtbl_CMixMode8;
-    mA.mBegin = 0; mA.mEnd = 0; mA.mCap = 0;
-    mB.mBegin = 0; mB.mEnd = 0; mB.mCap = 0;
-    mC.mBegin = 0; mC.mEnd = 0; mC.mCap = 0;
-    mb70 = false;
-    mbRunning = false;
 }
 }}  // namespace SP::Audio
 
