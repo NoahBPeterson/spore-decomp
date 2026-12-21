@@ -3251,6 +3251,25 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
 }
 #pragma auto_inline(on)
 
+namespace SP {
+// @ 0x00e52a40
+int sLevelAdd(int a, int b, int c, float f, int d, int e)
+{
+    int sum = a + b;
+    int upper = 0x13;
+    b = 0;                          // reuse the parameter home as the lower bound
+    int* p;
+    if (sum < 0)
+        p = &b;
+    else
+        p = &sum;
+    _ReadWriteBarrier();
+    if (*p > upper)
+        p = &upper;
+    return *p;
+}
+}
+
 // @ 0x00e54b80
 typedef SP::cRenderTargetRectID Raster_e54b80;
 struct Viewer_e54b80 : SP::cViewer {
