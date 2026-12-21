@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  _FUN_0047c240  0047c240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_0047d570@D_0047d570@@QAEXH@Z  0047d570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?assign@BoneVec@cBonePaletteObj@@QAEXPAI0@Z  00475620  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  _FUN_0047b3d0  0047b3d0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
