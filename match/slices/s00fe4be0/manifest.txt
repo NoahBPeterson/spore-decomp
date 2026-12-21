@@ -1,1 +1,2 @@
 slices/s00fe4be0/s00fe4be0.cpp  ?FUN_00fe54d0@cSPBadgeManager@SP@@QAEIPAVProperty@@@Z  00fe54d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00fe4be0/s00fe4be0.cpp  ?ReadValues@port_00bab620@port_00fe4e80@@YAXPAUSerializer@12@AAUValueMap@12@@Z  00fe4e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
