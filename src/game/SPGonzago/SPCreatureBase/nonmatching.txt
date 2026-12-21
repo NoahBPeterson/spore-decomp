@@ -27,7 +27,7 @@
 00c0ce30 61 relation index: complete; call/global load order flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0ce80 153 PASS         animation weight selector; complete; PASS (339 valid, 88.9% cov); vtable-call idiom fixed flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d0c0 217 PASS         set/clear fa4 bits + adjust +0xfa0; complete; PASS (368 valid, 100%); param_3 raw-char compare flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0d240 145 PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00c0d240 145 schedule: Reloading the creature after the call, selecting by address and copying a three-float speed reach the right frame. Moving speed construction before the flag store and using a release slot pointer still schedule the 0x154 write differently. Earlier: PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d3a0 138 WEAK         time-based terrain callback; complete flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d560 194 WEAK         proximity check (distance vs threshold); complete; WEAK (394 valid, 41.5% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0d660 364 WEAK         target position (between/offset); complete; WEAK (175 valid, 38.5% cov); double-deref of variant id flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

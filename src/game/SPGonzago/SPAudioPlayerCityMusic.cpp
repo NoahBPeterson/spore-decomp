@@ -2474,21 +2474,19 @@ extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *p
 // @ 0x00eaf490
 extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
-    if (pEnd == pBegin)
-        return pDst;
-    do {
-        pEnd = (ResMusic *)((char *)pEnd - 0x6c);
-        pDst = (ResMusic *)((char *)pDst - 0x6c);
+    while (pEnd != pBegin) {
+        --pEnd;
+        --pDst;
         pDst->mField08 = pEnd->mField08;
         pDst->mField0c = pEnd->mField0c;
         pDst->mField10 = pEnd->mField10;
         pDst->mField14 = pEnd->mField14;
         pDst->mField18 = pEnd->mField18;
-        CopyVecRaw(&pDst->mVec1c, &pEnd->mVec1c);
-        CopyVecRaw(&pDst->mVec30, &pEnd->mVec30);
-        CopyVecRaw(&pDst->mVec44, &pEnd->mVec44);
-        CopyVecRaw(&pDst->mVec58, &pEnd->mVec58);
-    } while (pEnd != pBegin);
+        pDst->mVec1c.Assign(pEnd->mVec1c);
+        pDst->mVec30.Assign(pEnd->mVec30);
+        pDst->mVec44.Assign(pEnd->mVec44);
+        pDst->mVec58.Assign(pEnd->mVec58);
+    }
     return pDst;
 }
 

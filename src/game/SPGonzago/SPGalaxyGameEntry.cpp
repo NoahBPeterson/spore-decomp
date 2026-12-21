@@ -20004,28 +20004,32 @@ Sub028& Sub028::operator=(const Sub028& o)
     return *this;
 }
 
+struct Entry188Cursor { Entry188* ptr; };
+
 // @ 0x00dfd4e0
-extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst) throw(...)
+Entry188** placeCopy188(Entry188** cur, Entry188Cursor first, Entry188Cursor last, Entry188* dst)
 {
     *cur = dst;
-    for (; first != last; first += 0x188) {
-        Entry188* p = (Entry188*)*cur;
+    for (; first.ptr != last.ptr; ++first.ptr) {
+        Entry188* p = *cur;
         if (p) {
-            Entry188* s = (Entry188*)first;
+            const Entry188* s = first.ptr;
             p->m00 = s->m00;
             p->m04 = s->m04;
             p->m08 = s->m08;
             p->m0c = s->m0c;
             p->m10 = s->m10;
             p->m14 = s->m14;
-            p->mVec.mpBegin = (char*)p + 0x30;
-            p->mVec.mpEnd   = (char*)p + 0x30;
-            p->mVec.mOwner  = 0;
-            p->mVec.mpCap   = (char*)p + 0x184;
-            p->mVec.assignFrom(s->mVec);
+            Vec44& vec = p->mVec;
+            char* storage = (char*)(&vec + 1);
+            vec.mpBegin = storage;
+            vec.mpEnd = storage;
+            vec.mOwner = 0;
+            vec.mpCap = storage + sizeof(p->pad30);
+            vec.assignFrom(s->mVec);
             p->m184 = s->m184;
         }
-        *cur = *cur + 0x188;
+        ++*cur;
     }
     return cur;
 }
