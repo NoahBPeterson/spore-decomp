@@ -842,9 +842,9 @@ struct TimerVec
 
     // 0x00bf51d0 erase [first, last)
     GonzagoTimer* eraseRange(GonzagoTimer* first, GonzagoTimer* last);
-    // 0x00bf5220 insert <count> copies of value at pos
+    // 0x00bf5220 inserts <count> copies of value at pos
     void insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value);
-    // 0x00bf5420 insert one copy of value at pos
+    // 0x00bf5420 inserts one copy of value at pos
     void insertOne(GonzagoTimer* pos, const GonzagoTimer* value);
 };
 struct PtrVecAt
@@ -4302,6 +4302,89 @@ bool CityEventSub::OnEvent(int eventId, void* data)
     return true;
 }
 
+struct il2c_vc0_s00bf5be0 {
+    virtual void s0();
+    virtual int s1();
+};
+
+extern "C" unsigned char g_0168c514[];
+struct C_00ae9390_s00bf5be0 { int FUN_00ae9390(); };
+struct C_00b3d4a0_s00bf5be0 { int FUN_00b3d4a0(); };
+struct C_00bd9bf0_s00bf5be0 { int FUN_00bd9bf0(); };
+struct C_00be5be0_s00bf5be0 { int FUN_00be5be0(unsigned int, unsigned int); };
+struct C_00bf0f90_s00bf5be0 { int FUN_00bf0f90(); };
+struct C_00bf49e0_s00bf5be0 { int FUN_00bf49e0(unsigned int); };
+
+// @ 0x00bf5be0
+extern "C" bool __fastcall FUN_00bf5be0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1011;
+    bool t1016;
+    int t1018;
+    int t1021;
+    int t1024;
+    bool t1028;
+    int t1030;
+    int t1031;
+    bool t1034;
+    t1000 = (int)((int)(a4));
+    t1003 = (int)((int)(self));
+    if (t1000 != (int)27271582) {
+        if (t1000 != (int)34343068) {
+            if (t1000 == (int)106057615) {
+                t1004 = (int)(*(int*)((char*)(t1003) + 1132));
+                if (t1004 != (int)0) {
+                    t1000 = (int)((C_00bd9bf0_s00bf5be0*)(t1004))->FUN_00bd9bf0();
+                    t1007 = (int)(t1003 + (int)(-56));
+                    if (t1000 == t1007) {
+                        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 81) != (unsigned char)0) {
+                            t1000 = (int)(*(int*)((char*)(t1003) + 1136));
+                            if (t1000 != (int)(-1)) {
+                                t1008 = (int)(*(int*)((char*)(t1003) + 1132));
+                                t1000 = (int)((C_00be5be0_s00bf5be0*)(t1008))->FUN_00be5be0((unsigned int)(t1000), (unsigned int)((int)g_0168c514));
+                            }
+                        }
+                    }
+                }
+                t1011 = (int)(*(int*)((char*)(t1003) + 1132));
+                *(int*)((char*)(t1003) + 1132) = (int)((int)0);
+                if (t1011 != (int)0) {
+                    t1000 = (int)((il2c_vc0_s00bf5be0*)(t1011))->s1();
+                }
+                *(int*)((char*)(t1003) + 1136) = (int)((int)(-1));
+                t1016 = true;
+                return (bool)(t1016);
+            }
+        } else {
+            t1018 = (int)((C_00b3d4a0_s00bf5be0*)((int)(self)))->FUN_00b3d4a0();
+            t1021 = (int)(t1018);
+            t1000 = (int)((C_00ae9390_s00bf5be0*)(t1021))->FUN_00ae9390();
+            if ((unsigned char)(t1000) == (unsigned char)0) {
+                t1024 = (int)(t1003 + (int)(-56));
+                ((C_00bf0f90_s00bf5be0*)(t1024))->FUN_00bf0f90();
+                t1028 = true;
+                return (bool)(t1028);
+            }
+        }
+    } else {
+        t1030 = (int)((int)(a8));
+        t1000 = (int)(*(int*)((char*)(t1030) + 16));
+        if (t1000 != (int)0) {
+            if ((int)*(int*)((char*)(t1030) + 8) == (int)4) {
+                t1031 = (int)(t1003 + (int)(-56));
+                t1000 = (int)((C_00bf49e0_s00bf5be0*)(t1031))->FUN_00bf49e0((unsigned int)(t1000));
+            }
+        }
+    }
+    t1034 = true;
+    return (bool)(t1034);
+}
+
 // @ 0x00bf5cb0
 void TribeAI::Update()
 {
@@ -5416,6 +5499,373 @@ void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
     }
 }
 
+// ---- ConstraintVector_s00bf8dd0 (EASTL vector of FunctionalMatch constraints): insert, find-or-insert, resize
+typedef unsigned char uchar;
+struct Constraint_s00bf8dd0;
+struct ConstraintTail {
+    Constraint_s00bf8dd0* mBegin;
+    Constraint_s00bf8dd0* mEnd;
+    Constraint_s00bf8dd0* mCapacity;
+    uchar mAllocator[8];
+    void DoDestroyValues(Constraint_s00bf8dd0* first, Constraint_s00bf8dd0* last); // 0x004e39a0
+};
+struct Constraint_s00bf8dd0 {
+    Constraint_s00bf8dd0* FUN_00558960(uint a, int b, int c);  // 0x00558960 Constraint_s00bf8dd0::Constraint_s00bf8dd0(int,int,int)
+    void FUN_00606880(const Constraint_s00bf8dd0* src);        // 0x00606880 copy constructor
+    void FUN_006066f0();                             // 0x006066f0 destructor
+    union {
+        uchar m[0x24]; // Existing unconverted helpers retain their byte view.
+        struct {
+            uint mParameter;
+            uint mType;
+            union { int mIntVal[2]; float mFloatVal[2]; };
+            ConstraintTail mTail;
+        };
+    };
+};
+
+// EASTL vector<Constraint_s00bf8dd0, sp_vector_allocator> header (begin/end/capacity).
+struct ConstraintVector_s00bf8dd0 {
+    Constraint_s00bf8dd0* mBegin;   // +0x00
+    Constraint_s00bf8dd0* mEnd;     // +0x04
+    Constraint_s00bf8dd0* mCap;     // +0x08
+    void insert(Constraint_s00bf8dd0* pos, uint count, const Constraint_s00bf8dd0* value);  // 0x00bf8dd0
+    void erase(Constraint_s00bf8dd0* first, Constraint_s00bf8dd0* last);            // 0x00565b50
+    void resize(uint count);                                            // 0x00bf9250
+    void FUN_004e39d0(Constraint_s00bf8dd0* pos, const Constraint_s00bf8dd0* value);        // 0x004e39d0 DoInsertValue
+};
+Constraint_s00bf8dd0* __fastcall ConstructDefaultConstraint(Constraint_s00bf8dd0*);                             // 0x005587f0  Constraint_s00bf8dd0::Constraint_s00bf8dd0()
+// The same 0x24-byte record with the member types its inlined copy constructor shows: four words, then a vector.
+struct InsertConstraintTail { uint m[5]; InsertConstraintTail(const InsertConstraintTail& o); };   // copy constructor 0x004e38d0
+struct InsertConstraint {
+    uint mParameter, mType;
+    struct Value { uint a, b; } mValue;
+    InsertConstraintTail mTail;
+    InsertConstraint(const InsertConstraint& o)
+        : mParameter(o.mParameter), mType(o.mType), mValue(o.mValue), mTail(o.mTail) {}
+    ~InsertConstraint() throw();   // 0x006066f0
+};
+void* InsertAlloc(uint size, const char* name, int flags, uint debugFlags, const char* file, int line);   // 0x00f473a0
+struct InsertConstraintVector { InsertConstraint* mpBegin; InsertConstraint* mpEnd; InsertConstraint* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterCon { InsertConstraint* mpCurrent; InsertIterCon() : mpCurrent(0) {} };
+struct InsertTagCon {};
+InsertIterCon InsertUninitCopy(const InsertConstraint* first, const InsertConstraint* last, InsertConstraint* dest, InsertTagCon) throw();   // 0x004e4ad0
+void InsertUninitFillN(InsertConstraint* dest, unsigned n, const InsertConstraint* value, InsertTagCon) throw();   // 0x004e4700
+void InsertCopyBackward(InsertConstraint* first, InsertConstraint* last, InsertConstraint* destEnd) throw();   // 0x004e4f60
+void InsertFill(InsertConstraint* first, InsertConstraint* last, const InsertConstraint* value) throw();   // 0x00bf6e80
+InsertConstraint* InsertUninitMove(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x004e4b90
+void InsertDestroyMoved(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x00606730
+static __forceinline InsertConstraint* UninitCopyTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertTagCon tag;
+    const InsertIterCon i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertConstraint* dest, unsigned n, const InsertConstraint* value)
+{
+    InsertTagCon tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertConstraint* UninitMoveTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertConstraint* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertConstraints(InsertConstraintVector* v, InsertConstraint* position, unsigned n, const InsertConstraint& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertConstraint temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertConstraint* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertConstraint* const pNewData = nNewSize ? (InsertConstraint*)InsertAlloc(nNewSize * sizeof(InsertConstraint), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertConstraint* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00bf8dd0 ?insert@ConstraintVector_s00bf8dd0@@QAEXPAUConstraint_s00bf8dd0@@IPBU2@@Z
+void ConstraintVector_s00bf8dd0::insert(Constraint_s00bf8dd0* pos, uint count, const Constraint_s00bf8dd0* value)
+{
+    InsertConstraints((InsertConstraintVector*)this, (InsertConstraint*)pos, count, *(const InsertConstraint*)value);
+}
+
+
+struct il2c_fr0_s00bf8ff0 {
+    int v_l128[5];
+    int v_l108[4];
+    int v_l92[5];
+    int v_l72[9];
+    int v_l36[9];
+};
+struct il2c_vc0_s00bf8ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int, int);
+};
+struct il2c_vc1_s00bf8ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int, int);
+};
+
+struct C_004e39a0_s00bf8ff0 { void FUN_004e39a0(unsigned int, unsigned int); };
+struct C_004e39d0_s00bf8ff0 { void FUN_004e39d0(unsigned int, unsigned int); };
+struct C_00558960_s00bf8ff0 { int FUN_00558960(unsigned int, unsigned int, unsigned int); };
+struct C_006066f0_s00bf8ff0 { void FUN_006066f0(); };
+struct C_00606880_s00bf8ff0 { void FUN_00606880(unsigned int); };
+extern "C" int __cdecl FUN_0067cb40(...);
+extern "C" void __cdecl FUN_00f47380(...);
+
+// @ 0x00bf8ff0
+extern "C" void __stdcall FUN_00bf8ff0(int a4, int a8, int a12)
+{
+    int t1003;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1022;
+    int t1026;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1043;
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1055;
+    int t1056;
+    int t1060;
+    int t1064;
+    int t1065;
+    int t1066;
+    int t1070;
+    int t1076;
+    int t1077;
+    int t1081;
+    int t1082;
+    int t1083;
+    int t1085;
+    int t1086;
+    int t1087;
+    int t1091;
+    int t1095;
+    int t1096;
+    int t1099;
+    int t1101;
+    int t1105;
+    int t1109;
+    int t1110;
+    int t1111;
+    int t1115;
+    int t1121;
+    int t1122;
+    int t1126;
+    int t1128;
+    int t1129;
+    il2c_fr0_s00bf8ff0 fr0;
+    (*(int*)&fr0.v_l128[0]) = (int)((int)0);
+    (*(int*)&fr0.v_l128[1]) = (int)((int)0);
+    (*(int*)&fr0.v_l128[2]) = (int)((int)0);
+    t1003 = (int)FUN_0067cb40();
+    t1007 = (int)(t1003);
+    if ((int)(a8) != (int)546349339) {
+        if ((int)(a8) != (int)(-1139785242)) {
+            if ((int)(a8) == (int)(-1051290150)) {
+                t1009 = (int)((int)&fr0.v_l72);
+                t1010 = (int)((C_00558960_s00bf8ff0*)(t1009))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088238));
+                t1013 = (int)(*(int*)((char*)((int)(a4)) + 4));
+                do {
+                    if ((unsigned int)(t1013) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                        t1014 = (int)(t1013 + (int)36);
+                        *(int*)((char*)((int)(a4)) + 4) = (int)(t1014);
+                        if (t1013 != (int)0) {
+                            ((C_00606880_s00bf8ff0*)(t1013))->FUN_00606880((unsigned int)(t1010));
+                            t1018 = (int)((int)&fr0.v_l72);
+                            ((C_006066f0_s00bf8ff0*)(t1018))->FUN_006066f0();
+                            break;
+                        }
+                    } else {
+                        t1022 = (int)((int)(a4));
+                        ((C_004e39d0_s00bf8ff0*)(t1022))->FUN_004e39d0((unsigned int)(t1013), (unsigned int)(t1010));
+                    }
+                    t1026 = (int)((int)&fr0.v_l72);
+                    ((C_006066f0_s00bf8ff0*)(t1026))->FUN_006066f0();
+                } while (0);
+            }
+        } else {
+            t1030 = (int)((int)&fr0.v_l36);
+            t1031 = (int)((C_00558960_s00bf8ff0*)(t1030))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088234));
+            t1034 = (int)(*(int*)((char*)((int)(a4)) + 4));
+            do {
+                if ((unsigned int)(t1034) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                    t1035 = (int)(t1034 + (int)36);
+                    *(int*)((char*)((int)(a4)) + 4) = (int)(t1035);
+                    if (t1034 != (int)0) {
+                        ((C_00606880_s00bf8ff0*)(t1034))->FUN_00606880((unsigned int)(t1031));
+                        t1039 = (int)((int)&fr0.v_l36);
+                        ((C_006066f0_s00bf8ff0*)(t1039))->FUN_006066f0();
+                        break;
+                    }
+                } else {
+                    t1043 = (int)((int)(a4));
+                    ((C_004e39d0_s00bf8ff0*)(t1043))->FUN_004e39d0((unsigned int)(t1034), (unsigned int)(t1031));
+                }
+                t1047 = (int)((int)&fr0.v_l36);
+                ((C_006066f0_s00bf8ff0*)(t1047))->FUN_006066f0();
+            } while (0);
+        }
+    } else {
+        t1051 = (int)((int)&fr0.v_l108);
+        t1052 = (int)((C_00558960_s00bf8ff0*)(t1051))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088241));
+        t1055 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        if ((unsigned int)(t1055) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+            t1056 = (int)(t1055 + (int)36);
+            *(int*)((char*)((int)(a4)) + 4) = (int)(t1056);
+            if (t1055 != (int)0) {
+                ((C_00606880_s00bf8ff0*)(t1055))->FUN_00606880((unsigned int)(t1052));
+            }
+        } else {
+            t1060 = (int)((int)(a4));
+            ((C_004e39d0_s00bf8ff0*)(t1060))->FUN_004e39d0((unsigned int)(t1055), (unsigned int)(t1052));
+        }
+        t1064 = (int)((*(int*)&fr0.v_l92[1]));
+        t1065 = (int)((*(int*)&fr0.v_l92[0]));
+        t1066 = (int)((int)&fr0.v_l92);
+        ((C_004e39a0_s00bf8ff0*)(t1066))->FUN_004e39a0((unsigned int)(t1065), (unsigned int)(t1064));
+        t1070 = (int)((*(int*)&fr0.v_l92[0]));
+        if (t1070 != (int)0) {
+            if ((int)*(int*)((char*)(t1070) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1070));
+            }
+        }
+    }
+    t1076 = (int)((int)&fr0.v_l128);
+    t1077 = (int)(t1007);
+    ((il2c_vc0_s00bf8ff0*)(t1077))->s9((int)(t1076), (int)((int)1), (int)((int)(a4)));
+    t1081 = (int)((*(int*)&fr0.v_l128[0]));
+    do {
+        if (t1081 == (*(int*)&fr0.v_l128[1])) {
+            *(int*)((char*)((int)(a4)) + 4) += (int)(-36);
+            t1082 = (int)(*(volatile int*)((char*)((int)(a4)) + 4));
+            t1083 = (int)(*(int*)((char*)(t1082) + 16));
+            t1085 = (int)(t1082 + (int)16);
+            t1086 = (int)(*(int*)((char*)(t1085) + 4));
+            t1087 = (int)(t1085);
+            ((C_004e39a0_s00bf8ff0*)(t1087))->FUN_004e39a0((unsigned int)(t1083), (unsigned int)(t1086));
+            t1091 = (int)(*(int*)((char*)(t1085)));
+            if (t1091 != (int)0) {
+                if ((int)*(int*)((char*)(t1091) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1091));
+                }
+            }
+            t1095 = (int)((int)&fr0.v_l108);
+            t1096 = (int)((C_00558960_s00bf8ff0*)(t1095))->FUN_00558960((unsigned int)((int)48012574), (unsigned int)((int)0), (unsigned int)((int)(-1885979189)));
+            t1099 = (int)(*(int*)((char*)((int)(a4)) + 4));
+            if ((unsigned int)(t1099) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                t1101 = (int)(t1099 + (int)36);
+                *(int*)((char*)((int)(a4)) + 4) = (int)(t1101);
+                if (t1099 != (int)0) {
+                    ((C_00606880_s00bf8ff0*)(t1099))->FUN_00606880((unsigned int)(t1096));
+                }
+            } else {
+                t1105 = (int)((int)(a4));
+                ((C_004e39d0_s00bf8ff0*)(t1105))->FUN_004e39d0((unsigned int)(t1099), (unsigned int)(t1096));
+            }
+            t1109 = (int)((*(int*)&fr0.v_l92[1]));
+            t1110 = (int)((*(int*)&fr0.v_l92[0]));
+            t1111 = (int)((int)&fr0.v_l92);
+            ((C_004e39a0_s00bf8ff0*)(t1111))->FUN_004e39a0((unsigned int)(t1110), (unsigned int)(t1109));
+            t1115 = (int)((*(int*)&fr0.v_l92[0]));
+            if (t1115 != (int)0) {
+                if ((int)*(int*)((char*)(t1115) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1115));
+                }
+            }
+            t1121 = (int)((int)&fr0.v_l128);
+            t1122 = (int)(t1007);
+            ((il2c_vc1_s00bf8ff0*)(t1122))->s9((int)(t1121), (int)((int)1), (int)((int)(a4)));
+            t1081 = (int)((*(int*)&fr0.v_l128[0]));
+            if (t1081 == (*(int*)&fr0.v_l128[1])) {
+                break;
+            }
+        }
+        t1126 = (int)(*(int*)((char*)(t1081)));
+        *(int*)((char*)((int)(a12))) = (int)(t1126);
+        t1128 = (int)(*(int*)((char*)(t1081) + 4));
+        *(int*)((char*)((int)(a12)) + 4) = (int)(t1128);
+        t1129 = (int)(*(int*)((char*)(t1081) + 8));
+        *(int*)((char*)((int)(a12)) + 8) = (int)(t1129);
+    } while (0);
+    if (t1081 != (int)0) {
+        if ((int)*(int*)((char*)(t1081) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1081));
+        }
+    }
+    return;
+}
+
+// @ 0x00bf9250 ?resize@ConstraintVector_s00bf8dd0@@QAEXI@Z
+void ConstraintVector_s00bf8dd0::resize(uint count)
+{
+    if (count > static_cast<uint>(mEnd - mBegin)) {
+        Constraint_s00bf8dd0 value;
+        const Constraint_s00bf8dd0* initialized = ConstructDefaultConstraint(&value);
+        insert(mEnd, count - static_cast<uint>(mEnd - mBegin), initialized);
+        value.mTail.DoDestroyValues(value.mTail.mBegin, value.mTail.mEnd);
+        if (value.mTail.mBegin && reinterpret_cast<int*>(value.mTail.mBegin)[-1])
+            operator_delete__(value.mTail.mBegin);
+    } else {
+        erase(mBegin + count, mEnd);
+    }
+}
+
 // helper types for the byte-exact functions from slice s00bf9300
 struct Tri_s00bf9300;
 struct ConstraintVector_s00bf9300;
@@ -6444,6 +6894,33 @@ void GameData_s00bf_cc80::SetDefinitionID()
     rng->RandomUint32Uniform(n);
 }
 
+extern "C" unsigned char g_01601760[];
+struct C_00a68fb0_s00bfd800 { int FUN_00a68fb0(unsigned int); };
+struct C_00bfd610_s00bfd800 { void FUN_00bfd610(); };
+
+// @ 0x00bfd800
+extern "C" void __fastcall FUN_00bfd800(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1015;
+    int t1016;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 88));
+    int& t1003_r = t1003;
+    if (t1003_r == (int)*(int*)((char*)(t1002) + 92) || (unsigned char)*(unsigned char*)((char*)(t1002) + 108) != (unsigned char)0) {
+        ((C_00bfd610_s00bfd800*)((int)(self)))->FUN_00bfd610();
+    }
+    t1007 = (int)(*(int*)((char*)(t1002) + 92));
+    t1008 = (int)(t1007 - (int)*(int*)((char*)(t1002) + 88));
+    t1015 = (int)(t1008 / (int)12);
+    t1016 = (int)((int)g_01601760);
+    ((C_00a68fb0_s00bfd800*)(t1016))->FUN_00a68fb0((unsigned int)(t1015));
+    return;
+}
+
 // @ 0x00bfd840
 float* GameData_s00bf_cc80::SetGameDataOwner(float* out, int index)
 {
@@ -6981,6 +7458,46 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
     void* r = ((void*(__thiscall*)(void*))(((void**)*(void**)this)[0x2c / 4]))(this);
     ((C_THISCALL*)obj)->FUN_00c3f160(r);
   }
+}
+
+// @ 0x00bfea10
+struct ModelInst1dc {
+  void* mParent;                   // +0x00
+  unsigned mFlagsLow : 31;         // +0x04
+  unsigned mBit31 : 1;
+  char pad08[0x40 - 0x08];
+  int mRefCount;                   // +0x40
+};
+
+void cCommunity_s00bf_d9f0::Teardown() {
+  char* s = (char*)this;
+  RefObj* a = *(RefObj**)(s + 0x2c);
+  if (a) { *(void**)(s + 0x2c) = 0; a->Release(); }
+  void* d = *(void**)(s + 0x1d8);
+  if (d) {
+    ((C_THISCALL*)d)->FUN_00c3f2d0(0);
+    void* p1d8 = *(void**)(s + 0x1d8); ((C_THISCALL*)SP::NounManager())->FUN_00b225d0(p1d8);
+    RefObj* x = *(RefObj**)(s + 0x1d8);
+    *(void**)(s + 0x1d8) = 0;
+    if (x) x->Release();
+  }
+  ModelInst1dc* y = *(ModelInst1dc**)(s + 0x1dc);
+  *(void**)(s + 0x1dc) = 0;
+  if (y) {
+    int rc = y->mRefCount;
+    if (rc > 1) {
+      y->mRefCount = rc - 1;
+    } else {
+      void* parent = y->mParent;
+      ((void(__thiscall*)(void*, ModelInst1dc*, bool))(((void**)*(void**)parent)[0x170 / 4]))(parent, y, (bool)y->mBit31);
+    }
+  }
+  ((cCommunity_s00bf_d9f0*)(s + 0x230))->ReleaseTable();
+  RefObj* z = *(RefObj**)(s + 0x1e0);
+  if (z) { *(void**)(s + 0x1e0) = 0; z->Release(); }
+  ((void(__thiscall*)(void*))(((void**)*(void**)(s + 0x34))[0xa4 / 4]))(s + 0x34);
+  ((C_THISCALL*)(s + 0x108))->FUN_00bfc720();
+  ((C_THISCALL*)(s + 0x34))->FUN_00c8b2e0();
 }
 
 // @ 0x00bfeb00
