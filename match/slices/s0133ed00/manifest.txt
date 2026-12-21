@@ -2,3 +2,4 @@
 # (no byte-exact functions in this slice yet; build flags: /O2 /MD /Gy /EHsc /TP)
 slices/s0133ed00/s0133ed00.cpp  ?InitMissionEradicateAttributes@Simulator@port_01340070@@YAXXZ  01340070  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0133ed00/s0133ed00.cpp  ?InitMissionExploreAttributes@Simulator@attr_013413f0@@YAXXZ  013413f0  /O2 /MD /Gy /TP
+slices/s0133ed00/s0133ed00.cpp  ?InitMissionFetchAttributes@Simulator@attr_01342770@@YAXXZ  01342770  /O2 /MD /Gy /TP
