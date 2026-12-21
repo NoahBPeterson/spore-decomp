@@ -148,3 +148,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043eef0@D_0043eef0@mig_0043eef0@@QAEHH@Z  0043eef0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CreateRotationRingHandle@cSPEditorBlock@mig_004410d0@@QAEXHIIIIIIIII@Z  004410d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440c00@D_00440c00@mig_00440c00@@QAEXM@Z  00440c00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440090@D_00440090@@QAEXMH@Z  00440090  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
