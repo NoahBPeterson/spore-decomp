@@ -51,6 +51,7 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "types.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 struct MsgIn;
@@ -12868,6 +12869,19 @@ DequeIter DequeCopyBackwardImpl(DequeIter first, DequeIter last, DequeIter resul
     while (last != first)
         *--result = *--last;
     return result;
+}
+
+// @ 0x0042f840
+DequeIter& DequeIter::operator--()
+{
+    if (mpCurrent == mpBegin) {
+        --mpCurrentArrayPtr;
+        mpBegin = *mpCurrentArrayPtr;
+        mpEnd = mpBegin + 4;
+        mpCurrent = mpEnd;
+    }
+    --mpCurrent;
+    return *this;
 }
 
 // @ 0x0042f8b0
