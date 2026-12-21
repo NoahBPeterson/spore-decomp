@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgmeshcompiledstatelink.cpp  ?RegisterMeshCompiledStateLinkArenaRead@@YAXXZ  011fa280  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

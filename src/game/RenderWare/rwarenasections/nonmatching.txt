@@ -1,0 +1,4 @@
+# va  diff-bytes  reason
+011e4820  229  schedule: (2026-12-19) more shapes tried, still 12 diff lines. Earlier: (2026-12-19) 12 diff lines left. Prover UNKNOWN. Earlier: complete; RefixData writes the records and then the trailing table; the trailing table size keeps a different register plan [equiv: FAIL, ecx at the last fake call only (retail leaves num*0x18 there)]
+011e4e70  354  inline: rw_ArenaSectionsInitialize: complete. The zeroed Resource temporaries and the two loops (retail counts down with separate index registers) are shaped differently.
+011e5000  200  other: (2026-12-19) more shapes tried, closest has 34 diff lines. Earlier: rw_sections_size: complete. Retail evaluates all five sizes and alignments before the first round-up, in a 0x40 frame (two descriptors); ours evaluates the last two descriptors where they are used. With all four as named locals the frame is 0x80.

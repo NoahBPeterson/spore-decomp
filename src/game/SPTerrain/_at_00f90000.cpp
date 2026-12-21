@@ -865,6 +865,24 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
     *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
 }
 
+// @ 0x00f95ac0
+void UnpackColor_s00f95ac0(unsigned c, float* out)
+{
+    int r = (int)(c & 0xff);
+    int g = (int)((c >> 8) & 0xff);
+    int b = (int)((c >> 0x10) & 0xff);
+    unsigned a = c >> 0x18;
+    float fr = (float)r;
+    float fg = (float)g;
+    float fb = (float)b;
+    float fa = (float)a;
+    float s = K_1div3;
+    out[0] = fr * s;
+    out[1] = fg * s;
+    out[2] = fb * s;
+    out[3] = fa * s;
+}
+
 // @ 0x00f95b70
 void DrawTerrainOverlay(int a)
 {

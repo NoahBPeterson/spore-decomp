@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgshaderlibrarypixelshadereffects.cpp  ?CivComm_GetStateIconName2@@YAHH@Z  00e044b0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

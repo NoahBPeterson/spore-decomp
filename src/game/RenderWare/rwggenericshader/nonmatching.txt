@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+006ab950  266  regalloc: 2026-12-19: 64 differing lines left with the eastl string template: retail keeps the two string starts in esi and edi across the call. Earlier: R49 (2026-11-17): size/idx register roles reversed, bool result in bl, shrink-wrapped ebx push; tried WString(path) ctor, unsigned idx | Earlier note: wstring hashtable rehash helper: complete (317 bytes vs 289); frame 0x24 vs retail 0x20 and ebx/ebp regalloc differ; equiv WEAK (323 valid, 45.2% cov); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+006aba80  486  D3D9ShaderGeneric3DMorphingInitialize: complete (564 bytes vs 518); local FUN_006ab760 stub called 5x; equiv WEAK (320 valid, 37.3% cov); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

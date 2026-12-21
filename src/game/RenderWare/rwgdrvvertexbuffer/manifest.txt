@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?Unlock@VertexBuffer@graphics@rw@@QAEPAV123@XZ     011f36a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?FUN_011f3540@@YAHI@Z  011f3540  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?FUN_011f3580@@YIXH@Z  011f3580  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?FUN_011f3620@VBi@@QAEIIII@Z  011f3620  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?FUN_011f36d0@@YAPAHPAHHHI@Z  011f36d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvvertexbuffer.cpp  ?FUN_011f37e0@@YAIPAIPAE@Z  011f37e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
