@@ -61,3 +61,5 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?erase@RectSet@@QAE?AURectIter@@U2@@Z  00898b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?NextFlagsRun@Holder_008980d0@@QAE_NPAI0@Z  008980d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089a620@12  0089a620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Store@ValueFlagPair@@QAEPAU1@PAX@Z  00897600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Set@TripleFloat@@QAEXMMM@Z  00897640  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
