@@ -35,3 +35,4 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?CreateParticlesDescriptionCommand@@YAPAXPAX@Z  00aa6bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?ExecuteSingleColor@cCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00aa7220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?FUN_00aa8ea0@@YG?AUNodeIter10@@U1@@Z  00aa8ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  _FUN_00aa7fa0  00aa7fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

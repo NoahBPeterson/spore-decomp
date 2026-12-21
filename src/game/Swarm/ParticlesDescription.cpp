@@ -3128,6 +3128,15 @@ struct NodeIter10 {
     NodeIter10(int* q) : p(q) {}
 };
 
+// Declarations the functions below use (from _at_00aa7470_b.cpp).
+extern int         DAT_015655dc[];
+
+// @ 0x00aa7fa0
+extern "C" void __cdecl FUN_00aa7fa0(int index, int value) throw(...)
+{
+    DAT_015655dc[index] = value;
+}
+
 // @ 0x00aa8ea0
 NodeIter10 __stdcall FUN_00aa8ea0(NodeIter10 param_2)
 {
