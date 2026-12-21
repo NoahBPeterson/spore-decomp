@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/_at_00ec0000.cpp  ?Compare@CNode_s00ec30e0@@QAEIPAUHolder_s00ec30e0@@0_N@Z  00ec3ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
