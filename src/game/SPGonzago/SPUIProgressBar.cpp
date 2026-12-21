@@ -331,6 +331,82 @@ extern cPropertyListCopier gPropertyListCopier;                        // 0x15a5
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0xf473a0
 // ---- items of slice s00e29c80 end
 
+// ---- items of slice s00e282d0 (moved from _at_00e20000.cpp)
+struct cPropertyDoc_s00e2_82d0 {
+    void* mVtbl;                     // +0x00
+    unsigned int mField4;            // +0x04
+    void* mRef8;                     // +0x08
+    void* mRefc;                     // +0x0c
+    void* mRef10;                    // +0x10
+    unsigned int mData[5];           // +0x14
+    float mFloat28;                  // +0x28
+    unsigned int mField2c;           // +0x2c
+    unsigned int mField30;           // +0x30
+    int   mField34;                  // +0x34
+
+    void DtorBody();                 // 0x00e28a80
+};
+
+// Stand-in EA::Variant slot (the canonical EA::Variant in EA/Variant.h has the same +0x10 flags /
+// +0x12 type-id layout; this local shape keeps the slice's typed setters).
+struct Variant_s00e2_82d0 {
+    unsigned int  mValue0;           // +0x00
+    unsigned char mPad04[0xc];
+    unsigned char mFlagsField;       // +0x10
+    unsigned char mPad11;
+    unsigned short mKindField;       // +0x12
+
+    void SetIntValue(unsigned int* v);   // 0x00427fd0
+    void SetFloatValue(float* v);        // 0x00428060
+};
+
+extern int   g_variantDefaultInt_15d1164;     // 0x015d1164
+extern float g_variantDefaultFloat_15d1168;   // 0x015d1168
+
+struct Vec3_s00e2_82d0 { float x, y, z; };
+
+extern "C" unsigned int ColorRGBToU32(Vec3_s00e2_82d0* v);                        // 0x00458a40
+extern "C" unsigned int __cdecl Color_Lerp(unsigned int a, unsigned int b, float t); // 0x007f5eb0
+
+// The UI style setters are thiscall methods of the bound object (ecx = param_1).
+struct cUIPropTarget_s00e2_82d0 {
+    void  SetStyleFloatInt(float v, unsigned int target);            // 0x0082e340
+    void  SetStyleColor(const void* v, unsigned int target, int n);  // 0x0082e380
+    float GetStyleFloat(unsigned int v);                             // 0x0082e360
+    Vec3_s00e2_82d0* GetStyleColorVec(unsigned int v);                // 0x0082e3f0
+};
+
+static inline const unsigned int* GetVariantIntPtr_00e28(Variant_s00e2_82d0* v)
+{
+    void* p;
+    unsigned short k = v->mKindField;
+    if (k == 0xa || k == 0x10) {
+        if ((v->mFlagsField & 0x30) != 0)
+            p = *(void**)v;
+        else
+            p = (void*)((k != 0) ? (unsigned int)v : 0);
+    } else {
+        p = (void*)&g_variantDefaultInt_15d1164;
+    }
+    return (const unsigned int*)p;
+}
+
+struct ColorRGB_s00e28c40 {
+    float r, g, b;
+    ColorRGB_s00e28c40() {}
+    ColorRGB_s00e28c40(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
+    ColorRGB_s00e28c40& operator=(const ColorRGB_s00e28c40& o) { r = o.r; g = o.g; b = o.b; return *this; }
+};
+
+static __forceinline struct ColorRGB_s00e28c40 UnpackRGB_00e28c40(unsigned int uCol)
+{
+    struct ColorRGB_s00e28c40 ret;
+    ret.r = (float)((uCol >> 0x10) & 0xff) / 255.0f;
+    ret.g = (float)((uCol >> 8) & 0xff) / 255.0f;
+    ret.b = (float)(uCol & 0xff) / 255.0f;
+    return ret;
+}
+
 // @ 0x00e28920
 // Weighted index selection: given a weight array, a unit-scale %, an index
 // out-parameter, a remaining-count out-parameter and a residual out-parameter.
@@ -351,6 +427,116 @@ void FUN_00e28920(float position, unsigned int* weights, int* pIndex, unsigned i
         ++*pIndex;
     }
     *pFraction /= inv * (float)weights[*pIndex];
+}
+
+// @ 0x00e28a80
+void cPropertyDoc_s00e2_82d0::DtorBody()
+{
+    if (mRef10 != 0) {
+        ((void(__thiscall*)(void*, int))(*(void**)(*(char**)mRef10 + 0)))(mRef10, 1);
+        mRef10 = 0;
+    }
+
+    void* p = mRef8;
+    if (p != 0) {
+        mRef8 = 0;
+        ((void(__thiscall*)(void*))(*(void**)(*(char**)p + 8)))(p);
+    }
+
+    void* q = mRefc;
+    if (q != 0) {
+        mRefc = 0;
+        ((void(__thiscall*)(void*))(*(void**)(*(char**)q + 4)))(q);
+    }
+}
+
+// @ 0x00e28b20
+void FUN_00e28b20(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
+{
+    if (p1 == 0)
+        return;
+
+    unsigned int value2 = *GetVariantIntPtr_00e28(p2);
+
+    float f3;
+    {
+        unsigned short k = p3->mKindField;
+        float* p;
+        if (k == 0xd || k == 0x10) {
+            if ((p3->mFlagsField & 0x30) != 0) {
+                p = *(float**)p3;
+            } else {
+                if ((int)p3 & 1)
+                    p = (float*)((k != 0) ? (unsigned int)p3 : 0);
+                else
+                    p = (float*)((k != 0) ? (unsigned int)p3 : 0);
+            }
+        } else {
+            p = &g_variantDefaultFloat_15d1168;
+        }
+        f3 = *p;
+    }
+
+    float f4;
+    {
+        unsigned short k = p4->mKindField;
+        float* p;
+        if (k == 0xd || k == 0x10) {
+            if ((p4->mFlagsField & 0x30) != 0)
+                p = *(float**)p4;
+            else
+                p = (float*)((k != 0) ? (unsigned int)p4 : 0);
+        } else {
+            p = &g_variantDefaultFloat_15d1168;
+        }
+        f4 = *p;
+    }
+
+    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleFloatInt((f4 - f3) * p5 + f3, value2);
+}
+
+// @ 0x00e28be0
+void FUN_00e28be0(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
+{
+    if (p1 == 0)
+        return;
+
+    unsigned int uValue = *GetVariantIntPtr_00e28(p2);
+
+    float f = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleFloat(uValue);
+    p3->SetFloatValue(&f);
+}
+
+// @ 0x00e28c40
+void FUN_00e28c40(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
+{
+    if (p1 == 0)
+        return;
+
+    unsigned int value2 = *GetVariantIntPtr_00e28(p2);
+    unsigned int value3 = *GetVariantIntPtr_00e28(p3);
+    const unsigned int* pValue4 = GetVariantIntPtr_00e28(p4);
+    unsigned int uCol = Color_Lerp(value3, *pValue4, p5);
+    ColorRGB_s00e28c40 rgb;
+    rgb = UnpackRGB_00e28c40(uCol);
+    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleColor(&rgb, value2, 3);
+}
+
+// @ 0x00e28d60
+void FUN_00e28d60(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
+{
+    if (p1 == 0)
+        return;
+
+    unsigned int uValue = *GetVariantIntPtr_00e28(p2);
+
+    Vec3_s00e2_82d0* pv = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleColorVec(uValue);
+    Vec3_s00e2_82d0 rgb;
+    rgb.x = pv->x;
+    rgb.y = pv->y;
+    rgb.z = pv->z;
+    unsigned int uCol = ColorRGBToU32(&rgb);
+    p3->SetIntValue(&uCol);
 }
 
 // @ 0x00e28f40

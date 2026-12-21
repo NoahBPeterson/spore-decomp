@@ -4,6 +4,7 @@
 ../src/game/SPEditors/SPCookie.cpp  ??0CookieHandler_s0060_a720@Pollen@SP@@QAE@GI@Z  0060a990  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?Filter@CookieHandler_s0060_a720@Pollen@SP@@UAE_NPAUHTTPResponse@23@@Z  0060afa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?TrimWhitespace@Pollen@SP@@YAPADPAD@Z  00609cc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPCookie.cpp  ??1AutoFutex@Thread@EA@@QAE@XZ  00609e40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ??4?$AutoRefCount_s0060_a720@VcCookie_s0060_a720@Pollen@SP@@@COM@EA@@QAEAAV012@ABV012@@Z  00609ea0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?comparei@?$basic_string_s0060_9790@DUallocator_s0060_9790@eastl@@@eastl@@QBEHABU12@@Z  00609ee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCookie.cpp  ?rfind@?$basic_string_s0060_9790@DUallocator_s0060_9790@eastl@@@eastl@@QBEIDI@Z  00609f40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

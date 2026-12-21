@@ -166,64 +166,8 @@ struct FixedAlloc {
     void* AllocateChunk(uint32_t size, int flags);
     void Ctor(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned); // 0x00926720
     bool Init(unsigned, unsigned, unsigned, unsigned, unsigned, void*, void*, void*);          // 0x009266b0
-    FixedAlloc* InitDefaults(int unused);                                                     // @ 0x006ac140
+    FixedAlloc* InitDefaults(int unused);
 };
-
-// @ 0x006ab3d0
-CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
-{
-    self->mpVtbl00 = (void*)0x01408ad8;
-    self->mpVtbl04 = (void*)0x013effa8;
-    _InterlockedExchange(&self->mAtomic08, 0);
-    self->mpVtbl04 = (void*)0x013eff74;
-    self->mpVtbl0c = (void*)0x013eb384;
-    self->mpFn10 = (void*)0x00ad77c2;
-    self->mpVtbl00 = (void*)0x014091e8;
-    self->mpVtbl04 = (void*)0x014091b0;
-    self->mpVtbl0c = (void*)0x014091a0;
-    self->mFlag14 = 0;
-    self->mFlag15 = 0;
-    self->mpField18 = 0;
-    self->mFlag1c = 0;
-
-    self->mpListPrev = 0;
-    self->mField2c = 0;
-    self->mField30 = 0;
-    self->mpListNext = &self->mpListNext;
-    self->mpListPrev = &self->mpListNext;
-    self->mField2c = 0;
-    *(volatile uint8_t*)&self->mField30 = 0;
-    self->mpField34 = 0;
-
-    ((cPropertyList*)(void*)self->mPropertyList)->Ctor();
-    InitPropBlock(self->mBlocks[0]);
-    InitPropBlock(self->mBlocks[1]);
-    InitPropBlock(self->mBlocks[2]);
-    InitPropBlock(self->mBlocks[3]);
-    InitPropBlock(self->mBlocks[4]);
-    self->mBlocks[4].mUnused1c = 0;
-    self->mZero118 = 0;
-    self->mZero11c = 0;
-    InitPropBlock(self->mBlock5);
-    InitPropBlockTail(self->mBlock6);
-
-    self->mStr168.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr168.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr168.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-    self->mZero178 = 0;
-    self->mZero17c = 0;
-    self->mStr180.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr180.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr180.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-
-    ((cArguments_s006ab3d0*)(void*)self->mArguments)->Ctor();
-    self->mpField1d4 = 0;
-    self->mStr1d8.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr1d8.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr1d8.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-    self->mFlag1e8 = 0;
-    return self;
-}
 
 // @ 0x006ab6c0
 bool FUN_006ab6c0(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, uint32_t* out)
@@ -246,16 +190,6 @@ bool FUN_006ab6c0(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, 
         return ok;
     }
     return false;
-}
-
-// @ 0x006ab800
-void __fastcall FUN_006ab800(WString* self, int /*edx unused*/, WString* src, int idx, unsigned count)
-{
-    unsigned size = (unsigned)(src->mpEnd - src->mpBegin);
-    unsigned n = size - idx;
-    if (n > count)
-        n = count;
-    self->assign(src->mpBegin + idx, src->mpBegin + idx + n);
 }
 
 // @ 0x006abc90
@@ -326,22 +260,3 @@ void* FixedAlloc::AllocateChunk(uint32_t size, int flags)
 // @ 0x006abed0
 extern void RW_0x926640();
 void FUN_006abed0() { RW_0x926640(); }
-
-// @ 0x006ad580
-struct RegTableOwner { ~RegTableOwner(); }; // 0x006ad0f0
-
-void __fastcall FUN_006ad580(RegTableOwner* p, int)
-{
-    p->~RegTableOwner();
-}
-
-// @ 0x006ae090
-struct IObj {
-    virtual void Slot0();
-    virtual void Slot1();
-};
-
-void __cdecl FUN_006ae090(IObj* p)
-{
-    p->Slot1();
-}

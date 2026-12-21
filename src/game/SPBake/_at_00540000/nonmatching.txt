@@ -4,5 +4,4 @@
 00540820  248  complete; /Od hash-probe schedule differs
 005418c0  197  complete; /Od prefix-table parse schedule differs
 00546c20  851  complete; /Od frame slot layout differs (name-hashed slots); equiv PASS (400 inputs, 94.6% cov); migrate: byte-exact is blocked by name-hashed /Od frame slots; faithful complete transcription moved here
-00548d90  200  complete; /Od two-wstring+variant copy ctor schedule differs
 0054aba0  0  other: moved from match/slices/s00549e40/s00549e40.cpp

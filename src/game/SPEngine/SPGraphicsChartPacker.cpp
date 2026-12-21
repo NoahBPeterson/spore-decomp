@@ -14,7 +14,7 @@ struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void FUN_006de530(int, int, int, int);  // 0x006de530
 void FUN_006de4e0(int, int, int, int);  // 0x006de4e0
@@ -129,7 +129,8 @@ struct RefCountObj {
 
 struct RefPtr {
     RefCountObj* mpObject;              // +0x0
-    RefPtr& operator=(const RefPtr& x) {
+    RefPtr& AssignRefPtr(const RefPtr* x);
+    __forceinline RefPtr& operator=(const RefPtr& x) {
         RefCountObj* src = x.mpObject;
         RefCountObj* old = mpObject;
         if (src != old) {
@@ -139,10 +140,10 @@ struct RefPtr {
             if (old) {
                 volatile long* p = (volatile long*)&old->mnRefCount;
                 long n = _InterlockedDecrement(p);
-                if (n == 0) {
-                    _InterlockedExchange(p, 1);
-                    old->Delete(1);
-                }
+                if (n != 0)
+                    return *this;
+                _InterlockedExchange(p, 1);
+                old->Delete(1);
             }
         }
         return *this;
@@ -357,6 +358,52 @@ void InsertionSortSimpleKeyLT(int* first, int* last)
     }
 }
 
+// @ 0x006de4e0
+void FUN_006de4e0(int param_1, int param_2, int param_3, int param_4)
+{    for (int iVar2 = (param_3 - 1) >> 1; param_3 > param_2; iVar2 = (param_3 - 1) >> 1)
+    {
+        int iVar1 = *(int*)(param_1 + iVar2 * 4);
+        if (*(uint32_t*)(iVar1 + 4) <= *(uint32_t*)(param_4 + 4))
+            break;
+        *(int*)(param_1 + param_3 * 4) = iVar1;
+        param_3 = iVar2;
+    }
+    *(int*)(param_1 + param_3 * 4) = param_4;}
+
+// @ 0x006de530
+void FUN_006de530(int param_1, int param_2, int param_3, int param_4)
+{    for (int iVar2 = (param_3 - 1) >> 1; param_3 > param_2; iVar2 = (param_3 - 1) >> 1)
+    {
+        int iVar1 = *(int*)(param_1 + iVar2 * 4);
+        if (*(uint32_t*)(iVar1 + 4) >= *(uint32_t*)(param_4 + 4))
+            break;
+        *(int*)(param_1 + param_3 * 4) = iVar1;
+        param_3 = iVar2;
+    }
+    *(int*)(param_1 + param_3 * 4) = param_4;}
+
+// @ 0x006de580
+// The heap hole-fill for 0x34-byte records; the caller's typed arguments are the base, top, hole, value and comparator.
+extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...)
+{
+    uint32_t* args = (uint32_t*)&value;
+    while (top < pos)
+    {
+        int iVar1 = (pos + -1) >> 1;
+        int iVar2 = iVar1 * 0x34;
+        if (*(uint32_t*)(iVar2 + 8 + (char*)first) <= args[2])
+            break;
+        uint32_t* pu4 = (uint32_t*)(iVar2 + (char*)first);
+        uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
+        for (int i = 0xd; pos = iVar1, i != 0; --i)
+            *pu5++ = *pu4++;
+    }
+    uint32_t* pu4 = args;
+    uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
+    for (int i = 0xd; i != 0; --i)
+        *pu5++ = *pu4++;
+}
+
 // @ 0x006de5e0
 bool ImagePacker::BestFit(Cluster* cluster)
 {
@@ -441,8 +488,34 @@ bool ImagePacker::BestFit2(Cluster* cluster)
     return allFit;
 }
 
+struct Rec13
+{
+    int a, b;               // +0, +4
+    float c;                // +8
+    int d;                  // +c
+    float e, f, g, h, i, j, k;   // +10..+28
+    int l;                  // +2c
+    float m;                // +30
+    Rec13& operator=(const Rec13& src);   // 0x006de7f0
+};
 // @ 0x006de7f0
-// Note: SP::cClusterRect_s006d_eee0::operator= is compiler-generated trivially, matching 0x006de7f0.
+Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
+{
+    a = src.a;
+    b = src.b;
+    c = src.c;
+    d = src.d;
+    e = src.e;
+    f = src.f;
+    g = src.g;
+    h = src.h;
+    i = src.i;
+    j = src.j;
+    k = src.k;
+    l = src.l;
+    m = src.m;
+    return *this;
+}
 
 // Uninitialized copy of 16-byte chart elements (0x006de850), EASTL style
 struct ChartRef {
@@ -548,6 +621,26 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
     FUN_006de580(first, top, hole, value, compare);
 }
 
+// The make-heap push of a 0x34-byte record calls the heap adjuster at 0x006dea60 with its raw five-argument shape.
+extern "C" void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 record) throw(...);  // 0x006dea60
+
+// @ 0x006deb70
+void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006deb70
+{
+    uint32_t* old = (uint32_t*)(param_2 - 0x34);
+    Rec13 record;
+    uint32_t* rd = (uint32_t*)&record;
+    for (int i = 0xd; i != 0; --i)
+        *rd++ = *old++;
+    old = (uint32_t*)(param_2 - 0x34);
+    uint32_t* pu15 = param_1;
+    uint32_t* pu16 = old;
+    for (int i = 0xd; i != 0; --i)
+        *pu16++ = *pu15++;
+    FUN_006dea60((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
+    (void)param_3;
+}
+
 // @ 0x006dec60
 void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 {
@@ -629,6 +722,12 @@ void MakeHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0*
     }
 }
 
+// @ 0x006df280
+RefPtr& RefPtr::AssignRefPtr(const RefPtr* x)
+{
+    return (*this = *x), *this;
+}
+
 // @ 0x006df2d0
 Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
 {
@@ -640,6 +739,32 @@ Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
         } while (first != last);
     }
     return dest;
+}
+
+// Destruction view of Elem16Vector (0x006df3b0, Elem16Vector::Destroy): the storage base frees the block unless it
+// is the inline buffer; the derived destructor releases each element's ref.
+struct Elem16VecStorage_6df3b0 {
+    Elem16* mpBegin;    // +0x00
+    Elem16* mpEnd;      // +0x04
+    Elem16* mpCapacity; // +0x08
+    void*   mpPad;      // +0x0c
+    void*   mpInline;   // +0x10
+    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (Elem16*)mpInline) operator delete[](mpBegin); }
+};
+struct RefCountObjRelease_6df3b0 { virtual void v0(); virtual void Release(); };
+struct Elem16VecView_6df3b0 : Elem16VecStorage_6df3b0 {
+    ~Elem16VecView_6df3b0();
+};
+
+// @ 0x006df3b0
+Elem16VecView_6df3b0::~Elem16VecView_6df3b0()
+{
+    Elem16* end = mpEnd;
+    for (Elem16* p = mpBegin; p < end; ++p) {
+        RefCountObjRelease_6df3b0* o = (RefCountObjRelease_6df3b0*)p->ref.mpObject;
+        if (o)
+            o->Release();
+    }
 }
 
 // @ 0x006df340

@@ -12,13 +12,3 @@ struct TreeNode {
     void Reset();
     static TreeNode* FromLink(Link* l) { return l ? (TreeNode*)((char*)l - 0xc) : 0; }
 };
-
-// @ 0x00991230
-void TreeNode::Reset()
-{
-    m14 = 0;
-    TreeNode* end = FromLink(&mChildren);
-    for (TreeNode* n = FromLink(mChildren.mpNext); n != end; n = FromLink(n->mLink.mpNext)) {
-        n->Reset();
-    }
-}

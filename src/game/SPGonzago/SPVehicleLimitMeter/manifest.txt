@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPVehicleLimitMeter.cpp  ?FUN_00d1e140@@YIPAXPAUE207Obj@@PAXI@Z  00d1e140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

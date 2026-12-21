@@ -947,57 +947,6 @@ IInsertDiscHandle* gpInsertDiscOwner = 0;  // 0x015f4200 (same global, owner vie
 }
 // ---- items of slice s0060b730 end
 
-// ---- items of slice s00600a30 begin (local stand-ins, named for this address)
-extern "C" char g_11ac19c[];     // 0x011ac19c  save-area name
-extern "C" char g_151d9c0[];     // 0x0151d9c0  save-area setting key
-
-struct IObjectTemplateDB_s00600a30 {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-  virtual void v5(); virtual void Reset(bool a, bool b);   // +0x1c
-};
-struct ISaveArea_s00600a30 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-  virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-  virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
-  virtual void v3c(); virtual void SetValue(const char* key);   // +0x40
-};
-IObjectTemplateDB_s00600a30* ObjectTemplateDB_s00600a30();        // 0x0067cb40
-ISaveArea_s00600a30* __cdecl SP_GetSaveArea_s00600a30(const char* name);  // 0x006b1f90
-struct OnlineTabStub_s00600a30 { void DoMessageTab(); };          // 0x00600260
-struct cSPUISettings_s00600a30 { int mpVtable; void BeginClose(); };  // 0x005ff700
-struct SettingsMsgSink_s00600a30 {
-  char pad[0x14];
-  bool mbClosing;                                    // +0x14
-  char pad2[0x15c - 0x15];
-  OnlineTabStub_s00600a30 mTab;                      // +0x15c
-  void HandleMessage(void* pSender, unsigned int id);
-};
-// ---- items of slice s00600a30 end
-
-// @ 0x00600a30
-void SettingsMsgSink_s00600a30::HandleMessage(void* pSender, unsigned int id)
-{
-  if (id == 0x5107b18u) {
-    mTab.DoMessageTab();
-  } else if (id == 0x5107b1au) {
-    ObjectTemplateDB_s00600a30()->Reset(true, false);
-    mbClosing = true;
-    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
-  } else {
-    SP_GetSaveArea_s00600a30(g_11ac19c)->SetValue(g_151d9c0);
-    mbClosing = true;
-    ((cSPUISettings_s00600a30*)((char*)this - 4))->BeginClose();
-  }
-}
-
-// @ 0x00601900
-extern "C" void __fastcall FUN_00601d80(unsigned int self);
-
-extern "C" void __fastcall FUN_00601900(unsigned int self)
-{
-  FUN_00601d80(self - 4);
-}
-
 // @ 0x006064c0
 bool IsSporeDisc(const char* root)
 {
@@ -1372,19 +1321,6 @@ namespace SP { namespace Pollen {
 cEncryptedStream::~cEncryptedStream()
 { Close(); }
 }}  // namespace SP::Pollen
-
-// @ 0x00609d90
-namespace eastl {
-template <typename I1, typename I2> inline I1 find(I1 first, I1 last, const I2& value)
-{
-  while ((first != last) && !(*first == value)) ++first;
-  return first;
-}
-}  // namespace eastl
-
-// @ 0x00609e40
-EA::Thread::AutoFutex::~AutoFutex()
-{ LeaveCriticalSection(mpFutex); }
 
 // @ 0x0060b050
 namespace UI {

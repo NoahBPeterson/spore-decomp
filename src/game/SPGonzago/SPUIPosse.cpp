@@ -841,7 +841,6 @@ void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns ui
 extern "C" void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style helper
 void  FUN_0057cb80(void*);                        // 0x0057cb80  eastl::fixed_string<wchar_t,16,1> dtor
 void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
-EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* FUN_00e23ee0(void*, void*, void*, int); // 0x00e23ee0  lower_bound on cControlValue map
 double   g_randMul;              // 0x01480fe8  = 29.0
@@ -1556,6 +1555,13 @@ void SPUIComputeCirclePoint(float fAngle, float* pSin, float* pCos)
         *pCos = *pCos / d;
     }
 }
+
+// @ 0x00e21ab0
+inline __declspec(noinline) int32_t SPUIInvalidIndex()
+{
+    return -1;
+}
+static int32_t (*volatile g_pfnInvalidIndex)(void) = &SPUIInvalidIndex;
 
 // @ 0x00e21ae0
 void __stdcall SPUIInitPairA(uint32_t* pPair)
@@ -3149,7 +3155,7 @@ void __cdecl FUN_00e243f0(Pair_e243f0* first, int topPosition, int position, Pai
 
 
 // @ 0x00e245c0
-void __cdecl FUN_00e245c0(void* a, void* b)
+__declspec(noinline) void __cdecl FUN_00e245c0(void* a, void* b)
 {
   Ref t0 = *(Ref*)a;
   if (t0) ((TFv)(*(void***)t0)[0])(t0);
@@ -3983,21 +3989,66 @@ void __cdecl FUN_00e26410(void** first, void** last, int depth, void* compare)
   if (depth == 0) partition(first, last, last, compare);
 }
 
-// 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp
-void* __cdecl FUN_00e264b0(char* first, char* last, char** out1, char** out2, void* pred)
+struct il2c_vc0_s00e264b0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00e264b0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x00e264b0
+extern "C" int __cdecl FUN_00e264b0(int a4, int a8, int a12, int a16, int a20)
 {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  while (true) {
-    while (fn(first, out1)) first += 8;
-    last -= 8;
-    while (fn(out1, last)) last -= 8;
-    if (last <= first) break;
-    FUN_00e245c0(first, last);
-    first += 8;
-  }
-  RefRelease((void*)*out2);
-  RefRelease((void*)*out1);
-  return first;
+    int t1001;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1022;
+    int t1028;
+    int t1034;
+    t1001 = (int)((int)(a20));
+    t1003 = (int)((int)(a8));
+    t1005 = (int)((int)(a4));
+    for (;;) {
+        t1006 = (int)((int)&a12);
+        t1008 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1005), (int)(t1006));
+        if ((unsigned char)(t1008) != (unsigned char)0) {
+            t1005 = (int)(t1005 + (int)8);
+        } else {
+            t1003 = (int)(t1003 - (int)8);
+            t1011 = (int)((int)&a12);
+            t1012 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1011), (int)(t1003));
+            if ((unsigned char)(t1012) != (unsigned char)0) {
+                do {
+                    t1003 = (int)(t1003 - (int)8);
+                    t1015 = (int)((int)&a12);
+                    t1016 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1015), (int)(t1003));
+                } while ((unsigned char)(t1016) != (unsigned char)0);
+            }
+            if ((unsigned int)(t1005) >= (unsigned int)(t1003)) {
+                break;
+            }
+            FUN_00e245c0((void *)(t1005), (void *)(t1003));
+            t1005 = (int)(t1005 + (int)8);
+        }
+    }
+    t1022 = (int)((int)(a16));
+    if (t1022 != (int)0) {
+        ((il2c_vc0_s00e264b0*)(t1022))->s1();
+    }
+    t1028 = (int)((int)(a12));
+    if (t1028 != (int)0) {
+        ((il2c_vc1_s00e264b0*)(t1028))->s1();
+    }
+    t1034 = (int)((int)(t1005));
+    return (int)(t1034);
 }
 
 void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred); // 0x00e26530, the old view for the callers

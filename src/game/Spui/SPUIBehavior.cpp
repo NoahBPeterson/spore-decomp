@@ -2155,6 +2155,26 @@ int PluginWinProc::GetClassId()
   return 0x24b899e;
 }
 
+struct Obj_007fbe80 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void Slot11();
+};
+// @ 0x007fbe80
+void FUN_007fbe80(Obj_007fbe80* p)
+{
+    p->Slot11();
+}
+
 extern EA::UTFWin::SerTypeInfo gPluginSerTypeInfo;  // 0x014159d4
 class cSPUIPluginProc : public cSPUIWinProc {
 public:
@@ -2620,6 +2640,219 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
   return false;
 }
 
+// ---- declarations moved from Spui/_at_007f0000.cpp ----
+void  f_50e200(void* p);                               // hash free node
+void  f_56f3e0(void* a, void* b);                      // hash lookup
+void* f_5701b0(void* a, void* b, void* c, unsigned d);  // hash find
+inline void VCallV(void* o, int off) {
+    ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
+}
+struct Vec8 {
+    void* b; void* e; void* c; void* alloc;
+    void* Emplace(void* pos, void* value);
+};
+template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
+struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
+// A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
+struct VecMap8 : Vec8 {
+    void* mUnused10;                // +0x10
+    unsigned char mFlag14;          // +0x14
+    void** __thiscall FindInsert(void** out, unsigned* key);   // 0x007fd090
+    struct InsertResult {  // eastl::pair<iterator, bool>
+        void* first; bool second;
+        InsertResult(void* const& a, const bool& b) : first(a), second(b) {}
+    };
+    InsertResult FindInsert(unsigned* key);                    // 0x007fd090 (eastl::vector_map::insert)
+    void* Begin() { return b; }
+    void* End() { return e; }
+    bool Less(const unsigned& x, const unsigned& y) const { return x < y; }
+    void* LowerBound(unsigned* key) { return f_5701b0(Begin(), End(), key, mFlag14); }
+};
+
+// @ 0x007fcf40
+void* Vec8::Emplace(void* pos, void* value)
+{
+    int n = (Elem_7fcf40*)pos - (Elem_7fcf40*)b;
+    if (pos != e || e == c) {
+        ((Pair8Vector*)this)->Insert((Pair8*)pos, (Pair8*)value);
+    } else {
+        void* mem = FUN_008ac360(8, (Pair8*)(*(Elem_7fcf40**)&e)++);
+        mem ? (*(Elem_7fcf40*)mem = *(Elem_7fcf40*)value, (Elem_7fcf40*)mem) : 0;
+    }
+    return (Elem_7fcf40*)b + n;
+}
+
+// @ 0x007fcff0
+extern "C" void RefCountRelease(void* p) throw(...)
+{
+    if (p == 0)
+        return;
+    void* node;
+    f_56f3e0(&node, &p);
+    void* n = (node == 0) ? 0 : node;
+    if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
+        VCallV(p, 0xa0);
+        f_50e200(n);
+        VCallV(p, 4);
+    }
+}
+
+// @ 0x007fd090
+VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
+{
+    void* found = LowerBound(key);
+    if (found != End() && !Less(*key, *(unsigned*)found))
+        return InsertResult(found, false);
+    ScratchSlots_007fd090<2>();
+    return InsertResult(Emplace(found, key), true);
+}
+
+// @ 0x007fd140
+extern "C" void RefCountAdd(void* p) throw(...)
+{
+    if (p == 0)
+        return;
+    int c = 1;
+    void* node;
+    f_56f3e0(&node, &p);
+    void* n = (node == 0) ? 0 : node;
+    if (n == 0) {
+        void* v = p;
+        int cc = c;
+        unsigned char res[8];
+        ((VecMap8*)0)->FindInsert((void**)res, (unsigned*)&v);
+        VCallV(p, 0);
+    } else {
+        *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
+        c = *(int*)((char*)n + 4);
+    }
+    if (c == 1)
+        VCallV(p, 0x9c);
+}
+
+// ---- items of slice s007fd200 begin (byte-exact, lifted) ----
+struct il2c_vc0_s007fd200 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc1_s007fd200 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual int s21();
+};
+extern "C" int __cdecl FUN_007fcff0(...);
+extern "C" int __cdecl FUN_007fd140(...);
+struct D_007fd200 { void FUN_007fd200(int a4, int a8); };
+// ---- items of slice s007fd200 end
+
+// @ 0x007fd200
+void D_007fd200::FUN_007fd200(int a4, int a8)
+{
+    int v_l8;
+    int v_l16;
+    int v_l12;
+    v_l8 = (int)(int)*(int*)((char*)(int)this + 16);
+    v_l12 = (int)(int)(~a4 & (int)*(int*)((char*)(int)this + 16));
+    if ((int)(unsigned char)a8 != 0) {
+        v_l12 = v_l12 | a4;
+    }
+    if (v_l8 == v_l12) {
+    } else {
+        *(int*)((char*)(int)this + 16) = v_l12;
+        v_l16 = (int)(int)((int)*(int*)((char*)(int)this + 56) != 0 ? (int)(int)((il2c_vc0_s007fd200*)(int)*(int*)((char*)(int)this + 56))->s7() : 0);
+        if (v_l16 != 0) {
+            if (((v_l8 ^ v_l12) & 1) != 0) {
+                if ((int)(unsigned char)(int)((il2c_vc1_s007fd200*)(int)(int)*(int*)((char*)(int)this + 56))->s21() != 0) {
+                    if ((int)((int)*(int*)((char*)(int)this + 16) & 1) != 0) {
+                        FUN_007fd140((unsigned int)v_l16);
+                    } else {
+                        FUN_007fcff0((unsigned int)v_l16);
+                    }
+                }
+            }
+        }
+    }
+    return;
+}
+
+// ---- items of slice s007fd390 begin (byte-exact, lifted) ----
+struct il2c_vc0_s007fd390 {
+    virtual int s0(int, int);
+};
+extern "C" unsigned char g_01415b14[];
+struct C_007f53c0 { int FUN_007f53c0(unsigned int); };
+// ---- items of slice s007fd390 end
+
+// @ 0x007fd390
+extern "C" bool __cdecl FUN_007fd390(int a4, int a8, int a12, int a16)
+{
+    int v_l8;
+    int v_l16;
+    int v_l12;
+    v_l12 = (int)((C_007f53c0*)a8)->FUN_007f53c0((unsigned int)a12);
+    v_l8 = (int)((il2c_vc0_s007fd390*)a16)->s0((int)(int)((int)*(int*)((char*)a12 + 20) << 2), 4);
+    if (v_l8 != 0) {
+        *(int*)((char*)a4 + 4) = v_l8;
+        *(int*)((char*)a4 + 8) = (int)(int)*(int*)((char*)a12 + 20);
+        *(int*)(char*)a4 = (int)g_01415b14;
+        v_l16 = 0;
+        for (; (unsigned int)v_l16 < (unsigned int)*(int*)((char*)a12 + 20); v_l16 = v_l16 + 1, v_l12 = v_l12 + 4, v_l8 = v_l8 + 4) {
+            *(int*)(char*)v_l8 = (int)(int)*(int*)(char*)v_l12;
+        }
+        return (unsigned char)1;
+    }
+        return (unsigned char)0;
+}
+
+extern char g_ser_type_7fd430[];
+struct SerBuffer {
+    void* type;      // +0
+    void* base;      // +4
+    unsigned count;  // +8
+};
+struct SerItem14 {
+    char pad[0x14];
+    unsigned count;  // +0x14
+};
+struct C53 {
+    char pad0[4];
+    unsigned off;
+    void* M(SerItem14* item);
+};
+// @ 0x007fd430
+bool ReadSerItem(SerBuffer* p, C53* self, SerItem14* item)
+{
+    p->type = g_ser_type_7fd430;
+    p->base = self->M(item);
+    p->count = item->count;
+    return true;
+}
+
 struct il2c_vc0_s007fd2d0 { virtual void s0(); virtual void s1(); };
 struct il2c_vc1_s007fd2d0 {
   virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
@@ -2741,6 +2974,37 @@ cSPUIBehaviorTimeFunctionRamp::cSPUIBehaviorTimeFunctionRamp()
   mParamDuration = 1.0f;
 }
 
+// @ 0x007fd4a0
+void cSPUIBehaviorTimeFunctionRamp::SetParams(float duration, float pre, float post)
+{
+    v09();
+    mParamPreDelayFactor = pre;
+    mParamPostDelayFactor = post;
+    mParamDuration = duration;
+    v24();
+}
+
+// @ 0x007fd4e0
+float cSPUIBehaviorTimeFunctionRamp::v22(float t)
+{
+    float r = 0.0f;
+    if (mWorkTimeFrom <= t) {
+        if (mTime <= mWorkTimeTo)
+            r = (t - mWorkTimeFrom) / (mWorkTimeTo - mWorkTimeFrom);
+        else
+            r = 1.0f;
+    }
+    return r;
+}
+
+// @ 0x007fd540
+bool cSPUIBehaviorTimeFunctionRamp::v24()
+{
+    if (mParamDuration >= 0.0f && mParamDuration < 1.52587890625e-05f)
+        mParamDuration = 1.52587890625e-05f;
+    return cSPUIBehaviorTimeFunction_s007fd460::v24();
+}
+
 // @ 0x007fd570
 cSPUIBehaviorTimeFunctionSmoothRamp::cSPUIBehaviorTimeFunctionSmoothRamp(float a, float b)
 {
@@ -2768,6 +3032,7 @@ struct cSPUIBehaviorTimeFunctionDampedPeriodic : cSPUIBehaviorTimeFunction_s007f
   char pad4a[2];
   unsigned int mPeriodicType;   // +0x4c
   cSPUIBehaviorTimeFunctionDampedPeriodic(bool ceiling);
+  void SetParams(float duration, float pre, float post, float freq, float damping, int periodicType);
   virtual void v12(bool param);
   virtual bool v15();
   virtual float v22(float t);
@@ -2780,6 +3045,21 @@ cSPUIBehaviorTimeFunctionDampedPeriodic::cSPUIBehaviorTimeFunctionDampedPeriodic
   mPeriodicType = 1;
 }
 
+// @ 0x007fd650
+void cSPUIBehaviorTimeFunctionDampedPeriodic::SetParams(float duration, float pre, float post, float freq, float damping, int periodicType)
+{
+    if (periodicType != -1)
+        mPeriodicType = periodicType;
+    v09();
+    mParamPreDelayFactor = pre;
+    mParamPostDelayFactor = post;
+    mParamFrequency = freq;
+    mParamDamping = damping;
+    mParamDuration = duration;
+    v24();
+    mbInitialized = true;
+}
+
 // @ 0x007fd6b0
 void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
 {
@@ -2787,6 +3067,70 @@ void cSPUIBehaviorTimeFunctionDampedPeriodic::v12(bool param)
     cSPUIBehaviorTimeFunction_s007fd460::v12(param);
     v09();
   }
+}
+
+// @ 0x007fd700
+bool cSPUIBehaviorTimeFunctionDampedPeriodic::v15()
+{
+    if (mParamDamping < 0.0f)
+        return cSPUIBehaviorTimeFunction_s007fd460::v15();
+    float t = mTime;
+    float wf = mWorkTimeFrom;
+    if (wf < t) {
+        float e = expf(-(t - wf) * mParamDamping);
+        if (e < 0.001f) {
+            return mTime > mParamDuration;
+        }
+    }
+    return false;
+}
+
+// @ 0x007fd790
+float cSPUIBehaviorTimeFunctionDampedPeriodic::v22(float t)
+{
+    float f5 = 1.0f;
+    float f1 = 0.0f;
+    float local = t - mWorkTimeFrom;
+    if (local > 0.0f) {
+        if (mParamDamping > 0.0f) {
+            f5 = expf(-(mParamDamping * local));
+        } else if (mParamDamping < 0.0f && t > mWorkTimeTo) {
+            local = mWorkTimeTo - mWorkTimeFrom;
+        }
+        float v = v25(local);
+        f1 = 1.0f - v * f5;
+    }
+    return f1;
+}
+
+// ---- declarations moved from Spui/_at_007f0000.cpp (0x007fd840) ----
+extern float gAngularFrequencyScale;  // 0x0164b620, set to 2*pi at startup
+struct Damped {
+    char  pad0[0xc];
+    float mParamDuration;        // +0x0c
+    float mParamFrequency;       // +0x10
+    float mParamDamping;         // +0x14
+    char  pad18[8];
+    float mParamPreDelayFactor;  // +0x20
+    float mParamPostDelayFactor; // +0x24
+    char  pad28[0x18];
+    float mWorkTimeFrom;         // +0x40
+    float mWorkTimeTo;           // +0x44
+    char  mbCeilingMode;         // +0x48
+    char  pad49[3];
+    unsigned mPeriodicType;      // +0x4c
+    float v25(float t);
+};
+
+// @ 0x007fd840
+float Damped::v25(float t)
+{
+    float r = 1.0f;
+    if (mPeriodicType - 1 == 0)
+        r = cosf(mParamFrequency * gAngularFrequencyScale * t);
+    if (mbCeilingMode)
+        r = (r + 1.0f) * 0.5f;
+    return r;
 }
 
 // @ 0x007fd890
@@ -2808,6 +3152,21 @@ bool DampedTimeFunction::ValidateDamped()
     BaseEval();
   }
   return true;
+}
+
+// ---- declaration moved from Spui/_at_007f0000.cpp (0x007fda80) ----
+struct SerItem;  // stand-in name for the mangled signature; fields use EA::UTFWin::SerItem
+extern "C" char g_1415dd0[];
+// @ 0x007fda80
+bool SerReadA(SerItem* out, void* src)
+{
+    IObj* p = *(IObj**)((char*)src + 4);
+    VCallV(p, 0x14);
+    EA::UTFWin::SerItem* o = (EA::UTFWin::SerItem*)out;
+    o->mpBase = p;
+    o->mCount = 1;
+    o->mpType = (EA::UTFWin::SerTypeInfo*)g_1415dd0;
+    return true;
 }
 
 // @ 0x007fdab0

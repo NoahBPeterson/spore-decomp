@@ -259,6 +259,21 @@ ePlanetClueType cSPMission_s00c44f10::GetPlanetClueType() const
 }
 }  // namespace SP
 
+// @ 0x00c44f20
+namespace SP { class cSPUIEventLog; cSPUIEventLog* __cdecl EventLog(); }  // 0x00b3d3e0
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
+};
+namespace SP {
+void cSPMission::ValidateProgressEvent()
+{
+    if (mProgressEventID != 0xffffffff) {
+        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RemoveEvent(mProgressEventID, 1);
+        mProgressEventID = 0xffffffff;
+    }
+}
+}  // namespace SP
+
 // @ 0x00c44f50
 struct CStr_s00c44f50 {
     char pad[0x14];
@@ -3374,6 +3389,48 @@ long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPl
         fResult = -1.0f;
     }
     return fResult;
+}
+
+// declarations used by the adventure-asset functions at 0x00c4b220 / 0x00c4b250
+struct AdventureStarMgrRole {
+    bool PickRandomAsset();                                 // 0x00bb7940
+};
+typedef AdventureStarMgrRole* (__stdcall *StarMgrKindFn)(void*, int32_t);
+typedef AdventureStarMgrRole* (__stdcall *StarMgrPtrFn)(void*, void*);
+typedef void* (__stdcall *EmpireFn)(void*);
+typedef void* (__stdcall *ImpostorFn)(void*);
+namespace SP {
+    cStarManager* StarManager();                            // 0x00b3d2a0
+    cEmpire* GetPlayerEmpire();                             // 0x01021300
+    class cPlanetImpostorManager;
+    cPlanetImpostorManager* PlanetImpostorManager();        // 0x00b3d360
+}
+
+// @ 0x00c4b220
+void* cSPMissionAdventureBase::PickAdventureAsset()
+{
+    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
+    starMgrKind(&mpData1f4, 0)->PickRandomAsset();
+    return mpData1f4;
+}
+
+// @ 0x00c4b250
+bool cSPMissionAdventureBase::RerollAdventureAsset()
+{
+    void* pOld = mpData1f4;
+    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
+    bool bResult = starMgrKind(&mpData1f4, 0)->PickRandomAsset();
+    if (mpData1f4 != pOld) {
+        cPlanet_s00c4_a850* pPlanet = (cPlanet_s00c4_a850*)((SP::cSPMission*)this)->GetTargetPlanet();
+        void* pPlanetData = pPlanet->mpData13C;
+        const EmpireFn empireFn = (EmpireFn)&SP::GetPlayerEmpire;
+        void* pAssetRef = empireFn(mpData1f4);
+        const StarMgrPtrFn starMgrPtr = (StarMgrPtrFn)&SP::StarManager;
+        FUN_00baf790((cStarManager_s00c4_a850*)starMgrPtr(pPlanetData, pAssetRef));
+        const ImpostorFn impostorFn = (ImpostorFn)&SP::PlanetImpostorManager;
+        FUN_00b7d580(impostorFn(pPlanet));
+    }
+    return bResult;
 }
 
 struct AdventureStars {

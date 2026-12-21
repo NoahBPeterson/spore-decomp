@@ -1,6 +1,9 @@
 # source  symbol  va  flags
 ../src/game/RenderWare/staticatomtable.cpp  ?Sum32@ArrayOwner@@QAEHXZ  011eab40  /vc71 /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/staticatomtable.cpp  ?Clear@ArrayOwner@@QAEXXZ  011eab70  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/staticatomtable.cpp  ?Init@StringMap@@QAEXPAXHG@Z  011eabe0  /vc71 /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/RenderWare/staticatomtable.cpp  ?Insert@StringMap@@QAEXPBDG@Z  011eaca0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
+../src/game/RenderWare/staticatomtable.cpp  ?Find@StringMap@@QAE_NPBDPAG@Z  011eadb0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
 ../src/game/RenderWare/staticatomtable.cpp  ?FindOrInsert@StringMap@@QAEGPBD@Z  011eae90  /vc71 /O2 /MD /Gy /EHsc /TP /GS- /G6 /Isrc/game/include
 ../src/game/RenderWare/staticatomtable.cpp  ?RelocateHolder@@YAPAXPAHPAX@Z  011eaf50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/RenderWare/staticatomtable.cpp  @FUN_011eaf10@12  011eaf10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -84,6 +84,9 @@ int DAT_016f9200 = 0;
 
 extern AppPropertiesState* _sAppProperties;
 
+int* gBufferDrawImpl = 0;                                                       // cBufferDrawImpl singleton (0x01607728)
+void __fastcall CompiledState_Dispatch(void* cs);
+
 void __cdecl VecBool_DoInsertValue(void* dst, void* src, uint32_t size);
 void __cdecl GlobalState_D3D9Sync();
 BufferDrawTargetContext* __cdecl GetRenderContext();                          // 0x011f1120
@@ -118,6 +121,7 @@ class CBufferDraw {
   int Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats); // 0x006dd9b0
   bool LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
                    int indexCount, int* outIndices, DrawStats* stats);        // 0x006ddb40
+  bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); // 0x006ddb40 (slice spelling)
   void Unlock();                                                              // 0x006dd8b0
   static void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
 };
@@ -385,6 +389,67 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
 
   mVertexBuffers[mActiveSlot]->Unlock();
   return false;
+}
+
+// @ 0x006ddcc0
+extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006ddcc0
+{
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
+    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
+    if (param_2 == iVar1)
+        return true;
+    ((CBufferDraw*)gBufferDrawImpl)->Unlock();
+    return false;
+}
+
+// @ 0x006ddde0
+void FUN_006ddde0(int param_1, int param_2) // @ 0x006ddde0
+{
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = 0;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
+    GlobalState_D3D9Sync();
+    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
+}
+
+// @ 0x006dde30
+extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) throw(...) // @ 0x006dde30
+{
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = param_3;
+    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
+    CompiledState_Dispatch(*(void**)(param_3 + 4));
+    GlobalState_D3D9Sync();
+    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
+}
+
+// @ 0x006dde90
+extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006dde90
+{
+    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void**)param_2, (uint32_t*)param_3, (DrawStats*)param_4);
+}
+
+// @ 0x006ddeb0
+extern "C" void __cdecl FUN_006ddeb0(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(a24));
+    t1001 = (int)((int)(a20));
+    t1002 = (int)((int)(a16));
+    t1003 = (int)((int)(a12));
+    t1004 = (int)((int)(a8));
+    t1005 = (int)((int)(a4));
+    t1006 = (int)((int)(gBufferDrawImpl));
+    ((CBufferDraw*)t1006)->FUN_006ddb40((int)t1005, (void*)t1004, (uint32_t*)t1003,
+                                        (int)t1002, (int*)t1001, (int)t1000);
 }
 
 struct Vec2_s006ddf80 {

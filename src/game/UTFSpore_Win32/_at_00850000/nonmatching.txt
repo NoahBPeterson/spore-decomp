@@ -1,35 +1,5 @@
 # slice s0085d930 nonmatching functions (complete semantics, not byte-exact)
 008502a0 25 jinit_huff_encoder: x87 fld1/fstp and stack-cleanup schedule differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-008535d0 191 regalloc: complete DHT table emitter (per table: pick the DC/AC slot, bail with 0x31 when absent, emit the class/length header byte, count the 16 code-length buckets and store them as one 0x11-byte block, then clear table+0x114); the original takes cinfo in eax and keeps the table pointer in ebx (we get it in a stack argument and use ebp), which rotates every callee-saved register through the body and drops the `mov edi,edi` edge padding flags: /O2 /MD /Gy /TP /GS-
-008506b0 0 migrate: byte-exact in s00850930/s00850930.cpp, not yet in src/game: /TC-to-/TP codegen differs in compress_data (full source present).
-00851630 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_fdctmgr (full source present).
-00851910 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in forward_DCT (full source present).
-00851c90 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in forward_DCT_float (full source present).
-00852300 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: jpeg_make_c_derived_tbl compiles to 255 bytes vs retail 254 under /TP (full source present).
-00852400 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in emit_bits (full source present).
-008524f0 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in encode_one_block (full source present).
-00852640 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in emit_restart (full source present).
-00852700 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: encode_mcu_huff compiles to 352 bytes vs retail 351 under /TP (full source present).
-00855a30 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: jpeg_set_defaults compiles to 258 bytes vs retail 260 under /TP (full source present).
-00855cc0 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: emit_buffered_bits compiles to 45 bytes vs retail 43 under /TP (full source present).
-00855cf0 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: emit_eobrun compiles to 125 bytes vs retail 120 under /TP (full source present).
-00855e00 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: encode_mcu_DC_first compiles to 334 bytes vs retail 333 under /TP (full source present).
-00855f50 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: encode_mcu_AC_first compiles to 455 bytes vs retail 454 under /TP (full source present).
-008561e0 0 migrate: byte-exact in s008561e0/s008561e0.cpp, not yet in src/game: encode_mcu_AC_refine has relocations at +0x19c,+0x1aa,+0x1bf where retail has fixed bytes under /TP (full source present).
-0085a250 0 migrate: byte-exact in s00859e20/jdhuff.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_huff_decoder (full source present).
-0085a390 0 migrate: byte-exact in s00859e20/jdhuff.cpp, not yet in src/game: /TC-to-/TP codegen differs in jinit_huff_decoder (full source present).
-0085a3e0 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in initial_setup (full source present).
-0085a5e0 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in per_scan_setup (full source present).
-0085a780 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in latch_quant_tables (full source present).
-0085a820 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_input_pass (full source present).
-0085a860 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in consume_markers (full source present).
-0085a930 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in reset_input_controller (full source present).
-0085a980 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in finish_input_pass (full source present).
-0085a9a0 0 migrate: byte-exact in s00859e20/jdinput.cpp, not yet in src/game: /TC-to-/TP codegen differs in jinit_input_controller (full source present).
-0085a9f0 0 migrate: byte-exact in s00859e20/jdmainct.cpp, not yet in src/game: /TC-to-/TP codegen differs in alloc_funny_pointers (full source present).
-0085aaa0 0 migrate: byte-exact in s00859e20/jdmainct.cpp, not yet in src/game: /TC-to-/TP codegen differs in make_funny_pointers (full source present).
-0085abe0 0 migrate: byte-exact in s00859e20/jdmainct.cpp, not yet in src/game: /TC-to-/TP codegen differs in set_wraparound_pointers (full source present).
-0085b760 0 migrate: byte-exact in s0085bb90/s0085bb90.cpp, not yet in src/game: /TC-to-/TP codegen differs in get_app0 (full source present).
 0085e800 0 migrate: byte-exact in s0085e800/jdpostct.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_dpost (full source present).
 0085e900 0 migrate: byte-exact in s0085e800/jdpostct.cpp, not yet in src/game: /TC-to-/TP codegen differs in jinit_d_post_controller (full source present).
 0085e9a0 0 migrate: byte-exact in s0085e800/jdsample.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_upsample (full source present).
@@ -40,4 +10,3 @@
 0085ec60 0 migrate: byte-exact in s0085e800/jdsample.cpp, not yet in src/game: /TC-to-/TP codegen differs in h2v1_fancy_upsample (full source present).
 0085ed20 0 migrate: byte-exact in s0085e800/jdsample.cpp, not yet in src/game: /TC-to-/TP codegen differs in h2v2_fancy_upsample (full source present).
 0085ee50 0 migrate: byte-exact in s0085e800/jdsample.cpp, not yet in src/game: /TC-to-/TP codegen differs in jinit_upsampler (full source present).
-

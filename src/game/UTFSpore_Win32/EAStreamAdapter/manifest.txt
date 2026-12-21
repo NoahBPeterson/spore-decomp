@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadBytes@IO@EA@@YA_NPAVIStream@12@PAXI@Z  0093a6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadUint16@IO@EA@@YA_NPAVIStream@12@PAGIH@Z  0093a700  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadInt32@IO@EA@@YA_NPAVIStream@12@PAHIH@Z  0093a780  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?ReadUint64@IO@EA@@YA_NPAVIStream@12@PA_KIH@Z  0093a800  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamAdapter.cpp  ?HasRoom@IO@EA@@YA_NPAVIStream@12@HH@Z  0093a890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

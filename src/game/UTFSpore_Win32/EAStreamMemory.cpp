@@ -460,6 +460,17 @@ EA::IO::MemoryStream_s0093_b9e0::MemoryStream_s0093_b9e0(void* pData, size_type 
         SetData(pData, nSize, copy, (unsigned char)a, alloc);
 }
 
+// @ 0x0093c320
+bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Clear()
+{
+    SharedRelease(mpSharedPointer);
+    mpSharedPointer = 0;
+    mnCapacity = 0;
+    mnSize = 0;
+    mnPosition = 0;
+    return true;
+}
+
 // @ 0x0093c370
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetSize(size_type size)
 {

@@ -1,13 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Spui/_at_00810000.cpp  ?SetWindow@Zoom@@QAEXPAX@Z  00812a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Transform@Zoom@@QAEXPBMPAM@Z  00812a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  _DispatchMouseMsg  00812d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?Teardown@MainWin@@QAEXH@Z  00812d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?ScreenToClient@@YGXMM@Z  00812ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?ScaleXY@@YGXMMPAM0@Z  00813040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?GetScaledElapsed@MainWinTimer@@QAEMXZ  00813070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?Get@AutoRefPair@@QAE_KXZ  008130a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?FUN_00813c60@@YA_NPAG@Z  00813c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  _FUN_00816790  00816790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?FUN_008175a0@@YGXPAUEString@@@Z  008175a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?teardown@MsgBoxB@@QAEXXZ  008175c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,7 +9,6 @@
 ../src/game/Spui/_at_00810000.cpp  ?UpdateTimeText@PieMenuTimeText@@QAEXXZ  00817cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Ctor@ItemWinCtor@@QAEPAU1@XZ  0081aa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?RegisterLayoutCheat@@YAXXZ  008129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?GetScaledMouse@@YGXPAM0@Z  00812f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?FUN_00817b00raw@@YIXPAUcSPUIMovieRecordUIFull@@@Z  00817b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?FUN_00817a40raw@@YIPAUcSPUIMovieRecordUIFull@@PAU1@@Z  00817a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Init@Zoom@@QAE_NPAUZoomWin@@@Z  00812aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -25,6 +17,5 @@
 ../src/game/Spui/_at_00810000.cpp  ?reload@cSPUIMovieRecordUIFull@@QAEXH@Z  008178b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?sub8167d0@MatEffect@@QAEXPAUIObj@@M@Z  008167d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?getName@CellNameSrc@@QAE_NPB_WPAUEString@@@Z  00817c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?sub816a20@CalloutMessageBox@@QAE_NHHHH@Z  00816a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?OnMsg@cSPUIMovieRecordUIHandler@@QAE_NII@Z  00817840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?setVisible@cSPUIMovieRecordUI@@QAEXH@Z  00817670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

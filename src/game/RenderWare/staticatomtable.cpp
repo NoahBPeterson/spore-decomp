@@ -3,7 +3,7 @@
 // pointer rebasing used when a table is fixed up, and the arena accumulate-all.
 #pragma warning(disable:4234)
 
-#include "game/types.h"
+#include "../include/game/types.h"
 #include <string.h>
 
 // ---------------------------------------------------------------------------
@@ -31,6 +31,7 @@ struct ArrayOwner {
 
   int  Sum16();                 // 0x011eab10
   int  Sum32();                 // 0x011eab40
+  void Clear();                 // 0x011eab70
 };
 
 // ---------------------------------------------------------------------------
@@ -124,6 +125,46 @@ int ArrayOwner::Sum32() {
   return sum;
 }
 
+struct FreeRecord_s011eab70 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011eab70() { unsigned int* const words = (unsigned int*)this; for (int i = 0; i < 4; ++i) words[i] = 0; }
+};
+struct FreeInterface_s011eab70 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011eab70& record);
+};
+static __forceinline void Release_s011eab70(void* allocator, void* ptr)
+{
+	FreeInterface_s011eab70* const target = (FreeInterface_s011eab70*)allocator;
+	FreeRecord_s011eab70 record;
+	record.mPtr = ptr;
+	target->Free(record);
+}
+struct ArrayRecord_s011eab70 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	ArrayRecord_s011eab70(void* p) { unsigned int* const words = &mZero0; for (int i = 0; i < 3; ++i) words[i] = 0; mPtr = p; }
+};
+struct ArrayInterface_s011eab70 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const ArrayRecord_s011eab70& record);
+};
+// @ 0x011eab70
+void ArrayOwner::Clear() {
+  if (mCount == 0)
+    return;
+
+  for (uint32_t i = 0; i < mCount; ++i)
+    Release_s011eab70(mAlloc, mArray[i]);
+
+  ArrayInterface_s011eab70* const target = (ArrayInterface_s011eab70*)mAlloc;
+  target->Free(ArrayRecord_s011eab70(mArray));
+  mCount = 0;
+}
+
 // @ 0x011eabe0
 void StringMap::Init(void* buffer, int size, uint16_t count) {
   mData = (MapHeader*)buffer;
@@ -138,6 +179,45 @@ void StringMap::Init(void* buffer, int size, uint16_t count) {
   const int slotsSize = count * sizeof(uint16_t);
   mData->mSlots = (uint16_t*)((char*)buffer - slotsSize - offsetsSize + size);
   memset(mData->mSlots, 0xff, slotsSize);
+}
+
+extern "C" uint32_t HashString(const char* s, uint32_t seed);           // 0x011e4590
+extern uint32_t g_14f64ac;        // 0x014f64ac  FNV-1a offset basis
+
+// @ 0x011eaca0
+void StringMap::Insert(const char* str, uint16_t index) {
+  MapHeader* const data = mData;
+  const uint32_t size = data->mSize;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % size);
+  while (data->mSlots[slot] != 0xffff) {
+    if (strcmp(str, data->mBase + data->mOffsets[data->mSlots[slot]]) == 0)
+      return;
+    slot = (slot + 1) % size;
+  }
+
+  const uint32_t length = strlen(str);
+  data->mSlots[slot] = index;
+  mData->mOffsets[index] = mData->mCursor - mData->mBase;
+  strcpy(mData->mCursor, str);
+  mData->mCursor += length + 1;
+  --mData->mFree;
+}
+
+// @ 0x011eadb0
+bool StringMap::Find(const char* str, uint16_t* out) {
+  MapHeader* const data = mData;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % data->mSize);
+  const uint32_t first = slot;
+  *out = data->mSlots[slot];
+  while (*out != 0xffff) {
+    if (strcmp(str, mData->mBase + mData->mOffsets[*out]) == 0)
+      return true;
+    slot = (slot + 1) % mData->mSize;
+    if (first == slot)
+      return false;
+    *out = mData->mSlots[slot];
+  }
+  return false;
 }
 
 // @ 0x011eae90

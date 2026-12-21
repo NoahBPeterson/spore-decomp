@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIMessageBox.cpp  ?sub816990@CalloutMessageBox@@QAE_NXZ  00816990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMessageBox.cpp  ?sub816a20@CalloutMessageBox@@QAE_NHHHH@Z  00816a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMessageBox.cpp  ?sub816ca0@CalloutMessageBox@@QAEPAXXZ  00816ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMessageBox.cpp  ?AutoSizeButtons@cSPUIMessageBoxW@@QAEMXZ  00816d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMessageBox.cpp  ?scalarDtor@MsgBoxA@@QAEPAXE@Z  00817000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

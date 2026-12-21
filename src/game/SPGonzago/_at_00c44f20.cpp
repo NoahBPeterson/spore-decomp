@@ -20,13 +20,4 @@ public:
     void ValidateProgressEvent();
 };
 
-// @ 0x00c44f20
-void cSPMission::ValidateProgressEvent()
-{
-    if (mProgressEventID != 0xffffffff) {
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RemoveEvent(mProgressEventID, 1);
-        mProgressEventID = 0xffffffff;
-    }
-}
-
 }

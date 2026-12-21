@@ -42,6 +42,7 @@ extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int 
                                           const char* file, int line);  // 0x00f47380
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #pragma intrinsic(memcpy)
+// @ 0x00609d90
 namespace eastl {
 template <typename I1, typename I2>
 inline I1 find(I1 first, I1 last, const I2& value) {
@@ -215,10 +216,10 @@ struct ListNodeBase_s0060_a720 {
 };
 namespace EA {
 namespace Thread {
-class AutoFutex { public:
+class AutoFutex_s0060_a720 { public:
   void* mpFutex;
-  AutoFutex(void* p) : mpFutex(p) { EnterCriticalSection(p); }
-  ~AutoFutex() { LeaveCriticalSection(mpFutex); }
+  AutoFutex_s0060_a720(void* p) : mpFutex(p) { EnterCriticalSection(p); }
+  ~AutoFutex_s0060_a720() { LeaveCriticalSection(mpFutex); }
 };  // namespace Thread
 }
 }
@@ -570,7 +571,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
   string8& host = pRequest->mURL.GetPart(3);
   string8& path = pRequest->mURL.GetPart(5);
   if (host.mpBegin != host.mpEnd && path.mpBegin != path.mpEnd) {
-    EA::Thread::AutoFutex lock(&mFutex);
+    EA::Thread::AutoFutex_s0060_a720 lock(&mFutex);
     FixedCookieVector matches;
     matches.mpBegin = matches.mpEnd = matches.mBuffer;
     matches.mpPoolBegin = matches.mBuffer;
@@ -696,7 +697,7 @@ void CookieHandler_s0060_a720::AddCookie(const char* pHeader, const char* pURL)
 namespace SP { namespace Pollen {
 bool CookieHandler_s0060_a720::Filter(HTTPResponse* pResponse)
 {
-  EA::Thread::AutoFutex lock(&mFutex);
+  EA::Thread::AutoFutex_s0060_a720 lock(&mFutex);
   const char* pHeader;
   for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
   for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
@@ -731,6 +732,18 @@ static char* TrimWhitespace(char* s) {
   return *s ? s : 0;
 }
 }}  // namespace SP::Pollen
+
+// @ 0x00609e40
+namespace EA {
+namespace Thread {
+class AutoFutex { public:
+  void* mpFutex;
+  ~AutoFutex();
+};
+}
+}
+EA::Thread::AutoFutex::~AutoFutex()
+{ LeaveCriticalSection(mpFutex); }
 
 // @ 0x00609e50
 namespace SP { namespace Pollen {

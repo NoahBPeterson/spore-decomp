@@ -7,5 +7,6 @@
 ../src/game/RenderWare/rwmutex.cpp  ?ctor0@Mutex@@QAEPAU1@HD@Z  011ec260  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwmutex.cpp  ?f_011ec2d0@@YIXPAD@Z  011ec2d0
 ../src/game/RenderWare/rwmutex.cpp  ?ctorStream@ThreadObj@@QAEDPBD@Z  011ec2f0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwmutex.cpp  ?ctor@ThreadObj@@QAEPAU1@HD@Z  011ec390  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwmutex.cpp  ?condWait@ThreadObj@@QAEHPAUMutex@@PAI@Z  011ec410  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwmutex.cpp  ?condSignal@ThreadObj@@QAEDD@Z  011ec4e0  /vc71 /O2 /MD /Gy /EHsc /TP

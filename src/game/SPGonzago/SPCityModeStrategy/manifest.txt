@@ -19,6 +19,7 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FindBuildableVehicle@cCivModeStrategy@@QAEPAXI@Z  00cf7d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf86d0@cSimModeOwner@@QAEXXZ  00cf86d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf88e0@@YAXXZ  00cf88e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SetCameraTrackObject@cCivModeStrategy@SP@@QAEXPAVcSpatialObject@2@@Z  00cf8d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?ShowOptionWindows@cCivModeStrategy_s00cf_8d70@SP@@QAEXXZ  00cf8e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?HasActiveTrack@cCivModeStrategy_s00cf_8d70@SP@@QAEHXZ  00cf94b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cfa0c0@@YIDPAX@Z  00cfa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -53,3 +54,6 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ??0cCivModeStrategy_s00cf_98b0@mig_cf_98b0@@QAE@XZ  00cf98b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?BuildPalettes@cEditorAvatarColors_s00cf_b890@mig_cf_b890@@QAEXXZ  00cfb890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  @FUN_00cfd220@12  00cfd220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf6df0@@YAXXZ  00cf6df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7090@@YAMXZ  00cf7090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  @FUN_00cf71d0@12  00cf71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

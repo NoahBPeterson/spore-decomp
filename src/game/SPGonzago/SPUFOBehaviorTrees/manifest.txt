@@ -1,1 +1,3 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?FUN_00dc1710@@YAXPAH0PAX@Z  00dc1710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUFOBehaviorTrees.cpp  ?FUN_00dc1800@@YAXPAH0PAX@Z  00dc1800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

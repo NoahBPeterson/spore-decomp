@@ -14,6 +14,10 @@ extern "C" __declspec(dllimport) int __stdcall SetCursorPos(int x, int y);
 extern "C" __declspec(dllimport) int __stdcall GetSystemMetrics(int nIndex);
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* h, const char* name);
+extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA(const char* name);
+extern "C" int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid, void** out, void* outer); // 0x012094e0
+extern "C" char g_14f8f44[];   // 0x014f8f44  IID_IDirectInput8W
+extern "C" char g_14f8e9c[];   // 0x014f8e9c  c_dfDIJoystick2
 #include <math.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -36,6 +40,7 @@ struct IDirectInput8W_ {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual unsigned long __stdcall AddRef();
     virtual unsigned long __stdcall Release();
+    virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer); // +0x0c
 };
 struct DIJOYSTATE_ {
     long lX, lY, lZ, lRx, lRy, lRz;
@@ -85,7 +90,7 @@ extern unsigned long (__stdcall *g_XInputGetState)(unsigned long, XINPUT_STATE_*
 extern unsigned long (__stdcall *g_XInputSetState)(unsigned long, void*);                 // 0x1667a60
 extern unsigned long (__stdcall *g_XInputGetCapabilities)(unsigned long, unsigned long, void*); // 0x1667a64
 extern unsigned long (__stdcall *g_XInputGetDSoundAudioDeviceGuids)(unsigned long, void*, void*); // 0x1667a68
-extern bool g_bXInputInitialized;                                                          // 0x1667a71
+extern bool g_bXInputInitialized;                                                          // 0x1667a58
 namespace EA {
 namespace Input {
 class InputMan;
@@ -201,6 +206,16 @@ class InputMan { public:
     InputMan();
     void UpdateController(unsigned idx);
     void PollAll();
+    bool Init();                                                           // 0x8d1df0
+    bool Shutdown();                                                       // 0x8d20c0
+    void SetConfig(int id, float v);                                       // 0x8d2110
+    unsigned EnumDevices(void* out, unsigned count);                       // 0x8d21a0
+    void* GetDeviceByType(int type, unsigned idx);                         // 0x8d2250
+    void* SetDeviceChangeCallback(void* cb, int unused, void* ctx);        // 0x8d2290
+    void FireDeviceChangeCallback(int a, int b);                           // 0x8d22b0
+    void* SetPollCompletionCallback(void* cb, int unused, void* ctx);      // 0x8d22d0
+    void* SetEventCallback(unsigned mask, void* cb, void* ctx);            // 0x8d22f0
+    void FireEventCallback(void* p);                                       // 0x8d2310
 };
 }
 }
@@ -608,6 +623,269 @@ bool ApplyThresholds(float v, float noise, float bin, float* out, unsigned short
         found = true;
     }
     return found;
+}
+
+// @ 0x008d1da0
+bool __stdcall EnumDeviceCallback(void* instanceGuid, void* userData)
+{
+    EA::Input::InputMan* man = (EA::Input::InputMan*)userData;
+    if (instanceGuid && man->mnDIEnumCount < 4) {
+        int r = man->mpDI->CreateDevice((char*)instanceGuid + 4,
+                                        (void**)&man->mpDIEnumControllers[man->mnDIEnumCount], 0);
+        if (r >= 0)
+            man->mnDIEnumCount++;
+    }
+    return man->mnDIEnumCount < 4;
+}
+
+// The real DirectInput8 vtable orders (the IDirectInput8W_ / IDirectInputDevice8W_ stubs above are
+// not in slot order); Init uses these.
+struct DI8Real_s008d1df0 {
+    virtual long __stdcall QueryInterface(void*, void**);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();
+    virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer);        // +0x0c
+    virtual long __stdcall EnumDevices(unsigned type, void* cb, void* ctx, unsigned flags); // +0x10
+};
+struct DIDevice8Real_s008d1df0 {
+    virtual long __stdcall QueryInterface(void*, void**);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();
+    virtual long __stdcall GetCapabilities(void* caps);                                   // +0x0c
+    virtual long __stdcall EnumObjects(void*, void*, unsigned);                           // +0x10
+    virtual long __stdcall GetProperty(const void*, void*);                               // +0x14
+    virtual long __stdcall SetProperty(const void*, const void*);                         // +0x18
+    virtual long __stdcall Acquire();                                                     // +0x1c
+    virtual long __stdcall Unacquire();                                                   // +0x20
+    virtual long __stdcall GetDeviceState(unsigned long, void*);                          // +0x24
+    virtual long __stdcall GetDeviceData(unsigned long, void*, unsigned long*, unsigned long); // +0x28
+    virtual long __stdcall SetDataFormat(const void* fmt);                                // +0x2c
+    virtual long __stdcall SetEventNotification(void*);                                   // +0x30
+    virtual long __stdcall SetCooperativeLevel(void*, unsigned long);                     // +0x34
+    virtual long __stdcall GetObjectInfo(void* pdidoi, unsigned long obj, unsigned long how); // +0x38
+};
+struct DIDeviceCaps_s008d1df0 { unsigned long dwSize; unsigned long rest[10]; };          // DIDEVCAPS, 0x2c bytes
+struct DIObjectInstance_s008d1df0 { unsigned long dwSize; unsigned char body[0x23c]; };   // DIDEVICEOBJECTINSTANCEW, 0x240 bytes
+
+// @ 0x008d1df0
+bool EA::Input::InputMan::Init()
+{
+    if (mbInitialized)
+        return true;
+
+    mbInitialized = true;
+    for (unsigned i = 0; i < 4; ++i) {
+        mController[i].mpInputMan = this;
+        mController[i].mnIndex = i;
+        mController[i].mbAvailable = false;
+    }
+    mKeyboard.mpInputMan = this;
+    mKeyboard.mnIndex = 0;
+    mKeyboard.mbAvailable = true;
+    mMouse.mpInputMan = this;
+    mMouse.mnIndex = 0;
+    mMouse.mbAvailable = true;
+
+    bool bXInput = false;
+    if (g_bXInputInitialized) {
+        for (unsigned i = 0; i < 4; ++i) {
+            char state[16];
+            if (g_XInputGetState(i, (XINPUT_STATE_*)state) != 0)
+                continue;
+            bXInput = true;
+            break;
+        }
+    }
+    mnDIEnumCount = 0;
+    if (!bXInput) {
+        void* hinst = GetModuleHandleA(0);
+        if (DirectInput8Create(hinst, 0x800, g_14f8f44, (void**)&mpDI, 0) >= 0 &&
+            ((DI8Real_s008d1df0*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
+            mnDIEnumCount != 0) {
+            for (unsigned i = 0; i < mnDIEnumCount; ++i) {
+                EA::Input::Controller* c = &mController[i];
+                c->mpDIController = mpDIEnumControllers[i];
+                DIDevice8Real_s008d1df0* dev = (DIDevice8Real_s008d1df0*)c->mpDIController;
+                dev->SetDataFormat(g_14f8e9c);
+                if (dev->Acquire() >= 0)
+                    c->mbAvailable = true;
+                DIDeviceCaps_s008d1df0 caps;
+                caps.dwSize = 0x2c;
+                dev->GetCapabilities(&caps);
+                c->mAxisMapping[0] = 0;
+                c->mAxisMapping[1] = 1;
+                c->mAxisMapping[2] = 3;
+                c->mAxisMapping[3] = 4;
+                DIObjectInstance_s008d1df0 oi;
+                MemsetT(oi.body, 0, 0x23c);
+                oi.dwSize = 0x240;
+                if (dev->GetObjectInfo(&oi, 0xc, 1) < 0 || dev->GetObjectInfo(&oi, 0x10, 1) < 0) {
+                    if (dev->GetObjectInfo(&oi, 8, 1) < 0 || dev->GetObjectInfo(&oi, 0x14, 1) < 0) {
+                        if (dev->GetObjectInfo(&oi, 8, 1) >= 0 && dev->GetObjectInfo(&oi, 0x18, 1) >= 0) {
+                            c->mAxisMapping[2] = 6;
+                            c->mAxisMapping[3] = 2;
+                        }
+                    } else {
+                        c->mAxisMapping[2] = 2;
+                        c->mAxisMapping[3] = 5;
+                    }
+                }
+            }
+        }
+    }
+
+    if (mnDIEnumCount < 4) {
+        unsigned i = mnDIEnumCount;
+        EA::Input::Controller* c = &mController[i];
+        do {
+            c->mbXInputDevice = g_bXInputInitialized;
+            c->mnXInputIndex = i - mnDIEnumCount;
+            i++;
+            c++;
+        } while (i < 4);
+    }
+    OnControllerAvailability((EA::Input::Controller*)&mKeyboard, mKeyboard.mbAvailable);
+    OnControllerAvailability((EA::Input::Controller*)&mMouse, mMouse.mbAvailable);
+    for (unsigned i = 0; i < 4; ++i)
+        OnControllerAvailability(&mController[i], mController[i].mbAvailable);
+    return true;
+}
+
+// @ 0x008d20c0
+bool EA::Input::InputMan::Shutdown()
+{
+    if (!mbInitialized)
+        return true;
+    mbInitialized = false;
+    mController[0].mpDIController = 0;
+    mController[1].mpDIController = 0;
+    mController[2].mpDIController = 0;
+    mController[3].mpDIController = 0;
+    _ReadWriteBarrier();
+    IDirectInput8W_* di = mpDI;
+    mnDIEnumCount = 0;
+    if (di) {
+        di->Release();
+        mpDI = 0;
+    }
+    return true;
+}
+
+// @ 0x008d2110
+void EA::Input::InputMan::SetConfig(int id, float v)
+{
+    switch (id) {
+    case 1:
+        if (v < 0.0f) v = 0.0f;
+        else if (v > 1.0f) v = 1.0f;
+        mfNoiseThreshold = v;
+        return;
+    case 2:
+        if (v < 0.0f) v = 0.0f;
+        else if (v > 1.0f) v = 1.0f;
+        mfBinaryThreshold = v;
+        return;
+    case 3:
+        mfAutomaticPollingRateMS = v;
+        return;
+    case 4:
+        mnLogLevel = (int)v;
+        return;
+    }
+}
+
+static inline bool NotNull(void* p) { return p != 0; }
+
+// @ 0x008d21a0
+unsigned EA::Input::InputMan::EnumDevices(void* out, unsigned count)
+{
+    unsigned i = 0;
+    char* dst = (char*)out;
+    EA::Input::Controller* c = &mController[0];
+    for (int k = 0; k < 4; ++k) {
+        if (i < count) {
+            if (NotNull(out)) {
+                (*(void (__thiscall**)(void*, void*))((char*)*(void**)c + 4))(c, dst + i * 0x8c);
+            }
+            i++;
+        }
+        c++;
+    }
+    if (i < count) {
+        if (NotNull(out)) {
+            (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mKeyboard + 4))(&mKeyboard, dst + i * 0x8c);
+        }
+        i++;
+        if (i < count) {
+            if (NotNull(out)) {
+                (*(void (__thiscall**)(void*, void*))((char*)*(void**)&mMouse + 4))(&mMouse, dst + i * 0x8c);
+            }
+            i++;
+        }
+    }
+    return i;
+}
+
+// @ 0x008d2250
+void* EA::Input::InputMan::GetDeviceByType(int type, unsigned idx)
+{
+    void* r = 0;
+    switch (type) {
+    case 1:
+        if (idx < 4)
+            r = &mController[idx];
+        break;
+    case 2:
+        r = &mMouse;
+        break;
+    case 4:
+        r = &mKeyboard;
+        break;
+    }
+    return r;
+}
+
+// @ 0x008d2290
+void* EA::Input::InputMan::SetDeviceChangeCallback(void* cb, int unused, void* ctx)
+{
+    void* old = mpDeviceChangeCallback;
+    mpDeviceChangeCallback = cb;
+    mpDeviceChangeCallbackContext = ctx;
+    return old;
+}
+
+// @ 0x008d22b0
+void EA::Input::InputMan::FireDeviceChangeCallback(int a, int b)
+{
+    if (mpDeviceChangeCallback)
+        ((void (__cdecl*)(int, int, void*))mpDeviceChangeCallback)(
+            a, b, mpDeviceChangeCallbackContext);
+}
+
+// @ 0x008d22d0
+void* EA::Input::InputMan::SetPollCompletionCallback(void* cb, int unused, void* ctx)
+{
+    void* old = (void*)mpPollCompletionCallback;
+    mpPollCompletionCallback = (void (*)(InputMan*, void*))cb;
+    mpPollCompletionCallbackContext = ctx;
+    return old;
+}
+
+// @ 0x008d22f0
+void* EA::Input::InputMan::SetEventCallback(unsigned mask, void* cb, void* ctx)
+{
+    void* old = mpEventCallback;
+    mpEventCallback = cb;
+    mpEventCallbackContext = ctx;
+    mnEventCallbackDeviceTypeMask = mask;
+    return old;
+}
+
+// @ 0x008d2310
+void EA::Input::InputMan::FireEventCallback(void* p)
+{
+    if (mpEventCallback)
+        ((void (__cdecl*)(void*, void*))mpEventCallback)(p, mpEventCallbackContext);
 }
 
 // @ 0x008d2330

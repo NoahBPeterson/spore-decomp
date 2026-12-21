@@ -1,7 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00c40000.cpp  ?AddPoint_s00c4_4940@@YAXUPoint3_s00c4_4940@@@Z  00c44940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c40000.cpp  ?PickAdventureAsset@cSPMissionAdventureBase@@QAEPAXXZ  00c4b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c40000.cpp  ?RerollAdventureAsset@cSPMissionAdventureBase@@QAE_NXZ  00c4b250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4bda0@SP@@YIXPAVcSPMissionEradicate@1@HPAX@Z  00c4bda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?ReportEventLate@cSPMissionBiosphere@@QAEXXZ  00c4d830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?ReportEventEarly@cSPMissionBiosphere@@QAEXXZ  00c4d920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -17,4 +15,3 @@
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e280@cToolScore_s00c4_e280@@QAEMPAUcPlanetRec_s00c4_e280@@H@Z  00c4e280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4e0f0@@YIXPAX0I0@Z  00c4e0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  @FUN_00c4ea70@12  00c4ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c40000.cpp  ?deleting_dtor@cMissionEradicate_s00c4_f920@@QAEPAU1@E@Z  00c4f920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

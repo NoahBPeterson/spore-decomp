@@ -1,2 +1,12 @@
 # va  diff-bytes  reason
 00850b30  0  migrate: byte-exact in match/slices/s00850930/s00850930.cpp, not yet in src/game: 1-byte relocation offset shift, unresolved without header changes (also seen in an earlier migration attempt)
+008506b0 0 migrate: byte-exact in s00850930/s00850930.cpp, not yet in src/game: /TC-to-/TP codegen differs in compress_data (full source present).
+00851630 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_fdctmgr (full source present).
+00851910 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in forward_DCT (full source present).
+00851c90 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in forward_DCT_float (full source present).
+00852300 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: jpeg_make_c_derived_tbl compiles to 255 bytes vs retail 254 under /TP (full source present).
+00852400 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in emit_bits (full source present).
+008524f0 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in encode_one_block (full source present).
+00852640 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in emit_restart (full source present).
+00852700 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: encode_mcu_huff compiles to 352 bytes vs retail 351 under /TP (full source present).
+008535d0 191 regalloc: complete DHT table emitter (per table: pick the DC/AC slot, bail with 0x31 when absent, emit the class/length header byte, count the 16 code-length buckets and store them as one 0x11-byte block, then clear table+0x114); the original takes cinfo in eax and keeps the table pointer in ebx (we get it in a stack argument and use ebp), which rotates every callee-saved register through the body and drops the `mov edi,edi` edge padding flags: /O2 /MD /Gy /TP /GS-

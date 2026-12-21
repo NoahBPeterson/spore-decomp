@@ -48,6 +48,16 @@ extern "C" char g_1409304[];   // L"HKEY_LOCAL_MACHINE"
 extern "C" char g_14092ec[];   // L"HKEY_USERS"
 extern "C" char g_14092c4[];   // L"HKEY_CURRENT_CONFIG"
 
+// @ 0x006ab800
+void __fastcall FUN_006ab800(WString* self, int /*edx unused*/, WString* src, int idx, unsigned count)
+{
+    unsigned size = (unsigned)(src->mpEnd - src->mpBegin);
+    unsigned n = size - idx;
+    if (n > count)
+        n = count;
+    self->assign(src->mpBegin + idx, src->mpBegin + idx + n);
+}
+
 // @ 0x006ab840
 bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, WString* out)
 {

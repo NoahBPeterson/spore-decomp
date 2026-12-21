@@ -300,28 +300,26 @@ struct SubtitleMessage {
 };
 typedef char sizeof_check_SubtitleMessage[(sizeof(SubtitleMessage) == 0x40) ? 1 : -1];
 
-struct SubtitlesBase0 {
-    virtual void v0();
-    uint32_t mRefCount;                             // +0x04
-};
-
-struct Subtitles : public SubtitlesBase0, public EA::Messaging::IHandlerRC {
-    uint32_t mField0c;                              // +0x0c
-    EA::Stopwatch mStopwatch;                       // +0x10
-    float mLineHeight;                              // +0x28
-    float mField2c;                                 // +0x2c
-    float mField30;                                 // +0x30
-    float mField34;                                 // +0x34
-    uint8_t mFlag38;                                // +0x38
-    uint8_t mFlag39;                                // +0x39
-    uint32_t mField3c;                              // +0x3c
-    uint32_t mAnimData[8];                          // +0x40
-    SubtitleRefSlot mpTextWin;                      // +0x60
-    SubtitleRefSlot mpWindow;                       // +0x64
-    EA::RectT<float> mWindowArea;                   // +0x68
-    EA::RectT<float> mTextBorder;                   // +0x78
-    uint32_t mState[5];                             // +0x88
-    wchar_t mBuffer[0x100];                         // +0x9c
+struct SubtitlesBase0 { void* vptr0; uint32_t rc; };  // +0x00
+struct SubtitlesListener { void* vptr1; };            // +0x08
+struct Subtitles : SubtitlesBase0, SubtitlesListener {
+    uint32_t f0c;        // +0x0c
+    char     sw[0x18];   // +0x10 stopwatch
+    float    f28;        // +0x28
+    float    f2c;        // +0x2c
+    float    f30;        // +0x30
+    float    f34;        // +0x34
+    uint8_t  b38;        // +0x38
+    uint8_t  b39;        // +0x39
+    char     pad3a[2];
+    uint32_t f3c;        // +0x3c
+    char     anim[0x20]; // +0x40
+    void*    mpTextWin;  // +0x60
+    void*    mpWindow;   // +0x64
+    float    v68, v6c, v70, v74;   // +0x68
+    float    v78, v7c, v80, v84;   // +0x78
+    uint32_t s88, s8c, s90, s94, s98;  // +0x88
+    wchar_t  buf[0x100]; // +0x9c
 
     Subtitles();
     void Clear();
@@ -436,35 +434,305 @@ void __fastcall FUN_008323d0(char* self, int)
     }
 }
 
+// Declarations used by the subtitle functions moved here from _at_00830000.cpp.
+typedef void   (__thiscall *VFv)(void*);
+static inline void** VT(void* o) { return *(void***)o; }
+
+extern "C" void  FUN_004c1c80(void);          // string assign/reset
+extern "C" void  FUN_007f8f00(void);          // animator stop
+extern "C" void  FUN_007f83e0(void);          // animator ctor
+extern "C" void  FUN_008324d0(void);
+extern "C" void  FUN_008326c0(void);
+extern "C" void* FUN_00883860(void);
+extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
+extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
+
+extern char g_vtblSub0;                       // 0x141a894
+extern char g_vtblSub1;                       // 0x141a884
+extern char g_vtblSubTmp;                     // 0x13eb384
+
+// virtual interfaces used by Subtitles::Clear (slots preserved from _at_00830000.cpp)
+struct SubP {
+    virtual void _SubP_00();
+    virtual void _SubP_04();
+    virtual void _SubP_08();
+    virtual void _SubP_0c();
+    virtual void _SubP_10();
+    virtual void _SubP_14();
+    virtual void _SubP_18();
+    virtual void _SubP_1c();
+    virtual void _SubP_20();
+    virtual void _SubP_24();
+    virtual void _SubP_28();
+    virtual void _SubP_2c();
+    virtual void _SubP_30();
+    virtual void _SubP_34();
+    virtual void _SubP_38();
+    virtual void _SubP_3c();
+    virtual void _SubP_40();
+    virtual void _SubP_44();
+    virtual void _SubP_48();
+    virtual void _SubP_4c();
+    virtual void _SubP_50();
+    virtual void _SubP_54();
+    virtual void _SubP_58();
+    virtual void _SubP_5c();
+    virtual void _SubP_60();
+    virtual void _SubP_64();
+    virtual void _SubP_68();
+    virtual void SetRect(void* r); // +0x6c
+};
+struct SubQ {
+    virtual void _SubQ_00();
+    virtual void _SubQ_04();
+    virtual void _SubQ_08();
+    virtual void _SubQ_0c();
+    virtual void _SubQ_10();
+    virtual void _SubQ_14();
+    virtual void _SubQ_18();
+    virtual void _SubQ_1c();
+    virtual void _SubQ_20();
+    virtual void _SubQ_24();
+    virtual void _SubQ_28();
+    virtual void _SubQ_2c();
+    virtual void _SubQ_30();
+    virtual void _SubQ_34();
+    virtual void _SubQ_38();
+    virtual void _SubQ_3c();
+    virtual void _SubQ_40();
+    virtual void _SubQ_44();
+    virtual void _SubQ_48();
+    virtual void _SubQ_4c();
+    virtual void _SubQ_50();
+    virtual void _SubQ_54();
+    virtual void _SubQ_58();
+    virtual void _SubQ_5c();
+    virtual void _SubQ_60();
+    virtual void _SubQ_64();
+    virtual void _SubQ_68();
+    virtual void _SubQ_6c();
+    virtual void _SubQ_70();
+    virtual void _SubQ_74();
+    virtual void _SubQ_78();
+    virtual void _SubQ_7c();
+    virtual void _SubQ_80();
+    virtual void _SubQ_84();
+    virtual void _SubQ_88();
+    virtual void _SubQ_8c();
+    virtual void _SubQ_90();
+    virtual void _SubQ_94();
+    virtual void _SubQ_98();
+    virtual void _SubQ_9c();
+    virtual void _SubQ_a0();
+    virtual void _SubQ_a4();
+    virtual void _SubQ_a8();
+    virtual void _SubQ_ac();
+    virtual void _SubQ_b0();
+    virtual void _SubQ_b4();
+    virtual void _SubQ_b8();
+    virtual void _SubQ_bc();
+    virtual void _SubQ_c0();
+    virtual void _SubQ_c4();
+    virtual void _SubQ_c8();
+    virtual void _SubQ_cc();
+    virtual void _SubQ_d0();
+    virtual void _SubQ_d4();
+    virtual void SetP(SubP* p); // +0xd8
+    virtual void _SubQ_dc();
+    virtual void SetT(void* t); // +0xe0
+};
+struct SubWinT {
+    virtual void _SubWinT_00();
+    virtual void Release(); // +0x4
+    virtual void _SubWinT_08();
+    virtual void _SubWinT_0c();
+    virtual SubQ* GetQ(); // +0x10
+    virtual void _SubWinT_14();
+    virtual void _SubWinT_18();
+    virtual void _SubWinT_1c();
+    virtual void _SubWinT_20();
+    virtual void _SubWinT_24();
+    virtual void _SubWinT_28();
+    virtual void _SubWinT_2c();
+    virtual void _SubWinT_30();
+    virtual void _SubWinT_34();
+    virtual void Reset(); // +0x38
+    virtual void _SubWinT_3c();
+    virtual void _SubWinT_40();
+    virtual void _SubWinT_44();
+    virtual void _SubWinT_48();
+    virtual void _SubWinT_4c();
+    virtual void _SubWinT_50();
+    virtual void _SubWinT_54();
+    virtual void _SubWinT_58();
+    virtual void _SubWinT_5c();
+    virtual void _SubWinT_60();
+    virtual void _SubWinT_64();
+    virtual void _SubWinT_68();
+    virtual void _SubWinT_6c();
+    virtual void _SubWinT_70();
+    virtual void _SubWinT_74();
+    virtual void _SubWinT_78();
+    virtual void _SubWinT_7c();
+    virtual void _SubWinT_80();
+    virtual void _SubWinT_84();
+    virtual void _SubWinT_88();
+    virtual void _SubWinT_8c();
+    virtual void _SubWinT_90();
+    virtual void _SubWinT_94();
+    virtual void _SubWinT_98();
+    virtual void _SubWinT_9c();
+    virtual void _SubWinT_a0();
+    virtual void _SubWinT_a4();
+    virtual void _SubWinT_a8();
+    virtual void _SubWinT_ac();
+    virtual void _SubWinT_b0();
+    virtual void _SubWinT_b4();
+    virtual void _SubWinT_b8();
+    virtual void _SubWinT_bc();
+    virtual void _SubWinT_c0();
+    virtual void _SubWinT_c4();
+    virtual void _SubWinT_c8();
+    virtual void _SubWinT_cc();
+    virtual void _SubWinT_d0();
+    virtual void _SubWinT_d4();
+    virtual void _SubWinT_d8();
+    virtual void SetP(SubP* p); // +0xdc
+};
+struct SubWinA {
+    virtual void _SubWinA_00();
+    virtual void Release(); // +0x4
+    virtual void _SubWinA_08();
+    virtual void _SubWinA_0c();
+    virtual SubP* GetP(); // +0x10
+    virtual void _SubWinA_14();
+    virtual void _SubWinA_18();
+    virtual void _SubWinA_1c();
+    virtual void _SubWinA_20();
+    virtual void _SubWinA_24();
+    virtual void _SubWinA_28();
+    virtual void _SubWinA_2c();
+    virtual void _SubWinA_30();
+    virtual void _SubWinA_34();
+    virtual void SetColor(float a, float b, float c, float d); // +0x38
+};
+struct SubSrv {
+    virtual void _SubSrv_00();
+    virtual void _SubSrv_04();
+    virtual void _SubSrv_08();
+    virtual void _SubSrv_0c();
+    virtual void _SubSrv_10();
+    virtual void _SubSrv_14();
+    virtual void _SubSrv_18();
+    virtual void _SubSrv_1c();
+    virtual void _SubSrv_20();
+    virtual void _SubSrv_24();
+    virtual void _SubSrv_28();
+    virtual void Post(struct SubtitlesListener* who, int id, int pri); // +0x2c
+};
+
+struct SubtitlesMsg {
+    bool HandleMessage(int msgId, void* msg);
+};
+
+// @ 0x00832790
+void Subtitles::Clear()
+{
+    if (mpWindow == 0 || mpTextWin == 0)
+        return;
+    if (*(volatile uint32_t*)((char*)this + 0x10) | *(uint32_t*)((char*)this + 0x14))
+        ((VFv)FUN_008324d0)(this);
+    ((void (__thiscall*)(void*, int))FUN_004c1c80)((char*)this + 0x88, 0);
+    ((VFv)FUN_007f8f00)((char*)this + 0x40);
+    SubP* p = ((SubWinA*)mpWindow)->GetP();
+    ((SubWinT*)mpTextWin)->Reset();
+    ((SubWinT*)mpTextWin)->SetP(p);
+    ((SubWinT*)mpTextWin)->GetQ()->SetP(p);
+    ((SubWinT*)mpTextWin)->GetQ()->SetT(mpTextWin);
+    ((SubWinA*)mpWindow)->SetColor(v78, v7c, v80, v84);
+    p->SetRect((char*)this + 0x68);
+    if (mpTextWin != 0) {
+        SubWinT* t = (SubWinT*)mpTextWin;
+        mpTextWin = 0;
+        t->Release();
+    }
+    if (mpWindow != 0) {
+        SubWinA* t = (SubWinA*)mpWindow;
+        mpWindow = 0;
+        t->Release();
+    }
+    ((SubSrv*)FUN_00883860())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
+}
+
+// @ 0x008328b0
+bool SubtitlesMsg::HandleMessage(int msgId, void* msg)
+{
+    if (msgId == 0x61dd1b7) {
+        if (*(void**)((char*)msg + 8) != (char*)this - 8)
+            return false;
+        ((VFv)FUN_008326c0)((char*)this - 8);
+        void* srv = FUN_00883860();
+        ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
+            (srv, 0x61dd1b7, msg, 0, 0);
+    }
+    return true;
+}
+
+// @ 0x00832900
+Subtitles::Subtitles()
+{
+    rc = 0;
+    vptr1 = &g_vtblSubTmp;
+    vptr0 = &g_vtblSub0;
+    vptr1 = &g_vtblSub1;
+    ((void (__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x10, 5, 0);
+    f28 = 1.0f;
+    f2c = 0.0f;
+    f30 = 1.0f;
+    f34 = 1.0f;
+    b38 = 0;
+    b39 = 0;
+    f3c = 0;
+    ((VFv)FUN_007f83e0)((char*)this + 0x40);
+    mpTextWin = 0;
+    mpWindow = 0;
+    s98 = (uint32_t)((char*)this + 0x9c);
+    s8c = (uint32_t)((char*)this + 0x9c);
+    s88 = (uint32_t)((char*)this + 0x9c);
+    s90 = (uint32_t)((char*)this + 0x29c);
+    *(uint16_t*)((char*)this + 0x9c) = 0;
+}
+
 // @ 0x008329b0
 bool Subtitles::SetWindow(IWinTextBase* window)
 {
     if (window && window->AsIWindow()->GetParent()) {
-        if (mpWindow.mpObject == window)
+        if (mpWindow == window)
             return true;
         Clear();
-        mpWindow.Assign(window);
+        ((void (__thiscall*)(void*, void*))FUN_00b5f950)((char*)this + 0x64, window);
         RetailWindow* subWin = reinterpret_cast<RetailWindow*>(
             new (AllocAligned(sizeof(RetailWindow), 4, (char const*)("UI/cSPUISubtitles"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) RawSubWin());
-        mpTextWin.Assign(subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
-        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetShadeColor(0xffffffff);
-        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x400, 1);
-        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x10, 1);
+        ((void (__thiscall*)(void*, void*))FUN_00b5f950)((char*)this + 0x60,
+            subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
+        static_cast<IWindowBase*>(mpTextWin)->SetShadeColor(0xffffffff);
+        static_cast<IWindowBase*>(mpTextWin)->SetFlag(0x400, 1);
+        static_cast<IWindowBase*>(mpTextWin)->SetFlag(0x10, 1);
 
-        IWindowBase* __restrict innerWin = static_cast<IWinTextBase*>(mpWindow.mpObject)->AsIWindow();
+        IWindowBase* __restrict innerWin = static_cast<IWinTextBase*>(mpWindow)->AsIWindow();
         FloatRectCopy area(innerWin->GetPhysicalArea());
-        float* pArea = &mWindowArea.mLeft;
+        float* pArea = &v68;
         pArea[0] = area.l;
         pArea[1] = area.t;
         pArea[2] = area.r;
         pArea[3] = area.b;
-        static_cast<IWinTextBase*>(mpWindow.mpObject)->GetTextBorder(
-            &mTextBorder.mLeft, &mTextBorder.mTop, &mTextBorder.mRight, &mTextBorder.mBottom);
-        innerWin->GetParent()->ChildAdd(static_cast<IWindowBase*>(mpTextWin.mpObject));
+        static_cast<IWinTextBase*>(mpWindow)->GetTextBorder(
+            &v78, &v7c, &v80, &v84);
+        innerWin->GetParent()->ChildAdd(static_cast<IWindowBase*>(mpTextWin));
         innerWin->GetParent()->ChildRemove(innerWin);
-        static_cast<IWindowBase*>(mpTextWin.mpObject)->ChildAdd(innerWin);
+        static_cast<IWindowBase*>(mpTextWin)->ChildAdd(innerWin);
 
-        WinText* winText = mpWindow.mpObject ? static_cast<WinText*>(static_cast<IWinTextBase*>(mpWindow.mpObject)) : 0;
+        WinText* winText = mpWindow ? static_cast<WinText*>(static_cast<IWinTextBase*>(mpWindow)) : 0;
 
         EA::Text::Typesetter typesetter(0);
         EA::Text::LineLayout lineLayout(0);
@@ -476,17 +744,17 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         const EA::Text::TextStyle* style = GetTextStyleManager(0)->GetStyle(styleId, 0);
         typesetter.LayoutParagraph(sampleText, 2, 0.0f, 0.0f, 100.0f, 100.0f, style, lineLayout, 2);
         float lineHeight = lineLayout.GetLineHeight();
-        mLineHeight = lineHeight;
+        f28 = lineHeight;
 
         EA::RectT<float> rc;
-        rc.mLeft = mWindowArea.mLeft;
-        rc.mTop = mWindowArea.mTop;
-        rc.mRight = mWindowArea.mRight;
-        rc.mBottom = mWindowArea.mBottom;
-        InflateRect(rc, -mTextBorder.mLeft, -mTextBorder.mTop, -mTextBorder.mRight, -mTextBorder.mBottom);
+        rc.mLeft = v68;
+        rc.mTop = v6c;
+        rc.mRight = v70;
+        rc.mBottom = v74;
+        InflateRect(rc, -v78, -v7c, -v80, -v84);
         rc.mBottom = static_cast<float>(floor(static_cast<double>((rc.mBottom - rc.mTop) / lineHeight))) * lineHeight + rc.mTop;
-        static_cast<IWindowBase*>(mpTextWin.mpObject)->SetPhysicalArea(rc);
-        static_cast<IWinTextBase*>(mpWindow.mpObject)->SetTextBorder(0.0f, 0.0f, 0.0f, 0.0f);
+        static_cast<IWindowBase*>(mpTextWin)->SetPhysicalArea(rc);
+        static_cast<IWinTextBase*>(mpWindow)->SetTextBorder(0.0f, 0.0f, 0.0f, 0.0f);
 
         EA::RectT<float> rc2;
         rc2.mLeft = 0.0f;
@@ -495,7 +763,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         rc2.mRight = rc.mRight - rc.mLeft;
         innerWin->SetPhysicalArea(rc2);
 
-        EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
+        EA::Messaging::IHandlerRC* handler = (EA::Messaging::IHandlerRC*)static_cast<SubtitlesListener*>(this);
         EA::Messaging::GetServer()->AddHandler(handler, 0x61dd1b7);
         SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocName_13f6b3c, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;

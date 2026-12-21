@@ -659,6 +659,106 @@ __declspec(noinline) unsigned MapFlags(unsigned char modBits)
     return flags;
 }
 
+// ---- declarations used by the relocated mouse-message functions ----
+struct Canvas {
+virtual void  c00(); virtual void  c01(); virtual void  c02(); virtual void  c03();
+virtual void  c04(); virtual void  c05(); virtual void  c06(); virtual void  c07();
+virtual void  c08(); virtual void  c09(); virtual void  c10(); virtual void  c11();
+virtual void  c12(); virtual void  c13(); virtual void  c14();
+virtual void* c15(void*);   // slot 15 (+0x3c)
+virtual void  c16(); virtual void  c17(); virtual void  c18(); virtual void  c19();
+virtual void  c20(); virtual void  c21(); virtual void  c22(); virtual void  c23();
+virtual void  c24(); virtual void  c25(); virtual void  c26(); virtual void  c27();
+virtual void  c28(); virtual void  c29(); virtual void  c30();
+virtual void  c31(int, int); // slot 31 (+0x7c)
+};
+struct MsgEnv {
+    uint32_t  id;        // +0x0
+    Canvas*   canvas;    // +0x4
+    uint32_t* payload;   // +0x8
+    uint32_t  data[8];   // +0xc
+};
+struct Q12 {
+virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
+virtual void q4(); virtual void q5(); virtual void q6(); virtual void q7();
+virtual void q8(); virtual void q9(); virtual void q10(); virtual void q11();
+    virtual void q12(int, int, int);
+};
+
+// @ 0x00812c90
+void __cdecl PostMouseEdgeMsg(void* data)
+{
+    Canvas* c = (Canvas*)SP_Canvas();
+    if (c == 0) return;
+    if (data == 0) return;
+    MsgEnv env;
+    env.canvas = c;
+    memset(&env.payload, 0, sizeof(env.payload));
+    memcpy(env.data, data, 32);
+    env.id = 0x1ee1001;
+    env.payload = env.data;
+    if (SP::MessageServer() != 0) {
+        void* s = SP::MessageServer();
+        typedef void (__thiscall *MsgPostFn)(void*, uint32_t, void*, int);
+        ((MsgPostFn*)(*(void**)s))[0x14 / 4](s, env.id, &env, 0);
+    }
+}
+
+// @ 0x00812d00
+extern "C" bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q) throw(...)
+{
+    if (*(int*)((char*)p + 8) == 6)
+        q->q12(0, 0xc0, 0);
+    return false;
+}
+
+// ---- declarations used by MainWin::Teardown ----
+struct Mouse;
+struct Rect4f { float x0, y0, x1, y1; };
+struct Sub {
+    virtual void   s00(); virtual void   s01(); virtual void   s02(); virtual void   s03();
+    virtual void   s04(); virtual Mouse* s05(); virtual void   s06(); virtual void   s07();
+    virtual void   s08(); virtual void   s09(); virtual void   s0a(); virtual void   s0b();
+    virtual void   s0c(); virtual Rect4f* s0d();
+};
+struct X;
+struct W9 {
+virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3(); virtual void w4();
+virtual void w5(); virtual void w6(); virtual void w7(); virtual void w8(); virtual void w9();
+};
+struct MainWin {
+    char pad0[0x4];
+    Sub  sub;                   // +0x4
+    char pad1[0x260 - 0x4 - sizeof(Sub)];
+    W9*  mp260;                 // +0x260
+    char pad2[0x268 - 0x260 - 4];
+    X*   mp268;                 // +0x268
+    X*   mp26c;                 // +0x26c
+    char pad3[0x284 - 0x26c - 4];
+    uint8_t b284, b285, b286;   // +0x284
+    char pad4[0x28d - 0x287];
+    uint8_t b28d;               // +0x28d
+    char pad5[0x2dc - 0x28e];
+    uint8_t b2dc;               // +0x2dc
+
+    void BaseSetup();
+    unsigned GetFlags();
+    void Teardown(int);
+    bool BuildMouseMsg(const void* in, void* out);
+    void OnMouse(bool active);
+    void UpdateMouseScale();
+    void SetFocusObj(X* p);
+    void ApplyToFocus(int arg);
+    bool RouteKey(int a, int key, int mod);
+};
+
+// @ 0x00812d30
+void MainWin::Teardown(int)
+{
+    BaseSetup();
+    if (mp260) mp260->w9();
+}
+
 // @ 0x00812db0
 bool SPUIMainWin::BuildMouseMsg(const RawInputMessage* in, UIInputMessage* out)
 {
@@ -710,6 +810,74 @@ bool SPUIMainWin::BuildMouseMsg(const RawInputMessage* in, UIInputMessage* out)
     out->mFlags = flags;
     return true;
 }
+
+// ---- declarations used by the scaled-mouse helpers ----
+struct Rect4i { int x0, y0, x1, y1; };
+bool GetCursorPosition(int* x, int* y);  // 0x008d2f30
+
+// @ 0x00812f70
+void __stdcall GetScaledMouse(float* p1, float* p2)
+{
+    int l1, l2;
+    GetCursorPosition(&l1, &l2);
+    Rect4i r;
+    Canvas* c = (Canvas*)SP_Canvas();
+    int* q1 = (int*)c->c15(&r);
+    l1 -= q1[0];
+    Canvas* c2 = (Canvas*)SP_Canvas();
+    int* q2 = (int*)c2->c15(&r);
+    int d2 = l2 - q2[1];
+    float fx = (float)l1 * sMouseXScale;
+    *(float*)p1 = fx;
+    float fy = (float)d2 * sMouseYScale;
+    *(float*)p2 = fy;
+}
+
+// @ 0x00812ff0
+void __stdcall ScreenToClient(float x, float y)
+{
+    x /= sMouseXScale;
+    y /= sMouseYScale;
+    Canvas* c = (Canvas*)SP_Canvas();
+    int ix = (int)x;
+    int iy = (int)y;
+    c->c31(ix, iy);
+}
+
+// @ 0x00813040
+void __stdcall ScaleXY(float x, float y, float* px, float* py)
+{
+    *px = sMouseXScale * x;
+    *py = sMouseYScale * y;
+}
+
+// ---- declarations used by the scaled-elapsed and auto-ref helpers ----
+struct Stopwatch_s0081_24a0 {
+    char pad[0x14];
+    float mScale;                    // +0x14
+    int64_t GetElapsedTimeFloat();   // 0x93a3a0
+};
+struct MainWinTimer {
+    char pad[0x228];
+    Stopwatch_s0081_24a0 mTimer;                // +0x228
+    float GetScaledElapsed();
+};
+struct AutoRefPair {
+    char pad[0x250];
+    uint32_t lo, hi;
+    uint64_t Get();
+};
+
+// @ 0x00813070
+float MainWinTimer::GetScaledElapsed()
+{
+    Stopwatch_s0081_24a0* t = &mTimer;
+    return (float)t->GetElapsedTimeFloat() * t->mScale;
+}
+
+// @ 0x008130a0
+uint64_t AutoRefPair::Get()
+{ return *(uint64_t*)&lo; }
 
 // @ 0x008130c0
 void SPUIMainWin::OnMouse(bool active)
@@ -1349,6 +1517,26 @@ unsigned short* LowerBoundUShort(unsigned short* first, unsigned short* last, un
         } while (count > 0);
     }
     return first;
+}
+
+// ---- declarations used by FUN_00813c60 ----
+extern "C" char g_164d211;                 // 0x0164d211
+extern "C" struct UShortTable_s00813c60 {
+    unsigned short mDefault; // +0x00
+    unsigned short mPad;
+    unsigned short mKeys[32];
+} g_15451a4;                               // 0x015451a4
+
+// @ 0x00813c60
+bool __cdecl FUN_00813c60(unsigned short* p)
+{
+    if (g_164d211) {
+        int idx = ((int)LowerBoundUShort(g_15451a4.mKeys, g_15451a4.mKeys + 32, p) - (int)g_15451a4.mKeys) >> 1;
+        char c = (char)~idx;
+        if (!(c & 1))
+            *p = g_15451a4.mDefault;
+    }
+    return true;
 }
 
 // @ 0x00813ca0

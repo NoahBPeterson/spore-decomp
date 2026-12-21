@@ -5,3 +5,8 @@
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e4b0@@YAHPAUTuningObj@@PAUcCreature@@PAUIVtbl@@@Z  00d1e4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e610@@YAPAXXZ  00d1e610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e830@@YAPAXH@Z  00d1e830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?destroy@AbilitySet@@QAEXXZ  00d1f070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f250@@YAXPAPAXI@Z  00d1f250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f2a0@@YAXXZ  00d1f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f3c0@@YAXXZ  00d1f3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  _F_d1fa20  00d1fa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

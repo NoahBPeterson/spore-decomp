@@ -9,6 +9,7 @@ struct RwArenaSubrefsData
 {
 	void growRec(unsigned int requested);   // 0x011eb1d0
 	void growDict(unsigned int requested);  // 0x011eb2f0
+	int* ctor(int arg);                     // 0x011eb410
 	unsigned int addNew();                  // 0x011eb490
 };
 
@@ -109,6 +110,42 @@ void RwArenaSubrefsData::growRec(unsigned int requested)
 void RwArenaSubrefsData::growDict(unsigned int requested)
 {
 	((RwArenaTable<SubrefDictEntry>*)this)->Grow(requested);
+}
+
+// @ 0x011eb410
+// subreference-container constructor -- clears both 0x20-byte sub-tables
+// (8 dwords each) and pre-grows 8-byte / 0x18-byte element stores via the grow helpers.
+int* RwArenaSubrefsData::ctor(int arg)
+{
+	int* self = (int*)this;
+	int  zero = 0;
+	self[0] = arg;
+	self[1] = zero;
+	self[2] = zero;
+	self[3] = zero;
+	self[4] = zero;
+	self[1] = zero;
+	self[5] = zero;
+	self[6] = zero;
+	self[7] = zero;
+	((RwArenaSubrefsData*)self)->growRec(0x10);
+	((RwArenaSubrefsData*)self)->growRec(0);
+	self[7] = zero;
+
+	int* s2 = self + 8;
+	s2[0] = arg;
+	s2[1] = zero;
+	s2[2] = zero;
+	s2[3] = zero;
+	s2[4] = zero;
+	s2[1] = zero;
+	s2[5] = zero;
+	s2[6] = zero;
+	s2[7] = zero;
+	((RwArenaSubrefsData*)s2)->growDict(0x10);
+	((RwArenaSubrefsData*)s2)->growDict(0);
+	s2[7] = zero;
+	return self;
 }
 
 // @ 0x011eb490

@@ -870,33 +870,6 @@ struct cPropertyBag : public PropertyBagBase {
     virtual ~cPropertyBag() {}
 };
 
-// @ 0x00612f00
-cPropertyBag::cPropertyBag(uint32_t a, uint32_t b) : PropertyBagBase(a), mField1C(b) {
-    mpBegin = mpEnd = (PropPair*)(mpPoolBegin = mFixedBuffer);
-    mpCapacity = (PropPair*)((char*)mpBegin + 0xf0);
-}
-
-// @ 0x006130e0: vector<Elem16>::erase(first, last)
-// @ 0x006130e0
-Elem16* Elem16Vector::erase(Elem16* first, Elem16* last) {
-    Elem16* const pOldEnd = mpEnd;
-    Elem16* const pNewEnd = FUN_007c7e10(last, pOldEnd, first);
-    Elem16* const pEnd = mpEnd;
-    if (pNewEnd < pEnd) {
-        unsigned int n = ((unsigned int)((char*)pEnd - (char*)pNewEnd - 1) >> 4) + 1;
-        IRefObj** q = &pNewEnd->p;
-        unsigned int left = n;
-        do {
-            IRefObj* const pObj = *q;
-            if (pObj) pObj->Release();
-            q = (IRefObj**)((char*)q + sizeof(Elem16));
-        } while (--left);
-    }
-    mpEnd -= (last - first);
-    return first;
-}
-
-// @ 0x00612f50: SP::cPollinator lookup in a sorted vector of (64-bit key -> object).
 struct KeyEntry {
     uint64_t key;
     IRefObj* pObject;  // +8
@@ -927,31 +900,6 @@ struct cPollinatorLookup {
     bool mbFlag;               // +0x9c
     bool Lookup(uint64_t key, IRefObj** ppOut, bool bTouch);  // 0x00612f50
 };
-// @ 0x00612f50
-bool cPollinatorLookup::Lookup(uint64_t key, IRefObj** ppOut, bool bTouch) {
-    const KeyEntry* pEnd = mpEnd;
-    const KeyEntry* it = FindKey(mpBegin, pEnd, &key, mbFlag);
-    if (it != pEnd) {
-        if (!(key < it->key)) pEnd = it;
-    }
-    bool bSkipAuth = false;
-    if (pEnd == mpEnd) {
-        if (!bTouch) return false;
-    } else if (!bTouch) {
-        bSkipAuth = true;
-    }
-    if (!bSkipAuth) {
-        if (GetAuthManager()->IsLoggedIn()) return false;
-        if (!*((char*)SP::GetPollinator() + 0xf1)) return false;
-    }
-    if (ppOut) {
-        IRefObj* pObj = pEnd->pObject;
-        if (pObj) pObj->AddRef();
-        *ppOut = pObj;
-    }
-    if (bTouch) SP::GetPollinator()->FUN_006103d0((uint32_t)key, (uint32_t)(key >> 32));
-    return true;
-}
 }  // namespace mig_00612270
 
 // ---- functions migrated from slice s00613240 ----
@@ -1042,36 +990,8 @@ Elem16* __cdecl UninitializedCopyElem16(const Elem16*, const Elem16*, Elem16*); 
 Elem16* __cdecl DestructElem16Range(Elem16*, Elem16*, Elem16*);                      // 0x007cddf0
 Elem16* __cdecl CopyBackwardRefPairs(Elem16*, Elem16*, Elem16*);                      // 0x007cde80
 Elem16* __cdecl CopyElem16(Elem16*, Elem16*, Elem16*);                               // 0x007c7e10
-const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, const uint64_t* value, eastl::MapCompare) {  // 0x007c8160
-    int d = (int)(last - first);
-    while (d > 0) {
-        const Elem16* i = first;
-        int d2 = d >> 1;
-        i += d2;
-        if (*(const uint64_t*)i < *value) {
-            first = ++i;
-            d -= d2 + 1;
-        } else {
-            d = d2;
-        }
-    }
-    return first;
-}
-const uint32_t* __cdecl LowerBoundSet(const uint32_t* first, const uint32_t* last, const uint32_t* value, eastl::MapCompare) {  // 0x00555a20
-    int d = (int)(last - first);
-    while (d > 0) {
-        const uint32_t* i = first;
-        int d2 = d >> 1;
-        i += d2;
-        if (*i < *value) {
-            first = ++i;
-            d -= d2 + 1;
-        } else {
-            d = d2;
-        }
-    }
-    return first;
-}
+const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, const uint64_t* value, eastl::MapCompare);  // 0x007c8160
+const uint32_t* __cdecl LowerBoundSet(const uint32_t* first, const uint32_t* last, const uint32_t* value, eastl::MapCompare);  // 0x00555a20
 
 inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest) {
     PropPair* const pEnd = UninitializedCopy(first, last, dest);
@@ -1104,41 +1024,6 @@ struct PropVector {
     }
 };
 }  // namespace eastl
-
-// @ 0x00613240
-void eastl::PropVector::DoInsertValue(PropPair* position, const PropPair& value) {
-    if (mpEnd != mpCapacity) {
-        const PropPair* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
-        ::new (mpEnd) PropPair(*(mpEnd - 1));
-        CopyBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        PropPair* const pNewData = DoAllocate(nNewSize);
-        PropPair* pNewEnd = RelocatePairs(mpBegin, position, pNewData);
-        ::new (pNewEnd) PropPair(value);
-        ++pNewEnd;
-        pNewEnd = RelocatePairs(position, mpEnd, pNewEnd);
-        if (mpBegin && mpBegin != mAllocator.mpPoolBegin) EASTL_allocator_deallocate(mpBegin);
-        mpEnd = pNewEnd;
-        mpBegin = pNewData;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
-// @ 0x00613920
-PropPair* eastl::PropVector::insert(PropPair* position, const PropPair& value) {
-    const int n = (int)(position - mpBegin);
-    if (position == mpEnd && mpEnd != mpCapacity) {
-        ::new (mpEnd++) PropPair(value);
-    } else {
-        DoInsertValue(position, value);
-    }
-    return mpBegin + n;
-}
 
 // Elem16 vectors (vector<pair<uint64, intrusive_ptr>> with fixed storage allocator).
 struct Elem16Vector {
@@ -1178,82 +1063,6 @@ struct Elem16Vector {
     Elem16* eraseRange(Elem16* first, Elem16* last);                  // 0x006130e0
     IRefObj** FindOrInsert(const uint64_t& key);                     // 0x00613dd0
 };
-
-// @ 0x006133b0
-void Elem16Vector::DoInsertValue(Elem16* position, const Elem16& value) {
-    if (mpEnd != mpCapacity) {
-        const Elem16* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
-        ::new (mpEnd) Elem16(*(mpEnd - 1));
-        CopyBackwardRefPairs(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Elem16* const pNewData = DoAllocate(nNewSize);
-        Elem16* pNewEnd = RelocateElem16(mpBegin, position, pNewData);
-        ::new (pNewEnd) Elem16(value);
-        ++pNewEnd;
-        pNewEnd = RelocateElem16(position, mpEnd, pNewEnd);
-        if (mpBegin) EASTL_allocator_deallocate(mpBegin);
-        mpEnd = pNewEnd;
-        mpBegin = pNewData;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
-Elem16* Elem16Vector::eraseRange(Elem16* first, Elem16* last) {
-    Elem16* const pNewEnd = CopyElem16(last, mpEnd, first);
-    for (Elem16* p = pNewEnd; p < mpEnd; ++p) p->~Elem16();
-    mpEnd -= (last - first);
-    return first;
-}
-
-// @ 0x006139a0
-Elem16* Elem16Vector::insert(Elem16* position, const Elem16& value) {
-    const int n = (int)(position - mpBegin);
-    if (position == mpEnd && mpEnd != mpCapacity) {
-        ::new (mpEnd++) Elem16(value);
-    } else {
-        DoInsertValue(position, value);
-    }
-    return mpBegin + n;
-}
-
-// @ 0x00613b10
-size_t Elem16Vector::erase(const uint64_t& key) {
-    Elem16* const it = find(key);
-    if (it != end()) {
-        erase_at_00613b10(it);
-        return 1;
-    }
-    return 0;
-}
-
-// @ 0x00613bf0
-Elem16* Elem16Vector::insertHint(Elem16* hint, const Elem16& value) {
-    Elem16* const pEnd = mpEnd;
-    const uint64_t& key = *(const uint64_t*)&value;
-    const Elem16* it;
-    if (hint != pEnd && key < *(const uint64_t*)hint)
-        it = LowerBoundKey64(mpBegin, hint, &key, mCompare);
-    else
-        it = LowerBoundKey64(hint, pEnd, &key, mCompare);
-    if (it == pEnd || key < *(const uint64_t*)it) it = insert((Elem16*)it, value);
-    return (Elem16*)it;
-}
-
-// @ 0x00613dd0
-IRefObj** Elem16Vector::FindOrInsert(const uint64_t& key) {
-    Elem16* const pEnd = mpEnd;
-    const Elem16* it = LowerBoundKey64(mpBegin, pEnd, &key, mCompare);
-    if (it == pEnd || key < *(const uint64_t*)it) {
-        Elem16 value(key, 0);
-        it = insertHint((Elem16*)it, value);
-    }
-    return &((Elem16*)it)->p;
-}
 
 // Property bag: vptr, refcount, fixed-storage vector_map<uint32, Variant> at +0x20.
 struct RefCountBase {
@@ -1299,11 +1108,7 @@ struct cPropertyBag : public PropertyBagBase {
     cPropertyBag();  // 0x00613530
 };
 
-// @ 0x00613530
-cPropertyBag::cPropertyBag() : PropertyBagBase((uint64_t)-1) {}
-void DeletePropertyBag(cPropertyBag* p) { delete p; }
 
-// @ 0x006136f0: resource factory CreateResource for property bags.
 struct IStreamLike;
 struct cPropertyListFactory {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -1311,25 +1116,6 @@ struct cPropertyListFactory {
     virtual bool ReadResource(IStreamLike* pStream, cPropertyBag* pBag, int unused, uint32_t typeId);  // +0x24
     bool CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId);
 };
-// @ 0x006136f0
-bool cPropertyListFactory::CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId) {
-    bool bResult = false;
-    if (typeId == 0xfd60f0c1) {
-        cPropertyBag* pBag = new ("Pollinator", 0, 0, 0, 0) cPropertyBag();
-        if (pBag) pBag->AddRef();
-        if (pStream) {
-            if (ReadResource(pStream, pBag, unused, 0xfd60f0c1)) {
-                *ppOut = pBag;
-                return true;
-            }
-            if (pBag) pBag->Release();
-        } else {
-            *ppOut = pBag;
-            return true;
-        }
-    }
-    return bResult;
-}
 
 // Message-listener set: handler handle at +4, vector_set<uint32,5> at +0x1c (fixed), Elem16 vector at +0x88.
 struct MsgHandle {
@@ -1442,51 +1228,6 @@ struct cListenerSet : public cMessageBase {
     void insertKey(uint32_t key);                 // 0x00613ab0
 };
 
-// @ 0x00613790
-cListenerSet::cListenerSet() : mField18(0) {}
-
-// @ 0x00613a10
-void cListenerSet::Shutdown() {
-    Elem16Vector& l = mListeners;
-    l.eraseRange(l.mpBegin, l.mpEnd);
-    mSet.clear();
-    mHandle.Reset();
-    if (cManager* pMgr = GetManager()) {
-        pMgr->SetDefault(0, (uint32_t)g_pDefaultObject, 0);
-        if (IRefObj3* pOld = g_pDefaultObject) {
-            g_pDefaultObject = 0;
-            pOld->Release();
-        }
-    }
-    mField18 = 0;
-}
-
-// @ 0x00613ab0
-void cListenerSet::insertKey(uint32_t key) {
-    mSet.insert(key);
-}
-
-// @ 0x00613c60
-bool cListenerSet::HandleMessage(char* pMsg) {
-    uint64_t key = *(uint64_t*)(pMsg + 0x18);
-    mListeners.erase(key);
-    void* const pField = pMsg + 8;
-    if (*(uint32_t*)pField != 0) {
-        cManager* pMgr = GetManager();
-        if (cEntry* pEntry = pMgr->Lookup(pField)) pEntry->Method16(pField);
-        IRefObj* pObj = 0;
-        cManager* pMgr2 = GetManager();
-        if (pObj) {
-            IRefObj* const pOld = pObj;
-            pObj = 0;
-            pOld->Release();
-        }
-        if (pMgr2->Query(pField, &pObj)) GetManager()->Apply(pObj, 0);
-        if (pObj) pObj->Release();
-    }
-    return true;
-}
-
 // SP::cPollinator lookup by resource key (resolves the server id through the asset directory).
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct cAssetMetadata_s0061_3240 {
@@ -1504,18 +1245,6 @@ struct MetaRef {
     MetaRef() : mpObject(0) {}
     ~MetaRef() { if (mpObject) mpObject->Release(); }
 };
-// @ 0x006138b0
-bool cPollinatorLookup::LookupByKey(const ResourceKey* pKey, IRefObj** ppOut, bool bTouch) {
-    MetaRef metadata;
-    if (GetAssetMetadata(*pKey, &metadata.mpObject)) {
-        const uint32_t* pId = metadata.mpObject->GetServerId();
-        const uint64_t serverId = *reinterpret_cast<const uint64_t*>(pId);
-        IRefObj** output = ppOut;
-        const bool touch = bTouch;
-        return Lookup(serverId, output, touch);
-    }
-    return false;
-}
 }  // namespace mig_00613240
 
 // ---- functions migrated from slice s00614050 ----
@@ -1724,54 +1453,6 @@ struct PFRecordRead_s0061_4050 : RecordReadBase {
     virtual int Release();
 };
 extern uint32_t kPollenMessages;   // 0x013fc0bc (2 entries)
-
-// @ 0x00614050
-void cAssetCache::LoadAll()
-{
-    KeyVec<ResourceKey> keys = { 0, 0, 0 };
-    TypeKeyFilter filter(0xfd60f0c1);
-    GetManager()->GetRecordKeyList(&keys, &filter, 0);
-    for (uint32_t i = 0; i < (uint32_t)(keys.mpEnd - keys.mpBegin); ++i) {
-        RefPtr<IRefCounted> obj;
-        IResourceManager* mgr = GetManager();
-        obj = 0;
-        if (mgr->GetResource(&keys.mpBegin[i], &obj, 0, 0, 0, 0)) {
-            if (obj.p) {
-                cPollenAsset* a = (cPollenAsset*)obj.p->Cast(0xaaff1cde);
-                if (a) {
-                    u64 key1;
-                    u64 key2;
-                    ResourceKey lk = { 0, 0, 0 };
-                    if (mpPollinator->mpAssetDirectory->GetLocalKey(a->GetId(), &lk) &&
-                        GetManager()->GetResource(&lk, 0, 0, 0, 0, 0)) {
-                        key1 = a->GetId();
-                        *mMap.operator_index(key1) = a;
-                    } else if (a->GetId() < 0xffffffffull) {
-                        key2 = a->GetId();
-                        *mMap.operator_index(key2) = a;
-                    } else {
-                        Fn613c60(a);
-                    }
-                }
-            }
-        }
-    }
-    *(void* volatile*)&filter = kFilterBaseVtbl;
-    if (keys.mpBegin) {
-        if (((int*)keys.mpBegin)[-1]) EASTL_free(keys.mpBegin);
-    }
-}
-
-// @ 0x006144c0
-bool cAssetCache::RemoveAsset(u64 id)
-{
-    if (mMap.find(id) != mMap.mpEnd) {
-        RefPtr<cPollenAsset> e(mMap.operator_index(id)->p);
-        bool r = Fn613c60(e.p);
-        return r;
-    }
-    return false;
-}
 
 // @ 0x006145d0
 void cAssetCache::Init(cPollinator_s0061_4050* pollinator)
