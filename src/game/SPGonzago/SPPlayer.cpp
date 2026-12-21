@@ -3819,6 +3819,97 @@ namespace ContainerWriter {
 template bool WriteContents<Set<TypedValue<Int32Type> >, HashTable<Set<TypedValue<Int32Type> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<Int32Type> >::Element>*);
 }  // namespace ContainerWriter
 
+// @ 0x00c78a50 ??$WriteContents@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@II@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@II@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, TypedValue<Uint32Type> >, HashTable<Map<unsigned, TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, TypedValue<Uint32Type> >::Element>*);
+}  // namespace ContainerWriter
+
+// @ 0x00c78bd0 ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@$$BY02I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@$$BY02I@0@@Z
+namespace ContainerWriter {
+template bool WriteContents<Set<TypedValue<KeyType> >, HashTable<Set<TypedValue<KeyType> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<KeyType> >::Element>*);
+}  // namespace ContainerWriter
+
+// helpers for 0x00c78d50 (moved from slice s00c78d50; local stand-ins renamed with an _s<address> suffix)
+struct IStream_s00c78d50;
+struct IStreamOwner_s00c78d50 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual IStream_s00c78d50* GetStream();                         // +0x18
+};
+struct ISerializerReader_s00c78d50 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18();
+    virtual void NextEntry();                             // +0x1c
+    virtual IStreamOwner_s00c78d50* GetReader();                    // +0x20
+};
+bool __cdecl ReadInt32_s00c78d50(IStream_s00c78d50* pStream, int* pValue, int nCount, int nEndian);   // 0x0093a780
+
+struct RangeValue_s00c78d50 { uint32_t mMin, mMax; };
+struct RangeEntry_s00c78d50 {
+    uint32_t   first;
+    RangeValue_s00c78d50 second;
+    RangeEntry_s00c78d50(uint32_t k, const RangeValue_s00c78d50& v) : first(k), second(v) {}
+};
+struct MapNode_s00c78d50 { MapNode_s00c78d50 *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct RangeNode_s00c78d50 : MapNode_s00c78d50 { RangeEntry_s00c78d50 mValue; };
+struct UniqueTag_s00c78d50 {};
+struct InsertResult_s00c78d50 { RangeNode_s00c78d50* first; bool second; };
+struct RangeMap_s00c78d50 {
+    uint32_t mCompare;
+    MapNode_s00c78d50  mAnchor;      // +0x04
+    uint32_t mnSize;       // +0x14
+    void DoNukeSubtree(MapNode_s00c78d50* pNode);                                // 0x009a9600
+    InsertResult_s00c78d50 DoInsertValue(const RangeEntry_s00c78d50& value, UniqueTag_s00c78d50);    // 0x00f0f200
+    void clear()
+    {
+        DoNukeSubtree(mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+
+// @ 0x00c78d50
+void __cdecl ReadRangeMap(ISerializerReader_s00c78d50* pReader, RangeMap_s00c78d50* pMap)
+{
+    pMap->clear();
+
+    uint32_t nCount = 0;
+    {
+        IStream_s00c78d50* pStream = pReader->GetReader()->GetStream();
+        ReadInt32_s00c78d50(pStream, (int*)&nCount, 1, 0);
+    }
+    for (uint32_t i = 0; i < nCount; ++i) {
+        uint32_t nKey;
+        {
+            IStream_s00c78d50* pStream = pReader->GetReader()->GetStream();
+            ReadInt32_s00c78d50(pStream, (int*)&nKey, 1, 0);
+        }
+        pReader->NextEntry();
+
+        RangeValue_s00c78d50 value;
+        {
+            IStream_s00c78d50* pStream = pReader->GetReader()->GetStream();
+            ReadInt32_s00c78d50(pStream, (int*)&value.mMax, 1, 0);
+        }
+        {
+            IStream_s00c78d50* pStream = pReader->GetReader()->GetStream();
+            ReadInt32_s00c78d50(pStream, (int*)&value.mMin, 1, 0);
+        }
+        pReader->NextEntry();
+
+        InsertResult_s00c78d50 result = pMap->DoInsertValue(RangeEntry_s00c78d50(nKey, value), UniqueTag_s00c78d50());
+        if (!result.second)
+        {
+            RangeNode_s00c78d50* const pNode = result.first;
+            pNode->mValue.second.mMin = value.mMin;
+            pNode->mValue.second.mMax = value.mMax;
+        }
+    }
+    pReader->NextEntry();
+}
+
 // @ 0x00c78ea0 ??$WriteVector@U?$Map@IU?$Object@U?$AlignedRecord@$0KI@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Pair@IU?$AlignedRecord@$0KI@@ContainerWriter@@@ContainerWriter@@@0@@Z
 namespace ContainerWriter {
 template bool WriteVector<Map<unsigned, Object<AlignedRecord<168> > > >(Writer*, const char*, const Map<unsigned, Object<AlignedRecord<168> > >::Vector*);

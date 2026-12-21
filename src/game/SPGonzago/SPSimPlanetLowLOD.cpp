@@ -824,6 +824,39 @@ bool CubeCell::Read(SP::cIObjectDatabaseIStream* stream)
     return ok;
 }
 
+// declarations used by the functions moved here from _at_00c70000.cpp
+extern "C" char g_1473354[];   // 0x01473354 (address retail relocates here)
+void     __fastcall cSPTimer_Start_00bc30f0(void*);       // 0x00bc30f0
+void     __fastcall cSPTimer_Restart_00bc3130(void*);     // 0x00bc3130
+bool     __fastcall FUN_00c70a70_00(void*);              // 0x00c70a70
+float    __fastcall FUN_00c71d30_00(void*);              // 0x00c71d30
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    void FUN_00c70aa0(float);  // 0x00c70aa0
+};
+
+// @ 0x00c7e160
+bool __stdcall AdvanceIndex(void* p)
+{    int* v = (int*)p;
+    v[3] += 0x54;
+    if (++v[0] >= 4) {
+        v[0] = 0;
+        if (++v[1] >= 4) {
+            v[1] = 0;
+            if (++v[2] >= 6) {
+                v[3] = 0;
+                return false;
+            }
+        }
+    }
+    return true;}
+
+// @ 0x00c7e1a0
+void* cTargetList::Get(int* idx)
+{
+    int n = idx[0] + (idx[1] + idx[2] * 4) * 4;
+    return (char*)this + n * 0x54;
+}
+
 // @ 0x00c7e1c0
 bool __stdcall FUN_00c7e1c0(int* a, int* b)
 {
@@ -841,6 +874,39 @@ bool __stdcall FUN_00c7e1c0(int* a, int* b)
         *p = t;
     }
     return true;
+}
+
+// @ 0x00c7e280
+void CS::FUN_00c7e280(void* a)
+{
+    h.mp4C = a;
+    ((SP::cSPTimer*)h.timer1FF0)->Reset();
+    ((SP::cSPTimer*)h.timer2010)->Reset();
+    cSPTimer_Start_00bc30f0(h.timer2010);
+    void* hTarget = (void*)&h.mp34;
+    void* ms = MessageServer();
+    h.mp38 = ms;
+    h.mp3C = hTarget;
+    h.mp40 = (void*)g_1473354;
+    h.mp44 = (void*)1;
+    h.mp48 = 0;
+    if (ms != 0 && hTarget != 0) {
+        ((void(__thiscall*)(void*, void*, uint32_t))(*(void***)ms)[0x24 / 4])(ms, hTarget, 0x44448ed);
+    }
+}
+
+// @ 0x00c7e2f0
+void CS::FUN_00c7e2f0(char b)
+{
+    h.m2030 = (uint8_t)b;
+    h.m2031 = 0;
+    if (b != 0) cSPTimer_Restart_00bc3130(h.timer2038);
+    else { h.m1FD4 = 0.0f; h.m1FD8 = 0.0f; }
+    if (h.mp4C != 0) {
+        if (!FUN_00c70a70_00(h.mp4C))
+            ((::VPlanet*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
+    }
+    SpaceGameGet()->FUN_01005180((int)(b == 0));
 }
 
 // @ 0x00c7e370
@@ -871,6 +937,34 @@ int __stdcall FUN_00c7e370(int a1, int* key, int p3, int p4, int p5, int p6, int
         if (*(int*)(p5 + 0x40) != 0 && ResourceMan_opne_005f78f0((int*)(p5 + 0x34), key)) return 1;
     }
     return 0;
+}
+
+// @ 0x00c7e490
+void __stdcall FUN_00c7e490(int a1, int a2, int p, int a4, char* e)
+{
+    (void)a1; (void)a2; (void)a4;
+    int* pi = (int*)p;
+    int* ei = (int*)e;
+    if (*e != 0) {
+        if (pi[1] == ei[1] && pi[2] == ei[2] && pi[3] == ei[3]) pi[4] = 0;
+        if (pi[5] == ei[1] && pi[6] == ei[2] && pi[7] == ei[3]) pi[8] = 0;
+        if (pi[9] == ei[1] && pi[10] == ei[2] && pi[11] == ei[3]) pi[12] = 0;
+    } else {
+        if (pi[0xd] == ei[1] && pi[0xe] == ei[2] && pi[0xf] == ei[3]) pi[0x10] = 0;
+        if (pi[0x11] == ei[1] && pi[0x12] == ei[2] && pi[0x13] == ei[3]) pi[0x14] = 0;
+    }
+}
+
+// @ 0x00c7e530
+void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e)
+{
+    (void)a; (void)b; (void)d;
+    if (*(int*)(p + 0x34) == e[0] && *(int*)(p + 0x38) == e[1] && *(int*)(p + 0x3c) == e[2]) {
+        *(int*)(p + 0x34) = e[3]; *(int*)(p + 0x38) = e[4]; *(int*)(p + 0x3c) = e[5];
+    }
+    if (*(int*)(p + 0x44) == e[0] && *(int*)(p + 0x48) == e[1] && *(int*)(p + 0x4c) == e[2]) {
+        *(int*)(p + 0x44) = e[3]; *(int*)(p + 0x48) = e[4]; *(int*)(p + 0x4c) = e[5];
+    }
 }
 
 // @ 0x00c7e5d0

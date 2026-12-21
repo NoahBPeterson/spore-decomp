@@ -1,2 +1,1 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_00942010.cpp  ?CheckTimeout@HTTPClientImpl@@QAE_NPAURetailJob@@PAH@Z  00942010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

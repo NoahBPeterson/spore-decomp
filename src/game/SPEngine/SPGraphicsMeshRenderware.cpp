@@ -2089,6 +2089,43 @@ extern "C" void BuildMeshListWithBounds(int* vec, int base, void* p3, void* p4) 
         ComputeMeshBounds((MeshModel*)((int*)vec[0])[i], (Box6*)(b + 0x11c), (float*)(b + 0x134));
 }
 
+// ---- declarations used by 0x0072c1e0 (moved from _at_00720000.cpp) ----
+extern "C" void FUN_0011e0744(void* a, void* b, int c);
+struct FixedBoolVectorBase_0072c1e0 {
+    char* mpBegin;                       // +0x00
+    char* mpEnd;                         // +0x04
+    char* mpCapacity;                    // +0x08
+    int   mOverflow;                     // +0x0c
+    char* mpPoolBegin;                   // +0x10
+    int   mPad;                          // +0x14
+
+    FixedBoolVectorBase_0072c1e0(char* pool)
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mpPoolBegin(pool) {}
+    ~FixedBoolVectorBase_0072c1e0();
+    void insert(char* position, unsigned count, int value);      // 0x004c6560 vector<bool>::insert(pos,count,value)
+};
+struct FixedBoolVector : FixedBoolVectorBase_0072c1e0 {
+    char  mBuffer[16];                   // +0x18
+
+    __declspec(noinline) FixedBoolVector(unsigned count, int value);
+};
+
+// @ 0x0072c1e0
+FixedBoolVector::FixedBoolVector(unsigned count, int value)
+    : FixedBoolVectorBase_0072c1e0(mBuffer)
+{
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 16;
+    char* pos = mpEnd;
+    if (count > 0) {
+        insert(pos, count, value);
+        return;
+    }
+    char* dst = pos + count;
+    FUN_0011e0744(dst, pos, (int)(mpEnd - pos));
+    mpEnd += (dst - pos);
+}
+
 // @ 0x0072c270
 namespace SP {
 rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, eastl::sp_vector_allocator>& meshes, cAABBox* pBBoxOut, cTriToRegionMap* pRegionMap, int maxLeafSize, void* pArena)
@@ -2280,6 +2317,138 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
     return pTree;
 }
 }  // namespace SP
+
+// ---- declarations used by 0x0072d5a0 (moved from _at_00720000.cpp) ----
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
+typedef unsigned int u32;
+typedef unsigned short u16;
+struct IRC {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct VBView {
+    u32 mGroup;
+    u32 mOffset;
+    u16 mSize;
+    u16 mStride;
+    EA::AutoRefCount<IRC> mVB;
+    VBView() : mGroup(0), mOffset(0), mSize(0), mStride(0) {}
+    VBView(u32 g, u32 o, u16 s, u16 st, const EA::AutoRefCount<IRC>& vb)
+        : mGroup(g), mOffset(o), mSize(s), mStride(st), mVB(vb) {}
+};
+struct Elem32 {
+    u32 mType;
+    u32 mUsage;
+    u32 mFormat;
+    u32 mCategory;
+    VBView mView;
+    Elem32() {}
+    Elem32(u32 a, u32 b, u32 c, u32 d, const VBView& v) : mType(a), mUsage(b), mFormat(c), mCategory(d), mView(v) {}
+};
+struct Elem20 {
+    u32 mKind;
+    u32 mSection;
+    u32 mStart;
+    u32 mEnd;
+    u32 mIndex;
+};
+struct Elem32Vec {
+    Elem32* mpBegin;
+    Elem32* mpEnd;
+    Elem32* mpCapacity;
+    u32 mAlloc[2];
+    Elem32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void Resize(u32 n);              // 0x00475260
+    void PushBack(const Elem32& e);  // 0x0041f7d0
+};
+struct Elem20Vec {
+    Elem20* mpBegin;
+    Elem20* mpEnd;
+    Elem20* mpCapacity;
+    u32 mAlloc[2];
+    Elem20Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValue(Elem20* pos, const Elem20& v);  // 0x00428900
+    void push_back(const Elem20& v)
+    {
+        if (mpEnd < mpCapacity) {
+            ::new ((void*)mpEnd) Elem20(v);
+            ++mpEnd;
+        } else
+            DoInsertValue(mpEnd, v);
+    }
+};
+struct U32Vec {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32 mAlloc[2];
+    U32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void Insert(u32* pos, u32 n, const u32& v);  // 0x0071e870
+};
+struct Section {
+    VBView mIB;       // +0x00
+    u32 mGroupId;     // +0x10
+    U32Vec mV;        // +0x14
+    u32 pad28[(0x8c - 0x28) / 4];
+};
+struct SectionVec {
+    Section* mpBegin;
+    Section* mpEnd;
+    Section* mpCapacity;
+    u32 mAlloc[2];
+    SectionVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void PushDefault();  // 0x00475430
+};
+struct GmeRefCount_0072d5a0 {
+    virtual ~GmeRefCount_0072d5a0() {}
+    volatile long mRef;
+    GmeRefCount_0072d5a0() { _InterlockedExchange(&mRef, 0); }
+};
+struct GmeModel_0072d5a0 : GmeRefCount_0072d5a0 {
+    Elem32Vec mElems;      // +0x08
+    SectionVec mSections;  // +0x1c
+    Elem20Vec mRanges;     // +0x30
+    U32Vec mSpare;         // +0x44
+    void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
+    void Release()
+    {
+        if (_InterlockedDecrement(&mRef) == 0) {
+            _InterlockedExchange(&mRef, 1);
+            delete this;
+        }
+    }
+};
+struct GmePtr {
+    GmeModel_0072d5a0* mp;
+    GmePtr(GmeModel_0072d5a0* p) : mp(p) { if (mp) mp->AddRef(); }
+    GmePtr(const GmePtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
+    ~GmePtr() { if (mp) mp->Release(); }
+};
+struct GmePtrVec {
+    GmePtr* mpBegin;
+    GmePtr* mpEnd;
+    GmePtr* mpCapacity;
+    GmePtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GmePtrVec();                                      // 0x0041eb80
+    void DoInsertValue(GmePtr* pos, const GmePtr& v);  // 0x00424430
+    void push_back(const GmePtr& v)
+    {
+        if (mpEnd < mpCapacity) {
+            ::new ((void*)mpEnd) GmePtr(v);
+            ++mpEnd;
+        } else
+            DoInsertValue(mpEnd, v);
+    }
+};
+int FUN_0072c270(GmePtrVec* meshes, void* extent, void* arr, void* leaf, void* kd);
+
+// @ 0x0072d5a0
+extern "C" int __cdecl FUN_0072d5a0(GmeModel_0072d5a0* obj, void* extent, void* arr, void* leaf, void* kd)
+{
+    GmePtrVec meshes;
+    meshes.push_back(GmePtr(obj));
+    return FUN_0072c270(&meshes, extent, arr, leaf, kd);
+}
 
 // @ 0x0072d6a0
 void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelPtrVec* out, void* dev)

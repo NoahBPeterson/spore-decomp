@@ -724,6 +724,32 @@ void SelectorList::Append(Selector* node)
     }
 }
 
+}  // namespace Style
+}  // namespace XHTML
+}  // namespace EA
+
+// ---- items of slice s008f2510 begin
+// Target stays incomplete: the compiler then uses the general pointer-to-member representation
+// (function, this adjustment, vbptr offset, vtable displacement index).
+struct Target_s008f2510;
+struct MemberInvoker_s008f2510 {
+    int mUnk0;
+    int mUnk1;
+    void (Target_s008f2510::*mpFunc)();
+    void Invoke(Target_s008f2510* pObject);
+};
+// ---- items of slice s008f2510 end
+
+// @ 0x008f2510
+void MemberInvoker_s008f2510::Invoke(Target_s008f2510* pObject)
+{
+    (pObject->*mpFunc)();
+}
+
+namespace EA {
+namespace XHTML {
+namespace Style {
+
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {

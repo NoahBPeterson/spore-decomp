@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?Append@SelectorList@Style@XHTML@EA@@QAEXPAVSelector@234@@Z  008f24f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?Invoke@MemberInvoker_s008f2510@@QAEXPAUTarget_s008f2510@@@Z  008f2510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ApplyVirtual@PropFunc_Int@Style@XHTML@EA@@QAEXPAD@Z  008f25b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?Apply@PropFunc_FontFamily@Style@XHTML@EA@@QAEXPAD@Z  008f2660  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?SetFontFamilies@StyleState@Style@XHTML@EA@@QAEXPAPB_WH@Z  008f26b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

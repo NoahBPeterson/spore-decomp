@@ -5,6 +5,7 @@
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>
+#include <wchar.h>
 
 #include "game/types.h"
 #include "XML_ParsingStatus.h"
@@ -231,6 +232,12 @@ int XmlParser::ReportError(void* parser, const wchar_t* uri)
         sink->OnError(tag, uri, 0, 0, 0);
     }
     return tag;
+}
+
+// @ 0x008e5980
+extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
+{
+    ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
 }
 
 // @ 0x008e59a0

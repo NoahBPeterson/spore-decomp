@@ -183,6 +183,39 @@ int FUN_007c3af0(const char* name)
     return v;
 }
 
+// ---------------------------------------------------------------------------
+// @ 0x007c3b70  64-byte (4x __m128) aligned copy, this=dst, arg=src, ret 4
+// ---------------------------------------------------------------------------
+struct Mat4 {
+    __m128 a, b, c, d;                 // 4 x 16 bytes
+    void CopyMat4(const Mat4* src);
+};
+
+void Mat4::CopyMat4(const Mat4* src)
+{
+    a = src->a;
+    b = src->b;
+    c = src->c;
+    d = src->d;
+}
+
+// ---- cViewer camera accessor (0x007c3c90) ----
+struct Camera_s007c3c90 {
+    char pad[0x70];
+    float f70;                      // +0x70
+};
+struct cViewer_s007c3ba0 {
+    char pad[0x170];
+    Camera_s007c3c90* mCamera;      // +0x170
+    float FUN_007c3c90();
+};
+
+// @ 0x007c3c90
+float cViewer_s007c3ba0::FUN_007c3c90()
+{
+    return mCamera->f70;
+}
+
 // @ 0x007c6110
 void cCameraManager::SetActiveController(void* name)
 {

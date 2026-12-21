@@ -407,9 +407,6 @@ struct View2 {
 };
 // ---- items of slice s00c8aa60 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __cdecl c8b470(int k, int* b, int* c);  // 0x00c8b470 (stays in the slice: not this object's)
-
 // ---- items of slice s01353d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void DefaultOffset();            // 0x00692ca0  Simulator::Attribute::DefaultOffset
 extern void Read4Int();                 // 0x00572810  Simulator::Read4<int>
@@ -519,13 +516,35 @@ bool cStar_s00c8_aa60::Read(int param)
     return ok;
 }
 
-// 0x00c8b450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8b450/s00c8b450.cpp
-inline bool __cdecl c8b450(int k)
+// @ 0x00c8b450
+extern "C" bool __cdecl FUN_00c8b450(int a4)
 {
-    if (k == 0) return false;
-    if (k <= 6) return false;
-    if (k > 0xc) return false;
-    return true;
+    int t1000;
+    bool t1001;
+    bool t1002;
+    t1000 = (int)((int)(a4));
+    if (t1000 != (int)0) {
+        if (t1000 > (int)6) {
+            if (t1000 <= (int)12) {
+                t1001 = true;
+                return (bool)(t1001);
+            }
+        }
+    }
+    t1002 = false;
+    return (bool)(t1002);
+}
+
+// @ 0x00c8b470
+void __cdecl c8b470(int k, int* b, int* c) {
+    switch (k) {
+    case 7:  *c = 5; *b = 5; return;
+    case 8:  *b = 5; *c = 4; return;
+    case 9:  *b = 5; *c = 6; return;
+    case 10: *c = 4; *b = 4; return;
+    case 11: *b = 4; *c = 6; return;
+    case 12: *c = 6; *b = 6; return;
+    }
 }
 
 // @ 0x00c8b520

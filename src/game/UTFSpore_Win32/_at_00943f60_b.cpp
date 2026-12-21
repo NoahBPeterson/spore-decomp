@@ -70,8 +70,6 @@ public:
     bool Shutdown();
 };
 
-// @ 0x009440e0  
-
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -368,6 +366,7 @@ struct String_00944250 {
     }
     void push_back(char c);
 };
+
 // @ 0x00944250
 void String_00944250::push_back(char c)
 {
@@ -376,10 +375,6 @@ void String_00944250::push_back(char c)
     *mpEnd++ = c;
     *mpEnd = 0;
 }
-
-// @ 0x009442e0  
-
-// @ 0x00944380  
 
 struct FilterPtr_944450 {
     void* mpObject;
@@ -499,37 +494,6 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
         operator_delete__(b);
     return true;
 }
-
-// @ 0x00944850  
-
-// @ 0x009448c0  
-
-// @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
-bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
-    const char* v = value.mpBegin;
-    const char* n = name.mpBegin;
-    return AddRequestParameter(n, v);
-}
-
-// @ 0x00944a30  
-
-// @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
-bool HTTPHeaders::RemoveHeaderEntry(int field, int nWhich) {
-    const char* name = (const char*)HeaderFieldToFieldString(field);
-    return RemoveHeaderEntryWorker(name, nWhich);
-}
-
-// @ 0x00944af0  
-
-// @ 0x00944bd0  
-
-// @ 0x00944cb0  
-
-// @ 0x00944d00  
-
-// @ 0x00944d50  
-
-// @ 0x00944db0  
 
 extern "C" void __cdecl FUN_0061e200(SsoString10* s, u32 pos, u32 n);   // erase
 extern "C" void __cdecl FUN_009421b0_1(void* p);                        // Pump

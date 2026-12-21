@@ -494,7 +494,6 @@ public:
 
 // External helpers called by Page methods.
 extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
-extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
 extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12);                              // 0x008ecc10
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
@@ -576,6 +575,30 @@ static __forceinline EA::XHTML::DOM::AttrNode* AttrNodeFromLink(EA::XHTML::DOM::
         return 0;
     return reinterpret_cast<EA::XHTML::DOM::AttrNode*>(reinterpret_cast<char*>(link) - 4);
 }
+
+// RefMin/RefMax are the byte-exact helpers of Page::SetSelectionRange (0x008eba20).
+inline const unsigned int& RefMin(const unsigned int& x, const unsigned int& y)
+{
+    return y < x ? y : x;
+}
+inline const unsigned int& RefMax(const unsigned int& x, const unsigned int& y)
+{
+    return x < y ? y : x;
+}
+
+// Byte-faithful stand-in for Page::SetSelectionRange (0x008eba20).  The generated
+// Page header declares that method, but its definition still lives in
+// _at_008eb250_b.cpp, so defining EA::XHTML::Layout::Page::SetSelectionRange here
+// would duplicate the symbol at link time.  The field offsets below are the
+// retail ones (also relaid into Page.h at the same offsets).
+struct Page_s008eba20 {
+    uint32_t mPadding[0x26c / 4];             // +0x000 .. +0x26b
+    unsigned int mCursorPos;                  // +0x26c
+    unsigned int mAnchorPos;                  // +0x270
+    unsigned int mSelectionStart;             // +0x274
+    unsigned int mSelectionEnd;               // +0x278
+    void SetSelectionRange(unsigned int a, unsigned int b);   // 0x008eba20
+};
 
 }  // namespace
 
@@ -694,6 +717,15 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
         pHost->DispatchNotification(eventData, 1);
     }
     *pSlot = (*pSlot)->mpNextLoading;
+}
+
+// @ 0x008eba20
+void Page_s008eba20::SetSelectionRange(unsigned int a, unsigned int b)
+{
+    mCursorPos = a;
+    mAnchorPos = b;
+    mSelectionStart = RefMin(a, b);
+    mSelectionEnd = RefMax(a, b);
 }
 
 struct IntRange {
@@ -909,6 +941,18 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
         }
         pCur = AttrNodeFromLink(pCur->mpNextLink);
     }
+}
+
+namespace EA { namespace XHTML { namespace Layout {
+struct Page_s008e_b250 {
+    void ImageRequestCallback(int* pMsg);  // 0x008eb980
+};
+}}}
+
+// @ 0x008ec010
+extern "C" void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page_s008e_b250* pPage) throw(...)
+{
+    pPage->ImageRequestCallback(pMsg);
 }
 
 extern "C" unsigned char g_013ebb38[];  // 0x013ebb38 - EASTL allocator.h path
@@ -1487,10 +1531,11 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
     return false;
 }
 
+// The byte-exact FilterRuleList body (FUN_008ecc10, 0x008ecc10) is defined in
+// UTFSpore_Win32/_at_008ecc10.cpp / match/slices/s008ecc10; it must not be
+// defined here too (that duplicates the symbol at link time).  The extern
+// declaration of FUN_008ecc10 above gives this alias its call target.
 // @ 0x008ecc10
-// The retail function's real C++ name; the body lives in _at_008ecc10.cpp
-// under its C placeholder spelling FUN_008ecc10.  This non-inlined alias
-// gives callers the decorated name they expect without changing that body.
 __declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
     const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
 {
@@ -2128,6 +2173,12 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
     }
     return pItem;
 }
+
+// FUN_008edc30 (CreatePageLayout) is defined in UTFSpore_Win32/_at_008e0000.cpp
+// (byte-exact in match/slices/s008edc30).  It must not be defined here too: that
+// duplicates the symbol at link time.  The declaration below is enough for the
+// PageView_s008edc90::SetDocument body (0x008edc90) that follows.
+extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused);  // 0x008edc30
 
 // Stand-in view of the page and its collaborators for the byte-exact
 // SetDocument body below (0x008edc90).  The member offsets are the retail ones.

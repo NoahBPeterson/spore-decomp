@@ -157,138 +157,13 @@ int    SimCivObject_Func705c0(SimCivObject_c7* self, int amount);
 
 struct RandomLCG { uint32_t RandomUint32Uniform(int n); };
 
-// @ 0x00c709d0
-float cPlanet_s00c8_30f0::GetAtmosphereScore()
-{    return mpPlanet != 0 ? mpPlanet->mB0 : 0.5f;}
-
-// @ 0x00c70a00
-void cPlanet_s00c8_30f0::FUN_00c70a00(float f) { mpPlanet->mB0 = f; }
-
-// @ 0x00c70a20
-float cPlanet_s00c8_30f0::GetTemperatureScore()
-{    return mpPlanet != 0 ? mpPlanet->mB4 : 0.5f;}
-
-// @ 0x00c70a50
-void cPlanet_s00c8_30f0::FUN_00c70a50(float f) { mpPlanet->mB4 = f; }
-
-// @ 0x00c70a70
-int cPlanet_s00c8_30f0::FUN_00c70a70()
-{
-    if (mpPlanet != 0 && mpPlanet->mB8 >= 0.0f) return 1;
-    return 0;
-}
-
-// @ 0x00c70aa0
-void cPlanet_s00c8_30f0::FUN_00c70aa0(float f)
-{
-    if (mpPlanet != 0) {
-        MinMax mm;
-        SP::CalculateWaterScoreRange(&mm, mpPlanet->mB0, mpPlanet->mB4);
-        f = SseClamp(f, mm.mn, mm.mx);
-        mpPlanet->mB8 = f;
-    }
-}
-
-// @ 0x00c70b20
-bool cPlanet_s00c8_30f0::FUN_00c70b20(int a, int b)
-{
-    if (a == 0) return false;
-    PlanetData* pd = mpPlanet;
-    return SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pd, (WorldObject_c7*)a, (char)b);
-}
-
-// @ 0x00c70bc0
-void cPlanet_s00c8_30f0::FUN_00c70bc0(int v) { if (mpPlanet != 0) mpPlanet->mField124 = v; }
-
 struct SpeciesKey {
     uint32_t instance;
     uint32_t type;
     uint32_t group;
 };
 
-// @ 0x00c70d10
-bool cPlanet_s00c8_30f0::FUN_00c70d10(uint32_t* key)
-{
-    PlanetData* pd = mpPlanet;
-    uint32_t* last = pd->mpD4;
-    return eastl_find_00ac0d80(pd->mpD0, last, key) != last;
-}
-
-// @ 0x00c70e00
-int cPlanet_s00c8_30f0::GetTechLevel()
-{
-    PlanetData* pd = mpPlanet;
-    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
-    return 1;
-}
-
 float __cdecl FUN_00c70e20(PlanetData* pd, int mode);
-
-// @ 0x00c70fb0
-void cPlanet_s00c8_30f0::FUN_00c70fb0()
-{
-    PlanetData* pd = mpPlanet;
-    ((TerraformingMgr*)TerraformingManager_00b3d430(pd))->F670();
-    _ReadWriteBarrier();
-}
-
-// @ 0x00c70fd0
-int cPlanet_s00c8_30f0::FUN_00c70fd0(int a)
-{
-    if (mp154 == 0) return 0;
-    PlanetData* pd = mpPlanet;
-    return SimCivObject_Func705c0((SimCivObject_c7*)pd, a);
-}
-
-// @ 0x00c710c0
-int cPlanet_s00c8_30f0::FUN_00c710c0()
-{
-    IntVec& v = *(IntVec*)&mpPlanet->mp15C;
-    return (int)(v.end - v.begin);
-}
-
-// @ 0x00c71120
-int cPlanet_s00c8_30f0::FUN_00c71120()
-{
-    IntVec& v = *(IntVec*)&mpPlanet->mp170;
-    return (int)(v.end - v.begin);
-}
-
-// @ 0x00c71160  SP::RemoveArtifact
-void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
-
-// @ 0x00c71370
-void cPlanet_s00c8_30f0::FUN_00c71370(int id)
-{
-    PlanetData* pd = mpPlanet;
-    int n = (int)(pd->mp174 - pd->mp170) >> 2;
-    int i = 0;
-    _ReadWriteBarrier();
-    if (n > 0) {
-        uint32_t* e = (uint32_t*)pd->mp170;
-        do {
-            if (*e == (uint32_t)id) { ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dfe0(i); return; }
-            ++i; ++e;
-        } while (i < n);
-    }
-}
-
-// @ 0x00c713c0
-void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
-
-// @ 0x00c71430
-cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
-{
-    if ((unsigned)i < 5) {
-        uint32_t bit = 1u << (i & 0x1f);
-        if (on) mField1BC |= bit;
-        else    mField1BC &= ~bit;
-    }
-    return this;
-}
-
-// @ 0x00c71560
-void cPlanet_s00c8_30f0::FUN_00c71560(uint32_t mask) { mpPlanet->mField2C &= mask; }
 
 // Link aliases: other stand-in classes used by callers of the same retail functions.
 struct WideObj {

@@ -427,6 +427,58 @@ Der43::Der43(void* a, void* b, void* c)
     m1c = c;
 }
 
+extern const void* gListStyleDefs[];      // 0x154c490 static definition table (begin)
+extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
+struct M10 { void Remove(void*); };
+struct Base46 {
+    virtual void v();
+    virtual ~Base46();
+};
+struct Node46 : Base46 {
+    char pad[0xc];
+    void* m10;      // +0x10
+    char pad14[4];
+    void* m18;      // +0x18
+    void* m1c;      // +0x1c
+    ~Node46();
+};
+struct DocX {
+    char pad0[0x2c];
+    uint8_t mFlag;          // +0x2c
+    char pad1[0xb];
+    void* mpOther;          // +0x38
+    char pad2[4];
+    int   mVal40;           // +0x40
+    void SetChild(int v);
+    void CallA();
+    void CallB();
+    void* FindBody();
+    void SetAt(unsigned idx, IObj* o);
+    void RemoveAllChildren();
+    bool CheckFlag(bool flag);
+    int LookupStyle();
+    void RemoveAttr(IKV* kv);
+};
+
+// @ 0x008e2460
+Node46::~Node46()
+{
+    ((M10*)m10)->Remove(m18);
+    ((M10*)m10)->Remove(m1c);
+}
+
+// @ 0x008e24a0
+int DocX::LookupStyle()
+{
+    struct Key { int name; int value; } key;
+    key.value = 0;
+    key.name = *(int*)((char*)this + 0x18);
+    struct Range { char* first; char* last; } r;
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefs, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefsEnd, (wchar_t const* const const*)&key);
+    const int* p = (r.first + 8 == r.last) ? (const int*)(r.first + 4) : &key.value;
+    return *p;
+}
+
 // @ 0x008e24f0
 Der4f::Der4f(void* a, void* b, void* c)
     : Base24(a, 4)

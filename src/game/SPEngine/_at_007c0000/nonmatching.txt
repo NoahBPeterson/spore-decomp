@@ -5,9 +5,3 @@
 007c5920  369  FindMatchingRow; fixed 2026-10-24: u32 eax-leftover model, raw (untruncated) n/stride, and the 0x7c5820 row test inlined because that helper takes its index in edi; loop shape still differs [equiv: PASS 980 valid, 97.5% cov]
 007c5a90  -  WriteScan; takes data base in a register (EBX), not reproduced
 007c5b90  757  WriteImage; large write path, helper/register layout differs
-007cf8d0  206  MapZ::setSlot: complete slot setter with the grow path; retail keeps the searched slot index live in a different register (mine leaves ecx modified); equiv: FAIL 5/96 valid inputs (first: ecx untouched by the original)
-007cf1f0  0  other: moved from slices/s007ce500/s007ce500.cpp
-007cf570  0  other: moved from slices/s007cf310/s007cf310.cpp
-007cf760  0  other: moved from slices/s007cf310/s007cf310.cpp
-007cf9b0  0  other: moved from slices/s007cf310/s007cf310.cpp
-007cfbb0  0  other: moved from slices/s007cf310/s007cf310.cpp
