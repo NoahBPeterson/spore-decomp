@@ -464,13 +464,13 @@ typedef void (__thiscall *PoolFreeNodesFn)(void *self, void *begin, void *count)
 typedef void (__thiscall *PoolFreeVecFn)(void *self, void *begin, void *end);
 typedef void (__thiscall *SubsystemDtorFn)(void *self);
 typedef void (__thiscall *SubsystemCtorFn)(void *self);
+// eastl::fixed_hash_map storage of the paint system (0x200 buckets, 0x12000 bytes of 0x24-byte nodes).
 struct FixedPoolBase {
-    u32  m0;            // +0x00
-    u32  m4;            // +0x04
-    void *mpBegin;      // +0x08
-    void *mpEnd;        // +0x0c
-    u32  mElemSize;     // +0x10
-    void *mpOwner;      // +0x14
+    void *mpHead;       // +0x00
+    void *mpReserved;   // +0x04
+    void *mpNext;       // +0x08
+    void *mpCapacity;   // +0x0c
+    u32  mnNodeSize;    // +0x10
 
     void init(void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags);   // 0x00921260
 };
@@ -479,23 +479,52 @@ struct PoolRehashPolicy {
     float mGrowth;      // +0x04
     u32   mNextResize;  // +0x08
 
-    u32 GetBucketCount(u32 nCount);   // 0x009213c0
+    PoolRehashPolicy() {}
+    PoolRehashPolicy(float fMaxLoad) : mMaxLoad(fMaxLoad), mGrowth(2.0f), mNextResize(0) {}
+    u32 GetBucketCount(u32 nCount) const;       // 0x009213c0
+    u32 GetNextBucketCount(u32 nCount) const;   // 0x00921360
 };
-extern float g_013f0620;   // 0x013f0620  10000.0f
-extern float g_01470f1c;   // 0x01470f1c  2.0f
 struct PaintSystemPool {
-    u8   mPad00[0x08];      // +0x00..0x07
-    u32  mSize;             // +0x08
-    u32  mCount;            // +0x0c
+    struct HashTag { HashTag() {} };            // empty hash / equality policy objects
+    typedef HashTag EqTag;
+    struct EmptyFunctor { EmptyFunctor() {} };
+    struct PoolDesc {
+        FixedPoolBase mPool;        // +0x00 .. +0x13
+        void *mpInlineBuckets;      // +0x14
+        PoolDesc(void *pNodes, void *pBuckets) {
+            mPool.mpHead = 0;
+            mPool.init(pNodes, 0x12000, 0x24, 4, 0);
+            mPool.mpNext = pNodes;
+            mPool.mpCapacity = (u8 *)pNodes + 0x12000;
+            mPool.mnNodeSize = 0x24;
+            mpInlineBuckets = pBuckets;
+        }
+        PoolDesc(const PoolDesc &x) {
+            u8 *p = (u8 *)x.mPool.mpHead;
+            mPool.mpHead = 0;
+            mPool.init(p, 0x12000, 0x24, 4, 0);
+            mPool.mpNext = p;
+            mPool.mpCapacity = p + 0x12000;
+            mPool.mnNodeSize = 0x24;
+            mpInlineBuckets = x.mpInlineBuckets;
+        }
+    };
+
+    u8   mPad00[0x04];      // +0x00
+    void **mpBuckets;       // +0x04
+    u32  mSize;             // +0x08 bucket count
+    u32  mCount;            // +0x0c element count
     PoolRehashPolicy mRehash;   // +0x10: max load 10000.0f, growth 2.0f, next resize
-    u8   mPad1c[0x18];      // +0x1c..0x33
+    PoolDesc mAllocator;    // +0x1c..0x33 node pool and the pointer to the inline buckets
     u8   mField34[0x04];    // +0x34
     u8   mPad38[0x800];     // +0x38..0x837
     u8   mNodes[0x12000];   // +0x838 fixed-block pool
     u8   mTail[0x04];       // +0x12838
 
-    void *InitPool(void *a, void *b);   // 0x00b85bc0 (thiscall)
-    void InitNodes(u32 nCount, void *a, void *pB1, void *pB2, void *b, void *pB3, void *pPool);   // 0x00b83a40
+    void *InitPool(const HashTag &h, const EqTag &e = HashTag());   // 0x00b85bc0 (thiscall)
+    PaintSystemPool *InitNodes(u32 nCount, const HashTag &, const EmptyFunctor &, const EmptyFunctor &, const EqTag &,
+                               const EmptyFunctor &, const PoolDesc &pool);   // 0x00b83a40
+    void **AllocBuckets(u32 nCount);   // 0x00b7f4a0
     void Grow(u32 nCount);   // 0x00b7f510
 };
 struct TileMapIndex {
@@ -3534,35 +3563,47 @@ void PaintSystem::Dtor()
     mpVtbl = (void *)0x013eb394;
 }
 
-// @ 0x00b85bc0
-void *PaintSystemPool::InitPool(void *a, void *b)
+// @ 0x00b83a40
+// The eastl fixed hashtable constructor (also built by match/synth/eastl_fixed_hashtable_ctor_sse.cpp). Retail compiled
+// it in this file, so the compiler knew its policy arguments are unused; that is why the two empty temporaries of the
+// caller at 0x00b863e0 share one stack slot.
+extern void *gpEmptyBucketArray_00b83a40[2];   // 0x0154df28
+PaintSystemPool *PaintSystemPool::InitNodes(u32 nCount, const HashTag &, const EmptyFunctor &, const EmptyFunctor &,
+                                            const EqTag &, const EmptyFunctor &, const PoolDesc &pool)
 {
-    {
-        FixedPoolBase fixedPool;
-        fixedPool.m0 = 0;
-        u8* nodes = mNodes;
-        fixedPool.init(nodes, 0x12000, 0x24, 4, 0);
-        fixedPool.mpBegin = nodes;
-        nodes += 0x12000;
-        fixedPool.mpEnd = nodes;
-        fixedPool.mElemSize = 0x24;
-        fixedPool.mpOwner = (u8 *)this + 0x34;
-
-        u32 nNodes = FUN_00921340(0x200);
-        InitNodes(nNodes, a, &b, &(&a)[1], b, &b, &fixedPool);
+    mSize = 0;
+    mCount = 0;
+    mRehash.PoolRehashPolicy::PoolRehashPolicy(1.0f);
+    mAllocator.PoolDesc::PoolDesc(pool);
+    if (nCount < 2) {
+        mSize = 1;
+        mpBuckets = &gpEmptyBucketArray_00b83a40[0];
+        mCount = 0;
+        mRehash.mNextResize = 0;
+    } else {
+        mSize = mRehash.GetNextBucketCount(nCount);
+        mpBuckets = AllocBuckets(mSize);
     }
+    return this;
+}
 
-    u32 need;
-    {
-    PoolRehashPolicy pol;
-        pol.mMaxLoad = g_013f0620;
-        pol.mGrowth = g_01470f1c;
-        pol.mNextResize = 0;
-        mRehash = pol;
-            need = pol.GetBucketCount(mCount);
-    }
-    if (need > mSize)
-        Grow(need);
+// @ 0x00b85bc0
+void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
+{
+    struct InitHelper {
+        static __forceinline void InitTable(PaintSystemPool *self, const HashTag &h, const EqTag &e, const PoolDesc &desc) {
+            u32 nBuckets = FUN_00921340(0x200);
+            self->InitNodes(nBuckets, h, EmptyFunctor(), EmptyFunctor(), e, EmptyFunctor(), desc);
+        }
+        static __forceinline void SetPolicy(PaintSystemPool *self, const PoolRehashPolicy &pol) {
+            self->mRehash = pol;
+            u32 need = pol.GetBucketCount(self->mCount);
+            if (need > self->mSize)
+                self->Grow(need);
+        }
+    };
+    InitHelper::InitTable(this, h, e, PoolDesc(mNodes, mField34));
+    InitHelper::SetPolicy(this, PoolRehashPolicy(10000.0f));
     return this;
 }
 
@@ -3804,24 +3845,28 @@ u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
     return pResult;
 }
 
+extern u8 g_14654e0[];   // 0x014654e0 cGonzagoListener vtable
+extern u8 g_1465490[];   // 0x01465490 its subsystem vtable
 // @ 0x00b863e0
 cGonzagoListener *cGonzagoListener::Ctor()
 {
     m00 = (u32)g_13eb384;
     ((cGonzagoSubsystemBase *)&mSubVtbl)->Ctor();
-    m00 = 0x014654e0u;       // retail stores these two as plain numbers (no relocation)
-    mSubVtbl   = 0x01465490u;
+    m00 = (u32)g_14654e0;
+    mSubVtbl   = (u32)g_1465490;
     mSubVtbl08 = (u32)g_1465488;
 
     m20 = 0;
     m24 = 0;
-    m28 = g_013eb1bc;
+    m28 = -1.0f;
     m2c = 0;
     m30 = 0;
     m34 = 0;
     m40 = (u32)g_1667bae;
+    _ReadWriteBarrier();
     m38 = (u32)g_1667bac;
     m3c = (u32)g_1667bac;
+    _ReadWriteBarrier();
     m48 = 0;
     m4c = 0;
     m50 = 0;
@@ -3849,8 +3894,7 @@ cGonzagoListener *cGonzagoListener::Ctor()
     mdc = 0;
     mf0 = 0;
     mec = 0xffffffffu;
-    char t1, t2;
-    ((PaintSystemPool *)mpPool)->InitPool(&t1, &t2);
+    ((PaintSystemPool *)mpPool)->InitPool(PaintSystemPool::HashTag());
     return this;
 }
 
