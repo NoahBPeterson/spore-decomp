@@ -139,3 +139,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_0132cb50@@YAXXZ  0132cb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?_E445@@YAXXZ  0132d6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  _ContainsInt  00bda6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  _FUN_00bebd00  00bebd00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
