@@ -1353,13 +1353,13 @@ WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4* out, UIWindowInterface* 
 {
     out->x = 0; out->y = 0; out->z = 0; out->w = 0;
     if (w == 0) return out;
-    WindowAreaVec4* r = w->GetArea();
-    (void)r;
-    UIPoint origin(0.0f, 0.0f);
-    UIPoint p1;
-    w->ToScreen(&p1, origin);
-    UIPoint* q = w->ToScreen(&p1, origin);
-    out->x = 0; out->y = 0; out->z = q->x; out->w = q->y;
+    UIRectangleF area(*(UIRectangleF*)w->GetArea());
+    UIPoint size(area.r - area.l, area.b - area.t);
+    UIPoint tmp;
+    UIPoint topLeft = *w->ToScreen(&tmp, UIPoint(0.0f, 0.0f));
+    UIPoint* bottomRight = w->ToScreen(&tmp, size);
+    float right = bottomRight->x, bottom = bottomRight->y;
+    out->x = topLeft.x; out->y = topLeft.y; out->z = right; out->w = bottom;
     return out;
 }
 
