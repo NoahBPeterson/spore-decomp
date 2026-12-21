@@ -46,3 +46,4 @@
 ../src/game/Havok/_at_01070000.cpp  ?alignedAllocate@hkPoolMemory_s0107@@UAEPAXHHH@Z  0107f780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01070000.cpp  ?alignedDeallocate@hkPoolMemory_s0107@@UAEXPAX@Z  0107f7d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01070000.cpp  ?deallocateChunkByRow@hkPoolMemory_s0107@@UAEXPAXHH@Z  0107fff0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01070000.cpp  ?deallocateChunk@hkPoolMemory_s0107@@UAEXPAXHH@Z  0107ff60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

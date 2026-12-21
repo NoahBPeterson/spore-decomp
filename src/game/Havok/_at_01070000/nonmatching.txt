@@ -5,4 +5,3 @@
 0107ea10 113 havok-equivalent
 0107fbe0 483 regalloc: W2e: same inlined _allocateFromRow as 0107fdd0 (__forceinline, branch order fixed): 144 -> 112 diff lines; left: register choice inside the inlined refill loops | was: havok-equivalent
 0107fdd0 366 regalloc: W2e: _allocateFromRow is inlined in retail (now __forceinline, head != 0 pop first, page start/cur/end from page+0x40, large-row m_pageList != 0 branch first): 127 -> 105 diff lines; left: retail keeps the lock in ebp and the row count in ebx, spills saved count to the arg slot and keeps off in ebp, reuses esi for the result | was: havok-equivalent
-0107ff60 86 havok-equivalent
