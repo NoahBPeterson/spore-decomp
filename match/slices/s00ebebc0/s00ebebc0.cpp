@@ -343,68 +343,6 @@ struct Vec14
 	void FUN_00ebefa0(int* pos, const int* first, const int* last, void* extra); // 0x00ebefa0
 };
 
-// @ 0x00ebefa0
-void Vec14::FUN_00ebefa0(int* pos, const int* first, const int* last, void*)
-{
-	if (first == last)
-		return;
-
-	const uint nBytes = (uint)((const byte*)last - (const byte*)first);
-	const uint n = nBytes >> 2;
-
-	if (n <= (uint)(cap - end))
-	{
-		int* oldEnd = end;
-		const uint before = (uint)(oldEnd - pos);
-		if (n < before)
-		{
-			// the inserted range lands inside the old contents: copy the last n
-			// elements behind the end, slide the middle up, drop the range in
-			int* slot = oldEnd - n;
-			memcpy(oldEnd, slot, (uint)((byte*)oldEnd - (byte*)slot));
-			end += n;
-			memmove(oldEnd - (slot - pos), pos, (uint)((byte*)slot - (byte*)pos));
-			memcpy(pos, first, nBytes);
-			return;
-		}
-
-		// the range spills past the old end: its tail goes behind the end, the old
-		// [pos, end) after it, then the range's head fills the gap at pos
-		const int* srcTail = first + before;
-		memcpy(oldEnd, srcTail, (uint)((const byte*)last - (const byte*)srcTail));
-		end += n - before;
-		memcpy(end, pos, (uint)((byte*)oldEnd - (byte*)pos));
-		end += before;
-		memmove(pos, first, (uint)((const byte*)srcTail - (const byte*)first));
-		return;
-	}
-
-	// grow: at least double, and enough for the inserted range
-	const uint size = (uint)(end - begin);
-	uint newCap = size * 2;
-	if (size == 0)
-		newCap = 1;
-	if (newCap <= size + n)
-		newCap = size + n;
-
-	int* storage = 0;
-	if (newCap != 0)
-		storage = (int*)EAAllocate(newCap * 4, DAT_013f09b4, 0, 0, DAT_013ebb38, 0xd1);
-
-	const uint nHead = (uint)(pos - begin);
-	int* mid = (int*)memcpy(storage, begin, nHead * 4) + nHead;
-	mid = (int*)memcpy(mid, first, nBytes) + n;
-	const uint nTail = (uint)(end - pos);
-	int* newEnd = (int*)memcpy(mid, pos, nTail * 4) + nTail;
-
-	if (begin != 0 && ((int*)begin)[-1] != 0)
-		operator_delete__(begin);
-
-	end   = newEnd;
-	begin = storage;
-	cap   = storage + newCap;
-}
-
 // ---------------------------------------------------------------------------
 // FUN_00ebf160 -- create the badge layout windows
 // @ 0x00ebf160
@@ -761,3 +699,84 @@ void FUN_00ebf5b0()
 		}
 	}
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ebefa0: the same code as 0x00715ec0, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+namespace port_00ebefa0 {
+namespace port_00715ec0 {
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013f09b4
+}
+namespace port_00715ec0 {
+namespace port_009c1b70 {
+struct Object;
+typedef Object* Item;
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline Item* CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd)
+{
+    return (Item*)memmove(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct ForwardTag {};
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int mnAllocator;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(Item* p) { if (p && ((unsigned*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag tag);
+};
+
+// @ 0x00ebefa0
+void ItemVector::DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            }
+            else {
+                const Item* middle = first;
+                middle += nExtra;
+                UninitializedCopy(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}
+}
+}  // namespace port_00ebefa0
