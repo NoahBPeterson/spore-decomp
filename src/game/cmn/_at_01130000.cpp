@@ -984,40 +984,56 @@ int __cdecl FUN_01133470(uint32_t id, int* out)
 }
 
 // @ 0x011335a0
+struct StreamPosition_011335a0 {
+    int mnTotal;
+    int mnLine;                      // +0x04
+    uint32_t mnMilliseconds;         // +0x08
+};
+struct StreamLine_011335a0 {
+    char mPad00[0x0c];
+    int mnId;                        // +0x0c
+    volatile uint32_t mnBytesPerSecond;   // +0x10
+};
+struct StreamInfo_011335a0 {
+    int mnField00;
+    RwStream* mpStream;              // +0x04
+    int mnField08;
+    int mnPlayer;                    // +0x0c
+    char mPad10[8];
+    uint16_t mnSampleRate;           // +0x18
+    char mPad1a[0xfa];
+    StreamLine_011335a0* mpFirstLine;       // +0x114
+    int mnField118;
+    int mnLines;                     // +0x11c
+};
 int __cdecl FUN_011335a0(int id, int* out)
 {
-	out[2] = 0;
-	out[1] = 0;
-	out[0] = 0;
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-
-	int a = SndStream_getState(id);
-	if (a == 0)
-		return -8;
-
-	int v = *(int*)(a + 0x11c);
-	out[0] = v;
-	if (v == 0)
-		return 0;
-	out[1] = *(int*)(*(int*)(a + 0x114) + 0xc);
-	if (*(short*)(a + 0x18) == 0)
-		return 0;
-
-	uint32_t q = (uint32_t)(F_0113f720(*(int*)(a + 0xc)) * 1000) / (uint32_t)*(uint16_t*)(a + 0x18);
-	out[2] = q;
-	if (q == 0)
-	{
-		int c = FUN_01141270(out[1]);
-		if (*(int*)(c + 0x10) != 0)
-		{
-			uint32_t m = (uint32_t)((RwStream*)*(int*)(a + 4))->FUN_011e6bf0();
-			if (m > 0x3d0900)
-				m = 0x3d0900;
-			out[2] = (int)((m * 1000) / *(uint32_t*)(c + 0x10));
-		}
-	}
-	return 0;
+    StreamPosition_011335a0* const position = (StreamPosition_011335a0*)out;
+    position->mnMilliseconds = 0;
+    position->mnLine = 0;
+    position->mnTotal = 0;
+    if (*(uint8_t*)&g_16e7c1c == 0)
+        return -10;
+    const StreamInfo_011335a0* const stream = (const StreamInfo_011335a0*)SndStream_getState(id);
+    if (stream == 0)
+        return -8;
+    position->mnTotal = stream->mnLines;
+    if (position->mnTotal != 0) {
+        position->mnLine = stream->mpFirstLine->mnId;
+        if (stream->mnSampleRate != 0) {
+            position->mnMilliseconds = (uint32_t)(F_0113f720(stream->mnPlayer) * 1000) / stream->mnSampleRate;
+            if (position->mnMilliseconds == 0) {
+                const StreamLine_011335a0* const line = (const StreamLine_011335a0*)FUN_01141270(position->mnLine);
+                if (line->mnBytesPerSecond != 0) {
+                    uint32_t bytes = (uint32_t)stream->mpStream->FUN_011e6bf0();
+                    if (bytes > 4000000)
+                        bytes = 4000000;
+                    position->mnMilliseconds = bytes * 1000 / line->mnBytesPerSecond;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 // a voice's place in the active-voice list
