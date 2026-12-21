@@ -16,3 +16,4 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?Flush@SplitOuter@@QAEXHHHHH@Z  0079b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?ReleaseAndClear@@YAXPAURefVec@@@Z  0079f7b0  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079ab90@@YAHHHHH@Z  0079ab90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

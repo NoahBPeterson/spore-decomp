@@ -52,7 +52,7 @@ int FUN_0079a5a0(int param_1, int param_2);
 
 int FUN_0079a630(int param_1, int param_2);
 
-void FUN_0079ab90(int param_1, int param_2, int param_3, int param_4);
+int FUN_0079ab90(int kind, int type, int source, int value);
 
 __forceinline void SplitRecordBuffer::destroy()
 {
