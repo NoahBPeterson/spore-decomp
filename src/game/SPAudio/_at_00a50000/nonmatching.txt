@@ -2,7 +2,6 @@
 00a53b90  97  other: ABI fixed 2026-12-10: Init(InitAllocator*, maxVoices, maxParams) pops 0xc, ParamTable::Init at 0xa65e40 is a member, results combined with &=; still differs: retail builds the stack allocator record under an EH frame (unwinding object, SEH prologue) that this source does not create | Earlier note: Play::Init: InitAllocator record build + FixedPool::Init call; frame/register allocation differs. References _g_eapdAlloc so difftest cannot link it
 00a527b0 118 non-byte-exact; control "use" method; our 62 bytes vs card 142 (following 0xa527f0 body unlisted, over-measured region); body is scan-and-delegate; flags /O2 /MD /Gy /TP /arch:SSE /fp:fas
 00a529e0 136 non-byte-exact; group_new; pd_new/outlet_new and arg shuffle order differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
-00a5f470  0  other: moved from match/slices/s00a5f070/s00a5f070.cpp
 00a599a0  15  migrate: unverified in slice s00a59690 (no row there); size 90 vs retail 105, loop/outlet-count handling differs
 00a5dae0 176 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; outlet-count register (eax vs ecx) and the early load of the hung note are scheduled differently (size 194 vs 226); outlet_float/clock_free/freebytes unresolved
 00a5dbd0 166 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same flow, the two outlet loops and the tick allocation block are scheduled differently (size 253 vs 278); outlet_float/getbytes/clock_new/clock_delay unresolved

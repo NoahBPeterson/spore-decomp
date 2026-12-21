@@ -3,6 +3,11 @@
 
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+#include "types.h"
+#include <math.h>
+#include <string.h>
+#include <stdio.h>
+#include <intrin.h>
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
@@ -20,6 +25,105 @@ namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Aud
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int, int); } } }  // 0x00a48a80
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+// ---- acoustics/control/group externals (slice s00a52080) ----
+// Stand-in name: the real EA::Audio::Eapd::t_symbol in EapdClass.h has a
+// different member layout, so keep the slice's name-at-+0 / thing-at-+4 view.
+struct t_symbol_s52080 { const char* s_name; int s_thing; };
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void* __cdecl pd_new(void* cls);
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void* __cdecl outlet_new(void* obj, ::t_symbol_s52080 s);
+}}}
+
+// ---- float inlet object factories (slices s00a54f60 / s00a55090) ----
+struct t_class_s54f60;
+
+struct t_object_s54f60 {
+    char pad[0x28];
+    float mValue;       // +0x28
+    float mInlet;       // +0x2c
+};
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void*  outlet_new(void* x, uint32_t s1, uint32_t s2);
+}}}
+
+// ---- until (slice s00a5bea0) ----
+struct t_symbol_s5bea0 {
+    int a;
+    int b;
+    t_symbol_s5bea0() {}
+};
+
+extern "C" t_symbol_s5bea0 __cdecl FUN_00a675f0(const char* s);
+
+extern "C" void* __cdecl FUN_00a49740(t_object_s54f60* x, t_class_s54f60** target, t_symbol_s5bea0 s1, t_symbol_s5bea0 s2);
+
+// ---- print object (slice s00a5e0f0) ----
+extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
+
+// ---- timing objects (slice s00a5f070) ----
+extern void* __cdecl FUN_00a5f300(char* x);
+
+extern void* __cdecl FUN_00a49080(void* pd, void* fn);
+
+extern bool  __cdecl FUN_00a491d0(void* c);
+
+extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
+
+extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);
+
+extern void* spMetroClass;
+
+// ---- timer start (slice s00a5fbf0) ----
+extern "C" double __cdecl FUN_00a49210();
+
+struct TimedItem_s00a5fbf0 {
+    char   pad[0x28];
+    double mTime;      // +0x28
+    char   mHasTime;   // +0x30
+};
+
+// @ 0x00a5f470
+void* metro_new(float f)
+{
+    char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
+    if (x) {
+        *(int*)(x + 0x30) = 0;
+        *(void**)(x + 0x28) = FUN_00a49080(x, (void*)FUN_00a5f300);
+        ::t_symbol_s52080 sym;
+        ::t_symbol_s52080* s = FUN_00a675f0(&sym, "bang");
+        EA::Audio::Eapd::outlet_new(x, *s);
+        ::t_symbol_s52080 sym2;
+        ::t_symbol_s52080* s2 = FUN_00a675f0(&sym2, "ft1");
+        ::t_symbol_s52080* s3 = FUN_00a675f0(&sym, "float");
+        FUN_00a49740(x, x, *s3, *s2);
+        float t = f;
+        if (1.0f > f)
+            t = 1.0f;
+        if (!FUN_00a491d0(*(void**)(x + 0x28)))
+            *(float*)(x + 0x2c) = t;
+    }
+    return x;
+}
+
+// @ 0x00a5fbf0
+extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
+{
+    if (!p->mHasTime)
+        p->mTime = FUN_00a49210();
+}
 
 namespace EA {
 namespace Audio {

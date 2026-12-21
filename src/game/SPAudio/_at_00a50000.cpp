@@ -2250,7 +2250,6 @@ Pair* CollTable::EraseNode(CollNode* key, CollNode** bucket, Pair* out)
     return out;
 }
 
-
 // @ 0x00a586d0
 __declspec(noinline) void CollRecv::FUN_00a586d0(Atom key)
 {
@@ -2854,29 +2853,6 @@ extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const cha
 extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);  // inlet_new, 0xa49740
 extern void* spMetroClass;                                                     // 0x16757f4
 
-// @ 0x00a5f470
-void* metro_new(float f)
-{
-    char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
-    if (x) {
-        *(int*)(x + 0x30) = 0;
-        *(void**)(x + 0x28) = FUN_00a49080(x, (void*)FUN_00a5f300);
-        ::t_symbol_s52080 sym;
-        ::t_symbol_s52080* s = FUN_00a675f0(&sym, "bang");
-        EA::Audio::Eapd::outlet_new(x, *s);
-        ::t_symbol_s52080 sym2;
-        ::t_symbol_s52080* s2 = FUN_00a675f0(&sym2, "ft1");
-        ::t_symbol_s52080* s3 = FUN_00a675f0(&sym, "float");
-        FUN_00a49740(x, x, *s3, *s2);
-        float t = f;
-        if (1.0f > f)
-            t = 1.0f;
-        if (!FUN_00a491d0(*(void**)(x + 0x28)))
-            *(float*)(x + 0x2c) = t;
-    }
-    return x;
-}
-
 // ---- timer start (slice s00a5fbf0) ----
 extern "C" double __cdecl FUN_00a49210();   // 0x00a49210
 struct TimedItem_s00a5fbf0 {
@@ -2885,9 +2861,3 @@ struct TimedItem_s00a5fbf0 {
     char   mHasTime;   // +0x30
 };
 
-// @ 0x00a5fbf0
-extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
-{
-    if (!p->mHasTime)
-        p->mTime = FUN_00a49210();
-}
