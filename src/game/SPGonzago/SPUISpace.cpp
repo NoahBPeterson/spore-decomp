@@ -5935,6 +5935,12 @@ XformMsg::XformMsg()
     PadN<11>();   // unused locals present in the original frame
 }
 
+// @ 0x004340c0
+uint8_t FadeController::IsActive() { return (playing && !fadingOut) ? 1 : 0; }
+
+// @ 0x00434100
+uint8_t FadeController::IsPlaying() { return playing; }
+
 // @ 0x00434120
 void FadeController::Stop()
 {
