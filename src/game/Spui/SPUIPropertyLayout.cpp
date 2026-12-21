@@ -15,6 +15,7 @@ extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x00
 #include <intrin.h>
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
@@ -514,12 +515,13 @@ bool cSPUIPropertyLayout::Init()
     EA::ResourceMan::Key k(mResInstanceId, 0x510a95b, mResGroupId);
     mbInitialized = mLayout.Init(k, false, 0x5b598fa);
     if (mbInitialized) {
-      IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
+      EA::UTFWin::IWindow* w = mLayout.FindWindowByID(mRootWinId, 1);
       if (!w) {
         const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
         int n = (int)objs.size();
         for (int i = 0; i < n; ++i) {
-          IWindow* c = (IWindow*)objs.mpBegin[i]->AsInterface((EA::COM::InterfaceId)0xeeee8218);
+          EA::UTFWin::IWindow* c = static_cast<EA::UTFWin::IWindow*>(
+              objs.mpBegin[i]->AsInterface((EA::COM::InterfaceId)0xeeee8218));
           if (c) {
             mRootWinId = c->GetId();
             w = c;
@@ -528,7 +530,7 @@ bool cSPUIPropertyLayout::Init()
         }
       }
       mbInitialized = (w != 0);
-      if (w) w->Attach(this);
+      if (w) w->AddProc(this);
     }
   }
   return mbInitialized;
@@ -564,9 +566,9 @@ void cSPUIPropertyLayout::SetPositionAndOffset(float x, float y, float offX, flo
 {
   mOffsetX = offX;
   mOffsetY = offY;
-  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
+  EA::UTFWin::IWindow* w = mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
-    ((void(__thiscall*)(void*, float, float))(*(void***)w)[0x70 / 4])(w, x + offX, y + offY);
+    w->SetPhysicalPosition(x + offX, y + offY);
     ForceVisibleLocation();
   }
 }
