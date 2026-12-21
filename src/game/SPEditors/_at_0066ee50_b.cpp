@@ -41,8 +41,6 @@ namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
 void* SP_MessageServer();                             // 0x0067dcc0
 void* g_13fa29c;  // 0x013fa29c "Sporepedia" literal
 
-// @ 0x0066efe0  InitLayout  (receiver = cSPUILayout* at this+0x18 holder)
-
 // @ 0x0066f090  OnModalWindowEnd
 
 extern void* g_140085c[];

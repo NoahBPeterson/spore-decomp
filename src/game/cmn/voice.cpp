@@ -68,6 +68,13 @@ int __cdecl Voice_CreateInstance(int code)
 	}
 }
 
+extern unsigned char g_16e7c1c;   // 0x16e7c1c
+// @ 0x011330e0
+bool __cdecl FUN_011330e0(void)
+{
+	return (*(uint8_t*)&g_16e7c1c) == 1;
+}
+
 // @ 0x011330f0
 int __cdecl FUN_011330f0(void)
 {

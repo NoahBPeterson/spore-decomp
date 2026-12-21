@@ -511,6 +511,11 @@ void __stdcall SetFlag8(LayerFlagHolder* holder)
     holder->mFlag = 0;
 }
 
+typedef unsigned char u8;
+
+// @ 0x0080d710  SP::Renderer
+void __stdcall FUN_0080d710(void* a, void* b, u8 c);
+
 // @ 0x0080d770
 void __cdecl CreateModelInWorld(void* a, void* b, IModelWorldCreator* world)
 {
