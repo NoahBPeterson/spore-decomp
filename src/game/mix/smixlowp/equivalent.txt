@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/mix/smixlowp.cpp  ?MIX_setlowpass@?A0xcdc17858@@YAXHM@Z  01156960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

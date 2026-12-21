@@ -1,2 +1,1 @@
 # s01156960: complete, behaviour-equivalent source that is not byte-exact.
-01156960  254  schedule: built by the VS2008 compiler with SSE; the reviewed SseRoundToInt helper reproduces the rounding from memory and the state pointer is re-read after each store; 8-10 lines left: retail stores the three pitch parameters before it loads the state pointer for the call, ours after; no order directive found; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
