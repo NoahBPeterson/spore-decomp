@@ -3708,23 +3708,55 @@ void cObstacle::Reset0()
     m64 = -1;
 }
 
+// The obstacle's position as one value (copied as three words), and the shared object its two references count.
+struct ObstaclePos_00b73cd0 { float x, y, z; };
+struct ObstacleVel_00b73cd0 {
+    float x, y, z;
+    ObstacleVel_00b73cd0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct SharedObj_00b73cd0 {
+    void* mpOwner;     // +0x00 (polymorphic)
+    u32   mFlags;      // +0x04
+    u32   pad[0x40 / 4 - 2];
+    int   mRefCount;   // +0x40
+};
+static __forceinline void ReleaseShared_00b73cd0(SharedObj_00b73cd0*& slot)
+{
+    SharedObj_00b73cd0* old = slot;
+    if (old) {
+        slot = 0;
+        if (old->mRefCount > 1) {
+            --old->mRefCount;
+        } else {
+            ((void(__thiscall*)(void*, void*, bool))(*(void***)(old->mpOwner))[0x170 / 4])(old->mpOwner, old, (old->mFlags >> 31) & 1);
+        }
+    }
+}
+static __forceinline void ReleaseObject_00b73cd0(IV*& slot)
+{
+    IV* old = slot;
+    if (old) {
+        slot = 0;
+        old->vs14();
+    }
+}
 // @ 0x00b73cd0
 void cObstacle::Reset1()
 {
     if (m2c) { IV* t = (IV*)m2c; m2c = 0; t->vs1(); }
     m60 = 0;
-    m38 = g_px; m3c = g_py; m40 = g_pz;
+    *(ObstaclePos_00b73cd0*)&m38 = *(const ObstaclePos_00b73cd0*)&g_px;
     m44 = 0.0f; m48 = 0.0f; m4c = 0.0f;
-    m68 = g_one;
+    m68 = 1.0f;
     m6c = 0;
     m74 = 0;
-    if (m70) { void* t = m70; m70 = 0; ReleaseRc(t); }
-    if (m78) { void* t = m78; m78 = 0; ReleaseRc(t); }
+    ReleaseShared_00b73cd0((SharedObj_00b73cd0*&)m70);
+    ReleaseShared_00b73cd0((SharedObj_00b73cd0*&)m78);
     m7c = g_i0; m80 = g_i1; m84 = g_i2;
     m50 = -1;
     m5c = -1;
     m58 = 0;
-    if (m54) { void* t = m54; m54 = 0; ((IV*)t)->vs14(); }
+    ReleaseObject_00b73cd0((IV*&)m54);
     m88 = 0;
     m64 = -1;
 }
