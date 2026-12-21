@@ -1884,17 +1884,18 @@ CollNode** CollTable::NewBuckets(unsigned count)
     unsigned bytes = count * 4;
     CollNode** p = 0;
     if (bytes + 4 == 0x20) {
-        p = (CollNode**)mFree;
-        if (p) {
-            mFree = *p;
+        CollNode** pNode = (CollNode**)mFree;
+        if (pNode) {
+            mFree = *pNode;
         } else {
-            p = (CollNode**)mAlloc.Alloc(mElemSize);
+            pNode = (CollNode**)mAlloc.Alloc(mElemSize);
         }
-        if (p) {
+        if (pNode) {
             ++mCount;
             if (mCount > mHigh)
                 mHigh = mCount;
         }
+        p = pNode;
     } else if (bytes + 4 == mSpecialDwords * 4) {
         p = (CollNode**)mSpecial;
     }
