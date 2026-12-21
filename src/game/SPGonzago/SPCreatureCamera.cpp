@@ -685,7 +685,7 @@ struct cCamView {
     void FUN_00d26c90();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
     Vector3 FUN_00d270a0();
-    void FUN_00d271d0(Vector3* pOut);
+    Vector3 FUN_00d271d0();
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -2861,24 +2861,22 @@ Vector3 cCamView::FUN_00d270a0()
 }
 
 // @ 0x00d271d0
-void cCamView::FUN_00d271d0(Vector3* pOut)
+Vector3 cCamView::FUN_00d271d0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    float x = gCameraForwardAxis.x;
-    float y = gCameraForwardAxis.y;
-    float z = gCameraForwardAxis.z;
-    pOut->x = x; pOut->y = y; pOut->z = z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * x + mMat274.r1c0 * y + mMat274.r2c0 * z;
-        float ry = mMat274.r0c1 * x + mMat274.r1c1 * y + mMat274.r2c1 * z;
-        float rz = mMat274.r0c2 * x + mMat274.r1c2 * y + mMat274.r2c2 * z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    const float s = mF270;
-    pOut->x = s * pOut->x;
-    pOut->y = s * pOut->y;
-    pOut->z = pOut->z * s;
+    const float x = gCameraForwardAxis.x, y = gCameraForwardAxis.y, z = gCameraForwardAxis.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x *= mF270;
+    r.y *= mF270;
+    r.z *= mF270;
+    return r;
 }
 
 // @ 0x00d272e0
