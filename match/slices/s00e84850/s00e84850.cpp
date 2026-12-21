@@ -83,11 +83,6 @@ void __cdecl DoNukeSubtree()
 {
 }
 
-// @ 0xe84a20 FUN_00e84a20
-void __cdecl FUN_00e84a20()
-{
-}
-
 // @ 0xe84b20 FUN_00e84b20
 void __cdecl FUN_00e84b20()
 {
@@ -135,3 +130,94 @@ void __cdecl JacobiDecompose()
 void __cdecl ComputeCenterOfMass()
 {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e84a20: the same code as 0x00812370, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e84a20 {
+namespace port_00812370 {
+struct CacheNode {
+    CacheNode* left;      // +0x00
+    CacheNode* right;     // +0x04
+    CacheNode* parent;    // +0x08
+    unsigned   color;     // +0x0c
+    char*      str;       // +0x10  (key: string begin)
+    char*      strEnd;    // +0x14
+    char*      strCap;    // +0x18
+    unsigned   mAlloc;    // +0x1c
+    unsigned   value;     // +0x20
+    unsigned   deadline;  // +0x24
+};
+struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
+// eastl::rbtree<string,...> embedded at LayoutCache+0x0c: +0x04 header node, +0x08 leftmost, +0x0c root.
+struct LayoutTree {
+    struct InsertResult {   // pair<iterator,bool>: the constructor makes it a hidden-pointer return
+        CacheNode* mpNode;
+        bool       mbInserted;
+        InsertResult(CacheNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct Iterator {       // rbtree::iterator, also returned through a hidden pointer
+        CacheNode* mpNode;
+        Iterator(CacheNode* pNode) : mpNode(pNode) {}
+    };
+    struct TrueType {};     // eastl::true_type tag, passed by value
+
+    unsigned    m0;            // +0x00
+    CacheNode*  mpHeader[1];   // +0x04 (header node: left/right/parent follow)
+    CacheNode*  mpBegin;       // +0x08 leftmost node
+    CacheNode*  mpRoot;        // +0x0c root node
+    unsigned    m10[3];        // +0x10 .. +0x18
+
+    InsertResult FindInsert(const LayoutKey* pKey, TrueType bUnique);              // 0x00e84a20
+    Iterator     DoInsertValueImpl(CacheNode* pPosition, const LayoutKey* pKey, bool bRight); // 0x00e84990
+};
+// eastl string-map helpers
+bool __cdecl FUN_00812210(void* keyA, void* keyB);          // 0x00812210  VecView less-than
+void* __cdecl eastl_RBTreeDecrement(void* node);             // 0x009215c0
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+// eastl::Compare for char strings, 0x005f7870
+__declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
+{
+    return memcmp(p1, p2, n);
+}
+// eastl::string's ordering, inlined in the tree walk.
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
+// @ 0x00e84a20
+LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
+{
+    CacheNode* pCurrent = mpRoot;
+    CacheNode* pLowerBound = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(pKey->mpBegin, pKey->mpEnd, pCurrent->str, pCurrent->strEnd) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->right : pCurrent->left;
+    }
+
+    CacheNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mpBegin)
+            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+        else {
+            const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
+            return InsertResult(it.mpNode, true);
+        }
+    }
+    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
+        const Iterator it(DoInsertValueImpl(pParent, pKey, false));
+        return InsertResult(it.mpNode, true);
+    }
+    return InsertResult(pLowerBound, false);
+}
+}
+}  // namespace port_00e84a20
