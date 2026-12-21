@@ -2936,6 +2936,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mpChildA = 0;
     mpChildB = 0;
     mpChildC = 0;
+    _ReadWriteBarrier();
     mField18 = 0;
     mpOwnerA = 0;
     mpOwnerB = 0;
@@ -2956,6 +2957,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mField70 = 0.0f;
     mField74 = 0.0f;
     mpTextCap = &g_1667bae;
+    _ReadWriteBarrier();
     mpTextBegin = &gEmptyString16;
     mpTextEnd = &gEmptyString16;
     mpOwnerH = 0;
