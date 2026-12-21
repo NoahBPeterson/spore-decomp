@@ -21,6 +21,10 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cIPropertyManager.h"
 #include "SP/Traits/cClassifierFactory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cObstacleManager.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Variant.h"
+#include <intrin.h>
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -2720,6 +2724,46 @@ ElemI* UninitCopy(ElemI* first, ElemI* last, ElemI* dst)
     ElemI* result = H::CopyRange(first, last, dst);
     H::DestroyRange(first, last, dst);
     return result;
+}
+
+// Declarations the functions below use (from _at_00570000.cpp).
+// ---- items of slice s005709b0_g7 end
+
+// ---- byte-exact version migrated from slice s00570400 ----
+struct C_0050d440 { void FUN_0050d440(unsigned int); };
+
+struct Fr0_00570400 {
+    int v_l100;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int dead0[18];
+    int v_l12;
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l5;
+};
+
+// @ 0x00570400
+extern "C" int __cdecl FUN_00570400(int a4, int a8, int a12)
+{
+    Fr0_00570400 fb;
+    fb.v_l5 = (unsigned char)0;
+    fb.v_l96 = a12;
+    fb.v_l92 = a4;
+    for (; fb.v_l92 != a8; fb.v_l92 = fb.v_l92 + 28, fb.v_l96 = fb.v_l96 + 28) {
+        fb.v_l12 = fb.v_l96;
+        if (fb.v_l12 != 0) {
+            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l92;
+            fb.v_l88 = fb.v_l12 + 4;
+            ((C_0050d440*)fb.v_l88)->FUN_0050d440((unsigned int)(fb.v_l92 + 4));
+            fb.v_l100 = fb.v_l12;
+        } else {
+            fb.v_l100 = 0;
+        }
+    }
+    return fb.v_l96;
 }
 
 // @ 0x00570480
