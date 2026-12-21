@@ -1139,16 +1139,6 @@ cGameData* cGameData::ScalarDeletingDtor(u8 f) {
   return this;
 }
 
-// @ 0x00b18760
-bool IsCreatureObject() { return false; }
-
-// @ 0x00b18960
-void __fastcall NotifyRemove(char* self) {
-  gMsgQueue.Remove(self + 0x68);
-  void* q = (self - 0xc) ? (self - 4) : 0;
-  MessageServer()->Reg11(q, 0x2168a93, 0xffffd8f1);
-}
-
 // @ 0x00b189a0
 void cGameData::NotifyDirty(bool b) {
   if (!b)
@@ -1849,7 +1839,6 @@ struct cInput {
   bool LoadResource(const char* name, void* owner, char flag);  // 0x00b19f70
 };
 
-
 // @ 0x00b197b0
 bool cInput::F197b0(int a, int b, int c, int d) {
   IObj* e = GetRoot()->Get34();
@@ -2477,7 +2466,6 @@ struct IntStrMap_s00b1b980 {
     Reset();
   }
 };
-
 
 // ---- map<string,int>
 // The pair is laid out like the original's: the key string at +0 (so a pair* doubles as a

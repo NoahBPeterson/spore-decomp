@@ -17,3 +17,8 @@
 ../src/game/SPBake/SPEditorStats.cpp  ?InsertUnique@RBTree@@QAE?AURBIt_4e8a80@@U2@PBUKey5@@H@Z  004e8a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?InsertUniqueKeyV@RBTree@@QAE?AURBInsRet_4e8a80@@PBUKey5@@URBTag_4e8a80@@@Z  004e8da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?Collect6720@@YAXPAUVerbOwner@@PAUIconVec@@@Z  004e6720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?GetPropIDForAbilityHash@@YAII@Z  004e6920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?ScaleColorForKind@@YAXHMMMPAM00@Z  004e7460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?BuildAndDispatch18@@YAXPAXPAUVerbSink_s004e_7990@@@Z  004e7e50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  _FUN_004e8c80  004e8c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  ?Allocate@NodeAlloc@@QAEPAUKey5@@PBU2@@Z  004e8d30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

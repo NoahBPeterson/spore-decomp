@@ -18,3 +18,13 @@
 ../src/game/SPGonzago/Interaction.cpp  ?RemoveAgent@cInteraction_s00ab_e110@@QAEXUAgentFilterRange@@@Z  00abedb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?RemoveTarget@cInteraction_s00ab_e110@@QAEPAUSlotIter@@PAU2@U2@@Z  00abef40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?FindAgent@cInteraction_s00ab_f0b0@@QAEPAUAgentFilterRange_s00ab_f0b0@@PAU2@PAUcInteractionAgent_s00ab_f0b0@@@Z  00abf110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?ToggleDebugDisplayStatus@cInteractionAgent@SP@@UAEXXZ  00abf6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?Shutdown@cInteractionAgent@SP@@UAEXXZ  00abf710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?CallInteraction@cInteractionAgent@SP@@UAEPAVcInteraction@2@PBV32@PAVcInteractionTarget@2@H@Z  00abf760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?CallSubInteraction@cInteractionAgent@SP@@UAEPAVcInteraction@2@PBV32@PAVcInteractionTarget@2@H@Z  00abf790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?JoinLiveInteraction@cInteractionAgent@SP@@UAEXPAVcInteraction@2@@Z  00abf7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?GetActiveInteractionID@cInteractionAgent@SP@@UBEIXZ  00abf7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?GetPrimaryInteractionID@cInteractionAgent@SP@@UBEIXZ  00abf800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?IsInteracting@cInteractionAgent@SP@@UBE_NXZ  00abf820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?SetEngaged@cInteractionAgent@SP@@UAE_N_N@Z  00abf850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?GetPrimaryInteraction@cInteractionAgent@SP@@UBEPAVcInteraction@2@XZ  00abf890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

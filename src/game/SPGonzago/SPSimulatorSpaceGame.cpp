@@ -1916,6 +1916,223 @@ void cStarRecord::SetBlownUp(bool on)
     mFlags = (mFlags & 0xffffffbf) | ((on ? 0x40u : 0u));
 }
 
+// Declarations the functions below use (from _at_00bb0000.cpp).
+namespace n00bb4100 {
+typedef unsigned int uint32_t;
+}
+
+namespace n00bb4100 {
+typedef unsigned char uint8_t;
+}
+
+namespace n00bb7940 {
+namespace EA {
+namespace ResourceMan {
+class Key { public:
+  uint32_t mInstance, mType, mGroup;
+};
+}}}
+
+namespace n00bb7940 {
+using EA::ResourceMan::Key;
+}
+
+namespace n00bb9950 {
+struct Vec {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    uint32_t mAllocator0; uint32_t mAllocator1;
+    void push_back(void* p);
+    void Dtor();
+    void Erase(void* first, void* last);
+    void Reserve(int n);
+    void PushBackGrow(void* pPos, void* pValue);
+};
+}
+
+namespace n00bb9950 {
+struct Key { uint32_t instanceID, typeID, groupID; };
+}
+
+namespace n00bb9950 {
+struct PlanetObjectData {
+    uint32_t mObjectType;
+    float mObjectPosition[3];
+    uint16_t mAmmo;
+    uint8_t mArtifactType;
+    float mHealth;
+    uint32_t mLootDropTimeS;
+    Key mKey;
+    uint8_t mFlags;
+};
+}
+
+namespace n00bb9950 {
+class cPlanetRecord_s00bb9950;
+}
+
+namespace n00bb9950 {
+class cPlanetRecord_s00bb9950 {
+public:
+    bool HasPlanetObjectFlag_10();
+    void SetFlagA();
+    bool HasPlanetObjectFlag_09Tech2();
+    bool ProtectFromBio();
+    int NeedsBioProtect();
+    uint32_t pad_000[0x28 / 4];
+    int32_t mType;
+    uint32_t mFlags;
+    uint32_t pad_030[0x134 / 4 - 0x30 / 4];
+    Vec mPlanetObjects;
+    uint32_t pad_148[0x184 / 4 - 0x148 / 4];
+    uint32_t mKey;
+    Key field_188;
+    int32_t mTechLevel;
+};
+}
+
+namespace n00bb9950 {
+// @ 0x00bb9d90
+bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_09Tech2()
+{
+    bool found = false;
+    int count = (int)((char*)mPlanetObjects.mpEnd - (char*)mPlanetObjects.mpBegin)
+              / (int)sizeof(PlanetObjectData);
+    int i = 0;
+    if (i < count) {
+        _ReadWriteBarrier();
+        uint8_t* pFlags = &((PlanetObjectData*)mPlanetObjects.mpBegin)->mFlags;
+        do {
+            if ((*pFlags & 9) != 0 && *(pFlags - (offsetof(PlanetObjectData, mFlags) - offsetof(PlanetObjectData, mArtifactType))) == 2) {
+                found = true;
+                break;
+            }
+            pFlags += sizeof(PlanetObjectData);
+        } while (++i < count);
+    }
+    return found;
+}
+}
+
+// Declarations the functions below use (from _at_00bb0000.cpp).
+namespace n00bb9950 {
+void* SP_PropertyManager();
+}
+
+namespace n00bb9950 {
+uint32_t FNV1_String16(const wchar_t* s, uint32_t basis, int one);
+}
+
+namespace n00bb9950 {
+struct IPropertyManager {
+    virtual void pad00(); virtual void pad04(); virtual void pad08();
+    virtual void pad0c(); virtual void pad10(); virtual void pad14();
+    virtual void pad18(); virtual void pad1c(); virtual void pad20();
+    virtual void pad24(); virtual void pad28();
+    virtual bool GetProperty(uint32_t key, uint32_t hash, void* outPtr);
+};
+}
+
+namespace n00bb9950 {
+struct TsPropValue {
+    uint8_t pad00[0x12];
+    uint16_t mType;
+    uint32_t* GetUInt();
+};
+}
+
+namespace n00bb9950 {
+struct TsProp {
+    virtual void pad00();
+    virtual void Release();
+    virtual void pad08(); virtual void pad0c(); virtual void pad10(); virtual void pad14();
+    virtual void pad18(); virtual void pad1c(); virtual void pad20();
+    virtual bool GetValue(uint32_t hash, TsPropValue** outPtr);
+};
+}
+
+namespace n00bb9950 {
+struct TsPropRef {
+    TsProp* mpObject;
+    TsPropRef() : mpObject(0) {}
+    ~TsPropRef() { if (mpObject) mpObject->Release(); }
+    TsProp** AsOutput()
+    {
+        if (mpObject) { TsProp* const old = mpObject; mpObject = 0; old->Release(); }
+        return &mpObject;
+    }
+    void Reset() { AsOutput(); }
+};
+}
+
+namespace n00bb9950 {
+// @ 0x00bb9e00
+uint32_t StarRecord_GetTerrainScript(uint32_t key)
+{
+    uint32_t script;
+    TsPropRef list;
+    IPropertyManager* const pm = (IPropertyManager*)SP_PropertyManager();
+    list.Reset();
+    if (pm->GetProperty(key, 0xe38475d9, &list.mpObject)) {
+        const uint32_t hash = FNV1_String16(L"terrainScript", 0x811c9dc5, 1);
+        TsPropValue* prop;
+        if (list.mpObject && list.mpObject->GetValue(hash, &prop) && prop->mType == 0xa)
+            script = *prop->GetUInt();
+    }
+    return script;
+}
+}
+
+// Declarations the functions below use (from _at_00bb0000.cpp).
+namespace n00bb9950 {
+void* SP_NounManager();
+}
+
+namespace n00bb9950 {
+struct RndSource { double NextF(); };
+}
+
+namespace n00bb9950 {
+extern RndSource gRandom;
+}
+
+namespace n00bb9950 {
+// @ 0x00bb9ff0
+bool cPlanetRecord_s00bb9950::ProtectFromBio()
+{
+    if ((mFlags & 0xc000) != 0)
+        return (mFlags >> 14) & 1;
+    IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
+    void* holder = 0;
+    pm->GetProperty(*(uint32_t*)0x1689fe0, 0x30608f0b, &holder);
+    if (holder == 0) {
+        mFlags |= 0x4000;
+    } else {
+        if (HasPlanetObjectFlag_10()) {
+            float v = 0.0f;
+            ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, 0x5b07982u, &v);
+            double r = gRandom.NextF();
+            if (!((double)v <= r))
+                mFlags |= 0x8000;
+        } else {
+            void* other = ((void*(__thiscall*)(cPlanetRecord_s00bb9950*))0xb8de30)(this);
+            if (*(int32_t*)((char*)other + 0x4c) != 5 && mTechLevel == 1) {
+                void* nm = SP_NounManager();
+                void* sphere = ((void*(__thiscall*)(void*))0xf67d90)(nm);
+                if (((bool(__thiscall*)(void*, uint32_t))0xc772c0)(sphere, 0x4ac800c)) {
+                    float v = 0.0f;
+                    ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, 0x5b0797fu, &v);
+                    double r = gRandom.NextF();
+                    if (!((double)v <= r))
+                        mFlags |= 0x8000;
+                }
+            }
+        }
+        ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
+    }
+    return (mFlags >> 14) & 1;
+}
+}
+
 // @ 0x00bba2a0
 void cStarRecord::OnBan()
 {

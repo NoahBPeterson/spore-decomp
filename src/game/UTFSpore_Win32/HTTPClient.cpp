@@ -1880,6 +1880,40 @@ void eastl::String8::RangeInitialize(unsigned n)
     mpCapacity = mpBegin + cap;
 }
 
+// Declarations the functions below use (from _at_00943f60_b.cpp).
+namespace EA {
+namespace Internet {
+struct String_00944250 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static unsigned int max_alt(unsigned int a, unsigned int b) { return Max(a, b); }
+    static const unsigned int& Max(const unsigned int& a, const unsigned int& b) { return a < b ? b : a; }
+    static unsigned int GetNewCapacity(unsigned int capacity) { return capacity > 8 ? 2 * capacity : 8; }
+    void set_capacity(unsigned int n);   // 0x0061c280
+    void reserve(unsigned int n)
+    {
+        n = Max(n, (unsigned int)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned int)(mpCapacity - mpBegin))
+            set_capacity(n + 1);
+    }
+    void push_back(char c);
+};
+}}
+
+namespace EA {
+namespace Internet {
+// @ 0x00944250
+void String_00944250::push_back(char c)
+{
+    if (mpEnd + 1 == mpCapacity)
+        reserve(Max(GetNewCapacity((unsigned int)(mpCapacity - mpBegin) - 1), (unsigned int)(mpEnd - mpBegin) + 1));
+    *mpEnd++ = c;
+    *mpEnd = 0;
+}
+}}
+
 // Stand-ins carried over from the s00943f60 slice; these are not header-defined classes.
 namespace EA { namespace Internet {
 
@@ -2392,6 +2426,64 @@ bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
 }
 
 } } // namespace EA::Internet
+
+// Declarations the functions below use (from _at_00943f60_b.cpp).
+namespace EA {
+namespace Internet {
+typedef unsigned int   u32;
+}}
+
+namespace EA {
+namespace Internet {
+extern "C" char gEmptyString_00944660[];
+}}
+
+namespace EA {
+namespace Internet {
+// @ 0x00944660  append name=encoded-value to the request URL, before any #fragment
+bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
+{
+    HeapString* const url = mURL.GetString();
+    if (url->mpBegin == url->mpEnd || !pName || !*pName)
+        return false;
+    ParamString_00944660 s;
+    char* const buf = s.mBuffer;
+    s.mpSelf = buf;
+    s.mpEnd = buf;
+    s.mpBegin = buf;
+    s.mpCapacity = buf + 0x200;
+    *buf = 0;
+    const u32 hash = url->find('#', 0);
+    if (hash != (u32)-1)
+        s.assign(url->mpBegin, url->mpBegin + hash);
+    else
+        s.assign(url->mpBegin, url->mpEnd);
+    s.push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
+    s.append(pName, pName + strlen(pName));
+    s.push_back('=');
+    if (pValue && *pValue) {
+        EncodedString_00944660 encoded;
+        encoded.mpBegin = gEmptyString_00944660;
+        encoded.mpEnd = gEmptyString_00944660;
+        encoded.mpCapacity = gEmptyString_00944660 + 1;
+        encoded.reserve(strlen(pValue) * 3);
+        if (!URL_ConvertPathToEncodedForm(pValue, &encoded, 0)) {
+            encoded.Dtor();
+            s.DeallocateSelf();
+            return false;
+        }
+        s.append(encoded.mpBegin, encoded.mpEnd);
+        encoded.Dtor();
+    }
+    if (hash != (u32)-1)
+        s.append(url->mpBegin + hash, url->mpEnd);
+    SetURL(s.mpBegin);
+    char* const b = s.mpBegin;
+    if ((int)(s.mpCapacity - b) > 1 && b != 0 && b != s.mpSelf)
+        operator_delete__(b);
+    return true;
+}
+}}
 
 static __forceinline const char* StrEnd(const char* p) { return p + strlen(p); }
 

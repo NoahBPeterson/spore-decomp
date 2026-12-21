@@ -211,7 +211,6 @@ struct EntryVec_s004e_6c60 {
 };
 // ---- items of slice s004e6c60 end
 
-
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 template <class T> struct AutoRefCount_s004e_7990 {
@@ -1068,28 +1067,6 @@ struct Fr0_004e17e0 {
 #pragma pack(pop)
 
 struct D_004e17e0 { void FUN_004e17e0(int a4); };
-// @ 0x004e17e0
-void D_004e17e0::FUN_004e17e0(int a4)
-{
-    Fr0_004e17e0 fb;
-    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 36), (unsigned int)0, (unsigned int)0) : 0);
-        FUN_004e3d90((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
-        fb.v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36);
-        fb.v_l64 = (int)(int)*(int*)(char*)(int)this;
-        if (fb.v_l64 != 0) {
-            if ((int)*(int*)((char*)fb.v_l64 - 4) != 0) {
-                fb.v_l60 = fb.v_l64;
-                FUN_00f47380((unsigned int)fb.v_l60);
-            }
-        }
-        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 36);
-        *(int*)(char*)(int)this = fb.v_l12;
-        *(int*)((char*)(int)this + 4) = fb.v_l8 * 36 + fb.v_l12;
-        *(int*)((char*)(int)this + 8) = (int)(int)(a4 * 36 + (int)*(int*)(char*)(int)this);
-    }
-    return;
-}
 } // namespace mig_s004e17e0
 // ---- items of slice s004e17e0 end
 
@@ -2369,24 +2346,6 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     H::PushBack(out, VRef(pIcon2));
 }
 
-// @ 0x004e6920
-uint32_t GetPropIDForAbilityHash(uint32_t id)
-{
-    switch (id) {
-    case 0xab97cd36: return 0x66783b4;
-    case 0x91c3bf70: return 0x11b79302;
-    case 0x9052db45: return 0x4d18efd;
-    case 0x8a30ddc4: return 0x11b79a71;
-    case 0xefd1720c: return 0x11b79a72;
-    case 0x2d94dcd7: return 0x32f92e6;
-    case 0xb40fb63b: return 0x11b79a75;
-    case 0x6701d2bb: return 0x11b79a76;
-    case 0x2b2d090b: return 0x11b79a77;
-    case 0x2bfee57a: return 0xb3e30313;
-    }
-    return 0;
-}
-
 // @ 0x004e6a10
 void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 {
@@ -2500,29 +2459,7 @@ void NormalizePercents(PctItem* a, PctItem* b, PctItem* c)
     }
 }
 
-// @ 0x004e7460
-void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG, float* pB)
-{
-    *pR = 1.0f;
-    *pG = 1.0f;
-    *pB = 1.0f;
-
-    if (kind == 0) {
-        *pR = *pR * 10.0f + r * 20.0f;
-        *pG = *pG * 150.0f + g * 300.0f;
-        *pB = *pB * 5.0f + b * 20.0f;
-    }
-    if (kind == 1) {
-        *pR = *pR * 15.0f + r * 30.0f;
-        *pG = *pG * 200.0f + g * 400.0f;
-        *pB = *pB * 5.0f + b * 20.0f;
-    }
-    if (kind == 2) {
-        *pR = *pR * 10.0f + r * 20.0f;
-        *pG = *pG * 150.0f + g * 300.0f;
-        *pB = *pB * 10.0f + b * 40.0f;
-    }
-}
+void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG, float* pB);  // moved to SPEditorStats.cpp
 
 // @ 0x004e7610
 extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key) throw(...)
@@ -2585,16 +2522,6 @@ extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* 
     FillRefVec18((RefVec_s004e_7990*)out, key);
 }
 
-// @ 0x004e7e50
-void BuildAndDispatch18(void* owner, VerbSink_s004e_7990* sink)
-{
-    uint32_t scratch[1];
-    RefVec_s004e_7990 vec;
-    FillRefVec18((RefVec_s004e_7990*)&vec, ((EntryOwner_s004e_7990*)owner)->GetKey());
-    ScratchSlots<5>();
-    sink->Deliver(&vec);
-}
-
 struct il2c_vc0 {
     virtual void s0();
 };
@@ -2616,46 +2543,6 @@ struct Fr0_s004e8c80 {
 };
 #pragma pack(pop)
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
-
-// @ 0x004e8c80
-extern "C" int __cdecl FUN_004e8c80(int a4, int a8, int a12)
-{
-    Fr0_s004e8c80 fb;
-    fb.v_l16 = a12;
-    fb.v_l20 = a8;
-    fb.v_l24 = a4;
-    fb.v_l52 = fb.v_l16;
-    fb.v_l48 = fb.v_l20;
-    fb.v_l44 = fb.v_l24;
-    fb.v_l28 = fb.v_l52;
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l44, fb.v_l48) != 0; fb.v_l44 = fb.v_l44 + 4, fb.v_l28 = fb.v_l28 + 4) {
-        fb.v_l36 = fb.v_l28;
-        fb.v_l32 = fb.v_l36;
-        if (fb.v_l32 != 0) {
-            fb.v_l40 = fb.v_l44;
-            *(int*)(char*)fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l40;
-            if ((int)*(int*)(char*)fb.v_l32 != 0) {
-                ((il2c_vc0*)(int)*(int*)(char*)fb.v_l32)->s0();
-            }
-            fb.v_l56 = fb.v_l32;
-        } else {
-            fb.v_l56 = 0;
-        }
-    }
-    fb.v_l8 = fb.v_l28;
-    return fb.v_l8;
-}
-
-// @ 0x004e8d30
-Key5* NodeAlloc::Allocate(const Key5* rp)
-{
-    void* foo = EASTL_Allocate((char*)this + 0x18, 0x24, 4, 0);
-    Key5* cc = (Key5*)((char*)foo + 0x10);
-    // Retail copies through a discarded conditional expression: the copy happens when the key slot
-    // is non-null and the (unused) result is the key pointer, else null; the node is returned.
-    cc != 0 ? &(*cc = *rp) : (Key5*)0;
-    return (Key5*)foo;
-}
 
 // 0x004e8ee0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004e8ee0/s004e8ee0.cpp
 void** ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dest)

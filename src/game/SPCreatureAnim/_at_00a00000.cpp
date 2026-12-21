@@ -370,89 +370,7 @@ void QueuedBlender::SelectPending(uint32_t handle)
         }
     }}
 
-// @ 0x00a008b0
-void QueuedBlender::ClearPendingGoal()
-{
-    if (mPending < 0x10) {
-        AnimGoal* g = &mGoals[mPending];
-        if (g->field_00 != 0 || ((uint32_t)g->mChildCount < 8 && g->mChildren[g->mChildCount * 3] != 0))
-            ((AnimGoal_s009f_fa00*)g)->Reset();
-        for (int i = 0; i < 16; ++i) {
-            if (mActive[i] == mPending)
-                mActive[i] = 0xffffffff;
-        }
-    }
-}
-
-// @ 0x00a00980
-void QueuedBlender_s00a0_0980::ClearQueued()
-{
-    uint* p = mQueued;
-    int n = 0x10;
-    do {
-        uint v = *p;
-        if (v != 0xffffffffu && v != mDefault)
-            ((AnimGoal_s009f_fa00*)&mCommands[v])->Reset();
-        *p = 0xffffffffu;
-        p++;
-        n--;
-    } while (n != 0);
-    mQueueHead = 0xffffffffu;
-    mQueueTail = 0xffffffffu;
-}
-
-// @ 0x00a009e0
-uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
-{
-    int best = -1;
-    int it = 0;
-    for (;;) {
-        if (best >= 0 && (uint)best != b->mDefault) {
-            AnimCommand* c = &b->mCommands[best];
-            if (c->mAnim == 0 &&
-                (c->mDeferredIdx >= 8 || c->mDeferred[c->mDeferredIdx][0] == 0))
-                return (uint)best;
-        }
-        if ((uint)best <= 0x10) {
-            if (b->mCommands[best].mAnim == 0) {
-                uint h = b->mCommands[best].mLinkedHandle;
-                AnimCommand* p = 0;
-                if (h != 0) {
-                    AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
-                    if (s->mSeqGen == (h >> 8)) {
-                        if (s->mAnim != 0) {
-                            p = s;
-                        } else {
-                            uint h2 = s->mLinkedHandle;
-                            if (h2 != 0) {
-                                AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
-                                if (s2->mSeqGen == (h2 >> 8) && s2->mAnim != 0)
-                                    p = s2;
-                            }
-                        }
-                    }
-                }
-                if (p == 0) {
-                    ((AnimGoal_s009f_fa00*)&b->mCommands[best])->Reset();
-                    return (uint)best;
-                }
-            }
-        }
-        uint t = b->mCommandsTail;
-        int nx = (int)(t + 1);
-        if (nx >= 0) {
-            best = nx % 16;
-        } else {
-            int m = (-nx) % 16;
-            if (m != 0) m = 16 - m;
-            best = m;
-        }
-        if (t == 0xf) b->mSeq++;
-        it++;
-        b->mCommandsTail = (uint)best;
-        if (it >= 0x10) return 0xffffffffu;
-    }
-}
+uint FUN_00a009e0(QueuedBlender_s00a0_0980* b);  // moved to SPCreatureAnimManager.cpp
 
 // @ 0x00a00b10
 AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint handle, uint a2)
@@ -528,25 +446,6 @@ void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
             src->mLinkedHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
         }
     }
-}
-
-// @ 0x00a01050
-void QueuedBlender_s00a0_0980::FUN_00a01050(uint x)
-{
-    uint* p = mActive;
-    int n = 0x10;
-    do {
-        uint v = *p;
-        if (v < 0x10) {
-            AnimCommand* c = &mCommands[v];
-            if (c->mAnim != 0 ||
-                (c->mDeferredIdx < 8 && c->mDeferred[c->mDeferredIdx][0] != 0))
-                FUN_00a00f90(c, x);
-        }
-        p++;
-        n--;
-    } while (n != 0);
-    mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
 }
 
 // @ 0x00a010c0

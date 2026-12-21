@@ -420,77 +420,7 @@ struct EntryTable {
     void DoFreeNodes(Node** pNodeArray, unsigned n);
 };
 
-// @ 0x00cb0130
-void EntryTable::DoFreeNodes(Node** pNodeArray, unsigned n)
-{
-    for (unsigned i = 0; i < n; ++i) {
-        Node* pNode = pNodeArray[i];
-        while (pNode) {
-            Node* const pTemp = pNode;
-            pNode = pNode->mpNext;
-            DoFreeNode(pTemp);
-        }
-        pNodeArray[i] = 0;
-    }
-}
-
 }  // namespace port_00cb0130
-// ---- items of slice s00caf650 end
-
-// @ 0x00cb01e0
-void CopyBoneSet(const cOrientation* src, BoneSet* dst)
-{
-    for (int i = 0; i < 8; ++i) {
-        const cOrientation& s = src[i];
-        cOrientation& d = dst->mOrients[i];
-        d = s;
-        d.mAngle = s.mAngle;
-        d.mAxis = s.mAxis;
-        if (s.mFlags)
-            AssignSmartPtr_cb01e0(dst->mPtrs[i], s.mTarget);
-        else
-            AssignSmartPtr_cb01e0(dst->mPtrs[i], 0);
-    }
-}
-
-// @ 0x00cb02a0
-NodeCore* NodeCore::CopyConstruct(const NodeCore& src)
-{
-    mField0 = src.mField0;
-    const cOrientation* s = src.mOrients;
-    cOrientation* d = mOrients;
-    CopyCtorIterator(d, s, 0x100, 8, (void*)&OrientationCopyCtor);
-    CopyCtorIterator(d + 8, s + 8, 4, 8, (void*)&SmartPtrCopyCtor);
-    return this;
-}
-
-// @ 0x00cb1110
-InsertResult Ht::DoInsertValue(const Value& value, bool trueType)
-{
-    const unsigned c = value.mKey;
-    unsigned n = c % mBucketCount;
-    Node* const pNode = DoFindNode(mpBuckets[n], value.mKey);
-    InsertResult result;
-    if (pNode == 0) {
-        const RehashResult bRehash = mRehashPolicy.GetRehashRequired(mBucketCount, mSize, 1);
-        Node* const pNodeNew = DoAllocateNode(value);
-        if (bRehash.first) {
-            n = c % bRehash.second;
-            DoRehash(bRehash.second);
-        }
-        pNodeNew->mpNext = mpBuckets[n];
-        mpBuckets[n] = pNodeNew;
-        ++mSize;
-        result.mpNode = pNodeNew;
-        result.mInserted = true;
-        result.mpBucket = mpBuckets + n;
-        return result;
-    }
-    result.mpNode = pNode;
-    result.mInserted = false;
-    result.mpBucket = mpBuckets + n;
-    return result;
-}
 
 // @ 0x00cb1270
 float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, SweepOut* out)

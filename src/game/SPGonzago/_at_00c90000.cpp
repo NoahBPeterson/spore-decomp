@@ -457,25 +457,6 @@ struct TribeHutInterfaceView {
     cCombatant_s00c9_afb0 mCombatant;
 };
 
-// @ 0x00c9bdf0
-void* cTribeHut_s00c9_afb0::Cast(int type)
-{
-    TribeHutInterfaceView* hut = reinterpret_cast<TribeHutInterfaceView*>(this);
-    if (type != 0x00ee02c7) {
-        void* r = ((cGameData_s00b1_8460*)&hut->mGameData)->AsInterface(type);
-        if (r)
-            return r;
-        r = ((C_00bfc380*)&hut->mCombatant)->F(type);
-        if (r)
-            return r;
-        r = ((::C_00ac0320*)&hut->mInteractionTarget)->F(type);
-        if (r)
-            return r;
-        return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);
-    }
-    return this;
-}
-
 // @ 0x00c9cec0
 uint32_t FUN_00c9cec0(int i)
 {

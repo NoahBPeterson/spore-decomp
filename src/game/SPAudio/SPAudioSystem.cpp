@@ -1792,6 +1792,42 @@ struct cSystemTuning {                          // SP::Audio::cSystem
 
 } // namespace SP
 
+namespace SP {
+// @ 0x00a42cb0
+void cSystemTuning::ReadPolyphonyCounters() {
+    uint32_t count;
+    void* data;
+    if (mpTuningReader->GetValues(0x4f76ed4a, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[7] = p[0];
+        mPoly[8] = p[1];
+        mPoly[9] = p[2];
+        mPoly[1] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0xa6c8bfcc, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[4] = p[0];
+        mPoly[5] = p[1];
+        mPoly[6] = p[2];
+        mPoly[0] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0xe91c6f7e, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[13] = p[0];
+        mPoly[14] = p[1];
+        mPoly[15] = p[2];
+        mPoly[3] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0x8750500d, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[10] = p[0];
+        mPoly[11] = p[1];
+        mPoly[12] = p[2];
+        mPoly[2] = p[mIndex200 - 1];
+    }
+}
+}
+
 // @ 0x00a42e90
 void SP::EastlHashTable::Erase(uint32_t n) {
     void** const newBuckets = AllocBuckets(n);

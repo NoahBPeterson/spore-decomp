@@ -9,6 +9,7 @@
 #include "SP/cInteractionTarget.h"
 #include <math.h>
 #include "SP/SPUILayoutHelpers.h"
+#include <intrin.h>
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -1031,6 +1032,164 @@ bool cInteraction_s00ab_f0b0::AddTarget(cInteractionTarget_s00ab_f0b0* pTarget)
         return true;
     }
     return false;
+}
+
+namespace SP {
+// @ 0x00abf6f0
+void cInteractionAgent::ToggleDebugDisplayStatus()
+{
+    SetDebugDisplayStatus(!mbDisplayDebugInfo);
+}
+}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace SP {
+class cGameBehaviorManager;
+}
+
+namespace SP {
+::SP::cGameBehaviorManager* BehaviorManager();
+}
+
+// TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
+struct tBehaviorManager {
+    virtual void v00();                                         // 0x00
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual SP::cInteraction* v20(const SP::cInteraction* pInteraction, SP::cInteractionAgent* pAgent,
+                                  SP::cInteractionTarget* pTarget, int nType);   // 0x20
+    virtual SP::cInteraction* v24(const SP::cInteraction* pInteraction, SP::cInteractionAgent* pAgent,
+                                  SP::cInteractionTarget* pTarget, int nType);   // 0x24
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c(SP::cInteractionAgent* pAgent);            // 0x3c
+};
+
+namespace SP {
+// @ 0x00abf710
+void cInteractionAgent::Shutdown()
+{
+    PopAllInteractions();
+    if (SP::BehaviorManager() != 0)
+        ((tBehaviorManager*)SP::BehaviorManager())->v3c(this);
+}
+}
+
+namespace SP {
+// @ 0x00abf760
+cInteraction* cInteractionAgent::CallInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
+{
+    return ((tBehaviorManager*)SP::BehaviorManager())->v20(pInteraction, this, pTarget, nType);
+}
+}
+
+namespace SP {
+// @ 0x00abf790
+cInteraction* cInteractionAgent::CallSubInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
+{
+    return ((tBehaviorManager*)SP::BehaviorManager())->v24(pInteraction, this, pTarget, nType);
+}
+}
+
+namespace SP {
+// @ 0x00abf7c0
+void cInteractionAgent::JoinLiveInteraction(cInteraction* pInteraction)
+{
+    pInteraction->AddAgent(this);
+}
+}
+
+namespace SP {
+// @ 0x00abf7e0
+unsigned int cInteractionAgent::GetActiveInteractionID() const
+{
+    cInteraction* pInteraction = GetActiveInteraction();
+    if (pInteraction != 0)
+        return pInteraction->GetInteractionID();
+    return 0;
+}
+}
+
+namespace SP {
+// @ 0x00abf800
+unsigned int cInteractionAgent::GetPrimaryInteractionID() const
+{
+    cInteraction* pInteraction = GetPrimaryInteraction();
+    if (pInteraction != 0)
+        return pInteraction->GetInteractionID();
+    return 0;
+}
+}
+
+namespace SP {
+// @ 0x00abf820
+bool cInteractionAgent::IsInteracting() const
+{
+    return GetNumStackedInteractions() > 0;
+}
+}
+
+namespace SP {
+// @ 0x00abf850
+bool cInteractionAgent::SetEngaged(bool bEngaged)
+{
+    bool bOld = mbEngaged;
+    mbEngaged = bEngaged;
+    return bOld;
+}
+}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace SP {
+typedef eastl::DequeIterator<EA::AutoRefCount<cInteraction>, EA::AutoRefCount<cInteraction>*,
+                             EA::AutoRefCount<cInteraction>&, 64> tInteractionDequeIterator;
+}
+
+namespace SP {
+// a deque iterator that steps backwards across the deque's blocks
+struct tInteractionDequeReverseIterator : tInteractionDequeIterator {
+    tInteractionDequeReverseIterator& operator--()
+    {
+        if (mpCurrent == mpBegin) {
+            mpCurrentArrayPtr = mpCurrentArrayPtr - 1;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+};
+}
+
+namespace SP {
+// @ 0x00abf890
+cInteraction* cInteractionAgent::GetPrimaryInteraction() const
+{
+    EA::AutoRefCount<cInteraction>* pBegin = mDebugInteractionDeque.mItBegin.mpCurrent;
+    tInteractionDequeReverseIterator it;
+    it.mpCurrent = mDebugInteractionDeque.mItEnd.mpCurrent;
+    it.mpBegin = mDebugInteractionDeque.mItEnd.mpBegin;
+    it.mpEnd = mDebugInteractionDeque.mItEnd.mpEnd;
+    it.mpCurrentArrayPtr = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
+    for (; it.mpCurrent != pBegin; --it)
+    {
+        tInteractionDequeReverseIterator tmp = it;
+        --tmp;
+        cInteraction* pInteraction = *tmp.mpCurrent;
+        if (pInteraction->mInteractionDependency == 0)
+            return pInteraction;
+    }
+    return 0;
+}
 }
 
 // @ 0x00abfac0

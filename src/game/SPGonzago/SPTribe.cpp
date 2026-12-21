@@ -10111,6 +10111,130 @@ void SP::cTribe_s00c9_afb0::HandleEvent(void* a)
     ((TribeObj*)mpTribeD8)->Notify(0xd);
 }
 
+// Declarations the functions below use (from _at_00c90000.cpp).
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+
+struct SimSerializable {
+    virtual void  w00();
+    virtual void  w04();
+    virtual void  w08();
+    virtual void  w0c();
+};
+
+struct cGameData_s00c9_afb0 : RefCounted, SimSerializable {
+    cGameData_s00c9_afb0();                                        // 0x00b18660
+    ~cGameData_s00c9_afb0();                                       // 0x00b184c0
+    bool  IsDestroyed(void* ctx);                       // 0x00bfd0d0
+    bool  Write(void* io);                              // 0x00b18590
+    void  Func80();                                     // 0x00c88510
+    void  TribalEvent(int arg);                         // 0x00c9be90
+    char  mData[0x34 - 8];
+};
+
+struct cInteractionTarget_s00c9_afb0 {
+    virtual void i00();
+    cInteractionTarget_s00c9_afb0();                               // 0x00ac03d0
+    ~cInteractionTarget_s00c9_afb0();                              // 0x00ac0520
+    char  mData[0x14];
+};
+
+struct cCombatant_s00c9_afb0 {
+    virtual void c00();
+    cCombatant_s00c9_afb0();                                       // 0x00bfd4e0
+    ~cCombatant_s00c9_afb0();                                      // 0x00bfcd00
+    float mf04;                                         // +0x004 (abs +0x124)
+    char  mData[0xc0];
+};
+
+template <class T>
+struct RefPtr {
+    T* p;
+    RefPtr() : p(0) {}
+    ~RefPtr() { if (p) ((RefCounted*)p)->Release(); }
+};
+
+struct cGonzagoTimer_s00c9_afb0 {
+    cGonzagoTimer_s00c9_afb0();                                    // 0x00b63890
+    ~cGonzagoTimer_s00c9_afb0();                                   // 0x00b638b0
+    char mData[0x10];
+};
+
+struct cTribeHut_s00c9_afb0 : cGameData_s00c9_afb0, cSpatialObject_s00c9_afb0, cInteractionTarget_s00c9_afb0, cCombatant_s00c9_afb0 {
+    cTribeHut_s00c9_afb0();                                        // 0x00c9bf90
+    virtual ~cTribeHut_s00c9_afb0();                               // 0x00c9c120
+    void* Cast(int type);                               // 0x00c9bdf0
+    void  SetRefCountDelta(char on);                    // 0x00c9bef0
+    void  UpdateEmpireColor();                          // 0x00c9bf30
+
+    void* mpModel1e8;                                   // +0x1e8
+    void* mpModel1ec;                                   // +0x1ec
+    void* mpModel1f0;                                   // +0x1f0
+    void* mpModel1f4;                                   // +0x1f4
+    void* mpModel1f8;                                   // +0x1f8
+    void* mpModel1fc;                                   // +0x1fc
+    void* mpModel200;                                   // +0x200
+    void* mpModel204;                                   // +0x204
+    void* mpModel208;                                   // +0x208
+    void* mpModel20c;                                   // +0x20c
+    void* mpModel210;                                   // +0x210
+    void* mpModel214;                                   // +0x214
+    bool  mFlag218;                                     // +0x218
+    char  mPad219[3];
+    void* mp218;                                        // +0x21c
+    bool  mFlag220;                                     // +0x220
+    bool  mFlag221;                                     // +0x221
+    char  mPad222[2];
+    char  mPad224[4];
+    void* mp228;                                        // +0x228
+    void* mp22c;                                        // +0x22c
+    RefPtr<RefCounted> mpTribe230;                      // +0x230
+    RefPtr<RefCounted> mpHitSphere234;                  // +0x234
+    int   mRef238;                                      // +0x238
+    char  mPad23c[4];
+    cGonzagoTimer_s00c9_afb0 mTimer;                               // +0x240
+};
+
+// Retail hut interface offsets are 0x000, 0x034, 0x108 and 0x120.
+struct TribeHutInterfaceView {
+    cGameData_s00c9_afb0 mGameData;
+    cSpatialObject_s00c9_afb0 mSpatialObject;
+    cInteractionTarget_s00c9_afb0 mInteractionTarget;
+    cCombatant_s00c9_afb0 mCombatant;
+};
+
+// @ 0x00c9bdf0
+void* cTribeHut_s00c9_afb0::Cast(int type)
+{
+    TribeHutInterfaceView* hut = reinterpret_cast<TribeHutInterfaceView*>(this);
+    if (type != 0x00ee02c7) {
+        void* r = ((cGameData_s00b1_8460*)&hut->mGameData)->AsInterface(type);
+        if (r)
+            return r;
+        r = ((C_00bfc380*)&hut->mCombatant)->F(type);
+        if (r)
+            return r;
+        r = ((::C_00ac0320*)&hut->mInteractionTarget)->F(type);
+        if (r)
+            return r;
+        return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);
+    }
+    return this;
+}
+
 // @ 0x00c9be50
 void cSpatialObject_s00c9_afb0::OnExtentsChanged(void* a, float b)
 {

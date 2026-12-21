@@ -21,9 +21,11 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/cGonzagoTimer.h"
 #include "cSPVector3.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoTimer;
 namespace SP { class cSPPaletteItem; }
@@ -968,6 +970,56 @@ extern "C" void __fastcall FUN_010346e0(char* self, int edx_unused)
     return;
 }
 
+// Declarations the functions below use (from _at_01030000.cpp).
+// Object file: SPGonzago/_at_01030000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13eb938[];
+
+#define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
+
+struct Viewer {                                 // cViewer helper sub-object (0x007c4000)
+    uint32_t mVt;
+};
+
+struct BigThing {                               // object removed by FUN_010347a0 (vtbl 0x013eb938)
+    uint32_t mVt;                               // +0x000
+    Viewer   mSub004;                           // +0x004
+    uint8_t  mPad08[0x178 - 0x08];
+    Viewer   mSub178;                           // +0x178
+    uint8_t  mPad17C[0x2ec - 0x17c];
+    Viewer   mSub2EC;                           // +0x2ec
+
+    void* FUN_010347a0(uint8_t del);
+};
+
+// @ 0x010347a0
+void* BigThing::FUN_010347a0(uint8_t del)
+{
+    ((SP::cViewer*)&mSub2EC)->~cViewer();
+    ((SP::cViewer*)&mSub178)->~cViewer();
+    ((SP::cViewer*)&mSub004)->~cViewer();
+    mVt = G_VT_ITRACERBASE;
+    if ((del & 1) != 0) {
+        operator delete[](this);
+    }
+    return this;
+}
+
+// @ 0x01034840
+void Behavior::FUN_01034840()
+{
+    if (mIface90 != 0) {
+        mIface90->pv3(1);
+        if (mIface90 != 0) {
+            Iface* old = mIface90;
+            mIface90 = 0;
+            old->pv1();
+        }
+    }
+}
+
 // @ 0x01034950
 void Behavior::FUN_01034950(int mode, int unused)
 {
@@ -1249,6 +1301,337 @@ extern void  cSolarSystem_ActivateGraphics(int ss, int on);                 // 0
 struct RenderMgrApi_s01035900 { int Setup(int a, int b); };                 // 0x01034950
 struct Planet_s01035900 { int GetPlanetType(); };                           // 0x00c70880
 extern Planet_s01035900* FUN_01021260();                                    // 0x01021260
+
+// Declarations the functions below use (from _at_01030000.cpp).
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c70a20();  // 0x00c70a20
+};
+
+namespace SP {
+unsigned int GetTerraformPlanetType(float);
+}
+
+void* GetUniverseContext();
+
+// Declarations the functions below use (from _at_01030000.cpp).
+#define S01035000_VP1(n) virtual void n();
+
+#define S01035000_VP4(n) S01035000_VP1(n##a) S01035000_VP1(n##b) S01035000_VP1(n##c) S01035000_VP1(n##d)
+
+#define S01035000_VP16(n) S01035000_VP4(n##a) S01035000_VP4(n##b) S01035000_VP4(n##c) S01035000_VP4(n##d)
+
+struct Quaternion_s01035000 { float x, y, z, w; };
+
+struct Matrix3_s01035000
+{
+    float m[9];
+    Matrix3_s01035000(const Matrix3_s01035000& other);            // 0x0041cb40 (out of line copy)
+    Matrix3_s01035000() {}
+    Matrix3_s01035000& operator=(const Matrix3_s01035000& o) { for (int i = 0; i < 9; i++) m[i] = o.m[i]; return *this; }
+};
+
+extern Vector3 gZeroVector_s01035000;
+
+extern Matrix3_s01035000 gIdentityMatrix_s01035000;
+
+extern const float kCameraFarPlane_s01035000;
+
+struct Transform_s01035000
+{
+    uint16_t mnFlags;
+    int16_t  mnCount;
+    Vector3  mOffset;
+    float    mfScale;
+    Matrix3_s01035000 mRotation;
+    Transform_s01035000();                                        // 0x00409930 (out of line)
+    void Reset();                                                 // 0x005aa530
+    explicit Transform_s01035000(int)
+        : mnFlags(0), mnCount(0), mfScale(1.0f), mRotation(gIdentityMatrix_s01035000)
+    {
+        mOffset.x = gZeroVector_s01035000.x;
+        mOffset.y = gZeroVector_s01035000.y;
+        mOffset.z = gZeroVector_s01035000.z;
+    }
+    void SetRotation(const Matrix3_s01035000& r) { mRotation = r; mnFlags |= 2; mnCount++; }
+    void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= 4; mnCount++; }
+};
+
+struct cViewer_s01035000
+{
+    char pad[0x174];
+    void Copy(const cViewer_s01035000* src, int a, int b);         // 0x007c50b0
+    void GetViewTransform(Transform_s01035000* out);               // 0x007c40f0
+    void SetNearPlane(float n);                                    // 0x007c4ba0
+    void SetFarPlane(float f);                                     // 0x007c4bc0
+    void SetCameraTransform(const Transform_s01035000* t);         // 0x007c4d00
+    void SetViewAngle(float a);                                    // 0x007c5350
+    void SetRenderMode(int mode);                                  // 0x007c3c50
+    float GetNearPlane();                                          // 0x007c3c90
+    float GetFarPlane();                                           // 0x007c3ca0
+};
+
+struct RenderStatistics_s01035000;
+
+struct ILayer_s01035000
+{
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~ILayer_s01035000();
+    virtual void DrawLayer(int flags, int layerIndex, cViewer_s01035000** viewers, RenderStatistics_s01035000* stats); // +0x0c
+};
+
+struct Bits64_s01035000 { uint32_t w[2]; Bits64_s01035000() { w[0] = 0; w[1] = 0; } };
+
+struct IModelWorld_s01035000
+{
+    S01035000_VP16(p0) S01035000_VP16(p1) S01035000_VP16(p2) S01035000_VP16(p3)
+    S01035000_VP4(q0) S01035000_VP1(r0) S01035000_VP1(r1) S01035000_VP1(r2)       // slots 0..70
+    virtual void SetRenderGroups(Bits64_s01035000* a, Bits64_s01035000* b, int drawSet); // +0x11c
+    virtual void GetRenderGroups(Bits64_s01035000* a, Bits64_s01035000* b, int drawSet); // +0x120
+    S01035000_VP4(s0) S01035000_VP1(t0)                                          // slots 73..77
+    virtual bool GetActive();                                                   // +0x138
+    virtual ILayer_s01035000* AsLayer();                                        // +0x13c
+};
+
+struct IWorldManager_s01035000
+{
+    S01035000_VP16(a0) S01035000_VP4(b0) S01035000_VP4(b1) S01035000_VP4(b2)     // slots 0..27
+    virtual IModelWorld_s01035000* GetModelWorld();                              // +0x70
+};
+
+struct ILayerProvider_s01035000
+{
+    S01035000_VP16(a0) S01035000_VP16(a1) S01035000_VP4(a2) S01035000_VP4(a3)    // slots 0..39
+    virtual ILayer_s01035000* GetLayer();                                        // +0xa0
+};
+
+struct LayerTable_s01035000
+{
+    char pad[0xa0];
+    ILayerProvider_s01035000* mpLayer0;                                          // +0xa0
+    char pad2[4];
+    ILayerProvider_s01035000* mpLayer1;                                          // +0xa8
+    char pad3[8];
+    ILayerProvider_s01035000* mpLayer2;                                          // +0xb4
+};
+
+struct IPlanet_s01035000
+{
+    S01035000_VP4(a0) S01035000_VP4(a1) S01035000_VP1(a2) S01035000_VP1(a3) S01035000_VP1(a4) // slots 0..10
+    virtual Vector3* GetPosition();                                              // +0x2c
+    virtual Quaternion_s01035000* GetOrientation();                              // +0x30
+};
+
+IWorldManager_s01035000* GetWorldManager();
+
+LayerTable_s01035000* GetLayerTable();
+
+IModelWorld_s01035000* GonzagoModelWorld();
+
+Vector3* RotateByQuaternion(Vector3* out, const Vector3* v, const Quaternion_s01035000* q);
+
+Matrix3_s01035000* Matrix3FromQuaternion(Matrix3_s01035000* out, const Quaternion_s01035000* q);
+
+extern bool gDebugDrawGonzago;
+
+extern bool gDebugDrawModelWorld;
+
+extern bool gDebugDrawLayer12;
+
+extern bool gDebugDrawPlanetWorld;
+
+struct cSpaceRenderLayer_s01035000 : ILayer_s01035000
+{
+    cViewer_s01035000 mViewer0;                                                  // +0x004
+    cViewer_s01035000 mViewer1;                                                  // +0x178
+    cViewer_s01035000 mViewer2;                                                  // +0x2ec
+    float mNearPlane;                                                            // +0x460
+    float mFarPlane;                                                             // +0x464
+    float mViewAngle;                                                            // +0x468
+    void DrawLayer(int flags, int layerIndex, cViewer_s01035000** viewers, RenderStatistics_s01035000* stats);  // 0x01035000
+};
+
+// @ 0x01035000
+void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s01035000** viewers, RenderStatistics_s01035000* stats)
+{
+    IPlanet_s01035000* planet = (IPlanet_s01035000*)cSPLivingUniverse_GetActivePlanet();
+    int context = (int)GetUniverseContext();
+
+    if (context == 0)
+    {
+        if (layerIndex == 5)
+        {
+            cViewer_s01035000* viewer = viewers[0];
+            Transform_s01035000 xf(0);
+            viewer->GetViewTransform(&xf);
+
+            Vector3 p;
+            p.x = xf.mOffset.x * 0.01f;
+            p.y = xf.mOffset.y * 0.01f;
+            p.z = xf.mOffset.z * 0.01f;
+            Vector3 rotated;
+            const Vector3* r = RotateByQuaternion(&rotated, &p, planet->GetOrientation());
+            const Vector3* pos = planet->GetPosition();
+            p.x = pos->x + r->x;
+            p.y = pos->y + r->y;
+            p.z = pos->z + r->z;
+
+            Matrix3_s01035000 mbuf;
+            const Matrix3_s01035000* m = Matrix3FromQuaternion(&mbuf, planet->GetOrientation());
+            const float* a = xf.mRotation.m;
+            const float* b = m->m;
+            Matrix3_s01035000 rot;
+            rot.m[0] = (a[0] * b[0] + a[1] * b[3]) + a[2] * b[6];
+            rot.m[1] = (a[0] * b[1] + a[1] * b[4]) + a[2] * b[7];
+            rot.m[2] = (a[0] * b[2] + a[1] * b[5]) + a[2] * b[8];
+            rot.m[3] = (a[3] * b[0] + a[4] * b[3]) + a[5] * b[6];
+            rot.m[4] = (a[3] * b[1] + a[4] * b[4]) + a[5] * b[7];
+            rot.m[5] = (a[3] * b[2] + a[4] * b[5]) + a[5] * b[8];
+            rot.m[6] = (a[6] * b[0] + a[7] * b[3]) + a[8] * b[6];
+            rot.m[7] = (a[6] * b[1] + a[7] * b[4]) + a[8] * b[7];
+            rot.m[8] = (a[6] * b[2] + a[7] * b[5]) + a[8] * b[8];
+
+            Transform_s01035000 xf2(0);
+            xf2.SetRotation(rot);
+            xf2.SetOffset(p);
+
+            mViewer0.Copy(viewer, 0, 0);
+            mViewer0.SetFarPlane(kCameraFarPlane_s01035000);
+            mViewer0.SetCameraTransform(&xf2);
+
+            cViewer_s01035000* out[4];
+            out[0] = &mViewer0;
+            out[1] = viewers[1];
+            out[2] = viewers[2];
+            out[3] = viewers[3];
+
+            IModelWorld_s01035000* world = GetWorldManager()->GetModelWorld();
+            if (world && world->GetActive())
+                world->AsLayer()->DrawLayer(flags, 5, out, stats);
+            GetLayerTable()->mpLayer0->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+            viewer->SetRenderMode(6);
+            return;
+        }
+        if (layerIndex == 0xd)
+        {
+            GonzagoModelWorld()->AsLayer()->DrawLayer(flags, 0xd, viewers, stats);
+            return;
+        }
+    }
+    else if (context == 1 && layerIndex == 0xd)
+    {
+        IModelWorld_s01035000* world = GetWorldManager()->GetModelWorld();
+        if (world && world->GetActive() && gDebugDrawModelWorld)
+        {
+            Bits64_s01035000 groupsA, groupsB;
+            world->GetRenderGroups(&groupsA, &groupsB, 6);
+            world->SetRenderGroups(&groupsA, &groupsB, 6);
+            world->AsLayer()->DrawLayer(flags | 6, 0xd, viewers, stats);
+            world->SetRenderGroups(&groupsA, &groupsB, 6);
+        }
+        if (gDebugDrawGonzago)
+            GonzagoModelWorld()->AsLayer()->DrawLayer(flags, 0xd, viewers, stats);
+        if (gDebugDrawLayer12)
+            GetLayerTable()->mpLayer0->GetLayer()->DrawLayer(flags, 0x12, viewers, stats);
+        if (world && world->GetActive() && gDebugDrawPlanetWorld)
+        {
+            IModelWorld_s01035000* world2 = GetWorldManager()->GetModelWorld();
+            Bits64_s01035000 groupsA, groupsB;
+            world2->GetRenderGroups(&groupsA, &groupsB, 6);
+            world2->SetRenderGroups(&groupsA, &groupsB, 6);
+            world2->AsLayer()->DrawLayer(flags | 6, 0xd, viewers, stats);
+            world2->SetRenderGroups(&groupsA, &groupsB, 6);
+        }
+        return;
+    }
+
+    if (layerIndex == 4)
+    {
+        if (flags & 0x1000000)
+            return;
+        cViewer_s01035000* viewer = viewers[0];
+        viewer->GetFarPlane();
+        viewer->GetNearPlane();
+        Transform_s01035000 xf;
+        xf.Reset();
+        viewer->GetViewTransform(&xf);
+        float fade = (2190.0f - (sqrtf(xf.mOffset.x * xf.mOffset.x + xf.mOffset.y * xf.mOffset.y
+                                       + xf.mOffset.z * xf.mOffset.z) - 10.0f)) * 0.000456621f;
+        fade = SseClamp(fade, 0.0f, 1.0f);
+        float angle = mViewAngle;
+        mViewer1.Copy(viewer, 0, 0);
+        mViewer1.SetNearPlane(mNearPlane);
+        mViewer1.SetFarPlane(mFarPlane);
+        mViewer1.SetCameraTransform(&xf);
+        mViewer1.SetViewAngle(angle);
+
+        cViewer_s01035000* out[4];
+        out[0] = &mViewer1;
+        out[1] = viewers[1];
+        out[2] = viewers[2];
+        out[3] = viewers[3];
+        GetLayerTable()->mpLayer1->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+        return;
+    }
+
+    if (layerIndex == 0xd)
+    {
+        GonzagoModelWorld()->AsLayer()->DrawLayer(flags, 0xd, viewers, stats);
+        return;
+    }
+    if (layerIndex != 6)
+        return;
+    if (context != 0)
+        return;
+
+    mViewer2.Copy(viewers[0], 0, 0);
+    cViewer_s01035000* out[4];
+    out[0] = &mViewer2;
+    out[1] = viewers[1];
+    out[2] = viewers[2];
+    out[3] = viewers[3];
+    GetLayerTable()->mpLayer2->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+}
+
+struct TObj : Behavior {                        // caller spelling in SPGonzago/SPUISpace.cpp
+    void   F_01034880();                        // 0x01034880
+};
+
+// @ 0x01034880
+void TObj::F_01034880()
+{
+    if (FUN_01021260() == 0) {
+        return;
+    }
+    if (GetUniverseContext() != 0) {
+        return;
+    }
+    if (SP::GetTerraformPlanetType(((::VPlanet*)FUN_01021260())->FUN_00c70a20()) == 4) {
+        mIface60->pv3(1);
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
+            if (mIface68->pv4()) {
+                return;
+            }
+            mIface68->pv2(0);
+            return;
+        }
+        if (mIface64->pv4()) {
+            return;
+        }
+        mIface64->pv2(0);
+        return;
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        mIface68->pv3(1);
+    } else {
+        mIface64->pv3(1);
+    }
+    if (mIface60->pv4()) {
+        return;
+    }
+    mIface60->pv2(0);
+}
+
 extern int   FUN_01021080();                                                // 0x01021080 (GetUniverseContext)
 struct SimPlanetX_s01035900 { int GetNameRow(bool a); };                    // 0x00c707f0 (ret 4)
 extern int   SP_GetCurrentGameMode();                                       // 0x00b5b800

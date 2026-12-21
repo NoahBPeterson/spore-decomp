@@ -440,6 +440,59 @@ void ConstraintVectorDestroy(void* self)
     (void)self;
 }
 
+// Declarations the functions below use (from _at_004e0000.cpp).
+namespace mig_s004e17e0 {
+extern "C" int __cdecl FUN_0042dee0(...);
+}
+
+namespace mig_s004e17e0 {
+extern "C" void __cdecl FUN_004e3d90(...);
+}
+
+namespace mig_s004e17e0 {
+extern "C" void __cdecl FUN_00f47380(...);
+}
+
+namespace mig_s004e17e0 {
+struct Fr0_004e17e0 {
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int dead0[11];
+    int v_l12;
+    int v_l8;
+};
+}
+
+namespace mig_s004e17e0 {
+struct D_004e17e0 { void FUN_004e17e0(int a4); };
+}
+
+namespace mig_s004e17e0 {
+// @ 0x004e17e0
+void D_004e17e0::FUN_004e17e0(int a4)
+{
+    Fr0_004e17e0 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36)) {
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 36), (unsigned int)0, (unsigned int)0) : 0);
+        FUN_004e3d90((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        fb.v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 36);
+        fb.v_l64 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l64 != 0) {
+            if ((int)*(int*)((char*)fb.v_l64 - 4) != 0) {
+                fb.v_l60 = fb.v_l64;
+                FUN_00f47380((unsigned int)fb.v_l60);
+            }
+        }
+        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 36);
+        *(int*)(char*)(int)this = fb.v_l12;
+        *(int*)((char*)(int)this + 4) = fb.v_l8 * 36 + fb.v_l12;
+        *(int*)((char*)(int)this + 8) = (int)(int)(a4 * 36 + (int)*(int*)(char*)(int)this);
+    }
+    return;
+}
+}
+
 // @ 0x00e82520
 unsigned FUN_00e82520(float a, float b)
 {

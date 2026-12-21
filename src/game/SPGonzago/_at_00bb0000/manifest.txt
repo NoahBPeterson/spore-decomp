@@ -11,9 +11,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarRecord_IsOwnedByPlayer@n00bb9950@@YA_NXZ  00bb9b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?HasRare@cStarRecord@n00bb9950@@QAEHXZ  00bb9c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?HasPlanetObjectFlag_10@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?HasPlanetObjectFlag_09Tech2@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?EnsureName@cStarRecord@n00bb9950@@QAEPAUString16@2@XZ  00bb9de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?StarRecord_GetTerrainScript@n00bb9950@@YAII@Z  00bb9e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?HasMonolith@cStarRecord@n00bb9950@@QAEHXZ  00bb9fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?NeedsBioProtect@cPlanetRecord_s00bb9950@n00bb9950@@QAEHXZ  00bba100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?Dtor@cStarRecord@n00bb9950@@QAEXXZ  00bba220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
