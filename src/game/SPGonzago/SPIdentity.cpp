@@ -25,6 +25,7 @@ extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocat
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+#include "types.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -345,6 +346,19 @@ int gColorAttributeId;                     // cached colour attribute id
 // @ 0x00688760
 PairUW::PairUW(const unsigned* k, const WStr& src)
 : key(*k), str(src) {}
+
+// @ 0x00688830
+extern "C" bool GetDirString(unsigned key, WStr* out) throw(...) {
+  void* it;
+  g_dirMap.Find(&it, &key);
+  if (it != (char*)&g_dirMap + 4) {
+    WStr* v = (WStr*)((char*)it + 0x14);
+    if (v != out)
+      out->Assign((const wchar_t*)v->mpBegin, (const wchar_t*)v->mpEnd);
+    return true;
+  }
+  return false;
+}
 
 // @ 0x00688ad0
 WStr* DirMap::OpBr(const unsigned* key)
