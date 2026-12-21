@@ -79,6 +79,10 @@ struct AudioProcessContext {
     f32   mfResampleGain;             // +0x30028
     u8    mbChannelCount;             // +0x3002C
 };
+struct AudioFormat {
+    char pad0[0x0C];
+    f32  mfSampleRate; // +0x0C
+};
 struct PeakingIir2 {
     char pad0[0x21];
     u8   mbChannelCount;    // +0x21
@@ -251,6 +255,73 @@ void PeakingIir2::CalculateFilterCoefficients(f32 omega, f32 gain, f32 q)
     mfB0 = (1.0f + (A * sOver2Q)) * k;
     mfB1 = k * (c * -2.0f);
     mfB2 = (1.0f - (A * sOver2Q)) * k;
+}
+
+__declspec(noinline) void __fastcall ClearIirState(f32* state, int /*edx*/);
+void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f32* coef);
+
+// @ 0x0114ef10
+int __cdecl PeakingIir2Process(PeakingIir2* self, AudioProcessContext* ctx)
+{
+    const f32 KF_TWO_PI = 6.2831855f;
+    const f32 KF_OMEGA_HI = 3.1384511f;
+    const f32 KF_OMEGA_LO = 0.003141593f;
+    const f32 KF_Q_MIN = 0.2f;
+    const f32 KF_Q_MAX = 20.0f;
+
+    // The coefficient builder (0x114ee60) uses xmm6/xmm5 as scratch, so omega has to live in
+    // memory across that call (the original spills it to a frame slot and keeps it in xmm7).
+    volatile f32 omega = (self->mfCutoffFreq / ((AudioFormat*)ctx->mpFormat)->mfSampleRate) * KF_TWO_PI;
+    if (omega < KF_OMEGA_LO)
+        omega = KF_OMEGA_LO;
+    if (omega > KF_OMEGA_HI)
+        omega = KF_OMEGA_HI;
+
+    const f32 gain = self->mfGain;
+
+    if (gain == 1.0f)
+    {
+        if (self->mbActive == 1)
+        {
+            for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
+                ClearIirState(self->mState[ch], 0);
+            self->mbActive = 0;
+        }
+        self->mfLastGain = self->mfGain;
+        self->mfLastOmega = omega;
+        self->mfLastQ = self->mfQ;
+        return 1;
+    }
+
+    if (!self->mbActive)
+        self->mbActive = 1;
+
+    if (self->mfQ < KF_Q_MIN)
+        self->mfQ = KF_Q_MIN;
+    else if (self->mfQ > KF_Q_MAX)
+        self->mfQ = KF_Q_MAX;
+
+    if (omega != self->mfLastOmega || gain != self->mfLastGain || self->mfQ != self->mfLastQ)
+    {
+        self->CalculateFilterCoefficients(omega, gain, self->mfQ);
+        self->mfLastOmega = omega;
+        self->mfLastGain = self->mfGain;
+        self->mfLastQ = self->mfQ;
+    }
+
+    AudioChannelBuffer* src = ctx->mpSrcBuffer;
+    AudioChannelBuffer* dst = ctx->mpDstBuffer;
+    for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
+        Iir2Filter(self->mState[ch], 0,
+                   dst->mpSamples + dst->muStride * ch,
+                   src->mpSamples + src->muStride * ch,
+                   &self->mfA1);
+
+    AudioChannelBuffer* dst2 = ctx->mpDstBuffer;
+    AudioChannelBuffer* src2 = ctx->mpSrcBuffer;
+    ctx->mpSrcBuffer = dst2;
+    ctx->mpDstBuffer = src2;
+    return 1;
 }
 
 // @ 0x0114f100

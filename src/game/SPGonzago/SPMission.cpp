@@ -3632,6 +3632,37 @@ extern AttrSlot cPlanetClue_sAttributes[3]; // 0x01574d38
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cMission_sAttributes[IDX] = a; }
 #define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
 
+// @ 0x0133ba60
+void InitMissionAttributes_s0133ba60()
+{
+    ADD(0,  "mMissionID", 0x03851967, 0x78, UINT_ATTR(UInt_mMissionID))
+    ADD(1,  "mDuration", 0x13851968, 0x80, UINT_ATTR(UInt_mDuration))
+    ADD(2,  "mElapsedTimeMS", 0x03851968, 0x7c, UINT_ATTR(UInt_mElapsedTimeMS))
+    ADD(3,  "mState", 0x03851969, 0x84, INT_ATTR)
+    ADD(4,  "mOwnerEmpireID", 0x0385196a, 0x8c, UINT_ATTR(UInt_mOwnerEmpireID))
+    ADD(5,  "mpSourcePlanet", 0x0385196b, 0x9c, PTR_ATTR(cPlanet, Read_00c3b930, Write_00bdd350, Validate_00b6f550))
+    ADD(6,  "mpTargetPlanet", 0x0385196c, 0x1e8, PTR_ATTR(cPlanet, Read_00c3b930, Write_00bdd350, Validate_00b6f550))
+    ADD(7,  "mRewardMoney", 0x0385196d, 0xa0, FLOAT_ATTR)
+    ADD(8,  "mRewardToolID", 0x0385196e, 0xa4, KEY_ATTR)
+    ADD(9,  "mTargetAnimalSpeciesKey", 0x03f6ad2c, 0x170, KEY_ATTR)
+    ADD(10, "mStarClue", 0x03851972, 0xc4, PTR_ATTR(cStarClue, Read_00c4a960, Write_00c47660, Validate_00c45100))
+    ADD(11, "mPlanetClue", 0x03851973, 0xf4, PTR_ATTR(cPlanetClue, Read_00c463f0, Write_00c46430, Validate_00c45120))
+    ADD(12, "mStarMapIconEffectID", 0x03851974, 0x100, UINT_ATTR(UInt_mStarMapIconEffectID))
+    ADD(13, "mUnlockToolIDList", 0x03851977, 0x11c, IDLIST_ATTR)
+    ADD(14, "mTargetEmpireID", 0x03851978, 0x94, UINT_ATTR(UInt_mTargetEmpireID))
+    ADD(15, "mProgressEventID", 0x03978791, 0x148, UINT_ATTR(UInt_mProgressEventID))
+    ADD(16, "mGiveOnAcceptAnimalIDs", 0x03f6b0d8, 0x1a8, IDLIST_ATTR)
+    ADD(17, "mGiveOnAcceptPlantIDs", 0x03f6b0de, 0x1bc, IDLIST_ATTR)
+    ADD(18, "mGiveOnAcceptToolIDs", 0x03f6b0df, 0x194, IDLIST_ATTR)
+    ADD(19, "mGiveOnAcceptMoney", 0x03f6b0e0, 0x190, INT_ATTR)
+    ADD(20, "mFlags", 0x03f6b0e1, 0x130, PTR_ATTR(MissionFlags, Read_00b00430, Write_00b02570, AlwaysValid<MissionFlags>))
+    ADD(21, "mpParentMission", 0x03f6b0e2, 0x17c, PTR_ATTR(cMission, Read_00ae97b0, Write_00bca960, Validate_00b6f550))
+    ADD(22, "mSystemsShutdown", 0x03f6b0e3, 0x88, BOOL_ATTR)
+    ADD(23, "mAcceptCost", 0x03f6b0e4, 0x184, INT_ATTR)
+    ADD(24, "mToolCost", 0x03f6b0e5, 0x188, INT_ATTR)
+    ADD(25, "mpGalaxyCommEvent", 0x0679f2f3, 0x1e4, PTR_ATTR(cGalaxyCommEvent, Read_00ae9dd0, Write_00bca960, Validate_00b6f550))
+}
+
 // @ 0x0133c5a0
 void InitPlanetClueAttributes()
 {

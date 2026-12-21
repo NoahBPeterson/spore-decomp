@@ -3381,7 +3381,7 @@ struct Vec12 {
 struct VecRec84 { char* b; char* e; char* cap; VecRec84& assign(const VecRec84& o); };
 struct IntVec { int* b; int* e; int* cap; void* mAlloc; void reserve(unsigned n, void** alloc); };
 struct T8 { unsigned lo; unsigned hi; };
-struct Vec8 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
+struct Vec8_s00a6a2f0 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
 struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
 struct RefVec_s00a6_a2f0 {
     RefObject_s00a6_a2f0** b; RefObject_s00a6_a2f0** e; RefObject_s00a6_a2f0** cap;
@@ -3713,7 +3713,7 @@ static __forceinline void Insert8(Word8Vec* v, Word8* position, unsigned n, cons
     }
 }
 // @ 0x00a6aaa0
-void Vec8::insert_n(T8* pos, unsigned count, const T8* value)
+void Vec8_s00a6a2f0::insert_n(T8* pos, unsigned count, const T8* value)
 {
     Insert8((Word8Vec*)this, (Word8*)pos, count, *(const Word8*)value);
 }
@@ -3878,6 +3878,21 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
     local.vec.DestroyRange((RefObject_s00a6_a2f0**)0, (RefObject_s00a6_a2f0**)0);
     e = b + n * 0x14;
     return this;
+}
+
+// @ 0x00a6b080
+void Vec8_s00a6a2f0::resize(unsigned n)
+{
+    unsigned have = (unsigned)(e - b);
+    if (n > have) {
+        unsigned long long zero = 0;
+        insert_n(e, n - have, (const T8*)&zero);
+    } else {
+        T8* first = b + n;
+        T8* last = e;
+        SporeMemcpy(first, last, (unsigned)((char*)e - (char*)last));
+        e -= last - first;
+    }
 }
 
 // @ 0x00a6b290

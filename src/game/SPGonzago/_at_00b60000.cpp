@@ -3924,6 +3924,88 @@ hkBoxShape_s00b63e30* __cdecl FUN_00b63e30(const hkBoxShape_s00b63e30* src, floa
     return box->construct(half, src->m_radius);
 }
 
+// @ 0x00b63eb0
+// The hull shape builder registered by GetShapeBuilderMap: builds the owner's child collection through
+// BuildShapeFromSource, compiles a MOPP code for it with the default fit tolerances and wraps both in a new
+// hkMoppBvTreeShape; the builder's own references to the collection and the code are released before the tree shape
+// is returned (0 if no collection).
+__declspec(noinline) int BuildShapeFromSource(void* owner, float scale, IShapeSource* source);   // 0x00b649b0 (called, not inlined, by retail)
+
+struct __declspec(align(16)) hkVector4_s00b63eb0 { float x, y, z, w; };
+
+class hkReferencedObject_s00b63eb0 {
+public:
+    virtual ~hkReferencedObject_s00b63eb0() {}                               // slot 0 (scalar deleting)
+    unsigned short m_memSizeAndFlags;                                        // +0x04
+    short m_referenceCount;                                                  // +0x06
+    __forceinline void removeReference()
+    {
+        if (m_memSizeAndFlags != 0) {
+            --m_referenceCount;
+            if (m_referenceCount == 0)
+                delete this;
+        }
+    }
+};
+
+class hkShape_s00b63eb0 : public hkReferencedObject_s00b63eb0 {
+public:
+    void* operator new(size_t nbytes)
+    {
+        hkReferencedObject_s00b63eb0* b = (hkReferencedObject_s00b63eb0*)g_hkMemoryInstance->alloc((int)nbytes, 0x24);
+        b->m_memSizeAndFlags = (unsigned short)nbytes;
+        return b;
+    }
+    void operator delete(void*) {}
+};
+
+class hkShapeCollection_s00b63eb0 : public hkShape_s00b63eb0 {};
+class hkMoppCode_s00b63eb0 : public hkReferencedObject_s00b63eb0 {};
+
+class hkMoppFitToleranceRequirements_s00b63eb0 : public hkReferencedObject_s00b63eb0 {
+public:
+    hkMoppFitToleranceRequirements_s00b63eb0();                              // 0x010cbf00
+    hkVector4_s00b63eb0 m_absoluteFitToleranceOfAxisAlignedTriangles;       // +0x10
+    float m_relativeFitToleranceOfInternalNodes;                             // +0x20
+    float m_absoluteFitToleranceOfInternalNodes;                             // +0x24
+    float m_absoluteFitToleranceOfTriangles;                                 // +0x28
+    bool m_useShapeKeys;                                                     // +0x2c
+    bool m_enablePrimitiveSplitting;                                         // +0x2d
+};
+
+class hkMoppUtility_s00b63eb0 {
+public:
+    static hkMoppCode_s00b63eb0* buildCode(const hkShapeCollection_s00b63eb0* shapeCollection,
+                                           const hkMoppFitToleranceRequirements_s00b63eb0& mfr); // 0x010cbd40
+};
+
+class hkMoppBvTreeShape_s00b63eb0 : public hkShape_s00b63eb0 {
+public:
+    hkMoppBvTreeShape_s00b63eb0(const hkShapeCollection_s00b63eb0* collection, const hkMoppCode_s00b63eb0* code);   // 0x010c8130
+    uint8_t pad_08[0x14 - 0x08];
+};
+
+// The builders receive the shape owner; the shape to build is keyed by the object at +0x0c.
+struct ShapeOwner {
+    uint8_t pad_00[0x0c];
+    void* mpShapeKeyOwner;                                                   // +0x0c
+};
+
+int BuildMoppTreeShape(ShapeOwner* owner, float scale, IShapeSource* source)
+{
+    void* keyOwner = owner->mpShapeKeyOwner;
+    hkShapeCollection_s00b63eb0* collection = (hkShapeCollection_s00b63eb0*)BuildShapeFromSource(keyOwner, scale, source);
+    if (collection) {
+        hkMoppFitToleranceRequirements_s00b63eb0 requirements;
+        hkMoppCode_s00b63eb0* code = hkMoppUtility_s00b63eb0::buildCode(collection, requirements);
+        hkMoppBvTreeShape_s00b63eb0* shape = new hkMoppBvTreeShape_s00b63eb0(collection, code);
+        collection->removeReference();
+        code->removeReference();
+        return (int)shape;
+    }
+    return 0;
+}
+
 // @ 0x00b63f70
 int __cdecl FUN_00b63f70(int base, int n)
 {

@@ -160,22 +160,37 @@ bool Ctx::FUN_0113bc60()
     return ok;
 }
 
-// 0x0113bcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113bcf0/s0113bcf0.cpp
-uint32_t FUN_0113bcf0(uint32_t* rec)
+// @ 0x0113bcf0
+// Lifted from retail's machine code (match/slices/s0113bcf0): the start-playback record handler.
+struct C_0113bc60 { void FUN_0113bc60(); };
+
+extern "C" int __cdecl FUN_0113bcf0(int a4)
 {
-    uint8_t* self = (uint8_t*)rec[1];
-    W(self, 0x148) = 0;
-    B(self, 0x154) = (uint8_t)(int)F(rec, 8);
-    F(self, 0x14c) = F(rec, 0xc);
-    B(self, 0x153) = (uint8_t)(int)F(rec, 0x10);
-    uint8_t* q = (uint8_t*)P(self, 0x48);
-    B(self, 0x152) = 1;
-    W(q, 0) = 0;
-    B(q, 4) = B(self, 0x154);
-    uint8_t st = B(self, 0x152);
-    if (st == 4 || st == 0)
-        ((Ctx*)self)->FUN_0113bc60();
-    return 0x14;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    unsigned char t1005;
+    int t1006;
+    int t1010;
+    t1001 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    *(int*)((char*)(t1001) + 328) = (int)((int)0);
+    t1002 = (int)(*(float*)((char*)((int)(a4)) + 8));
+    *(unsigned char*)((char*)(t1001) + 340) = (unsigned char)((unsigned char)(t1002));
+    *(float*)((char*)(t1001) + 332) = (float)(*(float*)((char*)((int)(a4)) + 12));
+    t1003 = (int)(*(float*)((char*)((int)(a4)) + 16));
+    *(unsigned char*)((char*)(t1001) + 339) = (unsigned char)((unsigned char)(t1003));
+    t1004 = (int)(*(int*)((char*)(t1001) + 72));
+    *(unsigned char*)((char*)(t1001) + 338) = (unsigned char)((int)1);
+    *(int*)((char*)(t1004)) = (int)((int)0);
+    t1005 = (unsigned char)(*(unsigned char*)((char*)(t1001) + 340));
+    *(unsigned char*)((char*)(t1004) + 4) = (unsigned char)(t1005);
+    t1006 = (int)(*(unsigned char*)((char*)(t1001) + 338));
+    if (t1006 == (int)4 || t1006 == (int)0) {
+        ((C_0113bc60*)(t1001))->FUN_0113bc60();
+    }
+    t1010 = (int)((int)20);
+    return (int)(t1010);
 }
 
 // @ 0x0113bd60

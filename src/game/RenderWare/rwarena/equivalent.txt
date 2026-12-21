@@ -1,0 +1,4 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/RenderWare/rwarena.cpp  ?Serialize@RefixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUArenaDictEntry_s011e2b30@234@@Z  011e2e40  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e3e10@ArenaOwner@@QAEHH@Z  011e3e10  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e3ed0@ArenaOwner@@QAEXH@Z  011e3ed0  /vc71 /O2 /MD /Gy /TP

@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?Execute@cTextureCheat@texture_cheat_s00b60110@@QAEXPAVcArguments@ArgScript@EA@@@Z  00b60c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b634d0@@YA_NXZ  00b634d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b63880@@YAXXZ  00b63880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?BuildMoppTreeShape@@YAHPAUShapeOwner@@MPAUIShapeSource@@@Z  00b63eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

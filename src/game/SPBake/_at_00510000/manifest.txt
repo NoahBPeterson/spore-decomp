@@ -28,3 +28,6 @@
 ../src/game/SPBake/_at_00510000.cpp  ??0Bitmap@@QAE@HHH@Z  0051d690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??0PaintSystemObj@@QAE@XZ  0051e180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?Sample@Sampler@@QAEXMPAUSrcA@@HHPAUS6@@PAUOutB@@@Z  0051d720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?FUN_00515000@D_00515000@@QAEXH@Z  00515000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?RandomFloat@RandomOwner@@QAEMXZ  005169d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?SampleTable@@YAMPBMHM@Z  00516a20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
