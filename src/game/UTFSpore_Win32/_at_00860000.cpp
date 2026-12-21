@@ -322,7 +322,6 @@ struct png_struct_def {
     png_byte unknown_chunk[0x14];    // +0x26c..+0x27f (png_unknown_chunk)
 };
 typedef void (*png_free_ptr)(png_structp, png_voidp);
-extern "C" void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr) throw(...);
 // ---- items of slice s0086d090 end
 
 // @ 0x00864930
@@ -1396,19 +1395,4 @@ uint32_t crc32_little(uint32_t crc, const uint8_t* buf, uint32_t len)
     return ~c;
 }
 
-// @ 0x0086d710
-extern "C" void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr) throw(...)
-{
-   if (struct_ptr != 0)
-   {
-      if (free_fn != 0)
-      {
-         png_struct_def dummy_struct;
-         png_structp png_ptr = &dummy_struct;
-         png_ptr->mem_ptr = mem_ptr;
-         (*free_fn)(png_ptr, struct_ptr);
-         return;
-      }
-      free(struct_ptr);
-   }
-}
+

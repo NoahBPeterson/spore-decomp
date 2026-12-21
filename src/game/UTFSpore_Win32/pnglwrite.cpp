@@ -385,6 +385,23 @@ png_voidp png_create_struct_2(int type, png_malloc_ptr malloc_fn, png_voidp mem_
    return struct_ptr;
 }
 
+// @ 0x0086d710
+extern "C" void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr) throw(...)
+{
+   if (struct_ptr != 0)
+   {
+      if (free_fn != 0)
+      {
+         png_struct_def dummy_struct;
+         png_structp png_ptr = &dummy_struct;
+         png_ptr->mem_ptr = mem_ptr;
+         (*free_fn)(png_ptr, struct_ptr);
+         return;
+      }
+      free(struct_ptr);
+   }
+}
+
 // @ 0x0086d760
 extern "C" void __cdecl FUN_0086d760(int a4, int a8, int a12, int a16)
 {

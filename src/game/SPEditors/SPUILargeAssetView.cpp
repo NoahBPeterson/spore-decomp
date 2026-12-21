@@ -1668,7 +1668,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 void __fastcall FUN_0066ee50(void* self)
 { (void)self; }
 
-// @ 0x0066efe0
+// @ 0x0066efe0  InitLayout  (receiver = cSPUILayout* at this+0x18 holder)
 void __fastcall FUN_0066efe0(void* self, void* a)
 { (void)self; (void)a; }
 

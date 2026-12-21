@@ -1,4 +1,5 @@
 # source  symbol  va  flags
 ../src/game/cmn/voice.cpp  ?Release@Voice@core@audio@rw@@QAEXXZ  0112e950  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/voice.cpp  ?Voice_CreateInstance@@YAHH@Z  01133050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/voice.cpp  ?FUN_011330e0@@YA_NXZ  011330e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/voice.cpp  ?FUN_011330f0@@YAHXZ  011330f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

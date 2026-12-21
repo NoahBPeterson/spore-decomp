@@ -798,12 +798,6 @@ int __cdecl FUN_01133020(int a, int b)
 	return F_0113f1c0(b) + t * 4;
 }
 
-// @ 0x011330e0
-bool __cdecl FUN_011330e0(void)
-{
-	return (*(uint8_t*)&g_16e7c1c) == 1;
-}
-
 // @ 0x01133250
 void __cdecl FUN_01133250(void)
 {

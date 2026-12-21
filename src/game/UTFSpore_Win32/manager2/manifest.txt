@@ -10,6 +10,7 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCursor@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009580b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateDisplayListOrdering@RetailWindowMgr@@QAEXXZ  00958110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?DoModal@RetailWindowMgr@@QAEDPAVIWindowIface@@PAVModalCallbackIface@@@Z  00958500  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  @FUN_009587d0@12  009587d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowVisual@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00958820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCachedShade@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  00958860  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?InvalidateWindowCachedTransforms@RetailWindowMgr@@QAEXPAVRetailWindow@@@Z  009588c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
