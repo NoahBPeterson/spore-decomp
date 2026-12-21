@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c42350@@YIXPAUcRoad@@@Z  00c42350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?StartA@cMoveActor_s00c41f30@@QAEXPAUVec3_s00c41f30@@M@Z  00c41f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?StartB@cMoveActor_s00c41f30@@QAEDPAUVec3_s00c41f30@@MM@Z  00c41ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
