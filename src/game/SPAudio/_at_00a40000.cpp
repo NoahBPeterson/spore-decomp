@@ -1216,28 +1216,9 @@ struct t_object_s00a4f620 {
 extern "C" int g_167545c;                                            // 0x0167545c gOutletCount
 extern "C" void __cdecl FUN_00a49570(void* to, float f);              // 0x00a49570 outlet_float
 
-// @ 0x00a4f620
-extern "C" void __cdecl FUN_00a4f620(t_object_s00a4f620* x, float f)
-{
-    t_outlet_s00a4f620* o = x->mpOutlet;
-    if (++g_167545c < 1000) {
-        for (t_outconnect_s00a4f620* oc = o->o_connections; oc; oc = oc->oc_next) {
-            FUN_00a49570(oc->oc_to, f);
-        }
-    }
-    --g_167545c;
-}
-
 // callees shared by 0x00a4f7e0 and 0x00a4f840
 extern "C" void FUN_00a471a0(void*, void*, void*);   // 0x00a471a0 binbuf_add
 extern "C" void FUN_00a4d3e0(void*, void*);          // 0x00a4d3e0 glist_retext
-
-// @ 0x00a4f7e0
-void FUN_00a4f7e0(void* param1, void* param2, void* param3, void* param4, void* param5)
-{
-    FUN_00a471a0(*(void**)((char*)param1 + 8), param4, param5);
-    FUN_00a4d3e0(*(void**)((char*)param1 + 48), param1);
-}
 
 struct t_atom_s00a4f840 { int a_type; int a_w; int a_pad; };
 struct t_binbuf_s00a4f840;
@@ -1249,12 +1230,3 @@ struct t_text_s00a4f840 {
     t_glist_s00a4f840* te_glist;     // +0x30
 };
 
-// @ 0x00a4f840
-extern "C" void __cdecl FUN_00a4f840(t_text_s00a4f840* x)
-{
-    t_atom_s00a4f840 a;
-    a.a_type = 4;
-    a.a_w = 0;
-    FUN_00a471a0(x->te_binbuf, (void*)1, &a);
-    FUN_00a4d3e0(x->te_glist, x);
-}
