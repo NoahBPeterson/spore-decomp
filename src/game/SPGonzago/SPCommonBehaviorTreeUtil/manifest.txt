@@ -6,3 +6,9 @@
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9af20@@YAMPAD@Z  00d9af20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9af60@@YA_NPAUCreature_s00d9_af60@@PAX111PAI@Z  00d9af60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?AssignDefaultStimulus@@YA_NPAX0000PAUsStimulusAssignment@@PBUsStimulusRecord@@@Z  00d99830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?ReleaseStimulusAttributes@@YAXPAX0000PAUsStimulusAssignment@@@Z  00d99890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?GetStimulusCreature@@YAPAVcSPCreatureBase@@PAUcStimulusContext@@@Z  00d99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?DistanceBetweenBodies@@YAMPBV?$Vector3Template@M$0A@@fpu@math@rw@@M0M_N@Z  00d99a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?Func_00d9a960@@YA_NPAUObj_s00d9a960@@H@Z  00d9a960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a9c0@@YA_NPAX0@Z  00d9a9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9ae60@@YAMPAD@Z  00d9ae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

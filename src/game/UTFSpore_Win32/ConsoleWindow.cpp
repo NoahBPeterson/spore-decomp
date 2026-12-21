@@ -315,6 +315,16 @@ ConsoleScrollbarDrawable::ConsoleScrollbarDrawable()
   mpVtblDrawable = g_vtbl_ConsoleScrollbarDrawable_IDrawable;
 }
 
+// from _at_00960000.cpp (slice s00968da0); still defined there with external linkage
+extern float gComboAlpha;
+
+// @ 0x00969ae0
+void SetComboAlpha(float v)
+{
+    if (v >= 0.0f && v <= 1.0f)
+        gComboAlpha = v;
+}
+
 // @ 0x00969b10
 bool __stdcall GetComboSize(float* out, unsigned a, unsigned b)
 {

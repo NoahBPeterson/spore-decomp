@@ -251,7 +251,6 @@ void     glist_noselect(t_glist* g);                                        // 0
 void     guiconnect_notarget(void* c, void* target);                        // 0x00a4e780
 void     binbuf_free(void* b);                                              // 0x00a46c50
 void     freebytes(void* p, int n);                                         // 0x00a49650
-void     linetraverser_start(t_linetraverser* t, t_glist* g);               // 0x00a4a640
 void     obj_disconnect(void* a, void* b, void* c, void* d);                // 0x00a4a010
 void     canvas_reflecttitle(t_glist* g);                                   // 0x00a4a870
 void     canvas_pause(t_glist* g, float v);                                 // 0x00a4a6e0
@@ -444,6 +443,36 @@ extern "C" void* canvas_findtext(int* __restrict out, void* x) throw(...)
     return result;
 }
 
+// @ 0x00a4a600
+extern "C" t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g) throw(...)
+{
+    out->mHash = g->gl_nameHash;
+    out->mpName = g->gl_name;
+    return out;
+}
+
+// @ 0x00a4a620
+int glist_getindex(t_glist* g, void* which)
+{
+    int n = 0;
+    t_gobj* o = *(t_gobj**)((char*)g + 0x28);
+    while (o != 0 && o != which) {
+        o = o->g_next;
+        ++n;
+    }
+    return n;
+}
+
+// @ 0x00a4a640
+extern "C" inline void linetraverser_start(t_linetraverser* t, t_glist* g) throw(...)
+{
+    t->tr_obj = 0;
+    t->tr_canvas = g;
+    t->tr_connline = 0;
+    t->tr_nout = 0;
+    t->tr_walked = 0;
+}
+
 // @ 0x00a4a660
 void canvas_loadbang(t_glist* g)
 {
@@ -496,6 +525,12 @@ void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
         return;
     }
     canvas_setgraph(g, atom_getint_at(6, argc, argv));
+}
+
+// @ 0x00a4a800
+int glist_isgraph(t_glist* g)
+{
+    return (int)((*(unsigned*)((char*)g + 0x78) >> 8) & 1);
 }
 
 // @ 0x00a4a810
@@ -621,6 +656,43 @@ void canvas_create_editor(t_glist* g, int flag)
     }
 }
 
+// @ 0x00a4ab40
+inline int glist_isvisible(t_glist* g)
+{
+    if ((*(unsigned char*)((char*)g + 0x78) & 8) == 0) {
+        int c = (int)glist_getcanvas(g);
+        if ((*(unsigned char*)((char*)c + 0x78) & 2) != 0)
+            return 1;
+    }
+    return 0;
+}
+
+// @ 0x00a4ab70
+inline int glist_istoplevel(t_glist* g)
+{
+    unsigned f = *(unsigned*)((char*)g + 0x78);
+    if ((f & 1) == 0 && (f & 0x100) != 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a4ab90
+extern "C" inline void* canvas_gettext(t_glist* g) throw(...)
+{
+    while (*(void**)((char*)g + 0x74) == 0)
+        g = *(t_glist**)((char*)g + 0x2c);
+    return *(void**)((char*)g + 0x6c);
+}
+
+// Taking the addresses at run time forces cl to emit the COMDAT copies of these inline functions (no callers here).
+void eapd_force_inline_emission()
+{
+    void* a = (void*)&glist_isvisible;
+    void* b = (void*)&glist_istoplevel;
+    void* c = (void*)&canvas_gettext;
+    (void)a; (void)b; (void)c;
+}
+
 // @ 0x00a4abb0
 void canvas_free(t_glist* g)
 {
@@ -671,6 +743,12 @@ void canvas_pop(t_glist* g)
     g->gl_flags &= 0xfffffff7u;
     EapdCallbackManager* manager = FUN_00a67ce0();
     g->gl_bind = manager->NewEntryNode(g, (void (*)())canvas_loadbanghandler);
+}
+
+// @ 0x00a4ad50
+extern "C" int canvas_isopen(t_glist* g) throw(...)
+{
+    return *(int*)((char*)g + 0x74) != 0;
 }
 
 // @ 0x00a4ad60
@@ -776,15 +854,6 @@ void* linetraverser_next(t_linetraverser* t)
         t->tr_ly3 = 0; t->tr_lx3 = 0; t->tr_ly4 = 0; t->tr_lx4 = 0;
     }
     return conn;
-}
-
-void linetraverser_start(t_linetraverser* t, t_glist* g)
-{
-    t->tr_obj = 0;
-    t->tr_canvas = g;
-    t->tr_connline = 0;
-    t->tr_nout = 0;
-    t->tr_walked = 0;
 }
 
 // @ 0x00a4b140

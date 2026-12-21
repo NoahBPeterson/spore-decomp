@@ -2,7 +2,6 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?SetGlobalAppearance@@YAXPAUDrawable@@@Z  00621c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?ToDouble@Pollen@SP@@YANPB_W@Z  00622f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?HandleLinkMessage@Pollen@SP@@YG_NPAXPBULinkMessage@12@@Z  00622f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  _FUN_00623f40  00623f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ??0RandomOwner@@QAE@XZ  006249b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_6249d0@@YGPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV1234@PBUVector3@@1@Z  006249d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_6249f0@@YGPAXPAXPAUT9f0@@@Z  006249f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -22,16 +21,11 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624da0@@YGMPBM@Z  00624da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624df0@@YGPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV1234@PBUVector3@@M@Z  00624df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624e40@@YGPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV1234@PBUVector3@@1M@Z  00624e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?BlockOthers@PlayModeCreature@@QAEXXZ  0062ca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?ClearPathList@@YIXPAX@Z  0062cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062cdb0@Obj_s0062_cdb0@@QAEPAXI@Z  0062cdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?StartPath@cSPCasual_Path@@QAE_NXZ  0062dbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ??_GcNamedRefCount@@UAEPAXI@Z  0062e2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?IsSendPhotoWinVisible@cSPPlayModePhotoBrowser@@QAEEXZ  0062fd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062fd80@@YAPB_WXZ  0062fd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?RFindFirstOf@@YAPBDPBD000@Z  0062ff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?Apply@cXHTMLControlAppearance@@QAEXPAUWinXHTML@@@Z  00621bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?AtFirstTarget@PlayModeCreature@@QAE_NPBUVec3@@@Z  0062cbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062cd30@@YIPAXPAX@Z  0062cd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?Build@GridTable@@QAEXMM@Z  0062d8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?LoadAllAnimInfo@cSPPlayModeAnimation@@QAEXXZ  0062f1e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

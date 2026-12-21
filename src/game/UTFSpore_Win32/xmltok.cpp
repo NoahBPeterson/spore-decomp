@@ -276,7 +276,6 @@ static int unknown_scanDispatch(const void *const *table, int index, const ENCOD
   *out = e2;
   return e2->scanners[isGeneralTextEntity](e2, ptr, end, nextTokPtr);
 }
-void PTRCALL unknown_toUtf16(const ENCODING *enc, const char **fromP, const char *fromLim, unsigned short **toP, const unsigned short *toLim);  // 0x00916a00 (stays in the slice: not this object's)
 
 // @ 0x0090d100
 int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out)
@@ -1842,6 +1841,23 @@ static void PTRCALL unknown_toUtf8(const ENCODING *enc, const char **fromP, cons
   }
 }
 
+// @ 0x00916a00
+void unknown_toUtf16(const ENCODING *enc, const char **fromP, const char *fromLim,
+                     unsigned short **toP, const unsigned short *toLim)
+{
+  const struct unknown_encoding *uenc = (const struct unknown_encoding *)enc;
+  while (*fromP != fromLim && *toP != toLim) {
+    unsigned short c = uenc->utf16[(unsigned char)**fromP];
+    if (c == 0) {
+      c = (unsigned short)uenc->convert(uenc->userData, *fromP);
+      *fromP += (int)(uenc->normal.type[(unsigned char)**fromP] - 3);
+    }
+    else
+      ++*fromP;
+    *(*toP)++ = c;
+  }
+}
+
 // @ 0x00916a70
 ENCODING *XmlInitUnknownEncoding(void *mem, int *table, CONVERTER convert, void *userData)
 {
@@ -2342,6 +2358,38 @@ static int FASTCALL checkCharRefNumber(int);   // defined earlier in this file
 // functions this include instantiates (marker per retail address):
 // @ 0x0090cb20 normal_scanComment (expat/xmltok_impl.c)
 // @ 0x0090cc60 normal_scanDecl (expat/xmltok_impl.c)
+// @ 0x0090cd70
+// expat normal encoding: check that a PI target is "xml" (case-insensitive); a mixed-case
+// spelling is rejected.  MINBPC is 1 for the single-byte (normal) scanner.
+int normal_checkPiTarget_s0090_cd70(const encoding* enc, const char* ptr, const char* end, int* tokPtr)
+{
+    int upper = 0;
+    *tokPtr = 0xb;  // XML_TOK_PI
+    if (end - ptr != 3)
+        return 1;
+    switch (*ptr) {
+    case 0x78: break;        // 'x'
+    case 0x58: upper = 1; break; // 'X'
+    default: return 1;
+    }
+    ++ptr;
+    switch (*ptr) {
+    case 0x6d: break;        // 'm'
+    case 0x4d: upper = 1; break; // 'M'
+    default: return 1;
+    }
+    ++ptr;
+    switch (*ptr) {
+    case 0x6c: break;        // 'l'
+    case 0x4c: upper = 1; break; // 'L'
+    default: return 1;
+    }
+    if (upper)
+        return 0;
+    *tokPtr = 0xc;  // XML_TOK_XML_DECL
+    return 1;
+}
+
 // @ 0x0090cdd0 normal_scanAtts (expat/xmltok_impl.c)
 // @ 0x0090e9f0 normal_prologTok (expat/xmltok_impl.c)
 // @ 0x0090f080 normal_attributeValueTok (expat/xmltok_impl.c)

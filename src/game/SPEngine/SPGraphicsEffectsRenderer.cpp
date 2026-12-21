@@ -2486,6 +2486,29 @@ void GetPair(int type, int* out1, int* out2)
     }
 }
 
+// Stand-ins moved with 0x006e6810 (local, not header classes).
+extern "C" void* FUN_0067dd50();          // 0x0067dd50
+typedef void(__thiscall* VirtualFn2_s006e6810)(void*, int, int);
+struct Manager_s006e6810 { void* vtbl; };
+struct ShaderHost_s006e6810 {
+    uint32_t mFields[0x100];              // 0x400-byte object
+    char HandleMessage2(int msg, int); // 0x006e6810
+};
+
+// @ 0x006e6810
+char ShaderHost_s006e6810::HandleMessage2(int msg, int)
+{
+    if (msg == 0x6694879) {
+        if (*(char*)((char*)this + 0x354) != 0) {
+            Manager_s006e6810* m = (Manager_s006e6810*)FUN_0067dd50();
+            VirtualFn2_s006e6810 fn = (VirtualFn2_s006e6810)((void**)m->vtbl)[0x60 / 4];
+            fn(m, 0x16, 2);
+        }
+        return 1;
+    }
+    return 0;
+}
+
 // @ 0x006e6840
 void __stdcall GetLayout(int type, unsigned char* out)
 {
@@ -2609,6 +2632,23 @@ int ShaderHost::ComputeSize(int a, int b, int c)
     default:
         return 0;
     }
+}
+
+// Stand-ins moved with 0x006e6b00 (local, not header classes).
+struct Obj6e6b_s006e6b00 {
+    char pad0[0x160];
+    int m160;
+    char pad164[0x368 - 0x164];
+    int m368;
+    void Set(int a, int b, int c, int d, int e);
+};
+extern "C" void __cdecl FUN_006ddeb0(int a, int b, int c, int d, int e, int f); // 0x006ddeb0
+
+// @ 0x006e6b00
+void Obj6e6b_s006e6b00::Set(int a, int b, int c, int d, int e)
+{
+    FUN_006ddeb0(a, b, c, d, e, m368);
+    m160 = a;
 }
 
 // @ 0x006e6b40
@@ -2745,6 +2785,35 @@ void FillBBox::FillSix()
     mn = FillVec3(v, v, v);
     float nv = -v;
     mx = FillVec3(nv, nv, nv);
+}
+
+// @ 0x006e6df0
+extern "C" float* Normalize3(float* out, const float* in) throw(...)
+{
+    float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + 1e-08f);
+    out[0] = in[0] * inv;
+    out[1] = inv * in[1];
+    out[2] = inv * in[2];
+    return out;
+}
+
+static inline const float& MaxComponent(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
+
+static inline void SetVector3(float* out, const float& x, const float& y, const float& z)
+{
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+}
+
+// @ 0x006e6e30
+extern "C" void MaxVector3(float* out, const float* a, const float* b) throw(...)
+{
+    SetVector3(out, MaxComponent(a[0], b[0]), MaxComponent(a[1], b[1]),
+        MaxComponent(a[2], b[2]));
 }
 
 // @ 0x006e6e90
@@ -2912,6 +2981,35 @@ void Host3::Method7270(void* boxState, int arg)
         FUN_00777c10();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
+}
+
+// @ 0x006e73d0
+extern "C" void __fastcall FUN_006e73d0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)0);
+    t1006 = (int)((int)(self));
+    if ((unsigned char)*(unsigned char*)((char*)(t1001)) > (unsigned char)0) {
+        t1008 = (int)(t1001 + (int)4);
+        do {
+            t1009 = (int)((int)(a8));
+            t1010 = (int)(*(int*)((char*)(t1008)));
+            t1011 = (int)(t1006);
+            ((Host3*)(t1011))->Method7270((void*)(t1010), (int)(t1009));
+            t1015 = (int)(*(unsigned char*)((char*)(t1001)));
+            t1004 = (int)(t1004 + (int)1);
+            t1008 = (int)(t1008 + (int)4);
+        } while (t1004 < t1015);
+    }
+    return;
 }
 
 // 0x006e73d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006e73d0/s006e73d0.cpp
@@ -7558,6 +7656,395 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
     }
     return true;
 }
+
+// ---- helpers of the SPEngine/SPGraphicsEffectsRenderer object carried over from _at_006f0000.cpp ----
+void __cdecl EASTL_allocator_deallocate(void* p) throw();   // 0x00f47380
+
+namespace port_006f1770 {
+
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
+
+void* __cdecl EAAllocate(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0xf473a0
+extern "C" void* __cdecl FUN_0067ddf0();   // 0x0067ddf0
+extern unsigned gKeyHigh;          // 0x01533f68
+
+static const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+struct IVt {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+};
+
+struct RefObj0 {
+    virtual void AddRef();
+    long mRefCount;                    // +0x04
+};
+
+struct RefObjA {
+    virtual void Destroy(int flags);
+    long mRefCount;                    // +0x04
+    void Release()
+    {
+        long* pc = &mRefCount;
+        long n = _InterlockedDecrement(pc);
+        if (n == 0)
+        {
+            _InterlockedExchange(pc, 1);
+            Destroy(1);
+        }
+    }
+};
+
+struct ResSub {
+    virtual void s0();                 // AddRef
+    virtual void s1();                 // Release
+    virtual void s2();                 // AddRef (lookup result)
+    virtual void s3();                 // Release (cleared from the list)
+};
+
+struct EaBoolTag { bool b; };
+
+struct HtMapped {
+    void*     mValue;
+    RefObjA*  mpRef;
+    HtMapped() : mValue(0), mpRef(0) {}
+    ~HtMapped();
+};
+struct HtValue {
+    HtValue(unsigned key, const HtMapped& m);
+    unsigned  mKey;                    // +0x00
+    void*     mValue;                  // +0x04
+    RefObjA*  mpRef;                   // +0x08
+    ~HtValue();
+};
+struct HtNode  { unsigned mKey; void* mValue; void* mRef; HtNode* mpNext; };
+struct HtIter  { HtNode* node; HtNode** bucket; HtIter() {} HtIter(const HtIter& o) : node(o.node), bucket(o.bucket) {} };
+struct HInsertResult { HtNode* node; HtNode** bucket; bool inserted; char pad[3]; };
+struct HtTable {
+    unsigned   mHash;                  // +0x00
+    HtNode**   mBuckets;               // +0x04
+    unsigned   mBucketCount;           // +0x08
+    unsigned   mElementCount;          // +0x0c
+    HtIter find_00685f30(const unsigned& key);                          // 0x00685f30
+    HInsertResult insert(const HtValue& value, EaBoolTag flag);              // 0x006f21b0
+    void FreeBuckets(unsigned buckets, unsigned count);
+    __declspec(noinline) unsigned* FindOrInsert2(const unsigned* key);
+};
+
+struct Key8 { unsigned lo, hi; };
+union Key8Bits { unsigned long long q; Key8 k; };
+struct HtMappedB {
+    ResSub*   mpRef;
+    HtMappedB() : mpRef(0) {}
+    ~HtMappedB() { if (mpRef) mpRef->s1(); }
+};
+struct HtValueB {
+    Key8      mKey;                    // +0x00
+    ResSub*   mpRef;                   // +0x08
+    unsigned  mPad0c;                  // +0x0c
+    HtValueB(const Key8& key, const HtMappedB& m);
+    ~HtValueB();
+};
+struct HtNodeB { unsigned mKeyLo, mKeyHi; void* mValue; unsigned mPad0c; HtNodeB* mpNext; };
+struct HtIterB { HtNodeB* node; HtNodeB** bucket; HtIterB() {} HtIterB(const HtIterB& o) : node(o.node), bucket(o.bucket) {} };
+struct HInsertResultB { HtNodeB* node; HtNodeB** bucket; bool inserted; char pad[3]; };
+struct HtTableB {
+    unsigned   mHash;                  // +0x00
+    HtNodeB**  mBuckets;               // +0x04
+    unsigned   mBucketCount;           // +0x08
+    unsigned   mElementCount;          // +0x0c
+    char       mPolicy[0x10];          // +0x10
+    HtIterB findA(const Key8& key);                                     // 0x00a7bf40
+    HInsertResultB insertA(const HtValueB& value, EaBoolTag flag);           // 0x006f1e50
+    __declspec(noinline) ResSub** FindOrInsert(const Key8* key);
+};
+
+inline HtMapped::~HtMapped()
+{
+    RefObjA* p = mpRef;
+    if (p)
+    {
+        long n = _InterlockedDecrement(&p->mRefCount);
+        if (n == 0)
+        {
+            _InterlockedExchange(&p->mRefCount, 1);
+            p->Destroy(1);
+        }
+    }
+}
+inline HtValue::HtValue(unsigned key, const HtMapped& m) : mKey(key), mValue(m.mValue), mpRef(m.mpRef)
+{
+    if (mpRef)
+        _InterlockedIncrement(&mpRef->mRefCount);
+}
+inline HtValue::~HtValue()
+{
+    if (mpRef)
+        mpRef->Release();
+}
+inline HtValueB::HtValueB(const Key8& key, const HtMappedB& m) : mKey(key), mpRef(m.mpRef)
+{
+    if (mpRef)
+        mpRef->s0();
+}
+inline HtValueB::~HtValueB()
+{
+    if (mpRef)
+        mpRef->s1();
+}
+
+struct Node10_s006f20a0 {
+    unsigned m0;                       // +0x00
+    unsigned m4;                       // +0x04
+    RefObj0* mpRef;                    // +0x08
+    Node10_s006f20a0* mpNext;                    // +0x0c
+    Node10_s006f20a0(const Node10_s006f20a0& src);
+};
+inline Node10_s006f20a0::Node10_s006f20a0(const Node10_s006f20a0& src)
+{
+    m0 = src.m0;
+    m4 = src.m4;
+    mpRef = src.mpRef;
+    if (mpRef)
+        _InterlockedIncrement(&mpRef->mRefCount);
+}
+
+struct VdStream { int type; int a; int b; };
+struct VtxDesc  { char pad[0xc]; unsigned short count; char pad2[0x20 - 0xe]; VdStream streams[1]; };
+struct VdState  { VtxDesc* GetVertexDescriptor(); };   // 0x011edcd0 thiscall (ecx = state)
+
+struct PtrVec {
+    ResSub** begin; ResSub** end; ResSub** cap;      // +0x00/+0x04/+0x08
+    void DoInsertValue(ResSub** pos, ResSub* const& v);   // 0x006ec4a0
+    void push_back(ResSub* v) { if (end < cap) *end++ = v; else DoInsertValue(end, v); }
+    void erase(ResSub** first, ResSub** last)
+    {
+        memcpy(first, last, (char*)end - (char*)last);
+        end = end - (last - first);
+    }
+    void clear() { erase(begin, end); }
+};
+struct IntVec {
+    int* begin; int* end; int* cap;
+    void erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)end - (char*)last);
+        end = end - (last - first);
+    }
+    void clear() { erase(begin, end); }
+};
+
+struct BigVt {
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
+};
+struct SubVt {
+    virtual void u0(); virtual void u1();
+};
+struct Model5c {
+    virtual void c0();
+    virtual void c1();
+    char     pad8[0x5c - 0x04];
+    void*    mp5c;                     // +0x5c
+    void*    mp60;                     // +0x60
+    void*    mp64;                     // +0x64
+    void*    mp68;                     // +0x68
+    BigVt*   mp6c;                     // +0x6c
+};
+struct KeyedVt {
+    virtual void k0(); virtual void k1(); virtual void k2(); virtual void k3();
+    virtual void k4(); virtual void k5(); virtual void k6(); virtual void k7();
+    virtual void k8();
+    virtual bool Contains(unsigned key);                                                 // +0x24
+};
+struct MaterialVt {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
+    virtual void m4(); virtual void m5(); virtual void m6(); virtual void m7();
+    virtual void m8(); virtual void m9();
+    virtual void* LookupDesc(unsigned key);                                              // +0x28
+};
+struct EffectsRenderer {
+    char        pad0[0x0c];
+    KeyedVt*    mpKeyed;               // +0x0c
+    char        pad10[0x3c - 0x10];
+    HtTable     mTable3c;              // +0x3c
+    char        pad4c[0x50 - 0x4c];
+    void*       mpManager;             // +0x50
+    void*       mpField54;             // +0x54
+    MaterialVt* mpMaterial;            // +0x58
+    Model5c*    mpModel;               // +0x5c
+    PtrVec      mObjVec;               // +0x60
+    char        pad6c[0x74 - 0x6c];
+    IntVec      mFreeVec;              // +0x74
+    char        pad80[0x88 - 0x80];
+    HtTable     mTable88;              // +0x88
+
+    __declspec(noinline) int  ClassifyVertexDesc(unsigned key, unsigned unused, unsigned a); // 0x006f1f20
+    __declspec(noinline) int  ContainsKey(unsigned key);               // 0x006f2000
+    __declspec(noinline) bool ClearAll();                              // 0x006f2620
+};
+
+struct HashNode {
+    char pad0[8];
+    IVt* mpAt8;      // +0x08
+    void* pC;        // +0x0c
+    HashNode* mpNext;// +0x10
+};
+__declspec(noinline) void __stdcall FreeBucketList(HashNode** table, unsigned int count);
+
+struct RefHolder4 {
+    char pad0[4];
+    RefObjA* mpRef;                    // +0x04
+    __declspec(noinline) void Release();
+};
+struct RefHolder8 {
+    char pad0[8];
+    RefObjA* mpRef;                    // +0x08
+    __declspec(noinline) void Release();
+};
+
+// ---- 0x006f1df0 -------------------------------------------------------------
+// @ 0x006f1df0
+void RefHolder4::Release()
+{
+    RefObjA* p = mpRef;
+    if (p)
+    {
+        long n = _InterlockedDecrement(&p->mRefCount);
+        if (n == 0)
+        {
+            _InterlockedExchange(&p->mRefCount, 1);
+            if (p) p->Destroy(1);
+        }
+    }
+}
+
+// ---- 0x006f1e20 -------------------------------------------------------------
+// @ 0x006f1e20
+void RefHolder8::Release()
+{
+    RefObjA* p = mpRef;
+    if (p)
+    {
+        long n = _InterlockedDecrement(&p->mRefCount);
+        if (n == 0)
+        {
+            _InterlockedExchange(&p->mRefCount, 1);
+            if (p) p->Destroy(1);
+        }
+    }
+}
+
+// ---- 0x006f1f20 -------------------------------------------------------------
+// @ 0x006f1f20
+int EffectsRenderer::ClassifyVertexDesc(unsigned key, unsigned, unsigned a)
+{
+    int result = a;
+    if (a == 0)
+    {
+        unsigned k = key;
+        HtIter it = mTable88.find_00685f30(k);
+        HtNode* end = mTable88.mBuckets[mTable88.mBucketCount];
+        void* v;
+        if (it.node != end)
+            v = it.node->mValue;
+        else
+            v = mpMaterial->LookupDesc(k);
+        if (v)
+        {
+            void* st = *(void**)((char*)v + 4);
+            if ((*(unsigned*)((char*)st + 8) & 0x100000) != 0)
+            {
+                const VtxDesc* vd = ((VdState*)st)->GetVertexDescriptor();
+                int n = vd->count;
+                char has2 = 0, has13 = 0, has5 = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int ty = vd->streams[i].type;
+                    if (ty == 2) has2 = 1;
+                    if (ty == 0x13) has13 = 1;
+                    else if (ty == 5) has5 = 1;
+                }
+                if (has2)
+                {
+                    if (has5)
+                        result = (has13 ? 1 : 0) + 3;
+                    else
+                        result = 2;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+// ---- 0x006f2000 -------------------------------------------------------------
+// @ 0x006f2000
+int EffectsRenderer::ContainsKey(unsigned key)
+{
+    HtTable* t = &mTable3c;
+    HtNode* end = t->mBuckets[t->mBucketCount];
+    if (t->find_00685f30(key).node == end)
+    {
+        if (!mpKeyed->Contains(key))
+            return 0;
+    }
+    return 1;
+}
+
+// ---- 0x006f20a0 -------------------------------------------------------------
+__declspec(noinline) Node10_s006f20a0* __stdcall Alloc10(Node10_s006f20a0* src);
+// @ 0x006f20a0
+Node10_s006f20a0* __stdcall Alloc10(Node10_s006f20a0* src)
+{
+    Node10_s006f20a0* p = (Node10_s006f20a0*)EAAllocate(0x10, "Graphics", 0, 0, kAllocatorFile, 0xd1);
+    if (p)
+        new (p) Node10_s006f20a0(*src);
+    p->mpNext = 0;
+    return p;
+}
+
+// ---- 0x006f20f0 -------------------------------------------------------------
+// @ 0x006f20f0
+ResSub** HtTableB::FindOrInsert(const Key8* key)
+{
+    {
+        HtIterB it = findA(*key);
+        HtNodeB** pe = mBuckets + mBucketCount;
+        HtNodeB* en = *pe;
+        if (it.node != en)
+            return (ResSub**)((char*)it.node + 8);
+    }
+    HtMappedB m;
+    HtValueB v(*key, m);
+    EaBoolTag tag; tag.b = false;
+    HInsertResultB r = insertA(v, tag);
+    return (ResSub**)((char*)r.node + 8);
+}
+
+// ---- 0x006f2270 -------------------------------------------------------------
+// @ 0x006f2270
+void __stdcall FreeBucketList(HashNode** table, unsigned int count)
+{
+    HashNode* cur = 0;
+    for (unsigned int i = 0; i < count; ++i) {
+        HashNode* n = table[i];
+        while (n) {
+            cur = n;
+            n = n->mpNext;
+            IVt* p = cur->mpAt8;
+            if (p)
+                p->v0();
+            EASTL_allocator_deallocate(cur);
+        }
+        table[i] = 0;
+    }
+}
+
+} // namespace port_006f1770
 
 // @ 0x006f2050
 void* cEffectsResources::FindEntry(unsigned key, unsigned)

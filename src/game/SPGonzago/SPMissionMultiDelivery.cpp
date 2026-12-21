@@ -1242,6 +1242,39 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::Update(uint32_t delta)
 }
 }  // namespace SP
 
+namespace SP {
+class cSPMissionTradeRoute : public cSPMission_s00c5_62b0 {
+public:
+    int32_t mTradeState;                               // +0x1f0
+    bool    mbItemsPickedUp;                           // +0x1f4
+    uint8_t pad1f5[3];
+    void    GetUIShortDescription(WString* pOut);
+};
+}
+
+// @ 0x00c56bd0
+namespace SP {
+void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
+{
+    if (mUIShortDescription.mpBegin == mUIShortDescription.mpEnd) {
+        if (!IsUIShortDescriptionReady()) {
+            if (!mbItemsPickedUp)
+                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xaad9c0b3), (int)(pOut));
+            else
+                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xf046cb6d), (int)(pOut));
+        } else {
+            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
+        }
+        if (pOut != &mUIShortDescription)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIShortDescription)->assign(pOut->mpBegin, pOut->mpEnd);
+    } else {
+        WString* pCache = &mUIShortDescription;
+        if (pCache != pOut)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(pCache->mpBegin, pCache->mpEnd);
+    }
+}
+}  // namespace SP
+
 // @ 0x00c56d90
 namespace SP {
 void cSPMissionMultiDelivery_s00c5_62b0::UpdateItemName()

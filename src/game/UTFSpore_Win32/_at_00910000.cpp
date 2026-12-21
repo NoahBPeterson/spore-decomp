@@ -306,51 +306,6 @@ extern "C" __declspec(dllimport) unsigned long __stdcall VirtualQuery(const void
 extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void* module, char* name, unsigned long size);
 // ---- items of moved functions end
 
-// ---- items for 0x00916a00 (unknown_toUtf16) begin
-// Expat's unknown-encoding object.  Its embedded ENCODING is the canonical
-// struct encoding from encoding.h (0x4c bytes); the remainder is a local stand-in
-// laid out exactly like the retail object so member offsets stay identical.
-typedef unsigned short XmlUtf16Char_s0091_6a00;
-typedef int (__cdecl *XmlConverter_s0091_6a00)(void *userData, const char *p);
-struct normal_encoding_s0091_6a00 {
-  struct encoding enc;                                            // +0x000
-  unsigned char type[256];                                        // +0x04c
-  int (__cdecl *isName2)(const struct encoding *, const char *);
-  int (__cdecl *isName3)(const struct encoding *, const char *);
-  int (__cdecl *isName4)(const struct encoding *, const char *);
-  int (__cdecl *isNmstrt2)(const struct encoding *, const char *);
-  int (__cdecl *isNmstrt3)(const struct encoding *, const char *);
-  int (__cdecl *isNmstrt4)(const struct encoding *, const char *);
-  int (__cdecl *isInvalid2)(const struct encoding *, const char *);
-  int (__cdecl *isInvalid3)(const struct encoding *, const char *);
-  int (__cdecl *isInvalid4)(const struct encoding *, const char *);
-};
-struct unknown_encoding_s0091_6a00 {
-  struct normal_encoding_s0091_6a00 normal;                       // +0x000
-  XmlConverter_s0091_6a00 convert;                                // +0x170
-  void *userData;                                                 // +0x174
-  XmlUtf16Char_s0091_6a00 utf16[256];                             // +0x178
-  char utf8[256][4];                                              // +0x378
-};
-// ---- items for 0x00916a00 end
-
-// @ 0x00916a00
-void unknown_toUtf16(const struct encoding *enc, const char **fromP, const char *fromLim,
-                     XmlUtf16Char_s0091_6a00 **toP, const XmlUtf16Char_s0091_6a00 *toLim)
-{
-  const struct unknown_encoding_s0091_6a00 *uenc = (const struct unknown_encoding_s0091_6a00 *)enc;
-  while (*fromP != fromLim && *toP != toLim) {
-    XmlUtf16Char_s0091_6a00 c = uenc->utf16[(unsigned char)**fromP];
-    if (c == 0) {
-      c = (XmlUtf16Char_s0091_6a00)uenc->convert(uenc->userData, *fromP);
-      *fromP += (int)(uenc->normal.type[(unsigned char)**fromP] - 3);
-    }
-    else
-      ++*fromP;
-    *(*toP)++ = c;
-  }
-}
-
 // @ 0x00917600
 unsigned int LerpColor(unsigned int a, unsigned int b, float t)
 {

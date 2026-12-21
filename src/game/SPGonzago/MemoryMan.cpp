@@ -666,6 +666,39 @@ XmlReader::~XmlReader()
     ((EA::Allocator::StackAllocator_s0090_0410*)(t->mAllocator))->Reset();
 }
 
+// declarations the moved XmlReader/XmlTextReader functions need (as in the original object)
+extern void __cdecl FUN_00925bf0();                 // 0x00925bf0 (StackAllocator core alloc)
+extern void __cdecl FUN_00925c20();                 // 0x00925c20 (StackAllocator core free)
+extern void __cdecl FUN_00c2e4e0();                 // 0x00c2e4e0 (bare-ret callback)
+void FUN_009032e0(void* parser, void* ctx);        // 0x009032e0
+void FUN_00903300(void* parser, void* start, void* end); // 0x00903300
+void FUN_00903320(void* parser, void* chardata);   // 0x00903320
+void S_903330(void* parser, void* pi);             // 0x00903330
+void S_903340(void* parser, void* comment);        // 0x00903340
+void S_903370(void* parser, void* a, void* b);     // 0x00903370
+void S_903390(void* parser, void* a, void* b);     // 0x00903390
+
+// @ 0x00900a30
+char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
+{
+    XmlReader* t = this;
+    EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator;
+    a->Reset();
+    a->mnDefaultBlockSize = 0x200;
+    a->Init(0, 0, (void*)&FUN_00925bf0, (void*)&FUN_00925c20, &t->mAllocatorContextName);
+    EA::IO::IStream* old = t->mpInputStream;
+    if (pStream != old) {
+        if (pStream != 0)
+            pStream->AddRef();
+        t->mpInputStream = pStream;
+        if (old != 0)
+            old->Release();
+    }
+    if (pPath != 0)
+        t->mpSourcePath = FUN_00900900((short*)pPath, a);
+    return 1;
+}
+
 // @ 0x00900ab0
 void* XmlReader::DeletingDtor(char flags)
 {
@@ -881,6 +914,31 @@ extern "C" int __fastcall FUN_009011e0(char* self, int edx_unused, int a4)
     return (int)(t1014);
 }
 
+// @ 0x00901220
+char XmlTextReader::InitParser()
+{
+    XmlTextReader* t = this;
+    int pos = t->mpInputStream->GetPosition(EA::IO::kPositionTypeBegin);
+    uint16_t wc = 0;
+    int n = (int)t->mpInputStream->Read(&wc, 2);
+    if (n == -1 || (n != 0 && wc == 0))
+        return 0;
+    t->mpInputStream->SetPosition(pos, EA::IO::kPositionTypeBegin);
+    char* buf = (char*)((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->Allocate(0x2000);
+    t->mpTokenBufferStart = buf;
+    t->mpTokenBufferEnd = buf + 0x2000;
+    t->mnTokenBufferBytes = 0;
+    t->mnDepth = 0;
+    FUN_009032e0(t->mpParser, t);
+    FUN_00903300(t->mpParser, (void*)&OnStartElement, (void*)&OnEndElement);
+    FUN_00903320(t->mpParser, (void*)&OnCharacterData);
+    S_903340(t->mpParser, (void*)&OnComment);
+    S_903370(t->mpParser, (void*)&OnStartElement2, (void*)&FUN_00c2e4e0);
+    S_903330(t->mpParser, (void*)&OnPI);
+    S_903390(t->mpParser, (void*)&FUN_00c2e4e0, (void*)&FUN_00c2e4e0);
+    return 1;
+}
+
 // @ 0x00901340
 char XmlTextReader::Read()
 {
@@ -959,6 +1017,273 @@ void cOnlineTab::FUN_00f46c00()
     *(void**)((char*)this + 4) = (void*)g_13eb394;
     *(void**)((char*)this + 0) = (void*)g_13eb938;
 }
+
+// ---- functions of slice s00f46560 that the developers linked into this object (moved from SPTerrain/_at_00f40000.cpp)
+extern "C" void f_47380(int);   // 0x00f47380
+
+namespace ns_f46560 {
+
+extern "C" char FUN_00623f40[];
+extern "C" char g_013ec458[];
+extern "C" char g_013eb938[];
+extern "C" char g_0148d6ac[];
+extern "C" char g_0148d69c[];
+extern wchar_t g_1667bac, g_1667bae;
+extern void* g_15b0544;
+extern void* g_15b0548;
+extern void* g_15b0560;
+extern void* g_15b0564;
+extern void* g_15b0568;
+extern void* g_15b056c;
+extern void* g_15b0570;
+
+typedef void  (__thiscall* FnPv)(void*, void*);
+typedef void  (__thiscall* FnP2i)(void*, int, int);
+typedef char  (__thiscall* FnB)(void*);
+typedef void* (__thiscall* FnRetP2)(void*, int, int);
+
+extern "C" void* FUN_00607a60();
+extern "C" void  FUN_00809db0(void*, void*);
+extern "C" void  GetURL(unsigned int, void*);
+extern "C" void  FUN_004e0850(void*, const wchar_t*, ...);
+#define STR_FMT_I64U   ((const wchar_t*)0x0148d600)
+
+struct cXHTMLFrameSet_s00f46560 {
+    void  FUN_00996cc0(void*);
+    void  FUN_00996280(int, int, int, int);
+    void  FUN_00997140();
+    void  FUN_009968a0();
+    void* FUN_00996d40(unsigned int);
+    bool  FUN_00997730(void*, const void*, void*, int);
+    bool  FUN_009978b0(void*, void*);
+    bool  FUN_009979f0(void*, unsigned int);
+};
+static cXHTMLFrameSet_s00f46560* FrameAt(void* base, int off) { return (cXHTMLFrameSet_s00f46560*)((char*)base + off); }
+
+static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
+
+struct VBig0 {
+    virtual char v0(); virtual char v1(); virtual char v2(); virtual char v3();
+    virtual char v4(); virtual char v5(); virtual char v6(); virtual char v7();
+    virtual char v8(); virtual char v9(); virtual char v10(); virtual char v11();
+    virtual char v12(); virtual char v13(); virtual char v14(); virtual char v15();
+    virtual char v16(); virtual char v17(); virtual char v18(); virtual char v19();
+    virtual char v20(); virtual char v21(); virtual char v22(); virtual char v23();
+    virtual char v24(); virtual char v25(); virtual char v26(); virtual char v27();
+    virtual char v28(); virtual char v29(); virtual char v30(); virtual char v31();
+    virtual char v32(); virtual char v33(); virtual char v34();
+};
+struct WString16 { unsigned int* mpBegin; unsigned int* mpEnd; unsigned int* mpCapacity; };
+struct cOnlineTab_s00f46560 {
+    unsigned char mPad00[0x10]; unsigned char mFrameSet[0x64];
+    void* mpFrame74; void* mpFrame78; WString16 mUrl; unsigned int mf88;
+    void* mpHandler; void* mHandlerArg0; void* mHandlerArg1;
+    int mHandlerArg2; int mHandlerArg3;
+    bool  FUN_00f46920(void* p); bool  FUN_00f46a40();
+    void  FUN_00f46ab0(int a2); void* FUN_00f46b50();
+    void  FUN_00f46c00(); void  FUN_00f46cf0(int a1, int a2, int a3, int a4);
+};
+struct MsgProc { char Handler(int a1, int a2); };
+struct WindowLookup {
+    virtual void unused0() = 0; virtual void unused1() = 0; virtual void unused2() = 0;
+    virtual void unused3() = 0; virtual void unused4() = 0; virtual void unused5() = 0;
+    virtual void unused6() = 0; virtual void unused7() = 0; virtual void unused8() = 0;
+    virtual void unused9() = 0; virtual void unused10() = 0; virtual void unused11() = 0;
+    virtual void unused12() = 0; virtual void unused13() = 0; virtual void unused14() = 0;
+    virtual void unused15() = 0; virtual void unused16() = 0; virtual void unused17() = 0;
+    virtual void unused18() = 0; virtual void unused19() = 0; virtual void unused20() = 0;
+    virtual void unused21() = 0; virtual void unused22() = 0; virtual void unused23() = 0;
+    virtual void unused24() = 0; virtual void unused25() = 0; virtual void unused26() = 0;
+    virtual void unused27() = 0; virtual void unused28() = 0; virtual void unused29() = 0;
+    virtual void unused30() = 0; virtual void unused31() = 0; virtual void unused32() = 0;
+    virtual void unused33() = 0; virtual void unused34() = 0; virtual void unused35() = 0;
+    virtual void unused36() = 0; virtual void unused37() = 0; virtual void unused38() = 0;
+    virtual void unused39() = 0; virtual void unused40() = 0; virtual void unused41() = 0;
+    virtual void unused42() = 0; virtual void unused43() = 0; virtual void unused44() = 0;
+    virtual void unused45() = 0; virtual void unused46() = 0; virtual void unused47() = 0;
+    virtual void unused48() = 0; virtual void unused49() = 0; virtual void unused50() = 0;
+    virtual void unused51() = 0; virtual void unused52() = 0; virtual void unused53() = 0;
+    virtual void unused54() = 0; virtual void unused55() = 0; virtual void unused56() = 0;
+    virtual void unused57() = 0; virtual void unused58() = 0; virtual void unused59() = 0;
+    virtual WindowLookup* GetChild(unsigned int, bool) = 0;
+};
+struct cScreen {
+    unsigned char mPad00[0xc]; unsigned char mFrameSet[0x64];
+    void* mpWindow70; void* mpFrame74; void* mpFrame78; void* mpFrame7c;
+    bool FUN_00f46d60(int a1, int* msg); void* FUN_00f46dd0(); void FUN_00f46e30();
+    bool FUN_00f46eb0(void* p); bool FUN_00f47040(); void FUN_00f47080(int a2);
+    void FUN_00f47120(); bool FUN_00f47170(int a1, int a2);
+};
+
+// @ 0x00f46cd0
+char MsgProc::Handler(int a1, int a2) {
+    if (a1 == 0x44db12e && a2 != 0)
+        ((cOnlineTab_s00f46560*)((char*)this - 4))->FUN_00f46ab0(1);
+    return 0;
+}
+
+// @ 0x00f46cf0
+void cOnlineTab_s00f46560::FUN_00f46cf0(int a1, int a2, int a3, int a4) {
+    GetURL(0x811c9dc5, &mUrl);
+    FUN_004e0850(&mUrl, L"%I64u/", a1, a2);
+    FUN_004e0850(&mUrl, L"%d/", a3);
+    FUN_004e0850(&mUrl, L"%d", a4);
+    void* am = FUN_00607a60();
+    union {
+        void (__thiscall cOnlineTab_s00f46560::*m)(int);
+        void (__thiscall *f)(cOnlineTab_s00f46560*, bool);
+    } u = { &cOnlineTab_s00f46560::FUN_00f46ab0 };
+    u.f(this, !((VBig0*)am)->v9());
+}
+
+// @ 0x00f46d60
+bool cScreen::FUN_00f46d60(int a1, int* msg) {
+    void* f;
+    if (msg[2] == 0x3326e8a) {
+        int v = *(int*)msg[6];
+        if (v) return FrameAt(this, 0xc)->FUN_00997730((void*)msg[0], (void*)v, (void*)((int*)msg[6])[1], 0);
+    } else if (msg[2] == 0x3326e8b) {
+        return (f = (void*)msg[6], FrameAt(this, 0xc)->FUN_009978b0((void*)msg[0], f));
+    } else if (msg[2] == 0x43b0aee) {
+        FUN_00809db0(0, &g_15b0570);
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00f46dd0
+void* cScreen::FUN_00f46dd0() {
+    *(void**)((char*)this + 4) = (void*)g_013ec458;
+    *(void**)((char*)this + 8) = 0;
+    *(void**)((char*)this + 0) = (void*)g_0148d6ac;
+    *(void**)((char*)this + 4) = (void*)g_0148d69c;
+    FrameAt(this, 0xc)->FUN_00996cc0(FUN_00623f40);
+    mpWindow70 = 0; mpFrame74 = 0; mpFrame78 = 0; mpFrame7c = 0;
+    (*(FnP)Vslot(FrameAt(this, 0xc), 0))(FrameAt(this, 0xc));
+    return this;
+}
+
+// @ 0x00f46e30
+void cScreen::FUN_00f46e30() {
+    *(void**)((char*)this + 0) = (void*)g_0148d6ac;
+    *(void**)((char*)this + 4) = (void*)g_0148d69c;
+    _ReadWriteBarrier();
+    if (mpFrame7c) (*(FnP)Vslot(mpFrame7c, 4))(mpFrame7c);
+    if (mpFrame78) (*(FnP)Vslot(mpFrame78, 4))(mpFrame78);
+    if (mpFrame74) (*(FnP)Vslot(mpFrame74, 4))(mpFrame74);
+    if (mpWindow70) (*(FnP)Vslot(mpWindow70, 4))(mpWindow70);
+    FrameAt(this, 0xc)->FUN_009968a0();
+    *(void**)((char*)this + 4) = (void*)g_013ec458;
+    *(void**)((char*)this + 0) = (void*)g_013eb938;
+}
+
+// @ 0x00f46eb0
+bool cScreen::FUN_00f46eb0(void* p) {
+    void* prev = mpWindow70;
+    if (p != prev) {
+        if (p) (*(FnP)Vslot(p, 0))(p);
+        mpWindow70 = p;
+        if (prev) (*(FnP)Vslot(prev, 4))(prev);
+    }
+    if (!mpWindow70) return false;
+    FrameAt(this, 0xc)->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
+    (*(FnPv)Vslot(mpWindow70, 0x104))(mpWindow70, this);
+    struct { int off; unsigned int id; void** slot; void* frameId; } steps[3] = {
+        { 0x74, 0xa910fee9, &mpFrame74, g_15b0560 },
+        { 0x78, 0x1d4058a6, &mpFrame78, g_15b0564 },
+        { 0x7c, 0xac07aaa8, &mpFrame7c, g_15b0568 },
+    };
+    for (int i = 0; i < 3; ++i) {
+        if (FrameAt(this, 0xc)->FUN_009979f0(mpWindow70, steps[i].id)) {
+            void* fr = FrameAt(this, 0xc)->FUN_00996d40((unsigned int)steps[i].frameId);
+            void* q = fr ? (char*)fr + 4 : 0;
+            void** slot = steps[i].slot;
+            void* old = *slot;
+            if (q != old) {
+                if (q) (*(FnP)Vslot(q, 0))(q);
+                *slot = q;
+                if (old) (*(FnP)Vslot(old, 4))(old);
+            }
+        }
+    }
+    return mpFrame74 != 0 || mpFrame78 != 0 || mpFrame7c != 0;
+}
+
+// @ 0x00f47040
+bool cScreen::FUN_00f47040() {
+    FrameAt(this, 0xc)->FUN_00997140();
+    void* p = mpWindow70;
+    if (p) {
+        (*(FnPv)Vslot(p, 0x108))(p, this);
+        p = mpWindow70;
+        if (p) { mpWindow70 = 0; (*(FnP)Vslot(p, 4))(p); }
+    }
+    return true;
+}
+
+// @ 0x00f47080
+void cScreen::FUN_00f47080(int a2) {
+    void* r;
+    r = ((WindowLookup*)mpWindow70)->GetChild(0x7ccce38, true);
+    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    r = ((WindowLookup*)mpWindow70)->GetChild(0x7ccce30, true);
+    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    r = ((WindowLookup*)mpWindow70)->GetChild(0x7da34f8, true);
+    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+    r = ((WindowLookup*)mpWindow70)->GetChild(0x561dd60, true);
+    if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, a2);
+}
+
+// @ 0x00f47120
+void cScreen::FUN_00f47120() {
+    FrameAt(this, 0xc)->FUN_00997730(mpFrame74, (void*)g_15b056c, 0, 0);
+    FrameAt(this, 0xc)->FUN_00997730(mpFrame78, (void*)g_15b056c, 0, 0);
+    FrameAt(this, 0xc)->FUN_00997730(mpFrame7c, (void*)g_15b056c, 0, 0);
+}
+
+// @ 0x00f47170
+bool cScreen::FUN_00f47170(int a1, int a2) {
+    void* am = FUN_00607a60();
+    unsigned char bl = (*(FnB)Vslot(am, 0x24))(am);
+    FUN_00f47080(bl == 0 ? 1 : 0);
+    {
+        void* w = mpWindow70;
+        void* r = (*(FnRetP2)Vslot(w, 0xf0))(w, (int)0x561dd60, 1);
+        if (r) (*(FnP2i)Vslot(r, 0x7c))(r, 1, bl == 0 ? 1 : 0);
+    }
+    if (bl) return true;
+    FUN_00f47120();
+    bool f1 = true;
+    if (mpFrame74) {
+        WString16 u;
+        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        GetURL(0x811c9dc9, &u);
+        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
+        f1 = FrameAt(this, 0xc)->FUN_00997730(mpFrame74, u.mpBegin, 0, 0);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+    }
+    bool f2 = true;
+    if (mpFrame78) {
+        WString16 u;
+        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        GetURL(0x811c9dc8, &u);
+        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
+        f2 = FrameAt(this, 0xc)->FUN_00997730(mpFrame78, u.mpBegin, 0, 0);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeU) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+    }
+    bool f3 = true;
+    if (mpFrame7c) {
+        WString16 u;
+        u.mpBegin = (unsigned int*)&g_1667bac; u.mpEnd = (unsigned int*)&g_1667bac; u.mpCapacity = (unsigned int*)&g_1667bae;
+        GetURL(0x811c9dc7, &u);
+        FUN_004e0850(&u, STR_FMT_I64U, a1, a2);
+        f3 = FrameAt(this, 0xc)->FUN_00997730(mpFrame7c, u.mpBegin, 0, 0);
+        if ((((char*)u.mpCapacity - (char*)u.mpBegin) & 0xfffffffeu) > 2 && u.mpBegin) ::f_47380((int)u.mpBegin);
+    }
+    return f1 && f2 && f3;
+}
+
+} // namespace ns_f46560
 
 // @ 0x00f47380
 __declspec(noinline) void operator delete[](void* p)

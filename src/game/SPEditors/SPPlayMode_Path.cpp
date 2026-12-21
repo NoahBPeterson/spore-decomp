@@ -12,6 +12,7 @@ typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
 void* memcpy(void*, const void*, unsigned int);     // 0x011e0744
+inline float Length(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 // SP::cSPCasual_Path's canonical headers (SP/PATHNODE_STRUCT.h, cSPVector2.h, EA/RefCountVTemplate.h)
 // declare constructors, which would make the grid members non-trivial and add ctor calls the retail
 // ctor does not make.  These POD stand-ins keep the exact layout with trivial construction.
@@ -72,9 +73,13 @@ class cSPCasual_Path : public RefCountVTemplate {
 
   cSPCasual_Path();
   virtual ~cSPCasual_Path();
+  void SetPositionOffset(float x, float y);
   PathNode* FindPassableNeighbor(PathNode* node, PathNode* exclude);
+  bool StartPath();
   void RemoveFromOpenList(PathNode* node);
   PathNode* GetBestOpenNode();
+  void BlockCircle(float x, float y, float radius, bool blocked);
+  bool GetNextPathPoint(Vec2* out);
   void ExpandNode(PathNode* node);
   bool FindPath(float sx, float sy, float gx, float gy);
 };
@@ -112,6 +117,14 @@ PathNode* cSPCasual_Path::FindPassableNeighbor(PathNode* node, PathNode* exclude
   return 0;
 }
 
+// @ 0x0062dbf0
+bool cSPCasual_Path::StartPath()
+{
+  if (!mPathFound) return false;
+  mCurrentPathNode = mStartNode;
+  return true;
+}
+
 // @ 0x0062dc10
 void cSPCasual_Path::RemoveFromOpenList(PathNode* node)
 {
@@ -141,6 +154,50 @@ PathNode* cSPCasual_Path::GetBestOpenNode()
     if (best->mTotalDistance > n->mTotalDistance) best = n;
   }
   return best;
+}
+
+// @ 0x0062dce0
+void cSPCasual_Path::BlockCircle(float x, float y, float radius, bool blocked)
+{
+  uint8_t value = 2;
+  if (blocked) value = 1;
+  float cx = x;
+  float cy = y;
+  float hw = mWidthIncr * 0.5f;
+  float hl = mLengthIncr * 0.5f;
+  if (cx < mStartingOffset.x - hw) cx = mStartingOffset.x;
+  if (cy < mStartingOffset.y - hl) cy = mStartingOffset.y;
+  float maxX = mWidth + mStartingOffset.x;
+  if (maxX + hw < cx) cx = maxX;
+  float maxY = mLength + mStartingOffset.y;
+  if (maxY + hl < cy) cy = maxY;
+  PathNode* node = &mGrid[0][0] + ((int)(((cx - mStartingOffset.x) + hw) / mWidthIncr) * 64 +
+                                   (int)(((cy - mStartingOffset.y) + hl) / mLengthIncr));
+  if (node != 0) node->mPassable = value;
+  PathNode* p = &mGrid[0][0];
+  for (int i = 0; i < 64; i++) {
+    for (int j = 0; j < 64; j++) {
+      Vec2 d;
+      d.y = (p->mPosition.y + mPositionOffset.y) - y;
+      d.x = (mPositionOffset.x + p->mPosition.x) - x;
+      if (Length(d) <= radius) p->mPassable = value;
+      p++;
+    }
+  }
+}
+
+// @ 0x0062de30
+bool cSPCasual_Path::GetNextPathPoint(Vec2* out)
+{
+  PathNode* node = mCurrentPathNode;
+  bool atGoal = false;
+  if (node == mGoalNode) atGoal = true;
+  float x = node->mPosition.x + mPositionOffset.x;
+  float y = node->mPosition.y + mPositionOffset.y;
+  out->x = x;
+  out->y = y;
+  mCurrentPathNode = mCurrentPathNode->mChild;
+  return atGoal;
 }
 
 // @ 0x0062de70

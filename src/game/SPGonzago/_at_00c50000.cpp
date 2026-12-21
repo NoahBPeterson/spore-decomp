@@ -746,38 +746,6 @@ void __fastcall FUN_00c50940(void* ecx_this, void* edx)
     }
 }
 
-// @ 0x00c54e50
-bool FindNearestNoun(void* out, Key* pKey)
-{
-    void* v = GetNounManager_()->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                           (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
-    float* const pMax = (float*)0x0146e760;          // FLT_MAX
-    float best = *pMax;
-    char* const vb = (char*)v;
-    int* const pBegin = *(int**)(vb + 4);
-    int count = (*(int*)(vb + 8) - *pBegin) >> 2;
-    void* inv = ((SP::cSPSimulatorSpaceGame*)GetUFOSim())->GetPlayerInventory();
-    const float* invPos = (const float*)((char*)inv + 0x718);
-    for (int i = 0; i < count; ++i) {
-        NearNoun* noun = *(NearNoun**)(pBegin + i);
-        Key* k = (Key*)(*(int*)((char*)noun + 0xa4) + 0x504);
-        if (k->a != pKey->a || k->b != pKey->b || k->c != pKey->c)
-            continue;
-        float* p = (float*)((SP::cNearNoun*)noun)->GetPosition();
-        float dy = p[1] - invPos[1];
-        float dx = p[0] - invPos[0];
-        float dz = p[2] - invPos[2];
-        float d2 = dz * dz + dy * dy + dx * dx;
-        if (best > d2) {
-            best = d2;
-            NearNoun* noun2 = *(NearNoun**)(pBegin + i);
-            float* p2 = (float*)((SP::cNearNoun*)noun2)->GetPosition();
-            *(Vec3*)out = *(Vec3*)p2;
-        }
-    }
-    return best != *pMax;
-}
-
 // @ 0x00c55130
 cMissionFindAliens::cMissionFindAliens()
 {
@@ -853,29 +821,6 @@ void cMsgHandler::HandleMessage(uint32_t message, void* data)
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-// @ 0x00c56bd0
-namespace SP {
-void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
-{
-    if (mUIShortDescription.mpBegin == mUIShortDescription.mpEnd) {
-        if (!IsUIShortDescriptionReady()) {
-            if (!mbItemsPickedUp)
-                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xaad9c0b3), (int)(pOut));
-            else
-                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xf046cb6d), (int)(pOut));
-        } else {
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
-        }
-        if (pOut != &mUIShortDescription)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIShortDescription)->assign(pOut->mpBegin, pOut->mpEnd);
-    } else {
-        WString* pCache = &mUIShortDescription;
-        if (pCache != pOut)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(pCache->mpBegin, pCache->mpEnd);
-    }
-}
-}  // namespace SP
 
 // @ 0x00c5ad40
 extern "C" int __fastcall FUN_00c5ad40(char* self, int edx_unused)

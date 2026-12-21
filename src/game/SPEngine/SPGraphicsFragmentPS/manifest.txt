@@ -24,3 +24,7 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?InsertGrow@PixelFragRecordVec@@QAEXPBX0@Z  006faea0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Assign@FragDeclVector@@QAEAAU1@ABU1@@Z  006fb9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?set_capacity@FragDeclVector@@QAEXI@Z  006fc540  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Read@FragRec@@QAE_NPAUIO@@I@Z  006fcdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Write@FragRec@@QAE_NPAUIO@@@Z  006fceb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Resize@Vec1c@@QAEXI@Z  006fd520  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?FUN_006fd730@@YAXHHH@Z  006fd730  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

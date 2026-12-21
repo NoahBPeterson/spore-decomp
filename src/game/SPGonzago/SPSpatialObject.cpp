@@ -136,6 +136,7 @@ struct IUnk {
     virtual void AddRef();
     virtual void Release();
 };
+struct cSPVector3_s00c8_8e30;  // defined below with the moved functions (slice s00c88e30)
 struct cSO;
 #define VT(slot) (*(void***)this)[(slot) / 4]
 struct cSO {
@@ -170,8 +171,8 @@ struct cSO {
     uint32_t mC8;           // +0xc8
 
     bool funcE30();
-    void func78h(cSPVector3* out);
-    void GetCommunityName(cSPVector3* out);
+    void func78h(cSPVector3_s00c8_8e30* out);
+    void GetCommunityName(cSPVector3_s00c8_8e30* out);
     void SetLocalExtents(float* e, float scale);
     bool func9C();
     void func93F0(float* a, float* b);
@@ -462,6 +463,46 @@ bool cSO::funcE30()
             return false;
         return true;
     }
+}
+
+// declarations used by func78h / GetCommunityName below (copied from slice s00c88e30)
+extern "C" char g_1695294[];   // 0x01695294
+extern "C" char g_16952a0[];   // 0x016952a0
+struct cSPVector3_s00c8_8e30 {
+    float x, y, z;
+    cSPVector3_s00c8_8e30() {}
+    cSPVector3_s00c8_8e30(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; }
+    cSPVector3_s00c8_8e30& operator=(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    cSPVector3_s00c8_8e30& operator=(const cSPVector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+extern cSPVector3_s00c8_8e30 g_vec16952a0;   // 0x016952a0
+void*         FUN_0059aed0(void* out, void* key, void* owner);  // 0x0059aed0
+unsigned char FUN_0059ab70(void* v);                            // 0x0059ab70
+
+// @ 0x00c89020
+void cSO::func78h(cSPVector3_s00c8_8e30* out)
+{
+    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
+    cSPVector3_s00c8_8e30 v;
+    cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_1695294, owner);
+    cSPVector3_s00c8_8e30 tmp = *r;
+    if (FUN_0059ab70(&tmp))
+        *out = tmp;
+    else
+        *out = g_vec1695294;
+}
+
+// @ 0x00c890c0
+void cSO::GetCommunityName(cSPVector3_s00c8_8e30* out)
+{
+    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
+    cSPVector3_s00c8_8e30 v;
+    cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_16952a0, owner);
+    cSPVector3_s00c8_8e30 tmp = *r;
+    if (FUN_0059ab70(&tmp))
+        *out = tmp;
+    else
+        *out = g_vec16952a0;
 }
 
 // @ 0x00c89160

@@ -9,6 +9,7 @@ extern "C" char gEmptyStringWEnd[];   // 0x01667bad
 
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "EA/IO/StreamAdapter.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -781,6 +782,58 @@ cVertexFragmentInfo& cVertexFragmentInfo::operator=(const cVertexFragmentInfo& o
     c = *(unsigned char*)(src + 66);
     *(unsigned char*)(dst + 66) = c;
     return *this;
+}
+
+// unnamed retail callees used by 0x006ff170 (shader blob size/serialization)
+extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);  // 0x00777720
+extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);                     // 0x00777740
+
+// @ 0x006ff170
+void __cdecl FUN_006ff170(EA::IO::IStream* io)
+{
+    struct Out {
+        EA::IO::IStream* s;
+        int Put(unsigned short v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
+        int Put(unsigned v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
+        int Put(const unsigned* p, int n) { return EA::IO::WriteUint32(s, p, n, 0); }
+        int Write(const void* p, int n) { return EA::IO::StreamWrite(s, p, n); }
+    } out = { io };
+    out.Put(0u);
+    unsigned count = (unsigned)((gVsRecordsEnd - gVsRecordsBegin) / 0x130);
+    out.Put(count);
+    VecU8 buf;
+    buf.mpBegin = 0;
+    buf.mpEnd = 0;
+    buf.mpCap = 0;
+    if ((int)count > 0) {
+        unsigned off = 0;
+        unsigned n = count;
+        do {
+            VsRecord* r = (VsRecord*)(gVsRecordsBegin + off);
+            out.Write(r->mBlob, 0x20);
+            if (r->mpShader == 0) {
+                out.Put(0u);
+            } else {
+                unsigned sz = FUN_00777740(r->mpShader);
+                buf.resize(sz);
+                FUN_00777720(r->mpShader, (int)sz, buf.mpBegin);
+                out.Put(sz);
+                out.Write(buf.mpBegin, (int)sz);
+            }
+            out.Put((unsigned)r->mCount);
+            for (int i = 0; i < r->mCount; ++i) {
+                FragElem* e = r->mpElems[i];
+                out.Put(e->mField10);
+                out.Put(e->mField12);
+                out.Put(e->mField14);
+                out.Put(e->mField16);
+                out.Put(e->mField18);
+            }
+            out.Put(r->mRegIndices, r->mCount);
+            out.Put((unsigned)r->mShaderFlags);
+            off += 0x130;
+        } while (--n != 0);
+    }
 }
 
 // @ 0x006ff3f0

@@ -6,3 +6,5 @@
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?Write@cSpatialObject@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  00c88a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?func9C@cSO@@QAE_NXZ  00c893b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?LocalToWorldTransform@cSO@@QAEXPAUTransform@@@Z  00c897e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?func78h@cSO@@QAEXPAUcSPVector3_s00c8_8e30@@@Z  00c89020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?GetCommunityName@cSO@@QAEXPAUcSPVector3_s00c8_8e30@@@Z  00c890c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -161,6 +161,8 @@ struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
 };
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
+    void FUN_00662c10(void*);  // 0x00662c10
 };
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -336,7 +338,8 @@ struct cEmpire {
     float    mPosX;                      // +0xc4
     float    mPosY;                      // +0xc8
     float    mPosZ;                      // +0xcc
-    uint8_t  padd0[0xd8 - 0xd0];
+    void*    mpFeedList;                 // +0xd0
+    void*    mpSelected;                 // +0xd4
     int32_t  mWeaponryLevel;             // +0xd8
     uint8_t  paddc[0xe0 - 0xdc];
     float    mBgFighterDPS;              // +0xe0
@@ -3310,6 +3313,94 @@ bool cEmpireC::Ret_01065360(int id, void* ev)
         return true;
     }
     return BaseHandler_00e18600(id, ev);
+}
+
+// ---- declarations needed by the functions below (moved from _at_01060000.cpp)
+void memcpy_11e0744(void*, const void*, unsigned int);  // 0x011e0744
+struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00664600
+};
+struct FeedItem;
+struct cSPUIFeedListCategory_s0106_55a0 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
+};
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Reserve(int, int);  // 0x00666630
+};
+
+// @ 0x01065510
+void cString12::Swap_01065510(cString12* other)
+{
+    if (&mFlag0c == &other->mFlag0c)
+    {
+        void* a = mpBegin; mpBegin = other->mpBegin; other->mpBegin = a;
+        _ReadWriteBarrier();
+        void* b = mpEnd;
+        _ReadWriteBarrier();
+        mpEnd   = other->mpEnd;   other->mpEnd   = b;
+        _ReadWriteBarrier();
+        void* c = mpCap;   mpCap   = other->mpCap;   other->mpCap   = c;
+        return;
+    }
+
+    cString12 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCap = 0;
+    tmp.Assign_01064d80(mpBegin, mpEnd);
+    if (other != this)
+        Assign2_010652d0(other->mpBegin, other->mpEnd);
+    if (&tmp != other)
+        other->Assign2_010652d0(tmp.mpBegin, tmp.mpEnd);
+}
+
+// @ 0x010655a0
+void cEmpire::PopulateFeed_010655a0()
+{
+    ((FeedList*)mpFeedList)->FUN_00662920(1);
+    void* list = ((FeedList*)mpFeedList)->FUN_00662a20(0);
+    if (list == 0)
+        return;
+
+    SP::SpaceTrading();
+    unsigned count = ((S_00664600*)mpFeedList)->Count();
+    for (unsigned i = 0; i < count; ++i)
+    {
+        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory_s0106_55a0*)mpFeedList)->FUN_00664610(i);
+        ((CFeed*)item)->Reserve(0, 0);
+    }
+    if (mpSelected != 0)
+        ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
+}
+
+// @ 0x01065860
+void cString12::Resize_01065860(uint32_t n)
+{
+    if (n != 0xffffffffu)
+    {
+        char* src = (char*)mpBegin;
+        unsigned have = (unsigned)(((int)mpEnd - (int)src) >> 1);
+        if (n > have)
+        {
+            char* dst = (char*)(have * 2);
+            memcpy_11e0744(0, src, (unsigned)(int)dst);
+            *(uint16_t*)dst = 0;
+            mpEnd = dst;
+            mpBegin = 0;
+            mpCap = (void*)(n * 2);
+            return;
+        }
+    }
+    unsigned have = (unsigned)(((int)mpEnd - (int)mpBegin) >> 1);
+    if (n < have)
+        Reserve_01065270(n);
+
+    cString12 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCap = 0;
+    tmp.Assign_01064d80(mpBegin, mpEnd);
+    Swap_01065510(&tmp);
 }
 
 // @ 0x01065900

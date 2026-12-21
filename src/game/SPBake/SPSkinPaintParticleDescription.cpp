@@ -1969,6 +1969,506 @@ extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<
     return stream;
 }
 
+namespace ns53b930 {
+void* operator new[](size_t, const char*, int, unsigned, const char*, int);
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(float a, float b, float c) : x(a), y(b), z(c) {}
+    float& operator[](int i) { return (&x)[i]; }
+    void Assign(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+};
+namespace EA { namespace IO { struct IStream_s53x {}; } }
+bool ReadInt32(EA::IO::IStream_s53x*, int32_t*, size_t, int);
+bool WriteUInt32(EA::IO::IStream_s53x*, const uint32_t*, size_t, int);
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34)
+    virtual void PushBlock(void* cmd);
+    PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x* GetVector(cSPVector3_s53x* out, const char*);
+#undef PV
+};
+class cArguments_s53x { public:
+    const char** MainArguments(size_t* pCount, int min, int max);
+    const char** MainArguments(int count);
+    const char** OptionArguments(const char* name, int count);
+    bool HasFlag(const char* flag);
+    bool HasArgument(const char* name);
+    const char* operator[](int i);
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+namespace EA { namespace Swarm { class cPaintCompat { public: virtual void v0(); virtual void v1(); }; } }
+template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
+void RegisterPaintVar(EA::ArgScript::cCommandBase_s53x* a, const char* name, void* cmd);
+void* PaintCompatCtor(void*);
+void* PaintVarModifierCtor(void*);
+void* EASTL_allocator_allocate(size_t, const char*, int, unsigned, const char*, int);
+void VecResize(void* vec, unsigned n);
+float FUN_00532f80(float* v);
+void FUN_0041dba0(float* v, float* s);
+float FUN_0053c480(const float* a, const float* b);
+extern const char* kInheritNames[];
+extern const char* kPaintVarNames[];
+extern float kDefaultColor[3];
+extern float kAxis[3];
+struct PaintModifier {
+    cSPVector3_s53x mVec;
+    uint8_t mModType;
+    uint8_t mVarModIdx;
+    uint16_t mDataIdx;
+};
+struct PaintEntry {
+    float mRangeMin;
+    float mRangeMax;
+    float mValueMin;
+    float mValueMax;
+    uint8_t mVariable;
+    uint8_t mVarModIdx;
+    uint8_t mApplyMode;
+    uint8_t mEdgeMode;
+};
+template <typename T> struct sp_vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void push_back(const T& value);
+    void resize(uint32_t n, const T& value);
+};
+struct cPaintVarEvalList_s53x {
+    sp_vector<PaintModifier> mModifiers;
+    sp_vector<PaintEntry> mEntries;
+    sp_vector<float> mCurveData;
+    void FUN_00537130(const PaintModifier& modifier);
+};
+struct cPaintParticleState {
+    uint8_t pad0[0x4c];
+    int mCurrentModifier;
+    cPaintVarEvalList_s53x* mpEvalList;
+};
+struct cCommandTBase {
+    void* mpVtbl;
+    EA::ArgScript::cIParser_s53x* mParser;
+    int mRefCount;
+    cPaintParticleState* mState;
+    int mVarNum;
+};
+struct cBlockCommandTBase {
+    void* mpVtbl;
+    EA::ArgScript::cIParser_s53x* mParser;
+    int mRefCount;
+    void* mChildState;
+    uint32_t mCommands[8];
+    cPaintParticleState* mState;
+};
+struct PaintVarCommand : cCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+    void ExecuteOldStyle(EA::ArgScript::cArguments_s53x* args, const char** argv, int count);
+};
+struct PaintVarModifierCommand : cBlockCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+struct PaintAddVar2Command : cCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+// @ 0x0053bd80
+void PaintVarCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    ScratchSlots<22>();
+    int count;
+    const char** argv = args.MainArguments((size_t*)&count, 0, 100);
+    int modifier = mState->mCurrentModifier;
+    if (modifier == 0xff) {
+        if (_strnicmp(args[0], "vary", 4) == 0 || count > 1 ||
+            args.HasArgument("offset") || args.HasArgument("vary") ||
+            args.HasArgument("scaleNorm") || args.HasArgument("scalePos")) {
+            ExecuteOldStyle(&args, argv, count);
+            return;
+        }
+    }
+    cPaintVarEvalList_s53x* list = mState->mpEvalList;
+    PaintEntry entry;
+    entry.mRangeMin = 0.0f;
+    entry.mRangeMax = 1.0f;
+    entry.mValueMin = 0.0f;
+    entry.mValueMax = 1.0f;
+    entry.mVariable = (uint8_t)mVarNum;
+    entry.mVarModIdx = (uint8_t)modifier;
+    entry.mApplyMode = 0;
+    entry.mEdgeMode = 0;
+    if (args.HasArgument("add"))
+        entry.mApplyMode = 1;
+    else if (args.HasArgument("mult"))
+        entry.mApplyMode = 2;
+    else if (args.HasArgument("div"))
+        entry.mApplyMode = 3;
+    if (modifier == 0xff) {
+        if (count == 1 ||
+            (argv = args.OptionArguments("set", 1)) != 0 ||
+            (argv = args.OptionArguments("add", 1)) != 0 ||
+            (argv = args.OptionArguments("mult", 1)) != 0 ||
+            (argv = args.OptionArguments("div", 1)) != 0) {
+            entry.mValueMin = mParser->GetFloat(argv[0]);
+        } else {
+            do { } while (0);
+        }
+        args.HasFlag("set");
+        args.HasFlag("add");
+        args.HasFlag("mult");
+        args.HasFlag("div");
+    } else {
+        if ((argv = args.OptionArguments("range", 2)) != 0) {
+            entry.mRangeMin = mParser->GetFloat(argv[0]);
+            entry.mRangeMax = mParser->GetFloat(argv[1]);
+        } else {
+            do { } while (0);
+        }
+        if ((argv = args.OptionArguments("set", 2)) != 0 ||
+            (argv = args.OptionArguments("mult", 2)) != 0 ||
+            (argv = args.OptionArguments("add", 2)) != 0 ||
+            (argv = args.OptionArguments("div", 2)) != 0) {
+            entry.mValueMin = mParser->GetFloat(argv[0]);
+            entry.mValueMax = mParser->GetFloat(argv[1]);
+        } else {
+            do { } while (0);
+        }
+        if (args.HasFlag("open"))
+            entry.mEdgeMode = 1;
+        else if (args.HasFlag("clamp"))
+            entry.mEdgeMode = 2;
+        else if (args.HasFlag("wrap"))
+            entry.mEdgeMode = 3;
+        else if (args.HasFlag("mirror"))
+            entry.mEdgeMode = 4;
+        else if (args.HasFlag("clamp2"))
+            entry.mEdgeMode = 5;
+        else if (args.HasFlag("wrap2"))
+            entry.mEdgeMode = 6;
+        else if (args.HasFlag("mirror2"))
+            entry.mEdgeMode = 7;
+    }
+    list->mEntries.push_back(entry);
+}
+// @ 0x0053c190
+void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    PaintModifier modifier;
+    cPaintVarEvalList_s53x* mod = mState->mpEvalList;
+    modifier.mVec.x = kDefaultColor[0];
+    modifier.mVec.y = kDefaultColor[1];
+    modifier.mVec.z = kDefaultColor[2];
+    modifier.mModType = 0xe;
+    modifier.mVarModIdx = 0x13;
+    modifier.mDataIdx = 0;
+    int count = 0;
+    const char** argv = args.MainArguments((size_t*)&count, 1, 4);
+    if (mState->mCurrentModifier != 0xff) {
+        do { } while (0);
+    }
+    for (int i = 0; i < modifier.mModType; ++i) {
+        if (i != 0xd) {
+            if (_stricmp(argv[0], kPaintVarNames[i]) == 0) {
+                modifier.mModType = (uint8_t)i;
+            }
+        } else {
+            for (int j = 0; j < modifier.mVarModIdx; ++j) {
+                if (_stricmp(argv[0], kInheritNames[j]) == 0) {
+                    modifier.mModType = (uint8_t)i;
+                    modifier.mVarModIdx = (uint8_t)j;
+                }
+            }
+        }
+    }
+    switch (modifier.mModType) {
+    case 1: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
+        if (count > 1) {
+            do { } while (0);
+        }
+        break;
+    }
+    case 0:
+    case 0xd: {
+        if (count > 1) {
+            do { } while (0);
+        }
+        modifier.mVec[0] = 0.0f;
+        if ((argv = args.OptionArguments("scale", 1)) != 0)
+            modifier.mVec[1] = mParser->GetFloat(argv[0]);
+        else
+            modifier.mVec[1] = 1.0f;
+        break;
+    }
+    case 2:
+    case 3:
+    case 4:
+    case 5: {
+        if (count < 2) {
+            do { } while (0);
+        } else if (count > 2) {
+            do { } while (0);
+        }
+        cSPVector3_s53x vec;
+        float s;
+        float t;
+        modifier.mVec.Assign(*mParser->GetVector(&vec, argv[1]));
+        ScratchSlots<2>();
+        if (modifier.mModType != 4) {
+            s = 1.0f / (FUN_00532f80(&modifier.mVec.x) + 1.0e-8f);
+            FUN_0041dba0(&modifier.mVec.x, &s);
+        }
+        if (modifier.mModType == 3) {
+            t = 1.0f / (FUN_0053c480(&modifier.mVec.x, kAxis) + 1.0e-8f);
+            FUN_0041dba0(&modifier.mVec.x, &t);
+        }
+        break;
+    }
+    default: {
+        do { } while (0);
+        break;
+    }
+    }
+    mod->FUN_00537130(modifier);
+    mState->mCurrentModifier = (int)mod->mModifiers.size() - 1;
+    mParser->PushBlock(this);
+}
+// @ 0x0053c480
+extern "C" float __cdecl FUN_0053c480(int a4, int a8)
+{
+    return (float)((float)((float)((float)*(float*)((char*)a4 + (il2c_k(0) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(0) << 2))) + (float)((float)*(float*)((char*)a4 + (il2c_k(1) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(1) << 2)))) + (float)((float)*(float*)((char*)a4 + (il2c_k(2) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(2) << 2))));
+}
+struct PaintResetModifierCmd : cBlockCommandTBase {
+    void PaintResetModifier(void* unused);
+};
+// @ 0x0053c4e0
+void PaintResetModifierCmd::PaintResetModifier(void*)
+{
+    mState->mCurrentModifier = 0xff;
+}
+struct V3c_53c500 {
+    float x, y, z;
+    V3c_53c500(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+};
+// @ 0x0053c500
+void PaintAddVar2Command::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    const char** h = args.MainArguments(3);
+    V3c_53c500 p = *mParser->GetVector(&cSPVector3_s53x(), h[0]);
+    float w = mParser->GetFloat(h[1]);
+    float x = mParser->GetFloat(h[2]);
+    cPaintVarEvalList_s53x* n = mState->mpEvalList;
+    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
+        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
+        do { return; } while (0);
+    if (n->mModifiers.size() < 2) {
+        PaintModifier def;
+        def.mVec.x = kDefaultColor[0];
+        def.mVec.y = kDefaultColor[1];
+        def.mVec.z = kDefaultColor[2];
+        def.mModType = 0xff;
+        def.mVarModIdx = 0;
+        def.mDataIdx = 0;
+        n->mModifiers.resize(2, def);
+    }
+    PaintModifier s;
+    s.mVec.x = p.x;
+    s.mVec.y = p.y;
+    s.mVec.z = p.z;
+    s.mModType = 0xfd;
+    s.mVarModIdx = 2;
+    ScratchSlots<6>();
+    s.mDataIdx = (uint16_t)n->mCurveData.size();
+    n->mModifiers[0] = s;
+    n->mCurveData.push_back(w);
+    n->mCurveData.push_back(x);
+    ScratchSlots<4>();
+}
+} // namespace ns53b930
+
+namespace ns53c6f0 {
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+void* operator new[](size_t); void operator delete(void*); void operator delete[](void*);
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](uint32_t i) { return (&x)[i]; }
+};
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x GetVector(const char*);
+#undef PV
+};
+class cArguments_s53x { public:
+    const char** MainArguments(int count);
+    const char** OptionArguments(const char* name, int count);
+    const char** OptionArguments(const char* name, int* pCount, int min, int max);
+    bool HasFlag(const char* flag);
+    const char* operator[](int i);
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+struct Entry16 {
+    float x, y, z;
+    uint8_t mByteC;
+    uint8_t mByteD;
+    uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Entry20 {
+    float m[4];
+    uint8_t mA, mB, mC, mD;
+};
+struct Allocator { void* mpPool; void* mpReserved; };
+template <typename T>
+struct SimpleVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n, const T& value);
+    void push_back(const T& value);
+    void insert(T* position, uint32_t n, const T& value);
+};
+struct EntryVec {
+    SimpleVector<Entry16> mEntries;
+    SimpleVector<Entry20> mMods;
+    SimpleVector<float> mFloats;
+};
+class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
+public:
+    void* mpState;
+    uint8_t mSlot;
+};
+class cPaintCopyVar : public cPaintVarCommand {
+public:
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+class cPaintAddVary : public cPaintVarCommand {
+public:
+    void Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
+};
+extern float kDefaultColor[3];
+extern float _HK_REAL_ZERO;
+extern float _HK_REAL_ONE;
+inline EntryVec* PaintState(cPaintVarCommand* self)
+{
+    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
+}
+static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
+static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
+// @ 0x0053c6f0
+void cPaintCopyVar::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    const char** a = args.MainArguments(2);
+    cSPVector3_s53x q;
+    cSPVector3_s53x p;
+    q = mParser->GetVector(a[0]);
+    p = mParser->GetVector(a[1]);
+    EntryVec* n = PaintState(this);
+    if ((n->mEntries.size() > 0 && n->mEntries[0].mByteC < 0xfd) ||
+        (n->mEntries.size() > 1 && n->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (n->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        n->mEntries.resize(2, def);
+    }
+    Entry16 s;
+    s.x = q.x;
+    s.y = q.y;
+    s.z = q.z;
+    s.mByteC = 0xfe;
+    s.mByteD = 3;
+    PadSlots2_53c6f0();
+    s.mWord = (uint16_t)n->mFloats.size();
+    n->mEntries[1] = s;
+    n->mFloats.push_back(p[0]);
+    n->mFloats.push_back(p[1]);
+    n->mFloats.push_back(p[2]);
+    PadSlots6_53c6f0();
+}
+// @ 0x0053c930
+void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count)
+{
+    EntryVec* p = PaintState(this);
+    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
+        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (p->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        p->mEntries.resize(2, def);
+    }
+    Entry16 a;
+    a.x = kDefaultColor[0];
+    a.y = kDefaultColor[1];
+    a.z = kDefaultColor[2];
+    a.mByteC = 0xff;
+    a.mByteD = (uint8_t)count;
+    PadSlots2_53c6f0();
+    a.mWord = (uint16_t)p->mFloats.size();
+    PadSlots6_53c6f0();
+    for (int i = 0; i < count; ++i) {
+        float f = mParser->GetFloat(argv[i]);
+        p->mFloats.push_back(f);
+    }
+    argv = args.OptionArguments("vary", 1);
+    if (argv)
+        a[0] = mParser->GetFloat(argv[0]);
+    argv = args.OptionArguments("offset", &count, 1, 2);
+    if (argv) {
+        a[1] = mParser->GetFloat(argv[0]);
+        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
+    }
+    int w = (int)p->mEntries.size();
+    p->mEntries.push_back(a);
+    Entry20 h;
+    h.m[0] = _HK_REAL_ZERO;
+    h.m[1] = _HK_REAL_ZERO;
+    h.m[2] = _HK_REAL_ZERO;
+    h.m[3] = _HK_REAL_ZERO;
+    h.mA = mSlot;
+    h.mB = (uint8_t)w;
+    h.mC = 2;
+    h.mD = 0;
+    if (args.HasFlag("add"))
+        h.mC = 1;
+    if (args.HasFlag("scaleNorm")) {
+        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
+            do { } while (0);
+        h.m[0] = _HK_REAL_ONE;
+    }
+    if (args.HasFlag("scalePos")) {
+        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
+            do { } while (0);
+        h.m[1] = _HK_REAL_ONE;
+    }
+    p->mMods.push_back(h);
+}
+} // namespace ns53c6f0
+
 // @ 0x0053cca0
 EA::ArgScript::PaintVarModifier::PaintVarModifier()
 {

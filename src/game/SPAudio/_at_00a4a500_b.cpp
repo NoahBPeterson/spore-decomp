@@ -170,26 +170,6 @@ void* canvas_realizedollar(void** out, void* env, void* a3, const char* s);
 
 void* canvas_findtext(int* __restrict out, void* x);
 
-// @ 0x00a4a600
-extern "C" t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g) throw(...)
-{
-    out->s_name = g->gl_name_a;
-    out->s_thing = g->gl_name_b;
-    return out;
-}
-
-// @ 0x00a4a620
-int glist_getindex(t_glist* g, void* which)
-{
-    int n = 0;
-    t_gobj* o = *(t_gobj**)((char*)g + 0x28);
-    while (o != 0 && o != which) {
-        o = o->g_next;
-        ++n;
-    }
-    return n;
-}
-
 void linetraverser_start(t_linetraverser* t, t_glist* g);
 
 void canvas_loadbang(t_glist* g);
@@ -199,12 +179,6 @@ int canvas_loadbanghandler(t_glist* g);
 void canvas_pause(t_glist* g, float v);
 
 void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv);
-
-// @ 0x00a4a800
-int glist_isgraph(t_glist* g)
-{
-    return (int)((*(unsigned*)((char*)g + 0x78) >> 8) & 1);
-}
 
 void* canvas_makebindsym(t_symbol* out, void* a2, const char* name);
 
@@ -237,12 +211,6 @@ public:
 };
 
 void canvas_pop(t_glist* g);
-
-// @ 0x00a4ad50
-extern "C" int canvas_isopen(t_glist* g) throw(...)
-{
-    return *(int*)((char*)g + 0x74) != 0;
-}
 
 int canvas_istable(t_glist* g);
 

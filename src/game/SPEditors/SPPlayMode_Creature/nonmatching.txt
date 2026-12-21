@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0062d0f0 1353 cSPPlayMode_Creature walk/dodge controller (PlayModeCreature::MoveTo, names Claude-coined): complete; 26/26 call sites in original order, size 1.0x; frame 0x48 vs 0x40 (original reuses dead argument home slots as spill slots); difftest WEAK (242 valid, no mismatch) and x87/SSE scheduling differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

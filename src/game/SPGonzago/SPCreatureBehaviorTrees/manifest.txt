@@ -35,3 +35,13 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da0120@X@@QAEXPAH@Z  00da0120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddCreature@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?AddOther@SocialBand@@QAEXPAUCreature_s00da_1330@@@Z  00da1b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?StartFillLeft@SocialValues@@QAEXMM@Z  00d9b0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2b0@@YA_NPBX0@Z  00d9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b2d0@@YA_NPAUBehaviorMgr@@PAH@Z  00d9b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b320@@YAMPAUCreature@@HHHHPAXPAD@Z  00d9b320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b480@@YA_NPAUCreature@@0@Z  00d9b480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b4e0@@YAHPAPAUCreature@@0@Z  00d9b4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b510@@YAXPAUCreature@@HHHHPAX@Z  00d9b510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b560@@YA_NPAUCreature@@HHHHPAX@Z  00d9b560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b5b0@@YA_NHHHHHPAH0@Z  00d9b5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b610@@YAXPAUCreature@@HHHHPAUDrainTimerMemory@@@Z  00d9b610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

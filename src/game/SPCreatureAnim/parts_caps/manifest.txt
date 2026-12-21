@@ -1,17 +1,22 @@
 # source  symbol  va  flags
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?GetAvailableDeformsForContextTarget@nSPCreatureAnim@@YAPAHPAI0@Z  009a8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?PackFourCC@@YAIPBD@Z  009fc090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?FeedbackLookupName@@YAHPBD@Z  009fc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  _BehaviorTableDedup  009fc220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?BehaviorLookup@@YAHPAI@Z  009fc310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?InitDeform@cCmdObj@@QAEXHH@Z  009fc3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?InsertIdx@RBTreeX@@QAEXPAPAXPAXPAID@Z  009fc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemAssignFrom@@YAXPAUElem14@@00@Z  009fc680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemMove@@YAPAUElem14@@PAU1@00@Z  009fc970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemHeapSiftUp@@YAXHHHUElem14@@P6A_NPAU1@1@Z@Z  009fc9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  _copy_backward_elem  009fca70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?resize@CapVec@@QAEXI@Z  009fe2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cSetThresholdCommand@@QAEXPAUArgArgs@@@Z  009fe350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemCopy@Elem14@@QAEPAU1@PBU1@@Z  009fc440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemFill@@YAXPAUElem14@@I0@Z  009fc6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?PurgeCapabilityTables@@YAXXZ  009fe1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cAddCapabilityCommand@@QAEXPAUArgArgs@@@Z  009fe390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?insert@MapIdxC@@QAEPAIABI@Z  009fe560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?ElemConstructRange@@YA?AUElemIter@@U1@00@Z  009fc5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?DoInsertValues@CapVec@@QAEXPAUCapName@@IABU2@@Z  009fdb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?quick_sort_elem@@YAXPAUCapName@@0HP6A_NABU1@1@Z@Z  009fdd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

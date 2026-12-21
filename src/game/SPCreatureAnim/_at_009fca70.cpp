@@ -49,17 +49,6 @@ __forceinline void ElemInitCopy(Elem14* d, const Elem14& s)
 
 inline Elem14::Elem14(const Elem14& o) { ElemInitCopy(this, o); }
 
-// @ 0x009fca70
-extern "C" Elem14* copy_backward_elem(Elem14* first, Elem14* last, Elem14* result) throw(...)
-{
-    while (last != first) {
-        --last;
-        --result;
-        *result = *last;
-    }
-    return result;
-}
-
 void swap_elem(Elem14* a, Elem14* b);
 
 struct AllocState_009fdab0 { uint32 mWords[4]; };

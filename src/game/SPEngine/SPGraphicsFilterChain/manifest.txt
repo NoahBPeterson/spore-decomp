@@ -1,14 +1,37 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f44c0@@YG_NPAX0PAUcImageHost@@@Z  006f44c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f4500@@YG_NIPAXPAUcImageHost@@@Z  006f4500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f51b0@@YIXPAD@Z  006f51b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ColorBE@cState_s006f_6430@@QAEXPAUcTables@@PAUcDesc@@HHHHH@Z  006f6430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ColorDC@cState_s006f_6430@@QAEXPAUcTables@@PAUcDesc@@HHHHH@Z  006f6500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?push_back@cVecU16@@QAEXABG@Z  006f66a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Subscript@cHashMap16@@QAEAAHABG@Z  006f65d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f4450@@YAPAPAXPAPAX00@Z  006f4450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Assign@Vec8@@QAEAAU1@PBU1@@Z  006f5e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Assign@Vec0C@@QAEAAU1@PBU1@@Z  006f5cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  @FUN_006f9cf0@8  006f9cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?AddCameraTexture@cScreenFilter@?A0x8818bae2@@QAE_NGGPAH@Z  006f6830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?AddCameraTexture@cScreenFilter@?A0xd110f8be@@QAE_NGGPAH@Z  006f6830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper8c@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f7430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Wrapper200@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f7680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyStrengthFilter@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHF@Z  006f7f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CopyRefPtrRange@@YAPAPAXPAPAX00@Z  006f43e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ClearResources@cScreenFilter@?A0x8818bae2@@QAEXXZ  006f8190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ClearResources@cScreenFilter@?A0xd110f8be@@QAEXXZ  006f8190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ApplyFilters@cFilterChain@@QAEXPAUFilterDesc@@GPAHH@Z  006f8380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Init@cFilterChain@@QAE_NXZ  006f69c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CreateScreenFilterInternal@cScreenFilter@?A0x8818bae2@@QAE_NPAUFilterDesc@@@Z  006f87f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0cScreenFilter@?A0x8818bae2@@QAE@XZ  006f5ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CreateScreenFilterInternal@cScreenFilter@?A0xd110f8be@@QAE_NPAUFilterDesc@@@Z  006f87f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0cScreenFilter@?A0xd110f8be@@QAE@XZ  006f5ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?GetCameraHeight@cFilterChain@@QAEMXZ  006f4930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?RemoveCameraTextures@cScreenFilter@?A0x8818bae2@@QAEXXZ  006f6910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?RemoveCameraTextures@cScreenFilter@?A0xd110f8be@@QAEXXZ  006f6910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f66d0@@YIXPAH@Z  006f66d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f8140@@YAPADPAD00@Z  006f8140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??1cFilterChain@@QAE@XZ  006f8f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Notify@EvChain@@QAEXHHHH@Z  006f94b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??4Elem78@@QAEAAU0@ABU0@@Z  006f9910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  _copy79  006f9970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  _copy_backward79  006f99e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?erase@Vec78@@QAEPAUElem78@@PAU2@0@Z  006f9a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??4Vec28@@QAEAAU0@ABU0@@Z  006f9730  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0Vec@@QAE@ABU0@@Z  006f9520  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0FilterDescCopy@@QAE@ABU0@@Z  006f95e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0FilterChain_006f8d40@@QAE@XZ  006f8d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CopyFilters_006f8710@@YA?AUFilterIterator_006f8710@@UConstFilterIterator_006f8710@@0U1@@Z  006f8710  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

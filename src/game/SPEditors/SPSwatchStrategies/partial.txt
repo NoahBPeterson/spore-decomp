@@ -1,4 +1,5 @@
 # va  reason
+00ecf400   659  PARTIAL: scenario swatch message handler only partially reconstructed (221-byte approximation of a 686-byte function; missing cases 0x7be2446/0x7be2447 and the FUN_00ece410 eax+stack helper ABI)
 005f3810  -  cSwatch3DView::RenderFrame: buffer/time render path only; camera vtable calls (vt+0x38/0x3c/0x30/0xc) omitted
 005f3cf0  -  cSPSwatch::FrameModel: bounding-box/render body omitted (calls into cModelWorld/renderer not reconstructed)
 005f40b0  -  cSPSwatch::UpdateBakingTransform: approximate; paint-theme/bounding-box branch order guessed

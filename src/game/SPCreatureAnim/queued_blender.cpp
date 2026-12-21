@@ -196,6 +196,24 @@ int QueuedBlender::Count()
     return result;
 }
 
+// ---- items of slice s009feff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct V3Init_s009feff0 {
+    int mA;
+    float mB;
+    float mC;
+    V3Init_s009feff0* Init();
+};
+// ---- items of slice s009feff0 end
+
+// @ 0x009feff0
+V3Init_s009feff0* V3Init_s009feff0::Init()
+{
+    mC = 1.0f;
+    mA = 0;
+    mB = -1.0f;
+    return this;
+}
+
 // @ 0x009ff020
 int AnimGoal::IsActive()
 {

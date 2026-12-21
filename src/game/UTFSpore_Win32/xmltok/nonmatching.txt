@@ -1,2 +1,3 @@
 # va  diff-bytes  reason
+0090cd70 0 other: moved from match/slices/s0090c240/s0090c240.cpp
 00916960 120 unknown_toUtf8: complete + equivalent in behaviour. The per-byte utf8[256][4] fast path, the n==0 fall-through to convert()+XmlUtf8Encode into the lone temp, the toLim-*toP remaining-capacity test and the *fromP += latin1_type[c]-3 resync are all modelled; residual is register allocation and the shared scanner tail (269 vs 268 bytes). difftest WEAK (254/400 valid inputs, 45.8% coverage, 0 mismatches). flags /O2 /MD /Gy /EHsc /TP.

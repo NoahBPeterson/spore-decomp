@@ -343,6 +343,25 @@ struct ShaderBlob {
   char name[0x130];
 };
 
+// Declarations used by FragRec::Read / FragRec::Write (0x006fcdc0 / 0x006fceb0)
+struct IO;
+extern "C" IO* IOPut(IO* io, const void* p, int n);          // operator<<
+extern "C" IO* IOGetB(IO* io, const void* p, int n);         // byte read
+extern "C" IO* IOWriteU16(IO* io, const uint16_t* p, int n, int f);
+extern "C" IO* IOWriteU32(IO* io, const uint32_t* p, int n, int f);
+extern "C" IO* IOGet16(IO* io, const void* p, int n, int f);
+extern "C" IO* IOGet32(IO* io, const void* p, int n, int f);
+struct IO {
+  IO* Put(uint8_t v)  { return IOPut(this, &v, 1); }
+  IO* Put(int8_t v)   { return IOPut(this, &v, 1); }
+  IO* Put(uint16_t v) { return IOWriteU16(this, &v, 1, 0); }
+  IO* Put(uint32_t v) { return IOWriteU32(this, &v, 1, 0); }
+  IO* Get(uint8_t& v)  { return IOGetB(this, &v, 1); }
+  IO* Get(int8_t& v)   { return IOGetB(this, &v, 1); }
+  IO* Get(uint16_t& v) { return IOGet16(this, &v, 1, 0); }
+  IO* Get(uint32_t& v) { return IOGet32(this, &v, 1, 0); }
+};
+
 struct FragRec {
   uint8_t mOutChar;      // +0x00
   uint8_t mOp;           // +0x01
@@ -354,6 +373,8 @@ struct FragRec {
   uint32_t mExclMask;    // +0x10
   uint32_t mSetMask;     // +0x14
   int8_t mQuality;       // +0x18
+  bool Write(IO* io);                     // 0x006fceb0
+  bool Read(IO* io, uint32_t version);    // 0x006fcdc0
 };
 
 // ---- External globals & callees ----
@@ -1411,6 +1432,224 @@ int FilterFragmentRegions(int count, void* records, char* out)
     ++rec;
   }
   return written;
+}
+
+// ---- Declarations used by the functions moved here from _at_006f0000.cpp ----
+extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
+extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
+                               const char* file, int line);               // 0x00f473a0 eastl allocator
+extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
+extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
+extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
+extern "C" void  FUN_006fd250(void*, void*, void*);                      // 0x006fd250
+extern "C" void  FUN_006fd140(void*, void*, void*);                      // 0x006fd140
+
+static void* AllocGraphics(unsigned int n) {
+  return FUN_00f473a0(n, "Graphics", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+      0xd1);
+}
+struct Vec25 {
+  FragRec* mpBegin;                                        // +0x00
+  FragRec* mpEnd;                                          // +0x04
+  FragRec* mpCap;                                          // +0x08
+  void set_capacity(unsigned n);                           // 0x006fc540
+  void insert_moved(void* pos, unsigned n, const void* src); // 0x006fd330
+};
+struct CellVector {
+    void erase(void* first, void* last);  // 0x00d73090
+};
+struct Vec1c {
+    char* begin;   // +0x00
+    char* end;     // +0x04
+    int Size() const { return (int)((end - begin) / 0x1c); }
+    void Resize(unsigned n);
+};
+struct Elem1c {
+    unsigned char a;      // +0x00
+    unsigned char b;      // +0x01
+    unsigned short c;     // +0x02
+    unsigned short d;     // +0x04
+    unsigned short e;     // +0x06
+    unsigned int  f;      // +0x08
+    unsigned int  g;      // +0x0c
+    unsigned int  h;      // +0x10
+    unsigned int  i;      // +0x14
+    unsigned char stream; // +0x18
+    Elem1c() : a(0), b(0), c(0), d(0), e(0), f(0), g(0), h(0), i(0) {}
+    void WriteBinary(EA::IO::IStream* stream, void* arg);
+};
+struct EAIOStream;
+struct cShaderBase_s0077_76f0 {  // defined in SPEngine/_at_00770000.cpp
+    bool Read(EAIOStream*, void*, unsigned int);  // 0x00777840
+};
+void  __cdecl FUN_006fd990(void* self);
+struct StreamCtx {
+    char pad00[0x48];
+    bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
+};
+extern unsigned int g_samplerDelta[];    // 0x16f8cb0
+extern int    g_samplerShadow[];         // 0x16f8d08
+
+// @ 0x006fcdc0
+bool FragRec::Read(IO* io, uint32_t version)
+{
+  io->Get(mOp);
+  if (version <= 6) {
+    uint8_t tmp;
+    io->Get(tmp);
+  }
+  io->Get(mArg0);
+  io->Get(mArg1);
+  io->Get(mArg2);
+  if (version <= 6) {
+    uint16_t tmp;
+    io->Get(tmp);
+    io->Get(tmp);
+    io->Get(tmp);
+  }
+  io->Get(mVertMask);
+  io->Get(mReqMask);
+  io->Get(mExclMask);
+  io->Get(mSetMask);
+  io->Get(mQuality);
+  return true;
+}
+
+// @ 0x006fceb0
+bool FragRec::Write(IO* io)
+{
+  io->Put(mOp);
+  io->Put(mArg0);
+  io->Put(mArg1);
+  io->Put(mArg2);
+  io->Put(mVertMask);
+  io->Put(mReqMask);
+  io->Put(mExclMask);
+  io->Put(mSetMask);
+  io->Put(mQuality);
+  return true;
+}
+
+// @ 0x006fd330
+void Vec25::insert_moved(void* pos, unsigned n, const void* src)
+{
+  uint32_t cap = (uint32_t)(uintptr_t)((char*)mpCap - (char*)mpBegin) / 0x1c;
+  if (n > cap) {
+    uint32_t size = (uint32_t)(uintptr_t)((char*)mpEnd - (char*)mpBegin) / 0x1c;
+    uint32_t newCap = size * 2;
+    if (size == 0)
+      newCap = 1;
+    uint32_t want = size + n;
+    if (want < newCap)
+      want = newCap;
+    char* buf = want ? (char*)AllocGraphics(want * 0x1c) : 0;
+    char* e1 = (char*)FUN_00847ff0(mpBegin, pos, buf);
+    FUN_006fd220(e1, n, src);
+    char* e2 = (char*)FUN_00847ff0(pos, mpEnd, e1 + n * 0x1c);
+    if (mpBegin != 0 && ((int*)((char*)mpBegin - 4))[0] != 0)
+      FUN_00f47380(mpBegin);
+    mpBegin = (FragRec*)buf;
+    mpEnd = (FragRec*)e2;
+    mpCap = (FragRec*)(buf + want * 0x1c);
+    return;
+  }
+
+  if (n == 0)
+    return;
+
+  uint32_t seven[7];
+  {
+    volatile uint32_t* d7 = seven;
+    const volatile uint32_t* s7 = (const volatile uint32_t*)src;
+    for (int i = 0; i < 7; ++i)
+      d7[i] = s7[i];
+  }
+
+  char* p = (char*)pos;
+  char* end = (char*)mpEnd;
+  uint32_t after = (uint32_t)(uintptr_t)(end - p) / 0x1c;
+
+  if (n < after) {
+    uint32_t nb = n * 0x1c;
+    char* mid = end - nb;
+    FUN_006fd170(seven, mid, end, end, p);
+    FUN_006fd250(p, mid, end);
+    mpEnd = (FragRec*)(end + nb);
+    FUN_006fd140(p, p + nb, seven);
+  } else {
+    uint32_t extra = n - after;
+    FUN_006fd220(end, extra, seven);
+    mpEnd = (FragRec*)(end + extra * 0x1c);
+    FUN_006fd170(seven, p, end, mpEnd, p);
+    mpEnd = (FragRec*)((char*)mpEnd + after * 0x1c);
+    FUN_006fd140(p, end, seven);
+  }
+}
+
+// @ 0x006fd520
+void Vec1c::Resize(unsigned n)
+{
+    if (n > (unsigned)Size()) {
+        Elem1c temp;
+        temp.stream = 0xff;
+        ((Vec25*)this)->insert_moved(end, n - Size(), &temp);
+    } else {
+        ((CellVector*)this)->erase(begin + n * 0x1c, end);
+    }
+}
+
+// @ 0x006fd5d0
+bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
+{
+    if (!((::cShaderBase_s0077_76f0*)this)->Read((EAIOStream*)(stream), (void*)(flag), (unsigned int)(arg)))
+        return false;
+    EA::IO::ReadBytes(stream, &flag, 1);
+    while ((unsigned char)flag != 0xff) {
+        int32_t count;
+        EA::IO::ReadInt32(stream, &count, 1, 0);
+        Vec1c* v0 = (Vec1c*)((char*)this + 0x48 + (flag & 0xff) * 0x14);
+        v0->Resize(count);
+        if ((int)count > 0) {
+            char* base = v0->begin;
+            Elem1c* e = (Elem1c*)base;
+            unsigned n = count;
+            do {
+                e->WriteBinary(stream, arg);
+                EA::IO::ReadBytes(stream, e, 1);
+                ++e;
+            } while (--n != 0);
+        }
+        EA::IO::ReadInt32(stream, &count, 1, 0);
+        Vec1c* v1 = (Vec1c*)((char*)this + 0x188 + (flag & 0xff) * 0x14);
+        v1->Resize(count);
+        if ((int)count > 0) {
+            char* base = v1->begin;
+            Elem1c* e = (Elem1c*)base;
+            unsigned n = count;
+            do {
+                e->WriteBinary(stream, arg);
+                EA::IO::ReadBytes(stream, e, 1);
+                ++e;
+            } while (--n != 0);
+        }
+        EA::IO::ReadBytes(stream, &flag, 1);
+    }
+    FUN_006fd990(this);
+    return true;
+}
+
+// @ 0x006fd730
+void __cdecl FUN_006fd730(int stage, int type, int value)
+{
+    if (value != g_samplerShadow[stage * 14 + type]) {
+        void* dev = g_device;
+        void* fn = ((D3DDevice*)dev)->vtbl[0x114 / 4];
+        ((void(__stdcall*)(void*, int, int, int))fn)(dev, stage, type, value);
+        g_softStateUpdated |= 0x2000000;
+        g_samplerDelta[stage] |= (type - 1);
+        g_samplerShadow[stage * 14 + type] = value;
+    }
 }
 
 // @ 0x006fd7b0

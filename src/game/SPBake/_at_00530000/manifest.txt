@@ -1,6 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_00530000.cpp  ?insert@?$vector_map_s0053_2f80@IMU?$less_s0053_2f80@I@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  005335b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?insert@?$fixed_vector_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@eastl@@QAEPAU?$pair_s0053_2f80@IM@2@PAU32@ABU32@@Z  00533740  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?DoInsertValue@?$fixed_vector_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@eastl@@QAEXPAU?$pair_s0053_2f80@IM@2@ABU32@@Z  00533960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??$median@U?$pair_s0053_2f80@IM@eastl@@U?$greater_second_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@2@@eastl@@YAABU?$pair_s0053_2f80@IM@0@ABU10@00U?$greater_second_s0053_2f80@U?$pair_s0053_2f80@IM@eastl@@@0@@Z  00533ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  _CreateSwarmObject  00533ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,17 +14,5 @@
 ../src/game/SPBake/_at_00530000.cpp  ?ResetOffset@cPaintVarCtx@ns53e120@@QAEXXZ  0053eca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??0cSPSkinPaintParticle@ns53d2b0@@QAE@M@Z  0053d2b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?End@EvalGuard@ns53eda0@@QAEXXZ  0053f4c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@PaintVarCommand@ns53b930@@QAEXAAVcArguments_s53x@ArgScript@EA@2@@Z  0053bd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@PaintVarModifierCommand@ns53b930@@QAEXAAVcArguments_s53x@ArgScript@EA@2@@Z  0053c190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?PaintResetModifier@PaintResetModifierCmd@ns53b930@@QAEXPAX@Z  0053c4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@PaintAddVar2Command@ns53b930@@QAEXAAVcArguments_s53x@ArgScript@EA@2@@Z  0053c500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintCopyVar@ns53c6f0@@QAEXAAVcArguments_s53x@ArgScript@EA@2@@Z  0053c6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintAddVary@ns53c6f0@@QAEXAAVcArguments_s53x@ArgScript@EA@2@PAPBDH@Z  0053c930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintVariableCommand@ns535d00@@QAEXAAUcArguments_s53x@2@@Z  005361a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintAddVariableCommand@ns535d00@@QAEXAAUcArguments_s53x@2@@Z  005365b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintComparePositionCommand@ns535d00@@QAEXAAUcArguments_s53x@2@@Z  00536910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?Execute@cPaintCompareNormalCommand@ns535d00@@QAEXAAUcArguments_s53x@2@@Z  00536b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?resize@?$sp_vector@UModifier@cPaintVarEvalList_s53x@ns535d00@@@ns535d00@@QAEXIABUModifier@cPaintVarEvalList_s53x@2@@Z  005370b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??0Big50@ns536d40@@QAE@PAURefTarget@1@PAX@Z  00537c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ?FUN_00536d40@cPaintVariableCommand@ns536d40@@QAEXAAVcArguments_s53x@ArgScript@EA@2@PAPBDH@Z  00536d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z  00537c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
