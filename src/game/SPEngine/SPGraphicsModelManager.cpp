@@ -2796,7 +2796,8 @@ struct cSPTransform_s0074_a290_s0074_a290 {
     void operator=(const cSPTransform_s0074_a290_s0074_a290& o);   // 0x537dc0
     void Compose(const cSPTransform_s0074_a290_s0074_a290* o);   // ComposeTransforms 0x40ccb0
 };
-extern cSPTransform_s0074_a290_s0074_a290 translateTransform_s0074_a290(const void* xform, const void* src);   // 0x6271a0
+// 0x6271a0 writes the transform into *result and returns result; callers use the returned pointer directly
+extern cSPTransform_s0074_a290_s0074_a290* translateTransform_s0074_a290(cSPTransform_s0074_a290_s0074_a290* result, const void* xform, const void* src);   // 0x6271a0
 struct Matrix3_s0074_a290 {
     float m[9];
     void Assign(const void* src);   // 0x41cb40
@@ -6298,7 +6299,8 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
             void* arg;
             if (i < count) {
                 rec->xf = ((cSPTransform_s0074_a290_s0074_a290*)data)[i];
-                cSPTransform_s0074_a290_s0074_a290 t = translateTransform_s0074_a290(&rec->xf, (char*)a + 8);
+                cSPTransform_s0074_a290_s0074_a290 t;
+                translateTransform_s0074_a290(&t, &rec->xf, (char*)a + 8);
                 arg = &t;
             } else {
                 rec->xf.f0 = 0;
@@ -6389,7 +6391,8 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes(void* model, void* ar
     ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
     char* base = model ? (char*)model - 8 : 0;
     if (*(int*)(base + 0x9c) != 0) {
-        cSPTransform_s0074_a290_s0074_a290 t = translateTransform_s0074_a290(base + 0xe4, base + 0x10);
+        cSPTransform_s0074_a290_s0074_a290 t;
+        translateTransform_s0074_a290(&t, base + 0xe4, base + 0x10);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->BuildBaked(&t, arg2);
     }
@@ -6402,7 +6405,8 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshesUnscaled(void* model, 
     ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
     char* base = model ? (char*)model - 8 : 0;
     if (*(int*)(base + 0x9c) != 0) {
-        cSPTransform_s0074_a290_s0074_a290 t = translateTransform_s0074_a290(base + 0xe4, base + 0x10);
+        cSPTransform_s0074_a290_s0074_a290 t;
+        translateTransform_s0074_a290(&t, base + 0xe4, base + 0x10);
         ++t.f2;
         t.f10 = 1.0f;
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
@@ -6417,8 +6421,8 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes2(void* model, void* a
     ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
     char* base = model ? (char*)model - 8 : 0;
     if (*(int*)(base + 0x9c) != 0) {
-        cSPTransform_s0074_a290_s0074_a290 r = translateTransform_s0074_a290(base + 0xe4, base + 0x10);
-        *out = r;
+        cSPTransform_s0074_a290_s0074_a290 r;
+        *out = *translateTransform_s0074_a290(&r, base + 0xe4, base + 0x10);
         r.f0 = 0;
         r.f2 = 0;
         r.f4 = g_162eb0c;
@@ -6438,7 +6442,8 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetMeshes(void* model, void* arg2, c
     ((void(__thiscall*)(void*, void*))VT(this)[0x58 / 4])(this, model);
     char* base = model ? (char*)model - 8 : 0;
     if (*(int*)(base + 0x9c) != 0) {
-        *out = translateTransform_s0074_a290(base + 0xe4, base + 0x10);
+        cSPTransform_s0074_a290_s0074_a290 result;
+        *out = *translateTransform_s0074_a290(&result, base + 0xe4, base + 0x10);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->GetMeshesX(arg2);
     }
