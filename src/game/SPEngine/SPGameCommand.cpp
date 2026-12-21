@@ -1728,43 +1728,6 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr*
     return true;
 }
 
-// @ 0x0068b5b0
-bool GenOwner::InitGenerators()
-{
-    if (mParams0.mpObject == 0) {
-        CommandParamSetData* p = new CommandParamSetData();
-        mParams0 = p;
-    }
-    if (mParams1.mpObject == 0) {
-        CommandParamSetData* p = new CommandParamSetData();
-        mParams1 = p;
-    }
-    if (mGenerator.mpObject == 0) {
-        StringCmdGeneratorData* p = new StringCmdGeneratorData();
-        mGenerator = p;
-        ((IRefCounted*)mGenerator.mpObject)->Init();
-    }
-    return true;
-}
-
-// @ 0x0068b760
-bool CommandServerImpl::InitDispatchers()
-{
-    if (!HasSet()) {
-        cMessageCommandDispatcher* d = new cMessageCommandDispatcher();
-        mpMessageCommandDispatcher = d;
-        ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
-        SetDispatcher((IRefCounted*)mpMessageCommandDispatcher.mpObject);
-    }
-    {
-        StringCmdGeneratorData* g = new StringCmdGeneratorData();
-        mpStringCommandGenerator = g;
-        ((IRefCounted*)mpStringCommandGenerator.mpObject)->Init();
-        SetGenerator((IRefCounted*)mpStringCommandGenerator.mpObject);
-    }
-    return true;
-}
-
 struct ParamSetInterface_0068b880 {
     virtual void AddRef();
     virtual void Release();
@@ -1815,6 +1778,44 @@ struct ParamSet_0068b880 : ParamSetInterface_0068b880, ParamSetCounted_0068b880 
     virtual void Release();
     static void* operator new(size_t size) { return operator new[](size, "App/cCommandParameterSet", 0, 0, 0, 0); }
 };
+template <class T> static inline T* GetPtr_0068b5b0(const RefPtr<T>& r) { return r.mpObject; }
+// @ 0x0068b5b0
+bool GenOwner::InitGenerators()
+{
+    if (GetPtr_0068b5b0(mParams0) == 0) {
+        ParamSet_0068b880* p = new ParamSet_0068b880;
+        mParams0 = (CommandParamSetData*)p;
+    }
+    if (GetPtr_0068b5b0(mParams1) == 0) {
+        ParamSet_0068b880* p = new ParamSet_0068b880;
+        mParams1 = (CommandParamSetData*)p;
+    }
+    if (GetPtr_0068b5b0(mGenerator) == 0) {
+        StringCmdGeneratorData* p = new StringCmdGeneratorData();
+        mGenerator = p;
+        ((IRefCounted*)mGenerator.mpObject)->Init();
+    }
+    return true;
+}
+
+// @ 0x0068b760
+bool CommandServerImpl::InitDispatchers()
+{
+    if (!HasSet()) {
+        cMessageCommandDispatcher* d = new cMessageCommandDispatcher();
+        mpMessageCommandDispatcher = d;
+        ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
+        SetDispatcher((IRefCounted*)mpMessageCommandDispatcher.mpObject);
+    }
+    {
+        StringCmdGeneratorData* g = new StringCmdGeneratorData();
+        mpStringCommandGenerator = g;
+        ((IRefCounted*)mpStringCommandGenerator.mpObject)->Init();
+        SetGenerator((IRefCounted*)mpStringCommandGenerator.mpObject);
+    }
+    return true;
+}
+
 // @ 0x0068b880
 void __stdcall CreateParameterSet(CommandParamSetData** out)
 {
