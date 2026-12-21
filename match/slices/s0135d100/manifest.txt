@@ -4,3 +4,4 @@ slices/s0135d100/s0135d100.cpp  ?FUN_0135db90@@YAXXZ  0135db90  /O2 /MD /Gy /EHs
 slices/s0135d100/s0135d100.cpp  ?FUN_013621a0@@YAXXZ  013621a0  /O2 /MD /Gy /EHsc /TP
 slices/s0135d100/s0135d100.cpp  ?FUN_01363fe0@@YAXXZ  01363fe0  /O2 /MD /Gy /EHsc /TP
 slices/s0135d100/s0135d100.cpp  ?InitCivCommAttributes@Simulator@attr_01361ef0@@YAXXZ  01361ef0  /O2 /MD /Gy /TP
+slices/s0135d100/s0135d100.cpp  ?InitAttributes_01364240@Simulator@attr_01364240@@YAXXZ  01364240  /O2 /MD /Gy /TP
