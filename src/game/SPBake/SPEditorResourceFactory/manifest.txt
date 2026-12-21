@@ -58,3 +58,4 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?AddBlock@ParserBlockOps@@QAEXH@Z  004be420  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?destroy_shared@FixedBufferAllocator_s004b_bfb0@Allocator@EA@@QAEXXZ  004bca10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Free@FixedBufferAllocator_s004b_bfb0@Allocator@EA@@QAEXPAX@Z  004bcab0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004b2220  004b2220  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

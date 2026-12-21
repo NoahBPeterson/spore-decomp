@@ -1033,6 +1033,45 @@ template <> void vector_s004b_11f0<Big>::DoInsertValues(Big* position, uint32_t 
 }
 }  // namespace eastl
 
+// Declarations the functions below use (from _at_004b2220.cpp).
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct Fr0_004b2220 {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+
+// @ 0x004b2220
+extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
+{
+    Fr0_004b2220 fb;
+    fb.v_l8 = a16;
+    for (; (int)(unsigned char)il2c_cc_ne(a8, a12) != 0; *(int*)&a8 = a8 + 4, fb.v_l8 = fb.v_l8 + 4) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            fb.v_l20 = a8;
+            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l20;
+            if ((int)*(int*)(char*)fb.v_l12 != 0) {
+                ((il2c_vc0*)(int)*(int*)(char*)fb.v_l12)->s1();
+            }
+            fb.v_l24 = fb.v_l12;
+        } else {
+            fb.v_l24 = 0;
+        }
+    }
+    *(int*)(char*)a4 = fb.v_l8;
+    return a4;
+}
+
 // @ 0x004bc030
 FactoryObject* FactoryObject::Destroy(uint32_t param_2)
 {
