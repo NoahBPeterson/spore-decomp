@@ -377,15 +377,6 @@ struct Vec38 {
   void insertOne(char* pos, char* value);
 };
 
-// @ 0x00f28dd0  eastl::vector<SP::cBuildingData,eastl::sp_vector_allocator>::erase
-E38* Vec38::erase(E38* first, E38* last) {
-  E38* stop = e;
-  E38* d = first;
-  for (E38* s = last; s != stop; ++s) { *d = *s; ++d; }
-  e = stop - (last - first);
-  return first;
-}
-
 struct E38It { E38* mpCurrent; E38It() : mpCurrent(0) {} };
 struct E38NotTrivial {};
 E38It E38UninitCopyImpl(const E38* first, const E38* last, E38* dest, E38NotTrivial);  // 0x00dfa3c0
@@ -609,3 +600,51 @@ char fn29410(ISer* ser, const char* name, int* list) {
   }
   return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00f28dd0: the same code as 0x00d73090, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00f28dd0 {
+// SP::cBuildingData: 0x38 bytes, copied as 14 words
+struct Cell {
+    int mWords[14];
+};
+// eastl::vector<Cell> with the three non-inlined members at their addresses
+struct CellVector {
+    Cell* mpBegin;
+    Cell* mpEnd;
+    Cell* mpCapacity;
+
+    Cell* erase(Cell* first, Cell* last);               // 0x00f28dd0 (thiscall, ret 8)
+    void  DoInsertValue(Cell* pos, const Cell& value);
+
+    void clear() { erase(mpBegin, mpEnd); }
+    Cell& push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            ++mpEnd;
+        } else {
+            Cell tmp;
+            DoInsertValue(mpEnd, tmp);
+        }
+        return *(mpEnd - 1);
+    }
+};
+
+// @ 0x00f28dd0
+Cell* CellVector::erase(Cell* first, Cell* last)
+{
+    Cell* end = mpEnd;
+    Cell* dest = first;
+    Cell* src = last;
+    while (src != end) {
+        *dest = *src;
+        ++dest;
+        ++src;
+    }
+    for (; dest != end; ++dest)
+        ;   // the trivial destructors
+    mpEnd -= last - first;
+    return first;
+}
+}  // namespace port_00f28dd0
