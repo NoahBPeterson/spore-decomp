@@ -538,32 +538,59 @@ bool S106::vecRemove(u32 key)
     return false;
 }
 
-// @ 0x00a36d60
-PAggX_s00a36d60::PAggX_s00a36d60(int arg)
-{
-    vtbl1 = &g_014426a0;
-    vtbl2 = &g_013ef094;
-    mRefCount = 0;
-    vtbl0 = &g_01453140;
-    vtbl1 = &g_01453124;
-    vtbl2 = &g_01453120;
-    EA::AutoRefCount<EA::Trace::ILogReporter>* buf =
-        (EA::AutoRefCount<EA::Trace::ILogReporter>*)((char*)&mVec + 0x18);
-    mVec.m10 = buf;
-    mVec.mpEnd = buf;
-    mVec.mpBegin = buf;
-    mVec.mpCapacity = buf + 0xa;         // +0x28 bytes
-    mbDirty = true;
-    mMethod = 0xd256aaba;
-    mModify = 0;
-    m5c = 0;
-    mValue = g_01553084;
-    mb64 = false;
-    m68 = arg;
-    ((::eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, ::eastl::sp_vector_allocator>*)&mVec)->erase(
-        mVec.mpBegin, mVec.mpEnd);
-}
+// 0x01553084: the default value, a file-static float that holds infinity in the image; the compiler reads it before
+// the field stores because nothing else can write it.
+static float sAggDefault_00a36d60 = 3.402823466e+38f * 2.0f;
+// The aggregate as a real class: three bases with destructors (an interface, the primitive base with vtable
+// 0x014426a0 and the counted base with vtable 0x013ef094) and a vector with room for ten references inside the object.
+struct __declspec(novtable) AggIface_00a36d60 {
+    virtual void a0();
+    virtual ~AggIface_00a36d60();
+};
+struct AggPrimitive_00a36d60 {
+    virtual void b0();
+    virtual ~AggPrimitive_00a36d60();
+};
+struct AggRefCount_00a36d60 {
+    virtual void c0();
+    virtual ~AggRefCount_00a36d60();
+    int mnRefCount;   // +0x0c
+    AggRefCount_00a36d60() : mnRefCount(0) {}
+};
+struct AggVector_00a36d60 {              // +0x10, 0x40 bytes
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mAllocator;
+    char* mpBuffer;                // +0x10
+    void* mPad14;
+    char  mBuffer[0x28];           // +0x18
+    AggVector_00a36d60() { char* buffer = mBuffer; mpBuffer = buffer; mpEnd = buffer; mpBegin = buffer; mpCapacity = buffer + 0x28; }
+    ~AggVector_00a36d60();
+    void erase(char* first, char* last);   // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Aggregate_00a36d60 : AggIface_00a36d60, AggPrimitive_00a36d60, AggRefCount_00a36d60 {
+    AggVector_00a36d60 mVec;   // +0x10
+    bool  mbDirty;       // +0x50
+    u32   mMethod;       // +0x54
+    int   mModify;       // +0x58
+    u32   m5c;           // +0x5c
+    float mValue;        // +0x60
+    bool  mb64;          // +0x64
+    int   m68;           // +0x68
+    Aggregate_00a36d60(int arg);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
 
+// @ 0x00a36d60
+Aggregate_00a36d60::Aggregate_00a36d60(int arg)
+    : mbDirty(true), mMethod(0xd256aaba), mModify(0), m5c(0), mValue(sAggDefault_00a36d60), mb64(false), m68(arg)
+{
+    mVec.clear();
+}
 // stand-ins for PAggX::UpdatePrimitives, copied verbatim from _at_00a30000.cpp so it builds to the same bytes
 struct IPrimVec_s00a3_6d60 {
     void* mpBegin;   // +0x00
