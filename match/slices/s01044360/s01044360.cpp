@@ -906,7 +906,8 @@ void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocat
   if (mnPtrArraySize <= nRequiredPtrSpace * 2) {
     const unsigned int nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
     StreamPtr** const pNewPtrArray =
-        (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+        (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     StreamPtr** pBegin = mItBegin.mpCurrentArrayPtr;
     StreamPtr** pOld = mpPtrArray;
     int nFront = ((char*)pBegin - (char*)pOld) >> 2;
