@@ -10574,24 +10574,23 @@ Goal* MoveRangeAssign(Goal* first, Goal* last, Goal* out)
 // @ 0x00f1e9f0
 Goal* MoveRangeBack(Goal* first, Goal* last, Goal* out)
 {
-    if (last != first) {
-        do {
-            last -= 1;
-            out -= 1;
-            out->b0 = last->b0;
-            out->b1 = last->b1;
-            out->i4 = last->i4;
-            out->map = last->map;
-            out->act.f0 = last->act.f0;
-            out->act.f4 = last->act.f4;
-            out->act.f8 = last->act.f8;
-            out->act.fc = last->act.fc;
-            out->act.f10 = last->act.f10;
-            out->act.f14 = last->act.f14;
-            out->act.vec.assignFrom(last->act.vec);
-            out->act.f184 = last->act.f184;
-        } while (last != first);
-        return out;
+    while (last != first) {
+        last -= 1;
+        out -= 1;
+        out->b0 = last->b0;
+        out->b1 = last->b1;
+        out->i4 = last->i4;
+        out->map = last->map;
+        ActStep& dst = out->act;
+        const ActStep& src = last->act;
+        dst.f0 = src.f0;
+        dst.f4 = src.f4;
+        dst.f8 = src.f8;
+        dst.fc = src.fc;
+        dst.f10 = src.f10;
+        dst.f14 = src.f14;
+        dst.vec.assignFrom(src.vec);
+        dst.f184 = src.f184;
     }
     return out;
 }

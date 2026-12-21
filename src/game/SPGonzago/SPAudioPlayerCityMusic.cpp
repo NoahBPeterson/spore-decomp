@@ -3276,31 +3276,56 @@ void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
     return;
 }
 
+struct MusicStorage {
+    ResMusic* begin;
+    ResMusic* end;
+    ResMusic* limit;
+    unsigned allocator[2];
+    void Reserve(u32); // 0x00eb0d60
+    void Destroy(); // 0x00ead660
+};
+
+struct MusicBuffer {
+    MusicStorage entries;
+    ResMusic* first;
+    ResMusic* last;
+    u32 size;
+};
+
+struct MusicCursorArg {
+    MusicBuffer* owner;
+    ResMusic* position;
+    MusicCursorArg(MusicBuffer* b, ResMusic* p) : owner(b), position(p) {}
+    MusicCursorArg(const MusicCursorArg& it) : owner(it.owner), position(it.position) {}
+};
+ResMusic* CopyMusicEntries(MusicCursorArg, MusicCursorArg, ResMusic*); // 0x00eaffc0
+
 // @ 0x00eb0df0
 void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
 {
-    u32** self = (u32**)self_;
-    u32   cap  = (u32)(((char*)self[1] - (char*)self[0]) / 0x6c);
-    if (cap - 1 < n)
-    {
-        u32* local[3] = {0, 0, 0};
-        FUN_00eb0d60(local, 0, n + 1);
-        FUN_00eaffc0(self, (char*)self[5], self, (char*)self[6], (char*)local[0]);
-        u32* n0 = local[0];
-        u32* n1 = local[1];
-        u32* n2 = local[2];
-        u32* o0 = self[0];
-        u32* o1 = self[1];
-        u32* o2 = self[2];
-        self[0] = n0;
-        self[1] = n1;
-        self[2] = n2;
-        self[5] = self[0];
-        self[6] = (u32*)((char*)self[0] + (u32)self[7] * 0x6c);
-        local[0] = o0;
-        local[1] = o1;
-        local[2] = o2;
-        ((cMusicVec*)local)->FUN_00ead660();
+    MusicBuffer* ring = (MusicBuffer*)self_;
+    MusicStorage& entries = ring->entries;
+    if (n > (u32)(entries.end - entries.begin) - 1) {
+        MusicStorage local;
+        local.begin = 0;
+        local.end = 0;
+        local.limit = 0;
+        local.Reserve(n + 1);
+        ResMusic* data = local.begin;
+        CopyMusicEntries(MusicCursorArg(ring, ring->first), MusicCursorArg(ring, ring->last), data);
+        ResMusic* old = entries.begin;
+        entries.begin = data;
+        local.begin = old;
+        old = entries.end;
+        entries.end = local.end;
+        local.end = old;
+        old = entries.limit;
+        entries.limit = local.limit;
+        local.limit = old;
+        ring->first = entries.begin;
+        ring->last = entries.begin;
+        ring->last += ring->size;
+        local.Destroy();
     }
 }
 

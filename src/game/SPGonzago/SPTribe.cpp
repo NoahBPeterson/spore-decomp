@@ -4509,37 +4509,27 @@ cPointerVector* cPointerVector::Init(int32_t nCount, int32_t nUnused)
 // @ 0x00c8ed90
 cPointerBlockIter* FUN_00c8ed90(cPointerBlockIter* pOut, V4 a, V4 b, V4 c, cCopyTag_s00c8ed90 tag)
 {
-    (void)tag;
-    void** pCurrent = (void**)a.v0;
-    void*  pA3 = (void*)a.v1;
-    void** pEnd = (void**)a.v2;
-    void** ppBlock = (void**)a.v3;
-    void** pStop = (void**)b.v0;
-    void*  pA7 = (void*)b.v1;
-    void*  pA8 = (void*)b.v2;
-    void*  pA9 = (void*)b.v3;
-    void** pBlockCur = (void**)c.v0;
-    void** pBlockBegin = (void**)c.v1;
-    void** pBlockEnd = (void**)c.v2;
-    void** pBlockIt = (void**)c.v3;
-    pOut->mpBegin = pBlockBegin;
-    pOut->mpCur = pBlockCur;
-    pOut->mpEnd = pBlockEnd;
-    pOut->mpBlockIt = pBlockIt;
+    void** begin = (void**)c.v1;
+    void** cur = (void**)c.v0;
+    pOut->mpCur = cur;
+    pOut->mpBegin = begin;
+    pOut->mpEnd = (void**)c.v2;
+    pOut->mpBlockIt = (void**)c.v3;
 
-    while (pCurrent != pStop) {
+    while (a.v0 != b.v0) {
         if (pOut->mpCur != nullptr) {
-            void* pValue = *pCurrent;
+            void* pValue = *(void**)a.v0;
             *pOut->mpCur = pValue;
             if (pValue != nullptr)
                 ((cRefCountedNode*)pValue)->v00();
         }
 
-        ++pCurrent;
-        if (pCurrent == pEnd) {
-            ++ppBlock;
-            pCurrent = (void**)*ppBlock;
-            pEnd = pCurrent + 0x40;
+        a.v0 += sizeof(void*);
+        if (a.v0 == a.v2) {
+            a.v3 += sizeof(void*);
+            a.v1 = *(uint32_t*)a.v3;
+            a.v2 = a.v1 + 64 * sizeof(void*);
+            a.v0 = a.v1;
         }
 
         pOut->mpCur = pOut->mpCur + 1;
