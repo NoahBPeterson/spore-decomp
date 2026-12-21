@@ -1187,7 +1187,7 @@ struct cMotionController_s00c41f30 {
     void __thiscall Start(Vec3_s00c41f30* target, void* a, void* b, char flag, int zero);                          // 0x00ac6a10
     void __thiscall StartTimed(Vec3_s00c41f30* target, float f1, float f2, void* a, void* b, char flag, int zero); // 0x00ac65d0
 };
-cMotionController_s00c41f30* __stdcall FUN_00b3d290_s00c41f30(void* id, Vec3_s00c41f30* pos);   // 0x00b3d290
+cMotionController_s00c41f30* __stdcall MotionControllerFor_00b3d290(void* id, Vec3_s00c41f30* pos);   // 0x00b3d290
 extern "C" char g_1565b54[];                                                                     // 0x01565b54
 
 struct cMoveActor_s00c41f30 {
@@ -1227,7 +1227,7 @@ void cMoveActor_s00c41f30::StartA(Vec3_s00c41f30* target, float unused)
     MF41(uint32_t, 0x270) = 4;
     char flag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    FUN_00b3d290_s00c41f30(g_1565b54, GetPosition())->Start(target, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->Start(target, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
 }
 
 // @ 0x00c41ff0
@@ -1245,7 +1245,7 @@ char cMoveActor_s00c41f30::StartB(Vec3_s00c41f30* target, float f1, float f2)
     MF41(uint32_t, 0x270) = 4;
     char flag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    FUN_00b3d290_s00c41f30(g_1565b54, GetPosition())->StartTimed(target, f1, f2, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->StartTimed(target, f1, f2, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
     return 1;
 }
 #undef MF41
