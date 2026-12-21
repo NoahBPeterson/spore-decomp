@@ -1,8 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_00720000.cpp  ?FUN_0072f830@@YAXIPAX000@Z  0072f830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00720000.cpp  _Obj15_20200  00720200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00720000.cpp  ??0FixedBoolVector@@QAE@IH@Z  0072c1e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00720000.cpp  ?Fn0072f8d0_impl@palette@@YAXPAUPtrVector@1@0PAX1@Z  0072f8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00720000.cpp  ?FUN_00720f10@@YIXPAUTwoBufs_s720f10@@H@Z  00720f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00720000.cpp  ?FUN_007211e0@@YAHPBUVec2f_s7211e0@@0@Z  007211e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00720000.cpp  ?FUN_007292f0@@YAHPAXPAUUVJob_s7292f0@@@Z  007292f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

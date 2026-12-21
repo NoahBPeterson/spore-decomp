@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast)
-00c78d50 0 other: moved from slices/s00c78d50/s00c78d50.cpp (c2force-equivalent there; not byte-exact with the stock compiler)
 00c7d070 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
 00c7d080 0 other: moved from match/slices/s00ec0a40/s00ec0a40.cpp
 00c73ff0 337 mark every building of every city of every civ as scanned: COMPLETE (civVec->cities->buildings walk, GetResourceKey, lower_bound/KeyLess/insert, notify); size 425 vs 432 - ours emits the signed /0x38 and /4 rounding sequence and reloads the node/map base where the original uses a plain `sar` (unsigned count) and keeps the map base in ebx. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast  [equiv WEAK: 216 valid, no mismatch, 23.2% cov]

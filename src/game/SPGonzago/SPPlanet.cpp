@@ -36,6 +36,7 @@ extern "C" char g_145c748[];
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cHierGrid.h"
 #include "SP/cCityData.h"
+#include "sse_helpers.h"
 #include "cRefObject.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
@@ -1630,7 +1631,7 @@ struct StarManagerOps {
     void Erase(int nKey);  // 0x00ba70d0 (ecx=star manager, ret 4)
 };
 void* cEmpire_DebugArchetype_00c30eb0(void* e);                     // 0x00c30eb0
-void* FUN_00c72540(void* a, void* b, void* c, int d);               // 0x00c72540
+extern "C" uint32_t* FUN_00c72540(uint32_t* a, uint32_t* b, uint32_t* c);    // 0x00c72540
 struct CivCitiesOps {
     void* GetCities();  // 0x00bef6c0 (ecx=civ data)
 };
@@ -5023,40 +5024,105 @@ void* RefRecordOps::Assign(const void* src)
     return this;
 }
 
-// 0x00b01d30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b01d30/s00b01d30.cpp
-void* RefRecordOps2::Assign2(const void* src)
-{
-    u8* self = (u8*)this;
-    const u8* s = (const u8*)src;
-    *(u32*)(self + 0) = *(u32*)(s + 0);
-    *(u32*)(self + 8) = *(u32*)(s + 8);
-    *(u32*)(self + 0xc) = *(u32*)(s + 0xc);
-    void* p1 = *(void**)(s + 0x10);
-    void* old1 = *(void**)(self + 0x10);
-    if (p1 != old1) {
-        if (p1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p1) + 0))(p1);
-        }
-        *(void**)(self + 0x10) = p1;
-        if (old1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old1) + 4))(old1);
-        }
-    }
-    void* p2 = *(void**)(s + 0x14);
-    void* old2 = *(void**)(self + 0x14);
-    if (p2 != old2) {
-        if (p2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p2) + 0x34))(p2);
-        }
-        *(void**)(self + 0x14) = p2;
-        if (old2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old2) + 0x38))(old2);
-        }
-    }
-    *(u32*)(self + 0x18) = *(u32*)(s + 0x18);
-    return self;
-}
+struct il2c_vc0 {
+    virtual void s0();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+};
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+// @ 0x00b01d30
+extern "C" int __fastcall FUN_00b01d30(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1020;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1034;
+    int t1038;
+    int t1040;
+    t1004 = (int)((int)(self));
+    t1006 = (int)((int)(a4));
+    t1007 = (int)(*(int*)((char*)(t1006)));
+    *(int*)((char*)(hs_bind(t1004))) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1006) + 8));
+    *(int*)((char*)(t1004) + 8) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1006) + 12));
+    *(int*)((char*)(t1004) + 12) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1006) + 16));
+    t1011 = (int)(*(int*)((char*)(t1004) + 16));
+    if (t1010 != t1011) {
+        if (t1010 != (int)0) {
+            t1014 = (int)(t1010);
+            ((il2c_vc0*)(t1014))->s0();
+        }
+        *(int*)((char*)(t1004) + 16) = (int)(t1010);
+        if (t1011 != (int)0) {
+            t1020 = (int)(t1011);
+            ((il2c_vc1*)(t1020))->s1();
+        }
+    }
+    t1024 = (int)(*(int*)((char*)(t1006) + 20));
+    t1025 = (int)(*(int*)((char*)(t1004) + 20));
+    if (t1024 != t1025) {
+        if (t1024 != (int)0) {
+            t1028 = (int)(t1024);
+            ((il2c_vc2*)(t1028))->s13();
+        }
+        *(int*)((char*)(t1004) + 20) = (int)(t1024);
+        if (t1025 != (int)0) {
+            t1034 = (int)(t1025);
+            ((il2c_vc3*)(t1034))->s14();
+        }
+    }
+    t1038 = (int)(*(int*)((char*)(t1006) + 24));
+    *(int*)((char*)(t1004) + 24) = (int)(t1038);
+    t1040 = (int)(t1004);
+    return (int)(t1040);
+}
 // @ 0x00b01db0
 void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
 {
@@ -6723,83 +6789,176 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
     return node;
 }
 
-// 0x00b051f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b051f0/s00b051f0.cpp
-void FUN_00b051f0(uint first, uint last)
+struct b051f0_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+struct b051f0_vc4 {
+    virtual void s0();
+    virtual void s1();
+};
+struct b051f0_vc5 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" int __cdecl FUN_00f47380(...);
+
+// @ 0x00b051f0
+extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
 {
-    if (first >= last)
-        return;
-    uint n = ((last - first) - 1) / 0x19a8 + 1;
-    Leaf* leaf = (Leaf*)first;
-    do {
-        void** end;
-        void** it;
-
-        end = leaf->mVec_1190.mpEnd_04;
-        for (it = leaf->mVec_1190.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_1190.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_978.mpEnd_04;
-        for (it = leaf->mVec_978.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_978.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_160.mpEnd_04;
-        for (it = leaf->mVec_160.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_160.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_0fc.mpEnd_04;
-        for (it = leaf->mVec_0fc.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_0fc.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_0a4.mpEnd_04;
-        for (it = leaf->mVec_0a4.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_0a4.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_04c.mpEnd_04;
-        for (it = leaf->mVec_04c.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_04c.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        ++leaf;
-        --n;
-    } while (n != 0);
+    int t1000;
+    int t1001;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1013;
+    int t1014;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1030;
+    int t1033;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1053;
+    int t1056;
+    int t1057;
+    int t1063;
+    int t1066;
+    int t1067;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(a8));
+    if ((unsigned int)(t1000) < (unsigned int)(t1001)) {
+        t1004 = (int)(t1001 - t1000);
+        t1007 = (int)(t1000 + (int)4496);
+        t1008 = (int)(t1004 - (int)1);
+        t1013 = (unsigned int)((unsigned int)(t1008) / (unsigned int)6568);
+        t1014 = (int)((int)(t1013) + (int)1);
+        do {
+            t1016 = (int)(*(int*)((char*)(t1007) + 4));
+            t1017 = (int)(*(int*)((char*)(t1007)));
+            if ((unsigned int)(t1017) < (unsigned int)(t1016)) {
+                do {
+                    t1020 = (int)(t1017);
+                    ((b051f0_vc0*)(t1020))->s2((int)((int)0));
+                    t1017 = (int)(t1017 - (int)(-128));
+                } while ((unsigned int)(t1017) < (unsigned int)(t1016));
+            }
+            t1023 = (int)(*(int*)((char*)(t1007)));
+            if (t1023 != (int)0) {
+                if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1023));
+                }
+            }
+            t1026 = (int)(*(int*)((char*)(t1007) - 2068));
+            t1027 = (int)(*(int*)((char*)(t1007) - 2072));
+            if ((unsigned int)(t1027) < (unsigned int)(t1026)) {
+                do {
+                    t1030 = (int)(t1027);
+                    ((b051f0_vc1*)(t1030))->s2((int)((int)0));
+                    t1027 = (int)(t1027 - (int)(-128));
+                } while ((unsigned int)(t1027) < (unsigned int)(t1026));
+            }
+            t1033 = (int)(*(int*)((char*)(t1007) - 2072));
+            if (t1033 != (int)0) {
+                if ((int)*(int*)((char*)(t1033) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1033));
+                }
+            }
+            t1036 = (int)(*(int*)((char*)(t1007) - 4140));
+            t1037 = (int)(*(int*)((char*)(t1007) - 4144));
+            if ((unsigned int)(t1037) < (unsigned int)(t1036)) {
+                do {
+                    t1040 = (int)(t1037);
+                    ((b051f0_vc2*)(t1040))->s2((int)((int)0));
+                    t1037 = (int)(t1037 - (int)(-128));
+                } while ((unsigned int)(t1037) < (unsigned int)(t1036));
+            }
+            t1043 = (int)(*(int*)((char*)(t1007) - 4144));
+            if (t1043 != (int)0) {
+                if ((int)*(int*)((char*)(t1043) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1043));
+                }
+            }
+            t1046 = (int)(*(int*)((char*)(t1007) - 4240));
+            t1047 = (int)(*(int*)((char*)(t1007) - 4244));
+            if ((unsigned int)(t1047) < (unsigned int)(t1046)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1047)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc3*)(t1008))->s1();
+                    }
+                    t1047 = (int)(t1047 + (int)4);
+                } while ((unsigned int)(t1047) < (unsigned int)(t1046));
+            }
+            t1053 = (int)(*(int*)((char*)(t1007) - 4244));
+            if (t1053 != (int)0) {
+                if ((int)*(int*)((char*)(t1053) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1053));
+                }
+            }
+            t1056 = (int)(*(int*)((char*)(t1007) - 4328));
+            t1057 = (int)(*(int*)((char*)(t1007) - 4332));
+            if ((unsigned int)(t1057) < (unsigned int)(t1056)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1057)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc4*)(t1008))->s1();
+                    }
+                    t1057 = (int)(t1057 + (int)4);
+                } while ((unsigned int)(t1057) < (unsigned int)(t1056));
+            }
+            t1063 = (int)(*(int*)((char*)(t1007) - 4332));
+            if (t1063 != (int)0) {
+                if ((int)*(int*)((char*)(t1063) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1063));
+                }
+            }
+            t1066 = (int)(*(int*)((char*)(t1007) - 4416));
+            t1067 = (int)(*(int*)((char*)(t1007) - 4420));
+            if ((unsigned int)(t1067) < (unsigned int)(t1066)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1067)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc5*)(t1008))->s1();
+                    }
+                    t1067 = (int)(t1067 + (int)4);
+                } while ((unsigned int)(t1067) < (unsigned int)(t1066));
+            }
+            t1000 = (int)(*(int*)((char*)(t1007) - 4420));
+            if (t1000 != (int)0) {
+                if ((int)*(int*)((char*)(t1000) - 4) != (int)0) {
+                    t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                }
+            }
+            t1007 = (int)(t1007 + (int)6568);
+            t1014 = (int)(t1014 - (int)1);
+        } while (t1014 != (int)0);
+    }
+    return (int)(t1000);
 }
 
 // @ 0x00b05410
@@ -7016,6 +7175,52 @@ void* RefVec::F05d80(void* pos)
         }
     }
     return pos;
+}
+
+// ---------------------------------------------------------------------------
+// s00aeabe0: FUN_00b05de0.  IStream is renamed to dodge the header class.
+// IRefCounted and AutoRefCount are the ones already declared above.
+// ---------------------------------------------------------------------------
+typedef AutoRefCount<IRefCounted> Ref;
+struct RefVector {
+    Ref* mpBegin;       // +0x00
+    Ref* mpEnd;         // +0x04
+    Ref* mpCapacity;    // +0x08
+    void DoInsertValueEnd(Ref* where, const Ref& value);   // 0x00aea5d0
+    void* Erase(Ref* first, Ref* last);                    // 0x00e25bd0
+    void Reserve(unsigned int n);                          // 0x00d01790
+    void push_back(const Ref& value) {
+        if (mpEnd < mpCapacity) {
+            ::new (mpEnd++) Ref(value);
+        } else {
+            DoInsertValueEnd(mpEnd, value);
+        }
+    }
+};
+struct IA { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetB(); };
+struct IStream_s00b05de0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void Done();                                                    // vt+0x1c
+    virtual IA* GetA();                                                     // vt+0x20
+    virtual void v9();
+    virtual void Fetch(unsigned int id, IRefCounted** out, int flag);       // vt+0x28
+};
+extern "C" void __cdecl FUN_0093a780(void* b, int* pCount, int one, int zero);   // 0x0093a780
+
+// @ 0x00b05de0
+extern "C" void __cdecl FUN_00b05de0(IStream_s00b05de0* s, RefVector* v)
+{
+    v->Erase(v->mpBegin, v->mpEnd);
+    int count = 0;
+    void* b = s->GetA()->GetB();
+    FUN_0093a780(b, &count, 1, 0);
+    v->Reserve(count);
+    for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+        Ref r;
+        s->Fetch(0x2c9cc8e, &r.mpObject, 0);
+        v->push_back(r);
+    }
+    s->Done();
 }
 
 // @ 0x00b05fa0
@@ -9621,6 +9826,190 @@ struct PropListRef_s00c709d0 {
     void Reset() { if (mpObject) { RefObj_s00c709d0* p = mpObject; mpObject = 0; p->Release(); } }
 };
 
+// Declarations migrated with the cPlanet_s00c8_30f0 helpers from _at_00c709d0_b.cpp.
+struct cKey3;
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8dfe0(int);  // 0x00b8dfe0
+    void FUN_00b8dde0(cKey3*, int);  // 0x00b8dde0
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+
+struct MinMax { float mn, mx; };
+struct IntVec { int* begin; int* end; int* cap; };
+
+struct ArtifactEntry {
+    uint32_t mKey;
+    uint32_t mData04[3];
+    short mId;
+    uint16_t mData12;
+    uint32_t mData14[6];
+};
+
+struct PlanetData {
+    void* GetCommContext_00ce6950();     // 0x00ce6950 thiscall (cStarRecordRef::GetCommContext)
+    virtual int AddRef();          // +0x0
+    virtual int Release();         // +0x4
+    char pad_08[0x28 - 4];
+    uint32_t mField28;             // +0x28
+    uint32_t mField2C;             // +0x2c
+    char pad_2d[0x44 - 0x30];
+    float mPosX;                   // +0x44
+    float mPosY;                   // +0x48
+    float mPosZ;                   // +0x4c
+    char pad_50[0x98 - 0x50];
+    uint8_t mField98;              // +0x98
+    char pad_99[0xb0 - 0x99];
+    float mB0;                     // +0xb0
+    float mB4;                     // +0xb4
+    float mB8;                     // +0xb8
+    uint32_t* mpBC;                // +0xbc
+    uint32_t* mpC0;                // +0xc0
+    char pad_c4[0xd0 - 0xc4];
+    uint32_t* mpD0;                // +0xd0
+    uint32_t* mpD4;                // +0xd4
+    char pad_d8[0x124 - 0xd8];
+    int mField124;                 // +0x124
+    char pad_128[0x134 - 0x128];
+    ArtifactEntry* mpArtifactsBegin;  // +0x134
+    ArtifactEntry* mpArtifactsEnd;    // +0x138
+    char pad_13c[0x15c - 0x13c];
+    uint32_t mp15C;               // +0x15c
+    uint32_t mp160;               // +0x160
+    char pad_164[0x170 - 0x164];
+    uint32_t mp170;               // +0x170
+    uint32_t mp174;               // +0x174
+
+    void* fn_00b8dec0(int i);
+    void* fn_00b8de30();
+    void  fn_00b8df80(int i);
+    void* fn_00b8dad0();
+    bool  fn_00b8dac0();
+    int   fn_00b8da70();
+    void  fn_00b8d920(int b);    void  fn_00b8d910();
+};
+
+struct cPlanet_s00c8_30f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int  v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+
+    char pad_68[0x68 - 4];
+    void* mp68;                    // +0x68
+    char pad_6c[0xa6 - 0x6c];
+    uint8_t mFieldA6;              // +0xa6
+    char pad_a7[0xd4 - 0xa7];      // +0xd4 cGameData subobject
+    void* mpGD_vptr;               // +0xd4
+    char pad_d8[0x100 - 0xd8];
+    void* mp100;                   // +0x100
+    char pad_104[0x108 - 0x104];
+    void* mpCommon;                // +0x108
+    char pad_10c[0x13c - 0x10c];
+    PlanetData* mpPlanet;          // +0x13c
+    uint32_t mField140;            // +0x140
+    char pad_144[0x154 - 0x144];
+    void* mp154;                   // +0x154
+    uint32_t mField158;            // +0x158
+    char pad_15c[0x184 - 0x15c];
+    float mField184;               // +0x184
+    void* mp188;                   // +0x188
+    void* mp18c;                   // +0x18c
+    char pad_190[0x1bc - 0x190];
+    uint32_t mField1BC;            // +0x1bc
+    char pad_1c0[0x1c4 - 0x1c0];
+    uint32_t mField1C4;            // +0x1c4
+
+    float GetAtmosphereScore();
+    void  FUN_00c70a00(float f);
+    float GetTemperatureScore();
+    void  FUN_00c70a50(float f);
+    int   FUN_00c70a70();
+    void  FUN_00c70aa0(float f);
+    bool  FUN_00c70b20(int a, int b);    bool  FUN_00c70b50();
+    void  FUN_00c70bc0(int v);
+    int   FUN_00c70c10();
+    int   FUN_00c70c90();
+    bool  FUN_00c70d10(uint32_t* key);
+    bool  FUN_00c70d40(uint32_t* key);
+    int   FUN_00c70d70(uint32_t* key);
+    int   GetTechLevel();
+    void  FUN_00c70fb0();
+    int   FUN_00c70fd0(int a);
+    PlanetData* FUN_00c71040(int a);
+    int   FUN_00c710c0();
+    int   FUN_00c71120();
+    void  FUN_00c711e0(int id);
+    void  FUN_00c71370(int id);
+    void  FUN_00c713c0(int a);
+    void  FUN_00c713f0();
+    bool  FUN_00c71400(int i);
+    cPlanet_s00c8_30f0* FUN_00c71430(int i, char on);
+    float FUN_00c71470();
+    void  FUN_00c71560(uint32_t mask);
+    void  FUN_00c71680();
+    void  FUN_00c71750(PlanetData* p);
+    void  FUN_00c71910();
+    void  FUN_00c719d0(int mode);
+    void* FUN_00c71570();
+    int   FUN_00c70880();
+    void  fn_00c8b2e0();
+};
+
+void*  __stdcall TerraformingManager_00b3d430(void* p);
+struct TerraformingMgr { void F670(); };
+
+namespace SP { void CalculateWaterScoreRange(void* out, float a, float b); }
+struct SimCivObject_c7;
+struct WorldObject_c7;
+bool   SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);
+int    SimCivObject_Func705c0(SimCivObject_c7* self, int amount);
+
+// @ 0x00c709d0
+float cPlanet_s00c8_30f0::GetAtmosphereScore()
+{    return mpPlanet != 0 ? mpPlanet->mB0 : 0.5f;}
+
+// @ 0x00c70a00
+void cPlanet_s00c8_30f0::FUN_00c70a00(float f) { mpPlanet->mB0 = f; }
+
+// @ 0x00c70a20
+float cPlanet_s00c8_30f0::GetTemperatureScore()
+{    return mpPlanet != 0 ? mpPlanet->mB4 : 0.5f;}
+
+// @ 0x00c70a50
+void cPlanet_s00c8_30f0::FUN_00c70a50(float f) { mpPlanet->mB4 = f; }
+
+// @ 0x00c70a70
+int cPlanet_s00c8_30f0::FUN_00c70a70()
+{
+    if (mpPlanet != 0 && mpPlanet->mB8 >= 0.0f) return 1;
+    return 0;
+}
+
+// @ 0x00c70aa0
+void cPlanet_s00c8_30f0::FUN_00c70aa0(float f)
+{
+    if (mpPlanet != 0) {
+        MinMax mm;
+        SP::CalculateWaterScoreRange(&mm, mpPlanet->mB0, mpPlanet->mB4);
+        f = SseClamp(f, mm.mn, mm.mx);
+        mpPlanet->mB8 = f;
+    }
+}
+
+// @ 0x00c70b20
+bool cPlanet_s00c8_30f0::FUN_00c70b20(int a, int b)
+{
+    if (a == 0) return false;
+    PlanetData* pd = mpPlanet;
+    return SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pd, (WorldObject_c7*)a, (char)b);
+}
+
 // @ 0x00c70b50
 bool VPlanet::FUN_00c70b50()
 {
@@ -9634,6 +10023,9 @@ bool VPlanet::FUN_00c70b50()
     }
     return false;
 }
+
+// @ 0x00c70bc0
+void cPlanet_s00c8_30f0::FUN_00c70bc0(int v) { if (mpPlanet != 0) mpPlanet->mField124 = v; }
 
 // @ 0x00c70c10
 int VPlanet::FUN_00c70c10()
@@ -9661,6 +10053,14 @@ int VPlanet::FUN_00c70c90()
     return 0;
 }
 
+// @ 0x00c70d10
+bool cPlanet_s00c8_30f0::FUN_00c70d10(uint32_t* key)
+{
+    PlanetData* pd = mpPlanet;
+    uint32_t* last = pd->mpD4;
+    return eastl_find_00ac0d80(pd->mpD0, last, key) != last;
+}
+
 // @ 0x00c70d70
 int VPlanet::FUN_00c70d70(uint32_t* key)
 {
@@ -9671,6 +10071,14 @@ int VPlanet::FUN_00c70d70(uint32_t* key)
     for (int i = 0; i < n; ++i, e += 3)
         if (e[0] == key[0] && e[1] == key[1] && e[2] == key[2]) return i;
     return -1;
+}
+
+// @ 0x00c70e00
+int cPlanet_s00c8_30f0::GetTechLevel()
+{
+    PlanetData* pd = mpPlanet;
+    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
+    return 1;
 }
 
 // @ 0x00c70e20
@@ -9698,6 +10106,36 @@ float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pd, int mode)
     }
     if (ref != 0) ref->Release();
     return dist;
+}
+
+// @ 0x00c70fb0
+void cPlanet_s00c8_30f0::FUN_00c70fb0()
+{
+    PlanetData* pd = mpPlanet;
+    ((TerraformingMgr*)TerraformingManager_00b3d430(pd))->F670();
+    _ReadWriteBarrier();
+}
+
+// @ 0x00c70fd0
+int cPlanet_s00c8_30f0::FUN_00c70fd0(int a)
+{
+    if (mp154 == 0) return 0;
+    PlanetData* pd = mpPlanet;
+    return SimCivObject_Func705c0((SimCivObject_c7*)pd, a);
+}
+
+// @ 0x00c710c0
+int cPlanet_s00c8_30f0::FUN_00c710c0()
+{
+    IntVec& v = *(IntVec*)&mpPlanet->mp15C;
+    return (int)(v.end - v.begin);
+}
+
+// @ 0x00c71120
+int cPlanet_s00c8_30f0::FUN_00c71120()
+{
+    IntVec& v = *(IntVec*)&mpPlanet->mp170;
+    return (int)(v.end - v.begin);
 }
 
 // @ 0x00c711e0
@@ -9740,6 +10178,42 @@ void VPlanet::FUN_00c711e0(int id)
         }
     }
 }
+
+// @ 0x00c71160  SP::RemoveArtifact
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
+
+// @ 0x00c71370
+void cPlanet_s00c8_30f0::FUN_00c71370(int id)
+{
+    PlanetData* pd = mpPlanet;
+    int n = (int)(pd->mp174 - pd->mp170) >> 2;
+    int i = 0;
+    _ReadWriteBarrier();
+    if (n > 0) {
+        uint32_t* e = (uint32_t*)pd->mp170;
+        do {
+            if (*e == (uint32_t)id) { ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dfe0(i); return; }
+            ++i; ++e;
+        } while (i < n);
+    }
+}
+
+// @ 0x00c713c0
+void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
+
+// @ 0x00c71430
+cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
+{
+    if ((unsigned)i < 5) {
+        uint32_t bit = 1u << (i & 0x1f);
+        if (on) mField1BC |= bit;
+        else    mField1BC &= ~bit;
+    }
+    return this;
+}
+
+// @ 0x00c71560
+void cPlanet_s00c8_30f0::FUN_00c71560(uint32_t mask) { mpPlanet->mField2C &= mask; }
 
 // @ 0x00c71750
 void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
@@ -10080,6 +10554,38 @@ extern "C" int __cdecl FUN_00f473a0(...);
 
 static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10);
 
+// declarations used by FUN_00c71e30 (from _at_00c71bf0.cpp)
+namespace SP {
+class cEmpire;
+class cStarManager {
+public:
+    cEmpire* GetEmpireByID(unsigned int empireID) const;
+};
+cStarManager* StarManager();  // 0x00b3d2a0
+}
+
+// @ 0x00c71da0
+void CPlanet::FUN_00c71da0(float f)
+{
+    PlanetData_s00c71bf0* pd = mpPlanet;
+    if (pd != 0 && pd->mB8 >= 0.0f) {
+        MinMax mm;
+        SP::CalculateWaterScoreRange(&mm, pd->mB0, pd->mB4);
+        float scale = SseClamp(f, mm.mn, mm.mx);
+        mpPlanet->mB8 = scale;
+    }
+}
+
+// @ 0x00c71e30
+void* CPlanet::FUN_00c71e30()
+{
+    if (mpPlanet != 0 && mpPlanet->fn_00b8dab0() == 5) {
+        return GetPlanetStarManager_s00c7_1e30()->GetEmpireByID(
+            reinterpret_cast<PlanetEmpireIDView_s00c7_1e30*>(&mpGDvptr)->GetEmpireID());
+    }
+    return 0;
+}
+
 // @ 0x00c71e70
 void* CPlanet::FUN_00c71e70()
 {
@@ -10143,6 +10649,34 @@ float __cdecl FUN_00c72030(void* civ)
     }
     float mc = ((CivT_s00c71bf0*)civ)->FUN_00bf6fa0_00(0);
     return FUN_00c71f00_s00c71bf0(mc, 0.0f, 900.0f, (char)local8, (char)uStackc, 0, fVar10, count, 1);
+}
+
+// @ 0x00c723d0
+void CPlanet::FUN_00c723d0()
+{
+    void* p = mp138;
+    if (p != 0) {
+        void* inner = *(void**)p;
+        ((void(__thiscall*)(void*, void*, int))(*(void***)inner)[0x16c / 4])(inner, p, 0);
+        void** slot = (void**)((char*)mp138 + 0x64);
+        void* q = *slot;
+        if (q != 0) {
+            *slot = 0;
+            ((void(__thiscall*)(void*))(*(void***)q)[1])(q);
+        }
+        p = mp138;
+        if (p != 0) {
+            mp138 = 0;
+            int rc = *(int*)((char*)p + 0x40);
+            if (rc > 1) {
+                *(int*)((char*)p + 0x40) = rc - 1;
+            } else {
+                bool f = (bool)(((*(unsigned*)((char*)p + 4)) >> 31) & 1);
+                void* inner2 = *(void**)p;
+                ((void(__thiscall*)(void*, void*, bool))(*(void***)inner2)[0x170 / 4])(inner2, p, f);
+            }
+        }
+    }
 }
 
 // @ 0x00c72450
@@ -10304,20 +10838,20 @@ void SP::cVisiblePlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator
     StrAppendSprintf(str, "\nVisiblePlanet");
 }
 
-// eastl lower_bound over the 0xb0-byte scanned-planet records (0x00c72540, matched in _at_00c71bf0.cpp).
+// eastl lower_bound over the 0xb0-byte scanned-planet records.
 // Its body is visible here so cl knows it writes no memory: FUN_00c72d70 then keeps the end pointer
 // it read before the call.
-__declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int)
+// @ 0x00c72540
+extern "C" uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
 {
-    char* begin = (char*)first;
-    int n = (int)((char*)last - begin) / 0xb0;
+    int n = (int)((char*)end - (char*)begin) / 0xb0;
     if (n > 0) {
-        const uint32_t value = *(uint32_t*)pKey;
+        const uint32_t value = *key;
         do {
             int half = n >> 1;
-            char* mid = begin + (size_t)half * 0xb0;
-            if (*(uint32_t*)mid < value) {
-                begin = mid + 0xb0;
+            uint32_t* mid = (uint32_t*)((char*)begin + (size_t)half * 0xb0);
+            if (*mid < value) {
+                begin = (uint32_t*)((char*)mid + 0xb0);
                 n = n - half - 1;
             } else {
                 n = half;
@@ -10327,7 +10861,7 @@ __declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int
     return begin;
 }
 
-inline int* EaMap::LowerBound(const int& k) { return (int*)FUN_00c72540(begin, end, (void*)&k, mCmp14); }
+inline int* EaMap::LowerBound(const int& k) { return (int*)((void* (__cdecl*)(void*, void*, void*, int))FUN_00c72540)(begin, end, (void*)&k, mCmp14); }
 
 // @ 0x00c72d70
 bool PlanetCls::FUN_00c72d70(int key)
@@ -11160,15 +11694,44 @@ void GetTurretAndBuildingCounts(SimCivObject_c7* self, int* pBuildings, int* pTu
     }
 }
 
-// 0x00c70420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c70420/s00c70420.cpp
-int SimCivObject_CountCities(SimCivObject_c7* self) {
-    int total = 0;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        total += (int)((char*)pVec[1] - (char*)pVec[0]) >> 2;
+struct C_005c65e0 { int FUN_005c65e0(); };
+
+// @ 0x00c70420
+extern "C" int __cdecl FUN_00c70420(int a4)
+{
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    t1001 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1001) + 352));
+    t1006 = (int)(t1005 - (int)*(int*)((char*)(t1001) + 348));
+    t1007 = (int)((int)0);
+    t1008 = (int)(t1006 >> (int)2);
+    t1009 = (int)((int)0);
+    if (t1008 > (int)0) {
+        do {
+            t1010 = (int)(*(int*)((char*)(t1001) + 348));
+            t1011 = (int)(*(int*)((char*)(t1010) + (t1009)*4));
+            t1014 = (int)((C_005c65e0*)(t1011))->FUN_005c65e0();
+            t1015 = (int)(*(int*)((char*)(t1014) + 4));
+            t1016 = (int)(t1015 - (int)*(int*)((char*)(t1014)));
+            t1009 = (int)(t1009 + (int)1);
+            t1017 = (int)(t1016 >> (int)2);
+            t1007 = (int)(t1007 + t1017);
+        } while (t1009 < t1008);
     }
-    return total;
+    t1020 = (int)(t1007);
+    return (int)(t1020);
 }
 
 // @ 0x00c70470

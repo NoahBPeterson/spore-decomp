@@ -1,5 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?FUN_007c3af0@@YAHPBD@Z  007c3af0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppCameraManager.cpp  ?CopyMat4@Mat4@@QAEXPBU1@@Z  007c3b70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppCameraManager.cpp  ?FUN_007c3c90@cViewer_s007c3ba0@@QAEMXZ  007c3c90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?SetActiveController@cCameraManager@@QAEXPAX@Z  007c6110  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?ActiveControllerID@cCameraManager@@QAEXXZ  007c6150  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?ActiveController@cCameraManager@SP@@UAEPAVcICameraController@2@XZ  007c61a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include

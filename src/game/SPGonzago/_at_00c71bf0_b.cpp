@@ -116,18 +116,6 @@ struct CPlanet {
 
 namespace SP { void   CalculateWaterScoreRange(void* out, float a, float b); }
 
-// @ 0x00c71da0
-void CPlanet::FUN_00c71da0(float f)
-{
-    PlanetData* pd = mpPlanet;
-    if (pd != 0 && pd->mB8 >= 0.0f) {
-        MinMax mm;
-        SP::CalculateWaterScoreRange(&mm, pd->mB0, pd->mB4);
-        float scale = SseClamp(f, mm.mn, mm.mx);
-        mpPlanet->mB8 = scale;
-    }
-}
-
 struct PlanetEmpireIDView_s00c7_1e30 {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
     virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();

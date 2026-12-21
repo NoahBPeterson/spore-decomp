@@ -478,6 +478,44 @@ Stylesheet_s008f_9220::Stylesheet_s008f_9220(void* p)
 }
 }}}  // namespace EA::XHTML::Style
 
+// declarations needed by Stylesheet::Clear (moved from _at_008f0000.cpp)
+class RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
+namespace EA { namespace XHTML { namespace Style {
+struct RbtreeInsertResult { void* mpNode; int mbInserted; };  // 8 bytes -> sret
+struct RbtreeTrueType {};  // empty tag: MSVC pushes 1 byte, upper stack bytes uninitialised
+struct RbtreeMap {
+    RbtreeInsertResult FUN_009c1700(const void* pValue, RbtreeTrueType t);  // 0x009c1700
+    void FUN_008f9e70();                                                    // 0x008f9e70
+};
+}}}
+// @ 0x008f9ed0
+namespace EA { namespace XHTML { namespace Style {
+void Stylesheet_s008f_9220::Clear()
+{
+    char tree[0x540];
+    RbtreeMap* map = (RbtreeMap*)tree;
+    map->FUN_008f9e70();
+    void* v;
+    for (void* rule = mpFirst; rule != 0; rule = *(void**)rule) {
+        void** lst = *(void***)((char*)rule + 8);
+        for (Selector* s = (Selector*)lst[0]; s != 0; s = s->mpNext) {
+            v = s->Slot2();
+            if (v)
+                map->FUN_009c1700(&v, RbtreeTrueType());
+        }
+        for (Selector* s = (Selector*)lst[1]; s != 0; s = s->mpNext) {
+            v = s->Slot2();
+            if (v)
+                map->FUN_009c1700(&v, RbtreeTrueType());
+        }
+    }
+    ((::RbtreeMap*)map)->DoNukeSubtree((RbtNode*)(*(void**)(tree + 0xc)));
+}
+}}}  // namespace EA::XHTML::Style
+
 // @ 0x008f9fa0
 namespace EA { namespace XHTML { namespace Style {
 void Selector::Append(Selector* p)

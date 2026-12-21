@@ -1,5 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPStar.cpp  ?Read@cStar_s00c8_aa60@@QAE_NH@Z  00c8b3e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStar.cpp  _FUN_00c8b450  00c8b450  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPStar.cpp  ?c8b470@@YAXHPAH0@Z  00c8b470  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?c8b520@@YA_NH@Z  00c8b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?sub_b560@Obj48@@QAEXXZ  00c8b560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?sub_b570@Obj48@@QAEXH@Z  00c8b570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

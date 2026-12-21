@@ -3,20 +3,6 @@
 #include <xmmintrin.h>
 #include <string.h>
 
-// @ 0x007c3b70  64-byte (4x __m128) aligned copy, this=dst, arg=src, ret 4
-struct Mat4 {
-    __m128 a, b, c, d;                 // 4 x 16 bytes
-    void CopyMat4(const Mat4* src);
-};
-
-void Mat4::CopyMat4(const Mat4* src)
-{
-    a = src->a;
-    b = src->b;
-    c = src->c;
-    d = src->d;
-}
-
 struct HNode { unsigned key; int value; HNode* next; };
 
 static inline unsigned DXT_Expand565(unsigned c)
@@ -26,8 +12,6 @@ static inline unsigned DXT_Expand565(unsigned c)
 }
 
 void ConvertDXT3ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int srcStride, int width, int height);
-
-// @ 0x007c2ee0  DXT5 variant (interpolated alpha)
 
 #include <string.h>
 

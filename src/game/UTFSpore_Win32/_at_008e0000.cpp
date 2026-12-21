@@ -95,39 +95,9 @@ struct DerV : Ref {
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
-struct DocX {
-    char pad0[0x2c];
-    uint8_t mFlag;          // +0x2c
-    char pad1[0xb];
-    void* mpOther;          // +0x38
-    char pad2[4];
-    int   mVal40;           // +0x40
-    void SetChild(int v);
-    void CallA();
-    void CallB();
-    void* FindBody();
-    void SetAt(unsigned idx, IObj* o);
-    void RemoveAllChildren();
-    bool CheckFlag(bool flag);
-    int LookupStyle();
-    void RemoveAttr(IKV* kv);
-};
 struct IObj {
     virtual void AddRef();
     virtual void Release();
-};
-struct M10 { void Remove(void*); };
-struct Base46 {
-    virtual void v();
-    virtual ~Base46();
-};
-struct Node46 : Base46 {
-    char pad[0xc];
-    void* m10;      // +0x10
-    char pad14[4];
-    void* m18;      // +0x18
-    void* m1c;      // +0x1c
-    ~Node46();
 };
 extern const void* gListStyleDefs[];      // 0x154c490 static definition table (begin)
 extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
@@ -1549,17 +1519,17 @@ struct StackingContext {
     FloatEntry* mpFloatsTail;           // +0x57c
     FloatEntry* mf580;                  // +0x580
 
-    StackingContext(u32 owner);                       // @ 0x008efad0
-    void  Init(u32 owner, u32 a1, u32 a2);            // @ 0x008efba0
-    void  SetContextRect(const RectF& r);             // @ 0x008efc80
-    void  InsertFloat(int kind);                      // @ 0x008efcd0
-    void  RecomputeFloatLimits();                     // @ 0x008efd50
-    void  AddFloats(LineLayout_s008e_fad0* line);                // @ 0x008efde0
-    void  FlushLines(int count);                      // @ 0x008efe80
-    void  FlushAllLines();                            // @ 0x008f0010
-    void  CollapseMargin(float margin);               // @ 0x008f01b0
-    float ClampWidth(float w);                        // @ 0x008f0240
-    void  RegisterFloat(FloatEntry* e);               // @ 0x008f0280
+    StackingContext(u32 owner);                       // 0x008efad0
+    void  Init(u32 owner, u32 a1, u32 a2);            // 0x008efba0
+    void  SetContextRect(const RectF& r);             // 0x008efc80
+    void  InsertFloat(int kind);                      // 0x008efcd0
+    void  RecomputeFloatLimits();                     // 0x008efd50
+    void  AddFloats(LineLayout_s008e_fad0* line);                // 0x008efde0
+    void  FlushLines(int count);                      // 0x008efe80
+    void  FlushAllLines();                            // 0x008f0010
+    void  CollapseMargin(float margin);               // 0x008f01b0
+    float ClampWidth(float w);                        // 0x008f0240
+    void  RegisterFloat(FloatEntry* e);               // 0x008f0280
 };
 // ---- items of slice s008efad0 end
 
@@ -1661,11 +1631,6 @@ class AnonymousBox_s008e_8080 : public ContainerItem_s008e_8080 { public:
 }}}
 // ---- items of slice s008e8080 end
 
-// ---- items of slice s008eafd0 begin (stand-ins by address) ----
-struct C_008eb910 { int FUN_008eb910(unsigned int, unsigned int); };   // 0x008eb910
-struct C_008ec910 { int FUN_008ec910(); };                             // 0x008ec910
-// ---- items of slice s008eafd0 end
-
 // @ 0x008e22e0
 bool Ref::Test()
 {
@@ -1713,25 +1678,6 @@ DerV::DerV(int a, int b, const int* c, uint8_t d, uint8_t e)
     mb1c = d;
     mb1d = e;
     _InterlockedExchange((volatile long*)&mnRef, 1);
-}
-
-// @ 0x008e2460
-Node46::~Node46()
-{
-    ((M10*)m10)->Remove(m18);
-    ((M10*)m10)->Remove(m1c);
-}
-
-// @ 0x008e24a0
-int DocX::LookupStyle()
-{
-    struct Key { int name; int value; } key;
-    key.value = 0;
-    key.name = *(int*)((char*)this + 0x18);
-    struct Range { char* first; char* last; } r;
-    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefs, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefsEnd, (wchar_t const* const const*)&key);
-    const int* p = (r.first + 8 == r.last) ? (const int*)(r.first + 4) : &key.value;
-    return *p;
 }
 
 // @ 0x008e3850
@@ -1907,10 +1853,21 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
     return this;
 }
 
-// @ 0x008e5980
-extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
+// @ 0x008e5930
+extern "C" void __cdecl FUN_008e5930(int a4, int a8)
 {
-    ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
+    int t1003;
+    int t1006;
+    int t1010;
+    int t1011;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1006 = (int)((int)(a8));
+    t1010 = (int)wcslen((const wchar_t*)(t1006));
+    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
+    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
+    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
+    _ReadWriteBarrier();
+    return;
 }
 
 // @ 0x008e6130
@@ -1931,23 +1888,6 @@ void* GuiThing3::Fn8e6130(void* a)
     *(int*)(c + 0x2c) = 0;
     *(char*)(c + 0x44) = 0;
     return this;
-}
-
-// @ 0x008e5930
-extern "C" void __cdecl FUN_008e5930(int a4, int a8)
-{
-    int t1003;
-    int t1006;
-    int t1010;
-    int t1011;
-    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
-    t1006 = (int)((int)(a8));
-    t1010 = (int)wcslen((const wchar_t*)(t1006));
-    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
-    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
-    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
-    _ReadWriteBarrier();
-    return;
 }
 
 // @ 0x008e6180
@@ -2022,48 +1962,6 @@ bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080&
     return false;
 }
 
-// @ 0x008eaba0
-bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& ctx, EA::XHTML::Layout::PickEntry* pEntry)
-{
-    void* pSaved = ctx.mpPickedItem;
-    ctx.mpPickedItem = mpElement;
-    bool bFound = false;
-    for (EA::XHTML::Layout::ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it) {
-        if (it->Pick(ctx, pEntry)) {
-            bFound = true;
-            break;
-        }
-    }
-    ctx.mpPickedItem = pSaved;
-    return bFound;
-}
-
-// @ 0x008ead40
-void EA::XHTML::Layout::Block::PlaceControls(EA::XHTML::Layout::RenderingContext& ctx)
-{
-    mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
-    mPlaceStateB = 0xffffffff;
-    if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
-        mpPlaceChain = ctx.mpPlaceChain;
-        ctx.mpPlaceChain = this;
-    }
-    RenderContent(&ctx);
-    mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
-}
-
-// @ 0x008eadb0
-void EA::XHTML::Layout::Block::SetStyle(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& baseStyle)
-{
-    Style::StyleState style(&const_cast<Style::StyleState&>(baseStyle));
-    Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
-    if (style.mDisplay == 0) {
-        return;
-    }
-    ((TextStyle_s008f_c670*)&style)->Update();
-    SetUpBox(ctx, style);
-    v24(ctx, style);
-}
-
 // @ 0x008eae80
 void EA::XHTML::Style::ComputeStyle(void* pElement, EA::XHTML::Style::Rule** pRules, unsigned int nRuleCount, EA::XHTML::Style::StyleState* pStyle)
 {
@@ -2111,38 +2009,10 @@ bool EA::XHTML::Layout::Item::IntersectSelection(uint* pOutOffset, uint* pOutLen
     return false;
 }
 
-// @ 0x008eafd0
-extern "C" void __fastcall FUN_008eafd0(char* self, int edx_unused, int a4)
-{
-    int t1002;
-    int t1003;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t1009;
-    t1002 = (int)((int)(self));
-    if ((int)*(int*)((char*)(t1002) + 56) == (int)(-1)) {
-        t1003 = (int)(*(int*)((char*)(t1002) - 184));
-        t1006 = (int)((C_008ec910*)(t1003))->FUN_008ec910();
-        *(int*)((char*)(t1002) + 56) = (int)(t1006);
-    }
-    t1007 = (int)((int)(a4));
-    t1008 = (int)(*(int*)((char*)(t1002) + 56));
-    t1009 = (int)(*(int*)((char*)(t1002) - 184));
-    ((C_008eb910*)(t1009))->FUN_008eb910((unsigned int)(t1008), (unsigned int)(t1007));
-    return;
-}
-
-// Typesetter stand-in: both are __thiscall members (ecx passes straight through).
-struct Typesetter_s008e_dd30 {
-    void* AddLineBreak(void* a, void* b, bool c, bool d);  // 0x0089b250
-    void* StyleCtorForward(void* a, void* b);
-};
-
-struct C_008e2810 { int FUN_008e2810(); };  // 0x008e2810 (thiscall)
-struct C_008e8650 { int FUN_008e8650(); };  // 0x008e8650 (thiscall)
-struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };  // 0x008ecfa0 (thiscall)
-struct C_008fbe00 { void FUN_008fbe00(unsigned int); };  // 0x008fbe00 (thiscall)
+struct C_008e2810 { int FUN_008e2810(); };
+struct C_008e8650 { int FUN_008e8650(); };
+struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };
+struct C_008fbe00 { void FUN_008fbe00(unsigned int); };
 
 // @ 0x008edc30
 extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused)
@@ -2177,6 +2047,12 @@ extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused)
     }
     return;
 }
+
+// Typesetter stand-in: both are __thiscall members (ecx passes straight through).
+struct Typesetter_s008e_dd30 {
+    void* AddLineBreak(void* a, void* b, bool c, bool d);  // 0x0089b250
+    void* StyleCtorForward(void* a, void* b);
+};
 
 // @ 0x008edd30
 void* Typesetter_s008e_dd30::StyleCtorForward(void* a, void* b)
@@ -2249,80 +2125,3 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, flo
         *(int*)s + 0x38))(s, bX + a, bY + b, bX + c, bY + d);
 }
 
-// @ 0x008ef8d0
-void EA::XHTML::Layout::SizingContext_s008e_ebb0::AddRun(const wchar_t* s, unsigned n, int style)
-{
-    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)style);
-    AddTextRun(s, n);
-}
-
-// @ 0x008efa50
-void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s, unsigned n, int style)
-{
-    ((EA::Text::Typesetter*)&mTypesetter)->AddStyleChange((EA::Text::TextStyle const*)style);
-    mTypesetter.AddTextRun(s, n);
-    mFlag574 = 0;
-    mfSelectionStart = 0.0f;
-}
-
-// @ 0x008efad0
-StackingContext::StackingContext(u32 owner)
-{
-    pad00 = owner;
-    ((TypesetterCtor*)&mTypesetter)->Construct(0);
-    mf534 = 0.0f; mf538 = 0.0f; mf53c = 0.0f; mf540 = 0.0f;
-    mf544 = 0.0f; mf548 = 0.0f; mf54c = 0.0f; mf550 = 0.0f;
-    mf554 = 0.0f; mf558 = 0.0f; mf55c = 0.0f; mf560 = 0.0f;
-    mf564 = 0.0f; mf568 = 0.0f; mf56c = 0.0f; mf570 = 0.0f;
-    mb574 = 1;
-    mpFloatsHead = 0;
-    mpFloatsTail = 0;
-    mf580 = 0;
-}
-
-// @ 0x008efc80
-void StackingContext::SetContextRect(const RectF& r)
-{
-    mf534 = r.l;
-    mf538 = r.t;
-    mf53c = r.r;
-    mf540 = r.b;
-    mf554 = mf534;
-    mf558 = mf53c;
-}
-
-static inline const float& MaxFloat(const float& a, const float& b) { return (b > a) ? b : a; }
-static inline const float& MinFloat(const float& a, const float& b) { return (a > b) ? b : a; }
-
-// @ 0x008efd50
-void StackingContext::RecomputeFloatLimits()
-{
-    mf554 = mf534;
-    mf558 = mf53c;
-    for (FloatEntry* p = mpFloatsHead; p != 0; p = p->mpNext) {
-        if (p->mKind == 1) {
-            float v = p->mSide2 + mf534;
-            mf554 = MaxFloat(mf554, v);
-        } else {
-            float v = p->mOuter + mf534;
-            mf558 = MinFloat(mf558, v);
-        }
-    }
-}
-
-// @ 0x008efde0
-void StackingContext::AddFloats(LineLayout_s008e_fad0* line)
-{
-    ValueFlagPair it;
-    it.Store(line);
-    it.Assign(0);
-    int index;
-    while (it.Next(&index)) {
-        InlineBox* e = (InlineBox*)((char*)line->mpBoxes + (index << 5));
-        u32 v = e->mpItemAndFlags;
-        if ((v & 3u) == 0) {
-            Block_s008e_fad0* pBlock = (Block_s008e_fad0*)(v & ~3u);
-            pBlock->MoveTo((float)ceil(e->mfX - mf534), (float)ceil(e->mfY));
-        }
-    }
-}

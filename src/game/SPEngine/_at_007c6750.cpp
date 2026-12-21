@@ -112,8 +112,13 @@ static const char* NameAt(cCameraManager* mgr, int i) {
     return *elem;
 }
 
+namespace __equiv_ann {
+}
+
 // @ 0x007c7050
-void HTStr::DoFreeNodes(int bucketArray, u32 bucketCount) throw() {    struct Node {
+void HTStr::DoFreeNodes(int bucketArray, u32 bucketCount) throw()
+{
+    struct Node {
         cWString str;
         int m0c;
         int m10;
@@ -131,7 +136,5 @@ void HTStr::DoFreeNodes(int bucketArray, u32 bucketCount) throw() {    struct No
             operator delete[](pTempNode);
         }
         pBucketArray[i] = 0;
-    }}
-
-namespace __equiv_ann {
+    }
 }

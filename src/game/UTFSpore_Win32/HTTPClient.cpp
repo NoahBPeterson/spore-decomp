@@ -11,6 +11,8 @@
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
+void __cdecl operator_delete__(void*) throw();   // 0x00f47380
+typedef unsigned int u32;
 namespace EA { namespace Internet {
 struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
     unsigned int GetPort();  // 0x0094a4a0
@@ -784,19 +786,35 @@ bool __stdcall HTTPClientAllocateSocket(int obj, void** out)
     return *out != 0;
 }
 
-// 0x00942010: not byte-exact; the byte-exact version is the lifted one in match/slices/s00942010/s00942010.cpp
-bool __stdcall HTTPClientCheckTimeout(RetailJob* job, int* timeout)
+// @ 0x00942010
+// Byte-exact member spelling; the lifted copy is match/slices/s00942010/s00942010.cpp.
+extern "C" int __cdecl FUN_00941bb0(...);  // 0x00941bb0 (GetTime64, low 32 bits used)
+bool HTTPClientImpl::CheckTimeout(RetailJob* job, int* timeout)
 {
-    if (job->mTimeoutTimeSeconds > 0) {
-        __int64 now = GetTime64();
-        if (job->mTimeoutTimeSeconds < static_cast<int>(now))
-            return true;
-        if (*timeout > 0) {
-            job->mTimeoutTimeSeconds = job->mStartTimeSeconds + static_cast<int>(now);
-            *timeout = 0;
+    int t1001;
+    int t1005;
+    bool t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    t1001 = (int)((int)(job));
+    if ((int)*(int*)((char*)(t1001) + 12) > (int)0) {
+        t1005 = (int)FUN_00941bb0();
+        if (t1005 > (int)*(int*)((char*)(t1001) + 12)) {
+            t1006 = true;
+            return (bool)(t1006);
+        }
+        t1008 = (int)((int)(timeout));
+        if ((int)*(int*)((char*)(t1008)) > (int)0) {
+            t1009 = (int)(*(int*)((char*)(t1001) + 8));
+            t1010 = (int)(t1009 + t1005);
+            *(int*)((char*)(t1001) + 12) = (int)(t1010);
+            *(int*)((char*)(t1008)) = (int)((int)0);
         }
     }
-    return false;
+    t1011 = false;
+    return (bool)(t1011);
 }
 
 // @ 0x00942050
@@ -2087,6 +2105,242 @@ struct CookieWorker_s00944e10 {
     void* mp20;
     void* mp24;
 };
+
+// @ 0x009442e0
+
+// @ 0x00944380
+
+// Declarations shared by 0x00944660 and 0x00944a10.  The EASTL string is a local stand-in
+// (the generated eastl::basic_string has a different template signature); the rest are the
+// retail stand-ins this object uses.
+namespace eastl {
+
+template <class T>
+struct basic_string_s00944660 {
+    T*  mpBegin;                 // +0x00
+    T*  mpEnd;                   // +0x04
+    T*  mpCapacity;              // +0x08
+    int mAllocator;              // +0x0c
+
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    void RangeInitialize(u32 n);                       // 0x00475ab0
+    void push_back(char c);                            // 0x00944250
+    void grow(u32 n);                                  // 0x0061c280 (ret 4)
+    u32 find(char c, u32 pos) const;                   // 0x00607580 (ret 8)
+    void Destroy() {
+        if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
+            operator_delete__(mpBegin);
+    }
+    void Erase(u32 pos, u32 n);                        // 0x0061e200
+};
+
+template <int N>
+struct sso_string {
+    char* mpBegin;                 // +0x00
+    char* mpEnd;                   // +0x04
+    char* mpCapacity;              // +0x08
+    int   mPad0c;                  // +0x0c
+    char* mpSelf;                  // +0x10
+    char  mBuffer[N];              // +0x14
+
+    void init() {
+        char* b = mBuffer;
+        mpSelf = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + N;
+        *b = 0;
+    }
+    void Destroy() {
+        char* b = mpBegin;
+        if ((int)(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
+            operator_delete__(b);
+    }
+    void append(const char* first, const char* last);  // 0x0060a150
+    void reserve(u32 n);                               // 0x0047c600 (ret 4)
+    void grow(u32 n);                                  // 0x0061c280 (ret 4)
+    void assign(const char* first, const char* last);  // 0x0060a2c0
+    void push_back(char c) {
+        if (mpEnd + 1 == mpCapacity) {
+            u32 size   = (u32)(mpCapacity - mpBegin);
+            u32 newLen = (u32)(mpEnd - mpBegin) + 1;
+            u32 cap    = size - 1;
+            if (cap < 9)
+                cap = 8;
+            else
+                cap = cap * 2;
+            u32 want = (newLen <= cap) ? cap : newLen;
+            u32 cur  = (u32)(mpEnd - mpBegin);
+            u32 low  = (cur <= want) ? cur : want;
+            if (size < low + 1)
+                grow(low + 1);
+        }
+        *mpEnd = c;
+        ++mpEnd;
+        *mpEnd = 0;
+    }
+    void Erase(u32 pos, u32 n);                        // 0x0061e200
+    void DeallocateSelf();                             // 0x00919a40
+};
+
+struct StrStub {
+    char* mpBegin;                 // +0x00
+    char* mpEnd;                   // +0x04
+    char* mpCapacity;              // +0x08
+    int   mPad0c;                  // +0x0c
+    char* mpSelf;                  // +0x10
+    char  mBuffer[0x40];           // +0x14 (total 0x54)
+
+    void init() {
+        char* b = mBuffer;
+        mpSelf = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + 0x40;
+        *b = 0;
+    }
+    void Destroy() {
+        char* b = mpBegin;
+        if ((int)(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
+            operator_delete__(b);
+    }
+    StrStub* assign(const char* s);   // 0x00943570
+};
+
+}  // namespace eastl
+
+typedef eastl::basic_string_s00944660<char> HeapString;
+typedef eastl::sso_string<0x200>          SsoString200;
+typedef eastl::sso_string<0x10>           SsoString10;
+typedef eastl::StrStub                    HeaderString;
+
+extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out, int mode); // 0x0094b610
+
+struct URLClass {
+    char mPad[0xb0];                                   // +0x000 .. +0x0af  (total 0xb0)
+
+    void Construct();                                  // 0x0094a4c0
+    void SetURL(const char* psz, bool strict);         // 0x0094a6a0
+    void Destroy();                                    // 0x0060a100
+    HeapString* GetString();                           // 0x0097e850 (returns the URL text)
+};
+
+struct HeaderPair {
+    HeaderString first;                                // +0x00
+    HeaderString second;                               // +0x54
+    HeaderPair() {}                                    // (storage only; not emitted)
+    HeaderPair(const HeaderPair& o);                   // 0x00943650
+    HeaderPair& operator=(const HeaderPair& o);        // 0x009436b0
+};                                                     // 0xa8
+
+struct HeaderVec {
+    HeaderPair* mpBegin;                               // +0x00
+    HeaderPair* mpEnd;                                 // +0x04
+    HeaderPair* mpCapacity;                            // +0x08
+    int         m0c;                                   // +0x0c
+    HeaderPair* mpSelf;                                // +0x10
+    int         m14;                                   // +0x14
+    char        mBuffer[0xa80];                        // +0x18
+
+    void init() { mpSelf = (HeaderPair*)mBuffer; mpEnd = mpSelf; mpBegin = mpSelf; mpCapacity = mpSelf + (0xa80 / 0xa8); }
+
+    void        JobDestroyRange(HeaderPair* first, HeaderPair* last);   // 0x00943420
+    HeaderPair* erase(HeaderPair* pos);                // 0x00944850
+    void        insert(HeaderPair* pos, const HeaderPair& v);  // 0x009448c0
+    void        push_back_empty();                     // 0x00944af0
+};
+
+struct UTFHTTPRequest {
+    void*       mpVtbl;                                // +0x000
+    int         mnRefCount;                            // +0x004
+    SsoString10 mMethod;                               // +0x008 (0x24)
+    int         m2c;                                   // +0x02c
+    URLClass    mURL;                                  // +0x030
+    SsoString200 mStr0e0;                              // +0x0e0
+    HeaderVec   mVec2f4;                               // +0x2f4 (job vector, 0xa98)
+    void*       mpD8c;                                 // +0xd8c
+    void*       mpD90;                                 // +0xd90
+    void*       mpD94;                                 // +0xd94
+
+    void SetMethod(int method);                        // 0x009438c0
+    UTFHTTPRequest* Construct();                       // 0x009442e0
+    void Destroy();                                    // 0x00944380
+    void SetURL(const char* pURL);                     // 0x00942f70
+    bool AddRequestParameter(const char* pName, const char* pValue);   // 0x00944660
+    bool AddRequestParameterStr(const HeapString& name, const HeapString& value);  // 0x00944a10 (thunk)
+};
+
+extern "C" char gEmptyString16[];   // 0x01667bac
+struct ParamString_00944660 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mPad0c;
+    char* mpSelf;
+    char  mBuffer[0x200];
+    void push_back(char c);                            // 0x00944250
+    void append(const char* first, const char* last);  // 0x0060a150
+    void assign(const char* first, const char* last);  // 0x0060a2c0
+    void DeallocateSelf();                             // 0x00919a40
+};
+struct EncodedString_00944660 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    void reserve(u32 n);                        // 0x0047c600
+    void Dtor();                                       // 0x00530670
+};
+// @ 0x00944850
+
+// @ 0x009448c0
+
+// @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
+bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
+    const char* v = value.mpBegin;
+    const char* n = name.mpBegin;
+    return AddRequestParameter(n, v);
+}
+
+// @ 0x00944a30
+
+struct HTTPHeaders_s00944ac0 {
+    HeaderVec mHeaders;                                // +0x00
+
+    bool RemoveHeaderEntryWorker(const char* pField, int nWhich);   // 0x00944a30
+    bool RemoveHeaderEntry(int field, int nWhich);                  // 0x00944ac0
+    bool AddHeaderEntry(const char* pValue, const char** ppValue);  // 0x00944cb0
+    bool AddHeaderEntryV(const char* pValue, const char* pV2);      // 0x00944d00
+    bool AddHeaderEntryField(int field, const char** ppValue);      // 0x00944d50
+    bool AddHeaderEntryFieldV(int field, const char* pV2);          // 0x00944db0
+};
+// @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
+bool HTTPHeaders_s00944ac0::RemoveHeaderEntry(int field, int nWhich) {
+    const char* name = (const char*)HeaderFieldToFieldString(field);
+    return RemoveHeaderEntryWorker(name, nWhich);
+}
+
+// @ 0x00944af0
+
+// @ 0x00944bd0
+
+// @ 0x00944cb0
+
+// @ 0x00944d00
+
+// @ 0x00944d50
+
+// @ 0x00944db0  EA::Internet::HTTPHeaders::AddHeaderEntryFieldV (by id, nullable, ret 8)
+bool HTTPHeaders_s00944ac0::AddHeaderEntryFieldV(int field, const char* pV2) {
+    const char* name = HeaderFieldToFieldString(field);
+    if (name == 0 || *name == 0)
+        return false;
+    mHeaders.push_back_empty();
+    ((HeaderPair*)((char*)mHeaders.mpEnd - 0xa8))->first.assign(name);
+    if (pV2 != 0)
+        ((HeaderString*)((char*)mHeaders.mpEnd - 0x54))->assign(pV2);
+    return true;
+}
 
 // @ 0x00944e10  EA::Internet::HTTPClient::AddCookie (slice spelling HTTPClientEx::AddCookie)
 bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)

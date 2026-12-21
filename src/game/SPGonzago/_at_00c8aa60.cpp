@@ -86,18 +86,6 @@ inline bool __cdecl c8b450(int k) {
 }
 bool __cdecl c8b520(int k);
 
-// @ 0x00c8b470
-void __cdecl c8b470(int k, int* b, int* c) {
-    switch (k) {
-    case 7:  *c = 5; *b = 5; return;
-    case 8:  *b = 5; *c = 4; return;
-    case 9:  *b = 5; *c = 6; return;
-    case 10: *c = 4; *b = 4; return;
-    case 11: *b = 4; *c = 6; return;
-    case 12: *c = 6; *b = 6; return;
-    }
-}
-
 struct Sub48 {
     void sub_bb9af0(int v);   // 0x00bb9af0
     void sub_bb9b90(int v);   // 0x00bb9b90

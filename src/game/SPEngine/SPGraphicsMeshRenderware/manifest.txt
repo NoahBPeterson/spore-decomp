@@ -11,6 +11,7 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshListFromModels@@YAXPAHPAX1111111@Z  0072c040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshFromModel  0072c0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshListWithBounds  0072c100  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0FixedBoolVector@@QAE@IH@Z  0072c1e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ElementTypeFromRwFormat@@YAHH@Z  00729430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@EAArray@@QAEPAU1@HH@Z  0072aa80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ResetSplitNodeBounds@@YIPAUSplitNode@@PAU1@@Z  0072a080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

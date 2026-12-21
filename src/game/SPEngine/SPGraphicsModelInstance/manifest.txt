@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetMat@MatOwner@@QAE_NPAUMat24@@@Z  0073a7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetFlags@FlagObj@@QAEX_N0@Z  0073a800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Release@RefPtr@@QAEXXZ  0073a820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityB@@QAE@PAUAbHeld@@HHH@Z  0073aa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetController@CtrlHolder@@QAEXPAUCtrlObj@@@Z  0073ab40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetActive@cModelAnimData@SP@@QAE_NHH_NM0@Z  0073ac20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -7,6 +10,7 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetNumBones@cModelAnimData@SP@@QAEHXZ  0073b7e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetBoneTable@cModelAnimData@SP@@QAEXHPBUcMDBoneTransform@2@@Z  0073b800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetDynamicDraw@cModelInstanceRetail@SP@@QAEXPAX_N@Z  0073b8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  @FUN_0073b980@36  0073b980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Collect@Model47@@QAEXPAX0@Z  0073bd60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DestroyElems@@YAPAUcSkinBinding@@PAU1@00@Z  0073c3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0AbilityC@@QAE@PAURCObj@@H@Z  0073cac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

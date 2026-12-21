@@ -18,6 +18,7 @@
 #include "eastl/list.h"
 #include "eastl/vector.h"
 #include "cSPUILayeredObject.h"
+#include "SP/cSPEditorBlock.h"
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace UTFWin { class IWindow; } }
 struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -176,6 +177,7 @@ class Border;
 class ContainerItem;
 class Item;
 class PickingContext;
+class PickEntry;
 class RenderingContext;
 class SizingContext;
 class StackingContext;
@@ -417,6 +419,7 @@ public:
     virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style);         // +0x0c, 0x008eaaf0
     virtual void Render(RenderingContext& ctx);                                      // +0x14, 0x008eab50
     virtual bool Pick(PickingContext& ctx, PickResult* pResult);                     // +0x18, 0x008eaba0
+    virtual bool Pick(PickingContext& ctx, PickEntry* pEntry);                       // 0x008eaba0 (PickEntry view)
 
     void LayoutChildrenOfType7(StackingContext& ctx, Style::StyleState& style);      // 0x008f0680
     void LayoutChildrenOfType8(StackingContext& ctx, Style::StyleState& style);      // 0x008f06e0
@@ -454,6 +457,8 @@ public:
     void GetPickBox(EA::RectT<float>* pOut);                                         // 0x008e7da0
     void SetUpBox(StackingContext& sc, Style::StyleState& style);                    // 0x008eac20
     virtual void Layout(StackingContext& sc, Style::StyleState& style);              // +0x34
+    void PlaceControls(RenderingContext& ctx);                                       // 0x008ead40
+    void SetStyle(RenderingContext& ctx, const Style::StyleState& style);            // 0x008eadb0
 
     bool mbOutOfFlow;               // +0x50
     int mFloat;                     // +0x54
@@ -719,15 +724,168 @@ using EA::XHTML::Layout::GenericIterator;
 using EA::XHTML::Layout::Item;
 using EA::XHTML::Layout::Page;
 using EA::XHTML::Layout::PickingContext;
+using EA::XHTML::Layout::PickEntry;
 using EA::XHTML::Layout::PickResult;
 using EA::XHTML::Layout::RenderingContext;
 using EA::XHTML::Layout::SizingContext;
-using EA::XHTML::Layout::StackingContext;
 using EA::XHTML::Layout::Table;
 using EA::XHTML::Layout::TableCell;
 using EA::XHTML::Layout::TableColumn;
 using EA::XHTML::Layout::TableColumnVector;
 using EA::XHTML::Layout::TableRow;
+
+// ---- declarations moved from UTFSpore_Win32/_at_008e0000.cpp ----
+// Views of the retail classes these functions were compiled against.  They carry
+// only the fields/methods the moved bodies touch, at the same offsets/slots.
+struct BlockPlaceState_s008ead40 {
+    char pad00[0x50];
+    void* mpPlaceChain;
+    uint32_t mPlaceStateA;
+    uint32_t mPlaceStateB;
+};
+struct RenderingContextPlace_s008ead40 {
+    char pad00[0x574];
+    void* mpPlaceChain;
+};
+struct ItemV24View_s008eadb0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08();
+    virtual void v24(EA::XHTML::Layout::RenderingContext& ctx, EA::XHTML::Style::StyleState& style);
+};
+
+struct ItemList_s008eaba0 {
+    struct Node { void* mpNext; void* mpPrev; };
+    Node mAnchor;  // +0x00
+    struct iterator {
+        EA::XHTML::Layout::Item* mpItem;
+        explicit iterator(EA::XHTML::Layout::Item* p) : mpItem(p) {}
+        EA::XHTML::Layout::Item* operator->() const { return mpItem; }
+        bool operator!=(const iterator& x) const { return mpItem != x.mpItem; }
+        iterator& operator++()
+        {
+            void* pNext = *(void**)((char*)mpItem + 4);
+            mpItem = pNext ? (EA::XHTML::Layout::Item*)((char*)pNext - 4) : 0;
+            return *this;
+        }
+    };
+    iterator begin() { void* p = mAnchor.mpNext; return iterator(p ? (EA::XHTML::Layout::Item*)((char*)p - 4) : 0); }
+    iterator end() { void* p = &mAnchor; return iterator(p ? (EA::XHTML::Layout::Item*)((char*)p - 4) : 0); }
+};
+struct ContainerItemPick_s008eaba0 {
+    char pad00[0x18];
+    ItemList_s008eaba0 mChildItems;  // +0x18
+    void* mpElement;                 // +0x20
+};
+struct PickingContextPick_s008eaba0 {
+    char pad00[0x540];
+    void* mpPickedItem;  // +0x540
+};
+
+namespace EA { namespace XHTML { namespace Layout {
+class PickEntry;  // 0x008eaba0 uses this name; the manifest symbol must keep it
+class SizingContext_s008e_ebb0 : public EA::Text::Typesetter {
+public:
+    void AddRun(const wchar_t* s, unsigned n, int style);  // 0x008ef8d0
+};
+class RenderingContext_s008e_ebb0 : public RenderingContext {
+public:
+    void AddTextRun(const wchar_t* s, unsigned n, int style);  // 0x008efa50
+};
+}}}
+
+// ---- items of slice s008efad0 (global names: these are the retail mangled classes) ----
+struct RectF { float l, t, r, b; };
+struct Block_s008e_fad0 {
+    void MoveTo(float x, float y);  // 0x008e7e00  EA::XHTML::Layout::Block::MoveTo
+};
+struct RunRecord { uint32_t mFlags; uint32_t mValue; };
+struct InlineBox {
+    uint32_t mpItemAndFlags;        // +0x00
+    uint32_t pad04[3];
+    float mfX;                      // +0x10
+    float mfY;                      // +0x14
+    uint32_t pad18[2];
+};
+struct LineLayout_s008e_fad0 {
+    uint32_t pad00[0x40 / 4];
+    RunRecord* mpRunsBegin;         // +0x40
+    RunRecord* mpRunsEnd;           // +0x44
+    uint32_t pad48[(0x54 - 0x48) / 4];
+    InlineBox* mpBoxes;             // +0x54
+    uint32_t pad58[(0xa0 - 0x58) / 4];
+    float mfHeight;                 // +0xa0
+    float mfDescent;                // +0xa4
+    uint32_t padA8;
+    int miFlagAC;                   // +0xac
+    uint32_t padB0[(0x118 - 0xb0) / 4];
+};
+struct TripleFloat_s008e_fad0 {
+    uint32_t pad00[0x3c0 / 4];
+    float mfA;                      // +0x3c0
+    float mfB;                      // +0x3c4
+    float mfC;                      // +0x3c8
+    void Set(float a, float b, float c);  // 0x00897640
+};
+struct Typesetter_s008e_fad0 : TripleFloat_s008e_fad0 {
+    uint32_t pad3cc[(0x414 - 0x3cc) / 4];
+    unsigned mType;                 // +0x414
+    LineLayout_s008e_fad0 mLineLayout;  // +0x418
+    unsigned GetType();             // 0x00897680
+    LineLayout_s008e_fad0* GetLineLayout();  // 0x008976a0
+    unsigned ProcessLine();         // 0x0089cf10
+    void FinalizeLine();            // 0x0089d9a0
+    void NextLine(int a);           // 0x0089c5d0
+    void Reset(int a);              // 0x0089cdf0
+};
+struct TypesetterCtor : Typesetter_s008e_fad0 {
+    void Construct(int b);          // 0x0089d820
+    void SetSomething(void* p);     // 0x0089b360
+};
+struct ValueFlagPair {
+    void* mpValue;                  // +0x00
+    void* mpFlag;                   // +0x04
+    ValueFlagPair* Store(void*);    // 0x00897600
+    void Assign(void* pValue);      // 0x00897620
+    bool Next(int* pIndex);         // 0x008981a0
+};
+struct FloatEntry {                 // 0x74 stride
+    uint32_t pad00[0x54 / 4];
+    int mKind;                      // +0x54
+    uint32_t pad58;
+    FloatEntry* mpNext;             // +0x5c
+    uint32_t pad60;
+    float mOuter;                   // +0x64
+    float mSide;                    // +0x68
+    float mSide2;                   // +0x6c
+    float mTop;                     // +0x70
+};
+struct StackingContext {
+    uint32_t pad00;                 // +0x00
+    Typesetter_s008e_fad0 mTypesetter;  // +0x04 .. +0x533
+    float mf534, mf538, mf53c, mf540;
+    float mf544, mf548, mf54c, mf550;
+    float mf554, mf558, mf55c, mf560;
+    float mf564, mf568, mf56c, mf570;
+    uint8_t mb574;
+    uint8_t pad575[3];
+    FloatEntry* mpFloatsHead;       // +0x578
+    FloatEntry* mpFloatsTail;       // +0x57c
+    FloatEntry* mf580;              // +0x580
+
+    StackingContext(uint32_t owner);
+    void Init(uint32_t owner, uint32_t a1, uint32_t a2);
+    void SetContextRect(const RectF& r);
+    void InsertFloat(int kind);
+    void RecomputeFloatLimits();
+    void AddFloats(LineLayout_s008e_fad0* line);
+    void FlushLines(int count);
+    void FlushAllLines();
+    void CollapseMargin(float margin);
+    float ClampWidth(float w);
+    void RegisterFloat(FloatEntry* e);
+};
+static inline const float& MaxFloat(const float& a, const float& b) { return (b > a) ? b : a; }
+static inline const float& MinFloat(const float& a, const float& b) { return (a > b) ? b : a; }
 
 // @ 0x008e68f0
 namespace EA { namespace XHTML { namespace Layout {
@@ -846,7 +1004,7 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
 
 // @ 0x008e8080
 namespace EA { namespace XHTML { namespace Layout {
-void Block::Render(StackingContext& rc)
+void Block::Render(EA::XHTML::Layout::StackingContext& rc)
 {
     Item* pContextRoot = reinterpret_cast<Item*>(rc.mOwner);
     RenderingContext& dc = reinterpret_cast<RenderingContext&>(rc);
@@ -880,7 +1038,7 @@ void Block::Render(StackingContext& rc)
 
     switch (mPlacement) {
     case 1: {
-        StackingContext tmp(rc);
+        EA::XHTML::Layout::StackingContext tmp(rc);
         RenderContent(&tmp);
         EA::RectT<float> box;
         GetPickBox(&box);
@@ -897,14 +1055,14 @@ void Block::Render(StackingContext& rc)
     }
     case 4: {
         rc.BeginContent();
-        StackingContext tmp(rc);
+        EA::XHTML::Layout::StackingContext tmp(rc);
         RenderContent(&tmp);
         rc.PlaceFloat(this);
         break;
     }
     case 5: {
         rc.BeginContent();
-        StackingContext tmp(rc);
+        EA::XHTML::Layout::StackingContext tmp(rc);
         RenderContent(&tmp);
         break;
     }
@@ -963,7 +1121,7 @@ struct Element_s008e_95c0 {
 
 // @ 0x008e95c0
 namespace EA { namespace XHTML { namespace Layout {
-void Block::Layout(StackingContext& sc, EA::XHTML::Style::StyleState& parentStyle)
+void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::StyleState& parentStyle)
 {
     Style::StyleState style(&parentStyle);
     Style::ParagraphStyle ps;
@@ -989,7 +1147,7 @@ void Block::Layout(StackingContext& sc, EA::XHTML::Style::StyleState& parentStyl
         sc.FlushLines(-1);
         if (style.mClearFloat != 0)
             sc.InsertFloat(style.mClearFloat);
-        StackingContext context(this, sc, style);
+        EA::XHTML::Layout::StackingContext context(this, sc, style);
         ((RenderingContext_s008e_dc30*)&context)->SubStyleSetValue((Vec2 const*)&mParaStyle);
         SetMargins(context, style);
         Layout(context, style);
@@ -1023,7 +1181,7 @@ void Block::Layout(StackingContext& sc, EA::XHTML::Style::StyleState& parentStyl
         if (style.mClearFloat != 0)
             sc.InsertFloat(style.mClearFloat);
 
-        StackingContext context(this, sc, style);
+        EA::XHTML::Layout::StackingContext context(this, sc, style);
         SetMargins(context, style);
 
         mVerticalOffset = 0.0f;
@@ -1446,7 +1604,7 @@ void Block::SetUpBox(SizingContext& sc, EA::XHTML::Style::StyleState& style)
 }
 
 // @ 0x008eaaf0
-void ContainerItem::LayoutFlow(StackingContext& ctx, EA::XHTML::Style::StyleState& style)
+void ContainerItem::LayoutFlow(EA::XHTML::Layout::StackingContext& ctx, EA::XHTML::Style::StyleState& style)
 {
     for (Item* it = EA::XHTML::Layout::ItemFromNode(mChildItems.mAnchor.mpNext);
          it != EA::XHTML::Layout::ItemFromNode(&mChildItems.mAnchor);
@@ -1461,6 +1619,24 @@ void ContainerItem::Render(RenderingContext& ctx)
          it != EA::XHTML::Layout::ItemFromNode(&mChildItems.mAnchor);
          it = EA::XHTML::Layout::ItemFromNode(it->mpNext))
         it->Render(ctx);
+}
+
+// @ 0x008eaba0
+bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& ctx, EA::XHTML::Layout::PickEntry* pEntry)
+{
+    PickingContextPick_s008eaba0* pCtx = (PickingContextPick_s008eaba0*)&ctx;
+    void* pSaved = pCtx->mpPickedItem;
+    pCtx->mpPickedItem = ((ContainerItemPick_s008eaba0*)this)->mpElement;
+    bool bFound = false;
+    for (ItemList_s008eaba0::iterator it = ((ContainerItemPick_s008eaba0*)this)->mChildItems.begin();
+         it != ((ContainerItemPick_s008eaba0*)this)->mChildItems.end(); ++it) {
+        if (it->Pick(ctx, (PickResult*)pEntry)) {
+            bFound = true;
+            break;
+        }
+    }
+    pCtx->mpPickedItem = pSaved;
+    return bFound;
 }
 
 // @ 0x008eac20
@@ -1501,6 +1677,33 @@ void Block::SetUpBox(RenderingContext& ctx, EA::XHTML::Style::StyleState& style)
     mBoxHeightPx = static_cast<unsigned int>(style.mTextStyle.mHAlignment);
 }
 
+// @ 0x008ead40
+void Block::PlaceControls(RenderingContext& ctx)
+{
+    BlockPlaceState_s008ead40* pSelf = (BlockPlaceState_s008ead40*)this;
+    pSelf->mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
+    pSelf->mPlaceStateB = 0xffffffff;
+    if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
+        pSelf->mpPlaceChain = ((RenderingContextPlace_s008ead40*)&ctx)->mpPlaceChain;
+        ((RenderingContextPlace_s008ead40*)&ctx)->mpPlaceChain = this;
+    }
+    RenderContent(&ctx);
+    pSelf->mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
+}
+
+// @ 0x008eadb0
+void Block::SetStyle(RenderingContext& ctx, const EA::XHTML::Style::StyleState& baseStyle)
+{
+    EA::XHTML::Style::StyleState style(&const_cast<EA::XHTML::Style::StyleState&>(baseStyle));
+    EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
+    if (style.mDisplay == 0) {
+        return;
+    }
+    ((TextStyle_s008f_c670*)&style)->Update();
+    SetUpBox(ctx, style);
+    ((ItemV24View_s008eadb0*)this)->v24(ctx, style);
+}
+
 // @ 0x008eae40
 Item::Item(Page* pPage, int nType)
 {
@@ -1519,6 +1722,13 @@ void SizingContext::Clear()
     mMaxWidth = z;
     mMinWidth = z;
     Reset(true);
+}
+
+// @ 0x008ef8d0
+void EA::XHTML::Layout::SizingContext_s008e_ebb0::AddRun(const wchar_t* s, unsigned n, int style)
+{
+    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)style);
+    AddTextRun(s, n);
 }
 
 // @ 0x008ef900
@@ -1545,6 +1755,15 @@ void SizingContext::Finish()
     Reset(true);
 }
 
+// @ 0x008efa50
+void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s, unsigned n, int style)
+{
+    ((EA::Text::Typesetter*)&mTypesetter)->AddStyleChange((EA::Text::TextStyle const*)style);
+    mTypesetter.AddTextRun(s, n);
+    mFlag574 = 0;
+    mfSelectionStart = 0.0f;
+}
+
 // @ 0x008efa90
 void RenderingContext::AddLineBreak(const wchar_t* s, unsigned n, const EA::Text::TextStyle* style)
 {
@@ -1556,8 +1775,23 @@ void RenderingContext::AddLineBreak(const wchar_t* s, unsigned n, const EA::Text
     mfSelectionStart = 0.0f;
 }
 
+// @ 0x008efad0
+::StackingContext::StackingContext(uint32_t owner)
+{
+    pad00 = owner;
+    ((TypesetterCtor*)&mTypesetter)->Construct(0);
+    mf534 = 0.0f; mf538 = 0.0f; mf53c = 0.0f; mf540 = 0.0f;
+    mf544 = 0.0f; mf548 = 0.0f; mf54c = 0.0f; mf550 = 0.0f;
+    mf554 = 0.0f; mf558 = 0.0f; mf55c = 0.0f; mf560 = 0.0f;
+    mf564 = 0.0f; mf568 = 0.0f; mf56c = 0.0f; mf570 = 0.0f;
+    mb574 = 1;
+    mpFloatsHead = 0;
+    mpFloatsTail = 0;
+    mf580 = 0;
+}
+
 // @ 0x008efba0
-StackingContext* StackingContext::Init(uint32_t owner, uint32_t a1, const EA::XHTML::Style::StyleState* style)
+EA::XHTML::Layout::StackingContext* EA::XHTML::Layout::StackingContext::Init(uint32_t owner, uint32_t a1, const EA::XHTML::Style::StyleState* style)
 {
     (void)a1;
     mOwner = owner;
@@ -1579,8 +1813,19 @@ StackingContext* StackingContext::Init(uint32_t owner, uint32_t a1, const EA::XH
     return this;
 }
 
+// @ 0x008efc80
+void ::StackingContext::SetContextRect(const RectF& r)
+{
+    mf534 = r.l;
+    mf538 = r.t;
+    mf53c = r.r;
+    mf540 = r.b;
+    mf554 = mf534;
+    mf558 = mf53c;
+}
+
 // @ 0x008efcd0
-void StackingContext::InsertFloat(int kind)
+void EA::XHTML::Layout::StackingContext::InsertFloat(int kind)
 {
     Block* p;
     Block** pp;
@@ -1600,8 +1845,41 @@ void StackingContext::InsertFloat(int kind)
     }
 }
 
+// @ 0x008efd50
+void ::StackingContext::RecomputeFloatLimits()
+{
+    mf554 = mf534;
+    mf558 = mf53c;
+    for (FloatEntry* p = mpFloatsHead; p != 0; p = p->mpNext) {
+        if (p->mKind == 1) {
+            float v = p->mSide2 + mf534;
+            mf554 = MaxFloat(mf554, v);
+        } else {
+            float v = p->mOuter + mf534;
+            mf558 = MinFloat(mf558, v);
+        }
+    }
+}
+
+// @ 0x008efde0
+void ::StackingContext::AddFloats(LineLayout_s008e_fad0* line)
+{
+    ValueFlagPair it;
+    it.Store(line);
+    it.Assign(0);
+    int index;
+    while (it.Next(&index)) {
+        InlineBox* e = (InlineBox*)((char*)line->mpBoxes + (index << 5));
+        uint32_t v = e->mpItemAndFlags;
+        if ((v & 3u) == 0) {
+            Block_s008e_fad0* pBlock = (Block_s008e_fad0*)(v & ~3u);
+            pBlock->MoveTo((float)ceil(e->mfX - mf534), (float)ceil(e->mfY));
+        }
+    }
+}
+
 // @ 0x008efe80
-void StackingContext::FlushLines(int count)
+void EA::XHTML::Layout::StackingContext::FlushLines(int count)
 {
     EA::Text::LineLayout& line = mTypesetter.GetLineLayout();
     mTypesetter.SetLayoutSpace(mMarginRight - mMarginLeft, mMarginLeft, mYPos);
@@ -1637,7 +1915,7 @@ void StackingContext::FlushLines(int count)
 }
 
 // @ 0x008f0010
-void StackingContext::FlushAllLines()
+void EA::XHTML::Layout::StackingContext::FlushAllLines()
 {
     EA::Text::LineLayout& line = mTypesetter.GetLineLayout();
     mTypesetter.SetLayoutSpace(mMarginRight - mMarginLeft, mMarginLeft, mYPos);
@@ -1670,8 +1948,35 @@ void StackingContext::FlushAllLines()
     mTypesetter.Reset(true);
 }
 
+static inline const float& Larger_008f01b0(const float& a, const float& b) { return a > b ? a : b; }
+static inline const float& Smaller_008f01b0(const float& a, const float& b) { return a > b ? b : a; }
+// @ 0x008f01b0
+void StackingContext::CollapseMargin(float margin)
+{
+    if (mf560 >= 0.0f) {
+        if (margin > mf560)
+            mf55c += margin - mf560;
+        else if (margin < 0.0f)
+            mf55c += Larger_008f01b0(-mf560, margin);
+    } else if (margin >= 0.0f) {
+        mf55c = mf55c + mf560 + margin;
+    } else {
+        mf55c += Smaller_008f01b0(margin, mf560);
+    }
+    mf560 = 0.0f;
+}
+
+// @ 0x008f0240
+float StackingContext::ClampWidth(float w)
+{
+    const float* pf = (w > mf568) ? &w : &mf568;
+    if (*pf > mf564)
+        return *(const volatile float*)&mf564;
+    return *(const volatile float*)pf;
+}
+
 // @ 0x008f0280
-void StackingContext::RegisterFloat(Block* pFloat)
+void EA::XHTML::Layout::StackingContext::RegisterFloat(Block* pFloat)
 {
     int kind = pFloat->mFloat;
     float cur = mYPos;
@@ -1797,7 +2102,7 @@ void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* s
 }}}  // namespace EA::XHTML::Layout
 
 // @ 0x008f0680
-void ContainerItem::LayoutChildrenOfType7(StackingContext& ctx, EA::XHTML::Style::StyleState& style)
+void ContainerItem::LayoutChildrenOfType7(EA::XHTML::Layout::StackingContext& ctx, EA::XHTML::Style::StyleState& style)
 {
     for (Item* it = EA::XHTML::Layout::ItemFromNode(mChildItems.mAnchor.mpNext);;) {
         Item* end = EA::XHTML::Layout::ItemFromNode(&mChildItems.mAnchor);
@@ -1810,7 +2115,7 @@ void ContainerItem::LayoutChildrenOfType7(StackingContext& ctx, EA::XHTML::Style
 }
 
 // @ 0x008f06e0
-void ContainerItem::LayoutChildrenOfType8(StackingContext& ctx, EA::XHTML::Style::StyleState& style)
+void ContainerItem::LayoutChildrenOfType8(EA::XHTML::Layout::StackingContext& ctx, EA::XHTML::Style::StyleState& style)
 {
     for (Item* it = EA::XHTML::Layout::ItemFromNode(mChildItems.mAnchor.mpNext);;) {
         Item* end = EA::XHTML::Layout::ItemFromNode(&mChildItems.mAnchor);
@@ -1867,7 +2172,7 @@ static inline ItemIter BeginItems(eastl::intrusive_list<Item>& lst) { return Ite
 static inline ItemIter EndItems(eastl::intrusive_list<Item>& lst) { return ItemIter(static_cast<Item*>(&lst.mAnchor)); }
 
 // @ 0x008f0740
-void Table::LayoutRows(StackingContext* ctx, EA::XHTML::Style::StyleState* style)
+void Table::LayoutRows(EA::XHTML::Layout::StackingContext* ctx, EA::XHTML::Style::StyleState* style)
 {
     float add1 = 0.0f, add2 = 0.0f;
     float width = mContentRect.mRight - mContentRect.mLeft;

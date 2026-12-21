@@ -1,6 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00b00000.cpp  ?FUN_00b02630@@YAXPAXPAPAE@Z  00b02630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b00000.cpp  _FUN_00b05de0  00b05de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ?CopySlotObjects@@YAXPAPAVcSlotObject@@IPBQAV1@@Z  00b0ce40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ?ContainsId@cObjectIdSet@@QBE_NI@Z  00b0ce80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ?FindSlotRun@@YA?AUcKeySlotIter@@U1@0PBQAVcSlotObject@@@Z  00b0cf80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

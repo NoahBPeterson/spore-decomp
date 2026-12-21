@@ -112,17 +112,6 @@ struct StackingContext {
     FloatEntry* mpFloatsTail;           // +0x57c
     FloatEntry* mf580;                  // +0x580
 
-    StackingContext(u32 owner);                       // @ 0x008efad0
-    void  Init(u32 owner, u32 a1, u32 a2);            // @ 0x008efba0
-    void  SetContextRect(const RectF& r);             // @ 0x008efc80
-    void  InsertFloat(int kind);                      // @ 0x008efcd0
-    void  RecomputeFloatLimits();                     // @ 0x008efd50
-    void  AddFloats(LineLayout* line);                // @ 0x008efde0
-    void  FlushLines(int count);                      // @ 0x008efe80
-    void  FlushAllLines();                            // @ 0x008f0010
-    void  CollapseMargin(float margin);               // @ 0x008f01b0
-    float ClampWidth(float w);                        // @ 0x008f0240
-    void  RegisterFloat(FloatEntry* e);               // @ 0x008f0280
 };
 // ---- items of slice s008efad0 end
 
@@ -199,18 +188,6 @@ struct cSmallB_008f2420 {
     cSmallB_008f2420* Init(int a, int b);   // @ 0x008f2420
 };
 // ---- items of slice s008f2420 end
-
-// ---- items of slice s008f2510 begin
-// Target stays incomplete: the compiler then uses the general pointer-to-member representation
-// (function, this adjustment, vbptr offset, vtable displacement index).
-struct Target_s008f2510;
-struct MemberInvoker_s008f2510 {
-    int mUnk0;
-    int mUnk1;
-    void (Target_s008f2510::*mpFunc)();
-    void Invoke(Target_s008f2510* pObject);
-};
-// ---- items of slice s008f2510 end
 
 // ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -314,12 +291,6 @@ namespace Style {
 class Stylesheet_s008f_9220 : public StylesheetBase {
 public:
     Stylesheet_s008f_9220(void* p);
-    // @ 0x008f9e20 Stylesheet::~Stylesheet (deleting dtor inlined)
-    virtual ~Stylesheet_s008f_9220() {
-        mAllocator.Reset();
-        if (mVecBegin != 0 && mVecBegin != (void**)mField44)
-            operator delete(mVecBegin);
-    }
     void AddRule(const wchar_t* pName, void* pDecl);  // 0x008f9cd0
     void AddRule2(Selector* pSel, void* pDecl);       // 0x008f9c20
     void AppendNode(void* pNode);                     // 0x008f9bf0
@@ -614,33 +585,6 @@ struct UMap {
 };
 // ---- items of slice s008ff610 end
 
-static inline const float& Larger_008f01b0(const float& a, const float& b) { return a > b ? a : b; }
-static inline const float& Smaller_008f01b0(const float& a, const float& b) { return a > b ? b : a; }
-// @ 0x008f01b0
-void StackingContext::CollapseMargin(float margin)
-{
-    if (mf560 >= 0.0f) {
-        if (margin > mf560)
-            mf55c += margin - mf560;
-        else if (margin < 0.0f)
-            mf55c += Larger_008f01b0(-mf560, margin);
-    } else if (margin >= 0.0f) {
-        mf55c = mf55c + mf560 + margin;
-    } else {
-        mf55c += Smaller_008f01b0(margin, mf560);
-    }
-    mf560 = 0.0f;
-}
-
-// @ 0x008f0240
-float StackingContext::ClampWidth(float w)
-{
-    const float* pf = (w > mf568) ? &w : &mf568;
-    if (*pf > mf564)
-        return *(const volatile float*)&mf564;
-    return *(const volatile float*)pf;
-}
-
 // @ 0x008f2350
 namespace EA { namespace XHTML { namespace Layout {
 void TextItemX::F_8f2350(void* owner, void* styleArg)
@@ -705,12 +649,6 @@ PropNodeX* PropNodeX::F_8f2440(int a, const uint16_t* str)
 }
 }}}  // namespace EA::XHTML::Layout
 
-// @ 0x008f2510
-void MemberInvoker_s008f2510::Invoke(Target_s008f2510* pObject)
-{
-    (pObject->*mpFunc)();
-}
-
 // @ 0x008f95c0
 namespace EA { namespace XHTML { namespace Style {
 float Length::ToPixels(float fRelative, const LengthContext* pCtx) const
@@ -767,58 +705,6 @@ void Stylesheet_s008f_9220::AppendNode(void* pNode)
 }
 }}}  // namespace EA::XHTML::Style
 
-// @ 0x008f9ed0
-namespace EA { namespace XHTML { namespace Style {
-void Stylesheet_s008f_9220::Clear()
-{
-    char tree[0x540];
-    RbtreeMap* map = (RbtreeMap*)tree;
-    map->FUN_008f9e70();
-    void* v;
-    for (void* rule = mpFirst; rule != 0; rule = *(void**)rule) {
-        void** lst = *(void***)((char*)rule + 8);
-        for (Selector* s = (Selector*)lst[0]; s != 0; s = s->mpNext) {
-            v = s->Slot2();
-            if (v)
-                map->FUN_009c1700(&v, RbtreeTrueType());
-        }
-        for (Selector* s = (Selector*)lst[1]; s != 0; s = s->mpNext) {
-            v = s->Slot2();
-            if (v)
-                map->FUN_009c1700(&v, RbtreeTrueType());
-        }
-    }
-    ((::RbtreeMap*)map)->DoNukeSubtree((RbtNode*)(*(void**)(tree + 0xc)));
-}
-}}}  // namespace EA::XHTML::Style
-
-// @ 0x008fb8a0
-namespace Style {
-void StyleState::SetFontSizeKeyword(unsigned int kw)
-{
-    switch (kw) {
-    case 0: mFontSize.mUnits = 1; mFontSize.mValue = 6.0f;  mbFontChanged = true; return;
-    case 1: mFontSize.mUnits = 1; mFontSize.mValue = 8.0f;  mbFontChanged = true; return;
-    case 2: mFontSize.mUnits = 1; mFontSize.mValue = 10.0f; mbFontChanged = true; return;
-    case 3: mFontSize.mUnits = 1; mFontSize.mValue = 12.0f; mbFontChanged = true; return;
-    case 4: mFontSize.mUnits = 1; mFontSize.mValue = 14.0f; mbFontChanged = true; return;
-    case 5: mFontSize.mUnits = 1; mFontSize.mValue = 16.0f; mbFontChanged = true; return;
-    case 6: mFontSize.mUnits = 1; mFontSize.mValue = 20.0f; break;
-    default: break;
-    }
-    mbFontChanged = true;
-}
-}  // namespace Style
-
-// @ 0x008fb9c0
-namespace Style {
-void StyleState::FUN_008fb9c0()
-{
-    mFontSize.mValue *= 0.8f;
-    mbFontChanged = true;
-}
-}  // namespace Style
-
 // ---- real spelling of StyleState used by Block.cpp / Table.cpp
 namespace EA {
 namespace XHTML {
@@ -849,57 +735,6 @@ public:
 }  // namespace XHTML
 }  // namespace EA
 
-// @ 0x008fb9e0
-namespace EA { namespace XHTML { namespace Style {
-bool StyleState::HasBoxEdges() const
-{
-    if (mBoxX.mUnits != Unit_Auto && mBoxX.mValue != 0.0f)
-        return true;
-    if (mBoxY.mUnits != Unit_Auto && mBoxY.mValue != 0.0f)
-        return true;
-    int i = 0;
-    int* p = (int*)&mEdges[0].mPadding.mUnits;
-    while (i < 4) {
-        if (p[2] != (int)Unit_Auto && *(float*)&p[1] != 0.0f)
-            return true;
-        if (p[-2] != (int)Unit_Auto && *(float*)&p[-3] != 0.0f)
-            return true;
-        if (p[0] != (int)Unit_Auto && *(float*)&p[-1] != 0.0f)
-            return true;
-        ++i;
-        p += 8;
-    }
-    return false;
-}
-}}}  // namespace EA::XHTML::Style
-
-// @ 0x008fba80
-namespace EA { namespace XHTML { namespace Style {
-bool StyleState::HasBorder() const
-{
-        int i = 0;
-    int* p = (int*)&mEdges[0].mBorderColor;
-    while (i < 4) {
-        if (p[0] != 0 &&
-            p[-1] != (int)Unit_Auto &&
-            *(float*)&p[-2] != 0.0f)
-            return true;
-        ++i;
-        p += 8;
-    }
-    return false;
-}
-}}}  // namespace EA::XHTML::Style
-
-// @ 0x008fbb90
-void __thiscall ObjB90_s008fbb90::FUN_008fbb90()
-{
-    SubB90_s008fbb90* s = (SubB90_s008fbb90*)((char*)this + 0x3dc);
-    int v = s->f8;
-    s->FUN_00693230(s->f4, v);
-    s->f12 = 0;
-}
-
 // @ 0x008fd050
 void HTTPx::SetFlagBool(bool b, float f)
 {
@@ -916,23 +751,3 @@ void Ratio::Set(int v, uint16_t den)
     m148 = den ? m144 / den : 0;
 }
 
-// @ 0x008ffdf0
-ResourceRequest** UMap::GetOrInsert(unsigned* key)
-{
-    UPair* b = mpBegin;
-    UPair* e = mpEnd;
-    UPair* it = LowerBoundId(b, e, key, mFlag);
-    if (it == e || *key < it->first) {
-        unsigned k = *key;
-        UPair val;
-        val.first = k;
-        val.second = 0;
-        if (it == e || k >= it->first)
-            it = LowerBoundId(it, e, &val.first, mFlag);
-        else
-            it = LowerBoundId(b, it, &val.first, mFlag);
-        if (it == e || k < it->first)
-            it = ((UPair*)((::V_009970e0*)this)->ins((E_009970e0*)(it), (*(E_009970e0 const*)(&val))));
-    }
-    return &it->second;
-}
