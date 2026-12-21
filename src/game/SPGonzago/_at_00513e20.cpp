@@ -5,4 +5,3 @@ struct Wrapper_00513e20 {
     Wrapper_00513e20(int b);
 };
 
-Wrapper_00513e20::Wrapper_00513e20(int b) { Init_00514640(0, b); }
