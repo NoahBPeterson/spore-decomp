@@ -1,0 +1,12 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?Create@VertexDescriptor_s011f21a0@@SAHPAU1@@Z  011f2c00  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?Destroy@VertexDescriptor_s011f21a0@@SAXPAU1@@Z  011f2d20  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?VertexDescriptor_CreateWrapper@@YA_NPAUVertexDescriptor_s011f21a0@@@Z  011f2e10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  @FUN_011f2e40@12  011f2e40  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?AreEqual@VertexDescriptor_s011f21a0@@SAHABU1@0@Z  011f2e70  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  @FUN_011f2f10@16  011f2f10  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?ElementHashFunction@VertexDescriptor_s011f21a0@@SAIEE@Z  011f2fd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?rwg_D3D9FindBestDeclType@@YAHI@Z  011f3070  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f3130@@YIXPAX@Z                            011f3130  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f3160@VD@@QAEPAXPAX@Z  011f3160  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f34a0@@YAPAIPAIHH@Z  011f34a0  /vc71 /O2 /MD /Gy /EHsc /TP
