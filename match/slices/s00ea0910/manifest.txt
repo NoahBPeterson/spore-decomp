@@ -1,3 +1,4 @@
 slices/s00ea0910/s00ea0910.cpp  ??1PulseVec@@QAE@XZ  00ea0e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ea0910/s00ea0910.cpp  ?FUN_00ea1200@@YAXPAXPAUcSPUILayout@@D@Z  00ea1200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00ea0910/s00ea0910.cpp  ?FUN_00ea1220@StarVec@port_00cbc200@port_00ea1220@@QAEXPAXIPBX@Z  00ea1220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00ea0910/s00ea0910.cpp  ?Follow@Viewer@port_00ea1570@@QAEXXZ  00ea1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast

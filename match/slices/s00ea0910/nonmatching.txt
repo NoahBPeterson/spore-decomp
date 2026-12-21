@@ -1,4 +1,3 @@
 00ea0910 1085 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (unresolved PlayEditorSound/RemoveNote/PlayNote/RedrawMelody)
 00ea0ea0 309 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest PASS
 00ea1060 352 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid inputs, read faults)
-00ea1570 327 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid inputs, read faults)
