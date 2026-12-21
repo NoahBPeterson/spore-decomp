@@ -162,3 +162,6 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?BuildGraphicsProperties@SettingsBuilder@@QAEXPAUResourceKey_s0040_7280@@@Z  00407280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?DumpBlockDescriptions@@YAXHH@Z  0041c1d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??FDequeIter@@QAEAAU0@XZ  0042f840  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0PropertyRecord_s00401b80@@QAE@ABU0@@Z  00401b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0ResourceKeyAbility_s00401e40@@QAE@XZ  00401e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??1ResourceKeyAbility_s00401e40@@UAE@XZ  00401ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
