@@ -606,7 +606,7 @@ struct ICommandServerVt {
     virtual void i13(); virtual void i14(); virtual void i15();
     virtual void SetGenerator(IRefCounted* g);
     virtual void i17();
-    virtual bool HasSet();
+    virtual IRefCounted* GetSet();
     virtual void SetDispatcher(IRefCounted* d);
 };
 struct UintVec {
@@ -1798,14 +1798,22 @@ bool GenOwner::InitGenerators()
     return true;
 }
 
+// The message dispatcher as this function sees it: 0x48 bytes, constructed out of line, allocated under its own name.
+struct MsgDispatcher_0068b760 : IRefCounted {
+    uint32_t mData[0x11];
+    MsgDispatcher_0068b760();                // 0x00689d40
+    void* operator new(unsigned s) { return operator new[](s, "App/cMessageCommandDispatcher", 0, 0, 0, 0); }
+};
+template <class T> static inline T* GetPtr_0068b760(const RefPtr<T>& r) { return r.mpObject; }
+
 // @ 0x0068b760
 bool CommandServerImpl::InitDispatchers()
 {
-    if (!HasSet()) {
-        cMessageCommandDispatcher* d = new cMessageCommandDispatcher();
-        mpMessageCommandDispatcher = d;
+    if (!GetSet()) {
+        MsgDispatcher_0068b760* d = new MsgDispatcher_0068b760();
+        mpMessageCommandDispatcher = (cMessageCommandDispatcher*)d;
         ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
-        SetDispatcher((IRefCounted*)mpMessageCommandDispatcher.mpObject);
+        SetDispatcher((IRefCounted*)GetPtr_0068b760(mpMessageCommandDispatcher));
     }
     {
         StringCmdGeneratorData* g = new StringCmdGeneratorData();
