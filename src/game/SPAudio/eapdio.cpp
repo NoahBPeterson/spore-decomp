@@ -3,6 +3,14 @@
 
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+#include <intrin.h>
+#include <string.h>
+#include <new>
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "vector_copy.h"
+#include "assign_vector_range.h"
+#include "eastl/memory.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
@@ -151,6 +159,34 @@ void voutlet_free(TX* x)
     canvas_rmoutlet((t_glist*)x->mpCanvas, (t_outlet*)x->mpPort);
 }
 }  // namespace Eapd
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace Eapd {
+const float kfOne    = 1.0f;
+}
+
+// ---- shared declarations: slice s00a616c0 -------------------------------
+struct t_outconnect_ { t_outconnect_* oc_next; void* oc_to; };
+
+struct t_outlet_ { char pad[8]; t_outconnect_* o_connections; };
+
+struct t_object_ { char pad[0x2c]; t_outlet_* mpOutlet; };
+
+extern "C" int g_167545c;
+
+extern "C" void __cdecl FUN_00a49570(void* to, float f);
+
+// @ 0x00a616c0
+extern "C" void __cdecl FUN_00a616c0(t_object_* x, float f)
+{
+    t_outlet_* o = x->mpOutlet;
+    if (++g_167545c < 1000) {
+        for (t_outconnect_* oc = o->o_connections; oc; oc = oc->oc_next) {
+            FUN_00a49570(oc->oc_to, f);
+        }
+    }
+    --g_167545c;
+}
 
 // @ 0x00a617b0
 int ENGINE_get_destroy_function(Obj_s00a6_17b0* p)

@@ -13,7 +13,6 @@
 00a645c0 157 EapdAssetManager::RearrangeLists: 201 diff; two circular-list splice loops; original has a longer inlined form. difftest: UNSUPPORTED (0/400 valid; write/fetch faults).
 
 # ---- round-3 migration: slice bodies copied into this file; byte-exactness in src/game not yet verified (shell/check unavailable)
-00a616c0  0  migrate: byte-exact in match/slices/s00a616c0/s00a616c0.cpp, not yet in src/game: check unavailable
 00a632e0  0  migrate: byte-exact in match/slices/s00a62ec0/s00a62ec0.cpp, not yet in src/game: check unavailable
 00a64e50  0  migrate: byte-exact in match/slices/s00a64e50/s00a64e50.cpp, not yet in src/game: check unavailable
 00a655e0  0  migrate: byte-exact in match/slices/s00a655e0/s00a655e0.cpp, not yet in src/game: check unavailable
