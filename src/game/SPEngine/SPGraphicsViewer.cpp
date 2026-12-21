@@ -5,6 +5,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
+#include "SP/cIRenderer.h"
+#include "SP/cScreenInfo.h"
 #include "SP/cShaderDataRenderType.h"
 #include "SP/cRenderTargetRectID.h"
 #include "SP/cISPEditorNameProvider.h"
@@ -40,6 +42,10 @@ using SP::cShaderDataRenderType;
 using SP::cSPEditorModel;
 using SP::cSPEditorPhysicsWorld;
 using rw::graphics::Camera;
+
+namespace SP {
+cIRenderer* Renderer(); // 0x0067dd50
+}
 
 // unnamed retail callees and globals (address in the comment)
 float g_tanScaleA = 3.1415927f;                    // 0x0153c7a8
@@ -776,12 +782,16 @@ __declspec(noinline) void SP::cViewer::UpdateTransforms()
 { _ReadWriteBarrier(); }
 
 // @ 0x007c4510
-bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
+__declspec(noinline) bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
 { return false; }
 
 // @ 0x007c46f0
-bool SP::cViewer::GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const
-{ return false; }
+bool SP::cViewer::GetWorldLineFromCursor(cSPVector3* nearPoint, cSPVector3* farPoint) const
+{
+    const cScreenInfo& screen = Renderer()->GetScreenInfo();
+    return GetWorldLineFromScreenCoords(static_cast<float>(screen.mCursorX),
+                                        static_cast<float>(screen.mCursorY), nearPoint, farPoint);
+}
 
 // @ 0x007c4730
 bool SP::cViewer::GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
@@ -869,11 +879,11 @@ void SP::cViewer::SetFarClip(float a)
 // @ 0x007c4be0
 __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
-    Renderer* r = GraphicsSystem_0067dda0();
+    ::Renderer* r = GraphicsSystem_0067dda0();
     mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
         EA::RectT<int> rect;
-        Renderer* r2 = GraphicsSystem_0067dda0();
+    ::Renderer* r2 = GraphicsSystem_0067dda0();
         r2->v20(id.mPageID, id.mAllocID, &rect);
         SetViewport(rect);
     }
