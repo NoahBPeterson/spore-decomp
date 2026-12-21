@@ -158,3 +158,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?HasRelevantPoints2@Tracker@m00437b00@@QAE_NPAUCtx@2@@Z  00438420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C0e0@Blk_s0044_bcf0@@QAEXAAH00@Z  0044c0e0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C270@Blk_s0044_bcf0@@QAEHUM3_s0044_bcf0@@@Z  0044c270  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?Abcf0@Blk_s0044_bcf0@@QAEX_N0@Z  0044bcf0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

@@ -2978,14 +2978,15 @@ struct Fade {
 };
 struct Bits32 {
     unsigned int w;
+    unsigned& Word(unsigned) { return w; }
     void SetBit(unsigned i) { w |= (1u << (i % 32)); }
     void ClearBit(unsigned i) { w &= ~(1u << (i % 32)); }
     void set(unsigned i, bool v) {
         if (i < 32) {
             if (v)
-                SetBit(i);
+                Word(i) |= (1u << (i % 32));
             else
-                ClearBit(i);
+                Word(i) &= ~(1u << (i % 32));
         }
     }
 };
@@ -3194,7 +3195,7 @@ struct M3_s0044_bcf0 {
 struct Blk_s0044_bcf0 {
     char pad00[0xc];
     SP::cPropertyList* mpPropList;   // +0x0c
-    Obj* mModel;                     // +0x10
+    Sp<Obj> mModel;                  // +0x10
     char pad14[0x34 - 0x14];
     bool m34;                        // +0x34
     char pad35[0x48 - 0x35];
@@ -3205,19 +3206,19 @@ struct Blk_s0044_bcf0 {
     int m1c4;           // +0x1c4
     char pad2[0x340 - 0x1c8];
     struct ChildVec {
-        Blk_s0044_bcf0** mpBegin;
-        Blk_s0044_bcf0** mpEnd;
+        Sp<Blk_s0044_bcf0>* mpBegin;
+        Sp<Blk_s0044_bcf0>* mpEnd;
         int size() const { return (int)(mpEnd - mpBegin); }
-        Blk_s0044_bcf0*& operator[](int i) { return mpBegin[i]; }
+        Sp<Blk_s0044_bcf0>& operator[](int i) { return mpBegin[i]; }
     } mChildren;                       // +0x340
     char pad3[0x3e0 - 0x348];
-    Blk_s0044_bcf0* m3e0;          // +0x3e0
+    Sp<Blk_s0044_bcf0> m3e0;       // +0x3e0
     char pad4[0x3f0 - 0x3e4];
-    Obj* m3f0;          // +0x3f0
+    Sp<Obj> m3f0;       // +0x3f0
     char pad5[0xdc8 - 0x3f4];
     unsigned int mFlags[2];        // +0xdc8 (bitset<60>)
 
-    Blk_s0044_bcf0* Child() { return m3e0; }
+    Blk_s0044_bcf0* Child() { return m3e0.p; }
     bool GetFlag(unsigned int n) const {
         unsigned int w;   // declared before r: the unoptimized build gives it the higher stack slot
         bool r;
@@ -9534,19 +9535,23 @@ void Blk_s0044_ae00::Ba20(bool a, bool b)
 }
 
 // @ 0x0044bcf0
+// Marks this block as visited (attribute 9, the model's and the handle's flag 0) the first time, then walks its
+// children: a child that is symmetry locked under this block is always walked, the others only when b is set.
+// With a set, the block at +0x3e0 is walked too, without its own children's optional part.
 void Blk_s0044_bcf0::Abcf0(bool a, bool b)
 {
     if (mModel) {
         if (!FUN_0044c030()) {
             SetBooleanAttribute(9, true);
-            if (!(GetFlag(10) || GetFlag(11)))
+            if (!(GetFlag(10) && GetFlag(11)))
                 mModel->flags.set(0, true);
             if (m3f0 && !GetFlag(5))
                 m3f0->flags.set(0, true);
             m34 = true;
         }
+        int i = 0;
         int n = mChildren.size();
-        for (int i = 0; i < n; i++) {
+        for (; i < n; i++) {
             if (FUN_004a7e60(this) && mChildren[i]->IsSymmetryLocked()) {
                 mChildren[i]->Abcf0(a, true);
             } else if (b) {
