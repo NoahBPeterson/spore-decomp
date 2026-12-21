@@ -698,7 +698,7 @@ void RefVecOwner::push(Ref* p) {
     v->mpEnd = endp + 1;
     if (endp) {
       *endp = p;
-      if (p) RcAdd(t.m);
+      if (p) RcAdd(p);
     }
   } else {
     v->doInsertRef(endp, (void**)&t);
