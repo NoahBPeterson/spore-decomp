@@ -12,6 +12,18 @@
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <xmmintrin.h>
+#include <string.h>
+#include <new>
+#include "rw/graphics/ActiveState.h"
+#include "rw/graphics/CompiledState.h"
+#include "SP/cShaderBase.h"
+#include "SP/cTextureInstance.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cILayer.h"
+#include "EA/RefCountTemplate.h"
+#include "eastl/memory.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewOffsetArgs(float, float);  // 0x007c4ad0
@@ -833,6 +845,43 @@ float __cdecl FUN_0077eef0(int n, float* arr, float t)
     if (t > 0.0f)
         r = (arr[i + 1] - r) * t + r;
     return (float)r;
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+// ---- items of slice s0077c8b0 end
+
+// ---- items of slice s0077f020 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// The shadow-effects adapter preserves the ordinary layer call and forces
+// the shadow rendering flags. The adapter stores a nonowning layer pointer.
+struct ShadowEffectsLayer_s0077f020 : SP::cILayer, EA::RefCountTemplate<int> {
+    SP::cILayer* mLayer; // +0x0c
+    virtual void DrawLayer(unsigned int, unsigned int,
+        SP::cViewer const* const* const, SP::cRenderStats*);
+};
+
+struct Float3 { float x, y, z; };
+
+struct CamThing {
+    char pad[0x180];
+    void FUN_0077ef60(float* v);
+};
+
+// @ 0x0077ef60
+void CamThing::FUN_0077ef60(float* v) {
+    char* th = (char*)this;
+    float f = 1.0f - (*(float*)(th + 0x16c) * v[2] +
+                      *(float*)(th + 0x168) * v[1] +
+                      *(float*)(th + 0x164) * v[0]);
+    if (f > *(float*)(th + 0x20c))
+        *(Float3*)(th + 0x164) = *(Float3*)v;
+    *(Float3*)(th + 0x170) = *(Float3*)v;
+}
+
+// @ 0x0077f020
+void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int flags,
+    SP::cViewer const* const* const viewers, SP::cRenderStats* stats)
+{
+    mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
 // @ 0x0077f040

@@ -12,3 +12,5 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Assign@Vec12@@QAEPAU1@ABU1@@Z  00782270  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?UninitCopyRefs_0077fa70@@YA?AU?$RefElementIter_0077fa70@URefElement_0077fa70@@@@U?$RefElementIter_0077fa70@$$CBURefElement_0077fa70@@@@0U1@@Z  0077fa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ??0ShadowVector_00781a60@@QAE@ABU0@@Z  00781a60  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077ef60@CamThing@@QAEXPAM@Z  0077ef60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?DrawLayer@ShadowEffectsLayer_s0077f020@@UAEXIIQBQBVcViewer@SP@@PAUcRenderStats@3@@Z  0077f020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
