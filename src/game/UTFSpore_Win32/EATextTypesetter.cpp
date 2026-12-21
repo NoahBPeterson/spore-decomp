@@ -17,6 +17,7 @@
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 #include "rw/core/arena/Arena.h"
+#include "types.h"
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedExchange)
 
@@ -986,6 +987,42 @@ float FloatRange_s008975c0::Validate()
     float lo = (float)floor((double)mfLow);
     return lo - (float)ceil((double)mfHigh);
 }
+
+// Declarations the functions below use (from _at_00897790.cpp).
+typedef wchar_t Char;
+
+typedef unsigned short GlyphId;
+
+// @ 0x00897790
+unsigned int Typesetter::GetGlyphsForChar(Char const* pChar, unsigned int /*count*/,
+                                          AnalysisInfo const* pAnalysisInfo, GlyphId* pGlyphIdArray,
+                                          unsigned int& glyphIdCount, Char const* pFallbackOptions,
+                                          unsigned int fallbackOptionCount)
+{    Char const* p = pChar;
+    if (*p != (Char)0xfffc) {
+        unsigned int i = 0;
+        unsigned int r = pAnalysisInfo->mpFont->GetGlyphIds(p, 1, pGlyphIdArray,
+                                                            fallbackOptionCount == 0,
+                                                            sizeof(GlyphId));
+        if (r == 0) {
+            p = pFallbackOptions;
+            do {
+                if (i >= fallbackOptionCount)
+                    break;
+                ++i;
+                r = pAnalysisInfo->mpFont->GetGlyphIds(p, 1, pGlyphIdArray,
+                                                       i < fallbackOptionCount,
+                                                       sizeof(GlyphId));
+                p += 1;
+            } while (r == 0);
+        }
+        ++glyphIdCount;
+        return 1;
+    } else {
+        *pGlyphIdArray = 0xffff;
+        ++glyphIdCount;
+        return 1;
+    }}
 
 // @ 0x00897830
 void EA::Text::Typesetter::SetGlyphLayoutInfo(
