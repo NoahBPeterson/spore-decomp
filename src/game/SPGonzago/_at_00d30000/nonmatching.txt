@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d38530 303 cSPCreatureMissionManager::SweepDeadMissions (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the list sweep (multi-key erase + list compaction via inlined eastl ops); structural codegen divergence; ours is 361 bytes vs 380 flags: /O2 /MD /Gy /TP /arch:SSE

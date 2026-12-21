@@ -32,6 +32,17 @@ struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
 struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
     int Erase(unsigned int*);  // 0x00b6faa0
 };
+struct NounVecLocal {                           // cGameNounManager::GetGameDataVector result
+    unsigned int mField00;
+    void** mpBegin;
+    void** mpEnd;
+    unsigned int mField0c;
+    unsigned int mField10;
+};
+struct NounMgrLocal {
+    NounVecLocal* GetGameDataVector(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00b21340
+    void RemoveNoun(void* noun);                               // 0x00b225d0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
@@ -42,6 +53,7 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 struct ARCObj;
 struct IRefLite;
 extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
+extern "C" void* __cdecl X_FUN_00b6f4f0(void*, void*, void*, void*);  // 0x00b6f4f0 (slice spelling)
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 bool FUN_00d317e0(int);  // 0x00d317e0  (defined in SPCreatureInputStrategy.cpp)
@@ -208,273 +220,6 @@ bool cSPCreatureMissionManager::IsTracked(void* p)
         return true;
     return ((MMgr*)this)->IsTracked(p);
 }
-
-// @ 0x00d37f50
-void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
-{
-    mpVtbl00 = (void*)g_147a96c;
-    mpVtbl08 = (void*)g_147a948;
-    mpVtbl10 = (void*)g_147a938;
-    g_CreatureMissionManager = 0;
-
-    if (mSpeciesMission.mpObj != 0)
-        ((FnV0)VTBL(mSpeciesMission.mpObj)[1])(mSpeciesMission.mpObj);
-    if (mNestMission.mpObj != 0)
-        ((FnV0)VTBL(mNestMission.mpObj)[1])(mNestMission.mpObj);
-
-    ((MissionMgr*)this)->Dtor();
-
-    if ((flags & 1) != 0)
-        operator delete[](this);
-
-    return this;
-}
-
-// @ 0x00d37fe0
-int HashTable::Erase(u32* key)
-{
-    int oldSize = (int)mSize;
-
-    u32 h = (key[0] ^ key[2]) % mBucketCount;
-    u32** bucket = (u32**)((u8*)mpBuckets + h * 4);
-
-    if (*bucket != 0)
-    {
-        u32** pos = bucket;
-        u32* node;
-        for (;;)
-        {
-            node = *pos;
-            if (key[0] == node[0] && key[1] == node[1] && key[2] == node[2])
-                break;
-            pos = (u32**)(node + 4);
-            if (node[4] == 0)
-                break;
-        }
-
-        for (;;)
-        {
-            node = *pos;
-            if (node == 0)
-                break;
-            if (!(key[0] == node[0] && key[1] == node[1] && key[2] == node[2]))
-                break;
-
-            *pos = (u32*)node[4];
-            if (node[3] != 0)
-                ((FnV0)VTBL((void*)node[3])[1])((void*)node[3]);
-            operator delete[](node);
-            mSize = mSize - 1;
-        }
-    }
-
-    return oldSize - (int)mSize;
-}
-
-// @ 0x00d38080
-void** X_FUN_00d38080(void** first, void** last, void** value)
-{
-    if (first != last)
-    {
-        void* v = *value;
-        do
-        {
-            if (*first == v)
-                break;
-            ++first;
-        } while (first != last);
-
-        if (first != last)
-            return (void**)FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)value);
-    }
-    return first;
-}
-
-// @ 0x00d380c0
-void* HashTable::FUN_d380c0(u32* key)
-{
-    InsIt it;
-    Find(&it, key);
-    if (it.node != (void*)mpBuckets[mBucketCount])
-        return (u8*)it.node + 0xc;
-
-    TripleNodeValue value;
-    value.k0 = key[0];
-    value.k1 = key[1];
-    value.k2 = key[2];
-    value.value = 0;
-    BoolTag tag;
-    tag.b = false;
-    FUN_b6fe40(&it, &value, tag);
-    void* result = (u8*)it.node + 0xc;
-    if (value.value != 0)
-        value.value->Release();
-    return result;
-}
-
-// @ 0x00d38530
-void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
-{
-    (void)unused;
-
-    SP::cGameNounManager* nm = SP::NounManager();
-    SP::cGameNounManager::tGameDataVector* v = nm->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00d384b0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500, 0x1406a572);
-
-    PtrVec local;
-    ((::V_00b93c60*)&local)->init(v->mObjects.size(), (int)(&v->mObjects.mAllocatorSlot.mAllocator));
-
-    UninitCopyRefs_00829110(&local, v->mObjects.begin(), v->mObjects.end(), local.mpEnd, nm);
-
-    for (void** it = local.mpBegin; it != local.mpEnd; ++it)
-    {
-        cMission* noun = (cMission*)*it;
-        if (noun->FUN_c2e780() != 0)
-            continue;
-
-        // remove the matching mission from the +0x14 list
-        void** first = (void**)mMissionList.mpBegin;
-        void** last  = (void**)mMissionList.mpEnd;
-        while (first != last && *first != noun)
-            ++first;
-        if (first != last)
-            FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)&noun);
-        mMissionList.Erase(first, mMissionList.mpEnd);
-
-        // drop it from both hash maps
-        mSpeciesMissions.Erase((u32*)noun->FUN_c2e7a0());
-        if (*(void**)((char*)noun + 0x78) != 0)
-            ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
-
-        nm->RemoveNoun((SP::cGameData*)noun);
-
-        if (mDisplayedSpeciesMission.mpObj == noun)
-        {
-            if (mDisplayedSpeciesMission.mpObj != 0)
-            {
-                void* p = mDisplayedSpeciesMission.mpObj;
-                mDisplayedSpeciesMission.mpObj = 0;
-                ((FnV0)VTBL(p)[1])(p);
-            }
-        }
-    }
-
-    for (void** p = local.mpBegin; p < local.mpEnd; ++p)
-    {
-        if (*p != 0)
-            ((FnV0)VTBL(*p)[1])(*p);
-    }
-    if (local.mpBegin != 0)
-    {
-        if (((u32*)local.mpBegin)[-1] != 0)
-            operator delete[](local.mpBegin);
-    }
-}
-
-// @ 0x00d386a0
-float FUN_00d386a0()
-{
-    float a = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(0);
-    float b = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
-
-    float t = 0.0f;
-    float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];
-    if (0.0f < total)
-        t = (a - b) / total;
-
-    if (SP::Adjectives() != 0)
-        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
-
-    return SseClamp(t, -1.0f, 1.0f);
-}
-
-// @ 0x00d38780
-extern "C" u32 FUN_00d38780() throw(...)
-{
-    float f = FUN_00d386a0();
-    if (f >= 0.33333334f)
-        return 0x17e5ef84;
-    if (f < -0.33333334f)
-        return 0xfd159d91;
-    return 0xb9de15f2;
-}
-
-// items of slice s00d39000 (UI widget flag setter).  Stand-in names carry the address so the real
-// EA::UTFWin::Window header (which defines `Window`, a name listed in tools/ci/no_copies.txt) is not copied.
-namespace port_00d39010 {
-struct Target_s00d39010 {
-    int           m00;
-    unsigned      mnFlags;         // +0x04
-    char          pad08[0x54];
-    unsigned char mnMode;          // +0x5c
-};
-struct Window_s00d39010 {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void Slot20();
-    virtual void Slot24();
-    virtual void SetEnabled(bool enabled);               // +0x28
-    virtual void Slot2c();
-    virtual void Slot30();
-    virtual void Slot34();
-    virtual void Slot38();
-    virtual void Slot3c();
-    virtual void Slot40();
-    virtual void Slot44();
-    virtual void Slot48();
-    virtual void Slot4c();
-    virtual void Slot50();
-    virtual void Slot54();
-    virtual void Slot58();
-    virtual void Slot5c();
-    virtual void Slot60();
-    virtual void Slot64();
-    virtual void Slot68();
-    virtual void Slot6c();
-    virtual void Slot70();
-    virtual void Slot74();
-    virtual void Slot78();
-    virtual void Slot7c();
-    virtual void Slot80();
-    virtual void Slot84();
-    virtual void Slot88();
-    virtual void Slot8c();
-    virtual void Slot90();
-    virtual void Slot94();
-    virtual void Slot98();
-    virtual void Slot9c();
-    virtual void Slota0();
-    virtual void Slota4();
-    virtual void Slota8();
-    virtual Target_s00d39010* GetTarget();               // +0xac
-    virtual void Slotb0();
-    virtual void Slotb4();
-    virtual void* Query(unsigned type);                  // +0xb8
-};
-
-// @ 0x00d39010
-void SetWindowEnabled(Window_s00d39010* window, bool enabled)
-{
-    if (window) {
-        window->SetEnabled(enabled);
-        enabled &= FUN_00d317e0((int)window->Query(0x17f243b));
-        Target_s00d39010* const target = window->GetTarget();
-        if (target) {
-            if (enabled)
-                target->mnFlags |= 8;
-            else
-                target->mnFlags &= ~8u;
-            if (enabled)
-                target->mnMode = 2;
-        }
-    }
-}
-}  // namespace port_00d39010
 
 // globals this file uses, with the values the game starts with
 void* g_CreatureMissionManager = 0;  // 0x0169e230

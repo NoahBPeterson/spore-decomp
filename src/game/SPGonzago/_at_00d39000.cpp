@@ -24,11 +24,4 @@ struct cAppSub { char pad[0x58]; cLayoutBuffer* mpBuffer; };
 struct cApp { char pad[0x68]; cAppSub* mpSub; };
 extern cApp* g_169e294;                               // 0x0169e294
 
-// @ 0x00d39000
-extern "C" void* FUN_00d39000() throw(...)
-{
-    cAppSub* sub = g_169e294->mpSub;
-    return ((::cUILayeredObject_s0093_b6c0*)sub->mpBuffer)->GetBuffer();
-}
-
 void FUN_00d39010(cWidget* w, int flag);

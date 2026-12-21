@@ -1,5 +1,2 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00d20000.cpp  ?Update@cCreatureModeEventSink@@QAEXM@Z  00d2e2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00d20000.cpp  ?GetTierBaseHeight@@YANH@Z  00d2e410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00d20000.cpp  ?OnMessage@TargetHolder_s00d2eda0@@QAEXHI@Z  00d2eda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00d20000.cpp  ?Destroy@TargetOwner_s00d2ffa0@@QAEPAU1@I@Z  00d2ffa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

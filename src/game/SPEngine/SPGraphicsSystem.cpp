@@ -7,6 +7,8 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
+#include <xmmintrin.h>
+#include <new>
 #include <math.h>
 #include <stdlib.h>
 #include "EA/AutoRefCount.h"
@@ -25,6 +27,7 @@
 #include "SP/cTextRenderer.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
+#include "rw/graphics/CompiledState.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
@@ -39,6 +42,7 @@ bool RegisterModelResource(void*, unsigned int, unsigned int);  // 0x00754310
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 using EA::AutoRefCount;
+using rw::graphics::CompiledState;
 using SP::cDebugDraw;
 using SP::cDirectPropertyList;
 using SP::cGameModelResource;
@@ -1814,6 +1818,7 @@ struct cTextRenderer_s007a7d50 {
     void SetStyleScale(float f);                     // 0x007a82d0
     void EnsureBuffers();                            // 0x007a8310
     void Init();                                     // 0x007a84d0
+    void Release();                                  // 0x007a8530
     void SetFontName(const wchar_t* name);           // 0x007a8550
     void SetFontSize(float size);                    // 0x007a85a0
     void SetColor(const float* rgb);                 // 0x007a85e0
@@ -1874,6 +1879,18 @@ void cTextRenderer_s007a7d50::Init()
         *(void**)((char*)r + 0xa37c) = FUN_0067de10();
         void* ls = FUN_00885ad0(1);
         ((LayoutSettingsStub_s007a7d50*)this->mLayout)->SetAll(ls);
+    }
+}
+
+// @ 0x007a8390
+// @ 0x007a8530
+void cTextRenderer_s007a7d50::Release()
+{
+    if (this->mInitialized) {
+        this->mInitialized = false;
+        TextRenderWare_s007a7d50* r = this->mRenderImpl;
+        r->mDevice = 0;
+        r->mTexture = 0;
     }
 }
 
@@ -2005,6 +2022,339 @@ void* FUN_007a8810()
     return ((void* (__cdecl*)(void*))FUN_0067dfe0)(p);
 }
 
+// ---- items of slice s007a7d50 begin (text glyph helpers; TODO(rewrite): local stubs, replace by canonical classes)
+struct VecBase {
+  void* mpBegin;                      // +0x00
+  void* mpEnd;                        // +0x04
+  void* mpCapacity;                   // +0x08
+  void* mAllocator;                   // +0x0c
+    void DestroyRange(void**, void**);  // 0x0070f520
+};
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
+extern "C" void  FUN_00c50ad0(void*, void*, void*);
+extern "C" void* uninitialized_copy_Rec20(void*, void*, void*) throw(...);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
+struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
+};
+struct GlyphCacheObj {                          // the 0x1a8-byte object the factory allocates
+    void init_0088ae10(void* arg);
+    void dtor_0088b450();
+};
+struct TextRenderWare {
+    char pad000[0xa384];
+    void* ScalarDelete(unsigned char flags); // 007a88b0
+};
+struct GlyphVec {
+    void* begin;    // +0
+    void* end;      // +4
+    void* cap;      // +8
+    void* mAllocatorState;  // +0x0c
+    void* mInline;  // +0x10 (the fixed buffer the vector must not free)
+    void InsertAt(void* position, void* value);  // 0x007a8910
+};
+// ---- items of slice s007a7d50 end
+
+// @ 0x007a88b0
+void* TextRenderWare::ScalarDelete(unsigned char flags)
+{
+    TextRenderWare* self = this;
+    PtrPair* pair = (PtrPair*)((char*)self + 0x190);
+    ((VecBase*)pair)->DestroyRange((void**)(*(void**)((char*)self + 0x190)), (void**)(*(void**)((char*)self + 0x194)));
+    void* p = *(void**)((char*)self + 0x190);
+    if (p && *(int*)((char*)p - 4) != 0)
+        operator delete[](p);
+    ((GlyphCacheObj*)self)->dtor_0088b450();
+    if (flags & 1)
+        operator delete[](self);
+    return self;
+}
+
+// @ 0x007a8910
+void GlyphVec::InsertAt(void* position, void* value)
+{
+    if (end != cap) {
+        if (position <= value && value < end)
+            value = (char*)value + 0x14;
+        void* last = end;
+        if (last) {
+            *(uint32_t*)((char*)last + 0x00) = *(uint32_t*)((char*)last - 0x14);
+            *(uint32_t*)((char*)last + 0x04) = *(uint32_t*)((char*)last - 0x10);
+            *(uint32_t*)((char*)last + 0x08) = *(uint32_t*)((char*)last - 0x0c);
+            *(uint32_t*)((char*)last + 0x0c) = *(uint32_t*)((char*)last - 0x08);
+            *(uint32_t*)((char*)last + 0x10) = *(uint32_t*)((char*)last - 0x04);
+        }
+        FUN_00c50ad0(position, (char*)end - 0x14, end);
+        *(uint32_t*)((char*)position + 0x00) = *(uint32_t*)((char*)value + 0x00);
+        *(uint32_t*)((char*)position + 0x04) = *(uint32_t*)((char*)value + 0x04);
+        *(uint32_t*)((char*)position + 0x08) = *(uint32_t*)((char*)value + 0x08);
+        *(uint32_t*)((char*)position + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
+        *(uint32_t*)((char*)position + 0x10) = *(uint32_t*)((char*)value + 0x10);
+        end = (char*)end + 0x14;
+        return;
+    }
+
+    int count = (int)((char*)end - (char*)begin) / 0x14;
+    int newCap = (count == 0) ? 1 : count * 2;
+    void* newBegin = 0;
+    if (newCap != 0)
+        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    void* newEnd = uninitialized_copy_Rec20(begin, position, newBegin);
+    if (newEnd) {
+        *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
+        *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
+        *(uint32_t*)((char*)newEnd + 0x08) = *(uint32_t*)((char*)value + 0x08);
+        *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
+        *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
+    }
+    void* r = uninitialized_copy_Rec20(position, end, (char*)newEnd + 0x14);
+    void* old = begin;
+    if (old && old != mInline)
+        operator delete[](old);
+    begin = newBegin;
+    end = r;
+    cap = (char*)newBegin + newCap * 0x14;
+}
+
+// ---- items of slice s007a8a50 begin (DrawGlyphs; TODO(rewrite): local stubs, replace by canonical classes)
+namespace DrawGlyphsImpl {
+
+struct TextureInfo {                         // EA::Text::TextureInfo
+    char pad[0x34];
+    unsigned int mTexture;                   // +0x34
+};
+
+struct GlyphTextureInfo {                    // EA::Text::GlyphTextureInfo (0x14)
+    TextureInfo* mpTextureInfo;
+    float mX1, mY1, mX2, mY2;
+};
+
+struct GlyphBitmap {                         // EA::Text::Font::GlyphBitmap
+    unsigned int mnWidth;                    // +0x00
+    unsigned int mnHeight;                   // +0x04
+    char pad08[0x14];
+    void* mpData;                            // +0x1c
+    unsigned int mBitmapFormat;              // +0x20
+    unsigned int mnStride;                   // +0x24
+};
+
+struct Font {                                // EA::Text::Font
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual bool RenderGlyphBitmap(const GlyphBitmap** ppBitmap, unsigned int glyphId,
+                                   unsigned int renderFlags, float fXFraction, float fYFraction);  // +0x50
+    virtual void DoneGlyphBitmap(const GlyphBitmap* pBitmap);                                        // +0x54
+};
+
+struct GlyphDisplayEntry {                   // EA::Text::GlyphDisplayEntry (0x28)
+    Font* mpFont;                            // +0x00
+    float mfPenX, mfPenY;                    // +0x04
+    float mfX1, mfY1, mfX2, mfY2;            // +0x0c
+    float mfAdvance;                         // +0x1c
+    unsigned int mGLA;                       // +0x20
+    unsigned short mGlyphId;                 // +0x24
+    unsigned short mPad26;
+};
+
+struct GlyphCache {                          // EA::Text::GlyphCache_RenderWare
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10();
+    virtual bool GetGlyphTextureInfo(Font* pFont, unsigned int glyphId, GlyphTextureInfo& info) const;  // +0x14
+    virtual void v18();
+    virtual bool AddGlyphTexture(Font* pFont, unsigned int glyphId, const void* pSourceData,
+                                 unsigned int nSourceSizeX, unsigned int nSourceSizeY,
+                                 unsigned int nSourceStride, unsigned int nSourceFormat,
+                                 GlyphTextureInfo& info);                                              // +0x1c
+    virtual void v20(); virtual void v24();
+    virtual TextureInfo* GetTextureInfo(unsigned int nTextureIndex);                                   // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual bool BeginUpdate(TextureInfo* pTextureInfo);                                               // +0x40
+    virtual bool EndUpdate(TextureInfo* pTextureInfo);                                                 // +0x44
+};
+
+// CompiledState comes from rw/graphics/CompiledState.h (using declaration above).
+
+struct Vertex {                              // 24-byte dynamic vertex
+    float x, y, z;
+    unsigned int color;
+    float u, v;
+};
+
+struct VertexLock {                          // zero-initialised lock record (0x2c bytes)
+    float f[5];
+    unsigned int d[6];
+    VertexLock()
+    {
+        for (int i = 0; i < 5; ++i) f[i] = 0.0f;
+        for (int i = 0; i < 6; ++i) d[i] = 0;
+    }
+};
+
+// eastl::fixed_vector<GlyphTextureInfo, 256, true> (overflow allowed)
+struct GlyphVector {
+    GlyphTextureInfo* mpBegin;
+    GlyphTextureInfo* mpEnd;
+    GlyphTextureInfo* mpCapacity;
+    unsigned int mAllocator;
+    GlyphTextureInfo* mpPoolBegin;           // +0x10
+    unsigned int mPad14;
+    GlyphTextureInfo mBuffer[256];           // +0x18
+
+    GlyphVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 256), mpPoolBegin(mBuffer) {}
+    ~GlyphVector() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+    void DoInsertValue(GlyphTextureInfo* position, const GlyphTextureInfo& value);   // 0x007a8910
+    GlyphTextureInfo& push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            ::new (mpEnd++) GlyphTextureInfo();
+        } else {
+            DoInsertValue(mpEnd, GlyphTextureInfo());
+        }
+        return *(mpEnd - 1);
+    }
+    __forceinline void erase_front(GlyphTextureInfo* last)
+    {
+        GlyphTextureInfo* first = mpBegin;
+        if (first != last) {
+            GlyphTextureInfo* dst = first;
+            for (GlyphTextureInfo* src = last; src != mpEnd; ++src, ++dst)
+                *dst = *src;
+            mpEnd -= (last - first);
+        }
+    }
+};
+
+struct AppPropertiesInner { char pad[0x110]; int mField110; };
+struct AppProperties { char pad[0x3c]; AppPropertiesInner* mpInner; };
+extern AppProperties* sAppProperties;                                      // 0x015fd918
+
+void SetTransform(const __m128* pRows, int nRows);                          // 0x005291f0 (cdecl)
+void SetTexture(int stage, unsigned int texture);                           // 0x011f1280 (cdecl)
+void SetPrimitive(int a, int b);                                            // 0x006ddde0 (cdecl)
+int  LockVertices(int nBytes, Vertex** ppVertices, int* pStride, VertexLock* pLock);   // 0x006dde90 (cdecl)
+void CommitVertices();                                                      // 0x006ddee0 (cdecl)
+void UnlockVertices(VertexLock* pLock);                                     // 0x006ddef0 (cdecl)
+extern unsigned int gRasterDelta;                                           // 0x016f8b00
+
+struct Render_RenderWare {
+    char pad000[0xa37c];
+    GlyphCache* mpGlyphCache;                // +0xa37c
+    CompiledState** mppCompiledState;        // +0xa380
+    int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor);   // 0x007a8a50
+};
+
+// @ 0x007a8a50  EA::Text::Render_RenderWare::DrawGlyphs (1569 bytes, __thiscall ret 0x10)
+//
+// Draws an array of glyph display entries.  Every glyph is looked up in the glyph cache (rendered
+// into a cache texture through the font on a miss); consecutive glyphs that share a cache texture
+// are batched, and each batch is written as quads (4 vertices of 24 bytes) into the RenderWare
+// dynamic vertex buffer.  Flags for this function: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor)
+{
+    if (nGDECount) {
+        GlyphVector glyphArray;
+        unsigned int color = pColorArray[0];
+        unsigned int nColorIndex = 0;
+        TextureInfo* pCurrentTexture = 0;
+        float fOffset = (sAppProperties->mpInner->mField110 != 0) ? 0.5f : 0.0f;
+
+        VertexLock lock;
+        __m128 rows[4];
+        rows[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        rows[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        rows[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        rows[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
+        SetTransform(rows, 4);
+
+        const GlyphDisplayEntry* pEnd = pGDEArray + nGDECount;
+        const GlyphDisplayEntry* pBatchBegin = pGDEArray;
+        for (const GlyphDisplayEntry* pGDE = pGDEArray; pGDE < pEnd; ++pGDE) {
+            const GlyphDisplayEntry* pNext = pGDE + 1;
+            GlyphTextureInfo* pInfo = &glyphArray.push_back();
+
+            if (!mpGlyphCache->GetGlyphTextureInfo(pGDE->mpFont, pGDE->mGlyphId, *pInfo)) {
+                const GlyphBitmap* pBitmap;
+                if (pGDE->mpFont->RenderGlyphBitmap(&pBitmap, pGDE->mGlyphId, 0, 0.0f, 0.0f)) {
+                    GlyphCache* pCache = mpGlyphCache;
+                    pCache->BeginUpdate(pCache->GetTextureInfo(0));
+                    mpGlyphCache->AddGlyphTexture(pGDE->mpFont, pGDE->mGlyphId, pBitmap->mpData,
+                                                  pBitmap->mnWidth, pBitmap->mnHeight, pBitmap->mnStride,
+                                                  pBitmap->mBitmapFormat, *pInfo);
+                    pCache = mpGlyphCache;
+                    pCache->EndUpdate(pCache->GetTextureInfo(0));
+                    pGDE->mpFont->DoneGlyphBitmap(pBitmap);
+                }
+            }
+
+            TextureInfo* pTexture = pInfo->mpTextureInfo;
+            bool bNewTexture = (pCurrentTexture != 0 && pCurrentTexture != pTexture);
+            const GlyphDisplayEntry* pBatchEnd = pGDE;
+            bool bLast = (pNext == pEnd);
+            if (bLast)
+                pBatchEnd = pNext;
+
+            if (bNewTexture || bLast) {
+                int nGlyphs = (int)(pBatchEnd - pBatchBegin);
+                pCurrentTexture = pTexture;
+                (*mppCompiledState)->Dispatch();
+                SetTexture(0, pTexture->mTexture);
+                gRasterDelta |= 1;
+                SetPrimitive(3, 2);
+
+                int nDone = 0;
+                const GlyphTextureInfo* pCached = glyphArray.mpBegin;
+                while (nDone < nGlyphs) {
+                    Vertex* pVertex;
+                    int nStride;
+                    int nVerts = LockVertices((nGlyphs - nDone) * 4, (Vertex**)&pVertex, &nStride, &lock);
+                    int nQuads = nVerts / 4;
+                    if (nQuads == 0 || nStride != 0x18)
+                        break;
+                    const GlyphDisplayEntry* pQuadEnd = pBatchBegin + nQuads;
+                    for (; pBatchBegin != pQuadEnd; ++pBatchBegin, ++pCached) {
+                        if (bPerGlyphColor)
+                            color = pColorArray[nColorIndex++];
+                        pVertex[0].x = (float)(int)pBatchBegin->mfX1 - fOffset;
+                        pVertex[0].y = (float)(int)pBatchBegin->mfY1 - fOffset;
+                        pVertex[0].z = 0.0f;
+                        pVertex[0].color = color;
+                        pVertex[0].u = pCached->mX1;
+                        pVertex[0].v = pCached->mY1;
+                        pVertex[1].x = (float)(int)pBatchBegin->mfX2 - fOffset;
+                        pVertex[1].y = (float)(int)pBatchBegin->mfY1 - fOffset;
+                        pVertex[1].z = 0.0f;
+                        pVertex[1].color = color;
+                        pVertex[1].u = pCached->mX2;
+                        pVertex[1].v = pCached->mY1;
+                        pVertex[2].x = (float)(int)pBatchBegin->mfX2 - fOffset;
+                        pVertex[2].y = (float)(int)pBatchBegin->mfY2 - fOffset;
+                        pVertex[2].z = 0.0f;
+                        pVertex[2].color = color;
+                        pVertex[2].u = pCached->mX2;
+                        pVertex[2].v = pCached->mY2;
+                        pVertex[3].x = (float)(int)pBatchBegin->mfX1 - fOffset;
+                        pVertex[3].y = (float)(int)pBatchBegin->mfY2 - fOffset;
+                        pVertex[3].z = 0.0f;
+                        pVertex[3].color = color;
+                        pVertex[3].u = pCached->mX1;
+                        pVertex[3].v = pCached->mY2;
+                        pVertex += 4;
+                    }
+                    CommitVertices();
+                    nDone += nQuads;
+                }
+                UnlockVertices(&lock);
+                glyphArray.erase_front(glyphArray.mpBegin + nDone);
+            }
+        }
+    }
+    return 0;
+}
+
+}  // namespace DrawGlyphsImpl
+// ---- items of slice s007a8a50 end
+
 // SP::cTextRenderer glyph-run helpers (slice s007a8a50).  The retail renderer owns a
 // DrawGlyphs method at vtable offset 0 and a font runner at mFont; the glyph-display
 // entries are 0x28 bytes and the colour array is packed by FUN_0092cb00_Memset32.
@@ -2068,6 +2418,56 @@ void cTextRenderer_s007a8a50::AddGlyphRun(const unsigned short* s, unsigned n, f
     FUN_0092cb00_Memset32((unsigned int)((char*)mColors + mNumRuns * 4),
                           *(unsigned int*)((char*)mStyle + 0x224), (unsigned int)nMade);
     mNumRuns += nMade;
+}
+
+// ---- items of slice s007a8a50 begin (texture list owner; TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* FUN_0067dd60();
+struct TextureItemVector {
+    int** mpBegin;               // +0x00
+    int** mpEnd;                 // +0x04
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void erase(int** pos);       // 0x00760c40
+};
+struct TextureManagerV {
+virtual void v00();
+virtual void v01();
+virtual void v02();
+virtual void v03();
+virtual void v04();
+virtual void v05();
+virtual void v06();
+virtual void v07();
+virtual void v08();
+virtual void v09();
+virtual void v10();
+virtual void v11();
+    virtual void v12();
+    virtual void Load(int* texture);   // +0x34
+};
+struct TextureListOwner {
+    uint32_t pad000[0x190 / 4];   // +0x000
+    TextureItemVector mItems;     // +0x190
+    bool FindAndErase(int* obj);  // 007a9130
+};
+// ---- items of slice s007a8a50 end
+
+// @ 0x007a9130
+bool TextureListOwner::FindAndErase(int* obj)
+{
+    int key = *(int*)((char*)obj + 0x34);
+    if (key != 0) {
+        int count = mItems.size();
+        for (int i = 0; i < count; ++i) {
+            int* p = mItems.mpBegin[i];
+            if ((*(unsigned char*)((char*)p + 4) & 1) == 0)
+                ((TextureManagerV*)FUN_0067dd60())->Load(p);
+            if (*p == key) {
+                mItems.erase(&mItems.mpBegin[i]);
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x007a91b0

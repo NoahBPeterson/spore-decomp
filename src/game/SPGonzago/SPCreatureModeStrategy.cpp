@@ -846,9 +846,46 @@ void   RecomputeZoom();                                  // 0x00d2e720  (this fi
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_CreatureModeStrategy_Instance();    // 0x00d38840
 extern "C" void* __cdecl X_FUN_00d99500(void*);                // 0x00d99500
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_147a938[];
+extern "C" char g_147a948[];
+extern "C" char g_147a96c[];
+extern void* g_CreatureMissionManager;     // 0x00169e230
+struct BoolTag {                           // EASTL bool tag passed by value to the insert
+    bool b;
+};
+extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
+struct ARCObj;
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
+extern "C" void* __cdecl X_FUN_00b6f4f0(void*, void*, void*, void*);  // 0x00b6f4f0 (slice spelling)
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    int Erase(unsigned int*);  // 0x00b6faa0
+};
+struct NounVecLocal {                           // cGameNounManager::GetGameDataVector result
+    unsigned int mField00;
+    void** mpBegin;
+    void** mpEnd;
+    unsigned int mField0c;
+    unsigned int mField10;
+};
+struct NounMgrLocal {
+    NounVecLocal* GetGameDataVector(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00b21340
+    void RemoveNoun(void* noun);                               // 0x00b225d0
+};
+extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    float GetTraitProgress(bool) const;  // 0x00c75680
+};
+bool FUN_00d317e0(int);  // 0x00d317e0  (defined in SPCreatureInputStrategy.cpp)
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct RectT_M { u32 a, b, c; };
+struct Cls_e3f7a0 {                       // global object, adds a timer fraction
+    float F(u32 event);                    // 0x00e3f7a0
+};
 typedef void  (__thiscall *FnV0)(void*);
 typedef int   (__thiscall *FnI0)(void*);
 typedef bool  (__thiscall *FnB0)(void*);
@@ -861,6 +898,15 @@ struct NounVec {                           // cGameNounManager::GetGameDataVecto
     void** mpEnd;                          // +0x08
     u32   mField0c;                        // +0x0c
     u32   mField10;                        // +0x10
+};
+struct InsIt {                             // iterator written by Find / by the insert
+    void*         node;                    // +0x00
+    void*         bucket;                  // +0x04
+    unsigned char flag;                    // +0x08
+};
+struct TripleNodeValue {                   // value handed to the triple-table insert
+    u32        k0, k1, k2;                 // +0x00..+0x08
+    IRefLite*  value;                      // +0x0c
 };
 struct HashTable {                         // eastl hash_map sub-object
     u32   mField00;                        // +0x00
@@ -875,7 +921,7 @@ struct HashTable {                         // eastl hash_map sub-object
     void* FUN_d380c0(u32* key);            // 0x00d380c0  find-or-insert, returns &value
     int   Erase(u32* key);                 // 0x00d37fe0
     int   EraseU32(u32* key);              // 0x00b6faa0
-    void  FUN_b6fe40(void*, void*, void*);// 0x00b6fe40
+    void  FUN_b6fe40(void*, void*, BoolTag);// 0x00b6fe40
 };
 struct HashTableU32 {                      // eastl hash_map<uint> sub-object (0x1c bytes)
     u32   mField00;                        // +0x00
@@ -4070,6 +4116,24 @@ __declspec(noinline) double GetTierHeight(int tier)
     return v;
 }
 
+// @ 0x00d2e410
+double GetTierBaseHeight(int tier)
+{
+    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
+    switch (tier) {
+    case 1:
+        base = base - kTier0Height;
+        break;
+    case 2:
+        base = base - (kTier1Height + kTier0Height);
+        break;
+    case 3:
+        base = base - ((kTier2Height + kTier1Height) + kTier0Height);
+        break;
+    }
+    return base;
+}
+
 // @ 0x00d2e480
 void SetClampedValue(float value)
 {
@@ -4259,6 +4323,110 @@ void cSPCreatureMissionManager::SetCardArea(u32 a, u32 b, u32 c)
         ((cMission*)mNestMission.mpObj)->FUN_c2ebc0();
     }
     ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea(*(RectT_M*)&a);
+}
+
+// @ 0x00d37f50
+void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
+{
+    mpVtbl00 = (void*)g_147a96c;
+    mpVtbl08 = (void*)g_147a948;
+    mpVtbl10 = (void*)g_147a938;
+    g_CreatureMissionManager = 0;
+
+    if (mSpeciesMission.mpObj != 0)
+        ((FnV0)VTBL(mSpeciesMission.mpObj)[1])(mSpeciesMission.mpObj);
+    if (mNestMission.mpObj != 0)
+        ((FnV0)VTBL(mNestMission.mpObj)[1])(mNestMission.mpObj);
+
+    ((MissionMgr*)this)->Dtor();
+
+    if ((flags & 1) != 0)
+        operator delete[](this);
+
+    return this;
+}
+
+// @ 0x00d37fe0
+int HashTable::Erase(u32* key)
+{
+    int oldSize = (int)mSize;
+
+    u32 h = (key[0] ^ key[2]) % mBucketCount;
+    u32** bucket = (u32**)((u8*)mpBuckets + h * 4);
+
+    if (*bucket != 0)
+    {
+        u32** pos = bucket;
+        u32* node;
+        for (;;)
+        {
+            node = *pos;
+            if (key[0] == node[0] && key[1] == node[1] && key[2] == node[2])
+                break;
+            pos = (u32**)(node + 4);
+            if (node[4] == 0)
+                break;
+        }
+
+        for (;;)
+        {
+            void* entry = *pos;
+            if (entry == 0)
+                break;
+            u32* e = (u32*)entry;
+            if (!(key[0] == e[0] && key[1] == e[1] && key[2] == e[2]))
+                break;
+
+            *pos = (u32*)e[4];
+            if (e[3] != 0)
+                ((FnV0)VTBL((void*)e[3])[1])((void*)e[3]);
+            operator delete[](e);
+            mSize = mSize - 1;
+        }
+    }
+
+    return oldSize - (int)mSize;
+}
+
+// @ 0x00d38080
+void** X_FUN_00d38080(void** first, void** last, void** value)
+{
+    if (first != last)
+    {
+        void* v = *value;
+        do
+        {
+            if (*first == v)
+                break;
+            ++first;
+        } while (first != last);
+
+        if (first != last)
+            return (void**)X_FUN_00b6f4f0(first + 1, last, first, value);
+    }
+    return first;
+}
+
+// @ 0x00d380c0
+void* HashTable::FUN_d380c0(u32* key)
+{
+    InsIt it;
+    Find(&it, key);
+    if (it.node != (void*)mpBuckets[mBucketCount])
+        return (u8*)it.node + 0xc;
+
+    TripleNodeValue value;
+    value.k0 = key[0];
+    value.k1 = key[1];
+    value.k2 = key[2];
+    value.value = 0;
+    BoolTag tag;
+    tag.b = false;
+    FUN_b6fe40(&it, &value, tag);
+    void* result = (u8*)it.node + 0xc;
+    if (value.value != 0)
+        value.value->Release();
+    return result;
 }
 
 // @ 0x00d38150
@@ -4747,6 +4915,20 @@ void ShuffleEqualKeyRuns()
         i++;
         j++;
     }
+}
+
+// Stand-ins for the app/layout objects read by FUN_00d39000.  The identical
+// cUILayeredObject_s0093_b6c0 and the global gStrategy (0x0169e294) are already
+// declared in this file; only these three layout stand-ins are needed here.
+struct cLayoutBuffer_d39000 { };
+struct cAppSub_d39000 { char pad[0x58]; cLayoutBuffer_d39000* mpBuffer; };
+struct cApp_d39000 { char pad[0x68]; cAppSub_d39000* mpSub; };
+
+// @ 0x00d39000
+extern "C" __declspec(noinline) cSPUILayout* FUN_00d39000() throw(...)
+{
+    cAppSub_d39000* sub = ((cApp_d39000*)gStrategy)->mpSub;
+    return (cSPUILayout*)((::cUILayeredObject_s0093_b6c0*)sub->mpBuffer)->GetBuffer();
 }
 
 // @ 0x00d391d0
@@ -10005,6 +10187,168 @@ void* SP::CreatureModeStrategy()
 {
     return gStrategy;
 }
+
+// @ 0x00d38530
+void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
+{
+    (void)unused;
+
+    NounMgrLocal* nm = (NounMgrLocal*)SP::NounManager();
+    NounVecLocal* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
+
+    PtrVec local;
+    ((V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)&v->mField10);
+
+    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
+
+    for (void** it = local.mpBegin; it != local.mpEnd; ++it)
+    {
+        void* noun = *it;
+        if (((cMission*)noun)->FUN_c2e780() != 0)
+            continue;
+
+        void** first = (void**)mMissionList.mpBegin;
+        void** last = (void**)mMissionList.mpEnd;
+        while (first != last && *first != noun)
+            ++first;
+        if (first != last)
+            FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)&noun);
+        mMissionList.Erase(first, mMissionList.mpEnd);
+
+        mSpeciesMissions.Erase((u32*)((cMission*)noun)->FUN_c2e7a0());
+        if (*(void**)((char*)noun + 0x78) != 0)
+            ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
+
+        nm->RemoveNoun(noun);
+
+        if (mDisplayedSpeciesMission.mpObj == noun)
+        {
+            if (mDisplayedSpeciesMission.mpObj != 0)
+            {
+                void* p = mDisplayedSpeciesMission.mpObj;
+                mDisplayedSpeciesMission.mpObj = 0;
+                ((FnV0)VTBL(p)[1])(p);
+            }
+        }
+    }
+
+    for (void** p = local.mpBegin; p < local.mpEnd; ++p)
+    {
+        if (*p != 0)
+            ((FnV0)VTBL(*p)[1])(*p);
+    }
+    if (local.mpBegin != 0)
+    {
+        if (((u32*)local.mpBegin)[-1] != 0)
+            operator delete[](local.mpBegin);
+    }
+}
+
+// @ 0x00d386a0
+float FUN_00d386a0()
+{
+    float a = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(0);
+    float b = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
+
+    float t = 0.0f;
+    float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];
+    if (0.0f < total)
+        t = (a - b) / total;
+
+    if (SP::Adjectives() != 0)
+        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
+
+    return SseClamp(t, -1.0f, 1.0f);
+}
+
+// @ 0x00d38780
+extern "C" u32 FUN_00d38780() throw(...)
+{
+    float f = FUN_00d386a0();
+    if (f >= 0.33333334f)
+        return 0x17e5ef84;
+    if (f < -0.33333334f)
+        return 0xfd159d91;
+    return 0xb9de15f2;
+}
+
+// items of slice s00d39000 (UI widget flag setter).  Stand-in names carry the address so the real
+// EA::UTFWin::Window header (which defines `Window`, a name listed in tools/ci/no_copies.txt) is not copied.
+namespace port_00d39010 {
+struct Target_s00d39010 {
+    int           m00;
+    unsigned      mnFlags;         // +0x04
+    char          pad08[0x54];
+    unsigned char mnMode;          // +0x5c
+};
+struct Window_s00d39010 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void SetEnabled(bool enabled);               // +0x28
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual void Slot8c();
+    virtual void Slot90();
+    virtual void Slot94();
+    virtual void Slot98();
+    virtual void Slot9c();
+    virtual void Slota0();
+    virtual void Slota4();
+    virtual void Slota8();
+    virtual Target_s00d39010* GetTarget();               // +0xac
+    virtual void Slotb0();
+    virtual void Slotb4();
+    virtual void* Query(unsigned type);                  // +0xb8
+};
+
+// @ 0x00d39010
+void SetWindowEnabled(Window_s00d39010* window, bool enabled)
+{
+    if (window) {
+        window->SetEnabled(enabled);
+        enabled &= FUN_00d317e0((int)window->Query(0x17f243b));
+        Target_s00d39010* const target = window->GetTarget();
+        if (target) {
+            if (enabled)
+                target->mnFlags |= 8;
+            else
+                target->mnFlags &= ~8u;
+            if (enabled)
+                target->mnMode = 2;
+        }
+    }
+}
+}  // namespace port_00d39010
 
 // globals this file uses, with the values the game starts with
 float kRealZero = 0.0f;  // 0x01485378

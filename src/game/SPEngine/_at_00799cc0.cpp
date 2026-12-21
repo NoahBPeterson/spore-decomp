@@ -52,31 +52,6 @@ int FUN_0079a5a0(int param_1, int param_2);
 
 int FUN_0079a630(int param_1, int param_2);
 
-struct Transform_0079aaa0 {
-    int pad[14];
-    Transform_0079aaa0& operator=(const Transform_0079aaa0& rhs); // 0x00537dc0
-};
-
-struct Inner_0079aaa0 {
-    unsigned char m04;
-    Transform_0079aaa0 m08;
-    Transform_0079aaa0 m40;
-};
-
-struct Elem_0079aaa0 {
-    int m00;
-    Inner_0079aaa0 mInner;
-};
-
-// @ 0x0079aaa0
-extern "C" Elem_0079aaa0 *FUN_0079aaa0(Elem_0079aaa0 *first, Elem_0079aaa0 *last, Elem_0079aaa0 *dest) throw(...)
-{
-    while (last != first) {
-        *--dest = *--last;
-    }
-    return dest;
-}
-
 void FUN_0079ab90(int param_1, int param_2, int param_3, int param_4);
 
 __forceinline void SplitRecordBuffer::destroy()

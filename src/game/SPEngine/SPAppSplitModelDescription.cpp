@@ -74,6 +74,7 @@ extern void* kDescriptionVtable[];                                              
 
 class cEffectsParser {
 public:
+    void AddAnonDescription(void* args, int type, void* desc, int flag);  // 0x00a6fd40
 };
 }  // namespace Swarm
 }  // namespace EA
@@ -355,6 +356,53 @@ cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeD
     mKernelDataVariation.raw = 0;
     mKernelType = other.mKernelType;
     return this;
+}
+
+// declarations for cDescCtx::FUN_007dfd90 (slice s007df780), shared with _at_007d0000.cpp
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
+namespace EA { namespace ArgScript {
+class cArguments_s007d_f780 { public: };
+} }
+struct GmeRefCount {                                       // RefCountTemplate<int>: vptr + count
+    GmeRefCount() : mnRefCount(0) {}
+    virtual ~GmeRefCount() {}                              // slot 0: scalar deleting dtor
+    int mnRefCount;                                   // +4
+};
+inline void ReleaseRef(GmeRefCount* p) {                   // inline RefCountTemplate::Release
+    int n = p->mnRefCount - 1;
+    p->mnRefCount = p->mnRefCount - 1;
+    if (n == 0) { p->mnRefCount = 1; delete p; }
+}
+struct AutoRefAdd {
+    GmeRefCount* mpObject;
+    AutoRefAdd(GmeRefCount* p) : mpObject(p) { if (p) ++p->mnRefCount; }
+    ~AutoRefAdd() { if (mpObject) ReleaseRef(mpObject); }
+};
+struct SwarmAnonDesc : GmeRefCount {
+    virtual ~SwarmAnonDesc() {}
+};
+struct cDescCtx {
+    char  mPad[0xc];
+    void* mParser;                       // +0xc
+
+    void FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args);
+};
+
+// @ 0x007dfd90
+void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
+{
+    int count;
+    const char** av = ((const char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 0, 1));
+    if (count == 1) {
+        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
+        return;
+    }
+    void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);
+    GmeRefCount* obj = mem ? new (mem) SwarmAnonDesc() : 0;
+    AutoRefAdd ref(obj);
+    ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);
 }
 
 // 0x007dfe80: the SplitModelKernelEffect command's constructor (slice s007df780).  The base initialiser

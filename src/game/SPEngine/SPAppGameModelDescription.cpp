@@ -756,6 +756,106 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
     return o;
 }
 
+// declarations used by the serialization/tree helpers moved here from _at_007d0000.obj
+extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);   // 0x007d0360
+void WU32(void*, const void*, int, int);   // 0x0093aa70
+void WB(void*, const void*, int);          // 0x0093a9a0
+void* SerResp(void*, int*);                // 0x007d0450
+void* Ser2B0(void*, int*);                 // 0x007d02b0
+void* SerDlg(void*, int*);                 // 0x007d04b0
+bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
+struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
+
+// The object owns an eastl::map at +0x4c (its NukeSubtree is 0x009a9600, declared in
+// symbols/slices/s009a9600.txt) and a node pointer at +0x58; Run() drops that node chain.
+struct Pad4c { char pad[0x4c]; };
+struct S9a9600 {
+    char pad[0xc];
+    void f(void* p); // 0x009a9600
+};
+struct Obj7d06e0 : Pad4c, S9a9600 {
+    void* m58;
+    void Run();
+};
+// @ 0x007d06e0
+void Obj7d06e0::Run()
+{
+    void* arg = m58;
+    S9a9600& base = *this;
+    base.f(arg);
+}
+
+// @ 0x007d06f0
+void Ser6F0(void* stream, char* p)
+{
+    uint32_t v;
+    v = *(uint32_t*)(p + 0xc);   WU32(stream, &v, 1, 0);
+    v = *(uint32_t*)(p + 0x10);  WU32(stream, &v, 1, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, p + 0x14, 0xc);
+    v = 0; WU32(stream, &v, 1, 0);
+    v = 0; WU32(stream, &v, 1, 0);
+    v = 0; WU32(stream, &v, 1, 0);
+    v = 0; WU32(stream, &v, 1, 0);
+    SerResp(stream, (int*)(p + 0x30));
+    Ser2B0(stream, (int*)(p + 0x44));
+    SerDlg(stream, (int*)(p + 0x58));
+    WriteUIntVec(stream, p + 0x6c);
+    v = 0; WU32(stream, &v, 1, 0);
+    uint8_t b = 0; WB(stream, &b, 1);
+    b = 0; WB(stream, &b, 1);
+    v = 0; WU32(stream, &v, 1, 0);
+}
+
+// @ 0x007d0920
+void* CloneTreeOwner::CloneTree(int* src, void* parent)
+{
+    int* n = (int*)operator new[](0x14, "App", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    if ((int*)((char*)n + 0x10) != 0)
+        *(int*)((char*)n + 0x10) = src[4];
+    n[0] = 0;
+    n[1] = 0;
+    n[2] = (int)parent;
+    *((char*)n + 0xc) = (char)src[3];
+    if (*src != 0) {
+        void* r = this->CloneTree((int*)*src, n);
+        n[0] = (int)r;
+    }
+    void* cur = n;
+    for (int* c = (int*)src[1]; c != 0; c = (int*)c[1]) {
+        int* m = (int*)operator new[](0x14, "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if ((int*)((char*)m + 0x10) != 0)
+            *(int*)((char*)m + 0x10) = c[4];
+        m[0] = 0;
+        m[1] = 0;
+        m[2] = (int)cur;
+        *((char*)m + 0xc) = (char)c[3];
+        *((void**)cur + 1) = m;
+        if (*c != 0) {
+            void* r = this->CloneTree((int*)*c, m);
+            m[0] = (int)r;
+        }
+        cur = m;
+    }
+    return n;
+}
+
+// @ 0x007d0c10
+void Read_007d0c10(void* stream, RBTreeFind* tree)
+{
+    unsigned int count;
+    RI32(stream, &count, 1, 0);
+    for (unsigned int i = 0; i < count; i++) {
+        union { int v; char c; } value;
+        int key;
+        struct { void* node; unsigned int valid; } out;
+        RI32(stream, &key, 1, 0);
+        value.c = 0;
+        tree->DoInsert(&out, &key, value.v);
+    }
+}
+
 // @ 0x007d0c80
 void ReadC80(void* stream, S68* dst)
 {

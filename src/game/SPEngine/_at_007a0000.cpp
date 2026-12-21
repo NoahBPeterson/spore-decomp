@@ -287,6 +287,9 @@ struct SplitInstEntry { int key; char pad[0x3c]; char xform[0x38]; };           
 struct SplitInstList { int nextFree; SplitInstEntry* b; SplitInstEntry* e; int pad[4]; };  // 0x1c bytes
 struct SplitMgrData { char pad[0x40]; SplitInstList* mb; SplitInstList* me; };
 struct ModelInstance {
+    void GetMeshes(MeshList* out);                                   // 0x73eb90
+    void SetTransform(const void* xf, int a);                        // 0x73eca0
+    void DrawMesh(int mesh, int material, int b, int a);             // 0x73ede0
 };
 struct SplitDrawImpl {
     int pad0[3];
@@ -297,6 +300,7 @@ struct SplitDrawImpl {
     SplitMgrData* mMgr;                 // +0x24
     void Dispatch(ModelInstance* model, int a, int b);
 };
+
 // ---- items of slice s007a07b0 end
 
 // ---- items of slice s007a1740 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -372,6 +376,7 @@ struct C {  // sub-object at B+8
   int f34;
   uint32_t pad38;
   int f3c;
+  RcBase* Build(A* src);  // 0x007a1400 (called on the sub-object at B+8)
 };
 struct B {  // builder / destination
   A* p;               // +0
@@ -395,6 +400,7 @@ struct B {  // builder / destination
   }
   ~B();                                               // 0x0079aeb0
 };
+
 struct Builder {
   void Cb1(A* src, Prim* pr, Vec16* iv, C* ctx);   // 0x0079b7b0
   void Cb2(A* src, Prim* pr, Vec16* iv, C* ctx);   // 0x0079bfa0
@@ -473,6 +479,7 @@ struct Builder {
     d1->CopyFrom(src);                                                     \
     d2->CopyFrom(src);                                                     \
   }
+
 // ---- items of slice s007a1740 end
 
 // ---- items of slice s007a3260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -664,384 +671,6 @@ struct TextureListOwner {
 };
 // ---- items of slice s007a8a50 end
 
-// @ 0x007a0460
-VecV20& VecV20::Assign(const VecV20& src)
-{
-    return VectorAssignment::assign(*this, src);
-}
-
-// @ 0x007a09f0
-SplitDrawBase::~SplitDrawBase()
-{
-    FUN_007a0410((IntVecVec*)&mVec);
-}
-
-// @ 0x007a0ae0
-void VecPod20::Resize(unsigned n)
-{
-    if (n > (unsigned)(mpEnd - mpBegin))
-        ((::Tc*)this)->m_007a0110((void*)(mpEnd), n - (unsigned)(mpEnd - mpBegin), (void*)&(V20Pod()));
-    else
-        DestroyRangeP(mpBegin + n, mpEnd);
-}
-
-// @ 0x007a0b90
-void V12::Swap(V12& other)
-{
-    V20* x = b;
-    if ((x == 0 || ((int*)x)[-1] != 0)) {
-        V20* y = other.b;
-        if (y == 0 || ((int*)y)[-1] != 0) {
-            b = y; other.b = x;
-            SwapPtr(e, other.e);
-            SwapPtr(c, other.c);
-            return;
-        }
-    }
-    V12 tmp(*this);
-    Assign(other);
-    other.Assign(tmp);
-}
-
-// @ 0x007a0cd0
-void SplitState::Reset(int a, int b)
-{
-    mMgr = new ("Graphics", 0, 0, 0, 0) SplitMgr();
-    ((SplitMgr*)mMgr.mp)->t30.Reset(a);
-    V16* first = mpBegin;
-    V16* last = mpEnd;
-    copy_705250((Quad16 const*)last, (Quad16 const*)last, (Quad16*)first);
-    mpEnd += -(last - first);
-    mLists.Resize(b);
-    U16Vec* it = (U16Vec*)mLists.mpBegin;
-    if (it != (U16Vec*)mLists.mpEnd) {
-        do {
-            unsigned short* eb = it->b;
-            unsigned short* ee = it->e;
-            MOVE(eb, ee, ByteDiff(it->e, ee));
-            it->e += -(ee - eb);
-            it = (U16Vec*)((char*)it + 0x14);
-        } while (it != (U16Vec*)mLists.mpEnd);
-    }
-}
-
-// @ 0x007a0de0
-void SplitState2::Reset(int a, int b)
-{
-    mMgr = new ("Graphics", 0, 0, 0, 0) SplitMgr();
-    mSub.Reset(a, b);
-    mLists48.Resize(b);
-    U16Vec* it = (U16Vec*)mLists48.mpBegin;
-    if (it != (U16Vec*)mLists48.mpEnd) {
-        do {
-            unsigned short* eb = it->b;
-            unsigned short* ee = it->e;
-            MOVE(eb, ee, ByteDiff(it->e, ee));
-            it->e += -(ee - eb);
-            it = (U16Vec*)((char*)it + 0x14);
-        } while (it != (U16Vec*)mLists48.mpEnd);
-    }
-    ((SplitMgr*)mMgr.mp)->t30.Reset(a);
-}
-
-// @ 0x007a0f90
-void IModelSplitter::Split(int meshes, V12* out)
-{
-    V12 tmp;
-    Process(meshes, &tmp);
-    CompileSplitModels(&tmp, out);
-}
-
-// @ 0x007a1000
-void ApplyHost::Apply(V12* target)
-{
-    V12Src tmp(mArg);
-    tmp.Swap(*target);
-    unsigned count = (unsigned)(tmp.e - tmp.b);
-    V20* p = tmp.b;
-    MapNode* head = (MapNode*)((char*)this + 0x10);
-    for (unsigned i = 0; i < count; ++i, ++p) {
-        MapNode* r = head;
-        MapNode* n = mRoot;
-        while (n) {
-            if (n->key < (int)i) n = n->a;
-            else { r = n; n = n->b; }
-        }
-        if (r != head && (int)i < r->key) r = head;
-        if (r != head)
-            target->Add(*(const V20Tmp*)p);
-    }
-}
-
-// @ 0x007a1100
-void VecV20::Resize(unsigned n)
-{    if (n > (unsigned)(mpEnd - mpBegin)) {
-        V20 val;
-        unsigned cur = (unsigned)(mpEnd - mpBegin);
-        InsertC(mpEnd, n - cur, val);
-    } else {
-        EraseTail(mpBegin + n, mpEnd);
-    }
-}
-
-// @ 0x007a11c0
-void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
-{
-    ElemList** pVec = &mpBegin;
-    if (pVec[0] == pVec[1]) {
-        MeshList meshes;
-        ((SP::cModelInstanceRetail*)model)->GetMeshes(&meshes);
-        mSplitter->Split((int)&meshes, (V12*)pVec);
-    }
-    g_renderStateDirty |= 0x8000;
-    g_drawFlag = 1;
-    if (mMgr == 0) {
-        int n = (int)(pVec[1] - pVec[0]);
-        if (n != 0) {
-            int off = 0;
-            do {
-                ElemList* el = (ElemList*)((char*)*pVec + off);
-                unsigned cnt = (unsigned)(el->e - el->b);
-                for (unsigned j = 0; j < cnt; ++j)
-                    ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
-                off += 0x14;
-                --n;
-            } while (n != 0);
-        }
-    } else {
-        int n = (int)(mMgr->me - mMgr->mb);
-        if (n != 0) {
-            int off1 = 0;
-            int off2 = 0;
-            do {
-                SplitInstList* inst = (SplitInstList*)((char*)mMgr->mb + off1);
-                ElemList* el = (ElemList*)((char*)*pVec + off2);
-                SplitInstEntry* last = inst->e;
-                SplitInstEntry* it = inst->b;
-                for (; it != last && it->key != -2; ++it) {}
-                if (it != last) {
-                    do {
-                        ((SP::cModelInstanceRetail*)model)->SetDrawTransform(it->xform, (void*)(a));
-                        unsigned cnt = (unsigned)(el->e - el->b);
-                        for (unsigned j = 0; j < cnt; ++j)
-                            ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
-                        do {
-                            ++it;
-                        } while (it != last && it->key != -2);
-                    } while (it != last);
-                }
-                off2 += 0x14;
-                off1 += 0x1c;
-                --n;
-            } while (n != 0);
-        }
-    }
-}
-
-// @ 0x007a1740
-void B::CopyFrom(A* src)
-{
-  A* pp = p;
-  if (pp->pe - pp->pb > 0) {
-    p->inl.Assign(src->inl);
-    p->ResizeVerts(src->ve - src->vb);
-    int n = src->ve - src->vb;
-    for (int i = 0; i < n; ++i) {
-      Vert* d = &p->vb[i];
-      Vert* s = &src->vb[i];
-      Vec16* iv = &idx[i];
-      d->f10 = s->f10;
-      d->f14 = s->f14;
-      EntVec3* sp = &s->f44;
-      EntVec3* dp = &d->f44;
-      if (dp != sp) {
-        dp->Erase(dp->b, dp->e);
-        dp->DoAssign(sp->b, sp->e, src);
-      }
-      int cnt = iv->e - iv->b;
-      if (cnt != 0) {
-        Range r(cnt, iv->b);
-        extern void Obj15(Range*, Vert*);  // 0x007201d0
-        Obj15(&r, d);
-      }
-    }
-  } else {
-    if (pp) {
-      p = 0;
-      pp->Release();
-    }
-  }
-  RcBase* np = ((RcBase*)((GeomBuilder*)&c)->Build((ModelSrc*)src));
-  RcBase* old = q;
-  if (np != old) {
-    if (np) np->AddRef();
-    q = np;
-    if (old) old->Release();
-  }
-}
-
-// @ 0x007a1940
-ONE_DST(F1940, Cb1)
-
-// @ 0x007a1a80
-ONE_DST(F1a80, Cb2)
-
-// @ 0x007a1bc0
-ONE_DST(F1bc0, Cb3)
-
-// @ 0x007a1d00
-TWO_DST(F1d00, Cb4)
-
-// @ 0x007a1f40
-TWO_DST(F1f40, Cb5)
-
-// @ 0x007a2180
-TWO_DST(F2180, Cb6)
-
-// @ 0x007a3de0
-void cStaticBufferDraw::sInstanceReset()
-{ gStaticBufferDraw = 0; }
-
-// @ 0x007a3df0
-cStaticBufferDraw::cStaticBufferDraw()
-: SingletonBaseStub(this) {
-    mStaticBuffer = 0;
-    mField04 = 0;
-    mField08 = 0;
-    mField0c = 0;
-    mField10 = 0;
-    mField14 = 0;
-    mField18 = 0;
-    mField1c = 0;
-    mField20 = 0;
-    mField24 = 0;
-    mField28 = 0;
-    mField2c = 0;
-    mField30 = 0;
-    mField40 = 0;
-    FUN_006de2a0(this);
-}
-
-// @ 0x007a3e60
-void cStaticBuffer::Dispatch(DrawStats* stats, ShaderData* sd)
-{
-    if (sd) {
-        pushShaderDataNull();
-        SetShaderData(sd);
-        ((CompiledState*)sd)->Dispatch();
-        D3D9Sync();
-    }
-    int desc = *(int*)((char*)this + 0x44);
-    if (!gCurVertexDesc || !VertexDescriptorAreEqual(gCurVertexDesc, desc))
-        gDirtyFlags |= 0x100000;
-    gCurVertexDesc = desc;
-    FUN_011f2bc0(desc);
-    int (__cdecl* isReady)(int) = gRendererFns->IsReady;
-    if (!isReady(gRendererArg))
-        return;
-
-    D3DDevice* dev = gDevice;
-    gDirtyFlags = 0;
-    for (int stream = 1; stream < 4; ++stream) {
-        Stream* s = &gStreams[stream - 1];
-        if (s->vb) {
-            ((SetStreamFn)dev->vt[0x190 / 4])(dev, stream, 0, 0, 0);
-            s->vb = 0;
-            s->offset = 0;
-            s->stride = 0;
-        }
-    }
-
-    if ((int)(mpBatchEnd - mpBatchBegin) > 0) {
-        int count = (int)(mpBatchEnd - mpBatchBegin);
-        int off = 0;
-        for (; count; --count, off += sizeof(StaticBatch)) {
-            StaticBatch* b = (StaticBatch*)((char*)mpBatchBegin + off);
-            BufferInfo* buf = mpBuffers[b->mBuffer];
-            int baseVertex = buf->mOffset;
-            IndexInfo* idx = 0;
-            if (b->mIndexSet >= 0)
-                idx = mpIndexSets[b->mIndexSet];
-            int vb = buf->mVB;
-            int stride = (unsigned char)buf->mpDesc[0xf];
-            if (gStream0.vb != vb || gStream0.offset != 0 || gStream0.stride != stride) {
-                ((SetStreamFn)dev->vt[0x190 / 4])(dev, 0, vb, 0, stride);
-                gStream0.vb = vb;
-                gStream0.offset = 0;
-                gStream0.stride = stride;
-            }
-            int ib = 0;
-            int startIndex = 0;
-            if (mPrimType == 3) {
-                IndexInfo* d = gDefaultIndexSet;
-                ib = d->mIB;
-                startIndex = d->mBase;
-            } else if (idx) {
-                ib = idx->mIB;
-                startIndex = idx->mBase + b->mIndexOffset;
-            }
-            if (gCurIndexBuffer != ib) {
-                ((SetIndicesFn)dev->vt[0x1a0 / 4])(dev, ib);
-                gCurIndexBuffer = ib;
-            }
-            int start = b->mStart + baseVertex;
-            switch (mPrimType) {
-            case 0:
-                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 1, start, b->mCount);
-                break;
-            case 1:
-                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 2, start, b->mCount / 2);
-                break;
-            case 2:
-                if (ib)
-                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mIndexCount / 3);
-                else
-                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 4, start, b->mCount / 3);
-                break;
-            case 3:
-                ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mCount / 2);
-                stats->mTris += (b->mCount * 3) / 2;
-                break;
-            case 4:
-                if (ib)
-                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 5, start, 0, b->mCount, startIndex, b->mIndexCount - 2);
-                else
-                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 5, start, b->mCount - 2);
-                break;
-            }
-            stats->mVerts += b->mCount;
-            stats->mTris += b->mIndexCount;
-            stats->mBatches += 1;
-        }
-    }
-    if (sd)
-        FUN_00777c10();
-}
-
-// @ 0x007a41a0
-void __fastcall FreeArrayBlock(void** pp)
-{
-    void* p = *pp;
-    if (p && ((int*)p)[-1] != 0)
-        operator delete[](p);
-}
-
-// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0); the placement
-// delete gives the expression its unwind state.
-struct cStaticBufferDrawNew_7a41c0 {
-  char mData[0x44];
-  cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
-  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
-};
-
-// @ 0x007a41c0
-void __cdecl FUN_007a41c0(void* param_1)
-{
-  (void)param_1;
-  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDrawNew_7a41c0();
-}
-
 // ---- items of slice s007a4910 begin
 extern "C" char g_15d07b0[];                         // buffer allocator argument 0x015d07b0
 extern "C" void* __cdecl FUN_00762c60(void* alloc, int a, int b, int c, int d, void* e); // 0x00762c60
@@ -1090,67 +719,6 @@ bool cStaticBuffer_s007a4910::Reserve(unsigned nVerts, unsigned* pA, unsigned* p
     s->mUsedIndices += nIndices;
     s->mbDirty = 1;
     return true;
-}
-
-// @ 0x007a88b0
-void* TextRenderWare::ScalarDelete(unsigned char flags)
-{
-    TextRenderWare* self = this;
-    PtrPair* pair = (PtrPair*)((char*)self + 0x190);
-    ((VecBase*)pair)->DestroyRange((void**)(*(void**)((char*)self + 0x190)), (void**)(*(void**)((char*)self + 0x194)));
-    void* p = *(void**)((char*)self + 0x190);
-    if (p && *(int*)((char*)p - 4) != 0)
-        operator delete[](p);
-    ((GlyphCacheObj*)self)->dtor_0088b450();
-    if (flags & 1)
-        operator delete[](self);
-    return self;
-}
-
-// @ 0x007a8910
-void GlyphVec::InsertAt(void* position, void* value)
-{
-    if (end != cap) {
-        if (position <= value && value < end)
-            value = (char*)value + 0x14;
-        void* last = end;
-        if (last) {
-            *(uint32_t*)((char*)last + 0x00) = *(uint32_t*)((char*)last - 0x14);
-            *(uint32_t*)((char*)last + 0x04) = *(uint32_t*)((char*)last - 0x10);
-            *(uint32_t*)((char*)last + 0x08) = *(uint32_t*)((char*)last - 0x0c);
-            *(uint32_t*)((char*)last + 0x0c) = *(uint32_t*)((char*)last - 0x08);
-            *(uint32_t*)((char*)last + 0x10) = *(uint32_t*)((char*)last - 0x04);
-        }
-        FUN_00c50ad0(position, (char*)end - 0x14, end);
-        *(uint32_t*)((char*)position + 0x00) = *(uint32_t*)((char*)value + 0x00);
-        *(uint32_t*)((char*)position + 0x04) = *(uint32_t*)((char*)value + 0x04);
-        *(uint32_t*)((char*)position + 0x08) = *(uint32_t*)((char*)value + 0x08);
-        *(uint32_t*)((char*)position + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
-        *(uint32_t*)((char*)position + 0x10) = *(uint32_t*)((char*)value + 0x10);
-        end = (char*)end + 0x14;
-        return;
-    }
-
-    int count = (int)((char*)end - (char*)begin) / 0x14;
-    int newCap = (count == 0) ? 1 : count * 2;
-    void* newBegin = 0;
-    if (newCap != 0)
-        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    void* newEnd = uninitialized_copy_Rec20(begin, position, newBegin);
-    if (newEnd) {
-        *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
-        *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
-        *(uint32_t*)((char*)newEnd + 0x08) = *(uint32_t*)((char*)value + 0x08);
-        *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
-        *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
-    }
-    void* r = uninitialized_copy_Rec20(position, end, (char*)newEnd + 0x14);
-    void* old = begin;
-    if (old && old != mInline)
-        operator delete[](old);
-    begin = newBegin;
-    end = r;
-    cap = (char*)newBegin + newCap * 0x14;
 }
 
 // ---- items of slice s007a8a50 begin (DrawGlyphs; TODO(rewrite): local stubs, replace by canonical classes)
@@ -1283,135 +851,8 @@ struct Render_RenderWare {
     int DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor);   // 0x007a8a50
 };
 
-// @ 0x007a8a50  EA::Text::Render_RenderWare::DrawGlyphs (1569 bytes, __thiscall ret 0x10)
-//
-// Draws an array of glyph display entries.  Every glyph is looked up in the glyph cache (rendered
-// into a cache texture through the font on a miss); consecutive glyphs that share a cache texture
-// are batched, and each batch is written as quads (4 vertices of 24 bytes) into the RenderWare
-// dynamic vertex buffer.  Flags for this function: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned int nGDECount, const unsigned int* pColorArray, bool bPerGlyphColor)
-{
-    if (nGDECount) {
-        GlyphVector glyphArray;
-        unsigned int color = pColorArray[0];
-        unsigned int nColorIndex = 0;
-        TextureInfo* pCurrentTexture = 0;
-        float fOffset = (sAppProperties->mpInner->mField110 != 0) ? 0.5f : 0.0f;
-
-        VertexLock lock;
-        __m128 rows[4];
-        rows[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-        rows[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-        rows[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        rows[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
-        SetTransform(rows, 4);
-
-        const GlyphDisplayEntry* pEnd = pGDEArray + nGDECount;
-        const GlyphDisplayEntry* pBatchBegin = pGDEArray;
-        for (const GlyphDisplayEntry* pGDE = pGDEArray; pGDE < pEnd; ++pGDE) {
-            const GlyphDisplayEntry* pNext = pGDE + 1;
-            GlyphTextureInfo* pInfo = &glyphArray.push_back();
-
-            if (!mpGlyphCache->GetGlyphTextureInfo(pGDE->mpFont, pGDE->mGlyphId, *pInfo)) {
-                const GlyphBitmap* pBitmap;
-                if (pGDE->mpFont->RenderGlyphBitmap(&pBitmap, pGDE->mGlyphId, 0, 0.0f, 0.0f)) {
-                    GlyphCache* pCache = mpGlyphCache;
-                    pCache->BeginUpdate(pCache->GetTextureInfo(0));
-                    mpGlyphCache->AddGlyphTexture(pGDE->mpFont, pGDE->mGlyphId, pBitmap->mpData,
-                                                  pBitmap->mnWidth, pBitmap->mnHeight, pBitmap->mnStride,
-                                                  pBitmap->mBitmapFormat, *pInfo);
-                    pCache = mpGlyphCache;
-                    pCache->EndUpdate(pCache->GetTextureInfo(0));
-                    pGDE->mpFont->DoneGlyphBitmap(pBitmap);
-                }
-            }
-
-            TextureInfo* pTexture = pInfo->mpTextureInfo;
-            bool bNewTexture = (pCurrentTexture != 0 && pCurrentTexture != pTexture);
-            const GlyphDisplayEntry* pBatchEnd = pGDE;
-            bool bLast = (pNext == pEnd);
-            if (bLast)
-                pBatchEnd = pNext;
-
-            if (bNewTexture || bLast) {
-                int nGlyphs = (int)(pBatchEnd - pBatchBegin);
-                pCurrentTexture = pTexture;
-                (*mppCompiledState)->Dispatch();
-                SetTexture(0, pTexture->mTexture);
-                gRasterDelta |= 1;
-                SetPrimitive(3, 2);
-
-                int nDone = 0;
-                const GlyphTextureInfo* pCached = glyphArray.mpBegin;
-                while (nDone < nGlyphs) {
-                    Vertex* pVertex;
-                    int nStride;
-                    int nVerts = LockVertices((nGlyphs - nDone) * 4, (Vertex**)&pVertex, &nStride, &lock);
-                    int nQuads = nVerts / 4;
-                    if (nQuads == 0 || nStride != 0x18)
-                        break;
-                    const GlyphDisplayEntry* pQuadEnd = pBatchBegin + nQuads;
-                    for (; pBatchBegin != pQuadEnd; ++pBatchBegin, ++pCached) {
-                        if (bPerGlyphColor)
-                            color = pColorArray[nColorIndex++];
-                        pVertex[0].x = (float)(int)pBatchBegin->mfX1 - fOffset;
-                        pVertex[0].y = (float)(int)pBatchBegin->mfY1 - fOffset;
-                        pVertex[0].z = 0.0f;
-                        pVertex[0].color = color;
-                        pVertex[0].u = pCached->mX1;
-                        pVertex[0].v = pCached->mY1;
-                        pVertex[1].x = (float)(int)pBatchBegin->mfX2 - fOffset;
-                        pVertex[1].y = (float)(int)pBatchBegin->mfY1 - fOffset;
-                        pVertex[1].z = 0.0f;
-                        pVertex[1].color = color;
-                        pVertex[1].u = pCached->mX2;
-                        pVertex[1].v = pCached->mY1;
-                        pVertex[2].x = (float)(int)pBatchBegin->mfX2 - fOffset;
-                        pVertex[2].y = (float)(int)pBatchBegin->mfY2 - fOffset;
-                        pVertex[2].z = 0.0f;
-                        pVertex[2].color = color;
-                        pVertex[2].u = pCached->mX2;
-                        pVertex[2].v = pCached->mY2;
-                        pVertex[3].x = (float)(int)pBatchBegin->mfX1 - fOffset;
-                        pVertex[3].y = (float)(int)pBatchBegin->mfY2 - fOffset;
-                        pVertex[3].z = 0.0f;
-                        pVertex[3].color = color;
-                        pVertex[3].u = pCached->mX1;
-                        pVertex[3].v = pCached->mY2;
-                        pVertex += 4;
-                    }
-                    CommitVertices();
-                    nDone += nQuads;
-                }
-                UnlockVertices(&lock);
-                glyphArray.erase_front(glyphArray.mpBegin + nDone);
-            }
-        }
-    }
-    return 0;
-}
-
 }  // namespace DrawGlyphsImpl
 // ---- items of slice s007a8a50 end
-
-// @ 0x007a9130
-bool TextureListOwner::FindAndErase(int* obj)
-{
-    int key = *(int*)((char*)obj + 0x34);
-    if (key != 0) {
-        int count = mItems.size();
-        for (int i = 0; i < count; ++i) {
-            int* p = mItems.mpBegin[i];
-            if ((*(unsigned char*)((char*)p + 4) & 1) == 0)
-                ((TextureManagerV*)FUN_0067dd60())->Load(p);
-            if (*p == key) {
-                mItems.erase(&mItems.mpBegin[i]);
-                return true;
-            }
-        }
-    }
-    return false;
-}
 
 // ---- items of slice s007a8a50 begin (CreateGlyphCacheTexture; TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int FUN_00932e80_hash(const char*, unsigned int, int);  // 0x00932e80
