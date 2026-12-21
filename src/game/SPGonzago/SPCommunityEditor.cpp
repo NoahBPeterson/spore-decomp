@@ -5733,28 +5733,26 @@ float cCommunityEditor_s00d0_b090::GetDefaultCameraDistance()
 {
     float smallDist = FUN_00bcea30(id("CommunityEditor"), 0,
                                    id("CameraDefaultZoomSmallCity"), 155.0f);
-    if (mpCommunity.mpObject) {
-        cSpatialObject_s00d0_b090* city = mpCommunity.mpObject
-            ? (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity) : 0;
-        cSpatialObject_s00d0_b090* tribe = mpCommunity.mpObject
-            ? (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeTribe) : 0;
-        if (city) {
-            if (city->GetMode()) {
-                if (city->GetMode()->GetMode()) {
-                    if ((int)city->GetMode()->GetMode() != 2) {
-                        return FUN_00bcea30(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
-                                            ((uint32_t (__cdecl *)(const char *))SPIDFromName)("CameraDefaultZoomLargeCity"),
-                                            190.0f);
-                    }
+    if (!mpCommunity.mpObject)
+        return smallDist;
+    cSpatialObject_s00d0_b090* city = (cSpatialObject_s00d0_b090*)CommunityCast(mpCommunity.mpObject, kTypeCity);
+    cSpatialObject_s00d0_b090* tribe = (cSpatialObject_s00d0_b090*)CommunityCast(mpCommunity.mpObject, kTypeTribe);
+    if (city) {
+        if (city->GetMode()) {
+            if (city->GetMode()->GetMode()) {
+                if ((int)city->GetMode()->GetMode() != 2) {
+                    return FUN_00bcea30(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
+                                        ((uint32_t (__cdecl *)(const char *))SPIDFromName)("CameraDefaultZoomLargeCity"),
+                                        190.0f);
                 }
-                return FUN_00bcea30(id("CommunityEditor"), 0,
-                                    id("CameraDefaultZoomSmallCity"), 155.0f);
             }
-        }
-        else if (tribe) {
             return FUN_00bcea30(id("CommunityEditor"), 0,
-                                id("CameraDefaultZoomTribe"), 100.0f);
+                                id("CameraDefaultZoomSmallCity"), 155.0f);
         }
+    }
+    else if (tribe) {
+        return FUN_00bcea30(id("CommunityEditor"), 0,
+                            id("CameraDefaultZoomTribe"), 100.0f);
     }
     return smallDist;
 }
