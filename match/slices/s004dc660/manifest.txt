@@ -3,3 +3,4 @@ slices/s004dc660/s004dc660.cpp  ?GetStaticType@cPlantSummarizer@SP@@QAEHXZ  004d
 slices/s004dc660/s004dc660.cpp  ?GetResType@cPlantSummarizer@SP@@QAEHH@Z    004dc740  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s004dc660/s004dc660.cpp  ?GetStaticType@cSpeciesSummarizer@SP@@QAEHXZ  004dc920  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s004dc660/s004dc660.cpp  ?GetResType@cSpeciesSummarizer@SP@@QAEHH@Z    004dc930  /Od /Ob1 /MD /Gy /TP /arch:SSE
+slices/s004dc660/s004dc660.cpp  ?GetFullPath@cSpeciesCheat@SP@port_004dc660@@QAEXABVKey@ResourceMan@EA@3@AAV?$basic_string@_WVallocator@eastl@port_004dc660@@@eastl@3@@Z  004dc660  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
