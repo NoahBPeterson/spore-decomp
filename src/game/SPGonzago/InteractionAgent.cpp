@@ -9,6 +9,8 @@
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "types.h"
+#include "SP/EastlStandIns.h"
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
@@ -942,6 +944,26 @@ extern "C" unsigned char g_01667bac[];
 struct C_00478930 { void FUN_00478930(unsigned int); };
 extern "C" int __cdecl FUN_00938400(...);
 struct D_00475930 { int FUN_00475930(int a4, int a8); };
+
+// Declarations the functions below use (from _at_00475620.cpp).
+// cBonePaletteObj::BoneVec is defined in SPBake/SPEditorExportUtilities.cpp; declare the same
+// nested class here so this definition spells the same decorated name as that caller.
+struct cBonePaletteObj {
+    struct BoneVec {
+        void assign(uint32_t* first, uint32_t* last);  // 0x00475620
+    };
+};
+
+// @ 0x00475620
+void cBonePaletteObj::BoneVec::assign(uint32_t* first, uint32_t* last)
+{
+    unsigned char x, y, z, flag;  // frame layout: flag lands at [ebp-3]
+    // Use z as the tag argument (same as Fwd1 uses z)
+    ((eastl::vector_s004c_f770<eastl::Word32>*)this)->DoAssignFromIterator(
+        (const eastl::Word32*)first, (const eastl::Word32*)last,
+        *(eastl::random_access_iterator_tag*)&z);
+}
+
 // @ 0x00475930
 int D_00475930::FUN_00475930(int a4, int a8)
 {
