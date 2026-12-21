@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "EA/Variant.h"
+#include <stdarg.h>
 extern "C" void FUN_00a4a470() throw(...);  // 0x00a4a470
 extern "C" void FUN_00a4a480() throw(...);  // 0x00a4a480
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
@@ -38,6 +40,73 @@ namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+
+// Declarations the functions below use (from _at_00a40000.cpp).
+struct t_outconnect_s00a4f620 {
+    t_outconnect_s00a4f620* oc_next;    // +0x00
+    void*                    oc_to;     // +0x04
+};
+
+struct t_outlet_s00a4f620 {
+    char pad[8];
+    t_outconnect_s00a4f620* o_connections;   // +0x08
+};
+
+struct t_object_s00a4f620 {
+    int pad;
+    t_outlet_s00a4f620* mpOutlet;       // +0x04
+};
+
+extern "C" int g_167545c;
+
+extern "C" void __cdecl FUN_00a49570(void* to, float f);
+
+// callees shared by 0x00a4f7e0 and 0x00a4f840
+extern "C" void FUN_00a471a0(void*, void*, void*);
+
+extern "C" void FUN_00a4d3e0(void*, void*);
+
+struct t_atom_s00a4f840 { int a_type; int a_w; int a_pad; };
+
+struct t_binbuf_s00a4f840;
+
+struct t_glist_s00a4f840;
+
+struct t_text_s00a4f840 {
+    char pad[8];
+    t_binbuf_s00a4f840* te_binbuf;   // +0x08
+    char pad2[0x24];
+    t_glist_s00a4f840* te_glist;     // +0x30
+};
+
+// @ 0x00a4f620
+extern "C" void __cdecl FUN_00a4f620(t_object_s00a4f620* x, float f)
+{
+    t_outlet_s00a4f620* o = x->mpOutlet;
+    if (++g_167545c < 1000) {
+        for (t_outconnect_s00a4f620* oc = o->o_connections; oc; oc = oc->oc_next) {
+            FUN_00a49570(oc->oc_to, f);
+        }
+    }
+    --g_167545c;
+}
+
+// @ 0x00a4f7e0
+void FUN_00a4f7e0(void* param1, void* param2, void* param3, void* param4, void* param5)
+{
+    FUN_00a471a0(*(void**)((char*)param1 + 8), param4, param5);
+    FUN_00a4d3e0(*(void**)((char*)param1 + 48), param1);
+}
+
+// @ 0x00a4f840
+extern "C" void __cdecl FUN_00a4f840(t_text_s00a4f840* x)
+{
+    t_atom_s00a4f840 a;
+    a.a_type = 4;
+    a.a_w = 0;
+    FUN_00a471a0(x->te_binbuf, (void*)1, &a);
+    FUN_00a4d3e0(x->te_glist, x);
+}
 
 namespace EA {
 namespace Audio {

@@ -856,7 +856,6 @@ bool C0755::EnsureFront(void* arg) {
 // ---- items of slice s0075a550 (verbatim; no canonical class) ----
 struct B4 { unsigned char b[4]; };
 
-
 // rw::BaseResourceDescriptor: {size, alignment}; its ctor/dtor are out of line so that arrays of
 // it go through __ehvec_ctor / __ehvec_dtor as in the original.
 
@@ -1130,20 +1129,9 @@ void CallFactory(void* arg)
 // ---- items of slice s0075f020 ----
 void FUN_0075eda0();   // 0x0075eda0
 
-// @ 0x0075f020
-void FUN_0075f020()
-{
-    FUN_0075eda0();
-}
-
 // ---- items of slice s0075f7d0 ----
 struct RenderJobList {
     void* erase(void* pos);          // 0x0075f3f0
     void* erase_thunk(void* pos);    // 0x0075f7d0
 };
 
-// @ 0x0075f7d0
-void* RenderJobList::erase_thunk(void* pos)
-{
-    return erase(pos);
-}

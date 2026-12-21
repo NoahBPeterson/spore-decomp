@@ -12,8 +12,6 @@
 ../src/game/RenderWare/_at_011e0000.cpp  ?rw_register_section_writers@@YAXXZ  011e57b0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/_at_011e0000.cpp  ??0AtomSingleton@@QAE@XZ  011e5870  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/_at_011e0000.cpp  ?rw_atom_singleton_get@@YAPAXXZ  011e58c0  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?filesys_create@@YAPAXPAX@Z  011e5cd0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/_at_011e0000.cpp  ?filesys_destroy@@YAXXZ  011e5d30  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/_at_011e0000.cpp  ?init@RequestDesc@@QAEPAU1@II@Z  011e64a0  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/_at_011e0000.cpp  ?ListHead_clear@@YIPAXPAX@Z  011e64c0  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/_at_011e0000.cpp  ?StreamImpl_resetLock@@YIXPAX@Z  011e64d0  /vc71 /O2 /MD /Gy /EHsc /TP

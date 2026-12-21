@@ -3685,17 +3685,6 @@ struct CamThing {
     void FUN_0077ef60(float* v);
 };
 
-// @ 0x0077ef60
-void CamThing::FUN_0077ef60(float* v) {
-    char* th = (char*)this;
-    float f = 1.0f - (*(float*)(th + 0x16c) * v[2] +
-                      *(float*)(th + 0x168) * v[1] +
-                      *(float*)(th + 0x164) * v[0]);
-    if (f > *(float*)(th + 0x20c))
-        *(Float3*)(th + 0x164) = *(Float3*)v;
-    *(Float3*)(th + 0x170) = *(Float3*)v;
-}
-
 // A 16-byte-stride EASTL vector with inline storage.
 struct Vec4_77d800 {
   char*  begin;    // +0x00
@@ -4010,13 +3999,6 @@ void __cdecl FUN_0077e6d0() {
     SetShaderDef(0x255, ShNoOp, ShNoOp, ShNoOp, F777f80);   g_table1631ef0[0x255] = 0x20;
     SetShaderDef(0x256, ShNoOp, ShNoOp, ShNoOp, F77c8b0);
     g_table1631ef0[0x256] = 0x10;
-}
-
-// @ 0x0077f020
-void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int flags,
-    SP::cViewer const* const* const viewers, SP::cRenderStats* stats)
-{
-    mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
 // globals this file uses, with the values the game starts with

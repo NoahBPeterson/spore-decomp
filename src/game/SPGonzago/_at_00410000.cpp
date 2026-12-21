@@ -328,31 +328,6 @@ struct Vector3_s0041ddb0 {
     Vector3_s0041ddb0& operator=(const Vector3_s0041ddb0& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 
-// @ 0x0041ddb0
-Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b)
-{
-    Vector3_s0041ddb0 t;
-    t.x = a->x + b->x;
-    t.y = a->y + b->y;
-    t.z = a->z + b->z;
-    *a = t;
-    return a;
-}
-
-// @ 0x0041de20
-void* __cdecl CopyRangeRet(void* dst, void* a, void* b)
-{
-    CopyRange(dst, a, b);
-    return dst;
-}
-
-// @ 0x0041de40
-Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v)
-{
-    *out = Vector3_s0041ddb0(v->x * *s, v->y * *s, v->z * *s);
-    return out;
-}
-
 struct WStr_s0041dfc0 {
     const wchar_t* mBegin;
     const wchar_t* mEnd;
@@ -363,21 +338,6 @@ struct WStr_s0041dfc0 {
     void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
 };
 const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_t c);     // 0x00423890
-
-// @ 0x0041dfc0
-int WStr_s0041dfc0::rfind(wchar_t c, uint32_t pos)
-{
-    uint32_t n = mEnd - mBegin;
-    if (n) {
-        uint32_t last = n - 1;
-        const uint32_t* m = (pos < last) ? &pos : &last;
-        const wchar_t* p = mBegin + (*m + 1);
-        const wchar_t* res = FindLast(p, mBegin, c);
-        if (res != mBegin)
-            return (res - 1) - mBegin;
-    }
-    return -1;
-}
 
 // Stack-frame filler: the original frames reserve slots for locals of inlined helpers whose
 // code was optimized away even at /Od; an unused local in an inlined helper reproduces them.

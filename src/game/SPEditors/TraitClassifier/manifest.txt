@@ -54,3 +54,4 @@
 ../src/game/SPEditors/TraitClassifier.cpp  ??1?$vector@IUvector_allocator_s00553_cc0@eastl_s00553_cc0@@@eastl_s00553_cc0@@QAE@XZ  00553fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?insert@?$vector_set@IU?$less@I@eastl_s00553_cc0@@@eastl_s00553_cc0@@QAE?AU?$pair@PAI_N@2@ABI@Z  00554020  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitClassifier.cpp  ?erase@?$vector_set@IU?$less@I@eastl_s00553_cc0@@@eastl_s00553_cc0@@QAEIABI@Z  005540d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitClassifier.cpp  _FUN_00570400  00570400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

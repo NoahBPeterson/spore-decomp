@@ -353,29 +353,9 @@ struct GroupHelp { int v0, v1, v2, dummy, v10, v14;
   void* __thiscall Init(int b);
 };
 
-// @ 0x00a52f70
-void* __thiscall GroupHelp::Init(int b)
-{
-  extern const char g_1454fac[];  // Group helper table
-  const int value = *(int*)(b + 4);
-  v0 = 0;
-  v1 = 0;
-  v2 = 0;
-  dummy = (int)g_1454fac;
-  v10 = value;
-  v14 = (int)"EAPd/Group";
-  return this;
-}
-
 // ---- tail-call thunks ----
 extern void RW_0xa531b0();   // 0xa531b0 (FixedPool::~FixedPool)
 void FUN_00a538e0();         // 0xa538e0 (ParamTable::~ParamTable)
-
-// @ 0x00a53350
-void FUN_00a53350() { RW_0xa531b0(); }
-
-// @ 0x00a53b10
-void FUN_00a53b10() { FUN_00a538e0(); }
 
 // ---- fracplay: fixed pool, voice list, parameter map (slice s00a52ff0) ----
 namespace port_00a52ff0 {
@@ -965,33 +945,6 @@ struct ValueSet {
     void SetValue(unsigned nKey, int nIndex, const Value& value);
 };
 
-// @ 0x00a53e60
-void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
-{
-    Update();
-    if (mbForward && mnTargets > 0) {
-        const int hTarget = mpOwner->mnHandle;
-        bool bDone = false;
-        switch (value.mnType) {
-        case 1:
-            bDone = mpSink->SetFloat(hTarget, nKey, nIndex, value.mfValue);
-            break;
-        case 2:
-            bDone = mpSink->SetRange(hTarget, nKey, nIndex, value.mnValue, value.mnValue2);
-            break;
-        }
-        if (bDone) {
-            if (mValues.mnElementCount < mnMaxValues)
-                mValues[nKey] = value;
-        }
-        else {
-            char text[1000];
-            FormatValue(value, text, sizeof(text));
-        }
-    }
-    else
-        mValues[nKey] = value;
-}
 }  // namespace port_00a53e60
 
 // ---- play object + arithmetic float atom classes (slice s00a53f90) ----
@@ -1006,25 +959,6 @@ struct PlayDtorStub { void Destroy(); };                      // 0xa53b20 __this
 struct Play_a53f90 { void Dolist(unsigned selHash, const char* selName, void* argv); }; // 0xa53e60
 void* Play_GetUpdateManager();                                // 0xa67ce0
 void  AtomsToString(int argc, void* argv, char* buf, unsigned n); // 0xa46bc0
-
-// @ 0x00a53f90
-void play_free(t_play_a53f90* x)
-{
-    PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
-    if (x->pUpdateCallback)
-        mgr->RemoveCallback(x->pUpdateCallback);
-    ((PlayDtorStub*)&x->play)->Destroy();
-}
-
-// @ 0x00a53fc0
-void play_anything(t_play_a53f90* x, uint32_t selHash, const char* selName, int argc, void* argv)
-{
-    char buf[1000];
-    if (argc == 1)
-        ((Play_a53f90*)((char*)x + 0x28))->Dolist(selHash, selName, argv);
-    else
-        AtomsToString(argc, argv, buf, 1000);
-}
 
 struct FAtomConnect {
     FAtomConnect* mpNext;    // +0x00
@@ -2250,7 +2184,6 @@ Pair* CollTable::EraseNode(CollNode* key, CollNode** bucket, Pair* out)
     return out;
 }
 
-
 // @ 0x00a586d0
 __declspec(noinline) void CollRecv::FUN_00a586d0(Atom key)
 {
@@ -2854,29 +2787,6 @@ extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const cha
 extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);  // inlet_new, 0xa49740
 extern void* spMetroClass;                                                     // 0x16757f4
 
-// @ 0x00a5f470
-void* metro_new(float f)
-{
-    char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
-    if (x) {
-        *(int*)(x + 0x30) = 0;
-        *(void**)(x + 0x28) = FUN_00a49080(x, (void*)FUN_00a5f300);
-        ::t_symbol_s52080 sym;
-        ::t_symbol_s52080* s = FUN_00a675f0(&sym, "bang");
-        EA::Audio::Eapd::outlet_new(x, *s);
-        ::t_symbol_s52080 sym2;
-        ::t_symbol_s52080* s2 = FUN_00a675f0(&sym2, "ft1");
-        ::t_symbol_s52080* s3 = FUN_00a675f0(&sym, "float");
-        FUN_00a49740(x, x, *s3, *s2);
-        float t = f;
-        if (1.0f > f)
-            t = 1.0f;
-        if (!FUN_00a491d0(*(void**)(x + 0x28)))
-            *(float*)(x + 0x2c) = t;
-    }
-    return x;
-}
-
 // ---- timer start (slice s00a5fbf0) ----
 extern "C" double __cdecl FUN_00a49210();   // 0x00a49210
 struct TimedItem_s00a5fbf0 {
@@ -2885,9 +2795,3 @@ struct TimedItem_s00a5fbf0 {
     char   mHasTime;   // +0x30
 };
 
-// @ 0x00a5fbf0
-extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
-{
-    if (!p->mHasTime)
-        p->mTime = FUN_00a49210();
-}

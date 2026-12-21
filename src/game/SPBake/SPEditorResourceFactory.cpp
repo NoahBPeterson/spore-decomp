@@ -19,6 +19,19 @@ typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
 #include "Spui/SPUIHelpers.h"
+#include "cSPVector3.h"
+#include "cSPMatrix3.h"
+#include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "EA/RefCountTemplate.h"
+#include <new>
+#include "EA/ResourceMan/Key.h"
+#include "SP/cISPEditorNameProvider.h"
+#include "SP/cSPEditorBlock.h"
+#include "SP/cSPEditorModel.h"
+#include "SP/cSPEditorPhysicsWorld.h"
+#include "cSPBoundingBox.h"
+#include "cSPColorRGB.h"
 struct IObj;
 void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -924,6 +937,98 @@ void VecBase::Resize1d8(unsigned int n)
     return;
 }
 
+// Declarations the functions below use (from _at_004a0000.cpp).
+// ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
+extern "C" int __cdecl FUN_0042dee0(...);
+
+struct C_004afd00 { void FUN_004afd00(unsigned int); };
+
+struct C_004b00a0 { void FUN_004b00a0(unsigned int); };
+
+struct C_004b0140 { int FUN_004b0140(); };
+
+struct C_004b0180 { void FUN_004b0180(unsigned int); };
+
+extern "C" void __cdecl FUN_004b03f0(...);
+
+extern "C" void __cdecl FUN_00f47380(...);
+
+struct Fr0_004afdd0 {
+    int v_l652;
+    int v_l648;
+    int v_l644;
+    int dead0[152];
+    int v_l32;
+    int v_l28;
+    int v_l24[5];
+};
+
+struct D_004afdd0 { void FUN_004afdd0(int a4); };
+
+// ---- items of slice s004afdd0 end
+
+// ---- items of slice s004aff80 begin (lifted, byte-exact) ----
+struct C_00409c00 { void FUN_00409c00(); };
+
+struct C_004b0490 { int FUN_004b0490(unsigned int, unsigned int); };
+
+struct C_004b1800 { int FUN_004b1800(unsigned int, unsigned int, unsigned int); };
+
+struct Fr0_004aff80 {
+    int dead0[6];
+    int v_l84;
+    int v_l80;
+    int dead1[12];
+    int v_l28[6];
+};
+
+struct D_004aff80 { void FUN_004aff80(int a4); };
+
+// @ 0x004afdd0
+void D_004afdd0::FUN_004afdd0(int a4)
+{
+    Fr0_004afdd0 fb;
+    if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+        if ((unsigned int)a4 < (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+            ((C_004afd00*)(int)this)->FUN_004afd00((unsigned int)a4);
+        }
+        ((C_004b00a0*)(int)&fb.v_l24)->FUN_004b00a0((unsigned int)(int)this);
+        ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
+        ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
+    } else {
+        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
+        fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
+        fb.v_l648 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l648 != 0) {
+            if ((int)*(int*)((char*)fb.v_l648 - 4) != 0) {
+                fb.v_l644 = fb.v_l648;
+                FUN_00f47380((unsigned int)fb.v_l644);
+            }
+        }
+        fb.v_l28 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472);
+        *(int*)(char*)(int)this = fb.v_l32;
+        *(int*)((char*)(int)this + 4) = fb.v_l28 * 472 + fb.v_l32;
+        *(int*)((char*)(int)this + 8) = (int)(int)(a4 * 472 + (int)*(int*)(char*)(int)this);
+    }
+    return;
+}
+
+// @ 0x004aff80
+void D_004aff80::FUN_004aff80(int a4)
+{
+    Fr0_004aff80 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24)) {
+        ((C_00409c00*)(int)&fb.v_l28)->FUN_00409c00();
+        fb.v_l84 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24));
+        fb.v_l80 = (int)(int)*(int*)((char*)(int)this + 4);
+        ((C_004b1800*)(int)this)->FUN_004b1800((unsigned int)fb.v_l80, (unsigned int)fb.v_l84, (unsigned int)(int)&fb.v_l28);
+    } else {
+        ((C_004b0490*)(int)this)->FUN_004b0490((unsigned int)(int)(a4 * 24 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+    }
+    return;
+}
+
 // @ 0x004b0040
 EditorBlock* EditorBlock::Init8()
 {
@@ -1032,6 +1137,45 @@ template <> void vector_s004b_11f0<Big>::DoInsertValues(Big* position, uint32_t 
     }
 }
 }  // namespace eastl
+
+// Declarations the functions below use (from _at_004b2220.cpp).
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct Fr0_004b2220 {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+
+__forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+
+// @ 0x004b2220
+extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
+{
+    Fr0_004b2220 fb;
+    fb.v_l8 = a16;
+    for (; (int)(unsigned char)il2c_cc_ne(a8, a12) != 0; *(int*)&a8 = a8 + 4, fb.v_l8 = fb.v_l8 + 4) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            fb.v_l20 = a8;
+            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l20;
+            if ((int)*(int*)(char*)fb.v_l12 != 0) {
+                ((il2c_vc0*)(int)*(int*)(char*)fb.v_l12)->s1();
+            }
+            fb.v_l24 = fb.v_l12;
+        } else {
+            fb.v_l24 = 0;
+        }
+    }
+    *(int*)(char*)a4 = fb.v_l8;
+    return a4;
+}
 
 // @ 0x004bc030
 FactoryObject* FactoryObject::Destroy(uint32_t param_2)

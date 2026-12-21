@@ -1,12 +1,4 @@
 # source  symbol  va  flags
-../src/game/RenderWare/_at_01200000.cpp  ?SetFloatValue@@YAHPAMM@Z  01200830  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?CopyDword@@YAXPAIPBI@Z  01200850  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?CopyVec4@@YAHPAU__m128@@PBU1@@Z  01200860  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?CopyVec4Void@@YAXPAU__m128@@PBU1@@Z  01200880  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?Rebase3@@YAXPAURel3@@PAX@Z  012008b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?Finish@FixupHolder@@QAEXXZ  01200940  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?FixupToPointers@@YAXPAUFixup4@@HPAUArenaCtx@@@Z  012009c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?InitFixup4@@YAHPAUFixup4@@PAUArenaCtx@@@Z  01200a10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?FixupCallback@@YAHHPAUFixup4@@@Z  01200f80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseOneReversed@@YAPAUBase20Ctx@@PAHPAU1@@Z  01200fb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseDeltaFrom@@YAXPAH0@Z  01200fd0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

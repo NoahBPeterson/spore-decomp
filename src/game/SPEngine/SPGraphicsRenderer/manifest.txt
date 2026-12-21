@@ -33,3 +33,5 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SubRender@RendererImpl@@QAEXHHHPAXDI@Z  0075dff0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CreateRenderNode_0075e750@@YGPAURenderNode_0075e750@@ABURenderValue_0075e750@@@Z  0075e750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?UninitCopyRefs_0075ef80@@YA?AU?$RefElementIter_0075ef80@URefElement_0075ef80@@@@U?$RefElementIter_0075ef80@$$CBURefElement_0075ef80@@@@0U1@@Z  0075ef80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?FUN_0075f020@@YAXXZ  0075f020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?erase_thunk@RenderJobList@@QAEPAXPAX@Z  0075f7d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

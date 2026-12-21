@@ -7,6 +7,24 @@
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "game/types.h"
 #include <intrin.h>
+#include "assign_vector.h"
+#include "SP/cString.h"
+#include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
+#include <ctype.h>    // tolower
+#include "EA/Variant.h"
+#include "SP/cCommandParameterSet.h"
+#include "SP/cCommandServer.h"
+#include "SP/cMessageCommandDispatcher.h"
+#include "SP/cStringCommandGenerator.h"
+#include <wchar.h>
+#include <string.h>
+#include <new>
+#include "SP/cJob.h"
+#include "SP/JobCondition.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/IO/StreamAdapter.h"
+#include "eastl/string.h"
+#include "SP/SPUILayoutHelpers.h"
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
     void* InsertParam(unsigned int*);  // 0x00a66070
 };
@@ -799,6 +817,264 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
     }
     mnElementCount -= 1;
     return pOut;
+}
+
+// Declarations the functions below use (from _at_00680000.cpp).
+// unnamed retail callees and globals (address in the comment)
+extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
+
+extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
+
+extern "C" void  __cdecl RangeInitialize(void* s, int n);
+
+extern "C" void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+
+extern "C" void EAFree(void* p) throw();
+
+extern "C" void* GetManager_s0068_4ee0();
+
+struct Variant_s0068_4ee0 { void Destruct(int); };
+
+struct IResManager_s0068_4ee0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+  virtual void v30(); virtual void v34();
+  virtual int v38(void* out, const void* key, int mode);
+  virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void v4C(); virtual void v50(); virtual void v54();
+  virtual int v58(void* arg);
+};
+
+struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
+
+struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
+
+struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; bool mbInserted; };
+
+struct HashAllocator { void CheckRehash(RehashInfo_s0068_4ee0*, unsigned, unsigned, int); };
+
+struct HashTable {
+  void* mpUnk0; HashNode** mpBuckets; unsigned mBucketCount; unsigned mCount; HashAllocator mAlloc;
+  HashInsertResult* findOrInsert(HashInsertResult* out, const unsigned int* key, int unused);
+  void Rehash(unsigned newBucketCount);                          // 0x00685660
+};
+
+struct WideName {
+  wchar_t *mpBegin, *mpEnd, *mpCapacity;
+  unsigned mAllocator;
+  WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) EAFree(mpBegin); }
+  void AllocateSelf(unsigned n);                                  // 0x00429760
+  static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
+    MemcpyT(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
+    return dest + (last - first);
+  }
+  void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const unsigned n = (unsigned)(last - first);
+    AllocateSelf(n + 1);
+    mpEnd = UninitializedCopy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+
+struct NamePair {
+  bool mbFlag; unsigned mId; WideName mName; WideName mOther;
+  NamePair(const NamePair& x);
+};
+
+struct VariantVecStorage {
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  ~VariantVecStorage() { if (mpBegin != 0) EAFree(mpBegin); }
+};
+
+struct VariantVec : VariantVecStorage {
+  void DestroyValues(char* first, char* last);                   // 0x00685a30
+  ~VariantVec();
+};
+
+// s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
+struct WStr_s0068_60e0 {
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
+  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
+    if (&x != this) assign(x.mpBegin, x.mpEnd);
+    return *this;
+  }
+};
+
+struct Elem {
+  uint8_t flag; uint8_t pad[3]; uint32_t f4;
+  WStr_s0068_60e0 a; WStr_s0068_60e0 b;
+  __forceinline Elem& operator=(const Elem& x) {
+    flag = x.flag; f4 = x.f4; a = x.a; b = x.b;
+    return *this;
+  }
+};
+
+// ---- items of slice s00682f40 end
+
+// ---- items of slice s0067fab0 begin (0x48-byte cheat record copy/serialize helpers)
+void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+
+// @ 0x00685a30
+void __stdcall FUN_00685a30(char* first, char* last) {
+  for (; first < last; first += 0x18) {
+    if ((*(unsigned char*)(first + 0x14) & 4) != 0) {
+      ((Variant_s0068_4ee0*)(first + 4))->Destruct(0);
+    }
+  }
+}
+
+// @ 0x00685a60
+NamePair::NamePair(const NamePair& x) : mbFlag(x.mbFlag), mId(x.mId), mName(x.mName), mOther(x.mOther)
+{
+}
+
+// @ 0x00685cd0
+char* FUN_00685cd0(char* first, char* last, char* out) {
+  while (first != last) {
+    int v1 = *(int*)(first + 0x18);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    int v2 = *(int*)(first + 8);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+    first += 0x28;
+    out += 0x28;
+  }
+  return out;
+}
+
+// @ 0x00685d40
+int FUN_00685d40(void** param) {
+  IResManager_s0068_4ee0* mgr = (IResManager_s0068_4ee0*)GetManager_s0068_4ee0();
+  if (mgr == 0)
+    return 0;
+  int result = mgr->v58(param);
+  if (result != 0)
+    return result;
+
+  struct RecordName { void* mpBegin; void* mpEnd; void* mpCapacity; } out;
+  out.mpBegin = 0;
+  out.mpEnd = 0;
+  out.mpCapacity = 0;
+
+  struct LookupKeyWide { void* mpType; const void* mpBegin; const void* mpEnd; } keyName;
+  keyName.mpType = (void*)0x13f662c;
+  keyName.mpBegin = param[1];
+  keyName.mpEnd = param[2];
+
+  if (mgr->v38(&out, &keyName, 0) != 0) {
+    result = mgr->v58(out.mpBegin);
+    keyName.mpType = (void*)0x13eb394;
+    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+      EAFree(out.mpBegin);
+    return result;
+  }
+
+  struct LookupKeyId { void* mpType; void* mValue; } keyId;
+  keyId.mpType = (void*)0x1402ee0;
+  keyId.mValue = param[2];
+
+  if (mgr->v38(&out, &keyId, 0) != 0) {
+    result = mgr->v58(out.mpBegin);
+    keyId.mpType = (void*)0x13eb394;
+    keyName.mpType = (void*)0x13eb394;
+    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+      EAFree(out.mpBegin);
+    return result;
+  }
+
+  keyId.mpType = (void*)0x13eb394;
+  keyName.mpType = (void*)0x13eb394;
+  if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+    EAFree(out.mpBegin);
+  return 0;
+}
+
+// @ 0x00685ed0
+VariantVec::~VariantVec() {
+  DestroyValues(mpBegin, mpEnd);
+}
+
+// @ 0x00685f90
+HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned int* key, int unused) {
+  (void)unused;
+  unsigned int k = key[0];
+  unsigned int hash = k % mBucketCount;
+  HashNode** slot = &mpBuckets[hash];
+  HashNode* node = *slot;
+  while (node != 0) {
+    if (k == node->mKey[0]) {
+      out->mpNode = node;
+      out->mbInserted = 0;
+      out->mpSlot = slot;
+      return out;
+    }
+    node = node->mpNext;
+  }
+
+  RehashInfo_s0068_4ee0 info;
+  mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
+
+  HashNode* pNew = (HashNode*)EAAlloc(
+      0x10, "App", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+      0xd1);
+  if (pNew != 0) {
+    pNew->mKey[0] = key[0];
+    pNew->mKey[1] = key[1];
+    pNew->mKey[2] = key[2];
+  }
+  pNew->mpNext = 0;
+  if (info.mbRehashed != 0) {
+    unsigned int newCount = info.mNewBucketCount;
+    hash = k % newCount;
+    Rehash(newCount);
+  }
+
+  pNew->mpNext = mpBuckets[hash];
+  mpBuckets[hash] = pNew;
+  mCount += 1;
+  out->mpNode = pNew;
+  out->mpSlot = &mpBuckets[hash];
+  out->mbInserted = 1;
+  return out;
+}
+
+// @ 0x00686080
+void __stdcall FUN_00686080(char* first, char* last) {
+  for (; first < last; first += 0x28) {
+    int v1 = *(int*)(first + 0x18);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    int v2 = *(int*)(first + 8);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+  }
+}
+
+// @ 0x006860e0
+Elem* CopyElems(Elem* first, Elem* last, Elem* dst) {
+    if (first != last) {
+        do {
+            *dst = *first;
+            ++dst;
+            ++first;
+        } while (first != last);
+        return dst;
+    }
+    return dst;
+}
+
+// @ 0x00686150
+Elem* CopyBackElems(Elem* first, Elem* last, Elem* dstLast) {
+    if (last != first) {
+        do {
+            --last;
+            --dstLast;
+            *dstLast = *last;
+        } while (last != first);
+        return dstLast;
+    }
+    return dstLast;
 }
 
 // @ 0x006861d0

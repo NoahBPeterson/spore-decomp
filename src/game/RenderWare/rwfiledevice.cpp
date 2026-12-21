@@ -7,6 +7,8 @@ extern "C" char g_14529a8[];
 
 #include <string.h>
 #include "types.h"
+#include <intrin.h>
+#include <stddef.h>
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -393,6 +395,66 @@ void __fastcall filesys_reset(void* self)
     cwd[0] = 0;
     ArenaPathHolder_Split(cwd);
 }
+
+// Declarations the functions below use (from _at_011e0000.cpp).
+// The allocator's free request: zero-initialised, then the object to free is set.
+struct RwFsFreeRequest_11e5d30 {
+    void* mpObject;
+    u32   mArg1;
+    u32   mArg2;
+    u32   mArg3;
+};
+
+struct RwFsAllocator_11e5d30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
+    void FreeObject(void* object)
+    {
+        RwFsFreeRequest_11e5d30 request;
+        memset(&request, 0, sizeof(request));
+        request.mpObject = object;
+        Free(&request);
+    }
+};
+
+// @ 0x011e5cd0
+void* filesys_create(void* desc)
+{
+    g_rwFsAllocator = ld32(desc, 4);
+    u32* raw = (u32*)StreamImpl_new(0x30);
+    void* out = 0;
+    if (raw) {
+        raw[0] = 0;
+        raw[1] = 0;
+        raw[2] = 0;
+        raw[4] = 0;
+        raw[5] = 0;
+        raw[3] = 0xffffffffu;
+        raw[6] = ld32(desc, 0xc);
+        raw[7] = ld32(desc, 8);
+        raw[8] = 0;
+        raw[9] = ld32(desc, 0);
+        raw[10] = 0;
+        out = raw;
+    }
+    g_rwFsStream = (u32)out;
+    filesys_reset(out);
+    return (void*)g_rwFsStream;
+}
+
+// @ 0x011e5d30
+void filesys_destroy(void)
+{
+    u32 inst = g_rwFsStream;
+    if (g_rwFsStream != 0) {
+        filesys_init((void*)g_rwFsStream);
+        ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject((void*)inst);
+    }
+    g_rwFsStream = 0;
+    g_rwFsAllocator = 0;
+}
+
 // ===========================================================================
 // 0x011e5d80 -- rw::core::filesys::DeviceDriver::DeviceDriver
 // ===========================================================================

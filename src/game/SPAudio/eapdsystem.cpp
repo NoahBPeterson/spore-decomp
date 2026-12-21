@@ -6,6 +6,14 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "vector_copy.h"
+#include "assign_vector_range.h"
+#include "eastl/memory.h"
+#include "types.h"
+#include <stdio.h>
 struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
     void* GetCaptured();  // 0x006c10e0
 };
@@ -802,6 +810,31 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
     }
 }
 
+// Declarations the functions below use (from _at_00a50000.cpp).
+// ---- GroupHelp::Init (slice s00a52080) ----
+struct GroupHelp { int v0, v1, v2, dummy, v10, v14;
+  void* __thiscall Init(int b);
+};
+
+// ---- tail-call thunks ----
+extern void RW_0xa531b0();
+
+void FUN_00a538e0();
+
+// @ 0x00a52f70
+void* __thiscall GroupHelp::Init(int b)
+{
+  extern const char g_1454fac[];  // Group helper table
+  const int value = *(int*)(b + 4);
+  v0 = 0;
+  v1 = 0;
+  v2 = 0;
+  dummy = (int)g_1454fac;
+  v10 = value;
+  v14 = (int)"EAPd/Group";
+  return this;
+}
+
 // @ 0x00a52fa0
 void __thiscall PairVec::Resize(unsigned n)
 {
@@ -1000,6 +1033,12 @@ NOINLINE Play::~Play()
     UpdatePlaying();
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a53350
+void FUN_00a53350() { RW_0xa531b0(); }
+
+// @ 0x00a53b10
+void FUN_00a53b10() { FUN_00a538e0(); }
 
 // @ 0x00a67810
 SymbolManager::SymbolManager()
@@ -1445,6 +1484,13 @@ NOINLINE InputHashtable::~InputHashtable()
         }
     }
 }
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a68880 ----------------------------------------------------
+extern void RW_a687f0();
+
+// @ 0x00a68880
+void FUN_00a68880() { RW_a687f0(); }
 
 // @ 0x00a68890
 NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)

@@ -65,3 +65,6 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Init@cVarListSerializer@SP@@QAEXPBXPAUcDataSerializerGeneric@2@I@Z  00692880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ??1Binder_00693900@@UAE@XZ  00693900  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ??0SaveRecord_006940d0@@QAE@ABU0@@Z  006940d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?IsReady@cSerializerStatus@@QBE_NXZ  00692800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Dispatch@cSerializerDispatcher@@QAEEPAX0@Z  00692820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Resolve@cSerializerLazy@@QAE_NXZ  00692850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

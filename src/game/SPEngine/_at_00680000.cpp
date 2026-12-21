@@ -3747,166 +3747,6 @@ void __fastcall FUN_00685980(void* pList) {
   }
 }
 
-// @ 0x00685a30
-void __stdcall FUN_00685a30(char* first, char* last) {
-  for (; first < last; first += 0x18) {
-    if ((*(unsigned char*)(first + 0x14) & 4) != 0) {
-      ((Variant_s0068_4ee0*)(first + 4))->Destruct(0);
-    }
-  }
-}
-
-// @ 0x00685a60
-NamePair::NamePair(const NamePair& x) : mbFlag(x.mbFlag), mId(x.mId), mName(x.mName), mOther(x.mOther)
-{
-}
-
-// @ 0x00685cd0
-char* FUN_00685cd0(char* first, char* last, char* out) {
-  while (first != last) {
-    int v1 = *(int*)(first + 0x18);
-    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
-    int v2 = *(int*)(first + 8);
-    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
-    first += 0x28;
-    out += 0x28;
-  }
-  return out;
-}
-
-// @ 0x00685d40
-int FUN_00685d40(void** param) {
-  IResManager_s0068_4ee0* mgr = (IResManager_s0068_4ee0*)GetManager_s0068_4ee0();
-  if (mgr == 0)
-    return 0;
-  int result = mgr->v58(param);
-  if (result != 0)
-    return result;
-
-  struct RecordName { void* mpBegin; void* mpEnd; void* mpCapacity; } out;
-  out.mpBegin = 0;
-  out.mpEnd = 0;
-  out.mpCapacity = 0;
-
-  struct LookupKeyWide { void* mpType; const void* mpBegin; const void* mpEnd; } keyName;
-  keyName.mpType = (void*)0x13f662c;
-  keyName.mpBegin = param[1];
-  keyName.mpEnd = param[2];
-
-  if (mgr->v38(&out, &keyName, 0) != 0) {
-    result = mgr->v58(out.mpBegin);
-    keyName.mpType = (void*)0x13eb394;
-    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-      EAFree(out.mpBegin);
-    return result;
-  }
-
-  struct LookupKeyId { void* mpType; void* mValue; } keyId;
-  keyId.mpType = (void*)0x1402ee0;
-  keyId.mValue = param[2];
-
-  if (mgr->v38(&out, &keyId, 0) != 0) {
-    result = mgr->v58(out.mpBegin);
-    keyId.mpType = (void*)0x13eb394;
-    keyName.mpType = (void*)0x13eb394;
-    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-      EAFree(out.mpBegin);
-    return result;
-  }
-
-  keyId.mpType = (void*)0x13eb394;
-  keyName.mpType = (void*)0x13eb394;
-  if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-    EAFree(out.mpBegin);
-  return 0;
-}
-
-// @ 0x00685ed0
-VariantVec::~VariantVec() {
-  DestroyValues(mpBegin, mpEnd);
-}
-
-// @ 0x00685f90
-HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned int* key, int unused) {
-  (void)unused;
-  unsigned int k = key[0];
-  unsigned int hash = k % mBucketCount;
-  HashNode** slot = &mpBuckets[hash];
-  HashNode* node = *slot;
-  while (node != 0) {
-    if (k == node->mKey[0]) {
-      out->mpNode = node;
-      out->mbInserted = 0;
-      out->mpSlot = slot;
-      return out;
-    }
-    node = node->mpNext;
-  }
-
-  RehashInfo_s0068_4ee0 info;
-  mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
-
-  HashNode* pNew = (HashNode*)EAAlloc(
-      0x10, "App", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1);
-  if (pNew != 0) {
-    pNew->mKey[0] = key[0];
-    pNew->mKey[1] = key[1];
-    pNew->mKey[2] = key[2];
-  }
-  pNew->mpNext = 0;
-  if (info.mbRehashed != 0) {
-    unsigned int newCount = info.mNewBucketCount;
-    hash = k % newCount;
-    Rehash(newCount);
-  }
-
-  pNew->mpNext = mpBuckets[hash];
-  mpBuckets[hash] = pNew;
-  mCount += 1;
-  out->mpNode = pNew;
-  out->mpSlot = &mpBuckets[hash];
-  out->mbInserted = 1;
-  return out;
-}
-
-// @ 0x00686080
-void __stdcall FUN_00686080(char* first, char* last) {
-  for (; first < last; first += 0x28) {
-    int v1 = *(int*)(first + 0x18);
-    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
-    int v2 = *(int*)(first + 8);
-    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
-  }
-}
-
-// @ 0x006860e0
-Elem* CopyElems(Elem* first, Elem* last, Elem* dst) {
-    if (first != last) {
-        do {
-            *dst = *first;
-            ++dst;
-            ++first;
-        } while (first != last);
-        return dst;
-    }
-    return dst;
-}
-
-// @ 0x00686150
-Elem* CopyBackElems(Elem* first, Elem* last, Elem* dstLast) {
-    if (last != first) {
-        do {
-            --last;
-            --dstLast;
-            *dstLast = *last;
-        } while (last != first);
-        return dstLast;
-    }
-    return dstLast;
-}
-
 // @ 0x00686240
 extern void RW_0x685ed0();
 void FUN_00686240() { RW_0x685ed0(); }
@@ -3930,33 +3770,6 @@ void FillElems(Elem* first, Elem* last, const Elem& value) {
             *first = value;
             ++first;
         } while (first != last);
-    }
-}
-
-// @ 0x00687a00
-extern "C" void Thunk_687a00(int n, uint32_t* base)
-{
-    ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
-}
-
-// @ 0x00687a20
-extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
-{
-    uint32_t off = 0;
-    for (int i = 0; i <= g_count; ++i) {
-        char* e = g_array + off;
-        uint32_t* p = v1->e;
-        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-            v0->push_back(e + 0x18);
-            if (p < v1->c) {
-                v1->e = p + 1;
-                if (p) *p = *(uint32_t*)(e + 4);
-            } else {
-                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
-            }
-        }
-        off += 0x28;
     }
 }
 
@@ -3997,7 +3810,6 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
     }
   }
 }
-
 
 // @ 0x00688700
 PairUW::PairUW(const PairUW& o) : key(o.key), str(o.str) {}

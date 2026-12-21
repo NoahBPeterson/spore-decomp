@@ -51,21 +51,3 @@ struct KeyLess24 {
     inline bool operator()(const Rec24& a, const uint32_t& b) const { return a.key < b; }
 };
 
-// @ 0x004c0600
-extern "C" uint32_t* FUN_004c0600(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...) {
-    // eastl::lower_bound over 0x18-byte records keyed by their first dword
-    int d = (int)((Rec24*)end - (Rec24*)begin);
-    while (d > 0) {
-        Rec24* i = (Rec24*)begin;
-        int d2 = d >> 1;
-        KeyLess24 compare;
-        i += d2;
-        if (compare(*i, *key)) {
-            begin = (uint32_t*)++i;
-            d -= d2 + 1;
-        } else {
-            d = d2;
-        }
-    }
-    return begin;
-}

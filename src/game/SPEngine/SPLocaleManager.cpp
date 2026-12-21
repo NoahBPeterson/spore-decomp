@@ -14,6 +14,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+#include "SP/cLocalInputState.h"
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
@@ -538,6 +539,15 @@ inline LocaleNodeListD::LocaleNodeListD(void* alloc)
     mAlloc = alloc;
     mNext = this;
     mPrev = this;
+}
+
+// Declarations the functions below use (from _at_00690000.cpp).
+void RW_0x695dc0();
+
+// @ 0x00695e70
+void FUN_00695e70()
+{
+    RW_0x695dc0();
 }
 
 // @ 0x00695e80

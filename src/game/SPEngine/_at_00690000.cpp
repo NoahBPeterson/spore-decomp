@@ -174,34 +174,6 @@ double ReadDouble(const char* s)
     return strtod(s, &end);
 }
 
-// @ 0x00692800
-bool cSerializerStatus::IsReady() const
-{ return mCount != 0 && mReady != 0; }
-
-// @ 0x00692820
-unsigned char cSerializerDispatcher::Dispatch(void* a, void* b)
-{
-    if (mpCallback != 0 && mpGetContext != 0) {
-        void* ctx = mpGetContext(this);
-        return (unsigned char)mpCallback(a, b, ctx);
-    }
-    return 0;
-}
-
-// @ 0x00692850
-bool cSerializerLazy::Resolve()
-{
-    if (!mbDone) {
-        void* p = (void*)FUN_00920090();
-        if (p) {
-            void* q = (void*)FUN_00920090();
-            bool r = ((bool(__thiscall*)(void*, cSerializerLazy*, void*))VFN(q, 4))(q, this, mpContext);
-            mbDone = r;
-        }
-    }
-    return mbDone;
-}
-
 // @ 0x00695c30
 extern "C" bool __fastcall FUN_00695c30(void* self)
 {
@@ -220,12 +192,6 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
     return true;
 }
 
-// @ 0x00695e70
-void FUN_00695e70()
-{
-    RW_0x695dc0();
-}
-
 // @ 0x00697960
 extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
 {
@@ -242,7 +208,6 @@ void SP::cLocalInputState_s00697b40::AddScrollDelta(int delta, int b, int c, int
     (void)d;
     mState.mMouseWheelDelta += (unsigned int)delta;
 }
-
 
 // @ 0x00697b70
 SP::MutexLock::~MutexLock()

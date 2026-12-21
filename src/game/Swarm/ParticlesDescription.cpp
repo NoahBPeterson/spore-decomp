@@ -22,6 +22,7 @@ static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_se
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+#include "types.h"
 struct Vec28 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     Vec28* Construct(int, int);  // 0x00a05830
 };
@@ -3120,3 +3121,30 @@ void cParticleEffectCommand::Execute(EA::ArgScript::cArguments& args)
 }
 
 }  // namespace
+
+// Declarations the functions below use (from _at_00aa83b0.cpp).
+struct NodeIter10 {
+    int* p;
+    NodeIter10(int* q) : p(q) {}
+};
+
+// Declarations the functions below use (from _at_00aa7470_b.cpp).
+extern int         DAT_015655dc[];
+
+// @ 0x00aa7fa0
+extern "C" void __cdecl FUN_00aa7fa0(int index, int value) throw(...)
+{
+    DAT_015655dc[index] = value;
+}
+
+// @ 0x00aa8ea0
+NodeIter10 __stdcall FUN_00aa8ea0(NodeIter10 param_2)
+{
+    int* prev = (int*)param_2.p[1];
+    int* next = (int*)*param_2.p;
+    *prev = (int)next;
+    next[1] = (int)prev;
+    *param_2.p = 0;
+    param_2.p[1] = 0;
+    return NodeIter10(next);
+}

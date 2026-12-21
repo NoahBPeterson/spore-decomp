@@ -2513,18 +2513,6 @@ struct t_object_ { char pad[0x2c]; t_outlet_* mpOutlet; };
 extern "C" int g_167545c;       // 0x0167545c gOutletCount
 extern "C" void __cdecl FUN_00a49570(void* to, float f);   // 0x00a49570 outlet_float
 
-// @ 0x00a616c0
-extern "C" void __cdecl FUN_00a616c0(t_object_* x, float f)
-{
-    t_outlet_* o = x->mpOutlet;
-    if (++g_167545c < 1000) {
-        for (t_outconnect_* oc = o->o_connections; oc; oc = oc->oc_next) {
-            FUN_00a49570(oc->oc_to, f);
-        }
-    }
-    --g_167545c;
-}
-
 // ---- shared declarations: slice s00a62ec0 (instance_new) ----------------
 namespace EA { namespace Audio { namespace Eapd {
 extern t_class* gpInstanceClass;   // 0x01675860
@@ -2582,8 +2570,6 @@ void FUN_00a674d0() { RW_0xa672e0(); }
 
 // ---- slice s00a68880 ----------------------------------------------------
 extern void RW_a687f0();
-// @ 0x00a68880
-void FUN_00a68880() { RW_a687f0(); }
 
 // ---- slice s00a68140 ----------------------------------------------------
 class RefObj { public: virtual void ScalarDtor(int flag); int mnRefCount; };

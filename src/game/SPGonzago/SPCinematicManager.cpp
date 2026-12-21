@@ -37,6 +37,7 @@
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/StrWriter.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString;
 struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
@@ -399,6 +400,34 @@ WStr::WStr(const wchar_t* s, int unused)
     const wchar_t* p = s;
     while (*p) ++p;
     ((WString*)this)->AllocateSelf(s, s + (p - s));
+}
+
+// Declarations the functions below use (from _at_00410000.cpp).
+struct WStr_s0041dfc0 {
+    const wchar_t* mBegin;
+    const wchar_t* mEnd;
+    uint32_t mCap;
+    WStr_s0041dfc0(const wchar_t* s, int unused);
+    void Assign(const wchar_t* b, const wchar_t* e);        // 0x00423820
+    int rfind(wchar_t c, uint32_t pos);
+    void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
+};
+
+const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_t c);
+
+// @ 0x0041dfc0
+int WStr_s0041dfc0::rfind(wchar_t c, uint32_t pos)
+{
+    uint32_t n = mEnd - mBegin;
+    if (n) {
+        uint32_t last = n - 1;
+        const uint32_t* m = (pos < last) ? &pos : &last;
+        const wchar_t* p = mBegin + (*m + 1);
+        const wchar_t* res = FindLast(p, mBegin, c);
+        if (res != mBegin)
+            return (res - 1) - mBegin;
+    }
+    return -1;
 }
 
 // @ 0x0041e050

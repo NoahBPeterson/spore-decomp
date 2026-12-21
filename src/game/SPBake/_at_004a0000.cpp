@@ -1212,35 +1212,6 @@ struct Fr0_004afdd0 {
 #pragma pack(pop)
 
 struct D_004afdd0 { void FUN_004afdd0(int a4); };
-// @ 0x004afdd0
-void D_004afdd0::FUN_004afdd0(int a4)
-{
-    Fr0_004afdd0 fb;
-    if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
-        if ((unsigned int)a4 < (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
-            ((C_004afd00*)(int)this)->FUN_004afd00((unsigned int)a4);
-        }
-        ((C_004b00a0*)(int)&fb.v_l24)->FUN_004b00a0((unsigned int)(int)this);
-        ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
-        ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
-    } else {
-        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
-        FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
-        fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
-        fb.v_l648 = (int)(int)*(int*)(char*)(int)this;
-        if (fb.v_l648 != 0) {
-            if ((int)*(int*)((char*)fb.v_l648 - 4) != 0) {
-                fb.v_l644 = fb.v_l648;
-                FUN_00f47380((unsigned int)fb.v_l644);
-            }
-        }
-        fb.v_l28 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472);
-        *(int*)(char*)(int)this = fb.v_l32;
-        *(int*)((char*)(int)this + 4) = fb.v_l28 * 472 + fb.v_l32;
-        *(int*)((char*)(int)this + 8) = (int)(int)(a4 * 472 + (int)*(int*)(char*)(int)this);
-    }
-    return;
-}
 // ---- items of slice s004afdd0 end
 
 // ---- items of slice s004aff80 begin (lifted, byte-exact) ----
@@ -1258,18 +1229,4 @@ struct Fr0_004aff80 {
 #pragma pack(pop)
 
 struct D_004aff80 { void FUN_004aff80(int a4); };
-// @ 0x004aff80
-void D_004aff80::FUN_004aff80(int a4)
-{
-    Fr0_004aff80 fb;
-    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24)) {
-        ((C_00409c00*)(int)&fb.v_l28)->FUN_00409c00();
-        fb.v_l84 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24));
-        fb.v_l80 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004b1800*)(int)this)->FUN_004b1800((unsigned int)fb.v_l80, (unsigned int)fb.v_l84, (unsigned int)(int)&fb.v_l28);
-    } else {
-        ((C_004b0490*)(int)this)->FUN_004b0490((unsigned int)(int)(a4 * 24 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
-    }
-    return;
-}
 // ---- items of slice s004aff80 end

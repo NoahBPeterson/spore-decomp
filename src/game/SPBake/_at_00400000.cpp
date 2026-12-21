@@ -242,13 +242,6 @@ struct PropertyRecord_s00401b80 {
     PropertyRecord_s00401b80(const PropertyRecord_s00401b80& other);
 };
 
-// @ 0x00401b80
-PropertyRecord_s00401b80::PropertyRecord_s00401b80(const PropertyRecord_s00401b80& other)
-    : mID(other.mID), mValue(other.mValue), mType(other.mType), mFlags(other.mFlags),
-      mpObject(other.mpObject)
-{
-}
-
 struct ResourceKey_s00401e40 {
     uint32_t instanceID;
     uint32_t typeID;
@@ -273,12 +266,6 @@ struct ResourceKeyAbility_s00401e40 : AbilityBase_s00401e40 {
     ResourceKeyAbility_s00401e40();
     virtual ~ResourceKeyAbility_s00401e40();
 };
-
-// @ 0x00401e40
-ResourceKeyAbility_s00401e40::ResourceKeyAbility_s00401e40() : mbDirty(false) {}
-
-// @ 0x00401ed0
-ResourceKeyAbility_s00401e40::~ResourceKeyAbility_s00401e40() {}
 
 // Modifier math types (s0040ccb0).
 struct Vector3_s0040cd80 {

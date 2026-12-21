@@ -23,22 +23,6 @@ struct RefVec {
 void  __cdecl UninitCopyRef(void** result, RefObject** first, RefObject** last, RefObject** dest); // 0x00a69490
 void  __cdecl FillRef(RefObject** dest, unsigned n, RefObject** src);       // 0x00a695a0
 
-// @ 0x00a693f0
-void RefVec::DestroyRange(RefObject** first, RefObject** last)
-{
-    for (; first < last; ++first) {
-        RefObject* o = *first;
-        if (o) {
-            int rc = (*(volatile int*)&o->mnRefCount += -1);
-            if (rc == 0) {
-                o->mnRefCount = 1;
-                _ReadWriteBarrier();
-                o->Destroy(1);
-            }
-        }
-    }
-}
-
 struct Ref_a69490 {
     RefObject* p;
     Ref_a69490(const Ref_a69490& o) : p(o.p) { if (p) ++p->mnRefCount; }

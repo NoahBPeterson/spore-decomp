@@ -9,6 +9,8 @@
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "types.h"
+#include "SP/EastlStandIns.h"
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
@@ -942,6 +944,26 @@ extern "C" unsigned char g_01667bac[];
 struct C_00478930 { void FUN_00478930(unsigned int); };
 extern "C" int __cdecl FUN_00938400(...);
 struct D_00475930 { int FUN_00475930(int a4, int a8); };
+
+// Declarations the functions below use (from _at_00475620.cpp).
+// cBonePaletteObj::BoneVec is defined in SPBake/SPEditorExportUtilities.cpp; declare the same
+// nested class here so this definition spells the same decorated name as that caller.
+struct cBonePaletteObj {
+    struct BoneVec {
+        void assign(uint32_t* first, uint32_t* last);  // 0x00475620
+    };
+};
+
+// @ 0x00475620
+void cBonePaletteObj::BoneVec::assign(uint32_t* first, uint32_t* last)
+{
+    unsigned char x, y, z, flag;  // frame layout: flag lands at [ebp-3]
+    // Use z as the tag argument (same as Fwd1 uses z)
+    ((eastl::vector_s004c_f770<eastl::Word32>*)this)->DoAssignFromIterator(
+        (const eastl::Word32*)first, (const eastl::Word32*)last,
+        *(eastl::random_access_iterator_tag*)&z);
+}
+
 // @ 0x00475930
 int D_00475930::FUN_00475930(int a4, int a8)
 {
@@ -1876,6 +1898,52 @@ Elem20* Copy20Range(Elem20* first, Elem20* last, Elem20* dest)
     }
     for (Elem20* q = first, * r = dest; q != last; ++q, ++r) {}
     return d;
+}
+
+// Declarations the functions below use (from _at_0047b3d0.cpp).
+struct Fr0_0047b3d0 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l25;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead3;
+    char dead4;
+    char dead5;
+    unsigned char v_l9;
+    int v_l8;
+};
+
+struct S5 { int m0; int m1; int m2; int m3; int m4; };
+
+// @ 0x0047b3d0
+extern "C" int __cdecl FUN_0047b3d0(int a4, int a8, int a12)
+{
+    Fr0_0047b3d0 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l24 = a12;
+    fb.v_l20 = a4;
+    for (; fb.v_l20 != a8; fb.v_l20 = fb.v_l20 + 20, fb.v_l24 = fb.v_l24 + 20) {
+        fb.v_l16 = fb.v_l24;
+        if (fb.v_l16 != 0) {
+            *(S5*)fb.v_l16 = *(S5*)fb.v_l20;
+            fb.v_l40 = fb.v_l16;
+        } else {
+            fb.v_l40 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l24;
+    fb.v_l25 = (unsigned char)0;
+    fb.v_l36 = a12;
+    fb.v_l32 = a4;
+    for (; fb.v_l32 != a8; fb.v_l32 = fb.v_l32 + 20, fb.v_l36 = fb.v_l36 + 20) {
+    }
+    return fb.v_l8;
 }
 
 // @ 0x0047b480

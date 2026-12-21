@@ -635,3 +635,9 @@ bool x_gui_setup()
 }
 }
 }  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a4c1f0.cpp).
+// @ 0x00a4c1f0
+extern "C" void pd_free() throw(...);
+
+extern "C" void FUN_00a4c1f0() throw(...) { pd_free(); }

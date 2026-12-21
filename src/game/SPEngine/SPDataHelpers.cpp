@@ -12,6 +12,26 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cPropertyList.h"
 #include "SP/PropertyHelpers.h"
+#include "assign_vector.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/cString.h"
+#include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
+#include <ctype.h>    // tolower
+#include <intrin.h>   // _ReadWriteBarrier
+#include "SP/cCommandParameterSet.h"
+#include "SP/cCommandServer.h"
+#include "SP/cMessageCommandDispatcher.h"
+#include "SP/cStringCommandGenerator.h"
+#include <intrin.h>
+#include <wchar.h>
+#include <string.h>
+#include <new>
+#include "SP/cJob.h"
+#include "SP/JobCondition.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/IO/StreamAdapter.h"
+#include "eastl/string.h"
+#include "SP/SPUILayoutHelpers.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -1032,6 +1052,60 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
         }
     }
     return true;
+}
+
+// Declarations the functions below use (from _at_00680000.cpp).
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+
+struct VecU32G { uint32_t* b; uint32_t* e; uint32_t* c;
+    void InsertRange(uint32_t* first, uint32_t* last, uint32_t* dst); // 0x06ad970
+};
+
+struct VecWStr { void* b; void* e; void* c;
+    void push_back(const void* p);          // 0x0553f10
+};
+
+struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
+    uint32_t* p_x();
+    void DoIns(uint32_t* pos, const uint32_t& val); // 0x04558a0
+    void Add(const uint32_t* v) {
+        uint32_t* p = e;
+        if (p < c) {
+            e = p + 1;
+            if (p) *p = *v;
+        } else {
+            ((SpUIntVector*)this)->DoInsertValue(p, *v);
+        }
+    }
+};
+
+// @ 0x00687a00
+extern "C" void Thunk_687a00(int n, uint32_t* base)
+{
+    ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
+}
+
+// @ 0x00687a20
+extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
+{
+    uint32_t off = 0;
+    for (int i = 0; i <= g_count; ++i) {
+        char* e = g_array + off;
+        uint32_t* p = v1->e;
+        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
+            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
+            v0->push_back(e + 0x18);
+            if (p < v1->c) {
+                v1->e = p + 1;
+                if (p) *p = *(uint32_t*)(e + 4);
+            } else {
+                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
+            }
+        }
+        off += 0x28;
+    }
 }
 
 // @ 0x00687ab0

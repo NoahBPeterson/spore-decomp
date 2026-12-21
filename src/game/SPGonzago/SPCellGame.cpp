@@ -49,6 +49,10 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cTelemetry.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+#include "types.h"
+#include <xmmintrin.h>
+#include "EA/IO/IStream.h"
+#include "EA/Swarm/cTransform.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
@@ -2871,6 +2875,107 @@ float gFMin = -3.402823466e+38f;            // 0x013f51ac  (-3.4028235e38)
 struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
 cSPBoundingBox_s0137_d820 gCellGameExtents;                   // 0x016b3c88
 cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
+
+// Declarations the functions below use (from _at_00a70000.cpp).
+// stand-in vector for the quad-plane builders (0x00a7d8a0 / 0x00a7e080)
+struct Vector3_s00a7d8a0 {
+    float x, y, z;
+    Vector3_s00a7d8a0() {}
+    Vector3_s00a7d8a0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+};
+
+// stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
+struct cSPTransform_s00a7d8a0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00a7d8a0 mTranslation;
+    float mScale;
+    struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
+    void TransformInversePoint(Vector3_s00a7d8a0*) {}
+};
+
+struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
+
+struct QuadOwner_s00a7d8a0 { uint8_t pad[0x40]; QuadSource_s00a7d8a0* mpQuad; };
+
+struct QuadPlane_s00a7d8a0 {
+    Vector3_s00a7d8a0 normal;  // +0x00
+    float d;         // +0x0c
+    Vector3_s00a7d8a0 pt[4];   // +0x10
+    cSPTransform_s00a7d8a0 transform;  // +0x40
+    int axis;        // +0x78
+};
+
+static inline Vector3_s00a7d8a0 Add_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return Vector3_s00a7d8a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+static inline Vector3_s00a7d8a0 Scale_d8a0(const Vector3_s00a7d8a0& a, float s)
+{ return Vector3_s00a7d8a0(a.x * s, a.y * s, a.z * s); }
+
+static inline float Dot_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return a.z * b.z + a.y * b.y + a.x * b.x; }
+
+static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_s00a7d8a0& p)
+{
+    if (t->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = t->mRotation.xAxis.x * p.x + t->mRotation.yAxis.x * p.y + t->mRotation.zAxis.x * p.z;
+        r.y = t->mRotation.xAxis.y * p.x + t->mRotation.yAxis.y * p.y + t->mRotation.zAxis.y * p.z;
+        r.z = t->mRotation.xAxis.z * p.x + t->mRotation.yAxis.z * p.y + t->mRotation.zAxis.z * p.z;
+        p = r;
+    }
+    p = Scale_d8a0(p, t->mScale);
+    p = Add_d8a0(t->mTranslation, p);
+}
+
+// @ 0x00a7d8a0
+void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, cSPTransform_s00a7d8a0* xf,
+                              const cSPTransform_s00a7d8a0* src, QuadPlane_s00a7d8a0* out)
+{
+    const QuadSource_s00a7d8a0* q = owner->mpQuad;
+    Vector3_s00a7d8a0 v = q->v;
+    Vector3_s00a7d8a0 u = q->u;
+    out->pt[0] = q->corner;
+    out->pt[1] = Add_d8a0(out->pt[0], u);
+    out->pt[2] = Add_d8a0(out->pt[1], v);
+    out->pt[3] = Add_d8a0(out->pt[0], v);
+    float nz = v.y * u.x - u.y * v.x;
+    float ny = u.z * v.x - v.z * u.x;
+    float nx = v.z * u.y - v.y * u.z;
+    double sum = (double)nz * nz;
+    sum = sum + (double)ny * ny;
+    sum = sum + (double)nx * nx;
+    float inv = (float)(1.0 / sqrt(sum + 1e-8f));
+    out->normal = Vector3_s00a7d8a0(inv * nx, ny * inv, nz * inv);
+    out->transform = *src;
+    TransformPoint_d8a0(xf, out->pt[0]);
+    TransformPoint_d8a0(xf, out->pt[1]);
+    TransformPoint_d8a0(xf, out->pt[2]);
+    TransformPoint_d8a0(xf, out->pt[3]);
+    if (xf->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = xf->mRotation.xAxis.x * out->normal.x + xf->mRotation.yAxis.x * out->normal.y + xf->mRotation.zAxis.x * out->normal.z;
+        r.y = xf->mRotation.xAxis.y * out->normal.x + xf->mRotation.yAxis.y * out->normal.y + xf->mRotation.zAxis.y * out->normal.z;
+        r.z = xf->mRotation.xAxis.z * out->normal.x + xf->mRotation.yAxis.z * out->normal.y + xf->mRotation.zAxis.z * out->normal.z;
+        out->normal = r;
+    }
+    out->d = -Dot_d8a0(out->normal, out->pt[0]);
+    float ax = fabsf(out->normal.x), ay = fabsf(out->normal.y), az = fabsf(out->normal.z);
+    int axis;
+    if (ax <= ay) {
+        if (ay > az)
+            axis = 1;
+        else
+            axis = 2;
+    } else {
+        if (ax > az)
+            axis = 0;
+        else
+            axis = 2;
+    }
+    out->axis = axis;
+}
+
 // ---- items of slice s0137d820 end
 
 // @ 0x00e4ecc0
@@ -3249,6 +3354,57 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
     self->val1270 = SP::GetCellTableProperty(0x92baae19, (float)self->counts[5]);
 }
 #pragma auto_inline(on)
+
+// Declarations the functions below use (from _at_00e52910.cpp).
+struct CellLevelStub {
+    char pad00[0x7c];
+    int  m7c;                            // +0x7c source-level kind
+};
+
+struct CellGameStub {
+    char pad00[0x5190];
+    CellLevelStub* m5190;                // +0x5190
+};
+
+// @ 0x00e52910  level kind -> table of block types (fallback: the level's +0xe0 slot)
+extern "C" int* FUN_00e52910_00e52910(void* slot) throw(...)
+{
+    int* table;
+    switch (((CellGameStub*)gCellGame_16b3c04)->m5190->m7c) {
+    case 0:
+        table = (int*)((char*)slot + 0x248);
+        break;
+    case 1:
+        return (int*)((char*)slot + 0xe0);
+    case 2:
+        table = (int*)((char*)slot + 0x194);
+        break;
+    default:
+        return (int*)((char*)slot + 0xe0);
+    }
+    if (*table == -1)
+        return (int*)((char*)slot + 0xe0);
+    return table;
+}
+
+namespace SP {
+// @ 0x00e52a40
+int sLevelAdd(int a, int b, int c, float f, int d, int e)
+{
+    int sum = a + b;
+    int upper = 0x13;
+    b = 0;                          // reuse the parameter home as the lower bound
+    int* p;
+    if (sum < 0)
+        p = &b;
+    else
+        p = &sum;
+    _ReadWriteBarrier();
+    if (*p > upper)
+        p = &upper;
+    return *p;
+}
+}
 
 // @ 0x00e54b80
 typedef SP::cRenderTargetRectID Raster_e54b80;
@@ -5066,6 +5222,33 @@ CellAbility* FUN_00e61630()
 void* __stdcall CreateInstance_SaveGame(void*, void*)
 {
     return new ("SP_Simulator/CellSaveGame/COM", 0, 0, 0, 0) SaveGameObj();
+}
+
+// Declarations the functions below use (from _at_00e62340.cpp).
+struct cPartUIRecord_00e62340 {
+    char  pad_000[0x24];
+    float mRate;                 // +0x24
+};
+
+struct cCell_00e62340 {
+    int   mPartID;               // +0x000
+    char  pad_004[0x248 - 0x004];
+    int   mHasUI;                // +0x248
+};
+
+extern "C" void* sFindOrCreateUI(int partID, float a);
+
+extern float g_1471064;
+
+// @ 0x00e62340
+extern "C" void FUN_00e62340(cCell_00e62340* cell, int v)
+{
+    if (cell->mHasUI != 0) {
+        cPartUIRecord_00e62340* rec =
+            (cPartUIRecord_00e62340*)sFindOrCreateUI(cell->mPartID, (float)v * g_1440f84);
+        if (rec != 0)
+            rec->mRate = g_1471064;
+    }
 }
 
 // @ 0x00e63ac0
@@ -11083,6 +11266,33 @@ void FUN_00e7e7a0(float dt)
             m = (Manager*)(gspCellGame_s00e7_dd90 + 0x54);
         } while (m->Next(&cursor) != 0);
     }
+}
+
+// Declarations the functions below use (from _at_00e70000.cpp).
+// Stand-in view of the cell-game object reached through the global below: the
+// pending-object pool at +0x54 and the pending interaction id at +0x5198.
+struct PendingPool_s00e7f960 {
+    void* Find(int id);                  // 0x00b721d0
+};
+
+struct CellGame_s00e7f960 {
+    char pad_000[0x54];
+    PendingPool_s00e7f960 mPool;         // +0x54
+    char pad_055[0x5198 - 0x54 - 1];
+    int mPending;                        // +0x5198
+};
+
+extern "C" CellGame_s00e7f960* g_16b3c04;
+
+extern "C" void FUN_00e7e130(void* cell, float t, int a, int b);
+
+// @ 0x00e7f960
+bool FUN_00e7f960() {
+    void* obj = g_16b3c04->mPool.Find(g_16b3c04->mPending);
+    g_16b3c04->mPending = 0;
+    if (obj)
+        FUN_00e7e130(obj, 0.0f, 0, 0);
+    return true;
 }
 
 // @ 0x00e7fc00

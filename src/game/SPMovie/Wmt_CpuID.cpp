@@ -14,6 +14,7 @@ extern "C" void* g_vp6ExpandFn;              // 0x016d9414
 #include <xmmintrin.h>
 #include <stdlib.h>
 #include <intrin.h>
+#include "types.h"
 
 // ---- items of slice s00fcfe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -85,6 +86,26 @@ void FUN_00fd0830(int a1, int a2, int a3, int a4, int a5, int a6, int a7)
         return;
     }
     vp6_expand_row_16((u8*)a7, (u8*)tmp, 8);
+}
+
+// @ 0x00fd0eb0
+void __cdecl FUN_00fd0eb0(short* a, short* b, unsigned* out)
+{
+    unsigned short ua = *(unsigned short*)a;
+    if (ua != 0) {
+        int v = (((int)*b * (short)ua + 15) >> 5 & 0xffff) * 0x10001;
+        unsigned* row = out + 2;
+        int rows = 8;
+        do {
+            row[-2] = v;
+            row[-1] = v;
+            row[0] = v;
+            row[1] = v;
+            row += 4;
+        } while (--rows);
+    } else {
+        memset(out, 0, 0x80);
+    }
 }
 
 // @ 0x00fd1ba0

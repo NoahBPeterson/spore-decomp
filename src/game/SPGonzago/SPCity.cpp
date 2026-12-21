@@ -81,6 +81,7 @@ using SP::cDirectPropertyList;
 #include "SP/cPlanetRecord.h"
 #include "SP/cITerrainSphere.h"
 #include <intrin.h>
+#include "types.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
@@ -7883,6 +7884,19 @@ void cCity_s00bd_91e0::ClearCultureState()
     mMessiahTimer.Stop();
 }
 
+// @ 0x00bda6a0
+extern "C" bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue) throw(...)
+{
+    const int32_t* pEnd = (const int32_t*)pVec->mpEnd;
+    const int32_t* pIter = (const int32_t*)pVec->mpBegin;
+    while (pIter != pEnd) {
+        if (*pIter == *pValue)
+            break;
+        ++pIter;
+    }
+    return pIter != pEnd;
+}
+
 // @ 0x00bda6d0
 void __stdcall DestroyRefPairs(cAutoRef12* pFirst, cAutoRef12* pLast)
 {
@@ -15535,6 +15549,31 @@ uint32_t GetIID(int a)
     case 2: return 0xd513545d;
     case 3: return 0x4dc37ba5;
     default: return 0xc5c4bf13;
+    }
+}
+
+// @ 0x00bebd00
+extern "C" int __cdecl FUN_00bebd00(int a4)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(-976961773));
+    switch ((unsigned int)(t1000)) {
+      case 0:
+        return (int)(t1001);
+      case 1:
+        t1002 = (int)((int)2065713147);
+        return (int)(t1002);
+      case 2:
+        t1003 = (int)((int)(-720153507));
+        return (int)(t1003);
+      case 3:
+        t1001 = (int)((int)1304656805);
+      default:
+        return (int)(t1001);
     }
 }
 

@@ -59,6 +59,7 @@ using SP::cGameTimeManager;
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
 #include "cSPVector3.h"
+#include "types.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
@@ -5932,6 +5933,23 @@ XformMsg::XformMsg()
 : flags(0), count(0), pos(g_DefaultPos), scale(kOne), rot(g_IdentityMatrix)
 {
     PadN<11>();   // unused locals present in the original frame
+}
+
+// @ 0x004340c0
+uint8_t FadeController::IsActive() { return (playing && !fadingOut) ? 1 : 0; }
+
+// @ 0x00434100
+uint8_t FadeController::IsPlaying() { return playing; }
+
+// @ 0x00434120
+void FadeController::Stop()
+{
+    time = kZero;
+    if (handle.get()) {
+        handle->Stop(0);
+        handle.reset(0);
+    }
+    fadingOut = 1;
 }
 
 // @ 0x00435e90

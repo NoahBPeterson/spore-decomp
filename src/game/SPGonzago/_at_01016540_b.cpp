@@ -12,7 +12,6 @@ extern float g_16dd384;
 extern float g_16dd3b4;
 extern float g_16dd374;
 
-
 struct Blk64 { u32 w[16]; };
 
 struct cSPCameraControllerSolarSystem {
@@ -49,44 +48,4 @@ struct cSPCameraControllerSolarSystem {
 };
 
 float FUN_01017220();
-
-// @ 0x01017030
-float FUN_01017030(int a)
-{
-    float v = 0.0f;
-    if (a == 1)
-        v = g_16dd3d0;
-    else if (a == 2)
-        v = g_16dd384;
-    return v;
-}
-
-// @ 0x01017070
-float FUN_01017070(int a)
-{
-    float v = 0.0f;
-    if (a == 1)
-        v = g_16dd3b4;
-    else if (a == 2)
-        v = g_16dd374;
-    return v;
-}
-
-// @ 0x01017170
-void cSPCameraControllerSolarSystem::FUN_01017170(float f)
-{
-    if (mFlag_140 == 0 && mFlag_13d == 0) {
-        mFlags_198 |= 2;
-        mFloat_90 = f + mFloat_90;
-    }
-}
-
-// @ 0x010171b0
-void cSPCameraControllerSolarSystem::FUN_010171b0(float f)
-{
-    if (mFlag_140 == 0 && mFlag_13d == 0) {
-        mFlags_198 |= 1;
-        mVec_74.y = f + mVec_74.y;
-    }
-}
 

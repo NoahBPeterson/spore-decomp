@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_00570000.cpp  _FUN_00570400  00570400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?Init@Big@@QAEPAU1@XZ  00570870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?IntersectWeights@@YA_NPBUcFeatureVector_s0057_09b0__g7@@PBUWeightVector@@@Z  00571530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??MKey12@@QBE_NABU0@@Z  005715d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

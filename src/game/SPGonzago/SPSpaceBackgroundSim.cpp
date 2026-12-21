@@ -22,6 +22,11 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cEmpire.h"
+#include "SP/cGameData.h"
+#include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct VObj3;
 struct VSink;
 bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
@@ -480,6 +485,19 @@ int FUN_01021110(void* a, void* b) {
     float f1 = (float)(intptr_t)E(a)->FUN_00c70f90(2);
     float f2 = (float)(intptr_t)E(b)->FUN_00c70f90(2);
     return (f1 < f2) ? 1 : 0;
+}
+
+// Declarations the functions below use (from _at_01020000.cpp).
+float __cdecl FUN_00c70e20(void* planet, int mode);
+
+// ---- items of slice s0102f0d0 end
+
+// @ 0x01021140
+bool __cdecl FUN_01021140(void* a, void* b)
+{
+    float va = FUN_00c70e20(a, 2);
+    float vb = FUN_00c70e20(b, 2);
+    return vb > va;
 }
 
 // @ 0x01021180

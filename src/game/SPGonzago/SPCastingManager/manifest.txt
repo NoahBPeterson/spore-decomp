@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPCastingManager.cpp  ?resize@BasicString16@@QAEXI@Z  004c1c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2100@D_004c2100_s004c_2100@@QAEXH@Z  004c2100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2ad0@D_004c2ad0_s004c_2ad0@@QAEXH@Z  004c2ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  _FUN_004c0600  004c0600  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

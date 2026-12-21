@@ -110,19 +110,6 @@ struct MessageServer {
 };
 extern MessageServer* MessageServer();           // 0x67dcc0 singleton getter
 
-// @ 0x00688830
-extern "C" bool GetDirString(unsigned key, WStr* out) throw(...) {
-  void* it;
-  g_dirMap.Find(&it, &key);
-  if (it != (char*)&g_dirMap + 4) {
-    WStr* v = (WStr*)((char*)it + 0x14);
-    if (v != out)
-      out->Assign((const wchar_t*)v->mpBegin, (const wchar_t*)v->mpEnd);
-    return true;
-  }
-  return false;
-}
-
 const wchar_t* GetDataDir();
 
 __forceinline int WStrLen(const wchar_t* p) {

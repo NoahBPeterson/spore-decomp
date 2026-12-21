@@ -19,8 +19,6 @@
 00684610 176 complete: MapB::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (memory pool @4cc00034, alloc-init byte)]
 00684890 202 complete: MapC::InsertHint; same uninitialised stack-flag callee-arg noise as 00684330  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684980 184 complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
-00687a00  15   regalloc: with the vector as a named global (0x0152b5a0) and its two ends read separately the size is right (29) and 6 lines differ. Earlier: complete: append range to global u32 vector; cl keeps the base pointer across the first push instead of reloading it flags: /O2 /MD /Gy /EHsc /TP /GS-
-00687a20  97   complete: iterate array pushing wstrings/ids; register allocation/scheduling differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c140 70 other: The CompareExchange64 intrinsic compares both returned halves in 82 bytes. Retail branches on the success flag after cmpxchg8b and uses 97 bytes. Earlier: complete; difftest PASS (400 valid inputs, 97.1% coverage; /O2 /MD /Gy /EHsc /TP /GS-) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c1b0 66 complete; difftest PASS (400 valid inputs, 97.3% coverage; /O2 /MD /Gy /EHsc /TP /GS-) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c280 84 logic: Push used the head as the node and added 1 to the tagged head; the original pushes arg1 (the node): n=AtomicRead64(&a), next=head, desired={node, head.tag+1}. Now difftest WEAK 200 valid, 100% insns, 0 mismatch. fix1: quick check PASS (WEAK) flags: /O2 /MD /Gy /EHsc /TP /GS-
@@ -39,7 +37,5 @@
 00684ee0 n/a Hilbert-curve coordinate remap; complete, /O2 register/scheduling differs (difftest PASS).
 00685200 n/a recursive space-fill walk; complete, SSE scheduling/register choice differs (difftest PASS).
 00685770 520 DatabasePackedFile stream loader: full flow reconstructed (FileStream open/read, shared pointer, DatabasePackedFile + MemoryStream attach); 371 diff bytes (486 vs 520), EH/stack-cookie layout differs. equiv: UNSUPPORTED (0/400 valid: the original faults or hits CreateFileW on every generated path).
-00685d40 388 resource record lookup: full flow reconstructed (manager v58/v38 calls, wide-string then id key, result cleanup); 353 diff bytes (272 vs 388), EH frame differs. equiv: WEAK (400 valid, 14.9% coverage, no mismatch).
 0068e9a0  332  complete: serialised-stream deserialize (Seek/Read header, magic/size checks, resize, CRC32 verify, eraseAll on failure); frame-slot/register allocation differs [equiv: WEAK]
 006855f0  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp
-00685f90  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp

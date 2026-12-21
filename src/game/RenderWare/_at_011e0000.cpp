@@ -450,31 +450,6 @@ void  __fastcall CriticalSection_ctor(void* cs);             // 0x011ecd90 (this
 void  __fastcall CriticalSection_ctorD(void* cs);            // 0x011ecdd0 (this in ecx; takes the lock)
 void  __fastcall CriticalSection_dele(void* cs);             // 0x011ecde0 (this in ecx; releases the lock)
 
-// @ 0x011e5cd0
-void* filesys_create(void* desc)
-{
-    g_rwFsAllocator = ld32(desc, 4);
-    u32* raw = (u32*)StreamImpl_new(0x30);
-    void* out = 0;
-    if (raw) {
-        raw[0] = 0;
-        raw[1] = 0;
-        raw[2] = 0;
-        raw[4] = 0;
-        raw[5] = 0;
-        raw[3] = 0xffffffffu;
-        raw[6] = ld32(desc, 0xc);
-        raw[7] = ld32(desc, 8);
-        raw[8] = 0;
-        raw[9] = ld32(desc, 0);
-        raw[10] = 0;
-        out = raw;
-    }
-    g_rwFsStream = (u32)out;
-    filesys_reset(out);
-    return (void*)g_rwFsStream;
-}
-
 // The allocator's free request: zero-initialised, then the object to free is set.
 struct RwFsFreeRequest_11e5d30 {
     void* mpObject;
@@ -494,18 +469,6 @@ struct RwFsAllocator_11e5d30 {
         Free(&request);
     }
 };
-
-// @ 0x011e5d30
-void filesys_destroy(void)
-{
-    u32 inst = g_rwFsStream;
-    if (g_rwFsStream != 0) {
-        filesys_init((void*)g_rwFsStream);
-        ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject((void*)inst);
-    }
-    g_rwFsStream = 0;
-    g_rwFsAllocator = 0;
-}
 
 struct RequestDesc { u32 m0, m4, m8, mc; RequestDesc* init(u32 a, u32 b); };
 // @ 0x011e64a0

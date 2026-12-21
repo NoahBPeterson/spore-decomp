@@ -3,6 +3,12 @@
 #include <string.h>
 #include <stddef.h>
 #include "rw/core/arena/Arena.h"
+#include <xmmintrin.h>
+#include <math.h>
+#include "rw/math/vpu/Matrix44Affine.h"
+#include "rw/collision/Volume.h"
+#include "hkVector4.h"
+#include "hkRotation.h"
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -1010,6 +1016,258 @@ struct RegObj
 extern int    g_regCount;            // 0x015d09e0
 extern RegObj* g_regList[];          // 0x015d09e8
 
+// Declarations the functions below use (from _at_01200000.cpp).
+typedef rw::core::arena::Arena Arena;
+
+typedef unsigned int uint32_t;
+
+typedef unsigned char uint8_t;
+
+// ---------------------------------------------------------------------------------------------
+// Animation-track fixup helpers (0x01200830 .. 0x01201070).
+// Records dumped to disk keep object ids; the Init* entry points turn them back into pointers
+// through the rw::core arena, and the rebase helpers fix up the self-relative members.
+
+// Context carrying the arena pointer directly at +0x78 (and a relocation base at +0x7c).
+struct ArenaCtx
+{
+	unsigned char pad00[0x78];
+	Arena* mpArena;                  // +0x78
+	int*   mpBase;                   // +0x7c
+};
+
+// Contexts that only provide the relocation base.
+struct Base20Ctx
+{
+	unsigned char pad00[0x20];
+	int* mpBase;                     // +0x20
+};
+
+// Three int members holding self-relative values.
+struct Rel3
+{
+	int mV0;                         // +0x00
+	int mV1;                         // +0x04
+	int mV2;                         // +0x08
+};
+
+// Fixup record with four serialized object slots; mpFn is the sample/callback handler.
+struct Fixup4
+{
+	void* mpLink;                    // +0x00
+	void* mpFn;                      // +0x04
+	void* mpData8;                   // +0x08
+	void* mpDataC;                   // +0x0c
+	void* mpData10;                  // +0x10
+};
+
+int FixupCallback(int arg, Fixup4* rec);
+
+// ---------------------------------------------------------------------------------------------
+// Animation key-pair track sampler (0x01200010).
+
+// float constants the sampler reads (named by their retail address)
+extern "C" const float g_1485378;
+
+extern "C" const float g_1471064;
+
+extern "C" const float g_13eb1bc;
+
+extern "C" const float g_171e318;
+
+typedef void (__cdecl *DecodeFn)(float* dst, const void* src);
+
+struct KeyFormat
+{
+	int mode;               // +0x00  0 = raw floats
+	int componentStride;    // +0x04  distance between the scalars of one translation key
+	int keyStride;          // +0x08  size of a quantised rotation key
+	int pad0[3];            // +0x0c
+	DecodeFn readScalar;    // +0x18
+	int pad1;               // +0x1c
+	DecodeFn readQuat;      // +0x20
+};
+
+struct TrackInfo
+{
+	int pad0[2];            // +0x00
+	uint32_t flags;         // +0x08  byte 0: rotation, byte 1: translation
+	float biasX, scaleX;    // +0x0c
+	float biasY, scaleY;    // +0x14
+	float biasZ, scaleZ;    // +0x1c
+};
+
+union Vec4Access_ts
+{
+	__m128 v;
+	float f[4];
+};
+
+// first scalar of a vector (cl 13.10 has no _mm_cvtss_f32)
+static __forceinline float Lane0_ts(__m128 v)
+{
+	Vec4Access_ts a;
+	a.v = v;
+	return a.f[0];
+}
+
+static __forceinline __m128 Splat_ts(float f) { return _mm_set_ps1(f); }
+
+#define SPLAT_ts(v, i) _mm_shuffle_ps((v), (v), (i) * 0x55)
+
+// ((x*x' + y*y') + z*z') + w*w', in every lane
+static __forceinline __m128 Dot4_ts(__m128 a, __m128 b)
+{
+	__m128 xy = _mm_add_ps(_mm_mul_ps(SPLAT_ts(a, 0), SPLAT_ts(b, 0)), _mm_mul_ps(SPLAT_ts(a, 1), SPLAT_ts(b, 1)));
+	__m128 xyz = _mm_add_ps(xy, _mm_mul_ps(SPLAT_ts(a, 2), SPLAT_ts(b, 2)));
+	return _mm_add_ps(xyz, _mm_mul_ps(SPLAT_ts(a, 3), SPLAT_ts(b, 3)));
+}
+
+// v * rsqrt(|v|^2) with two Newton-Raphson steps
+static __forceinline __m128 Normalize4_ts(__m128 v)
+{
+	__m128 sq = _mm_mul_ps(v, v);
+	__m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
+	s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
+	s = _mm_shuffle_ps(s, s, 0x00);
+	const __m128 one = Splat_ts(g_1485720);
+	const __m128 half = Splat_ts(g_1471064);
+	__m128 r = _mm_rsqrt_ps(s);
+	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+	r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+	return _mm_mul_ps(v, r);
+}
+
+static __forceinline __m128 Slerp_ts(__m128 q0, __m128 q1, __m128 tv)
+{
+	__m128 dot = Dot4_ts(q0, q1);
+	if (g_1485378 > Lane0_ts(dot))
+	{
+		q0 = _mm_mul_ps(q0, Splat_ts(g_13eb1bc));
+		dot = _mm_sub_ps(_mm_setzero_ps(), dot);
+	}
+	const float cosLimit = (float)cos((double)g_171e318);
+	if (Lane0_ts(dot) > cosLimit)
+	{
+		__m128 d;
+		if (Lane0_ts(Dot4_ts(q0, q1)) > g_1485378)
+			d = _mm_mul_ps(_mm_sub_ps(q1, q0), tv);
+		else
+			d = _mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), tv));
+		return Normalize4_ts(_mm_add_ps(d, q0));
+	}
+	const float angle = (float)acos((double)Lane0_ts(dot));
+	const __m128 av = Splat_ts(angle);
+	const __m128 w0 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(_mm_sub_ps(Splat_ts(g_1485720), tv), av)))),
+	                             Splat_ts((float)sin((double)angle)));
+	const __m128 w1 = _mm_div_ps(Splat_ts((float)sin((double)Lane0_ts(_mm_mul_ps(tv, av)))),
+	                             Splat_ts((float)sin((double)angle)));
+	return _mm_add_ps(_mm_mul_ps(q0, w0), _mm_mul_ps(q1, w1));
+}
+
+// Fixup wrapper destructor: releases the wrapped object through its secondary operator table and
+// then runs the recorded callback slot.  cl 13.10 has no usable __thiscall on function pointers, so the
+// stored release slot is declared __fastcall (first argument in ecx), the register routing the original
+// call site uses.
+struct RelVt
+{
+	void* s00;                        // +0x00
+	void* s04;                        // +0x04
+	void* s08;                        // +0x08
+	void (__fastcall* s0c)(void*);    // +0x0c
+};
+
+struct RelObj
+{
+	void*         pad00;              // +0x00
+	RelVt*        mpVt;               // +0x04
+	unsigned char pad08[0x18 - 8];
+	int           mRefs;              // +0x18
+};
+
+struct FixupHolder
+{
+	RelObj* mpObj;                                    // +0x00
+	void (__cdecl* mpFn)(int, FixupHolder*);          // +0x04
+	void Finish();
+};
+
+// Context carrying an arena-owning object at +0x1c; that object holds the arena at its +0x78.
+struct ArenaHost
+{
+	unsigned char pad00[0x78];
+	Arena* mpArena;                  // +0x78
+};
+
+struct WorldCtx
+{
+	unsigned char pad00[0x1c];
+	ArenaHost* mpHost;               // +0x1c
+};
+
+int FixupCallback(int arg, Fixup4* rec);
+
+// @ 0x01200010
+void SampleTrackKeys(float* out, const char* const* keys, int timeOffset, float t, const KeyFormat* fmt,
+                     const TrackInfo* info)
+{
+	const char* a = keys[0];
+	const char* b = keys[1];
+	const uint32_t flags = info->flags;
+	const float timeA = *(const float*)(a + timeOffset);
+	const float u = (t - timeA) / (*(const float*)(b + timeOffset) - timeA);
+	const __m128 uv = Splat_ts(u);
+
+	if (fmt->mode == 0)
+	{
+		if ((uint8_t)flags)
+		{
+			_mm_store_ps(out, Slerp_ts(_mm_load_ps((const float*)a), _mm_load_ps((const float*)b), uv));
+			a += 16;
+			b += 16;
+			out += 4;
+		}
+		if ((uint8_t)(flags >> 8))
+		{
+			const __m128 va = _mm_load_ps((const float*)a);
+			const __m128 vb = _mm_load_ps((const float*)b);
+			_mm_store_ps(out, _mm_add_ps(va, _mm_mul_ps(_mm_sub_ps(vb, va), uv)));
+		}
+		return;
+	}
+
+	if ((uint8_t)flags)
+	{
+		__declspec(align(16)) float q0[4];
+		__declspec(align(16)) float q1[4];
+		fmt->readQuat(q0, a);
+		fmt->readQuat(q1, b);
+		_mm_store_ps(out, Slerp_ts(_mm_load_ps(q0), _mm_load_ps(q1), uv));
+		a += fmt->keyStride;
+		b += fmt->keyStride;
+		out += 4;
+	}
+	if ((uint8_t)(flags >> 8))
+	{
+		float v;
+		fmt->readScalar(&v, a);
+		const float ax = v;
+		fmt->readScalar(&v, a + fmt->componentStride);
+		const float ay = v;
+		fmt->readScalar(&v, a + fmt->componentStride + fmt->componentStride);
+		const float az = v;
+		fmt->readScalar(&v, b);
+		const float bx = v;
+		fmt->readScalar(&v, b + fmt->componentStride);
+		const float by = v;
+		fmt->readScalar(&v, b + fmt->componentStride + fmt->componentStride);
+		const float bz = v;
+		out[0] = info->scaleX * (ax + (bx - ax) * u) + info->biasX;
+		out[1] = info->scaleY * (ay + (by - ay) * u) + info->biasY;
+		out[2] = info->scaleZ * (az + (bz - az) * u) + info->biasZ;
+	}
+}
+
 // 01200800 -- find a registered object by its key
 // @ 0x01200800
 RegObj* FindObjectByKey(int key)
@@ -1018,4 +1276,108 @@ RegObj* FindObjectByKey(int key)
         if (g_regList[i]->mKey == key)
             return g_regList[i];
     return 0;
+}
+
+// @ 0x01200830
+int SetFloatValue(float* dst, float v)
+{
+	*dst = v;
+	return 1;
+}
+
+// @ 0x01200850
+void CopyDword(unsigned int* dst, const unsigned int* src)
+{
+	*dst = *src;
+}
+
+// @ 0x01200860
+int CopyVec4(__m128* dst, const __m128* src)
+{
+	*dst = *src;
+	return 1;
+}
+
+// @ 0x01200880
+void CopyVec4Void(__m128* dst, const __m128* src)
+{
+	*dst = *src;
+}
+
+// Retail keeps the +0x20 relocation base in a register (`push esi; mov esi,[edx+0x20]`), which only the
+// Toolkit 2003 compiler emits.
+// @ 0x01200890
+void Unbase3(Rel3* p, Base20Ctx* ctx)
+{
+	int d = (int)p - (int)ctx->mpBase;
+	p->mV2 = p->mV2 - d;
+	p->mV0 = p->mV0 - d;
+	p->mV1 = p->mV1 - d;
+}
+
+// @ 0x012008b0
+void Rebase3(Rel3* p, void* from)
+{
+	int d = (int)p - (int)from;
+	p->mV2 += d;
+	p->mV0 += d;
+	p->mV1 += d;
+}
+
+// @ 0x012008d0
+int Rebase3FromBase(Rel3* p, ArenaCtx* ctx)
+{
+	int d = (int)p - (int)ctx->mpBase;
+	p->mV2 += d;
+	p->mV0 += d;
+	p->mV1 += d;
+	return 1;
+}
+
+// @ 0x01200940
+void FixupHolder::Finish()
+{
+	RelObj* obj = mpObj;
+	int refs = obj->mRefs;
+	if (!refs)
+		obj->mpVt->s0c(obj);
+	mpFn(0, this);
+}
+
+// @ 0x01200960
+WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
+{
+	rec->mpLink = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpLink);
+	rec->mpData8 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData8);
+	rec->mpDataC = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpDataC);
+	rec->mpData10 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData10);
+	return ctx;
+}
+
+// @ 0x012009c0
+void FixupToPointers(Fixup4* rec, int unknown, ArenaCtx* ctx)
+{
+	int linkId = (int)rec->mpLink;
+	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)linkId);
+	int data8Id = (int)rec->mpData8;
+	rec->mpData8 = ctx->mpArena->IdToObject((unsigned int)data8Id);
+	int dataCId = (int)rec->mpDataC;
+	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)dataCId);
+	int data10Id = (int)rec->mpData10;
+	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)data10Id);
+}
+
+// @ 0x01200a10
+int InitFixup4(Fixup4* rec, ArenaCtx* ctx)
+{
+	int linkId = (int)rec->mpLink;
+	rec->mpFn = (void*)FixupCallback;
+	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)linkId);
+	int data8Id = (int)rec->mpData8;
+	rec->mpData8 = ctx->mpArena->IdToObject((unsigned int)data8Id);
+	int dataCId = (int)rec->mpDataC;
+	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)dataCId);
+	int data10Id = (int)rec->mpData10;
+	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)data10Id);
+	return 1;
 }
