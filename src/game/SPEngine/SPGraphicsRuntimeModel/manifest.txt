@@ -3,3 +3,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?GetRuntimeMeshes@@YA_NHHHHH@Z  007763b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _PushElem20  007756b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _BakeToArena  0076fb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _adjust_heap  0076fef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -30,7 +30,6 @@
 ../src/game/SPEngine/_at_00760000.cpp  ??$do_copy@UJobRecordI@@@copy_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?CopyElem30Back@@YAPAUElem30@@PAU1@00@Z  0076fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??$do_copy@UJobRecordI@@@copy_backward_impl@eastl@@SAPAUJobRecordI@@PAU2@00@Z  0076fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  _adjust_heap  0076fef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761cc0@@YGXPAPAX@Z  00761cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00761cf0@@YAXH@Z  00761cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Obj62250@@QAE@PBHPAURefCountedAt8@SP@@@Z  00762250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

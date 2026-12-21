@@ -447,8 +447,106 @@ extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, in
     }
 }
 
+// Declarations the functions below use (from _at_00760000.cpp).
+// 0x6fdc0 / 0x6fef0 heaps and index builder
+struct SortElem { int f0, f1, f2, f3, f4; };
+
+typedef bool (__cdecl *SortCompare)(const SortElem&, const SortElem&);
+
+void promote_heap_s0076fdc0(SortElem* first, int topPosition, int position, SortElem value, SortCompare compare);
+
+struct Item8 { int a, b; };
+
+struct Vec8 { Item8* begin; Item8* end; };
+
+struct Rec8c { int count; int* data; unsigned short field8; unsigned short stride; int field0c; int count2; char pad[0x8c - 0x14]; };
+
+struct Mgr8c { char pad[0x1c]; Rec8c* begin; Rec8c* end; };
+
+extern unsigned int g_maskTable[];
+
+// @ 0x0076fdc0
+Item8* __cdecl buildIndex(Mgr8c* mgr, Vec8* vec) {
+    const int n = (int)(mgr->end - mgr->begin);
+    const int numItems = (int)(vec->end - vec->begin);
+    int local_c = 0;
+    int off = 0;
+    Item8* result = 0;
+    if (n <= 0)
+        return (Item8*)(unsigned)((int)((char*)mgr->end - (char*)mgr->begin) * 0xea0ea0eb);
+    Item8* items = vec->begin;
+    do {
+        Rec8c* r = (Rec8c*)((char*)mgr->begin + off);
+        if (r->data == 0) {
+            const int cnt = r->count2;
+            if (cnt > 0) {
+                int i = 0;
+                do {
+                    if (i < numItems && items[i].a == -1) {
+                        items[i].a = local_c;
+                        items[i].b = i;
+                    }
+                    ++i;
+                } while (i < cnt);
+                result = (Item8*)(void*)i;
+            }
+        } else {
+            const int cnt = r->count;
+            int j = 0;
+            if (cnt > 0) {
+                do {
+                    int val = *(int*)((char*)r->data + r->stride * j);
+                    val &= (int)g_maskTable[r->field8];
+                    result = &items[val];
+                    if (val < numItems && items[val].a == -1) {
+                        items[val].a = local_c;
+                        items[val].b = j;
+                    }
+                    ++j;
+                } while (j < cnt);
+            }
+        }
+        off += 0x8c;
+        ++local_c;
+    } while (local_c < n);
+    return result;
+}
+
+// @ 0x0076fef0
+extern "C" void __cdecl adjust_heap(SortElem* first, int topPosition, int heapSize, int position, SortElem value,
+                                   SortCompare compare)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(first[childPosition], first[childPosition - 1]))
+            --childPosition;
+        first[position] = first[childPosition];
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        first[position] = first[childPosition - 1];
+        position = childPosition - 1;
+    }
+    promote_heap_s0076fdc0(first, topPosition, position, value, compare);
+}
+
 // @ 0x0076ffd0
 #include <new>
+#include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/Raster.h"
+#include <stdlib.h>
+#include <string.h>
+#include "rw/graphics/IndexBuffer.h"
+#include "rw/graphics/VertexBuffer.h"
+#include "SP/cGraphicsResourceFactory.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "SP/cViewer.h"
+#include "SP/cRenderTargetRectID.h"
+#include "SP/MathHelpers.h"
+#include "SP/cJob.h"
+#include "SP/cIApp.h"
+#include "eastl/memory.h"
 struct Pair8 {
     int a, b;
 };
