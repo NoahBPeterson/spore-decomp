@@ -252,7 +252,27 @@ struct BitSet60_s0043_a460 {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    bool test(uint32_t n) const {
+        uint32_t w;
+        bool r;
+        if (n < 60u) {
+            w = data[n / 32];
+            r = (w & (1u << (n % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 };
+}
+namespace SP {
+struct Model;
+template <class T> struct Ptr_s0043_a460 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+struct StatePair_43ab90 { uint32_t a, b; };
 }
 namespace SP {
 struct KeyVec {
@@ -264,7 +284,7 @@ struct KeyVec {
 namespace SP {
 class cSPEditorBlock_s0043_a460 { public:
     char     pad00[0x10];
-    void*    mModel;                 // +0x10
+    Ptr_s0043_a460<Model> mModel;    // +0x10
     char     pad14[0x38 - 0x14];
     uint8_t  f38;                    // +0x38
     uint8_t  f39;                    // +0x39
@@ -303,7 +323,7 @@ class cSPEditorBlock_s0043_a460 { public:
     void F_0043cfc0(int a, uint8_t b);                        // 0043CFC0
     void F448a80();                                       // 00448A80
     void F448690(Vec4 v);                                 // 00448690
-    void F3cad0();                                        // 0043CAD0
+    void F_0043cad0();                                     // 0043CAD0
 };
 }
 namespace SP {
@@ -6035,33 +6055,36 @@ void cSPEditorBlock_s0043_a460::F9a0(uint8_t a, uint8_t b)
 }  // namespace SP
 
 // @ 0x0043a9e0
+// Changes the block's second state byte (+0x39) to a, unless flag 1 is set or it already has that value. The state
+// pair at +0x38 is saved to +0x40 first. Leaving a set state clears the others (0x0043cfc0); leaving the clear state
+// marks the model (flag 3, state 7) and applies the stored colour before the refresh. Returns whether it changed.
 namespace SP {
 bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
 {
-    if (bits.Get(1)) return false;
-    if (f39 == a) return false;
-    f40 = *(uint32_t*)&f38;
-    f44 = f3c;
-    if (f39 != 0) {
-        F_0043cfc0(0, b);
-        F448a80();
-    } else {
-        void* model = mModel;
-        if (model != 0) {
-            *(uint32_t*)((char*)model + 4) |= 8;
-            *(uint8_t*)((char*)model + 0x5C) = 7;
-            F448690(g_v4_b);
+    if (bits.test(1))
+        return false;
+    if (f39 != a) {
+        *(StatePair_43ab90*)&f40 = *(StatePair_43ab90*)&f38;
+        if (f39) {
+            F_0043cfc0(0, b);
+            F448a80();
+        } else {
+            if (mModel) {
+                mModel->flags.set(3, true);
+                mModel->state = 7;
+                F448690(g_v4_b);
+            }
+            F_0043cad0();
         }
-        F3cad0();
+        f39 = a;
+        return true;
     }
-    f39 = a;
-    return true;
+    return false;
 }
 }  // namespace SP
 
 // @ 0x0043ab90
 namespace SP {
-struct StatePair_43ab90 { uint32_t a, b; };
 bool cSPEditorBlock_s0043_a460::Fb90(uint8_t p)
 {
     if (f38 != p) {
