@@ -311,7 +311,7 @@ struct cTerrainCameraController_b137d0 {
     bool  keyboardEnabled;
 
     void FUN_00b134a0();
-    void GetTargetOrientation(Quat_b137d0* out);
+    Quat_b137d0 GetTargetOrientation();
     void GetOrientationDirA(Quat_b137d0* out);
     void GetOrientationDirC(Quat_b137d0* out);
     void PushToCamera();
@@ -936,8 +936,33 @@ void cTerrainCameraController_b12890::FUN_00b13790(void* out)
     *(Matrix64*)out = *src;
 }
 
+extern Quat_b137d0 kOrientDir_00b137d0;   // 0x0167bbf8
+// A direction built from three floats, and the rotation of one by the camera basis, returned by value.
+struct Vec_00b137d0 : Quat_b137d0 {
+    Vec_00b137d0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline Vec_00b137d0 RotateByBasis_00b137d0(const float* m, const Quat_b137d0& v)
+{
+    return Vec_00b137d0(((m[6] * v.z + m[3] * v.y) + m[0] * v.x),
+                 ((m[7] * v.z + m[4] * v.y) + m[1] * v.x),
+                 ((m[8] * v.z + m[5] * v.y) + m[2] * v.x));
+}
+static inline Quat_b137d0& Assign_00b137d0(Quat_b137d0& d, const Quat_b137d0& s) { d.x = s.x; d.y = s.y; d.z = s.z; return d; }
 // @ 0x00b137d0
-void cTerrainCameraController_b137d0::GetTargetOrientation(Quat_b137d0*) {}
+Quat_b137d0 cTerrainCameraController_b137d0::GetTargetOrientation()
+{
+    if (basisDirty)
+        FUN_00b134a0();
+    const Vec_00b137d0 v(kOrientDir_00b137d0.x, kOrientDir_00b137d0.y, kOrientDir_00b137d0.z);
+    Quat_b137d0 r;
+    Assign_00b137d0(r, v);
+    if (xflagsLo & 2)
+        Assign_00b137d0(r, RotateByBasis_00b137d0(basis, v));
+    r.x = r.x * scale + pos.x;
+    r.y = r.y * scale + pos.y;
+    r.z = r.z * scale + pos.z;
+    return r;
+}
 
 // @ 0x00b13900
 void cTerrainCameraController_b137d0::GetOrientationDirA(Quat_b137d0*) {}
