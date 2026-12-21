@@ -1447,7 +1447,7 @@ extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145
 extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
 extern void* g_154df28;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
-extern const float kTwo = 2.0f;              // 0x01470f1c
+static const float kTwo = 2.0f;              // 0x01470f1c (a pooled literal in retail)
 extern const float DAT_01471064;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
@@ -3718,70 +3718,110 @@ extern "C" char g_145a1c8[];    // 0x0145a1c8
 extern "C" char g_145a1c4[];    // 0x0145a1c4
 extern "C" char g_145a1bc[];    // 0x0145a1bc
 
+// The casting manager as a real class: the subsystem base (constructor 0x00b5b960), the handler interface at +0x1c, and
+// members that construct themselves.
+struct SubsystemA_00acf230 { virtual void a0(); };
+struct SubsystemB_00acf230 { virtual void b0(); };
+struct Subsystem_00acf230 : SubsystemA_00acf230, SubsystemB_00acf230 {   // cGonzagoSubsystem, 0x1c bytes
+    int mData[5];
+    Subsystem_00acf230();   // 0x00b5b960
+};
+struct Handler_00acf230 { virtual void h0(); };   // vtable 0x013eb394
+struct InlineVec_00acf230 {                       // +0x20: a vector with room for four elements inside the object
+    Element14* mpBegin;
+    Element14* mpEnd;
+    Element14* mpCapacity;
+    int        mPad[2];
+    int        mOverflow;                   // +0x34
+    Element14  mBuffer[4];                  // +0x38
+    InlineVec_00acf230() : mOverflow(0) { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mpBegin + 4; }
+};
+struct Registry_00acf230 {                        // +0x88, 0x18 bytes
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mPad[3];
+    Registry_00acf230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Tribes_00acf230 {                          // +0xa8
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mPad[2];
+    Tribes_00acf230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Policy_00acf230 {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    Policy_00acf230() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct Cells_00acf230 {                           // +0xc0 and +0xe0: hash map, 0x20 bytes
+    void*      mpUnused;
+    void**     mpBucketArray;
+    uint32_t   mnBucketCount;
+    uint32_t   mnElementCount;
+    Policy_00acf230 mPolicy;
+    uint32_t   mUnused1c;
+    Cells_00acf230() { mnElementCount = 0; mPolicy.mnNextResize = 0; mnBucketCount = 1; mpBucketArray = (void**)&g_154df28; }
+};
+struct Text_00acf230 {                            // +0x104: 16-bit string
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    const wchar_t* mpCapacity;
+    int            mAllocator;
+    Text_00acf230() : mpBegin(kEmptyString16), mpEnd(kEmptyString16), mpCapacity(kEmptyString16 + 1) {}
+};
+struct Pointers_00acf230 {                        // +0x118
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mPad[2];
+    Pointers_00acf230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Sub_00acf230 {
+    int mData[0xd];
+    Sub_00acf230();   // 0x00b95050
+};
+struct CastingManager_00acf230 : Subsystem_00acf230, Handler_00acf230 {
+    InlineVec_00acf230 mInline;               // +0x020
+    Registry_00acf230  mRegistry;             // +0x088
+    int          mFieldA0;              // +0x0a0
+    CityVis*     mpCityVisualizer;      // +0x0a4
+    Tribes_00acf230    mTribes;               // +0x0a8
+    AbandonedVisualizer* mpAbandonedVisualizer;   // +0x0bc
+    Cells_00acf230     mCells;                // +0x0c0
+    Cells_00acf230     mCells2;               // +0x0e0
+    uint8_t      mField100;             // +0x100
+    uint8_t      mField101;             // +0x101
+    Text_00acf230      mText;                 // +0x104
+    uint8_t      mField114;             // +0x114
+    Pointers_00acf230  mPointers;             // +0x118
+    Sub_00acf230       mSub12c;               // +0x12c
+    Sub_00acf230       mSub160;               // +0x160
+    CastingManager_00acf230();
+    virtual void a0();
+    virtual void b0();
+    virtual void h0();
+};
+
 // @ 0x00acf230
-cCastingManager* cCastingManager::Construct()
+CastingManager_00acf230::CastingManager_00acf230()
+    : mFieldA0(-1),
+      mpCityVisualizer(0),
+      mpAbandonedVisualizer(0),
+      mField100(0),
+      mField101(0),
+      mField114(0)
 {
-    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
-    *(void* volatile*)&mpVtbl1c = (void*)g_13eb394;
-    mpVtbl0  = (void*)g_145a1c8;
-    mpVtbl4  = (void*)g_145a1c4;
-    mpVtbl1c = (void*)g_145a1bc;
-
-    mField34 = 0;
-    mpInlineBegin = mInline;
-    mpInlineEnd   = mInline;
-    mpInlineCap   = mpInlineBegin + 4;
-    mRegistry.begin = 0;
-    mRegistry.end = 0;
-    mRegistry.cap = 0;
-    mFieldA0 = -1;
-    mpCityVisualizer = 0;
-    mTribes.begin = 0;
-    mTribes.end = 0;
-    mTribes.cap = 0;
-    mpAbandonedVisualizer = 0;
-
-    const float kLoad = kOne;
-    const float kGrow = kTwo;
-    void** const pEmptyBuckets = (void**)&g_154df28;
-    mCells.mLoadFactor = kLoad;
-    mCells.mGrowFactor = kGrow;
-    mCells.mUnused0c = 0;
-    mCells.mSize = 0;
-    mCells.mnBucketCount = 1;
-    mCells.mpBucketArray = pEmptyBuckets;
-
-    mCells2.mLoadFactor = kLoad;
-    mCells2.mGrowFactor = kGrow;
-    mCells2.mpBucketArray = pEmptyBuckets;
-    mCells2.mnBucketCount = 1;
-    mCells2.mUnused0c = 0;
-    mCells2.mSize = 0;
-
-    mField100 = 0;
-    mField101 = 0;
-    mpString104 = kEmptyString16;
-    mpString108 = kEmptyString16;
-    mpString10c = kEmptyString16 + 1;
-    mField114 = 0;
-    mpField118 = 0;
-    mpField11c = 0;
-    mpField120 = 0;
-
-    mSub12c.FUN_00b95050();
-    mSub160.FUN_00b95050();
-
     void* pVis = operator new[](0xc88, kCityVisualizerName, 0, 0, 0, 0);
-    CityVis* pCity = pVis ? ((VisCtor*)pVis)->FUN_00d5e730() : 0;
-    mpCityVisualizer = pCity;
+    mpCityVisualizer = pVis ? ((VisCtor*)pVis)->FUN_00d5e730() : 0;
 
     void* pAband = operator new[](0x18, kAbandonedName, 0, 0, 0, 0);
     if (pAband)
         mpAbandonedVisualizer = ((VisCtor*)pAband)->FUN_00d59580();
     else
         mpAbandonedVisualizer = 0;
-
-    return this;
 }
 
 // @ 0x00acf3e0
