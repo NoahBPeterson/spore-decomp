@@ -480,6 +480,31 @@ void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, 
     while (d < e) *d++ = *src++;
 }
 
+// declarations needed by LayerWinProc::FloatAt below (from _at_00820000.cpp)
+struct ImgHolder { int mDummy; void GetImageResource(void* r); };
+struct LayerWinProc {
+  char pad0[0x178];
+  int mLayer;        // +0x178
+  int mRefCount;     // +0x17c
+  ImgHolder mImg[2]; // +0x180 (two 4-byte image-holder slots)
+  float mFloats[0x10];  // +0x188
+  bool SetLayer(int v);
+  int ReleaseRef();
+  void SetImage(unsigned i, void* r);
+  float* FloatAt(int i);
+  float GetFloat(unsigned i);
+  void SetFloat(float v, unsigned i);
+  void* AsInterface(int id);
+  void CopyFloats(float* src, int start, int count);
+  void SetImage2(unsigned* p, unsigned unused);
+};
+
+// @ 0x0082e3f0
+float* LayerWinProc::FloatAt(int i)
+{
+  return &mFloats[i];
+}
+
 // @ 0x0082e400
 bool AppFlagSet()
 {

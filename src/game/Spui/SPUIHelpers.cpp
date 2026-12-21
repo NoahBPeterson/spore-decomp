@@ -571,6 +571,9 @@ struct CbProc {
 struct Mat4 {
     void Scale(const float* v);                                     // 0x0095ea30
     void Translate(const float* v);                                 // 0x0095e890
+    void RotateX(float);                                            // 0x0095eb00
+    void RotateY(float);                                            // 0x0095ec30
+    void RotateZ(float);                                            // 0x0095ed60
 };
 
 struct Xform {
@@ -1889,6 +1892,313 @@ void SetWindowProgress(UIWindowInterface* w, float v)
     o->SetPercent(x);
 }
 
+// Byte-exact reconstruction of 0x008074a0, moved from Spui/_at_008074a0.cpp.
+// The vtbl-shape types are suffixed because this object already declares il2c_vc0..il2c_vc2 above.
+struct F74_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int s45(int);
+};
+struct F74_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct F74_vc2 {
+    virtual void s0();
+};
+struct F74_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46(int, int);
+};
+struct F74_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int s45(int);
+};
+struct F74_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct F74_vc6 {
+    virtual void s0();
+};
+struct F74_vc7 {
+    virtual void s0();
+    virtual void s1();
+};
+struct F74_vc8 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual int s46(int, int);
+};
+struct F74_vc9 {
+    virtual void s0();
+    virtual int s1();
+};
+
+// @ 0x008074a0
+// inline so the definition is a shared COMDAT: _at_008074a0.cpp still defines the same
+// symbol in other builds, and a strong definition here would fail the link as a duplicate.
+extern "C" inline bool __cdecl FUN_008074a0(int a4)
+{
+    int t1001;
+    int t1006;
+    int t1009;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1026;
+    int t1030;
+    int t1037;
+    int t1040;
+    int t1042;
+    int t1046;
+    int t1047;
+    int t1050;
+    int t1056;
+    int t1062;
+    int t1067;
+    int t1073;
+    bool t1078;
+    bool t1081;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1006 = (int)(t1001);
+        t1009 = (int)((F74_vc0*)(t1006))->s45((int)((int)77994736));
+        if (t1009 != (int)0) {
+            t1011 = (int)(t1009);
+            t1015 = (int)((F74_vc1*)(t1011))->s3((int)((int)77994736));
+            t1016 = (int)(t1015);
+        } else {
+            t1016 = (int)((int)0);
+        }
+        t1017 = (int)(t1016);
+        if (t1016 != (int)0) {
+            t1020 = (int)(t1016);
+            ((F74_vc2*)(t1020))->s0();
+        }
+        t1026 = (int)(t1001);
+        ((F74_vc3*)(t1026))->s46((int)((int)77994736), (int)((int)0));
+        if (t1016 != (int)0) {
+            t1030 = (int)(t1016 + (int)8);
+            ((cSPUILayout*)(t1030))->Shutdown((bool)((int)1));
+        }
+        t1037 = (int)(t1001);
+        t1040 = (int)((F74_vc4*)(t1037))->s45((int)((int)77994737));
+        if (t1040 != (int)0) {
+            t1042 = (int)(t1040);
+            t1046 = (int)((F74_vc5*)(t1042))->s3((int)((int)77994736));
+            t1047 = (int)(t1046);
+        } else {
+            t1047 = (int)((int)0);
+        }
+        if (t1047 != t1016) {
+            if (t1047 != (int)0) {
+                t1050 = (int)(t1047);
+                ((F74_vc6*)(t1050))->s0();
+            }
+            t1017 = (int)(t1047);
+            if (t1016 != (int)0) {
+                t1056 = (int)(t1016);
+                ((F74_vc7*)(t1056))->s1();
+            }
+        }
+        t1062 = (int)(t1001);
+        ((F74_vc8*)(t1062))->s46((int)((int)77994737), (int)((int)0));
+        if (t1017 != (int)0) {
+            t1067 = (int)(t1017 + (int)8);
+            ((cSPUILayout*)(t1067))->Shutdown((bool)((int)1));
+            t1073 = (int)(t1017);
+            ((F74_vc9*)(t1073))->s1();
+        }
+        t1078 = true;
+        return (bool)(t1078);
+    }
+    t1081 = false;
+    return (bool)(t1081);
+}
+
 // 0x008074a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008074a0/s008074a0.cpp
 char DestroyRolloverFrame(UIWindowInterface* w)
 {
@@ -1952,6 +2262,75 @@ void* FUN_00807600(void* p1, void* p2, void* p3)
     return rootWin;
 }
 
+// Declarations carried over from Spui/_at_00807690.cpp for FUN_00807690 below.
+// Suffix the vtbl-shape names: this object already declares il2c_vc0..il2c_vc2 above
+// with different shapes (see the comment on FUN_008074a0).
+struct F7690_vc0 {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual int s45(int);
+};
+struct F7690_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct F7690_vc2 {
+    virtual void s0();
+};
+struct F7690_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+struct C_0082a500 { void FUN_0082a500(unsigned int); };
+
+// @ 0x00807690
+// inline so the definition is a shared COMDAT: _at_00807690.cpp still defines the same
+// symbol in other builds, and a strong definition here would fail the link as a duplicate.
+extern "C" inline bool __cdecl FUN_00807690(int a4, int a8)
+{
+    int t1000;
+    int t1006;
+    int t1008;
+    int t1012;
+    int t1015;
+    int t1019;
+    int t1020;
+    int t1026;
+    bool t1030;
+    bool t1032;
+    t1000 = (int)((int)(a4));
+    t1006 = (int)((F7690_vc0*)(t1000))->s45((int)((int)77994737));
+    if (t1006 != (int)0) {
+        t1008 = (int)(t1006);
+        t1006 = (int)((F7690_vc1*)(t1008))->s3((int)((int)77994738));
+        t1012 = (int)(t1006);
+        if (t1012 != (int)0) {
+            t1015 = (int)(t1012);
+            ((F7690_vc2*)(t1015))->s0();
+            t1019 = (int)((int)(a8));
+            t1020 = (int)(t1012);
+            ((C_0082a500*)(t1020))->FUN_0082a500((unsigned int)(t1019));
+            t1026 = (int)(t1012);
+            ((F7690_vc3*)(t1026))->s1();
+            t1030 = true;
+            return (bool)(t1030);
+        }
+    }
+    t1032 = false;
+    return (bool)(t1032);
+}
+
 // 0x00807690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00807690/s00807690.cpp
 char UpdateScrollFrame(UIWindowInterface* w)
 {
@@ -1986,6 +2365,164 @@ extern "C" unsigned char g_01417940[];
 extern "C" unsigned char g_01417958[];
 struct C_00926720 { int FUN_00926720(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00f473a0(...);
+
+// Declarations carried over from Spui/_at_008076f0.cpp for FUN_008076f0 below.
+// Suffix the vtbl-shape names: this object already declares il2c_vc0..il2c_vc2 above
+// with different shapes (see the comment on FUN_008074a0).
+struct F76f0_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int s45(int);
+};
+struct F76f0_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct F76f0_vc2 {
+    virtual void s0();
+};
+struct F76f0_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46(int, int);
+};
+struct F76f0_vc4 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);
+
+// @ 0x008076f0
+// inline so the definition is a shared COMDAT: _at_008076f0.cpp still defines the
+// same symbol in other builds, and a strong definition here would fail the link as
+// a duplicate.  Odr-used in SPUIHelpers_ForceEmit_0082 below so it is emitted.
+extern "C" inline bool __cdecl FUN_008076f0(int a4)
+{
+    int t1002;
+    int t1005;
+    int t1008;
+    int t1010;
+    int t1014;
+    int t1017;
+    int t1023;
+    int t1027;
+    int t1033;
+    bool t1038;
+    bool t1041;
+    t1002 = (int)((int)(a4));
+    if (t1002 != (int)0) {
+        t1005 = (int)(t1002);
+        t1008 = (int)((F76f0_vc0*)(t1005))->s45((int)((int)77994736));
+        if (t1008 != (int)0) {
+            t1010 = (int)(t1008);
+            t1008 = (int)((F76f0_vc1*)(t1010))->s3((int)((int)77994738));
+            t1014 = (int)(t1008);
+            if (t1014 != (int)0) {
+                t1017 = (int)(t1014);
+                ((F76f0_vc2*)(t1017))->s0();
+                t1023 = (int)(t1002);
+                ((F76f0_vc3*)(t1023))->s46((int)((int)77994736), (int)((int)0));
+                t1027 = (int)(t1014);
+                ((void(__thiscall*)(void*))FUN_0082a450)((char*)(t1027));
+                t1033 = (int)(t1014);
+                ((F76f0_vc4*)(t1033))->s1();
+                t1038 = true;
+                return (bool)(t1038);
+            }
+        }
+    }
+    t1041 = false;
+    return (bool)(t1041);
+}
 
 // @ 0x00807760
 extern "C" int __fastcall FUN_00807760(char* self, int edx_unused)
@@ -2925,6 +3462,29 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
 }
 }  // namespace SPUIHelpers
 
+struct MsgBox {
+    MsgBox* ctor(void* where);                                  // 0x00816cb0
+    bool Init(const void* key, bool b);                         // 0x00817040
+    void Show(const char* a, const char* b, float f0, float f1);// 0x00816a20
+};
+extern const float g_zero_13eb1bc;   // 0x013eb1bc
+
+// @ 0x00809db0
+extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
+{
+    MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
+    MsgBox* box;
+    if (mem)
+        box = mem->ctor(where);
+    else
+        box = 0;
+    if (box) vcall0(box, 0);
+    char ok = box->Init(key, true);
+    if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
+    if (box) vcall0(box, 4);
+    return ok;
+}
+
 // @ 0x00809e40
 void __fastcall FUN_00809e40(HelperObj* self)
 {
@@ -2964,6 +3524,81 @@ void __fastcall FUN_00809e40(HelperObj* self)
         }
     }
     if (front) vcall0(front, 4);
+}
+
+static inline void  vcall1(void* o, int off, void* a) { ((void (__thiscall*)(void*, void*))(*(void***)(o))[(off) / 4])(o, a); }
+
+// @ 0x00809f40
+void HelperObj::Fn(UIWindowInterface* w, void* arg)
+{
+    if (m4) m4->Fn4(w, arg);
+    vcall1(w, 0x108, mC.p);
+    if (mC.p) {
+        UIWindowInterface* old = mC.p;
+        mC.p = 0;
+        vcall0(old, 4);
+    }
+    FUN_00809e40(this);
+    vcall1(this, 8, (void*)1);
+}
+
+struct ComObj {
+    virtual void q0();
+    virtual void Release();       // +4
+};
+struct Holder {
+    void* a;                      // +0
+    void* b;                      // +4
+    ComObj* m8;                   // +8
+    ComObj* mC;                   // +0xc
+    Holder* DeleteThis(unsigned char flags);
+};
+
+// @ 0x00809fa0
+Holder* Holder::DeleteThis(unsigned char flags)
+{
+    ComObj* p = mC;
+    if (p) p->Release();
+    ComObj* q = m8;
+    if (q) q->Release();
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
+struct ScaleArgs {
+    int kind;
+    float x;
+    float y;
+    int a;
+    int b;
+};
+extern float g_half_1471064;   // 0x01471064
+static inline void  vcall4(void* o, int off, void* a, void* b, void* c, void* d) { ((void (__thiscall*)(void*, void*, void*, void*, void*))(*(void***)(o))[(off) / 4])(o, a, b, c, d); }
+__declspec(noinline) void __cdecl FUN_00809ff0(void* self);
+
+// @ 0x00809ff0
+void __cdecl FUN_00809ff0(void* self)
+{
+    float* r = (float*)vp0(vp0(self, 0x10), 0x38);
+    float a = -r[0];
+    float b = -r[1];
+    float t0 = a + r[0];
+    float t1 = b + r[1];
+    ScaleArgs args;
+    args.x = (r[2] + a) + t0;
+    args.y = (b + r[3]) + t1;
+    args.x *= g_half_1471064;
+    args.y *= g_half_1471064;
+    args.kind = 6;
+    args.a = 8;
+    args.b = 0x3e8;
+    void* mgr = GetManager_00957f30();
+    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
+    args.kind = 7;
+    args.a = 0;
+    mgr = GetManager_00957f30();
+    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
 }
 
 // @ 0x0080a0f0
@@ -3030,6 +3665,154 @@ float cPropLayout::MeasureOverflow()
     return best;
 }
 
+// ---- declarations carried over from Spui/_at_00820000.cpp for the functions migrated below ----
+#include "vector_copy.h"
+#include "EA/Trace/LogReporterVector.h"
+struct IRef { virtual void AddRef(); virtual void Release(); };
+struct C25c {
+  char pad0[0x10];
+  void* m10;          // +0x10
+  char pad14[0x14];   // +0x14 .. +0x27
+  void* m28;          // +0x28
+  void Do(int arg);
+};
+struct RefIter_00829110 {
+  IRef** mp;
+  RefIter_00829110(IRef** p) : mp(p) {}
+  RefIter_00829110(const RefIter_00829110& o) : mp(o.mp) {}
+};
+class PropRefVec {
+ public:
+  IRef** mpBegin;
+  IRef** mpEnd;
+  IRef** mpCap;
+  PropRefVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+  ~PropRefVec();                                              // 0x004b5440
+  IRef** DoAllocateAndCopy(unsigned n, IRef** f, IRef** l);   // 0x00829a10
+  void DoDestroy(IRef** f, IRef** l);                     // 0x00b007f0
+  PropRefVec& operator=(const PropRefVec& x);
+};
+IRef** __cdecl CopyRefsRange(IRef** first, IRef** last, IRef** dest);                  // 0x006782c0
+template<class T>
+struct AutoRef_s0082_9bc0 {
+  T* mpObject;
+  AutoRef_s0082_9bc0() {}
+  T* operator->() const { return mpObject; }
+  AutoRef_s0082_9bc0(T* p) { mpObject = p; if (p) p->m0(); }
+  AutoRef_s0082_9bc0(const AutoRef_s0082_9bc0<T>& o) { mpObject = o.mpObject; if (mpObject) mpObject->m0(); }
+  ~AutoRef_s0082_9bc0() { if (mpObject) mpObject->m1(); }
+  AutoRef_s0082_9bc0<T>& operator=(T* p) {
+    T* pOld = mpObject;
+    if (p != pOld) {
+      if (p) p->m0();
+      mpObject = p;
+      if (pOld) pOld->m1();
+    }
+    return *this;
+  }
+};
+template<class E>
+struct Vec : eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {
+  void Fun(uint32_t v);
+  void DoInsertValue(E* pos, const E& value);
+  void push_back(const E& value) {
+    if (this->mpEnd < this->mpCapacity) {
+      ::new ((void*)this->mpEnd) E(value);
+      ++this->mpEnd;
+    } else {
+      union { EA::AutoRefCount<EA::Trace::ILogReporter>* real; E* standin; } cast;
+      cast.real = this->mpEnd;
+      DoInsertValue(cast.standin, value);
+    }
+  }
+};
+struct Handler {
+  char pad0[0x10];
+  uint32_t m10;                       // +0x10
+  Vec<AutoRef_s0082_9bc0<ObjT1> > mVec;          // +0x14, real eastl vector: 0x14 bytes (begin/end/capacity + allocator slot)
+  AutoRef_s0082_9bc0<ObjT1> mPtr28;              // +0x28
+  AutoRef_s0082_9bc0<ObjT1> mPtr2c;              // +0x2c
+  AutoRef_s0082_9bc0<ObjT1> mPtr30;              // +0x30
+  void Func1(ObjT1* a, uint32_t b, ObjT1* c, uint32_t d);
+  void Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d);
+  void Reset();
+};
+extern char g_sfvBase0Vtbl;    // 0x13eb938
+extern char g_sfvBase1Vtbl;    // 0x13ec458
+static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
+extern const float kDeg2Rad;   // 0x1419f1c
+struct Rect_s0082_9bc0 { float left, top, right, bottom; };
+struct IWinProc_ { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); };
+struct ISerializable_ { virtual void s0(); virtual void s1(); };
+struct MultiHeapObject_ { };   // non-polymorphic base
+struct CustomWinProc_ : IWinProc_, ISerializable_, MultiHeapObject_ {
+  int mRefCount;               // +0x08
+  CustomWinProc_();
+  virtual ~CustomWinProc_();
+};
+struct IBiStateEffect_ { virtual void q0(); virtual void q1(); };
+struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
+  char pad10[0x50];            // +0x10 .. +0x5f
+  BiStateEffect_();
+  virtual ~BiStateEffect_();
+};
+struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
+struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
+  float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
+  float mRotAngle;                          // +0x70
+  float mPad74;                             // +0x74
+  RotateEffect_();
+  virtual ~RotateEffect_();
+};
+struct cSPUIRotateEffect_ : RotateEffect_ {
+  float mRotStartAngle;        // +0x78
+  cSPUIRotateEffect_();
+  virtual ~cSPUIRotateEffect_();
+  void UpdateTransform(int unused, Mat* pMat, float t);
+};
+
+// @ 0x00829080
+UIRectangleF* cPropLayout::GetRect(UIRectangleF* out)
+{
+  UIRectangleF tmp;
+  UIRectangleF* p;
+  if (m10) {
+    m10->GetRect(out);
+    return out;
+  }
+  UIWindowInterface* w = m28.p;
+  if (w) p = (UIRectangleF*)w->GetArea();
+  else p = &tmp;
+  *out = *p;
+  return out;
+}
+
+// @ 0x008290e0
+inline void C25c::Do(int arg)
+{
+  if (m10) {
+    ((void(__thiscall*)(void*, int))(*(void***)m10)[2])(m10, arg);
+  } else {
+    void* o = m28;
+    if (o) ((void(__thiscall*)(void*, int))(*(void***)o)[0x6c / 4])(o, arg);
+  }
+}
+
+// @ 0x00829110
+extern "C" inline RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest) throw(...)
+{  RefIter_00829110 res(dest.mp);
+  for (; first.mp != last.mp; ++first.mp, ++res.mp) {
+    if (res.mp) {
+      IRef* p = *first.mp;
+      *res.mp = p;
+      if (p) p->AddRef();
+    }
+  }
+  return res;}
+
 // @ 0x00829160
 void cPropLayout::UpdateLayout(bool active)
 {
@@ -3085,6 +3868,87 @@ void cPropLayout::UpdateLayout(bool active)
     UpdateMouseFocus(1);
 }
 
+// @ 0x008294c0
+void cPropLayout::SetRect2(const UIRectangleF* in, bool flag)
+{
+  UIRectangleF R;
+  if (m30.p) {
+    UIPoint o1;
+    m30.p->ToScreen(&o1, in->TopLeft());
+    UIPoint o2;
+    m28.p->GetParent()->ToLocal(&o2, o1);
+    if (flag) {
+      GetRect(&R);
+      R = UIRectangleF(o2.x, o2.y, (R.r - R.l) + o2.x, (in->b - in->t) + o2.y);
+    } else {
+      R = UIRectangleF(o2.x, o2.y, (in->r - in->l) + o2.x, (in->b - in->t) + o2.y);
+    }
+  } else {
+    if (!flag) {
+      if (m10) {
+        m10->SetRect(in);
+        return;
+      }
+      if (m28.p) m28.p->SetAreaRect(&in->l);
+      return;
+    }
+    GetRect(&R);
+    R = UIRectangleF(in->l, in->t, (R.r - R.l) + in->l, in->b);
+  }
+  if (m10) {
+    m10->SetRect(&R);
+    return;
+  }
+  if (m28.p) m28.p->SetAreaRect(&R.l);
+}
+
+// @ 0x00829690
+UIRectangleF* cPropLayout::GetRectLocal(UIRectangleF* out)
+{
+  if (m30.p) {
+    UIRectangleF r;
+    GetRect(&r);
+    UIPoint o1;
+    m28.p->GetParent()->ToScreen(&o1, *(UIPoint*)&r.l);
+    UIPoint o2;
+    UIWindowInterface* const& w30 = m30.p;
+    w30->ToLocal(&o2, o1);
+    out->l = o2.x;
+    out->t = o2.y;
+    out->r = (r.r - r.l) + o2.x;
+    out->b = (r.b - r.t) + o2.y;
+    return out;
+  }
+  GetRect(out);
+  return out;
+}
+
+// @ 0x00829770
+inline cPropLayout::cPropLayout()
+: mBusy(false), mMoved(false), mPending(false), mOffset(0.0f), m10(0) {}
+
+// Force the inline definitions below to be emitted as shared COMDATs (not duplicate strong definitions).
+// Never called; it only gives the compiler an odr-use of each function.
+void SPUIHelpers_ForceEmit_0082()
+{
+    ::new ((void*)0) cPropLayout;
+    PropRefVec* p = (PropRefVec*)0;
+    p->operator=(*p);
+    C25c* c = (C25c*)0;
+    c->Do(0);
+    Handler* h = (Handler*)0;
+    h->Func1(0, 0, 0, 0);
+    h->Func2(0, 0, 0, 0);
+    h->Reset();
+    ::new ((void*)0) cSPUIRotateEffect_;
+    ((cSPUIRotateEffect_*)0)->UpdateTransform(0, 0, 0.0f);
+    ((SFV*)0)->Destroy();
+    UninitCopyRefs_00829110(RefIter_00829110(0), RefIter_00829110(0), RefIter_00829110(0));
+    FUN_008074a0(0);
+    FUN_00807690(0, 0);
+    FUN_008076f0(0);
+}
+
 // @ 0x008297b0
 void cPropLayout::Tick()
 {
@@ -3130,6 +3994,101 @@ void cPropLayout::Tick()
         }
         mPending = false;
     }
+}
+
+// @ 0x00829a70
+// cPropLayout scalar deleting destructor (implicit): emitted with the vtable by cPropLayout::cPropLayout above
+
+// @ 0x00829ad0 ??4PropRefVec@@QAEAAV0@ABV0@@Z
+inline PropRefVec& PropRefVec::operator=(const PropRefVec& x)
+{
+    typedef VectorCopy::Iterator<IRef*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00829110(IRef**, IRef**, IRef**, VectorCopy::Tag); // 0x00829110
+
+    if (&x != this) {
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            IRef** data = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            DoDestroy(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            CopyRefsRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            IRef** dest = mpEnd;
+            IRef** last = x.mpEnd;
+            IRef** first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00829110(first, last, dest, VectorCopy::Tag());
+        } else {
+            IRef** tail = CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
+            DoDestroy(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+
+// @ 0x00829bc0
+inline void Handler::Func1(ObjT1* a, uint32_t b, ObjT1* c, uint32_t d)
+{
+  mPtr28 = a;
+  mVec.Fun(b);
+  mPtr2c = c;
+  m10 = d;
+}
+
+// @ 0x00829c50
+inline void Handler::Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d)
+{
+  mPtr28 = a;
+  mVec.erase(mVec.mpBegin, mVec.mpEnd);
+  mVec.push_back(b);
+  mPtr2c = c;
+  m10 = d;
+}
+
+// @ 0x00829d30
+inline void Handler::Reset()
+{
+  if (mPtr30.mpObject) {
+    ObjT1* pObj = (ObjT1*)mPtr28.mpObject->m4();
+    if (pObj != mPtr30.mpObject) {
+      pObj->m55(mPtr28.mpObject);
+      mPtr30.mpObject->m54(mPtr28.mpObject);
+      mPtr30 = (ObjT1*)0;
+    }
+  }
+  m10 = 0;
+  mPtr28 = (ObjT1*)0;
+  mVec.erase(mVec.mpBegin, mVec.mpEnd);
+  mPtr2c = (ObjT1*)0;
+  mPtr30 = (ObjT1*)0;
+}
+
+// @ 0x00829dd0
+inline cSPUIRotateEffect_::cSPUIRotateEffect_()
+: mRotStartAngle(0.0f) {
+}
+
+// @ 0x00829f30
+inline void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
+{
+  int n = 0;
+  int axis = (int)pMat;
+  if (fabs(mRotAxisX) > kRotEps) { axis = 0; n = 1; }
+  if (fabs(mRotAxisY) > kRotEps) { axis = 1; ++n; }
+  if (fabs(mRotAxisZ) > kRotEps) { axis = 2; ++n; }
+  if (n > 1) axis = 3;
+  if (n <= 0) return;
+  float a = (mRotAngle * t + mRotStartAngle) * kDeg2Rad;
+  switch (axis) {
+    case 0: ((Mat4*)pMat)->RotateX(a); return;
+    case 1: ((Mat4*)pMat)->RotateY(a); return;
+    case 2: ((Mat4*)pMat)->RotateZ(a); return;
+    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&mRotAxisX, a); return;
+  }
 }
 
 struct Object_0082a040 {
@@ -3192,6 +4151,19 @@ struct SFV_0082a040 : Object_0082a040, Counted_0082a040 {
 SFV_0082a040::SFV_0082a040()
 {
     mLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
+}
+
+// @ 0x0082a0d0
+inline void SFV::Destroy()
+{
+  if (m20.mpObject) m20.mpObject->m1();
+  if (m1c.mpObject) m1c.mpObject->m1();
+  if (m18.mpObject) m18.mpObject->m1();
+  if (m14.mpObject) m14.mpObject->m1();
+  if (m10.mpObject) m10.mpObject->m1();
+  if (mLayout) ((ObjT1*)mLayout)->m2();
+  vtbl1 = (ObjT1*)&g_sfvBase1Vtbl;
+  vtbl0 = (ObjT1*)&g_sfvBase0Vtbl;
 }
 
 // @ 0x0082a140
@@ -3258,6 +4230,92 @@ bool SFV::Create(int a, bool b, unsigned c)
         }
     }
     return b;
+}
+
+struct il2c_vc0_82a450 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc6 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc7 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x0082a450
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1009;
+    int t1010;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1030;
+    int t1036;
+    int t1042;
+    int t1048;
+    int t1054;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 16));
+    t1009 = (int)((il2c_vc0_82a450*)(t1003))->s4();
+    if (t1009 != (int)0) {
+        t1010 = (int)(*(int*)((char*)(t1002) + 16));
+        t1015 = (int)((il2c_vc1*)(t1010))->s4();
+        t1016 = (int)(*(int*)((char*)(t1002) + 16));
+        t1019 = (int)(t1015);
+        ((il2c_vc2*)(t1019))->s55((int)(t1016));
+    }
+    t1023 = (int)(*(int*)((char*)(t1002) + 16));
+    t1024 = (int)((int)0);
+    if (t1023 != t1024) {
+        *(int*)((char*)(t1002) + 16) = (int)(t1024);
+        ((il2c_vc3*)(t1023))->s1();
+    }
+    t1030 = (int)(*(int*)((char*)(t1002) + 20));
+    if (t1030 != t1024) {
+        *(int*)((char*)(t1002) + 20) = (int)(t1024);
+        ((il2c_vc4*)(t1030))->s1();
+    }
+    t1036 = (int)(*(int*)((char*)(t1002) + 24));
+    if (t1036 != t1024) {
+        *(int*)((char*)(t1002) + 24) = (int)(t1024);
+        ((il2c_vc5*)(t1036))->s1();
+    }
+    t1042 = (int)(*(int*)((char*)(t1002) + 28));
+    if (t1042 != t1024) {
+        *(int*)((char*)(t1002) + 28) = (int)(t1024);
+        ((il2c_vc6*)(t1042))->s1();
+    }
+    t1048 = (int)(*(int*)((char*)(t1002) + 32));
+    if (t1048 != t1024) {
+        *(int*)((char*)(t1002) + 32) = (int)(t1024);
+        ((il2c_vc7*)(t1048))->s1();
+    }
+    t1054 = (int)(*(int*)((char*)(t1002) + 12));
+    ((cSPUILayout*)(t1054))->Shutdown((bool)((int)1));
+    return;
 }
 
 // 0x0082a450: not byte-exact; the byte-exact version is the lifted one in match/slices/s0082a450/s0082a450.cpp
@@ -3359,6 +4417,48 @@ void SFV::Update(bool force)
         bar->m15(0, 1);
     }
     m1c.mpObject->m36();
+}
+
+// @ 0x0082a8a0
+bool SFV::OnMessage(ObjT1* pSender, SpuiWindowMessage* pMsg)
+{
+  bool handled = false;
+  switch (pMsg->mType) {
+    case 0x1c:
+      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
+        pMsg->mArg4p->m66(this);
+      }
+      break;
+    case 9: {
+      int step = pMsg->mArg4 / -120;
+      ScrollBar* bar = m20.mpObject;
+      int inc = bar->m20();
+      int val = bar->m10();
+      bar->m9(val + inc * step * 2, 1);
+      handled = true;
+      break;
+    }
+    case 0x1b:
+      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
+        pMsg->mArg4p->m65(this);
+      }
+      break;
+    case 0x8ef0c8dd:
+      if (pSender == m10.mpObject && pMsg->mSrc == m1c.mpObject) {
+        UIRectangle* r = m18.mpObject->m14();
+        UIRectangle area;
+        area.left = r->left;
+        area.top = r->top;
+        area.right = r->right;
+        area.bottom = r->bottom;
+        float delta = -(float)pMsg->mArg3 - area.top;
+        area.top = area.top + delta;
+        area.bottom = area.bottom + delta;
+        m18.mpObject->m27(&area);
+      }
+      break;
+  }
+  return handled;
 }
 
 struct ScrollFrameCreate {

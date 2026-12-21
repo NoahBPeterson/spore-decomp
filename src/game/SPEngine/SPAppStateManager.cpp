@@ -562,6 +562,9 @@ bool cExprFunctionView::EvalBool(int a, int b)
     return ((int (__thiscall*)(cExprFunctionView*, int, int))(*(void***)this)[1])(this, a, b) != 0;
 }
 
+// @ 0x007e1610
+const char* __stdcall FUN_007e1610(int) { return "returns true if the given definition exists"; }
+
 // @ 0x007e1650
 bool cAppStateManager::Shutdown()
 {
@@ -2205,6 +2208,7 @@ inline EA::Messaging::IHandler::IHandler() {}
 inline EA::Messaging::IHandlerRC::IHandlerRC() {}
 inline EA::Messaging::AutoHandler::AutoHandler()
     : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+// @ 0x007e2600
 inline SP::cAppStateManager::cActions::cActions()
     : mNextState((InitEmptyVector(mEntryMessages), InitEmptyVector(mExitMessages), InitEmptyVector(mEffectAppFlags),
                   InitEmptyString(mDescription), 0xffffffff)) {}

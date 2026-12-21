@@ -24,6 +24,7 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cStrengthCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cStrengthExCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?FloatListParentCommand@BattleCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ed670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  @FUN_007ed740@12  007ed740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?SWARM_CloudAddCommands@@YAXPAURegistrar@@0@Z  00f574c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?FloatListCommand@BattleCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ed560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?EffectsMapID@cEffectsParser@Swarm@EA@@QAE_JPBD@Z  00a6e600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -32,5 +33,7 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Tile@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlphaCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f558b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Update@cCloudEffect@@UAEXD@Z  00f57410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cScreenFilterTextureCommand@?A0xa0fda59d@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ecb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cScreenFilterTextureCommand@?A0x3ebb640a@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ecb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseEffectLifetimeOptions@@YAXPAVcArguments@ArgScript@EA@@AAUEffectParams@@AAUcArgParser@@@Z  00f52b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ??$uninitialized_copy_ptr@URec84@@@eastl@@YAPAURec84@@PAU1@00@Z  00a6e9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?WriteSettings@s00f52df0@@YAXPAUIStream_s00f52df0@1@PBUSettings@1@@Z  00f52df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

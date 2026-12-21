@@ -2262,175 +2262,6 @@ int FUN_009267f0(uint32 v)
     return 0x7e;
 }
 
-// @ 0x009268f0
-void FUN_009268f0(int p, uint32 v)
-{
-    uint32 h = *(uint32*)(p + 4) & 0x7ffffff8;
-    uint32 n = (h - 9) & 0xfffffff8;
-    *(uint32*)(p + 4) = (*(uint32*)(p + 4) & 0x80000007) | n;
-    *(uint32*)(n + p) = n;
-    *(uint32*)(n + p + 4) = v | 8;
-    *(uint32*)(n + p + 8) = 8;
-    *(uint32*)(n + p + 0xc) = 9;
-}
-
-// @ 0x00926930
-void FUN_00926930(int a1, void* a2)
-{
-    FUN_00928de0(*(void**)(a1 + 0xc), a2);
-    FUN_00928de0((void*)g_1401b70, a2);
-    FUN_00928dd0();
-}
-
-// @ 0x00926a10
-void __stdcall FUN_00926a10(int p)
-{
-    *(int*)(*(int*)(p + 0x18) + 0x1c) = *(int*)(p + 0x1c);
-    *(int*)(*(int*)(p + 0x1c) + 0x18) = *(int*)(p + 0x18);
-}
-
-struct Pool {
-    char pad0[0x448];
-    void* end;      // +0x448
-    char pad1[0x14];
-    void* cur;      // +0x460
-
-    void* Find(unsigned p);                       // @ 0x00926a30
-    bool  FreeBlock(void* block, char flag);      // @ 0x00926a60
-};
-
-// @ 0x00926a30
-void* Pool::Find(unsigned p)
-{
-    void* e = (char*)this + 0x448;   // end is an embedded sentinel node, not a stored pointer
-    void* c = cur;
-    while (c != e) {
-        if (p >= (unsigned)c && p < (unsigned)c + *(int*)((char*)c + 4))
-            return c;
-        c = *(void**)((char*)c + 0x18);
-    }
-    return 0;
-}
-
-// @ 0x00926a60
-bool Pool::FreeBlock(void* block, char flag)
-{
-    bool ok = false;
-    if (*(char*)((char*)block + 0xd) != 0 ||
-        (flag != 0 && *(char*)((char*)block + 0xe) != 0)) {
-        void* fn = *(void**)((char*)block + 0x10);
-        if (fn != 0)
-            ((void(__cdecl*)(void*, void*, void*, void*))fn)
-                (this, block, *(void**)((char*)block + 8), *(void**)((char*)block + 0x14));
-        else
-            VirtualFree(block, 0, 0x8000);
-        ok = true;
-    }
-    return ok;
-}
-
-struct FreeChunk {
-    uint32 prev_size;   // +0x00
-    uint32 head;        // +0x04
-    FreeChunk* fd;      // +0x08
-    FreeChunk* bk;      // +0x0c
-};
-
-struct SegNode {
-    uint32   mAlignedBase;  // +0x00
-    uint32   mSizeA;        // +0x04
-    uint32   mSizeB;        // +0x08
-    unsigned char mFlagC;   // +0x0c
-    unsigned char mFlagD;   // +0x0d
-    unsigned char mFlagE;   // +0x0e
-    unsigned char mFlagF;   // +0x0f
-    uint32   mUnk10;        // +0x10
-    uint32   mUnk14;        // +0x14
-    SegNode* mpNext;        // +0x18
-    SegNode* mpPrev;        // +0x1c
-};
-
-struct FreePool {
-    uint32 bins0;                 // +0x00
-    uint32 mMaxFast;              // +0x04
-    char pad8[0x30 - 8];
-    FreeChunk mUnsorted;          // +0x30
-    char pad40[0x430 - 0x40];
-    uint32 mBinMap[4];            // +0x430
-    FreeChunk* mTop;              // +0x440
-    FreeChunk* mDv;               // +0x444
-    char pad448[0x460 - 0x448];
-    SegNode* mSegHead;            // +0x460
-    SegNode* mSegTail;            // +0x464
-    FreeChunk* mLimit;            // +0x468
-    char mTrimCheck;              // +0x46c
-    char pad46d[0x488 - 0x46d];
-    int mMapCount;                // +0x488
-    int mMapBytes;                // +0x48c
-    char pad490[0x498 - 0x490];
-    char mNoCommit;               // +0x498
-    char pad499[0x49c - 0x499];
-    FreeChunk mMmapList;          // +0x49c
-    char pad4ac[0x4c8 - 0x4ac];
-    uint32 mTrimThreshold;        // +0x4c8
-    uint32 mTrimArg;              // +0x4cc
-    char pad4d0[0x4d4 - 0x4d0];
-    uint32 mPageSize;             // +0x4d4
-    uint32 mGrainSize;            // +0x4d8
-    uint32 mMinSegmentSize;       // +0x4dc
-    char pad4e0[0x4e4 - 0x4e0];
-    void* mpLock;                 // +0x4e4
-
-    void BinInsert(FreeChunk* p, uint32 size, char unlink);  // 0x00926960
-    void SplitChunk(FreeChunk* p, int size, uint32 align,
-                    uint32 a5, uint32 a6, char flag);        // 0x00926af0
-    void* AllocSegment(uint32 nBytes);                       // 0x00926f10
-};
-
-// @ 0x00926960
-void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
-{
-    if (unlink != 0) {
-        FreeChunk* f = p->fd;
-        FreeChunk* s = (FreeChunk*)((char*)this + 0x30);
-        s->fd = f;
-        f->bk = s;
-    }
-    int index;
-    FreeChunk* sentinel;
-    FreeChunk* fd;
-    FreeChunk* bk;
-    if (size < 0x200) {
-        index = size >> 3;
-        sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
-        bk = sentinel->bk;
-        fd = sentinel;
-    } else {
-        index = FUN_009267f0(size);
-        sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
-        fd = sentinel;
-        bk = sentinel->bk;
-        if (fd != bk) {
-            FreeChunk* first = fd->fd;
-            if (size < first->head) {
-                bk = fd;
-                fd = first;
-            } else {
-                while (size < (bk->head & 0x7ffffff8))
-                    bk = bk->bk;
-                fd = bk->fd;
-            }
-        }
-    }
-    int bit = 1 << (index & 0x1f);
-    int word = index >> 5;
-    mBinMap[word] |= bit;
-    p->fd = fd;
-    p->bk = bk;
-    bk->fd = p;
-    fd->bk = p;
-}
-
 // interned-string pool
 extern "C" uint32 __fastcall FUN_00926190(void* self, int, const char* s);    // 0x00926190
 extern "C" void   FUN_011e0744(void* dst, const char* s, uint32 count);       // 0x011e0744
@@ -2519,96 +2350,6 @@ void* StringPool::Intern(const char* s)
         LeaveCriticalSection((LPCRITICAL_SECTION)lock);
     }
     return result;
-}
-
-// @ 0x00926af0
-void FreePool::SplitChunk(FreeChunk* p, int size, uint32 align,
-                           uint32 a5, uint32 a6, char flag)
-{
-    uint32 off;
-    if (flag != 0)
-        off = (((p->head & 0x7ffffff8) - align + (uint32)p + 8 + a6) & -(int)a5) - a6;
-    else
-        off = ((uint32)p + a5 + 7 + a6 & -(int)a5) - a6;
-    p->fd->bk = p->bk;
-    p->bk->fd = p->fd;
-    off -= 8;
-    uint32 span = off - (uint32)p + align;
-    int rem = size - (int)span;
-    if (rem < 0x10) {
-        *(uint32*)((char*)p + size + 4) |= 1;
-    } else {
-        FreeChunk* p2 = (FreeChunk*)((char*)p + span);
-        FreeChunk* bk = mUnsorted.bk;
-        p2->fd = &mUnsorted;
-        p2->bk = bk;
-        mUnsorted.bk = p2;
-        bk->fd = p2;
-        if (span < 0x200)
-            mDv = p2;
-        p->head = span | 1;
-        p2->head = rem | 1;
-        *(uint32*)((char*)p2 + rem) = rem;
-    }
-    uint32 csize = p->head & 0x7ffffff8;
-    uint32 left = csize - align;
-    if (left < 0x10) {
-        *(uint32*)((char*)p + csize + 4) |= 1;
-        return;
-    }
-    FreeChunk* bk2 = mUnsorted.bk;
-    p->fd = &mUnsorted;
-    p->bk = bk2;
-    mUnsorted.bk = p;
-    FreeChunk* q = (FreeChunk*)((char*)p + left);
-    bk2->fd = p;
-    if (align < 0x200)
-        mDv = p;
-    q->head = align;
-    *(uint32*)((char*)q + align + 4) |= 1;
-    p->head = left | 1;
-    q->prev_size = left;
-}
-
-// @ 0x00926f10
-void* FreePool::AllocSegment(uint32 nBytes)
-{
-    uint32 align = mPageSize - 1;
-    uint32 size = (align + nBytes + 0x1f) & ~align;
-    if (size >= nBytes) {
-        DWORD flAllocationType = 0x3000;
-        if (mNoCommit != 0)
-            flAllocationType = 0x103000;
-        int* p = (int*)VirtualAlloc(0, size, flAllocationType, 4);
-        if (p != 0) {
-            mMapBytes += size;
-            mMapCount += 1;
-            size -= 0x10;
-            int* q;
-            if (((uint32)p & 7) != 0) {
-                uint32 pad = 8 - ((uint32)p & 7);
-                size -= pad;
-                q = (int*)((char*)p + pad);
-                q[0] = pad;
-                q[1] = size - pad | 2;
-            } else {
-                q = p;
-                q[0] = 0;
-                q[1] = size | 2;
-            }
-            FreeChunk* trailer = (FreeChunk*)((char*)q + size);
-            trailer->prev_size = size;
-            trailer->head = 0x13;
-            FreeChunk* tail = mMmapList.bk;
-            FreeChunk* list = &mMmapList;
-            trailer->fd = list;
-            trailer->bk = tail;
-            list->bk = trailer;
-            tail->fd = trailer;
-            return (char*)q + 8;
-        }
-    }
-    return 0;
 }
 
 }} // namespace EA::Allocator
@@ -4171,28 +3912,6 @@ struct Callback_s00929a70 {
                        int proc, int timeType, IRefCount_s00929a70* obj);
 };
 
-// @ 0x00929d10
-void CallbackCancel_s00929a70(Callback_s00929a70* cb)
-{
-    cb->Cancel();
-}
-
-// @ 0x00929d50
-Callback_s00929a70::~Callback_s00929a70()
-{
-    Cancel();
-    if (mpObj)
-        mpObj->Release();
-}
-
-// @ 0x00929e70
-Callback_s00929a70::Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period,
-                                       int jitter, int proc, int timeType, IRefCount_s00929a70* obj)
-    : mProc(proc), mTimeType(timeType), mPeriod(period), mJitter(jitter), mbActive(false)
-{
-    Set(fn, ctx, obj);
-}
-
 } // namespace mig_00929a70
 
 namespace mig_00929e00 {
@@ -4227,13 +3946,6 @@ struct Callback_s00929e00 {
     }
     Callback_s00929e00();
 };
-
-// @ 0x00929e00
-Callback_s00929e00::Callback_s00929e00()
-    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mpObj(0), mbActive(false)
-{
-    Set(0, 0, 0);
-}
 
 } // namespace mig_00929e00
 
@@ -4301,41 +4013,6 @@ __declspec(noinline) bool SetClipboardText_s0092abb0(void* clipboard, const wcha
     return g_clipboardStub_s0092abb0 != 0 && clipboard != 0 && s != 0 && len > 0;
 }
 
-// @ 0x0092ae80
-long __stdcall FUN_0092ae80_s0092abb0(HWND_s0092abb0 hwnd, UINT_s0092abb0 msg, unsigned wp, long lp)
-{
-    Win32Clipboard_s0092abb0* w = (Win32Clipboard_s0092abb0*)GetWindowLongA_s0092abb0(hwnd, -0x15);
-    if (w != 0 && w->mbEnabled) {
-        if (msg == 0x30d) {
-            void* next = w->mNextHWND;
-            if ((void*)wp == next) {
-                w->mNextHWND = (void*)lp;
-                return 0;
-            }
-            if (next != 0)
-                SendMessageA_s0092abb0(next, 0x30d, wp, lp);
-            return 0;
-        }
-        if (msg == 0x308) {
-            WString_s0092abb0 local;
-            if (w->mpPrimary != 0) {
-                if (w->WindowProcedure(&local)) {
-                    ++w->mnGettingText;
-                    int len = (int)(local.mpEnd - local.mpBegin);
-                    ((SetClipboardText4_s0092abb0)SetClipboardText_s0092abb0)(w->mpPrimary, local.mpBegin, len, true);
-                    --w->mnGettingText;
-                }
-            }
-            if (w->mNextHWND != 0)
-                SendMessageA_s0092abb0(w->mNextHWND, 0x308, wp, lp);
-            if (((int)((char*)local.mpCapacity - (char*)local.mpBegin) & -2) > 2 && local.mpBegin)
-                operator_delete___s0092abb0(local.mpBegin);
-            return 0;
-        }
-    }
-    return DefWindowProcA_s0092abb0(hwnd, msg, wp, lp);
-}
-
 // @ 0x0092b1b0
 WString_s0092abb0* CommandLine_s0092abb0::at(unsigned i)
 {
@@ -4381,94 +4058,6 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
 
 } // namespace mig_0092abb0
 
-namespace mig_0092b840 {
-
-struct WString_s0092b840 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; char mAllocator;
-    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
-    void assign(const wchar_t*, const wchar_t*);
-    void resize(unsigned);
-};
-struct WStringVec_s0092b840 {
-    WString_s0092b840* mpBegin; WString_s0092b840* mpEnd;
-    WString_s0092b840* mpCapacity; int mAllocator;
-};
-struct SplitBase_s0092b840 {
-    WStringVec_s0092b840 mArgs;
-    int mUnknown14;
-    WString_s0092b840 mText;
-    WString_s0092b840 mEmpty;
-    virtual ~SplitBase_s0092b840();
-    void Set(const short*);
-    void Set(const char*);
-};
-// @ 0x0092b840
-__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092b840* text, WStringVec_s0092b840* args)
-{
-    args->mpEnd = args->mpBegin;
-    const wchar_t* p = text->mpBegin;
-    const wchar_t* end = text->mpEnd;
-    while (p < end) {
-        while (p < end && (*p == L' ' || *p == L'\t' || *p == L'\r' || *p == L'\n'))
-            ++p;
-        if (p >= end)
-            break;
-        const wchar_t* start = p;
-        wchar_t quote = 0;
-        while (p < end) {
-            wchar_t c = *p;
-            if (quote != 0) {
-                if (c == quote) quote = 0;
-            } else if (c == L'"' || c == L'\'') {
-                quote = c;
-            } else if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n') {
-                break;
-            }
-            ++p;
-        }
-        const wchar_t* b = start;
-        const wchar_t* e = p;
-        if (e - b >= 2 && ((*b == L'"' && e[-1] == L'"') || (*b == L'\'' && e[-1] == L'\''))) {
-            ++b;
-            --e;
-        }
-        WString_s0092b840* dst = args->mpEnd++;
-        dst->mpBegin = 0;
-        dst->mpEnd = 0;
-        dst->mpCapacity = 0;
-        dst->assign(b, e);
-    }
-}
-
-// @ 0x0092c0c0
-void SplitBase_s0092b840::Set(const short* s)
-{
-    if (s != 0) {
-        const short* p = s;
-        while (*p) ++p;
-        mText.assign((const wchar_t*)s, (const wchar_t*)s + (p - s));
-    } else {
-        mText.clear();
-    }
-    Split_s0092b840(&mText, &mArgs);
-}
-
-// @ 0x0092c130
-void SplitBase_s0092b840::Set(const char* s)
-{
-    if (s != 0) {
-        unsigned len = (unsigned)strlen(s);
-        mText.resize(len);
-        for (unsigned i = 0; i < len; ++i)
-            mText.mpBegin[i] = (unsigned char)s[i];
-    } else {
-        mText.clear();
-    }
-    Split_s0092b840(&mText, &mArgs);
-}
-
-} // namespace mig_0092b840
-
 namespace mig_0092f220 {
 
 extern "C" __declspec(dllimport) int __stdcall SetEvent_s0092f220(void*);
@@ -4488,21 +4077,6 @@ struct FileWatcher_s0092f220 {
     bool Stop();
     short* Reset0();
 };
-
-// @ 0x0092f5f0
-bool FileWatcher_s0092f220::Stop()
-{
-    bool result = false;
-    if (m_thread.WaitStatus(0) == 1) {
-        m_bRunning = false;
-        SetEvent_s0092f220(m_hEvent);
-        m_thread.Notify(g_threadName_s0092f220, 0);
-        CloseHandle_s0092f220(m_hEvent);
-        m_hEvent = 0;
-        result = true;
-    }
-    return result;
-}
 
 // @ 0x0092fcc0
 short* FileWatcher_s0092f220::Reset0()

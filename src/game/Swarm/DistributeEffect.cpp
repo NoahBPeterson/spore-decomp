@@ -2262,6 +2262,59 @@ cDistributeEffect::~cDistributeEffect()
     FreeBlock(mRenderSamples.mpBegin);
 }
 
+struct il2c_vc0 {
+    virtual void s0();
+};
+
+// @ 0x00a8d020
+extern "C" int __fastcall FUN_00a8d020(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1020;
+    int t1021;
+    int t1028;
+    int t8;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1033;
+    int t1036;
+    t1001 = (int)((int)(a8));
+    t1005 = (int)((int)(self));
+    t1006 = (int)((int)(a4));
+    t1007 = (int)(*(int*)((char*)(t1005) + 4));
+    t1009 = (int)EA::Swarm::UninitCopyVertex((EA::Swarm::cSurfaceRec*)(unsigned int)(t1001), (EA::Swarm::cSurfaceRec*)(unsigned int)(t1007), (EA::Swarm::cSurfaceRec*)(unsigned int)(t1006));
+    t1012 = (int)(*(int*)((char*)(t1005) + 4));
+    t1013 = (int)(t1009);
+    if ((unsigned int)(t1009) < (unsigned int)(t1012)) {
+        do {
+            t1014 = (int)(*(int*)((char*)(t1013)));
+            if (t1014 != (int)0) {
+                ((il2c_vc0*)(t1014))->s0();
+            }
+            t1013 = (int)(t1013 + (int)24);
+        } while ((unsigned int)(t1013) < (unsigned int)(t1012));
+    }
+    t1020 = (int)((int)(a4));
+    t1021 = (int)(t1001 - t1020);
+    t1028 = (int)(t1021 / (int)(-24));
+    t8 = (int)(t1028 << (int)1);
+    t1029 = (int)(t1028 + t8);
+    t1030 = (int)(t1029 + t1029);
+    t1031 = (int)(t1030 + t1030);
+    t1033 = (int)(t1031 + t1031);
+    *(int*)((char*)(t1005) + 4) += t1033;
+    t1036 = (int)(t1020);
+    return (int)(t1036);
+}
+
 // @ 0x00a8d450
 void cDistributeEffect::CreateSamples2D(int count, int first, int last)
 {
@@ -6230,3 +6283,547 @@ void cDistributeEffect_s00a91860::Stop(int renderSet)
   sv.mpEnd += (int)(e - b) / -0x4c * 0x4c;
 }
 }  // namespace migrated_00a91860
+
+// ---- declarations for the simulator / element functions migrated from _at_00a80000.cpp ----
+struct C_00537dc0_s00a870b0 { void FUN_00537dc0(unsigned int); };   // 0x00537dc0
+struct il2c_vc0_s00a870b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual int s5(int);
+};
+extern "C" int __cdecl FUN_007d5590(...);   // 0x007d5590 (CopyElem38)
+struct SimOps {
+    void __thiscall Apply(void* a2, void* a3);
+};
+
+typedef unsigned int uint;
+struct IOStream;
+struct SwarmElem;
+extern bool __cdecl WriteUint32(void* stream, const uint* v, int count, int endian);  // 0x0093aa70
+extern void __cdecl WriteElem(void* stream, const SwarmElem* e);                            // 0x00a7f1d0
+
+struct ElemTail {
+    int a, b, c, d, e, f;
+    void __thiscall CopyFrom(const ElemTail* o);   // 0x006f50f0
+    ElemTail& __thiscall operator=(const ElemTail& o);  // 0x006f5cd0
+};
+struct SwarmElem {
+    void* p0;        // +0x00
+    int   pad4;      // +0x04 (not copied)
+    void* p8;        // +0x08
+    void* pc;        // +0x0c
+    float f10;       // +0x10
+    float f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
+    void* p38;       // +0x38
+    void* p3c;       // +0x3c
+    ElemTail tail;   // +0x40
+
+    SwarmElem() {}
+    SwarmElem(const SwarmElem& o);   // 0x00a87280
+    SwarmElem* __thiscall AssignFrom(const SwarmElem* o);
+};
+struct ElemVec {
+    SwarmElem* begin;
+    SwarmElem* end;
+    SwarmElem* cap;
+};
+struct SimVectorF {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct SimVector58 {
+    SwarmElem* mpBegin;
+    SwarmElem* mpEnd;
+    SwarmElem* mpCapacity;
+    void __thiscall FreeRange(SwarmElem* first, SwarmElem* last);   // 0x00a87300
+    void __thiscall Insert(SwarmElem* pos, unsigned count, const SwarmElem* value);  // 0x00a87980
+    SimVector58* __thiscall Assign(SimVector58* src);                      // 0x00a87b90
+    void __thiscall EraseRange(SwarmElem* first, SwarmElem* last);                   // 0x00a87cd0
+    void __thiscall Resize(unsigned n);
+    __declspec(nothrow) ~SimVector58()
+    {
+        FreeRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct Sim_s00a8_6b30 {
+    char pad00[0x8];        // vptr + refcount
+    char pad08[0x58];
+    SimVectorF v60;         // +0x060
+    char pad6c[0xc];
+    SimVectorF v78;         // +0x078
+    char pad84[0x8];
+    SimVectorF v8c;         // +0x08c
+    char pad98[0x8];
+    SimVectorF va0;         // +0x0a0
+    char pad_ac[0x20];
+    SimVectorF vcc;         // +0x0cc
+    char pad_d8[0x14];
+    SimVectorF vec;         // +0x0ec
+    char pad_f8[0xc];
+    SimVector58 v104;       // +0x104
+    char pad110[0x5c];
+    SimVectorF v16c;        // +0x16c
+};
+template <class T> static inline T& Fld(void* base, unsigned off) { return *(T*)((char*)base + off); }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO {
+bool ReadBytes(EA::IO::IStream*, void*, unsigned int);                            // 0x0093a6c0
+bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int);            // 0x0093a700
+bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int);                        // 0x0093a780
+bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int);          // 0x0093a800
+} }
+
+// globals defined in _at_00a80000.cpp, referenced here by extern declaration
+extern float gf_one;        // 0x01485720
+extern float gfa;           // 0x016780dc
+extern float gfb;           // 0x016780e0
+extern float gfc;           // 0x016780e4
+extern float gf_tenth;      // 0x01488874
+extern float gf_def3c;      // 0x01457d54
+extern char  g_default_matrix[];   // 0x01678188
+extern "C" float g1418f90;  // 0x01418f90
+extern float gf_pos_10000;  // 0x013f0620
+extern void* g_1458270[];   // 0x01458270
+extern "C" char g_13ef094[]; // 0x013ef094
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+
+struct VecInitStub { void __thiscall Init(int count, SwarmElem** cap); };           // 0x00a87860
+extern void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, void* b); // 0x00a87340
+struct VecAssigner {
+    void* p0;
+    void* p4;
+    VecAssigner* __thiscall Assign(ElemVec* src);
+};
+extern SwarmElem* __cdecl UninitCopy(SwarmElem* first, SwarmElem* last, SwarmElem* dst);        // 0x00a87380
+extern void  __cdecl DestroyRange3(SwarmElem* first, SwarmElem* last, SwarmElem* mem);     // 0x00a87240
+extern SwarmElem* __cdecl FillElems(SwarmElem* dst, unsigned count, const SwarmElem* v);   // 0x00a87440
+extern SwarmElem* __cdecl CopyCtorElem(SwarmElem* dst, const SwarmElem* src);              // 0x00a87280
+extern "C" SwarmElem* __cdecl FUN_00a87470(SwarmElem* first, SwarmElem* last, SwarmElem* dst) throw(...);        // 0x00a87470
+extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, SwarmElem* last); // 0x00a878c0
+
+// @ 0x00a870b0
+void __thiscall SimOps::Apply(void* a2, void* a3)
+{
+    int t1002, t1003, t1004, t1006, t1007, t1010, t1011, t1015, t1016, t1017, t1018;
+    unsigned char t7;
+    int t1022, t1023, t1025, t1028, t1029, t1031, t1033, t1035;
+    float t1024, t1026, t1027, t1030, t1032;
+    int v_l56[14];
+    t1002 = (int)((int)(this));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 124) == (unsigned char)0) {
+        t1003 = (int)((int)(a3));
+        t1004 = (int)((int)(a2));
+        t1006 = (int)((int)&v_l56);
+        t1007 = (int)(t1002 + (int)20);
+        t1010 = (int)FUN_007d5590((unsigned int)(t1006), (unsigned int)(t1004), (unsigned int)(t1003));
+        t1011 = (int)(t1007);
+        ((C_00537dc0_s00a870b0*)(t1011))->FUN_00537dc0((unsigned int)(t1010));
+        t1015 = (int)(*(int*)((char*)(t1002) + 12));
+        t1016 = (int)(*(int*)((char*)(t1015) + 8));
+        t1017 = (int)((unsigned int)(t1016) >> (int)2);
+        t7 = (unsigned char)((unsigned char)(t1017) & (unsigned char)1);
+        if (t7 != (unsigned char)0) {
+            t1018 = (int)(*(int*)((char*)(t1002) + 144));
+            if (t1018 != (int)0) {
+                ((C_00537dc0_s00a870b0*)(t1018))->FUN_00537dc0((unsigned int)(t1007));
+                t1022 = (int)(*(int*)((char*)(t1002) + 12));
+                t1023 = (int)(*(int*)((char*)(t1022) + 72));
+                t1024 = (float)(*(float*)((char*)(t1023)));
+                t1025 = (int)(*(int*)((char*)(t1002) + 144));
+                t1026 = (float)(t1024 * (float)*(float*)((char*)(t1002) + 104));
+                *(unsigned short*)((char*)(t1025)) |= (unsigned short)1;
+                *(unsigned short*)((char*)(t1025) + 2) += (unsigned short)1;
+                t1027 = (float)(t1026 * (float)*(float*)((char*)(t1025) + 16));
+                *(float*)((char*)(t1025) + 16) = (float)(t1027);
+                t1028 = (int)(*(int*)((char*)(t1002) + 12));
+                t1029 = (int)(*(int*)((char*)(t1028) + 52));
+                t1030 = (float)(*(float*)((char*)(t1029)));
+                t1031 = (int)(*(int*)((char*)(t1002) + 144));
+                t1032 = (float)(t1030 * (float)*(float*)((char*)(t1002) + 108));
+                *(float*)((char*)(t1031) + 72) = (float)(t1032);
+                t1033 = (int)(*(int*)((char*)(t1002) + 140));
+                t1035 = (int)(*(int*)((char*)(t1002) + 144));
+                t1015 = (int)((il2c_vc0_s00a870b0*)(t1033))->s5((int)(t1035));
+            }
+        }
+    }
+    return;
+}
+
+// @ 0x00a871e0
+void* __cdecl SerializeElems(void* stream, ElemVec* v)
+{
+    int count = (int)((char*)v->end - (char*)v->begin) / 0x58;
+    int written = count;
+    WriteUint32(stream, (const uint*)&written, 1, 0);
+    for (uint i = 0; i < (uint)count; i++)
+        WriteElem(stream, &v->begin[i]);
+    return stream;
+}
+
+// @ 0x00a87280
+SwarmElem::SwarmElem(const SwarmElem& o)
+{
+    p0 = o.p0;
+    p8 = o.p8;
+    pc = o.pc;
+    f10 = o.f10;
+    f14 = o.f14;
+    f18 = o.f18;
+    f1c = o.f1c;
+    f20 = o.f20;
+    f24 = o.f24;
+    f28 = o.f28;
+    f2c = o.f2c;
+    f30 = o.f30;
+    f34 = o.f34;
+    p38 = o.p38;
+    p3c = o.p3c;
+    tail.CopyFrom(&o.tail);
+}
+
+// @ 0x00a87380
+#include "eastl/memory.h"
+template SwarmElem* eastl::uninitialized_copy_ptr<SwarmElem>(SwarmElem*, SwarmElem*, SwarmElem*);
+
+// @ 0x00a873c0
+SwarmElem* __thiscall SwarmElem::AssignFrom(const SwarmElem* o)
+{
+    p0 = o->p0;
+    p8 = o->p8;
+    pc = o->pc;
+    f10 = o->f10;
+    f14 = o->f14;
+    f18 = o->f18;
+    f1c = o->f1c;
+    f20 = o->f20;
+    f24 = o->f24;
+    f28 = o->f28;
+    f2c = o->f2c;
+    f30 = o->f30;
+    f34 = o->f34;
+    p38 = o->p38;
+    p3c = o->p3c;
+    tail = o->tail;
+    return this;
+}
+
+// @ 0x00a874f0
+void* __fastcall SimCtor(Sim_s00a8_6b30* self)
+{
+    float one = gf_one;
+    unsigned short zlo = 0;
+    unsigned short zhi = 0;
+    Fld<unsigned>(self, 0x004) = 0;
+    Fld<void**>(self, 0x000) = g_1458270;
+    Fld<unsigned>(self, 0x008) = 0;
+    Fld<unsigned>(self, 0x00c) = 1;
+    Fld<unsigned char>(self, 0x014) = 0;
+    Fld<unsigned>(self, 0x018) = 0;
+    Fld<unsigned char>(self, 0x01c) = 0;
+    Fld<float>(self, 0x020) = one;
+    Fld<unsigned>(self, 0x010) = 0xffffffff;
+    Fld<unsigned short>(self, 0x024) = zlo;
+    Fld<unsigned short>(self, 0x026) = zhi;
+    Fld<float>(self, 0x028) = gfa;
+    Fld<float>(self, 0x02c) = gfb;
+    Fld<float>(self, 0x030) = gfc;
+    Fld<float>(self, 0x034) = one;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)self + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_default_matrix)));
+    Fld<float>(self, 0x05c) = gf_tenth;
+    Fld<unsigned>(self, 0x060) = 0;
+    Fld<unsigned>(self, 0x064) = 0;
+    Fld<unsigned>(self, 0x068) = 0;
+    Fld<float>(self, 0x074) = 0.0f;
+    Fld<unsigned>(self, 0x078) = 0;
+    Fld<unsigned>(self, 0x07c) = 0;
+    Fld<unsigned>(self, 0x080) = 0;
+    Fld<unsigned>(self, 0x08c) = 0;
+    Fld<unsigned>(self, 0x090) = 0;
+    Fld<unsigned>(self, 0x094) = 0;
+    Fld<unsigned>(self, 0x0a0) = 0;
+    Fld<unsigned>(self, 0x0a4) = 0;
+    Fld<unsigned>(self, 0x0a8) = 0;
+    Fld<float>(self, 0x0b4) = 0.0f;
+    Fld<float>(self, 0x0b8) = 0.0f;
+    Fld<float>(self, 0x0bc) = 0.0f;
+    Fld<float>(self, 0x0c0) = 0.0f;
+    Fld<float>(self, 0x0c4) = 0.0f;
+    Fld<float>(self, 0x0c8) = 0.0f;
+    Fld<unsigned>(self, 0x0cc) = 0;
+    Fld<unsigned>(self, 0x0d0) = 0;
+    Fld<unsigned>(self, 0x0d4) = 0;
+    Fld<float>(self, 0x0e0) = gfa;
+    Fld<float>(self, 0x0e4) = gfb;
+    Fld<float>(self, 0x0e8) = gfc;
+    const float lowerBound = g1418f90;
+    Fld<unsigned>(self, 0x0ec) = 0;
+    Fld<unsigned>(self, 0x0f0) = 0;
+    Fld<unsigned>(self, 0x0f4) = 0;
+    Fld<float>(self, 0x100) = 0.0f;
+    Fld<unsigned>(self, 0x104) = 0;
+    Fld<unsigned>(self, 0x108) = 0;
+    Fld<unsigned>(self, 0x10c) = 0;
+    Fld<unsigned>(self, 0x118) = 0xffffffff;
+    Fld<unsigned>(self, 0x11c) = 0xffffffff;
+    Fld<unsigned>(self, 0x120) = 0xffffffff;
+    Fld<unsigned>(self, 0x124) = 0xffffffff;
+    Fld<unsigned>(self, 0x128) = 0xffffffff;
+    Fld<unsigned>(self, 0x12c) = 0xffffffff;
+    Fld<float>(self, 0x130) = lowerBound;
+    Fld<float>(self, 0x134) = gf_pos_10000;
+    Fld<unsigned>(self, 0x138) = 0xffffffff;
+    Fld<unsigned>(self, 0x13c) = 0xffffffff;
+    Fld<unsigned char>(self, 0x140) = 0;
+    Fld<unsigned char>(self, 0x141) = 0;
+    Fld<unsigned char>(self, 0x142) = 0;
+    Fld<unsigned char>(self, 0x143) = 0;
+    Fld<unsigned>(self, 0x150) = 0xffffffff;
+    Fld<unsigned>(self, 0x154) = 0xffffffff;
+    Fld<float>(self, 0x148) = 0.0f;
+    Fld<unsigned short>(self, 0x144) = 0;
+    Fld<unsigned char>(self, 0x158) = 0;
+    Fld<unsigned>(self, 0x15c) = 0;
+    Fld<unsigned>(self, 0x160) = 0;
+    Fld<unsigned>(self, 0x164) = 0;
+    Fld<float>(self, 0x168) = 0.0f;
+    Fld<unsigned>(self, 0x16c) = 0;
+    Fld<unsigned>(self, 0x170) = 0;
+    Fld<unsigned>(self, 0x174) = 0;
+    return self;
+}
+
+// @ 0x00a87720
+void __fastcall Sim_Dtor(Sim_s00a8_6b30* self)
+{
+    self->v16c.~SimVectorF();
+    self->v104.~SimVector58();
+    self->vec.~SimVectorF();
+    self->vcc.~SimVectorF();
+    self->va0.~SimVectorF();
+    self->v8c.~SimVectorF();
+    self->v78.~SimVectorF();
+    self->v60.~SimVectorF();
+    *(void**)self = (void*)g_13ef094;
+}
+
+// @ 0x00a87920
+struct VecEmptyTag_a87920 {};
+extern void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, VecEmptyTag_a87920 b);
+VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
+{
+    int count = (int)((char*)src->end - (char*)src->begin) / 0x58;
+    VecAssigner* self = this;
+    ((VecInitStub*)self)->Init(count, (SwarmElem**)((char*)src + 0xc));
+    VecEmptyTag_a87920 tag;
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, VecEmptyTag_a87920);
+    Fn fn = (Fn)(void* (__cdecl *)(void**, SwarmElem*, SwarmElem*, void*, VecEmptyTag_a87920))VecDoAssign;
+    void* out;
+    fn(&out, It(src->begin), It(src->end), It(self->p0), tag);
+    self->p4 = out;
+    return self;
+}
+
+// @ 0x00a87980
+struct S_00a87240 { char d[0x58]; };  // Swarm/SmallFunctions3.cpp stand-in; name must match for the mangled link symbol
+S_00a87240* __cdecl FUN_00a87240(S_00a87240* first, S_00a87240* last, S_00a87240* dst);  // 0x00a87240 destroy range
+extern "C" SwarmElem* __cdecl FUN_00a87440(SwarmElem* dst, unsigned count, const SwarmElem* v);                  // 0x00a87440 uninitialized fill
+struct S00a87340 { char d[0x58]; };
+struct R00a87340 { S00a87340* p; };
+struct I00a87340 { S00a87340* p; };
+R00a87340* __cdecl FUN_00a87340(R00a87340* r, I00a87340 first, I00a87340 last, S00a87340* init); // 0x00a87340
+struct S_00a874b0 { char d[0x58]; };
+S_00a874b0* __cdecl FUN_00a874b0(S_00a874b0* first, S_00a874b0* last, S_00a874b0* dest); // 0x00a874b0
+struct S_00a87810 { char d[0x58]; };
+void __cdecl FUN_00a87810(S_00a87810* first, S_00a87810* last, int arg); // 0x00a87810
+void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmElem* value)
+{
+    if (count <= (unsigned)(mpCapacity - mpEnd)) {
+        SwarmElem tmp(*value);
+        SwarmElem* oldEnd = mpEnd;
+        unsigned after = (unsigned)(oldEnd - pos);
+        if (count < after) {
+            SwarmElem* cut = oldEnd - count;
+            FUN_00a87340((R00a87340*)&pos, *(I00a87340*)&cut, *(I00a87340*)&oldEnd, (S00a87340*)oldEnd);
+            mpEnd += count;
+            FUN_00a874b0((S_00a874b0*)pos, (S_00a874b0*)cut, (S_00a874b0*)oldEnd);
+            FUN_00a87810((S_00a87810*)pos, (S_00a87810*)(pos + count), *(int*)&tmp);
+        } else {
+            FUN_00a87440(oldEnd, count - after, &tmp);
+            mpEnd += count - after;
+            FUN_00a87340((R00a87340*)&pos, *(I00a87340*)&pos, *(I00a87340*)&oldEnd, (S00a87340*)mpEnd);
+            mpEnd += after;
+            FUN_00a87810((S_00a87810*)pos, (S_00a87810*)oldEnd, *(int*)&tmp);
+        }
+        void* tb = (void*)tmp.tail.a;
+        if (tb && ((int*)tb)[-1] != 0)
+            operator delete[](tb);
+    } else {
+        unsigned size = (unsigned)(mpEnd - mpBegin);
+        unsigned newCap = size * 2;
+        if (size == 0)
+            newCap = 1;
+        unsigned needed = size + count;
+        const unsigned& chosen = (newCap < needed) ? needed : newCap;
+        newCap = chosen;
+        SwarmElem* newMem = 0;
+        if (newCap != 0)
+            newMem = (SwarmElem*)operator new[](newCap * 0x58, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        SwarmElem* newPos = eastl::uninitialized_copy_ptr(mpBegin, pos, newMem);
+        FUN_00a87240((S_00a87240*)mpBegin, (S_00a87240*)pos, (S_00a87240*)newMem);
+        FUN_00a87440(newPos, count, value);
+        SwarmElem* fillEnd = newPos + count;
+        SwarmElem* oldEnd = mpEnd;
+        SwarmElem* newEnd = eastl::uninitialized_copy_ptr(pos, oldEnd, fillEnd);
+        FUN_00a87240((S_00a87240*)pos, (S_00a87240*)oldEnd, (S_00a87240*)fillEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = newMem;
+        mpEnd = newEnd;
+        mpCapacity = newMem + newCap;
+    }
+}
+
+// eastl::vector<T>::operator=, written once for the element types below. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+struct Calls_00a87b90 {
+    static __forceinline SwarmElem* Realloc(void* v, unsigned n, const SwarmElem* first, const SwarmElem* last) { return ((SwarmElem*(__thiscall*)(void*, unsigned, const SwarmElem*, const SwarmElem*))AllocCopyRange)(v, n, first, last); }
+    static __forceinline void DestroyValues(void* v, SwarmElem* first, SwarmElem* last) { ((SimVector58*)v)->FreeRange(first, last); }
+    static __forceinline void Free(SwarmElem* p) { operator delete[](p); }
+    static __forceinline SwarmElem* Copy(const SwarmElem* first, const SwarmElem* last, SwarmElem* dest) { return FUN_00a87470((SwarmElem*)first, (SwarmElem*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)(void*(__cdecl*)(void**, SwarmElem*, SwarmElem*, void*, void*))VecDoAssign; }
+};
+
+// @ 0x00a87b90
+SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
+{
+    typedef EastlVectorAssign<SwarmElem, Calls_00a87b90> Vector;
+    *(Vector*)this = *(const Vector*)src;
+    return this;
+}
+
+// @ 0x00a87e60
+void __thiscall SimVector58::Resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin)) {
+        SwarmElem def;
+        def.p0 = 0;
+        def.tail.a = 0;
+        def.tail.b = 0;
+        def.tail.c = 0;
+        def.p8 = (void*)0xffffffff;
+        def.pc = (void*)0xffffffff;
+        def.p38 = (void*)0xffffffff;
+        def.p3c = (void*)0xffffffff;
+        def.f10 = gf_one;
+        def.f14 = gf_one;
+        def.f24 = gf_one;
+        def.f18 = 0.0f;
+        def.f1c = 0.0f;
+        def.f20 = 0.0f;
+        def.f28 = 0.0f;
+        def.f2c = 0.0f;
+        def.f30 = 0.0f;
+        def.f34 = gf_def3c;
+        Insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), &def);
+        return;
+    }
+    EraseRange(mpBegin + n, mpEnd);
+}
+
+// @ 0x00a87fb0
+extern "C" void FUN_007ed920(void*, void*);   // 0x007ed920 (IO read helper)
+extern "C" void FUN_00a87f50(void*, void*);   // 0x00a87f50 (IO read helper)
+struct cCurveKeyIO;
+extern "C" EA::IO::IStream* FUN_00a85b00(EA::IO::IStream* s, cCurveKeyIO* d);
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
+extern "C" void FUN_00a87fb0(void* stream, int version, int base)
+{
+    int tmp;
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, &tmp, 1, 0);
+    *(uint32_t*)((char*)base + 8) = (uint32_t)tmp & 0xffff;
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x10), 1, 0);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x14), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x18), 1, 0);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x1c), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x20), 1, 0);
+    char* b = (char*)base + 0x24;
+    EA::IO::ReadUint16((EA::IO::IStream*)stream, (unsigned short*)b, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(b + 0x10), 1, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, b + 0x14, 0x24);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, b + 4, 0xc);
+    ReadIntVector(stream, (void*)((char*)base + 0x60));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x74), 1, 0);
+    ReadIntVector(stream, (void*)((char*)base + 0x78));
+    ReadIntVector(stream, (void*)((char*)base + 0x8c));
+    ReadIntVector(stream, (void*)((char*)base + 0xa0));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xb4), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xb8), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xbc), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc0), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc4), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0xc8), 1, 0);
+    FUN_007ed920(stream, (void*)((char*)base + 0xcc));
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, (void*)((char*)base + 0xe0), 0xc);
+    ReadIntVector(stream, (void*)((char*)base + 0xec));
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x100), 1, 0);
+    FUN_00a87f50(stream, (void*)((char*)base + 0x104));
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x118), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x120), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (uint64_t*)((char*)base + 0x128), 1, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x30 / 4])(stream, (void*)((char*)base + 0x130), 8);
+    FUN_00a85b00((EA::IO::IStream*)stream, (cCurveKeyIO*)((char*)base + 0x138));
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, (void*)((char*)base + 0x158), 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x15c), 1, 0);
+    if (version > 3) {
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x160), 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x164), 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)((char*)base + 0x168), 1, 0);
+        ReadIntVector(stream, (void*)((char*)base + 0x16c));
+    }
+}

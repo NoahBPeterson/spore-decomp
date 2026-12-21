@@ -1892,6 +1892,9 @@ void fn27d80(void* a)
 void fn27e00(void* a)
 { (void)a; }
 
+// @ 0x00f27ec0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f27ec0)
+extern "C" bool FUN_00f27ec0(void*, void*) throw(...);
+
 extern "C" char g_15ae888[];
 bool EA_IO_WriteUint32(void* stream, const void* p, int n, int m);
 struct Raw_f27ee0 {

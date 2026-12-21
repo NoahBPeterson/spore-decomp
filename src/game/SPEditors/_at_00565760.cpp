@@ -812,12 +812,6 @@ struct __declspec(align(8)) Record50 {
     Record50(const Record50&);              // 0x5678b0
     Record50& operator=(const Record50&);   // 0x567970
 };
-// @ 0x005658c0 odn
-Record50::Record50()
-    : mpBegin((ScratchSlots<1>(), (uint32_t*)0)), mpEnd(0), mpCapacity(0)
-{
-}
-
 struct Pod8 { uint32_t a, b; };
 typedef pair<uint32_t, uint32_t> UIntPair;
 

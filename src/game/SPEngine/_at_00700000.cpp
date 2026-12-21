@@ -845,11 +845,3 @@ struct Ctx30 {
     Ctx30& operator=(const Ctx30& s);
 };
 Ctx30& Ctx30::operator=(const Ctx30& s) { v = s.v; return *this; }
-
-// @ 0x00708590
-extern void RW_0x702500();
-void FUN_00708590() { RW_0x702500(); }
-
-// @ 0x0070c820
-extern void RW_0x70c040();
-void FUN_0070c820() { RW_0x70c040(); }

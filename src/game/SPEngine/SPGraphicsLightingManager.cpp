@@ -3174,6 +3174,10 @@ extern "C" void* CopyConstructRange_00708500(void* first, void* last, void* dst)
     return dst;
 }
 
+// @ 0x00708590
+extern void RW_0x702500();
+void FUN_00708590() { RW_0x702500(); }
+
 // @ 0x007085a0
 void cLightingWorld_s0070_8100::RemoveLight(uint32_t id)
 {
@@ -4440,6 +4444,10 @@ cLocalLightInfo::cLocalLightInfo(const cLocalLightInfo& x)
 {
 }
 
+// @ 0x0070c820
+extern void RW_0x70c040();
+void FUN_0070c820() { RW_0x70c040(); }
+
 // @ 0x0070c830
 __declspec(noinline) SP::cLightingInfo* cRetailLightingWorld::CreateLightingInfo(float radius, const cSPVector3& position)
 {
@@ -5136,6 +5144,191 @@ void LightMemPool::SetTop(uint32_t* p, uint32_t size)
         mTopLimit = ((mTopChunk[1] >> 1) & 0x3ffffffcu) + (uint32_t)mTopChunk;
 }
 
+// ---- migrated from UTFSpore_Win32/_at_00920000.cpp (EA::Allocator pool helpers)
+namespace EA { namespace Allocator {
+
+typedef unsigned int uint32;
+typedef unsigned long DWORD;
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_1401b70[];
+extern "C" void FUN_00928de0(void*, void*);                        // 0x00928de0
+extern "C" void FUN_00928dd0();                                    // 0x00928dd0
+
+// defined in UTFSpore_Win32/_at_00920000.cpp, which keeps this byte-exact function
+int FUN_009267f0(uint32 v);                                        // 0x009267f0
+
+struct Pool {
+    char pad0[0x448];
+    void* end;      // +0x448
+    char pad1[0x14];
+    void* cur;      // +0x460
+
+    void* Find(unsigned p);                       // @ 0x00926a30
+    bool  FreeBlock(void* block, char flag);      // @ 0x00926a60
+};
+
+struct FreeChunk {
+    uint32 prev_size;   // +0x00
+    uint32 head;        // +0x04
+    FreeChunk* fd;      // +0x08
+    FreeChunk* bk;      // +0x0c
+};
+
+struct SegNode {
+    uint32   mAlignedBase;  // +0x00
+    uint32   mSizeA;        // +0x04
+    uint32   mSizeB;        // +0x08
+    unsigned char mFlagC;   // +0x0c
+    unsigned char mFlagD;   // +0x0d
+    unsigned char mFlagE;   // +0x0e
+    unsigned char mFlagF;   // +0x0f
+    uint32   mUnk10;        // +0x10
+    uint32   mUnk14;        // +0x14
+    SegNode* mpNext;        // +0x18
+    SegNode* mpPrev;        // +0x1c
+};
+
+struct FreePool {
+    uint32 bins0;                 // +0x00
+    uint32 mMaxFast;              // +0x04
+    char pad8[0x30 - 8];
+    FreeChunk mUnsorted;          // +0x30
+    char pad40[0x430 - 0x40];
+    uint32 mBinMap[4];            // +0x430
+    FreeChunk* mTop;              // +0x440
+    FreeChunk* mDv;               // +0x444
+    char pad448[0x460 - 0x448];
+    SegNode* mSegHead;            // +0x460
+    SegNode* mSegTail;            // +0x464
+    FreeChunk* mLimit;            // +0x468
+    char mTrimCheck;              // +0x46c
+    char pad46d[0x488 - 0x46d];
+    int mMapCount;                // +0x488
+    int mMapBytes;                // +0x48c
+    char pad490[0x498 - 0x490];
+    char mNoCommit;               // +0x498
+    char pad499[0x49c - 0x499];
+    FreeChunk mMmapList;          // +0x49c
+    char pad4ac[0x4c8 - 0x4ac];
+    uint32 mTrimThreshold;        // +0x4c8
+    uint32 mTrimArg;              // +0x4cc
+    char pad4d0[0x4d4 - 0x4d0];
+    uint32 mPageSize;             // +0x4d4
+    uint32 mGrainSize;            // +0x4d8
+    uint32 mMinSegmentSize;       // +0x4dc
+    char pad4e0[0x4e4 - 0x4e0];
+    void* mpLock;                 // +0x4e4
+
+    void BinInsert(FreeChunk* p, uint32 size, char unlink);  // 0x00926960
+    void SplitChunk(FreeChunk* p, int size, uint32 align,
+                    uint32 a5, uint32 a6, char flag);        // 0x00926af0
+    void* AllocSegment(uint32 nBytes);                       // 0x00926f10
+};
+
+// @ 0x009268f0
+void FUN_009268f0(int p, uint32 v)
+{
+    uint32 h = *(uint32*)(p + 4) & 0x7ffffff8;
+    uint32 n = (h - 9) & 0xfffffff8;
+    *(uint32*)(p + 4) = (*(uint32*)(p + 4) & 0x80000007) | n;
+    *(uint32*)(n + p) = n;
+    *(uint32*)(n + p + 4) = v | 8;
+    *(uint32*)(n + p + 8) = 8;
+    *(uint32*)(n + p + 0xc) = 9;
+}
+
+// @ 0x00926930
+void FUN_00926930(int a1, void* a2)
+{
+    FUN_00928de0(*(void**)(a1 + 0xc), a2);
+    FUN_00928de0((void*)g_1401b70, a2);
+    FUN_00928dd0();
+}
+
+// @ 0x00926960
+void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
+{
+    if (unlink != 0) {
+        FreeChunk* f = p->fd;
+        FreeChunk* s = (FreeChunk*)((char*)this + 0x30);
+        s->fd = f;
+        f->bk = s;
+    }
+    int index;
+    FreeChunk* sentinel;
+    FreeChunk* fd;
+    FreeChunk* bk;
+    if (size < 0x200) {
+        index = size >> 3;
+        sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
+        bk = sentinel->bk;
+        fd = sentinel;
+    } else {
+        index = FUN_009267f0(size);
+        sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
+        fd = sentinel;
+        bk = sentinel->bk;
+        if (fd != bk) {
+            FreeChunk* first = fd->fd;
+            if (size < first->head) {
+                bk = fd;
+                fd = first;
+            } else {
+                while (size < (bk->head & 0x7ffffff8))
+                    bk = bk->bk;
+                fd = bk->fd;
+            }
+        }
+    }
+    int bit = 1 << (index & 0x1f);
+    int word = index >> 5;
+    mBinMap[word] |= bit;
+    p->fd = fd;
+    p->bk = bk;
+    bk->fd = p;
+    fd->bk = p;
+}
+
+// @ 0x00926a10
+void __stdcall FUN_00926a10(int p)
+{
+    *(int*)(*(int*)(p + 0x18) + 0x1c) = *(int*)(p + 0x1c);
+    *(int*)(*(int*)(p + 0x1c) + 0x18) = *(int*)(p + 0x18);
+}
+
+// @ 0x00926a30
+void* Pool::Find(unsigned p)
+{
+    void* e = (char*)this + 0x448;   // end is an embedded sentinel node, not a stored pointer
+    void* c = cur;
+    while (c != e) {
+        if (p >= (unsigned)c && p < (unsigned)c + *(int*)((char*)c + 4))
+            return c;
+        c = *(void**)((char*)c + 0x18);
+    }
+    return 0;
+}
+
+// @ 0x00926a60
+bool Pool::FreeBlock(void* block, char flag)
+{
+    bool ok = false;
+    if (*(char*)((char*)block + 0xd) != 0 ||
+        (flag != 0 && *(char*)((char*)block + 0xe) != 0)) {
+        void* fn = *(void**)((char*)block + 0x10);
+        if (fn != 0)
+            ((void(__cdecl*)(void*, void*, void*, void*))fn)
+                (this, block, *(void**)((char*)block + 8), *(void**)((char*)block + 0x14));
+        else
+            VirtualFree(block, 0, 0x8000);
+        ok = true;
+    }
+    return ok;
+}
+
+}} // namespace EA::Allocator
+
 // @ 0x00926a30
 void* LightMemPool::Find(unsigned p)
 {
@@ -5159,6 +5352,59 @@ bool LightMemPool::Contains(unsigned p)
     }
     return false;
 }
+
+namespace EA { namespace Allocator {
+
+// @ 0x00926af0
+void FreePool::SplitChunk(FreeChunk* p, int size, uint32 align,
+                           uint32 a5, uint32 a6, char flag)
+{
+    uint32 off;
+    if (flag != 0)
+        off = (((p->head & 0x7ffffff8) - align + (uint32)p + 8 + a6) & -(int)a5) - a6;
+    else
+        off = ((uint32)p + a5 + 7 + a6 & -(int)a5) - a6;
+    p->fd->bk = p->bk;
+    p->bk->fd = p->fd;
+    off -= 8;
+    uint32 span = off - (uint32)p + align;
+    int rem = size - (int)span;
+    if (rem < 0x10) {
+        *(uint32*)((char*)p + size + 4) |= 1;
+    } else {
+        FreeChunk* p2 = (FreeChunk*)((char*)p + span);
+        FreeChunk* bk = mUnsorted.bk;
+        p2->fd = &mUnsorted;
+        p2->bk = bk;
+        mUnsorted.bk = p2;
+        bk->fd = p2;
+        if (span < 0x200)
+            mDv = p2;
+        p->head = span | 1;
+        p2->head = rem | 1;
+        *(uint32*)((char*)p2 + rem) = rem;
+    }
+    uint32 csize = p->head & 0x7ffffff8;
+    uint32 left = csize - align;
+    if (left < 0x10) {
+        *(uint32*)((char*)p + csize + 4) |= 1;
+        return;
+    }
+    FreeChunk* bk2 = mUnsorted.bk;
+    p->fd = &mUnsorted;
+    p->bk = bk2;
+    mUnsorted.bk = p;
+    FreeChunk* q = (FreeChunk*)((char*)p + left);
+    bk2->fd = p;
+    if (align < 0x200)
+        mDv = p;
+    q->head = align;
+    *(uint32*)((char*)q + align + 4) |= 1;
+    p->head = left | 1;
+    q->prev_size = left;
+}
+
+}} // namespace EA::Allocator
 
 // @ 0x00926c20
 uint32_t* LightMemPool::NewSegment(unsigned size, char flag)
@@ -5286,6 +5532,51 @@ int LightMemPool::Trim(uint32_t pad)
     }
     return total;
 }
+
+namespace EA { namespace Allocator {
+
+// @ 0x00926f10
+void* FreePool::AllocSegment(uint32 nBytes)
+{
+    uint32 align = mPageSize - 1;
+    uint32 size = (align + nBytes + 0x1f) & ~align;
+    if (size >= nBytes) {
+        DWORD flAllocationType = 0x3000;
+        if (mNoCommit != 0)
+            flAllocationType = 0x103000;
+        int* p = (int*)VirtualAlloc(0, size, flAllocationType, 4);
+        if (p != 0) {
+            mMapBytes += size;
+            mMapCount += 1;
+            size -= 0x10;
+            int* q;
+            if (((uint32)p & 7) != 0) {
+                uint32 pad = 8 - ((uint32)p & 7);
+                size -= pad;
+                q = (int*)((char*)p + pad);
+                q[0] = pad;
+                q[1] = size - pad | 2;
+            } else {
+                q = p;
+                q[0] = 0;
+                q[1] = size | 2;
+            }
+            FreeChunk* trailer = (FreeChunk*)((char*)q + size);
+            trailer->prev_size = size;
+            trailer->head = 0x13;
+            FreeChunk* tail = mMmapList.bk;
+            FreeChunk* list = &mMmapList;
+            trailer->fd = list;
+            trailer->bk = tail;
+            list->bk = trailer;
+            tail->fd = trailer;
+            return (char*)q + 8;
+        }
+    }
+    return 0;
+}
+
+}} // namespace EA::Allocator
 
 // @ 0x00926fd0
 void LightMemPool::Sub(int mem)

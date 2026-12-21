@@ -73,6 +73,20 @@ struct AtlasMapTable {
 };
 extern "C" AtlasMapTable g_15446c8;
 
+// ---- moved from _at_00800000.cpp (slice s00809700): declarations for 0x0080a5f0
+struct G {
+    char pad[8];
+    void FUN_0080a4f0(int a, int b);
+};
+extern int g_15446cc, g_15446d0, g_15446d4;  // defined in _at_00800000.cpp
+
+// @ 0x0080a5f0
+void FUN_0080a5f0()
+{
+    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
+    g_15446d4 = 0;
+}
+
 // @ 0x0080a700
 void cSPUIImageAtlasMap_Init()
 {

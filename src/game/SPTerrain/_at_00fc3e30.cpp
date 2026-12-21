@@ -212,21 +212,4 @@ public:
     int      mMaxNumStorms;               // +0x19c
 };
 
-class cOnOffTarget_s00fc_3e30 {
-public:
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void v0c(int state);   // vtable +0x0c
-};
-
-// @ 0x00fc3f00
-void cWeatherManager_s00fc_3e30::SetWeatherOn(bool on)
-{
-    cOnOffTarget_s00fc_3e30* target = (cOnOffTarget_s00fc_3e30*)mpField0C;
-    if (!target)
-        return;
-    if (on)
-        target->v0c(0);
-    else
-        target->v0c(2);
-}
 

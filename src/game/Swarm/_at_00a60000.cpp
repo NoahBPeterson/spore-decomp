@@ -331,9 +331,6 @@ struct Rec84 {                                                                  
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
 
-// @ 0x00a6e9a0
-template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
-
 // eastl::hash_map<string, int> of effect names (node value at +0x10)
 struct EffectNameNode {
     uint8_t mKey[0x10];

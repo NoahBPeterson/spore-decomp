@@ -9,18 +9,12 @@
 ../src/game/SPEngine/_at_007e0000.cpp  ?AdjustHeap@@YAXPAUHeapNode@@HHHU1@UEmptyCmp@@@Z  007ef4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?MakeHeap@@YAXPAUHeapNode@@0UEmptyCmp@@@Z  007ef5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?resize@MyVector8@@QAEXI@Z  007e12b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  ?FUN_007e1610@@YGPBDH@Z  007e1610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ??1SplitControllerDtorView@@QAE@XZ  007e0f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ??1VolState@@UAE@XZ  007ef560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?Push@PQ@@QAEXABUHeapNode@@@Z  007efc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ??0VolState@@QAE@H@Z  007ef630  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  _FUN_007e5de0  007e5de0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  ?FUN_007e6100@@YA_NPBDHPAX@Z  007e6100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  ?FUN_007eb7b0@@YIXPAUObjB3f@@H@Z  007eb7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  @FUN_007ebf40@8  007ebf40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?Execute@cScreenLengthCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ecbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?SetupCommands@Font@@QAEXPAXPAD@Z  007eccd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007e0000.cpp  @FUN_007ed740@12  007ed740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?RegisterTextEffect@@YAXPAX0@Z  007ed2e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?EffectCommand@TextEffectCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ed980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?SyncInherited@TextEffectCommand@@QAEXD@Z  007eda60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include

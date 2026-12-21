@@ -836,12 +836,15 @@ extern const void* s_openssl_ui_methods;
 extern const char* s_WIN32_name;
 extern const void* s_win32_ui_methods;
 
+// These are declared with C++ linkage here, as in the object file that held these functions: the mangled
+// names resolve to retail's BN_CTX_* addresses.  The one earlier C-linkage use calls FUN_01187a80 below.
+BN_CTX* __cdecl BN_CTX_new();
+void  __cdecl BN_CTX_start(BN_CTX* ctx);
+BIGNUM* __cdecl BN_CTX_get(BN_CTX* ctx);
+void  __cdecl BN_CTX_end(BN_CTX* ctx);
+void  __cdecl BN_CTX_free(BN_CTX* ctx);
+
 extern "C" {
-void BN_CTX_start(BN_CTX* ctx);
-BIGNUM* BN_CTX_get(BN_CTX* ctx);
-void BN_CTX_end(BN_CTX* ctx);
-BN_CTX* BN_CTX_new(void);
-void BN_CTX_free(BN_CTX*);
 int BN_sqr(BIGNUM* r, const BIGNUM* a, BN_CTX* ctx);
 int BN_ucmp(const BIGNUM* a, const BIGNUM* b);
 int BN_set_word(BIGNUM* a, u32 w);
@@ -895,6 +898,29 @@ void LockToSingleCore()
     SetProcessAffinityMask(h, 1);
     CloseHandle(h);
 }
+
+// ---- items of slice s007e5de0 begin
+extern "C" unsigned char g_0163939c[];
+extern "C" unsigned char g_016393a0[];
+extern "C" void __cdecl FUN_006894d0(...);   // 0x006894d0
+extern "C" void __cdecl FUN_00689510(...);   // 0x00689510
+extern "C" void __cdecl FUN_00689560(...);   // 0x00689560
+extern "C" void __cdecl FUN_00921d80(...);   // 0x00921d80
+
+// @ 0x007e5de0
+extern "C" void __cdecl FUN_007e5de0(int a4)
+{
+    int t1007;
+    int t5;
+    FUN_006894d0((unsigned int)((int)0));
+    FUN_00689510((unsigned int)((int)0));
+    t1007 = (int)((int)(*(int*)g_016393a0));
+    FUN_00689560((unsigned int)(t1007));
+    t5 = (int)((int)(*(int*)g_0163939c));
+    FUN_00921d80((unsigned int)(t5));
+    return;
+}
+// ---- items of slice s007e5de0 end
 
 // @ 0x007e5e10
 void FUN_007e5e10()
@@ -997,6 +1023,78 @@ void cAppSystem::LoaderCommandHandler()
     if (p)
         p->vf15(0);
 }
+
+// ---- items of slice s007e6100 begin
+extern "C" int __cdecl strcmp(const char*, const char*);
+#pragma intrinsic(strcmp)
+extern "C" void* __cdecl FUN_0067ca90();  // 0x0067ca90
+extern "C" void* __cdecl FUN_0067dcc0();  // 0x0067dcc0
+extern "C" void* __cdecl FUN_0067caa0();  // 0x0067caa0
+extern "C" void* __cdecl FUN_0067dd10();  // 0x0067dd10
+extern "C" void* __cdecl FUN_0067dd50();  // 0x0067dd50
+extern "C" void* __cdecl FUN_0067dd80();  // 0x0067dd80
+extern "C" void* __cdecl FUN_0067dd90();  // 0x0067dd90
+extern "C" void* __cdecl FUN_0067ddd0();  // 0x0067ddd0
+extern "C" void* __cdecl FUN_0067cb20();  // 0x0067cb20
+extern "C" void* __cdecl FUN_0067cb00();  // 0x0067cb00
+extern "C" void* __cdecl FUN_0067de30();  // 0x0067de30
+extern "C" void* __cdecl FUN_0067ddb0();  // 0x0067ddb0
+extern "C" void* __cdecl FUN_0067cb50();  // 0x0067cb50
+extern "C" void* __cdecl FUN_0067cb60();  // 0x0067cb60
+extern "C" void* __cdecl FUN_0067cb70();  // 0x0067cb70
+extern "C" void* __cdecl FUN_0067cb80();  // 0x0067cb80
+extern "C" const char* g_143e9b4;  // name of the first interface
+extern "C" char g_153f864[];      // that interface's table
+struct AppPluginServices {
+    void* mpA;       // +0x00
+    void* mpMessages;// +0x04
+    void* mpWindows; // +0x08
+    void* mpApp;     // +0x0c
+    void* mpF10;     // +0x10
+    void* mpModels;  // +0x14
+    void* mpLighting;// +0x18
+    void* mpEffects; // +0x1c
+    void* mpLayers;  // +0x20
+    void* mpAudio;   // +0x24
+    void* mpF28;     // +0x28
+    void* mpF2c;     // +0x2c
+    void* mpF30;     // +0x30
+    void* mpF34;     // +0x34
+    void* mpF38;     // +0x38
+    void* mpF3c;     // +0x3c
+};
+
+// @ 0x007e6100
+bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
+{
+    (void)unused;
+    if (strcmp(name, g_143e9b4) == 0) {
+        *(void**)out = g_153f864;
+        return true;
+    }
+    if (strcmp(name, "GetAppPluginServices") == 0) {
+        AppPluginServices* s = (AppPluginServices*)out;
+        s->mpA = FUN_0067ca90();
+        s->mpMessages = FUN_0067dcc0();
+        s->mpWindows = FUN_0067caa0();
+        s->mpApp = FUN_0067dd10();
+        s->mpF10 = FUN_0067dd50();
+        s->mpModels = FUN_0067dd80();
+        s->mpLighting = FUN_0067dd90();
+        s->mpEffects = FUN_0067ddd0();
+        s->mpLayers = FUN_0067cb20();
+        s->mpAudio = FUN_0067cb00();
+        s->mpF2c = FUN_0067de30();
+        s->mpF30 = FUN_0067ddb0();
+        s->mpF34 = FUN_0067cb50();
+        s->mpF38 = FUN_0067cb60();
+        s->mpF28 = FUN_0067cb70();
+        s->mpF3c = FUN_0067cb80();
+        return true;
+    }
+    return false;
+}
+// ---- items of slice s007e6100 end
 
 // @ 0x007e6210
 void LoadGameInfoProperties(void* data)
@@ -2176,7 +2274,7 @@ typedef struct {
     unsigned long data[16];
     unsigned int  num;
 } RIPEMD160_CTX_s011bdbf0;
-extern int RIPEMD160_Update(RIPEMD160_CTX_s011bdbf0* c, const void* data, unsigned long len);
+extern "C" void __cdecl RIPEMD160_Update(struct RIPEMD160_CTX* c, const void* data, unsigned long len);
 typedef struct {
     char pad[0xc];
     RIPEMD160_CTX_s011bdbf0* ctx;
@@ -2515,6 +2613,7 @@ extern "C" void __cdecl FUN_01191780(...);
 extern "C" void __cdecl FUN_01197530(...);
 extern "C" void __cdecl FUN_01199db0(...);
 extern "C" void __cdecl FUN_011def30(int);  // defined below; called by 0x011ce0c0
+extern "C" BN_CTX* __cdecl FUN_01187a80(void);  // BN_CTX_new, C linkage as this translation unit uses it
 
 // @ 0x011ca400
 extern "C" void* ENGINE_get_default_ECDSA(void);
@@ -2540,7 +2639,7 @@ int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
 
     if (ctx == 0)
     {
-        ctx = new_ctx = BN_CTX_new();
+        ctx = new_ctx = FUN_01187a80();
         if (ctx == 0)
             return 0;
     }
@@ -2854,11 +2953,1009 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
     return 1;
 }
 
+// ===========================================================================
+// Declarations for the OpenSSL reconstructions below, copied from
+// src/game/SPEngine/_at_011d0000.cpp (same types and callees as the slices).
+// ===========================================================================
+typedef unsigned int BN_ULONG;
 
+struct EC_GROUP;
+struct EC_METHOD;
+struct EC_POINT {
+    const void* meth;      // +0x00
+    BIGNUM      X;         // +0x04
+    BIGNUM      Y;         // +0x18
+    BIGNUM      Z;         // +0x2c
+    int         Z_is_one;  // +0x40
+};
+struct EC_METHOD {
+    void* m00[0x80 / 4];
+    int (*field_mul)(const EC_GROUP*, BIGNUM*, const BIGNUM*, const BIGNUM*, BN_CTX*);
+    int (*field_sqr)(const EC_GROUP*, BIGNUM*, const BIGNUM*, BN_CTX*);
+    void* m88;
+    int (*field_encode)(const EC_GROUP*, BIGNUM*, const BIGNUM*, BN_CTX*);
+    void* m90;
+    int (*field_set_to_one)(const EC_GROUP*, BIGNUM*, BN_CTX*);
+    int (*field_decode)(const EC_GROUP*, BIGNUM*, const BIGNUM*, BN_CTX*);
+};
+struct EC_GROUP {
+    const EC_METHOD* meth; // +0x00
+    void*       generator;
+    BIGNUM      order;
+    BIGNUM      cofactor;
+    int         curve_name;
+    int         asn1_flag;
+    int         asn1_form;
+    u8*         seed;
+    u32         seed_len;
+    void*       extra_data;
+    BIGNUM      field;     // +0x48
+};
+struct ECDH_METHOD {
+    int (*compute_key)(u8* key, const BIGNUM* priv, const EC_POINT* pub, struct ECDH_DATA* ctx);
+    const char* (*init)(struct ECDH_DATA* ctx);
+    int (*finish)(struct ECDH_DATA* ctx);
+    void* app_data;
+    int flags;
+};
+struct ECDH_DATA {
+    ECDH_METHOD* meth;
+    void* engine;
+    int (*init)(struct ECDH_DATA* ctx);
+    int (*cleanup)(struct ECDH_DATA* ctx);
+};
+struct RIPEMD160_CTX {
+    u32 A, B, C, D, E;
+    u32 Nl, Nh;
+    u32 data[16];
+    u32 num;
+};
 
+extern "C" unsigned int __cdecl strlen(const char* s);
+extern "C" void __cdecl CRYPTO_lock(int mode, int type, const char* file, int line);
+extern "C" void* __cdecl OPENSSL_malloc(int n);
+extern "C" void __cdecl OPENSSL_free(void* p);
 
+#define BN_num_bytes(a) ((BN_num_bits(a) + 7) / 8)
+int   __cdecl BN_bn2bin(const BIGNUM* a, u8* to);
+BIGNUM* __cdecl BN_bin2bn(const u8* s, int len, BIGNUM* ret);
+BIGNUM* __cdecl BN_new();
+void  __cdecl BN_clear_free(BIGNUM* a);
+int   __cdecl BN_mod_inverse(BIGNUM* ret, const BIGNUM* a, const BIGNUM* n, BN_CTX* ctx);
+BIGNUM* __cdecl bn_expand2(BIGNUM* a, int words);
+#define bn_wexpand(a, words) (((a)->dmax >= (words)) ? (a) : bn_expand2((a), (words)))
+int   __cdecl bn_add_words(BN_ULONG* r, const BN_ULONG* a, const BN_ULONG* b, int n);
+int   __cdecl bn_sub_words(BN_ULONG* r, const BN_ULONG* a, const BN_ULONG* b, int n);
+int   __cdecl nist_cp_bn_0(BN_ULONG* buf, const BN_ULONG* a, int top, int max);
+int   __cdecl EC_POINT_is_at_infinity(const EC_GROUP* group, const EC_POINT* point);
+int   __cdecl EC_POINT_get_affine_coordinates_GFp(const EC_GROUP* g, const EC_POINT* p, BIGNUM* x, BIGNUM* y, BN_CTX* ctx);
+int   __cdecl EC_POINT_set_affine_coordinates_GFp(const EC_GROUP* g, EC_POINT* p, const BIGNUM* x, const BIGNUM* y, BN_CTX* ctx);
+int   __cdecl EC_POINT_set_compressed_coordinates_GFp(const EC_GROUP* g, EC_POINT* p, const BIGNUM* x, int y_bit, BN_CTX* ctx);
+int   __cdecl EC_POINT_is_on_curve(const EC_GROUP* g, const EC_POINT* p, BN_CTX* ctx);
+int   __cdecl EC_POINT_set_to_infinity(const EC_GROUP* g, EC_POINT* p);
+int   __cdecl RIPEMD160_Transform(u32* state, const u8* block);
+extern "C" const ECDH_METHOD* __cdecl ECDH_DATA_get_default_methods();
+extern "C" int __cdecl PKCS5_PBKDF2_HMAC_SHA1(const char* pass, int passlen, const u8* salt, int saltlen, int iter, int keylen, u8* out);
+extern "C" int __cdecl BN_sub_word(BIGNUM* a, BN_ULONG w);
+extern "C" int __cdecl BN_sub(BIGNUM* r, const BIGNUM* a, const BIGNUM* b);
+extern "C" int __cdecl BN_mod_sqr(BIGNUM* r, const BIGNUM* a, const BIGNUM* m, BN_CTX* ctx);
+extern "C" int __cdecl BN_mod_mul(BIGNUM* r, const BIGNUM* a, const BIGNUM* b, const BIGNUM* m, BN_CTX* ctx);
 
+#define BN_NIST_256_TOP 8
+#define BN_TBIT  ((BN_ULONG)0x80000000)
+#define BN_MASK2 (0xffffffff)
+#define bn_32_set_0(to, n) (to)[n] = 0
+#define nist_cp_bn(buf, a, top) \
+    { \
+    int _i; \
+    BN_ULONG* _tmp1 = (buf), *_tmp2 = (a); \
+    for (_i = (top); _i != 0; _i--) \
+        *_tmp1++ = *_tmp2++; \
+    }
+#define nist_set_256(to, from, a1, a2, a3, a4, a5, a6, a7, a8) \
+    { \
+    if (a8 != 0) to[0] = (from)[(a8) - 8]; else bn_32_set_0(to, 0); \
+    if (a7 != 0) to[1] = (from)[(a7) - 8]; else bn_32_set_0(to, 1); \
+    if (a6 != 0) to[2] = (from)[(a6) - 8]; else bn_32_set_0(to, 2); \
+    if (a5 != 0) to[3] = (from)[(a5) - 8]; else bn_32_set_0(to, 3); \
+    if (a4 != 0) to[4] = (from)[(a4) - 8]; else bn_32_set_0(to, 4); \
+    if (a3 != 0) to[5] = (from)[(a3) - 8]; else bn_32_set_0(to, 5); \
+    if (a2 != 0) to[6] = (from)[(a2) - 8]; else bn_32_set_0(to, 6); \
+    if (a1 != 0) to[7] = (from)[(a1) - 8]; else bn_32_set_0(to, 7); \
+    }
 
+inline int BN_is_zero(const BIGNUM* a) { return a->top == 0; }
+inline int BN_is_odd(const BIGNUM* a) { return a->top > 0 && (a->d[0] & 1); }
 
+extern "C" const BN_ULONG _nist_p_256[8];      // 0x014f4c1c
+extern BN_ULONG _256_data[8 * 6];              // 0x016f23c8, defined in _at_011d0000.cpp
+extern int      _is_set_256_data;              // 0x016f2608, defined in _at_011d0000.cpp
+void __cdecl _init_256_data();                 // 0x011de110: open-source library code, built from its published source
 
 extern "C" void __cdecl FUN_011def30(int a4);   // 0x011def30: open-source library code, built from its published source
+
+// ---- signal helpers for popsig/pushsig (moved from _at_011d0000.cpp) ----
+typedef void (__cdecl *UiSigHandler)(int);
+extern "C" UiSigHandler __cdecl signal(int sig, UiSigHandler handler);
+typedef int UiJmpBuf[16];
+extern "C" void __cdecl longjmp(UiJmpBuf env, int val);
+static UiSigHandler old_ui_handler = 0;
+static UiJmpBuf     ui_popjmp;
+
+// ===========================================================================
+// 0x011d01c0 -- ECDH_DATA_new_method
+// ===========================================================================
+// @ 0x011d01c0
+extern "C" ECDH_DATA* __cdecl ECDH_DATA_new_method(void* engine)
+{
+    ECDH_DATA* ret = (ECDH_DATA*)OPENSSL_malloc((int)sizeof(ECDH_DATA));
+    if (ret == 0)
+        return 0;
+    ret->init = 0;
+    ret->cleanup = 0;
+    ret->engine = engine;
+    ret->meth = (ECDH_METHOD*)ECDH_DATA_get_default_methods();
+    if (ret->meth == 0) {
+        OPENSSL_free(ret);
+        return 0;
+    }
+    return ret;
+}
+
+// ===========================================================================
+// 0x011d1f30 -- RIPEMD160_Update (md32_common.h generated)
+// ===========================================================================
+// @ 0x011d1f30
+extern "C" void __cdecl RIPEMD160_Update(struct RIPEMD160_CTX* c, const void* data_, unsigned long len)
+{
+    const u8* data = (const u8*)data_;
+    u32 l = c->num;
+    u32 nl = (u32)len;
+
+    if (l != 0) {
+        c->num = 0;
+        if (l + nl >= 64) {
+            unsigned int copy = 64 - l;
+            memcpy((u8*)c->data + l, data, copy);
+            RIPEMD160_Transform(&c->A, (const u8*)c->data);
+            data += copy;
+            nl -= copy;
+            l = 0;
+        }
+    }
+    while (nl >= 64) {
+        RIPEMD160_Transform(&c->A, data);
+        data += 64;
+        nl -= 64;
+    }
+    if (nl != 0) {
+        memcpy((u8*)c->data + l, data, nl);
+        l += nl;
+    }
+    c->num = l;
+    c->Nl += ((u32)len) << 3;
+    c->Nh += ((u32)len) >> 29;
+    if (c->Nl < (((u32)len) << 3))
+        c->Nh++;
+}
+
+// ===========================================================================
+// 0x011d7b50 -- PKCS5_v2_PBE_keyivgen
+// ===========================================================================
+// @ 0x011d7b50
+extern "C" int __cdecl PKCS5_v2_PBE_keyivgen(void* ctx, const char* pass, int passlen,
+                                             void* param, const void* cipher, const void* md,
+                                             int en_de, u8* key, unsigned int* keylen)
+{
+    u32 saltlen = 8;
+    int iter = 2048;
+    const u8* salt = (const u8*)param;
+    u8 out[64];
+    int klen = (int)*keylen;
+
+    if (pass == 0)
+        passlen = 0;
+    if (passlen < 0)
+        passlen = (int)strlen(pass);
+    if (salt == 0 || saltlen == 0 || iter <= 0) {
+        ERR_put_error(0x28, 0x79, 0x7b, 0, 0);
+        return 0;
+    }
+    if (klen > (int)sizeof(out)) {
+        ERR_put_error(0x28, 0x79, 0x7b, 0, 0);
+        return 0;
+    }
+    if (!PKCS5_PBKDF2_HMAC_SHA1(pass, passlen, salt, (int)saltlen, iter, klen, out)) {
+        ERR_put_error(0x28, 0x79, 0x7b, 0, 0);
+        return 0;
+    }
+    memcpy(key, out, (unsigned int)klen);
+    *keylen = (unsigned int)klen;
+    return 1;
+}
+
+// ===========================================================================
+// 0x011d7de0 -- PKCS12_key_gen_uni
+// ===========================================================================
+// @ 0x011d7de0
+extern "C" int __cdecl PKCS12_key_gen_uni(u8* pass, int passlen, u8* salt, int saltlen,
+                                          int id, int iter, int n, u8* out, const void* md_type)
+{
+    u32 Slen, Plen;
+    int i, j, u, v;
+    u8 AI[64];
+    u8* B = 0;
+    u8* D = 0;
+    u8* I = 0;
+    void* c2 = 0;
+
+    Slen = (u32)saltlen;
+    Plen = (u32)(passlen * 2);
+    v = (int)((Slen + Plen + (Slen % 64)) / 64) * 64;
+    B = (u8*)OPENSSL_malloc(v);
+    if (B == 0)
+        return 0;
+    memcpy(B, salt, Slen);
+    for (i = (int)Slen; i < v; i += (int)Slen)
+        memcpy(B + i, salt, (unsigned int)((v - i < (int)Slen) ? (v - i) : (int)Slen));
+
+    if (passlen > 0) {
+        u = (int)(Plen + 2);
+        I = (u8*)OPENSSL_malloc(u + 64);
+        if (I == 0) {
+            OPENSSL_free(B);
+            return 0;
+        }
+        for (i = 0; i < passlen; i++) {
+            I[i * 2] = (u8)(pass[i] >> 8);
+            I[i * 2 + 1] = (u8)(pass[i] & 0xff);
+        }
+        I[Plen] = 0;
+        I[Plen + 1] = 0;
+        memcpy(B, I, (unsigned int)((u < v) ? u : v));
+        OPENSSL_free(I);
+    }
+
+    v = (int)((Slen + 64 + 63) / 64) * 64;
+    D = (u8*)OPENSSL_malloc(v + 64);
+    if (D == 0) {
+        OPENSSL_free(B);
+        return 0;
+    }
+    for (i = 0; i < v; i++)
+        D[i] = (u8)id;
+
+    j = 0;
+    while (j < n) {
+        memcpy(AI, D, 64);
+        if (!EVP_DigestUpdate(c2, AI, 64)) {
+            OPENSSL_free(D);
+            OPENSSL_free(B);
+            return 0;
+        }
+        memcpy(I, B, (unsigned int)v);
+        for (i = 0; i < iter; i++) {
+            if (!EVP_DigestUpdate(c2, I, (unsigned int)v)) {
+                OPENSSL_free(D);
+                OPENSSL_free(B);
+                return 0;
+            }
+        }
+        if (j + 64 <= n) {
+            memcpy(out + j, I, 64);
+            j += 64;
+        } else {
+            memcpy(out + j, I, (unsigned int)(n - j));
+            j = n;
+        }
+    }
+    OPENSSL_free(D);
+    OPENSSL_free(B);
+    return 1;
+}
+
+// ===========================================================================
+// 0x011db070 -- popsig
+// ===========================================================================
+// @ 0x011db070
+void __cdecl popsig(int sig)
+{
+    signal(sig, old_ui_handler);
+    longjmp(ui_popjmp, 1);
+}
+
+// ===========================================================================
+// 0x011db130 -- pushsig
+// ===========================================================================
+// @ 0x011db130
+void __cdecl pushsig(void)
+{
+    old_ui_handler = signal(2, popsig);
+}
+
+// ===========================================================================
+// 0x011db7e0 -- ec_GFp_simple_group_check_discriminant
+// ===========================================================================
+// @ 0x011db7e0
+extern "C" int __cdecl ec_GFp_simple_group_check_discriminant(const EC_GROUP* group, BN_CTX* ctx)
+{
+    BIGNUM *a = 0, *b = 0;
+    BN_CTX* new_ctx = 0;
+    int ret = 0;
+
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+    BN_CTX_start(ctx);
+    do {
+        a = BN_CTX_get(ctx);
+        b = BN_CTX_get(ctx);
+        if (b == 0)
+            break;
+        if (!BN_set_word(a, 3))
+            break;
+        if (!group->meth->field_sqr(group, b, &group->field, ctx))
+            break;
+        if (!BN_sub_word(b, 3))
+            break;
+        if (group->meth->field_encode != 0) {
+            if (!group->meth->field_encode(group, b, b, ctx))
+                break;
+        }
+        if (!BN_is_zero(b)) {
+            if (!BN_mod_inverse(b, b, &group->field, ctx))
+                break;
+        }
+        if (!group->meth->field_mul(group, a, &group->field, &group->field, ctx))
+            break;
+        if (!group->meth->field_mul(group, a, a, b, ctx))
+            break;
+        if (BN_is_zero(a)) {
+            ERR_put_error(0x10, 0x6a, 0x6e, 0, 0);
+            break;
+        }
+        ret = 1;
+    } while (0);
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// ===========================================================================
+// 0x011dbc80 -- ec_GFp_simple_point_set_affine_coordinates
+// ===========================================================================
+// @ 0x011dbc80
+extern "C" int __cdecl ec_GFp_simple_point_set_affine_coordinates(const EC_GROUP* group,
+        EC_POINT* point, const BIGNUM* x, const BIGNUM* y, BN_CTX* ctx)
+{
+    BN_CTX* new_ctx = 0;
+    int ret = 0;
+
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+    BN_CTX_start(ctx);
+    do {
+        if (x != 0) {
+            if (!group->meth->field_encode(group, &point->X, x, ctx))
+                break;
+        } else {
+            if (!BN_set_word(&point->X, 0))
+                break;
+        }
+        if (y != 0) {
+            if (!group->meth->field_encode(group, &point->Y, y, ctx))
+                break;
+        } else {
+            if (!BN_set_word(&point->Y, 0))
+                break;
+        }
+        if (!BN_set_word(&point->Z, 1))
+            break;
+        point->Z_is_one = 1;
+        ret = 1;
+    } while (0);
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// ===========================================================================
+// 0x011dbcd0 -- ec_GFp_simple_point_get_affine_coordinates
+// ===========================================================================
+// @ 0x011dbcd0
+extern "C" int __cdecl ec_GFp_simple_point_get_affine_coordinates(const EC_GROUP* group,
+        const EC_POINT* point, BIGNUM* x, BIGNUM* y, BN_CTX* ctx)
+{
+    BN_CTX* new_ctx = 0;
+    BIGNUM *tmp1 = 0, *tmp2 = 0, *z = 0, *z_inv = 0;
+    int ret = 0;
+
+    if (EC_POINT_is_at_infinity(group, point)) {
+        ERR_put_error(0x10, 0x65, 0x72, 0, 0);
+        return 0;
+    }
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+    BN_CTX_start(ctx);
+    do {
+        if (point->Z_is_one) {
+            if (x != 0) {
+                if (!group->meth->field_decode(group, x, &point->X, ctx))
+                    break;
+            }
+            if (y != 0) {
+                if (!group->meth->field_decode(group, y, &point->Y, ctx))
+                    break;
+            }
+            ret = 1;
+            break;
+        }
+        tmp1 = BN_CTX_get(ctx);
+        tmp2 = BN_CTX_get(ctx);
+        z = BN_CTX_get(ctx);
+        z_inv = BN_CTX_get(ctx);
+        if (z_inv == 0)
+            break;
+        if (!BN_copy(z, &point->Z))
+            break;
+        if (!group->meth->field_decode(group, z, z, ctx))
+            break;
+        if (!BN_mod_inverse(z_inv, z, &group->field, ctx))
+            break;
+        if (!group->meth->field_sqr(group, tmp2, z_inv, ctx))
+            break;
+        if (x != 0) {
+            if (!group->meth->field_mul(group, tmp1, &point->X, tmp2, ctx))
+                break;
+            if (!group->meth->field_decode(group, x, tmp1, ctx))
+                break;
+        }
+        if (y != 0) {
+            if (!group->meth->field_mul(group, tmp2, tmp2, z_inv, ctx))
+                break;
+            if (!group->meth->field_mul(group, tmp1, &point->Y, tmp2, ctx))
+                break;
+            if (!group->meth->field_decode(group, y, tmp1, ctx))
+                break;
+        }
+        ret = 1;
+    } while (0);
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// ===========================================================================
+// 0x011dbf60 -- ec_GFp_simple_set_compressed_coordinates
+// ===========================================================================
+// @ 0x011dbf60
+extern "C" int __cdecl ec_GFp_simple_set_compressed_coordinates(const EC_GROUP* group,
+        EC_POINT* point, const BIGNUM* x, int y_bit, BN_CTX* ctx)
+{
+    BN_CTX* new_ctx = 0;
+    BIGNUM *tmp1 = 0, *tmp2 = 0, *y = 0;
+    int ret = 0;
+
+    if (y_bit != 0 && y_bit != 1) {
+        ERR_put_error(0x10, 0x64, 0x66, 0, 0);
+        return 0;
+    }
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+    BN_CTX_start(ctx);
+    do {
+        tmp1 = BN_CTX_get(ctx);
+        tmp2 = BN_CTX_get(ctx);
+        y = BN_CTX_get(ctx);
+        if (y == 0)
+            break;
+        if (!group->meth->field_encode(group, tmp1, x, ctx))
+            break;
+        if (!group->meth->field_sqr(group, tmp2, tmp1, ctx))
+            break;
+        if (!BN_set_word(tmp1, 3))
+            break;
+        if (!group->meth->field_sqr(group, tmp1, tmp1, ctx))
+            break;
+        if (!BN_sub_word(tmp1, 3))
+            break;
+        if (!group->meth->field_encode(group, tmp1, tmp1, ctx))
+            break;
+        if (!BN_mod_inverse(tmp1, tmp1, &group->field, ctx))
+            break;
+        if (!group->meth->field_mul(group, tmp1, tmp2, tmp1, ctx))
+            break;
+        if (!BN_mod_sqr(y, tmp1, &group->field, ctx))
+            break;
+        if (!BN_mod_mul(y, y, tmp2, &group->field, ctx))
+            break;
+        if (!EC_POINT_set_affine_coordinates_GFp(group, point, x, y, ctx))
+            break;
+        if (BN_is_odd(y) != y_bit) {
+            if (!BN_sub(y, &group->field, y))
+                break;
+            if (!EC_POINT_set_affine_coordinates_GFp(group, point, x, y, ctx))
+                break;
+        }
+        ret = 1;
+    } while (0);
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// @ 0x011dc2c0
+u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point, int form,
+                                    u8* buf, u32 len, BN_CTX* ctx)
+{
+    u32      ret = 0;
+    BN_CTX*  new_ctx = 0;
+    int      used_ctx = 0;
+    BIGNUM*  x, *y;
+    u32      field_len, i, skip;
+
+    if ((form != 2) && (form != 4) && (form != 6)) {
+        ERR_put_error(0x10, 0x68, 0x68, 0, 0);
+        return 0;
+    }
+
+    if (EC_POINT_is_at_infinity(group, point)) {
+        if (buf != 0) {
+            if (len < 1) {
+                ERR_put_error(0x10, 0x68, 0x64, 0, 0);
+                return 0;
+            }
+            buf[0] = 0;
+        }
+        return 1;
+    }
+
+    field_len = BN_num_bytes(&group->field);
+    ret = (form == 2) ? 1 + field_len : 1 + 2 * field_len;
+
+    if (buf != 0) {
+        do {
+            if (len < ret) {
+                ERR_put_error(0x10, 0x68, 0x64, 0, 0);
+                ret = 0;
+                break;
+            }
+
+            if (ctx == 0) {
+                ctx = new_ctx = BN_CTX_new();
+                if (ctx == 0) {
+                    ret = 0;
+                    break;
+                }
+            }
+
+            BN_CTX_start(ctx);
+            used_ctx = 1;
+            x = BN_CTX_get(ctx);
+            y = BN_CTX_get(ctx);
+            if (y == 0) {
+                ret = 0;
+                break;
+            }
+
+            if (!EC_POINT_get_affine_coordinates_GFp(group, point, x, y, ctx)) {
+                ret = 0;
+                break;
+            }
+
+            if ((form == 2 || form == 6) && BN_is_odd(y))
+                buf[0] = (u8)(form + 1);
+            else
+                buf[0] = (u8)form;
+
+            i = 1;
+
+            skip = field_len - BN_num_bytes(x);
+            if (skip > field_len) {
+                ERR_put_error(0x10, 0x68, 0x44, 0, 0);
+                ret = 0;
+                break;
+            }
+            while (skip > 0) {
+                buf[i++] = 0;
+                skip--;
+            }
+            skip = BN_bn2bin(x, buf + i);
+            i += skip;
+            if (i != 1 + field_len) {
+                ERR_put_error(0x10, 0x68, 0x44, 0, 0);
+                ret = 0;
+                break;
+            }
+
+            if (form == 4 || form == 6) {
+                skip = field_len - BN_num_bytes(y);
+                if (skip > field_len) {
+                    ERR_put_error(0x10, 0x68, 0x44, 0, 0);
+                    ret = 0;
+                    break;
+                }
+                while (skip > 0) {
+                    buf[i++] = 0;
+                    skip--;
+                }
+                skip = BN_bn2bin(y, buf + i);
+                i += skip;
+            }
+
+            if (i != ret) {
+                ERR_put_error(0x10, 0x68, 0x44, 0, 0);
+                ret = 0;
+                break;
+            }
+        } while (0);
+    }
+
+    if (used_ctx)
+        BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// @ 0x011dc560
+int __cdecl ec_GFp_simple_oct2point(const EC_GROUP* group, EC_POINT* point,
+                                    const u8* buf, u32 len, BN_CTX* ctx)
+{
+    int      form;
+    int      y_bit;
+    BN_CTX*  new_ctx = 0;
+    BIGNUM*  x, *y;
+    u32      field_len, enc_len;
+    int      ret = 0;
+
+    volatile const char* volatile field_base = (const char*)group;
+    field_base += 0x48;
+    volatile char keep_off5 = ((const char*)field_base)[-5];
+    (void)keep_off5;
+    const BIGNUM* field = (const BIGNUM*)(const char*)field_base;
+
+    if (len == 0) {
+        ERR_put_error(0x10, 0x67, 0x64, 0, 0);
+        return 0;
+    }
+    form = buf[0];
+    y_bit = form & 1;
+    form = form & ~1U;
+    if ((form != 0) && (form != 2) && (form != 4) && (form != 6)) {
+        ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+        return 0;
+    }
+    if ((form == 0 || form == 4) && y_bit) {
+        ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+        return 0;
+    }
+
+    if (form == 0) {
+        if (len != 1) {
+            ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+            return 0;
+        }
+        return EC_POINT_set_to_infinity(group, point);
+    }
+
+    field_len = BN_num_bytes(field);
+    enc_len = (form == 2) ? 1 + field_len : 1 + 2 * field_len;
+
+    if (len != enc_len) {
+        ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+        return 0;
+    }
+
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+
+    BN_CTX_start(ctx);
+    x = BN_CTX_get(ctx);
+    y = BN_CTX_get(ctx);
+    do {
+        if (y == 0)
+            break;
+
+        if (!BN_bin2bn(buf + 1, (int)field_len, x))
+            break;
+        if (BN_ucmp(x, field) >= 0) {
+            ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+            break;
+        }
+
+        if (form == 2) {
+            if (!EC_POINT_set_compressed_coordinates_GFp(group, point, x, y_bit, ctx))
+                break;
+        } else {
+            if (!BN_bin2bn(buf + 1 + field_len, (int)field_len, y))
+                break;
+            if (BN_ucmp(y, field) >= 0) {
+                ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+                break;
+            }
+            if (form == 6) {
+                if (y_bit != BN_is_odd(y)) {
+                    ERR_put_error(0x10, 0x67, 0x66, 0, 0);
+                    break;
+                }
+            }
+            if (!EC_POINT_set_affine_coordinates_GFp(group, point, x, y, ctx))
+                break;
+        }
+
+        if (!EC_POINT_is_on_curve(group, point, ctx)) {
+            ERR_put_error(0x10, 0x67, 0x6b, 0, 0);
+            break;
+        }
+
+        ret = 1;
+    } while (0);
+
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// @ 0x011dd650
+int __cdecl ec_GFp_simple_make_affine(const EC_GROUP* group, EC_POINT* point, BN_CTX* ctx)
+{
+    BN_CTX* new_ctx = 0;
+    BIGNUM* x, *y;
+    int     ret = 0;
+
+    if (point->Z_is_one || EC_POINT_is_at_infinity(group, point))
+        return 1;
+
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+
+    BN_CTX_start(ctx);
+    x = BN_CTX_get(ctx);
+    y = BN_CTX_get(ctx);
+    do {
+        if (y == 0)
+            break;
+
+        if (!EC_POINT_get_affine_coordinates_GFp(group, point, x, y, ctx))
+            break;
+        if (!EC_POINT_set_affine_coordinates_GFp(group, point, x, y, ctx))
+            break;
+        if (!point->Z_is_one) {
+            ERR_put_error(0x10, 0x66, 0x44, 0, 0);
+            break;
+        }
+
+        ret = 1;
+    } while (0);
+
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    return ret;
+}
+
+// ===========================================================================
+// 0x011dd740 -- ec_GFp_simple_points_make_affine
+// ===========================================================================
+// @ 0x011dd740
+extern "C" int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u32 num,
+                                             EC_POINT** points, BN_CTX* ctx)
+{
+    BN_CTX*  new_ctx = 0;
+    BIGNUM*  tmp0 = 0, *tmp1 = 0;
+    u32      pow2 = 0;
+    BIGNUM** heap = 0;
+    u32      i;
+    int      ret = 0;
+
+    if (num == 0)
+        return 1;
+    if (ctx == 0) {
+        ctx = new_ctx = BN_CTX_new();
+        if (ctx == 0)
+            return 0;
+    }
+    BN_CTX_start(ctx);
+    do {
+        tmp0 = BN_CTX_get(ctx);
+        tmp1 = BN_CTX_get(ctx);
+        if (tmp0 == 0 || tmp1 == 0) break;
+        pow2 = 1;
+        while (num > pow2) pow2 <<= 1;
+        pow2 <<= 1;
+        heap = (BIGNUM**)CRYPTO_malloc((int)(pow2 * sizeof(heap[0])), ".\\crypto\\ec\\ecp_smpl.c", 0x625);
+        if (heap == 0) break;
+        heap[0] = 0;
+        for (i = pow2 / 2 - 1; i > 0; i--) heap[i] = 0;
+        for (i = 0; i < num; i++) heap[pow2 / 2 + i] = &points[i]->Z;
+        for (i = pow2 / 2 + num; i < pow2; i++) heap[i] = 0;
+        for (i = pow2 / 2 - 1; i > 0; i--) {
+            heap[i] = BN_new();
+            if (heap[i] == 0) break;
+            if (heap[2 * i] != 0) {
+                if (heap[2 * i + 1] == 0 || BN_is_zero(heap[2 * i + 1])) {
+                    if (!BN_copy(heap[i], heap[2 * i])) break;
+                } else if (BN_is_zero(heap[2 * i])) {
+                    if (!BN_copy(heap[i], heap[2 * i + 1])) break;
+                } else if (!group->meth->field_mul(group, heap[i], heap[2 * i], heap[2 * i + 1], ctx)) {
+                    break;
+                }
+            }
+        }
+        if (!BN_is_zero(heap[1])) {
+            if (!BN_mod_inverse(heap[1], heap[1], &group->field, ctx)) {
+                ERR_put_error(0x10, 0x89, 3, 0, 0);
+                break;
+            }
+        }
+        if (group->meth->field_encode != 0) {
+            if (!group->meth->field_encode(group, heap[1], heap[1], ctx)) break;
+            if (!group->meth->field_encode(group, heap[1], heap[1], ctx)) break;
+        }
+        for (i = 2; i < pow2 / 2 + num; i += 2) {
+            if (heap[i + 1] != 0 && !BN_is_zero(heap[i + 1])) {
+                if (!group->meth->field_mul(group, tmp0, heap[i / 2], heap[i + 1], ctx)) break;
+                if (!group->meth->field_mul(group, tmp1, heap[i / 2], heap[i], ctx)) break;
+                if (!BN_copy(heap[i], tmp0)) break;
+                if (!BN_copy(heap[i + 1], tmp1)) break;
+            } else if (!BN_copy(heap[i], heap[i / 2])) {
+                break;
+            }
+        }
+        for (i = 0; i < num; i++) {
+            EC_POINT* p = points[i];
+            if (!BN_is_zero(&p->Z)) {
+                if (!group->meth->field_sqr(group, tmp1, &p->Z, ctx)) break;
+                if (!group->meth->field_mul(group, &p->X, &p->X, tmp1, ctx)) break;
+                if (!group->meth->field_mul(group, tmp1, tmp1, &p->Z, ctx)) break;
+                if (!group->meth->field_mul(group, &p->Y, &p->Y, tmp1, ctx)) break;
+                if (group->meth->field_set_to_one != 0) {
+                    if (!group->meth->field_set_to_one(group, &p->Z, ctx)) break;
+                } else if (!BN_set_word(&p->Z, 1)) {
+                    break;
+                }
+                p->Z_is_one = 1;
+            }
+        }
+        ret = 1;
+    } while (0);
+    BN_CTX_end(ctx);
+    if (new_ctx != 0)
+        BN_CTX_free(new_ctx);
+    if (heap != 0) {
+        pow2 >>= 1;
+        while (pow2 = pow2 - 1, pow2 != 0) {
+            if (heap[pow2] != 0)
+                BN_clear_free(heap[pow2]);
+        }
+        CRYPTO_free(heap);
+    }
+    return ret;
+}
+
+// @ 0x011de160
+int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_CTX* ctx)
+{
+    int       i, top = a->top;
+    int       carry = 0;
+    BN_ULONG* a_d = a->d, *r_d;
+    BN_ULONG  t_d[BN_NIST_256_TOP],
+              t_d2[BN_NIST_256_TOP],
+              buf[BN_NIST_256_TOP];
+
+    if (!_is_set_256_data) {
+        CRYPTO_lock(9, 0x23, ".\\crypto\\bn\\bn_nist.c", 0x1c7);
+        if (!_is_set_256_data)
+            _init_256_data();
+        CRYPTO_lock(10, 0x23, ".\\crypto\\bn\\bn_nist.c", 0x1cc);
+    }
+
+    i = BN_ucmp(field, a);
+    if (i == 0) {
+        BN_set_word(r, 0);
+        return 1;
+    } else if (i > 0)
+        return (r == a) ? 1 : (BN_copy(r, a) != 0);
+
+    if (top == BN_NIST_256_TOP)
+        return BN_usub(r, a, field);
+
+    if (r != a) {
+        if (!bn_wexpand(r, BN_NIST_256_TOP))
+            return 0;
+        r_d = r->d;
+        nist_cp_bn(r_d, a_d, BN_NIST_256_TOP);
+    } else
+        r_d = a_d;
+
+    nist_cp_bn_0(buf, a_d + BN_NIST_256_TOP, top - BN_NIST_256_TOP, BN_NIST_256_TOP);
+
+    nist_set_256(t_d, buf, 15, 14, 13, 12, 11, 0, 0, 0);
+    nist_set_256(t_d2, buf, 0, 15, 14, 13, 12, 0, 0, 0);
+    if (bn_add_words(t_d, t_d, t_d2, BN_NIST_256_TOP))
+        carry = 2;
+    {
+        BN_ULONG* ap = t_d;
+        BN_ULONG  t, c = 0;
+        for (i = BN_NIST_256_TOP; i != 0; --i) {
+            t = *ap;
+            *(ap++) = ((t << 1) | c) & BN_MASK2;
+            c = (t & BN_TBIT) ? 1 : 0;
+        }
+        if (c)
+            ++carry;
+    }
+
+    if (bn_add_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        ++carry;
+    nist_set_256(t_d, buf, 15, 14, 0, 0, 0, 10, 9, 8);
+    if (bn_add_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        ++carry;
+    nist_set_256(t_d, buf, 8, 13, 15, 14, 13, 11, 10, 9);
+    if (bn_add_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        ++carry;
+    nist_set_256(t_d, buf, 10, 8, 0, 0, 0, 13, 12, 11);
+    if (bn_sub_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        --carry;
+    nist_set_256(t_d, buf, 11, 9, 0, 0, 15, 14, 13, 12);
+    if (bn_sub_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        --carry;
+    nist_set_256(t_d, buf, 12, 0, 10, 9, 8, 15, 14, 13);
+    if (bn_sub_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        --carry;
+    nist_set_256(t_d, buf, 13, 0, 11, 10, 9, 0, 15, 14);
+    if (bn_sub_words(r_d, r_d, t_d, BN_NIST_256_TOP))
+        --carry;
+
+    if (carry) {
+        if (carry > 0)
+            bn_sub_words(r_d, r_d, _256_data + BN_NIST_256_TOP * --carry, BN_NIST_256_TOP);
+        else {
+            carry = -carry;
+            bn_add_words(r_d, r_d, _256_data + BN_NIST_256_TOP * --carry, BN_NIST_256_TOP);
+        }
+    }
+
+    r->top = BN_NIST_256_TOP;
+    {
+        BN_ULONG* rp = r->d + r->top - 1;
+        while (r->top > 0 && *rp == 0) {
+            r->top--;
+            rp--;
+        }
+    }
+    if (BN_ucmp(r, field) >= 0) {
+        bn_sub_words(r_d, r_d, _nist_p_256, BN_NIST_256_TOP);
+        {
+            BN_ULONG* rp = r->d + r->top - 1;
+            while (r->top > 0 && *rp == 0) {
+                r->top--;
+                rp--;
+            }
+        }
+    }
+    return 1;
+}

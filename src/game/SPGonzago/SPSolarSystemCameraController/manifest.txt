@@ -3,6 +3,7 @@
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_010170e0@cSPCameraControllerSolarSystem@@QAEXXZ  010170e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017200@cSPCameraControllerSolarSystem@@QAEXPAX@Z  01017200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017260@cSPCameraControllerSolarSystem@@QAEIXZ  01017260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017270@cSPCameraControllerSolarSystem@@QAEXD@Z  01017270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017220@@YAMXZ  01017220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017240@@YAMXZ  01017240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017150@@YAXXZ  01017150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -254,7 +254,6 @@ extern "C" bool FUN_00f293f0(void*, void*) throw(...);
 // @ 0x00f268b0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f268b0)
 extern "C" bool FUN_00f268b0(void*, void*) throw(...);
 extern char s_f25b60;               // 0x00f25b60
-// @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880, declared above)
 extern char s_ac88f0;               // 0x00ac88f0
 extern char s_6930b0;               // 0x006930b0
 extern char s_694fc0;               // 0x00694fc0
@@ -376,11 +375,12 @@ bool u2_p14_00ae5700(void*, const char*, int);
 bool u2_p8_00ae5720(void*, const char*, int);
 bool u2_p22_00b1fbf0(void*, const char*, int);
 bool u2_p13_00c41b00(void*, const char*, int);
-// @ 0x00c6c4e0  defined in SPNest.cpp as an explicit instantiation of ContainerWriter::WriteVector
+// 0x00c6c4e0 is defined in SPNest.cpp as an explicit instantiation of ContainerWriter::WriteVector
 #include "write_container.h"
 namespace ContainerWriter {
 template<> bool WriteVector<List<TypedValue<KeyType> > >(Writer*, const char*, const List<TypedValue<KeyType> >::Vector*);
 }
+// @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880)
 extern "C" bool fn28880(void*, const char*, int) throw(...);
 bool u2_p3_00f29410(void*, const char*, int);
 bool u2_p5_00f297a0(void*, const char*, int);
@@ -444,7 +444,6 @@ extern "C" bool fn26ef0(void*, void*) throw(...);
 extern "C" bool fn27010(void*, void*) throw(...);
 extern "C" bool fn27200(void*, void*) throw(...);
 bool wr_p25_00f27290(void*, void*);
-// @ 0x00f27ec0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f27ec0)
 extern "C" bool FUN_00f27ec0(void*, void*) throw(...);
 extern "C" bool fn27ee0(void*, void*) throw(...);
 extern "C" bool fn28ce0(void*, void*) throw(...);

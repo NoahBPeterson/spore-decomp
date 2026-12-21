@@ -14,7 +14,6 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ??4Rec30@SP@s00fb1c10@@QAEAAU012@ABU012@@Z  00fb29f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?Fill200@s00fb2ac0@@YAXPAUE200@1@IPBU21@@Z  00fb2ca0  /O2 /MD /Gy /EHsc /TP
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?CopyB200@s00fb2ac0@@YAPAUE200@1@PAU21@000@Z  00fb2e70  /O2 /MD /Gy /EHsc /TP
-../src/game/SPTerrain/_at_00fb0000.cpp  ?erase@Vec200@s00fb2ac0@@QAEPAUE200@2@PAU32@0@Z  00fb3240  /O2 /MD /Gy /EHsc /TP
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?insert@Vec28@s00fb2ac0@@QAEXPAUE28@2@IPBU32@@Z  00fb3430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?remove@Mgr@s00fb2ac0@@QAEXH@Z  00fb3660  /O2 /MD /Gy /EHsc /TP
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?reserve@Vec48@s00fb2ac0@@QAEXI@Z  00fb37d0  /O2 /MD /Gy /EHsc /TP

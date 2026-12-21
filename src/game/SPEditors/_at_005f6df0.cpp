@@ -562,6 +562,4 @@ template struct eastl::hashtable_iterator<KeyRecord, eastl::hash_node<KeyRecord>
 template class eastl::hashtable<KeyPairEntry>;
 
 // @ 0x005f7a50  hashtable<pair<Key,Key>>::erase
-// @ 0x005f7be0  hashtable<pair<Key,Key>>::DoRehash
-// @ 0x005f7c90  hashtable<pair<Key,Key>>::DoAllocateNode
-template class eastl::hashtable<KeyPair>;
+template eastl::hashtable<KeyPair>::iterator eastl::hashtable<KeyPair>::erase(eastl::hashtable<KeyPair>::iterator i);

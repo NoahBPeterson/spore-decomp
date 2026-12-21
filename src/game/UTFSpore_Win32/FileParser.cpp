@@ -367,26 +367,83 @@ bool FileParserRegistration::Init()
     return false;
 }
 
-// 0x0083f680: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083f680/s0083f680.cpp
-bool __fastcall FileParser_Shutdown(int* self)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }
+
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+
+struct C_00883860 { int FUN_00883860(); };
+
+// @ 0x0083f680
+extern "C" bool __fastcall FUN_0083f680(char* self, int edx_unused)
 {
-    if (*((unsigned char*)self + 0xc)) {
-        *((unsigned char*)self + 0xc) = 0;
-        int* server = (int*)Messaging_GetServer();
-        if (server)
-            ((void(__thiscall*)(int*, int*, int, int))(*(void***)server)[11])(server, self + 1, 0x6f41f272, 0xffffd8f1);
-        if (self[4]) {
-            ((void(__thiscall*)(int*))(*(void***)self[4])[3])((int*)self[4]);
-            int* p = (int*)self[4];
-            if (p) {
-                self[4] = 0;
-                ((void(__thiscall*)(int*))(*(void***)p)[1])(p);
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1013;
+    int t1019;
+    int t1027;
+    bool t1031;
+    bool t1034;
+    t1002 = (int)((int)(self));
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 12) != (unsigned char)0) {
+        *(unsigned char*)((char*)(t1002) + 12) = (unsigned char)((int)0);
+        t1003 = (int)((C_00883860*)((int)(self)))->FUN_00883860();
+        if (t1003 != (int)0) {
+            t1007 = (int)(t1002 + (int)4);
+            t1008 = (int)(t1003);
+            ((il2c_vc0*)(t1008))->s11((int)(hs_bind(t1007)), (int)((int)1866592882), (int)((int)(-9999)));
+        }
+        t1013 = (int)(*(int*)((char*)(t1002) + 16));
+        if (t1013 != (int)0) {
+            ((il2c_vc1*)(t1013))->s3();
+            t1019 = (int)(*(int*)((char*)(t1002) + 16));
+            if (t1019 != (int)0) {
+                *(int*)((char*)(t1002) + 16) = (int)((int)0);
+                ((il2c_vc2*)(t1019))->s1();
             }
         }
-        ((void(__thiscall*)(int*))(*(void***)self)[6])(self);
-        return true;
+        t1027 = (int)(t1002);
+        ((il2c_vc3*)(t1027))->s6();
+        t1031 = true;
+        return (bool)(t1031);
     }
-    return false;
+    t1034 = false;
+    return (bool)(t1034);
 }
 
 // @ 0x0083f6f0
@@ -1157,6 +1214,43 @@ cFileParser::cFileParser()
       mTimer(EA::Stopwatch::kUnitsSeconds, false)
 {
 }
+
+namespace mig_0092f220 {
+
+extern "C" __declspec(dllimport) int __stdcall SetEvent_s0092f220(void*);
+extern "C" __declspec(dllimport) int __stdcall CloseHandle_s0092f220(void*);
+extern "C" char g_threadName_s0092f220[];
+
+struct ThreadRef_s0092f220 {
+    int  WaitStatus(int);
+    void Notify(char*, int);
+};
+struct FileWatcher_s0092f220 {
+    char mPad0[0x21c];
+    void* m_hEvent;
+    ThreadRef_s0092f220 m_thread;
+    char mPad1[0x23c - 0x221];
+    bool  m_bRunning;
+    bool Stop();
+    short* Reset0();
+};
+
+// @ 0x0092f5f0
+bool FileWatcher_s0092f220::Stop()
+{
+    bool result = false;
+    if (m_thread.WaitStatus(0) == 1) {
+        m_bRunning = false;
+        SetEvent_s0092f220(m_hEvent);
+        m_thread.Notify(g_threadName_s0092f220, 0);
+        CloseHandle_s0092f220(m_hEvent);
+        m_hEvent = 0;
+        result = true;
+    }
+    return result;
+}
+
+} // namespace mig_0092f220
 
 // @ 0x0092f650
 void FileWatcher::Worker(uint32_t bWatchSubtree)

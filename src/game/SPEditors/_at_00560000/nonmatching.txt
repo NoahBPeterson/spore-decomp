@@ -4,4 +4,3 @@
 005684b0  0  other: moved from match/slices/s00567a90/s00567a90.cpp
 00568590  0  other: moved from match/slices/s00567a90/s00567a90.cpp
 00568740  0  other: moved from match/slices/s00567a90/s00567a90.cpp
-00568ff0  483  deque<pair>::insert(position,value); complete (shift implementation), layout differs; equiv: UNSUPPORTED (0/1200 valid inputs, read faults)

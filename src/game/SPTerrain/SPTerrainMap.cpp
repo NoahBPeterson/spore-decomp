@@ -13,6 +13,7 @@
 #include "SP/cTerrainMapSet.h"
 #include "SP/cTerrainSphere.h"
 #include "cSPVector3.h"
+#include "EA/Swarm/cTransform.h"
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
@@ -413,7 +414,7 @@ extern "C" char kTerrainMapBaseVtbl[];            // 0x013ef094
 #define HEIGHT_SCALE 3.0518509447574615e-05f   // 1/32767
 #define VALUE_SCALE  0.3921568989753723f       // 100/255
 
-static const float kEps = 1e-06f;
+#define kEps 1e-06f
 
 static __forceinline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
 static __forceinline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
@@ -604,6 +605,31 @@ struct cEffectBlend {
     float Eval(float a, float b);                                   // 0x00fb8830
 };
 
+struct Ctx {
+    char pad0[8];
+    void* mpMapA;             // +0x08
+    void* mpMapB;             // +0x0c
+    void* mpCube;             // +0x10
+    void* mpUV;               // +0x14
+    char pad1[0x38 - 0x18];
+    float f38;                // +0x38
+    float f3c;                // +0x3c
+    float f40;                // +0x40
+    float f44;                // +0x44
+    float f48;                // +0x48
+};
+struct TerrainBody {
+    char pad0[0x2a8];
+    float colorB_r;           // +0x2a8 (+0x59c)
+    float colorB_g;           // +0x2ac (+0x5a0)
+    float colorB_b;           // +0x2b0 (+0x5a4)
+    char pad1[0x2f4 - 0x2b4];
+};
+struct Terrain {
+    char pad0[0x2f4];
+    TerrainBody body;         // +0x2f4 base
+};
+
 struct IEffect {
     virtual void  AddRef();
     virtual void  Release();
@@ -703,8 +729,8 @@ struct CubeOwner {
 
 struct CCubeQuery {
     void*           mReserved[3];   // +0x00
-    cTerrainMapSet* mpMapSet;       // +0x0c
-    AtlasSampler*   mpAtlas;        // +0x10
+    union { cTerrainMapSet* mpMapSet; Ctx* mpCtx; };          // +0x0c
+    union { AtlasSampler*   mpAtlas; Terrain* mpTerrain; };   // +0x10
     void*           mpViewer;       // +0x14
     void*           mpSlot;         // +0x18
 
@@ -712,10 +738,10 @@ struct CCubeQuery {
     float  QueryB(const Vec4f* dir);                          // 0x00f70c30
     float  QueryC(const Vec4f* dir);                          // 0x00f70fa0
     float  QueryD(const Vec4f* dir);                          // 0x00f71220
-    Vec4f* GetCubeUV(Vec4f* out);                             // 0x00f713c0
+    Vec4f* GetCubeUV();                                       // 0x00f713c0
     Vec4f* DirToTerrainColor(Vec4f* out, const Vec4f* dir);   // 0x00f713e0
-    Vec4f* GetColorA(Vec4f* out);                             // 0x00f715d0
-    Vec4f* GetColorB(Vec4f* out);                             // 0x00f71610
+    Vec4f* GetColorA(Vec4f* out, const Vec4f* unused);        // 0x00f715d0
+    Vec4f  GetColorB(const Vec4f* unused);                    // 0x00f71610
     Vec4f* GetScaledColor(Vec4f* out, const Vec4f* unused);   // 0x00f716b0
 };
 
@@ -962,6 +988,354 @@ static __forceinline void VecPtrToCubeGe(const Vec3f* pDir, SP::cCubeMapCoord* r
         r->mFace = (d.x >= 0.0f) ? 2 : 3;
     }
 }
+
+// ---- declarations for the terrain-cube functions of the same object file ----
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+struct CubeInner {  // defined in SPEngine/SPAppEffects.cpp
+	char   _pad00[8];
+	void*  mp08;                     // +0x08  cTerrainMap<unsigned short>*
+	void*  mp0c;                     // +0x0c  cTerrainMap<unsigned int>*
+	void*  mp10;                     // +0x10  cCubeImage*
+	void*  mp14;                     // +0x14  other sub-object
+	char   _pad18[0x38 - 0x18];
+	float  m38;
+	float  m3c;
+	float  m40;
+	float  m44;
+	float  m48;
+};
+typedef IEffect* (__thiscall *PFN_MgrLookup)(void* self, int key, int b);
+static const float DAT_01485720 = 1.0f;    // 1.0f
+extern float DAT_013ec4b8;    // 1e-08f
+extern const float DAT_016c9a20;
+void  Matrix33Assign(void* out, const void* src);         // 0x0041cb40
+void  GetCameraLocationInfo(void* viewer, Vector4* out, int, int, int); // 0x007c3d30
+void  GetCameraDirInfo(void* viewer, Vector4* out);            // 0x00fb8db0
+float SqrtF(float f);         // 0x006be790 (linker-resolved CRT sqrt helper)
+struct IEff {
+    void** mpVtbl;
+};
+inline void*  EffGet(void* mgr, unsigned int key, void* p) { return ((void*(*)(void*,unsigned int,void*))(((void**)mgr)[0x8c/4]))(mgr, key, p); }
+inline void   EffAddRef(IEff* e)                           { ((void(*)(IEff*))(e->mpVtbl[0]))(e); }
+inline void   EffRelease(IEff* e)                          { ((void(*)(IEff*))(e->mpVtbl[1]))(e); }
+inline float  EffCall20(IEff* e, const Vector4* dir)            { return ((float(*)(IEff*,const Vector4*))(e->mpVtbl[0x20/4]))(e, dir); }
+extern "C" char g_13ef094[];    // 0x013ef094 (terrain-map base vtable)
+class cTerrainProbe {
+public:
+    virtual bool query0();
+    virtual bool query1();
+    virtual bool query2();
+    virtual bool query3();
+    virtual bool castPoint(const float* pos, float* hit, int a, int b, int c, int d);  // +0x10
+    float distance(const float* pos, int a, int b);                                      // 0x00f71f30
+};
+struct cSPTransformOps {
+    char pad00[0x38];
+    float mHeight;                      // +0x38
+    cSPTransformOps* Assign(const void* src);
+};
+struct cTerrainHeightSource {
+    char pad00[0x40];
+    const float* mBegin;                // +0x40
+    const float* mEnd;                  // +0x44
+};
+namespace EA { namespace Swarm {
+class cCommandManager;                                       // +0x14 AddDescription, +0x18 AddEffect
+void* CreateParticlesDescriptionCommand(void* flags);        // 0x00aa6bf0
+void* CreateParticlesEffectCommand(int flags);               // 0x00aa32b0
+}}
+
+// ---- emissions/update helpers (same object file) ----
+extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sentinel)
+extern float kFXRandThreshold;          // 0x015B0EE8 (0.5 random split)
+extern float kFXHeightCutoff;           // 0x01471064 (height test for the emit map)
+extern float kFXSampleEpsilon;          // 0x015B0EEC (radius epsilon of the sample jitter)
+extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
+extern "C" double FUN_007d45d0(float lo, float hi);
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
+}
+}
+extern EA::Random::RandomLinearCongruential_s00f7_4fe0 sRandom_Swarm;                  // 0x016778dc
+static __forceinline double RandRange(double lo, double hi)
+{
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
+    double v = r * (hi - lo) + lo;
+    if (v >= hi) return hi;
+    if (v < lo) return lo;
+    return v;
+}
+struct Vector2_s00f74fe0 {
+    float x, y;
+    Vector2_s00f74fe0() {}
+    Vector2_s00f74fe0(float a, float b) : x(a), y(b) {}
+};
+typedef Vector2_s00f74fe0 Vector2;
+struct Vector3_s00f74fe0 {
+    float x, y, z;
+    Vector3_s00f74fe0() {}
+    Vector3_s00f74fe0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s00f74fe0(const Vector3_s00f74fe0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s00f74fe0& operator+=(const Vector3_s00f74fe0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector3_s00f74fe0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+typedef Vector3_s00f74fe0 Vector3;
+struct cBoundingBox_s00f74fe0 {
+    Vector3 mMin;    // +0x00
+    Vector3 mMax;    // +0x0c
+};
+typedef cBoundingBox_s00f74fe0 cBoundingBox;
+inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+struct cTransform_s00f74fe0 {           // 0x38 bytes (== cSPTransform)
+    enum { kHasScale = 1, kHasRotation = 2, kHasTranslation = 4 };
+
+    uint16_t mFlags;                    // +0x00
+    uint16_t mModCount;                 // +0x02
+    Vector3  mTranslation;              // +0x04
+    float    mScale;                    // +0x10
+    float    mRotation[3][3];           // +0x14 (row vectors)
+
+    void Assign(const void* pSrc);      // 0x00537DC0 (cSPTransformOps::Assign)
+    void Transform(Vector3& v) const;   // 0x007CDEE0
+    void InverseTransformPoint(Vector3& v) const;   // 0x007CDA70
+
+    Vector3 Rotate(const Vector3& v) const
+    {
+        float rx = mRotation[1][0] * v.y + mRotation[2][0] * v.z;
+        rx += v.x * mRotation[0][0];
+        return Vector3(rx,
+                       mRotation[0][1] * v.x + mRotation[1][1] * v.y + mRotation[2][1] * v.z,
+                       mRotation[0][2] * v.x + mRotation[1][2] * v.y + mRotation[2][2] * v.z);
+    }
+    Vector3 TransformPoint(const Vector3& v) const
+    {
+        Vector3 r = (mFlags & kHasRotation) ? Rotate(v) : v;
+        return Vector3(mTranslation.x + r.x * mScale,
+                       mTranslation.y + r.y * mScale,
+                       mTranslation.z + r.z * mScale);
+    }
+};
+typedef cTransform_s00f74fe0 cTransform;
+struct cSurfaceInfo {
+    uint32_t mFlags;                    // +0x00
+    uint32_t mPad[7];
+    float    mPinOffset;                // +0x20
+};
+struct ISurface {
+    virtual int  Release() = 0;
+    virtual int  AddRef() = 0;
+    virtual bool ApplySurface(float, const Vector3&, Vector3&, Vector3&, void*, void*) = 0;
+    virtual float DistanceFromSurface(const Vector3& srcPoint, void*, void*) = 0;
+    virtual bool FindClosestSurfacePoint(const Vector3& srcPoint, Vector3& dst, Vector3* normal,
+                                          void* orientation, void* stateData, void* particleData) = 0;
+};
+struct cSurfaceRec_s00f74fe0 {          // 0x18
+    ISurface*     mpSurface;            // +0x00
+    cSurfaceInfo* mpInfo;               // +0x04
+    int           mHasStateData;        // +0x08
+    int           mStateDataOffset;     // +0x0c
+    uint32_t      mPad[2];
+};
+typedef cSurfaceRec_s00f74fe0 cSurfaceRec;
+struct IEffectMap {
+    virtual int   AddRef() = 0;
+    virtual int   Release() = 0;
+    virtual void  Start() = 0;
+    virtual void  Finish() = 0;
+    virtual int   ModificationCount() = 0;
+    virtual cBoundingBox GetBounds() = 0;
+    virtual bool  PointInMap(const Vector3& position) = 0;         // +0x18
+    virtual bool  InWorldSpace() = 0;
+    virtual float Height(const Vector3& position) = 0;             // +0x20
+    virtual Vector3 Normal(const Vector3& position) = 0;
+    virtual Vector3 Velocity(const Vector3& position) = 0;
+    virtual Vector4* ColorAlpha(Vector4* pOut, const Vector3& position) = 0;   // +0x2c
+};
+struct cParticleBase_s00f74fe0 {        // +0x08 in cParticle
+    float   mAge;                       // +0x00
+    float   mLife;                      // +0x04
+    Vector3 mPosition;                  // +0x08
+    Vector3 mVelocity;                  // +0x14
+};
+typedef cParticleBase_s00f74fe0 cParticleBase;
+struct cParticle {                      // older layout (s00f79bb0)
+    void*         mpNext;               // +0x00
+    void*         mpPrev;               // +0x04
+    cParticleBase mBase;                // +0x08
+    float         mSize;                // +0x28
+    float         mAspectRatio;         // +0x2c
+    float         mRotation;            // +0x30
+    float         mAlpha;               // +0x34
+    Vector3       mColor;               // +0x38
+    uint8_t       mFrame;               // +0x44
+    uint8_t       mPad45[3];
+    Vector3       mSurfaceNormal;       // +0x48
+};
+struct cParticlesDescription {          // older layout (s00f79bb0), retail offsets
+    enum {
+        kFlagEllipsoid = 1 << 4,        // ellipsoid emission volume
+        kFlagPinToMap  = 1 << 5         // emit map height/colour modulation
+    };
+
+    uint32_t mPad0[2];                  // +0x00
+    uint32_t mFlags;                    // +0x08 (low half of the flag bitset)
+    uint32_t mFlagsHigh;                // +0x0c
+    uint32_t mPad10[21];                // +0x10
+    float    mTorusWidth;               // +0x64 (negative: box/ellipsoid instead)
+    uint32_t mPad68[32];                // +0x68
+    float    mColorVary[3];             // +0xe8
+};
+class cParticlesEffectOld {             // older layout (s00f79bb0)
+public:
+    char                   mPad00[0x17];            // +0x00
+    uint8_t                mForcePin;               // +0x17 (always place on surface; name guessed)
+    uint32_t               mPad18[3];               // +0x18
+    cParticlesDescription* mDesc;                   // +0x24
+    uint32_t               mPad28[2];               // +0x28
+    void*                  mGlobalParams;           // +0x30
+    uint32_t               mPad34[31];              // +0x34
+    cTransform             mSourceTransform;        // +0xb0
+    cTransform             mRigidTransform;         // +0xe8
+    uint32_t               mPad120[30];             // +0x120
+    IEffectMap*            mEmitMap;                // +0x198
+    IEffectMap*            mEmitColorMap;           // +0x19c
+    uint8_t                mPad1a0;                 // +0x1a0
+    uint8_t                mEmitMapInWorldSpace;    // +0x1a1 (name guessed)
+    uint8_t                mEmitColorMapInWorldSpace;   // +0x1a2
+    uint8_t                mPad1a3[9];              // +0x1a3
+    cBoundingBox           mEmissionVolume;         // +0x1ac
+    uint32_t               mPad1c4[4];              // +0x1c4
+    cSurfaceRec*           mSurfaceRecsBegin;       // +0x1d4
+    cSurfaceRec*           mSurfaceRecsEnd;         // +0x1d8
+    uint32_t               mPad1dc[4];              // +0x1dc
+    uint8_t*               mSurfaceStateData;       // +0x1ec
+    uint32_t               mPad1f0[4];              // +0x1f0
+    uint8_t                mHaveSurfacePin;         // +0x200 (name guessed)
+    uint8_t                mPad201[3];
+};
+extern "C" Vector3 FUN_007cdbe0(const cBoundingBox& box);                  // random point in a box
+extern "C" Vector3 FUN_00a816d0(const cBoundingBox& box);                  // random point in an ellipsoid
+extern "C" Vector3 FUN_00a817c0(const cBoundingBox& box, float width);     // random point on a torus
+extern "C" double  FUN_007cdb90(const Vector2& range);                     // random float of a pair
+extern "C" void    FUN_00705290(Vector3* dst, const Vector4* src);         // component-wise colour mul
+class cDistributeEffectOld {
+public:
+    uint32_t      mPad00[32];           // +0x00
+    Vector3       mBoundsMin;           // +0x80 (name guessed: world bounding box)
+    Vector3       mBoundsMax;           // +0x8c
+    uint32_t      mPad98;               // +0x98
+    Vector3       mPosition;            // +0x9c
+    cTransform    mSourceTransform;     // +0xa8
+    cTransform    mRigidTransform;      // +0xe0
+    uint32_t      mPad118[50];          // +0x118
+    uint8_t       mTransformDirty;      // +0x1e0 (cleared here; name guessed)
+    uint8_t       mPad1e1[0x9f];        // +0x1e1
+
+    void SetTransforms(const void* pSource, const void* pRigid);
+};
+struct Vec3 {
+    float x;
+    float y;
+    float z;
+};
+struct AttachXform {
+    uint32_t mFlags;                                        // +0x00
+    Vec3     mPosition;                                     // +0x04
+    float    mScale;                                        // +0x10
+    float    mMatrix[9];                                    // +0x14
+    void InverseTransformPoint(Vec3* point);                // 0x007cda70 (thiscall, ret 4)
+};
+struct AttachConfig {                                       // pointed to by owner+0x24
+    char     pad00[8];
+    uint32_t mFlags;                                        // +0x08
+};
+struct AttachTarget {                                       // pointed to by owner+0x198
+virtual void t00();
+virtual void t04();
+virtual void t08();
+virtual void t0c();
+virtual void t10();
+virtual void t14();
+    virtual bool  Accept(Vec3* point);                      // +0x18
+    virtual void  t1cdummy();
+    virtual float GetRange(Vec3* point);                    // +0x20
+};
+struct RandomGlobal {
+};
+extern RandomGlobal _sRandomGlobal;                         // 0x016778dc
+namespace SP {
+struct Vector2_s004d_f2d0 {
+    float mData[2];
+};
+}
+namespace SP {
+float RandomInRange(const Vector2_s004d_f2d0& range);       // 0x004df2d0
+}
+struct AttachPoint {
+    char pad00[0x10];
+    Vec3 mPosition;                                         // +0x10
+    char pad1c[0x48 - 0x1c];
+    Vec3 mField48;                                          // +0x48
+};
+struct AttachPointUpdater {
+    char          pad00[0x24];
+    AttachConfig* mpConfig;                                 // +0x24
+    char          pad28[0xb0 - 0x28];
+    AttachXform   mXformA;                                  // +0xb0
+    AttachXform   mXformB;                                  // +0xe8
+    char          pad120[0x16c - 0x120];
+    float         mMinRange;                                // +0x16c
+    float         mMaxRange;                                // +0x170
+    char          pad174[0x198 - 0x174];
+    AttachTarget* mpTarget;                                 // +0x198
+    char          pad19c[0x1a1 - 0x19c];
+    bool          mEnabled;                                 // +0x1a1
+    char          pad1a2[0x1b4 - 0x1a2];
+    float         mField1b4;                                // +0x1b4
+    char          pad1b8[0x1c0 - 0x1b8];
+    float         mField1c0;                                // +0x1c0
+    bool UpdateAttachPoint(AttachPoint* io);                // 0x00f75c10
+};
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace EA {
+namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
+struct PoolNode {
+    PoolNode* mpNext;                                       // +0x00
+    int       mField4;                                      // +0x04
+};
+struct PoolAllocator {
+    uint32_t  mPad[4];
+    PoolNode* mpFreeHead;                                   // +0x10 (0x016c9b68)
+};
+extern PoolAllocator sPool;                                 // 0x016c9b58
+PoolNode* AllocPoolNode();  // 0x00f75fc0
+extern void __fastcall FUN_00a7d6b0(void* self, int, float* v);
+static inline float InlineSqrt(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
+float gReferenceAxis[3];    // 0x016c9ba0
+float gDegenerateFrame[6];  // 0x016c9bac
+struct DrawParams {
+    float v0, v1, v2;
+    float v3, v4, v5;
+    float colorR, colorG, colorB, colorA;
+    uint8_t flag28;
+    uint8_t pad29[3];
+    float invW, invH;
+    int wMinus1, hMinus1;
+    int log2W;
+    uint8_t alpha40;
+};
+struct EffectObject {
+    char pad0[0x2c];
+    float x0, y0, z0;         // +0x2c
+    float x1, y1, z1;         // +0x38
+    char pad44[0x134 - 0x44];
+    uint8_t mode;             // +0x134
+};
 
 // @ 0x00f6ebe0
 float cFaceMapper::GetFaceValue(const Vec3f* pDir)
@@ -1259,6 +1633,25 @@ float CubeOwner::Test16(const float* p)
     return 0.0f;
 }
 
+// @ 0x00f70440
+int CubeOwner::CountSubs()
+{
+	CubeInner* in = (CubeInner*)mpMapSet;
+	void* p1 = in->mp08;
+	void* p2 = in->mp14;
+	int a;
+	if (p1)
+		a = *(int*)((char*)p1 + 0xc);
+	else
+		a = 0;
+	int b;
+	if (p2)
+		b = *(int*)((char*)p2 + 0xc);
+	else
+		b = 0;
+	return a + b;
+}
+
 // @ 0x00f70470
 float CubeOwner::SampleImage(const float* p)
 {
@@ -1303,6 +1696,33 @@ float CubeOwner::TestEffect(const float* p)
         return 1.0f;
     }
     return 0.0f;
+}
+
+// @ 0x00f70870
+int CubeOwner::CountSubsEffect()
+{
+	CubeInner* in = (CubeInner*)mpMapSet;
+	void* a = in->mp08;
+
+	void* mgr = SP::EffectsManager();
+	IEffect* obj = ((PFN_MgrLookup)(*(void***)mgr)[0x8c / 4])(mgr, 0x107ae878, 0);
+	if (obj != NULL)
+		obj->AddRef();
+
+	int x;
+	if (a)
+		x = *(int*)((char*)a + 0xc);
+	else
+		x = 0;
+	int y;
+	if (obj)
+		y = obj->Slot10();
+	else
+		y = 0;
+	x = x + y;
+	if (obj)
+		obj->Release();
+	return x;
 }
 
 // @ 0x00f708d0
@@ -1425,6 +1845,48 @@ float CCubeQuery::QueryC(const Vec4f* dir)
     return 0.0f;
 }
 
+// @ 0x00f71220
+float CCubeQuery::QueryD(const Vector4* dir)
+{
+    float m[9];
+    Vector4 camLoc;
+    Vector4 camDir;
+
+    Matrix33Assign(m, &DAT_016c9a20);
+    GetCameraLocationInfo(mpViewer, &camLoc, 0, 0, 0);
+    GetCameraDirInfo(mpViewer, &camDir);
+
+    float dx = dir->x, dy = dir->y, dz = dir->z;
+    float dscale = 1.0f / SqrtF((dx * dx + dy * dy + dz * dz) + DAT_013ec4b8);
+    float cscale = 1.0f / SqrtF(camLoc.x * camLoc.x + camLoc.y * camLoc.y + camLoc.z * camLoc.z);
+
+    camDir.x += cscale * camLoc.x;
+    camDir.y += camLoc.y * cscale;
+    camDir.z += camLoc.z * cscale;
+
+    float nscale = 1.0f / SqrtF(camDir.x * camDir.x + camDir.y * camDir.y + camDir.z * camDir.z);
+    float dot = (camDir.z * nscale) * (dz * dscale)
+              + (camDir.y * nscale) * (dy * dscale)
+              + (nscale * camDir.x) * (dscale * dx);
+
+    float v = dot;
+    if (v < 0.0f)
+        v = 0.0f;
+    if (v > 1.0f)
+        v = 1.0f;
+    float v2 = v * v;
+    return v2 * v2;
+}
+
+// @ 0x00f713c0
+Vector4* CCubeQuery::GetCubeUV()
+{
+    void* p = mpCtx->mpUV;
+    if (p)
+        return *(Vector4**)((char*)p + 0x0c);
+    return 0;
+}
+
 // @ 0x00f713e0
 Vec4f* CCubeQuery::DirToTerrainColor(Vec4f* out, const Vec4f* dir)
 {
@@ -1451,6 +1913,114 @@ Vec4f* CCubeQuery::DirToTerrainColor(Vec4f* out, const Vec4f* dir)
     out->z = b;
     out->w = 1.0f;
     return out;
+}
+
+// @ 0x00f715d0
+Vector4* CCubeQuery::GetColorA(Vector4* out, const Vector4* unused)
+{    const float* p = (const float*)((char*)mpTerrain + 0x42c);
+    float a = DAT_01485720;
+    Vector4* __restrict dst = out;
+    dst->x = p[0];
+    dst->y = p[1];
+    dst->z = p[2];
+    *(volatile float*)&dst->w = p[3];
+    dst->w = a;
+    return dst;}
+
+// @ 0x00f71610
+Vector4 CCubeQuery::GetColorB(const Vector4* unused)
+{
+    const TerrainBody& b = mpTerrain->body;
+    Vector4 out;
+    out.x = b.colorB_r;
+    out.y = b.colorB_g;
+    out.z = b.colorB_b;
+    out.w = 1.0f;
+    return out;
+}
+
+// @ 0x00f71660
+int QueryScaleA()
+{
+    void* mgr = SP::EffectsManager();
+    IEffect* eff = ((PFN_MgrLookup)(*(void***)mgr)[0x8c / 4])(mgr, 0x107ae878, 0);
+    if (eff) {
+        eff->AddRef();
+        int r = eff->Slot10();
+        eff->Release();
+        return r;
+    }
+    return 0;
+}
+
+// @ 0x00f716b0
+Vector4* CCubeQuery::GetScaledColor(Vector4* out, const Vector4* unused)
+{
+    IEff* eff = (IEff*)EffGet(SP::EffectsManager(), 0x107ae878, 0);
+    if (eff)
+        EffAddRef(eff);
+    float s = 1.0f;
+    if (eff) {
+        s = EffCall20(eff, unused);
+        if (eff)
+            EffRelease(eff);
+    }
+    const float* p = (const float*)((char*)mpTerrain + 0x59c);
+    out->x = p[0] * s;
+    out->y = p[1] * s;
+    out->z = p[2] * s;
+    out->w = s;
+    if (eff)
+        EffRelease(eff);
+    return out;
+}
+
+// @ 0x00f71760
+struct RefCountedObj_f71760 { virtual void Destroy(int); int mRef; };
+struct RefCountedHolder_f71760 {
+    void* mpVtbl0;                    // +0x00
+    void* mpVtbl1;                    // +0x04
+    int   m08;                        // +0x08
+    RefCountedObj_f71760* mpObj;      // +0x0c
+    void* Dtor(unsigned char flags);
+};
+void* RefCountedHolder_f71760::Dtor(unsigned char flags)
+{
+    if (RefCountedObj_f71760* rc = mpObj) {
+        int n = (*(volatile int*)&rc->mRef += -1);
+        if (n == 0) {
+            rc->mRef = 1;
+            _ReadWriteBarrier();
+            rc->Destroy(1);
+        }
+    }
+    mpVtbl1 = g_13ef094;
+    if (flags & 1)
+        operator delete[](this);
+    return this;
+}
+
+// @ 0x00f71f30
+float cTerrainProbe::distance(const float* pos, int a, int b)
+{
+    float hit[3];
+    if (castPoint(pos, hit, 0, 0, a, b)) {
+        float dx = pos[0] - hit[0];
+        float dy = pos[1] - hit[1];
+        float dz = pos[2] - hit[2];
+        return sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+    return 0.0f;
+}
+
+// @ 0x00f71f90
+void __stdcall SetTransformHeight(cTerrainHeightSource* src, const void* unused, const void* blob, cSPTransformOps* xf)
+{
+    xf->Assign(blob);
+    xf->mHeight = 0;
+    const float* p = src->mBegin;
+    if (p != src->mEnd)
+        xf->mHeight = *p;
 }
 
 // ---- Terrain-contact helper on the simulator owner (0x00f72e00) ----
@@ -1682,6 +2252,1843 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* dir, Vec3f* outPos, Vec3f* 
         *outQ = QuaternionFromMatrix33(&q, &m, 0.0f);
     }
     return true;
+}
+
+// @ 0x00f74480
+namespace EA { namespace Swarm {
+void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
+{
+    struct cNarrowCommandManager {
+        virtual void m00() {}
+        virtual void m04() {}
+        virtual void m08() {}
+        virtual void m0c() {}
+        virtual void m10() {}
+        virtual void AddDescription(const char* name, void* cmd) {}
+        virtual void AddEffect(const char* name, void* cmd) {}
+    };
+    ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
+    ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));
+}
+}}  // namespace EA::Swarm
+
+// @ 0x00f75990
+void cDistributeEffectOld::SetTransforms(const void* pSource, const void* pRigid)
+{
+    mSourceTransform.Assign(pSource);
+    mRigidTransform.Assign(pRigid);
+
+    const Vector3 oldPosition = mPosition;
+    mPosition = mSourceTransform.mTranslation;
+    mTransformDirty = 0;
+
+    if (mRigidTransform.mFlags & cTransform::kHasRotation)
+        mPosition = mRigidTransform.Rotate(mPosition);
+    mPosition *= mRigidTransform.mScale;
+    mPosition += mRigidTransform.mTranslation;
+
+    if (mBoundsMin.x != kFXMaxFloat && mBoundsMin.x != -kFXMaxFloat) {
+        Vector3 delta(mPosition.x - oldPosition.x, mPosition.y - oldPosition.y,
+                      mPosition.z - oldPosition.z);
+        mBoundsMin += delta;
+        mBoundsMax += delta;
+    }
+}
+
+// @ 0x00f75c10
+bool AttachPointUpdater::UpdateAttachPoint(AttachPoint* io)
+{
+    Vec3 pos;
+    pos.x = io->mPosition.x;
+    pos.y = io->mPosition.y;
+    pos.z = io->mPosition.z;
+    if (mEnabled) {
+        if (mXformA.mFlags & 2) {
+            Vec3 transformed;
+            transformed.x = (mXformA.mMatrix[3] * pos.y + mXformA.mMatrix[6] * pos.z)
+                            + mXformA.mMatrix[0] * pos.x;
+            transformed.y = (mXformA.mMatrix[4] * pos.y + mXformA.mMatrix[7] * pos.z)
+                            + mXformA.mMatrix[1] * pos.x;
+            transformed.z = (mXformA.mMatrix[5] * pos.y + mXformA.mMatrix[8] * pos.z)
+                            + mXformA.mMatrix[2] * pos.x;
+            pos = transformed;
+        }
+        pos.x = mXformA.mScale * pos.x + mXformA.mPosition.x;
+        pos.y = mXformA.mPosition.y + mXformA.mScale * pos.y;
+        pos.z = mXformA.mPosition.z + mXformA.mScale * pos.z;
+        if (mXformB.mFlags & 2) {
+            Vec3 transformed;
+            transformed.x = (mXformB.mMatrix[3] * pos.y + mXformB.mMatrix[6] * pos.z)
+                            + mXformB.mMatrix[0] * pos.x;
+            transformed.y = (mXformB.mMatrix[4] * pos.y + mXformB.mMatrix[7] * pos.z)
+                            + mXformB.mMatrix[1] * pos.x;
+            transformed.z = (mXformB.mMatrix[5] * pos.y + mXformB.mMatrix[8] * pos.z)
+                            + mXformB.mMatrix[2] * pos.x;
+            pos = transformed;
+        }
+        pos.x = mXformB.mPosition.x + mXformB.mScale * pos.x;
+        pos.y = mXformB.mPosition.y + mXformB.mScale * pos.y;
+        pos.z = mXformB.mPosition.z + mXformB.mScale * pos.z;
+    }
+    AttachTarget* target = mpTarget;
+    if (!target)
+        return false;
+    if (!target->Accept(&pos))
+        return false;
+    float range = mpTarget->GetRange(&pos);
+    unsigned flags = mpConfig->mFlags;
+    bool bRangeCheck = ((flags >> 6) & 1) != 0;
+    bool bRandomCheck = ((flags >> 7) & 1) != 0;
+    if (bRangeCheck) {
+        if (range < mMinRange)
+            return false;
+        if (range > mMaxRange)
+            return false;
+    } else if (bRandomCheck) {
+        if (!(((EA::Random::RandomLinearCongruential*)&_sRandomGlobal)->RandomDoubleUniform() < range))
+            return false;
+    }
+    unsigned flags2 = mpConfig->mFlags;
+    bool bOffset = ((flags2 >> 5) & 1) != 0;
+    if (bOffset) {
+        pos.z = range;
+        SP::Vector2_s004d_f2d0 offset;
+        offset.mData[0] = mField1b4;
+        offset.mData[1] = mField1c0;
+        pos.z = pos.z + SP::RandomInRange(offset);
+    }
+    Vec3 zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    io->mField48 = zero;
+    if (mEnabled) {
+        mXformB.InverseTransformPoint(&pos);
+        mXformA.InverseTransformPoint(&pos);
+    }
+    io->mPosition = pos;
+    return true;
+}
+
+// @ 0x00f75fc0
+PoolNode* AllocPoolNode()
+{
+    PoolNode* p;
+    do {
+        p = sPool.mpFreeHead;
+        if (p)
+            break;
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    if (!p)
+        return 0;
+    sPool.mpFreeHead = p->mpNext;
+    p->mField4 = 0;
+    p->mpNext = 0;
+    return p;
+}
+
+// @ 0x00f76000
+extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
+{
+    char* c = (char*)p;
+    float* o = (float*)out;
+
+    switch (p->mode) {
+    case 1:
+    case 5: {
+        float cx = (p->x1 + p->x0) * 0.5f;
+        float cy = (p->y1 + p->y0) * 0.5f;
+        float cz = (p->z1 + p->z0) * 0.5f;
+        if (p->mode == 1) {
+            FUN_00a7d6b0((char*)param_1 + 0xb0, 0, &cx);
+            FUN_00a7d6b0((char*)param_1 + 0xe8, 0, &cx);
+        }
+        float d = cy * gReferenceAxis[2] - cz * gReferenceAxis[1];
+        float e = cz * gReferenceAxis[0] - cx * gReferenceAxis[2];
+        float f = cx * gReferenceAxis[1] - cy * gReferenceAxis[0];
+        float len = InlineSqrt(f * f + e * e + d * d);
+        if (len <= 0.0001f) {
+            out->v0 = gDegenerateFrame[0]; out->v1 = gDegenerateFrame[1]; out->v2 = gDegenerateFrame[2];
+            out->v3 = gDegenerateFrame[3]; out->v4 = gDegenerateFrame[4];
+            len = gDegenerateFrame[5];
+        } else {
+            float inv = 1.0f / len;
+            float nx = inv * d;
+            float ny = e * inv;
+            o[0] = nx;
+            float nz = f * inv;
+            o[1] = ny;
+            o[2] = nz;
+            float bx = o[2] * gReferenceAxis[1] - o[1] * gReferenceAxis[2];
+            float by = o[0] * gReferenceAxis[2] - o[2] * gReferenceAxis[0];
+            float bz = o[1] * gReferenceAxis[0] - o[0] * gReferenceAxis[1];
+            o[3] = bx;
+            o[4] = by;
+            len = bz;
+        }
+        o[5] = len;
+        if (p->mode == 5) {
+            FUN_00a7d6b0((char*)param_1 + 0xb0, 0, o);
+            FUN_00a7d6b0((char*)param_1 + 0xb0, 0, o + 3);
+            FUN_00a7d6b0((char*)param_1 + 0xe8, 0, o);
+            FUN_00a7d6b0((char*)param_1 + 0xe8, 0, o + 3);
+        }
+        break;
+    }
+    case 6: {
+        float* b = o + 3;
+        b[0] = gReferenceAxis[0]; b[1] = gReferenceAxis[1]; b[2] = gReferenceAxis[2];
+        FUN_00a7d6b0((char*)param_1 + 0xb0, 0, b);
+        FUN_00a7d6b0((char*)param_1 + 0xe8, 0, b);
+        float* pa = *(float**)((char*)param_1 + 0x30);
+        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
+        float fy = o[1], fx = o[0];
+        o[0] = o[5] * fy - o[4] * o[2];
+        o[1] = b[0] * o[2] - o[5] * fx;
+        o[2] = o[4] * fx - b[0] * fy;
+        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
+        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        break;
+    }
+    case 7: {
+        float* pd = *(float**)((char*)param_1 + 0x30);
+        o[3] = pd[0xf4 / 4]; o[4] = pd[0xf8 / 4]; o[5] = pd[0xfc / 4];
+        float* pa = *(float**)((char*)param_1 + 0x30);
+        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
+        float fy = o[1], fx = o[0];
+        o[0] = o[5] * fy - o[4] * o[2];
+        o[1] = o[3] * o[2] - o[5] * fx;
+        o[2] = o[4] * fx - o[3] * fy;
+        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
+        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        break;
+    }
+    default: {
+        float* pf = *(float**)((char*)param_1 + 0x30);
+        o[0] = pf[0x5c / 4]; o[1] = pf[0x60 / 4]; o[2] = pf[100 / 4];
+        pf = *(float**)((char*)param_1 + 0x30);
+        o[3] = pf[0x74 / 4]; o[4] = pf[0x78 / 4]; o[5] = pf[0x7c / 4];
+        break;
+    }
+    }
+
+    if (c[0x180] != 0 || c[0x182] != 0) {
+        o[6] = (float)(uint8_t)c[0x181] * 0.003921569f;
+        o[7] = (float)(uint8_t)c[0x180] * 0.0627451f;
+        o[8] = (float)(uint8_t)c[0x183] * 0.003921569f;
+        o[9] = (float)(uint8_t)c[0x182] * 0.0627451f;
+    }
+
+    uint8_t flag = ((uint8_t)c[0x132] < 2 && (uint8_t)c[0x133] < 2) ? 0 : 1;
+    ((uint8_t*)o)[0x28] = flag;
+    o[0x0b] = 1.0f / (float)(uint8_t)c[0x132];
+    o[0x0c] = 1.0f / (float)(uint8_t)c[0x133];
+    out->wMinus1 = (uint8_t)c[0x132] - 1;
+    out->hMinus1 = (uint8_t)c[0x133] - 1;
+    out->log2W = 0;
+
+    uint32_t n = (uint8_t)c[0x132];
+    if (n > 1) {
+        int log2 = 0;
+        do {
+            n >>= 1;
+            log2++;
+        } while (n > 1);
+        out->log2W = log2;
+    }
+}
+
+// ---- declarations for the particle-system functions of the same object file ----
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
+namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
+extern "C" void __cdecl FUN_00f765a0(int, int, int);
+extern "C" void FUN_00f77940();
+extern "C" void FUN_00f78a60();
+
+// ---- items of slice s00f79bb0 begin ----
+namespace rw {
+namespace math {
+namespace fpu {
+struct Vector2_s00f7_9bb0
+{
+    float x, y;
+    Vector2_s00f7_9bb0() {}
+    Vector2_s00f7_9bb0(float ax, float ay) : x(ax), y(ay) {}
+    Vector2_s00f7_9bb0(const Vector2_s00f7_9bb0& v) : x(v.x), y(v.y) {}
+};
+}
+}
+}
+namespace rw {
+namespace math {
+namespace fpu {
+struct Vector3_s00f7_9bb0
+{
+    float x, y, z;
+    Vector3_s00f7_9bb0() {}
+    Vector3_s00f7_9bb0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s00f7_9bb0(const Vector3_s00f7_9bb0& v) : x(v.x), y(v.y), z(v.z) {}
+
+    float SquaredLength() const { return x * x + y * y + z * z; }
+    Vector3_s00f7_9bb0 operator-(const Vector3_s00f7_9bb0& v) const { return Vector3_s00f7_9bb0(x - v.x, y - v.y, z - v.z); }
+    Vector3_s00f7_9bb0 operator*(float s) const { return Vector3_s00f7_9bb0(x * s, y * s, z * s); }
+    Vector3_s00f7_9bb0& operator+=(const Vector3_s00f7_9bb0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector3_s00f7_9bb0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+}
+}
+}
+typedef rw::math::fpu::Vector2_s00f7_9bb0 Vector2_s00f7_9bb0;
+typedef rw::math::fpu::Vector3_s00f7_9bb0 Vector3_s00f7_9bb0;
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00f7_9bb0
+{ public:
+    uint32_t mnSeed;
+};  // namespace Random
+}
+}
+namespace EA {
+namespace SP {
+ extern Random::RandomLinearCongruential_s00f7_9bb0 sMathRandom;   // 0x01601760
+}
+}
+namespace EA {
+namespace Swarm {
+extern Random::RandomLinearCongruential_s00f7_9bb0 sRandom;    // 0x016778dc
+}
+}
+namespace EA {
+namespace Swarm {
+extern uint64_t kSurfaceEmitFlags;                  // 0x016c9b94 (64-bit flag mask)  (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+extern uint32_t kSurfacePinFlags_s00f7_9bb0;                   // 0x015b0ee4  (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+struct ColorRGBA { float r, g, b, a; };
+}
+}
+namespace EA {
+namespace Swarm {
+struct cBoundingBox_s00f7_9bb0 { Vector3_s00f7_9bb0 mMin, mMax; };
+}
+}
+namespace EA {
+namespace Swarm {
+static __forceinline double RandomRangeM(double lo, double hi)
+{
+    double v = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi)
+        return hi;
+    if (lo > v)
+        return lo;
+    return v;
+}
+}
+}
+namespace EA {
+namespace Swarm {
+static __forceinline double RandomRangeS(double lo, double hi)
+{
+    double v = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi)
+        return hi;
+    if (lo > v)
+        return lo;
+    return v;
+}
+}
+}
+namespace EA {
+namespace Swarm {
+static __forceinline double RandomRange(Vector2_s00f7_9bb0 range) { return RandomRangeM(range.x, range.y); }
+}
+}
+namespace EA {
+namespace Swarm {
+static __forceinline double RandomVary(float vary) { return RandomRangeS(1.0f - vary, 1.0f + vary); }
+}
+}
+namespace EA {
+namespace Swarm {
+static inline bool TestBit(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+}
+}
+namespace EA {
+namespace Swarm {
+float   RandomInRange(const Vector2_s00f7_9bb0& range);                                    // 0x004df2d0
+}
+}
+namespace EA {
+namespace Swarm {
+}
+}
+namespace EA {
+namespace Swarm {
+Vector3_s00f7_9bb0 RandomPointInBox(const cBoundingBox_s00f7_9bb0& box);                              // 0x007cdbe0 (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+Vector3_s00f7_9bb0 RandomPointInEllipsoid(const cBoundingBox_s00f7_9bb0& box);                        // 0x00a816d0 (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+Vector3_s00f7_9bb0 RandomPointInTorus(const cBoundingBox_s00f7_9bb0& box, float width);               // 0x00a817c0 (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+struct cPathPoint;
+}
+}
+namespace EA {
+namespace Swarm {
+struct cPathPoints { cPathPoint* mpBegin; cPathPoint* mpEnd; cPathPoint* mpCapacity; uint32_t mAllocator; };
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticleBase_s00f7_9bb0                // +0x08 in cParticle
+{
+    float   mAge;
+    float   mLife;
+    Vector3_s00f7_9bb0 mPosition;
+    Vector3_s00f7_9bb0 mVelocity;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+bool PlaceParticleOnPath(cParticleBase_s00f7_9bb0* particle, const cPathPoints* path);    // 0x00a79660 (name guessed)
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticle_s00f7_9bb0                    // older layout
+{
+    void*         mpNext;           // +0x00 intrusive_list_node
+    void*         mpPrev;
+    cParticleBase_s00f7_9bb0 mBase;            // +0x08
+    float         mSize;            // +0x28
+    float         mAspectRatio;     // +0x2c
+    float         mRotation;        // +0x30
+    float         mAlpha;           // +0x34
+    Vector3_s00f7_9bb0       mColor;           // +0x38
+    uint8_t       mFrame;           // +0x44
+    uint8_t       mUnused[3];
+    Vector3_s00f7_9bb0       mSurfaceNormal;   // +0x48 (name guessed)
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cSurfaceInfo_s00f7_9bb0
+{
+    uint32_t mFlags;                // +0x00
+    uint32_t mPad[7];
+    float    mPinOffset;            // +0x20
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct ISurface_s00f7_9bb0
+{
+    virtual int  Release() = 0;
+    virtual int  AddRef() = 0;
+    virtual bool ApplySurface(float, const Vector3_s00f7_9bb0&, Vector3_s00f7_9bb0&, Vector3_s00f7_9bb0&, void*, void*) = 0;
+    virtual float DistanceFromSurface(const Vector3_s00f7_9bb0& srcPoint, void*, void*) = 0;
+    virtual bool FindClosestSurfacePoint(const Vector3_s00f7_9bb0& srcPoint, Vector3_s00f7_9bb0& dst, Vector3_s00f7_9bb0* normal,
+                                          void* orientation, void* stateData, void* particleData) = 0;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cSurfaceRec_s00f7_9bb0                  // 0x18
+{
+    ISurface_s00f7_9bb0*     mpSurface;
+    cSurfaceInfo_s00f7_9bb0* mpInfo;
+    int           mHasStateData;    // (name guessed)
+    int           mStateDataOffset; // (name guessed)
+    uint32_t      mPad[2];
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct IEffectMap_s00f7_9bb0
+{
+    virtual int  AddRef() = 0;
+    virtual int  Release() = 0;
+    virtual void Start() = 0;
+    virtual void Finish() = 0;
+    virtual int  ModificationCount() = 0;
+    virtual cBoundingBox_s00f7_9bb0 GetBounds() = 0;
+    virtual bool PointInMap(const Vector3_s00f7_9bb0& position) = 0;
+    virtual bool InWorldSpace() = 0;
+    virtual float Height(const Vector3_s00f7_9bb0& position) = 0;
+    virtual Vector3_s00f7_9bb0 Normal(const Vector3_s00f7_9bb0& position) = 0;
+    virtual Vector3_s00f7_9bb0 Velocity(const Vector3_s00f7_9bb0& position) = 0;
+    virtual ColorRGBA ColorAlpha(const Vector3_s00f7_9bb0& position) = 0;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cTransform_s00f7_9bb0                   // 0x38
+{
+    uint16_t mFlags;                // +0x00 (bit 1: has rotation)
+    uint16_t mPad;
+    Vector3_s00f7_9bb0  mTranslation;          // +0x04
+    float    mScale;                // +0x10
+    float    mRotation[3][3];       // +0x14 (row vectors)
+
+    void Transform(Vector3_s00f7_9bb0& v) const;   // 0x007cdee0 (name guessed)
+
+    Vector3_s00f7_9bb0 Rotate(const Vector3_s00f7_9bb0& v) const
+    {
+        float rx = mRotation[1][0] * v.y + mRotation[2][0] * v.z;
+        rx += v.x * mRotation[0][0];
+        float ry = mRotation[0][1] * v.x + mRotation[1][1] * v.y;
+        ry += mRotation[2][1] * v.z;
+        float rz = mRotation[0][2] * v.x + mRotation[1][2] * v.y;
+        rz += mRotation[2][2] * v.z;
+        return Vector3_s00f7_9bb0(rx, ry, rz);
+    }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cGlobalParams_s00f7_9bb0
+{
+    uint32_t mPad[0x17];
+    Vector3_s00f7_9bb0  mCameraRight;          // +0x5c (name guessed)
+    uint32_t mPad2[3];
+    Vector3_s00f7_9bb0  mCameraUp;             // +0x74 (name guessed)
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticlesDescription_s00f7_9bb0        // older layout of the description (ModAPI ParticleEffect)
+{
+    uint32_t mPad0[2];
+    uint64_t mFlags;                // +0x08 (bit 31: follow path; bit 4: ellipsoid; bit 3: stretch)
+    Vector2_s00f7_9bb0  mLife;                 // +0x10
+    uint32_t mPad18[5];
+    cBoundingBox_s00f7_9bb0 mEmitDirection;    // +0x2c
+    Vector2_s00f7_9bb0  mEmitSpeed;            // +0x44
+    uint32_t mPad4c[6];
+    float    mTorusWidth;           // +0x64
+    uint32_t mPad68[8];
+    float*   mSizeCurve;            // +0x88 eastl::vector<float>::mpBegin
+    uint32_t mPad8c[4];
+    float    mSizeVary;             // +0x9c
+    uint32_t mPada0[5];
+    float    mAspectRatioVary;      // +0xb4
+    uint32_t mPadb8[5];
+    float    mRotationVary;         // +0xcc
+    uint32_t mPadd0[6];
+    float    mColorVary[3];         // +0xe8
+    uint32_t mPadf4[16];
+    uint16_t mPad134;
+    uint8_t  mFrameStride;          // +0x136 (name guessed)
+    uint8_t  mFrameRandom;          // +0x137 (name guessed)
+    uint32_t mPad138[6];
+    float    mRadialForce;          // +0x150
+    Vector3_s00f7_9bb0  mRadialForceLocation;  // +0x154
+    float    mPad160;
+    float    mStretchScale;         // +0x164 (name guessed)
+    uint32_t mPad168[61];
+    cPathPoints mPathPoints;        // +0x25c
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffectOld_s00f7_9bb0
+{
+public:
+    uint32_t               mPad0[9];
+    cParticlesDescription_s00f7_9bb0* mDesc;               // +0x24
+    uint32_t               mPad28[2];
+    cGlobalParams_s00f7_9bb0*         mGlobalParams;       // +0x30
+    uint32_t               mPad34[31];
+    cTransform_s00f7_9bb0             mSourceTransform;    // +0xb0
+    cTransform_s00f7_9bb0             mRigidTransform;     // +0xe8
+    uint32_t               mPad120[10];
+    float                  mEmitVelocityScale;  // +0x148
+    uint32_t               mPad14c[7];
+    uint8_t                mFrameStart;         // +0x168
+    uint8_t                mPad169[3];
+    uint32_t               mPad16c[3];
+    float                  mCurrentSizeScale;   // +0x178
+    uint32_t               mPad17c[8];
+    IEffectMap_s00f7_9bb0*            mEmitColorMap;       // +0x19c
+    bool                   mPad1a0[2];
+    bool                   mEmitColorMapInWorldSpace;   // +0x1a2
+    bool                   mPad1a3;
+    uint32_t               mPad1a4[2];
+    cBoundingBox_s00f7_9bb0           mEmissionVolume;     // +0x1ac
+    uint32_t               mPad1c4[4];
+    cSurfaceRec_s00f7_9bb0*           mSurfaceRecsBegin;   // +0x1d4
+    cSurfaceRec_s00f7_9bb0*           mSurfaceRecsEnd;     // +0x1d8
+    uint32_t               mPad1dc[4];
+    uint8_t*               mSurfaceStateData;   // +0x1ec
+    uint32_t               mPad1f0[4];
+    bool                   mHaveSurfacePin;     // +0x200
+    uint8_t                mPad201[3];
+    cPathPoints            mPathPoints;         // +0x204
+
+    bool InitParticle(cParticle_s00f7_9bb0* particle);             // 0x00f79bf0 (name guessed)
+
+    bool PlaceOnPath(cParticle_s00f7_9bb0* particle)
+    {
+        const cPathPoints* path = &mPathPoints;
+        if (mPathPoints.mpBegin == mPathPoints.mpEnd)
+            path = &mDesc->mPathPoints;
+        return PlaceParticleOnPath(&particle->mBase, path);
+    }
+};
+}
+}
+struct StreamGlobals {
+    uint32_t mVtable0;                                  // +0x00
+    uint32_t mPad4;                                     // +0x04
+    uint32_t mFn8;                                      // +0x08
+    uint32_t mFnC;                                      // +0x0c
+    uint32_t mPad10[0x1c];                              // +0x10
+};
+extern StreamGlobals gStreamGlobals;                           // 0x016c9aa0
+namespace EA {
+namespace Swarm {
+struct EffectSub {
+    virtual void v0();
+    virtual void v1();
+    virtual void Set(int value);                        // +0x08
+    virtual void Dispatch(int value);                   // +0x0c
+    virtual bool Test();                                // +0x10
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct ParticleList {
+    cParticle_s00f7_9bb0* mNext;                                   // +0x00 (sentinel)
+    cParticle_s00f7_9bb0* mPrev;                                   // +0x04
+    uint32_t mCount;                                    // +0x08
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct SwarmEmitterE {
+    uint32_t mPad0[2];                                  // +0x00
+    EffectSub mSub8;                                    // +0x08
+    uint32_t mPadC[3];                                  // +0x0c
+    ParticleList mList18;                               // +0x18
+    cParticlesDescription_s00f7_9bb0* mDesc24;                     // +0x24
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct SwarmSystem {
+    uint8_t mPad0[0x15];                                // +0x00
+    uint8_t mField15;                                   // +0x15
+    uint8_t mPad16[0xa];                                // +0x16
+    uint32_t mField20;                                  // +0x20
+    cParticlesDescription_s00f7_9bb0* mDesc24;                     // +0x24
+    uint8_t mPad28[0x1f0];                              // +0x28
+    SwarmEmitterE* mEffect218;                          // +0x218
+
+    void InitParticle2(cParticle_s00f7_9bb0* particle);
+    void Spawn(cParticle_s00f7_9bb0* particle);
+};
+}
+}
+namespace EA {
+namespace Swarm {
+extern cParticle_s00f7_9bb0* gFreeParticleList;                           // 0x016c9b68
+}
+}
+// ---- items of slice s00f79bb0 end ----
+
+// @ 0x00f79bb0
+void FUN_00f79bb0(char init)
+{
+    if (init != 0) {
+        memset(&gStreamGlobals, 0, sizeof(gStreamGlobals));
+        gStreamGlobals.mVtable0 = (int)FUN_00f765a0;
+        gStreamGlobals.mFn8 = (int)FUN_00f77940;
+        gStreamGlobals.mFnC = (int)FUN_00f78a60;
+    }
+}
+
+// @ 0x00f79bf0
+namespace EA { namespace Swarm {
+bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle)
+{
+    particle->mBase.mAge = 0.0f;
+    particle->mBase.mLife = (float)RandomRange(mDesc->mLife);
+
+    particle->mFrame = mFrameStart;
+    if (mDesc->mFrameRandom > 0)
+    {
+        if (mDesc->mFrameStride > 0)
+            particle->mFrame += (uint8_t)(((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+        else
+            particle->mFrame += (uint8_t)((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom);
+    }
+
+    const bool onPath = TestBit((uint32_t)mDesc->mFlags, 31) && PlaceOnPath(particle);
+    bool placed = true;
+    float speed;
+    if (!onPath)
+    {
+        if (mDesc->mTorusWidth >= 0.0f)
+            particle->mBase.mPosition = RandomPointInTorus(mEmissionVolume, mDesc->mTorusWidth);
+        else if (TestBit((uint32_t)mDesc->mFlags, 4))
+            particle->mBase.mPosition = RandomPointInEllipsoid(mEmissionVolume);
+        else
+            particle->mBase.mPosition = RandomPointInBox(mEmissionVolume);
+
+        if ((mDesc->mFlags & kSurfaceEmitFlags) != 0)
+            placed = ((AttachPointUpdater*)this)->UpdateAttachPoint((AttachPoint*)particle);
+
+        particle->mBase.mVelocity = RandomPointInBox(mDesc->mEmitDirection);
+        speed = RandomInRange(Vector2_s00f7_9bb0(mDesc->mEmitSpeed)) * mEmitVelocityScale;
+        {
+            float lengthSq = particle->mBase.mVelocity.SquaredLength();
+            if (lengthSq > 0.0f)
+                particle->mBase.mVelocity *= speed / sqrtf(lengthSq);
+        }
+        {
+            float radial = mDesc->mRadialForce;
+            if (radial != 0.0f)
+            {
+                Vector3_s00f7_9bb0 d = particle->mBase.mPosition - mDesc->mRadialForceLocation;
+                float lengthSq = d.SquaredLength();
+                if (lengthSq > 0.0f)
+                    particle->mBase.mVelocity += d * (radial / sqrtf(lengthSq));
+            }
+        }
+    }
+
+    particle->mSize = (float)(RandomVary(mDesc->mSizeVary) * mCurrentSizeScale);
+    particle->mAspectRatio = (float)RandomVary(mDesc->mAspectRatioVary);
+    particle->mAlpha = placed ? 1.0f : 0.0f;
+    particle->mColor.x = (float)RandomVary(mDesc->mColorVary[0]);
+    particle->mColor.y = (float)RandomVary(mDesc->mColorVary[1]);
+    particle->mColor.z = (float)RandomVary(mDesc->mColorVary[2]);
+
+    if (mEmitColorMap)
+    {
+        Vector3_s00f7_9bb0 p = particle->mBase.mPosition;
+        if (mEmitColorMapInWorldSpace)
+        {
+            ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(p));
+            ((::GroundCoverTransform*)&mRigidTransform)->TransformVectorByMatrix((float*)&(p));
+        }
+        if (mEmitColorMap->PointInMap(p))
+        {
+            ColorRGBA c = mEmitColorMap->ColorAlpha(p);
+            particle->mAlpha = particle->mAlpha * c.a;
+            particle->mColor = Vector3_s00f7_9bb0(particle->mColor.x * c.r, particle->mColor.y * c.g,
+                                       particle->mColor.z * c.b);
+        }
+    }
+
+    {
+        float rotationVary = mDesc->mRotationVary;
+        if (rotationVary > 0.0f)
+            particle->mRotation = EA::Swarm::RandomRangeAboutZero(rotationVary);
+        else
+            particle->mRotation = 1.0f;
+    }
+
+    Vector3_s00f7_9bb0& pos = particle->mBase.mPosition;
+    if (mSourceTransform.mFlags & 2)
+        pos = mSourceTransform.Rotate(pos);
+    {
+        float s = mSourceTransform.mScale;
+        pos.x = s * pos.x;
+        pos.y = s * pos.y;
+        pos.z = s * pos.z;
+    }
+    pos.x = mSourceTransform.mTranslation.x + pos.x;
+    pos.y = mSourceTransform.mTranslation.y + pos.y;
+    pos.z = mSourceTransform.mTranslation.z + pos.z;
+    if (mSourceTransform.mFlags & 2)
+        particle->mBase.mVelocity = mSourceTransform.Rotate(particle->mBase.mVelocity);
+
+    if (!onPath && TestBit((uint32_t)mDesc->mFlags, 3))
+    {
+        const cGlobalParams_s00f7_9bb0* gp = mGlobalParams;
+        const Vector3_s00f7_9bb0& v = particle->mBase.mVelocity;
+        float up = v.x * gp->mCameraUp.x + v.z * gp->mCameraUp.z + v.y * gp->mCameraUp.y;
+        float right = v.x * gp->mCameraRight.x + v.z * gp->mCameraRight.z + v.y * gp->mCameraRight.y;
+        float invSpeed = 1.0f / speed;
+        float screen = sqrtf(right * right + up * up) / mDesc->mStretchScale;
+        float size0 = *mDesc->mSizeCurve;
+        pos += v * 0.5f * screen * size0 * invSpeed;
+    }
+
+    if (mHaveSurfacePin)
+    {
+        uint8_t* stateData = mSurfaceStateData;
+        for (cSurfaceRec_s00f7_9bb0* rec = mSurfaceRecsBegin; rec != mSurfaceRecsEnd; ++rec)
+        {
+            if ((rec->mpInfo->mFlags & kSurfacePinFlags_s00f7_9bb0) == 0)
+                continue;
+            void* state = rec->mHasStateData ? stateData + rec->mStateDataOffset : 0;
+            Vector3_s00f7_9bb0 normal;
+            if (rec->mpSurface->FindClosestSurfacePoint(pos, pos, &normal, 0, state, 0))
+            {
+                float offset = rec->mpInfo->mPinOffset;
+                if (offset != 0.0f)
+                {
+                    pos.x = pos.x + normal.x * offset;
+                    pos.y = normal.y * offset + pos.y;
+                    pos.z = normal.z * offset + pos.z;
+                }
+                particle->mSurfaceNormal = normal;
+                return true;
+            }
+        }
+    }
+    return true;
+}
+}}
+
+// @ 0x00f7a5d0
+namespace EA { namespace Swarm {
+void SwarmSystem::InitParticle2(cParticle_s00f7_9bb0* particle)
+{
+    cParticlesDescription_s00f7_9bb0* desc = mEffect218->mDesc24;
+
+    particle->mBase.mAge = 0.0f;
+    particle->mBase.mLife = (float)RandomRange(desc->mLife);
+
+    if (!mEffect218->mSub8.Test())
+        mEffect218->mSub8.Set(0);
+
+    if (TestBit((uint32_t)desc->mFlags, 26))
+        ((cParticlesEffectOld_s00f7_9bb0*)mEffect218)->InitParticle(particle);
+
+    SwarmEmitterE* const effect = mEffect218;
+    ParticleList* list = &effect->mList18;
+    particle->mpPrev = list->mPrev;
+    particle->mpNext = list;
+    list->mPrev = particle;
+    ((cParticle_s00f7_9bb0*)particle->mpPrev)->mpNext = particle;
+    effect->mList18.mCount++;
+}
+}}
+
+// @ 0x00f7a6a0
+namespace EA { namespace Swarm {
+void SwarmSystem::Spawn(cParticle_s00f7_9bb0* particle)
+{
+    float age = particle->mBase.mAge;
+    float life = particle->mBase.mLife;
+    if (mEffect218 == 0 ||
+        ((!(life <= age)) &&
+         !TestBit((uint32_t)mDesc24->mFlags, 27))) {
+        particle->mpNext = gFreeParticleList;
+        gFreeParticleList = particle;
+        return;
+    }
+
+    InitParticle2(particle);
+
+    if (mEffect218 != 0 && mField20 == 0 && mField15 != 0) {
+        EffectSub* sub = (EffectSub*)((char*)mEffect218 + 8);
+        sub->Dispatch(0);
+    }
+}
+}}
+
+// ---- declarations for the s00f7a710 group ----
+extern "C" char g_148ff18[];
+extern "C" char g_148ff14[];
+extern "C" char g_148fed8[];
+extern "C" char g_148fed4[];
+extern "C" char g_13f21d4[];
+#define S00F7_A710_CT cTransform
+namespace SP { struct S00F7_A710_CT { void RotateZ(float); }; }  // defined in SPEngine/SPAppGameModelDescription.cpp, 0x007d1ac0
+#undef S00F7_A710_CT
+extern float g_RadiansScale;      // 0x0167952c
+extern double g1454410;                          // 0x01454410  (-1.0)
+struct Matrix3 {
+    cSPVector3 row[3];
+    Matrix3() {}
+    Matrix3(const Matrix3& o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; }
+};
+struct RawMatrix3 { float f[9]; };
+struct OutRow { cSPVector3 v; float w; };
+extern Matrix3 g_Identity3;       // 0x01679540
+struct cTransform_s00f7_a710 {               // 0x38
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    Matrix3 mRotation;
+};
+void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
+void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
+void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
+struct FloatVec { float* mpBegin; float* mpEnd; float* mpCap; };
+struct Vec3Vec { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
+struct Particle {
+    Particle* mpNext;      // +0x00
+    uint32_t pad04;
+    float mAge;            // +0x08
+    float mLifetime;       // +0x0c
+    cSPVector3 mPos;          // +0x10
+    cSPVector3 mDir;          // +0x1c
+    float mSize;           // +0x28
+    uint32_t pad2c;
+    float mSpin;           // +0x30
+    float mAlpha;          // +0x34
+    float mColorMul[3];    // +0x38
+};
+struct EmitterInfo {
+    uint32_t pad0[34];
+    FloatVec mScaleCurve;      // +0x88
+    uint32_t pad94[9];
+    FloatVec mSpinCurve;       // +0xb8
+    uint32_t padc4[3];
+    float mSpinBase;           // +0xd0
+    Vec3Vec mColorCurve;       // +0xd4
+    uint32_t padE0[5];
+    FloatVec mAlphaCurve;      // +0xf4
+    uint32_t pad100[13];
+    uint8_t mOrientMode;       // +0x134
+};
+struct IVertexStream {
+    virtual int Acquire(int count, char** ppBuf, int* pStride);  // +0
+    virtual void Commit();                                       // +4
+};
+inline float EvalCurve(const FloatVec& v, uint32_t n, float t)
+{
+    if (n == 0)
+        return v.mpBegin[0];
+    int i = (int)((float)n * t);
+    float frac = (float)n * t - (float)i;
+    if (frac > 0.0f) {
+        float a = v.mpBegin[i];
+        return (v.mpBegin[i + 1] - a) * frac + a;
+    }
+    return v.mpBegin[i];
+}
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
+}
+inline cSPVector3 operator*(const cSPVector3& a, float s)
+{
+    cSPVector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
+}
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+}
+inline cSPVector3 EvalColorCurve(const Vec3Vec& v, uint32_t n, float t)
+{
+    if (n == 0)
+        return v.mpBegin[0];
+    int i = (int)((float)n * t);
+    float frac = (float)n * t - (float)i;
+    if (frac > 0.0f) {
+        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
+        return v.mpBegin[i] + d * frac;
+    }
+    return v.mpBegin[i];
+}
+struct cSwarmWriterA {
+    uint32_t pad0[5];
+    Particle* mpHead;          // +0x14
+    uint32_t pad18;
+    int mRemaining;            // +0x1c
+    EmitterInfo* mpInfo;       // +0x20
+    uint32_t pad24[48];
+    cTransform_s00f7_a710 mWorld;         // +0xe4
+    uint32_t pad11c[3];
+    uint16_t mFrame;           // +0x128
+    uint16_t pad12a;
+    uint32_t pad12c[19];
+    float mSizeMul;            // +0x178
+    float mAlphaMul;           // +0x17c
+    uint32_t pad180;
+    float mColorMul[3];        // +0x184
+    uint32_t pad190[37];
+    uint8_t mColorOffset;      // +0x224 (matrix record offset)
+    uint8_t mAlphaOffset;      // +0x225
+    void Write(IVertexStream* pStream);
+};
+struct F1 { float f; };
+extern F1 g16c9b28, g16c9b2c, g16c9b30;          // 0x016c9b28 / 2c / 30  (zero-initialised .data)
+extern F1 g16c9b78, g16c9b7c;                    // 0x016c9b78 / 7c
+extern F1 g16c9b80, g16c9b84, g16c9b88;          // 0x016c9b80 / 84 / 88
+extern float g1485720;                           // 0x01485720  (1.0f)
+extern "C" F1 g1418f90;                              // 0x01418f90  (-10000.0f)
+extern "C" F1 g_13f0620;                              // 0x013f0620  (+10000.0f)
+void operator delete(void* p);                   // 0x00f47380
+struct IntrusiveListBase {
+    void Destroy();                                          // 0x00620230
+};
+struct F218Object {
+    uint32_t mPad0;            // +0x00
+    uint32_t mPad4;            // +0x04
+    void*    mpVtable;         // +0x08
+};
+struct HeapBlock {
+    int32_t  mRefCount;        // allocation header immediately before the payload
+};
+struct RefVertex;
+struct SpVectorRefVertex {     // EA::Swarm::SpVector<EA::Swarm::RefVertex>, size 0x14
+    RefVertex* mpBegin;        // +0x00
+    RefVertex* mpEnd;          // +0x04
+    RefVertex* mpCapacity;     // +0x08
+    void*      mpAllocName;    // +0x0c
+    uint32_t   mAllocFlags;    // +0x10
+    void Destroy();            // 0x00a8c440
+};
+struct cParticlesEffect_s00f7_a710 {       // size 0x238
+    void*    mpVtbl0;                       // +0x000
+    volatile void* mpVtbl1;                 // +0x004
+    volatile void* mpVtbl2;                 // +0x008
+    volatile void* mpVtbl3;                 // +0x00c
+    int32_t  mF10;                          // +0x010
+    bool     mStarted;                      // +0x014
+    bool     mDelayedStopActive;            // +0x015
+    bool     mIsVisible;                    // +0x016
+    bool     mF17;                          // +0x017
+    void*    mpParticlesHead;               // +0x018
+    void*    mpParticlesAnchor;             // +0x01c
+    int32_t  mParticleCount;                // +0x020
+    void*    mpDesc;                        // +0x024
+    uint32_t mCollectionIndex;              // +0x028
+    void*    mpWorld;                       // +0x02c
+    void*    mpGlobalParams;                // +0x030
+    uint32_t mF34;                          // +0x034
+    double   mOverallTime;                  // +0x038
+    bool     mPreroll;                      // +0x040
+    char     mPad41[7];                     // +0x041
+    double   mParticleSystemTime;           // +0x048
+    int32_t  mCurrentCycle;                 // +0x050
+    uint32_t mF54;                          // +0x054
+    double   mInverseRateCurveTime;         // +0x058
+    float    mParticlesToGenerate;          // +0x060
+    float    mDirectionalForcesSum[3];      // +0x064
+    float    mRandomWalkNextTime;           // +0x070
+    float    mRandomWalkStrengthV;          // +0x074
+    float    mRandomWalkStrengthH;          // +0x078
+    float    mRandomWalkTheta;              // +0x07c
+    float    mF80;                          // +0x080
+    float    mF84;                          // +0x084
+    float    mAttractorForce;               // +0x088
+    float    mAttractorLocation[3];         // +0x08c
+    float    mAttractorIntensity;           // +0x098
+    float    mRetriggerTime;                // +0x09c
+    float    mF0a0;                         // +0x0a0
+    float    mF0a4;                         // +0x0a4
+    float    mF0a8;                         // +0x0a8
+    float    mF0ac;                         // +0x0ac
+    uint16_t mF0b0;                         // +0x0b0
+    uint16_t mF0b2;                         // +0x0b2
+    float    mF0b4;                         // +0x0b4
+    float    mF0b8;                         // +0x0b8
+    float    mF0bc;                         // +0x0bc
+    float    mF0c0;                         // +0x0c0
+    Matrix3  mMatrix0;                      // +0x0c4
+    uint16_t mF0e8;                         // +0x0e8
+    uint16_t mF0ea;                         // +0x0ea
+    float    mF0ec;                         // +0x0ec
+    float    mF0f0;                         // +0x0f0
+    float    mF0f4;                         // +0x0f4
+    float    mF0f8;                         // +0x0f8
+    Matrix3  mMatrix1;                      // +0x0fc
+    float    mF120;                         // +0x120
+    float    mF124;                         // +0x124
+    float    mF128;                         // +0x128
+    uint16_t mF12c;                         // +0x12c
+    uint16_t mF12e;                         // +0x12e
+    float    mF130;                         // +0x130
+    float    mF134;                         // +0x134
+    float    mF138;                         // +0x138
+    float    mF13c;                         // +0x13c
+    float    mF140;                         // +0x140
+    float    mF144;                         // +0x144
+    float    mF148;                         // +0x148
+    float    mF14c;                         // +0x14c
+    float    mF150;                         // +0x150
+    float    mF154;                         // +0x154
+    float    mF158;                         // +0x158
+    float    mF15c;                         // +0x15c
+    float    mF160;                         // +0x160
+    float    mF164;                         // +0x164
+    uint32_t mF168;                         // +0x168
+    float    mF16c;                         // +0x16c
+    float    mF170;                         // +0x170
+    float    mF174;                         // +0x174
+    float    mF178;                         // +0x178
+    float    mF17c;                         // +0x17c
+    float    mF180;                         // +0x180
+    float    mF184;                         // +0x184
+    float    mF188;                         // +0x188
+    float    mF18c;                         // +0x18c
+    float    mF190;                         // +0x190
+    void*    mpF194;                        // +0x194
+    void*    mpF198;                        // +0x198
+    void*    mpF19c;                        // +0x19c
+    bool     mF1a0;                         // +0x1a0
+    bool     mF1a1;                         // +0x1a1
+    bool     mF1a2;                         // +0x1a2
+    char     mPad1a3;                       // +0x1a3
+    uint32_t mF1a4;                         // +0x1a4
+    uint32_t mF1a8;                         // +0x1a8
+    float    mF1ac;                         // +0x1ac
+    float    mF1b0;                         // +0x1b0
+    float    mF1b4;                         // +0x1b4
+    float    mF1b8;                         // +0x1b8
+    float    mF1bc;                         // +0x1bc
+    float    mF1c0;                         // +0x1c0
+    char     mPad1c4[4];                    // +0x1c4
+    int32_t  mF1c8;                         // +0x1c8
+    int32_t  mF1cc;                         // +0x1cc
+    uint32_t mF1d0;                         // +0x1d0
+    SpVectorRefVertex mRefVertices;         // +0x1d4
+    bool     mF1e8;                         // +0x1e8
+    char     mPad1e9[3];                    // +0x1e9
+    void*    mpF1ec;                        // +0x1ec
+    void*    mpF1f0;                        // +0x1f0
+    void*    mpF1f4;                        // +0x1f4
+    char     mPad1f8[8];                    // +0x1f8
+    bool     mF200;                         // +0x200
+    char     mPad201[3];                    // +0x201
+    void*    mpF204;                        // +0x204
+    void*    mpF208;                        // +0x208
+    void*    mpF20c;                        // +0x20c
+    char     mPad210[8];                    // +0x210
+    F218Object* mpF218;                     // +0x218
+    bool     mF21c;                         // +0x21c
+    char     mPad21d[3];                    // +0x21d
+    int32_t  mF220;                         // +0x220
+    int32_t  mF224;                         // +0x224
+    char     mPad228[6];                    // +0x228
+    bool     mF22e;                         // +0x22e
+    char     mPad22f[9];                    // +0x22f
+
+    cParticlesEffect_s00f7_a710* Init(void* pDesc, uint32_t collectionIndex);
+    void Destroy();
+};
+
+// @ 0x00f7a710
+void cSwarmWriterA::Write(IVertexStream* pStream)
+{
+    EmitterInfo* info = mpInfo;
+    Particle* p = mpHead;
+    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
+    uint32_t offColor = mAlphaOffset;
+    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
+    uint32_t offMatrix = mColorOffset;
+    int remaining = mRemaining;
+    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
+    char* buf;
+    int stride;
+    while (remaining > 0) {
+        int n = pStream->Acquire(remaining, &buf, &stride);
+        remaining -= n;
+        if (n > 0) {
+            do {
+                float t = p->mAge / p->mLifetime;
+                cTransform_s00f7_a710 xf;
+                xf.mTranslation = cSPVector3(p->mPos);
+                cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
+                cSPVector3 col;
+                col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
+                col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
+                col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
+                float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
+                float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
+                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
+                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
+                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
+                xf.mModificationCount = 2;
+                xf.mFlags = 4;
+                scale = (p->mSize * mSizeMul) * scale;
+                xf.mScale = scale;
+                uint8_t mode = mpInfo->mOrientMode;
+                if (mode >= 2 && mode <= 4) {
+                    cSPVector3 dir(p->mDir);
+                    Matrix3 m;
+                    m.row[0] = cSPVector3(g_Identity3.row[0]);
+                    m.row[1] = cSPVector3(g_Identity3.row[1]);
+                    m.row[2] = cSPVector3(g_Identity3.row[2]);
+                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
+                    if (0.0f < len) {
+                        float inv = 1.0f / len;
+                        dir.x = inv * dir.x;
+                        dir.y = dir.y * inv;
+                        dir.z = dir.z * inv;
+                    }
+                    switch (mpInfo->mOrientMode) {
+                    case 2: BuildBasisMode2(&dir, &m); break;
+                    case 3: BuildBasisMode3(&dir, &m); break;
+                    case 4: BuildBasisMode4(&dir, &m); break;
+                    }
+                    *(RawMatrix3*)&xf.mRotation = *(RawMatrix3*)&m;
+                    xf.mFlags = 6;
+                    xf.mModificationCount = 3;
+                }
+                float rot = EvalCurve(mpInfo->mSpinCurve,
+                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
+                ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
+                float s = xf.mScale;
+                OutRow* d = (OutRow*)(buf + offMatrix);
+                d[0].v = xf.mRotation.row[0] * s;
+                d[1].v = xf.mRotation.row[1] * s;
+                d[2].v = xf.mRotation.row[2] * s;
+                d[3].v = xf.mTranslation;
+                OutRow* e = (OutRow*)(buf + offColor);
+                e->v = col;
+                e->w = alpha;
+                buf += stride;
+                p = p->mpNext;
+            } while (--n != 0);
+        }
+        pStream->Commit();
+    }
+    ++mFrame;
+}
+
+// @ 0x00f7afd0
+cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint32_t collectionIndex)
+{
+    float zero = 0.0f;
+    float one;
+    void* anchor;
+
+    mpVtbl1 = (void*)0x140b5a0;
+    mpVtbl3 = (void*)0x13ef094;
+    mF10 = 0;
+    mpVtbl2 = (void*)0x13f21d4;
+    mpVtbl3 = (void*)0x13f2194;
+    mpVtbl0 = (void*)0x148ff18;
+    mpVtbl1 = (void*)0x148ff14;
+    mpVtbl2 = (void*)0x148fed8;
+    mpVtbl3 = (void*)0x148fed4;
+    mStarted = false;
+    mDelayedStopActive = false;
+    mIsVisible = true;
+    mF17 = false;
+    anchor = (void*)&mpParticlesHead;
+    mpParticlesAnchor = anchor;
+    mpParticlesHead = anchor;
+    mOverallTime = 0.0;
+    mParticleSystemTime = 0.0;
+    mpDesc = pDesc;
+    mCollectionIndex = collectionIndex;
+    mInverseRateCurveTime = g1454410;
+    mParticlesToGenerate = zero;
+    mParticleCount = 0;
+    mpWorld = 0;
+    mpGlobalParams = 0;
+    mPreroll = false;
+    mCurrentCycle = 0;
+
+    mDirectionalForcesSum[0] = g16c9b28.f;
+    mDirectionalForcesSum[1] = g16c9b2c.f;
+    mDirectionalForcesSum[2] = g16c9b30.f;
+    mRandomWalkNextTime = zero;
+    mRandomWalkStrengthV = g16c9b28.f;
+    mRandomWalkStrengthH = g16c9b2c.f;
+    mRandomWalkTheta = g16c9b30.f;
+    mF80 = zero;
+    mF84 = zero;
+    mAttractorForce = zero;
+    mAttractorLocation[0] = zero;
+    mAttractorLocation[1] = zero;
+    mAttractorLocation[2] = zero;
+    mAttractorIntensity = zero;
+    mRetriggerTime = zero;
+    mF0a0 = zero;
+    mF0a4 = g16c9b28.f;
+    mF0a8 = g16c9b2c.f;
+    mF0ac = g16c9b30.f;
+    mF0b0 = 0;
+    mF0b2 = 0;
+    mF0b4 = g16c9b28.f;
+    mF0b8 = g16c9b2c.f;
+    mF0bc = g16c9b30.f;
+    one = g1485720;
+    mF0c0 = one;
+
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix0)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
+
+    mF0e8 = 0;
+    mF0ea = 0;
+    mF0ec = g16c9b28.f;
+    mF0f0 = g16c9b2c.f;
+    mF0f4 = g16c9b30.f;
+    one = g1485720;
+    mF0f8 = one;
+
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix1)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
+
+    mF120 = g16c9b28.f;
+    mF124 = g16c9b2c.f;
+    mF128 = g16c9b30.f;
+    mF12c = 0;
+    mF12e = 0;
+    mF130 = g16c9b78.f;
+    mF134 = g16c9b7c.f;
+    mF138 = g16c9b78.f;
+    mF13c = g16c9b7c.f;
+    mF140 = g16c9b78.f;
+    mF144 = g16c9b7c.f;
+    one = g1485720;
+    mF148 = one;
+    mF14c = one;
+    mF150 = one;
+    mF154 = one;
+    mF158 = one;
+    mF15c = g16c9b80.f;
+    mF160 = g16c9b84.f;
+    mF164 = g16c9b88.f;
+    mF168 = 0;
+    mF16c = g1418f90.f;
+    mF170 = g_13f0620.f;
+    mF174 = one;
+    mF178 = one;
+    mF17c = one;
+    mF180 = one;
+    mF184 = one;
+    mF188 = g16c9b80.f;
+    mF18c = g16c9b84.f;
+    mF190 = g16c9b88.f;
+    mpF194 = 0;
+    mpF198 = 0;
+    mpF19c = 0;
+    mF1a0 = false;
+    mF1a1 = false;
+    mF1a2 = false;
+    mF1a4 = 0;
+    mF1a8 = 0;
+    mF1ac = 0.0f;
+    mF1b0 = 0.0f;
+    mF1b4 = 0.0f;
+    mF1b8 = 0.0f;
+    mF1bc = 0.0f;
+    mF1c0 = 0.0f;
+    mF1c8 = -1;
+    mF1cc = -1;
+    mF1d0 = 0;
+    mRefVertices.mpBegin = 0;
+    mRefVertices.mpEnd = 0;
+    mRefVertices.mpCapacity = 0;
+    mF1e8 = false;
+    mpF1ec = 0;
+    mpF1f0 = 0;
+    mpF1f4 = 0;
+    mF200 = false;
+    mpF204 = 0;
+    mpF208 = 0;
+    mpF20c = 0;
+    mpF218 = 0;
+    mF220 = -1;
+    mF224 = -1;
+    mF21c = false;
+    mF22e = false;
+    return this;
+}
+
+// @ 0x00f7b460
+void cParticlesEffect_s00f7_a710::Destroy()
+{
+    mpVtbl0 = (void*)g_148ff18;
+    mpVtbl1 = (void*)g_148ff14;
+    mpVtbl2 = (void*)g_148fed8;
+    mpVtbl3 = (void*)g_148fed4;
+    _ReadWriteBarrier();
+    if (mpF218) {
+        void* obj = (void*)&mpF218->mpVtable;
+        void** vt = *(void***)obj;
+        ((void (__thiscall*)(void*))vt[0x38 / 4])(obj);
+    }
+    if (mpF204 && ((HeapBlock*)mpF204)[-1].mRefCount != 0)
+        operator delete(mpF204);
+    if (mpF1ec && ((HeapBlock*)mpF1ec)[-1].mRefCount != 0)
+        operator delete(mpF1ec);
+    mRefVertices.Destroy();
+    if (mpF19c) {
+        void** vt = *(void***)mpF19c;
+        ((void (__thiscall*)(void*))vt[1])(mpF19c);
+    }
+    if (mpF198) {
+        void** vt = *(void***)mpF198;
+        ((void (__thiscall*)(void*))vt[1])(mpF198);
+    }
+    if (mpF194) {
+        void** vt = *(void***)mpF194;
+        ((void (__thiscall*)(void*))vt[1])(mpF194);
+    }
+    ((IntrusiveListBase*)&mpParticlesHead)->Destroy();
+    mpVtbl2 = (void*)g_13f21d4;
+    mpVtbl3 = (void*)g_13ef094;
+}
+
+// ---- declarations for the s00f7b520 group ----
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" void FUN_00f74480(void);        // 0x00f74480 GroundCoverAddCommands
+extern "C" int g_1675edc;                  // 0x01675edc
+extern "C" int g_1675ee0;                  // 0x01675ee0
+extern "C" int g_1675ee8;                  // 0x01675ee8
+extern "C" int g_1675eec;                  // 0x01675eec
+extern "C" int g_1676430[8];               // 0x01676430  command table
+extern "C" int* g_16c9b68;                 // 0x016c9b68  free node list head
+extern "C" char g_16c9b58;                 // 0x016c9b58  FixedAllocatorBase
+extern "C" int g_15b0ebc[];                // 0x015b0ebc  per-type step callback table
+extern "C" void FUN_00f58620(char*);                                 // 0x00f58620
+extern "C" void FUN_00f7a6a0(char*);                                 // 0x00f7a6a0
+extern "C" void FUN_00f7a5d0(char*);                                 // 0x00f7a5d0
+extern "C" char FUN_00f79bf0(char*);                                 // 0x00f79bf0
+typedef unsigned char uchar;
+namespace EA { namespace Swarm { void CreatePathPoints(int, void*, int, void*); } }  // 0x00a7ab40
+extern "C" void* FUN_007d5590(void*, void*, void*, void*);           // 0x007d5590
+extern "C" void FUN_007cda70(float*);                                // 0x007cda70
+extern "C" void* FUN_00aa8ea0(void*, void*);                          // 0x00aa8ea0
+extern "C" char EA_AddCore(void*, int, int);                         // 0x00bbc... FixedAllocatorBase::AddCore
+typedef int* (__thiscall *PFN_Get)(void*);
+typedef int  (__thiscall *PFN_Slot)(void*, int, int, int, int, int);
+struct AllocObj { void* FUN_00f7afd0(void*, void*); };                // 0x00f7afd0 (thiscall)
+struct Swarm_s00f7_b520 {
+    int  FUN_00f7b520(int id, float* p, int n);  // 0x00f7b520 (Swarm::FUN_00f7b520)
+    void FUN_00f7ba80(float dt);  // 0x00f7ba80 (Swarm::FUN_00f7ba80)
+    void FUN_00f7bd70();  // 0x00f7bd70 (Swarm::FUN_00f7bd70)
+    void FUN_00f7bef0(int param_2);  // 0x00f7bef0 (Swarm::FUN_00f7bef0)
+};
+// the parts of the emitter 0x00f7bd70 uses
+struct SwarmNode_00f7bd70
+{
+    SwarmNode_00f7bd70* mpNext;     // +0x00, also the free-list link while pooled
+    SwarmNode_00f7bd70* mpPrev;     // +0x04
+    float mAge;                     // +0x08
+    float mLife;                    // +0x0c
+};
+struct SwarmComponent_00f7bd70
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void SetActive(int active);     // slot 3
+};
+struct SwarmEffect_00f7bd70
+{
+    char pad00[0x15];
+    unsigned char mNotifyWhenEmpty;         // +0x15
+    char pad16[2];
+    SwarmNode_00f7bd70* mpHead;             // +0x18, the list's own node
+    SwarmNode_00f7bd70* mpTail;             // +0x1c
+    int mCount;                             // +0x20
+    char* mpDescription;                    // +0x24, flags at +8
+    char pad28[0x218 - 0x28];
+    char* mpOwner;                          // +0x218, component at +8
+};
+
+// @ 0x00f7b520
+int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
+{
+    char* s = (char*)this;
+    float f2, f3, f4, f5, f6, f16;
+    int   i9, i15;
+    char* p14;
+    char* p7; char* p8;
+    void* u13;
+    char  c11;
+
+    if (param_2 < 0x102) {
+        if (param_2 == 0x101) {
+            *(float*)(s + 0x128) = param_3[0];
+            *(float*)(s + 0x130) = param_3[1];
+            *(float*)(s + 0x138) = param_3[2];
+            *(float*)(s + 300)   = param_3[3];
+            *(float*)(s + 0x134) = param_3[4];
+            *(float*)(s + 0x13c) = param_3[5];
+            return 1;
+        }
+        switch (param_2) {
+        case 0:
+            *(float*)(s + 0x140) = param_3[0];
+            return 1;
+        case 1:
+            *(float*)(s + 0x148) = param_3[0];
+            return 1;
+        case 3:
+            *(float*)(s + 0x144) = param_3[0];
+            return 1;
+        case 4:
+            *(float*)(s + 0x14c) = param_3[0];
+            return 1;
+        case 5:
+            f2 = param_3[1];
+            f3 = param_3[2];
+            *(float*)(s + 0x154) = param_3[0];
+            *(float*)(s + 0x158) = f2;
+            *(float*)(s + 0x15c) = f3;
+            return 1;
+        case 6:
+            i15 = param_4 / 3;
+            i9 = *(int*)(s + 0x18);
+            while (i9 < i15) {
+                char* node = (char*)AllocPoolNode();
+                if (FUN_00f79bf0(node) != 0) {
+                    *(char**)(node + 4) = *(char**)(s + 0x14);
+                    *(char**)node       = s + 0x10;
+                    *(char**)(s + 0x14) = node;
+                    *(char**)*(char**)(node + 4) = node;
+                    *(int*)(s + 0x18) = *(int*)(s + 0x18) + 1;
+                }
+                i9 = *(int*)(s + 0x18);
+            }
+            i9 = *(int*)(s + 0x18);
+            p14 = *(char**)(s + 0x10);
+            while (i15 < i9) {
+                p7 = *(char**)(p14 + 4);
+                p8 = *(char**)p14;
+                *(char**)p7 = p8;
+                *(char**)(p8 + 4) = p7;
+                *(char**)p14 = 0;
+                *(char**)(p14 + 4) = 0;
+                *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
+                FUN_00f7a6a0(p14);
+                p14 = p8;
+                i9 = *(int*)(s + 0x18);
+            }
+            p14 = *(char**)(s + 0x10);
+            if (0 < i15) {
+                do {
+                    *(float*)(p14 + 0x38) = param_3[0];
+                    *(float*)(p14 + 0x3c) = param_3[1];
+                    f16 = param_3[2];
+                    param_3 += 3;
+                    --i15;
+                    *(float*)(p14 + 0x40) = f16;
+                    p14 = *(char**)p14;
+                } while (i15 != 0);
+            }
+            return 1;
+        case 9:
+            *(float*)(s + 0x6c) = param_3[0];
+            *(float*)(s + 0x70) = param_3[1];
+            *(float*)(s + 0x74) = param_3[2];
+            return 1;
+        case 10:
+            *(float*)(s + 0x78) = param_3[0];
+            return 1;
+        case 0xb:
+            f2 = param_3[5];
+            f3 = param_3[3];
+            f4 = param_3[4];
+            f16 = (((*(float*)(s + 0xa4) - param_3[2]) * f2 +
+                    (*(float*)(s + 0xa0) - param_3[1]) * f4) +
+                   (*(float*)(s + 0x9c) - param_3[0]) * f3) /
+                  ((f4 * f4 + f3 * f3) + f2 * f2);
+            f2 = param_3[5];
+            f5 = param_3[1];
+            f6 = param_3[2];
+            *(float*)(s + 0x6c) = param_3[0] + f3 * f16;
+            *(float*)(s + 0x70) = f4 * f16 + f5;
+            *(float*)(s + 0x74) = f2 * f16 + f6;
+            *(float*)(s + 0x78) = (float)(0.0f <= f16);
+            FUN_007cda70((float*)(s + 0x6c));
+            return 1;
+        case 0xd:
+            i9 = *(int*)(s + 0x1c);
+            i15 = param_4 / 3;
+            if (*(int*)(i9 + 8) < 0) {
+                char auStack_38[56];
+                u13 = FUN_007d5590(auStack_38, s + 0xa8, s + 0xe0, s + 0x1fc);
+                EA::Swarm::CreatePathPoints(i15, param_3, *(int*)(i9 + 0x44), u13);
+                return 1;
+            }
+            i9 = *(int*)(s + 0x18);
+            while (i9 < i15) {
+                char* node = (char*)AllocPoolNode();
+                if (FUN_00f79bf0(node) != 0)
+                    FUN_00f58620(node);
+                i9 = *(int*)(s + 0x18);
+            }
+            i9  = *(int*)(s + 0x18);
+            u13 = *(void**)(s + 0x10);
+            while (i15 < i9) {
+                void* nx = *(void**)FUN_00aa8ea0(&param_2, u13);
+                *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
+                FUN_00f7a6a0((char*)u13);
+                u13 = nx;
+                i9 = *(int*)(s + 0x18);
+            }
+            p14 = *(char**)(s + 0x10);
+            if (0 < i15) {
+                do {
+                    *(float*)(p14 + 0x10) = param_3[0];
+                    *(float*)(p14 + 0x14) = param_3[1];
+                    f16 = param_3[2];
+                    param_3 += 3;
+                    --i15;
+                    *(float*)(p14 + 0x18) = f16;
+                    p14 = *(char**)p14;
+                } while (i15 != 0);
+            }
+            return 1;
+        case 0xe:
+            if (-1 < *(int*)(s + 0x21c)) {
+                void* obj = *(void**)(s + 0x24);
+                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
+                return ((PFN_Slot)*(void**)(*v + 0x74))(v, 0, *(int*)(s + 0x21c), 0, param_4, (int)param_3);
+            }
+            if (-1 < *(int*)(s + 0x218)) {
+                void* obj = *(void**)(s + 0x24);
+                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
+                return ((PFN_Slot)*(void**)(*v + 0x74))(v, 1, *(int*)(s + 0x218), 0, param_4, (int)param_3);
+            }
+            break;
+        case 0x10:
+            if (param_4 == 2 ||
+                (int)(param_3[2] < 0.0f ? param_3[2] - 0.5f : param_3[2] + 0.5f) ==
+                    (int)*(uchar*)(*(int*)(s + 0x1c) + 0x131)) {
+                *(float*)(s + 0x164) = param_3[0];
+                *(float*)(s + 0x168) = param_3[1];
+                return 1;
+            }
+            break;
+        case 0x12:
+            *(float*)(s + 0x150) = param_3[0];
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// @ 0x00f7ba80
+void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
+{
+    char* s = (char*)this;
+    float f9, f2, f3, f4, f10, f11, f12;
+    int   i5, i8;
+    char* p6;
+    char  c7;
+
+    f9 = param_2 * (float)*(double*)(s + 0x58) + (float)*(double*)(s + 0x48);
+    *(double*)(s + 0x48) = (double)f9;
+
+    if ((float)*(int*)(s + 0x50) <= f9) {
+        f9 = **(float**)(*(int*)(s + 0x24) + 0x68) * *(float*)(s + 0x174);
+        i8 = (int)(f9 < 0.0f ? f9 - 0.5f : f9 + 0.5f);
+        if ((float)i8 < f9)
+            i8 = i8 + 1;
+
+        for (i8 = i8 - *(int*)(s + 0x20); 0 < i8; i8 = i8 - 1) {
+            for (;;) {
+                p6 = (char*)g_16c9b68;
+                if (g_16c9b68 != 0) {
+                    g_16c9b68 = *(int**)g_16c9b68;
+                    *(void**)(p6 + 4) = 0;
+                    *(void**)p6 = 0;
+                    break;
+                }
+                c7 = EA_AddCore(&g_16c9b58, 0, 0);
+                if (c7 != 0)
+                    break;
+            }
+            c7 = FUN_00f79bf0(p6);
+            if (c7 != 0) {
+                i5 = *(int*)(s + 0x24);
+                int fncell = g_15b0ebc[(u32)*(uchar*)(i5 + 0x130)];
+                if (fncell == 0) {
+                    f9 = *(float*)(p6 + 8);
+                    *(float*)(p6 + 8) = f9 + param_2;
+                    if (f9 + param_2 < *(float*)(p6 + 0xc)) {
+                        f9  = *(float*)(s + 100);
+                        f2  = *(float*)(p6 + 0x24);
+                        f10 = *(float*)(s + 0x68);
+                        f3  = *(float*)(p6 + 0x1c);
+                        f4  = *(float*)(p6 + 0x20);
+                        f11 = *(float*)(s + 0x6c) * param_2 + *(float*)(p6 + 0x24);
+                        *(float*)(p6 + 0x24) = f11;
+                        f9  = f3 + f9 * param_2;
+                        *(float*)(p6 + 0x1c) = f9;
+                        f10 = f4 + f10 * param_2;
+                        *(float*)(p6 + 0x20) = f10;
+                        f12 = 1.0f - *(float*)(i5 + 0x160) * param_2;
+                        f9  = f9 * f12;
+                        *(float*)(p6 + 0x1c) = f9;
+                        f11 = f11 * f12;
+                        f10 = f10 * f12;
+                        *(float*)(p6 + 0x20) = f10;
+                        *(float*)(p6 + 0x24) = f11;
+                        f12 = param_2 * 0.5f;
+                        *(float*)(p6 + 0x14) = *(float*)(p6 + 0x14) + (f10 + f4) * f12;
+                        *(float*)(p6 + 0x10) = *(float*)(p6 + 0x10) + (f9 + f3) * f12;
+                        *(float*)(p6 + 0x18) = *(float*)(p6 + 0x18) + (f11 + f2) * f12;
+                        c7 = 1;
+                    } else {
+                        c7 = 0;
+                    }
+                } else {
+                    c7 = ((char(__thiscall*)(void*, float, int, char*))fncell)(p6, param_2, i5, s);
+                }
+                if (c7 != 0) {
+                    *(char**)(p6 + 4) = *(char**)(s + 0x1c);
+                    *(char**)p6       = s + 0x18;
+                    *(char**)(s + 0x1c) = p6;
+                    *(char**)*(char**)(p6 + 4) = p6;
+                    *(int*)(s + 0x20) = *(int*)(s + 0x20) + 1;
+
+                    if (*(float*)(p6 + 0x10) < *(float*)(s + 0x88))
+                        *(float*)(s + 0x88) = *(float*)(p6 + 0x10);
+                    f9 = *(float*)(p6 + 0x10);
+                    if (*(float*)(s + 0x94) <= f9 && f9 != *(float*)(s + 0x94))
+                        *(float*)(s + 0x94) = f9;
+                    if (*(float*)(p6 + 0x14) < *(float*)(s + 0x8c))
+                        *(float*)(s + 0x8c) = *(float*)(p6 + 0x14);
+                    f9 = *(float*)(p6 + 0x14);
+                    if (*(float*)(s + 0x98) <= f9 && f9 != *(float*)(s + 0x98))
+                        *(float*)(s + 0x98) = f9;
+                    if (*(float*)(p6 + 0x18) < *(float*)(s + 0x90))
+                        *(float*)(s + 0x90) = *(float*)(p6 + 0x18);
+                    f9 = *(float*)(p6 + 0x18);
+                    if (*(float*)(s + 0x9c) <= f9 && f9 != *(float*)(s + 0x9c))
+                        *(float*)(s + 0x9c) = f9;
+                    continue;
+                }
+            }
+            if (*(int*)(s + 0x218) == 0 ||
+                (*(float*)(p6 + 8) < *(float*)(p6 + 0xc) &&
+                 ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
+                *(int**)p6 = g_16c9b68;
+                g_16c9b68 = (int*)p6;
+            } else {
+                FUN_00f7a5d0(p6);
+                if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
+                    *(char*)(s + 0x15) != 0)
+                    ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
+                        (*(void**)(s + 0x218), 0);
+            }
+        }
+    }
+}
+
+// @ 0x00f7bd70
+void Swarm_s00f7_b520::FUN_00f7bd70()
+{
+    SwarmEffect_00f7bd70* const self = (SwarmEffect_00f7bd70*)this;
+    SwarmNode_00f7bd70* const list = (SwarmNode_00f7bd70*)&self->mpHead;
+    SwarmNode_00f7bd70* node = self->mpHead;
+    while (node != list) {
+        SwarmNode_00f7bd70* const cur = node;
+        SwarmNode_00f7bd70* const prev = node->mpPrev;
+        SwarmNode_00f7bd70* const next = node->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        node->mpNext = 0;
+        node->mpPrev = 0;
+        --self->mCount;
+        node = next;
+        if (self->mpOwner != 0 && (cur->mAge >= cur->mLife || ((char)(*(u32*)(self->mpDescription + 8) >> 27) & 1))) {
+            ((EA::Swarm::SwarmSystem*)this)->InitParticle2((EA::Swarm::cParticle_s00f7_9bb0*)cur);
+            if (self->mpOwner != 0 && self->mCount == 0 && self->mNotifyWhenEmpty != 0) {
+                ((SwarmComponent_00f7bd70*)(self->mpOwner + 8))->SetActive(0);
+            }
+            continue;
+        }
+        cur->mpNext = (SwarmNode_00f7bd70*)g_16c9b68;
+        g_16c9b68 = (int*)cur;
+    }
+
+    SwarmNode_00f7bd70* rest = self->mpHead;
+    if (rest != list) {
+        do {
+            SwarmNode_00f7bd70* const next = rest->mpNext;
+            rest->mpPrev = 0;
+            rest->mpNext = 0;
+            rest = next;
+        } while (rest != list);
+    }
+    list->mpPrev = list;
+    list->mpNext = list;
+}
+
+// @ 0x00f7be20
+int FUN_00f7be20(int param_1, int param_2)
+{
+    char* p = (char*)operator new[](0x230, "Swarm", 0, 0, 0, 0);
+    if (p != 0) {
+        char* r = (char*)((AllocObj*)p)->FUN_00f7afd0((void*)param_1, (void*)param_2);
+        if (r != 0)
+            return (int)(r + 8);
+    }
+    return 0;
+}
+
+// @ 0x00f7be60
+void FUN_00f7be60(void)
+{
+    int local[8];
+    local[0] = 0;
+    local[1] = (int)&FUN_00f74480;
+    local[2] = (int)&FUN_00f7be20;
+    local[3] = g_1675edc;
+    local[4] = g_1675ee0;
+    local[5] = 0;
+    local[6] = g_1675ee8;
+    local[7] = g_1675eec;
+    memcpy((void*)g_1676430, local, sizeof(local));
+    g_1676430[0] = (int)(void (*)(char))&FUN_00f79bb0;
+}
+
+// @ 0x00f7bef0
+void Swarm_s00f7_b520::FUN_00f7bef0(int param_2)
+{
+    char* s = (char*)this;
+    if (*(char*)(s + 0xc) != 0) {
+        if (*(int*)(s + 0x210) != 0 && *(int*)(s + 0x18) == 0) {
+            void* obj = (char*)*(void**)(s + 0x210) + 8;
+            ((void(__thiscall*)(void*, int))*(void**)(*(int*)obj + 0xc))(obj, param_2);
+        }
+        *(char*)(s + 0xd) = (param_2 == 0);
+
+        if (*(char*)(s + 0xd) == 0) {
+            *(char*)(s + 0xc) = *(char*)(s + 0xd);
+            ((Swarm_s00f7_b520*)((char*)this - 8))->FUN_00f7bd70();   // lea ecx,[esi-8]: list owner is 8 bytes below
+
+            if (*(int*)(s + 0x21c) >= 0) {
+                void* obj = *(void**)(s + 0x24);
+                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
+                ((void(__thiscall*)(void*, int, int))*(void**)(*v + 0x24))(v, *(int*)(s + 0x21c), 0);
+                return;
+            }
+            if (*(int*)(s + 0x218) >= 0) {
+                void* obj = *(void**)(s + 0x24);
+                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
+                ((void(__thiscall*)(void*, int, int))*(void**)(*v + 0x38))(v, *(int*)(s + 0x218), 0);
+            }
+        }
+    }
 }
 
 // @ 0x00f7d9d0
@@ -3002,6 +5409,103 @@ template <> void cTerrainMap<unsigned int>::BlendMapEdges()
 }
 }  // namespace SP
 
+// ---- items moved from _at_00f90000.cpp (slice s00f918d0) ----
+// CubeMapBuffer is already declared above for SetSize; this renamed stand-in keeps SmoothEdges' own layout and helpers.
+void* __cdecl MemCopy(void* dst, const void* src, unsigned n);            // 0x011e0744 (memmove thunk)
+namespace SP {
+  int __cdecl WrapCubeFace(int size, int* face, int* x, int* y, int a, int b);   // 0x00684ca0
+}
+static inline void FreeBlock(void* p) {
+    if (p && ((int*)p)[-1] != 0) operator delete[](p);
+}
+struct ByteVec {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    ByteVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void DoInsertValues(char* pos, unsigned n, const char& v);            // 0x004c10e0
+    void Fit(unsigned sz) {
+        if ((unsigned)(mpEnd - mpBegin) < sz) {
+            char zero = 0;
+            DoInsertValues(mpEnd, sz - (unsigned)(mpEnd - mpBegin), zero);
+        } else {
+            MemCopy(mpBegin + sz, mpEnd, 0);
+            mpEnd = mpBegin + sz;
+        }
+    }
+};
+struct CubeMapBuffer_s00f918d0 {
+    char pad0[8];
+    int mSize;        // +0x08 texels per face edge
+    char pad1[4];
+    uint8_t* mpData;     // +0x10 six faces of mSize*mSize bytes
+    uint8_t* mpDataEnd;  // +0x14 byte-vector end
+    uint8_t* mpDataCap;  // +0x18 byte-vector capacity
+    void SmoothEdges();                // 0x00f918d0
+};
+static inline uint8_t Sample(CubeMapBuffer_s00f918d0* self, int face, int x, int y)
+{
+    int n = self->mSize;
+    int f = face, a = x, b = y;
+    if (((a | b) & ~(n - 1)) != 0)
+        SP::WrapCubeFace(n, &f, &a, &b, 0, 0);
+    return self->mpData[(n * f + b) * n + a];
+}
+static inline uint8_t Blend(CubeMapBuffer_s00f918d0* self, int face, int x1, int y1, int x2, int y2)
+{
+    uint8_t a = Sample(self, face, x1, y1);
+    uint8_t b = Sample(self, face, x2, y2);
+    return (uint8_t)((a * 2 + b) / 3);
+}
+
+// @ 0x00f918d0
+void CubeMapBuffer_s00f918d0::SmoothEdges()
+{
+    int n = mSize;
+    int nn = n * n;
+    ByteVec tmp;
+    tmp.Fit(nn * 6);
+    char* const begin = tmp.mpBegin;
+    char* const p38 = begin + (n - 1) * n;
+    char* p3c = begin + n;
+    char* const p1c = begin + nn - 1;
+    char* const p20 = p3c;
+    int o44 = 0;
+    for (int face = 0; face < 6; ++face) {
+        char* q = p3c;
+        for (int y = 1; y < n - 1; ++y) {
+            q[0] = Blend(this, face, 1, y, -2, y);
+            q[n - 1] = Blend(this, face, n - 2, y, n + 1, y);
+            q += n;
+        }
+        char* top = begin + o44;
+        char* bot = p38 + o44;
+        for (int x = 1; x < n - 1; ++x) {
+            top[x] = Blend(this, face, x, 1, x, -2);
+            bot[x] = Blend(this, face, x, n - 2, x, n + 1);
+        }
+        begin[o44] = Blend(this, face, 1, 1, -2, -2);
+        p20[o44 - 1] = Blend(this, face, n - 2, 1, n + 1, -2);
+        p38[o44] = Blend(this, face, 1, n - 2, -2, n + 1);
+        p1c[o44] = Blend(this, face, n - 2, n - 2, n + 1, n + 1);
+        p3c += nn;
+        o44 += nn;
+    }
+    for (int face = 0; face < 6; ++face) {
+        int off = face * nn;
+        for (int i = 0; i < n; ++i) {
+            mpData[off + i * n] = tmp.mpBegin[off + i * n];
+            mpData[off + i * n + n - 1] = tmp.mpBegin[off + i * n + n - 1];
+        }
+        for (int x = 1; x < n - 1; ++x) {
+            mpData[off + x] = tmp.mpBegin[off + x];
+            mpData[off + (n - 1) * n + x] = tmp.mpBegin[off + (n - 1) * n + x];
+        }
+    }
+    MemCopy(tmp.mpBegin, tmp.mpEnd, 0);
+    FreeBlock(tmp.mpBegin);
+}
+
 // @ 0x00f921d0
 void CubeMapBuffer::SetSize(int size, int fill)
 {
@@ -3076,3 +5580,998 @@ bool __cdecl CubeMapBuild(CubeMapBuildTarget_s00f922b0* pBuf, const uint8_t* pTe
     }
     return true;
 }
+
+// ---- items of slice s00f7caf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace EA {
+namespace Swarm {
+struct Vector3_s00f7_caf0
+{
+    float x, y, z;
+    Vector3_s00f7_caf0() {}
+    Vector3_s00f7_caf0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vector3_s00f7_caf0(const Vector3_s00f7_caf0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s00f7_caf0 operator*(float s) const { return Vector3_s00f7_caf0(x * s, y * s, z * s); }
+    Vector3_s00f7_caf0 operator+(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x + v.x, y + v.y, z + v.z); }
+    Vector3_s00f7_caf0 operator-(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x - v.x, y - v.y, z - v.z); }
+    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    Vector3_s00f7_caf0& operator+=(const Vector3_s00f7_caf0& v) { Set(v.x + x, v.y + y, v.z + z); return *this; }
+    Vector3_s00f7_caf0& operator*=(float s) { Set(x * s, y * s, z * s); return *this; }
+    float SquaredLength() const { return y * y + z * z + x * x; }
+    static Vector3_s00f7_caf0 Scaled(float s, const Vector3_s00f7_caf0& v) { return Vector3_s00f7_caf0(s * v.x, s * v.y, s * v.z); }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct Vector2_s00f7_caf0
+{
+    float x, y;
+    float Lerp(float t) const { return (y - x) * t + x; }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+extern float kFXMaxFloat_s00f7_caf0;                                // 0x015B0EDC (defined in _at_00f70000.cpp)
+}
+}
+namespace EA {
+namespace Swarm {
+struct cBoundingBox_s00f7_caf0
+{
+    Vector3_s00f7_caf0 mMin;
+    Vector3_s00f7_caf0 mMax;
+    void Reset()
+    {
+        float v = kFXMaxFloat_s00f7_caf0;
+        mMin = Vector3_s00f7_caf0(v, v, v);
+        mMax = Vector3_s00f7_caf0(-v, -v, -v);
+    }
+    void AddPoint(const Vector3_s00f7_caf0& p)
+    {
+        if (p.x < mMin.x) mMin.x = p.x;
+        if (p.x > mMax.x) mMax.x = p.x;
+        if (p.y < mMin.y) mMin.y = p.y;
+        if (p.y > mMax.y) mMax.y = p.y;
+        if (p.z < mMin.z) mMin.z = p.z;
+        if (p.z > mMax.z) mMax.z = p.z;
+    }
+    void Transform(const struct cTransform_s00f7_caf0& xf);                 // 0x006E95A0
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cTransform_s00f7_caf0
+{
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00f7_caf0 mTranslation;                                         // +0x04
+    float mScale;                                                 // +0x10
+    float mRotation[9];                                           // +0x14
+    void InverseTransformPoint(Vector3_s00f7_caf0& v) const;                 // 0x007CDA70
+};
+}
+}
+namespace EA {
+namespace Swarm {
+template<int N> struct bitset
+{
+    uint32_t mWord[(N + 31) / 32];
+    bool test(int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+template<class T> struct vector
+{
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    T& operator[](uint32_t n) { return mpBegin[n]; }
+    T* begin() const { return mpBegin; }
+    T* end() const { return mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct Color3 { float r, g, b; };
+}
+}
+namespace EA {
+namespace Swarm {
+struct Color4 { float a; Color3 rgb; };
+}
+}
+namespace EA {
+namespace Swarm {
+struct cEffectStateBlock
+{
+    uint32_t mField00;                                            // +0x00
+    uint32_t mField04;                                            // +0x04
+    uint8_t mStatus;                                              // +0x08
+    uint8_t mType;                                                // +0x09
+    uint8_t pad_0a;
+    uint8_t pad_0b;
+    uint32_t mField0c;                                            // +0x0C
+    uint32_t mField10;                                            // +0x10
+    uint32_t mField14;                                            // +0x14
+    uint32_t mField18;                                            // +0x18
+    uint32_t mField1c;                                            // +0x1C
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cSurfaceParam
+{
+    uint32_t mFlags;                                              // +0x00
+    uint32_t pad_04;
+    uint32_t mIdA;                                                // +0x08
+    uint32_t mIdB;                                                // +0x0C
+    uint32_t pad_10[18];
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cEffectRef
+{
+    uint32_t mField00;
+    uint32_t mField04;
+    uint32_t mField08;
+    uint32_t mField0c;
+    uint32_t mField10;
+    uint32_t mField14;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cEffectVector
+{
+    cEffectRef* mpBegin;
+    cEffectRef* mpEnd;
+    cEffectRef* mpCapacity;
+    uint32_t mAllocator[2];
+    cEffectRef* __thiscall erase(cEffectRef* first, cEffectRef* last);   // 0x00A8D020
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cBoolVector
+{
+    uint8_t* mpBegin;
+    uint8_t* mpEnd;
+    uint8_t* mpCapacity;
+    uint32_t mAllocator[2];
+
+    void erase_range(uint8_t* first, uint8_t* last)
+    {
+        memcpy(first, last, (unsigned int)(mpEnd - last));
+        mpEnd -= last - first;
+    }
+    void clear() { erase_range(mpBegin, mpEnd); }
+    void DoInsertValues(uint8_t* position, uint32_t count, const bool& value);   // 0x004C10E0
+    void resize(uint32_t n)
+    {
+        uint32_t cur = (uint32_t)(mpEnd - mpBegin);
+        if (n > cur)
+            DoInsertValues(mpEnd, n - cur, false);
+        else
+            erase_range(mpBegin + n, mpEnd);
+    }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cIParam { virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c();
+                 virtual uint32_t GetValue();                         // +0x10
+ virtual void v14();
+ virtual void v18();
+ virtual bool IsReady();
+ virtual void v20();
+ virtual void v24();
+ virtual void v28();
+ virtual void v2c();
+                 virtual void v30(); };
+}
+}
+namespace EA {
+namespace Swarm {
+struct cIParticleStream
+{
+virtual void s00();
+virtual void s04();
+virtual void s08();
+virtual void s0c();
+    virtual void s10(int flags, uint8_t* out);                        // +0x10
+    virtual void s14();
+    virtual void s18(void* object, void* block, int* out);                // +0x18
+    virtual void s1c();
+    virtual void s20();
+    virtual uint8_t s24(uint32_t a, uint32_t b, int c);                   // +0x24
+    virtual void s28();
+    virtual void s2c(void* base2, void* block, int* out);                 // +0x2C
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParamFactory
+{
+virtual void p00();
+virtual void p04();
+virtual void p08();
+virtual void p0c();
+    virtual void p10();
+    virtual cIParticleStream* p14();                                      // +0x14
+virtual void p18();
+virtual void p1c();
+virtual void p20();
+virtual void p24();
+virtual void p28();
+virtual void p2c();
+virtual void p30();
+virtual void p34();
+virtual void p38();
+virtual void p3c();
+virtual void p40();
+virtual void p44();
+virtual void p48();
+virtual void p4c();
+virtual void p50();
+virtual void p54();
+virtual void p58();
+virtual void p5c();
+virtual void p60();
+virtual void p64();
+virtual void p68();
+virtual void p6c();
+virtual void p70();
+virtual void p74();
+virtual void p78();
+virtual void p7c();
+virtual void p80();
+virtual void p84();
+    virtual void p88();
+    virtual cIParam* CreateParam(uint32_t idA, uint32_t idB);             // +0x8C
+};
+}
+}
+namespace EA {
+namespace Swarm {
+enum
+{
+    kParticleFlagIgnoreLOD0 = 0,
+    kParticleFlagIgnoreLOD1 = 1,
+    kParticleFlagSizeScaleTransform = 11,
+    kParticleFlagRandomWalk = 19,
+    kParticleFlagModelStats = 21,
+    kParticleFlagAttractor = 24,
+    kParticleFlagScaleSizeOnly = 25,
+    kParticleFlagSingleCycle = 28
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticlesDescription_s00f7_caf0
+{
+    uint32_t pad_00[2];
+    bitset<34> mFlags;                                            // +0x08
+    Vector2_s00f7_caf0 mParticleLifetime;                                    // +0x10
+    float mPrerollTime;                                           // +0x18
+    uint32_t pad_1c[(0x4C - 0x1C) / 4];
+    Vector3_s00f7_caf0 mColorParams1;                                        // +0x4C
+    Vector3_s00f7_caf0 mColorParams2;                                        // +0x58
+    uint32_t pad_64;
+    vector<float> mRateCurve;                                     // +0x68
+    float mRateCurveTime;                                         // +0x7C
+    uint32_t pad_80[(0x88 - 0x80) / 4];
+    vector<float> mSizeCurve;                                     // +0x88
+    uint32_t pad_9c[(0x110 - 0x9C) / 4];
+    cEffectStateBlock mStateBlock;                                // +0x110
+    uint8_t mPhysicsType;                                         // +0x130
+    uint8_t pad_131[0x135 - 0x131];
+    uint8_t mPhysicsSubtype;                                      // +0x135
+    uint8_t pad_136[0x13C - 0x136];
+    Vector3_s00f7_caf0 mDirectionalForcesSum;                                // +0x13C
+    float mWindStrength;                                          // +0x148
+    float mGravityStrength;                                       // +0x14C
+    float mRadialForce;                                           // +0x150
+    Vector3_s00f7_caf0 mRadialForceLocation;                                 // +0x154
+    float mDrag;                                                  // +0x160
+    uint32_t pad_164[(0x1AC - 0x164) / 4];
+    vector<cSurfaceParam> mSurfaceParams;                         // +0x1AC
+    uint32_t pad_1c0[(0x1DC - 0x1C0) / 4];
+    uint32_t mField1dc;                                           // +0x1DC
+    uint32_t mField1e0;                                           // +0x1E0
+    uint32_t pad_1e4;
+    uint32_t mParamMask0A;                                        // +0x1E8
+    uint32_t mParamMask0B;                                        // +0x1EC
+    uint32_t mParamMask1A;                                        // +0x1F0
+    uint32_t mParamMask1B;                                        // +0x1F4
+    uint32_t mParamMask2A;                                        // +0x1F8
+    uint32_t mParamMask2B;                                        // +0x1FC
+    uint32_t pad_200[(0x234 - 0x200) / 4];
+    Vector3_s00f7_caf0 mAttractorOrigin;                                     // +0x234
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cGlobalParams_s00f7_caf0
+{
+    float mParticleDensity;                                       // +0x00
+    float mParticleScale;                                         // +0x04
+    int mParticleMultThreshold;                                   // +0x08
+    uint32_t pad_0c[(0xBC - 0x0C) / 4];
+    Vector3_s00f7_caf0 mWindDirection;                                       // +0xBC
+    uint32_t pad_c8[(0xD8 - 0xC8) / 4];
+    Vector3_s00f7_caf0 mGravityDirection;                                    // +0xD8
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticle_s00f7_caf0
+{
+    cParticle_s00f7_caf0* mpNext;                                            // intrusive_list_node
+    cParticle_s00f7_caf0* mpPrev;
+    float mAge;                                                   // +0x08
+    float mLifeTime;                                              // +0x0C
+    Vector3_s00f7_caf0 mPosition;                                            // +0x10
+    Vector3_s00f7_caf0 mVelocity;                                            // +0x1C
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct intrusive_list_s00f7_caf0
+{
+    cParticle_s00f7_caf0* mpNext;
+    cParticle_s00f7_caf0* mpPrev;
+    cParticle_s00f7_caf0* begin() { return mpNext; }
+    cParticle_s00f7_caf0* end() { return (cParticle_s00f7_caf0*)this; }
+    cParticle_s00f7_caf0* erase(cParticle_s00f7_caf0* pNode)
+    {
+        cParticle_s00f7_caf0* const pPrev = pNode->mpPrev;
+        cParticle_s00f7_caf0* const pNext = pNode->mpNext;
+        pPrev->mpNext = pNext;
+        pNext->mpPrev = pPrev;
+        pNode->mpNext = 0;
+        pNode->mpPrev = 0;
+        return pNext;
+    }
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cIRenderer_s00f7_caf0
+{ public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+    virtual void UpdateTextureParticles(int id, const cBoundingBox_s00f7_caf0& box, float maxSize);   // +0x20
+    virtual void StopTextureParticles(int id, int arg);                                    // +0x24
+virtual void v28();
+virtual void v2c();
+virtual void v30();
+    virtual void UpdateModelParticles(int id, const cBoundingBox_s00f7_caf0& box, float maxSize);     // +0x34
+    virtual void StopModelParticles(int id, int arg);                                      // +0x38
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cIEffectsWorld_s00f7_caf0
+{ public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+    virtual cIRenderer_s00f7_caf0* GetRenderer();                                                     // +0x20
+virtual void v24();
+virtual void v28();
+    virtual cGlobalParams_s00f7_caf0* GetGlobalParams();                                              // +0x2C
+    virtual cParamFactory* GetParamFactory();                                              // +0x30
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cSurfaceInfo;
+}
+}
+namespace EA {
+namespace Swarm {
+struct cSurfaceRec_s00f7_caf0
+{
+    struct cISurface
+    {
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+        virtual void InitState(cSurfaceInfo* info, const cTransform_s00f7_caf0& src, const cTransform_s00f7_caf0& rigid, uint8_t* state); // +0x20
+    };
+    cISurface* mpSurface;                                         // +0x00
+    cSurfaceInfo* mpInfo;                                         // +0x04
+    uint32_t field_8;
+    uint32_t mStateOffset;                                        // +0x0C
+    uint32_t field_10;
+    uint32_t field_14;
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cStats
+{
+    uint32_t pad_00[4];
+    int mTextureParticles;                                        // +0x10
+    int mTextureParticlesRendered;                                // +0x14
+    int mModelParticles;                                          // +0x18
+    int mModelParticlesRendered;                                  // +0x1C
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffect_s00f7_caf0;
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffectCore;
+}
+}
+namespace EA {
+namespace Swarm {
+typedef bool (*PhysicsUpdateFn)(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect);
+}
+}
+namespace EA {
+namespace Swarm {
+extern "C" PhysicsUpdateFn sPhysicsUpdate[];                          // 0x015B0EBC
+}
+}
+namespace EA {
+namespace Swarm {
+class cITextureParticleStreamer_s00f7_caf0 { public: virtual void StreamTextureParticles(); };
+}
+}
+namespace EA {
+namespace Swarm {
+class cIModelParticleStreamer_s00f7_caf0 { public: virtual void StreamModelParticles(); };
+}
+}
+namespace EA {
+namespace Swarm {
+class cIComponent_s00f7_caf0
+{ public:
+    virtual void c00();
+    virtual void c04();
+    virtual void c08();
+    virtual bool Stop(bool hard);                                 // +0x0C
+    virtual void ApplyEffect(float deltaTime, float lodFactor, cStats* stats);
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cComponentBase_s00f7_caf0 : public cIComponent_s00f7_caf0 { public: uint32_t mRefCountBase[2]; };
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffect_s00f7_caf0 : public cITextureParticleStreamer_s00f7_caf0, public cIModelParticleStreamer_s00f7_caf0, public cComponentBase_s00f7_caf0
+{
+public:
+    bool mStarted;                                                // +0x14
+    bool mDelayedStopActive;                                      // +0x15
+    bool mIsVisible;                                              // +0x16
+    bool mParamsChanged;                                          // +0x17
+    intrusive_list_s00f7_caf0 mParticles;                          // +0x18
+    int mParticleCount;                                           // +0x20
+    cParticlesDescription_s00f7_caf0* mDesc;                                 // +0x24
+    uint32_t pad_28;
+    cIEffectsWorld_s00f7_caf0* mWorld;                                       // +0x2C
+    cGlobalParams_s00f7_caf0* mGlobalParams;                                 // +0x30
+    uint32_t pad_34;
+    double mOverallTime;                                          // +0x38
+    bool mPreroll;                                                // +0x40
+    double mParticleSystemTime;                                   // +0x48
+    uint32_t pad_50[(0x64 - 0x50) / 4];
+    Vector3_s00f7_caf0 mDirectionalForcesSum;                                // +0x64
+    uint32_t pad_70;
+    Vector3_s00f7_caf0 mAttractorLocation;                                   // +0x74
+    float mAttractorIntensity;                                    // +0x80
+    uint32_t pad_84;
+    cBoundingBox_s00f7_caf0 mBoundingBox;                                    // +0x88
+    float mMaxParticleSize;                                       // +0xA0
+    uint32_t pad_a4[(0xB0 - 0xA4) / 4];
+    cTransform_s00f7_caf0 mSourceTransform;                                  // +0xB0
+    cTransform_s00f7_caf0 mRigidTransform;                                   // +0xE8
+    Vector3_s00f7_caf0 mLastEmitLocation;                                    // +0x120
+    uint16_t mRenderCount;                                        // +0x12C
+    uint16_t mLastRenderCount;                                    // +0x12E
+    Vector2_s00f7_caf0 mLODEmitScale;                                        // +0x130
+    Vector2_s00f7_caf0 mLODSizeScale;                                        // +0x138
+    Vector2_s00f7_caf0 mLODAlphaScale;                                       // +0x140
+    uint32_t pad_148;
+    float mEmitScale;                                             // +0x14C
+    float mSizeScale;                                             // +0x150
+    float mAlphaScale;                                            // +0x154
+    Color4 mColorScale;                                           // +0x158
+    uint32_t pad_168[3];
+    float mCurrentEmitRateScale;                                  // +0x174
+    float mCurrentEmitSizeScale;                                  // +0x178
+    float mCurrentSizeScale;                                      // +0x17C
+    float mCurrentAlphaScale;                                     // +0x180
+    Color4 mCurrentColorScale;                                    // +0x184
+    uint32_t pad_194;
+    cIParam* mParamA;                                             // +0x198
+    cIParam* mParamB;                                             // +0x19C
+    uint32_t pad_1a0;
+    uint32_t mCachedParamA;                                       // +0x1A4
+    uint32_t mCachedParamB;                                       // +0x1A8
+    uint32_t pad_1ac[(0x1D4 - 0x1AC) / 4];
+    vector<cSurfaceRec_s00f7_caf0> mSurfaceRecs;                             // +0x1D4
+    bool mSurfaceStateDataValid;                                  // +0x1E8
+    vector<uint8_t> mSurfaceStateData;                            // +0x1EC
+    uint32_t pad_200[(0x218 - 0x200) / 4];
+    cParticlesEffect_s00f7_caf0* mChainSystem;                               // +0x218
+    bool mSuppressEmission;                                       // +0x21C
+    int mModelParticlesID;                                        // +0x220
+    int mTextureParticlesID;                                      // +0x224
+
+    void DestroyParticle(cParticle_s00f7_caf0* p);                           // 0x00AAF670
+    void RemoveParticle(cParticle_s00f7_caf0* p)
+    {
+        --mParticleCount;
+        DestroyParticle(p);
+    }
+    void GenerateNewParticles(float deltaTime);                   // 0x00AB1840
+    virtual void ApplyEffect(float deltaTime, float lodFactor, cStats* stats);
+};
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticleBase0 { virtual void b00(); };
+}
+}
+namespace EA {
+namespace Swarm {
+struct cParticleBase1 { virtual void b10(); };
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffectCore : public cParticleBase0, public cParticleBase1
+{
+public:
+    uint32_t pad_08[(0x24 - 0x08) / 4];
+    cParticlesDescription_s00f7_caf0* mDesc;                                 // +0x24
+    uint32_t pad_28[(0x58 - 0x28) / 4];
+    double mRateCurveTimeInv;                                     // +0x58
+    uint32_t pad_60[(0x74 - 0x60) / 4];
+    Vector3_s00f7_caf0 mAttractorLocation;                                   // +0x74
+    float mAttractorIntensity;                                    // +0x80
+    uint32_t pad_84[(0xA0 - 0x84) / 4];
+    float mMaxParticleSize;                                       // +0xA0
+    uint32_t pad_a4[(0xE8 - 0xA4) / 4];
+    cTransform_s00f7_caf0 mRigidTransform;                                   // +0xE8
+    uint32_t pad_120[(0x168 - 0x120) / 4];
+    uint32_t mPhysicsType;                                        // +0x168
+    uint32_t mPhysicsField16c;                                    // +0x16C
+    uint32_t mPhysicsField170;                                    // +0x170
+    uint32_t pad_174[(0x194 - 0x174) / 4];
+    cIParam* mParam0;                                             // +0x194
+    cIParam* mParamA;                                             // +0x198
+    cIParam* mParamB;                                             // +0x19C
+    bool mParam0Ready;                                            // +0x1A0
+    bool mParamAReady;                                            // +0x1A1
+    bool mParamBReady;                                            // +0x1A2
+    uint8_t pad_1a3;
+    uint32_t mCachedParamA;                                       // +0x1A4
+    uint32_t mCachedParamB;                                       // +0x1A8
+    Vector3_s00f7_caf0 mColorParams1;                                        // +0x1AC
+    Vector3_s00f7_caf0 mColorParams2;                                        // +0x1B8
+    uint32_t pad_1c4[(0x1D4 - 0x1C4) / 4];
+    cEffectVector mSurfaceRecs;                                   // +0x1D4
+    bool mSurfaceStateDataValid;                                  // +0x1E8
+    uint8_t pad_1e9[3];
+    cBoolVector mSurfaceStateData;                                // +0x1EC
+    bool mStateDirty;                                             // +0x200
+
+    void F7d3d0(cParamFactory* mgr);                              // 0x00F7D3D0
+};
+}
+}
+namespace EA {
+namespace Swarm {
+class cParticlesEffectView
+{
+public:
+    virtual void v00();                                           // +0x00 component vftable
+    uint32_t mRefCount[2];                                        // +0x04 (cComponentBase::mRefCountBase)
+    uint32_t pad_0c[(0x1C - 0x0C) / 4];
+    cParticlesDescription_s00f7_caf0* mDesc;                                 // +0x1C
+    uint32_t pad_20;
+    cIEffectsWorld_s00f7_caf0* mWorld;                                       // +0x24
+    cGlobalParams_s00f7_caf0* mGlobalParams;                                 // +0x28
+    uint32_t pad_2c[(0x80 - 0x2C) / 4];
+    cBoundingBox_s00f7_caf0 mBoundingBox;                                    // +0x80
+    uint32_t pad_98[(0x1C0 - 0x98) / 4];
+    uint32_t mSurfaceParamMaskA;                                  // +0x1C0
+    uint32_t mSurfaceParamMaskB;                                  // +0x1C4
+    uint32_t pad_1c8[(0x218 - 0x1C8) / 4];
+    int mModelParticlesID;                                        // +0x218
+    int mTextureParticlesID;                                      // +0x21C
+    uint8_t mStreamState[5];                                      // +0x220
+    uint8_t pad_225;
+    uint8_t mStreamFlag;                                          // +0x226
+
+    cParticlesEffectCore* core() { return (cParticlesEffectCore*)((char*)this - 8); }
+    void F7d7a0(cIEffectsWorld_s00f7_caf0* world, cParamFactory* mgr, void* unused);  // 0x00F7D7A0
+    void F7d990(cParticlesDescription_s00f7_caf0* desc);                     // 0x00F7D990
+};
+}
+}
+namespace EA {
+namespace Swarm {
+extern Vector3_s00f7_caf0 gZeroVector;                                       // 0x016C9B28
+}
+}
+namespace EA {
+namespace Swarm {
+void BuildSurfaceRecs(cParamFactory* mgr, vector<cSurfaceParam>* params, cEffectVector* recs,
+                       int* size0, int* size1, bool* dirty);       // 0x00A7FC10
+}
+}
+namespace EA {
+namespace Swarm {
+__forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
+{
+    p->mAge += dt;
+    if (p->mAge >= p->mLifeTime)
+        return false;
+    Vector3_s00f7_caf0 oldVelocity = p->mVelocity;
+    p->mVelocity += effect->mDirectionalForcesSum * dt;
+    p->mVelocity *= 1.0f - desc->mDrag * dt;
+    p->mPosition += (p->mVelocity + oldVelocity) * (dt * 0.5f);
+    return true;
+}
+}
+}
+// ---- items of slice s00f7caf0 end
+
+// @ 0x00f7caf0
+namespace EA { namespace Swarm {
+void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, cStats* stats)
+{
+    if (mPreroll) {
+        if (mDesc->mFlags.test(kParticleFlagSingleCycle)) {
+            mParticleSystemTime = 1.0;
+            mPreroll = false;
+        } else {
+            deltaTime += mDesc->mPrerollTime;
+            mPreroll = false;
+        }
+    } else if (mRenderCount > mLastRenderCount) {
+        int n = (mRenderCount - mLastRenderCount) * mParticleCount;
+        if (mDesc->mFlags.test(kParticleFlagModelStats))
+            stats->mModelParticlesRendered += n;
+        else
+            stats->mTextureParticlesRendered += n;
+        mLastRenderCount = mRenderCount;
+    }
+
+    if (deltaTime < 0.0f)
+        return;
+
+    if (mParamA) {
+        uint32_t v = mParamA->GetValue();
+        if (mCachedParamA != v) {
+            mCachedParamA = v;
+            mParamsChanged = true;
+        }
+    }
+    if (mParamB) {
+        uint32_t v = mParamB->GetValue();
+        if (mCachedParamB != v) {
+            mCachedParamB = v;
+            mParamsChanged = true;
+        }
+    }
+
+    if (mDesc->mFlags.test(kParticleFlagSingleCycle) && !mDelayedStopActive) {
+        float timeLeft = (float)(1.0 - mParticleSystemTime) * mDesc->mRateCurveTime - 0.01f;
+        if (timeLeft <= 0.0f)
+            deltaTime = 0.0f;
+        else if (deltaTime > timeLeft)
+            deltaTime = timeLeft;
+    }
+
+    Vector3_s00f7_caf0 location = mSourceTransform.mTranslation;
+    if ((location - mLastEmitLocation).SquaredLength() > 1.0f)
+        mLastEmitLocation = location;
+
+    mCurrentEmitRateScale = mLODEmitScale.Lerp(lodFactor) * mEmitScale;
+    float sizeScale = mLODSizeScale.Lerp(lodFactor) * mSizeScale;
+    mCurrentAlphaScale = mLODAlphaScale.Lerp(lodFactor) * mAlphaScale;
+    mCurrentColorScale.a = mColorScale.a;
+    mCurrentColorScale.rgb = mColorScale.rgb;
+    if (mDesc->mFlags.test(kParticleFlagScaleSizeOnly)) {
+        mCurrentEmitSizeScale = 1.0f;
+        mCurrentSizeScale = sizeScale;
+    } else {
+        mCurrentEmitSizeScale = sizeScale;
+        mCurrentSizeScale = 1.0f;
+    }
+    if (mDesc->mFlags.test(kParticleFlagSizeScaleTransform))
+        mCurrentEmitSizeScale *= mSourceTransform.mScale;
+
+    uint32_t lodFlags = mDesc->mFlags.mWord[0];
+    if (!((lodFlags & 1) || ((lodFlags >> 1) & 1))) {
+        mCurrentEmitSizeScale *= mGlobalParams->mParticleScale;
+        mCurrentEmitRateScale *= mGlobalParams->mParticleDensity;
+    }
+
+    if (mDesc->mFlags.test(kParticleFlagAttractor)) {
+        mAttractorLocation = mDesc->mAttractorOrigin;
+        ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(mAttractorLocation));
+        mAttractorIntensity = 1.0f;
+    }
+
+    mOverallTime += deltaTime;
+
+    mDirectionalForcesSum = Vector3_s00f7_caf0::Scaled(mDesc->mGravityStrength, mGlobalParams->mGravityDirection);
+    mDirectionalForcesSum += Vector3_s00f7_caf0::Scaled(mDesc->mWindStrength, mGlobalParams->mWindDirection);
+    ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
+    mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
+
+    if (!mSurfaceStateData.empty() && !mSurfaceStateDataValid) {
+        for (cSurfaceRec_s00f7_caf0* rec = mSurfaceRecs.begin(); rec != mSurfaceRecs.end(); ++rec)
+            rec->mpSurface->InitState(rec->mpInfo, mSourceTransform, mRigidTransform,
+                                      &mSurfaceStateData[rec->mStateOffset]);
+        mSurfaceStateDataValid = true;
+    }
+
+    cParticle_s00f7_caf0* it = mParticles.begin();
+    mBoundingBox.Reset();
+
+    if (sPhysicsUpdate[mDesc->mPhysicsType]) {
+        while (it != mParticles.end()) {
+            cParticle_s00f7_caf0* p = it;
+            if (sPhysicsUpdate[mDesc->mPhysicsType](p, deltaTime, mDesc, this)) {
+                mBoundingBox.AddPoint(p->mPosition);
+                it = it->mpNext;
+            } else {
+                it = mParticles.erase(it);
+                RemoveParticle(p);
+            }
+        }
+    } else {
+        while (it != mParticles.end()) {
+            cParticle_s00f7_caf0* p = it;
+            if (UpdatePhysicsSimple(p, deltaTime, mDesc, this)) {
+                mBoundingBox.AddPoint(p->mPosition);
+                it = it->mpNext;
+            } else {
+                it = mParticles.erase(it);
+                RemoveParticle(p);
+            }
+        }
+    }
+
+    if (!mDelayedStopActive && !mSuppressEmission)
+        GenerateNewParticles(deltaTime);
+
+    float maxSize = mRigidTransform.mScale * mMaxParticleSize * mCurrentSizeScale * mCurrentEmitSizeScale;
+    mBoundingBox.Transform(mRigidTransform);
+    if (mTextureParticlesID >= 0)
+        mWorld->GetRenderer()->UpdateTextureParticles(mTextureParticlesID, mBoundingBox, maxSize);
+    else if (mModelParticlesID >= 0)
+        mWorld->GetRenderer()->UpdateModelParticles(mModelParticlesID, mBoundingBox, maxSize);
+
+    if (mParticleCount == 0 && mDelayedStopActive) {
+        mStarted = false;
+        if (mTextureParticlesID >= 0)
+            mWorld->GetRenderer()->StopTextureParticles(mTextureParticlesID, 0);
+        else if (mModelParticlesID >= 0)
+            mWorld->GetRenderer()->StopModelParticles(mModelParticlesID, 0);
+        if (mChainSystem)
+            mChainSystem->Stop(false);
+        return;
+    }
+
+    mLastEmitLocation = location;
+    if (mDesc->mFlags.test(kParticleFlagModelStats))
+        stats->mModelParticles += mParticleCount;
+    else
+        stats->mTextureParticles += mParticleCount;
+    mParamsChanged = false;
+}
+}}  // namespace EA::Swarm
+
+// @ 0x00f7d3d0
+namespace EA { namespace Swarm {
+void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
+{
+    const float minRate = 1.0f / 1000000.0f;
+    const float& rate = mDesc->mRateCurveTime > minRate ? mDesc->mRateCurveTime : minRate;
+    mRateCurveTimeInv = 1.0 / rate;
+
+    mPhysicsField16c = mDesc->mField1dc;
+    mPhysicsField170 = mDesc->mField1e0;
+    mPhysicsType = mDesc->mPhysicsSubtype;
+
+    if (mDesc->mFlags.test(kParticleFlagAttractor)) {
+        mAttractorLocation = mDesc->mAttractorOrigin;
+        mRigidTransform.InverseTransformPoint(mAttractorLocation);
+        mAttractorIntensity = 1.0f;
+    } else {
+        mAttractorLocation = gZeroVector;
+        mAttractorIntensity = 0.0f;
+    }
+
+    Vector3_s00f7_caf0* col = &mColorParams1;
+    const Vector3_s00f7_caf0* dsc = &mDesc->mColorParams1;
+    col[1] = dsc[1];
+    col[0] = dsc[0];
+
+    mMaxParticleSize = mDesc->mSizeCurve[0];
+    for (uint32_t i = 1; i < mDesc->mSizeCurve.size(); ++i) {
+        if (mMaxParticleSize < mDesc->mSizeCurve[i])
+            mMaxParticleSize = mDesc->mSizeCurve[i];
+    }
+
+    uint32_t ma0 = mDesc->mParamMask0A;
+    uint32_t mb0 = mDesc->mParamMask0B;
+    if ((ma0 & mb0) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma0, mb0);
+        cIParam* old = mParam0;
+        if (p != old) {
+            if (p) p->AddRef();
+            mParam0 = p;
+            if (old) old->Release();
+        }
+    }
+    uint32_t ma1 = mDesc->mParamMask1A;
+    uint32_t mb1 = mDesc->mParamMask1B;
+    if ((ma1 & mb1) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma1, mb1);
+        cIParam* old = mParamA;
+        if (p != old) {
+            if (p) p->AddRef();
+            mParamA = p;
+            if (old) old->Release();
+        }
+    }
+    uint32_t ma2 = mDesc->mParamMask2A;
+    uint32_t mb2 = mDesc->mParamMask2B;
+    if ((ma2 & mb2) != 0xffffffff) {
+        cIParam* p = mgr->CreateParam(ma2, mb2);
+        cIParam* old = mParamB;
+        if (p != old) {
+            if (p) p->AddRef();
+            mParamB = p;
+            if (old) old->Release();
+        }
+    }
+
+    if (mParam0) {
+        mParam0->v08();
+        mParam0Ready = mParam0->IsReady();
+    }
+    if (mParamA) {
+        mParamA->v08();
+        mParamAReady = mParamA->IsReady();
+        mCachedParamA = mParamA->GetValue();
+    }
+    if (mParamB) {
+        mParamB->v08();
+        mParamBReady = mParamB->IsReady();
+        mCachedParamB = mParamB->GetValue();
+    }
+
+    cEffectVector& recs = mSurfaceRecs;
+    recs.erase(recs.mpBegin, recs.mpEnd);
+
+    vector<cSurfaceParam>& params = mDesc->mSurfaceParams;
+    if (!params.empty()) {
+        int size0 = 0;
+        int size1 = 0;
+        BuildSurfaceRecs(mgr, &params, &mSurfaceRecs, &size0, &size1, &mStateDirty);
+        mSurfaceStateDataValid = false;
+        mSurfaceStateData.resize((uint32_t)size0);
+    } else {
+        mSurfaceStateData.clear();
+        mStateDirty = false;
+    }
+}
+}}  // namespace EA::Swarm
+
+// @ 0x00f7d7a0
+namespace EA { namespace Swarm {
+void __thiscall cParticlesEffectView::F7d7a0(cIEffectsWorld_s00f7_caf0* world, cParamFactory* mgr, void* unused)
+{
+    mWorld = world;
+    mGlobalParams = world->GetGlobalParams();
+    mBoundingBox.Reset();
+    core()->F7d3d0(mgr);
+
+    cIParticleStream* p6 = mgr->p14();
+    cIParticleStream* p7 = (cIParticleStream*)world->GetRenderer();
+    if (!p7)
+        return;
+
+    cParticlesDescription_s00f7_caf0* desc = mDesc;
+    cEffectStateBlock block = desc->mStateBlock;
+    uint32_t maskA = mSurfaceParamMaskA;
+    uint32_t maskB = mSurfaceParamMaskB;
+    if ((maskA & maskB) != 0xffffffff) {
+        block.mField00 = maskA;
+        block.mField04 = maskB;
+    }
+
+    if (desc->mFlags.test(kParticleFlagModelStats)) {
+        if (block.mType == 0x0f)
+            block.mStatus = p6->s24(block.mField18, block.mField1c, 9);
+        else
+            block.mStatus = 9;
+        p7->s2c(core() ? (cParticleBase1*)((char*)this - 4) : 0, &block, &mModelParticlesID);
+        p7->s10(block.mStatus, &mStreamState[0]);
+    } else {
+        if (block.mType == 0x0f) {
+            block.mStatus = 0x10;
+            mStreamState[0] = 0;
+            mStreamState[1] = 0x10;
+            mStreamState[2] = 0x20;
+            mStreamState[3] = 0x24;
+            mStreamState[4] = 0x28;
+        } else {
+            block.mStatus = 0;
+            p7->s10(0, &mStreamState[0]);
+        }
+        p7->s18(core(), &block, &mTextureParticlesID);
+    }
+    mStreamFlag = block.mStatus;
+}
+}}  // namespace EA::Swarm
+
+// @ 0x00f7d990
+namespace EA { namespace Swarm {
+void __thiscall cParticlesEffectView::F7d990(cParticlesDescription_s00f7_caf0* desc)
+{
+    mDesc = desc;
+    cParamFactory* mgr = mWorld->GetParamFactory();
+    core()->F7d3d0(mgr);
+}
+}}  // namespace EA::Swarm

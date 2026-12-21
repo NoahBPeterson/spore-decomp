@@ -1,0 +1,2 @@
+016c9ba0 gReferenceAxis
+016c9bac gDegenerateFrame

@@ -83,6 +83,16 @@ int cSPUIDebugConsole_DoMessage(void* self, void* msg, void* data)
   return 0;
 }
 
+// ---- items of slice s00803710 begin
+struct DragDropCaptureWin { int OnEvent(int a, int b); }; // 0x008042f0
+// ---- items of slice s00803710 end
+
+// @ 0x00803710
+int __cdecl FUN_00803710(int a, int b, DragDropCaptureWin* self)
+{
+    return self->OnEvent(a, b);
+}
+
 // @ 0x00803730
 void __cdecl f_803730(void* a, void* b)
 {

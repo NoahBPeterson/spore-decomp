@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPAppTelemetry.cpp  ?FUN_007eb7b0@@YIXPAUObjB3f@@H@Z  007eb7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  @FUN_007ebf40@8  007ebf40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?AsInterface@SerializableAsInterfaceView@@QAEPAXH@Z  007eaf30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItemCount@cTelemetry@SP@@QBEIXZ  007eb090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?GetItems@cTelemetry@SP@@QBEPBV?$list@VcTelemetryItem@SP@@Vallocator@eastl@@@eastl@@I@Z  007eb100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

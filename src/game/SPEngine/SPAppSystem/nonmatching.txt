@@ -12,3 +12,18 @@
 011ca400  0  other: moved from match/slices/s011b1520/s011b1520.cpp
 011cac10  0  other: moved from match/slices/s011b1520/s011b1520.cpp
 011cac20  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011d01c0  0  migrate: byte-exact in match/slices/s011cf390/ech_lib.cpp, not yet in src/game: standalone reconstruction of the upstream ECDH_DATA_new_method uses local stand-ins, not the OpenSSL translation unit
+011d1f30  0  migrate: byte-exact in match/slices/s011cf390/rmd_dgst.cpp, not yet in src/game: md32_common-generated RIPEMD160_Update reconstructed from scratch without the upstream source
+011d7b50  0  migrate: byte-exact in match/slices/s011cf390/p5_crpt2.cpp, not yet in src/game: standalone PKCS5_v2_PBE_keyivgen uses local stand-ins, not the OpenSSL translation unit
+011d7de0  0  migrate: byte-exact in match/slices/s011d7de0/p12_key.cpp, not yet in src/game: standalone PKCS12_key_gen_uni reconstruction, not the OpenSSL translation unit
+011db070  0  migrate: byte-exact in match/slices/s011d7de0/ui_openssl.cpp, not yet in src/game: standalone popsig reconstruction, not the OpenSSL translation unit
+011db130  0  migrate: byte-exact in match/slices/s011d7de0/ui_openssl.cpp, not yet in src/game: standalone pushsig reconstruction, not the OpenSSL translation unit
+011db7e0  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_group_check_discriminant uses local stand-in EC_METHOD
+011dbc80  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_point_set_affine_coordinates uses local stand-in EC_METHOD
+011dbcd0  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_point_get_affine_coordinates uses local stand-in EC_METHOD
+011dbf60  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_set_compressed_coordinates uses local stand-in EC_METHOD
+011dc2c0  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dc560  0  migrate: byte-exact in slices/s011dc2c0/oss_ecp_smpl.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dd650  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dd740  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011de160  0  migrate: byte-exact in slices/s011dc2c0/oss_bn_nist.cpp, not yet in src/game: uses locally reconstructed BN_nist_mod_256, not the OpenSSL translation unit

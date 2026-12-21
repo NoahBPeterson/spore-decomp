@@ -5,23 +5,11 @@
 ../src/game/Spui/_at_00820000.cpp  ?Do@C25b@@QAEXH@Z  00828df0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ??_GcWrap@@UAEPAXI@Z  00828ea0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  _EndRender  00828ef0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?GetRect@cPropLayout@@QAEPAURect@@PAU2@@Z  00829080  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Do@C25c@@QAEXH@Z  008290e0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ??0cPropLayout@@QAE@XZ  00829770  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ??_GcPropLayout@@UAEPAXI@Z  00829a70  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Func1@Handler@@QAEXPAUObjT1@@I0I@Z  00829bc0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Reset@Handler@@QAEXXZ  00829d30  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ??0cSPUIRotateEffect_@@QAE@XZ  00829dd0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Destroy@SFV@@QAEXXZ  0082a0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  _LayerProc1  0082e1d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?LayerProcDraw@@YAXPAX0H@Z  0082e300  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?SetFloat@LayerWinProc@@QAEXMI@Z  0082e340  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?GetFloat@LayerWinProc@@QAEMI@Z  0082e360  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?FloatAt@LayerWinProc@@QAEPAMH@Z  0082e3f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?BeginRender@@YAPAVcRender2D@@PAVRenderContext@UTFWin@EA@@PAVIProv@@PAPAVcWrap@@@Z  00828e30  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  _UninitCopyRefs_00829110  00829110  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?Index@ObjectBindingMap@@QAEAAHABQAUSerObject@@@Z  0082db80  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ??4PropRefVec@@QAEAAV0@ABV0@@Z  00829ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?GetRectLocal@cPropLayout@@QAEPAURect@@PAU2@@Z  00829690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?Set@Cursor@@QAEXI@Z  0082aa50  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?Next@Cursor@@QAEXXZ  0082aa70  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

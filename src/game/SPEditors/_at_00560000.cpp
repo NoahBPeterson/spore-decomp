@@ -42,20 +42,6 @@ struct Fr0_005611b0 {
 
 struct D_005611b0 { void FUN_005611b0(); };
 
-// @ 0x00560d20
-namespace SP {
-bool EcxStub9a::FUN_00560d20(void* other)
-{
-    if (*(uint32_t*)this != *(uint32_t*)other)
-        return false;
-    else {
-        if (*(uint32_t*)((char*)this + 8) != *(uint32_t*)((char*)other + 8))
-            return false;
-    }
-    return true;
-}
-}  // namespace SP
-
 // @ 0x005611b0
 void D_005611b0::FUN_005611b0()
 {
@@ -738,36 +724,12 @@ struct Elem28 {
 typedef rbtree<int, int, less<int>, use_self<int> > IntTree;
 typedef rbtree<uint32_t, uint32_t, less<uint32_t>, use_self<uint32_t> > UIntTree;
 typedef rbtree<float, float, less<float>, use_self<float> > FloatTree;
-// @ 0x00564ab0
-template IntTree::iterator IntTree::find(const int&);
-// @ 0x00564b50
-template UIntTree::iterator UIntTree::find(const uint32_t&);
-// @ 0x00564bf0
-template FloatTree::iterator FloatTree::find(const float&);
-// @ 0x00564cb0
-template multiset<uint32_t, uint32_t>::multiset(const allocator_s005646b0&);
-// @ 0x00564cd0
-template void UIntTree::clear();
-// @ 0x00564d20
-template pair<UIntTree::const_iterator, UIntTree::const_iterator> UIntTree::equal_range(const uint32_t&);
-// @ 0x00564d80
-template void vector<Elem28>::push_back(const Elem28&);
-// @ 0x00564df0
-template vector<Elem28>::iterator vector<Elem28>::erase(Elem28*);
 struct MapValueU { uint32_t first; vector<uint32_t> second; };
 // @ 0x00564f50
 template<> MapValueU* rbtree_iterator<MapValueU, const MapValueU*>::operator->() const { return &mpNode->mValue; }
-// @ 0x00564fd0
-template vectorI<Pod10>::~vectorI();
-// @ 0x00565040
-template pair<vector_multiset<uint32_t>::iterator, bool> vector_multiset<uint32_t>::insert(const uint32_t&);
 struct UIntVectorI : public vector<uint32_t> {
     iterator insert(iterator position, const uint32_t& value);  // 0x566060
 };
-// @ 0x00565380
-template insert_iterator<UIntVectorI> eastl::set_intersection(uint32_t*, uint32_t*, uint32_t*, uint32_t*, insert_iterator<UIntVectorI>);
-// @ 0x00565410
-template insert_iterator<UIntVectorI> eastl::set_difference(uint32_t*, uint32_t*, uint32_t*, uint32_t*, insert_iterator<UIntVectorI>);
 // ---------------------------------------------------------------------- SP::FunctionalMatch helpers
 namespace SP { namespace FunctionalMatch {
   enum eType { kInteger = 48342877, kFloat = 48343039, kTerminal = 48343507 };
@@ -844,13 +806,10 @@ namespace SP { namespace FunctionalMatch {
     AddEnd(key, Constraint_s005646b0(0xcd6e902c, 0, false));
     ScratchSlots<5>();
   }
+
 }}
 
 struct Pod4 { uint32_t v; };
-// @ 0x005656f0
-template deque<Pod4>::~deque();
-// @ 0x00565740
-template deque<Pod4>::iterator deque<Pod4>::begin();
 }  // namespace m46
 
 
@@ -862,27 +821,25 @@ struct HandlerFunctor_00564f70 {
     unsigned int mOwner;
     void Init(unsigned int owner);
 };
-struct CallbackRegistry_00564f90 {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
-    void RegisterX(unsigned int arg);
-};
-struct CallbackRegistry_00564fb0 {
-    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
-    void RegisterX(unsigned int arg);
-};
-
 // @ 0x00564f70
 void HandlerFunctor_00564f70::Init(unsigned int owner)
 {
     mFn = FUN_005672d0;
     mOwner = owner;
 }
-
+struct CallbackRegistry_00564f90 {
+    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    void RegisterX(unsigned int arg);
+};
 // @ 0x00564f90
 void CallbackRegistry_00564f90::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
-
+struct CallbackRegistry_00564fb0 {
+    void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
+    void RegisterX(unsigned int arg);
+};
 // @ 0x00564fb0
 void CallbackRegistry_00564fb0::RegisterX(unsigned int arg) { Register(FUN_005672d0, arg); }
+
 
 namespace l5650b0 {
 
@@ -1849,19 +1806,6 @@ struct __declspec(align(8)) Record50 {
 struct Pod8 { uint32_t a, b; };
 typedef pair<uint32_t, uint32_t> UIntPair;
 
-// @ 0x00565760
-template deque2<Pod8>::iterator deque2<Pod8>::end();
-// @ 0x00565780
-template deque2<Pod8>::size_type deque2<Pod8>::size();
-// @ 0x005657e0
-template Pod8& deque2<Pod8>::back();
-// @ 0x00565810
-template void deque2<Pod8>::pop_back();
-// @ 0x00565850
-template pair<deque_multiset<Pod8>::iterator, bool> deque_multiset<Pod8>::insert(const Pod8&);
-// @ 0x005658b0
-template Pod8& DequeIterator2<Pod8>::operator*() const;
-
 // ---------------------------------------------------------------------- key -> uint-vector multimaps
 struct MapValueU { typedef uint32_t first_type; uint32_t first; vector2<uint32_t> second; ~MapValueU() { ScratchSlots<4>(); } };
 typedef rbtree_iterator<MapValueU, const MapValueU*> MapIter;
@@ -1896,7 +1840,6 @@ pair<MapIterF, MapIterF> FloatRangeMap::FindRange(float a, float b)
         return pair<MapIterF, MapIterF>(itLower, itUpper);
     }
 }
-
 // insert_iterator<vector_set<uint>>::operator= (out-of-line copy)
 struct UIntVectorSet;
 template<> class insert_iterator<UIntVectorSet>;
@@ -1917,18 +1860,11 @@ insert_iterator<UIntVectorSet>& insert_iterator<UIntVectorSet>::operator=(const 
     ++it;
     return *this;
 }
-
-// @ 0x00565ac0
-template vector2<float>::iterator vector2<float>::insert(float*, const float&);
 template<> inline void vector2<Constraint_s00565760>::DoDestroyValues(pointer first, pointer last)
 {
     for(; first < last; ++first)
         first->ScalarDeletingDtor(0);
 }
-// @ 0x00565b50
-template vector2<Constraint_s00565760>::iterator vector2<Constraint_s00565760>::erase(Constraint_s00565760*, Constraint_s00565760*);
-// @ 0x00565c80
-template vector2<UIntPair>::iterator vector2<UIntPair>::insert(UIntPair*, const UIntPair&);
 // @ 0x00565df0
 template void vector2<uint32_t>::swap(vector2<uint32_t>&);
 // @ 0x00565f50
@@ -3645,88 +3581,6 @@ Elem10_568840* FUN_00568840(Elem10_568840* first, Elem10_568840* last, const __i
     return first;
 }
 
-// @ 0x00568f00
-void DequeBase_s005688f0::push_front(const Pair& value)
-{
-    if (mItBegin.mpCurrent != mItBegin.mpFirst) {
-        --mItBegin.mpCurrent;
-        ::new(mItBegin.mpCurrent) Pair(value);
-    } else
-        DoPushFront(value);
-}
-
-// @ 0x00568f70
-void DequeBase_s005688f0::push_back(const Pair& value)
-{
-    if (mItEnd.mpCurrent + 1 != mItEnd.mpLast) {
-        ::new(mItEnd.mpCurrent++) Pair(value);
-    } else
-        DoPushBack(value);
-}
-
-// @ 0x00568ff0
-DequeIter_s005688f0 DequeBase_s005688f0::Insert(DequeIter_s005688f0 position, const Pair& value)
-{
-    Pair valueSaved = value;
-    int i = (int)(mItBegin.mpLast - mItBegin.mpCurrent)
-          + (int)(position.mpCurrent - position.mpFirst)
-          + (((int)(position.mpNode - mItBegin.mpNode) - 1) << 5);
-    if (i < (int)(FUN_00565780() >> 1)) {
-        push_front(mItBegin.FUN_005658b0());
-        DequeIter_s005688f0 moved;
-        position = *mItBegin.FUN_00569eb0(&moved, i);
-        DequeIter_s005688f0 itPosition, itBegin, itBegin2, itOut;
-        itPosition.FUN_00569e60(&position, false);
-        itBegin.FUN_00569e60(&mItBegin, false);
-        itBegin2.FUN_00569e60(&itBegin, false);
-        bool tag;
-        itBegin.FUN_00569ef0(&itOut, &itBegin2, &itPosition, tag);
-    } else {
-        DequeIter_s005688f0 last;
-        push_back(last.FUN_005677a0(&mItEnd, false)->FUN_005658b0());
-        DequeIter_s005688f0 moved;
-        position = *mItBegin.FUN_00569eb0(&moved, i);
-        DequeIter_s005688f0 itEnd, itEnd2;
-        itEnd.FUN_005677a0(&mItEnd, false);
-        itEnd2.FUN_005677a0(&itEnd, false);
-        bool tag;
-        itEnd.FUN_00569f40(&position, &itEnd2, tag);
-    }
-    position.FUN_005658b0() = valueSaved;
-    return position;
-}
-
-// @ 0x00569210
-DequePair::DequePair(unsigned count, const int&) : subarrays(0), subarrayCount(0)
-{
-    begin.Initialize_00503630();
-    end.Initialize_00503630();
-    DoInit_00569f90(count);
-}
-
-// @ 0x00569290
-void DequeBase_s005688f0::FreeSubarrays(Pair** first, Pair** last)
-{
-    while (first < last)
-        Deallocate(*first++);
-}
-
-// @ 0x00569e60
-DequeIterator2Pair_s00569e60::DequeIterator2Pair_s00569e60(const DequeIterator2Pair_s00569e60& other, int)
-{
-    current = other.current;
-    first = other.first;
-    last = other.last;
-    subarray = other.subarray;
-    Increment_005677f0();
-}
-
-// @ 0x00569eb0
-DequeIter_00569eb0 DequeIter_00569eb0::operator+(int n) const
-{
-    return DequeIter_00569eb0(DequeIter_00569eb0(*this) += n);
-}
-
 // ---- EASTL instantiations migrated from slice s00569690 ----
 void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
 namespace s69_ {
@@ -4117,58 +3971,8 @@ typedef rbtree_s00569690<uint32_t, PairA, less<uint32_t>, use_first_s00569690<Pa
 typedef rbtree_s00569690<uint32_t, PairC, less<uint32_t>, use_first_s00569690<PairC> > TreeC;
 typedef rbtree_s00569690<uint32_t, PairR, less<uint32_t>, use_first_s00569690<PairR> > TreeR;
 
-// @ 0x00569690
-template vector_s00569690<Vector3_s00569690>& vector_s00569690<Vector3_s00569690>::operator=(const vector_s00569690<Vector3_s00569690>&);
-
-// @ 0x00569980
-template TreeUV::node_type* TreeUV::DoCreateNode(const PairUV&);
-// @ 0x005699f0
-template TreeUV::node_type* TreeUV::DoCopySubtree(const TreeUV::node_type*, TreeUV::node_type*);
-// @ 0x0056a1a0
-template TreeUV::node_type* TreeUV::DoCloneNode(const TreeUV::node_type*, TreeUV::node_type*);
-// @ 0x00569aa0
-template TreeA::node_type* TreeA::DoCreateNode(const PairA&);
-// @ 0x00569b10
-template TreeFV::node_type* TreeFV::DoCreateNode(const PairFV&);
-// @ 0x00569b80
-template TreeFV::node_type* TreeFV::DoCopySubtree(const TreeFV::node_type*, TreeFV::node_type*);
-// @ 0x0056a1f0
-template TreeFV::node_type* TreeFV::DoCloneNode(const TreeFV::node_type*, TreeFV::node_type*);
-// @ 0x00569c30
-template TreeC::node_type* TreeC::DoCreateNode(const PairC&);
-// @ 0x00569ca0
-template TreeR::node_type* TreeR::DoCreateNode(const PairR&);
-
 // ---------------------------------------------------------------------- deque<Pod8>
 struct Pod8 { uint32_t a, b; };
 typedef DequeIterator_s00569690<Pod8> Pod8Iter;
-// @ 0x00569d20
-template void DequeBase_s00569690<Pod8>::DoPushFront(const Pod8&);
-// @ 0x00569dc0
-template void DequeBase_s00569690<Pod8>::DoPushBack(const Pod8&);
-// @ 0x00569f90
-template void DequeBase_s00569690<Pod8>::DoInit(unsigned);
-// @ 0x0056a240
-template Pod8** DequeBase_s00569690<Pod8>::DoAllocatePtrArray(unsigned);
-// @ 0x0056a270
-template Pod8Iter& Pod8Iter::operator+=(ptrdiff_t);
-// @ 0x0056a090
-template ptrdiff_t e::distance(Pod8Iter, Pod8Iter);
-// @ 0x00569ef0
-template Pod8Iter Pod8Iter::copy(const Pod8Iter&, const Pod8Iter&, false_type);
-// @ 0x00569f40
-template void Pod8Iter::copy_backward(const Pod8Iter&, const Pod8Iter&, false_type);
-// @ 0x0056a300
-template Pod8Iter e::copy(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a350
-template Pod8Iter e::copy_backward(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a3a0
-template Pod8Iter e::copy_impl_s00569690<false, false>::do_copy(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a3f0
-template Pod8Iter e::copy_backward_impl_s00569690<false, false>::do_copy(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a440
-template Pod8Iter e::copy_chooser(Pod8Iter, Pod8Iter, Pod8Iter);
-// @ 0x0056a4d0
-template Pod8Iter e::copy_backward_chooser(Pod8Iter, Pod8Iter, Pod8Iter);
 
 }  // namespace s69_
