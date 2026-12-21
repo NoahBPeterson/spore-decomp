@@ -1,3 +1,8 @@
 # va  diff-bytes  reason
 00a76cf0 103 ctor: size 221 vs 230; original stores the two vtable placeholder words and zero-inits the 4x Vec4 tuple region with a different store order/broadcast than ours. Semantically correct. [equiv FAIL 5/5 (memory pool @40010000 — the ctor writes a heap-pool word our version does not model)] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a781f0 655 complete Add (9-case MapInfo factory); case block layout differs, o in case 6 reuses param home slot in original flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00a77100 317 Eval: original keeps the three values on the x87 stack and holds the float arg in edi across the three virtual calls; ours reloads from memory / uses SSE. Semantics identical. [equiv FAIL 5/5 (xmm1 clobber — SSE vs x87)]
+00a77250 674 EvalVec3: original copies the returned triples through integer registers and reuses one stack temp; ours allocates per-block temps and touches extra xmm regs. Semantics identical. [equiv FAIL 5/5 (xmm3 clobber)]
+00a775a0 534 EvalVec4: same integer-copy/layout difference as EvalVec3. Semantics identical. [equiv FAIL 5/5 (xmm3 clobber)]
+00a77830 698 EvalVec4b: same integer-copy/layout difference as EvalVec3. Semantics identical. [equiv FAIL 5/5 (xmm4 clobber)]
+00a77cc0 72 complete InvLengthSqScale; declared float* and returns out (original leaves out in eax before ret 8, hidden eax); original SSE form needs xmm0-3 but cl 15.00 always squares the 2nd term into a 4th xmm (xmm4) not reproducible in C++; flags /O2 /MD /Gy /TP /arch:SSE /GS- evaluates it in x87 (x87 single round == SSE single at harness CW 0x007F, no xmm clobber); difftest PASS (400 valid, 100% cov)

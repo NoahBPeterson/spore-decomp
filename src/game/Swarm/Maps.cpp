@@ -11,6 +11,10 @@ extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "EA/IO/IStream.h"
+#include "sse_helpers.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/SwarmMath.h"
+#include "rw/math/fpu/VectorTemplates.h"
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -589,6 +593,365 @@ MapInfo::MapInfo()
     mp78 = 0;
     mp7c = 0;}
 
+// Declarations the functions below use (from _at_00a70000.cpp).
+namespace EA {
+namespace Swarm {
+void cMapInfo_SortRect3R(float*, float const*, float const*);
+}}
+
+namespace EA {
+namespace Swarm {
+void cMapInfo_SortRect3(float*, float const*, float const*);
+}}
+
+namespace EA {
+namespace Swarm {
+void cMapInfo_SortRect2(float*, float const*, float const*);
+}}
+
+// ---- items of slice s00a75dd0 end
+
+// ---- items of slice s00a76cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" extern float g_1676d7c;
+
+extern "C" extern float g_1676d80;
+
+extern "C" extern float g_1676d84;
+
+extern "C" extern const float kPathTwo;
+
+extern "C" void  Normalize3(float* out, const float* v) throw(...);
+
+extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);
+
+extern const float kRadScale;
+
+struct AutoRef {
+    IRefObj* p;
+    __forceinline ~AutoRef() { if (p) p->Release(); }
+};
+
+struct MapInfoHolder : IRefObj, B4 {
+    uint32_t pad[0x19];
+    AutoRef mRef70, mRef74, mRef78, mRef7c;
+    MapInfoHolder();
+};
+
+extern float g_SinFreq;
+
+extern float g_SinPeriod;
+
+extern float gSwarmTwoPi;
+
+extern float g_HalfPi;
+
+struct Vec3_a77bd0 { float x, y, z; };
+
+struct Box_a77bd0 { Vec3_a77bd0 a, b; };
+
+// @ 0x00a76df0
+void MapInfo::Update()
+{    if (m10 == 0) {
+        typedef IValue* (__thiscall* FetchFn)(IPxSource*, uint64_t);
+        uint64_t k = *(const uint64_t*)&m28;
+        if (k != ~0ULL) {
+            IValue* pNew = ((FetchFn)(*(void***)mp7c)[0x2c / 4])(mp7c, k);
+            IValue* pOld = mp70;
+            if (pNew != pOld) {
+                if (pNew) ((IRefObj*)pNew)->AddRef();
+                mp70 = pNew;
+                if (pOld) ((IRefObj*)pOld)->Release();
+            }
+        }
+        k = *(const uint64_t*)&m30;
+        if (k != ~0ULL) {
+            IValue* pNew = ((FetchFn)(*(void***)mp7c)[0x2c / 4])(mp7c, k);
+            IValue* pOld = mp74;
+            if (pNew != pOld) {
+                if (pNew) ((IRefObj*)pNew)->AddRef();
+                mp74 = pNew;
+                if (pOld) ((IRefObj*)pOld)->Release();
+            }
+        }
+        k = *(const uint64_t*)&m38;
+        if (k != ~0ULL) {
+            IValue* pNew = ((FetchFn)(*(void***)mp7c)[0x2c / 4])(mp7c, k);
+            IValue* pOld = mp78;
+            if (pNew != pOld) {
+                if (pNew) ((IRefObj*)pNew)->AddRef();
+                mp78 = pNew;
+                if (pOld) ((IRefObj*)pOld)->Release();
+            }
+        }
+    }
+    m10++;
+    if (mp70) mp70->AddRef();
+    if (mp74) mp74->AddRef();
+    if (mp78) mp78->AddRef();
+}
+
+// @ 0x00a76ef0
+void MapInfo::ReleaseTemps()
+{
+    if (mp70) mp70->Release();
+    if (mp74) mp74->Release();
+    if (mp78) mp78->Release();
+    if (--m10 == 0) {
+        if (mp70) { IValue* p = mp70; mp70 = 0; ((IRefObj*)p)->Release(); }
+        if (mp74) { IValue* p = mp74; mp74 = 0; ((IRefObj*)p)->Release(); }
+        if (mp78) { IValue* p = mp78; mp78 = 0; ((IRefObj*)p)->Release(); }
+    }
+}
+
+// @ 0x00a76f70
+int MapInfo::SumCounts()
+{
+    int n = 0;
+    IValue* p = mp70;
+    if (p) n = p->Count();
+    p = mp74;
+    if (p) n += p->Count();
+    p = mp78;
+    if (p) n += p->Count();
+    return n;
+}
+
+// @ 0x00a77020
+bool MapInfo::ContainsPoint(float* p)
+{
+    // every rejection shares one `return false` at the end, as in retail
+    IValue* a = mp70;
+    IValue* b;
+    IValue* c;
+    return (a == 0 || a->Test(p))
+        && ((b = mp74) == 0 || b->Test(p))
+        && ((c = mp78) == 0 || c->Test(p))
+        && m18 <= p[0] && p[0] < m20 && m1c <= p[1] && p[1] < m24;
+}
+
+// @ 0x00a770a0
+bool MapInfo::IsEmpty()
+{    IValue* v;
+    return (mp70 != 0 || mp74 != 0 || mp78 != 0)
+        && ((v = mp70) == 0 || v->Empty())
+        && ((v = mp74) == 0 || v->Empty())
+        && ((v = mp78) == 0 || v->Empty());}
+
+// @ 0x00a77100
+float MapInfo::Eval(float x)
+{
+    float a, b, c;
+    if (mp70) a = (float)mp70->Scale(x);
+    else       a = m40;
+    if (mp74) b = (float)mp74->Scale(x);
+    else       b = m50;
+    if (mp78) c = (float)mp78->Scale(x);
+    else       c = m60;
+
+    switch (m14) {
+    case 0: return a;
+    case 1: return b + a;
+    case 2: return b * a;
+    case 3: return a - b;
+    case 4: return a > b ? b : a;
+    case 5: return b > a ? b : a;
+    case 6: return c + b * a;
+    default: return 0.0f;
+    }
+}
+
+// @ 0x00a77250
+float* MapInfo::EvalVec3(float* out, int id)
+{
+    int a[3], b[3], c[3];
+    if (mp70) {
+        int* r = (int*)mp70->EvalVec3((float*)a, id);
+        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
+    } else if (m14 == 6 || m14 == 2) {
+        float x = m40;
+        ((float*)a)[0] = x;
+        ((float*)a)[1] = x;
+        ((float*)a)[2] = 1.0f;
+    } else {
+        ((float*)a)[0] = m40; ((float*)a)[1] = m44; ((float*)a)[2] = m48;
+    }
+    if (mp74) {
+        int* r = (int*)mp74->EvalVec3((float*)b, id);
+        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
+    } else if (m14 == 6 || m14 == 2) {
+        float x = m50;
+        ((float*)b)[0] = x;
+        ((float*)b)[1] = x;
+        ((float*)b)[2] = 1.0f;
+    } else {
+        ((float*)b)[0] = m50; ((float*)b)[1] = m54; ((float*)b)[2] = m58;
+    }
+    if (mp78) {
+        int* r = (int*)mp78->EvalVec3((float*)c, id);
+        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
+    } else {
+        ((float*)c)[0] = m60; ((float*)c)[1] = m64; ((float*)c)[2] = m68;
+    }
+    float* fa = (float*)a; float* fb = (float*)b; float* fc = (float*)c;
+    switch (m14) {
+    case 0:
+        out[0] = fa[0]; out[1] = fa[1]; out[2] = fa[2];
+        break;
+    case 1: {
+        float t[3];
+        t[0] = fb[0] + fa[0]; t[1] = fb[1] + fa[1]; t[2] = fb[2] + fa[2];
+        Normalize3(out, t);
+        break; }
+    case 2: {
+        float t[3];
+        t[0] = fb[0] * fa[0]; t[1] = fb[1] * fa[1]; t[2] = fb[2] * fa[2];
+        Normalize3(out, t);
+        break; }
+    case 3: {
+        float t[3];
+        t[0] = fa[0] - fb[0]; t[1] = fa[1] - fb[1]; t[2] = fa[2] - fb[2];
+        Normalize3(out, t);
+        break; }
+    case 4:
+        EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
+        break;
+    case 5:
+        MaxVector3(out, fb, fa);
+        break;
+    case 6: {
+        float t[3];
+        t[0] = fb[0] * fa[0] + fc[0];
+        t[1] = fc[1] + fb[1] * fa[1];
+        t[2] = fc[2] + fb[2] * fa[2];
+        Normalize3(out, t);
+        break; }
+    default:
+        out[0] = g_1676d7c;
+        out[1] = g_1676d80;
+        out[2] = g_1676d84;
+        break;
+    }
+    return out;
+}
+
+// @ 0x00a775a0
+float* MapInfo::EvalVec4(float* out, int id)
+{
+    float a[3], b[3], c[3];
+    if (mp70) {
+        float tmp[3];
+        float* r = (float*)mp70->EvalVec4(tmp, id);
+        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
+    } else {
+        a[0] = m40; a[1] = m44; a[2] = m48;
+    }
+    if (mp74) {
+        float tmp[3];
+        float* r = (float*)mp74->EvalVec4(tmp, id);
+        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
+    } else {
+        b[0] = m50; b[1] = m54; b[2] = m58;
+    }
+    if (mp78) {
+        float tmp[3];
+        float* r = (float*)mp78->EvalVec4(tmp, id);
+        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
+    } else {
+        c[0] = m60; c[1] = m64; c[2] = m68;
+    }
+    switch (m14) {
+    case 0:
+        out[0] = a[0]; out[1] = a[1]; out[2] = a[2];
+        break;
+    case 1:
+        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2];
+        break;
+    case 2:
+        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2];
+        break;
+    case 3:
+        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
+        break;
+    case 4:
+        EA::Swarm::cMapInfo_SortRect2(out, b, a);
+        break;
+    case 5:
+        MaxVector3(out, b, a);
+        break;
+    case 6:
+        out[0] = b[0] * a[0] + c[0];
+        out[1] = c[1] + b[1] * a[1];
+        out[2] = c[2] + b[2] * a[2];
+        break;
+    default:
+        out[0] = g_1676d7c;
+        out[1] = g_1676d80;
+        out[2] = g_1676d84;
+        break;
+    }
+    return out;
+}
+
+// @ 0x00a77830
+float* MapInfo::EvalVec4b(float* out, int id)
+{
+    float a[4], b[4], c[4];
+    if (mp70) {
+        float tmp[4];
+        float* r = (float*)mp70->EvalVec4b(tmp, id);
+        a[0] = r[0]; a[1] = r[1]; a[2] = r[2]; a[3] = r[3];
+    } else {
+        a[0] = m40; a[1] = m44; a[2] = m48; a[3] = m4c;
+    }
+    if (mp74) {
+        float tmp[4];
+        float* r = (float*)mp74->EvalVec4b(tmp, id);
+        b[0] = r[0]; b[1] = r[1]; b[2] = r[2]; b[3] = r[3];
+    } else {
+        b[0] = m50; b[1] = m54; b[2] = m58; b[3] = m5c;
+    }
+    if (mp78) {
+        float tmp[4];
+        float* r = (float*)mp78->EvalVec4b(tmp, id);
+        c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
+    } else {
+        c[0] = m60; c[1] = m64; c[2] = m68; c[3] = m6c;
+    }
+    switch (m14) {
+    case 0:
+        out[0] = a[0]; out[1] = a[1]; out[2] = a[2]; out[3] = a[3];
+        break;
+    case 1:
+        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2]; out[3] = b[3] + a[3];
+        break;
+    case 2:
+        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2]; out[3] = b[3] * a[3];
+        break;
+    case 3:
+        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; out[3] = a[3] - b[3];
+        break;
+    case 4:
+        EA::Swarm::cMapInfo_SortRect3(out, b, a);
+        break;
+    case 5:
+        EA::Swarm::cMapInfo_SortRect3R(out, b, a);
+        break;
+    case 6:
+        out[0] = b[0] * a[0] + c[0];
+        out[1] = c[1] + b[1] * a[1];
+        out[2] = c[2] + b[2] * a[2];
+        out[3] = c[3] + b[3] * a[3];
+        break;
+    default:
+        out[0] = g_1676da0;
+        out[1] = g_1676da4;
+        out[2] = g_1676da8;
+        out[3] = g_1676dac;
+        break;
+    }
+    return out;
+}
+
 // @ 0x00a77b70
 void MapInfo::Set(int kind, float* rect, IPxSource* src)
 {
@@ -603,6 +966,63 @@ void MapInfo::Set(int kind, float* rect, IPxSource* src)
         mp7c = src;
         if (pOld) pOld->Release();
     }
+}
+
+// @ 0x00a77bd0
+void __stdcall MapInfo_DefaultRect44(float* out)
+{
+    Box_a77bd0 r;
+    r.a.x = -4.0f; r.a.y = 4.0f; r.a.z = -4.0f;
+    r.b.x = 4.0f;  r.b.y = 0.0f; r.b.z = 0.0f;
+    Box_a77bd0* o = (Box_a77bd0*)out;
+    o->b = r.b;
+    o->a = r.a;
+}
+
+// @ 0x00a77c40
+bool __stdcall MapInfo_TileContains(float* p)
+{
+    return 0.0f <= p[0] && p[0] < kPathTwo && 0.0f <= p[1] && p[1] < kPathTwo;
+}
+
+// @ 0x00a77c80
+float __stdcall WaveSum(const float* v)
+{    float a = v[0] * kRadScale;
+    float b = kRadScale * v[1] * 0.5f;
+    return (sinf(a) + 1.0f) * 0.3f + (sinf(b) + 1.0f) * 0.1f;
+}
+
+// @ 0x00a77cc0
+float* __stdcall InvLengthSqScale(float* out, const float* v)
+{
+    float s = 1.0f / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    out[0] = v[0] * s;
+    out[1] = v[1] * s;
+    out[2] = v[2] * s;
+    return out;
+}
+
+// @ 0x00a77d30
+void __stdcall WaveVec4(float* out, const float* v)
+{    float a = v[0] * kRadScale;
+    float b = kRadScale * v[1] * 0.5f;
+    out[2] = 1.0f;
+    float x = (sinf(a) + 1.0f) * 0.3f + (sinf(b) + 1.0f) * 0.1f;
+    float y = (cosf(a) + 1.0f) * 0.3f + (cosf(b) + 1.0f) * 0.1f;
+    out[0] = x;
+    out[1] = y;
+    out[3] = y * x;
+}
+
+// @ 0x00a77da0
+void __stdcall WaveNormal(float* out, const float* v)
+{
+    float x = cosf(v[0] * kRadScale) * kRadScale * -0.3f;
+    float y = cosf(kRadScale * v[1] * 0.5f) * kRadScale * -0.05f;
+    float inv = 1.0f / sqrtf(x * x + y * y + 1.0f);
+    out[0] = x * inv;
+    out[1] = y * inv;
+    out[2] = inv;
 }
 
 // @ 0x00a77e00
@@ -646,6 +1066,10 @@ MapInfoD4::MapInfoD4()
 // @ 0x00a780a0
 MapInfoD5::MapInfoD5()
 { x[0] = 0; x[1] = 0; x[2] = 0; x[3] = 0; }
+
+// @ 0x00a780f0
+MapInfoHolder::MapInfoHolder()
+{}
 
 // @ 0x00a781a0
 MapInfoD6::MapInfoD6()
