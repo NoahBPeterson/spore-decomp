@@ -5117,25 +5117,22 @@ void** __fastcall resetHead_00a21290(void** self)
 }
 
 // @ 0x00a212b0
-void __stdcall splice_00a212b0(void* dest, void* dummy, void* pos, void* last)
+void ElemList::splice(SndIter_s00a2_3360 position, ElemList& /*x*/, SndIter_s00a2_3360 first, SndIter_s00a2_3360 last)
 {
-    if (pos == last) return;
-    char* p1 = (char*)dest;
-    char* p3 = (char*)pos;
-    char* p4 = (char*)last;
-    unsigned lastLink = *(unsigned*)(p4 + 0x14);
-    char* q = (lastLink != 0) ? (char*)(lastLink - 0x10) : (char*)0;
-    char* piVar1 = q + 0x10;
-    unsigned esi = *(unsigned*)(p3 + 0x14);
-    char* ecx = p3 + 0x14;
-    *(unsigned*)(*(unsigned*)piVar1 + 4) = esi;
-    *(unsigned*)*(unsigned*)ecx = *(unsigned*)piVar1;
-    unsigned destHeadLink = *(unsigned*)(p1 + 0x14);
-    char* destHeadNode = (destHeadLink != 0) ? (char*)(destHeadLink - 0x10) : (char*)0;
-    *(unsigned*)(destHeadNode + 0x10) = (unsigned)(p3 + 0x10);
-    *(unsigned*)ecx = (unsigned)(destHeadNode + 0x10);
-    *(unsigned*)piVar1 = (unsigned)(p1 + 0x10);
-    *(unsigned*)(p1 + 0x14) = (unsigned)piVar1;
+    if (first != last) {
+        Snd_s00a2_3360& insertPrev = *first.mpNode;
+        Snd_s00a2_3360& insertNext = *static_cast<Snd_s00a2_3360*>(last.mpNode->prev);
+        // take [first, last) out of its list
+        insertNext.next->prev = insertPrev.prev;
+        insertPrev.prev->next = insertNext.next;
+        // and link it in front of position
+        Snd_s00a2_3360& next = *position.mpNode;
+        Snd_s00a2_3360& prev = *static_cast<Snd_s00a2_3360*>(next.prev);
+        prev.next       = &insertPrev;
+        insertPrev.prev = &prev;
+        insertNext.next = &next;
+        next.prev       = &insertNext;
+    }
 }
 
 // @ 0x00a21310
