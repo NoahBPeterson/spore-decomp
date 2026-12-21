@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include <math.h>
 #include "EA/Audio/Eapd/EapdClass.h"
+#include "types.h"
+#include <string.h>
+#include <stdio.h>
+#include <intrin.h>
 struct S_00a47f90;
 extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
@@ -969,3 +973,148 @@ bool a_play_setup()
 }
 }
 }  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+namespace port_00a53e60 {
+struct Value {
+    int mnType;
+    union {
+        int   mnValue;
+        float mfValue;
+    };
+    int mnValue2;
+};
+}
+
+namespace port_00a53e60 {
+struct Sink {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual bool SetRange(int hTarget, unsigned nKey, int nIndex, int nFirst, int nLast) = 0;  // +0x18
+    virtual bool SetFloat(int hTarget, unsigned nKey, int nIndex, float fValue) = 0;           // +0x1c
+};
+}
+
+namespace port_00a53e60 {
+struct Owner {
+    int mnData00[2];
+    int mnHandle;                       // +0x08
+};
+}
+
+namespace port_00a53e60 {
+struct ValueMap {
+    int      mnHash;
+    void*    mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    Value& operator[](const unsigned& key);                         // 0x00a53c20
+};
+}
+
+namespace port_00a53e60 {
+void __cdecl FormatValue(const Value& value, char* pText, unsigned nSize);
+}
+
+namespace port_00a53e60 {
+struct ValueSet {
+    int      mnData00;
+    Owner*   mpOwner;                   // +0x04
+    char     mPad08[0x30];
+    ValueMap mValues;                   // +0x38
+    char     mPad48[0x44];
+    unsigned mnTargets;                 // +0x8c
+    int      mnData90;
+    unsigned mnMaxValues;               // +0x94
+    Sink*    mpSink;                    // +0x98
+    char     mPad9c[0xd];
+    bool     mbForward;                 // +0xa9
+    void Update();                                                  // 0x00a53860
+    void SetValue(unsigned nKey, int nIndex, const Value& value);
+};
+}
+
+namespace port_00a53f90 {
+struct t_play_a53f90 {              // size 0xec
+    char  pad28[0x28];
+    char  play[0xb8];               // +0x28
+    void* pUpdateCallback;          // +0xe0
+};
+}
+
+namespace port_00a53f90 {
+struct PlayUpdateManager { void RemoveCallback(void* fn); };
+}
+
+namespace port_00a53f90 {
+struct PlayDtorStub { void Destroy(); };
+}
+
+namespace port_00a53f90 {
+struct Play_a53f90 { void Dolist(unsigned selHash, const char* selName, void* argv); };
+}
+
+namespace port_00a53f90 {
+void* Play_GetUpdateManager();
+}
+
+namespace port_00a53f90 {
+void  AtomsToString(int argc, void* argv, char* buf, unsigned n);
+}
+
+namespace port_00a53e60 {
+// @ 0x00a53e60
+void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
+{
+    Update();
+    if (mbForward && mnTargets > 0) {
+        const int hTarget = mpOwner->mnHandle;
+        bool bDone = false;
+        switch (value.mnType) {
+        case 1:
+            bDone = mpSink->SetFloat(hTarget, nKey, nIndex, value.mfValue);
+            break;
+        case 2:
+            bDone = mpSink->SetRange(hTarget, nKey, nIndex, value.mnValue, value.mnValue2);
+            break;
+        }
+        if (bDone) {
+            if (mValues.mnElementCount < mnMaxValues)
+                mValues[nKey] = value;
+        }
+        else {
+            char text[1000];
+            FormatValue(value, text, sizeof(text));
+        }
+    }
+    else
+        mValues[nKey] = value;
+}
+}
+
+namespace port_00a53f90 {
+// @ 0x00a53f90
+void play_free(t_play_a53f90* x)
+{
+    PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+    if (x->pUpdateCallback)
+        mgr->RemoveCallback(x->pUpdateCallback);
+    ((PlayDtorStub*)&x->play)->Destroy();
+}
+}
+
+namespace port_00a53f90 {
+// @ 0x00a53fc0
+void play_anything(t_play_a53f90* x, uint32_t selHash, const char* selName, int argc, void* argv)
+{
+    char buf[1000];
+    if (argc == 1)
+        ((Play_a53f90*)((char*)x + 0x28))->Dolist(selHash, selName, argv);
+    else
+        AtomsToString(argc, argv, buf, 1000);
+}
+}

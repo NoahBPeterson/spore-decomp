@@ -945,33 +945,6 @@ struct ValueSet {
     void SetValue(unsigned nKey, int nIndex, const Value& value);
 };
 
-// @ 0x00a53e60
-void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
-{
-    Update();
-    if (mbForward && mnTargets > 0) {
-        const int hTarget = mpOwner->mnHandle;
-        bool bDone = false;
-        switch (value.mnType) {
-        case 1:
-            bDone = mpSink->SetFloat(hTarget, nKey, nIndex, value.mfValue);
-            break;
-        case 2:
-            bDone = mpSink->SetRange(hTarget, nKey, nIndex, value.mnValue, value.mnValue2);
-            break;
-        }
-        if (bDone) {
-            if (mValues.mnElementCount < mnMaxValues)
-                mValues[nKey] = value;
-        }
-        else {
-            char text[1000];
-            FormatValue(value, text, sizeof(text));
-        }
-    }
-    else
-        mValues[nKey] = value;
-}
 }  // namespace port_00a53e60
 
 // ---- play object + arithmetic float atom classes (slice s00a53f90) ----
@@ -986,25 +959,6 @@ struct PlayDtorStub { void Destroy(); };                      // 0xa53b20 __this
 struct Play_a53f90 { void Dolist(unsigned selHash, const char* selName, void* argv); }; // 0xa53e60
 void* Play_GetUpdateManager();                                // 0xa67ce0
 void  AtomsToString(int argc, void* argv, char* buf, unsigned n); // 0xa46bc0
-
-// @ 0x00a53f90
-void play_free(t_play_a53f90* x)
-{
-    PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
-    if (x->pUpdateCallback)
-        mgr->RemoveCallback(x->pUpdateCallback);
-    ((PlayDtorStub*)&x->play)->Destroy();
-}
-
-// @ 0x00a53fc0
-void play_anything(t_play_a53f90* x, uint32_t selHash, const char* selName, int argc, void* argv)
-{
-    char buf[1000];
-    if (argc == 1)
-        ((Play_a53f90*)((char*)x + 0x28))->Dolist(selHash, selName, argv);
-    else
-        AtomsToString(argc, argv, buf, 1000);
-}
 
 struct FAtomConnect {
     FAtomConnect* mpNext;    // +0x00
