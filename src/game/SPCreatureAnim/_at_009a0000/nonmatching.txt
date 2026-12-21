@@ -8,7 +8,6 @@
 009a1770  0  migrate: byte-exact row ?resize@Vec8b@@QAEXI@Z lives in slices/s009a0d60/s009a0d60.cpp; moved as Vec8b_s009a1770 to avoid the DUPLICATE with SPGraphicsLightingManager.cpp, not re-verified
 009a17d0  0  other: moved from match/slices/s009a0d60/s009a0d60.cpp
 009a18a0  0  migrate: byte-exact row ?CopyAssign@SlotObj@@QAEPAU1@PBU1@@Z lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
-009a1960  17  schedule: 4 diff lines left. The float stores go through a pointer to the tail that starts at +0x1d4, and the destructor part uses the element itself; retail does sub eax,edi / push eax (the memcpy size) before the first three float stores, ours after them. Inline clear()/erase() wrappers lose the tail pointer (32 lines)
 009a1a60  0  migrate: byte-exact row ?GenerateVariantsS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
 009a1ad0  0  migrate: byte-exact row ?FUN_009a1ad0@@YAXPAD@Z lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
 009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)
