@@ -1163,14 +1163,9 @@ void CBr::f76d0(int p)
 void* CBr::f7b80()
 {
     void* mem = operator new[](0x9c, DAT_013ebc58, 0, 0, 0, 0);
-    void* obj = 0;
-    if (mem != 0) {
-        obj = ((Fns*)mem)->g5a9080();
-        if (obj != 0)
-            ((NewObj*)obj)->n04();
-    } else {
-        obj = 0;
-    }
+    void* obj = mem ? ((Fns*)mem)->g5a9080() : 0;
+    if (obj != 0)
+        ((NewObj*)obj)->n04();
 
     unsigned* e = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
     unsigned* od = (unsigned*)obj;
@@ -1179,11 +1174,11 @@ void* CBr::f7b80()
     od[6] = e[2];
     od[3] = 0xa56567f7u;
 
-    void* r = *(void**)((char*)obj + 0x94);
+    NewObj** slot = (NewObj**)((char*)obj + 0x94);
+    NewObj* r = *slot;
     if (r != 0) {
-        *(void**)((char*)obj + 0x94) = 0;
-        void** vt = *(void***)r;
-        ((void(*)(void))vt[1])();
+        *slot = 0;
+        r->n04();
     }
     od[9]  = DAT_015da7c4;
     od[10] = DAT_015da7c8;
