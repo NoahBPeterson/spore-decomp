@@ -3,7 +3,6 @@
 ../src/game/SPGonzago/_at_00410000.cpp  ?Vector3_Add@@YAPAUVector3_s0041ddb0@@PAU1@PBU1@@Z  0041ddb0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?CopyRangeRet@@YAPAXPAX00@Z  0041de20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?Vector3_Scale@@YAPAUVector3_s0041ddb0@@PAU1@PBMPBU1@@Z  0041de40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00410000.cpp  ?rfind@WStr_s0041dfc0@@QAEH_WI@Z  0041dfc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?clearDtors@TransformVec_s0041e090@@QAEXXZ  0041e090  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?FUN_0041e0d0@D_0041e0d0@@QAEHH@Z  0041e0d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00410000.cpp  ?resize@TransformVec_s0041e090@@QAEXI@Z  0041e3b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

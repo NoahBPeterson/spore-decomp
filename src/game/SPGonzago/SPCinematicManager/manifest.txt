@@ -50,3 +50,4 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?AssignComposition@IMEServerWin32_s00849f70@@QAE_NPB_WH@Z  0084aab0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?DoDestroyValues@WStringVector_s00849f70@@QAEXPAUWString_s00849f70@@0@Z  0084aad0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FillWStrings@@YAXPAUWString_s00849f70@@0PBU1@@Z  0084ab10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?rfind@WStr_s0041dfc0@@QAEH_WI@Z  0041dfc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

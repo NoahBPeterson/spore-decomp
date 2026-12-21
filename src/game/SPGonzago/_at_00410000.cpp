@@ -364,21 +364,6 @@ struct WStr_s0041dfc0 {
 };
 const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_t c);     // 0x00423890
 
-// @ 0x0041dfc0
-int WStr_s0041dfc0::rfind(wchar_t c, uint32_t pos)
-{
-    uint32_t n = mEnd - mBegin;
-    if (n) {
-        uint32_t last = n - 1;
-        const uint32_t* m = (pos < last) ? &pos : &last;
-        const wchar_t* p = mBegin + (*m + 1);
-        const wchar_t* res = FindLast(p, mBegin, c);
-        if (res != mBegin)
-            return (res - 1) - mBegin;
-    }
-    return -1;
-}
-
 // Stack-frame filler: the original frames reserve slots for locals of inlined helpers whose
 // code was optimized away even at /Od; an unused local in an inlined helper reproduces them.
 template <int N> inline void ScratchSlots_s0041dd90() { uint32_t slots[N]; }
