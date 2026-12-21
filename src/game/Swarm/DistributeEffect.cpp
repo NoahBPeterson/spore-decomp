@@ -5734,38 +5734,109 @@ static void AssignMapRef(cIMap_s00a8c850*& slot, cIEffectsManager_s00a8c850* mgr
   if (old) old->Release();
 }
 
+// The distribute effect as a real class: an interface, the counted base (vtable 0x013ef094), two streamer interfaces
+// and the description with its index, then members that construct themselves (two transforms, the altitude range,
+// the vectors, the subdivision vectors).
+struct EffVec3_00a8c850 { float x, y, z; };
+extern EffVec3_00a8c850 gEffOrigin_00a8c850;        // 0x0167827c
+extern EffVec3_00a8c850 gEffSubdivScale_00a8c850;   // 0x01678230
+struct EffMatrix_00a8c850 {
+    float m[9];
+    EffMatrix_00a8c850(const EffMatrix_00a8c850& other);   // 0x0041cb40
+};
+extern EffMatrix_00a8c850 gEffIdentity_00a8c850;    // 0x01678328
+struct EffVector3_00a8c850 {
+    float x, y, z;
+    EffVector3_00a8c850(const EffVec3_00a8c850& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct EffTransform_00a8c850 {              // 0x38 bytes
+    uint16_t mFlags;
+    uint16_t mModCount;
+    EffVector3_00a8c850 mOffset;
+    float mScale;
+    EffMatrix_00a8c850 mRotation;
+    EffTransform_00a8c850() : mFlags(0), mModCount(0), mOffset(gEffOrigin_00a8c850), mScale(1.0f), mRotation(gEffIdentity_00a8c850) {}
+};
+struct EffVector_00a8c850 {                 // 0x14 bytes
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    EffVector_00a8c850() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct EffRange_00a8c850 {
+    float mMin, mMax;
+    EffRange_00a8c850() : mMin(-10000.0f), mMax(10000.0f) {}
+};
+struct EffTail_00a8c850 {
+    float mScale;                      // +0x18c
+    int mCount;                        // +0x190
+    EffTail_00a8c850() : mScale(1.0f), mCount(0) {}
+};
+struct __declspec(novtable) EffIface_00a8c850 { virtual void a0(); };
+struct EffRefCount_00a8c850 {
+    virtual void c0();
+    int mnRefCount;                    // +0x08
+    EffRefCount_00a8c850() : mnRefCount(0) {}
+};
+struct EffTextureStreamer_00a8c850 { virtual void s0(); };
+struct EffModelStreamer_00a8c850 { virtual void t0(); };
+struct __declspec(novtable) EffBase_00a8c850 : EffIface_00a8c850, EffRefCount_00a8c850, EffTextureStreamer_00a8c850, EffModelStreamer_00a8c850 {
+    void* mDesc;                       // +0x14
+    int mCollectionIndex;              // +0x18
+    EffBase_00a8c850(void* desc, int index) : mDesc(desc), mCollectionIndex(index) {}
+};
+struct Effect_00a8c850 : EffBase_00a8c850 {
+    void* mWorld;                      // +0x1c
+    void* mGlobalParams;               // +0x20
+    void* mChildParams;                // +0x24
+    uint32_t mFlags;                   // +0x28
+    EffTransform_00a8c850 mSourceTransform;  // +0x2c
+    EffTransform_00a8c850 mRigidTransform;   // +0x64
+    int mRenderCount;                  // +0x9c
+    EffRange_00a8c850 mAltitudeRange;        // +0xa0
+    EffVector_00a8c850 mRenderSamples;       // +0xa8
+    EffVector_00a8c850 mSamples;             // +0xbc
+    uint32_t mSampleCount;             // +0xd0
+    uint32_t mFieldD4;                 // +0xd4
+    EffVector_00a8c850 mSubD;                // +0xd8
+    int mFieldEC;                      // +0xec
+    int mMapIdA;                       // +0xf0
+    int mMapIdB;                       // +0xf4
+    bool mByteF8;                      // +0xf8
+    uint32_t mFieldFC;
+    EffVector3_00a8c850 mSubdivOffset;       // +0x100
+    EffVector3_00a8c850 mSubdivScale;        // +0x10c
+    void* mSubdivOwner;                // +0x118
+    EffVector_00a8c850 mSubC;                // +0x11c
+    EffVector_00a8c850 mVec130;              // +0x130
+    EffVector_00a8c850 mVec144;              // +0x144
+    uint32_t mField158;                // +0x158
+    void* mEmitMap;                    // +0x15c
+    void* mColorMap;                   // +0x160
+    void* mPinMap;                     // +0x164
+    int mField168;                     // +0x168
+    uint32_t mField16c;
+    float mWeight0, mWeight1, mWeight2, mWeight3, mWeight4, mWeight5, mWeight6;   // +0x170
+    EffTail_00a8c850 mTail;                  // +0x18c
+    int mField194;                     // +0x194
+    uint32_t mField198;
+    EffVector_00a8c850 mVec19c;              // +0x19c
+    Effect_00a8c850(void* desc, int index);
+    virtual void a0();
+    virtual void c0();
+    virtual void s0();
+    virtual void t0();
+};
+
 // @ 0x00a8c850
-cDistributeEffect_s00a8c850::cDistributeEffect_s00a8c850(void* desc, int index)
+Effect_00a8c850::Effect_00a8c850(void* desc, int index)
+    : EffBase_00a8c850(desc, index), mWorld(0), mGlobalParams(0), mChildParams(0), mFlags(0), mRenderCount(0),
+      mSampleCount(0), mFieldD4(0), mFieldEC(-1), mMapIdA(-1), mMapIdB(-1), mByteF8(false), mSubdivOffset(gEffOrigin_00a8c850),
+      mSubdivScale(gEffSubdivScale_00a8c850), mSubdivOwner(0), mField158(0), mEmitMap(0), mColorMap(0), mPinMap(0),
+      mField168(0), mWeight0(1.0f), mWeight1(1.0f), mWeight2(1.0f), mWeight3(1.0f),
+      mWeight4(1.0f), mWeight5(1.0f), mWeight6(1.0f), mField194(1)
 {
-  mVtblRefCount = (int)g_13ef094; mRefCount = 0;
-  mVtblTextureStreamer = (int)g_140b5a0; mVtblModelStreamer = (int)g_140b5a0;
-  mDesc = desc; mCollectionIndex = index;
-  mVtblIComponent = (int)g_1458308; mVtblRefCount = (int)g_1458304;
-  mVtblTextureStreamer = (int)g_1458300; mVtblModelStreamer = (int)g_14582fc;
-  mWorld = 0; mGlobalParams = 0; mChildParams = 0; mFlags = 0;
-  mSourceTransform.mFlags = 0; mSourceTransform.mModCount = 0;
-  mSourceTransform.mOffset.x = kVector3Zero.x; mSourceTransform.mOffset.y = kVector3Zero.y; mSourceTransform.mOffset.z = kVector3Zero.z;
-  mSourceTransform.mScale = kRealOne; mSourceTransform.mRotation.Assign(&kMatrix3Identity);
-  mRigidTransform.mFlags = 0; mRigidTransform.mModCount = 0;
-  mRigidTransform.mOffset.x = kVector3Zero.x; mRigidTransform.mOffset.y = kVector3Zero.y; mRigidTransform.mOffset.z = kVector3Zero.z;
-  mRigidTransform.mScale = kRealOne; mRigidTransform.mRotation.Assign(&kMatrix3Identity);
-  mRenderCount = 0; mParamAltitudeRange.x = kAltitudeMin;
-  mRenderSamples.mpBegin = 0; mRenderSamples.mpEnd = 0; mRenderSamples.mpCapacity = 0;
-  mParamAltitudeRange.y = kAltitudeMax;
-  mSamples.mpBegin = 0; mSamples.mpEnd = 0; mSamples.mpCapacity = 0;
-  mSampleCount = 0; mFieldD4 = 0;
-  mSubD.mpBegin = 0; mSubD.mpEnd = 0; mSubD.mpCap = 0;
-  mByteF8 = 0; mFieldEC = 0xffffffff; mMapIdA = 0xffffffff; mMapIdB = 0xffffffff;
-  mSubdivOffset.x = kVector3Zero.x; mSubdivOffset.y = kVector3Zero.y; mSubdivOffset.z = kVector3Zero.z;
-  mSubdivScale.x = kSubdivScaleInit.x; mSubdivScale.y = kSubdivScaleInit.y; mSubdivScale.z = kSubdivScaleInit.z;
-  mSubdivOwner = 0; mSubC.mpBegin = 0; mSubC.mpEnd = 0; mSubC.mpCap = 0;
-  mVec130.mpBegin = 0; mVec130.mpEnd = 0; mVec130.mpCapacity = 0;
-  mVec144.mpBegin = 0; mVec144.mpEnd = 0; mVec144.mpCapacity = 0;
-  mField158 = 0; mEmitMap = 0; mColorMap = 0; mPinMap = 0; mField168 = 0;
-  float one = kRealOne;
-  mField170[0] = one; mField170[1] = one; mField170[2] = one; mField170[3] = one;
-  mField170[4] = one; mField170[5] = one; mField170[6] = one; mField170[7] = one;
-  mField190 = 0; mField194 = 1; mVec19c.mpBegin = 0; mVec19c.mpEnd = 0; mVec19c.mpCapacity = 0;
 }
 
 // @ 0x00a8d090
