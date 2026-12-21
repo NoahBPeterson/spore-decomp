@@ -113,15 +113,6 @@ void FUN_0135e000() {
     g_01580f84 = t;
 }
 
-// @ 0x01361ef0
-void FUN_01361ef0() {
-    g_01581d40 = T("mpSource", 0x4473680u, 0xc, fn_00692ca0, fn_00aca060, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, (fp)0xac8050);
-    g_01581d7c = T("mpTarget", 0x4473681u, 0x10, fn_00692ca0, fn_00ae9e00, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
-    g_01581db8 = T("mCommFileID", 0x4473682u, 0x14, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01581df4 = T("mCommGroupID", 0x4473683u, 0x18, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01581e30 = T("mPosition", 0x44dd929u, 0x1c, fn_00692ca0, fn_00b6e3a0, fn_00ac88c0, fn_006930f0, fn_00695010, fn_00b1fbf0, fn_00acbba0);
-}
-
 // @ 0x013621a0
 void FUN_013621a0() {
     g_01581f50 = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
@@ -143,3 +134,104 @@ void FUN_01364240() {
     g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, fn_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
     g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
 }
+
+// ---------------------------------------------------------------------------
+// 0x01361ef0: dynamic initializer of a serializer attribute table (5 Simulator::Attribute records, 0x3c bytes each, at 0x01581d40).
+// Each record is built in one reused stack temporary and copied into the table. Row data read off the retail initializer.
+// ---------------------------------------------------------------------------
+namespace attr_01361ef0 {
+namespace eastl { struct string8; }
+typedef eastl::string8 string8;
+typedef unsigned int uint32_t;
+namespace Simulator {
+class ISerializerReadStream;
+class ISerializerWriteStream;
+struct Attribute;
+typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
+typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef bool  (*ValidateFunction_t)();
+typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute*);
+typedef void  (*SetDefaultFunction_t)(Attribute*);
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
+struct Attribute
+{
+    // Member attribute: offset is relative to the current object.
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+              SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;   // not initialized
+    /* 10h */ int field_10;   // not initialized
+    /* 14h */ int field_14;   // not initialized
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+// The callbacks are outside this slice and are declared by address. A template marks one address shared by the
+// instances of several attribute types (folded by the linker).
+bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810
+bool Read_00aca060(ISerializerReadStream* pStream, void* pData);   // 0x00aca060
+bool Read_00ae9e00(ISerializerReadStream* pStream, void* pData);   // 0x00ae9e00
+bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);   // 0x00b6e3a0
+bool Write_00572840(ISerializerWriteStream* pStream, void* pData);   // 0x00572840
+bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88c0
+template<int kType> bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);   // 0x00bca960 (2 instances folded by the linker)
+void ReadText_00692ff0(const string8& text, void* pData);   // 0x00692ff0
+void ReadText_006930f0(const string8& text, void* pData);   // 0x006930f0
+template<int kType> void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0 (2 instances folded by the linker)
+template<int kType> void WriteText_00692fb0(char* pBuffer, void* pData);   // 0x00692fb0 (2 instances folded by the linker)
+void WriteText_00694ee0(char* pBuffer, void* pData);   // 0x00694ee0
+void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
+template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0 (2 instances folded by the linker)
+template<int kType> bool Validate_00b6f550();   // 0x00b6f550 (2 instances folded by the linker)
+bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
+template<int kType> bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050 (2 instances folded by the linker)
+bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
+struct AttrSlot { uint32_t d[15]; };
+extern AttrSlot CivComm_sAttributes[5];   // 0x01581d40
+// One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
+#define ATTR_TYPE_0 Read_00aca060, Write_00bca960<0>, ReadText_00c2e4e0<0>, WriteText_00692fb0<0>, Validate_00b6f550<0>, ToXml_00ac8050<0>
+#define ATTR_TYPE_1 Read_00ae9e00, Write_00bca960<1>, ReadText_00c2e4e0<1>, WriteText_00692fb0<1>, Validate_00b6f550<1>, ToXml_00ac8050<1>
+#define ATTR_TYPE_2 Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0<0>, ToXml_0057cde0
+#define ATTR_TYPE_3 Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0<1>, ToXml_00acbba0
+#define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
+
+// @ 0x01361ef0
+void InitCivCommAttributes()
+{
+    ADD_TO(CivComm_sAttributes, 0, "mpSource", 0x04473680, 0xc, ATTR_TYPE_0)
+    ADD_TO(CivComm_sAttributes, 1, "mpTarget", 0x04473681, 0x10, ATTR_TYPE_1)
+    ADD_TO(CivComm_sAttributes, 2, "mCommFileID", 0x04473682, 0x14, ATTR_TYPE_2)
+    ADD_TO(CivComm_sAttributes, 3, "mCommGroupID", 0x04473683, 0x18, ATTR_TYPE_2)
+    ADD_TO(CivComm_sAttributes, 4, "mPosition", 0x044dd929, 0x1c, ATTR_TYPE_3)
+}
+}
+}  // namespace attr_01361ef0
