@@ -19,7 +19,6 @@
 00a65a90  0  migrate: byte-exact in match/slices/s00a65a90/s00a65a90.cpp, not yet in src/game: check unavailable
 00a665e0  0  migrate: byte-exact in match/slices/s00a665e0/s00a665e0.cpp, not yet in src/game: check unavailable
 00a674d0  0  migrate: byte-exact in match/slices/s00a674d0/s00a674d0.cpp, not yet in src/game: check unavailable
-00a68880  0  migrate: byte-exact in match/slices/s00a68880/s00a68880.cpp, not yet in src/game: check unavailable
 00a68fe0  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: stand-in class name changes the manifest symbol
 00a69070  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable
 00a690d0  0  migrate: byte-exact in match/slices/s00a68140/s00a68140.cpp, not yet in src/game: check unavailable

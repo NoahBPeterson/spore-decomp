@@ -2570,8 +2570,6 @@ void FUN_00a674d0() { RW_0xa672e0(); }
 
 // ---- slice s00a68880 ----------------------------------------------------
 extern void RW_a687f0();
-// @ 0x00a68880
-void FUN_00a68880() { RW_a687f0(); }
 
 // ---- slice s00a68140 ----------------------------------------------------
 class RefObj { public: virtual void ScalarDtor(int flag); int mnRefCount; };

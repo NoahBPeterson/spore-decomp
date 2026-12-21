@@ -6,6 +6,12 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "vector_copy.h"
+#include "assign_vector_range.h"
+#include "eastl/memory.h"
 struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
     void* GetCaptured();  // 0x006c10e0
 };
@@ -1445,6 +1451,13 @@ NOINLINE InputHashtable::~InputHashtable()
         }
     }
 }
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a68880 ----------------------------------------------------
+extern void RW_a687f0();
+
+// @ 0x00a68880
+void FUN_00a68880() { RW_a687f0(); }
 
 // @ 0x00a68890
 NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
