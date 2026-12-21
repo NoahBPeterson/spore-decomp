@@ -102,6 +102,7 @@ struct State {
     int    mAnim0;           // +0x1b0
     int    mAnim1;           // +0x1b4
 };
+#pragma pack(push, 1)
 struct PState {
     int    mField0;          // +0x00
     int    mMode;            // +0x04
@@ -110,6 +111,7 @@ struct PState {
     char   _p010[0x2d - 0x10];
     int    mField2d;         // +0x2d
 };
+#pragma pack(pop)
 struct Holder {
     char   _p000[8];
     Stimuli mStimuli;        // +0x008
@@ -639,10 +641,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
         if (((ThisStub*)(&self->mpB4C->mStimuli))->FUN_00bc96a0(0x4000000, 0)) {
             void* av = ((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar();
             pcVar3 = (cSPCreatureBase*)av;
-            if (av == 0)
-                pfVar6 = 0;
-            else
-                pfVar6 = &((cSPCreatureBase*)av)->mLocomotive;
+            pfVar6 = av ? &((cSPCreatureBase*)av)->mLocomotive : 0;
             void* av2 = ((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar();
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
             stimuli->mField04 = val;
@@ -655,12 +654,11 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
             float thr = g_147bc88;
             void* iv = SP::SpeciesRelationshipManager();
             if (iv != 0) {
-                void* u = ((ThisStub*)((void*)self))->FUN_00c0bc00();
-                int r = ((Goal*)(iv))->Resolve(u, (void*)self, (void*)pcVar3);
+                int r = ((Goal*)(iv))->Resolve(((ThisStub*)((void*)self))->FUN_00c0bc00(), (void*)self, (void*)pcVar3);
                 if (r == 4 || r == 6)
                     thr = g_1470f1c;
             }
-            float res = ComputeBodyDistance(pfVar6, &self->mLoco, 1);
+            float res = ComputeBodyDistance(pfVar6, self ? &self->mLoco : 0, 1);
             if (res < thr)
                 return 1.0f;
         }
