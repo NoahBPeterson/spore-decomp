@@ -700,58 +700,6 @@ int cSPSpaceTrading::ModifyTrade(bool bBuy, bool bProposal, cSpaceInventoryItem*
 }
 
 // ===========================================================================
-// 0x0103bc40  rare-map emplace (lower_bound + insert)
-// ===========================================================================
-// @ 0x0103bc40
-struct RBInsertResult { void* mpNode; uint8_t mbInserted; };
-void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
-{
-    RBNode* anchor = &tree->mAnchor;
-    RBNode* parent = anchor;
-    bool less = true;
-    RBNode* node = tree->mAnchor.mpNodeParent;
-    if (node != 0) {
-        do {
-            parent = node;
-            less = key->mKey.instance < node->mKey.instance;
-            if (key->mKey.instance == node->mKey.instance) {
-                less = key->mKey.group < node->mKey.group;
-                if (key->mKey.group == node->mKey.group)
-                    less = key->mKey.type < node->mKey.type;
-            }
-            node = less ? node->mpNodeLeft : node->mpNodeRight;
-        } while (node != 0);
-    }
-    RBNode* found = parent;
-    if (less) {
-        if (parent == tree->mAnchor.mpNodeLeft) {
-            RBNode* inserted = 0;
-            FUN_0103b590(tree, &inserted, parent, key, 0);
-            pOut->mpNode = inserted;
-            pOut->mbInserted = 1;
-            return (void**)pOut;
-        }
-        found = (RBNode*)RBTreeDecrement(parent);
-    }
-    bool before = found->mKey.instance < key->mKey.instance;
-    if (found->mKey.instance == key->mKey.instance) {
-        before = found->mKey.group < key->mKey.group;
-        if (found->mKey.group == key->mKey.group)
-            before = found->mKey.type < key->mKey.type;
-    }
-    if (before) {
-        RBNode* inserted = 0;
-        FUN_0103b590(tree, &inserted, parent, key, 0);
-        pOut->mpNode = inserted;
-        pOut->mbInserted = 1;
-        return (void**)pOut;
-    }
-    pOut->mpNode = found;
-    pOut->mbInserted = 0;
-    return (void**)pOut;
-}
-
-// ===========================================================================
 // 0x0103bd10  eastl::partition over AutoRefCount elements
 // ===========================================================================
 // @ 0x0103bd10
@@ -981,3 +929,85 @@ void FUN_0103c2c0(vector<float>* list, int streamObj)
     }
     (*(ObjV20**)*(void**)streamObj)->v7();
 }
+
+// ---------------------------------------------------------------------------
+// 0x0103bc40: the same code as 0x008d7220 (EA::ResourceMan's record tree), for the map used here.
+// ---------------------------------------------------------------------------
+namespace port_0103bc40 {
+typedef unsigned int uint32_t;
+// EA::ResourceMan::Key
+struct ResourceKey
+{
+    uint32_t mInstance;   // +0x00
+    uint32_t mType;       // +0x04
+    uint32_t mGroup;      // +0x08
+};
+inline bool KeyLess(const ResourceKey& a, const ResourceKey& b)
+{
+    if (a.mInstance != b.mInstance)
+        return a.mInstance < b.mInstance;
+    if (a.mGroup != b.mGroup)
+        return a.mGroup < b.mGroup;
+    return a.mType < b.mType;
+}
+struct TreeNode {
+    TreeNode* mpRight;    // +0x00
+    TreeNode* mpLeft;     // +0x04
+    TreeNode* mpParent;   // +0x08
+    int mnColor;          // +0x0c
+};
+struct KeyNode : TreeNode {
+    ResourceKey mKey;     // +0x10
+};
+struct KeyIterator {
+    TreeNode* mpNode;
+    KeyIterator() {}
+    explicit KeyIterator(TreeNode* node) : mpNode(node) {}
+    KeyIterator(const KeyIterator& other) : mpNode(other.mpNode) {}
+};
+struct InsertResult {
+    KeyIterator first;
+    bool second;
+    InsertResult(const KeyIterator& position, const bool& inserted) : first(position), second(inserted) {}
+};
+TreeNode* TreeDecrement(const TreeNode* node);   // 0x009215c0
+struct UniqueTag {};
+// eastl::rbtree keyed by a resource key (the map's value follows the key in each node).
+struct KeyTree {
+    int mCompare;         // +0x00
+    TreeNode mAnchor;     // +0x04
+    static inline bool Less(const ResourceKey& a, const ResourceKey& b) { return KeyLess(a, b); }
+    KeyIterator DoInsertValueImpl(TreeNode* parent, const ResourceKey& value, bool forceToLeft);   // 0x0103b590
+    InsertResult DoInsertValue(const ResourceKey& value, UniqueTag);
+};
+
+// @ 0x0103bc40
+InsertResult KeyTree::DoInsertValue(const ResourceKey& value, UniqueTag)
+{
+    TreeNode* current = mAnchor.mpParent;
+    TreeNode* lowerBound = &mAnchor;
+    bool valueLess = true;
+    while (current) {
+        valueLess = Less(value, static_cast<KeyNode*>(current)->mKey);
+        lowerBound = current;
+        if (valueLess)
+            current = current->mpLeft;
+        else
+            current = current->mpRight;
+    }
+    TreeNode* const parent = lowerBound;
+    if (valueLess) {
+        if (lowerBound != mAnchor.mpLeft)
+            lowerBound = TreeDecrement(lowerBound);
+        else {
+            const KeyIterator position(DoInsertValueImpl(lowerBound, value, false));
+            return InsertResult(position, true);
+        }
+    }
+    if (Less(static_cast<KeyNode*>(lowerBound)->mKey, value)) {
+        const KeyIterator position(DoInsertValueImpl(parent, value, false));
+        return InsertResult(position, true);
+    }
+    return InsertResult(KeyIterator(lowerBound), false);
+}
+}  // namespace port_0103bc40
