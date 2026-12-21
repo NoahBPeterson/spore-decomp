@@ -22,31 +22,53 @@ extern "C" System* g_system;      // 0x016e61a8
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strHighpass[] = "Highpass Filter State";  // 0x014ce814
 
+#include "sse_helpers.h"
+extern "C" void __cdecl _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x01156a60
-namespace  {
+namespace {
+struct HighpassState_01156a60 {
+    int mnField00;
+    int mnOrder;                     // +0x04
+    char mPad08[0x10];
+    unsigned short mnQuality;        // +0x18
+    unsigned char mbActive;          // +0x1a
+    char mPad1b[0x3d];
+};
+struct MixVoice_01156a60 {
+    char mPad00[0x40];
+    void* mFilters[6];               // +0x40
+    HighpassState_01156a60* mpHighpass;     // +0x58
+};
+struct SystemRate_01156a60 {
+    char mPad00[0xc0];
+    float mfSampleRate;              // +0xc0
+};
+struct HighpassParams_01156a60 {
+    int mnCutoff;
+    int mnSampleRate;
+};
 void MIX_sethighpass(int voice, int cutoff)
 {
-    char* v = (char*)g_mixvoices + voice * 0x5c;
+    MixVoice_01156a60* const mixVoice = &((MixVoice_01156a60*)g_mixvoices)[voice];
     if (cutoff > 0) {
-        if (*(void**)(v + 0x58) == 0) {
-            char* st = (char*)g_system->Alloc(0x58, g_strHighpass, 0x10, 0);
-            *(void**)(v + 0x58) = st;
-            *(u32*)(st + 4) = 0;
-            *(u16*)(st + 0x18) = 0x50;
-            st[0x1a] = 0;
-            Snd::FUN_01168580((Snd::Resampler*)st);
-            rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)*(void**)(v + 0x58));
+        if (!mixVoice->mpHighpass) {
+            mixVoice->mpHighpass = (HighpassState_01156a60*)g_system->Alloc(sizeof(HighpassState_01156a60), g_strHighpass, 0x10, 0);
+            mixVoice->mpHighpass->mnOrder = 0;
+            mixVoice->mpHighpass->mnQuality = 0x50;
+            mixVoice->mpHighpass->mbActive = 0;
+            Snd::FUN_01168580((Snd::Resampler*)mixVoice->mpHighpass);
+            rw::audio::core::MpegList_Insert(mixVoice->mFilters, (rw::audio::core::MpegListNode*)mixVoice->mpHighpass);
         }
-        int params[2];
-        params[0] = cutoff << 8;
-        params[1] = (int)(*(float*)((char*)g_system + 0xc0)) << 8;
-        Snd::FUN_011685b0((Snd::Resampler*)*(void**)(v + 0x58), params);
-        return;
-    }
-    if (*(void**)(v + 0x58) != 0) {
-        FUN_01159710(v + 0x40, *(void**)(v + 0x58));
-        g_system->Free(*(void**)(v + 0x58), 0);
-        *(void**)(v + 0x58) = 0;
+        HighpassParams_01156a60 params;
+        params.mnCutoff = cutoff << 8;
+        params.mnSampleRate = SseRoundToInt(((SystemRate_01156a60*)g_system)->mfSampleRate) << 8;
+        _ReadWriteBarrier();   // the parameters are stored before the state is read
+        Snd::FUN_011685b0((Snd::Resampler*)mixVoice->mpHighpass, &params.mnCutoff);
+    } else if (mixVoice->mpHighpass) {
+        FUN_01159710(mixVoice->mFilters, mixVoice->mpHighpass);
+        g_system->Free(mixVoice->mpHighpass, 0);
+        mixVoice->mpHighpass = 0;
     }
 }
 }  // namespace 
