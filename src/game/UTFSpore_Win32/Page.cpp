@@ -21,6 +21,16 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/Allocator/ICoreAllocator.h"
+#include <wchar.h>
+#include <wctype.h>
+#include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/Text/LineLayout.h"
+#include <math.h>
+#include "EA/Text/AnalysisInfo.h"
+#include "EA/Text/GlyphLayoutInfo.h"
+#include "EA/Text/GlyphInfo.h"
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     int LookupStyle();  // 0x008e24a0
@@ -2211,6 +2221,49 @@ struct DocumentNode_s008edc90 {
     int mVtbl;                            // +0x00
     char CheckFlag(char flag);            // 0x008e29e0
 };
+
+// Declarations the functions below use (from _at_008e0000.cpp).
+struct C_008e2810 { int FUN_008e2810(); };
+
+struct C_008e8650 { int FUN_008e8650(); };
+
+struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };
+
+struct C_008fbe00 { void FUN_008fbe00(unsigned int); };
+
+// @ 0x008edc30
+extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int v_l1104[276];
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 60) == (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 36));
+        t1007 = (int)((C_008e2810*)(t1003))->FUN_008e2810();
+        t1008 = (int)(t1007);
+        if (t1008 != (int)0) {
+            t1009 = (int)((int)&v_l1104);
+            ((C_008fbe00*)(t1009))->FUN_008fbe00((unsigned int)(t1002));
+            t1013 = (int)((int)&v_l1104);
+            t1014 = (int)(t1002);
+            *(int*)((char*)(t1002) + 64) = (int)((int)0);
+            *(int*)((char*)(t1002) + 616) = (int)((int)0);
+            t1017 = (int)((C_008ecfa0*)(t1014))->FUN_008ecfa0((unsigned int)(t1008), (unsigned int)(t1013), (unsigned int)((int)1));
+            t1018 = (int)((int)&v_l1104);
+            *(int*)((char*)(t1002) + 60) = (int)(t1017);
+            t1007 = (int)((C_008e8650*)(t1018))->FUN_008e8650();
+        }
+    }
+    return;
+}
 
 // @ 0x008edc90
 void PageView_s008edc90::SetDocument(void* document)
