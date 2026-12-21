@@ -47,6 +47,7 @@ using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
+#include "types.h"
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
@@ -823,6 +824,37 @@ QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Ali
 template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(QuaternionTemplate<float, 0>*,
                                                                           const Matrix33Template<float, 0>*, float);
 } } }  // namespace rw::math::fpu
+
+// Declarations the functions below use (from _at_004c0410_b.cpp).
+// @ 0x4c1920
+              // @ 0x4c1b80
+
+  // @ 0x939950
+
+struct Rec24 { uint32_t key; uint32_t rest[5]; };
+
+struct KeyLess24 {
+    inline bool operator()(const Rec24& a, const uint32_t& b) const { return a.key < b; }
+};
+
+// @ 0x004c0600
+extern "C" uint32_t* FUN_004c0600(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...) {
+    // eastl::lower_bound over 0x18-byte records keyed by their first dword
+    int d = (int)((Rec24*)end - (Rec24*)begin);
+    while (d > 0) {
+        Rec24* i = (Rec24*)begin;
+        int d2 = d >> 1;
+        KeyLess24 compare;
+        i += d2;
+        if (compare(*i, *key)) {
+            begin = (uint32_t*)++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return begin;
+}
 
 // @ 0x004c09e0
 BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
