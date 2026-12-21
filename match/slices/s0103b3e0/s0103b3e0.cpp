@@ -725,31 +725,6 @@ int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
 // ===========================================================================
 void FUN_0103b290(int* a, int b, int c);
 void FUN_0103b640(int* first, int* last, int extra);
-// @ 0x0103bd90
-void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
-{
-    FUN_0103b640(first, mid, (int)cmp);
-    for (int* it = mid; it < last; ++it) {
-        if (cmp(*it, *first) != 0) {
-            int* value = (int*)*it;
-            if (value != 0)
-                ((ObjV04*)value)->v1((int)cmp);
-            int* firstVal = (int*)*first;
-            if (firstVal != value) {
-                if (firstVal != 0)
-                    ((ObjV04*)firstVal)->v1((int)cmp);
-                *it = (int)firstVal;
-                if (value != 0)
-                    ((ObjV04*)value)->v2();
-            }
-            FUN_0103b1b0(first, 0, (int)(mid - first), 0);
-            if (value != 0)
-                ((ObjV04*)value)->v2();
-        }
-    }
-    for (int n = (int)(mid - first); (n & 0xfffffffc) > 4; n -= 4, --mid)
-        FUN_0103b290(first, (int)mid, (int)cmp);
-}
 
 // ===========================================================================
 // 0x0103be80  eastl::uninitialized_copy over 0x24-byte entries
@@ -1011,3 +986,55 @@ InsertResult KeyTree::DoInsertValue(const ResourceKey& value, UniqueTag)
     return InsertResult(KeyIterator(lowerBound), false);
 }
 }  // namespace port_0103bc40
+
+// ---------------------------------------------------------------------------
+// 0x0103bd90: the same code as 0x00e25df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0103bd90 {
+namespace port_00e25df0 {
+struct Object { virtual void vfn00(); virtual int AddRef(); virtual int Release(); };   // AddRef and Release are slots 1 and 2 here
+// eastl::intrusive_ptr
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(Object* pObject)
+    {
+        if (pObject != mpObject) {
+            Object* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Object*() const { return mpObject; }
+};
+typedef int (__cdecl *Compare)(Object* a, Object* b);
+void __cdecl MakeHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                       // 0x0103b640
+void __cdecl AdjustHeap(RefPtr* pFirst, int nTop, int nSize, int nPosition, RefPtr value, Compare compare);  // 0x0103b1b0
+void __cdecl PopHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                        // 0x0103b290
+static inline void SortHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap(pFirst, pLast, compare);
+}
+
+// @ 0x0103bd90
+void __cdecl PartialSort(RefPtr* pFirst, RefPtr* pMiddle, RefPtr* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (RefPtr* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            RefPtr temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}
+}  // namespace port_0103bd90

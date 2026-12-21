@@ -2,3 +2,4 @@
 slices/s0103b3e0/s0103b3e0.cpp  ?random_shuffle@@YAXPAUResourceKey@@0PAURandomLinearCongruential@@@Z  0103b3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0103b3e0/s0103b3e0.cpp  ?FUN_0103be80@@YAPAUEntry24@@PAU1@00@Z  0103be80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0103b3e0/s0103b3e0.cpp  ?DoInsertValue@KeyTree@port_0103bc40@@QAE?AUInsertResult@2@ABUResourceKey@2@UUniqueTag@2@@Z  0103bc40  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
+slices/s0103b3e0/s0103b3e0.cpp  ?PartialSort@port_00e25df0@port_0103bd90@@YAXPAURefPtr@12@00P6AHPAUObject@12@1@Z@Z  0103bd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
