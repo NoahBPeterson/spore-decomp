@@ -1,1 +1,0 @@
-0135e000 314 property-descriptor dynamic initializer; complete, cl hoists a different constant set into ebp/ebx (immediate layout diff only) flags /O2 /MD /Gy /EHsc /TP difftest PASS 100%

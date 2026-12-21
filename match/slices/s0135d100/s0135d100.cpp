@@ -84,35 +84,6 @@ void FUN_0135db90() {
     g_0157f4ac = T("mbMatingAllowed", 0x68c86b2u, 0x3a3, fn_00692ca0, fn_00ac8750, fn_00ac8780, fn_00693090, fn_00694fa0, fn_00b1fbf0, fn_0057ce00);
 }
 
-// @ 0x0135e000
-void FUN_0135e000() {
-    T t;
-    t.name = "mID"; t.hash = 0x58b5360u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0;
-    g_01580de0 = t;
-    t.name = "mState"; t.hash = 0x58b5361u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x4;
-    g_01580e1c = t;
-    t.name = "mFrequency"; t.hash = 0x58b5362u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x8;
-    g_01580e58 = t;
-    t.name = "mCheckTime"; t.hash = 0x58b5363u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0xc;
-    g_01580e94 = t;
-    t.name = "mFoodRequired"; t.hash = 0x58b5364u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00692ff0; t.f[4]=fn_00694ee0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057cde0; t.off=0x10;
-    g_01580ed0 = t;
-    t.name = "mFoodAccumulated"; t.hash = 0x58b5365u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
-    g_01580f0c = t;
-    t.name = "mbCheck"; t.hash = 0x58b5366u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ac8750; t.f[2]=fn_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
-    g_01580f48 = t;
-    t.name = "mWorkers"; t.hash = 0x58b536fu; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=fn_00b6f860; t.f[6]=fn_00c6c390; t.off=0x1c;
-    g_01580f84 = t;
-}
-
 // @ 0x013621a0
 void FUN_013621a0() {
     g_01581f50 = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
@@ -333,3 +304,113 @@ void InitAttributes_01364240()
 }
 }
 }  // namespace attr_01364240
+
+// ---------------------------------------------------------------------------
+// 0x0135e000: dynamic initializer of a serializer attribute table (8 Simulator::Attribute records, 0x3c bytes each, at 0x01580de0).
+// Each record is built in one reused stack temporary and copied into the table. Row data read off the retail initializer.
+// ---------------------------------------------------------------------------
+namespace attr_0135e000 {
+namespace eastl { struct string8; }
+typedef eastl::string8 string8;
+typedef unsigned int uint32_t;
+namespace Simulator {
+class ISerializerReadStream;
+class ISerializerWriteStream;
+struct Attribute;
+typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
+typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef bool  (*ValidateFunction_t)();
+typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute*);
+typedef void  (*SetDefaultFunction_t)(Attribute*);
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
+struct Attribute
+{
+    // Member attribute: offset is relative to the current object.
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+              SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;   // not initialized
+    /* 10h */ int field_10;   // not initialized
+    /* 14h */ int field_14;   // not initialized
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+// The callbacks are outside this slice and are declared by address. A template marks one address shared by the
+// instances of several attribute types (folded by the linker).
+template<int kType> bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810 (3 instances folded by the linker)
+bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
+bool Read_00ce26c0(ISerializerReadStream* pStream, void* pData);   // 0x00ce26c0
+template<int kType> bool Write_00572840(ISerializerWriteStream* pStream, void* pData);   // 0x00572840 (2 instances folded by the linker)
+bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);   // 0x00ac8780
+bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88f0
+bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);   // 0x00aca730
+void ReadText_00692ff0(const string8& text, void* pData);   // 0x00692ff0
+template<int kType> void ReadText_00693090(const string8& text, void* pData);   // 0x00693090 (2 instances folded by the linker)
+void ReadText_006930b0(const string8& text, void* pData);   // 0x006930b0
+void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0
+void WriteText_00692fb0(char* pBuffer, void* pData);   // 0x00692fb0
+void WriteText_00694ee0(char* pBuffer, void* pData);   // 0x00694ee0
+void WriteText_00694f00(char* pBuffer, void* pData);   // 0x00694f00
+void WriteText_00694fa0(char* pBuffer, void* pData);   // 0x00694fa0
+void WriteText_00694fc0(char* pBuffer, void* pData);   // 0x00694fc0
+template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0 (4 instances folded by the linker)
+bool Validate_00b6f860();   // 0x00b6f860
+bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
+bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
+bool ToXml_00675ca0(void* pData, const char* pName, int depth);   // 0x00675ca0
+bool ToXml_00acbb80(void* pData, const char* pName, int depth);   // 0x00acbb80
+bool ToXml_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
+struct AttrSlot { uint32_t d[15]; };
+extern AttrSlot sAttributes_01580de0[8];   // 0x01580de0
+// One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
+#define ATTR_TYPE_0 Read_00572810<0>, Write_00572840<0>, ReadText_00693090<0>, WriteText_00694f00, Validate_00b1fbf0<0>, ToXml_00675ca0
+#define ATTR_TYPE_1 Read_00572810<1>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0<1>, ToXml_00acbb80
+#define ATTR_TYPE_2 Read_00572810<2>, Write_00572840<1>, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0<2>, ToXml_0057cde0
+#define ATTR_TYPE_3 Read_00ac8750, Write_00ac8780, ReadText_00693090<1>, WriteText_00694fa0, Validate_00b1fbf0<3>, ToXml_0057ce00
+#define ATTR_TYPE_4 Read_00ce26c0, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
+#define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
+
+// @ 0x0135e000
+void InitAttributes_0135e000()
+{
+    ADD_TO(sAttributes_01580de0, 0, "mID", 0x058b5360, 0x0, ATTR_TYPE_0)
+    ADD_TO(sAttributes_01580de0, 1, "mState", 0x058b5361, 0x4, ATTR_TYPE_0)
+    ADD_TO(sAttributes_01580de0, 2, "mFrequency", 0x058b5362, 0x8, ATTR_TYPE_0)
+    ADD_TO(sAttributes_01580de0, 3, "mCheckTime", 0x058b5363, 0xc, ATTR_TYPE_1)
+    ADD_TO(sAttributes_01580de0, 4, "mFoodRequired", 0x058b5364, 0x10, ATTR_TYPE_2)
+    ADD_TO(sAttributes_01580de0, 5, "mFoodAccumulated", 0x058b5365, 0x14, ATTR_TYPE_1)
+    ADD_TO(sAttributes_01580de0, 6, "mbCheck", 0x058b5366, 0x18, ATTR_TYPE_3)
+    ADD_TO(sAttributes_01580de0, 7, "mWorkers", 0x058b536f, 0x1c, ATTR_TYPE_4)
+}
+}
+}  // namespace attr_0135e000
