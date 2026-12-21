@@ -2525,6 +2525,18 @@ void SP::cHerd_s00c6_a550::FindWateringHole()
 }
 }  // namespace SP
 
+// @ 0x00c6bd10
+void** __cdecl FUN_00c6bd10(void** first, void** last, char (__cdecl* pred)(void*))
+{
+    for (; first != last; ++first) {
+        if (pred(*first))
+            break;
+    }
+    if (first != last)
+        return SP::FUN_00c6ae70(first + 1, last, first, pred);
+    return first;
+}
+
 struct NestRef_c6bd60 { virtual void v0(); virtual void Release(); };
 struct NestNode_c6bd60 { NestNode_c6bd60* mpNext; NestNode_c6bd60* mpPrev; NestRef_c6bd60* mpRef; };
 struct NestList_c6bd60 { NestNode_c6bd60* mpNext; NestNode_c6bd60* mpPrev; char pad08[0x10]; NestNode_c6bd60* mpFree; };
@@ -2680,7 +2692,6 @@ namespace ContainerWriter {
 template bool WriteVector<List<Unwritten<Record<4> > > >(Writer*, const char*, const List<Unwritten<Record<4> > >::Vector*);
 }  // namespace ContainerWriter
 
-extern "C" void** __cdecl FUN_00c6bd10(void** first, void** last, int (*keep)(void*));  // 0x00c6bd10 remove_if
 extern "C" SP::cDataSerializerGeneric gHerdSerializerList;  // 0x01577bc8
 // @ 0x00c6c760
 bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
@@ -2690,7 +2701,7 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
     void* sink = writer->GetSink();
     EA::IO::WriteUint32(sink, &tag, 1, 0);
     bool ok = reinterpret_cast<SP::ThisStubs*>(this)->WriteGameData(stream);
-    mHerd.erase(FUN_00c6bd10(mHerd.mpBegin, mHerd.mpEnd, SP_ObjectCheck), mHerd.mpEnd);
+    mHerd.erase(FUN_00c6bd10(mHerd.mpBegin, mHerd.mpEnd, (char (__cdecl*)(void*))SP_ObjectCheck), mHerd.mpEnd);
     if (mpEggLayer != 0 && static_cast<RefObj*>(mpEggLayer)->IsValid()) {
         RefObj* previous = static_cast<RefObj*>(mpEggLayer);
         if (previous != 0) {
@@ -2705,7 +2716,7 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
             previous->Release();
         }
     }
-    mEggs.erase(FUN_00c6bd10(mEggs.mpBegin, mEggs.mpEnd, SP_ObjectCheck), mEggs.mpEnd);
+    mEggs.erase(FUN_00c6bd10(mEggs.mpBegin, mEggs.mpEnd, (char (__cdecl*)(void*))SP_ObjectCheck), mEggs.mpEnd);
     if (mpArchetype != 0)
         mTerritoryCenter = mpArchetype->mTerritoryCenter;
     SP::cVarListSerializer ser(this, &gHerdSerializerList, 0x1a80d26);

@@ -72,10 +72,4 @@ public:
     };
 };
 
-// @ 0x007e2600
-cAppStateManager::cActions::cActions()
-    : mNextState(0xffffffff)
-{
-}
-
 }

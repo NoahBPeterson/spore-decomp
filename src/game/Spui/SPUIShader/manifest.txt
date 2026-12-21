@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_CopyFloats@@YIXPAVcSPUIShaderProxy@@HPAMHH@Z  0082e380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?FloatAt@LayerWinProc@@QAEPAMH@Z  0082e3f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?AppFlagSet@@YA_NXZ  0082e400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_AsInterface@@YIPAXPAVcSPUIShaderProxy@@HH@Z  0082e420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?RegisterE300@@YAXXZ  0082e470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

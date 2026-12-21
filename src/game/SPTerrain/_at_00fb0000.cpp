@@ -223,7 +223,7 @@ struct cCubeMapCoord_s00fb1c10 { float u, v; int face; };
 namespace SP {
 
 struct cTerrainMapU16 {                     // SP::cTerrainMap<unsigned short>
-    float GetFloat(cCubeMapCoord_s00fb1c10* c);       // @ 0x00f8d620
+    float GetFloat(cCubeMapCoord_s00fb1c10* c);
 };
 
 class cTerrainMapSet_s00fb1c10 { public:
@@ -541,31 +541,6 @@ E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
         } while (first != last);
     }
     return result;
-}
-
-// ---------------------------------------------------------------------------
-struct E200Raw { unsigned d[50]; };
-
-static inline E200* Copy200Raw(E200* first, E200* last, E200* result)
-{
-    for (; first != last; ++result, ++first)
-        *(E200Raw*)result = *(E200Raw*)first;
-    return result;
-}
-
-static inline void Destruct200Raw(E200* first, E200* last)
-{
-    for (; first < last; ++first)
-        ;
-}
-
-// @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
-E200* Vec200::erase(E200* first, E200* last)
-{
-    E200* const position = Copy200Raw(last, end, first);
-    Destruct200Raw(position, end);
-    end -= (last - first);
-    return first;
 }
 
 // ---------------------------------------------------------------------------

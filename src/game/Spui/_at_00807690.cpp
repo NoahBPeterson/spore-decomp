@@ -62,38 +62,3 @@ struct il2c_vc3 {
 };
 
 struct C_0082a500 { void FUN_0082a500(unsigned int); };
-
-// @ 0x00807690
-extern "C" bool __cdecl FUN_00807690(int a4, int a8)
-{
-    int t1000;
-    int t1006;
-    int t1008;
-    int t1012;
-    int t1015;
-    int t1019;
-    int t1020;
-    int t1026;
-    bool t1030;
-    bool t1032;
-    t1000 = (int)((int)(a4));
-    t1006 = (int)((il2c_vc0*)(t1000))->s45((int)((int)77994737));
-    if (t1006 != (int)0) {
-        t1008 = (int)(t1006);
-        t1006 = (int)((il2c_vc1*)(t1008))->s3((int)((int)77994738));
-        t1012 = (int)(t1006);
-        if (t1012 != (int)0) {
-            t1015 = (int)(t1012);
-            ((il2c_vc2*)(t1015))->s0();
-            t1019 = (int)((int)(a8));
-            t1020 = (int)(t1012);
-            ((C_0082a500*)(t1020))->FUN_0082a500((unsigned int)(t1019));
-            t1026 = (int)(t1012);
-            ((il2c_vc3*)(t1026))->s1();
-            t1030 = true;
-            return (bool)(t1030);
-        }
-    }
-    t1032 = false;
-    return (bool)(t1032);
-}

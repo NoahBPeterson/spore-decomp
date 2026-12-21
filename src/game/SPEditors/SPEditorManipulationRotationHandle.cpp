@@ -766,6 +766,278 @@ bool IntersectRaySphere(const Vector3_s005a_8d20& origin, const Vector3_s005a_8d
     return true;
 }
 
+// ---- support for the functions moved from _at_005a0000.cpp (slice s005a9d40) ----
+#define PV(n) virtual void pv##n();
+namespace mig5a9d40 {
+
+struct Vec3 { float x, y, z; };
+struct Mat3 {
+    float m[9];
+    Mat3(const Mat3& o);   // out-of-line copy ctor (Matrix3::Assign at 0x0041cb40)
+    Mat3() {}
+};
+extern Vec3 g_planeNormal;   // 0x015111a0
+extern Vec3 g_up;            // 0x015e8698
+extern Vec3 g_up2;           // 0x015e88dc
+extern Mat3 g_identity;      // 0x015e8950
+extern Vec3 g_zero;          // 0x015e8814
+bool IntersectRaySphere(const Vec3* org, const Vec3* dir, const Vec3* center, float radius, float* t);  // 0x005a9c40
+bool IntersectRayPlane(const Vec3* org, const Vec3* dir, const float* plane, float* t);                // 0x0044e640
+void BuildOrientation(Mat3* out, const Vec3* dir, const Vec3* up);                                      // 0x004a89e0
+void NormalizeVec3(Vec3* out, const Vec3* in);                                                          // 0x00436ce0
+float VecLength(void* obj);                                                                              // 0x004a5bd0
+class cObj {
+public:
+    virtual void v0();
+    virtual void v1();   // +0x04
+    virtual void v2();   // +0x08
+};
+class cCamObj { public: char pad[0xc]; Vec3 pos; };
+class cBlockInfo {
+public:
+    bool F4adc40();            // 0x004adc40 (thiscall)
+};
+class cBlock {
+public:
+    virtual void v0();
+    virtual void AddRef();     // +4
+    virtual void Release();    // +8
+    char pad[0x28 - 4];
+    cBlockInfo* mInfo;         // +0x28
+    char pad2[0x48 - 0x2c];
+    Vec3 pos;                  // +0x48
+    char pad3[0x78 - 0x54];
+    Vec3 up2;                  // +0x78
+    char pad4[0x3f0 - 0x84];
+    cCamObj* mCam;             // +0x3f0
+    bool F43bc40(float f);     // 0x0043bc40
+    bool HasAnyBlockFlag();    // Entity::HasAnyBlockFlag 0x00435d40
+};
+void RepinBlockToTorso(cBlock* b, Vec3 pos, Mat3 orient, int flag);   // 0x0049fbd0, cdecl
+class cViewerStub {
+public:
+    void GetWorldRayFromScreenCoords(float x, float y, Vec3* org, Vec3* dir);   // 0x007c4730 SP::cViewer, thiscall, ret 0x10
+};
+class cAppStub {
+public:
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
+    PV(20) PV(21)
+    virtual cViewerStub* GetViewer();   // +0x58
+};
+cAppStub* GetApp();   // SP::App 0x0067dd10
+class cRefIface {
+public:
+    virtual void AddRef();     // +0
+    virtual void Release();    // +4
+};
+template <class T> class AutoRef {
+public:
+    T* p;
+    AutoRef() : p(0) {}
+    AutoRef(const AutoRef& o) : p(o.p) { if (p) p->AddRef(); }
+    ~AutoRef() { if (p) p->Release(); }
+    AutoRef& operator=(const AutoRef& o) {
+        T* n = o.p;
+        T* old = p;
+        if (n != old) {
+            if (n) n->AddRef();
+            p = n;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+class cManipBase {
+public:
+    cManipBase();               // 0x005b0f80
+    virtual void m0();
+    bool mFlag4;
+    char pad8[0x14 - 8];
+};
+class cRC {
+public:
+    cRC() : mnRefCount(0) {}
+    virtual void r0();
+    virtual void r1();
+    int mnRefCount;
+};
+class cManipDrag {
+public:
+    char pad0[4];
+    bool mMoved;      // +4
+    char pad5[0x1c - 5];
+    cBlock* mBlock;   // +0x1c
+    bool OnMouse(float x, float y, int unused);
+};
+class cManipTactile : public cManipBase, public cRC {
+public:
+    void* m1c;
+    float f20, f24, f28;
+    void* mVecBegin;   // +0x2c
+    void* mVecEnd;     // +0x30
+    void* mVecCap;     // +0x34
+    int mAlloc;        // +0x38
+    cManipTactile();
+    struct VecOut { void** begin; void** end; void** cap; };
+    VecOut* CopyList(VecOut* out);
+};
+struct EaVecCtorTarget {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void Ctor(int n, void* alloc);              // eastl::vector(n, alloc): thiscall, ret 8
+};
+void CopyAutoRefRange(void** result, void** first, void** last, void** dest, void* hint);   // 0x004b2220, cdecl
+class cXform {
+public:
+    uint16_t mA, mB;
+    Vec3 mPos;
+    float mScale;
+    Mat3 mRot;
+    void Init();
+};
+class cSetter {
+public:
+    char  pad0[0x1c];
+    cObj* m1c;   // +0x1c
+    int   m20;   // +0x20
+    int   m24;   // +0x24
+    int   m28;   // +0x28
+    void Set(cObj** pp, int a, int b, int c);
+};
+}  // namespace mig5a9d40
+#undef PV
+
+#pragma intrinsic(sqrt)
+#define sqrtf(x) ((float)sqrt((double)(x)))
+
+// @ 0x005a9d40
+bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
+{
+    if (!mBlock)
+        return false;
+    Vec3 org, dir, v;
+    Mat3 mat;
+    cViewerStub* viewer = GetApp()->GetViewer();
+    viewer->GetWorldRayFromScreenCoords(x, y, &org, &dir);
+    cBlock* b;
+    float t;
+    bool skipped = false;
+    if (mBlock->mInfo->F4adc40() && mBlock->F43bc40(1.0f) && mBlock->HasAnyBlockFlag()) {
+        b = mBlock;
+        float plane[4];
+        plane[0] = g_planeNormal.x;
+        plane[1] = g_planeNormal.y;
+        plane[2] = g_planeNormal.z;
+        plane[3] = -((b->pos.y * g_planeNormal.y + b->pos.z * g_planeNormal.z) + b->pos.x * g_planeNormal.x);
+        if (IntersectRayPlane(&org, &dir, plane, &t)) {
+            v.x = (dir.x * t + org.x) - b->pos.x;
+            v.y = (dir.y * t + org.y) - b->pos.y;
+            v.z = (dir.z * t + org.z) - b->pos.z;
+            BuildOrientation(&mat, &v, &g_up);
+        } else
+            skipped = true;
+    } else {
+        b = mBlock;
+        cCamObj* cam = b->mCam;
+        float dx = b->pos.x - cam->pos.x;
+        float dy = b->pos.y - cam->pos.y;
+        float dz = b->pos.z - cam->pos.z;
+        float r = sqrtf((dx * dx + dy * dy) + dz * dz);
+        if (IntersectRaySphere(&org, &dir, &b->pos, r, &t)) {
+            v.x = (org.x + dir.x * t) - b->pos.x;
+            v.y = (org.y + dir.y * t) - b->pos.y;
+            v.z = (org.z + dir.z * t) - b->pos.z;
+            float inv = 1.0f / sqrtf((v.x * v.x + v.y * v.y) + v.z * v.z);
+            v.x = inv * v.x;
+            v.y = inv * v.y;
+            v.z = inv * v.z;
+            float d = (v.y * g_up.y + v.z * g_up.z) + v.x * g_up.x;
+            if (0.97 < d)
+                v = g_up;
+            Vec3 up2 = b->up2;
+            BuildOrientation(&mat, &v, &up2);
+        } else {
+            float a = (dir.x * dir.x + dir.z * dir.z) + dir.y * dir.y;
+            float pd = (b->pos.z * dir.z + b->pos.y * dir.y) + b->pos.x * dir.x;
+            pd = -pd;
+            if (a == 0.0f)
+                skipped = true;
+            else {
+                float tt = ((org.x * dir.x + org.z * dir.z) + org.y * dir.y + pd) / a;
+                tt = -tt;
+                if (tt < 0.0f)
+                    skipped = true;
+                else {
+                    Vec3 q;
+                    q.x = tt * dir.x + org.x;
+                    q.y = org.y + dir.y * tt;
+                    q.z = org.z + dir.z * tt;
+                    Vec3 w;
+                    w.x = b->pos.x - q.x;
+                    w.y = b->pos.y - q.y;
+                    w.z = b->pos.z - q.z;
+                    float winv = 1.0f / sqrtf((w.x * w.x + w.y * w.y) + w.z * w.z);
+                    Vec3 wn;
+                    wn.x = winv * w.x;
+                    wn.y = winv * w.y;
+                    wn.z = winv * w.z;
+                    cam = b->mCam;
+                    dx = b->pos.x - cam->pos.x;
+                    dy = b->pos.y - cam->pos.y;
+                    dz = b->pos.z - cam->pos.z;
+                    r = sqrtf((dx * dx + dy * dy) + dz * dz);
+                    if (!IntersectRaySphere(&q, &wn, &b->pos, r, &t))
+                        skipped = true;
+                    else {
+                        Vec3 h;
+                        h.x = (wn.x * t + q.x) - b->pos.x;
+                        h.y = (wn.y * t + q.y) - b->pos.y;
+                        h.z = (wn.z * t + q.z) - b->pos.z;
+                        NormalizeVec3(&v, &h);
+                        float d = v.x * g_up.x + (v.z * g_up.z + v.y * g_up.y);
+                        if (0.97 < d)
+                            v = g_up;
+                        Vec3 up2 = b->up2;
+                        BuildOrientation(&mat, &v, &up2);
+                    }
+                }
+            }
+        }
+    }
+    if (!skipped)
+        RepinBlockToTorso(mBlock, mBlock->pos, mat, 0);
+    if (!mMoved)
+        mMoved = true;
+    return true;
+}
+
+#undef sqrtf
+
+// @ 0x005aa3d0
+void mig5a9d40::cSetter::Set(cObj** pp, int a, int b, int c)
+{
+    cObj* p = *pp;
+    cObj* old = m1c;
+    if (p != old) {
+        if (p)
+            p->v1();
+        m1c = p;
+        if (old)
+            old->v2();
+    }
+    m20 = a;
+    m24 = b;
+    m28 = c;
+}
+
+// @ 0x005aa420
+mig5a9d40::cManipTactile::cManipTactile()
+    : m1c(0), f20(0.0f), f24(0.0f), f28(0.0f), mVecBegin(0), mVecEnd(0), mVecCap(0) {
+    mFlag4 = false;
+}
+
 // @ 0x005b4f20
 float Stub_005b4f20(float angle)
 {  float r = (float)fmod(angle, *(volatile float*)&kTwoPi);

@@ -306,7 +306,9 @@ public:
     unsigned  mFlags;               // +0x10
     char      _pad14[0x0c];
     void*     mpColl;               // +0x20
-    char      _pad24[0x54];
+    char      _pad24[0x20];
+    int       m44;                  // +0x44
+    char      _pad48[0x30];
     int       m78;                  // +0x78
     char      _pad7c[0x10];
     void*     mpSaveColl;           // +0x8c
@@ -316,6 +318,8 @@ public:
     char      mName[0x10];           // +0x3c4
 
     long long EffectsMapID(const char* s);                                              // 0x00a6e600
+    int       MapFindA(const char* s);                                                  // 0x00a6eaf0
+    int       MapFindB(const char* s, int idx);                                         // 0x00a6eb60
     int       MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
@@ -888,6 +892,72 @@ void BattleCommand::FloatListParentCommand(EA::ArgScript::cArguments* args)
         mDesc->mFlags |= 1;
 }
 
+// ---- items of slice s007ed740 begin
+struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
+struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
+struct C_006f5cd0 { void FUN_006f5cd0(unsigned int); };
+// @ 0x007ed740
+extern "C" int __fastcall FUN_007ed740(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1035;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    t1005 = (int)((int)(self));
+    *(int*)((char*)(t1005) + 8) = (int)(t1003);
+    t1006 = (int)(t1002 + (int)12);
+    t1007 = (int)(t1005 + (int)12);
+    if (t1006 != t1007) {
+        t1008 = (int)(*(int*)((char*)(t1006) + 4));
+        t1009 = (int)(*(int*)((char*)(t1006)));
+        ((C_00423650*)(t1007))->FUN_00423650((unsigned int)(t1009), (unsigned int)(t1008));
+    }
+    t1013 = (int)(*(int*)((char*)(t1002) + 32));
+    *(int*)((char*)(t1005) + 32) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1002) + 36));
+    *(int*)((char*)(t1005) + 36) = (int)(t1014);
+    *(float*)((char*)(t1005) + 40) = (float)(*(float*)((char*)(t1002) + 40));
+    t1015 = (int)(*(int*)((char*)(t1002) + 48));
+    *(int*)((char*)(t1005) + 48) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1002) + 52));
+    *(int*)((char*)(t1005) + 52) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1002) + 56));
+    *(int*)((char*)(t1005) + 56) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1002) + 60));
+    t1019 = (int)(t1002 + (int)68);
+    *(int*)((char*)(t1005) + 60) = (int)(t1018);
+    *(float*)((char*)(t1005) + 64) = (float)(*(float*)((char*)(t1002) + 64));
+    t1020 = (int)(t1005 + (int)68);
+    ((C_006f5cd0*)(t1020))->FUN_006f5cd0((unsigned int)(t1019));
+    t1024 = (int)(t1002 + (int)88);
+    t1025 = (int)(t1005 + (int)88);
+    ((C_0050d4e0*)(t1025))->FUN_0050d4e0((unsigned int)(t1024));
+    t1029 = (int)(t1002 + (int)108);
+    t1030 = (int)(t1005 + (int)108);
+    ((C_0050d4e0*)(t1030))->FUN_0050d4e0((unsigned int)(t1029));
+    t1035 = (int)(t1005);
+    return (int)(t1035);
+}
+// ---- items of slice s007ed740 end
+
 // @ 0x007ed920
 extern "C" void* ReadVec3Vec(EA::IO::IStream* reader, Vec3Vec* v)
 {
@@ -942,6 +1012,57 @@ long long cEffectsParser::EffectsMapID(const char* s)
     r.half.hi = 0xFFFFFFFFu;
     return r.id;
 }
+
+}}  // namespace EA::Swarm
+
+// ---- functions below were compiled in this object file; moved here from Swarm/_at_00a60000.cpp,
+//      where they sat between 0x00a6e600 and 0x00a6ebd0 ----
+
+// unnamed retail callees and globals (address in the comment) [from Swarm/_at_00a60000.cpp]
+extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
+extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
+extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
+extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
+extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
+namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct StringSlice;
+extern "C" bool CompareStringSlices(StringSlice const*, StringSlice const*) throw(...);  // 0x00812210
+struct Float3;
+extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
+
+// Rec84: the 0x84-byte description record whose out-of-line copy constructor is 0x00a6a2f0.
+// Only the constructor is declared here: uninitialized_copy_ptr calls it, it is not inlined.
+struct M33_s00a6a2f0 { float m[9]; M33_s00a6a2f0(const M33_s00a6a2f0& o); };   // 0x24
+struct Slot20_s00a6a2f0 {                                                       // 0x14
+    int* b; int* e; int* cap;
+    unsigned d10; unsigned d14;
+    Slot20_s00a6a2f0(const Slot20_s00a6a2f0& o);   // 0x00a3d5b0
+};
+struct Rec84 {                                                                  // 0x84
+    int i00, i04;
+    uint16_t w08; int16_t w0a;
+    float f0c, f10, f14, f18;
+    M33_s00a6a2f0 mMat;                 // +0x1c
+    uint8_t c40, c41;
+    Slot20_s00a6a2f0 mSlot;             // +0x44
+    float f58, f5c, f60, f64, f68, f6c;
+    int i70, i74;
+    int16_t w78; uint16_t w7a;
+    float f7c;
+    int i80;
+    Rec84(const Rec84& o);              // 0x00a6a2f0
+};
+
+#include "eastl/memory.h"
+
+// @ 0x00a6e9a0
+template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
+
+namespace EA { namespace Swarm {
 
 struct EffectNameNode_00a6ebd0 {
     uint8_t mKey[0x10];
@@ -1070,6 +1191,185 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
         *reinterpret_cast<Vec2*>(&out.m_triggerX) = *reinterpret_cast<Vec2*>(v);
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// slice s00f52df0 -- cloud description settings writer (moved from SPEngine/_at_00f50000.cpp).
+// ---------------------------------------------------------------------------------------------
+namespace s00f52df0 {
+
+struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+
+// ---------------------------------------------------------------------------
+// WriteSettings (0x00f52df0): serialises a cCloudDescription-sized (0x268) object; restored from before the gold7
+// rewrite. Built with /O2 /MD /Gy /EHsc /TP /arch:SSE (no /fp:fast; see manifest). Vec3 is the one declared above.
+// ---------------------------------------------------------------------------
+struct IStream_s00f52df0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual int Read(void* data, uint32_t size);                  // +0x30
+    virtual void v13();
+    virtual bool Write(const void* data, uint32_t size);          // +0x38
+};
+bool WriteUint16(IStream_s00f52df0* s, const uint16_t* p, uint32_t count, int endian);  // 0x0093a9d0
+bool WriteUint32(IStream_s00f52df0* s, const uint32_t* p, uint32_t count, int endian);  // 0x0093aa70
+bool WriteUint64(IStream_s00f52df0* s, const uint64_t* p, uint32_t count, int endian);  // 0x0093ab10
+bool WriteBool8(IStream_s00f52df0* s, const bool* p, uint32_t count);                   // 0x0093a9a0
+
+struct Vec2 { float x, y; };
+struct FloatVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; };  // 0x14 bytes
+
+// nested members, each with its own writer
+struct SubA { uint32_t d[5]; };                                        // 0x14 bytes
+struct SubB { uint32_t d[8]; };                                        // 0x20 bytes
+struct SubC { uint32_t d[5]; };                                        // 0x14 bytes
+struct SubD { uint32_t d[5]; };                                        // 0x14 bytes
+struct SubE { uint32_t d[5]; };                                        // 0x14 bytes
+struct SubF { uint32_t d[13]; };                                       // 0x34 bytes
+struct SubG { uint32_t d[7]; };                                        // 0x1c bytes
+struct SubH { uint32_t d[5]; };                                        // 0x14 bytes
+IStream_s00f52df0* WriteFloatVector(IStream_s00f52df0* s, const FloatVector* v);           // 0x007d0250
+IStream_s00f52df0* WriteSubA(IStream_s00f52df0* s, const SubA* v);                         // 0x007ec580
+void     WriteSubB(IStream_s00f52df0* s, const SubB* v);                         // 0x00a85a20
+IStream_s00f52df0* WriteSubC(IStream_s00f52df0* s, const SubC* v);                         // 0x00a99290
+IStream_s00f52df0* WriteSubD(IStream_s00f52df0* s, const SubD* v);                         // 0x00a871e0
+void     WriteSubF(IStream_s00f52df0* s, const SubF* v);                         // 0x00a7a3b0
+IStream_s00f52df0* WriteSubG(IStream_s00f52df0* s, const SubG* v);                         // 0x00a7a450
+IStream_s00f52df0* WriteSubH(IStream_s00f52df0* s, const SubH* v);                         // 0x00a992f0
+
+struct Settings {
+    uint32_t pad00[2];
+    uint32_t mId;            // +0x08
+    Vec2 v0c;                // +0x0c
+    float f14;
+    Vec2 v18;
+    Vec2 v20;
+    Vec3 box28[2];           // +0x28 (min, max)
+    Vec2 v40;
+    Vec3 box48[2];           // +0x48
+    float f60;
+    FloatVector vec64;       // +0x64
+    float f78;
+    uint16_t u7c;
+    uint16_t pad7e;
+    float f80;
+    FloatVector vec84;
+    float f98;
+    FloatVector vec9c;
+    float fb0;
+    FloatVector vecb4;
+    float fc8;
+    float fcc;
+    SubA subd0;              // +0xd0
+    Vec3 ve4;                // +0xe4
+    FloatVector vecf0;
+    float f104;
+    SubB sub108;             // +0x108
+    bool b128, b129, b12a, b12b, b12c, b12d, b12e, b12f;
+    float f130;
+    Vec3 v134;
+    float f140, f144, f148;
+    Vec3 v14c;
+    float f158, f15c, f160;
+    SubC sub164;             // +0x164
+    bool b178, b179, b17a, b17b;
+    uint32_t pad17c;
+    SubA sub180;             // +0x180
+    FloatVector vec194;
+    SubD sub1a8;             // +0x1a8
+    float f1bc, f1c0, f1c4, f1c8, f1cc, f1d0, f1d4;
+    Vec2 v1d8;
+    uint64_t q1e0, q1e8, q1f0;
+    SubF sub1f8;             // +0x1f8
+    Vec3 v22c;
+    SubG sub238;             // +0x238
+    SubH sub254;             // +0x254
+};
+
+// Scalar writers: the value is a by-value parameter whose address is passed on.
+inline void PutU32(IStream_s00f52df0* s, uint32_t v) { WriteUint32(s, &v, 1, 0); }
+inline void PutF32(IStream_s00f52df0* s, float v) { WriteUint32(s, (const uint32_t*)&v, 1, 0); }
+inline void PutU16(IStream_s00f52df0* s, uint16_t v) { WriteUint16(s, &v, 1, 0); }
+inline void PutU64(IStream_s00f52df0* s, uint64_t v) { WriteUint64(s, &v, 1, 0); }
+inline void PutBool(IStream_s00f52df0* s, bool v) { WriteBool8(s, &v, 1); }
+
+// @ 0x00f52df0
+void WriteSettings(IStream_s00f52df0* s, const Settings* o)
+{
+    PutU32(s, o->mId);
+    s->Write(&o->v0c, 8);
+    PutF32(s, o->f14);
+    s->Write(&o->v18, 8);
+    s->Write(&o->v20, 8);
+    const Vec3* p28 = &o->box28[0];
+    s->Write(p28, 0xc);
+    p28++;
+    s->Write(p28, 0xc);
+    s->Write(&o->v40, 8);
+    const Vec3* p48 = &o->box48[0];
+    s->Write(p48, 0xc);
+    p48++;
+    s->Write(p48, 0xc);
+    PutF32(s, o->f60);
+    WriteFloatVector(s, &o->vec64);
+    PutF32(s, o->f78);
+    PutU16(s, o->u7c);
+    PutF32(s, o->f80);
+    WriteFloatVector(s, &o->vec84);
+    PutF32(s, o->f98);
+    WriteFloatVector(s, &o->vec9c);
+    PutF32(s, o->fb0);
+    PutF32(s, o->fc8);
+    PutF32(s, o->fcc);
+    WriteFloatVector(s, &o->vecb4);
+    WriteFloatVector(s, &o->vecf0);
+    PutF32(s, o->f104);
+    WriteSubA(s, &o->subd0);
+    s->Write(&o->ve4, 0xc);
+    WriteSubB(s, &o->sub108);
+    PutBool(s, o->b128);
+    PutBool(s, o->b129);
+    PutBool(s, o->b12a);
+    PutBool(s, o->b12b);
+    PutBool(s, o->b12c);
+    PutF32(s, o->f130);
+    PutBool(s, o->b12d);
+    PutBool(s, o->b12e);
+    PutBool(s, o->b12f);
+    s->Write(&o->v134, 0xc);
+    PutF32(s, o->f140);
+    PutF32(s, o->f144);
+    PutF32(s, o->f148);
+    s->Write(&o->v14c, 0xc);
+    PutF32(s, o->f158);
+    PutF32(s, o->f15c);
+    PutF32(s, o->f160);
+    WriteSubC(s, &o->sub164);
+    PutBool(s, o->b178);
+    PutBool(s, o->b179);
+    PutBool(s, o->b17a);
+    PutBool(s, o->b17b);
+    WriteSubA(s, &o->sub180);
+    WriteFloatVector(s, &o->vec194);
+    WriteSubD(s, &o->sub1a8);
+    PutF32(s, o->f1bc);
+    PutF32(s, o->f1c0);
+    PutF32(s, o->f1c4);
+    PutF32(s, o->f1c8);
+    PutF32(s, o->f1cc);
+    PutF32(s, o->f1d0);
+    PutF32(s, o->f1d4);
+    s->Write(&o->v1d8, 8);
+    PutU64(s, o->q1e0);
+    PutU64(s, o->q1e8);
+    PutU64(s, o->q1f0);
+    WriteSubF(s, &o->sub1f8);
+    s->Write(&o->v22c, 0xc);
+    WriteSubG(s, &o->sub238);
+    WriteSubH(s, &o->sub254);
+}
+
+} // namespace s00f52df0
 
 // @ 0x00f53420
 cCloudDescription::~cCloudDescription()
@@ -3323,8 +3623,7 @@ extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
 }
 
 // ==================== lifted assignment thunk from slice s00f57590 ====================
-struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
-struct C_006f5cd0 { void FUN_006f5cd0(unsigned int); };
+// C_0050d4e0 and C_006f5cd0 are declared above, before FUN_007ed740.
 struct C_00a87b90 { void FUN_00a87b90(unsigned int); };
 struct C_00a9a3d0 { void FUN_00a9a3d0(unsigned int); };
 struct C_00a9a500 { void FUN_00a9a500(unsigned int); };

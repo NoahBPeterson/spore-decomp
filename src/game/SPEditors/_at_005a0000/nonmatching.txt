@@ -1,9 +1,3 @@
 # va  diff-bytes  reason
-005a9d40  1382  OnMouse: complete (plane/sphere ray paths), x87/sse scheduling and register allocation differ; difftest WEAK (3% coverage: the ray paths need SP::App() i.e. the image global sApp 0x15fd8b0, which is null in the image, so generated inputs only reach the early exits); callee declarations split onto their own lines with // 0x comments (F4adc40, GetWorldRayFromScreenCoords 0x7c4730)
-005aa420  0  other: moved from match/slices/s005a9d40/s005a9d40.cpp
 005aa490  30  vector copy: arg-slot/result handling and load order differ
-005ac9f0  0  other: moved from match/slices/s005ac950/s005ac950.cpp
-005aca70  331  PinRot::OnMouseUp: complete; PostBlockEvent expansion and Flag11/m3f0 scheduling still differ; equiv PASS (316 valid, 82.4% cov). The original's prologue `push ecx` reserves a 4-byte frame slot and `pop ecx` in the epilogue restores the entry ecx, so regfacts counts ecx as callee-saved and the harness requires ecx == entry at return; an uninitialised `volatile uint32_t` read at the top makes cl allocate the same push/pop slot without writing it (an initialised volatile stored 0 into the pushed slot, so pop ecx returned 0). Earlier fixes kept: event-info allocation size 0x28 -> 0x30 and Block::F43c450 declared stdcall instead of thiscall. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-005acec0  -  PinRot::Update: complete (sound name check simplified to first-char test); Vector3 helpers/regalloc differ
-005ad5d0  651  PinMove::DoMouseMove: complete; vector copies/regalloc differ
 005ae870  1062  SP::cSPEditorManipulationLimb ctor — complete, non-exact: /O2 inlining + one 24-bit uninitialised upper-byte artifact on a bool arg to BuildLimb (orig passes 0x0bb0bb00, ours 0x0000ea00; low byte identical). Equiv 5/5 valid inputs match on registers and full call trace; only that arg differs. Semantically equivalent.

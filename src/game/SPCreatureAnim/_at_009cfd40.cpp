@@ -38,30 +38,4 @@ struct SA {
     float* F370(float* out, void* p, float a, float b, float c);            // 0x009ce370
 };
 
-// @ 0x009d0c10  FUN_009d0c10
-struct HostI {
-    char  pad[4];
-    SA**  begin;                  // +0x04
-    SA**  end;                    // +0x08
-    bool FUN_009d0c10();
-};
 
-bool HostI::FUN_009d0c10()
-{
-    unsigned n = (unsigned)(end - begin);
-    _ReadWriteBarrier();
-    if (n != 2)
-        return false;
-    SA** p = begin;
-    for (unsigned i = 0; i < n; i++, p++) {
-        SA*  e = *p;
-        int** pp = (int**)e->fC8;
-        int* q = *pp;
-        struct Bone468 { char pad0[0x1fc]; int parent; char pad1[0x430 - 0x200]; int id; char pad2[0x468 - 0x434]; };
-        Bone468* arr = *(Bone468**)((char*)q + 0x384);
-        Bone468* bone = &arr[e->f58];
-        if (bone->id != arr[bone->parent].parent)
-            return false;
-    }
-    return true;
-}

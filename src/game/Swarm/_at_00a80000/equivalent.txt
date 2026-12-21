@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Swarm/_at_00a80000.cpp  ?SimCtor@@YIPAXPAUSim_s00a8_6b30@@@Z  00a874f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

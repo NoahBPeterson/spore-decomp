@@ -123,51 +123,8 @@ struct cVarListSerializer_s00cab210 {
     bool Serialize(ISerializerReadStream_s00cab210* s);                                         // 0x00693e10
 };
 
-// @ 0x00cab210
-bool Read_00cab210(ISerializerReadStream_s00cab210* pStream, void* pData)
-{
-    cSlotVector16_s00cab210* v = (cSlotVector16_s00cab210*)pData;
-    v->Erase(v->mpBegin, v->mpEnd);
-    unsigned count = 0;
-    EA::IO::IStream* stream = pStream->GetRecord()->GetStream();
-    FUN_0093a780(stream, &count, 1, 0);
-    v->reserve(count);
-    for (unsigned i = 0; i < count; ++i) {
-        tSlot16_s00cab210 slot;
-        cVarListSerializer_s00cab210 ser(&slot, g_157ca50, 0x1a80d26);
-        ser.Serialize(pStream);
-        if (v->mpEnd < v->mpCapacity) {
-            tSlot16_s00cab210* p = v->mpEnd++;
-            if (p) new (p) tSlot16_s00cab210(slot);
-        } else {
-            v->InsertRealloc(v->mpEnd, &slot);
-        }
-    }
-    return pStream->Close();
-}
-
 }  // namespace Simulator
 // ---- items of slice s00cab210 end
-
-// @ 0x00cadf50
-extern "C" Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt) throw(...)
-{
-    Vector3 result = to;
-    Vector3 axis = Cross(from, to);
-    axis = Normalized(axis);
-    float angle = fmodf(SignedAngle(from, to, axis), kTwoPI);
-    if (angle > kPI)
-        angle -= kTwoPI;
-    else if (angle < -kPI)
-        angle += kTwoPI;
-    float mag = fabsf(angle);
-    float limit = turnRate * dt;
-    if (limit < mag) {
-        axis = RotateTowards_00b0fd00(from, to, limit / mag);
-        result = axis;
-    }
-    return result;
-}
 
 // @ 0x00CAF650
 void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, const Vector3& dir, float dt)

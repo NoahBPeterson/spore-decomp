@@ -61,8 +61,6 @@ struct C_802890 { void* f(void* want); };
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern "C" char g_15446c8;  // 0x015446c8
 extern "C" void*  GetManager_00957f30() throw(...);                         // 0x00957f30
-static const float g_half_1471064 = 0.5f;   // 0x01471064
-static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
 struct WM {
     virtual void w0();                              // +0x00
     virtual void* w1();                             // +0x04
@@ -154,7 +152,6 @@ struct ScaleArgs {
     int a;
     int b;
 };
-__declspec(noinline) void __cdecl FUN_00809ff0(void* self);
 struct ModalBind {
     void** vt;          // +0
     IWinObj* m4;        // +4
@@ -799,16 +796,6 @@ bool __fastcall Sub_8028e0(void* self)
   return true;
 }
 
-// ---- items of slice s00803710 begin
-struct DragDropCaptureWin { int OnEvent(int a, int b); }; // 0x008042f0
-// ---- items of slice s00803710 end
-
-// @ 0x00803710
-int __cdecl FUN_00803710(int a, int b, DragDropCaptureWin* self)
-{
-    return self->OnEvent(a, b);
-}
-
 // ---- items of slice s00804640 / s008038d0 begin
 struct Variant_s008038d0 { char d[0x10]; void Destruct(int); };
 struct Sec {
@@ -1195,72 +1182,6 @@ void* UTFWin::cSPUIFrameSequencer::DeletingDtor(char flags) {
     return this;
 }
 
-// @ 0x00809db0
-extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
-{
-    MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
-    MsgBox* box;
-    if (mem)
-        box = mem->ctor(where);
-    else
-        box = 0;
-    if (box) vcall0(box, 0);
-    char ok = box->Init(key, true);
-    if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
-    if (box) vcall0(box, 4);
-    return ok;
-}
-
-// @ 0x00809f40
-void HelperObj::Fn(IWin* w, void* arg)
-{
-    if (m4) m4->Fn4(w, arg);
-    vcall1(w, 0x108, mC.p);
-    if (mC.p) {
-        IWin* old = mC.p;
-        mC.p = 0;
-        vcall0(old, 4);
-    }
-    FUN_00809e40(this);
-    vcall1(this, 8, (void*)1);
-}
-
-// @ 0x00809fa0
-Holder* Holder::DeleteThis(unsigned char flags)
-{
-    ComObj* p = mC;
-    if (p) p->Release();
-    ComObj* q = m8;
-    if (q) q->Release();
-    if (flags & 1)
-        operator delete[](this);
-    return this;
-}
-
-// @ 0x00809ff0
-void __cdecl FUN_00809ff0(void* self)
-{
-    float* r = (float*)vp0(vp0(self, 0x10), 0x38);
-    float a = -r[0];
-    float b = -r[1];
-    float t0 = a + r[0];
-    float t1 = b + r[1];
-    ScaleArgs args;
-    args.x = (r[2] + a) + t0;
-    args.y = (b + r[3]) + t1;
-    args.x *= g_half_1471064;
-    args.y *= g_half_1471064;
-    args.kind = 6;
-    args.a = 8;
-    args.b = 0x3e8;
-    void* mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
-    args.kind = 7;
-    args.a = 0;
-    mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
-}
-
 // @ 0x0080a390
 void ModalBind::Fn(IWin* w)
 {
@@ -1288,13 +1209,6 @@ void ModalBind::Fn(IWin* w)
         if (old) ((IObj4*)old)->f4();
     }
     vcall1(w, 0x104, mC.p);
-}
-
-// @ 0x0080a5f0
-void FUN_0080a5f0()
-{
-    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
-    g_15446d4 = 0;
 }
 
 // @ 0x0080aa20

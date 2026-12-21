@@ -7,6 +7,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
 #include <ctype.h>
+extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);  // 0x0092c130 uses this
 namespace eastl { class allocator; }
 eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
@@ -269,6 +270,25 @@ int GetCurrentAppPath(eastl::basic_string<wchar_t,eastl::allocator>* out)
 CommandLineB::CommandLineB()
 {
 }
+
+struct WStringHolder {
+    int mPad0;
+    int m4;             // +0x04
+    char pad[0x10];
+    WString mStr;       // +0x18
+    WString* Get();
+};
+
+// @ 0x0092b6c0
+WString* WStringHolder::Get()
+{
+    WString* s = &mStr;
+    if (s->mpBegin == s->mpEnd) {
+        FUN_0092b4d0((WString*)&m4, s);
+    }
+    return s;
+}
+
 // ---- items of slice s0092abb0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -311,6 +331,68 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
     if ((((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 && tmp.mpBegin)
         operator delete[](tmp.mpBegin);
 }
+
+namespace mig_0092b840 {
+
+struct WString_s0092b840 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; char mAllocator;
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    void assign(const wchar_t*, const wchar_t*);
+    void resize(unsigned);
+};
+struct WStringVec_s0092b840 {
+    WString_s0092b840* mpBegin; WString_s0092b840* mpEnd;
+    WString_s0092b840* mpCapacity; int mAllocator;
+};
+struct SplitBase_s0092b840 {
+    WStringVec_s0092b840 mArgs;
+    int mUnknown14;
+    WString_s0092b840 mText;
+    WString_s0092b840 mEmpty;
+    virtual ~SplitBase_s0092b840();
+    void Set(const short*);
+    void Set(const char*);
+};
+
+// @ 0x0092b840
+__declspec(noinline, nothrow) void Split_s0092b840(WString_s0092b840* text, WStringVec_s0092b840* args)
+{
+    args->mpEnd = args->mpBegin;
+    const wchar_t* p = text->mpBegin;
+    const wchar_t* end = text->mpEnd;
+    while (p < end) {
+        while (p < end && (*p == L' ' || *p == L'\t' || *p == L'\r' || *p == L'\n'))
+            ++p;
+        if (p >= end)
+            break;
+        const wchar_t* start = p;
+        wchar_t quote = 0;
+        while (p < end) {
+            wchar_t c = *p;
+            if (quote != 0) {
+                if (c == quote) quote = 0;
+            } else if (c == L'"' || c == L'\'') {
+                quote = c;
+            } else if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n') {
+                break;
+            }
+            ++p;
+        }
+        const wchar_t* b = start;
+        const wchar_t* e = p;
+        if (e - b >= 2 && ((*b == L'"' && e[-1] == L'"') || (*b == L'\'' && e[-1] == L'\''))) {
+            ++b;
+            --e;
+        }
+        WString_s0092b840* dst = args->mpEnd++;
+        dst->mpBegin = 0;
+        dst->mpEnd = 0;
+        dst->mpCapacity = 0;
+        dst->assign(b, e);
+    }
+}
+
+} // namespace mig_0092b840
 
 // helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
@@ -411,6 +493,37 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
             cmdline->InsertArgument(appPath.mpBegin, 0);
     }
 }
+
+namespace mig_0092b840 {
+
+// @ 0x0092c0c0
+void SplitBase_s0092b840::Set(const short* s)
+{
+    if (s != 0) {
+        const short* p = s;
+        while (*p) ++p;
+        mText.assign((const wchar_t*)s, (const wchar_t*)s + (p - s));
+    } else {
+        mText.clear();
+    }
+    Split_s0092b840(&mText, &mArgs);
+}
+
+// @ 0x0092c130
+void SplitBase_s0092b840::Set(const char* s)
+{
+    if (s != 0) {
+        unsigned len = (unsigned)strlen(s);
+        mText.resize(len);
+        for (unsigned i = 0; i < len; ++i)
+            mText.mpBegin[i] = (unsigned char)s[i];
+    } else {
+        mText.clear();
+    }
+    Split_s0092b840(&mText, &mArgs);
+}
+
+} // namespace mig_0092b840
 
 // @ 0x0092c1b0
 __declspec(noinline) Splitable3::Splitable3(const char* s)

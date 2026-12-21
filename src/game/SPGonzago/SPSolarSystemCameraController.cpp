@@ -1520,6 +1520,14 @@ u32 cSPCameraControllerSolarSystem::FUN_01017260()
     return ~(mFlags_198 >> 1) & 1;
 }
 
+// @ 0x01017270
+void cSPCameraControllerSolarSystem::FUN_01017270(char b)
+{
+    mFlag_13c = b;
+    if (b == 0)
+        mFlags_198 |= 2;
+}
+
 struct IStreamHolder_1017 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();

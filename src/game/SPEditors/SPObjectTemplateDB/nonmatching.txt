@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+00568ff0  483  deque<pair>::insert(position,value); complete (shift implementation), layout differs; equiv: UNSUPPORTED (0/1200 valid inputs, read faults)
 0055cff0  490  complete cSPObjectTemplateDB key-inclusion path; /Od frame/temps not reproduced
 0055ec70  2185  complete index-rebuild driver (/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast) (all 55 calls in order); /Od frame slots differ, 2 out-of-line key_vector ctor/dtor instances inlined
 0055aac0 2743 complete (/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast): all named locals and temps on the original slots, folded call/vcall/constant sequence identical (168 entries); cl inlines a different subset of ~vector<Constraint>/~vector<ResourceKey>/empty() sites (original declines the query/test_asset ones, inlines the stress-loop ones), so frame is 0x50c vs 0x574 and size 4427 vs 5098; difftest WEAK (5% coverage: random cArguments make the real HasArgument/OptionArguments fault on most inputs; callees mapped by // 0x annotations, vector/VectorBase dtors via symbols/slices/s0055aac0.txt)

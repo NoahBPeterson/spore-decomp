@@ -281,6 +281,7 @@ struct SpatialPart {                 // sub-object at creature + 0x34
     PAD(12) PAD(13) PAD(14) PAD(15) PAD(16) PAD(17) PAD(18) PAD(19) PAD(20) PAD(21) PAD(22) PAD(23)
     PAD(24) PAD(25) PAD(26) PAD(27) PAD(28)
     virtual float GetRadius();                    // +0x74
+    const Vec3* GetVelocity();                    // 0x00d20610
 };
 struct Creature_s00cb_2480 {
     char pad0[0x34];
@@ -432,6 +433,7 @@ void EntryTable::DoFreeNodes(Node** pNodeArray, unsigned n)
         pNodeArray[i] = 0;
     }
 }
+
 }  // namespace port_00cb0130
 // ---- items of slice s00caf650 end
 
@@ -805,11 +807,13 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
     return t;
 }
 
+Hit_s00cb_2480* __cdecl GetTraceCache(void* creature);   // 0x00cb1210
+
 // @ 0x00cb2480
-bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, const Vec3* fallbackDir, float* pScale,
-                              int* pKind)
+bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, const Vec3* fallbackDir,
+                              float* pScale, int* pKind)
 {
-    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)FUN_00cb1210((unsigned)self);
+    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)GetTraceCache(self);
     if (cache->hits[0].f04 != 0)
         return true;
 
@@ -837,11 +841,11 @@ bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, con
 
     SpatialPart* loco = (SpatialPart*)((char*)self + 0x34);
     const Vec3* pos = loco->GetPosition();
-    const Vec3* vel = ((const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity());
+    const Vec3* vel = loco->GetVelocity();
     Vec3 velDir;
     const Vec3* dirp;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3* v = ((const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity());
+        const Vec3* v = loco->GetVelocity();
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = v->y * k;
@@ -857,11 +861,11 @@ bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, con
     initDir.z = dirp->z;
     TraceCtx ctx;
     ctx.radius = loco->GetRadius();
-    ctx.self = (void*)self;
+    ctx.self = self;
     ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
     ctx.goal.x = path->cur.pos.x; ctx.goal.y = path->cur.pos.y; ctx.goal.z = path->cur.pos.z;
 
-    int n = TracePlanetPath(&ctx, &initDir, 0.25f, (CastFn)SweepTick, pos, &path->cur.pos, hits, 1,
+    int n = TracePlanetPath(&ctx, &initDir, 0.25f, SweepTick, pos, &path->cur.pos, hits, 1,
                             &state, &outLen, (const Hit_s00cb_2480*)cache, 1);
 
     bool clear = true;
