@@ -3173,9 +3173,20 @@ bool FUN_004a7e60(Blk_s0044_ae00* b);
 
 // ---- items of slice s0044bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_eps = 0.001f;   // 0.001f
+// The sign of a component as -1, 0 or 1, with a dead zone of g_eps around zero. Both helpers are inline in retail:
+// their parameters have stack slots between the caller's other inline temporaries (0x0044c270).
+inline int SignOf_s0044_bcf0(float value)
+{
+    return (int)(value < -g_eps ? -1.0f : (value > g_eps ? 1.0f : 0.0f));
+}
+inline float Abs_s0044_bcf0(float value)
+{
+    return fabsf(value);
+}
 struct Vec1 { float x, y, z; float& operator[](int i) { return (&x)[i]; } };
 struct M3_s0044_bcf0 {
-    float m[9];
+    Vec1 m[3];
+    Vec1& operator[](int i) { return m[i]; }
     M3_s0044_bcf0& operator=(const M3_s0044_bcf0&);
     M3_s0044_bcf0() {}
     M3_s0044_bcf0(const M3_s0044_bcf0&);   // 0x0041cb40 (Matrix3::Assign, out of line)
@@ -9586,9 +9597,23 @@ void Blk_s0044_bcf0::C0e0(int& a, int& b, int& c)
 }
 
 // @ 0x0044c270
-int Blk_s0044_bcf0::C270(M3_s0044_bcf0)
+// The direction (-1, 0 or 1) the block faces along the first component of one of the given axes. The major axis is
+// tried first, negated; when it is near zero the minor axis decides. Blocks with flag 0x30 have no direction.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
+int Blk_s0044_bcf0::C270(M3_s0044_bcf0 dirs)
 {
-    return 0;
+    int res = 0;
+    if (GetFlag(0x30))
+        return 0;
+    int mode, major, minor;
+    C0e0(mode, major, minor);
+    if (Abs_s0044_bcf0(dirs[major][0]) < g_eps)
+        res = 0;
+    else
+        res = SignOf_s0044_bcf0(-dirs[major][0]);
+    if (res == 0)
+        res = SignOf_s0044_bcf0(dirs[minor][0]);
+    return res;
 }
 
 // @ 0x0044c450
