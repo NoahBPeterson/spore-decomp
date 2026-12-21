@@ -38,34 +38,3 @@ struct Holder_008980d0 {
     bool NextFlagsRun(unsigned int* pStart, unsigned int* pEnd);
 };
 
-// @ 0x008980d0
-bool Holder_008980d0::NextFlagsRun(unsigned int* pStart, unsigned int* pEnd)
-{
-    Data_008980d0* d = mpData;
-    unsigned int i = mIndex;
-    unsigned int n = (unsigned int)(d->mpEntriesEnd - d->mpEntries);
-    while (i < n) {
-        if ((mpData->mpEntries[i].mFlags & 0x10) == 0)
-            break;
-        ++i;
-    }
-    *pStart = i;
-    *pEnd = i;
-    if (i < n) {
-        unsigned int s = *pStart;
-        int* key = mpData->KeyAt(s);
-        do {
-            int* other = mpData->KeyAt(i);
-            if (other != key)
-                break;
-            if ((mpData->mpEntries[i].mFlags & 0x10) != 0)
-                break;
-            ++*pEnd;
-            ++i;
-        } while (i < n);
-        mIndex = i;
-        return true;
-    }
-    mIndex = n;
-    return false;
-}
