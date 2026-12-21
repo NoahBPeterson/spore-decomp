@@ -437,57 +437,6 @@ int HELPER_CEALayer3::Open(const void* data, unsigned size)
     return 0;
 }
 
-// @ 0x0115aff0
-int HELPER_CEALayer3::DecodeMono(float* out)
-{
-    Layer3Temp temp;
-    __declspec(align(16)) float bufA[576];
-    __declspec(align(16)) float bufB[576];
-
-    mpTemp = &temp;
-    int granule = GetBits(1);
-    GetSideInfo(granule);
-    int endBit = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
-    if (mVersion == 1)
-        GetScaleFactors(0, granule);
-    else
-        UnpackTableSet(0, granule);
-    DecodeHuffman(0, granule, bufA, endBit);
-    Dequantize(0, granule, bufA);
-    float* p = bufA;
-    float* q = bufB;
-    if (mGranuleInfo[0][granule].windowSwitchingFlag &&
-        mGranuleInfo[0][granule].blockType == 2) {
-        FUN_0116dd70(0, granule, bufA, bufB);
-        p = bufB;
-        q = bufA;
-    }
-    FUN_0116e250(0, granule, p);
-    FUN_01165fa0(p, q);
-    FUN_0116fc20(0, granule, q);
-    NegateRows(q);
-    if (g_floatPath == 0) {
-        FUN_0116ff30(q, p);
-        for (int i = 0; i < 0x12; i++) {
-            FUN_01172e10(0, out, p);
-            out += 0x20;
-            p += 0x20;
-        }
-    } else {
-        FUN_0116fdc0(q, p);
-        for (int i = 0; i < 0x12; i++) {
-            FUN_01170fc0(0, out, p);
-            out += 0x20;
-            p += 0x10;
-        }
-    }
-    unsigned pad = (unsigned)(-mShiftRegBits) & 7;
-    if (pad)
-        GetBits(8 - pad);
-    cFrameSize = (unsigned)((int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits) >> 3;
-    return 0;
-}
-
 // @ 0x0115b180
 int HELPER_CEALayer3::DecodeStereo(float* out)
 {
@@ -645,3 +594,125 @@ uint32_t EALayer3Header::Parse(const uint8_t* data)
 }
 
 }}}
+
+// ---------------------------------------------------------------------------
+// 0x0115aff0: the same code as 0x011586f0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <mmintrin.h>
+namespace port_0115aff0 {
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+struct BlockEntry {
+    u8     pad0[4];
+    u16    type;   // +4
+    u8     pad6;
+    u8     split;  // +7
+    u8     kind;   // +8
+    u8     mode;   // +9
+    u8     pad_a[14];
+};
+class CSubbandDecoder {
+public:
+    void*       vftable;       // +0x00
+    u8          pad04[0x10 - 0x04];
+    int         mPos;          // +0x10 (bits used >> 3)
+    u8          pad14[0x18 - 0x14];
+    const u8*   mpRead;        // +0x18 (bit reader)
+    const u8*   mpStart;       // +0x1c
+    u8          pad20[0x28 - 0x20];
+    int         mBitCount;     // +0x28
+    u8          pad2c[0x32 - 0x2c];
+    u8          mInterleave;   // +0x32
+    u8          pad33[0x6c - 0x33];
+    u8*         mpFlags;       // +0x6c
+    BlockEntry  mEntries[16];  // +0x70
+
+    u32  ReadBits(int n);                                       // 0x011598a0
+    void FUN_01159950(int x);                                   // 0x01159950
+    void FUN_01159cc0(int block, int sub);                      // 0x01159cc0
+    void FUN_0115a5b0(int block, int sub);                      // 0x0115a5b0
+    void FUN_0115a710(int block, int sub, void* buf, int len);  // 0x0115a710
+    void FUN_0116c3c0(int block, int sub, void* buf);           // 0x0116c3c0
+    void FUN_0116dd70(int block, int sub, void* a, void* b);    // 0x0116dd70
+    void FUN_0116e250(int block, int sub, void* p);             // 0x0116e250
+    void FUN_0116fc20(int block, int sub, void* p);             // 0x0116fc20
+
+    u32   FUN_0115aff0(int dst);
+
+    int BitsUsed() const { return (int)((mpRead - mpStart) * 8 - mBitCount); }
+};
+// Helpers in other objects (conventions read off the call sites).
+void FUN_01165fa0(const void* src, void* dst);              // 0x01165fa0 (cdecl, 2 args)
+void NegateRows(float* p);                                  // 0x011675c0 (cdecl, 1 arg)
+void FUN_0116fdc0(const void* a, const void* b);            // 0x0116fdc0 (cdecl, 2 args)
+void FUN_0116ff30(const void* src, void* dst);              // 0x0116ff30 (CopyArr)
+extern "C" int DAT_016f1840;                                // 0x016f1840
+struct SubbandTransform
+{
+    void FilterTransform(int channel, void* out, const float* in);   // 0x01172e10
+    void PolySynth(int channel, void* out, const float* in);         // 0x01170fc0
+};
+
+// @ 0x0115aff0
+u32 CSubbandDecoder::FUN_0115aff0(int dst)
+{
+    u8    alloc[12];
+    int   bits;
+    float bufA[0x240];
+    float bufB[0x240];
+    int   band;
+    int   i;
+    float* pu7;
+    float* pu5;
+
+    mpFlags = alloc;
+    pu7 = bufA;
+    pu5 = bufB;
+    band = (int)ReadBits(1);
+    FUN_01159950(band);
+    bits = BitsUsed();
+    if (mInterleave == 1)
+        FUN_01159cc0(0, band);
+    else
+        FUN_0115a5b0(0, band);
+    FUN_0115a710(0, band, bufA, bits);
+    FUN_0116c3c0(0, band, bufA);
+    BlockEntry* e = &mEntries[band];
+    if (e->split != 0 && e->kind == 2) {
+        FUN_0116dd70(0, band, bufA, bufB);
+        pu7 = bufB;
+        pu5 = bufA;
+    }
+    FUN_0116e250(0, band, pu7);
+    FUN_01165fa0(pu7, pu5);
+    FUN_0116fc20(0, band, pu5);
+    NegateRows(pu5);
+    if (DAT_016f1840 == 0) {
+        FUN_0116ff30(pu5, pu7);
+        float* row = pu7;
+        for (int i = 0; i < 0x12; i++)
+        {
+            ((SubbandTransform*)this)->FilterTransform(0, (void*)dst, row);
+            dst += 0x80;
+            row = (float*)((char*)row + 0x80);
+        }
+    } else {
+        FUN_0116fdc0(pu5, pu7);
+        float* row = pu7;
+        for (int i = 0; i < 0x12; i++)
+        {
+            ((SubbandTransform*)this)->PolySynth(0, (void*)dst, row);
+            dst += 0x80;
+            row = (float*)((char*)row + 0x40);
+        }
+        _mm_empty();
+    }
+
+    u32 rem = (u32)(-mBitCount) & 7;
+    if (rem != 0)
+        ReadBits(8 - (int)rem);
+    mPos = (u32)BitsUsed() >> 3;
+    return 0;
+}
+}  // namespace port_0115aff0

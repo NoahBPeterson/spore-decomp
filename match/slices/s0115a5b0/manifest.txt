@@ -3,3 +3,4 @@ slices/s0115a5b0/s0115a5b0.cpp  ?Decode@HELPER_CEALayer3@core@audio@rw@@QAEXXZ  
 slices/s0115a5b0/s0115a5b0.cpp  ?Destroy@HELPER_CEALayer3@core@audio@rw@@QAEPAXI@Z  0115b400  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0115a5b0/s0115a5b0.cpp  ?GetFrameLength@EALayer3Header@core@audio@rw@@QAEHXZ  0115b440  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0115a5b0/s0115a5b0.cpp  ?Parse@EALayer3Header@core@audio@rw@@QAEIPBE@Z  0115b470  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-
+slices/s0115a5b0/s0115a5b0.cpp  ?FUN_0115aff0@CSubbandDecoder@port_0115aff0@@QAEIH@Z  0115aff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
