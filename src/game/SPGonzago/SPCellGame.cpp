@@ -50,6 +50,9 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
 #include "types.h"
+#include <xmmintrin.h>
+#include "EA/IO/IStream.h"
+#include "EA/Swarm/cTransform.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
@@ -2872,6 +2875,107 @@ float gFMin = -3.402823466e+38f;            // 0x013f51ac  (-3.4028235e38)
 struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
 cSPBoundingBox_s0137_d820 gCellGameExtents;                   // 0x016b3c88
 cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
+
+// Declarations the functions below use (from _at_00a70000.cpp).
+// stand-in vector for the quad-plane builders (0x00a7d8a0 / 0x00a7e080)
+struct Vector3_s00a7d8a0 {
+    float x, y, z;
+    Vector3_s00a7d8a0() {}
+    Vector3_s00a7d8a0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+};
+
+// stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
+struct cSPTransform_s00a7d8a0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00a7d8a0 mTranslation;
+    float mScale;
+    struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
+    void TransformInversePoint(Vector3_s00a7d8a0*) {}
+};
+
+struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
+
+struct QuadOwner_s00a7d8a0 { uint8_t pad[0x40]; QuadSource_s00a7d8a0* mpQuad; };
+
+struct QuadPlane_s00a7d8a0 {
+    Vector3_s00a7d8a0 normal;  // +0x00
+    float d;         // +0x0c
+    Vector3_s00a7d8a0 pt[4];   // +0x10
+    cSPTransform_s00a7d8a0 transform;  // +0x40
+    int axis;        // +0x78
+};
+
+static inline Vector3_s00a7d8a0 Add_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return Vector3_s00a7d8a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+static inline Vector3_s00a7d8a0 Scale_d8a0(const Vector3_s00a7d8a0& a, float s)
+{ return Vector3_s00a7d8a0(a.x * s, a.y * s, a.z * s); }
+
+static inline float Dot_d8a0(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b)
+{ return a.z * b.z + a.y * b.y + a.x * b.x; }
+
+static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_s00a7d8a0& p)
+{
+    if (t->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = t->mRotation.xAxis.x * p.x + t->mRotation.yAxis.x * p.y + t->mRotation.zAxis.x * p.z;
+        r.y = t->mRotation.xAxis.y * p.x + t->mRotation.yAxis.y * p.y + t->mRotation.zAxis.y * p.z;
+        r.z = t->mRotation.xAxis.z * p.x + t->mRotation.yAxis.z * p.y + t->mRotation.zAxis.z * p.z;
+        p = r;
+    }
+    p = Scale_d8a0(p, t->mScale);
+    p = Add_d8a0(t->mTranslation, p);
+}
+
+// @ 0x00a7d8a0
+void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, cSPTransform_s00a7d8a0* xf,
+                              const cSPTransform_s00a7d8a0* src, QuadPlane_s00a7d8a0* out)
+{
+    const QuadSource_s00a7d8a0* q = owner->mpQuad;
+    Vector3_s00a7d8a0 v = q->v;
+    Vector3_s00a7d8a0 u = q->u;
+    out->pt[0] = q->corner;
+    out->pt[1] = Add_d8a0(out->pt[0], u);
+    out->pt[2] = Add_d8a0(out->pt[1], v);
+    out->pt[3] = Add_d8a0(out->pt[0], v);
+    float nz = v.y * u.x - u.y * v.x;
+    float ny = u.z * v.x - v.z * u.x;
+    float nx = v.z * u.y - v.y * u.z;
+    double sum = (double)nz * nz;
+    sum = sum + (double)ny * ny;
+    sum = sum + (double)nx * nx;
+    float inv = (float)(1.0 / sqrt(sum + 1e-8f));
+    out->normal = Vector3_s00a7d8a0(inv * nx, ny * inv, nz * inv);
+    out->transform = *src;
+    TransformPoint_d8a0(xf, out->pt[0]);
+    TransformPoint_d8a0(xf, out->pt[1]);
+    TransformPoint_d8a0(xf, out->pt[2]);
+    TransformPoint_d8a0(xf, out->pt[3]);
+    if (xf->mFlags & 2) {
+        Vector3_s00a7d8a0 r;
+        r.x = xf->mRotation.xAxis.x * out->normal.x + xf->mRotation.yAxis.x * out->normal.y + xf->mRotation.zAxis.x * out->normal.z;
+        r.y = xf->mRotation.xAxis.y * out->normal.x + xf->mRotation.yAxis.y * out->normal.y + xf->mRotation.zAxis.y * out->normal.z;
+        r.z = xf->mRotation.xAxis.z * out->normal.x + xf->mRotation.yAxis.z * out->normal.y + xf->mRotation.zAxis.z * out->normal.z;
+        out->normal = r;
+    }
+    out->d = -Dot_d8a0(out->normal, out->pt[0]);
+    float ax = fabsf(out->normal.x), ay = fabsf(out->normal.y), az = fabsf(out->normal.z);
+    int axis;
+    if (ax <= ay) {
+        if (ay > az)
+            axis = 1;
+        else
+            axis = 2;
+    } else {
+        if (ax > az)
+            axis = 0;
+        else
+            axis = 2;
+    }
+    out->axis = axis;
+}
+
 // ---- items of slice s0137d820 end
 
 // @ 0x00e4ecc0

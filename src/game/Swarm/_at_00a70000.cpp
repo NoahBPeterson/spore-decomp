@@ -2968,53 +2968,6 @@ static inline void TransformPoint_d8a0(const cSPTransform_s00a7d8a0* t, Vector3_
     p = Scale_d8a0(p, t->mScale);
     p = Add_d8a0(t->mTranslation, p);
 }
-// @ 0x00a7d8a0
-void __stdcall BuildQuadPlane(QuadOwner_s00a7d8a0* owner, cSPTransform_s00a7d8a0* xf,
-                              const cSPTransform_s00a7d8a0* src, QuadPlane_s00a7d8a0* out)
-{
-    const QuadSource_s00a7d8a0* q = owner->mpQuad;
-    Vector3_s00a7d8a0 v = q->v;
-    Vector3_s00a7d8a0 u = q->u;
-    out->pt[0] = q->corner;
-    out->pt[1] = Add_d8a0(out->pt[0], u);
-    out->pt[2] = Add_d8a0(out->pt[1], v);
-    out->pt[3] = Add_d8a0(out->pt[0], v);
-    float nz = v.y * u.x - u.y * v.x;
-    float ny = u.z * v.x - v.z * u.x;
-    float nx = v.z * u.y - v.y * u.z;
-    double sum = (double)nz * nz;
-    sum = sum + (double)ny * ny;
-    sum = sum + (double)nx * nx;
-    float inv = (float)(1.0 / sqrt(sum + 1e-8f));
-    out->normal = Vector3_s00a7d8a0(inv * nx, ny * inv, nz * inv);
-    out->transform = *src;
-    TransformPoint_d8a0(xf, out->pt[0]);
-    TransformPoint_d8a0(xf, out->pt[1]);
-    TransformPoint_d8a0(xf, out->pt[2]);
-    TransformPoint_d8a0(xf, out->pt[3]);
-    if (xf->mFlags & 2) {
-        Vector3_s00a7d8a0 r;
-        r.x = xf->mRotation.xAxis.x * out->normal.x + xf->mRotation.yAxis.x * out->normal.y + xf->mRotation.zAxis.x * out->normal.z;
-        r.y = xf->mRotation.xAxis.y * out->normal.x + xf->mRotation.yAxis.y * out->normal.y + xf->mRotation.zAxis.y * out->normal.z;
-        r.z = xf->mRotation.xAxis.z * out->normal.x + xf->mRotation.yAxis.z * out->normal.y + xf->mRotation.zAxis.z * out->normal.z;
-        out->normal = r;
-    }
-    out->d = -Dot_d8a0(out->normal, out->pt[0]);
-    float ax = fabsf(out->normal.x), ay = fabsf(out->normal.y), az = fabsf(out->normal.z);
-    int axis;
-    if (ax <= ay) {
-        if (ay > az)
-            axis = 1;
-        else
-            axis = 2;
-    } else {
-        if (ax > az)
-            axis = 0;
-        else
-            axis = 2;
-    }
-    out->axis = axis;
-}
 
 struct QuadPlaneElement_s00a7e080 { Vector3_s00a7d8a0 mNormal; float mD; };
 struct QuadPlaneSource_s00a7e080 {
