@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s0138c850/s0138c850.cpp  ?InitAttributes_0138c850@Simulator@attr_0138c850@@YAXXZ  0138c850  /O2 /MD /Gy /TP
