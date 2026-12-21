@@ -1,22 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_007a0000.cpp  ??1SplitDrawBase@@UAE@XZ  007a09f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Resize@VecPod20@@QAEXI@Z  007a0ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Swap@V12@@QAEXAAU1@@Z  007a0b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Reset@SplitState@@QAEXHH@Z  007a0cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Reset@SplitState2@@QAEXHH@Z  007a0de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Split@IModelSplitter@@QAEXHPAUV12@@@Z  007a0f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F1940@Builder  007a1940  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F1a80@Builder  007a1a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F1bc0@Builder  007a1bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F1d00@Builder  007a1d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F1f40@Builder  007a1f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  F2180@Builder  007a2180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?sInstanceReset@cStaticBufferDraw@@SAXXZ  007a3de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ??0cStaticBufferDraw@@QAE@XZ  007a3df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?FreeArrayBlock@@YIXPAPAX@Z  007a41a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?FUN_007a41c0@@YAXPAX@Z  007a41c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007a0000.cpp  ?Reserve@cStaticBuffer_s007a4910@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?ScalarDelete@TextRenderWare@@QAEPAXE@Z  007a88b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?FindAndErase@TextureListOwner@@QAE_NPAH@Z  007a9130  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Resize@VecV20@@QAEXI@Z  007a1100  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_007a0000.cpp  ?Assign@VecV20@@QAEAAU1@ABU1@@Z  007a0460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

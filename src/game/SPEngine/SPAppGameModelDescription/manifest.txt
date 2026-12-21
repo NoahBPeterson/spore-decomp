@@ -36,3 +36,6 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?DoInsert@?$ModelVec@UcSplitTxf@@@@QAEXPAUcSplitTxf@@ABU2@@Z  007d33e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0ModelDescription_007d2830@@QAE@PBU0@@Z  007d2830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Assign@cGameModelDescription@@QAEPAU1@PAU1@@Z  007d35b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Run@Obj7d06e0@@QAEXXZ  007d06e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?CloneTree@CloneTreeOwner@@QAEPAXPAHPAX@Z  007d0920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Read_007d0c10@@YAXPAXPAURBTreeFind@@@Z  007d0c10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

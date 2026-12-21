@@ -32,3 +32,4 @@
 00d43a00 787 creature PreGameModeTransition complete by inspection: early-returns when the current-mode virtual (slot 0x1c) equals the new mode; notifies the transition helper (slot 0x40 and 0x14), ca
 00d43e30  4337  complete (flags /O2 /MD /Gy /TP /arch:SSE, no EH); frame layout (0xec vs 0x1b0), register allocation and block order differ
 00d45530  327  layout: complete creature-mode-entry/exit handler (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): 453 vs 451 B; the whole body is present and the call/reloc sequence matches retail instruct
+00d38530 303 cSPCreatureMissionManager::SweepDeadMissions (/O2 /MD /Gy /TP /arch:SSE): complete reconstruction of the list sweep (multi-key erase + list compaction via inlined eastl ops); structural codegen divergence; ours is 361 bytes vs 380 flags: /O2 /MD /Gy /TP /arch:SSE

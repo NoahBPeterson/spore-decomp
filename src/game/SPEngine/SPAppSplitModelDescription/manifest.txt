@@ -19,3 +19,4 @@
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SplitControllerAddCommands@@YAXPAX0@Z  007e0850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?ScalarDeletingDestructor@cSplitControllerEffectCommand@@QAEPAXI@Z  007e0950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelEffectCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?FUN_007dfd90@cDescCtx@@QAEXPAVcArguments_s007d_f780@ArgScript@EA@@@Z  007dfd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

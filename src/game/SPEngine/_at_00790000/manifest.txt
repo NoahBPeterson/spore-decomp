@@ -2,26 +2,17 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?SetGlobalCellId@@YAXPAX@Z  00796650  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?SetGlobalTriple@@YAXPAX00@Z  00796680  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?Reset@cResSlot@@QAEXXZ  007966a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?Notify@Mgr@@QAEXH@Z  007990e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c0@VCtor@@QAEPAU1@PBM@Z  007997f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c1@VCtor@@QAEPAU1@PBM@Z  00799940  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c2@VCtor@@QAEPAU1@PBM@Z  00799b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c3@VCtor@@QAEPAU1@PBM@Z  00799c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c4@VCtor@@QAEPAU1@PBM@Z  00799c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?c0@VCtor16@@QAEPAU1@PAH@Z  00799cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?alloc@AllocThing@@QAEPAU1@IH@Z  00799840  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a5a0@@YAHHH@Z  0079a5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a630@@YAHHH@Z  0079a630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a9d0@@YAXUVecIter_a9d0@@IABUVec_a9d0@@@Z  0079a9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ??1SplitRecord@@QAE@XZ  0079aeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?reserve@SplitElem8Vector@@QAEPAXI@Z  0079af80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ??0RecVec_79b020@@QAE@ABU0@@Z  0079b020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?DestroyRecs@@YGXPAUUShortVecRec@@0@Z  0079b0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?Assign@UShortVecDst@@QAEPAU1@ABUUShortVecSrc@@@Z  0079b150  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?UninitFillRecs@@YAXUUShortVecRecIter@@IABUUShortVecRec@@@Z  0079b2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?AddIndex@SplitCtx@@QAEXG@Z  0079b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?Flush@SplitOuter@@QAEXHHHHH@Z  0079b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?alloc@AllocThing@@QAEPAU1@IH@Z  00799840  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?UninitFillRecs@@YAXUUShortVecRecIter@@IABUUShortVecRec@@@Z  0079b2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ??0RecVec_79b020@@QAE@ABU0@@Z  0079b020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?Assign@UShortVecDst@@QAEPAU1@ABUUShortVecSrc@@@Z  0079b150  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079a9d0@@YAXUVecIter_a9d0@@IABUVec_a9d0@@@Z  0079a9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079ac10@@YAPAHHH@Z  0079ac10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079ae60@@YGHHPAXH@Z  0079ae60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ??1SplitRecord@@QAE@XZ  0079aeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00790000.cpp  ?reserve@SplitElem8Vector@@QAEPAXI@Z  0079af80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?ReleaseAndClear@@YAXPAURefVec@@@Z  0079f7b0  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include
