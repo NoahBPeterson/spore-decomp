@@ -377,12 +377,116 @@ struct TextStyleReaderReporter_s00895630
     void EndToken(const void* pToken);
 };
 
+inline char CharToLower_s00895630(char c) { return (char)tolower((unsigned char)c); }
+
 template <typename T>
 struct IStaticDefinition_s00895630
 {
     const char* mName;
     T mValue;
+
+    friend bool operator<(const IStaticDefinition_s00895630& sd, const char* b)
+    {
+        const char* a = sd.mName;
+        while (*a && CharToLower_s00895630(*a) == CharToLower_s00895630(*b))
+            { a++, b++; }
+        return (*a < *b) ? true : false;
+    }
+
+    friend bool operator<(const char* a, const IStaticDefinition_s00895630& sd)
+    {
+        const char* b = sd.mName;
+        while (*a && CharToLower_s00895630(*a) == CharToLower_s00895630(*b))
+            { a++, b++; }
+        return (*a < *b) ? true : false;
+    }
 };
+
+// eastl::equal_range over a sorted table of IStaticDefinition (eastl/algorithm.h, random-access form).
+template <typename T>
+struct StaticDefRange_s00895630
+{
+    const IStaticDefinition_s00895630<T>* first;
+    const IStaticDefinition_s00895630<T>* second;
+
+    StaticDefRange_s00895630(const IStaticDefinition_s00895630<T>* f, const IStaticDefinition_s00895630<T>* l)
+        : first(f), second(l) {}
+};
+
+template <typename T>
+inline const IStaticDefinition_s00895630<T>*
+StaticDefLowerBound_s00895630(const IStaticDefinition_s00895630<T>* first,
+                              const IStaticDefinition_s00895630<T>* last, const char* value)
+{
+    int d = (int)(last - first);
+    while (d > 0)
+    {
+        const IStaticDefinition_s00895630<T>* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (*i < value)
+        {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
+
+template <typename T>
+inline const IStaticDefinition_s00895630<T>*
+StaticDefUpperBound_s00895630(const IStaticDefinition_s00895630<T>* first,
+                              const IStaticDefinition_s00895630<T>* last, const char* value)
+{
+    int len = (int)(last - first);
+    while (len > 0)
+    {
+        const IStaticDefinition_s00895630<T>* i = first;
+        int len2 = len >> 1;
+        i += len2;
+        if (!(value < *i))
+        {
+            first = ++i;
+            len -= len2 + 1;
+        }
+        else
+            len = len2;
+    }
+    return first;
+}
+
+template <typename T>
+__declspec(noinline) StaticDefRange_s00895630<T>
+StaticDefEqualRange_s00895630(const IStaticDefinition_s00895630<T>* first,
+                              const IStaticDefinition_s00895630<T>* last, const char* const& value)
+{
+    int d = (int)(last - first);
+    while (d > 0)
+    {
+        const IStaticDefinition_s00895630<T>* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (*i < value)
+        {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else if (value < *i)
+        {
+            d = d2;
+            last = i;
+        }
+        else
+        {
+            const IStaticDefinition_s00895630<T>* j = i;
+            return StaticDefRange_s00895630<T>(StaticDefLowerBound_s00895630(first, i, value),
+                                               StaticDefUpperBound_s00895630(++j, last, value));
+        }
+    }
+    return StaticDefRange_s00895630<T>(first, first);
+}
 
 static const IStaticDefinition_s00895630<float> sUnits_s00895630[] =
 {
@@ -400,11 +504,124 @@ static const IStaticDefinition_s00895630<int> sDigitSub_s00896800[] =
     { "context", 1 }, { "depressed", 3 }, { "invalid", 4 }, { "national", 2 }, { "none", 0 }
 };
 
+// Property-name table (retail .data at 0x01549518).
+static const IStaticDefinition_s00895630<int> sPropertyTable_s00896800[] =
+{
+    { "background-color", 1 }, { "color", 0 }, { "emphasis-position", 5 },
+    { "emphasis-style", 2 },   { "font", 3 },  { "font-effect", 4 },
+    { "font-family", 7 },      { "font-pitch", 8 }, { "font-size", 9 },
+    { "font-size-adjust", 14 },{ "font-smooth", 10 }, { "font-style", 12 },
+    { "font-variant", 6 },     { "font-weight", 13 }, { "letter-spacing", 21 },
+    { "line-height", 11 },     { "text-alignment", 18 }, { "text-decoration", 17 },
+    { "text-indent", 15 },     { "text-overflow", 23 }, { "text-transform", 19 },
+    { "text-wrap", 20 },       { "vertical-align", 22 }, { "white-space", 24 },
+    { "word-spacing", 16 },    { "invalid", 25 }
+};
+
+// Per-property value tables (each keyed by the enum it assigns).
+static const IStaticDefinition_s00895630<int> sJustify_s00896800[] =
+{
+    { "bottom", 5 }, { "center", 1 }, { "left", 2 },
+    { "none", 0 }, { "right", 3 }, { "top", 4 }
+};
+static const IStaticDefinition_s00895630<float> sFontWeight_s00896800[] =
+{
+    { "bold", 700.0f }, { "bolder", 900.0f }, { "lighter", 100.0f }, { "normal", 400.0f }
+};
+static const IStaticDefinition_s00895630<int> sPitch_s00896800[] =
+{ { "fixed", 0 }, { "variable", 1 } };
+static const IStaticDefinition_s00895630<int> sHAlign_s00896800[] =
+{ { "center", 1 }, { "justify", 3 }, { "left", 0 }, { "right", 2 } };
+static const IStaticDefinition_s00895630<int> sTextWrap_s00896800[] =
+{
+    { "char", 2 }, { "char-hyphen", 6 }, { "hyphen", 4 }, { "none", 0 },
+    { "word", 1 }, { "word-char", 3 },   { "word-hyphen", 5 }
+};
+static const IStaticDefinition_s00895630<int> sTextOverflow_s00896800[] =
+{ { "clip", 0 }, { "ellipsis", 1 }, { "fade", 2 } };
+static const IStaticDefinition_s00895630<unsigned short> sDecoration_s00896800[] =
+{
+    { "line-through", 4 }, { "none", 0 }, { "overline", 2 }, { "underline", 1 }
+};
+static const IStaticDefinition_s00895630<int> sEmphasisStyle_s00896800[] =
+{ { "accent", 1 }, { "circle", 3 }, { "disc", 4 }, { "dot", 2 }, { "none", 0 } };
+static const IStaticDefinition_s00895630<int> sEmphasisPosition_s00896800[] =
+{ { "before", 1 }, { "none", 0 } };
+static const IStaticDefinition_s00895630<int> sPassword_s00896800[] =
+{ { "disc", 1 }, { "none", 0 } };
+
+// Property selector ids (index into ParseProperty's dispatch table at 0x00896cf4).
+enum TextStylePropertyID_s00896800
+{
+    PropertyColor            = 0,
+    PropertyBackgroundColor  = 1,
+    PropertyEmphasisStyle    = 2,
+    PropertyFont             = 3,
+    PropertyFontEffect       = 4,
+    PropertyEmphasisPosition = 5,
+    PropertyFontVariant      = 6,
+    PropertyFontFamily       = 7,
+    PropertyFontPitch        = 8,
+    PropertyFontSize         = 9,
+    PropertyFontSmooth       = 10,
+    PropertyLineHeight       = 11,
+    PropertyFontStyle        = 12,
+    PropertyFontWeight       = 13,
+    PropertyFontSizeAdjust   = 14,
+    PropertyTextIndent       = 15,
+    PropertyWordSpacing      = 16,
+    PropertyTextDecoration   = 17,
+    PropertyTextAlignment    = 18,
+    PropertyTextTransform    = 19,
+    PropertyTextWrap         = 20,
+    PropertyLetterSpacing    = 21,
+    PropertyVerticalAlign    = 22,
+    PropertyTextOverflow     = 23,
+    PropertyWhiteSpace       = 24,
+    PropertyUnknown          = 25
+};
+
+enum
+{
+    kMaxFontFamilies = 0x10,
+    kMaxFamilyChars  = 0x20
+};
+
+// Helpers of the name->id map and the style manager the reader calls (resolved elsewhere in the image).
+void     AppendNarrow(void* pDest, const char* pSrc, unsigned nCount);
+void**   NameStringMapFind(void* pMap, const void* pKey);
+uint32_t* NameStringMapSubscript(void* pMap, const void* pKey);
+void     FixedStringSet(void* pDest, const char* pBegin, const char* pEnd);
+const void* StyleManagerGetStyle(uint32_t pManager, uint32_t nId, void* pStyle);
+void* FixedPoolInit(void* pPool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
+void* AllocBootstrap(uint32_t nBytes);
+void  NameStringMapBuild(void* pState, ...);
+uint32_t RehashPrime(uint32_t n);
+
+// The name->id map's key: an eastl fixed_string<char,12,1> as handed to the hashtable.
+struct NameKey_s00896800
+{
+    const char* mpBegin;
+    const char* mpEnd;
+    void*       mpCapacity;
+};
+
 inline void SwapTextStrings(MatchString_s00895770& a, MatchString_s00895770& b)
 {
     char* t = a.mpCapacity; a.mpCapacity = b.mpCapacity; b.mpCapacity = t;
     t = a.mpEnd; a.mpEnd = b.mpEnd; b.mpEnd = t;
     t = a.mpBegin; a.mpBegin = b.mpBegin; b.mpBegin = t;
+}
+
+template <typename T>
+inline void SwapPointer_s00895630(T& a, T& b) { T t(a); a = b; b = t; }
+
+// eastl::swap of two basic_strings: begin, end, then capacity pointer.
+inline void SwapTextStringsFwd_s00895630(MatchString_s00895770& a, MatchString_s00895770& b)
+{
+    SwapPointer_s00895630(a.mpBegin, b.mpBegin);
+    SwapPointer_s00895630(a.mpEnd, b.mpEnd);
+    SwapPointer_s00895630(a.mpCapacity, b.mpCapacity);
 }
 
 int    GetCharacterAsUTF16_s00895630(uint16_t*, int, const char*, int);
@@ -419,6 +636,8 @@ bool LexerMatchRange_s00895630(void* pReader, char lo, char hi);
 bool LexerMatchHexDigit_s00895630(void* pReader);
 bool LexerMatchOneChar_s00895630(void* pReader, char c);
 
+struct TextStyle_s00896800;
+
 class TextStyleReader_s00895630
 {
 public:
@@ -430,12 +649,19 @@ public:
     const char* mLineBegin;           // 0x08
     int         mCurrentLine;         // 0x0c
     string_type mMatchText;           // 0x10
-    uint32_t    mPad0;                // 0x20
+    uint32_t    mpManager;            // 0x20 (the StyleManager the reader resolves style ids with)
     int32_t     mToken;               // 0x24
     int32_t     mTokenLine;           // 0x28
     position_type mTokenLineStart;    // 0x2c
     position_type mTokenPos;          // 0x30
     string_type mTokenValue;          // 0x34
+    uint8_t     mStyleNames[0x338];   // 0x44  NameStringMap (hash_map + pool + rehash policy)
+    void*       mpCallback;           // 0x37c
+    void*       mpCallbackContext;    // 0x380
+    void*       mpErrorCallback;      // 0x384
+    void*       mpErrorContext;       // 0x388
+    int32_t     mResult;              // 0x38c
+    int32_t     mWarningCount;        // 0x390
 
     // retail methods
     bool MatchString(char quote);
@@ -451,7 +677,11 @@ public:
     bool ParseFontSize(intptr_t pStyle);
     bool MatchLength(float* pValue, float defaultLength);
     bool SkipCommand();
-    bool ParseFontEffect(EA::Text::TextStyle* pStyle);
+    bool ParseFontEffect(TextStyle_s00896800* pStyle);
+    bool ParseProperty(TextStyle_s00896800* pStyle);
+    uint32_t LookupStyleId();
+    bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle);
+    TextStyleReader_s00895630* Construct(uint32_t pManager, const char* pBegin, const char* pEnd);
 
     // lexer helpers (the EALexer predicates inlined at each call site)
     bool StreamMore() const { return mScanPos < mScanEnd; }
@@ -496,6 +726,20 @@ struct TextStyle_s00896800
     uint32_t mShadowColor;          // 0x22c
     uint32_t mUnderlineColor;       // 0x230
     uint32_t mOverlineColor;        // 0x234
+    int32_t  mDecoration;
+    int32_t  mTextWrap;
+    int32_t  mJustify;
+    int32_t  mHAlignment;
+    int32_t  mTextOverflow;
+    int32_t  mVerticalAlign;
+    int32_t  mEmphasisStyle;
+    int32_t  mEmphasisPosition;
+    int32_t  mDigitSubstitution;
+    int32_t  mPasswordMode;
+    float    mfLineHeight;
+    float    mfTextIndent;
+    float    mfLetterSpacing;
+    float    mfWordSpacing;
 };
 
 // @ 0x008957b0  EA::Text::TextStyleReader::MatchString
@@ -692,18 +936,6 @@ bool TextStyleReader_s00895630::MatchToken(TextStyleToken_s00895630 token)
     return false;
 }
 
-// @ 0x00895d90  EA::Text::TextStyleReader::MatchFloat
-bool TextStyleReader_s00895630::MatchFloat(float* pValue)
-{
-    if (mToken == TokenFloat || mToken == TokenInteger)
-    {
-        *pValue = (float)strtod(mMatchText.mpBegin, 0);
-        Advance();
-        return true;
-    }
-    return false;
-}
-
 // @ 0x00895dd0  EA::Text::TextStyleReader::MatchInteger
 bool TextStyleReader_s00895630::MatchInteger(uint32_t* pValue)
 {
@@ -846,6 +1078,52 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
     }
 }
 
+// @ 0x00896120  EA::Text::TextStyleReader::ParseFontFamilies
+bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
+{
+    unsigned i = 0;
+    intptr_t pCur = pDest;
+
+    for (;;)
+    {
+        if (mToken == TokenIdent)
+            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        else if (mToken == TokenString)
+            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        else
+            break;
+
+        Advance();
+
+        if (i < 8)
+        {
+            GetCharacterAsUTF16_s00895630((uint16_t*)pCur, 0x20, mTokenValue.mpBegin, -1);
+            ++i;
+            pCur += 0x40;
+        }
+
+        if (mToken != TokenComma)
+            break;
+
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+    }
+
+    if (i < 8)
+    {
+        uint16_t* p = (uint16_t*)(pDest + i * 0x40);
+        unsigned n = 8 - i;
+        i += n;
+        do
+        {
+            *p = 0;
+            p += 0x20;
+        } while (--n);
+    }
+
+    return i > 0;
+}
+
 // @ 0x00896210  eastl::hash_map<fixed_string<char,12,1>, uint32_t, ...>::operator[]
 // Not reconstructed: the fixed_hashtable_allocator and NameStringHash functor are not imported
 // by this translation unit.  Recorded in nonmatching.txt; see match/slices/s00895630/s00895630.cpp.
@@ -893,6 +1171,415 @@ bool TextStyleReader_s00895630::ParseFontSize(intptr_t pStyle)
     return true;
 }
 
+// @ 0x00896800  EA::Text::TextStyleReader::ParseFontEffect
+#pragma inline_depth(0)
+bool TextStyleReader_s00895630::ParseFontEffect(TextStyle_s00896800* pStyle)
+{
+    if (mToken == TokenIdent)
+    {
+        if (strcmp("none", mMatchText.mpBegin) == 0)
+        {
+            Advance();
+            return true;
+        }
+    }
+
+    if (MatchSymbolTable<int, 5>(sDigitSub_s00896800, &pStyle->mFontEffectType))
+    {
+        if (mToken == TokenFloat || mToken == TokenInteger)
+        {
+            pStyle->mfFontEffectSize = (float)strtod(mMatchText.mpBegin, 0);
+            Advance();
+
+            if (MatchFloat(&pStyle->mfFontEffectOffset))
+            {
+                if (MatchColor(&pStyle->mShadowColor))
+                {
+                    if (MatchColor(&pStyle->mUnderlineColor))
+                    {
+                        int32_t effect = pStyle->mFontEffectType;
+                        if (effect == 3 || effect == 4)
+                        {
+                            if (!MatchColor(&pStyle->mOverlineColor))
+                                return false;
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+#pragma inline_depth()
+
+// @ 0x008962d0  MatchSymbol<IStaticDefinition<char, float>, 6>  (unit table)
+// @ 0x00896330  MatchSymbol<IStaticDefinition<char, float>, 7>  (font sizes)
+// @ 0x008963f0  MatchSymbol<IStaticDefinition<char, float>, 4>  (font weights)
+// @ 0x00896450  MatchSymbol<IStaticDefinition<char, unsigned short>, 4>  (variants)
+template<typename T, int N>
+__declspec(noinline) bool TextStyleReader_s00895630::MatchSymbolTable(const IStaticDefinition_s00895630<T>* pTable, T* pValue)
+{
+    if (mToken == TokenIdent)
+    {
+        const char* key = mMatchText.mpBegin;
+        StaticDefRange_s00895630<T> found = StaticDefEqualRange_s00895630<T>(pTable, pTable + N, key);
+        if (found.first + 1 == found.second)
+        {
+            *pValue = found.first->mValue;
+            Advance();
+            return true;
+        }
+    }
+    return false;
+}
+
+template bool TextStyleReader_s00895630::MatchSymbolTable<float, 6>(const IStaticDefinition_s00895630<float>*, float*);
+template bool TextStyleReader_s00895630::MatchSymbolTable<float, 7>(const IStaticDefinition_s00895630<float>*, float*);
+template bool TextStyleReader_s00895630::MatchSymbolTable<float, 4>(const IStaticDefinition_s00895630<float>*, float*);
+template bool TextStyleReader_s00895630::MatchSymbolTable<unsigned short, 4>(const IStaticDefinition_s00895630<unsigned short>*, unsigned short*);
+
+// @ 0x00895d90  EA::Text::TextStyleReader::MatchFloat
+bool TextStyleReader_s00895630::MatchFloat(float* pValue)
+{
+    if (mToken == TokenFloat || mToken == TokenInteger)
+    {
+        *pValue = (float)strtod(mMatchText.mpBegin, 0);
+        Advance();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00896900  EA::Text::TextStyleReader::ParseProperty
+bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
+{
+    int property;
+
+    if (!MatchSymbolTable<int, 3>(sPropertyTable_s00896800, &property))
+    {
+        reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600008);
+        return false;
+    }
+
+    if (mToken != TokenColon)
+        return true;
+
+    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+    Advance();
+
+    switch (property)
+    {
+        case PropertyColor:
+            return MatchColor(&pStyle->mBackgroundColor);
+
+        case PropertyBackgroundColor:
+            return MatchColor(&pStyle->mColor);
+
+        case PropertyEmphasisStyle:
+            return MatchSymbolTable<int, 5>(sDigitSub_s00896800, &pStyle->mDigitSubstitution);
+
+        case PropertyFont:
+            for (;;)
+            {
+                if (MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mFontStyle))
+                    continue;
+                if (MatchSymbolTable<int, 2>(sPassword_s00896800, &pStyle->mFontVariant))
+                    continue;
+                if (MatchSymbolTable<float, 4>(sFontWeight_s00896800, &pStyle->mfFontWeight))
+                    continue;
+
+                if (!ParseFontSize((intptr_t)pStyle))
+                    return false;
+
+                return ParseFontFamilies((intptr_t)pStyle);
+            }
+
+        case PropertyFontEffect:
+            return ParseFontEffect(pStyle);
+
+        case PropertyEmphasisPosition:
+            return MatchSymbolTable<int, 2>(sEmphasisPosition_s00896800, &pStyle->mEmphasisPosition);
+
+        case PropertyFontVariant:
+            return MatchSymbolTable<int, 5>(sEmphasisStyle_s00896800, &pStyle->mEmphasisStyle);
+
+        case PropertyFontFamily:
+            return ParseFontFamilies((intptr_t)pStyle);
+
+        case PropertyFontPitch:
+            return MatchSymbolTable<int, 2>(sPitch_s00896800, &pStyle->mPitch);
+
+        case PropertyFontSize:
+            return ParseFontSize((intptr_t)pStyle);
+
+        case PropertyFontSmooth:
+            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mSmooth);
+
+        case PropertyLineHeight:
+            return MatchLength(&pStyle->mfLineHeight, 1.0f);
+
+        case PropertyFontStyle:
+            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mFontStyle);
+
+        case PropertyFontWeight:
+            return MatchSymbolTable<int, 2>(sPassword_s00896800, &pStyle->mFontVariant);
+
+        case PropertyFontSizeAdjust:
+            if (MatchFloat(&pStyle->mfFontWeight))
+                return true;
+            return MatchSymbolTable<float, 4>(sFontWeight_s00896800, &pStyle->mfFontWeight);
+
+        case PropertyTextIndent:
+            return MatchLength(&pStyle->mfTextIndent, 0.0f);
+
+        case PropertyWordSpacing:
+            return MatchLength(&pStyle->mfWordSpacing, 0.0f);
+
+        case PropertyTextDecoration:
+        {
+            unsigned short value = 0;
+
+            if (MatchSymbolTable<unsigned short, 4>(sDecoration_s00896800, &value))
+            {
+                for (;;)
+                {
+                    if (value != 0)
+                        pStyle->mDecoration |= value & 0xffff;
+                    else
+                        pStyle->mDecoration = 0;
+
+                    if (!MatchSymbolTable<unsigned short, 4>(sDecoration_s00896800, &value))
+                        break;
+                }
+            }
+            return true;
+        }
+
+        case PropertyTextAlignment:
+            return MatchSymbolTable<int, 4>(sHAlign_s00896800, &pStyle->mHAlignment);
+
+        case PropertyTextTransform:
+            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mVerticalAlign);
+
+        case PropertyTextWrap:
+            return MatchSymbolTable<int, 6>(sJustify_s00896800, &pStyle->mJustify);
+
+        case PropertyLetterSpacing:
+            return MatchSymbolTable<int, 2>(sPitch_s00896800, &pStyle->mPasswordMode);
+
+        case PropertyVerticalAlign:
+            return MatchSymbolTable<int, 7>(sTextWrap_s00896800, &pStyle->mTextWrap);
+
+        case PropertyTextOverflow:
+            return MatchSymbolTable<int, 3>(sTextOverflow_s00896800, &pStyle->mTextOverflow);
+
+        case PropertyWhiteSpace:
+            return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
+    }
+
+    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600008);
+    return false;
+}
+
+// ReadStyle (0x00896d60) inlined block -- build the fixed_string key from mTokenValue and look its
+// id up in the reader's name map.
+uint32_t TextStyleReader_s00895630::LookupStyleId()
+{
+    NameKey_s00896800 key;
+    key.mpBegin    = mTokenValue.mpBegin;
+    key.mpEnd      = mTokenValue.mpBegin + (mTokenValue.mpEnd - mTokenValue.mpBegin);
+    key.mpCapacity = (void*)key.mpBegin;
+
+    void** pSlot = NameStringMapFind(mStyleNames, &key);
+    return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
+}
+
+// @ 0x00896d60  EA::Text::TextStyleReader::ReadStyle
+bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle)
+{
+    uint16_t familyNames[kMaxFontFamilies][kMaxFamilyChars];
+
+    while (mToken == TokenAt)
+    {
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        int i = 0;
+        uint8_t* pCur   = (uint8_t*)familyNames;
+        uint8_t* pLimit = (uint8_t*)&familyNames[kMaxFontFamilies][0];
+
+        while (mToken != TokenSemicolon)
+        {
+            if (mToken == TokenIdent || mToken == TokenString)
+            {
+                SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+                Advance();
+
+                uint8_t* pNext = pCur + ((mTokenValue.mpEnd - mTokenValue.mpBegin) + 1) * 2;
+                if (pNext < pLimit && i < kMaxFontFamilies)
+                {
+                    GetCharacterAsUTF16_s00895630((uint16_t*)pCur, (int)((pLimit - pCur) >> 1),
+                                                  mTokenValue.mpBegin, -1);
+                    pCur = pNext;
+                    ++i;
+                }
+                continue;
+            }
+
+            if (mpErrorCallback != 0)
+                ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600007, mTokenLine, mpErrorContext);
+            mResult = 0x02600002;
+            return false;
+        }
+
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        if (mpCallback != 0)
+            ((void(__cdecl*)(int, void*, void*))mpCallback)(i, familyNames, mpCallbackContext);
+    }
+
+    pName[0] = 0;
+
+    if (mToken == TokenIdent)
+    {
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        AppendNarrow(pName, mTokenValue.mpBegin, nNameCapacity);
+
+        if (mToken == TokenOpenParen)
+        {
+            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+            Advance();
+
+            if (!MatchInteger(pId))
+            {
+                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600005);
+                return false;
+            }
+            if (!MatchToken(TokenCloseParen))
+            {
+                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600005);
+                return false;
+            }
+        }
+    }
+    else if (mToken == TokenString)
+    {
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        AppendNarrow(pName, mTokenValue.mpBegin, nNameCapacity);
+    }
+
+    if (mToken == TokenColon)
+    {
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        uint32_t id = 0;
+        bool     haveId = false;
+
+        if (mToken == TokenIdent)
+        {
+            SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+            Advance();
+            id = LookupStyleId();
+            haveId = true;
+        }
+        else if (MatchToken(TokenString))
+        {
+            id = LookupStyleId();
+            haveId = true;
+        }
+        else if (MatchInteger(&id))
+        {
+            haveId = true;
+        }
+
+        if (haveId)
+        {
+            if (StyleManagerGetStyle(mpManager, id, pStyle) == 0)
+            {
+                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600006);
+                return false;
+            }
+        }
+        else
+        {
+            *pStyle = TextStyle_s00896800();
+        }
+    }
+    else
+    {
+        *pStyle = TextStyle_s00896800();
+    }
+
+    if (mToken == TokenOpenBrace)
+    {
+        SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+        Advance();
+
+        if (mScanPos < mScanEnd)
+        {
+            do
+            {
+                if (mToken == TokenCloseBrace)
+                {
+                    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+                    Advance();
+
+                    if (pName[0] != 0)
+                    {
+                        NameKey_s00896800 key;
+                        key.mpBegin    = pName;
+                        key.mpEnd      = pName + strlen(pName);
+                        key.mpCapacity = (void*)pName;
+
+                        uint32_t* pSlot = NameStringMapSubscript(mStyleNames, &key);
+                        *pSlot = *pId;
+
+                        FixedStringSet(pName, pName, pName + strlen(pName));
+                    }
+                    return true;
+                }
+
+                if (!ParseProperty(pStyle))
+                {
+                    ++mWarningCount;
+                    if (mpErrorCallback != 0)
+                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
+                    mResult = 0x02600009;
+
+                    SkipCommand();
+
+                    ++mWarningCount;
+                    if (mpErrorCallback != 0)
+                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
+                    mResult = 0x02600009;
+                }
+                else if (mToken == TokenSemicolon)
+                {
+                    SwapTextStringsFwd_s00895630(mTokenValue, mMatchText);
+                    Advance();
+                }
+                else if (mToken != TokenCloseBrace)
+                {
+                    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600009);
+                    SkipCommand();
+                }
+            } while (mScanPos < mScanEnd);
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
 // ---- items of the style-reader loop at 0x00897350 --------------------------------------------
 // The reader class itself is not declared in any header reachable from here; a stand-in gives the
 // byte-accurate view of the scan window the loop tests.  EA::Text::TextStyle comes from its header.
@@ -921,4 +1608,68 @@ bool TextStyleReader_s00896800::ReadStyles()
             return false;
     }
     return true;
+}
+
+// @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
+// Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
+void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
+{
+    uint8_t* pThis = (uint8_t*)pMap;
+
+    FixedPoolInit(pThis + 0x78, 0x258, 0x28, 4, 0, 0);
+
+    AllocBootstrap(0x10);
+
+    NameStringMapBuild(pPoolBase, pParamB, pThis + 0x78 + 0x258, pThis + 0x34, pThis + 0x78);
+
+    *(uint32_t*)(pThis + 0x10) = 0x461c4000;
+    *(uint32_t*)(pThis + 0x14) = 0x40000000;
+    *(uint32_t*)(pThis + 0x18) = 0;
+
+    uint32_t n = RehashPrime(*(uint32_t*)(pThis + 0xc));
+    if (*(uint32_t*)(pThis + 8) < n)
+        NameStringMapDoRehash(pThis, n);
+
+    return pThis;
+}
+
+// The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac); the reader's
+// token strings are char-typed, so the sentinel is consumed as raw bytes.
+extern char g_1667bac[];
+
+// @ 0x00897530  EA::Text::TextStyleReader::TextStyleReader(StyleManager*, const char*, const char*)
+TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManager, const char* pBegin, const char* pEnd)
+{
+    mScanEnd     = pEnd;
+    mScanPos     = pBegin;
+    mLineBegin   = pBegin;
+    mCurrentLine = 1;
+
+    char* pEmpty = g_1667bac;
+
+    mMatchText.mpBegin    = pEmpty;
+    mMatchText.mpEnd      = pEmpty;
+    mMatchText.mpCapacity = pEmpty + 1;
+
+    mpManager       = pManager;
+    mToken          = TokenNone;
+    mTokenLine      = 0;
+    mTokenLineStart = 0;
+    mTokenPos       = 0;
+
+    mTokenValue.mpBegin    = pEmpty;
+    mTokenValue.mpEnd      = pEmpty;
+    mTokenValue.mpCapacity = pEmpty + 1;
+
+    TextStyleReaderNameMapInit(mStyleNames, (void*)pBegin, (void*)pEnd);
+
+    mpCallback        = 0;
+    mpCallbackContext = 0;
+    mpErrorCallback   = 0;
+    mpErrorContext    = 0;
+    mResult           = 0;
+    mWarningCount     = 0;
+
+    Advance();
+    return this;
 }

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdynamicindexbuffermanager.cpp  ?FUN_011f60c0@@YAXXZ  011f60c0  /vc71 /O2 /MD /Gy /EHsc /TP

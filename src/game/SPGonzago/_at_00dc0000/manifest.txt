@@ -46,3 +46,5 @@
 ../src/game/SPGonzago/_at_00dc0000.cpp  _FUN_00dc6430  00dc6430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dcbe50@@YA_NPAUcVehicle_s00dcbe50@@@Z  00dcbe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dccdf0@@YA_NPAUcBehavior_s00dccdf0@@HHHHPAUcResult_s00dccdf0@@@Z  00dccdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?UpdateAttack@port_00dcb740@@YA_NPAUCreature@1@@Z  00dcb740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?UpdateWander@port_00dcbf00@@YA_NAAUCreature@1@HHHHPAXHM@Z  00dcbf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,15 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwasync.cpp  ??0AsyncOp_s011e8640@@QAE@XZ  011e84f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?Reset@AsyncOp_s011e8640@@QAEXXZ  011e8530  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?AsyncOpDoRead@@YAHPAUAsyncOp_s011e8640@@@Z  011e8550  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?AsyncOpDoWrite@@YAHPAUAsyncOp_s011e8640@@@Z  011e8640  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?SetPriority@AsyncOp_s011e8640@@QAEXH@Z  011e8710  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?GetStatus@AsyncOp_s011e8640@@QAEHABI@Z  011e8740  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?GetResultHandle@AsyncOp_s011e8640@@QAEPAXXZ  011e8770  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?GetResultSize@AsyncOp_s011e8640@@QAE_KXZ  011e87a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?AsyncOpDoClose@@YAHPAUAsyncOp_s011e8640@@@Z  011e87d0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?Read@AsyncOp_s011e8640@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e8820  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?Write@AsyncOp_s011e8640@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e88a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?AsyncOpDoOpen@@YAHPAUAsyncOp_s011e8640@@@Z  011e8920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?Close@AsyncOp_s011e8640@@QAEXPAUIoStream@@P6AXPAU1@@ZPAXH@Z  011e89e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwasync.cpp  ?Open@AsyncOp_s011e8640@@QAEXPBDIP6AXPAU1@@ZPAXH@Z  011e8a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

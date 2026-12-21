@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/RenderWare/rwgdrvrast.cpp  ?Initialize@Raster_s011e_fb60@graphics@rw@@SAPAV123@ABUMemoryResource@23@GGEHI@Z  011efeb0  /vc71 /O2 /MD /Gy /TP

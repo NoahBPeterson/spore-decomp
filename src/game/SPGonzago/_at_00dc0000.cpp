@@ -2734,6 +2734,193 @@ extern "C" void FUN_00dc6430(cObject_s00dc6430* pObj, const Vec3* pTarget, float
     pXform->SetValue(pXform->GetValue(0) * a6);
 }
 
+
+// ---------------------------------------------------------------------------
+// 0x00dcb740: the same code as 0x00dcb740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dcb740 {
+struct Vector3_s00dcb740 {
+    float x, y, z;
+    Vector3_s00dcb740() {}
+    Vector3_s00dcb740(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3_s00dcb740 operator-(const Vector3_s00dcb740& v) const { return Vector3_s00dcb740(x - v.x, y - v.y, z - v.z); }
+};
+Vector3_s00dcb740 __cdecl Normalize(const Vector3_s00dcb740& v);                        // 0x00449c20
+struct Quaternion_s00dcb740 {
+    float x, y, z, w;
+};
+struct Attackable;
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3_s00dcb740& GetPosition() = 0;                       // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void SetOrientation(const Quaternion_s00dcb740& q) = 0;           // +0x3c
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual Attackable* Cast(unsigned nType) = 0;                   // +0xb8
+    bool IsStuck();                                                 // 0x00c42e20
+};
+struct Actor {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetOwner() = 0;                                     // +0x4c
+};
+struct Attackable {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Actor* GetActor() = 0;                                  // +0x0c
+};
+struct AmmoModel {
+    int GetCount();                                                 // 0x01050020
+};
+struct Weapon {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual int GetType() = 0;                                      // +0x10
+    virtual AmmoModel* GetAmmo() = 0;                               // +0x14
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual bool IsReady(Attackable* p) = 0;                        // +0x40
+    virtual bool IsInRange(Attackable* p) = 0;                      // +0x44
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Fire(Attackable* p) = 0;                           // +0x50
+};
+struct Creature : Actor {
+    char mPad04[0x30];
+    char mSpatial[0x4d4];               // +0x34
+    char mWeapon[0x618];                // +0x508
+    int  mnPhase;                       // +0xb20
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    Weapon& GetWeapon() { return *(Weapon*)mWeapon; }
+    SpatialObject* GetTarget();                                     // 0x00c9fee0
+    void Stop();                                                    // 0x00caa900
+};
+struct WeaponInfo {
+    char  mPad00[0x98];
+    float mfRange;                      // +0x98
+};
+struct WeaponCatalog {
+    WeaponInfo* Find(int nType);                                    // 0x00b25f40
+};
+WeaponCatalog* GetWeaponCatalog();                                  // 0x00b3d300
+struct PlanetModel {
+    Quaternion_s00dcb740 FindOrientation(const Vector3_s00dcb740& vPosition, const Vector3_s00dcb740& vDirection);  // 0x00b7f250
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+void __cdecl ContinueMove(Creature* pCreature);                     // 0x00dc95b0
+
+// @ 0x00dcb740
+bool __cdecl UpdateAttack(Creature* pCreature)
+{
+    Creature& creature = *pCreature;
+    SpatialObject* const pObject = creature.GetTarget();
+    if (!pObject)
+        return false;
+    Attackable* const pAttackable = pObject->Cast(0x13f94d4);
+    if (!pAttackable)
+        return false;
+    Actor* const pTarget = pAttackable->GetActor();
+    const int nOwner = creature.GetOwner();
+    if (pTarget->GetOwner() == nOwner)
+        return false;
+    Weapon& weapon = creature.GetWeapon();
+    WeaponInfo* const pInfo = GetWeaponCatalog()->Find(weapon.GetType());
+    if (creature.mnPhase == 2) {
+        const float fRange = pInfo->mfRange;
+        if ((float)weapon.GetAmmo()->GetCount() >= fRange) {
+            creature.Stop();
+            return false;
+        }
+    }
+    SpatialObject& spatial = creature.Spatial();
+    if (spatial.IsStuck()) {
+        if (creature.mnPhase == 0) {
+            const Vector3_s00dcb740& vFrom = spatial.GetPosition();
+            const Vector3_s00dcb740 v = pObject->GetPosition() - vFrom;
+            Vector3_s00dcb740 vDelta;
+            vDelta.x = v.x;
+            vDelta.y = v.y;
+            vDelta.z = v.z;
+            const Quaternion_s00dcb740 q = GetPlanetModel()->FindOrientation(spatial.GetPosition(), Normalize(vDelta));
+            spatial.SetOrientation(q);
+        }
+    } else
+        ContinueMove(&creature);
+    if (weapon.IsInRange(pAttackable) && weapon.IsReady(pAttackable))
+        weapon.Fire(pAttackable);
+    return true;
+}
+}  // namespace port_00dcb740
+
 // ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
 extern "C" float g_14763b0;   // 0x014763b0
 extern "C" float g_13ef54c;   // 0x013ef54c
@@ -2776,6 +2963,140 @@ bool FUN_00dcbe50(cVehicle_s00dcbe50* pVeh)
     AttemptRepark(pVeh);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dcbf00: the same code as 0x00dcbf00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dcbf00 {
+struct Vector3_s00dcbf00 {
+    float x, y, z;
+    Vector3_s00dcbf00() {}
+    Vector3_s00dcbf00(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3_s00dcbf00 operator-(const Vector3_s00dcbf00& v) const { return Vector3_s00dcbf00(x - v.x, y - v.y, z - v.z); }
+    Vector3_s00dcbf00(const Vector3_s00dcbf00& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual float GetRadius() = 0;                                  // +0x74
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Snap(Vector3_s00dcbf00* pPosition, float fRadius) = 0;       // +0xe4
+    bool IsStuck();                                                 // 0x00c42e20
+};
+struct Creature {
+    char mPad00[0x34];
+    char mSpatial[0x270];               // +0x34
+    unsigned char mnFlags;              // +0x2a4
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    void LogState(const char* pText);                               // 0x00ca7250
+    void Stop();                                                    // 0x00caa900
+    void MoveTo(Vector3_s00dcbf00 vPosition, float fDelay, float fSpeed);     // 0x00c9fb40
+};
+bool __cdecl ContinueMove(Creature* pCreature);                     // 0x00dc95b0
+float __cdecl RandomFloat(float fMin, float fMax);                  // 0x00572a10
+float __cdecl GetSpeed(SpatialObject* pObject);                     // 0x00eec820
+bool __cdecl FindPoint(Creature* pCreature, Vector3_s00dcbf00 vHome, Vector3_s00dcbf00* pPoint, float fMin, float fMax);  // 0x00dc4720
+struct WanderState {
+    int     mnPhase;
+    float   mfTimer;
+    Vector3_s00dcbf00 mvHome;                     // +0x08
+    float   mfRadius;                   // +0x14
+};
+
+// @ 0x00dcbf00
+bool __cdecl UpdateWander(Creature& creature, int, int, int, int, void* pData, int, float fTime)
+{
+    WanderState* const pState = (WanderState*)pData;
+    if (creature.mnFlags & 8) {
+        creature.LogState("(22) Vehicle Movement Wander : path failure");
+        creature.Stop();
+        return false;
+    }
+    switch (pState->mnPhase) {
+    case 0:
+        pState->mfTimer -= fTime;
+        if (pState->mfTimer <= 0.0f) {
+            SpatialObject& spatial = creature.Spatial();
+            const float fSpeed = GetSpeed(&spatial);
+            const float fLimit = pState->mfRadius;
+            if (fLimit > fSpeed) {
+                Vector3_s00dcbf00 vTarget;
+                if (FindPoint(&creature, pState->mvHome, &vTarget, fSpeed, fLimit)) {
+                    pState->mnPhase = 1;
+                    pState->mfTimer = 0.0f;
+                    spatial.Snap(&vTarget, spatial.GetRadius());
+                    creature.MoveTo(vTarget, 0.0f, fSpeed);
+                }
+            }
+        }
+        return true;
+    case 1:
+        pState->mfTimer += fTime;
+        if (!creature.Spatial().IsStuck() && !(pState->mfTimer > 1.2e+02f))
+            return ContinueMove(&creature);
+        pState->mfTimer = RandomFloat(1.0f, 3.0f);
+        pState->mnPhase = 0;
+        return true;
+    default:
+        creature.LogState("(29) Vehicle Movement Wander : unknown exit");
+        creature.Stop();
+        return false;
+    }
+}
+}  // namespace port_00dcbf00
 
 // ---- items of slice s00dccdf0 begin (from match/slices/s00dccdf0/s00dccdf0.cpp)
 extern "C" char g_147c86c[];   // 0x0147c86c  "(30) TR: bad foreign city"

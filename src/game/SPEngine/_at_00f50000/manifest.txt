@@ -1,2 +1,15 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_00f50000.cpp  ?Destroy@cContainer@s00f4fe50@@QAEXXZ  00f50040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPEngine/_at_00f50000.cpp  ?Destroy@cContainer@s00f4fe50@@QAEXXZ  00f50040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?FUN_00f52af0@cGameCameraController@s00f523a0@@QAE_NHMMH@Z  00f52af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?WriteSettings@s00f52df0@@YAXPAUIStream_s00f52df0@1@PBUSettings@1@@Z  00f52df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?AdvanceCloud@s00f57590@@YA_NPAUCloudAdvance_s00f58120@1@MPAD1@Z  00f58120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?SetEnabled@cCloudCmdState_s00f58520@s00f57590@@QAEXD@Z  00f58520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?Generate@cSwarmField@s00f585b0@@QAEXPAX@Z  00f585b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?Release@cSwarmField@s00f585b0@@QAEXXZ  00f58740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?Reset@cSwarmField@s00f585b0@@QAEXH@Z  00f58820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?SetObject@cSwarmField@s00f585b0@@QAEXPAX@Z  00f589e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?FUN_00f5a1c0@s00f59370@@YAPAPAXXZ  00f5a1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?InitParticleQuadTables@Swarm@EA@s00f5e910_swarm@@YAX_N@Z  00f5eb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?FUN_00f5eb80@cParticlesEffect@Swarm@EA@s00f5e910_swarm@@QAEXPAUcParticle@234@M@Z  00f5eb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  ?FUN_00f5f6a0@cParticlesEffect@Swarm@EA@s00f5e910_swarm@@QAEXPAUcParticle@234@@Z  00f5f6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00f50000.cpp  @FUN_00f5f770@12  00f5f770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

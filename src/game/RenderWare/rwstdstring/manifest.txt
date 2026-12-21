@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwstdstring.cpp	?StringCopy@@YAPADPADPBD@Z	011e8b20	/vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstdstring.cpp	?StringAppend@@YAPADPADPBD@Z	011e8b50	/vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstdstring.cpp	?StringCompare@@YAHPBD0@Z	011e8b90	/vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstdstring.cpp	?StringCompareNoCase@@YAHPBD0@Z	011e8bd0	/vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstdstring.cpp	?StringLength@@YAHPBD@Z	011e8c40	/vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstdstring.cpp	?StringFindChar@@YAPADPBDD@Z	011e8c60	/vc71 /O2 /MD /Gy /EHsc /TP

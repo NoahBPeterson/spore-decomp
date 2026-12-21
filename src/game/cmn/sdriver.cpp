@@ -57,9 +57,11 @@ int SNDPLATFORM_restore()
 struct SndVoice {
     char mPad00[4];
     short mMixVoices[6];       // +0x04 mixer voice handles of the group
-    char mPad10[0x10];
+    char mPad10[4];
+    int mF14;                 // +0x14
+    char mPad18[8];
     unsigned short mSampleRate;   // +0x20
-    char mPad22;
+    unsigned char mB22;       // +0x22
     unsigned char mNumMixVoices;  // +0x23 how many of mMixVoices are in use
     char mPad24[4];
     short mLink;               // +0x28 index of the voice this one follows, -1 when it has none
@@ -146,3 +148,40 @@ int SNDPLATFORM_stop(int a)
     return 0;
 }
 }  // namespace 
+
+struct SndPlayParams {       // 5th argument of FUN_01140b70
+    unsigned char pad00[6];
+    unsigned char b06;       // +0x06
+    unsigned char pad07[0x14 - 7];
+    int f14[1];              // +0x14
+};
+void MIX_playinit(int, int, int, int, int, int, int, int, int, int, int, int);   // 0x01142740
+void FUN_011406e0(int);                                // 0x011406e0
+void FUN_01156940(int, int);                           // 0x01156940
+void FUN_01142900(int);                                // 0x01142900
+
+// @ 0x01140b70
+extern "C" int FUN_01140b70(int index, int a1, int a2, int a3, SndPlayParams* pp)
+{
+    SndVoice* const voice = &g_16e7c78[index];
+    for (int i = 0; i < voice->mNumMixVoices; i++)
+    {
+        MIX_playinit(voice->mMixVoices[i], voice->mB22, 0, 0, 0, pp->f14[i], voice->mNumMixVoices, voice->mF14, -1, -1, pp->b06, i);
+        FUN_011406e0(voice->mMixVoices[i]);
+    }
+    F_01140890(index);
+    {
+        SndVoice* const current = &g_16e7c78[index];
+        for (int i = 0; i < current->mNumMixVoices; i++)
+            FUN_01156940(current->mMixVoices[i], a1);
+    }
+    FUN_01140930(index, a2);
+    {
+        SndVoice* const current = &g_16e7c78[index];
+        for (int i = 0; i < current->mNumMixVoices; i++)
+            Sub_1156a60(current->mMixVoices[i], a3);
+    }
+    for (int i = 0; i < voice->mNumMixVoices; i++)
+        FUN_01142900(voice->mMixVoices[i]);
+    return 0;
+}

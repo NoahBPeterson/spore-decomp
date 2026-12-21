@@ -4,3 +4,8 @@
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  @FUN_00895370@12  00895370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchSymbol@TextStyleReader_s00895630@@QAE_NPBD@Z  00895d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?ParseFontSize@TextStyleReader_s00895630@@QAE_NH@Z  00896770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?ParseFontFamilies@TextStyleReader_s00895630@@QAE_NH@Z  00896120  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@M$05@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@M@@PAM@Z  008962d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@M$06@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@M@@PAM@Z  00896330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@M$03@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@M@@PAM@Z  008963f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$MatchSymbolTable@G$03@TextStyleReader_s00895630@@QAE_NPBU?$IStaticDefinition_s00895630@G@@PAG@Z  00896450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

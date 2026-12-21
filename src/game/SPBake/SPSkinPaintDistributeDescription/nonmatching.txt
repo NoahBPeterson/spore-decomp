@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+0052eb40  1  migrate: byte-exact in match/slices/s0052e1f0/s0052e1f0.cpp, not yet in src/game: with the header cDescription (virtual out-of-line dtor) the compiler-generated destructor is 190 bytes, retail 191
