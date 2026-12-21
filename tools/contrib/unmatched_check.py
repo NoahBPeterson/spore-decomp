@@ -1417,7 +1417,7 @@ def classify(fb, fh, retail, va, size, renames=None):
 
 FLAGGED = ("away from retail", "unplaced name", "missing at head", "no longer compiles")
 ORDER = ("away from retail", "unplaced name", "missing at head", "no longer compiles", "changed",
-         "changed (no retail image)", "codegen only", "unchanged", "new at head", "can't bind", "does not compile",
+         "changed (no retail image)", "codegen only", "unchanged", "moved", "new at head", "can't bind", "does not compile",
          "compiles at head only")
 
 
@@ -1425,13 +1425,21 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
     """covered_elsewhere: addresses with a manifest or equivalent row anywhere at head (any source file);
     kept: addresses whose duplicate copy went while another copy stays (kept_copies)"""
     results = []
+    # a function moved from one changed file to another (the same address leaves one and appears in the other) is
+    # compared across the two: its base copy in the old file with its head copy in the new one
+    base_at = {va: f for f in files if base.get(f) for va in base[f]["vas"]}
+    head_at = {va: f for f in files if head.get(f) for va in head[f]["vas"]}
     for f in files:
-        b, h = base.get(f), head.get(f)
-        bstat = b["status"] if b else {}
+        b0, h = base.get(f), head.get(f)
+        bstat = b0["status"] if b0 else {}
         hstat = h["status"] if h else {}
-        for va in sorted(set(b["vas"] if b else []) | set(h["vas"] if h else [])):
+        for va in sorted(set(b0["vas"] if b0 else []) | set(h["vas"] if h else [])):
+            b = b0
             in_b = b is not None and va in b["vas"]
             in_h = h is not None and va in h["vas"]
+            moved_in = not in_b and in_h and base_at.get(va, f) != f
+            if moved_in:
+                b, in_b = base[base_at[va]], True
             status = (hstat.get(va) if in_h else bstat.get(va)) or "no row"
             r = {"file": f, "va": va, "status": status}
             results.append(r)
@@ -1439,6 +1447,9 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                 r["result"] = "covered"
                 continue
             if not in_h:
+                if head_at.get(va, f) != f:
+                    r["result"], r["why"] = "moved", "now in %s, compared there" % head_at[va]
+                    continue
                 if va in covered_elsewhere:
                     # the function now has a manifest/equivalent row in another source (a lifted slice, a move):
                     # the gate checks it there
@@ -1481,9 +1492,9 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                 r["body"] = body_change(b["bodies"].get(va), h["bodies"].get(va))
                 size = sizes.get(va) or len(fh["data"])
                 try:
-                    if "renames" not in h and b.get("code") is not None and h.get("code") is not None:
-                        h["renames"] = type_renames(b["code"], h["code"])
-                    r["result"], r["details"] = classify(fb, fh, retail, va, size, h.get("renames"))
+                    if "renames" not in h and b0 is not None and b0.get("code") is not None and h.get("code") is not None:
+                        h["renames"] = type_renames(b0["code"], h["code"])
+                    r["result"], r["details"] = classify(fb, fh, retail, va, size, None if moved_in else h.get("renames"))
                 except Exception as e:      # noqa: BLE001
                     r["result"], r["why"] = "changed", "retail comparison failed: %s" % e
                 if isinstance(retail, Retail) and r["result"] != "unchanged":
