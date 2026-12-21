@@ -220,12 +220,6 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
     return true;
 }
 
-// @ 0x00695e70
-void FUN_00695e70()
-{
-    RW_0x695dc0();
-}
-
 // @ 0x00697960
 extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
 {
@@ -242,7 +236,6 @@ void SP::cLocalInputState_s00697b40::AddScrollDelta(int delta, int b, int c, int
     (void)d;
     mState.mMouseWheelDelta += (unsigned int)delta;
 }
-
 
 // @ 0x00697b70
 SP::MutexLock::~MutexLock()

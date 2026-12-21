@@ -16,3 +16,4 @@
 ../src/game/SPEngine/SPLocaleManager.cpp  @FUN_00695dc0@4  00695dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?NewNode@LocaleListHead@SP@@QAEPAULocaleListNode@2@PAPAX@Z  00695e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLocaleManager.cpp  ?BroadcastLocaleChange@SP@@YGHPB_WPAUList16@1@@Z  006960f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLocaleManager.cpp  ?FUN_00695e70@@YAXXZ  00695e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
