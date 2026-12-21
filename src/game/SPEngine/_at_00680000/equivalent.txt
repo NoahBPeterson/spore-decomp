@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/_at_00680000.cpp  _Thunk_687a00  00687a00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??0ObjY_s0068_2f40@@QAE@ABU0@@Z  00683670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -3933,33 +3933,6 @@ void FillElems(Elem* first, Elem* last, const Elem& value) {
     }
 }
 
-// @ 0x00687a00
-extern "C" void Thunk_687a00(int n, uint32_t* base)
-{
-    ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
-}
-
-// @ 0x00687a20
-extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
-{
-    uint32_t off = 0;
-    for (int i = 0; i <= g_count; ++i) {
-        char* e = g_array + off;
-        uint32_t* p = v1->e;
-        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-            v0->push_back(e + 0x18);
-            if (p < v1->c) {
-                v1->e = p + 1;
-                if (p) *p = *(uint32_t*)(e + 4);
-            } else {
-                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
-            }
-        }
-        off += 0x28;
-    }
-}
-
 // @ 0x006884f0
 void EntrySet(int id, unsigned char b, int a3, const WStrRange* p4, const WStrRange* p5)
 {
@@ -3997,7 +3970,6 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
     }
   }
 }
-
 
 // @ 0x00688700
 PairUW::PairUW(const PairUW& o) : key(o.key), str(o.str) {}
