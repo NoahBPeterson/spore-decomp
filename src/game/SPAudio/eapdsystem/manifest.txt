@@ -48,3 +48,6 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?erase@InputHashtable@@QAE?AUInputIter@@U2@@Z  00a68430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Init@FixedPool@Eapd@Audio@EA@@QAE_NIHPAUInitAllocator@234@0@Z  00a53210  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  _CreateEapdSystem  00a68e90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?Init@GroupHelp@@QAEPAXH@Z  00a52f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a53350@@YAXXZ  00a53350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a53b10@@YAXXZ  00a53b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

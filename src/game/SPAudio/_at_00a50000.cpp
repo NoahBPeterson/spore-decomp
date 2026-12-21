@@ -353,29 +353,9 @@ struct GroupHelp { int v0, v1, v2, dummy, v10, v14;
   void* __thiscall Init(int b);
 };
 
-// @ 0x00a52f70
-void* __thiscall GroupHelp::Init(int b)
-{
-  extern const char g_1454fac[];  // Group helper table
-  const int value = *(int*)(b + 4);
-  v0 = 0;
-  v1 = 0;
-  v2 = 0;
-  dummy = (int)g_1454fac;
-  v10 = value;
-  v14 = (int)"EAPd/Group";
-  return this;
-}
-
 // ---- tail-call thunks ----
 extern void RW_0xa531b0();   // 0xa531b0 (FixedPool::~FixedPool)
 void FUN_00a538e0();         // 0xa538e0 (ParamTable::~ParamTable)
-
-// @ 0x00a53350
-void FUN_00a53350() { RW_0xa531b0(); }
-
-// @ 0x00a53b10
-void FUN_00a53b10() { FUN_00a538e0(); }
 
 // ---- fracplay: fixed pool, voice list, parameter map (slice s00a52ff0) ----
 namespace port_00a52ff0 {
