@@ -116,3 +116,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sDropsWhichParts@SP@@YAXIQA_N@Z  00e57e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e61630@@YAPAUCellAbility@@XZ  00e61630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e695f0@@YANHUObjRef@@@Z  00e695f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e62340  00e62340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
