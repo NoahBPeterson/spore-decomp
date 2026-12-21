@@ -22,6 +22,7 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 #include "sse_helpers.h"
 struct Mat4 {  // defined in SPEngine/_at_007c2ab0_b.cpp
     void CopyMat4(Mat4 const*);  // 0x007c3b70
@@ -62,6 +63,7 @@ float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern "C" uint8_t g_forceAspect;                // 0x0153c988
 extern "C" const float g_13ec4b8;                // vector length epsilon
+extern "C" const __m128 g_13eb8b0;               // single-precision sign mask
 static const float g_one = 1.0f;                 // 0x01485720
 static const float g_viewAngleScale = 1.3333334f; // 0x01410354
 
@@ -789,6 +791,11 @@ cSPVector3 SP::cViewer::ProjectPoint(const cSPVector3& point) const
     return cSPVector3(reciprocalW * x, reciprocalW * y, reciprocalW * z);
 }
 
+static __forceinline void StoreNegativeProjectionDepth(float& output, float depth)
+{
+    _mm_store_ss(&output, _mm_xor_ps(_mm_set_ss(depth), g_13eb8b0));
+}
+
 // @ 0x007c42a0
 void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
 {
@@ -813,7 +820,7 @@ void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
         projection.zAxis.w = 0.0f;
         projection.wAxis.x = scaleX * offsetX;
         projection.wAxis.y = scaleY * offsetY;
-        projection.wAxis.z = -(depthScale * nearPlane);
+        StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
         projection.wAxis.w = 1.0f;
         return;
     }
@@ -825,7 +832,7 @@ void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
         projection.zAxis.z = 1.0f;
         projection.wAxis.x = 0.0f;
         projection.wAxis.y = 0.0f;
-        projection.wAxis.z = -nearPlane;
+        StoreNegativeProjectionDepth(projection.wAxis.z, nearPlane);
         projection.wAxis.w = 0.0f;
         return;
     }
@@ -836,7 +843,7 @@ void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
     projection.zAxis.y = scaleY * offsetY;
     projection.wAxis.x = 0.0f;
     projection.wAxis.y = 0.0f;
-    projection.wAxis.z = -(depthScale * nearPlane);
+    StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
     projection.wAxis.w = 0.0f;
 }
 
