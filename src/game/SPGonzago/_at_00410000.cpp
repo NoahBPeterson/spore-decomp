@@ -328,31 +328,6 @@ struct Vector3_s0041ddb0 {
     Vector3_s0041ddb0& operator=(const Vector3_s0041ddb0& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 
-// @ 0x0041ddb0
-Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b)
-{
-    Vector3_s0041ddb0 t;
-    t.x = a->x + b->x;
-    t.y = a->y + b->y;
-    t.z = a->z + b->z;
-    *a = t;
-    return a;
-}
-
-// @ 0x0041de20
-void* __cdecl CopyRangeRet(void* dst, void* a, void* b)
-{
-    CopyRange(dst, a, b);
-    return dst;
-}
-
-// @ 0x0041de40
-Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v)
-{
-    *out = Vector3_s0041ddb0(v->x * *s, v->y * *s, v->z * *s);
-    return out;
-}
-
 struct WStr_s0041dfc0 {
     const wchar_t* mBegin;
     const wchar_t* mEnd;

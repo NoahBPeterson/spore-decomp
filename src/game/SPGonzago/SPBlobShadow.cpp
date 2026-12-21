@@ -14,6 +14,8 @@
 #include "SPGonzago/SPBlobShadow.h"
 #include "SP/cJob.h"
 #include "EA/RefCountTemplate.h"
+#include <new>
+#include "SP/StrWriter.h"
 struct Item48Vec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x004222e0
 };
@@ -726,6 +728,49 @@ bool rw::math::fpu::operator!=(const Vector3Template<float, 0>& a, const Vector3
 extern "C" bool __cdecl NotEqual(const void* a, const void* b) throw(...)
 {
     return !Matrix3Equal(a, b);
+}
+
+// Declarations the functions below use (from _at_00410000.cpp).
+// ---- items of slice s0041efb0 end
+
+// ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
+typedef unsigned int uint;
+
+uint* CopyRange(uint* first, uint* last, uint* dest);
+
+void __cdecl CopyRange(void* a, void* b, void* c);
+
+struct Vector3_s0041ddb0 {
+    float x, y, z;
+    Vector3_s0041ddb0() {}
+    Vector3_s0041ddb0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s0041ddb0(const Vector3_s0041ddb0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s0041ddb0& operator=(const Vector3_s0041ddb0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+
+// @ 0x0041ddb0
+Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b)
+{
+    Vector3_s0041ddb0 t;
+    t.x = a->x + b->x;
+    t.y = a->y + b->y;
+    t.z = a->z + b->z;
+    *a = t;
+    return a;
+}
+
+// @ 0x0041de20
+void* __cdecl CopyRangeRet(void* dst, void* a, void* b)
+{
+    CopyRange(dst, a, b);
+    return dst;
+}
+
+// @ 0x0041de40
+Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v)
+{
+    *out = Vector3_s0041ddb0(v->x * *s, v->y * *s, v->z * *s);
+    return out;
 }
 
 // @ 0x0041ded0
