@@ -762,7 +762,15 @@ struct ARc {
     ~ARc() { if (mp) mp->Release(); }
     ARc& Assign(void* p);   // 0x00b5f950
 };
-bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
+struct W4f60 {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8();
+    virtual bool Register(IVt* obj, IRc* res, int a, int b);   // +0x24
+    bool CreateAsset(void** out, int type, int param_3);                    // 0x00704dc0
+    bool F(IVt* param_2, void** param_3, int param_4, int param_5);
+};
+bool W4f60::CreateAsset(void** out, int type, int param_3)
 {
     (void)param_3;
     void* p = 0;
@@ -817,18 +825,11 @@ bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
 }
 
 // @ 0x00704f60
-struct W4f60 {
-    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
-    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
-    virtual void w8();
-    virtual bool Register(IVt* obj, IRc* res, int a, int b);   // +0x24
-    bool F(IVt* param_2, void** param_3, int param_4, int param_5);
-};
 bool W4f60::F(IVt* param_2, void** param_3, int param_4, int param_5)
 {
     ARc local;
     int* q = (int*)param_2->v4();
-    FUN_00704dc0((void**)&local.mp, param_5, q[1]);
+    CreateAsset((void**)&local.mp, param_5, q[1]);
     if (local.mp != 0) {
         if (Register(param_2, local.mp, param_4, param_5)) {
             *param_3 = local.mp;
