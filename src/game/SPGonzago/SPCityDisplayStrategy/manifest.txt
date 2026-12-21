@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?SetVisibility@cCityDisplayStrategy@Simulator@@QAEXE@Z  00ce8ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?AddNounToMinimap@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00ce90a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Ctor@cCityDisplayStrategy@Simulator@@QAEPAV12@PAVcCivModeStrategy@2@@Z  00ceb090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?Dtor@cCityDisplayStrategy@Simulator@@QAEXXZ  00ceac50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

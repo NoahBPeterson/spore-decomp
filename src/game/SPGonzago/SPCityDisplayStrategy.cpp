@@ -2465,12 +2465,12 @@ void Simulator::cCityDisplayStrategy::Dtor()
         ((M)(*(void**)(*(char**)p + 8)))(p);
     }
 
-    VehiclePosseMap* e = mVehiclePosseMaps + 4;
-    int k = 3;
-    do {
+    int k = 4;
+    VehiclePosseMap* e = mVehiclePosseMaps + k;
+    while (--k >= 0) {
         e--;
         e->Destroy(e->mAnchor.mpNodeParent);
-    } while (--k >= 0);
+    }
 
     cSPUIPosse** v = mPosses + 4;
     int m = 3;
