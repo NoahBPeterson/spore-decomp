@@ -8121,8 +8121,9 @@ ListEntry* RawList::Insert(const char* name, unsigned typeId, int value, int fla
     e->m0c = (uint32_t)value;
     e->m10 = 0;
     e->m14 = 0;
-    const uint32_t& clamped = MinRef(MaxRef(typeId, 1u), 0x20u);
-    e->mValue = clamped;
+    const uint32_t low = 1;
+    const uint32_t high = 0x20;
+    e->mValue = MinRef(MaxRef(typeId, low), high);
     operator_new__((char*)e + 0x20, 0, 0x180);
     operator_new__((char*)e + 0x1a4, 0, 0x80);
     return e;
