@@ -40,17 +40,17 @@ struct BufferedWriter_s00fc_8450 {
 }  // namespace movie
 }  // namespace rw
 
-// Stand-in for the buffered output stream with a flush callback. Field names after mpCallback are guesses.
+// Stand-in for the buffered output stream with a flush callback. The fields also appear in the AVI encoder's writer.
 typedef void (__cdecl* FlushCallback)(int, int, int, int, int);
 struct Writer {
-  FlushCallback mpCallback;  // +0x00
-  int           mField04;    // +0x04
-  int           mField08;    // +0x08
-  int           mField0c;    // +0x0c
-  int           mField10;    // +0x10
-  int           mField14;    // +0x14
-  int           mField18;    // +0x18
-  int           mField1c;    // +0x1c
+  FlushCallback mpCallback;       // +0x00
+  int           mCallbackContext; // +0x04
+  int           mBuffer;          // +0x08
+  int           mField0c;         // +0x0c
+  int           mBufferPos;       // +0x10
+  int           mBufferRemotePos; // +0x14
+  int           mRemoteSize;      // +0x18
+  int           mRemotePos;       // +0x1c
 
   void Flush();  // 0x00fc83b0
 };
@@ -78,31 +78,31 @@ void Writer::Flush()
   if (cb == 0)
     return;
 
-  int delta = mField1c;
-  if (delta == mField14) {
+  int delta = mRemotePos;
+  if (delta == mBufferRemotePos) {
     if (delta == 0) {
-      cb(mField08, mField10, 0, 1, mField04);
-      delta = mField10;
-      mField1c = mField1c + delta;
-    } else if (delta == mField18) {
-      cb(mField08, mField10, 0, 2, mField04);
-      delta = mField10;
-      mField1c = mField1c + delta;
+      cb(mBuffer, mBufferPos, 0, 1, mCallbackContext);
+      delta = mBufferPos;
+      mRemotePos = mRemotePos + delta;
+    } else if (delta == mRemoteSize) {
+      cb(mBuffer, mBufferPos, 0, 2, mCallbackContext);
+      delta = mBufferPos;
+      mRemotePos = mRemotePos + delta;
     } else {
-      cb(mField08, mField10, 0, 3, mField04);
-      delta = mField10;
-      mField1c = mField1c + delta;
+      cb(mBuffer, mBufferPos, 0, 3, mCallbackContext);
+      delta = mBufferPos;
+      mRemotePos = mRemotePos + delta;
     }
   } else {
-    cb(mField08, mField10, mField14 - delta, 3, mField04);
-    delta = mField10;
-    mField1c = mField14 + delta;
+    cb(mBuffer, mBufferPos, mBufferRemotePos - delta, 3, mCallbackContext);
+    delta = mBufferPos;
+    mRemotePos = mBufferRemotePos + delta;
   }
 
-  if (mField1c > mField18)
-    mField18 = mField1c;
-  mField14 = mField14 + delta;
-  mField10 = 0;
+  if (mRemotePos > mRemoteSize)
+    mRemoteSize = mRemotePos;
+  mBufferRemotePos = mBufferRemotePos + delta;
+  mBufferPos = 0;
 }
 
 // @ 0x00fc8450
