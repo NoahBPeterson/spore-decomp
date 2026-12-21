@@ -355,34 +355,6 @@ struct Vec14 {
     void DoInsertValue(T14* position, const T14& value);           // 0x10255f0
 };
 
-// @ 0x010255f0
-void Vec14::DoInsertValue(T14* position, const T14& value)
-{
-    T14* const destPosition = position;
-    if (mpEnd != mpCapacity) {
-        const T14* pValue = &value;
-        if ((pValue >= destPosition) && (pValue < mpEnd))
-            ++pValue;
-        ::new ((void*)mpEnd) T14(*(mpEnd - 1));
-        MoveBackward14(destPosition, mpEnd - 1, mpEnd);
-        *destPosition = *pValue;
-        ++mpEnd;
-    } else {
-        const u32 nPosSize  = (u32)(destPosition - mpBegin);
-        const u32 nPrevSize = (u32)(mpEnd - mpBegin);
-        const u32 nNewSize  = nPrevSize ? (2 * nPrevSize) : 1;
-        T14* const pNewData = AllocT14(nNewSize);
-        ::new ((void*)(pNewData + nPosSize)) T14(value);
-        T14* pNewEnd = UninitMove14(mpBegin, destPosition, pNewData);
-        pNewEnd = UninitMove14(destPosition, mpEnd, ++pNewEnd);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            DoFree14(mpBegin);
-        mpBegin    = pNewData;
-        mpEnd      = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // eastl::vector<eastl::set<int> >::resize      (byte-exact)
 // ---------------------------------------------------------------------------
@@ -395,3 +367,74 @@ void VecSet::resize(u32 n)
     } else
         erase(mpBegin + n, mpEnd);
 }
+
+// ---------------------------------------------------------------------------
+// 0x010255f0: the same code as 0x00b88430, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_010255f0 {
+namespace port_00b88430 {
+extern char  g_13ebb38[]; // 0x13ebb38 allocator tag
+void  __cdecl    FUN_00f47380(void* p);                        // 0xf47380 operator delete
+void* __cdecl    FUN_00f473a0(u32 n, const char* name, int a, int b,
+                              const char* file, int line);      // 0xf473a0 EAAllocate
+struct E20 { unsigned char raw[0x14]; };
+struct E20Vec {
+    E20* mpBegin;
+    E20* mpEnd;
+    E20* mpCap;
+    void FUN_010255f0(E20* position, E20* value);
+};
+// eastl::vector<E20>::insert(position, value)  -- thiscall, ret 8.
+struct InsertE20 {
+    u32 m[5];
+    InsertE20(const InsertE20& o);              // 0x0050d440
+    InsertE20& operator=(const InsertE20& o);   // 0x0050d4e0
+};
+InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd);   // 0x00758b20
+struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
+static __forceinline InsertE20* CopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    return (InsertE20*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertE20* UninitCopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    InsertE20* const result = CopyE20(first, last, dest);
+    return result;
+}
+static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, const InsertE20* value)
+{
+    if (vec->mpEnd != vec->mpCap) {
+        const InsertE20* v = value;
+        if (v >= position && v < vec->mpEnd)
+            v = v + 1;
+        if (vec->mpEnd)
+            new (vec->mpEnd) InsertE20(*(vec->mpEnd - 1));
+        InsertMoveBackward(position, vec->mpEnd - 1, vec->mpEnd);
+        *position = *v;
+        ++vec->mpEnd;
+    } else {
+        u32 count = (u32)(vec->mpEnd - vec->mpBegin);
+        u32 newCapacity = count ? count * 2 : 1;
+        InsertE20* buffer = newCapacity
+            ? (InsertE20*)FUN_00f473a0(newCapacity * sizeof(InsertE20), "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        InsertE20* pNewEnd = UninitCopyE20(vec->mpBegin, position, buffer);
+        if (pNewEnd)
+            new (pNewEnd) InsertE20(*value);
+        ++pNewEnd;
+        pNewEnd = UninitCopyE20(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && ((int*)vec->mpBegin)[-1] != 0)
+            FUN_00f47380(vec->mpBegin);
+        vec->mpBegin = buffer;
+        vec->mpEnd = pNewEnd;
+        vec->mpCap = buffer + newCapacity;
+    }
+}
+
+// @ 0x010255f0
+void E20Vec::FUN_010255f0(E20* position, E20* value)
+{
+    InsertOne((InsertE20Vec*)this, (InsertE20*)position, (const InsertE20*)value);
+}
+}
+}  // namespace port_010255f0
