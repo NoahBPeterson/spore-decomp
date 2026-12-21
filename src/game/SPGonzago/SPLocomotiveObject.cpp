@@ -4,7 +4,98 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+// The retail-layout stand-in for SP::cLocomotiveObject (0x00c432e0) has a different
+// member layout than the generated header's class; rename the header's class so the
+// stand-in can carry the name the mangled symbol needs.
+#define cLocomotiveObject cLocomotiveObject_hdr_s00c432e0
 #include "SP/cLocomotiveObject.h"
+#undef cLocomotiveObject
+
+// ---- items for 0x00c432e0 begin (cLocomotiveObject::~cLocomotiveObject) ----
+// Declared here, before headers that derive from SP::cLocomotiveObject, so they see the
+// retail-layout stand-in the destructor at 0x00c432e0 needs.
+void EAFree(void* p);                                        // 0x00f47380
+
+namespace SP {
+
+struct cILocomotion_s00c432e0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct sp_vector_s00c432e0 {
+    ~sp_vector_s00c432e0()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EAFree(mpBegin);
+    }
+
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+};
+
+struct FixedBuffer_s00c432e0 {
+    ~FixedBuffer_s00c432e0()
+    {
+        if (mpBegin && mpBegin != mpInlineBuffer)
+            EAFree(mpBegin);
+    }
+
+    void*    mpBegin;
+    void*    mpEnd;
+    void*    mpCapacity;
+    uint32_t mUnknown0c;
+    void*    mpInlineBuffer;                                 // +0x10
+};
+
+struct NeighborVector_s00c432e0 {
+    ~NeighborVector_s00c432e0();                             // 0x00ad92d0
+
+    uint32_t mUnknown00[0x218 / 4];
+};
+
+extern "C" void __fastcall FUN_00c8a420(void* self);        // 0x00c8a420 (defined in SPSpatialObject.cpp, C linkage)
+
+struct cSpatialObject_s00c432e0 {
+    virtual ~cSpatialObject_s00c432e0();
+
+    uint32_t mUnknown04[0xd0 / 4];
+};
+
+__declspec(noinline) cSpatialObject_s00c432e0::~cSpatialObject_s00c432e0()
+{
+    FUN_00c8a420(this);
+}
+
+struct cAStarClient_s00c432e0 {
+    virtual ~cAStarClient_s00c432e0();                       // 0x00ac5430
+
+    void* mQueueEntry;
+};
+
+class cLocomotiveObject : public cSpatialObject_s00c432e0, public cAStarClient_s00c432e0 {
+public:
+    virtual ~cLocomotiveObject();
+    void ClearGoalAndStop();                                 // 0x00c436a0
+
+    sp_vector_s00c432e0      mExternalForces;                // +0x0dc
+    uint32_t                 mUnknown0e8[(0xf0 - 0xe8) / 4];
+    FixedBuffer_s00c432e0    mBuffer0f0;                     // +0x0f0
+    uint32_t                 mUnknown104[(0x1f4 - 0x104) / 4];
+    sp_vector_s00c432e0      mGoalWaypoints;                 // +0x1f4
+    uint32_t                 mUnknown200[(0x278 - 0x200) / 4];
+    NeighborVector_s00c432e0 mNeighbors;                     // +0x278
+    sp_vector_s00c432e0      mSteeringFunctions;             // +0x490
+    uint32_t                 mUnknown49c[(0x4b8 - 0x49c) / 4];
+    sp_vector_s00c432e0      mPathInQueue;                   // +0x4b8
+    uint32_t                 mUnknown4c4[(0x4cc - 0x4c4) / 4];
+    EA::AutoRefCount<cILocomotion_s00c432e0> mpLocomotion;   // +0x4cc
+};
+
+}  // namespace SP
+// ---- items for 0x00c432e0 end
+
 #include <math.h>
 #include <intrin.h>
 #include "SP/cIObjectDatabaseIStream.h"
@@ -1526,6 +1617,15 @@ AutoRefCount<CSpatialObject>* __cdecl RemoveCopyIfNeighbors(AutoRefCount<CSpatia
     }
     return result;
 }
+
+// -- cLocomotiveObject (0x00c432e0) -- its stand-in class is declared near the top of this file.
+namespace SP {
+// @ 0x00c432e0
+cLocomotiveObject::~cLocomotiveObject()
+{
+    mpLocomotion.Reset();
+}
+}  // namespace SP
 
 // ---- items of slice s00c433f0 begin
 struct cSteerState_s00c433f0 {

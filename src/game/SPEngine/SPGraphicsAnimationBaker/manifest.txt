@@ -1,2 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?VecDtorRange@@YAIIII@Z  006c12e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?CtorCopy@Vec38_s006c1320@@QAEII@Z  006c1320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?DtorRange2@Vec38_s006c1320@@QAEXII@Z  006c1350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ??1Vec38Fixed_s006c1380@@QAE@XZ  006c1380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?FUN_006c13e0@@YIXPAXH@Z  006c13e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

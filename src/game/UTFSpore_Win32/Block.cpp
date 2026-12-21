@@ -22,6 +22,7 @@ struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.
 namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, EA::XHTML::Style::Rule**, unsigned int, EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
+namespace EA { void FreeMem(void* p); }  // 0x00f47380 ::operator delete
 
 // ---- items of slice s008e7230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -129,6 +130,29 @@ struct Length {
 namespace EA {
 namespace XHTML {
 namespace Style {
+class HashTable {
+public:
+    ~HashTable()
+    {
+        FreeBuckets(mpBuckets, mnBuckets);
+        mnElements = 0;
+        if (mnBuckets > 1)
+            FreeMem(mpBuckets);
+    }
+    void FreeBuckets(void* pBuckets, unsigned int nBuckets);   // 0x00693230 (eastl DoAllocateBuckets)
+
+    uint32_t mField00;         // +0x00
+    void* mpBuckets;           // +0x04
+    unsigned int mnBuckets;    // +0x08
+    unsigned int mnElements;   // +0x0c
+    uint32_t pad10[4];         // +0x10
+};
+}
+}
+}
+namespace EA {
+namespace XHTML {
+namespace Style {
 class StyleState {
 public:
     struct Edge {
@@ -140,6 +164,7 @@ public:
     };
 
     bool HasBoxEdges() const;     // 0x008fb9e0
+    ~StyleState();                // 0x008e8650
 
     uint32_t pad000[0x2ec / 4];
     Edge mEdges[4];               // +0x2ec
@@ -147,7 +172,11 @@ public:
     Length mBoxHeight;            // +0x374
     uint32_t pad37c[(0x3a8 - 0x37c) / 4];
     int mDisplay;                 // +0x3a8
-    uint32_t pad3ac[(0x42c - 0x3ac) / 4];
+    uint32_t pad3ac[(0x3bc - 0x3ac) / 4];
+    HashTable mFonts;             // +0x3bc
+    HashTable mColors;            // +0x3dc
+    HashTable mRules;             // +0x3fc
+    uint32_t pad41c[(0x42c - 0x41c) / 4];
     int mTableAlign;              // +0x42c
     FontMetrics mFontMetrics;     // +0x430
 };
@@ -1405,6 +1434,13 @@ PickingContext_s008e_8080::~PickingContext_s008e_8080()
         FreeMem(mpVecBegin);
 }
 }}}  // namespace EA::XHTML::Layout
+
+// @ 0x008e8650
+namespace EA { namespace XHTML { namespace Style {
+StyleState::~StyleState()
+{
+}
+}}}  // namespace EA::XHTML::Style
 
 // @ 0x008e8700
 namespace EA { namespace XHTML { namespace Layout {

@@ -2262,6 +2262,33 @@ int __cdecl FUN_00ff5930(void* planetRecord)
     return 0;
 }
 
+// declarations used by FUN_00ff5a10 (from SPGonzago/_at_00ff0000.cpp)
+struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
+    void EraseRule(int);  // 0x00b8e7d0
+};
+namespace SP { struct cPlayer_s00c7_7380_s00ff5a10 {  // stand-in for cPlayer::RemoveEmbassyFromPlanet (0x00c77450)
+    void RemoveEmbassyFromPlanet(void*);  // 0x00c77450
+}; }
+struct CGetter10666a0 { };
+struct CToolNoun {
+    char pad00[0x64c];
+    int  mPlaceRef;                        // +0x64c
+};
+extern int g_16db738;   // 0x016db738 (defined in _at_00ff0000.cpp)
+void  __cdecl FUN_01041c30(void* a, int b);       // 0x01041c30
+
+// @ 0x00ff5a10
+void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
+{
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)param_1);
+    ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
+    if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
+        ((SP::cPlayer_s00c7_7380_s00ff5a10*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
+    }
+    CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
+    FUN_01041c30(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));
+}
+
 struct WriterObj_00ff5a90 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void v3(); virtual void v4(); virtual void v5();

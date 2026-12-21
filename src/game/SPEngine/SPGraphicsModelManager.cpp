@@ -5303,6 +5303,28 @@ int FUN_00747640(int self, int* key)
     return local[0] != *(int*)(b + 0x29c);
 }
 
+// A deque of 28-byte elements, eight per map block.  No generated header defines a
+// class with this layout, so keep the stand-in under a slice-specific name.
+struct Elem28_s007476c0 { char b[28]; };
+struct DequeOwner_s007476c0 {
+    char pad[0x28c];
+    Elem28_s007476c0* mBeginCur;      // +0x28c
+    Elem28_s007476c0* mBeginFirst;    // +0x290
+    Elem28_s007476c0* mBeginLast;     // +0x294
+    Elem28_s007476c0** mBeginMap;     // +0x298
+    Elem28_s007476c0* mEndCur;        // +0x29c
+    Elem28_s007476c0* mEndFirst;      // +0x2a0
+    Elem28_s007476c0* mEndLast;       // +0x2a4
+    Elem28_s007476c0** mEndMap;       // +0x2a8
+    int Size() const;
+};
+
+// @ 0x007476c0
+int DequeOwner_s007476c0::Size() const
+{
+    return (int)(mEndCur - mEndFirst) + (int)(mEndMap - mBeginMap) * 8 + (int)(mBeginLast - mBeginCur) - 8;
+}
+
 struct LoadQueueDequeEntryView {
     uint32_t mKey;
     RCObj* mpReference;
@@ -6443,6 +6465,14 @@ void SP::cModelWorld_s0074_a290_s0074_a290::RemoveOccluder(int idx)
     v->f18 = idx;
     if (v->f14 == idx)
         v->f14 = v->next(idx);
+}
+
+void FUN_007478b0();
+
+// @ 0x0074a910
+void FUN_0074a910()
+{
+    FUN_007478b0();
 }
 
 // @ 0x0074a920

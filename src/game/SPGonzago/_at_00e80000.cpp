@@ -233,89 +233,6 @@ public:
 };
 // ---- items of slice s00e8d0e0 end
 
-// ---- items of slice s00e886a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IRefObject_s00e8_86a0 {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void Slot2();
-  virtual void* AsInterface(uint32_t id);
-};
-struct TerritoryObject_s00e8_86a0 : IRefObject_s00e8_86a0 {
-  char pad[0x108 - 4];
-  char mOwned;  // +0x108
-};
-struct TerritoryView_s00e8_86a0 {
-  virtual void Slot0();
-  virtual void Slot1();
-  virtual void Slot2();
-  virtual void Slot3();
-  virtual void SetShown(bool v);  // +0x10
-  char pad[0x34 - 4];
-  TerritoryObject_s00e8_86a0* mpObject;  // +0x34
-  void MakeView_740(void* a, void* b, void* c, void* d);  // 0x00e92740
-  void MakeView(void* a, void* b, void* c, void* d);
-};
-// ---- items of slice s00e886a0 end
-
-// @ 0x00e82340
-int __stdcall FUN_00e82340(int* param_1)
-{
-    int iVar2 = (int)operator new[](0x18,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0, 0, 0, 0xd1);
-    if ((int*)(iVar2 + 8) != 0) {
-        *(int*)(iVar2 + 8) = *param_1;
-        *(int*)(iVar2 + 0xc) = param_1[1];
-        int* puVar1 = (int*)param_1[2];
-        *(int**)(iVar2 + 0x10) = puVar1;
-        if (puVar1 != 0)
-            (*(void(**)(void))(*puVar1))();
-        *(int*)(iVar2 + 0x14) = param_1[3];
-    }
-    return iVar2;
-}
-
-// @ 0x00e82420
-extern "C" int* FUN_00e82420(int param_1, int param_2) throw(...)
-{
-    int* puVar1 = gListSentinel;
-    int* puVar2 = (int*)*gListSentinel;
-    for (;;) {
-        if (puVar2 == gListSentinel) {
-        add:
-            struct { int a; int b; int c; int d; } local;
-            local.c = param_2;
-            local.d = 0;
-            local.a = param_1;
-            local.b = 0;
-            puVar2 = (int*)FUN_00e82340((int*)&local);
-            *puVar2 = (int)puVar1;
-            puVar2[1] = puVar1[1];
-            *(int**)puVar1[1] = puVar2;
-            puVar1[1] = (int)puVar2;
-            return puVar2 + 2;
-        }
-        if (puVar2[2] == param_1 && puVar2[3] == param_2) {
-            if (puVar2 + 2 != 0)
-                return puVar2 + 2;
-        }
-        puVar2 = (int*)*puVar2;
-    }
-}
-
-// @ 0x00e82490
-void FUN_00e82490()
-{
-    int* p = (int*)operator new[](0xc, "Simulator", 0, 0, 0, 0);
-    if (p != 0) {
-        *p = (int)p;
-        p[1] = (int)p;
-        gListSentinel = p;
-        return;
-    }
-    gListSentinel = 0;
-}
-
 // @ 0x00e82500
 void FUN_00e82500(int a)
 {
@@ -933,21 +850,6 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
         i--;
     }
     return count;
-}
-
-// @ 0x00e886a0
-void TerritoryView_s00e8_86a0::MakeView(void* a, void* b, void* c, void* d) {
-  MakeView_740(a, b, c, d);
-  TerritoryObject_s00e8_86a0* obj = a ? (TerritoryObject_s00e8_86a0*)((IRefObject_s00e8_86a0*)a)->AsInterface(0xed7fc07) : 0;
-  TerritoryObject_s00e8_86a0* old = mpObject;
-  if (obj != old) {
-    if (obj)
-      obj->AddRef();
-    mpObject = obj;
-    if (old)
-      old->Release();
-  }
-  SetShown(mpObject->mOwned == 0);
 }
 
 // @ 0x00e8ded0

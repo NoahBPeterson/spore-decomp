@@ -32,34 +32,4 @@ void* EA::Audio::GetSystemAT()
     return gAudioSystemAT;
 }
 
-// @ 0x00a20770
-extern void RW_0x921e40();
-void FUN_00a20770() { RW_0x921e40(); }
 
-// @ 0x00a21230
-extern "C" int __stdcall FUN_00a21230(int a4)
-{
-    int t1000;
-    int t1001;
-    int t1002;
-    t1000 = (int)((int)(a4));
-    if ((int)*(int*)((char*)(t1000) + 8) == (int)34867182) {
-        if ((int)*(int*)((char*)(t1000) + 4) == (int)45741666) {
-            t1001 = (int)((int)1);
-            return (int)(t1001);
-        }
-    }
-    t1002 = (int)((int)0);
-    return (int)(t1002);
-}
-
-// @ 0x00a272d0
-extern void RW_0xa222c0();
-void FUN_00a272d0() { RW_0xa222c0(); }
-
-// @ 0x00a272e0
-// tail-call thunk: jmp 0xa26da0 (?VecDtor_26da0@AudioSystem_s00a2_5c40@@QAEXXZ), ecx passes through
-struct AudioSystem_s00a2 {
-  static void __stdcall VecDtor_00a26da0();   // 0xa26da0 __thiscall in retail; spelled static so a member
-};                                            // call passes ecx untouched and the name claims the address
-void AudioSystemThunk_00a272e0() { AudioSystem_s00a2::VecDtor_00a26da0(); }

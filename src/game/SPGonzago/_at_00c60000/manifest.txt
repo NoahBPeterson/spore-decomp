@@ -2,9 +2,6 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?OnTerraformSphereChange@cSPMissionTerraform@@QAEXH@Z  00c60850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RegisterMessages@cSPMissionTerraform@@QAEXXZ  00c608d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?UnregisterMessages@cSPMissionTerraform@@QAEXXZ  00c60930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61390@Mission@@QAEXH@Z  00c61390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61550@Mission@@QAEXXZ  00c61550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61570@Mission@@QAEXXZ  00c61570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61bb0@Mission@@QAEPAXXZ  00c61bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61d70@Mission@@QAEDXZ  00c61d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c61dd0@Mission@@QAEHH@Z  00c61dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

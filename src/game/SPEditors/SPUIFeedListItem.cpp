@@ -2408,6 +2408,19 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   return true;
 }
 
+extern int g_ids24[24];  // 0x01400420, defined in SPEditors/_at_00660000.cpp
+
+// @ 0x0066a5c0
+extern "C" int FindIndex0066a5c0(int x) throw(...)
+{
+  int i = 0;
+  do {
+    if (x == g_ids24[i]) return i;
+    ++i;
+  } while (i < 0x18);
+  return 0x18;
+}
+
 // @ 0x0066a5e0
 FillBuf* FillBuf::Set(unsigned char b, int p)
 {

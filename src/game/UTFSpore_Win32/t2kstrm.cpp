@@ -168,6 +168,13 @@ T2KMemHeader* New_T2KMemHeader(tsiMemObject* mem, InputStream* in, int32 count)
     return h;
 }
 
+// @ 0x008cc020
+void Delete_T2KMemHeader(T2KMemHeader* h)
+{
+    if (h != 0)
+        tsi_DeAllocMem(h->mem, h);
+}
+
 // @ 0x008cc040
 void PreLoadT2KInputStream(InputStream* in, int32 length)
 {

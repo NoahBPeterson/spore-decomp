@@ -348,13 +348,5 @@ template <typename T> inline T& MaxRef(T& a, T& b) { return (a > b) ? a : b; }
 
 }  // namespace Layout
 
-namespace Style {
-
-// @ 0x008e8650
-StyleState::~StyleState()
-{
-}
-
-}  // namespace Style
 }  // namespace XHTML
 }  // namespace EA

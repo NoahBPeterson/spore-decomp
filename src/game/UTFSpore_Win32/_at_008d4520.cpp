@@ -37,30 +37,6 @@ struct TokenReader {
     uint8 MatchString();                         // 0x008d52f0
 };
 
-// @ 0x008d4b30
-extern "C" char* FUN_008d4b30(char* a, char* b, char** key)
-{
-    int n = ((int)(b - a)) >> 3;
-    if (n > 0) {
-        do {
-            char* queryCursor = *key;
-            int half = n >> 1;
-            char* entryCursor = *(char**)(a + half * 8);
-            while (*queryCursor != 0 && *queryCursor == *entryCursor) {
-                ++queryCursor;
-                ++entryCursor;
-            }
-            if (*queryCursor >= *entryCursor) {
-                a += 8 + half * 8;
-                n = n + (-1 - half);
-            } else {
-                n = half;
-            }
-        } while (n > 0);
-    }
-    return a;
-}
-
 extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key);
 
 struct Hashtable {

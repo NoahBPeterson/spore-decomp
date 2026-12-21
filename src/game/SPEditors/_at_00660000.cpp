@@ -332,17 +332,6 @@ void cSPUIFeedList::FUN_006634d0()
     if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
 }
 
-// @ 0x0066a5c0
-extern "C" int FindIndex0066a5c0(int x) throw(...)
-{
-  int i = 0;
-  do {
-    if (x == g_ids24[i]) return i;
-    ++i;
-  } while (i < 0x18);
-  return 0x18;
-}
-
 // @ 0x0066a610
 int Neger::Neg(int a, int b)
 {
@@ -627,60 +616,6 @@ unsigned CmpAd::operator()(int a, int b)
     if (x <= y) return 1;
   }
   return 0xffffffff;
-}
-
-// @ 0x0066afd0
-int __stdcall FUN_0066afd0(ObjA* a, ObjB* b)
-{
-    ObjA* __restrict r = a;
-    if (r->c && b->c) {
-        unsigned va = gMapU[((FnIntV)VT(r->c)[9])(r->c)];
-        unsigned vb = gMapU[((FnIntV)VT(b->c)[9])(b->c)];
-        if (va == vb) return 0;
-        return (va < vb) ? -1 : 1;
-    }
-    if (r->c) return -1;
-    return b->c != 0;
-}
-
-// @ 0x0066b050
-void __cdecl FUN_0066b050(void* p)
-{
-    RefObj* value = (RefObj*)p;
-    // Retail refcounts through vtable slot 1 (+0x04, twice: once for the caller's reference and
-    // once for the vector's) and finishes with slot 2 (+0x08), which cl turns into a tail call.
-    if (p) ((RefObj*)p)->Release();
-    if (gVecEnd < gVecCap) {
-        void** slot = (void**)gVecEnd;
-        gVecEnd = (char*)gVecEnd + 4;
-        if (slot) {
-            *slot = p;
-            if (p) ((RefObj*)p)->Release();
-        }
-    } else {
-        ((Vec*)&gVecObj)->push_back(gVecEnd, value);
-        p = value;
-    }
-    if (p) ((RefObj*)p)->Release2();
-}
-
-// @ 0x0066b0c0
-void __cdecl FUN_0066b0c0(unsigned** vec)
-{
-    ((WorldMapStorage*)&gMapU)->DoNukeSubtree((eastl::rbtree_node_base*)gTreeRoot);
-    gTreeHead = &gTreeHead;
-    gTreeHead2 = &gTreeHead;
-    gTreeRoot = 0;
-    gB9c = 0;
-    gBA0 = 0;
-    unsigned i = 0;
-    if (0 < (unsigned)(vec[1] - vec[0])) {
-        do {
-            const unsigned& k = vec[0][i];
-            gMapU[k] = i;
-            ++i;
-        } while (i < (unsigned)(vec[1] - vec[0]));
-    }
 }
 
 // @ 0x0066b480

@@ -349,7 +349,8 @@ public:
     ~cUIMissionCardPanel();
 };
 }  // namespace SP
-using SP::cUIMissionCardPanel;
+// The panel functions moved here from _at_00e15c00.cpp use a global cUIMissionCardPanel;
+// the SP panel is therefore always named explicitly below.
 class cUICardMissionCard : public cUICard {
 public:
     virtual void ExpandCard(bool bExpand);   // 0x28
@@ -3785,7 +3786,7 @@ void CardLayout::HideButtons()
 }
 
 // @ 0x00e14a30
-bool cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
+bool SP::cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
 {
     uint32_t type = pMsg->mType;
 
@@ -3814,7 +3815,7 @@ bool cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
 
     if (pMsg->mSubType == 0x5235138) {
         // Panel collapsed: let the owning panel handle it.
-        cUIMissionCardPanel* pOwner = (cUIMissionCardPanel*)-0xc;
+        SP::cUIMissionCardPanel* pOwner = (SP::cUIMissionCardPanel*)-0xc;
         (void)pOwner;
         return true;
     }
@@ -3828,7 +3829,7 @@ bool cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
 }
 
 // @ 0x00e14b30
-cUIMissionCardPanel::~cUIMissionCardPanel()
+SP::cUIMissionCardPanel::~cUIMissionCardPanel()
 {    if (mpTextZoom != nullptr) {
         mpTextZoom->Shutdown();
         UI::TextZoomName* pTextZoom = mpTextZoom;
@@ -3840,7 +3841,7 @@ cUIMissionCardPanel::~cUIMissionCardPanel()
 }
 
 // @ 0x00e14b70
-void cUIMissionCardPanel::UpdateCardPositions()
+void SP::cUIMissionCardPanel::UpdateCardPositions()
 {
     int count = (int)(mpCardsEnd - mpCardsBegin);
     float x = mCardStartY;
@@ -3862,7 +3863,7 @@ void cUIMissionCardPanel::UpdateCardPositions()
 }
 
 // @ 0x00e14c10
-void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
+void SP::cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
 {
     struct IWindowVtbl {
         void* mSlots[0x7c / 4];
@@ -3893,7 +3894,7 @@ void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
 }
 
 // @ 0x00e14c70
-cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
+cSPUILayout_s00e1_4a30* SP::cUIMissionCardPanel::GetPanelLayout()
 {
     if (mPanelLayout.mpObject == nullptr) {
         uint32_t key[3];
@@ -3920,7 +3921,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 }
 
 // @ 0x00e14d00
-void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
+void SP::cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
 {
     if (mUnlockPanel.mpObject == nullptr) {
         void* pRaw = operator new[](0xa4, (char const*)((u32)g_13f09b4), 0, 0, 0, 0);
@@ -4128,7 +4129,7 @@ bool cUICard::Init(bool bVisible)
 }
 
 // @ 0x00e154d0
-void cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
+void SP::cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
 {
     IWindow* pWin = mpMainWin.mpObject->FindWindowByID(0x7a15028, 1);
     pWin->Show(1, 0);
@@ -4158,7 +4159,7 @@ void cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
 }
 
 // @ 0x00e15620
-void cUIMissionCardPanel::UpdateScenarioWindows()
+void SP::cUIMissionCardPanel::UpdateScenarioWindows()
 {
     IWindow* pMain = mpMainWin.mpObject;
     pMain->FindWindowByID(0x7a15028, 1)->Show(1, 0);
@@ -4319,7 +4320,7 @@ cUIMissionCardPanel_s00e1_5910::~cUIMissionCardPanel_s00e1_5910()
 }
 
 // @ 0x00e15a10
-cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee*/) throw()
+SP::cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee*/) throw()
 {
     // the message-listener subobject lives at +0x24
     void* pListener = (this != nullptr) ? (void*)&mpMainWin : nullptr;
@@ -4350,14 +4351,14 @@ cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee
 }
 
 // @ 0x00e15b70
-void cUIMissionCardPanel::ShowAllCards()
+void SP::cUIMissionCardPanel::ShowAllCards()
 {
     if (!IsJournalOpen())
         SetCardsVisibility(true);
 }
 
 // @ 0x00e15b90
-void cUIMissionCardPanel::ExpandMissionCard(int missionId)
+void SP::cUIMissionCardPanel::ExpandMissionCard(int missionId)
 {
     int n = (int)(mpCardsEnd - mpCardsBegin);
     for (int i = 0; i < n; ++i) {
@@ -4374,8 +4375,206 @@ void cUIMissionCardPanel::ExpandMissionCard(int missionId)
     }
 }
 
+// ---- declarations used by the panel functions moved from _at_00e15c00.cpp ----
+// Stand-ins for the UI window / mission interfaces; not defined by any header under src/game/include.
+class Win {
+public:
+    virtual void  v00();                       // 0x00 AddRef
+    virtual void  v04();                       // 0x04 Release
+    virtual void  v08();
+    virtual Win*  v0c(uint32_t typeID);        // 0x0c Cast
+    virtual void  v10();
+    virtual void  v14();
+    virtual void  v18();
+    virtual void  v1c();                       // 0x1c
+    virtual void  v20();
+    virtual void  v24();
+    virtual void  v28(int v);                  // 0x28
+    virtual void  v2c(int v);                  // 0x2c
+    virtual void  v30();
+    virtual void  v34();
+    virtual const Rect& v38();                 // 0x38 GetRealArea
+    virtual void  v3c();
+    virtual void  v40();
+    virtual void  v44();
+    virtual void  v48();
+    virtual void  v4c();
+    virtual void  v50();
+    virtual void  v54();
+    virtual void  v58();
+    virtual void  v5c(int v);                  // 0x5c
+    virtual void  v60();
+    virtual void  v64();
+    virtual void  v68();
+    virtual void  v6c();
+    virtual void  v70(float w, float h);       // 0x70 SetSize
+    virtual void  v74();
+    virtual void  v78();
+    virtual void  v7c(int a, int b);           // 0x7c SetFlag
+    virtual void  v80(const char16* caption);  // 0x80 SetCaption
+    virtual void  v84();
+    virtual void  v88();
+    virtual void  v8c();
+    virtual void  v90();
+    virtual void  v94();
+    virtual void  v98();
+    virtual void  v9c();
+    virtual void  vA0();
+    virtual void  vA4();
+    virtual void  vA8();
+    virtual void  vAC();
+    virtual void  vB0();
+    virtual void  vB4();
+    virtual void  vB8();
+    virtual void  vBC();
+    virtual void  vC0();
+    virtual void  vC4();
+    virtual void  vC8();
+    virtual void  vCC();
+    virtual void  vD0();
+    virtual void  vD4();
+    virtual void  vD8();
+    virtual void  vDC();
+    virtual void  vE0();
+    virtual void  vE4();
+    virtual void  vE8();
+    virtual void  vEC();
+    virtual Win*  vF0(uint32_t controlID, bool recursive);   // 0xf0 FindWindowByID
+
+    uint32_t     mPad04;       // +0x04
+    uint32_t     mPad08;       // +0x08
+    cSPUILayout* mLayout;      // +0x0c
+    uint8_t      mByte10;      // +0x10
+    uint8_t      mByte11;      // +0x11
+    uint8_t      mPad12[0x98 - 0x12];
+    uint32_t     mBadgeId;     // +0x98
+    IMission*    mpMission;    // +0x9c
+
+    void ResizeToContent(int a, int b);        // 0x00e13b50, ret 8
+    void InitForCreature(int a, int b);        // 0x00e133b0, ret 8
+    void UpdateButtonStateA(IMission* m);      // 0x00e145b0, ret 4
+};
+
+struct CardRefE15 {
+    Win* p;
+    CardRefE15& operator=(const CardRefE15& o);
+};
+
+inline CardRefE15& CardRefE15::operator=(const CardRefE15& o)
+{
+    Win* old = p;
+    Win* nw = o.p;
+    if (nw != old) {
+        if (nw)
+            nw->v00();
+        p = nw;
+        if (old)
+            old->v04();
+    }
+    return *this;
+}
+
+struct CardVecE15 {
+    CardRefE15* mpBegin;
+    CardRefE15* mpEnd;
+    CardRefE15& operator[](int i) { return mpBegin[i]; }
+    int Size() const { return (int)(mpEnd - mpBegin); }
+};
+
+class cUIMissionCardPanel {
+public:
+    char          mPadStart[0x24];       // 0x00 (vptr + unknown)
+    Win*          mpRoot;                // +0x24
+    CardVecE15    mCards;                // +0x28
+    uint32_t      mPad30[3];             // 0x30 .. 0x3b
+    cMissionPanel* mpMissionPanel;       // +0x3c
+
+    void CollapseMissionCard(IMission* mission);        // 0x00e15c00
+    void CollapseOtherMissionCards(IMission* mission);  // 0x00e15c70
+    bool HasMissionCard(IMission* mission);             // 0x00e15cd0
+    bool RemoveBadgeCard(uint32_t badgeId);             // 0x00e15d30
+};
+
+// @ 0x00e15c00
+void cUIMissionCardPanel::CollapseMissionCard(IMission* mission)
+{
+    int n = mCards.Size();
+    for (int i = 0; i < n; ++i) {
+        CardRefE15& slot = mCards[i];
+        if (!slot.p)
+            continue;
+        Win* card = slot.p->v0c(0x334c6eec);
+        if (!card)
+            continue;
+        if (card->mpMission == mission) {
+            card->v2c(1);
+            return;
+        }
+    }
+}
+
+// @ 0x00e15c70
+void cUIMissionCardPanel::CollapseOtherMissionCards(IMission* mission)
+{
+    int n = mCards.Size();
+    for (int i = 0; i < n; ++i) {
+        CardRefE15& slot = mCards[i];
+        if (!slot.p)
+            continue;
+        Win* card = slot.p->v0c(0x334c6eec);
+        if (!card)
+            continue;
+        if (card->mpMission == mission)
+            continue;
+        card->v2c(1);
+    }
+}
+
+// @ 0x00e15cd0
+bool cUIMissionCardPanel::HasMissionCard(IMission* mission)
+{
+    int n = mCards.Size();
+    for (int i = 0; i < n; ++i) {
+        CardRefE15& slot = mCards[i];
+        if (!slot.p)
+            continue;
+        Win* card = slot.p->v0c(0x334c6eec);
+        if (!card)
+            continue;
+        if (card->mpMission == mission)
+            return true;
+    }
+    return false;
+}
+
+// @ 0x00e15d30
+bool cUIMissionCardPanel::RemoveBadgeCard(uint32_t badgeId)
+{
+    int n = mCards.Size();
+    for (int i = 0; i < n; ++i) {
+        CardRefE15& slot = mCards[i];
+        if (!slot.p)
+            continue;
+        Win* card = slot.p->v0c(0x334c6eef);
+        if (!card)
+            continue;
+        if (card->mBadgeId != badgeId)
+            continue;
+
+        card->v1c();
+        mCards[i] = mCards.mpEnd[-1];
+        --mCards.mpEnd;
+        CardRefE15& popped = *mCards.mpEnd;
+        if (popped.p)
+            popped.p->v04();
+        ((SP::cUIMissionCardPanel*)this)->UpdateCardPositions();
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00e15de0
-void cUIMissionCardPanel::RefreshCards(float f)
+void SP::cUIMissionCardPanel::RefreshCards(float f)
 {
     bool dirty = false;
     int n = (int)(mpCardsEnd - mpCardsBegin);
@@ -4394,13 +4593,13 @@ void cUIMissionCardPanel::RefreshCards(float f)
 }
 
 // @ 0x00e15e40
-void cUIMissionCardPanel::RefreshCardsFromMilliseconds(uint32_t mode, int ms)
+void SP::cUIMissionCardPanel::RefreshCardsFromMilliseconds(uint32_t mode, int ms)
 {
     RefreshCards((float)(uint32_t)ms * 0.001f);
 }
 
 // @ 0x00e15e70
-void cUIMissionCardPanel::RefreshCardLayouts(float f)
+void SP::cUIMissionCardPanel::RefreshCardLayouts(float f)
 {
     int n = (int)(mpCardsEnd - mpCardsBegin);
     for (int i = 0; i < n; ++i) {
@@ -4423,6 +4622,39 @@ void cUIMissionCardPanel::RefreshCardLayouts(float f)
         card->UpdateButtonStateA(mission);
     }
     RefreshCards(f);
+}
+
+// the object's reference counting lives in vtable slots 0x0/0x4
+struct Obj_e16000 {
+    virtual void AddRef();
+    virtual void Release();
+};
+// an intrusive pointer (eastl-style assignment through the pTemp form)
+struct Ref_e16000 {
+    Obj_e16000* mpObject;
+    Ref_e16000(const Ref_e16000& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_e16000() { if (mpObject) mpObject->Release(); }
+    Ref_e16000& operator=(const Ref_e16000& x) { return operator=(x.mpObject); }
+    Ref_e16000& operator=(Obj_e16000* pObject) {
+        if (pObject != mpObject) {
+            Obj_e16000* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_e16000*() const { return mpObject; }
+};
+struct Cmp_e16000 { };
+void AdjustHeap_e16000(Ref_e16000* first, int topPosition, int heapSize, int position, Ref_e16000 value, Cmp_e16000 compare); // 0x00e15f20 eastl::adjust_heap
+// @ 0x00e16000
+void PopHeap_e16000(Ref_e16000* first, Ref_e16000* last, Cmp_e16000 compare)
+{
+    // eastl::pop_heap
+    const Ref_e16000 tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeap_e16000(first, 0, (int)(last - first - 1), 0, tempBottom, compare);
 }
 
 // @ 0x00e16090

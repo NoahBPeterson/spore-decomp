@@ -1598,22 +1598,6 @@ void* __fastcall FUN_00feb050(VtableHolder* self)
     return self;
 }
 
-// @ 0x00fef810
-void* FUN_00fef810(cReqElem* a, cReqElem* b, cReqElem* d)
-{
-    while (b != a) {
-        b = (cReqElem*)((u8*)b - 0x38);
-        d = (cReqElem*)((u8*)d - 0x38);
-        d->mField_00 = b->mField_00;
-        d->mField_04 = b->mField_04;
-        d->mVec_08.FUN_0050d4e0(&b->mVec_08);
-        d->mVec_1c.FUN_0050d4e0(&b->mVec_1c);
-        d->mField_30 = b->mField_30;
-        d->mField_34 = b->mField_34;
-    }
-    return d;
-}
-
 // @ 0x00fefcd0
 __declspec(noinline) u8 FUN_00fefcd0(u32 param1, void** param2, u8* param3, u8* param4)
 {

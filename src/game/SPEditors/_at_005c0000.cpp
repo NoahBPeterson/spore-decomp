@@ -1140,7 +1140,6 @@ cSPPaletteCategory_s005c_1d70* cSPPaletteCategory_s005c_1d70::FindSubCategory(ui
 
 namespace eastl {
 // @ 0x005c2120  eastl::sp_vector<unsigned int>::insert
-// @ 0x005c21d0  eastl::sp_vector<EA::AutoRefCount<cSPPalettePage> >::insert
 template <typename T>
 __declspec(noinline) T* sp_vector<T>::insert(T* position, const T& value) {
   const int n = (int)(position - mpBegin);
@@ -1150,6 +1149,7 @@ __declspec(noinline) T* sp_vector<T>::insert(T* position, const T& value) {
     DoInsertValue(position, value);
   return mpBegin + n;
 }
+extern template EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>* sp_vector<EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70> >::insert(EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>*, const EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>&);
 }
 // @ 0x005c22b0
 namespace SP {
@@ -1207,16 +1207,6 @@ void cSPPaletteCategory_s005c_1d70::AddPage(cSPPalettePage_s005c_1d70* page)
     }
   }
   page->mRegionFilter = (mRegionFilter != 0xffffffff) ? mRegionFilter : mSkinPaintIndex;
-}
-}  // namespace SP
-
-// @ 0x005c5c20
-namespace SP {
-void cSPPalette_s005c_53c0::ShutdownChildren()
-{
-  int count = (int)(mCats.mEnd - mCats.mBegin);
-  for (int i = 0; i < count; i++)
-    mCats.mBegin[i]->Shutdown();
 }
 }  // namespace SP
 

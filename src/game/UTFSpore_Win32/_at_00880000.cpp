@@ -281,59 +281,6 @@ namespace EA { namespace Text {
     }
 } }
 
-// @ 0x00889900
-namespace RT
-{
-    struct FontServer_s00889900
-    {
-        FontServer_s00889900();
-        void* mpAllocator;
-        int mnFaces;
-    };
-
-    FontServer_s00889900::FontServer_s00889900()
-    {
-        mpAllocator = 0;
-        mnFaces = 0;
-    }
-}
-
-// @ 0x008899b0
-namespace RT
-{
-    struct GlyphCacheTexture_s008899b0
-    {
-        bool TryAllocateTextureArea(unsigned size, unsigned& x, unsigned& y, unsigned& column);
-        unsigned mnColumnCount;
-        unsigned mnColumnWidths[64];
-        unsigned mnColumnHeights[64];
-        unsigned mnOpenAreaX;
-        unsigned mnOpenAreaY;
-        unsigned mnOpenAreaLineH;
-    };
-
-    bool GlyphCacheTexture_s008899b0::TryAllocateTextureArea(unsigned size, unsigned& x,
-                                                             unsigned& y, unsigned& column)
-    {
-        unsigned i;
-        for(i = 0; i < mnColumnCount; ++i)
-        {
-            if((mnColumnHeights[i] + size) <= 0x1000)
-            {
-                x = mnOpenAreaX;
-                y = mnColumnHeights[i];
-                column = i;
-                mnColumnHeights[i] += size;
-                mnOpenAreaX += mnColumnWidths[i];
-                mnOpenAreaY = y;
-                mnOpenAreaLineH = size;
-                return true;
-            }
-        }
-        return false;
-    }
-}
-
 // @ 0x00889f10
 extern "C" void* memset(void*, int, unsigned);
 
@@ -869,70 +816,6 @@ struct HashTable_s0088aa50 {
     Iter_s0088aa50* Erase(Iter_s0088aa50* result, Node_s0088aa50* node, Node_s0088aa50** bucket);
 };
 
-
-// @ 0x0088ab80
-bool GlyphCache_s0088a490::Remove(GlyphInfo_s0088a490* info)
-{
-    void* cs = mCS;
-    EnterCriticalSection(cs);
-    OnRemove(info);
-
-    void** slot = mTable.mpBuckets;
-    int* node = (int*)*slot;
-    if (node == 0) {
-        do {
-            ++slot;
-            node = (int*)*slot;
-        } while (node == 0);
-    }
-    int* end = (int*)mTable.mpBuckets[mTable.mnBuckets];
-    while (node != end) {
-        if (node[2] == (int)info) {
-            int* cur = node;
-            node = (int*)node[7];
-            void** curSlot = slot;
-            if (node == 0) {
-                do {
-                    ++slot;
-                    node = (int*)*slot;
-                } while (node == 0);
-            }
-            HashIter_s0088a490 it;
-            it.mpNode = cur;
-            it.mpSlot = curSlot;
-            mTable.erase(it);
-        } else {
-            node = (int*)node[7];
-            if (node == 0) {
-                do {
-                    ++slot;
-                    node = (int*)*slot;
-                } while (node == 0);
-            }
-        }
-        end = (int*)mTable.mpBuckets[mTable.mnBuckets];
-    }
-
-    info->mTotal = 0;
-    info->mA = 0;
-    info->mB = 0;
-    if (info->mCount != 0) {
-        uint32_t* q = info->mOffsets;
-        uint32_t i = 0;
-        uint8_t n = info->mCount;
-        do {
-            info->mTotal += info->mValues[i];
-            *q = 0;
-            n = info->mCount;
-            ++i;
-            ++q;
-        } while (i < n);
-    }
-    ++info->mRefs;
-
-    LeaveCriticalSection(cs);
-    return true;
-}
 
 namespace RT
 {

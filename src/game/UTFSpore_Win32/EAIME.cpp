@@ -45,6 +45,7 @@ struct WString : public eastl::basic_string<wchar_t> {
     WString(const WString& o);        // @ 0084a7e0
     WString(wchar_t c);               // @ 0084aa60
     void AllocateSelf(unsigned n);    // 0x00429760
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
 };
 inline void FreeWString(WString& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
@@ -450,6 +451,42 @@ IMECompositionStringDataEx::IMECompositionStringDataEx()
         mpTextAttributeData = mTextAttributeData.mpBegin;
         mnDataLength = WSSize(mStringData);
     }
+}
+
+inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+    DoInsertValue(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * 2);
+    return pDestination + (pSourceEnd - pSource);
+}
+
+inline void WString::RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+    *mpEnd = 0;
+}
+
+// @ 0x0084a780
+WString::WString(unsigned n, wchar_t c, const void*) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    AllocateSelf(n + 1);
+    wchar_t* d = mpBegin;
+    wchar_t* e = mpBegin + n;
+    if (d < e) {
+        for (; d < e; ++d)
+            *d = c;
+    }
+    mpEnd = e;
+    *e = 0;
+}
+
+// @ 0x0084a7e0
+WString::WString(const WString& o) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    RangeInitialize(o.mpBegin, o.mpEnd);
 }
 
 // eastl::basic_string<wchar_t> as uninitialized_copy copy-constructs it

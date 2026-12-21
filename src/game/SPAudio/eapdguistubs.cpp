@@ -240,7 +240,6 @@ struct TX : t_iemgui {            // 0x48 (slider)
     float mMax;                   // +0x44
 };
 
-extern "C" void FUN_00a61230() throw(...);           // 0x00a61230
 void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
 extern "C" void slider_float(TX* x) throw(...);
 void slider_setfloat(TX* x, float v);
@@ -336,6 +335,14 @@ void slider_setfloat(TX* x, float v)
             x->mValue = lim;
     }
     slider_float(x);
+}
+
+// @ 0x00a61230
+extern "C" void __cdecl FUN_00a61230(TX* p)
+{
+    if (p->mLoadbangFlag) {
+        slider_float(p);
+    }
 }
 
 // @ 0x00a61250

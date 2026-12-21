@@ -134,6 +134,24 @@ void LoadResource(int* param_1)
 }
 }  // namespace SP
 
+// @ 0x00e82340
+int __stdcall FUN_00e82340(int* param_1)
+{
+    int iVar2 = (int)operator new[](0x18,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0, 0, 0, 0xd1);
+    if ((int*)(iVar2 + 8) != 0) {
+        *(int*)(iVar2 + 8) = *param_1;
+        *(int*)(iVar2 + 0xc) = param_1[1];
+        int* puVar1 = (int*)param_1[2];
+        *(int**)(iVar2 + 0x10) = puVar1;
+        if (puVar1 != 0)
+            (*(void(**)(void))(*puVar1))();
+        *(int*)(iVar2 + 0x14) = param_1[3];
+    }
+    return iVar2;
+}
+
 // @ 0x00e823a0
 extern "C" int FUN_00e823a0_00e823a0(int param_1, int* param_2) throw(...)
 {
@@ -148,6 +166,47 @@ extern "C" int FUN_00e823a0_00e823a0(int param_1, int* param_2) throw(...)
     else
         value = (int)resource;
     return *(int*)(value + 0x14);
+}
+
+// @ 0x00e82420
+extern "C" int* FUN_00e82420(int param_1, int param_2) throw(...)
+{
+    int* puVar1 = gListSentinel;
+    int* puVar2 = (int*)*gListSentinel;
+    for (;;) {
+        if (puVar2 == gListSentinel) {
+        add:
+            struct { int a; int b; int c; int d; } local;
+            local.c = param_2;
+            local.d = 0;
+            local.a = param_1;
+            local.b = 0;
+            puVar2 = (int*)FUN_00e82340((int*)&local);
+            *puVar2 = (int)puVar1;
+            puVar2[1] = puVar1[1];
+            *(int**)puVar1[1] = puVar2;
+            puVar1[1] = (int)puVar2;
+            return puVar2 + 2;
+        }
+        if (puVar2[2] == param_1 && puVar2[3] == param_2) {
+            if (puVar2 + 2 != 0)
+                return puVar2 + 2;
+        }
+        puVar2 = (int*)*puVar2;
+    }
+}
+
+// @ 0x00e82490
+void FUN_00e82490()
+{
+    int* p = (int*)operator new[](0xc, "Simulator", 0, 0, 0, 0);
+    if (p != 0) {
+        *p = (int)p;
+        p[1] = (int)p;
+        gListSentinel = p;
+        return;
+    }
+    gListSentinel = 0;
 }
 
 // @ 0x00e824d0

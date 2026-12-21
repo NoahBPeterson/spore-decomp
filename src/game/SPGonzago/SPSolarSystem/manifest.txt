@@ -7,6 +7,7 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarTuning@@YAMH@Z  00c841a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarRotationRate@@YAMH@Z  00c842a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarTemperature@@YAMI@Z  00c84310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?ReleaseAndRegister@@YA_NPAUIHost@@PAPAUIRelease@@@Z  00c843f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?Destroy@cSolarSystem_s00c84be0@Simulator@@QAEXXZ  00c84be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84c60@@YAMHH@Z  00c84c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_00c84d40@cSolarSystem_s00c8_5a30@@QAEMH@Z  00c84d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

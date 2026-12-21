@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5a10@@YAXPAX0@Z  00ff5a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5930@@YAHPAX@Z  00ff5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff5b30@@YGXPAX@Z  00ff5b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  _FUN_00ff5b50  00ff5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

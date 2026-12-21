@@ -963,33 +963,6 @@ const wchar_t* cSpaceTokenTranslator::FUN_01049f50(int index)
 	return kEmptyString16;
 }
 
-// @ 0x0104a020
-cSpaceTokenTranslator::cSpaceTokenTranslator()
-: mpPlanet(0), mpStar(0), mpItem(0), mpMission(0), mpEmpire(0),
-	  mpSpeciesProfile(0), mpBuilding(0), mpVehicle(0), mpUFO(0), mpGenericName(0),
-	  mField3C(0), mField40(0.0f), mField48(0)
-{
-	((civroll::cStringVec*)&mTechLevelString)->Index(7);
-	for (int i = 0; i < 7; ++i)
-		mTechLevelString.mpBegin[i].Load(0x2db6dad3, kTechLevelStringIds[i], 0);
-
-	((civroll::cStringVec*)&mTerraformingLevelString)->Index(4);
-	for (int i = 0; i < mTerraformingLevelString.Size(); ++i)
-		mTerraformingLevelString.mpBegin[i].Load(0x2db6dad3, kTerraformingLevelStringIds[i], 0);
-
-	((civroll::cStringVec*)&mAnimalTypeString)->Index(4);
-	for (uint32_t i = 0; i < 4; ++i)
-		mAnimalTypeString.mpBegin[i].Load(0x2db6dad3, kAnimalTypeStringIds[i], 0);
-
-	((civroll::cStringVec*)&mPlantTypeString)->Index(3);
-	for (uint32_t i = 0; i < 3; ++i)
-		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
-
-	uint32_t tableId = EA::Hash::FNV1_String8("ui_space", 0x811c9dc5u, 1);
-	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
-	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
-}
-
 extern char gTerraformTuning[];
 namespace SP { extern "C" void* GetTerraformTuning() throw(...); }
 

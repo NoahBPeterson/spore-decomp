@@ -1148,7 +1148,6 @@ using EA::ArgScript::cIBlockCommand;
 using EA::ArgScript::cICommand;
 using EA::ArgScript::cIMetaCommand;
 using EA::ArgScript::cIParser;
-using EA::ArgScript::cMacroDefinition;
 using EA::ArgScript::cMacroLine;
 using EA::ArgScript::cMacroRefPtr;
 using EA::ArgScript::cMetaCommandBase;
@@ -1301,7 +1300,7 @@ struct cIfCommand : public cCommandStateT<cParser, cMetaCommandBase> {
 };
 
 struct cDefineCommand : public cCommandStateT<cParser, cMetaCommandBase> {
-    cMacroRefPtr<cMacroDefinition> mpMacro; // +0x10
+    cMacroRefPtr<EA::ArgScript::cMacroDefinition> mpMacro; // +0x10
 
     void ExecuteRef(cArguments& args);                          // 0x00844c40
     bool ParseMacroLine(const cString8* pName);                 // 0x00846a50
@@ -1402,6 +1401,15 @@ void cCommandStateBlock::OnRegister(cIParser* pParser, cState* pState)
     mBlockState = static_cast<cParser*>(pState);
     cCommandBase::OnRegister(pParser, pState);
 }
+
+extern void RW_0x83c750();   // 0x0083c750
+extern void RW_0x83c7c0();   // 0x0083c7c0
+
+// @ 0x00841470
+void FUN_00841470() { RW_0x83c750(); }
+
+// @ 0x00841480
+void FUN_00841480() { RW_0x83c7c0(); }
 
 // @ 0x00841490
 void cParser::SetFlag(cIParser::tFlag flag, bool value)
@@ -2494,6 +2502,25 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
     if (&result != text) text->assign(result.mpBegin, result.mpEnd);
 }
 
+struct cMacroDefinition {
+    int mRefs;
+    ~cMacroDefinition();     // 0x00841fd0
+};
+
+// @ 0x00844650
+void __fastcall FUN_00844650(cMacroDefinition** pp, int)
+{
+    cMacroDefinition* p = *pp;
+    if (p) {
+        if (p->mRefs == 1) {
+            p->~cMacroDefinition();
+            operator delete(p);
+        } else {
+            --p->mRefs;
+        }
+    }
+}
+
 // @ 0x00844680
 MacroPair::~MacroPair()
 {
@@ -2564,7 +2591,7 @@ EA::ArgScript::cMacroDefinition::cMacroDefinition()
 }
 
 // @ 0x00844a00
-MacroPair::MacroPair(const cString8& k, const cMacroRefPtr<cMacroDefinition>& v)
+MacroPair::MacroPair(const cString8& k, const cMacroRefPtr<EA::ArgScript::cMacroDefinition>& v)
     : first(k), second(v)
 {
 }
@@ -2644,8 +2671,8 @@ void cDefineCommand::ExecuteRef(cArguments& args)
     if (it.mpNode != t.mpBucketArray[t.mnBucketCount])
         throw cError("Already defined");
     mParser->StartMetaBlock(this, "enddef");
-    cMacroDefinition* m = new ("ArgScript", 0, 0, 0, 0) cMacroDefinition;
-    cMacroDefinition* old = mpMacro.mpObject;
+    EA::ArgScript::cMacroDefinition* m = new ("ArgScript", 0, 0, 0, 0) EA::ArgScript::cMacroDefinition;
+    EA::ArgScript::cMacroDefinition* old = mpMacro.mpObject;
     if (m != old) {
         if (m) ++m->mRefCount;
         mpMacro.mpObject = m;
@@ -2710,7 +2737,7 @@ void cParser::InstantiateMacro(const char* name, cArguments* args)
     }
     if (it.mpNode == t.mpBucketArray[t.mnBucketCount])
         throw cError("Unknown definition: '%s'", name);
-    cMacroDefinition* m = it.mpNode->mValue.second.mpObject;
+    EA::ArgScript::cMacroDefinition* m = it.mpNode->mValue.second.mpObject;
     if (m->mParams.NumArguments() != args->NumArguments())
         throw cError("Wrong number of arguments");
     cString8 line;
@@ -3491,7 +3518,7 @@ void* EA::ArgScript::cStrHashMap::operator[](const cString8* pKey)
         if (it.mpNode != pEnd)
             return &it.mpNode->mpPayload;
     }
-    cMacroRefPtr<cMacroDefinition> def;
+    cMacroRefPtr<EA::ArgScript::cMacroDefinition> def;
     return Helper::DoInsert(mTable, MacroPair(*pKey, def));
 }
 
@@ -3508,6 +3535,26 @@ void EA::ArgScript::cStrHashtable::DoRehash(unsigned nNewBucketCount)
             pNode = pNext;
         }
     }
+}
+
+void EASTL_allocator_deallocate(void* p);                     // 0x00f47380
+struct Obj71a0 {
+    void* f0;
+    void* f4;
+    int f8;
+    int f12;
+    void FUN_0083dd00(int a, int b);         // 0x0083dd00
+    void __thiscall FUN_008471a0();          // @ 008471a0
+};
+
+// @ 0x008471a0
+void __thiscall Obj71a0::FUN_008471a0()
+{
+    Obj71a0* self = this;
+    self->FUN_0083dd00((int)self->f4, self->f8);
+    self->f12 = 0;
+    if ((unsigned)self->f8 > 1u)
+        EASTL_allocator_deallocate(self->f4);
 }
 
 // @ 0x00847200

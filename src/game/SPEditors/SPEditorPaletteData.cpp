@@ -370,6 +370,16 @@ inline bool GetIntProperty(cPropertyList* list, uint32_t id, int& value) {
 }
 // ---- items of slice s005c6340 end
 
+// @ 0x005c5c20
+namespace SP {
+void cSPPalette_s005c_53c0::ShutdownChildren()
+{
+  int count = (int)(mCats.mEnd - mCats.mBegin);
+  for (int i = 0; i < count; i++)
+    mCats.mBegin[i]->Shutdown();
+}
+}  // namespace SP
+
 // @ 0x005c5c50
 namespace SP {
 int cSPPalette_s005c_53c0::CountItems(cSPPalettePage_s005c_53c0* page, int* pOut)

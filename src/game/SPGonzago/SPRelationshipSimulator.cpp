@@ -287,6 +287,12 @@ struct cRelObj32 {
 };
 class cInterface;
 struct cRelationshipManager {
+  unsigned char mPad0[0x10];                        // +0x00 .. +0x0f
+  float mMin;                       // +0x10
+  float mLow;                       // +0x14
+  float mMid;                       // +0x18
+  float mHigh;                      // +0x1c
+  int Classify(float x);            // 0x00d00780
   u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
   void* FUN_00d01410(u32 x);                       // 0x00d01410
   u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
@@ -1152,6 +1158,20 @@ bool cRelationshipManager_s00be_eb70::ClassifyIsHigh(void* a, void* b)
     return ClampClassify(a, b, 1) >= 4;
 }
 
+// @ 0x00d00780
+int cRelationshipManager::Classify(float x)
+{
+    if (x > mLow && mMid > x)
+        return 2;
+    if (x >= mMid && mHigh > x)
+        return 3;
+    if (x >= mHigh)
+        return 4;
+    if (mLow >= x && x > mMin)
+        return 1;
+    return 0;
+}
+
 // @ 0x00d007f0
 float __stdcall FUN_00d007f0(cEmpire_s00d0_07f0* a, cEmpire_s00d0_07f0* b)
 {
@@ -1545,6 +1565,20 @@ void RelWriter::A14e0(ISerializer* ser)
     }
     SP::cVarListSerializer serializer((char*)this - 0xc, (SP::cDataSerializerGeneric*)kVarListDescB, 0x1a80d26);
     serializer.Serialize(*(SP::cIObjectDatabaseOStream*)ser);
+}
+
+// @ 0x00d018d0
+int* __fastcall Fd018d0(void* self, int, int* first, int* last)
+{
+    struct E8 { int a, b; };
+    E8* end = *(E8**)((char*)self + 4);
+    E8* d = (E8*)first;
+    for (E8* s = (E8*)last; s != end; ++s, ++d)
+        *d = *s;
+    for (; d != end; ++d)
+        ;
+    *(E8**)((char*)self + 4) -= ((E8*)last - (E8*)first);
+    return first;
 }
 
 // @ 0x00d01920

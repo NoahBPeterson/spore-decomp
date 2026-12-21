@@ -1647,6 +1647,12 @@ bool cJobManager::CancelJob(cJobData& job, bool wait)
     return result;
 }
 
+// @ 0x00692400  cJob::Cancel
+bool cJob::Cancel(bool wait) {
+    return static_cast<SP::cJobData*>(this)->mpManager->CancelJob(
+        static_cast<SP::cJobData&>(*this), wait);
+}
+
 // @ 0x00692430
 void cJobManager::DestroyJobThread(cJobThread* thread)
 {

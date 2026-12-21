@@ -242,6 +242,14 @@ struct SoundNode {
     SoundNode* mpNext;
 };
 
+struct SoundIterator {
+    SoundNode*  mpNode;
+    SoundNode** mpBucket;
+    SoundIterator() {}
+    SoundIterator(SoundNode* n, SoundNode** b) : mpNode(n), mpBucket(b) {}
+    SoundNode* operator->() const { return mpNode; }
+};
+
 struct SoundMap {
     uint32_t    mPolicy;
     SoundNode** mpBucketArray;
@@ -249,6 +257,9 @@ struct SoundMap {
     uint32_t    mnElementCount;
     uint8_t     mAllocator[0x10];
 
+    SoundIterator find(const uint32_t& key) const;  // 0x00db4780
+    SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
+    void insert(SoundIterator* sret, const void* value, uint32_t flag);  // 0x00ad9370
     void DoFreeNodes(SoundNode** bucketArray, uint32_t bucketCount); // 0x007611f0
 };
 
@@ -338,6 +349,7 @@ public:
     void StartMode(uint32_t id);            // 0x00ea9a40
     void StopMode(uint32_t id, bool flag);  // 0x00ea9a80
     bool IsModeActive(uint32_t id);         // 0x00ea9ac0
+    void RegisterSound(uint32_t id);        // 0x00ea9b00
     void Shutdown();                        // 0x00ea9c70
     bool Init();                            // 0x00eaa9a0
 };
@@ -397,6 +409,36 @@ bool cMixModeManagerImpl::IsModeActive(uint32_t id)
     if (mModes.end_node() == it.mpNode)
         return false;
     return MixMode_IsRunning(it.mpNode->second.mpObject);
+}
+}} // namespace SP::Audio
+
+extern "C" bool __cdecl PauseSound(uint32_t id, int flag) throw(...);  // 0x00a37290
+void RecordEvent2(uint32_t a, uint32_t b);                             // 0x00435ed0
+typedef uint32_t (__thiscall *Fnu0)(void*);
+
+// @ 0x00ea9b00
+namespace SP { namespace Audio {
+void cMixModeManagerImpl::RegisterSound(uint32_t id)
+{
+    SoundIterator it = mSounds.find(id);
+    if (it.mpNode != mSounds.end_node()) {
+        if (++it.mpNode->refCount == 1)
+            PauseSound(it.mpNode->instanceId, 0);
+        return;
+    }
+
+    void* sys = GetSystemAT();
+    uint32_t handle = 0;
+    if (sys != 0)
+        handle = ((Fnu0) VTableSlot(sys, 0x24))(sys);
+    RecordEvent2(id, handle);
+
+    SoundNode value;
+    value.key = id;
+    value.instanceId = handle;
+    value.refCount = 1;
+    SoundIterator out;
+    mSounds.insert(&out, &value, id & 0xffffff00u);
 }
 }} // namespace SP::Audio
 

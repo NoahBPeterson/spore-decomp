@@ -1,7 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/_at_00a20000.cpp  ?SetFp@@YIXPBI@Z  00a206c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a20000.cpp  _GetSystemAT  00a206f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a20000.cpp  ?FUN_00a20770@@YAXXZ  00a20770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a20000.cpp  _FUN_00a21230@4  00a21230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a20000.cpp  ?FUN_00a272d0@@YAXXZ  00a272d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a20000.cpp  ?AudioSystemThunk_00a272e0@@YAXXZ  00a272e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

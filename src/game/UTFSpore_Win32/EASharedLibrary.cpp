@@ -444,6 +444,20 @@ template <typename T> EA::AutoRefCount_s005c_1d70<T>* sp_ref_vector<T>::erase(va
 template EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* sp_ref_vector<SP::cSPPalettePage_s005c_1d70>::erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);
 }  // namespace eastl
 
+namespace eastl {
+// @ 0x005c21d0  eastl::sp_vector<EA::AutoRefCount<cSPPalettePage> >::insert
+template <typename T>
+__declspec(noinline) T* sp_vector<T>::insert(T* position, const T& value) {
+  const int n = (int)(position - mpBegin);
+  if ((position == mpEnd) && (mpEnd != mpCapacity))
+    ::new (mpEnd++) T(value);
+  else
+    DoInsertValue(position, value);
+  return mpBegin + n;
+}
+template EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>* sp_vector<EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70> >::insert(EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>* position, const EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>& value);
+}  // namespace eastl
+
 namespace SP {
 // The retail category's vector members are the slice's sp_vector/sp_ref_vector (the canonical
 // eastl::vector header has no clear() and an out-of-line erase); this stand-in reproduces their layout.

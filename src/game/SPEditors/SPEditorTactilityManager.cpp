@@ -10,6 +10,7 @@
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
@@ -1372,6 +1373,90 @@ CtorAf::CtorAf(int p2, Vec3* p3)
   m28 = 0;
   m2c = 0;
   m30 = 0;
+}
+
+// ---- declarations needed by the three functions from the s0066afd0 slice below.  The globals
+//      are defined in _at_00660000.cpp and referenced here as extern.
+typedef int   (__thiscall *FnIntV)(void*);
+#define VT(p) (*(void***)(p))
+struct ObjA { char pad0[0xc]; void* c; };
+struct ObjB { char pad0[0xc]; void* c; };
+struct MapU {
+    unsigned& operator[](const unsigned& k);   // 0x00643a40
+};
+extern MapU gMapU;        // 0x01527b8c
+struct RefObj {
+    virtual void v0();       // +0x00 AddRef
+    virtual int  Release();  // +0x04
+    virtual void Release2(); // +0x08
+    virtual void v3();       // +0x0c
+};
+class Vec {
+  public:
+   void push_back(void* end, void* const& value);   // 0x005c8480
+   void push_back(void* end, RefObj* const& value); // 0x005c8480
+};
+extern void* gVecEnd;     // 0x015fb124
+extern void* gVecCap;     // 0x015fb128
+extern void* gVecObj;     // 0x015fb120
+extern void* gTreeHead;    // 0x01527b90
+extern void* gTreeHead2;   // 0x01527b94
+extern void* gTreeRoot;    // 0x01527b98
+extern uint8_t gB9c;       // 0x01527b9c
+extern uint32_t gBA0;      // 0x01527ba0
+
+// @ 0x0066afd0
+int __stdcall FUN_0066afd0(ObjA* a, ObjB* b)
+{
+    ObjA* __restrict r = a;
+    if (r->c && b->c) {
+        unsigned va = gMapU[((FnIntV)VT(r->c)[9])(r->c)];
+        unsigned vb = gMapU[((FnIntV)VT(b->c)[9])(b->c)];
+        if (va == vb) return 0;
+        return (va < vb) ? -1 : 1;
+    }
+    if (r->c) return -1;
+    return b->c != 0;
+}
+
+// @ 0x0066b050
+void __cdecl FUN_0066b050(void* p)
+{
+    RefObj* value = (RefObj*)p;
+    // Retail refcounts through vtable slot 1 (+0x04, twice: once for the caller's reference and
+    // once for the vector's) and finishes with slot 2 (+0x08), which cl turns into a tail call.
+    if (p) ((RefObj*)p)->Release();
+    if (gVecEnd < gVecCap) {
+        void** slot = (void**)gVecEnd;
+        gVecEnd = (char*)gVecEnd + 4;
+        if (slot) {
+            *slot = p;
+            if (p) ((RefObj*)p)->Release();
+        }
+    } else {
+        ((Vec*)&gVecObj)->push_back(gVecEnd, value);
+        p = value;
+    }
+    if (p) ((RefObj*)p)->Release2();
+}
+
+// @ 0x0066b0c0
+void __cdecl FUN_0066b0c0(unsigned** vec)
+{
+    ((WorldMapStorage*)&gMapU)->DoNukeSubtree((eastl::rbtree_node_base*)gTreeRoot);
+    gTreeHead = &gTreeHead;
+    gTreeHead2 = &gTreeHead;
+    gTreeRoot = 0;
+    gB9c = 0;
+    gBA0 = 0;
+    unsigned i = 0;
+    if (0 < (unsigned)(vec[1] - vec[0])) {
+        do {
+            const unsigned& k = vec[0][i];
+            gMapU[k] = i;
+            ++i;
+        } while (i < (unsigned)(vec[1] - vec[0]));
+    }
 }
 
 // @ 0x0066b130

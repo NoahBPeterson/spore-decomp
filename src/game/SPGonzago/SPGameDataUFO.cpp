@@ -603,6 +603,56 @@ struct Fn423650  { void  __thiscall f(void*, void*); };      // 0x00423650 eastl
 struct Fn105D1D0 { void* __thiscall f(); };                  // 0x0105d1d0
 struct FnC421B0  { void  __thiscall f(void*); };             // 0x00c421b0
 struct cPlanet;   // opaque
+
+// declarations used by cSPGameDataUFO::PopToDestination (moved from _at_00c37a90_b.cpp)
+struct Vector3_at_00c37e60 {
+    Vector3_at_00c37e60() {}
+    Vector3_at_00c37e60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_at_00c37e60 operator+(const Vector3_at_00c37e60& o) const { return Vector3_at_00c37e60(x + o.x, y + o.y, z + o.z); }
+    Vector3_at_00c37e60 Add_00c37e60(const Vector3_at_00c37e60& o, const void* tag) const {
+        float rx = x + o.x;
+        float ry = y + o.y;
+        float rz = z + o.z;
+        Vector3_at_00c37e60 r;
+        if (((U32)tag) & 0x100) {
+            r.x = rx; r.y = ry; r.z = rz;
+        } else if (((U32)tag) & 0x200) {
+            r.x = rx; r.y = ry; r.z = rz;
+        } else {
+            r.x = rx; r.y = ry; r.z = rz;
+        }
+        return r;
+    }
+    Vector3_at_00c37e60 operator-(const Vector3_at_00c37e60& o) const { return Vector3_at_00c37e60(x - o.x, y - o.y, z - o.z); }
+    Vector3_at_00c37e60 operator*(float s) const { return Vector3_at_00c37e60(x * s, y * s, z * s); }
+    float x, y, z;
+};
+struct Quaternion_at_00c37e60 { float x, y, z, w; };
+struct cKey;
+struct ILocomotive {
+    virtual void l00(); virtual void l01(); virtual void l02(); virtual void l03();
+    virtual void l04(); virtual void l05(); virtual void l06(); virtual void l07();
+    virtual void l08(); virtual void l09(); virtual void l10(); virtual void l11();
+    virtual void l12(); virtual void l13();
+    virtual void SetPosition(const Vector3_at_00c37e60&);        // slot 14, +0x38
+    virtual void SetOrientation(const Quaternion_at_00c37e60&);  // slot 15, +0x3c
+    virtual void l16(); virtual void l17(); virtual void l18(); virtual void l19();
+    virtual void l20(); virtual void l21(); virtual void l22(); virtual void l23();
+    virtual void l24(); virtual void l25(); virtual void l26(); virtual void l27();
+    virtual void l28(); virtual void l29(); virtual void l30(); virtual void l31();
+    virtual void l32(); virtual void l33(); virtual void l34(); virtual void l35();
+    virtual void l36();
+    virtual void SetModelKey(const cKey&);        // slot 37, +0x94
+};
+extern Vector3_at_00c37e60 g_vZero;              // 0x0168df74, zero vector
+static __forceinline double _LenSqD(float x, float y, float z)
+{
+    double dz = z;
+    double dy = y;
+    double dx = x;
+    return dz * dz + dy * dy + dx * dx;
+}
+
 struct cSPGameDataUFO {
     void SetDestination(const Vector3* pDest);
     void SetDestination(cPlanet* pPlanet);
@@ -610,6 +660,8 @@ struct cSPGameDataUFO {
     int  GetNextCollision(Vector3* pOut);
     void StartPlayerDeathSequence();
     cSPGameDataUFO();
+    void PopToDestination();                       // 0x00c37e60
+    bool HasPendingCollisions();                   // 0x00c38260
 
     void* mpVftbl00;            // +0x000
     void* mpVftbl04;            // +0x004
@@ -672,20 +724,11 @@ struct cSPGameDataUFO {
     U32   mTimer6f0[0x20 / 4];  // +0x6f0
     int   md710;                // +0x710
     int   mUFOType;             // +0x714
-    float mf718;                // +0x718
-    float mf71c;                // +0x71c
-    float mf720;                // +0x720
-    float mf724;                // +0x724
-    float mf728;                // +0x728
-    float mf72c;                // +0x72c
-    float mf730;                // +0x730
-    float mf734;                // +0x734
-    float mf738;                // +0x738
-    float mf73c;                // +0x73c
-    float mf740;                // +0x740
-    float mf744;                // +0x744
-    float mf748;                // +0x748
-    U8    mb74c;                // +0x74c
+    Vector3_at_00c37e60 mNextPosition;        // +0x718
+    Vector3_at_00c37e60 mNextVelocity;        // +0x724
+    Quaternion_at_00c37e60 mNextOrientation;  // +0x730
+    Vector3_at_00c37e60 mOffsetFromPosition;  // +0x740
+    U8    mbWarping;            // +0x74c
     U8    md74d[3];             // +0x74d (pad)
     Vector3 mDestination;       // +0x750
     RefHolder mRef75C;          // +0x75c
@@ -2529,6 +2572,27 @@ void __fastcall FUN_00c37a30(Ufo* self, void* dummy, s32 effectId)
   p->SetEffectId(effectId, r * m);
 }
 
+// @ 0x00c37e60
+void cSPGameDataUFO::PopToDestination()
+{
+    int d0 = 0, d1 = 0;
+    mNextVelocity = g_vZero;
+    U32 dx = *(const U32*)&mDestination.x;
+    U32 dy = *(const U32*)&mDestination.y;
+    U32 dz = *(const volatile U32*)&mDestination.z;
+    *(volatile U32*)&mNextPosition.x = dx;
+    *(volatile U32*)&mNextPosition.y = dy;
+    *(volatile U32*)&mNextPosition.z = dz;
+    mf768 = (float)sqrt(_LenSqD(mNextPosition.x, mNextPosition.y, mNextPosition.z));
+
+    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition.Add_00c37e60(mOffsetFromPosition, this));
+    ((ILocomotive*)&mpVftbl34)->SetOrientation(mNextOrientation);
+
+    mbWarping = 1;
+    if (!((SP::cSPTimer*)&mTimer648)->IsRunning())
+        ((SP::cSPTimer*)&mTimer648)->Restart();
+}
+
 // ---- migrated from slice s00c37a90 (and the byte-exact lift s00c38270) ----
 namespace mig_s00c37a90 {
 
@@ -2752,6 +2816,16 @@ void cSPGameDataUFO_s00c37a90::SetOffset(const Vector3_s00c37a90& offset)
     mOffsetFromPosition = offset;
     ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition + mOffsetFromPosition);
 }
+
+} // namespace mig_s00c37a90
+
+// @ 0x00c38260
+bool cSPGameDataUFO::HasPendingCollisions()
+{
+    return mCollisions.mpNext != &mCollisions;
+}
+
+namespace mig_s00c37a90 {
 
 // @ 0x00c38270
 extern "C" bool __fastcall FUN_00c38270(char* self, int edx_unused)
@@ -4131,7 +4205,7 @@ void cSPGameDataUFO_s00c3_ae70::SetHeading(const cSPVector3* pDir)
 void cSPGameDataUFO::SetDestination(const Vector3* pDest)
 {
     // mRef760 = (mByte74c ? mRef75c : null)
-    IRefObject* pNew = mb74c ? mRef75C.mpObject : 0;
+    IRefObject* pNew = mbWarping ? mRef75C.mpObject : 0;
     if (pNew != mRef760.mpObject) {
         if (pNew) pNew->AddRef();
         IRefObject* pOld = mRef760.mpObject;
@@ -4141,7 +4215,7 @@ void cSPGameDataUFO::SetDestination(const Vector3* pDest)
     mRef75C = (IRefObject*)0;
     mInt764 = 0;
     mDestination = *pDest;
-    mb74c = 0;
+    mbWarping = 0;
     if (mUFOType == 0)
         ((FnBC3110*)((char*)this + 0x648))->f();
     EmitDestParam(this);
@@ -4150,7 +4224,7 @@ void cSPGameDataUFO::SetDestination(const Vector3* pDest)
 // @ 0x00c3c190
 void cSPGameDataUFO::SetDestination(cPlanet* pPlanet)
 {
-    IRefObject* pNew = mb74c ? mRef75C.mpObject : 0;
+    IRefObject* pNew = mbWarping ? mRef75C.mpObject : 0;
     if (pNew != mRef760.mpObject) {
         if (pNew) pNew->AddRef();
         IRefObject* pOld = mRef760.mpObject;
@@ -4163,7 +4237,7 @@ void cSPGameDataUFO::SetDestination(cPlanet* pPlanet)
     void* pObj = (void*)pPlanet;
     Vector3* pd = ((VGet)(*(void**)(*(char**)pObj + 0x2c)))(pObj);
     mDestination = *pd;
-    mb74c = 0;
+    mbWarping = 0;
     ((FnBC3110*)((char*)this + 0x648))->f();
     EmitDestParam(this);
 }
@@ -4176,7 +4250,7 @@ void cSPGameDataUFO::SetDestinationFromCities(int param)
     mInt764 = param;
     Vector3* pd = GetCities();
     mDestination = *pd;
-    mb74c = 0;
+    mbWarping = 0;
     ((FnBC3110*)((char*)this + 0x648))->f();
     EmitDestParam(this);
 }
@@ -4444,21 +4518,21 @@ cSPGameDataUFO::cSPGameDataUFO()
     md710 = 0;
     mUFOType = -1;
 
-    mf718 = gF_15731bc;
-    mf71c = gF_15731c0;
-    mf720 = gF_15731c4;
-    mf724 = gF_168df74;
-    mf728 = gF_168df78;
-    mf72c = gF_168df7c;
-    mf730 = gF_15731c8;
-    mf734 = gF_15731cc;
-    mf738 = gF_15731d0;
-    mf73c = gF_15731d4;
-    mf740 = gF_168df74;
-    mf744 = gF_168df78;
-    mf748 = gF_168df7c;
+    mNextPosition.x = gF_15731bc;
+    mNextPosition.y = gF_15731c0;
+    mNextPosition.z = gF_15731c4;
+    mNextVelocity.x = gF_168df74;
+    mNextVelocity.y = gF_168df78;
+    mNextVelocity.z = gF_168df7c;
+    mNextOrientation.x = gF_15731c8;
+    mNextOrientation.y = gF_15731cc;
+    mNextOrientation.z = gF_15731d0;
+    mNextOrientation.w = gF_15731d4;
+    mOffsetFromPosition.x = gF_168df74;
+    mOffsetFromPosition.y = gF_168df78;
+    mOffsetFromPosition.z = gF_168df7c;
 
-    mb74c = 1;
+    mbWarping = 1;
     mDestination.x = gF_15731bc;
     mDestination.y = gF_15731c0;
     mDestination.z = gF_15731c4;

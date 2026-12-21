@@ -69,10 +69,6 @@ inline void InfoDefault(AInfo8c* p) {
     w[0x84 / 4] = 0;
 }
 
-inline void DestroyInfo(AInfo8c* p) {
-    ((void(__thiscall*)(void*, int))(*(void**)(*(void**)p)))(p, 0);
-}
-
 struct Vec8c;
 
 struct Vec8c {
@@ -94,17 +90,5 @@ struct Vec8c {
     void     resize(uint32_t n);                                       // 0x007f8b50
     void     reserve(uint32_t n);                                      // 0x007f90f0
 };
-
-// @ 0x007f8540
-AInfo8c* Vec8c::erase(AInfo8c* first, AInfo8c* last) {
-    AInfo8c* end = mpEnd;
-    AInfo8c* newEnd = do_copy_animinfo(last, end, first);
-    AInfo8c* oldEnd = mpEnd;     // read again after the copy
-    for (AInfo8c* p = newEnd; p < oldEnd; p += 1) {
-        DestroyInfo(p);
-    }
-    mpEnd -= (last - first);
-    return first;
-}
 
 

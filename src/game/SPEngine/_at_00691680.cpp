@@ -170,12 +170,6 @@ public:
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p);
 
-// @ 0x00692400  cJob::Cancel
-bool cJob::Cancel(bool wait) {
-    return static_cast<SP::cJobData*>(this)->mpManager->CancelJob(
-        static_cast<SP::cJobData&>(*this), wait);
-}
-
 void cJobManager::slot0() {}
 void cJobManager::slot1() {}
 void cJobManager::slot2() {}

@@ -28,7 +28,6 @@
 ../src/game/Spui/_at_012f0000.cpp  ?init_164b468@@YAXXZ  012f6bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_164b2d0@@YAXXZ  012f6c00  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_164b410@@YAXXZ  012f6d30  /Od /Ob1 /MD /Gy /TP /arch:SSE
-../src/game/Spui/_at_012f0000.cpp  ?init_15477a4@@YAXXZ  012fe000  /Od /Ob1 /MD /Gy /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_164f018@@YAXXZ  012fede0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_164f03c@@YAXXZ  012fee10  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/Spui/_at_012f0000.cpp  ?init_16514ec@@YAXXZ  012ffef0  /O2 /MD /Gy /EHsc /TP /arch:SSE
