@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPPlayMode_Path.cpp  ?StartPath@cSPCasual_Path@@QAE_NXZ  0062dbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ?RemoveFromOpenList@cSPCasual_Path@@QAEXPAUPathNode@@@Z  0062dc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ??0cSPCasual_Path@@QAE@XZ  0062de70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ??_GcSPCasual_Path@@UAEPAXI@Z  0062dea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

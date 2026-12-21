@@ -326,35 +326,6 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetProgress(float value, int mode)
     mpProgressBarC0->Update(value, mode);
 }
 
-// @ 0x00e09b10
-const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
-{
-    if (obj != 0) {
-        void* creature = obj->v3(0xce9f6639);
-        if (creature != 0) {
-            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
-            if (profile != 0) {
-                static WString s_Name;
-                ((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&s_Name)));
-                return s_Name.mBegin;
-            }
-        }
-        void* plain = obj->v3(0xe9cb8ba);
-        if (plain != 0) {
-            return (const wchar_t*)((cNameProvider*)plain)->v29();
-        }
-        void* third = obj->v3(0x137e8e0);
-        if (third != 0) {
-            return *(const wchar_t**)((char*)third + 0xcc8);
-        }
-        void* fourth = obj->v3(0xb033b403);
-        if (fourth != 0) {
-            return *(const wchar_t**)((char*)fourth + 0x7e0);
-        }
-    }
-    return 0;
-}
-
 // @ 0x00e09ca0
 int32_t cGrid::CellStart(int32_t row, int32_t col)
 {

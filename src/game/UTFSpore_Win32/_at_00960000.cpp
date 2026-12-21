@@ -149,61 +149,6 @@ struct FadeEffect {
 };
 // ---- items of slice s0096e3a0 end
 
-// ---- items of slice s00960840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Link {
-    Link* mpNext;
-    Link* mpPrev;
-};
-struct Elem {
-    char pad[8];
-    Link mLink;         // +0x08
-    static Elem* FromLink(Link* l) { return l ? (Elem*)((char*)l - 8) : 0; }
-};
-struct Owner {
-    char pad[0x3c];
-    Link mHead;         // +0x3c
-};
-struct IAllocator {
-    virtual void* Alloc(unsigned int size, unsigned int align);
-};
-struct Source {
-    char pad[0xc];
-    unsigned short mFlags;  // +0x0c
-};
-struct ElemArray {
-    void* mpTable;          // +0x00
-    union {
-        Owner* mpOwner;     // +0x04 (until the array is allocated)
-        Elem** mpElems;
-    };
-    int mCount;             // +0x08
-};
-extern "C" void* g_154eea0[];   // 0x0154eea0
-// ---- items of slice s00960840 end
-
-// @ 0x00960840
-extern "C" bool __cdecl FUN_00960840(ElemArray* out, int unused, Source* src, IAllocator* alloc)
-{
-    Link* head = &out->mpOwner->mHead;
-    Link* l = head;
-    int n = -1;
-    do {
-        l = l->mpNext;
-        ++n;
-    } while (l != head);
-    out->mCount = n;
-    out->mpElems = (Elem**)alloc->Alloc(n * 4, 4);
-    out->mpTable = g_154eea0[src->mFlags & 0xfff];
-    if (out->mpElems) {
-        Elem** p = out->mpElems;
-        for (l = head->mpNext; l != head; l = l->mpNext) {
-            *p++ = Elem::FromLink(l);
-        }
-        return true;
-    }
-    return false;
-}
-
 // @ 0x00962d10
 void S962d10::f()
 {
@@ -430,76 +375,6 @@ uint32_t* S_9677d0::m(uint32_t param_2)
     this_[3] = (uint32_t)p;
     this_[2] = (uint32_t)p;
     return this_;
-}
-
-// @ 0x00969ae0
-void SetComboAlpha(float v)
-{
-    if (v >= 0.0f && v <= 1.0f)
-        gComboAlpha = v;
-}
-
-// @ 0x0096e540
-void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
-{
-    int begin = (int)v[0];
-    int end   = (int)v[1];
-    unsigned room = (unsigned)(((int)v[2] - end) >> 5);   // free capacity
-    void* it;                                            // iterator result of uninitialized_copy
-    if (n <= room) {
-        if (n > 0) {
-            unsigned before = (unsigned)((end - (int)pos) >> 5);
-            GlyphLayoutInfo tmp;
-            for (int i = 0; i < 8; i++)
-                ((unsigned*)&tmp)[i] = ((unsigned*)val)[i];
-            if (n < before) {
-                unsigned bytes = n * 0x20;
-                unsigned char* mid = (unsigned char*)(end - bytes);
-                FUN_00c04920(&it, mid, (void*)end, (void*)end, pos);
-                v[1] = (unsigned)(v[1] + bytes);
-                FUN_00898f90(pos, mid, (void*)end);
-                FUN_00898520(pos, (void*)(bytes + (unsigned)pos), &tmp);
-            } else {
-                unsigned extra = n - before;
-                FUN_00898550((void*)end, extra, &tmp);
-                v[1] = (unsigned)(end + extra * 0x20);
-                FUN_00c04920(&it, pos, (void*)end, (void*)v[1], pos);
-                v[1] = (unsigned)(v[1] + before * 0x20);
-                FUN_00898520(pos, (void*)end, &tmp);
-            }
-        }
-    } else {
-        unsigned cnt = (unsigned)((end - begin) >> 5);
-        unsigned cap = cnt * 2;
-        if (cnt == 0) cap = 1;
-        unsigned want = cnt + n;
-        if (cap > want) want = cap;
-        unsigned char* nb;
-        if (want == 0)
-            nb = 0;
-        else
-            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-        unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
-        FUN_00898550(mid, n, val);
-        unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);
-        if (v[0] != 0 && *(int*)((char*)v[0] - 4) != 0)
-            operator delete[]((void*)v[0]);
-        v[0] = (unsigned)nb;
-        v[1] = (unsigned)tail;
-        v[2] = (unsigned)(nb + want * 0x20);
-    }
-}
-
-// @ 0x0096e6d0
-void GlyphVec::resize(unsigned n)
-{
-    if (n > size()) {
-        GlyphLayoutInfo tmp;
-        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
-        insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
-        return;
-    }
-    FUN_00899420((void*)((unsigned)v[0] + n * 0x20), (void*)v[1]);
 }
 
 // @ 0x0096ecf0

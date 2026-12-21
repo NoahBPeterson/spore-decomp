@@ -3575,6 +3575,7 @@ struct cDownloadDialog {
     cSPUILayout_s00df_5670* Layout() { return (cSPUILayout_s00df_5670*)((char*)this + 0x54); }
     cSPUILayout_s00df_5670* LayoutB() { return (cSPUILayout_s00df_5670*)((char*)this + 0x0c); }
 
+    float  FUN_00df54f0(float f);       // 0x00df54f0
     void   FUN_00df5610(float t);       // 0x00df5610 (ret 4)
     void   FUN_00df5670(char b);        // 0x00df5670 (ret 4)
     void   FUN_00df57d0(int b);         // 0x00df57d0 (ret 4)
@@ -8689,17 +8690,30 @@ struct CamCtl {
     float f40, f44, f48, f4c;
     float f50, f54, f58, f5c, f60, f64, f68;
     void init(void* pOwner, const Vector3* v);
-    void Integrate(float dt);
+    // Renamed with a _gge suffix: _at_00dd0000.cpp still defines these members on main,
+    // so a second external definition under the old name here would break the link (LNK2005).
+    void Integrate_gge(float dt);
     void Update(int dt, int unused);
-    char Set2(int a, float v1, float v2, int unused);
-    char Reset2(int a, int b, int c, int d);
-    char Zoom(int n, int b, int c, int d);
-    char Key(uint32_t key, int unused);
+    char Set2_gge(int a, float v1, float v2, int unused);
+    char Reset2_gge(int a, int b, int c, int d);
+    char Zoom_gge(int n, int b, int c, int d);
+    char Key_gge(uint32_t key, int unused);
 };
 struct CamCtlObserver {   // the object behind camctl.listener (0x16a10c8)
     virtual void  vt0();
     virtual void vt1(void* arg);
 };
+struct Vec3_s00dd_dd20 { float x, y, z; };
+extern float gViewTargetX, gViewTargetY;                              // 0x016a10c0 / 0x016a10bc
+extern float gViewAlpha, gViewBeta;                                   // 0x015a30a4 / 0x015a30ac
+extern float g_camera_roll;                                           // 0x015a30a0
+extern float g_16a10dc, g_147da80;                                    // 0x016a10dc / 0x0147da80
+extern float g_15a3000, g_15a3004, g_15a3008, g_15a3014, g_15a3018, g_15a301c;
+extern float g_16a10d8;                                               // 0x016a10d8
+extern "C" float g_neg0p1_13eb964;                                    // 0x013eb964 = -0.1f
+extern "C" float g_147dab8, g_13f08c0, g_14000fc;                     // float constants
+extern "C" const float g_13eb8a0;                                     // 0x013eb8a0
+extern CamCtl g_camctl;                                               // 0x015a3048
 // ---- items of slice s00dddd20 end
 
 // @ 0x00677e80
@@ -9096,6 +9110,66 @@ void CamCtl::Update(int dt, int unused)
     self->f10 = (self->f0c - self->f14) * (1.0f - q) + self->f14;
 }
 
+// @ 0x00dde400
+char CamCtl::Key_gge(uint32_t key, int unused) {
+    (void)unused;
+    if (key == 0xbb || key == 0x6b)
+        g_camera_roll = f18 * g_147dab8;
+    if (key == 0xbd || key == 0x6d)
+        g_camera_roll = f18 * g_13f08c0;
+    if (key == 0x25 || key == 0xbc || key == 0x64)
+        gViewAlpha = (f1c * g_16a10dc) * g_13f1cac;
+    if (key == 0x27 || key == 0xbe || key == 0x66)
+        gViewAlpha = (f1c * g_16a10dc) * g_14000fc;
+    return 0;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_ResetPitch on main, so a
+// second external definition under the old name here would break the link (LNK2005).
+// @ 0x00dde4b0
+char __stdcall CamCtl_ResetPitch_gge(int, int) {
+    gViewAlpha = 0.0f;
+    return 0;
+}
+
+// @ 0x00dde4c0
+char CamCtl::Set2_gge(int a, float v1, float v2, int unused) {
+    (void)a; (void)unused;
+    f20 = v1;
+    f24 = v2;
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    *(uint8_t*)((char*)this + 0x40) = 1;
+    return 1;
+}
+
+// @ 0x00dde4f0
+char CamCtl::Reset2_gge(int a, int b, int c, int d) {
+    (void)a; (void)b; (void)c; (void)d;
+    *(uint8_t*)((char*)this + 0x40) = 0;
+    gViewAlpha = 0.0f;
+    gViewBeta = 0.0f;
+    return 1;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_SetGlobals on main.
+// @ 0x00dde510
+char __stdcall CamCtl_SetGlobals_gge(float v1, float v2, int) {
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    return 0;
+}
+
+// @ 0x00dde540
+char CamCtl::Zoom_gge(int n, int b, int c, int d) {
+    (void)b; (void)c; (void)d;
+    float t = (float)n * f14;
+    t = t * g_13eb8a0;
+    t = t * f18;
+    g_camera_roll = -t;
+    return 0;
+}
+
 // @ 0x00dde570
 void CamCtl_ResetGlobals()
 {
@@ -9115,6 +9189,87 @@ void __stdcall CamCtl_Release(void* arg)
 void __stdcall CamCtl_SetFlag(uint8_t v)
 {
     gCamCtlFlag = v;
+}
+
+// @ 0x00dde5d0
+void CamCtl::Integrate_gge(float dt) {
+    float a = (f40 - f4c) * g_15a3004;
+    f58 = (float)((double)a * (double)dt + pow((double)g_15a3000, (double)dt) * (double)f58);
+    f4c = f4c + f58 * dt;
+    if (f38 > f4c)
+        f4c = f38;
+    if (f4c > f3c)
+        f4c = f3c;
+
+    float old5c = f5c;
+    double p;
+    if (g_neg0p1_13eb964 > old5c * f60)
+        p = pow((double)g_15a3008, (double)dt) * (double)g_15a3018;
+    else {
+        p = pow((double)g_15a3008, (double)dt);
+        if (mFlag20)
+            p = p * (double)g_15a301c;
+    }
+    volatile float v1 = old5c * dt;
+    volatile float v2 = (float)p * f60;
+    f60 = v1 + v2;
+
+    float new44 = f44 + f60 * dt;
+    f44 = new44;
+
+    float lim = 0.0f;
+    if (f48 >= 0.0f && f24 > f48 && f64 >= 0.0f && f28 > f64)
+        lim = f28;
+    else if (f48 <= 0.0f && f48 > -f24 && f64 > -f28 && f64 <= 0.0f)
+        lim = -f28;
+
+    f68 = (float)(pow((double)g_15a3014, (double)dt) * (double)f68
+                  + ((double)f64 + (double)lim) * (double)dt);
+    f48 = f48 + f68 * dt;
+    if (f48 > f34) {
+        f48 = f34;
+        if (f68 > 0.0f)
+            f68 = 0.0f;
+    }
+    if (f30 > f48) {
+        f48 = f30;
+        if (0.0f > f68)
+            f68 = 0.0f;
+    }
+
+    if (new44 > g_16a10d8)
+        f44 = new44 - g_16a10d8;
+    if (0.0f > f44)
+        f44 = f44 + g_16a10d8;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines Ease on main.
+// @ 0x00dde7f0
+double Ease_gge(float x, float p) {
+    x *= 2.0f;
+    if (x < 1.0f) {
+        double a = sqrt(1.0 / p) * x;
+        return a * a * p * 0.5f;
+    }
+    double a = (2.0f - x) * sqrt(1.0 / p);
+    return 1.0 - a * a * p * 0.5f;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_Tick on main.
+// @ 0x00dde860
+void __stdcall CamCtl_Tick_gge(int ms, int unused) {
+    (void)unused;
+    float f = (float)(unsigned int)ms * 0.001f;
+    g_camctl.Integrate_gge(f);
+    Vec3_s00dd_dd20* cur = (Vec3_s00dd_dd20*)&g_camctl;
+    Vec3_s00dd_dd20* tgt = (Vec3_s00dd_dd20*)&g_camctl.f0c;
+    Vec3_s00dd_dd20 d;
+    d.x = (tgt->x - cur->x) * g_147da80;
+    d.y = (tgt->y - cur->y) * g_147da80;
+    d.z = (tgt->z - cur->z) * g_147da80;
+    cur->x += d.x;
+    cur->y += d.y;
+    cur->z += d.z;
 }
 
 // @ 0x00dde900
@@ -16595,6 +16750,75 @@ void cDownloadDialog::FUN_00df5aa0(char b)
     FUN_00df57d0(0);
 }
 
+// declarations used by the moved cDownloadDialog methods (from _at_00df0000.cpp)
+float __cdecl SPUIHelpers_GetElapsedSeconds();                       // 0x00805080
+void  __cdecl FUN_00808230(void* p, float* f);                       // 0x00808230 (ret 8)
+extern const float DAT_013fa9c8;   // 0x013fa9c8
+extern const float DAT_013eb960;   // 0x013eb960
+extern char vtbl_Editor_cEditorResource[];// 0x013eb938
+struct cInstallerObj_s00df_5670 { void FUN_00e20860(); };            // 0x00e20860
+void __cdecl EA_UTFWin_MultiHeapObject_free(void* p);                // 0x00951330
+
+// @ 0x00df5ac0
+bool cDownloadDialog::FUN_00df5ac0(int b)
+{
+    if (*(char*)((char*)this + 0x18) != 0) {
+        float el = SPUIHelpers_GetElapsedSeconds();
+        if ((el - m_timerBase) > m_timerPeriod) {
+            if (*(char*)((char*)this + 0x19) == 0) {
+                *(char*)((char*)this + 0x19) = 1;
+                m_timerBase = SPUIHelpers_GetElapsedSeconds();
+                m_timerPeriod = 0.0f;
+                m_p28 = 0.0f;
+                IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
+                float* arg = (float*)((char*)this + 0x1c);
+                void* r = lc->vf0(0x43322c0, 1, arg);
+                FUN_00808230(r, arg);
+                return true;
+            }
+            FUN_00df57d0(1);
+            return true;
+        }
+    }
+    if (*(char*)((char*)this + 0x19) != 0)
+        return true;
+    if (*(char*)((char*)this + 0x2c) != 0)
+        return true;
+    {
+        float el = SPUIHelpers_GetElapsedSeconds();
+        m_p28 = (el - m_timerBase) * DAT_013fa9c8;
+        IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
+        float* arg = (float*)((char*)this + 0x1c);
+        void* r = lc->vf0(0x43322c0, 1, arg);
+        FUN_00808230(r, arg);
+        if (m_entry != 0) {
+            ((cInstallerObj_s00df_5670*)m_entry)->FUN_00e20860();
+            m_progress = (float)*(int*)((char*)m_entry + 0x64) * DAT_013eb960;
+        }
+        float one = 1.0f;
+        if (0.0f > m_progress) m_progress = 0.0f;
+        if (m_progress > one) m_progress = one;
+        if (m_progress >= one) {
+            if ((uint)m_index < (uint)(m_count - 1))
+                m_index++;
+            m_progress = 0.0f;
+        }
+        float t = this->FUN_00df54f0(m_progress);
+        if (0.0f > t) t = 0.0f;
+        if (one > t) { /* keep */ } else t = one;
+        IWinNode* node = *(IWinNode**)((char*)this + 0x30);
+        if (node != 0) {
+            float rect[4];
+            rect[0] = m_r34;
+            rect[1] = m_r38;
+            rect[2] = (m_r3c - m_r34) * t + m_r34;
+            rect[3] = m_r40;
+            node->v60(rect);
+        }
+    }
+    return true;
+}
+
 // @ 0x00df5c80
 cDownloadDialog* __fastcall cDownloadDialog_ctor_5c80(cDownloadDialog* self)
 {
@@ -16605,6 +16829,72 @@ cDownloadDialog* __fastcall cDownloadDialog_ctor_5c80(cDownloadDialog* self)
     ((cSPUILayout_s00df_5670*)((char*)self + 0x0c))->ctor();
     *(void**)((char*)self + 0x24) = 0;
     return self;
+}
+
+// @ 0x00df5cd0
+void cDownloadDialog::FUN_00df5cd0()
+{
+    IWinNode* p = *(IWinNode**)((char*)this + 0x24);
+    *(void**)this = (void*)vtbl_UI_cDownloadDialog_C;
+    *(void**)((char*)this + 0x04) = (void*)vtbl_UI_cDownloadDialog_D;
+    if (p) {
+        SPUIHelpers_EndModal(p, 0, 1);
+        IWinNode* q = *(IWinNode**)((char*)this + 0x24);
+        if (q) {
+            *(void**)((char*)this + 0x24) = 0;
+            q->r04();
+        }
+    }
+    IWinNode* q = *(IWinNode**)((char*)this + 0x24);
+    if (q)
+        q->r04();
+    ((cSPUILayout_s00df_5670*)((char*)this + 0x0c))->dtor();
+    *(void**)((char*)this + 0x04) = (void*)vtbl_Editor_cEditorResource;
+    *(void**)this = (void*)vtbl_Editor_cEditorResource;
+}
+
+// @ 0x00df5d30
+void* cDownloadDialog::FUN_00df5d30(int b)
+{
+    *(void**)this = (void*)vtbl_UI_cDownloadDialog_A;
+    *(void**)((char*)this + 0x04) = (void*)vtbl_UI_cDownloadDialog_B;
+    ((cSPUILayout_s00df_5670*)((char*)this + 0x54))->dtor();
+    IWinNode* p = *(IWinNode**)((char*)this + 0x30);
+    if (p)
+        p->r04();
+    IWinNode* q = *(IWinNode**)((char*)this + 0x0c);
+    if (q)
+        q->r04();
+    *(void**)((char*)this + 0x04) = (void*)vtbl_Editor_cEditorResource;
+    *(void**)this = (void*)vtbl_Editor_cEditorResource;
+    if (b & 1)
+        EA_UTFWin_MultiHeapObject_free(this);
+    return this;
+}
+
+// @ 0x00df5d90
+struct WinMsg_s00df_5670 { void* mpNode; char pad_04[4]; uint32_t mId; };
+bool cDownloadDialog::FUN_00df5d90(void* a, void* b)
+{
+    WinMsg_s00df_5670* msg = (WinMsg_s00df_5670*)b;
+    uint32_t id = msg->mId;
+    if (id == 0x287259f6) {
+        if (((IWinNode*)msg->mpNode)->v1c() == 0x5d2bdf8) {
+            MsgObj* s = (MsgObj*)SP_MessageServer();
+            s->m14(0x5d663cd, 0, 0);
+            return true;
+        }
+        if (((IWinNode*)msg->mpNode)->v1c() == 0x5d66f78) {
+            MsgObj* s = (MsgObj*)SP_MessageServer();
+            s->m14(0x5d6714b, 0, 0);
+            return true;
+        }
+    } else if (id == 0x0c) {
+        return FUN_00df5ac0((int)a);
+    } else if (id == 0x11) {
+        return ((IWinNode*)this)->v80((const wchar_t*)a);
+    }
+    return false;
 }
 
 // @ 0x00df5ef0

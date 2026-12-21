@@ -53,3 +53,6 @@
 006eed00 2302 complete (cube VB/IB/mesh/material/cEffectsModel); calls+consts identical, stack slot layout and eax/ecx/edx vs ebx/ebp register choice for the corner copies differ
 006e6a20  0  other: moved from match/slices/s006e6100/s006e6100.cpp
 006e6ee0  559  FUN_006e6ee0 4x4/6-row matrix builder; complete, size 454 vs 306. Expands the 6-float source into a 24-float basis table (index table 0..5 identity) and emits 6 records (3 floats + int arg). equiv FAIL: xmm5 clobber (register-liveness artifact). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+006f1df0  0  other: moved from match/slices/s006f1770/s006f1770.cpp
+006f1e20  0  other: moved from match/slices/s006f1770/s006f1770.cpp
+006f1f20  0  other: moved from match/slices/s006f1770/s006f1770.cpp

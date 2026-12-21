@@ -174,16 +174,6 @@ t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g);
 
 int glist_getindex(t_glist* g, void* which);
 
-// @ 0x00a4a640
-extern "C" void linetraverser_start(t_linetraverser* t, t_glist* g) throw(...)
-{
-    t->tr_obj = 0;
-    t->tr_canvas = g;
-    t->tr_connline = 0;
-    t->tr_nout = 0;
-    t->tr_walked = 0;
-}
-
 void canvas_loadbang(t_glist* g);
 
 int canvas_loadbanghandler(t_glist* g);
@@ -218,34 +208,6 @@ void canvas_drawredrect(t_glist* g, int flag)
 }
 
 void canvas_create_editor(t_glist* g, int flag);
-
-// @ 0x00a4ab40
-int glist_isvisible(t_glist* g)
-{
-    if ((*(unsigned char*)((char*)g + 0x78) & 8) == 0) {
-        int c = (int)glist_getcanvas(g);
-        if ((*(unsigned char*)((char*)c + 0x78) & 2) != 0)
-            return 1;
-    }
-    return 0;
-}
-
-// @ 0x00a4ab70
-int glist_istoplevel(t_glist* g)
-{
-    unsigned f = *(unsigned*)((char*)g + 0x78);
-    if ((f & 1) == 0 && (f & 0x100) != 0)
-        return 0;
-    return 1;
-}
-
-// @ 0x00a4ab90
-extern "C" void* canvas_gettext(t_glist* g) throw(...)
-{
-    while (*(void**)((char*)g + 0x74) == 0)
-        g = *(t_glist**)((char*)g + 0x2c);
-    return *(void**)((char*)g + 0x6c);
-}
 
 void canvas_free(t_glist* g);
 

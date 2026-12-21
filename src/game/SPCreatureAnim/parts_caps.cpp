@@ -52,7 +52,6 @@ void* g_CapabilityNameMap = 0;                                                  
 void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
 void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
 extern "C" void   FUN_009fc390(void* a, void* b, void* c) throw(...);                                // 0x009fc390
-extern "C" void*  copy_backward_elem(void* first, void* last, void* result) throw(...);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0
 float g_maxAnimTime = -0.1f;                                                          // 0x01550b84
 extern "C" void __cdecl FUN_009fc080() throw(...);                                     // 0x009fc080
@@ -91,6 +90,7 @@ struct Elem14 {
     uint32 val;
     void RangeInitialize(int n);              // 0x00475ab0
     Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
+    Elem14& operator=(const Elem14& o) { if (&o != this) ((::BasicString*)this)->assign((char const*)o.b, (char const*)o.e); val = o.val; return *this; }
 };
 
 struct RBTreeNode {
@@ -585,6 +585,142 @@ uint32 PackFourCC(const char* p)
          | (uint32)(uint8)buf[1] << 8  | (uint32)(uint8)buf[0];
 }
 
+// declarations shared with _at_009f0000.cpp (moved with the functions below)
+struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (thiscall, ret 8)
+struct FUN_009b3010 { void reset(); };                // 0x009b3010 (thiscall)
+extern void* gFeedbackNameTree;
+extern void* gBehaviorKeyTree;
+extern void* gDefaultBehavior;
+extern void* gBehaviorGroupTree;
+
+// @ 0x009fc0f0
+int FeedbackLookupName(const char* name)
+{
+    if (!name)
+        return 0;
+    uint32 out;
+    uint32 h = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+    RBFind* tree = (RBFind*)gFeedbackNameTree;
+    tree->find(&out, &h);
+    if ((void*)out != (char*)tree + 4)
+        return *(int*)(out + 0x14);
+    return 0;
+}
+
+// @ 0x009fc140
+void BehaviorTableExpand(int self)
+{
+    char* p = (char*)self;
+    int i = 0;
+    while (*(int*)(p + 8 + i * 4) != 0) {
+        ++i;
+        if (i >= 0x20)
+            break;
+    }
+    int j = 0;
+    char* flags = p + 0x88;
+    for (; j < 0x20; ++j) {
+        uint32 key = *(uint32*)(p + 8 + j * 4);
+        if (key == 0)
+            break;
+        char* tree = (char*)gBehaviorGroupTree;
+        char* head = tree + 4;
+        char* node = *(char**)(tree + 0xc);
+        char* parent = head;
+        while (node) {
+            if (*(uint32*)(node + 0x10) < key) {
+                node = *(char**)node;
+            } else {
+                parent = node;
+                node = *(char**)(node + 4);
+            }
+        }
+        if (parent == head || key < *(uint32*)(parent + 0x10))
+            parent = head;
+        if (parent != head) {
+            uint32 cnt = (uint32)((*(char**)(parent + 0x18) - *(char**)(parent + 0x14)) >> 2);
+            char* vb = *(char**)(parent + 0x14);
+            for (uint32 k = 0; k < cnt; ++k) {
+                *(uint32*)(p + 8 + i * 4) = *(uint32*)(vb + k * 4);
+                *(char*)(p + 0x88 + i) = flags[j];
+                ++i;
+            }
+        }
+    }
+    ((FUN_009b3010*)p)->reset();
+}
+
+// @ 0x009fc220
+extern "C" void BehaviorTableDedup(int self) throw(...)
+{
+    struct BT {
+        int pad[2];
+        int slots[0x20];
+        uint8 flags[0x20];
+        static inline const uint8& maxb(const uint8& a, const uint8& b) {
+            return a < b ? b : a;
+        }
+        __forceinline void dedup() {
+            for (int n = 0; n < 0x20; ++n) {
+                int v = slots[n];
+                if (v == 0)
+                    continue;
+                for (int k = n + 1; k < 0x20; ++k) {
+                    if (slots[k] != 0 && v == slots[k]) {
+                        slots[k] = 0;
+                        flags[n] = maxb(flags[n], flags[k]);
+                    }
+                }
+            }
+            int hi = 0x1f;
+            for (int lo = 0; lo < hi; ++lo) {
+                if (slots[lo] == 0 && hi > lo) {
+                    for (; hi > lo; --hi) {
+                        if (slots[hi] != 0) {
+                            slots[lo] = slots[hi];
+                            flags[lo] = flags[hi];
+                            slots[hi] = 0;
+                            --hi;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    };
+    BehaviorTableExpand(self);
+    ((BT*)self)->dedup();
+    ((FUN_009b3010*)self)->reset();
+}
+
+// @ 0x009fc310
+int BehaviorLookup(uint32* p)
+{
+    uint32 key;
+    switch (p[0] & 0x100003) {
+    case 1:
+        key = 0x746f6f72;
+        break;
+    case 0:
+        key = p[1];
+        break;
+    default:
+        return (int)(size_t)gDefaultBehavior;
+    }
+    uint32 sel = p[0] & 0x801c00;
+    if (sel == 0x1800 || sel == 0x1c00 || sel == 0x800400)
+        key = p[2];
+    if (key) {
+        RBFind* tree = (RBFind*)gBehaviorKeyTree;
+        uint32 k = key;
+        uint32 out;
+        tree->find(&out, &k);
+        if ((void*)out != (char*)tree + 4)
+            return *(int*)(out + 0x14);
+    }
+    return (int)(size_t)gDefaultBehavior;
+}
+
 // @ 0x009fc3e0
 void cCmdObj::InitDeform(int a, int b)
 {
@@ -833,6 +969,17 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
     slot->val = v.val;
     if ((int)((char*)v.c - (char*)v.b) > 1 && v.b)
         operator delete[](v.b);
+}
+
+// @ 0x009fca70
+extern "C" Elem14* copy_backward_elem(Elem14* first, Elem14* last, Elem14* result) throw(...)
+{
+    while (last != first) {
+        --last;
+        --result;
+        *result = *last;
+    }
+    return result;
 }
 
 // inlined capability_name copy construction, as used by the EASTL sort instantiations
@@ -1634,6 +1781,96 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         val2.idx = idx;
         *(CapVal*)map->insert(h) = val2;
     }
+}
+
+// declarations shared with _at_009f0000.cpp (moved with MapIdxC::insert below)
+struct SimpleVec32 {
+    struct Alloc { Alloc() {} };
+    uint32* begin;
+    uint32* end;
+    uint32* cap;
+    void DoInsertValue(uint32* pos, const uint32* value);              // 0x004558a0
+    void DoAllocate(uint32 n, const Alloc& allocSrc);                  // 0x004aa350
+    SimpleVec32() : begin(0), end(0), cap(0) {}
+    SimpleVec32(const SimpleVec32& x) {
+        Alloc a;
+        DoAllocate(0, a);
+        end = (uint32*)memcpy(begin, x.begin, (unsigned)((char*)x.end - (char*)x.begin));
+    }
+    ~SimpleVec32() {
+        if (begin != 0 && *(int*)((char*)begin - 4) != 0)
+            operator delete[](begin);
+    }
+};
+struct MapIdxC {
+    struct Node {
+        Node* right;
+        Node* left;
+        Node* parent;
+        uint32 color;
+        uint32 key;
+        SimpleVec32 value;
+    };
+    struct Iter {
+        Node* p;
+        explicit Iter(Node* n) : p(n) {}
+        Iter(const Iter& o) : p(o.p) {}
+        bool operator==(const Iter& o) const { return p == o.p; }
+    };
+    struct Tag {};
+    struct Value {
+        uint32 key;
+        SimpleVec32 value;
+        Value(uint32 k, const SimpleVec32& v) : key(k), value(v) {}
+    };
+    void* f0;
+    void* anchor0;
+    void* anchor1;
+    void* root;
+    void* f10;
+    uint32 size;
+    Node* anchorNode() { return reinterpret_cast<Node*>(&anchor0); }
+    Iter end() { return Iter(anchorNode()); }
+    Iter lower_bound(const uint32& key) {
+        Node* pCurrent = (Node*)root;
+        Node* pRangeEnd = anchorNode();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else {
+                pCurrent = pCurrent->right;
+            }
+        }
+        return Iter(pRangeEnd);
+    }
+    uint32* insert(const uint32& key);                                 // 0x009fe560
+    Iter insertImpl(Iter position, const Value& value, Tag);           // 0x009fe490
+    Iter insert(Iter position, const Value& value) {
+        return insertImpl(position, value, Tag());
+    }
+};
+
+// @ 0x009fe560
+uint32* MapIdxC::insert(const uint32& key)
+{
+    Iter itLower(lower_bound(key));
+    if (itLower == end() || key < itLower.p->key) {
+        struct Val24 {
+            uint32 key;
+            uint32* begin;
+            uint32* end;
+            uint32* cap;
+            int pad[2];
+        } v;
+        v.key = key;
+        ((SimpleVec32*)&v.begin)->DoAllocate(0, *(SimpleVec32::Alloc*)&v.cap);
+        v.end = (uint32*)memcpy(v.begin, 0, 0);
+        itLower = insert(itLower, *(Value*)&v);
+        if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0)
+            operator delete[](v.begin);
+    }
+    return (uint32*)&itLower.p->value;
 }
 
 struct SimpleVec32_s009fe6c0 {

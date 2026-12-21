@@ -59,13 +59,6 @@ __declspec(noinline) int CastObj::Cast(int id)
 
 void __fastcall FUN_00ecde60_fn(int param_1);
 
-// @ 0x00ece300
-extern "C" void __fastcall FUN_00ece300(int param_1) throw(...)
-{
-    int v = *(int*)(param_1 + 0x4c);
-    ((PaletteStore*)SP::SwatchManager())->Set(v, 5.0f);
-}
-
 void __fastcall FUN_00ece320(int param_1);
 
 static inline int MessageId(void* msg)

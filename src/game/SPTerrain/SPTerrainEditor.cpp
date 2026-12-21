@@ -637,6 +637,7 @@ public:
     Allocator mAllocator;
 
     void DoInsertValue(T* position, const T& value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
+    void push_back();                                 // 0x00f4c150
     void push_back(const T& value) {
         if (this->mpEnd < this->mpCapacity)
             ::new (this->mpEnd++) T(value);
@@ -934,6 +935,29 @@ extern float g_c_148f6a4;                // 0x0148f6a4
 extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 // 0x0067dda0 is SP::GraphicsSystem_0067dda0, declared above
+// ---- declarations from slice s00f66f80 needed by BuildIndexed / Draw / SelectLod
+static const float g_c_1488874 = 0.1f;                // 0x01488874 = 0.1f
+static const float g_c_13fff7c = 0.35f;                // 0x013fff7c = 0.35f
+static const float g_c_1485544 = 0.75f;                // 0x01485544 = 0.75f
+void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
+void  __cdecl RWCompiledStateDispatch(void* cs);                                                  // 0x011ee580
+void  __cdecl RWGlobalStateD3D9Sync();                                                            // 0x011f21a0
+int   __cdecl RWVertexDescriptorAreEqual(void* a, void* b);                                       // 0x011f2e70
+void  __cdecl FUN_011f2bc0(void* vd);                                                             // 0x011f2bc0
+struct VBi {
+    void*    mpBuffer;    // +0x00  byte +0x0f is the stride
+    int32_t  mPad04;      // +0x04
+    int32_t  mOffset;     // +0x08
+    int32_t  mCount;      // +0x0c
+    unsigned Lock(unsigned pool, unsigned offset, unsigned size);  // 0x011f3620
+};
+struct IBuf {
+    int LockIndex(IBuf* self, int offset, int count, int* out, unsigned flags);  // 0x2c slot
+};
+struct IBufWrap {
+    IBuf*   mpObject;     // +0x00
+    int32_t mBase;        // +0x04
+};
 struct SpriteRaster {
     bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned level);  // 0x011f0440
 };
@@ -1304,6 +1328,225 @@ BrushBigElem* CopyElemsBackward(BrushBigElem* first, BrushBigElem* last, BrushBi
     return dst;
 }
 
+// ---- functions from the SPTerrainEditor object (copied from _at_00f40000.cpp) ----
+typedef unsigned __int64 uint64;
+struct F7 { float a, b, c, d, e, f, g; };
+extern Matrix3 DAT_016c9020;
+
+// from slice s00f4aaf0 (SWARM_TerrainBrushCreate / BrushCreate_00f4b220)
+struct BrushObject_00f4b220 {
+    virtual void Slot0();
+};
+struct BrushCount_00f4b220 {
+    int mnRefCount;   // +0x08
+    BrushCount_00f4b220() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct Point_00f4b220 {
+    float x, y, z;
+    Point_00f4b220(const Point_00f4b220& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_00f4b220 g_16c8ff0;   // 0x016c8ff0
+struct Rotation_00f4b220 {
+    float m[9];
+    Rotation_00f4b220(const Matrix3& source) { ((Matrix3*)this)->Assign(source); }
+};
+struct Transform_00f4b220 {
+    uint16 mFlags;                // +0x00
+    uint16 mnModCount;            // +0x02
+    Point_00f4b220 mPosition;     // +0x04
+    float mScale;                 // +0x10
+    Rotation_00f4b220 mRotation;   // +0x14
+    Transform_00f4b220() : mFlags(0), mnModCount(0), mPosition(g_16c8ff0), mScale(1.0f), mRotation(DAT_016c9020) {}
+};
+struct Target_00f4b220 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00f4b220 {
+    Target_00f4b220* mpObject;
+    Ref_00f4b220(Target_00f4b220* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00f4b220()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct BrushCreate_00f4b220 : BrushObject_00f4b220, BrushCount_00f4b220 {
+    void* mpParam;   // +0x0c
+    bool m10;   // +0x10
+    Transform_00f4b220 mTransform;   // +0x14
+    float m4c;   // +0x4c
+    Transform_00f4b220 mTransform2;   // +0x50
+    float m88;   // +0x88
+    bool m8c;   // +0x8c
+    float m90;   // +0x90
+    float m94;   // +0x94
+    float m98;   // +0x98
+    float m9c;   // +0x9c
+    float ma0;   // +0xa0
+    float ma4;   // +0xa4
+    bool ma8;   // +0xa8
+    bool ma9;   // +0xa9
+    float mac;   // +0xac
+    float mb0;   // +0xb0
+    float mb4;   // +0xb4
+    float mb8;   // +0xb8
+    float mbc;   // +0xbc
+    Ref_00f4b220 mc0;   // +0xc0
+    Ref_00f4b220 mc4;   // +0xc4
+    uint32 mc8;   // +0xc8
+    uint32 mcc;   // +0xcc
+    BrushCreate_00f4b220(void* param);
+    virtual void Slot0();
+};
+
+struct VtblObj { void* slot[16]; };
+extern VtblObj kGmeRefCountVtbl;                     // 0x013ef094
+extern VtblObj kGmeIComponentVtbl;                   // 0x013f21d4
+extern VtblObj kBrushCreateVtbl;                     // 0x0148e714
+extern VtblObj kBrushCreateVtbl2;                    // 0x0148e710
+struct SWARM_TerrainBrushCreate {
+    void* vtbl;                            // +0x00
+    void* vtbl2;                           // +0x04
+    int   mRefTarget;                      // +0x08
+    void* mParam;                          // +0x0c
+    uint8 mFlag10;                         // +0x10
+    char  pad11[3];                        // +0x11
+    uint16 w14;                            // +0x14
+    uint16 w16;                            // +0x16
+    Vector3 mPos;                          // +0x18
+    float mSize;                           // +0x24
+    Matrix3 mRot;                          // +0x28
+    float mF4c;                            // +0x4c
+    uint16 w50;                            // +0x50
+    uint16 w52;                            // +0x52
+    Vector3 mPos2;                         // +0x54
+    float mSize2;                          // +0x60
+    Matrix3 mRot2;                         // +0x64
+    float mF88;                            // +0x88
+    uint8 mFlag8c;                         // +0x8c
+    float mF90;                            // +0x90
+    float mF94;                            // +0x94
+    float mF98;                            // +0x98
+    float mF9c;                            // +0x9c
+    float mFa0;                            // +0xa0
+    float mFa4;                            // +0xa4
+    uint8 mFa8;                            // +0xa8
+    uint8 mFa9;                            // +0xa9
+    float mFac;                            // +0xac
+    float mFb0;                            // +0xb0
+    float mFb4;                            // +0xb4
+    float mFb8;                            // +0xb8
+    float mFbc;                            // +0xbc
+    void* mPc0;                            // +0xc0
+    void* mPc4;                            // +0xc4
+    uint32 mCc8;                           // +0xc8
+    uint32 mCcc;                           // +0xcc
+    SWARM_TerrainBrushCreate(void* p);     // 0x00f4b220
+    ~SWARM_TerrainBrushCreate();           // 0x00f4b3a0
+};
+__forceinline void ReleaseNoRef_00f4b3a0(void* p)
+{
+    long* c = (long*)((char*)p + 8);
+    _InterlockedExchangeAdd(c, -1);
+    long old = _InterlockedExchangeAdd(c, 0);
+    if (old < 1)
+        _InterlockedExchangeAdd(c, 1);
+    else
+        _InterlockedExchangeAdd(c, 0);
+}
+
+struct TextureRef { void* p; void Assign(void* src); };      // 0x00576650 (this = destination)
+void* Singleton67dd60();                             // 0x0067dd60
+struct TerrainTexMgr_f4b420 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7();
+    virtual void* GetTexture(uint32 lo, uint32 hi, uint32 flags);  // slot 8 (+0x20)
+};
+
+// @ 0x00f4b1d0
+F7* CopyF7(F7* first, F7* last, F7* dst)
+{
+    for (; first != last; ++first) {
+        if (dst) {
+            dst->a = first->a;
+            dst->b = first->b;
+            dst->c = first->c;
+            dst->d = first->d;
+            dst->e = first->e;
+            dst->f = first->f;
+            dst->g = first->g;
+        }
+        ++dst;
+    }
+    return dst;
+}
+
+// @ 0x00f4b220
+BrushCreate_00f4b220::BrushCreate_00f4b220(void* param)
+    : mpParam(param),
+      m10(false),
+      m4c(1.0f),
+      m88(1.0f),
+      m8c(false),
+      m90(0.0f),
+      m94(1.0f),
+      m98(1.0f),
+      m9c(0.0f),
+      ma0(1.0f),
+      ma4(1.0f),
+      ma8(false),
+      ma9(true),
+      mac(1.0f),
+      mb0(0.0f),
+      mb4(9999.0f),
+      mb8(9999.0f),
+      mbc(0.0f),
+      mc8(0),
+      mcc(0)
+{
+}
+
+// @ 0x00f4b3a0
+SWARM_TerrainBrushCreate::~SWARM_TerrainBrushCreate()
+{
+    vtbl = (void*)&kBrushCreateVtbl;
+    vtbl2 = (void*)&kBrushCreateVtbl2;
+    if (mPc4 != 0 && *(int*)((char*)mPc4 - 4) != 0)
+        operator delete[](mPc4);
+    if (mPc0 != 0)
+        ReleaseNoRef_00f4b3a0(mPc0);
+    vtbl = (void*)&kGmeIComponentVtbl;
+    vtbl2 = (void*)&kGmeRefCountVtbl;
+}
+
+// @ 0x00f4b420
+void cTerrainBrushEffect::Initialize(void*, void*, void*)
+{
+    float epsilon = 0.0001f;                    // xmm0, loaded before the deref
+    cTerrainBrushDescription* d = mDesc;
+    mLifeTime = d->mLifetime;
+    float* denom = &d->mLifetime;
+    if (!(d->mLifetime > epsilon))              // movss xmm1,[ecx]; comiss; ja
+        denom = &epsilon;
+    mInvLifetime = 1.0f / *denom;
+    mDoSpacing = (d->mSpacingCurve.mpBegin != d->mSpacingCurve.mpEnd);
+    if (*(uint64*)&d->mTexture[0] != 0xffffffffffffffffULL) {
+        TerrainTexMgr_f4b420* mgr = (TerrainTexMgr_f4b420*)Singleton67dd60();
+        cTerrainBrushDescription* d2 = mDesc;
+        uint64 tex = *(uint64*)&d2->mTexture[0];
+        uint32 hi = (uint32)(tex >> 32);
+        uint32 lo = d2->mTexture[0];
+        void* res = mgr->GetTexture(lo, hi, 0);
+        ((TextureRef*)&mpTexture)->Assign(res);
+    }
+}
+
 // @ 0x00f4b4c0
 void CopyElemsForward(BrushHugeElem* first, BrushHugeElem* last, BrushHugeElem* dst)
 {
@@ -1354,6 +1597,400 @@ void cTerrainBrushEffect::SetTransform(void* p, const cTransform* t)
     }
 }
 
+// from _at_00f40000.cpp: slice s00f4b690
+struct SWARM_TerrainBrushCreate_s00f4b690 { SWARM_TerrainBrushCreate_s00f4b690(void* p); };
+extern "C" char g_148e750[];
+
+// from _at_00f40000.cpp: slice s00f4baa0
+struct cTextureInstance_s00f4_baa0 {
+    void*          vftable;           // +0x00
+    unsigned int   mField04;          // +0x04
+    volatile long  mnRefCount;        // +0x08
+
+    int Release() {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct TexRef {                       // EA::AutoRefCount<cTextureInstance>
+    cTextureInstance_s00f4_baa0* mpObject;       // +0x00
+
+    TexRef& operator=(cTextureInstance_s00f4_baa0* p);               // 0x00576650
+    ~TexRef() {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
+namespace SP {
+struct cBrushVertex_s00f4_baa0 {                 // 0x1c
+    Vector3 mPosition;             // +0x00
+    RwVector2 mUV;                   // +0x0c
+    float      mIntensity;            // +0x14
+    float      mSize;                 // +0x18
+
+    cBrushVertex_s00f4_baa0() {}
+    cBrushVertex_s00f4_baa0(const cBrushVertex_s00f4_baa0& o) {
+        mPosition.x = o.mPosition.x;
+        mPosition.y = o.mPosition.y;
+        mPosition.z = o.mPosition.z;
+        mUV.x = o.mUV.x;
+        mUV.y = o.mUV.y;
+        mIntensity = o.mIntensity;
+        mSize = o.mSize;
+    }
+};
+}
+namespace SP {
+struct cRibbonFalloffParams {         // 0x44
+    int   mField00[11];               // +0x00
+    int   mFallOffOp;                 // +0x2c
+    float mFallOffN1;                 // +0x30
+    float mFallOffN2;                 // +0x34
+    int   mGradientCondOp;            // +0x38
+    float mGradientCondN1;            // +0x3c
+    float mGradientCondN2;            // +0x40
+};
+}
+namespace SP {
+struct cBrushTextureInfo {            // 0x78
+    TexRef mTexture;                  // +0x00
+    char   mField04;                  // +0x04
+    char   mFilterGlobal;             // +0x05
+    char   mDoCubeMap;                // +0x06
+    char   pad07;                     // +0x07
+    float  mGaussianSlope;            // +0x08
+    int    mDrawMode;                 // +0x0c
+    float  mVary;                     // +0x10
+    float  mLevelRangeValue1;         // +0x14
+    float  mLevelRangeValue2;         // +0x18
+    float  mIntensity;                // +0x1c
+    float  mRotationX;                // +0x20
+    float  mRotationY;                // +0x24
+    float  mRotationZ;                // +0x28
+    char   pad2c[0x10];               // +0x2c
+    int    mReserved;                 // +0x3c
+    char   pad40[0x38];               // +0x40
+};
+}
+namespace SP {
+struct cBrushHeightInfo {             // 0x7c
+    char  mDoFiltering;               // +0x00
+    char  mRibbonKernel;              // +0x01
+    char  pad02[2];                   // +0x02
+    cRibbonFalloffParams mFalloff;    // +0x04
+    int   mGradientCondOp;            // +0x48
+    float mGradientCondN1;            // +0x4c
+    float mGradientCondN2;            // +0x50
+    int   mGradientFallOffOp;         // +0x54
+    float mGradientFallOffN1;         // +0x58
+    float mGradientFallOffN2;         // +0x5c
+    char  pad60[0x1c];                // +0x60
+};
+}
+struct FloatVector_s00f4_baa0 {                  // eastl::vector<float, sp_vector_allocator>, 0x14
+    void*    mpBegin;                 // +0x00
+    void*    mpEnd;                   // +0x04
+    void*    mpCapacity;              // +0x08
+    unsigned mAlloc[2];               // +0x0c
+};
+struct cTerrainBrushDescription_s00f4_baa0 {     // 0x108
+    int    mDescriptionBase[2];       // +0x00
+    float  mLocation[3];              // +0x08
+    int    pad14;                     // +0x14
+    int    mTexture[2];               // +0x18
+    unsigned char mDrawMode;          // +0x20
+    bool   mDoGaussian;               // +0x21
+    char   pad22[2];                  // +0x22
+    float  mGaussianSlope;            // +0x24
+    float  mLifetime;                 // +0x28
+    FloatVector_s00f4_baa0 mSizeCurve;           // +0x2c
+    FloatVector_s00f4_baa0 mIntensityCurve;      // +0x40
+    bool   mWaterLevelIsZero;         // +0x54
+    char   pad55[3];                  // +0x55
+    float  mIntensityVary;            // +0x58
+    float  mSizeVary;                 // +0x5c
+    float  mRotationVary;             // +0x60
+    float  mTextureOffset[2];         // +0x64
+    float  mLevelValue;               // +0x6c
+    float  mLevelVary;                // +0x70
+    float  mLevelRangeValue1;         // +0x74
+    float  mLevelRangeValue2;         // +0x78
+    float  mImprintsPerSecond;        // +0x7c
+    bool   mDoFiltering;              // +0x80
+    bool   mFilterGlobal;             // +0x81
+    unsigned char mKernelType;        // +0x82
+    unsigned char mKernelOp;          // +0x83
+    float  mDeltaAmount;              // +0x84
+    FloatVector_s00f4_baa0 mSpacingCurve;        // +0x88
+    float  mSpacingVary;              // +0x9c
+    unsigned char mCondOp;            // +0xa0
+    char   padA1[3];                  // +0xa1
+    float  mCondN1;                   // +0xa4
+    float  mCondN2;                   // +0xa8
+    unsigned char mFallOffOp;         // +0xac
+    char   padAd[3];                  // +0xad
+    float  mFallOffN1;                // +0xb0
+    float  mFallOffN2;                // +0xb4
+    unsigned char mGradientCondOp;    // +0xb8
+    char   padB9[3];                  // +0xb9
+    float  mGradientCondN1;           // +0xbc
+    float  mGradientCondN2;           // +0xc0
+    unsigned char mGradientFallOffOp; // +0xc4
+    char   padC5[3];                  // +0xc5
+    float  mGradientFallOffN1;        // +0xc8
+    float  mGradientFallOffN2;        // +0xcc
+    bool   mDoCubeMap;                // +0xd0
+    char   padD1[3];                  // +0xd1
+    float  mRot[3];                   // +0xd4
+    float  mRotVary[3];               // +0xe0
+    bool   mRibbonBrush;              // +0xec
+    char   padEd[0x108 - 0xed];       // +0xed
+};
+typedef eastl::vector_s00f4_baa0<SP::cBrushVertex_s00f4_baa0, eastl::sp_vector_allocator_s00f4_baa0> BrushVertexVector_s00f4_baa0;
+SP::cBrushVertex_s00f4_baa0*  CopyVerticesForward(SP::cBrushVertex_s00f4_baa0* first, SP::cBrushVertex_s00f4_baa0* last, SP::cBrushVertex_s00f4_baa0* dest);          // 0x00f4b1d0
+template <class T>
+inline T* CopyBackward(T* first, T* last, T* resultEnd)
+{
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+class cTerrainEditor_s00f4_baa0 {
+public:
+    float GetRandom01();                                                              // 0x00f678d0
+    void  ApplyBrush(SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo, int count,
+                     SP::cRibbonBrushPoly* polys, int flags);                             // 0x00f6e120
+    void  ApplyGlobalBrush(SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo,
+                           int flags, float vary);                                    // 0x00f6df40
+};
+cTerrainEditor_s00f4_baa0* TerrainEditor_s00f4_baa0();                                                      // 0x00f48a70
+class cTerrainBrushEffect_s00f4_baa0 {
+public:
+    void*                     vftable;                    // +0x00
+    char                      pad04[0x0c - 0x04];         // +0x04
+    cTerrainBrushDescription_s00f4_baa0* mDesc;                      // +0x0c
+    bool                      mIsActive;                  // +0x10
+    char                      pad11[0x9c - 0x11];         // +0x11
+    float                     mOverallTime;               // +0x9c
+    char                      padA0[0xbc - 0xa0];         // +0xa0
+    float                     mVary;                      // +0xbc
+    cTextureInstance_s00f4_baa0*         mpTexture;                  // +0xc0
+    BrushVertexVector_s00f4_baa0         mRibbonBrushList;           // +0xc4
+
+    void ApplyBrush(float intensity, int count, SP::cRibbonBrushPoly* polys,
+                    const SP::cRibbonFalloffParams* params);                              // 0x00f4baa0
+    void ApplyGlobalBrush(float vary, const SP::cRibbonFalloffParams* params);             // 0x00f4bcb0
+    void Start(int a);                                                                // 0x00f4c2c0
+    void Imprint(float intensity, int count, SP::cRibbonBrushPoly* polys,
+                 const SP::cRibbonFalloffParams* params);                                 // 0x00f4b870
+};
+extern float gRealOne;               // _HK_REAL_ONE, 0x01485720
+float RandomRange(float lo, float hi);                    // 0x007d45d0
+struct cTerrainDecalEditor_00f4b870 {
+    void ApplyBrushAt(const Vector3* pos, int rotation, float scale, SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo, int zero, float vary, float rotVary, int zero2, int one);   // 0x00f6c940
+};
+
+// @ 0x00f4b690
+extern "C" SWARM_TerrainBrushCreate_s00f4b690* __cdecl FUN_00f4b690(void* p)
+{
+    void* mem = EAAllocate(0xd8, g_148e750, 0, 0, 0, 0);
+    return mem ? new (mem) SWARM_TerrainBrushCreate_s00f4b690(p) : 0;
+}
+
+// @ 0x00f4b870
+void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, const void* kernel)
+{
+    cTerrainBrushEffect_s00f4_baa0* const self = (cTerrainBrushEffect_s00f4_baa0*)this;
+    float vary = 0.0f;
+    if (self->mDesc->mWaterLevelIsZero) {
+        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        vary = r + r - gRealOne;
+    }
+
+    SP::cBrushTextureInfo texInfo;
+    texInfo.mTexture.mpObject = 0;
+    texInfo.mTexture = self->mpTexture;
+    if (self->mpTexture == 0 || self->mDesc->mDoGaussian)
+        texInfo.mField04 = 1;
+    else
+        texInfo.mField04 = 0;
+
+    texInfo.mGaussianSlope = self->mDesc->mGaussianSlope;
+    texInfo.mIntensity = *(const float*)&a4;
+    texInfo.mFilterGlobal = (char)self->mDesc->mFilterGlobal;
+    texInfo.mDoCubeMap = (char)self->mDesc->mDoCubeMap;
+    texInfo.mDrawMode = self->mDesc->mDrawMode;
+    texInfo.mVary = self->mVary + vary;
+    texInfo.mLevelRangeValue1 = self->mDesc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = self->mDesc->mLevelRangeValue2;
+    if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
+        texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + vary;
+        texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + vary;
+    }
+
+    SP::cBrushHeightInfo heightInfo;
+    texInfo.mReserved = 0;
+    heightInfo.mDoFiltering = self->mDesc->mDoFiltering;
+    heightInfo.mFalloff = *(const SP::cRibbonFalloffParams*)kernel;
+    heightInfo.mRibbonKernel = 0;
+    heightInfo.mGradientCondOp = self->mDesc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = self->mDesc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = self->mDesc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = self->mDesc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = self->mDesc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = self->mDesc->mGradientFallOffN2;
+    if (self->mDesc->mDoFiltering && self->mDesc->mKernelType == 0x12)
+        heightInfo.mRibbonKernel = 1;
+
+    reinterpret_cast<cTerrainDecalEditor_00f4b870*>(TerrainEditor_s00f4_baa0())->ApplyBrushAt(&pos, a2, *(const float*)&a3, &texInfo, &heightInfo, 0, vary, self->mDesc->mRotVary[0], 0, 1);
+}
+
+// @ 0x00f4baa0
+void cTerrainBrushEffect_s00f4_baa0::ApplyBrush(float intensity, int count, SP::cRibbonBrushPoly* polys, const SP::cRibbonFalloffParams* params)
+{
+    float vary = 0.0f;
+    if (mDesc->mWaterLevelIsZero) {
+        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        vary = r + r - gRealOne;
+    }
+
+    SP::cBrushTextureInfo texInfo;
+    texInfo.mTexture.mpObject = 0;
+    texInfo.mTexture = mpTexture;
+    if (mpTexture == 0 || mDesc->mDoGaussian)
+        texInfo.mField04 = 1;
+    else
+        texInfo.mField04 = 0;
+
+    texInfo.mGaussianSlope = mDesc->mGaussianSlope;
+    texInfo.mIntensity = intensity;
+    texInfo.mFilterGlobal = (char)mDesc->mFilterGlobal;
+    texInfo.mDoCubeMap = (char)mDesc->mDoCubeMap;
+    texInfo.mDrawMode = mDesc->mDrawMode;
+    texInfo.mVary = mVary + vary;
+    texInfo.mLevelRangeValue1 = mDesc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = mDesc->mLevelRangeValue2;
+    if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
+        texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + vary;
+        texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + vary;
+    }
+
+    SP::cBrushHeightInfo heightInfo;
+    texInfo.mReserved = 0;
+    heightInfo.mDoFiltering = mDesc->mDoFiltering;
+    heightInfo.mFalloff = *params;
+    heightInfo.mRibbonKernel = 0;
+    heightInfo.mGradientCondOp = mDesc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = mDesc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = mDesc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = mDesc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = mDesc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = mDesc->mGradientFallOffN2;
+    if (mDesc->mDoFiltering && mDesc->mKernelType == 0x12)
+        heightInfo.mRibbonKernel = 1;
+
+    TerrainEditor_s00f4_baa0()->ApplyBrush(&texInfo, &heightInfo, count, polys, 0);
+}
+
+// @ 0x00f4bcb0
+void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float vary, const SP::cRibbonFalloffParams* params)
+{
+    float localVary = 0.0f;
+    float rx, ry, rz;
+    if (mDesc->mWaterLevelIsZero) {
+        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        localVary = r + r - gRealOne;
+    }
+
+    SP::cBrushTextureInfo texInfo;
+    texInfo.mTexture.mpObject = 0;
+    if (mpTexture == 0 || mDesc->mDoGaussian)
+        texInfo.mField04 = 1;
+    else
+        texInfo.mField04 = 0;
+
+    cTerrainBrushDescription_s00f4_baa0* desc = mDesc;
+    texInfo.mGaussianSlope = desc->mGaussianSlope;
+    texInfo.mIntensity = vary;
+    texInfo.mFilterGlobal = (char)desc->mFilterGlobal;
+    rx = RandomRange(desc->mRot[0], desc->mRotVary[0]);
+    ry = RandomRange(desc->mRot[1], desc->mRotVary[1]);
+    rz = RandomRange(desc->mRot[2], desc->mRotVary[2]);
+    texInfo.mVary = mVary + localVary;
+    texInfo.mRotationX = rx;
+    texInfo.mRotationY = ry;
+    texInfo.mRotationZ = rz;
+    texInfo.mDrawMode = desc->mDrawMode;
+    texInfo.mLevelRangeValue1 = desc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = desc->mLevelRangeValue2;
+    if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
+        texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + localVary;
+        texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + localVary;
+    }
+    texInfo.mReserved = 0;
+    texInfo.mTexture = mpTexture;
+
+    SP::cBrushHeightInfo heightInfo;
+    heightInfo.mDoFiltering = desc->mDoFiltering;
+    heightInfo.mFalloff = *params;
+    heightInfo.mRibbonKernel = 0;
+    heightInfo.mGradientCondOp = desc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = desc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = desc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = desc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = desc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = desc->mGradientFallOffN2;
+    if (desc->mDoFiltering && desc->mKernelType == 0x12)
+        heightInfo.mRibbonKernel = 1;
+
+    TerrainEditor_s00f4_baa0()->ApplyGlobalBrush(&texInfo, &heightInfo, 0, localVary);
+}
+
+// @ 0x00f4bf30
+void BrushVertexVector_s00f4_baa0::DoInsertValue(SP::cBrushVertex_s00f4_baa0* position, const SP::cBrushVertex_s00f4_baa0& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const SP::cBrushVertex_s00f4_baa0* pValue = &value;
+        if (pValue >= position && pValue < this->mpEnd)
+            ++pValue;
+        ::new ((void*)this->mpEnd) SP::cBrushVertex_s00f4_baa0(*(this->mpEnd - 1));
+        CopyBackward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+        return;
+    }
+
+    unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
+    unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
+    SP::cBrushVertex_s00f4_baa0* pNewData = nNewSize
+        ? (SP::cBrushVertex_s00f4_baa0*)operator new[](nNewSize * sizeof(SP::cBrushVertex_s00f4_baa0), gSimulatorName, 0, 0,
+                                    gAllocatorPath, 0xd1)
+        : 0;
+    SP::cBrushVertex_s00f4_baa0* pNewEnd = CopyVerticesForward(this->mpBegin, position, pNewData);
+    ::new ((void*)pNewEnd) SP::cBrushVertex_s00f4_baa0(value);
+    pNewEnd = CopyVerticesForward(position, this->mpEnd, ++pNewEnd);
+    if (this->mpBegin != 0 && ((int*)this->mpBegin)[-1] != 0)
+        ::operator delete[](this->mpBegin);
+    this->mpEnd = pNewEnd;
+    this->mpBegin = pNewData;
+    this->mpCapacity = pNewData + nNewSize;
+}
+
+// @ 0x00f4c150
+void BrushVertexVector_s00f4_baa0::push_back()
+{
+    if (this->mpEnd < this->mpCapacity) {
+        ++this->mpEnd;
+        return;
+    }
+    DoInsertValue(this->mpEnd, SP::cBrushVertex_s00f4_baa0());
+}
+
 // @ 0x00f4c180
 void RibbonPolyVector::DoInsertValue(SP::cRibbonBrushPoly* position, const SP::cRibbonBrushPoly& value)
 {
@@ -1382,6 +2019,19 @@ void RibbonPolyVector::DoInsertValue(SP::cRibbonBrushPoly* position, const SP::c
     this->mpEnd = pNewEnd;
     this->mpBegin = pNewData;
     this->mpCapacity = pNewData + nNewSize;
+}
+
+// @ 0x00f4c2c0
+void cTerrainBrushEffect_s00f4_baa0::Start(int a)
+{
+    if (mIsActive)
+        return;
+    mIsActive = true;
+    mOverallTime = 0.0f;
+    if (mDesc->mRibbonBrush) {
+        BrushVertexVector_s00f4_baa0& list = mRibbonBrushList;
+        list.erase(list.mpBegin, list.mpEnd);
+    }
 }
 
 // @ 0x00f4c300
@@ -1644,6 +2294,194 @@ SP::cDistCellMesh::~cDistCellMesh()
     }
 }
 
+// @ 0x00f66ef0
+bool SP::cDistCellMesh::LockItems(int* pOut, void* unused, int count, int param)
+{
+    int offset = mBaseOffset;
+    int type = 10;
+    if (count > mIndexCount - offset) {
+        type = 6;
+        offset = 0;
+    }
+    *pOut = 0;
+
+    SP::cMeshBuffer* buffer = mBuffer;
+    int num = count;
+    if (!num)
+        num = buffer->mCapacity;
+    unsigned char stride = buffer->mpFormat->mIndexStride;
+    void* p = buffer->Lock(type, (buffer->mBaseIndex + offset) * buffer->mpFormat->mIndexStride, stride * num);
+    if (!p)
+        return false;
+
+    mBaseOffset = offset;
+    mItemCount = count;
+    mParam = param;
+    mFlag = 1;
+    *pOut = (int)p;
+    return true;
+}
+
+// @ 0x00f66f80
+char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* pd, int indexCount, void* param)
+{
+    int base = mCount0;
+    unsigned pool = 10;
+    if (mStart0 - base < vertCount) {
+        pool = 6;
+        base = 0;
+    }
+    *pa = 0;
+    *pd = 0;
+
+    VBi* vb = (VBi*)mpIb;                       // +0x08
+    int n = vertCount;
+    if (vertCount == 0)
+        n = vb->mCount;
+    unsigned char stride = *(unsigned char*)((char*)vb->mpBuffer + 0xf);
+    void* p = (void*)vb->Lock(pool, (vb->mOffset + base) * stride, stride * n);
+    if (!p)
+        return 0;
+
+    int vbase = mCount1;
+    unsigned pool2 = 0x1000;
+    if (mStart1 - vbase < indexCount) {
+        pool2 = 0;
+        vbase = 0;
+    }
+    IBufWrap* wrap = (IBufWrap*)mpIb2;          // +0x0c
+    IBuf* obj = wrap->mpObject;
+    void** vt = *(void***)obj;
+    int r = ((int(__thiscall*)(IBuf*, IBuf*, int, int, int*, unsigned))vt[0x2c / 4])(
+        obj, obj, (wrap->mBase + vbase) * 2, indexCount, pd, pool2);
+    if (r < 0)
+        return 0;
+
+    mpParam = param;
+    mCount0 = base;
+    mBase0 = vertCount;
+    mLockState = 1;
+    *pa = (unsigned)p;
+    mCount1 = vbase;
+    mBase1 = indexCount;
+    return 1;
+}
+
+// @ 0x00f67070
+int TerrainDraw::Draw(void* compiledState, void* out)
+{
+    if (mLockState == 1) {
+        RWVertexBufferUnlock(mpVb);
+        if (mpIb) {
+            void* o = *(void**)mpIb;
+            ((void(__thiscall*)(void*))((void**)o)[0x30 / 4])(o);
+        }
+    }
+    mLockState = 2;
+    RWCompiledStateDispatch(compiledState);
+    RWGlobalStateD3D9Sync();
+
+    void** dev = *(void***)0x016f89d0;
+    void* vd = mpShader;
+    if (*(void**)0x016f65a0 == 0 || !RWVertexDescriptorAreEqual(*(void**)0x016f65a0, vd))
+        *(unsigned*)0x016f9110 |= 0x100000;
+    *(void**)0x016f65a0 = vd;
+    FUN_011f2bc0(vd);
+
+    ((void(__thiscall*)(void*, void*))((void**)(*(void**)0x016f6568))[0x14 / 4])(*(void**)0x016f6568, mpShader);
+    *(unsigned*)0x016f9110 = 0;
+
+    {
+        unsigned* vb = (unsigned*)mpVb;
+        int iVar5 = vb[1];
+        unsigned stride = *(unsigned char*)(*vb + 0xf);
+        if (*(int*)0x016f9138 != iVar5 || *(int*)0x016f913c != 0 || *(unsigned*)0x016f9140 != stride) {
+            ((void(__thiscall*)(void*, int, int, int, unsigned))((void**)*dev)[0x190 / 4])(dev, 0, iVar5, 0, stride);
+            *(int*)0x016f9138 = iVar5;
+            *(int*)0x016f913c = 0;
+            *(unsigned*)0x016f9140 = stride;
+        }
+    }
+    {
+        int i = 1;
+        int* p = (int*)0x016f9144;
+        do {
+            if (*p != 0) {
+                ((void(__thiscall*)(void*, int, int, int, int))((void**)*dev)[0x190 / 4])(dev, i, 0, 0, 0);
+                p[0] = 0;
+                p[1] = 0;
+                p[2] = 0;
+            }
+            p += 3;
+            ++i;
+        } while ((int)p < 0x16f9168);
+    }
+
+    int* ib = (int*)mpIb2;
+    if (ib == 0 && mpIb != 0) {
+        if (mpIb != (void*)1)
+            ib = 0;
+        else
+            ib = *(int**)0x016c9698;
+    } else if (ib == 0) {
+        ib = *(int**)0x016c969c;
+    }
+    {
+        int obj = *ib;
+        if (*(int*)0x016f8afc != obj) {
+            ((void(__thiscall*)(void*, int))((void**)*dev)[0x1a0 / 4])(dev, obj);
+            *(int*)0x016f8afc = obj;
+        }
+    }
+
+    if (mpParam == (void*)0) {
+        int n = mBase0;
+        if (n == 0)
+            n = mBase1;
+        n -= 2;
+        int v = mCount1 + ib[1];
+        int r = ((int(__thiscall*)(void*, int, int, int, int, int, int))((void**)*dev)[0x148 / 4])(
+            dev, 5, mStart1, 0, mBase1, v, n);
+        if (r < 0) {
+            ((void(__thiscall*)(void*))((void**)*mpVtbl)[0x10 / 4])(this);
+            return 0;
+        }
+    } else if (mpParam == (void*)1) {
+        int n = mBase0;
+        if (n == 0)
+            n = mBase1;
+        n /= 3;
+        int v = mCount1 + ib[1];
+        int r = ((int(__thiscall*)(void*, int, int, int, int, int, int))((void**)*dev)[0x148 / 4])(
+            dev, 4, mStart1, 0, mBase1, v, n);
+        if (r < 0) {
+            ((void(__thiscall*)(void*))((void**)*mpVtbl)[0x10 / 4])(this);
+            return 0;
+        }
+    }
+
+    if (out) {
+        *((int*)out + 8) += mBase1;
+        if (mBase0 != 0) {
+            *((int*)out + 9) += mBase0;
+            *((int*)out + 10) += 1;
+            return 1;
+        }
+        *((int*)out + 9) += mBase1;
+        *((int*)out + 10) += 1;
+    }
+    return 1;
+}
+
+// @ 0x00f67290
+void TerrainDraw::Advance()
+{
+    char* p = (char*)this;
+    *(int*)(p + 0x18) += *(int*)(p + 0x24);
+    *(int*)(p + 0x20) += *(int*)(p + 0x28);
+    *(int*)(p + 0x30) = 0;
+}
+
 // @ 0x00f672b0
 __declspec(noinline) void TerrainDrawDestroy(void* self)
 {
@@ -1747,6 +2585,38 @@ __declspec(noinline) void TempExtract::Destroy()
     }
 }
 
+// @ 0x00f67540
+void TerrainFace::SetDepth(float d)
+{
+    char* p = (char*)this;
+    p[0x158] = 1;
+    *(float*)(p + 0x15c) = d;
+}
+
+// @ 0x00f67560
+void TerrainFace::ClearDepth()
+{
+    char* p = (char*)this;
+    p[0x158] = 0;
+    *(float*)(p + 0x15c) = 0.0f;
+}
+
+// @ 0x00f67580
+void TerrainFace::SetLodByte(int slot, unsigned char v)
+{
+    char* p = (char*)this;
+    if (slot < 0) {
+        p[0x78] = (char)v;
+        p[0x79] = (char)v;
+        p[0x7a] = (char)v;
+        p[0x7b] = (char)v;
+        p[0x7c] = (char)v;
+        p[0x7d] = (char)v;
+        return;
+    }
+    p[0x78 + slot] = (char)v;
+}
+
 // @ 0x00f675b0
 __declspec(noinline) void SP::cTerrainEditor_s00f6_7e70::B0(u32 p0, u32 p1, float* out)
 {
@@ -1809,6 +2679,22 @@ __declspec(noinline) void SP::cTerrainEditor_s00f6_7e70::B0(u32 p0, u32 p1, floa
         out[0] = 0.0f;
         out[1] = g_one_1485720;
     }
+}
+
+// @ 0x00f676f0
+int __cdecl SelectLod(float* param_1)
+{
+    float a = param_1[2] - param_1[0];
+    float b = param_1[3] - param_1[1];
+    float* p = (a < b) ? &b : &a;
+    float fVar1 = *p;
+    if (fVar1 < g_c_1488874)
+        return 0;
+    if (fVar1 < g_c_13fff7c)
+        return 1;
+    if (fVar1 < g_c_1485544)
+        return 2;
+    return 3;
 }
 
 struct TerrainPassState { unsigned char enabled; unsigned char alternate; };

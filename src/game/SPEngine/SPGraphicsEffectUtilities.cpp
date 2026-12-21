@@ -88,6 +88,35 @@ void cModelInstanceSet::Update()
     (*(void (__thiscall**)(void*, int, float*, float))(Vt(mRenderer) + 13))(mRenderer, mSetID, b, radius);
 }
 
+// @ 0x006f3d00
+cModelInstanceSet::cModelInstanceSet() {
+    mModelInstance = 0;
+    mModelGroup = 0;
+    mTransforms.mpBegin = 0;
+    mTransforms.mpEnd = 0;
+    mTransforms.mpCapacity = 0;
+    mColors.mpBegin = 0;
+    mColors.mpEnd = 0;
+    mColors.mpCapacity = 0;
+    mRenderer = 0;
+    m38 = -1;
+    m3c = -1;
+    m40 = 0;
+    m41 = 0;
+    m42 = 0;
+    m43 = 0;
+    m44 = 0;
+    m48 = 0.0f;
+    m50 = -1;
+    m54 = -1;
+    mSetID = -1;
+}
+
+// @ 0x006f3d50
+cModelInstanceSet::~cModelInstanceSet() {
+    if (mRenderer) (*(void (__thiscall**)(void*))(Vt(mRenderer) + 1))(mRenderer);
+}
+
 // @ 0x006f3df0
 void cModelInstanceSet::AddToRenderer(void* pRenderer)
 {

@@ -159,23 +159,4 @@ void SetSamplerState(int index, int sampler, unsigned int value)
     g_samplerState[sampler + index * 14] = value;
 }
 
-// @ 0x006e6810
-char ShaderHost_s006e6810::HandleMessage2(int msg, int)
-{
-    if (msg == 0x6694879) {
-        if (*(char*)((char*)this + 0x354) != 0) {
-            Manager_s006e6810* m = (Manager_s006e6810*)FUN_0067dd50();
-            VirtualFn2_s006e6810 fn = (VirtualFn2_s006e6810)((void**)m->vtbl)[0x60 / 4];
-            fn(m, 0x16, 2);
-        }
-        return 1;
-    }
-    return 0;
-}
 
-// @ 0x006e6b00
-void Obj6e6b_s006e6b00::Set(int a, int b, int c, int d, int e)
-{
-    FUN_006ddeb0(a, b, c, d, e, m368);
-    m160 = a;
-}

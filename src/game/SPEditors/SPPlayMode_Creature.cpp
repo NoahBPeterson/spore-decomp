@@ -249,6 +249,102 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
       0);
 }
 
+extern void* gVt13fe1bc;    // 0x13fe1bc
+extern void* gVt13ec458;    // 0x13ec458
+extern void __fastcall VecDtorFn(void*);
+void operator delete[](void*);  // 0x00f47380
+
+struct Vec_0062cd30 {
+  void* mpBegin;
+  void* mpEnd;
+  void* mpCap;
+  __forceinline void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+  void* erase(void* first, void* last); // 0x005c2170
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct Arc_0062cd30 {
+  RefCountObj* p;
+  __forceinline void Init() { p = 0; }
+  __forceinline void Reset() {
+    RefCountObj* t = p;
+    if (t) { p = 0; t->Release(); }
+  }
+};
+
+struct Obj_0062cd30 {
+  void* vtbl;           // +0x00
+  int mnRefCount;       // +0x04
+  int f08, f0c, f10;    // +0x08..+0x10
+  int f14;              // +0x14
+  Arc_0062cd30 mp18;    // +0x18
+  int f1c;              // +0x1c
+  float f20;            // +0x20
+  unsigned char f24;    // +0x24
+  unsigned char pad25[3];
+  float f28;            // +0x28
+  int f2c, f30;         // +0x2c..+0x30
+  float f34;            // +0x34
+  Arc_0062cd30 mp38;    // +0x38
+  Vec_0062cd30 mVec;    // +0x3c
+
+  __forceinline void Clear() {
+    f08 = 0;
+    f0c = 0;
+    f10 = 0;
+    mp18.Reset();
+    f1c = -1;
+    f20 = 0.0f;
+    f24 = 0;
+    mp38.Reset();
+    mVec.clear();
+    f28 = 0.0f;
+    f34 = 0.0f;
+  }
+};
+
+// @ 0x0062cd30
+void* __fastcall FUN_0062cd30(void* self)
+{
+  Obj_0062cd30* o = (Obj_0062cd30*)self;
+  o->mnRefCount = 0;
+  o->vtbl = (void*)&gVt13fe1bc;
+  o->mp18.Init();
+  o->mp38.Init();
+  o->mVec.Init();
+  o->Clear();
+  return self;
+}
+
+struct RefObj_s0062_cdb0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Release();                         // +0x08
+};
+struct Obj_s0062_cdb0 {
+    void* mpVtable;                                 // +0x00
+    char  pad04[0x14];
+    RefObj_s0062_cdb0* mp18;                        // +0x18
+    char  pad1c[0x1c];
+    RefObj_s0062_cdb0* mp38;                        // +0x38
+    void* FUN_0062cdb0(unsigned flag);
+};
+
+// @ 0x0062cdb0
+void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
+{
+  mpVtable = (void*)&gVt13fe1bc;
+  VecDtorFn((char*)this + 0x3c);
+  if (mp38 != 0)
+    mp38->Release();
+  if (mp18 != 0)
+    mp18->Release();
+  mpVtable = (void*)&gVt13ec458;
+  if (flag & 1)
+    operator delete[](this);
+  return this;
+}
+
 // @ 0x0062ce00
 void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
 {
@@ -481,6 +577,80 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   }
   ClearList(mPathList);
   return true;
+  }
+}
+
+struct GridCell {
+  float x;                 // +0x00
+  float y;                 // +0x04
+  GridCell* n[8];          // +0x08  [0]=left [2]=down [4]=right [6]=up; odd slots null
+  char pad28[8];           // +0x28
+  unsigned char flag;      // +0x30
+  char pad31[0x0f];        // +0x31
+};
+struct GridTable {
+  char pad00[8];           // +0x00
+  float mWidth;            // +0x08
+  float mHeight;           // +0x0c
+  float mStepX;            // +0x10
+  float mStepY;            // +0x14
+  float mOriginX;          // +0x18
+  float mOriginY;          // +0x1c
+  char pad20[0x18];        // +0x20
+  GridCell mCells[64 * 64];  // +0x38
+
+  void Build(float width, float height);  // 0x0062d8a0
+};
+
+// @ 0x0062d8a0
+void GridTable::Build(float width, float height)
+{
+  mWidth = width;
+  mHeight = height;
+  mStepX = width / 63.0f;
+  mStepY = height / 63.0f;
+  mOriginX = width * -0.5f;
+  mOriginY = height * -0.5f;
+  for (int row = 0; row < 64; ++row) {
+    for (int col = 0; col < 64; ++col) {
+      mCells[row * 64 + col].x = (float)row * mStepX + mOriginX;
+      mCells[row * 64 + col].y = (float)col * mStepY + mOriginY;
+      mCells[row * 64 + col].flag = 0;
+      for (int k = 0; k < 8; ++k) {
+        switch (k) {
+          case 0:
+            if (col > 0)
+              mCells[row * 64 + col].n[k] = &mCells[row * 64 + col - 1];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 2:
+            if (row < 63)
+              mCells[row * 64 + col].n[k] = &mCells[(row + 1) * 64 + col];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 4:
+            if (col < 63)
+              mCells[row * 64 + col].n[k] = &mCells[row * 64 + col + 1];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 6:
+            if (row > 0)
+              mCells[row * 64 + col].n[k] = &mCells[(row - 1) * 64 + col];
+            else
+              mCells[row * 64 + col].n[k] = 0;
+            break;
+          case 1:
+          case 3:
+          case 5:
+          case 7:
+            mCells[row * 64 + col].n[k] = 0;
+            break;
+        }
+      }
+    }
   }
 }
 

@@ -1,4 +1,11 @@
 # va  diff-bytes  reason
+00ecf0f0  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
+00ecf150  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
+00ecf6d0  0  migrate: byte-exact in match/slices/s00eceab0/s00eceab0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
+00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
+00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
+00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
+00ecfc40  0  other: moved from match/slices/s00ecfb40/s00ecfb40.cpp
 005f68a0  0  other: moved from match/slices/s005f5f20/s005f5f20.cpp
 005f2390 201 complete; x87-free SSE loads of the window rect and compare/register order differ
 005f2d00  204  regalloc: SetImage: retail zeroes eax up front (overlay loaded into al) and keeps imageID in edx; mine swaps registers, shifting all offsets by 1 byte Best attempt (245 vs 244): declaring layer before the overlay copy, dropping the ov temp and using the overlay parameter directly all leave imageID in eax and overlay in dl; retail has imageID in edx, zeroes eax for layer at entry and loads the overlay byte into al.
@@ -13,4 +20,9 @@
 005f6500 533 cSPSwatch::SetEditorCameraController(bool): complete (prop-list gate, camera key lookup, camera-manager setup, bounding box, model-key additions, visual-effect replace, mouse/camera flags); 716 bytes ours - register/schedule differences; equivalence UNSUPPORTED (0/400 valid inputs: fake-arity) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005f6bd0 428 cSPSwatch::cSPSwatch: complete (member zero/one init, Matrix3::Assign, default material key, flag defaults); 497 bytes ours - base-class vtable store VALUES (ours stores its own vtable copies, the original stores image vtables 0x13f9e20/0x13f9e0c/0x13f9e04) plus schedule differences; equivalence UNSUPPORTED (local vtable address mapping) -- non-target functions already present in this slice source (kept from before) -- flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
 005f6f40  933  cSPSwatch::Update: complete; ~70 instr diffs (ebx saved in prologue in original, viewport-distance temps in SSE+spill, x87 snap copies); byte count inflated by shifts
+00ecdd70  0  migrate: byte-exact in match/slices/s00ecda80/s00ecda80.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
+00ece270  0  other: moved from match/slices/s00ecda80/s00ecda80.cpp
+00ece320  0  other: moved from match/slices/s00ecda80/s00ecda80.cpp
+00ece4d0  498  complete; 594-byte message dispatcher rebuilt (named MsgArgs payload, slot-0x14 sink calls, slot 0/4 release calls); equiv UNSUPPORTED (only 0/400 inputs valid (discards: fake-arity=397, fault(read)=3))
 005f7490  61  frame: complete cSPAnimatedSwatch::Update; the model flag writes now match (the flag word is written through a volatile union alias `mVolatileFlags`, giving the original's `and dword ptr
+00ed0ce0 632  large event dispatcher (838 B): case bodies and register scheduling differ [equiv: WEAK 398 valid 15.1% coverage]

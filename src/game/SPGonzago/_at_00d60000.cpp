@@ -355,79 +355,6 @@ void __cdecl FUN_00d61cb0(cSPCreatureBase* c)
     c->mpBTree->mStimuli.ClearAll(0, 0x10);
 }
 
-// @ 0x00d61d90
-f32 __cdecl FUN_00d61d90(cSPCreatureBase* c)
-{
-    HomeInfo* h = c->FUN_00c04590();
-    void** ownerSlot = &h->mOwner;
-    void* owner = *ownerSlot;
-    if (BuildingTarget(owner) == 0)
-        return 0.0f;
-    return 1.0f;
-}
-
-// @ 0x00d61e00
-f32 __cdecl FUN_00d61e00(cSPCreatureBase* c)
-{
-    HomeInfo* h = c->FUN_00c04590();
-    void** ownerSlot = &h->mOwner;
-    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
-    if (owner != 0) {
-        void* r = owner->mpBTree->mPtr600;
-        if (r != 0 && *(u32*)((char*)r + 8) == 0x2d852e6)
-            return 1.0f;
-    }
-    return 0.0f;
-}
-
-// @ 0x00d61e40
-bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
-{
-    HomeInfo* h = c->FUN_00c04590();
-    void** ownerSlot = &h->mOwner;
-    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
-
-    f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
-    f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-    f32 back = owner->mLoco.GetFootprintRadius() + len;
-
-    Vec3 dirTmp;
-    Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
-    f32 inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + g_f13ec4b8);
-    Vec3 n;
-    n.x = dir->x * inv;
-    n.y = dir->y * inv;
-    n.z = dir->z * inv;
-
-    Vec3 off;
-    off.x = n.x * back;
-    off.y = n.y * back;
-    off.z = n.z * back;
-
-    Vec3* pos = owner->mLoco.GetPosition();
-    f32 wx = pos->x - off.x;
-    f32 wy = pos->y - off.y;
-    f32 wz = pos->z - off.z;
-    Vec3 want;
-    want.x = wx;
-    want.y = wy;
-    want.z = wz;
-
-    Vec3 surf;
-    ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &want);
-
-    Vec3 rnd;
-    ((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
-
-    cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
-    c->v84(tc != 0 ? &tc->mTargetHandle : 0, 1, 0);
-    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
-
-    st[0] = 0;
-    st[1] = 0;
-    return true;
-}
-
 // ---- items of slice s00d63fd0 begin (creature behavior-tree handlers) ----
 #define VT(o, off) ((*(void***)(o))[(off) / 4])
 #define FIELD(T, o, off) (*(T*)((char*)(o) + (off)))
@@ -1106,174 +1033,6 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   return 0;
 }
 
-struct BehaviorTypeQuery {
-  struct Tree {
-    uint8_t mPad000[0x600];
-    int* mpBehavior;
-  };
-  struct Creature {
-    uint8_t mPad000[0xb4c];
-    Tree* mpBehaviorTree;
-  };
-  uint8_t mPad000[0x28];
-  Creature* mpCreature;
-  int* GetBehavior() const {
-    // Keep each dependent load at its original evaluation boundary.
-    Creature* creature = mpCreature;
-    _ReadWriteBarrier();
-    Tree* tree = creature->mpBehaviorTree;
-    _ReadWriteBarrier();
-    return tree->mpBehavior;
-  }
-  bool IsType();
-};
-
-// @ 0x00d65850
-bool BehaviorTypeQuery::IsType()
-{
-  int* p = GetBehavior();
-  bool result = false;
-  if (p != 0)
-    result = p[2] == 0x060995fc;
-  return result;
-}
-
-// ---- items of slice s00d652a0 begin (0x00d65870) ----
-namespace port_00d65870 {
-struct Vector3_s00d65870 {
-    float x, y, z;
-    Vector3_s00d65870() {}
-    Vector3_s00d65870(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
-    Vector3_s00d65870 operator-(const Vector3_s00d65870& v) const { return Vector3_s00d65870(x - v.x, y - v.y, z - v.z); }
-    float LengthSquared() const { return x * x + y * y + z * z; }
-};
-struct Component {
-    virtual void Slot00() = 0;
-    virtual void Slot04() = 0;
-    virtual void Slot08() = 0;
-    virtual void Slot0c() = 0;
-    virtual void Slot10() = 0;
-    virtual void Slot14() = 0;
-    virtual void Slot18() = 0;
-    virtual void Slot1c() = 0;
-    virtual void Slot20() = 0;
-    virtual void Slot24() = 0;
-    virtual void Slot28() = 0;
-    virtual bool IsPassive() = 0;                                   // +0x2c
-};
-struct SpatialObject {
-    virtual void Slot00() = 0;
-    virtual void Slot04() = 0;
-    virtual void Slot08() = 0;
-    virtual void Slot0c() = 0;
-    virtual void Slot10() = 0;
-    virtual void Slot14() = 0;
-    virtual void Slot18() = 0;
-    virtual void Slot1c() = 0;
-    virtual void Slot20() = 0;
-    virtual void Slot24() = 0;
-    virtual void Slot28() = 0;
-    virtual const Vector3_s00d65870& GetPosition() = 0;              // +0x2c
-    virtual void Slot30() = 0;
-    virtual void Slot34() = 0;
-    virtual void Slot38() = 0;
-    virtual void Slot3c() = 0;
-    virtual void Slot40() = 0;
-    virtual void Slot44() = 0;
-    virtual void Slot48() = 0;
-    virtual void Slot4c() = 0;
-    virtual void Slot50() = 0;
-    virtual void Slot54() = 0;
-    virtual void Slot58() = 0;
-    virtual void Slot5c() = 0;
-    virtual void Slot60() = 0;
-    virtual void Slot64() = 0;
-    virtual void Slot68() = 0;
-    virtual void Slot6c() = 0;
-    virtual void Slot70() = 0;
-    virtual float GetRadius() = 0;                                  // +0x74
-    virtual void Slot78() = 0;
-    virtual void Slot7c() = 0;
-    virtual void Slot80() = 0;
-    virtual void Slot84() = 0;
-    virtual void Slot88() = 0;
-    virtual void Slot8c() = 0;
-    virtual void Slot90() = 0;
-    virtual void Slot94() = 0;
-    virtual void Slot98() = 0;
-    virtual void Slot9c() = 0;
-    virtual void Slota0() = 0;
-    virtual void Slota4() = 0;
-    virtual void Slota8() = 0;
-    virtual void Slotac() = 0;
-    virtual void Slotb0() = 0;
-    virtual void Slotb4() = 0;
-    virtual Component* Cast(unsigned nType) = 0;                    // +0xb8
-    virtual void Slotbc() = 0;
-    virtual void Slotc0() = 0;
-    virtual void Slotc4() = 0;
-    virtual void Slotc8() = 0;
-    virtual void Slotcc() = 0;
-    virtual void Slotd0() = 0;
-    virtual void Slotd4() = 0;
-    virtual void Slotd8() = 0;
-    virtual void Slotdc() = 0;
-    virtual void Slote0() = 0;
-    virtual void Slote4() = 0;
-    virtual void Slote8() = 0;
-    virtual void Slotec() = 0;
-    virtual void Slotf0() = 0;
-    virtual void Slotf4() = 0;
-    virtual bool IsMoving() = 0;                                    // +0xf8
-    char mPad04[0x71];
-    bool mbSolid;                       // +0x75
-};
-struct Creature {
-    char mPad00[0xc0];
-    char mSpatial[4];                   // +0xc0
-    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
-    void MoveTo(int nSpeed, const Vector3_s00d65870& vPosition);     // 0x00c1c1d0
-    void SetIdle(int n);                                            // 0x00c14750
-};
-struct PlanetModel {
-    Vector3_s00d65870 FindPosition(const Vector3_s00d65870& vPosition, float fMin, float fMax, float a, float b);  // 0x00b81780
-};
-PlanetModel* GetPlanetModel();                                      // 0x00b3d350
-float __cdecl GetAverageTime(int n, Creature* pCreature);           // 0x00d38a30
-extern float gfApproachDistance;                                    // 0x01582e94
-struct ApproachInfo {
-    int            mnData00[7];
-    float          mfTime;              // +0x1c
-    SpatialObject* mpTarget;            // +0x20
-};
-
-// @ 0x00d65870
-bool __cdecl UpdateApproach(ApproachInfo& info, Creature& creature)
-{
-    SpatialObject* const pTarget = info.mpTarget;
-    if (pTarget) {
-        Component* const pComponent = pTarget->Cast(0x17f243b);
-        const Vector3_s00d65870& vTarget = pTarget->GetPosition();
-        SpatialObject& spatial = creature.Spatial();
-        const Vector3_s00d65870& vPosition = spatial.GetPosition();
-        const Vector3_s00d65870 vDelta(vPosition.x - vTarget.x, vPosition.y - vTarget.y, vPosition.z - vTarget.z);
-        const float fDistance = vDelta.LengthSquared();
-        if (pComponent) {
-            if (pComponent->IsPassive() || !pTarget->mbSolid)
-                return true;
-        }
-        if (GetAverageTime(5, &creature) < info.mfTime && fDistance > gfApproachDistance * gfApproachDistance) {
-            creature.MoveTo(2, GetPlanetModel()->FindPosition(pTarget->GetPosition(), spatial.GetRadius(), spatial.GetRadius() + 2.0f, 1.0f, 2.0f));
-            if (!spatial.IsMoving())
-                creature.SetIdle(0);
-            return true;
-        }
-    }
-    return false;
-}
-}  // namespace port_00d65870
-// ---- items of slice s00d652a0 end ----
-
 // ---- items of slice s00d6ca30 begin ----
 struct cAvatar_s00d6ca30 {
     char pad[0xb5e];
@@ -1284,11 +1043,6 @@ struct cGameNounManager_s00d6ca30 {
 };
 cGameNounManager_s00d6ca30* SP_NounManager();   // 0x00b3d300
 
-struct cCreatureAI_s00d6cb80 {
-    char pad[0xb58];
-    unsigned mFlags;   // +0xb58
-    bool Bit4() const { return (mFlags >> 4) & 1; }
-};
 // ---- items of slice s00d6ca30 end ----
 
 // @ 0x00d6ca30
@@ -1297,42 +1051,6 @@ float FUN_00d6ca30()
     cAvatar_s00d6ca30* a = SP_NounManager()->GetAvatar();
     if (a && !a->mbBusy) return 1.0f;
     return 0.0f;
-}
-
-// @ 0x00d6cb80
-float FUN_00d6cb80(cCreatureAI_s00d6cb80* c)
-{
-    cAvatar_s00d6ca30* a = SP_NounManager()->GetAvatar();
-    if (a && !a->mbBusy) { int b = c->Bit4(); return (float)b; }
-    return 0.0f;
-}
-
-// ---- items of slice s00d6cc00 begin ----
-struct il2c_vc0_s00d6cc00 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32();
-    virtual void s33(int, int, int);
-};
-struct C_00c17350 { int FUN_00c17350(unsigned int, unsigned int); };
-// ---- items of slice s00d6cc00 end ----
-
-// @ 0x00d6cc00
-extern "C" void __cdecl FUN_00d6cc00(int a4)
-{
-    int t1001;
-    int t1004;
-    int t1008;
-    t1001 = (int)((int)(a4));
-    t1004 = (int)(t1001);
-    ((il2c_vc0_s00d6cc00*)(t1004))->s33((int)((int)0), (int)((int)0), (int)((int)0));
-    t1008 = (int)(t1001);
-    ((C_00c17350*)(t1008))->FUN_00c17350((unsigned int)((int)(-1878663151)), (unsigned int)((int)0));
-    return;
 }
 
 // @ 0x00d6dcc0
@@ -1466,26 +1184,6 @@ bool FUN_00d6dcf0(cNode_s00d6dd30* node, cCreature_s00d6dd30* c)
     return false;
 }
 
-// @ 0x00d6dd30
-bool FUN_00d6dd30(cCreature_s00d6dd30* c)
-{
-    cNode_s00d6dd30* node = FUN_00bc9b00()->FindNode(0x053031f1, (void*)FUN_00d6dcf0, c);
-    if (node == 0) {
-        node = FUN_00bc9b00()->Insert(0x053031f1, 2, 0x018eb45e, "PlayFight");
-        node->m1a4 = 0;
-        node->m1a8 = 5.0f;
-        node->mpOwner = 0;
-        node->m1b0 = 0;
-        node->m1b4 = 0;
-    } else {
-        if (node->AtBegin() == false)
-            node->mpOwner = c;
-        else
-            return false;
-    }
-    c->mpOrders->Attach(node, c, 0, 0);
-    return true;
-}
 // ---- items of slice s00d6dc40 end ----
 
 // @ 0x00d6f590

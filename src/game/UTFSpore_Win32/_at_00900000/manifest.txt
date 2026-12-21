@@ -1,20 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901df0@XmlTextReader@XML@EA@@QAE_NXZ  00901df0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901e40@XmlTextReader@XML@EA@@QAE_NXZ  00901e40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _XML_SetUserData  009032e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _XML_SetElementHandler  00903300  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _XML_SetCharacterDataHandler  00903320  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00903330@@YAXPADH@Z  00903330  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_00903340  00903340  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_00903350  00903350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_00903370  00903370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00903390@@YAXPAUObj_s0090_3390@@HH@Z  00903390  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_009033d0@@YAHPADH@Z  009033d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlGetParsingStatus@@YAXPADPAH@Z  009035d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlGetByteIndex@@YAHPAD@Z  009035f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlFlushTailA@@YAHPAD@Z  00903610  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlFlushTailB@@YAHPAD@Z  00903660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlSetParsingState@@YAHPADD@Z  00903550  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?XmlPrologStateInit@@YAXPAUprolog_state@@@Z  0090c8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?utf8_isName2@@YAHPBUencoding@@PBD@Z  0090c8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?utf8_isName3@@YAHPBUencoding@@PBD@Z  0090c930  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -28,18 +14,7 @@
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetTokenCount@XmlReader@@QAEHXZ  009006a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetEntryA@XmlReader@@QAEHH@Z  009006c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetEntryB@XmlReader@@QAEHH@Z  009006f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?InitAllocator@XmlReader@@QAEDPAVIStream@IO@EA@@PBG@Z  00900a30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?InitParser@XmlTextReader@@QAEDXZ  00901220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901440@XmlTextReader@XML@EA@@QAEXHH@Z  00901440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901480@XmlTextReader@XML@EA@@QAEXHHH@Z  00901480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?doctype5@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090aff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_0090b400  0090b400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?entity4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090b900  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?attlist6@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bb20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?entity1@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?entity2@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090be40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_0090c1a0  0090c1a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?condSect0@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?doctype4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c480  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  _FUN_0090c6b0  0090c6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?prolog0@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

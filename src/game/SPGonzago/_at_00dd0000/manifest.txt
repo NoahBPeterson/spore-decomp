@@ -23,7 +23,6 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  _FUN_00dd0dc0  00dd0dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?CollectTerrainKeys@AssetDiscovery_Data@@QAE_NPAUeastl_u32vec@@@Z  00dd1070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?SetKeyAgain@SomeObj@@QAEXI@Z  00dd1240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?SetState@cStateHolder@@QAEXHI@Z  00dd1990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd1c50@SP@@YAXII@Z  00dd1c50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd9750@Swarm@@QAEXPAUBoid@@@Z  00dd9750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd97a0@Swarm@@QAE_NPAUBoid@@H@Z  00dd97a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -34,13 +33,6 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda380@Swarm@@QAEHXZ  00dda380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda920@ObjA@@QAEPAV1@XZ  00dda920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda9a0@ObjA@@QAEXXZ  00dda9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?Key@CamCtl@@QAEDIH@Z  00dde400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?CamCtl_ResetPitch@@YGDHH@Z  00dde4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?Set2@CamCtl@@QAEDHMMH@Z  00dde4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?Reset2@CamCtl@@QAEDHHHH@Z  00dde4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?CamCtl_SetGlobals@@YGDMMH@Z  00dde510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?Zoom@CamCtl@@QAEDHHHH@Z  00dde540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?CamCtl_Tick@@YGXHH@Z  00dde860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?ResetDefaults@cInterfaceState@@QAE_NH@Z  00ddfaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddc8d0@@YAXXZ  00ddc8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  _GalaxyStarLinks  00dd9190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

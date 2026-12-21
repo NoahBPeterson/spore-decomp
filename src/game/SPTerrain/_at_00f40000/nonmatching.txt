@@ -32,9 +32,6 @@
 00f46020  851  scenario action-table compare/sync: complete; usercall callee, branch layout differs; difftest WEAK after fix (return type was int returning 0, original returns void; 7% cov)
 00f46450  180  other: W4 12-16: retail calls FUN_00f42a50 with LTCG register args (eax=param, esi=&b), which plain cl cannot emit. That also shapes the regs: b's address stays in esi, and the fail path returns esi=-1 set before the size test. The size checks are inline vector size() calls (dead add eax,0x2bf4 / add eax,0x23c), worth redoing if LTCG calls become expressible
 00f46630  443  SP::cEditor activate handler (verb-icon tray over 4 image resources); complete (ours 612B, orig 607B) but register/scheduling shapes differ; equiv WEAK (400 valid inputs, 9.7% coverage, no mismatch)
-00f46dd0  0  other: moved from match/slices/s00f46560/s00f46560.cpp
-00f46eb0  342  SP::cScreen::SetFrame; complete (ours 375B, orig 386B) but the per-frame loop / register allocation differs; equiv WEAK (113 valid inputs, 15.6% coverage, no mismatch)
-00f47170  181  /O2 /MD /Gy /EHsc /TP  cScreen::Refresh; complete (ours 514B, orig 523B) register/scheduling shapes differ; equiv UNSUPPORTED (0/400 valid, original faults on every generated input)
 00f4f630  0  other: moved from match/slices/s00f4ef20/s00f4ef20.cpp
 00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form
 00f4faa0  0  other: moved from match/slices/s00f4ef20/s00f4ef20.cpp
@@ -42,4 +39,3 @@
 00f445c0  0  migrate: byte-exact in match/slices/s00f43a10/s00f43a10.cpp, not yet in src/game (PickAction body moved but byte-exact layout of the panel/map helpers differs)
 00f4fe50  160  schedule: complete; every matrix/flag store reproduced but cl schedules the mQ multiplies ahead of the 16 integer stores while retail defers them; equiv PASS 400/400 (50/50 insns)
 00f4ff00  0  equivalent in slice s00f4fe50: SetRow stores replicated rows and the derived mQ/mS vectors; moved here with the hand-written slice body
-00f4bcb0 515 ApplyGlobalBrush: 0x104 frame (localVary + rotation temps + cBrushTextureInfo + cBrushHeightInfo) and RandomRange x87 arg setup; register schedule differs; equiv FAIL: 5/5 valid inputs mismatched, first: memory .data @01601760 (orig 0 vs ours 530faf20); only 5/400 inputs survive the harness's pointer validation flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

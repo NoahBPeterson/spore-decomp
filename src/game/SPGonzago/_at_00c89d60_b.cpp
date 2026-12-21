@@ -107,14 +107,7 @@ static void InitXform(SpatialXform* xf)
     FUN_0041cb40(&xf->mMatrix, 0, (const void*)0x016952d0);
 }
 
-// @ 0x00c8a020  find effect by id, set +0x14
-void __fastcall F8a020(Spatial* s, int, int id, float val);
-
-// @ 0x00c8a110  find effect by id, set byte +0x10
-
 typedef void (__thiscall* RefReleaseFn)(void* self, void* holder, unsigned char del);
-
-// @ 0x00c8a4a0  SP::cSpatialObject::GetWorldExtents
 
 // @ 0x00c8a890
 static inline void ReleaseRef38(void** ref)
@@ -135,6 +128,3 @@ extern "C" EffectElem* __fastcall EraseEffect(EffectVector* v, int, EffectElem* 
     v->vecEnd -= last - first;
     return first;
 }
-
-// @ 0x00c8a910  eastl::vector<tEffectInfo>::insert
-void __fastcall F8a910(EffectVector* v, int, EffectElem* pos, EffectElem* value);

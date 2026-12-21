@@ -114,6 +114,79 @@ void __cdecl cDropShadowDescriptor_SetQuality(int quality, int index)
     g_sQuality[index] = quality;
 }
 
+// declarations the two GlyphVec methods below need (same as in _at_00960000.cpp)
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" void* FUN_00c033a0(void* a, void* b, void* c);        // 0xc033a0 uninitialized_copy-ish
+extern "C" char kEastlAllocFile[];   // 0x13ebb38 EASTL allocator
+extern "C" void  FUN_00898550(void* a, unsigned n, void* v);     // uninitialized_fill_n
+extern "C" void  FUN_00c04920(void* sret, void* a, void* b, void* c, void* d); // uninitialized_copy
+extern "C" void  FUN_00898520(void* a, void* b, void* v);        // fill
+extern "C" void  FUN_00898f90(void* a, void* b, void* c);        // copy_backward
+
+// @ 0x0096e540
+void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
+{
+    int begin = (int)v[0];
+    int end   = (int)v[1];
+    unsigned room = (unsigned)(((int)v[2] - end) >> 5);   // free capacity
+    void* it;                                            // iterator result of uninitialized_copy
+    if (n <= room) {
+        if (n > 0) {
+            unsigned before = (unsigned)((end - (int)pos) >> 5);
+            GlyphLayoutInfo tmp;
+            for (int i = 0; i < 8; i++)
+                ((unsigned*)&tmp)[i] = ((unsigned*)val)[i];
+            if (n < before) {
+                unsigned bytes = n * 0x20;
+                unsigned char* mid = (unsigned char*)(end - bytes);
+                FUN_00c04920(&it, mid, (void*)end, (void*)end, pos);
+                v[1] = (unsigned)(v[1] + bytes);
+                FUN_00898f90(pos, mid, (void*)end);
+                FUN_00898520(pos, (void*)(bytes + (unsigned)pos), &tmp);
+            } else {
+                unsigned extra = n - before;
+                FUN_00898550((void*)end, extra, &tmp);
+                v[1] = (unsigned)(end + extra * 0x20);
+                FUN_00c04920(&it, pos, (void*)end, (void*)v[1], pos);
+                v[1] = (unsigned)(v[1] + before * 0x20);
+                FUN_00898520(pos, (void*)end, &tmp);
+            }
+        }
+    } else {
+        unsigned cnt = (unsigned)((end - begin) >> 5);
+        unsigned cap = cnt * 2;
+        if (cnt == 0) cap = 1;
+        unsigned want = cnt + n;
+        if (cap > want) want = cap;
+        unsigned char* nb;
+        if (want == 0)
+            nb = 0;
+        else
+            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+        unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
+        FUN_00898550(mid, n, val);
+        unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);
+        if (v[0] != 0 && *(int*)((char*)v[0] - 4) != 0)
+            operator delete[]((void*)v[0]);
+        v[0] = (unsigned)nb;
+        v[1] = (unsigned)tail;
+        v[2] = (unsigned)(nb + want * 0x20);
+    }
+}
+
+// @ 0x0096e6d0
+void GlyphVec::resize(unsigned n)
+{
+    if (n > size()) {
+        GlyphLayoutInfo tmp;
+        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
+        insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
+        return;
+    }
+    FUN_00899420((void*)((unsigned)v[0] + n * 0x20), (void*)v[1]);
+}
+
 // @ 0x0096e740
 void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsigned color, short flag, unsigned char mode)
 {

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "EA/AutoRefCount.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/RefCountTemplate.h"
@@ -975,6 +976,115 @@ cIVisualEffect** VectorAutoRef::erase(cIVisualEffect** first, cIVisualEffect** l
     mpEnd -= (last - first);
     return first;
 }
+
+// Declarations for the two vector-map instantiations below (from slice s00532f80).
+// These stand-ins are local to this object file; the canonical eastl headers in the
+// includes above have different names, so no header class is redefined here.
+typedef int ptrdiff_t;
+struct Pair8 { uint32_t a, b; };
+Pair8* LowerBoundPair(Pair8*, Pair8*, const Pair8*);   // @ 0x5701b0
+namespace eastl {
+template<typename T1, typename T2> struct pair_s0053_2f80 {
+    T1 first;
+    T2 second;
+    pair_s0053_2f80(const T1& x, const T2& y) : first(x), second(y) {}
+};
+}
+namespace eastl {
+template<typename T> struct less_s0053_2f80 {
+    bool operator()(const T& a, const T& b) const { return a < b; }
+};
+}
+namespace eastl {
+class allocator_s0053_2f80 { public:
+    uint32_t mFlags;
+};
+}
+namespace eastl {
+class fixed_vector_allocator_s005335b0 { public:
+    allocator_s0053_2f80 mOverflowAllocator;
+    void* mpPoolBegin;
+};
+}
+namespace eastl {
+template<typename T> class fixed_vector_s0053_2f80 { public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    fixed_vector_allocator_s005335b0 mAllocator;
+    uint32_t mBuffer[0x44 / 4];
+
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+    T* insert(T* position, const T& value);
+    void DoInsertValue(T* position, const T& value);   // defined in _at_00530000.cpp (0x00533960)
+};
+}
+namespace eastl {
+// Renamed from lower_bound: the real eastl::lower_bound comes in with the headers.
+template<typename It, typename T, typename Compare>
+It lower_bound_s005335b0(It first, It last, const T& value, Compare compare)
+{
+    typedef Pair8* P8Ptr;
+    typedef const Pair8* CP8Ptr;
+    typedef It Iter;
+    return Iter(LowerBoundPair(P8Ptr(first), P8Ptr(last), CP8Ptr(&value)));
+}
+}
+// The source file this instantiation came from used a plain inline scratch helper.
+template<int N> inline void ScratchSlots_s005335b0() { uint32_t s[N]; }
+
+namespace eastl {
+template<typename T>
+T* fixed_vector_s0053_2f80<T>::insert(T* position, const T& value)
+{
+    const ptrdiff_t n = position - mpBegin;
+    if ((position != mpEnd) || (mpEnd == mpCapacity))
+        DoInsertValue(position, value);
+    else
+        ::new(mpEnd++) T(value);
+    return mpBegin + n;
+}
+}
+namespace eastl {
+template<typename Key, typename T, typename Compare = less_s0053_2f80<Key> >
+class vector_map_s0053_2f80 : public fixed_vector_s0053_2f80<pair_s0053_2f80<Key, T> > { public:
+    typedef fixed_vector_s0053_2f80<pair_s0053_2f80<Key, T> > base_type;
+    typedef pair_s0053_2f80<Key, T> value_type;
+    typedef value_type* iterator;
+    struct value_compare {
+        bool operator()(const value_type& a, const value_type& b) const { return a.first < b.first; }
+        bool operator()(const Key& a, const value_type& b) const { return a < b.first; }
+    };
+    value_compare mValueCompare;    // +0x58
+
+    vector_map_s0053_2f80() { ScratchSlots_s005335b0<4>(); }
+    iterator insert(iterator position, const value_type& value);
+};
+}
+namespace eastl {
+template<typename Key, typename T, typename Compare>
+typename vector_map_s0053_2f80<Key, T, Compare>::iterator
+vector_map_s0053_2f80<Key, T, Compare>::insert(iterator position, const value_type& value)
+{
+    iterator itLB;
+    if ((position != this->end()) && mValueCompare(value, *position))
+        itLB = lower_bound_s005335b0(this->begin(), position, value, mValueCompare);
+    else
+        itLB = lower_bound_s005335b0(position, this->end(), value, mValueCompare);
+    if ((itLB == this->end()) || mValueCompare(value, *itLB))
+        itLB = base_type::insert(itLB, value);
+    ScratchSlots_s005335b0<3>();
+    return itLB;
+}
+}
+typedef eastl::pair_s0053_2f80<uint32_t, float> WeightPair_s005335b0;
+typedef eastl::vector_map_s0053_2f80<uint32_t, float> WeightMap_s005335b0;
+
+// @ 0x005335b0
+template WeightMap_s005335b0::iterator WeightMap_s005335b0::insert(iterator, const value_type&);
+// @ 0x00533740
+template WeightPair_s005335b0* eastl::fixed_vector_s0053_2f80<WeightPair_s005335b0>::insert(WeightPair_s005335b0*, const WeightPair_s005335b0&);
 
 // @ 0x00533680
 template void eastl::sort(WeightPair*, WeightPair*, WeightCompare);

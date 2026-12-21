@@ -3736,6 +3736,155 @@ float* PathCurve::Walk(float* out, float t)
   return out;
 }
 
+// ---- items moved from SPEditors/_at_005d0000.cpp -----------------------------
+// Flat 0x14-byte curve endpoint record iterated by CopyE20Range. PathIntersection in
+// the shipping build; the fields are only reached through the pointers.
+struct E20 {
+  int a;
+  int b;
+  float c;
+  float d;
+  int e;
+  E20() {}
+  E20(const E20& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e) {}
+};
+// A straight 2D curve segment (two endpoints plus a sweep angle) with param/arc evaluation.
+struct Curve2D {
+  char pad04[4];
+  float x0;    // +0x4
+  float y0;    // +0x8
+  float x1;    // +0xc
+  float y1;    // +0x10
+  float angle; // +0x14
+  void Lerp(float* out, float t);  // 005d5200
+  void Arc(float* out, float t);   // 005d5160
+};
+// A circle (centre and radius) with a two-circle intersection test.
+struct CircXY {
+  float x, y, r;
+  int Intersect(const CircXY* b, float* out);
+};
+// 20-byte record the retail copy helper at 0x00c50ad0 walks (same shape as PathIntersection).
+struct Rec20 { unsigned int a, b, c, d, e; };
+// SPMissionExplore.cpp defines this function with C linkage; spell it identically here so
+// the call resolves to the same unmangled symbol instead of a C++-mangled template name.
+extern "C" Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd) throw(...);  // 0x00c50ad0
+
+namespace eastl {
+template <typename T>
+T* uninitialized_copy_ptr(T* first, T* last, T* result);  // 0x005d5120
+
+template <typename T>
+class sp_vector {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  T* DoAllocate(unsigned int n) {
+    return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
+                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFWin", 0xd1)
+             : 0;
+  }
+  void DoFree(T* p) {
+    if (p && ((int*)p)[-1] != 0)
+      operator delete[](p);
+  }
+  void DoInsertValue(T* position, const T& value);
+  void push_back(const T& value);
+};
+}
+
+// @ 0x005d5120
+E20* CopyE20Range(E20* first, E20* last, E20* dest)
+{
+  for (; first != last; ++first, ++dest)
+    if (dest) new ((void*)dest) E20(*first);
+  return dest;
+}
+
+// @ 0x005d5160
+void Curve2D::Arc(float* out, float t)
+{
+  struct Vec2 {
+    float x, y;
+    __forceinline Vec2 operator+(const Vec2& o) const { Vec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+    __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
+  };
+  const Vec2& c0 = *(const Vec2*)&x0;
+  const Vec2& c1 = *(const Vec2*)&x1;
+  float a = -(angle * t);
+  Vec2 d = c1 - c0;
+  float c;
+  *(volatile float*)&c = cosf(a);
+  float s = sinf(a);
+  Vec2 rot;
+  rot.x = d.x * c - d.y * s;
+  rot.y = d.x * s + d.y * c;
+  ((Vec2*)out)->Set(c0 + rot);
+}
+
+// @ 0x005d51e0
+// Length of the segment from (f[1], f[2]) to (f[3], f[4]) in a flat 0x14-byte endpoint record.
+// The accumulator is kept in two steps (dx*dx, then + dy*dy) to match the retail x87 schedule.
+float __fastcall SegmentLength(void* p)
+{
+  float* f = (float*)p;
+  float dx = f[3] - f[1];
+  float dy = f[4] - f[2];
+  float lenSq = dx * dx;
+  lenSq = lenSq + dy * dy;
+  return sqrtf(lenSq);
+}
+
+// @ 0x005d5200
+void Curve2D::Lerp(float* out, float t)
+{
+  float dx = (x1 - x0) * t;
+  float dy = (y1 - y0) * t;
+  float* __restrict p = *(float* volatile*)&out;
+  _ReadWriteBarrier();
+  p[0] = x0 + dx;
+  p[1] = y0 + dy;
+}
+
+// @ 0x005d5250
+int CircXY::Intersect(const CircXY* b, float* out)
+{
+  struct Vec2 {
+    float x, y;
+    __forceinline Vec2 operator+(const Vec2& o) const { Vec2 r; r.x = x + o.x; r.y = y + o.y; return r; }
+    __forceinline Vec2 operator-(const Vec2& o) const { Vec2 r; r.x = x - o.x; r.y = y - o.y; return r; }
+    __forceinline Vec2 operator*(float s) const { Vec2 r; r.x = x * s; r.y = y * s; return r; }
+    __forceinline Vec2 operator/(float s) const { Vec2 r; r.x = x / s; r.y = y / s; return r; }
+    __forceinline float LengthSq() const { float s = y * y; s += x * x; return s; }
+    static __forceinline float Sqr(const float& v) { return v * v; }
+    __forceinline void Set(const Vec2& o) { x = o.x; y = o.y; }
+  };
+  const Vec2& c0 = *(const Vec2*)&x;
+  const Vec2& c1 = *(const Vec2*)&b->x;
+  Vec2 d = c1 - c0;
+  float dist2 = d.LengthSq();
+  float dist = sqrtf(dist2);
+  if (dist > r + b->r) return 0;
+  if (fabsf(b->r - r) > dist) return 0;
+  float a = (Vec2::Sqr(r) - Vec2::Sqr(b->r) + dist2) / (dist * 2.0f);
+  float h = (float)sqrt((double)r * (double)r - (double)a * (double)a);
+  Vec2 p2 = c0 + (d * a) / dist;
+  if (h < 1.5258789e-05f) {
+    *(Vec2*)out = p2;
+    return 1;
+  }
+  Vec2 perp; perp.x = d.y; perp.y = -d.x;
+  Vec2 rvec = (perp * h) / dist;
+  Vec2* pOut = (Vec2*)out;
+  pOut[0].Set(p2 + rvec);
+  pOut[1].Set(p2 - rvec);
+  return 2;
+}
+
 // @ 0x005d53e0
 float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, PathIntersection** result)
 {
@@ -3835,6 +3984,48 @@ cPathShape::cPathShape(int type, const void* desc)
   mCircle.mCenter.y = position.z;
   mCircle.mRadius = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)desc);
 }
+
+// @ 0x005d5830
+namespace eastl {
+template <typename T> void sp_vector<T>::DoInsertValue(T* position, const T& value)
+{
+  if (mpEnd != mpCapacity) {
+    const T* pValue = &value;
+    if ((pValue >= position) && (pValue < mpEnd))
+      ++pValue;
+    ::new (mpEnd) T(*(mpEnd - 1));
+    FUN_00c50ad0((Rec20*)position, (Rec20*)(mpEnd - 1), (Rec20*)mpEnd);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
+    T* const pNewData = DoAllocate(nNewSize);
+    T* pBegin = mpBegin;
+    T* pNewEnd = uninitialized_copy_ptr(pBegin, position, pNewData);
+    ::new (pNewEnd) T(value);
+    T* pEnd = mpEnd;
+    pNewEnd = uninitialized_copy_ptr(position, pEnd, ++pNewEnd);
+    DoFree(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+}
+}  // namespace eastl
+
+// @ 0x005d5970
+namespace eastl {
+template <typename T> void sp_vector<T>::push_back(const T& value)
+{
+  if (mpEnd < mpCapacity)
+    ::new (mpEnd++) T(value);
+  else
+    DoInsertValue(mpEnd, value);
+}
+
+template class sp_vector<PathIntersection>;
+}  // namespace eastl
 
 // @ 0x005d59c0
 cPathSegmentList::~cPathSegmentList()

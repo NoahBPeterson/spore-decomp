@@ -19,6 +19,7 @@ extern "C" char g_1601760[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "SP/SpeciesTuningStandIns.h"
+#include <intrin.h>
 struct ListEntry;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -1674,6 +1675,175 @@ int FUN_00d655d0(int* self, void* target, uint32_t arg3, uint32_t arg4)
   }
   return 0;
 }
+
+// ---- items of slice s00d65850 begin ----
+struct BehaviorTypeQuery {
+  struct Tree {
+    uint8_t mPad000[0x600];
+    int* mpBehavior;
+  };
+  struct Creature {
+    uint8_t mPad000[0xb4c];
+    Tree* mpBehaviorTree;
+  };
+  uint8_t mPad000[0x28];
+  Creature* mpCreature;
+  int* GetBehavior() const {
+    // Keep each dependent load at its original evaluation boundary.
+    Creature* creature = mpCreature;
+    _ReadWriteBarrier();
+    Tree* tree = creature->mpBehaviorTree;
+    _ReadWriteBarrier();
+    return tree->mpBehavior;
+  }
+  bool IsType();
+};
+
+// @ 0x00d65850
+bool BehaviorTypeQuery::IsType()
+{
+  int* p = GetBehavior();
+  bool result = false;
+  if (p != 0)
+    result = p[2] == 0x060995fc;
+  return result;
+}
+
+// ---- items of slice s00d652a0 begin (0x00d65870) ----
+namespace port_00d65870 {
+struct Vector3_s00d65870 {
+    float x, y, z;
+    Vector3_s00d65870() {}
+    Vector3_s00d65870(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3_s00d65870 operator-(const Vector3_s00d65870& v) const { return Vector3_s00d65870(x - v.x, y - v.y, z - v.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct Component {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool IsPassive() = 0;                                   // +0x2c
+};
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3_s00d65870& GetPosition() = 0;              // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual float GetRadius() = 0;                                  // +0x74
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual Component* Cast(unsigned nType) = 0;                    // +0xb8
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Slote4() = 0;
+    virtual void Slote8() = 0;
+    virtual void Slotec() = 0;
+    virtual void Slotf0() = 0;
+    virtual void Slotf4() = 0;
+    virtual bool IsMoving() = 0;                                    // +0xf8
+    char mPad04[0x71];
+    bool mbSolid;                       // +0x75
+};
+struct Creature {
+    char mPad00[0xc0];
+    char mSpatial[4];                   // +0xc0
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    void MoveTo(int nSpeed, const Vector3_s00d65870& vPosition);     // 0x00c1c1d0
+    void SetIdle(int n);                                            // 0x00c14750
+};
+struct PlanetModel {
+    Vector3_s00d65870 FindPosition(const Vector3_s00d65870& vPosition, float fMin, float fMax, float a, float b);  // 0x00b81780
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+float __cdecl GetAverageTime(int n, Creature* pCreature);           // 0x00d38a30
+extern float gfApproachDistance;                                    // 0x01582e94
+struct ApproachInfo {
+    int            mnData00[7];
+    float          mfTime;              // +0x1c
+    SpatialObject* mpTarget;            // +0x20
+};
+
+// @ 0x00d65870
+bool __cdecl UpdateApproach(ApproachInfo& info, Creature& creature)
+{
+    SpatialObject* const pTarget = info.mpTarget;
+    if (pTarget) {
+        Component* const pComponent = pTarget->Cast(0x17f243b);
+        const Vector3_s00d65870& vTarget = pTarget->GetPosition();
+        SpatialObject& spatial = creature.Spatial();
+        const Vector3_s00d65870& vPosition = spatial.GetPosition();
+        const Vector3_s00d65870 vDelta(vPosition.x - vTarget.x, vPosition.y - vTarget.y, vPosition.z - vTarget.z);
+        const float fDistance = vDelta.LengthSquared();
+        if (pComponent) {
+            if (pComponent->IsPassive() || !pTarget->mbSolid)
+                return true;
+        }
+        if (GetAverageTime(5, &creature) < info.mfTime && fDistance > gfApproachDistance * gfApproachDistance) {
+            creature.MoveTo(2, GetPlanetModel()->FindPosition(pTarget->GetPosition(), spatial.GetRadius(), spatial.GetRadius() + 2.0f, 1.0f, 2.0f));
+            if (!spatial.IsMoving())
+                creature.SetIdle(0);
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace port_00d65870
+// ---- items of slice s00d652a0 end ----
 
 // @ 0x00d659e0
 uint32_t FUN_00d659e0(int self, void* creature, uint8_t flags, void* combatant, int* param5)

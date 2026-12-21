@@ -786,6 +786,7 @@ struct PlayModeCreature : RefCountObj {
   unsigned mCreatureID;          // +0x1c
   char pad20[0x3c - 0x20];
   PathVec mPathList;             // +0x3c
+  void BlockOthers();                            // 0x62ca80
   void AddPathTarget(PathT* p, bool replace);   // 0x0062ce00
 };
 PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x0062cb20
@@ -2304,6 +2305,28 @@ extern "C" void __fastcall FUN_0062c910(char* self, int edx_unused)
         return;
     }
     return;
+}
+
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;  // 0x0062ca80 slice typedef
+struct cSPCasual_Path_s0062_ca80 { void BlockCircle(float x, float y, float radius, bool blocked); };  // BlockCircle 0x62dce0
+struct PtrVec_s0062_ca80 { char** mpBegin; char** mpEnd; };
+struct Placed_s0062_ca80 { char pad[0xc]; RwVector3 mPos; };
+
+// @ 0x0062ca80
+void PlayModeCreature::BlockOthers()
+{
+  char* s = (char*)this;
+  PtrVec_s0062_ca80& v = *(PtrVec_s0062_ca80*)(*(char**)(s + 0x14) + 0x7c);
+  unsigned n = (unsigned)(v.mpEnd - v.mpBegin);
+  if (n == 1) return;
+  for (unsigned i = 0; i < n; ++i) {
+    char* c = (*(PtrVec_s0062_ca80*)(*(char**)(s + 0x14) + 0x7c)).mpBegin[i];
+    if (c == s) continue;
+    Placed_s0062_ca80* e = *(Placed_s0062_ca80**)(*(char**)(c + 8) + 0x180);
+    RwVector3 pos = e->mPos;
+    float r = *(float*)(c + 0x20) + *(float*)(s + 0x20);
+    ((cSPCasual_Path_s0062_ca80*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
+  }
 }
 
 // @ 0x0062cb20

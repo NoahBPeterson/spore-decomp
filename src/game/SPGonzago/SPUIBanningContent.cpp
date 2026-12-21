@@ -887,6 +887,28 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
 }
 }  // namespace SP
 
+struct IQueryable;
+struct cStateHolder
+{
+    uint8_t mPad_000[0x24];                                     // +0x00
+    IQueryable* mpQueryable;                                    // +0x24
+    uint32_t mStateId;                                          // +0x28
+    uint8_t mFlag;                                              // +0x2c
+
+    void SetState(int, uint32_t id);                            // 0x00dd1990
+    void ReleaseQueryable(IQueryable* p);                       // 0x00dd1910
+};
+
+// @ 0x00dd1990
+void cStateHolder::SetState(int, uint32_t id)
+{
+    IQueryable* p = mpQueryable;
+    mStateId = id;
+    if (p && id == 0x5107b1a)
+        ReleaseQueryable(p);
+    mFlag = 0;
+}
+
 namespace SP {
 extern WString  sBanName;                            // 0x016a00bc, lazily constructed
 uint32_t sBanNameInit = 0;                        // 0x016a00cc
@@ -1168,6 +1190,52 @@ extern "C" bool __cdecl FUN_00e09ad0(cGameObject* obj) throw(...)
 {
     cStaticOwner* owner = FUN_00e09910(obj);
     return owner->mField00 != 0;
+}
+
+// declarations used by FUN_00e09b10 (kept identical to the slice it came from)
+extern wchar_t gEmptyString16[];                             // 0x01667bac eastl::gEmptyString16
+struct cNameProvider {                                        // queried with 0xe9cb8ba
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
+    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
+    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
+    virtual void* v29();                                      // +0x74
+};
+struct WString;                                               // eastl::basic_string<wchar_t>
+struct WString {                                              // eastl::basic_string<wchar_t>
+    wchar_t* mBegin;                                          // +0x00
+    wchar_t* mEnd;                                            // +0x04
+    wchar_t* mCapacity;                                       // +0x08
+    WString() : mBegin(gEmptyString16), mEnd(gEmptyString16), mCapacity(gEmptyString16 + 1) {}
+    ~WString();
+};
+
+// @ 0x00e09b10
+const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
+{
+    if (obj != 0) {
+        void* creature = obj->v3(0xce9f6639);
+        if (creature != 0) {
+            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
+            if (profile != 0) {
+                static WString s_Name;
+                ((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&s_Name)));
+                return s_Name.mBegin;
+            }
+        }
+        void* plain = obj->v3(0xe9cb8ba);
+        if (plain != 0) {
+            return (const wchar_t*)((cNameProvider*)plain)->v29();
+        }
+        void* third = obj->v3(0x137e8e0);
+        if (third != 0) {
+            return *(const wchar_t**)((char*)third + 0xcc8);
+        }
+        void* fourth = obj->v3(0xb033b403);
+        if (fourth != 0) {
+            return *(const wchar_t**)((char*)fourth + 0x7e0);
+        }
+    }
+    return 0;
 }
 
 // @ 0x00e09bf0

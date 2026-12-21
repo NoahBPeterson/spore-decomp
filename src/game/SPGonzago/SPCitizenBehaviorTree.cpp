@@ -53,6 +53,7 @@ namespace Random {
 class RandomLinearCongruential_s00d9_0640 {
 public:
     uint32_t RandomUint32Uniform(uint32_t limit);       // 0x00a68fb0
+    double   RandomDoubleUniform();                     // 0x009360d0
 };
 }
 }
@@ -1268,6 +1269,119 @@ void FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640* p, BehaviorStateOut* pOut)
 }
 }  // namespace SP
 
+// ---- items moved from _at_00d90000.cpp (slice s00d90640) ----
+struct StimulusSlot { uint32_t mId; void* mpTarget; };
+class cGameObject {
+public:
+    PVN(0) PVN(1) PVN(2)
+    virtual void* GetChild0c();                         // +0x0c
+    PVN(4) PVN(5) PVN(6) PVN(7)
+    virtual int   GetType20();                          // +0x20
+    PVN(9) PVN(10) PVN(11) PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) PVN(18)
+    virtual int   GetIdentity4c();                      // +0x4c
+    PVN(20) PVN(21) PVN(22) PVN(23) PVN(24) PVN(25)
+    virtual void* GetModel68();                         // +0x68
+    uint8_t mPad04[0x30];                               // +0x04 .. +0x33
+    cLocomotiveObject_s00d9_0640 mLoco34;                          // +0x34 (size 0x60)
+    uint8_t mPad94[0x508 - 0x94];                       // +0x94 .. +0x507
+    uint8_t mStimulus508;                               // +0x508 (target registered as a stimulus)
+};
+int  FUN_00d99a10(int v);                               // 0x00d99a10
+int* FUN_00d998f0(int v);                               // 0x00d998f0
+
+// @ 0x00d90b20
+namespace SP {
+bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* a5, BehaviorStateOut* pOut)
+{
+    pOut->mf04 = 0.0f;
+    pOut->mf0C = 10.0f;
+    pOut->mf14 = 1.5f;
+    pOut->m00 = 0;
+    pOut->m08 = 0;
+    pOut->m10 = 0;
+    pOut->m18 = 0;
+    if (p->mf5E0 <= 1.5258789e-05f) {
+        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        void** vtable = *(void***)p;
+        _ReadWriteBarrier();
+        ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
+        pOut->mf0C = 10.0f;
+        pOut->mf14 = 1.5f;
+        pOut->m18 = 0;
+    }
+    return true;
+}
+}  // namespace SP
+
+// @ 0x00d90bb0
+namespace SP {
+float FUN_00d90bb0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* pStimuli, char* pOut)
+{
+    int a = p->mpB4C->mStimuli.Play(0, 0x80);
+    int v = FUN_00d99a10(a);
+    if (v != 0) {
+        cGameObject* pObj = (cGameObject*)FUN_00d998f0(v);
+        if (pObj != 0) {
+            cGameObject* pChild = (cGameObject*)pObj->GetChild0c();
+            if (pChild->GetType20() != (int)0x02a034cd) {
+                if (pStimuli != 0)
+                    ((nSPBehaviorTree::behavior_stimuli_s00d9_0640*)pStimuli)->GetAny();
+                ((StimulusSlot*)pStimuli)->mpTarget = pObj;
+                *pOut = 1;
+                return 1.0f;
+            }
+        }
+    } else {
+        p->mpB4C->mStimuli.ClearAll(0, 0x80);
+    }
+    return 0.0f;
+}
+}  // namespace SP
+
+// @ 0x00d90c40
+namespace SP {
+void FUN_00d90c40(cSPCreatureCitizen_s00d9_0640* p)
+{
+    p->mpFB8->mnA30 -= 1;
+}
+}  // namespace SP
+
+// @ 0x00d90c60
+namespace SP {
+char FUN_00d90c60(cSPCreatureCitizen_s00d9_0640* p)
+{
+    return !p->mLoco.IsNearGoal();
+}
+}  // namespace SP
+
+// @ 0x00d90c80
+namespace SP {
+float FUN_00d90c80(void* a1, void* a2, void* a3, uint32_t flags)
+{
+    if ((flags & 1) == 0 && (flags & 0x1000) != 0)
+        return 0.0f;
+    return 1.0f;
+}
+}  // namespace SP
+
+// @ 0x00d90ca0
+namespace SP {
+void FUN_00d90ca0(cSPCreatureCitizen_s00d9_0640* p)
+{
+    p->mnFC0 = 3;
+    p->FUN_00c0d0c0(2, 0);
+    p->mpFB8->mnA28 -= 1;
+}
+}  // namespace SP
+
+// @ 0x00d90cd0
+namespace SP {
+void FUN_00d90cd0(cSPCreatureCitizen_s00d9_0640* p)
+{
+    p->SetSprinting(0);
+}
+}  // namespace SP
+
 // @ 0x00d90ce0
 namespace SP {
 bool FUN_00d90ce0(cSPCreatureCitizen_s00d9_0640* p)
@@ -1558,6 +1672,31 @@ void ActInVignette_Activate(cSPCreatureCitizen_s00d9_0640* p)
 }
 }  // namespace SP
 
+// ---- moved from _at_00d90000.cpp (slice s00d91210) ----
+struct OrderQueue_s00d91210 {
+    void ClearAll(unsigned int lo, unsigned int hi);   // 0x00bc98f0
+};
+struct StimOwner_s00d91210 {
+    char pad[8];
+    OrderQueue_s00d91210 mQueue;
+};
+struct cCityVisualizer_s00d91210 {
+    char FUN_00d5c470(void* a, bool b);   // 0x00d5c470
+};
+struct Creature_s00d91210 {
+    char pad[0xb4c];
+    StimOwner_s00d91210* mpStim;
+    char pad2[0xfb8 - 0xb50];
+    cCityVisualizer_s00d91210* mpVisualizer;
+};
+
+// @ 0x00d91210
+char __cdecl FUN_00d91210(Creature_s00d91210* pCreature, int, int, unsigned int flags)
+{
+    pCreature->mpStim->mQueue.ClearAll(0x2000, 0);
+    return pCreature->mpVisualizer->FUN_00d5c470(pCreature, (flags & 0x801) != 0);
+}
+
 // @ 0x00d91250
 namespace SP {
 void ActInVignette_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
@@ -1634,6 +1773,66 @@ bool FUN_00d913d0(cSPCreatureCitizen_s00d9_0640* p)
     return false;
 }
 }  // namespace SP
+
+// ---- moved from _at_00d90000.cpp (slice s00d913e0) ----
+struct RNG_s00d913e0 {
+    unsigned int RandomUint32Uniform(unsigned int n);   // 0x00a68fb0
+};
+struct Spatial_s00d913e0 {
+    bool IsNearGoal();   // 0x00c42e20
+};
+struct Community_s00d913e0 {
+    void EnsureTimer(void* pTimer);   // 0x00bfddc0
+};
+struct City_s00d913e0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void* GetTimer();   // slot 0x13 (+0x4c)
+};
+struct Creature_s00d913e0 {
+    char pad[0xc0];
+    Spatial_s00d913e0 mSpatial;   // +0xc0
+    char pad2[0x5a8 - 0xc1];
+    Community_s00d913e0 mCommunity;   // +0x5a8
+    int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
+    City_s00d913e0* GetCity();   // 0x00c23e40
+    int GetLocomotionCount();   // 0x00c0e370
+    int PlayAnimation(unsigned int id, int a, int b);   // 0x00c12190
+};
+
+// @ 0x00d913e0
+bool __cdecl FUN_00d913e0(Creature_s00d913e0* pCreature, int, int, int, int, bool* pActive)
+{
+    if (*pActive) {
+        if (pCreature->mSpatial.IsNearGoal()) {
+            *pActive = false;
+            pCreature->InterruptAnimation(0x2481dd4, -1, 0);
+            pCreature->mCommunity.EnsureTimer(pCreature->GetCity()->GetTimer());
+        }
+    } else if (pCreature->GetLocomotionCount() > 1) {
+        pCreature->PlayAnimation(((RNG_s00d913e0*)g_1601760)->RandomUint32Uniform(3) + 0x2481dd4, 1, -1);
+    }
+    return true;
+}
+
+// ---- moved from _at_00d90000.cpp (slice s00d91460) ----
+extern "C" void FUN_00b3e5e0();
+struct cLocomotiveObject_s00d91460 {
+    void InsertUnique(unsigned int fn);   // 0x00c43fe0
+};
+struct ObjWithList_s00d91460 {
+    char pad[0xc0];
+    cLocomotiveObject_s00d91460 mList;
+};
+
+// @ 0x00d91460
+void __cdecl FUN_00d91460(ObjWithList_s00d91460* pObj)
+{
+    pObj->mList.InsertUnique((unsigned int)FUN_00b3e5e0);
+}
 
 // @ 0x00d91480
 namespace SP {
@@ -1881,6 +2080,45 @@ bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a
     return true;
 }
 
+// ---- moved from _at_00d90000.cpp (slice s00d91f30) ----
+struct Spatial_s00d91f30 {
+    bool IsNearGoal();   // 0x00c42e20
+};
+struct Lane_s00d91f30 { char data[32]; };
+struct LaneList_s00d91f30 {
+    Lane_s00d91f30* mpBegin;
+    Lane_s00d91f30* mpEnd;
+};
+struct City_s00d91f30 {
+    LaneList_s00d91f30* GetLaneInfo();   // 0x0095fa00
+};
+struct Creature_s00d91f30 {
+    char pad[0xc0];
+    Spatial_s00d91f30 mSpatial;   // +0xc0
+    City_s00d91f30* GetCity();   // 0x00c23e40
+    void MoveToPointAtSpeed(int mode, Lane_s00d91f30* pTarget, float speed, float arg);   // 0x00c1c1d0
+};
+struct PathState_s00d91f30 {
+    int mCount;
+    int mIndex;
+    int mLanes[1];
+};
+
+// @ 0x00d91f30
+bool __cdecl FUN_00d91f30(Creature_s00d91f30* pCreature, int, int, int, int, PathState_s00d91f30* pPath)
+{
+    if (pCreature->mSpatial.IsNearGoal()) {
+        if (++pPath->mIndex == pPath->mCount)
+            return false;
+        LaneList_s00d91f30* pLanes = pCreature->GetCity()->GetLaneInfo();
+        int lane = pPath->mLanes[pPath->mIndex];
+        if (lane >= (int)(pLanes->mpEnd - pLanes->mpBegin))
+            return false;
+        pCreature->MoveToPointAtSpeed(2, &pLanes->mpBegin[lane], 1.0f, 2.0f);
+    }
+    return true;
+}
+
 // @ 0x00d91fb0
 bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 {
@@ -1912,6 +2150,50 @@ bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
         return true;
     }
     return false;
+}
+
+// ---- moved from _at_00d90000.cpp (slice s00d920f0) ----
+struct Vec3_s00d920f0 { float x, y, z; };
+struct Locomotion_s00d920f0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d920f0* GetPosition();   // slot 0xb (+0x2c)
+};
+struct City_s00d920f0 {
+    char pad[0x144];
+    Vec3_s00d920f0* mpWaypointsBegin;   // +0x144
+    Vec3_s00d920f0* mpWaypointsEnd;     // +0x148
+};
+struct Creature_s00d920f0 {
+    char pad[0xc0];
+    Locomotion_s00d920f0* mpLoco;   // +0xc0 (object with a vtable at its start)
+    char pad2[0xfb8 - 0xc4];
+    City_s00d920f0* mpCity;   // +0xfb8
+    int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
+    void MoveToPointAtSpeed(int mode, const Vec3_s00d920f0* pTarget, float speed, float arg);   // 0x00c1c1d0
+};
+
+// @ 0x00d920f0
+bool __cdecl FUN_00d920f0(Creature_s00d920f0* pCreature, int, int, int, int, unsigned int* pIndex)
+{
+    unsigned int index = *pIndex;
+    City_s00d920f0* pCity = pCreature->mpCity;
+    if (index >= (unsigned int)(pCity->mpWaypointsEnd - pCity->mpWaypointsBegin))
+        return false;
+    const Vec3_s00d920f0* pWaypoint = &pCreature->mpCity->mpWaypointsBegin[index];
+    const Vec3_s00d920f0* pPos = ((Locomotion_s00d920f0*)&pCreature->mpLoco)->GetPosition();
+    float dx = pWaypoint->x - pPos->x;
+    float dy = pWaypoint->y - pPos->y;
+    float dz = pWaypoint->z - pPos->z;
+    float s = dx * dx;
+    s += dy * dy;
+    s += dz * dz;
+    if (s > *(float*)g_147b9f0) {
+        pCreature->InterruptAnimation(0x2481db0, -1, 0);
+        pCreature->MoveToPointAtSpeed(3, pWaypoint, 1.0f, *(float*)g_147b9f0);
+    }
+    return true;
 }
 
 // @ 0x00d921c0
@@ -2045,6 +2327,53 @@ bool FUN_00d92660(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
     return 1;
 }
 
+// ---- moved from _at_00d90000.cpp (slice s00d92770) ----
+struct Vec3_s00d92770 { float x, y, z; };
+struct Locomotion_s00d92770 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d92770* GetPosition();   // slot 0xb (+0x2c)
+};
+struct StimRecord_s00d92770 {
+    char pad[0xc];
+    Vec3_s00d92770 mPos;   // +0xc
+};
+struct OrderQueue_s00d92770 {
+    StimRecord_s00d92770* Play(unsigned int lo, unsigned int hi);   // 0x00bc96a0
+};
+struct StimOwner_s00d92770 {
+    char pad[8];
+    OrderQueue_s00d92770 mQueue;
+};
+struct Creature_s00d92770 {
+    char pad[0xc0];
+    Locomotion_s00d92770* mpLoco;   // +0xc0 (object with a vtable at its start)
+    char pad2[0xb4c - 0xc4];
+    StimOwner_s00d92770* mpStim;   // +0xb4c
+    int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
+    void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d92770* pPos, const Vec3_s00d92770* pFacing, float speed, float arg);   // 0x00c1c5c0
+};
+
+// @ 0x00d92770
+bool __cdecl FUN_00d92770(Creature_s00d92770* pCreature, int, int, int)
+{
+    StimRecord_s00d92770* pStim = pCreature->mpStim->mQueue.Play(0x100, 0);
+    const Vec3_s00d92770* pPos = ((Locomotion_s00d92770*)&pCreature->mpLoco)->GetPosition();
+    Vec3_s00d92770 pos = *pPos;
+    float dx = pStim->mPos.x - pos.x;
+    float dy = pStim->mPos.y - pos.y;
+    float dz = pStim->mPos.z - pos.z;
+    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g13ec4b8);
+    Vec3_s00d92770 dir;
+    dir.x = dx * inv;
+    dir.y = dy * inv;
+    dir.z = dz * inv;
+    pCreature->InterruptAnimation(0x2481db1, -1, 0);
+    pCreature->MoveToPointAndFacingAtSpeed(3, &pos, &dir, 1.0f, *(float*)g_147b9f0);
+    return true;
+}
+
 // @ 0x00d92880
 bool FUN_00d92880(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
 {
@@ -2158,6 +2487,96 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
         }
     }
     return 1;
+}
+
+// ---- moved from _at_00d90000.cpp (slice s00d92d90) ----
+static float g_1593308 = 12.0f;                            // 0x01593308 time between two scares
+
+struct Vec3_s00d92d90 { float x, y, z; };
+
+struct AnimState_s00d92d90 {
+    uint8_t  mPad00[0x0c];
+    Vec3_s00d92d90     mPoint;                                       // +0x0c
+    float    mf18;                                         // +0x18
+    uint32_t mi1c;                                         // +0x1c
+};
+struct AnimPlayer_s00d92d90 {
+    AnimState_s00d92d90* Play(uint32_t anim, int a);                 // 0x00bc96a0
+    AnimState_s00d92d90* Add(uint32_t anim, int a, float timeout, void* target);   // 0x00bc97f0
+    void       ClearAll(uint32_t anim, int a);             // 0x00bc98f0
+};
+struct AnimComponent_s00d92d90 {
+    uint8_t    mPad000[8];
+    AnimPlayer_s00d92d90 mPlayer;                                    // +0x08
+    uint8_t    mPad009[0x1c8 - 9];
+    uint64_t   mActive;                                    // +0x1c8
+};
+struct SpatialRef_s00d92d90 { void* mpObject; };
+struct SpatialList_s00d92d90 { SpatialRef_s00d92d90* mpBegin; SpatialRef_s00d92d90* mpEnd; };
+struct Locomotion_s00d92d90 {
+    bool         IsNearGoal();                             // 0x00c42e20
+    SpatialList_s00d92d90* GetNearbyList();                          // 0x00c420d0
+};
+struct City_s00d92d90;
+struct Creature_s00d92d90 {
+    uint8_t        mPad000[0xc0];
+    Locomotion_s00d92d90     mLoco;                                  // +0xc0
+    uint8_t        mPad0C1[0xb4c - 0xc1];
+    AnimComponent_s00d92d90* mAnim;                                  // +0xb4c
+    City_s00d92d90* GetCity();                                       // 0x00c23e40
+    void MoveToPointAtSpeed(int mode, const Vec3_s00d92d90* pos, float speed, float turn);   // 0x00c1c1d0
+};
+Creature_s00d92d90* ToCitizen(const SpatialRef_s00d92d90& ref);                        // 0x00c9f000
+void RunFromDanger_ChooseDestination(Creature_s00d92d90* c, Vec3_s00d92d90* cached, Vec3_s00d92d90* dest);   // 0x00d92990
+
+struct DangerState_s00d92d90 {
+    float    mf0;                                          // +0x00
+    float    mTimer;                                       // +0x04
+    Vec3_s00d92d90     mCached;                                      // +0x08
+    uint32_t mEmpire;                                      // +0x14
+};
+
+// @ 0x00d92d90
+bool RunFromDanger_Tick(Creature_s00d92d90* c, int, int, int, int, DangerState_s00d92d90* st, int, float dt)
+{
+    bool spaceGame = SP::GetCurrentGameMode() == SP::kSpaceMode;
+    bool nearGoal = c->mLoco.IsNearGoal();
+
+    if ((spaceGame || !nearGoal) && (c->mAnim->mActive & 4) != 0 && !(st->mTimer <= 0.0f)) {
+        st->mTimer -= dt;
+        if (spaceGame) {
+            if (c->GetCity() != 0 && st->mTimer < g_1593308 + 0.2f && st->mTimer > g_1593308) {
+                SpatialList_s00d92d90* list = c->mLoco.GetNearbyList();
+                SpatialRef_s00d92d90* it = list->mpBegin;
+                SpatialRef_s00d92d90* end = list->mpEnd;
+                for (; it != end; ++it) {
+                    Creature_s00d92d90* other = ToCitizen(*it);
+                    if (other != 0 && other->mAnim->mPlayer.Play(4, 0) == 0) {
+                        if ((float)sMathRandom.RandomDoubleUniform() < 0.5f) {
+                            AnimState_s00d92d90* s = other->mAnim->mPlayer.Add(4, 0, 15.0f, 0);
+                            if (s != 0) {
+                                s->mPoint.x = st->mCached.x;
+                                s->mPoint.y = st->mCached.y;
+                                s->mPoint.z = st->mCached.z;
+                                s->mf18 = st->mf0;
+                                s->mi1c = st->mEmpire;
+                            }
+                        }
+                        st->mTimer = g_1593308;
+                        return true;
+                    }
+                }
+            }
+            if (nearGoal) {
+                Vec3_s00d92d90 dest;
+                RunFromDanger_ChooseDestination(c, &st->mCached, &dest);
+                c->MoveToPointAtSpeed(2, &dest, 1.0f, 2.0f);
+            }
+        }
+        return true;
+    }
+    c->mAnim->mPlayer.ClearAll(4, 0);
+    return false;
 }
 
 // @ 0x00d92f60
@@ -2567,6 +2986,80 @@ f32 __cdecl FUN_00d93df0(cObj* a1)
             return 1.0f;
     }
     return 0.0f;
+}
+
+// ---- moved from _at_00d90000.cpp (slice s00d93e20) ----
+struct Vec3_s00d93e20 { float x, y, z; };
+struct Locomotion_s00d93e20 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d93e20* GetPosition();   // slot 0xb (+0x2c)
+};
+struct Slot_s00d93e20;
+struct SlotMember_s00d93e20 {
+    char pad[0xc];
+    Vec3_s00d93e20 mPos;   // +0xc
+    void Reserve(void* pCreature);   // 0x00afa030
+};
+struct ActionCircle_s00d93e20 {
+    char pad[0x14];
+    Vec3_s00d93e20 mCenter;   // +0x14
+    char pad2[0x64 - 0x20];
+    SlotMember_s00d93e20* FindClosestFreeSlotPtr(const Vec3_s00d93e20* pPos);   // 0x00afad70
+};
+struct City_s00d93e20 {
+    char pad[0x220];
+    ActionCircle_s00d93e20* mpCircles;   // +0x220
+    char pad2[0xa44 - 0x224];
+    int mCircleIndex;   // +0xa44
+};
+struct Creature_s00d93e20 {
+    char pad[0xc0];
+    Locomotion_s00d93e20* mpLoco;   // +0xc0 (object with a vtable at its start)
+    char pad2[0xfb8 - 0xc4];
+    City_s00d93e20* mpCity;   // +0xfb8
+    int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
+    void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d93e20* pPos, const Vec3_s00d93e20* pFacing, float speed, float arg);   // 0x00c1c5c0
+    void SetSprinting(int on);   // 0x00c1ad10
+};
+struct State_s00d93e20 {
+    char mFlag;
+    char pad[3];
+    int mCircle;   // +4
+};
+
+// @ 0x00d93e20
+bool __cdecl FUN_00d93e20(Creature_s00d93e20* pCreature, int, int, int, int, State_s00d93e20* pState)
+{
+    if (pState)
+        pState->mCircle = -1;
+    pState->mCircle = pCreature->mpCity->mCircleIndex;
+    if (pState->mCircle == -1)
+        return false;
+    ActionCircle_s00d93e20* pCircle = (ActionCircle_s00d93e20*)((char*)pCreature->mpCity->mpCircles + pState->mCircle * 0x64);
+    SlotMember_s00d93e20* pSlot = pCircle->FindClosestFreeSlotPtr(((Locomotion_s00d93e20*)&pCreature->mpLoco)->GetPosition());
+    if (pSlot) {
+    pSlot->Reserve(pCreature);
+    pCreature->InterruptAnimation(0x2481db0, -1, 0);
+    Vec3_s00d93e20 d;
+    d.x = pCircle->mCenter.x - pSlot->mPos.x;
+    d.y = pCircle->mCenter.y - pSlot->mPos.y;
+    d.z = pCircle->mCenter.z - pSlot->mPos.z;
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    float inv = 1.0f / (float)sqrt(s + g13ec4b8);
+    Vec3_s00d93e20 dir;
+    dir.x = d.x * inv;
+    dir.y = d.y * inv;
+    dir.z = d.z * inv;
+    pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, g1470f1c);
+    pCreature->SetSprinting(1);
+    pState->mFlag = 1;
+    return true;
+    }
+    return false;
 }
 
 // @ 0x00d93f70
@@ -3431,6 +3924,73 @@ bool __cdecl FUN_00d952e0(Creature_s00d952e0* pCreature, int, int, int, int, Sta
 }
 // ---- items of slice s00d952e0 end
 
+// ---- moved from _at_00d90000.cpp (slice s00d95510) ----
+extern "C" float g_1485720;    // 0x01485720  1.0f
+struct Vec3_s00d95510 { float x, y, z; };
+struct Spatial_s00d95510 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d95510* GetPosition();   // slot 0xb (+0x2c)
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c();
+    virtual float GetSpeed();   // slot 0x1d (+0x74)
+};
+struct Target_s00d95510 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad[0x30];
+    Spatial_s00d95510 mSpatial;   // +0x34 (object with a vtable at its start)
+};
+struct TargetRef_s00d95510 {
+    Target_s00d95510* mpTarget;
+    TargetRef_s00d95510() : mpTarget(0) {}
+    TargetRef_s00d95510& operator=(Target_s00d95510* p)
+    {
+        Target_s00d95510* pOld = mpTarget;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpTarget = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct RefState_s00d95510 {
+    TargetRef_s00d95510 mRef;
+    int mUnused;
+};
+struct City_s00d95510 {
+    char pad[0xa51];
+    char mBusy;   // +0xa51
+    char pad2[2];
+    Target_s00d95510* mpTarget;   // +0xa54
+};
+struct Creature_s00d95510 {
+    char pad[0xfb8];
+    City_s00d95510* mpCity;   // +0xfb8
+    void SetSprinting(int on);   // 0x00c1ad10
+    void MoveToPointAtSpeed(int mode, const Vec3_s00d95510* pTarget, float speed, float arg);   // 0x00c1c1d0
+};
+
+// @ 0x00d95510
+bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, RefState_s00d95510* pState)
+{
+    new (pState) TargetRef_s00d95510();
+    pState->mUnused = 0;
+    pState->mRef = pCreature->mpCity->mpTarget;
+    pCreature->SetSprinting(1);
+    Spatial_s00d95510* pSpatial = &pState->mRef.mpTarget->mSpatial;
+    pCreature->MoveToPointAtSpeed(2, pSpatial->GetPosition(), pSpatial->GetSpeed() + g_1485720, g1470f1c);
+    pCreature->mpCity->mBusy = 1;
+    return true;
+}
+
 // ---- items of slice s00d95c40 (gate/extinguish hooks) begin
 // stand-ins shared by GateCitizen_Tick and ExtinguishBuilding_Activate
 class cCity_s00d95c40 {
@@ -3569,6 +4129,86 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
     if (nResultMode != 0)
         *pMode = nResultMode;
     return bResult;
+}
+
+// ---- moved from _at_00d90000.cpp (slice s00d95f90) ----
+extern "C" void __cdecl FUN_00f47380(void*);          // operator delete
+extern "C" Vector3 g_169f20c_s00d959d0;               // 0x0169f20c
+struct Vec3_s00d95f90 { float x, y, z; };
+struct PathQuery_s00d95f90 {
+    void* mpResult;   // +0x00
+    void* mpEnd;      // +0x04
+    void* mpCap;      // +0x08
+    int mUnk0c;       // +0x0c
+    int mUnk10;       // +0x10
+    Vec3_s00d95f90 mWeights;   // +0x14
+    float mScale;     // +0x20
+    int mField24;     // +0x24
+    char mUnk28[0x4c - 0x28];
+    char mFlag;       // +0x4c
+    char mPad4d[3];
+    float mDir[3];    // +0x50
+    int mField5c;     // +0x5c
+    float mRange;     // +0x60
+    float mAvoidScale;   // +0x64
+    float mMaxDist;   // +0x68
+    float mField6c;   // +0x6c
+    int mField70;     // +0x70
+};
+struct Locomotion_s00d95f90 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d();
+    virtual void SetTarget(const float* pPos);   // slot 0xe (+0x38)
+    virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a();
+    virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e();
+    virtual void v1f(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27(); virtual void v28(); virtual void v29(); virtual void v2a();
+    virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e();
+    virtual void v2f(); virtual void v30(); virtual void v31(); virtual void v32();
+    virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36();
+    virtual void RunQuery(PathQuery_s00d95f90* pQuery);   // slot 0x37 (+0xdc)
+};
+struct Creature_s00d95f90 {
+    char pad[0xc0];
+    Locomotion_s00d95f90* mpLoco;   // +0xc0 (object with a vtable at its start)
+    int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
+};
+
+// @ 0x00d95f90
+bool __cdecl FUN_00d95f90(Creature_s00d95f90* pCreature)
+{
+    float pos[3];
+    FUN_00d917f0(pos, pCreature);
+    PathQuery_s00d95f90 query;
+    query.mWeights.x = g_169f20c_s00d959d0.x;
+    query.mWeights.y = g_169f20c_s00d959d0.y;
+    query.mWeights.z = g_169f20c_s00d959d0.z;
+    query.mScale = DAT_01485720;
+    query.mpResult = 0;
+    query.mpEnd = 0;
+    query.mpCap = 0;
+    query.mField24 = 0;
+    query.mFlag = 0;
+    query.mDir[0] = 0.0f;
+    query.mDir[1] = 0.0f;
+    query.mDir[2] = 0.0f;
+    query.mField5c = 0;
+    query.mRange = g1470f1c;
+    query.mAvoidScale = g13ec4b4;
+    query.mMaxDist = g147c0f4;
+    query.mField6c = 0.0f;
+    query.mField70 = 0;
+    ((Locomotion_s00d95f90*)&pCreature->mpLoco)->RunQuery(&query);
+    if (query.mpResult && ((int*)query.mpResult)[-1])
+        FUN_00f47380(query.mpResult);
+    ((Locomotion_s00d95f90*)&pCreature->mpLoco)->SetTarget(pos);
+    pCreature->InterruptAnimation(0x3cc7f55, -1, 0);
+    return true;
 }
 
 // @ 0x00d961b0
@@ -4689,6 +5329,140 @@ cStreamSub_s00d99420* GetSlotSub(cStreamTable_s00d99420* pTable, uint32_t nIndex
     cStreamSlot_s00d99420* pSlot = &pTable->mSlots[nIndex];
     if (pSlot->mNodeIndex != -1)
         return &pSlot->mSub;
+    return 0;
+}
+
+// ---- moved from _at_00d90000.cpp (global cSPCreatureBase stand-in, from SPGonzago/GonzagoCreatureHelpers.h) ----
+class cNearNoun;
+class cCreatureStatus { public: uint8_t mOpaque[0x75]; bool mIsAlive; };
+class cCreatureOwner {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsUnavailable();                                     // +0x2c
+};
+class cSpatialObject {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual Vector3* GetPosition(float fT);                           // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b();
+    virtual void v3c(); virtual void v3d(); virtual void v3e(); virtual void v3f();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v4a(); virtual void v4b();
+    virtual void v4c(); virtual void v4d(); virtual void v4e(); virtual void v4f();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
+    virtual void v58(); virtual void v59(); virtual void v5a(); virtual void v5b();
+    virtual float GetRadius(const Vector3* pToward);                  // +0x74
+    uint8_t mPad04[0x10];                                             // +0x04 .. +0x13
+    Vector3 mPos;                                                     // +0x14
+    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
+    uint32_t mFlags50;                                                // +0x50
+    uint8_t mPad54[8];                                                // +0x54 .. +0x5b
+    int32_t mField5c;                                                 // +0x5c (size 0x60)
+};
+class cLocomotiveObject : public cSpatialObject {
+public:
+    bool IsNearGoal();                                                // 0x00c42e20
+};
+class cCombatant {
+public:
+    int32_t GetDamageState();                                         // 0x008e7f80 (reads +0x34)
+    uint8_t mOpaque[0x15];                                            // +0x00 .. +0x14
+};
+class cAnimState { public: uint8_t mPad00[8]; float mfProgress; };     // +0x08
+class cAnimationPlayer {
+public:
+    cAnimState* Play(uint32_t nAnimID, uint32_t nFlags);              // 0x00bc96a0
+    void ClearAll(uint32_t nMaskLo, uint32_t nMaskHi);                // 0x00bc98f0
+};
+class cAnimation_s00d99470 { public: uint8_t mPad00[8]; cAnimationPlayer mPlayer; };  // +0x08
+class cCreatureTree { public: uint8_t mPad000[0x220]; void* mpCircles; };   // +0x220
+class cSPCreatureBase {
+public:
+    virtual void v00(); virtual void v01();
+    virtual cCreatureStatus* GetStatus();                             // +0x08
+    virtual cCreatureOwner* GetOwner();                               // +0x0c
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual uint32_t GetTypeID();                                     // +0x20
+    virtual void v09(); virtual void v0a();
+    virtual bool IsUnavailable();                                     // +0x2c
+
+    int32_t GetDamageState();                                         // 0x008e7f80
+    bool AnimationFinished(int32_t nFlags);                           // 0x00c123f0
+    void PlayAnimation(uint32_t nAnimID, int32_t nLoops, int32_t nFlags);  // 0x00c12190
+    cNearNoun* Get();                                                 // 0x00c04590
+    void MoveToPointAtSpeed(int nSpeed, const Vector3* pPos, float fRadius, float fArrival);  // 0x00c1c1d0
+
+    uint8_t mPad04[0x30];                                             // +0x04 .. +0x33
+    int32_t mnDamageState;                                            // +0x34
+    float mf38;                                                       // +0x38
+    uint8_t mPad3c[0x84];                                             // +0x3c .. +0xbf
+    cLocomotiveObject mLocomotive;                                    // +0xc0
+    cCombatant mCombatant;                                            // +0x120
+    bool mB135;                                                       // +0x135
+    uint8_t mPad136[0x472];                                           // +0x136 .. +0x5a7
+    uint8_t mB5a8;                                                    // +0x5a8
+    uint8_t mPad5a9[0x5a3];                                           // +0x5a9 .. +0xb4b
+    cAnimation_s00d99470* mB4c;                                       // +0xb4c
+    uint8_t mPadB50[8];                                               // +0xb50 .. +0xb57
+    uint8_t mB58;                                                     // +0xb58 (flags)
+    uint8_t mPadB59[5];                                               // +0xb59 .. +0xb5d
+    bool mB5e;                                                        // +0xb5e
+    uint8_t mPadB5f[0x459];                                           // +0xb5f .. +0xfb7
+    void* mFB8;                                                       // +0xfb8
+};
+void* CastCreature(void* pObject, uint32_t nTypeID);                  // 0x00ac80d0
+
+struct TimerData_s00d99440 {
+    char pad[0x24];
+    float mLimit;   // +0x24
+    float mElapsed; // +0x28
+};
+
+// @ 0x00d99440
+bool __cdecl FUN_00d99440(int, int, int, int, int, TimerData_s00d99440* pData, int, float dt)
+{
+    if (pData->mLimit > 1.52587890625e-05f) {
+        pData->mElapsed += dt;
+        if (pData->mElapsed > pData->mLimit)
+            return false;
+    }
+    return true;
+}
+
+// @ 0x00d99470
+cSPCreatureBase* ExtinguishTarget(cSPCreatureBase* pCreature)
+{
+    if (pCreature != 0 && !pCreature->mB5e && pCreature->mB135 &&
+        !pCreature->IsUnavailable()) {
+        if (CastCreature(pCreature, 0x18eb45e) == 0 || (pCreature->mB58 & 4) == 0)
+            return pCreature;
+    }
+    return 0;
+}
+
+// @ 0x00d994c0
+cSPCreatureBase* FireTarget(cSPCreatureBase* pCreature)
+{
+    if (pCreature != 0 && pCreature->GetTypeID() == 0x18eb4b7 && !pCreature->mB5e &&
+        pCreature->mB135 && !pCreature->IsUnavailable())
+        return pCreature;
     return 0;
 }
 
