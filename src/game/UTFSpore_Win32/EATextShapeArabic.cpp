@@ -955,24 +955,37 @@ void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPo
 }
 }}  // namespace EA::Text
 
+namespace EA { namespace Text {
+// The empty iterator tag that the range assign takes by value.
+struct ForwardTag { ForwardTag() {} };
+struct LookupPtrVectorView { void AssignRange(OTFLookup* const* ppFirst, OTFLookup* const* ppLast, ForwardTag tag); };   // 0x008a1db0
+// eastl::vector<OTFLookup*>::operator=: clear(), then assign the other range.
+static inline void AssignLookupArray(LookupPtrVector& arr, const LookupPtrVector& other)
+{
+  if (&arr != &other) {
+    OTFLookup** const pLast = arr.mpEnd;
+    OTFLookup** const pFirst = arr.mpBegin;
+    memcpy(pFirst, pLast, (char*)arr.mpEnd - (char*)pLast);
+    arr.mpEnd -= (pLast - pFirst);
+    ((LookupPtrVectorView&)arr).AssignRange(other.mpBegin, other.mpEnd, ForwardTag());
+  }
+}
+static inline void AssignFeatureLookup(FeatureLookup& dst, const FeatureLookup& src)
+{
+  dst.mFeatureTag = src.mFeatureTag;
+  dst.mGlyphFlags = src.mGlyphFlags;
+  AssignLookupArray(dst.mLookupPtrArray, src.mLookupPtrArray);
+}
+}}  // namespace EA::Text
+
 // @ 0x008a2380
-// Forwards one FeatureLookup: the tag and flags are copied, the lookup array is emptied and
-// refilled from the source through the assign helper.
+// eastl::copy of [pFirst, pLast) to pDest, one FeatureLookup assignment each.
 namespace EA { namespace Text {
 FeatureLookup* CopyFeatureLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast,
                                   FeatureLookup* pDest)
 {
-  while (pFirst != pLast) {
-    pDest->mFeatureTag = pFirst->mFeatureTag;
-    pDest->mGlyphFlags = pFirst->mGlyphFlags;
-    if (&pDest->mLookupPtrArray != &pFirst->mLookupPtrArray) {
-      ClearLookups(pDest->mLookupPtrArray);
-      pDest->mLookupPtrArray.AssignRange(pFirst->mLookupPtrArray.mpBegin,
-                                         pFirst->mLookupPtrArray.mpEnd, (uint32_t)pDest);
-    }
-    ++pFirst;
-    ++pDest;
-  }
+  for (; pFirst != pLast; ++pDest, ++pFirst)
+    AssignFeatureLookup(*pDest, *pFirst);
 
   return pDest;
 }
@@ -1057,17 +1070,8 @@ namespace EA { namespace Text {
 void FillFeatureLookups(FeatureLookup* pFirst, FeatureLookup* pLast,
                         const FeatureLookup* pValue)
 {
-  while (pFirst != pLast) {
-    pFirst->mFeatureTag = pValue->mFeatureTag;
-    pFirst->mGlyphFlags = pValue->mGlyphFlags;
-    if (&pFirst->mLookupPtrArray != &pValue->mLookupPtrArray) {
-      memcpy(pFirst->mLookupPtrArray.mpBegin, pFirst->mLookupPtrArray.mpEnd, 0);
-      pFirst->mLookupPtrArray.mpEnd = pFirst->mLookupPtrArray.mpBegin;
-      pFirst->mLookupPtrArray.AssignRange(pValue->mLookupPtrArray.mpBegin,
-                                          pValue->mLookupPtrArray.mpEnd, (uint32_t)pFirst);
-    }
-    ++pFirst;
-  }
+  for (; pFirst != pLast; ++pFirst)
+    AssignFeatureLookup(*pFirst, *pValue);
 }
 }}  // namespace EA::Text
 
