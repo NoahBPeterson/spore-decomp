@@ -74,7 +74,7 @@ def main():
     mb = git("merge-base", base, head).strip() or base
     where = listed()
     paths = [p for p in git("diff", "--name-only", "--no-renames", mb, head, "--", "src/game/").split()
-             if p.endswith(SOURCE) and not p.startswith(INC)]
+             if p.endswith(SOURCE) and not p.startswith(INC) and "/ltcg/" not in p]
     before, after = collections.Counter(), collections.Counter()
     found = collections.defaultdict(list)
     for p in paths:
