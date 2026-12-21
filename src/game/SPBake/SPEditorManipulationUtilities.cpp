@@ -14109,19 +14109,39 @@ DequeIt* DequeIt::Inc()
     return this;
 }
 
-// 0x004ab4d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ab4d0/s004ab4d0.cpp
-Matrix3Like* CopyMatrixRange(Matrix3Like* first, Matrix3Like* last, Matrix3Like* dest)
+struct C_004aa2f0 { int FUN_004aa2f0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004ab4d0 {
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int dead0[13];
+    int v_l12;
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l5;
+};
+#pragma pack(pop)
+
+// @ 0x004ab4d0
+extern "C" int __cdecl FUN_004ab4d0(int a4, int a8, int a12)
 {
-    Matrix3Like* out = dest;
-    for (Matrix3Like* it = first; it != last;
-         it = (Matrix3Like*)((char*)it + 0x34)) {
-        if (out != 0) {
-            new (out) Matrix3Like(*it);
+    Fr0_004ab4d0 fb;
+    fb.v_l5 = (unsigned char)0;
+    fb.v_l72 = a12;
+    fb.v_l68 = a4;
+    for (; fb.v_l68 != a8; fb.v_l68 = fb.v_l68 + 52, fb.v_l72 = fb.v_l72 + 52) {
+        fb.v_l12 = fb.v_l72;
+        if (fb.v_l12 != 0) {
+            fb.v_l76 = (int)((C_004aa2f0*)fb.v_l12)->FUN_004aa2f0((unsigned int)fb.v_l68);
+        } else {
+            fb.v_l76 = 0;
         }
-        out = (Matrix3Like*)((char*)out + 0x34);
     }
-    return out;
+    return fb.v_l72;
 }
+
 
 // @ 0x004abaf0
 namespace SP {
@@ -14233,31 +14253,71 @@ cSPVector3_s004a_b690 cSPEditorModel_s004a_b690::GetBestBlockPointBasedOnDistanc
 }
 }  // namespace SP
 
-// 0x004ac480: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ac480/s004ac480.cpp
-namespace SP {
-extern double FUN_004a5bd0(cSPEditorBlock_s004a_b690* b);                           // 0x004a5bd0
-extern float g_floatMax;                                                 // 0x013ef5c8
-cSPEditorBlock_s004a_b690* cSPEditorModel_s004a_b690::FindNearestFlag7Block(cSPVector3_s004a_b690 point)
+extern "C" unsigned char g_013ef5c8[];
+extern "C" double __cdecl FUN_004a5bd0(...);
+
+
+struct D_004ac480 { int FUN_004ac480(int a4, int a8, int a12); };
+// @ 0x004ac480
+int D_004ac480::FUN_004ac480(int a4, int a8, int a12)
 {
-    float best = g_floatMax;
-    cSPEditorBlock_s004a_b690* result = 0;
-    int count = (int)(*(uint32_t*)((char*)this + 0x1c) - *(uint32_t*)((char*)this + 0x18)) >> 2;
-    for (int i = 0; i < count; ++i) {
-        cSPEditorBlock_s004a_b690* b = *(cSPEditorBlock_s004a_b690**)(*(uint32_t*)((char*)this + 0x18) + i * 4);
-        if (b->IsFlagSet(7)) {
-            float d = (float)FUN_004a5bd0(b);
-            cSPVector3_s004a_b690 rel = b->GetPosition() - point;
-            float len = (float)::FUN_0040ae50(&rel);
-            float delta = len - d;
-            if (delta < best) {
-                result = b;
-                best = delta;
+    float v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    float v_l8;
+    float v_l28;
+    int v_l100_d;
+    int dead_0_12;
+    int v_l92_c;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    unsigned char v_l69_b;
+    int v_l68_y;
+    int v_l64_n;
+    int v_l60;
+    int v_l56_92;
+    int v_l52_h[3];
+    float v_l40_e;
+    float v_l36_i;
+    float v_l32;
+    v_l8 = (float)*(float*)g_013ef5c8;
+    v_l12_40 = 0;
+    v_l16_i = 0;
+    v_l56_92 = (int)this + 24;
+    v_l20_q = (int)(int)((int)((int)*(int*)((char*)v_l56_92 + 4) - (int)*(int*)(char*)v_l56_92) >> 2);
+    for (; v_l16_i < v_l20_q; v_l16_i = v_l16_i + 1) {
+        v_l60 = (int)(int)((int)*(int*)((char*)(int)this + 24) + (v_l16_i << 2));
+        v_l64_n = (int)(int)*(int*)(char*)v_l60;
+        if (il2c_k((unsigned int)7) < (unsigned int)60) {
+            v_l68_y = (int)(int)*(int*)((char*)v_l64_n + (int)(il2c_k((unsigned int)7) >> 5) * 4 + 3528);
+            v_l69_b = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)7) % (unsigned int)32)) & v_l68_y));
+        } else {
+            v_l69_b = (unsigned char)0;
+        }
+        if ((int)v_l69_b != 0) {
+            v_l76 = (int)(int)((int)*(int*)((char*)(int)this + 24) + (v_l16_i << 2));
+            v_l80_d = (int)(int)*(int*)(char*)v_l76;
+            v_l28 = (float)(double)FUN_004a5bd0((unsigned int)v_l80_d);
+            v_l84_i = (int)(int)((int)*(int*)((char*)(int)this + 24) + (v_l16_i << 2));
+            v_l88 = (int)(int)*(int*)(char*)v_l84_i;
+            v_l92_c = (int)(int)FUN_0041db10((unsigned int)(int)&v_l52_h, (unsigned int)(v_l88 + 72), (unsigned int)(int)&a4);
+            v_l40_e = *(float*)(char*)v_l92_c;
+            v_l36_i = *(float*)((char*)v_l92_c + 4);
+            v_l32 = *(float*)((char*)v_l92_c + 8);
+            v_l24 = (float)(double)((double)FUN_0040ae50((unsigned int)(int)(int)&v_l40_e) - (double)v_l28);
+            if ((float)v_l8 > v_l24) {
+                v_l8 = (float)v_l24;
+                v_l100_d = (int)(int)((int)*(int*)((char*)(int)this + 24) + (v_l16_i << 2));
+                v_l12_40 = (int)(int)*(int*)(char*)v_l100_d;
             }
         }
     }
-    return result;
+    return v_l12_40;
 }
-}  // namespace SP
+
 
 // @ 0x004accb0
 namespace SP {
@@ -14268,17 +14328,54 @@ cSPEditorBlock* cSPEditorModel::GetBlock(unsigned int index)
 }
 }  // namespace SP
 
-// 0x004ad370: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ad370/s004ad370.cpp
-namespace SP {
-void cSPEditorModel_s004a_c610::SetPhysicsWorld(cSPEditorPhysicsWorld_s004a_c610* world)
+struct C_00451e20 { void FUN_00451e20(unsigned int); };
+struct C_00453540 { void FUN_00453540(); };
+struct C_004b91c0 { int FUN_004b91c0(); };
+struct C_004b94a0 { int FUN_004b94a0(unsigned int); };
+#pragma pack(push, 1)
+struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
+#pragma pack(pop)
+
+
+struct D_004ad370 { void FUN_004ad370(int a4); };
+// @ 0x004ad370
+void D_004ad370::FUN_004ad370(int a4)
 {
-    mPhysicsWorld = world;
-    int group = world->GetGroup();
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->SetPhysicsGroup(group);
-    mPhysicsWorld->AttachModel(this);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l20;
+    int dead_0[3];
+    int v_l48_i;
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l52;
+    v_l36 = (int)this + 48;
+    if (a4 != (int)*(int*)(char*)v_l36) {
+        v_l20 = (int)(int)*(int*)(char*)v_l36;
+        if (a4 != 0) {
+            ((il2c_pi_4_int_8919c3cc*)((char*)a4))->f();
+        }
+        *(int*)(char*)v_l36 = a4;
+        if (v_l20 != 0) {
+            ((C_00453540*)v_l20)->FUN_00453540();
+        }
+    }
+    v_l8 = ((C_004b91c0*)a4)->FUN_004b91c0();
+    v_l16_i = 0;
+    v_l40_w = (int)this + 24;
+    v_l12_40 = (int)(int)((int)((int)*(int*)((char*)v_l40_w + 4) - (int)*(int*)(char*)v_l40_w) >> 2);
+    for (; v_l16_i < v_l12_40; v_l16_i = v_l16_i + 1) {
+        v_l44 = (int)(int)((int)*(int*)((char*)(int)this + 24) + (v_l16_i << 2));
+        v_l48_i = (int)(int)*(int*)(char*)v_l44;
+        ((C_00451e20*)v_l48_i)->FUN_00451e20((unsigned int)v_l8);
+    }
+    v_l52 = (int)(int)*(int*)((char*)(int)this + 48);
+    ((C_004b94a0*)v_l52)->FUN_004b94a0((unsigned int)(int)this);
+    return;
 }
-}  // namespace SP
+
 
 // @ 0x004ad470
 namespace SP {

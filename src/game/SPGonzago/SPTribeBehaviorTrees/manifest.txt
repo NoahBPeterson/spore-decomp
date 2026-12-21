@@ -133,3 +133,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SAVE_BUNDLE_Decide@@YAMPAUCreatureBase_s00db_0d40@@HHHPAUStimuli_s00db_0d40@@PA_N@Z  00db0d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SP_TRIBE_DESTROY_TOOL_Activate@@YADPAVcCreature@@PAX111PAUToolState@@@Z  00dafe60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db0e30@EatState_s00db_0e30@@QAE_ND@Z  00db0e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _FUN_00daa8c0  00daa8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

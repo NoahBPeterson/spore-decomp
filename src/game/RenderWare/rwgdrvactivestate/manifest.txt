@@ -1,0 +1,4 @@
+# source symbol va flags
+../src/game/RenderWare/rwgdrvactivestate.cpp ?Reset@ActiveState@graphics@rw@@SAXXZ 011f0fc0 /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvactivestate.cpp ?CheckUVMapping@ActiveState@graphics@rw@@SAXXZ 011f1210 /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvactivestate.cpp ?SetTexture@ActiveState@graphics@rw@@SAXIPBVRaster@23@@Z 011f1280 /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -187,3 +187,6 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0048c790  0048c790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CalculateModelSize@EditorUtils@SP@@YAMPAUcSPEditorModel_s0048ca10@2@@Z  0048ca10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CountModelParts@EditorUtils@SP@@YAHPAUcSPEditorModel_s0048ca10@2@@Z  0048cc20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004ab4d0  004ab4d0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004ac480@D_004ac480@@QAEHHHH@Z  004ac480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004ad370@D_004ad370@@QAEXH@Z  004ad370  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

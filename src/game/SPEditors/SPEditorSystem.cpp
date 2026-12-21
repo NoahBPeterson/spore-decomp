@@ -1032,7 +1032,7 @@ class cSPUIXHTMLUTFResourceHandler : public EA::XHTML::Resource::IProtocolHandle
 public:
     virtual ~cSPUIXHTMLUTFResourceHandler() {}
     virtual const wchar_t* GetProtocolName(int index);
-    HandleTable_s0083_6bd0 mTable;   // +0xc
+    eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> mExtensionMap;   // +0xc (read as HandleTable_s0083_6bd0 by ProcessRequest)
     bool ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused);   // 0x00836bd0
 };
 struct cXHTMLLocalizedStrings {
@@ -1237,6 +1237,8 @@ hkDefaultError* EmitDefaultErrorCtor(void* p, hkErrorReportFunction f, void* o)
 { return ::new (p) hkDefaultError(f, o); }
 #pragma inline_depth()
 
+// @ 0x005d7110 hkDefaultError::`scalar deleting destructor' (emitted with the vtable by the constructor above)
+
 // @ 0x005d6b20
 void hkDefaultError::setEnabled(int id, hkBool_s005d_61b0 enabled)
 {
@@ -1407,9 +1409,870 @@ const wchar_t* cSPUIXHTMLUTFResourceHandler::GetProtocolName(int index)
     return index == 0 ? L"utfres" : 0;
 }
 
+// @ 0x005d73f0 (scalar deleting destructor, emitted with the vtable)
+cSPUIXHTMLUTFResourceHandler* EmitUTFResourceHandler(void* p)
+{ return ::new (p) cSPUIXHTMLUTFResourceHandler; }
+
 // @ 0x005d7450
 cXHTMLLocalizedStrings::~cXHTMLLocalizedStrings()
 {}
+
+// ---- SP::cEditorSystem::Init (0x005d7520): the slice's own type set, named with an address suffix --------------
+extern "C" unsigned int __cdecl strlen(const char*);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+#pragma intrinsic(strlen, memcpy)
+void operator delete(void* p, const char*, int, unsigned int, const char*, int) throw();
+#define EDITOR_NEW(name) new (name, 0, 0, 0, 0)
+
+// ---------------------------------------------------------------------------------------------
+// EASTL pieces
+namespace eastl {
+class allocator_s005d_7520 { public:
+    void* allocate(unsigned int n)
+    {
+        return ::operator new[](n, "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+    }
+    void deallocate(void* p, unsigned int) { ::operator delete[](p); }
+};
+
+extern char gEmptyString[2];   // 0x01667BAC (shared empty string: begin = end = gEmptyString, capacity = begin + 1)
+
+struct CtorSprintf_s005d_7520 {};
+
+// eastl::basic_string<char>
+struct string_s005d_7520 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    allocator_s005d_7520 mAllocator;
+
+    string_s005d_7520() { mpBegin = mpEnd = gEmptyString; mpCapacity = mpBegin + 1; }
+    __forceinline string_s005d_7520(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + strlen(p)); }
+    string_s005d_7520(CtorSprintf_s005d_7520, const char* pFormat, ...);   // 0x00472F50 (cdecl, this pushed)
+    ~string_s005d_7520() { DeallocateSelf(); }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
+        mpBegin = (char*)mAllocator.allocate(n + 1);
+        mpCapacity = mpBegin + n + 1;
+        memcpy(mpBegin, pBegin, n);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    void DeallocateSelf()
+    {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+    }
+    void DoFree(char* p, unsigned int n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n);
+    }
+    const char* c_str() const { return mpBegin; }
+    string_s005d_7520& sprintf(const char* pFormat, ...);       // 0x00472FE0
+};
+
+inline unsigned int CharStrlen(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned int)(pCurrent - p);
+}
+
+// eastl::basic_string<wchar_t>
+struct string16_s005d_7520 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    allocator_s005d_7520 mAllocator;
+
+    string16_s005d_7520() { mpBegin = mpEnd = (wchar_t*)gEmptyString; mpCapacity = mpBegin + 1; }
+    string16_s005d_7520(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    ~string16_s005d_7520() { DeallocateSelf(); }
+    void RangeInitialize(const wchar_t* p);                                  // 0x00579A90
+    string16_s005d_7520& append(const wchar_t* pBegin, const wchar_t* pEnd);           // 0x00429580
+    string16_s005d_7520& append(const wchar_t* p) { return append(p, p + CharStrlen(p)); }
+    void DeallocateSelf()
+    {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+    }
+    void DoFree(wchar_t* p, unsigned int n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(wchar_t));
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+
+// eastl::fixed_string<wchar_t, 97> (EA::IO::Path::PathString)
+template <int nodeCount> struct fixed_string16_s005d_7520 {
+    wchar_t* mpBegin;                 // +0x0
+    wchar_t* mpEnd;                   // +0x4
+    wchar_t* mpCapacity;              // +0x8
+    allocator_s005d_7520 mOverflowAllocator;     // +0xc
+    void* mpPoolBegin;                // +0x10
+    wchar_t mBuffer[nodeCount];       // +0x14
+
+    fixed_string16_s005d_7520(const wchar_t* p) : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + nodeCount - 1;
+        *mpBegin = 0;
+        append(p);
+    }
+    ~fixed_string16_s005d_7520()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
+            mOverflowAllocator.deallocate(mpBegin, 0);
+    }
+    fixed_string16_s005d_7520& append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00672750
+    fixed_string16_s005d_7520& append(const wchar_t* p) { return append(p, p + CharStrlen(p)); }
+};
+
+struct prime_rehash_policy_s005d_7520 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    prime_rehash_policy_s005d_7520() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+extern void* gpEmptyBucketArray[2];   // 0x0154DF28
+
+// eastl::hash_map<K, const char*>
+template <class K> class hash_map_s005d_7520 { public:
+    uint32_t mEmptyBase;              // +0x0
+    void** mpBucketArray;             // +0x4
+    unsigned int mnBucketCount;       // +0x8
+    unsigned int mnElementCount;      // +0xc
+    prime_rehash_policy_s005d_7520 mRehashPolicy;// +0x10
+    allocator_s005d_7520 mAllocator;             // +0x1c
+    hash_map_s005d_7520() : mnBucketCount(0), mnElementCount(0)
+    {
+        mpBucketArray = gpEmptyBucketArray;
+        mnBucketCount = 1;
+    }
+    const char*& operator[](const K& key);
+};
+// The two out-of-line instances this file calls (declared as explicit specializations so each
+// carries its own address for the equivalence checker).
+template <> const char*& hash_map_s005d_7520<const wchar_t*>::operator[](const wchar_t* const& key);  // 0x005D74C0
+template <> const char*& hash_map_s005d_7520<uint32_t>::operator[](const uint32_t& key);            // 0x005D71E0
+}  // namespace eastl
+
+typedef eastl::fixed_string16_s005d_7520<97> PathString_s005d_7520;
+
+// ---------------------------------------------------------------------------------------------
+// EA framework
+namespace EA {
+namespace Thread {
+class AtomicInt_s005d_7520 { public:
+    volatile long mValue;
+    long Increment() { return _InterlockedExchangeAdd(&mValue, 1) + 1; }
+    long Decrement() { return _InterlockedDecrement(&mValue); }
+    long SetValue(long n) { return _InterlockedExchange(&mValue, n); }
+};
+}
+
+// Generic AutoRefCount: T supplies AddRef/Release.
+template <class T> class AutoRefCount_s005d_7520 { public:
+    T* mpObject;
+    AutoRefCount_s005d_7520() : mpObject(0) {}
+    AutoRefCount_s005d_7520(T* p) : mpObject(p)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~AutoRefCount_s005d_7520()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    __forceinline AutoRefCount_s005d_7520& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+
+// Non-atomic intrusive count at +4, delete through the virtual destructor at slot 0.
+class RefCounted_s005d_7520 { public:
+    RefCounted_s005d_7520() : mRefCount(0) {}
+    virtual ~RefCounted_s005d_7520() {}
+    int mRefCount;   // +0x4
+    int AddRef() { return ++mRefCount; }
+    int Release()
+    {
+        const int rc = mRefCount - 1;
+        mRefCount = rc;
+        if (rc == 0) {
+            mRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return rc;
+    }
+};
+
+// Atomic intrusive count at +4.
+struct AtomicRefCounted_s005d_7520 {
+    virtual ~AtomicRefCounted_s005d_7520() {}
+    Thread::AtomicInt_s005d_7520 mRefCount;   // +0x4
+    int AddRef() { return mRefCount.Increment(); }
+    int Release()
+    {
+        const int rc = mRefCount.Decrement();
+        if (rc == 0) {
+            mRefCount.SetValue(1);
+            delete this;
+        }
+        return rc;
+    }
+};
+
+// IUnknown32-style interfaces: AddRef/Release at slots 1 and 2 (slot 0 is the virtual dtor).
+struct IRefCountV_s005d_7520 {
+    virtual ~IRefCountV_s005d_7520() {}
+    virtual int AddRef();
+    virtual int Release();
+};
+
+class AppCommandLine_s005d_7520 { public:
+    int FindSwitch(const wchar_t* pSwitch, bool bCaseSensitive, void* pResult, int nIndex) const;   // 0x0092B300
+};
+
+struct Variant_s005d_7520 {
+    uint32_t mData[4];
+    unsigned short mFlags;     // +0x10
+    unsigned short mTypeId;    // +0x12
+    enum { kFlagAllocated = 4 };
+    Variant_s005d_7520(const eastl::string_s005d_7520& s) : mFlags(0), mTypeId(0) { Set(0x12, 9, &s, sizeof(s), 1); }
+    ~Variant_s005d_7520()
+    {
+        if (mFlags & kFlagAllocated)
+            Destruct(false);
+    }
+    void Destruct(bool bReconstruct);                                       // 0x0093DB80
+    // EA::Variant::Set (0x0093DD80); not the debug-build EA::Variant::Construct at 0x00542C30
+    void Set(unsigned short typeId, unsigned short flags, const void* pData, unsigned int nSize,
+             unsigned int nCount);                                          // 0x0093DD80
+};
+
+namespace Hash { uint32_t FNV1_String8(const char* p, uint32_t seed, int bCaseConvert); }   // 0x00932E80
+
+namespace Messaging {
+class IHandler_s005d_7520 { public:
+    virtual ~IHandler_s005d_7520() {}
+    virtual bool HandleMessage(uint32_t messageID, void* pMessage);
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IMessageServer_s005d_7520 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void PostMSG(uint32_t messageID, void* pMessage, void* pSender);            // +0x14
+    virtual void v06(); virtual void v07(); virtual void v08();
+    virtual void AddHandler(IHandler_s005d_7520* pHandler, uint32_t messageID);                   // +0x24
+};
+class AutoHandler_s005d_7520 { public:
+    IMessageServer_s005d_7520* mpServer;    // +0x0
+    IHandler_s005d_7520* mpHandler;         // +0x4
+    const uint32_t* mpIdArray;   // +0x8
+    uint32_t mnIdArrayCount;     // +0xc
+    int mnPriority;              // +0x10
+    void Register(IMessageServer_s005d_7520* pServer, IHandler_s005d_7520* pHandler, const uint32_t* pIdArray, uint32_t nIdCount, int nPriority)
+    {
+        mpServer = pServer;
+        mpHandler = pHandler;
+        mpIdArray = pIdArray;
+        mnIdArrayCount = nIdCount;
+        mnPriority = nPriority;
+        for (uint32_t i = 0; i < nIdCount; i++)
+            pServer->AddHandler(pHandler, pIdArray[i]);
+    }
+};
+}
+
+namespace Internet {
+class INetFileCache_s005d_7520 { public:
+    char pad[0x70];
+    INetFileCache_s005d_7520();                                          // 0x00949B80
+    int AddRef();                                             // 0x0093C3E0
+    int Release();                                            // 0x00949D90
+    void SetCacheDirectory(const wchar_t* pDirectory);        // 0x00948400
+    void SetCacheIniFileName(const wchar_t* pFileName);       // 0x00948460
+    bool Init();                                              // 0x00949CC0
+};
+}
+
+namespace XHTML { namespace Resource {
+struct IResourceFactory_s005d_7520 : public EA::RefCounted_s005d_7520 {
+    virtual void v1();
+};
+class IProtocolHandler_s005d_7520 { public:
+    virtual ~IProtocolHandler_s005d_7520() {}
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IFilter_s005d_7520;
+struct IAuthenticator_s005d_7520 : public EA::RefCounted_s005d_7520 {};
+
+class ResourceProvider_s005d_7520 { public:
+    char pad[0x2a8];
+    ResourceProvider_s005d_7520(void* pAllocator);                                       // 0x008FFE80
+    void RegisterFactory(IResourceFactory_s005d_7520* pFactory, bool bTakeOwnership);   // 0x008FFD50
+    void RegisterProtocolHandler(IProtocolHandler_s005d_7520* pHandler, bool bTakeOwnership);   // 0x008FF270
+};
+void SetResourceProvider(ResourceProvider_s005d_7520* p);                                // 0x008FE930
+
+class StylesheetFactory_s005d_7520 : public IResourceFactory_s005d_7520 { public:
+    uint32_t mList[5];            // +0x8 (begin, end, capacity + allocator)
+    eastl::string16_s005d_7520 mBaseURL;     // +0x1c
+    StylesheetFactory_s005d_7520() { mList[0] = 0; mList[1] = 0; mList[2] = 0; }
+};
+class DocumentFactory_s005d_7520 : public IResourceFactory_s005d_7520 { public:};
+struct ImageFactory_s005d_7520 : public IResourceFactory_s005d_7520 {};
+
+class HTTPHandler_s005d_7520 : public IProtocolHandler_s005d_7520 { public:
+    char pad04[0x1dc - 4];
+    EA::AutoRefCount_s005d_7520<IAuthenticator_s005d_7520> mpAuthenticator;   // +0x1dc
+    char pad1e0[0x1f8 - 0x1e0];
+    HTTPHandler_s005d_7520();                                                     // 0x008FD540
+    void SetUserAgent(const char* pUserAgent);                        // 0x008FD670
+    void SetAcceptLanguage(const char* pLanguage);                    // 0x008FD6C0
+    void AddFilter(IFilter_s005d_7520* pFilter);                                 // 0x008FD070
+    void SetFileCache(EA::Internet::INetFileCache_s005d_7520* pCache, bool bTakeOwnership);   // 0x008FD1A0
+    void EnableLastModifiedHeuristic(bool bEnable, float fFactor);    // 0x008FD050
+};
+} }
+}  // namespace EA
+
+// ---------------------------------------------------------------------------------------------
+// SP subsystems (only the slots/methods used here)
+namespace SP {
+struct cPropertyBlock_s005d_7520 { char pad[0x118]; int mbCSAMode; };
+class cDirectPropertyList_s005d_7520 { public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void SetProperty(uint32_t id, const EA::Variant_s005d_7520& value);   // +0x14
+    virtual void v06();
+    virtual bool HasProperty(uint32_t id);                             // +0x1c
+    bool GetBool(uint32_t id);                                        // 0x006A25A0
+    char pad04[0x3c - 4];
+    cPropertyBlock_s005d_7520* mpBlock;      // +0x3c
+};
+// SP::sAppProperties (0x015FD918) is declared above with a smaller stand-in type; this one reads it through the full layout.
+#define sAppProperties ((SP::cDirectPropertyList_s005d_7520*)SP::sAppProperties)
+
+class cSPEditorResourceFactory_s005d_7520 { public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual bool IsValid();       // +0x10
+};
+cSPEditorResourceFactory_s005d_7520* CreateEditorResourceFactory();   // 0x004C0130
+void SetEditorResourceFactory(cSPEditorResourceFactory_s005d_7520*);  // 0x004010B0
+struct IResourceManager_s005d_7520 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16();
+    virtual bool RegisterFactory(bool bRegister, void* pFactory, uint32_t typeID);   // +0x44
+};
+IResourceManager_s005d_7520* GetManager();                            // EA::ResourceMan::GetManager 0x0067DCD0 (not the SP::ResourceManager wrapper)
+void InitEditorMemory(int a, int b);                        // 0x006ADC60
+
+class cPollinator_s005d_7520 { public:
+    virtual ~cPollinator_s005d_7520();
+    char pad04[0x120 - 4];
+    cPollinator_s005d_7520();                // 0x00611580
+    bool Init();                  // 0x0060F910
+};
+void SetPollinator(cPollinator_s005d_7520*);          // 0x0067CC30
+
+struct cEditorModelCache_s005d_7520 {
+    virtual ~cEditorModelCache_s005d_7520();
+    char pad04[0x80 - 4];
+    cEditorModelCache_s005d_7520();          // 0x0061E4A0
+    bool Init();                  // 0x0061FBD0
+};
+void SetEditorModelCache(cEditorModelCache_s005d_7520*);   // 0x0061DF30
+
+void InitCSAMode();                        // 0x00676E40
+struct cObjectTemplateDB_s005d_7520 {
+    virtual void v0();
+    virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void Init();                                     // +0x10
+    virtual void v5();
+    virtual void ReIndex(int a, int b);                      // +0x18
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16();
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void AddSummarizer(void* pSummarizer);           // +0x7c
+};
+cObjectTemplateDB_s005d_7520* CreateObjectTemplateDB();   // 0x0055C640
+void SetObjectTemplateDB(cObjectTemplateDB_s005d_7520*);  // 0x0067CC40
+cObjectTemplateDB_s005d_7520* ObjectTemplateDB();         // 0x0067CB40
+void InitEditorTemplates();                    // 0x006068C0
+EA::Messaging::IMessageServer_s005d_7520* MessageServer();   // 0x0067DCC0
+
+namespace Pollen {
+void InitURLs();                                // 0x00621830
+class CookieHandler_s005d_7520 : public EA::AtomicRefCounted_s005d_7520 { public:
+    char pad08[0x48 - 8];
+    CookieHandler_s005d_7520(int a, int b);                // 0x0060A990
+};
+class cCanvasResFilter_s005d_7520 : public EA::AtomicRefCounted_s005d_7520 { public:
+    char pad08[0x1c - 8];
+    cCanvasResFilter_s005d_7520();                         // 0x006094A0
+    void Init();                                // 0x00609760
+};
+struct cBuddyModeFilter_s005d_7520 : public EA::AtomicRefCounted_s005d_7520 {
+    char pad08[0x20 - 8];
+    cBuddyModeFilter_s005d_7520();                         // 0x006094E0
+    void Init();                                // 0x00609630
+};
+class cAuthManager_s005d_7520 { public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual EA::XHTML::Resource::IAuthenticator_s005d_7520* GetAuthenticator();   // +0x60
+};
+cAuthManager_s005d_7520* AuthManager();                    // 0x00607A60
+}
+
+class cLocaleManager_s005d_7520 { public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual const eastl::string16_s005d_7520& GetLocale();   // +0x14
+};
+cLocaleManager_s005d_7520* GetLocaleManager();           // 0x0067DE40
+struct IConfigManager_s005d_7520 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void GetConfigString(int index, eastl::string_s005d_7520& value);   // +0x4c
+};
+IConfigManager_s005d_7520* ConfigManager();              // 0x0067DD30
+const wchar_t* GetDataDir();                  // 0x00688CB0
+bool GetDirectory(uint32_t dirID, eastl::string16_s005d_7520& path, int flags);   // 0x00688830
+
+// cSPUIXHTMLFileResourceHandler (0x100 bytes, ctor 0x005D72B0)
+struct cSPUIXHTMLFileResourceHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
+    uint32_t mUnknown[2];                                   // +0x4
+    eastl::hash_map_s005d_7520<const wchar_t*> mExtensionMap;          // +0xc
+    char pad2c[0x100 - 0x2c];
+    cSPUIXHTMLFileResourceHandler_s005d_7520(const PathString_s005d_7520& basePath);   // 0x005D72B0
+};
+// cSPUIXHTMLUTFResourceHandler (0x2c bytes, ctor inlined)
+struct cSPUIXHTMLUTFResourceHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
+    uint32_t mUnknown4;                                     // +0x4
+    uint32_t mUnknown8;                                     // +0x8
+    eastl::hash_map_s005d_7520<uint32_t> mTypeMap;                     // +0xc
+    cSPUIXHTMLUTFResourceHandler_s005d_7520() : mUnknown4(0), mUnknown8(0) {}
+    virtual const wchar_t* GetProtocolName(int index);
+};
+// cSPUIXHTMLDataURIHandler (0xc bytes, ctor inlined)
+struct cSPUIXHTMLDataURIHandler_s005d_7520 : public EA::XHTML::Resource::IProtocolHandler_s005d_7520 {
+    uint32_t mUnknown4;                                     // +0x4
+    uint32_t mUnknown8;                                     // +0x8
+    cSPUIXHTMLDataURIHandler_s005d_7520() : mUnknown4(0), mUnknown8(0) {}
+    virtual const wchar_t* GetProtocolName(int index);
+};
+
+void AddGIFImport();                          // 0x0084BC60
+class cXHTMLControlAppearance_s005d_7520 : public EA::IRefCountV_s005d_7520 { public:
+    char pad04[0x24 - 4];
+    cXHTMLControlAppearance_s005d_7520();                // 0x00621EE0
+    void Init();                              // 0x00622130
+};
+void SetXHTMLControlAppearance(cXHTMLControlAppearance_s005d_7520*);   // 0x00621C80
+
+class cISPCreatureAnimManager_s005d_7520 { public:   // IRefCount
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Dispose(bool b);              // +0x8
+    virtual bool Initialize(bool bDemo);       // +0xc
+    virtual void Shutdown();
+};
+cISPCreatureAnimManager_s005d_7520* CreateCreatureAnimManager();     // 0x00A0BC60
+void SetCreatureAnimManager(cISPCreatureAnimManager_s005d_7520*);    // 0x0067CC20
+
+struct cHintManager_s005d_7520 : public EA::IRefCountV_s005d_7520 {
+    char pad04[0x68 - 4];
+    cHintManager_s005d_7520();                            // 0x0067B270
+    void InitHints();                          // 0x0067BA10
+};
+void SetHintManager(cHintManager_s005d_7520*);            // 0x0067CBC0
+
+namespace EditorValidity { void InitializeValidityData(); }   // 0x004EBE20
+class cIEditorBaker_s005d_7520 { public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Init();                       // +0x8
+};
+cIEditorBaker_s005d_7520* CreateEditorBaker();            // 0x00417D10
+void SetEditorBaker(cIEditorBaker_s005d_7520*);           // 0x004010C0
+
+class cSPSwatchManager_s005d_7520 : public EA::RefCounted_s005d_7520 { public:
+    char pad08[0x54 - 8];
+    cSPSwatchManager_s005d_7520();                        // 0x005F0AC0
+    void Init();                               // 0x005F0140
+};
+void SetSwatchManager(cSPSwatchManager_s005d_7520*);      // 0x004010D0
+
+struct IWindow_s005d_7520;
+struct cSPUILayoutManager_s005d_7520 { IWindow_s005d_7520* GetWorldMainWindow(uint32_t id); };   // 0x00810620
+cSPUILayoutManager_s005d_7520* GetLayoutManager();        // 0x00805070
+void PreloadLayout(uint32_t layoutID);         // 0x00458C60
+
+class cSPUIAssetBrowser_s005d_7520 : public EA::Messaging::IHandler_s005d_7520 { public:
+    char pad04[0x250 - 4];
+    cSPUIAssetBrowser_s005d_7520();                       // 0x00648730
+    void Init(IWindow_s005d_7520* pParent, bool bSporeGuide);   // 0x00649F60
+    void SetVisibility(int a, int b, int c);   // 0x0064A400
+};
+void SetAssetBrowser(cSPUIAssetBrowser_s005d_7520*);      // 0x004010E0
+void SetSporeGuide(cSPUIAssetBrowser_s005d_7520*);        // 0x004010F0
+
+class cSPEditorEffects_s005d_7520 : public EA::IRefCountV_s005d_7520 { public:
+    char pad04[0x28 - 4];
+    cSPEditorEffects_s005d_7520();                        // 0x0045AA70
+    void Init();                               // 0x004AE250
+};
+void SetEditorEffects(cSPEditorEffects_s005d_7520*);      // 0x00401100
+
+struct cEditorCamera_s005d_7520 { virtual void Init(); };
+cEditorCamera_s005d_7520* CreateEditorCamera();           // 0x005D97D0
+void SetEditorCamera(cEditorCamera_s005d_7520*);          // 0x00401110
+
+struct cEditorTuning_s005d_7520 { char pad[0xb8]; cEditorTuning_s005d_7520(); };     // 0x005DBC70
+void SetEditorTuning(cEditorTuning_s005d_7520*);          // 0x00401120
+struct cEditorPartsDB_s005d_7520 { char pad[0xe4]; cEditorPartsDB_s005d_7520(); void Init(); };       // 0x004DB2C0 / 0x004DB470
+void SetEditorPartsDB(cEditorPartsDB_s005d_7520*);        // 0x00401140
+struct cEditorRigblockDB_s005d_7520 { char pad[0x40c]; cEditorRigblockDB_s005d_7520(); void Init(); }; // 0x005EA970 / 0x005EC7C0
+void SetEditorRigblockDB(cEditorRigblockDB_s005d_7520*);  // 0x00401150
+
+class cContentValidationSummarizer_s005d_7520 { public: char pad[8]; cContentValidationSummarizer_s005d_7520(); };   // 0x00557FC0
+struct cSummarizerBase_s005d_7520 {
+    virtual void v0();
+    int mUnknown4;
+    cSummarizerBase_s005d_7520() : mUnknown4(0) {}
+};
+struct cVehicleSummarizer_s005d_7520 : public cSummarizerBase_s005d_7520 { virtual void v1(); };
+struct cBuildingSummarizer_s005d_7520 : public cSummarizerBase_s005d_7520 { virtual void v1(); };
+}
+
+namespace nSPSkinner {
+class cPaintSystem_s005d_7520 : public EA::Messaging::IHandler_s005d_7520 { public:
+    char pad04[0x108 - 4];
+    cPaintSystem_s005d_7520();                            // 0x0051E180
+    void Setup();                              // 0x0051E5B0 (symbols name 0x0075D990 cPaintSystem::Init; this is a different method)
+};
+}
+namespace SP {
+void SetSkinPaintSystem(nSPSkinner::cPaintSystem_s005d_7520*);   // 0x00401130
+
+namespace Thumbnail {
+class cImportExport_s005d_7520 { public: void Init(bool bShipDirs); };   // 0x005FD880
+cImportExport_s005d_7520* CreateImporterExporter();               // 0x005FD850
+void SetImporterExporter(cImportExport_s005d_7520*);              // 0x005F7920
+}
+}
+
+namespace EA { namespace Clipboard {
+class Clipboard { public:
+    char pad[0x150];
+    Clipboard();                               // 0x0092A880
+    void SetId(int id);                        // 0x0092B0F0
+    bool Init();                               // 0x0092B140
+};
+void SetClipboard(Clipboard*);                 // 0x0092AC90
+} }
+
+namespace SP {
+struct cHUD_s005d_7520 : public EA::IRefCountV_s005d_7520 {
+    char pad04[0x220 - 4];
+    cHUD_s005d_7520();                                    // 0x00679520
+    void Init();                               // 0x0067A880
+};
+void SetHUD(cHUD_s005d_7520*);                            // 0x0067CBF0
+
+// Message IDs the editor system listens to (0x013F8D78).
+extern const uint32_t kEditorSystemMessages[3];  // 0x013F8D78
+
+class cEditorSystem_s005d_7520 : public EA::Messaging::IHandler_s005d_7520 {
+public:
+    int mRefCount;                                                   // +0x4
+    uint32_t mUnknown8;                                              // +0x8
+    EA::AutoRefCount_s005d_7520<cISPCreatureAnimManager_s005d_7520> mCreatureAnimManager;  // +0xc
+    EA::AutoRefCount_s005d_7520<cSPSwatchManager_s005d_7520> mSwatchManager;               // +0x10
+    EA::AutoRefCount_s005d_7520<cSPUIAssetBrowser_s005d_7520> mAssetBrowser;               // +0x14
+    EA::AutoRefCount_s005d_7520<cSPUIAssetBrowser_s005d_7520> mSporeGuide;                 // +0x18
+    EA::AutoRefCount_s005d_7520<cSPEditorEffects_s005d_7520> mEditorEffects;               // +0x1c
+    EA::AutoRefCount_s005d_7520<cIEditorBaker_s005d_7520> mEditorBaker;                    // +0x20
+    EA::AutoRefCount_s005d_7520<nSPSkinner::cPaintSystem_s005d_7520> mSkinPaintSystem;     // +0x24
+    EA::AutoRefCount_s005d_7520<Pollen::CookieHandler_s005d_7520> mCookieHandler;          // +0x28
+    EA::AutoRefCount_s005d_7520<cHintManager_s005d_7520> mHintManager;                     // +0x2c
+    EA::AutoRefCount_s005d_7520<cHUD_s005d_7520> mHUD;                                     // +0x30
+    EA::Messaging::AutoHandler_s005d_7520 mAutoMsgHandler;                      // +0x34
+
+    bool Init(EA::AppCommandLine_s005d_7520& cmdLine);
+};
+
+
+// @ 0x005d7520
+bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
+{
+    cSPEditorResourceFactory_s005d_7520* pFactory = CreateEditorResourceFactory();
+    if (pFactory && pFactory->IsValid()) {
+        GetManager()->RegisterFactory(true, pFactory, 0);
+        SetEditorResourceFactory(pFactory);
+    }
+
+    InitEditorMemory(0xb, 0x10);
+
+    eastl::string16_s005d_7520 login16;
+    if (cmdLine.FindSwitch(L"pollenLogin", false, &login16, 0) != -1) {
+        eastl::string_s005d_7520 login;
+        login.sprintf("%ls", login16);
+        sAppProperties->SetProperty(0x5e8af796, EA::Variant_s005d_7520(login));
+    }
+
+    cPollinator_s005d_7520* pPollinator = EDITOR_NEW("Pollinator") cPollinator_s005d_7520;
+    if (pPollinator->Init())
+        SetPollinator(pPollinator);
+    else
+        delete pPollinator;
+
+    cEditorModelCache_s005d_7520* pModelCache = EDITOR_NEW("Pollinator") cEditorModelCache_s005d_7520;
+    if (pModelCache->Init())
+        SetEditorModelCache(pModelCache);
+    else
+        delete pModelCache;
+
+    if (!sAppProperties->mpBlock->mbCSAMode)
+        InitCSAMode();
+
+    if (cObjectTemplateDB_s005d_7520* pTemplateDB = CreateObjectTemplateDB()) {
+        SetObjectTemplateDB(pTemplateDB);
+        pTemplateDB->Init();
+        pTemplateDB->v0();
+        InitEditorTemplates();
+    }
+
+    if (MessageServer())
+        MessageServer()->PostMSG(0xf52feda1, 0, 0);
+
+    Pollen::InitURLs();
+
+    using namespace EA::XHTML::Resource;
+    ResourceProvider_s005d_7520* pResourceProvider = EDITOR_NEW("UI/MVJ/ResourceProvider") ResourceProvider_s005d_7520(0);
+    SetResourceProvider(pResourceProvider);
+    pResourceProvider->RegisterFactory(EDITOR_NEW("UI/MVJ/StylesheetFactory") StylesheetFactory_s005d_7520, true);
+    pResourceProvider->RegisterFactory(EDITOR_NEW("UI/MVJ/DocumentFactory") DocumentFactory_s005d_7520, true);
+    pResourceProvider->RegisterFactory(EDITOR_NEW("UI/MVJ/ImageFactory") ImageFactory_s005d_7520, true);
+
+    {
+        EA::AutoRefCount_s005d_7520<HTTPHandler_s005d_7520> pHTTPHandler = EDITOR_NEW("UI/MVJ/HTTPHandler") HTTPHandler_s005d_7520;
+
+        eastl::string_s005d_7520 os("Unknown");
+        eastl::string_s005d_7520 version("Unknown");
+        ConfigManager()->GetConfigString(5, os);
+        ConfigManager()->GetConfigString(4, version);
+        pHTTPHandler->SetUserAgent(eastl::string_s005d_7520(eastl::CtorSprintf_s005d_7520(),
+                                                 sAppProperties->mpBlock->mbCSAMode
+                                                     ? "SPORE-CSA-2-COMPLETE/%s (XHTML Browser; %s)"
+                                                     : "SPORE/%s (XHTML Browser; %s)",
+                                                 version.c_str(), os.c_str()).c_str());
+        pHTTPHandler->SetAcceptLanguage(
+            eastl::string_s005d_7520(eastl::CtorSprintf_s005d_7520(), "%ls", GetLocaleManager()->GetLocale().c_str()).c_str());
+        pResourceProvider->RegisterProtocolHandler(pHTTPHandler, true);
+
+        mCookieHandler = EDITOR_NEW("Pollinator/MVJ/CookieHandler") Pollen::CookieHandler_s005d_7520(10, 0x800);
+        pHTTPHandler->AddFilter((IFilter_s005d_7520*)(Pollen::CookieHandler_s005d_7520*)mCookieHandler);
+
+        EA::AutoRefCount_s005d_7520<Pollen::cCanvasResFilter_s005d_7520> pCanvasResFilter =
+            EDITOR_NEW("Pollinator/MVJ/CanvasResFilter") Pollen::cCanvasResFilter_s005d_7520;
+        pCanvasResFilter->Init();
+        pHTTPHandler->AddFilter((IFilter_s005d_7520*)(Pollen::cCanvasResFilter_s005d_7520*)pCanvasResFilter);
+
+        EA::AutoRefCount_s005d_7520<Pollen::cBuddyModeFilter_s005d_7520> pBuddyModeFilter =
+            EDITOR_NEW("Pollinator/MVJ/BuddyModeFilter") Pollen::cBuddyModeFilter_s005d_7520;
+        pBuddyModeFilter->Init();
+        pHTTPHandler->AddFilter((IFilter_s005d_7520*)(Pollen::cBuddyModeFilter_s005d_7520*)pBuddyModeFilter);
+
+        if (Pollen::cAuthManager_s005d_7520* pAuthManager = Pollen::AuthManager())
+            pHTTPHandler->mpAuthenticator = pAuthManager->GetAuthenticator();
+
+        PathString_s005d_7520 XHTMLDir(GetDataDir());
+        XHTMLDir.append(L"/UI/XHTML");
+
+        EA::AutoRefCount_s005d_7520<cSPUIXHTMLFileResourceHandler_s005d_7520> pFileHandler =
+            EDITOR_NEW("UI/MVJ/FileHandler") cSPUIXHTMLFileResourceHandler_s005d_7520(XHTMLDir);
+        pResourceProvider->RegisterProtocolHandler(pFileHandler, true);
+        pFileHandler->mExtensionMap[L"css"] = "text/css";
+        pFileHandler->mExtensionMap[L"html"] = "text/html";
+        pFileHandler->mExtensionMap[L"htm"] = "text/html";
+        pFileHandler->mExtensionMap[L"bmp"] = "image/bmp";
+        pFileHandler->mExtensionMap[L"gif"] = "image/gif";
+        pFileHandler->mExtensionMap[L"jpg"] = "image/jpeg";
+        pFileHandler->mExtensionMap[L"jpeg"] = "image/jpeg";
+        pFileHandler->mExtensionMap[L"png"] = "image/png";
+        pFileHandler->mExtensionMap[L"tga"] = "image/targa";
+
+        EA::AutoRefCount_s005d_7520<cSPUIXHTMLUTFResourceHandler_s005d_7520> pUTFHandler =
+            EDITOR_NEW("UI/MVJ/UTFResourceHandler") cSPUIXHTMLUTFResourceHandler_s005d_7520;
+        pResourceProvider->RegisterProtocolHandler(pUTFHandler, true);
+        pUTFHandler->mTypeMap[0x2f7d0005] = "image/bmp";
+        pUTFHandler->mTypeMap[0x2f7d0006] = "image/targa";
+        pUTFHandler->mTypeMap[0x2f7d0002] = "image/jpeg";
+        pUTFHandler->mTypeMap[0x2f7d0004] = "image/png";
+        pUTFHandler->mTypeMap[0x0248f226] = "text/css";
+        pUTFHandler->mTypeMap[0x065266b7] = "text/html";
+
+        EA::AutoRefCount_s005d_7520<cSPUIXHTMLDataURIHandler_s005d_7520> pDataURIHandler =
+            EDITOR_NEW("UI/MVJ/DataURIHandler") cSPUIXHTMLDataURIHandler_s005d_7520;
+        pResourceProvider->RegisterProtocolHandler(pDataURIHandler, true);
+
+        if (sAppProperties->HasProperty(0x3e42efa) && sAppProperties->GetBool(0x3e42efa)) {
+            eastl::string16_s005d_7520 userDataDir;
+            if (GetDirectory(0xa02151, userDataDir, 0)) {
+                eastl::string16_s005d_7520 cacheDir(userDataDir.c_str());
+                cacheDir.append(L"MVJCache/");
+                EA::AutoRefCount_s005d_7520<EA::Internet::INetFileCache_s005d_7520> pFileCache =
+                    EDITOR_NEW("UI/MVJ/FileCache") EA::Internet::INetFileCache_s005d_7520;
+                pFileCache->SetCacheDirectory(cacheDir.c_str());
+                pFileCache->SetCacheIniFileName(L"cacheDB.ini");
+                if (pFileCache->Init()) {
+                    pHTTPHandler->SetFileCache(pFileCache, false);
+                    pHTTPHandler->EnableLastModifiedHeuristic(true, 0.2f);
+                }
+            }
+        }
+
+        AddGIFImport();
+        EA::AutoRefCount_s005d_7520<cXHTMLControlAppearance_s005d_7520> pAppearance =
+            EDITOR_NEW("UI/XHTML/XHTMLControlAppearance") cXHTMLControlAppearance_s005d_7520;
+        pAppearance->Init();
+        SetXHTMLControlAppearance(pAppearance);
+    }
+
+    mCreatureAnimManager = CreateCreatureAnimManager();
+    if (mCreatureAnimManager) {
+        SetCreatureAnimManager(mCreatureAnimManager);
+        if (!mCreatureAnimManager->Initialize(sAppProperties->GetBool(0x6dd5a65c))) {
+            SetCreatureAnimManager(0);
+            if (mCreatureAnimManager)
+                mCreatureAnimManager->Dispose(true);
+            mCreatureAnimManager = 0;
+        }
+    }
+
+    mHintManager = EDITOR_NEW("UI/HintManager") cHintManager_s005d_7520;
+    mHintManager->InitHints();
+    SetHintManager(mHintManager);
+
+    EditorValidity::InitializeValidityData();
+    mEditorBaker = CreateEditorBaker();
+    mEditorBaker->Init();
+    SetEditorBaker(mEditorBaker);
+
+    mSwatchManager = EDITOR_NEW("Editor") cSPSwatchManager_s005d_7520;
+    mSwatchManager->Init();
+    SetSwatchManager(mSwatchManager);
+
+    PreloadLayout(EA::Hash::FNV1_String8("VerbIcons", 0x811c9dc5, 1));
+
+    IWindow_s005d_7520* pMainWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598f9);
+    mAssetBrowser = EDITOR_NEW("Editor") cSPUIAssetBrowser_s005d_7520;
+    mAssetBrowser->Init(pMainWindow, false);
+    mAssetBrowser->SetVisibility(0, 0, 0);
+    SetAssetBrowser(mAssetBrowser);
+
+    pMainWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598f9);
+    mSporeGuide = EDITOR_NEW("Editor") cSPUIAssetBrowser_s005d_7520;
+    mSporeGuide->Init(pMainWindow, true);
+    mSporeGuide->SetVisibility(0, 0, 0);
+    SetSporeGuide(mSporeGuide);
+
+    mEditorEffects = EDITOR_NEW("Editor") cSPEditorEffects_s005d_7520;
+    mEditorEffects->Init();
+    SetEditorEffects(mEditorEffects);
+
+    cEditorCamera_s005d_7520* pCamera = CreateEditorCamera();
+    pCamera->Init();
+    SetEditorCamera(pCamera);
+
+    SetEditorTuning(EDITOR_NEW("Editor") cEditorTuning_s005d_7520);
+
+    cEditorPartsDB_s005d_7520* pPartsDB = EDITOR_NEW("Editor") cEditorPartsDB_s005d_7520;
+    pPartsDB->Init();
+    SetEditorPartsDB(pPartsDB);
+
+    cEditorRigblockDB_s005d_7520* pRigblockDB = EDITOR_NEW("Editor") cEditorRigblockDB_s005d_7520;
+    pRigblockDB->Init();
+    SetEditorRigblockDB(pRigblockDB);
+
+    cContentValidationSummarizer_s005d_7520* pContentSummarizer =
+        EDITOR_NEW("Simulator/cContentValidationSummarizer") cContentValidationSummarizer_s005d_7520;
+    ObjectTemplateDB()->AddSummarizer(pContentSummarizer);
+    cVehicleSummarizer_s005d_7520* pVehicleSummarizer = EDITOR_NEW("Simulator/cVehicleSummarizer") cVehicleSummarizer_s005d_7520;
+    ObjectTemplateDB()->AddSummarizer(pVehicleSummarizer);
+    cBuildingSummarizer_s005d_7520* pBuildingSummarizer = EDITOR_NEW("Simulator/cBuildingSummarizer") cBuildingSummarizer_s005d_7520;
+    ObjectTemplateDB()->AddSummarizer(pBuildingSummarizer);
+
+    mSkinPaintSystem = EDITOR_NEW("Skinner/PaintSystem") nSPSkinner::cPaintSystem_s005d_7520;
+    mSkinPaintSystem->Setup();
+    SetSkinPaintSystem(mSkinPaintSystem);
+
+    if (sAppProperties->mpBlock->mbCSAMode) {
+        if (cObjectTemplateDB_s005d_7520* pTemplateDB = ObjectTemplateDB())
+            pTemplateDB->ReIndex(0, 0);
+    }
+
+    if (Thumbnail::cImportExport_s005d_7520* pImportExport = Thumbnail::CreateImporterExporter()) {
+        Thumbnail::SetImporterExporter(pImportExport);
+        bool shipDirs = true;
+        if (cmdLine.FindSwitch(L"devDirs", false, 0, 0) != -1)
+            shipDirs = false;
+        if (cmdLine.FindSwitch(L"shipDirs", false, 0, 0) != -1)
+            shipDirs = true;
+        pImportExport->Init(shipDirs);
+    }
+
+    EA::Clipboard::Clipboard* pClipboard = EDITOR_NEW("Editor") EA::Clipboard::Clipboard;
+    pClipboard->SetId(1);
+    pClipboard->Init();
+    EA::Clipboard::SetClipboard(pClipboard);
+
+    mHUD = EDITOR_NEW("UI") cHUD_s005d_7520;
+    mHUD->Init();
+    SetHUD(mHUD);
+
+    if (EA::Messaging::IMessageServer_s005d_7520* pServer = MessageServer())
+        mAutoMsgHandler.Register(pServer, this, kEditorSystemMessages, 3, 0);
+
+    return true;
+}
+}  // namespace SP
+#undef sAppProperties
+#pragma function(strlen, memcpy)
 
 // @ 0x00836bd0
 bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused)
@@ -1420,7 +2283,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     if (!(UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager())
         return false;
 
-    HandleTable_s0083_6bd0* table = &mTable;
+    HandleTable_s0083_6bd0* table = (HandleTable_s0083_6bd0*)&mExtensionMap;
     FixedString32_s0083_6bd0 name(req->mPath);
     name.MakeLower();
 

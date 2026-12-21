@@ -31,4 +31,15 @@
 ../src/game/Havok/_at_010a0000.cpp  ?maxPositionExceededCallback@hkBroadPhaseBorder@@UAEXPAVhkEntity_s010a_22b0@@@Z  010a2cb0  /vc71 /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?deactivate@hkBroadPhaseBorder@@UAEXXZ  010a2d30  /vc71 /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?getConstraintInfo@hkConstraintData_s010a_32c0@@UBEXAAUhkConstraintInfo@@@Z  010a3e70  /vc71 /O2 /MD /Gy /TP /GS- /fp:fast /Isrc/game/include
-
+../src/game/Havok/_at_010a0000.cpp  _FUN_010a4850@20  010a4850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /vc71
+../src/game/Havok/_at_010a0000.cpp  ?solveSingleContact2@hkSimpleCollisionResponse@@SAXABVhkContactPoint_s010a6b50@@ABUhkSimpleConstraintUtilCollideParams@@PAVhkRigidBody_s010a6b50@@2PAVhkRigidAccumulator_s010a6b50@@3AAVhkSimpleContactConstraintData@@AAUSolveSingleOutput2@1@@Z  010a6b50  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?cleanupDirtyIslands@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@@Z  010a07c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?hkSimulation_removeEntity@@YAXPAVhkSimulation_s010a07c0@@PAVhkEntity_s010a07c0@@@Z  010a08b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?updateEntityBP@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@@Z  010a0970  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addEntityBP@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@@Z  010a0be0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addPhantomBP@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkPhantom_s010a07c0@@@Z  010a0d10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?removeEntityBP@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@@Z  010a0e20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?removePhantomBP@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkPhantom_s010a07c0@@@Z  010a0f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?removeAttachedActionsFromDynamicIsland@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@AAV?$hkArray_s010a07c0@PAVhkAction_s010a07c0@@@@@Z  010a1010  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?mergeIslands@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@1@Z  010a1170  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addActionsToEntitysIsland@hkWorldOperationUtil@@SAXPAVhkWorld_s010a07c0@@PAVhkEntity_s010a07c0@@AAV?$hkArray_s010a07c0@PAVhkAction_s010a07c0@@@@@Z  010a11d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
