@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e6460@@YGPBDH@Z  007e6460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  @FUN_007e6470@8  007e6470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007eaef0@ObjAE@@QAEXXZ  007eaef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?ec_GFp_simple_make_affine@@YAHPBUEC_GROUP@@PAUEC_POINT@@PAUBN_CTX@@@Z  011dd650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

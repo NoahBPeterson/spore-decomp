@@ -1,43 +1,44 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?back@BrushVertexVector@@QAEPAUcBrushVertex@@XZ  00f4b180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?CopyElemsBackward@@YAPAUBrushBigElem@@PAU1@00@Z  00f4b190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?CopyF7@@YAPAUF7@@PAU1@00@Z  00f4b1d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??0BrushCreate_00f4b220@@QAE@PAX@Z  00f4b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Initialize@cTerrainBrushEffect@@UAEXPAX00@Z  00f4b420  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  _FUN_00f4b690  00f4b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetTransform@cTerrainBrushEffect@@QAEXPAXPBUcTransform@@@Z  00f4b6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Imprint@cTerrainBrushEffect@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@HHHPBX@Z  00f4b870  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyBrush@cTerrainBrushEffect_s00f4_baa0@@QAEXMHPAUcRibbonBrushPoly@SP@@PBUcRibbonFalloffParams@3@@Z  00f4baa0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  _FUN_00f4b690  00f4b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?push_back@?$vector_s00f4_baa0@UcBrushVertex_s00f4_baa0@SP@@Usp_vector_allocator_s00f4_baa0@eastl@@@eastl@@QAEXXZ  00f4c150  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Start@cTerrainBrushEffect_s00f4_baa0@@QAEXH@Z  00f4c2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?back@BrushVertexVector@@QAEPAUcBrushVertex@@XZ  00f4b180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?CopyElemsBackward@@YAPAUBrushBigElem@@PAU1@00@Z  00f4b190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ApplyEffect@cTerrainBrushEffect_s00f4_c300@@UAEXMMPAUcComponentStats@@@Z  00f4c300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??1cDistCellMesh@SP@@QAE@XZ  00f66e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?LockItems@cDistCellMesh@SP@@QAE_NPAHPAXHH@Z  00f66ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?Advance@TerrainDraw@@QAEXXZ  00f67290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?TerrainDrawDestroy@@YAXPAX@Z  00f672b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?AllocTerrainDraw@@YAPAXPAX00@Z  00f672f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Destroy@TempExtract@@QAEXXZ  00f674c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetDepth@TerrainFace@@QAEXM@Z  00f67540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?ClearDepth@TerrainFace@@QAEXXZ  00f67560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetLodByte@TerrainFace@@QAEXHE@Z  00f67580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?B0@cTerrainEditor_s00f6_7e70@SP@@QAEXIIPAM@Z  00f675b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SelectLod@@YAHPAM@Z  00f676f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?FUN_00f67770@@YGHPAUTerrainPassState@@PAUTerrainPassInfo@@@Z  00f67770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Draw@TerrainFace@@QAEXHPAX@Z  00f67810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?GetDepth@TerrainFace@@QAEMXZ  00f678d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?Enable@cTerrainEditor_s00f6_7e70@SP@@QAEXH@Z  00f67ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawUnitQuad@cTerrainEditor_s00f6_7e70@SP@@QAE_NHII@Z  00f68650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawRaster@cTerrainEditor_s00f6_7e70@SP@@QAEXHIPAHI@Z  00f68c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?QuadQueueEmpty@TerrainEditorStub_s00f699a0@TE@@QAE_NXZ  00f699a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?IsAllWorkDone@TerrainEditorStub_s00f699b0@TE@@QAE_NXZ  00f699b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Draw@Compositor@@QAE_NPAUSource@@PBIHURect@@MMMHPAX@Z  00f6a960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??0ImgDesc@@QAE@ABU0@@Z  00f6b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Release@QuadSource@@QAEXXZ  00f6b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Assign@ImgDesc@@QAEAAU1@PBD@Z  00f6b330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ??0TexVector@@QAE@ABU0@@Z  00f6b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  @FUN_00f6b670@12  00f6b670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?FreeAll@QuadNode@@QAEXXZ  00f6b7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?PushFront@ListHead@TE@@QAEXPBX@Z  00f6bd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?FUN_00f67770@@YGHPAUTerrainPassState@@PAUTerrainPassInfo@@@Z  00f67770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Destroy@QuadMgr@@QAEXXZ  00f6b840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ResetEditor@cTerrainEditor@TE@@QAEXXZ  00f6bc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ??0TexVector@@QAE@ABU0@@Z  00f6b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawUnitQuad@cTerrainEditor_s00f6_7e70@SP@@QAE_NHII@Z  00f68650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetTransform@cTerrainBrushEffect@@QAEXPAXPBUcTransform@@@Z  00f4b6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?QuadQueueEmpty@TerrainEditorStub_s00f699a0@TE@@QAE_NXZ  00f699a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?IsAllWorkDone@TerrainEditorStub_s00f699b0@TE@@QAE_NXZ  00f699b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  @FUN_00f6b670@12  00f6b670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?PushFront@ListHead@TE@@QAEXPBX@Z  00f6bd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?RenderQuads@cTerrainEditor_s00f6_c600@@QAEXPBUBrushRaw_s00f6_c800@@PBXHHPBIPBM_NH@Z  00f6c600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?RenderFace@cTerrainEditor_s00f6_c800@@QAEXPAXHPBUBrushRaw_s00f6_c800@@PBIPBM_NH@Z  00f6c800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?Advance@TerrainDraw@@QAEXXZ  00f67290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetDepth@TerrainFace@@QAEXM@Z  00f67540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?ClearDepth@TerrainFace@@QAEXXZ  00f67560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetLodByte@TerrainFace@@QAEXHE@Z  00f67580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?SelectLod@@YAHPAM@Z  00f676f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?LockItems@cDistCellMesh@SP@@QAE_NPAHPAXHH@Z  00f66ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainEditor.cpp  ?B0@cTerrainEditor_s00f6_7e70@SP@@QAEXIIPAM@Z  00f675b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

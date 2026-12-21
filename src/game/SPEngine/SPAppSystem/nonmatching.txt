@@ -24,6 +24,5 @@
 011dbf60  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_set_compressed_coordinates uses local stand-in EC_METHOD
 011dc2c0  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011dc560  0  migrate: byte-exact in slices/s011dc2c0/oss_ecp_smpl.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
-011dd650  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011dd740  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011de160  0  migrate: byte-exact in slices/s011dc2c0/oss_bn_nist.cpp, not yet in src/game: uses locally reconstructed BN_nist_mod_256, not the OpenSSL translation unit

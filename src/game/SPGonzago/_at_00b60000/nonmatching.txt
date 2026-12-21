@@ -55,5 +55,3 @@
 00b6eee0 236 InitColorManager: complete; property array/refptr shapes differ; difftest WEAK (58% coverage) after fixing cString size (0x14 not 0x10: ctor overwrote the return address), PropList::GetProperty vtable slot (+0x28), Prop flags/has offsets (+0x10/+0x12) and list release after ~cString flags: /O2 /MD /Gy /TP /arch:SSE
 00b6f180 116 MarkNearestColors: complete; loop/scheduling differs flags: /O2 /MD /Gy /TP /arch:SSE
 00b6f380 174 regalloc: cColorSet::LoadNames 291 vs 295 bytes. Retail keeps the loop index i in edi (mNames base in ebx) and starts the loop on a 16-byte boundary (7-byte lea esp,[esp] pad); ours keeps i in eax and mNames in edi, with a jmp over the pad. c2force derives reg i=edi / t173=ebx plus two order chains; the reg directive applies but the order chains are only partly feasible, forced build 292 vs 295 (the pad and the ebx prologue are missing). flags: /O2 /MD /Gy /TP /arch:SSE
-00b6a6e0  0  other: moved from match/slices/s00b6a420/s00b6a420.cpp
-00b6a700  0  other: moved from match/slices/s00b6a420/s00b6a420.cpp

@@ -89,3 +89,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Reset0@FileWatcher_s0092f220@mig_0092f220@@QAEPAFXZ  0092fcc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Intern@StringPool@Allocator@EA@@QAEPAXPBD@Z  00926460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Start@Thread_s00922500@@QAEPAXPAX0PBUThreadParameters_s00922500@@0@Z  00922f30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ??1Condition_s009215c0@Thread@EA@@QAE@XZ  00921e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

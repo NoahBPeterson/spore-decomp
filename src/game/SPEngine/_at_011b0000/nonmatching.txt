@@ -1,5 +1,3 @@
-011b2780  0  migrate: byte-exact in slices/s011b1520/oss_ec_lib.cpp (_EC_POINT_invert), not byte-exact in src/game: the self-contained C++ dispatcher ec_group_op_5c has relocations at 30,62,63 where retail has fixed bytes
-011b2930  0  migrate: byte-exact in slices/s011b1520/oss_ec_lib.cpp (_EC_POINTs_make_affine), not byte-exact in src/game: the self-contained C++ dispatcher ec_group_op_70 compiles to different bytes than the retail OpenSSL C build
 011b8720  0  migrate: byte-exact in slices/s011b7070/s011b7070.cpp (_ENGINE_get_digest), not yet byte-exact in src/game: the C++ dispatcher uses stand-in declarations instead of the OpenSSL C translation unit's headers
 011bb3d0  0  migrate: byte-exact in slices/s011bb2b0/asn1_gen.cpp (_bitstr_cb), not yet byte-exact in src/game: compiled from OpenSSL C with /TC and private scratch includes, not from this C++ translation unit
 011bb460  0  migrate: byte-exact in slices/s011bb2b0/asn1_gen.cpp (_asn1_cb), not yet byte-exact in src/game: the upstream C source and its private tag_exp_arg layout are not reproduced by the local stand-in

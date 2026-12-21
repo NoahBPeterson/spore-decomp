@@ -70,7 +70,6 @@
 0108dbb0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dd40 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dfe0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
-01082130  4  migrate: byte-exact in match/slices/s01082130/s01082130.cpp (flags /O2 /MD /Gy /EHsc /TP, no /vc71), not yet in src/game: cl knows setMulInverse preserves ecx because it is defined in this file, so the second call reuses ecx (mov eax,ecx) where retail reloads lea eax,[esp+0x10]; frame 0x3c vs 0x38; placing the definition before setMul/setMulInverse did not change it
 01087050 0 havok-equivalent; equiv UNSUPPORTED: 0/1200 inputs valid (original also takes extents in ESI, a custom register, so the emulated write faults); ECX receiver fixed
 010869e0 0 havok-equivalent
 01082210  0  other: not byte-exact in match/slices/s010813d0/s010813d0.cpp either: 207 bytes against retail's 241

@@ -1,1 +1,3 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_011b0000.cpp  ?ec_group_op_5c@@YAHPAX00@Z  011b2780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_011b0000.cpp  _EC_POINTs_make_affine  011b2930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

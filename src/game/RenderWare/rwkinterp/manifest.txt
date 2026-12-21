@@ -31,3 +31,4 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?Finish@FixupHolder@@QAEXXZ  01200940  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?FixupToPointers@@YAXPAUFixup4@@HPAUArenaCtx@@@Z  012009c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?InitFixup4@@YAHPAUFixup4@@PAUArenaCtx@@@Z  01200a10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Rebase3FromBase@@YAHPAURel3@@PAUArenaCtx@@@Z  012008d0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
