@@ -313,7 +313,7 @@ struct cTerrainCameraController_b137d0 {
     void FUN_00b134a0();
     Quat_b137d0 GetTargetOrientation();
     Quat_b137d0 GetOrientationDirA();
-    void GetOrientationDirC(Quat_b137d0* out);
+    Quat_b137d0 GetOrientationDirC();
     void PushToCamera();
     void FUN_00b13bb0(Quat_b137d0* out, int blend);
     void BlendOrientation(Quat_b137d0* out, const SlerpQuat_b137d0* slerped, int w);
@@ -981,8 +981,22 @@ Quat_b137d0 cTerrainCameraController_b137d0::GetOrientationDirA()
     return r;
 }
 
+extern Quat_b137d0 kOrientDirC_00b13a10;   // 0x0167bd38
 // @ 0x00b13a10
-void cTerrainCameraController_b137d0::GetOrientationDirC(Quat_b137d0*) {}
+Quat_b137d0 cTerrainCameraController_b137d0::GetOrientationDirC()
+{
+    if (basisDirty)
+        FUN_00b134a0();
+    const Vec_00b137d0 v(kOrientDirC_00b13a10.x, kOrientDirC_00b13a10.y, kOrientDirC_00b13a10.z);
+    Quat_b137d0 r;
+    Assign_00b137d0(r, v);
+    if (xflagsLo & 2)
+        Assign_00b137d0(r, RotateByBasis_00b137d0(basis, v));
+    r.x *= scale;
+    r.y *= scale;
+    r.z *= scale;
+    return r;
+}
 
 // @ 0x00b13b50
 void cTerrainCameraController_b137d0::PushToCamera()
