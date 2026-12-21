@@ -57,3 +57,4 @@
 ../src/game/SPGonzago/_at_00b10000.cpp ?Index@StrIntMap@@QAEPAHABUstring8_s00b1b980@@@Z 00b1c220 /O2 /MD /Gy /TP /arch:SSE
 ../src/game/SPGonzago/_at_00b10000.cpp ?SetValue@port_00b1c580@@YGXHPBD@Z 00b1c580 /O2 /MD /Gy /TP
 ../src/game/SPGonzago/_at_00b10000.cpp  ?GetTargetOrientation@cTerrainCameraController_b137d0@@QAE?AUQuat_b137d0@@XZ  00b137d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?GetOrientationDirA@cTerrainCameraController_b137d0@@QAE?AUQuat_b137d0@@XZ  00b13900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
