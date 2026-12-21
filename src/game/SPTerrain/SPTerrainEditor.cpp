@@ -2630,10 +2630,10 @@ __declspec(noinline) void SP::cTerrainEditor_s00f6_7e70::B0(u32 p0, u32 p1, floa
         if (a == *(float*)(info + 0x18)) {
             if (*(int*)(info + 0xc) == 5) {
                 out[2] = a;
-                out[3] = a + g_one_1485720;
+                out[3] = a + 1.0f;
             } else {
                 out[3] = a;
-                out[2] = a - g_one_1485720;
+                out[2] = a - 1.0f;
             }
         } else {
             out[2] = a;
@@ -2646,38 +2646,38 @@ __declspec(noinline) void SP::cTerrainEditor_s00f6_7e70::B0(u32 p0, u32 p1, floa
             out[2] = 0.0f;
             out[3] = *(float*)(info + 0x10);
         } else {
-            out[1] = g_one_1485720;
-            if (kind != 4) {
-                out[2] = g_one_1485720;
-                out[3] = 0.0f;
-                if (*(int*)(info + 0xc) == 2)
-                    out[1] = g_c_13eb1bc;
-                else if (*(int*)(info + 0xc) == 1) {
-                    out[2] = g_c_1470f1c;
-                    out[3] = g_c_148f69c;
-                }
-            } else {
+            out[1] = 1.0f;
+            if (kind == 4) {
                 out[2] = *(float*)(info + 0x18);
                 out[3] = *(float*)(info + 0x14);
+            } else {
+                out[2] = 1.0f;
+                out[3] = 0.0f;
+                if (*(int*)(info + 0xc) == 2)
+                    out[1] = -1.0f;
+                else if (*(int*)(info + 0xc) == 1) {
+                    out[2] = 2.0f;
+                    out[3] = 1.0039216f;
+                }
             }
         }
     }
     if (*self != 0) {
         int k = *(int*)(self + 0x2c);
         if (k == 6) {
-            out[0] = g_one_1485720;
-            out[2] = g_half_1471064;
-            out[1] = g_one_1485720;
+            out[0] = 1.0f;
+            out[2] = 0.5f;
+            out[1] = 1.0f;
             return;
         }
-        out[2] = g_one_1485720;
+        out[2] = 1.0f;
         if (k == 1) {
-            out[0] = g_one_1485720;
-            out[1] = g_one_1485720;
+            out[0] = 1.0f;
+            out[1] = 1.0f;
             return;
         }
         out[0] = 0.0f;
-        out[1] = g_one_1485720;
+        out[1] = 1.0f;
     }
 }
 

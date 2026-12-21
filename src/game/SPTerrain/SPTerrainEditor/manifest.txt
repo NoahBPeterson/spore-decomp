@@ -40,3 +40,4 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetLodByte@TerrainFace@@QAEXHE@Z  00f67580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?SelectLod@@YAHPAM@Z  00f676f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?LockItems@cDistCellMesh@SP@@QAE_NPAHPAXHH@Z  00f66ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?B0@cTerrainEditor_s00f6_7e70@SP@@QAEXIIPAM@Z  00f675b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
