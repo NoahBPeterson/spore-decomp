@@ -3,3 +3,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b3460@nSPCreatureAnim@@YAHH@Z  009b3460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z  009b53f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Clear@creature_instance_data@nSPCreatureAnim@@QAEX_N@Z  009c4d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?UpdateGoalGrounds@creature_instance_data_s009b_fc20@nSPCreatureAnim@@QAEXXZ  009c0680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
